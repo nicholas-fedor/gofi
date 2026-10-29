@@ -10,8 +10,8 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestMarkClips covers Mark clipping a zone to the canvas, and leaving out a zone with no cell
-// on it: one past an edge, one of no width and one of no height.
+// TestMarkClips covers Mark clipping a zone to the canvas. It also covers Mark leaving out a
+// zone with no cell on it: one past an edge, one of no width and one of no height.
 func TestMarkClips(t *testing.T) {
 	t.Parallel()
 
@@ -29,8 +29,10 @@ func TestMarkClips(t *testing.T) {
 	}, c.Zones())
 }
 
-// TestZonesAt covers looking up a cell: the zone marked last over a cell wins, a cell outside
-// every zone finds none, and each edge of a zone is inside it while the cell past it is not.
+// TestZonesAt covers looking up a cell:
+//   - the zone marked last over a cell wins.
+//   - a cell outside every zone finds none.
+//   - each edge of a zone is inside it, while the cell past it is not.
 func TestZonesAt(t *testing.T) {
 	t.Parallel()
 

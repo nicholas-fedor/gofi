@@ -32,9 +32,9 @@ func boardPlex() *signindialog.Source {
 	return &signindialog.Source{Key: designtest.PlexKey, Name: "Plex", URL: "", User: ""}
 }
 
-// linking returns Link Plex over linker as it opened, with its code showing, for a new server,
-// or for src to sign in to again. It also returns the time its countdown counts with, which the
-// test moves, and the commands that wait for approval and tick.
+// linking returns Link Plex over linker as it opened with its code showing. The dialog is for a
+// new server, or for src to sign in to again. It also returns the time its countdown counts with,
+// which the test moves, and the commands that wait for approval and tick.
 func linking(t *testing.T, linker *designtest.Plex, src *signindialog.Source) (*Dialog, *time.Time, []tea.Cmd) {
 	t.Helper()
 
@@ -86,8 +86,9 @@ func TestOpen(t *testing.T) {
 	assert.Nil(t, NewEdit(deps(t, designtest.NewAccounts(t)), Plex(), boardPlex()).Open())
 }
 
-// TestCountdown covers the status line counting down how long the code stays valid, the code
-// expiring, which drops it and says so, and a tick after the wait ended, which changes nothing.
+// TestCountdown covers the status line counting down how long the code stays valid. It covers
+// the code expiring, which drops it and says so. It also covers a tick after the wait ended,
+// which changes nothing.
 func TestCountdown(t *testing.T) {
 	t.Parallel()
 
@@ -114,8 +115,8 @@ func TestCountdown(t *testing.T) {
 	assert.Nil(t, d.tick(), "the wait ended")
 }
 
-// TestCopyLink covers Copy link, in focus as the dialog opens, which copies the page to enter the
-// code on, by key and by click, and Cancel, which closes the dialog.
+// TestCopyLink covers Copy link, which is in focus as the dialog opens. It copies the page to
+// enter the code on, by key and by click. It also covers Cancel, which closes the dialog.
 func TestCopyLink(t *testing.T) {
 	t.Parallel()
 
@@ -136,9 +137,9 @@ func TestCopyLink(t *testing.T) {
 	assert.True(t, closed)
 }
 
-// TestDrawAlone covers the code shown alone: the line naming the page before the service gave a
-// code, with the dialog connecting, the waiting line of a code that does not say when it expires,
-// and a failure, which drops the code and says why.
+// TestDrawAlone covers the code shown alone. Before the service gave a code, the line names the
+// page and the dialog is connecting. It covers the waiting line of a code that does not say when
+// it expires. It also covers a failure, which drops the code and says why.
 func TestDrawAlone(t *testing.T) {
 	t.Parallel()
 

@@ -18,7 +18,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
 )
 
-// warmLister is a YouTube source's browser that also warms its videos, recording each warm, and
+// warmLister is a YouTube source's browser that also warms its videos, recording each warm. It
 // reports the videos a test marks unavailable.
 type warmLister struct {
 	*fakePlaylists
@@ -100,8 +100,8 @@ func (w *warmLister) reset() {
 	w.warmed, w.canceled = nil, nil
 }
 
-// warmModel builds the playlists model over a YouTube source that warms, with the Playlists
-// view open on the detail of its first playlist and the model's clock stopped after it.
+// warmModel builds the playlists model over a YouTube source that warms. The Playlists view is open
+// on the detail of its first playlist, and the model's clock is stopped after it.
 //
 // Parameters:
 //   - t: the test.
@@ -136,9 +136,9 @@ func warmModel(t *testing.T, gone ...string) (*Model, *warmLister, *mocks.MockCo
 	return m, lister, ctrl, func(by time.Duration) { at = at.Add(by) }
 }
 
-// TestWarmPlaylist covers the warms of a YouTube playlist's detail: its first entry warms as it
-// opens, and a burst of cursor moves warms the last row alone, once it has rested for
-// warmDwell by the model's clock, while the dwells of the rows the cursor left end with nothing.
+// TestWarmPlaylist covers the warms of a YouTube playlist's detail. Its first entry warms as it
+// opens. A burst of cursor moves warms the last row alone, once it has rested for 400 ms by the
+// model's clock. The dwells of the rows the cursor left end with nothing.
 func TestWarmPlaylist(t *testing.T) {
 	t.Parallel()
 

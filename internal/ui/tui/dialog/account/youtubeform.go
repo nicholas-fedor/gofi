@@ -14,13 +14,14 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
-// youTubeForm is the form of the YouTube dialogs that add and edit a source: two rows the user
-// checks on their own, Browser cookies and Google account, each with its fields, which stay in
-// place and dim while the row is unchecked, and the status of yt-dlp. Neither row checked is no
-// account. An edit shows the source's name first and the rows it reaches the account through
+// youTubeForm is the form of the YouTube dialogs that add and edit a source. It has two rows the
+// user checks on their own, Browser cookies and Google account, and the status of yt-dlp. Each row
+// has its fields, which stay in place and dim while the row is unchecked. Neither row checked is
+// no account. An edit shows the source's name first and the rows it reaches the account through
 // checked. The client ID and secret stay in their fields only until the dialog closes.
 type youTubeForm struct {
-	// deps checks yt-dlp, finds the browsers and reads the client ID an edited source keeps.
+	// deps checks yt-dlp and finds the browsers. It also reads the client ID an edited source
+	// keeps.
 	deps Deps
 	// status is the dialog's status line, which the form shows and its refusals write.
 	status *form.Status
@@ -47,8 +48,8 @@ type youTubeForm struct {
 	menu pickerMenu
 	// browser is the chosen browser, in browsers.
 	browser int
-	// profile is the chosen profile in the chosen browser's profiles, or lastUsed for the one the
-	// browser used last.
+	// profile is the chosen profile in the chosen browser's profiles, or 0 for the one the
+	// browser used last, which the picker reads as Last used.
 	profile int
 	// focus is the control in focus.
 	focus int
@@ -95,11 +96,11 @@ const (
 // YouTube's form is a kind's own form.
 var _ formHook = (*youTubeForm)(nil)
 
-// newYouTubeForm returns the YouTube form, as an add opens it, with neither row checked and the
-// focus on the Browser cookies row, or as an edit opens it: the source's name first, with the
-// focus, the rows it reaches the account through checked, and its browser and profile on their
-// pickers. A source that keeps a Google sign-in shows its client ID once the form reads it, and
-// its client secret as unchanged.
+// newYouTubeForm returns the YouTube form as an add or an edit opens it. An add has neither row
+// checked and the focus on the Browser cookies row. An edit has the source's name first, with the
+// focus. It has the rows the source reaches the account through checked, and its browser and
+// profile on their pickers. A source that keeps a Google sign-in shows its client ID once the form
+// reads it, and its client secret as unchanged.
 //
 // Parameters:
 //   - host: what the form shares with its dialog, with the source an edit edits.

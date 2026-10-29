@@ -9,8 +9,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 )
 
-// RowZone is a row of the Tracks view. A click selects the track, a double-click plays it, and
-// the wheel moves the cursor.
+// RowZone is a row of the Tracks view. A click selects the track, and a double-click plays it.
+// The wheel moves the cursor.
 type RowZone struct {
 	// Index is the track's place in the listing.
 	Index int
@@ -72,8 +72,8 @@ func (s *State) Scroll(tag any, key string) (tea.Cmd, bool) {
 	return cmd, true
 }
 
-// point puts the cursor on a track a click picked, keeping the rows that show where they are,
-// and asks for the tracks the list may now show.
+// point puts the cursor on a track a click picked, keeping the rows that show where they are.
+// It asks for the tracks the list may now show.
 //
 // Parameters:
 //   - index: the track's place in the listing.

@@ -23,9 +23,11 @@ var (
 // pixels of it from pixel 20, so one unit of an outline is 200/24 pixels.
 const testSide = 240
 
-// TestDraw covers each shape landing where its outline puts it: the repeat loop's bar is ink and
-// its middle is not, repeat one's 1 fills that middle, the shuffle arrows cross in the middle,
-// and the margin around every shape stays the background.
+// TestDraw covers each shape landing where its outline puts it:
+//   - the repeat loop's bar is ink, and its middle is not.
+//   - repeat one's 1 fills that middle.
+//   - the shuffle arrows cross in the middle.
+//   - the margin around every shape stays the background.
 func TestDraw(t *testing.T) {
 	t.Parallel()
 
@@ -62,8 +64,8 @@ func TestDraw(t *testing.T) {
 	}
 }
 
-// TestDrawWide covers a picture wider than it is high, two cells of a terminal side by side: the
-// shape takes the height and sits in the middle, leaving the sides the background.
+// TestDrawWide covers a picture wider than it is high, two cells of a terminal side by side. The
+// shape takes the height and sits in the middle. The sides stay the background.
 func TestDrawWide(t *testing.T) {
 	t.Parallel()
 
@@ -91,7 +93,7 @@ func TestDrawNothing(t *testing.T) {
 // pixel returns the color of a test picture at a point of an outline.
 //
 // Parameters:
-//   - picture: a picture of testSide pixels a side.
+//   - picture: a picture of 240 pixels a side.
 //   - at: the point, in outline units.
 //
 // Returns:

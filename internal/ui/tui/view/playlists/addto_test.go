@@ -46,8 +46,8 @@ func shownMenu(t *testing.T, lib *designtest.PlaylistLibrary, request AddRequest
 	return &addTo
 }
 
-// TestAsk covers listing gofi's own playlists for a request, which the menu opens on, the failure
-// to list them, and nothing while gofi keeps no playlists.
+// TestAsk covers listing gofi's own playlists for a request, which the menu opens on. It covers
+// the failure to list them, and nothing while gofi keeps no playlists.
 func TestAsk(t *testing.T) {
 	t.Parallel()
 
@@ -73,9 +73,9 @@ func TestAsk(t *testing.T) {
 	assert.Nil(t, none.Add("Late Night", itemsRequest("Angel", "", false)))
 }
 
-// TestAddToKeys covers the keys of the open menu: the movement keys move the cursor among the
-// playlists and the row that creates one, esc and the menu's keys close it, the quit keys quit,
-// and other keys wait for the menu to close.
+// TestAddToKeys covers the keys of the open menu. The movement keys move the cursor among the
+// playlists and the row that creates one. Esc and the menu's keys close it, and the quit keys
+// quit. Other keys wait for the menu to close.
 func TestAddToKeys(t *testing.T) {
 	t.Parallel()
 
@@ -112,8 +112,9 @@ func TestAddToKeys(t *testing.T) {
 	assert.False(t, addTo.Showing())
 }
 
-// TestAddToPlaylist covers enter on a playlist, which closes the menu and adds the track to it,
-// saying so with its title and artist, and an album, which says how many of its tracks joined.
+// TestAddToPlaylist covers enter on a playlist, which closes the menu and adds the track to it.
+// The outcome says so with the track's title and artist. For an album, it says how many of the
+// album's tracks joined.
 func TestAddToPlaylist(t *testing.T) {
 	t.Parallel()
 

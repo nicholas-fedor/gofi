@@ -17,8 +17,9 @@ import (
 // trackAction is what a key does with the track under the cursor, such as playItems.
 type trackAction func(ctx context.Context, ctrl Controls, items []playback.Item) error
 
-// add appends the track under the cursor to the queue, unless its source found it cannot play,
-// or asks the caller to add the tracks of the album or the videos of the playlist under it.
+// add appends the track under the cursor to the queue, unless its source found it cannot play.
+// On an album or a playlist, it asks the caller to add the album's tracks or the playlist's
+// videos.
 //
 // Returns:
 //   - tea.Cmd: the command, or nil when the cursor is on none of them.
@@ -50,9 +51,9 @@ func (s *State) allSources() tea.Cmd {
 	return s.setScope("")
 }
 
-// enter plays the track under the cursor, unless its source found it cannot play, or asks the
-// caller to play the album or the playlist under it, or to open the albums of the artist under
-// it.
+// enter plays the track under the cursor, unless its source found it cannot play. On an album or
+// a playlist, it asks the caller to play it. On an artist, it asks the caller to open the
+// artist's albums.
 //
 // Returns:
 //   - tea.Cmd: the command, or nil when the cursor is on no result.
@@ -76,9 +77,9 @@ func (s *State) enter() tea.Cmd {
 	return nil
 }
 
-// scopeKey handles the keys of the results that change the scope: [ and ] cycle it, seeAllKey
-// scopes the search to the source of the group under the cursor, and allSourcesKey scopes it to
-// every source in search.
+// scopeKey handles the keys of the results that change the scope. [ and ] cycle it. Right scopes
+// the search to the source of the group under the cursor. Left scopes it to every source in
+// search.
 //
 // Parameters:
 //   - key: the key press.
@@ -115,8 +116,8 @@ func (s *State) seeAll() tea.Cmd {
 	return s.setScope(s.groups[line.group].source.Key)
 }
 
-// withTrack hands a track to fn as a queue item through the controller, outside the update loop,
-// unless its source found it cannot play.
+// withTrack hands a track to fn as a queue item through the controller, outside the update loop.
+// A track its source found cannot play is not handed on.
 //
 // Parameters:
 //   - track: the track.

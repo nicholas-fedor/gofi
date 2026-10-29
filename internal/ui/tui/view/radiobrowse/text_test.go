@@ -50,9 +50,10 @@ func TestBrowseLayout(t *testing.T) {
 	assert.Zero(t, narrow.tags.Width)
 }
 
-// TestBrowseCellTexts covers the codec, bitrate and tags as the list shows them: HLS for a stream
-// over HLS, nothing for a codec or a bitrate the directory does not know, and the tags cut short
-// without the comma a cut ends on.
+// TestBrowseCellTexts covers the codec, bitrate and tags as the list shows them:
+//   - HLS for a stream over HLS.
+//   - nothing for a codec or a bitrate the directory does not know.
+//   - the tags cut short, without the comma a cut ends on.
 func TestBrowseCellTexts(t *testing.T) {
 	t.Parallel()
 

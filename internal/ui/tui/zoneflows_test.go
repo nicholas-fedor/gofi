@@ -48,8 +48,6 @@ func (r *flowRig) cellOfZone(t *testing.T, tag any) (int, int) {
 }
 
 // zoneRows returns the first and last rows the zones with tag cover on the frame on screen.
-//
-
 func (r *flowRig) zoneRows(t *testing.T, tag any) (first, last int) {
 	t.Helper()
 
@@ -87,9 +85,9 @@ func (r *flowRig) clickZone(t *testing.T, tag any) {
 	r.clickAt(t, col, row)
 }
 
-// TestFlowDialogClicks covers the mouse over the Add Navidrome / Subsonic dialog: a click on a
-// field's label or fill focuses the field, a click on Test tests the login, the clicks and the
-// wheel outside the dialog are dropped, and a click on Cancel closes it.
+// TestFlowDialogClicks covers the mouse over the Add Navidrome / Subsonic dialog. A click on a
+// field's label or fill focuses the field. A click on Test tests the login. The clicks and the
+// wheel outside the dialog are dropped. A click on Cancel closes the dialog.
 func TestFlowDialogClicks(t *testing.T) {
 	t.Parallel()
 
@@ -173,10 +171,10 @@ func TestStationDialogClicks(t *testing.T) {
 	assert.False(t, closed)
 }
 
-// TestWelcomeClicks covers the mouse over the first run: a click on a folder focuses it, one on
-// an appearance picks it, one on Navidrome opens its dialog, whose clicks then go to it alone
-// while the first run's are dropped, and one on Skip closes the first run. A click on the
-// sidebar is dropped while the first run shows.
+// TestWelcomeClicks covers the mouse over the first run. A click on a folder focuses it, and one on
+// an appearance picks it. A click on Navidrome opens its dialog, whose clicks then go to it alone
+// while the first run's are dropped. A click on Skip closes the first run. A click on the sidebar
+// is dropped while the first run shows.
 func TestWelcomeClicks(t *testing.T) {
 	t.Parallel()
 

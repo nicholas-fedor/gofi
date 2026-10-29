@@ -20,8 +20,8 @@ import (
 
 // The lineup serves the Tracks view.
 
-// newTracksView returns the Tracks view of a model: it lists the model's sources, Favorites only
-// lists the model's favorites while gofi keeps them, and it drives the model's controller.
+// newTracksView returns the Tracks view of a model. The view lists the model's sources and drives
+// the model's controller. Its Favorites only lists the model's favorites while gofi keeps them.
 //
 // Parameters:
 //   - model: the model.
@@ -95,10 +95,9 @@ func drawTracksTab(cv *canvas.Canvas, area *layout.Rect, st *playback.State, vw 
 	}
 }
 
-// tracksMenus returns the pickers in the Tracks panel's top border: the source, then the order,
-// or Favorites only, with their names in a wide panel. The separator takes the muted color of
-// the pickers, as the 120x36 board shows it, and the sort picker the accent while its menu is
-// open.
+// tracksMenus returns the pickers in the Tracks panel's top border: the source, then the order or
+// Favorites only. A wide panel shows their names. The separator takes the muted color of the
+// pickers, as the 120x36 board shows it. The sort picker takes the accent while its menu is open.
 //
 // Parameters:
 //   - state: the Tracks view.

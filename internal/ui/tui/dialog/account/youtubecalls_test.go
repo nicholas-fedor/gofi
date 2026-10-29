@@ -21,8 +21,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
-// approveGoogle runs a Google sign-in a press started to its end: it hands the dialog the code,
-// which shows alone, then the outcome of the wait, which the fake approves at once.
+// approveGoogle runs a Google sign-in a press started to its end. It hands the dialog the code,
+// which shows alone. Then it hands over the outcome of the wait, which the fake approves at once.
 //
 // Parameters:
 //   - t: the test.
@@ -46,8 +46,8 @@ func approveGoogle(t *testing.T, d *Dialog, start tea.Cmd) bool {
 	return closed
 }
 
-// TestYouTubeAddWithoutAccount covers Add source with neither row checked: the add runs as an
-// anonymous viewer, the status line says so while it does, a second press waits for it, and the
+// TestYouTubeAddWithoutAccount covers Add source with neither row checked. The add runs as an
+// anonymous viewer, and the status line says so while it does. A second press waits for it. The
 // add closes the dialog.
 func TestYouTubeAddWithoutAccount(t *testing.T) {
 	t.Parallel()
@@ -67,10 +67,9 @@ func TestYouTubeAddWithoutAccount(t *testing.T) {
 	assert.Equal(t, "anonymous", adder.Called())
 }
 
-// TestYouTubeAddCookies covers Add source with the Browser cookies row alone: the browser and
-// the profile the pickers chose go to the add, a profile yt-dlp cannot read is refused in the
-// status line without a call, and a failed add shows why on the form, with the focus on Add
-// source.
+// TestYouTubeAddCookies covers Add source with the Browser cookies row alone. The browser and
+// the profile the pickers chose go to the add. A profile yt-dlp cannot read is refused in the
+// status line without a call. A failed add shows why on the form, with the focus on Add source.
 func TestYouTubeAddCookies(t *testing.T) {
 	t.Parallel()
 
@@ -93,9 +92,9 @@ func TestYouTubeAddCookies(t *testing.T) {
 	assert.Equal(t, "cookies firefox:work", adder.Called())
 }
 
-// TestYouTubeAddGoogle covers Add source with the Google account row alone: an empty field is
-// refused in the status line, the start shows Google's code alone with its countdown and starts
-// the wait, and the approved add, with no cookies, closes the dialog.
+// TestYouTubeAddGoogle covers Add source with the Google account row alone. An empty field is
+// refused in the status line. The start shows Google's code alone with its countdown and starts
+// the wait. The approved add, with no cookies, closes the dialog.
 func TestYouTubeAddGoogle(t *testing.T) {
 	t.Parallel()
 
@@ -132,9 +131,9 @@ func TestYouTubeAddGoogle(t *testing.T) {
 	assert.Equal(t, "start "+designtest.BoardClientID+" "+designtest.BoardClientSecret+"\ngoogle", adder.Called())
 }
 
-// TestYouTubeAddBoth covers Add source with both rows checked: a profile yt-dlp cannot read is
-// refused before Google is asked for a code, and otherwise the Google sign-in starts and its
-// approval adds the source with the browser's cookies beside the Google account.
+// TestYouTubeAddBoth covers Add source with both rows checked. A profile yt-dlp cannot read is
+// refused before Google is asked for a code. Otherwise the Google sign-in starts, and its approval
+// adds the source with the browser's cookies beside the Google account.
 func TestYouTubeAddBoth(t *testing.T) {
 	t.Parallel()
 
@@ -157,8 +156,8 @@ func TestYouTubeAddBoth(t *testing.T) {
 		adder.Called())
 }
 
-// TestYouTubeEditSave covers Save of an edit through each row: an empty name and a profile yt-dlp
-// cannot read are refused without a call, the cookies alone save at once, and with neither row
+// TestYouTubeEditSave covers Save of an edit through each row. An empty name and a profile yt-dlp
+// cannot read are refused without a call. The cookies alone save at once. With neither row
 // checked the source saves with no account.
 func TestYouTubeEditSave(t *testing.T) {
 	t.Parallel()
@@ -192,9 +191,9 @@ func TestYouTubeEditSave(t *testing.T) {
 }
 
 // TestYouTubeEditGoogleOn covers Save of an edit that turns the Google account on for a source
-// without one: Google gives a code for the client typed in, which shows alone, and the approval
-// saves the edit with the cookies checked beside it, or with none once the Browser cookies row
-// is unchecked.
+// without one. Google gives a code for the client typed in, which shows alone. The approval saves
+// the edit with the cookies checked beside it, or with none once the Browser cookies row is
+// unchecked.
 func TestYouTubeEditGoogleOn(t *testing.T) {
 	t.Parallel()
 
@@ -226,10 +225,10 @@ func TestYouTubeEditGoogleOn(t *testing.T) {
 	}
 }
 
-// TestYouTubeEditGoogleKept covers Save of an edit of a source with a Google account: with no
-// client typed in it saves at once, keeping the Google account beside the cookies now checked,
-// unchecking the Google account saves the cookies alone, and a client typed into the checked row
-// signs in again with it.
+// TestYouTubeEditGoogleKept covers Save of an edit of a source with a Google account. With no
+// client typed in, it saves at once and keeps the Google account beside the cookies the edit
+// checks. Unchecking the Google account saves the cookies alone. A client typed into the checked
+// row signs in again with it.
 func TestYouTubeEditGoogleKept(t *testing.T) {
 	t.Parallel()
 

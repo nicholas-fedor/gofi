@@ -57,8 +57,8 @@ func isExec(t *testing.T, cmd tea.Cmd) bool {
 	return strings.Contains(typeName(cmd()), "execMsg")
 }
 
-// opened returns the account dialog a flow opens, as it draws, on a model with nothing to check
-// the secrets store with, so a test tells the dialog by its title.
+// opened returns the account dialog a flow opens, as it draws, on a model with nothing to check the
+// secrets store with. A test tells the dialog by its title.
 //
 // Parameters:
 //   - t: the test.
@@ -124,8 +124,8 @@ func TestWithSecretsOpensFlows(t *testing.T) {
 }
 
 // TestWithSecretsFails covers a keyring that cannot be reached opening the No keyring available
-// dialog in the flow's place, a locked secrets file or none asking for its passphrase on the
-// terminal, and any other failure being logged and opening the flow to say why.
+// dialog in the flow's place. A locked secrets file or none asks for its passphrase on the
+// terminal. Any other failure is logged and opens the flow to say why.
 func TestWithSecretsFails(t *testing.T) {
 	t.Parallel()
 
@@ -152,9 +152,9 @@ func TestWithSecretsFails(t *testing.T) {
 	assert.Contains(t, rig.log.String(), "the secrets store did not open")
 }
 
-// TestSecretsKept covers the secrets file opening the flow that waited for it, a file the user
-// picked that did not open bringing the No keyring available dialog back to say why, and a
-// locked file that stayed locked opening the flow, which says the file is locked.
+// TestSecretsKept covers the secrets file opening the flow that waited for it. A file the user
+// picked that did not open brings the No keyring available dialog back to say why. A locked file
+// that stayed locked opens the flow, which says the file is locked.
 func TestSecretsKept(t *testing.T) {
 	t.Parallel()
 

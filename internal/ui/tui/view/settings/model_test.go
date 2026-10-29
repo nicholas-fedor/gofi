@@ -55,7 +55,7 @@ const (
 var errFake = errors.New("fake failure")
 
 // newSettingsRig returns the Settings view of themes with kept as the kept pick, on a dark
-// terminal, which keeps picks in the rig and runs its calls at once under the test's context.
+// terminal. The view keeps picks in the rig and runs its calls at once under the test's context.
 func newSettingsRig(t *testing.T, themes []*theme.Theme, kept theme.Pick) *settingsRig {
 	t.Helper()
 
@@ -100,7 +100,7 @@ func (r *settingsRig) pressAll(keys ...string) (tea.Cmd, bool) {
 }
 
 // newSectionRig returns the Settings view a settings section board shows, writing to a parsing
-// store, with its calls run at once under the test's context.
+// store. Its calls run at once under the test's context.
 func newSectionRig(t *testing.T, board string) *sectionRig {
 	t.Helper()
 
@@ -110,8 +110,8 @@ func newSectionRig(t *testing.T, board string) *sectionRig {
 	return rig
 }
 
-// press sends keys to the view in turn, runs what each starts, and lands the writes and reads
-// back in the view, returning every other message the keys led to.
+// press sends keys to the view in turn and runs what each starts. It lands the writes and reads
+// back in the view and returns every other message the keys led to.
 func (r *sectionRig) press(t *testing.T, keys ...string) []tea.Msg {
 	t.Helper()
 
@@ -125,8 +125,8 @@ func (r *sectionRig) press(t *testing.T, keys ...string) []tea.Msg {
 	return others
 }
 
-// land runs a command and lands its writes and reads in the view, returning every other
-// message it led to.
+// land runs a command and lands its writes and reads in the view. It returns every other message
+// the command led to.
 func (r *sectionRig) land(t *testing.T, cmd tea.Cmd) []tea.Msg {
 	t.Helper()
 
@@ -147,7 +147,7 @@ func (r *sectionRig) land(t *testing.T, cmd tea.Cmd) []tea.Msg {
 	return others
 }
 
-// runCmds runs a command, and each command of a batch, and returns the messages they deliver,
+// runCmds runs a command and each command of a batch. It returns the messages they deliver,
 // leaving out nil ones.
 func runCmds(cmd tea.Cmd) []tea.Msg {
 	if cmd == nil {
@@ -172,8 +172,8 @@ func runCmds(cmd tea.Cmd) []tea.Msg {
 	return []tea.Msg{msg}
 }
 
-// TestNewSettingsState covers the cursor opening on the theme the kept pick paints with, by
-// family and appearance, by theme ID, and on the gofi family for a name no theme has.
+// TestNewSettingsState covers the cursor opening on the theme the kept pick paints with. The pick
+// names it by family and appearance or by theme ID. A name no theme has opens on the gofi family.
 func TestNewSettingsState(t *testing.T) {
 	t.Parallel()
 
@@ -205,8 +205,8 @@ func TestNewSettingsState(t *testing.T) {
 	}
 }
 
-// TestSettingsResize covers the theme list fitting the panel, at most nine rows of it, paging by
-// the rows that show and scrolling to keep the cursor in view.
+// TestSettingsResize covers the theme list fitting the panel, at most nine rows of it. The list
+// pages by the rows that show and scrolls to keep the cursor in view.
 func TestSettingsResize(t *testing.T) {
 	t.Parallel()
 
@@ -230,10 +230,10 @@ func TestSettingsResize(t *testing.T) {
 	assert.Equal(t, 1, themeRows(5, 24), "at least one row shows")
 }
 
-// TestSettingsSectionList covers the section list: esc in a section goes back to it, the list
-// keys show the section under its cursor, which names the breadcrumb, left does nothing, right
-// and enter open the section's controls, the Appearance section on its theme list, and esc
-// there is left to the parent, which closes the view.
+// TestSettingsSectionList covers the section list. Esc in a section goes back to it. The list
+// keys show the section under its cursor, which names the breadcrumb. Left does nothing. Right
+// and enter open the section's controls, the Appearance section on its theme list. Esc there is
+// left to the parent, which closes the view.
 func TestSettingsSectionList(t *testing.T) {
 	t.Parallel()
 
@@ -279,9 +279,9 @@ func TestSettingsSectionList(t *testing.T) {
 	assert.False(t, used)
 }
 
-// TestSettingsShowSection covers what a section reads as it shows: the Scrobbling section reads
-// the links each time, the Desktop section runs the desktop check the first time alone,
-// and a section shown already reads nothing.
+// TestSettingsShowSection covers what a section reads as it shows. The Scrobbling section reads
+// the links each time. The Desktop section runs the desktop check the first time alone. A section
+// shown already reads nothing.
 func TestSettingsShowSection(t *testing.T) {
 	t.Parallel()
 
@@ -305,9 +305,9 @@ func TestSettingsShowSection(t *testing.T) {
 	assert.NotNil(t, rig.state.showSection(SectionScrobbling), "the links are read each time")
 }
 
-// TestSettingsLinesKeepTheCursor covers the cursor of a section whose lines shrank, such as a
-// folder removed elsewhere, staying on the last line it stops on, and the Appearance section,
-// which draws its own lines.
+// TestSettingsLinesKeepTheCursor covers the cursor of a section whose lines shrank, such as when a
+// folder is removed elsewhere. The cursor stays on the last line it stops on. The test also
+// covers the Appearance section, which draws its own lines.
 func TestSettingsLinesKeepTheCursor(t *testing.T) {
 	t.Parallel()
 

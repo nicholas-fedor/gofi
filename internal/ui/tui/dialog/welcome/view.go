@@ -72,10 +72,10 @@ const (
 	radioName = "Radio"
 )
 
-// Draw draws the Welcome dialog in the middle of area: the intro, the music folders with the
-// count of their audio files, the server buttons, the theme picker with its appearances, and
-// Skip and Start at the bottom right. A click on a folder focuses it, and a click on another
-// control presses it.
+// Draw draws the Welcome dialog in the middle of area. It shows the intro, then the music folders
+// with the count of their audio files. The server buttons and the theme picker with its
+// appearances follow. Skip and Start sit at the bottom right. A click on a folder focuses it, and
+// a click on another control presses it.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -144,9 +144,12 @@ func (d *Dialog) Draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) 
 	}, pal)
 }
 
-// Gaps returns the dialog's blank rows in the order a short area leaves them out: one of the two
-// above Skip and Start, the one below the top border, the ones after the intro, the count and
-// the server buttons, the other above Skip and Start, and the one below them.
+// Gaps returns the dialog's blank rows in the order a short area leaves them out:
+//   - one of the two above Skip and Start.
+//   - the one below the top border.
+//   - the ones after the intro, the count and the server buttons.
+//   - the other above Skip and Start.
+//   - the one below them.
 //
 // Returns:
 //   - []int: the rows, counted from the top border.
@@ -174,7 +177,7 @@ func (d *Dialog) ZoneOf(control Control) Zone {
 }
 
 // drawTheme draws the theme row: the picked theme's name with the menu arrow, then Auto, Dark
-// and Light, the picked appearance in the accent fill.
+// and Light. The picked appearance shows in the accent fill.
 //
 // Parameters:
 //   - cv: the canvas to draw on.

@@ -21,8 +21,8 @@ import (
 )
 
 // ytDeps returns the dialogs' dependencies over a manager whose YouTube calls reach adder, with
-// the adder's yt-dlp and browsers, login as how the edited source reaches its account, and the
-// countdown counted by the boards' clock.
+// the adder's yt-dlp and browsers. login is how the edited source reaches its account. The boards'
+// clock counts the countdown.
 func ytDeps(t *testing.T, adder *designtest.YouTube, login youtubekind.Login) Deps {
 	t.Helper()
 
@@ -37,16 +37,16 @@ func ytDeps(t *testing.T, adder *designtest.YouTube, login youtubekind.Login) De
 	return dep
 }
 
-// newFakeYouTube returns an adder that finds the boards' yt-dlp with Deno, starts its sign-ins
-// against a fresh fake Google, and adds the boards' YouTube source.
+// newFakeYouTube returns an adder that finds the boards' yt-dlp with Deno. It starts its sign-ins
+// against a fresh fake Google and adds the boards' YouTube source.
 func newFakeYouTube(t *testing.T) *designtest.YouTube {
 	t.Helper()
 
 	return designtest.NewAccounts(t).YouTube
 }
 
-// ytAdd returns the dialog that adds a YouTube source over adder, with the rows mode names
-// checked and the focus in the Client ID field once the Google account row is, and its form.
+// ytAdd returns the dialog that adds a YouTube source over adder, and its form. The rows mode
+// names are checked. The focus is in the Client ID field once the Google account row is checked.
 func ytAdd(t *testing.T, adder *designtest.YouTube, mode youtubekind.Mode) (*Dialog, *youTubeForm) {
 	t.Helper()
 
@@ -66,9 +66,9 @@ func ytAdd(t *testing.T, adder *designtest.YouTube, mode youtubekind.Mode) (*Dia
 	return d, f
 }
 
-// ytEdit returns the Edit dialog of the boards' YouTube source over adder, reaching its account
-// as login says and keeping a Google sign-in when login has one, with what it starts as it opens
-// landed, and its form.
+// ytEdit returns the Edit dialog of the boards' YouTube source over adder, and its form. The
+// source reaches its account as login says, and keeps a Google sign-in when login has one. What
+// the dialog starts as it opens has landed.
 func ytEdit(t *testing.T, adder *designtest.YouTube, login youtubekind.Login) (*Dialog, *youTubeForm) {
 	t.Helper()
 
@@ -113,9 +113,9 @@ func landOpen(t *testing.T, d *Dialog) {
 	}
 }
 
-// youtubeFormBoard returns the Add YouTube dialog its board shows: yt-dlp checked, the Google
-// account row checked with the client ID and secret typed in, the Browser cookies row unchecked,
-// and the focus on the secret.
+// youtubeFormBoard returns the Add YouTube dialog its board shows. yt-dlp is checked, and the
+// Google account row is checked with the client ID and secret typed in. The Browser cookies row is
+// unchecked, and the focus is on the secret.
 func youtubeFormBoard(t *testing.T) (*Dialog, *youTubeForm) {
 	t.Helper()
 
@@ -170,9 +170,9 @@ func ytSubmit(d *Dialog) tea.Cmd {
 	return cmd
 }
 
-// TestNewYouTubeForm covers the form as an add opens it: neither row checked with the focus on
-// the Browser cookies row, Firefox in the picker, the check of yt-dlp running, the dialog titled
-// Add YouTube, the client secret masked, and no code alone.
+// TestNewYouTubeForm covers the form as an add opens it. Neither row is checked, and the focus is
+// on the Browser cookies row. Firefox is in the picker and the check of yt-dlp runs. The dialog is
+// titled Add YouTube with the client secret masked and no code alone.
 func TestNewYouTubeForm(t *testing.T) {
 	t.Parallel()
 
@@ -187,9 +187,10 @@ func TestNewYouTubeForm(t *testing.T) {
 	assert.True(t, f.clientSecret.Masked())
 }
 
-// TestNewYouTubeEdit covers the form as an edit opens it: titled Edit and the source's name, the
-// name first in the focus order and in focus, the source's rows checked, its browser and profile
-// picked even when the computer does not have them, and the rows the name adds.
+// TestNewYouTubeEdit covers the form as an edit opens it, titled Edit and the source's name. The
+// name is first in the focus order and in focus. The source's rows are checked. Its browser and
+// profile are picked even when the computer does not have them. It also covers the rows the name
+// adds.
 func TestNewYouTubeEdit(t *testing.T) {
 	t.Parallel()
 
@@ -259,9 +260,9 @@ func TestYouTubeControls(t *testing.T) {
 	}
 }
 
-// TestYouTubeToggle covers checking and unchecking the rows: each row and its fields belong to
-// it, a toggle clears a refusal in the status line, a check of a checked row keeps the refusal,
-// and the buttons belong to no row.
+// TestYouTubeToggle covers checking and unchecking the rows. Each row and its fields belong to
+// it, and the buttons belong to no row. A toggle clears a refusal in the status line. A check of a
+// checked row keeps the refusal.
 func TestYouTubeToggle(t *testing.T) {
 	t.Parallel()
 

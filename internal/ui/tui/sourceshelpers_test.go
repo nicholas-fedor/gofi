@@ -54,8 +54,8 @@ func (b *sourcesBoard) show(vw *view) {
 	vw.tab, vw.sources, vw.lineup = tabSources, b.view, menuEntries(b.set, kindAlbums)
 }
 
-// testSources returns the Sources view of list with an admin that answers nothing, whose calls
-// run at once under the test's context and whose failures are logged nowhere.
+// testSources returns the Sources view of list with an admin that answers nothing. Its calls run at
+// once under the test's context, and its failures are logged nowhere.
 func testSources(t *testing.T, list []source.Connection) *sourcesview.State {
 	t.Helper()
 
@@ -64,9 +64,9 @@ func testSources(t *testing.T, list []source.Connection) *sourcesview.State {
 	return newSourcesView(newLineup(t.Context(), list), designtest.NewSourceAdmin(), designtest.Run(t), &log)
 }
 
-// loggedSources returns the Sources view of list with an admin that answers nothing, whose
-// calls run at once under the test's context, the lineup it shows, the admin, and the buffer
-// its failures are logged to.
+// loggedSources returns the Sources view of list with an admin that answers nothing, whose calls
+// run at once under the test's context. It also returns the lineup the view shows, the admin and
+// the buffer its failures are logged to.
 func loggedSources(
 	t *testing.T, list []source.Connection,
 ) (*sourcesview.State, *lineup, *designtest.SourceAdmin, *bytes.Buffer) {
@@ -82,9 +82,9 @@ func loggedSources(
 	return newSourcesView(set, admin, designtest.Run(t), &log), set, admin, &out
 }
 
-// boardLineup returns the sources the Sources board lists: the local files, Jellyfin and
-// Navidrome connected and in search, and Plex out of search with its credentials missing.
-// Jellyfin and Navidrome answer their tests through server.
+// boardLineup returns the sources the Sources board lists. The local files, Jellyfin and Navidrome
+// are connected and in search. Plex is out of search with its credentials missing. Jellyfin and
+// Navidrome answer their tests through server.
 func boardLineup(server *designtest.TestedServer) []source.Connection {
 	return []source.Connection{
 		{
@@ -107,10 +107,10 @@ func boardLineup(server *designtest.TestedServer) []source.Connection {
 	}
 }
 
-// boardSources returns the Sources view of the Sources board, with more sources joining its own
-// in display order, whose accounts the admin reads too: the board's sources with their album
-// counts, the details the admin reads, the music folders being scanned and watched, and
-// Navidrome focused.
+// boardSources returns the Sources view of the Sources board, with more sources joining its own in
+// display order. The admin reads their accounts too. The view holds the board's sources with their
+// album counts and the details the admin reads. The music folders are being scanned and watched,
+// and Navidrome is focused.
 //
 // Parameters:
 //   - t: the test.
@@ -167,9 +167,9 @@ func youtubeBoardSource(acct accounts.Account) boardSource {
 	}
 }
 
-// youtubeSourcesBoard returns the Sources view the YouTube card board shows: the Sources board
-// with the YouTube source of nick's Google account after Plex, connected and counting its 14
-// playlists, and Navidrome focused.
+// youtubeSourcesBoard returns the Sources view the YouTube card board shows. It is the Sources
+// board with the YouTube source of nick's Google account after Plex, connected and counting its 14
+// playlists. Navidrome is focused.
 //
 // Parameters:
 //   - t: the test.
@@ -185,10 +185,10 @@ func youtubeSourcesBoard(t *testing.T) *sourcesBoard {
 	return board
 }
 
-// youtubeGoogleOffBoard returns the Sources view the kept Google sign-in board shows: the Sources
-// board with a YouTube source after Plex that reads Brave's cookies and keeps a Google account's
-// client and token with the account turned off, connected, with no playlists counted in this
-// run, and Navidrome focused.
+// youtubeGoogleOffBoard returns the Sources view the kept Google sign-in board shows. It is the
+// Sources board with a YouTube source after Plex that reads Brave's cookies. The source keeps a
+// Google account's client and token with the account turned off. It is connected, with no playlists
+// counted in this run. Navidrome is focused.
 //
 // Parameters:
 //   - t: the test.

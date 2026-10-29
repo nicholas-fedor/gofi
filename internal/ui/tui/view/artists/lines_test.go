@@ -17,9 +17,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
-// TestArtistsWithoutArtists covers a source that has loaded its artists and has none: the
-// Artists column shows one dim row that says so, in place of a blank column, and every header
-// counts its column, the Albums and Tracks headers 0 as the Artists one does.
+// TestArtistsWithoutArtists covers a source that has loaded its artists and has none. The
+// Artists column shows one dim row that says so, in place of a blank column. Every header
+// counts its column, so the Albums and Tracks headers show 0 as the Artists one does.
 func TestArtistsWithoutArtists(t *testing.T) {
 	t.Parallel()
 
@@ -68,9 +68,10 @@ func TestArtistsEmptyCountWhileListing(t *testing.T) {
 	assert.Empty(t, board.emptyCount())
 }
 
-// TestMarkLines covers the favorite's mark in each column's marker cell: in the accent, or in the
-// selection's text on the cursor row of the column in focus, with the playing marker winning on
-// the playing track, and no mark for a row not loaded or a column the view does not have.
+// TestMarkLines covers the favorite's mark in each column's marker cell:
+//   - in the accent, or in the selection's text on the cursor row of the column in focus.
+//   - the playing marker wins on the playing track.
+//   - no mark for a row not loaded or a column the view does not have.
 func TestMarkLines(t *testing.T) {
 	t.Parallel()
 

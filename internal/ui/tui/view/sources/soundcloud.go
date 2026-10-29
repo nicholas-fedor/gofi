@@ -13,12 +13,12 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
 )
 
-// soundcloudCard returns the card of a SoundCloud source: its host, the account's username, its
-// playlists, Likes and Reposts among them, and whether it is in search. The username and the
-// count come from the source's last test, and until one has read them, from the account and the
-// listing that counted the playlists. Its credentials live where the settings say, unless the
-// secrets store lost them, and it offers Sign in after Test at all times, so a sign-in SoundCloud
-// no longer takes can be renewed, then Edit and Remove.
+// soundcloudCard returns the card of a SoundCloud source. It shows its host, the account's
+// username and whether it is in search. It shows its playlists, Likes and Reposts among them.
+// The username and the count come from the source's last test. Until a test has read them, they
+// come from the account and the listing that counted the playlists. Its credentials live where
+// the settings say, unless the secrets store lost them. It offers Sign in after Test at all
+// times, so a sign-in SoundCloud refuses can be renewed. Edit and Remove follow.
 //
 // Parameters:
 //   - src: the source.

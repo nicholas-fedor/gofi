@@ -22,7 +22,7 @@ import (
 )
 
 // soundcloudSource returns the SoundCloud source of the SoundCloud card board, connected and in
-// search, whose tests go to test, or with no test for nil.
+// search. Its tests go to test, and it has no test when test is nil.
 func soundcloudSource(test func(ctx context.Context) (source.Tested, error)) sourcecard.Source {
 	return sourcecard.Source{
 		Test: test, Err: nil, Key: designtest.SoundCloudKey, Name: soundcloudkind.Name,
@@ -30,10 +30,12 @@ func soundcloudSource(test func(ctx context.Context) (source.Tested, error)) sou
 	}
 }
 
-// TestSoundCloudCards covers the card of a SoundCloud source: the title names SoundCloud as its
-// kind, the details read the host, the user and the playlists its last test counted, falling
-// back on the account's user and the listing's count before a test, the credentials live where
-// the settings say, unless the store lost them, and Test, Sign in, Edit and Remove follow.
+// TestSoundCloudCards covers the card of a SoundCloud source:
+//   - the title names SoundCloud as its kind.
+//   - the details read the host, the user and the playlists its last test counted.
+//   - before a test, the details fall back on the account's user and the listing's count.
+//   - the credentials live where the settings say, unless the store lost them.
+//   - Test, Sign in, Edit and Remove follow.
 func TestSoundCloudCards(t *testing.T) {
 	t.Parallel()
 
@@ -64,9 +66,8 @@ func TestSoundCloudCards(t *testing.T) {
 	assert.Equal(t, "SoundCloud", cards[len(cards)-1].kind, "the cards list SoundCloud's own card")
 }
 
-// TestSoundCloudTest covers testing a SoundCloud source: the test reads the account's summary,
-// whose username and count the card shows from then on, and a failed test keeps the summary it
-// had.
+// TestSoundCloudTest covers testing a SoundCloud source. The test reads the account's summary,
+// whose username and count the card shows from then on. A failed test keeps the summary it had.
 func TestSoundCloudTest(t *testing.T) {
 	t.Parallel()
 

@@ -7,7 +7,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 )
 
-// Zone is a control of the Welcome dialog, which a click focuses, and presses when it is not a
+// Zone is a control of the Welcome dialog. A click focuses it and presses it when it is not a
 // folder. It is a zone of its own rather than a [dialog.ControlZone], since a flow dialog can
 // show over the Welcome dialog and take its own controls' clicks.
 type Zone struct {
@@ -15,8 +15,8 @@ type Zone struct {
 	Index int
 }
 
-// Click focuses the control at a place in the focus order, and presses it when it is not a
-// folder, as enter does.
+// Click focuses the control at a place in the focus order. It presses the control when it is not
+// a folder, as enter does.
 //
 // Parameters:
 //   - at: the control's place in the focus order.

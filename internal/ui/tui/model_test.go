@@ -166,9 +166,8 @@ func TestMuteRestoresVolume(t *testing.T) {
 	press(t, m, keyRune('m'))
 }
 
-// TestCursorAndJump covers the list movement keys and their bounds, enter jumping to the
-// entry under the cursor, a shorter queue clamping the cursor, and enter doing nothing on an
-// empty queue.
+// TestCursorAndJump covers the list movement keys and their bounds, and enter jumping to the entry
+// under the cursor. A shorter queue clamps the cursor, and enter does nothing on an empty queue.
 func TestCursorAndJump(t *testing.T) {
 	t.Parallel()
 
@@ -223,8 +222,8 @@ func TestQuitAndErrors(t *testing.T) {
 	assert.Equal(t, tea.QuitMsg{}, press(t, m, tea.KeyPressMsg{Code: 'c', Mod: tea.ModCtrl}))
 }
 
-// TestViewDrawsTheFrame covers View using the alternate screen, titling the window after the
-// current track or gofi when idle, and filling the window height.
+// TestViewDrawsTheFrame covers View using the alternate screen and filling the window height. View
+// titles the window after the current track, or gofi when idle.
 func TestViewDrawsTheFrame(t *testing.T) {
 	t.Parallel()
 
@@ -248,8 +247,8 @@ func TestViewDrawsTheFrame(t *testing.T) {
 		"a title that would write the clipboard reaches the terminal as text")
 }
 
-// TestAppearance covers auto following the terminal background, a forced appearance ignoring
-// it, and an unknown theme falling back to gofi.
+// TestAppearance covers auto following the terminal background and a forced appearance ignoring it.
+// An unknown theme falls back to gofi.
 func TestAppearance(t *testing.T) {
 	t.Parallel()
 
@@ -275,9 +274,9 @@ func TestAppearance(t *testing.T) {
 	assert.Equal(t, dark, unknown.palette.Base.BG, "an unknown theme falls back to gofi")
 }
 
-// TestStateReloadsStations covers a snapshot whose station says something new about its
-// stream loading the Radio view's stations again, so the details it filled in show, and a
-// snapshot that changes nothing there loading nothing.
+// TestStateReloadsStations covers a snapshot whose station says something new about its stream
+// loading the Radio view's stations again, so the details it filled in show. A snapshot that
+// changes nothing there loads nothing.
 func TestStateReloadsStations(t *testing.T) {
 	t.Parallel()
 

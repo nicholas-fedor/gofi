@@ -45,8 +45,8 @@ func TestDrawPickerMenu(t *testing.T) {
 	assert.True(t, strings.HasPrefix(strings.Split(plain, "\n")[0], strings.Repeat(" ", 10)), "the menu ends at the picker")
 }
 
-// TestClickPicker covers the mouse on the Terminal picker: the Desktop board marks the picker,
-// a click on it moves the cursor there and opens the menu, a click inside the menu's box between
+// TestClickPicker covers the mouse on the Terminal picker. The Desktop board marks the picker. A
+// click on it moves the cursor there and opens the menu. A click inside the menu's box between
 // entries keeps it open, and a second click on the picker closes it.
 func TestClickPicker(t *testing.T) {
 	t.Parallel()

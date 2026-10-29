@@ -53,9 +53,8 @@ func (d *Dialog) waitChoice(ctx context.Context, flow signin.Flow) tea.Cmd {
 	}
 }
 
-// approved takes in the options the approval offers: the only one offered, which is the
-// source's own when the dialog signs in to it again, is chosen at once, and several are listed
-// to choose from.
+// approved takes in the options the approval offers. The only one offered is chosen at once. It
+// is the source's own when the dialog signs in to it again. Several are listed to choose from.
 //
 // Parameters:
 //   - msg: the outcome of the wait.
@@ -144,8 +143,8 @@ func (d *Dialog) fail(err error) {
 }
 
 // closeFlow closes a sign-in whose options the dialog waits on or offers, since no call holds it
-// to close it as the call ends, and a sign-in that waits for the browser, so its listener stops
-// at once.
+// to close it as the call ends. It also closes a sign-in that waits for the browser, so its
+// listener stops at once.
 func (d *Dialog) closeFlow() {
 	code := d.shown().Code
 	if d.flow != nil && (d.shown().Paste != nil || (code != nil && code.Choose != "")) {
@@ -153,8 +152,8 @@ func (d *Dialog) closeFlow() {
 	}
 }
 
-// chooseKey handles a key press while the options show: the focus keys, which choose the option
-// they reach, enter on the control in focus, and esc to close.
+// chooseKey handles a key press while the options show. The focus keys choose the option they
+// reach. Enter presses the control in focus, and esc closes the dialog.
 //
 // Parameters:
 //   - key: the key press.

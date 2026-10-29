@@ -25,7 +25,7 @@ func TestSpacedCode(t *testing.T) {
 }
 
 // TestDrawCode covers a code in its box in the middle of the dialog, as the Link Plex board
-// draws it, in the accent on the surface.
+// draws it. The code is in the accent on the surface.
 func TestDrawCode(t *testing.T) {
 	t.Parallel()
 

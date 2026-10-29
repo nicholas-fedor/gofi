@@ -12,8 +12,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
-// Layout of the sign-in codes, from the Link Plex and Quick Connect boards, and of the dialogs
-// that show a code alone, such as Link Plex and the Google sign-in of Add YouTube.
+// Layout of the sign-in codes, from the Link Plex and Quick Connect boards. It also lays out the
+// dialogs that show a code alone, such as Link Plex and the Google sign-in of Add YouTube.
 const (
 	// CodeWidth is the width of a dialog that shows a code alone, borders included.
 	CodeWidth = 56
@@ -45,8 +45,8 @@ func spacedCode(code string) string {
 	return strings.Join(strings.Split(code, ""), " ")
 }
 
-// DrawCode draws a sign-in code in a box of its own, in the middle of the dialog's width: the
-// code in the accent and bold, spaced, with codePadding cells either side, in a border in the
+// DrawCode draws a sign-in code in a box of its own, in the middle of the dialog's width. The
+// code shows spaced, in the accent and bold, with 2 blank cells either side. Its border is in the
 // focus color.
 //
 // Parameters:
@@ -60,8 +60,8 @@ func DrawCode(cv *canvas.Canvas, box *layout.Rect, row int, code string, pal *st
 }
 
 // DrawCodeText draws a sign-in code as it shows, in a box of its own in the middle of the
-// dialog's width: the code in the accent and bold, with padding cells either side, in a border
-// in the focus color.
+// dialog's width. The code shows in the accent and bold, with padding cells either side. Its
+// border is in the focus color.
 //
 // Parameters:
 //   - cv: the canvas to draw on.

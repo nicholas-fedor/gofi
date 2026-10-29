@@ -18,11 +18,11 @@ import (
 const settingsOpenKey = ","
 
 // coverKey hands a key press to what covers the open tab of the compact and full layouts, before
-// the open view and the global keys see it. Esc clears the toasts while any show. The Settings
-// and Now playing views take their own keys and drop the keys of the tab they hide, and the keys
-// that open another view close them first. The settings key opens the Settings view in place of
-// the Now playing view, and the Now playing key opens that view. The source and sort menus and
-// the Sources view's remove dialog, when open, and the mini layout take the key instead.
+// the open view and the global keys see it. Esc clears the toasts while any show. The Settings and
+// Now playing views take their own keys and drop the keys of the tab they hide. The keys that open
+// another view close them first. The settings key opens the Settings view in place of the Now
+// playing view, and the Now playing key opens that view. When open, the source and sort menus and
+// the Sources view's remove dialog take the key instead, and so does the mini layout.
 //
 // Parameters:
 //   - key: the key press, as [tea.KeyPressMsg.String] names it.
@@ -81,9 +81,9 @@ func (m *Model) playingListKey(key string) (tea.Cmd, bool) {
 }
 
 // settingsKey handles a key press while the Settings view shows. The view takes its own keys. Esc
-// with no preview to put back and the settings key close it. The keys that open another view
-// close it too, putting back a preview that was not kept, and then open that view. The global
-// and playback keys reach the model, and every other key does nothing.
+// with no preview to put back and the settings key close it. The keys that open another view close
+// it too and put back a preview that was not kept. Then they open that view. The global and
+// playback keys reach the model, and every other key does nothing.
 //
 // Parameters:
 //   - key: the key press.

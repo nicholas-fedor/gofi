@@ -22,10 +22,10 @@ type AppearanceZone struct {
 // ExportZone is the Export… button, which exports the theme under the cursor.
 type ExportZone struct{}
 
-// clickAppearance handles a click on a zone of the Appearance section: a theme row moves the
-// focus to the theme list and previews the theme, as moving the cursor to it does, an appearance
-// moves the focus to the choice and previews it, as the arrow keys do there, and Export… exports
-// the theme under the cursor.
+// clickAppearance handles a click on a zone of the Appearance section. A theme row moves the focus
+// to the theme list and previews the theme, as moving the cursor to it does. An appearance moves
+// the focus to the choice and previews it, as the arrow keys do there. Export… exports the theme
+// under the cursor.
 //
 // Parameters:
 //   - tag: the tag of the zone the click hit.

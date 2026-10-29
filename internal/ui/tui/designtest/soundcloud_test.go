@@ -19,9 +19,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/soundcloud/soundcloudtest"
 )
 
-// TestSoundCloud covers the fake starting sign-ins that listen for the browser, adding the
-// source once the browser approves, signing in again, renaming, failing a start, and keeping
-// each call and each sign-in's first step.
+// TestSoundCloud covers the fake starting sign-ins that listen for the browser, and adding the
+// source once the browser approves. It covers signing in again, renaming and failing a start. It
+// also covers keeping each call and each sign-in's first step.
 func TestSoundCloud(t *testing.T) {
 	t.Parallel()
 

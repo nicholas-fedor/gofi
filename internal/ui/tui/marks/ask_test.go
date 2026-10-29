@@ -18,15 +18,15 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
-// fakeLookup answers from the favorites it holds, finds a favorite of every track and of no
-// stream, and fails every question while err is set.
+// fakeLookup answers from the favorites it holds. It finds a favorite of every track and of no
+// stream. It fails every question while err is set.
 type fakeLookup struct {
 	// err fails every question when set.
 	err error
 	// favs holds the favorite keys.
 	favs map[favorites.Key]bool
-	// streams holds the favorite stations' streams, by address, false for a station that is no
-	// favorite.
+	// streams holds the favorite stations' streams by address. A station that is no favorite
+	// holds false.
 	streams map[string]bool
 	// asked counts the questions.
 	asked int
@@ -121,10 +121,11 @@ func runNow(t *testing.T) Run {
 	}
 }
 
-// TestAsk covers the questions about the views' keys: each key is asked about once a generation,
-// an answer of an older generation or one that failed is dropped, the keys of a failed answer are
-// asked again, and a change to the favorites asks every key again while the answers so far keep
-// showing.
+// TestAsk covers the questions about the views' keys:
+//   - each key is asked about once a generation.
+//   - an answer of an older generation or one that failed is dropped.
+//   - the keys of a failed answer are asked again.
+//   - a change to the favorites asks every key again while the answers so far keep showing.
 func TestAsk(t *testing.T) {
 	t.Parallel()
 
@@ -165,9 +166,12 @@ func TestAsk(t *testing.T) {
 	assert.False(t, marks.Update("other"), "a message of no question")
 }
 
-// TestAskPlaying covers the question about the current item: a favorite track marks the player,
-// the item is asked about once a generation, an answer for another item is dropped, a stream of
-// no station is no favorite, and nothing current clears the mark.
+// TestAskPlaying covers the question about the current item:
+//   - a favorite track marks the player.
+//   - the item is asked about once a generation.
+//   - an answer for another item is dropped.
+//   - a stream of no station is no favorite.
+//   - nothing current clears the mark.
 func TestAskPlaying(t *testing.T) {
 	t.Parallel()
 
@@ -210,9 +214,11 @@ func TestAskPlaying(t *testing.T) {
 	assert.Empty(t, marks.playing.source, "nothing current clears the mark")
 }
 
-// TestAskStreams covers the question about the queued streams: a favorite station's stream is
-// marked, another station's is not, one of no station is left unmarked, and each stream is asked
-// about once a generation.
+// TestAskStreams covers the question about the queued streams:
+//   - a favorite station's stream is marked.
+//   - another station's stream is not.
+//   - a stream of no station is left unmarked.
+//   - each stream is asked about once a generation.
 func TestAskStreams(t *testing.T) {
 	t.Parallel()
 

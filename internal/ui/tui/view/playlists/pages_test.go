@@ -30,7 +30,7 @@ func TestAlbumOf(t *testing.T) {
 }
 
 // TestPlaylistPager covers the pager asking a source for one page of its playlists, which it
-// gives as albums, wrapping its failure, and no pager for a source that lists none.
+// gives as albums. The pager wraps the source's failure. A source that lists none gets no pager.
 func TestPlaylistPager(t *testing.T) {
 	t.Parallel()
 

@@ -13,10 +13,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 )
 
-// TestAppearanceZones covers the Appearance section under the mouse: a click on a theme previews
-// it with the focus on the theme list, the wheel moves the cursor and previews the theme under
-// it, a double-click keeps the theme, and a click on an appearance choice previews that
-// appearance with the focus on the choice.
+// TestAppearanceZones covers the Appearance section under the mouse. A click on a theme previews
+// it with the focus on the theme list. The wheel moves the cursor and previews the theme under it.
+// A double-click keeps the theme. A click on an appearance choice previews that appearance with
+// the focus on the choice.
 func TestAppearanceZones(t *testing.T) {
 	t.Parallel()
 

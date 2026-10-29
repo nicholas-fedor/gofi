@@ -24,10 +24,14 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
 )
 
-// TestServerCard covers what a server's card shows in each status: the address, user, albums
-// and search on the first row, the status word and its color, where its credentials are kept,
-// and its buttons: Test or Sign in, then Edit and Remove. A Plex server that needs linking says so in place of its address, a server
-// whose credentials are missing keeps none, and a server being tested shows checking.
+// TestServerCard covers what a server's card shows in each status:
+//   - the address, user, albums and search on the first row.
+//   - the status word and its color.
+//   - where its credentials are kept.
+//   - its buttons: Test or Sign in, then Edit and Remove.
+//
+// A Plex server that needs linking says so in place of its address. A server whose credentials
+// are missing keeps none, and a server being tested shows checking.
 func TestServerCard(t *testing.T) {
 	t.Parallel()
 
@@ -136,9 +140,9 @@ func TestServerCardBeforeDetails(t *testing.T) {
 	assert.Equal(t, credentialsCopy, credentialsLine(&cards[1]))
 }
 
-// TestLocalCard covers the local files' card: the folders, albums, watch and search on the
-// first row, and the scan as its status, or ready when no scan runs. It keeps no credentials
-// and has no button.
+// TestLocalCard covers the local files' card. The folders, albums, watch and search are on the
+// first row. The scan is its status, or ready when no scan runs. It keeps no credentials and
+// has no button.
 func TestLocalCard(t *testing.T) {
 	t.Parallel()
 
@@ -163,9 +167,13 @@ func TestLocalCard(t *testing.T) {
 	}, s.localCard(&src))
 }
 
-// TestLocalCardStates covers the Local card in each state of the scan and the watch: watching
-// every folder, checking one on a timer, a folder missing, watching off, and a scan running,
-// whose percentage replaces the status in the accent, as the Sources board draws it.
+// TestLocalCardStates covers the Local card in each state of the scan and the watch:
+//   - watching every folder.
+//   - checking one on a timer.
+//   - a folder missing.
+//   - watching off.
+//   - a scan running, whose percentage replaces the status in the accent, as the Sources board
+//     draws it.
 func TestLocalCardStates(t *testing.T) {
 	t.Parallel()
 

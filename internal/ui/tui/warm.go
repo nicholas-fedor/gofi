@@ -27,12 +27,12 @@ type warmRun struct {
 	target warmTarget
 }
 
-// warmState readies the item the listener is likely to play next, so it starts sooner: the row
-// that rests under the cursor for [warmDwell], in the views that list items of a source that
-// warms them, and the first entry of a playlist of such a source as its detail opens. A cursor
-// that moves on cancels the dwell and the warm of the row it left, so a burst of moves warms
-// the last row alone, and a detail that closes cancels the warm of its first entry. A warm plays
-// nothing, and its outcome only redraws the rows, since a video found unavailable then dims.
+// warmState readies the item the listener is likely to play next, so it starts sooner. In the views
+// that list items of a source that warms them, it warms the row that rests under the cursor for
+// 400 ms. It warms the first entry of a playlist of such a source as its detail opens. A cursor
+// that moves on cancels the dwell and the warm of the row it left, so a burst of moves warms the
+// last row alone. A detail that closes cancels the warm of its first entry. A warm plays nothing,
+// and its outcome only redraws the rows, since a video found unavailable then dims.
 //
 // It holds no lock, so only the update loop may use it.
 type warmState struct {
@@ -81,10 +81,10 @@ func newWarmState() warmState {
 	}
 }
 
-// followWarm keeps the warms in step with what the frame shows, after every message: it warms
-// the first entry of a playlist whose detail just loaded, cancels that warm once the detail
-// closes, and starts the dwell of the row under the cursor when it changed, canceling the warm
-// of the row it left.
+// followWarm keeps the warms in step with what the frame shows, after every message. It warms the
+// first entry of a playlist whose detail just loaded and cancels that warm once the detail closes.
+// It starts the dwell of the row under the cursor when it changed, canceling the warm of the row it
+// left.
 //
 // Returns:
 //   - tea.Cmd: the warm of the first entry, the dwell, both, or nil.
@@ -166,9 +166,9 @@ func (m *Model) followFirst() tea.Cmd {
 	return m.startWarm(&warm.first, warmTarget{key: tracks[0].Source, ref: tracks[0].Ref})
 }
 
-// landWarm takes in the end of a dwell, which warms its row when the cursor still rests on it
-// and has rested there for [warmDwell] by the model's clock, or waits the rest of the time, and
-// the end of a warm, which frees its context.
+// landWarm takes in the end of a dwell and the end of a warm. The end of a dwell warms its row when
+// the cursor still rests on it and has rested there for 400 ms by the model's clock. Otherwise it
+// waits the rest of the time. The end of a warm frees its context.
 //
 // Parameters:
 //   - msg: the message.

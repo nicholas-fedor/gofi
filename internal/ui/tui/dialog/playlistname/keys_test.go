@@ -37,8 +37,11 @@ func testDialog(t *testing.T, err error) (*Dialog, *[]string) {
 	}), &saved
 }
 
-// TestDialogKey covers the name dialog's keys: typing and pasting into the name, tab and the
-// arrows moving the focus, enter saving the name, which closes the dialog, and esc closing it.
+// TestDialogKey covers the name dialog's keys:
+//   - typing and pasting go into the name.
+//   - tab and the arrows move the focus.
+//   - enter saves the name, which closes the dialog.
+//   - esc closes the dialog.
 func TestDialogKey(t *testing.T) {
 	t.Parallel()
 

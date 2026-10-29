@@ -27,8 +27,8 @@ func (s *State) ListFavorites() tea.Cmd {
 // SortBy chooses the order of the listing the view shows: every album of the active source, or
 // the artist's albums while the artist filter is set. The choice stays for the session, and every
 // album of the source lists again in place of its favorites alone. When the order in use changes,
-// the active source is listed again from the top in a new generation, as a source switch does,
-// which cancels the requests made in the order before it. The artist filter stays.
+// the active source is listed again from the top in a new generation, as a source switch does.
+// The new generation cancels the requests made in the order before it. The artist filter stays.
 //
 // Parameters:
 //   - chosen: the chosen order.

@@ -53,9 +53,11 @@ func kittyArt(t *testing.T, covers CoverLoader) *Artwork {
 	return a
 }
 
-// TestImagePoolWide covers 24-bit IDs: each new, never one in use, starting again from the
-// first after a run, freed or dropped IDs leaving the pool, only the dropped ones deleted, and
-// none once every ID of the run is in use.
+// TestImagePoolWide covers 24-bit IDs:
+//   - each ID is new and never one in use.
+//   - the IDs start again from the first after a run.
+//   - freed or dropped IDs leave the pool, and only the dropped ones are deleted.
+//   - no ID is handed out once every ID of the run is in use.
 func TestImagePoolWide(t *testing.T) {
 	t.Parallel()
 
@@ -87,8 +89,8 @@ func TestImagePoolWide(t *testing.T) {
 	assert.Zero(t, p.takeWide(), "every ID of the run is in use")
 }
 
-// TestImagePoolNarrow covers 8-bit IDs: from 16 up, the lowest free first, and none once all
-// 240 are in use.
+// TestImagePoolNarrow covers 8-bit IDs. They go from 16 up, the lowest free first. None is
+// handed out once all 240 are in use.
 func TestImagePoolNarrow(t *testing.T) {
 	t.Parallel()
 
@@ -124,9 +126,11 @@ func TestImagePoolFarewell(t *testing.T) {
 	assert.Empty(t, p.farewell(plainTerm))
 }
 
-// TestPaintCover covers drawing a loaded cover: half-block cells for blocks, for kitty graphics
-// a picture of the tile's size in pixels, uploaded under the tile's ID, with the ID as the
-// placeholders' ink, and for sixel a picture a whole number of sixel bands tall.
+// TestPaintCover covers drawing a loaded cover:
+//   - blocks draw half-block cells.
+//   - kitty graphics draw a picture of the tile's size in pixels, uploaded under the tile's ID,
+//     with the ID as the placeholders' ink.
+//   - sixel draws a picture a whole number of sixel bands tall.
 func TestPaintCover(t *testing.T) {
 	t.Parallel()
 
@@ -166,9 +170,11 @@ func TestInkOf(t *testing.T) {
 	assert.Equal(t, ansi.IndexedColor(42), inkOf(42, ANSI256))
 }
 
-// TestKittyCovers covers a cover drawn with kitty graphics: the load uploads the picture once,
-// the tile draws its placeholders in the ID's ink over the placeholder's background, a cell size
-// that changes draws the cover again at the new size, and quitting deletes every image.
+// TestKittyCovers covers a cover drawn with kitty graphics:
+//   - the load uploads the picture once.
+//   - the tile draws its placeholders in the ID's ink over the placeholder's background.
+//   - a cell size that changes draws the cover again at the new size.
+//   - quitting deletes every image.
 func TestKittyCovers(t *testing.T) {
 	t.Parallel()
 

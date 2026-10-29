@@ -13,8 +13,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 )
 
-// TestSharedFormat covers the format of an album: what every track shares, with each field the
-// tracks differ in left unknown, and the bitrate always left out, even one every track shares.
+// TestSharedFormat covers the format of an album. It holds what every track shares, with each
+// field the tracks differ in left unknown. The bitrate is always left out, even one every track
+// shares.
 func TestSharedFormat(t *testing.T) {
 	t.Parallel()
 
@@ -44,8 +45,9 @@ func TestSharedFormat(t *testing.T) {
 	assert.Equal(t, "FLAC · 16-bit · 44.1 kHz", caption.Encoding(SharedFormat(album(vbr, flac))))
 }
 
-// TestTotals covers an album's own count until its tracks load, then the loaded count, and its own
-// length, or the sum of its tracks' lengths when the source reports none.
+// TestTotals covers these totals:
+//   - an album's own count until its tracks load, then the loaded count.
+//   - its own length, or the sum of its tracks' lengths when the source reports none.
 func TestTotals(t *testing.T) {
 	t.Parallel()
 

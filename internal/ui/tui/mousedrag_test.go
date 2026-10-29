@@ -37,9 +37,11 @@ func seekBar(t *testing.T, r *mouseRig) canvas.Zone {
 	return canvas.Zone{}
 }
 
-// TestBarPosition covers the position each column of the bar stands for: the first column is
-// the start, each column a step of the length over the width, the last column a step short of
-// the end, and columns past either end stand for the ends.
+// TestBarPosition covers the position each column of the bar stands for:
+//   - the first column is the start.
+//   - each column is a step of the length over the width.
+//   - the last column is a step short of the end.
+//   - columns past either end stand for the ends.
 func TestBarPosition(t *testing.T) {
 	t.Parallel()
 
@@ -64,10 +66,10 @@ func TestBarPosition(t *testing.T) {
 	assert.Zero(t, barPosition(&layout.Rect{Col: 0, Row: 0, Width: 0, Height: 1}, 0, time.Minute), "a bar of no width")
 }
 
-// TestDragSeek covers dragging the progress bar: the press starts the drag, the bar and the
-// elapsed time follow the pointer while it moves, a move past the bar's end keeps to the bar,
-// and the release seeks once to the position under it. The knob the frame draws for that
-// position sits in the column released on.
+// TestDragSeek covers dragging the progress bar. The press starts the drag. The bar and the elapsed
+// time follow the pointer while it moves, and a move past the bar's end keeps to the bar. The
+// release seeks once to the position under it. The knob the frame draws for that position sits in
+// the column released on.
 func TestDragSeek(t *testing.T) {
 	t.Parallel()
 
@@ -139,8 +141,8 @@ func TestNoSeekWithoutLength(t *testing.T) {
 	}
 }
 
-// TestWheelVolume covers the wheel over the volume: a step up turns it up and a step down turns
-// it down by the volume key's step, ending a mute, at both layouts that show it.
+// TestWheelVolume covers the wheel over the volume at both layouts that show it. A step up turns it
+// up and a step down turns it down by the volume key's step, ending a mute.
 func TestWheelVolume(t *testing.T) {
 	t.Parallel()
 
@@ -161,8 +163,8 @@ func TestWheelVolume(t *testing.T) {
 	}
 }
 
-// TestClickVolume covers a click on the volume: it mutes, as m does, and a second click restores
-// the volume from before the mute, at each layout that shows it.
+// TestClickVolume covers a click on the volume at each layout that shows it. It mutes, as m does,
+// and a second click restores the volume from before the mute.
 func TestClickVolume(t *testing.T) {
 	t.Parallel()
 

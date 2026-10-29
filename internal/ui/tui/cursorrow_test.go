@@ -26,9 +26,13 @@ import (
 )
 
 // TestActionRow covers the row each view's cursor is on, which the favorite and add to playlist
-// keys act on: an album of the Albums tab, a track of its detail, the Artists view's column in
-// focus, a station of the Radio view, the current item while the Now playing view shows, and none
-// on the views and covers that have no such row.
+// keys act on:
+//   - an album of the Albums tab.
+//   - a track of its detail.
+//   - the Artists view's column in focus.
+//   - a station of the Radio view.
+//   - the current item while the Now playing view shows.
+//   - none on the views and covers that have no such row.
 func TestActionRow(t *testing.T) {
 	t.Parallel()
 
@@ -83,9 +87,10 @@ func TestActionRow(t *testing.T) {
 	assert.Equal(t, source.RadioKey, row.item.Source)
 }
 
-// TestListsActionRow covers the rows of Favorites and Recently played: a favorite of any kind,
-// and a play, a station's of the station kind, and the list of playlists, which has no row the
-// keys act on.
+// TestListsActionRow covers the rows of Favorites and Recently played:
+//   - a favorite of any kind.
+//   - a play, where a station's play is of the station kind.
+//   - the list of playlists, which has no row the keys act on.
 func TestListsActionRow(t *testing.T) {
 	t.Parallel()
 

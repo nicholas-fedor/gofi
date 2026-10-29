@@ -19,9 +19,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
-// TestYouTubeHeld covers what the form keeps as it hands over to the secrets store: the cookies
-// row, its browser and profile and the client ID, never the client secret, and what an add
-// opened again fills back in, with the focus and the status line on the client secret.
+// TestYouTubeHeld covers what the form keeps as it hands over to the secrets store. It keeps the
+// cookies row, its browser and profile and the client ID, but never the client secret. It also
+// covers what an add opened again fills back in, with the focus and the status line on the client
+// secret.
 func TestYouTubeHeld(t *testing.T) {
 	t.Parallel()
 
@@ -49,9 +50,9 @@ func TestYouTubeHeld(t *testing.T) {
 		again.status)
 }
 
-// TestYouTubeRestoreUnchecked covers a form held with the Browser cookies row unchecked, which
-// opens again with the row unchecked and its browser kept, and the Google account row checked,
-// and a hold of another kind, which changes nothing.
+// TestYouTubeRestoreUnchecked covers a form held with the Browser cookies row unchecked. It opens
+// again with the row unchecked and its browser kept, and the Google account row checked. It also
+// covers a hold of another kind, which changes nothing.
 func TestYouTubeRestoreUnchecked(t *testing.T) {
 	t.Parallel()
 
@@ -71,9 +72,12 @@ func TestYouTubeRestoreUnchecked(t *testing.T) {
 	assert.Empty(t, f.profileName())
 }
 
-// TestYouTubeReopen covers the dialogs a handover to the secrets store opens again: an add with
-// its form back, an edit that was signing in to Google with its Google account row checked and
-// the focus in the Client ID field, an edit that was not as the source is, and a sign-in again.
+// TestYouTubeReopen covers the dialogs a handover to the secrets store opens again:
+//   - an add, with its form back.
+//   - an edit that was signing in to Google, with its Google account row checked and the focus in
+//     the Client ID field.
+//   - an edit that was not, as the source is.
+//   - a sign-in again.
 func TestYouTubeReopen(t *testing.T) {
 	t.Parallel()
 

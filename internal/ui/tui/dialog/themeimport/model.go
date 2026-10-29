@@ -32,10 +32,11 @@ type Deps struct {
 	Run func(fn func(ctx context.Context) tea.Msg) tea.Cmd
 }
 
-// Dialog is the Import theme dialog, which shows over the Settings view: the file to import,
-// and once it is read, its format, name and variant, its colors, and whether it reads well,
-// with the colors the contrast policy changed. Import & apply keeps the adjusted theme and Keep
-// original the file's colors, and either one then paints the screen with it.
+// Dialog is the Import theme dialog, which shows over the Settings view. It asks for the file to
+// import. Once the file is read, the dialog shows its format, name and variant and its colors.
+// It also says whether the theme reads well, with the colors the contrast policy changed. Import
+// & apply keeps the adjusted theme, and Keep original the file's colors. Either one then paints
+// the screen with it.
 //
 // A Dialog holds no lock, so only the update loop may use it. Its calls run outside the loop and
 // hand their outcome back as messages for Land.
@@ -58,8 +59,8 @@ type Dialog struct {
 	busy bool
 }
 
-// Controls of the Import theme dialog, in focus order, which [Dialog.Click] and the dialog's
-// [dialog.ControlZone] tags count in.
+// Controls of the Import theme dialog in focus order. [Dialog.Click] and the dialog's
+// [dialog.ControlZone] tags count in this order.
 const (
 	// FileControl is the File field.
 	FileControl = 0
@@ -116,9 +117,12 @@ func (d *Dialog) Focus() int {
 	return d.focus.At
 }
 
-// Land takes in the outcome of the dialog's calls: the pause after an edit, which reads the
-// file, the file read, and the theme kept, which closes the dialog. An outcome the dialog no
-// longer waits for is dropped.
+// Land takes in the outcome of the dialog's calls:
+//   - the pause after an edit, which reads the file.
+//   - the file read.
+//   - the theme kept, which closes the dialog.
+//
+// An outcome the dialog no longer waits for is dropped.
 //
 // Parameters:
 //   - msg: the message.

@@ -18,9 +18,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 )
 
-// TestSearchScope covers searching one source: only its group shows, it is asked at once with
-// up to 50 matches of each kind even when it is out of search, a name works as well as a key,
-// the scope cycles through every source and back, and a scope change with no query asks nothing.
+// TestSearchScope covers searching one source. Only its group shows. It is asked at once with up
+// to 50 matches of each kind, even when it is out of search. A name works as well as a key. The
+// scope cycles through every source and back, and a scope change with no query asks nothing.
 func TestSearchScope(t *testing.T) {
 	t.Parallel()
 
@@ -73,8 +73,8 @@ func TestSearchScope(t *testing.T) {
 	assert.Empty(t, s.tick(tickMsg{gen: s.gen}))
 }
 
-// TestSearchStop covers leaving the search: the requests in flight end at once rather than at
-// their timeout, their answers are dropped, and the query is cleared.
+// TestSearchStop covers leaving the search. The requests in flight end at once rather than at
+// their timeout. Their answers are dropped, and the query is cleared.
 func TestSearchStop(t *testing.T) {
 	t.Parallel()
 
@@ -107,7 +107,7 @@ func TestSearchStop(t *testing.T) {
 }
 
 // TestSearchTyping covers adding text to the query and deleting from its end, by whole
-// characters, with a query that becomes blank clearing the results and asking nothing.
+// characters. A query that becomes blank clears the results and asks nothing.
 func TestSearchTyping(t *testing.T) {
 	t.Parallel()
 

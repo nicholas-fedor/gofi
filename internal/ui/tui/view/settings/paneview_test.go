@@ -30,12 +30,14 @@ func drawnSettingsBoard(t *testing.T, state *State) *canvas.Canvas {
 	return cv
 }
 
-// TestSettingsSectionStyles covers the colors the plain-text section boards cannot show: the
-// section's title in bold, the cursor's row on the selection colors with its label in bold,
-// the chosen pill on the accent and the others on the alternate surface, the stepper's arrows
-// dimmer than its value, the buttons and a text setting's field on the alternate surface,
-// read-only values in text-muted,
-// hints in text-dim, and a list's columns in their own colors away from the cursor.
+// TestSettingsSectionStyles covers the colors the plain-text section boards cannot show:
+//   - The section's title is in bold.
+//   - The cursor's row is on the selection colors, with its label in bold.
+//   - The chosen pill is on the accent, and the others are on the alternate surface.
+//   - The stepper's arrows are dimmer than its value.
+//   - The buttons and a text setting's field are on the alternate surface.
+//   - Read-only values are in text-muted, and hints are in text-dim.
+//   - A list's columns keep their own colors away from the cursor.
 func TestSettingsSectionStyles(t *testing.T) {
 	t.Parallel()
 

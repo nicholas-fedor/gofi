@@ -12,9 +12,12 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 )
 
-// TestRadioClicks covers a click selecting a station, the wheel moving the cursor, a double-click
-// playing a station, a button doing what its key does, and the zones that are not the view's left
-// to the caller.
+// TestRadioClicks covers the mouse on the view's zones:
+//   - a click selects a station.
+//   - the wheel moves the cursor.
+//   - a double-click plays a station.
+//   - a button does what its key does.
+//   - the zones that are not the view's are left to the caller.
 func TestRadioClicks(t *testing.T) {
 	t.Parallel()
 

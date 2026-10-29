@@ -9,8 +9,8 @@ import (
 )
 
 // heldBack reports whether the cursor of a playlist's detail is on a track its source lists but
-// does not play in full, such as a SoundCloud preview, which enter leaves alone. A YouTube video
-// found unavailable is not one: enter plays from the next video that can play.
+// does not play in full, such as a SoundCloud preview. Enter leaves such a track alone. A YouTube
+// video found unavailable is not one: enter plays from the next video that can play.
 //
 // Returns:
 //   - bool: whether enter plays nothing.

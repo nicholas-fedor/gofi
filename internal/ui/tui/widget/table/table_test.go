@@ -41,10 +41,14 @@ func testTable(pal *style.Palette) Table {
 	}
 }
 
-// TestDraw covers the header with a right-aligned title ending where its values do, the rule
-// below it leaving the last cell free, the playing and favorite markers, values cut to their
-// columns, a note row from the first column, the cursor's row in the selection colors with its
-// title marked, and the rows that do not fit left out.
+// TestDraw covers a drawn table:
+//   - the header with a right-aligned title ending where its values do.
+//   - the rule below it leaving the last cell free.
+//   - the playing and favorite markers.
+//   - values cut to their columns.
+//   - a note row from the first column.
+//   - the cursor's row in the selection colors with its title marked.
+//   - the rows that do not fit left out.
 func TestDraw(t *testing.T) {
 	t.Parallel()
 

@@ -35,11 +35,11 @@ type Look struct {
 	Menus []style.Segment
 }
 
-// Draw draws the panel of the Playlists view: the playlist detail while it is open, and otherwise
-// the grid while it is on, or the list, with the list and grid toggle in the top border. It
-// changes nothing in the state: the update loop keeps the scroll position, and drawing only makes
-// sure the cursor row shows. A click on a row or a card selects it, a double-click opens it, and
-// a click on the toggle shows the list or the grid.
+// Draw draws the panel of the Playlists view. It draws the playlist detail while it is open.
+// Otherwise it draws the grid while it is on, or the list, with the list and grid toggle in the
+// top border. It changes nothing in the state: the update loop keeps the scroll position, and
+// drawing only makes sure the cursor row shows. A click on a row or a card selects it and a
+// double-click opens it. A click on the toggle shows the list or the grid.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -161,9 +161,9 @@ func head(look *Look, gridOn bool) *grid.Head {
 	return &grid.Head{Title: Title, Menus: look.Menus, CountCells: countCells, Grid: gridOn}
 }
 
-// ends returns the rows the view's listing shows where it holds no playlist: the loading row,
-// which names the source, the row of a listing that holds none, and the row that creates a
-// playlist after the last of gofi's own.
+// ends returns the rows the view's listing shows where it holds no playlist. They are the loading
+// row, which names the source, and the row of a listing that holds none. The row that creates a
+// playlist after the last of gofi's own is one too.
 //
 // Parameters:
 //   - state: the view.

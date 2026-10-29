@@ -73,9 +73,9 @@ const (
 	glyphChosen = "✓"
 )
 
-// clickMenu handles a click on a picker or its open menu: the picker takes the cursor and opens
-// its menu, or closes it when open, an entry is chosen, and the box between the entries keeps
-// the menu open.
+// clickMenu handles a click on a picker or its open menu. The picker takes the cursor and opens
+// its menu, or closes it when open. An entry is chosen, and the box between the entries keeps the
+// menu open.
 //
 // Parameters:
 //   - tag: the tag of the zone the click hit.
@@ -118,8 +118,8 @@ func (s *State) clickPicker(zone PickerZone) {
 	}
 }
 
-// menuKey handles a key press while a picker menu is open: the list keys move the cursor, enter
-// chooses, and esc closes it. The close and quit keys are left to the caller.
+// menuKey handles a key press while a picker menu is open. The list keys move the cursor. Enter
+// chooses, and esc closes the menu. The close and quit keys are left to the caller.
 //
 // Parameters:
 //   - key: the key press.
@@ -174,7 +174,7 @@ func (s *State) openMenu(key string) {
 	}
 }
 
-// pickEntry takes an entry of the open menu: its value is written, and Terminal's Custom command edits
+// pickEntry takes an entry of the open menu and writes its value. Terminal's Custom command edits
 // the command in the row's field instead.
 //
 // Parameters:
@@ -228,9 +228,10 @@ func drawPicker(cv *canvas.Canvas, end, row int, value *paneValue, stop int, pal
 	return col
 }
 
-// drawPickerMenu draws an open picker menu over the pane, its right border at the picker's end,
-// above the picker's row, or below it when the pane has no room above. The entry the setting
-// holds takes a check, a rule sets a ruled menu's last entry apart, and each entry takes clicks.
+// drawPickerMenu draws an open picker menu over the pane, with its right border at the picker's
+// end. The menu sits above the picker's row, or below it when the pane has no room above. The
+// entry the setting holds takes a check, and a rule sets a ruled menu's last entry apart. Each
+// entry takes clicks.
 //
 // Parameters:
 //   - cv: the canvas to draw on.

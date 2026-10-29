@@ -50,8 +50,8 @@ func (s *State) counts() string {
 		format.Plural(found, "result"), finished, asked, format.Noun(asked, "source"))
 }
 
-// nothingFound reports whether the search has finished and found nothing: every source it asked
-// has finished, at least one of them answered, and no answer holds a match.
+// nothingFound reports whether the search has finished and found nothing. Every source it asked
+// has finished and at least one of them answered. No answer holds a match.
 //
 // Returns:
 //   - bool: whether the results are empty for good.
@@ -91,9 +91,9 @@ func resultCount(results *media.Results) int {
 	return len(results.Artists) + len(results.Albums) + len(results.Tracks) + len(results.Playlists)
 }
 
-// trackDetail returns the details a track's row shows after its title: its album, or the user
-// who posted it for a source whose users post its tracks, such as a YouTube channel or a
-// SoundCloud uploader, which the track holds as its artist.
+// trackDetail returns the details a track's row shows after its title: its album, or the user who
+// posted it. The user shows for a source whose users post its tracks, such as a YouTube channel
+// or a SoundCloud uploader. The track holds that user as its artist.
 //
 // Parameters:
 //   - group: the group the track belongs to.

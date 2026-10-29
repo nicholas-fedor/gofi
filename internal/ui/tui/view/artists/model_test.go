@@ -127,7 +127,7 @@ func (l *fakeLineup) Generation() (context.Context, uint64) {
 }
 
 // Report keeps the outcome of a call made in the current generation, as the lineup keeps a
-// status, and drops one from another generation or one the generation canceled.
+// status. It drops one from another generation or one the generation canceled.
 //
 // Parameters:
 //   - gen: the generation the call was made in.
@@ -150,8 +150,8 @@ func (l *fakeLineup) Tallied(key string, total int) {
 	l.tallies[key] = total
 }
 
-// next starts a new generation, as a refresh or a source switch does, which cancels the
-// requests of the one before it.
+// next starts a new generation, as a refresh or a source switch does. The new generation
+// cancels the requests of the one before it.
 func (l *fakeLineup) next() {
 	l.cancel()
 	//nolint:fatcontext // Each generation derives from the test's context, never from the one before it.
@@ -197,8 +197,8 @@ func lineupOf(s *State) *fakeLineup {
 
 // newArtistsTest returns the Artists view over the browsers, the first being the local files
 // and the others servers, before it first opens. Its work runs at once under the test's
-// context, a mock controller with no expectations drives it, and its albums list in year order,
-// the order the local files offer an artist's albums in by default.
+// context. A mock controller with no expectations drives it. Its albums list in year order, the
+// order the local files offer an artist's albums in by default.
 //
 // Parameters:
 //   - t: the test.
@@ -269,9 +269,9 @@ func artistsBoardState(t *testing.T) (*State, *mocks.MockControls, *designtest.A
 	return s, ctrl, files
 }
 
-// TestArtistsOpen covers the first open listing the active source's first page of artists,
-// picking the first artist, then its first album, and loading that album's tracks, with the
-// artists counted as the source's artists.
+// TestArtistsOpen covers the first open listing the active source's first page of artists. It
+// picks the first artist and then its first album. It loads that album's tracks. The artists are
+// counted as the source's artists.
 func TestArtistsOpen(t *testing.T) {
 	t.Parallel()
 
@@ -295,8 +295,9 @@ func TestArtistsOpen(t *testing.T) {
 		"the count is the source's artist count")
 }
 
-// TestArtistsReopen covers opening the view again keeping its listing in the same generation,
-// and dropping it, with the focus and cursors back at the start, after a refresh.
+// TestArtistsReopen covers opening the view again, which keeps its listing in the same
+// generation. After a refresh it drops the listing, with the focus and cursors back at the
+// start.
 func TestArtistsReopen(t *testing.T) {
 	t.Parallel()
 

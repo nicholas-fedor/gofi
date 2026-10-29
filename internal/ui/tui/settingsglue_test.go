@@ -65,8 +65,8 @@ func TestSettingsWelcomeAgain(t *testing.T) {
 	assert.Equal(t, []string{caption.FirstRunLabel}, crumbsOf(&m.view))
 }
 
-// TestSettingsRescan covers Rescan now going through the running gofi's scanner, a model
-// without one scanning nothing, and a failed scan being logged.
+// TestSettingsRescan covers Rescan now going through the running gofi's scanner. A model without
+// one scans nothing. A failed scan is logged.
 func TestSettingsRescan(t *testing.T) {
 	t.Parallel()
 
@@ -180,9 +180,9 @@ func exportRig(t *testing.T, keeper ThemeKeeper) *mouseRig {
 	return rig
 }
 
-// TestThemeExport covers a click on Export… writing the theme under the Settings view's cursor,
-// with an info toast that names the theme over the file's path, and a failure with an error
-// toast that points at the log, which holds the failure.
+// TestThemeExport covers a click on Export… writing the theme under the Settings view's cursor. An
+// info toast names the theme over the file's path. A failure shows an error toast that points at
+// the log, which holds the failure.
 func TestThemeExport(t *testing.T) {
 	t.Parallel()
 
@@ -279,9 +279,9 @@ func TestThemeExportNothing(t *testing.T) {
 	assert.Empty(t, keeper.exported)
 }
 
-// TestSettingsZones covers the Settings view under the mouse: a click on a theme previews it, the
-// wheel moves the cursor and previews the theme under it, a double-click keeps it, and a click on
-// an appearance choice previews that appearance.
+// TestSettingsZones covers the Settings view under the mouse. A click on a theme previews it. The
+// wheel moves the cursor and previews the theme under it. A double-click keeps the theme. A click
+// on an appearance choice previews that appearance.
 func TestSettingsZones(t *testing.T) {
 	t.Parallel()
 
@@ -376,8 +376,8 @@ func TestSettingsMouse(t *testing.T) {
 	assert.True(t, ok)
 }
 
-// TestSettingsTyping covers the Terminal picker: its menu takes the keys, Custom command opens its
-// field, where q and ? type rather than close the TUI or open the help overlay, a paste goes in,
+// TestSettingsTyping covers the Terminal picker. Its menu takes the keys. Custom command opens its
+// field, where q and ? type rather than close the TUI or open the help overlay. A paste goes in,
 // and enter writes it.
 func TestSettingsTyping(t *testing.T) {
 	t.Parallel()

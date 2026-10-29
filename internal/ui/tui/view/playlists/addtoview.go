@@ -43,11 +43,11 @@ const (
 	addToFixedRows = 4
 )
 
-// DrawAddTo draws the open Add to playlist menu under the row under the cursor, its rows
-// from the row's title, or over the row when the panel holds no room under it: the playlists, a
-// rule, and the row that creates a playlist, in text-dim. The menu hides the cells under it, and
-// the cursor's row shows in the selection colors. A click on a row chooses it, and the wheel
-// moves the cursor.
+// DrawAddTo draws the open Add to playlist menu under the row under the cursor, with its rows
+// from the row's title. When the panel holds no room under the row, the menu goes over it. The
+// menu holds the playlists, a rule, and the row that creates a playlist in text-dim. It hides the
+// cells under it, and the cursor's row shows in the selection colors. A click on a row chooses
+// it, and the wheel moves the cursor.
 //
 // Parameters:
 //   - cv: the canvas to draw on, which the open view has drawn and marked.
@@ -104,7 +104,7 @@ func DrawAddTo(cv *canvas.Canvas, panel *layout.Rect, addTo *AddTo, zones *MenuZ
 }
 
 // drawAddToRow draws one row of the Add to playlist menu: a playlist's name, or the row that
-// creates one in text-dim, in the selection colors under the cursor.
+// creates one in text-dim. The row under the cursor is in the selection colors.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -137,7 +137,8 @@ func drawAddToRow(
 }
 
 // cursorAnchor returns where the row under the cursor shows its title, as the open view marked
-// it, or the panel's first row inside it when the view marked none, such as the Now playing view.
+// it. When the view marked none, such as the Now playing view, it returns the panel's first row
+// inside it.
 //
 // Parameters:
 //   - cv: the canvas the view drew on.

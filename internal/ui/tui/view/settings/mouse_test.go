@@ -35,9 +35,9 @@ func (r *sectionRig) click(t *testing.T, tag any) []tea.Msg {
 	return r.land(t, cmd)
 }
 
-// TestSettingsZoneClicks covers clicks on the Settings view: a section opens it, a line moves
-// the cursor to it with the focus on the section's controls, a pill chooses it, an arrow steps
-// its stepper, and a button presses it.
+// TestSettingsZoneClicks covers clicks on the Settings view. A click on a section opens it. A
+// click on a line moves the cursor to it with the focus on the section's controls. A click on a
+// pill chooses it, and one on an arrow steps its stepper. A click on a button presses it.
 func TestSettingsZoneClicks(t *testing.T) {
 	t.Parallel()
 
@@ -84,8 +84,8 @@ func TestSettingsZoneClicks(t *testing.T) {
 	assert.Nil(t, cmd)
 }
 
-// TestSettingsZoneScroll covers the wheel over a section's lines moving the cursor, as the
-// arrow keys do, and doing nothing over the Appearance section, whose theme list takes it.
+// TestSettingsZoneScroll covers the wheel over a section's lines moving the cursor, as the arrow
+// keys do. Over the Appearance section the wheel does nothing here, since its theme list takes it.
 func TestSettingsZoneScroll(t *testing.T) {
 	t.Parallel()
 

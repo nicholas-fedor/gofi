@@ -12,8 +12,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 )
 
-// detachMsg quits the TUI without a quit key, as when another terminal takes it over or gofi
-// stops, so nothing else stops with it.
+// detachMsg quits the TUI without a quit key, as when another terminal takes it over or gofi stops.
+// Nothing else stops with it.
 type detachMsg struct{}
 
 // Settings the quit keys read.
@@ -41,9 +41,9 @@ func quitFilter(m *Model, msg tea.Msg) tea.Msg {
 	return msg
 }
 
-// stopWithQuit stops gofi serve as an attached TUI quits on Q or ctrl+c, or on q when ui.q says
-// q quits gofi. Any other way out, such as a detachMsg, stops nothing, and a TUI that is gofi
-// itself stops nothing either.
+// stopWithQuit stops gofi serve as an attached TUI quits on Q or ctrl+c, or on q when ui.q says q
+// quits gofi. Any other way out, such as a detachMsg, stops nothing. A TUI that is gofi itself
+// stops nothing either.
 func (m *Model) stopWithQuit() {
 	if m.opts.Stop == nil {
 		return
@@ -61,7 +61,7 @@ func (m *Model) stopWithQuit() {
 	}
 }
 
-// noteQuit keeps the last key press, which tells a quit from a close, and quits the TUI on a
+// noteQuit keeps the last key press, which tells a quit from a close. It quits the TUI on a
 // detachMsg.
 //
 // Parameters:
@@ -93,8 +93,8 @@ func (m *Model) detach() tea.Cmd {
 	return tea.Quit
 }
 
-// reattach makes the model ready for another terminal: the covers and the sixel pictures forget
-// the terminal before, the mouse forgets its zones and clicks, and no key was pressed yet.
+// reattach makes the model ready for another terminal. The covers and the sixel pictures forget the
+// terminal before. The mouse forgets its zones and clicks. No key has been pressed yet.
 func (m *Model) reattach() {
 	m.view.artwork.Reattach()
 

@@ -27,8 +27,8 @@ func opaque(r, g, b uint8) color.RGBA {
 }
 
 // gradient returns a 4x4 image whose red channel rises by 64 a column and whose green channel
-// rises by 64 a row, from 0 to 192, from the image's origin, set through img.Set so any image
-// type can hold it.
+// rises by 64 a row. Both go from 0 to 192 from the image's origin. Each pixel is set through
+// img.Set, so any image type can hold it.
 //
 // Parameters:
 //   - img: the 4x4 image to paint.
@@ -108,7 +108,7 @@ func TestRenderOnePixelPerCell(t *testing.T) {
 }
 
 // TestRenderCropsToShape covers an image of another shape than the grid: its center is drawn
-// and its sides are cut, and an image smaller than the grid fills it with its own pixels.
+// and its sides are cut. An image smaller than the grid fills it with its own pixels.
 func TestRenderCropsToShape(t *testing.T) {
 	t.Parallel()
 
@@ -121,8 +121,10 @@ func TestRenderCropsToShape(t *testing.T) {
 	assert.Equal(t, [][]Cell{{{Top: white, Bottom: white}}}, Render(wide, 1, 1, TrueColor, nil))
 }
 
-// TestRenderTransparency covers transparent pixels, which show the backdrop: a clear pixel is
-// the backdrop, a half clear white pixel is gray over black, and no backdrop is black.
+// TestRenderTransparency covers transparent pixels, which show the backdrop:
+//   - a clear pixel is the backdrop.
+//   - a half clear white pixel is gray over black.
+//   - no backdrop is black.
 func TestRenderTransparency(t *testing.T) {
 	t.Parallel()
 
@@ -157,8 +159,8 @@ func TestRenderProfiles(t *testing.T) {
 	assert.Equal(t, Nearest256(opaque(192, 192, 0)), grid[1][3].Bottom)
 }
 
-// TestRenderEmpty covers a grid without cells, which is nil, and an image without pixels,
-// which fills the grid with the backdrop.
+// TestRenderEmpty covers a grid without cells, which is nil. It also covers an image without
+// pixels, which fills the grid with the backdrop.
 func TestRenderEmpty(t *testing.T) {
 	t.Parallel()
 
@@ -174,9 +176,10 @@ func TestRenderEmpty(t *testing.T) {
 	assert.Equal(t, ansi.IndexedColor(16), blank[0][0].Top)
 }
 
-// TestSpans covers the source pixels each output pixel covers: whole pixels, pixels shared
-// between two output pixels, and a source pixel larger than the output pixels, which each still
-// sample.
+// TestSpans covers the source pixels each output pixel covers:
+//   - whole pixels.
+//   - pixels shared between two output pixels.
+//   - a source pixel larger than the output pixels, which each still sample.
 func TestSpans(t *testing.T) {
 	t.Parallel()
 
@@ -205,9 +208,12 @@ func TestRenderSharedPixels(t *testing.T) {
 	assert.Equal(t, opaque(150, 150, 150), grid[0][1].Bottom, "(90/2 + 180) / 1.5")
 }
 
-// TestFit covers cropping an image to a picture's shape: the sides of a wide image, the top
-// and bottom of a tall one, a matching image whole, a sliver kept at one pixel, and an empty
-// image.
+// TestFit covers cropping an image to a picture's shape:
+//   - the sides of a wide image.
+//   - the top and bottom of a tall one.
+//   - a matching image whole.
+//   - a sliver kept at one pixel.
+//   - an empty image.
 func TestFit(t *testing.T) {
 	t.Parallel()
 

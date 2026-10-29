@@ -19,8 +19,8 @@ import (
 // them to the queue.
 type Act func(ctx context.Context, items []playback.Item) error
 
-// LoadFrom loads the tracks of a playlist from its source and hands them to act, outside the
-// update loop, under the lineup's generation. The outcome comes back as the caller's own,
+// LoadFrom loads the tracks of a playlist from its source and hands them to act. It runs outside
+// the update loop, under the lineup's generation. The outcome comes back as the caller's own
 // through the Load dependency, which names the playlist when its tracks do not load.
 //
 // Parameters:

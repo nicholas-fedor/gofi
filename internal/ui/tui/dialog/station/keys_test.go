@@ -19,8 +19,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
-// deps returns the dialogs' dependencies over editor, which adds, saves and removes, with their
-// calls run at once.
+// deps returns the dialogs' dependencies over editor, with their calls run at once. The editor
+// adds, saves and removes stations.
 func deps(t *testing.T, editor *designtest.Stations) Deps {
 	t.Helper()
 
@@ -51,9 +51,9 @@ func zoneTags(cv *canvas.Canvas) []any {
 	return tags
 }
 
-// TestDialogKeyAdd covers adding a station: the name, enter, the stream address pasted in,
-// the genre and the country, and enter in the last field adding it through the setup with the
-// genre and country it gave, which closes the dialog.
+// TestDialogKeyAdd covers adding a station. It types the name and presses enter. It pastes the
+// stream address in, then types the genre and the country. Enter in the last field adds the
+// station through the setup with the genre and country it gave, which closes the dialog.
 func TestDialogKeyAdd(t *testing.T) {
 	t.Parallel()
 
@@ -83,8 +83,8 @@ func TestDialogKeyAdd(t *testing.T) {
 	assert.Equal(t, "fr", setup.Details[0].Country)
 }
 
-// TestDialogKeyURLEnter covers enter in the Stream URL field adding the station, as in the
-// first run, with no genre and no country.
+// TestDialogKeyURLEnter covers enter in the Stream URL field adding the station with no genre and
+// no country, as in the first run.
 func TestDialogKeyURLEnter(t *testing.T) {
 	t.Parallel()
 
@@ -103,9 +103,11 @@ func TestDialogKeyURLEnter(t *testing.T) {
 	assert.Equal(t, stations.Details{}, setup.Details[0])
 }
 
-// TestDialogKeyFailures covers a field left empty, a station the setup refuses, which keeps
-// the dialog open with the reason, an outcome the dialog no longer waits for, and the keys that
-// close it.
+// TestDialogKeyFailures covers the cases that add nothing:
+//   - a field left empty.
+//   - a station the setup refuses, which keeps the dialog open with the reason.
+//   - an outcome the dialog no longer waits for.
+//   - the keys that close the dialog.
 func TestDialogKeyFailures(t *testing.T) {
 	t.Parallel()
 
@@ -151,9 +153,11 @@ func TestDialogKeyFailures(t *testing.T) {
 	d.Release()
 }
 
-// TestEditKey covers the Edit station dialog: its fields filled from the station, Save
-// changing the station under its old name, a refusal kept in the status line, and Remove asking
-// for the remove dialog.
+// TestEditKey covers the Edit station dialog:
+//   - its fields are filled from the station.
+//   - Save changes the station under its old name.
+//   - a refusal is kept in the status line.
+//   - Remove asks for the remove dialog.
 func TestEditKey(t *testing.T) {
 	t.Parallel()
 

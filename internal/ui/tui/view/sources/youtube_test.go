@@ -22,12 +22,17 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
 )
 
-// TestYouTubeCards covers the cards of YouTube sources in each way of reaching the account: the
-// host, the way as LoginOf reads it, a Google account turned off whose client and token the
-// source keeps, the playlists once counted for a source with an account, and whether it is in
-// search. The credentials show where the settings keep them whenever the source keeps a Google
-// account, on or off, unless the store has lost them, and Sign in follows Test only while the
-// Google account is on, beside browser cookies too. Edit and Remove end every card.
+// TestYouTubeCards covers the cards of YouTube sources in each way of reaching the account. A
+// card shows:
+//   - the host.
+//   - the way, as LoginOf reads it.
+//   - a Google account turned off whose client and token the source keeps.
+//   - the playlists once counted, for a source with an account.
+//   - whether the source is in search.
+//
+// The credentials show where the settings keep them whenever the source keeps a Google account,
+// on or off. They do not show there once the store has lost them. Sign in follows Test only
+// while the Google account is on, beside browser cookies too. Edit and Remove end every card.
 func TestYouTubeCards(t *testing.T) {
 	t.Parallel()
 

@@ -80,10 +80,10 @@ type SettingsHooks struct {
 	Platform platform.Features
 }
 
-// ThemeKeeper reads the theme files the Import theme dialog names, keeps the themes it imports
-// and the themes the theme editor saves, writes the themes the Settings view exports, and reads
-// the themes directory again for a ui.theme the TUI does not know. Its calls run outside the
-// update loop.
+// ThemeKeeper reads the theme files the Import theme dialog names. It keeps the themes it imports
+// and the themes the theme editor saves, and writes the themes the Settings view exports. It reads
+// the themes directory again for a ui.theme the TUI does not know. Its calls run outside the update
+// loop.
 type ThemeKeeper interface {
 	// ReadTheme reads a theme file for import, with an ID and a name no theme of taken has.
 	ReadTheme(ctx context.Context, path string, taken []*theme.Theme) (*theme.Imported, error)
@@ -158,10 +158,10 @@ type RadioOptions struct {
 	Picks ClickNoter
 }
 
-// Options are what the TUI works with: the sources startup connected, and the keepers of what
-// gofi keeps, which [New] builds the model from. The settings, the store, the directories in
-// Hooks, the accounts, the backend reader and the music library are required. Every other
-// interface is nil for a TUI that has none, whose views then offer nothing for it.
+// Options are what the TUI works with, and [New] builds the model from them. They carry the sources
+// startup connected and the keepers of what gofi keeps. The settings, the store, the directories in
+// Hooks, the accounts, the backend reader and the music library are required. Every other interface
+// is nil for a TUI that has none, whose views then offer nothing for it.
 type Options struct {
 	// Log receives errors.
 	Log zerolog.Logger
@@ -174,8 +174,8 @@ type Options struct {
 	// Library reads the music folders the Sources view names, and keeps, counts and scans the
 	// folders the first run picks.
 	Library MusicLibrary
-	// SignIn signs in to the sources the add, sign-in and Edit dialogs ask for, adds them, signs
-	// in to them again and edits them.
+	// SignIn serves the add, sign-in and Edit dialogs. It signs in to the sources they ask for and
+	// adds them. It also signs in to them again and edits them.
 	SignIn accountdialog.Accounts
 	// YouTube checks yt-dlp and finds the browsers for the YouTube dialogs.
 	YouTube YouTubeTools
@@ -213,11 +213,17 @@ type Options struct {
 	Output output.Device
 }
 
-// The radio-browser.info client finds the stations, the picks count their plays, the stations
-// library lists them, the themes directory keeps the imported themes, the linker links the
-// scrobbling services, and the managers of each kind of server serve its dialogs. The art cache,
-// the session and the indexer are checked where app hands them in, so the TUI imports none of
-// them.
+// These types implement the TUI's interfaces:
+//   - the radio-browser.info client finds the stations.
+//   - the picks count their plays.
+//   - the stations library lists them.
+//   - the themes directory keeps the imported themes.
+//   - the linker links the scrobbling services.
+//   - the managers of each kind of server serve its dialogs.
+//   - the changes bus delivers the changes made outside the TUI.
+//
+// The art cache, the session and the indexer are checked where app hands them in, so the TUI
+// imports none of them.
 var (
 	_ StationDirectory       = (*directory.Client)(nil)
 	_ ClickNoter             = (*stations.Picks)(nil)
@@ -228,11 +234,11 @@ var (
 	_ ChangeSubscriber       = (*changes.Bus)(nil)
 )
 
-// New returns the root model of the TUI: it reads the ui settings, the themes the user imported
-// and whether the first run shows, and lists the local files and the sources startup connected.
-// It follows the settings from before it reads them, so [Run] forwards every later change.
-// Controller calls run with ctx, outside the update loop, and the requests made of the sources
-// run under contexts derived from it.
+// New returns the root model of the TUI. It reads the ui settings, the themes the user imported and
+// whether the first run shows. It lists the local files and the sources startup connected. It
+// follows the settings from before it reads them, so [Run] forwards every later change. Controller
+// calls run with ctx, outside the update loop, and the requests made of the sources run under
+// contexts derived from it.
 //
 // Parameters:
 //   - ctx: the context controller calls run with, the root of the source requests, and the

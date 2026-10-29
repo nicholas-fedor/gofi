@@ -59,8 +59,8 @@ func TestRadioKeysMoveTheCursor(t *testing.T) {
 }
 
 // TestRadioKeysPlayAndAdd covers enter replacing the queue with the station under the cursor
-// and a appending it, both as radio items played from the stream URL that carry the station's
-// codec and bitrate, and a controller failure coming back through the call.
+// and a appending it. Both send radio items played from the stream URL, which carry the
+// station's codec and bitrate. A controller failure comes back through the call.
 func TestRadioKeysPlayAndAdd(t *testing.T) {
 	t.Parallel()
 
@@ -125,9 +125,11 @@ func TestRadioKeysLeftToTheCaller(t *testing.T) {
 	}
 }
 
-// TestRadioAskKeys covers n, e, i and b asking the caller to open the Add station dialog, the
-// Edit station dialog of the station under the cursor, the Import M3U/PLS dialog with the
-// stations listed, and Browse.
+// TestRadioAskKeys covers the keys that ask the caller to open something:
+//   - n asks for the Add station dialog.
+//   - e asks for the Edit station dialog of the station under the cursor.
+//   - i asks for the Import M3U/PLS dialog, with the stations listed.
+//   - b asks for Browse.
 func TestRadioAskKeys(t *testing.T) {
 	t.Parallel()
 

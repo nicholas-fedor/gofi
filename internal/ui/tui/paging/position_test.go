@@ -26,8 +26,8 @@ func TestPositionPoint(t *testing.T) {
 	assert.Equal(t, Position{Cursor: 20, Offset: 5}, pos, "no blank rows show below the last row")
 }
 
-// TestScrolled covers the first visible row: it keeps the cursor in view, and it never leaves
-// blank rows below the last row while the rows fill the view, as after the view grew.
+// TestScrolled covers the first visible row. It keeps the cursor in view. It never leaves blank
+// rows below the last row while the rows fill the view, as after the view grew.
 func TestScrolled(t *testing.T) {
 	t.Parallel()
 

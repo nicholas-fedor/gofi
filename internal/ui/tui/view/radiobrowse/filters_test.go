@@ -75,8 +75,10 @@ func TestBrowseFilterQuery(t *testing.T) {
 	assert.Equal(t, anyCopy, (&filters{sort: sortPopular}).value(PickTag))
 }
 
-// TestBrowseChoiceShows covers the choice a picker's menu opens on: any for a filter left
-// unset, the value in use, and never a row that says a list is loading.
+// TestBrowseChoiceShows covers the choice a picker's menu opens on:
+//   - any for a filter left unset.
+//   - the value in use.
+//   - never a row that says a list is loading.
 func TestBrowseChoiceShows(t *testing.T) {
 	t.Parallel()
 

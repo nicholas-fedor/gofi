@@ -9,13 +9,13 @@ import (
 	tea "charm.land/bubbletea/v2"
 )
 
-// router hands the model of gofi serve what reaches it outside its program, the results of its
-// commands and what the program follows, to the program that runs it now. A model that opens
-// again as it was left runs in a new program on each terminal, so a result that lands after its
-// terminal closed, such as a page loaded or a toast's timer, reaches the next one. While no
-// terminal is attached, the router keeps what lands, in order. What the model follows from
-// outside waits in the model's own subscriptions meanwhile, so only what was on its way as the
-// program ended lands here.
+// router hands the model of gofi serve what reaches it outside its program to the program that
+// runs it now. That is the results of its commands and what the program follows. A model that
+// opens again as it was left runs in a new program on each terminal. So a result that lands
+// after its terminal closed reaches the next one, such as a page loaded or a toast's timer.
+// While no terminal is attached, the router keeps what lands in order. What the model follows
+// from outside waits in the model's own subscriptions meanwhile, so only what was on its way as
+// the program ended lands here.
 type router struct {
 	// send hands a message to the program that runs now, or is nil while none runs.
 	send func(tea.Msg)
@@ -134,8 +134,8 @@ func (r *router) keep(msg tea.Msg) {
 }
 
 // route takes the result of a command a program started. While that program runs, the result
-// is its own. Once it has ended, the result goes to the program that runs now, or is kept, and
-// a quit is dropped. A batch's commands are routed for the same program.
+// is its own. Once it has ended, the result goes to the program that runs now or is kept. A quit
+// is dropped then. A batch's commands are routed for the same program.
 //
 // Parameters:
 //   - gen: the program that started the command.

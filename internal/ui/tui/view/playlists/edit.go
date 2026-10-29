@@ -42,13 +42,13 @@ const (
 	// renamePlaylistKey opens the Rename playlist dialog of the playlist under the cursor, or of
 	// the playlist the detail shows.
 	renamePlaylistKey = "e"
-	// removeKey deletes the playlist under the cursor of the list, asking first, or removes the
-	// entry under the cursor of a playlist's detail, or the favorite under the cursor of
-	// Favorites.
+	// removeKey deletes the playlist under the cursor of the list, asking first. In a playlist's
+	// detail, it removes the entry under the cursor. In Favorites, it removes the favorite under the
+	// cursor.
 	removeKey = "x"
 	// deletePlaylistKey deletes the playlist the detail shows, asking first.
 	deletePlaylistKey = "X"
-	// deletePlaylistShiftKey is deletePlaylistKey as a terminal reports it without its text.
+	// deletePlaylistShiftKey is X as a terminal reports it without its text.
 	deletePlaylistShiftKey = "shift+x"
 )
 
@@ -103,9 +103,9 @@ func (s *State) editEntry(change func(ctx context.Context, at int) error) tea.Cm
 	return s.edit(func(ctx context.Context) error { return change(ctx, at) })
 }
 
-// editKey handles the keys that edit one of the user's own playlists from its detail: e asks for
-// the Rename playlist dialog, X asks before it is deleted, x removes the entry under the cursor
-// at once, and J and K move it down and up.
+// editKey handles the keys that edit one of the user's own playlists from its detail. e asks for
+// the Rename playlist dialog, and X asks before the playlist is deleted. x removes the entry under
+// the cursor at once, and J and K move it down and up.
 //
 // Parameters:
 //   - key: the key press.
@@ -134,10 +134,10 @@ func (s *State) editKey(key string) (tea.Cmd, bool) {
 	}
 }
 
-// listKey handles the keys that edit gofi's own playlists on the view's list: n asks for the New
-// playlist dialog, e for the Rename playlist dialog of the playlist under the cursor, and x for
-// the dialog that asks before it is deleted. Favorites and Recently played are neither renamed
-// nor deleted.
+// listKey handles the keys that edit gofi's own playlists on the view's list. n asks for the New
+// playlist dialog. e asks for the Rename playlist dialog of the playlist under the cursor, and x
+// for the dialog that asks before it is deleted. Favorites and Recently played are neither
+// renamed nor deleted.
 //
 // Parameters:
 //   - key: the key press.
@@ -167,8 +167,8 @@ func (s *State) listKey(key string) (tea.Cmd, bool) {
 	}
 }
 
-// editsList reports whether the view lists gofi's own lists, with no detail open, while gofi
-// keeps them, so its keys edit them.
+// editsList reports whether the view lists gofi's own lists with no detail open, while gofi keeps
+// them. Then its keys edit them.
 //
 // Returns:
 //   - bool: whether it does.

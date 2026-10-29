@@ -57,9 +57,9 @@ func RecentNow() time.Time {
 	return time.Date(2026, time.October, 13, 20, 0, 0, 0, time.UTC)
 }
 
-// BoardFavorites returns the favorites the Favorites board lists: 148, newest first, of which 128
-// tracks, 12 albums, 5 artists and 3 stations, the first 15 the board's, with Teardrop's source
-// gone, Svefn-g-englar's file missing, and Dissolved Girl the video the boards play.
+// BoardFavorites returns the favorites the Favorites board lists. There are 148, newest first:
+// 128 tracks, 12 albums, 5 artists and 3 stations. The first 15 are the board's. Teardrop's source
+// is gone and Svefn-g-englar's file is missing. Dissolved Girl is the video the boards play.
 //
 // Returns:
 //   - []favorites.Favorite: the favorites.
@@ -125,12 +125,13 @@ func BoardFavorites() []favorites.Favorite {
 	return favs
 }
 
-// BoardPlays returns the plays the Recently played board lists: 1,204, newest first, the first 15
-// the board's, the newest Dissolved Girl, which plays, the plays of two stations by what their
-// streams said was on air, and an older Teardrop whose source is gone, counted from RecentNow.
+// BoardPlays returns the plays the Recently played board lists, counted from RecentNow. There are
+// 1,204, newest first, and the first 15 are the board's. The newest is Dissolved Girl, which
+// plays. The plays of two stations are named by what their streams said was on air. An older
+// Teardrop's source is gone.
 //
 // Returns:
-//   - gofi.Plays: the plays, each with whether it can still play.
+//   - library.Plays: the plays, each with whether it can still play.
 //
 //nolint:mnd // The counts, ages and lengths are the boards' data.
 func BoardPlays() library.Plays {

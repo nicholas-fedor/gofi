@@ -21,9 +21,12 @@ import (
 const modeRow = 2
 
 // TestModeIconColumns covers where the shuffle and repeat icons go at each size the boards draw
-// them: two cells from their skip controls, two cells wide with their glyphs in their first
-// cells, the volume a gap after the repeat icon, and the info rows ending two cells before the
-// play/pause button, or before shuffle on the artist row.
+// them:
+//   - two cells from their skip controls.
+//   - two cells wide, with their glyphs in their first cells.
+//   - the volume a gap after the repeat icon.
+//   - the info rows ending two cells before the play/pause button, or before shuffle on the
+//     artist row.
 func TestModeIconColumns(t *testing.T) {
 	t.Parallel()
 
@@ -76,10 +79,12 @@ func TestModeIconColumns(t *testing.T) {
 	}
 }
 
-// TestModeIconGlyphs covers the glyphs that stand in for the icons without graphics: each in its
-// icon's first cell, repeat one's 1 in the second, in the accent while the mode is on and in
-// text-dim while it is off, or in the border color while nothing is current, as the idle
-// play/pause box is drawn. Nothing is drawn on the rows above and below them.
+// TestModeIconGlyphs covers the glyphs that stand in for the icons without graphics:
+//   - each in its icon's first cell, with repeat one's 1 in the second.
+//   - in the accent while the mode is on, and in text-dim while it is off.
+//   - in the border color while nothing is current, as the idle play/pause box is drawn.
+//
+// Nothing is drawn on the rows above and below them.
 func TestModeIconGlyphs(t *testing.T) {
 	t.Parallel()
 

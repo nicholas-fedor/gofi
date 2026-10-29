@@ -15,8 +15,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
 )
 
-// Cards is a grid's cards as they draw: the rows of the cards in view, with the listing they come
-// from, the cursor, and the cover and the zone of each card.
+// Cards is a grid's cards as they draw. It holds the rows of the cards in view and the listing
+// they come from. It also holds the cursor and the cover and the zone of each card.
 type Cards struct {
 	// Rows is the listing the cards show.
 	Rows *list.List[media.Album]
@@ -24,7 +24,7 @@ type Cards struct {
 	Cover func(album *media.Album) *artwork.Tile
 	// Tag returns the tag of a card's zone, by the card's place in the listing.
 	Tag func(index int) any
-	// Shown are the table rows of the cards in view, as [Rows] gives them, whose cells are the
+	// Shown are the table rows of the cards in view, as [Rows] gives them. Their cells are the
 	// title, the artist and the year, or the line a playlist shows in the year's place.
 	Shown []table.Row
 	// First is the place in the listing of the first card in view.
@@ -42,11 +42,13 @@ const (
 	playingMarkCells = 2
 )
 
-// DrawCards draws a grid's cards inside a panel: a loaded row shows its cover once loaded, or the
-// art placeholder until then, and its title, artist and year, a row still loading shows the
-// placeholder and a dim ellipsis, and the loading and failure notes take the place of the first
-// card that did not load. The cursor draws an outline around its card. Each card is marked with
-// the tag cards gives it.
+// DrawCards draws a grid's cards inside a panel:
+//   - a loaded row shows its cover once loaded, or the art placeholder until then. Its title,
+//     artist and year show below.
+//   - a row still loading shows the placeholder and a dim ellipsis.
+//   - the loading and failure notes take the place of the first card that did not load.
+//
+// The cursor draws an outline around its card. Each card is marked with the tag cards gives it.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -129,8 +131,8 @@ func drawCard(
 	cv.Text(col, row+cardTextRows-1, year, styles.Other, cardWidth)
 }
 
-// focusCard draws the outline around the card under the cursor and gives its title the accent,
-// which takes the place of the playing color while the playing marker keeps it.
+// focusCard draws the outline around the card under the cursor and gives its title the accent.
+// The accent takes the place of the playing color, while the playing marker keeps it.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -145,10 +147,10 @@ func focusCard(cv *canvas.Canvas, box *layout.Rect, styles *table.Styles, pal *s
 	styles.Primary = pal.Style(theme.Accent, theme.Background, true)
 }
 
-// drawCardNote draws a loading or failure note in place of a card, from the card's first text
-// cell on its top row, so the note for the first card sits on the panel's first row as the
-// list's does. The cards after it stay blank, so the note may run past its card, up to the
-// inside of the panel.
+// drawCardNote draws a loading or failure note in place of a card. It starts from the card's
+// first text cell on its top row. So the note for the first card sits on the panel's first row,
+// as the list's does. The cards after it stay blank, so the note may run past its card, up to
+// the inside of the panel.
 //
 // Parameters:
 //   - cv: the canvas to draw on.

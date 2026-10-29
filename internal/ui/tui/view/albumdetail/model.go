@@ -45,8 +45,8 @@ type Deps struct {
 }
 
 // State is the state of the album detail: one album, its tracks once they load, and the cursor
-// on them. The tracks load under the lineup's generation, so an answer for another album, or
-// one asked for before a refresh, is dropped.
+// on them. The tracks load under the lineup's generation. So an answer for another album or one
+// asked for before a refresh is dropped.
 //
 // It holds no lock, so only the update loop may use it.
 type State struct {
@@ -63,8 +63,8 @@ type State struct {
 //
 // Parameters:
 //   - album: the album to show.
-//   - deps: the lineup the tracks load under, the controller the keys drive, how its calls
-//     run, and where the failures to load go.
+//   - deps: the lineup the tracks load under and the controller the keys drive. It also says
+//     how the controller's calls run and where the failures to load go.
 //
 // Returns:
 //   - *State: the detail.

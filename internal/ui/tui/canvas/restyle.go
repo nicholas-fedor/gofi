@@ -3,8 +3,8 @@
 
 package canvas
 
-// Restyle replaces the style of every cell with what restyle returns for it, and keeps the text,
-// such as to dim the screen behind an overlay.
+// Restyle replaces the style of every cell with what restyle returns for it and keeps the text.
+// It can dim the screen behind an overlay, for example.
 //
 // Parameters:
 //   - restyle: the new style of a cell, given its current one.

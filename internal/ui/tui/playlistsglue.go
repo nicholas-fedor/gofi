@@ -24,11 +24,11 @@ import (
 )
 
 // playlistsChangedMsg reports that a command changed gofi's own playlists, such as gofi playlist
-// add over the socket, so the Playlists view lists them again while it shows them.
+// add over the socket. The Playlists view then lists them again while it shows them.
 type playlistsChangedMsg struct{}
 
-// historyChangedMsg reports that the history changed: a play counted, or gofi history clear
-// cleared it, so an open Recently played detail lists the plays again.
+// historyChangedMsg reports that the history changed, because a play counted or gofi history clear
+// cleared it. An open Recently played detail then lists the plays again.
 type historyChangedMsg struct{}
 
 // ownName is what the Playlists view's source picker and source menu call gofi's own playlists,
@@ -37,9 +37,9 @@ const ownName = source.PlaylistsKey
 
 // The lineup serves the Playlists view.
 
-// newPlaylistsView returns the Playlists view of a model: it lists the sources the model's source
-// set offers it, under the model's root context, edits the model's own playlists, plays through
-// the model's controller, and names the rows' sources as the sidebar does.
+// newPlaylistsView returns the Playlists view of a model. The view lists the sources the model's
+// source set offers it, under the model's root context. It edits the model's own playlists and
+// plays through the model's controller. It names the rows' sources as the sidebar does.
 //
 // Parameters:
 //   - model: the model.
@@ -82,8 +82,8 @@ func ownLibrary(opts *modelOptions) playlistsview.Library {
 }
 
 // ownSource returns the source of gofi's own playlists, which the Playlists view lists first. It
-// lists playlists alone, as [library.Lists] lists them: Favorites and Recently played, while gofi
-// keeps them, and the user's playlists. It is always there, and has no covers.
+// lists playlists alone, as [library.Lists] lists them. They are Favorites and Recently played
+// while gofi keeps them, and the user's playlists. It is always there, and has no covers.
 //
 // Parameters:
 //   - opts: gofi's own playlists, or nil for none, and the favorites and the plays.
@@ -123,8 +123,8 @@ func (m *Model) playlistSources() []playlistsview.Source {
 }
 
 // loadPlaylistItems loads a playlist's tracks with items and hands them to act, outside the update
-// loop, as loadItems does for an album. The outcome comes back as a tracksMsg for the source with
-// key in generation gen, which names the playlist when its tracks do not load.
+// loop. loadItems does the same for an album. The outcome comes back as a tracksMsg for the source
+// with key in generation gen, which names the playlist when its tracks do not load.
 //
 // Parameters:
 //   - key: the key of the source the tracks come from.
@@ -148,8 +148,8 @@ func (m *Model) loadPlaylistItems(
 	})
 }
 
-// foundPlaylist loads the tracks of a playlist a search found from the playlist's own source,
-// which need not be the active one, and hands them to fn.
+// foundPlaylist loads the tracks of a playlist a search found from the playlist's own source and
+// hands them to fn. That source need not be the active one.
 //
 // Parameters:
 //   - key: the key of the playlist's source.
@@ -173,9 +173,10 @@ func (m *Model) foundPlaylist(key, ref string, fn albumAction) tea.Cmd {
 	})
 }
 
-// playlistsMsg handles the messages of the Playlists view and of the Add to playlist menu: the
-// view's pages and tracks, its asks for the dialogs that name, rename and delete a playlist and
-// for what a row of Favorites or Recently played opens, and the outcomes of their changes.
+// playlistsMsg handles the messages of the Playlists view and of the Add to playlist menu. They
+// carry the view's pages and tracks and the outcomes of the changes. They also carry the view's
+// asks for the dialogs that name, rename and delete a playlist, and for what a row of Favorites or
+// Recently played opens.
 //
 // Parameters:
 //   - msg: the message.
@@ -221,8 +222,8 @@ func (m *Model) playlistsViewKey(key string) (tea.Cmd, bool) {
 	return m.view.lists.ViewKey(key)
 }
 
-// playlistsChanged lists gofi's own playlists again after a command or the TUI changed them, or
-// the favorites or the plays changed, while the Playlists view lists them.
+// playlistsChanged lists gofi's own playlists again while the Playlists view lists them. It runs
+// after a command or the TUI changed them, or after the favorites or the plays changed.
 //
 // Returns:
 //   - tea.Cmd: the commands that list them again, or nil.
@@ -230,9 +231,9 @@ func (m *Model) playlistsChanged() tea.Cmd {
 	return m.view.lists.Changed()
 }
 
-// drawPlaylistsTab draws the panel of the Playlists view: the playlist detail with the playlist's
-// thumbnail while it is open, and otherwise the list or the grid with the source and sort pickers
-// in its top border, and the source menu over it while it is open.
+// drawPlaylistsTab draws the panel of the Playlists view. While a playlist's detail is open, it
+// draws the detail with the playlist's thumbnail. Otherwise it draws the list or the grid with the
+// source and sort pickers in its top border. The source menu goes over it while that menu is open.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -264,9 +265,9 @@ func drawPlaylistsTab(cv *canvas.Canvas, area *layout.Rect, st *playback.State, 
 	drawListMenus(cv, area, &spec, albumNames(vw.albums), vw, pal)
 }
 
-// playlistsMenus returns the pickers in the Playlists panel's top border: the source picker, and
-// the sort picker, which names the one order playlists list in, the order their source keeps them
-// in, with their names in a wide panel.
+// playlistsMenus returns the pickers in the Playlists panel's top border: the source picker and the
+// sort picker. The sort picker names the one order playlists list in, which is the order their
+// source keeps them in. A wide panel shows the pickers' names.
 //
 // Parameters:
 //   - vw: the TUI state, which holds the view and the source menu.

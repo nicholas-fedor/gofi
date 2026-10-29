@@ -33,7 +33,7 @@ type Searcher struct {
 // SearchAsker answers each source of a search with the answer scripted for its key, so the
 // answer's time is the one a board shows. A source listed in Pending never answers: its ask
 // waits for its context to end, as a source still searching does. Any other source is asked
-// itself, through [search.Ask], and a time scripted for its key replaces the time it took.
+// itself through [search.Ask]. A time scripted for its key replaces the time it took.
 type SearchAsker struct {
 	// Answers holds the scripted answers, by source key.
 	Answers map[string]search.Answer
@@ -90,9 +90,9 @@ func (f *Searcher) Search(ctx context.Context, query string, limit int) (media.R
 	return f.Reply(ctx)
 }
 
-// Ask answers with the answer scripted for the target's key, waits for ctx to end for a pending
-// source, and asks any other source itself within [search.DefaultTimeout], with the time
-// scripted for its key, if any.
+// Ask answers with the answer scripted for the target's key. For a pending source it waits for
+// ctx to end. It asks any other source itself within [search.DefaultTimeout], and gives the answer
+// the time scripted for its key, if any.
 //
 // Parameters:
 //   - ctx: bounds the ask.
@@ -121,8 +121,8 @@ func (a SearchAsker) Ask(ctx context.Context, target search.Participant, query s
 	return answer
 }
 
-// AnswerWith returns a reply that answers with found, or fails with err, after delay, or fails
-// with the context's error when the context ends first.
+// AnswerWith returns a reply that answers with found or fails with err after delay. It fails with
+// the context's error when the context ends first.
 //
 // Parameters:
 //   - delay: how long the reply takes.

@@ -44,9 +44,10 @@ func signInRig(t *testing.T) (*flowRig, *designtest.Jellyfin, *designtest.Plex) 
 	return rig, jellyfinAdder, plexLinker
 }
 
-// TestOpenSignIn covers signing in to a server again by its kind: Link Plex for Plex, which asks
-// plex.tv for a code as it opens, Quick Connect for Jellyfin, and the password for Subsonic,
-// with the address and user filled in. The local files and a key no source has open nothing.
+// TestOpenSignIn covers signing in to a server again by its kind. Link Plex opens for Plex and asks
+// plex.tv for a code as it opens. Quick Connect opens for Jellyfin. The password opens for
+// Subsonic, with the address and user filled in. The local files and a key no source has open
+// nothing.
 func TestOpenSignIn(t *testing.T) {
 	t.Parallel()
 
@@ -97,10 +98,10 @@ func TestOpenFlowsWithout(t *testing.T) {
 	assert.Nil(t, rig.model.view.dialog)
 }
 
-// TestRelinkedServer covers a server signed in to again taking its old connection's place in
-// the sources, tested at once and listed again while it is active, and a failed sign-in being
-// logged. The new connection carries an error, so its listing fails without a server. The
-// commands are not run, since the toasts of the servers that need signing in wait on timers.
+// TestRelinkedServer covers a server signed in to again taking its old connection's place in the
+// sources. It is tested at once and listed again while it is active. A failed sign-in is logged.
+// The new connection carries an error, so its listing fails without a server. The commands are not
+// run, since the toasts of the servers that need signing in wait on timers.
 func TestRelinkedServer(t *testing.T) {
 	t.Parallel()
 
@@ -138,9 +139,9 @@ func TestAddedServerTested(t *testing.T) {
 	assert.Equal(t, style.GlyphLoading, cardBadge(t, rig.model.view.sources, conn.Key).Mark)
 }
 
-// TestYouTubeSignInFlow covers Sign in on a YouTube card of a Google account: the sign-in opens
-// once the secrets store is open, asks Google for a code with the source's client, and the
-// approved sign-in puts the source built anew in the old one's place and tests it.
+// TestYouTubeSignInFlow covers Sign in on a YouTube card of a Google account. The sign-in opens
+// once the secrets store is open and asks Google for a code with the source's client. The approved
+// sign-in puts the source built anew in the old one's place and tests it.
 func TestYouTubeSignInFlow(t *testing.T) {
 	t.Parallel()
 

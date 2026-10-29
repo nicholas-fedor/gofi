@@ -65,8 +65,8 @@ const (
 	notCheckedCopy = "not checked"
 )
 
-// Badge returns how a source's card shows its status: the scan or ready for the local files,
-// checking while a server's test runs, and otherwise the status of its last call.
+// Badge returns how a source's card shows its status. The local files show the scan or ready. A
+// server shows checking while its test runs, and otherwise the status of its last call.
 //
 // Parameters:
 //   - src: the source.
@@ -144,13 +144,13 @@ func (s *State) localBadge() sourcecard.Badge {
 	return sourcecard.Badge{Mark: style.GlyphStatus, Word: readyCopy, Tone: theme.Success}
 }
 
-// localCard returns the card of the local files: the music folders, the albums once a listing
-// has counted them, how they are kept current and whether they are in search, with the scan as
-// the status while it runs. The folders read watching for changes while gofi watches every one,
-// and checking every 15 min, or the minutes the settings hold, while it checks any on a timer.
-// A missing folder, such as a share that is not mounted, reads folder missing and tracks kept in
-// place of either. With local.watch off, they read none of it. Its one button, Edit, opens the
-// Settings view's Library section.
+// localCard returns the card of the local files. It shows the music folders and the albums once
+// a listing has counted them. It shows how the folders are kept current and whether they are in
+// search. The scan is the status while it runs. The folders read watching for changes while gofi
+// watches every one. They read checking every 15 min, or the minutes the settings hold, while
+// gofi checks any on a timer. A missing folder, such as a share that is not mounted, reads folder
+// missing and tracks kept in place of either. With local.watch off, they read none of it. Its one
+// button, Edit, opens the Settings view's Library section.
 //
 // Parameters:
 //   - src: the local files.
@@ -185,8 +185,8 @@ func (s *State) localCard(src *sourcecard.Source) card {
 
 // serverCard returns the card of a server: its address and user, its albums once a listing
 // has counted them, and whether it is in search. A Plex server that needs linking again says
-// so in place of its address. Its first button signs in again to a server that needs it, and
-// tests any other, and Edit and Remove follow it.
+// so in place of its address. Its first button signs in again to a server that needs it and
+// tests any other. Edit and Remove follow it.
 //
 // Parameters:
 //   - src: the server.

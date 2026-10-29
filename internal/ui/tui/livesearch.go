@@ -14,8 +14,8 @@ import (
 )
 
 // localSearchMsg reports whether a search of every source asks the music folders, as the
-// search.local setting holds it after a change of the settings, such as through gofi config set,
-// which the running gofi writes itself.
+// search.local setting holds it after a change of the settings. The change can come through gofi
+// config set, which the running gofi writes itself.
 type localSearchMsg struct {
 	// on is the search.local value.
 	on bool
@@ -63,11 +63,11 @@ func applyLocalSearch(ctx context.Context, listed []source.Connection, cfg setti
 	}
 }
 
-// followLocalSearch puts the music folders in search or leaves them out as search.local says
-// after a change of the settings. The search asks the new members from its next query, as after
-// the Sources view's i, and the Local card shows the change. A lineup that has the music folders
-// that way already, as after i or gofi source search local, which also deliver the change, stays
-// as it is.
+// followLocalSearch puts the music folders in search or leaves them out as search.local says after
+// a change of the settings. The search asks the new members from its next query, as after the
+// Sources view's i, and the Local card shows the change. A lineup that has the music folders that
+// way already stays as it is. That happens after i or gofi source search local, which also deliver
+// the change.
 //
 // Parameters:
 //   - msg: whether a search of every source asks the music folders.

@@ -94,8 +94,9 @@ func (r *flowRig) send(t *testing.T, msg tea.Msg) {
 	drain(t, r.model, cmd)
 }
 
-// TestFlowDialogKeys covers ctrl+c quitting while a dialog shows, and a dialog not taking keys
-// at the mini layout, which does not draw it, then taking them again once the window grows.
+// TestFlowDialogKeys covers ctrl+c quitting while a dialog shows. It also covers a dialog not
+// taking keys at the mini layout, which does not draw it, then taking them again once the window
+// grows.
 func TestFlowDialogKeys(t *testing.T) {
 	t.Parallel()
 
@@ -142,9 +143,9 @@ func TestWarnFailed(t *testing.T) {
 }
 
 // TestYouTubeFitsCompact covers the dialog in the compact layout at 80x24, whose 15 rows are
-// shorter than it: it leaves out its blank rows first, so the status line, every way, the fields
-// and the buttons still show inside its borders, on the form and on the code step, as in a
-// short area of the full layout.
+// shorter than it. The dialog leaves out its blank rows first, as in a short area of the full
+// layout. So the status line, every way, the fields and the buttons still show inside its borders,
+// on the form and on the code step.
 func TestYouTubeFitsCompact(t *testing.T) {
 	t.Parallel()
 
@@ -174,9 +175,9 @@ func TestYouTubeFitsCompact(t *testing.T) {
 	}
 }
 
-// TestYouTubeMenuOverShortArea covers the menu of a dialog fitted to a short area: it hangs from
-// the picker as the fitted box shows it and keeps to the area, and the menu of a dialog whose
-// picker row the area leaves out does not show.
+// TestYouTubeMenuOverShortArea covers the menu of a dialog fitted to a short area. It hangs from
+// the picker as the fitted box shows it and keeps to the area. The menu of a dialog whose picker
+// row the area leaves out does not show.
 func TestYouTubeMenuOverShortArea(t *testing.T) {
 	t.Parallel()
 

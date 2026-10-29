@@ -23,11 +23,11 @@ func queuedReport(entry uint64, failing bool, queued int) scrobbleStatusMsg {
 	}}
 }
 
-// TestScrobbled covers the reports through the model: a failing service with nothing waiting
-// toasts nothing, the first report of the stretch with plays waiting pushes the board's toast,
-// later reports of the stretch push none, a service that works again and fails again toasts
-// again, one play reads in the singular, and a service that is not linked or is off toasts
-// nothing. The model keeps each report, which the Now playing view shows once it opens.
+// TestScrobbled covers the reports through the model. A failing service with nothing waiting toasts
+// nothing. The first report of the stretch with plays waiting pushes the board's toast, and later
+// reports of the stretch push none. A service that works again and fails again toasts again. One
+// play reads in the singular. A service that is not linked or is off toasts nothing. The model
+// keeps each report, which the Now playing view shows once it opens.
 func TestScrobbled(t *testing.T) {
 	t.Parallel()
 

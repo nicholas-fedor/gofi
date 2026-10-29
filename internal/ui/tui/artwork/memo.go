@@ -9,9 +9,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/graphics"
 )
 
-// Tile is a cover drawn into a tile: its half-block cells row by row, a kitty graphics image
-// its placeholders show, or a sixel image drawn over its cells. A nil *Tile is an album without
-// a cover, whose tile keeps the art placeholder.
+// Tile is a cover drawn into a tile. It holds the tile's half-block cells row by row, or a kitty
+// graphics image its placeholders show. Otherwise it holds a sixel image drawn over its cells. A
+// nil *Tile is an album without a cover, whose tile keeps the art placeholder.
 type Tile struct {
 	// ink is the foreground color the placeholders name the image by, or nil for cells.
 	ink color.Color
@@ -34,8 +34,8 @@ type TileSize struct {
 	Rows int
 }
 
-// tileKey names one cover tile: an album of a source, drawn at a size, in a color depth and a
-// protocol, over a panel's color.
+// tileKey names one cover tile: an album of a source drawn at a size over a panel's color. It
+// also names the color depth and the protocol the tile is drawn in.
 type tileKey struct {
 	// source is the key of the album's source, such as "local" or "subsonic:3".
 	source string
@@ -50,11 +50,11 @@ type tileKey struct {
 	// protocol is how the terminal draws the tile.
 	protocol graphics.Protocol
 	// cell is the size of a cell in pixels for a kitty graphics or sixel image, which sets its
-	// pixels, and the zero size for cells.
+	// pixels. It is the zero size for cells.
 	cell graphics.Size
 }
 
-// tileMemo keeps the cover tiles drawn most recently, up to a bound, and drops the one used least
+// tileMemo keeps the cover tiles drawn most recently, up to a bound. It drops the one used least
 // recently to make room for another. The bound is small, so finding that tile scans them all.
 type tileMemo struct {
 	// entries holds the tiles by key.
@@ -78,7 +78,7 @@ type memoEntry struct {
 // memoTiles is how many cover tiles the memo keeps at least: a few screens of album cards.
 const memoTiles = 64
 
-// newTileMemo returns an empty memo that keeps memoTiles tiles.
+// newTileMemo returns an empty memo that keeps 64 tiles.
 //
 // Returns:
 //   - *tileMemo: the memo.
@@ -86,9 +86,9 @@ func newTileMemo() *tileMemo {
 	return &tileMemo{entries: map[tileKey]memoEntry{}, clock: 0, dropped: nil, limit: memoTiles}
 }
 
-// bound sets how many tiles the memo keeps: memoTiles, or every tile the screen shows when it
-// shows more, so the tiles on screen never push one another out. A lower bound drops the tiles
-// used least recently at once.
+// bound sets how many tiles the memo keeps. It keeps 64 tiles. It keeps every tile the screen
+// shows when the screen shows more, so the tiles on screen never push one another out. A lower
+// bound drops the tiles used least recently at once.
 //
 // Parameters:
 //   - shown: how many tiles the screen shows.
@@ -110,7 +110,7 @@ func (m *tileMemo) drain() []graphics.ID {
 	return dropped
 }
 
-// drop notes the image of a tile the memo no longer keeps.
+// drop notes the image of a tile the memo has let go.
 //
 // Parameters:
 //   - tile: the tile, or nil.
@@ -120,7 +120,7 @@ func (m *tileMemo) drop(tile *Tile) {
 	}
 }
 
-// get returns a tile, leaving the order of use as it is, so drawing changes nothing.
+// get returns a tile and leaves the order of use as it is, so drawing changes nothing.
 //
 // Parameters:
 //   - key: the tile's key.
@@ -134,7 +134,7 @@ func (m *tileMemo) get(key tileKey) (*Tile, bool) {
 	return entry.tile, ok
 }
 
-// put keeps a tile as the one used most recently, replacing any tile under its key, and drops
+// put keeps a tile as the one used most recently, replacing any tile under its key. It drops
 // the tile used least recently when the memo holds more than its bound.
 //
 // Parameters:

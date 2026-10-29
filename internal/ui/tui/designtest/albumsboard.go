@@ -15,7 +15,7 @@ import (
 var errPageFailed = errors.New("page failed")
 
 // BoardAlbums returns the local albums the design boards list, with the track counts, genres and
-// added times the 120x36 and 200x50 boards show, padded with untitled albums up to the total the
+// added times the 120x36 and 200x50 boards show. Untitled albums pad the list up to the total the
 // boards report.
 //
 // Returns:

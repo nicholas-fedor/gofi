@@ -27,10 +27,13 @@ const (
 // debounce is how long typing must pause before the search starts.
 const debounce = 300 * time.Millisecond
 
-// Key handles a key press of Browse while its search field does not have focus: the list keys
-// move the cursor, enter plays the station under it, a adds it to the stations, ctrl+r asks the
-// directory again, / puts the focus in the search field, f opens the tag picker and ctrl+o the
-// sort picker.
+// Key handles a key press of Browse while its search field does not have focus:
+//   - the list keys move the cursor.
+//   - enter plays the station under it.
+//   - a adds it to the stations.
+//   - ctrl+r asks the directory again.
+//   - / puts the focus in the search field.
+//   - f opens the tag picker, and ctrl+o the sort picker.
 //
 // Parameters:
 //   - key: the key press, as [tea.KeyPressMsg.String] names it.
@@ -82,8 +85,8 @@ func (s *State) Paste(text string) tea.Cmd {
 }
 
 // TypeKey handles a key press while the search field has focus. The field takes every key but
-// ctrl+c, which the caller keeps: the text keys edit the search, which starts once typing pauses
-// for debounce, and esc, enter, tab and down give the focus back to the list, enter starting the
+// ctrl+c, which the caller keeps. The text keys edit the search, which starts once typing pauses
+// for 300 ms. Esc, enter, tab and down give the focus back to the list. Enter also starts the
 // search at once.
 //
 // Parameters:

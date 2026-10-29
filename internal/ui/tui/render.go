@@ -11,10 +11,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
-// renderOn draws one frame on a canvas of the frame's size, which it clears first, with the help
-// overlay over it while it shows. The frame's zones say what a click on each part does, and the
+// renderOn draws one frame on a canvas of the frame's size, which it clears first. The help overlay
+// goes over the frame while it shows. The frame's zones say what a click on each part does. The
 // help overlay covers them all, so a click anywhere closes it. Only the full layout draws album
-// covers, so the compact layout's views keep their art placeholders, as its board shows them.
+// covers. The compact layout's views keep their art placeholders, as its board shows them.
 //
 // Parameters:
 //   - cv: the canvas, whose size is the window's.

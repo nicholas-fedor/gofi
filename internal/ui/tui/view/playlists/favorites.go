@@ -14,9 +14,9 @@ import (
 // noFavoritesCopy is the one row of Favorites while nothing is a favorite. No board shows it.
 const noFavoritesCopy = "No favorites yet"
 
-// favoriteLength returns the length a favorite's row shows: a track's as the Tracks view shows
-// it, an album's in total minutes as the Albums view does, and nothing for an artist or a
-// station.
+// favoriteLength returns the length a favorite's row shows. A track's length shows as the Tracks
+// view shows it, and an album's in total minutes as the Albums view does. An artist or a station
+// shows nothing.
 //
 // Parameters:
 //   - fav: the favorite.
@@ -53,8 +53,8 @@ func favoriteOrigins(favs []favorites.Favorite, name func(key string) string) []
 	return origins
 }
 
-// favoritePlays reports whether the current item is a favorite track, or plays a favorite
-// station, which a radio item names by its name.
+// favoritePlays reports whether the current item is a favorite track or plays a favorite
+// station. A radio item names the station by its name.
 //
 // Parameters:
 //   - fav: the favorite.

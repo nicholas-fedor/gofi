@@ -5,18 +5,18 @@ package themeeditor
 
 import tea "charm.land/bubbletea/v2"
 
-// Zone is a control of the theme editor: a field, the appearance choice, a token of the list, a
-// stepper's arrow, or a button. A click on it goes to [Dialog.Press].
+// Zone is a control of the theme editor, such as a field, the appearance choice or a token of
+// the list. A stepper's arrow and a button are zones too. A click on it goes to [Dialog.Press].
 type Zone struct {
 	// Control is the control's place in the editor's focus order.
 	Control int
-	// Item is the token's place in design order for the list, the appearance's place in the
-	// choice, -1 or 1 for a stepper's arrows, or 0.
+	// Item is the token's place in design order for the list, or the appearance's place in the
+	// choice. It is -1 or 1 for a stepper's arrows, and 0 for any other control.
 	Item int
 }
 
-// Click presses a button of Discard changes, the one dialog of the editor's own that marks its
-// buttons as a flow dialog's.
+// Click presses a button of Discard changes. Discard changes is the one dialog of the editor's
+// own that marks its buttons as a flow dialog's.
 //
 // Parameters:
 //   - at: the button's place in the confirm's focus order.
@@ -37,9 +37,13 @@ func (d *Dialog) Click(at int) (tea.Cmd, bool) {
 	return cmd, d.closeConfirm()
 }
 
-// Press focuses a control of the editor and presses it, as a click does: a token of the list
-// moves the cursor to it, an appearance is chosen, a stepper's arrow steps it, and Cancel and
-// Save act. While Discard changes shows, the editor's own controls take no clicks.
+// Press focuses a control of the editor and presses it, as a click does:
+//   - a token of the list moves the cursor to it.
+//   - an appearance is chosen.
+//   - a stepper's arrow steps it.
+//   - Cancel and Save act.
+//
+// While Discard changes shows, the editor's own controls take no clicks.
 //
 // Parameters:
 //   - control: the control's place in the focus order.

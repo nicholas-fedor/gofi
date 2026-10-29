@@ -43,12 +43,19 @@ type ButtonZone struct {
 	Button int
 }
 
-// Click handles a click on one of the view's zones: a section opens, as enter does on it in the
-// section list, a line takes the cursor, a pill is chosen, an arrow steps its stepper, a button
-// is pressed, a theme row is previewed, an appearance is chosen, and Export… exports the theme
-// under the cursor. A click puts back a field being edited first, as esc does. A click on the
-// Terminal picker opens its menu, or closes it when open, a click on an entry of the open menu
-// chooses it, and a click outside the menu closes it.
+// Click handles a click on one of the view's zones:
+//   - A section opens, as enter does on it in the section list.
+//   - A line takes the cursor.
+//   - A pill is chosen.
+//   - An arrow steps its stepper.
+//   - A button is pressed.
+//   - A theme row is previewed.
+//   - An appearance is chosen.
+//   - Export… exports the theme under the cursor.
+//
+// A click puts back a field being edited first, as esc does. A click on the Terminal picker opens
+// its menu, or closes it when open. A click on an entry of the open menu chooses it, and a click
+// outside the menu closes it.
 //
 // Parameters:
 //   - tag: the tag of the zone the click hit.
@@ -102,10 +109,10 @@ func (s *State) DoubleClick(tag any) (tea.Cmd, bool) {
 	return s.keep(), true
 }
 
-// Scroll handles a step of the wheel over a line of a section's pane, which moves the focus to
-// the section's controls and the cursor up or down, or over a theme row, which moves the focus to
-// the theme list and its cursor, previewing the theme under it, as the arrow keys do. A step
-// puts back a field being edited and closes the Terminal menu first, as esc does.
+// Scroll handles a step of the wheel over a line of a section's pane or a theme row, as the arrow
+// keys do. Over a line, it moves the focus to the section's controls and the cursor up or down.
+// Over a theme row, it moves the focus to the theme list and its cursor, and previews the theme
+// under it. A step puts back a field being edited and closes the Terminal menu first, as esc does.
 //
 // Parameters:
 //   - tag: the tag of the zone under the pointer.

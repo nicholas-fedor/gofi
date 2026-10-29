@@ -11,9 +11,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
-// Control returns the place in the focus order of a field, by its sign-in name, [NameControl]
-// or [PasteControl], or of a button, as [Dialog.Click] and the dialog's [dialog.ControlZone] tags
-// count. The button at the left goes by [TestControl], [SwitchControl], [CopyControl] or
+// Control returns the place in the focus order of a field or a button, as [Dialog.Click] and the
+// dialog's [dialog.ControlZone] tags count. A field goes by its sign-in name, [NameControl] or
+// [PasteControl]. The button at the left goes by [TestControl], [SwitchControl], [CopyControl] or
 // [RelinkControl], whichever the dialog shows. The others go by [CancelControl] and
 // [ActionControl].
 //
@@ -58,9 +58,12 @@ func (d *Dialog) buttonAt(name string) (int, bool) {
 	return d.fields() + at, true
 }
 
-// buttons returns the names of the buttons the dialog shows, in focus order after the fields:
-// the button at the left when there is one, Cancel, and the action unless the shown method waits
-// on a code outside an edit, its code shows alone, or the wait for the browser shows.
+// buttons returns the names of the buttons the dialog shows, in focus order after the fields.
+// They are the button at the left when there is one, Cancel and the action. The action is left
+// out when any of these holds:
+//   - the shown method waits on a code outside an edit.
+//   - its code shows alone.
+//   - the wait for the browser shows.
 //
 // Returns:
 //   - []string: the names, as [Dialog.Control] takes them.
@@ -82,11 +85,14 @@ func (d *Dialog) buttons() []string {
 	return names
 }
 
-// leftName returns the name of the button at the left: Link again in the edit that renames a
-// kind that relinks, Copy link beside a code that shows alone or the wait for the browser, the
-// switch to the next method, or Test, or "" for none, as in the edit that renames a kind that
-// does not relink and in the form of a method whose sign-in waits for the browser, which a test
-// would sign in to.
+// leftName returns the name of the button at the left, or "" for none. It is one of these:
+//   - Copy link beside a code that shows alone or the wait for the browser.
+//   - Link again in the edit that renames a kind that relinks.
+//   - none in the edit that renames a kind that does not relink.
+//   - none in the form of a method whose sign-in waits for the browser, which a test would sign
+//     in to.
+//   - the switch to the next method.
+//   - Test.
 //
 // Returns:
 //   - string: the button's name, as [Dialog.Control] takes it, or "".

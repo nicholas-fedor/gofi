@@ -72,8 +72,11 @@ func callsIn(t *testing.T) func(fn func(ctx context.Context) error) tea.Cmd {
 	}
 }
 
-// TestPlay covers the Play button playing the items from the first, the Shuffle button turning
-// shuffle on first, a failure of either call, and nothing to play without items.
+// TestPlay covers the Play and Shuffle buttons:
+//   - the Play button plays the items from the first.
+//   - the Shuffle button turns shuffle on first.
+//   - a failure of either call.
+//   - nothing to play without items.
 func TestPlay(t *testing.T) {
 	t.Parallel()
 

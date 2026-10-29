@@ -39,9 +39,12 @@ func TestNowViewSource(t *testing.T) {
 	}
 }
 
-// TestNowPlayingKey covers the Now playing view's keys from the keymap board: o opens the view and
-// closes it, esc closes it, the global and playback keys pass through to the model while it
-// shows, the keys of another view close it and pass through, and the list keys do nothing.
+// TestNowPlayingKey covers the Now playing view's keys from the keymap board:
+//   - o opens the view and closes it.
+//   - esc closes it.
+//   - the global and playback keys pass through to the model while it shows.
+//   - the keys of another view close it and pass through.
+//   - the list keys do nothing.
 func TestNowPlayingKey(t *testing.T) {
 	t.Parallel()
 
@@ -97,8 +100,8 @@ func TestNowPlayingKey(t *testing.T) {
 }
 
 // TestFollowOutput covers the rate an output that follows the tracks' rates switched to reaching
-// the Output row of the Now playing view with Settings open, and a snapshot without a rate
-// leaving it as it is.
+// the Output row of the Now playing view, with Settings open. A snapshot without a rate leaves it
+// as it is.
 func TestFollowOutput(t *testing.T) {
 	t.Parallel()
 

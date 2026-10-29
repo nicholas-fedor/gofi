@@ -41,9 +41,9 @@ type LinkReader interface {
 	ScrobbleStatuses(ctx context.Context) ([]scrobble.Status, error)
 }
 
-// Sources is the Sources view as the Library and Sources sections read it: the sources it shows
-// and how their cards say they are, what the local files are doing, and the change of a
-// source's search, which its admin makes.
+// Sources is the Sources view as the Library and Sources sections read it. It holds the sources it
+// shows and how their cards say they are, and what the local files are doing. It also takes the
+// change of a source's search, which its admin makes.
 type Sources interface {
 	// Sources returns every source the cards show, in display order.
 	Sources() []sourcecard.Source
@@ -115,7 +115,7 @@ type Deps struct {
 
 // State is the state of the Settings view: the section list at the left and the section under
 // its cursor at the right, with the focus on one of them. In the Appearance section the cursor
-// previews the theme under it at once, enter keeps the pick and esc puts back the kept one. The
+// previews the theme under it at once. Enter keeps the pick and esc puts back the kept one. The
 // other sections change the settings at once.
 //
 // It holds no lock, so only the update loop may use it. Its calls run outside the loop and hand
@@ -220,9 +220,9 @@ var (
 	_ Lister = (*settings.Settings)(nil)
 )
 
-// New returns the Settings view on the Appearance section with the theme list focused and the
-// cursor on the theme the kept pick paints with, the other sections showing the settings'
-// defaults until they are read.
+// New returns the Settings view on the Appearance section, with the theme list focused and the
+// cursor on the theme the kept pick paints with. The other sections show the settings' defaults
+// until they are read.
 //
 // Parameters:
 //   - deps: what the view reads, writes and drives, the kept pick, the themes and the
@@ -252,9 +252,9 @@ func New(deps *Deps) *State {
 	return state
 }
 
-// OpenSection shows a section and moves the focus to its controls: the theme list of the
-// Appearance section, and the cursor's line of the others, as enter does on it in the section
-// list.
+// OpenSection shows a section and moves the focus to its controls, as enter does on it in the
+// section list. The controls are the theme list of the Appearance section and the cursor's line
+// of the others.
 //
 // Parameters:
 //   - section: the section.
@@ -281,8 +281,8 @@ func (s *State) Resize(height int) {
 	s.list.Offset = s.listOffset(s.rows)
 }
 
-// SetOutput takes what the audio output plays through now, which the Output row of the Playback
-// section names, such as the rate an output that follows the tracks' rates switched to.
+// SetOutput takes what the audio output plays through now. The Output row of the Playback section
+// names it, such as the rate an output that follows the tracks' rates switched to.
 //
 // Parameters:
 //   - device: the output.

@@ -14,10 +14,12 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
-// TestPanel covers the borders of a panel that lists album rows: the title and the count, the room
-// the count keeps, the pickers it is given, the List and Grid buttons with the one that shows
-// active, the range of the rows in view, and the toolbar a cell closer to the count in a wide
-// panel.
+// TestPanel covers the borders of a panel that lists album rows:
+//   - the title and the count, and the room the count keeps.
+//   - the pickers it is given.
+//   - the List and Grid buttons, with the one that shows active.
+//   - the range of the rows in view.
+//   - the toolbar a cell closer to the count in a wide panel.
 func TestPanel(t *testing.T) {
 	t.Parallel()
 

@@ -50,8 +50,8 @@ const (
 	wheelUp
 )
 
-// TestMouseSetting covers the ui.mouse setting: on, the view asks for the mouse in cell motion
-// mode and a click acts. Off, the view leaves the mouse to the terminal, a click changes nothing
+// TestMouseSetting covers the ui.mouse setting. On, the view asks for the mouse in cell motion mode
+// and a click acts. Off, the view leaves the mouse to the terminal. A click then changes nothing
 // and no zones are kept.
 func TestMouseSetting(t *testing.T) {
 	t.Parallel()
@@ -77,9 +77,9 @@ func TestMouseSetting(t *testing.T) {
 	assert.Equal(t, 1, on.m.view.albums.Cursor(), "a click with the mouse on selects the row")
 }
 
-// TestViewKeepsFrame covers View rendering the frame the last update drew to keep its zones,
-// which matches drawing it again, drawing a frame of its own when the update drew none, and a
-// model that opens again drawing its first frame anew.
+// TestViewKeepsFrame covers View rendering the frame the last update drew to keep its zones, which
+// matches drawing it again. View draws a frame of its own when the update drew none. A model that
+// opens again draws its first frame anew.
 func TestViewKeepsFrame(t *testing.T) {
 	t.Parallel()
 
@@ -99,9 +99,9 @@ func TestViewKeepsFrame(t *testing.T) {
 	assert.Equal(t, off.m.frame().Render(), off.m.View().Content)
 }
 
-// TestDoubleClick covers the double-click: a second click on the same row within 400 ms opens
-// it, a second click after that only selects, and a click on another row in between keeps the
-// next one from pairing.
+// TestDoubleClick covers the double-click. A second click on the same row within 400 ms opens it,
+// and a second click after that only selects. A click on another row in between keeps the next one
+// from pairing.
 func TestDoubleClick(t *testing.T) {
 	t.Parallel()
 
@@ -144,9 +144,11 @@ func TestOtherButtons(t *testing.T) {
 	assert.Zero(t, r.m.view.albums.Cursor())
 }
 
-// TestMenuTakesClicks covers an open menu taking the mouse: a click outside it closes it without
-// acting on what is under the pointer, a click on its border keeps it open, the wheel over it
-// moves its cursor and the wheel elsewhere does nothing, and a click on an entry chooses it.
+// TestMenuTakesClicks covers an open menu taking the mouse:
+//   - a click outside it closes it without acting on what is under the pointer.
+//   - a click on its border keeps it open.
+//   - the wheel over it moves its cursor, and the wheel elsewhere does nothing.
+//   - a click on an entry chooses it.
 func TestMenuTakesClicks(t *testing.T) {
 	t.Parallel()
 
@@ -178,8 +180,8 @@ func TestMenuTakesClicks(t *testing.T) {
 	assert.Equal(t, 1, r.m.lineup.position(), "a click on an entry chooses it")
 }
 
-// TestHelpTakesClicks covers the help overlay: the header's hint opens it, the wheel does
-// nothing while it shows, and a click anywhere closes it without reaching what is under it.
+// TestHelpTakesClicks covers the help overlay. The header's hint opens it, and the wheel does
+// nothing while it shows. A click anywhere closes it without reaching what is under it.
 func TestHelpTakesClicks(t *testing.T) {
 	t.Parallel()
 

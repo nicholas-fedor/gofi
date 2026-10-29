@@ -25,8 +25,8 @@ type order struct {
 	favorites bool
 }
 
-// newOrder returns the session's orders at their defaults, recently added for every album and
-// year for an artist's albums, with no orders offered yet.
+// newOrder returns the session's orders at their defaults, with no orders offered yet. The
+// defaults are recently added for every album and year for an artist's albums.
 //
 // Returns:
 //   - order: the orders.

@@ -32,11 +32,12 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 )
 
-// subsonicWith returns the Add Navidrome / Subsonic dialog its board shows, with the address
-// given, through the keys and clicks a user would give it: the server's address and user filled
-// in, the twelve characters of the password typed, a test that connected to Navidrome 0.58 with
-// 2,104 albums, and the focus on the control given, by the name [accountdialog.Dialog.Control]
-// takes.
+// subsonicWith returns the Add Navidrome / Subsonic dialog its board shows, with the address given.
+// It gets there through the keys and clicks a user would give it:
+//   - the server's address and user filled in.
+//   - the twelve characters of the password typed.
+//   - a test that connected to Navidrome 0.58 with 2,104 albums.
+//   - the focus on the control given, by the name [accountdialog.Dialog.Control] takes.
 func subsonicWith(t *testing.T, address, focus string) *accountdialog.Dialog {
 	t.Helper()
 
@@ -60,20 +61,21 @@ func subsonicWith(t *testing.T, address, focus string) *accountdialog.Dialog {
 	return d
 }
 
-// subsonicBoard returns the Add Navidrome / Subsonic dialog its board shows: the server's
-// address and user filled in, the twelve characters of the password typed with the focus on
-// it, and a test that connected to Navidrome 0.58 with 2,104 albums.
+// subsonicBoard returns the Add Navidrome / Subsonic dialog its board shows:
+//   - the server's address and user filled in.
+//   - the twelve characters of the password typed, with the focus on it.
+//   - a test that connected to Navidrome 0.58 with 2,104 albums.
 func subsonicBoard(t *testing.T) *accountdialog.Dialog {
 	t.Helper()
 
 	return subsonicWith(t, "https://music.home.lan", signin.FieldPassword)
 }
 
-// TestAddSourceFlow covers n on the Sources view opening the add source menu, whose Navidrome /
-// Subsonic entry opens the Add Navidrome / Subsonic dialog, which takes the keys the views bind,
-// and adding the server through it: the server joins the
-// sources between the local files and Zed with the album count its login gave, the dialog
-// closes, and the password reaches only the adder.
+// TestAddSourceFlow covers adding a server through the add source flow. On the Sources view, n
+// opens the add source menu. Its Navidrome / Subsonic entry opens the Add Navidrome / Subsonic
+// dialog, which takes the keys the views bind. The added server joins the sources between the local
+// files and Zed, with the album count its login gave. The dialog closes, and the password reaches
+// only the adder.
 func TestAddSourceFlow(t *testing.T) {
 	t.Parallel()
 
@@ -119,9 +121,9 @@ func TestAddSourceFlow(t *testing.T) {
 	assert.NotContains(t, rig.log.String(), designtest.BoardPassword)
 }
 
-// TestAddSourceFlowFails covers an add that fails, which is logged without the password and
-// leaves the sources as they were, and a server added after its dialog was canceled, which
-// still joins the sources.
+// TestAddSourceFlowFails covers an add that fails. The failure is logged without the password and
+// leaves the sources as they were. It also covers a server added after its dialog was canceled,
+// which still joins the sources.
 func TestAddSourceFlowFails(t *testing.T) {
 	t.Parallel()
 
@@ -168,8 +170,8 @@ func TestOpenAddSourceWithoutAdder(t *testing.T) {
 	assert.Nil(t, rig.model.view.dialog)
 }
 
-// jellyfinBoard returns the Add Jellyfin dialog its Quick Connect board shows: the server's
-// address, and the code waiting for approval, with the focus on Use password.
+// jellyfinBoard returns the Add Jellyfin dialog its Quick Connect board shows. It holds the
+// server's address and the code waiting for approval, with the focus on Use password.
 func jellyfinBoard(t *testing.T) *accountdialog.Dialog {
 	t.Helper()
 
@@ -283,10 +285,10 @@ func TestOpenPlex(t *testing.T) {
 	assert.Nil(t, rig.model.view.dialog)
 }
 
-// TestYouTubeKeyringFlow covers a Google account's add while no keyring answers: the No keyring
-// available dialog opens in the dialog's place with the form, but the client secret, and its
-// retry, once a keyring answers, opens the dialog again on both rows with the client ID it had,
-// and the client secret to type again.
+// TestYouTubeKeyringFlow covers a Google account's add while no keyring answers. The No keyring
+// available dialog opens in the dialog's place and keeps the form but the client secret. Once a
+// keyring answers, its retry opens the dialog again on both rows. The dialog has the client ID it
+// had, and the client secret is left to type again.
 func TestYouTubeKeyringFlow(t *testing.T) {
 	t.Parallel()
 
@@ -325,9 +327,11 @@ func TestYouTubeKeyringFlow(t *testing.T) {
 	assert.Contains(t, shown, status.MissingCopy+signindialog.ClientSecretWhat)
 }
 
-// TestReopenAccount covers the dialogs that open again once the secrets store opens: an edit of
-// a YouTube source that was signing in to Google, with the source's own rows and the Google
-// account row checked, a sign-in again, and nothing for a source the sources do not list.
+// TestReopenAccount covers the dialogs that open again once the secrets store opens:
+//   - an edit of a YouTube source that was signing in to Google, with the source's own rows and the
+//     Google account row checked.
+//   - a sign-in again.
+//   - nothing for a source the sources do not list.
 func TestReopenAccount(t *testing.T) {
 	t.Parallel()
 

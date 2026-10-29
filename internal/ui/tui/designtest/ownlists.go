@@ -31,8 +31,8 @@ const (
 	GoneServerKey = "subsonic:9"
 )
 
-// OwnPlaylistRows returns the rows of gofi's own lists the gofi board lists: Favorites, which
-// counts 128 tracks, Recently played, which counts 1,204 plays, and the user's four playlists.
+// OwnPlaylistRows returns the rows of gofi's own lists the gofi board lists. Favorites counts 128
+// tracks and Recently played counts 1,204 plays. The user's four playlists follow them.
 //
 // Returns:
 //   - []media.Playlist: the rows.
@@ -75,8 +75,8 @@ func OwnPlaylistRows() []media.Playlist {
 	return rows
 }
 
-// LateNightEntries returns Late Night's 27 entries as its boards show them: the first 15 the
-// board's, Glory Box's server gone, and Dissolved Girl, the third, the video the boards play.
+// LateNightEntries returns Late Night's 27 entries as its boards show them. The first 15 are the
+// board's. Glory Box's server is gone. Dissolved Girl, the third, is the video the boards play.
 //
 // Returns:
 //   - []playlists.Entry: the entries, in playlist order.

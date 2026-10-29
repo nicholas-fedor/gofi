@@ -24,9 +24,9 @@ func scanned(t *testing.T, m *Model) {
 	drain(t, m, cmd)
 }
 
-// TestRelistLocalKeepsAlbum covers the local files listed again after a scan changed the index:
-// an album added before the one under the cursor moves it down a row, and the cursor goes with
-// its album, while the sidebar's count takes in the new album.
+// TestRelistLocalKeepsAlbum covers the local files listed again after a scan changed the index. An
+// album added before the one under the cursor moves it down a row, and the cursor goes with its
+// album. The sidebar's count takes in the new album.
 func TestRelistLocalKeepsAlbum(t *testing.T) {
 	t.Parallel()
 
@@ -76,8 +76,8 @@ func TestRelistLocalAlbumGone(t *testing.T) {
 }
 
 // TestRelistLocalElsewhere covers a scan that changed the index while a server is the active
-// source: its listing stays as it is, the local files are counted for the sidebar, and a count
-// that fails is logged.
+// source. Its listing stays as it is, and the local files are counted for the sidebar. A count that
+// fails is logged.
 func TestRelistLocalElsewhere(t *testing.T) {
 	t.Parallel()
 

@@ -33,13 +33,17 @@ func confirmed(taken *int) *Dialog {
 	})
 }
 
-// TestDialogKey covers the confirm dialog's keys: y takes the action, n and esc close it, enter
-// presses the button in focus, which opens on the action, and tab and the arrows move the focus.
+// TestDialogKey covers the confirm dialog's keys:
+//   - y takes the action.
+//   - n and esc close it.
+//   - enter presses the button in focus, which opens on the action.
+//   - tab and the arrows move the focus.
+//
 // A paste does nothing.
 func TestDialogKey(t *testing.T) {
 	t.Parallel()
 
-	// tests lists key presses, whether the dialog closed after the last, and how often the
+	// tests lists key presses with whether the dialog closed after the last and how often the
 	// action was taken.
 	tests := []struct {
 		name   string

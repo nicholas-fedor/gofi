@@ -14,8 +14,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
 )
 
-// TestRemoveDraw covers the dialog drawn as the Sources view's remove dialog is: the
-// station's name in its title, its stream URL, and Cancel beside Remove, whose clicks reach the
+// TestRemoveDraw covers the dialog drawn as the Sources view's remove dialog is: the station's
+// name in its title, its stream URL, and Cancel beside Remove. Clicks on the buttons reach the
 // dialog as a flow dialog's controls do.
 func TestRemoveDraw(t *testing.T) {
 	t.Parallel()

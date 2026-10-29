@@ -48,7 +48,7 @@ type DesktopMsg struct {
 
 // Update takes in the outcome of one of the view's calls: the settings it read, the outcome of a
 // change, how the scrobbling services are linked, and the desktop check. A failed read keeps
-// what the view shows, and a failed change reads the settings again, so the view shows what they
+// what the view shows. A failed change reads the settings again, so the view shows what they
 // hold.
 //
 // Parameters:

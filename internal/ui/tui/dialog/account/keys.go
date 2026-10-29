@@ -49,9 +49,9 @@ func (d *Dialog) Click(at int) (tea.Cmd, bool) {
 	return d.press()
 }
 
-// Key handles a key press: tab, shift+tab and the up and down arrows move the focus, enter
-// presses the button in focus or moves on from a field, the last field's enter starts the
-// dialog's action or the shown method's wait on a code, and esc closes the dialog, as Cancel does.
+// Key handles a key press. Tab, shift+tab and the up and down arrows move the focus. Enter
+// presses the button in focus or moves on from a field. The last field's enter starts the
+// dialog's action or the shown method's wait on a code. Esc closes the dialog, as Cancel does.
 // Every other key edits the field in focus, and an address that changes stops the wait for its
 // code.
 //
@@ -156,9 +156,13 @@ func (d *Dialog) field() *form.Input {
 	}
 }
 
-// press presses the control in focus: enter in a field moves to the next control, but the last
-// field's pastes the browser's address in the wait for the browser, starts the shown method's
-// wait on a code, or does what the action button does. A button presses as its name says.
+// press presses the control in focus. Enter in a field moves to the next control, but the last
+// field's enter does one of these:
+//   - in the wait for the browser, it pastes the browser's address.
+//   - for a method that waits on a code, it starts the wait.
+//   - otherwise it does what the action button does.
+//
+// A button presses as its name says.
 //
 // Returns:
 //   - tea.Cmd: the test, the paste, the start or the dialog's action, or nil.
@@ -207,9 +211,11 @@ func (d *Dialog) pressButton(button int) (tea.Cmd, bool) {
 	}
 }
 
-// pressAction presses the action: it renames the source in the edit that renames, saves an edit
-// of a method that waits on a code, starts the sign-in of a method that waits for the browser, or
-// submits.
+// pressAction presses the action. It does one of these:
+//   - in the edit that renames, it renames the source.
+//   - for a method that waits on a code, it saves an edit.
+//   - for a method that waits for the browser, it starts the sign-in.
+//   - otherwise it submits.
 //
 // Returns:
 //   - tea.Cmd: the command the action starts, or nil.
@@ -227,9 +233,9 @@ func (d *Dialog) pressAction() (tea.Cmd, bool) {
 	}
 }
 
-// pressLeft presses the button at the left: Link again hands the source over to the dialog that
-// signs in to it again, Copy link copies the page a code is entered on or the browser opens once
-// the sign-in started, the switch opens the next method, and Test tests the login.
+// pressLeft presses the button at the left. Link again hands the source over to the dialog that
+// signs in to it again. Copy link copies the page a code is entered on, or the page the browser
+// opens once the sign-in started. The switch opens the next method. Test tests the login.
 //
 // Returns:
 //   - tea.Cmd: the hand-over, the copy or the test, or nil.
@@ -267,9 +273,9 @@ func (d *Dialog) copyLink() tea.Cmd {
 	}
 }
 
-// switchMethod opens the kind's next method: the wait for a code stops, the secrets the new
-// method does not ask for are wiped, and the focus goes to the first field the new method adds,
-// or to its first field.
+// switchMethod opens the kind's next method. The wait for a code stops, and the secrets the new
+// method does not ask for are wiped. The focus goes to the first field the new method adds, or to
+// its first field.
 func (d *Dialog) switchMethod() {
 	d.stopWait()
 

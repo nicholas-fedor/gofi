@@ -9,11 +9,11 @@ import "context"
 // for the active source, and the outcome of each call. A source switch or a refresh starts a new
 // generation, and an answer from an old one is stale. Only the update loop calls it.
 type Lineup interface {
-	// Generation returns the current generation: its context, which ends when the next
-	// generation starts, and its number, which answers carry so stale ones can be dropped.
+	// Generation returns the current generation's context and number. The context ends when
+	// the next generation starts. Answers carry the number so stale ones can be dropped.
 	Generation() (context.Context, uint64)
 	// Report sets the status of the source with key from the outcome of a call made for it in
-	// generation gen. The outcome of a call from an old generation, or of a canceled call, says
+	// generation gen. The outcome of a call from an old generation or of a canceled call says
 	// nothing about the source and is dropped.
 	Report(gen uint64, key string, err error)
 }

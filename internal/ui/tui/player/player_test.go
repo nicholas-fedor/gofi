@@ -204,11 +204,14 @@ func TestCentered(t *testing.T) {
 	assert.Equal(t, 0, centered(10, 20), "text wider than the span starts at its left edge")
 }
 
-// TestDrawBlock covers the block player of the compact board: the info block with the
-// favorite's mark after the title, the boxed controls with the volume after them, the progress
-// row below, and the next track mirrored on the right. The controls, the volume, the bar and the
-// next track's rows take their zones, and the columns past the controls are left for the next
-// track.
+// TestDrawBlock covers the block player of the compact board:
+//   - the info block, with the favorite's mark after the title.
+//   - the boxed controls, with the volume after them.
+//   - the progress row below.
+//   - the next track mirrored on the right.
+//
+// The controls, the volume, the bar and the next track's rows take their zones. The columns past
+// the controls are left for the next track.
 func TestDrawBlock(t *testing.T) {
 	t.Parallel()
 

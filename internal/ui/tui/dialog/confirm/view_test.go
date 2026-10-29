@@ -15,8 +15,8 @@ import (
 )
 
 // TestDialogDraw covers the confirm dialog drawn in the middle of the area above the player, as
-// wide as its widest line needs: the title in its top border, the lines, and Cancel and the
-// action, which take clicks, at its bottom right.
+// wide as its widest line needs. The title is in its top border, with the lines below it. Cancel
+// and the action take clicks at its bottom right.
 func TestDialogDraw(t *testing.T) {
 	t.Parallel()
 

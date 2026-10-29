@@ -38,7 +38,7 @@ const (
 	changesIndent = 2
 )
 
-// The labels of the file's details, from the board, which share their words with the Now playing
+// The labels of the file's details, from the board. They share their words with the Now playing
 // view's Format and the Add station dialog's Name.
 const (
 	// formatLabel labels the file's format.
@@ -49,9 +49,10 @@ const (
 	variantLabel = "Variant"
 )
 
-// Draw draws the dialog in the middle of area: the File field, and once the file is read its
-// format, name and variant, its colors, and whether it reads well with the colors the contrast
-// policy changed, or else the status line, and Keep original, Cancel and Import & apply.
+// Draw draws the dialog in the middle of area. It shows the File field. Once the file is read, it
+// shows the file's format, name and variant and its colors. It also shows whether the theme reads
+// well, with the colors the contrast policy changed. Before then, it shows the status line. Keep
+// original, Cancel and Import & apply come last.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -95,14 +96,19 @@ func (d *Dialog) Draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) 
 		}, pal)
 }
 
-// Gaps returns the dialog's blank rows in the order a short area leaves them out: one of the two
-// above the buttons, the one below the top border, the one after the File field, the ones after
-// the details and the colors, the other above the buttons, and the one below the buttons.
+// Gaps returns the dialog's blank rows in the order a short area leaves them out:
+//   - one of the two above the buttons.
+//   - the one below the top border.
+//   - the one after the File field.
+//   - the ones after the details and the colors.
+//   - the other above the buttons.
+//   - the one below the buttons.
 //
 // Returns:
 //   - []int: the rows, counted from the top border.
 func (d *Dialog) Gaps() []int {
-	// The two rows between the line of the colors changed, below the status line, and the buttons.
+	// The line of the colors changed sits below the status line. Two rows lie between it and the
+	// buttons.
 	changes := statusRow + 1
 	buttons := boxHeight - form.ButtonsToBottom - 1
 
@@ -111,8 +117,8 @@ func (d *Dialog) Gaps() []int {
 	}
 }
 
-// drawDetails draws the file's format, name and variant, its colors, and the colors the
-// contrast policy changed, below the status line.
+// drawDetails draws the file's format, name and variant and its colors. Below the status line,
+// it draws the colors the contrast policy changed.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -159,7 +165,7 @@ func (d *Dialog) drawDetails(cv *canvas.Canvas, inside *layout.Rect, pal *style.
 		pal.Style(theme.TextDim, theme.Surface, false), room)
 }
 
-// swatchColors returns the colors the dialog shows a theme by, from left to right, as its
+// swatchColors returns the colors the dialog shows a theme by, from left to right as its
 // board shows them: the background, the surface and surface-alt, the accent and the second
 // accent, success, warning and the text. A color the terminal sets shows as the terminal's.
 //
@@ -182,8 +188,9 @@ func swatchColors(th *theme.Theme) []color.Color {
 	return swatches
 }
 
-// readStatus returns the status line of the file read: readable, with how many colors the
-// contrast policy changed, or hard to read, with how many pairs stay below it.
+// readStatus returns the status line of the file read. A readable theme says how many colors the
+// contrast policy changed. A theme that is hard to read says how many pairs stay below the
+// policy.
 //
 // Parameters:
 //   - imported: the file read.

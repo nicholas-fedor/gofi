@@ -35,9 +35,10 @@ func artistsPanelRows(t *testing.T, s *State) []string {
 	return strings.Split(artistsCanvas(t, s, &st).Plain(), "\n")
 }
 
-// TestArtistsNotes covers the lines that hold no row: the loading note while the first page of
-// artists loads, the failure note where it failed, and the note for a source that cannot list
-// its artists.
+// TestArtistsNotes covers the lines that hold no row:
+//   - the loading note while the first page of artists loads.
+//   - the failure note where it failed.
+//   - the note for a source that cannot list its artists.
 func TestArtistsNotes(t *testing.T) {
 	t.Parallel()
 
@@ -100,9 +101,11 @@ func TestArtistsColumnNotes(t *testing.T) {
 	assert.Nil(t, noteOf(gapNone, "", pal))
 }
 
-// TestArtistsListGaps covers the lines a paged column shows where it has no row of its own: the
-// loading note, the failure note, a dim ellipsis for a row still loading, and no line for a
-// listing that holds nothing.
+// TestArtistsListGaps covers the lines a paged column shows where it has no row of its own:
+//   - the loading note.
+//   - the failure note.
+//   - a dim ellipsis for a row still loading.
+//   - no line for a listing that holds nothing.
 func TestArtistsListGaps(t *testing.T) {
 	t.Parallel()
 

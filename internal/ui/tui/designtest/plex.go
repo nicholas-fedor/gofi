@@ -18,15 +18,15 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/plex/plextest"
 )
 
-// Plex is a manager of Plex servers whose sign-ins show the fake plex.tv's code, offer Choices
-// once approved, and whose adds and renames answer from memory. A held wait lasts until its
-// context ends.
+// Plex is a manager of Plex servers whose adds and renames answer from memory. Its sign-ins show
+// the fake plex.tv's code and offer Choices once approved. A held wait lasts until its context
+// ends.
 type Plex struct {
 	// Err fails every wait when set.
 	Err error
 	// Choices are the servers the waits offer.
 	Choices []plex.Resource
-	// Calls records each call, as its name, then the key or the server.
+	// Calls records each call as its name followed by the key or the server.
 	Calls []string
 	// Conn is what the adds return.
 	Conn source.Connection
@@ -81,7 +81,7 @@ func PlexConn() source.Connection {
 	return ServerConn(accounts.KindPlex+":6", "Plex", accounts.KindPlex)
 }
 
-// Add finishes the sign-in and records the server chosen, then returns Conn.
+// Add finishes the sign-in and records the server chosen. It returns Conn.
 //
 // Parameters:
 //   - ctx: bounds the sign-in.
@@ -149,7 +149,7 @@ func (f *Plex) Rename(_ context.Context, key, name string) (accounts.Account, er
 	return acct, nil
 }
 
-// SignInAgain finishes the sign-in and records the key, then returns Conn.
+// SignInAgain finishes the sign-in and records the key. It returns Conn.
 //
 // Parameters:
 //   - ctx: bounds the sign-in.
@@ -189,8 +189,8 @@ func (*plexFlow) Close() error {
 	return nil
 }
 
-// Next hands out the fake plex.tv's code, then records the wait, waits while held and offers the
-// fake's Choices, or fails with its Err, then finishes once a server was chosen.
+// Next hands out the fake plex.tv's code first. Then it records the wait and waits while held. It
+// offers the fake's Choices, or fails with its Err. It finishes once a server was chosen.
 //
 // Parameters:
 //   - ctx: ends a held wait.
@@ -222,7 +222,7 @@ func (p *plexFlow) Next(ctx context.Context) (signin.Step, error) {
 	}
 }
 
-// wait records the wait, waits while held, and offers the fake's Choices, or fails with its Err.
+// wait records the wait and waits while held. It offers the fake's Choices, or fails with its Err.
 //
 // Parameters:
 //   - ctx: ends a held wait.

@@ -52,9 +52,9 @@ func TestImportThemeOpens(t *testing.T) {
 	assert.Nil(t, rig.model.view.dialog)
 }
 
-// TestThemeKept covers a kept theme joining the model's themes and the Settings view's list,
-// painting the screen and kept as the theme in use, a theme kept while Settings is closed
-// painting the screen, and a failed keep logged.
+// TestThemeKept covers a kept theme joining the model's themes and the Settings view's list. The
+// theme paints the screen and is kept as the theme in use. A theme kept while Settings is closed
+// paints the screen. A failed keep is logged.
 func TestThemeKept(t *testing.T) {
 	t.Parallel()
 

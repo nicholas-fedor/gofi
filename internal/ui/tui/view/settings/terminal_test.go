@@ -53,10 +53,10 @@ func TestPickerText(t *testing.T) {
 	assert.Equal(t, "System default", rig.state.pickerText())
 }
 
-// TestTerminalMenu covers the Terminal menu: enter opens it on the choice held, the list keys
-// move in it, enter writes the terminal chosen, System default writes nothing in its place, esc
-// closes it, the close and quit keys are left to the caller, and a click chooses an entry while
-// a click elsewhere closes it.
+// TestTerminalMenu covers the Terminal menu. Enter opens it on the choice held, and the list keys
+// move in it. Enter writes the terminal chosen, and System default writes nothing in its place.
+// Esc closes it, and the close and quit keys are left to the caller. A click chooses an entry,
+// and a click elsewhere closes the menu.
 func TestTerminalMenu(t *testing.T) {
 	t.Parallel()
 

@@ -13,8 +13,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 )
 
-// TestRemoveKey covers the remove dialog's keys: y and enter remove the station and close
-// the dialog, n and esc close it, and every other key waits.
+// TestRemoveKey covers the remove dialog's keys:
+//   - y and enter remove the station and close the dialog.
+//   - n and esc close it.
+//   - every other key waits.
 func TestRemoveKey(t *testing.T) {
 	t.Parallel()
 

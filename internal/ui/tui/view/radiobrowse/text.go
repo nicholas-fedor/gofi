@@ -96,8 +96,8 @@ func (c *columns) all() []table.Column {
 	return []table.Column{c.station, c.codec, c.kbps, c.country, c.tags, c.votes}
 }
 
-// codecText returns a station's codec as Browse lists it: as the directory names it, HLS
-// for a stream sent over HLS, or nothing when the directory does not know it.
+// codecText returns a station's codec as Browse lists it. It is the codec as the directory names
+// it, or HLS for a stream sent over HLS. It is nothing when the directory does not know it.
 //
 // Parameters:
 //   - found: the station.
@@ -130,7 +130,7 @@ func kbpsText(found *directory.Station) string {
 	return strconv.Itoa(found.Bitrate)
 }
 
-// tagsText returns a station's tags as Browse lists them, joined by commas, and cut short
+// tagsText returns a station's tags as Browse lists them, joined by commas. It cuts them short
 // as fitCut cuts them, leaving out the comma and the space a cut would end on.
 //
 // Parameters:
@@ -143,7 +143,7 @@ func tagsText(tags []string, width int) string {
 	return fitCut(strings.Join(tags, tagsJoin), width, tagsJoin)
 }
 
-// fitCut fits text to width cells as [canvas.Fit] does, and leaves out the characters of trim
+// fitCut fits text to width cells as [canvas.Fit] does. It leaves out the characters of trim
 // that a cut text would end on before its ellipsis, as the Browse board cuts its names and tags.
 //
 // Parameters:

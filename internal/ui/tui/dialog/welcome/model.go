@@ -126,8 +126,8 @@ const (
 // The Welcome dialog names its blank rows, so a short area leaves those out first.
 var _ dialog.GapLister = (*Dialog)(nil)
 
-// New returns the Welcome dialog with the focus on the first folder, which holds the folder deps
-// names, and the kept theme picked.
+// New returns the Welcome dialog with the focus on the first folder and the kept theme picked.
+// The first folder holds the folder deps names.
 //
 // Parameters:
 //   - deps: the folder, the theme, and what counts, previews and keeps.
@@ -155,8 +155,8 @@ func (d *Dialog) Focused() Control {
 	return controls[min(max(d.focus.At, 0), len(controls)-1)]
 }
 
-// Stored takes the pick the settings hold after a change made elsewhere, such as through gofi
-// config set, as the one Skip puts back.
+// Stored takes the pick the settings hold after a change made elsewhere as the one Skip puts
+// back. A change made elsewhere comes through gofi config set, for example.
 //
 // Parameters:
 //   - pick: the pick the settings hold.

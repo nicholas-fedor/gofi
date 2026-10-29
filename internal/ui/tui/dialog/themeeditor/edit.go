@@ -35,8 +35,8 @@ func (d *Dialog) moveCursor(at int) {
 	d.syncHex()
 }
 
-// nudge moves a channel of the color of the token under the cursor by step, within 0 to 255,
-// and shows the new color in the hex field. A color the terminal sets has no channels to move.
+// nudge moves a channel of the color of the token under the cursor by step, within 0 to 255. It
+// shows the new color in the hex field. A color the terminal sets has no channels to move.
 //
 // Parameters:
 //   - channel: 0 for red, 1 for green, 2 for blue.
@@ -85,7 +85,7 @@ func (d *Dialog) rgb() (color.RGBA, bool) {
 	return d.draft.RGB(d.token())
 }
 
-// setValue gives the token under the cursor a color, when it is one a theme file takes, and
+// setValue gives the token under the cursor a color when it is one a theme file takes. Then it
 // repaints the screen with it.
 //
 // Parameters:

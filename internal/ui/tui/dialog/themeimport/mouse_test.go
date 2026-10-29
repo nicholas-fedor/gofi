@@ -10,8 +10,11 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestDialogClick covers a click on the field focusing it, on Cancel closing the dialog,
-// on Import & apply keeping the theme, and past the controls doing nothing.
+// TestDialogClick covers four clicks:
+//   - a click on the field focuses it.
+//   - a click on Cancel closes the dialog.
+//   - a click on Import & apply keeps the theme.
+//   - a click past the controls does nothing.
 func TestDialogClick(t *testing.T) {
 	t.Parallel()
 

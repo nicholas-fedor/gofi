@@ -18,9 +18,10 @@ const lengthCells = 5
 
 // drawItem draws one match: its name or title, its details and, for a track, its length. A
 // playlist's details are its owner and its track or video count. A track that does not play in
-// full is dim throughout: a video its source found cannot play reads unavailable in place of its
-// length, and another source's track, such as SoundCloud's, keeps its length with why it does not
-// play, preview only or unavailable, right-aligned a space left of the length's column.
+// full is dim throughout. A video its source found cannot play reads unavailable in place of its
+// length. Another source's track, such as SoundCloud's, keeps its length and says why it does not
+// play: preview only or unavailable. That label is right-aligned a space left of the length's
+// column.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -82,7 +83,7 @@ func drawItem(cv *canvas.Canvas, row int, cols *columns, state *State, line *res
 
 // heldBackText returns what a search's track row shows at its right: its length, and for a track
 // that does not play in full, why. A video its source found cannot play reads unavailable in
-// place of its length, and another source's track keeps its length beside why.
+// place of its length. Another source's track keeps its length beside why.
 //
 // Parameters:
 //   - track: the track.

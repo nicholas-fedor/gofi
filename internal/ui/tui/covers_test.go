@@ -63,11 +63,11 @@ func wantedOf(m *Model) []string {
 	return out
 }
 
-// TestWantedArt covers the art tiles each frame shows: in the full layout the player's cover,
-// and in the main panel the cover of the Now playing view, of the album detail, or of every
-// loaded album card in the grid, while the album list, the Search view and the Settings view
-// show none. Nothing current shows no player cover, and the compact and mini layouts show no
-// cover at all, whatever view is open.
+// TestWantedArt covers the art tiles each frame shows. In the full layout, those are the player's
+// cover and the cover in the main panel. The main panel shows the cover of the Now playing view, of
+// the album detail, or of every loaded album card in the grid. The album list, the Search view and
+// the Settings view show none. Nothing current shows no player cover. The compact and mini layouts
+// show no cover at all, whatever view is open.
 func TestWantedArt(t *testing.T) {
 	t.Parallel()
 
@@ -166,10 +166,11 @@ func TestWantedArtGridScroll(t *testing.T) {
 	assert.Equal(t, theme.Background, wanted[0].BG)
 }
 
-// TestLoadArt covers loading the covers a frame shows: each from its album's source, once while
-// it loads and not again once drawn, an album without a cover not again either, a source the
-// TUI does not list or one without covers never, and a model without a loader asking for
-// nothing.
+// TestLoadArt covers loading the covers a frame shows:
+//   - each from its album's source, once while it loads and not again once drawn.
+//   - an album without a cover, not again either.
+//   - a source the TUI does not list, or one without covers, never.
+//   - a model without a loader, which asks for nothing.
 func TestLoadArt(t *testing.T) {
 	t.Parallel()
 
@@ -209,11 +210,13 @@ func TestLoadArt(t *testing.T) {
 	assert.Nil(t, unloaded.loadArt())
 }
 
-// TestArtTilesDrawn covers each art tile of the 120x36 boards drawing the known cover once it
-// has loaded, as [artwork.Render] draws it at the tile's size over the panel's surface: the player's
-// 8x4 cover in the Now playing panel, the 32x16 cover of the Now playing view, the 16x8 cover of
-// the album detail, and the 16x8 covers of the Albums grid's cards, where an album without a
-// cover keeps the placeholder.
+// TestArtTilesDrawn covers each art tile of the 120x36 boards drawing the known cover once it has
+// loaded. [artwork.Render] draws it at the tile's size over the panel's surface. The tiles are:
+//   - the player's 8x4 cover in the Now playing panel.
+//   - the 32x16 cover of the Now playing view.
+//   - the 16x8 cover of the album detail.
+//   - the 16x8 covers of the Albums grid's cards, where an album without a cover keeps the
+//     placeholder.
 func TestArtTilesDrawn(t *testing.T) {
 	t.Parallel()
 
@@ -272,10 +275,15 @@ func TestArtTilesDrawn(t *testing.T) {
 	}
 }
 
-// TestArtTilesPlaceholder covers the player's cover keeping the placeholder: while it loads,
-// for an album without a cover, for a radio station, without a loader, under the Terminal theme,
-// which draws on the terminal's own colors, and in a terminal of fewer than 256 colors. Only
-// the first one asks for the cover.
+// TestArtTilesPlaceholder covers the player's cover keeping the placeholder:
+//   - while it loads.
+//   - for an album without a cover.
+//   - for a radio station.
+//   - without a loader.
+//   - under the Terminal theme, which draws on the terminal's own colors.
+//   - in a terminal of fewer than 256 colors.
+//
+// Only the first one asks for the cover.
 func TestArtTilesPlaceholder(t *testing.T) {
 	t.Parallel()
 
@@ -349,9 +357,9 @@ func TestArtTilesPlaceholder(t *testing.T) {
 	}
 }
 
-// TestArtTilesCompact covers the compact layout drawing no cover: an album detail whose cover
-// drew at 120x36 shows the art placeholder once the window shrinks to 80x24, and the cover again
-// once it grows back, from the tile already drawn.
+// TestArtTilesCompact covers the compact layout drawing no cover. An album detail whose cover drew
+// at 120x36 shows the art placeholder once the window shrinks to 80x24. It shows the cover again
+// once the window grows back, from the tile already drawn.
 func TestArtTilesCompact(t *testing.T) {
 	t.Parallel()
 
@@ -469,10 +477,12 @@ func collect(t *testing.T, m *Model, msg tea.Msg) string {
 	return written.String()
 }
 
-// TestKittyCovers covers a cover drawn with kitty graphics through the model: the load uploads
-// the picture once, the player's tile draws its placeholders over the placeholder's background,
-// a resize asks the cell size again, a cell size that changes draws the cover again at the new
-// size, and quitting deletes every image once.
+// TestKittyCovers covers a cover drawn with kitty graphics through the model:
+//   - the load uploads the picture once.
+//   - the player's tile draws its placeholders over the placeholder's background.
+//   - a resize asks the cell size again.
+//   - a cell size that changes draws the cover again at the new size.
+//   - quitting deletes every image once.
 func TestKittyCovers(t *testing.T) {
 	t.Parallel()
 
@@ -510,7 +520,7 @@ const (
 )
 
 // TestModeIconPictures covers the player drawing the placeholders of the shuffle and repeat
-// pictures where their glyphs were, on a kitty graphics screen.
+// pictures in place of their glyphs, on a kitty graphics screen.
 func TestModeIconPictures(t *testing.T) {
 	t.Parallel()
 
@@ -539,8 +549,8 @@ func TestModeIconsWithoutPictures(t *testing.T) {
 	assert.Equal(t, style.GlyphShuffle, textAt(t, terminal.frame(), shuffleIconCol, modeIconRow))
 }
 
-// TestCoverArtSetting covers ui.cover_art changing while gofi runs reaching the covers: blocks
-// draws blocks without asking the terminal, and a forced mode asks it and takes over once it
+// TestCoverArtSetting covers ui.cover_art changing while gofi runs reaching the covers. The blocks
+// mode draws blocks without asking the terminal. A forced mode asks it and takes over once it
 // answers.
 func TestCoverArtSetting(t *testing.T) {
 	t.Parallel()
@@ -672,10 +682,12 @@ func paintOf(t *testing.T, m *Model) string {
 	return written.String()
 }
 
-// TestSixelCovers covers a cover drawn as sixel through the model: the player's tile reserves
-// its cells and places the image, beside the player's shuffle and repeat icons, a paint draws it
-// at the tile's cell after the frame, the same frame again paints nothing, and a resize paints
-// again, since the screen is redrawn whole.
+// TestSixelCovers covers a cover drawn as sixel through the model:
+//   - the player's tile reserves its cells and places the image, beside the player's shuffle and
+//     repeat icons.
+//   - a paint draws it at the tile's cell after the frame.
+//   - the same frame again paints nothing.
+//   - a resize paints again, since the screen is redrawn whole.
 func TestSixelCovers(t *testing.T) {
 	t.Parallel()
 
@@ -727,8 +739,8 @@ func TestSixelStalePaint(t *testing.T) {
 	assert.Nil(t, m.sixel.Paint(m.sixel.Due()), "nothing to draw")
 }
 
-// TestSixelCovered covers the help overlay over the Albums grid: the frame leaves out the covers
-// the overlay lies over, so no paint draws them over it, and they come back once it closes.
+// TestSixelCovered covers the help overlay over the Albums grid. The frame leaves out the covers
+// the overlay lies over, so no paint draws them over it. They come back once it closes.
 func TestSixelCovered(t *testing.T) {
 	t.Parallel()
 

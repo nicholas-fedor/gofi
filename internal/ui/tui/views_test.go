@@ -46,9 +46,8 @@ func fullTestModel(t *testing.T) (*Model, *mocks.MockControls) {
 	return m, ctrl
 }
 
-// TestQueueViewKeys covers the Queue view in the model: 4 opens it with the cursor on the
-// playing entry, its keys drive the controller with that entry, and the playback keys keep
-// their meaning there.
+// TestQueueViewKeys covers the Queue view in the model. 4 opens it with the cursor on the playing
+// entry. Its keys drive the controller with that entry. The playback keys keep their meaning there.
 func TestQueueViewKeys(t *testing.T) {
 	t.Parallel()
 
@@ -113,10 +112,10 @@ func radioModel(t *testing.T) (*Model, *mocks.MockControls, *store.Store) {
 	return m, ctrl, db
 }
 
-// TestRadioViewInModel covers the Radio view in the model: 5 loads the stations the first time
-// it opens, n, e and i ask for their dialogs rather than reach the playback keys there, ctrl+r lists the stations again,
-// enter plays the station under the cursor, and a snapshot of it streaming shows the NOW
-// STREAMING block.
+// TestRadioViewInModel covers the Radio view in the model. 5 loads the stations the first time it
+// opens. n, e and i ask for their dialogs rather than reach the playback keys there. ctrl+r lists
+// the stations again. Enter plays the station under the cursor. A snapshot of it streaming shows
+// the NOW STREAMING block.
 func TestRadioViewInModel(t *testing.T) {
 	t.Parallel()
 
@@ -197,10 +196,10 @@ func sourcesModel(t *testing.T) (*Model, *designtest.SourceAdmin) {
 	return m, admin
 }
 
-// TestSourcesViewInModel covers the Sources view in the model: 6 reads the card details, its
-// keys come before the playback keys, so n opens the add source menu rather than skipping to the
-// next track, and esc closes it, i takes a server out of search, which the search hears of, and
-// removing the active server lists the local files in its place.
+// TestSourcesViewInModel covers the Sources view in the model. 6 reads the card details. Its keys
+// come before the playback keys, so n opens the add source menu rather than skipping to the next
+// track. Esc closes the menu. i takes a server out of search, which the search hears of. Removing
+// the active server lists the local files in its place.
 func TestSourcesViewInModel(t *testing.T) {
 	t.Parallel()
 
@@ -234,10 +233,10 @@ func TestSourcesViewInModel(t *testing.T) {
 	assert.Len(t, m.lineup.participants(), 1, "the search asks the one source left")
 }
 
-// TestHelpOverlayInModel covers the help overlay in the model: ? opens it over the full layout,
-// where it takes every key but ctrl+c, which quits, and esc closes it. It does not open over the
-// mini layout, while the source menu is open or while the search input has focus, where ? types,
-// and a resize to the mini layout closes it.
+// TestHelpOverlayInModel covers the help overlay in the model. ? opens it over the full layout,
+// where it takes every key but ctrl+c, which quits. Esc closes it. It does not open over the mini
+// layout or while the source menu is open. Nor does it open while the search input has focus, where
+// ? types. A resize to the mini layout closes it.
 func TestHelpOverlayInModel(t *testing.T) {
 	t.Parallel()
 

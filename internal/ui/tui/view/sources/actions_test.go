@@ -41,9 +41,13 @@ func landed(t *testing.T, s *State, cmd tea.Cmd) tea.Cmd {
 	return next
 }
 
-// TestSourcesTest covers t testing the focused server and reporting the outcome for it,
-// checking while the test runs, and a second t waiting for the first. A server that could not
-// be built gives back its reason without a request, and the local files are not tested.
+// TestSourcesTest covers t:
+//   - it tests the focused server and reports the outcome for it.
+//   - the card shows checking while the test runs.
+//   - a second t waits for the first.
+//
+// A server that could not be built gives back its reason without a request, and the local files
+// are not tested.
 func TestSourcesTest(t *testing.T) {
 	t.Parallel()
 
@@ -119,8 +123,10 @@ func TestSourcesTest(t *testing.T) {
 	assert.Empty(t, quiet.testing)
 }
 
-// TestSourcesEnter covers enter pressing the focused card's button: Test tests a server, Sign
-// in asks the caller for the server's sign-in flow, and the local files have no button.
+// TestSourcesEnter covers enter pressing the focused card's button:
+//   - Test tests a server.
+//   - Sign in asks the caller for the server's sign-in flow.
+//   - the local files have no button.
 func TestSourcesEnter(t *testing.T) {
 	t.Parallel()
 
@@ -145,7 +151,7 @@ func TestSourcesEnter(t *testing.T) {
 }
 
 // TestSourcesToggle covers i putting the focused source in search or leaving it out, the
-// local files included, and telling the caller the source list changed. A second i waits for
+// local files included. The caller hears that the source list changed. A second i waits for
 // the first, and a failed change is logged and keeps the source as it was.
 func TestSourcesToggle(t *testing.T) {
 	t.Parallel()
@@ -184,8 +190,8 @@ func TestSourcesToggle(t *testing.T) {
 	assert.Empty(t, s.busy)
 }
 
-// TestSourcesRemove covers y and enter in the remove dialog removing the source: it leaves the
-// list and the cards, the cursor stays on the list, and the caller hears whether the active
+// TestSourcesRemove covers y and enter in the remove dialog removing the source. It leaves the
+// list and the cards, and the cursor stays on the list. The caller hears whether the active
 // source changed. A failed removal is logged and keeps the source.
 func TestSourcesRemove(t *testing.T) {
 	t.Parallel()
@@ -251,9 +257,12 @@ func TestSourcesRemove(t *testing.T) {
 	assert.Contains(t, out.String(), "could not remove the source")
 }
 
-// TestSourcesButtons covers the buttons of the cards: Edit asks the caller for the source's edit,
-// the local files' too, as e does, Remove opens the remove dialog, Sign in asks for the sign-in,
-// Test tests the server, and the local files take no other button.
+// TestSourcesButtons covers the buttons of the cards:
+//   - Edit asks the caller for the source's edit, the local files' too, as e does.
+//   - Remove opens the remove dialog.
+//   - Sign in asks for the sign-in.
+//   - Test tests the server.
+//   - the local files take no other button.
 func TestSourcesButtons(t *testing.T) {
 	t.Parallel()
 

@@ -24,10 +24,10 @@ import (
 // sgrPattern matches one SGR escape sequence and captures its parameters.
 var sgrPattern = regexp.MustCompile(`\x1b\[([0-9;]*)m`)
 
-// TestTerminalFrameUsesBasicSGR covers a whole frame drawn with the Terminal theme, at 120x36
-// with the design state, and again with the help overlay dimming it: every escape sequence uses
-// only the basic SGR codes, with no 24-bit or 256-color code, so the frame takes on the
-// terminal's own palette.
+// TestTerminalFrameUsesBasicSGR covers a whole frame drawn with the Terminal theme at 120x36 with
+// the design state. It covers the frame again with the help overlay dimming it. Every escape
+// sequence uses only the basic SGR codes, with no 24-bit or 256-color code. The frame so takes on
+// the terminal's own palette.
 func TestTerminalFrameUsesBasicSGR(t *testing.T) {
 	t.Parallel()
 

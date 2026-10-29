@@ -82,8 +82,11 @@ func zoneTags(cv *canvas.Canvas) []any {
 	return tags
 }
 
-// TestBrowseSearchField covers the search field: the hint while it is empty, the search text
-// once typed, the caret while it has focus, and the view keys at the right of the row.
+// TestBrowseSearchField covers the search field:
+//   - the hint while it is empty.
+//   - the search text once typed.
+//   - the caret while it has focus.
+//   - the view keys at the right of the row.
 func TestBrowseSearchField(t *testing.T) {
 	t.Parallel()
 

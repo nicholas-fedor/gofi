@@ -14,13 +14,16 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 )
 
-// editBoard sets up the TUI state of the boards that edit sources and pick a browser: the help
-// overlay over the Sources board, the Edit Navidrome dialog over it with the focus on the name,
-// the Add YouTube dialog with the Browser cookies row checked and the browser menu open, and the
-// Edit YouTube dialog over the YouTube card board of a source that reads Brave's cookies alone,
-// with the Google account row checked, a client typed in and the focus on its secret, and the
-// YouTube card of a source that reads Brave's cookies and keeps a Google account turned off. The
-// YouTube dialogs find Brave and Zen, as boardBrowsers lists them.
+// editBoard sets up the TUI state of the boards that edit sources and pick a browser:
+//   - the help overlay over the Sources board.
+//   - the Edit Navidrome dialog over the Sources board, with the focus on the name.
+//   - the Add YouTube dialog with the Browser cookies row checked and the browser menu open.
+//   - the Edit YouTube dialog over the YouTube card board of a source that reads Brave's cookies
+//     alone. It has the Google account row checked, a client typed in and the focus on its secret.
+//   - the YouTube card of a source that reads Brave's cookies and keeps a Google account turned
+//     off.
+//
+// The YouTube dialogs find Brave and Zen, as boardBrowsers lists them.
 //
 // Parameters:
 //   - t: the test.

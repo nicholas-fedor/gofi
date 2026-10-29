@@ -14,7 +14,7 @@ import (
 )
 
 // TestSourcesKeyMoves covers the list keys moving the focus between the cards and staying on
-// the list at either end, and keys the view does not use being left to the caller.
+// the list at either end. Keys the view does not use are left to the caller.
 func TestSourcesKeyMoves(t *testing.T) {
 	t.Parallel()
 

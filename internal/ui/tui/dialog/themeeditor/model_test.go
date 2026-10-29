@@ -29,16 +29,17 @@ func newBoardEditor(t *testing.T, id string) *Dialog {
 	return New(boardDeps(t), from, designtest.BuiltinThemes(t))
 }
 
-// boardDeps returns what the boards' editors call: a fake keeper, the calls run at once, and a
-// paint that does nothing.
+// boardDeps returns what the boards' editors call: a fake keeper and a paint that does nothing.
+// The calls run at once.
 func boardDeps(t *testing.T) Deps {
 	t.Helper()
 
 	return Deps{Keeper: designtest.NewThemeKeeper(nil), Run: designtest.Run(t), Paint: func() {}}
 }
 
-// editorBoard returns the theme editor as the boards show it: a copy of gofi Dark, with the
-// cursor moved down to the accent, enter pressed to edit it, and accent typed over its color.
+// editorBoard returns the theme editor as the boards show it. It is a copy of gofi Dark with the
+// cursor moved down to the accent. Enter is pressed to edit it, and accent is typed over its
+// color.
 func editorBoard(t *testing.T, accent string) *Dialog {
 	t.Helper()
 
@@ -56,10 +57,12 @@ func editorBoard(t *testing.T, accent string) *Dialog {
 	return editor
 }
 
-// TestNew covers the editor of a copy, named after the theme it copies with the token
-// list in focus on bg and its color in the hex field, the Terminal theme's copy offering Auto
-// too, and the editor of a theme the user saved keeping its ID and name and leaving it out of the
-// themes the name must not take.
+// TestNew covers the editors New and NewEdit return:
+//   - the editor of a copy is named after the theme it copies, with the token list in focus on bg
+//     and its color in the hex field.
+//   - the Terminal theme's copy offers Auto too.
+//   - the editor of a theme the user saved keeps its ID and name. It leaves the theme out of the
+//     themes the name must not take.
 func TestNew(t *testing.T) {
 	t.Parallel()
 
@@ -85,9 +88,12 @@ func TestNew(t *testing.T) {
 	assert.NotContains(t, inPlace.taken, own)
 }
 
-// TestThemeEditorLand covers the outcome of a save: the saved theme closing the editor, a name
-// taken meanwhile saying so, another failure keeping the editor open with its edits, a stale
-// outcome dropped and a message of another dialog left alone.
+// TestThemeEditorLand covers the outcome of a save:
+//   - the saved theme closes the editor.
+//   - a name taken meanwhile says so.
+//   - another failure keeps the editor open with its edits.
+//   - a stale outcome is dropped.
+//   - a message of another dialog is left alone.
 func TestThemeEditorLand(t *testing.T) {
 	t.Parallel()
 

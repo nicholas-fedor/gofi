@@ -30,8 +30,8 @@ import (
 const boardAPIKey = "0123456789abcdef0123456789abcdef"
 
 // settingsSectionBoard sets up the TUI state of the settings section boards and the Scrobbling link
-// boards: the Settings view on the board's section, its controls in focus with the cursor on
-// the board's row, over the Navidrome player of the Appearance board.
+// boards. The Settings view shows the board's section over the Navidrome player of the Appearance
+// board. Its controls are in focus with the cursor on the board's row.
 //
 // Parameters:
 //   - t: the test.
@@ -53,9 +53,10 @@ func settingsSectionBoard(t *testing.T, vw *view, board string) bool {
 	return true
 }
 
-// settingsBoardState returns the Settings view a settings section board shows, through the
-// calls and clicks that lead there: the board's settings, links and desktop check read, the
-// board's section open with the cursor on the board's row, and the Sources view it reads.
+// settingsBoardState returns the Settings view a settings section board shows, through the calls
+// and clicks that lead there. The board's settings, links and desktop check are read. The board's
+// section is open with the cursor on the board's row. It also returns the Sources view the Settings
+// view reads.
 //
 // Parameters:
 //   - t: the test.
@@ -118,9 +119,9 @@ func settingsBoardState(t *testing.T, board string) (*settingsview.State, *sourc
 	return state, sources
 }
 
-// boardPlatform returns what the system of a settings board supports: macOS opens the TUI of
-// gofi serve but has no desktop integrations, Windows has neither, and every other board is
-// Linux's, with both.
+// boardPlatform returns what the system of a settings board supports. macOS opens the TUI of gofi
+// serve but has no desktop integrations. Windows has neither. Every other board is Linux's, with
+// both.
 //
 // Parameters:
 //   - board: the board's name.
@@ -227,8 +228,8 @@ func boardSettingsSources(t *testing.T) *sourcesview.State {
 	return sources
 }
 
-// boardSettings returns the Settings view the Settings › Appearance board shows: the board's
-// themes with gofi kept on auto, fitted to the board's main panel, and the cursor moved to
+// boardSettings returns the Settings view the Settings › Appearance board shows. It lists the
+// board's themes with gofi kept on auto, fitted to the board's main panel. The cursor is moved to
 // Catppuccin Mocha.
 //
 // Parameters:
@@ -293,9 +294,9 @@ func settingsBoardDialog(t *testing.T, board string) dialog.Dialog {
 	}
 }
 
-// lastfmBoard returns the Link Last.fm dialog as the board of its wait shows it, through the
-// keys a user would give it: the API account typed and the sign-in started, which waits for the
-// user to allow gofi.
+// lastfmBoard returns the Link Last.fm dialog as the board of its wait shows it, through the keys a
+// user would give it. The API account is typed and the sign-in started, which waits for the user to
+// allow gofi.
 //
 // Parameters:
 //   - t: the test.

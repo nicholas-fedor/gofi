@@ -61,11 +61,12 @@ func (s *State) appearanceKey(key string) (tea.Cmd, bool) {
 }
 
 // appearancePaneKey handles a key press while the Appearance section's controls have focus.
-// Enter keeps the pick, and esc puts back the kept pick, or goes back to the section list when
-// there is nothing to put back. i, n and e ask for the dialogs themeAsk names, from either
-// control. In the theme list the movement keys move the cursor and preview the theme under it,
-// and down past the last theme moves to the Auto, Dark and Light choice. There, left and right
-// preview another appearance and up goes back to the list.
+// Enter keeps the pick. Esc puts back the kept pick, or goes back to the section list when there
+// is nothing to put back. From either control, i asks for the Import theme dialog. n asks for the
+// theme editor with a copy of the theme under the cursor, and e asks for the theme editor on it.
+// In the theme list the movement keys move the cursor and preview the theme under it. Down past
+// the last theme moves to the Auto, Dark and Light choice. There, left and right preview another
+// appearance and up goes back to the list.
 //
 // Parameters:
 //   - key: the key press, as [tea.KeyPressMsg.String] names it.
@@ -102,8 +103,8 @@ func (s *State) appearancePaneKey(key string) (tea.Cmd, bool) {
 	}
 }
 
-// listKey handles a key press while the section list has focus: the list keys move between the
-// sections, showing the one under the cursor, and enter or right opens it.
+// listKey handles a key press while the section list has focus. The list keys move between the
+// sections and show the one under the cursor. Enter or right opens it.
 //
 // Parameters:
 //   - key: the key press.

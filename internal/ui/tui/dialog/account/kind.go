@@ -43,15 +43,15 @@ type Kind struct {
 	Width int
 	// Rows is how many fields the dialog's box is sized for, or 0 for the shown method's count.
 	Rows int
-	// UserSignsIn reports whether the source's credentials belong to its user, so an edit that
-	// changes the user without signing in again is refused, and an edit that gives no secret
-	// saves the address alone.
+	// UserSignsIn reports whether the source's credentials belong to its user. If so, an edit that
+	// changes the user without signing in again is refused. An edit that gives no secret saves
+	// the address alone.
 	UserSignsIn bool
 	// Renames reports whether the kind's edit shows the name alone and renames the source,
-	// keeping its sign-in and its player, with Relink at the left when the kind names it.
+	// keeping its sign-in and its player. Relink shows at the left when the kind names it.
 	Renames bool
 	// StoreOnSignIn reports whether the kind's add and edit reach the secrets store only for a
-	// sign-in the user chooses on the form, so they open before the store does, and a sign-in
+	// sign-in the user chooses on the form. If so, they open before the store does. A sign-in
 	// that finds the store closed hands over to the flow that opens it.
 	StoreOnSignIn bool
 	// TitlesSignIn reports whether the dialog that signs in to a source again is titled Sign in
@@ -85,7 +85,7 @@ type Code struct {
 	Waiting string
 	// Link is the page the user enters a code that shows alone on, or "" for a code that shows
 	// under the method's fields. A dialog whose code shows alone takes the size of a dialog that
-	// shows a code alone, names the page above the code, and copies it with Copy link at the
+	// shows a code alone. It names the page above the code and copies it with Copy link at the
 	// left. Its code is asked for as the dialog opens.
 	Link string
 	// Choose heads the options the approval offers to choose from when it offers several, or is
@@ -111,8 +111,8 @@ type Field struct {
 	Label string
 	// What is what the status line names when the field is left empty, such as server URL.
 	What string
-	// Secret reports whether the field is masked, reaches the sign-in only as a secret, and is
-	// wiped once a call takes it or the dialog closes.
+	// Secret reports whether the field is masked and reaches the sign-in only as a secret. A
+	// secret field is wiped once a call takes it or the dialog closes.
 	Secret bool
 	// Visible reports whether a secret field shows as it is typed, such as an app's client ID,
 	// while it still reaches the sign-in only as a secret.
@@ -213,9 +213,10 @@ func Jellyfin() Kind {
 	}
 }
 
-// Plex returns the declaration of the dialogs of a Plex server: the code the user enters at
-// plex.tv/link, which shows alone with its countdown, then the account's servers to choose from
-// when it owns several. Its edit renames the server, and Link again signs in to it again.
+// Plex returns the declaration of the dialogs of a Plex server. The user enters its code at
+// plex.tv/link, and the code shows alone with its countdown. Then the account's servers show to
+// choose from when it owns several. Its edit renames the server, and Link again signs in to it
+// again.
 //
 // Returns:
 //   - Kind: the declaration.
@@ -262,8 +263,8 @@ func Named(name string) (Kind, bool) {
 }
 
 // AddOpensStore reports whether the secrets store opens before the kind's add does, so the user
-// types no secret into a dialog whose credentials have nowhere to go: every add but one that
-// reaches the store only for a sign-in the user chooses.
+// types no secret into a dialog whose credentials have nowhere to go. It does for every add but
+// one that reaches the store only for a sign-in the user chooses.
 //
 // Returns:
 //   - bool: whether the store opens first.
@@ -272,9 +273,9 @@ func (k *Kind) AddOpensStore() bool {
 }
 
 // EditOpensStore reports whether the secrets store opens before the kind's edit does, as an
-// edit that can change the credentials it keeps needs: every edit but one that renames alone,
-// with no button that signs in again, and one that reaches the store only for a sign-in the user
-// chooses.
+// edit that can change the credentials it keeps needs. It does not for an edit that renames
+// alone, with no button that signs in again. Nor does it for an edit that reaches the store only
+// for a sign-in the user chooses. It does for every other edit.
 //
 // Returns:
 //   - bool: whether the store opens first.

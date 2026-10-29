@@ -15,7 +15,7 @@ import (
 )
 
 // TestDrawBoxFits covers a dialog larger than its area being cut to the area, so its borders
-// stay on the canvas, with the title in the top border.
+// stay on the canvas. The title sits in the top border.
 func TestDrawBoxFits(t *testing.T) {
 	t.Parallel()
 

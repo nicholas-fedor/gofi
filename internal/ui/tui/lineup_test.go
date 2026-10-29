@@ -310,9 +310,9 @@ func TestLineupCopies(t *testing.T) {
 	assert.Equal(t, []string{"source 0", "source 1"}, []string{set.all()[0].Name, set.all()[1].Name})
 }
 
-// TestLineupChoose covers choosing a source by its key: another source becomes active in a new
-// generation, while the active source, a source that keeps playlists alone or a key the lineup does
-// not hold changes nothing and keeps the generation.
+// TestLineupChoose covers choosing a source by its key. Another source becomes active in a new
+// generation. The active source, a source that keeps playlists alone or a key the lineup does not
+// hold changes nothing and keeps the generation.
 func TestLineupChoose(t *testing.T) {
 	t.Parallel()
 
@@ -361,8 +361,8 @@ func TestLineupChoose(t *testing.T) {
 	assert.False(t, newLineup(t.Context(), nil).choose("s0"), "an empty set has nothing to choose")
 }
 
-// TestLineupTotals covers the lineup remembering each source's album count once told, the last
-// count told winning, and a source never told having none.
+// TestLineupTotals covers the lineup remembering each source's album count once told. The last
+// count told wins, and a source never told has none.
 func TestLineupTotals(t *testing.T) {
 	t.Parallel()
 
@@ -384,8 +384,8 @@ func TestLineupTotals(t *testing.T) {
 	assert.Zero(t, n)
 }
 
-// TestLineupByKey covers finding a source by its key, activating it in a new generation even
-// when it is active already, and a key the lineup does not hold changing nothing.
+// TestLineupByKey covers finding a source by its key and activating it in a new generation, even
+// when it is active already. A key the lineup does not hold changes nothing.
 func TestLineupByKey(t *testing.T) {
 	t.Parallel()
 

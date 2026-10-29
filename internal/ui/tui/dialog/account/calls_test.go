@@ -26,8 +26,7 @@ import (
 )
 
 // TestDialogTest covers Test logging in with what the fields hold, which leaves the password in
-// its field, and the status line saying the server connected, then an edit clearing the stale
-// status.
+// its field. The status line says the server connected. Then an edit clears the stale status.
 func TestDialogTest(t *testing.T) {
 	t.Parallel()
 
@@ -56,8 +55,8 @@ func TestDialogTest(t *testing.T) {
 	assert.Equal(t, form.Status{Text: "", Tone: form.ToneNone}, d.status)
 }
 
-// TestDialogAdd covers the Password field's enter adding the server: the password leaves its
-// field for the call and the field is wiped, a second add waits for the first, and the add that
+// TestDialogAdd covers the Password field's enter adding the server. The password leaves its
+// field for the call and the field is wiped. A second add waits for the first. The add that
 // succeeds closes the dialog.
 func TestDialogAdd(t *testing.T) {
 	t.Parallel()
@@ -83,8 +82,8 @@ func TestDialogAdd(t *testing.T) {
 	assert.NotContains(t, fmt.Sprintf("%+v", msg), designtest.BoardPassword, "the outcome carries no password")
 }
 
-// TestDialogSignIn covers the dialog signing in to a server again: the sign-in goes to the
-// server's key, and its outcome says so, with no album count.
+// TestDialogSignIn covers the dialog signing in to a server again. The sign-in goes to the
+// server's key, and its outcome says so with no album count.
 func TestDialogSignIn(t *testing.T) {
 	t.Parallel()
 
@@ -102,9 +101,9 @@ func TestDialogSignIn(t *testing.T) {
 	assert.Equal(t, designtest.ServerKey, adder.Forms[0].User, "the sign-in names the server")
 }
 
-// TestDialogFailures covers the status lines of the failures: a field left empty, a refused
-// login in the dialog's own words, an outcome the dialog no longer waits for, and an add that
-// fails, which leaves the dialog open with the password to type again.
+// TestDialogFailures covers the status lines of the failures. These are a field left empty, a
+// refused login in the dialog's own words and an outcome the dialog stopped waiting for. An add
+// that fails leaves the dialog open with the password to type again.
 func TestDialogFailures(t *testing.T) {
 	t.Parallel()
 
@@ -147,9 +146,9 @@ func TestDialogFailures(t *testing.T) {
 	assert.False(t, closed, "an add the dialog no longer waits for closes nothing")
 }
 
-// TestEditSave covers Save: an empty name or address is refused without a call, a save sends
-// the name, address, user and password and wipes the password, one save runs at a time, a
-// refused name says so in the edit dialogs' words, and a save that works closes the dialog.
+// TestEditSave covers Save. An empty name or address is refused without a call. A save sends the
+// name, address, user and password, and wipes the password. One save runs at a time. A refused
+// name says so in the edit dialogs' words. A save that works closes the dialog.
 func TestEditSave(t *testing.T) {
 	t.Parallel()
 
@@ -191,8 +190,8 @@ func TestEditSave(t *testing.T) {
 	assert.True(t, designtest.Landed(t, d, cmd), "a saved edit closes the dialog")
 }
 
-// TestEditTest covers Test, which logs in as the edit would and says what the server reported or
-// why the login failed, and drops an outcome it no longer waits for.
+// TestEditTest covers Test, which logs in as the edit would. It says what the server reported or
+// why the login failed. It drops an outcome it stopped waiting for.
 func TestEditTest(t *testing.T) {
 	t.Parallel()
 
@@ -221,9 +220,9 @@ func TestEditTest(t *testing.T) {
 	assert.True(t, closed)
 }
 
-// TestStartFailures covers a sign-in that fails to start, for an add and for a sign-in again,
-// whose failure the status line shows, and a test asked for while an add is in flight, which
-// starts nothing.
+// TestStartFailures covers a sign-in that fails to start, for an add and for a sign-in again.
+// The status line shows the failure. It also covers a test asked for while an add is in flight,
+// which starts nothing.
 func TestStartFailures(t *testing.T) {
 	t.Parallel()
 
@@ -247,9 +246,9 @@ func TestStartFailures(t *testing.T) {
 	assert.Equal(t, form.Status{Text: "Wrong username or password", Tone: form.ToneFailed}, again.status)
 }
 
-// TestRename covers Save on the edit that renames: an unchanged name closes the dialog
-// at once, an empty one is refused, one save runs at a time, a refused name says so, and a new
-// name saved by the name's enter closes the dialog.
+// TestRename covers Save on the edit that renames. An unchanged name closes the dialog at once,
+// and an empty one is refused. One save runs at a time. A refused name says so. A new name saved
+// by the name's enter closes the dialog.
 func TestRename(t *testing.T) {
 	t.Parallel()
 

@@ -15,9 +15,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
-// TestNew covers the name dialogs as they open: New playlist with its field empty and Create its
-// button, Rename playlist with the playlist's name in its field and Save its button, both with
-// the focus on the field.
+// TestNew covers the name dialogs as they open, both with the focus on the field:
+//   - New playlist, with its field empty and Create its button.
+//   - Rename playlist, with the playlist's name in its field and Save its button.
 func TestNew(t *testing.T) {
 	t.Parallel()
 
@@ -38,9 +38,9 @@ func TestNew(t *testing.T) {
 	renamed.OverPanel()
 }
 
-// TestDialogLand covers a name the playlists refuse, which the status line names and the dialog
-// stays open over, and the outcome of a save the dialog no longer waits for, or of another
-// dialog, which it drops.
+// TestDialogLand covers a name the playlists refuse. The status line names it, and the dialog
+// stays open. It also covers the outcome of a save the dialog no longer waits for or of another
+// dialog, which the dialog drops.
 func TestDialogLand(t *testing.T) {
 	t.Parallel()
 

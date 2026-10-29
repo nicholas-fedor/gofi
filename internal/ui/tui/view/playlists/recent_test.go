@@ -16,8 +16,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 )
 
-// TestPlayOrigins covers the source each play names, as a favorite's, with a play whose
-// availability is not known taken as one that can play.
+// TestPlayOrigins covers the source each play names, as a favorite names its source. A play whose
+// availability is not known is taken as one that can play.
 func TestPlayOrigins(t *testing.T) {
 	t.Parallel()
 

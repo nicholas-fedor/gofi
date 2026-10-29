@@ -59,8 +59,10 @@ const (
 )
 
 // Key handles a key press for the help overlay. The help key opens the overlay. While the
-// overlay shows, the help key and esc close it, ctrl+c passes on so that it still quits, and
-// every other key does nothing.
+// overlay shows:
+//   - the help key and esc close it.
+//   - ctrl+c passes on so that it still quits.
+//   - every other key does nothing.
 //
 // Parameters:
 //   - key: the key press, as [tea.KeyPressMsg.String] names it.
@@ -88,8 +90,8 @@ func (h *State) Key(key string) bool {
 
 // Groups returns the keys the help overlay lists for every view, in the board's order. It is the
 // one table of the global, playback and list keys. Each entry names the key presses it stands
-// for with the same constants the key handling matches where they exist, and the view keys, the
-// grid key and the seek step come from the code that binds them.
+// for with the same constants the key handling matches where they exist. The view keys, the grid
+// key and the seek step come from the code that binds them.
 //
 // Parameters:
 //   - bound: the keys the code binding them sets. Views holds at least one key.

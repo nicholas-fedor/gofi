@@ -26,13 +26,13 @@ type Picker struct {
 	Cursor int
 }
 
-// DrawPicker draws a picker's open menu in the add source menu's style: a box 4 cells wider
-// than its widest entry, its names starting 2 cells in, so they line up with the picker's text
-// one cell into its fill, and the cursor's entry in the selection colors. The menu hangs from the
-// row below the picker, opens above it when area has no room below, and keeps to area when it has
-// room on neither side, showing the entries around the cursor when area is too short for them
-// all. Each entry takes the clicks on it with its ItemTag, and the box takes the clicks between
-// them with BoxTag.
+// DrawPicker draws a picker's open menu in the add source menu's style. The box is 4 cells wider
+// than its widest entry. Its names start 2 cells in, so they line up with the picker's text one
+// cell into its fill. The cursor's entry shows in the selection colors. The menu hangs from the
+// row below the picker and opens above it when area has no room below. When it has room on
+// neither side, it keeps to area and shows the entries around the cursor if area is too short
+// for them all. Each entry takes the clicks on it with its ItemTag, and the box takes the clicks
+// between them with BoxTag.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -83,9 +83,10 @@ func DrawPicker(cv *canvas.Canvas, area, fill *layout.Rect, rows *Picker, pal *s
 	}
 }
 
-// pickerBox returns where a field's menu goes: one cell left of the field's fill, from the row
-// below it when area has room for every entry there, else ending on the row above it when area
-// has room there, else as low as area lets it, cut to area's height.
+// pickerBox returns where a field's menu goes, one cell left of the field's fill:
+//   - from the row below the field when area has room for every entry there.
+//   - else ending on the row above it when area has room there.
+//   - else as low as area lets it, cut to area's height.
 //
 // Parameters:
 //   - area: what the menu keeps to.

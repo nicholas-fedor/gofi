@@ -14,9 +14,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 )
 
-// GridKey handles a key press the Albums view takes before the global keys: the view toggle key,
-// and while the grid shows, the keys that move between its cards, which move the cursor rather
-// than seek.
+// GridKey handles a key press the Albums view takes before the global keys. It takes the view
+// toggle key. While the grid shows, it takes the keys that move between its cards, which move
+// the cursor rather than seek.
 //
 // Parameters:
 //   - key: the key press, as [tea.KeyPressMsg.String] names it.
@@ -32,10 +32,13 @@ func (s *State) GridKey(key string) (tea.Cmd, bool) {
 	return s.Load(), true
 }
 
-// Key handles a key press of the Albums view's list and grid that the global keys leave: enter
-// asks the caller to open the album detail of the album under the cursor, a and A add the album
-// to the queue, and the movement keys move the cursor. A key that moves the cursor puts it where
-// the user wants it, so it no longer goes back to the album it was on before a scan.
+// Key handles a key press of the Albums view's list and grid that the global keys leave:
+//   - enter asks the caller to open the album detail of the album under the cursor.
+//   - a and A add the album to the queue.
+//   - the movement keys move the cursor.
+//
+// A key that moves the cursor puts it where the user wants it, so it does not go back to the
+// album it was on before a scan.
 //
 // Parameters:
 //   - key: the key press, as [tea.KeyPressMsg.String] names it.

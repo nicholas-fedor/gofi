@@ -23,11 +23,11 @@ type shares [resultKinds]int
 type resultLine struct {
 	// group is the index of the line's group.
 	group int
-	// index is the match's place among its group's matches of its kind, for lineItem.
+	// index is the match's place among its group's matches of its kind, for a match's line.
 	index int
 	// what is what the line shows.
 	what lineKind
-	// kind is the kind of match, for lineLabel and lineItem.
+	// kind is the kind of match, for a kind's label and a match's line.
 	kind resultKind
 }
 
@@ -76,8 +76,8 @@ const (
 // lines lays out the results for a panel rows lines tall.
 //
 // When every source is searched, each group shows up to 3 artists, 5 albums, 10 tracks and 5
-// playlists, with a blank line between kinds. When that does not fit, the blank lines go first,
-// then the rows are shared out among the kinds one at a time, so every kind keeps some rows and
+// playlists, with a blank line between kinds. When that does not fit, the blank lines go first.
+// Then the rows are shared out among the kinds one at a time, so every kind keeps some rows and
 // every group keeps its header. When one source is searched, it shows up to 50 of each kind.
 //
 // Parameters:

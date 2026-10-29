@@ -46,8 +46,8 @@ type Panel struct {
 	*Dialog
 }
 
-// Buttons of a confirm dialog, in focus order, which [Dialog.Click] and the dialog's
-// [dialog.ControlZone] tags count in.
+// Buttons of a confirm dialog in focus order. [Dialog.Click] and the dialog's
+// [dialog.ControlZone] tags count in this order.
 const (
 	// CancelControl is the Cancel button.
 	CancelControl = iota

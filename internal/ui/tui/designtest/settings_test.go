@@ -15,9 +15,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/settings"
 )
 
-// TestSettingsStore covers the store answering as the settings would, recording each write, and
-// refusing a key no setting has, a value the setting does not take, and every write once it is
-// told to fail.
+// TestSettingsStore covers the store answering as the settings would and recording each write.
+// It also covers the store refusing a key no setting has, a value the setting does not take, and
+// every write once it is told to fail.
 func TestSettingsStore(t *testing.T) {
 	t.Parallel()
 

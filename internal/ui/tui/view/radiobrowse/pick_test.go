@@ -14,9 +14,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 )
 
-// TestStationBrowsePickerLists covers a picker's list: loading while it is on its way, asked for
-// once and kept, a country without a code left out, and a failed list asked for again when the
-// picker opens again.
+// TestStationBrowsePickerLists covers a picker's list:
+//   - loading while it is on its way.
+//   - asked for once and kept.
+//   - a country without a code left out.
+//   - a failed list asked for again when the picker opens again.
 func TestStationBrowsePickerLists(t *testing.T) {
 	t.Parallel()
 
@@ -51,10 +53,13 @@ func TestStationBrowsePickerLists(t *testing.T) {
 	assert.Equal(t, 4, r.dir.Lists())
 }
 
-// TestStationBrowsePickerKeys covers a picker's menu: the cursor opening on the choice in use,
-// the list keys moving it, left and right opening the pickers beside it around the ends, the
-// row that says a list is loading taking nothing, esc closing the menu, and the quit keys
-// quitting.
+// TestStationBrowsePickerKeys covers a picker's menu:
+//   - the cursor opens on the choice in use.
+//   - the list keys move it.
+//   - left and right open the pickers beside it, around the ends.
+//   - the row that says a list is loading takes nothing.
+//   - esc closes the menu.
+//   - the quit keys quit.
 func TestStationBrowsePickerKeys(t *testing.T) {
 	t.Parallel()
 

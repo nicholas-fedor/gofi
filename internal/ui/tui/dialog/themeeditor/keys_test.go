@@ -13,9 +13,12 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 )
 
-// TestThemeEditorList covers the token list: down past the tenth token reaching the eleventh,
-// left and right moving between the columns at the same row, the ends keeping the cursor, each
-// move showing the token's color in the hex field, and enter focusing the hex field.
+// TestThemeEditorList covers the token list:
+//   - down past the tenth token reaches the eleventh.
+//   - left and right move between the columns at the same row.
+//   - the ends keep the cursor.
+//   - each move shows the token's color in the hex field.
+//   - enter focuses the hex field.
 func TestThemeEditorList(t *testing.T) {
 	t.Parallel()
 
@@ -57,7 +60,7 @@ func TestThemeEditorList(t *testing.T) {
 }
 
 // TestThemeEditorFocus covers tab moving through every control in focus order and round to the
-// first, shift+tab going back, and enter in a field or on a stepper going back to the list.
+// first. Shift+tab goes back. Enter in a field or on a stepper goes back to the list.
 func TestThemeEditorFocus(t *testing.T) {
 	t.Parallel()
 
@@ -84,8 +87,8 @@ func TestThemeEditorFocus(t *testing.T) {
 	}
 }
 
-// TestThemeEditorPaste covers a paste into the Name field renaming the theme, a paste into the
-// hex field taking the color, and a paste on the list or while the confirm shows doing nothing.
+// TestThemeEditorPaste covers a paste into the Name field renaming the theme. A paste into the
+// hex field takes the color. A paste on the list or while the confirm shows does nothing.
 func TestThemeEditorPaste(t *testing.T) {
 	t.Parallel()
 

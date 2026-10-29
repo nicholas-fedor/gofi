@@ -14,9 +14,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 )
 
-// TestKeyTyping covers the keys while the input has focus: every key that types edits the query,
-// space types a space, backspace deletes the last character, down has no row to move to, and esc
-// closes the view and tells the caller.
+// TestKeyTyping covers the keys while the input has focus. Every key that types edits the query,
+// and space types a space. Backspace deletes the last character, and down has no row to move to.
+// Esc closes the view and tells the caller.
 func TestKeyTyping(t *testing.T) {
 	t.Parallel()
 
@@ -47,9 +47,9 @@ func TestKeyTyping(t *testing.T) {
 	assert.Empty(t, s.query, "esc ends the search")
 }
 
-// TestKeyResults covers the keys while the results have focus: the movement keys and tab move
-// the cursor, up on the first row and esc give the focus back to the input, the scope keys
-// change the scope, and the keys the results leave go back to the caller.
+// TestKeyResults covers the keys while the results have focus. The movement keys and tab move the
+// cursor. Up on the first row and esc give the focus back to the input. The scope keys change the
+// scope, and the keys the results leave go back to the caller.
 func TestKeyResults(t *testing.T) {
 	t.Parallel()
 

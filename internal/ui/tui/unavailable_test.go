@@ -20,9 +20,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
 )
 
-// TestUnavailableRows covers a YouTube playlist's videos its source found unavailable: their
-// rows dim with unavailable in place of the channel, they never warm, and playing the playlist
-// leaves them out, starting from the next video that can play, so nothing asks for them.
+// TestUnavailableRows covers a YouTube playlist's videos its source found unavailable. Their rows
+// dim with unavailable in place of the channel. They never warm. Playing the playlist leaves them
+// out, starting from the next video that can play, so nothing asks for them.
 func TestUnavailableRows(t *testing.T) {
 	t.Parallel()
 
@@ -91,10 +91,10 @@ func (*heldSearcher) Availability(ref string) media.Availability {
 	return boardAvailability(boardSoundCloudKey, ref)
 }
 
-// TestSearchHeldBackRows covers the SoundCloud search board's tracks that do not play in full:
-// the preview and the blocked track are dim throughout, title, uploader, label and length, with
-// preview only and unavailable ending at column 111 a space left of the length's column, while
-// the tracks around them keep their colors.
+// TestSearchHeldBackRows covers the SoundCloud search board's tracks that do not play in full. The
+// preview and the blocked track are dim throughout: title, uploader, label and length. Their
+// labels, preview only and unavailable, end at column 111, a space left of the length's column. The
+// tracks around them keep their colors.
 func TestSearchHeldBackRows(t *testing.T) {
 	t.Parallel()
 
@@ -153,9 +153,9 @@ func columnOf(t *testing.T, row, text string, from int) int {
 	return 0
 }
 
-// TestSearchHeldBack covers the Search view checking the tracks a search found against what
-// their source plays: a source's preview counts as held back, so the cursor starts past it, and
-// a source the TUI does not list holds nothing back.
+// TestSearchHeldBack covers the Search view checking the tracks a search found against what their
+// source plays. A source's preview counts as held back, so the cursor starts past it. A source the
+// TUI does not list holds nothing back.
 func TestSearchHeldBack(t *testing.T) {
 	t.Parallel()
 

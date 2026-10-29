@@ -15,9 +15,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
 )
 
-// TestYouTubePickerAccent covers the picker whose menu is open: its name and arrow take the
-// accent, and the dialog's key line hides, which shows while a picker has focus and no menu is
-// open.
+// TestYouTubePickerAccent covers the picker whose menu is open. Its name and arrow take the
+// accent, and the dialog's key line hides. The key line shows while a picker has focus and no menu
+// is open.
 func TestYouTubePickerAccent(t *testing.T) {
 	t.Parallel()
 
@@ -38,9 +38,9 @@ func TestYouTubePickerAccent(t *testing.T) {
 	assert.Contains(t, cv.Plain(), pickerKeysCopy)
 }
 
-// TestYouTubeMenuClicks covers clicks while a menu is open: an entry chooses it and closes the
-// menu, the box between the entries does nothing, a click on the profile picker opens its menu
-// with the browser cookies chosen, and a click elsewhere closes the menu.
+// TestYouTubeMenuClicks covers clicks while a menu is open. An entry chooses it and closes the
+// menu. The box between the entries does nothing. A click on the profile picker opens its menu
+// with the browser cookies chosen. A click elsewhere closes the menu.
 func TestYouTubeMenuClicks(t *testing.T) {
 	t.Parallel()
 

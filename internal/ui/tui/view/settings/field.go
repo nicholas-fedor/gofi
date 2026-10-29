@@ -40,8 +40,8 @@ func (s *State) Paste(text string) bool {
 	return true
 }
 
-// Type handles a key press while a text setting is edited in its field: enter writes the text,
-// unless it is blank or unchanged, esc puts the field back as it was, the cursor keys move the
+// Type handles a key press while a text setting is edited in its field. Enter writes the text
+// unless it is blank or unchanged. Esc puts the field back as it was. The cursor keys move the
 // cursor, and every other key edits the text. ctrl+c is left to the caller, so it still quits.
 //
 // Parameters:
@@ -86,8 +86,8 @@ func (s *State) Type(key, text string) (tea.Cmd, bool) {
 	}
 }
 
-// Typing reports whether a text setting is edited in its field, or the Terminal menu is open,
-// either of which then takes the keys.
+// Typing reports whether a text setting is edited in its field or the Terminal menu is open.
+// Either one then takes the keys.
 //
 // Returns:
 //   - bool: whether a field takes the keys.

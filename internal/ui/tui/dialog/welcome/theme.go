@@ -26,8 +26,8 @@ func (d *Dialog) appearanceOf(control Control) string {
 	return d.deps.Appearances[at].Mode
 }
 
-// cycleTheme picks the theme family after the picked one for right, or the one before for
-// left, round the list of families, and paints the screen with it.
+// cycleTheme picks the theme family after the picked one for right, or the one before for left.
+// It goes round the list of families and paints the screen with the family picked.
 //
 // Parameters:
 //   - key: the arrow.

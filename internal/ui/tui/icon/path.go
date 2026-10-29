@@ -50,9 +50,9 @@ const (
 // command without its numbers.
 var ErrBadPath = errors.New("unreadable path data")
 
-// parse reads SVG path data made of straight lines, as the outlines are: the move, line,
-// horizontal, vertical and close commands, in their absolute and relative forms, with the
-// numbers of a repeated command following without its letter.
+// parse reads SVG path data made of straight lines, as the outlines are. It reads the move,
+// line, horizontal, vertical and close commands in their absolute and relative forms. The numbers
+// of a repeated command may follow without its letter.
 //
 // Parameters:
 //   - data: the path data.
@@ -140,8 +140,8 @@ func lineAfter(move byte) byte {
 	return 'L'
 }
 
-// close ends the contour being drawn, keeping it when it encloses an area, and returns the pen
-// to where it started, as SVG reads a close.
+// close ends the contour being drawn and keeps it when it encloses an area. It returns the pen to
+// where the contour started, as SVG reads a close.
 func (t *tracer) close() {
 	if len(t.contour) >= minContour {
 		t.contours = append(t.contours, t.contour)

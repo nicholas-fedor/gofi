@@ -24,7 +24,7 @@ import (
 )
 
 // SoundCloud starts real sign-ins against a fake SoundCloud, each listening on a free loopback
-// port, finishes them as the accounts manager does, and records its calls and the prompts the
+// port. It finishes them as the accounts manager does. It records its calls and the prompts the
 // sign-ins hand out. It adds and signs in to the source Source names.
 type SoundCloud struct {
 	// StartErr fails the starts.
@@ -55,9 +55,9 @@ type recordedFlow struct {
 	fake *SoundCloud
 }
 
-// NewSoundCloud returns a manager of SoundCloud sources against a fresh fake SoundCloud, whose
-// sign-ins listen on a free port, and which adds src. The sign-ins it started stop listening as
-// the test ends.
+// NewSoundCloud returns a manager of SoundCloud sources against a fresh fake SoundCloud. Its
+// sign-ins listen on a free port, and it adds src. The sign-ins it started stop listening as the
+// test ends.
 //
 // Parameters:
 //   - t: the test.
@@ -85,7 +85,7 @@ func NewSoundCloud(t *testing.T, src *source.Connection) *SoundCloud {
 	return fake
 }
 
-// Add finishes the sign-in, then hands back Source, or AddErr.
+// Add finishes the sign-in and hands back Source, or AddErr.
 //
 // Parameters:
 //   - ctx: bounds the wait.
@@ -107,8 +107,7 @@ func (f *SoundCloud) Add(ctx context.Context, _ string, flow signin.Flow) (sourc
 	return f.Source, found, f.AddErr
 }
 
-// Begin records the start and starts a sign-in with the app in gives, on Listen, against the
-// fake.
+// Begin records the start. It starts a sign-in against the fake on Listen, with the app in gives.
 //
 // Parameters:
 //   - ctx: bounds the start.
@@ -189,7 +188,7 @@ func (f *SoundCloud) Rename(_ context.Context, key, name string) (accounts.Accou
 	return acct, f.AddErr
 }
 
-// SignInAgain finishes the sign-in, then hands back Source, or AddErr.
+// SignInAgain finishes the sign-in and hands back Source, or AddErr.
 //
 // Parameters:
 //   - ctx: bounds the wait.
@@ -297,8 +296,8 @@ func ApproveInBrowser(t *testing.T, fake *soundcloudtest.Fake, page string) {
 }
 
 // ApprovedWait runs a sign-in's wait while the browser opens its link and follows its redirect
-// to gofi's listener, which serves the browser only while the wait runs, and returns what the
-// wait delivers.
+// to gofi's listener. The listener serves the browser only while the wait runs. ApprovedWait
+// returns what the wait delivers.
 //
 // Parameters:
 //   - t: the test.

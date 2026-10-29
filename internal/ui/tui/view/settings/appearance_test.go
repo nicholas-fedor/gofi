@@ -13,8 +13,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 )
 
-// TestSettingsAdd covers a theme just imported joining the list with the cursor on it, painting
-// the screen, and kept: the pick names it, and keeps the appearance chosen.
+// TestSettingsAdd covers a theme just imported joining the list with the cursor on it. The theme
+// paints the screen and is kept. The pick names it and keeps the appearance chosen.
 func TestSettingsAdd(t *testing.T) {
 	t.Parallel()
 
@@ -48,9 +48,9 @@ func TestSettingsOffer(t *testing.T) {
 	assert.Empty(t, rig.applied, "nothing paints")
 }
 
-// TestSettingsPut covers a theme the theme editor saved: a new theme joining the end of the list
-// as an import does, and a changed theme taking the place of the theme of its ID, each painted
-// and kept with the cursor on it.
+// TestSettingsPut covers a theme the theme editor saved. A new theme joins the end of the list as
+// an import does. A changed theme takes the place of the theme of its ID. Each is painted and kept
+// with the cursor on it.
 func TestSettingsPut(t *testing.T) {
 	t.Parallel()
 

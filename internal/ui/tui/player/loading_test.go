@@ -16,9 +16,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
-// TestLoadingMarkStyle covers the loading mark drawing in the accent in the progress row and
-// beside the controls of the lowest player, where the elapsed time draws muted, and the elapsed
-// time coming back once the track has opened.
+// TestLoadingMarkStyle covers the loading mark drawing in the accent where the elapsed time draws
+// muted. That is in the progress row and beside the controls of the lowest player. The elapsed
+// time comes back once the track has opened.
 func TestLoadingMarkStyle(t *testing.T) {
 	t.Parallel()
 
@@ -44,8 +44,8 @@ func TestLoadingMarkStyle(t *testing.T) {
 	assert.Equal(t, pal.Muted, row.StyleAt(0, 0))
 }
 
-// TestElapsedTexts covers the texts in the elapsed time's place: the times, muted, and the
-// loading mark and its short form, in the accent, while the entry opens.
+// TestElapsedTexts covers the texts in the elapsed time's place. The times show muted. While the
+// entry opens, the loading mark and its short form show in the accent.
 func TestElapsedTexts(t *testing.T) {
 	t.Parallel()
 

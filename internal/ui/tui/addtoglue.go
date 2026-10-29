@@ -33,9 +33,9 @@ const (
 	toastNoStationBody = "Playlists keep no stations"
 )
 
-// openAddTo opens the Add to playlist menu for the row under the cursor once gofi's own
-// playlists have listed: a track, or an album with all its tracks. A station goes in no playlist,
-// which a toast says, and an artist opens no menu.
+// openAddTo opens the Add to playlist menu for the row under the cursor once gofi's own playlists
+// have listed: a track, or an album with all its tracks. A station goes in no playlist, which a
+// toast says. An artist opens no menu.
 //
 // Returns:
 //   - tea.Cmd: the listing of the playlists, the toast's timer, or nil.
@@ -57,9 +57,9 @@ func (m *Model) openAddTo() tea.Cmd {
 	return m.view.addTo.Ask(request)
 }
 
-// addToMsg handles the outcomes of the Add to playlist menu: the listing of gofi's own playlists,
-// which opens the menu while no other menu or dialog shows, or a toast says it failed, and an
-// add, which a toast names, and which lists gofi's own playlists again.
+// addToMsg handles the outcomes of the Add to playlist menu. The listing of gofi's own playlists
+// opens the menu while no other menu or dialog shows, or a toast says it failed. A toast names an
+// add, which also lists gofi's own playlists again.
 //
 // Parameters:
 //   - msg: the message.

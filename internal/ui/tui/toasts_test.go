@@ -156,9 +156,10 @@ func titlesOf(stack *toast.Stack) []string {
 	return out
 }
 
-// TestToastsInModel covers the failures the model shows as toasts: a refused controller call, a
-// new playback error once however many snapshots carry it, the toast's timer leaving an info
-// toast, and esc dismissing the stack before it reaches the view under it.
+// TestToastsInModel covers the failures the model shows as toasts. A refused controller call shows
+// a toast. A new playback error shows once, however many snapshots carry it. The test also covers
+// the toast's timer leaving an info toast, and esc dismissing the stack before it reaches the view
+// under it.
 func TestToastsInModel(t *testing.T) {
 	t.Parallel()
 
@@ -187,8 +188,8 @@ func TestToastsInModel(t *testing.T) {
 	assert.Contains(t, plainFrame(m), "╭─ Queue", "esc dismissed the toasts rather than leave the view")
 }
 
-// TestPlayFailureToastNamesEntry covers the toast of an entry that would not play: it names the
-// entry from its queue item, cut to the toast's width, and keeps the body that points at the log.
+// TestPlayFailureToastNamesEntry covers the toast of an entry that would not play. It names the
+// entry from its queue item, cut to the toast's width. It keeps the body that points at the log.
 func TestPlayFailureToastNamesEntry(t *testing.T) {
 	t.Parallel()
 
@@ -205,10 +206,10 @@ func TestPlayFailureToastNamesEntry(t *testing.T) {
 	assert.Contains(t, frame, toast.LogBody)
 }
 
-// TestPlayFailureToastWhileSkipping covers a play whose entries fail to open one after another,
-// which the controller reports in the state rather than in the play's answer: the toast names
-// the chosen entry, which failed first, and shows once while the error grows with the entries
-// tried after it.
+// TestPlayFailureToastWhileSkipping covers a play whose entries fail to open one after another. The
+// controller reports these failures in the state rather than in the play's answer. The toast names
+// the chosen entry, which failed first. It shows once while the error grows with the entries tried
+// after it.
 func TestPlayFailureToastWhileSkipping(t *testing.T) {
 	t.Parallel()
 
@@ -229,9 +230,9 @@ func TestPlayFailureToastWhileSkipping(t *testing.T) {
 	assert.Equal(t, []string{toast.PlayTitle + " Angel"}, titlesOf(&m.view.toasts))
 }
 
-// TestSignInToasts covers the warnings for the servers that need signing in to: Init warns of
-// those that need it from the start, a Plex server as not linked and any other by its name, and
-// a server that comes to need it later is warned of once.
+// TestSignInToasts covers the warnings for the servers that need signing in to. Init warns of those
+// that need it from the start, a Plex server as not linked and any other by its name. A server that
+// comes to need it later is warned of once.
 func TestSignInToasts(t *testing.T) {
 	t.Parallel()
 

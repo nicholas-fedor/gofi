@@ -73,9 +73,9 @@ func radioBoard(t *testing.T, vw *view, board string) bool {
 	return true
 }
 
-// addStationBoard returns the Add station dialog the board shows, through the keys a user
-// would give it: NTS Radio 2 typed in, with its stream, the genre and the country, and the focus
-// in the Country field.
+// addStationBoard returns the Add station dialog the board shows, through the keys a user would
+// give it. NTS Radio 2 is typed in with its stream, the genre and the country. The focus is in the
+// Country field.
 //
 // Parameters:
 //   - t: the test.
@@ -99,8 +99,8 @@ func addStationBoard(t *testing.T) *stationdialog.Dialog {
 	return d
 }
 
-// editStationBoard returns the Edit station dialog the board shows: NTS Radio 1 with its stream,
-// its genre and its country, and the focus in the Name field.
+// editStationBoard returns the Edit station dialog the board shows. It holds NTS Radio 1 with its
+// stream, its genre and its country. The focus is in the Name field.
 //
 // Parameters:
 //   - t: the test.
@@ -119,8 +119,8 @@ func editStationBoard(t *testing.T) *stationdialog.Dialog {
 		&station)
 }
 
-// importBoard returns the Import dialog the board shows: the playlist read, its six stations
-// listed, and Groove Salad and KEXP 90.3, which the Radio board lists, marked and unchecked.
+// importBoard returns the Import dialog the board shows. The playlist is read, and its six stations
+// are listed. Groove Salad and KEXP 90.3, which the Radio board lists, are marked and unchecked.
 //
 // Parameters:
 //   - t: the test.
@@ -152,9 +152,9 @@ func importBoard(t *testing.T, listed []radio.Station) *stationimport.Dialog {
 	return d
 }
 
-// browseBoard returns Browse open on the Radio view as the Browse boards show it: the eclectic
-// tag picked, and the query's 250 stations loaded with NTS Radio 1 highlighted, or its first page
-// still on its way, or failed.
+// browseBoard returns Browse open on the Radio view as the Browse boards show it, with the eclectic
+// tag picked. The query's 250 stations have loaded with NTS Radio 1 highlighted, or the first page
+// is still on its way, or it failed.
 //
 // Parameters:
 //   - t: the test.
@@ -224,9 +224,9 @@ func keyOfBrowse(t *testing.T, bs *radiobrowse.State, key string) tea.Cmd {
 	return cmd
 }
 
-// favorBrowseBoard makes the station under the Browse board's cursor, NTS Radio 1, a favorite
-// station the user added, with the stream address the directory lists for it, on the board
-// whose stations have loaded. On that board Talk Radio Europe would not play.
+// favorBrowseBoard makes NTS Radio 1, the station under the Browse board's cursor, a favorite
+// station the user added. The station keeps the stream address the directory lists for it. This is
+// on the board whose stations have loaded. On that board Talk Radio Europe would not play.
 //
 // Parameters:
 //   - t: the test.
@@ -255,7 +255,7 @@ func favorBrowseBoard(t *testing.T, vw *view, st *playback.State, board string) 
 }
 
 // failBrowseStation has the Radio view see a station of Browse fail to open, as a snapshot whose
-// error names it shows, and then the board's own snapshot again.
+// error names it shows. Then the view sees the board's own snapshot again.
 //
 // Parameters:
 //   - rv: the Radio view.

@@ -17,9 +17,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
-// TestNowViewZone covers the art and the info block: a click opens the Now playing view in place
-// of the search or the Settings view, closing them, and a second click closes it. The compact
-// layout's info block opens it too.
+// TestNowViewZone covers the art and the info block. A click opens the Now playing view in place of
+// the search or the Settings view, closing them. A second click closes it. The compact layout's
+// info block opens it too.
 func TestNowViewZone(t *testing.T) {
 	t.Parallel()
 
@@ -60,8 +60,8 @@ func TestQueueViewZone(t *testing.T) {
 	}
 }
 
-// TestMiniZones covers the mini players: the controls drive the controller, the progress bar
-// seeks, and the up next rows take the cursor, play on a double-click and scroll with the wheel.
+// TestMiniZones covers the mini players. The controls drive the controller, and the progress bar
+// seeks. The up next rows take the cursor and play on a double-click. They scroll with the wheel.
 // The shortest player shows the times in place of the bar, so it has nothing to seek.
 func TestMiniZones(t *testing.T) {
 	t.Parallel()

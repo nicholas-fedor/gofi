@@ -13,7 +13,7 @@ import (
 )
 
 // TestThemeKeeper covers the fake reading every file as the board's import and keeping every
-// theme, recording each, or failing as it is told to.
+// theme. It also covers the fake recording each, or failing as it is told to.
 func TestThemeKeeper(t *testing.T) {
 	t.Parallel()
 
@@ -40,7 +40,8 @@ func TestThemeKeeper(t *testing.T) {
 }
 
 // TestThemeKeeperSaves covers the fake recording the themes the theme editor saves and the
-// Settings view exports, answering with the paths it holds, or failing as it is told to.
+// Settings view exports. It also covers the fake answering with the paths it holds, or failing as
+// it is told to.
 func TestThemeKeeperSaves(t *testing.T) {
 	t.Parallel()
 

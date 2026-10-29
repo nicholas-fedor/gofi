@@ -10,9 +10,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/list"
 )
 
-// albumLines returns the count and the visible lines of the Albums column: nothing until an
-// artist is picked, with a count of 0 for a source without artists, and then the picked
-// artist's albums as far as they have loaded.
+// albumLines returns the count and the visible lines of the Albums column. It shows nothing
+// until an artist is picked, with a count of 0 for a source without artists. Then it shows the
+// picked artist's albums as far as they have loaded.
 //
 // Parameters:
 //   - first: the first visible row.
@@ -74,8 +74,8 @@ func (s *State) noArtists() bool {
 }
 
 // emptyCount returns the count the Albums and Tracks headers show while nothing is picked in the
-// column left of them: 0 for a source without artists, so every header counts its column, and
-// nothing otherwise.
+// column left of them. It is 0 for a source without artists, so every header counts its column.
+// It is nothing otherwise.
 //
 // Returns:
 //   - string: "0" or "".
@@ -87,9 +87,9 @@ func (s *State) emptyCount() string {
 	return ""
 }
 
-// trackLines returns the count and the visible lines of the Tracks column: nothing until an
-// album is picked, with a count of 0 for a source without artists, a note while its tracks load
-// or when they failed to, and then its tracks.
+// trackLines returns the count and the visible lines of the Tracks column. It shows nothing
+// until an album is picked, with a count of 0 for a source without artists. It shows a note
+// while the album's tracks load or when they failed to, and then the tracks.
 //
 // Parameters:
 //   - first: the first visible row.

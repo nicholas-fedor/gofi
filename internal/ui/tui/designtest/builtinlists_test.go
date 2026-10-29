@@ -15,9 +15,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
-// TestBuiltinLists covers the boards of Favorites and Recently played: the counts of each kind of
-// favorite, the plays newest first with the stations' plays naming what was on air, and the rows
-// that can no longer play.
+// TestBuiltinLists covers the boards of Favorites and Recently played. It checks the counts of
+// each kind of favorite and the plays, newest first. The stations' plays name what was on air. It
+// also checks the rows that cannot play.
 func TestBuiltinLists(t *testing.T) {
 	t.Parallel()
 

@@ -99,7 +99,7 @@ func (f *Subsonic) Begin(_ context.Context, _, _ string, in *signin.Inputs) (sig
 	return f.flow(), nil
 }
 
-// BeginAgain records the form, with the key as its user, and starts a sign-in that finds Found.
+// BeginAgain records the form with the key as its user. It starts a sign-in that finds Found.
 //
 // Parameters:
 //   - key: the server's key.
@@ -116,7 +116,7 @@ func (f *Subsonic) BeginAgain(_ context.Context, key, _ string, in *signin.Input
 	return f.flow(), nil
 }
 
-// Edit records the edit's form, with the key as its user, and returns Conn, or AddErr.
+// Edit records the edit's form with the key as its user. It returns Conn, or AddErr.
 //
 // Parameters:
 //   - key: the server's key.
@@ -163,7 +163,7 @@ func (f *Subsonic) Test(_ context.Context, _, _ string, in *signin.Inputs) (sign
 	return f.Found, f.TestErr
 }
 
-// TestEdit records the edit's form, with the key as its user, and returns Found, or TestErr.
+// TestEdit records the edit's form with the key as its user. It returns Found, or TestErr.
 //
 // Parameters:
 //   - key: the server's key.

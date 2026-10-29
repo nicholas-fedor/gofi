@@ -23,7 +23,8 @@ const (
 	boxEnd = 60
 )
 
-// box draws a search box from col to boxEnd on a row 80 columns wide and returns the canvas.
+// box draws a search box from col up to column 60 on a row 80 columns wide and returns the
+// canvas.
 func box(t *testing.T, col int, b *Box) *canvas.Canvas {
 	t.Helper()
 
@@ -35,14 +36,14 @@ func box(t *testing.T, col int, b *Box) *canvas.Canvas {
 	return cv
 }
 
-// cells returns the cells from col to boxEnd of a row.
+// cells returns the cells of a row from col up to column 60.
 func cells(row string, col int) string {
 	return string([]rune(row)[col:boxEnd])
 }
 
 // TestDrawBox covers the search box at 80 columns. Closed, it shows the full placeholder, or the
 // short one when the box is narrow. Open, it shows the query with the caret after it and the
-// scope at its right, with a find's kind after it, keeping the end of a long query and cutting a
+// scope at its right, with a find's kind after it. It keeps the end of a long query and cuts a
 // long scope name before the kind.
 func TestDrawBox(t *testing.T) {
 	t.Parallel()

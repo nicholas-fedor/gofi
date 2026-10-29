@@ -32,9 +32,9 @@ func choiceNames(choices []browserChoice) []string {
 	return names
 }
 
-// TestBrowserChoices covers the browsers the picker offers: the ones found first, then the rest,
-// each group by name as the copy writes it, Safari on macOS alone, and every browser not found
-// before the browsers on the computer are known, where the picker starts on Firefox.
+// TestBrowserChoices covers the browsers the picker offers. The ones found come first, then the
+// rest, each group by name as the copy writes it. Safari shows on macOS alone. Before the browsers
+// on the computer are known, every browser shows as not found and the picker starts on Firefox.
 func TestBrowserChoices(t *testing.T) {
 	t.Parallel()
 
@@ -55,9 +55,9 @@ func TestBrowserChoices(t *testing.T) {
 	assert.Equal(t, 0, startBrowser(nil))
 }
 
-// TestYouTubeLandBrowsers covers the browsers found landing: the picker moves to the first found
-// while the user has not chosen one, keeps the user's choice, and keeps the dialog as it is when
-// they could not be listed.
+// TestYouTubeLandBrowsers covers the browsers found landing. The picker moves to the first found
+// while the user has not chosen one, and keeps the user's choice. The dialog stays as it is when
+// the browsers could not be listed.
 func TestYouTubeLandBrowsers(t *testing.T) {
 	t.Parallel()
 
@@ -91,9 +91,9 @@ func TestYouTubeLandBrowsers(t *testing.T) {
 	assert.Empty(t, d.profileName())
 }
 
-// TestYouTubeMenuKeys covers the open menu's keys: up and down move the cursor within the
-// entries, enter chooses the browser under it and closes the menu, which starts the profile on
-// Last used, esc closes the menu without choosing, and every other key waits.
+// TestYouTubeMenuKeys covers the open menu's keys. Up and down move the cursor within the
+// entries. Enter chooses the browser under it and closes the menu, which starts the profile on
+// Last used. Esc closes the menu without choosing. Every other key waits.
 func TestYouTubeMenuKeys(t *testing.T) {
 	t.Parallel()
 
@@ -123,8 +123,8 @@ func TestYouTubeMenuKeys(t *testing.T) {
 	assert.True(t, d.menu.open, "an entry the menu does not list chooses nothing")
 }
 
-// TestYouTubeProfileMenu covers the profile picker's menu: Last used first, then the chosen
-// browser's profiles, none dimmed, and a profile chosen from it.
+// TestYouTubeProfileMenu covers the profile picker's menu. Last used comes first, then the chosen
+// browser's profiles, none dimmed. It also covers a profile chosen from the menu.
 func TestYouTubeProfileMenu(t *testing.T) {
 	t.Parallel()
 

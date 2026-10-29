@@ -45,7 +45,7 @@ const (
 )
 
 // Draw draws the Radio panel: the station list, and below it the NOW STREAMING block while a
-// station is current. It changes nothing in s. The update loop keeps the scroll position, and
+// station is current. It changes nothing in state. The update loop keeps the scroll position, and
 // drawing only makes sure the cursor row shows.
 //
 // Parameters:

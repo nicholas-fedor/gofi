@@ -25,8 +25,8 @@ func TestNew(t *testing.T) {
 	d.Release()
 }
 
-// TestDialogLand covers a check the dialog no longer waits for, which is the dialog's and is
-// dropped, and a message that is no outcome of its own, which it leaves alone.
+// TestDialogLand covers two messages. A check the dialog no longer waits for is the dialog's and
+// is dropped. A message that is no outcome of its own is left alone.
 func TestDialogLand(t *testing.T) {
 	t.Parallel()
 

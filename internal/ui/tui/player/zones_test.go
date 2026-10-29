@@ -14,9 +14,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
-// TestMarkTransport covers the zones of the controls: each control's glyphs and a cell either
-// side, the boxed button across its three rows, and no two zones sharing a cell, in the full
-// layout's wide spacing, the compact spacing and the plain button.
+// TestMarkTransport covers the zones of the controls in the full layout's wide spacing, the
+// compact spacing and the plain button:
+//   - each control's glyphs and a cell either side.
+//   - the boxed button across its three rows.
+//   - no two zones sharing a cell.
 func TestMarkTransport(t *testing.T) {
 	t.Parallel()
 

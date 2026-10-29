@@ -14,9 +14,13 @@ import (
 type part func(msg tea.Msg) (tea.Cmd, bool)
 
 // dispatch offers a message to the TUI's parts in turn, and stops at the first that takes it. The
-// order decides which part a message reaches when several would take it: the pictures and the
-// pointer first, then the dialogs, the help overlay, the typing in the Settings view and the
-// Search view, the views and the art tiles, and last what follows the program's live inputs.
+// order decides which part a message reaches when several would take it. The parts come in this
+// order:
+//   - the pictures and the pointer.
+//   - the dialogs and the help overlay.
+//   - the typing in the Settings view and the Search view.
+//   - the views and the art tiles.
+//   - what follows the program's live inputs.
 //
 // Parameters:
 //   - msg: the message.

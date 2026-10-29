@@ -143,7 +143,7 @@ func stationStream(station *Station) media.Live {
 }
 
 // plainStyles returns the styles of a station row away from the cursor. The playing station's
-// name takes the playing color, as a playing album's does, and the decoder label is colored by
+// name takes the playing color, as a playing album's does. The decoder label is colored by
 // whether the stream plays.
 //
 // Parameters:
@@ -200,8 +200,8 @@ func rowLook(
 //   - decoder: what decodes the stream.
 //
 // Returns:
-//   - theme.Token: success when gofi decodes the stream, warning when ffmpeg does, error when
-//     ffmpeg is needed and missing, and muted text otherwise.
+//   - theme.Token: success when gofi decodes the stream, and warning when ffmpeg does. It is
+//     error when ffmpeg is needed and missing, and muted text otherwise.
 func decoderToken(decoder ffmpeg.Support) theme.Token {
 	switch decoder {
 	case ffmpeg.SupportNative:

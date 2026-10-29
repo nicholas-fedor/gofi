@@ -86,7 +86,8 @@ func TestTrackBottomUnknownTotal(t *testing.T) {
 }
 
 // TestTrackPlay covers enter queuing the track under the cursor and the loaded tracks after
-// it, as many as a page holds and up to the first track still loading, and playing the first.
+// it, and playing the first. It queues as many as a page holds, up to the first track still
+// loading.
 func TestTrackPlay(t *testing.T) {
 	t.Parallel()
 
@@ -142,7 +143,7 @@ func TestTrackAdd(t *testing.T) {
 	assert.Nil(t, cmd())
 }
 
-// TestTrackCommandFails covers a refused play or add coming back as an failMsg that wraps the
+// TestTrackCommandFails covers a refused play or add coming back as a failMsg that wraps the
 // controller's error.
 func TestTrackCommandFails(t *testing.T) {
 	t.Parallel()
@@ -163,8 +164,8 @@ func TestTrackCommandFails(t *testing.T) {
 	}
 }
 
-// TestTrackNothingToPlay covers enter and a on a row still loading, and on a source that lists
-// no tracks, doing nothing while still taking the key.
+// TestTrackNothingToPlay covers enter and a doing nothing while still taking the key. That
+// holds on a row still loading and on a source that lists no tracks.
 func TestTrackNothingToPlay(t *testing.T) {
 	t.Parallel()
 
@@ -186,8 +187,8 @@ func TestTrackNothingToPlay(t *testing.T) {
 }
 
 // TestTrackKeyFollowsSource covers a key press after the source changed without the view being
-// opened again: the source keys leave the listing as it is, and enter lists the new source and
-// asks for its first page without playing, which the controller mock would reject.
+// opened again. The source keys leave the listing as it is. Enter lists the new source and asks
+// for its first page without playing, which the controller mock would reject.
 func TestTrackKeyFollowsSource(t *testing.T) {
 	t.Parallel()
 

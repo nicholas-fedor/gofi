@@ -18,9 +18,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/sourcecard"
 )
 
-// TestLibraryLines covers the Library section: the buttons that ask the caller for the Add
-// folder dialog and a rescan, each music folder with how it is kept current and a Remove that
-// asks the caller about the folder, and the watch's toggle, the checks' stepper with its range
+// TestLibraryLines covers the Library section. The buttons ask the caller for the Add folder
+// dialog and a rescan. Each music folder shows how it is kept current, with a Remove that asks
+// the caller about the folder. Then come the watch's toggle, the checks' stepper with its range
 // from the setting, and the search's toggle.
 func TestLibraryLines(t *testing.T) {
 	t.Parallel()
@@ -52,9 +52,9 @@ func TestLibraryNoFolders(t *testing.T) {
 	assert.Equal(t, []string{caption.FoldersLabel, watchCopy, pollCopy, includeCopy}, labels(lines))
 }
 
-// TestFolderStatus covers how a music folder reads: watched, checked every so many minutes,
-// missing, nothing while the watch has not reported it, and nothing at all while watching is
-// off or there is no Sources view to read.
+// TestFolderStatus covers how a music folder reads. It reads watched, checked every so many
+// minutes, or missing. It reads nothing while the watch has not reported it. It reads nothing at
+// all while watching is off or there is no Sources view to read.
 func TestFolderStatus(t *testing.T) {
 	t.Parallel()
 

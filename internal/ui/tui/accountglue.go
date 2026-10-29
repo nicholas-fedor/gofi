@@ -11,8 +11,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 )
 
-// openAccountAdd opens the dialog that adds a source of kind, the add source flow, unless the
-// model has nothing to add sources of the kind with.
+// openAccountAdd opens the add source flow, the dialog that adds a source of kind. It opens nothing
+// when the model has nothing to add sources of the kind with.
 //
 // Parameters:
 //   - kind: the kind.
@@ -78,9 +78,9 @@ func (m *Model) openAccount(dlg *accountdialog.Dialog) tea.Cmd {
 	return dlg.Open()
 }
 
-// landAccountSecrets hands a call of an account dialog whose secrets store did not answer, or is
-// locked, to the flow that opens the store, with the secrets file chosen, which opens the dialog
-// again once the store opens.
+// landAccountSecrets takes a call of an account dialog whose secrets store did not answer or is
+// locked. It hands the call to the flow that opens the store, with the secrets file chosen. Once
+// the store opens, the flow opens the dialog again.
 //
 // Parameters:
 //   - msg: the ask.
@@ -95,9 +95,9 @@ func (m *Model) landAccountSecrets(msg *accountdialog.SecretsMsg) tea.Cmd {
 	return m.landSecretsChecked(&secretsCheckedMsg{err: msg.Err, flow: flow, choice: keyringdialog.FileControl})
 }
 
-// reopenAccount opens the account dialog that handed over to the secrets store again, as
-// [accountdialog.Reopen] opens it, with the source it signed in to again or edited filled in from
-// the Sources view's cards. A source the model no longer lists opens nothing.
+// reopenAccount opens again the account dialog that handed over to the secrets store, as
+// [accountdialog.Reopen] opens it. The Sources view's cards fill in the source it signed in to
+// again or edited. A source the model has stopped listing opens nothing.
 //
 // Parameters:
 //   - msg: the ask.
@@ -119,10 +119,10 @@ func (m *Model) reopenAccount(msg *accountdialog.SecretsMsg) tea.Cmd {
 	return m.openAccount(accountdialog.Reopen(m.accountDeps(), msg, shown))
 }
 
-// accountDeps returns what the account dialog calls. The model's sign-in adds the sources, signs
-// in to them again and edits them. The Sources view's cards say how a YouTube source reaches its
-// account, and the YouTube tools check yt-dlp and find the browsers. The waits for a code derive
-// from the model's lifetime, the model runs the calls, and its clock counts a code's countdown.
+// accountDeps returns what the account dialog calls. The model's sign-in adds the sources. It also
+// signs in to them again and edits them. The Sources view's cards say how a YouTube source reaches
+// its account. The YouTube tools check yt-dlp and find the browsers. The waits for a code derive
+// from the model's lifetime. The model runs the calls, and its clock counts a code's countdown.
 //
 // Returns:
 //   - accountdialog.Deps: the dependencies.

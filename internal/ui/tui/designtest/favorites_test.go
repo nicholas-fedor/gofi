@@ -13,8 +13,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 )
 
-// TestFavorites covers the board favorites: the current item of a board is a favorite under its
-// own source and ref, another key is not, nothing current holds none, and no stream is a favorite
+// TestFavorites covers the board favorites. The current item of a board is a favorite under its
+// own source and ref, and another key is not. Nothing current holds none. No stream is a favorite
 // station.
 func TestFavorites(t *testing.T) {
 	t.Parallel()

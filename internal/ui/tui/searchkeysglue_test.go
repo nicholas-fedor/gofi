@@ -49,10 +49,10 @@ func TestFindKind(t *testing.T) {
 	}
 }
 
-// TestFind covers f on each list at 120x36 and 200x50: it opens the Search view with the input in
-// focus, scoped to the active source and the list's kind, which the search box names, the source
-// is asked and its answer keeps that kind alone, and esc goes back to the list with the search
-// asking every kind of every source again.
+// TestFind covers f on each list at 120x36 and 200x50. It opens the Search view with the input in
+// focus, scoped to the active source and the list's kind, which the search box names. The source is
+// asked, and its answer keeps that kind alone. Esc goes back to the list with the search asking
+// every kind of every source again.
 func TestFind(t *testing.T) {
 	t.Parallel()
 
@@ -124,9 +124,9 @@ func TestFindNowhere(t *testing.T) {
 	}
 }
 
-// TestFindScopeKeys covers the scope keys in a find: [ and ] move along the sources and every
-// source with the kind kept, left scopes it to every source with the kind kept, which half the
-// box holds whole at 120 columns, and esc from the results, then from the input, brings back the
+// TestFindScopeKeys covers the scope keys in a find. [ and ] move along the sources and every
+// source with the kind kept. Left scopes the find to every source with the kind kept, which half
+// the box holds whole at 120 columns. Esc from the results, then from the input, brings back the
 // scope the search had before the find.
 func TestFindScopeKeys(t *testing.T) {
 	t.Parallel()
@@ -167,10 +167,9 @@ func TestFindScopeKeys(t *testing.T) {
 	assert.NotContains(t, headerRow(m), " · ", "the search asks every kind again")
 }
 
-// TestFindPlaylists covers f on the Playlists view: the find asks the view's source for
-// playlists alone, which the search box names after the source, and its answer keeps the
-// playlists, every one of them, as a search of one source shows. gofi's own playlists, which no
-// search reaches, have no find.
+// TestFindPlaylists covers f on the Playlists view. The find asks the view's source for playlists
+// alone, which the search box names after the source. Its answer keeps every one of the playlists,
+// as a search of one source shows. gofi's own playlists, which no search reaches, have no find.
 func TestFindPlaylists(t *testing.T) {
 	t.Parallel()
 
@@ -198,10 +197,10 @@ func TestFindPlaylists(t *testing.T) {
 	assert.False(t, own.openFind(), "gofi's own playlists have no find")
 }
 
-// TestSearchTypingIsolation covers the input taking every key that types while it has focus:
-// the playback, tab, scope and add keys type into the query, ctrl+r, ctrl+s and the arrows do
-// nothing, and no controller call is made, which the mock with no expectations checks.
-// Backspace deletes the last character, a paste lands on one line, and ctrl+c still quits.
+// TestSearchTypingIsolation covers the input taking every key that types while it has focus. The
+// playback, tab, scope and add keys type into the query. ctrl+r, ctrl+s and the arrows do nothing.
+// No controller call is made, which the mock with no expectations checks. Backspace deletes the
+// last character, and a paste lands on one line. ctrl+c still quits.
 func TestSearchTypingIsolation(t *testing.T) {
 	t.Parallel()
 
@@ -210,8 +209,8 @@ func TestSearchTypingIsolation(t *testing.T) {
 
 	send(m, keyRune('/'))
 
-	// The keys that would play, switch tab, change source, add, refresh, open the menu or seek
-	// outside the input, and the arrows, which have no row to move to.
+	// The keys that would play, switch tab, change source, add, refresh, open the menu or seek outside
+	// the input. The arrows follow, which have no row to move to.
 	for _, key := range []tea.KeyPressMsg{
 		keyRune('q'), keyCode(tea.KeySpace), keyRune('2'), keyRune('['), keyRune(']'), keyRune('a'),
 		keyRune('s'), keyRune('n'), keyRune('m'), keyRune('+'), ctrlKey('r'), ctrlKey('s'),
@@ -240,9 +239,9 @@ func TestSearchTypingIsolation(t *testing.T) {
 	assert.IsType(t, tea.QuitMsg{}, quit())
 }
 
-// TestSearchFocus covers moving between the input and the results: down, tab and enter move
-// into the results once a row shows, keeping the cursor on the first row, and up on the first
-// row, esc and / move back. A paste types only while the input has focus.
+// TestSearchFocus covers moving between the input and the results. Down, tab and enter move into
+// the results once a row shows, keeping the cursor on the first row. Up on the first row, esc and /
+// move back. A paste types only while the input has focus.
 func TestSearchFocus(t *testing.T) {
 	t.Parallel()
 
@@ -284,10 +283,10 @@ func TestSearchFocus(t *testing.T) {
 	assert.True(t, m.view.search.Showing())
 }
 
-// TestSearchScopeKeys covers [ and ] cycling the scope from the results, through each source in
-// display order and back to every source, with the scope at the right of the input. A scope
-// starts its search at once and asks its one source for 50 matches of each kind, even a source
-// that is out of search.
+// TestSearchScopeKeys covers [ and ] cycling the scope from the results through each source in
+// display order and back to every source. The scope shows at the right of the input. A scope starts
+// its search at once and asks its one source for 50 matches of each kind, even a source that is out
+// of search.
 func TestSearchScopeKeys(t *testing.T) {
 	t.Parallel()
 
@@ -323,8 +322,8 @@ func TestSearchScopeKeys(t *testing.T) {
 	assert.Equal(t, []int{allLimit, scopeLimit, allLimit}, limits)
 }
 
-// TestSearchResultsGlobalKeys covers the results keeping the global keys: space drives the
-// controller, ctrl+r and ctrl+s do nothing, and a tab key stops the search and opens its tab.
+// TestSearchResultsGlobalKeys covers the results keeping the global keys. Space drives the
+// controller. ctrl+r and ctrl+s do nothing. A tab key stops the search and opens its tab.
 func TestSearchResultsGlobalKeys(t *testing.T) {
 	t.Parallel()
 
@@ -354,8 +353,9 @@ func TestSearchResultsGlobalKeys(t *testing.T) {
 	assert.False(t, m.view.search.Holds())
 }
 
-// TestPassesSearch covers the keys that keep their global meaning while the results have focus:
-// quit and the playback keys, with the shifted arrows seeking, and not the plain arrows.
+// TestPassesSearch covers the keys that keep their global meaning while the results have focus.
+// They are quit and the playback keys, with the shifted arrows seeking. The plain arrows do not
+// pass.
 func TestPassesSearch(t *testing.T) {
 	t.Parallel()
 

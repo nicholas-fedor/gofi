@@ -35,7 +35,7 @@ type Panel struct {
 	// Menus are shown at the right of the top border, such as the sort order.
 	Menus []Segment
 	// CountCells is how many cells the count and the space before it keep free, even while the
-	// count is shorter or empty, so the toolbar keeps its place as the count changes.
+	// count is shorter or empty. So the toolbar keeps its place as the count changes.
 	CountCells int
 	// Dashes is the shortest rule between the count and the toolbar, in cells.
 	Dashes int
@@ -207,8 +207,8 @@ func toolbarDashes(spec *Panel) int {
 	return spec.Dashes + max(spec.CountCells-count, 0)
 }
 
-// MenusCol returns the column where the menus of a panel start, so they end menuInset cells from
-// its right edge.
+// MenusCol returns the column where the menus of a panel start, so they end 3 cells from its
+// right edge.
 //
 // Parameters:
 //   - area: the panel area.

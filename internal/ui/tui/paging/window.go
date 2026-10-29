@@ -14,8 +14,8 @@ import (
 
 // Window holds a list the TUI loads lazily, one page at a time, such as the albums of a source.
 //
-// It is pure data. The caller fetches the pages Missing names, reports each one back through
-// Store or Fail, and drops the arrivals of an older generation itself. Pages go in flight only
+// It is pure data. The caller fetches the pages Missing names and reports each one back through
+// Store or Fail. It drops the arrivals of an older generation itself. Pages go in flight only
 // through Missing or Request, and Store and Fail drop any other arrival.
 type Window[T any] struct {
 	// pages holds the loaded pages by index. Page i holds the rows from i*size up to i*size+size.
@@ -65,8 +65,8 @@ func NewWindow[T any](size int) *Window[T] {
 // Missing returns the pages to fetch so the rows around the cursor are loaded, and marks them
 // in flight.
 //
-// The rows it covers are the visible rows plus prefetchRows on each side of the cursor, up to
-// the last row once the total is known. Pages that are loaded or in flight are left out. After
+// The rows it covers are the visible rows plus 50 more on each side of the cursor, up to the
+// last row once the total is known. Pages that are loaded or in flight are left out. After
 // a failure it returns nothing until a reset, so an unreachable source is not asked again on
 // every key press.
 //
@@ -138,8 +138,8 @@ func (w *Window[T]) Store(index int, page media.Page[T]) {
 	}
 }
 
-// Fail records that a page Missing asked for could not be loaded. The page is no longer in
-// flight, and the error stops Missing from requesting more until a reset. A failure for a page
+// Fail records that a page Missing asked for could not be loaded. The page leaves flight, and
+// the error stops Missing from requesting more until a reset. A failure for a page
 // that is not in flight, such as one requested before a reset, is ignored.
 //
 // Parameters:
@@ -244,9 +244,9 @@ func (w *Window[T]) Length() (int, bool) {
 	return extent, true
 }
 
-// Bound returns how many rows a list of the listing scrolls through: the rows the listing holds
-// once its total is known, and no bound while more may follow, since the rows past those that
-// loaded show that they are loading or failed to.
+// Bound returns how many rows a list of the listing scrolls through. Once the total is known,
+// that is the rows the listing holds. While more may follow there is no bound, since the rows
+// past those that loaded show that they are loading or failed to.
 //
 // Returns:
 //   - int: the rows, or [math.MaxInt] for no bound.
@@ -275,7 +275,7 @@ func (w *Window[T]) LastPage() (int, bool) {
 }
 
 // Reset empties the window for a source switch or a refresh. It drops the loaded pages, the
-// in-flight marks, the total and the error, and keeps the page size.
+// in-flight marks, the total and the error. It keeps the page size.
 //
 // Store and Fail ignore the late arrivals of pages that Missing has not asked for again. A page
 // asked for again is in flight once more, so the caller must still drop arrivals from before
@@ -304,8 +304,8 @@ func (w *Window[T]) Size() int {
 	return w.size
 }
 
-// Request marks one page in flight, for a caller that fetches a page Missing did not name, such
-// as a test that lands pages in an order of its own. Store and Fail then take its arrival.
+// Request marks one page in flight. It is for a caller that fetches a page Missing did not name,
+// such as a test that lands pages in an order of its own. Store and Fail then take its arrival.
 //
 // Parameters:
 //   - index: the index of the page.

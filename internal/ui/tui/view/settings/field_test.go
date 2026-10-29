@@ -21,8 +21,8 @@ import (
 // terminalStop is the Terminal row's place among the Desktop section's lines the cursor stops on.
 const terminalStop = 5
 
-// typeKeys hands key presses to the field being edited, each typing the text a printable key
-// types, and lands what they lead to.
+// typeKeys hands key presses to the field being edited and lands what they lead to. Each press
+// types the text a printable key types.
 func (r *sectionRig) typeKeys(t *testing.T, keys ...string) {
 	t.Helper()
 
@@ -57,9 +57,9 @@ func (r *sectionRig) openCustom(t *testing.T) {
 	require.NotNil(t, r.state.edit, "Custom command edits the field")
 }
 
-// TestFieldEdit covers the Terminal row's command field: Custom command opens it empty, the keys
-// type into it and move its cursor, a paste goes in at the cursor, ctrl+c is left to the caller,
-// and enter writes the text once, trimmed.
+// TestFieldEdit covers the Terminal row's command field. Custom command opens it empty. The keys
+// type into it and move its cursor, and a paste goes in at the cursor. ctrl+c is left to the
+// caller, and enter writes the text once, trimmed.
 func TestFieldEdit(t *testing.T) {
 	t.Parallel()
 
@@ -118,8 +118,8 @@ func TestFieldEditMouse(t *testing.T) {
 	assert.False(t, rig.state.Typing())
 }
 
-// TestDrawField covers the command field as it draws: in focus, with the caret after its text
-// and the focus line under it, clear of the hint, and its text on the input fill otherwise.
+// TestDrawField covers the command field as it draws. In focus, it has the caret after its text
+// and the focus line under it, clear of the hint. Otherwise it shows its text on the input fill.
 func TestDrawField(t *testing.T) {
 	t.Parallel()
 

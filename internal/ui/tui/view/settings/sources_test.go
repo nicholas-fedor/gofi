@@ -14,9 +14,9 @@ import (
 	sourcesview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/sources"
 )
 
-// TestSourcesLines covers the Sources section: the button that asks the caller for the Sources
-// view, and each source with its kind, its status as its card shows it, the local files'
-// scan among them, and whether it is in search, which a flip changes through the Sources view's
+// TestSourcesLines covers the Sources section. The button asks the caller for the Sources view.
+// Each source shows its kind and its status as its card shows it, the local files' scan among
+// them. Each also shows whether it is in search, which a flip changes through the Sources view's
 // admin.
 func TestSourcesLines(t *testing.T) {
 	t.Parallel()

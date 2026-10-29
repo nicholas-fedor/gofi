@@ -23,10 +23,10 @@ import (
 // errDetails is the failure of a details read in the tests.
 var errDetails = errors.New("database is locked")
 
-// TestSourcesOpen covers opening the view reading the details the cards show, with each
-// server's address and user under its key, how each YouTube source signs in, leaving out one
-// whose sign-in gofi cannot read, and a failed read of any part being logged while the cards
-// keep the details they had.
+// TestSourcesOpen covers opening the view, which reads the details the cards show:
+//   - each server's address and user under its key.
+//   - how each YouTube source signs in, leaving out one whose sign-in gofi cannot read.
+//   - a failed read of any part, which is logged while the cards keep the details they had.
 func TestSourcesOpen(t *testing.T) {
 	t.Parallel()
 

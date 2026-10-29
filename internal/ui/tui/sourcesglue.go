@@ -38,8 +38,8 @@ type BackendReader interface {
 	Backend(ctx context.Context) (string, error)
 }
 
-// sourcesAdmin changes the sources the Sources view lists through the accounts, and reads the
-// music folders and where credentials are kept, which its cards show.
+// sourcesAdmin changes the sources the Sources view lists through the accounts. It reads the music
+// folders and where credentials are kept, which its cards show.
 type sourcesAdmin struct {
 	SourceAccounts
 	BackendReader
@@ -52,8 +52,8 @@ type sourcesLineup struct {
 	lineup *lineup
 }
 
-// The accounts manager changes the sources, the admin serves the Sources view, and the lineup
-// counts its cards and takes in its changes. The session, which reads where credentials are kept,
+// The accounts manager changes the sources. The admin serves the Sources view. The lineup counts
+// the view's cards and takes in its changes. The session, which reads where credentials are kept,
 // is checked where app hands it in.
 var (
 	_ SourceAccounts     = (*accounts.Manager)(nil)
@@ -106,7 +106,8 @@ func (a sourcesLineup) MarkInSearch(key string, on bool) {
 }
 
 // Playlists returns the count the own listing of the source with key gives it, which its card
-// shows: how many playlists for a source that keeps playlists alone, such as YouTube.
+// shows. The count is how many playlists a source that keeps playlists alone lists, such as
+// YouTube.
 //
 // Parameters:
 //   - key: the key of the source.

@@ -16,11 +16,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
-// Dialog adds a source of its kind, signs in to one again, or edits one: the shown method's
-// fields, the name first in an edit, the code a method's sign-in waits on, the outcome of the
-// last call, and the control in focus. A secret stays in its field only until a call takes it,
-// and the wait for a code's approval stops when the dialog closes, the method changes or an
-// address changes.
+// Dialog adds a source of its kind. It also signs in to one again or edits one. It holds the shown
+// method's fields, with the name first in an edit. It also holds the code a method's sign-in waits
+// on, the outcome of the last call and the control in focus. A secret stays in its field only
+// until a call takes it. The wait for a code's approval stops when the dialog closes, or when the
+// method or an address changes.
 //
 // A Dialog holds no lock, so only the update loop may use it. Its calls run outside the loop and
 // hand their outcome back as messages for Land.
@@ -65,7 +65,7 @@ type Dialog struct {
 	paste pasteState
 	// focus is the control in focus.
 	focus form.Focus
-	// gen numbers the calls, so the outcome of one the dialog no longer waits for is dropped.
+	// gen numbers the calls, so the outcome of one the dialog stopped waiting for is dropped.
 	gen uint64
 	// method is the place of the shown method among the kind's.
 	method int
@@ -140,9 +140,9 @@ func New(deps Deps, kind Kind) *Dialog {
 	return dlg
 }
 
-// NewEdit returns the dialog that edits a source of kind: its name, address and user filled in,
-// its secrets empty to keep the stored ones, and the focus on the name, or the kind's own form
-// filled in from the source.
+// NewEdit returns the dialog that edits a source of kind. Its name, address and user are filled
+// in, and its secrets are empty to keep the stored ones. The focus is on the name. A kind with a
+// form of its own shows that form instead, filled in from the source.
 //
 // Parameters:
 //   - deps: the accounts that test and save the edit, and how their calls run.
@@ -249,8 +249,8 @@ func (d *Dialog) Focus() int {
 	return d.focus.At
 }
 
-// Land takes in the outcome of the dialog's test, add, sign-in or save. An outcome the dialog no
-// longer waits for is dropped.
+// Land takes in the outcome of the dialog's test, add, sign-in or save. An outcome the dialog
+// stopped waiting for is dropped.
 //
 // Parameters:
 //   - msg: the message.
@@ -294,10 +294,12 @@ func (d *Dialog) Land(msg tea.Msg) (cmd tea.Cmd, closed, ok bool) {
 	}
 }
 
-// Open starts, as the dialog opens, what the kind's own form starts, the sign-in of a method that
-// waits on a code and needs nothing typed, so the code shows as soon as the service gives it, or
-// the sign-in again of a method that waits for the browser, which signs in with what the source
-// keeps.
+// Open starts what the dialog starts as it opens, which is one of these:
+//   - what the kind's own form starts.
+//   - the sign-in of a method that waits on a code and needs nothing typed, so the code shows as
+//     soon as the service gives it.
+//   - the sign-in again of a method that waits for the browser, which signs in with what the
+//     source keeps.
 //
 // Returns:
 //   - tea.Cmd: the own form's lookups, or the start, which delivers a startedMsg, or nil for a
@@ -315,8 +317,8 @@ func (d *Dialog) Open() tea.Cmd {
 	return d.start()
 }
 
-// Release stops the wait for a code's approval, drops a sign-in the dialog still holds, and
-// wipes the secrets, as the dialog closes.
+// Release runs as the dialog closes. It stops the wait for a code's approval and drops a sign-in
+// the dialog still holds. It wipes the secrets.
 func (d *Dialog) Release() {
 	d.closeFlow()
 	d.stopWait()
@@ -352,7 +354,7 @@ func (d *Dialog) callGen(msg tea.Msg) uint64 {
 	return d.gen
 }
 
-// landed takes in the end of an add or a sign-in, outside an edit, or of a save or a rename, in an
+// landed takes in the end of an add or a sign-in outside an edit, or of a save or a rename in an
 // edit. A success closes the dialog. A wait the dialog stopped itself changes nothing. A closed
 // secrets store hands over to the flow that opens it. Any other failure says why and stops the
 // sign-in. A new source that waits for the browser, or the kind's own form, goes back to its form.

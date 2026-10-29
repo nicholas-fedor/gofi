@@ -28,8 +28,8 @@ func typeInto(d *Dialog, text string) {
 	}
 }
 
-// readBoardPlaylist returns the Import dialog with the board's playlist read, over the two of
-// its stations the Radio board lists, and its editor.
+// readBoardPlaylist returns the Import dialog and its editor, with the board's playlist read. The
+// dialog knows the two of the playlist's stations that the Radio board lists.
 //
 // Parameters:
 //   - t: the test.
@@ -57,8 +57,11 @@ func readBoardPlaylist(t *testing.T) (*Dialog, *designtest.Stations) {
 	return d, editor
 }
 
-// TestDialogKey covers the File field: typing and pasting the path, editing clearing the
-// status line, the focus keys, and esc and Cancel closing the dialog.
+// TestDialogKey covers the File field:
+//   - typing and pasting the path.
+//   - an edit clearing the status line.
+//   - the focus keys.
+//   - esc and Cancel closing the dialog.
 func TestDialogKey(t *testing.T) {
 	t.Parallel()
 
@@ -89,8 +92,10 @@ func TestDialogKey(t *testing.T) {
 	d.Release()
 }
 
-// TestDialogKeyToggles covers space checking and unchecking the station under the cursor, a station
-// the Radio view lists refusing a check, and a unchecking every station and checking them again.
+// TestDialogKeyToggles covers the check boxes:
+//   - space checks and unchecks the station under the cursor.
+//   - a station the Radio view lists refuses a check.
+//   - a unchecks every station and checks them again.
 func TestDialogKeyToggles(t *testing.T) {
 	t.Parallel()
 

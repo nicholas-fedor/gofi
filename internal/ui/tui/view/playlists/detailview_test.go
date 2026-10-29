@@ -36,11 +36,11 @@ func detailRows(t *testing.T, s *openPlaylist, look *Look) []string {
 	return strings.Split(cv.Plain(), "\n")
 }
 
-// TestTrackTable covers the video columns of a playlist's detail: beside the sidebar as the
-// 120x36 board shows them, the channel takes its full width before the length, and in the
-// compact layout it takes half the room between the title and the length, so the title and the
-// channel never overlap. A server's playlist names its artists, and one of gofi's own lists adds
-// the source before the length.
+// TestTrackTable covers the video columns of a playlist's detail. Beside the sidebar, as the
+// 120x36 board shows them, the channel takes its full width before the length. In the compact
+// layout it takes half the room between the title and the length, so the title and the channel
+// never overlap. A server's playlist names its artists, and one of gofi's own lists adds the
+// source before the length.
 func TestTrackTable(t *testing.T) {
 	t.Parallel()
 
@@ -99,11 +99,13 @@ func TestTrackTable(t *testing.T) {
 	assert.Empty(t, trackTable(&tests[0].area, []string{"♪"}, builtinRig(t, 0).s.detail).Columns[0].Title)
 }
 
-// TestDetailText covers a playlist's detail: each video's row shows its channel before its
-// length, the meta row counts the videos and the length in hours, leaving out what is not known,
-// the loading row names videos, the footer gives the range of the videos that show, the queue
-// items name the playlist as where they were queued from and keep their own albums, and the
-// playing marker shows only for an item queued from the playlist.
+// TestDetailText covers a playlist's detail:
+//   - Each video's row shows its channel before its length.
+//   - The meta row counts the videos and the length in hours, leaving out what is not known.
+//   - The loading row names videos.
+//   - The footer gives the range of the videos that show.
+//   - The queue items name the playlist as where they were queued from and keep their own albums.
+//   - The playing marker shows only for an item queued from the playlist.
 func TestDetailText(t *testing.T) {
 	t.Parallel()
 
@@ -184,9 +186,10 @@ func TestDrawBuiltinDetails(t *testing.T) {
 	assert.Contains(t, strings.Join(detailRows(t, favs, look), "\n"), noFavoritesCopy)
 }
 
-// TestDetailRows covers the rows that name why they do not play: an entry of one of gofi's own
-// playlists whose source is gone, dim and naming why in its Source column, and a SoundCloud track
-// that does not play in full, dim with why in place of its artist, preview only or unavailable.
+// TestDetailRows covers the rows that name why they do not play. An entry of one of gofi's own
+// playlists whose source is gone is dim and names why in its Source column. A SoundCloud track
+// that does not play in full is dim, with why in place of its artist: preview only or
+// unavailable.
 func TestDetailRows(t *testing.T) {
 	t.Parallel()
 

@@ -10,9 +10,13 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-// TestModeFor covers the design's breakpoints: full from 120x28, compact from 80x24 below
-// that, the mini player down to 30x5, and the too small message below it. The Up next panel
-// joins the full layout from 180 columns.
+// TestModeFor covers the design's breakpoints:
+//   - full from 120x28.
+//   - compact from 80x24 below that.
+//   - the mini player down to 30x5.
+//   - the too small message below it.
+//
+// The Up next panel joins the full layout from 180 columns.
 func TestModeFor(t *testing.T) {
 	t.Parallel()
 

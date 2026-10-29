@@ -14,8 +14,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
-// TestNew covers the dialog as it opens: its first line saying no keyring answers, in the OS's
-// words, the focus on the choice it opens with, and a choice past the last opening on the last.
+// TestNew covers the dialog as it opens:
+//   - its first line says no keyring answers, in the OS's words.
+//   - the focus is on the choice it opens with.
+//   - a choice past the last opens on the last.
+//
 // It takes no message, and its release drops nothing.
 func TestNew(t *testing.T) {
 	t.Parallel()

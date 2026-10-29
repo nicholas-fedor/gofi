@@ -16,8 +16,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/search"
 )
 
-// TestSearcher covers the scripted source: it answers with its reply and records each search's
-// query and limit, and a reply that waits fails once its context ends.
+// TestSearcher covers the scripted source. It answers with its reply and records each search's
+// query and limit. A reply that waits fails once its context ends.
 func TestSearcher(t *testing.T) {
 	t.Parallel()
 

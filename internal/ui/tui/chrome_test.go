@@ -27,10 +27,12 @@ func header(t *testing.T, crumbs []string, box *searchview.Box) *canvas.Canvas {
 	return cv
 }
 
-// TestDrawHeader covers the header at 80 columns: the breadcrumb, the search box in its place,
-// or further right when a long breadcrumb pushes it, and the breadcrumb cut where it would leave
-// the box narrower than the short placeholder. The open box shows the search as the Search view
-// holds it.
+// TestDrawHeader covers the header at 80 columns:
+//   - the breadcrumb.
+//   - the search box in its place, or further right when a long breadcrumb pushes it.
+//   - the breadcrumb cut where it would leave the box narrower than the short placeholder.
+//
+// The open box shows the search as the Search view holds it.
 func TestDrawHeader(t *testing.T) {
 	t.Parallel()
 

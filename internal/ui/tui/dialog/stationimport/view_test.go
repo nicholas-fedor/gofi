@@ -41,10 +41,12 @@ func drawnImport(t *testing.T, d *Dialog) (*canvas.Canvas, []string) {
 	return cv, strings.Split(cv.Plain(), "\n")
 }
 
-// TestDialogDraw covers the stations as the board draws them: a filled box in the accent for a
-// checked station and an empty one in text-dim for the rest, the names of the stations listed
-// already in text-dim, the stream URLs cut to their column, and the cursor in the selection
-// colors while the stations have focus.
+// TestDialogDraw covers the stations as the board draws them:
+//   - a filled box in the accent for a checked station and an empty one in text-dim for the
+//     rest.
+//   - the names of the stations listed already in text-dim.
+//   - the stream URLs cut to their column.
+//   - the cursor in the selection colors while the stations have focus.
 func TestDialogDraw(t *testing.T) {
 	t.Parallel()
 

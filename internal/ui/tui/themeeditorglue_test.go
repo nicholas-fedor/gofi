@@ -60,8 +60,8 @@ func openedEditor(t *testing.T, rig *flowRig) *themeeditordialog.Dialog {
 	return editor
 }
 
-// editedEditor returns the editor rig's theme editor of a copy, opened with n, with the board's
-// accent typed into the hex field, which has focus.
+// editedEditor returns the editor rig's theme editor of a copy, opened with n. The board's accent
+// is typed into the hex field, which has focus.
 //
 // Parameters:
 //   - t: the test.
@@ -119,10 +119,10 @@ func editorTitled(t *testing.T, rig *flowRig, title string) {
 	assert.Contains(t, rig.model.frame().Plain(), "╭─ "+title+" ─")
 }
 
-// TestThemeEditorOpens covers n and New theme… opening the editor on a copy of the theme under
-// the cursor, which paints the screen, takes the keys the player binds and puts the screen
-// back as esc closes it, e on a built-in theme opening a copy too, e on a theme the user saved
-// opening Edit theme on it, and a model with nothing to keep themes with opening nothing.
+// TestThemeEditorOpens covers n and New theme… opening the editor on a copy of the theme under the
+// cursor. The editor paints the screen and takes the keys the player binds. It puts the screen back
+// as esc closes it. e on a built-in theme opens a copy too. e on a theme the user saved opens Edit
+// theme on it. A model with nothing to keep themes with opens nothing.
 func TestThemeEditorOpens(t *testing.T) {
 	t.Parallel()
 
@@ -184,9 +184,8 @@ func TestThemeEditorRefused(t *testing.T) {
 	assert.Equal(t, "This window is 80×24", shown[0].Body)
 }
 
-// TestThemeEditorShrinks covers a window shrunk below the full layout keeping the editor and
-// its edits while it neither draws it nor hands it keys, and the window grown back showing it
-// again.
+// TestThemeEditorShrinks covers a window shrunk below the full layout keeping the editor and its
+// edits while it neither draws it nor hands it keys. The window grown back shows it again.
 func TestThemeEditorShrinks(t *testing.T) {
 	t.Parallel()
 
@@ -208,9 +207,9 @@ func TestThemeEditorShrinks(t *testing.T) {
 	assert.Equal(t, designtest.BoardAccent, editor.Draft().Value(theme.Accent), "the edits are kept")
 }
 
-// TestThemeEditorSaved covers a new theme saved: the editor closes, the theme joins the model's
-// themes and the Settings view's list with the cursor on it, in use and kept, the screen paints
-// in it, and an info toast names the file.
+// TestThemeEditorSaved covers a new theme saved. The editor closes. The theme joins the model's
+// themes and the Settings view's list with the cursor on it, in use and kept. The screen paints in
+// it, and an info toast names the file.
 func TestThemeEditorSaved(t *testing.T) {
 	t.Parallel()
 
@@ -272,9 +271,9 @@ func TestThemeEditorReplaced(t *testing.T) {
 	assert.Equal(t, "#000000", rig.model.opts.Themes[count-1].Value(theme.Background))
 }
 
-// TestThemeEditorSaveFails covers a failed save keeping the editor open with its edits, logged
-// and reported in an error toast that points at the log, and a theme saved while the Settings
-// view is closed painting the screen.
+// TestThemeEditorSaveFails covers a failed save keeping the editor open with its edits. The failure
+// is logged and reported in an error toast that points at the log. A theme saved while the Settings
+// view is closed paints the screen.
 func TestThemeEditorSaveFails(t *testing.T) {
 	t.Parallel()
 
@@ -308,9 +307,9 @@ func TestThemeEditorSaveFails(t *testing.T) {
 	assert.Empty(t, taken.model.view.toasts.Shown(), "the editor says the name is taken")
 }
 
-// TestThemeEditorZones covers the editor's controls taking clicks through the model: a token
-// row moves the cursor, an arrow nudges, Cancel closes an editor with no changes, and the zones
-// reach the editor while it holds the mouse.
+// TestThemeEditorZones covers the editor's controls taking clicks through the model. A token row
+// moves the cursor, and an arrow nudges. Cancel closes an editor with no changes. The zones reach
+// the editor while it holds the mouse.
 func TestThemeEditorZones(t *testing.T) {
 	t.Parallel()
 
@@ -342,8 +341,8 @@ func TestThemeEditorZones(t *testing.T) {
 }
 
 // TestEditorHeldRefusesFlows covers a flow dialog asked for while a hidden theme editor holds
-// unsaved edits: the dialog does not open, the editor keeps its place and its edits, a warning
-// toast says why, and the editor shows again with its edits once the window grows back.
+// unsaved edits. The dialog does not open, and the editor keeps its place and its edits. A warning
+// toast says why. The editor shows again with its edits once the window grows back.
 func TestEditorHeldRefusesFlows(t *testing.T) {
 	t.Parallel()
 

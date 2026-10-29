@@ -24,7 +24,7 @@ import (
 // errFake is a failure the tests hand the linker.
 var errFake = errors.New("fake failure")
 
-// TestStartFails covers the form refusing an empty field, and a refused API account
+// TestStartFails covers the form refusing an empty field. It also covers a refused API account
 // going back to the form to say so, with the focus on the API key.
 func TestStartFails(t *testing.T) {
 	t.Parallel()
@@ -57,9 +57,10 @@ func TestStartFails(t *testing.T) {
 	assert.Equal(t, keyControl, d.focus.At)
 }
 
-// TestWaitEnds covers the wait ending without a link: the user not allowing gofi in
-// time, another failure, which says what failed, and a wait the dialog stopped itself, which
-// changes nothing.
+// TestWaitEnds covers the wait ending without a link:
+//   - the user does not allow gofi in time.
+//   - another failure says what failed.
+//   - a wait the dialog stopped itself changes nothing.
 func TestWaitEnds(t *testing.T) {
 	t.Parallel()
 

@@ -87,10 +87,10 @@ func (s *State) heldBack(line *resultLine) bool {
 	return s.gone(&s.groups[line.group].results.Tracks[line.index])
 }
 
-// locate returns the index of the cursor's line among lines. A cursor whose row no longer
-// shows falls back to the nearest earlier row of the same kind, then the group's first row,
-// then the first row of all that plays in full, so the cursor never starts on a track that does
-// not while another row shows.
+// locate returns the index of the cursor's line among lines. A cursor whose row no longer shows
+// falls back to the nearest earlier row of the same kind. Failing that, it falls back to the
+// group's first row, and then to the first row of all that plays in full. So the cursor never
+// starts on a track that does not play in full while another row shows.
 //
 // Parameters:
 //   - lines: the lines of the results.
@@ -170,8 +170,8 @@ func (s *State) pick(lines []resultLine, at int) {
 	s.reveal(lines, at)
 }
 
-// reveal scrolls so that line at shows, and back to the top when it is the first row, so the
-// first group's header shows with it.
+// reveal scrolls so that line at shows. When that line is the first row, it scrolls back to the
+// top, so the first group's header shows with it.
 //
 // Parameters:
 //   - lines: the lines of the results.

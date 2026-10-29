@@ -152,8 +152,8 @@ func TestDrawSearchMatchesBoard(t *testing.T) {
 	}
 }
 
-// TestDrawSearchSingleSource covers a search scoped to one source: every kind shows with blank
-// lines between them, the header offers no see all, the bottom border tells the visible rows,
+// TestDrawSearchSingleSource covers a search scoped to one source. Every kind shows with blank
+// lines between them, and the header offers no see all. The bottom border tells the visible rows,
 // and the results scroll to keep the cursor in view.
 func TestDrawSearchSingleSource(t *testing.T) {
 	t.Parallel()

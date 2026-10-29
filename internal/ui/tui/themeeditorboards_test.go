@@ -17,11 +17,11 @@ import (
 // boardSavedPath is the file the theme editor's saved board's toast names.
 const boardSavedPath = "~/.config/gofi/themes/gofi-dark-copy.toml"
 
-// themeEditorBoard sets up the TUI state of the theme editor boards over the Settings board:
-// the editor of a copy of gofi Dark with its accent typed into the hex field, which has focus,
-// as the new theme board shows it, an accent below the contrast policy on the contrast board,
-// Discard changes over the editor on the discard board, and on the saved board the copy saved,
-// in use and under the cursor, with the toast that names its file.
+// themeEditorBoard sets up the TUI state of the theme editor boards over the Settings board. The
+// new theme board shows the editor of a copy of gofi Dark with its accent typed into the hex field,
+// which has focus. The contrast board shows an accent below the contrast policy. The discard board
+// shows Discard changes over the editor. The saved board shows the copy saved, in use and under the
+// cursor, with the toast that names its file.
 //
 // Parameters:
 //   - t: the test.
@@ -58,8 +58,8 @@ func themeEditorBoard(t *testing.T, vw *view, board string) bool {
 	return true
 }
 
-// editorBoard returns the theme editor as the boards show it: a copy of gofi Dark, with the
-// cursor moved down to the accent, enter pressed to edit it, and accent typed over its color.
+// editorBoard returns the theme editor as the boards show it, on a copy of gofi Dark. The cursor is
+// moved down to the accent, and enter is pressed to edit it. Then accent is typed over its color.
 //
 // Parameters:
 //   - t: the test.

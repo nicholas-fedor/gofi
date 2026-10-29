@@ -10,9 +10,12 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestParse covers reading path data: absolute and relative moves and lines, horizontal and
-// vertical lines, the numbers after a move drawing lines, numbers run together by their signs
-// and dots, and a close returning the pen to the contour's start for a relative move after it.
+// TestParse covers reading path data:
+//   - absolute and relative moves and lines.
+//   - horizontal and vertical lines.
+//   - the numbers after a move drawing lines.
+//   - numbers run together by their signs and dots.
+//   - a close returning the pen to the contour's start for a relative move after it.
 func TestParse(t *testing.T) {
 	t.Parallel()
 

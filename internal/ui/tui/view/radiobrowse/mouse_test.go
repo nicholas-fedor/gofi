@@ -13,10 +13,14 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 )
 
-// TestBrowseZoneClicks covers the mouse over Browse: a click on a station selects it and takes
-// the focus from the field, the wheel moves the cursor, a double-click plays the station, a
-// click on the search field puts the focus in it, a click on a picker opens its menu, a click on
-// an entry of the menu picks it, and a click on the back hint closes Browse.
+// TestBrowseZoneClicks covers the mouse over Browse:
+//   - a click on a station selects it and takes the focus from the field.
+//   - the wheel moves the cursor.
+//   - a double-click plays the station.
+//   - a click on the search field puts the focus in it.
+//   - a click on a picker opens its menu.
+//   - a click on an entry of the menu picks it.
+//   - a click on the back hint closes Browse.
 func TestBrowseZoneClicks(t *testing.T) {
 	t.Parallel()
 
@@ -63,7 +67,7 @@ func TestBrowseZoneClicks(t *testing.T) {
 }
 
 // TestBrowseZonesWhileClosed covers Browse's zones doing nothing once Browse has closed, as a
-// click that arrives late does, and the zones that are not Browse's left to the caller.
+// click that arrives late does. The zones that are not Browse's are left to the caller.
 func TestBrowseZonesWhileClosed(t *testing.T) {
 	t.Parallel()
 

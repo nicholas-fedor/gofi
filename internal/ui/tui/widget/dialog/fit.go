@@ -11,28 +11,28 @@ import (
 
 // GapLister is a dialog that names the rows of it that a short area may leave out.
 type GapLister interface {
-	// Gaps returns the rows of the dialog, counted from its top border, that hold nothing in
-	// any of its states, in the order a short area leaves them out.
+	// Gaps returns the rows of the dialog that hold nothing in any of its states, counted from
+	// its top border. They come in the order a short area leaves them out.
 	Gaps() []int
 }
 
-// OverDrawer is a dialog that draws over itself once fitted to its area, such as the theme
-// editor's Discard changes in the middle of its box, or a picker menu that hangs from a field
-// within the area, so what it draws keeps every row whatever rows of its box are left out.
+// OverDrawer is a dialog that draws over itself once fitted to its area. The theme editor's
+// Discard changes in the middle of its box does, and so does a picker menu that hangs from a
+// field within the area. So what it draws keeps every row whatever rows of its box are left out.
 type OverDrawer interface {
 	// DrawOver draws over the dialog's box as it shows, within the area the dialog shows over.
 	DrawOver(cv *canvas.Canvas, area, box *layout.Rect, pal *style.Palette)
 }
 
-// offscreenRows is how tall the area is that a dialog is drawn in off the screen, taller than
-// any dialog, so the dialog takes its full height there.
+// offscreenRows is how tall the area is that a dialog is drawn in off the screen. It is taller
+// than any dialog, so the dialog takes its full height there.
 const offscreenRows = 200
 
 // DrawFitted draws a dialog in the middle of area. A dialog taller than area is drawn whole off
-// the screen and copied in without some of its rows: first the blank rows its Gaps name, in
-// their order, and then, while it is still too tall, its lowest rows above its bottom border.
-// Its box then keeps to area, so it never covers what lies around area, such as the borders of
-// the panel area lies in. A dialog that draws over itself with DrawOver then draws over its box
+// the screen and copied in without some of its rows. First the blank rows its Gaps name go, in
+// their order. Then, while it is still too tall, its lowest rows above its bottom border go. Its
+// box then keeps to area. So it never covers what lies around area, such as the borders of the
+// panel area lies in. A dialog that draws over itself with DrawOver then draws over its box
 // as it shows.
 //
 // Parameters:
@@ -72,9 +72,9 @@ func DrawFitted(cv *canvas.Canvas, area *layout.Rect, shown Drawer, pal *style.P
 	drawOver(cv, area, &box, shown, pal)
 }
 
-// KeptRows returns the rows of a dialog that fit room rows: every row but the gaps, taken in
-// their order until the rest fits, and, while that is still too tall, but the lowest rows above
-// the bottom border. The top and bottom borders are never left out while room holds them.
+// KeptRows returns the rows of a dialog that fit room rows. It leaves out the gaps, in their
+// order, until the rest fits. While that is still too tall, it also leaves out the lowest rows
+// above the bottom border. The top and bottom borders are never left out while room holds them.
 //
 // Parameters:
 //   - height: the dialog's height, borders included.

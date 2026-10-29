@@ -17,9 +17,13 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/detail"
 )
 
-// TestClick covers a click on a row selecting its track, Play playing the album from its first
-// track, Shuffle turning shuffle on and then doing the same, Add to queue adding the album, the
-// back hint asking to go back, and a zone of no detail being left alone.
+// TestClick covers these clicks:
+//   - a click on a row selects its track.
+//   - Play plays the album from its first track.
+//   - Shuffle turns shuffle on and then does the same.
+//   - Add to queue adds the album.
+//   - the back hint asks to go back.
+//   - a zone of no detail is left alone.
 func TestClick(t *testing.T) {
 	t.Parallel()
 
@@ -105,8 +109,11 @@ func TestScroll(t *testing.T) {
 	assert.False(t, ok)
 }
 
-// TestPlayZonePlay covers the Play and Shuffle buttons' play: the items from the first, with shuffle
-// turned on first for Shuffle, a refused shuffle stopping the play, and nothing to play.
+// TestPlayZonePlay covers the Play and Shuffle buttons' play:
+//   - the items from the first.
+//   - shuffle turned on first for Shuffle.
+//   - a refused shuffle stopping the play.
+//   - nothing to play.
 func TestPlayZonePlay(t *testing.T) {
 	t.Parallel()
 

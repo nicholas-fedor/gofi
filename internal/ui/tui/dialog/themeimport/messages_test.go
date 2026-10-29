@@ -12,9 +12,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
 )
 
-// TestCalls covers each of the import's calls naming the dialog that asked and the
-// call's number: the dialog takes in its current call, drops its own earlier one, and leaves
-// another dialog's call alone.
+// TestCalls covers each of the import's calls naming the dialog that asked and the call's
+// number. The dialog takes in its current call and drops its own earlier one. It leaves another
+// dialog's call alone.
 func TestCalls(t *testing.T) {
 	t.Parallel()
 

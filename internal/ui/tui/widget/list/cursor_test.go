@@ -12,8 +12,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 )
 
-// TestMove covers the list keys moving the cursor within the rows known and scrolling to show
-// it, a click pointing it at a row, and a resize keeping it in view.
+// TestMove covers the cursor:
+//   - the list keys move it within the rows known and scroll to show it.
+//   - a click points it at a row.
+//   - a resize keeps it in view.
 func TestMove(t *testing.T) {
 	t.Parallel()
 
@@ -50,8 +52,8 @@ func TestMove(t *testing.T) {
 	assert.Equal(t, 249, row)
 }
 
-// TestTrail covers the rows after a listing's last row: the cursor reaches them once the end is
-// known, as the row that creates a playlist does, and stops at the last of them.
+// TestTrail covers the rows after a listing's last row, such as the row that creates a playlist.
+// The cursor reaches them once the end is known and stops at the last of them.
 func TestTrail(t *testing.T) {
 	t.Parallel()
 

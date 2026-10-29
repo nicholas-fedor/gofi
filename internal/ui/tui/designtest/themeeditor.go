@@ -21,8 +21,8 @@ const (
 	BoardAccentRow = 8
 )
 
-// UserTheme returns a theme the user saved, a copy of gofi Dark under an ID and a name of its
-// own: dusk, named Dusk.
+// UserTheme returns a theme the user saved. It is a copy of gofi Dark under an ID and a name of
+// its own: dusk, named Dusk.
 //
 // Parameters:
 //   - t: the test.

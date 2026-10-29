@@ -18,8 +18,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/grid"
 )
 
-// TestKeyMoves covers the movement keys moving the cursor within the listing, page keys included,
-// with the end key reaching the last album of the total.
+// TestKeyMoves covers the movement keys moving the cursor within the listing, page keys included.
+// The end key reaches the last album of the total.
 func TestKeyMoves(t *testing.T) {
 	t.Parallel()
 
@@ -89,9 +89,11 @@ func TestKeyOpens(t *testing.T) {
 	assert.Nil(t, cmd, "no album has loaded")
 }
 
-// TestKeyAdds covers a and A adding the album under the cursor to the queue through the caller's
-// load, which reports for the active source in the current generation, a refused add, and nothing
-// while the cursor is on no loaded album or there is no source.
+// TestKeyAdds covers adding the album under the cursor to the queue:
+//   - a and A add it through the caller's load, which reports for the active source in the
+//     current generation.
+//   - a refused add.
+//   - nothing while the cursor is on no loaded album or there is no source.
 func TestKeyAdds(t *testing.T) {
 	t.Parallel()
 
@@ -134,8 +136,10 @@ func TestKeyAdds(t *testing.T) {
 	assert.Nil(t, s.add())
 }
 
-// TestGridKey covers the view toggle key showing the grid and asking for the cards it shows, the
-// movement keys moving between its cards while it shows, and the keys it leaves to the list.
+// TestGridKey covers the keys the grid takes and leaves:
+//   - the view toggle key shows the grid and asks for the cards it shows.
+//   - the movement keys move between its cards while it shows.
+//   - the keys it leaves to the list.
 func TestGridKey(t *testing.T) {
 	t.Parallel()
 

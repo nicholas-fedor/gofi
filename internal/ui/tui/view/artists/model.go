@@ -20,10 +20,10 @@ import (
 // Pane is one column of the Artists view.
 type Pane int
 
-// pick is the row of a column whose listing the next column shows, such as the artist
-// whose albums the Albums column lists, with the requests made for it. Each pick counts as a
-// new one, so the answers to the requests of an earlier pick can be dropped, even when it picked
-// the same row.
+// pick is the row of a column whose listing the next column shows, with the requests made for
+// it. An example is the artist whose albums the Albums column lists. Each pick counts as a new
+// one, so the answers to the requests of an earlier pick can be dropped. This holds even when
+// the earlier pick picked the same row.
 type pick struct {
 	// ctx bounds the requests made for the pick, or is nil before the first pick. It ends when
 	// another pick or a drop replaces the pick.
@@ -62,8 +62,8 @@ type Deps struct {
 	Lineup view.CountingLineup
 	// Ctrl receives the playback commands.
 	Ctrl Controls
-	// Order returns the order of one artist's albums, which the Albums column lists in, as the
-	// Albums tab's sort menu keeps it.
+	// Order returns the order of one artist's albums as the Albums tab's sort menu keeps it. The
+	// Albums column lists in that order.
 	Order func() media.AlbumSort
 	// Call turns a controller call into a command that runs outside the update loop and reports
 	// its failure.
@@ -83,7 +83,7 @@ type Deps struct {
 // State is the state of the Artists view: the artists of the active source, the albums of the
 // artist under the artist cursor, and the tracks of the album under the album cursor. The
 // artists load page by page under the lineup's generation. The albums and the tracks follow
-// the cursors, each under a pick of its own, so moving a cursor cancels what the move leaves
+// the cursors, each under a pick of its own. So moving a cursor cancels what the move leaves
 // behind without touching the generation.
 //
 // It holds no lock, so only the update loop may use it.
@@ -131,9 +131,10 @@ const (
 // New returns the Artists view with nothing listed. The first open lists the active source.
 //
 // Parameters:
-//   - deps: the sources, which say which one is active and the generation of its requests, the
-//     order of one artist's albums, the controller the play and add keys drive, how its calls
-//     and loads run, and where the failures to load go.
+//   - deps: what the view lists from and drives. It holds the sources, which say which one is
+//     active and the generation of its requests. It holds the order of one artist's albums and
+//     the controller the play and add keys drive. It also holds how its calls and loads run and
+//     where the failures to load go.
 //
 // Returns:
 //   - *State: the view, with the Artists column in focus.
@@ -162,9 +163,9 @@ func (s *State) Crumbs() []string {
 	return []string{Title, artist.Name}
 }
 
-// Open lists the active source. A listing from another source or an older generation, such as
-// one from before a source switch or a refresh, is dropped first, with the cursors back at the
-// top and the Artists column in focus. Otherwise the listing stays as it is.
+// Open lists the active source. A listing from another source or an older generation is
+// dropped first, such as one from before a source switch or a refresh. The cursors then go back
+// to the top and the Artists column takes the focus. Otherwise the listing stays as it is.
 //
 // Parameters:
 //   - src: the active source, or nil when there is none, which lists nothing.
@@ -183,7 +184,7 @@ func (s *State) Open(src *Source) tea.Cmd {
 	return s.loadArtists()
 }
 
-// Resize takes how many list rows each column shows, keeps the cursors in view, and asks for
+// Resize takes how many list rows each column shows and keeps the cursors in view. It asks for
 // the pages the taller columns may now show.
 //
 // Parameters:
@@ -309,8 +310,9 @@ func (p *pick) choose(parent context.Context, ref string) {
 	p.ctx, p.cancel = context.WithCancel(parent)
 }
 
-// drop picks nothing, cancels the requests of the current pick and counts a new pick, so its
-// answers are dropped when they land. The context stays, ended, until the next pick.
+// drop picks nothing and cancels the requests of the current pick. It counts a new pick, so the
+// answers to the current pick are dropped when they land. The context stays, ended, until the
+// next pick.
 func (p *pick) drop() {
 	if p.cancel != nil {
 		p.cancel()

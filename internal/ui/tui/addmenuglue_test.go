@@ -45,11 +45,11 @@ func addingRig(t *testing.T, width, height int) *mouseRig {
 	return rig
 }
 
-// TestAddMenuBoard covers the add source menu as the add menu board draws it, at the boards'
-// sizes: n opens it on the row under the Sources panel's top border with its right border under
-// the add source button's last cell, Jellyfin, Navidrome / Subsonic, Plex, SoundCloud and YouTube
-// two cells in, the first in the selection colors and bold, and each entry a zone of its own
-// inside the box's.
+// TestAddMenuBoard covers the add source menu as the add menu board draws it, at the boards' sizes.
+// n opens it on the row under the Sources panel's top border, with its right border under the add
+// source button's last cell. Jellyfin, Navidrome / Subsonic, Plex, SoundCloud and YouTube sit two
+// cells in. The first is in the selection colors and bold. Each entry is a zone of its own inside
+// the box's.
 func TestAddMenuBoard(t *testing.T) {
 	t.Parallel()
 
@@ -97,9 +97,12 @@ func TestAddMenuBoard(t *testing.T) {
 	}
 }
 
-// TestAddMenuKeys covers the keys of the open add source menu: the movement keys move its cursor
-// within the five kinds, enter opens the flow of the kind under it and closes the menu, esc and
-// n close it, other keys wait for it, and q quits.
+// TestAddMenuKeys covers the keys of the open add source menu:
+//   - the movement keys move its cursor within the five kinds.
+//   - enter opens the flow of the kind under it and closes the menu.
+//   - esc and n close it.
+//   - other keys wait for it.
+//   - q quits.
 func TestAddMenuKeys(t *testing.T) {
 	t.Parallel()
 
@@ -178,9 +181,12 @@ func TestAddMenuKeys(t *testing.T) {
 }
 
 // TestAddMenuOpens covers what opens the add source menu and what a click does while it shows:
-// the sidebar's add source row opens the Sources view with the menu over it from another view and
-// from the Search view, the panel's button opens it, a click on an entry opens its flow, a click
-// outside it closes it and goes no further, and the mini layout opens no menu.
+//   - the sidebar's add source row opens the Sources view with the menu over it, from another view
+//     and from the Search view.
+//   - the panel's button opens it.
+//   - a click on an entry opens its flow.
+//   - a click outside it closes it and goes no further.
+//   - the mini layout opens no menu.
 func TestAddMenuOpens(t *testing.T) {
 	t.Parallel()
 
@@ -228,9 +234,9 @@ func TestAddMenuSecretsGate(t *testing.T) {
 	assert.Contains(t, opened(t, dialog.Flow()), accountdialog.Jellyfin().Title)
 }
 
-// TestAddMenuYouTubeSkipsGate covers YouTube in the add source menu while no keyring answers: its
-// dialog opens at once, without the secrets store's check, since no account and the browser
-// cookies keep no credentials, and it checks yt-dlp as it opens.
+// TestAddMenuYouTubeSkipsGate covers YouTube in the add source menu while no keyring answers. Its
+// dialog opens at once, without the secrets store's check, since no account and the browser cookies
+// keep no credentials. It checks yt-dlp as it opens.
 func TestAddMenuYouTubeSkipsGate(t *testing.T) {
 	t.Parallel()
 
@@ -283,9 +289,9 @@ func cells(row string, col, width int) string {
 	return string(runes[col : col+width])
 }
 
-// TestAddYouTubeFlow covers adding YouTube from the Sources view: the add source menu's YouTube
-// entry opens the dialog, which checks yt-dlp, Add source adds the source with no account, the
-// dialog closes, and the source joins the sources and is tested at once.
+// TestAddYouTubeFlow covers adding YouTube from the Sources view. The add source menu's YouTube
+// entry opens the dialog, which checks yt-dlp. Add source adds the source with no account, and the
+// dialog closes. The source joins the sources and is tested at once.
 func TestAddYouTubeFlow(t *testing.T) {
 	t.Parallel()
 

@@ -28,9 +28,9 @@ func menuTexts(menus []style.Segment) []string {
 	return texts
 }
 
-// TestListMenus covers the pickers of the Albums panel: the listed source before the order, with
-// the separator between them in the pickers' muted color as the boards show it, both named in the
-// full layout's main panel, and none named in a narrower panel.
+// TestListMenus covers the pickers of the Albums panel. The listed source comes before the order,
+// with the separator between them in the pickers' muted color as the boards show it. The full
+// layout's main panel names both pickers, and a narrower panel names neither.
 func TestListMenus(t *testing.T) {
 	t.Parallel()
 
@@ -64,10 +64,10 @@ func TestSourcePickerCol(t *testing.T) {
 	assert.Equal(t, style.MenusCol(&area, nil), sourcePickerCol(&area, &style.Panel{}), "no picker, no arrow")
 }
 
-// TestSortPicker covers the sort picker naming the order in use, year for an artist's albums and
-// recently added for an order the source does not offer, and the column of its text, which the
-// sort menu boards hang the menu from: column 101 at 120x36, past the picker's name, and column 61
-// at 80x24.
+// TestSortPicker covers the sort picker naming the order in use. It names year for an artist's
+// albums and recently added for an order the source does not offer. It also covers the column of
+// the picker's text, which the sort menu boards hang the menu from. That is column 101 at 120x36,
+// past the picker's name, and column 61 at 80x24.
 func TestSortPicker(t *testing.T) {
 	t.Parallel()
 

@@ -21,8 +21,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
 )
 
-// loadBuiltin returns the command that loads Favorites or Recently played for its detail: every
-// favorite, newest first, or every play, newest first, each with whether it can still play.
+// loadBuiltin returns the command that loads Favorites or Recently played for its detail. It
+// loads every favorite or every play, newest first, each with whether it can still play.
 //
 // Parameters:
 //   - ctx: the generation's context, which bounds the request.
@@ -65,10 +65,10 @@ func loadBuiltin(ctx context.Context, gen uint64, lists Builtins, playlist *medi
 }
 
 // builtinRow returns the row of Favorites or Recently played at a place: its icon, title, artist,
-// source and length or when it played, dimmed throughout when it can no longer play.
+// source and length or when it played. The row is dimmed throughout when it can no longer play.
 //
 // Parameters:
-//   - detail: the detail's state, which shows one of them.
+//   - open: the detail's state, which shows one of them.
 //   - at: the row's place.
 //   - number: what the # column shows.
 //   - raw: the current queue item, without a station's stream title in its title, or the zero
@@ -109,7 +109,7 @@ func builtinRow(open *openPlaylist, at int, number string, raw *playback.Item) t
 // as in 128 tracks · 12 albums, or the plays, as in 1,204 plays.
 //
 // Parameters:
-//   - detail: the detail's state.
+//   - open: the detail's state.
 //
 // Returns:
 //   - string: the meta row, or "" while nothing has loaded.
@@ -144,10 +144,10 @@ func builtinMeta(open *openPlaylist) string {
 // builtinEmptyCopy returns the one row of Favorites or Recently played while it holds nothing.
 //
 // Parameters:
-//   - detail: the detail's state, which shows one of them.
+//   - open: the detail's state, which shows one of them.
 //
 // Returns:
-//   - string: noFavoritesCopy or noPlaysCopy.
+//   - string: No favorites yet or No plays yet.
 func builtinEmptyCopy(open *openPlaylist) string {
 	if open.builtin() == library.RecentRef {
 		return noPlaysCopy

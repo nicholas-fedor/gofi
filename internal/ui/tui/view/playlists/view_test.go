@@ -44,7 +44,7 @@ func boardLook(pal *style.Palette, source string) *Look {
 }
 
 // drawPanel draws the view in a canvas the size of the full layout's main panel, with the panel
-// at its top left, in the playback state of the YouTube boards.
+// at its top left. It draws in the playback state of the YouTube boards.
 func drawPanel(t *testing.T, s *State, look *Look) (*canvas.Canvas, style.Panel, bool) {
 	t.Helper()
 

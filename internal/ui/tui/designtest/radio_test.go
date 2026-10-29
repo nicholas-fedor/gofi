@@ -14,8 +14,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
-// TestRadioStations covers the Radio board's stations: nine, Groove Salad streaming from the
-// board's stream, Radio Paradise's bitrate varying, and the panel they show in.
+// TestRadioStations covers the Radio board's nine stations and the panel they show in. Groove
+// Salad streams from the board's stream, and Radio Paradise's bitrate varies.
 func TestRadioStations(t *testing.T) {
 	t.Parallel()
 

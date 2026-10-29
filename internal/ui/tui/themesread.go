@@ -63,10 +63,10 @@ func (m *Model) knowsTheme(name string) bool {
 	return err == nil
 }
 
-// landThemes takes in the themes the themes directory keeps, read again for a pick: the TUI
-// paints with the new ones and the Settings view lists them, and the pick is taken in unless the
-// settings changed again meanwhile. A pick whose theme is still unknown paints with the gofi
-// theme, as at start. A theme that did not load is logged.
+// landThemes takes in the themes the themes directory keeps, read again for a pick. The TUI paints
+// with the new ones, and the Settings view lists them. The pick is taken in unless the settings
+// changed again meanwhile. A pick whose theme is still unknown paints with the gofi theme, as at
+// start. A theme that did not load is logged.
 //
 // Parameters:
 //   - msg: the themes.

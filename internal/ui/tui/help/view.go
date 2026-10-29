@@ -29,10 +29,11 @@ var (
 )
 
 // Draw dims everything on the canvas and draws the help overlay over it, centered in area.
-// The groups fill as many columns as fit the area's width: spaced as on the 120x36 board when
-// there is room, packed closer when there is not, and stacked in fewer columns when even that is
-// too wide. The footer wraps between the parts of its mouse line. An area too short for every row
-// leaves out the overlay's blank rows first, then its lowest keys, and keeps the footer.
+// The groups fill as many columns as fit the area's width. They are spaced as on the 120x36
+// board when there is room and packed closer when there is not. When even that is too wide, they
+// stack in fewer columns. The footer wraps between the parts of its mouse line. An area too short
+// for every row leaves out the overlay's blank rows first, then its lowest keys. It keeps the
+// footer.
 //
 // Parameters:
 //   - cv: the canvas to draw on, holding the screen under the overlay.
@@ -45,7 +46,7 @@ func Draw(cv *canvas.Canvas, area *layout.Rect, groups []Group, pal *style.Palet
 	dialog.DrawFitted(cv, area, &box{groups: groups, placed: arrangement{}}, pal)
 }
 
-// Draw draws the overlay's box, centered in area, as [Draw] describes it, and marks it as a
+// Draw draws the overlay's box centered in area, as [Draw] describes it. It marks the box as a
 // dialog's box.
 //
 // Parameters:
@@ -103,8 +104,8 @@ func (h *box) Gaps() []int {
 	return []int{footerTop - 1, topRows, topRows + headRows}
 }
 
-// drawColumn draws the groups of one column: each heading, then its keys and what they do,
-// cut to the column's area.
+// drawColumn draws the groups of one column, cut to the column's area: each heading, then its
+// keys and what they do.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -171,10 +172,10 @@ func drawFooter(cv *canvas.Canvas, placed *arrangement, top int, pal *style.Pale
 // board shows it. Text in any theme color turns to the dim color, and the highlighted
 // backgrounds of the cursor row and accent controls turn to surface-alt. The plain backgrounds
 // keep their colors, and so do colors from outside the theme, such as cover art. A theme color
-// can be nil, the terminal's default, so text in the Terminal theme's default foreground dims
-// too. Under a theme without a default color, a nil foreground stays as it is. The art
-// placeholder and the note drawn on it keep their background, even under a theme whose art
-// placeholder shares the cursor row's color, as the Terminal theme's bright black does.
+// can be nil, which is the terminal's default. So text in the Terminal theme's default foreground
+// dims too. Under a theme without a default color, a nil foreground stays as it is. The art
+// placeholder and the note drawn on it keep their background. They keep it even under a theme
+// whose art placeholder shares the cursor row's color, as the Terminal theme's bright black does.
 //
 // Parameters:
 //   - pal: the styles of the theme.

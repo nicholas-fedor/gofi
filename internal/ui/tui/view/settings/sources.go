@@ -25,9 +25,9 @@ const (
 	sourceStatusInset = 27
 )
 
-// sourcesLines returns the lines of the Sources section: the button that opens the Sources view,
-// and each source with its kind, its status as its card shows it, and whether it is in search,
-// which the arrows and enter change through the Sources view's admin.
+// sourcesLines returns the lines of the Sources section. The button that opens the Sources view
+// comes first. Each source follows with its kind, its status as its card shows it, and whether it
+// is in search. The arrows and enter change the search through the Sources view's admin.
 //
 // Returns:
 //   - []paneLine: the lines.

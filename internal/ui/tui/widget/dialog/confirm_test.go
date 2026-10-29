@@ -34,9 +34,11 @@ func confirmCanvas(t *testing.T, ask *Confirm, width, height int) *canvas.Canvas
 	return cv
 }
 
-// TestDrawConfirm covers a dialog in the middle of its area, at least MinWidth wide: the title in
-// its top border, the text three cells in, and the buttons at the bottom right, with the primary
-// one ending three cells before the border, each taking clicks with its tag.
+// TestDrawConfirm covers a dialog in the middle of its area, at least MinWidth wide:
+//   - the title in its top border.
+//   - the text three cells in.
+//   - the buttons at the bottom right, with the primary one ending three cells before the border.
+//   - each button taking clicks with its tag.
 func TestDrawConfirm(t *testing.T) {
 	t.Parallel()
 

@@ -3,10 +3,10 @@
 
 package canvas
 
-// PasteRows copies rows of src onto the canvas, closing up the rows it leaves out: src's row
-// rows[i] lands on row at+i, across the columns from col for width cells, at the same columns
-// as in src. The zones of src that lie in the copied rows move with them, clipped to the
-// columns, so a zone loses the rows left out of it. Cells outside the canvas are ignored.
+// PasteRows copies rows of src onto the canvas and closes up the rows it leaves out. Row
+// rows[i] of src lands on row at+i. It covers width cells from col, at the same columns as in
+// src. The zones of src that lie in the copied rows move with them, clipped to the columns. A
+// zone loses the rows left out of it. Cells outside the canvas are ignored.
 //
 // Parameters:
 //   - src: the canvas to copy from, as wide as this one.
@@ -41,7 +41,7 @@ func (c *Canvas) PasteRows(src *Canvas, rows []int, col, width, at int) {
 }
 
 // landed returns where the copied rows of a zone land: the row the first of them lands on and
-// how many there are, which land one below another, since the rows are copied top down.
+// how many there are. They land one below another, since the rows are copied top down.
 //
 // Parameters:
 //   - zone: the zone of the source canvas.

@@ -21,9 +21,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
-// board returns the dialog its board shows: the server's address and user filled in, the
-// twelve characters of the password typed with the focus on it, and a test that connected to
-// Navidrome 0.58 with 2,104 albums.
+// board returns the dialog its board shows. The server's address and user are filled in, and the
+// twelve characters of the password are typed with the focus on it. A test connected to Navidrome
+// 0.58 with 2,104 albums.
 func board(t *testing.T) *Dialog {
 	t.Helper()
 
@@ -39,9 +39,9 @@ func board(t *testing.T) *Dialog {
 	return d
 }
 
-// TestDraw covers the dialog drawn alone in the middle of the rows above the player matching its
-// board cell for cell, the password masked and the Password field in the focus colors, with Add
-// source in the accent fill.
+// TestDraw covers the dialog drawn alone in the middle of the rows above the player, matching its
+// board cell for cell. The password is masked and the Password field is in the focus colors. Add
+// source is in the accent fill.
 func TestDraw(t *testing.T) {
 	t.Parallel()
 
@@ -86,9 +86,9 @@ func TestLoginStatus(t *testing.T) {
 	assert.Equal(t, form.Status{Text: "The server URL starts with http:// or https://", Tone: form.ToneFailed}, failed)
 }
 
-// TestPlainWarning covers the dim warning under the Server URL field: shown for plain http to a
-// public name or address once the field loses focus, the field's line in its place while it has
-// focus, and nothing for https, a private address or a local name.
+// TestPlainWarning covers the dim warning under the Server URL field. It shows for plain http to
+// a public name or address once the field loses focus. While the field has focus, the field's
+// line shows in its place. Nothing shows for https, a private address or a local name.
 func TestPlainWarning(t *testing.T) {
 	t.Parallel()
 
@@ -159,8 +159,8 @@ func TestEditDrawUnchanged(t *testing.T) {
 	assert.NotContains(t, cv.Plain(), form.UnchangedCopy)
 }
 
-// TestRenameDraw covers SoundCloud's Edit dialog: titled Edit and the source's name, its Name
-// field alone, and Cancel and Save at the right with nothing at the left.
+// TestRenameDraw covers SoundCloud's Edit dialog. It is titled Edit and the source's name, with
+// its Name field alone. Cancel and Save show at the right with nothing at the left.
 func TestRenameDraw(t *testing.T) {
 	t.Parallel()
 

@@ -33,9 +33,9 @@ type Server struct {
 	User string
 }
 
-// readDetails reads what the cards show beyond the source list: the music folders, where
-// credentials are kept, the address and user of every server, and how every YouTube source signs
-// in, by key.
+// readDetails reads what the cards show beyond the source list. It reads the music folders and
+// where credentials are kept. It reads the address and user of every server and how every
+// YouTube source signs in, by key.
 //
 // Parameters:
 //   - ctx: bounds the reads.

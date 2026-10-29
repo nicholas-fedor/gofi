@@ -16,9 +16,9 @@ import (
 )
 
 // Input is a one-line text input of a flow dialog: its text, the cursor in it, and whether
-// it masks what it holds, as a password field does. It never logs or formats its text, and it
-// overwrites the text it drops, so a password typed into it does not linger in memory it
-// gave up.
+// it masks what it holds, as a password field does. It never logs or formats its text. It
+// overwrites the text it drops, so a password typed into it does not linger in memory it gave
+// up.
 type Input struct {
 	// runes holds the text.
 	runes []rune
@@ -53,8 +53,8 @@ func NewMaskedInput() Input {
 	return Input{runes: nil, cursor: 0, masked: true}
 }
 
-// CursorKey moves the cursor for one key press: left and right by a character, and home and end,
-// or ctrl+a and ctrl+e, to either end.
+// CursorKey moves the cursor for one key press. Left and right move it by a character. Home and
+// end, or ctrl+a and ctrl+e, move it to either end.
 //
 // Parameters:
 //   - key: the key press, as [tea.KeyPressMsg.String] names it.
@@ -78,8 +78,10 @@ func (f *Input) CursorKey(key string) bool {
 	return true
 }
 
-// Edit changes the text for one key press: backspace and delete remove a character, ctrl+u
-// removes everything before the cursor, and a key that types text inserts it.
+// Edit changes the text for one key press:
+//   - backspace and delete remove a character.
+//   - ctrl+u removes everything before the cursor.
+//   - a key that types text inserts it.
 //
 // Parameters:
 //   - key: the key press, as [tea.KeyPressMsg.String] names it.
@@ -121,7 +123,7 @@ func (f *Input) Empty() bool {
 }
 
 // Insert puts text at the cursor and moves the cursor after it. Control characters, such as
-// the line breaks of pasted text, become spaces, since the field holds one line.
+// the line breaks of pasted text, become spaces. The field holds one line.
 //
 // Parameters:
 //   - text: the text, typed or pasted.

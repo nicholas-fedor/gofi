@@ -19,7 +19,7 @@ import (
 )
 
 // googleInputs returns the inputs of a Google sign-in with a client the fake records and
-// replaces with its own, and cookies from browser, or none for "".
+// replaces with its own. The inputs take cookies from browser, or none for "".
 //
 // Parameters:
 //   - browser: the browser.
@@ -56,10 +56,10 @@ func started(t *testing.T, flow signin.Flow, err error) signin.Flow {
 	return flow
 }
 
-// TestYouTube covers the fake checking the boards' yt-dlp and browsers, adding sources with no
-// account, with cookies and with a Google sign-in against its Google, signing in again, editing
-// with and without a sign-in, reading the client ID, recording each call, a held wait ending with
-// its context, and the failures it is given.
+// TestYouTube covers the fake checking the boards' yt-dlp and browsers. It covers adding sources
+// with no account, with cookies and with a Google sign-in against its Google. It covers signing
+// in again, and editing with and without a sign-in. It covers reading the client ID and recording
+// each call. It also covers a held wait ending with its context, and the failures it is given.
 func TestYouTube(t *testing.T) {
 	t.Parallel()
 

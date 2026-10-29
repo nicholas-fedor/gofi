@@ -80,7 +80,7 @@ func boardListing(key string, length, at int, named []boardAlbum) []media.Album 
 	return albums
 }
 
-// mockSources returns n sources keyed s0, s1 and on, each browsing and searching through a mock with
+// mockSources returns n sources keyed s0, s1 and on. Each browses and searches through a mock with
 // no expectations, so switching or refreshing that calls a source fails the test.
 func mockSources(t *testing.T, n int) []source.Connection {
 	t.Helper()

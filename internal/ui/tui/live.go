@@ -13,11 +13,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
 )
 
-// follow hands a program what reaches the TUI from outside it while the program runs, each as
-// the model's message: the playback snapshots and the scrobbler's reports, which each program
-// subscribes to, and each change of the settings, each listing of the source registry and each
-// change made outside the TUI, which the model follows for its lifetime. It returns once ctx
-// ends, with every forwarding stopped.
+// follow hands a program what reaches the TUI from outside it while the program runs, each as the
+// model's message. Each program subscribes to the playback snapshots and the scrobbler's reports.
+// For its lifetime, the model follows each change of the settings, each listing of the source
+// registry and each change made outside the TUI. follow returns once ctx ends, with every
+// forwarding stopped.
 //
 // Parameters:
 //   - ctx: cancellation for the forwarding, which ends with the program.

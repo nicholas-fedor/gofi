@@ -29,8 +29,8 @@ const (
 
 // Run runs a model in a bubbletea program until it quits or ctx is canceled, which quits the
 // program as the model's detach message does. The program hears what the model follows from
-// outside it. It runs on gofi's own terminal, or on the terminal of a gofi that attached to gofi
-// serve, whose resizes it hears. On the way out it writes the model's farewell.
+// outside it. It runs on gofi's own terminal or on the terminal of a gofi that attached to gofi
+// serve. It hears that terminal's resizes. On the way out it writes the model's farewell.
 //
 // Parameters:
 //   - ctx: cancellation for the program and what it follows.
@@ -43,9 +43,9 @@ func Run(ctx context.Context, model Hosted, term *tty.Terminal) error {
 	return runProgram(ctx, model, term, nil)
 }
 
-// runProgram runs the model as [Run] does. With a router, the model's commands and what the program
-// follows go through it, so what lands after the program ends reaches the next program that runs
-// the model, and the program first takes what landed while none ran.
+// runProgram runs the model as [Run] does. With a router, the model's commands and what the
+// program follows go through it. So what lands after the program ends reaches the next program
+// that runs the model. The program first takes what landed while none ran.
 //
 // Parameters:
 //   - ctx: cancellation for the program and what it follows.
@@ -173,9 +173,9 @@ func forwardResizes(ctx context.Context, resized <-chan tty.Size, send func(tea.
 	}
 }
 
-// endOnDone quits the program gracefully once ctx is canceled, by sending the model's detach
-// message, and kills it when it has not quit after 2 seconds. It returns once the program has
-// ended.
+// endOnDone quits the program gracefully once ctx is canceled by sending the model's detach
+// message. It kills the program when it has not quit after 2 seconds. It returns once the
+// program has ended.
 //
 // Parameters:
 //   - ctx: the cancellation the program follows.
@@ -203,7 +203,7 @@ func endOnDone(ctx, running context.Context, send func(tea.Msg), detach tea.Msg,
 }
 
 // runError turns the program's exit error into the run's result. A killed program is the normal
-// quit path, unless bubbletea killed it after recovering from a panic, which fails the run.
+// quit path. A kill bubbletea makes after recovering from a panic fails the run.
 //
 // Parameters:
 //   - err: the error [tea.Program.Run] returned, or nil.

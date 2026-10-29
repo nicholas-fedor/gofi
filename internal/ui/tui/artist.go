@@ -14,9 +14,9 @@ import (
 	settingsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/settings"
 )
 
-// openArtist shows an artist's albums: it makes the artist's source active, opens the Albums tab
-// filtered to the artist and asks for the first pages. The Search view closes without stopping,
-// so esc can go back to its results.
+// openArtist shows an artist's albums. It makes the artist's source active and opens the Albums tab
+// filtered to the artist. Then it asks for the first pages. The Search view closes without
+// stopping, so esc can go back to its results.
 //
 // Parameters:
 //   - artist: the artist, whose Source names the source to list and whose Ref filters it.
@@ -60,11 +60,12 @@ func (m *Model) leaveArtist() tea.Cmd {
 	return m.view.albums.Load()
 }
 
-// crumbsOf returns the breadcrumb after the app name: the open view, then the artist while the
-// Albums tab lists one artist's albums, then the album or the playlist while its detail shows, or
-// Browse while it shows in the Radio view. The Artists view ends it with the artist under its cursor. The Search,
-// Now playing and Settings views name themselves while they show in the open view's place,
-// Settings with the section under its list's cursor, and so does the first run.
+// crumbsOf returns the breadcrumb after the app name. It starts with the open view. The artist
+// follows while the Albums tab lists one artist's albums. The album or the playlist follows while
+// its detail shows, or Browse while it shows in the Radio view. The Artists view ends it with the
+// artist under its cursor. The Search, Now playing and Settings views name themselves while they
+// show in the open view's place, and so does the first run. Settings adds the section under its
+// list's cursor.
 //
 // Parameters:
 //   - vw: the TUI state.

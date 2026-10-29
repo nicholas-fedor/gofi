@@ -22,9 +22,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
-// TestPasteStart covers Add source starting the sign-in once: the app reaches the adder as typed,
-// a second press while the start runs starts nothing, and the started sign-in shows the wait with
-// the address field in focus and the fields kept.
+// TestPasteStart covers Add source starting the sign-in once. The app reaches the adder as typed.
+// A second press while the start runs starts nothing. The started sign-in shows the wait with the
+// address field in focus and the fields kept.
 func TestPasteStart(t *testing.T) {
 	t.Parallel()
 
@@ -47,9 +47,9 @@ func TestPasteStart(t *testing.T) {
 	assert.Equal(t, []string{"start " + soundcloudtest.ClientID}, adder.Called())
 }
 
-// TestPasteWins covers the race of the wait and the paste: with the wait for the browser
-// running, a pasted address approves the sign-in and reads Adding…, the wait then ends at once
-// without trading the code again, the source is added once, and the dialog closes.
+// TestPasteWins covers the race of the wait and the paste. With the wait for the browser running,
+// a pasted address reads Adding… and approves the sign-in. The wait then ends at once without
+// trading the code again. The source is added once, and the dialog closes.
 func TestPasteWins(t *testing.T) {
 	t.Parallel()
 
@@ -148,9 +148,9 @@ func TestNoListener(t *testing.T) {
 	assert.True(t, closed, "the paste signs in without the listener")
 }
 
-// TestPasteCancelCloses covers every way the dialog closes stopping the listener: Cancel and esc
-// release the dialog, whose sign-in stops listening, and a start that lands after its dialog
-// closed stops listening at once.
+// TestPasteCancelCloses covers every way the dialog closes stopping the listener. Cancel and esc
+// release the dialog, whose sign-in stops listening. A start that lands after its dialog closed
+// stops listening at once.
 func TestPasteCancelCloses(t *testing.T) {
 	t.Parallel()
 
@@ -201,8 +201,7 @@ func TestStopStrayStart(t *testing.T) {
 }
 
 // TestPasteRefused covers the pastes the wait refuses in place: an empty field, an address that
-// is not the redirect address, and one of another sign-in, each saying why while the wait goes
-// on.
+// is not the redirect address, and one of another sign-in. Each says why while the wait goes on.
 func TestPasteRefused(t *testing.T) {
 	t.Parallel()
 
@@ -236,8 +235,8 @@ func TestPasteRefused(t *testing.T) {
 	assert.Equal(t, form.Status{Text: signindialog.WaitingCopy, Tone: form.ToneBusy}, d.status, "an edit clears the failure")
 }
 
-// TestPasteSignInStops covers a sign-in the user refuses: the dialog goes back to the form with
-// the fields kept and the focus on Add source, says why with a status line, and stops listening.
+// TestPasteSignInStops covers a sign-in the user refuses. The dialog goes back to the form with
+// the fields kept and the focus on Add source. It says why with a status line and stops listening.
 func TestPasteSignInStops(t *testing.T) {
 	t.Parallel()
 
@@ -258,7 +257,8 @@ func TestPasteSignInStops(t *testing.T) {
 }
 
 // TestFailure covers the status lines of the failures SoundCloud's dialogs word themselves, and
-// the rest as [status.Failed] words them, and the host the wait names of a redirect address.
+// of the rest as [status.Failed] words them. It also covers the host the wait names of a redirect
+// address.
 func TestFailure(t *testing.T) {
 	t.Parallel()
 
@@ -288,10 +288,10 @@ func TestFailure(t *testing.T) {
 	assert.Equal(t, "::bad", redirectHost("::bad"))
 }
 
-// TestPasteSignInAgain covers signing in to a source again: the dialog opens on the wait,
-// reading Connecting… until the sign-in starts with the app the source keeps, and the approval
-// keeps it for the source and closes the dialog. A start that fails says why, and a sign-in
-// again that fails keeps its wait.
+// TestPasteSignInAgain covers signing in to a source again. The dialog opens on the wait, reading
+// Connecting… until the sign-in starts with the app the source keeps. The approval keeps the new
+// sign-in for the source and closes the dialog. A start that fails says why, and a sign-in again
+// that fails keeps its wait.
 func TestPasteSignInAgain(t *testing.T) {
 	t.Parallel()
 

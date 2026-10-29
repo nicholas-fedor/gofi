@@ -47,10 +47,10 @@ func (id ID) RGBA() (r, g, b, a uint32) {
 }
 
 // Upload returns the sequences that send a picture to the terminal as a kitty graphics image
-// under an ID, with a virtual placement over cols by rows cells that the ID's placeholders
-// show. The terminal scales the picture to the cells, so a picture already their size in pixels
-// shows at the terminal's own resolution. Inside tmux each chunk passes through to the terminal
-// tmux runs in. The terminal answers only an upload that fails.
+// under an ID. The image gets a virtual placement over cols by rows cells, which the ID's
+// placeholders show. The terminal scales the picture to the cells, so a picture already their
+// size in pixels shows at the terminal's own resolution. Inside tmux each chunk passes through to
+// the terminal tmux runs in. The terminal answers only an upload that fails.
 //
 // Parameters:
 //   - id: the image's ID.
@@ -105,9 +105,9 @@ func Delete(id ID, term Terminal) string {
 	return seq
 }
 
-// Placeholder returns the text of one cell of a kitty graphics image's placeholders: the
-// placeholder character with diacritics for the cell's row and column in the image, both on
-// every cell, so a cell the screen redraws alone still shows its part.
+// Placeholder returns the text of one cell of a kitty graphics image's placeholders. It is the
+// placeholder character with diacritics for the cell's row and column in the image. Every cell
+// carries both, so a cell the screen redraws alone still shows its part.
 //
 // Parameters:
 //   - row: the cell's row in the image, from 0.

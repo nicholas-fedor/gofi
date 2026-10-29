@@ -12,8 +12,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 )
 
-// TestFocusRing covers tab and down moving to the next control, shift+tab and up to the one
-// before, both wrapping round, and other keys moving nothing.
+// TestFocusRing covers the focus keys:
+//   - tab and down move to the next control.
+//   - shift+tab and up move to the one before.
+//   - both wrap round.
+//   - other keys move nothing.
 func TestFocusRing(t *testing.T) {
 	t.Parallel()
 

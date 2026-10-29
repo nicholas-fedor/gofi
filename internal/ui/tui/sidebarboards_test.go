@@ -19,8 +19,8 @@ const (
 )
 
 // withCounts returns a copy of a sidebar's sources each showing the count counts holds for it by
-// its key, and no count when counts holds none, as the sidebar shows the counts of the kind the
-// open view counts.
+// its key. A source shows no count when counts holds none for it. The sidebar shows the counts of
+// the kind the open view counts.
 //
 // Parameters:
 //   - entries: the sources.

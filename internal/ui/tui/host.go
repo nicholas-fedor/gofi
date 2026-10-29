@@ -10,11 +10,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/program"
 )
 
-// NewHost returns the host of gofi serve's TUI, which runs the TUI on each terminal that
-// attaches, one at a time. While ui.resume is on, the TUI opens as it was left: the same model
-// runs on each terminal, which forgets only what belonged to the terminal before, such as the
-// covers uploaded to it. With ui.resume off, each attach starts a TUI afresh. A terminal that
-// attaches while another shows the TUI takes it over.
+// NewHost returns the host of gofi serve's TUI, which runs the TUI on each terminal that attaches,
+// one at a time. While ui.resume is on, the TUI opens as it was left. The same model runs on each
+// terminal and forgets only what belonged to the terminal before, such as the covers uploaded to
+// it. With ui.resume off, each attach starts a TUI afresh. A terminal that attaches while another
+// shows the TUI takes it over.
 //
 // Parameters:
 //   - ctx: gofi serve's lifetime, which the kept model lives within.

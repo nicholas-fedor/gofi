@@ -38,8 +38,8 @@ func (s *State) askTracks() tea.Cmd {
 // under the artist pick's context.
 //
 // Returns:
-//   - tea.Cmd: one command per missing page, or nil when nothing is picked, the listing is from an
-//     older generation or none is missing.
+//   - tea.Cmd: one command per missing page. It is nil when nothing is picked or none is
+//     missing, and when the listing is from an older generation.
 func (s *State) loadAlbums() tea.Cmd {
 	if s.artist.ref == "" {
 		return nil
@@ -54,15 +54,15 @@ func (s *State) loadAlbums() tea.Cmd {
 // generation the listing belongs to.
 //
 // Returns:
-//   - tea.Cmd: one command per missing page, or nil when the source cannot list its artists,
-//     the listing is from an older generation or none is missing.
+//   - tea.Cmd: one command per missing page. It is nil when the source cannot list its artists
+//     or none is missing, and when the listing is from an older generation.
 func (s *State) loadArtists() tea.Cmd {
 	ctx, gen := s.deps.Lineup.Generation()
 
 	return s.artists.Load(ctx, gen)
 }
 
-// pickAlbum picks the album under the album cursor, once it has loaded, and asks for its
+// pickAlbum picks the album under the album cursor once it has loaded, and asks for its
 // tracks. A new pick empties the Tracks column and cancels the requests of the one before it.
 // The pick's requests derive from the artist pick's, so a new artist cancels them too.
 //
@@ -88,7 +88,7 @@ func (s *State) pickAlbum() tea.Cmd {
 	return s.askTracks()
 }
 
-// pickArtist picks the artist under the artist cursor, once it has loaded, and asks for the
+// pickArtist picks the artist under the artist cursor once it has loaded, and asks for the
 // first pages of its albums. A new pick empties the Albums and Tracks columns and cancels the
 // requests of the one before it.
 //
@@ -165,7 +165,7 @@ func artistPager(lister source.ArtistBrowser) list.Pager[media.Artist] {
 }
 
 // pickKey returns the key the Albums column's listing carries: the source's key and the artist
-// pick, so a page asked for an earlier pick, even of the same artist, is dropped.
+// pick. A page asked for an earlier pick is dropped, even one of the same artist.
 //
 // Parameters:
 //   - key: the key of the listed source.

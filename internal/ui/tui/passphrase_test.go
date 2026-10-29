@@ -43,9 +43,9 @@ func typedInput(t *testing.T, lines ...string) *os.File {
 	return read
 }
 
-// TestPassphrasePromptRun covers the prompt asking again after each failure of the passphrase,
-// naming it, until the file opens, giving up after promptAttempts tries, and ending at once on
-// any other failure. The answers reach only the keeper, never the terminal.
+// TestPassphrasePromptRun covers the prompt asking again after each failure of the passphrase until
+// the file opens. It names each failure. It gives up after 3 tries and ends at once on any other
+// failure. The answers reach only the keeper, never the terminal.
 func TestPassphrasePromptRun(t *testing.T) {
 	t.Parallel()
 

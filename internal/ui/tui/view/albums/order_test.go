@@ -12,10 +12,12 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 )
 
-// TestOrders covers the order a listing uses: the chosen order where the source offers it and
-// recently added where it does not, recently added alone for a source that names no orders, and
-// a copy of the orders offered. The artist order the Artists view lists in is the one the view
-// uses for an artist's albums.
+// TestOrders covers the order a listing uses:
+//   - the chosen order where the source offers it, and recently added where it does not.
+//   - recently added alone for a source that names no orders.
+//   - a copy of the orders offered.
+//
+// The artist order the Artists view lists in is the one the view uses for an artist's albums.
 func TestOrders(t *testing.T) {
 	t.Parallel()
 

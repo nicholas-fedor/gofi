@@ -28,8 +28,8 @@ const (
 	boardPanelRows = 43
 )
 
-// upNextCanvas draws the Up next panel alone on a canvas as wide as it, from the canvas's
-// second row down, as the full layout places it below the header.
+// upNextCanvas draws the Up next panel alone on a canvas as wide as it. The panel starts from the
+// canvas's second row down, as the full layout places it below the header.
 func upNextCanvas(t *testing.T, height int, st *playback.State) *canvas.Canvas {
 	t.Helper()
 
@@ -42,9 +42,10 @@ func upNextCanvas(t *testing.T, height int, st *playback.State) *canvas.Canvas {
 	return cv
 }
 
-// TestUpNextPanel covers the panel of the 200x50 board: the count and length of the entries
-// after the current one in the top border, the whole queue with the current entry marked, and
-// blank rows below the last entry.
+// TestUpNextPanel covers the panel of the 200x50 board:
+//   - the count and length of the entries after the current one, in the top border.
+//   - the whole queue, with the current entry marked.
+//   - blank rows below the last entry.
 func TestUpNextPanel(t *testing.T) {
 	t.Parallel()
 
@@ -98,10 +99,12 @@ func TestUpNextPanelScrolls(t *testing.T) {
 	assert.Equal(t, "│   Track 34                      3:00 │", rows[10])
 }
 
-// TestUpNextScroll covers the wheel scrolling the panel a row a step from where it follows the
-// current entry, no further than the queue's first and last entries, a key that is no step
-// leaving it, the panel drawing the scrolled entries, and the panel following the current entry
-// again once another one plays.
+// TestUpNextScroll covers the wheel scrolling the panel:
+//   - a row a step from where it follows the current entry.
+//   - no further than the queue's first and last entries.
+//   - a key that is no step leaves it.
+//   - the panel draws the scrolled entries.
+//   - the panel follows the current entry again once another one plays.
 func TestUpNextScroll(t *testing.T) {
 	t.Parallel()
 
@@ -170,9 +173,11 @@ func TestUpNextPanelZones(t *testing.T) {
 	assert.False(t, ok, "below the last entry")
 }
 
-// TestUpNextFirst covers the first entry the panel shows: the top of a queue that fits, five
-// played entries above the current one, the end of the queue staying at the bottom, and the
-// top of a queue with nothing current.
+// TestUpNextFirst covers the first entry the panel shows:
+//   - the top of a queue that fits.
+//   - five played entries above the current one.
+//   - the end of the queue staying at the bottom.
+//   - the top of a queue with nothing current.
 func TestUpNextFirst(t *testing.T) {
 	t.Parallel()
 
@@ -197,9 +202,11 @@ func TestUpNextFirst(t *testing.T) {
 	}
 }
 
-// TestUpNextColors covers the panel's styles from the 200x50 board: the muted title and dim
-// count in the unfocused border, played entries dim, the current one in the playing color with
-// its marker, and the entries after it in the body text with muted lengths.
+// TestUpNextColors covers the panel's styles from the 200x50 board:
+//   - the muted title and dim count in the unfocused border.
+//   - played entries dim.
+//   - the current one in the playing color, with its marker.
+//   - the entries after it in the body text, with muted lengths.
 func TestUpNextColors(t *testing.T) {
 	t.Parallel()
 
@@ -235,8 +242,11 @@ func TestUpNextColors(t *testing.T) {
 }
 
 // TestUpNextReveal covers the panel scrolling as little as it takes to show an entry, such as the
-// one under its cursor: an entry in view leaves the scroll as it is, one below it puts it on the
-// last row, one above it on the first, and the scroll lasts while the current entry stays.
+// one under its cursor:
+//   - an entry in view leaves the scroll as it is.
+//   - an entry below the view goes on the last row.
+//   - an entry above the view goes on the first row.
+//   - the scroll lasts while the current entry stays.
 func TestUpNextReveal(t *testing.T) {
 	t.Parallel()
 

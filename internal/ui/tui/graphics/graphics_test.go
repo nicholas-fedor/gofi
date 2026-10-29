@@ -46,8 +46,8 @@ func TestModeString(t *testing.T) {
 	assert.Equal(t, "auto", Mode(0).String())
 }
 
-// TestProtocolString covers each protocol's name, and the zero protocol naming blocks, which it
-// draws as.
+// TestProtocolString covers each protocol's name. The zero protocol names blocks, which it draws
+// as.
 func TestProtocolString(t *testing.T) {
 	t.Parallel()
 

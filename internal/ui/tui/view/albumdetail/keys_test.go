@@ -29,8 +29,10 @@ func shiftA() tea.KeyPressMsg {
 	return tea.KeyPressMsg{Code: 'a', ShiftedCode: 'A', Mod: tea.ModShift, Text: "A"}
 }
 
-// TestKeyActs covers enter playing the album from the cursor's track, a adding that track, and A
-// adding the whole album, typed or reported as shift+a.
+// TestKeyActs covers the acting keys:
+//   - enter plays the album from the cursor's track.
+//   - a adds that track.
+//   - A adds the whole album, typed or reported as shift+a.
 func TestKeyActs(t *testing.T) {
 	t.Parallel()
 

@@ -56,8 +56,8 @@ func detailTitles(r *listsRig) []string {
 }
 
 // TestNewPlaylist covers n on the list of gofi's own playlists and enter on the row that creates
-// one, which open the New playlist dialog over the panel: an empty name is refused, a name taken
-// says so, and a new name creates the playlist, which the list shows.
+// one. Both open the New playlist dialog over the panel. An empty name is refused, and a name taken
+// says so. A new name creates the playlist, which the list shows.
 func TestNewPlaylist(t *testing.T) {
 	t.Parallel()
 
@@ -95,9 +95,9 @@ func TestNewPlaylist(t *testing.T) {
 	assert.Contains(t, plainFrame(r.m), "Trip Hop")
 }
 
-// TestRenameDeletePlaylist covers e and x on the list of gofi's own playlists: Rename playlist
-// opens on the playlist's name, Delete asks with its count and length first, and Favorites keeps
-// its name and stays.
+// TestRenameDeletePlaylist covers e and x on the list of gofi's own playlists. Rename playlist
+// opens on the playlist's name. Delete asks with its count and length first. Favorites keeps its
+// name and stays.
 func TestRenameDeletePlaylist(t *testing.T) {
 	t.Parallel()
 
@@ -135,9 +135,9 @@ func TestRenameDeletePlaylist(t *testing.T) {
 	assert.NotContains(t, plainFrame(r.m), "Late Night 2")
 }
 
-// TestEditOwnPlaylist covers the keys of a gofi playlist's detail: J and K move the entry under
-// the cursor down and up with the cursor, x removes it at once, e renames the playlist, and X
-// asks before deleting it, which closes the detail.
+// TestEditOwnPlaylist covers the keys of a gofi playlist's detail. J and K move the entry under the
+// cursor down and up with the cursor. x removes it at once. e renames the playlist. X asks before
+// deleting it, which closes the detail.
 func TestEditOwnPlaylist(t *testing.T) {
 	t.Parallel()
 
@@ -178,7 +178,7 @@ func TestEditOwnPlaylist(t *testing.T) {
 }
 
 // TestEditFails covers a change to gofi's own playlists that does not go through, which a toast
-// reports, and wrapped, which leaves no error as none.
+// reports. It also covers wrapped, which leaves no error as none.
 func TestEditFails(t *testing.T) {
 	t.Parallel()
 

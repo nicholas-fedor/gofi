@@ -29,7 +29,7 @@ type Directory interface {
 	Languages(ctx context.Context) ([]directory.Count, error)
 }
 
-// Noter remembers the radio-browser.info ID of a station played straight from Browse, so its
+// Noter remembers the radio-browser.info ID of a station played straight from Browse. So its
 // start tells the directory, as the start of a station added from there does.
 type Noter interface {
 	// Note remembers the ID of the station a stream URL plays.
@@ -107,8 +107,8 @@ type State struct {
 //
 // Parameters:
 //   - ctx: the context every request of Browse derives from.
-//   - deps: the directory, what notes the plays and adds the stations, the controller that plays
-//     them, and how its work and calls run.
+//   - deps: the directory and what notes the plays and adds the stations. It also holds the
+//     controller that plays them and how its work and calls run.
 //
 // Returns:
 //   - *State: the state, which asks nothing until it opens.
@@ -189,7 +189,8 @@ func (s *State) halt() {
 	}
 }
 
-// move moves the cursor for a list key, keeps it in view, and asks for the stations it reaches.
+// move moves the cursor for a list key and keeps it in view. It asks for the stations the cursor
+// reaches.
 //
 // Parameters:
 //   - key: the list key.
@@ -215,8 +216,8 @@ func (s *State) point(index int) tea.Cmd {
 	return s.fetch()
 }
 
-// restart starts a new query for the search text and the filters: it ends the requests of the
-// last one, empties the list and asks for its first stations.
+// restart starts a new query for the search text and the filters. It ends the requests of the
+// last one and empties the list. Then it asks for the new query's first stations.
 //
 // Returns:
 //   - tea.Cmd: the commands for the first pages.

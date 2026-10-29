@@ -113,8 +113,9 @@ func RadioStations() []stations.Station {
 	return all
 }
 
-// RadioDecoder returns what the Radio board says decodes a stream of a codec: gofi decodes MP3,
-// FLAC and Vorbis itself, ffmpeg decodes AAC, and HLS needs the ffmpeg the board's machine lacks.
+// RadioDecoder returns what the Radio board says decodes a stream of a codec. The board has gofi
+// decode MP3, FLAC and Vorbis itself and ffmpeg decode AAC. HLS needs the ffmpeg the board's
+// machine lacks.
 //
 // Parameters:
 //   - codec: the codec, as [RadioStations] labels it.

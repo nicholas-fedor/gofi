@@ -18,7 +18,7 @@ type Player[T any] interface {
 	Play(ctx context.Context, items []T, start int) error
 }
 
-// RowZone is a track row of a detail. A click selects it, a double-click plays from it, and the
+// RowZone is a track row of a detail. A click selects it and a double-click plays from it. The
 // wheel moves the cursor.
 type RowZone struct {
 	// Index is the track's place in the list.

@@ -145,8 +145,10 @@ func newFakeSetup() *fakeSetup {
 	}
 }
 
-// welcomeBoard returns the Welcome dialog the first run board shows: ~/Music counted at 8,412
-// audio files, gofi's theme following the terminal, which is dark, and the folder in focus.
+// welcomeBoard returns the Welcome dialog the first run board shows:
+//   - ~/Music counted at 8,412 audio files.
+//   - gofi's theme following the terminal, which is dark.
+//   - the folder in focus.
 func welcomeBoard(t *testing.T) *welcomedialog.Dialog {
 	t.Helper()
 

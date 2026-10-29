@@ -27,8 +27,9 @@ func (s *State) Artist() Artist {
 }
 
 // ArtistOrder returns the order one artist's albums list in on the active source, as the view
-// lists them while its artist filter is set: the order chosen for an artist's albums when the
-// source offers it, and recently added otherwise. The Artists view lists its albums in it too.
+// lists them while its artist filter is set. It is the order chosen for an artist's albums when
+// the source offers it, and recently added otherwise. The Artists view lists its albums in it
+// too.
 //
 // Returns:
 //   - media.AlbumSort: the order.
@@ -116,8 +117,8 @@ func (s *State) Orders() []media.AlbumSort {
 	return slices.Clone(s.order.offered)
 }
 
-// Shown returns the albums of the cards the grid shows in a panel, as Draw lays them out, for the
-// covers to load. A card whose album is still loading has none yet.
+// Shown returns the albums of the cards the grid shows in a panel as Draw lays them out. The
+// covers load for them. A card whose album is still loading has none yet.
 //
 // Parameters:
 //   - width: the width of the panel, including its border.

@@ -15,9 +15,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 )
 
-// TestRadioCells covers the bitrate column without a thousands separator, the stream format of
-// the NOW STREAMING block from a station's stored details, with the codec cased as the board
-// shows it, and the decoder texts.
+// TestRadioCells covers the text of the station cells:
+//   - the bitrate column, without a thousands separator.
+//   - the stream format of the NOW STREAMING block from a station's stored details, with the
+//     codec cased as the board shows it.
+//   - the decoder texts.
 func TestRadioCells(t *testing.T) {
 	t.Parallel()
 
@@ -65,8 +67,10 @@ func TestRadioCells(t *testing.T) {
 	}
 }
 
-// TestRadioStyles covers the playing station's name taking the playing color, the other
-// columns staying muted or dim, and the cursor row taking the selection colors throughout.
+// TestRadioStyles covers the styles of the station rows:
+//   - the playing station's name takes the playing color.
+//   - the other columns stay muted or dim.
+//   - the cursor row takes the selection colors throughout.
 func TestRadioStyles(t *testing.T) {
 	t.Parallel()
 

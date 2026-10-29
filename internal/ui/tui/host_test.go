@@ -85,7 +85,7 @@ func (s *hostedScreen) pump(ptmx *os.File) {
 	}
 }
 
-// waitDrawn waits until the TUI has drawn text, failing the test after screenTimeout.
+// waitDrawn waits until the TUI has drawn text, failing the test after 10 seconds.
 func (s *hostedScreen) waitDrawn(t *testing.T, text string) {
 	t.Helper()
 
@@ -97,8 +97,8 @@ func (s *hostedScreen) waitDrawn(t *testing.T, text string) {
 	}, screenTimeout, 10*time.Millisecond, "the TUI draws %q", text)
 }
 
-// TestHostAttach covers a TUI on an attached terminal: it starts there, a second terminal takes
-// it over, which ends the first with tty.ErrReplaced, and canceling the second ends it cleanly.
+// TestHostAttach covers a TUI on an attached terminal. It starts there, and a second terminal takes
+// it over, which ends the first with tty.ErrReplaced. Canceling the second ends it cleanly.
 func TestHostAttach(t *testing.T) {
 	t.Parallel()
 

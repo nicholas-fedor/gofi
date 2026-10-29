@@ -11,8 +11,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 )
 
-// RemoveDialog asks before a station is removed, drawn as the Sources view's remove dialog is:
-// the station's name in its title, its stream URL, and Cancel beside Remove.
+// RemoveDialog asks before a station is removed. It is drawn as the Sources view's remove dialog
+// is: the station's name in its title, its stream URL, and Cancel beside Remove.
 //
 // A RemoveDialog holds no lock, so only the update loop may use it.
 type RemoveDialog struct {

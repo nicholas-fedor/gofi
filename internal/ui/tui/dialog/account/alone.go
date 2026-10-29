@@ -23,8 +23,8 @@ import (
 const tickEvery = time.Second
 
 // alone reports whether the shown method's code shows alone, under the line that names the page
-// to enter it on: outside an edit, or once the service gave the code the kind's own form asked
-// for.
+// to enter it on. It does outside an edit, or once the service gave the code the kind's own form
+// asked for.
 //
 // Returns:
 //   - bool: whether it does.
@@ -75,9 +75,13 @@ func (d *Dialog) drawAlone(cv *canvas.Canvas, area *layout.Rect, pal *style.Pale
 }
 
 // aloneGaps returns the blank rows of a code that shows alone, or of the options its approval
-// offers, in the order a short area leaves them out: one of the two above the buttons, the one
-// below the top border, the one below the page's line, the other above the buttons, the rows
-// between the code or the options and the status line, and the one below the buttons.
+// offers. They come in the order a short area leaves them out:
+//   - one of the two above the buttons.
+//   - the one below the top border.
+//   - the one below the page's line.
+//   - the other above the buttons.
+//   - the rows between the code or the options and the status line.
+//   - the one below the buttons.
 //
 // Returns:
 //   - []int: the rows, counted from the top border.
@@ -99,8 +103,9 @@ func (d *Dialog) aloneGaps() []int {
 	return append(gaps, buttons+1)
 }
 
-// shownStatus returns the status line as it shows: while a code that expires waits for approval,
-// the waiting line with how long the code stays valid, counted down with the dialog's clock.
+// shownStatus returns the status line as it shows. While a code that expires waits for approval,
+// it is the waiting line with how long the code stays valid. The dialog's clock counts that time
+// down.
 //
 // Returns:
 //   - form.Status: the status line, such as "Waiting for approval · expires in 14:32".

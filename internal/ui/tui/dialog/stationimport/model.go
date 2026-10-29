@@ -32,9 +32,9 @@ type Deps struct {
 	Run func(fn func(ctx context.Context) tea.Msg) tea.Cmd
 }
 
-// Dialog is the Import M3U/PLS dialog, which the Radio view's i opens: the playlist's path,
-// then the stations it holds, each with a check box, and Cancel and Import. The stations the
-// Radio view lists already are marked and left unchecked.
+// Dialog is the Import M3U/PLS dialog, which the Radio view's i opens. It shows the playlist's
+// path, then the stations it holds, each with a check box. Cancel and Import follow. The stations
+// the Radio view lists already are marked and left unchecked.
 //
 // A Dialog holds no lock, so only the update loop may use it. Its calls run outside the
 // loop and hand their outcomes back as messages for land.
@@ -151,7 +151,7 @@ func (d *Dialog) Known(text string) bool {
 }
 
 // Land takes in the outcome of the dialog's read or import. A read that found stations lists
-// them with the focus on them, checking every one the Radio view does not list yet. An import
+// them with the focus on them. It checks every one the Radio view does not list yet. An import
 // that succeeded closes the dialog.
 //
 // Parameters:

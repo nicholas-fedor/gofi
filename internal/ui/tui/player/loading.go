@@ -13,13 +13,13 @@ import (
 const (
 	// loadingText takes the elapsed time's place while the current entry opens.
 	loadingText = style.GlyphLoading + " loading"
-	// loadingShort is loadingText where it does not fit.
+	// loadingShort is the loading mark alone, where the full text does not fit.
 	loadingShort = style.GlyphLoading
 )
 
 // elapsedTexts returns the texts that show how far the current entry has played, longest first,
-// with their style: the loading mark in the accent while the entry opens, and times, muted,
-// otherwise.
+// with their style. While the entry opens, they are the loading mark in the accent. Otherwise
+// they are the times, muted.
 //
 // Parameters:
 //   - st: the playback state.

@@ -12,10 +12,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 )
 
-// TestBrowseListing covers what the caller reads of Browse: whether it shows, whether its field
-// or a picker's menu has the focus, which only counts while it shows, the station under the
-// cursor once one has loaded, and a nil Browse, as a model without a directory leaves it, that
-// never shows.
+// TestBrowseListing covers what the caller reads of Browse:
+//   - whether it shows.
+//   - whether its field or a picker's menu has the focus, which only counts while it shows.
+//   - the station under the cursor once one has loaded.
+//   - a nil Browse, as a model without a directory leaves it, that never shows.
 func TestBrowseListing(t *testing.T) {
 	t.Parallel()
 

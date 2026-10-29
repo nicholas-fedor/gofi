@@ -13,8 +13,9 @@ import (
 )
 
 // TestRadioLayoutShares covers the station and genre columns sharing what the columns at the
-// right leave, by the 120x36 board's 29 to 23 split: the board's widths at 120 columns, and the
-// station staying the wider at 80 and 200, where a fixed genre squeezed it or wasted the room.
+// right leave, by the 120x36 board's 29 to 23 split. At 120 columns they take the board's
+// widths. At 80 and 200 the station stays the wider, where a fixed genre would squeeze it or
+// waste the room.
 func TestRadioLayoutShares(t *testing.T) {
 	t.Parallel()
 

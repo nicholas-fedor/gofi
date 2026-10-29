@@ -10,8 +10,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
-// Key handles a key press: the focus keys, enter on the control in focus, esc to close, and
-// every other key edits the field in focus while the form shows.
+// Key handles a key press:
+//   - the focus keys move the focus.
+//   - enter presses the control in focus.
+//   - esc closes the dialog.
+//   - every other key edits the field in focus while the form shows.
 //
 // Parameters:
 //   - key: the key press.
@@ -73,9 +76,9 @@ func (d *Dialog) field() *form.Input {
 	}
 }
 
-// press presses the control in focus: in the form, enter on the API key moves on, and the
-// shared secret and Continue start the sign-in. While it waits, Copy link copies the page where
-// the user allows gofi to the clipboard. Cancel and Done close the dialog.
+// press presses the control in focus. In the form, enter on the API key moves on. The shared
+// secret and Continue start the sign-in. While it waits, Copy link copies the page where the user
+// allows gofi to the clipboard. Cancel and Done close the dialog.
 //
 // Returns:
 //   - tea.Cmd: the start or the copy, or nil.

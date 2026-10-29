@@ -14,10 +14,13 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/graphics"
 )
 
-// TestSixelPaint covers the paints a painter plans: none for a frame without images, one for a
-// frame that places an image, drawing it at its cell, none for the same frame again, another
-// once the screen is redrawn whole, a paint that a later one replaced drawing nothing, and the
-// paint of a frame that places no image being dropped.
+// TestSixelPaint covers the paints a painter plans:
+//   - none for a frame without images.
+//   - one for a frame that places an image, which draws it at its cell.
+//   - none for the same frame again.
+//   - another once the screen is redrawn whole.
+//   - a paint that a later one replaced, which draws nothing.
+//   - the paint of a frame that places no image, which is dropped.
 func TestSixelPaint(t *testing.T) {
 	t.Parallel()
 

@@ -24,9 +24,9 @@ type Deps struct {
 	Run func(fn func(ctx context.Context) tea.Msg) tea.Cmd
 }
 
-// Dialog is a dialog with one Name field, which names one of gofi's own playlists: the New
-// playlist dialog, which creates it, and the Rename playlist dialog, which renames it. It shows
-// over the main panel, as the Playlists boards place it.
+// Dialog is a dialog with one Name field, which names one of gofi's own playlists. The New
+// playlist dialog creates the playlist, and the Rename playlist dialog renames it. It shows over
+// the main panel, as the Playlists boards place it.
 //
 // A Dialog holds no lock, so only the update loop may use it. Its save runs outside the loop and
 // hands its outcome back as a message for Land.
@@ -49,8 +49,8 @@ type Dialog struct {
 	gen uint64
 }
 
-// Controls of a name dialog, in focus order, which [Dialog.Click] and the dialog's
-// [dialog.ControlZone] tags count in.
+// Controls of a name dialog in focus order. [Dialog.Click] and the dialog's
+// [dialog.ControlZone] tags count in this order.
 const (
 	// FieldControl is the Name field.
 	FieldControl = iota
@@ -87,7 +87,7 @@ var (
 // NewCreate returns the New playlist dialog, its field empty and in focus.
 //
 // Parameters:
-//   - deps: creates the playlist, says what follows, and how its call runs.
+//   - deps: what creates the playlist and says what follows, and how its call runs.
 //
 // Returns:
 //   - *Dialog: the dialog.
@@ -99,7 +99,7 @@ func NewCreate(deps Deps) *Dialog {
 // focus.
 //
 // Parameters:
-//   - deps: renames the playlist, says what follows, and how its call runs.
+//   - deps: what renames the playlist and says what follows, and how its call runs.
 //   - name: the playlist's name.
 //
 // Returns:
@@ -116,7 +116,7 @@ func (d *Dialog) Focus() int {
 	return d.focus.At
 }
 
-// Land takes in the save: a name kept closes the dialog and starts what follows it, and a name
+// Land takes in the save. A name kept closes the dialog and starts what follows it. A name
 // refused says why.
 //
 // Parameters:
@@ -181,7 +181,7 @@ func (d *Dialog) Title() string {
 // newDialog returns a name dialog with the focus on its field.
 //
 // Parameters:
-//   - deps: keeps the name, says what follows, and how its call runs.
+//   - deps: what keeps the name and says what follows, and how its call runs.
 //   - title: the title.
 //   - action: the button that saves.
 //   - busy: the status line while the save runs.

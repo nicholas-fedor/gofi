@@ -103,8 +103,8 @@ func (l memberLineup) Participants() []search.Participant {
 // Report drops the outcome of a search, as a fixed lineup keeps no statuses.
 func (memberLineup) Report(uint64, string, error) {}
 
-// boardSearch returns the Search view showing a board's search with the input in focus: it
-// starts the board's find, types the query, scopes the search to the board's source, and lands
+// boardSearch returns the Search view showing a board's search with the input in focus. It starts
+// the board's find and types the query. It scopes the search to the board's source. Then it lands
 // every answer but the pending ones, after the debounce or at once for a scope.
 //
 // Parameters:
@@ -161,7 +161,7 @@ func newBoardSearch(
 }
 
 // shownSearch returns a Search view that shows with its input in focus, over sources that find
-// nothing, and holds no query.
+// nothing. The view holds no query.
 //
 // Parameters:
 //   - t: the test.
@@ -223,10 +223,10 @@ func landSearch(t *testing.T, s *searchview.State, start tea.Cmd, want int) {
 	}
 }
 
-// searchModel builds an 80x24 model over the sources of the search boards, in display order:
-// Local, Jellyfin and Navidrome in search, and Plex out of it. Each source lists 30 albums, in
-// every order a server offers, and finds nothing until a test sets its searcher's reply. The
-// controller mock has no expectations.
+// searchModel builds an 80x24 model over the sources of the search boards, in display order: Local,
+// Jellyfin and Navidrome in search, and Plex out of it. Each source lists 30 albums in every order
+// a server offers. It finds nothing until a test sets its searcher's reply. The controller mock has
+// no expectations.
 func searchModel(t *testing.T) (*Model, *tuimocks.MockControls, searchFakes) {
 	t.Helper()
 
@@ -272,8 +272,8 @@ func searchModel(t *testing.T) (*Model, *tuimocks.MockControls, searchFakes) {
 	return m, ctrl, fakes
 }
 
-// pressAsk sends a key whose command asks the model for something, hands the model what it asks,
-// and runs the command the ask starts.
+// pressAsk sends a key whose command asks the model for something and hands the model what it asks.
+// Then it runs the command the ask starts.
 //
 // Parameters:
 //   - t: the test.
@@ -327,8 +327,8 @@ func send(m *Model, msg tea.Msg) tea.Cmd {
 	return cmd
 }
 
-// typed presses the keys that type text, one rune at a time, and returns the command of the
-// last key, which is the debounce of the full text.
+// typed presses the keys that type text, one rune at a time. It returns the command of the last
+// key, which is the debounce of the full text.
 func typed(m *Model, text string) tea.Cmd {
 	var cmd tea.Cmd
 
@@ -344,8 +344,8 @@ func keyCode(code rune) tea.KeyPressMsg {
 	return tea.KeyPressMsg{Code: code}
 }
 
-// searched opens the Search view, types query, waits out the debounce of the last key and lands
-// every source's answer.
+// searched opens the Search view and types query. It waits out the debounce of the last key and
+// lands every source's answer.
 func searched(t *testing.T, m *Model, query string) {
 	t.Helper()
 

@@ -90,11 +90,11 @@ const (
 const (
 	// anyCopy is a filter that matches every station.
 	anyCopy = "any"
-	// popularCopy names sortPopular.
+	// popularCopy names the sort that puts the stations with the most votes first.
 	popularCopy = "Popular"
-	// clickedCopy names sortClicked.
+	// clickedCopy names the sort that puts the stations started most in the last day first.
 	clickedCopy = "Most clicked"
-	// nameCopy names sortByName, as the Name field of the station dialogs does.
+	// nameCopy names the sort by name, as the Name field of the station dialogs does.
 	nameCopy = form.NameCopy
 	// listLoadingCopy is the entry of a menu whose list is on its way.
 	listLoadingCopy = style.GlyphLoading + " loading…"
@@ -212,8 +212,8 @@ func (f *filters) query(name string, offset, limit int) directory.Query {
 	}
 }
 
-// value returns what a picker shows: the filter's value, any for a filter left unset, or the
-// sort's name.
+// value returns what a picker shows. A filter shows its value, or any when it is left unset.
+// The sort shows its name.
 //
 // Parameters:
 //   - kind: the picker.

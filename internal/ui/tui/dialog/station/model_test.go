@@ -13,9 +13,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
-// TestNew covers the station dialogs as they open: Add station with empty fields, two buttons
-// and the zero station, and Edit station with the station's fields, three buttons and the
-// station it edits, both with the focus on the name and no status line.
+// TestNew covers the station dialogs as they open, both with the focus on the name and no status
+// line:
+//   - Add station, with empty fields, two buttons and the zero station.
+//   - Edit station, with the station's fields, three buttons and the station it edits.
 func TestNew(t *testing.T) {
 	t.Parallel()
 

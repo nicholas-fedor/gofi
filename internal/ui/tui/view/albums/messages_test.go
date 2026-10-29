@@ -18,8 +18,8 @@ import (
 )
 
 // TestPageReports covers the outcome of every page of albums that lands setting the status of its
-// source, and the total of a listing of every album that tells it becoming the source's count. A
-// page from an old generation and a page of another source say nothing.
+// source. The total of a listing of every album that tells it becomes the source's count. A page
+// from an old generation and a page of another source say nothing.
 func TestPageReports(t *testing.T) {
 	t.Parallel()
 
@@ -111,8 +111,8 @@ func TestPageCounts(t *testing.T) {
 	}
 }
 
-// TestPageFailure covers a page that fails: the listing stops asking for more, the cursor gives up
-// on its held album, and no source means no page lands.
+// TestPageFailure covers a page that fails. The listing stops asking for more and the cursor
+// gives up on its held album. With no source, no page lands.
 func TestPageFailure(t *testing.T) {
 	t.Parallel()
 

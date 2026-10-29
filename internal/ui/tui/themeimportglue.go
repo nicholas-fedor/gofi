@@ -32,9 +32,9 @@ func (themeImportZone) click(model *Model) tea.Cmd {
 	return nil
 }
 
-// landThemeKept takes in a theme the Import theme dialog kept: the theme joins the themes the
-// model paints with, and the Settings view lists it, paints with it and keeps it as the theme
-// in use.
+// landThemeKept takes in a theme the Import theme dialog kept. The theme joins the themes the model
+// paints with. The Settings view lists it and paints with it. The view keeps it as the theme in
+// use.
 //
 // Parameters:
 //   - msg: the outcome.

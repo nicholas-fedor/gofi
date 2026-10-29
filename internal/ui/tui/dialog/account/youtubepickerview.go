@@ -27,9 +27,9 @@ type picker struct {
 	control int
 }
 
-// drawCookies draws the browser and profile pickers under the browser cookies, each with its
-// chosen entry and the menu arrow, in the accent while its menu is open, and the line in the
-// focus color under the picker in focus while no menu is open.
+// drawCookies draws the browser and profile pickers under the browser cookies. Each shows its
+// chosen entry and the menu arrow, in the accent while its menu is open. While no menu is open,
+// the line in the focus color shows under the picker in focus.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -60,8 +60,8 @@ func (f *youTubeForm) drawCookies(cv *canvas.Canvas, box *layout.Rect, pal *styl
 
 // DrawOver draws the open picker menu over the dialog's box as it shows, in the add source
 // menu's style: 4 cells wider than its widest entry, its names lined up with the picker's text,
-// and the chosen entry under the cursor. It hangs below the picker, opens above it when the
-// dialog area has no room below, and keeps to the area when it has room on neither side. The
+// and the chosen entry under the cursor. It hangs below the picker. It opens above the picker when
+// the dialog area has no room below, and keeps to the area when it has room on neither side. The
 // browsers not found on this computer are dimmed. A click on an entry chooses it.
 //
 // Parameters:
@@ -98,8 +98,8 @@ func (f *youTubeForm) DrawOver(cv *canvas.Canvas, area, box *layout.Rect, pal *s
 	}, pal)
 }
 
-// menuItem returns the zone of an entry of the open picker menu: its place after
-// menuItems in the focus order.
+// menuItem returns the zone of an entry of the open picker menu. The entry's place in the focus
+// order is its place in the menu plus 10, which puts the entries after the menu's box.
 //
 // Parameters:
 //   - index: the entry's place in the menu.
@@ -142,7 +142,7 @@ func (f *youTubeForm) drawPicker(cv *canvas.Canvas, each *picker, tones choiceTo
 }
 
 // choiceFields returns the places of a row's two fields' labels on a line: the left one under the
-// row's title, and the right one ending at the dialog's inset, fieldsGap cells after it.
+// row's title, and the right one ending at the dialog's inset, 2 blank cells after the left one.
 //
 // Parameters:
 //   - box: the dialog's box.

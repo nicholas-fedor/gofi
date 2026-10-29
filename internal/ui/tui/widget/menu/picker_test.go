@@ -15,9 +15,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 )
 
-// TestFieldMenuBox covers where a field's menu goes: below the field when the area has room,
-// above it when it does not, and as low as the area lets it, cut to the area, when neither side
-// has room, always one cell left of the fill and inside the area.
+// TestFieldMenuBox covers where a field's menu goes, always one cell left of the fill and inside
+// the area:
+//   - below the field when the area has room.
+//   - above it when it does not.
+//   - as low as the area lets it, cut to the area, when neither side has room.
 func TestFieldMenuBox(t *testing.T) {
 	t.Parallel()
 
@@ -62,11 +64,14 @@ type pickerTag struct {
 	index int
 }
 
-// TestDrawPicker covers a menu as it draws: one cell left of the field, as wide as its widest
-// entry and 4 cells more, the entries around the cursor in an area too short for all of them,
-// with the names two cells in, the cursor's entry in the selection colors, the dimmed ones in
-// text-dim, the box and each entry taking clicks with their tags, and nothing in an area with no
-// room.
+// TestDrawPicker covers a menu as it draws:
+//   - one cell left of the field, as wide as its widest entry and 4 cells more.
+//   - the entries around the cursor in an area too short for all of them.
+//   - the names two cells in.
+//   - the cursor's entry in the selection colors.
+//   - the dimmed ones in text-dim.
+//   - the box and each entry taking clicks with their tags.
+//   - nothing in an area with no room.
 func TestDrawPicker(t *testing.T) {
 	t.Parallel()
 

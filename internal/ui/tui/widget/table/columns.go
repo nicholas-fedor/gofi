@@ -6,7 +6,7 @@ package table
 // Columns more than one table lays out, from the 80x24, 120x36 and 200x50 design boards.
 const (
 	// AlbumMaxWidth caps the album column of an album table without the genre column, as the
-	// 120x36 board does, so the artist stays next to the album. A table of playlists caps its
+	// 120x36 board does. So the artist stays next to the album. A table of playlists caps its
 	// playlist column the same.
 	AlbumMaxWidth = 38
 	// ArtistMaxWidth caps the artist column of an album table without the genre column, and the

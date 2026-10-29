@@ -31,8 +31,8 @@ func TestQueueSummary(t *testing.T) {
 	assert.Equal(t, "2 · 6 min", QueueSummary([]playback.Entry{st.Queue[0], station}), "live entries count, untimed")
 }
 
-// TestEntryLength covers an entry's length in the up next lists: live for a live entry, and the
-// length otherwise, 0:00 when it is unknown.
+// TestEntryLength covers an entry's length in the up next lists. A live entry shows live. Any
+// other entry shows its length, or 0:00 when it is unknown.
 func TestEntryLength(t *testing.T) {
 	t.Parallel()
 
@@ -42,8 +42,10 @@ func TestEntryLength(t *testing.T) {
 }
 
 // TestDrawQueueArea covers the mini player's up next list over a divider labeled at both ends:
-// the header and its summary, the entries after the current one with their lengths, the cursor's
-// row in the selection colors, and each row and the Next label taking their zones.
+//   - the header and its summary.
+//   - the entries after the current one, with their lengths.
+//   - the cursor's row in the selection colors.
+//   - each row and the Next label taking their zones.
 func TestDrawQueueArea(t *testing.T) {
 	t.Parallel()
 

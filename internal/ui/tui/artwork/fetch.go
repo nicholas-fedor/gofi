@@ -46,11 +46,11 @@ type CoverMsg struct {
 // again, so a server that is down is not asked on every frame.
 const coverRetryWait = 30 * time.Second
 
-// Fetch loads the covers of the art tiles a frame shows that are neither drawn, loading, nor
-// waiting after a failure to try again, each from its album's source. A source that fetches no
-// covers, such as internet radio, keeps the placeholder. A theme that changed starts a new
-// generation of loads first, and the tiles on screen are marked as just used, so the memo keeps
-// them. An artwork that loads no covers loads nothing.
+// Fetch loads the covers of the art tiles a frame shows, each from its album's source. It skips
+// the tiles that are drawn or loading. It skips the tiles waiting to try again after a failure.
+// A source that fetches no covers, such as internet radio, keeps the placeholder. A theme that
+// changed starts a new generation of loads first. The tiles on screen are marked as just used,
+// so the memo keeps them. An artwork that loads no covers loads nothing.
 //
 // Parameters:
 //   - th: the theme the screen is painted in, whose colors the panels behind the tiles take.
@@ -88,11 +88,11 @@ func (a *Artwork) Fetch(th *theme.Theme, wanted []Want, fetcher func(key string)
 	return tea.Batch(append(cmds, a.release())...)
 }
 
-// land keeps the tile a load drew, or remembers that the album has none to show, so it is not
-// loaded again while the memo keeps it, and uploads a kitty graphics image the tile shows. A
-// load that failed for another reason keeps nothing, and the album waits coverRetryWait before
-// its tiles try again. A tile of an older generation is dropped. The image ID of a tile that
-// is not kept goes back to the pool.
+// land keeps the tile a load drew and uploads a kitty graphics image the tile shows. It
+// remembers an album without a cover as having none to show, so the album is not loaded again
+// while the memo keeps it. A load that failed for another reason keeps nothing, and the album
+// waits 30 seconds before its tiles try again. A tile of an older generation is dropped. The
+// image ID of a tile that is not kept goes back to the pool.
 //
 // Parameters:
 //   - msg: the load's outcome.

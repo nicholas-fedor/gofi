@@ -31,11 +31,11 @@ const (
 )
 
 // YouTube returns the declaration of the YouTube dialogs. Its add and edit show the YouTube form,
-// which reaches the account through browser cookies, a Google account, both or neither, and opens
-// before the secrets store does, which only a Google sign-in reaches. Google's code shows alone,
-// under the line that names Google's device page, as signing in to a source's Google account
-// again shows it, titled Sign in to and the source's name. The dialogs word the failures of
-// yt-dlp, of a browser profile and of Google in their own copy.
+// which reaches the account through browser cookies, a Google account, both or neither. The form
+// opens before the secrets store does. Only a Google sign-in reaches the store. Google's code
+// shows alone, under the line that names Google's device page. Signing in to a source's Google
+// account again shows the code the same way, titled Sign in to and the source's name. The dialogs
+// word the failures of yt-dlp, of a browser profile and of Google in their own copy.
 //
 // Returns:
 //   - Kind: the declaration.

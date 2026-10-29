@@ -12,10 +12,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
-// contrastStatus returns the status line of the contrast check, and the pairs below the
-// contrast policy for the line below it, joined by a dot: readable, or hard to read with how
-// many pairs fall short. A refused or failed save shows its own status line, with no pairs,
-// until the next edit.
+// contrastStatus returns the status line of the contrast check. The line says readable, or hard
+// to read with how many pairs fall short. It also returns the pairs below the contrast policy,
+// joined by a dot, for the line below it. A refused or failed save shows its own status line,
+// with no pairs, until the next edit.
 //
 // Returns:
 //   - form.Status: the status line.

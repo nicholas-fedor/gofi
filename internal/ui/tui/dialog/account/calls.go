@@ -175,9 +175,9 @@ func (d *Dialog) runAdd(method string, in *signin.Inputs) tea.Cmd {
 	})
 }
 
-// filled returns what the shown method's fields hold as the sign-in takes them, or puts in the
-// status line the first field left empty that the dialog needs: every field for an add or a
-// sign-in, and the name and the fields an edit requires for an edit.
+// filled returns what the shown method's fields hold as the sign-in takes them. Or it puts in the
+// status line the first field left empty that the dialog needs. An add or a sign-in needs every
+// field. An edit needs the name and the fields an edit requires.
 //
 // Returns:
 //   - *signin.Inputs: the fields, by their sign-in names.

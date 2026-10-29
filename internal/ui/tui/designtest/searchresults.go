@@ -115,8 +115,8 @@ func NavidromeSearchResults() media.Results {
 	}
 }
 
-// YouTubeSearchResults returns what YouTube finds for "teardrop" on the search board: ten videos,
-// by their channels, and ten playlists, of which the board shows the first five.
+// YouTubeSearchResults returns what YouTube finds for "teardrop" on the search board: ten videos
+// by their channels and ten playlists. The board shows the first five playlists.
 //
 // Returns:
 //   - media.Results: the matches.

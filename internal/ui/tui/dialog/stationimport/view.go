@@ -34,10 +34,10 @@ const (
 	columnGap = 2
 )
 
-// Draw draws the dialog in the middle of area: the File field, the playlist's stations with
-// their check boxes, names and stream URLs, the status line, and Cancel and Import at the right.
-// A click on the field focuses it, a click on a station checks or unchecks it, and a click on a
-// button presses it.
+// Draw draws the dialog in the middle of area. It shows the File field and the playlist's
+// stations with their check boxes, names and stream URLs. Then come the status line and Cancel
+// and Import at the right. A click on the field focuses it. A click on a station checks or
+// unchecks it. A click on a button presses it.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -81,10 +81,10 @@ func (d *Dialog) Gaps() []int {
 	return []int{buttons - 1, 1, statusRow + 1, buttons + 1, listTop - 1, statusRow - 1}
 }
 
-// drawEntries draws the stations that show: a filled box in the accent for each one Import adds
-// and an empty one in text-dim for the rest, the name, and the stream URL cut to its column. The
-// stations the Radio view lists already show in text-dim. While the stations have focus, the one
-// under the cursor shows in the selection colors.
+// drawEntries draws the stations that show. Each has a check box, its name and its stream URL
+// cut to its column. The box is filled in the accent for each station Import adds and empty in
+// text-dim for the rest. The stations the Radio view lists already show in text-dim. While the
+// stations have focus, the one under the cursor shows in the selection colors.
 //
 // Parameters:
 //   - cv: the canvas to draw on.

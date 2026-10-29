@@ -56,8 +56,11 @@ func TestDrawRadioMatchesBoard(t *testing.T) {
 	assert.Equal(t, designtest.Region(t, designtest.RadioBoard, &panel), got)
 }
 
-// TestDrawRadioStyles covers the colors of the Radio board: the focused title, the buttons, the
-// playing and cursor rows, the dimmer columns, each decoder and the NOW STREAMING block.
+// TestDrawRadioStyles covers the colors of the Radio board:
+//   - the focused title and the buttons.
+//   - the playing and cursor rows.
+//   - the dimmer columns and each decoder.
+//   - the NOW STREAMING block.
 func TestDrawRadioStyles(t *testing.T) {
 	t.Parallel()
 
@@ -104,9 +107,11 @@ func TestDrawRadioStyles(t *testing.T) {
 	}
 }
 
-// TestDrawRadioStates covers the panel before the stations arrive, after they fail to load,
-// with a station whose details are unknown streaming without a title, and in panels too narrow
-// for every button.
+// TestDrawRadioStates covers the panel:
+//   - before the stations arrive.
+//   - after they fail to load.
+//   - with a station whose details are unknown streaming without a title.
+//   - in panels too narrow for every button.
 func TestDrawRadioStates(t *testing.T) {
 	t.Parallel()
 
@@ -187,8 +192,8 @@ func TestDrawRadioNoStations(t *testing.T) {
 }
 
 // TestDrawRadioStreamReport covers the NOW STREAMING block naming the codec and bitrate the
-// stream reported over the station's stored ones, cased as the boards case codecs, with a
-// variable bitrate marked approximate and a thousands separator.
+// stream reported over the station's stored ones. The codec is cased as the boards case codecs.
+// A variable bitrate is marked approximate and takes a thousands separator.
 func TestDrawRadioStreamReport(t *testing.T) {
 	t.Parallel()
 

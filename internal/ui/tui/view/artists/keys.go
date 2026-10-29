@@ -21,10 +21,12 @@ type loader func(ctx context.Context, browser source.Browser) ([]playback.Item, 
 // actFunc hands the items a key loaded to the controller, such as to play them.
 type actFunc func(ctx context.Context, items []playback.Item) error
 
-// act handles enter, a and A in the column in focus. Enter on an artist moves into its albums,
-// enter on an album plays it and enter on a track plays its album from that track. A adds the
-// artist's albums, the album, or the album of the track, and a adds the same except that on a
-// track it adds just the track.
+// act handles enter, a and A in the column in focus:
+//   - enter on an artist moves into its albums.
+//   - enter on an album plays it.
+//   - enter on a track plays its album from that track.
+//   - A adds the artist's albums, the album, or the album of the track.
+//   - a adds the same, except that on a track it adds just the track.
 //
 // Parameters:
 //   - key: keymap.Enter, keymap.Add, keymap.AddAlbum or keymap.AddAlbumShift.
@@ -70,18 +72,21 @@ func (s *State) forward() {
 	}
 }
 
-// Key handles a key press of the Artists view: the movement keys move the cursor of the column
-// in focus, left and right move the focus between the columns, esc moves it back, enter opens
-// an artist or plays an album or a track, and a and A add to the queue. The arrows always switch
-// columns here, so they never seek.
+// Key handles a key press of the Artists view:
+//   - the movement keys move the cursor of the column in focus.
+//   - left and right move the focus between the columns, and esc moves it back.
+//   - enter opens an artist or plays an album or a track.
+//   - a and A add to the queue.
+//
+// The arrows always switch columns here, so they never seek.
 //
 // Parameters:
 //   - key: the key press, as [tea.KeyPressMsg.String] names it.
 //
 // Returns:
 //   - tea.Cmd: the command the key starts, or nil.
-//   - bool: whether the key is the view's. Other keys, such as the tab keys, [ and ] or the
-//     playback keys, are left to the model, as is esc in the Artists column.
+//   - bool: whether the key is the view's. Other keys are left to the model, such as the tab
+//     keys, [ and ] or the playback keys. So is esc in the Artists column.
 func (s *State) Key(key string) (tea.Cmd, bool) {
 	switch key {
 	case keymap.Left:
@@ -111,8 +116,8 @@ func (s *State) Key(key string) (tea.Cmd, bool) {
 	}
 }
 
-// load runs fn outside the update loop through the caller's load, which reports how loading
-// and the controller call went, as the Albums tab does, so the outcome sets the source's status.
+// load runs fn outside the update loop through the caller's load, as the Albums tab does. The
+// load reports how loading and the controller call went, so the outcome sets the source's status.
 //
 // Parameters:
 //   - fn: loads the items.
@@ -155,8 +160,10 @@ func (s *State) move(key string) tea.Cmd {
 	}
 }
 
-// trackAction handles enter, a and A in the Tracks column: enter replaces the queue with the
-// album and plays it from the track under the cursor, a adds the track, and A adds the album.
+// trackAction handles enter, a and A in the Tracks column:
+//   - enter replaces the queue with the album and plays it from the track under the cursor.
+//   - a adds the track.
+//   - A adds the album.
 //
 // Parameters:
 //   - key: keymap.Enter, keymap.Add, keymap.AddAlbum or keymap.AddAlbumShift.
@@ -205,8 +212,8 @@ func (s *State) withAlbum(act actFunc) tea.Cmd {
 	}, act)
 }
 
-// withArtist loads every track of the artist under the artist cursor and hands them to act, its
-// albums in the order the Albums column lists them.
+// withArtist loads every track of the artist under the artist cursor and hands them to act. Its
+// albums come in the order the Albums column lists them.
 //
 // Parameters:
 //   - act: what to do with the tracks.

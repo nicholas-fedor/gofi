@@ -12,8 +12,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
-// Draw draws the dialog in the middle of area: the line that names the page that shows the
-// token, the masked User token field, the status line, and Cancel and Link at the right.
+// Draw draws the dialog in the middle of area. It shows the line that names the page that shows
+// the token and the masked User token field. Then come the status line and Cancel and Link at
+// the right.
 //
 // Parameters:
 //   - cv: the canvas to draw on.

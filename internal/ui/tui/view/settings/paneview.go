@@ -29,9 +29,9 @@ type paneSpot struct {
 	cursor bool
 }
 
-// drawPane draws the lines of a section's pane, one per row, scrolled so the line under the
-// cursor and the line below it show. Each line the cursor stops on takes clicks, and so do its
-// pills, arrows and buttons.
+// drawPane draws the lines of a section's pane, one per row. It scrolls them so the line under
+// the cursor and the line below it show. Each line the cursor stops on takes clicks, and so do
+// its pills, arrows and buttons.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -74,9 +74,8 @@ func drawPane(cv *canvas.Canvas, pane *layout.Rect, lines []paneLine, look *pane
 	}
 }
 
-// drawPaneLine draws one line of a section's pane. The cursor's line takes the selection
-// colors across the pane, with its label in bold, and its pills, arrows and buttons keep their
-// own fills.
+// drawPaneLine draws one line of a section's pane. The cursor's line takes the selection colors
+// across the pane, with its label in bold. Its pills, arrows and buttons keep their own fills.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -235,7 +234,7 @@ func drawButtonsValue(cv *canvas.Canvas, line *layout.Rect, value *paneValue, sp
 	}
 }
 
-// drawPaneButtons draws buttons ending before a column, with paneButtonGap cells between them.
+// drawPaneButtons draws buttons ending before a column, with 2 blank cells between them.
 // Each takes clicks. While the cursor is on a line of several buttons, the one in focus
 // underlines its label.
 //

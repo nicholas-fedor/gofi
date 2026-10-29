@@ -17,9 +17,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 )
 
-// TestStationBrowsePlay covers enter playing the station under the cursor from its resolved stream,
-// titled with its name and with its codec and bitrate, after noting its ID so its start tells the
-// directory, and enter on no loaded station doing nothing.
+// TestStationBrowsePlay covers enter playing the station under the cursor from its resolved
+// stream, titled with its name and with its codec and bitrate. Enter first notes the station's
+// ID, so its start tells the directory. Enter on no loaded station does nothing.
 func TestStationBrowsePlay(t *testing.T) {
 	t.Parallel()
 
@@ -53,8 +53,8 @@ func TestStationBrowsePlay(t *testing.T) {
 	require.ErrorIs(t, failed.err, errPlayer)
 }
 
-// TestStationBrowseAdd covers a adding the station under the cursor with what the directory lists of
-// it: its genre from its first tags, its country, its codec, its bitrate and its ID.
+// TestStationBrowseAdd covers a adding the station under the cursor with what the directory
+// lists of it: its genre from its first tags, its country, its codec, its bitrate and its ID.
 func TestStationBrowseAdd(t *testing.T) {
 	t.Parallel()
 
@@ -77,9 +77,11 @@ func TestStationBrowseAdd(t *testing.T) {
 	assert.Nil(t, r.bs.add(), "nothing adds stations")
 }
 
-// TestStationBrowseKeys covers the keys Browse takes and the ones it leaves: / puts the focus in the
-// search field, f opens the tag picker and ctrl+o the sort picker, the list keys move the cursor,
-// and the playback keys go to the caller.
+// TestStationBrowseKeys covers the keys Browse takes and the ones it leaves:
+//   - / puts the focus in the search field.
+//   - f opens the tag picker, and ctrl+o the sort picker.
+//   - the list keys move the cursor.
+//   - the playback keys go to the caller.
 func TestStationBrowseKeys(t *testing.T) {
 	t.Parallel()
 
@@ -112,9 +114,11 @@ func TestStationBrowseKeys(t *testing.T) {
 	}
 }
 
-// TestStationBrowseTyping covers the search field: text keys edit the search and start a pause, the
-// pause of the last edit alone starting the search, enter starting it at once, and esc, tab and
-// down giving the focus back to the list.
+// TestStationBrowseTyping covers the search field:
+//   - text keys edit the search and start a pause.
+//   - the pause of the last edit alone starts the search.
+//   - enter starts it at once.
+//   - esc, tab and down give the focus back to the list.
 func TestStationBrowseTyping(t *testing.T) {
 	t.Parallel()
 
@@ -163,8 +167,8 @@ func TestStationBrowseTyping(t *testing.T) {
 	assert.Equal(t, "ntx", r.bs.query.Text())
 }
 
-// TestStationBrowseCountryQuery covers a country picked from its list asking for its code, and the sort
-// by name running up.
+// TestStationBrowseCountryQuery covers a country picked from its list asking for its code, and
+// the sort by name running up.
 func TestStationBrowseCountryQuery(t *testing.T) {
 	t.Parallel()
 

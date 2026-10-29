@@ -136,9 +136,9 @@ func TestNewThemes(t *testing.T) {
 }
 
 // TestNewSources covers the sources the model lists: the local files first, then the servers by
-// name, and the first run, which shows only while gofi has no server. Each model lists the
-// sources as they are when it starts, as each attach of gofi serve starts one from the same
-// options, so a server added since the first model shows and one removed is gone.
+// name. The first run shows only while gofi has no server. Each model lists the sources as they are
+// when it starts, as each attach of gofi serve starts one from the same options. So a server added
+// since the first model shows, and one removed is gone.
 func TestNewSources(t *testing.T) {
 	t.Parallel()
 

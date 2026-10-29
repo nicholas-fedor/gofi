@@ -21,9 +21,9 @@ import (
 const boardsDir = "internal/ui/tui/testdata/design"
 
 // Dir returns the directory the design boards are exported to, internal/ui/tui/testdata/design
-// under the module's root, which it finds by walking up from the test's working directory to
-// go.mod, so a test in any package of the module reads the same boards, built with -trimpath
-// or not.
+// under the module's root. It finds the root by walking up from the test's working directory to
+// go.mod. So a test in any package of the module reads the same boards, built with -trimpath or
+// not.
 //
 // Parameters:
 //   - t: the test.

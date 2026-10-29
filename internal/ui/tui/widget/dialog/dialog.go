@@ -26,11 +26,11 @@ type Dialog interface {
 
 	// Key handles a key press and reports whether the dialog closed.
 	Key(key, text string) (tea.Cmd, bool)
-	// Land takes in the outcome of one of the dialog's calls, returns the command it starts,
-	// and reports whether the dialog closed and whether the message was the dialog's.
+	// Land takes in the outcome of one of the dialog's calls and returns the command it starts.
+	// It reports whether the dialog closed and whether the message was the dialog's.
 	Land(msg tea.Msg) (cmd tea.Cmd, closed, ok bool)
-	// Click focuses the control at a place in the focus order, presses it when it is a button,
-	// and reports whether the dialog closed.
+	// Click focuses the control at a place in the focus order and presses it when it is a
+	// button. It reports whether the dialog closed.
 	Click(at int) (tea.Cmd, bool)
 	// Paste puts pasted text into the field in focus and returns the command it starts.
 	Paste(text string) tea.Cmd
@@ -39,8 +39,8 @@ type Dialog interface {
 }
 
 // FullOnly is a dialog too wide for the compact layout, such as the theme editor, which shows
-// only in the full layout. In a smaller window it is kept with what it holds, but draws nothing
-// and takes no key, and it shows again once the window grows back.
+// only in the full layout. In a smaller window it is kept with what it holds but draws nothing
+// and takes no key. It shows again once the window grows back.
 type FullOnly interface {
 	// FullOnly marks the dialog.
 	FullOnly()

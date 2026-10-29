@@ -25,7 +25,8 @@ func TestBrowseStations(t *testing.T) {
 }
 
 // TestDirectory covers the fake directory serving its stations a page at a time and recording
-// the queries, answering its lists and counting them, and failing as it is told to.
+// the queries. It also covers the directory answering its lists and counting them, and failing as
+// it is told to.
 func TestDirectory(t *testing.T) {
 	t.Parallel()
 

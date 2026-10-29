@@ -9,8 +9,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 )
 
-// RowZone is a station row of the Radio view. A click selects the station, a double-click plays
-// it, and the wheel moves the cursor.
+// RowZone is a station row of the Radio view. A click selects the station, and a double-click
+// plays it. The wheel moves the cursor.
 type RowZone struct {
 	// Index is the station's place in the list.
 	Index int
@@ -22,8 +22,8 @@ type ButtonZone struct {
 	Key string
 }
 
-// Click acts on a click of one of the Radio view's zones: a row selects its station, keeping the
-// stations that show where they are, and a button does what its key does.
+// Click acts on a click of one of the Radio view's zones. A row selects its station, keeping the
+// stations that show where they are. A button does what its key does.
 //
 // Parameters:
 //   - tag: the tag of the zone the click hit.

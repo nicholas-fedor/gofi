@@ -15,9 +15,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 )
 
-// TestSortBy covers a new order listing the active source again from the top in a new generation,
-// the order in use doing nothing, an artist's albums keeping an order of their own, and an order
-// the source does not offer listing as the most recently added.
+// TestSortBy covers choosing an order:
+//   - a new order lists the active source again from the top in a new generation.
+//   - the order in use does nothing.
+//   - an artist's albums keep an order of their own.
+//   - an order the source does not offer lists as the most recently added.
 func TestSortBy(t *testing.T) {
 	t.Parallel()
 
@@ -50,8 +52,10 @@ func TestSortBy(t *testing.T) {
 	assert.Equal(t, media.SortPlays, s.order.all, "the order chosen for every album stays")
 }
 
-// TestListFavorites covers Favorites only listing the favorites alone in a new generation, doing
-// nothing while it lists them already, and an order listing every album again.
+// TestListFavorites covers Favorites only:
+//   - it lists the favorites alone in a new generation.
+//   - it does nothing while it lists them already.
+//   - an order lists every album again.
 func TestListFavorites(t *testing.T) {
 	t.Parallel()
 

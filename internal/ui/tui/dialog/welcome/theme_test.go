@@ -12,9 +12,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 )
 
-// TestWelcomeTheme covers the theme picker painting the screen with the family after the
-// picked one on right or enter, and the one before on left, round the families, and the
-// appearances picking themselves.
+// TestWelcomeTheme covers the theme picker painting the screen with the family after the picked
+// one on right or enter. Left paints with the one before, round the families. The appearances
+// pick themselves.
 func TestWelcomeTheme(t *testing.T) {
 	t.Parallel()
 

@@ -72,8 +72,8 @@ func DrawBox(cv *canvas.Canvas, area *layout.Rect, title string, width, height i
 	return box
 }
 
-// DrawFrame draws a dialog's box: the border in the focus color on the surface, and the title in
-// the top border, in the accent and bold, with a space on either side.
+// DrawFrame draws a dialog's box with the border in the focus color on the surface. The title
+// sits in the top border in the accent and bold, with a space on either side.
 //
 // Parameters:
 //   - cv: the canvas to draw on.

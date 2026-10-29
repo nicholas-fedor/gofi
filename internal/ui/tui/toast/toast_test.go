@@ -79,8 +79,10 @@ func TestToastKey(t *testing.T) {
 	}
 }
 
-// TestStackDismiss covers dismissing one toast by its place, which leaves the others in order,
-// a place the stack does not hold, which changes nothing, and Shown handing out a copy.
+// TestStackDismiss covers these cases:
+//   - dismissing one toast by its place, which leaves the others in order.
+//   - a place the stack does not hold, which changes nothing.
+//   - Shown handing out a copy.
 func TestStackDismiss(t *testing.T) {
 	t.Parallel()
 

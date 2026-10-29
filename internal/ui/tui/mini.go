@@ -69,8 +69,8 @@ func drawMini(cv *canvas.Canvas, st *playback.State, vw *view, pal *style.Palett
 	}
 }
 
-// drawLineMini draws the one-line player below the queue, with the bordered box and the shuffle
-// and repeat icons from boxMinWidth columns when the window is high enough for them.
+// drawLineMini draws the one-line player below the queue. From 44 columns, when the window is high
+// enough for them, it draws the bordered box and the shuffle and repeat icons.
 //
 // Parameters:
 //   - cv: the canvas to draw on, sized to the window.

@@ -23,10 +23,10 @@ import (
 	albumsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/albums"
 )
 
-// sampleBrowser is a server's browser that lists its albums as fakeBrowser does, and lists the
-// random order as [media.SortRandom] describes: the page at offset 0 holds the first sample
-// albums with their count as its total, and every later page is empty with an unknown total. It
-// counts the calls to Refresh, as the cache in front of a server would.
+// sampleBrowser is a server's browser that lists its albums as fakeBrowser does. It lists the
+// random order as [media.SortRandom] describes. The page at offset 0 holds the first sample albums
+// with their count as its total. Every later page is empty with an unknown total. It counts the
+// calls to Refresh, as the cache in front of a server would.
 type sampleBrowser struct {
 	*fakeBrowser
 
@@ -63,9 +63,9 @@ func (b *sampleBrowser) Refresh() {
 	b.refreshes++
 }
 
-// sortModel builds an 80x24 model over the local files, which list 40 albums in the catalog's
-// four orders, and server 1, which lists 150 albums in every server's six orders and samples 100
-// of them at random. The local files' first page has landed.
+// sortModel builds an 80x24 model over the local files and server 1. The local files list 40 albums
+// in the catalog's four orders. Server 1 lists 150 albums in every server's six orders and samples
+// 100 of them at random. The local files' first page has landed.
 //
 // Returns:
 //   - *Model: the model.
@@ -107,8 +107,8 @@ func lastQuery(t *testing.T, browser *fakeBrowser) media.AlbumQuery {
 }
 
 // TestSortMenuKeys covers ctrl+o opening the sort menu on the order in use with the local files'
-// four orders, the movement keys moving its cursor within them, the open menu taking every other
-// key but the quit keys, and esc and ctrl+o closing it without listing anything again.
+// four orders. The movement keys move its cursor within them. The open menu takes every other key
+// but the quit keys. Esc and ctrl+o close it without listing anything again.
 func TestSortMenuKeys(t *testing.T) {
 	t.Parallel()
 
@@ -164,9 +164,9 @@ func TestSortMenuKeys(t *testing.T) {
 	assert.Equal(t, gen, after, "closing lists nothing again")
 }
 
-// TestSortChoose covers enter listing the active source again from the top in the order under
-// the cursor, in a new generation, with the picker naming it, and enter on the order in use only
-// closing the menu.
+// TestSortChoose covers enter listing the active source again from the top in the order under the
+// cursor. The listing runs in a new generation, with the picker naming the order. Enter on the
+// order in use only closes the menu.
 func TestSortChoose(t *testing.T) {
 	t.Parallel()
 
@@ -197,8 +197,8 @@ func TestSortChoose(t *testing.T) {
 	assert.Equal(t, next, same, "choosing the order in use keeps the generation")
 }
 
-// TestSortFallback covers a source that lacks the chosen order listing in recently added, with
-// the picker and the menu cursor on it, and the choice coming back on a source that offers it.
+// TestSortFallback covers a source that lacks the chosen order listing in recently added, with the
+// picker and the menu cursor on it. The choice comes back on a source that offers it.
 func TestSortFallback(t *testing.T) {
 	t.Parallel()
 
@@ -229,9 +229,9 @@ func TestSortFallback(t *testing.T) {
 	assert.Contains(t, plainFrame(m), "server 1 ▾ · Most played ▾")
 }
 
-// TestSortArtist covers an artist's albums listing by year at first, the sort menu choosing
-// another order for them with the artist kept, the full listing keeping its own order, and the
-// artist's order staying for the next artist opened.
+// TestSortArtist covers an artist's albums listing by year at first. The sort menu chooses another
+// order for them with the artist kept. The full listing keeps its own order. The artist's order
+// stays for the next artist opened.
 func TestSortArtist(t *testing.T) {
 	t.Parallel()
 
@@ -262,9 +262,9 @@ func TestSortArtist(t *testing.T) {
 	assert.Equal(t, media.SortName, lastQuery(t, files).Sort)
 }
 
-// TestSortAndSourceMenus covers the two menus never showing together: ctrl+s in the sort menu
-// opens the source menu in its place and ctrl+o hands back, while on a tab without a sort
-// picker ctrl+o leaves the source menu open.
+// TestSortAndSourceMenus covers the two menus never showing together. ctrl+s in the sort menu opens
+// the source menu in its place, and ctrl+o hands back. On a tab without a sort picker, ctrl+o
+// leaves the source menu open.
 func TestSortAndSourceMenus(t *testing.T) {
 	t.Parallel()
 
@@ -294,7 +294,7 @@ func TestSortAndSourceMenus(t *testing.T) {
 }
 
 // TestSortMenuViews covers ctrl+o opening the menu over the Albums grid, but not over the album
-// detail, which has no sort picker, and a resize to the mini player closing the open menu.
+// detail, which has no sort picker. A resize to the mini player closes the open menu.
 func TestSortMenuViews(t *testing.T) {
 	t.Parallel()
 
@@ -324,8 +324,8 @@ func TestSortMenuViews(t *testing.T) {
 }
 
 // TestRandomSample covers the random order listing one sample, whose size does not become the
-// source's count, and ctrl+r drawing a new sample by emptying the server's cache and asking for
-// the first page again in a new generation.
+// source's count. ctrl+r draws a new sample by emptying the server's cache and asking for the first
+// page again in a new generation.
 func TestRandomSample(t *testing.T) {
 	t.Parallel()
 

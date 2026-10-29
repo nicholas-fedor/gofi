@@ -42,9 +42,11 @@ func plainLayout(rows []Row, cursor, rule int) Layout {
 	}
 }
 
-// TestDraw covers a menu under its picker: the names under the picker's text, the cursor's entry
-// in the selection colors with its name in bold, a rule above the rule row, and the box and each
-// entry taking clicks with their tags.
+// TestDraw covers a menu under its picker:
+//   - the names under the picker's text.
+//   - the cursor's entry in the selection colors with its name in bold.
+//   - a rule above the rule row.
+//   - the box and each entry taking clicks with their tags.
 func TestDraw(t *testing.T) {
 	t.Parallel()
 
@@ -78,8 +80,10 @@ func TestDraw(t *testing.T) {
 	assert.Equal(t, menuTag{index: -1}, edge.Tag)
 }
 
-// TestDrawShort covers a panel too short for every entry showing the ones around the cursor, a
-// menu with an end column ending there, and a panel with no room drawing nothing.
+// TestDrawShort covers these menus:
+//   - a panel too short for every entry shows the ones around the cursor.
+//   - a menu with an end column ends there.
+//   - a panel with no room draws nothing.
 func TestDrawShort(t *testing.T) {
 	t.Parallel()
 
@@ -101,8 +105,10 @@ func TestDrawShort(t *testing.T) {
 	assert.Equal(t, canvas.New(20, 3, pal.Base).Plain(), none.Plain())
 }
 
-// TestDrawRow covers an entry's mark two cells before its name, its label at the right, and a
-// name too long for the room the label leaves cut short.
+// TestDrawRow covers an entry's row:
+//   - its mark two cells before its name.
+//   - its label at the right.
+//   - a name too long for the room the label leaves, cut short.
 func TestDrawRow(t *testing.T) {
 	t.Parallel()
 

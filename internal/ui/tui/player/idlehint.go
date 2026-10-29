@@ -11,9 +11,9 @@ import (
 )
 
 // drawIdleHint draws the idle hint on the album's row of an info block. Where that row is too
-// short for it, the hint flows from the artist's row on to the album's, the rooms a track's
-// artist and album would take, so it reads whole at the narrower players, and only what still
-// does not fit is cut.
+// short for it, the hint flows from the artist's row on to the album's. Those are the rooms a
+// track's artist and album would take. So the hint reads whole at the narrower players. Only
+// what still does not fit is cut.
 //
 // Parameters:
 //   - cv: the canvas to draw on.

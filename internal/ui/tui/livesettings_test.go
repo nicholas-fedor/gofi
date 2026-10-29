@@ -35,10 +35,10 @@ func (failingReader) Get(context.Context, string) (settings.Value, error) {
 	return settings.Value{}, errUnreadable
 }
 
-// TestForwardSettings covers each change signal reaching the program as the theme and
-// appearance the settings hold then, followed by whether search asks the music folders and how
-// covers draw, a failed read being logged and skipped, and the forwarding ending once the
-// signal closes. What q does follows the cover art.
+// TestForwardSettings covers each change signal reaching the program as the theme and appearance
+// the settings hold then. Whether search asks the music folders and how covers draw follow it. A
+// failed read is logged and skipped. The forwarding ends once the signal closes. What q does
+// follows the cover art.
 func TestForwardSettings(t *testing.T) {
 	t.Parallel()
 
@@ -107,9 +107,9 @@ func TestForwardSettings(t *testing.T) {
 	assert.Contains(t, logged.String(), errUnreadable.Error())
 }
 
-// TestSettingsChanged covers the model following the settings: a theme the screen does not
-// show repaints the whole TUI, the one it shows changes nothing, and while the Settings view
-// previews a theme the preview stays, with the new theme the one esc puts back.
+// TestSettingsChanged covers the model following the settings. A theme the screen does not show
+// repaints the whole TUI, and the one it shows changes nothing. While the Settings view previews a
+// theme, the preview stays, with the new theme the one esc puts back.
 func TestSettingsChanged(t *testing.T) {
 	t.Parallel()
 

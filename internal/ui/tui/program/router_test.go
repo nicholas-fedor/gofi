@@ -11,8 +11,8 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestRouterKeeps covers what lands while no program runs: it is kept in order and handed to the
-// next program as it attaches, which then takes what lands at once.
+// TestRouterKeeps covers what lands while no program runs. It is kept in order and handed to the
+// next program as it attaches. That program then takes what lands at once.
 func TestRouterKeeps(t *testing.T) {
 	t.Parallel()
 
@@ -36,10 +36,13 @@ func TestRouterKeeps(t *testing.T) {
 	assert.Equal(t, []tea.Msg{secondMsg{}}, route.attach(func(tea.Msg) {}))
 }
 
-// TestRouterRoute covers the results of commands: a result is the program's own while the
-// program that started it runs, goes to the program that runs now once it has ended, is kept
-// while none runs, and a quit or nothing is dropped. A batch's commands are routed for the
-// program that started the batch.
+// TestRouterRoute covers the results of commands:
+//   - a result is the program's own while the program that started it runs.
+//   - it goes to the program that runs now once that program has ended.
+//   - it is kept while none runs.
+//   - a quit or nothing is dropped.
+//
+// A batch's commands are routed for the program that started the batch.
 func TestRouterRoute(t *testing.T) {
 	t.Parallel()
 
@@ -73,8 +76,8 @@ func TestRouterRoute(t *testing.T) {
 	assert.Nil(t, route.wrap(nil))
 }
 
-// TestRouted covers the model as a routed program runs it: it starts, takes messages and draws
-// as the model does, with its commands routed.
+// TestRouted covers the model as a routed program runs it. It starts and draws as the model does.
+// It takes messages as the model does, with its commands routed.
 func TestRouted(t *testing.T) {
 	t.Parallel()
 

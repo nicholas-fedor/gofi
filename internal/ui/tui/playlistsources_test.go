@@ -14,8 +14,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
-// refreshingPlaylists is a server's browser that keeps its answers, as the listing cache does,
-// and counts how often it drops them.
+// refreshingPlaylists is a server's browser that keeps its answers, as the listing cache does. It
+// counts how often it drops them.
 type refreshingPlaylists struct {
 	*fakePlaylists
 
@@ -28,9 +28,9 @@ func (r *refreshingPlaylists) Refresh() {
 	r.refreshed++
 }
 
-// TestPlaylistSourceSet covers the lineup's side of the Playlists view: its sources in the
-// menu's order, gofi first and YouTube after the servers, the counts of
-// playlists apart from the counts of albums, the status a playlist call reports, and a refresh
+// TestPlaylistSourceSet covers the lineup's side of the Playlists view. Its sources come in the
+// menu's order, gofi first and YouTube after the servers. The counts of playlists are kept apart
+// from the counts of albums. The test also covers the status a playlist call reports and a refresh
 // of one source's cache.
 func TestPlaylistSourceSet(t *testing.T) {
 	t.Parallel()

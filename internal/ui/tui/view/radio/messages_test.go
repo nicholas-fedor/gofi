@@ -12,8 +12,8 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestRadioLoad covers the stations arriving in the lister's order, a failure keeping none, and
-// the count the title shows for each.
+// TestRadioLoad covers the stations arriving in the lister's order and a failure keeping none.
+// It also covers the count the title shows for each.
 func TestRadioLoad(t *testing.T) {
 	t.Parallel()
 
@@ -40,8 +40,8 @@ func TestRadioLoad(t *testing.T) {
 }
 
 // TestRadioLandKeepsCursor covers the cursor staying on its station when the stations land in a
-// new order, as a change to the favorites moves them, and staying in range when its station is
-// gone.
+// new order, as a change to the favorites moves them. When its station is gone, the cursor
+// stays in range.
 func TestRadioLandKeepsCursor(t *testing.T) {
 	t.Parallel()
 

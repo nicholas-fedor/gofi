@@ -81,9 +81,9 @@ const (
 	appearanceNote = "Auto follows your terminal background."
 )
 
-// Draw draws the Settings panel: the sections at the left with the one under the list's cursor
-// selected, a divider, and that section at the right: the Appearance section with the theme list
-// and the appearance choice, or the lines of another section.
+// Draw draws the Settings panel. The sections are at the left, with the one under the list's
+// cursor selected. A divider follows, and that section is at the right. It is the Appearance
+// section with the theme list and the appearance choice, or the lines of another section.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -125,8 +125,8 @@ func Draw(cv *canvas.Canvas, area *layout.Rect, state *State, look *Look, pal *s
 	drawPane(cv, &pane, lines, &spot, pal)
 }
 
-// themeRows returns how many theme rows fit in a main panel: every theme, or as many as the
-// panel leaves room for, at most themeListRows, and at least one.
+// themeRows returns how many theme rows fit in a main panel. That is every theme, or as many as
+// the panel leaves room for. It is at most 9 and at least one.
 //
 // Parameters:
 //   - height: the height of the main panel, border included.
@@ -147,9 +147,9 @@ func sectionNames() []string {
 }
 
 // drawSections draws the section list below a blank row, with the section under its cursor
-// selected: an accent marker at the left edge on the alternate surface, as the boards show a
-// selected section while the section's own controls have focus, or on the selection colors
-// while the list has focus. A click on a section opens it.
+// selected. The selected section has an accent marker at the left edge. It sits on the alternate
+// surface while the section's own controls have focus, as the boards show a selected section. It
+// sits on the selection colors while the list has focus. A click on a section opens it.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -180,9 +180,9 @@ func drawSections(cv *canvas.Canvas, inside *layout.Rect, state *State, pal *sty
 	}
 }
 
-// drawAppearance draws the Appearance section: its title, the Theme title with its New theme…,
-// Import… and Export… buttons and the kept theme, the theme list between two rules, the preview
-// hint, and the appearance choice.
+// drawAppearance draws the Appearance section. Its title comes first, then the Theme title with
+// its New theme…, Import… and Export… buttons and the kept theme. The theme list follows between
+// two rules, then the preview hint and the appearance choice.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -230,9 +230,9 @@ func drawAppearance(cv *canvas.Canvas, pane *layout.Rect, state *State, zones *Z
 	cv.Text(pane.Col, below+choiceGap+1, canvas.Fit(appearanceNote, pane.Width), pal.Dim, -1)
 }
 
-// drawAppearanceChoice draws the appearance choice: its title at the left and Auto, Dark and Light at the
-// right, the chosen one on the accent. While the choice has focus, its row takes the selection
-// colors. A click on a choice previews its appearance.
+// drawAppearanceChoice draws the appearance choice: its title at the left and Auto, Dark and Light
+// at the right. The chosen one is on the accent. While the choice has focus, its row takes the
+// selection colors. A click on a choice previews its appearance.
 //
 // Parameters:
 //   - cv: the canvas to draw on.

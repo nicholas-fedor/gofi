@@ -34,8 +34,8 @@ func (s *State) insert(text string) tea.Cmd {
 	return s.setQuery(s.query + text)
 }
 
-// setQuery replaces the query and starts its debounce. The search starts when the debounce's
-// tickMsg reaches tick, unless the query changes again first.
+// setQuery replaces the query and starts its debounce of 200 ms. The search starts when the
+// debounce ends, unless the query changes again first.
 //
 // Parameters:
 //   - query: the new query.
@@ -84,8 +84,8 @@ func (s *State) setScope(scope string) tea.Cmd {
 	return func() tea.Msg { return tickMsg{gen: gen} }
 }
 
-// cycleScope moves the scope step places along every source in search, then each source on
-// its own, and restarts the search.
+// cycleScope moves the scope step places along the scopes: every source in search, then each
+// source on its own. Then it restarts the search.
 //
 // Parameters:
 //   - step: how far to move, 1 for the next scope and -1 for the previous one.
@@ -136,7 +136,7 @@ func (s *State) kindName() string {
 	return s.kind.String()
 }
 
-// stop ends the search: it cancels the requests in flight and clears the query, so answers that
+// stop ends the search. It cancels the requests in flight and clears the query. So answers that
 // arrive later are dropped and the view opens empty next time. The scope and a find's kind stay.
 func (s *State) stop() {
 	s.query = ""

@@ -24,8 +24,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/detail"
 )
 
-// TestDrawPlaylistsTab covers the Playlists panel: its list with a zone per row, the List and
-// Grid buttons and the source picker, its grid with a zone per card, and the playlist detail with
+// TestDrawPlaylistsTab covers the Playlists panel. Its list has a zone per row, with the List and
+// Grid buttons and the source picker. Its grid has a zone per card. The playlist detail shows with
 // its back hint while it is open.
 func TestDrawPlaylistsTab(t *testing.T) {
 	t.Parallel()
@@ -73,7 +73,7 @@ func TestDrawPlaylistsTab(t *testing.T) {
 }
 
 // TestPlaylistsMenus covers the pickers of the Playlists panel's top border: the source the view
-// lists, and the one order playlists list in, both named in a wide panel.
+// lists and the one order playlists list in. A wide panel names both.
 func TestPlaylistsMenus(t *testing.T) {
 	t.Parallel()
 
@@ -87,9 +87,9 @@ func TestPlaylistsMenus(t *testing.T) {
 	assert.Equal(t, "Recently added ▾", menus[4].Text)
 }
 
-// TestPlaylistDetailZones covers the clicks on the playlist detail's zones on the Playlists view:
-// a click selects a video, the wheel moves the cursor, a double-click plays from a video, the back
-// hint asks to go back, and the zones are left alone on another view.
+// TestPlaylistDetailZones covers the clicks on the playlist detail's zones on the Playlists view. A
+// click selects a video, and the wheel moves the cursor. A double-click plays from a video, and the
+// back hint asks to go back. The zones are left alone on another view.
 func TestPlaylistDetailZones(t *testing.T) {
 	t.Parallel()
 
@@ -161,9 +161,9 @@ func TestPlaylistDetailButtons(t *testing.T) {
 }
 
 // TestPlaylistZones covers the rows, the cards and the toggle of the Playlists view through the
-// model's mouse routing: a click selects a playlist, the wheel moves the cursor, a double-click
-// opens its detail, and the toggle shows the list or the grid, a click on the one that shows
-// changing nothing.
+// model's mouse routing. A click selects a playlist, and the wheel moves the cursor. A double-click
+// opens its detail. The toggle shows the list or the grid, and a click on the one that shows
+// changes nothing.
 func TestPlaylistZones(t *testing.T) {
 	t.Parallel()
 
@@ -206,8 +206,9 @@ func TestPlaylistZones(t *testing.T) {
 	assert.False(t, ok, "the detail's zones are no rows")
 }
 
-// TestOwnSource covers the source of gofi's own playlists and the library the view edits: none
-// without a library, and one that lists playlists alone, connected, under gofi's name.
+// TestOwnSource covers the source of gofi's own playlists and the library the view edits. There is
+// no source without a library. With one, the source lists playlists alone, connected, under gofi's
+// name.
 func TestOwnSource(t *testing.T) {
 	t.Parallel()
 
@@ -252,8 +253,9 @@ func TestPlaylistsSourceSet(t *testing.T) {
 	assert.Equal(t, 1, server.refreshed)
 }
 
-// TestFoundPlaylist covers a playlist the search found, which loads from its own source and
-// names the playlist when its tracks do not load, and the keys of no source, which load nothing.
+// TestFoundPlaylist covers a playlist the search found, which loads from its own source. It names
+// the playlist when its tracks do not load. The test also covers the keys of no source, which load
+// nothing.
 func TestFoundPlaylist(t *testing.T) {
 	t.Parallel()
 

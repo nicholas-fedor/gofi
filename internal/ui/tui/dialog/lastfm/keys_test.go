@@ -52,9 +52,11 @@ func typeAccount(d *Dialog) {
 	d.Paste(account.Secret)
 }
 
-// TestLinks covers linking Last.fm: the API account, typed masked, leaves its fields as the
-// sign-in starts, the page where the user allows gofi shows while the wait runs, Copy link puts
-// the page on the clipboard, and the linked account shows with Done, which closes the dialog.
+// TestLinks covers linking Last.fm:
+//   - the API account, typed masked, leaves its fields as the sign-in starts.
+//   - the page where the user allows gofi shows while the wait runs.
+//   - Copy link puts the page on the clipboard.
+//   - the linked account shows with Done, which closes the dialog.
 func TestLinks(t *testing.T) {
 	t.Parallel()
 
@@ -101,9 +103,11 @@ func TestLinks(t *testing.T) {
 	assert.True(t, closed, "Done closes the dialog")
 }
 
-// TestDialogKey covers Cancel and esc closing the dialog in each step, a paste and an edit
-// clearing the status, the focus moving from the API key to the shared secret on enter, and the
-// fields, the wait and the sign-in dropped as the dialog closes.
+// TestDialogKey covers the dialog's keys:
+//   - Cancel and esc close the dialog in each step.
+//   - a paste and an edit clear the status.
+//   - enter moves the focus from the API key to the shared secret.
+//   - the fields, the wait and the sign-in are dropped as the dialog closes.
 func TestDialogKey(t *testing.T) {
 	t.Parallel()
 

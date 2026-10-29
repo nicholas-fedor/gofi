@@ -14,9 +14,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
-// TestUpNextZones covers the zones of the up next entries: each entry's row from
-// the info column to the text's end holds the entry's ID, so a double-click plays it, and the
-// rows around the list hold none.
+// TestUpNextZones covers the zones of the up next entries. Each entry's row from the info column
+// to the text's end holds the entry's ID, so a double-click plays it. The rows around the list
+// hold none.
 func TestUpNextZones(t *testing.T) {
 	t.Parallel()
 

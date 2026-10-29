@@ -12,8 +12,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 )
 
-// TestNew covers a confirm dialog as it opens: its title and lines as given, kept apart from
-// the caller's slice, and the focus on its action. It takes no outcome, and its release drops
+// TestNew covers a confirm dialog as it opens. Its title and lines are as given, kept apart from
+// the caller's slice. The focus is on its action. It takes no outcome, and its release drops
 // nothing.
 func TestNew(t *testing.T) {
 	t.Parallel()

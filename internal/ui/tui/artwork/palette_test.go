@@ -11,9 +11,10 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-// TestNearest256 covers mapping colors to the palette: the cube's corners and colors, the gray
-// ramp's ends and middle, which win over the cube's grays, and colors between palette entries,
-// such as the brand cyan.
+// TestNearest256 covers mapping colors to the palette:
+//   - the cube's corners and colors.
+//   - the gray ramp's ends and middle, which win over the cube's grays.
+//   - colors between palette entries, such as the brand cyan.
 func TestNearest256(t *testing.T) {
 	t.Parallel()
 

@@ -12,8 +12,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/graphics"
 )
 
-// coverGraphics holds how the terminal draws covers: the ui.cover_art setting, where gofi runs,
-// what the terminal answered the probe, and the protocol they pick.
+// coverGraphics holds how the terminal draws covers. It keeps the ui.cover_art setting and where
+// gofi runs. It keeps what the terminal answered the probe and the protocol they pick.
 type coverGraphics struct {
 	// answers holds what the terminal answered the probe so far.
 	answers graphics.Answers
@@ -51,9 +51,9 @@ func newCoverGraphics() coverGraphics {
 	}
 }
 
-// AskCellSize asks the terminal its cell size again, as after a resize, which a change of font
-// size makes, while covers draw as kitty graphics or sixel, whose pictures are as large as their
-// cells.
+// AskCellSize asks the terminal its cell size again, as after a resize. A change of font size
+// makes a resize. It asks only while covers draw as kitty graphics or sixel, whose pictures are
+// as large as their cells.
 //
 // Returns:
 //   - tea.Cmd: the question, or nil while covers draw as blocks or before the probe settles.
@@ -65,8 +65,8 @@ func (a *Artwork) AskCellSize() tea.Cmd {
 	return tea.Raw(graphics.CellQuery)
 }
 
-// Probe handles what finds how the terminal draws covers: the program's environment, which
-// starts the probe, the terminal's answers, and the end of the wait for them.
+// Probe handles the messages that find how the terminal draws covers. The program's environment
+// starts the probe. The terminal's answers and the end of the wait for them follow.
 //
 // Parameters:
 //   - msg: the message.
@@ -104,7 +104,7 @@ func (a *Artwork) Protocol() graphics.Protocol {
 }
 
 // UseMode takes the ui.cover_art setting after a change of the settings, such as through the
-// Settings view or gofi config set, and picks the protocol again, probing the terminal first
+// Settings view or gofi config set. It picks the protocol again, and probes the terminal first
 // when the setting calls for it.
 //
 // Parameters:

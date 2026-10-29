@@ -87,9 +87,9 @@ func pressAndLoad(t *testing.T, m *Model, key tea.KeyPressMsg) {
 
 // TestTrackReports covers loading an album's tracks for play or add setting the status of its
 // source, and the toasts the outcome shows. A failure of the controller call after a good load
-// still marks the source connected, and a canceled load or one from an old generation sets no
-// status. Each failure but the canceled load shows an error toast, and refused credentials warn
-// that the source needs signing in to, with the warning's timer.
+// still marks the source connected. A canceled load or one from an old generation sets no status.
+// Each failure but the canceled load shows an error toast. Refused credentials warn that the source
+// needs signing in to, with the warning's timer.
 func TestTrackReports(t *testing.T) {
 	t.Parallel()
 

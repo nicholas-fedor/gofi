@@ -76,9 +76,9 @@ func (everyFavorite) Check(_ context.Context, favs []favorites.Favorite) ([]avai
 // a toast's timer, which it leaves out.
 const settleWait = 500 * time.Millisecond
 
-// settled runs a command and every command its messages start, as drain does, leaving out each
-// command that does not answer within settleWait, such as a toast's timer, so the toasts the
-// commands raise still show.
+// settled runs a command and every command its messages start, as drain does. It leaves out each
+// command that does not answer within 500 ms, such as a toast's timer, so the toasts the commands
+// raise still show.
 //
 // Parameters:
 //   - t: the test.

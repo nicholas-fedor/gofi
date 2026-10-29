@@ -34,9 +34,9 @@ func runUnder(ctx context.Context) runFunc {
 	}
 }
 
-// openTab opens a view of the compact and full layouts, and closes the album and playlist
-// details, so the Albums and Playlists keys go back to their lists. A view that changes readies
-// its state, as readyTab does.
+// openTab opens a view of the compact and full layouts. It closes the album and playlist details,
+// so the Albums and Playlists keys go back to their lists. A view that changes readies its state,
+// as readyTab does.
 //
 // Parameters:
 //   - next: the view to open.
@@ -56,10 +56,10 @@ func (m *Model) openTab(next tab) tea.Cmd {
 	return m.readyTab(next)
 }
 
-// readyTab readies the state of a view that opens: the Artists and Tracks views list the active
-// source, from the top when it changed since they last showed, the Playlists view lists its
-// source, the Queue view puts its cursor on the playing entry, the Radio view loads its stations
-// the first time it opens, and the Sources view reads the details its cards show.
+// readyTab readies the state of a view that opens. The Artists and Tracks views list the active
+// source, from the top when it changed since they last showed. The Playlists view lists its source.
+// The Queue view puts its cursor on the playing entry. The Radio view loads its stations the first
+// time it opens. The Sources view reads the details its cards show.
 //
 // Parameters:
 //   - next: the view that opens.
@@ -74,10 +74,10 @@ func (m *Model) readyTab(next tab) tea.Cmd {
 	return nil
 }
 
-// helpMsg handles the key presses of the help overlay: every key but ctrl+c while it shows, and
-// the help key that opens it. The help key opens it over the compact and full layouts, unless
-// the source or sort menu or the remove dialog of the Sources view is open, or the search input
-// has focus, where the key types a question mark.
+// helpMsg handles the key presses of the help overlay: every key but ctrl+c while it shows, and the
+// help key that opens it. The help key opens it over the compact and full layouts. It does not
+// while the source or sort menu or the remove dialog of the Sources view is open. Nor does it while
+// the search input has focus, where the key types a question mark.
 //
 // Parameters:
 //   - msg: the message.
@@ -142,14 +142,14 @@ func (m *Model) press(key string) tea.Cmd {
 	return m.key(key)
 }
 
-// viewKey hands a key press to the open view before the global keys, for the views that bind
-// keys they also use: the arrows move between the Artists view's columns and between the cards
-// of the Albums grid rather than seek, n adds a source on the Sources view, whose remove dialog
-// takes every key but ctrl+c, and the Radio view takes n to add a station rather than skip the
-// track, ctrl+r to load its stations rather than refresh the active source, and the keys of
-// Browse. The Albums tab and the Playlists view take the view toggle key, but not while their
-// detail shows, and the Playlists view takes the keys that edit gofi's own lists, n among them.
-// The source or sort menu, when open, and the mini layout take the key instead.
+// viewKey hands a key press to the open view before the global keys, for the views that bind keys
+// they also use. The arrows move between the Artists view's columns and between the cards of the
+// Albums grid rather than seek. n adds a source on the Sources view, whose remove dialog takes
+// every key but ctrl+c. The Radio view takes n to add a station rather than skip the track. It
+// takes ctrl+r to load its stations rather than refresh the active source. It also takes the keys
+// of Browse. The Albums tab and the Playlists view take the view toggle key, but not while their
+// detail shows. The Playlists view takes the keys that edit gofi's own lists, n among them. The
+// source or sort menu, when open, and the mini layout take the key instead.
 //
 // Parameters:
 //   - key: the key press.
@@ -169,9 +169,9 @@ func (m *Model) viewKey(key string) (tea.Cmd, bool) {
 	return nil, false
 }
 
-// sourcesChanged takes in a change the Sources view made to the source list. The search asks
-// the new list from its next query, and when the active source was removed, the album detail of
-// one of its albums closes and the source that took its place is listed.
+// sourcesChanged takes in a change the Sources view made to the source list. The search asks the
+// new list from its next query. When the active source was removed, the album detail of one of its
+// albums closes. The source that took its place is listed.
 //
 // Parameters:
 //   - msg: the change.

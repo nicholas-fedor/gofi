@@ -106,10 +106,11 @@ func panelCanvas(t *testing.T, s *State, width, height int) *canvas.Canvas {
 	return cv
 }
 
-// TestDrawSourcesMatchesBoard covers the Sources panel reproducing the 120x36 board: the count
-// and the add source button in the top border, then a card per source with its name, kind and
-// status in its top border, its details, where its credentials are kept and its button. The
-// focused card, Navidrome, takes the focus colors while the sidebar keeps Local active.
+// TestDrawSourcesMatchesBoard covers the Sources panel reproducing the 120x36 board. The top
+// border holds the count and the add source button. Then each source has a card with its name,
+// kind and status in its top border. The card shows its details, where its credentials are kept
+// and its button. The focused card, Navidrome, takes the focus colors while the sidebar keeps
+// Local active.
 func TestDrawSourcesMatchesBoard(t *testing.T) {
 	t.Parallel()
 
@@ -171,8 +172,8 @@ func TestDrawSourcesMatchesBoard(t *testing.T) {
 }
 
 // TestDrawSourcesDialog covers the remove dialog showing over the cards in the middle of the
-// panel, with the source's details, the Cancel button and the primary Remove button, while the
-// panel loses its focus colors.
+// panel. It shows the source's details, the Cancel button and the primary Remove button. The
+// panel loses its focus colors while it shows.
 func TestDrawSourcesDialog(t *testing.T) {
 	t.Parallel()
 
@@ -257,8 +258,8 @@ func TestDrawCardCutsLongText(t *testing.T) {
 	}, "\n"), cv.Plain())
 }
 
-// TestDrawSourcesKeys covers the key line on the panel's first row: the view keys in text-dim,
-// ending a cell before the right border, and left out of a panel too narrow for them.
+// TestDrawSourcesKeys covers the key line on the panel's first row. The view keys are in
+// text-dim and end a cell before the right border. A panel too narrow for them leaves them out.
 func TestDrawSourcesKeys(t *testing.T) {
 	t.Parallel()
 

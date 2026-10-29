@@ -169,9 +169,9 @@ const (
 	offCopy = "Off"
 )
 
-// change changes the line under the cursor by one place: a choice to the pill beside the
-// chosen one, a stepper by its step, a press line's focus to the button beside, and a flip
-// line flips.
+// change changes the line under the cursor by one place. A choice moves to the pill beside the
+// chosen one, and a stepper moves by its step. A press line's focus moves to the button beside,
+// and a flip line flips.
 //
 // Parameters:
 //   - lines: the section's lines.
@@ -237,9 +237,9 @@ func (s *State) moveTo(stop int) {
 	s.stops[s.sectionIndex()] = stop
 }
 
-// paneKey handles a key press while a section's controls have focus: the list keys move the
-// cursor between the lines it stops on, left and right change a choice or a number, or move
-// between the buttons, enter takes the next choice or presses, and esc goes back to the section
+// paneKey handles a key press while a section's controls have focus. The list keys move the
+// cursor between the lines it stops on. Left and right change a choice or a number, or move
+// between the buttons. Enter takes the next choice or presses, and esc goes back to the section
 // list. Every other key is left to the caller.
 //
 // Parameters:
@@ -274,8 +274,8 @@ func (s *State) paneKey(key string, lines []paneLine) (tea.Cmd, bool) {
 	}
 }
 
-// press acts on the line under the cursor: a choice takes its next pill, from the last back
-// to the first, a press line presses the button in focus, and a flip line flips.
+// press acts on the line under the cursor. A choice takes its next pill, from the last back to
+// the first. A press line presses the button in focus, and a flip line flips.
 //
 // Parameters:
 //   - lines: the section's lines.

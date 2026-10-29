@@ -13,8 +13,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/list"
 )
 
-// pageMsg delivers one page of a source's tracks, or why it could not be loaded, as the Tracks
-// view's own message, so no other view takes it.
+// pageMsg delivers one page of a source's tracks, or why it could not be loaded. It is the
+// Tracks view's own message, so no other view takes it.
 type pageMsg struct {
 	list.PageMsg[media.Track]
 }
@@ -38,9 +38,9 @@ func (s *State) Update(msg tea.Msg) (tea.Cmd, bool) {
 }
 
 // land takes in a page of tracks and asks for the pages still missing. A stale page is dropped.
-// The outcome of a page that counts sets the source's status, and once the total of every track
-// the source lists is known, it is the source's track count, which the favorites alone never
-// are. A source that turns out to list no tracks, such as a plain Subsonic server answering
+// The outcome of a page that counts sets the source's status. Once the total of every track the
+// source lists is known, it is the source's track count. The favorites alone never set the
+// count. A source that turns out to list no tracks, such as a plain Subsonic server answering
 // [errors.ErrUnsupported], shows the note that says so rather than a failure. Any other failure
 // shows where it happened, and is logged unless the request was canceled.
 //

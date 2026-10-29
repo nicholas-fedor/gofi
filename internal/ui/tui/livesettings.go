@@ -35,12 +35,13 @@ type coverArtMsg struct {
 	mode string
 }
 
-// forwardSettings hands the program a settingsChangedMsg, a localSearchMsg and a coverArtMsg
-// after each change of the settings, until ctx ends or changes closes as its own context ends.
-// Changes made while the program is busy collapse into one, and each message carries the
-// settings as they are when it is sent, so the TUI only ever sees the latest. A failed read is
-// logged and sends nothing, the other reads still send their messages, and the next change reads
-// again. The TUI writes no settings in answer: it follows them, as it follows the playback state.
+// forwardSettings hands the program a settingsChangedMsg, a localSearchMsg, a coverArtMsg and a
+// closeActionMsg after each change of the settings. It stops once ctx ends, or once changes closes
+// as its own context ends. Changes made while the program is busy collapse into one. Each message
+// carries the settings as they are when it is sent, so the TUI only ever sees the latest. A failed
+// read is logged and sends nothing, while the other reads still send their messages. The next
+// change reads again. The TUI writes no settings in answer: it follows them, as it follows the
+// playback state.
 //
 // Parameters:
 //   - ctx: bounds the forwarding and the reads.
@@ -133,11 +134,13 @@ func readPick(ctx context.Context, cfg settings.Reader) (theme.Pick, error) {
 	return theme.Pick{Name: name, Mode: mode}, nil
 }
 
-// liveMsg handles what changes while the TUI runs without the TUI asking for it: the settings
-// after a change, the themes directory read again for a theme the TUI did not know, the radio
-// stations after a gofi radio command changed them, gofi's own playlists after a gofi playlist
-// command changed them, the favorites and the plays after a command or a play changed them, and
-// the scans and the watch of the music folders.
+// liveMsg handles what changes while the TUI runs without the TUI asking for it:
+//   - the settings after a change.
+//   - the themes directory read again for a theme the TUI did not know.
+//   - the radio stations after a gofi radio command changed them.
+//   - gofi's own playlists after a gofi playlist command changed them.
+//   - the favorites and the plays after a command or a play changed them.
+//   - the scans and the watch of the music folders.
 //
 // Parameters:
 //   - msg: the message.
@@ -174,13 +177,13 @@ func (m *Model) liveMsg(msg tea.Msg) (tea.Cmd, bool) {
 	}
 }
 
-// settingsChanged takes in the settings after a change. A theme or appearance other than the
-// one the screen shows repaints the whole TUI at once. A theme the TUI does not know, such as one
-// gofi theme import kept while the TUI runs, reads the themes directory again first, and the pick
-// is taken in once the themes are read. While the Settings view or the first run previews a
-// theme, the new pick becomes the one it puts back, so the preview stays until the view closes.
-// The Settings view, while it shows, reads the settings its sections show again, and the Sources
-// view, while it is the open tab, reads its details again, since they show the music folders.
+// settingsChanged takes in the settings after a change. A theme or appearance other than the one
+// the screen shows repaints the whole TUI at once. A theme the TUI does not know, such as one gofi
+// theme import kept while the TUI runs, reads the themes directory again first. The pick is taken
+// in once the themes are read. While the Settings view or the first run previews a theme, the new
+// pick becomes the one it puts back, so the preview stays until the view closes. The Settings view,
+// while it shows, reads the settings its sections show again. The Sources view, while it is the
+// open tab, reads its details again, since they show the music folders.
 //
 // Parameters:
 //   - msg: the settings after the change.
@@ -210,9 +213,9 @@ func (m *Model) settingsChanged(msg *settingsChangedMsg) tea.Cmd {
 	return read
 }
 
-// takePick takes in the pick the settings hold: the Settings view or the first run, while it
-// shows, puts it back when it closes, and otherwise a pick other than the one the screen shows
-// repaints the whole TUI.
+// takePick takes in the pick the settings hold. While the Settings view or the first run shows, it
+// puts the pick back when it closes. Otherwise a pick other than the one the screen shows repaints
+// the whole TUI.
 //
 // Parameters:
 //   - pick: the theme and appearance the settings hold.

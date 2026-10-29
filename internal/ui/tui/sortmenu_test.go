@@ -37,8 +37,8 @@ func TestSortName(t *testing.T) {
 	assert.Equal(t, "AlbumSort(99)", sortName(media.AlbumSort(99)))
 }
 
-// TestRandomSampleTotal covers the window holding a random listing: the empty page a later
-// offset returns, with an unknown total, never moves the total the sample at offset 0 reports,
+// TestRandomSampleTotal covers the window holding a random listing. A later offset returns an empty
+// page with an unknown total. That page never moves the total the sample at offset 0 reports,
 // whichever lands first.
 func TestRandomSampleTotal(t *testing.T) {
 	t.Parallel()
@@ -64,9 +64,9 @@ func TestRandomSampleTotal(t *testing.T) {
 	}
 }
 
-// TestDrawSortMenuFavorites covers the sort menu while gofi keeps favorites: Favorites only
-// below a rule across the box, which grows a row for each, and one artist's albums, which offer
-// no Favorites only and draw no rule.
+// TestDrawSortMenuFavorites covers the sort menu while gofi keeps favorites. Favorites only shows
+// below a rule across the box, which grows a row for each. One artist's albums offer no Favorites
+// only and draw no rule.
 func TestDrawSortMenuFavorites(t *testing.T) {
 	t.Parallel()
 
@@ -98,9 +98,9 @@ func TestDrawSortMenuFavorites(t *testing.T) {
 	assert.Equal(t, []string{trackSortLabel, favoritesOnlyCopy}, menu.trackNames())
 }
 
-// TestFavoritesOnlyAlbums covers Favorites only in the Albums tab's sort menu: below a rule, it
-// lists the active source's favorite albums alone, which the sort picker names and the count
-// counts, and an order chosen again lists every album.
+// TestFavoritesOnlyAlbums covers Favorites only in the Albums tab's sort menu. Below a rule, it
+// lists the active source's favorite albums alone. The sort picker names it, and the count counts
+// those albums. An order chosen again lists every album.
 func TestFavoritesOnlyAlbums(t *testing.T) {
 	t.Parallel()
 
@@ -135,7 +135,7 @@ func TestFavoritesOnlyAlbums(t *testing.T) {
 }
 
 // TestFavoritesOnlyTracks covers the Tracks view's sort menu, which lists its one order and
-// Favorites only, which lists the source's favorite tracks alone, and the order, which lists every
+// Favorites only. Favorites only lists the source's favorite tracks alone. The order lists every
 // track again.
 func TestFavoritesOnlyTracks(t *testing.T) {
 	t.Parallel()

@@ -57,7 +57,7 @@ const (
 // defaultCell is the cell size a kitty graphics image assumes when the terminal gave none.
 var defaultCell = graphics.Size{Width: defaultCellWidth, Height: defaultCellHeight}
 
-// newImagePool returns a pool whose 24-bit IDs start at a random place, so they do not meet
+// newImagePool returns a pool whose 24-bit IDs start at a random place. So they do not meet
 // those of another program that shows kitty graphics in the same terminal, as in another tmux
 // pane.
 //
@@ -125,7 +125,7 @@ func (p *imagePool) free(id graphics.ID) {
 	delete(p.live, id)
 }
 
-// step moves next to the following 24-bit ID, starting again from the first after wideRun.
+// step moves next to the following 24-bit ID. It starts again from the first after 65,536 IDs.
 func (p *imagePool) step() {
 	p.next++
 	if p.next >= p.first+wideRun {
@@ -133,8 +133,8 @@ func (p *imagePool) step() {
 	}
 }
 
-// take hands out an ID no image in use has: an 8-bit one on a screen of 256 colors, which
-// draws a 24-bit color as its nearest palette color, and a 24-bit one otherwise.
+// take hands out an ID no image in use has. A screen of 256 colors gets an 8-bit one, since it
+// draws a 24-bit color as its nearest palette color. Other screens get a 24-bit one.
 //
 // Parameters:
 //   - profile: the screen's color depth.
@@ -149,7 +149,7 @@ func (p *imagePool) take(profile Profile) graphics.ID {
 	return p.takeWide()
 }
 
-// takeNarrow hands out an 8-bit ID no image in use has, for a screen of 256 colors, which
+// takeNarrow hands out an 8-bit ID no image in use has. It serves a screen of 256 colors, which
 // draws a 24-bit color as its nearest palette color.
 //
 // Returns:
@@ -166,7 +166,7 @@ func (p *imagePool) takeNarrow() graphics.ID {
 	return 0
 }
 
-// takeWide hands out a 24-bit ID no image in use has, for a truecolor screen, trying each ID
+// takeWide hands out a 24-bit ID no image in use has, for a truecolor screen. It tries each ID
 // of the run once.
 //
 // Returns:
@@ -216,9 +216,10 @@ func (a *Artwork) release() tea.Cmd {
 	return tea.Raw(deletes)
 }
 
-// paintCover draws a loaded cover into its tile: half-block cells for blocks, or a picture of
-// the tile's size in pixels, which kitty graphics upload under the tile's image ID and sixel
-// encodes to draw over the tile's cells, a whole number of sixel bands tall.
+// paintCover draws a loaded cover into its tile. For blocks it draws half-block cells. Otherwise
+// it draws a picture of the tile's size in pixels. Kitty graphics upload the picture under the
+// tile's image ID. Sixel encodes it a whole number of sixel bands tall, to draw over the tile's
+// cells.
 //
 // Parameters:
 //   - img: the cover.

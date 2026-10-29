@@ -19,9 +19,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
 )
 
-// Look is what Browse draws with beside the playback state and its own state: the favorite
-// stations and the stations that would not play, whose stations it marks, and the zones of its
-// pickers' menus.
+// Look is what Browse draws with beside the playback state and its own state. It holds the
+// favorite stations and the stations that would not play, which Browse marks. It also holds the
+// zones of its pickers' menus.
 type Look struct {
 	// Favorites are the favorite stations' stream addresses.
 	Favorites map[string]bool
@@ -90,11 +90,15 @@ const (
 // hints are the view keys at the right of the search row, the back hint last.
 var hints = []string{"enter play", "a add to stations", keymap.Favorite + " favorite", backHint}
 
-// Draw draws Browse in the Radio panel's place: the search field and the view keys, the filter
-// pickers, the stations found, the count in the title, the visible range in the bottom border,
-// the sort picker in the top border, and the menu of the open picker over them. It changes
-// nothing in s: the update loop keeps the scroll position, and drawing only makes sure the cursor
-// row shows.
+// Draw draws Browse in the Radio panel's place:
+//   - the search field and the view keys.
+//   - the filter pickers and the stations found.
+//   - the count in the title and the sort picker in the top border.
+//   - the visible range in the bottom border.
+//   - the menu of the open picker over them.
+//
+// It changes nothing in state. The update loop keeps the scroll position, and drawing only makes
+// sure the cursor row shows.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -194,10 +198,10 @@ func sortMenus(state *State, pal *style.Palette) []style.Segment {
 	}
 }
 
-// drawSearch draws the search row: the field with its slash and the search text, the hint while
-// it is empty, or the caret while it has focus, and the view keys at the right, left out where
-// they would reach the field. A click on the field puts the focus in it, and a click on the back
-// hint goes back to the Radio list.
+// drawSearch draws the search row. The field shows its slash and the search text. It shows the
+// hint while it is empty, or the caret while it has focus. The view keys show at the right, left
+// out where they would reach the field. A click on the field puts the focus in it. A click on
+// the back hint goes back to the Radio list.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -242,10 +246,10 @@ func drawSearch(cv *canvas.Canvas, inside *layout.Rect, state *State, pal *style
 	}
 }
 
-// drawFilters draws the filter pickers on the row below the search field: each one's label in
-// text-dim, then its value and the menu arrow in the pickers' muted color, or in the accent while
-// its menu is open, with a dot between them. A picker that does not fit is left out. A click on a
-// picker opens its menu.
+// drawFilters draws the filter pickers on the row below the search field, with a dot between
+// them. Each one's label is in text-dim. Its value and the menu arrow follow in the pickers'
+// muted color, or in the accent while its menu is open. A picker that does not fit is left out.
+// A click on a picker opens its menu.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -294,8 +298,8 @@ func drawFilters(cv *canvas.Canvas, inside *layout.Rect, state *State, pal *styl
 }
 
 // drawMenu draws the open picker's menu under its picker, as the sort menu hangs under the Albums
-// panel's sort picker: any and the choices, each tag, country and language with its count of
-// stations.
+// panel's sort picker. The menu holds any and the choices. Each tag, country and language shows
+// its count of stations.
 //
 // Parameters:
 //   - cv: the canvas to draw on.

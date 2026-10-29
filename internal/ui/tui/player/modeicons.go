@@ -59,9 +59,9 @@ func (tr Transport) iconsEnd() int {
 	return tr.repeatStart() + artwork.ModeIconWidth
 }
 
-// modeStyles returns the styles of the shuffle and repeat controls: the accent while a mode is
-// on, and text-dim while it is off, or the border color for off icons while nothing is current,
-// as the idle play/pause box is drawn.
+// modeStyles returns the styles of the shuffle and repeat controls. A mode takes the accent while
+// it is on and text-dim while it is off. While nothing is current, an off icon takes the border
+// color, as the idle play/pause box is drawn.
 //
 // Parameters:
 //   - tr: where the controls go.
@@ -122,7 +122,7 @@ func drawModeIcons(
 }
 
 // markModes marks the shuffle and repeat controls: each whole icon when tr has them, or else
-// each glyph padded by controlPad.
+// each glyph with a cell either side.
 //
 // Parameters:
 //   - cv: the canvas to mark.
@@ -141,7 +141,7 @@ func markModes(cv *canvas.Canvas, tr Transport, repeat string, zones *Zones) {
 	padded(cv, tr, tr.repeatCol(), canvas.Width(repeat), zones.Control(keymap.Repeat))
 }
 
-// padded marks a control on the controls' row, its glyphs and controlPad cells either side.
+// padded marks a control on the controls' row: its glyphs and a cell either side.
 //
 // Parameters:
 //   - cv: the canvas to mark.

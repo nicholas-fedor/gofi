@@ -11,9 +11,10 @@ import (
 	keyringdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/keyring"
 )
 
-// landKeyringPick carries out the No keyring available dialog's choice: the secrets file asks
-// for its passphrase on the terminal, a retry checks the keyring again, and a skip opens
-// nothing, so the server stays disconnected.
+// landKeyringPick carries out the No keyring available dialog's choice:
+//   - the secrets file asks for its passphrase on the terminal.
+//   - a retry checks the keyring again.
+//   - a skip opens nothing, so the server stays disconnected.
 //
 // Parameters:
 //   - msg: the choice.

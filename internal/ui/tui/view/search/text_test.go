@@ -14,9 +14,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 )
 
-// TestSearchCounts covers the panel title's counts: matches only from finished sources, a
-// source counting as finished once it answered, timed out or failed, sources out of search
-// left out, and the singular words.
+// TestSearchCounts covers the panel title's counts. Matches count only from finished sources. A
+// source counts as finished once it answered, timed out or failed. Sources out of search are left
+// out. The counts also use the singular words.
 func TestSearchCounts(t *testing.T) {
 	t.Parallel()
 
@@ -78,8 +78,8 @@ func TestSearchCounts(t *testing.T) {
 	}
 }
 
-// TestNothingFound covers when a search counts as having found nothing: once every source it
-// asked has finished and one of them answered, and never while a source searches, once any
+// TestNothingFound covers when a search counts as having found nothing. It does once every source
+// it asked has finished and one of them answered. It never does while a source searches, once any
 // answer holds a match, or before a query.
 func TestNothingFound(t *testing.T) {
 	t.Parallel()

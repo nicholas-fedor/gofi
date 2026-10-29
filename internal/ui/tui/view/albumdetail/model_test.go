@@ -48,7 +48,7 @@ type failedMsg struct {
 	err error
 }
 
-// tracksBrowser is a source that lists the board album's tracks, or fails, and records the albums
+// tracksBrowser is a source that lists the board album's tracks or fails. It records the albums
 // it was asked for.
 type tracksBrowser struct {
 	// err fails AlbumTracks when set.
@@ -106,8 +106,8 @@ func testCall(t *testing.T) func(fn func(ctx context.Context) error) tea.Cmd {
 	}
 }
 
-// newDetail returns the album detail of the board's album under a lineup in generation 1,
-// driving ctrl, with no tracks loaded.
+// newDetail returns the album detail of the board's album under a lineup in generation 1. It
+// drives ctrl and has no tracks loaded.
 func newDetail(t *testing.T, ctrl Controls) (*State, *fakeLineup) {
 	t.Helper()
 
@@ -198,8 +198,8 @@ func TestFocused(t *testing.T) {
 	assert.Len(t, slices.Collect(s.Tracks()), len(designtest.DetailTracks()))
 }
 
-// TestResize covers resize fitting the track rows to the panel height, scrolling the cursor back
-// into view, and showing every track once a taller panel fits them all.
+// TestResize covers resize fitting the track rows to the panel height and scrolling the cursor
+// back into view. Once a taller panel fits every track, it shows them all.
 func TestResize(t *testing.T) {
 	t.Parallel()
 

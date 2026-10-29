@@ -27,16 +27,20 @@ func TestAddedFits(t *testing.T) {
 	}
 }
 
-// TestColumnsOf covers the compact table matching the 80x24 board, the full layout's
-// main panel matching the 120x36 board with the track count between the year and the length,
-// and the 200x50 board's panel adding the genre after the artist and the added time after the
-// length. A panel a cell narrower than that keeps the 120x36 columns, and a wider one gives the
-// genre the room. The last column always ends one cell before the border.
+// TestColumnsOf covers the table's columns at each board's width:
+//   - the compact table matches the 80x24 board.
+//   - the full layout's main panel matches the 120x36 board, with the track count between the
+//     year and the length.
+//   - the 200x50 board's panel adds the genre after the artist and the added time after the
+//     length.
+//
+// A panel a cell narrower than that keeps the 120x36 columns, and a wider one gives the genre the
+// room. The last column always ends one cell before the border.
 func TestColumnsOf(t *testing.T) {
 	t.Parallel()
 
-	// tests lists the inside of the panel at each width, with the first column of each column
-	// by title and the widths of the album, the artist and the genre.
+	// tests lists the inside of the panel at each width. Each case has the first column of each
+	// column by title and the widths of the album, the artist and the genre.
 	tests := []struct {
 		cols                    map[string]int
 		name                    string

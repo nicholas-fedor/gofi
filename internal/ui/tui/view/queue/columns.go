@@ -52,8 +52,8 @@ const (
 // first cell, and the entry numbers end three cells later, or further for a queue of a thousand
 // entries or more. The title follows after a gap, and the length ends one cell before the
 // border, as the rule below the header does. The title takes two fifths of the room between
-// them, and the artist and the album split the rest, which lands every column where the
-// 120-column board has it.
+// them. The artist and the album split the rest. That lands every column where the 120-column
+// board has it.
 //
 // Parameters:
 //   - inside: the inside of the panel.

@@ -13,9 +13,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 )
 
-// TestExport covers Export… writing the theme under the cursor and naming it and its file, a
-// failure coming back in the message, and the exports that write nothing: with nothing to write
-// themes with, and with an empty theme list.
+// TestExport covers Export… writing the theme under the cursor and naming it and its file. It
+// covers a failure coming back in the message. It also covers the exports that write nothing:
+// with nothing to write themes with, and with an empty theme list.
 func TestExport(t *testing.T) {
 	t.Parallel()
 

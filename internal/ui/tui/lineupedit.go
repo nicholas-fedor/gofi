@@ -29,12 +29,11 @@ func (s *lineup) add(src *source.Connection) {
 	}
 }
 
-// take lists the sources as the registry lists them now, so a source added, edited, renamed or
-// removed anywhere, such as through gofi source on the running gofi, shows at once. A source
-// keeps the status its calls told while the registry has not built it again, and the music
-// folders keep their place in search. A source built again, or removed, forgets its counts. The
-// active source stays active while it is listed. Otherwise the first source becomes active and a
-// new generation starts.
+// take lists the sources as the registry lists them now. A source added, edited, renamed or removed
+// anywhere, such as through gofi source on the running gofi, shows at once. A source keeps the
+// status its calls told while the registry has not built it again. The music folders keep their
+// place in search. A source built again, or removed, forgets its counts. The active source stays
+// active while it is listed. Otherwise the first source becomes active and a new generation starts.
 //
 // Parameters:
 //   - listing: what the registry lists.

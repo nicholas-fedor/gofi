@@ -14,10 +14,14 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 )
 
-// TestKeysDriveTheController covers enter jumping to the entry under the cursor, x
-// removing it, J and K and the shifted arrows moving it, c clearing the queue and S shuffling
-// the entries up next, with the shifted letters as a terminal that reports the shift key names
-// them.
+// TestKeysDriveTheController covers the keys that call the controller:
+//   - enter jumps to the entry under the cursor.
+//   - x removes it.
+//   - J and K and the shifted arrows move it.
+//   - c clears the queue.
+//   - S shuffles the entries up next.
+//
+// The shifted letters come as a terminal that reports the shift key names them.
 func TestKeysDriveTheController(t *testing.T) {
 	t.Parallel()
 

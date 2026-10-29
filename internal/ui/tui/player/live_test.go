@@ -32,8 +32,8 @@ func stationStream() media.Live {
 	}
 }
 
-// stationState returns the playback state of the Radio board's station streaming, an hour and
-// twelve minutes in, with what its stream says about itself.
+// stationState returns the playback state of the Radio board's station, streaming an hour and
+// twelve minutes in. It carries what its stream says about itself.
 //
 // Returns:
 //   - playback.State: the state.
@@ -68,8 +68,10 @@ func TestStation(t *testing.T) {
 	assert.False(t, ok)
 }
 
-// TestLiveStream covers the stream details the player shows: what the stream said, the queue
-// item's codec and bitrate while the stream has said neither, and nothing for a track.
+// TestLiveStream covers the stream details the player shows:
+//   - what the stream said.
+//   - the queue item's codec and bitrate while the stream has said neither.
+//   - nothing for a track.
 func TestLiveStream(t *testing.T) {
 	t.Parallel()
 
@@ -95,9 +97,10 @@ func TestLiveStream(t *testing.T) {
 	assert.Equal(t, media.Live{}, stream)
 }
 
-// TestDrawLiveRow covers the live row in narrower spans: the format left out where it does not
-// fit after a gap, the listening suffix dropped next, and nothing drawn in a span too narrow for
-// the badge.
+// TestDrawLiveRow covers the live row in narrower spans:
+//   - the format is left out where it does not fit after a gap.
+//   - the listening suffix is dropped next.
+//   - nothing is drawn in a span too narrow for the badge.
 func TestDrawLiveRow(t *testing.T) {
 	t.Parallel()
 
@@ -131,8 +134,9 @@ func TestDrawLiveRow(t *testing.T) {
 	}
 }
 
-// TestDrawLiveTimes covers the lowest player's times for a station: the listening time where it
-// fits left of the controls, and the badge, or the short badge, where it fits right of them.
+// TestDrawLiveTimes covers the lowest player's times for a station. The listening time shows
+// where it fits left of the controls. The badge, or the short badge, shows where it fits right
+// of them.
 func TestDrawLiveTimes(t *testing.T) {
 	t.Parallel()
 
@@ -174,8 +178,8 @@ func TestDrawLiveTimes(t *testing.T) {
 	assert.NotContains(t, cv.Plain(), "1:12:04", "a time that reaches the controls is left out")
 }
 
-// TestLiveReconnecting covers a station whose stream redials: the reconnecting mark, in the
-// accent, takes the listening time's place, and only the mark shows where the text does not fit.
+// TestLiveReconnecting covers a station whose stream redials. The reconnecting mark takes the
+// listening time's place, in the accent. Only the mark shows where the text does not fit.
 func TestLiveReconnecting(t *testing.T) {
 	t.Parallel()
 

@@ -38,9 +38,9 @@ type Stack struct {
 
 // The kinds of toast, from the toast component board.
 const (
-	// Info reports something that needs no action. It leaves after infoTimeout.
+	// Info reports something that needs no action. It leaves after 4 seconds.
 	Info Kind = iota + 1
-	// Warning reports something the user may want to act on. It leaves after warningTimeout.
+	// Warning reports something the user may want to act on. It leaves after 8 seconds.
 	Warning
 	// Error reports a failure. It stays until it is dismissed or replaced.
 	Error

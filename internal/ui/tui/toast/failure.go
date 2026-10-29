@@ -10,8 +10,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 )
 
-// Toast copy, from the notifications and toast component boards. It is fixed, and never the
-// text of an error, which the log holds.
+// Toast copy, from the notifications and toast component boards. It is fixed and never the text
+// of an error. The log holds the error.
 const (
 	// PlayTitle reports a track or a station that would not play, or a queue change the
 	// controller refused. For an entry that would not play, the entry's title follows it.
@@ -25,8 +25,8 @@ const (
 	// DeviceTitle reports the audio device failing.
 	DeviceTitle = "Audio device unavailable"
 	// DeviceBody points at gofi doctor, which checks the audio device. The boards show a cause
-	// before it, as in ALSA: device busy · run gofi doctor, but the audio output reports its
-	// failures as text alone, naming neither the backend nor a cause the toast could state in
+	// before it, as in ALSA: device busy · run gofi doctor. But the audio output reports its
+	// failures as text alone. It names neither the backend nor a cause the toast could state in
 	// fixed copy, so the body is the advice alone.
 	DeviceBody = "Run gofi doctor"
 	// FFmpegTitle reports a track or a stream that needs ffmpeg, which is not installed.
@@ -62,7 +62,7 @@ func (s *Stack) Fail(err error, title string) tea.Cmd {
 
 // FailBrief pushes the error toast for a failure as Fail does, but the toast clears after a
 // warning's time. It suits a failure the user moves past at once, such as a station that would
-// not play while the user switches through stations, so the errors do not pile up.
+// not play while the user switches through stations. So the errors do not pile up.
 //
 // Parameters:
 //   - err: the failure.
@@ -82,10 +82,14 @@ func (s *Stack) FailBrief(err error, title string) tea.Cmd {
 }
 
 // Failure returns the title and the body of the toast for a failure, as [playback.Describe] tells
-// what kind of trouble it is: none for a failure that needs no word, the audio device's and a
-// missing ffmpeg's fixed copy, and the caller's title over a pointer to the log for the rest. An
-// entry that would not play is named after PlayTitle, as in Could not play Angel, from its queue
-// item's title rather than from the error's text, and the toast cuts it to fit.
+// what kind of trouble it is:
+//   - none for a failure that needs no word.
+//   - the audio device's and a missing ffmpeg's fixed copy.
+//   - the caller's title over a pointer to the log for the rest.
+//
+// An entry that would not play is named after PlayTitle, as in Could not play Angel. The name
+// comes from its queue item's title rather than from the error's text, and the toast cuts it to
+// fit.
 //
 // Parameters:
 //   - err: the failure.

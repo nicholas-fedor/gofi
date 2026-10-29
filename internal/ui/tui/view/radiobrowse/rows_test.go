@@ -70,9 +70,12 @@ func drawnRowsFrom(
 	return cv, strings.Split(cv.Plain(), "\n")
 }
 
-// TestBrowseRowNotes covers the rows that hold no station: the first stations on their way, a
-// query that found none, a directory that did not answer, a station still loading below the
-// loaded ones, and a later page that failed.
+// TestBrowseRowNotes covers the rows that hold no station:
+//   - the first stations on their way.
+//   - a query that found none.
+//   - a directory that did not answer.
+//   - a station still loading below the loaded ones.
+//   - a later page that failed.
 func TestBrowseRowNotes(t *testing.T) {
 	t.Parallel()
 
@@ -104,8 +107,10 @@ func TestBrowseRowNotes(t *testing.T) {
 	assert.Contains(t, rows[1], offlineCopy, "a later page that failed")
 }
 
-// TestBrowseRowLooks covers the station under the cursor in the selection colors, the playing
-// station's marker and name in the playing color, and the country in text-dim.
+// TestBrowseRowLooks covers the styles of the station rows:
+//   - the station under the cursor in the selection colors.
+//   - the playing station's marker and name in the playing color.
+//   - the country in text-dim.
 func TestBrowseRowLooks(t *testing.T) {
 	t.Parallel()
 
@@ -131,9 +136,9 @@ func TestBrowseRowLooks(t *testing.T) {
 	assert.Len(t, rows, rigRows())
 }
 
-// TestBrowseRowFailed covers stations that would not play: the failed mark in the error color with
-// the row in text-dim, while the playing station keeps its marker and colors though it failed
-// before it played.
+// TestBrowseRowFailed covers stations that would not play. They show the failed mark in the
+// error color, with the row in text-dim. The playing station keeps its marker and colors,
+// though it failed before it played.
 func TestBrowseRowFailed(t *testing.T) {
 	t.Parallel()
 
@@ -166,8 +171,8 @@ func TestBrowseRowFailed(t *testing.T) {
 	assert.Equal(t, pal.Style(theme.Playing, theme.Background, true), cv.StyleAt(cols.station.Col, 0))
 }
 
-// asking starts an empty listing of Browse's stations under a new query number, with its first
-// page asked for, as a query does before its first page lands.
+// asking starts an empty listing of Browse's stations under a new query number. Its first page
+// is asked for, as a query's is before its first page lands.
 //
 // Parameters:
 //   - t: the test.

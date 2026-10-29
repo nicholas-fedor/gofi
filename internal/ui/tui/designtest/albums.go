@@ -16,7 +16,7 @@ import (
 )
 
 // AlbumsBrowser is a source's browser that lists albums, the albums of each artist and the tracks
-// of any album from memory, and records what it is asked. Its calls fail with the context's error
+// of any album from memory. It records what it is asked. Its calls fail with the context's error
 // once the context ends, as a server's would.
 type AlbumsBrowser struct {
 	// Err fails every call when set.
@@ -73,14 +73,14 @@ type designAlbum struct {
 const (
 	// AlbumsCount is the number of albums the design boards report for the local files.
 	AlbumsCount = 1046
-	// AlbumsCursor is the album the Albums boards highlight, Moon Safari, the third.
+	// AlbumsCursor is the album the Albums boards highlight. It is the third, Moon Safari.
 	AlbumsCursor = 2
 	// RowsLoadingTotal is the album count of the board whose second page is still loading.
 	RowsLoadingTotal = 2104
 	// PageFailedLoaded is how many albums have loaded on the board whose sixth page failed.
 	PageFailedLoaded = 500
-	// AlbumsArtist is the artist the artist albums board lists, whose name is also its local Ref:
-	// Boards of Canada, as the search boards name it.
+	// AlbumsArtist is the artist the artist albums board lists, whose name is also its local Ref.
+	// It is Boards of Canada, as the search boards name it.
 	AlbumsArtist = SearchArtist
 	// boardRadiohead is Radiohead, an artist of the Albums boards.
 	boardRadiohead = "Radiohead"
@@ -161,8 +161,8 @@ func BoardNow() time.Time {
 	return time.Date(2026, time.October, 9, 12, 0, 0, 0, time.UTC)
 }
 
-// AlbumListing returns length untitled albums of the source with key, each with its row as its
-// Ref, as the filler rows of a board's listing.
+// AlbumListing returns length untitled albums of the source with key, as the filler rows of a
+// board's listing. Each album has its row as its Ref.
 //
 // Parameters:
 //   - key: the key of the source, which every album carries.

@@ -43,10 +43,12 @@ func menuCanvas(t *testing.T, panel layout.Rect, picker int, menu *sourceMenu) *
 	return cv
 }
 
-// TestDrawSourceMenu covers where the menu goes and what it holds: under the picker with the
-// names lined up beneath it, moved left where the panel ends, cut to the rows around the cursor
-// in a short panel, with names cut short in a narrow one, and left out of a panel too short for
-// any row.
+// TestDrawSourceMenu covers where the menu goes and what it holds:
+//   - under the picker, with the names lined up beneath it.
+//   - moved left where the panel ends.
+//   - cut to the rows around the cursor in a short panel.
+//   - with names cut short in a narrow one.
+//   - left out of a panel too short for any row.
 func TestDrawSourceMenu(t *testing.T) {
 	t.Parallel()
 
@@ -147,10 +149,13 @@ func TestDrawSourceMenu(t *testing.T) {
 	}
 }
 
-// TestMenuColors covers the colors of the menu: the entry under the cursor in the selection
-// colors with a bold name, a success dot and a dim count when connected, a dim dot when not
-// checked yet, the warning color for sign in, the error color for offline, and the focus border
-// on the surface.
+// TestMenuColors covers the colors of the menu:
+//   - the entry under the cursor in the selection colors, with a bold name.
+//   - a success dot and a dim count when connected.
+//   - a dim dot when not checked yet.
+//   - the warning color for sign in.
+//   - the error color for offline.
+//   - the focus border on the surface.
 func TestMenuColors(t *testing.T) {
 	t.Parallel()
 
@@ -239,9 +244,9 @@ func orderNames(orders []media.AlbumSort) []string {
 	return names
 }
 
-// TestDrawSortMenu covers the sort menu drawn as the source menu without its marks and labels:
-// the order names two cells into the box, under the picker, the box four cells wider than the
-// longest name, and the cursor's order bold in the selection colors. Where the box goes is
+// TestDrawSortMenu covers the sort menu drawn as the source menu without its marks and labels. The
+// order names sit two cells into the box, under the picker. The box is four cells wider than the
+// longest name. The cursor's order is bold in the selection colors. Where the box goes is
 // [menu.Draw]'s, which TestDrawSourceMenu covers.
 func TestDrawSortMenu(t *testing.T) {
 	t.Parallel()

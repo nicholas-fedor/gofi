@@ -26,8 +26,8 @@ func TestAvailabilityOf(t *testing.T) {
 	assert.True(t, isGone(soundCloudAvailability, &preview))
 }
 
-// TestTrackQueueFrom covers the queue items of a list without its tracks known to be unavailable,
-// which start at the track under the cursor or the first after it that can play, or past the end
+// TestTrackQueueFrom covers the queue items of a list without its tracks known to be unavailable.
+// They start at the track under the cursor or the first after it that can play, or past the end
 // when none can.
 func TestTrackQueueFrom(t *testing.T) {
 	t.Parallel()

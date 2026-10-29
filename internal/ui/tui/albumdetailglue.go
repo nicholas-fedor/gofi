@@ -24,9 +24,9 @@ var (
 	_ albumdetail.Favorites = (*marks.Marks)(nil)
 )
 
-// openAlbumDetail opens the album detail of an album in place of the Albums tab's list and asks
-// its source for the album's tracks, under the source's current generation, so a source switch
-// cancels the request.
+// openAlbumDetail opens the album detail of an album in place of the Albums tab's list. It asks its
+// source for the album's tracks under the source's current generation, so a source switch cancels
+// the request.
 //
 // Parameters:
 //   - album: the album.
@@ -43,8 +43,8 @@ func (m *Model) openAlbumDetail(album *media.Album, src *source.Connection) tea.
 	return m.view.detail.Load(src.Browser)
 }
 
-// reloadDetail asks the active source again for the tracks of the open album detail, as a
-// refresh of the source does, or does nothing while no detail shows.
+// reloadDetail asks the active source again for the tracks of the open album detail, as a refresh
+// of the source does. It does nothing while no detail shows.
 //
 // Returns:
 //   - tea.Cmd: the command that loads the tracks, or nil.
@@ -57,8 +57,8 @@ func (m *Model) reloadDetail() tea.Cmd {
 	return m.view.detail.Load(src.Browser)
 }
 
-// closeDetail closes the detail of the open view, the album detail on the Albums tab or the
-// playlist detail on the Playlists view, so its list shows again.
+// closeDetail closes the detail of the open view so its list shows again. That is the album detail
+// on the Albums tab or the playlist detail on the Playlists view.
 func (vw *view) closeDetail() {
 	if vw.tab == tabPlaylists {
 		vw.lists.Close()

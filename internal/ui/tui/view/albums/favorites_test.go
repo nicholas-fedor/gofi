@@ -35,8 +35,8 @@ type tracksFake struct {
 	tracks []media.Track
 }
 
-// overlapFake is a source's browser whose AlbumTracks calls each wait, for up to a second, until
-// want of them run at once, and fail when they do not.
+// overlapFake is a source's browser whose AlbumTracks calls each wait until want of them run at
+// once. A call waits up to a second and fails when they do not.
 type overlapFake struct {
 	tracksFake
 
@@ -161,10 +161,12 @@ func favoriteAlbum(title string) favorites.Favorite {
 	})
 }
 
-// TestFavoriteBrowser covers the listing of a source's favorite albums: the source's alone, page
-// by page, each with its tracks' count and length as its source gives them, or what its favorite
-// knows when they do not load, an album's tracks as the source lists them, and favorites that
-// cannot be listed.
+// TestFavoriteBrowser covers the listing of a source's favorite albums:
+//   - the source's alone, page by page.
+//   - each with its tracks' count and length as its source gives them, or what its favorite
+//     knows when they do not load.
+//   - an album's tracks as the source lists them.
+//   - favorites that cannot be listed.
 func TestFavoriteBrowser(t *testing.T) {
 	t.Parallel()
 

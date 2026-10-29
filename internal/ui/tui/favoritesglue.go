@@ -22,15 +22,15 @@ import (
 )
 
 // favoritesChangedMsg reports that the favorites changed, such as through gofi favorite add over
-// the socket, so the views mark their rows again and an open Favorites detail lists them again.
+// the socket. The views then mark their rows again, and an open Favorites detail lists them again.
 type favoritesChangedMsg struct{}
 
 // favoriteToggledMsg reports how a press of the favorite key went.
 type favoriteToggledMsg struct {
 	// err is why the favorites did not change, or nil.
 	err error
-	// stream is the address of the queued radio stream the press marked as its station, or "",
-	// whose mark follows at once.
+	// stream is the address of the queued radio stream the press marked as its station, or "". The
+	// stream's mark follows at once.
 	stream string
 	// fav is the favorite the press marked or unmarked.
 	fav favorites.Favorite
@@ -51,10 +51,10 @@ const (
 // errNoStations is the failure of a station favorite in a TUI that keeps no stations.
 var errNoStations = errors.New("gofi keeps no stations here")
 
-// toggleFavorite marks the row under the cursor as a favorite, or unmarks it when it is one: a
-// track, an album, an artist or a station, a row of Favorites or Recently played, a queue entry,
-// or what plays while the Now playing view shows. The favorites say what the row is now, so the press never
-// acts on a mark that is out of date.
+// toggleFavorite marks the row under the cursor as a favorite, or unmarks it when it is one. The
+// row can be a track, an album, an artist or a station, a row of Favorites or Recently played, a
+// queue entry, or what plays while the Now playing view shows. The favorites say what the row is
+// now, so the press never acts on a mark that is out of date.
 //
 // Returns:
 //   - tea.Cmd: the change, which delivers a favoriteToggledMsg, or nil while gofi keeps no
@@ -101,8 +101,8 @@ func toggled(ctx context.Context, lib *favorites.Library, fav *favorites.Favorit
 	return favoriteToggledMsg{err: err, fav: *fav, stream: "", added: added}
 }
 
-// landFavorite takes in a press of the favorite key: the row's mark follows at once, the views
-// that list the favorites list them again, and a toast names what changed, or says it could not.
+// landFavorite takes in a press of the favorite key. The row's mark follows at once, and the views
+// that list the favorites list them again. A toast names what changed, or says it could not.
 //
 // Parameters:
 //   - msg: how the press went.
@@ -131,9 +131,9 @@ func (m *Model) landFavorite(msg *favoriteToggledMsg) tea.Cmd {
 		m.favoritesChanged())
 }
 
-// favoritesChanged follows a change to the favorites: the views mark their rows again, the Radio
-// view lists its stations again, favorites first, and the Playlists view, while it lists gofi's
-// own lists, lists them again, with an open Favorites detail.
+// favoritesChanged follows a change to the favorites. The views mark their rows again. The Radio
+// view lists its stations again, favorites first. While the Playlists view lists gofi's own lists,
+// it lists them again, with an open Favorites detail.
 //
 // Returns:
 //   - tea.Cmd: the commands that list them again.
@@ -297,8 +297,8 @@ func (m *Model) playStation(ref string) tea.Cmd {
 }
 
 // openFavoriteAlbum opens the album detail of a favorite album on its source, which becomes the
-// active one, and asks the source for its tracks. The Albums tab lists the source from the top
-// under it.
+// active one. It asks the source for the album's tracks. The Albums tab lists the source from the
+// top under it.
 //
 // Parameters:
 //   - fav: the album's favorite.

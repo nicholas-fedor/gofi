@@ -9,9 +9,12 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-// TestWordsFor covers each OS's words for its keyring: the board's Secret Service words
-// on Linux and the other Unix systems, the Keychain on macOS and the Credential Manager on
-// Windows, and the dialog drawing the OS's note under the retry choice.
+// TestWordsFor covers each OS's words for its keyring:
+//   - the board's Secret Service words on Linux and the other Unix systems.
+//   - the Keychain on macOS.
+//   - the Credential Manager on Windows.
+//
+// It also covers the dialog drawing the OS's note under the retry choice.
 func TestWordsFor(t *testing.T) {
 	t.Parallel()
 

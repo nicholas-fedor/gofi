@@ -12,8 +12,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 )
 
-// TestRadioActions covers playing a station in place of the queue from its start, adding one to
-// the queue, and each one's failure naming what failed.
+// TestRadioActions covers playing a station in place of the queue, from its start, and adding
+// one to the queue. Each one's failure names what failed.
 func TestRadioActions(t *testing.T) {
 	t.Parallel()
 

@@ -29,9 +29,9 @@ func Holds(tag any) bool {
 	}
 }
 
-// Removing reports whether the remove dialog is open. It takes every key but ctrl+c, and the
-// menus, the help overlay, panel focus and the clicks outside it wait for it. A nil view, as a
-// model leaves it before the view is built, shows none.
+// Removing reports whether the remove dialog is open. It takes every key but ctrl+c. The menus,
+// the help overlay, panel focus and the clicks outside it wait for it. A nil view, as a model
+// leaves it before the view is built, shows none.
 //
 // Returns:
 //   - bool: whether the dialog is open.
@@ -39,8 +39,8 @@ func (s *State) Removing() bool {
 	return s != nil && s.removing != ""
 }
 
-// ask opens the remove dialog for the focused card, unless it is the local files, which cannot
-// be removed, or a change of it is in flight.
+// ask opens the remove dialog for the focused card. The local files cannot be removed, so it
+// does not open for them. Nor does it open while a change of the source is in flight.
 func (s *State) ask() {
 	src, ok := s.Focused()
 	if !ok || src.Local {

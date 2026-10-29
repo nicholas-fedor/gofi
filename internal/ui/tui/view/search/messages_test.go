@@ -17,8 +17,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 )
 
-// TestUpdate covers the messages the view handles: a tick starts the requests of its
-// generation, an answer lands in its group, and any other message is left to the caller.
+// TestUpdate covers the messages the view handles. A tick starts the requests of its generation,
+// and an answer lands in its group. Any other message is left to the caller.
 func TestUpdate(t *testing.T) {
 	t.Parallel()
 
@@ -45,10 +45,10 @@ func TestUpdate(t *testing.T) {
 	assert.False(t, ok)
 }
 
-// TestSearchStatusReports covers an answer to the current query reporting to the lineup, so
-// it sets its source's status as a page of albums does: matches, refused credentials and a
-// failure report, while a search that timed out, a canceled search and an answer to an older
-// query report nothing, and the older answer does not land.
+// TestSearchStatusReports covers an answer to the current query reporting to the lineup, so it
+// sets its source's status as a page of albums does. Matches, refused credentials and a failure
+// report. A search that timed out, a canceled search and an answer to an older query report
+// nothing. The older answer does not land.
 func TestSearchStatusReports(t *testing.T) {
 	t.Parallel()
 

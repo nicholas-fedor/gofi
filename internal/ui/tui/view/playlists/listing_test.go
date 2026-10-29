@@ -49,8 +49,9 @@ func TestListingAccessors(t *testing.T) {
 }
 
 // TestFocused covers the row under the detail's cursor that the favorite and add to playlist keys
-// act on: a playlist's track, a favorite of Favorites with its kind, a play of Recently played,
-// which is a station's for a station, and none on the listing or past the loaded rows.
+// act on. It is a playlist's track, a favorite of Favorites with its kind, or a play of Recently
+// played. A play is a station's for a station. There is none on the listing or past the loaded
+// rows.
 func TestFocused(t *testing.T) {
 	t.Parallel()
 

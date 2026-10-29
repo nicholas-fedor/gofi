@@ -14,7 +14,7 @@ import (
 )
 
 // Keys of the Queue view, from the keymap board. A terminal that reports the shift key names a
-// shifted letter as shift and the letter, such as shift+s, so each shifted key has both names.
+// shifted letter as shift and the letter, such as shift+s. So each shifted key has both names.
 const (
 	// removeKey removes the entry under the cursor.
 	removeKey = "x"
@@ -22,7 +22,7 @@ const (
 	clearKey = "c"
 	// shuffleKey shuffles the entries up next once.
 	shuffleKey = "S"
-	// shuffleShiftKey is shuffleKey as a terminal that reports the shift key names it.
+	// shuffleShiftKey is the shuffle key, S, as a terminal that reports the shift key names it.
 	shuffleShiftKey = "shift+s"
 	// downArrowKey moves the entry under the cursor one place down, as J does.
 	downArrowKey = "shift+down"
@@ -30,10 +30,15 @@ const (
 	upArrowKey = "shift+up"
 )
 
-// Key handles a key press while the Queue view shows. Enter plays the entry under the cursor,
-// x removes it, J and K move it down and up, c clears the queue but for the current entry, S
-// shuffles the entries up next, and the list keys move the cursor. Every other key is left to
-// the caller, such as the global playback keys.
+// Key handles a key press while the Queue view shows:
+//   - enter plays the entry under the cursor.
+//   - x removes it.
+//   - J and K move it down and up.
+//   - c clears the queue but for the current entry.
+//   - S shuffles the entries up next.
+//   - the list keys move the cursor.
+//
+// Every other key is left to the caller, such as the global playback keys.
 //
 // Parameters:
 //   - key: the key press, as [tea.KeyPressMsg.String] names it.

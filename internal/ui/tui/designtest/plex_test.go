@@ -16,9 +16,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/plex/plextest"
 )
 
-// TestPlex covers the fake showing its plex.tv's code, offering the account's one server, adding
-// it, linking a source again or renaming it, recording each call, and a held wait ending with its
-// context.
+// TestPlex covers the fake showing its plex.tv's code and offering the account's one server. It
+// covers adding the server, and linking a source again or renaming it. It also covers recording
+// each call, and a held wait ending with its context.
 func TestPlex(t *testing.T) {
 	t.Parallel()
 

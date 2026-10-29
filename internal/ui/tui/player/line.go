@@ -47,9 +47,9 @@ func DrawLine(
 	drawProgress(cv, inset, height-1, width-inset-inset, st, zones, pal)
 }
 
-// DrawShort draws the player of windows too low for the queue: the info line, then the controls,
-// then the progress row from six rows, with a blank row between them from seven. Five rows show
-// the times beside the controls instead of the progress row.
+// DrawShort draws the player of windows too low for the queue. From six rows, it draws the info
+// line, then the controls, then the progress row. From seven rows, a blank row goes between
+// them. Five rows show the times beside the controls instead of the progress row.
 //
 // Parameters:
 //   - cv: the canvas to draw on, sized to the window.

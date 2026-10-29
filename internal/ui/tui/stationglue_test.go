@@ -32,8 +32,8 @@ func TestStationRemoveFailure(t *testing.T) {
 }
 
 // TestStationOutcome covers the outcomes of the station dialogs the model takes whatever dialog
-// shows: a failed save, logged and changing nothing, a save and an import, which load the
-// stations again, an import that added nothing, and a message that is none of them.
+// shows. A failed save is logged and changes nothing. A save and an import load the stations again.
+// The test also covers an import that added nothing and a message that is none of them.
 func TestStationOutcome(t *testing.T) {
 	t.Parallel()
 

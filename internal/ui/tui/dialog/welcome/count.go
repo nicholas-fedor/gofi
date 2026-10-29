@@ -50,8 +50,8 @@ const (
 	countingCopy = "Counting audio files…"
 )
 
-// Count starts counting the folders under a context of their own, which the next change of the
-// folders cancels, as the dialog opens.
+// Count starts counting the folders as the dialog opens. The count runs under a context of its
+// own, which the next change of the folders cancels.
 //
 // Returns:
 //   - tea.Cmd: the count, which delivers its outcome to Land, or nil when no folder is given.

@@ -21,7 +21,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/graphics"
 )
 
-// collect runs a command the covers started, hands every cover it loads back to them, and
+// collect runs a command the covers started and hands every cover it loads back to them. It
 // returns what the commands wrote to the terminal.
 //
 // Parameters:
@@ -111,9 +111,9 @@ func localFetcher(src source.ArtFetcher) func(string) source.ArtFetcher {
 	}
 }
 
-// TestArtworkLoad covers a load: it marks its tile in flight, loads the cover from the album's
-// source under the generation's context, and draws it at the tile's size, in its depth and over
-// its panel's color, and a failed load draws nothing.
+// TestArtworkLoad covers a load. It marks its tile in flight. It loads the cover from the
+// album's source under the generation's context. It draws the cover at the tile's size, in its
+// depth and over its panel's color. A failed load draws nothing.
 func TestArtworkLoad(t *testing.T) {
 	t.Parallel()
 
@@ -153,10 +153,11 @@ func TestArtworkLoad(t *testing.T) {
 	require.ErrorIs(t, msg.err, context.Canceled, "a new generation cancels the loads in flight")
 }
 
-// TestArtworkLand covers landing tiles: a tile of the current generation is kept and leaves the
-// loads in flight, an album without a cover is kept as none so it is not loaded again, a load
-// that failed for another reason keeps nothing and waits coverRetryWait for the album, and a
-// tile of an older generation, drawn for colors the screen has left, is dropped.
+// TestArtworkLand covers landing tiles:
+//   - a tile of the current generation is kept and leaves the loads in flight.
+//   - an album without a cover is kept as none, so it is not loaded again.
+//   - a load that failed for another reason keeps nothing, and the album waits 30 seconds.
+//   - a tile of an older generation, drawn for colors the screen has left, is dropped.
 func TestArtworkLand(t *testing.T) {
 	t.Parallel()
 
@@ -210,10 +211,11 @@ func TestArtworkLand(t *testing.T) {
 	assert.False(t, ok, "a stale tile is dropped")
 }
 
-// TestArtworkKittyLoad covers loading a kitty graphics tile: its key carries the terminal's cell
-// size, or a default one before the terminal gives it, the load takes an image ID and uploads
-// it when it lands, a stale or failed load gives its ID back, and a screen of 256 colors with
-// every 8-bit ID in use loads nothing.
+// TestArtworkKittyLoad covers loading a kitty graphics tile:
+//   - its key carries the terminal's cell size, or a default one before the terminal gives it.
+//   - the load takes an image ID and uploads the image when it lands.
+//   - a stale or failed load gives its ID back.
+//   - a screen of 256 colors with every 8-bit ID in use loads nothing.
 func TestArtworkKittyLoad(t *testing.T) {
 	t.Parallel()
 
@@ -266,9 +268,11 @@ func TestArtworkKittyLoad(t *testing.T) {
 	assert.NotContains(t, narrow.pending, key)
 }
 
-// TestFetch covers loading the covers a frame shows: each from its album's source, once while it
-// loads and not again once drawn, an album without a cover not again either, a source that
-// fetches no covers never, and covers without a loader asking for nothing.
+// TestFetch covers loading the covers a frame shows:
+//   - each cover loads from its album's source, once while it loads and not again once drawn.
+//   - an album without a cover does not load again either.
+//   - a source that fetches no covers never loads.
+//   - covers without a loader ask for nothing.
 func TestFetch(t *testing.T) {
 	t.Parallel()
 
@@ -300,8 +304,8 @@ func TestFetch(t *testing.T) {
 }
 
 // TestFetchRetriesFailedCover covers a cover that failed to load for another reason than the
-// album having none: the tile keeps the placeholder, the next frames do not ask again while the
-// wait lasts, and the frame after the wait asks again and draws the cover.
+// album having none. The tile keeps the placeholder. The next frames do not ask again while the
+// wait lasts. The frame after the wait asks again and draws the cover.
 func TestFetchRetriesFailedCover(t *testing.T) {
 	t.Parallel()
 

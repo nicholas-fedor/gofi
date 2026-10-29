@@ -55,9 +55,9 @@ func TestSearchAsker(t *testing.T) {
 	assert.Equal(t, []int{allLimit}, limits)
 }
 
-// TestSearchOpenAndClose covers / opening the Search view over the open tab with the input in
-// focus and no tab highlighted, and esc closing it back to that tab and stopping the search, so
-// the view opens empty the next time.
+// TestSearchOpenAndClose covers / opening the Search view over the open tab with the input in focus
+// and no tab highlighted. Esc closes it back to that tab and stops the search, so the view opens
+// empty the next time.
 func TestSearchOpenAndClose(t *testing.T) {
 	t.Parallel()
 
@@ -111,10 +111,10 @@ func TestSearchCompactOnly(t *testing.T) {
 	assert.False(t, m.view.search.Holds(), "leaving the compact layout stops the search")
 }
 
-// TestModelSearchDebounce covers typing through to results: each key restarts the debounce, a
-// replaced query asks nothing, and the last query is asked of each source in search once, for
-// 10 matches of each kind. The source out of search is never asked. The answers stream into
-// their groups and set each source's status.
+// TestModelSearchDebounce covers typing through to results. Each key restarts the debounce, and a
+// replaced query asks nothing. The last query is asked of each source in search once, for 10
+// matches of each kind. The source out of search is never asked. The answers stream into their
+// groups and set each source's status.
 func TestModelSearchDebounce(t *testing.T) {
 	t.Parallel()
 
@@ -163,9 +163,9 @@ func TestModelSearchDebounce(t *testing.T) {
 	})
 }
 
-// TestSearchSeeAll covers the see all key: in a search of every source, the right arrow scopes
-// the search to the source of the group under the cursor, which asks it for 50 matches of each
-// kind, and the left arrow goes back to every source. Neither does anything where it does not
+// TestSearchSeeAll covers the see all key. In a search of every source, the right arrow scopes the
+// search to the source of the group under the cursor. That search asks the source for 50 matches of
+// each kind. The left arrow goes back to every source. Neither does anything where it does not
 // apply.
 func TestSearchSeeAll(t *testing.T) {
 	t.Parallel()
@@ -193,9 +193,9 @@ func TestSearchSeeAll(t *testing.T) {
 }
 
 // TestSearchPlayAndAdd covers enter and a on the results. A track plays on its own or joins the
-// queue through the controller. An album loads its tracks from its own source, which need not
-// be the active one, then plays or joins the queue. An artist adds nothing, and the active
-// source and the Search view stay.
+// queue through the controller. An album loads its tracks from its own source, which need not be
+// the active one. Then it plays or joins the queue. An artist adds nothing, and the active source
+// and the Search view stay.
 func TestSearchPlayAndAdd(t *testing.T) {
 	t.Parallel()
 
@@ -296,10 +296,10 @@ func TestFoundAction(t *testing.T) {
 	require.NoError(t, foundAction(searchview.ActionPlay)(t.Context(), m.ctrl, items))
 }
 
-// TestSearchPlaylists covers a YouTube group in a search of every source: its tracks show as
-// VIDEOS with their channels, its playlists as PLAYLISTS with their owners and video counts,
-// and enter and a on a playlist load its videos from its own source, which need not be the
-// active one, then play them or add them to the queue.
+// TestSearchPlaylists covers a YouTube group in a search of every source. Its tracks show as VIDEOS
+// with their channels. Its playlists show as PLAYLISTS with their owners and video counts. Enter
+// and a on a playlist load its videos from its own source, which need not be the active one. Then
+// they play the videos or add them to the queue.
 func TestSearchPlaylists(t *testing.T) {
 	t.Parallel()
 
@@ -363,8 +363,8 @@ func searchRig(t *testing.T) (*mouseRig, searchFakes) {
 	return &mouseRig{m: m, ctrl: ctrl, local: nil, server: nil, tested: nil, admin: nil, clock: clock}, fakes
 }
 
-// TestSearchZones covers the Search view's results: a click moves the focus to the results and
-// selects a row, the wheel moves across them, and a double-click on a track plays it.
+// TestSearchZones covers the Search view's results. A click moves the focus to the results and
+// selects a row. The wheel moves across them. A double-click on a track plays it.
 func TestSearchZones(t *testing.T) {
 	t.Parallel()
 

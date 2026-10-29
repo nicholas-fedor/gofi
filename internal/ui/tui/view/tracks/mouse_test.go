@@ -16,7 +16,7 @@ import (
 )
 
 // TestClick covers a click on a row selecting its track, keeping the rows that show where they
-// are, and a click on a zone that is not the view's left to the caller.
+// are. A click on a zone that is not the view's is left to the caller.
 func TestClick(t *testing.T) {
 	t.Parallel()
 
@@ -33,8 +33,8 @@ func TestClick(t *testing.T) {
 	assert.Nil(t, cmd)
 }
 
-// TestDoubleClick covers a double-click on a row playing from its track, as enter does, and one
-// on a zone that is not the view's left to the caller.
+// TestDoubleClick covers a double-click on a row playing from its track, as enter does. One on
+// a zone that is not the view's is left to the caller.
 func TestDoubleClick(t *testing.T) {
 	t.Parallel()
 
@@ -53,8 +53,8 @@ func TestDoubleClick(t *testing.T) {
 	assert.False(t, ok)
 }
 
-// TestScroll covers the wheel over a row moving the cursor, as the arrow keys do, and the wheel
-// over a zone that is not the view's left to the caller.
+// TestScroll covers the wheel over a row moving the cursor, as the arrow keys do. The wheel over
+// a zone that is not the view's is left to the caller.
 func TestScroll(t *testing.T) {
 	t.Parallel()
 

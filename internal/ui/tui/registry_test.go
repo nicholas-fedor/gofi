@@ -23,8 +23,8 @@ func titleOf(open tab) string {
 	return vw.spec(open).title
 }
 
-// TestTabSpecs covers the table of tabs: one entry for each tab, in the order of their numbers,
-// each with a name and a panel to draw, and the zero entry for no tab.
+// TestTabSpecs covers the table of tabs. It holds one entry for each tab, in the order of their
+// numbers, each with a name and a panel to draw. The zero entry stands for no tab.
 func TestTabSpecs(t *testing.T) {
 	t.Parallel()
 

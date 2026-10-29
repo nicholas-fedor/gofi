@@ -12,8 +12,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
-// RowZone is a row of the Queue view. A click selects the entry, a double-click plays it, and
-// the wheel moves the cursor.
+// RowZone is a row of the Queue view. A click selects the entry, and a double-click plays it.
+// The wheel moves the cursor.
 type RowZone struct {
 	// Index is the entry's position in play order.
 	Index int
@@ -32,8 +32,8 @@ type Zones struct {
 	Repeat any
 }
 
-// Click acts on a click of one of the Queue view's zones: a row selects its entry, keeping the
-// entries that show where they are, and a toolbar button does what its key does.
+// Click acts on a click of one of the Queue view's zones. A row selects its entry, keeping the
+// entries that show where they are. A toolbar button does what its key does.
 //
 // Parameters:
 //   - tag: the tag of the zone the click hit.
@@ -109,8 +109,10 @@ func (s *State) point(st *playback.State, at int) {
 	s.place(st, at)
 }
 
-// markToolbar marks the buttons of the Queue toolbar: shuffle, which shuffles the entries up
-// next, the repeat mode, which changes it, and clear, as their keys do.
+// markToolbar marks the buttons of the Queue toolbar, which act as their keys do:
+//   - shuffle, which shuffles the entries up next.
+//   - the repeat mode, which changes it.
+//   - clear.
 //
 // Parameters:
 //   - cv: the canvas to mark.

@@ -32,9 +32,9 @@ type Source struct {
 	Name string
 }
 
-// Lineup is the part of the lineup the Playlists view reports to: the generation the source
-// set's calls run under, the status the outcome of a call gives a source, a source's count of
-// playlists, and the refresh of what a source keeps.
+// Lineup is the part of the lineup the Playlists view reports to. It holds the generation the
+// source set's calls run under and the status the outcome of a call gives a source. It also holds
+// a source's count of playlists and the refresh of what a source keeps.
 type Lineup interface {
 	view.CountingLineup
 
@@ -92,8 +92,8 @@ type Deps struct {
 	Run func(fn func(ctx context.Context) tea.Msg) tea.Cmd
 	// Load turns a load of a playlist's tracks for a key into a command that runs outside the
 	// update loop: items loads them as queue items, and act hands them to the controller. The
-	// command reports how both went for the source with key in the lineup's generation gen,
-	// naming the playlist when its tracks do not load.
+	// command reports how both went for the source with key in the lineup's generation gen. It names
+	// the playlist when its tracks do not load.
 	Load func(
 		key string, gen uint64, items func(ctx context.Context) ([]playback.Item, error),
 		act func(ctx context.Context, items []playback.Item) error,
@@ -108,11 +108,11 @@ type Deps struct {
 	Log *zerolog.Logger
 }
 
-// State is the state of the Playlists view: the source it lists, which it chooses apart from the
-// active source of the Albums, Artists and Tracks views, its listing of that source's playlists,
-// and the playlist detail that opens from it. Its requests run under a generation of their own,
-// so switching the active source never cancels them, and choosing another playlist source or
-// refreshing it cancels the requests before it.
+// State is the state of the Playlists view. It holds the source it lists, which it chooses apart
+// from the active source of the Albums, Artists and Tracks views. It holds its listing of that
+// source's playlists and the playlist detail that opens from it. Its requests run under a
+// generation of their own, so switching the active source never cancels them. Choosing another
+// playlist source or refreshing it cancels the requests before it.
 //
 // It holds no lock, so only the update loop may use it.
 type State struct {
@@ -197,8 +197,9 @@ func (s *State) name(src *Source) {
 	s.playlists.Trail(trail)
 }
 
-// noted sets the status of a source from the outcome of a call the view made for it, which runs
-// under the view's own generation, as the lineup's current generation reports it.
+// noted sets the status of a source from the outcome of a call the view made for it. The call
+// runs under the view's own generation, so the status goes in under the lineup's current
+// generation.
 //
 // Parameters:
 //   - key: the key of the source.
@@ -209,9 +210,9 @@ func (s *State) noted(key string, err error) {
 	s.deps.Lineup.Report(gen, key, err)
 }
 
-// show lists another source from its first playlist: it names it, empties the listing, the
-// cursor and the scroll position, closes the detail and starts a new generation. gofi's own
-// playlists end with the row that creates one.
+// show lists another source from its first playlist. It names the source and empties the
+// listing, the cursor and the scroll position. It closes the detail and starts a new generation.
+// gofi's own playlists end with the row that creates one.
 //
 // Parameters:
 //   - src: the source.

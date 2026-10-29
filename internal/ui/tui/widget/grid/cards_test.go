@@ -45,10 +45,12 @@ func TestCardTile(t *testing.T) {
 	assert.Equal(t, artwork.TileSize{Cols: cardWidth, Rows: cardArtRows}, CardTile())
 }
 
-// TestDrawCards covers the cards of a full layout's panel: the playing album's title after the
-// playing marker, a pending card's title dim, the card under the cursor outlined with its title
-// in the accent, a note in place of a card cut at the panel's inside, and a zone with the
-// caller's tag on each card but the note.
+// TestDrawCards covers the cards of a full layout's panel:
+//   - the playing album's title after the playing marker.
+//   - a pending card's title dim.
+//   - the card under the cursor outlined, with its title in the accent.
+//   - a note in place of a card, cut at the panel's inside.
+//   - a zone with the caller's tag on each card but the note.
 func TestDrawCards(t *testing.T) {
 	t.Parallel()
 

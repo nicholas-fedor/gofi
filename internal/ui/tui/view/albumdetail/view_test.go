@@ -66,11 +66,18 @@ func detailCanvas(t *testing.T, s *State, st *playback.State, width, height int)
 	return cv
 }
 
-// TestDrawMatchesBoard covers the album panel reproducing the album detail board, cut
-// from its frame: the art placeholder, the title with the back hint, the artist, the meta row,
-// the buttons, the track table with the playing marker, and the count and length in the bottom
-// border. It draws at the panel's offset in a 120x36 window, where every cell outside the panel
-// stays blank, and at the origin of a canvas the panel's size.
+// TestDrawMatchesBoard covers the album panel reproducing the album detail board, cut from its
+// frame:
+//   - the art placeholder.
+//   - the title with the back hint.
+//   - the artist.
+//   - the meta row.
+//   - the buttons.
+//   - the track table with the playing marker.
+//   - the count and length in the bottom border.
+//
+// It draws at the panel's offset in a 120x36 window, where every cell outside the panel stays
+// blank. It also draws at the origin of a canvas the panel's size.
 func TestDrawMatchesBoard(t *testing.T) {
 	t.Parallel()
 
@@ -186,9 +193,8 @@ func TestDrawMarksOnlyThePlayingSource(t *testing.T) {
 	}
 }
 
-// TestDrawNotes covers the row the track table shows while the tracks load and after
-// they failed to, with the album's own count and length in the bottom border until the tracks
-// land.
+// TestDrawNotes covers the row the track table shows while the tracks load and after they
+// failed to. The album's own count and length sit in the bottom border until the tracks land.
 func TestDrawNotes(t *testing.T) {
 	t.Parallel()
 
@@ -267,8 +273,8 @@ func TestDrawStaysInside(t *testing.T) {
 // board: the number, one title cell and the length.
 const narrowestInside = 16
 
-// TestDrawNarrow covers the narrowest panel that shows the album, whose table keeps
-// the number, one title cell and the length, and a panel one cell narrower, which stays empty
+// TestDrawNarrow covers the narrowest panel that shows the album, whose table keeps the number,
+// one title cell and the length. It also covers a panel one cell narrower, which stays empty
 // inside its border.
 func TestDrawNarrow(t *testing.T) {
 	t.Parallel()

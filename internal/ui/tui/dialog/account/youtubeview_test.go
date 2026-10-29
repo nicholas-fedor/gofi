@@ -40,10 +40,12 @@ func drawnYouTube(t *testing.T, d *Dialog) (*canvas.Canvas, *style.Palette) {
 	return cv, pal
 }
 
-// TestYouTubeFormLook covers the colors of the form as its board draws them: the check's mark in
-// the success color, a checked row's box filled in the accent and an unchecked one's empty in
-// text-dim, the titles bold, the notes dim, a checked row's labels muted and its client ID in the
-// body text, and an unchecked row's labels, browser and arrow dim, in place.
+// TestYouTubeFormLook covers the colors of the form as its board draws them:
+//   - the check's mark in the success color.
+//   - a checked row's box filled in the accent, and an unchecked one's empty in text-dim.
+//   - the titles bold and the notes dim.
+//   - a checked row's labels muted and its client ID in the body text.
+//   - an unchecked row's labels, browser and arrow dim, in place.
 func TestYouTubeFormLook(t *testing.T) {
 	t.Parallel()
 
@@ -86,9 +88,9 @@ func TestYouTubeFormLook(t *testing.T) {
 	assert.Equal(t, pal.Style(theme.TextDim, theme.Surface, false), cv.StyleAt(4, googleRow), "its box")
 }
 
-// TestYouTubeFormStatus covers the form's status line: the check of yt-dlp, a refusal in its
-// place, the check again once an edit clears the refusal, and each failure YouTube words in its
-// own copy, which the line shows whole.
+// TestYouTubeFormStatus covers the form's status line. It shows the check of yt-dlp, and a
+// refusal in its place. The check shows again once an edit clears the refusal. The line shows
+// each failure YouTube words in its own copy whole.
 func TestYouTubeFormStatus(t *testing.T) {
 	t.Parallel()
 
@@ -152,11 +154,11 @@ func TestYouTubeFormZones(t *testing.T) {
 	}
 }
 
-// TestYouTubeFits covers the rows the Add and Edit YouTube dialogs keep: both show whole in the
-// 22 rows a 120x28 window gives them, and in the compact layout's 15 rows at 80x24, Add leaves out
-// the row below its buttons and the one below its top border, and Edit leaves out those, the one
-// below the status line, the one under the Name field and the one under the Google account's
-// fields, so every row with something on it still shows.
+// TestYouTubeFits covers the rows the Add and Edit YouTube dialogs keep. Both show whole in the
+// 22 rows a 120x28 window gives them. In the compact layout's 15 rows at 80x24, Add leaves out the
+// row below its buttons and the one below its top border. Edit leaves out those, the one below the
+// status line, the one under the Name field and the one under the Google account's fields. Every
+// row with something on it still shows.
 func TestYouTubeFits(t *testing.T) {
 	t.Parallel()
 

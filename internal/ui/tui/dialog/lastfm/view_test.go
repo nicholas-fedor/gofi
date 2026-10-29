@@ -28,9 +28,12 @@ func drawnLastfm(t *testing.T, d *Dialog) []string {
 	return strings.Split(cv.Plain(), "\n")
 }
 
-// TestDialogDraw covers each step drawn as its board shows it: the form with its two
-// masked fields, the step that waits with the page and Copy link, and the account linked with
-// Done, each with its own blank rows for a short area to leave out.
+// TestDialogDraw covers each step drawn as its board shows it:
+//   - the form with its two masked fields.
+//   - the step that waits, with the page and Copy link.
+//   - the account linked, with Done.
+//
+// Each step has its own blank rows for a short area to leave out.
 func TestDialogDraw(t *testing.T) {
 	t.Parallel()
 

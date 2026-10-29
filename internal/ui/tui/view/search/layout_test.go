@@ -51,10 +51,10 @@ func rowsOf(letter string, count int) string {
 	return strings.Join(parts, " ")
 }
 
-// youtubeState returns the search the YouTube search board shows for "teardrop": Local answered
-// in 18 ms with Mezzanine's Teardrop, Jellyfin is still searching, Navidrome timed out, Plex is
-// out of search, and YouTube answered in 2.8 s with ten videos and ten playlists. The panel is
-// rows lines tall inside.
+// youtubeState returns the search the YouTube search board shows for "teardrop". Local answered
+// in 18 ms with Mezzanine's Teardrop, and Jellyfin is still searching. Navidrome timed out, and
+// Plex is out of search. YouTube answered in 2.8 s with ten videos and ten playlists. The panel
+// is rows lines tall inside.
 func youtubeState(t *testing.T, rows int) *State {
 	t.Helper()
 
@@ -87,9 +87,9 @@ func youtubeState(t *testing.T, rows int) *State {
 	return s
 }
 
-// TestSearchLines covers the layout of the results: every source searched shows up to 3
-// artists, 5 albums, 10 tracks and 5 playlists with blank lines between kinds while they fit, as
-// the YouTube board shows its videos and playlists, drops those blank lines first, then shares
+// TestSearchLines covers the layout of the results. Every source searched shows up to 3 artists,
+// 5 albums, 10 tracks and 5 playlists with blank lines between kinds while they fit, as the
+// YouTube board shows its videos and playlists. It drops those blank lines first. Then it shares
 // the rows out among the kinds as the 80x24 board does, and keeps every header while it can. One
 // source searched shows up to 50 of each kind, unclipped, for the view to scroll.
 func TestSearchLines(t *testing.T) {
@@ -154,8 +154,8 @@ func TestSearchLines(t *testing.T) {
 	}
 }
 
-// TestShareOut covers sharing rows out one kind at a time in display order, a kind's first row
-// paying for its label, and kinds that want nothing more stepping aside for the rest.
+// TestShareOut covers sharing rows out one kind at a time in display order. A kind's first row
+// pays for its label. Kinds that want nothing more step aside for the rest.
 func TestShareOut(t *testing.T) {
 	t.Parallel()
 
@@ -190,8 +190,8 @@ func TestShareOut(t *testing.T) {
 	}
 }
 
-// TestKindLabel covers the labels of the kinds of match: a YouTube group calls its tracks
-// VIDEOS, any other group calls them TRACKS, and every group calls its playlists PLAYLISTS.
+// TestKindLabel covers the labels of the kinds of match. A YouTube group calls its tracks VIDEOS,
+// and any other group calls them TRACKS. Every group calls its playlists PLAYLISTS.
 func TestKindLabel(t *testing.T) {
 	t.Parallel()
 

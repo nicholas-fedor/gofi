@@ -64,9 +64,9 @@ func playlistsBoard(t *testing.T, vw *view, board string) bool {
 	return true
 }
 
-// discsDetail returns the detail of OK Computer OKNOTOK 1997 2017 as the two-disc album board
-// shows it: the twelve tracks of its first disc and the eleven of its second loaded, in FLAC at 16
-// bits and 44.1 kHz, with the cursor on the first.
+// discsDetail returns the detail of OK Computer OKNOTOK 1997 2017 as the two-disc album board shows
+// it. The twelve tracks of its first disc and the eleven of its second are loaded, in FLAC at
+// 16 bits and 44.1 kHz. The cursor is on the first.
 func discsDetail(t *testing.T) *albumdetail.State {
 	t.Helper()
 

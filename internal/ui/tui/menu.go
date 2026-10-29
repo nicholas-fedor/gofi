@@ -33,9 +33,9 @@ type menuEntry struct {
 	name string
 	// host is the host name of a server, such as music.home.lan, or "" for the local files.
 	host string
-	// count is what the entry shows the source lists: in the sidebar, how many of the kind the
-	// open view counts, and in the source menu, how many albums, or playlists in the Playlists
-	// view's menu. It is 0 while it is not known.
+	// count is what the entry shows the source lists. In the sidebar, it is how many of the kind the
+	// open view counts. In the source menu, it is how many albums, or how many playlists in the
+	// Playlists view's menu. It is 0 while it is not known.
 	count int
 	// status is what the menu says about the source.
 	status source.Status
@@ -53,9 +53,9 @@ func (m *Model) openMenu() {
 	m.view.menu = sourceMenu{entries: entries, cursor: cursor, open: true}
 }
 
-// listSources lists the sources as the lineup holds them now: in the sidebar always, with
-// the source the open view lists marked and the counts of the kind the open view counts, and in
-// the source menu while it is open.
+// listSources lists the sources as the lineup holds them now. The sidebar always lists them, with
+// the source the open view lists marked and the counts of the kind the open view counts. The source
+// menu lists them while it is open.
 func (m *Model) listSources() {
 	m.view.lineup = menuEntries(m.lineup, m.view.countKind())
 	m.view.active = slices.IndexFunc(m.view.lineup, func(entry menuEntry) bool { return entry.key == m.listedKey() })
@@ -96,7 +96,7 @@ func (m *Model) menuSources() []menuEntry {
 }
 
 // menuPress handles a key press while the source menu is open. The movement keys move the cursor,
-// enter makes the source under it the one the open view lists, and esc or keymap.SourceMenu closes
+// and enter makes the source under it the one the open view lists. esc or keymap.SourceMenu closes
 // the menu. keymap.SortMenu opens the sort menu in its place where the open view has a sort picker.
 // The quit keys still quit, and every other key does nothing until the menu closes.
 //
@@ -173,9 +173,9 @@ func menuEntries(set *lineup, kind countKind) []menuEntry {
 	return entries
 }
 
-// libraryEntries lists the sources the source menu of the Albums, Artists and Tracks views
-// offers: every source that lists albums, artists and tracks, which leaves out the sources that
-// keep playlists alone, by their [source.Connection.PlaylistsOnly] flag, each counting its albums.
+// libraryEntries lists the sources the source menu of the Albums, Artists and Tracks views offers,
+// each counting its albums. Those are the sources that list albums, artists and tracks. The sources
+// that keep playlists alone are left out, by their [source.Connection.PlaylistsOnly] flag.
 //
 // Parameters:
 //   - set: the sources.

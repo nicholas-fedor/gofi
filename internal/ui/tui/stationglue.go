@@ -102,10 +102,10 @@ func (m *Model) stationDeps() stationdialog.Deps {
 	return stationdialog.Deps{Adder: editor, Editor: editor, Remover: editor, Run: m.run}
 }
 
-// stationOutcome takes in the outcomes of the station dialogs that change the stations whether
-// the dialog still shows or not: an add, a save, a removal and an import, which list the
-// stations again, and the Edit station dialog's ask to remove its station, which opens the
-// dialog that confirms it. A removal that failed is logged and toasted.
+// stationOutcome takes in the outcomes of the station dialogs that change the stations, whether the
+// dialog still shows or not. An add, a save, a removal and an import list the stations again. The
+// Edit station dialog's ask to remove its station opens the dialog that confirms it. A removal that
+// failed is logged and toasted.
 //
 // Parameters:
 //   - msg: the message.

@@ -19,12 +19,16 @@ import (
 // after it, as many as a page holds.
 const playLimit = paging.DefaultPageSize
 
-// Key handles a key press while the Tracks view shows: enter plays from the cursor, a adds the
-// track under it, A adds that track's album, and the list keys move it. The keys that change the
-// source and the source menu key are left to the caller, which also handles the global and
-// playback keys before the view sees them. When the active source or generation has changed
-// since the view last listed it, the key only lists the new one, so enter never plays from a
-// list not seen yet.
+// Key handles a key press while the Tracks view shows:
+//   - enter plays from the cursor.
+//   - a adds the track under it.
+//   - A adds that track's album.
+//   - the list keys move it.
+//
+// The keys that change the source and the source menu key are left to the caller. The caller
+// also handles the global and playback keys before the view sees them. When the active source
+// or generation has changed since the view last listed it, the key only lists the new one. So
+// enter never plays from a list not seen yet.
 //
 // Parameters:
 //   - key: the key press, as [tea.KeyPressMsg.String] names it.
@@ -81,7 +85,7 @@ func (s *State) add() tea.Cmd {
 //
 // Returns:
 //   - tea.Cmd: the command that loads and adds the album, or nil when the cursor is on no loaded
-//     track, the track names no album, or no source is active.
+//     track. It is nil too when the track names no album or no source is active.
 func (s *State) addAlbum(src *Source) tea.Cmd {
 	track, ok := s.list.Focused()
 	if !ok || track.AlbumRef == "" || src == nil {
@@ -122,8 +126,8 @@ func (s *State) from(first, limit int) []playback.Item {
 	return items
 }
 
-// play replaces the queue with the track under the cursor and the loaded tracks after it, up to
-// playLimit of them or the first track still loading, and plays the first.
+// play replaces the queue with the track under the cursor and the loaded tracks after it, and
+// plays the first. It queues as many as a page holds, up to the first track still loading.
 //
 // Returns:
 //   - tea.Cmd: the play command, or nil when the cursor is on no loaded track.

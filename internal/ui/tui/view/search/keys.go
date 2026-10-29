@@ -21,12 +21,12 @@ const (
 	addKey = "a"
 )
 
-// Key handles a key press while the view shows. While the input has focus, it takes every key:
-// printable keys and backspace edit the query, down, tab and enter move the focus to the results
-// once there is a row to select, and esc closes the view. While the results have focus, it takes
-// the keys of the keymap board's Search entry, the movement keys and the scope keys: esc, the
-// search key and up on the first row move the focus back to the input, and enter and a play or
-// add the result under the cursor.
+// Key handles a key press while the view shows. While the input has focus, it takes every key.
+// Printable keys and backspace edit the query. Down, tab and enter move the focus to the results
+// once there is a row to select. Esc closes the view. While the results have focus, it takes the
+// keys of the keymap board's Search entry, the movement keys and the scope keys. Esc, the search
+// key and up on the first row move the focus back to the input. Enter and a play or add the
+// result under the cursor.
 //
 // Parameters:
 //   - key: the key press, as [tea.KeyPressMsg.String] names it.

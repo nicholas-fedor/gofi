@@ -81,9 +81,9 @@ func markSourcePicker(cv *canvas.Canvas, area *layout.Rect, spec *style.Panel) {
 	cv.Mark(source.Col, source.Row, source.Width, source.Height, sourcePickerZone{})
 }
 
-// pickerSpans returns where the pickers in a panel's top border are: the source picker from the
-// start of the menus to the separator, with its name in a wide panel, and the sort picker after
-// the separator, with its name too. Menus without a separator are the source picker alone.
+// pickerSpans returns where the pickers in a panel's top border are. The source picker runs from
+// the start of the menus to the separator, with its name in a wide panel. The sort picker comes
+// after the separator, with its name too. Menus without a separator are the source picker alone.
 //
 // Parameters:
 //   - area: the panel area.

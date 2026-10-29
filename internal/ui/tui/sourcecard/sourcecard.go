@@ -16,7 +16,7 @@ import (
 // Source is one source the Sources view shows a card for, and the Settings view a row: the local
 // files, one server, or one YouTube or SoundCloud account.
 type Source struct {
-	// Test checks the source and says what it read of the account, as the source declares it, or
+	// Test checks the source and says what it read of the account, as the source declares it. It
 	// is nil for a source with nothing to check, such as one that could not be connected.
 	Test func(ctx context.Context) (source.Tested, error)
 	// Err is why the server could not be connected, or nil.
@@ -39,8 +39,8 @@ type Source struct {
 	Local bool
 }
 
-// Badge is how a source's status shows: a mark and a word in a tone, at the right of a Sources
-// card's top border and in the Settings view's Sources section.
+// Badge is how a source's status shows: a mark and a word in a tone. It shows at the right of a
+// Sources card's top border and in the Settings view's Sources section.
 type Badge struct {
 	// Mark is the glyph before the word.
 	Mark string
@@ -57,14 +57,14 @@ type LocalActivity struct {
 	Folders []source.WatchedFolder
 	// Percent is how far the scan has come, from 0 to 100.
 	Percent int
-	// Poll is the minutes between checks of the folders gofi cannot watch, or 0 while it watches
-	// every folder, or none.
+	// Poll is the minutes between checks of the folders gofi cannot watch. It is 0 while gofi
+	// watches every folder or none.
 	Poll int
 	// Scanning reports whether a scan is running.
 	Scanning bool
 	// Watching reports whether every folder is watched for changes.
 	Watching bool
-	// Missing reports whether a folder is missing, such as a share that is not mounted, whose
+	// Missing reports whether a folder is missing, such as a share that is not mounted. Its
 	// tracks are kept.
 	Missing bool
 }

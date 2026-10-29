@@ -24,8 +24,10 @@ func TestNew(t *testing.T) {
 	assert.Equal(t, form.Status{Text: "", Tone: form.ToneNone}, d.Status())
 }
 
-// TestDialogLand covers a link the dialog no longer waits for being dropped, a message that is
-// no outcome of its own being left alone, and the token wiped as the dialog closes.
+// TestDialogLand covers three cases:
+//   - a link the dialog no longer waits for is dropped.
+//   - a message that is no outcome of its own is left alone.
+//   - the token is wiped as the dialog closes.
 func TestDialogLand(t *testing.T) {
 	t.Parallel()
 

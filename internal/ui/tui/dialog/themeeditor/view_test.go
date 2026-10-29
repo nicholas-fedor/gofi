@@ -51,9 +51,9 @@ func drawnEditor(t *testing.T, editor *Dialog, rows int) *canvas.Canvas {
 }
 
 // TestThemeEditorFits covers a window too short for the whole editor leaving out its blank rows
-// in order, the one above the key line, the one below the top border, the one below the token
-// list and the one below the key line, down to 19 rows, so it fits the shortest full layout
-// with every control.
+// in order, down to 19 rows. The order is the one above the key line, the one below the top
+// border, the one below the token list and the one below the key line. So the editor fits the
+// shortest full layout with every control.
 func TestThemeEditorFits(t *testing.T) {
 	t.Parallel()
 
@@ -106,11 +106,13 @@ func TestThemeEditorConfirmFits(t *testing.T) {
 	assert.Contains(t, lines[17], editorKeysCopy)
 }
 
-// TestThemeEditorStyles covers what the plain-text boards cannot show: the cursor row in the
-// selection colors while the list has focus and on the alternate surface with its name in bold
-// while a field has it, the swatches in the tokens' colors, the × of a token below the policy in
-// the error color, the chosen appearance on the accent and underlined while the choice has
-// focus, and a focused stepper's value underlined.
+// TestThemeEditorStyles covers what the plain-text boards cannot show:
+//   - the cursor row in the selection colors while the list has focus.
+//   - the cursor row on the alternate surface, with its name in bold, while a field has focus.
+//   - the swatches in the tokens' colors.
+//   - the × of a token below the policy in the error color.
+//   - the chosen appearance on the accent, underlined while the choice has focus.
+//   - a focused stepper's value underlined.
 func TestThemeEditorStyles(t *testing.T) {
 	t.Parallel()
 
@@ -147,9 +149,11 @@ func TestThemeEditorStyles(t *testing.T) {
 	assert.Equal(t, value, cv.StyleAt(81, editorBoardRow+editorDetailRow))
 }
 
-// TestThemeEditorTerminalCopy covers the copy of the Terminal theme: Auto offered before Dark and
-// Light and chosen, the ANSI names and default in place of hex values, a long name ending where
-// a hex value ends, and steppers with no value for a color the terminal sets.
+// TestThemeEditorTerminalCopy covers the copy of the Terminal theme:
+//   - Auto is offered before Dark and Light, and chosen.
+//   - the ANSI names and default show in place of hex values.
+//   - a long name ends where a hex value ends.
+//   - the steppers show no value for a color the terminal sets.
 func TestThemeEditorTerminalCopy(t *testing.T) {
 	t.Parallel()
 

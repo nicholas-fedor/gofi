@@ -57,9 +57,10 @@ func (m *Model) menuKey(key string) (tea.Cmd, bool) {
 	}
 }
 
-// sortAllowed reports whether the sort menu opens: on the Albums tab, in the list and the grid,
-// whose panel has the sort picker, but not in the album detail, and on the Tracks view while
-// gofi keeps favorites, since its one order is all its menu offers besides Favorites only.
+// sortAllowed reports whether the sort menu opens. It opens on the Albums tab in the list and the
+// grid, whose panel has the sort picker, but not in the album detail. It opens on the Tracks view
+// while gofi keeps favorites, since the view's one order is all its menu offers besides Favorites
+// only.
 //
 // Returns:
 //   - bool: whether the open view has a sort picker with a menu.
@@ -69,7 +70,7 @@ func (m *Model) sortAllowed() bool {
 	return sorts != nil && sorts(m)
 }
 
-// openSort opens the sort menu with the cursor on the entry in use, and closes the source menu,
+// openSort opens the sort menu with the cursor on the entry in use. It closes the source menu,
 // which never shows with it.
 func (m *Model) openSort() {
 	menu := &m.view.sort
@@ -91,10 +92,10 @@ func (m *Model) openSort() {
 	}
 }
 
-// sortPress handles a key press while the sort menu is open. The movement keys move the cursor,
-// enter lists the albums or tracks as the entry under it says, and esc or keymap.SortMenu closes
-// the menu. keymap.SourceMenu opens the source menu in its place. The quit keys still quit, and
-// every other key does nothing until the menu closes.
+// sortPress handles a key press while the sort menu is open. The movement keys move the cursor.
+// Enter lists the albums or tracks as the entry under it says. Esc or keymap.SortMenu closes the
+// menu. keymap.SourceMenu opens the source menu in its place. The quit keys still quit, and every
+// other key does nothing until the menu closes.
 //
 // Parameters:
 //   - key: the key press.

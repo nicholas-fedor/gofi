@@ -42,10 +42,10 @@ var (
 	_ program.Hosted  = hostedModel{Model: nil, feeds: nil}
 )
 
-// Run runs the model in a bubbletea program until the user quits or ctx is canceled, which
-// quits the program as a detachMsg does. The program hears what [follow] hands it from outside
-// the TUI. It runs on gofi's own terminal, or on the terminal of a gofi that attached to gofi
-// serve, whose resizes it hears. On the way out it deletes the kitty graphics images the TUI
+// Run runs the model in a bubbletea program until the user quits or ctx is canceled, which quits
+// the program as a detachMsg does. The program hears what [follow] hands it from outside the TUI.
+// It runs on gofi's own terminal or on the terminal of a gofi that attached to gofi serve. It hears
+// the attached terminal's resizes. On the way out it deletes the kitty graphics images the TUI
 // uploaded.
 //
 // Parameters:

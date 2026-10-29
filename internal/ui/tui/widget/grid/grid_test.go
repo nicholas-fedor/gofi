@@ -25,10 +25,12 @@ func newBoardGrid() *State {
 	return &g
 }
 
-// TestGridSizeOf covers the cards that fit the main panel at each design size: one row of four
-// in the compact layout's 80x24 panel, two rows of five in the full layout's 120x36 panel, as
-// the board shows, and three rows of seven beside the Up next panel at 200x50. A panel too
-// small for a card still holds one.
+// TestGridSizeOf covers the cards that fit the main panel at each design size:
+//   - one row of four in the compact layout's 80x24 panel.
+//   - two rows of five in the full layout's 120x36 panel, as the board shows.
+//   - three rows of seven beside the Up next panel at 200x50.
+//
+// A panel too small for a card still holds one.
 func TestGridSizeOf(t *testing.T) {
 	t.Parallel()
 
@@ -38,7 +40,7 @@ func TestGridSizeOf(t *testing.T) {
 		name string
 		// width and height are the panel's size, border included.
 		width, height int
-		// want is the shape of the g.
+		// want is the shape of the grid.
 		want gridSize
 	}{
 		{"compact 80x24", compactWidth, compactHeight, gridSize{cols: 4, rows: 1}},
@@ -61,9 +63,14 @@ func TestGridSizeOf(t *testing.T) {
 	}
 }
 
-// TestGridMoved covers each movement key on the board's grid of five by two: across in reading
-// order with a wrap between rows, down and up within the column, by a page of rows, to either
-// end, and staying put on the edges. A short last row takes the cursor to the last album.
+// TestGridMoved covers each movement key on the board's grid of five by two:
+//   - across in reading order, with a wrap between rows.
+//   - down and up within the column.
+//   - by a page of rows.
+//   - to either end.
+//   - staying put on the edges.
+//
+// A short last row takes the cursor to the last album.
 func TestGridMoved(t *testing.T) {
 	t.Parallel()
 
@@ -142,7 +149,7 @@ func TestAlbumGridToggle(t *testing.T) {
 }
 
 // TestAlbumGridKeysLeftToTheList covers the grid leaving every key but v to the list while it
-// is off, and leaving enter, a and the list's other keys to the list while it shows, so they act
+// is off. While it shows, it leaves enter, a and the list's other keys to the list. So they act
 // on the shared cursor as the list's keys do.
 func TestAlbumGridKeysLeftToTheList(t *testing.T) {
 	t.Parallel()
@@ -231,8 +238,8 @@ func TestAlbumGridScrolls(t *testing.T) {
 }
 
 // TestAlbumGridPrefetch covers a move asking for the pages around the cursor that are neither
-// loaded nor in flight, including every page a card in view comes from, and the next move
-// asking only for the pages not asked for yet.
+// loaded nor in flight. Those include every page a card in view comes from. The next move asks
+// only for the pages not asked for yet.
 func TestAlbumGridPrefetch(t *testing.T) {
 	t.Parallel()
 
@@ -255,9 +262,9 @@ func TestAlbumGridPrefetch(t *testing.T) {
 		"pages in flight are not asked for again")
 }
 
-// TestGridSpan covers the cards a panel shows: from the first card of the card row the grid
-// scrolled to, while it keeps the cursor's row in view, and from the cursor's row once the grid
-// left it behind.
+// TestGridSpan covers the cards a panel shows. They start from the first card of the card row the
+// grid scrolled to, while it keeps the cursor's row in view. Once the grid left the cursor's row
+// behind, they start from the cursor's row.
 func TestGridSpan(t *testing.T) {
 	t.Parallel()
 

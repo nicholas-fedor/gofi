@@ -11,9 +11,11 @@ import (
 	"github.com/charmbracelet/x/ansi"
 )
 
-// Style is how a cell is drawn. A color is an [ansi.BasicColor] for one of the terminal's 16
-// colors, an [ansi.IndexedColor] for one of the xterm palette's 256 colors, nil for the
-// terminal's default foreground or background, or any other [color.Color] for a 24-bit color.
+// Style is how a cell is drawn. A color can be one of four kinds:
+//   - an [ansi.BasicColor] for one of the terminal's 16 colors.
+//   - an [ansi.IndexedColor] for one of the xterm palette's 256 colors.
+//   - nil for the terminal's default foreground or background.
+//   - any other [color.Color] for a 24-bit color.
 type Style struct {
 	// FG is the foreground color, or nil for the terminal's default foreground.
 	FG color.Color
@@ -99,8 +101,8 @@ func (c *Canvas) Fill(x, y, w, h int, style Style) {
 	for row := top; row < bottom; row++ {
 		line := c.cells[row*c.width : (row+1)*c.width]
 
-		// Only the edges can split a wide grapheme, as put would see it: a continuation at the
-		// left edge loses its start, and one past the right edge is orphaned.
+		// Only the edges can split a wide grapheme, as put would see it. A continuation at the
+		// left edge loses its start. One past the right edge is orphaned.
 		if left > 0 && line[left].text == "" {
 			line[left-1].text = " "
 		}
@@ -183,7 +185,7 @@ func (c *Canvas) Render() string {
 	return string(out)
 }
 
-// Reset makes the canvas one of spaces in style, of the given size, as [New] makes one. It keeps
+// Reset makes the canvas one of spaces in style at the given size, as [New] makes one. It keeps
 // the memory of its cells and the escape sequences it has rendered, so a canvas drawn again
 // every frame allocates little. The zones and pictures start anew, as whoever took them from an
 // earlier frame may still hold them.
@@ -313,8 +315,9 @@ func (c *Canvas) putCluster(col, row int, cluster string, width int, style Style
 	}
 }
 
-// sgrOf returns the escape sequence that switches to style, as sgr does, kept from the last
-// time the canvas rendered the style. Render compares styles by value, so each one can be a key.
+// sgrOf returns the escape sequence that switches to style, as sgr does. It keeps the sequence
+// from the last time the canvas rendered the style. Render compares styles by value, so each one
+// can be a key.
 //
 // Parameters:
 //   - style: the style.
@@ -326,8 +329,8 @@ func (c *Canvas) sgrOf(style Style) string {
 		return seq
 	}
 
-	// A theme has a few dozen styles, but cover art can bring many more, so the cache starts
-	// over before it grows without end.
+	// A theme has a few dozen styles, but cover art can bring many more. The cache starts over
+	// at 1,024 sequences so it never grows without end.
 	if c.sgrs == nil || len(c.sgrs) >= maxSGRs {
 		c.sgrs = make(map[Style]string)
 	}
@@ -340,10 +343,11 @@ func (c *Canvas) sgrOf(style Style) string {
 }
 
 // sgr returns the escape sequence that switches to style from any previous style. It always
-// sets both colors, so the terminal's own colors take the basic codes: 30 to 37 and 90 to 97
-// for a basic foreground, 40 to 47 and 100 to 107 for a basic background, and 39 and 49 for the
-// default foreground and background. A color of the xterm palette, an [ansi.IndexedColor],
-// takes the 256-color codes 38;5 and 48;5, and any other color the 24-bit codes 38;2 and 48;2.
+// sets both colors. The terminal's own colors take the basic codes. A basic foreground takes
+// 30 to 37 and 90 to 97. A basic background takes 40 to 47 and 100 to 107. The default
+// foreground and background take 39 and 49. A color of the xterm palette, an
+// [ansi.IndexedColor], takes the 256-color codes 38;5 and 48;5. Any other color takes the
+// 24-bit codes 38;2 and 48;2.
 //
 // Parameters:
 //   - style: the style to switch to.
@@ -377,16 +381,16 @@ func Fit(s string, width int) string {
 	return ansi.Truncate(s, width, ellipsis)
 }
 
-// FitTail truncates text to its last width cells, starting with an ellipsis when it was cut, so
-// the end of the text stays in view, as the end of a long query does next to its caret.
+// FitTail truncates text to its last width cells, starting with an ellipsis when it was cut. The
+// end of the text stays in view, as the end of a long query does next to its caret.
 //
 // Parameters:
 //   - text: the text to fit.
 //   - width: the most cells the result may take.
 //
 // Returns:
-//   - string: text when it fits, its end behind an ellipsis when it does not, or "" when width
-//     is not positive.
+//   - string: text when it fits, else its end behind an ellipsis. "" when width is not
+//     positive.
 func FitTail(text string, width int) string {
 	if width <= 0 {
 		return ""
@@ -410,7 +414,7 @@ func Width(s string) int {
 }
 
 // firstCluster returns the first grapheme cluster of text and its width. A printable ASCII
-// character followed by another ASCII byte, or by nothing, is a cluster of one cell alone, which
+// character followed by another ASCII byte or by nothing is a cluster of one cell alone. That
 // saves segmenting most text.
 //
 // Parameters:

@@ -10,9 +10,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
-// Confirm is a dialog that asks before an action is taken. It is drawn as the flow dialogs are: a
-// box in the focus color on the surface, the title in its top border, its lines of text, and a
-// Cancel button beside the primary one at its bottom right.
+// Confirm is a dialog that asks before an action is taken. It is drawn as the flow dialogs are:
+//   - a box in the focus color on the surface.
+//   - the title in its top border.
+//   - its lines of text.
+//   - a Cancel button beside the primary one at its bottom right.
 type Confirm struct {
 	// CancelTag is the zone a click on Cancel hits.
 	CancelTag any
@@ -27,7 +29,7 @@ type Confirm struct {
 }
 
 // DrawConfirm draws a confirm dialog in the middle of area, over whatever is there. It is as wide
-// as its widest line needs, at least MinWidth, and lines too long for area are cut short. Its
+// as its widest line needs and at least MinWidth. Lines too long for area are cut short. Its
 // buttons take clicks with their tags, and its box keeps the clicks on it from what is under it.
 //
 // Parameters:

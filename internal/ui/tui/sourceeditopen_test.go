@@ -91,9 +91,9 @@ func TestOpenEdit(t *testing.T) {
 	assert.Nil(t, rig.model.openEditFlow(boardYouTubeKey), "YouTube edits through the same accounts")
 }
 
-// TestLandEdit covers a saved edit taking the old source's place among the sources by its new
-// name, which the sidebar then names, with the Sources view's cursor on its card, and a failed
-// edit, which is logged and changes nothing.
+// TestLandEdit covers a saved edit taking the old source's place among the sources by its new name.
+// The sidebar then names it, and the Sources view's cursor stays on its card. A failed edit is
+// logged and changes nothing.
 func TestLandEdit(t *testing.T) {
 	t.Parallel()
 

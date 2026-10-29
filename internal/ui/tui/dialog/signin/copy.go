@@ -3,8 +3,8 @@
 
 package signin
 
-// Copy the dialogs that add sources, sign in to them and edit them share, from the flow boards
-// and in their voice.
+// Copy the source dialogs share, from the flow boards and in their voice. The source dialogs are
+// those that add or edit a source and those that sign in to one again.
 const (
 	// AddSourceCopy is the button that adds a source.
 	AddSourceCopy = "Add source"

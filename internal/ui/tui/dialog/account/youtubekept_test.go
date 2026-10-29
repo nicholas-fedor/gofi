@@ -38,11 +38,11 @@ func keptPlain(t *testing.T, d *Dialog) string {
 	return cv.Plain()
 }
 
-// TestYouTubeEditKeptGoogle covers the Edit dialog of a source that keeps a Google sign-in: the
-// checked Google row shows the kept client ID and unchanged in the secret field, a save with
-// them signs in to nothing, unchecking and checking the row again signs in to nothing either,
-// and the secret field in focus shows no unchanged. A source that keeps none reads its client
-// from no store.
+// TestYouTubeEditKeptGoogle covers the Edit dialog of a source that keeps a Google sign-in. The
+// checked Google row shows the kept client ID, and unchanged in the secret field. A save with them
+// signs in to nothing. Unchecking and checking the row again signs in to nothing either. The
+// secret field in focus shows no unchanged. A source that keeps none reads its client from no
+// store.
 func TestYouTubeEditKeptGoogle(t *testing.T) {
 	t.Parallel()
 

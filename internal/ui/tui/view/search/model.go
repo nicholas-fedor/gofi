@@ -68,13 +68,13 @@ type groupStatus int
 
 // sourceGroup is one source's slot in the results of a search.
 type sourceGroup struct {
-	// err is why the source gave no matches, for statusTimedOut and statusFailed.
+	// err is why the source gave no matches, for a source that timed out or failed.
 	err error
 	// source is the source the group shows.
 	source search.Participant
-	// results are the source's matches, for statusDone.
+	// results are the source's matches, once it answered.
 	results media.Results
-	// took is how long the source took to answer, for statusDone.
+	// took is how long the source took to answer, once it answered.
 	took time.Duration
 	// status is where the source's part of the search stands.
 	status groupStatus
@@ -181,9 +181,9 @@ func New(ctx context.Context, deps Deps) *State {
 	}
 }
 
-// Close ends the search and hides the view: it cancels the requests in flight and clears the
-// query, so answers that arrive later are dropped and the view opens empty next time, and it ends
-// a find. The scope a find replaced comes back.
+// Close ends the search and hides the view. It cancels the requests in flight and clears the
+// query, so answers that arrive later are dropped and the view opens empty next time. It also
+// ends a find, and the scope the find replaced comes back.
 func (s *State) Close() {
 	s.stop()
 	s.endFind()

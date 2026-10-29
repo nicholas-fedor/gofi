@@ -27,8 +27,8 @@ type statusLook struct {
 // Source menu layout, from the source menu boards.
 const (
 	// menuNameInset is how far the source names start from the menu's left border: the border, a
-	// space, the status mark and a space. The names start where sourcePickerCol says, from the
-	// source picker's arrow.
+	// space, the status mark and a space. The names start 6 cells before the source picker's arrow,
+	// where the picker's text starts for a five-letter source such as Local.
 	menuNameInset = 4
 	// menuChrome is how many cells of a source menu row hold neither the name nor its label: the
 	// two borders, the status mark, the spaces on either side of it and the space after the label.
@@ -142,9 +142,11 @@ func menuLabel(entry *menuEntry, look *statusLook) (string, theme.Token) {
 	}
 }
 
-// lookOf returns how a status shows: a dot in the success color when connected, a dim dot when
-// not checked yet, a triangle and sign in in the warning color, and a cross and offline in the
-// error color.
+// lookOf returns how a status shows:
+//   - a dot in the success color when connected.
+//   - a dim dot when not checked yet.
+//   - a triangle and sign in in the warning color.
+//   - a cross and offline in the error color.
 //
 // Parameters:
 //   - status: the status.

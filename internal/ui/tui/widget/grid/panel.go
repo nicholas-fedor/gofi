@@ -12,9 +12,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/list"
 )
 
-// Head is what the top border of a panel that lists album rows shows beside its count: the title,
-// the room the count keeps, the pickers the caller draws, and which of the List and Grid buttons
-// is active.
+// Head is what the top border of a panel that lists album rows shows beside its count. It holds
+// the title and the room the count keeps. It also holds the pickers the caller draws and which
+// of the List and Grid buttons is active.
 type Head struct {
 	// Title is the panel's title, such as Albums.
 	Title string
@@ -42,9 +42,10 @@ const (
 )
 
 // Panel describes the borders of a panel that lists album rows, the Albums panel or the Playlists
-// panel: the title with the count of the rows, the List and Grid buttons with the one that shows
-// active, the pickers the caller gives, and the range of the rows that show in the bottom border.
-// A wide panel brings the toolbar a cell closer to the count.
+// panel. The top border holds the title with the count of the rows and the pickers the caller
+// gives. It also holds the List and Grid buttons, with the one that shows active. The bottom
+// border holds the range of the rows that show. A wide panel brings the toolbar a cell closer to
+// the count.
 //
 // Parameters:
 //   - head: the title, the room the count keeps, the pickers and the button that is active.

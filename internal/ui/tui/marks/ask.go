@@ -82,9 +82,8 @@ func (m *Marks) Ask(lib Lookup, wanted []favorites.Key, run Run) tea.Cmd {
 }
 
 // AskPlaying asks whether the current item is a favorite, unless that was asked about it in the
-// current generation. A radio stream is its station, as [favorites.Library.Current] finds it,
-// and a stream of no station the user added is no favorite. With nothing current, the mark
-// clears.
+// current generation. A radio stream is its station, as [favorites.Library.Current] finds it.
+// A stream of no station the user added is no favorite. With nothing current, the mark clears.
 //
 // Parameters:
 //   - lib: the favorites.

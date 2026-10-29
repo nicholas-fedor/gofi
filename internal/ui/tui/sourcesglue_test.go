@@ -199,9 +199,9 @@ func TestSourcesTestBuiltServer(t *testing.T) {
 	}
 }
 
-// TestOpenYouTubeEditKeptGoogle covers the Edit dialog of a YouTube source opening knowing the
-// Google sign-in the source keeps while it uses only its browser's cookies, and reading the
-// client ID it keeps, while a source that keeps none reads nothing.
+// TestOpenYouTubeEditKeptGoogle covers the Edit dialog of a YouTube source that uses only its
+// browser's cookies. The dialog opens knowing the Google sign-in the source keeps and reads the
+// client ID it keeps. For a source that keeps none, it reads nothing.
 func TestOpenYouTubeEditKeptGoogle(t *testing.T) {
 	t.Parallel()
 
@@ -239,8 +239,8 @@ func TestOpenYouTubeEditKeptGoogle(t *testing.T) {
 	}
 }
 
-// TestSourcesZones covers the Sources view: a click focuses a card, a double-click and the card's
-// button test the server, and the border's Add source button asks to add a source.
+// TestSourcesZones covers the Sources view. A click focuses a card. A double-click and the card's
+// button test the server. The border's Add source button asks to add a source.
 func TestSourcesZones(t *testing.T) {
 	t.Parallel()
 
@@ -271,8 +271,8 @@ func TestSourcesZones(t *testing.T) {
 	assert.Equal(t, sourcesview.AddAskMsg{}, r.clickMsg(t, col, row))
 }
 
-// TestRemoveDialogZones covers the remove dialog: it keeps every click outside it from the zones
-// under it and drops the wheel, Cancel closes it, and Remove removes the source.
+// TestRemoveDialogZones covers the remove dialog. It keeps every click outside it from the zones
+// under it and drops the wheel. Cancel closes it, and Remove removes the source.
 func TestRemoveDialogZones(t *testing.T) {
 	t.Parallel()
 
@@ -300,9 +300,9 @@ func TestRemoveDialogZones(t *testing.T) {
 	assert.Equal(t, []string{"server:1"}, r.admin.Removed)
 }
 
-// TestYouTubeCardButtons covers the YouTube card of a Google account on the Sources view: each
-// of its buttons is a zone of its own, a click on Test tests the source, a click on Sign in and
-// enter ask to sign in to it, and t tests it.
+// TestYouTubeCardButtons covers the YouTube card of a Google account on the Sources view. Each of
+// its buttons is a zone of its own. A click on Test tests the source. A click on Sign in and enter
+// ask to sign in to it. t tests it.
 func TestYouTubeCardButtons(t *testing.T) {
 	t.Parallel()
 

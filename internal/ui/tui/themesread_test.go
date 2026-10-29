@@ -38,11 +38,10 @@ func readThemesFor(t *testing.T, m *Model, pick theme.Pick) themesReadMsg {
 	return read
 }
 
-// TestSettingsChangedReadsThemes covers ui.theme changing to a theme the TUI does not know, such
-// as one gofi theme import kept while the TUI runs: the screen waits while the TUI reads the
-// themes directory again, then paints with the theme. A theme still unknown after the read
-// paints with the gofi theme, as at start, with no second read, and a theme that did not load
-// is logged.
+// TestSettingsChangedReadsThemes covers ui.theme changing to a theme the TUI does not know, such as
+// one gofi theme import kept while the TUI runs. The screen waits while the TUI reads the themes
+// directory again, then paints with the theme. A theme still unknown after the read paints with the
+// gofi theme, as at start, with no second read. A theme that did not load is logged.
 func TestSettingsChangedReadsThemes(t *testing.T) {
 	t.Parallel()
 
@@ -77,9 +76,9 @@ func TestSettingsChangedReadsThemes(t *testing.T) {
 	assert.Len(t, m.opts.Themes, count, "a theme the TUI has joins it once")
 }
 
-// TestSettingsChangedReadsThemesInSettings covers a theme read while the Settings view shows: the
-// view lists it at the end with the preview and the cursor where they were, and the pick becomes
-// the one the view puts back as it closes.
+// TestSettingsChangedReadsThemesInSettings covers a theme read while the Settings view shows. The
+// view lists it at the end with the preview and the cursor where they were. The pick becomes the
+// one the view puts back as it closes.
 func TestSettingsChangedReadsThemesInSettings(t *testing.T) {
 	t.Parallel()
 

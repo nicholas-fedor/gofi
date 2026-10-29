@@ -17,9 +17,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/detail"
 )
 
-// TestListZones covers the rows and the cards of the Playlists view: a click selects a playlist,
-// the wheel moves the cursor, a double-click opens its detail, and the toggle shows the list or
-// the grid. Other zones are not the view's.
+// TestListZones covers the rows and the cards of the Playlists view. A click selects a playlist
+// and the wheel moves the cursor. A double-click opens its detail, and the toggle shows the list
+// or the grid. Other zones are not the view's.
 func TestListZones(t *testing.T) {
 	t.Parallel()
 
@@ -82,10 +82,10 @@ func TestListZones(t *testing.T) {
 	}
 }
 
-// TestDetailZones covers the zones of the detail: a click selects a video, the wheel moves the
-// cursor, a double-click plays from a video, Play and Shuffle play the playlist from its first
-// video, Shuffle with shuffle turned on, Add to queue adds it, and the back hint asks to go back.
-// The list's zones and the buttons' double-clicks are not the detail's.
+// TestDetailZones covers the zones of the detail. A click selects a video and the wheel moves the
+// cursor. A double-click plays from a video. Play and Shuffle play the playlist from its first
+// video, and Shuffle turns shuffle on. Add to queue adds the playlist, and the back hint asks to
+// go back. The list's zones and the buttons' double-clicks are not the detail's.
 func TestDetailZones(t *testing.T) {
 	t.Parallel()
 

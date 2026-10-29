@@ -14,8 +14,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
 )
 
-// TestTrackTable covers the track columns of a panel, and the number column widening and moving a
-// cell right for the numbers of an album of several discs, with the title after it.
+// TestTrackTable covers the track columns of a panel. It also covers the number column widening
+// and moving a cell right for the numbers of an album of several discs, with the title after it.
 func TestTrackTable(t *testing.T) {
 	t.Parallel()
 

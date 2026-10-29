@@ -61,9 +61,9 @@ func (m *Model) openNewTheme() tea.Cmd {
 	return m.openEditor(func(*theme.Theme) bool { return false })
 }
 
-// openEditTheme opens the theme editor on the theme under the Settings view's cursor: on the
-// theme itself when the user saved it, so a save writes over its file, and on a copy of a
-// built-in theme, which gofi never writes over.
+// openEditTheme opens the theme editor on the theme under the Settings view's cursor. For a theme
+// the user saved, the editor opens on the theme itself, so a save writes over its file. For a
+// built-in theme, it opens on a copy, since gofi never writes over a built-in theme.
 //
 // Returns:
 //   - tea.Cmd: the toast of a window too small for the editor, or nil.
@@ -109,8 +109,8 @@ func (m *Model) openEditor(inPlace func(th *theme.Theme) bool) tea.Cmd {
 	return nil
 }
 
-// editorHeld reports whether the theme editor is open in a window smaller than the full layout,
-// where it neither shows nor takes keys, with edits it has not saved.
+// editorHeld reports whether the theme editor holds edits it has not saved while it is open in a
+// window smaller than the full layout. There it neither shows nor takes keys.
 //
 // Returns:
 //   - bool: whether a hidden editor holds unsaved edits.
@@ -121,8 +121,8 @@ func (m *Model) editorHeld() bool {
 }
 
 // refuseFlow refuses a flow dialog while a hidden theme editor holds unsaved edits, which the
-// dialog would drop as it took the editor's place, and notes the refusal for its toast. The
-// editor keeps its edits and shows again once the window grows back.
+// dialog would drop as it took the editor's place. It notes the refusal for its toast. The editor
+// keeps its edits and shows again once the window grows back.
 //
 // Returns:
 //   - bool: whether the flow is refused.
@@ -150,11 +150,11 @@ func (m *Model) refusedToast() tea.Cmd {
 	return m.view.toasts.Push(toast.Warning, editorHeldTitle, editorHeldBody)
 }
 
-// landThemeSaved takes in the theme the editor saved: the theme joins the themes the model
-// paints with, or takes the place of the one it changed, the Settings view lists it with the
-// cursor on it and keeps it as the theme in use, and an info toast names the file. A failure
-// is logged and reported in an error toast that points at the log, while the editor keeps the
-// edits. A name taken meanwhile is the editor's to say.
+// landThemeSaved takes in the theme the editor saved. The theme joins the themes the model paints
+// with, or takes the place of the one it changed. The Settings view lists it with the cursor on it
+// and keeps it as the theme in use. An info toast names the file. A failure is logged and reported
+// in an error toast that points at the log, while the editor keeps the edits. A name taken
+// meanwhile is the editor's to say.
 //
 // Parameters:
 //   - msg: the outcome.

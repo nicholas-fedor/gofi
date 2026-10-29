@@ -11,8 +11,11 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestRadioListing covers what the caller reads of the view: the cursor, the station under it,
-// a copy of the stations, whether they have loaded, and the favorite stations' streams.
+// TestRadioListing covers what the caller reads of the view:
+//   - the cursor and the station under it.
+//   - a copy of the stations.
+//   - whether they have loaded.
+//   - the favorite stations' streams.
 func TestRadioListing(t *testing.T) {
 	t.Parallel()
 

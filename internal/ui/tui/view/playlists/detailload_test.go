@@ -15,9 +15,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 )
 
-// TestOpenDetail covers enter on a playlist, which opens its detail fitted to the panel and asks
-// its source for the playlist's own tracks, not an album's, under the view's generation, and the
-// tracks landing, which set the source's status under the lineup's generation.
+// TestOpenDetail covers enter on a playlist, which opens its detail fitted to the panel. It asks
+// the playlist's source for the playlist's own tracks, not an album's, under the view's
+// generation. The tracks land and set the source's status under the lineup's generation.
 func TestOpenDetail(t *testing.T) {
 	t.Parallel()
 
@@ -40,9 +40,9 @@ func TestOpenDetail(t *testing.T) {
 	assert.Equal(t, report{err: nil, key: designtest.YouTubeKey, gen: lineupGen}, r.lineup.reports[1])
 }
 
-// TestBuiltinDetails covers the details of gofi's own lists: Favorites and Recently played load
-// their rows from the source's built-in lists, Late Night its entries from gofi's own playlists,
-// and each row names its source as the sidebar does, or why it cannot play.
+// TestBuiltinDetails covers the details of gofi's own lists. Favorites and Recently played load
+// their rows from the source's built-in lists. Late Night loads its entries from gofi's own
+// playlists. Each row names its source as the sidebar does, or why it cannot play.
 func TestBuiltinDetails(t *testing.T) {
 	t.Parallel()
 
@@ -62,9 +62,9 @@ func TestBuiltinDetails(t *testing.T) {
 	assert.Equal(t, late.entries[0].Item.Title, late.list.Tracks[0].Title)
 }
 
-// TestStaleDetailTracks covers tracks that no longer belong to the open detail: an answer from an
-// older generation, for another playlist or of another source is dropped without a status, and
-// with no detail open every answer is dropped.
+// TestStaleDetailTracks covers tracks that no longer belong to the open detail. An answer from an
+// older generation, for another playlist or of another source is dropped without a status. With
+// no detail open, every answer is dropped.
 func TestStaleDetailTracks(t *testing.T) {
 	t.Parallel()
 

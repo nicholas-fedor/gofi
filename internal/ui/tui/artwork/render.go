@@ -58,14 +58,14 @@ const (
 	pixelBytes = 4
 )
 
-// Render draws an image into a grid of cells, two pixels to a cell vertically, so the grid is
-// cols pixels wide and 2*rows pixels tall. The image is cropped about its center to the grid's
-// shape, so it is never stretched, and each pixel of the grid takes the area-weighted average of
-// the image's pixels it covers. Transparent pixels show bg.
+// Render draws an image into a grid of cells, two pixels to a cell vertically. The grid is cols
+// pixels wide and 2*rows pixels tall. The image is cropped about its center to the grid's shape,
+// so it is never stretched. Each pixel of the grid takes the area-weighted average of the
+// image's pixels it covers. Transparent pixels show bg.
 //
 // Parameters:
-//   - img: the image. An [*image.RGBA], as the art cache gives, is read in place, and any
-//     other image is copied once.
+//   - img: the image. An [*image.RGBA], as the art cache gives, is read in place. Any other
+//     image is copied once.
 //   - cols: the grid's width in cells.
 //   - rows: the grid's height in cells.
 //   - profile: the terminal's color depth. Any value other than [ANSI256] draws [TrueColor].
@@ -256,7 +256,7 @@ func paint(pixel color.RGBA, profile Profile) color.Color {
 }
 
 // pixels returns the part of an image to draw as premultiplied RGBA pixels. An RGBA image is
-// read in place, and any other image is copied, which premultiplies its colors.
+// read in place. Any other image is copied, which premultiplies its colors.
 //
 // Parameters:
 //   - img: the image.
@@ -278,8 +278,8 @@ func pixels(img image.Image, crop image.Rectangle) *image.RGBA {
 	return out
 }
 
-// spans returns, for each output pixel along one axis, the source pixels it covers and how
-// much of it each covers. An output pixel smaller than a source pixel covers one or two of
+// spans returns the source pixels each output pixel along one axis covers, and how much of the
+// output pixel each covers. An output pixel smaller than a source pixel covers one or two of
 // them in part, so it always takes a sample.
 //
 // Parameters:

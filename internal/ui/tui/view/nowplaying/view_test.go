@@ -63,8 +63,8 @@ func serviceName(service string) string {
 }
 
 // boardSource names a source as the board's sidebar names it, the way the caller names the
-// current track's source: a server it lists with the server's host, and any other source by
-// its kind.
+// current track's source. A server it lists shows with the server's host, and any other source
+// by its kind.
 func boardSource(key string) string {
 	switch key {
 	case designtest.ServerKey:
@@ -78,8 +78,8 @@ func boardSource(key string) string {
 	}
 }
 
-// nowViewFrom returns what the view reads beside the current track: the audio output, and the
-// scrobbler's report, or a report of nothing linked for nil.
+// nowViewFrom returns what the view reads beside the current track: the audio output and the
+// scrobbler's report. A nil report reads as a report of nothing linked.
 func nowViewFrom(device output.Device, report *scrobble.Report) *beside {
 	if report == nil {
 		report = &scrobble.Report{Stream: "", Services: nil, Entry: 0}
@@ -89,7 +89,7 @@ func nowViewFrom(device output.Device, report *scrobble.Report) *beside {
 }
 
 // nowViewCanvasFrom draws the view alone on a canvas the size of its panel, with the panel at
-// the canvas's origin, reading from beside the current track, with the current track's source
+// the canvas's origin. It reads from beside the current track. The current track's source is
 // named as the board's sidebar names it.
 func nowViewCanvasFrom(t *testing.T, width, height int, st *playback.State, from *beside) *canvas.Canvas {
 	t.Helper()
@@ -109,8 +109,8 @@ func nowViewCanvasFrom(t *testing.T, width, height int, st *playback.State, from
 }
 
 // nowViewCanvas draws the view alone on a canvas the size of its panel, with the panel at the
-// canvas's origin, the board's sources in the sidebar, the board's audio output, and the play
-// sent to Last.fm and ListenBrainz.
+// canvas's origin. It uses the board's sources in the sidebar and the board's audio output. The
+// play is sent to Last.fm and ListenBrainz.
 func nowViewCanvas(t *testing.T, width, height int, st *playback.State) *canvas.Canvas {
 	t.Helper()
 
@@ -151,9 +151,13 @@ func nowViewWords(row string) string {
 }
 
 // TestNowPlayingViewBoard covers the view against the main panel of the 120x36 board, cell for
-// cell: the track's place on its album, the format row with its bitrate, the album gain with
-// its peak, the source with the server's host, the audio output, and the play sent to Last.fm
-// and ListenBrainz.
+// cell:
+//   - the track's place on its album.
+//   - the format row with its bitrate.
+//   - the album gain with its peak.
+//   - the source with the server's host.
+//   - the audio output.
+//   - the play sent to Last.fm and ListenBrainz.
 func TestNowPlayingViewBoard(t *testing.T) {
 	t.Parallel()
 
@@ -162,10 +166,14 @@ func TestNowPlayingViewBoard(t *testing.T) {
 	assert.Equal(t, nowViewBoard(t), nowViewRows(t, nowViewBoardWidth, nowViewBoardHeight, &st))
 }
 
-// TestNowPlayingViewColors covers the styles of the 120x36 board: the focused border with the
-// title in the accent, the bold title, the artist in the accent, the muted album with the
-// track's place, the dim labels and muted values, the dim bold up next header, and the entry that
-// plays next in bold with the later ones muted and the lengths dim.
+// TestNowPlayingViewColors covers the styles of the 120x36 board:
+//   - the focused border with the title in the accent.
+//   - the bold title.
+//   - the artist in the accent.
+//   - the muted album with the track's place.
+//   - the dim labels and muted values.
+//   - the dim bold up next header.
+//   - the entry that plays next in bold, with the later ones muted and the lengths dim.
 func TestNowPlayingViewColors(t *testing.T) {
 	t.Parallel()
 
@@ -207,11 +215,20 @@ func TestNowPlayingViewColors(t *testing.T) {
 	}
 }
 
-// TestNowPlayingViewStates covers the states the board does not show: idle with an empty queue
-// or a queue not started, a radio station, a source the sidebar does not list, a track without
-// a format, a track on an album of several discs, an output that cannot tell its backend, no
-// output, the last entry, a short up next list, and long titles cut before the panel's end.
-// TestTrackPlace and TestGainText cover the other texts of the rows, and TestNowPlayingViewGain the ReplayGain row's.
+// TestNowPlayingViewStates covers the states the board does not show:
+//   - idle with an empty queue or a queue not started.
+//   - a radio station.
+//   - a source the sidebar does not list.
+//   - a track without a format.
+//   - a track on an album of several discs.
+//   - an output that cannot tell its backend.
+//   - no output.
+//   - the last entry.
+//   - a short up next list.
+//   - long titles cut before the panel's end.
+//
+// TestTrackPlace and TestGainText cover the other texts of the rows. TestNowPlayingViewGain
+// covers the ReplayGain row's.
 func TestNowPlayingViewStates(t *testing.T) {
 	t.Parallel()
 
@@ -329,9 +346,10 @@ func TestNowPlayingViewStates(t *testing.T) {
 	}
 }
 
-// TestNowPlayingViewArt covers the cover art placeholder: 32 cells by 16 rows, two blank cells
-// right of the border and a blank row above, and the note glyph in its middle while nothing is
-// current.
+// TestNowPlayingViewArt covers the cover art placeholder:
+//   - 32 cells by 16 rows.
+//   - two blank cells right of the border and a blank row above.
+//   - the note glyph in its middle while nothing is current.
 func TestNowPlayingViewArt(t *testing.T) {
 	t.Parallel()
 
@@ -355,7 +373,7 @@ func TestNowPlayingViewArt(t *testing.T) {
 
 // TestNowPlayingViewFits covers the view in the other main panels it may fill: the full layout
 // at 120x28, the full layout at 200x50 beside the Up next panel, and the compact layout at
-// 80x24. The art and the up next list stop short of the bottom border, the text stops short of
+// 80x24. The art and the up next list stop short of the bottom border. The text stops short of
 // the right border, and no row inside loses its border.
 func TestNowPlayingViewFits(t *testing.T) {
 	t.Parallel()
@@ -411,8 +429,10 @@ func TestNowPlayingViewFits(t *testing.T) {
 }
 
 // TestNowPlayingViewTiny covers panels too small for the view, which keep their border whole
-// below the title: one with room for part of the art and none for the text, one with no room
-// for the art either, and one too narrow for the up next list beside its rows.
+// below the title:
+//   - one with room for part of the art and none for the text.
+//   - one with no room for the art either.
+//   - one too narrow for the up next list beside its rows.
 func TestNowPlayingViewTiny(t *testing.T) {
 	t.Parallel()
 

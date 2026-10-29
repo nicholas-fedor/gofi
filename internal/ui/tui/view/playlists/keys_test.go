@@ -18,9 +18,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/grid"
 )
 
-// TestFavoritesKeys covers the keys of Favorites' rows: enter on a station asks to play it, on an
-// album to open its detail and on an artist to open its albums, x asks to unmark the favorite
-// under the cursor, and enter on a track is the detail's own, which plays from it.
+// TestFavoritesKeys covers the keys of Favorites' rows. Enter on a station asks to play it. Enter
+// on an album asks to open its detail, and on an artist to open its albums. x asks to unmark the
+// favorite under the cursor. Enter on a track is the detail's own, which plays from it.
 func TestFavoritesKeys(t *testing.T) {
 	t.Parallel()
 
@@ -107,9 +107,9 @@ func TestDetailKeyRouting(t *testing.T) {
 	assert.False(t, ok)
 }
 
-// TestListKeys covers the keys of the list: the list keys move the cursor and load the pages it
-// reaches, enter opens the detail of the playlist under the cursor, and the view toggle key shows
-// the grid, whose keys move between its cards, while the detail takes the keys while it shows.
+// TestListKeys covers the keys of the list. The list keys move the cursor and load the pages it
+// reaches. Enter opens the detail of the playlist under the cursor. The view toggle key shows the
+// grid, whose keys move between its cards. The detail takes the keys while it shows.
 func TestListKeys(t *testing.T) {
 	t.Parallel()
 

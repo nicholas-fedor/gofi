@@ -42,7 +42,7 @@ const (
 var errRefused = errors.New("refused")
 
 // pagerOf returns a pager that serves the pages of a listing of albums as a source with pages of
-// [paging.DefaultPageSize] albums does, failing the pages given.
+// [paging.DefaultPageSize] albums does. It fails the pages given.
 //
 // Parameters:
 //   - albums: the albums the listing holds.

@@ -32,7 +32,7 @@ func TestNowPlayingState(t *testing.T) {
 }
 
 // TestScrobbleReport covers a report of the play on now, with ListenBrainz before Last.fm and
-// both linked and on, and the board's report sending the play to both.
+// both linked and on. It also covers the board's report sending the play to both.
 func TestScrobbleReport(t *testing.T) {
 	t.Parallel()
 

@@ -47,8 +47,8 @@ func TestPixmapCrop(t *testing.T) {
 	}
 }
 
-// TestPixmapTransparent covers a transparent cover showing the panel's color, opaque, and an
-// empty cover drawing the panel's color alone.
+// TestPixmapTransparent covers a transparent cover, which shows the panel's color opaque. It
+// also covers an empty cover, which draws the panel's color alone.
 func TestPixmapTransparent(t *testing.T) {
 	t.Parallel()
 

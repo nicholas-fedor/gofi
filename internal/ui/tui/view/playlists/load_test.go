@@ -17,10 +17,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 )
 
-// TestOpen covers the view opening on the first source it lists and asking for its first page,
-// which sets the source's status under the lineup's generation and its count of playlists,
-// opening again with the pages loaded, which asks nothing, and opening once the source it listed
-// is gone, which lists the first source again.
+// TestOpen covers the view opening on the first source it lists and asking for its first page.
+// The page sets the source's status under the lineup's generation and its count of playlists.
+// Opening again with the pages loaded asks nothing. Opening once the source it listed is gone
+// lists the first source again.
 func TestOpen(t *testing.T) {
 	t.Parallel()
 
@@ -70,7 +70,7 @@ func TestChoose(t *testing.T) {
 }
 
 // TestStep covers [ and ] stepping through the sources in the source menu's order, wrapping
-// around at either end, and doing nothing while the view lists one source.
+// around at either end. They do nothing while the view lists one source.
 func TestStep(t *testing.T) {
 	t.Parallel()
 
@@ -139,9 +139,9 @@ func TestFailedPage(t *testing.T) {
 	assert.Empty(t, r.lineup.tallies)
 }
 
-// TestRefresh covers ctrl+r: the source drops what it keeps and lists again from its first
-// playlist, the open detail stays open and loads its tracks again, and the pages and tracks asked
-// for before the refresh never land.
+// TestRefresh covers ctrl+r. The source drops what it keeps and lists again from its first
+// playlist. The open detail stays open and loads its tracks again. The pages and tracks asked for
+// before the refresh never land.
 func TestRefresh(t *testing.T) {
 	t.Parallel()
 
@@ -186,8 +186,8 @@ func TestRefresh(t *testing.T) {
 	assert.True(t, r.s.Loaded(), "the stale tracks leave the open's rows alone")
 }
 
-// TestSourcesReadLive covers the sources read at each call: once the view's source is no longer
-// among them, loading, fetching, choosing and opening ask it nothing, and a source that lists no
+// TestSourcesReadLive covers the sources read at each call. Once the view's source is no longer
+// among them, loading, fetching, choosing and opening ask it nothing. A source that lists no
 // playlists is asked nothing either.
 func TestSourcesReadLive(t *testing.T) {
 	t.Parallel()
@@ -227,9 +227,9 @@ func TestResize(t *testing.T) {
 	assert.Equal(t, 15, r.s.detail.list.Rows)
 }
 
-// TestChanged covers gofi's own playlists changing while the view lists them: a new playlist
-// shows, a renamed one renames the open detail, which keeps its cursor, and a deleted one closes
-// it without a status. The change lists nothing again while the view lists another source.
+// TestChanged covers gofi's own playlists changing while the view lists them. A new playlist
+// shows. A renamed one renames the open detail, which keeps its cursor. A deleted one closes the
+// detail without a status. The change lists nothing again while the view lists another source.
 func TestChanged(t *testing.T) {
 	t.Parallel()
 

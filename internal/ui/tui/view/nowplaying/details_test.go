@@ -15,10 +15,12 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 )
 
-// TestNowPlayingViewGain covers the ReplayGain row between the Format and Source rows: the
-// board's album gain with its peak, a track gain the clip limit lowered, a fallback gain with
-// no peak, a gain cut before the panel's end, and no row while ReplayGain is off, so the rows
-// below it move up.
+// TestNowPlayingViewGain covers the ReplayGain row between the Format and Source rows:
+//   - the board's album gain with its peak.
+//   - a track gain the clip limit lowered.
+//   - a fallback gain with no peak.
+//   - a gain cut before the panel's end.
+//   - no row while ReplayGain is off, so the rows below it move up.
 func TestNowPlayingViewGain(t *testing.T) {
 	t.Parallel()
 
@@ -77,8 +79,8 @@ func TestNowPlayingViewGain(t *testing.T) {
 	}
 }
 
-// TestNowPlayingViewGainColors covers the styles of the ReplayGain row: the label dim and the
-// value muted, as the board draws them, and the limited note dim after the value.
+// TestNowPlayingViewGainColors covers the styles of the ReplayGain row. The label is dim and the
+// value muted, as the board draws them. The limited note is dim after the value.
 func TestNowPlayingViewGainColors(t *testing.T) {
 	t.Parallel()
 

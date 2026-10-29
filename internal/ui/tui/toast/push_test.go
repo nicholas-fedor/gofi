@@ -32,10 +32,12 @@ func runTick(t *testing.T, cmd tea.Cmd) TickMsg {
 	return msg
 }
 
-// TestToastPush covers the stack a run of pushes leaves: newest at the bottom, a toast with the
-// kind and title of one shown replacing it with its new body, toasts of another kind or title
-// kept apart, and a fourth toast pushing out the oldest timed toast, so errors stay, or the
-// oldest error when only errors are left to drop.
+// TestToastPush covers the stack a run of pushes leaves:
+//   - newest at the bottom.
+//   - a toast with the kind and title of one shown replacing it with its new body.
+//   - toasts of another kind or title kept apart.
+//   - a fourth toast pushing out the oldest timed toast, so errors stay.
+//   - a fourth toast pushing out the oldest error when only errors are left to drop.
 func TestToastPush(t *testing.T) {
 	t.Parallel()
 
@@ -113,8 +115,8 @@ func TestToastPush(t *testing.T) {
 	}
 }
 
-// TestToastTimers covers each kind's timer: info leaves after 4 s and warnings after 8 s, while
-// an error starts no timer and stays however long the clock runs.
+// TestToastTimers covers each kind's timer. Info leaves after 4 s and warnings after 8 s. An
+// error starts no timer and stays however long the clock runs.
 func TestToastTimers(t *testing.T) {
 	t.Parallel()
 

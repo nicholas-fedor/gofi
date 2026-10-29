@@ -55,9 +55,9 @@ func Run(t *testing.T) func(fn func(ctx context.Context) tea.Msg) tea.Cmd {
 	}
 }
 
-// WarningRow draws a dialog over the rows above the player at 120x36, and returns the row under
-// its Server URL field, the first of a form, and the style of the row's first cell inside the
-// dialog.
+// WarningRow draws a dialog over the rows above the player at 120x36. Server URL is the first
+// field of a form. WarningRow returns the row under that field and the style of the row's first
+// cell inside the dialog.
 //
 // Parameters:
 //   - t: the test.
@@ -103,8 +103,8 @@ func Keys(t *testing.T, open dialog.Dialog, keys ...string) {
 	}
 }
 
-// Landed runs a dialog's call, hands its outcome to the dialog, fails the test unless the dialog
-// takes it, and returns whether the dialog closed.
+// Landed runs a dialog's call and hands its outcome to the dialog. It fails the test unless the
+// dialog takes it. It returns whether the dialog closed.
 //
 // Parameters:
 //   - t: the test.

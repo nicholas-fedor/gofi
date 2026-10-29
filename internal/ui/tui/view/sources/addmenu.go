@@ -38,10 +38,12 @@ func (s *State) CloseMenu() {
 	}
 }
 
-// MenuKey handles a key press while the add source menu is open. The movement keys move the
-// cursor, enter closes the menu and picks the kind under it, whose flow the caller opens at
-// once, and esc or the add source key closes the menu. The quit keys still quit, and every other
-// key does nothing until the menu closes.
+// MenuKey handles a key press while the add source menu is open:
+//   - the movement keys move the cursor.
+//   - enter closes the menu and picks the kind under it, whose flow the caller opens at once.
+//   - esc or the add source key closes the menu.
+//
+// The quit keys still quit, and every other key does nothing until the menu closes.
 //
 // Parameters:
 //   - key: the key press.
@@ -129,7 +131,7 @@ func addButton(pal *style.Palette) []style.Segment {
 }
 
 // drawAddMenu draws the open add source menu under the Sources panel's add source button, as the
-// sort menu is drawn, with its right border under the button's last cell.
+// sort menu is drawn. Its right border is under the button's last cell.
 //
 // Parameters:
 //   - cv: the canvas to draw on.

@@ -23,9 +23,9 @@ import (
 	albumsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/albums"
 )
 
-// TestNoLoadBeforeResize covers Init asking no server for anything, so gofi contacts no server
-// at startup and loads nothing until it knows its window size. It only counts the local files
-// from their index, one row of their albums, so the sidebar counts them in every view.
+// TestNoLoadBeforeResize covers Init asking no server for anything, so gofi contacts no server at
+// startup and loads nothing until it knows its window size. It only counts the local files from
+// their index, one row of their albums. That way the sidebar counts them in every view.
 func TestNoLoadBeforeResize(t *testing.T) {
 	t.Parallel()
 
@@ -46,9 +46,9 @@ func TestNoLoadBeforeResize(t *testing.T) {
 	assert.Equal(t, localName, m.view.albums.Source())
 }
 
-// TestResizeLoadsFirstPage covers the first window size asking the local files for the first
-// page under a live context, the page landing with its total, the source counting as
-// connected, and a second resize asking for nothing more.
+// TestResizeLoadsFirstPage covers the first window size asking the local files for the first page
+// under a live context. The page lands with its total, and the source counts as connected. A second
+// resize asks for nothing more.
 func TestResizeLoadsFirstPage(t *testing.T) {
 	t.Parallel()
 
@@ -133,8 +133,8 @@ func TestSwitchDropsStalePages(t *testing.T) {
 	assert.Equal(t, []error{context.Canceled, nil}, files.albumCtxErrs, "switching back asks again")
 }
 
-// TestLoadFailure covers a source that fails its first page: the list shows the error row, the
-// source counts as offline, and moving the cursor asks for nothing more.
+// TestLoadFailure covers a source that fails its first page. The list shows the error row, and the
+// source counts as offline. Moving the cursor asks for nothing more.
 func TestLoadFailure(t *testing.T) {
 	t.Parallel()
 
@@ -191,9 +191,10 @@ func TestEndKeyLoadsLastPage(t *testing.T) {
 	assert.Equal(t, "1089", album.Ref)
 }
 
-// TestAlbumActions covers A and a adding the album under the cursor to the queue, both under
-// the root context, so a source switch after the key press does not cancel them. Each delivers a tracksMsg with the source and the generation of the key
-// press. A failure to list the tracks comes back as its load error.
+// TestAlbumActions covers A and a adding the album under the cursor to the queue. Both run under
+// the root context, so a source switch after the key press does not cancel them. Each delivers a
+// tracksMsg with the source and the generation of the key press. A failure to list the tracks comes
+// back as its load error.
 func TestAlbumActions(t *testing.T) {
 	t.Parallel()
 
@@ -245,9 +246,9 @@ func TestAlbumActionsNeedAnAlbum(t *testing.T) {
 	assert.Nil(t, m.albumsKey(keymap.Add))
 }
 
-// TestColumnZones covers the column titles that sort: only the orders the active source offers
-// take clicks, so a server offering recently added alone marks none of the narrower panels'
-// titles, and the widest panel's Added column lists in recently added.
+// TestColumnZones covers the column titles that sort. Only the orders the active source offers take
+// clicks. A server that offers recently added alone marks none of the narrower panels' titles. The
+// widest panel's Added column lists in recently added.
 func TestColumnZones(t *testing.T) {
 	t.Parallel()
 
@@ -293,8 +294,8 @@ func TestViewToggleZones(t *testing.T) {
 }
 
 // TestListsShowEveryRowAfterGrowing covers the Albums list and grid after the window shrank and
-// grew again, through the mini layout too: each shows as many rows as fit, with no blank rows
-// below its last row.
+// grew again, through the mini layout too. Each shows as many rows as fit, with no blank rows below
+// its last row.
 func TestListsShowEveryRowAfterGrowing(t *testing.T) {
 	t.Parallel()
 
@@ -335,7 +336,7 @@ func TestListsShowEveryRowAfterGrowing(t *testing.T) {
 	_, cmd = m.Update(tea.WindowSizeMsg{Width: 200, Height: 50})
 	drain(t, m, cmd)
 
-	// The grid at 200x50 shows three of its four card rows, seven cards to a row, so the cursor on
-	// the last card scrolls by one row, not to the cursor's own row.
+	// The grid at 200x50 shows three of its four card rows, seven cards to a row. So the cursor on the
+	// last card scrolls by one row, not to the cursor's own row.
 	assert.Equal(t, "8–26 of 26", span.FindString(plainFrame(m)), "the grid that grew fills its rows")
 }

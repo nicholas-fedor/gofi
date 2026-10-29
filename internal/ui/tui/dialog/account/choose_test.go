@@ -41,7 +41,7 @@ func choosing(t *testing.T, linker *designtest.Plex, names ...string) *Dialog {
 }
 
 // TestChooseOne covers an account with one server, which the approval adds at once, closing the
-// dialog, and the add owning the sign-in from then on.
+// dialog. The add owns the sign-in from then on.
 func TestChooseOne(t *testing.T) {
 	t.Parallel()
 
@@ -58,8 +58,8 @@ func TestChooseOne(t *testing.T) {
 	assert.Equal(t, []string{"start", "wait", "add " + plextest.ServerName}, linker.Calls)
 }
 
-// TestChooseSeveral covers an account with several servers: moving the focus chooses one, Add
-// source adds the one chosen, enter on a server adds it, and Cancel closes the dialog.
+// TestChooseSeveral covers an account with several servers. Moving the focus chooses one, and Add
+// source adds the one chosen. Enter on a server adds it. Cancel closes the dialog.
 func TestChooseSeveral(t *testing.T) {
 	t.Parallel()
 
@@ -92,8 +92,8 @@ func TestChooseSeveral(t *testing.T) {
 	assert.True(t, closed)
 }
 
-// TestChooseFailures covers the sign-in stopping: a failed wait and a refused choice say why and
-// drop the options, the dialog's own stop says nothing, and another dialog's outcome is not this
+// TestChooseFailures covers the sign-in stopping. A failed wait and a refused choice say why and
+// drop the options. The dialog's own stop says nothing. Another dialog's outcome is not this
 // one's.
 func TestChooseFailures(t *testing.T) {
 	t.Parallel()
@@ -142,8 +142,8 @@ func TestChooseAgain(t *testing.T) {
 	assert.Equal(t, []string{"start", "wait", "relink " + designtest.PlexKey}, linker.Calls)
 }
 
-// TestDrawChoices covers the servers to choose from, the chosen one marked, with Cancel and Add
-// source, the server in focus underlined, and the code gone.
+// TestDrawChoices covers the servers to choose from, with the chosen one marked and Cancel and
+// Add source below. The server in focus is underlined and the code is gone.
 func TestDrawChoices(t *testing.T) {
 	t.Parallel()
 

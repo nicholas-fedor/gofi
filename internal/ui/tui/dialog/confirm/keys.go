@@ -9,9 +9,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 )
 
-// Key handles a key press: y takes the action and n cancels, as in the Sources view's remove
-// dialog, enter presses the button in focus, tab and the arrows move the focus, and esc closes
-// the dialog.
+// Key handles a key press:
+//   - y takes the action and n cancels, as in the Sources view's remove dialog.
+//   - enter presses the button in focus.
+//   - tab and the arrows move the focus.
+//   - esc closes the dialog.
 //
 // Parameters:
 //   - key: the key press.

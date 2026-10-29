@@ -19,9 +19,12 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 )
 
-// TestMenuKeys covers the keys of the open add source menu: the movement keys move its cursor
-// within the five kinds, other keys wait for it, enter closes it and picks the kind under it,
-// esc and n close it, and q quits.
+// TestMenuKeys covers the keys of the open add source menu:
+//   - the movement keys move its cursor within the five kinds.
+//   - other keys wait for it.
+//   - enter closes it and picks the kind under it.
+//   - esc and n close it.
+//   - q quits.
 func TestMenuKeys(t *testing.T) {
 	t.Parallel()
 

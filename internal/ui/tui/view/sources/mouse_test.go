@@ -14,9 +14,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 )
 
-// TestSourcesClick covers a click on a card focusing it, a click on a card's button focusing
-// the card and pressing the button, and the zones that are not the view's being left to the
-// caller.
+// TestSourcesClick covers clicks on the view's zones:
+//   - a click on a card focuses it.
+//   - a click on a card's button focuses the card and presses the button.
+//   - the zones that are not the view's are left to the caller.
 func TestSourcesClick(t *testing.T) {
 	t.Parallel()
 
@@ -43,8 +44,8 @@ func TestSourcesClick(t *testing.T) {
 	assert.False(t, ok)
 }
 
-// TestSourcesRemoveClick covers the remove dialog's buttons: Cancel closes it, Remove removes the
-// source, and a click on either while the dialog is closed does nothing.
+// TestSourcesRemoveClick covers the remove dialog's buttons. Cancel closes it and Remove removes
+// the source. A click on either while the dialog is closed does nothing.
 func TestSourcesRemoveClick(t *testing.T) {
 	t.Parallel()
 

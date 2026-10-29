@@ -11,8 +11,8 @@ import (
 )
 
 // sortMenu is the sort menu, which hangs under the sort picker of the Albums or the Tracks panel.
-// Under the Albums panel it lists the orders the active source offers, and below a rule Favorites
-// only, which lists the source's favorite albums alone, while gofi keeps favorites. Under the
+// Under the Albums panel it lists the orders the active source offers. While gofi keeps favorites,
+// Favorites only follows below a rule and lists the source's favorite albums alone. Under the
 // Tracks panel it lists the one order the Tracks view lists in, and Favorites only. The orders it
 // chooses are the Albums view's to keep.
 type sortMenu struct {
@@ -26,12 +26,12 @@ type sortMenu struct {
 
 // Names of the sort menu's entries and of the sort picker.
 const (
-	// favoritesOnlyCopy is the sort menu's entry, and the sort picker's name, of a listing of the
-	// favorites alone, from the sort menu and favorites boards.
+	// favoritesOnlyCopy is the sort menu's entry and the sort picker's name for a listing of the
+	// favorites alone. It comes from the sort menu and favorites boards.
 	favoritesOnlyCopy = "Favorites only"
-	// trackSortLabel names the order of the Tracks view's listing: the local files by each track's
-	// own artist, as the Artist column shows it, and a server's tracks in the server's own order,
-	// as [source.TrackBrowser] describes.
+	// trackSortLabel names the order of the Tracks view's listing. The local files list by each
+	// track's own artist, as the Artist column shows it. A server's tracks come in the server's own
+	// order, as [source.TrackBrowser] describes.
 	trackSortLabel = "Artist"
 )
 

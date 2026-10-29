@@ -10,14 +10,14 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/grid"
 )
 
-// RowZone is a row of the Playlists list. A click selects it, a double-click opens it, and the
+// RowZone is a row of the Playlists list. A click selects it and a double-click opens it. The
 // wheel moves the cursor.
 type RowZone struct {
 	// Index is the playlist's place in the listing.
 	Index int
 }
 
-// CardZone is a card of the Playlists grid. A click selects it, a double-click opens it, and the
+// CardZone is a card of the Playlists grid. A click selects it and a double-click opens it. The
 // wheel moves the cursor a card row.
 type CardZone struct {
 	// Index is the playlist's place in the listing.
@@ -30,11 +30,11 @@ type ToggleZone struct {
 	Grid bool
 }
 
-// Click acts on a click of one of the view's zones: a row or a card selects its playlist, and a
+// Click acts on a click of one of the view's zones. A row or a card selects its playlist. A
 // button shows the list or the grid, as the view toggle key does when the other one shows. While
-// the detail shows, a click on its zones acts on it: a row selects its track, Play and Shuffle
-// play the playlist from its first track that can play, Shuffle with shuffle turned on first, Add
-// to queue adds the playlist, as A does, and the back hint goes back to the list, as esc does.
+// the detail shows, a click on its zones acts on it. A row selects its track. Play and Shuffle
+// play the playlist from its first track that can play, and Shuffle turns shuffle on first. Add
+// to queue adds the playlist, as A does. The back hint goes back to the list, as esc does.
 //
 // Parameters:
 //   - tag: the tag of the zone the click hit.
@@ -67,8 +67,9 @@ func (s *State) Click(tag any) (tea.Cmd, bool) {
 	}
 }
 
-// DoubleClick acts on a double-click of a row or a card, which selects the playlist and opens its
-// detail, as enter does, or of a track of the detail, which selects it and plays from it.
+// DoubleClick acts on a double-click of a row or a card, or of a track of the detail. On a row or
+// a card, it selects the playlist and opens its detail, as enter does. On a track, it selects the
+// track and plays from it.
 //
 // Parameters:
 //   - tag: the tag of the zone the double-click hit.
@@ -100,8 +101,8 @@ func (s *State) DoubleClick(tag any) (tea.Cmd, bool) {
 	}
 }
 
-// Scroll acts on a step of the wheel over a row, which moves the cursor as the arrow keys do, or
-// a card, which moves it a card row, or a track of the detail.
+// Scroll acts on a step of the wheel over a row, a card or a track of the detail. Over a row or a
+// track, it moves the cursor as the arrow keys do. Over a card, it moves the cursor a card row.
 //
 // Parameters:
 //   - tag: the tag of the zone under the pointer.

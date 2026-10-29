@@ -20,11 +20,13 @@ import (
 )
 
 // ownBoard sets up the TUI state of the Playlists boards of gofi's own lists, which play Dissolved
-// Girl from YouTube: the gofi board, which lists Favorites, Recently played and four playlists
-// with the cursor on Late Night, the same with the New playlist dialog open on Trip Hop, the
-// Favorites and Recently played details, and Late Night's detail, with the Rename playlist dialog
-// or the dialog that asks before it is deleted open over it, and three of its entries
-// favorites.
+// Girl from YouTube:
+//   - the gofi board, which lists Favorites, Recently played and four playlists with the cursor on
+//     Late Night.
+//   - the same with the New playlist dialog open on Trip Hop.
+//   - the Favorites and Recently played details.
+//   - Late Night's detail, with three of its entries favorites, and with the Rename playlist dialog
+//     or the dialog that asks before it is deleted open over it.
 //
 // Parameters:
 //   - t: the test.

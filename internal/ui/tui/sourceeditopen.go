@@ -12,10 +12,10 @@ import (
 	settingsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/settings"
 )
 
-// landEdit takes in the outcome of saving a server's edit, as a sign-in again is taken in: the
-// server's new connection takes the old one's place in the sources, among them by its new name,
-// and is tested at once, so its card shows whether it works, with the cursor kept on its card. A
-// failed edit is logged, unless its dialog stopped it as it closed, and the dialog says why.
+// landEdit takes in the outcome of saving a server's edit, as a sign-in again is taken in. The
+// server's new connection takes the old one's place in the sources, among them by its new name. It
+// is tested at once, so its card shows whether it works. The cursor stays on its card. A failed
+// edit is logged, unless its dialog stopped it as it closed. The dialog says why.
 //
 // Parameters:
 //   - msg: the outcome.
@@ -35,9 +35,9 @@ func (m *Model) landEdit(msg *signin.SourceEditedMsg) tea.Cmd {
 	return m.replaceSource(&src)
 }
 
-// landRename takes in the outcome of renaming a source: the source takes its new name in the
-// sources, among them by it, with the cursor kept on its card. A failed rename is logged, and its
-// dialog says why.
+// landRename takes in the outcome of renaming a source. The source takes its new name in the
+// sources and its place among them by it. The cursor stays on its card. A failed rename is logged,
+// and its dialog says why.
 //
 // Parameters:
 //   - msg: the outcome.
@@ -62,11 +62,11 @@ func (m *Model) landRename(msg *signin.SourceRenamedMsg) tea.Cmd {
 	return m.replaceSource(&src)
 }
 
-// openEdit opens what the Edit button of a source's card opens: the Settings view's Library
-// section for the local files, where the music folders live. A source whose edit keeps every
-// credential, such as SoundCloud's rename, or reaches the secrets store only for a sign-in its
-// form offers, such as YouTube's, opens its Edit dialog at once. Any other source opens its Edit
-// dialog once the secrets store its credentials live in is open.
+// openEdit opens what the Edit button of a source's card opens. For the local files, that is the
+// Settings view's Library section, where the music folders live. Some sources open their Edit
+// dialog at once. Their edit keeps every credential, such as SoundCloud's rename, or reaches the
+// secrets store only for a sign-in its form offers, such as YouTube's. Any other source opens its
+// Edit dialog once the secrets store its credentials live in is open.
 //
 // Parameters:
 //   - key: the source's key.
@@ -93,8 +93,8 @@ func (m *Model) openEdit(key string) tea.Cmd {
 	return m.withSecrets(editFlow(key))
 }
 
-// openEditFlow opens the Edit dialog of a source by its kind, once the secrets store is open: the
-// account dialog of a kind whose edit opens the store first, with the address and user filled in
+// openEditFlow opens the Edit dialog of a source by its kind, once the secrets store is open. It is
+// the account dialog of a kind whose edit opens the store first. The address and user are filled in
 // from the Sources view's cards. A source the model has nothing to edit with, or no longer lists,
 // opens nothing.
 //

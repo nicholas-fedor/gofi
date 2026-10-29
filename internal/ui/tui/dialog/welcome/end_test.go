@@ -15,8 +15,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
-// TestWelcomeSkip covers Skip and esc putting the kept theme back and closing the dialog,
-// keeping nothing it picked and recording only that the first run was dismissed.
+// TestWelcomeSkip covers Skip and esc putting the kept theme back and closing the dialog. They
+// keep nothing it picked and record only that the first run was dismissed.
 func TestWelcomeSkip(t *testing.T) {
 	t.Parallel()
 
@@ -70,8 +70,8 @@ func TestWelcomeStart(t *testing.T) {
 	assert.Equal(t, []string{"gofi/light"}, r.themes)
 }
 
-// TestWelcomeStartEmpty covers Start with no folder, which keeps none, and without a keep of the
-// theme or a record of the dismissal, which keeps nothing.
+// TestWelcomeStartEmpty covers Start with no folder, which keeps none. It also covers Start
+// without a keep of the theme or a record of the dismissal, which keeps nothing.
 func TestWelcomeStartEmpty(t *testing.T) {
 	t.Parallel()
 

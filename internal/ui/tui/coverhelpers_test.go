@@ -88,7 +88,8 @@ func (f *fakeCovers) Load(ctx context.Context, src source.ArtFetcher, key, album
 	return img, nil
 }
 
-// knownCovers returns a loader that knows the cover of the album [coverRef] names.
+// knownCovers returns a loader that knows the cover of Massive Attack's Mezzanine, the album
+// coverRef names.
 //
 // Returns:
 //   - *fakeCovers: the loader.
@@ -120,7 +121,7 @@ func quadrants() *image.RGBA {
 	return img
 }
 
-// coverSource returns the local source that lists albums and fetches their covers through
+// coverSource returns the local source that lists albums and fetches their covers through a mock
 // fetcher, which a fake loader never calls.
 //
 // Parameters:
@@ -140,8 +141,8 @@ func coverSource(t *testing.T, albums []media.Album) source.Connection {
 	}
 }
 
-// coverAlbums returns local albums whose refs are coverRef, bareRef and n more, so a grid of
-// them holds a cover, an album without one and fillers.
+// coverAlbums returns local albums: Mezzanine, whose cover the tests know, then Blue Lines, which
+// has none, then n fillers. A grid of them holds a cover, an album without one and fillers.
 //
 // Parameters:
 //   - n: how many filler albums follow the first two.
@@ -164,9 +165,9 @@ func coverAlbums(n int) []media.Album {
 	return albums
 }
 
-// artModel builds a model over one source at a window size, with every page the first frame
-// asks for landed, that loads covers through loader and paints in the named theme. It knows no
-// color depth until the test sends one.
+// artModel builds a model over one source at a window size, with every page the first frame asks
+// for landed. It loads covers through loader and paints in the named theme. It knows no color depth
+// until the test sends one.
 //
 // Parameters:
 //   - t: the test.

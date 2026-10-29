@@ -12,9 +12,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
 )
 
-// List is the track list of a detail: its tracks once they load, or why they did not, the cursor
-// on them and how many of them show. The tracks load under a generation, so an answer asked for
-// before a refresh is dropped.
+// List is the track list of a detail. It holds its tracks once they load, or why they did not.
+// It also holds the cursor on them and how many of them show. The tracks load under a
+// generation, so an answer asked for before a refresh is dropped.
 type List struct {
 	// Err is why the tracks could not be loaded, or nil.
 	Err error
@@ -32,8 +32,8 @@ type List struct {
 	Loaded bool
 }
 
-// Land stores the tracks of an answer, or why they could not be loaded, and keeps the cursor on
-// a track.
+// Land stores the tracks of an answer or why they could not be loaded. It keeps the cursor on a
+// track.
 //
 // Parameters:
 //   - tracks: the tracks, which Land copies.
@@ -80,8 +80,8 @@ func (l *List) Resize(height int) {
 	l.Pos.Offset = paging.Scrolled(l.Pos.Offset, l.Pos.Cursor, l.Rows, len(l.Tracks))
 }
 
-// Start readies the list for tracks asked for in a generation: it drops the tracks loaded so far,
-// so the detail shows its loading row until the answer lands, and puts the cursor on the first
+// Start readies the list for tracks asked for in a generation. It drops the tracks loaded so far,
+// so the detail shows its loading row until the answer lands. It puts the cursor on the first
 // track.
 //
 // Parameters:

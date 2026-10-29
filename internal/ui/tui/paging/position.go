@@ -25,8 +25,8 @@ func (p *Position) Point(index, rows, count int) {
 	p.Offset = Scrolled(p.Offset, index, rows, count)
 }
 
-// Scrolled returns the first visible row that keeps cursor in view, with no blank rows below
-// the last row while the rows fill the view, so a view that grew shows as many rows as fit.
+// Scrolled returns the first visible row that keeps cursor in view. It leaves no blank rows
+// below the last row while the rows fill the view, so a view that grew shows as many rows as fit.
 //
 // Parameters:
 //   - offset: the current first visible row.
@@ -100,8 +100,8 @@ func Moved(cursor, count, page int, key string) int {
 }
 
 // Moves reports whether a key moves the cursor. It asks Moved where the key takes the
-// middle row of a three-row list: every key Moved handles leaves that row, and every other key
-// stays on it, so the two agree on the list keys.
+// middle row of a three-row list. Every key Moved handles leaves that row and every other key
+// stays on it. So the two agree on the list keys.
 //
 // Parameters:
 //   - key: the key press, as bubbletea's KeyPressMsg.String names it.

@@ -24,9 +24,8 @@ type tracksMsg struct {
 	playlist bool
 }
 
-// landTracks takes in the outcome of loading an album's tracks for play or add. The load sets
-// the source's status, as a page of albums does, and either failure is logged and shows as a
-// toast.
+// landTracks takes in the outcome of loading an album's tracks for play or add. The load sets the
+// source's status, as a page of albums does. Either failure is logged and shows as a toast.
 //
 // Parameters:
 //   - msg: the outcome.

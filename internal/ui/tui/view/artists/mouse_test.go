@@ -16,8 +16,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
 )
 
-// TestClick covers a click on a row moving the focus to its column and selecting it, which
-// lists what it holds in the next column, and a click on a zone that is not the view's left to
+// TestClick covers a click on a row moving the focus to its column and selecting it. That lists
+// what the row holds in the next column. A click on a zone that is not the view's is left to
 // the caller.
 func TestClick(t *testing.T) {
 	t.Parallel()

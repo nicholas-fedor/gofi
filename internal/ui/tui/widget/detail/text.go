@@ -47,8 +47,8 @@ func Totals(album *media.Album, list *List) (int, time.Duration) {
 }
 
 // SharedFormat returns the encoding a detail's tracks share. A field the tracks differ in is left
-// at its zero value, so it shows as unknown. The bitrate is always left out, because the album
-// detail board names the encoding without one, and a variable bitrate differs per track.
+// at its zero value, so it shows as unknown. The bitrate is always left out. The album detail
+// board names the encoding without one, and a variable bitrate differs per track.
 //
 // Parameters:
 //   - tracks: the tracks.

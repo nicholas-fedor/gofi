@@ -10,8 +10,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
 )
 
-// The track the Now playing board shows: Dissolved Girl, track 6 of the 11 on Mezzanine, as a
-// 16-bit FLAC at 44.1 kHz and 1,011 kbps, at its album gain of −7.1 dB with a peak of 0.98.
+// The track the Now playing board shows. It is Dissolved Girl, track 6 of the 11 on Mezzanine. It
+// is a 16-bit FLAC at 44.1 kHz and 1,011 kbps. It plays at its album gain of −7.1 dB with a peak
+// of 0.98.
 const (
 	// nowPlayingCodec is the track's codec.
 	nowPlayingCodec = "FLAC"
@@ -35,9 +36,9 @@ const (
 // 44.1 kHz, sent float32 samples.
 var NowPlayingOutput = output.Device{Backend: "ALSA default", Format: "float32", SampleRate: nowPlayingRate}
 
-// NowPlayingState returns the playback state of the Now playing board: the server state with
-// Dissolved Girl, track 6 of the 11 on Mezzanine, as a 16-bit FLAC at 44.1 kHz and 1,011 kbps,
-// playing at its album gain of −7.1 dB with a peak of 0.98.
+// NowPlayingState returns the playback state of the Now playing board. It is the server state
+// playing Dissolved Girl, track 6 of the 11 on Mezzanine. The track is a 16-bit FLAC at 44.1 kHz
+// and 1,011 kbps. It plays at its album gain of −7.1 dB with a peak of 0.98.
 //
 // Returns:
 //   - playback.State: the state.
@@ -56,8 +57,8 @@ func NowPlayingState() playback.State {
 	return st
 }
 
-// ScrobbleReport returns a report of the play on now in st, with both services linked and on,
-// ListenBrainz first as the scrobbler lists them.
+// ScrobbleReport returns a report of the play on now in st, with both services linked and on.
+// ListenBrainz comes first, as the scrobbler lists them.
 //
 // Parameters:
 //   - st: the playback state, which names the play on now.

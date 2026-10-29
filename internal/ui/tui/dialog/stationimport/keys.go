@@ -11,10 +11,14 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
-// Key handles a key press: esc closes the dialog, and enter presses the control in focus. In
-// the File field the keys edit the path, and enter reads the playlist. On the stations the list
-// keys move the cursor, space checks or unchecks the station under it, a checks them all, and
-// enter imports the checked ones. Tab and shift+tab move between the controls.
+// Key handles a key press. Esc closes the dialog, and enter presses the control in focus. In the
+// File field the keys edit the path, and enter reads the playlist. On the stations:
+//   - the list keys move the cursor.
+//   - space checks or unchecks the station under it.
+//   - a checks them all.
+//   - enter imports the checked ones.
+//
+// Tab and shift+tab move between the controls.
 //
 // Parameters:
 //   - key: the key press.
@@ -61,9 +65,11 @@ func (d *Dialog) Paste(text string) tea.Cmd {
 	return nil
 }
 
-// listKey handles a key press while the stations have focus: the list keys move the cursor,
-// space checks or unchecks the station under it, a checks them all or unchecks them all, and tab
-// and shift+tab move the focus on.
+// listKey handles a key press while the stations have focus:
+//   - the list keys move the cursor.
+//   - space checks or unchecks the station under it.
+//   - a checks them all or unchecks them all.
+//   - tab and shift+tab move the focus on.
 //
 // Parameters:
 //   - key: the key press.
@@ -83,8 +89,8 @@ func (d *Dialog) listKey(key string) {
 	}
 }
 
-// press presses the control in focus: the File field reads the playlist, the stations and
-// Import import the checked ones, and Cancel closes the dialog.
+// press presses the control in focus. The File field reads the playlist. The stations and Import
+// import the checked ones. Cancel closes the dialog.
 //
 // Returns:
 //   - tea.Cmd: the call the control starts, or nil.

@@ -44,9 +44,9 @@ const (
 	choiceRows = 2
 )
 
-// Draw draws the dialog in the middle of area: the status line and the line that asks the user
-// to choose, the three choices with the one picked on the selection fill, and gofi doctor and
-// Continue.
+// Draw draws the dialog in the middle of area. It shows the status line and the line that asks
+// the user to choose. The three choices follow, with the one picked on the selection fill. Then
+// come gofi doctor and Continue.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -82,9 +82,13 @@ func (d *Dialog[F]) Draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palett
 		}}, pal)
 }
 
-// Gaps returns the dialog's blank rows in the order a short area leaves them out: one of the two
-// above the buttons, the one below the top border, the one after the line that asks to choose,
-// the other above the buttons, the ones between the choices, and the one below the buttons.
+// Gaps returns the dialog's blank rows in the order a short area leaves them out:
+//   - one of the two above the buttons.
+//   - the one below the top border.
+//   - the one after the line that asks to choose.
+//   - the other above the buttons.
+//   - the ones between the choices.
+//   - the one below the buttons.
 //
 // Returns:
 //   - []int: the rows, counted from the top border.

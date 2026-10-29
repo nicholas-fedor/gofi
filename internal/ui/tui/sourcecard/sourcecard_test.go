@@ -12,8 +12,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 )
 
-// TestBackendName covers where the credentials are kept, by the secrets.backend setting, and a
-// setting that names no known place, which shows as it is.
+// TestBackendName covers where the credentials are kept, by the secrets.backend setting. It also
+// covers a setting that names no known place, which shows as it is.
 func TestBackendName(t *testing.T) {
 	t.Parallel()
 
@@ -29,8 +29,10 @@ func TestPolling(t *testing.T) {
 	assert.Equal(t, "checking every 15 min", Polling(15))
 }
 
-// TestKindName covers the kind a source shows: files for the local files, the name of a known
-// kind of server or account, and an unknown kind as it is.
+// TestKindName covers the kind a source shows:
+//   - files for the local files.
+//   - the name of a known kind of server or account.
+//   - an unknown kind as it is.
 func TestKindName(t *testing.T) {
 	t.Parallel()
 

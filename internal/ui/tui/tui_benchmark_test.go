@@ -39,9 +39,9 @@ func benchState(n int) playback.State {
 	}
 }
 
-// BenchmarkPlayingTick measures what the TUI does with each state the controller publishes
-// while a track plays, four times a second: the update, then the frame it draws, at 120 by 36
-// cells with the mouse on, as ui.mouse defaults to.
+// BenchmarkPlayingTick measures what the TUI does with each state the controller publishes while a
+// track plays, four times a second. That is the update, then the frame it draws. The frame is 120
+// by 36 cells with the mouse on, as ui.mouse defaults to.
 func BenchmarkPlayingTick(b *testing.B) {
 	for _, n := range []int{10, 5_000} {
 		b.Run(fmt.Sprintf("queue=%d", n), func(b *testing.B) {

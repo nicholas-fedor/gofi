@@ -19,14 +19,14 @@ const (
 	// liveBadge marks a live stream in place of the progress bar, which a stream has no length
 	// for.
 	liveBadge = " ● LIVE "
-	// liveBadgeShort is the badge where liveBadge does not fit.
+	// liveBadgeShort is the badge where the full badge does not fit.
 	liveBadgeShort = " LIVE "
 	// listeningSuffix follows how long the stream has played, as in 1:12:04 listening.
 	listeningSuffix = " listening"
 	// reconnectingText takes the listening time's place while a station whose connection
 	// dropped redials.
 	reconnectingText = style.GlyphLoading + " reconnecting"
-	// reconnectingShort is reconnectingText where it does not fit.
+	// reconnectingShort is the reconnecting mark alone, where the full text does not fit.
 	reconnectingShort = style.GlyphLoading
 )
 
@@ -54,9 +54,10 @@ func liveStream(st *playback.State) (media.Live, bool) {
 	return stream, true
 }
 
-// drawLiveRow draws the row of a live stream that takes the progress row's place: the LIVE
-// badge, how long the stream has played, and the stream's format right-aligned at the end of the
-// span when it fits after them. The time drops its listening suffix first when space runs out.
+// drawLiveRow draws the row of a live stream that takes the progress row's place. It shows the
+// LIVE badge and how long the stream has played. The stream's format follows, right-aligned at
+// the end of the span, when it fits after them. The time drops its listening suffix first when
+// space runs out.
 // While the stream opens or redials, the time gives way to the loading or the reconnecting mark
 // in the accent.
 //
@@ -97,10 +98,10 @@ func drawLiveRow(cv *canvas.Canvas, col, row, width int, st *playback.State, pal
 }
 
 // drawLiveTimes draws a live stream's times beside the controls of the lowest player, which has
-// no row for the badge: how long the stream has played on the left, as a track's elapsed time,
-// or the loading or the reconnecting mark while the stream opens or redials, and the LIVE badge
-// on the right in place of the length a stream does not have. Each shows only when it leaves a
-// blank cell beside the controls.
+// no row for the badge. On the left it draws how long the stream has played, as a track's
+// elapsed time. While the stream opens or redials, the loading or the reconnecting mark shows
+// there instead. On the right it draws the LIVE badge in place of the length a stream does not
+// have. Each shows only when it leaves a blank cell beside the controls.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -123,9 +124,9 @@ func drawLiveTimes(cv *canvas.Canvas, tr Transport, col, end int, st *playback.S
 	drawRightOf(cv, tr.end(st.Repeat), end, tr.Row, []string{liveBadge, liveBadgeShort}, liveBadgeStyle(pal))
 }
 
-// DrawLiveDescription draws the current station's description right-aligned to end, in the
-// space the next track's rows take when the player shows them, while a station plays. Text that
-// runs out of room is cut.
+// DrawLiveDescription draws the current station's description while a station plays. It goes
+// right-aligned to end, in the space the next track's rows take when the player shows them.
+// Text that runs out of room is cut.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -145,8 +146,9 @@ func DrawLiveDescription(cv *canvas.Canvas, start, end, row int, st *playback.St
 }
 
 // liveTimes returns the texts that show how long a live stream has played, longest first, with
-// their style: the reconnecting mark in the accent while the stream redials, and else what
-// elapsedTexts returns, the loading mark while the stream opens.
+// their style. While the stream redials, they are the reconnecting mark in the accent.
+// Otherwise they are the elapsed time's texts, which show the loading mark while the stream
+// opens.
 //
 // Parameters:
 //   - st: the playback state.
@@ -175,8 +177,8 @@ func liveBadgeStyle(pal *style.Palette) canvas.Style {
 	return pal.Style(theme.AccentFg, theme.Accent, true)
 }
 
-// Station returns the current entry's item when it plays a radio station, as the queue holds it,
-// with the station's name in its title rather than what its stream says is on air.
+// Station returns the current entry's item, as the queue holds it, when it plays a radio station.
+// The item has the station's name in its title rather than what its stream says is on air.
 //
 // Parameters:
 //   - st: the playback state.

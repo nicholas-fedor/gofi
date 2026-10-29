@@ -20,8 +20,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
-// TestDialogKeys covers the keys that close the dialog, esc and Cancel, the focus moving round
-// its controls, and keys on a button typing nothing.
+// TestDialogKeys covers the keys that close the dialog, esc and Cancel. It also covers the focus
+// moving round its controls, and keys on a button typing nothing.
 func TestDialogKeys(t *testing.T) {
 	t.Parallel()
 
@@ -43,9 +43,9 @@ func TestDialogKeys(t *testing.T) {
 	assert.True(t, closed)
 }
 
-// TestEditKeys covers the keys: enter moves on from the name, the address and the user, typing
-// edits the field in focus and clears the status line, a paste goes into it, the focus keys
-// move it, and esc closes the dialog.
+// TestEditKeys covers the keys. Enter moves on from the name, the address and the user. Typing
+// edits the field in focus and clears the status line, and a paste goes into it. The focus keys
+// move the focus, and esc closes the dialog.
 func TestEditKeys(t *testing.T) {
 	t.Parallel()
 
@@ -73,8 +73,8 @@ func TestEditKeys(t *testing.T) {
 	assert.True(t, d.inputs[passwordField].Empty())
 }
 
-// TestDialogClick covers clicks on Add Navidrome / Subsonic: a click on a field focuses it, a
-// click on Test tests the login, a place past the controls clicks nothing, and Cancel closes the
+// TestDialogClick covers clicks on Add Navidrome / Subsonic. A click on a field focuses it, and a
+// click on Test tests the login. A place past the controls clicks nothing. Cancel closes the
 // dialog.
 func TestDialogClick(t *testing.T) {
 	t.Parallel()
@@ -98,8 +98,8 @@ func TestDialogClick(t *testing.T) {
 	assert.True(t, closed)
 }
 
-// TestEditClick covers clicks on the Edit dialog: a click on a field focuses it, a click on
-// Cancel closes the dialog, and a click outside the controls changes nothing.
+// TestEditClick covers clicks on the Edit dialog. A click on a field focuses it, and a click on
+// Cancel closes the dialog. A click outside the controls changes nothing.
 func TestEditClick(t *testing.T) {
 	t.Parallel()
 
@@ -118,9 +118,9 @@ func TestEditClick(t *testing.T) {
 	assert.True(t, closed)
 }
 
-// TestRelink covers the edit of a kind that relinks: titled Edit and the source's name, its Name
-// field alone in focus, Link again at the left, which closes the dialog and asks for the dialog
-// that signs in to the source again, and no code to start.
+// TestRelink covers the edit of a kind that relinks. It is titled Edit and the source's name, with
+// its Name field alone in focus and no code to start. Link again shows at the left. It closes the
+// dialog and asks for the dialog that signs in to the source again.
 func TestRelink(t *testing.T) {
 	t.Parallel()
 
@@ -145,10 +145,10 @@ func TestRelink(t *testing.T) {
 	assert.Equal(t, signindialog.AgainMsg{Key: designtest.PlexKey}, cmd())
 }
 
-// TestPasteFormKeys covers the keys of SoundCloud's form: typing fills the field in focus, tab,
-// shift+tab and the arrows move the focus around the four controls, enter on the client ID moves
-// on, enter on an empty field's form names the field left empty, an edit clears that, Cancel and
-// esc close the dialog, and Add source names an empty client ID.
+// TestPasteFormKeys covers the keys of SoundCloud's form. Typing fills the field in focus. Tab,
+// shift+tab and the arrows move the focus around the four controls. Enter on the client ID moves
+// on. Enter on an empty field's form names the field left empty, and an edit clears that. Cancel
+// and esc close the dialog. Add source names an empty client ID.
 func TestPasteFormKeys(t *testing.T) {
 	t.Parallel()
 
@@ -207,10 +207,10 @@ func TestPasteFormKeys(t *testing.T) {
 	assert.Equal(t, form.Status{Text: status.MissingCopy + signindialog.ClientIDWhat, Tone: form.ToneFailed}, d.status)
 }
 
-// TestPasteWaitKeys covers the keys of the wait for the browser: typing and pasting fill the
-// address field, the focus moves to Copy link, which copies the link to SoundCloud's sign-in
-// page, and to Cancel, and an outcome of an older call is dropped, a start among them stopping
-// its listener.
+// TestPasteWaitKeys covers the keys of the wait for the browser. Typing and pasting fill the
+// address field. The focus moves to Copy link and to Cancel. Copy link copies the link to
+// SoundCloud's sign-in page. An outcome of an older call is dropped, and a dropped start stops its
+// listener.
 func TestPasteWaitKeys(t *testing.T) {
 	t.Parallel()
 
@@ -249,8 +249,8 @@ func TestPasteWaitKeys(t *testing.T) {
 	assert.False(t, ok)
 }
 
-// TestRenameKeys covers SoundCloud's Edit dialog: its Name alone, with no button at the left,
-// and enter on the name renaming the source.
+// TestRenameKeys covers SoundCloud's Edit dialog. It shows its Name alone, with no button at the
+// left. Enter on the name renames the source.
 func TestRenameKeys(t *testing.T) {
 	t.Parallel()
 

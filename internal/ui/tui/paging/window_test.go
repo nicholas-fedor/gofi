@@ -108,8 +108,9 @@ func TestNewWindow(t *testing.T) {
 }
 
 // TestWindowMissing covers the pages Missing asks for at the start, the middle and the end of a
-// listing: the visible rows plus prefetchRows on each side of the cursor, up to the last row once
-// the total is known, without the pages loaded or in flight. The pages it asks for go in flight.
+// listing. It asks for the visible rows plus 50 more on each side of the cursor, up to the last
+// row once the total is known. It leaves out the pages loaded or in flight. The pages it asks for
+// go in flight.
 func TestWindowMissing(t *testing.T) {
 	t.Parallel()
 
@@ -157,9 +158,12 @@ func TestWindowMissing(t *testing.T) {
 	}
 }
 
-// TestWindowStore covers how landed pages settle the length: an unknown total while full pages
-// land, a short or empty page ending the listing, a reported total, and the smallest total
-// holding when a short page undercuts the reported total or an empty page lands out of order.
+// TestWindowStore covers how landed pages settle the length:
+//   - an unknown total while full pages land.
+//   - a short or empty page ending the listing.
+//   - a reported total.
+//   - the smallest total holding when a short page undercuts the reported total or an empty page
+//     lands out of order.
 func TestWindowStore(t *testing.T) {
 	t.Parallel()
 
@@ -197,8 +201,9 @@ func TestWindowStore(t *testing.T) {
 	}
 }
 
-// TestWindowStoreRows covers the rows a window keeps of a page: its own copy, so a source that
-// reuses its slice does not change the rows shown, and never more than a page of them.
+// TestWindowStoreRows covers the rows a window keeps of a page. It keeps its own copy, so a
+// source that reuses its slice does not change the rows shown. It never keeps more than a page
+// of them.
 func TestWindowStoreRows(t *testing.T) {
 	t.Parallel()
 
@@ -288,7 +293,7 @@ func TestWindowFailure(t *testing.T) {
 }
 
 // TestWindowReset covers a reset dropping the loaded pages, the pages in flight, the total and
-// the error while keeping the page size, so the listing starts over.
+// the error. The reset keeps the page size, so the listing starts over.
 func TestWindowReset(t *testing.T) {
 	t.Parallel()
 
@@ -348,8 +353,8 @@ func TestWindowLastPage(t *testing.T) {
 	}
 }
 
-// TestWindowRow covers row lookups: rows on loaded pages, including a short last page, and the
-// rows before the start, on a page not loaded yet and past the end, which are not loaded.
+// TestWindowRow covers row lookups. Rows on loaded pages are found, including a short last page.
+// The rows before the start, on a page not loaded yet and past the end are not loaded.
 func TestWindowRow(t *testing.T) {
 	t.Parallel()
 

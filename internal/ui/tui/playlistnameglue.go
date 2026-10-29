@@ -78,8 +78,8 @@ func (m *Model) openRename(name string) {
 	}, name))
 }
 
-// openDelete opens the dialog that asks before one of gofi's own playlists is deleted, which
-// names its track count, 0 tracks for an empty one, and its length.
+// openDelete opens the dialog that asks before one of gofi's own playlists is deleted. The dialog
+// names the playlist's track count, 0 tracks for an empty one, and its length.
 //
 // Parameters:
 //   - playlist: the playlist's row.

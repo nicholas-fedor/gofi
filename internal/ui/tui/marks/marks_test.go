@@ -15,8 +15,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
-// TestMarks covers the predicates the views draw with: a key never answered is no favorite, and
-// a key set as one marks its album, artist, track or queue entry, a queued stream as its station.
+// TestMarks covers the predicates the views draw with:
+//   - a key never answered is no favorite.
+//   - a key set as one marks its album, artist, track or queue entry.
+//   - a queued stream is marked as its station.
 func TestMarks(t *testing.T) {
 	t.Parallel()
 

@@ -48,9 +48,13 @@ func cells(rows []table.Row) []string {
 	return out
 }
 
-// TestRows covers the visible rows of a listing: the loaded rows, the rows still loading, the
-// one row while nothing has loaded, the one row of a listing that holds nothing, the failed row
-// in place of the first row that did not load, and nothing past the end.
+// TestRows covers the visible rows of a listing:
+//   - the loaded rows.
+//   - the rows still loading.
+//   - the one row while nothing has loaded.
+//   - the one row of a listing that holds nothing.
+//   - the failed row in place of the first row that did not load.
+//   - nothing past the end.
 func TestRows(t *testing.T) {
 	t.Parallel()
 
@@ -127,9 +131,10 @@ func rowsUpTo(n int) []int {
 	return out
 }
 
-// TestLines covers lines of a view's own type: a listing that shows nothing at all when it holds
-// nothing, and the lines after its last row, which stand in place of the empty note, show where
-// its end shows and nowhere past it.
+// TestLines covers lines of a view's own type:
+//   - a listing that shows nothing at all when it holds nothing.
+//   - the lines after its last row, which stand in place of the empty note. They show where its
+//     end shows and nowhere past it.
 func TestLines(t *testing.T) {
 	t.Parallel()
 

@@ -14,9 +14,9 @@ import (
 )
 
 // Favorites answers the favorite marks' questions from the keys it holds, as the favorites of a
-// board answer them. Any item is the favorite of its own source and ref, so a board's current
-// item, a track or a station's stream, is a favorite while its key is held. No stream is a
-// favorite station.
+// board answer them. Any item is the favorite of its own source and ref. So a board's current
+// item is a favorite while its key is held, whether it is a track or a station's stream. No stream
+// is a favorite station.
 type Favorites struct {
 	// Keys holds the favorite keys.
 	Keys map[favorites.Key]bool

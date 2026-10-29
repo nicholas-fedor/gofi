@@ -25,7 +25,7 @@ type browserChoice struct {
 
 // pickerMenu is the menu of the browser or the profile picker, which enter on the picker opens.
 type pickerMenu struct {
-	// control is the picker the menu lists for, browserControl or profileControl.
+	// control is the picker the menu lists for, the browser picker or the profile picker.
 	control int
 	// cursor is the position of the highlighted entry.
 	cursor int
@@ -35,12 +35,12 @@ type pickerMenu struct {
 
 // Copy and choices of the pickers.
 const (
-	// goosMac is macOS, as [runtime.GOOS] names it, the one system yt-dlp reads Safari on.
+	// goosMac is macOS as [runtime.GOOS] names it, the one system yt-dlp reads Safari on.
 	goosMac = "darwin"
 	// lastUsedCopy is the profile picker's first entry, the profile the browser used last, which
 	// names no profile to yt-dlp.
 	lastUsedCopy = "Last used"
-	// lastUsed is the profile picker's place for lastUsedCopy.
+	// lastUsed is the profile picker's place for its Last used entry.
 	lastUsed = 0
 	// fallbackBrowser is the browser the picker starts on when none is found.
 	fallbackBrowser = "firefox"
@@ -51,8 +51,8 @@ const (
 )
 
 // browserChoices returns the browsers the picker offers: every browser gofi reads cookies from,
-// Safari on macOS alone, the ones found on this computer first and then the rest, each group by
-// name.
+// with Safari on macOS alone. The ones found on this computer come first and then the rest, each
+// group by name.
 //
 // Parameters:
 //   - found: the browsers found, or nil before they are known, which offers every browser as not
@@ -182,7 +182,7 @@ func (f *youTubeForm) landBrowsers(msg *browsersMsg) {
 // the ones not found dimmed, or the chosen browser's profiles after Last used.
 //
 // Parameters:
-//   - control: the picker, browserControl or profileControl.
+//   - control: the browser picker or the profile picker.
 //
 // Returns:
 //   - []string: the entries' names, as the picker shows them.
@@ -204,8 +204,8 @@ func (f *youTubeForm) menuEntries(control int) ([]string, []bool) {
 	return names, make([]bool, len(names))
 }
 
-// menuKey handles a key press while a picker's menu is open: up and down, or k and j, move the
-// cursor, enter and space choose the entry under it and close the menu, and esc closes the menu
+// menuKey handles a key press while a picker's menu is open. Up and down, or k and j, move the
+// cursor. Enter and space choose the entry under it and close the menu. Esc closes the menu
 // without choosing. Every other key waits for the menu.
 //
 // Parameters:

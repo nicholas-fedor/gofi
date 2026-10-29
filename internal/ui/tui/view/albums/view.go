@@ -30,18 +30,21 @@ type Look struct {
 	Favorites Favorites
 	// Cover returns the cover of a card's album, or nil while the placeholder shows.
 	Cover func(album *media.Album) *artwork.Tile
-	// Menus are the source and sort pickers, and their labels in a wide panel, as the caller draws
-	// them in the top border, with the sort picker last.
+	// Menus are the source and sort pickers and their labels in a wide panel, as the caller draws
+	// them in the top border. The sort picker is last.
 	Menus []style.Segment
 }
 
-// Draw draws the Albums panel: the list of albums, or the grid of their covers while it is on,
-// with the List and Grid buttons and the pickers the caller gives in the top border. It changes
-// nothing in state: drawing only makes sure the cursor row shows. A click on a row or a card
-// selects it, a double-click opens it, a click on a button shows the list or the grid, and a
-// click on the title of a column that names an order the source offers lists the albums in that
-// order. The caller marks the pickers and draws the source and sort menus over the panel, from
-// the panel Draw returns.
+// Draw draws the Albums panel: the list of albums, or the grid of their covers while it is on.
+// The top border holds the List and Grid buttons and the pickers the caller gives. It changes
+// nothing in state: drawing only makes sure the cursor row shows. The panel takes these clicks:
+//   - a click on a row or a card selects it, and a double-click opens it.
+//   - a click on a button shows the list or the grid.
+//   - a click on the title of a column that names an order the source offers lists the albums in
+//     that order.
+//
+// The caller marks the pickers and draws the source and sort menus over the panel, from the
+// panel Draw returns.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -104,7 +107,7 @@ func drawGrid(
 }
 
 // drawList draws the Albums panel with its visible albums as a table, each marked when it is a
-// favorite, and marks the titles of the columns that name an order the source offers.
+// favorite. It marks the titles of the columns that name an order the source offers.
 //
 // Parameters:
 //   - cv: the canvas to draw on.

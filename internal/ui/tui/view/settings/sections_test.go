@@ -35,8 +35,8 @@ import (
 	sourcesview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/sources"
 )
 
-// listLineup is a lineup that holds the sources in memory, counts nothing and takes in a
-// change of a source's search, which the Sources section makes through the Sources view.
+// listLineup is a lineup that holds the sources in memory and counts nothing. It takes in a change
+// of a source's search, which the Sources section makes through the Sources view.
 type listLineup struct {
 	// list holds the sources, in display order.
 	list []sourcecard.Source
@@ -80,9 +80,10 @@ func (f *fakeReports) Report() scrobble.Report {
 	return f.report
 }
 
-// settingsBoardState returns the Settings view a settings section board shows: the board's
-// section with its controls in focus and the cursor on the board's row, the board's settings,
-// links and desktop check, and what the rest of the TUI keeps, as boardLive gives it.
+// settingsBoardState returns the Settings view a settings section board shows. The view opens on
+// the board's section with its controls in focus and the cursor on the board's row. It holds the
+// board's settings, links and desktop check, and what the rest of the TUI keeps, as boardLive
+// gives it.
 func settingsBoardState(t *testing.T, board string) *State {
 	t.Helper()
 
@@ -126,11 +127,11 @@ func settingsBoardState(t *testing.T, board string) *State {
 	return state
 }
 
-// boardLive gives a view what the settings section boards show that the rest of the TUI keeps:
-// the sources of the Sources board with Jellyfin not checked yet and the music folders kept
-// current as the Library board says, a scrobbler that has reported nothing, the output of a
-// device that names no backend, gofi's directories under the home directory, and the info log
-// level.
+// boardLive gives a view what the settings section boards show that the rest of the TUI keeps.
+// The sources are those of the Sources board, with Jellyfin not checked yet. The music folders
+// are kept current as the Library board says. The scrobbler has reported nothing, and the output
+// is a device that names no backend. gofi's directories are under the home directory, and the log
+// level is info.
 //
 // Returns:
 //   - *sourcesview.State: the Sources view the view reads.
@@ -160,8 +161,8 @@ func boardLive(t *testing.T, state *State) *sourcesview.State {
 }
 
 // boardSources returns the sources the Sources board lists, as the Settings view's Sources
-// section shows them: the local files and Navidrome connected and in search, Jellyfin in search
-// and not checked yet, and Plex out of search with its credentials missing.
+// section shows them. The local files and Navidrome are connected and in search. Jellyfin is in
+// search and not checked yet. Plex is out of search with its credentials missing.
 func boardSources() []sourcecard.Source {
 	return []sourcecard.Source{
 		{
@@ -206,9 +207,10 @@ func labels(lines []paneLine) []string {
 	return out
 }
 
-// TestPlaybackLines covers the Playback section: the sample rate's stepper over the rates the
-// setting offers, the output the Now playing view names, left out for a device not known, and
-// ReplayGain's mode, steppers and clip limit, with the gains' ranges from their settings.
+// TestPlaybackLines covers the Playback section. The sample rate's stepper goes over the rates
+// the setting offers. The output shows as the Now playing view names it, and is left out for a
+// device not known. ReplayGain's mode, steppers and clip limit follow, with the gains' ranges
+// from their settings.
 func TestPlaybackLines(t *testing.T) {
 	t.Parallel()
 
@@ -232,8 +234,9 @@ func TestPlaybackLines(t *testing.T) {
 	assert.Equal(t, valueNone, state.playbackLines()[5].value.kind, "no device names no output")
 }
 
-// TestDesktopLines covers the Desktop section's rows and its Status row: nothing before the check
-// runs, checking while it runs, and the check's detail, warning or failure once it ran.
+// TestDesktopLines covers the Desktop section's rows and its Status row. The Status row shows
+// nothing before the check runs and checking while it runs. Once the check ran, the row shows
+// its detail, warning or failure.
 func TestDesktopLines(t *testing.T) {
 	t.Parallel()
 
@@ -301,8 +304,8 @@ func TestCheckDesktop(t *testing.T) {
 }
 
 // TestAdvancedLines covers the Advanced section: the mouse, how covers draw, the welcome's
-// button, which asks the caller to show the first run again, where credentials are kept, the
-// directories from the home directory and the log level.
+// button, where credentials are kept, the directories from the home directory and the log level.
+// The welcome's button asks the caller to show the first run again.
 func TestAdvancedLines(t *testing.T) {
 	t.Parallel()
 
@@ -335,10 +338,10 @@ func TestSigned(t *testing.T) {
 	assert.Equal(t, "+2", signed(1.6), "a whole number")
 }
 
-// TestDesktopLinesPerPlatform covers the Desktop section on the other systems: macOS keeps what q
-// does and the reopen, which the cursor moves between and clicks reach, with a cursor kept from
-// Linux's longer list clamped to them, and Windows reads that it has none, takes every key without
-// a row to act on, and reads neither the desktop nor the terminals.
+// TestDesktopLinesPerPlatform covers the Desktop section on the other systems. macOS keeps what q
+// does and the reopen. The cursor moves between them and clicks reach them. A cursor kept from
+// Linux's longer list is clamped to them. Windows reads that it has none and takes every key
+// without a row to act on. It reads neither the desktop nor the terminals.
 func TestDesktopLinesPerPlatform(t *testing.T) {
 	t.Parallel()
 

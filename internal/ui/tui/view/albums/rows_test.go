@@ -31,9 +31,11 @@ func TestAlbumText(t *testing.T) {
 	assert.Empty(t, tracksText(0), "an unknown track count shows nothing")
 }
 
-// TestAlbumRows covers the rows that hold no album: dim ellipses for rows still loading, one
-// loading row while nothing has loaded, one error row where loading stopped with blank rows
-// after it, and no rows past the end of the listing.
+// TestAlbumRows covers the rows that hold no album:
+//   - dim ellipses for rows still loading.
+//   - one loading row while nothing has loaded.
+//   - one error row where loading stopped, with blank rows after it.
+//   - no rows past the end of the listing.
 func TestAlbumRows(t *testing.T) {
 	t.Parallel()
 
@@ -132,8 +134,8 @@ func TestPlayingMarker(t *testing.T) {
 	assert.False(t, albumRow(&copied, &playing, time.Time{}).Playing, "the Navidrome copy is not the one playing")
 }
 
-// TestListClock covers the list reading the clock once, for the added times of every row, and
-// only where the added time column shows, so narrower panels never read it.
+// TestListClock covers the list reading the clock once, for the added times of every row. It
+// reads it only where the added time column shows, so narrower panels never read it.
 func TestListClock(t *testing.T) {
 	t.Parallel()
 

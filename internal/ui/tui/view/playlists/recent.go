@@ -22,8 +22,8 @@ const (
 	noPlaysCopy = "No plays yet"
 )
 
-// playOrigins names the source of each play as the Recently played detail shows it, as
-// favoriteOrigins names a favorite's.
+// playOrigins names the source of each play as the Recently played detail shows it: the source's
+// name as the sidebar lists it, or why the play cannot play.
 //
 // Parameters:
 //   - plays: the plays.

@@ -17,10 +17,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
-// TestMarkPickers covers the pickers' zones: a wide panel's source picker takes its name and the
-// sort picker takes its own, a narrow panel's take the pickers alone, the separator between them
-// takes no click, a panel whose sort picker opens nothing marks the source picker alone, and
-// menus without a separator are the source picker.
+// TestMarkPickers covers the pickers' zones. A wide panel's source picker takes its name, and the
+// sort picker takes its own. A narrow panel's zones take the pickers alone. The separator between
+// them takes no click. A panel whose sort picker opens nothing marks the source picker alone. Menus
+// without a separator are the source picker.
 func TestMarkPickers(t *testing.T) {
 	t.Parallel()
 

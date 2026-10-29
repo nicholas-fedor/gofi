@@ -16,8 +16,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
-// board returns the Welcome dialog the first run board shows: ~/Music counted at 8,412 audio
-// files, gofi's theme following the terminal, which is dark, and the folder in focus.
+// board returns the Welcome dialog the first run board shows:
+//   - ~/Music counted at 8,412 audio files.
+//   - gofi's theme following the terminal, which is dark.
+//   - the folder in focus.
 func board(t *testing.T) *Dialog {
 	t.Helper()
 

@@ -41,7 +41,7 @@ type Lineup interface {
 	// Albums returns how many albums the source with key lists, once a listing has counted them.
 	Albums(key string) (int, bool)
 	// Playlists returns how many playlists the source with key keeps, as its own listing counts
-	// them, once a listing has counted them.
+	// them. It reports them once a listing has counted them.
 	Playlists(key string) (int, bool)
 	// Drop removes the source with key and reports whether the active source changed.
 	Drop(key string) bool
@@ -96,8 +96,8 @@ type State struct {
 // source menu closed.
 //
 // Parameters:
-//   - deps: the sources, how they count and change, the admin, how its calls run, and where
-//     their failures go.
+//   - deps: what the view lists, counts and changes. It holds the sources and how they count
+//     and change. It also holds the admin, how its calls run and where their failures go.
 //
 // Returns:
 //   - *State: the view, which reads nothing until Open is called.

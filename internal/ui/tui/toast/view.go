@@ -36,15 +36,15 @@ const (
 	// toastGutter is the blank cell kept on either side of a toast, so the text under it never
 	// touches its border.
 	toastGutter = 1
-	// BodyWidth is how many cells the body of a toast at its full width shows, so a caller can
-	// cut a long body, such as a path, to keep the end that matters.
+	// BodyWidth is how many cells the body of a toast at its full width shows. A caller can cut
+	// a long body, such as a path, to keep the end that matters.
 	BodyWidth = toastWidth - toastBodyChrome
 )
 
 // Draw draws the stack over the bottom right of a panel, the newest toast at the bottom. Each
-// toast is a box in its kind's color, with the mark and title in the top border and the body
-// inside, on the surface color, and with a blank cell of the panel background on either side. A
-// panel too short for every toast shows the newest ones that fit, and a panel too narrow for the
+// toast is a box in its kind's color on the surface color. The mark and title sit in the top
+// border and the body inside. A blank cell of the panel background sits on either side. A panel
+// too short for every toast shows the newest ones that fit, and a panel too narrow for the
 // full width gets narrower toasts with their texts cut short. Each toast takes the clicks on it
 // with the zone tag gives it, which the caller dismisses it on.
 //
@@ -81,8 +81,11 @@ func (s *Stack) Draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette, t
 	}
 }
 
-// drawToast draws one toast: the gutter on either side, the box in the kind's color, the mark
-// and the bold title in the top border, and the muted body inside.
+// drawToast draws one toast:
+//   - the gutter on either side.
+//   - the box in the kind's color.
+//   - the mark and the bold title in the top border.
+//   - the muted body inside.
 //
 // Parameters:
 //   - cv: the canvas to draw on.

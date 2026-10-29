@@ -67,9 +67,10 @@ func (s *State) LoadLinks() tea.Cmd {
 	})
 }
 
-// linkValue returns how a service's row shows its link: linked as its account with the plays
-// that wait for it, and Unlink, or not linked, and Link…. The plays come from the scrobbler's
-// latest report while it has one, and the account from the links the view read.
+// linkValue returns how a service's row shows its link. A linked service shows its account and
+// the plays that wait for it, then Unlink. A service that is not linked says so, then Link…. The
+// plays come from the scrobbler's latest report while it has one. The account comes from the
+// links the view read.
 //
 // Parameters:
 //   - service: [scrobble.ListenBrainz] or [scrobble.Lastfm].
@@ -90,10 +91,10 @@ func (s *State) linkValue(service string) paneValue {
 	return statusValue(style.GlyphDone, theme.Success, text+style.Separator+strconv.Itoa(queued)+queuedCopy, UnlinkCopy)
 }
 
-// scrobbleLines returns the lines of the Scrobbling section: ListenBrainz and Last.fm, each
-// with its link and whether plays go to it, then whether the music servers hear of their plays,
-// and whether radio-browser.info hears of the plays of the stations found in it, which the next
-// start of a station reads.
+// scrobbleLines returns the lines of the Scrobbling section. ListenBrainz and Last.fm come first,
+// each with its link and whether plays go to it. Then come whether the music servers hear of
+// their plays and whether radio-browser.info hears of the plays of the stations found in it. The
+// next start of a station reads that last setting.
 //
 // Returns:
 //   - []paneLine: the lines.

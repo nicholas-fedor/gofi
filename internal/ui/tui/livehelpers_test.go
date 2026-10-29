@@ -36,9 +36,9 @@ func radioScreenStream() media.Live {
 	}
 }
 
-// radioScreenPlayback returns the playback state the whole Radio board shows: the station
-// streaming as the last of 18 queue entries, as its sidebar counts them, an hour and twelve
-// minutes in, with what its stream says about itself.
+// radioScreenPlayback returns the playback state the whole Radio board shows. The station streams
+// as the last of 18 queue entries, as its sidebar counts them. It is an hour and twelve minutes in
+// and carries what its stream says about itself.
 //
 // Returns:
 //   - playback.State: the state.

@@ -12,8 +12,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 )
 
-// TestSourcesFocused covers the cursor being kept on the list as sources leave it, an empty
-// list having no focused source, and the sources the cards show.
+// TestSourcesFocused covers the focused source and the list:
+//   - the cursor is kept on the list as sources leave it.
+//   - an empty list has no focused source.
+//   - the sources the cards show.
 func TestSourcesFocused(t *testing.T) {
 	t.Parallel()
 

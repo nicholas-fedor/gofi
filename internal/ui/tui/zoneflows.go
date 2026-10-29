@@ -47,8 +47,8 @@ func (vw *view) flowTakes(tag any) bool {
 	}
 }
 
-// dialogClick hands a click to the open flow dialog when it hit one of the dialog's controls,
-// which focuses the control, and presses it when it is a button, as enter does.
+// dialogClick hands a click to the open flow dialog when it hit one of the dialog's controls, which
+// focuses the control. The click presses the control when it is a button, as enter does.
 //
 // Parameters:
 //   - tag: the tag of the zone the click hit.

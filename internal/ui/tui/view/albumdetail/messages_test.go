@@ -53,8 +53,8 @@ func TestUpdateLandsTheOpenAlbum(t *testing.T) {
 	assert.Equal(t, []report{{err: nil, key: source.LocalKey, gen: 2}}, lineup.reports)
 }
 
-// TestUpdateLandsFailure covers a failed load keeping the detail out of its loaded state with the
-// error, reporting it, and a new load clearing both for the next answer.
+// TestUpdateLandsFailure covers a failed load, which keeps the detail out of its loaded state with
+// the error and reports it. A new load clears both for the next answer.
 func TestUpdateLandsFailure(t *testing.T) {
 	t.Parallel()
 

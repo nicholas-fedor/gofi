@@ -14,8 +14,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
 )
 
-// TestSourcesRemoveDialog covers x opening the remove dialog on a server but not on the local
-// files, the dialog taking every key but ctrl+c, and n and esc closing it without removing.
+// TestSourcesRemoveDialog covers the remove dialog:
+//   - x opens it on a server but not on the local files.
+//   - it takes every key but ctrl+c.
+//   - n and esc close it without removing.
 func TestSourcesRemoveDialog(t *testing.T) {
 	t.Parallel()
 

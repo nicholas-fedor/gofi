@@ -15,7 +15,7 @@ import (
 )
 
 // ArtistsBrowser is a source's browser that lists artists, their albums and the albums' tracks
-// from memory, and records what it is asked. Its calls fail with the context's error once the
+// from memory. It records what it is asked. Its calls fail with the context's error once the
 // context ends, as a server's would.
 type ArtistsBrowser struct {
 	// Err fails every call when set.
@@ -218,9 +218,9 @@ func MezzanineTracks() []media.Track {
 	return tracks
 }
 
-// ArtistsPlayback returns the playback state of the full Artists board: the full layout boards'
-// state, with the current entry, Dissolved Girl, being the sixth track of the board's
-// Mezzanine, so the Tracks column marks it.
+// ArtistsPlayback returns the playback state of the full Artists board. It is the full layout
+// boards' state with Dissolved Girl as the current entry. Dissolved Girl is the sixth track of the
+// board's Mezzanine, so the Tracks column marks it.
 //
 // Returns:
 //   - playback.State: the state.

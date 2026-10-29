@@ -36,8 +36,8 @@ func previewGone(_, ref string) media.Availability {
 	return media.Available
 }
 
-// heldState returns a search of SoundCloud that found the preview and then a track that plays,
-// checked with gone, and with the controller and its calls deps gives.
+// heldState returns a search of SoundCloud that found the preview and then a track that plays.
+// The tracks are checked with gone, and the controller and its calls are those deps gives.
 func heldState(t *testing.T, gone func(key, ref string) media.Availability, deps Deps) *State {
 	t.Helper()
 
@@ -59,9 +59,9 @@ func heldState(t *testing.T, gone func(key, ref string) media.Availability, deps
 	return s
 }
 
-// TestSearchCursorSkipsHeldBack covers where the cursor starts: on the first row that plays in
-// full, past a first track SoundCloud serves as a preview alone, and on the first row when no row
-// plays.
+// TestSearchCursorSkipsHeldBack covers where the cursor starts. It starts on the first row that
+// plays in full, past a first track SoundCloud serves as a preview alone. It starts on the first
+// row when no row plays.
 func TestSearchCursorSkipsHeldBack(t *testing.T) {
 	t.Parallel()
 
@@ -79,7 +79,7 @@ func TestSearchCursorSkipsHeldBack(t *testing.T) {
 }
 
 // TestSearchEnterHeldBack covers enter and a on a search's track the source serves as a preview
-// alone: neither plays nor queues it, as on an unavailable one, while a track that plays does.
+// alone. Neither plays nor queues it, as on an unavailable one. On a track that plays, they do.
 func TestSearchEnterHeldBack(t *testing.T) {
 	t.Parallel()
 

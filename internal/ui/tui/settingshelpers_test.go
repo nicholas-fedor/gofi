@@ -18,8 +18,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 )
 
-// runCmds runs a command, and each command of a batch, and returns the messages they deliver,
-// leaving out nil ones.
+// runCmds runs a command and each command of a batch. It returns the messages they deliver, leaving
+// out nil ones.
 func runCmds(cmd tea.Cmd) []tea.Msg {
 	if cmd == nil {
 		return nil
@@ -55,7 +55,7 @@ func settingsDB(t *testing.T) (*store.Store, *settings.Settings) {
 }
 
 // settingsModel returns a full-layout model with real settings over a fresh database and opts
-// applied on top, its Settings view open, and the settings read into it.
+// applied on top. Its Settings view is open, with the settings read into it.
 func settingsModel(t *testing.T, opts func(*modelOptions)) (*Model, *settings.Settings) {
 	t.Helper()
 
@@ -86,8 +86,8 @@ func settingsModel(t *testing.T, opts func(*modelOptions)) (*Model, *settings.Se
 	return m, cfg
 }
 
-// update sends a message to the model and runs what it starts, sending each message back in
-// turn until no more come. The tests that use it start no timer, which would wait.
+// update sends a message to the model and runs what it starts. It sends each message back in turn
+// until no more come. The tests that use it start no timer, which would wait.
 func update(m *Model, msg tea.Msg) {
 	pending := []tea.Msg{msg}
 

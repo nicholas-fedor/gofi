@@ -16,11 +16,14 @@ import (
 	sourcesview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/sources"
 )
 
-// TestForwardChanges covers the message each change the bus delivers hands the program: the
-// stations, gofi's own playlists, the favorites and the plays a command changed, how far a scan
-// came and that it changed the index, a source a command put in search, and how the folders are
-// watched. A change of no kind the TUI knows hands nothing, and the forwarding ends with its
-// context or the subscription, or at once without a subscription.
+// TestForwardChanges covers the message each change the bus delivers hands the program:
+//   - the stations, gofi's own playlists, the favorites and the plays a command changed.
+//   - how far a scan came, and that it changed the index.
+//   - a source a command put in search.
+//   - how the folders are watched.
+//
+// A change of no kind the TUI knows hands nothing. The forwarding ends with its context or the
+// subscription, or at once without a subscription.
 func TestForwardChanges(t *testing.T) {
 	t.Parallel()
 

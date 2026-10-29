@@ -49,9 +49,10 @@ const (
 	upNextEndInset = 1
 )
 
-// DrawUpNextPanel draws the Up next panel: the whole queue as far as the wheel has scrolled it,
-// with the played entries dim, the current one marked in the playing color and the ones after it
-// in the body text. The top border counts the entries after the current one and their length.
+// DrawUpNextPanel draws the Up next panel: the whole queue, as far as the wheel has scrolled it.
+// The played entries are dim. The current one is marked in the playing color, and the ones after
+// it are in the body text. The top border counts the entries after the current one and their
+// length.
 // While the panel has focus, its border takes the focus colors and the entry under its cursor
 // the selection colors. A double-click on an entry plays it, and the wheel scrolls the entries.
 //
@@ -107,8 +108,8 @@ func DrawUpNextPanel(
 	}
 }
 
-// drawUpNextRow draws one entry of the Up next panel: its title, cut short before its length,
-// and its length at the right, or live for a live entry.
+// drawUpNextRow draws one entry of the Up next panel. Its title is cut short before its length.
+// Its length shows at the right, or live for a live entry.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -127,9 +128,9 @@ func drawUpNextRow(cv *canvas.Canvas, inside *layout.Rect, row int, item *playba
 	cv.Text(lengthCol, row, text, length, -1)
 }
 
-// upNextFirst returns the first entry the Up next panel shows: the top of the queue while it
-// fits, or else the entry upNextHistory places above the current one, without leaving rows
-// empty at the bottom.
+// upNextFirst returns the first entry the Up next panel shows. While the queue fits, it is the
+// top of the queue. Otherwise it is the entry 5 places above the current one, without leaving
+// rows empty at the bottom.
 //
 // Parameters:
 //   - playing: the position of the current entry, or -1.
@@ -147,7 +148,7 @@ func upNextFirst(playing, length, rows int) int {
 }
 
 // Reveal scrolls the Up next panel as little as it takes to show the entry at a position, such
-// as the one under the panel's cursor, and anchors the scroll to the current entry.
+// as the one under the panel's cursor. It anchors the scroll to the current entry.
 //
 // Parameters:
 //   - st: the playback state whose queue is shown.
@@ -161,12 +162,13 @@ func (s *UpNextScroll) Reveal(st *playback.State, rows, at int) {
 }
 
 // Scroll moves the Up next panel's entries one row for a step of the wheel, as far as the queue
-// reaches, and anchors the scroll to the current entry.
+// reaches. It anchors the scroll to the current entry.
 //
 // Parameters:
 //   - st: the playback state whose queue is shown.
 //   - rows: how many entries fit.
-//   - key: keymap.Up to show the entry above the first, or keymap.Down to show the one below the last.
+//   - key: keymap.Up to show the entry above the first, or keymap.Down to show the one below the
+//     last.
 func (s *UpNextScroll) Scroll(st *playback.State, rows int, key string) {
 	first := s.first(st, rows)
 
@@ -182,9 +184,9 @@ func (s *UpNextScroll) Scroll(st *playback.State, rows int, key string) {
 	s.hold(st, rows, first)
 }
 
-// first returns the first entry the Up next panel shows: where it follows the current entry,
-// moved by the wheel's shift while the entry it was turned at is current, without leaving rows
-// empty at the bottom.
+// first returns the first entry the Up next panel shows. It is where the panel follows the
+// current entry. While the entry the wheel was turned at stays current, the wheel's shift moves
+// it. It never leaves rows empty at the bottom.
 //
 // Parameters:
 //   - st: the playback state whose queue is shown.
@@ -201,8 +203,8 @@ func (s *UpNextScroll) first(st *playback.State, rows int) int {
 	return max(min(follow+s.shift, len(st.Queue)-rows), 0)
 }
 
-// hold keeps the panel starting at an entry, as far as the queue reaches, while the entry
-// current now stays current.
+// hold keeps the panel starting at an entry while the entry current now stays current. The
+// entry goes no further than the queue reaches.
 //
 // Parameters:
 //   - st: the playback state whose queue is shown.

@@ -10,9 +10,13 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
-// Key handles a key press as the Add Navidrome / Subsonic dialog does: the focus keys, enter on
-// the control in focus, and esc to close. Enter in the Name field moves on to the Stream URL,
-// and enter in a later field adds or saves the station, as its button does.
+// Key handles a key press as the Add Navidrome / Subsonic dialog does:
+//   - the focus keys move the focus.
+//   - enter presses the control in focus.
+//   - esc closes the dialog.
+//
+// Enter in the Name field moves on to the Stream URL. Enter in a later field adds or saves the
+// station, as its button does.
 //
 // Parameters:
 //   - key: the key press.
@@ -74,9 +78,11 @@ func (d *Dialog) field() *form.Input {
 	}
 }
 
-// press presses the control in focus: enter in the Name field moves on to the Stream URL, enter
-// in a later field and the primary button add or save the station, Cancel closes the dialog, and
-// Remove asks to remove the station.
+// press presses the control in focus:
+//   - enter in the Name field moves on to the Stream URL.
+//   - enter in a later field and the primary button add or save the station.
+//   - Cancel closes the dialog.
+//   - Remove asks to remove the station.
 //
 // Returns:
 //   - tea.Cmd: the call the control starts, or nil.

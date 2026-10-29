@@ -37,9 +37,9 @@ type Table struct {
 	Others int
 }
 
-// CursorZone marks where the row under the cursor shows its title, so a menu that acts on the row,
-// such as the Add to playlist menu, hangs under it. A click on it does nothing, since the row's
-// own zone, marked after it, takes the click.
+// CursorZone marks where the row under the cursor shows its title. So a menu that acts on the
+// row, such as the Add to playlist menu, hangs under it. A click on it does nothing, since the
+// row's own zone takes the click. That zone is marked after it.
 type CursorZone struct{}
 
 // Table layout inside a panel.
@@ -98,7 +98,7 @@ func Draw(cv *canvas.Canvas, area *layout.Rect, tbl *Table, pal *style.Palette) 
 }
 
 // MarkRows marks the visible rows of tbl that hold a value, each with the tag of its place
-// in the listing, so a click on a row selects it. Note rows, such as a loading row, get no zone.
+// in the listing. So a click on a row selects it. Note rows, such as a loading row, get no zone.
 //
 // Parameters:
 //   - cv: the canvas to mark.

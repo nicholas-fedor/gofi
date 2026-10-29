@@ -49,7 +49,7 @@ func TestThemeEditorSaveRefused(t *testing.T) {
 }
 
 // TestThemeEditorSave covers a new theme saved in a new file and a theme the user saved going
-// over its own file, each delivering the theme saved, its file and the save's number.
+// over its own file. Each delivers the theme saved, its file and the save's number.
 func TestThemeEditorSave(t *testing.T) {
 	t.Parallel()
 

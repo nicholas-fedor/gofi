@@ -15,9 +15,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/grid"
 )
 
-// TestClick covers a click on a row or a card selecting its album, on a button showing the list
-// or the grid, and changing nothing on the one that shows, on a column's title listing the albums
-// in its order, and a zone of no view's being left alone.
+// TestClick covers clicks on the view's zones:
+//   - a click on a row or a card selects its album.
+//   - a click on a button shows the list or the grid, and changes nothing on the one that shows.
+//   - a click on a column's title lists the albums in its order.
+//   - a zone of no view's is left alone.
 func TestClick(t *testing.T) {
 	t.Parallel()
 
@@ -83,8 +85,8 @@ func TestDoubleClick(t *testing.T) {
 	assert.False(t, ok)
 }
 
-// TestScroll covers the wheel over a row moving the cursor as the arrow keys do, over a card
-// moving it a card row, and elsewhere doing nothing.
+// TestScroll covers the wheel over a row moving the cursor as the arrow keys do. Over a card it
+// moves the cursor a card row. Elsewhere it does nothing.
 func TestScroll(t *testing.T) {
 	t.Parallel()
 

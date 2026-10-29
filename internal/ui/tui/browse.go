@@ -18,9 +18,12 @@ import (
 // albumAction is what to do with the tracks of an album once they have loaded, such as playAll.
 type albumAction func(ctx context.Context, ctrl Controls, items []playback.Item) error
 
-// browse handles the keys of the compact and full layouts: the view keys, the search and find
-// keys, the keys that change the source, the favorite and add to playlist keys, which act on the
-// row under the cursor, and the keys of the open view.
+// browse handles the keys of the compact and full layouts:
+//   - the view keys.
+//   - the search and find keys.
+//   - the keys that change the source.
+//   - the favorite and add to playlist keys, which act on the row under the cursor.
+//   - the keys of the open view.
 //
 // Parameters:
 //   - key: the key press.
@@ -58,10 +61,10 @@ func (m *Model) browse(key string) tea.Cmd {
 	}
 }
 
-// sourceKey hands the keys that change the source the open view lists to that view's tab: the
-// active source on the Albums, Artists and Tracks views, as [Model.activeSourceKey] takes them,
-// and the Playlists view's own source, as [Model.playlistSourceKey] does. The other views list no
-// source and take none of them.
+// sourceKey hands the keys that change the source the open view lists to that view's tab. On the
+// Albums, Artists and Tracks views they change the active source, as [Model.activeSourceKey] takes
+// them. On the Playlists view they change the view's own source, as [Model.playlistSourceKey] does.
+// The other views list no source and take none of them.
 //
 // Parameters:
 //   - key: the key press.
@@ -77,10 +80,10 @@ func (m *Model) sourceKey(key string) (tea.Cmd, bool) {
 	return nil, false
 }
 
-// activeSourceKey handles the keys that change the active source on the Albums, Artists and
-// Tracks views: [ and ] switch to the source before or after it, and the source menu key opens the
-// source menu over the panel's source picker. The album detail, which has no source picker,
-// takes [ and ] but leaves the source menu key.
+// activeSourceKey handles the keys that change the active source on the Albums, Artists and Tracks
+// views. [ and ] switch to the source before or after it. The source menu key opens the source menu
+// over the panel's source picker. The album detail, which has no source picker, takes [ and ] but
+// leaves the source menu key.
 //
 // Parameters:
 //   - key: the key press.
@@ -107,9 +110,9 @@ func (m *Model) activeSourceKey(key string) (tea.Cmd, bool) {
 	}
 }
 
-// playlistSourceKey handles the keys that change the Playlists view's source: [ and ] switch to
-// the source before or after it in its source menu's order, and the source menu key opens the
-// menu, but not while a playlist's detail shows.
+// playlistSourceKey handles the keys that change the Playlists view's source. [ and ] switch to the
+// source before or after it in its source menu's order. The source menu key opens the menu, but not
+// while a playlist's detail shows.
 //
 // Parameters:
 //   - key: the key press.
@@ -136,10 +139,10 @@ func (m *Model) playlistSourceKey(key string) (tea.Cmd, bool) {
 	}
 }
 
-// loadAlbum loads the tracks of an album from its source and hands them to fn, outside the
-// update loop. The work runs under the root context rather than the source's generation, so
-// switching source does not cancel it. The outcome comes back as a tracksMsg, which carries the
-// source and the generation the key was pressed in, so the load sets the source's status.
+// loadAlbum loads the tracks of an album from its source and hands them to fn, outside the update
+// loop. The work runs under the root context rather than the source's generation, so switching
+// source does not cancel it. The outcome comes back as a tracksMsg carrying the source and the
+// generation the key was pressed in. That way the load sets the source's status.
 //
 // Parameters:
 //   - src: the album's source.
@@ -162,9 +165,9 @@ func (m *Model) loadAlbum(src *source.Connection, ref string, fn albumAction) te
 	})
 }
 
-// loadItems loads the tracks of what a key acts on with items and hands them to act, outside
-// the update loop, as loadAlbum does for an album. The outcome comes back as a tracksMsg for the
-// source with key in generation gen, so the load sets the source's status.
+// loadItems loads the tracks of what a key acts on with items and hands them to act. It runs
+// outside the update loop, as loadAlbum does for an album. The outcome comes back as a tracksMsg
+// for the source with key in generation gen, so the load sets the source's status.
 //
 // Parameters:
 //   - key: the key of the source the tracks come from.
@@ -188,9 +191,9 @@ func (m *Model) loadItems(
 	})
 }
 
-// switchSource makes another source active and lists it from its first album, and from its
-// first artist or track while the Artists or Tracks view shows. The switch starts a new
-// generation, which cancels the requests made for the source before it, and drops the artist
+// switchSource makes another source active and lists it from its first album. While the Artists or
+// Tracks view shows, it also lists the source from its first artist or track. The switch starts a
+// new generation, which cancels the requests made for the source before it. It drops the artist
 // filter and closes the album detail, whose Refs only mean something to the source before it.
 //
 // Parameters:
@@ -212,12 +215,12 @@ func (m *Model) switchSource(step func() bool) tea.Cmd {
 	return tea.Batch(m.view.albums.Load(), m.reopenTab())
 }
 
-// refreshSource drops what the active source's browser keeps and lists the source again from
-// its first album, with the artist filter kept, or refreshes the Playlists view's source while
-// that view shows. The refresh starts a new generation, which
-// cancels the requests made before it, so their pages never land. It is how a listing that
-// failed to load is asked for again. An open album detail loads its tracks again too, and the
-// Artists or Tracks view, while it shows, lists the source again from the top.
+// refreshSource drops what the active source's browser keeps and lists the source again from its
+// first album, with the artist filter kept. While the Playlists view shows, it refreshes that
+// view's source instead. The refresh starts a new generation, which cancels the requests made
+// before it, so their pages never land. It is how a listing that failed to load is asked for again.
+// An open album detail loads its tracks again too. The Artists or Tracks view, while it shows,
+// lists the source again from the top.
 //
 // Returns:
 //   - tea.Cmd: the commands for the first pages and the album's tracks, or nil when there is no

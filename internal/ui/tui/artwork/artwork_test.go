@@ -44,7 +44,7 @@ var (
 )
 
 // newArt returns the covers of a TUI that knows nothing of its terminal yet, under the auto
-// mode, logging nothing.
+// mode. They log nothing.
 //
 // Parameters:
 //   - t: the test.
@@ -126,8 +126,8 @@ func knownCovers() *fakeCovers {
 	return &fakeCovers{covers: map[string]image.Image{coverRef: quadrants()}}
 }
 
-// quadrants returns a 32-pixel cover in four colors, one to a quarter, so a tile of it differs
-// cell by cell and shows where it was cropped and scaled.
+// quadrants returns a 32-pixel cover in four colors, one to a quarter. A tile of it differs cell
+// by cell and shows where it was cropped and scaled.
 //
 // Returns:
 //   - *image.RGBA: the cover.
@@ -236,10 +236,13 @@ func truecolorArt(t *testing.T, covers CoverLoader) *Artwork {
 	return a
 }
 
-// TestArtworkKey covers which tiles draw a cover: an album with a ref over a panel of a fixed
-// color, once the terminal's color depth and protocol are known, and never without covers, a
-// loader, a known depth or protocol, an album ref, or over the terminal's own background or one
-// of its 16 colors.
+// TestArtworkKey covers which tiles draw a cover. A tile draws for an album with a ref over a
+// panel of a fixed color, once the terminal's color depth and protocol are known. A tile never
+// draws:
+//   - without covers or a loader.
+//   - without a known depth or protocol.
+//   - without an album ref.
+//   - over the terminal's own background or one of its 16 colors.
 func TestArtworkKey(t *testing.T) {
 	t.Parallel()
 
@@ -290,9 +293,9 @@ func TestArtworkKey(t *testing.T) {
 	}
 }
 
-// TestArtworkDepth covers the color depths: truecolor and 256 colors draw covers in their own
-// colors, fewer colors draw none, and a depth that changes starts a new generation that cancels
-// the loads in flight, while the same depth again changes nothing.
+// TestArtworkDepth covers the color depths. Truecolor and 256 colors draw covers in their own
+// colors. Fewer colors draw none. A depth that changes starts a new generation that cancels the
+// loads in flight. The same depth again changes nothing.
 func TestArtworkDepth(t *testing.T) {
 	t.Parallel()
 
@@ -339,8 +342,8 @@ func TestArtworkDepth(t *testing.T) {
 	}
 }
 
-// TestArtworkReattach covers the covers moving to another terminal: the loads in flight stop,
-// the probe starts again under the same mode, and the depth, the waits and the images go.
+// TestArtworkReattach covers the covers moving to another terminal. The loads in flight stop and
+// the probe starts again under the same mode. The depth, the waits and the images go.
 func TestArtworkReattach(t *testing.T) {
 	t.Parallel()
 
@@ -403,8 +406,12 @@ func TestArtworkPlaying(t *testing.T) {
 	assert.Nil(t, a.Playing(&idle, playerSize, panelColor))
 }
 
-// TestTake covers the covers' messages: the color depth, a landed tile, a failure that is
-// logged, an album without a cover that is not, and other messages left to the rest of the TUI.
+// TestTake covers the covers' messages:
+//   - the color depth.
+//   - a landed tile.
+//   - a failure, which is logged.
+//   - an album without a cover, which is not logged.
+//   - other messages, which are left to the rest of the TUI.
 func TestTake(t *testing.T) {
 	t.Parallel()
 

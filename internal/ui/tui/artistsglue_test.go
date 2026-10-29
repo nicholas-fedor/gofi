@@ -27,8 +27,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/artists"
 )
 
-// TestArtistsMenus covers the source picker of the Artists panel: a wide panel naming it, a
-// narrow one showing the source alone, and a view that has listed nothing showing none.
+// TestArtistsMenus covers the source picker of the Artists panel:
+//   - a wide panel names it.
+//   - a narrow one shows the source alone.
+//   - a view that has listed nothing shows none.
 func TestArtistsMenus(t *testing.T) {
 	t.Parallel()
 
@@ -49,7 +51,7 @@ func TestArtistsMenus(t *testing.T) {
 }
 
 // TestDrawArtistsTab covers the Artists panel reproducing the main panel of the Artists board cell
-// for cell, with the source picker in its top border, and the source menu over it while it is
+// for cell, with the source picker in its top border. The source menu shows over it while it is
 // open, with the picker marked for a click.
 func TestDrawArtistsTab(t *testing.T) {
 	t.Parallel()
@@ -81,9 +83,9 @@ func TestDrawArtistsTab(t *testing.T) {
 	assert.Contains(t, cv.Plain(), "Jellyfin", "the source menu shows over the panel")
 }
 
-// TestArtistsFavoriteKeys covers the keys the Artists view asks the favorites about: its
-// artists, the picked artist's albums and the picked album's tracks, and the marks reading
-// each kind's key.
+// TestArtistsFavoriteKeys covers the keys the Artists view asks the favorites about: its artists,
+// the picked artist's albums and the picked album's tracks. It also covers the marks reading each
+// kind's key.
 func TestArtistsFavoriteKeys(t *testing.T) {
 	t.Parallel()
 
@@ -140,7 +142,7 @@ func TestArtistsRow(t *testing.T) {
 }
 
 // TestArtistsAlbumOrder covers the model's Artists view listing one artist's albums in the Albums
-// tab's order for them, as the active source offers it: the local files keep no play counts, so
+// tab's order for them, as the active source offers it. The local files keep no play counts, so
 // most played lists as the most recently added.
 func TestArtistsAlbumOrder(t *testing.T) {
 	t.Parallel()
@@ -172,9 +174,11 @@ func TestArtistsAlbumOrder(t *testing.T) {
 		"the local files keep no play counts")
 }
 
-// TestArtistsInModel covers the Artists view in the model: 1 opens it on the active source's
-// artists, the arrows move between its columns rather than seek, enter on a track plays its album
-// from it, and ], ctrl+r and a source menu choice list the new generation from the top.
+// TestArtistsInModel covers the Artists view in the model:
+//   - 1 opens it on the active source's artists.
+//   - the arrows move between its columns rather than seek.
+//   - enter on a track plays its album from it.
+//   - ], ctrl+r and a source menu choice list the new generation from the top.
 func TestArtistsInModel(t *testing.T) {
 	t.Parallel()
 
@@ -237,10 +241,11 @@ func TestArtistsInModel(t *testing.T) {
 	}
 }
 
-// TestArtistsRowZones covers the columns of the Artists view: a click on an artist selects it
-// and lists its albums, a click on an album moves the focus there and lists its tracks, the
-// wheel moves the cursor of the column under it, and a double-click on a track plays the album
-// from it.
+// TestArtistsRowZones covers the columns of the Artists view:
+//   - a click on an artist selects it and lists its albums.
+//   - a click on an album moves the focus there and lists its tracks.
+//   - the wheel moves the cursor of the column under it.
+//   - a double-click on a track plays the album from it.
 func TestArtistsRowZones(t *testing.T) {
 	t.Parallel()
 

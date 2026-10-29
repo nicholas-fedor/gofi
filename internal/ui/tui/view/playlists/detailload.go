@@ -41,9 +41,9 @@ func (s *State) openDetail() tea.Cmd {
 }
 
 // reloadDetail asks the view's source for the tracks of its open playlist detail, under the
-// view's generation: the rows of Favorites or Recently played, the entries of one of gofi's own
-// playlists, each with whether it can still play, or another source's tracks. The detail shows
-// its loading row until they land.
+// view's generation. These are the rows of Favorites or Recently played, or the entries of one of
+// gofi's own playlists, each with whether it can still play. For another source, they are its
+// tracks. The detail shows its loading row until they land.
 //
 // Returns:
 //   - tea.Cmd: the command, which delivers a tracksMsg, or nil while no detail shows.
@@ -73,7 +73,7 @@ func (s *State) reloadDetail() tea.Cmd {
 }
 
 // refreshDetail asks again for the rows of the open detail of one of gofi's own lists, under the
-// view's generation, keeping the rows it shows until the answer lands, which keeps the cursor in
+// view's generation. It keeps the rows it shows until the answer lands, which keeps the cursor in
 // range.
 //
 // Returns:
@@ -102,9 +102,9 @@ func (s *State) refreshDetail() tea.Cmd {
 }
 
 // landDetail takes in the tracks the detail asked for. An answer for the open playlist and the
-// view's generation sets the source's status, and its failure is logged, except for one of
-// gofi's own playlists that a command deleted, whose detail closes. The rows of gofi's own lists
-// get the names of their sources. Other answers are stale and dropped.
+// view's generation sets the source's status. Its failure is logged, except for one of gofi's own
+// playlists that a command deleted, whose detail closes. The rows of gofi's own lists get the
+// names of their sources. Other answers are stale and dropped.
 //
 // Parameters:
 //   - msg: the tracks, or why they could not be loaded.

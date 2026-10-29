@@ -32,9 +32,11 @@ func keyringOnContinue() *keyringdialog.Dialog[serverFlow] {
 	return d
 }
 
-// TestKeyringPicks covers the No keyring available dialog's choices: the secrets file asks for
-// its passphrase on the terminal, a retry checks the keyring again and opens the dialog again
-// with the retry picked while the keyring stays out of reach, and a skip opens nothing.
+// TestKeyringPicks covers the No keyring available dialog's choices:
+//   - the secrets file asks for its passphrase on the terminal.
+//   - a retry checks the keyring again. While the keyring stays out of reach, it opens the dialog
+//     again with the retry picked.
+//   - a skip opens nothing.
 func TestKeyringPicks(t *testing.T) {
 	t.Parallel()
 

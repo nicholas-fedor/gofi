@@ -100,8 +100,8 @@ type view struct {
 	// tab is the open view of the compact and full layouts. While the Search, Now playing or
 	// Settings view shows in its place, it is the view that view goes back to.
 	tab tab
-	// active is the position in lineup of the source the sidebar marks: the active source, or the
-	// Playlists view's source while that view shows, or -1 for gofi's own playlists, which the
+	// active is the position in lineup of the source the sidebar marks. That is the active source, or
+	// the Playlists view's source while that view shows. It is -1 for gofi's own playlists, which the
 	// sidebar does not list.
 	active int
 	// cursor is the highlighted row of the up next list in the mini layout.
@@ -118,11 +118,12 @@ type view struct {
 	refused bool
 }
 
-// newView returns the TUI state a model starts with: the Albums tab open with no view in its
-// place, the sort menu closed, the Up next panel following the current entry, and the main panel
-// in focus. The views that drive the model, such as the Albums, Search, Queue, Artists and
-// Playlists views and the Up next panel's cursor, and the album covers, which log through the
-// model, are left nil for [newModel] to make, and the Add to playlist menu edits no playlists.
+// newView returns the TUI state a model starts with. The Albums tab is open with no view in its
+// place, and the sort menu is closed. The Up next panel follows the current entry, and the main
+// panel has focus. newView leaves nil the views that drive the model, such as the Albums, Search,
+// Queue, Artists and Playlists views and the Up next panel's cursor. It leaves the album covers nil
+// too, since they log through the model. [newModel] makes them. The Add to playlist menu edits no
+// playlists.
 //
 // Parameters:
 //   - opts: the audio output the Now playing view names.

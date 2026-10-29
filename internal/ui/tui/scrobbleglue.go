@@ -67,8 +67,9 @@ func (m *Model) openScrobbleLink(service string) {
 	}
 }
 
-// openScrobbleUnlink opens the dialog that asks before a scrobbling service is unlinked, which
-// warns of the queued plays the unlink drops, unless the model has nothing to unlink with.
+// openScrobbleUnlink opens the dialog that asks before a scrobbling service is unlinked. The dialog
+// warns of the queued plays the unlink drops. Nothing opens when the model has nothing to unlink
+// with.
 //
 // Parameters:
 //   - service: [scrobble.ListenBrainz] or [scrobble.Lastfm].

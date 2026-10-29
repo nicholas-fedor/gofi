@@ -111,8 +111,8 @@ func (r *favBrowseRig) key(t *testing.T, key string) {
 	settled(t, r.m, send(r.m, namedKey(key)))
 }
 
-// mark returns the marker cell of Browse's row that shows a station's name, by the first cells
-// of the name, which the column may cut.
+// mark returns the marker cell of Browse's row that shows a station's name. It finds the row by the
+// first cells of the name, which the column may cut.
 //
 // Parameters:
 //   - t: the test.
@@ -156,9 +156,9 @@ func (r *favBrowseRig) isFavorite(t *testing.T, name string) bool {
 	return found[fav.Key()]
 }
 
-// TestBrowseFavorite covers the favorite key in Browse: on a station the stations do not hold,
-// which adds it to them and marks it in one step with one toast, and again, which unmarks it and
-// keeps the station, with its mark following each press.
+// TestBrowseFavorite covers the favorite key in Browse. On a station the stations do not hold, it
+// adds the station to them and marks it in one step with one toast. Pressed again, it unmarks the
+// station and keeps it. The mark follows each press.
 func TestBrowseFavorite(t *testing.T) {
 	t.Parallel()
 
@@ -185,9 +185,9 @@ func TestBrowseFavorite(t *testing.T) {
 	assert.Equal(t, " ", r.mark(t, first.Name))
 }
 
-// TestBrowseFavoriteKept covers the favorite key on a station the user added already, by its
-// stream address, which marks that station and adds no other, and a name another station has,
-// which says so, as a does, and marks nothing.
+// TestBrowseFavoriteKept covers the favorite key on a station the user added already, found by its
+// stream address. The key marks that station and adds no other. On a name another station has, the
+// key says so, as a does, and marks nothing.
 func TestBrowseFavoriteKept(t *testing.T) {
 	t.Parallel()
 
@@ -214,9 +214,9 @@ func TestBrowseFavoriteKept(t *testing.T) {
 	assert.Len(t, all, 2, "no station is added")
 }
 
-// TestBrowseFavoriteIgnored covers the keys that leave the favorites alone in Browse: the add to
-// playlist key, which opens nothing, the favorite key while the search field has focus, which
-// types it, and while a picker's menu is open, which waits for the menu.
+// TestBrowseFavoriteIgnored covers the keys that leave the favorites alone in Browse. The add to
+// playlist key opens nothing. The favorite key types itself while the search field has focus. It
+// waits for the menu while a picker's menu is open.
 func TestBrowseFavoriteIgnored(t *testing.T) {
 	t.Parallel()
 
@@ -242,7 +242,7 @@ func TestBrowseFavoriteIgnored(t *testing.T) {
 }
 
 // TestBrowseFavoriteWithout covers a model whose gofi keeps no favorites, where the favorite key
-// does nothing, and a station that nothing adds, which the favorites cannot keep.
+// does nothing. It also covers a station that nothing adds, which the favorites cannot keep.
 func TestBrowseFavoriteWithout(t *testing.T) {
 	t.Parallel()
 
@@ -273,9 +273,9 @@ func browseCursor(t *testing.T, m *Model) string {
 	return found.Name
 }
 
-// TestBrowseClicks covers the mouse over Browse: a click on a station selects it, the wheel moves
-// the cursor, a double-click plays the station, a click on the search field puts the focus in it,
-// a click on a picker opens its menu and a click on an entry picks it, and a click on the back
+// TestBrowseClicks covers the mouse over Browse. A click on a station selects it, and the wheel
+// moves the cursor. A double-click plays the station. A click on the search field puts the focus in
+// it. A click on a picker opens its menu, and a click on an entry picks it. A click on the back
 // hint goes back to the Radio list.
 func TestBrowseClicks(t *testing.T) {
 	t.Parallel()
@@ -327,8 +327,8 @@ func TestBrowseClicks(t *testing.T) {
 	assert.False(t, r.m.view.browse.Showing())
 }
 
-// TestBrowseZonesClosed covers Browse's zones doing nothing once Browse has closed, as a click
-// that arrives late does, and a model without a directory leaving them to no one.
+// TestBrowseZonesClosed covers Browse's zones doing nothing once Browse has closed, as a click that
+// arrives late does. It also covers a model without a directory leaving them to no one.
 func TestBrowseZonesClosed(t *testing.T) {
 	t.Parallel()
 

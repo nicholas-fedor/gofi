@@ -72,8 +72,8 @@ func (s *State) Load() tea.Cmd {
 }
 
 // Write stores a setting the view changed and shows the new text at once. The writes of one
-// setting go to the store one at a time: a change made while one is in flight waits for it, in
-// place of any change that waited before it, so the store ends on the last change. A view
+// setting go to the store one at a time. A change made while one is in flight waits for it, in
+// place of any change that waited before it. So the store ends on the last change. A view
 // without a store changes the setting it shows alone.
 //
 // Parameters:
@@ -184,7 +184,7 @@ func (v settingValues) text(key string) string {
 }
 
 // landValues takes in the settings as they were read. A failed read keeps the values the view
-// shows, and so does a setting with a write in flight, which shows the change it writes.
+// shows. So does a setting with a write in flight, which shows the change it writes.
 //
 // Parameters:
 //   - msg: the settings.
@@ -200,9 +200,9 @@ func (s *State) landValues(msg *ReadMsg) {
 	}
 }
 
-// landWritten takes in the outcome of a write: the change that waited for it goes to the store
-// next, and with none waiting, the view shows the setting as it was stored, when the store
-// said, or, after a failed write, reads what the settings hold.
+// landWritten takes in the outcome of a write. The change that waited for it goes to the store
+// next. With none waiting, the view shows the setting as it was stored, when the store said.
+// After a failed write, it reads what the settings hold instead.
 //
 // Parameters:
 //   - msg: the outcome.

@@ -37,9 +37,9 @@ type localCountMsg struct {
 	counts map[countKind]int
 }
 
-// countLocal counts the albums, artists and tracks of the local files from their index, so the
-// sidebar and the Local card show the counts a scan left, whether or not the local files are the
-// active source, in every view.
+// countLocal counts the albums, artists and tracks of the local files from their index. That way
+// the sidebar and the Local card show the counts a scan left in every view, whether or not the
+// local files are the active source.
 //
 // Returns:
 //   - tea.Cmd: the count, which delivers a localCountMsg, or nil when there are no local files.
@@ -92,10 +92,10 @@ func (m *Model) landLibrary(msg tea.Msg) bool {
 	return true
 }
 
-// relistLocal lists the local files again after a scan changed the index, while they are the
-// active source. Unlike a refresh, the cursor and the scroll position stay, and the cursor goes
-// back to its album once the album's row loads. An open album detail loads its tracks again,
-// and the Artists or Tracks view, while it shows, lists the files again from the top.
+// relistLocal lists the local files again after a scan changed the index, while they are the active
+// source. Unlike a refresh, the cursor and the scroll position stay. The cursor goes back to its
+// album once the album's row loads. An open album detail loads its tracks again. The Artists or
+// Tracks view, while it shows, lists the files again from the top.
 //
 // Returns:
 //   - tea.Cmd: the commands for the pages around the cursor and the album's tracks, or nil

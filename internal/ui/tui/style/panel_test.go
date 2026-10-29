@@ -15,8 +15,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 )
 
-// TestToolbarCol covers the column the toolbar starts at, which the drawn border agrees with: in a
-// panel whose count keeps free cells, one whose count fills them, and one without a count.
+// TestToolbarCol covers the column the toolbar starts at, which the drawn border agrees with, in:
+//   - a panel whose count keeps free cells.
+//   - one whose count fills them.
+//   - one without a count.
 func TestToolbarCol(t *testing.T) {
 	t.Parallel()
 
@@ -40,7 +42,7 @@ func TestToolbarCol(t *testing.T) {
 }
 
 // TestMarkToolbar covers each toolbar segment taking the tag given for it, from the column the
-// toolbar starts at, and the segments past the tags or with a nil tag taking none.
+// toolbar starts at. The segments past the tags or with a nil tag take none.
 func TestMarkToolbar(t *testing.T) {
 	t.Parallel()
 
@@ -64,8 +66,10 @@ func TestMarkToolbar(t *testing.T) {
 	assert.Equal(t, canvas.Width(" ≡ List "), zones[0].Width)
 }
 
-// TestDrawPanel covers a panel's rounded border with the title, the count and the footer in it,
-// the inside it returns, and the focus colors, which a blurred palette leaves out.
+// TestDrawPanel covers a drawn panel:
+//   - its rounded border with the title, the count and the footer in it.
+//   - the inside it returns.
+//   - the focus colors, which a blurred palette leaves out.
 func TestDrawPanel(t *testing.T) {
 	t.Parallel()
 
@@ -96,8 +100,8 @@ func TestDrawPanel(t *testing.T) {
 	assert.Equal(t, pal.Theme.Color(theme.TextMuted), cv.StyleAt(5, 1).FG, "a blurred title")
 }
 
-// TestPanelMenus covers the menus at the right of the top border, ending three cells from the
-// right edge, and the cells they take.
+// TestPanelMenus covers the menus at the right of the top border, which end three cells from the
+// right edge. It also covers the cells they take.
 func TestPanelMenus(t *testing.T) {
 	t.Parallel()
 

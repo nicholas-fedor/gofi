@@ -23,10 +23,13 @@ type detail struct {
 	note string
 }
 
-// detailsOf returns the details the Now playing view lists for a track: its format when the
-// source reports any of it, the ReplayGain applied to it while ReplayGain is on, its source, and
-// the audio output once it is known. A detail with nothing to say takes no row, so the ones
-// below it move up.
+// detailsOf returns the details the Now playing view lists for a track:
+//   - its format when the source reports any of it.
+//   - the ReplayGain applied to it while ReplayGain is on.
+//   - its source.
+//   - the audio output once it is known.
+//
+// A detail with nothing to say takes no row, so the ones below it move up.
 //
 // Parameters:
 //   - item: the current track.
@@ -58,8 +61,8 @@ func detailsOf(item *playback.Item, gain playback.AppliedGain, source string, de
 	return details
 }
 
-// drawDetails draws the details from the first detail row down, each label dim, its
-// value muted after it, and its note dim after the value.
+// drawDetails draws the details from the first detail row down. Each label is dim with its value
+// muted after it. Each note follows its value, dim.
 //
 // Parameters:
 //   - cv: the canvas to draw on.

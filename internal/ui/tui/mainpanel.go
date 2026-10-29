@@ -12,10 +12,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
 )
 
-// drawMainPanel draws the main panel of the compact and full layouts: the Search view, the Now
-// playing view or the Settings view while it shows in place of the open tab, or else the open
-// view's panel, with the add source menu over the Sources panel while it is open, and the Add to
-// playlist menu over the view while it is open.
+// drawMainPanel draws the main panel of the compact and full layouts. While the Search view, the
+// Now playing view or the Settings view shows in place of the open tab, it draws that view.
+// Otherwise it draws the open view's panel, with the add source menu over the Sources panel while
+// it is open. The Add to playlist menu shows over the view while it is open.
 //
 // Parameters:
 //   - cv: the canvas to draw on.

@@ -23,15 +23,18 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/radio"
 )
 
-// favoritesBoard sets up the TUI state of the boards that mark favorites: the Tracks board with
-// six favorite tracks and the toast of Reckoner just marked, the Albums board listing the local
-// files' twelve favorite albums alone with the cursor on Blue Lines, the Artists board with six
-// favorite artists, two of Massive Attack's albums and two of Mezzanine's tracks, the album
-// detail board of Mezzanine, a favorite with three of its tracks, under the toast of Man Next
-// Door just unmarked, the album detail board with the Add to playlist menu open under Man Next
-// Door, and the Radio board with three favorite stations listed first and the cursor on NTS Radio
-// 1. Each board plays a favorite, which the player marks, and the Playlists boards are what
-// ownBoard sets up.
+// favoritesBoard sets up the TUI state of the boards that mark favorites:
+//   - the Tracks board with six favorite tracks and the toast of Reckoner just marked.
+//   - the Albums board listing the local files' twelve favorite albums alone, with the cursor on
+//     Blue Lines.
+//   - the Artists board with six favorite artists, two of Massive Attack's albums and two of
+//     Mezzanine's tracks.
+//   - the album detail board of Mezzanine, a favorite with three of its tracks, under the toast of
+//     Man Next Door just unmarked.
+//   - the album detail board with the Add to playlist menu open under Man Next Door.
+//   - the Radio board with three favorite stations listed first and the cursor on NTS Radio 1.
+//
+// Each board plays a favorite, which the player marks. ownBoard sets up the Playlists boards.
 //
 // Parameters:
 //   - t: the test.
@@ -84,9 +87,9 @@ func favoritesBoard(t *testing.T, vw *view, board string) bool {
 	return true
 }
 
-// detailFavoritesBoard sets up Mezzanine's detail of the album detail boards that mark
-// favorites: the album and Angel, Teardrop and Group Four marked, and Man Next Door just
-// unmarked, or the Add to playlist menu open on gofi's own playlists.
+// detailFavoritesBoard sets up Mezzanine's detail of the album detail boards that mark favorites.
+// One board has the album and Angel, Teardrop and Group Four marked, with Man Next Door just
+// unmarked. The other has the Add to playlist menu open on gofi's own playlists.
 //
 // Parameters:
 //   - vw: the state to set up, which shows Mezzanine's detail.
@@ -109,9 +112,10 @@ func detailFavoritesBoard(vw *view, board string) {
 	vw.toasts = boardToast(toastUnfavoredTitle, "Man Next Door · Massive Attack")
 }
 
-// markArtistsBoard marks the favorites of the Artists favorites board: Aphex Twin, Björk, Boards
-// of Canada, Massive Attack, Radiohead and Sigur Rós, Blue Lines and Mezzanine among Massive
-// Attack's albums, and Teardrop and Group Four among Mezzanine's tracks.
+// markArtistsBoard marks the favorites of the Artists favorites board:
+//   - Aphex Twin, Björk, Boards of Canada, Massive Attack, Radiohead and Sigur Rós.
+//   - Blue Lines and Mezzanine among Massive Attack's albums.
+//   - Teardrop and Group Four among Mezzanine's tracks.
 //
 // Parameters:
 //   - vw: the state, whose Artists view lists the board's rows.
@@ -196,8 +200,8 @@ func boardFavoriteAlbums() []media.Album {
 	return albums
 }
 
-// favoriteRadioView returns the Radio view the favorites board shows: the Radio board's stations
-// with SomaFM Groove Salad, NTS Radio 1 and FIP favorites, listed first, and the cursor on NTS
+// favoriteRadioView returns the Radio view the favorites board shows: the Radio board's stations,
+// with SomaFM Groove Salad, NTS Radio 1 and FIP as favorites listed first. The cursor is on NTS
 // Radio 1.
 //
 // Parameters:

@@ -49,10 +49,13 @@ func TestLoadBuiltin(t *testing.T) {
 	assert.Nil(t, msg.plays.Plays)
 }
 
-// TestBuiltinRows covers the rows of Favorites and Recently played: a favorite's icon, title,
-// artist, source and length, an album's in total minutes, the playing marker on the favorite
-// track and the favorite station that play, dim rows for favorites and plays that cannot play,
-// and when a play started, the playing marker on the newest play alone while it is of what plays.
+// TestBuiltinRows covers the rows of Favorites and Recently played:
+//   - A favorite's icon, title, artist, source and length.
+//   - An album's length in total minutes.
+//   - The playing marker on the favorite track and the favorite station that play.
+//   - Dim rows for favorites and plays that cannot play.
+//   - When a play started.
+//   - The playing marker on the newest play alone, while it is of what plays.
 func TestBuiltinRows(t *testing.T) {
 	t.Parallel()
 
@@ -87,8 +90,8 @@ func TestBuiltinRows(t *testing.T) {
 	assert.Empty(t, builtinRow(short, 0, "♪", &playing).Cells[4], "a row whose play has not loaded says nothing")
 }
 
-// TestBuiltinMeta covers the meta row of Favorites, which counts each kind it holds, of Recently
-// played, which counts the plays, and of either before it loads, which is blank.
+// TestBuiltinMeta covers the meta row of Favorites, which counts each kind it holds. The meta row
+// of Recently played counts the plays. Either one's meta row is blank before it loads.
 func TestBuiltinMeta(t *testing.T) {
 	t.Parallel()
 

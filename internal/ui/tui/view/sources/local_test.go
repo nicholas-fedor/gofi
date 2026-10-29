@@ -22,8 +22,9 @@ func TestPolling(t *testing.T) {
 }
 
 // TestLocalActivity covers what the local files are doing as the scans and the watch report it:
-// a scan's progress, the watch's folders, its checks in whole minutes and a missing folder, and
-// Local handing back a copy of the folders.
+//   - a scan's progress.
+//   - the watch's folders, its checks in whole minutes and a missing folder.
+//   - Local handing back a copy of the folders.
 func TestLocalActivity(t *testing.T) {
 	t.Parallel()
 

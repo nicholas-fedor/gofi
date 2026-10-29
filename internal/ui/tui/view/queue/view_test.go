@@ -92,8 +92,8 @@ func drawn(t *testing.T, width, height int, area *layout.Rect, st *playback.Stat
 	return strings.Split(cv.Plain(), "\n")
 }
 
-// cut returns the cells of line from col for width cells, which holds as long as every
-// character takes one cell, as the Queue frames' characters do.
+// cut returns the cells of line from col for width cells. That holds as long as every character
+// takes one cell, as the Queue frames' characters do.
 //
 // Parameters:
 //   - line: the row of text.
@@ -128,8 +128,10 @@ func TestDrawMatchesBoard(t *testing.T) {
 
 // TestDrawCompact covers the same queue drawn in the main panel of the compact layout at
 // 80x24, 80 cells wide and 17 rows high. No 80x24 Queue board exists, so the expected rows
-// follow the 120-column board's rules: the title, artist and album narrow, the toolbar and the
-// lengths keep their places from the right edge, and the favorites keep their marks.
+// follow the 120-column board's rules:
+//   - the title, artist and album narrow.
+//   - the toolbar and the lengths keep their places from the right edge.
+//   - the favorites keep their marks.
 func TestDrawCompact(t *testing.T) {
 	t.Parallel()
 
@@ -178,7 +180,7 @@ func TestDrawScrollsToCursor(t *testing.T) {
 	assert.Contains(t, got[3], " 13  Roads")
 	assert.Contains(t, got[8], " 18  All I Need")
 
-	// A queue cut to three entries shows all of them from the top, whatever the old offset.
+	// A queue cut to three entries shows all of them from the top, whatever offset the list had.
 	state.offset = 12
 	st.Queue = st.Queue[:3]
 

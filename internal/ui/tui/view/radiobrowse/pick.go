@@ -14,8 +14,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 )
 
-// Pick takes the entry of the open picker's menu at a place, as enter does with the cursor on
-// it, such as for a click on the entry.
+// Pick takes the entry of the open picker's menu at a place, such as for a click on the entry.
+// It acts as enter does with the cursor on the entry.
 //
 // Parameters:
 //   - index: the entry's place in the menu.
@@ -28,10 +28,13 @@ func (s *State) Pick(index int) tea.Cmd {
 	return s.PickKey(keymap.Enter)
 }
 
-// PickKey handles a key press while a picker's menu is open. The movement keys move the cursor,
-// left and right open the picker beside it, enter takes the choice under the cursor, and esc
-// closes the menu, as the key that opened it does. The quit keys still quit, and every other key
-// does nothing until the menu closes.
+// PickKey handles a key press while a picker's menu is open:
+//   - the movement keys move the cursor.
+//   - left and right open the picker beside it.
+//   - enter takes the choice under the cursor.
+//   - esc closes the menu, as the key that opened it does.
+//
+// The quit keys still quit, and every other key does nothing until the menu closes.
 //
 // Parameters:
 //   - key: the key press.
@@ -59,8 +62,9 @@ func (s *State) PickKey(key string) tea.Cmd {
 	return nil
 }
 
-// choices returns the entries of a picker's menu: any and the choices of a filter, with a row
-// that says the list is loading or failed while it has not loaded, or the sorts.
+// choices returns the entries of a picker's menu. A filter's menu holds any and the filter's
+// choices, with a row that says the list is loading or failed while it has not loaded. The
+// sort's menu holds the sorts.
 //
 // Parameters:
 //   - kind: the picker.

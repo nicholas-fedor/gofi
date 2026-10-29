@@ -51,10 +51,11 @@ func detailModel(t *testing.T) (*Model, *mocks.MockControls, *fakeBrowser) {
 	return m, ctrl, files
 }
 
-// TestAlbumDetailInModel covers the album detail in the model: enter on an album opens it under
-// the breadcrumb Albums › title and loads its tracks, enter plays from the track under the
-// cursor, a adds that track and A the whole album, and esc goes back to the album list where it
-// was.
+// TestAlbumDetailInModel covers the album detail in the model:
+//   - enter on an album opens it under the breadcrumb Albums › title and loads its tracks.
+//   - enter plays from the track under the cursor.
+//   - a adds that track and A the whole album.
+//   - esc goes back to the album list where it was.
 func TestAlbumDetailInModel(t *testing.T) {
 	t.Parallel()
 
@@ -88,9 +89,9 @@ func TestAlbumDetailInModel(t *testing.T) {
 	assert.Contains(t, splitFrame(m)[0], "gofi › Albums ")
 }
 
-// TestAlbumDetailCloses covers the album detail closing on a tab key, the Albums key included,
-// and on a source switch, which also drops its late tracks, while the keys of the album list,
-// such as the source menu key, wait for it to close.
+// TestAlbumDetailCloses covers the album detail closing on a tab key, the Albums key included. It
+// also closes on a source switch, which drops its late tracks too. The keys of the album list, such
+// as the source menu key, wait for it to close.
 func TestAlbumDetailCloses(t *testing.T) {
 	t.Parallel()
 
@@ -275,9 +276,11 @@ func TestAlbumDetailMarks(t *testing.T) {
 	assert.Contains(t, rows[panel.Row+13], style.EdgeVertical+style.GlyphFavorite+"  1  Angel")
 }
 
-// TestDetailButtons covers the album detail's buttons: Play plays the album from its first
-// track, Shuffle turns shuffle on and then does the same, Add to queue adds the album, and the
-// back hint goes back to the album list.
+// TestDetailButtons covers the album detail's buttons:
+//   - Play plays the album from its first track.
+//   - Shuffle turns shuffle on and then does the same.
+//   - Add to queue adds the album.
+//   - the back hint goes back to the album list.
 func TestDetailButtons(t *testing.T) {
 	t.Parallel()
 
@@ -323,8 +326,8 @@ func TestDetailButtonsBeforeTracks(t *testing.T) {
 	}
 }
 
-// TestDetailRowZones covers the tracks of the album detail: a click selects a track, the wheel
-// moves the cursor, and a double-click plays the album from the track.
+// TestDetailRowZones covers the tracks of the album detail. A click selects a track, and the wheel
+// moves the cursor. A double-click plays the album from the track.
 func TestDetailRowZones(t *testing.T) {
 	t.Parallel()
 

@@ -61,8 +61,8 @@ func TestReadLocalSearch(t *testing.T) {
 }
 
 // TestApplyLocalSearch covers putting the music folders in search or leaving them out of the
-// sources listed as search.local says, the servers left as they are, and a setting that cannot
-// be read, which leaves the folders as listed with a warning in the log.
+// sources listed as search.local says. The servers are left as they are. A setting that cannot be
+// read leaves the folders as listed, with a warning in the log.
 func TestApplyLocalSearch(t *testing.T) {
 	t.Parallel()
 
@@ -93,9 +93,9 @@ func TestApplyLocalSearch(t *testing.T) {
 const notInSearchWord = "not in search"
 
 // TestLocalSearchInModel covers the model following search.local after a change made elsewhere,
-// such as through gofi config set: the music folders leave search and join it again, which the
-// search's members and the Local card on the Sources view show at once, and the server's place in
-// search stays as it was.
+// such as through gofi config set. The music folders leave search and join it again. The search's
+// members and the Local card on the Sources view show that at once. The server's place in search
+// stays as it was.
 func TestLocalSearchInModel(t *testing.T) {
 	t.Parallel()
 

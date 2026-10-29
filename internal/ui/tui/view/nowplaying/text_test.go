@@ -11,9 +11,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 )
 
-// TestTrackPlace covers where a track sits on its album: its number and its disc's count, the
-// number alone while the count is not known, the disc first on an album of several discs, and
-// nothing while neither the disc nor the number is known.
+// TestTrackPlace covers where a track sits on its album:
+//   - its number and its disc's count.
+//   - the number alone while the count is not known.
+//   - the disc first on an album of several discs.
+//   - nothing while neither the disc nor the number is known.
 func TestTrackPlace(t *testing.T) {
 	t.Parallel()
 
@@ -41,9 +43,11 @@ func TestTrackPlace(t *testing.T) {
 	}
 }
 
-// TestGainText covers the ReplayGain row's texts: the board's album gain with its peak, each
-// source's name, no peak while it is not known, and the limited note of a gain the clip limit
-// lowered.
+// TestGainText covers the ReplayGain row's texts:
+//   - the board's album gain with its peak.
+//   - each source's name.
+//   - no peak while it is not known.
+//   - the limited note of a gain the clip limit lowered.
 func TestGainText(t *testing.T) {
 	t.Parallel()
 

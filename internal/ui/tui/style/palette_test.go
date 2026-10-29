@@ -57,8 +57,8 @@ func TestTerminalPaletteKeepsANSIColors(t *testing.T) {
 	}
 }
 
-// TestOn covers every style of a palette taking the background it is built on, past the cursor
-// rows and the art placeholder, which keep their own, and a style for any other token pair.
+// TestOn covers every style of a palette taking the background it is built on. The cursor rows
+// and the art placeholder keep their own. It also covers a style for any other token pair.
 func TestOn(t *testing.T) {
 	t.Parallel()
 

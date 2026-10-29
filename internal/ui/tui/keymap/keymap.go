@@ -27,7 +27,7 @@ const (
 	Up = "up"
 	// Down moves a list cursor down.
 	Down = "down"
-	// Left seeks back, or moves left where a view lays its rows out across, such as the
+	// Left seeks back. Where a view lays its rows out across, it moves left, such as in the
 	// Artists view's columns and the Albums grid's cards.
 	Left = "left"
 	// Right seeks forward, or moves right where a view lays its rows out across.
@@ -40,7 +40,7 @@ const (
 )
 
 // Keys of the players and the queue, from the keymap board. A terminal that reports the shift
-// key names a shifted letter as shift and the letter, such as shift+j, so each shifted key has
+// key names a shifted letter as shift and the letter, such as shift+j. So each shifted key has
 // both names.
 const (
 	// Shuffle turns shuffle on and off, from the players' shuffle control too.
@@ -87,11 +87,11 @@ const (
 	// SourceMenu opens and closes the source menu. It pairs with Refresh, which refreshes
 	// the source.
 	SourceMenu = "ctrl+s"
-	// SortMenu opens and closes the sort menu, beside SourceMenu, which opens the source
-	// menu.
+	// SortMenu opens and closes the sort menu. It sits beside SourceMenu, which opens the
+	// source menu.
 	SortMenu = "ctrl+o"
-	// Refresh refreshes the active source from any tab, or the Playlists view's source while
-	// that view shows, which also loads a failed listing again.
+	// Refresh refreshes the active source from any tab. While the Playlists view shows, it
+	// refreshes that view's source, which also loads a failed listing again.
 	Refresh = "ctrl+r"
 )
 

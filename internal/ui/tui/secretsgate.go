@@ -14,8 +14,8 @@ import (
 	keyringdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/keyring"
 )
 
-// SecretsKeeper opens the secrets store the add and sign-in flows keep credentials in, and keeps
-// them in the encrypted secrets file once the user picks it. Its calls run outside the update
+// SecretsKeeper opens the secrets store the add and sign-in flows keep credentials in. Once the
+// user picks the encrypted secrets file, it keeps them there. Its calls run outside the update
 // loop, and credentials never fall back to plaintext.
 type SecretsKeeper interface {
 	// CheckSecrets opens the secrets store, or says why it cannot be opened.
@@ -25,8 +25,8 @@ type SecretsKeeper interface {
 	KeepSecretsFile(ctx context.Context, ask secrets.Asker) error
 }
 
-// serverFlow is a flow that keeps credentials, which opens once they have somewhere to go: the
-// dialog its open builds, with what the dialog held before it handed over to the store.
+// serverFlow is a flow that keeps credentials, which opens once they have somewhere to go. It is
+// the dialog its open builds, with what the dialog held before it handed over to the store.
 type serverFlow struct {
 	// open opens the flow's dialog, or is nil for a flow that opens nothing.
 	open func(m *Model) tea.Cmd
@@ -77,9 +77,9 @@ func (m *Model) keepSecretsFile(flow serverFlow, picked bool) tea.Cmd {
 }
 
 // landSecretsChecked opens the flow that waited for the secrets store. A keyring that cannot be
-// reached opens the No keyring available dialog in its place, and a secrets file that is
-// locked, or not there yet, asks for its passphrase on the terminal first. Any other failure is
-// logged, and the flow opens to say why it cannot keep credentials.
+// reached opens the No keyring available dialog in its place. A secrets file that is locked, or not
+// there yet, asks for its passphrase on the terminal first. Any other failure is logged, and the
+// flow opens to say why it cannot keep credentials.
 //
 // Parameters:
 //   - msg: the outcome.
@@ -103,10 +103,10 @@ func (m *Model) landSecretsChecked(msg *secretsCheckedMsg) tea.Cmd {
 	}
 }
 
-// landSecretsKept opens the flow that waited for the secrets file once it opened, and reads the
-// cards' details again, since credentials now go to the file. A file the user picked that did
-// not open brings the No keyring available dialog back to say why. Any other failure is logged,
-// and the flow opens to say the file is locked.
+// landSecretsKept opens the flow that waited for the secrets file once it opened. It reads the
+// cards' details again, since credentials now go to the file. A file the user picked that did not
+// open brings the No keyring available dialog back to say why. Any other failure is logged, and the
+// flow opens to say the file is locked.
 //
 // Parameters:
 //   - msg: the outcome.
@@ -179,10 +179,10 @@ func (m *Model) withSecrets(flow serverFlow) tea.Cmd {
 	return m.withSecretsChoosing(flow, keyringdialog.FileControl)
 }
 
-// withSecretsChoosing opens a flow once the secrets store is open, as withSecrets does, with the
-// choice the No keyring available dialog opens with when the keyring cannot be reached. A hidden
-// theme editor with unsaved edits refuses the flow before the store is asked, so no passphrase
-// prompt takes the terminal for a dialog that cannot open.
+// withSecretsChoosing opens a flow once the secrets store is open, as withSecrets does. The No
+// keyring available dialog opens with choice when the keyring cannot be reached. A hidden theme
+// editor with unsaved edits refuses the flow before the store is asked, so no passphrase prompt
+// takes the terminal for a dialog that cannot open.
 //
 // Parameters:
 //   - flow: the flow.

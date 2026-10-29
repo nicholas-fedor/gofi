@@ -80,7 +80,7 @@ func (s *hostedScreen) pump(ptmx *os.File) {
 	}
 }
 
-// waitDrawn waits until the program has drawn text, failing the test after screenTimeout.
+// waitDrawn waits until the program has drawn text, failing the test after 10 seconds.
 func (s *hostedScreen) waitDrawn(t *testing.T, text string) {
 	t.Helper()
 
@@ -108,10 +108,10 @@ func newFakeHost(t *testing.T, resume *bool) (*Host, *[]*fakeModel) {
 	return NewHost(t.Context(), build, func(context.Context) bool { return *resume }), built
 }
 
-// TestHostAttach covers a model on attached terminals: it starts on the first, a second
-// terminal takes it over, which ends the first with tty.ErrReplaced, then canceling the second
-// ends it cleanly with its farewell written. While the host resumes, the second terminal runs
-// the same model, made ready for it.
+// TestHostAttach covers a model on attached terminals. It starts on the first. A second terminal
+// takes it over, which ends the first with tty.ErrReplaced. Then canceling the second ends it
+// cleanly with its farewell written. While the host resumes, the second terminal runs the same
+// model, made ready for it.
 func TestHostAttach(t *testing.T) {
 	t.Parallel()
 
@@ -144,9 +144,9 @@ func TestHostAttach(t *testing.T) {
 	assert.Nil(t, host.current, "a stopped program is forgotten")
 }
 
-// TestHostModel covers the model a terminal opens: the one kept, made ready for the new
-// terminal, while the host resumes, and a new one, which replaces it and stops the one kept,
-// while it does not.
+// TestHostModel covers the model a terminal opens:
+//   - while the host resumes, the one kept, made ready for the new terminal.
+//   - while it does not, a new one, which replaces the one kept and stops it.
 func TestHostModel(t *testing.T) {
 	t.Parallel()
 
@@ -194,8 +194,8 @@ func TestHostModelStops(t *testing.T) {
 	require.NoError(t, contexts[1].Err())
 }
 
-// TestHostAttachFails covers a model that cannot start, whose failure the attach returns, and
-// which the host does not keep.
+// TestHostAttachFails covers a model that cannot start. The attach returns its failure, and the
+// host does not keep it.
 func TestHostAttachFails(t *testing.T) {
 	t.Parallel()
 

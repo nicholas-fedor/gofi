@@ -93,9 +93,9 @@ func (b *TracksBrowser) Tracks(ctx context.Context, query media.ListQuery) (medi
 	return media.Page[media.Track]{Items: b.Listing[first:last], Total: b.Total}, nil
 }
 
-// BoardTracks returns the tracks the Tracks board lists from the local files, padded with
-// untitled tracks to a full first page, so the window keeps the total the source reports. Each
-// track's ref is its row.
+// BoardTracks returns the tracks the Tracks board lists from the local files. Untitled tracks pad
+// them to a full first page, so the window keeps the total the source reports. Each track's ref is
+// its row.
 //
 // Returns:
 //   - []media.Track: the tracks.
@@ -165,8 +165,9 @@ func TrackListing(key string, n int) []media.Track {
 	return tracks
 }
 
-// TracksPlayback returns the playback state of the Tracks board: the full layout boards' state,
-// with the current entry, Dissolved Girl, being the first track of the board's listing.
+// TracksPlayback returns the playback state of the Tracks board. It is the full layout boards'
+// state with Dissolved Girl as the current entry. Dissolved Girl is the first track of the board's
+// listing.
 //
 // Returns:
 //   - playback.State: the state.

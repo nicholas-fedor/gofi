@@ -46,15 +46,20 @@ func detailState() playback.State {
 	return st
 }
 
-// stateFor returns the playback state a design board shows, chosen by its file name: the
-// Queue board's own queue, the Radio board's station streaming, nothing queued on the first run
-// board, the Now playing board's track with its format and ReplayGain, the history state for the
-// other boards of the full layout, played from Navidrome where the Now playing panel names it,
-// from Liked Music on YouTube on the YouTube boards, from FLAC files on the 200x50 boards, and
-// with the Refs the Artists and Tracks boards mark the playing track by, and the design state
-// for the rest. The Playlists boards and the playlist detail board play from Liked Music, but the
-// Navidrome board plays from Trip Hop Essentials on Navidrome. The loading boards show the
-// Playlists board's video and the 37x5 mini player's track opening from their start.
+// stateFor returns the playback state a design board shows, chosen by its file name:
+//   - the Queue board's own queue.
+//   - the Radio board's station streaming.
+//   - nothing queued on the first run board.
+//   - the Now playing board's track with its format and ReplayGain.
+//   - the history state for the other boards of the full layout. It plays from Navidrome where the
+//     Now playing panel names it. The YouTube boards play it from Liked Music on YouTube, and the
+//     200x50 boards from FLAC files. It carries the Refs the Artists and Tracks boards mark the
+//     playing track by.
+//   - the design state for the rest.
+//
+// The Playlists boards and the playlist detail board play from Liked Music, but the Navidrome board
+// plays from Trip Hop Essentials on Navidrome. The loading boards show the Playlists board's video
+// and the 37x5 mini player's track opening from their start.
 func stateFor(file string) playback.State {
 	board := strings.TrimSuffix(filepath.Base(file), ".txt")
 
@@ -121,10 +126,13 @@ func boardRows(t *testing.T, width, height int) []string {
 	return strings.Split(render(width, height, &st, &vw, designtest.Palette(t)).Plain(), "\n")
 }
 
-// TestFullLayout covers the regions of the full layout at the narrowest and lowest window that
-// gets it, at the 120x36 board, on either side of the Up next panel's breakpoint, and at the
-// 200x50 board: the search box centered on the header, the sidebar, the main panel ending at the
-// right edge or at the Up next panel, and the Now playing panel across the bottom.
+// TestFullLayout covers the regions of the full layout at the narrowest and lowest window that gets
+// it, at the 120x36 board, on either side of the Up next panel's breakpoint, and at the 200x50
+// board. The regions are:
+//   - the search box centered on the header.
+//   - the sidebar.
+//   - the main panel, ending at the right edge or at the Up next panel.
+//   - the Now playing panel across the bottom.
 func TestFullLayout(t *testing.T) {
 	t.Parallel()
 
@@ -245,10 +253,11 @@ func TestFullListRows(t *testing.T) {
 	assert.Contains(t, plainFrame(m), "2–26 of 40", "the cursor on row 26 scrolls the 25 rows by one")
 }
 
-// TestFullMenu covers the source menu in the full layout: ctrl+s hangs it under the named
-// source picker of the wide Albums panel, the sidebar lists the sources with the active one
-// selected, enter makes another source active in both, and a resize keeps the menu open only
-// while the layout still draws the main panel.
+// TestFullMenu covers the source menu in the full layout:
+//   - ctrl+s hangs it under the named source picker of the wide Albums panel.
+//   - the sidebar lists the sources with the active one selected.
+//   - enter makes another source active in both.
+//   - a resize keeps the menu open only while the layout still draws the main panel.
 func TestFullMenu(t *testing.T) {
 	t.Parallel()
 
@@ -282,9 +291,9 @@ func TestFullMenu(t *testing.T) {
 	assert.False(t, m.view.menu.open, "the mini player closes it")
 }
 
-// TestFullSearch covers the Search view in the full layout: the search key opens it in place of
-// the main panel with the input in the centered search box, the sidebar selects no view while
-// it shows, and esc goes back to the Albums view.
+// TestFullSearch covers the Search view in the full layout. The search key opens it in place of the
+// main panel, with the input in the centered search box. The sidebar selects no view while it
+// shows, and esc goes back to the Albums view.
 func TestFullSearch(t *testing.T) {
 	t.Parallel()
 

@@ -10,9 +10,11 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-// TestPictures covers placed pictures: one nothing drew over is shown, one with a cell drawn
-// over after it was placed, or a cell's background changed, is left out, and one not wholly on
-// the canvas is never placed.
+// TestPictures covers placed pictures:
+//   - one that nothing drew over is shown.
+//   - one with a cell drawn over or a cell's background changed after it was placed is left
+//     out.
+//   - one not wholly on the canvas is never placed.
 func TestPictures(t *testing.T) {
 	t.Parallel()
 

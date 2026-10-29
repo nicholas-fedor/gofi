@@ -79,8 +79,8 @@ func answer(t *testing.T, a *Artwork, msgs ...tea.Msg) {
 // kittyOK is the kitty graphics answer to the probe's query.
 var kittyOK = uv.KittyGraphicsEvent{Options: kitty.Options{ID: graphics.ProbeID}, Payload: []byte("OK")}
 
-// TestProbeKitty covers a probe kitty answers: the environment sends the probe, the answers
-// pick kitty graphics once the attributes arrive, and the pick is logged with the terminal.
+// TestProbeKitty covers a probe kitty answers. The environment sends the probe. The answers
+// pick kitty graphics once the attributes arrive. The pick is logged with the terminal.
 func TestProbeKitty(t *testing.T) {
 	t.Parallel()
 
@@ -105,8 +105,8 @@ func TestProbeKitty(t *testing.T) {
 	assert.Equal(t, graphics.Kitty, m.gfx.protocol, "the wait after the answers changes nothing")
 }
 
-// TestProbeInTmux covers the probe passing through tmux, which ends only on the attributes of
-// the terminal tmux runs in, so sixel needs both tmux and Konsole to list it.
+// TestProbeInTmux covers the probe passing through tmux. The probe ends only on the attributes
+// of the terminal tmux runs in, so sixel needs both tmux and Konsole to list it.
 func TestProbeInTmux(t *testing.T) {
 	t.Parallel()
 
@@ -142,7 +142,7 @@ func TestProbeTimesOut(t *testing.T) {
 }
 
 // TestProbeSkipped covers the terminal not being asked while ui.cover_art is blocks, nor inside
-// zellij, where both pick blocks at once.
+// zellij. Both pick blocks at once.
 func TestProbeSkipped(t *testing.T) {
 	t.Parallel()
 
@@ -159,10 +159,11 @@ func TestProbeSkipped(t *testing.T) {
 	assert.Equal(t, graphics.Blocks, zellij.gfx.protocol)
 }
 
-// TestUseMode covers ui.cover_art changing while gofi runs: blocks then auto asks the
-// terminal for the first time, a forced mode takes over from what it answered, and auto again
-// picks from the same answers without asking twice. A change before the environment arrives
-// waits for it.
+// TestUseMode covers ui.cover_art changing while gofi runs:
+//   - blocks then auto asks the terminal for the first time.
+//   - a forced mode takes over from what it answered.
+//   - auto again picks from the same answers without asking twice.
+//   - a change before the environment arrives waits for it.
 func TestUseMode(t *testing.T) {
 	t.Parallel()
 

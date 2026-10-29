@@ -9,8 +9,8 @@ import (
 
 // Zones are the zones of the parts of the Now playing view whose clicks the caller acts on.
 type Zones struct {
-	// UpNext returns the zone of an entry of the up next list, by its ID in the queue, which a
-	// double-click plays.
+	// UpNext returns the zone of an entry of the up next list by its ID in the queue. A
+	// double-click plays the entry.
 	UpNext func(id uint64) any
 }
 

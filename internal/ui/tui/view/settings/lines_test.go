@@ -26,9 +26,9 @@ func kinds(lines []paneLine) []paneKind {
 	return out
 }
 
-// TestPaneRowsGrammar covers the grammar of the section boards: the title and a blank row, each
-// row with its hint and a blank row, a row without a hint followed by a blank row alone, and a
-// group ending in a rule and a blank row.
+// TestPaneRowsGrammar covers the grammar of the section boards. The title comes with a blank
+// row, and each row with its hint and a blank row. A row without a hint is followed by a blank
+// row alone. A group ends in a rule and a blank row.
 func TestPaneRowsGrammar(t *testing.T) {
 	t.Parallel()
 
@@ -67,8 +67,8 @@ func TestPaneTitleButton(t *testing.T) {
 	assert.Equal(t, 1, pressed)
 }
 
-// TestPaneToggle covers a boolean setting's row: On chosen while the setting is on, Off while it
-// is off, and a choice between true and false.
+// TestPaneToggle covers a boolean setting's row. On is chosen while the setting is on, and Off
+// while it is off. The row is a choice between true and false.
 func TestPaneToggle(t *testing.T) {
 	t.Parallel()
 

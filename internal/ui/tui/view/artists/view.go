@@ -38,8 +38,8 @@ type Favorites interface {
 type Look struct {
 	// Favorites reports which artists, albums and tracks are favorites.
 	Favorites Favorites
-	// Menus is the source picker, and its label in a wide panel, as the caller draws it in the
-	// top border, or nil before the view lists a source.
+	// Menus is the source picker and its label in a wide panel, as the caller draws it in the top
+	// border. It is nil before the view lists a source.
 	Menus []style.Segment
 }
 
@@ -79,7 +79,7 @@ type column struct {
 	title string
 	// count follows the header at the right of the column.
 	count string
-	// loading says what loads while the column's first rows load, such as loadingArtists.
+	// loading says what loads while the column's first rows load, such as " loading artists".
 	loading string
 	// cells place the values of each row.
 	cells []cellPlace
@@ -107,7 +107,7 @@ const (
 
 // How a row stands out.
 const (
-	// markPlain is a row away from the cursor, or the cursor row of a column right of the
+	// markPlain is a row away from the cursor. It is also the cursor row of a column right of the
 	// focus, which previews the row picked to its left.
 	markPlain highlight = iota + 1
 	// markTrail is the cursor row of a column left of the focus, the way to the focus.
@@ -172,9 +172,9 @@ const (
 	emptyCopy = "No artists yet"
 )
 
-// column describes one column for drawing, with its lines scrolled to show the cursor. The
-// column in focus selects its cursor row, the columns left of it keep theirs as the way to the
-// focus, and the columns right of it show none.
+// columnOf describes one column for drawing, with its lines scrolled to show the cursor. The
+// column in focus selects its cursor row. The columns left of it keep theirs as the way to the
+// focus. The columns right of it show none.
 //
 // Parameters:
 //   - pane: the column.
@@ -218,8 +218,8 @@ func (s *State) columnOf(pane Pane, area *layout.Rect, playing *playback.Item) c
 		}
 		col.count, col.lines = s.albumLines(offset, visible)
 	default:
-		// The numbers are the album detail's, and their column widens for a disc's, such as 2-3,
-		// with the title moving right with it.
+		// The numbers are the album detail's. Their column widens for a disc's, such as 2-3, and
+		// the title moves right with it.
 		numbers := caption.TrackNumbers(s.tracks)
 		number := numberWidth
 
@@ -241,9 +241,9 @@ func (s *State) columnOf(pane Pane, area *layout.Rect, playing *playback.Item) c
 	return col
 }
 
-// Draw draws the Artists panel: the artists of the source, the albums of the artist under the
-// artist cursor and the tracks of the album under the album cursor, side by side, with the
-// source picker the caller gives in the top border. The column in focus has the accent header
+// Draw draws the Artists panel. Side by side, it shows the artists of the source, the albums of
+// the artist under the artist cursor and the tracks of the album under the album cursor. The top
+// border holds the source picker the caller gives. The column in focus has the accent header
 // and rule and the selection on its cursor row. The columns left of it keep their cursor row on
 // the alternate surface, and the columns right of it show no cursor. It changes nothing in
 // state: drawing only makes sure each cursor row shows. A click on a row selects it in its
@@ -293,7 +293,7 @@ func Draw(
 //
 // Parameters:
 //   - state: the Artists view.
-//   - menus: the source picker, and its label in a wide panel, or nil before the view lists a
+//   - menus: the source picker and its label in a wide panel, or nil before the view lists a
 //     source.
 //
 // Returns:
@@ -306,8 +306,8 @@ func panelOf(state *State, menus []style.Segment) style.Panel {
 }
 
 // panesOf splits the inside of the Artists panel into its columns, with a divider between
-// each two. The columns leave the last inside cell free, as the rule below a table header does,
-// and the last inside row free, as the board does.
+// each two. The columns leave the last inside cell free, as the rule below a table header does.
+// They leave the last inside row free, as the board does.
 //
 // Parameters:
 //   - inside: the inside of the panel.

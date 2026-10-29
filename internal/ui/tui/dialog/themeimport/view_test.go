@@ -36,9 +36,12 @@ func drawnThemeImport(t *testing.T, d *Dialog) (*canvas.Canvas, []string) {
 	return cv, strings.Split(cv.Plain(), "\n")
 }
 
-// TestDialogDraw covers the dialog as its board shows it: the file, its format, name and
-// variant, its colors on their swatches, the status line and the colors adjusted, and before a
-// file is read, none of the details.
+// TestDialogDraw covers the dialog as its board shows it:
+//   - the file, with its format, name and variant.
+//   - its colors on their swatches.
+//   - the status line and the colors adjusted.
+//
+// Before a file is read, none of the details show.
 func TestDialogDraw(t *testing.T) {
 	t.Parallel()
 

@@ -50,8 +50,8 @@ func meta(album *media.Album, list *detail.List) string {
 	return strings.Join(slices.DeleteFunc(parts, func(part string) bool { return part == "" }), detail.MetaSeparator)
 }
 
-// minutes formats an album's length in whole minutes, such as "63 min", a length under a minute
-// counting as one.
+// minutes formats an album's length in whole minutes, such as "63 min". A length under a minute
+// counts as one.
 //
 // Parameters:
 //   - length: the length, or 0 when unknown.

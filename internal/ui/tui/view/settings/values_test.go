@@ -59,8 +59,8 @@ func TestSettingValuesOdd(t *testing.T) {
 	assert.False(t, values.on("no.such"))
 }
 
-// TestSettingsLoad covers reading the settings the sections show: nothing to read without a
-// lister, the values landing in the view, and a failed read keeping the values shown.
+// TestSettingsLoad covers reading the settings the sections show. Without a lister there is
+// nothing to read. The values land in the view, and a failed read keeps the values shown.
 func TestSettingsLoad(t *testing.T) {
 	t.Parallel()
 
@@ -90,9 +90,9 @@ func TestSettingsLoad(t *testing.T) {
 	assert.Equal(t, "track", rig.state.values.text(settings.ReplayGainKey), "a failed read keeps the values shown")
 }
 
-// TestSettingsWrite covers a change showing at once and reaching the store, the stored value
-// landing in the view, a failed write reading the settings again, and a view without a store
-// changing what it shows alone.
+// TestSettingsWrite covers a change showing at once and reaching the store. The stored value
+// lands in the view, and a failed write reads the settings again. A view without a store changes
+// what it shows alone.
 func TestSettingsWrite(t *testing.T) {
 	t.Parallel()
 
@@ -131,8 +131,8 @@ func TestSettingsWrite(t *testing.T) {
 }
 
 // TestSettingsWritesInOrder covers changes of one setting made faster than the store takes them,
-// as a held arrow key makes them: the view shows each at once, the first goes to the store, the
-// last waits for it in place of the ones between, and a read of the settings in the meantime
+// as a held arrow key makes them. The view shows each at once, and the first goes to the store.
+// The last waits for it in place of the ones between. A read of the settings in the meantime
 // keeps the change shown. Once the last write lands, the view shows what the store holds.
 func TestSettingsWritesInOrder(t *testing.T) {
 	t.Parallel()

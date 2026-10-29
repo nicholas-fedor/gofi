@@ -39,7 +39,7 @@ func (d *Dialog) cancel() (tea.Cmd, bool) {
 	return nil, false
 }
 
-// closeConfirm takes in Discard changes closing: Discard closes the editor too, and Cancel goes
+// closeConfirm takes in Discard changes closing. Discard closes the editor too, and Cancel goes
 // back to it.
 //
 // Returns:

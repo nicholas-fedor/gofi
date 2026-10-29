@@ -65,8 +65,8 @@ func outsideArea(plain string, area *layout.Rect) string {
 	return out.String()
 }
 
-// TestDrawStaysInArea covers areas of every size, down to one cell: the overlay never draws
-// outside its area, and an area too small for the box only dims the screen.
+// TestDrawStaysInArea covers areas of every size, down to one cell. The overlay never draws
+// outside its area. An area too small for the box only dims the screen.
 func TestDrawStaysInArea(t *testing.T) {
 	t.Parallel()
 
@@ -135,11 +135,11 @@ func TestDimmer(t *testing.T) {
 	}
 }
 
-// TestDimmerTerminal covers the dimmed style of each kind of cell under the Terminal theme,
-// whose text and backgrounds are the terminal's default, nil in a style: default text dims to
-// bright black like any theme color, and the bright black cursor row turns to the default
-// background of surface-alt. The art tile shares the cursor row's bright black but keeps it, as
-// does the note drawn on it.
+// TestDimmerTerminal covers the dimmed style of each kind of cell under the Terminal theme. Its
+// text and backgrounds are the terminal's default, nil in a style. Default text dims to bright
+// black like any theme color. The bright black cursor row turns to the default background of
+// surface-alt. The art tile shares the cursor row's bright black but keeps it, as does the note
+// drawn on it.
 func TestDimmerTerminal(t *testing.T) {
 	t.Parallel()
 

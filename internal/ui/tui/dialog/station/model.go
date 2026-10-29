@@ -60,10 +60,10 @@ type Station struct {
 	Country string
 }
 
-// Dialog is the Add station dialog, which the Radio view's n and the first run's Radio button
-// open, and the Edit station dialog, which the Radio view's e opens on the station under the
-// cursor: the station's name, stream URL, genre and country, drawn as the Add Navidrome /
-// Subsonic dialog is.
+// Dialog is the Add station dialog or the Edit station dialog. The Radio view's n and the first
+// run's Radio button open Add station. The Radio view's e opens Edit station on the station under
+// the cursor. Both hold the station's name, stream URL, genre and country, drawn as the Add
+// Navidrome / Subsonic dialog is.
 //
 // A Dialog holds no lock, so only the update loop may use it. Its calls run outside the loop and
 // hand their outcomes back as messages for Land.
@@ -96,9 +96,9 @@ type Dialog struct {
 // button is a button of the station dialogs.
 type button int
 
-// Fields of the station dialogs, in focus order, which [Dialog.Click] and the dialog's
-// [dialog.ControlZone] tags count in. The buttons follow them: Cancel and Add station, or
-// Remove, Cancel and Save in the Edit station dialog.
+// Fields of the station dialogs in focus order. [Dialog.Click] and the dialog's
+// [dialog.ControlZone] tags count in this order. The buttons follow them: Cancel and Add
+// station, or Remove, Cancel and Save in the Edit station dialog.
 const (
 	// NameControl is the Name field.
 	NameControl = iota

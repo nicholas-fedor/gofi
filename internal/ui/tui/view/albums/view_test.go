@@ -34,7 +34,7 @@ func (noFavorites) Album(*media.Album) bool { return false }
 func (f favoriteRefs) Album(album *media.Album) bool { return f[album.Ref] }
 
 // boardMenus returns the pickers the boards show in the Albums panel's top border: the source and
-// the order, in the pickers' muted color, with their labels in a wide panel.
+// the order. They are in the pickers' muted color, with their labels in a wide panel.
 //
 // Parameters:
 //   - pal: the styles to draw with.
@@ -94,9 +94,11 @@ func listCanvas(t *testing.T, s *State, width, height int, look *Look) *canvas.C
 }
 
 // TestDrawMatchesBoard covers the list drawing the Albums panel of the 120x36 board and of the
-// compact 80x24 board cell for cell: the title and count, the toolbar, the pickers, the columns
-// the panel's width fits, the playing marker on Mezzanine, the cursor on Moon Safari, and the
-// range of the rows in view in the bottom border.
+// compact 80x24 board cell for cell:
+//   - the title and count, the toolbar and the pickers.
+//   - the columns the panel's width fits.
+//   - the playing marker on Mezzanine and the cursor on Moon Safari.
+//   - the range of the rows in view in the bottom border.
 func TestDrawMatchesBoard(t *testing.T) {
 	t.Parallel()
 
@@ -142,9 +144,11 @@ func TestDrawFavorites(t *testing.T) {
 	assert.False(t, strings.HasPrefix(rows[5], style.EdgeVertical+style.GlyphFavorite), rows[5])
 }
 
-// TestDrawZones covers the zones of the list: a row per album in view, the List and Grid buttons,
-// and the titles of the columns that name an order the source offers, which the length's and the
-// genre's do not.
+// TestDrawZones covers the zones of the list:
+//   - a row per album in view.
+//   - the List and Grid buttons.
+//   - the titles of the columns that name an order the source offers, which the length's and the
+//     genre's do not.
 func TestDrawZones(t *testing.T) {
 	t.Parallel()
 

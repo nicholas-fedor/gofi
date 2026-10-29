@@ -27,10 +27,10 @@ import (
 // [source.PlaylistBrowser.PlaylistTracks] does.
 type tracksLoader func(ctx context.Context, playlist string) ([]media.Track, error)
 
-// detail is the state of the playlist detail: one playlist, shown as an album, its tracks or
-// videos once they load, and the cursor on them, or one of gofi's own lists and its entries. The
-// tracks load under the Playlists view's generation, so an answer for a playlist that is no longer
-// open, or one asked for before a refresh, is dropped.
+// openPlaylist is the state of the playlist detail. It holds one playlist, shown as an album,
+// with its tracks or videos once they load and the cursor on them. Or it holds one of gofi's own
+// lists and its entries. The tracks load under the Playlists view's generation. So an answer for
+// a playlist that is no longer open, or one asked for before a refresh, is dropped.
 type openPlaylist struct {
 	// ctrl plays the playlist and adds to the queue.
 	ctrl Controls
@@ -46,8 +46,9 @@ type openPlaylist struct {
 	// entries are the entries of one of gofi's own playlists, one per track, each with whether it
 	// can still play, or nil for any other playlist.
 	entries []playlists.Entry
-	// origins name the source of each entry of one of gofi's own playlists, or of each row of
-	// Favorites or Recently played, or why it cannot play, or are nil for any other playlist.
+	// origins name the source of each entry of one of gofi's own playlists or each row of Favorites
+	// or Recently played. For a row that cannot play, its origin says why instead. origins are nil
+	// for any other playlist.
 	origins []string
 	// favorites are the favorites the Favorites detail lists, one per track, or nil for any other
 	// detail.
@@ -68,7 +69,7 @@ type openPlaylist struct {
 //     cannot play.
 //
 // Returns:
-//   - *detail: the detail's state.
+//   - *openPlaylist: the detail's state.
 func newDetail(playlist *media.Album, deps *Deps) *openPlaylist {
 	return &openPlaylist{
 		list: detail.List{
@@ -134,8 +135,8 @@ func (s *openPlaylist) addTrack() tea.Cmd {
 	return s.call(func(ctx context.Context) error { return addAll(ctx, ctrl, items) })
 }
 
-// key handles a key press of the playlist detail: enter plays the playlist from the track under
-// the cursor, a adds that track to the queue, A adds the whole playlist, esc goes back to the
+// key handles a key press of the playlist detail. Enter plays the playlist from the track under
+// the cursor. a adds that track to the queue, and A adds the whole playlist. Esc goes back to the
 // list of playlists, and the list keys move the cursor. Every other key is the caller's, such as
 // the playback keys and the tab keys.
 //
@@ -202,7 +203,7 @@ func (s *openPlaylist) load(ctx context.Context, gen uint64, loader tracksLoader
 
 // play replaces the queue with the playlist and plays it from the track under the cursor. A gofi
 // playlist's detail queues the entries that can still play, from the one under the cursor or the
-// first after it that can, and another playlist's detail leaves out the tracks its source found
+// first after it that can. Another playlist's detail leaves out the tracks its source found
 // cannot play the same way, so playing it runs nothing for them. Enter on a SoundCloud track that
 // does not play in full plays nothing.
 //
@@ -231,9 +232,10 @@ func (s *openPlaylist) play() tea.Cmd {
 	})
 }
 
-// queue returns the queue items that play the detail's tracks: a playlist's that its source does
-// not know to be unavailable, as [playback.ListQueue] makes them, the entries of one of gofi's own playlists
-// that can still play, as they are, or the tracks of Favorites or Recently played that can.
+// queue returns the queue items that play the detail's tracks. For a playlist, they are the
+// tracks its source does not know to be unavailable, as [playback.ListQueue] makes them. For one
+// of gofi's own playlists, they are the entries that can still play, as they are. For Favorites
+// or Recently played, they are the tracks that can play.
 //
 // Returns:
 //   - []playback.Item: the items, in order.
@@ -244,9 +246,10 @@ func (s *openPlaylist) queue() []playback.Item {
 }
 
 // queueFrom returns the queue that plays the detail's rows from one of them, as
-// [playback.QueueFrom] makes it: the entries of one of gofi's own playlists that can still play,
-// as they are, the tracks of Favorites or Recently played that can, or a playlist's tracks that
-// its source does not know to be unavailable, as [playback.ListQueue] makes them.
+// [playback.QueueFrom] makes it. For one of gofi's own playlists, it holds the entries that can
+// still play, as they are. For Favorites or Recently played, it holds the tracks that can play.
+// For another playlist, it holds the tracks its source does not know to be unavailable, as
+// [playback.ListQueue] makes them.
 //
 // Parameters:
 //   - from: the row to play from.
@@ -272,9 +275,9 @@ func (s *openPlaylist) queueFrom(from int) ([]playback.Item, int) {
 	}
 }
 
-// start readies the detail for tracks asked for in a generation: it drops the tracks, entries,
-// favorites and plays loaded so far, so the detail shows its loading row until the answer lands,
-// and puts the cursor on the first track.
+// start readies the detail for tracks asked for in a generation. It drops the tracks, entries,
+// favorites and plays loaded so far, so the detail shows its loading row until the answer lands.
+// It puts the cursor on the first track.
 //
 // Parameters:
 //   - gen: the generation, which the answer must carry to land.
@@ -284,9 +287,9 @@ func (s *openPlaylist) start(gen uint64) {
 	s.entries, s.favorites, s.plays = nil, nil, library.Plays{Plays: nil, Found: nil}
 }
 
-// trackQueue returns one queue item per track of the detail, in order: a playlist's, as
-// [playback.ListQueue] makes them, or an entry's of one of gofi's own playlists, as it is, whether
-// it can play or not.
+// trackQueue returns one queue item per track of the detail, in order, whether it can play or
+// not. A playlist's items are as [playback.ListQueue] makes them. An entry of one of gofi's own
+// playlists is its own item, as it is.
 //
 // Returns:
 //   - []playback.Item: one item per track.

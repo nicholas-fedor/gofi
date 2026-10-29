@@ -15,9 +15,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 )
 
-// TestDrawTile covers drawing a tile: each cell the upper half block with its upper pixel's
-// color in front and its lower pixel's behind, the tile cut to an area smaller than it, and a
-// nil tile leaving the cells as they were.
+// TestDrawTile covers drawing a tile:
+//   - each cell is the upper half block, with its upper pixel's color in front and its lower
+//     pixel's behind.
+//   - the tile is cut to an area smaller than it.
+//   - a nil tile leaves the cells as they were.
 func TestDrawTile(t *testing.T) {
 	t.Parallel()
 
@@ -41,8 +43,9 @@ func TestDrawTile(t *testing.T) {
 	assert.Equal(t, under, cv.StyleAt(0, 0), "a nil tile draws nothing")
 }
 
-// TestDrawPlaceholders covers a kitty graphics tile: each cell its placeholder naming its row
-// and column, in the image's ink over the background the cell had, cut to the area.
+// TestDrawPlaceholders covers a kitty graphics tile. Each cell draws its placeholder naming its
+// row and column. The placeholders are in the image's ink over the background the cell had. The
+// tile is cut to the area.
 func TestDrawPlaceholders(t *testing.T) {
 	t.Parallel()
 

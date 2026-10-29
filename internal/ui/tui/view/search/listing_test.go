@@ -35,8 +35,8 @@ func TestResultsListed(t *testing.T) {
 	assert.Empty(t, slices.Collect(newState(t, nil).Albums()))
 }
 
-// TestBox covers the search box showing the search while the view shows, the input's focus
-// lighting the caret, and the closed box otherwise, also for a nil view.
+// TestBox covers the search box showing the search while the view shows, with the input's focus
+// lighting the caret. Otherwise the box is closed, also for a nil view.
 func TestBox(t *testing.T) {
 	t.Parallel()
 

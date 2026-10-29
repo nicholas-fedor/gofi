@@ -60,8 +60,8 @@ const (
 	boardFiles = 8412
 )
 
-// newRig returns the Welcome dialog over ~/Music with gofi's theme following a dark terminal,
-// whose counts find boardFiles audio files, and which keeps the theme and the dismissal.
+// newRig returns the Welcome dialog over ~/Music, with gofi's theme following a dark terminal.
+// Its counts find 8,412 audio files, and it keeps the theme and the dismissal.
 func newRig(t *testing.T) *rig {
 	t.Helper()
 
@@ -122,7 +122,7 @@ func (r *rig) focusOn(t *testing.T, control Control) {
 	require.Failf(t, "no such control", "%d", control)
 }
 
-// resolve finds the theme a pick paints with under a dark terminal, as the TUI does, falling
+// resolve finds the theme a pick paints with under a dark terminal, as the TUI does. It falls
 // back on gofi's family.
 func resolve(themes []*theme.Theme, pick theme.Pick) (*theme.Theme, bool) {
 	return (&theme.Resolver{Themes: themes, Detected: theme.Dark}).Resolve(pick)
@@ -157,8 +157,8 @@ func runBatch(t *testing.T, cmd tea.Cmd) []tea.Msg {
 	return msgs
 }
 
-// TestWelcomeControls covers the focus order, from the folder to Start, and add folder adding
-// an empty folder below the last, which takes the focus and joins the order.
+// TestWelcomeControls covers the focus order from the folder to Start. It also covers add folder
+// adding an empty folder below the last, which takes the focus and joins the order.
 func TestWelcomeControls(t *testing.T) {
 	t.Parallel()
 

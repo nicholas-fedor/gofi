@@ -39,8 +39,8 @@ func folderRig(t *testing.T) (*Dialog, *[]string) {
 	return d, &kept
 }
 
-// TestAdd covers adding a folder that is there, which the dialog keeps as the check resolved it,
-// closing the dialog.
+// TestAdd covers adding a folder that is there. The dialog keeps the folder as the check resolved
+// it and closes.
 func TestAdd(t *testing.T) {
 	t.Parallel()
 
@@ -59,8 +59,8 @@ func TestAdd(t *testing.T) {
 	assert.Equal(t, []string{folder}, *kept)
 }
 
-// TestAddRefuses covers the paths the dialog refuses: an empty one, one that names nothing, and
-// a file, each saying why and keeping nothing. Editing the path clears the status.
+// TestAddRefuses covers the paths the dialog refuses: an empty one, one that names nothing and a
+// file. Each says why and keeps nothing. Editing the path clears the status.
 func TestAddRefuses(t *testing.T) {
 	t.Parallel()
 

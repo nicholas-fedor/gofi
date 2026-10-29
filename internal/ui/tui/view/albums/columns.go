@@ -15,8 +15,8 @@ const (
 	genreAlbumWidth = 42
 	// genreArtistWidth is the width of the artist column once the genre column shows.
 	genreArtistWidth = 34
-	// genreMinWidth is the least width of the genre column, which shows only with that much room:
-	// the 200x50 board's widest genre, Instrumental hip hop, and a cell.
+	// genreMinWidth is the least width of the genre column, which shows only with that much room.
+	// It fits the 200x50 board's widest genre, Instrumental hip hop, and a cell.
 	genreMinWidth = 21
 	// addedWidth is the width of the added time column, which holds yesterday and 11 mo ago.
 	addedWidth = 9
@@ -33,16 +33,16 @@ const (
 
 // columnsOf lays out the columns of the Albums table across the inside of a panel. The year,
 // the track count, the length and the added time keep to the right edge, each two cells from the
-// next, and the last ends one cell before the border, as the rule below the header does. Wider
+// next. The last ends one cell before the border, as the rule below the header does. Wider
 // panels add columns:
 //   - Every panel shows the album, the artist, the year and the length. The album takes half the
-//     width left of the year, up to [table.AlbumMaxWidth], and the artist follows it, up to
+//     width left of the year, up to [table.AlbumMaxWidth]. The artist follows it, up to
 //     [table.ArtistMaxWidth].
 //   - A wide panel adds the track count between the year and the length, which takes its room
 //     from the artist.
-//   - A panel with room for the album at genreAlbumWidth, the artist at genreArtistWidth and the
-//     genre at genreMinWidth or more adds the genre after the artist and the added time after the
-//     length. The genre takes the width the other columns leave.
+//   - A panel with room for the album at 42 cells, the artist at 34 cells and the genre at 21
+//     cells or more adds the genre after the artist and the added time after the length. The
+//     genre takes the width the other columns leave.
 //
 // The columns are in the order of a row's cells: the album, the artist, the year, the length, the
 // track count, the genre and the added time. A row's later cells show only once their column is
@@ -90,8 +90,8 @@ func columnsOf(area *layout.Rect) []table.Column {
 }
 
 // genreColumns lays out the columns of a panel with room for the genre, as columnsOf
-// describes: the album and the artist at their fixed widths, the genre after them, and the
-// year, the track count, the length and the added time at the right edge.
+// describes. The album and the artist take their fixed widths, and the genre follows them. The
+// year, the track count, the length and the added time keep to the right edge.
 //
 // Parameters:
 //   - area: the inside of the panel.
@@ -99,7 +99,7 @@ func columnsOf(area *layout.Rect) []table.Column {
 //
 // Returns:
 //   - []table.Column: the columns, in the order of a row's cells.
-//   - bool: whether the genre has genreMinWidth cells or more, so the columns show.
+//   - bool: whether the genre has 21 cells or more, so the columns show.
 func genreColumns(area *layout.Rect, right int) ([]table.Column, bool) {
 	addedCol := right - addedWidth
 	lengthCol := addedCol - table.LengthGap - table.LengthWidth

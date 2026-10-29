@@ -20,9 +20,11 @@ func boardGroups() []Group {
 	return Groups(&Bindings{Views: []string{"1", "2", "3", "4", "5", "6", "7"}, Grid: "v", Seek: 5 * time.Second})
 }
 
-// TestKey covers the help overlay's keys: the help key opens it and leaves every other key
-// to the rest of the TUI while it is closed, and while it is open the help key and esc close it,
-// ctrl+c passes on to quit, and every other key, q included, is taken and does nothing.
+// TestKey covers the help overlay's keys. While it is closed, the help key opens it and every
+// other key goes to the rest of the TUI. While it is open:
+//   - the help key and esc close it.
+//   - ctrl+c passes on to quit.
+//   - every other key, q included, is taken and does nothing.
 func TestKey(t *testing.T) {
 	t.Parallel()
 
@@ -65,8 +67,10 @@ func TestKey(t *testing.T) {
 	}
 }
 
-// TestGroups covers the table of key descriptions: every group and entry says something, no key
-// press is described twice, and the entries built from the bindings read as the board shows them.
+// TestGroups covers the table of key descriptions:
+//   - every group and entry says something.
+//   - no key press is described twice.
+//   - the entries built from the bindings read as the board shows them.
 func TestGroups(t *testing.T) {
 	t.Parallel()
 

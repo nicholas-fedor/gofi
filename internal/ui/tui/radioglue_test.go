@@ -35,7 +35,7 @@ import (
 var errEditor = errors.New("the station editor refused")
 
 // TestRadioKeysOpenDialogs covers n, e and i opening the Add station, Edit station and Import
-// dialogs over the Radio view, e on the station under the cursor, and the dialogs' esc closing
+// dialogs over the Radio view. e opens on the station under the cursor. The dialogs' esc closes
 // them.
 func TestRadioKeysOpenDialogs(t *testing.T) {
 	t.Parallel()
@@ -64,9 +64,9 @@ func TestRadioKeysOpenDialogs(t *testing.T) {
 	assert.True(t, imported.Known("KEXP 90.3"), "the stations listed are known to the import")
 }
 
-// TestRadioKeysWithoutEditor covers a model with no station editor and no directory: n, e and i
-// ask for dialogs the model does not open but go no further, so n does not skip the track, and b
-// offers no Browse.
+// TestRadioKeysWithoutEditor covers a model with no station editor and no directory. n, e and i ask
+// for dialogs the model does not open but go no further, so n does not skip the track. b offers no
+// Browse.
 func TestRadioKeysWithoutEditor(t *testing.T) {
 	t.Parallel()
 
@@ -120,8 +120,8 @@ func TestRadioAddStationFlow(t *testing.T) {
 }
 
 // TestRadioEditAndRemove covers the Edit station dialog saving a change under the station's old
-// name, and its Remove button opening the remove dialog in its place, whose y removes the station
-// and loads the stations again.
+// name. Its Remove button opens the remove dialog in its place, whose y removes the station and
+// loads the stations again.
 func TestRadioEditAndRemove(t *testing.T) {
 	t.Parallel()
 
@@ -152,9 +152,8 @@ func TestRadioEditAndRemove(t *testing.T) {
 	assert.Equal(t, []string{"SomaFM · Groove Salad"}, r.editor.Removed)
 }
 
-// TestRadioBrowseAdded covers the outcome of Browse's add: a station added loads the stations
-// again and says so, one the stations hold already says that, and another failure is toasted
-// as an error.
+// TestRadioBrowseAdded covers the outcome of Browse's add. A station added loads the stations again
+// and says so. One the stations hold already says that. Another failure is toasted as an error.
 func TestRadioBrowseAdded(t *testing.T) {
 	t.Parallel()
 
@@ -180,8 +179,8 @@ func TestRadioBrowseAdded(t *testing.T) {
 	}
 }
 
-// TestRadioBrowseOpens covers b opening Browse in the Radio list's place, its first query asked
-// only then, the breadcrumb naming it, esc going back to the list, and b again keeping the
+// TestRadioBrowseOpens covers b opening Browse in the Radio list's place, with Browse's first query
+// asked only then. The breadcrumb names Browse. Esc goes back to the list. b again keeps the
 // stations found without asking the directory again.
 func TestRadioBrowseOpens(t *testing.T) {
 	t.Parallel()
@@ -212,9 +211,9 @@ func TestRadioBrowseOpens(t *testing.T) {
 	assert.Equal(t, []string{titleOf(tabAlbums)}, crumbsOf(&r.m.view), "the breadcrumb follows the open view")
 }
 
-// TestRadioBrowseTyping covers the search field taking every key but ctrl+c while it has focus:
-// the playback and view keys type, ? types rather than opening the help, a paste lands in the
-// field, and esc gives the focus back, after which ? opens the help.
+// TestRadioBrowseTyping covers the search field taking every key but ctrl+c while it has focus. The
+// playback and view keys type. ? types rather than opening the help. A paste lands in the field.
+// Esc gives the focus back, after which ? opens the help.
 func TestRadioBrowseTyping(t *testing.T) {
 	t.Parallel()
 
@@ -299,9 +298,9 @@ func TestRadioButtonClicks(t *testing.T) {
 	assert.True(t, r.m.view.browse.Showing())
 }
 
-// TestRadioZones covers the Radio view: a click selects a station, the wheel moves the cursor, a
-// double-click plays a station, and the buttons take clicks as their keys do, which open nothing
-// in a model with no station editor and no directory.
+// TestRadioZones covers the Radio view. A click selects a station, and the wheel moves the cursor.
+// A double-click plays a station. The buttons take clicks as their keys do. They open nothing in a
+// model with no station editor and no directory.
 func TestRadioZones(t *testing.T) {
 	t.Parallel()
 
@@ -340,10 +339,10 @@ func TestRadioZones(t *testing.T) {
 	assert.False(t, r.m.view.browse.Showing(), "a model with no directory offers no Browse")
 }
 
-// TestRadioRows covers the stored stations becoming the Radio view's rows, the favorites first
-// and then the others by name, with the details the user gave and the stream reported filled
-// in, the rest blank, and the decoder following the codec and whether ffmpeg is installed. A
-// closed store or a favorites query that fails fails the listing, and no listing lists nothing.
+// TestRadioRows covers the stored stations becoming the Radio view's rows, the favorites first and
+// then the others by name. The details the user gave and the stream reported are filled in, and the
+// rest are blank. The decoder follows the codec and whether ffmpeg is installed. A closed store or
+// a favorites query that fails fails the listing. No listing lists nothing.
 func TestRadioRows(t *testing.T) {
 	t.Parallel()
 
@@ -442,9 +441,9 @@ func TestRadioRows(t *testing.T) {
 	assert.Empty(t, rows, "a model without a listing lists no stations")
 }
 
-// TestPlayToast covers the toast of a playback error: a station that would not play shows an
-// error toast with a timer and is marked in the Radio view, and a track that would not play
-// shows an error toast that stays.
+// TestPlayToast covers the toast of a playback error. A station that would not play shows an error
+// toast with a timer and is marked in the Radio view. A track that would not play shows an error
+// toast that stays.
 func TestPlayToast(t *testing.T) {
 	t.Parallel()
 

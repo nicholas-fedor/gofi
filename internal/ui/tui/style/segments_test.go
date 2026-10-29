@@ -13,7 +13,7 @@ import (
 )
 
 // TestDrawRightAligned covers segments ending before the column given, with the gap between
-// them, and the first column of each.
+// them. It also covers the first column of each.
 func TestDrawRightAligned(t *testing.T) {
 	t.Parallel()
 

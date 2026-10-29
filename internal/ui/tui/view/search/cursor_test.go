@@ -16,9 +16,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 )
 
-// TestSearchMove covers the cursor moving over rows only, across kinds and groups, skipping
-// groups that show no rows, with home and end, and the selected match coming back as its own
-// type for playing, adding or opening.
+// TestSearchMove covers the cursor moving over rows only, across kinds and groups, with home and
+// end. It skips groups that show no rows. The selected match comes back as its own type for
+// playing, adding or opening.
 func TestSearchMove(t *testing.T) {
 	t.Parallel()
 
@@ -71,8 +71,8 @@ func TestSearchMove(t *testing.T) {
 	assert.True(t, ok)
 }
 
-// TestSearchNextGroup covers tab moving to the first row of the next group that shows rows,
-// skipping groups with none, and wrapping from the last group to the first.
+// TestSearchNextGroup covers tab moving to the first row of the next group that shows rows. Tab
+// skips groups with none and wraps from the last group to the first.
 func TestSearchNextGroup(t *testing.T) {
 	t.Parallel()
 
@@ -146,8 +146,8 @@ func TestSearchCursorFollows(t *testing.T) {
 	assert.Equal(t, "Tomorrow’s Harvest", album.Title, "the nearest earlier album that still shows")
 }
 
-// TestSearchScroll covers one source's results scrolling to keep the cursor in view, a page
-// moving by the panel's height, and the first row bringing back the group's header.
+// TestSearchScroll covers one source's results scrolling to keep the cursor in view. A page moves
+// by the panel's height, and the first row brings back the group's header.
 func TestSearchScroll(t *testing.T) {
 	t.Parallel()
 
@@ -173,8 +173,8 @@ func TestSearchScroll(t *testing.T) {
 	assert.Zero(t, s.offset)
 }
 
-// TestScrollTo covers the first line that keeps a line in view, clamped so the panel stays
-// full, and the top for the first line, no line or an unknown height.
+// TestScrollTo covers the first line that keeps a line in view, clamped so the panel stays full.
+// The first line, no line or an unknown height gives the top.
 func TestScrollTo(t *testing.T) {
 	t.Parallel()
 

@@ -15,7 +15,7 @@ import (
 )
 
 // TestFocused covers the row under the cursor of the column in focus: an album, then an artist,
-// then a track, and none past a column's end or in a column the view does not have.
+// then a track. There is none past a column's end or in a column the view does not have.
 func TestFocused(t *testing.T) {
 	t.Parallel()
 

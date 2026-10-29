@@ -16,7 +16,7 @@ import (
 const (
 	// BoardClientID is the OAuth client ID the Add YouTube board shows cut short.
 	BoardClientID = "104372688193-k2v9q3l0hbn5r8d2vjq7m4c1s6a0e.apps.googleusercontent.com"
-	// BoardClientSecret is the OAuth client secret, 20 characters, which the board masks.
+	// BoardClientSecret is the OAuth client secret of 20 characters, which the board masks.
 	BoardClientSecret = "GOCSPX-boardSecret01"
 	// BoardGoogleLeft is how long the code of the Google code board has left.
 	BoardGoogleLeft = 29*time.Minute + 41*time.Second
@@ -44,9 +44,9 @@ func BoardToolchain() youtubekind.Toolchain {
 	}
 }
 
-// BoardBrowsers returns the browsers the boards find on the computer: Brave and Zen with a
-// profile each, then every other browser gofi reads cookies from, not found, in the order
-// [browsers.Find] lists them.
+// BoardBrowsers returns the browsers the boards find on the computer. Brave and Zen come first,
+// with a profile each. Every other browser gofi reads cookies from follows as not found, in the
+// order [browsers.Find] lists them.
 //
 // Returns:
 //   - []browsers.Found: the browsers.

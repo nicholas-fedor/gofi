@@ -91,10 +91,10 @@ func newRadioView(model *Model, list func(ctx context.Context) ([]radio.Station,
 	})
 }
 
-// radioRows returns how the Radio view lists the stations the options' listing holds: the
-// favorites first and then the others, each group by name, each with what decodes its stream,
-// which follows its codec and whether ffmpeg is installed. A model built without a listing, as
-// the tests build it, lists no stations, and one without favorites marks none.
+// radioRows returns how the Radio view lists the stations the options' listing holds. The favorites
+// come first and then the others, each group by name. Each row holds what decodes its stream, which
+// follows its codec and whether ffmpeg is installed. A model built without a listing, as the tests
+// build it, lists no stations. One without favorites marks none.
 //
 // Parameters:
 //   - opts: the options, with the listing, the favorites and the ffmpeg decoder.
@@ -321,8 +321,8 @@ func (m *Model) radioPaste(text string) tea.Cmd {
 	return m.view.browse.Paste(form.OneLine(text))
 }
 
-// radioTyping reports whether Browse's search field takes the keys: Browse shows in the Radio
-// view of a layout that draws it, with no view over it, and its field has focus.
+// radioTyping reports whether Browse's search field takes the keys. It does when Browse shows in
+// the Radio view of a layout that draws it and no view is over it. The field must also have focus.
 //
 // Returns:
 //   - bool: whether the field takes the keys.

@@ -22,8 +22,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
-// newFakeYouTube returns an adder that finds the boards' yt-dlp with Deno, starts its sign-ins
-// against a fresh fake Google, and adds the boards' YouTube source.
+// newFakeYouTube returns an adder that finds the boards' yt-dlp with Deno and adds the boards'
+// YouTube source. It starts its sign-ins against a fresh fake Google.
 //
 // Parameters:
 //   - t: the test.
@@ -79,8 +79,8 @@ func landCookiesLogin(t *testing.T, rig *flowRig) {
 }
 
 // youtubeFormBoard returns the Add YouTube dialog its board shows, through the keys and pastes a
-// user would give it: yt-dlp checked, the Google account row checked with the client ID and
-// secret typed in, the Browser cookies row unchecked, and the focus on the secret.
+// user would give it. yt-dlp is checked. The Google account row is checked, with the client ID and
+// secret typed in. The Browser cookies row is unchecked. The focus is on the secret.
 //
 // Parameters:
 //   - t: the test.
@@ -99,10 +99,10 @@ func youtubeFormBoard(t *testing.T) *accountdialog.Dialog {
 	return d
 }
 
-// youtubeCodeBoard returns the Add YouTube dialog its Google code board shows: the code waiting
-// for approval with 29:41 left, and the focus on Copy link. The dialog counts the code down from
-// the time Google gave it, by the wall clock, so the board's clock moves on to leave 29:41 and
-// half a second, which the countdown shows whole.
+// youtubeCodeBoard returns the Add YouTube dialog its Google code board shows. The code waits for
+// approval with 29:41 left, and the focus is on Copy link. The dialog counts the code down by the
+// wall clock from the time Google gave it. So the board's clock moves on to leave 29:41 and half a
+// second, which the countdown shows whole.
 //
 // Parameters:
 //   - t: the test.
@@ -134,8 +134,8 @@ func youtubeCodeBoard(t *testing.T) *accountdialog.Dialog {
 }
 
 // typeGoogleClient checks the Google account row of an Add YouTube dialog that opened on the
-// Browser cookies row, and types the boards' client ID and secret into its fields, leaving the
-// focus on the secret.
+// Browser cookies row. It types the boards' client ID and secret into its fields, leaving the focus
+// on the secret.
 //
 // Parameters:
 //   - d: the dialog.

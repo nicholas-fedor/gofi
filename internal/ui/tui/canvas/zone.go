@@ -24,7 +24,7 @@ type Zone struct {
 type Zones []Zone
 
 // At returns the zone that holds a cell. Zones marked later lie over the zones marked before
-// them, as text drawn later covers the text under it, so the last zone that holds the cell wins.
+// them, as text drawn later covers the text under it. So the last zone that holds the cell wins.
 //
 // Parameters:
 //   - col: the column of the cell.
@@ -55,7 +55,7 @@ func (z *Zone) Holds(col, row int) bool {
 	return col >= z.Col && col < z.Col+z.Width && row >= z.Row && row < z.Row+z.Height
 }
 
-// Mark records a zone over a rectangle, clipped to the canvas, so the pointer hits only what
+// Mark records a zone over a rectangle, clipped to the canvas. The pointer then hits only what
 // shows. A rectangle with no cell on the canvas records nothing.
 //
 // Parameters:

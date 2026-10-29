@@ -17,11 +17,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
-// start starts the shown method's sign-in, which waits on a code or for the browser, and takes its
-// first step, which gives the code or the page, unless a field it needs or an edit's name is
-// empty or one is starting. An edit and a sign-in again sign in to the source they name, as the
-// device its credentials are tied to. A form that waits for the browser keeps its fields and its
-// status line while the sign-in starts.
+// start starts the shown method's sign-in, which waits on a code or for the browser. It takes the
+// sign-in's first step, which gives the code or the page. It starts nothing when a field it needs
+// or an edit's name is empty, or while one is starting. An edit and a sign-in again sign in to the
+// source they name, as the device its credentials are tied to. A form that waits for the browser
+// keeps its fields and its status line while the sign-in starts.
 //
 // Returns:
 //   - tea.Cmd: the start, which delivers a startedMsg, or nil.
@@ -35,7 +35,8 @@ func (d *Dialog) start() tea.Cmd {
 }
 
 // startWith starts a sign-in with method that waits on a code or for the browser, with what the
-// dialog gives it, unless an edit's name is empty or one is starting, as start does.
+// dialog gives it. As start does, it starts nothing when an edit's name is empty, or while one is
+// starting.
 //
 // Parameters:
 //   - method: the sign-in method.
@@ -91,9 +92,9 @@ func (d *Dialog) startStatus() {
 	}
 }
 
-// save saves an edit's name and addresses, keeping the stored credentials, unless an address or
-// the name is empty, the user changed without a new sign-in, or a call is in flight. The wait for
-// a code stops first.
+// save saves an edit's name and addresses, keeping the stored credentials. The wait for a code
+// stops first. It saves nothing while a call is in flight, or when an address or the name is
+// empty. Nor does it save when the user changed without a new sign-in.
 //
 // Returns:
 //   - tea.Cmd: the edit, which delivers a [signindialog.SourceEditedMsg], or nil.
@@ -134,10 +135,10 @@ func (d *Dialog) save() tea.Cmd {
 	return d.runEdit(name, d.shown().Name, in)
 }
 
-// started takes in a started sign-in: its code shows and waits for approval, alone with the focus
-// on Copy link when the kind's own form asked for it, the wait for the browser shows, or the
-// status line says why it did not start. A closed secrets store hands over to the flow that opens
-// it.
+// started takes in a started sign-in. Its code shows and waits for approval, or the wait for the
+// browser shows. The code shows alone, with the focus on Copy link, when the kind's own form asked
+// for it. When the sign-in did not start, the status line says why. A closed secrets store hands
+// over to the flow that opens it.
 //
 // Parameters:
 //   - msg: the outcome of the start.
@@ -192,8 +193,8 @@ func (d *Dialog) cancelWait() {
 	}
 }
 
-// wait shows a sign-in's code and waits for its approval, under a context of its own that the
-// dialog cancels when it closes, the method changes or an address changes.
+// wait shows a sign-in's code and waits for its approval, under a context of its own. The dialog
+// cancels that context when it closes, or when the method or an address changes.
 //
 // Parameters:
 //   - flow: the sign-in, past its code.
@@ -216,8 +217,8 @@ func (d *Dialog) wait(flow signin.Flow, code string) tea.Cmd {
 	return d.finish(ctx, flow)
 }
 
-// finish finishes a sign-in once it is approved, as the dialog's mode asks: it adds the source,
-// signs in to it again, or saves an edit with the new sign-in.
+// finish finishes a sign-in once it is approved, as the dialog's mode asks. It adds the source or
+// signs in to it again. In an edit it saves the edit with the new sign-in.
 //
 // Parameters:
 //   - ctx: bounds the wait for approval and the call after it.
@@ -253,7 +254,7 @@ func (d *Dialog) finish(ctx context.Context, flow signin.Flow) tea.Cmd {
 	}
 }
 
-// dropStart closes the sign-in of a start the dialog no longer waits for, so the code it gave
+// dropStart closes the sign-in of a start the dialog stopped waiting for, so the code it gave
 // waits on nothing and no listener for the browser outlives it.
 //
 // Parameters:

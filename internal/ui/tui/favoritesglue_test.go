@@ -36,9 +36,9 @@ func toastTitles(m *Model) []string {
 	return titles
 }
 
-// TestToggleFavorite covers the favorite key on the row under the cursor: on an album of the
-// Albums tab, then on a track of its detail, which marks it and says so, and again, which unmarks
-// it, each followed at once by its mark.
+// TestToggleFavorite covers the favorite key on the row under the cursor, first on an album of the
+// Albums tab and then on a track of its detail. A press marks the row and says so, and a second
+// press unmarks it. Each press is followed at once by its mark.
 func TestToggleFavorite(t *testing.T) {
 	t.Parallel()
 
@@ -76,7 +76,8 @@ func TestToggleFavorite(t *testing.T) {
 }
 
 // TestToggleFavoritePlaying covers the favorite key in the Now playing view, which marks what
-// plays, a radio stream as its station, and the Radio view, whose favorite stations list first.
+// plays, a radio stream as its station. It also covers the Radio view, whose favorite stations list
+// first.
 func TestToggleFavoritePlaying(t *testing.T) {
 	t.Parallel()
 
@@ -212,8 +213,8 @@ func favoritesRig(t *testing.T) (*listsRig, stations.Station) {
 	return r, station
 }
 
-// TestFavoritesDetailKeys covers enter on Favorites' rows: a station plays, an album opens its
-// detail on the Albums tab, and an artist opens its albums there.
+// TestFavoritesDetailKeys covers enter on Favorites' rows. A station plays, and an album opens its
+// detail on the Albums tab. An artist opens its albums there.
 func TestFavoritesDetailKeys(t *testing.T) {
 	t.Parallel()
 
@@ -242,7 +243,7 @@ func TestFavoritesDetailKeys(t *testing.T) {
 }
 
 // TestFavoritesRemove covers x on Favorites, which removes the favorite under the cursor at once
-// and says so, and lists Favorites again, keeping the cursor in range.
+// and says so. Favorites then lists again, keeping the cursor in range.
 func TestFavoritesRemove(t *testing.T) {
 	t.Parallel()
 
@@ -263,8 +264,8 @@ func TestFavoritesRemove(t *testing.T) {
 	assert.Nil(t, m.removeFavorite(favorites.Favorite{}), "gofi keeps no favorites")
 }
 
-// TestRecentDetailKeys covers Recently played: its plays newest first, a station's by its name,
-// and enter on a station's play, which plays the station again.
+// TestRecentDetailKeys covers Recently played. Its plays list newest first, a station's by its
+// name. enter on a station's play plays the station again.
 func TestRecentDetailKeys(t *testing.T) {
 	t.Parallel()
 

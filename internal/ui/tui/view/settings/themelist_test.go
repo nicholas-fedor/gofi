@@ -16,9 +16,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 )
 
-// TestDrawThemeRow covers a cursor row filling the section's width in the selection colors,
-// with the theme's swatches on its own colors and the gaps between them on the row's colors,
-// and the Terminal theme's row, whose swatches sample the terminal's palette.
+// TestDrawThemeRow covers a cursor row filling the section's width in the selection colors. The
+// theme's swatches are on its own colors, and the gaps between them are on the row's colors. The
+// test also covers the Terminal theme's row, whose swatches sample the terminal's palette.
 func TestDrawThemeRow(t *testing.T) {
 	t.Parallel()
 

@@ -91,8 +91,8 @@ func soundCloudDetail(t *testing.T) *openPlaylist {
 }
 
 // TestDetailLoads covers the loader asking for the playlist's own Ref under the context it is
-// given, and land keeping only the answer for the open playlist in the latest generation, with
-// the entries, favorites and plays it carries.
+// given. land keeps only the answer for the open playlist in the latest generation, with the
+// entries, favorites and plays it carries.
 func TestDetailLoads(t *testing.T) {
 	t.Parallel()
 
@@ -150,9 +150,9 @@ func TestDetailLoads(t *testing.T) {
 	assert.Equal(t, uint64(3), s.list.Gen)
 }
 
-// TestDetailKeys covers the playlist detail's keys: enter plays the playlist from the cursor's
-// video, a adds the video and A the playlist, each as items queued from it, esc asks to go back,
-// the list keys move the cursor, and other keys are the caller's.
+// TestDetailKeys covers the playlist detail's keys. Enter plays the playlist from the cursor's
+// video. a adds the video and A the playlist, each as items queued from it. Esc asks to go back,
+// and the list keys move the cursor. Other keys are the caller's.
 func TestDetailKeys(t *testing.T) {
 	t.Parallel()
 
@@ -211,9 +211,9 @@ func TestDetailWaitsForTracks(t *testing.T) {
 	assert.Empty(t, s.trackQueue())
 }
 
-// TestOwnPlaylistPlay covers playing one of gofi's own playlists from its detail: enter plays the
+// TestOwnPlaylistPlay covers playing one of gofi's own playlists from its detail. Enter plays the
 // entries that can still play from the one under the cursor, or from the first after it that
-// can, an entry that cannot play is not added, and a adds one that can.
+// can. An entry that cannot play is not added, and a adds one that can.
 func TestOwnPlaylistPlay(t *testing.T) {
 	t.Parallel()
 
@@ -247,9 +247,9 @@ func TestOwnPlaylistPlay(t *testing.T) {
 	assert.Equal(t, 0, start, "an empty playlist plays nothing")
 }
 
-// TestFavoritesPlay covers playing Favorites from its detail: enter on a track plays its tracks
-// that can still play from it, a on a station adds nothing, a on a track adds it, and A adds every
-// track that can play, each naming Favorites as where it was queued from.
+// TestFavoritesPlay covers playing Favorites from its detail. Enter on a track plays its tracks
+// that can still play from it. a on a station adds nothing, and a on a track adds it. A adds
+// every track that can play. Each names Favorites as where it was queued from.
 func TestFavoritesPlay(t *testing.T) {
 	t.Parallel()
 

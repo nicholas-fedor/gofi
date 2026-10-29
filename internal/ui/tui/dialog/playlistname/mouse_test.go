@@ -9,8 +9,11 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-// TestDialogClick covers clicks on the controls: Cancel closes the dialog, a place past the
-// controls clicks nothing, the save saves, and the field takes the focus.
+// TestDialogClick covers clicks on the controls:
+//   - Cancel closes the dialog.
+//   - a place past the controls clicks nothing.
+//   - the save saves.
+//   - the field takes the focus.
 func TestDialogClick(t *testing.T) {
 	t.Parallel()
 

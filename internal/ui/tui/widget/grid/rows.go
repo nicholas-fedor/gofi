@@ -15,11 +15,9 @@ import (
 // Playlists view lists as one.
 type RowBuilder func(album *media.Album) table.Row
 
-// RowBuilder returns the table row of a loaded row of a listing: an album, or a playlist the.
-
-// Ends are the rows a listing shows where it holds no loaded row: the row while its first page
-// loads, the row of a listing that holds nothing, and the row after its last row, such as the row
-// that creates a playlist.
+// Ends are the rows a listing shows where it holds no loaded row. One shows while its first page
+// loads, and one shows in a listing that holds nothing. The last follows the listing's last row,
+// such as the row that creates a playlist.
 type Ends struct {
 	// Last is the row after the listing's last row, or nil for none.
 	Last *table.Row

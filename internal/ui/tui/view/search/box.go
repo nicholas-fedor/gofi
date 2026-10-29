@@ -30,8 +30,8 @@ type Box struct {
 const (
 	// glyphInputEdge marks the left edge of the search box while it is the search input.
 	glyphInputEdge = "▎"
-	// ShortPlaceholder is the hint in a search box too narrow for placeholder, such as the
-	// one a long breadcrumb pushes right.
+	// ShortPlaceholder is the hint in a search box too narrow for "Search artists, albums,
+	// tracks…", such as the one a long breadcrumb pushes right.
 	ShortPlaceholder = "Search…"
 	// placeholder is the hint in the empty search box.
 	placeholder = "Search artists, albums, tracks…"
@@ -47,10 +47,10 @@ const (
 
 // DrawBox draws the search box on the header row. Closed, it shows the slash and the
 // placeholder, cut short when the box is narrow. Open, it shows an edge in the accent color, the
-// slash, the query, the caret and, at its right, the scope, a find's kind and a menu arrow, the
-// scope cut short where the box is too narrow for them, so the kind shows whole. The end of a long
-// query stays next to the caret. The caret takes the accent color while the input has focus. A
-// click on the scope searches the next one.
+// slash, the query and the caret. At its right it shows the scope, a find's kind and a menu
+// arrow. The scope is cut short where the box is too narrow for them, so the kind shows whole.
+// The end of a long query stays next to the caret. The caret takes the accent color while the
+// input has focus. A click on the scope searches the next one.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -102,7 +102,8 @@ func DrawBox(cv *canvas.Canvas, col, end int, box *Box, pal *style.Palette) {
 //   - room: how many cells the hint may take.
 //
 // Returns:
-//   - string: placeholder when it fits, or else ShortPlaceholder, cut to room.
+//   - string: "Search artists, albums, tracks…" when it fits, or else ShortPlaceholder, cut to
+//     room.
 func placeholderFor(room int) string {
 	if canvas.Width(placeholder) <= room {
 		return placeholder

@@ -15,9 +15,12 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
 )
 
-// listGaps are the lines a paged column shows where it has no row of its own to show: the
-// loading note while nothing has loaded, the failure note in place of the first row that did not
-// load, and a dim ellipsis for each row still loading. A listing that holds nothing shows no line.
+// listGaps are the lines a paged column shows where it has no row of its own to show:
+//   - the loading note while nothing has loaded.
+//   - the failure note in place of the first row that did not load.
+//   - a dim ellipsis for each row still loading.
+//
+// A listing that holds nothing shows no line.
 var listGaps = list.Gaps[columnLine]{
 	Loading: gapLine(gapLoading),
 	Failed:  gapLine(gapFailed),
@@ -186,11 +189,11 @@ func gapLine(gap gapKind) columnLine {
 //
 // Parameters:
 //   - gap: the note.
-//   - loading: what loads in the line's column, such as loadingArtists.
+//   - loading: what loads in the line's column, such as " loading artists".
 //   - pal: the styles to draw with.
 //
 // Returns:
-//   - []style.Segment: the note, or nil for gapNone.
+//   - []style.Segment: the note, or nil for gapNone, a line that holds a row.
 func noteOf(gap gapKind, loading string, pal *style.Palette) []style.Segment {
 	switch gap {
 	case gapLoading:
@@ -216,8 +219,8 @@ func noteOf(gap gapKind, loading string, pal *style.Palette) []style.Segment {
 // cellStyle returns the style of a value of a line. The cursor row of the column in focus
 // takes the selection, with its name or title bold. The cursor row of a column left of the
 // focus keeps its colors on the alternate surface, with its name bold. A playing track takes
-// the playing color in its marker, number and title, with the title bold, and a row still
-// loading is dim. Years and lengths are muted away from the selection. The playing title and
+// the playing color in its marker, number and title, with the title bold. A row still loading
+// is dim. Years and lengths are muted away from the selection. The playing title and
 // the muted years and lengths match the Albums, Tracks, Queue and album detail boards, where
 // the Artists board draws a regular title and dim years and lengths.
 //

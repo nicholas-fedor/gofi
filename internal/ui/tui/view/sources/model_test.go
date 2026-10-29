@@ -21,7 +21,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/sourcecard"
 )
 
-// fakeLineup is a lineup that holds the sources in memory, counts them from maps and records
+// fakeLineup is a lineup that holds the sources in memory and counts them from maps. It records
 // the outcomes reported for them.
 type fakeLineup struct {
 	// reported holds the outcome last reported for each source, by key.
@@ -130,8 +130,8 @@ func newFakeLineup(list []sourcecard.Source) *fakeLineup {
 	return lineup
 }
 
-// newViewOf returns the Sources view of a fake lineup, whose calls go to admin and run at once
-// under the test's context, and whose failures go to log.
+// newViewOf returns the Sources view of a fake lineup. Its calls go to admin and run at once
+// under the test's context. Its failures go to log.
 func newViewOf(t *testing.T, lineup *fakeLineup, admin Admin, log *zerolog.Logger) *State {
 	t.Helper()
 
@@ -142,8 +142,8 @@ func newViewOf(t *testing.T, lineup *fakeLineup, admin Admin, log *zerolog.Logge
 }
 
 // newTestState returns the Sources view of list with a fake lineup that counts nothing and an
-// admin that answers nothing, whose calls run at once under the test's context, and the buffer
-// its failures are logged to.
+// admin that answers nothing. The view's calls run at once under the test's context. It also
+// returns the buffer the view's failures are logged to.
 func newTestState(t *testing.T, list []sourcecard.Source) (*State, *fakeLineup, *designtest.SourceAdmin, *bytes.Buffer) {
 	t.Helper()
 
@@ -157,7 +157,7 @@ func newTestState(t *testing.T, list []sourcecard.Source) (*State, *fakeLineup, 
 	return newViewOf(t, lineup, admin, &log), lineup, admin, &out
 }
 
-// testState returns the Sources view of list, as newTestState does, without its fakes, logging
+// testState returns the Sources view of list as newTestState does, without its fakes. It logs
 // nowhere.
 func testState(t *testing.T, list []sourcecard.Source) *State {
 	t.Helper()
@@ -192,9 +192,9 @@ func boardList(server *designtest.TestedServer) []sourcecard.Source {
 	}
 }
 
-// boardState returns the Sources view the board shows: the board's sources with their album
-// counts and the details the board's admin reads, the music folders being scanned and watched,
-// and Navidrome focused.
+// boardState returns the Sources view the board shows. It holds the board's sources with their
+// album counts and the details the board's admin reads. The music folders are being scanned and
+// watched, and Navidrome is focused.
 func boardState(t *testing.T) (*State, *fakeLineup) {
 	t.Helper()
 

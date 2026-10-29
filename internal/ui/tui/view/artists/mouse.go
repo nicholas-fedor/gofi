@@ -11,8 +11,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
 )
 
-// RowZone is a row of a column of the Artists view. A click selects it, a double-click acts on
-// it as enter does, and the wheel moves the cursor of its column.
+// RowZone is a row of a column of the Artists view. A click selects it and a double-click acts
+// on it as enter does. The wheel over it moves the cursor of its column.
 type RowZone struct {
 	// Pane is the row's column.
 	Pane Pane
@@ -20,9 +20,9 @@ type RowZone struct {
 	Index int
 }
 
-// Click acts on a click of one of the Artists view's zones: a row moves the focus to its
-// column and selects it, which lists what the row holds in the next column, as moving the
-// cursor there does.
+// Click acts on a click of one of the Artists view's zones. A row moves the focus to its column
+// and selects it. That lists what the row holds in the next column, as moving the cursor there
+// does.
 //
 // Parameters:
 //   - tag: the tag of the zone the click hit.
@@ -80,8 +80,8 @@ func (s *State) Scroll(tag any, key string) (tea.Cmd, bool) {
 	return s.move(key), true
 }
 
-// point moves the focus to a column and puts its cursor on a row that a click picked, then asks
-// for the pages the column may now show and picks the row, as move does.
+// point moves the focus to a column and puts its cursor on a row that a click picked. Then it
+// asks for the pages the column may now show and picks the row, as move does.
 //
 // Parameters:
 //   - pane: the column.

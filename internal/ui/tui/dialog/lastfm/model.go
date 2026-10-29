@@ -38,10 +38,11 @@ type Deps struct {
 // phase is where the Link Last.fm dialog's sign-in stands.
 type phase int
 
-// Dialog is the Link Last.fm dialog: the user's own API key and shared secret, masked,
-// then the page where the user allows gofi while the sign-in waits for it, and the account it
-// linked. The API account leaves its fields as the sign-in starts, and stays inside the link
-// until the sign-in is stored or the dialog closes. The wait stops when the dialog closes.
+// Dialog is the Link Last.fm dialog. It asks for the user's own API key and shared secret,
+// masked. Then it shows the page where the user allows gofi while the sign-in waits for it. Last,
+// it shows the account it linked. The API account leaves its fields as the sign-in starts. It
+// stays inside the link until the sign-in is stored or the dialog closes. The wait stops when the
+// dialog closes.
 //
 // A Dialog holds no lock, so only the update loop may use it. Its calls run outside the
 // loop and hand their outcome back as messages for land.
@@ -81,7 +82,7 @@ const (
 )
 
 // Controls of the Link Last.fm dialog's form, in focus order. While the sign-in waits, Copy
-// link and Cancel take focus, and once it is done, Done alone.
+// link and Cancel take focus. Once it is done, Done alone takes focus.
 const (
 	// keyControl is the API key field.
 	keyControl = iota
@@ -157,8 +158,8 @@ func New(deps Deps) *Dialog {
 	}
 }
 
-// Land takes in the outcome of the dialog's calls: the token, which then waits for the user,
-// and the account linked. An outcome the dialog no longer waits for is dropped, and so is a
+// Land takes in the outcome of the dialog's calls: the token and the account linked. The token
+// then waits for the user. An outcome the dialog no longer waits for is dropped, and so is a
 // wait it stopped itself.
 //
 // Parameters:
@@ -186,7 +187,7 @@ func (d *Dialog) Land(msg tea.Msg) (cmd tea.Cmd, closed, ok bool) {
 	}
 }
 
-// Release wipes the fields, stops the wait and drops the sign-in, as the dialog closes.
+// Release wipes the fields as the dialog closes. It also stops the wait and drops the sign-in.
 func (d *Dialog) Release() {
 	d.apiKey.Wipe()
 	d.secret.Wipe()

@@ -27,9 +27,11 @@ const (
 	retryKeyringNote = "gnome-keyring, KWallet or KeePassXC"
 )
 
-// WordsFor returns the dialog's words for an OS: the Secret Service and the keyrings that offer
-// it on Linux and the other Unix systems, as the board says, the Keychain on macOS, and the
-// Credential Manager on Windows.
+// WordsFor returns the dialog's words for an OS:
+//   - the Secret Service and the keyrings that offer it on Linux and the other Unix systems, as
+//     the board says.
+//   - the Keychain on macOS.
+//   - the Credential Manager on Windows.
 //
 // Parameters:
 //   - goos: the OS, as [runtime.GOOS] names it.

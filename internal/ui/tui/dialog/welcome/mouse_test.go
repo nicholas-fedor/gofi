@@ -9,8 +9,10 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-// TestWelcomeClick covers a click focusing a folder without pressing it, a click on a button
-// focusing and pressing it, and a click outside the focus order doing nothing.
+// TestWelcomeClick covers three clicks:
+//   - a click on a folder focuses it without pressing it.
+//   - a click on a button focuses and presses it.
+//   - a click outside the focus order does nothing.
 func TestWelcomeClick(t *testing.T) {
 	t.Parallel()
 

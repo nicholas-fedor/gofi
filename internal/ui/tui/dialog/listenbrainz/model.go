@@ -33,8 +33,9 @@ type Deps struct {
 	Run func(fn func(ctx context.Context) tea.Msg) tea.Cmd
 }
 
-// Dialog is the Link ListenBrainz dialog: the user token, masked, the outcome of the last link,
-// and the control in focus. The token stays in its field only until the link takes it.
+// Dialog is the Link ListenBrainz dialog. It holds the user token, masked, and the outcome of the
+// last link. It also holds the control in focus. The token stays in its field only until the
+// link takes it.
 //
 // A Dialog holds no lock, so only the update loop may use it. Its link runs outside the loop and
 // hands its outcome back as a message for Land.
@@ -53,8 +54,8 @@ type Dialog struct {
 	linking bool
 }
 
-// Controls of the Link ListenBrainz dialog, in focus order, which [Dialog.Click] and the
-// dialog's [dialog.ControlZone] tags count in.
+// Controls of the Link ListenBrainz dialog in focus order. [Dialog.Click] and the dialog's
+// [dialog.ControlZone] tags count in this order.
 const (
 	// TokenControl is the User token field.
 	TokenControl = iota
@@ -112,9 +113,9 @@ func (d *Dialog) Focus() int {
 	return d.focus.At
 }
 
-// Land takes in the outcome of the link: a linked service closes the dialog and the Settings
-// view reads the links again, and a failed link says why, a refused token in the dialog's own
-// words.
+// Land takes in the outcome of the link. A linked service closes the dialog, and the Settings
+// view reads the links again. A failed link says why. A refused token says so in the dialog's
+// own words.
 //
 // Parameters:
 //   - msg: the message.

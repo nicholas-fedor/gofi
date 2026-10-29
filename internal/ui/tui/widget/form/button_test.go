@@ -19,8 +19,8 @@ type buttonTag struct {
 	index int
 }
 
-// TestDrawButtons covers each kind of button's look, the focused one underlined, and a row of
-// buttons split between the left and the right of its place.
+// TestDrawButtons covers each kind of button's look, with the focused one underlined. It also
+// covers a row of buttons split between the left and the right of its place.
 func TestDrawButtons(t *testing.T) {
 	t.Parallel()
 

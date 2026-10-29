@@ -16,9 +16,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 )
 
-// TestQuitFilter covers what an attached TUI's quit stops: Q, shift+q and ctrl+c stop gofi
-// serve, q stops it only while ui.q says quit, a detach and any other way out stop nothing, and
-// a TUI that is gofi itself has nothing to stop. Every message but the quit passes untouched.
+// TestQuitFilter covers what an attached TUI's quit stops. Q, shift+q and ctrl+c stop gofi serve. q
+// stops it only while ui.q says quit. A detach and any other way out stop nothing. A TUI that is
+// gofi itself has nothing to stop. Every message but the quit passes untouched.
 func TestQuitFilter(t *testing.T) {
 	t.Parallel()
 
@@ -68,9 +68,9 @@ func TestQuitFilter(t *testing.T) {
 	}
 }
 
-// TestCloseQuitsHeld covers what q does once the TUI runs: ui.q is read as the TUI starts and
-// followed after each change of it, so the quit reads no database, and a store that cannot be
-// read by then still quits as ui.q said. A change to close takes it back.
+// TestCloseQuitsHeld covers what q does once the TUI runs. ui.q is read as the TUI starts and
+// followed after each change of it, so the quit reads no database. A store that cannot be read by
+// then still quits as ui.q said. A change to close takes it back.
 func TestCloseQuitsHeld(t *testing.T) {
 	t.Parallel()
 

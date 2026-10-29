@@ -20,7 +20,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
 )
 
-// radioRig is a 120x36 model with the mouse on, showing the Radio view's board stations, with a
+// radioRig is a 120x36 model with the mouse on, showing the Radio view's board stations. It has a
 // station editor, a directory and a noter that record what they are asked.
 type radioRig struct {
 	// m is the model.
@@ -65,8 +65,8 @@ func newRadioRig(t *testing.T) *radioRig {
 	return r
 }
 
-// radioRigModel builds the rig's model with radio's editor, directory and noter, sized to 120x36,
-// on the Radio view with the board's stations listed.
+// radioRigModel builds the rig's model with the editor, directory and noter in radioOpts. The model
+// is sized to 120x36 and shows the Radio view with the board's stations listed.
 //
 // Parameters:
 //   - t: the test.

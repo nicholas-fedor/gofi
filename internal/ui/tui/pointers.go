@@ -28,7 +28,7 @@ type pointerFuncs struct {
 	scroll func(tag any, key string) (tea.Cmd, bool)
 }
 
-// The tab views take keys and the pointer, the search view and the parts the pointer alone.
+// The tab views take keys and the pointer. The search view and the parts take the pointer alone.
 var (
 	_ tuiview.View    = (*artists.State)(nil)
 	_ tuiview.View    = (*albumsview.State)(nil)
@@ -78,10 +78,10 @@ func (p pointerFuncs) Scroll(tag any, key string) (tea.Cmd, bool) {
 	return p.scroll(tag, key)
 }
 
-// pointers returns the views the pointer acts on, in the order a click, a double-click or a step
-// of the wheel is offered to them. The order matters where two views draw zones of one type,
-// such as the cards of the Albums and Playlists views, so a view that takes such a zone only
-// while it shows comes after the one that always takes it.
+// pointers returns the views the pointer acts on, in the order a click, a double-click or a step of
+// the wheel is offered to them. The order matters where two views draw zones of one type, such as
+// the cards of the Albums and Playlists views. A view that takes such a zone only while it shows
+// comes after the one that always takes it.
 //
 // Returns:
 //   - []tuiview.Pointer: the views.

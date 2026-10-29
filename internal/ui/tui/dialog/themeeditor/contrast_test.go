@@ -14,9 +14,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
-// TestThemeEditorContrast covers the status lines of the contrast check: readable, hard to read
-// with the pair below the policy and the × on the token drawn in it, and a refused save showing
-// in place of the check until the next edit.
+// TestThemeEditorContrast covers the status lines of the contrast check:
+//   - readable.
+//   - hard to read, with the pair below the policy and the × on the token drawn in it.
+//   - a refused save showing in place of the check until the next edit.
 func TestThemeEditorContrast(t *testing.T) {
 	t.Parallel()
 

@@ -30,7 +30,7 @@ func boardJellyfin() *signindialog.Source {
 }
 
 // land hands the dialog the message a command delivers, failing the test when it is not the
-// dialog's, and returns the command and whether the dialog closed.
+// dialog's. It returns the command and whether the dialog closed.
 func land(t *testing.T, d *Dialog, cmd tea.Cmd) (tea.Cmd, bool) {
 	t.Helper()
 
@@ -42,9 +42,9 @@ func land(t *testing.T, d *Dialog, cmd tea.Cmd) (tea.Cmd, bool) {
 	return next, closed
 }
 
-// TestQuickConnect covers adding a Jellyfin server with Quick Connect: the address's enter starts
-// the sign-in, whose code shows while it waits, the approval adds the server and closes the
-// dialog, and a refused add says why.
+// TestQuickConnect covers adding a Jellyfin server with Quick Connect. The address's enter starts
+// the sign-in, whose code shows while it waits. The approval adds the server and closes the
+// dialog. A refused add says why.
 func TestQuickConnect(t *testing.T) {
 	t.Parallel()
 
@@ -110,8 +110,8 @@ func TestQuickConnectStops(t *testing.T) {
 	assert.Empty(t, d.code)
 }
 
-// TestSwitchMethod covers Use password and Quick Connect: the password method shows the user and
-// the password with the focus on the user, adds with them, and switching back wipes the password.
+// TestSwitchMethod covers Use password and Quick Connect. The password method shows the user and
+// the password with the focus on the user, and adds with them. Switching back wipes the password.
 func TestSwitchMethod(t *testing.T) {
 	t.Parallel()
 
@@ -141,8 +141,8 @@ func TestSwitchMethod(t *testing.T) {
 	assert.True(t, d.input(signin.FieldPassword).Empty(), "Quick Connect asks no password")
 }
 
-// TestJellyfinEdit covers editing a Jellyfin server: Save keeps the token and refuses a new user
-// without a new sign-in, a password signs in again as its user, and Quick Connect signs in again
+// TestJellyfinEdit covers editing a Jellyfin server. Save keeps the token and refuses a new user
+// without a new sign-in. A password signs in again as its user. Quick Connect signs in again
 // before the edit.
 func TestJellyfinEdit(t *testing.T) {
 	t.Parallel()

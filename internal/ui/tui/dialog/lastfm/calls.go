@@ -16,8 +16,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
-// linked takes in the end of the wait: the account linked shows with Done, and a failure says
-// why, unless the dialog stopped the wait itself.
+// linked takes in the end of the wait. The account linked shows with Done. A failure says why,
+// unless the dialog stopped the wait itself.
 //
 // Parameters:
 //   - msg: the outcome.
@@ -86,9 +86,9 @@ func (d *Dialog) start() tea.Cmd {
 	})
 }
 
-// started takes in the token Last.fm gave: the page where the user allows gofi shows, and the
-// wait runs under a context of its own that the dialog cancels when it closes. A refused API
-// account goes back to the form, whose fields are empty again, to say why.
+// started takes in the token Last.fm gave. The page where the user allows gofi shows. The wait
+// runs under a context of its own that the dialog cancels when it closes. A refused API account
+// goes back to the form to say why, and the form's fields are empty again.
 //
 // Parameters:
 //   - msg: the outcome of the start.

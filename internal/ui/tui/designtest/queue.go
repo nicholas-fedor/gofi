@@ -41,9 +41,9 @@ const (
 // QueueFavorites names the entries the Queue board marks as favorites.
 var QueueFavorites = []string{"Black Milk", "Glory Box", "Kelly Watch the Stars"}
 
-// QueueState returns the playback state the Queue board shows: eleven Mezzanine tracks, three
-// from Dummy and four from Moon Safari, all from the Navidrome server the Now playing panel
-// names, with Dissolved Girl playing and repeat all on.
+// QueueState returns the playback state the Queue board shows. It holds eleven Mezzanine tracks,
+// three from Dummy and four from Moon Safari. All come from the Navidrome server the Now playing
+// panel names. Dissolved Girl is playing and repeat all is on.
 //
 // Returns:
 //   - playback.State: the state.

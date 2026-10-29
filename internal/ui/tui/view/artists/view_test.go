@@ -101,8 +101,8 @@ func boardMenus(pal *style.Palette) []style.Segment {
 	}
 }
 
-// artistsCanvas draws the Artists panel at the size of the full layout's main panel at 120x36,
-// at the canvas origin, with the board's source picker and no favorites.
+// artistsCanvas draws the Artists panel at the canvas origin, at the size of the full layout's
+// main panel at 120x36. It draws the board's source picker and no favorites.
 //
 // Parameters:
 //   - t: the test.
@@ -117,7 +117,7 @@ func artistsCanvas(t *testing.T, s *State, st *playback.State) *canvas.Canvas {
 	return artistsCanvasWith(t, s, st, noFavorites{})
 }
 
-// artistsCanvasWith draws the Artists panel alone, as artistsCanvas does, with favs marking the
+// artistsCanvasWith draws the Artists panel alone as artistsCanvas does, with favs marking the
 // favorites.
 func artistsCanvasWith(t *testing.T, s *State, st *playback.State, favs Favorites) *canvas.Canvas {
 	t.Helper()
@@ -186,11 +186,13 @@ func TestDrawArtistsMatchesBoard(t *testing.T) {
 	}
 }
 
-// TestDrawArtistsStyles covers the colors of the columns: the column in focus with the accent
-// header and rule and the selection on its cursor row, the column left of it with its cursor
-// row on the alternate surface, and the playing track in the playing color, as the board shows
-// them. Years and lengths are muted and the playing title bold, as the Albums, Tracks, Queue and
-// album detail boards show them, where the Artists board draws them dim and regular.
+// TestDrawArtistsStyles covers the colors of the columns, as the board shows them:
+//   - the column in focus has the accent header and rule and the selection on its cursor row.
+//   - the column left of it has its cursor row on the alternate surface.
+//   - the playing track is in the playing color.
+//
+// Years and lengths are muted and the playing title bold, as the Albums, Tracks, Queue and
+// album detail boards show them. The Artists board draws them dim and regular.
 func TestDrawArtistsStyles(t *testing.T) {
 	t.Parallel()
 
@@ -246,9 +248,8 @@ func TestDrawArtistsStyles(t *testing.T) {
 	}
 }
 
-// TestDrawArtistsFocus covers the selection following the focus into the Tracks column, with
-// the Albums column becoming part of the way to it, and the columns right of the focus showing
-// no cursor.
+// TestDrawArtistsFocus covers the selection following the focus into the Tracks column. The
+// Albums column becomes part of the way to it. The columns right of the focus show no cursor.
 func TestDrawArtistsFocus(t *testing.T) {
 	t.Parallel()
 
@@ -341,7 +342,7 @@ func TestArtistsPanes(t *testing.T) {
 }
 
 // TestArtistsTrackLine covers a track's line showing the number it is given and leaving out an
-// unknown length, and marking only the track whose source and Ref the current item has.
+// unknown length. Only the track whose source and Ref the current item has is marked.
 func TestArtistsTrackLine(t *testing.T) {
 	t.Parallel()
 
@@ -363,9 +364,9 @@ func TestArtistsTrackLine(t *testing.T) {
 	assert.False(t, line.playing, "an item without a Ref marks no track")
 }
 
-// TestArtistsTracksDiscNumbers covers the Tracks column of an album of several discs: each track
-// shows the number the album detail gives it, such as 2-3, in a number column wide enough for
-// them, with the titles moved right to make room.
+// TestArtistsTracksDiscNumbers covers the Tracks column of an album of several discs. Each track
+// shows the number the album detail gives it, such as 2-3. The number column is wide enough for
+// them, and the titles move right to make room.
 func TestArtistsTracksDiscNumbers(t *testing.T) {
 	t.Parallel()
 

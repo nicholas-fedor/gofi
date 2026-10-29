@@ -69,9 +69,10 @@ func seedCanvas(rows []string, box layout.Rect, pal *style.Palette) *canvas.Canv
 	return cv
 }
 
-// TestHelpGroups covers the table of key descriptions: every group and entry says something,
-// no key press is described twice, and the entries built from the key handling's own values read
-// as the board shows them.
+// TestHelpGroups covers the table of key descriptions:
+//   - every group and entry says something.
+//   - no key press is described twice.
+//   - the entries built from the key handling's own values read as the board shows them.
 func TestHelpGroups(t *testing.T) {
 	t.Parallel()
 
@@ -101,9 +102,9 @@ func TestHelpGroups(t *testing.T) {
 	assert.Equal(t, "seek ±5 s", groups[1].Entries[2].Text, "the seek step")
 }
 
-// TestViewHelp covers the group named after the open view: SOURCES on the Sources view with its
-// keys, which ? lists after the global table, and none on a view without keys the help names or while
-// the Settings, Now playing or Search view covers the Sources view.
+// TestViewHelp covers the group named after the open view. The Sources view shows SOURCES with its
+// keys, which ? lists after the global table. A view without keys the help names shows none. None
+// shows either while the Settings, Now playing or Search view covers the Sources view.
 func TestViewHelp(t *testing.T) {
 	t.Parallel()
 
@@ -131,9 +132,9 @@ func TestViewHelp(t *testing.T) {
 	assert.Len(t, helpGroups(&vw), 4, "the Sources view's group follows the global table")
 }
 
-// TestDrawHelpBoard covers the overlay at 120x36: centered above the player, every cell of its
-// region matches the board, and the screen around it keeps its characters, which the board
-// shows dimmed.
+// TestDrawHelpBoard covers the overlay at 120x36, centered above the player. Every cell of its
+// region matches the board. The screen around it keeps its characters, which the board shows
+// dimmed.
 func TestDrawHelpBoard(t *testing.T) {
 	t.Parallel()
 
@@ -208,10 +209,10 @@ func TestDrawHelpStyles(t *testing.T) {
 	}
 }
 
-// TestDrawHelpCompact covers the overlay at 80x24, inside the compact layout's main panel: the
-// board's three columns are too wide, so they pack closer, with a single cell between them, the
-// close hint takes a line of its own under the mouse line, and the panel, too short for the
-// whole box, leaves out the blank rows above the footer and below the top border, so every key
+// TestDrawHelpCompact covers the overlay at 80x24, inside the compact layout's main panel. The
+// board's three columns are too wide, so they pack closer, with a single cell between them. The
+// close hint takes a line of its own under the mouse line. The panel is too short for the whole
+// box. So it leaves out the blank rows above the footer and below the top border, and every key
 // shows.
 func TestDrawHelpCompact(t *testing.T) {
 	t.Parallel()

@@ -11,9 +11,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
-// Dialog is the No keyring available dialog. It shows when a flow needs the secrets store and
-// the OS keyring cannot be reached, in place of the flow, and credentials never fall back to
-// plaintext: the user picks the encrypted secrets file, unlocks a keyring and tries again, or
+// Dialog is the No keyring available dialog. It shows in place of a flow when the flow needs the
+// secrets store and the OS keyring cannot be reached. Credentials never fall back to plaintext.
+// The user picks the encrypted secrets file, or unlocks a keyring and tries again. Or the user
 // skips the flow, which leaves the server disconnected. F is the TUI's flow, which the dialog
 // hands back with the choice.
 //
@@ -31,8 +31,8 @@ type Dialog[F any] struct {
 	choice int
 }
 
-// Controls of the No keyring available dialog, in focus order, which [Dialog.Click] and the
-// dialog's [dialog.ControlZone] tags count in. The choices come first.
+// Controls of the No keyring available dialog in focus order. [Dialog.Click] and the dialog's
+// [dialog.ControlZone] tags count in this order. The choices come first.
 const (
 	// FileControl picks the encrypted secrets file.
 	FileControl = 0
@@ -76,8 +76,8 @@ var (
 	_ dialog.GapLister = (*Dialog[any])(nil)
 )
 
-// New returns the dialog for a flow, with the focus on its choice and the OS's words for its
-// keyring, the first of which says no keyring answers.
+// New returns the dialog for a flow, with the focus on its choice. It holds the OS's words for
+// its keyring, the first of which says no keyring answers.
 //
 // Parameters:
 //   - flow: the flow that opens once credentials have somewhere to go.

@@ -40,9 +40,11 @@ func TestFormGaps(t *testing.T) {
 	assert.Equal(t, []int{13, 1, 12, 15}, Gaps(3))
 }
 
-// TestDraw covers a form's fields below their labels, the one in focus with its caret and line,
-// the status line under the fields, and the buttons on the row below, each field taking the
-// clicks on its label and its fill.
+// TestDraw covers a form:
+//   - its fields below their labels, the one in focus with its caret and line.
+//   - the status line under the fields.
+//   - the buttons on the row below.
+//   - each field taking the clicks on its label and its fill.
 func TestDraw(t *testing.T) {
 	t.Parallel()
 
@@ -76,8 +78,8 @@ func TestDraw(t *testing.T) {
 	assert.Equal(t, fieldTag{index: 1}, fill.Tag, "a click on the fill focuses the field")
 }
 
-// TestDrawLabeledField covers a field drawn at any place with its label on the row above, the
-// label and the fill each taking clicks, and a field without a tag taking none.
+// TestDrawLabeledField covers a field drawn at any place with its label on the row above. The
+// label and the fill each take clicks, and a field without a tag takes none.
 func TestDrawLabeledField(t *testing.T) {
 	t.Parallel()
 

@@ -62,7 +62,7 @@ func (s *State) Update(msg tea.Msg) (tea.Cmd, bool) {
 	return nil, true
 }
 
-// land takes in the stations, or why they could not be loaded, and keeps the cursor on the
+// land takes in the stations, or why they could not be loaded. It keeps the cursor on the
 // station it was on, or on a station when that one is gone.
 //
 // Parameters:

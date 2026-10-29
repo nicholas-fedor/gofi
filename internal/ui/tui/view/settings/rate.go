@@ -10,8 +10,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
 )
 
-// rateMenu returns the Sample rate menu, Auto and then each rate the setting offers, with the
-// cursor on the one it holds.
+// rateMenu returns the Sample rate menu: Auto and then each rate the setting offers. The cursor
+// is on the one the setting holds.
 //
 // Returns:
 //   - *pickerMenu: the menu.
@@ -39,8 +39,8 @@ func (s *State) rateMenu() *pickerMenu {
 	}
 }
 
-// ratePickerValue returns the Sample rate row's picker, as wide as the rate it shows, with its
-// menu while open.
+// ratePickerValue returns the Sample rate row's picker, as wide as the rate it shows. The picker
+// carries its menu while open.
 //
 // Returns:
 //   - paneValue: the value.

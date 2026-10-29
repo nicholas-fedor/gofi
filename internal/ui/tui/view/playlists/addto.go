@@ -155,10 +155,10 @@ func (a *AddTo) Cursor() int {
 	return a.cursor
 }
 
-// Key handles a key press while the menu is open. The movement keys move the cursor, enter adds
-// to the playlist under it, or asks for the New playlist dialog, which adds to the playlist it
-// creates, and esc or the menu's key closes it. The quit keys still quit, and every other key
-// does nothing until the menu closes.
+// Key handles a key press while the menu is open. The movement keys move the cursor. Enter adds
+// to the playlist under it. On the row that creates a playlist, enter asks for the New playlist
+// dialog, which adds to the playlist it creates. Esc or the menu's key closes the menu. The quit
+// keys still quit, and every other key does nothing until the menu closes.
 //
 // Parameters:
 //   - key: the key press.

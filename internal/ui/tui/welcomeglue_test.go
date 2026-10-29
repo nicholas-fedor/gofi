@@ -21,8 +21,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 )
 
-// TestWelcomeShows covers the first run showing in place of the open tab: the breadcrumb names
-// it, the sidebar lists no source, and Init counts its folder's audio files.
+// TestWelcomeShows covers the first run showing in place of the open tab. The breadcrumb names it,
+// and the sidebar lists no source. Init counts its folder's audio files.
 func TestWelcomeShows(t *testing.T) {
 	t.Parallel()
 
@@ -38,8 +38,8 @@ func TestWelcomeShows(t *testing.T) {
 	assert.Equal(t, []string{caption.FirstRunLabel}, crumbsOf(&rig.model.view))
 }
 
-// TestWelcomeHidden covers the first run not showing when the options do not ask for it, or
-// when the model has nothing to keep what it picks with, and Init then counting nothing.
+// TestWelcomeHidden covers the first run not showing when the options do not ask for it, or when
+// the model has nothing to keep what it picks with. Init then counts nothing.
 func TestWelcomeHidden(t *testing.T) {
 	t.Parallel()
 
@@ -52,9 +52,9 @@ func TestWelcomeHidden(t *testing.T) {
 	assert.Nil(t, rig.model.view.welcome)
 }
 
-// TestWelcomeOpensDialogs covers the Navidrome button opening the Add Navidrome / Subsonic
-// dialog over the first run, a server added through it showing in the sidebar in place of none
-// yet, and the Radio button's Add station dialog adding a station, which loads the stations.
+// TestWelcomeOpensDialogs covers the Navidrome button opening the Add Navidrome / Subsonic dialog
+// over the first run. A server added through it shows in the sidebar in place of none yet. The
+// Radio button's Add station dialog adds a station, which loads the stations.
 func TestWelcomeOpensDialogs(t *testing.T) {
 	t.Parallel()
 
@@ -112,9 +112,8 @@ func TestWelcomeOpensSignIns(t *testing.T) {
 	assert.NotNil(t, rig.model.view.welcome, "the dialog shows over the first run")
 }
 
-// TestWelcomeStartScans covers Start closing the first run, keeping its folder and scanning it,
-// and the local files, which are active, listing again with what the scan found. A failed scan
-// is logged.
+// TestWelcomeStartScans covers Start closing the first run, keeping its folder and scanning it. The
+// local files, which are active, list again with what the scan found. A failed scan is logged.
 func TestWelcomeStartScans(t *testing.T) {
 	t.Parallel()
 
@@ -195,9 +194,9 @@ func focusWelcome(t *testing.T, w *welcomedialog.Dialog, control welcomedialog.C
 	require.Failf(t, "no such control", "%d", control)
 }
 
-// TestWelcomeKeeps covers what the first run keeps through the model: the dismissal in
-// ui.first_run, a failed write of it wrapped with the setting's name, the picked theme, and the
-// folders, which are then scanned, or not when they cannot be kept.
+// TestWelcomeKeeps covers what the first run keeps through the model. It keeps the dismissal in
+// ui.first_run, and a failed write of it is wrapped with the setting's name. It keeps the picked
+// theme. It keeps the folders, which are then scanned, or not when they cannot be kept.
 func TestWelcomeKeeps(t *testing.T) {
 	t.Parallel()
 
@@ -233,8 +232,7 @@ func TestWelcomeKeeps(t *testing.T) {
 	require.ErrorContains(t, dismissed.err, "set ui.first_run: ")
 }
 
-// runBatch runs a command and the commands of the batches it returns, and returns what they
-// deliver.
+// runBatch runs a command and the commands of the batches it returns. It returns what they deliver.
 func runBatch(t *testing.T, cmd tea.Cmd) []tea.Msg {
 	t.Helper()
 

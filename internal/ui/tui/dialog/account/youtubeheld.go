@@ -42,10 +42,10 @@ func (f *youTubeForm) Held() any {
 
 // Restore fills the form with what it held before it handed over to the secrets store. A form
 // that was signing in to Google has its Google account row checked. An add also gets back the
-// Browser cookies row checked or not, its browser and profile, which the browsers found later
-// keep, and the client ID, and asks for the client secret again in its field, which takes the
-// focus. An edit starts again from the source, with the focus in the Client ID field when it was
-// signing in to Google.
+// Browser cookies row checked or not, its browser and profile, and the client ID. The browsers
+// found later keep that browser and profile. The add asks for the client secret again in its
+// field, which takes the focus. An edit starts again from the source, with the focus in the
+// Client ID field when it was signing in to Google.
 //
 // Parameters:
 //   - held: what the form held, as Held returned it.

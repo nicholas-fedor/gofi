@@ -21,7 +21,7 @@ func (d *Dialog) dismiss() tea.Cmd {
 	return d.deps.Dismiss()
 }
 
-// skip closes the dialog keeping nothing it picked: the screen goes back to the theme it
+// skip closes the dialog and keeps nothing it picked. The screen goes back to the theme it
 // showed, and the count in flight stops. The first run shows no more.
 //
 // Returns:
@@ -37,8 +37,8 @@ func (d *Dialog) skip() tea.Cmd {
 // count in flight stops, and the first run shows no more.
 //
 // Returns:
-//   - tea.Cmd: the commands that record the first run dismissed, keep the folders and scan them,
-//     and keep the theme.
+//   - tea.Cmd: the commands that record the first run dismissed and keep the theme, and the one
+//     that keeps the folders and scans them.
 func (d *Dialog) start() tea.Cmd {
 	d.stopCount()
 

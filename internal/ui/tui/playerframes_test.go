@@ -38,8 +38,8 @@ func line(t *testing.T, st *playback.State, y int) string {
 	return renderRows(t, 37, 7, st)[y]
 }
 
-// TestPlayerStates covers the 37x7 player for paused playback, for repeat one with shuffle
-// and full volume, and with nothing playing.
+// TestPlayerStates covers the 37x7 player for paused playback and for repeat one with shuffle and
+// full volume. It also covers the player with nothing playing.
 func TestPlayerStates(t *testing.T) {
 	t.Parallel()
 
@@ -176,8 +176,8 @@ func volumePlace(t *testing.T, rows []string, volume float64) string {
 	return "nowhere"
 }
 
-// TestIdleHintReadsWhole covers the idle hint at the players whose album row is too short for
-// it: it flows from the artist's row on to the album's and reads whole, while a player with room
+// TestIdleHintReadsWhole covers the idle hint at the players whose album row is too short for it.
+// There the hint flows from the artist's row on to the album's and reads whole. A player with room
 // keeps it on the album's row alone.
 func TestIdleHintReadsWhole(t *testing.T) {
 	t.Parallel()
@@ -241,9 +241,9 @@ func TestQueueAreaRightEdge(t *testing.T) {
 	assert.Equal(t, "6:05   ", got[18][len(got[18])-7:])
 }
 
-// TestLiveEntryLength covers a radio station queued after the current track: the mini player's
-// up next list, the Up next panel and the Queue view read live in place of its length, in the
-// text-dim lengths are drawn in, and leave it out of the minutes.
+// TestLiveEntryLength covers a radio station queued after the current track. The mini player's up
+// next list, the Up next panel and the Queue view read live in place of its length, in the text-dim
+// lengths are drawn in. They leave the station out of the minutes.
 func TestLiveEntryLength(t *testing.T) {
 	t.Parallel()
 
@@ -270,10 +270,10 @@ func TestLiveEntryLength(t *testing.T) {
 	assert.Regexp(t, `Dead Air +live`, frame)
 }
 
-// TestLoadingPlayerSizes covers the player while the current track opens, at every player size:
-// the loading mark takes the elapsed time's place, with the bar after it, or alone left of the
-// controls of the lowest player, where only the mark fits. A station that opens shows the mark
-// in its LIVE row.
+// TestLoadingPlayerSizes covers the player while the current track opens, at every player size. The
+// loading mark takes the elapsed time's place, with the bar after it. The lowest player has room
+// only for the mark, alone left of its controls. A station that opens shows the mark in its LIVE
+// row.
 func TestLoadingPlayerSizes(t *testing.T) {
 	t.Parallel()
 

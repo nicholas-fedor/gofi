@@ -20,8 +20,8 @@ import (
 )
 
 // TestLoadEntries covers loading every entry of one of gofi's own playlists for its detail, one
-// track per entry, and the failures: a Ref that names no playlist, and a playlist the library
-// does not hold.
+// track per entry. It covers the failures: a Ref that names no playlist, and a playlist the
+// library does not hold.
 func TestLoadEntries(t *testing.T) {
 	t.Parallel()
 
@@ -54,9 +54,9 @@ func TestLoadEntries(t *testing.T) {
 	assert.Nil(t, msg.tracks)
 }
 
-// TestEntryOrigins covers the source each entry of a gofi playlist names: its source's name as
-// the sidebar lists it, or why it cannot play, source removed or missing, and nothing for an
-// availability gofi does not know.
+// TestEntryOrigins covers the source each entry of a gofi playlist names. An entry names its
+// source's name as the sidebar lists it, or why it cannot play: source removed or missing. It
+// names nothing for an availability gofi does not know.
 func TestEntryOrigins(t *testing.T) {
 	t.Parallel()
 
@@ -74,8 +74,9 @@ func TestEntryOrigins(t *testing.T) {
 	assert.Empty(t, originName(availability.Availability(9), source.LocalKey, nil))
 }
 
-// TestEntryQueueFrom covers the queue items of a gofi playlist's entries that can still play,
-// from the one at an entry or the first after it that can, or past the end when none can.
+// TestEntryQueueFrom covers the queue items of a gofi playlist's entries that can still play.
+// They start from the one at an entry or the first after it that can, or past the end when none
+// can.
 func TestEntryQueueFrom(t *testing.T) {
 	t.Parallel()
 

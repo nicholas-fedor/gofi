@@ -14,9 +14,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 )
 
-// TestKeptRows covers the rows a dialog keeps in a short area: every row while it fits, then all
-// but its gaps in their order, never its borders and each gap once, and then all but its lowest
-// rows above the bottom border.
+// TestKeptRows covers the rows a dialog keeps in a short area:
+//   - every row while it fits.
+//   - then all but its gaps in their order, never its borders and each gap once.
+//   - then all but its lowest rows above the bottom border.
 func TestKeptRows(t *testing.T) {
 	t.Parallel()
 
@@ -51,8 +52,8 @@ func TestKeptRows(t *testing.T) {
 	}
 }
 
-// TestDrawFittedFits covers a dialog that fits its area drawing in its middle, whole, and drawing
-// over itself on its box.
+// TestDrawFittedFits covers a dialog that fits its area. It draws whole in the area's middle and
+// draws over itself on its box.
 func TestDrawFittedFits(t *testing.T) {
 	t.Parallel()
 
@@ -69,8 +70,8 @@ func TestDrawFittedFits(t *testing.T) {
 	assert.Equal(t, layout.Rect{Col: 2, Row: 1, Width: 8, Height: 6}, *shown.over)
 }
 
-// TestDrawFittedDropsGaps covers a dialog taller than its area losing its gaps first and then
-// its lowest rows above the bottom border, keeping to the area, and drawing over the box as it
+// TestDrawFittedDropsGaps covers a dialog taller than its area. It loses its gaps first and then
+// its lowest rows above the bottom border. It keeps to the area and draws over the box as it
 // shows.
 func TestDrawFittedDropsGaps(t *testing.T) {
 	t.Parallel()

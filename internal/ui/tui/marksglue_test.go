@@ -18,9 +18,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 )
 
-// TestLoadMarks covers the marks following what the views hold: the Albums tab's favorite album
-// and the current item, a favorite, are marked once the favorites answer, in the list and after
-// the player's title, and a change to the favorites made by a command marks them again.
+// TestLoadMarks covers the marks following what the views hold. The Albums tab's favorite album and
+// the current item, a favorite, are marked once the favorites answer, in the list and after the
+// player's title. A change to the favorites made by a command marks them again.
 func TestLoadMarks(t *testing.T) {
 	t.Parallel()
 
@@ -53,9 +53,9 @@ func TestLoadMarks(t *testing.T) {
 	assert.NotContains(t, splitFrame(r.m)[fullTop+4], "* "+album.Title)
 }
 
-// TestLoadMarksWithout covers a model whose gofi keeps no favorites, which asks nothing, and the
-// current item of a source the favorites keep nothing of, such as a stream of no station, which
-// is no favorite.
+// TestLoadMarksWithout covers a model whose gofi keeps no favorites, which asks nothing. It also
+// covers the current item of a source the favorites keep nothing of, such as a stream of no
+// station, which is no favorite.
 func TestLoadMarksWithout(t *testing.T) {
 	t.Parallel()
 
@@ -102,8 +102,9 @@ func TestPlaylistDetailMarkKeys(t *testing.T) {
 	assert.Contains(t, m.wantedMarks(), video)
 }
 
-// TestQueueKeys covers the keys the Queue view asks about while it shows: its tracks, and its
-// streams apart, whose stations the marks find, and nothing while another view shows.
+// TestQueueKeys covers the keys the Queue view asks about while it shows. It asks about its tracks,
+// and about its streams apart, whose stations the marks find. It asks nothing while another view
+// shows.
 func TestQueueKeys(t *testing.T) {
 	t.Parallel()
 

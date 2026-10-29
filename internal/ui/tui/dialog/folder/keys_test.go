@@ -11,8 +11,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 )
 
-// TestDialogKey covers the focus keys, esc and Cancel closing the dialog, and a paste reaching
-// the path only while it has focus.
+// TestDialogKey covers the focus keys and esc and Cancel closing the dialog. It also covers a
+// paste reaching the path only while it has focus.
 func TestDialogKey(t *testing.T) {
 	t.Parallel()
 

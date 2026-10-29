@@ -28,25 +28,36 @@ import (
 )
 
 // designView returns the TUI state each design board shows, chosen by its file name. Every board
-// lists the sources of the source menu boards, with the local files active and their album
-// orders offered. The Albums boards at 80x24 list the local files, with or without the source
-// or sort menu open, one artist's local albums, or a Navidrome server in each loading and failure
-// state. The Albums boards of the full layout list the local files, with or without the source
-// menu open, or Navidrome's albums with the sort menu open, and the added times count from
-// designtest.BoardNow. The Search boards show the search for "boards", of every source or of Navidrome
-// alone. The Queue board shows its queue with the cursor on Black
-// Milk, the Sources board the cards of its sources, and the album detail board Mezzanine's
-// tracks. The help overlay board shows the overlay over the Albums board, and the grid board
-// the Albums board's albums as cards, with Jellyfin offline. The Artists board shows Massive
-// Attack's albums with Mezzanine in focus, and the Tracks board the local files' tracks with
-// the cursor on Reckoner. The Radio board lists its stations with NTS Radio 1 under the cursor.
-// The add source menu, find and sidebar focus boards show what featureBoard sets up, the YouTube
-// boards what youtubeBoard sets up, the Navidrome Playlists board and the two-disc album board
-// what playlistsBoard sets up, the boards that mark favorites what favoritesBoard sets up, and
-// the boards of gofi's own lists what ownBoard sets up, and the theme editor boards what
-// themeEditorBoard sets up, and the boards that edit sources and pick a browser what editBoard
-// sets up. Every board offers Favorites only in its
-// sort menu. The other boards show no albums.
+// lists the sources of the source menu boards, with the local files active and their album orders
+// offered. Every board offers Favorites only in its sort menu.
+//
+// The boards it sets up itself show these:
+//   - the Albums boards at 80x24 list the local files, with or without the source or sort menu
+//     open. Others list one artist's local albums, or a Navidrome server in each loading and
+//     failure state.
+//   - the Albums boards of the full layout list the local files, with or without the source menu
+//     open, or Navidrome's albums with the sort menu open. The added times count from
+//     designtest.BoardNow.
+//   - the Search boards show the search for "boards", of every source or of Navidrome alone.
+//   - the Queue board shows its queue with the cursor on Black Milk.
+//   - the Sources board shows the cards of its sources.
+//   - the album detail board shows Mezzanine's tracks.
+//   - the help overlay board shows the overlay over the Albums board.
+//   - the grid board shows the Albums board's albums as cards, with Jellyfin offline.
+//   - the Artists board shows Massive Attack's albums with Mezzanine in focus.
+//   - the Tracks board shows the local files' tracks with the cursor on Reckoner.
+//   - the Radio board lists its stations with NTS Radio 1 under the cursor.
+//
+// Other helpers set up the rest:
+//   - featureBoard: the add source menu, find and sidebar focus boards.
+//   - youtubeBoard: the YouTube boards.
+//   - playlistsBoard: the Navidrome Playlists board and the two-disc album board.
+//   - favoritesBoard: the boards that mark favorites.
+//   - ownBoard: the boards of gofi's own lists.
+//   - themeEditorBoard: the theme editor boards.
+//   - editBoard: the boards that edit sources and pick a browser.
+//
+// The other boards show no albums.
 func designView(t *testing.T, file string) view {
 	t.Helper()
 
@@ -191,9 +202,9 @@ func designView(t *testing.T, file string) view {
 }
 
 // sortMenuBoard sets up the TUI state of the sort menu boards, which open the menu on recently
-// added with Moon Safari, the third album, highlighted. The 80x24 board lists the local files'
-// four orders. The 120x36 board lists Navidrome's albums and its six orders, so its count reads
-// Navidrome's and the playing album, which plays from the local files, shows no marker.
+// added with Moon Safari, the third album, highlighted. The 80x24 board lists the local files' four
+// orders. The 120x36 board lists Navidrome's albums and its six orders, so its count reads
+// Navidrome's. The playing album plays from the local files, so it shows no marker there.
 //
 // Parameters:
 //   - t: the test.
@@ -243,8 +254,11 @@ func designMenu() []menuEntry {
 	}
 }
 
-// compactSearchState returns the search the 80x24 board shows for "boards": Local answered in
-// 18 ms, Jellyfin failed with HTTP 500, Navidrome is still searching and Plex is out of search.
+// compactSearchState returns the search the 80x24 board shows for "boards":
+//   - Local answered in 18 ms.
+//   - Jellyfin failed with HTTP 500.
+//   - Navidrome is still searching.
+//   - Plex is out of search.
 //
 // Parameters:
 //   - t: the test.
@@ -267,8 +281,11 @@ func compactSearchState(t *testing.T, rows int) *searchview.State {
 	})
 }
 
-// wideSearchState returns the search the 120x36 board shows for "boards": Local answered in
-// 18 ms, Jellyfin is still searching, Navidrome timed out and Plex is out of search.
+// wideSearchState returns the search the 120x36 board shows for "boards":
+//   - Local answered in 18 ms.
+//   - Jellyfin is still searching.
+//   - Navidrome timed out.
+//   - Plex is out of search.
 //
 // Parameters:
 //   - t: the test.
@@ -310,8 +327,8 @@ func markSearchBoard(vw *view) {
 	}
 }
 
-// scopedBoardState returns the search the 120x36 single-source board shows for "boards", scoped
-// to Navidrome, which answered in 41 ms with one artist, nine albums and 50 tracks, the most a
+// scopedBoardState returns the search the 120x36 single-source board shows for "boards", scoped to
+// Navidrome. Navidrome answered in 41 ms with one artist, nine albums and 50 tracks, the most a
 // search of one source asks it for. The panel is rows lines tall inside.
 func scopedBoardState(t *testing.T, rows int) *searchview.State {
 	t.Helper()

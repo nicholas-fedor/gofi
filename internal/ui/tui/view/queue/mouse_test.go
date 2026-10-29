@@ -15,8 +15,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 )
 
-// TestClick covers a click on a row selecting its entry, a click on a toolbar button doing what
-// its key does, and a click on a zone that is not the view's left to the caller.
+// TestClick covers clicks on the view's zones:
+//   - a click on a row selects its entry.
+//   - a click on a toolbar button does what its key does.
+//   - a click on a zone that is not the view's is left to the caller.
 func TestClick(t *testing.T) {
 	t.Parallel()
 
@@ -45,8 +47,8 @@ func TestClick(t *testing.T) {
 	assert.Nil(t, cmd)
 }
 
-// TestDoubleClick covers a double-click on a row playing its entry, and a double-click on a
-// toolbar button, which opens nothing, left to the caller.
+// TestDoubleClick covers a double-click on a row playing its entry. A double-click on a toolbar
+// button opens nothing and is left to the caller.
 func TestDoubleClick(t *testing.T) {
 	t.Parallel()
 
@@ -106,7 +108,7 @@ func TestPoint(t *testing.T) {
 }
 
 // TestMarkToolbar covers the toolbar's buttons taking the view's zones and the caller's repeat
-// zone, the rules between them taking none, and a toolbar that does not show marking nothing.
+// zone. The rules between them take none. A toolbar that does not show marks nothing.
 func TestMarkToolbar(t *testing.T) {
 	t.Parallel()
 

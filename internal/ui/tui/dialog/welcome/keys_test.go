@@ -28,8 +28,8 @@ func TestWelcomeServerButtons(t *testing.T) {
 	}
 }
 
-// TestWelcomePaste covers a folder pasted into the field in focus, which counts again, and a
-// paste while a button has focus changing nothing.
+// TestWelcomePaste covers a folder pasted into the field in focus, which counts again. A paste
+// while a button has focus changes nothing.
 func TestWelcomePaste(t *testing.T) {
 	t.Parallel()
 

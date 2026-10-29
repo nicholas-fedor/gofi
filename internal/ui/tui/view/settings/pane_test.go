@@ -16,9 +16,9 @@ import (
 	sourcesview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/sources"
 )
 
-// TestPaneChoiceKeys covers a choice under the cursor: left and right move to the pill beside
-// and write it at once, stopping at either end without a write, and enter takes the next pill,
-// from the last back to the first.
+// TestPaneChoiceKeys covers a choice under the cursor. Left and right move to the pill beside and
+// write it at once. They stop at either end without a write. Enter takes the next pill, from the
+// last back to the first.
 func TestPaneChoiceKeys(t *testing.T) {
 	t.Parallel()
 
@@ -45,8 +45,8 @@ func TestPaneChoiceKeys(t *testing.T) {
 	}, rig.store.Writes())
 }
 
-// TestPaneStepperKeys covers a stepper under the cursor: left and right step it by its step and
-// write it, within the setting's range, and enter does nothing.
+// TestPaneStepperKeys covers a stepper under the cursor. Left and right step it by its step and
+// write it, within the setting's range. Enter does nothing.
 func TestPaneStepperKeys(t *testing.T) {
 	t.Parallel()
 
@@ -71,9 +71,9 @@ func TestPaneStepperKeys(t *testing.T) {
 	assert.Len(t, rig.store.Writes(), 3+18, "the steps past the end write nothing")
 }
 
-// TestPaneRateMenu covers the Sample rate picker: enter opens its menu with the cursor on the
-// rate the setting holds, the list keys move the cursor, enter chooses and writes the rate, which
-// the picker then names at its width, and esc closes the menu without choosing.
+// TestPaneRateMenu covers the Sample rate picker. Enter opens its menu with the cursor on the rate
+// the setting holds. The list keys move the cursor. Enter chooses and writes the rate, which the
+// picker then names at its width. Esc closes the menu without choosing.
 func TestPaneRateMenu(t *testing.T) {
 	t.Parallel()
 
@@ -121,8 +121,8 @@ func menuNames(open *pickerMenu) []string {
 }
 
 // TestPaneMoves covers the list keys moving the cursor between the lines it stops on, from the
-// first to the last, and esc going back to the section list. Keys the pane has no use for are
-// left to the parent.
+// first to the last. Esc goes back to the section list. Keys the pane has no use for are left to
+// the parent.
 func TestPaneMoves(t *testing.T) {
 	t.Parallel()
 
@@ -146,9 +146,8 @@ func TestPaneMoves(t *testing.T) {
 	assert.True(t, rig.state.listFocus)
 }
 
-// TestPaneButtons covers a row of buttons under the cursor: left and right move the focus
-// between them, which a move of the cursor puts back on the first, and enter presses the one
-// in focus.
+// TestPaneButtons covers a row of buttons under the cursor. Left and right move the focus between
+// them, and a move of the cursor puts the focus back on the first. Enter presses the one in focus.
 func TestPaneButtons(t *testing.T) {
 	t.Parallel()
 

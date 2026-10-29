@@ -8,11 +8,13 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
 )
 
-// Ends are the table rows a listing shows where it has no row of its own to show: while nothing
-// has loaded, once it turns out to hold nothing, and from the first row that failed to load.
+// Ends are the table rows a listing shows where it has no row of its own to show:
+//   - while nothing has loaded.
+//   - once it turns out to hold nothing.
+//   - from the first row that failed to load.
 type Ends struct {
-	// Last are the rows after the listing's last row, such as the row that creates a playlist,
-	// which also stand in place of Empty. Most listings have none.
+	// Last are the rows after the listing's last row, such as the row that creates a playlist.
+	// They also stand in place of Empty. Most listings have none.
 	Last []table.Row
 	// Loading is the one row while the first page loads, such as one that names the source.
 	Loading table.Row
@@ -34,8 +36,8 @@ type Gaps[R any] struct {
 	// Empty are the lines of a listing that holds nothing: one note, or none for a listing that
 	// then shows nothing at all.
 	Empty []R
-	// Last are the lines after the listing's last row, which show once its end is in view and
-	// stand in place of Empty, or none.
+	// Last are the lines after the listing's last row, or none. They show once its end is in
+	// view and stand in place of Empty.
 	Last []R
 }
 
@@ -65,7 +67,7 @@ func (l *List[T]) Rows(first, visible int, row func(item *T) table.Row, ends *En
 
 // Lines returns the visible lines of a listing. A loaded row shows as line makes it, and a row
 // still loading as gaps.Pending. While nothing has loaded, one line shows gaps.Loading. After a
-// failure, the first row that did not load shows gaps.Failed, and the rows after it stay blank.
+// failure, the first row that did not load shows gaps.Failed. The rows after it stay blank.
 // Where the listing's end shows, gaps.Last follows its last row. A listing that holds nothing
 // shows gaps.Last when it has any, and gaps.Empty otherwise. Rows past the end stay blank.
 //

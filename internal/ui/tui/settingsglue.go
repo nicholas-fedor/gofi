@@ -50,9 +50,9 @@ const (
 // The scrobbler's latest report is what the Settings view reads of it.
 var _ settingsview.Reporter = (*scrobbleState)(nil)
 
-// openSettings opens the Settings view on the theme settings in use, with its theme list fitted
-// to the main panel, and reads the settings its other sections show. A model without a settings
-// store keeps what is picked there for the session only.
+// openSettings opens the Settings view on the theme settings in use, with its theme list fitted to
+// the main panel. It reads the settings its other sections show. A model without a settings store
+// keeps what is picked there for the session only.
 //
 // Returns:
 //   - tea.Cmd: the read of the settings, or nil without a store.
@@ -153,9 +153,9 @@ func (m *Model) settingsMsg(msg tea.Msg) (tea.Cmd, bool) {
 	}
 }
 
-// settingsLanded takes in what the Settings view read and wrote, the desktop check it ran, and a
-// change of the scrobble links, which reads them again. Their failures are logged whether the
-// view still shows or not, and they land in the view while it shows.
+// settingsLanded takes in what the Settings view read and wrote and the desktop check it ran. It
+// also takes in a change of the scrobble links, which reads them again. Their failures are logged
+// whether the view still shows or not. They land in the view while it shows.
 //
 // Parameters:
 //   - msg: the message.
@@ -192,8 +192,8 @@ func (m *Model) settingsLanded(msg tea.Msg) (tea.Cmd, bool) {
 	return cmd, true
 }
 
-// settingsAct does what a section asked: open the Sources view, show the first run again,
-// open a dialog over the view, or scan the music folders. A dialog that keeps credentials or
+// settingsAct does what a section asked. It opens the Sources view or shows the first run again. It
+// opens a dialog over the view or scans the music folders. A dialog that keeps credentials or
 // removes them opens once the secrets store is open.
 //
 // Parameters:
@@ -226,8 +226,8 @@ func (m *Model) settingsAct(msg *settingsview.ActionMsg) tea.Cmd {
 	return nil
 }
 
-// rescanLibrary scans the music folders through the running gofi's scanner, which tells the
-// Local card how far it has come and lists the local files again once it changed the index.
+// rescanLibrary scans the music folders through the running gofi's scanner. The scanner tells the
+// Local card how far it has come. It lists the local files again once it changed the index.
 //
 // Returns:
 //   - tea.Cmd: the scan, which delivers a libraryRescannedMsg, or nil when the model has
@@ -276,9 +276,9 @@ func (m *Model) welcomeAgain() tea.Cmd {
 	return tea.Batch(write, m.countWelcome())
 }
 
-// landThemeExported reports an export in a toast: an info toast with the file's path, under the
-// home directory as ~/ and cut from its start so the file's name shows, or an error toast that
-// points at the log, which holds the failure.
+// landThemeExported reports an export in a toast. An info toast shows the file's path, with the
+// home directory as ~/, cut from its start so the file's name shows. An error toast points at the
+// log, which holds the failure.
 //
 // Parameters:
 //   - msg: the outcome.

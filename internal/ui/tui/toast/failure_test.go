@@ -24,9 +24,10 @@ import (
 // errRefused stands in for a failure no toast names, such as a refused controller call.
 var errRefused = errors.New("refused")
 
-// TestFailure covers the toast each failure shows: fixed copy for the audio device and a
-// missing ffmpeg, the caller's title over a pointer to the log for the rest, and none for the
-// failures the user causes or that a closing TUI leaves.
+// TestFailure covers the toast each failure shows:
+//   - fixed copy for the audio device and a missing ffmpeg.
+//   - the caller's title over a pointer to the log for the rest.
+//   - none for the failures the user causes or that a closing TUI leaves.
 func TestFailure(t *testing.T) {
 	t.Parallel()
 
@@ -80,8 +81,8 @@ func TestFailure(t *testing.T) {
 	}
 }
 
-// TestFail covers pushing the toast of a failure: an error toast with the failure's copy, which
-// has no timer, and nothing for a failure that needs no toast.
+// TestFail covers pushing the toast of a failure. It pushes an error toast with the failure's
+// copy, which has no timer. It pushes nothing for a failure that needs no toast.
 func TestFail(t *testing.T) {
 	t.Parallel()
 
@@ -95,8 +96,8 @@ func TestFail(t *testing.T) {
 }
 
 // TestFailBrief covers the toast of a failure the user moves past at once, such as a station that
-// would not play: an error toast with the failure's copy that leaves after a warning's time, and
-// nothing for a failure that needs no toast.
+// would not play. It pushes an error toast with the failure's copy that leaves after a warning's
+// time. It pushes nothing for a failure that needs no toast.
 func TestFailBrief(t *testing.T) {
 	t.Parallel()
 

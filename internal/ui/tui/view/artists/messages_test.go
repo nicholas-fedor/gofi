@@ -16,8 +16,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/list"
 )
 
-// settleArtists runs cmd and every command the messages it delivers start, feeding the Artists
-// view's own messages to s, until no command is left. It unpacks batches, as the program would.
+// settleArtists runs cmd and every command the messages it delivers start, until no command is
+// left. It feeds the Artists view's own messages to s. It unpacks batches, as the program would.
 //
 // Parameters:
 //   - t: the test.
@@ -140,8 +140,8 @@ func TestArtistsBackAndForth(t *testing.T) {
 	assert.Len(t, files.AlbumQueries, 3)
 }
 
-// TestArtistsFailures covers a failed page of artists, albums or tracks showing in its column,
-// stopping it from asking again, and marking the source offline.
+// TestArtistsFailures covers a failed page of artists, albums or tracks. It shows in its column
+// and stops the column from asking again. It marks the source offline.
 func TestArtistsFailures(t *testing.T) {
 	t.Parallel()
 

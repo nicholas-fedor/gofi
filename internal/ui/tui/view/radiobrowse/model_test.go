@@ -73,7 +73,7 @@ func (f *fakePlayer) Play(_ context.Context, items []playback.Item, _ int) error
 	return f.err
 }
 
-// newBrowseRig returns Browse over a directory that finds the Browse board's 250 stations, with
+// newBrowseRig returns Browse over a directory that finds the Browse board's 250 stations. It has
 // 22 rows of stations, as the 120x36 board shows, and nothing asked yet.
 //
 // Parameters:
@@ -140,8 +140,10 @@ func settle(t *testing.T, bs *State, cmd tea.Cmd) {
 	}
 }
 
-// TestBrowseOpen covers Browse showing once it opens, with its first query asked, closing again
-// with its picker and its field, and a nil Browse whose picker closes as a no-op.
+// TestBrowseOpen covers opening and closing Browse:
+//   - it shows once it opens, with its first query asked.
+//   - it closes again with its picker and its field.
+//   - a nil Browse's picker closes as a no-op.
 func TestBrowseOpen(t *testing.T) {
 	t.Parallel()
 
@@ -177,8 +179,11 @@ func TestBrowseOpen(t *testing.T) {
 	assert.False(t, none.Picking(), "a nil Browse has no picker to close")
 }
 
-// TestStationBrowseStart covers the first query: the most voted stations first, a page of 100 from the
-// start, and the first page enough for the rows that show, with the end of the listing unknown.
+// TestStationBrowseStart covers the first query:
+//   - the most voted stations first.
+//   - a page of 100 from the start.
+//   - the first page enough for the rows that show, with the end of the listing unknown.
+//
 // A second start asks nothing.
 func TestStationBrowseStart(t *testing.T) {
 	t.Parallel()
@@ -198,8 +203,8 @@ func TestStationBrowseStart(t *testing.T) {
 	assert.Nil(t, r.bs.start(), "Browse keeps its query when it opens again")
 }
 
-// TestStationBrowsePaging covers the cursor reaching the end of the first page asking for the second,
-// and the third, shorter page ending the listing.
+// TestStationBrowsePaging covers the cursor reaching the end of the first page asking for the
+// second. The third page is shorter and ends the listing.
 func TestStationBrowsePaging(t *testing.T) {
 	t.Parallel()
 
@@ -227,8 +232,8 @@ func TestStationBrowsePaging(t *testing.T) {
 	assert.Equal(t, designtest.BrowseStations()[designtest.BrowseTotal-1].Name, found.Name)
 }
 
-// TestStationBrowseStaleAnswers covers the answers of a query a later one replaced being dropped, and
-// the generation's context ending as the next query starts.
+// TestStationBrowseStaleAnswers covers the answers of a query a later one replaced being dropped,
+// and the generation's context ending as the next query starts.
 func TestStationBrowseStaleAnswers(t *testing.T) {
 	t.Parallel()
 
@@ -275,8 +280,8 @@ func TestStationBrowseFailure(t *testing.T) {
 	assert.Equal(t, paging.DefaultPageSize, length)
 }
 
-// TestStationBrowseResize covers a taller list asking for no page the prefetch covers, and a list with
-// no room at all.
+// TestStationBrowseResize covers a taller list asking for no page the prefetch covers, and a list
+// with no room at all.
 func TestStationBrowseResize(t *testing.T) {
 	t.Parallel()
 

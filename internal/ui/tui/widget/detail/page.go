@@ -89,10 +89,14 @@ const (
 	addGlyph = "+"
 )
 
-// DrawPage draws a detail panel: the cover over the cover art placeholder, the title, artist and
-// meta row, the buttons, and the track table with the cursor and the playing marker. The footer
-// sits in the bottom border. A click on a track selects it, a double-click plays from it, the
-// buttons play or add the tracks, and the back hint goes back.
+// DrawPage draws a detail panel:
+//   - the cover over the cover art placeholder.
+//   - the title, artist and meta row.
+//   - the buttons.
+//   - the track table with the cursor and the playing marker.
+//
+// The footer sits in the bottom border. A click on a track selects it, and a double-click plays
+// from it. The buttons play or add the tracks, and the back hint goes back.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -133,8 +137,8 @@ func DrawPage(cv *canvas.Canvas, area *layout.Rect, page *Page, pal *style.Palet
 
 // drawHead draws the text right of the cover art: the title with the hint at the right edge, the
 // artist, the meta row, the format row and the buttons. A click on the back hint goes back. Play
-// and Shuffle play from the first track, Shuffle with shuffle turned on, and Add to queue adds
-// every track.
+// and Shuffle play from the first track, Shuffle with shuffle turned on. Add to queue adds every
+// track.
 //
 // Parameters:
 //   - cv: the canvas to draw on.

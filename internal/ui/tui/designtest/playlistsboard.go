@@ -112,8 +112,8 @@ func YouTubePlaylistRows() []media.Playlist {
 	return rows
 }
 
-// LikedTracks returns Liked Music's 412 videos: the 15 the playlist board shows, by their
-// channels, then more of the same to fill the playlist.
+// LikedTracks returns Liked Music's 412 videos. The first are the 15 the playlist board shows, by
+// their channels. More of the same fill the rest of the playlist.
 //
 // Returns:
 //   - []media.Track: the videos, in playlist order.
@@ -157,9 +157,9 @@ func LikedTracks() []media.Track {
 	return videos
 }
 
-// YouTubePlayback returns the history state played from Liked Music on YouTube: every entry comes
-// from the boards' YouTube source and names Liked Music as where it was queued from, and the
-// current entry, Dissolved Girl, is Liked Music's sixth video.
+// YouTubePlayback returns the history state played from Liked Music on YouTube. Every entry comes
+// from the boards' YouTube source and names Liked Music as where it was queued from. The current
+// entry, Dissolved Girl, is Liked Music's sixth video.
 //
 // Returns:
 //   - playback.State: the state.
@@ -178,8 +178,8 @@ func YouTubePlayback() playback.State {
 	return st
 }
 
-// ServerPlaylistRows returns the 11 playlists the Navidrome Playlists board lists, in the
-// server's order, nick's and sarah's.
+// ServerPlaylistRows returns the 11 playlists the Navidrome Playlists board lists in the server's
+// order. They are nick's and sarah's.
 //
 // Returns:
 //   - []media.Playlist: the playlists.

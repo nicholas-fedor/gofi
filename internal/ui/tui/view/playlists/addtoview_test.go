@@ -19,15 +19,15 @@ import (
 // menuBox is the tag the tests give the menu's box.
 const menuBox = "box"
 
-// menuZones returns the tags the tests give the menu: menuBox for its box and each row's index
-// for the row.
+// menuZones returns the tags the tests give the menu: "box" for its box and each row's index for
+// the row.
 func menuZones() *MenuZones {
 	return &MenuZones{Box: menuBox, Item: func(index int) any { return index }}
 }
 
-// TestDrawAddTo covers the Add to playlist menu drawn under the row its view marked, its rows
-// from the row's title, with the rule and the row that creates a playlist in text-dim, the
-// cursor's row in the selection colors, and a zone for the box and for each row.
+// TestDrawAddTo covers the Add to playlist menu drawn under the row its view marked, with its rows
+// from the row's title. The rule and the row that creates a playlist are in text-dim, and the
+// cursor's row is in the selection colors. The box and each row have a zone.
 func TestDrawAddTo(t *testing.T) {
 	t.Parallel()
 
@@ -67,9 +67,9 @@ func TestDrawAddTo(t *testing.T) {
 	}
 }
 
-// TestDrawAddToPlaces covers where the menu goes: over the row when the panel holds no room under
-// it, at the panel's top when the view marked no row, as the Now playing view does, cut to a
-// short panel's room, and nowhere in a panel too small for it.
+// TestDrawAddToPlaces covers where the menu goes. It goes over the row when the panel holds no
+// room under it. It goes at the panel's top when the view marked no row, as the Now playing view
+// does. It is cut to a short panel's room, and goes nowhere in a panel too small for it.
 func TestDrawAddToPlaces(t *testing.T) {
 	t.Parallel()
 

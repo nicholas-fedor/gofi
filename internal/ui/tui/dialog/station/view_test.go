@@ -36,9 +36,12 @@ func drawnStation(t *testing.T, d *Dialog) (*canvas.Canvas, []string) {
 	return cv, strings.Split(cv.Plain(), "\n")
 }
 
-// TestDialogDraw covers the Add station dialog: the Name and Stream URL fields across the
-// box, the Genre and Country fields side by side, Cancel and Add station at the right, the box of
-// [form.Height]'s three rows of fields, and a zone for each field and button.
+// TestDialogDraw covers the Add station dialog:
+//   - the Name and Stream URL fields across the box.
+//   - the Genre and Country fields side by side.
+//   - Cancel and Add station at the right.
+//   - the box of [form.Height]'s three rows of fields.
+//   - a zone for each field and button.
 func TestDialogDraw(t *testing.T) {
 	t.Parallel()
 
@@ -62,8 +65,8 @@ func TestDialogDraw(t *testing.T) {
 	assert.NotContains(t, tags, dialog.ControlZone{Index: Fields + 2})
 }
 
-// TestEditDraw covers the Edit station dialog: its title, its fields filled in, and
-// Remove at the left with Cancel and Save at the right.
+// TestEditDraw covers the Edit station dialog with its title and its fields filled in. Remove
+// sits at the left, with Cancel and Save at the right.
 func TestEditDraw(t *testing.T) {
 	t.Parallel()
 

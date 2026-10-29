@@ -15,9 +15,12 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
-// TestDialogReads covers typing a path, which drops the file read before and reads the new
-// one after a pause, a pause the dialog no longer waits for dropped, enter in the field reading
-// at once, a paste reading after a pause, and a file that is not a theme saying why.
+// TestDialogReads covers the reads of the file:
+//   - typing a path drops the file read before and reads the new one after a pause.
+//   - a pause the dialog no longer waits for is dropped.
+//   - enter in the field reads at once.
+//   - a paste reads after a pause.
+//   - a file that is not a theme says why.
 func TestDialogReads(t *testing.T) {
 	t.Parallel()
 
@@ -59,9 +62,11 @@ func TestDialogReads(t *testing.T) {
 	assert.Nil(t, cmd, "an empty path reads nothing")
 }
 
-// TestDialogKeeps covers Import & apply keeping the adjusted theme and Keep original the
-// file's colors, each closing the dialog once kept, a failed keep saying why, and the buttons
-// asking for the file before one is read.
+// TestDialogKeeps covers keeping the theme:
+//   - Import & apply keeps the adjusted theme, and Keep original the file's colors. Each closes
+//     the dialog once kept.
+//   - a failed keep says why.
+//   - the buttons ask for the file before one is read.
 func TestDialogKeeps(t *testing.T) {
 	t.Parallel()
 

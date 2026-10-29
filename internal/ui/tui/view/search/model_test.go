@@ -85,8 +85,8 @@ func newStateWith(t *testing.T, members []search.Participant, deps Deps) *State 
 	return New(t.Context(), deps)
 }
 
-// boardState returns the search the 80x24 board shows for "boards": Local answered in 18 ms,
-// Jellyfin failed with HTTP 500, Navidrome is still searching and Plex is out of search. The
+// boardState returns the search the 80x24 board shows for "boards". Local answered in 18 ms, and
+// Jellyfin failed with HTTP 500. Navidrome is still searching and Plex is out of search. The
 // panel is rows lines tall inside, or has no limit for 0.
 func boardState(t *testing.T, rows int) *State {
 	t.Helper()
@@ -168,8 +168,8 @@ func statuses(s *State) map[string]groupStatus {
 	return out
 }
 
-// TestMembersLive covers the sources a search asks being read from the lineup at each query,
-// in the design's order, so a source that joins the lineup is asked from the next query.
+// TestMembersLive covers the sources a search asks being read from the lineup at each query, in
+// the design's order. So a source that joins the lineup is asked from the next query.
 func TestMembersLive(t *testing.T) {
 	t.Parallel()
 
@@ -194,8 +194,8 @@ func TestMembersLive(t *testing.T) {
 	assert.Equal(t, "plex:4", lineup.members[0].Key, "the lineup's own order stays")
 }
 
-// TestShowAndHide covers the view showing and hiding: Open shows it with the input in focus,
-// FocusInput and Resume move the focus, Hide keeps the results, and Close ends the search and a
+// TestShowAndHide covers the view showing and hiding. Open shows it with the input in focus.
+// FocusInput and Resume move the focus. Hide keeps the results, and Close ends the search and a
 // find. A nil view never shows.
 func TestShowAndHide(t *testing.T) {
 	t.Parallel()

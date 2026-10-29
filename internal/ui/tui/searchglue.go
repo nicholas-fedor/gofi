@@ -38,8 +38,8 @@ func (searchAsker) Ask(ctx context.Context, target search.Participant, query str
 	return search.Ask(ctx, target.Searcher, query, limit, search.DefaultTimeout)
 }
 
-// newSearchView returns the Search view of a model: it asks the model's sources, reports to
-// them, and plays and adds tracks through the model's controller.
+// newSearchView returns the Search view of a model. The view asks the model's sources and reports
+// to them. It plays and adds tracks through the model's controller.
 //
 // Parameters:
 //   - ctx: the root context, which the search works under.
@@ -85,8 +85,8 @@ func (m *Model) closeSearch() tea.Cmd {
 	return m.view.albums.Load()
 }
 
-// foundAlbum loads the tracks of an album a search found from the album's own source, which
-// need not be the active one, and hands them to fn.
+// foundAlbum loads the tracks of an album a search found from the album's own source and hands them
+// to fn. That source need not be the active one.
 //
 // Parameters:
 //   - key: the key of the album's source.
@@ -104,9 +104,9 @@ func (m *Model) foundAlbum(key, ref string, fn albumAction) tea.Cmd {
 	return m.loadAlbum(&src, ref, fn)
 }
 
-// searchMsg handles the messages of the Search view: the debounce ticks and the answers, which
-// arrive whether the view shows or not, what it asks of the model, and the keys and pastes it
-// takes while it shows. A paste the input does not take goes to Browse.
+// searchMsg handles the messages of the Search view. The debounce ticks and the answers arrive
+// whether the view shows or not. The view's asks of the model come as messages too, and so do the
+// keys and pastes it takes while it shows. A paste the input does not take goes to Browse.
 //
 // Parameters:
 //   - msg: the message.
@@ -141,9 +141,9 @@ func (m *Model) searchMsg(msg tea.Msg) (tea.Cmd, bool) {
 	}
 }
 
-// searchAsk does what the Search view asks: it loads an album's or a playlist's tracks from
-// their own source and plays them or adds them to the queue, opens an artist's albums, or loads
-// what the tab under the view shows once the view has closed.
+// searchAsk does what the Search view asks. It loads an album's or a playlist's tracks from their
+// own source and plays them or adds them to the queue. It opens an artist's albums. Once the view
+// has closed, it loads what the tab under the view shows.
 //
 // Parameters:
 //   - msg: the message.

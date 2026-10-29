@@ -40,8 +40,11 @@ func oneCell(c color.RGBA) *Tile {
 	return cellTile([][]Cell{{{Top: c, Bottom: c}}})
 }
 
-// TestTileMemo covers keeping tiles: a tile comes back as it was put, a tile put again replaces
-// it, an album without a cover is kept as a nil tile, and an unknown key is not held.
+// TestTileMemo covers keeping tiles:
+//   - a tile comes back as it was put.
+//   - a tile put again replaces it.
+//   - an album without a cover is kept as a nil tile.
+//   - an unknown key is not held.
 func TestTileMemo(t *testing.T) {
 	t.Parallel()
 
@@ -70,9 +73,11 @@ func TestTileMemo(t *testing.T) {
 	assert.Equal(t, 2, memo.count())
 }
 
-// TestTileMemoBound covers the memo's bound: it keeps memoTiles tiles, dropping the one used
-// least recently, which touching a tile makes another one and getting it does not, and it keeps
-// every tile on screen when the screen shows more, until the screen shows fewer again.
+// TestTileMemoBound covers the memo's bound:
+//   - the memo keeps 64 tiles and drops the one used least recently.
+//   - touching a tile makes another one the least recently used, and getting it does not.
+//   - the memo keeps every tile on screen when the screen shows more, until the screen shows
+//     fewer again.
 func TestTileMemoBound(t *testing.T) {
 	t.Parallel()
 
@@ -108,8 +113,9 @@ func TestTileMemoBound(t *testing.T) {
 	}
 }
 
-// TestTileMemoDrain covers the images of the tiles the memo drops: one replaced under its key and
-// one dropped for room come out of drain once, and tiles of cells or without a cover none.
+// TestTileMemoDrain covers the images of the tiles the memo drops. The images of one replaced
+// under its key and of one dropped for room come out of drain once. Tiles of cells or without a
+// cover give none.
 func TestTileMemoDrain(t *testing.T) {
 	t.Parallel()
 

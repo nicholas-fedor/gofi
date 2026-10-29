@@ -21,9 +21,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/artists"
 )
 
-// newGlueArtists returns the Artists view over the browsers as the model makes it, the first
-// being the local files and the others servers, listing under a lineup of its own before it
-// first opens. Its work runs at once under the test's context, and a mock controller with no
+// newGlueArtists returns the Artists view over the browsers as the model makes it, before it first
+// opens. The first browser is the local files, and the others are servers. The view lists under a
+// lineup of its own. Its work runs at once under the test's context, and a mock controller with no
 // expectations drives it.
 //
 // Parameters:
@@ -101,9 +101,8 @@ func openGlueArtists(s *artists.State, set *lineup) tea.Cmd {
 	return s.Open(&artists.Source{Browser: src.Browser, Artists: src.Artists, Key: src.Key, Name: src.Name})
 }
 
-// settleGlueArtists runs cmd and every command the messages it delivers start, feeding the
-// Artists view's own messages to s, until no command is left. It unpacks batches, as the
-// program would.
+// settleGlueArtists runs cmd and every command the messages it delivers start, until no command is
+// left. It feeds the Artists view's own messages to s. It unpacks batches, as the program would.
 //
 // Parameters:
 //   - t: the test.

@@ -11,8 +11,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
-// TestCountText covers the count of a listing: empty while nothing has loaded, the total once
-// it is known, and the rows loaded so far with a plus while more may follow.
+// TestCountText covers the count of a listing:
+//   - empty while nothing has loaded.
+//   - the total once it is known.
+//   - the rows loaded so far with a plus while more may follow.
 func TestCountText(t *testing.T) {
 	t.Parallel()
 
@@ -37,8 +39,10 @@ func TestCountText(t *testing.T) {
 	}
 }
 
-// TestRangeText covers the range of the visible rows: from the first to the last, stopping at
-// the last row known, and nothing for an empty list.
+// TestRangeText covers the range of the visible rows:
+//   - from the first to the last.
+//   - stopping at the last row known.
+//   - nothing for an empty list.
 func TestRangeText(t *testing.T) {
 	t.Parallel()
 

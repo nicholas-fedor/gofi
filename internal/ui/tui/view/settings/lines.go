@@ -9,9 +9,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 )
 
-// paneRows builds the lines of a section's pane in the grammar of the section boards: each row
-// is followed by its hint, when it has one, and a blank row, and a group ends in a rule and a
-// blank row.
+// paneRows builds the lines of a section's pane in the grammar of the section boards. Each row is
+// followed by its hint, when it has one, and then a blank row. A group ends in a rule and a blank
+// row.
 type paneRows struct {
 	// lines are the lines so far, top down.
 	lines []paneLine

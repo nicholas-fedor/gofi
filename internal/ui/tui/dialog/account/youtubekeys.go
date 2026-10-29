@@ -10,10 +10,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
-// Key handles a key press: tab, shift+tab and the up and down arrows move the focus, enter
-// presses the control in focus, space checks or unchecks the row in focus, left, right and space
-// change the browser or the profile on its picker, and esc closes the dialog, as Cancel does.
-// Every other key edits the field in focus. While a picker's menu is open, it takes every key, as
+// Key handles a key press. Tab, shift+tab and the up and down arrows move the focus. Enter
+// presses the control in focus. Space checks or unchecks the row in focus. Left, right and space
+// change the browser or the profile on its picker. Esc closes the dialog, as Cancel does. Every
+// other key edits the field in focus. While a picker's menu is open, it takes every key, as
 // menuKey says.
 //
 // Parameters:
@@ -42,9 +42,9 @@ func (f *youTubeForm) Key(key, text string) formPress {
 }
 
 // Click focuses the control at a place in the focus order and presses it when it is a button or
-// a row, as enter does, so a click on a row checks or unchecks it. A click on a field of an
-// unchecked row checks the row, a click on a picker opens its menu, and a click on an entry of
-// the open menu chooses it. A click elsewhere closes the menu.
+// a row, as enter does. So a click on a row checks or unchecks it. A click on a field of an
+// unchecked row checks the row, and a click on a picker opens its menu. A click on an entry of the
+// open menu chooses it. A click elsewhere closes the menu.
 //
 // Parameters:
 //   - at: the control's place in the focus order.
@@ -93,8 +93,8 @@ func (f *youTubeForm) Paste(text string) {
 	}
 }
 
-// typeKey handles a key press that neither presses nor moves the focus: on a picker it changes
-// the browser or the profile, on a row space checks or unchecks it, and in a field it edits the
+// typeKey handles a key press that neither presses nor moves the focus. On a picker it changes
+// the browser or the profile. On a row, space checks or unchecks it. In a field it edits the
 // field, which clears a refusal.
 //
 // Parameters:
@@ -149,9 +149,9 @@ func (f *youTubeForm) toggleFocused() bool {
 	return f.toggle(f.focus)
 }
 
-// press presses the control in focus: a row checks or unchecks itself, a picker opens its menu,
-// an edit's Name and the Client ID move on, the Client secret field asks for the add, as Add
-// source does, and Cancel closes the dialog.
+// press presses the control in focus. A row checks or unchecks itself, and a picker opens its
+// menu. An edit's Name and the Client ID move on. The Client secret field asks for the add, as Add
+// source does. Cancel closes the dialog.
 //
 // Returns:
 //   - formPress: whether the press asks for the add or the save, and whether the dialog closed.

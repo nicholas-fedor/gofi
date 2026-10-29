@@ -42,8 +42,10 @@ func menuModel(t *testing.T) (*Model, []*fakeBrowser) {
 	return m, browsers
 }
 
-// TestMenuKeys covers ctrl+s opening the source menu on the active source, the movement keys
-// moving its cursor within the sources, and esc and ctrl+s closing it without a switch.
+// TestMenuKeys covers the keys of the source menu:
+//   - ctrl+s opens it on the active source.
+//   - the movement keys move its cursor within the sources.
+//   - esc and ctrl+s close it without a switch.
 func TestMenuKeys(t *testing.T) {
 	t.Parallel()
 
@@ -88,9 +90,9 @@ func TestMenuKeys(t *testing.T) {
 	assert.Equal(t, localName, m.view.albums.Source())
 }
 
-// TestMenuSelect covers enter making the source under the cursor active: the menu closes, a new
-// generation cancels the old requests, and the new source lists from its first album. Enter on
-// the active source only closes the menu.
+// TestMenuSelect covers enter making the source under the cursor active. The menu closes, and a new
+// generation cancels the old requests. The new source lists from its first album. Enter on the
+// active source only closes the menu.
 func TestMenuSelect(t *testing.T) {
 	t.Parallel()
 
@@ -128,9 +130,9 @@ func TestMenuSelect(t *testing.T) {
 	assert.Equal(t, next, same, "choosing the active source keeps the generation")
 }
 
-// TestMenuTakesKeys covers the open menu taking every key press: list, tab, source and playback
-// keys do nothing, ctrl+r does not refresh, and the quit keys still quit. The controller mock
-// has no expectations, so a key that reached it would fail the test.
+// TestMenuTakesKeys covers the open menu taking every key press. List, tab, source and playback
+// keys do nothing, and ctrl+r does not refresh. The quit keys still quit. The controller mock has
+// no expectations, so a key that reached it would fail the test.
 func TestMenuTakesKeys(t *testing.T) {
 	t.Parallel()
 
@@ -159,10 +161,9 @@ func TestMenuTakesKeys(t *testing.T) {
 	assert.Equal(t, tea.QuitMsg{}, press(t, m, ctrlKey('c')))
 }
 
-// TestMenuOpensOnBrowseTabs covers ctrl+s opening the menu on the Albums, Artists and Tracks
-// tabs, whose panels have a source picker, and doing nothing on another tab or in the mini
-// player, and a resize out of the compact layout closing the open menu, which only that layout
-// draws.
+// TestMenuOpensOnBrowseTabs covers ctrl+s opening the menu on the Albums, Artists and Tracks tabs,
+// whose panels have a source picker. ctrl+s does nothing on another tab or in the mini player. A
+// resize out of the compact layout closes the open menu, which only that layout draws.
 func TestMenuOpensOnBrowseTabs(t *testing.T) {
 	t.Parallel()
 

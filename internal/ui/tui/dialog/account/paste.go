@@ -25,7 +25,7 @@ type pasteState struct {
 	prompt signin.Prompt
 	// address holds the pasted address, masked, since it carries the sign-in's code.
 	address form.Input
-	// gen numbers the pastes, so the outcome of one the dialog no longer waits for is dropped.
+	// gen numbers the pastes, so the outcome of one the dialog stopped waiting for is dropped.
 	gen uint64
 	// busy reports whether a paste is in flight.
 	busy bool
@@ -91,8 +91,8 @@ func (d *Dialog) prompted(flow signin.Flow, prompt *signin.Prompt) tea.Cmd {
 	return d.waitPaste()
 }
 
-// waitPaste waits for the sign-in's approval, by the browser or a paste, then finishes it, under
-// a context of its own that the dialog cancels when it closes.
+// waitPaste waits for the sign-in's approval, by the browser or a paste, and then finishes it.
+// It runs under a context of its own that the dialog cancels when it closes.
 //
 // Returns:
 //   - tea.Cmd: the wait, which delivers a [signindialog.ServerAddedMsg].
@@ -104,8 +104,8 @@ func (d *Dialog) waitPaste() tea.Cmd {
 	return d.finish(ctx, d.flow)
 }
 
-// pasteAddress trades the pasted address for the sign-in's approval, unless a paste is in
-// flight, the sign-in has not started, or the field is empty.
+// pasteAddress trades the pasted address for the sign-in's approval. It trades nothing while a
+// paste is in flight or before the sign-in started. Nor does it trade an empty field.
 //
 // Returns:
 //   - tea.Cmd: the paste, which delivers a pastedMsg, or nil.
@@ -206,9 +206,9 @@ func (d *Dialog) keeps(err error) bool {
 	})
 }
 
-// pasteResting returns the wait's status line while no call says otherwise: Connecting… while
-// the sign-in starts, then Waiting for approval, or why gofi cannot listen for the browser, which
-// leaves the sign-in to a pasted address.
+// pasteResting returns the wait's status line while no call says otherwise. It reads Connecting…
+// while the sign-in starts, then Waiting for approval. When gofi cannot listen for the browser,
+// it says why, which leaves the sign-in to a pasted address.
 //
 // Returns:
 //   - form.Status: the status line.

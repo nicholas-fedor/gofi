@@ -252,7 +252,7 @@ func runKey(t *testing.T, state *State, st *playback.State, key tea.KeyPressMsg)
 }
 
 // TestOpen covers the cursor taking the playing entry when the view opens, centered in a
-// list longer than the panel, and the first entry while nothing plays.
+// list longer than the panel. While nothing plays, the cursor takes the first entry.
 func TestOpen(t *testing.T) {
 	t.Parallel()
 
@@ -289,9 +289,10 @@ func TestOpen(t *testing.T) {
 	}
 }
 
-// TestCursorFollowsEntry covers the cursor staying on its entry when the play order
-// changes, taking the entry that moves into its place when its entry is removed, and staying
-// within a queue that shrinks below it.
+// TestCursorFollowsEntry covers the cursor as the queue changes:
+//   - it stays on its entry when the play order changes.
+//   - it takes the entry that moves into its place when its entry is removed.
+//   - it stays within a queue that shrinks below it.
 func TestCursorFollowsEntry(t *testing.T) {
 	t.Parallel()
 

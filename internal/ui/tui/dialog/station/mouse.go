@@ -5,8 +5,8 @@ package station
 
 import tea "charm.land/bubbletea/v2"
 
-// Click focuses the control at a place in the focus order, and presses it when it is a button,
-// as enter does.
+// Click focuses the control at a place in the focus order. It presses the control when it is a
+// button, as enter does.
 //
 // Parameters:
 //   - at: the control's place in the focus order.

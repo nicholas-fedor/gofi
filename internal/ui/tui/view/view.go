@@ -5,8 +5,8 @@ package view
 
 import tea "charm.land/bubbletea/v2"
 
-// Pointer is a view as the pointer acts on it: each act names the tag of the zone it hit, and the
-// view takes it only for a zone of its own, so the TUI offers each act to its views in turn.
+// Pointer is a view as the pointer acts on it. Each act names the tag of the zone it hit, and the
+// view takes it only for a zone of its own. So the TUI offers each act to its views in turn.
 type Pointer interface {
 	// Click acts on a click of the zone with tag.
 	Click(tag any) (tea.Cmd, bool)

@@ -13,8 +13,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
-// TestNoteRows covers the row of a list that holds nothing, its note in text-dim, and the row
-// of a page that failed to load, which names the key that loads it again.
+// TestNoteRows covers the row of a list that holds nothing, with its note in text-dim. It also
+// covers the row of a page that failed to load, which names the key that loads it again.
 func TestNoteRows(t *testing.T) {
 	t.Parallel()
 
@@ -32,8 +32,8 @@ func TestNoteRows(t *testing.T) {
 	assert.Equal(t, pal.Style(theme.TextMuted, theme.Background, false), cv.StyleAt(17, 0))
 }
 
-// TestDrawRow covers a row's cells in their columns, a right-aligned value ending where its
-// column does, and a row with fewer cells than columns leaving the rest blank.
+// TestDrawRow covers a row's cells in their columns, with a right-aligned value ending where its
+// column does. A row with fewer cells than columns leaves the rest blank.
 func TestDrawRow(t *testing.T) {
 	t.Parallel()
 
@@ -59,8 +59,11 @@ func TestDrawRow(t *testing.T) {
 	assert.Equal(t, pal.Style(theme.TextMuted, theme.Background, false), cv.StyleAt(10, 0), "from others on")
 }
 
-// TestDrawMarker covers the marker cell: the playing marker before the failed mark, the failed
-// mark before the favorite's, the favorite's mark alone, and no mark at all.
+// TestDrawMarker covers the marker cell:
+//   - the playing marker before the failed mark.
+//   - the failed mark before the favorite's.
+//   - the favorite's mark alone.
+//   - no mark at all.
 func TestDrawMarker(t *testing.T) {
 	t.Parallel()
 

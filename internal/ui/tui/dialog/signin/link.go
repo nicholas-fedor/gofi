@@ -21,7 +21,7 @@ const (
 	linkIntroRows = 2
 )
 
-// DrawLinkIntro draws the line of a dialog that names the page to visit, with the page in the
+// DrawLinkIntro draws the line of a dialog that names the page to visit. The page shows in the
 // accent, bold and underlined, as the Link Plex dialog draws its page.
 //
 // Parameters:
@@ -66,8 +66,8 @@ func DrawLinkForm(cv *canvas.Canvas, box *layout.Rect, fields []form.Field, stat
 }
 
 // LinkFormGaps returns the blank rows of a link dialog in the order a short area leaves them
-// out: the form's own, the one below the top border among them and the others below the intro
-// line, and then the row below the intro line.
+// out. The form's own come first: the one below the top border and the others below the intro
+// line. Then comes the row below the intro line.
 //
 // Parameters:
 //   - fields: the number of fields.

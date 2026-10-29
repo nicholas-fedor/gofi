@@ -7,8 +7,8 @@ import (
 	tea "charm.land/bubbletea/v2"
 )
 
-// RowZone is a station row of Browse. A click selects the station, a double-click plays it, and
-// the wheel moves the cursor.
+// RowZone is a station row of Browse. A click selects the station, and a double-click plays it.
+// The wheel moves the cursor.
 type RowZone struct {
 	// Index is the station's place in the listing.
 	Index int
@@ -26,9 +26,13 @@ type PickerZone struct {
 // BackZone is the back hint of Browse, which a click goes back to the Radio list with.
 type BackZone struct{}
 
-// Click acts on a click of one of Browse's zones: a row selects its station, the search field
-// takes the focus as / does, a picker opens its menu, and the back hint closes Browse as esc
-// does. A zone of Browse does nothing once Browse has closed, as a click that arrives late does.
+// Click acts on a click of one of Browse's zones:
+//   - a row selects its station.
+//   - the search field takes the focus, as / does.
+//   - a picker opens its menu.
+//   - the back hint closes Browse, as esc does.
+//
+// A zone of Browse does nothing once Browse has closed, as a click that arrives late does.
 //
 // Parameters:
 //   - tag: the tag of the zone the click hit.

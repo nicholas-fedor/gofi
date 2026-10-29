@@ -57,9 +57,9 @@ func (c *testClock) read() time.Time {
 	return c.now
 }
 
-// newMouseRig builds a model with the mouse on over two sources: the local files, which list the
-// design albums in the four local orders and hold the album detail's tracks, and a server with
-// thirty albums. It sizes the model to a window, lands the pages the first frame asks for and
+// newMouseRig builds a model with the mouse on over two sources. The local files list the design
+// albums in the four local orders and hold the album detail's tracks. The server holds thirty
+// albums. It sizes the model to a window and lands the pages the first frame asks for. Then it
 // plays the design state.
 //
 // Parameters:
@@ -225,7 +225,7 @@ func (r *mouseRig) clickText(t *testing.T, text string, from int) {
 	r.click(t, col, row)
 }
 
-// doubleClick clicks a cell twice, clickQuick apart.
+// doubleClick clicks a cell twice, 100 ms apart.
 func (r *mouseRig) doubleClick(t *testing.T, col, row int) {
 	t.Helper()
 

@@ -12,8 +12,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 )
 
-// TestKey covers the keys that open and close the view: o opens it and closes it, esc closes
-// it, and any other key is left to the caller whether the view shows or not.
+// TestKey covers the keys that open and close the view:
+//   - o opens it and closes it.
+//   - esc closes it.
+//   - any other key is left to the caller whether the view shows or not.
 func TestKey(t *testing.T) {
 	t.Parallel()
 

@@ -76,9 +76,9 @@ func (s *State) RemoveFolder(folder string) tea.Cmd {
 	return s.Write(settings.LocalPathsKey, withoutFolder(s.values.folders(), folder)...)
 }
 
-// folderStatus says how a music folder is kept current, as the watch last reported it:
-// watched, checked every so many minutes, or missing, or nothing while the watch has not
-// reported it, or watching is off.
+// folderStatus says how a music folder is kept current, as the watch last reported it. The
+// folder is watched, checked every so many minutes, or missing. The status is empty while the
+// watch has not reported the folder or watching is off.
 //
 // Parameters:
 //   - folder: the music folder.
@@ -110,9 +110,9 @@ func (s *State) folderStatus(folder string) string {
 	}
 }
 
-// libraryLines returns the lines of the Library section: the music folders, each with how it
-// is kept current and a Remove button on the cursor's row, then the watch, the checks of the
-// folders gofi cannot watch, and whether a search asks the folders.
+// libraryLines returns the lines of the Library section. The music folders come first, each with
+// how it is kept current, and the cursor's row has a Remove button. Then come the watch, the
+// checks of the folders gofi cannot watch, and whether a search asks the folders.
 //
 // Returns:
 //   - []paneLine: the lines.

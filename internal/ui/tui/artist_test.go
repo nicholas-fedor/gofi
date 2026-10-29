@@ -17,9 +17,9 @@ import (
 	albumsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/albums"
 )
 
-// artistModel builds an 80x24 model over the local files and one server, with the local artist
-// designtest.AlbumsArtist holding count albums, and opens that artist's albums. The local files list 40
-// albums, which load before the artist opens.
+// artistModel builds an 80x24 model over the local files and one server, and opens the albums of
+// the local artist designtest.AlbumsArtist, who holds count albums. The local files list 40 albums,
+// which load before the artist opens.
 func artistModel(t *testing.T, count int) (*Model, *fakeBrowser, *fakeBrowser) {
 	t.Helper()
 
@@ -47,10 +47,9 @@ func artistOffsets(browser *fakeBrowser) []int {
 	return offsets
 }
 
-// TestArtistViewPaging covers an artist's albums paging through the window as the full list
-// does: the first window loads, G with the total known loads only the page that holds the last
-// album, and every request names the artist. The artist's total leaves the source's album count
-// alone.
+// TestArtistViewPaging covers an artist's albums paging through the window as the full list does.
+// The first window loads. G with the total known loads only the page that holds the last album.
+// Every request names the artist. The artist's total leaves the source's album count alone.
 func TestArtistViewPaging(t *testing.T) {
 	t.Parallel()
 
@@ -72,10 +71,10 @@ func TestArtistViewPaging(t *testing.T) {
 	assert.Equal(t, 40, total, "the artist's total does not count the source")
 }
 
-// TestArtistViewBack covers esc on an artist's albums when no search holds results to go back
-// to: the filter goes, and every album of the source loads again in a new generation. A search
-// opened from the artist's albums goes back to them on esc, and stops, so a second esc goes to
-// the full list. Esc on the full list does nothing.
+// TestArtistViewBack covers esc on an artist's albums when no search holds results to go back to.
+// The filter goes, and every album of the source loads again in a new generation. A search opened
+// from the artist's albums goes back to them on esc and stops. A second esc then goes to the full
+// list. Esc on the full list does nothing.
 func TestArtistViewBack(t *testing.T) {
 	t.Parallel()
 
@@ -108,9 +107,9 @@ func TestArtistViewBack(t *testing.T) {
 	assert.Nil(t, send(m, keyCode(tea.KeyEscape)), "esc on the full list does nothing")
 }
 
-// TestArtistViewSourceKeys covers the source keys on an artist's albums: ctrl+r lists the
-// artist again, while ] and a choice in the source menu change source and drop the artist,
-// whose Ref means nothing to another source.
+// TestArtistViewSourceKeys covers the source keys on an artist's albums. ctrl+r lists the artist
+// again. ] and a choice in the source menu change source and drop the artist, whose Ref means
+// nothing to another source.
 func TestArtistViewSourceKeys(t *testing.T) {
 	t.Parallel()
 
@@ -150,8 +149,8 @@ func TestOpenArtistNeedsSource(t *testing.T) {
 	assert.Equal(t, gen, after)
 }
 
-// TestCrumbsOf covers the breadcrumb of each view: the Search view, an artist's albums, and
-// the open tab, where an artist filter left on the Albums tab does not show on another tab.
+// TestCrumbsOf covers the breadcrumb of each view: the Search view, an artist's albums and the open
+// tab. An artist filter left on the Albums tab does not show on another tab.
 func TestCrumbsOf(t *testing.T) {
 	t.Parallel()
 
@@ -189,11 +188,11 @@ func TestCrumbsOf(t *testing.T) {
 	}
 }
 
-// TestSearchOpensArtist covers enter on an artist: the Albums tab opens on the artist's source
-// with only that artist's albums, under the breadcrumb Albums › artist, asked for and named in the
-// Year order, while the search keeps its results. The artist's total does not become the source's count. Esc goes
-// back to the results with the cursor on the artist, and closing the Search view then lists
-// every album of the artist's source.
+// TestSearchOpensArtist covers enter on an artist. The Albums tab opens on the artist's source with
+// only that artist's albums, under the breadcrumb Albums › artist. They are asked for and named in
+// the Year order, while the search keeps its results. The artist's total does not become the
+// source's count. Esc goes back to the results with the cursor on the artist. Closing the Search
+// view then lists every album of the artist's source.
 func TestSearchOpensArtist(t *testing.T) {
 	t.Parallel()
 

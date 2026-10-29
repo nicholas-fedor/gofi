@@ -51,8 +51,8 @@ func (s *State) halt() {
 	s.pending = 0
 }
 
-// restart starts a new generation for the current query and scope: it cancels the last one,
-// gives every source its slot and puts the cursor on the first result.
+// restart starts a new generation for the current query and scope. It cancels the last one and
+// gives every source its slot. It puts the cursor on the first result.
 func (s *State) restart() {
 	s.gen++
 	s.halt()
@@ -85,8 +85,8 @@ func (s *State) restart() {
 	}
 }
 
-// tick starts the search of the current generation, once its debounce has passed. Each source
-// in scope gets its own request through the asker, which a find narrows to its kind, and the
+// tick starts the search of the current generation, once its 200 ms debounce has passed. Each
+// source in scope gets its own request through the asker, which a find narrows to its kind. The
 // requests share one context that the next generation cancels.
 //
 // Parameters:

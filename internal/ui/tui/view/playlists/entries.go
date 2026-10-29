@@ -57,9 +57,9 @@ func loadEntries(ctx context.Context, gen uint64, lib Library, playlist *media.A
 	}
 }
 
-// entryOrigins names the source of each entry of a gofi playlist as its detail shows it: the
-// source's name as the sidebar lists it, or its kind for a source the sidebar does not list, such
-// as Podcast, or why the entry cannot play, source removed or missing.
+// entryOrigins names the source of each entry of a gofi playlist as its detail shows it. That is
+// the source's name as the sidebar lists it, or its kind, such as Podcast, for a source the
+// sidebar does not list. An entry that cannot play names why: source removed or missing.
 //
 // Parameters:
 //   - entries: the playlist's entries.
@@ -77,8 +77,8 @@ func entryOrigins(entries []playlists.Entry, name func(key string) string) []str
 	return origins
 }
 
-// originName names where a row of gofi's own lists plays from: its source's name, or why it
-// cannot play, source removed or missing.
+// originName names where a row of gofi's own lists plays from: its source's name. A row that
+// cannot play names why: source removed or missing.
 //
 // Parameters:
 //   - found: whether the row can still play.

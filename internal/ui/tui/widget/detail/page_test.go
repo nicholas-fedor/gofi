@@ -31,8 +31,10 @@ func emptyPage(hint, empty string) Page {
 	}
 }
 
-// TestDrawPageEmpty covers the one row a list that loaded empty shows when the page names it, the
-// hint the page gives at the right of the title row, and nothing below the rule otherwise.
+// TestDrawPageEmpty covers a list that loaded empty:
+//   - the one row it shows when the page names it.
+//   - the hint the page gives at the right of the title row.
+//   - nothing below the rule otherwise.
 func TestDrawPageEmpty(t *testing.T) {
 	t.Parallel()
 
@@ -57,8 +59,8 @@ func TestDrawPageEmpty(t *testing.T) {
 	assert.Equal(t, "│"+strings.Repeat(" ", 94)+"│", strings.Split(cv.Plain(), "\n")[13], "no row without a copy")
 }
 
-// TestDrawTitle covers the title of a page, which a favorite follows with the favorite's mark in
-// the accent, cut to leave the mark room, and which shows alone otherwise.
+// TestDrawTitle covers the title of a page. On a favorite's page the favorite's mark follows it in
+// the accent, and the title is cut to leave the mark room. Otherwise the title shows alone.
 func TestDrawTitle(t *testing.T) {
 	t.Parallel()
 
@@ -110,8 +112,11 @@ func tracksPage(tracks []media.Track) Page {
 	}
 }
 
-// TestDrawPageTracks covers the track table: the header, each track under it with a zone of its
-// own, the playing marker on the track that plays, and the cursor's row in the cursor colors.
+// TestDrawPageTracks covers the track table:
+//   - the header.
+//   - each track under it with a zone of its own.
+//   - the playing marker on the track that plays.
+//   - the cursor's row in the cursor colors.
 func TestDrawPageTracks(t *testing.T) {
 	t.Parallel()
 
@@ -141,8 +146,8 @@ func TestDrawPageTracks(t *testing.T) {
 }
 
 // TestDrawPageNotes covers the one row in place of the tracks while they load and after they
-// failed to, and a panel too short for the table or too narrow for the detail, which draw no
-// table and nothing inside the border.
+// failed to. It also covers a panel too short for the table or too narrow for the detail. Such
+// panels draw no table and nothing inside the border.
 func TestDrawPageNotes(t *testing.T) {
 	t.Parallel()
 

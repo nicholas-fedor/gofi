@@ -56,16 +56,17 @@ const (
 	sourcesGap = 1
 )
 
-// drawSidebar draws the sidebar: the Library views with their icons and keys, the sources with
-// their status and their count of what the open view counts, and Settings on the last row. The
-// open view and the source it lists are selected: the Playlists view's own source while that view
-// is open, which is none for gofi's own playlists, and the active source otherwise. No view is
-// selected while the Search or the Now playing view shows in the open view's place, Settings is
-// selected while the Settings view shows, and the SOURCES header is selected while the Sources
-// view is open. Sources that do not fit above Settings are left out. While the sidebar has focus,
-// its border takes the focus colors, and the row under its cursor the selection colors without
-// the marker, unless the row is selected. A click on a view's row or the SOURCES header opens the
-// view, one on a source lists it, as pickSource does, and one on Settings opens the Settings view.
+// drawSidebar draws the sidebar. It draws the Library views with their icons and keys. It draws the
+// sources with their status and their count of what the open view counts. Settings goes on the last
+// row. The open view and the source it lists are selected. While the Playlists view is open, that
+// source is the view's own, which is none for gofi's own playlists. Otherwise it is the active
+// source. No view is selected while the Search or the Now playing view shows in the open view's
+// place. Settings is selected while the Settings view shows. The SOURCES header is selected while
+// the Sources view is open. Sources that do not fit above Settings are left out. While the sidebar
+// has focus, its border takes the focus colors. The row under its cursor takes the selection colors
+// without the marker, unless the row is selected. A click on a view's row or the SOURCES header
+// opens the view. A click on a source lists it, as pickSource does. A click on Settings opens the
+// Settings view.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -133,11 +134,11 @@ func drawSidebar(cv *canvas.Canvas, area *layout.Rect, st *playback.State, vw *v
 	cv.Mark(inside.Col, settings, inside.Width, 1, settingsZone{})
 }
 
-// drawSources draws the sources from the top of rows down, the one the open view lists selected,
-// then the row that adds a source, as far as rows reaches, with the row under the sidebar's cursor
-// in the selection colors. A click on a source lists it, as pickSource does, and one on the last
-// row asks to add a source. While the first run shows and no server was added, the music folders it is picking
-// are no source yet, and none yet stands in their row.
+// drawSources draws the sources from the top of rows down, as far as rows reaches. The source the
+// open view lists is selected. The row that adds a source comes last. The row under the sidebar's
+// cursor takes the selection colors. A click on a source lists it, as pickSource does. A click on
+// the last row asks to add a source. While the first run shows and no server was added, the music
+// folders it is picking are no source yet. Then none yet stands in their row.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -300,9 +301,9 @@ func drawSidebarItem(cv *canvas.Canvas, inside *layout.Rect, row int, item *side
 	cv.Text(labelCol, row, item.label, item.labelStyle, -1)
 }
 
-// viewItem returns how a view shows in the sidebar: a Library view with its icon, its name, the
-// length of the queue for the Queue view, and its key, or the SOURCES header with the key of the
-// Sources view.
+// viewItem returns how a view shows in the sidebar. A Library view shows its icon, its name and its
+// key, with the length of the queue for the Queue view. The Sources view shows as the SOURCES
+// header with its key.
 //
 // Parameters:
 //   - spec: the view's tab.

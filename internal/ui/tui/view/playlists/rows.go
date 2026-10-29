@@ -23,9 +23,9 @@ const (
 	// NewPlaylistCopy is the row that creates one of gofi's own playlists, in the Playlists view
 	// and in the Add to playlist menu.
 	NewPlaylistCopy = "+ New playlist"
-	// countCells is how many cells the playlist count keeps free in the title: the cells the album
-	// count keeps, less the three Playlists is longer than Albums, so the toolbar keeps its place,
-	// as the boards show.
+	// countCells is how many cells the playlist count keeps free in the title. It is the cells the
+	// album count keeps, less the three Playlists is longer than Albums. So the toolbar keeps its
+	// place, as the boards show.
 	countCells = 3
 	// videosWidth is the width of the track or video count column, which holds 1,287 under its
 	// title.
@@ -47,9 +47,9 @@ const (
 	minutesPerHour = 60
 )
 
-// columnsOf lays out the columns of the playlists table across the inside of a panel: the
-// playlist and its owner as the Albums table lays out the album and the artist, and the track or
-// video count and the length at the right edge, two cells apart, the length ending one cell
+// columnsOf lays out the columns of the playlists table across the inside of a panel. The
+// playlist and its owner sit as the Albums table lays out the album and the artist. The track or
+// video count and the length sit at the right edge, two cells apart. The length ends one cell
 // before the border. The playlist takes half the width left of the length, up to
 // [table.AlbumMaxWidth], and the owner follows it, up to [table.ArtistMaxWidth].
 //
@@ -100,7 +100,7 @@ func playlistRow(playlist *media.Album, playing *playback.Item) table.Row {
 }
 
 // cardRow returns the row of a playlist's card in the grid: its title, its owner, and its count
-// with its noun, as in 412 videos or 42 tracks, on the line an album's year takes.
+// with its noun. The count reads as in 412 videos or 42 tracks, on the line an album's year takes.
 //
 // Parameters:
 //   - playlist: the playlist's row.
@@ -124,7 +124,7 @@ func cardRow(playlist *media.Album, playing *playback.Item) table.Row {
 //   - key: the key of the source.
 //
 // Returns:
-//   - string: videosTitle for YouTube, or tracksTitle.
+//   - string: Videos for YouTube, or Tracks.
 func countTitle(key string) string {
 	if accounts.PlaysVideos(key) {
 		return videosTitle
@@ -150,8 +150,8 @@ func videosText(count int) string {
 }
 
 // LengthText formats a playlist's length in hours and minutes, as the playlist detail and the
-// delete dialog show it, such as 27 h 48 min, or 48 min under an hour and 3 h on the hour. A
-// length under a minute counts as a minute.
+// delete dialog show it. It reads such as 27 h 48 min, or 48 min under an hour and 3 h on the
+// hour. A length under a minute counts as a minute.
 //
 // Parameters:
 //   - length: the length, or 0 or less when unknown.
@@ -176,8 +176,8 @@ func LengthText(length time.Duration) string {
 	}
 }
 
-// newPlaylistRow returns the row that ends the list of gofi's own playlists, which creates one,
-// in text-dim.
+// newPlaylistRow returns the row that ends the list of gofi's own playlists and creates one. The
+// row shows in text-dim.
 //
 // Returns:
 //   - table.Row: the row.

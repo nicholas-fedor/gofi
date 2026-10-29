@@ -25,9 +25,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/toast"
 )
 
-// TestPlaylistDetailInModel covers enter on a playlist, which opens its detail and loads its
-// videos through PlaylistTracks, enter there, which plays the playlist from the video under the
-// cursor, and esc, which goes back to the playlists.
+// TestPlaylistDetailInModel covers enter on a playlist, which opens its detail and loads its videos
+// through PlaylistTracks. Enter there plays the playlist from the video under the cursor. Esc goes
+// back to the playlists.
 func TestPlaylistDetailInModel(t *testing.T) {
 	t.Parallel()
 
@@ -63,9 +63,9 @@ func TestPlaylistDetailInModel(t *testing.T) {
 	assert.False(t, m.view.lists.Detailed(), "the Playlists key goes back to the list")
 }
 
-// TestServerPlaylistDetail covers a server's playlist: its count column reads Tracks, and its
-// detail counts tracks and names their artists, where a YouTube playlist's counts videos and
-// names their channels.
+// TestServerPlaylistDetail covers a server's playlist. Its count column reads Tracks. Its detail
+// counts tracks and names their artists, where a YouTube playlist's counts videos and names their
+// channels.
 func TestServerPlaylistDetail(t *testing.T) {
 	t.Parallel()
 
@@ -91,11 +91,12 @@ func TestServerPlaylistDetail(t *testing.T) {
 	assert.NotContains(t, frame, "Channel")
 }
 
-// TestPlaylistsView covers key 7 on a model whose one playlist source is YouTube: the Playlists
-// view lists its playlists, titled and counted as Playlists, the sidebar marks YouTube and counts
-// its playlists while the Albums tab keeps the local files, and a adds the videos of the playlist
-// under the cursor, each naming the playlist as where it was queued from. ctrl+r lists the playlists again, and
-// the Albums view still lists the local files, which [ and ] do not leave for YouTube.
+// TestPlaylistsView covers key 7 on a model whose one playlist source is YouTube. The Playlists
+// view lists its playlists, titled and counted as Playlists. The sidebar marks YouTube and counts
+// its playlists, while the Albums tab keeps the local files. a adds the videos of the playlist
+// under the cursor, each naming the playlist as where it was queued from. ctrl+r lists the
+// playlists again. The Albums view still lists the local files, which [ and ] do not leave for
+// YouTube.
 func TestPlaylistsView(t *testing.T) {
 	t.Parallel()
 
@@ -143,9 +144,9 @@ func TestPlaylistsView(t *testing.T) {
 	assert.Equal(t, source.LocalKey, src.Key, "] passes over YouTube, which lists no albums")
 }
 
-// TestPlaylistsEmptyAndFailed covers a source with no playlists, which reads No playlists yet,
-// a listing that fails, which reads the failure, and a playlist whose videos do not load, which
-// a toast names.
+// TestPlaylistsEmptyAndFailed covers a source with no playlists, which reads No playlists yet. It
+// covers a listing that fails, which reads the failure. It also covers a playlist whose videos do
+// not load, which a toast names.
 func TestPlaylistsEmptyAndFailed(t *testing.T) {
 	t.Parallel()
 
@@ -176,10 +177,11 @@ func TestPlaylistsEmptyAndFailed(t *testing.T) {
 	assert.Contains(t, plainFrame(m), toast.PlaylistTitle)
 }
 
-// TestPlaylistSources covers the sources each source menu offers: the Playlists view's lists
-// gofi first, then the servers by name, then YouTube, even where YouTube sorts among the servers
-// in the sidebar, and leaves out the local files. The Albums view's leaves out YouTube and gofi,
-// which list no albums. Enter in the Playlists view's menu, and [ and ], change its source alone.
+// TestPlaylistSources covers the sources each source menu offers. The Playlists view's menu lists
+// gofi first, then the servers by name, then YouTube. YouTube comes last even where it sorts among
+// the servers in the sidebar. The menu leaves out the local files. The Albums view's menu leaves
+// out YouTube and gofi, which list no albums. Enter in the Playlists view's menu changes its source
+// alone, and so do [ and ].
 func TestPlaylistSources(t *testing.T) {
 	t.Parallel()
 
@@ -222,8 +224,8 @@ func TestPlaylistSources(t *testing.T) {
 	assert.Equal(t, source.LocalKey, src.Key, "the Albums tab's source stays")
 }
 
-// ownModel builds the playlists tests' model with gofi's own playlists, one named Late Night
-// holding ownEntries, and opens the Playlists view on them.
+// ownModel builds the playlists tests' model with gofi's own playlists and opens the Playlists view
+// on them. One of the playlists, named Late Night, holds ownEntries.
 //
 // Returns:
 //   - *Model: the model.
@@ -257,9 +259,9 @@ func queuedEntries(id int64) []playback.Item {
 	return items
 }
 
-// TestOwnPlaylists covers gofi's own playlists in the Playlists view: their source picker reads
-// gofi, the table counts tracks and owns them by gofi, and the detail lists every entry with its
-// source, those that cannot play dim and naming why.
+// TestOwnPlaylists covers gofi's own playlists in the Playlists view. Their source picker reads
+// gofi. The table counts tracks and owns them by gofi. The detail lists every entry with its
+// source, and the entries that cannot play are dim and name why.
 func TestOwnPlaylists(t *testing.T) {
 	t.Parallel()
 
@@ -302,9 +304,9 @@ func TestOwnPlaylists(t *testing.T) {
 	assert.Equal(t, m.palette.Dim.FG, frame.StyleAt(col, goneAt).FG, "an entry that cannot play is dim")
 }
 
-// TestOwnPlaylistPlay covers playing one of gofi's own playlists from its detail: enter plays the
-// entries that can still play from the one under the cursor, or from the first after it that
-// can, an entry that cannot play is not added, and a adds one that can.
+// TestOwnPlaylistPlay covers playing one of gofi's own playlists from its detail. Enter plays the
+// entries that can still play, from the one under the cursor or from the first after it that can. a
+// adds an entry that can play and does not add one that cannot.
 func TestOwnPlaylistPlay(t *testing.T) {
 	t.Parallel()
 
@@ -343,8 +345,8 @@ func TestOwnPlaylistAdd(t *testing.T) {
 }
 
 // TestPlaylistsChanged covers a command changing gofi's own playlists while the Playlists view
-// lists them: a new playlist shows, a renamed one renames the open detail and its breadcrumb, and
-// a deleted one closes it. The message changes nothing while the view lists another source.
+// lists them. A new playlist shows. A renamed one renames the open detail and its breadcrumb. A
+// deleted one closes it. The message changes nothing while the view lists another source.
 func TestPlaylistsChanged(t *testing.T) {
 	t.Parallel()
 

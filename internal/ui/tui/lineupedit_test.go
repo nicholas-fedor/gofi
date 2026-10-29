@@ -65,9 +65,9 @@ func TestLineupDrop(t *testing.T) {
 	}
 }
 
-// TestLineupAdd covers a server the user added joining the lineup after the local files and
-// among the other servers by name, the active source staying active as the list shifts, and a
-// key the lineup already holds changing nothing.
+// TestLineupAdd covers a server the user added joining the lineup after the local files and among
+// the other servers by name. The active source stays active as the list shifts. A key the lineup
+// already holds changes nothing.
 func TestLineupAdd(t *testing.T) {
 	t.Parallel()
 
@@ -104,9 +104,9 @@ func TestLineupAdd(t *testing.T) {
 	assert.Equal(t, "a:1", only.Key)
 }
 
-// TestLineupReplace covers a server signed in to again taking its old place and starting its
-// count over, whether it is the active source, and a key the lineup does not hold changing
-// nothing.
+// TestLineupReplace covers a server signed in to again taking its old place and starting its count
+// over. It also checks whether the server is the active source. A key the lineup does not hold
+// changes nothing.
 func TestLineupReplace(t *testing.T) {
 	t.Parallel()
 
@@ -196,10 +196,12 @@ func listingOf(builds uint64, sources ...source.Connection) source.Listing {
 	return source.Listing{Builds: counted, Sources: sources}
 }
 
-// TestLineupTake covers the lineup following the source registry: a source added elsewhere
-// shows, a source keeps the status its calls told and its counts while the registry has not
-// built it again and loses both once it has, a count told before the source's first listing
-// stays, and a removed active source makes the first one active in a new generation.
+// TestLineupTake covers the lineup following the source registry:
+//   - a source added elsewhere shows.
+//   - a source keeps the status its calls told and its counts while the registry has not built it
+//     again, and loses both once it has.
+//   - a count told before the source's first listing stays.
+//   - a removed active source makes the first one active in a new generation.
 func TestLineupTake(t *testing.T) {
 	t.Parallel()
 

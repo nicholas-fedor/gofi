@@ -16,9 +16,9 @@ import (
 )
 
 // SixelPainter draws the sixel images the frame places once the frame is on the screen. The
-// screen's renderer knows nothing of the images, so the painter draws them again whenever the
-// frame places others or places them elsewhere, and after the screen is redrawn whole. Only the
-// update loop may use it.
+// screen's renderer knows nothing of the images. So the painter draws them again whenever the
+// frame places others or places them elsewhere. It also draws them again after the screen is
+// redrawn whole. Only the update loop may use it.
 type SixelPainter struct {
 	// planned names the pictures the last scheduled paint draws, and the screen they draw on.
 	planned string
@@ -36,9 +36,9 @@ type SixelPaintMsg struct {
 	gen uint64
 }
 
-// sixelPaintDelay is how long a paint waits for its frame to reach the screen: a few frames,
-// so the cells it draws over are those the frame left, and a burst of changes such as a
-// scroll through the grid paints once.
+// sixelPaintDelay is how long a paint waits for its frame to reach the screen, a few frames. The
+// cells it draws over are then those the frame left. A burst of changes such as a scroll through
+// the grid paints once.
 const sixelPaintDelay = 50 * time.Millisecond
 
 // NewSixelPainter returns a painter that has painted nothing.
@@ -86,9 +86,12 @@ func (p *SixelPainter) Paint(msg SixelPaintMsg) tea.Cmd {
 	return tea.Raw(seq)
 }
 
-// Plan schedules a paint when the frame places other sixel images than the last paint drew, or
-// places them elsewhere, or the screen was redrawn whole since, as a resize does. A frame that
-// places none schedules nothing, since redrawing its cells cleared the images.
+// Plan schedules a paint when one of these holds:
+//   - the frame places other sixel images than the last paint drew.
+//   - the frame places them elsewhere.
+//   - the screen was redrawn whole since the last paint, as a resize does.
+//
+// A frame that places none schedules nothing, since redrawing its cells cleared the images.
 //
 // Returns:
 //   - tea.Cmd: the paint's timer, or nil.
@@ -110,7 +113,7 @@ func (p *SixelPainter) Plan() tea.Cmd {
 	return tea.Tick(sixelPaintDelay, func(time.Time) tea.Msg { return due })
 }
 
-// Redrawn notes that the screen was redrawn whole, as a resize does, which clears every image,
+// Redrawn notes that the screen was redrawn whole, as a resize does. That clears every image,
 // so the next plan paints them again.
 func (p *SixelPainter) Redrawn() {
 	p.epoch++
@@ -132,8 +135,8 @@ func (p *SixelPainter) Shown() []canvas.Picture {
 	return slices.Clone(p.shown)
 }
 
-// signature names the pictures the frame places, where it places them, and the screen they are
-// on, so a change to any of them shows.
+// signature names the pictures the frame places and where it places them. It also names the
+// screen they are on, so a change to any of them shows.
 //
 // Returns:
 //   - string: the name, or "" for a frame that places none.

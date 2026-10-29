@@ -87,9 +87,9 @@ func (f *youTubeForm) clickMenu(at int) bool {
 	}
 }
 
-// Draw draws the form in the middle of area: the status line, with what the check of yt-dlp
-// found while the dialog's own is blank, an edit's Name, the two rows with their fields, and
-// Cancel and Add source, or an edit's Save.
+// Draw draws the form in the middle of area. It draws the status line, which shows what the check
+// of yt-dlp found while the dialog's own is blank. It also draws an edit's Name, the two rows with
+// their fields, and Cancel and Add source, or an edit's Save.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -149,11 +149,14 @@ func (f *youTubeForm) Draw(cv *canvas.Canvas, area *layout.Rect, title string, p
 	}
 }
 
-// Gaps returns the form's blank rows in the order a short area leaves them out: the one below
-// the buttons, the one below the top border, the one below the status line, an edit's one under
-// the Name field, and last the one under the Google account's fields, which holds their line
-// only while one has focus, whose caret still shows it, so the form fits the compact layout's 15
-// rows.
+// Gaps returns the form's blank rows in the order a short area leaves them out, so the form fits
+// the compact layout's 15 rows:
+//   - the one below the buttons.
+//   - the one below the top border.
+//   - the one below the status line.
+//   - an edit's one under the Name field.
+//   - last, the one under the Google account's fields. It holds their line only while one has
+//     focus, and that field's caret still shows the focus.
 //
 // Returns:
 //   - []int: the rows, counted from the top border.
@@ -180,9 +183,9 @@ func (f *youTubeForm) top() int {
 	return 0
 }
 
-// drawChoice draws one row: its check box, filled in the accent while checked and empty in
-// text-dim while not, its title in bold, underlined while it has focus, and its note below. A
-// click on it checks or unchecks it.
+// drawChoice draws one row. Its check box is filled in the accent while checked and empty in
+// text-dim while not. Its title is in bold, and underlined while it has focus. Its note shows
+// below. A click on it checks or unchecks it.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -275,7 +278,7 @@ func (f *youTubeForm) tonesOf(control int) choiceTones {
 // formRows returns the rows of the form, in the board's order.
 //
 // Returns:
-//   - []choice: the browser cookies and the Google account.
+//   - []formRow: the browser cookies and the Google account.
 func formRows() []formRow {
 	return []formRow{
 		{title: cookiesCopy, note: cookiesNote, control: cookiesControl, row: cookiesRow},

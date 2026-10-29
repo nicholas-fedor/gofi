@@ -17,10 +17,13 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 )
 
-// TestNowPlaying covers the full layout's Now playing panel in the states the boards do not
-// show at 120x36: the last track without Next, paused, idle with the note in the art and no
-// volume or source, and the current track's source with its own status, or with the dim dot
-// when the sidebar does not list it.
+// TestNowPlaying covers the full layout's Now playing panel in the states the boards do not show at
+// 120x36:
+//   - the last track, without Next.
+//   - paused.
+//   - idle, with the note in the art and no volume or source.
+//   - the current track's source with its own status, or with the dim dot when the sidebar does not
+//     list it.
 func TestNowPlaying(t *testing.T) {
 	t.Parallel()
 
@@ -115,11 +118,11 @@ func TestNowPlayingColors(t *testing.T) {
 	assert.Equal(t, designtest.StyleCode(t, pal.Style(theme.TextMuted, theme.Surface, true)), designtest.StyleAt(t, idle[31], "Nothing playing"))
 }
 
-// TestNowPlayingFormat covers the track's format after its source, dim, in windows wide enough
-// for the Up next panel, as the 200x50 board shows it: the codec, bit depth and sample rate of a
-// server's track without its bitrate, and nothing for a radio station or another live stream,
-// whose format the live player names. The line leaves the format out in narrower windows, for a
-// track whose format is unknown, and where the row has no room for it whole.
+// TestNowPlayingFormat covers the track's format after its source, dim, in windows wide enough for
+// the Up next panel, as the 200x50 board shows it. A server's track shows its codec, bit depth and
+// sample rate without its bitrate. A radio station or another live stream shows nothing, since the
+// live player names its format. The line also leaves the format out in narrower windows and for a
+// track whose format is unknown. It leaves it out where the row has no room for it whole.
 func TestNowPlayingFormat(t *testing.T) {
 	t.Parallel()
 

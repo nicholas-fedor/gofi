@@ -26,11 +26,16 @@ const (
 	queueKey = "a"
 )
 
-// Key handles a key press of the Radio view's list: the list keys move the cursor, enter plays
-// the station under it, a adds it to the queue and ctrl+r loads the stations again. n, e, i and b
-// ask the caller to open the Add station dialog, the Edit station dialog of the station under the
-// cursor, the Import M3U/PLS dialog and Browse. The view takes them even when nothing opens, so n
-// does not skip the track while the Radio view shows.
+// Key handles a key press of the Radio view's list:
+//   - the list keys move the cursor.
+//   - enter plays the station under it.
+//   - a adds it to the queue.
+//   - ctrl+r loads the stations again.
+//   - n, e, i and b ask the caller to open the Add station dialog, the Edit station dialog of
+//     the station under the cursor, the Import M3U/PLS dialog and Browse.
+//
+// The view takes n, e, i and b even when nothing opens, so n does not skip the track while the
+// Radio view shows.
 //
 // Parameters:
 //   - key: the key press, as [tea.KeyPressMsg.String] names it.
@@ -62,8 +67,11 @@ func (s *State) Key(key string) (tea.Cmd, bool) {
 	}
 }
 
-// askKey handles a key that asks the caller to open something: n the Add station dialog, e the
-// Edit station dialog of the station under the cursor, i the Import M3U/PLS dialog and b Browse.
+// askKey handles a key that asks the caller to open something:
+//   - n opens the Add station dialog.
+//   - e opens the Edit station dialog of the station under the cursor.
+//   - i opens the Import M3U/PLS dialog.
+//   - b opens Browse.
 //
 // Parameters:
 //   - key: the key press.

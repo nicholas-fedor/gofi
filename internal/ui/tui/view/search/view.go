@@ -71,9 +71,9 @@ const (
 	noResultsCopy = "No results"
 )
 
-// Draw draws the Search panel: its title and counts, and the results of every group, the
-// favorite albums and tracks marked, with one dim row below the groups once the search has found
-// nothing. A click on a result selects it and a double-click plays or opens it, and a click on a
+// Draw draws the Search panel: its title and counts, and the results of every group with the
+// favorite albums and tracks marked. One dim row shows below the groups once the search has found
+// nothing. A click on a result selects it and a double-click plays or opens it. A click on a
 // group's header searches its source alone, or every source again while one is searched. The
 // cursor row marks where its title shows, for the Add to playlist menu.
 //
@@ -133,9 +133,9 @@ func Draw(cv *canvas.Canvas, area *layout.Rect, state *State, look *Look, pal *s
 	}
 }
 
-// drawCursor draws the match under the cursor in the selection colors across the panel,
-// with its favorite's mark, and marks where its title shows, for the Add to playlist menu, under
-// the row's own zone, which takes the clicks on the title.
+// drawCursor draws the match under the cursor in the selection colors across the panel, with its
+// favorite's mark. It marks where its title shows, for the Add to playlist menu, under the row's
+// own zone. That zone takes the clicks on the title.
 //
 // Parameters:
 //   - cv: the canvas to draw on.

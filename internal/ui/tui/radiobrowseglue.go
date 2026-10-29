@@ -16,9 +16,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/radiobrowse"
 )
 
-// newBrowseView returns the Radio view's Browse of a model: it asks the model's directory, notes
-// its plays with the model's picks, adds its stations through the model's station editor, and
-// plays them through the model's controller. A model without a directory offers no Browse.
+// newBrowseView returns the Radio view's Browse of a model. Browse asks the model's directory and
+// notes its plays with the model's picks. It adds its stations through the model's station editor
+// and plays them through the model's controller. A model without a directory offers no Browse.
 //
 // Parameters:
 //   - ctx: the context every request of Browse derives from.
@@ -60,9 +60,9 @@ func (m *Model) openBrowse() tea.Cmd {
 	return m.view.browse.Open()
 }
 
-// browseKey handles a key press while Browse shows: esc goes back to the list, the favorite key
-// marks or unmarks the station under the cursor, adding it to the stations first, and Browse
-// takes its own keys. The main panel takes the focus as the search field does.
+// browseKey handles a key press while Browse shows. Esc goes back to the list. The favorite key
+// marks or unmarks the station under the cursor, adding it to the stations first. Browse takes its
+// own keys. The main panel takes the focus as the search field does.
 //
 // Parameters:
 //   - key: the key press.
@@ -98,8 +98,8 @@ func (m *Model) focusBrowse() {
 }
 
 // landBrowseAdd takes in the outcome of adding a station Browse found: the station shows in the
-// Radio view, and a toast names it. A station the stations hold already says so, and another
-// failure is logged and toasted.
+// Radio view, and a toast names it. A station the stations hold already says so. Another failure is
+// logged and toasted.
 //
 // Parameters:
 //   - msg: the outcome.

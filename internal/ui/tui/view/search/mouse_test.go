@@ -13,8 +13,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 )
 
-// TestClick covers clicks on the view's zones: a row moves the focus to the results and selects
-// its result, a group's header scopes the search to its source and back to every source, the
+// TestClick covers clicks on the view's zones. A row moves the focus to the results and selects
+// its result. A group's header scopes the search to its source and back to every source. The
 // scope moves on to the next, and any other zone is left to the caller.
 func TestClick(t *testing.T) {
 	t.Parallel()

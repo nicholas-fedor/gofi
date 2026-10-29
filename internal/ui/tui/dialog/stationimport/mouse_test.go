@@ -9,8 +9,11 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-// TestDialogClick covers a click on a station checking or unchecking it, one on the field
-// focusing it, one on Import importing, and one past the controls doing nothing.
+// TestDialogClick covers four clicks:
+//   - a click on a station checks or unchecks it.
+//   - a click on the field focuses it.
+//   - a click on Import imports.
+//   - a click past the controls does nothing.
 func TestDialogClick(t *testing.T) {
 	t.Parallel()
 

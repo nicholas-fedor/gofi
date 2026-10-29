@@ -26,8 +26,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
 )
 
-// The SoundCloud source of the SoundCloud boards, whose sample data no fake SoundCloud's catalog
-// holds, so the boards give the views their rows as the YouTube boards do.
+// The SoundCloud source of the SoundCloud boards. No fake SoundCloud's catalog holds its sample
+// data, so the boards give the views their rows as the YouTube boards do.
 const (
 	// boardSoundCloudKey is the key of the boards' SoundCloud source.
 	boardSoundCloudKey = "soundcloud:6"
@@ -44,10 +44,11 @@ const (
 	boardDubRef = "soundcloud:tracks:905"
 )
 
-// soundcloudBoard sets up the TUI state of the SoundCloud boards: the Sources board with the
-// SoundCloud card after Plex, the Add SoundCloud dialog over the Sources board with the app typed
-// in, its wait for approval, the Playlists view on the account, and the search for "teardrop" of
-// every source, which SoundCloud answered with ten tracks and ten playlists.
+// soundcloudBoard sets up the TUI state of the SoundCloud boards. They are the Sources board with
+// the SoundCloud card after Plex and the Add SoundCloud dialog over the Sources board with the app
+// typed in. They also include the dialog's wait for approval and the Playlists view on the account.
+// The last is the search for "teardrop" of every source, which SoundCloud answered with ten tracks
+// and ten playlists.
 //
 // Parameters:
 //   - t: the test.
@@ -111,9 +112,9 @@ func boardSoundCloudSource() source.Connection {
 	}
 }
 
-// soundcloudSourcesBoard returns the Sources view of the SoundCloud card board: the Sources
+// soundcloudSourcesBoard returns the Sources view of the SoundCloud card board. It is the Sources
 // board with the SoundCloud source after Plex, whose last test read nick's account and its six
-// playlists, with the focus on Navidrome as on the Sources board.
+// playlists. The focus is on Navidrome, as on the Sources board.
 //
 // Parameters:
 //   - t: the test.
@@ -139,9 +140,9 @@ func soundcloudSourcesBoard(t *testing.T) *sourcesBoard {
 	return board
 }
 
-// soundcloudFlowBoard returns the dialog a SoundCloud flow board shows: the form with a client
-// ID too long to show whole typed in and a 32-character client secret, which has the focus, or
-// the wait for approval with the focus in the empty address field.
+// soundcloudFlowBoard returns the dialog a SoundCloud flow board shows. One is the form with a
+// client ID too long to show whole typed in and a 32-character client secret, which has the focus.
+// The other is the wait for approval with the focus in the empty address field.
 //
 // Parameters:
 //   - t: the test.
@@ -167,9 +168,9 @@ func soundcloudFlowBoard(t *testing.T, board string) dialog.Dialog {
 	return d
 }
 
-// soundcloudLineup returns the sources the SoundCloud Playlists board's sidebar lists: the source
-// menu boards' sources with SoundCloud after them, connected, each counting its playlists once the
-// Playlists view listed them, as Navidrome's 11 and SoundCloud's 6 are.
+// soundcloudLineup returns the sources the SoundCloud Playlists board's sidebar lists. They are the
+// source menu boards' sources with SoundCloud after them, connected. Each counts its playlists once
+// the Playlists view listed them, as Navidrome's 11 and SoundCloud's 6 are.
 //
 // Returns:
 //   - []menuEntry: the sources.
@@ -232,11 +233,11 @@ func soundcloudBoardPlayback() playback.State {
 	return st
 }
 
-// soundcloudSearchState returns the search the SoundCloud search board shows for "teardrop":
-// Local answered in 18 ms with Mezzanine's Teardrop, Jellyfin is still searching, Navidrome timed
-// out, Plex is out of search, and SoundCloud answered in 1.4 s with ten tracks and ten playlists,
-// one track a preview alone and one blocked, with the cursor on its first track. The panel is
-// rows lines tall inside.
+// soundcloudSearchState returns the search the SoundCloud search board shows for "teardrop". Local
+// answered in 18 ms with Mezzanine's Teardrop. Jellyfin is still searching. Navidrome timed out.
+// Plex is out of search. SoundCloud answered in 1.4 s with ten tracks and ten playlists, one track
+// a preview alone and one blocked. The cursor is on SoundCloud's first track. The panel is rows
+// lines tall inside.
 //
 // Parameters:
 //   - t: the test.

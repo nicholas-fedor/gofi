@@ -11,9 +11,12 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
-// Key handles a key press: esc and Cancel close the dialog, enter in the field reads the file
-// at once, enter on Keep original or Import & apply keeps the theme, the focus keys move, and
-// every other key edits the path, which is read after a pause.
+// Key handles a key press:
+//   - esc and Cancel close the dialog.
+//   - enter in the field reads the file at once.
+//   - enter on Keep original or Import & apply keeps the theme.
+//   - the focus keys move the focus.
+//   - every other key edits the path, which is read after a pause.
 //
 // Parameters:
 //   - key: the key press.
@@ -54,8 +57,10 @@ func (d *Dialog) Paste(text string) tea.Cmd {
 	return d.edited()
 }
 
-// press presses the control in focus: the field reads the file, Cancel closes the dialog, and
-// Keep original and Import & apply keep the theme, or ask for the file before one is read.
+// press presses the control in focus:
+//   - the field reads the file.
+//   - Cancel closes the dialog.
+//   - Keep original and Import & apply keep the theme, or ask for the file before one is read.
 //
 // Returns:
 //   - tea.Cmd: the read or the keep, or nil.

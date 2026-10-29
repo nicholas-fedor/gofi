@@ -192,9 +192,9 @@ func (m *Model) flowReply(msg tea.Msg) (tea.Cmd, bool) {
 }
 
 // landRelink takes in the outcome of signing in to a server again. The server's new connection
-// takes the old one's place in the sources and is tested at once, so its card shows whether it
-// works, and while it is the active source, it is listed again. A failed sign-in is logged,
-// unless its dialog stopped it as it closed, and the dialog says why.
+// takes the old one's place in the sources. It is tested at once, so its card shows whether it
+// works. While it is the active source, it is listed again. A failed sign-in is logged unless its
+// dialog stopped it as it closed. The dialog says why.
 //
 // Parameters:
 //   - msg: the outcome.
@@ -214,10 +214,10 @@ func (m *Model) landRelink(msg *signin.ServerAddedMsg) tea.Cmd {
 	return m.replaceSource(&src)
 }
 
-// replaceSource puts a source signed in to again or edited in the old one's place in the sources
-// and tests it at once, so its card shows whether it works, and lists it again while it is the
-// active source. The Sources view's cursor stays on the card it was on, which moves when a
-// renamed source sorts elsewhere.
+// replaceSource puts a source signed in to again or edited in the old one's place in the sources.
+// It tests the source at once, so its card shows whether it works. While the source is the active
+// one, it lists the source again. The Sources view's cursor stays on the card it was on, which
+// moves when a renamed source sorts elsewhere.
 //
 // Parameters:
 //   - src: the source.
@@ -239,10 +239,10 @@ func (m *Model) replaceSource(src *source.Connection) tea.Cmd {
 		m.view.sources.Test(src.Key))
 }
 
-// landServer takes in the outcome of adding a server. An added server joins the sources in
-// display order, with its album count when the server gave one, as a server added before
-// startup does, and is tested at once, so its card shows whether it works. A failed add is
-// logged, unless its dialog stopped it as it closed, and the dialog says why.
+// landServer takes in the outcome of adding a server. An added server joins the sources in display
+// order, as a server added before startup does. It carries its album count when the server gave
+// one. It is tested at once, so its card shows whether it works. A failed add is logged unless its
+// dialog stopped it as it closed. The dialog says why.
 //
 // Parameters:
 //   - msg: the outcome.
@@ -292,9 +292,9 @@ func (m *Model) warnFailed(err error, msg string) {
 	}
 }
 
-// openDialog opens a flow dialog over the screen, in place of one already open, unless a theme
-// editor hidden below the full layout holds unsaved edits, which refuses the dialog and drops
-// it, as refuseFlow says.
+// openDialog opens a flow dialog over the screen, in place of one already open. A theme editor
+// hidden below the full layout that holds unsaved edits refuses the dialog and drops it. refuseFlow
+// notes the refusal for its toast.
 //
 // Parameters:
 //   - opened: the dialog.
@@ -315,9 +315,9 @@ func (m *Model) openDialog(opened dialog.Dialog) bool {
 	return true
 }
 
-// drawDialogs draws the Welcome dialog of the first run and the open flow dialog over it, in
-// the area dialogArea gives them, each fitted to it as [dialog.DrawFitted] fits it. A dialog of gofi's own
-// playlists shows over the main panel of the full layout instead.
+// drawDialogs draws the Welcome dialog of the first run and the open flow dialog over it, in the
+// area dialogArea gives them. Each is fitted to the area as [dialog.DrawFitted] fits it. A dialog
+// of gofi's own playlists shows over the main panel of the full layout instead.
 //
 // Parameters:
 //   - cv: the canvas to draw on.

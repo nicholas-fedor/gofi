@@ -44,9 +44,9 @@ func entryTitles(t *testing.T, r *listsRig, name string) []string {
 	return titles
 }
 
-// TestAddToPlaylist covers P on the track under an album detail's cursor: the menu opens under the
-// row on gofi's own playlists and the row that creates one, enter adds the track to the playlist
-// under the cursor and says so, and P on an album of the list adds its tracks, counting them.
+// TestAddToPlaylist covers P on the track under an album detail's cursor. The menu opens under the
+// row on gofi's own playlists and the row that creates one. enter adds the track to the playlist
+// under the cursor and says so. P on an album of the list adds its tracks, counting them.
 func TestAddToPlaylist(t *testing.T) {
 	t.Parallel()
 
@@ -84,9 +84,9 @@ func TestAddToPlaylist(t *testing.T) {
 	assert.Equal(t, []string{"Risingson"}, entryTitles(t, r, "Late Night"))
 }
 
-// TestAddToNewPlaylist covers the row that creates a playlist: it opens the New playlist dialog,
-// which creates the playlist and adds the track to it, and esc and the menu's key close the menu
-// with nothing added.
+// TestAddToNewPlaylist covers the row that creates a playlist. It opens the New playlist dialog,
+// which creates the playlist and adds the track to it. esc and the menu's key close the menu with
+// nothing added.
 func TestAddToNewPlaylist(t *testing.T) {
 	t.Parallel()
 
@@ -118,9 +118,11 @@ func TestAddToNewPlaylist(t *testing.T) {
 	assert.Contains(t, toastTitles(r.m), toastAddedPrefix+"Trip Hop | Angel · Massive Attack")
 }
 
-// TestAddToRows covers what P adds from each kind of row: the current item in the Now playing
-// view, a station, which goes in no playlist and says so, and the rows of Favorites and Recently
-// played, a track and an album, while an artist opens no menu.
+// TestAddToRows covers what P adds from each kind of row:
+//   - the current item in the Now playing view.
+//   - a station, which goes in no playlist and says so.
+//   - the rows of Favorites and Recently played, a track and an album.
+//   - an artist, which opens no menu.
 func TestAddToRows(t *testing.T) {
 	t.Parallel()
 
@@ -170,9 +172,8 @@ func TestAddToRows(t *testing.T) {
 	assert.False(t, ok, "an album of a source the TUI does not list adds nothing")
 }
 
-// TestAddToFails covers the failures of the menu: the playlists that do not list, and an add that
-// does not go through, each of which a toast reports, and a model whose gofi keeps no playlists,
-// which opens no menu.
+// TestAddToFails covers the failures of the menu. The playlists that do not list and an add that
+// does not go through each show a toast. A model whose gofi keeps no playlists opens no menu.
 func TestAddToFails(t *testing.T) {
 	t.Parallel()
 

@@ -9,16 +9,16 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 )
 
-// sixelBlank is the text of a cell a sixel image is drawn over: the blank braille pattern, which
-// shows nothing, as a space does, but differs from one.
+// sixelBlank is the text of a cell a sixel image is drawn over: the blank braille pattern. Like a
+// space it shows nothing, but it differs from one.
 const sixelBlank = "\u2800"
 
 // DrawTile draws a cover over its placeholder, from the tile's top left corner and cut to
 // the area. Half-block cells draw the upper half block, its upper pixel's color as the
 // foreground and its lower pixel's as the background. A kitty graphics image draws its
-// placeholders, in the color that names the image, over the placeholder's background, so the
-// terminal shows the part of the image each cell names. A sixel image reserves its cells and
-// places itself over them, when the area holds the whole tile. A nil tile draws nothing, so
+// placeholders over the placeholder's background, in the color that names the image. The
+// terminal then shows the part of the image each cell names. A sixel image reserves its cells
+// and places itself over them, when the area holds the whole tile. A nil tile draws nothing, so
 // the placeholder stays.
 //
 // Parameters:
@@ -54,7 +54,7 @@ func drawCells(cv *canvas.Canvas, area *layout.Rect, cells [][]Cell) {
 }
 
 // drawPlaceholders draws the placeholders of a kitty graphics image over the tile's cells, cut
-// to the area, each naming its row and column in the image.
+// to the area. Each names its row and column in the image.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -73,7 +73,7 @@ func drawPlaceholders(cv *canvas.Canvas, area *layout.Rect, tile *Tile) {
 
 // placeSixel reserves the cells of a sixel image and places the image over them, for the model
 // to draw once the frame is on the screen. The reserved cells hold a blank that differs from
-// the placeholder's, so a frame that draws the placeholder or anything else there instead
+// the placeholder's. So a frame that draws the placeholder or anything else there instead
 // rewrites them, which clears the image. An area smaller than the tile keeps the placeholder,
 // since the image cannot be cut to it.
 //

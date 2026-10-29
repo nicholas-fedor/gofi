@@ -42,8 +42,8 @@ func handedOver(t *testing.T, d *Dialog) SecretsMsg {
 	return msg
 }
 
-// TestServes covers which dialogs open: none without the accounts, a kind that shows its fields
-// with them, and YouTube, whose form checks yt-dlp, only with the tools too.
+// TestServes covers which dialogs open. None open without the accounts. A kind that shows its
+// fields opens with them. YouTube, whose form checks yt-dlp, opens only with the tools too.
 func TestServes(t *testing.T) {
 	t.Parallel()
 
@@ -115,8 +115,9 @@ func TestDrawOverWithoutForm(t *testing.T) {
 	assert.Equal(t, youtubekind.ModeBoth, f.mode())
 }
 
-// TestYouTubeEditAlone covers an edit's Google code, which shows alone in the edit's dialog,
-// titled Edit and the source's name, with Copy link and Cancel and no Name field or Save.
+// TestYouTubeEditAlone covers an edit's Google code, which shows alone in the edit's dialog. The
+// dialog is titled Edit and the source's name. It shows Copy link and Cancel, and no Name field or
+// Save.
 func TestYouTubeEditAlone(t *testing.T) {
 	t.Parallel()
 
@@ -142,10 +143,10 @@ func TestYouTubeEditAlone(t *testing.T) {
 	assert.NotContains(t, frame, form.NameCopy)
 }
 
-// TestYouTubeGoogleFails covers the failures of a Google account's add, each back on the form with
-// its fields kept and the focus on Add source: a client Google refuses at the start, and a
-// sign-in the user denied, an API the project has not enabled and a project over its quota
-// during the wait.
+// TestYouTubeGoogleFails covers the failures of a Google account's add. Each goes back to the form
+// with its fields kept and the focus on Add source. One is a client Google refuses at the start.
+// The others come during the wait: a sign-in the user denied, an API the project has not enabled
+// and a project over its quota.
 func TestYouTubeGoogleFails(t *testing.T) {
 	t.Parallel()
 
@@ -194,9 +195,9 @@ func TestYouTubeGoogleFails(t *testing.T) {
 	}
 }
 
-// TestYouTubeCountdown covers the code's countdown: each tick moves it on while the code is
-// valid, and once it runs out the wait stops and the form says so with the focus on Add source,
-// where a later tick does nothing.
+// TestYouTubeCountdown covers the code's countdown. Each tick moves it on while the code is
+// valid. Once it runs out, the wait stops and the form says so with the focus on Add source. A
+// later tick then does nothing.
 func TestYouTubeCountdown(t *testing.T) {
 	t.Parallel()
 
@@ -241,8 +242,8 @@ func TestYouTubeCountdown(t *testing.T) {
 }
 
 // TestYouTubeGoogleNoKeyring covers a Google account's add while no secrets store answers, or
-// the secrets file is locked: the dialog hands over to the flow that opens the store, with what
-// its form held, which opens the dialog again on the Google account. An edit that turns the
+// the secrets file is locked. The dialog hands over to the flow that opens the store, with what
+// its form held. That flow opens the dialog again on the Google account. An edit that turns the
 // Google account on opens its Edit dialog again with the row checked, and one that turns it off
 // opens its Edit dialog again as the source is.
 func TestYouTubeGoogleNoKeyring(t *testing.T) {
@@ -293,9 +294,9 @@ func TestYouTubeGoogleNoKeyring(t *testing.T) {
 	}
 }
 
-// TestYouTubeCodeKeys covers the keys and clicks while the code shows alone: enter on Copy link
-// copies Google's device page, with its scheme, other keys change nothing, and Cancel closes
-// the dialog by key and by click.
+// TestYouTubeCodeKeys covers the keys and clicks while the code shows alone. Enter on Copy link
+// copies Google's device page with its scheme. Other keys change nothing. Cancel closes the dialog
+// by key and by click.
 func TestYouTubeCodeKeys(t *testing.T) {
 	t.Parallel()
 
@@ -325,7 +326,7 @@ func TestYouTubeCodeKeys(t *testing.T) {
 	assert.True(t, closed)
 }
 
-// TestYouTubeStaleOutcomes covers outcomes the dialog no longer waits for: another dialog's check
+// TestYouTubeStaleOutcomes covers outcomes the dialog stopped waiting for: another dialog's check
 // of yt-dlp, an add of an earlier call, and the end of a wait the dialog stopped itself.
 func TestYouTubeStaleOutcomes(t *testing.T) {
 	t.Parallel()

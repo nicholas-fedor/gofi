@@ -94,7 +94,7 @@ func (l *fakeLineup) Generation() (context.Context, uint64) {
 }
 
 // Report keeps the outcome of a call made in the current generation, as the lineup keeps a
-// status, and drops one from another generation or one the generation canceled.
+// status. It drops one from another generation or one the generation canceled.
 //
 // Parameters:
 //   - gen: the generation the call was made in.
@@ -255,8 +255,8 @@ func shownTracks(t *testing.T, n, total int) (*State, *designtest.TracksBrowser,
 	return state, browser, ctrl
 }
 
-// landTrackPages runs cmd and every command the pages it delivers start, landing each page in
-// state, until no command is left. It unpacks batches, as the program would.
+// landTrackPages runs cmd and every command the pages it delivers start, until no command is
+// left. It lands each page in state. It unpacks batches, as the program would.
 func landTrackPages(t *testing.T, state *State, cmd tea.Cmd) {
 	t.Helper()
 
@@ -308,9 +308,10 @@ func rowText(row *table.Row) string {
 	return text.String()
 }
 
-// TestTrackOpen covers what opening the view asks for and lists: the first page of a source
-// that lists its tracks, the note of a source whose browser lists none, and the failure of a
-// server that could not be connected, which asks nothing.
+// TestTrackOpen covers what opening the view asks for and lists:
+//   - the first page of a source that lists its tracks.
+//   - the note of a source whose browser lists none.
+//   - the failure of a server that could not be connected, which asks nothing.
 func TestTrackOpen(t *testing.T) {
 	t.Parallel()
 
@@ -384,9 +385,10 @@ func TestTrackOpenNoSource(t *testing.T) {
 	assert.Empty(t, rowsOf(state, 0, boardRows, &playback.Item{}, noFavorite, designtest.Palette(t)))
 }
 
-// TestTrackOpenFollows covers opening the view again: the same source and generation keep the
-// tracks and the cursor without asking again, a refresh lists the source again from its first
-// track, and a switch lists the new source.
+// TestTrackOpenFollows covers opening the view again:
+//   - the same source and generation keep the tracks and the cursor without asking again.
+//   - a refresh lists the source again from its first track.
+//   - a switch lists the new source.
 func TestTrackOpenFollows(t *testing.T) {
 	t.Parallel()
 
@@ -417,7 +419,7 @@ func TestTrackOpenFollows(t *testing.T) {
 }
 
 // TestTrackResizeStartsNothing covers a resize asking for nothing before the view opens, and
-// nothing for a listing whose generation has ended, while a key press in the view lists the new
+// nothing for a listing whose generation has ended. A key press in the view lists the new
 // active source.
 func TestTrackResizeStartsNothing(t *testing.T) {
 	t.Parallel()
@@ -469,10 +471,12 @@ func TestTrackCanceledBySwitch(t *testing.T) {
 	assert.Zero(t, logs.Len())
 }
 
-// TestTrackLand covers how a page lands: pages of an older generation or another source are
-// dropped without a report, a source answering [errors.ErrUnsupported] shows the note and
-// reports it without a log line, as a source that stays connected, and any other failure is
-// logged, shows the failure row and is reported, which takes the source offline.
+// TestTrackLand covers how a page lands:
+//   - pages of an older generation or another source are dropped without a report.
+//   - a source answering [errors.ErrUnsupported] shows the note. It reports it without a log
+//     line, as a source that stays connected.
+//   - any other failure is logged, shows the failure row and is reported, which takes the
+//     source offline.
 func TestTrackLand(t *testing.T) {
 	t.Parallel()
 
@@ -553,9 +557,12 @@ func TestTrackResize(t *testing.T) {
 	assert.Equal(t, []int{0, 100, 200}, browser.Offsets())
 }
 
-// TestListFavorites covers Favorites only: the view lists the favorites the caller gives from the
-// top in place of the source's tracks, takes no count from them, and lists every track again
-// after, while a view with no favorites to list ignores it.
+// TestListFavorites covers Favorites only:
+//   - the view lists the favorites the caller gives, from the top, in place of the source's
+//     tracks.
+//   - it takes no count from them.
+//   - it lists every track again after.
+//   - a view with no favorites to list ignores it.
 func TestListFavorites(t *testing.T) {
 	t.Parallel()
 

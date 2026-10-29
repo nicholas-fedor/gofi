@@ -37,12 +37,12 @@ type Deps struct {
 	Paint func()
 }
 
-// Dialog is the theme editor, a dialog over the Settings view that makes a new theme from a
-// copy of another, or changes a theme the user saved: its name, Dark or Light, and the color of
-// each of the 20 tokens, through a hex field and R, G and B steppers. The whole screen paints in
-// the theme as it is edited, and the contrast policy is checked as it changes. Save keeps the
-// theme in the themes directory, and Cancel, after asking when anything changed, puts back the
-// theme that painted the screen before.
+// Dialog is the theme editor, a dialog over the Settings view. It makes a new theme from a copy
+// of another, or changes a theme the user saved. It edits the theme's name, Dark or Light, and
+// the color of each of the 20 tokens. A hex field and R, G and B steppers set each color. The
+// whole screen paints in the theme as it is edited, and the contrast policy is checked as it
+// changes. Save keeps the theme in the themes directory. Cancel asks first when anything
+// changed, then puts back the theme that painted the screen before.
 //
 // The editor is wider than the compact layout, so it shows only in the full layout. In a smaller
 // window it keeps its edits and shows them again once the window grows back.
@@ -69,8 +69,8 @@ type Dialog struct {
 	id string
 	// startName is the name as the editor opened.
 	startName string
-	// taken are the themes there are, but the one changed in place, whose IDs and names the
-	// theme must not take.
+	// taken are the themes there are, but the one changed in place. The theme must not take their
+	// IDs and names.
 	taken []*theme.Theme
 	// modes are the appearances the editor offers, in the order it shows them.
 	modes []theme.Appearance
@@ -86,7 +86,7 @@ type Dialog struct {
 	appearance theme.Appearance
 	// startAppearance is the appearance as the editor opened.
 	startAppearance theme.Appearance
-	// gen numbers the saves, so the outcome of one the editor no longer waits for is dropped.
+	// gen numbers the saves, so the outcome of one the editor has stopped waiting for is dropped.
 	gen uint64
 	// busy reports whether the theme is being saved.
 	busy bool
@@ -150,7 +150,7 @@ const (
 	tokenColumnRows = 10
 )
 
-// The editor is an open dialog that names its blank rows, draws Discard changes over itself,
+// The editor is an open dialog that names its blank rows. It draws Discard changes over itself
 // and shows only in the full layout.
 var (
 	_ dialog.Dialog     = (*Dialog)(nil)
@@ -173,8 +173,8 @@ func New(deps Deps, from *theme.Theme, themes []*theme.Theme) *Dialog {
 	return newDialog(deps, from, slices.Clone(themes), newThemeTitle, "", from.Name+copySuffix)
 }
 
-// NewEdit returns the editor of a theme the user saved, as it is, which a save writes over in
-// its own file. The token list has focus with the cursor on the first token.
+// NewEdit returns the editor of a theme the user saved, as it is. A save writes over the theme
+// in its own file. The token list has focus with the cursor on the first token.
 //
 // Parameters:
 //   - deps: the keeper, how its save runs, and how the screen repaints.
@@ -210,9 +210,10 @@ func (d *Dialog) Draft() *theme.Theme {
 // FullOnly marks the editor as a dialog that shows only in the full layout.
 func (d *Dialog) FullOnly() {}
 
-// Land takes in the outcome of the save the editor waits for: a saved theme closes the editor,
-// a name or an ID another theme took meanwhile says so, and any other failure keeps the editor
-// open with its edits, which the caller's toast reports.
+// Land takes in the outcome of the save the editor waits for:
+//   - a saved theme closes the editor.
+//   - a name or an ID another theme took meanwhile says so.
+//   - any other failure keeps the editor open with its edits, and the caller's toast reports it.
 //
 // Parameters:
 //   - msg: the message.
@@ -246,7 +247,7 @@ func (d *Dialog) Land(msg tea.Msg) (cmd tea.Cmd, closed, ok bool) {
 	}
 }
 
-// Release repaints the screen, which paints again in the theme it painted in before the editor
+// Release repaints the screen. It paints again in the theme it painted in before the editor
 // opened, unless a save put another in use.
 func (d *Dialog) Release() {
 	d.deps.Paint()

@@ -70,9 +70,10 @@ func TestFocusOrder(t *testing.T) {
 	}
 }
 
-// TestTabMovesFocus covers tab and shift+tab moving the focus along the panels and around, the
-// sidebar's cursor starting on the open view's row, and tab doing nothing in the compact layout,
-// whose frame stays as it was.
+// TestTabMovesFocus covers tab and shift+tab:
+//   - they move the focus along the panels and around.
+//   - the sidebar's cursor starts on the open view's row.
+//   - tab does nothing in the compact layout, whose frame stays as it was.
 func TestTabMovesFocus(t *testing.T) {
 	t.Parallel()
 
@@ -120,9 +121,12 @@ func TestTabMovesFocus(t *testing.T) {
 	}
 }
 
-// TestSidebarFocusKeys covers the keys of the sidebar while it has focus: j and k move its cursor
-// and enter acts as a click on the row does, opening the Queue view and the Settings view, making
-// a source active, and opening the add source menu, which takes the focus to the main panel.
+// TestSidebarFocusKeys covers the keys of the sidebar while it has focus. j and k move its cursor.
+// enter acts as a click on the row does:
+//   - it opens the Queue view and the Settings view.
+//   - it makes a source active.
+//   - it opens the add source menu, which takes the focus to the main panel.
+//
 // Other keys go on to the open view, and the sidebar keeps the focus.
 func TestSidebarFocusKeys(t *testing.T) {
 	t.Parallel()
@@ -167,11 +171,14 @@ func TestSidebarFocusKeys(t *testing.T) {
 	assert.Equal(t, focusSidebar, vw.focus, "the playback keys go on with the sidebar in focus")
 }
 
-// TestSidebarFocusLook covers the sidebar focus board's styles at 120x36 and 200x50: the
-// sidebar's border in border-focus with its title bold in the accent, the main panel's border in
-// border with its title bold in text-muted, the cursor's row in the selection colors without the
-// marker, the open view's row with it, and the main panel's cursor in its own colors. The Up
-// next panel keeps the colors of a panel without focus.
+// TestSidebarFocusLook covers the sidebar focus board's styles at 120x36 and 200x50:
+//   - the sidebar's border in border-focus, with its title bold in the accent.
+//   - the main panel's border in border, with its title bold in text-muted.
+//   - the cursor's row in the selection colors without the marker.
+//   - the open view's row with the marker.
+//   - the main panel's cursor in its own colors.
+//
+// The Up next panel keeps the colors of a panel without focus.
 func TestSidebarFocusLook(t *testing.T) {
 	t.Parallel()
 
@@ -222,10 +229,12 @@ func TestSourcesCardKeepsFocus(t *testing.T) {
 	assert.Equal(t, pal.Style(theme.BorderFocus, theme.Background, false), cv.StyleAt(mainCol+1, card))
 }
 
-// TestUpNextFocus covers the Up next panel with focus at 200x50: its border in border-focus with
-// its title bold in the accent, the cursor on the current entry in the selection colors, j moving
-// it, enter playing the entry under it and x removing it, as the Queue view does, and G scrolling
-// the panel to the last entry.
+// TestUpNextFocus covers the Up next panel with focus at 200x50:
+//   - its border in border-focus, with its title bold in the accent.
+//   - the cursor on the current entry in the selection colors.
+//   - j moving the cursor.
+//   - enter playing the entry under it and x removing it, as the Queue view does.
+//   - G scrolling the panel to the last entry.
 func TestUpNextFocus(t *testing.T) {
 	t.Parallel()
 

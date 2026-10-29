@@ -14,7 +14,7 @@ import (
 
 // Lastfm is a Last.fm linker that answers from memory, as the Link Last.fm boards' account
 // does. It reads nothing of the sign-in it waits for, which the dialog forgets while the wait
-// runs, so the race detector watches the dialog alone.
+// runs. So the race detector watches the dialog alone.
 type Lastfm struct {
 	// StartErr fails StartLastfm when set.
 	StartErr error
@@ -44,8 +44,8 @@ func NewLastfm() *Lastfm {
 	return &Lastfm{StartErr: nil, WaitErr: nil, Link: nil, User: BoardUser, Hold: false}
 }
 
-// LastfmAccount returns the API account the Link Last.fm tests type, distinctive so they can
-// look for it, for a fake Last.fm to answer as.
+// LastfmAccount returns the API account the Link Last.fm tests type, for a fake Last.fm to answer
+// as. It is distinctive so the tests can look for it.
 //
 // Returns:
 //   - lastfmtest.Account: the account.

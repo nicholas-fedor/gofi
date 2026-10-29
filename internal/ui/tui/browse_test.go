@@ -17,9 +17,9 @@ import (
 	albumsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/albums"
 )
 
-// newCompactModel builds an 80x24 model browsing the design albums of the local files, with
-// the first page loaded, driven by a mock controller with no expectations set. A second source,
-// a server, follows the local files.
+// newCompactModel builds an 80x24 model browsing the design albums of the local files, with the
+// first page loaded. A mock controller with no expectations set drives it. A second source, a
+// server, follows the local files.
 //
 // Parameters:
 //   - t: the test.
@@ -42,9 +42,9 @@ func newCompactModel(t *testing.T) (*Model, *mocks.MockControls, *fakeBrowser) {
 	return m, ctrl, files
 }
 
-// TestBrowseKeys covers the tab keys switching tabs and the movement keys moving the album
-// cursor, page keys included, with the end key reaching the last album of the total. A tab that
-// lists no source leaves the album cursor and the source alone.
+// TestBrowseKeys covers the tab keys switching tabs and the movement keys moving the album cursor,
+// page keys included. The end key reaches the last album of the total. A tab that lists no source
+// leaves the album cursor and the source alone.
 func TestBrowseKeys(t *testing.T) {
 	t.Parallel()
 
@@ -113,9 +113,9 @@ func TestSwitchSource(t *testing.T) {
 	assert.Equal(t, gen, after, "a single source keeps its generation")
 }
 
-// TestRefreshSource covers ctrl+r emptying the listing, moving the cursor to the top and asking
-// for the first page again in a new generation. The page asked for before the refresh is
-// canceled, and neither its own late answer nor a page that carries the old generation lands.
+// TestRefreshSource covers ctrl+r emptying the listing and moving the cursor to the top. It asks
+// for the first page again in a new generation. The page asked for before the refresh is canceled.
+// Neither its own late answer nor a page that carries the old generation lands.
 func TestRefreshSource(t *testing.T) {
 	t.Parallel()
 
@@ -157,8 +157,8 @@ func TestRefreshSource(t *testing.T) {
 	assert.Equal(t, []int{0, 0}, files.offsets())
 }
 
-// TestRefreshRetriesFailure covers ctrl+r as the retry of a listing that failed: the error row
-// goes, the first page is asked for again, and its success marks the source connected.
+// TestRefreshRetriesFailure covers ctrl+r as the retry of a listing that failed. The error row
+// goes, and the first page is asked for again. Its success marks the source connected.
 func TestRefreshRetriesFailure(t *testing.T) {
 	t.Parallel()
 

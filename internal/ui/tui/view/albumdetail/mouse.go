@@ -10,10 +10,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/detail"
 )
 
-// Click acts on a click of one of the album detail's zones: a row selects its track, Play and
-// Shuffle play the album from its first track, Shuffle with shuffle turned on first, Add to queue
-// adds the album, as A does, and the back hint asks the caller to go back to the album list, as
-// esc does.
+// Click acts on a click of one of the album detail's zones:
+//   - a row selects its track.
+//   - Play and Shuffle play the album from its first track, Shuffle with shuffle turned on first.
+//   - Add to queue adds the album, as A does.
+//   - the back hint asks the caller to go back to the album list, as esc does.
 //
 // Parameters:
 //   - tag: the tag of the zone the click hit.

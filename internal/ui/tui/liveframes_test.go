@@ -17,10 +17,12 @@ import (
 )
 
 // TestLivePlayerSizes covers the live player below the compact layout and in each mini layout:
-// the stream title and the station on the left, the LIVE badge and the listening time in the
-// progress row's place, and the description and the stream's format on the right where the
-// layout has a right block. The one-line minis keep only the info line, the controls and the
-// live row, and the lowest one shows the short badge in the length's place.
+//   - the stream title and the station on the left.
+//   - the LIVE badge and the listening time in the progress row's place.
+//   - the description and the stream's format on the right, where the layout has a right block.
+//
+// The one-line minis keep only the info line, the controls and the live row. The lowest one shows
+// the short badge in the length's place.
 func TestLivePlayerSizes(t *testing.T) {
 	t.Parallel()
 
@@ -152,9 +154,11 @@ func TestLivePlayerWide(t *testing.T) {
 	assert.NotContains(t, player[0], " Next ", "no entry follows the station")
 }
 
-// TestLivePlayerNext covers a station with an entry after it: the next track takes the right
-// block as it does for a track, the description gives way to it, the stream's format stays on
-// the live row, and the next control is no longer dim.
+// TestLivePlayerNext covers a station with an entry after it:
+//   - the next track takes the right block as it does for a track.
+//   - the description gives way to it.
+//   - the stream's format stays on the live row.
+//   - the next control is not dim.
 func TestLivePlayerNext(t *testing.T) {
 	t.Parallel()
 

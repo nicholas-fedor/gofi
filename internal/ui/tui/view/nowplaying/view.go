@@ -18,9 +18,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
-// Look is what the Now playing view draws beside the playback state and its own state: the
-// current track's cover, the name of its source, how the scrobbler stands with it, and the zones
-// of the parts whose clicks the caller acts on.
+// Look is what the Now playing view draws beside the playback state and its own state:
+//   - the current track's cover.
+//   - the name of its source.
+//   - how the scrobbler stands with it.
+//   - the zones of the parts whose clicks the caller acts on.
 type Look struct {
 	// Cover is the current track's cover, or nil while the placeholder shows.
 	Cover *artwork.Tile
@@ -70,10 +72,14 @@ const (
 	endInset = 1
 )
 
-// Draw draws the Now playing view in the main panel's place: the current track's cover over the
-// cover art placeholder, its title, artist and album with where it sits on the album, its
-// format, ReplayGain, source and the audio output, how the scrobbler stands with it, and the
-// entries that play next. Nothing draws past the inside of the panel's border.
+// Draw draws the Now playing view in the main panel's place:
+//   - the current track's cover over the cover art placeholder.
+//   - its title, artist and album with where it sits on the album.
+//   - its format, ReplayGain, source and the audio output.
+//   - how the scrobbler stands with it.
+//   - the entries that play next.
+//
+// Nothing draws past the inside of the panel's border.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -134,8 +140,8 @@ func drawArt(
 	}
 }
 
-// drawInfo draws the current track's title in bold, its artist in the accent and its album,
-// year and place on the album muted, then its details, with the Scrobble row below them.
+// drawInfo draws the current track's title in bold and its artist in the accent. Its album, year
+// and place on the album follow, muted. Then come its details, with the Scrobble row below them.
 // Without a current track it says that nothing is playing, as the player does.
 //
 // Parameters:
@@ -160,7 +166,7 @@ func drawInfo(
 
 	lines := player.TrackLines(&item, pal)
 
-	// The artist and the album stand out more here than in the player, and the album line says
+	// The artist and the album stand out more here than in the player. The album line says
 	// where the track sits on the album, which the player leaves out.
 	lines[1].Style, lines[2].Style = pal.Accent, pal.Muted
 	lines[2].Text = format.Join(lines[2].Text, trackPlace(&item))
@@ -175,9 +181,9 @@ func drawInfo(
 	drawScrobble(cv, inside, inside.Row+detailRow+len(details), scrobbleMarks(look.Scrobble, st, look.ServiceName), pal)
 }
 
-// drawUpNext draws the up next header and at most upNextMax entries below it, as far as the
-// panel reaches: each entry's number, its title, bold for the entry that plays next, and its
-// length at the right. A double-click on an entry plays it. An empty list draws nothing.
+// drawUpNext draws the up next header and at most 6 entries below it, as far as the panel
+// reaches. Each entry shows its number, its title and its length at the right. The title of the
+// entry that plays next is bold. A double-click on an entry plays it. An empty list draws nothing.
 //
 // Parameters:
 //   - cv: the canvas to draw on.

@@ -28,9 +28,11 @@ var (
 	_ albumsview.Favorites = (*marks.Marks)(nil)
 )
 
-// newAlbumsView returns the Albums view of a model: it lists the model's active source, Favorites
-// only lists the model's favorites while gofi keeps them, the added times count from the view's
-// clock, and a and A drive the model's controller.
+// newAlbumsView returns the Albums view of a model:
+//   - it lists the model's active source.
+//   - Favorites only lists the model's favorites while gofi keeps them.
+//   - the added times count from the view's clock.
+//   - a and A drive the model's controller.
 //
 // Parameters:
 //   - model: the model.
@@ -71,8 +73,8 @@ func (m *Model) albumsSource() *albumsview.Source {
 }
 
 // albumsKey handles the keys of the Albums tab, in the list and the grid, that the global keys
-// leave: the sort menu key opens the sort menu over the panel's sort picker, esc leaves an
-// artist's albums, and the view takes the rest, such as enter, which opens the album detail of the
+// leave. The sort menu key opens the sort menu over the panel's sort picker, and esc leaves an
+// artist's albums. The view takes the rest, such as enter, which opens the album detail of the
 // album under the cursor.
 //
 // Parameters:
@@ -144,9 +146,9 @@ func (m *Model) albumsMsg(msg tea.Msg) (tea.Cmd, bool) {
 	return m.openAlbumDetail(&open.Album, &src), true
 }
 
-// drawAlbumsTab draws the panel of the Albums tab: the album detail while it is open, and
-// otherwise the Albums view's list or grid with the source and sort pickers in its top border,
-// and the source or the sort menu over it while one is open.
+// drawAlbumsTab draws the panel of the Albums tab. While the album detail is open, it draws the
+// detail. Otherwise it draws the Albums view's list or grid, with the source and sort pickers in
+// its top border. The source or the sort menu shows over it while one is open.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -176,8 +178,8 @@ func drawAlbumsTab(cv *canvas.Canvas, area *layout.Rect, st *playback.State, vw 
 }
 
 // albumsMenus returns the pickers in the Albums panel's top border: the source, then the order in
-// use for the listing, or Favorites only, in the accent color while the sort menu is open, with
-// their names in a wide panel.
+// use for the listing or Favorites only. The order's picker takes the accent color while the sort
+// menu is open. A wide panel shows their names.
 //
 // Parameters:
 //   - vw: the TUI state, which holds the view and the menus, which color their pickers while they

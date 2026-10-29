@@ -12,10 +12,10 @@ import (
 )
 
 // State is the cover grid of the Albums view or the Playlists view, which shows in place of its
-// list while it is on. It browses the list's rows with the list's cursor, so the same row stays
+// list while it is on. It browses the list's rows with the list's cursor. So the same row stays
 // under the cursor when the view toggles, and enter and a act on it through the list's keys. Its
-// keys and clicks return the pages of rows the cards in view miss, which the view asks its source
-// for.
+// keys and clicks return the pages of rows the cards in view miss. The view asks its source for
+// them.
 type State struct {
 	// size is how many cards fit across and down the main panel, as Fit last measured it.
 	size gridSize
@@ -82,7 +82,7 @@ func (g *State) Fit(width, height int) {
 
 // Key handles a key press of the Albums view or the Playlists view. The view toggle key works in
 // the list and in the grid. While the grid shows, the movement keys move the cursor across and
-// down the cards, and the page keys move it by the card rows in view. Every other key, such as
+// down the cards. The page keys move it by the card rows in view. Every other key, such as
 // enter, a, esc and the source keys, is left to the list's keys, which act on the same cursor.
 // Left and right move the cursor here rather than seek, so the grid's keys go before the seek
 // keys.
@@ -125,8 +125,8 @@ func (g *State) On() bool {
 	return g.on
 }
 
-// Point puts the cursor on a card, as a click or a movement key picks it, keeping the card rows
-// that show where they are as far as the card allows.
+// Point puts the cursor on a card, as a click or a movement key picks it. It keeps the card rows
+// that show where they are, as far as the card allows.
 //
 // Parameters:
 //   - rows: the rows the grid shows, whose cursor the list and the grid share.

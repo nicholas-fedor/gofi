@@ -166,8 +166,9 @@ func (s *State) checkDesktop() tea.Cmd {
 	})
 }
 
-// desktopValue returns how the Status row shows the doctor's check: what passed after a ✓,
-// what works with limits after a ▲, or the failure after a ×, and checking while it runs.
+// desktopValue returns how the Status row shows the doctor's check. What passed shows after a ✓,
+// and what works with limits after a ▲. A failure shows after a ×. While the check runs, the row
+// says checking.
 //
 // Returns:
 //   - paneValue: the value, or no value when the view has nothing to check with.
@@ -202,11 +203,11 @@ func (s *State) gainRow(pane *paneRows, label, hint, key string) {
 		stepperValue(format.Decibels(s.values.number(key))), stepAct(key, gainStep, lo, hi))
 }
 
-// desktopLines returns the lines of the Desktop section, each where the system supports it: the
-// desktop notifications, the tray icon and the start at login, which the integrations need, what
-// q does and whether the TUI reopens as it was left, which opening the TUI of gofi serve needs,
-// then the terminal and the desktop as gofi doctor reports it, which the integrations need. A
-// system with none of them reads so.
+// desktopLines returns the lines of the Desktop section, each where the system supports it. The
+// desktop notifications, the tray icon and the start at login need the integrations. What q does
+// and whether the TUI reopens as it was left need a system that can open the TUI of gofi serve.
+// The terminal and the desktop as gofi doctor reports it come last, and they need the
+// integrations too. A system with none of them reads so.
 //
 // Returns:
 //   - []paneLine: the lines.

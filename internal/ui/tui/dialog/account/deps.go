@@ -18,9 +18,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/kinds/youtube/browsers"
 )
 
-// Accounts signs in to the sources the dialog asks for, adds them, signs in to them again and
-// edits them, as the accounts manager does. Its calls run outside the update loop. Credentials go
-// only to the secrets store, and a password outlives no call.
+// Accounts signs in to the sources the dialog asks for and adds them, as the accounts manager
+// does. It also signs in to them again and edits them. Its calls run outside the update loop.
+// Credentials go only to the secrets store, and a password outlives no call.
 type Accounts interface {
 	// Test signs in to a source of kind as adding it would, storing nothing.
 	Test(ctx context.Context, kind, method string, in *signin.Inputs) (signin.Result, error)
@@ -28,8 +28,8 @@ type Accounts interface {
 	Begin(ctx context.Context, kind, method string, in *signin.Inputs) (signin.Flow, error)
 	// BeginAgain starts signing in to the source with key again.
 	BeginAgain(ctx context.Context, key, method string, in *signin.Inputs) (signin.Flow, error)
-	// Add finishes a sign-in Begin started, adds the source under a name no source has, and
-	// registers its player.
+	// Add finishes a sign-in Begin started and adds the source under a name no source has. It
+	// registers the source's player.
 	Add(ctx context.Context, kind string, flow signin.Flow) (source.Connection, signin.Result, error)
 	// SignInAgain finishes a sign-in BeginAgain started and stores the new credentials for the
 	// source with key.
@@ -61,10 +61,12 @@ type Tools struct {
 type Deps struct {
 	// Parent is the context the waits for a code's approval derive from.
 	Parent context.Context //nolint:containedctx // The dialog's waits derive from the TUI's lifetime.
-	// Accounts signs in to the sources the dialog adds, signs in to again and edits.
+	// Accounts signs in to the sources the dialog adds, and to the ones it signs in to again or
+	// edits.
 	Accounts Accounts
 	// Logins reads how a YouTube source reaches its account, as its card says, and whether it
-	// keeps a Google sign-in, for the YouTube form an edit shows, or is nil to read none.
+	// keeps a Google sign-in. The YouTube form an edit shows reads them. Logins is nil to read
+	// none.
 	Logins func(key string) (youtubekind.Login, bool)
 	// Tools checks yt-dlp and finds the browsers for the YouTube form.
 	Tools Tools
@@ -75,8 +77,8 @@ type Deps struct {
 	Now func() time.Time
 }
 
-// Serves reports whether the dialogs that add and edit a source of kind can open: they need the
-// accounts, and a kind with a form of its own, as YouTube has, needs the tools its form checks
+// Serves reports whether the dialogs that add and edit a source of kind can open. They need the
+// accounts. A kind with a form of its own, as YouTube has, also needs the tools its form checks
 // yt-dlp and finds the browsers with.
 //
 // Parameters:

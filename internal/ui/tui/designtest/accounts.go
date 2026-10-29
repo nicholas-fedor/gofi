@@ -19,9 +19,9 @@ import (
 	soundcloudkind "github.com/nicholas-fedor/gofi/internal/source/kinds/soundcloud"
 )
 
-// Accounts is a manager of Subsonic, Jellyfin, Plex, SoundCloud and YouTube sources that hands each call to
-// the fake of the source's kind, by the kind or by the kind its key starts with, as the accounts
-// manager hands it to the kind.
+// Accounts is a manager of Subsonic, Jellyfin, Plex, SoundCloud and YouTube sources. It hands each
+// call to the fake of the source's kind, as the accounts manager hands it to the kind. It finds the
+// kind by the kind itself or by the kind its key starts with.
 type Accounts struct {
 	// Subsonic answers the calls for Subsonic servers.
 	Subsonic *Subsonic
@@ -163,7 +163,7 @@ func (a *Accounts) Edit(ctx context.Context, key, name, method string, in *signi
 }
 
 // EditSignIn hands the edit to the YouTube fake for a YouTube source, and else to the Jellyfin
-// fake, the kinds whose edit signs in by steps.
+// fake. These are the kinds whose edit signs in by steps.
 //
 // Parameters:
 //   - ctx: bounds the sign-in.

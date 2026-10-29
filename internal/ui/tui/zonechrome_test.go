@@ -15,7 +15,7 @@ import (
 )
 
 // TestTabZoneLeavesCovers covers a click on a view of the sidebar from the views that cover the
-// open view: the Search view stops, the Now playing view closes, and the Settings view closes,
+// open view. The Search view stops, and the Now playing view closes. The Settings view closes,
 // putting back the theme it previewed.
 func TestTabZoneLeavesCovers(t *testing.T) {
 	t.Parallel()
@@ -68,8 +68,8 @@ func TestTabZoneClosesDetail(t *testing.T) {
 	assert.Nil(t, r.m.view.detail)
 }
 
-// TestSettingsZone covers the sidebar's Settings row: it opens the Settings view in place of the
-// search or the Now playing view, closing them, and a second click closes it.
+// TestSettingsZone covers the sidebar's Settings row. It opens the Settings view in place of the
+// search or the Now playing view, closing them. A second click closes it.
 func TestSettingsZone(t *testing.T) {
 	t.Parallel()
 
@@ -112,8 +112,8 @@ func TestSearchBoxZone(t *testing.T) {
 	assert.Contains(t, headerRow(r.m), r.m.lineup.all()[0].Name+" ▾", "the scope moves to the first source")
 }
 
-// TestSourceZones covers the sources of the sidebar: a click on a source makes it active and
-// lists it, a click on the active one changes nothing, and Add source asks to add one.
+// TestSourceZones covers the sources of the sidebar. A click on a source makes it active and lists
+// it. A click on the active one changes nothing. Add source asks to add one.
 func TestSourceZones(t *testing.T) {
 	t.Parallel()
 
@@ -149,9 +149,9 @@ func TestHelpZoneCompact(t *testing.T) {
 	assert.Equal(t, tea.MouseModeCellMotion, r.m.View().MouseMode)
 }
 
-// TestPlaylistsSidebarClicks covers a click on a source row: YouTube, which lists playlists
-// alone, opens the Playlists view on it from the Albums tab, a server lists its playlists while
-// the Playlists view shows, and the local files, which keep none, open the Albums tab.
+// TestPlaylistsSidebarClicks covers a click on a source row. YouTube, which lists playlists alone,
+// opens the Playlists view on it from the Albums tab. A server lists its playlists while the
+// Playlists view shows. The local files, which keep none, open the Albums tab.
 func TestPlaylistsSidebarClicks(t *testing.T) {
 	t.Parallel()
 

@@ -12,12 +12,14 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/search"
 )
 
-// lineup holds the sources the TUI lists, as the source registry lists them, which one is
-// active, and the generation of the requests made for it. A source switch or a refresh starts a
-// new generation, which cancels the requests of the one before it. Answers that come back for
-// an old generation are stale. Over the registry's listing, the lineup keeps what the TUI itself
-// learns: each source's status from the calls made for it, the counts its listings told, and
-// whether a search of every source asks the music folders, which search.local decides.
+// lineup holds the sources the TUI lists, as the source registry lists them. It also holds which
+// one is active and the generation of the requests made for it. A source switch or a refresh starts
+// a new generation, which cancels the requests of the one before it. Answers that come back for an
+// old generation are stale. Over the registry's listing, the lineup keeps what the TUI itself
+// learns:
+//   - each source's status from the calls made for it.
+//   - the counts its listings told.
+//   - whether a search of every source asks the music folders, which search.local decides.
 //
 // A lineup holds no lock, so only the update loop may use it. Work that runs outside the
 // loop takes the generation's context and number with it, and hands its outcome back to the

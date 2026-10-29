@@ -105,9 +105,10 @@ func picture(width, height int) *image.RGBA {
 	return img
 }
 
-// assertUpload checks an upload's commands: the first names the image, its placement over cols
-// by rows cells and the PNG format, every command but the last says more follow, and the
-// payloads join into the picture.
+// assertUpload checks an upload's commands:
+//   - the first names the image, its placement over cols by rows cells and the PNG format.
+//   - every command but the last says more follow.
+//   - the payloads join into the picture.
 //
 // Parameters:
 //   - t: the test.
@@ -147,8 +148,8 @@ func assertUpload(t *testing.T, cmds []chunk, id ID, want *image.RGBA) {
 	assert.Equal(t, want.At(7, 9), got.At(7, 9))
 }
 
-// TestUpload covers an upload outside tmux: the picture as PNG in chunks, placed virtually over
-// the tile's cells under the image's ID.
+// TestUpload covers an upload outside tmux. The picture goes as PNG in chunks, placed virtually
+// over the tile's cells under the image's ID.
 func TestUpload(t *testing.T) {
 	t.Parallel()
 
@@ -172,7 +173,7 @@ func TestUploadInTmux(t *testing.T) {
 	assertUpload(t, chunks(t, upload, true), 42, img)
 }
 
-// TestDelete covers deleting an image and its data, quietly, and passing through tmux.
+// TestDelete covers deleting an image and its data quietly, and passing the delete through tmux.
 func TestDelete(t *testing.T) {
 	t.Parallel()
 
@@ -181,8 +182,8 @@ func TestDelete(t *testing.T) {
 	assert.Equal(t, Passthrough(plain), Delete(0x123456, Terminal{Tmux: true, Hidden: false}))
 }
 
-// TestPlaceholder covers a placeholder cell: one cell wide, both as the canvas and as the
-// renderer measure it, naming its row and then its column.
+// TestPlaceholder covers a placeholder cell. It is one cell wide as both the canvas and the
+// renderer measure it. It names its row and then its column.
 func TestPlaceholder(t *testing.T) {
 	t.Parallel()
 
@@ -197,8 +198,8 @@ func TestPlaceholder(t *testing.T) {
 	assert.Equal(t, 1, width)
 }
 
-// TestIDColor covers an ID's color: its three low bytes as red, green and blue, opaque, which
-// an SGR sequence carries as they are.
+// TestIDColor covers an ID's color: its three low bytes as red, green and blue, opaque. An SGR
+// sequence carries them as they are.
 func TestIDColor(t *testing.T) {
 	t.Parallel()
 

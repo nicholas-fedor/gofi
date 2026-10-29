@@ -102,8 +102,8 @@ func (l *List[T]) Bound() int {
 	return l.window.Bound()
 }
 
-// Clear empties the rows and keeps the cursor and the first visible row, for a listing that
-// loads the same rows again, such as the local files after a scan.
+// Clear empties the rows and keeps the cursor and the first visible row. It is for a listing
+// that loads the same rows again, such as the local files after a scan.
 func (l *List[T]) Clear() {
 	l.window.Reset()
 }
@@ -136,8 +136,8 @@ func (l *List[T]) Find(match func(row *T) bool) (int, bool) {
 	return l.window.Find(match)
 }
 
-// Follow points the listing at a generation of the source it lists, and at the pager that asks
-// it now, keeping the rows that have loaded and the cursor. It is for a listing that lives across
+// Follow points the listing at a generation of the source it lists and at the pager that asks
+// it now. It keeps the rows that have loaded and the cursor. It is for a listing that lives across
 // generations of one source, such as one whose view lists again only when told to. A page asked
 // under another generation is dropped as it lands.
 //
@@ -236,9 +236,9 @@ func (l *List[T]) Lists() bool {
 //   - gen: the current generation of the source set.
 //
 // Returns:
-//   - tea.Cmd: one command per missing page, each delivering the view's message of the page,
-//     or nil when none is missing, the listing lists nothing, or it belongs to an older
-//     generation, which the next reset replaces.
+//   - tea.Cmd: one command per missing page, each delivering the view's message of the page. It
+//     is nil when none is missing or the listing lists nothing. It is also nil when the listing
+//     belongs to an older generation, which the next reset replaces.
 func (l *List[T]) Load(ctx context.Context, gen uint64) tea.Cmd {
 	return l.LoadAround(ctx, gen, l.rows)
 }

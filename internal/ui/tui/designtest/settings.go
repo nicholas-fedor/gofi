@@ -85,8 +85,8 @@ func NewSettingsStore() *SettingsStore {
 	return &SettingsStore{Err: nil, writes: nil, mu: sync.Mutex{}}
 }
 
-// SettingsValues returns every built-in setting as the settings section boards show it: at its
-// default, but for the album ReplayGain, the fallback gain of -6 dB and the music folders
+// SettingsValues returns every built-in setting as the settings section boards show it. Each is
+// at its default, but for the album ReplayGain, the fallback gain of -6 dB and the music folders
 // ~/Music and [BoardNASFolder].
 //
 // Returns:

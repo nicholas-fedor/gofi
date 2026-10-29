@@ -15,8 +15,8 @@ import (
 )
 
 // TestDialogDraw covers the dialog drawn in the middle of its area, as the New playlist board
-// draws it: its title, the Name field with its text, and Cancel and the save at its bottom
-// right. Its blank rows are a one-field form's.
+// draws it. It shows its title and the Name field with its text. Cancel and the save sit at its
+// bottom right. Its blank rows are a one-field form's.
 func TestDialogDraw(t *testing.T) {
 	t.Parallel()
 

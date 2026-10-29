@@ -11,9 +11,12 @@ type Outcome interface {
 	Call() (any, uint64)
 }
 
-// Claim reports how a dialog takes a message: as the outcome of the call it waits for, as an
-// outcome of its own that it no longer waits for and drops, or as no outcome of its own. Every
-// [Outcome] names the dialog that asked and the call's number in it.
+// Claim reports how a dialog takes a message:
+//   - as the outcome of the call it waits for.
+//   - as an outcome of its own that it does not wait for, which it drops.
+//   - as no outcome of its own.
+//
+// Every [Outcome] names the dialog that asked and the call's number in it.
 //
 // Parameters:
 //   - owner: the dialog.

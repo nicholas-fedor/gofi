@@ -14,8 +14,8 @@ import (
 )
 
 // TestFindOverFind covers a find started while another holds its results, as one an artist was
-// opened from does, keeping the scope from before the first, and ending a search that is no
-// find changing nothing.
+// opened from does. The new find keeps the scope from before the first. Ending a search that is
+// no find changes nothing.
 func TestFindOverFind(t *testing.T) {
 	t.Parallel()
 

@@ -71,7 +71,7 @@ type Deps struct {
 // State is the state of the Tracks view: the listing of the active source's tracks, with its
 // cursor and scroll position. It lists one source under one generation of the lineup.
 // Opening the view, or a key press in it, follows a new active source or generation by starting
-// a new listing, so the pages of an old listing never land in it.
+// a new listing. So the pages of an old listing never land in it.
 //
 // It holds no lock, so only the update loop may use it. The pages load outside the loop under
 // the generation's context and come back as pageMsg.
@@ -91,9 +91,9 @@ type State struct {
 // New returns a Tracks view that lists no source until it is opened.
 //
 // Parameters:
-//   - deps: the lineup, whose active source the view lists, the controller enter and a
-//     drive, the favorites Favorites only lists, how its calls and loads run, and where the
-//     failures to load go.
+//   - deps: the lineup, whose active source the view lists, and the controller enter and a
+//     drive. It also holds the favorites Favorites only lists and how its calls and loads run.
+//     The failures to load go to its log.
 //
 // Returns:
 //   - *State: the view.
@@ -171,8 +171,8 @@ func (s *State) ListFavorites(src *Source) tea.Cmd {
 }
 
 // Open lists the active source when the Tracks view opens, or after the source changes or is
-// refreshed while it shows, and asks for the pages the list shows. The source and generation
-// the view lists already keep what has loaded and where the cursor is.
+// refreshed while it shows. It asks for the pages the list shows. The source and generation the
+// view lists already keep what has loaded and where the cursor is.
 //
 // Parameters:
 //   - src: the active source, or nil when there is none.
@@ -185,9 +185,9 @@ func (s *State) Open(src *Source) tea.Cmd {
 	return s.load()
 }
 
-// Resize takes how many rows the list shows, keeps the cursor in view and asks for the tracks
-// the larger list may now show. It never starts a listing: before the view opens, and after
-// the source changes until it opens again, it asks for nothing.
+// Resize takes how many rows the list shows and keeps the cursor in view. It asks for the tracks
+// the larger list may now show. It never starts a listing. Before the view opens, it asks for
+// nothing. After the source changes, it asks for nothing until the view opens again.
 //
 // Parameters:
 //   - rows: how many rows fit in the panel, below the table's header.
@@ -219,9 +219,9 @@ func (s *State) Tracks() iter.Seq[media.Track] {
 // load asks the source for the pages missing around the cursor, under the current generation.
 //
 // Returns:
-//   - tea.Cmd: one command per missing page, or nil when none is missing, the source lists no
-//     tracks, or the listing belongs to an older generation, which the next open or key press
-//     replaces.
+//   - tea.Cmd: one command per missing page, or nil when none is missing or the source lists no
+//     tracks. It is nil too when the listing belongs to an older generation, which the next open
+//     or key press replaces.
 func (s *State) load() tea.Cmd {
 	ctx, gen := s.deps.Lineup.Generation()
 

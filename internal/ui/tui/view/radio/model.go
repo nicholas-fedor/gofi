@@ -125,8 +125,9 @@ const (
 // New returns the Radio view with no stations loaded.
 //
 // Parameters:
-//   - deps: what lists the stations, the controller the play and add keys drive, how its calls
-//     and the listing run, the clock that dates title changes, and where the failures to list go.
+//   - deps: what lists the stations and the controller the play and add keys drive. It also
+//     holds how its calls and the listing run, the clock that dates title changes and where the
+//     failures to list go.
 //
 // Returns:
 //   - *State: the view, which loads nothing until Open or Load is called.
@@ -163,11 +164,11 @@ func (s *State) Load() tea.Cmd {
 	return s.list()
 }
 
-// Observe takes in a playback snapshot. It notes whether a radio station is current, and when
-// its stream title last changed, since the snapshot carries no time for it. When the current
-// stream says something new about itself, the loaded stations load again, so the details the
-// report filled in show in the list. The stations the snapshot's error names are marked as
-// failing to play, until each plays.
+// Observe takes in a playback snapshot. It notes whether a radio station is current. It also
+// notes when its stream title last changed, since the snapshot carries no time for it. When the
+// current stream says something new about itself, the loaded stations load again. So the
+// details the report filled in show in the list. The stations the snapshot's error names are
+// marked as failing to play, until each plays.
 //
 // Parameters:
 //   - st: the snapshot.
@@ -243,8 +244,8 @@ func (s *State) Resize(rows int) {
 	s.move("")
 }
 
-// listRows returns how many stations fit below the list header, leaving room for the NOW
-// STREAMING block while a station is current, as Draw does.
+// listRows returns how many stations fit below the list header. While a station is current, it
+// leaves room for the NOW STREAMING block, as Draw does.
 //
 // Returns:
 //   - int: the number of visible rows, at least 0.

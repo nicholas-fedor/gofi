@@ -13,10 +13,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 )
 
-// openFind opens the Search view as a find in the open list, with the input in focus: albums on
-// the Albums view, artists on the Artists view and tracks on the Tracks view, of the active
-// source alone, and playlists on the Playlists view, of the source it lists. gofi's own
-// playlists have no find, since no search reaches them, and every other view has none either.
+// openFind opens the Search view as a find in the open list, with the input in focus. The Albums,
+// Artists and Tracks views find albums, artists and tracks of the active source alone. The
+// Playlists view finds playlists of the source it lists. gofi's own playlists have no find, since
+// no search reaches them. Every other view has none either.
 //
 // Returns:
 //   - bool: whether the open view has a find, which opened.
@@ -38,12 +38,12 @@ func (m *Model) openFind() bool {
 }
 
 // searchKey handles a key press while the Search view shows. Ctrl+c quits from either focus, and
-// the Add to playlist menu takes every key while it is open. The view takes the rest, and of the
-// keys it leaves, the favorite key marks or unmarks the artist, album or track under the cursor,
-// the add to playlist key opens the Add to playlist menu for the album or track under it, the tab
-// keys close the view and open their tab, and the global keys that quit and drive playback keep
-// their meaning. Ctrl+r and ctrl+s refresh and pick the source of the Albums tab, so they do
-// nothing here.
+// the Add to playlist menu takes every key while it is open. The view takes the rest. Of the keys
+// the view leaves, the favorite key marks or unmarks the artist, album or track under the cursor.
+// The add to playlist key opens the Add to playlist menu for the album or track under it. The tab
+// keys close the view and open their tab. The global keys that quit and drive playback keep their
+// meaning. Ctrl+r and ctrl+s refresh and pick the source of the Albums tab, so they do nothing
+// here.
 //
 // Parameters:
 //   - msg: the key press.

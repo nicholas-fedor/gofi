@@ -24,8 +24,8 @@ type Favorite func(track *media.Track) bool
 type Look struct {
 	// Favorite reports which tracks are favorites.
 	Favorite Favorite
-	// Menus is the source picker and the sort picker, with their names in a wide panel, as the
-	// caller draws them in the top border, or nil before the view lists a source.
+	// Menus is the source picker and the sort picker, as the caller draws them in the top border.
+	// A wide panel shows their names. Menus is nil before the view lists a source.
 	Menus []style.Segment
 }
 
@@ -37,9 +37,9 @@ const (
 	// shares is the room between the title and the length, in shares: the 85 cells the
 	// title, the artist and the album take on the 120x36 board, each with the gap after it.
 	shares = 85
-	// titleShares is the title's part of shares.
+	// titleShares is the title's part of the 85 shares.
 	titleShares = 32
-	// artistShares is the artist's part of shares. The album takes the rest.
+	// artistShares is the artist's part of the 85 shares. The album takes the rest.
 	artistShares = 25
 	// loadingCopy follows style.GlyphLoading while the first page loads, before the name of the
 	// source.
@@ -52,7 +52,7 @@ const (
 
 // Draw draws the Tracks panel and its visible rows, with the pickers the caller gives in its top
 // border. The artist and the album take the body text and only the length is muted, as the
-// 120x36 board shows them. It changes nothing in the state: the update loop keeps the scroll
+// 120x36 board shows them. It changes nothing in the state. The update loop keeps the scroll
 // position, and drawing only makes sure the cursor row shows. A click on a row selects it, and a
 // double-click plays it. The caller marks the source picker and draws the source and sort menus
 // over the panel, from the panel Draw returns.

@@ -13,9 +13,12 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
-// TestNew covers the dialog as it opens: an empty path in focus, no stations read, no status
-// line, and the names and stream URLs of the stations listed known. A message that is no
-// outcome of its own is left alone.
+// TestNew covers the dialog as it opens:
+//   - an empty path is in focus.
+//   - no stations are read, and no status line shows.
+//   - the names and stream URLs of the stations listed are known.
+//
+// A message that is no outcome of its own is left alone.
 func TestNew(t *testing.T) {
 	t.Parallel()
 

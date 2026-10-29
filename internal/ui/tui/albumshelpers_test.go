@@ -21,9 +21,9 @@ import (
 	albumsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/albums"
 )
 
-// newBoardAlbums returns the Albums view of a design board, listing files as the source with key
-// and name, which offers sorts, in a window width wide and height high. Favorites only is offered,
-// as on every board, and the added times count from the boards' clock. The view has not loaded.
+// newBoardAlbums returns the Albums view of a design board, listing src in a window width wide and
+// height high. Favorites only is offered, as on every board. The added times count from the boards'
+// clock. The view has not loaded.
 //
 // Parameters:
 //   - t: the test.
@@ -158,9 +158,11 @@ func settleAlbums(t *testing.T, s *albumsview.State, cmd tea.Cmd) {
 	}
 }
 
-// pageFailedAlbums returns the Albums view of the board whose sixth page failed: the server's
-// first five pages loaded, as the cursor going to their last row asks for each next one, and the
-// cursor on Disintegration, the third row shown, with the failure on the last row shown.
+// pageFailedAlbums returns the Albums view of the board whose sixth page failed:
+//   - the server's first five pages loaded, as the cursor going to their last row asks for each
+//     next one.
+//   - the cursor on Disintegration, the third row shown.
+//   - the failure on the last row shown.
 //
 // Parameters:
 //   - t: the test.

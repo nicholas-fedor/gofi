@@ -80,10 +80,11 @@ func tabs() []tab {
 	return every
 }
 
-// drawHeader draws the top row: the breadcrumb, the search box and the help hint. The box takes
-// its place on the row, or starts further right when the breadcrumb reaches it. The breadcrumb is
-// cut short where it would leave the box too narrow for shortPlaceholder. A click on the box opens
-// the search, and one on the hint opens the help overlay.
+// drawHeader draws the top row: the breadcrumb, the search box and the help hint. The box takes its
+// place on the row, or starts further right when the breadcrumb reaches it. The breadcrumb is cut
+// short where it would leave the box too narrow for its short placeholder,
+// [searchview.ShortPlaceholder]. A click on the box opens the search, and one on the hint opens the
+// help overlay.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -109,8 +110,8 @@ func drawHeader(cv *canvas.Canvas, crumbs []string, box *searchview.Box, place *
 	cv.Mark(width-helpOffset, 0, helpTextGap+canvas.Width(helpCopy), 1, helpZone{})
 }
 
-// compactBoxPlace returns where the compact layout's search box goes: searchInset cells in from
-// each side of the window.
+// compactBoxPlace returns where the compact layout's search box goes: 20 cells in from each side of
+// the window.
 //
 // Parameters:
 //   - width: the window width.
@@ -165,7 +166,7 @@ func drawTabs(cv *canvas.Canvas, row int, specs []tabSpec, active tab, pal *styl
 			nameStyle = pal.Style(theme.SelectionFg, theme.SelectionBg, true)
 		}
 
-		// Each tab is " N Name ", with tabGap cells between tabs.
+		// Each tab is " N Name ", with no cells between tabs.
 		start := col
 
 		col += cv.Text(col, row, " "+each.key()+" ", numberStyle, -1)

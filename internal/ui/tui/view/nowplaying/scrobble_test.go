@@ -17,9 +17,12 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
-// TestScrobbleMarks covers the services the Scrobble row shows and their marks: Last.fm before
-// ListenBrainz, only the services linked and on, none before the first report, each state of
-// a play with its mark, and a report of another play, which says nothing of the play on now.
+// TestScrobbleMarks covers the services the Scrobble row shows and their marks:
+//   - Last.fm before ListenBrainz.
+//   - only the services linked and on.
+//   - none before the first report.
+//   - each state of a play with its mark.
+//   - a report of another play, which says nothing of the play on now.
 func TestScrobbleMarks(t *testing.T) {
 	t.Parallel()
 
@@ -89,9 +92,11 @@ func TestScrobbleMarks(t *testing.T) {
 	}
 }
 
-// TestNowPlayingViewScrobble covers where the Scrobble row draws and what it says: below the
-// Output row, moved up when a row above it has nothing to show, left out when no service is
-// linked, and cut before the panel's end.
+// TestNowPlayingViewScrobble covers where the Scrobble row draws and what it says:
+//   - below the Output row.
+//   - moved up when a row above it has nothing to show.
+//   - left out when no service is linked.
+//   - cut before the panel's end.
 func TestNowPlayingViewScrobble(t *testing.T) {
 	t.Parallel()
 
@@ -192,9 +197,11 @@ func TestNowPlayingViewScrobbleColors(t *testing.T) {
 }
 
 // TestScrobbleLegend covers the Scrobble row in each state the scrobble legend board draws, with
-// both services in the one state: the mark in its color, the label dim twelve cells before the
-// first mark, each name muted one cell after its mark, and two cells between a name and the next
-// mark.
+// both services in the one state:
+//   - the mark in its color.
+//   - the label dim twelve cells before the first mark.
+//   - each name muted one cell after its mark.
+//   - two cells between a name and the next mark.
 func TestScrobbleLegend(t *testing.T) {
 	t.Parallel()
 

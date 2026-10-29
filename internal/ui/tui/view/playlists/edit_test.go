@@ -25,9 +25,9 @@ func viewKey(t *testing.T, r *rig, key string) (bool, []tea.Msg) {
 	return ok, settle(t, r.s, cmd)
 }
 
-// TestListEditKeys covers the keys that edit gofi's own playlists on the list: n and enter on the
-// row that creates one ask for the New playlist dialog, e asks for the Rename playlist dialog of
-// the playlist under the cursor and x for the dialog that asks before it is deleted, while
+// TestListEditKeys covers the keys that edit gofi's own playlists on the list. n, and enter on the
+// row that creates a playlist, ask for the New playlist dialog. e asks for the Rename playlist
+// dialog of the playlist under the cursor, and x for the dialog that asks before it is deleted.
 // Favorites keeps its name and stays. The keys are left alone on another source, while a detail
 // shows, and while gofi keeps no playlists.
 func TestListEditKeys(t *testing.T) {
@@ -75,9 +75,9 @@ func TestListEditKeys(t *testing.T) {
 	assert.False(t, ok, "YouTube's playlists are not gofi's to edit")
 }
 
-// TestDetailEditKeys covers the keys of one of the user's own playlists' detail: J and K move the
-// entry under the cursor down and up with the cursor, unless it is last or first, x removes it at
-// once, e asks to rename the playlist, and X asks before deleting it. Each change reports how it
+// TestDetailEditKeys covers the keys of one of the user's own playlists' detail. J and K move the
+// entry under the cursor down and up with the cursor, unless it is last or first. x removes it at
+// once. e asks to rename the playlist, and X asks before deleting it. Each change reports how it
 // went in an EditedMsg.
 func TestDetailEditKeys(t *testing.T) {
 	t.Parallel()
@@ -126,8 +126,8 @@ func TestDetailEditKeys(t *testing.T) {
 	assert.Nil(t, r.s.editEntry(nil), "the cursor is on no entry")
 }
 
-// TestDelete covers deleting one of gofi's own playlists as the dialog that asks first confirms,
-// its failure, and nothing while gofi keeps no playlists.
+// TestDelete covers deleting one of gofi's own playlists as the dialog that asks first confirms.
+// It covers the failure, and nothing while gofi keeps no playlists.
 func TestDelete(t *testing.T) {
 	t.Parallel()
 

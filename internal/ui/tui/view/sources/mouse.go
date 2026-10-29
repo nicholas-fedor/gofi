@@ -9,8 +9,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 )
 
-// CardZone is a card of the Sources view. A click focuses it, a double-click presses the button
-// enter presses, and the wheel moves between the cards.
+// CardZone is a card of the Sources view. A click focuses it and a double-click presses the
+// button enter presses. The wheel over it moves between the cards.
 type CardZone struct {
 	// Index is the card's place in the list.
 	Index int
@@ -31,9 +31,10 @@ type RemoveZone struct {
 	Confirm bool
 }
 
-// Click acts on a click of one of the Sources view's zones: a card focuses it, a card's button
-// focuses the card and presses the button, and a button of the remove dialog removes the source
-// or cancels.
+// Click acts on a click of one of the Sources view's zones:
+//   - a card focuses it.
+//   - a card's button focuses the card and presses the button.
+//   - a button of the remove dialog removes the source or cancels.
 //
 // Parameters:
 //   - tag: the tag of the zone the click hit.
@@ -58,8 +59,8 @@ func (s *State) Click(tag any) (tea.Cmd, bool) {
 	}
 }
 
-// DoubleClick acts on a double-click of a card: it focuses the card and tests its server, or
-// asks to sign in to it, as enter does.
+// DoubleClick acts on a double-click of a card as enter does. It focuses the card and tests its
+// server or asks to sign in to it.
 //
 // Parameters:
 //   - tag: the tag of the zone the double-click hit.

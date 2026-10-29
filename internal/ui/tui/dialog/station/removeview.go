@@ -12,7 +12,8 @@ import (
 )
 
 // Draw draws the dialog in the middle of area: the station's name in its title, its stream URL,
-// and Cancel beside Remove, whose clicks reach the dialog as an open dialog's controls do.
+// and Cancel beside Remove. Clicks on the buttons reach the dialog as an open dialog's controls
+// do.
 //
 // Parameters:
 //   - cv: the canvas to draw on.

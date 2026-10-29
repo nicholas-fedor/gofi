@@ -28,8 +28,8 @@ const (
 	doneButtonRow = 4
 )
 
-// Draw draws the dialog's step in the middle of area: the form, the page where the user allows
-// gofi while the sign-in waits, or the account linked.
+// Draw draws the dialog's step in the middle of area: the form, the wait or the account linked.
+// While the sign-in waits, the step shows the page where the user allows gofi.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -55,8 +55,9 @@ func (d *Dialog) Draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) 
 	}
 }
 
-// drawForm draws the form: the line that names the page that creates an API account, the
-// masked API key and Shared secret fields, the status line, and Cancel and Continue.
+// drawForm draws the form. It shows the line that names the page that creates an API account
+// and the masked API key and Shared secret fields. Then come the status line and Cancel and
+// Continue.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -88,8 +89,9 @@ func (d *Dialog) drawForm(cv *canvas.Canvas, area *layout.Rect, pal *style.Palet
 	}, pal)
 }
 
-// drawWaiting draws the step that waits for the user: the line that names the page where the
-// user allows gofi, the status line, and Copy link at the left and Cancel at the right.
+// drawWaiting draws the step that waits for the user. It shows the line that names the page
+// where the user allows gofi and the status line. Copy link sits at the left and Cancel at the
+// right.
 //
 // Parameters:
 //   - cv: the canvas to draw on.

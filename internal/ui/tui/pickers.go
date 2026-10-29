@@ -24,9 +24,9 @@ const (
 	menuArrowLead = 6
 )
 
-// listMenus returns the pickers in the top border of the Albums or the Playlists panel: the
-// source picker, the separator in the pickers' muted color, and the sort picker last, which
-// sortPickerCol counts on. A wide panel names both pickers.
+// listMenus returns the pickers in the top border of the Albums or the Playlists panel. They are
+// the source picker, the separator in the pickers' muted color and the sort picker. The sort picker
+// comes last, which sortPickerCol counts on. A wide panel names both pickers.
 //
 // Parameters:
 //   - source: the source picker.
@@ -92,11 +92,11 @@ func drawListMenus(
 	}
 }
 
-// sourcePickerCol returns the column the source menu's names start at under the source picker
-// of the Albums, Artists, Tracks or Playlists panel: menuArrowLead cells before the picker's
-// arrow, which is the picker's text for a five-letter source such as Local. The menu hangs from
-// the arrow, so it opens at one place whichever source the picker names, as the source menu
-// boards of the Albums and Playlists views show.
+// sourcePickerCol returns the column the source menu's names start at under the source picker of
+// the Albums, Artists, Tracks or Playlists panel. The column is 6 cells before the picker's arrow,
+// where the picker's text starts for a five-letter source such as Local. The menu hangs from the
+// arrow, so it opens at one place whichever source the picker names. The source menu boards of the
+// Albums and Playlists views show it there.
 //
 // Parameters:
 //   - area: the panel area.

@@ -12,9 +12,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 )
 
-// TestDrawIdleHint covers the idle hint on the album's row where it fits, and flowing from the
-// artist's row on to the album's where that row is too short, cut only where it still does not
-// fit.
+// TestDrawIdleHint covers the idle hint on the album's row where it fits. Where that row is too
+// short, the hint flows from the artist's row on to the album's. It is cut only where it still
+// does not fit.
 func TestDrawIdleHint(t *testing.T) {
 	t.Parallel()
 

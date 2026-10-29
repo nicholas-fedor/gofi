@@ -10,10 +10,14 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/detail"
 )
 
-// Key handles a key press of the album detail: enter plays the album from the track under the
-// cursor, a adds that track to the queue, A adds the whole album, esc asks the caller to go back
-// to the album list, and the list keys move the cursor. Every other key is the caller's, such as
-// the playback keys and the tab keys.
+// Key handles a key press of the album detail:
+//   - enter plays the album from the track under the cursor.
+//   - a adds that track to the queue.
+//   - A adds the whole album.
+//   - esc asks the caller to go back to the album list.
+//   - the list keys move the cursor.
+//
+// Every other key is the caller's, such as the playback keys and the tab keys.
 //
 // Parameters:
 //   - key: the key press, as [tea.KeyPressMsg.String] names it.

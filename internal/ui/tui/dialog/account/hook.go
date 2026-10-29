@@ -92,9 +92,9 @@ type formRequest struct {
 	code bool
 }
 
-// SecretsMsg asks for the secrets store a dialog's call needs, which did not answer or is
-// locked, to open, and for the dialog to open again with what its own form held once it does, as
-// [Reopen] opens it.
+// SecretsMsg asks for the secrets store a dialog's call needs to open, when the store did not
+// answer or is locked. Once the store opens, it asks for the dialog to open again with what its
+// own form held, as [Reopen] opens it.
 type SecretsMsg struct {
 	// Err is why the store did not open.
 	Err error

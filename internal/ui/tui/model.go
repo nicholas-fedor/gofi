@@ -47,14 +47,14 @@ type Model struct {
 	run func(fn func(ctx context.Context) tea.Msg) tea.Cmd
 	// lineup holds the sources, which one is active, and the generation of its requests.
 	lineup *lineup
-	// changes signals each change of the settings, taken by [New] before it read them, which
-	// [Run] forwards, or is nil for a model built without settings.
+	// changes signals each change of the settings, which [Run] forwards. [New] takes it before it
+	// reads the settings. It is nil for a model built without settings.
 	changes <-chan struct{}
 	// listings delivers what the source registry lists after each change, which [Run] forwards,
 	// or is nil for a model built without a registry.
 	listings <-chan source.Listing
-	// events delivers the changes made outside the TUI for the model's lifetime, which [Run]
-	// forwards while a program runs it and which wait for the next program meanwhile, or nil.
+	// events delivers the changes made outside the TUI for the model's lifetime, or is nil. [Run]
+	// forwards them while a program runs the model, and they wait for the next program meanwhile.
 	events <-chan changes.Change
 	// drawn is the frame the last update drew to keep its zones and pictures, which View
 	// renders rather than drawing it again, or nil when the update drew none.
@@ -171,11 +171,11 @@ func newModel(ctx context.Context, ctrl Controls, opts *modelOptions) *Model {
 	return model
 }
 
-// Init asks the terminal for its background color when the appearance follows it, warns of the
-// servers that need signing in to, counts the audio files of the first run's folder, and counts
+// Init asks the terminal for its background color when the appearance follows it. It warns of the
+// servers that need signing in to and counts the audio files of the first run's folder. It counts
 // the local files' albums, artists and tracks from their index for the sidebar. It asks no server
-// for anything: the first window size starts loading the active source's albums. A model that
-// opens again as it was left, on another terminal, only asks for the background color.
+// for anything: the first window size starts loading the active source's albums. A model that opens
+// again as it was left, on another terminal, only asks for the background color.
 //
 // Returns:
 //   - tea.Cmd: the background color request, the warnings' timers and the counts, or nil.
@@ -197,16 +197,19 @@ func (m *Model) Init() tea.Cmd {
 	return warnings
 }
 
-// Update handles one message. The mouse messages go to the zones of the frame on screen first.
-// The flows take theirs next, and every key press but ctrl+c and every paste while one of their
-// dialogs shows. The help overlay takes every key press while it shows, but ctrl+c, and a field
-// of the Settings view takes them and every paste while it is edited. The Search view takes its
-// own messages next, and every key press and paste while it shows. Update then
-// lists the sources as they are after the message, in the sidebar and the open source menu, so
-// a status or count that changes shows at once, gives the focus back to the main panel when it
-// should have it, keeps the zones of the frame the message leaves,
-// warns of each server that now needs signing in to, loads the covers the frame shows, and asks
-// which of the rows the views hold are favorites.
+// Update handles one message. The mouse messages go to the zones of the frame on screen first. The
+// flows take theirs next. While one of their dialogs shows, they also take every key press but
+// ctrl+c and every paste. The help overlay takes every key press but ctrl+c while it shows. A field
+// of the Settings view takes them and every paste while it is edited. The Search view takes its own
+// messages next, and every key press and paste while it shows. After the message, Update does
+// these:
+//   - it lists the sources as they are in the sidebar and the open source menu, so a status or
+//     count that changes shows at once.
+//   - it gives the focus back to the main panel when it should have it.
+//   - it keeps the zones of the frame the message leaves.
+//   - it warns of each server that now needs signing in to.
+//   - it loads the covers the frame shows.
+//   - it asks which of the rows the views hold are favorites.
 //
 // Parameters:
 //   - msg: the message to handle.
@@ -323,11 +326,11 @@ func (m *Model) handleLists(msg tea.Msg) tea.Cmd {
 	return nil
 }
 
-// resize takes the new window size, keeps the album cursor in view and the search results
-// fitted to their panel, fits the Albums grid and the Settings view to the main panel, and asks
-// for the albums, artists and tracks the larger lists may now show. The first size starts loading
-// the active source. A size whose layout has no main panel closes the menus, the help overlay and
-// the Now playing and Settings views, putting back a theme preview, and stops the search, which
+// resize takes the new window size. It keeps the album cursor in view and the search results fitted
+// to their panel. It fits the Albums grid and the Settings view to the main panel. It asks for the
+// albums, artists and tracks the larger lists may now show. The first size starts loading the
+// active source. A size whose layout has no main panel closes the menus, the help overlay and the
+// Now playing and Settings views, putting back a theme preview. It also stops the search, which
 // only the compact and full layouts draw.
 //
 // Parameters:
@@ -371,9 +374,9 @@ func (m *Model) resize(width, height int) tea.Cmd {
 	)
 }
 
-// setState stores a snapshot, keeps the cursor in range, and logs each new playback error and
-// shows it as a toast. A station's stream that says something new about itself loads the
-// stations again, so the details it filled in show.
+// setState stores a snapshot and keeps the cursor in range. It logs each new playback error and
+// shows it as a toast. A station's stream that says something new about itself loads the stations
+// again, so the details it filled in show.
 //
 // Parameters:
 //   - st: the new playback snapshot.

@@ -14,8 +14,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
-// TestDialogDraw covers the dialog drawn in the flow dialogs' style: the title, the Folder
-// field, and Cancel and Add, in the middle of the area above the player.
+// TestDialogDraw covers the dialog drawn in the flow dialogs' style, in the middle of the area
+// above the player. It shows the title, the Folder field, and Cancel and Add.
 func TestDialogDraw(t *testing.T) {
 	t.Parallel()
 

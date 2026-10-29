@@ -21,8 +21,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
-// TestNew covers Add Navidrome / Subsonic as it opens: titled for an add, its fields empty, Add
-// source its action, and the focus on the Server URL.
+// TestNew covers Add Navidrome / Subsonic as it opens. It is titled for an add, with its fields
+// empty and Add source as its action. The focus is on the Server URL.
 func TestNew(t *testing.T) {
 	t.Parallel()
 
@@ -36,8 +36,8 @@ func TestNew(t *testing.T) {
 	assert.Equal(t, form.Status{Text: "", Tone: form.ToneNone}, d.Status())
 }
 
-// TestNewSignIn covers the dialog that signs in to a server again: titled for the server, its
-// address and user filled in, Sign in its action, and the focus on the password.
+// TestNewSignIn covers the dialog that signs in to a server again. It is titled for the server,
+// with its address and user filled in and Sign in as its action. The focus is on the password.
 func TestNewSignIn(t *testing.T) {
 	t.Parallel()
 
@@ -68,8 +68,8 @@ func TestDialogLand(t *testing.T) {
 	assert.True(t, d.inputs[passwordField].Empty())
 }
 
-// TestNewEdit covers the dialog as it opens: titled Edit and the server's name, its name,
-// address and user filled in, the password empty, and the focus on the name.
+// TestNewEdit covers the dialog as it opens. It is titled Edit and the server's name, with its
+// name, address and user filled in. The password is empty and the focus is on the name.
 func TestNewEdit(t *testing.T) {
 	t.Parallel()
 
@@ -85,8 +85,9 @@ func TestNewEdit(t *testing.T) {
 	assert.Equal(t, form.Gaps(d.fields()), d.Gaps())
 }
 
-// TestEditLand covers the outcomes the dialog takes in: an earlier save it no longer waits for,
-// which is its own but changes nothing, another dialog's, and a saved edit, which closes it.
+// TestEditLand covers the outcomes the dialog takes in. An earlier save it stopped waiting for is
+// its own but changes nothing. Another dialog's outcome is not its own. A saved edit closes the
+// dialog.
 func TestEditLand(t *testing.T) {
 	t.Parallel()
 

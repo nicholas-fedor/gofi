@@ -11,9 +11,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 )
 
-// loadMarks asks the favorites which of the rows the views hold are, for the rows not asked
-// about yet, whether the current item is one when that was not asked yet, and which of the
-// queued radio streams are while the Queue view shows.
+// loadMarks asks the favorites three questions:
+//   - which of the rows the views hold are favorites, for the rows not asked about yet.
+//   - whether the current item is one, when that was not asked yet.
+//   - which of the queued radio streams are, while the Queue view shows.
 //
 // Returns:
 //   - tea.Cmd: the questions, or nil when gofi keeps no favorites or nothing is left to ask.

@@ -62,20 +62,24 @@ const (
 	// and a space.
 	kindInset = 2
 	// cardTitleChrome is how many cells of the top border hold neither the name, the kind nor
-	// the status: the corner, a rule cell and a space before the name, the space, rule cell
-	// and space before the kind, the space after it, one cell of rule, and the space before
-	// the status, then the space, rule cell and corner after it.
+	// the status:
+	//   - the corner, a rule cell and a space before the name.
+	//   - the space, rule cell and space before the kind.
+	//   - the space after the kind, one cell of rule and the space before the status.
+	//   - the space, rule cell and corner after the status.
 	cardTitleChrome = 12
 )
 
-// Draw draws the Sources panel: the number of sources and the add source button in its top
-// border, the view keys on its first row, then one card per source, the focused one in the focus
-// colors, which it keeps while the panel has no focus. Cards that do not fit page with the
-// cursor, and the bottom border then shows the cards in view. While the remove dialog is open,
-// it shows over the cards and the panel loses its focus colors. The open add source menu hangs
-// under the add source button, over everything else. A click on a card focuses it, a
-// double-click presses the button enter presses, a click on a button presses it, and a click on
-// Add source asks to add one.
+// Draw draws the Sources panel. Its top border shows the number of sources and the add source
+// button. Its first row shows the view keys. Then it draws one card per source, the focused one
+// in the focus colors, which it keeps while the panel has no focus. Cards that do not fit page
+// with the cursor, and the bottom border then shows the cards in view. While the remove dialog is
+// open, it shows over the cards and the panel loses its focus colors. The open add source menu
+// hangs under the add source button, over everything else. The panel takes these clicks:
+//   - a click on a card focuses it.
+//   - a double-click presses the button enter presses.
+//   - a click on a button presses it.
+//   - a click on Add source asks to add one.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -154,8 +158,8 @@ func drawRemove(cv *canvas.Canvas, area *layout.Rect, state *State, cards []card
 	}, pal)
 }
 
-// drawKeys draws the view keys on the panel's first row in text-dim, ending a cell before
-// the panel's right border, as Browse places its keys. A panel too narrow for them leaves them out.
+// drawKeys draws the view keys on the panel's first row in text-dim. They end a cell before the
+// panel's right border, as Browse places its keys. A panel too narrow for them leaves them out.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -185,10 +189,10 @@ func viewKeys() []string {
 	return keys
 }
 
-// drawCard draws one source's card: its name, kind and status in the top border, its details
-// on the first row, and where its credentials are kept on the second, with its buttons at the
-// right, each on the input fill with [dialog.ButtonGap] cells between them. A name too long for the
-// border is cut short.
+// drawCard draws one source's card. Its name, kind and status go in the top border. Its details
+// go on the first row. Where its credentials are kept goes on the second row, with its buttons
+// at the right. Each button is on the input fill, with [dialog.ButtonGap] cells between them. A
+// name too long for the border is cut short.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -213,8 +217,8 @@ func drawCard(cv *canvas.Canvas, box *layout.Rect, item *card, pal *style.Palett
 	if item.focused {
 		edge = pal.Style(theme.BorderFocus, theme.Background, false)
 	} else {
-		// A card away from the focus keeps its name in the body text, brighter than the muted
-		// title of a panel without focus, as the Sources board draws it.
+		// A card away from the focus keeps its name in the body text, as the Sources board draws
+		// it. That is brighter than the muted title of a panel without focus.
 		cv.Text(box.Col+layout.Margin+1, box.Row, name, pal.Title, -1)
 	}
 

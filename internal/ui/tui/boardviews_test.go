@@ -17,11 +17,13 @@ import (
 )
 
 // featureBoard sets up the TUI state of the add source menu, YouTube card, find, sidebar focus and
-// now playing boards: the Sources board with the menu open on Jellyfin, the Sources board with the
-// YouTube source of a Google account after Plex, the Albums board with the find of
-// the Local albums for "blue" in its place, the Albums board with the sidebar in focus and its
-// cursor on Radio, and the Now playing view with the board's audio output and the play sent to
-// Last.fm and ListenBrainz.
+// now playing boards:
+//   - the Sources board with the menu open on Jellyfin.
+//   - the Sources board with the YouTube source of a Google account after Plex.
+//   - the Albums board with the find of the Local albums for "blue" in its place.
+//   - the Albums board with the sidebar in focus and its cursor on Radio.
+//   - the Now playing view with the board's audio output and the play sent to Last.fm and
+//     ListenBrainz.
 //
 // Parameters:
 //   - t: the test.
@@ -58,9 +60,9 @@ func featureBoard(t *testing.T, vw *view, board string) bool {
 	return true
 }
 
-// findBoardState returns the find the filter board shows: "blue" in the Local albums. Local
-// answers with an artist, two albums and a track, of which the find keeps the albums, Blue Lines
-// and Kind of Blue, and the answer counts the board's 18 ms. The panel is rows lines tall inside.
+// findBoardState returns the find the filter board shows: "blue" in the Local albums. Local answers
+// with an artist, two albums and a track. The find keeps the albums, Blue Lines and Kind of Blue.
+// The answer counts the board's 18 ms. The panel is rows lines tall inside.
 func findBoardState(t *testing.T, rows int) *searchview.State {
 	t.Helper()
 

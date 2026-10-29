@@ -118,10 +118,10 @@ func TestDialogGapsAreBlank(t *testing.T) {
 	}
 }
 
-// TestDialogsKeepToTheCompactPanel covers every dialog, the remove dialog of the Sources view
-// and the help overlay at 80x24: each shows inside the main panel, so the header, the tab strip
-// and the panel's corners stay as they are, with its own border whole and its buttons, or the
-// help's footer, still showing.
+// TestDialogsKeepToTheCompactPanel covers every dialog, the remove dialog of the Sources view and
+// the help overlay at 80x24. Each shows inside the main panel, so the header, the tab strip and the
+// panel's corners stay as they are. Its own border stays whole, and its buttons, or the help's
+// footer, still show.
 func TestDialogsKeepToTheCompactPanel(t *testing.T) {
 	t.Parallel()
 
@@ -174,9 +174,9 @@ func TestDialogsKeepToTheCompactPanel(t *testing.T) {
 	}
 }
 
-// TestFittedDialogTakesClicks covers the clicks on a dialog fitted to the compact panel: its
-// controls take clicks where they show once rows are left out, inside the panel, and Skip closes
-// the first run.
+// TestFittedDialogTakesClicks covers the clicks on a dialog fitted to the compact panel. Its
+// controls take clicks where they show inside the panel once rows are left out. Skip closes the
+// first run.
 func TestFittedDialogTakesClicks(t *testing.T) {
 	t.Parallel()
 

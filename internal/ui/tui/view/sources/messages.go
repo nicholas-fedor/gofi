@@ -29,8 +29,9 @@ type ChangedMsg struct {
 	Switched bool
 }
 
-// SearchMsg delivers the outcome of putting a source in search or leaving it out, from the
-// view's own change or from a change the caller made elsewhere, such as a gofi source command.
+// SearchMsg delivers the outcome of putting a source in search or leaving it out. It comes from
+// the view's own change or from a change the caller made elsewhere, such as a gofi source
+// command.
 type SearchMsg struct {
 	// Err is the change's failure, or nil.
 	Err error

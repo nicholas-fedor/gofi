@@ -124,10 +124,10 @@ func (f *youTubeForm) Submit() *formRequest {
 }
 
 // save asks for an edit's save through the checked rows, unless the name is empty or yt-dlp
-// cannot read the profile. A checked Google account the source keeps no sign-in for, or a new
-// client typed into its row, asks Google for a code first, whose approval saves the edit with
-// the cookies checked beside it. Every other edit saves at once: a checked Google account uses
-// the sign-in the source keeps, and an unchecked one keeps it in the secrets store, unused.
+// cannot read the profile. A checked Google account the source keeps no sign-in for asks Google
+// for a code first, as does a new client typed into its row. The code's approval saves the edit
+// with the cookies checked beside it. Every other edit saves at once. A checked Google account
+// uses the sign-in the source keeps, and an unchecked one keeps it in the secrets store, unused.
 //
 // Returns:
 //   - *formRequest: the call, or nil.
@@ -202,9 +202,9 @@ func (f *youTubeForm) client() (id, secret secrets.Secret, ok bool) {
 	return secrets.Secret{}, secrets.Secret{}, false
 }
 
-// signsIn reports whether saving an edit signs in to Google: while the Google account row is
-// checked for a source that keeps no Google sign-in, or with a new client typed into it, a
-// client secret or a client ID other than the one kept.
+// signsIn reports whether saving an edit signs in to Google. It does while the Google account row
+// is checked for a source that keeps no Google sign-in. It also does when a new client is typed
+// into the row: a client secret, or a client ID other than the one kept.
 //
 // Returns:
 //   - bool: whether the save asks Google for a code first.

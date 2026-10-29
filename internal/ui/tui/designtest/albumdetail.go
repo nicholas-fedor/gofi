@@ -56,8 +56,8 @@ func DetailAlbum() media.Album {
 	}
 }
 
-// DetailTracks returns the tracks the album detail board lists, Mezzanine's as the Artists board
-// lists them, in 16-bit FLAC at 44.1 kHz, each with its position as its Ref, such as
+// DetailTracks returns the tracks the album detail board lists. They are Mezzanine's tracks as the
+// Artists board lists them, in 16-bit FLAC at 44.1 kHz. Each has its position as its Ref, such as
 // "mezzanine/06" for Dissolved Girl.
 //
 // Returns:

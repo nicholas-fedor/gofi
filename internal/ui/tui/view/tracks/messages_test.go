@@ -16,8 +16,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 )
 
-// TestUpdate covers the view taking in its own pages, with the count of a listing whose total is
-// known kept as the source's track count, and leaving every other message to the caller.
+// TestUpdate covers the view taking in its own pages. The count of a listing whose total is
+// known is kept as the source's track count. Every other message is left to the caller.
 func TestUpdate(t *testing.T) {
 	t.Parallel()
 

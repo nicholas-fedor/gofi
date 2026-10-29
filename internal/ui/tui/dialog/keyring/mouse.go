@@ -5,7 +5,7 @@ package keyring
 
 import tea "charm.land/bubbletea/v2"
 
-// Click focuses the control at a place in the focus order: a choice is picked, and a button is
+// Click focuses the control at a place in the focus order. A choice is picked. A button is
 // pressed, as enter does.
 //
 // Parameters:

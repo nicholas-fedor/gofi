@@ -16,8 +16,8 @@ import (
 )
 
 // TestUpdate covers the outcomes of the view's calls landing: the settings read, a change
-// written, the links read, a failed read of them keeping the links shown, the desktop check,
-// and a message of something else left alone.
+// written and the links read. A failed read of the links keeps the links shown. The desktop check
+// lands, and a message of something else is left alone.
 func TestUpdate(t *testing.T) {
 	t.Parallel()
 

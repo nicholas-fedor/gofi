@@ -12,8 +12,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 )
 
-// TestDialogClick covers a click on a field focusing it, one on Cancel closing the dialog, and
-// one past the controls doing nothing.
+// TestDialogClick covers three clicks:
+//   - a click on a field focuses it.
+//   - a click on Cancel closes the dialog.
+//   - a click past the controls does nothing.
 func TestDialogClick(t *testing.T) {
 	t.Parallel()
 
@@ -33,8 +35,8 @@ func TestDialogClick(t *testing.T) {
 	assert.True(t, closed, "Cancel closes the dialog")
 }
 
-// TestRemoveDialogClick covers a click on Remove removing the station and one on Cancel closing
-// the dialog, both closing it, and a place past the buttons doing nothing.
+// TestRemoveDialogClick covers a click on Remove, which removes the station, and one on Cancel.
+// Both close the dialog. A place past the buttons does nothing.
 func TestRemoveDialogClick(t *testing.T) {
 	t.Parallel()
 

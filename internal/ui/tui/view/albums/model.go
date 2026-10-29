@@ -41,9 +41,9 @@ type Artist struct {
 	Name string
 }
 
-// Lineup is the part of the lineup the Albums view lists under: the generation of the active
-// source's requests, a new one when the order changes, and the status and the count the outcome
-// of a request gives a source.
+// Lineup is the part of the lineup the Albums view lists under. It holds the generation of the
+// active source's requests, and a new one starts when the order changes. It takes the status and
+// the count the outcome of a request gives a source.
 type Lineup interface {
 	view.CountingLineup
 
@@ -67,7 +67,7 @@ type Deps struct {
 	// Active returns the active source, or nil when there is none.
 	Active func() *Source
 	// Favorites returns what lists the favorite albums of the source with key, whose albums
-	// browser lists, for Favorites only, or is nil while gofi keeps no favorites.
+	// browser lists, for Favorites only. It is nil while gofi keeps no favorites.
 	Favorites func(browser source.Browser, key string) source.Browser
 	// Now reads the clock, which the added times count from.
 	Now func() time.Time
@@ -92,16 +92,16 @@ type Deps struct {
 type State struct {
 	// deps is what the view lists from and drives.
 	deps Deps
-	// albums lists the albums of the active source in the order in use, or the favorite albums
-	// alone, or the albums of one artist while the filter is set. It follows the current
-	// generation as it loads, and keeps its rows until the view lists again.
+	// albums lists the albums of the active source in the order in use. Otherwise it lists the
+	// favorite albums alone, or the albums of one artist while the filter is set. It follows the
+	// current generation as it loads and keeps its rows until the view lists again.
 	albums *list.List[media.Album]
 	// artist is the artist whose albums the view lists, or the zero filter for every album.
 	artist Artist
 	// source is the display name of the listed source, such as "Local".
 	source string
 	// held is the Ref of the album the cursor goes back to once its row loads, after a scan listed
-	// the local files again, or "" when the cursor stays where it is.
+	// the local files again. It is "" when the cursor stays where it is.
 	held string
 	// order is the order of the listing and the orders the active source offers.
 	order order
@@ -113,9 +113,9 @@ type State struct {
 // added for every album, and year for an artist's albums, as the Albums boards show them.
 //
 // Parameters:
-//   - deps: the lineup, whose active source the view lists, the controller a and A drive,
-//     the favorites Favorites only lists, the clock, how its loads run, and where the failures
-//     to load go.
+//   - deps: what the view lists from and drives. It holds the lineup, whose active source the
+//     view lists, and the controller a and A drive. It also holds the favorites Favorites only
+//     lists and the clock. Last, it holds how its loads run and where the failures to load go.
 //
 // Returns:
 //   - *State: the view.
@@ -141,7 +141,7 @@ func (s *State) Filter(artist Artist) {
 }
 
 // Relist lists the active source again with the cursor and the scroll position kept, as after a
-// scan listed the local files again: the cursor goes back to its album once the album's row
+// scan listed the local files again. The cursor goes back to its album once the album's row
 // loads. The caller starts a new generation and loads.
 func (s *State) Relist() {
 	held := ""
@@ -154,8 +154,8 @@ func (s *State) Relist() {
 	s.held = held
 }
 
-// Resize takes how many rows the list shows, keeping the cursor in view, and the size of the panel
-// the grid draws in. The caller loads the albums the larger list may now show.
+// Resize takes how many rows the list shows and the size of the panel the grid draws in. It
+// keeps the cursor in view. The caller loads the albums the larger list may now show.
 //
 // Parameters:
 //   - rows: how many rows the list shows.
@@ -166,8 +166,9 @@ func (s *State) Resize(rows, width, height int) {
 	s.grid.Fit(width, height)
 }
 
-// Show lists the active source from its first album: it names it, offers its album orders in
-// the sort menu, and empties the albums, the cursor and the scroll position. The caller loads.
+// Show lists the active source from its first album. It names the source and offers its album
+// orders in the sort menu. It empties the albums, the cursor and the scroll position. The caller
+// loads.
 func (s *State) Show() {
 	src := s.deps.Active()
 	if src == nil {

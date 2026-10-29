@@ -15,10 +15,14 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 )
 
-// TestThemeEditorPress covers clicks on the editor's controls: a token moves the cursor to it,
-// an appearance is chosen, an arrow nudges its channel, a field takes focus, Cancel cancels and
-// Save saves, while the confirm keeps every click from the editor and an unknown control does
-// nothing.
+// TestThemeEditorPress covers clicks on the editor's controls:
+//   - a token moves the cursor to it.
+//   - an appearance is chosen.
+//   - an arrow nudges its channel.
+//   - a field takes focus.
+//   - Cancel cancels and Save saves.
+//   - the confirm keeps every click from the editor.
+//   - an unknown control does nothing.
 func TestThemeEditorPress(t *testing.T) {
 	t.Parallel()
 
@@ -59,8 +63,8 @@ func TestThemeEditorPress(t *testing.T) {
 	assert.False(t, closed)
 }
 
-// TestThemeEditorClick covers a click on a button of Discard changes: Cancel going back to the
-// editor, Discard closing it, and a click with no confirm showing doing nothing.
+// TestThemeEditorClick covers a click on a button of Discard changes. Cancel goes back to the
+// editor, and Discard closes it. A click with no confirm showing does nothing.
 func TestThemeEditorClick(t *testing.T) {
 	t.Parallel()
 

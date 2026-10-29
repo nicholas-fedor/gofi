@@ -20,8 +20,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 )
 
-// sidebarCanvas draws the sidebar alone on a canvas as wide as it, with the sidebar from the
-// canvas's second row down, as the full layout places it below the header.
+// sidebarCanvas draws the sidebar alone on a canvas as wide as it. The sidebar starts on the
+// canvas's second row, as the full layout places it below the header.
 func sidebarCanvas(t *testing.T, height int, st *playback.State, vw *view) *canvas.Canvas {
 	t.Helper()
 
@@ -33,10 +33,10 @@ func sidebarCanvas(t *testing.T, height int, st *playback.State, vw *view) *canv
 	return cv
 }
 
-// TestSidebarSelection covers the sidebar selecting the open view and the active source: the
-// Albums view and Local as the boards show, another view, the SOURCES header for the Sources
-// view, the Playlists view with no source for gofi's own playlists, no view while the Search
-// view shows, and another active source.
+// TestSidebarSelection covers the sidebar selecting the open view and the active source. It covers
+// the Albums view and Local as the boards show, another view and another active source. The SOURCES
+// header stands for the Sources view. The Playlists view has no source for gofi's own playlists. No
+// view is selected while the Search view shows.
 func TestSidebarSelection(t *testing.T) {
 	t.Parallel()
 
@@ -108,9 +108,9 @@ func TestSidebarSelection(t *testing.T) {
 	}
 }
 
-// TestSidebarFit covers the sidebar cutting long source names before their counts, leaving out
-// the queue length of an empty queue, and keeping the sources that do not fit above Settings
-// out, along with the row that adds a source.
+// TestSidebarFit covers the sidebar cutting long source names before their counts. It leaves out
+// the queue length of an empty queue. It keeps the sources that do not fit above Settings out,
+// along with the row that adds a source.
 func TestSidebarFit(t *testing.T) {
 	t.Parallel()
 
@@ -136,9 +136,9 @@ func TestSidebarFit(t *testing.T) {
 	assert.NotContains(t, strings.Join(rows, "\n"), signin.AddSourceCopy)
 }
 
-// TestSidebarColors covers the sidebar's styles from the 120x36 board: the surface behind it,
-// muted icons, the dim queue length and counts, the status colors of the sources, and the
-// selected rows in the selection colors with the accent marker and the name in bold.
+// TestSidebarColors covers the sidebar's styles from the 120x36 board. They are the surface behind
+// it, muted icons, the dim queue length and counts and the status colors of the sources. The
+// selected rows take the selection colors with the accent marker and the name in bold.
 func TestSidebarColors(t *testing.T) {
 	t.Parallel()
 

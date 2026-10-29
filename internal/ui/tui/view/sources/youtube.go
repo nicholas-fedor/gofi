@@ -26,15 +26,15 @@ const (
 	googleOffCopy = "Google account off"
 )
 
-// youtubeCard returns the card of a YouTube source: its host, how it reaches the account, naming
-// both ways for a source with browser cookies and a Google account, and a Google account turned
-// off whose client and token the source keeps, its playlists once a listing has counted them,
-// and whether it is in search. Only a Google account keeps credentials, where the settings say,
-// whether it is on or off. The card of a source whose Google account is on, beside cookies or
-// not, offers Sign in after Test, so a sign-in Google refuses can be renewed. Browser cookies
-// alone and a Google account turned off offer Test without Sign in, since a browser's session is
-// signed in to in the browser, and no account has nothing to sign in to. Edit and Remove end
-// every card.
+// youtubeCard returns the card of a YouTube source. It shows its host and how it reaches the
+// account. A source with browser cookies and a Google account names both ways. A Google account
+// turned off whose client and token the source keeps is named too. The card shows the playlists
+// once a listing has counted them, and whether the source is in search. Only a Google account
+// keeps credentials, whether it is on or off. They live where the settings say. The card of a
+// source whose Google account is on, beside cookies or not, offers Sign in after Test. So a
+// sign-in Google refuses can be renewed. Browser cookies alone and a Google account turned off
+// offer Test without Sign in. A browser's session is signed in to in the browser. A source with
+// no account has nothing to sign in to. Edit and Remove end every card.
 //
 // Parameters:
 //   - src: the source.
@@ -71,9 +71,9 @@ func (s *State) youtubeCard(src *sourcecard.Source) card {
 	return shown
 }
 
-// loginParts returns how a YouTube card names the ways a source reaches the account: the
-// sign-in's summary, or for a Google account turned off whose client and token the source keeps,
-// the browser cookies, if any, and the Google account off.
+// loginParts returns how a YouTube card names the ways a source reaches the account. It is the
+// sign-in's summary. For a Google account turned off whose client and token the source keeps, it
+// is the browser cookies, if any, and the Google account off.
 //
 // Parameters:
 //   - login: the sign-in.
@@ -94,9 +94,9 @@ func loginParts(login youtubekind.Login, kept bool) []string {
 	}
 }
 
-// signsIn reports whether enter on a source's card signs in to it: a server that needs signing
-// in again, and a YouTube source whose Google account is on and a SoundCloud source, whose cards
-// offer Sign in at all times.
+// signsIn reports whether enter on a source's card signs in to it. It does for a server that
+// needs signing in again. It does for a YouTube source whose Google account is on and for a
+// SoundCloud source, whose cards offer Sign in at all times.
 //
 // Parameters:
 //   - src: the source.
@@ -142,7 +142,7 @@ func readLogins(all []accounts.Account) map[string]youtubekind.Login {
 }
 
 // keptGoogles reads which YouTube accounts keep a Google sign-in in the secrets store, in use or
-// not, by key, for the cards and the Edit dialog.
+// not. It reads them by key, for the cards and the Edit dialog.
 //
 // Parameters:
 //   - all: the accounts.

@@ -16,9 +16,9 @@ import (
 // scrobbleStatusMsg delivers the scrobbler's latest report.
 type scrobbleStatusMsg scrobble.Report
 
-// scrobbleState is what the TUI keeps of the scrobbler's reports: the latest one, which the Now
-// playing view's Scrobble row shows, and the services whose queued plays a toast reported in
-// the stretch they fail.
+// scrobbleState is what the TUI keeps of the scrobbler's reports. It keeps the latest one, which
+// the Now playing view's Scrobble row shows. It also keeps the services whose queued plays a toast
+// reported in the stretch they fail.
 type scrobbleState struct {
 	// toasted holds the services whose queued plays a toast reported since they began to fail.
 	toasted map[string]bool
@@ -62,9 +62,9 @@ func (s *scrobbleState) Report() scrobble.Report {
 	return s.report
 }
 
-// scrobbled keeps the scrobbler's latest report and pushes the info toast of each service that
-// fails while plays wait for it, once in each stretch it fails. A service that works again
-// toasts again the next time it fails with plays waiting. The count is the scrobbler's.
+// scrobbled keeps the scrobbler's latest report. It pushes the info toast of each service that
+// fails while plays wait for it, once in each stretch it fails. A service that works again toasts
+// again the next time it fails with plays waiting. The count is the scrobbler's.
 //
 // Parameters:
 //   - msg: the report.

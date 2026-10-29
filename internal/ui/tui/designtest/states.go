@@ -38,7 +38,7 @@ const (
 )
 
 // State returns the sample playback state the design boards show: thirteen tracks from the
-// local files, with the first, Dissolved Girl, playing and repeat all on.
+// local files. The first, Dissolved Girl, is playing and repeat all is on.
 //
 // Returns:
 //   - playback.State: the state.
@@ -137,8 +137,9 @@ func localItem(track *boardTrack) playback.Item {
 	}
 }
 
-// playing returns the state of a queue whose entry with ID current plays, two minutes and seven
-// seconds into the six-minute Dissolved Girl, as the boards' players show it, with repeat all on.
+// playing returns the state of a queue whose entry with ID current plays, with repeat all on. It
+// plays two minutes and seven seconds into the six-minute Dissolved Girl, as the boards' players
+// show it.
 //
 // Parameters:
 //   - queue: the queue.

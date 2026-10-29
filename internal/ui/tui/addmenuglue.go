@@ -10,9 +10,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 )
 
-// openAddMenu opens the add source menu over the Sources view, with the cursor on its first
-// kind. The Sources view opens first when another view shows, as its key opens it, and the main
-// panel takes the focus, as it does for every menu. The compact and full layouts alone draw it.
+// openAddMenu opens the add source menu over the Sources view, with the cursor on its first kind.
+// The Sources view opens first when another view shows, as its key opens it. The main panel takes
+// the focus, as it does for every menu. The compact and full layouts alone draw it.
 //
 // Returns:
 //   - tea.Cmd: the command the Sources view starts as it opens, or nil.
@@ -48,9 +48,9 @@ func (m *Model) addMenuKey(key string) tea.Cmd {
 	return m.openAddFlow(kind)
 }
 
-// openAddFlow opens the flow that adds a source of the kind the add source menu picked: at once
-// for a kind that reaches the secrets store only for a sign-in its form offers, as YouTube's
-// Google account does, and once the store is open for any other kind.
+// openAddFlow opens the flow that adds a source of the kind the add source menu picked. It opens at
+// once for a kind that reaches the secrets store only for a sign-in its form offers, as YouTube's
+// Google account does. Any other kind's flow opens once the store is open.
 //
 // Parameters:
 //   - kind: the kind.

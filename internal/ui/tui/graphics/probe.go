@@ -26,11 +26,11 @@ const (
 	escape = "\x1b"
 )
 
-// Probe returns the sequences that ask the terminal how it draws pictures: whether it takes
-// kitty graphics, its name and version, its cell size in pixels, and its primary device
-// attributes, whose answer comes last and ends the probe. Inside tmux, tmux answers the cell
-// size and its own attributes, and the rest passes through to the terminal tmux runs in, so
-// the attributes it answers end the probe.
+// Probe returns the sequences that ask the terminal how it draws pictures. They ask whether it
+// takes kitty graphics, its name and version, its cell size in pixels and its primary device
+// attributes. The answer to the attributes comes last and ends the probe. Inside tmux, tmux
+// answers the cell size and its own attributes. The rest passes through to the terminal tmux
+// runs in, so the attributes that terminal answers end the probe.
 //
 // Parameters:
 //   - term: where gofi runs.

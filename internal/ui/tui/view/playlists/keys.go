@@ -57,9 +57,9 @@ func (s *State) GridKey(key string) (tea.Cmd, bool) {
 }
 
 // Key handles a key press of the view's list or of its detail that the global keys leave. On the
-// list, enter opens the detail of the playlist under the cursor, or asks for the New playlist
-// dialog on the row that creates one, a and A add its tracks to the queue, and the list keys move
-// the cursor. The detail takes its own keys.
+// list, enter opens the detail of the playlist under the cursor. On the row that creates a
+// playlist, enter asks for the New playlist dialog. a and A add the playlist's tracks to the
+// queue, and the list keys move the cursor. The detail takes its own keys.
 //
 // Parameters:
 //   - key: the key press.
@@ -92,9 +92,9 @@ func (s *State) Key(key string) (tea.Cmd, bool) {
 	}
 }
 
-// ViewKey hands a key press to the view before the global keys: the keys that edit gofi's own
-// lists, on the list or in a detail, the keys of Favorites and Recently played, and then the
-// grid's.
+// ViewKey hands a key press to the view before the global keys. First come the keys that edit
+// gofi's own lists, on the list or in a detail. Then come the keys of Favorites and Recently
+// played, and then the grid's.
 //
 // Parameters:
 //   - key: the key press.
@@ -114,10 +114,10 @@ func (s *State) ViewKey(key string) (tea.Cmd, bool) {
 	return s.GridKey(key)
 }
 
-// builtinKey handles the keys of Favorites and Recently played that a detail's own keys leave:
-// enter on a station asks to play it, and on Favorites, enter on an album or an artist asks to
-// open it on its source, and x asks to unmark the favorite under the cursor at once. Enter on a
-// track plays the list's tracks from it, as the detail's own keys do.
+// builtinKey handles the keys of Favorites and Recently played that a detail's own keys leave.
+// Enter on a station asks to play it. On Favorites, enter on an album or an artist asks to open
+// it on its source, and x asks to unmark the favorite under the cursor at once. Enter on a track
+// plays the list's tracks from it, as the detail's own keys do.
 //
 // Parameters:
 //   - key: the key press.
@@ -166,8 +166,9 @@ func openRow(row *Row) (tea.Cmd, bool) {
 	}
 }
 
-// detailKey handles the keys of a detail of gofi's own lists: on one of the user's playlists,
-// the keys that edit it, and on Favorites and Recently played, the keys builtinKey takes.
+// detailKey handles the keys of a detail of gofi's own lists. On one of the user's playlists, it
+// takes the keys that edit the playlist. On Favorites and Recently played, it takes the keys
+// builtinKey takes.
 //
 // Parameters:
 //   - key: the key press.

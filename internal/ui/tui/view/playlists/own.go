@@ -36,7 +36,7 @@ func (s *openPlaylist) builtin() string {
 }
 
 // builtinItem returns the queue item of the row of Favorites or Recently played at a place, for a
-// row of a track that can still play, naming the list as where it was queued from.
+// row of a track that can still play. The item names the list as where it was queued from.
 //
 // Parameters:
 //   - at: the row's place.
@@ -93,9 +93,9 @@ func (s *openPlaylist) marked(at int, favs Favorites) bool {
 	return s.builtin() == "" && at < len(s.list.Tracks) && favs.Track(&s.list.Tracks[at])
 }
 
-// numbers returns what the # column shows for each track: the numbers [caption.TrackNumbers]
-// gives a playlist's tracks, or the icon of each row's kind in Favorites and Recently played, as
-// the sidebar shows the views of those kinds.
+// numbers returns what the # column shows for each track. A playlist's tracks show the numbers
+// [caption.TrackNumbers] gives them. Favorites and Recently played show the icon of each row's
+// kind, as the sidebar shows the views of those kinds.
 //
 // Returns:
 //   - []string: one per track.
@@ -145,7 +145,7 @@ func (s *openPlaylist) playPlays(at int) bool {
 }
 
 // sourced reports whether the detail's rows name their sources, as the rows of gofi's own lists
-// do, which play under their own sources.
+// do. Those rows play under their own sources.
 //
 // Returns:
 //   - bool: whether a Source column shows.
@@ -157,7 +157,7 @@ func (s *openPlaylist) sourced() bool {
 // Favorites, or of one of the user's own playlists, or the way back alone.
 //
 // Parameters:
-//   - detail: the detail's state.
+//   - open: the detail's state.
 //
 // Returns:
 //   - string: the key line, which ends with [albumdetail.BackHint].

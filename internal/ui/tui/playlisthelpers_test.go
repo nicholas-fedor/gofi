@@ -32,7 +32,7 @@ import (
 )
 
 // fakePlaylists is a source's browser that lists no albums and serves playlists from memory, as
-// YouTube's does, and records what it is asked.
+// YouTube's does. It records what it is asked.
 type fakePlaylists struct {
 	*fakeBrowser
 
@@ -89,7 +89,7 @@ func newFakePlaylists() *fakePlaylists {
 }
 
 // playlistsModel builds a 120x36 model over the board's local albums and a YouTube source that
-// lists playlists alone, with the local files active and their first page landed. Both search
+// lists playlists alone. The local files are active, with their first page landed. Both search
 // through a fakeSearcher that finds nothing until a test gives it a reply.
 //
 // Parameters:
@@ -106,7 +106,7 @@ func playlistsModel(t *testing.T, lister *fakePlaylists) (*Model, *mocks.MockCon
 }
 
 // playlistsModelWith builds a 120x36 model over the board's local albums and more sources, with
-// gofi's own playlists from own, and the local files active with their first page landed.
+// gofi's own playlists from own. The local files are active, with their first page landed.
 //
 // Parameters:
 //   - t: the test.
@@ -197,9 +197,9 @@ func (boardPlaylistsLineup) Report(uint64, string, error) {}
 func (boardPlaylistsLineup) Tallied(string, int) {}
 
 // boardPlaylistsView returns the Playlists view of a board of width by height cells, listing one
-// source, gofi's own playlists from lib, with its first page landed and the cursor on a row. The
-// rows of gofi's own lists name their sources as the Playlists boards' sidebar lists them, and
-// Recently played counts from recentNow.
+// source. The view holds gofi's own playlists from lib. Its first page has landed, and the cursor
+// is on a row. The rows of gofi's own lists name their sources as the Playlists boards' sidebar
+// lists them. Recently played counts from [designtest.RecentNow].
 //
 // Parameters:
 //   - t: the test.
@@ -236,8 +236,8 @@ func boardPlaylistsView(
 	return s
 }
 
-// openBoardPlaylist opens the detail of the playlist under a Playlists view's cursor, lands its
-// tracks, and moves the detail's cursor down to a track.
+// openBoardPlaylist opens the detail of the playlist under a Playlists view's cursor and lands its
+// tracks. Then it moves the detail's cursor down to a track.
 //
 // Parameters:
 //   - t: the test.
@@ -257,7 +257,7 @@ func openBoardPlaylist(t *testing.T, s *playlistsview.State, cursor int) {
 }
 
 // settlePlaylists runs cmd and every command it leads to, handing each message to the Playlists
-// view, so the pages and tracks it asks for land.
+// view. The pages and tracks the view asks for land that way.
 //
 // Parameters:
 //   - t: the test.
@@ -288,9 +288,9 @@ func settlePlaylists(t *testing.T, s *playlistsview.State, cmd tea.Cmd) {
 	}
 }
 
-// refChecker tells whether a playlist entry can still play by its ref: an entry whose ref starts
-// with gone has lost its source, one whose ref starts with missing has lost its file, and every
-// other entry can play.
+// refChecker tells whether a playlist entry can still play by its ref. An entry whose ref starts
+// with gone has lost its source. One whose ref starts with missing has lost its file. Every other
+// entry can play.
 type refChecker struct{}
 
 // refChecker tells the TUI tests' entries apart.

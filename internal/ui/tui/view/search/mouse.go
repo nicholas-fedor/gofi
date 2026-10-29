@@ -7,8 +7,8 @@ import (
 	tea "charm.land/bubbletea/v2"
 )
 
-// RowZone is a result row of the Search view. A click selects the result, a double-click plays
-// or opens it, and the wheel moves the cursor.
+// RowZone is a result row of the Search view. A click selects the result and a double-click
+// plays or opens it. The wheel moves the cursor.
 type RowZone struct {
 	// row is the result the row shows.
 	row rowKey
@@ -23,10 +23,9 @@ type GroupZone struct {
 // ScopeZone is the scope at the right of the open search box, which a click moves on.
 type ScopeZone struct{}
 
-// Click acts on a click of one of the Search view's zones: a row moves the focus to the results
-// and selects its result, a group's header searches its source alone, as its see all does, or
-// every source again while one source is searched, and the scope searches the next scope, as ]
-// does.
+// Click acts on a click of one of the Search view's zones. A row moves the focus to the results
+// and selects its result. A group's header searches its source alone, as its see all does, or
+// every source again while one source is searched. The scope searches the next scope, as ] does.
 //
 // Parameters:
 //   - tag: the tag of the zone the click hit.

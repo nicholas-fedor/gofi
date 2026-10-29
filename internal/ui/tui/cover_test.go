@@ -24,10 +24,12 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/grid"
 )
 
-// TestNowPlayingInModel covers the Now playing view in the model: o opens it over the Artists
-// tab, whose breadcrumb, tab and sidebar row give way to it, the arrows seek rather than move
-// between the hidden tab's columns, the hidden tab's other keys do nothing, the settings key
-// opens Settings in its place, and a tab key closes it and opens that tab.
+// TestNowPlayingInModel covers the Now playing view in the model:
+//   - o opens it over the Artists tab, whose breadcrumb, tab and sidebar row give way to it.
+//   - the arrows seek rather than move between the hidden tab's columns.
+//   - the hidden tab's other keys do nothing.
+//   - the settings key opens Settings in its place.
+//   - a tab key closes it and opens that tab.
 func TestNowPlayingInModel(t *testing.T) {
 	t.Parallel()
 
@@ -72,12 +74,14 @@ func TestNowPlayingInModel(t *testing.T) {
 	assert.False(t, m.view.nowPlaying.Open, "esc closes it")
 }
 
-// TestSettingsInModel covers the Settings view in the model: the settings key opens it on the
-// theme in use, with its breadcrumb and the sidebar's Settings row selected, a move previews the
-// theme under the cursor in the whole TUI, esc puts the kept theme back, esc again goes back to
-// the section list and esc once more closes the view, and a tab key closes it after putting back
-// a preview. Enter keeps a preview, which a
-// model without a settings store keeps for the session.
+// TestSettingsInModel covers the Settings view in the model:
+//   - the settings key opens it on the theme in use, with its breadcrumb and the sidebar's Settings
+//     row selected.
+//   - a move previews the theme under the cursor in the whole TUI.
+//   - esc puts the kept theme back.
+//   - esc again goes back to the section list, and esc once more closes the view.
+//   - a tab key closes it after putting back a preview.
+//   - enter keeps a preview, which a model without a settings store keeps for the session.
 func TestSettingsInModel(t *testing.T) {
 	t.Parallel()
 
@@ -143,8 +147,8 @@ func TestSettingsFollowsTheTerminal(t *testing.T) {
 	assert.Equal(t, "gofi-light", shown.ID, "the cursor follows auto to gofi Light")
 }
 
-// TestCoversCloseInTheMiniLayout covers a resize to the mini layout closing the Now playing and
-// the Settings views, which only the compact and full layouts draw, and putting back a theme
+// TestCoversCloseInTheMiniLayout covers a resize to the mini layout closing the Now playing and the
+// Settings views, which only the compact and full layouts draw. The resize also puts back a theme
 // preview.
 func TestCoversCloseInTheMiniLayout(t *testing.T) {
 	t.Parallel()

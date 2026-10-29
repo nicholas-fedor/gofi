@@ -23,8 +23,8 @@ import (
 // errRefused is the controller's refusal in the tests.
 var errRefused = errors.New("refused")
 
-// callNow returns a Call that runs a controller call in its command, under the test's context,
-// and delivers the call's failure, or nil.
+// callNow returns a Call that runs a controller call in its command under the test's context. The
+// command delivers the call's failure, or nil.
 func callNow(t *testing.T) func(fn func(ctx context.Context) error) tea.Cmd {
 	t.Helper()
 
@@ -41,8 +41,8 @@ func run(t *testing.T, cmd tea.Cmd) tea.Msg {
 	return cmd()
 }
 
-// navidromeState returns a search scoped to no source, where Navidrome answered with an artist,
-// an album and two tracks, with the controller ctrl.
+// navidromeState returns a search scoped to no source, with the controller ctrl. Navidrome
+// answered it with an artist, an album and two tracks.
 func navidromeState(t *testing.T, ctrl Controls) *State {
 	t.Helper()
 
@@ -58,9 +58,9 @@ func navidromeState(t *testing.T, ctrl Controls) *State {
 	return s
 }
 
-// TestEnterAndAdd covers enter and a on each kind of match: a track plays or joins the queue
-// through the controller, an album asks the caller to play or queue it, an artist asks it to open
-// the artist's albums on enter and adds nothing, and no match does nothing.
+// TestEnterAndAdd covers enter and a on each kind of match. A track plays or joins the queue
+// through the controller. An album asks the caller to play or queue it. An artist asks the caller
+// to open the artist's albums on enter and adds nothing. No match does nothing.
 func TestEnterAndAdd(t *testing.T) {
 	t.Parallel()
 
@@ -123,9 +123,9 @@ func TestPlayItemsFailure(t *testing.T) {
 	assert.ErrorContains(t, err, "play: ")
 }
 
-// TestScopeKeys covers the keys that change the scope: ] and [ cycle it, the see all key scopes
-// a search of every source to the group under the cursor and does nothing once one source is in
-// scope, and the all sources key goes back to every source. Other keys keep the scope.
+// TestScopeKeys covers the keys that change the scope. ] and [ cycle it. The see all key scopes a
+// search of every source to the group under the cursor, and does nothing once one source is in
+// scope. The all sources key goes back to every source. Other keys keep the scope.
 func TestScopeKeys(t *testing.T) {
 	t.Parallel()
 

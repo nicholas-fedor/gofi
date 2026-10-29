@@ -47,8 +47,8 @@ func TestListing(t *testing.T) {
 	assert.False(t, s.FavoritesOffered(), "one artist's albums list in an order alone")
 }
 
-// TestShown covers the albums of the cards the grid shows in a panel, for their covers, leaving
-// out the cards whose albums have not loaded.
+// TestShown covers the albums of the cards the grid shows in a panel, for their covers. It
+// leaves out the cards whose albums have not loaded.
 func TestShown(t *testing.T) {
 	t.Parallel()
 

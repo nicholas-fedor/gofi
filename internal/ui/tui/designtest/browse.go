@@ -12,8 +12,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/stations/directory"
 )
 
-// Directory is a radio-browser directory that lists its stations from memory, a page at a time,
-// and records the queries it is asked.
+// Directory is a radio-browser directory that lists its stations from memory, a page at a time.
+// It records the queries it is asked.
 type Directory struct {
 	// Err fails Search when set.
 	Err error
@@ -262,7 +262,7 @@ func (f *Noter) Note(rawURL, id string) {
 	f.notes = append(f.notes, rawURL+"="+id)
 }
 
-// Notes returns the notes, in order, each as url=id.
+// Notes returns the notes in order, each as url=id.
 //
 // Returns:
 //   - []string: the notes.

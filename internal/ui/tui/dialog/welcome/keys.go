@@ -11,10 +11,12 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
-// Key handles a key press: tab, shift+tab and the up and down arrows move the focus, enter
-// presses the control in focus, and esc skips, as Skip does. The left and right arrows pick the
-// theme before or after on the theme picker. Every other key edits the folder in focus, and a
-// folder that changes is counted again.
+// Key handles a key press:
+//   - tab, shift+tab and the up and down arrows move the focus.
+//   - enter presses the control in focus.
+//   - esc skips, as Skip does.
+//   - the left and right arrows pick the theme before or after on the theme picker.
+//   - every other key edits the folder in focus, and a folder that changes is counted again.
 //
 // Parameters:
 //   - key: the key press.
@@ -54,9 +56,9 @@ func (d *Dialog) Paste(text string) tea.Cmd {
 	return d.recount()
 }
 
-// edit hands a key press that moves no focus to the control in focus: the left and right
-// arrows pick the theme before or after on the theme picker, and a folder field takes the key,
-// counting the folders again when it changes.
+// edit hands a key press that moves no focus to the control in focus. The left and right arrows
+// pick the theme before or after on the theme picker. A folder field takes the key and counts
+// the folders again when it changes.
 //
 // Parameters:
 //   - key: the key press.
@@ -79,10 +81,12 @@ func (d *Dialog) edit(key, text string) tea.Cmd {
 	return nil
 }
 
-// press presses the control in focus: enter in a folder moves to the next control, add folder
-// adds an empty folder below the last and focuses it, the theme picker picks the next theme,
-// an appearance picks itself, and the server, Skip and Start buttons ask the caller for their
-// dialog or to close.
+// press presses the control in focus:
+//   - enter in a folder moves to the next control.
+//   - add folder adds an empty folder below the last and focuses it.
+//   - the theme picker picks the next theme.
+//   - an appearance picks itself.
+//   - the server, Skip and Start buttons ask the caller for their dialog or to close.
 //
 // Returns:
 //   - tea.Cmd: the command the press starts, or nil.

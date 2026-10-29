@@ -37,8 +37,8 @@ func (s *State) Folders() []string {
 	return s.values.folders()
 }
 
-// Link returns how a service is linked: from the links the view read, with the plays the
-// scrobbler's latest report counts, or from the report alone before the links are read.
+// Link returns how a service is linked. It reads the links the view read, with the plays the
+// scrobbler's latest report counts. Before the links are read, it reads the report alone.
 //
 // Parameters:
 //   - service: the service.

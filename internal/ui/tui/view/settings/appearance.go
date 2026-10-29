@@ -12,7 +12,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 )
 
-// Add lists a theme just imported and previews it, then keeps it, as enter keeps a theme.
+// Add lists a theme just imported and previews it. Then it keeps the theme, as enter keeps a
+// theme.
 //
 // Parameters:
 //   - th: the theme.
@@ -30,7 +31,7 @@ func (s *State) Add(th *theme.Theme) tea.Cmd {
 	return s.keep()
 }
 
-// Detect takes the terminal's appearance when it changes, and moves the cursor to the theme the
+// Detect takes the terminal's appearance when it changes. It moves the cursor to the theme the
 // pick now paints with, as the caller's repaint does.
 //
 // Parameters:
@@ -52,9 +53,9 @@ func (s *State) Offer(added []*theme.Theme) {
 	s.resolver.Themes = append(slices.Clone(s.resolver.Themes), added...)
 }
 
-// Put lists a theme the theme editor saved, in place of the theme of its ID when the list has
-// one, or else at the end, and paints with it and keeps it as the theme in use, with the cursor
-// on it, as enter keeps a theme.
+// Put lists a theme the theme editor saved. The theme takes the place of the theme of its ID when
+// the list has one, and goes at the end otherwise. Put paints with the theme and keeps it as the
+// theme in use, as enter keeps a theme. The cursor moves to it.
 //
 // Parameters:
 //   - th: the theme.
@@ -95,7 +96,7 @@ func (s *State) Revert() bool {
 }
 
 // Stored takes the pick the settings hold after a change made elsewhere, such as through gofi
-// config set, as the one the view puts back when it closes without keeping another.
+// config set. The view puts that pick back when it closes without keeping another.
 //
 // Parameters:
 //   - pick: the pick the settings hold.
@@ -163,8 +164,8 @@ func (s *State) keep() tea.Cmd {
 	return s.deps.KeepPick(s.pick)
 }
 
-// point moves the focus to the theme list and the cursor to a row a click picked, and previews
-// its theme, as themeKey does for a row it moves to.
+// point moves the focus to the theme list and the cursor to a row a click picked. It previews the
+// row's theme, as themeKey does for a row it moves to.
 //
 // Parameters:
 //   - at: the row.

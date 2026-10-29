@@ -92,15 +92,15 @@ func (i *ModeIcons) Tile(shape icon.Shape, ink, bg color.Color) *Tile {
 }
 
 // DrawModeIcons draws the mode icon pictures again when the theme, the cell size, the graphics
-// or the color depth changed, and uploads the kitty graphics images among them. The images of
-// the pictures it replaces go back to the pool. Colors the terminal sets, as the Terminal theme's
-// are, have no picture, since their values are the terminal's own.
+// or the color depth changed. It uploads the kitty graphics images among them. The images of
+// the pictures it replaces go back to the pool. Colors the terminal sets have no picture, since
+// their values are the terminal's own. The Terminal theme's colors are such colors.
 //
 // Parameters:
 //   - th: the theme the screen is painted in, or nil before the first paint.
 //
 // Returns:
-//   - tea.Cmd: the uploads, and the deletes of the replaced images, or nil.
+//   - tea.Cmd: the uploads and the deletes of the replaced images, or nil.
 func (a *Artwork) DrawModeIcons(th *theme.Theme) tea.Cmd {
 	if a == nil || th == nil {
 		return nil
@@ -139,8 +139,8 @@ func (a *Artwork) Icons() *ModeIcons {
 	return &a.icons
 }
 
-// drawIcons draws every mode icon picture the player may show into the icons, in each ink
-// on each panel the theme gives a fixed color, for a screen that draws pictures.
+// drawIcons draws every mode icon picture the player may show into the icons, for a screen that
+// draws pictures. It draws each ink on each panel the theme gives a fixed color.
 //
 // Parameters:
 //   - made: what the pictures are drawn for.
@@ -166,8 +166,8 @@ func (a *Artwork) drawIcons(made *modeIconsFor) string {
 	return uploads.String()
 }
 
-// drawIconShape draws the pictures of one mode icon, in each ink on each panel the theme
-// gives a fixed color, skipping colors the theme repeats.
+// drawIconShape draws the pictures of one mode icon in each ink on each panel the theme gives a
+// fixed color. It skips colors the theme repeats.
 //
 // Parameters:
 //   - shape: the icon.

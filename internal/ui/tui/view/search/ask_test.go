@@ -18,9 +18,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 )
 
-// TestRestartOrder covers the groups following the design's order, Local first and then
-// the servers by name, whatever order the sources come in, with every source getting its slot
-// at once: searching when in search and not in search otherwise.
+// TestRestartOrder covers the groups following the design's order, Local first and then the
+// servers by name, whatever order the sources come in. Every source gets its slot at once:
+// searching when in search and not in search otherwise.
 func TestRestartOrder(t *testing.T) {
 	t.Parallel()
 
@@ -38,9 +38,9 @@ func TestRestartOrder(t *testing.T) {
 	}, statuses(s))
 }
 
-// TestSearchDebounce covers typing: each change of the query starts a 200 ms debounce whose
-// tick carries its generation, a tick of an older generation asks nothing, the current tick
-// asks each source once with the latest query, and nothing is asked before the debounce ends.
+// TestSearchDebounce covers typing. Each change of the query starts a 200 ms debounce whose tick
+// carries its generation. A tick of an older generation asks nothing. The current tick asks each
+// source once with the latest query. Nothing is asked before the debounce ends.
 func TestSearchDebounce(t *testing.T) {
 	t.Parallel()
 
@@ -82,9 +82,9 @@ func TestSearchDebounce(t *testing.T) {
 	})
 }
 
-// TestSearchAnswers covers each kind of answer: matches mark the group done with how long the
-// source took, a source's error marks it failed, and a source that never answers times out
-// after the default timeout. Once every source has answered, the generation's context ends.
+// TestSearchAnswers covers each kind of answer. Matches mark the group done with how long the
+// source took. A source's error marks it failed. A source that never answers times out after the
+// default timeout. Once every source has answered, the generation's context ends.
 func TestSearchAnswers(t *testing.T) {
 	t.Parallel()
 
@@ -161,8 +161,8 @@ func TestSearchAnswers(t *testing.T) {
 }
 
 // TestSearchDropsStale covers a new query canceling the requests of the last one and dropping
-// their answers when they arrive, a second answer from one source being dropped, and the
-// answers of the new query filling the groups.
+// their answers when they arrive. A second answer from one source is dropped. The answers of the
+// new query fill the groups.
 func TestSearchDropsStale(t *testing.T) {
 	t.Parallel()
 
@@ -204,8 +204,8 @@ func TestSearchDropsStale(t *testing.T) {
 	})
 }
 
-// TestSearchNotInSearch covers a source that is out of search: a search of every source shows
-// it as not in search and never asks it, which the mock enforces by failing on any call.
+// TestSearchNotInSearch covers a source that is out of search. A search of every source shows it
+// as not in search and never asks it. The mock enforces that by failing on any call.
 func TestSearchNotInSearch(t *testing.T) {
 	t.Parallel()
 

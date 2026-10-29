@@ -11,10 +11,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
-// Changed lists gofi's own playlists again after a command or the TUI changed them, or the
-// favorites or the plays changed, while the view lists them: the listing keeps its cursor, and an
-// open detail keeps its rows and its cursor while it loads them again, or closes once its
-// playlist is gone.
+// Changed lists gofi's own playlists again while the view lists them. It runs after a command or
+// the TUI changed them, or after the favorites or the plays changed. The listing keeps its
+// cursor. An open detail keeps its rows and its cursor while it loads them again, or closes once
+// its playlist is gone.
 //
 // Returns:
 //   - tea.Cmd: the commands for the listing's pages and the detail's entries, or nil while the
@@ -77,8 +77,8 @@ func (s *State) Load() tea.Cmd {
 }
 
 // Open readies the view as it opens. The first time it opens, and when the source it listed is
-// gone, it lists the first source of its source menu, gofi's own playlists when gofi keeps them.
-// Otherwise it keeps its listing and asks for the pages still missing.
+// gone, it lists the first source of its source menu. That is gofi's own playlists when gofi
+// keeps them. Otherwise it keeps its listing and asks for the pages still missing.
 //
 // Returns:
 //   - tea.Cmd: the commands for the missing pages, or nil.
@@ -118,9 +118,9 @@ func (s *State) Refresh() tea.Cmd {
 	return tea.Batch(s.Load(), s.reloadDetail())
 }
 
-// Resize fits the view to the window: the grid to the main panel, the list keeps its cursor in
-// sight, the detail fits the panel, and the pages the taller panel shows load, once the view
-// lists a source.
+// Resize fits the view to the window. The grid fits the main panel, and the list keeps its cursor
+// in sight. The detail fits the panel. Once the view lists a source, the pages the taller panel
+// shows load.
 //
 // Parameters:
 //   - rows: how many rows the list shows.
@@ -175,8 +175,9 @@ func (s *State) creating() bool {
 
 // landPage takes in a page of the view's playlists and asks for the pages still missing. A page
 // asked for in an older generation of the view, or of another source, is stale and dropped. The
-// outcome sets the source's status, and once the total of the listing is known, the source's
-// count of playlists. An open playlist detail takes its playlist's row as the page gives it.
+// outcome sets the source's status. Once the total of the listing is known, it also sets the
+// source's count of playlists. An open playlist detail takes its playlist's row as the page gives
+// it.
 //
 // Parameters:
 //   - msg: the page, or why it could not be loaded.

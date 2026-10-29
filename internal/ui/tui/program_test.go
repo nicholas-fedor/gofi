@@ -25,8 +25,8 @@ import (
 // forwardRate is the sample rate of the forwarding tests' controller.
 const forwardRate = 44100
 
-// runController starts a playback controller over a fake sink with no sources, and returns it
-// with the call that stops it, which the test's end also makes.
+// runController starts a playback controller over a fake sink with no sources. It returns the
+// controller with the call that stops it, which the test's end also makes.
 //
 // Parameters:
 //   - t: the test.
@@ -57,8 +57,8 @@ func runController(t *testing.T) (*playback.Controller, func()) {
 }
 
 // TestBridge covers the playback state reaching the program as a stateMsg and the scrobbler's
-// report as a scrobbleStatusMsg, the forwarding ending with its context, and a controller that
-// has stopped forwarding nothing.
+// report as a scrobbleStatusMsg. It covers the forwarding ending with its context. A controller
+// that has stopped forwards nothing.
 func TestBridge(t *testing.T) {
 	t.Parallel()
 
@@ -110,8 +110,8 @@ func TestBridge(t *testing.T) {
 	bridge(t.Context(), ctrl, reports, func(tea.Msg) { assert.Fail(t, "a stopped controller sends no state") })
 }
 
-// TestHostedModel covers the model as a program hosts it: its detach message quits the TUI,
-// its filter passes what does not quit, and it readies for another terminal.
+// TestHostedModel covers the model as a program hosts it. Its detach message quits the TUI. Its
+// filter passes what does not quit. It readies for another terminal.
 func TestHostedModel(t *testing.T) {
 	t.Parallel()
 

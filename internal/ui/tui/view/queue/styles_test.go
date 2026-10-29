@@ -12,9 +12,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 )
 
-// TestRowStyles covers the styles of played, playing and up next rows, and of the cursor
-// row, as the list rows component board shows them, with the favorite's mark in the accent away
-// from the cursor and in the selection colors on it, and the rows an unavailable entry dims.
+// TestRowStyles covers the styles of the rows, as the list rows component board shows them:
+//   - played, playing and up next rows, and the cursor row.
+//   - the favorite's mark in the accent away from the cursor, and in the selection colors on it.
+//   - the rows an unavailable entry dims.
 func TestRowStyles(t *testing.T) {
 	t.Parallel()
 

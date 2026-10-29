@@ -57,9 +57,9 @@ const (
 	keyNoUserCopy = "A source with an API key takes no username"
 )
 
-// Failed returns the status line of a failed call: the failures gofi names in the dialogs' own
-// words, or the error's text with its first letter in capitals. Errors never carry a password or
-// a token, because the clients redact the addresses they report.
+// Failed returns the status line of a failed call. The failures gofi knows show in the dialogs'
+// own words. Any other shows the error's text with its first letter in capitals. Errors never
+// carry a password or a token, because the clients redact the addresses they report.
 //
 // Parameters:
 //   - err: the failure.
@@ -93,9 +93,11 @@ func Failed(err error) form.Status {
 }
 
 // editFailure returns the status line of an edit the sources refused, in the edit dialogs' own
-// words: a name another source has or that gofi keeps, a name outside the allowed form, an
-// address that is not http or https, and a Subsonic user name that does not fit the source's
-// credentials.
+// words. It names these refusals:
+//   - a name another source has or that gofi keeps.
+//   - a name outside the allowed form.
+//   - an address that is not http or https.
+//   - a Subsonic user name that does not fit the source's credentials.
 //
 // Parameters:
 //   - err: the failure.

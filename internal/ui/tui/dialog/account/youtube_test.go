@@ -27,9 +27,9 @@ func boardYouTube() *signindialog.Source {
 	return &signindialog.Source{Key: designtest.YouTubeKey, Name: youtubekind.Name, URL: "", User: ""}
 }
 
-// TestYouTubeSignIn covers signing in to a YouTube source again: titled after the source, the
-// line naming Google's device page while Google is asked for a code, then Google's code as Google
-// gives it, in a dialog as tall as Link Plex.
+// TestYouTubeSignIn covers signing in to a YouTube source again, in a dialog titled after the
+// source and as tall as Link Plex. The line naming Google's device page shows while Google is
+// asked for a code. Then Google's code shows as Google gives it.
 func TestYouTubeSignIn(t *testing.T) {
 	t.Parallel()
 

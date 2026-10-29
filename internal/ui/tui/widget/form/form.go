@@ -47,9 +47,9 @@ const (
 	FileCopy = "File"
 )
 
-// Gaps returns the blank rows of a form dialog with fields fields, as Height lays it out, in the
-// order a short area leaves them out: the two between the status line and the buttons, the one
-// below the top border, and the one below the buttons.
+// Gaps returns the blank rows of a form dialog with fields fields, as Height lays it out. They
+// come in the order a short area leaves them out: the two between the status line and the
+// buttons, the one below the top border, and the one below the buttons.
 //
 // Parameters:
 //   - fields: the number of fields.
@@ -76,8 +76,8 @@ func Height(fields int) int {
 	return Top + fields*Stride + StatusToButtons + ButtonsToBottom + 1
 }
 
-// Draw draws the inside of a form dialog: each field below its label, the status line, and
-// the buttons on the row below, the left ones from the left inset and the right ones ending at
+// Draw draws the inside of a form dialog: each field below its label, then the status line. The
+// buttons sit on the row below, the left ones from the left inset and the right ones ending at
 // the right inset.
 //
 // Parameters:
@@ -134,8 +134,8 @@ func DrawField(cv *canvas.Canvas, place *layout.Rect, field *Field, pal *style.P
 }
 
 // DrawLabeledField draws a field of a form with its label on the row above, as Draw draws
-// each field, at any place and width. A field with a tag takes the clicks on its label and its
-// fill.
+// each field. It draws at any place and width. A field with a tag takes the clicks on its label
+// and its fill.
 //
 // Parameters:
 //   - cv: the canvas to draw on.

@@ -14,8 +14,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
-// TestSubmit covers the calls the dialogs start: an add with the genre and country
-// trimmed, a save under the station's old name, and a call in flight not started twice.
+// TestSubmit covers the calls the dialogs start:
+//   - an add with the genre and country trimmed.
+//   - a save under the station's old name.
+//   - a call in flight, which is not started twice.
 func TestSubmit(t *testing.T) {
 	t.Parallel()
 

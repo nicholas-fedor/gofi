@@ -53,8 +53,8 @@ func (s *State) Sources() []sourcecard.Source {
 	return s.deps.Sources()
 }
 
-// YouTubeLogin returns how a YouTube source signs in, as its card says, and whether it keeps a
-// Google sign-in, in use or not, for its Edit dialog.
+// YouTubeLogin returns how a YouTube source signs in, as its card says. It also returns whether
+// the source keeps a Google sign-in, in use or not, for its Edit dialog.
 //
 // Parameters:
 //   - key: the source's key.

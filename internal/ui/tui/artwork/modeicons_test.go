@@ -18,8 +18,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/icon"
 )
 
-// iconArt returns covers that draw no album covers, in truecolor, on a screen that draws
-// pictures with a protocol.
+// iconArt returns covers in truecolor that draw no album covers. Their screen draws pictures
+// with a protocol.
 //
 // Parameters:
 //   - t: the test.
@@ -41,7 +41,7 @@ func iconArt(t *testing.T, protocol graphics.Protocol) *Artwork {
 
 // TestDrawModeIconsKitty covers the icons on a kitty graphics screen: every shape is drawn in
 // each ink on each panel under an ID of its own, two cells wide. The same screen draws nothing
-// again, and a change of what the pictures are drawn for draws them again, giving the old IDs
+// again. A change of what the pictures are drawn for draws them again and gives the old IDs
 // back.
 func TestDrawModeIconsKitty(t *testing.T) {
 	t.Parallel()
@@ -84,8 +84,8 @@ func TestDrawModeIconsKitty(t *testing.T) {
 	}
 }
 
-// TestDrawModeIconsSixel covers the icons on a sixel screen: every picture is a sixel image of
-// its own, with no image ID, and nothing to upload.
+// TestDrawModeIconsSixel covers the icons on a sixel screen. Every picture is a sixel image of
+// its own, with no image ID. Nothing is uploaded.
 func TestDrawModeIconsSixel(t *testing.T) {
 	t.Parallel()
 
@@ -100,9 +100,10 @@ func TestDrawModeIconsSixel(t *testing.T) {
 	}
 }
 
-// TestDrawModeIconsWithoutPictures covers screens the icons keep their glyphs on: one drawn in
-// half blocks, one in the Terminal theme, whose colors the terminal sets, and no covers or no
-// theme yet at all.
+// TestDrawModeIconsWithoutPictures covers screens the icons keep their glyphs on:
+//   - one drawn in half blocks.
+//   - one in the Terminal theme, whose colors the terminal sets.
+//   - no covers, or no theme yet at all.
 func TestDrawModeIconsWithoutPictures(t *testing.T) {
 	t.Parallel()
 
@@ -126,8 +127,8 @@ func TestDrawModeIconsWithoutPictures(t *testing.T) {
 	assert.Nil(t, kitty.DrawModeIcons(nil))
 }
 
-// TestModeIconTile covers looking up a picture: none without icons, for a color the terminal
-// sets, or for colors no picture was drawn in.
+// TestModeIconTile covers looking up a picture. There is none without icons or for a color the
+// terminal sets. There is none for colors no picture was drawn in either.
 func TestModeIconTile(t *testing.T) {
 	t.Parallel()
 

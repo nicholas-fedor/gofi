@@ -116,8 +116,10 @@ func TestArtistsKeyClaims(t *testing.T) {
 	}
 }
 
-// TestArtistsFocusKeys covers right moving into a column only once it holds rows, left and esc
-// moving back, and the ends staying put.
+// TestArtistsFocusKeys covers the keys that move the focus:
+//   - right moves into a column only once it holds rows.
+//   - left and esc move back.
+//   - the ends stay put.
 func TestArtistsFocusKeys(t *testing.T) {
 	t.Parallel()
 
@@ -154,8 +156,10 @@ func TestArtistsFocusKeys(t *testing.T) {
 	assert.Equal(t, PaneAlbums, s.focus, "Blue Lines, picked again, has no tracks to move into")
 }
 
-// TestArtistsPlay covers enter on an artist moving into its albums, on an album playing the
-// album from its first track, and on a track playing the album from that track.
+// TestArtistsPlay covers enter:
+//   - on an artist, it moves into its albums.
+//   - on an album, it plays the album from its first track.
+//   - on a track, it plays the album from that track.
 func TestArtistsPlay(t *testing.T) {
 	t.Parallel()
 
@@ -199,7 +203,8 @@ func TestArtistsAdd(t *testing.T) {
 }
 
 // TestArtistsKeyFailures covers the controller refusing tracks a key hands it, which comes
-// back as the call's failure, and a failure to load an album, which comes back from the load.
+// back as the call's failure. It also covers a failure to load an album, which comes back from
+// the load.
 func TestArtistsKeyFailures(t *testing.T) {
 	t.Parallel()
 

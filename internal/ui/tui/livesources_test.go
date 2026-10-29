@@ -16,8 +16,8 @@ import (
 )
 
 // TestForwardListings covers each listing of the registry reaching the program as a
-// sourcesListedMsg, the forwarding ending once the registry closes the channel or the context
-// ends, and a model without a registry forwarding nothing.
+// sourcesListedMsg. The forwarding ends once the registry closes the channel or the context ends. A
+// model without a registry forwards nothing.
 func TestForwardListings(t *testing.T) {
 	t.Parallel()
 
@@ -46,9 +46,9 @@ func TestForwardListings(t *testing.T) {
 	forwardListings(t.Context(), nil, func(tea.Msg) { t.Error("no registry sends nothing") })
 }
 
-// TestNewFollowsRegistry covers a TUI that follows the source registry: a source added through
-// the running gofi, such as by gofi source add, shows without a restart, and a removed active
-// source makes the next one active and lists it.
+// TestNewFollowsRegistry covers a TUI that follows the source registry. A source added through the
+// running gofi, such as by gofi source add, shows without a restart. A removed active source makes
+// the next one active and lists it.
 func TestNewFollowsRegistry(t *testing.T) {
 	t.Parallel()
 

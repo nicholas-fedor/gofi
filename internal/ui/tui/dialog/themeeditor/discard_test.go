@@ -15,10 +15,12 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 )
 
-// TestThemeEditorCancel covers esc closing an editor with no changes at once, and asking first
-// with Discard changes once a color changed: its line names the theme and the colors changed,
-// its focus starts on Discard, n and esc go back to the editor with the edits, and y, enter on
-// Discard or a click on it close the editor.
+// TestThemeEditorCancel covers esc closing an editor with no changes at once. Once a color
+// changed, esc asks first with Discard changes:
+//   - its line names the theme and the colors changed.
+//   - its focus starts on Discard.
+//   - n and esc go back to the editor with the edits.
+//   - y, enter on Discard or a click on it close the editor.
 func TestThemeEditorCancel(t *testing.T) {
 	t.Parallel()
 

@@ -12,8 +12,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 )
 
-// TestCompactPlayer covers the 80x24 player cutting long text before the controls, hiding the
-// Next block on the last track, and showing the idle hint and an empty bar.
+// TestCompactPlayer covers the 80x24 player:
+//   - cutting long text before the controls.
+//   - hiding the Next block on the last track.
+//   - showing the idle hint and an empty bar.
 func TestCompactPlayer(t *testing.T) {
 	t.Parallel()
 

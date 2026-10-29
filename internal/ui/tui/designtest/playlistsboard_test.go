@@ -11,9 +11,9 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestPlaylistsBoards covers the playlists of the YouTube and Navidrome boards: their counts,
-// the playlists the boards play from first, Liked Music's videos with Dissolved Girl among them,
-// and the playback states that play from them.
+// TestPlaylistsBoards covers the playlists of the YouTube and Navidrome boards. It checks their
+// counts and that the playlists the boards play from come first. It also checks Liked Music's
+// videos with Dissolved Girl among them, and the playback states that play from them.
 func TestPlaylistsBoards(t *testing.T) {
 	t.Parallel()
 

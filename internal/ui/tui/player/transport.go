@@ -28,8 +28,8 @@ type Transport struct {
 	// Boxed draws the play/pause button in a bordered box that also takes the rows above and
 	// below Row.
 	Boxed bool
-	// Icons draws shuffle and repeat as icons two cells wide, each skipGap cells from its skip
-	// control: images where the terminal draws them, and their glyphs otherwise. It goes with
+	// Icons draws shuffle and repeat as icons two cells wide, each 2 cells from its skip control.
+	// They are images where the terminal draws them, and their glyphs otherwise. It goes with
 	// Boxed.
 	Icons bool
 }
@@ -51,8 +51,8 @@ const (
 	WideModeGap = 6
 	// gutter is the empty cells kept between track text and the controls beside it.
 	gutter = 2
-	// repeatSlot is the width of the repeat glyph's place, which fits the widest repeat glyph,
-	// the two cells of repeat one, so nothing drawn after the controls moves with the mode.
+	// repeatSlot is the width of the repeat glyph's place. It fits the widest repeat glyph, the
+	// two cells of repeat one. So nothing drawn after the controls moves with the mode.
 	repeatSlot = 2
 	// percent converts a 0 to 1 volume to a percentage.
 	percent = 100
@@ -148,7 +148,7 @@ func (tr Transport) shuffleCol() int {
 }
 
 // slotEnd returns the column just right of the repeat glyph's slot, or of the repeat icon, which
-// is as wide, the same in every repeat mode.
+// is as wide. The column is the same in every repeat mode.
 //
 // Returns:
 //   - int: the column after the slot.
@@ -158,9 +158,9 @@ func (tr Transport) slotEnd() int {
 
 // drawTransport draws the controls tr places, each of which a click works. Without a current
 // track the skip controls are dim and the button is muted. A radio station dims the previous
-// control, since a live stream cannot go back, and the next control while no entry follows it.
-// Shuffle and repeat take the accent while they are on, and where tr has icons, their pictures
-// cover their glyphs when the screen draws pictures.
+// control, since a live stream cannot go back. It dims the next control too while no entry
+// follows it. Shuffle and repeat take the accent while they are on. Where tr has icons, their
+// pictures cover their glyphs when the screen draws pictures.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -214,8 +214,9 @@ func drawTransport(
 }
 
 // drawEndVolume draws the volume ending just before column end, when it leaves a blank cell
-// after the repeat glyph's slot or the repeat icon, where the wheel turns it. It drops the note glyph first when
-// space runs out. The slot is as wide in every repeat mode, so the volume reads the same in all.
+// after the repeat glyph's slot or the repeat icon. The wheel turns the volume there. It drops
+// the note glyph first when space runs out. The slot is as wide in every repeat mode, so the
+// volume reads the same in all.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -238,7 +239,7 @@ func drawEndVolume(cv *canvas.Canvas, tr Transport, end int, st *playback.State,
 // drawTimes draws the elapsed time left of the controls and the total time ending just before
 // column end, each only when it leaves a blank cell beside the controls. A radio station shows
 // the LIVE badge in the total time's place. While the track opens, the loading mark takes the
-// elapsed time's place, in the accent, or the mark alone where the text does not fit.
+// elapsed time's place, in the accent. Where the text does not fit, the mark shows alone.
 //
 // Parameters:
 //   - cv: the canvas to draw on.

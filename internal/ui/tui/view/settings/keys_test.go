@@ -15,9 +15,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 )
 
-// TestSettingsThemeKeys covers the movement keys previewing the theme under the cursor at once,
-// naming a family when the family paints with that theme, left and right doing nothing rather
-// than seek, and leaving other keys to the parent.
+// TestSettingsThemeKeys covers the movement keys previewing the theme under the cursor at once.
+// The preview names a family when the family paints with that theme. Left and right do nothing
+// rather than seek, and other keys are left to the parent.
 func TestSettingsThemeKeys(t *testing.T) {
 	t.Parallel()
 
@@ -60,9 +60,9 @@ func TestSettingsThemeKeys(t *testing.T) {
 	}
 }
 
-// TestSettingsAppearanceKeys covers down past the last theme focusing the appearance choice,
-// left and right previewing the family variant for each appearance, auto asking the terminal
-// for its background, and up going back to the list.
+// TestSettingsAppearanceKeys covers down past the last theme focusing the appearance choice.
+// Left and right preview the family variant for each appearance, and auto asks the terminal for
+// its background. Up goes back to the list.
 func TestSettingsAppearanceKeys(t *testing.T) {
 	t.Parallel()
 
@@ -110,9 +110,9 @@ func TestSettingsAppearanceKeys(t *testing.T) {
 	assert.False(t, handled)
 }
 
-// TestSettingsKeep covers enter keeping the pick, enter with nothing new keeping nothing, esc
-// with nothing to put back going back to the section list, and a view with nothing to keep
-// picks with keeping the pick for the session only.
+// TestSettingsKeep covers enter keeping the pick, and enter with nothing new keeping nothing. Esc
+// with nothing to put back goes back to the section list. A view with nothing to keep picks with
+// keeps the pick for the session only.
 func TestSettingsKeep(t *testing.T) {
 	t.Parallel()
 
@@ -149,7 +149,7 @@ func TestSettingsKeep(t *testing.T) {
 	assert.Equal(t, rig.state.pick, rig.state.kept, "the session keeps it")
 }
 
-// TestSettingsRevert covers esc putting back the kept pick, its theme and appearance, and
+// TestSettingsRevert covers esc putting back the kept pick with its theme and appearance, and
 // painting with it once.
 func TestSettingsRevert(t *testing.T) {
 	t.Parallel()
@@ -174,7 +174,7 @@ func TestSettingsRevert(t *testing.T) {
 }
 
 // TestSettingsPreviewPaintsTheCursorTheme covers every built-in theme the cursor lands on being
-// the theme the caller paints with, resolving each preview as the TUI's repaint does, under
+// the theme the caller paints with. It resolves each preview as the TUI's repaint does, under
 // each appearance on a dark and a light terminal.
 func TestSettingsPreviewPaintsTheCursorTheme(t *testing.T) {
 	t.Parallel()

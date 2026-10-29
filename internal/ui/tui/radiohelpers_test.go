@@ -101,8 +101,8 @@ func radioBoardStations() []radio.Station {
 	return listed
 }
 
-// radioBoardView returns the Radio view the board shows: the stations loaded, NTS Radio 1 under
-// the cursor, and the stream title on air for 0:42.
+// radioBoardView returns the Radio view the board shows. The stations have loaded with NTS Radio 1
+// under the cursor, and the stream title has been on air for 0:42.
 //
 // Parameters:
 //   - t: the test.
@@ -116,8 +116,8 @@ func radioBoardView(t *testing.T, st *playback.State) *radio.State {
 	return radioViewOf(t, st, radioBoardStations(), designtest.RadioCursor)
 }
 
-// radioViewOf returns a Radio view as the boards show it: listed loaded, the cursor on a station,
-// and the stream title on air for 0:42.
+// radioViewOf returns a Radio view as the boards show it. The stations in listed have loaded with
+// the cursor on a station, and the stream title has been on air for 0:42.
 //
 // Parameters:
 //   - t: the test.
@@ -201,8 +201,8 @@ func settleBrowse(t *testing.T, bs *radiobrowse.State, cmd tea.Cmd) {
 	}
 }
 
-// clickRadio clicks the first zone with a tag in the rig's frame, after the double-click time,
-// and runs what the click starts.
+// clickRadio clicks the first zone with a tag in the rig's frame, after the double-click time. Then
+// it runs what the click starts.
 //
 // Parameters:
 //   - t: the test.

@@ -14,9 +14,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/player"
 )
 
-// TestText covers the title count, the footer and the lengths, including the empty queue,
-// one track, nothing playing, an hour-long track, and radio stations, which read live in place of
-// a length and count apart from the tracks, out of the minutes.
+// TestText covers the title count, the footer and the lengths. The cases include the empty
+// queue, one track, nothing playing and an hour-long track. They also include radio stations,
+// which read live in place of a length. Stations count apart from the tracks, out of the
+// minutes.
 func TestText(t *testing.T) {
 	t.Parallel()
 

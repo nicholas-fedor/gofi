@@ -17,8 +17,8 @@ import (
 )
 
 // TestFailed covers the failures the dialogs name in their own words, by the sign-in category a
-// source's failure falls in, the edits the sources refused among them, and the others shown as their error says with its first letter in
-// capitals.
+// source's failure falls in. The edits the sources refused are among them. The others show as
+// their error says, with its first letter in capitals.
 func TestFailed(t *testing.T) {
 	t.Parallel()
 

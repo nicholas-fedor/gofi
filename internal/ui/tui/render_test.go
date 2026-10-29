@@ -18,7 +18,8 @@ import (
 )
 
 // TestRenderMatchesDesign covers render reproducing each plain-text design board under
-// testdata/design at the board's own size, a flow board's dialog over the board it shows over.
+// testdata/design at the board's own size. A flow board's dialog is drawn over the board it shows
+// over.
 func TestRenderMatchesDesign(t *testing.T) {
 	t.Parallel()
 

@@ -109,11 +109,14 @@ func (s *lineup) sidebarCount(src *source.Connection, kind countKind) (int, bool
 	return s.tally(src.Key, kind)
 }
 
-// countKind returns what the sidebar counts for each source while vw shows: the artists in the
-// Artists view, the albums in the Albums view and an album's detail, the tracks in the Tracks
-// view, and the playlists in the Playlists view and a playlist's detail. The views that list no
-// one kind, the Queue, Radio and Sources views and the views that show in the open view's place,
-// such as Search, Now playing and Settings, count albums.
+// countKind returns what the sidebar counts for each source while vw shows:
+//   - the artists in the Artists view.
+//   - the albums in the Albums view and an album's detail.
+//   - the tracks in the Tracks view.
+//   - the playlists in the Playlists view and a playlist's detail.
+//
+// The views that list no one kind count albums. Those are the Queue, Radio and Sources views and
+// the views that show in the open view's place, such as Search, Now playing and Settings.
 //
 // Returns:
 //   - countKind: what to count.

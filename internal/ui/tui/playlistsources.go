@@ -5,10 +5,10 @@ package tui
 
 import "github.com/nicholas-fedor/gofi/internal/source"
 
-// playlistSources returns the sources the Playlists view lists, in the order of its source menu:
-// gofi's own playlists first, then the sources that list albums as well, which are the servers,
-// by name, and then the sources that keep playlists alone, which are the YouTube and SoundCloud
-// accounts, by name. The local files keep no playlists and are left out.
+// playlistSources returns the sources the Playlists view lists, in the order of its source menu.
+// gofi's own playlists come first. The servers come next by name, which list albums as well. Last
+// come the sources that keep playlists alone, the YouTube and SoundCloud accounts, by name. The
+// local files keep no playlists and are left out.
 //
 // Returns:
 //   - []source.Connection: the sources, in a new slice.
@@ -30,8 +30,8 @@ func (s *lineup) playlistSources() []source.Connection {
 }
 
 // ownTotal returns the count a source's own listing gives it, which its card in the Sources view
-// shows: how many albums it lists, or how many playlists for a source that keeps playlists
-// alone, such as YouTube.
+// shows. The count is how many albums it lists, or how many playlists for a source that keeps
+// playlists alone, such as YouTube.
 //
 // Parameters:
 //   - src: the source.
@@ -48,9 +48,9 @@ func (s *lineup) ownTotal(src *source.Connection) (int, bool) {
 }
 
 // noted sets the status of a source from the outcome of a call made for it outside the lineup's
-// generations, as the lineup's current generation reports it. The outcome of a canceled
-// call says nothing about the source and is dropped, and so is one for gofi's own playlists,
-// which are always there.
+// generations, as the lineup's current generation reports it. The outcome of a canceled call says
+// nothing about the source and is dropped. So is one for gofi's own playlists, which are always
+// there.
 //
 // Parameters:
 //   - key: the key of the source.
@@ -59,8 +59,8 @@ func (s *lineup) noted(key string, err error) {
 	s.report(s.gen, key, err)
 }
 
-// refreshKey drops what the browser of the source with key keeps, when it keeps anything, so its
-// listings are asked for again.
+// refreshKey drops what the browser of the source with key keeps, when it keeps anything. Its
+// listings are then asked for again.
 //
 // Parameters:
 //   - key: the key of the source.

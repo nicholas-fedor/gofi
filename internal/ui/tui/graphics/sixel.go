@@ -56,7 +56,7 @@ func EncodeSixel(img image.Image) (string, error) {
 	return ansi.SixelGraphics(sixelAspect, sixelKeep, sixelGrid, data.Bytes()), nil
 }
 
-// Paint returns the sequences that draw sixel images at their cells and put the cursor back
+// Paint returns the sequences that draw sixel images at their cells. They put the cursor back
 // where it was, with its attributes, so whatever draws the screen finds it as it left it.
 //
 // Parameters:

@@ -13,9 +13,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/nowplaying"
 )
 
-// TestNewView covers the state a model starts with: the Albums tab with no view in its place,
-// the default sort orders, the Now playing view naming the audio output it was given, the Up
-// next panel following the current entry, and the views that drive the model left for newModel.
+// TestNewView covers the state a model starts with. It has the Albums tab with no view in its place
+// and the default sort orders. The Now playing view names the audio output it was given. The Up
+// next panel follows the current entry. The views that drive the model are left for newModel.
 func TestNewView(t *testing.T) {
 	t.Parallel()
 

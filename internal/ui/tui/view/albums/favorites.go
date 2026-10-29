@@ -24,7 +24,7 @@ type FavoriteLister interface {
 }
 
 // favoriteAlbums lists the favorite albums of one source, newest first, as the source lists its
-// own albums, each with its track count and length as the source gives its tracks.
+// own albums. Each has its track count and length as the source gives its tracks.
 type favoriteAlbums struct {
 	// lister lists the favorites.
 	lister FavoriteLister
@@ -35,8 +35,8 @@ type favoriteAlbums struct {
 }
 
 // lookupLimit is how many favorite albums' tracks a page looks up at once, and the size of the
-// channel that bounds them: a page of a slow server's albums does not wait on each in turn, and
-// the server is not sent the whole page at once.
+// channel that bounds them. A page of a slow server's albums does not wait on each in turn. The
+// server is not sent the whole page at once either.
 const lookupLimit = 4
 
 // The favorite albums list as a source lists its own.
@@ -76,7 +76,7 @@ func (b favoriteAlbums) AlbumTracks(ctx context.Context, album string) ([]media.
 	return tracks, nil
 }
 
-// Albums returns one page of the source's favorite albums, newest first, each with the count and
+// Albums returns one page of the source's favorite albums, newest first. Each has the count and
 // the length of its tracks once they load. The page's albums are looked up at once, at most 4 at
 // a time. An album whose tracks do not load keeps what its favorite knows of it. The query's
 // artist and order do not apply.
@@ -121,9 +121,9 @@ func (b favoriteAlbums) Albums(ctx context.Context, query media.AlbumQuery) (med
 	return media.Page[media.Album]{Items: rows, Total: favs.Total}, nil
 }
 
-// tally gives an album the count and the length of its tracks, as the source lists them, keeping
-// the longer of its own length and theirs. An album whose tracks do not load, or that has none,
-// keeps what it has.
+// tally gives an album the count and the length of its tracks, as the source lists them. It
+// keeps the longer of its own length and theirs. An album whose tracks do not load or that has
+// none keeps what it has.
 //
 // Parameters:
 //   - ctx: bounds the request.

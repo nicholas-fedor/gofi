@@ -14,15 +14,15 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
 )
 
-// RowZone is a row of the Albums list. A click selects it, a double-click opens it, and the wheel
-// moves the cursor.
+// RowZone is a row of the Albums list. A click selects it and a double-click opens it. The wheel
+// over it moves the cursor.
 type RowZone struct {
 	// Index is the album's place in the listing.
 	Index int
 }
 
-// CardZone is a card of the Albums grid. A click selects it, a double-click opens it, and the
-// wheel moves the cursor a card row.
+// CardZone is a card of the Albums grid. A click selects it and a double-click opens it. The
+// wheel over it moves the cursor a card row.
 type CardZone struct {
 	// Index is the album's place in the listing.
 	Index int
@@ -41,9 +41,10 @@ type ColumnZone struct {
 	Order media.AlbumSort
 }
 
-// Click acts on a click of one of the Albums view's zones: a row or a card selects its album, a
-// button shows the list or the grid, as the view toggle key does when the other one shows, and a
-// column's title lists the albums in its order, as choosing it in the sort menu does.
+// Click acts on a click of one of the Albums view's zones:
+//   - a row or a card selects its album.
+//   - a button shows the list or the grid, as the view toggle key does when the other one shows.
+//   - a column's title lists the albums in its order, as choosing it in the sort menu does.
 //
 // Parameters:
 //   - tag: the tag of the zone the click hit.
@@ -94,8 +95,8 @@ func (s *State) DoubleClick(tag any) (tea.Cmd, bool) {
 	}
 }
 
-// Scroll acts on a step of the wheel over a row, which moves the cursor as the arrow keys do, or
-// over a card, which moves it a card row.
+// Scroll acts on a step of the wheel over a row or a card. Over a row it moves the cursor as the
+// arrow keys do. Over a card it moves the cursor a card row.
 //
 // Parameters:
 //   - tag: the tag of the zone under the pointer.

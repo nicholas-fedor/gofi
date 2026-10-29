@@ -37,12 +37,16 @@ type CoverLoader interface {
 	Load(ctx context.Context, src source.ArtFetcher, key, album string) (image.Image, error)
 }
 
-// Artwork holds the covers the TUI draws in its art tiles: the tiles drawn so far, the loads in
-// flight, the albums whose covers failed to load and wait to be tried again, the terminal's
-// color depth and graphics, the pictures of the mode icons, and the generation of the loads. A
-// theme or color depth that changes starts a new generation, which cancels the loads of the one
-// before it and drops the tiles they draw when they land, because those tiles show colors the
-// screen has left.
+// Artwork holds the covers the TUI draws in its art tiles. It keeps:
+//   - the tiles drawn so far and the loads in flight.
+//   - the albums whose covers failed to load and wait to be tried again.
+//   - the terminal's color depth and graphics.
+//   - the pictures of the mode icons.
+//   - the generation of the loads.
+//
+// A theme or color depth that changes starts a new generation. It cancels the loads of the one
+// before it. It drops the tiles those loads draw when they land, because those tiles show colors
+// the screen has left.
 //
 // An Artwork holds no lock, so only the update loop may use it. Loads run outside the loop and
 // hand their tiles back to it as a [CoverMsg].
@@ -123,8 +127,9 @@ func New(ctx context.Context, loader CoverLoader, mode string, log *zerolog.Logg
 //   - bg: the color of the panel behind the tile.
 //
 // Returns:
-//   - *Tile: the tile, or nil while the placeholder shows: before the cover loads, for an album
-//     without one, wherever key keeps the placeholder, and for a nil Artwork.
+//   - *Tile: the tile, or nil while the placeholder shows. The placeholder shows before the
+//     cover loads and for an album without one. It also shows wherever key keeps it and for a
+//     nil Artwork.
 func (a *Artwork) Cover(sourceKey, album string, size TileSize, bg color.Color) *Tile {
 	key, ok := a.key(sourceKey, album, size, bg)
 	if !ok {
@@ -152,8 +157,8 @@ func (a *Artwork) Loads() bool {
 //   - bg: the color of the panel behind the tile.
 //
 // Returns:
-//   - *Tile: the tile, or nil while the placeholder shows, as Cover gives it, and when no entry
-//     is current.
+//   - *Tile: the tile, or nil while the placeholder shows as Cover gives it. It is also nil when
+//     no entry is current.
 func (a *Artwork) Playing(st *playback.State, size TileSize, bg color.Color) *Tile {
 	item, ok := st.NowPlaying()
 	if !ok {
@@ -164,9 +169,9 @@ func (a *Artwork) Playing(st *playback.State, size TileSize, bg color.Color) *Ti
 }
 
 // Reattach forgets the terminal the covers drew on, as when the TUI of gofi serve opens on
-// another terminal: the loads in flight stop, the tiles drawn so far and the images uploaded go,
-// and the probe of what the terminal draws starts again. The covers load again for the new
-// terminal, under the same ui.cover_art mode.
+// another terminal. The loads in flight stop. The tiles drawn so far and the images uploaded go.
+// The probe of what the terminal draws starts again. The covers load again for the new terminal,
+// under the same ui.cover_art mode.
 func (a *Artwork) Reattach() {
 	mode := a.gfx.mode
 
@@ -219,8 +224,8 @@ func (a *Artwork) bump() {
 	a.pending = map[tileKey]bool{}
 }
 
-// depth takes the terminal's color depth: truecolor draws covers in 24-bit color and 256 colors
-// in the nearest colors of the xterm palette, while fewer colors draw none. A depth that changes
+// depth takes the terminal's color depth. Truecolor draws covers in 24-bit color. 256 colors draw
+// them in the nearest colors of the xterm palette. Fewer colors draw none. A depth that changes
 // starts a new generation.
 //
 // Parameters:
@@ -234,7 +239,7 @@ func (a *Artwork) depth(profile colorprofile.Profile) {
 	case colorprofile.ANSI256:
 		next = ANSI256
 	default:
-		// The 16 ANSI colors, and terminals without color, keep the placeholders.
+		// The 16 ANSI colors and terminals without color keep the placeholders.
 	}
 
 	if next != a.profile {
@@ -254,10 +259,11 @@ func (a *Artwork) follow(th *theme.Theme) {
 	}
 }
 
-// key returns the key of a tile the current generation can draw: an album with a ref, in a color
-// depth of 256 colors or more, over a panel of a fixed color, once the protocol it draws with
-// is known. A theme that draws on the terminal's own background, such as the Terminal theme,
-// keeps the placeholder. A kitty graphics or sixel tile is drawn for the terminal's cell size.
+// key returns the key of a tile the current generation can draw. The tile needs an album with a
+// ref and a color depth of 256 colors or more. It needs a panel of a fixed color behind it, and
+// the protocol it draws with must be known. A theme that draws on the terminal's own background,
+// such as the Terminal theme, keeps the placeholder. A kitty graphics or sixel tile is drawn for
+// the terminal's cell size.
 //
 // Parameters:
 //   - sourceKey: the key of the album's source.

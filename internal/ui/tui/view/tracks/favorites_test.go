@@ -52,9 +52,10 @@ func (f *favoritesFake) From(
 	return f.page, f.err
 }
 
-// TestFavoriteBrowser covers the listing of a source's favorite tracks: the page the favorites
-// give, as tracks, with their total, asked of the source's favorite tracks, and favorites that
-// cannot be listed.
+// TestFavoriteBrowser covers the listing of a source's favorite tracks:
+//   - the page the favorites give, as tracks, with their total.
+//   - the page asked of the source's favorite tracks.
+//   - favorites that cannot be listed.
 func TestFavoriteBrowser(t *testing.T) {
 	t.Parallel()
 

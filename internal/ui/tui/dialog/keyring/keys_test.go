@@ -23,9 +23,9 @@ func board() *Dialog[string] {
 	return New(boardFlow, FileControl, WordsFor("linux"))
 }
 
-// TestDialogKey covers the focus picking each choice as it lands on it and leaving the choice as
-// it passes over the buttons, and enter on a choice or on Continue closing the dialog with the
-// choice for the flow.
+// TestDialogKey covers the focus picking each choice as it lands on it. The focus leaves the
+// choice as it is when it passes over the buttons. Enter on a choice or on Continue closes the
+// dialog with the choice for the flow.
 func TestDialogKey(t *testing.T) {
 	t.Parallel()
 
@@ -57,8 +57,10 @@ func TestDialogKey(t *testing.T) {
 	assert.Equal(t, FileControl, picked.Choice)
 }
 
-// TestDialogKeyOthers covers esc closing the dialog with nothing picked, gofi doctor copying its
-// command without closing the dialog, other keys doing nothing, and a paste doing nothing.
+// TestDialogKeyOthers covers the keys that pick no choice:
+//   - esc closes the dialog with nothing picked.
+//   - gofi doctor copies its command without closing the dialog.
+//   - other keys and a paste do nothing.
 func TestDialogKeyOthers(t *testing.T) {
 	t.Parallel()
 

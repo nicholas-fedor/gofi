@@ -29,9 +29,9 @@ func deps(t *testing.T, linker Linker) Deps {
 	return Deps{Linker: linker, Run: designtest.Run(t)}
 }
 
-// TestLink covers linking ListenBrainz: the token, typed masked, leaves its field for the link,
-// which the linker checks and stores, and the linked service closes the dialog and tells the
-// Settings view.
+// TestLink covers linking ListenBrainz. The token, typed masked, leaves its field for the link.
+// The linker checks and stores it. The linked service closes the dialog and tells the Settings
+// view.
 func TestLink(t *testing.T) {
 	t.Parallel()
 
@@ -61,8 +61,8 @@ func TestLink(t *testing.T) {
 	assert.Equal(t, signin.LinkedMsg{}, next())
 }
 
-// TestLinkFails covers an empty token, which the dialog refuses, and a token ListenBrainz
-// refuses, which says why and leaves the dialog open with the field empty.
+// TestLinkFails covers an empty token, which the dialog refuses. It also covers a token
+// ListenBrainz refuses, which says why and leaves the dialog open with the field empty.
 func TestLinkFails(t *testing.T) {
 	t.Parallel()
 

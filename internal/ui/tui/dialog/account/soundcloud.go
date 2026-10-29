@@ -42,10 +42,11 @@ const (
 // borders included.
 const soundCloudWidth = 64
 
-// SoundCloud returns the declaration of the dialogs of a SoundCloud source: the user's own app,
-// its client ID and its client secret, below the redirect address to register with it, then the
-// wait for the user to allow gofi on SoundCloud, which the browser coming back or the address it
-// ended on pasted by hand approves. Its edit renames the source, which keeps its sign-in.
+// SoundCloud returns the declaration of the dialogs of a SoundCloud source. Its form asks for the
+// user's own app, its client ID and its client secret, below the redirect address to register
+// with it. Then it waits for the user to allow gofi on SoundCloud. The browser coming back
+// approves the sign-in, as does the address it ended on, pasted by hand. Its edit renames the
+// source, which keeps its sign-in.
 //
 // Returns:
 //   - Kind: the declaration.

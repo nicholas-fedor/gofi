@@ -13,10 +13,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/list"
 )
 
-// Load asks the active source for the pages of albums missing around the cursor, under the
-// current generation, so a source switch cancels them. While the artist filter is set, the pages
-// hold only that artist's albums. While the grid shows, the pages cover its cards rather than the
-// list's rows. The pages come in the order the sort menu puts in use.
+// Load asks the active source for the pages of albums missing around the cursor. It asks under
+// the current generation, so a source switch cancels them. While the artist filter is set, the
+// pages hold only that artist's albums. While the grid shows, the pages cover its cards rather
+// than the list's rows. The pages come in the order the sort menu puts in use.
 //
 // Returns:
 //   - tea.Cmd: one command per missing page, or nil when there is no source or no page is
@@ -38,9 +38,9 @@ func (s *State) Load() tea.Cmd {
 	return s.albums.Load(ctx, gen)
 }
 
-// pager returns what asks a source for a page of albums: filtered to the artist while the artist
-// filter is set, in the order in use for the listing, or its favorite albums alone while
-// Favorites only lists them.
+// pager returns what asks a source for a page of albums, in the order in use for the listing.
+// While the artist filter is set, the pages are filtered to the artist. While Favorites only
+// lists them, the pages hold the source's favorite albums alone.
 //
 // Parameters:
 //   - src: the active source.

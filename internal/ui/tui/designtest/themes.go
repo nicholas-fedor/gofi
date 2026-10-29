@@ -14,8 +14,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 )
 
-// ThemeKeeper reads every theme file as imported and records the paths it reads and the themes
-// it keeps, as the Import theme board's files answer, and records the themes the theme editor
+// ThemeKeeper reads every theme file as imported, as the Import theme board's files answer. It
+// records the paths it reads and the themes it keeps. It also records the themes the theme editor
 // saves and the Settings view exports.
 type ThemeKeeper struct {
 	// ReadErr fails ReadTheme when set.
@@ -91,8 +91,8 @@ func BuiltinThemes(t *testing.T) []*theme.Theme {
 	return themes
 }
 
-// ThemeImport returns the import the Import theme board shows: Rosé Pine Moon from Ghostty,
-// dark, with its dim text and error adjusted for contrast.
+// ThemeImport returns the import the Import theme board shows. It is the dark theme Rosé Pine
+// Moon from Ghostty, with its dim text and error adjusted for contrast.
 //
 // Parameters:
 //   - t: the test.

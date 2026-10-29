@@ -15,9 +15,11 @@ import (
 
 // Test checks the server with key with the server built for it, so it sends one request and
 // reads no credentials. A server that could not be built has nothing to check, and its test
-// gives back the reason it could not be built. The local files are not tested, a source already
-// being tested is not tested twice, and a source with neither a server to check nor a reason,
-// or one the sources do not hold, is not tested at all.
+// gives back the reason it could not be built. Test leaves these alone:
+//   - the local files.
+//   - a source already being tested, which is not tested twice.
+//   - a source with neither a server to check nor a reason.
+//   - a source the sources do not hold.
 //
 // Parameters:
 //   - key: the source's key.
@@ -52,8 +54,8 @@ func (s *State) Test(key string) tea.Cmd {
 	})
 }
 
-// ToggleSearch puts the source with key in search, or leaves it out, unless a change of it is in
-// flight, as the Sources view's i and the Settings view's Sources section do.
+// ToggleSearch puts the source with key in search or leaves it out, unless a change of it is in
+// flight. The Sources view's i and the Settings view's Sources section toggle a source this way.
 //
 // Parameters:
 //   - key: the source's key.
@@ -144,8 +146,8 @@ func (s *State) landSearch(msg *SearchMsg) tea.Cmd {
 }
 
 // landTest takes in the outcome of testing a source and sets its status, as any other call to
-// the source does, and keeps what a SoundCloud source's test read of its account for its card.
-// The report counts in the current generation, because a test belongs to no listing, so a
+// the source does. It keeps what a SoundCloud source's test read of its account for its card.
+// The report counts in the current generation, because a test belongs to no listing. So a
 // source switch while it ran does not make it stale.
 //
 // Parameters:
@@ -164,9 +166,9 @@ func (s *State) landTest(msg *testedMsg) {
 	s.deps.Lineup.Report(msg.key, msg.err)
 }
 
-// press presses the button of the focused card at its right: Test tests the source, and Sign in
-// asks the caller for the source's sign-in flow, which a YouTube source of a Google account
-// offers at all times, beside Test. The local files have no button.
+// press presses the button of the focused card at its right. Test tests the source. Sign in asks
+// the caller for the source's sign-in flow. A YouTube source of a Google account offers Sign in
+// at all times, beside Test. The local files have no button.
 //
 // Returns:
 //   - tea.Cmd: the test, the command delivering a [signin.AgainMsg], or nil.
@@ -183,9 +185,13 @@ func (s *State) press() tea.Cmd {
 	return s.testFocused()
 }
 
-// pressButton presses a button of the focused card: Test tests the source, Sign in asks the caller
-// for the source's sign-in flow, Edit asks it for the source's edit dialog, and Remove opens the
-// remove dialog. The local files' one button is Edit.
+// pressButton presses a button of the focused card:
+//   - Test tests the source.
+//   - Sign in asks the caller for the source's sign-in flow.
+//   - Edit asks the caller for the source's edit dialog.
+//   - Remove opens the remove dialog.
+//
+// The local files' one button is Edit.
 //
 // Parameters:
 //   - label: the button's label.
@@ -229,7 +235,7 @@ func (s *State) testFocused() tea.Cmd {
 	return s.Test(src.Key)
 }
 
-// toggle puts the focused source in search, or leaves it out, unless a change of it is in
+// toggle puts the focused source in search or leaves it out, unless a change of it is in
 // flight.
 //
 // Returns:

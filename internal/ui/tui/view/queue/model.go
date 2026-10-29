@@ -85,7 +85,7 @@ func (s *State) Fit(rows int) {
 	s.rows = max(rows, 0)
 }
 
-// Open puts the cursor on the playing entry, or on the first entry when nothing plays, and
+// Open puts the cursor on the playing entry, or on the first entry when nothing plays. It
 // scrolls so the cursor sits in the middle of the list where the queue allows.
 //
 // Parameters:
@@ -157,8 +157,8 @@ func (s *State) top(st *playback.State, visible int) int {
 	return paging.Scrolled(s.offset, s.Position(st), visible, len(st.Queue))
 }
 
-// unavailable reports whether an entry's source found it cannot play, as the YouTube source
-// reports a removed or private video, or plays it in part alone. It sends no request.
+// unavailable reports whether an entry's source found it cannot play or plays it in part alone,
+// as the YouTube source reports of a removed or private video. It sends no request.
 //
 // Parameters:
 //   - item: the entry's item.

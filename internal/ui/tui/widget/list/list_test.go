@@ -64,8 +64,8 @@ func newList(total, rows int, asked *[]int) *List[int] {
 	return l
 }
 
-// landAll runs cmd and the commands the pages it delivers start, landing each page in l under
-// generation gen, until none is left.
+// landAll runs cmd and the commands the pages it delivers start until none is left. It lands
+// each page in l under generation gen.
 //
 // Parameters:
 //   - t: the test.
@@ -96,7 +96,7 @@ func landAll(t *testing.T, l *List[int], gen uint64, cmd tea.Cmd) {
 	}
 }
 
-// TestNew covers a list before any reset: it lists nothing, asks for nothing and drops every
+// TestNew covers a list before any reset. It lists nothing and asks for nothing. It drops every
 // page.
 func TestNew(t *testing.T) {
 	t.Parallel()
@@ -134,8 +134,10 @@ func TestLoad(t *testing.T) {
 	assert.Zero(t, first)
 }
 
-// TestLand covers a page landing: one of another source or generation is dropped, a failure
-// marks the listing failed, and a loaded page keeps the cursor within the rows known.
+// TestLand covers a page landing:
+//   - one of another source or generation is dropped.
+//   - a failure marks the listing failed.
+//   - a loaded page keeps the cursor within the rows known.
 func TestLand(t *testing.T) {
 	t.Parallel()
 
@@ -192,10 +194,11 @@ func TestReset(t *testing.T) {
 	assert.Empty(t, slices.Collect(l.All()), "no rows are left")
 }
 
-// TestFollow covers a listing that lives across generations: following the next generation keeps
-// its rows and its cursor, a page asked under the old generation is dropped, a clear empties the
-// rows and keeps the cursor, and the accessors read the loaded rows, the pages in flight and the
-// failure.
+// TestFollow covers a listing that lives across generations:
+//   - following the next generation keeps its rows and its cursor.
+//   - a page asked under the old generation is dropped.
+//   - a clear empties the rows and keeps the cursor.
+//   - the accessors read the loaded rows, the pages in flight and the failure.
 func TestFollow(t *testing.T) {
 	t.Parallel()
 

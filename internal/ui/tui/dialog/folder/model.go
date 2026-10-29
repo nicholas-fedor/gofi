@@ -15,9 +15,9 @@ import (
 
 // Deps is what the Add folder dialog calls outside itself.
 type Deps struct {
-	// Check resolves the path the user gave as the music folders setting stores it, and fails
-	// unless it names a folder that is there, as [settings.ExpandFolder] does. It runs outside
-	// the update loop.
+	// Check resolves the path the user gave as the music folders setting stores it. It fails
+	// unless the path names a folder that is there, as [settings.ExpandFolder] does. It runs
+	// outside the update loop.
 	Check func(path string) (string, error)
 	// Keep adds a folder that is there to the music folders.
 	Keep func(root string) tea.Cmd
@@ -43,8 +43,8 @@ type Dialog struct {
 	gen uint64
 }
 
-// Controls of the Add folder dialog, in focus order, which [Dialog.Click] and the dialog's
-// [dialog.ControlZone] tags count in.
+// Controls of the Add folder dialog in focus order. [Dialog.Click] and the dialog's
+// [dialog.ControlZone] tags count in this order.
 const (
 	// FieldControl is the Folder field.
 	FieldControl = iota
@@ -77,7 +77,7 @@ var (
 // New returns the dialog with an empty path in focus.
 //
 // Parameters:
-//   - deps: checks the path, keeps the folder, and how the check runs.
+//   - deps: what checks the path and keeps the folder, and how the check runs.
 //
 // Returns:
 //   - *Dialog: the dialog.
@@ -96,8 +96,8 @@ func (d *Dialog) Focus() int {
 	return d.focus.At
 }
 
-// Land takes in the check of the path: a folder that is there joins the music folders and the
-// dialog closes, and any other path says it names no folder.
+// Land takes in the check of the path. A folder that is there joins the music folders, and the
+// dialog closes. Any other path says it names no folder.
 //
 // Parameters:
 //   - msg: the message.

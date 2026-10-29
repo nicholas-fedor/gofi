@@ -12,8 +12,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
-// TestNew covers the dialog as it opens: the form with both fields masked and empty, the focus
-// on the API key, and no status line.
+// TestNew covers the dialog as it opens. The form shows both fields masked and empty, with the
+// focus on the API key and no status line.
 func TestNew(t *testing.T) {
 	t.Parallel()
 

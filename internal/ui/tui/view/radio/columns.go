@@ -58,7 +58,7 @@ func layoutColumns(inside *layout.Rect) columns {
 	stationCol := inside.Col + layout.Margin
 
 	// The station and the genre split what the columns at the right leave, by the board's
-	// shares, so the station stays the wider at every width.
+	// shares. So the station stays the wider at every width.
 	shared := max(codecCol-table.StationGap-table.StationGap-stationCol, 0)
 	genreWidth := shared * genreShare / (stationShare + genreShare)
 	stationWidth := shared - genreWidth

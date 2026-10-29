@@ -22,8 +22,8 @@ func TestPlayerInset(t *testing.T) {
 	assert.Equal(t, labelInset, Inset(labelMinWidth))
 }
 
-// TestDrawShort covers the player of windows too low for the queue: the info line, the controls
-// and the progress row from six rows, and the times beside the controls at five.
+// TestDrawShort covers the player of windows too low for the queue. From six rows it shows the
+// info line, the controls and the progress row. At five it shows the times beside the controls.
 func TestDrawShort(t *testing.T) {
 	t.Parallel()
 

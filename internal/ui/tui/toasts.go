@@ -10,8 +10,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/toast"
 )
 
-// signInToasts pushes a warning for each server that needs signing in to and did not before,
-// such as one whose token was refused, or for each that needs it from the start.
+// signInToasts pushes a warning for each server that needs signing in to and did not before, such
+// as one whose token was refused. It also warns of each server that needs it from the start.
 //
 // Parameters:
 //   - before: the sources as they were listed before, or nil to warn of every server that

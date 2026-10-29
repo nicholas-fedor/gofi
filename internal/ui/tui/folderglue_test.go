@@ -22,9 +22,9 @@ import (
 	settingsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/settings"
 )
 
-// TestOpenFolderDialog covers the Add folder dialog over the Settings view adding a folder under
-// ~, which the music folders setting expands and keeps once it names a folder that is there,
-// closing the dialog.
+// TestOpenFolderDialog covers the Add folder dialog over the Settings view adding a folder under ~.
+// The music folders setting expands the folder and keeps it once it names a folder that is there,
+// and the dialog closes.
 func TestOpenFolderDialog(t *testing.T) {
 	t.Parallel()
 
@@ -46,9 +46,9 @@ func TestOpenFolderDialog(t *testing.T) {
 	assert.Contains(t, folders, folder)
 }
 
-// TestSettingsRemoveFolder covers Remove on a music folder: the confirm dialog names the folder
-// and that its tracks leave the library, n keeps it, and y removes it from the settings. The
-// last folder's dialog says its tracks stay.
+// TestSettingsRemoveFolder covers Remove on a music folder. The confirm dialog names the folder and
+// says that its tracks leave the library. n keeps the folder, and y removes it from the settings.
+// The last folder's dialog says its tracks stay.
 func TestSettingsRemoveFolder(t *testing.T) {
 	t.Parallel()
 

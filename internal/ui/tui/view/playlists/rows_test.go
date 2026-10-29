@@ -19,9 +19,9 @@ import (
 )
 
 // TestColumns covers the playlists table at the compact layout's width, beside the sidebar as the
-// 120x36 board shows it, and at 200 columns, where the playlists keep their four columns rather
-// than the genre and added columns of the albums. The playlist and the owner never overlap the
-// video count, and the length ends one cell before the border.
+// 120x36 board shows it, and at 200 columns. At 200 columns the playlists keep their four columns
+// rather than the genre and added columns of the albums. The playlist and the owner never overlap
+// the video count, and the length ends one cell before the border.
 func TestColumns(t *testing.T) {
 	t.Parallel()
 
@@ -75,8 +75,9 @@ func TestColumns(t *testing.T) {
 }
 
 // TestPlaylistRows covers a playlist's row in the table, with its video count in thousands and
-// its length in hours, and nothing where the count or the length is unknown, its card in the
-// grid, which counts its videos with their noun, and the playing marker of both.
+// its length in hours. The row shows nothing where the count or the length is unknown. The test
+// also covers the playlist's card in the grid, which counts its videos with their noun, and the
+// playing marker of both.
 func TestPlaylistRows(t *testing.T) {
 	t.Parallel()
 

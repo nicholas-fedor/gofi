@@ -105,11 +105,10 @@ func (m *Model) frame() *canvas.Canvas {
 	return m.canvas
 }
 
-// keepZones keeps what the next messages need of the frame the model now draws: its zones,
-// which the next mouse message is looked up in, and the sixel images it places. It keeps the
-// frame too, for View to render. While ui.mouse
-// is off, no mouse message comes and no zone is kept, and while covers draw otherwise than as
-// sixel, the frame places no image.
+// keepZones keeps what the next messages need of the frame the model now draws. It keeps the
+// frame's zones, which the next mouse message is looked up in, and the sixel images it places. It
+// keeps the frame too, for View to render. While ui.mouse is off, no mouse message comes and no
+// zone is kept. While covers draw otherwise than as sixel, the frame places no image.
 func (m *Model) keepZones() {
 	sixel := m.view.artwork.Protocol() == graphics.Sixel
 
@@ -134,8 +133,8 @@ func (m *Model) keepZones() {
 	}
 }
 
-// mouseMsg handles the mouse messages: a press of the left button clicks the zone under the
-// pointer, the wheel scrolls it, and a press on the progress bar starts a drag that its release
+// mouseMsg handles the mouse messages. A press of the left button clicks the zone under the
+// pointer, and the wheel scrolls it. A press on the progress bar starts a drag that its release
 // ends. While ui.mouse is off, every mouse message is dropped.
 //
 // Parameters:
@@ -169,9 +168,9 @@ func (m *Model) mouseMsg(msg tea.Msg) (tea.Cmd, bool) {
 	}
 }
 
-// mouseDown handles a press of a mouse button. Only the left button clicks. An open source, sort
-// or add source menu takes every click, and a click outside it closes it. The Sources view's remove dialog
-// keeps every click from the zones outside it, as it keeps every key, and so do the flow dialogs
+// mouseDown handles a press of a mouse button. Only the left button clicks. An open source, sort or
+// add source menu takes every click, and a click outside it closes it. The Sources view's remove
+// dialog keeps every click from the zones outside it, as it keeps every key. So do the flow dialogs
 // and the first run's Welcome dialog, the one on top. A press on the progress bar starts a drag,
 // and a press anywhere ends a drag whose release never came.
 //
@@ -211,9 +210,9 @@ func (m *Model) mouseDown(at tea.Mouse) tea.Cmd {
 	return m.clickTag(zone.Tag)
 }
 
-// clickTag clicks a zone. A second click on the same zone within doubleClick of the first opens
-// it when it opens, and starts the count over. The zones of the views that own their zones take
-// their clicks and double-clicks through the views.
+// clickTag clicks a zone. A second click on the same zone within 400 ms of the first opens it when
+// it opens, and starts the count over. The zones of the views that own their zones take their
+// clicks and double-clicks through the views.
 //
 // Parameters:
 //   - tag: the tag of the zone, or nil for a click on no zone.
@@ -314,8 +313,8 @@ func (m *Model) viewScroll(tag any, key string) (tea.Cmd, bool) {
 }
 
 // mouseWheel handles a step of the wheel over the zone under the pointer. An open menu takes the
-// wheel over it and drops it elsewhere, and the help overlay, the remove dialog, the flow dialogs
-// and the Welcome dialog drop it.
+// wheel over it and drops it elsewhere. The help overlay, the remove dialog, the flow dialogs and
+// the Welcome dialog drop it.
 //
 // Parameters:
 //   - at: where the wheel turned and which way.

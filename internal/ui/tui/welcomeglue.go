@@ -29,8 +29,8 @@ type LibrarySetup interface {
 	Scan(ctx context.Context) (source.ScanResult, error)
 }
 
-// MusicLibrary keeps the music folders: it reads them for the Sources view, and keeps, counts
-// and scans the folders the first run picks. Its calls run outside the update loop.
+// MusicLibrary keeps the music folders. It reads them for the Sources view. It keeps, counts and
+// scans the folders the first run picks. Its calls run outside the update loop.
 type MusicLibrary interface {
 	LibrarySetup
 
@@ -67,10 +67,10 @@ func (m *Model) countWelcome() tea.Cmd {
 	return m.view.welcome.Count()
 }
 
-// landScan takes in a scan of the music folders: the first run's, the one gofi local scan
-// asked for, or a rescan gofi started itself. A failed scan is logged. A scan that changed the
-// index counts the local files again for the sidebar and their card, and lists them again
-// while they are the active source, with the cursor kept on its album where it can be.
+// landScan takes in a scan of the music folders: the first run's, the one gofi local scan asked
+// for, or a rescan gofi started itself. A failed scan is logged. A scan that changed the index
+// counts the local files again for the sidebar and their card. While they are the active source, it
+// lists them again, with the cursor kept on its album where it can be.
 //
 // Parameters:
 //   - msg: the outcome.
@@ -91,9 +91,9 @@ func (m *Model) landScan(msg *libraryScannedMsg) tea.Cmd {
 	return tea.Batch(m.countLocal(), m.relistLocal())
 }
 
-// openWelcome opens the first run's Welcome dialog when the options ask for it and the model
-// can keep what it picks, with the folder the options offer and the theme the screen shows. A
-// model without settings keeps the theme and the dismissal for the session only.
+// openWelcome opens the first run's Welcome dialog when the options ask for it and the model can
+// keep what it picks. The dialog offers the folder the options offer and the theme the screen
+// shows. A model without settings keeps the theme and the dismissal for the session only.
 //
 // Parameters:
 //   - ctx: the context the dialog's counts derive from.
@@ -229,8 +229,8 @@ func (m *Model) welcomeAct(cmd tea.Cmd, action welcomedialog.Action) tea.Cmd {
 	return cmd
 }
 
-// welcomeClick hands a click to the Welcome dialog when it hit one of the dialog's controls,
-// which focuses the control, and presses it when it is not a folder, as enter does.
+// welcomeClick hands a click to the Welcome dialog when it hit one of the dialog's controls, which
+// focuses the control. The click presses the control when it is not a folder, as enter does.
 //
 // Parameters:
 //   - tag: the tag of the zone the click hit.

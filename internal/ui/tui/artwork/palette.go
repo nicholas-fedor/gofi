@@ -41,10 +41,10 @@ const (
 	redmeanGreen = 4
 )
 
-// Nearest256 returns the color of the xterm 256-color palette nearest to c, among the color
-// cube and the gray ramp, by the redmean distance, which weighs the channels the way the eye
-// does better than a plain distance. It never returns one of the first 16 colors, because a
-// terminal theme redefines those.
+// Nearest256 returns the color of the xterm 256-color palette nearest to want, among the color
+// cube and the gray ramp. It measures by the redmean distance, which weighs the channels the way
+// the eye does better than a plain distance. It never returns one of the first 16 colors,
+// because a terminal theme redefines those.
 //
 // Parameters:
 //   - want: the color, whose alpha is ignored.

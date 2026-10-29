@@ -76,10 +76,10 @@ func only(t *testing.T, cmd tea.Cmd) tea.Msg {
 	return msg
 }
 
-// TestAddSoundCloudFlow covers adding SoundCloud from the Sources view: the add source menu's
-// SoundCloud entry opens the Add SoundCloud dialog, Add source starts the sign-in, the address
-// the browser ended on pasted in approves it while the wait runs, the wait then adds the source
-// once, the dialog closes, and the source joins the sources and is tested at once.
+// TestAddSoundCloudFlow covers adding SoundCloud from the Sources view. The add source menu's
+// SoundCloud entry opens the Add SoundCloud dialog. Add source starts the sign-in. The address the
+// browser ended on, pasted in while the wait runs, approves it. The wait then adds the source once,
+// and the dialog closes. The source joins the sources and is tested at once.
 func TestAddSoundCloudFlow(t *testing.T) {
 	t.Parallel()
 
@@ -121,9 +121,9 @@ func TestAddSoundCloudFlow(t *testing.T) {
 	assert.Equal(t, []string{"start " + soundcloudtest.ClientID, "add nick"}, adder.Called())
 }
 
-// TestAddSoundCloudGate covers the add going through the secrets gate: SoundCloud's entry asks
-// the secrets store first, opening the dialog once it opens, and the No keyring available dialog
-// in its place while no keyring answers.
+// TestAddSoundCloudGate covers the add going through the secrets gate. SoundCloud's entry asks the
+// secrets store first and opens the dialog once the store opens. While no keyring answers, the No
+// keyring available dialog opens in its place.
 func TestAddSoundCloudGate(t *testing.T) {
 	t.Parallel()
 
@@ -152,8 +152,8 @@ func TestAddSoundCloudGate(t *testing.T) {
 	assert.Nil(t, none.model.view.dialog, "a model with nothing to add SoundCloud with opens nothing")
 }
 
-// TestSoundCloudSignInFromCard covers Sign in on a SoundCloud card: the dialog opens on the wait,
-// titled Sign in to and the source's name, and starts the sign-in with the app the source keeps.
+// TestSoundCloudSignInFromCard covers Sign in on a SoundCloud card. The dialog opens on the wait,
+// titled Sign in to and the source's name. It starts the sign-in with the app the source keeps.
 func TestSoundCloudSignInFromCard(t *testing.T) {
 	t.Parallel()
 
@@ -180,8 +180,8 @@ func TestSoundCloudSignInFromCard(t *testing.T) {
 	assert.Equal(t, signin.AgainMsg{Key: boardSoundCloudKey}, enter(), "enter on the card signs in")
 }
 
-// TestSoundCloudRenameFromCard covers Edit on a SoundCloud card: the Edit dialog renames the
-// source, which keeps its place and its sign-in under the new name and is tested at once.
+// TestSoundCloudRenameFromCard covers Edit on a SoundCloud card. The Edit dialog renames the
+// source. The source keeps its place and its sign-in under the new name and is tested at once.
 func TestSoundCloudRenameFromCard(t *testing.T) {
 	t.Parallel()
 
@@ -211,9 +211,9 @@ func TestSoundCloudRenameFromCard(t *testing.T) {
 	assert.Equal(t, []string{"rename " + boardSoundCloudKey + " SoundCloud-work"}, adder.Called())
 }
 
-// TestSoundCloudOutcomes covers the outcomes the model takes in whatever dialog shows: a failed
-// rename is logged, the rename of a source the model no longer lists changes nothing, and a start
-// whose dialog closed stops listening.
+// TestSoundCloudOutcomes covers the outcomes the model takes in whatever dialog shows. A failed
+// rename is logged. The rename of a source the model no longer lists changes nothing. A start whose
+// dialog closed stops listening.
 func TestSoundCloudOutcomes(t *testing.T) {
 	t.Parallel()
 

@@ -150,8 +150,8 @@ func DrawNextLabel(cv *canvas.Canvas, row int, zones *Zones, pal *style.Palette)
 	cv.Mark(col, row, canvas.Width(nextLabel), 1, zones.QueueView)
 }
 
-// QueueSummary describes entries as "12 · 65 min". Live entries, which have no length, count
-// among the entries and are left out of the minutes, and entries that are all live read as
+// QueueSummary describes entries as "12 · 65 min". Live entries have no length. They count
+// among the entries but are left out of the minutes. Entries that are all live read as
 // "1 · live".
 //
 // Parameters:
@@ -184,8 +184,8 @@ func QueueSummary(entries []playback.Entry) string {
 	)
 }
 
-// EntryLength formats an entry's length for the up next lists: live for a live entry, and the
-// length otherwise, 0:00 when it is unknown.
+// EntryLength formats an entry's length for the up next lists. A live entry shows live. Any
+// other entry shows its length, or 0:00 when it is unknown.
 //
 // Parameters:
 //   - item: the entry's item.

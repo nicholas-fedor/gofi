@@ -13,9 +13,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
-// Key handles a key press. While Discard changes shows, it takes every key. Otherwise esc
-// cancels, ctrl+s saves, tab and shift+tab move the focus, and every other key goes to the
-// control in focus.
+// Key handles a key press. While Discard changes shows, it takes every key. Otherwise:
+//   - esc cancels.
+//   - ctrl+s saves.
+//   - tab and shift+tab move the focus.
+//   - every other key goes to the control in focus.
 //
 // Parameters:
 //   - key: the key press.
@@ -106,7 +108,7 @@ func (d *Dialog) controlKey(key, text string) (tea.Cmd, bool) {
 	return nil, false
 }
 
-// fieldKey handles a key press in a field: enter moves the focus to the token list, the cursor
+// fieldKey handles a key press in a field. Enter moves the focus to the token list. The cursor
 // keys move in the text, and every other key edits it.
 //
 // Parameters:
@@ -126,9 +128,11 @@ func (d *Dialog) fieldKey(field *form.Input, key, text string, edited func()) {
 	}
 }
 
-// listKey handles a key press while the token list has focus: up and down move between the
-// tokens in design order, from the bottom of the first column to the top of the second, left
-// and right move to the other column, and enter edits the color in the hex field.
+// listKey handles a key press while the token list has focus:
+//   - up and down move between the tokens in design order, from the bottom of the first column
+//     to the top of the second.
+//   - left and right move to the other column.
+//   - enter edits the color in the hex field.
 //
 // Parameters:
 //   - key: the key press.
@@ -155,7 +159,7 @@ func (d *Dialog) listKey(key string) {
 	}
 }
 
-// modeKey handles a key press while the appearance choice has focus: left and right choose the
+// modeKey handles a key press while the appearance choice has focus. Left and right choose the
 // appearance beside, and enter moves the focus to the token list.
 //
 // Parameters:
@@ -175,7 +179,7 @@ func (d *Dialog) modeKey(key string) {
 	}
 }
 
-// stepKey handles a key press while a stepper has focus: left and right step its channel by
+// stepKey handles a key press while a stepper has focus. Left and right step its channel by
 // one, and enter moves the focus to the token list.
 //
 // Parameters:

@@ -70,9 +70,9 @@ func queueBoardMarks(st *playback.State) marks.Marks {
 	return favs
 }
 
-// TestQueueZones covers the Queue view: a click selects an entry, the wheel moves the cursor, a
-// double-click plays an entry, and the toolbar's buttons shuffle the entries up next, change the
-// repeat mode and clear the queue, as their keys do.
+// TestQueueZones covers the Queue view. A click selects an entry, and the wheel moves the cursor. A
+// double-click plays an entry. The toolbar's buttons do what their keys do. They shuffle the
+// entries up next and change the repeat mode. They also clear the queue.
 func TestQueueZones(t *testing.T) {
 	t.Parallel()
 
@@ -106,8 +106,8 @@ func TestQueueZones(t *testing.T) {
 // playing marker and the favorite's mark.
 const queueMarkCol = 25
 
-// queueRig returns the lists rig playing a queue of Angel, Teardrop and Groove Salad, a station
-// the user added, with Angel current and the Queue view open.
+// queueRig returns the lists rig playing a queue of Angel, Teardrop and Groove Salad, a station the
+// user added. Angel is current, and the Queue view is open.
 //
 // Parameters:
 //   - t: the test.
@@ -166,9 +166,9 @@ func queueMark(t *testing.T, m *Model, title string) string {
 	return ""
 }
 
-// TestQueueFavorite covers the favorite key on the Queue view: on a track, which marks it and
-// says so, in its marker cell, again, which unmarks it, and on a station, which marks it as its
-// station, while the playing entry keeps its playing marker.
+// TestQueueFavorite covers the favorite key on the Queue view. On a track it marks the track in its
+// marker cell and says so. Pressed again, it unmarks the track. On a station it marks the entry as
+// its station. The playing entry keeps its playing marker throughout.
 func TestQueueFavorite(t *testing.T) {
 	t.Parallel()
 
@@ -269,8 +269,8 @@ func TestQueueAddTo(t *testing.T) {
 	assert.Contains(t, toastTitles(r.m), toastNoStationTitle+" | "+toastNoStationBody)
 }
 
-// TestQueueUnavailable covers a queue entry its source found cannot play: its row reads
-// unavailable in place of its length, in text-dim, with its album cut short of it.
+// TestQueueUnavailable covers a queue entry its source found cannot play. Its row reads unavailable
+// in text-dim in place of its length, with its album cut short of it.
 func TestQueueUnavailable(t *testing.T) {
 	t.Parallel()
 

@@ -15,8 +15,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
-// TestDialogDraw covers the dialog drawn as its board shows it: the title, the line that names
-// the page with the token, the masked field with its caret, and Cancel and Link.
+// TestDialogDraw covers the dialog drawn as its board shows it. It shows the title and the line
+// that names the page with the token. Then come the masked field with its caret and Cancel and
+// Link.
 func TestDialogDraw(t *testing.T) {
 	t.Parallel()
 

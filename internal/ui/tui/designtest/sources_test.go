@@ -16,8 +16,8 @@ import (
 	soundcloudkind "github.com/nicholas-fedor/gofi/internal/source/kinds/soundcloud"
 )
 
-// TestSourceAdmin covers the fake answering as the Sources board's details read, recording each
-// change of search and removal, and failing as it is told to.
+// TestSourceAdmin covers the fake answering as the Sources board's details read and recording
+// each change of search and removal. It also covers the fake failing as it is told to.
 func TestSourceAdmin(t *testing.T) {
 	t.Parallel()
 

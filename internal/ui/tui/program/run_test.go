@@ -55,9 +55,9 @@ func TestRunError(t *testing.T) {
 	}
 }
 
-// TestEndOnDone covers the end of a program as its context is canceled: the model's detach
-// message first, and a kill once the program has not ended after the grace, while a program that
-// ends on its own hears nothing.
+// TestEndOnDone covers the end of a program as its context is canceled. The model's detach
+// message comes first, and a kill follows once the program has not ended after 2 seconds. A
+// program that ends on its own hears nothing.
 func TestEndOnDone(t *testing.T) {
 	t.Parallel()
 

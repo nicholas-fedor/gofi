@@ -16,9 +16,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/detail"
 )
 
-// TestBuiltinDetail covers what a detail of gofi's own lists is: Favorites and Recently played,
-// built in, whose rows name their sources and show their kinds' icons, one of the user's own
-// playlists, whose key line names its keys, and any other playlist, which neither.
+// TestBuiltinDetail covers what a detail of gofi's own lists is. Favorites and Recently played
+// are built in, and their rows name their sources and show their kinds' icons. One of the user's
+// own playlists has a key line that names its keys. Any other playlist is neither.
 func TestBuiltinDetail(t *testing.T) {
 	t.Parallel()
 
@@ -52,9 +52,10 @@ func TestBuiltinDetail(t *testing.T) {
 	assert.False(t, late.marked(len(late.list.Tracks), known))
 }
 
-// TestBuiltinQueue covers what Favorites and Recently played queue: their tracks that can still
-// play, naming the list as where they were queued from, from the row under the cursor or the first
-// after it that can, and nothing for a station, a row past the end or another playlist.
+// TestBuiltinQueue covers what Favorites and Recently played queue. They queue their tracks that
+// can still play, from the row under the cursor or the first after it that can. Each item names
+// the list as where it was queued from. Nothing is queued for a station, a row past the end or
+// another playlist.
 func TestBuiltinQueue(t *testing.T) {
 	t.Parallel()
 

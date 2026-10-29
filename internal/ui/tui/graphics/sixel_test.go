@@ -14,8 +14,8 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestEncodeSixel covers a picture as a sixel image: a DCS sequence that keeps the cells behind
-// unset pixels, whose payload decodes to the picture's size and colors.
+// TestEncodeSixel covers a picture as a sixel image. It is a DCS sequence that keeps the cells
+// behind unset pixels. Its payload decodes to the picture's size and colors.
 func TestEncodeSixel(t *testing.T) {
 	t.Parallel()
 
@@ -49,8 +49,10 @@ func TestEncodeSixel(t *testing.T) {
 	assert.Greater(t, b, r, "blue on the right")
 }
 
-// TestPaint covers drawing sixel images at their cells: the cursor saved first and put back
-// last, each image after a move to its top left cell, counted from 1, and nothing for no image.
+// TestPaint covers drawing sixel images at their cells:
+//   - the cursor is saved first and put back last.
+//   - each image follows a move to its top left cell, counted from 1.
+//   - no image draws nothing.
 func TestPaint(t *testing.T) {
 	t.Parallel()
 

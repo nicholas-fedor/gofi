@@ -27,14 +27,15 @@ const (
 	albumCopy = " album"
 )
 
-// Draw draws the dialog in the middle of area: an edit's Name, the shown method's fields with its
-// secrets masked, then the status line, Test or the switch to the next method at the left, and
-// Cancel and the action at the right. A method that waits on a code shows its code in a box under
-// its fields once the service gave one, and the action only in an edit, as Save. In an edit, a
-// kept field reads unchanged in text-dim while it is empty and away from the focus. A plain http
-// address outside a private network gets a dim warning under its field once the field loses
-// focus. A click on a field or its label focuses it, and a click on a button presses it. A kind
-// with a form of its own shows that form until the code it asked for shows alone.
+// Draw draws the dialog in the middle of area. It draws an edit's Name and the shown method's
+// fields with its secrets masked. Below them come the status line, Test or the switch to the next
+// method at the left, and Cancel and the action at the right. A method that waits on a code shows
+// its code in a box under its fields once the service gave one, and the action only in an edit, as
+// Save. In an edit, a kept field reads unchanged in text-dim while it is empty and away from the
+// focus. A plain http address outside a private network gets a dim warning under its field once
+// the field loses focus. A click on a field or its label focuses it, and a click on a button
+// presses it. A kind with a form of its own shows that form until the code it asked for shows
+// alone.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -155,9 +156,9 @@ func (d *Dialog) drawForm(cv *canvas.Canvas, box *layout.Rect, pal *style.Palett
 	form.Draw(cv, box, shown, &d.status, d.leftButtons(), d.rightButtons(), pal)
 }
 
-// drawCode draws a method that waits on a code: an edit's Name, the method's fields, the code's
-// label and box once the service gave a code, the status line on the row the board puts it, and
-// the switch at the left, with Cancel, and an edit's Save, at the right.
+// drawCode draws a method that waits on a code. It draws an edit's Name and the method's fields.
+// It draws the code's label and box once the service gave a code. The status line goes on the row
+// the board puts it. The switch shows at the left, and Cancel and an edit's Save at the right.
 //
 // Parameters:
 //   - cv: the canvas to draw on.

@@ -12,8 +12,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
-// Draw draws the dialog in the middle of area: its frame and lines as [dialog.DrawConfirm] draws
-// them, and Cancel and the action, each taking clicks, the one in focus underlined.
+// Draw draws the dialog in the middle of area. Its frame and lines are drawn as
+// [dialog.DrawConfirm] draws them. Cancel and the action each take clicks, and the one in focus
+// is underlined.
 //
 // Parameters:
 //   - cv: the canvas to draw on.

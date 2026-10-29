@@ -91,8 +91,8 @@ func rowStyles(where role, pal *style.Palette) cellStyles {
 }
 
 // goneStyles returns the styles of a row away from the cursor whose entry its source found
-// cannot play: dim throughout, as a YouTube playlist's detail draws such a video, with the
-// playing marker and the favorite's mark in their own colors.
+// cannot play. The row is dim throughout, as a YouTube playlist's detail draws such a video.
+// The playing marker and the favorite's mark keep their own colors.
 //
 // Parameters:
 //   - pal: the styles to draw with.

@@ -22,15 +22,15 @@ const (
 	maxToasts = 3
 	// infoTimeout is how long an info toast shows.
 	infoTimeout = 4 * time.Second
-	// warningTimeout is how long a warning toast shows, twice an info toast, since a warning
-	// asks the user to act.
+	// warningTimeout is how long a warning toast shows. It is twice an info toast's time, since a
+	// warning asks the user to act.
 	warningTimeout = 8 * time.Second
 )
 
 // Push shows a toast at the bottom of the stack. A toast with the same kind and title replaces
-// the one shown, taking its new body and a new timeout, so a repeated failure shows once. When
-// the stack is full, the oldest timed toast leaves, so an error without a timer stays until it is
-// dismissed or replaced. Only a stack of such errors drops its oldest error.
+// the one shown with its new body and a new timeout. So a repeated failure shows once. When the
+// stack of 3 is full, the oldest timed toast leaves. So an error without a timer stays until it
+// is dismissed or replaced. Only a stack of such errors drops its oldest error.
 //
 // Parameters:
 //   - kind: how serious the toast is.

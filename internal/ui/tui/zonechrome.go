@@ -175,8 +175,8 @@ func (m *Model) pickSource(index int) tea.Cmd {
 }
 
 // goTo opens a view of the compact and full layouts from wherever the main panel shows, as the
-// view's number key does: the search stops, and the Now playing and Settings views close, putting
-// back a theme preview, before the view opens.
+// view's number key does. Before the view opens, the search stops. The Now playing and Settings
+// views close, and a theme preview is put back.
 //
 // Parameters:
 //   - next: the view to open.

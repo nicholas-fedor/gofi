@@ -68,7 +68,7 @@ func showGrid(s *State, width, height int) {
 	}
 }
 
-// scrollGrid scrolls the grid of a panel so its first visible card row is top, keeping the
+// scrollGrid scrolls the grid of a panel so its first visible card row is top. It keeps the
 // cursor where it is, as moving the cursor down past the cards in view and back does.
 //
 // Parameters:
@@ -106,9 +106,12 @@ func smallState(t *testing.T, albums *list.List[media.Album], cursor int) *State
 }
 
 // TestDrawAlbumGridMatchesBoard covers the grid drawing the Albums panel of the 120x36 grid
-// board cell for cell: the grid toggle in the border, two rows of five cards, the playing
-// marker on Mezzanine, the outline around Moon Safari under the cursor, and the range of the
-// cards in view in the bottom border.
+// board cell for cell:
+//   - the grid toggle in the border.
+//   - two rows of five cards.
+//   - the playing marker on Mezzanine.
+//   - the outline around Moon Safari under the cursor.
+//   - the range of the cards in view in the bottom border.
 func TestDrawAlbumGridMatchesBoard(t *testing.T) {
 	t.Parallel()
 
@@ -118,9 +121,11 @@ func TestDrawAlbumGridMatchesBoard(t *testing.T) {
 	assert.Equal(t, strings.Join(designtest.Region(t, gridBoard, &gridBoardPanel), "\n"), cv.Plain())
 }
 
-// TestDrawAlbumGridStyles covers the tokens of the grid board: the active grid toggle, the
-// focus outline and accent title of the card under the cursor, the playing marker and title, the
-// muted artist, the dim year and the art placeholder.
+// TestDrawAlbumGridStyles covers the tokens of the grid board:
+//   - the active grid toggle.
+//   - the focus outline and accent title of the card under the cursor.
+//   - the playing marker and title.
+//   - the muted artist, the dim year and the art placeholder.
 func TestDrawAlbumGridStyles(t *testing.T) {
 	t.Parallel()
 
@@ -161,9 +166,10 @@ func TestDrawAlbumGridStyles(t *testing.T) {
 	assert.Contains(t, rows[2], designtest.StyleCode(t, pal.Art), "the art takes the placeholder")
 }
 
-// TestDrawAlbumGridStates covers the cards no board shows, in a panel of three cards: albums
-// still loading show the art placeholder and a dim ellipsis, the slots past the end stay blank,
-// and the loading and failure notes take the place of the first card that did not load.
+// TestDrawAlbumGridStates covers the cards no board shows, in a panel of three cards:
+//   - albums still loading show the art placeholder and a dim ellipsis.
+//   - the slots past the end stay blank.
+//   - the loading and failure notes take the place of the first card that did not load.
 func TestDrawAlbumGridStates(t *testing.T) {
 	t.Parallel()
 
@@ -225,10 +231,10 @@ func TestDrawAlbumGridStates(t *testing.T) {
 	}
 }
 
-// TestDrawAlbumGridNoteCut covers a failure note wider than the panel: in a panel one card wide
-// and two cards tall, the note takes the place of the first album that did not load, under the
-// last one that did, and is cut at the panel's inside, within a part of the note or where one
-// ends, so the border stays whole.
+// TestDrawAlbumGridNoteCut covers a failure note wider than the panel, in a panel one card wide
+// and two cards tall. The note takes the place of the first album that did not load, under the
+// last one that did. It is cut at the panel's inside, so the border stays whole. The cut falls
+// within a part of the note or where one ends.
 func TestDrawAlbumGridNoteCut(t *testing.T) {
 	t.Parallel()
 
@@ -284,8 +290,8 @@ func TestDrawAlbumGridPlayingCursor(t *testing.T) {
 }
 
 // TestDrawAlbumGridScroll covers the grid drawing from its first visible row while it keeps the
-// cursor in view, and from the cursor's row when the first row has left the cursor behind, with
-// the range in the bottom border following it.
+// cursor in view. It draws from the cursor's row when the first row has left the cursor behind.
+// The range in the bottom border follows it.
 func TestDrawAlbumGridScroll(t *testing.T) {
 	t.Parallel()
 
@@ -321,8 +327,8 @@ func TestDrawAlbumGridScroll(t *testing.T) {
 	}
 }
 
-// TestDrawCardsTags covers each card's zone taking the tag the caller gives it, by the card's place
-// in the listing, and the tile of a card's cover.
+// TestDrawCardsTags covers each card's zone taking the tag the caller gives it, by the card's
+// place in the listing. It also covers the tile of a card's cover.
 func TestDrawCardsTags(t *testing.T) {
 	t.Parallel()
 

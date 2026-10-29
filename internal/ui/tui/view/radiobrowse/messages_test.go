@@ -14,8 +14,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 )
 
-// TestStationBrowseUpdate covers the messages Browse leaves for others, a pause that follows an
-// edit of no change, and a list a picker offers landing.
+// TestStationBrowseUpdate covers the messages Update takes in and leaves:
+//   - the messages Browse leaves for others.
+//   - a pause that follows an edit of no change.
+//   - a list a picker offers landing.
 func TestStationBrowseUpdate(t *testing.T) {
 	t.Parallel()
 

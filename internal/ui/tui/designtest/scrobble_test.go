@@ -13,8 +13,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 )
 
-// TestLastfm covers the fake starting a sign-in with its link or its failure, linking the
-// boards' account or failing, and holding a wait until its context ends.
+// TestLastfm covers the fake starting a sign-in with its link or its failure. It also covers
+// linking the boards' account or failing, and holding a wait until its context ends.
 func TestLastfm(t *testing.T) {
 	t.Parallel()
 

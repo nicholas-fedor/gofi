@@ -161,9 +161,10 @@ func TestDrawZones(t *testing.T) {
 	assert.Equal(t, zoneTag{index: 2}, zones[0].Tag)
 }
 
-// TestDrawToastsFit covers panels smaller than the board: a short panel shows the newest toast
-// that fits, a narrow one cuts the title and body short, and a panel too narrow or too short
-// for any toast, or an empty stack, draws nothing.
+// TestDrawToastsFit covers panels smaller than the board:
+//   - a short panel shows the newest toast that fits.
+//   - a narrow one cuts the title and body short.
+//   - a panel too narrow or too short for any toast, or an empty stack, draws nothing.
 func TestDrawToastsFit(t *testing.T) {
 	t.Parallel()
 
@@ -234,9 +235,13 @@ func TestDrawToastsFit(t *testing.T) {
 	}
 }
 
-// TestToastColors covers the colors of each kind: the border and mark in the kind's color, the
-// bold title in the text color and the body muted, all on the surface, with the gutter on the
-// panel background over the selection colors of a cursor row.
+// TestToastColors covers the colors of each kind:
+//   - the border and mark in the kind's color.
+//   - the bold title in the text color.
+//   - the body muted.
+//
+// All of them sit on the surface. The gutter takes the panel background over the selection
+// colors of a cursor row.
 func TestToastColors(t *testing.T) {
 	t.Parallel()
 

@@ -94,7 +94,7 @@ func boardMenus(state *State, width int, pal *style.Palette) []style.Segment {
 }
 
 // tracksCanvas draws the Tracks panel alone on a canvas the size of area, with the panel filling
-// it, and the pickers the caller draws in its top border.
+// it. It draws the pickers the caller draws in its top border.
 func tracksCanvas(t *testing.T, area layout.Rect, st *playback.State, state *State) *canvas.Canvas {
 	t.Helper()
 
@@ -116,8 +116,11 @@ func emptyTracks(t *testing.T) source.Browser {
 }
 
 // TestTracksMatchesDesign covers the Tracks panel reproducing the main panel of the 120x36
-// Tracks board cell for cell: the count and both pickers in the top border, the columns, the
-// playing marker on the local Dissolved Girl, the cut album names and the counter.
+// Tracks board cell for cell:
+//   - the count and both pickers in the top border.
+//   - the columns.
+//   - the playing marker on the local Dissolved Girl.
+//   - the cut album names and the counter.
 func TestTracksMatchesDesign(t *testing.T) {
 	t.Parallel()
 
@@ -132,10 +135,13 @@ func TestTracksMatchesDesign(t *testing.T) {
 	}
 }
 
-// TestTracksColors covers the panel's styles from the 120x36 board: the accent title and dim
-// count, the dim picker names and muted pickers and separator, the muted header, the playing
-// title in the playing color, the title, artist and album in the body text with a muted length,
-// and the cursor row in the selection colors.
+// TestTracksColors covers the panel's styles from the 120x36 board:
+//   - the accent title and dim count.
+//   - the dim picker names, and the muted pickers and separator.
+//   - the muted header.
+//   - the playing title in the playing color.
+//   - the title, artist and album in the body text, with a muted length.
+//   - the cursor row in the selection colors.
 func TestTracksColors(t *testing.T) {
 	t.Parallel()
 
@@ -182,7 +188,7 @@ func TestTracksColors(t *testing.T) {
 }
 
 // TestTrackPlayingMarker covers the playing marker showing only on the track that plays, from
-// the source it plays from, never on the same song in another source's list.
+// the source it plays from. It never shows on the same song in another source's list.
 func TestTrackPlayingMarker(t *testing.T) {
 	t.Parallel()
 
@@ -199,8 +205,10 @@ func TestTrackPlayingMarker(t *testing.T) {
 }
 
 // TestTrackColumns covers the columns at the widths of the compact layout, the 120x36 board and
-// the 200x50 board's main panel: the 120x36 board's places, the length ending one cell before
-// the border, and the text columns keeping their order without overlapping.
+// the 200x50 board's main panel:
+//   - the 120x36 board's places.
+//   - the length ending one cell before the border.
+//   - the text columns keeping their order without overlapping.
 func TestTrackColumns(t *testing.T) {
 	t.Parallel()
 
@@ -258,18 +266,20 @@ func TestPanelOf(t *testing.T) {
 	assert.Equal(t, "1–13 of 8,412", spec.Footer)
 }
 
-// TestTracksNotes covers the panel's rows that hold no track, drawn at 80x24: nothing before the
-// view lists a source, the loading row while the first page loads, the dim ellipsis of a row
-// still loading, the failure row after the rows that loaded, and the note of a source that lists
-// no tracks, with no count or counter.
+// TestTracksNotes covers the panel's rows that hold no track, drawn at 80x24:
+//   - nothing before the view lists a source.
+//   - the loading row while the first page loads.
+//   - the dim ellipsis of a row still loading.
+//   - the failure row after the rows that loaded.
+//   - the note of a source that lists no tracks, with no count or counter.
 func TestTracksNotes(t *testing.T) {
 	t.Parallel()
 
 	page := media.Page[media.Track]{Items: designtest.TrackListing(designtest.ServerKey, paging.DefaultPageSize), Total: media.TotalUnknown}
 
 	// tests lists the browser of the Navidrome server the view lists, or none for a lineup
-	// that holds no source, the page that lands, the cursor, the panel rows to check and their
-	// text.
+	// that holds no source. Each case also gives the page that lands and the cursor. It gives
+	// the panel rows to check with their text.
 	tests := []struct {
 		browser func(t *testing.T) source.Browser
 		land    *pageMsg

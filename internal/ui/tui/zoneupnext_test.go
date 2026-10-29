@@ -34,9 +34,9 @@ func longQueue(n, current int) playback.State {
 	return st
 }
 
-// TestUpNextPanelMouse covers the Up next panel of a 200-column window: a click on an entry
-// plays nothing, a double-click plays it as the Queue view's rows do, and the wheel scrolls the
-// entries of a queue longer than the panel a row a step.
+// TestUpNextPanelMouse covers the Up next panel of a 200-column window. A click on an entry plays
+// nothing. A double-click plays it, as the Queue view's rows do. The wheel scrolls the entries of a
+// queue longer than the panel a row a step.
 func TestUpNextPanelMouse(t *testing.T) {
 	t.Parallel()
 

@@ -15,15 +15,15 @@ import (
 var kittyQuery = "\x1b_Gi=" + strconv.Itoa(ProbeID) + ",s=1,v=1,a=q,t=d,f=24;AAAA\x1b\\"
 
 // TestProbe covers the probe outside tmux: the kitty graphics query, XTVERSION and the cell
-// size, then the primary device attributes last, whose answer ends the probe.
+// size. The primary device attributes come last, and their answer ends the probe.
 func TestProbe(t *testing.T) {
 	t.Parallel()
 
 	assert.Equal(t, kittyQuery+"\x1b[>q"+"\x1b[16t"+"\x1b[c", Probe(Terminal{Tmux: false, Hidden: false}))
 }
 
-// TestProbeInTmux covers the probe inside tmux: tmux answers the cell size and its own
-// attributes, and the rest passes through to the terminal tmux runs in, its attributes last.
+// TestProbeInTmux covers the probe inside tmux. tmux answers the cell size and its own
+// attributes. The rest passes through to the terminal tmux runs in, with its attributes last.
 func TestProbeInTmux(t *testing.T) {
 	t.Parallel()
 

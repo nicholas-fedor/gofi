@@ -14,8 +14,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 )
 
-// TestUpdate covers the messages the view handles whether it shows or not: the pages of
-// playlists, which ask for the pages still missing, and the tracks of the detail, and none other.
+// TestUpdate covers the messages the view handles whether it shows or not. The pages of playlists
+// ask for the pages still missing. The tracks of the detail land too. The view handles no other
+// message.
 func TestUpdate(t *testing.T) {
 	t.Parallel()
 

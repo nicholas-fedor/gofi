@@ -9,8 +9,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 )
 
-// Key handles a key press: the focus keys, which pick a choice as the focus lands on it, enter
-// on the control in focus, and esc, which skips the flow.
+// Key handles a key press:
+//   - the focus keys pick a choice as the focus lands on it.
+//   - enter presses the control in focus.
+//   - esc skips the flow.
 //
 // Parameters:
 //   - key: the key press.
@@ -41,8 +43,8 @@ func (d *Dialog[F]) Key(key, _ string) (tea.Cmd, bool) {
 //   - tea.Cmd: nil.
 func (d *Dialog[F]) Paste(string) tea.Cmd { return nil }
 
-// press presses the control in focus: gofi doctor copies the command that checks the keyring,
-// and a choice or Continue closes the dialog and asks the TUI to carry out the choice.
+// press presses the control in focus. The gofi doctor button copies the command that checks the
+// keyring. A choice or Continue closes the dialog and asks the TUI to carry out the choice.
 //
 // Returns:
 //   - tea.Cmd: the copy, or the command that delivers a [PickedMsg].

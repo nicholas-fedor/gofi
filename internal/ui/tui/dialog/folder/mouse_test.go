@@ -9,8 +9,8 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-// TestDialogClick covers clicks out of the focus order doing nothing, Cancel closing the dialog,
-// and the field taking the focus.
+// TestDialogClick covers clicks out of the focus order, which do nothing. It also covers Cancel
+// closing the dialog and the field taking the focus.
 func TestDialogClick(t *testing.T) {
 	t.Parallel()
 

@@ -14,9 +14,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
-// save saves the theme, below the contrast policy too, unless a save runs already: a new theme
-// in a new file named by the ID its name gives, and a theme the user saved before over its own
-// file. A name left empty, or a name or an ID another theme has, is refused in the status line.
+// save saves the theme, even one below the contrast policy, unless a save runs already. A new
+// theme goes in a new file named by the ID its name gives. A theme the user saved before goes
+// over its own file. The status line refuses a name left empty and a name or an ID another
+// theme has.
 //
 // Returns:
 //   - tea.Cmd: the save, which delivers a [SavedMsg], or nil.
@@ -56,9 +57,9 @@ func (d *Dialog) save() tea.Cmd {
 	})
 }
 
-// savedStatus returns the status line of a failed save: a file that another theme took
-// meanwhile says the name is taken, and any other failure, which a toast reports, leaves the
-// line to the contrast check.
+// savedStatus returns the status line of a failed save. A file that another theme took
+// meanwhile says the name is taken. Any other failure leaves the line to the contrast check,
+// and a toast reports it.
 //
 // Parameters:
 //   - err: the failure.

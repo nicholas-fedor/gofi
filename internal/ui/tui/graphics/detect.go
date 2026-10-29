@@ -54,9 +54,9 @@ const (
 )
 
 // placeholderTerminals are the names, in lower case, that start the versions of the terminals
-// known to draw kitty graphics Unicode placeholders. Others that take kitty graphics, such as
-// Konsole, WezTerm and VS Code, draw an upload at the cursor and measure placeholders as wide
-// characters, which breaks the frame, so auto never sends them kitty graphics.
+// known to draw kitty graphics Unicode placeholders. Others take kitty graphics, such as
+// Konsole, WezTerm and VS Code. They draw an upload at the cursor and measure placeholders as
+// wide characters, which breaks the frame. So auto never sends them kitty graphics.
 var placeholderTerminals = []string{"kitty", "ghostty"}
 
 // TerminalOf reads where gofi runs from its environment.
@@ -95,8 +95,8 @@ func (s Size) Known() bool {
 	return s.Width > 0 && s.Height > 0
 }
 
-// Attributes takes the primary device attributes. Outside tmux they are the last answer, and
-// inside tmux the first are tmux's own and the second the terminal's, which are the last.
+// Attributes takes the primary device attributes. Outside tmux they are the last answer. Inside
+// tmux the first are tmux's own, and the second are the terminal's, which are the last.
 //
 // Parameters:
 //   - attrs: the attributes.
@@ -148,10 +148,12 @@ func (a *Answers) Version(name string) {
 	a.Name = name
 }
 
-// Choose picks the protocol covers draw with. A forced mode is taken as it is. Auto picks kitty
-// graphics for a terminal known to draw its placeholders that took the query, then sixel for a
-// terminal that lists it and gave its cell size, which tmux must list too when gofi runs inside
-// it, and blocks otherwise, as it does inside a multiplexer the probe cannot see through.
+// Choose picks the protocol covers draw with. A forced mode is taken as it is. Auto picks the
+// first that fits:
+//   - kitty graphics for a terminal known to draw its placeholders that took the query.
+//   - sixel for a terminal that lists it and gave its cell size. When gofi runs inside tmux,
+//     tmux must list sixel too.
+//   - blocks otherwise, as inside a multiplexer the probe cannot see through.
 //
 // Parameters:
 //   - mode: the ui.cover_art setting.

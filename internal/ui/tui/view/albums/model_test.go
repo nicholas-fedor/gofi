@@ -107,8 +107,8 @@ func serverSorts() []media.AlbumSort {
 	}
 }
 
-// newState returns the Albums view of the local files, which files lists and which offer the
-// local orders, in the full layout's main panel, with Favorites only offered, listing the
+// newState returns the Albums view of the local files in the full layout's main panel. The local
+// files come from files and offer the local orders. Favorites only is offered and lists the
 // favorites favs lists. The view shows the source but has loaded nothing.
 func newState(t *testing.T, files, favs *designtest.AlbumsBrowser) (*State, *fakeLineup) {
 	t.Helper()
@@ -163,7 +163,7 @@ func testLoad(
 	}
 }
 
-// settle runs cmd and every command it leads to, handing each message to the view, so the pages
+// settle runs cmd and every command it leads to. It hands each message to the view, so the pages
 // it asks for land.
 //
 // Returns:
@@ -201,7 +201,7 @@ func settle(t *testing.T, s *State, cmd tea.Cmd) []tea.Msg {
 	return others
 }
 
-// TestNew covers a new view listing nothing, in the session's default orders, with one card in
+// TestNew covers a new view listing nothing, in the session's default orders. It has one card in
 // view until the panel is measured.
 func TestNew(t *testing.T) {
 	t.Parallel()
@@ -219,9 +219,10 @@ func TestNew(t *testing.T) {
 	assert.Nil(t, s.Load(), "there is no source to list")
 }
 
-// TestShow covers listing the active source from the top: its name, its orders, and an empty
-// listing with the cursor at the top and no album held, and no source, which names none and
-// offers recently added alone.
+// TestShow covers listing the active source from the top:
+//   - its name and its orders.
+//   - an empty listing with the cursor at the top and no album held.
+//   - no source, which names none and offers recently added alone.
 func TestShow(t *testing.T) {
 	t.Parallel()
 
@@ -247,8 +248,8 @@ func TestShow(t *testing.T) {
 	assert.Equal(t, []media.AlbumSort{media.SortAdded}, s.Orders())
 }
 
-// TestRelist covers listing the local files again with the cursor kept: the album under it is
-// held, so the cursor goes back to it once its row lands, and a cursor on no loaded album holds
+// TestRelist covers listing the local files again with the cursor kept. The album under it is
+// held, so the cursor goes back to it once its row lands. A cursor on no loaded album holds
 // nothing.
 func TestRelist(t *testing.T) {
 	t.Parallel()

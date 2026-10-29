@@ -16,9 +16,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
-// TestWelcomeCount covers the count of the folders: the first one as the dialog opens, then an
-// edit stopping it at once and counting again after a pause, the pause of an older edit and the
-// outcome of a stopped count dropped, and the count of the latest edit shown.
+// TestWelcomeCount covers the count of the folders:
+//   - the first count runs as the dialog opens.
+//   - an edit stops it at once and counts again after a pause.
+//   - the pause of an older edit and the outcome of a stopped count are dropped.
+//   - the count of the latest edit shows.
 func TestWelcomeCount(t *testing.T) {
 	t.Parallel()
 
@@ -57,8 +59,11 @@ func TestWelcomeCount(t *testing.T) {
 	assert.NotNil(t, stopped)
 }
 
-// TestWelcomeCountOutcomes covers the count lines of a count that finds one file, of folders that
-// are all missing, of a failed count, and of no folder at all.
+// TestWelcomeCountOutcomes covers the count lines of these counts:
+//   - a count that finds one file.
+//   - folders that are all missing.
+//   - a failed count.
+//   - no folder at all.
 func TestWelcomeCountOutcomes(t *testing.T) {
 	t.Parallel()
 

@@ -58,9 +58,10 @@ func DrawInfoLine(cv *canvas.Canvas, col, row, width int, st *playback.State, pa
 	cv.Text(start+written, row, artist, pal.Muted, -1)
 }
 
-// DrawBlock draws the player of the wide layouts: the track info block at the left of
-// area, the boxed controls tr places with the volume after them, and the progress row below the
-// block across area.
+// DrawBlock draws the player of the wide layouts:
+//   - the track info block at the left of area.
+//   - the boxed controls tr places, with the volume after them.
+//   - the progress row below the block, across area.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -97,8 +98,8 @@ func DrawBlock(
 	return [BlockRows]int{tr.buttonEnd() + gutter, volumeEnd + gutter, tr.buttonEnd() + gutter}
 }
 
-// infoEnds returns where the rows of a block player's info block end, keeping a gutter from the
-// controls beside them: the title and album rows end at the play/pause button, and the artist
+// infoEnds returns where the rows of a block player's info block end. They keep a gutter of 2
+// cells from the controls beside them. The title and album rows end at the play/pause button, and the artist
 // row at the shuffle control.
 //
 // Parameters:
@@ -111,8 +112,8 @@ func infoEnds(tr Transport) [BlockRows]int {
 }
 
 // InsetBlock returns the info area and the boxed controls of a block player that keeps inset
-// cells free at each side of the window, as the compact and mini layouts do. From modeIconMinWidth
-// columns shuffle and repeat are icons.
+// cells free at each side of the window, as the compact and mini layouts do. From 80 columns,
+// shuffle and repeat are icons.
 //
 // Parameters:
 //   - width: the window width.
@@ -132,7 +133,7 @@ func InsetBlock(width, row, center int) (layout.Rect, Transport) {
 // drawInfoBlock draws the title, artist and "Album · Year" rows from col, each cut to end
 // before its column in ends. A marked title, or a marked station's name, is followed by its mark
 // a space after it, in the accent. While nothing is current, the idle title takes
-// the title's row and the idle hint the album's, as drawIdleHint lays it out.
+// the title's row and the idle hint the album's. drawIdleHint lays out the hint.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -176,9 +177,9 @@ func drawInfoBlock(
 	}
 }
 
-// DrawNextBlock draws the rows of the next track right-aligned to end from row down, mirrored
-// against the info block, each starting no further left than its column in starts. Each row's
-// text opens the Queue view.
+// DrawNextBlock draws the rows of the next track from row down, right-aligned to end. They mirror
+// the info block. Each row starts no further left than its column in starts. Each row's text
+// opens the Queue view.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -224,7 +225,7 @@ func TrackLines(item *playback.Item, pal *style.Palette) [BlockRows]style.Segmen
 }
 
 // drawProgress draws "elapsed ━━━●─── total" across a span. Without a current track it draws
-// the empty bar alone, and a radio station, which has no length, draws the live row instead. The
+// the empty bar alone. A radio station has no length, so it draws the live row instead. The
 // bar of a track with a length seeks when clicked or dragged. While the track opens, the loading
 // mark takes the elapsed time's place, in the accent.
 //
@@ -243,7 +244,7 @@ func drawProgress(cv *canvas.Canvas, col, row, width int, st *playback.State, zo
 		return
 	}
 
-	// The bar sits between the times, with a blank cell on each side, and keeps at least one cell.
+	// The bar sits between the times, with a blank cell on each side. It keeps at least one cell.
 	right := format.Clock(st.Duration)
 	texts, paint := elapsedTexts(st, pal, format.Clock(st.Position))
 	left := style.FirstFit(texts, width-canvas.Width(right)-1-1)

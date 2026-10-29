@@ -14,9 +14,12 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 )
 
-// TestArtistsAsk covers the pagers of the artists and of an artist's albums, each asking for the
-// page it is given in its order, and the command asking for the picked album's tracks with the
-// pick it was asked for, each failure wrapped to say what failed.
+// TestArtistsAsk covers what asks a source for rows:
+//   - the pagers of the artists and of an artist's albums, each asking for the page it is given
+//     in its order.
+//   - the command asking for the picked album's tracks with the pick it was asked for.
+//
+// Each failure is wrapped to say what failed.
 func TestArtistsAsk(t *testing.T) {
 	t.Parallel()
 

@@ -16,7 +16,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 )
 
-// TestListLand covers landed tracks, copied, with the cursor kept on a track, and a failure.
+// TestListLand covers landed tracks, which the list copies with the cursor kept on a track. It
+// also covers a failure.
 func TestListLand(t *testing.T) {
 	t.Parallel()
 

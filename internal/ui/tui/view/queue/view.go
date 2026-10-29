@@ -33,12 +33,14 @@ const (
 	toolbarDashes = 2
 )
 
-// Draw draws the Queue panel: the track count and total time in the top border with the
-// toolbar, the played and up next counts in the bottom border, and the visible entries with the
-// cursor row highlighted and the favorites marked. It changes nothing in s: the cursor and
-// scroll position change only in the update loop, and drawing only makes sure the cursor row
-// shows. A click on a row selects it, a double-click plays it, and a click on a toolbar button
-// does what its key does.
+// Draw draws the Queue panel:
+//   - the track count and total time in the top border, with the toolbar.
+//   - the played and up next counts in the bottom border.
+//   - the visible entries, with the cursor row highlighted and the favorites marked.
+//
+// It changes nothing in state. The cursor and scroll position change only in the update loop,
+// and drawing only makes sure the cursor row shows. A click on a row selects it, and a
+// double-click plays it. A click on a toolbar button does what its key does.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -94,8 +96,8 @@ func toolbarSegments(st *playback.State, pal *style.Palette) []style.Segment {
 	}
 }
 
-// drawToolbar draws the toolbar into the top border, ending toolbarInset cells from the right
-// edge with a space either side. A panel too narrow to keep a short rule between the title and
+// drawToolbar draws the toolbar into the top border, ending 7 cells from the right edge, with a
+// space either side. A panel too narrow to keep a short rule between the title and
 // the toolbar shows no toolbar.
 //
 // Parameters:
@@ -145,8 +147,8 @@ func drawHeader(cv *canvas.Canvas, inside *layout.Rect, cols *columns, pal *styl
 	style.DrawRule(cv, inside.Col, row+1, inside.Width-1, pal.Border)
 }
 
-// drawList draws the header and the visible entries below it, with the cursor row highlighted,
-// the playing entry marked, and the favorites marked where no playing marker shows. An entry its
+// drawList draws the header and the visible entries below it. The cursor row is highlighted and
+// the playing entry marked. The favorites are marked where no playing marker shows. An entry its
 // source found cannot play is dim, with unavailable in place of its length. The cursor row marks
 // where its title shows, for the Add to playlist menu.
 //

@@ -290,8 +290,8 @@ func TestRadioOpen(t *testing.T) {
 }
 
 // TestRadioObserve covers the view noticing a radio station is current, which takes the NOW
-// STREAMING block's rows from the list, and dating title changes: a new title or a new entry
-// restarts the age, and the same title keeps it.
+// STREAMING block's rows from the list. It also covers dating title changes. A new title or a
+// new entry restarts the age, and the same title keeps it.
 func TestRadioObserve(t *testing.T) {
 	t.Parallel()
 
@@ -336,8 +336,10 @@ func TestRadioObserve(t *testing.T) {
 }
 
 // TestRadioObserveReloads covers the stations loading again when the current stream says
-// something new about itself, so the details it filled in show, and not when the stream says
-// nothing new, says nothing at all, or the view has not loaded the stations yet.
+// something new about itself, so the details it filled in show. They do not load again when:
+//   - the stream says nothing new.
+//   - the stream says nothing at all.
+//   - the view has not loaded the stations yet.
 func TestRadioObserveReloads(t *testing.T) {
 	t.Parallel()
 

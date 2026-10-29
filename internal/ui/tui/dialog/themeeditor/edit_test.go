@@ -13,10 +13,12 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 )
 
-// TestThemeEditorHex covers the hex field: a color typed in either case taking the token at once
-// in upper case and painting the screen, text that is no color leaving the token as it was and
-// dropped once the field loses focus, an ANSI name and default taken as theme files take them,
-// and every change counted.
+// TestThemeEditorHex covers the hex field:
+//   - a color typed in either case takes the token at once in upper case and paints the screen.
+//   - text that is no color leaves the token as it was, and is dropped once the field loses
+//     focus.
+//   - an ANSI name and default are taken as theme files take them.
+//   - every change is counted.
 func TestThemeEditorHex(t *testing.T) {
 	t.Parallel()
 
@@ -57,8 +59,8 @@ func TestThemeEditorHex(t *testing.T) {
 }
 
 // TestThemeEditorSteppers covers left and right on a stepper nudging its channel by one, within
-// 0 to 255, showing the new color in the hex field, and a color the terminal sets having no
-// channels to nudge.
+// 0 to 255. The hex field shows the new color. A color the terminal sets has no channels to
+// nudge.
 func TestThemeEditorSteppers(t *testing.T) {
 	t.Parallel()
 
@@ -89,7 +91,7 @@ func TestThemeEditorSteppers(t *testing.T) {
 }
 
 // TestThemeEditorAppearance covers left and right on the appearance choice choosing the one
-// beside, within the choice, and the change counting as a change.
+// beside, within the choice. The change counts as a change.
 func TestThemeEditorAppearance(t *testing.T) {
 	t.Parallel()
 

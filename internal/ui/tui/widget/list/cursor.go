@@ -55,7 +55,7 @@ func (l *List[T]) Resize(rows int) {
 }
 
 // Trail sets how many rows follow the listing's last row once its end is known, such as the row
-// that creates a playlist, which the cursor reaches as it reaches the listing's own rows. The
+// that creates a playlist. The cursor reaches them as it reaches the listing's own rows. The
 // caller keeps the cursor in reach afterwards, as its next load or move does.
 //
 // Parameters:

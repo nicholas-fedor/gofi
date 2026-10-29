@@ -41,8 +41,8 @@ func (w warmer) Unavailable(ref string) bool {
 }
 
 // TestAddFromList covers a and A on the list, which add the tracks of the playlist under the
-// cursor, each naming the playlist as where it was queued from, under the lineup's
-// generation, and nothing on a row still loading or once the source is gone.
+// cursor under the lineup's generation. Each names the playlist as where it was queued from.
+// Nothing is added on a row still loading or once the source is gone.
 func TestAddFromList(t *testing.T) {
 	t.Parallel()
 
@@ -72,9 +72,9 @@ func TestAddFromList(t *testing.T) {
 	assert.Nil(t, r.s.withPlaylist(nil), "the source is gone")
 }
 
-// TestLoadFrom covers loading a playlist's tracks for any view: a source with no playlists loads
-// nothing, gofi's own playlists load the entries that can still play, and their built-in lists
-// load through the source like any other playlist.
+// TestLoadFrom covers loading a playlist's tracks for any view. A source with no playlists loads
+// nothing. gofi's own playlists load the entries that can still play. Their built-in lists load
+// through the source like any other playlist.
 func TestLoadFrom(t *testing.T) {
 	t.Parallel()
 

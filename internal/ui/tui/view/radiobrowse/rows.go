@@ -37,9 +37,12 @@ type rowStyles struct {
 
 // drawRows draws the visible stations, or the row that says they are loading, failed to load or
 // that the query found none. A station still loading shows a dim ellipsis, and the first one that
-// failed to load says so. The station that plays shows the playing marker, a station that would
-// not play the failed mark with its row dimmed, and a favorite the favorite's mark. A click on a
-// station selects it, and a double-click plays it.
+// failed to load says so. The marks are:
+//   - the playing marker on the station that plays.
+//   - the failed mark on a station that would not play, with its row dimmed.
+//   - the favorite's mark on a favorite.
+//
+// A click on a station selects it, and a double-click plays it.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -89,9 +92,11 @@ func drawRows(cv *canvas.Canvas, rows *layout.Rect, state *State, offset int, sh
 	}
 }
 
-// rowNote returns what a row of the list shows where no station has loaded: that the directory
-// did not answer, that the query found none, that the first stations are on their way, or a dim
-// ellipsis for a station still loading.
+// rowNote returns what a row of the list shows where no station has loaded:
+//   - that the directory did not answer.
+//   - that the query found none.
+//   - that the first stations are on their way.
+//   - a dim ellipsis for a station still loading.
 //
 // Parameters:
 //   - state: Browse's state.
@@ -138,9 +143,9 @@ func offline(pal *style.Palette) []style.Segment {
 	}
 }
 
-// plainStyles returns the styles of a station row away from the cursor: the name in the body
-// text, or in the playing color for the station that plays, the codec, bitrate, tags and votes
-// in muted text, and the country in text-dim.
+// plainStyles returns the styles of a station row away from the cursor. The name is in the body
+// text, or in the playing color for the station that plays. The codec, bitrate, tags and votes
+// are in muted text, and the country in text-dim.
 //
 // Parameters:
 //   - found: the station.

@@ -11,8 +11,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
-// Marks is which of the rows the views show are favorites, as the favorites answered for them,
-// and whether the current item is one, so the views and the player mark them.
+// Marks is which of the rows the views show are favorites, as the favorites answered for them.
+// It also holds whether the current item is one. The views and the player draw their marks from
+// it.
 //
 // It holds no lock, so only the update loop may use it.
 type Marks struct {
@@ -72,8 +73,8 @@ func (m *Marks) Artist(artist *media.Artist) bool {
 	return m.Is(favorites.ArtistKey(artist))
 }
 
-// Changed starts a new generation after the favorites changed: every key is asked about again,
-// and the current item too, while the answers so far keep showing.
+// Changed starts a new generation after the favorites changed. Every key and the current item
+// are asked about again. The answers so far keep showing until the new ones replace them.
 func (m *Marks) Changed() {
 	m.gen++
 
@@ -120,8 +121,8 @@ func (m *Marks) PlayingIs(item *playback.Item) bool {
 	return m.playing.favorite && m.playing.source == item.Source && m.playing.ref == item.Ref
 }
 
-// Queued reports whether a queue entry is a favorite, as last answered: a radio stream as its
-// station, and anything else as a track.
+// Queued reports whether a queue entry is a favorite, as last answered. A radio stream counts as
+// its station and anything else as a track.
 //
 // Parameters:
 //   - item: the entry's item.
@@ -136,8 +137,8 @@ func (m *Marks) Queued(item *playback.Item) bool {
 	return m.Is(favorites.TrackKey(item.Source, item.Ref))
 }
 
-// Set records what a key now is, as a change the TUI made says, ahead of the answers that follow
-// the change.
+// Set records what a key now is, as a change the TUI made says. It takes effect ahead of the
+// answers that follow the change.
 //
 // Parameters:
 //   - key: the key.

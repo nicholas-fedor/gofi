@@ -18,10 +18,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
-// TestScrobbleLines covers the Scrobbling section: ListenBrainz and Last.fm, each with its link
-// and its Send plays toggle, then the music servers' toggle and radio-browser.info's, which is
-// on by default. The link row asks the caller to unlink a linked service and to link one that is
-// not.
+// TestScrobbleLines covers the Scrobbling section. ListenBrainz and Last.fm come first, each with
+// its link and its Send plays toggle. Then come the music servers' toggle and
+// radio-browser.info's, which is on by default. The link row asks the caller to unlink a linked
+// service and to link one that is not.
 func TestScrobbleLines(t *testing.T) {
 	t.Parallel()
 

@@ -24,10 +24,11 @@ const (
 	fieldGap = 2
 )
 
-// Draw draws the dialog in the middle of area: the Name and Stream URL fields, the Genre and
-// Country fields side by side, the status line, and the buttons: Cancel and Add station at the
-// right, or Remove at the left and Cancel and Save at the right. A click on a field or its label
-// focuses it, and a click on a button presses it.
+// Draw draws the dialog in the middle of area. It shows the Name and Stream URL fields, then the
+// Genre and Country fields side by side, then the status line. The Add station dialog has Cancel
+// and Add station at the right. The Edit station dialog has Remove at the left and Cancel and
+// Save at the right. A click on a field or its label focuses it, and a click on a button presses
+// it.
 //
 // Parameters:
 //   - cv: the canvas to draw on.

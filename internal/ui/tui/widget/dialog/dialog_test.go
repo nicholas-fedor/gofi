@@ -98,9 +98,10 @@ type panelDialog struct {
 // OverPanel marks the dialog.
 func (panelDialog) OverPanel() {}
 
-// TestShows covers a dialog showing in the compact and full layouts, a full only dialog in the
-// full layout alone, and a dialog that shows over the main panel doing so in the full layout
-// alone.
+// TestShows covers the layouts each dialog shows in:
+//   - a dialog shows in the compact and full layouts.
+//   - a full only dialog shows in the full layout alone.
+//   - a dialog that shows over the main panel does so in the full layout alone.
 func TestShows(t *testing.T) {
 	t.Parallel()
 

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 // Package list is the paged list the browsing views share: a listing of one source under one
-// generation, which asks for its pages as the cursor nears them, takes in the pages that come
-// back for it and drops the rest, moves and scrolls its cursor, and lays out its visible rows with
-// the rows that stand for what has not loaded.
+// generation. It asks for its pages as the cursor nears them. It takes in the pages that come
+// back for it and drops the rest. It moves and scrolls its cursor, and it lays out its visible
+// rows with the rows that stand for what has not loaded.
 package list

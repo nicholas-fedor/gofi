@@ -12,11 +12,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 )
 
-// passphrasePrompt asks for the secrets file's passphrase on the terminal the TUI hands over
-// while it runs, with the prompts gofi asks at start and in gofi auth init, and keeps
-// credentials in the file once it opens. A passphrase that does not open the file, an empty
-// one, or a repeat that differs is asked again, up to promptAttempts times. The passphrase goes
-// only to the file's store.
+// passphrasePrompt asks for the secrets file's passphrase on the terminal the TUI hands over while
+// it runs. It asks with the prompts gofi asks at start and in gofi auth init. Once the file opens,
+// it keeps credentials in the file. The prompt asks again after a passphrase that does not open the
+// file, an empty one or a repeat that differs, up to 3 times in all. The passphrase goes only to
+// the file's store.
 type passphrasePrompt struct {
 	// ctx bounds the prompts, since the TUI runs the prompt without a context of its own.
 	ctx context.Context //nolint:containedctx // The TUI's commands take no context.
@@ -46,9 +46,9 @@ func newPassphrasePrompt(
 	return &passphrasePrompt{ctx: ctx, keep: keep, in: os.Stdin, out: os.Stderr}
 }
 
-// Run asks for the passphrase until the file opens, a failure other than the passphrase's
-// ends the prompt, the prompt's context ends, or the attempts run out. Each failure of the
-// passphrase is named on the terminal before the next attempt.
+// Run asks for the passphrase until the file opens or the attempts run out. A failure other than
+// the passphrase's ends the prompt, and so does the end of the prompt's context. Each failure of
+// the passphrase is named on the terminal before the next attempt.
 //
 // Returns:
 //   - error: the last failure, the context's end, or nil once the file opened.

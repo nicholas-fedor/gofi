@@ -67,8 +67,8 @@ func TestAlbumsSource(t *testing.T) {
 	assert.Nil(t, none.albumsSource())
 }
 
-// TestAlbumsKey covers the keys of the Albums tab that the glue takes before the view: the sort
-// menu key opens the sort menu, and esc leaves an artist's albums, or does nothing on every album.
+// TestAlbumsKey covers the keys of the Albums tab that the glue takes before the view. The sort
+// menu key opens the sort menu. esc leaves an artist's albums, or does nothing on every album.
 func TestAlbumsKey(t *testing.T) {
 	t.Parallel()
 
@@ -85,8 +85,9 @@ func TestAlbumsKey(t *testing.T) {
 	assert.Empty(t, m.view.albums.Artist().Ref, "esc leaves the artist's albums")
 }
 
-// TestAlbumsMsg covers the Albums view's request to open an album's detail, which opens it on the
-// active source, and drops it while there is none, and the messages that are not the view's.
+// TestAlbumsMsg covers the Albums view's request to open an album's detail. The request opens it on
+// the active source and is dropped while there is none. The test also covers the messages that are
+// not the view's.
 func TestAlbumsMsg(t *testing.T) {
 	t.Parallel()
 
@@ -199,10 +200,15 @@ func TestAlbumsPointer(t *testing.T) {
 	assert.False(t, ok)
 }
 
-// TestAlbumGridInModel covers the grid in the model: each window size fits it to the main
-// panel, v shows it, the arrows move between its cards rather than seek, enter opens the album
-// under the cursor as the list does, the album detail keeps v from the grid, a tab key closes
-// the detail back to the grid, shift and an arrow still seek, and v goes back to the list.
+// TestAlbumGridInModel covers the grid in the model:
+//   - each window size fits it to the main panel.
+//   - v shows it.
+//   - the arrows move between its cards rather than seek.
+//   - enter opens the album under the cursor as the list does.
+//   - the album detail keeps v from the grid.
+//   - a tab key closes the detail back to the grid.
+//   - shift and an arrow still seek.
+//   - v goes back to the list.
 func TestAlbumGridInModel(t *testing.T) {
 	t.Parallel()
 
@@ -254,8 +260,8 @@ func TestAlbumGridInModel(t *testing.T) {
 	assert.Equal(t, 1, m.view.albums.Cursor(), "the list keeps the grid's album")
 }
 
-// TestGridCardZones covers the cards of the Albums grid at both layouts: a click selects a card,
-// a double-click opens its album, and the wheel moves a card row.
+// TestGridCardZones covers the cards of the Albums grid at both layouts. A click selects a card,
+// and a double-click opens its album. The wheel moves a card row.
 func TestGridCardZones(t *testing.T) {
 	t.Parallel()
 

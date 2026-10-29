@@ -12,8 +12,8 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// landOpen runs what a YouTube dialog starts as it opens, the check of yt-dlp and the search for
-// the browsers, and hands the dialog their outcomes, which it must take.
+// landOpen runs what a YouTube dialog starts as it opens: the check of yt-dlp and the search for
+// the browsers. It hands the dialog their outcomes, which it must take.
 //
 // Parameters:
 //   - t: the test.

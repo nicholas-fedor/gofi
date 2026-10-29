@@ -29,8 +29,10 @@ func TestImportStatus(t *testing.T) {
 		importStatus(stations.ErrNoEntries))
 }
 
-// TestReadCmdFails covers a read the editor fails keeping the dialog on the File field with
-// the reason, Import before a read reading the playlist, and a read in flight not started twice.
+// TestReadCmdFails covers the reads that go wrong or start early:
+//   - a read the editor fails keeps the dialog on the File field with the reason.
+//   - Import before a read reads the playlist.
+//   - a read in flight is not started twice.
 func TestReadCmdFails(t *testing.T) {
 	t.Parallel()
 
@@ -56,9 +58,11 @@ func TestReadCmdFails(t *testing.T) {
 	assert.False(t, ok)
 }
 
-// TestReadCmd covers reading the playlist the File field names: the path as typed, the
-// stations listed with the ones the Radio view lists marked and unchecked, the status line
-// counting them, and the focus moving to the stations.
+// TestReadCmd covers reading the playlist the File field names:
+//   - the path is read as typed.
+//   - the stations are listed, with the ones the Radio view lists marked and unchecked.
+//   - the status line counts them.
+//   - the focus moves to the stations.
 func TestReadCmd(t *testing.T) {
 	t.Parallel()
 
@@ -75,8 +79,8 @@ func TestReadCmd(t *testing.T) {
 	}
 }
 
-// TestImportCmd covers enter on the stations importing the checked ones, the dialog closing
-// once they are added, and the outcome of an older import being dropped.
+// TestImportCmd covers enter on the stations importing the checked ones. The dialog closes once
+// they are added. The outcome of an older import is dropped.
 func TestImportCmd(t *testing.T) {
 	t.Parallel()
 
@@ -107,8 +111,8 @@ func TestImportCmd(t *testing.T) {
 	assert.Equal(t, "SomaFM · Secret Agent", editor.Imported[0][0].Name)
 }
 
-// TestImportCmdFails covers an empty path, an import with nothing checked, and an import the
-// editor refuses, which keeps the dialog open with the reason.
+// TestImportCmdFails covers an empty path and an import with nothing checked. It also covers an
+// import the editor refuses, which keeps the dialog open with the reason.
 func TestImportCmdFails(t *testing.T) {
 	t.Parallel()
 

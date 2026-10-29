@@ -55,11 +55,10 @@ func focusOrder(width, height int) []panelFocus {
 	}
 }
 
-// focusKey handles the keys of panel focus in the full layout: tab and shift+tab move the focus
-// to the next and the previous panel, and the sidebar and the Up next panel take their list keys
-// while they have focus. The keys they leave go on to the open view and the global keys. An open
-// menu or the remove dialog takes every key instead, and the other layouts have no panel to move
-// the focus to.
+// focusKey handles the keys of panel focus in the full layout. tab and shift+tab move the focus to
+// the next and the previous panel. The sidebar and the Up next panel take their list keys while
+// they have focus. The keys they leave go on to the open view and the global keys. An open menu or
+// the remove dialog takes every key instead. The other layouts have no panel to move the focus to.
 //
 // Parameters:
 //   - key: the key press.
@@ -115,9 +114,9 @@ func (m *Model) moveFocus(step int) {
 	}
 }
 
-// keepFocus gives the focus back to the main panel when the panel that has it no longer shows,
-// and while the Search view, a menu or a dialog takes the keys over the main panel, so the panel
-// that takes the keys is the one in the focus colors.
+// keepFocus gives the focus back to the main panel when the panel that has it stops showing. It
+// does the same while the Search view, a menu or a dialog takes the keys over the main panel. That
+// way the panel that takes the keys is the one in the focus colors.
 func (m *Model) keepFocus() {
 	vw := &m.view
 	over := vw.search.Showing() || vw.menuOpen() || vw.dialog != nil || vw.welcome != nil || vw.sources.Removing()
@@ -127,9 +126,11 @@ func (m *Model) keepFocus() {
 	}
 }
 
-// sidebarKey handles a key press while the sidebar has focus: the list keys move its cursor, and
-// enter acts on the row under it as a click on the row does, opening a view or Settings, making
-// a source active, or opening the add source menu.
+// sidebarKey handles a key press while the sidebar has focus. The list keys move its cursor. enter
+// acts on the row under it as a click on the row does:
+//   - it opens a view or Settings.
+//   - it makes a source active.
+//   - it opens the add source menu.
 //
 // Parameters:
 //   - key: the key press.
@@ -152,8 +153,8 @@ func (m *Model) sidebarKey(key string) (tea.Cmd, bool) {
 	}
 }
 
-// upNextPanelKey handles a key press while the Up next panel has focus, as the Queue view does:
-// enter plays the entry under the cursor, x removes it, the list keys move the cursor and the
+// upNextPanelKey handles a key press while the Up next panel has focus, as the Queue view does.
+// enter plays the entry under the cursor, and x removes it. The list keys move the cursor, and the
 // panel scrolls to show it.
 //
 // Parameters:

@@ -16,8 +16,9 @@ import (
 // Action is what the caller does with the tracks of an album or a playlist a search found.
 type Action int
 
-// AlbumAskMsg asks the caller to load the tracks of an album a search found from the album's own
-// source, which need not be the active one, and play them or add them to the queue.
+// AlbumAskMsg asks the caller to load the tracks of an album a search found and play them or add
+// them to the queue. The tracks load from the album's own source, which need not be the active
+// one.
 type AlbumAskMsg struct {
 	// Album is the album, whose Source and Ref load its tracks.
 	Album media.Album
@@ -25,9 +26,9 @@ type AlbumAskMsg struct {
 	Action Action
 }
 
-// PlaylistAskMsg asks the caller to load the tracks or videos of a playlist a search found from
-// the playlist's own source, which need not be the active one, and play them or add them to the
-// queue.
+// PlaylistAskMsg asks the caller to load the tracks or videos of a playlist a search found and
+// play them or add them to the queue. They load from the playlist's own source, which need not be
+// the active one.
 type PlaylistAskMsg struct {
 	// Playlist is the playlist, whose Source and Ref load its tracks.
 	Playlist media.Playlist
@@ -86,10 +87,10 @@ func (s *State) Update(msg tea.Msg) (tea.Cmd, bool) {
 }
 
 // land takes in one source's answer to the search. An answer to the current query sets the
-// source's status in the lineup, as a page of albums does, and its failure is logged. A
-// canceled search says nothing about the source, and neither does one that ran out of time: a
-// slow source may still be up, so a timeout is logged and the status stays as it was. Answers to
-// an older query are dropped.
+// source's status in the lineup, as a page of albums does. Its failure is logged. A canceled
+// search says nothing about the source, and neither does one that ran out of time. A slow source
+// may still be up, so a timeout is logged and the status stays as it was. Answers to an older
+// query are dropped.
 //
 // Parameters:
 //   - msg: the answer.

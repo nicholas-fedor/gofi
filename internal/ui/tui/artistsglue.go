@@ -24,8 +24,8 @@ var (
 	_ artists.Favorites = (*marks.Marks)(nil)
 )
 
-// newArtistsView returns the Artists view of a model: it lists the model's sources, orders one
-// artist's albums as the Albums tab's sort menu does, and drives the model's controller.
+// newArtistsView returns the Artists view of a model. It lists the model's sources and orders one
+// artist's albums as the Albums tab's sort menu does. It drives the model's controller.
 //
 // Parameters:
 //   - model: the model.

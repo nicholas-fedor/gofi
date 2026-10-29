@@ -29,9 +29,11 @@ func titleRow(album *media.Album) table.Row {
 	}
 }
 
-// TestRows covers the rows of a listing of albums: the loading row while nothing has loaded,
-// each loaded album as the builder makes it with the row after the last one where the end
-// shows, and the empty row of a listing that holds nothing.
+// TestRows covers the rows of a listing of albums:
+//   - the loading row while nothing has loaded.
+//   - each loaded album as the builder makes it, with the row after the last one where the end
+//     shows.
+//   - the empty row of a listing that holds nothing.
 func TestRows(t *testing.T) {
 	t.Parallel()
 

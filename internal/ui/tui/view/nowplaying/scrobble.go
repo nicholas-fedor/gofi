@@ -41,10 +41,11 @@ const (
 	scrobbleGap = 2
 )
 
-// scrobbleMarks returns the services the Scrobble row shows, in the board's order: Last.fm,
-// then ListenBrainz, each when the scrobbler reports it linked and on. Each shows how the
-// current play stands with it when the report is of the play on now, the same queue entry and
-// on a live stream the same title. Otherwise the scrobbler has said nothing of the play yet.
+// scrobbleMarks returns the services the Scrobble row shows in the board's order: Last.fm, then
+// ListenBrainz. Each shows while the scrobbler reports it linked and on. Each shows how the
+// current play stands with it when the report is of the play on now. That is the same queue
+// entry, and on a live stream the same title too. Otherwise the scrobbler has said nothing of
+// the play yet.
 //
 // Parameters:
 //   - report: the scrobbler's latest report.
@@ -76,13 +77,14 @@ func scrobbleMarks(report *scrobble.Report, st *playback.State, name func(servic
 	return marks
 }
 
-// scrobbleLook returns how the Scrobble row marks how a play stands with a service, with the
-// marks the Sources view and the flow dialogs give the same states: the dim dot of a server not
-// checked yet for a play that has not counted, or that the service does not take, the half
-// circle in the accent of a call in flight for a play that goes out now, the check in the
-// success color for a play the service recorded, as the board shows it, the triangle in the
-// warning color for a play that waits after a failed submission, and the cross in the error
-// color for a play the service refused for good.
+// scrobbleLook returns how the Scrobble row marks how a play stands with a service. It uses the
+// marks the Sources view and the flow dialogs give the same states:
+//   - the dim dot of a server not checked yet for a play that has not counted, or that the
+//     service does not take.
+//   - the half circle in the accent of a call in flight for a play that goes out now.
+//   - the check in the success color for a play the service recorded, as the board shows it.
+//   - the triangle in the warning color for a play that waits after a failed submission.
+//   - the cross in the error color for a play the service refused for good.
 //
 // Parameters:
 //   - play: how the play stands.
@@ -105,9 +107,9 @@ func scrobbleLook(play scrobble.PlayState) markLook {
 	}
 }
 
-// drawScrobble draws the Scrobble row on a row of the panel: its label dim, then each
-// service's mark in its color with the service's name muted after it, as far as the panel
-// reaches. A row with no service draws nothing.
+// drawScrobble draws the Scrobble row on a row of the panel, as far as the panel reaches. Its
+// label is dim. Each service's mark follows in its color, with the service's name muted after
+// it. A row with no service draws nothing.
 //
 // Parameters:
 //   - cv: the canvas to draw on.

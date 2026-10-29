@@ -69,8 +69,8 @@ func TrackStyles(data *table.Row, pal *style.Palette) table.Styles {
 
 // TrackTable lays out the track columns: the playing marker at the left edge, the track number
 // right-aligned after it, the title, and the length ending one cell before the border. The number
-// column widens for numbers longer than numberWidth, such as 1-01 on an album of several discs,
-// and then starts a cell further right, so a cell always parts the marker from the number, as the
+// column widens for numbers longer than 3 cells, such as 1-01 on an album of several discs. It
+// then starts a cell further right, so a cell always parts the marker from the number, as the
 // two-disc album board shows. The title moves right with the number's end.
 //
 // Parameters:
@@ -106,9 +106,9 @@ func TrackTable(area *layout.Rect, numbers []string) table.Table {
 	}
 }
 
-// drawTracks draws the header, the rule and the visible tracks. While the tracks load, or after
-// they failed to, one row says so, and so does a list that loaded empty when the page names its
-// row. A click on a track selects it, and a double-click plays from it.
+// drawTracks draws the header, the rule and the visible tracks. While the tracks load or after
+// they failed to, one row says so. So does a list that loaded empty when the page names its row.
+// A click on a track selects it, and a double-click plays from it.
 //
 // Parameters:
 //   - cv: the canvas to draw on.

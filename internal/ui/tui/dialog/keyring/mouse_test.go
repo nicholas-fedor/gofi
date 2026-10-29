@@ -10,8 +10,10 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestDialogClick covers a click on a choice picking it without closing the dialog, a click on
-// Continue carrying out the choice, and a click past the controls doing nothing.
+// TestDialogClick covers three clicks:
+//   - a click on a choice picks it without closing the dialog.
+//   - a click on Continue carries out the choice.
+//   - a click past the controls does nothing.
 func TestDialogClick(t *testing.T) {
 	t.Parallel()
 

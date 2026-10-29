@@ -109,10 +109,12 @@ func channelLabels() []string {
 	return []string{"R", "G", "B"}
 }
 
-// Draw draws the editor in the middle of area: the Name field and the appearance choice, the
-// 20 tokens in two columns of ten with their swatches and colors, the token under the cursor
-// with its hex field and its R, G and B steppers, the contrast check with the pairs below the
-// policy, and the key line with Cancel and Save.
+// Draw draws the editor in the middle of area:
+//   - the Name field and the appearance choice.
+//   - the 20 tokens in two columns of ten, with their swatches and colors.
+//   - the token under the cursor, with its hex field and its R, G and B steppers.
+//   - the contrast check, with the pairs below the policy.
+//   - the key line, with Cancel and Save.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -170,9 +172,11 @@ func (d *Dialog) DrawOver(cv *canvas.Canvas, _, box *layout.Rect, pal *style.Pal
 	}
 }
 
-// Gaps returns the editor's blank rows in the order a short window leaves them out: the one
-// above the key line, the one below the top border, the one below the token list, and the one
-// below the key line.
+// Gaps returns the editor's blank rows in the order a short window leaves them out:
+//   - the one above the key line.
+//   - the one below the top border.
+//   - the one below the token list.
+//   - the one below the key line.
 //
 // Returns:
 //   - []int: the rows, counted from the top border.
@@ -180,8 +184,8 @@ func (d *Dialog) Gaps() []int {
 	return []int{editorBlankAboveKeys, 1, editorBlankBelowList, editorBlankBelowKeys}
 }
 
-// drawNameRow draws the Name field at the left and the appearance choice at the right, the
-// chosen appearance on the accent, underlined while the choice has focus.
+// drawNameRow draws the Name field at the left and the appearance choice at the right. The
+// chosen appearance is on the accent, underlined while the choice has focus.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -227,10 +231,10 @@ func (d *Dialog) drawNameRow(cv *canvas.Canvas, inside *layout.Rect, pal *style.
 	cv.Text(cols[0]-editorModeGap-canvas.Width(form.AppearanceCopy), row, form.AppearanceCopy, label, -1)
 }
 
-// drawToken draws one token row: its swatch, its name, its color, and a mark in the error color
-// when it is drawn in a pair below the contrast policy. The cursor row takes the selection
-// colors while the list has focus, and the alternate surface with its name in bold while
-// another control has it. A click on a row moves the cursor to it.
+// drawToken draws one token row: its swatch, its name and its color. A token drawn in a pair
+// below the contrast policy gets a mark in the error color. The cursor row takes the selection
+// colors while the list has focus. While another control has focus, the cursor row takes the
+// alternate surface with its name in bold. A click on a row moves the cursor to it.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -329,10 +333,10 @@ func (d *Dialog) drawDetail(cv *canvas.Canvas, inside *layout.Rect, pal *style.P
 	}
 }
 
-// drawChannel draws a stepper of a color channel in the Settings view's stepper style: its value
-// between the arrows that step it, on the alternate surface, the value underlined while the
-// stepper has focus. A click on an arrow steps the channel, and a click on the value focuses
-// the stepper.
+// drawChannel draws a stepper of a color channel in the Settings view's stepper style. Its value
+// shows between the arrows that step it, on the alternate surface. The value is underlined
+// while the stepper has focus. A click on an arrow steps the channel, and a click on the value
+// focuses the stepper.
 //
 // Parameters:
 //   - cv: the canvas to draw on.

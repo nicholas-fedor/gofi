@@ -23,8 +23,8 @@ type keyColumn struct {
 type spacing struct {
 	// columns is how many columns the groups fill.
 	columns int
-	// keys is how far the descriptions start from the keys, or 0 to start them keyGap cells
-	// after the widest key.
+	// keys is how far the descriptions start from the keys, or 0 to start them 2 cells after
+	// the widest key.
 	keys int
 	// gap is the space between columns.
 	gap int
@@ -78,8 +78,8 @@ const (
 )
 
 // fit fits the help overlay to an area. It takes the first spacing whose columns fit the
-// area's width, wraps the footer to the box, and centers the box in the area. A box still wider
-// or taller than the area is cut to it.
+// area's width. It wraps the footer to the box and centers the box in the area. A box still
+// wider or taller than the area is cut to it.
 //
 // Parameters:
 //   - area: where to center the overlay.
@@ -134,10 +134,11 @@ func fitColumns(groups []Group, width int) ([]keyColumn, int) {
 	return columnsOf(groups, &narrowest), narrowest.gap
 }
 
-// spacingsFor returns the ways to lay out the columns, from the roomiest: the board's spacing
-// with a column per group, then packed columns, from one per group down to one, each count of
-// columns with the packed gap first and then with the tight gap, so the compact layout's 78 cells
-// keep a column per group.
+// spacingsFor returns the ways to lay out the columns, from the roomiest:
+//   - the board's spacing, with a column per group.
+//   - packed columns, from one per group down to one. Each count of columns comes first with
+//     the packed gap and then with the tight gap, so the compact layout's 78 cells keep a column
+//     per group.
 //
 // Parameters:
 //   - count: how many groups there are.
@@ -161,7 +162,7 @@ func spacingsFor(count int) []spacing {
 }
 
 // columnsOf spreads the groups over the spacing's columns in order, filling the left columns
-// first, and sizes each column.
+// first. Then it sizes each column.
 //
 // Parameters:
 //   - groups: the groups of keys.

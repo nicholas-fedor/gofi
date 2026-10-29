@@ -14,8 +14,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
-// board returns the Import theme dialog as its board shows it: the file named, read,
-// and the field in focus.
+// board returns the Import theme dialog as its board shows it. The file is named and read, and
+// the field has focus.
 func board(t *testing.T) *Dialog {
 	t.Helper()
 
@@ -33,8 +33,10 @@ func deps(t *testing.T, keeper Keeper) Deps {
 	return Deps{Keeper: keeper, Run: designtest.Run(t)}
 }
 
-// TestDialogKey covers esc and Cancel closing the dialog, keys that edit nothing while a
-// button has focus, a paste there, and messages that are not the dialog's.
+// TestDialogKey covers the dialog's other input:
+//   - esc and Cancel close the dialog.
+//   - keys edit nothing while a button has focus, and nor does a paste there.
+//   - messages that are not the dialog's are left alone.
 func TestDialogKey(t *testing.T) {
 	t.Parallel()
 

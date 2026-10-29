@@ -38,11 +38,11 @@ func (m *Model) loadArt() tea.Cmd {
 	})
 }
 
-// wantedArt returns the art tiles the frame shows, as render draws them: in the full layout, the
-// current entry's cover in the Now playing panel, and in the main panel the cover of the Now
-// playing view, of the album or playlist detail, or of every card the Albums or Playlists grid
-// shows. The compact
-// and mini layouts draw no cover.
+// wantedArt returns the art tiles the frame shows, as render draws them. In the full layout, those
+// are the current entry's cover in the Now playing panel and the covers of the main panel. The main
+// panel shows the cover of the Now playing view or of the album or playlist detail. It also shows
+// the cover of every card the Albums or Playlists grid shows. The compact and mini layouts draw no
+// cover.
 //
 // Returns:
 //   - []artwork.Want: the tiles, in no particular order.
@@ -159,8 +159,10 @@ func (m *Model) artMsg(msg tea.Msg) (tea.Cmd, bool) {
 	return m.view.artwork.Take(msg)
 }
 
-// graphicsMsg handles what finds how the terminal draws covers, as [artwork.Artwork.Probe]
-// does, the ui.cover_art setting after a change, and the paint of the frame's sixel images.
+// graphicsMsg handles the messages that set up how covers are drawn:
+//   - what finds how the terminal draws covers, as [artwork.Artwork.Probe] does.
+//   - the ui.cover_art setting after a change.
+//   - the paint of the frame's sixel images.
 //
 // Parameters:
 //   - msg: the message.

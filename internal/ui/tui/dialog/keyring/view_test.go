@@ -36,9 +36,9 @@ func drawnKeyring(t *testing.T, d *Dialog[string]) (*canvas.Canvas, []string) {
 	return cv, strings.Split(cv.Plain(), "\n")
 }
 
-// TestDialogDraw covers the dialog as its board shows it: the status line, the choices with the
-// one picked on the selection fill and the others' notes dimmed, and the buttons, and the
-// choice moving the fill.
+// TestDialogDraw covers the dialog as its board shows it, with the status line, the choices and
+// the buttons. The choice picked is on the selection fill, and the others' notes are dimmed.
+// Picking another choice moves the fill.
 func TestDialogDraw(t *testing.T) {
 	t.Parallel()
 
@@ -70,9 +70,13 @@ func TestDialogDraw(t *testing.T) {
 	assert.Equal(t, pal.Style(theme.TextDim, theme.Surface, false), cv.StyleAt(33, 12))
 }
 
-// TestDialogGaps covers the dialog's blank rows: one of the two above the buttons, the one below
-// the top border, the one after the line that asks to choose, the other above the buttons, the
-// ones between the choices, and the one below the buttons.
+// TestDialogGaps covers the dialog's blank rows, in this order:
+//   - one of the two above the buttons.
+//   - the one below the top border.
+//   - the one after the line that asks to choose.
+//   - the other above the buttons.
+//   - the ones between the choices.
+//   - the one below the buttons.
 func TestDialogGaps(t *testing.T) {
 	t.Parallel()
 

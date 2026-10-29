@@ -24,8 +24,8 @@ import (
 // titles, where the board marks the favorites.
 const searchMarkCol = 25
 
-// favSearchRig returns the lists rig with the search for boards landed, the local files finding
-// the Search board's artist, albums and tracks, and the results in focus on the artist.
+// favSearchRig returns the lists rig with the search for boards landed. The local files find the
+// Search board's artist, albums and tracks. The results are in focus on the artist.
 //
 // Parameters:
 //   - t: the test.
@@ -80,9 +80,9 @@ func searchMark(t *testing.T, m *Model, title string) string {
 	return ""
 }
 
-// TestSearchFavorite covers the favorite key in the Search view's results: on the artist, which
-// marks the artist with no mark in the results, on an album and on a track, which marks them in
-// their gutter, and again, which unmarks the track.
+// TestSearchFavorite covers the favorite key in the Search view's results. On the artist, it marks
+// the artist with no mark in the results. On an album and on a track, it marks them in their
+// gutter. Pressed again, it unmarks the track.
 func TestSearchFavorite(t *testing.T) {
 	t.Parallel()
 
@@ -139,9 +139,9 @@ func TestSearchFavoriteTyping(t *testing.T) {
 	assert.Empty(t, toastTitles(r.m))
 }
 
-// TestSearchAddTo covers the add to playlist key in the Search view's results: the artist opens
-// no menu, an album opens the menu with all its tracks, which takes the keys while it shows so
-// the results' cursor stays, and a track opens it with the track.
+// TestSearchAddTo covers the add to playlist key in the Search view's results. The artist opens no
+// menu. An album opens the menu with all its tracks. The menu takes the keys while it shows, so the
+// results' cursor stays. A track opens the menu with the track.
 func TestSearchAddTo(t *testing.T) {
 	t.Parallel()
 

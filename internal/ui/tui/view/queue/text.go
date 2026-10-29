@@ -29,7 +29,7 @@ const (
 )
 
 // countText describes the queue for the panel title, such as "18 tracks · 1 h 38 min". Live
-// entries, which have no length, are counted apart as stations and left out of the total, as in
+// entries have no length. They are counted apart as stations and left out of the total, as in
 // "3 tracks · 17 min · 1 station" or "1 station".
 //
 // Parameters:
@@ -109,8 +109,8 @@ func footerText(count, playing int) string {
 	return "played " + format.Thousands(played) + style.Separator + "up next " + format.Thousands(upNext)
 }
 
-// lengthText formats an entry's length for the Queue view: live for a live entry, nothing when
-// the length is unknown, and the length otherwise.
+// lengthText formats an entry's length for the Queue view. A live entry shows live. Any other
+// entry shows its length, or nothing when the length is unknown.
 //
 // Parameters:
 //   - item: the entry's item.

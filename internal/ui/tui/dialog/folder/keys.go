@@ -10,9 +10,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
-// Key handles a key press: tab, shift+tab and the up and down arrows move the focus, enter in
-// the field or on Add adds the folder, enter on Cancel and esc close the dialog, and every
-// other key edits the path.
+// Key handles a key press:
+//   - tab, shift+tab and the up and down arrows move the focus.
+//   - enter in the field or on Add adds the folder.
+//   - enter on Cancel and esc close the dialog.
+//   - every other key edits the path.
 //
 // Parameters:
 //   - key: the key press.

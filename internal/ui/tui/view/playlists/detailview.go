@@ -46,7 +46,7 @@ const (
 // Parameters:
 //   - cv: the canvas to draw on.
 //   - area: where the panel goes, including its border.
-//   - detail: the detail's state.
+//   - open: the detail's state.
 //   - st: the playback state, whose current item marks the track that plays from the playlist.
 //   - look: which tracks are favorites, and the playlist's thumbnail.
 //   - pal: the styles to draw with.
@@ -90,7 +90,7 @@ func drawDetail(
 // hours and minutes, or what Favorites or Recently played holds.
 //
 // Parameters:
-//   - detail: the detail's state.
+//   - open: the detail's state.
 //
 // Returns:
 //   - string: the known parts, joined by [albumdetail.MetaSeparator].
@@ -107,19 +107,19 @@ func meta(open *openPlaylist) string {
 	)
 }
 
-// trackTable lays out the columns of a playlist's detail: the number, the title and the length as
-// the album detail lays them out, and the track's artist between the title and the length,
-// channelWidth cells wide, or half the room between them in a narrower panel. The artist's column
+// trackTable lays out the columns of a playlist's detail. The number, the title and the length
+// are as the album detail lays them out. The track's artist goes between the title and the
+// length, 34 cells wide, or half the room between them in a narrower panel. The artist's column
 // reads Channel for a YouTube playlist, whose videos name their channels, and Artist for any
 // other. One of gofi's own playlists, Favorites and Recently played add a Source column between
-// the artist and the length, which names each row's source, taking its room from the artist.
-// Favorites and Recently played head the # column with nothing, since it shows each row's icon,
-// and Recently played says when each play started in place of the length.
+// the artist and the length. It names each row's source and takes its room from the artist.
+// Favorites and Recently played head the # column with nothing, since it shows each row's icon.
+// Recently played says when each play started in place of the length.
 //
 // Parameters:
 //   - area: the part of the panel the table takes.
 //   - numbers: the numbers the tracks show, in playlist order.
-//   - detail: the detail's state, whose playlist's source names the columns.
+//   - open: the detail's state, whose playlist's source names the columns.
 //
 // Returns:
 //   - table.Table: the columns, in the order of a row's cells, and the marker column, with no
@@ -170,7 +170,7 @@ func trackTable(area *layout.Rect, numbers []string, open *openPlaylist) table.T
 
 // detailRow returns the table row of a track of a playlist's detail, which shows its artist, or
 // its channel, before its length. A gofi playlist's entry shows the name of its source before its
-// length, and one that cannot play is dimmed, its source naming why. Another playlist's track
+// length. One that cannot play is dimmed, and its source names why. Another playlist's track
 // that does not play in full is dimmed, with why in place of its channel or artist: unavailable
 // for one its source found cannot play or blocks, and preview only for a SoundCloud track served
 // as a preview alone. A playlist's track shows the playing marker only while the current item was
@@ -178,7 +178,7 @@ func trackTable(area *layout.Rect, numbers []string, open *openPlaylist) table.T
 // them.
 //
 // Parameters:
-//   - detail: the detail's state.
+//   - open: the detail's state.
 //   - at: the track's place in the detail.
 //   - number: the number the track shows, such as 6 or 2-6.
 //   - playing: the current item, or the zero item.
@@ -217,7 +217,7 @@ func detailRow(open *openPlaylist, at int, number string, playing *playback.Item
 // play.
 //
 // Parameters:
-//   - detail: the detail's state.
+//   - open: the detail's state.
 //   - at: the row's place.
 //
 // Returns:
@@ -234,7 +234,7 @@ func detailOrigin(open *openPlaylist, at int) string {
 // bottom border.
 //
 // Parameters:
-//   - detail: the detail's state.
+//   - open: the detail's state.
 //   - visible: how many tracks fit in the panel.
 //
 // Returns:
@@ -249,10 +249,10 @@ func footer(open *openPlaylist, visible int) string {
 // loadingText returns the copy after the loading glyph while the detail's tracks load.
 //
 // Parameters:
-//   - detail: the detail's state.
+//   - open: the detail's state.
 //
 // Returns:
-//   - string: loadingVideosCopy for a YouTube playlist, or [table.LoadingTracks].
+//   - string: " loading videos" for a YouTube playlist, or [table.LoadingTracks].
 func loadingText(open *openPlaylist) string {
 	if accounts.PlaysVideos(open.album.Source) {
 		return loadingVideosCopy

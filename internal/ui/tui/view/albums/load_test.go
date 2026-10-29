@@ -23,7 +23,7 @@ import (
 const testGen = 1
 
 // pagerOf returns a pager that serves the pages of a listing of albums as a source with pages of
-// [paging.DefaultPageSize] albums does, failing the pages given.
+// [paging.DefaultPageSize] albums does. It fails the pages given.
 //
 // Parameters:
 //   - albums: the albums the listing holds.
@@ -43,8 +43,8 @@ func pagerOf(albums []media.Album, total int, failed ...int) list.Pager[media.Al
 	}
 }
 
-// listOf returns a list of albums of the local files under testGen that asks pager for its
-// pages, with nothing asked for yet.
+// listOf returns a list of albums of the local files in generation 1. It asks pager for its
+// pages, and nothing is asked for yet.
 //
 // Parameters:
 //   - pager: the pager.
@@ -127,7 +127,7 @@ func boardList(t *testing.T) *list.List[media.Album] {
 }
 
 // TestPager covers the pager asking the active source for one page at its offset, in the order in
-// use, and wrapping its failure.
+// use. It also covers the pager wrapping its failure.
 func TestPager(t *testing.T) {
 	t.Parallel()
 
@@ -148,8 +148,8 @@ func TestPager(t *testing.T) {
 }
 
 // TestLoad covers the pages around the cursor asked for under the lineup's generation, in the
-// order in use, for the list's rows or the grid's cards, and nothing once they are asked for or
-// while there is no source.
+// order in use. The pages cover the list's rows or the grid's cards. Nothing is asked once they
+// are asked for or while there is no source.
 func TestLoad(t *testing.T) {
 	t.Parallel()
 
@@ -212,9 +212,10 @@ func TestLoadFavorites(t *testing.T) {
 	assert.Equal(t, media.SortYear, files.Queries[0].Sort)
 }
 
-// TestLoadReadsOrder covers the order in use read at every ask: the order chosen for every album
-// while the active source offers it, recently added once a new listing of the source offers it no
-// more, and the chosen order again once the source offers it again.
+// TestLoadReadsOrder covers the order in use read at every ask:
+//   - the order chosen for every album while the active source offers it.
+//   - recently added once a new listing of the source offers it no more.
+//   - the chosen order again once the source offers it again.
 func TestLoadReadsOrder(t *testing.T) {
 	t.Parallel()
 

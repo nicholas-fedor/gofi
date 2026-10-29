@@ -44,10 +44,10 @@ func listingTracks(t *testing.T, key string, n, total int) *designtest.TracksBro
 	}
 }
 
-// newGlueTracks returns a Tracks view as the model makes it, with rows visible rows over a source
-// set of srcs of its own, with the first active. Favorites only lists liked, or nothing when it
-// is nil. A controller mock with no expectations drives it. The view has not been opened, so it
-// lists nothing yet.
+// newGlueTracks returns a Tracks view as the model makes it, with rows visible rows. It lists under
+// a source set of srcs of its own, with the first active. Favorites only lists liked, or nothing
+// when it is nil. A controller mock with no expectations drives it. The view has not been opened,
+// so it lists nothing yet.
 //
 // Parameters:
 //   - t: the test.
@@ -140,9 +140,9 @@ func landGlueTrackPages(t *testing.T, state *tracks.State, cmd tea.Cmd) {
 	}
 }
 
-// boardTrackView returns the Tracks view the 120x36 board shows: the local files, with the
-// board's first page landed, the total of 8,412 tracks and the cursor on Reckoner. The second
-// page the view asks for stays in flight.
+// boardTrackView returns the Tracks view the 120x36 board shows. It lists the local files with the
+// board's first page landed, a total of 8,412 tracks and the cursor on Reckoner. The second page
+// the view asks for stays in flight.
 //
 // Parameters:
 //   - t: the test.
@@ -177,9 +177,9 @@ func boardTrackView(t *testing.T) *tracks.State {
 	return state
 }
 
-// TestTracksMenus covers the pickers of the Tracks panel: the source and the order with their
-// names in a wide panel, without them in a narrow one, Favorites only in the order's place while
-// it is chosen, and none before the view lists a source.
+// TestTracksMenus covers the pickers of the Tracks panel. The source and the order show with their
+// names in a wide panel and without them in a narrow one. Favorites only takes the order's place
+// while it is chosen. No picker shows before the view lists a source.
 func TestTracksMenus(t *testing.T) {
 	t.Parallel()
 
@@ -224,9 +224,9 @@ func TestDrawTracksTab(t *testing.T) {
 		"the picker takes clicks")
 }
 
-// TestTracksInModel covers the Tracks view in the model: 3 opens it on the active source's first
-// page, the end key pages to the last track and enter plays it, the playback keys keep their
-// meaning there, and ] lists the next source from the top.
+// TestTracksInModel covers the Tracks view in the model. 3 opens it on the active source's first
+// page. The end key pages to the last track, and enter plays it. The playback keys keep their
+// meaning there. ] lists the next source from the top.
 func TestTracksInModel(t *testing.T) {
 	t.Parallel()
 
@@ -267,10 +267,9 @@ func TestTracksInModel(t *testing.T) {
 	assert.Contains(t, plainFrame(m), "╭─ Tracks 5")
 }
 
-// TestTracksAddAlbum covers A in the Tracks view: it adds the album of the track under the
-// cursor, loaded from the listed source with each item's place on the album, as A does on a
-// track in the Artists view, and the load sets the source's status. A track that names no album
-// adds nothing.
+// TestTracksAddAlbum covers A in the Tracks view. It adds the album of the track under the cursor,
+// as A does on a track in the Artists view. The album loads from the listed source with each item's
+// place on the album. The load sets the source's status. A track that names no album adds nothing.
 func TestTracksAddAlbum(t *testing.T) {
 	t.Parallel()
 
@@ -303,8 +302,8 @@ func TestTracksAddAlbum(t *testing.T) {
 	assert.Equal(t, source.StatusConnected, m.lineup.all()[0].Status)
 }
 
-// TestTrackRowZones covers the rows of the Tracks view: a click selects a track, the wheel moves
-// the cursor, and a double-click plays from the track.
+// TestTrackRowZones covers the rows of the Tracks view. A click selects a track, and the wheel
+// moves the cursor. A double-click plays from the track.
 func TestTrackRowZones(t *testing.T) {
 	t.Parallel()
 

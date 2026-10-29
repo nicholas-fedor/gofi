@@ -205,9 +205,9 @@ func TestSettingsListFocusLook(t *testing.T) {
 	assert.Equal(t, designtest.StyleCode(t, pal.Text), designtest.StyleAt(t, rows[19], "Appearance"))
 }
 
-// TestSettingsShortPanel covers a panel too short for every theme, such as the compact
-// layout's: the list shows the rows around the cursor, and the hint and the appearance choice
-// stay below it.
+// TestSettingsShortPanel covers a panel too short for every theme, such as the compact layout's.
+// The list shows the rows around the cursor, and the hint and the appearance choice stay below
+// it.
 func TestSettingsShortPanel(t *testing.T) {
 	t.Parallel()
 

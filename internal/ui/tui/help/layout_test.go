@@ -21,9 +21,12 @@ func boardArea() layout.Rect {
 	return layout.Rect{Col: 0, Row: 0, Width: 120, Height: 30}
 }
 
-// TestFit covers how the overlay fits its area: the board's spacing where it fits, packed
-// columns, packed columns a single cell apart, fewer columns, a box cut to a short or narrow area, and centering in an area that does
-// not start at the corner.
+// TestFit covers how the overlay fits its area:
+//   - the board's spacing where it fits.
+//   - packed columns, and packed columns a single cell apart.
+//   - fewer columns.
+//   - a box cut to a short or narrow area.
+//   - centering in an area that does not start at the corner.
 func TestFit(t *testing.T) {
 	t.Parallel()
 

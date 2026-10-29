@@ -15,8 +15,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 )
 
-// TestTextFieldEdits covers typing, pasting and deleting at the cursor, which the arrows,
-// home and end move, and the keys that change nothing.
+// TestTextFieldEdits covers typing, pasting and deleting at the cursor, which the arrows, home
+// and end move. It also covers the keys that change nothing.
 func TestTextFieldEdits(t *testing.T) {
 	t.Parallel()
 
@@ -52,9 +52,10 @@ func TestTextFieldEdits(t *testing.T) {
 	assert.False(t, field.Edit("f1", ""), "a key that types nothing changes nothing")
 }
 
-// TestMaskedField covers a password field: it shows a bullet for each character, split at the
-// cursor, hands its text over as a secret that formats redacted, and wipe overwrites the text it
-// held, including the array it outgrew.
+// TestMaskedField covers a password field:
+//   - it shows a bullet for each character, split at the cursor.
+//   - it hands its text over as a secret that formats redacted.
+//   - wipe overwrites the text it held, including the array it outgrew.
 func TestMaskedField(t *testing.T) {
 	t.Parallel()
 
@@ -81,9 +82,10 @@ func TestMaskedField(t *testing.T) {
 	assert.Equal(t, make([]rune, len(outgrown)), outgrown, "a larger array leaves the old one overwritten")
 }
 
-// TestDrawFields covers a field without focus showing the end of text too long for its fill,
-// and the field in focus showing the caret at its cursor with its line on the row below, and
-// the text that ends at the cursor when it is too long.
+// TestDrawFields covers how fields draw:
+//   - a field without focus shows the end of text too long for its fill.
+//   - the field in focus shows the caret at its cursor with its line on the row below.
+//   - the field in focus shows the text that ends at the cursor when it is too long.
 func TestDrawFields(t *testing.T) {
 	t.Parallel()
 
