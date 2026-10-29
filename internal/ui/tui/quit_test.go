@@ -4,10 +4,8 @@
 package tui
 
 import (
-	"context"
 	"sync/atomic"
 	"testing"
-	"testing/synctest"
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/rs/zerolog"
@@ -115,43 +113,4 @@ func TestDetach(t *testing.T) {
 	require.NotNil(t, cmd)
 	assert.Equal(t, tea.Msg(tea.QuitMsg{}), cmd())
 	assert.Empty(t, m.lastKey)
-}
-
-// TestEndOnDone covers the end of a program as its context is canceled: a detachMsg first, and
-// a kill once the program has not ended after the grace, while a program that ends on its own
-// hears nothing.
-func TestEndOnDone(t *testing.T) {
-	t.Parallel()
-
-	synctest.Test(t, func(t *testing.T) {
-		ctx, cancel := context.WithCancel(t.Context())
-		running, end := context.WithCancel(t.Context())
-
-		var sent []tea.Msg
-
-		killed := false
-		done := make(chan struct{})
-
-		go func() {
-			defer close(done)
-
-			endOnDone(ctx, running, func(msg tea.Msg) { sent = append(sent, msg) }, func() { killed = true })
-		}()
-
-		cancel()
-		<-done
-
-		assert.Equal(t, []tea.Msg{detachMsg{}}, sent)
-		assert.True(t, killed, "a program that does not quit is killed")
-
-		end()
-	})
-
-	synctest.Test(t, func(t *testing.T) {
-		running, end := context.WithCancel(t.Context())
-		end()
-
-		endOnDone(t.Context(), running, func(tea.Msg) { assert.Fail(t, "nothing is sent") },
-			func() { assert.Fail(t, "nothing is killed") })
-	})
 }

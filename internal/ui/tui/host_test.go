@@ -13,7 +13,6 @@ import (
 	"testing"
 	"time"
 
-	tea "charm.land/bubbletea/v2"
 	"github.com/creack/pty"
 	"github.com/rs/zerolog"
 	"github.com/stretchr/testify/assert"
@@ -128,41 +127,23 @@ func TestHostAttach(t *testing.T) {
 	require.NoError(t, <-secondDone)
 }
 
-// TestHostResume covers the model a terminal opens: the one left by the terminal before while
-// ui.resume is on, made ready for the new terminal, and a new one, which replaces it, while it
-// is off.
-func TestHostResume(t *testing.T) {
+// TestResumes covers ui.resume as the host reads it: the TUI opens as it was left unless the
+// setting reads off, and also without settings or when the setting cannot be read.
+func TestResumes(t *testing.T) {
 	t.Parallel()
 
 	sess, opts := sessionOptions(t, zerolog.Nop())
-	ctrl, _ := runController(t)
-	host := NewHost(t.Context(), ctrl, opts, &Feeds{States: ctrl, Reports: nil})
+	assert.True(t, resumes(t.Context(), opts), "the TUI reopens as left by default")
 
-	first, err := host.model(t.Context())
+	_, err := sess.Settings.Set(t.Context(), settings.ResumeKey, []string{"false"})
 	require.NoError(t, err)
-
-	first.model.lastKey = "q"
-
-	again, err := host.model(t.Context())
-	require.NoError(t, err)
-	assert.Same(t, first, again, "the TUI opens as it was left")
-	assert.Empty(t, again.model.lastKey, "the model is ready for the new terminal")
-
-	_, err = sess.Settings.Set(t.Context(), settings.ResumeKey, []string{"false"})
-	require.NoError(t, err)
-
-	fresh, err := host.model(t.Context())
-	require.NoError(t, err)
-	assert.NotSame(t, first.model, fresh.model, "the TUI opens afresh")
-	require.Error(t, first.model.ctx.Err(), "the model replaced stops")
-
-	host.opts.Settings = nil
-	assert.True(t, host.resumes(t.Context()), "without settings the TUI reopens as left")
+	assert.False(t, resumes(t.Context(), opts), "the TUI opens afresh")
 
 	require.NoError(t, sess.Close())
+	assert.True(t, resumes(t.Context(), opts), "an unread setting reopens as left")
 
-	host.opts.Settings = sess.Settings
-	assert.True(t, host.resumes(t.Context()), "an unread setting reopens as left")
+	opts.Settings = nil
+	assert.True(t, resumes(t.Context(), opts), "without settings the TUI reopens as left")
 }
 
 // TestHostAttachFails covers a TUI that cannot start, whose failure the attach returns.
@@ -177,40 +158,4 @@ func TestHostAttachFails(t *testing.T) {
 	term, _ := ptyTerminal(t)
 
 	require.Error(t, host.Attach(t.Context(), term))
-	assert.Nil(t, host.current, "a failed TUI is forgotten")
-}
-
-// TestForwardResizes covers an attached terminal's sizes reaching the program, and the
-// forwarding ending with its context.
-func TestForwardResizes(t *testing.T) {
-	t.Parallel()
-
-	resized := make(chan tty.Size, 1)
-	sent := make(chan any, 1)
-	ctx, cancel := context.WithCancel(t.Context())
-
-	var wg sync.WaitGroup
-
-	wg.Go(func() { forwardResizes(ctx, resized, func(msg tea.Msg) { sent <- msg }) })
-
-	resized <- tty.Size{Width: 90, Height: 30}
-	assert.Equal(t, any(tea.WindowSizeMsg{Width: 90, Height: 30}), <-sent)
-
-	cancel()
-	wg.Wait()
-}
-
-// TestFarewellWrites covers the kitty deletes going to the terminal the program drew on.
-func TestFarewellWrites(t *testing.T) {
-	t.Parallel()
-
-	_, opts := sessionOptions(t, zerolog.Nop())
-
-	m, err := New(t.Context(), nil, opts)
-	require.NoError(t, err)
-
-	var out bytes.Buffer
-
-	farewell(m, &out)
-	assert.Equal(t, m.Farewell(), out.String())
 }

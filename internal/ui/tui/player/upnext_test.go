@@ -39,8 +39,6 @@ func TestEntryLength(t *testing.T) {
 	assert.Equal(t, LiveLength, EntryLength(&playback.Item{Source: source.RadioKey}))
 	assert.Equal(t, "6:05", EntryLength(&playback.Item{Source: source.LocalKey, Duration: mmss(6, 5)}))
 	assert.Equal(t, "0:00", EntryLength(&playback.Item{Source: source.LocalKey}))
-	assert.True(t, IsLive(&playback.Item{Source: source.RadioKey}))
-	assert.False(t, IsLive(&playback.Item{Source: source.LocalKey}))
 }
 
 // TestDrawQueueArea covers the mini player's up next list over a divider labeled at both ends:

@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/player"
@@ -38,13 +39,13 @@ const (
 //   - string: the counts and total time, or "" when the queue is empty.
 func countText(entries []playback.Entry) string {
 	var (
-		total            time.Duration
-		tracks, stations int
+		total        time.Duration
+		tracks, live int
 	)
 
 	for i := range entries {
-		if player.IsLive(&entries[i].Item) {
-			stations++
+		if stations.IsStation(&entries[i].Item) {
+			live++
 
 			continue
 		}
@@ -60,8 +61,8 @@ func countText(entries []playback.Entry) string {
 		parts = append(parts, format.Count(tracks, trackNoun, tracksNoun)+style.Separator+totalText(total))
 	}
 
-	if stations > 0 {
-		parts = append(parts, format.Count(stations, stationNoun, stationsNoun))
+	if live > 0 {
+		parts = append(parts, format.Count(live, stationNoun, stationsNoun))
 	}
 
 	return strings.Join(parts, style.Separator)
@@ -118,7 +119,7 @@ func footerText(count, playing int) string {
 //   - string: player.LiveLength, "", or the length, such as "6:05".
 func lengthText(item *playback.Item) string {
 	switch {
-	case player.IsLive(item):
+	case stations.IsStation(item):
 		return player.LiveLength
 	case item.Duration <= 0:
 		return ""

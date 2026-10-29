@@ -5,9 +5,9 @@ package marks
 
 import (
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
+	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
@@ -48,18 +48,6 @@ func New() Marks {
 	return Marks{
 		known: nil, asked: nil, playing: playing{source: "", ref: "", gen: 0, asking: false, favorite: false}, gen: 0,
 	}
-}
-
-// Stream returns the key the marks keep the answer for a queued radio stream under: its stream
-// address in a station's place, which no station's ID takes, since an ID is digits alone.
-//
-// Parameters:
-//   - rawURL: the stream address, as the queue item holds it.
-//
-// Returns:
-//   - favorites.Key: the key.
-func Stream(rawURL string) favorites.Key {
-	return favorites.Key{Source: source.RadioKey, Ref: rawURL, Kind: favorites.KindStation}
 }
 
 // Album reports whether an album is a favorite, as last answered.
@@ -141,8 +129,8 @@ func (m *Marks) PlayingIs(item *playback.Item) bool {
 // Returns:
 //   - bool: whether it is.
 func (m *Marks) Queued(item *playback.Item) bool {
-	if item.Source == source.RadioKey {
-		return m.Is(Stream(item.Ref))
+	if stations.IsStation(item) {
+		return m.Is(favorites.StreamKey(item.Ref))
 	}
 
 	return m.Is(favorites.TrackKey(item.Source, item.Ref))

@@ -11,10 +11,22 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
 // errUnreachable stands in for a station that does not answer.
 var errUnreachable = errors.New("404 Not Found")
+
+// TestIsStation covers a station's item, which is a station, and a track, which is not.
+func TestIsStation(t *testing.T) {
+	t.Parallel()
+
+	station := Item("FIP", "https://fip.example/stream", "", 0)
+	track := playback.Item{Source: source.LocalKey, Ref: "/m/a.flac"}
+
+	assert.True(t, IsStation(&station))
+	assert.False(t, IsStation(&track))
+}
 
 // TestPlaysStream covers a queue item playing a station from its stream address, and the zero
 // item, which plays none.

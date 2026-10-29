@@ -4,7 +4,6 @@
 package tui
 
 import (
-	"context"
 	"time"
 
 	tea "charm.land/bubbletea/v2"
@@ -21,8 +20,6 @@ type detachMsg struct{}
 const (
 	// closeQuits is the ui.q value that makes q quit gofi.
 	closeQuits = "quit"
-	// detachGrace is how long a TUI has to quit on a detachMsg before its program is killed.
-	detachGrace = 2 * time.Second
 )
 
 // quitFilter decides, as the TUI quits, whether gofi serve stops with it. Run hands it to
@@ -94,33 +91,6 @@ func (m *Model) detach() tea.Cmd {
 	m.lastKey = ""
 
 	return tea.Quit
-}
-
-// endOnDone quits the program gracefully once ctx is canceled, and kills it when it has not
-// quit after detachGrace. It returns once the program has ended.
-//
-// Parameters:
-//   - ctx: the cancellation the program follows.
-//   - running: canceled once the program has ended.
-//   - send: hands a message to the program, such as [tea.Program.Send].
-//   - kill: kills the program.
-func endOnDone(ctx, running context.Context, send func(tea.Msg), kill func()) {
-	select {
-	case <-running.Done():
-		return
-	case <-ctx.Done():
-	}
-
-	send(detachMsg{})
-
-	timer := time.NewTimer(detachGrace)
-	defer timer.Stop()
-
-	select {
-	case <-running.Done():
-	case <-timer.C:
-		kill()
-	}
 }
 
 // reattach makes the model ready for another terminal: the covers and the sixel pictures forget

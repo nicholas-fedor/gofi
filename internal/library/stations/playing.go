@@ -10,6 +10,18 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
+// IsStation reports whether a queue item is a radio station's stream, as [Item] queues one,
+// which has no length and is marked by its station.
+//
+// Parameters:
+//   - item: the item.
+//
+// Returns:
+//   - bool: whether the item comes from internet radio.
+func IsStation(item *playback.Item) bool {
+	return item.Source == source.RadioKey
+}
+
 // PlaysStream reports whether a queue item plays a station from its stream address, as [Item]
 // queues one. The zero item plays no station.
 //
@@ -34,7 +46,7 @@ func PlaysStream(item *playback.Item, rawURL string) bool {
 // Returns:
 //   - bool: whether the item plays the station.
 func PlaysNamed(item *playback.Item, name string) bool {
-	return item.Source == source.RadioKey && item.Title == name
+	return IsStation(item) && item.Title == name
 }
 
 // Failed returns the stations a playback snapshot's error names as failing to open or play.

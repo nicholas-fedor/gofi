@@ -1,0 +1,67 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package playback
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+
+	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/audio/decode"
+	"github.com/nicholas-fedor/gofi/internal/audio/output"
+	"github.com/nicholas-fedor/gofi/internal/media"
+)
+
+// TestDescribe covers the trouble each failure is: none for the failures the user causes or
+// sees, or that a closing controller leaves, the audio device's and a missing ffmpeg's, and any
+// other, with the first entry that would not play when the failure names one.
+func TestDescribe(t *testing.T) {
+	t.Parallel()
+
+	refused := errors.New("refused")
+	first := &PlayError{Err: refused, Op: "open", Title: "Dead Air", ID: 3}
+
+	// tests lists each failure with its trouble and the entry it names.
+	tests := []struct {
+		// name names the case.
+		name string
+		// err is the failure.
+		err error
+		// entry is the entry that would not play, or nil.
+		entry *PlayError
+		// want is the trouble.
+		want Trouble
+	}{
+		{name: "no failure", err: nil, entry: nil, want: TroubleNone},
+		{name: "nothing playing", err: fmt.Errorf("seek: %w", ErrNothingPlaying), entry: nil, want: TroubleNone},
+		{name: "not seekable", err: fmt.Errorf("seek: %w", media.ErrNotSeekable), entry: nil, want: TroubleNone},
+		{name: "not current", err: fmt.Errorf("seek: %w", audio.ErrNotCurrent), entry: nil, want: TroubleNone},
+		{name: "entry gone", err: fmt.Errorf("remove: %w", ErrNotFound), entry: nil, want: TroubleNone},
+		{name: "closed", err: fmt.Errorf("play: %w", ErrClosed), entry: nil, want: TroubleNone},
+		{name: "canceled", err: fmt.Errorf("play: %w", context.Canceled), entry: nil, want: TroubleNone},
+		{name: "device", err: fmt.Errorf("output: %w: busy", output.ErrDevice), entry: nil, want: TroubleDevice},
+		{name: "ffmpeg", err: fmt.Errorf("play: %w", decode.ErrNeedsFFmpeg), entry: nil, want: TroubleFFmpeg},
+		{name: "anything else", err: refused, entry: nil, want: TroubleOther},
+		{
+			name:  "entries that would not play",
+			err:   errors.Join(first, &PlayError{Err: refused, Op: "open", Title: "Groove Salad", ID: 4}),
+			entry: first, want: TroubleOther,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			trouble, entry := Describe(tt.err)
+
+			assert.Equal(t, tt.want, trouble)
+			assert.Same(t, tt.entry, entry)
+		})
+	}
+}

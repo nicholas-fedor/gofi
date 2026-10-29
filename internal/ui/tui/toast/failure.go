@@ -4,15 +4,8 @@
 package toast
 
 import (
-	"context"
-	"errors"
-
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/nicholas-fedor/gofi/internal/audio"
-	"github.com/nicholas-fedor/gofi/internal/audio/decode"
-	"github.com/nicholas-fedor/gofi/internal/audio/output"
-	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 )
@@ -88,12 +81,11 @@ func (s *Stack) FailBrief(err error, title string) tea.Cmd {
 	return s.show(Error, title, body, warningTimeout)
 }
 
-// Failure returns the title and the body of the toast for a failure. Failures the user caused or
-// can see without a toast get none: seeking with nothing playing or in a track that cannot seek,
-// a seek the next track overtook, a queue entry that went away before the call reached it, which
-// the next snapshot shows, a closing controller and a canceled request. An entry that would not
-// play is named after PlayTitle, as in Could not play Angel, from its queue item's title rather
-// than from the error's text, and the toast cuts it to fit.
+// Failure returns the title and the body of the toast for a failure, as [playback.Describe] tells
+// what kind of trouble it is: none for a failure that needs no word, the audio device's and a
+// missing ffmpeg's fixed copy, and the caller's title over a pointer to the log for the rest. An
+// entry that would not play is named after PlayTitle, as in Could not play Angel, from its queue
+// item's title rather than from the error's text, and the toast cuts it to fit.
 //
 // Parameters:
 //   - err: the failure.
@@ -106,18 +98,18 @@ func (s *Stack) FailBrief(err error, title string) tea.Cmd {
 //
 //nolint:nonamedreturns // Same-type returns need names.
 func Failure(err error, title string) (head, body string, ok bool) {
-	switch {
-	case err == nil, errors.Is(err, playback.ErrNothingPlaying), errors.Is(err, media.ErrNotSeekable),
-		errors.Is(err, audio.ErrNotCurrent), errors.Is(err, playback.ErrNotFound), errors.Is(err, playback.ErrClosed),
-		errors.Is(err, context.Canceled):
+	trouble, failed := playback.Describe(err)
+
+	switch trouble {
+	case playback.TroubleNone:
 		return "", "", false
-	case errors.Is(err, output.ErrDevice):
+	case playback.TroubleDevice:
 		return DeviceTitle, DeviceBody, true
-	case errors.Is(err, decode.ErrNeedsFFmpeg):
+	case playback.TroubleFFmpeg:
 		return FFmpegTitle, FFmpegBody, true
 	default:
-		if failure, named := errors.AsType[*playback.PlayError](err); named && title == PlayTitle {
-			title += " " + failure.Title
+		if failed != nil && title == PlayTitle {
+			title += " " + failed.Title
 		}
 
 		return title, LogBody, true

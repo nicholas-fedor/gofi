@@ -29,4 +29,6 @@ func TestKeys(t *testing.T) {
 	assert.Equal(t, new(FromAlbum(&album)).Key(), AlbumKey(&album))
 	assert.Equal(t, new(FromArtist(&artist)).Key(), ArtistKey(&artist))
 	assert.Equal(t, Key{Source: source.RadioKey, Ref: "12", Kind: KindStation}, StationKey(12))
+	assert.Equal(t, Key{Source: source.RadioKey, Ref: "https://fip.example/s", Kind: KindStation},
+		StreamKey("https://fip.example/s"))
 }

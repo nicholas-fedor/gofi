@@ -4,9 +4,9 @@
 package player
 
 import (
+	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/caption"
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
@@ -186,7 +186,7 @@ func liveBadgeStyle(pal *style.Palette) canvas.Style {
 //   - bool: whether a radio station is current.
 func Station(st *playback.State) (playback.Item, bool) {
 	item, ok := st.CurrentItem()
-	if !ok || item.Source != source.RadioKey {
+	if !ok || !stations.IsStation(&item) {
 		return playback.Item{}, false
 	}
 

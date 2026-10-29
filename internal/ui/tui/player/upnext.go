@@ -8,8 +8,8 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
@@ -165,7 +165,7 @@ func QueueSummary(entries []playback.Entry) string {
 	timed := 0
 
 	for i := range entries {
-		if !IsLive(&entries[i].Item) {
+		if !stations.IsStation(&entries[i].Item) {
 			timed++
 
 			total += entries[i].Item.Duration
@@ -193,20 +193,9 @@ func QueueSummary(entries []playback.Entry) string {
 // Returns:
 //   - string: LiveLength, or the length, such as "6:05".
 func EntryLength(item *playback.Item) string {
-	if IsLive(item) {
+	if stations.IsStation(item) {
 		return LiveLength
 	}
 
 	return format.Clock(item.Duration)
-}
-
-// IsLive reports whether an entry is a live stream, such as a radio station, which has no length.
-//
-// Parameters:
-//   - item: the entry's item.
-//
-// Returns:
-//   - bool: whether the item comes from internet radio.
-func IsLive(item *playback.Item) bool {
-	return item.Source == source.RadioKey
 }

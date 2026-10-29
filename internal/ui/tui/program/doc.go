@@ -1,0 +1,8 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// Package program runs a bubbletea model on a terminal: [Run] on gofi's own, and [Host] on each
+// terminal that attaches to gofi serve, one at a time. A model that opens again as it was left
+// runs in a new program on each terminal, and a router hands it the results of its commands that
+// land between terminals. The model itself says how it runs, as [Hosted] asks.
+package program

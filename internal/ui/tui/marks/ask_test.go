@@ -225,7 +225,7 @@ func TestAskStreams(t *testing.T) {
 	assert.Nil(t, marks.AskStreams(lib, urls, runNow(t)), "each stream is asked about once")
 
 	marks.Update(cmd())
-	assert.True(t, marks.Is(Stream("https://groove.example")))
-	assert.False(t, marks.Is(Stream("https://dublab.example")))
-	assert.False(t, marks.Is(Stream("https://dead.example")))
+	assert.True(t, marks.Is(favorites.StreamKey("https://groove.example")))
+	assert.False(t, marks.Is(favorites.StreamKey("https://dublab.example")))
+	assert.False(t, marks.Is(favorites.StreamKey("https://dead.example")))
 }

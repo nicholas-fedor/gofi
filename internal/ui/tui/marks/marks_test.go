@@ -33,7 +33,7 @@ func TestMarks(t *testing.T) {
 	marks.Set(favorites.AlbumKey(&album), true)
 	marks.Set(favorites.ArtistKey(&artist), true)
 	marks.Set(favorites.TrackKey(track.Source, track.Ref), true)
-	marks.Set(Stream(stream.Ref), true)
+	marks.Set(favorites.StreamKey(stream.Ref), true)
 
 	assert.True(t, marks.Album(&album))
 	assert.True(t, marks.Artist(&artist))
@@ -43,10 +43,6 @@ func TestMarks(t *testing.T) {
 
 	marks.Set(favorites.TrackKey(track.Source, track.Ref), false)
 	assert.False(t, marks.Track(&track))
-
-	assert.Equal(t, favorites.Key{
-		Source: source.RadioKey, Ref: "https://groove.example/stream", Kind: favorites.KindStation,
-	}, Stream("https://groove.example/stream"))
 }
 
 // TestPlaying covers the player's mark: none while nothing is current or the current item is no

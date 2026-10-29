@@ -233,7 +233,7 @@ func TestQueueMarksLoad(t *testing.T) {
 	drain(t, r.m, send(r.m, stateMsg(playback.State{
 		Queue: queue, Current: 1, Status: playback.StatusPlaying, Volume: 1,
 	})))
-	assert.False(t, r.m.view.marks.Is(marks.Stream(groove.URL)), "the queue is not asked about out of sight")
+	assert.False(t, r.m.view.marks.Is(favorites.StreamKey(groove.URL)), "the queue is not asked about out of sight")
 
 	r.key(t, tabQueue.key())
 

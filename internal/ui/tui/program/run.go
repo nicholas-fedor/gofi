@@ -1,0 +1,219 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package program
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"io"
+	"os"
+	"sync"
+	"time"
+
+	tea "charm.land/bubbletea/v2"
+
+	"github.com/nicholas-fedor/gofi/internal/tty"
+)
+
+// Program settings.
+const (
+	// optionCount is the most options a program takes: its context and filter, and an attached
+	// terminal's input, output, environment, size and signal handling.
+	optionCount = 7
+	// detachGrace is how long a program has to quit on its model's detach message before it is
+	// killed.
+	detachGrace = 2 * time.Second
+)
+
+// Run runs a model in a bubbletea program until it quits or ctx is canceled, which quits the
+// program as the model's detach message does. The program hears what the model follows from
+// outside it. It runs on gofi's own terminal, or on the terminal of a gofi that attached to gofi
+// serve, whose resizes it hears. On the way out it writes the model's farewell.
+//
+// Parameters:
+//   - ctx: cancellation for the program and what it follows.
+//   - model: the model.
+//   - term: the attached terminal, or nil for gofi's own.
+//
+// Returns:
+//   - error: nil for a clean quit, or the program's failure.
+func Run(ctx context.Context, model Hosted, term *tty.Terminal) error {
+	return runProgram(ctx, model, term, nil)
+}
+
+// runProgram runs the model as [Run] does. With a router, the model's commands and what the program
+// follows go through it, so what lands after the program ends reaches the next program that runs
+// the model, and the program first takes what landed while none ran.
+//
+// Parameters:
+//   - ctx: cancellation for the program and what it follows.
+//   - model: the model.
+//   - term: the attached terminal, or nil for gofi's own.
+//   - route: the router of a model that opens again as it was left, or nil.
+//
+// Returns:
+//   - error: nil for a clean quit, or the program's failure.
+func runProgram(ctx context.Context, model Hosted, term *tty.Terminal, route *router) error {
+	// The program quits gracefully when ctx is canceled, and is killed through its own context
+	// only when it does not.
+	running, kill := context.WithCancel(context.WithoutCancel(ctx))
+	defer kill()
+
+	options, out, resized := programOptions(running, model, term)
+
+	var program *tea.Program
+
+	if route != nil {
+		program = tea.NewProgram(routed{model: model, route: route}, options...)
+	} else {
+		program = tea.NewProgram(model, options...)
+	}
+
+	send, kept := program.Send, []tea.Msg(nil)
+	if route != nil {
+		send, kept = route.deliver, route.attach(program.Send)
+	}
+
+	ctx, cancel := context.WithCancel(ctx)
+
+	var wg sync.WaitGroup
+
+	wg.Go(func() { model.Follow(ctx, send) })
+	wg.Go(func() { forwardResizes(ctx, resized, program.Send) })
+	wg.Go(func() { endOnDone(ctx, running, program.Send, model.Detach(), kill) })
+	wg.Go(func() { sendAll(kept, program.Send) })
+
+	_, err := program.Run()
+
+	if route != nil {
+		route.detach()
+	}
+
+	kill()
+	cancel()
+	wg.Wait()
+	farewell(model, out)
+
+	return runError(err)
+}
+
+// programOptions returns the options of the program that runs the model: its context, the
+// model's filter and, on an attached terminal, that terminal with its environment and size.
+//
+// Parameters:
+//   - running: the program's context.
+//   - model: the model.
+//   - term: the attached terminal, or nil for gofi's own.
+//
+// Returns:
+//   - []tea.ProgramOption: the options.
+//   - [io.Writer]: the terminal the program draws on.
+//   - <-chan tty.Size: the attached terminal's sizes, or nil.
+//
+//nolint:nonamedreturns // The returns differ in type but read best named.
+func programOptions(
+	running context.Context, model Hosted, term *tty.Terminal,
+) (options []tea.ProgramOption, out io.Writer, resized <-chan tty.Size) {
+	options = make([]tea.ProgramOption, 0, optionCount)
+	options = append(options,
+		tea.WithContext(running),
+		tea.WithFilter(func(_ tea.Model, msg tea.Msg) tea.Msg { return model.Filter(msg) }),
+	)
+
+	if term == nil {
+		return options, os.Stdout, nil
+	}
+
+	options = append(options,
+		tea.WithInput(term.In), tea.WithOutput(term.Out), tea.WithEnvironment(term.Env),
+		tea.WithWindowSize(term.Size.Width, term.Size.Height), tea.WithoutSignalHandler(),
+	)
+
+	return options, term.Out, term.Resized
+}
+
+// sendAll hands msgs to the program in order, once it runs.
+//
+// Parameters:
+//   - msgs: the messages.
+//   - send: hands a message to the program, such as [tea.Program.Send].
+func sendAll(msgs []tea.Msg, send func(tea.Msg)) {
+	for _, msg := range msgs {
+		send(msg)
+	}
+}
+
+// farewell writes the model's farewell to the terminal the program drew on. The screen is the
+// shell's again by then.
+//
+// Parameters:
+//   - model: the model the program ran.
+//   - out: the terminal the program drew on.
+func farewell(model Hosted, out io.Writer) {
+	_, _ = io.WriteString(out, model.Farewell()) //nolint:errcheck // Nothing is left to report to.
+}
+
+// forwardResizes hands each size an attached terminal reports to the program until ctx is
+// canceled.
+//
+// Parameters:
+//   - ctx: cancellation for the forwarding.
+//   - resized: the sizes, or nil for gofi's own terminal, whose size the program follows itself.
+//   - send: hands a message to the program, such as [tea.Program.Send].
+func forwardResizes(ctx context.Context, resized <-chan tty.Size, send func(tea.Msg)) {
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case size := <-resized:
+			send(tea.WindowSizeMsg{Width: size.Width, Height: size.Height})
+		}
+	}
+}
+
+// endOnDone quits the program gracefully once ctx is canceled, by sending the model's detach
+// message, and kills it when it has not quit after 2 seconds. It returns once the program has
+// ended.
+//
+// Parameters:
+//   - ctx: the cancellation the program follows.
+//   - running: canceled once the program has ended.
+//   - send: hands a message to the program, such as [tea.Program.Send].
+//   - detach: the model's detach message.
+//   - kill: kills the program.
+func endOnDone(ctx, running context.Context, send func(tea.Msg), detach tea.Msg, kill func()) {
+	select {
+	case <-running.Done():
+		return
+	case <-ctx.Done():
+	}
+
+	send(detach)
+
+	timer := time.NewTimer(detachGrace)
+	defer timer.Stop()
+
+	select {
+	case <-running.Done():
+	case <-timer.C:
+		kill()
+	}
+}
+
+// runError turns the program's exit error into the run's result. A killed program is the normal
+// quit path, unless bubbletea killed it after recovering from a panic, which fails the run.
+//
+// Parameters:
+//   - err: the error [tea.Program.Run] returned, or nil.
+//
+// Returns:
+//   - error: nil for a clean quit, or the wrapped failure.
+func runError(err error) error {
+	if err == nil || (errors.Is(err, tea.ErrProgramKilled) && !errors.Is(err, tea.ErrProgramPanic)) {
+		return nil
+	}
+
+	return fmt.Errorf("run tui: %w", err)
+}

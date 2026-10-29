@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package tui
+package program
 
 import (
 	"sync"
@@ -9,13 +9,13 @@ import (
 	tea "charm.land/bubbletea/v2"
 )
 
-// router hands the TUI of gofi serve what reaches it outside its program, the results of its
+// router hands the model of gofi serve what reaches it outside its program, the results of its
 // commands and what the program follows, to the program that runs it now. A model that opens
 // again as it was left runs in a new program on each terminal, so a result that lands after its
 // terminal closed, such as a page loaded or a toast's timer, reaches the next one. While no
-// terminal is attached, the router keeps what lands, in order. The changes made outside the TUI
-// wait in the model's own subscription meanwhile, so only what was on its way as the program
-// ended lands here.
+// terminal is attached, the router keeps what lands, in order. What the model follows from
+// outside waits in the model's own subscriptions meanwhile, so only what was on its way as the
+// program ended lands here.
 type router struct {
 	// send hands a message to the program that runs now, or is nil while none runs.
 	send func(tea.Msg)
@@ -30,7 +30,7 @@ type router struct {
 // routed is the model as a routed program runs it: its commands go through the router.
 type routed struct {
 	// model is the model.
-	model *Model
+	model tea.Model
 	// route is the router.
 	route *router
 }

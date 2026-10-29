@@ -151,7 +151,7 @@ func (m *Marks) AskPlaying(lib Lookup, st *playback.State, run Run) tea.Cmd {
 func (m *Marks) AskStreams(lib Lookup, urls []string, run Run) tea.Cmd {
 	wanted := make([]favorites.Key, 0, len(urls))
 	for _, rawURL := range urls {
-		wanted = append(wanted, Stream(rawURL))
+		wanted = append(wanted, favorites.StreamKey(rawURL))
 	}
 
 	keys := m.unasked(wanted)
@@ -171,7 +171,7 @@ func (m *Marks) AskStreams(lib Lookup, urls []string, run Run) tea.Cmd {
 
 		found := make(map[favorites.Key]bool, len(byURL))
 		for rawURL, favorite := range byURL {
-			found[Stream(rawURL)] = favorite
+			found[favorites.StreamKey(rawURL)] = favorite
 		}
 
 		return answerMsg{err: err, found: found, keys: keys, gen: gen}

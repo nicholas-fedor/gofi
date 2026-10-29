@@ -15,9 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/marks"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/toast"
 	albumsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/albums"
 	playlistsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/playlists"
@@ -70,7 +68,7 @@ func (m *Model) toggleFavorite() tea.Cmd {
 	}
 
 	kept, stream := m.opts.Radio.Stations, ""
-	if row.item != nil && row.item.Source == source.RadioKey {
+	if row.item != nil && stations.IsStation(row.item) {
 		stream = row.item.Ref
 	}
 
@@ -121,7 +119,7 @@ func (m *Model) landFavorite(msg *favoriteToggledMsg) tea.Cmd {
 	m.view.marks.Set(msg.fav.Key(), msg.added)
 
 	if msg.stream != "" {
-		m.view.marks.Set(marks.Stream(msg.stream), msg.added)
+		m.view.marks.Set(favorites.StreamKey(msg.stream), msg.added)
 	}
 
 	title := toastUnfavoredTitle
