@@ -10,10 +10,8 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
-	"github.com/nicholas-fedor/gofi/internal/source/youtube"
 	accountdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/account"
 	keyringdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/keyring"
-	youtubedialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/youtube"
 )
 
 // SecretsKeeper opens the secrets store the add and sign-in flows keep credentials in, and keeps
@@ -27,17 +25,11 @@ type SecretsKeeper interface {
 	KeepSecretsFile(ctx context.Context, ask secrets.Asker) error
 }
 
-// serverFlowKind names a flow that keeps credentials.
-type serverFlowKind int
-
-// serverFlow is a flow that keeps credentials, which opens once they have somewhere to go.
+// serverFlow is a flow that keeps credentials, which opens once they have somewhere to go: the
+// dialog its open builds, with what the dialog held before it handed over to the store.
 type serverFlow struct {
-	// form is what the Add YouTube dialog's form held as it handed over, or nil.
-	form *youtubedialog.Form
-	// key is the server a sign-in is for, or "" for an add.
-	key string
-	// kind is the flow.
-	kind serverFlowKind
+	// open opens the flow's dialog, or is nil for a flow that opens nothing.
+	open func(m *Model) tea.Cmd
 }
 
 // secretsCheckedMsg delivers whether the secrets store opened for a flow.
@@ -59,38 +51,6 @@ type secretsKeptMsg struct {
 	// picked reports whether the user picked the file in the No keyring available dialog.
 	picked bool
 }
-
-// The flows that keep credentials.
-const (
-	// flowNavidrome is the Add Navidrome / Subsonic dialog.
-	flowNavidrome serverFlowKind = iota + 1
-	// flowJellyfin is the Add Jellyfin dialog.
-	flowJellyfin
-	// flowPlex is the Link Plex dialog for a new server.
-	flowPlex
-	// flowSignIn is the dialog that signs in to a server again.
-	flowSignIn
-	// flowScrobbleLink is the dialog that links the scrobbling service the flow's key names.
-	flowScrobbleLink
-	// flowScrobbleUnlink is the dialog that asks before the scrobbling service the flow's key
-	// names is unlinked.
-	flowScrobbleUnlink
-	// flowYouTube is the Add YouTube dialog, which opens before the secrets store does, since
-	// only its Google account keeps credentials.
-	flowYouTube
-	// flowYouTubeGoogle is the Add YouTube dialog with the Google account chosen, which opens
-	// once the secrets store its client and sign-in go to is open.
-	flowYouTubeGoogle
-	// flowEdit is the Edit dialog of the source the flow's key names.
-	flowEdit
-	// flowEditYouTubeGoogle is the Edit dialog of the YouTube source the flow's key names with
-	// its Google account row checked, which opens once the secrets store a new Google account
-	// goes to is open.
-	flowEditYouTubeGoogle
-	// flowSoundCloud is the Add SoundCloud dialog, which opens once the secrets store its app
-	// and sign-in go to is open.
-	flowSoundCloud
-)
 
 // The secrets holder opens the store the flows keep credentials in, and the passphrase prompt
 // takes the terminal the TUI hands over.
@@ -177,63 +137,11 @@ func (m *Model) landSecretsKept(msg *secretsKeptMsg) tea.Cmd {
 // Returns:
 //   - tea.Cmd: the command the flow starts as it opens, or nil.
 func (m *Model) openServerFlow(flow serverFlow) tea.Cmd {
-	switch flow.kind {
-	case flowNavidrome:
-		return m.openAccountAdd(accountdialog.Subsonic())
-	case flowJellyfin:
-		return m.openAccountAdd(accountdialog.Jellyfin())
-	case flowPlex:
-		return m.openAccountAdd(accountdialog.Plex())
-	case flowSignIn:
-		return m.openSignIn(flow.key)
-	case flowScrobbleLink, flowScrobbleUnlink:
-		m.openScrobbleFlow(flow)
-	case flowYouTube, flowYouTubeGoogle, flowEditYouTubeGoogle:
-		return m.openYouTubeFlow(flow)
-	case flowEdit:
-		return m.openEditFlow(flow.key)
-	case flowSoundCloud:
-		return m.openAccountAdd(accountdialog.SoundCloud())
-	default:
-		// Every flow is listed above.
+	if flow.open == nil {
+		return nil
 	}
 
-	return nil
-}
-
-// openYouTubeFlow opens a YouTube dialog that waited for the secrets store: Add YouTube, with
-// the Google account row checked and what its form held before for flowYouTubeGoogle, or the
-// Edit dialog of the source the flow's key names with the Google account row checked.
-//
-// Parameters:
-//   - flow: the flow, flowYouTube, flowYouTubeGoogle or flowEditYouTubeGoogle.
-//
-// Returns:
-//   - tea.Cmd: the command the dialog starts as it opens, or nil.
-func (m *Model) openYouTubeFlow(flow serverFlow) tea.Cmd {
-	switch flow.kind {
-	case flowYouTubeGoogle:
-		return m.openYouTubeAgain(flow.form)
-	case flowEditYouTubeGoogle:
-		return m.openYouTubeEditGoogle(flow.key)
-	default:
-		return m.openYouTube(youtube.ModeNone)
-	}
-}
-
-// openScrobbleFlow opens the dialog that links the scrobbling service a flow names, or the one
-// that asks before it is unlinked.
-//
-// Parameters:
-//   - flow: the flow, flowScrobbleLink or flowScrobbleUnlink.
-func (m *Model) openScrobbleFlow(flow serverFlow) {
-	if flow.kind == flowScrobbleUnlink {
-		m.openScrobbleUnlink(flow.key)
-
-		return
-	}
-
-	m.openScrobbleLink(flow.key)
+	return flow.open(m)
 }
 
 // secretsOutcome takes in the messages of the secrets store's checks and of the No keyring
@@ -296,4 +204,68 @@ func (m *Model) withSecretsChoosing(flow serverFlow, choice int) tea.Cmd {
 	return m.run(func(ctx context.Context) tea.Msg {
 		return secretsCheckedMsg{err: keeper.CheckSecrets(ctx), flow: flow, choice: choice}
 	})
+}
+
+// addFlow returns the flow that adds a source of a kind of the account dialog.
+//
+// Parameters:
+//   - kind: the kind.
+//
+// Returns:
+//   - serverFlow: the flow.
+func addFlow(kind accountdialog.Kind) serverFlow {
+	return serverFlow{open: func(m *Model) tea.Cmd { return m.openAccountAdd(kind) }}
+}
+
+// signInFlow returns the flow that signs in to the source with key again.
+//
+// Parameters:
+//   - key: the source's key.
+//
+// Returns:
+//   - serverFlow: the flow.
+func signInFlow(key string) serverFlow {
+	return serverFlow{open: func(m *Model) tea.Cmd { return m.openSignIn(key) }}
+}
+
+// editFlow returns the flow that opens the Edit dialog of the source with key.
+//
+// Parameters:
+//   - key: the source's key.
+//
+// Returns:
+//   - serverFlow: the flow.
+func editFlow(key string) serverFlow {
+	return serverFlow{open: func(m *Model) tea.Cmd { return m.openEditFlow(key) }}
+}
+
+// linkFlow returns the flow that opens the dialog that links the scrobbling service named name.
+//
+// Parameters:
+//   - name: the service.
+//
+// Returns:
+//   - serverFlow: the flow.
+func linkFlow(name string) serverFlow {
+	return serverFlow{open: func(m *Model) tea.Cmd {
+		m.openScrobbleLink(name)
+
+		return nil
+	}}
+}
+
+// unlinkFlow returns the flow that opens the dialog that asks before the scrobbling service named
+// name is unlinked.
+//
+// Parameters:
+//   - name: the service.
+//
+// Returns:
+//   - serverFlow: the flow.
+func unlinkFlow(name string) serverFlow {
+	return serverFlow{open: func(m *Model) tea.Cmd {
+		m.openScrobbleUnlink(name)
+
+		return nil
+	}}
 }

@@ -211,6 +211,24 @@ func Plex() Kind {
 	}
 }
 
+// Named returns the declaration of the kind the accounts manager names name.
+//
+// Parameters:
+//   - name: the kind, such as [accounts.KindJellyfin].
+//
+// Returns:
+//   - Kind: the declaration.
+//   - bool: whether the account dialog declares the kind.
+func Named(name string) (Kind, bool) {
+	for _, kind := range []Kind{Subsonic(), Jellyfin(), Plex(), SoundCloud()} {
+		if kind.Name == name {
+			return kind, true
+		}
+	}
+
+	return Kind{}, false
+}
+
 // fields returns the fields of every method of the kind, each once, in the order they first
 // appear, which is the order of the dialog's inputs.
 //

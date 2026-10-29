@@ -12,6 +12,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
+	accountdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/account"
 	stationdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/station"
 	themeeditordialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/themeeditor"
 	themeimportdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/themeimport"
@@ -361,7 +362,7 @@ func TestEditorHeldRefusesFlows(t *testing.T) {
 	assert.False(t, rig.model.openDialog(stationdialog.New(stationdialog.Deps{
 		Adder: designtest.NewStations(), Editor: nil, Remover: nil, Run: testRun(t),
 	})))
-	assert.Nil(t, rig.model.withSecrets(serverFlow{form: nil, key: "", kind: flowNavidrome}),
+	assert.Nil(t, rig.model.withSecrets(addFlow(accountdialog.Subsonic())),
 		"the secrets store is not asked for a flow that cannot open")
 	assert.Same(t, editor, rig.model.view.dialog)
 

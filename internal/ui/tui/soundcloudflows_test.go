@@ -127,7 +127,7 @@ func TestAddSoundCloudFlow(t *testing.T) {
 func TestAddSoundCloudGate(t *testing.T) {
 	t.Parallel()
 
-	flow := serverFlow{form: nil, key: "", kind: flowSoundCloud}
+	flow := addFlow(accountdialog.SoundCloud())
 
 	rig := gateRig(t, nil)
 	rig.accts.SoundCloud = designtest.NewSoundCloud(t, new(boardSoundCloudSource()))
@@ -144,7 +144,7 @@ func TestAddSoundCloudGate(t *testing.T) {
 
 	keyring, ok := locked.model.view.dialog.(*keyringdialog.Dialog[serverFlow])
 	require.True(t, ok, "the keyring dialog opens in the dialog's place")
-	assert.Equal(t, flow, keyring.Flow())
+	assert.Equal(t, accounts.KindSoundCloud, opened(t, keyring.Flow()))
 
 	none := newFlowRig(t, false)
 	none.model.opts.SignIn = nil

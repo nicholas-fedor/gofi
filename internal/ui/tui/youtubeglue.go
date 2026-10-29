@@ -57,17 +57,19 @@ func (m *Model) landYouTube(msg *youtubedialog.AddedMsg) tea.Cmd {
 // Returns:
 //   - tea.Cmd: the command the flow starts.
 func (m *Model) landYouTubeSecrets(msg *youtubedialog.SecretsMsg) tea.Cmd {
-	flow := serverFlow{form: nil, key: msg.Key, kind: flowYouTubeGoogle}
+	key, held := msg.Key, msg.Form
+
+	var flow serverFlow
 
 	switch msg.Reopen {
 	case youtubedialog.ReopenSignIn:
-		flow.kind = flowSignIn
+		flow = signInFlow(key)
 	case youtubedialog.ReopenEdit:
-		flow.kind = flowEdit
+		flow = editFlow(key)
 	case youtubedialog.ReopenEditGoogle:
-		flow.kind = flowEditYouTubeGoogle
+		flow = youTubeEditGoogleFlow(key)
 	default:
-		flow.form = msg.Form
+		flow = youTubeAgainFlow(held)
 	}
 
 	return m.landSecretsChecked(&secretsCheckedMsg{err: msg.Err, flow: flow, choice: keyringdialog.FileControl})
@@ -235,4 +237,29 @@ func (m *Model) youtubeOutcome(msg tea.Msg) (tea.Cmd, bool) {
 	default:
 		return nil, false
 	}
+}
+
+// youTubeAgainFlow returns the flow that opens Add YouTube again with the Google account row
+// checked and what its form held, but for the client secret, which never leaves the dialog that
+// typed it.
+//
+// Parameters:
+//   - held: what the form held, or nil to open it empty on the Google account.
+//
+// Returns:
+//   - serverFlow: the flow.
+func youTubeAgainFlow(held *youtubedialog.Form) serverFlow {
+	return serverFlow{open: func(m *Model) tea.Cmd { return m.openYouTubeAgain(held) }}
+}
+
+// youTubeEditGoogleFlow returns the flow that opens the Edit dialog of the YouTube source with key,
+// with its Google account row checked.
+//
+// Parameters:
+//   - key: the source's key.
+//
+// Returns:
+//   - serverFlow: the flow.
+func youTubeEditGoogleFlow(key string) serverFlow {
+	return serverFlow{open: func(m *Model) tea.Cmd { return m.openYouTubeEditGoogle(key) }}
 }

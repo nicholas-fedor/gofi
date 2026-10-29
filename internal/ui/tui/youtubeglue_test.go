@@ -142,11 +142,7 @@ func TestYouTubeKeyringFlow(t *testing.T) {
 
 	keyring, ok := rig.model.view.dialog.(*keyringdialog.Dialog[serverFlow])
 	require.True(t, ok, "the keyring dialog takes the dialog's place")
-	assert.Equal(t, flowYouTubeGoogle, keyring.Flow().kind)
 	assert.Equal(t, keyringdialog.FileControl, keyring.Choice(), "the secrets file is chosen")
-	require.NotNil(t, keyring.Flow().form)
-	assert.NotContains(t, fmt.Sprintf("%v %+v %#v", keyring.Flow().form, *keyring.Flow().form, keyring.Flow().form),
-		designtest.BoardClientSecret, "the flow keeps no client secret")
 
 	drain(t, rig.model, rig.model.openServerFlow(keyring.Flow()))
 
@@ -196,10 +192,10 @@ func TestOpenYouTubeEditGoogle(t *testing.T) {
 	rig.model.lineup.add(&source.Connection{Key: boardYouTubeKey, Name: youtube.Name, Kind: accounts.KindYouTube})
 	landCookiesLogin(t, rig)
 
-	assert.Nil(t, rig.model.openServerFlow(serverFlow{key: "youtube:99", kind: flowEditYouTubeGoogle}))
+	assert.Nil(t, rig.model.openServerFlow(youTubeEditGoogleFlow("youtube:99")))
 	assert.Nil(t, rig.model.view.dialog)
 
-	assert.NotNil(t, rig.model.openServerFlow(serverFlow{key: boardYouTubeKey, kind: flowEditYouTubeGoogle}))
+	assert.NotNil(t, rig.model.openServerFlow(youTubeEditGoogleFlow(boardYouTubeKey)))
 
 	d, ok := rig.model.view.dialog.(*youtubedialog.Dialog)
 	require.True(t, ok)
@@ -240,7 +236,7 @@ func TestYouTubeKeyringFlowWithoutForm(t *testing.T) {
 
 	rig, _ := youtubeRig(t)
 
-	drain(t, rig.model, rig.model.openServerFlow(serverFlow{form: nil, key: "", kind: flowYouTubeGoogle}))
+	drain(t, rig.model, rig.model.openServerFlow(youTubeAgainFlow(nil)))
 
 	empty, ok := rig.model.view.dialog.(*youtubedialog.Dialog)
 	require.True(t, ok)

@@ -13,6 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
@@ -224,7 +225,7 @@ func TestAddMenuSecretsGate(t *testing.T) {
 
 	dialog, ok := rig.model.view.dialog.(*keyringdialog.Dialog[serverFlow])
 	require.True(t, ok, "the check opens the keyring dialog in the flow's place")
-	assert.Equal(t, serverFlow{key: "", kind: flowJellyfin}, dialog.Flow())
+	assert.Equal(t, accounts.KindJellyfin, opened(t, dialog.Flow()))
 }
 
 // TestAddMenuYouTubeSkipsGate covers YouTube in the add source menu while no keyring answers: its

@@ -226,6 +226,14 @@ func (d *Dialog) Focus() int {
 	return d.focus.At
 }
 
+// Kind returns the kind of source the dialog adds, signs in to or edits.
+//
+// Returns:
+//   - string: the kind, as the accounts manager names it, such as jellyfin.
+func (d *Dialog) Kind() string {
+	return d.kind.Name
+}
+
 // Land takes in the outcome of the dialog's test, add, sign-in or save. An outcome the dialog no
 // longer waits for is dropped.
 //

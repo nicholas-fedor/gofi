@@ -216,9 +216,9 @@ func (m *Model) settingsAct(msg *settingsview.ActionMsg) tea.Cmd {
 	case settingsview.ActionRescan:
 		return m.rescanLibrary()
 	case settingsview.ActionLink:
-		return m.withSecrets(serverFlow{form: nil, key: msg.Arg, kind: flowScrobbleLink})
+		return m.withSecrets(linkFlow(msg.Arg))
 	case settingsview.ActionUnlink:
-		return m.withSecrets(serverFlow{form: nil, key: msg.Arg, kind: flowScrobbleUnlink})
+		return m.withSecrets(unlinkFlow(msg.Arg))
 	default:
 		// Every action is listed above.
 	}

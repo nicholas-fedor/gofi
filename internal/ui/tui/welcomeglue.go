@@ -12,6 +12,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/source/local/scan"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
+	accountdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/account"
 	welcomedialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/welcome"
 	settingsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/settings"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
@@ -210,11 +211,11 @@ func (m *Model) welcomeKey(key, text string) tea.Cmd {
 func (m *Model) welcomeAct(cmd tea.Cmd, action welcomedialog.Action) tea.Cmd {
 	switch action {
 	case welcomedialog.OpensJellyfin:
-		return tea.Batch(cmd, m.withSecrets(serverFlow{form: nil, key: "", kind: flowJellyfin}))
+		return tea.Batch(cmd, m.withSecrets(addFlow(accountdialog.Jellyfin())))
 	case welcomedialog.OpensNavidrome:
-		return tea.Batch(cmd, m.withSecrets(serverFlow{form: nil, key: "", kind: flowNavidrome}))
+		return tea.Batch(cmd, m.withSecrets(addFlow(accountdialog.Subsonic())))
 	case welcomedialog.OpensPlex:
-		return tea.Batch(cmd, m.withSecrets(serverFlow{form: nil, key: "", kind: flowPlex}))
+		return tea.Batch(cmd, m.withSecrets(addFlow(accountdialog.Plex())))
 	case welcomedialog.OpensStation:
 		m.openAddStation(m.opts.Radio.Stations)
 	case welcomedialog.Closes:

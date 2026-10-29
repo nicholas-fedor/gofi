@@ -7,33 +7,10 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube"
+	accountdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/account"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 )
-
-// flowOfKind returns the flow that adds a source of a kind.
-//
-// Parameters:
-//   - kind: the kind, such as [accounts.KindJellyfin].
-//
-// Returns:
-//   - serverFlowKind: the flow.
-//   - bool: whether a flow adds sources of the kind.
-func flowOfKind(kind string) (serverFlowKind, bool) {
-	switch kind {
-	case accounts.KindJellyfin:
-		return flowJellyfin, true
-	case accounts.KindSubsonic:
-		return flowNavidrome, true
-	case accounts.KindPlex:
-		return flowPlex, true
-	case accounts.KindSoundCloud:
-		return flowSoundCloud, true
-	case accounts.KindYouTube:
-		return flowYouTube, true
-	default:
-		return 0, false
-	}
-}
 
 // openAddMenu opens the add source menu over the Sources view, with the cursor on its first
 // kind. The Sources view opens first when another view shows, as its key opens it, and the main
@@ -84,15 +61,14 @@ func (m *Model) addMenuKey(key string) tea.Cmd {
 //   - tea.Cmd: the check of the secrets store, the command the flow starts, or nil for a kind no
 //     flow adds.
 func (m *Model) openAddFlow(kind string) tea.Cmd {
-	flowKind, ok := flowOfKind(kind)
+	if kind == accounts.KindYouTube {
+		return m.openYouTube(youtube.ModeNone)
+	}
+
+	added, ok := accountdialog.Named(kind)
 	if !ok {
 		return nil
 	}
 
-	flow := serverFlow{form: nil, key: "", kind: flowKind}
-	if flow.kind == flowYouTube {
-		return m.openServerFlow(flow)
-	}
-
-	return m.withSecrets(flow)
+	return m.withSecrets(addFlow(added))
 }

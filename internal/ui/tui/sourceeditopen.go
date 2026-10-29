@@ -89,7 +89,7 @@ func (m *Model) openEdit(key string) tea.Cmd {
 
 		return nil
 	default:
-		return m.withSecrets(serverFlow{form: nil, key: key, kind: flowEdit})
+		return m.withSecrets(editFlow(key))
 	}
 }
 

@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
+	accountdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/account"
 	keyringdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/keyring"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 )
@@ -18,7 +19,7 @@ import (
 // keyringBoard returns the No keyring available dialog as its board shows it: for adding a
 // Jellyfin server, with the encrypted file chosen.
 func keyringBoard() *keyringdialog.Dialog[serverFlow] {
-	return keyringdialog.New(serverFlow{form: nil, key: "", kind: flowJellyfin}, keyringdialog.FileControl,
+	return keyringdialog.New(addFlow(accountdialog.Jellyfin()), keyringdialog.FileControl,
 		keyringdialog.WordsFor("linux"))
 }
 
@@ -37,7 +38,7 @@ func keyringOnContinue() *keyringdialog.Dialog[serverFlow] {
 func TestKeyringPicks(t *testing.T) {
 	t.Parallel()
 
-	jellyfin := serverFlow{key: "", kind: flowJellyfin}
+	jellyfin := addFlow(accountdialog.Jellyfin())
 	rig := gateRig(t, secrets.ErrUnavailable)
 
 	cmd, ok := rig.model.secretsOutcome(keyringdialog.PickedMsg[serverFlow]{Flow: jellyfin, Choice: keyringdialog.FileControl})

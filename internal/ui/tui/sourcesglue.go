@@ -206,7 +206,7 @@ func (m *Model) sourcesAsk(msg tea.Msg) (tea.Cmd, bool) {
 	case sourcesview.AddAskMsg:
 		return m.openAddMenu(), true
 	case signin.AgainMsg:
-		return m.withSecrets(serverFlow{form: nil, key: msg.Key, kind: flowSignIn}), true
+		return m.withSecrets(signInFlow(msg.Key)), true
 	case sourcesview.EditAskMsg:
 		return m.openEdit(msg.Key), true
 	case sourcesview.ChangedMsg:
