@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/local"
 )
 
@@ -53,7 +54,7 @@ func TestScanDirsAddsAndRemoves(t *testing.T) {
 
 	res, err := NewScanner(db).ScanDirs(t.Context(), root, []string{filepath.Join(root, "Portishead")})
 	require.NoError(t, err)
-	assert.Equal(t, Result{Errors: nil, Missing: nil, Added: 1, Updated: 0, Removed: 0, Unchanged: 0, Failed: 0}, res)
+	assert.Equal(t, source.ScanResult{Errors: nil, Missing: nil, Added: 1, Updated: 0, Removed: 0, Unchanged: 0, Failed: 0}, res)
 
 	track := filepath.Join(album, "02 Sour Times.flac")
 	copyFile(t, angel, track)

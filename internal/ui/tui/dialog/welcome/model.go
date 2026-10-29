@@ -9,7 +9,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/nicholas-fedor/gofi/internal/source/local/scan"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
@@ -35,7 +35,7 @@ type Deps struct {
 	// Parent is the context the counts derive from.
 	Parent context.Context //nolint:containedctx // The dialog's counts derive from the caller's lifetime.
 	// Count counts the audio files a scan of folders would read. It runs outside the update loop.
-	Count func(ctx context.Context, folders []string) (scan.FileCount, error)
+	Count func(ctx context.Context, folders []string) (source.FileCount, error)
 	// Apply paints the screen with a theme and an appearance.
 	Apply func(name, mode string)
 	// Resolve finds the theme a pick paints with.

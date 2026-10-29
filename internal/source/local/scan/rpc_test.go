@@ -19,12 +19,13 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/ipc"
+	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
 // fakeScanner scans as its run says.
 type fakeScanner struct {
 	// run is each scan.
-	run func(ctx context.Context, progress func(found, total int)) (Result, error)
+	run func(ctx context.Context, progress func(found, total int)) (source.ScanResult, error)
 }
 
 // errScanDown is the failure of a scan that cannot read the index.
@@ -37,9 +38,9 @@ var errScanDown = errors.New("down")
 //   - progress: receives how far the scan has come.
 //
 // Returns:
-//   - Result: what run found.
+//   - source.ScanResult: what run found.
 //   - error: run's failure.
-func (s fakeScanner) ScanLibrary(ctx context.Context, progress func(found, total int)) (Result, error) {
+func (s fakeScanner) ScanLibrary(ctx context.Context, progress func(found, total int)) (source.ScanResult, error) {
 	return s.run(ctx, progress)
 }
 
@@ -103,25 +104,27 @@ func TestRPCScan(t *testing.T) {
 	t.Parallel()
 
 	ctx := t.Context()
-	scans := []func(ctx context.Context, progress func(found, total int)) (Result, error){
-		func(_ context.Context, progress func(found, total int)) (Result, error) {
+	scans := []func(ctx context.Context, progress func(found, total int)) (source.ScanResult, error){
+		func(_ context.Context, progress func(found, total int)) (source.ScanResult, error) {
 			progress(1, 3)
 			progress(2, 3)
 
-			return Result{
+			return source.ScanResult{
 				Errors: []error{errors.New("read /music/broken.flac: bad header")}, Missing: []string{"/gone"},
 				Added: 2, Updated: 1, Removed: 0, Unchanged: 0, Failed: 1,
 			}, nil
 		},
-		func(context.Context, func(found, total int)) (Result, error) {
-			return Result{}, fmt.Errorf("%w: none set", ErrNoFolders)
+		func(context.Context, func(found, total int)) (source.ScanResult, error) {
+			return source.ScanResult{}, fmt.Errorf("%w: none set", ErrNoFolders)
 		},
-		func(context.Context, func(found, total int)) (Result, error) { return Result{}, errScanDown },
+		func(context.Context, func(found, total int)) (source.ScanResult, error) {
+			return source.ScanResult{}, errScanDown
+		},
 	}
 
 	var mu sync.Mutex
 
-	path := serveScan(t, fakeScanner{run: func(ctx context.Context, progress func(found, total int)) (Result, error) {
+	path := serveScan(t, fakeScanner{run: func(ctx context.Context, progress func(found, total int)) (source.ScanResult, error) {
 		mu.Lock()
 		next := scans[0]
 		scans = scans[1:]
@@ -156,7 +159,7 @@ func TestRPCScanStopsWhenClientLeaves(t *testing.T) {
 
 	left, stopped := make(chan struct{}), make(chan error, 1)
 
-	path := serveScan(t, fakeScanner{run: func(ctx context.Context, progress func(found, total int)) (Result, error) {
+	path := serveScan(t, fakeScanner{run: func(ctx context.Context, progress func(found, total int)) (source.ScanResult, error) {
 		<-left
 
 		progress(1, 1)
@@ -168,7 +171,7 @@ func TestRPCScanStopsWhenClientLeaves(t *testing.T) {
 			stopped <- errScanDown
 		}
 
-		return Result{}, ctx.Err()
+		return source.ScanResult{}, ctx.Err()
 	}})
 
 	var dialer net.Dialer

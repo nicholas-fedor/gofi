@@ -15,6 +15,8 @@ import (
 	"slices"
 	"strings"
 	"sync"
+
+	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
 // tree is the part of a music folder one walk covers: the whole folder, or a folder or file
@@ -45,10 +47,10 @@ type tree struct {
 //   - paths: the absolute paths of the folders and files to scan.
 //
 // Returns:
-//   - Result: what the scan found.
+//   - source.ScanResult: what the scan found.
 //   - error: the cancellation of ctx, or the index read, walk or write failure.
-func (s *Scanner) ScanDirs(ctx context.Context, root string, paths []string) (Result, error) {
-	var res Result
+func (s *Scanner) ScanDirs(ctx context.Context, root string, paths []string) (source.ScanResult, error) {
+	var res source.ScanResult
 
 	starts := subtrees(root, paths)
 	if len(starts) == 0 {
@@ -129,7 +131,7 @@ func (s *Scanner) knownUnder(ctx context.Context, root, start string) (map[strin
 //
 // Returns:
 //   - error: the walk or write failure.
-func (s *Scanner) scanTree(ctx context.Context, at *tree, res *Result, found func()) error {
+func (s *Scanner) scanTree(ctx context.Context, at *tree, res *source.ScanResult, found func()) error {
 	jobs := make(chan job)
 	// A batch of room lets the workers keep reading while the writer commits the last batch.
 	outcomes := make(chan outcome, batchSize)
@@ -303,7 +305,7 @@ func hiddenPath(rel string) bool {
 //
 // Returns:
 //   - error: the write failure, or nil.
-func stalledTree(res *Result, folder string, stallErr, writeErr error) error {
+func stalledTree(res *source.ScanResult, folder string, stallErr, writeErr error) error {
 	res.Failed++
 
 	res.Errors = appendCapped(res.Errors, stallErr)

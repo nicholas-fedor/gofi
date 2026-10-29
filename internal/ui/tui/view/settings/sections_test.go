@@ -26,7 +26,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
-	"github.com/nicholas-fedor/gofi/internal/source/local/watch"
 	"github.com/nicholas-fedor/gofi/internal/ui/caption"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
@@ -145,10 +144,10 @@ func boardLive(t *testing.T, state *State) *sourcesview.State {
 		Sources: func() []sourcecard.Source { return slices.Clone(lineup.list) }, Lineup: lineup,
 		Admin: designtest.NewSourceAdmin(), Run: designtest.Run(t), Log: &log,
 	})
-	view.Watch(&watch.Status{
-		Folders: []watch.Folder{
-			{Root: filepath.Join(xdg.Home, "Music"), State: watch.FolderWatched},
-			{Root: designtest.BoardNASFolder, State: watch.FolderPolled},
+	view.Watch(&source.WatchStatus{
+		Folders: []source.WatchedFolder{
+			{Root: filepath.Join(xdg.Home, "Music"), State: source.FolderWatched},
+			{Root: designtest.BoardNASFolder, State: source.FolderPolled},
 		},
 		PollEvery: 15 * time.Minute, Watching: false, Missing: false,
 	})

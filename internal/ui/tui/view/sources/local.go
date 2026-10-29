@@ -7,7 +7,7 @@ import (
 	"slices"
 	"time"
 
-	"github.com/nicholas-fedor/gofi/internal/source/local/watch"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/sourcecard"
 )
 
@@ -36,7 +36,7 @@ func (s *State) Scan(running bool, percent int) {
 //
 // Parameters:
 //   - status: the watch's report.
-func (s *State) Watch(status *watch.Status) {
+func (s *State) Watch(status *source.WatchStatus) {
 	s.local.Watching = status.Watching
 	s.local.Poll = int(status.PollEvery / time.Minute)
 	s.local.Missing = status.Missing

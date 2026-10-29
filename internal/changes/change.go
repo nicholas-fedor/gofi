@@ -3,7 +3,7 @@
 
 package changes
 
-import "github.com/nicholas-fedor/gofi/internal/source/local/watch"
+import "github.com/nicholas-fedor/gofi/internal/source"
 
 // Kind is what changed.
 type Kind int
@@ -13,7 +13,7 @@ type Change struct {
 	// Key is the source a command put in search or took out, for [KindSearch].
 	Key string
 	// Watch is how the running gofi keeps the music folders current, for [KindWatch].
-	Watch watch.Status
+	Watch source.WatchStatus
 	// Kind is what changed.
 	Kind Kind
 	// Percent is how far a whole scan of the music folders has come, from 0 to 100, for

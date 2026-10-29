@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/local"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
@@ -60,8 +61,8 @@ func newStore(tb testing.TB) *store.Store {
 //   - roots: the folders to scan.
 //
 // Returns:
-//   - Result: what the scan found.
-func scan(t *testing.T, db *store.Store, roots ...string) Result {
+//   - source.ScanResult: what the scan found.
+func scan(t *testing.T, db *store.Store, roots ...string) source.ScanResult {
 	t.Helper()
 
 	res, err := NewScanner(db).Scan(t.Context(), roots)

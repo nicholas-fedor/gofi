@@ -26,7 +26,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
-	"github.com/nicholas-fedor/gofi/internal/source/local/scan"
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/artwork"
@@ -126,7 +125,7 @@ type ScrobbleLinker interface {
 // loop.
 type LibraryScanner interface {
 	// ScanLibrary indexes the music folders unless a scan runs already.
-	ScanLibrary(ctx context.Context, progress func(found, total int)) (scan.Result, error)
+	ScanLibrary(ctx context.Context, progress func(found, total int)) (source.ScanResult, error)
 }
 
 // SourceList lists the sources gofi plays from, kept current as the user adds, edits and removes
@@ -216,17 +215,15 @@ type Options struct {
 }
 
 // The art cache loads the covers, the radio-browser.info client finds the stations, the picks
-// count their plays, the stations library lists them, the indexer scans the music folders for
-// the Settings view and keeps what the first run picks, the themes directory keeps the imported
+// count their plays, the stations library lists them, the themes directory keeps the imported
 // themes, the linker links the scrobbling services, and the managers of each kind of server serve
-// its dialogs.
+// its dialogs. The indexer the Settings view and the first run use is checked where app hands it
+// in.
 var (
 	_ artwork.CoverLoader    = (*covers.Cache)(nil)
 	_ StationDirectory       = (*directory.Client)(nil)
 	_ ClickNoter             = (*stations.Picks)(nil)
 	_ StationLister          = (*stations.Library)(nil)
-	_ LibraryScanner         = (*scan.Indexer)(nil)
-	_ MusicLibrary           = (*scan.Indexer)(nil)
 	_ ThemeKeeper            = theme.Keeper{}
 	_ ScrobbleLinker         = (*scrobble.Linker)(nil)
 	_ accountdialog.Accounts = (*accounts.Manager)(nil)

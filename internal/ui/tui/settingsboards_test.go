@@ -16,7 +16,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/desktop/platform"
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/source/local/watch"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	lastfmdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/lastfm"
@@ -217,10 +216,10 @@ func boardSettingsSources(t *testing.T) *sourcesview.State {
 	lineup[1].Status = source.StatusUnchecked
 
 	sources := testSources(t, lineup)
-	sources.Watch(&watch.Status{
-		Folders: []watch.Folder{
-			{Root: filepath.Join(xdg.Home, "Music"), State: watch.FolderWatched},
-			{Root: designtest.BoardNASFolder, State: watch.FolderPolled},
+	sources.Watch(&source.WatchStatus{
+		Folders: []source.WatchedFolder{
+			{Root: filepath.Join(xdg.Home, "Music"), State: source.FolderWatched},
+			{Root: designtest.BoardNASFolder, State: source.FolderPolled},
 		},
 		PollEvery: 15 * time.Minute, Watching: false, Missing: false,
 	})

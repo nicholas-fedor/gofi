@@ -8,7 +8,7 @@ import (
 	"slices"
 	"sync"
 
-	"github.com/nicholas-fedor/gofi/internal/source/local/watch"
+	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
 // Bus hands the changes made outside the TUI to each TUI that subscribes. Publishing never
@@ -180,7 +180,7 @@ func (b *Bus) Subscribe(ctx context.Context) <-chan Change {
 //
 // Parameters:
 //   - status: how the folders are kept current.
-func (b *Bus) WatchStatus(status watch.Status) {
+func (b *Bus) WatchStatus(status source.WatchStatus) {
 	watched := change(KindWatch)
 
 	watched.Watch = status
@@ -258,5 +258,7 @@ func merge(pending []Change, newest Change) []Change {
 // Returns:
 //   - Change: the change.
 func change(kind Kind) Change {
-	return Change{Watch: watch.Status{}, Key: "", Kind: kind, Percent: 0, Running: false, Changed: false, On: false}
+	return Change{
+		Watch: source.WatchStatus{}, Key: "", Kind: kind, Percent: 0, Running: false, Changed: false, On: false,
+	}
 }

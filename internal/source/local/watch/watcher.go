@@ -14,6 +14,7 @@ import (
 	"github.com/rs/zerolog"
 
 	"github.com/nicholas-fedor/gofi/internal/settings"
+	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
 // Indexer rescans the music folders, as the scan package's Indexer does. Its calls wait for any
@@ -27,22 +28,6 @@ type Indexer interface {
 	ScanDirs(ctx context.Context, root string, paths []string) ([]string, error)
 }
 
-// Status is how the running gofi keeps the music folders current, as the Local card and the
-// Settings view's Library section show it.
-type Status struct {
-	// Folders holds how each music folder is kept current, in the order the settings list them,
-	// or is nil while watching is off or there is no music folder.
-	Folders []Folder
-	// PollEvery is the time between checks of the folders gofi cannot watch, or 0 while it
-	// watches every folder, or none.
-	PollEvery time.Duration
-	// Watching reports whether gofi watches every music folder for changes.
-	Watching bool
-	// Missing reports whether a music folder is missing, such as a share that is not mounted.
-	// Its tracks are kept, and it is checked on a timer until it holds files again.
-	Missing bool
-}
-
 // Options configures [New].
 type Options struct {
 	// Indexer rescans the folders.
@@ -54,7 +39,7 @@ type Options struct {
 	Log *zerolog.Logger
 	// Report receives the status each time it changes, on the watcher's goroutine, which waits
 	// for it.
-	Report func(Status)
+	Report func(source.WatchStatus)
 }
 
 // Watcher keeps the index of the music folders current while gofi runs.
@@ -66,7 +51,7 @@ type Watcher struct {
 	// log receives the failures.
 	log *zerolog.Logger
 	// report receives the status each time it changes.
-	report func(Status)
+	report func(source.WatchStatus)
 	// network reports whether a folder lies on a file system whose changes raise no events,
 	// such as [onNetwork].
 	network func(path string) (bool, error)

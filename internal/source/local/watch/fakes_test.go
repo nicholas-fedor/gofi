@@ -15,6 +15,7 @@ import (
 	"github.com/fsnotify/fsnotify"
 
 	"github.com/nicholas-fedor/gofi/internal/settings"
+	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
 // call is one rescan the fake indexer was asked for.
@@ -81,7 +82,7 @@ type fakeNotifier struct {
 // recorder records the statuses a watcher reports.
 type recorder struct {
 	// got are the statuses, in order.
-	got []Status
+	got []source.WatchStatus
 	// mu guards got.
 	mu sync.Mutex
 }
@@ -304,7 +305,7 @@ func (n *fakeNotifier) failAdd(name string, err error) {
 }
 
 // report records a status.
-func (r *recorder) report(status Status) {
+func (r *recorder) report(status source.WatchStatus) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 
@@ -312,12 +313,12 @@ func (r *recorder) report(status Status) {
 }
 
 // last returns the status reported last.
-func (r *recorder) last() Status {
+func (r *recorder) last() source.WatchStatus {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 
 	if len(r.got) == 0 {
-		return Status{}
+		return source.WatchStatus{}
 	}
 
 	return r.got[len(r.got)-1]
@@ -325,7 +326,7 @@ func (r *recorder) last() Status {
 
 // brief returns a status without its folders, for the tests that check how the folders are kept
 // current as a whole.
-func brief(status Status) Status {
+func brief(status source.WatchStatus) source.WatchStatus {
 	status.Folders = nil
 
 	return status

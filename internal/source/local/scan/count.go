@@ -8,15 +8,9 @@ import (
 	"fmt"
 	"io/fs"
 	"os"
-)
 
-// FileCount is what a quick walk of music folders found.
-type FileCount struct {
-	// Missing lists the folders that could not be opened, in the order given.
-	Missing []string
-	// Files is how many audio files a scan would read.
-	Files int
-}
+	"github.com/nicholas-fedor/gofi/internal/source"
+)
 
 // Count walks music folders and counts the audio files a scan of them would read, by the same
 // rules: hidden files and folders are skipped, and so are files no decoder reads. It reads no
@@ -28,15 +22,15 @@ type FileCount struct {
 //   - roots: the folders.
 //
 // Returns:
-//   - FileCount: the files found, and the folders that could not be opened.
+//   - source.FileCount: the files found, and the folders that could not be opened.
 //   - error: the cancellation of ctx.
-func (s *Scanner) Count(ctx context.Context, roots []string) (FileCount, error) {
-	found := FileCount{Missing: nil, Files: 0}
+func (s *Scanner) Count(ctx context.Context, roots []string) (source.FileCount, error) {
+	found := source.FileCount{Missing: nil, Files: 0}
 
 	for _, root := range roots {
 		files, err := s.countRoot(ctx, root)
 		if err != nil {
-			return FileCount{}, err
+			return source.FileCount{}, err
 		}
 
 		if files < 0 {

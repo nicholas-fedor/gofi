@@ -10,13 +10,13 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/nicholas-fedor/gofi/internal/source"
 	accountdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/account"
 
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/source/local/scan"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
@@ -41,7 +41,7 @@ type fakeSetup struct {
 	// details records the details of each station added, in order.
 	details []stations.Details
 	// found is what CountFiles returns.
-	found scan.FileCount
+	found source.FileCount
 	// scans counts the calls to Scan.
 	scans int
 	// mu guards the records.
@@ -92,16 +92,16 @@ func (f *fakeSetup) AddStation(
 //   - folders: the folders.
 //
 // Returns:
-//   - scan.FileCount: found.
+//   - source.FileCount: found.
 //   - error: countErr, or the cancellation of ctx.
-func (f *fakeSetup) CountFiles(ctx context.Context, folders []string) (scan.FileCount, error) {
+func (f *fakeSetup) CountFiles(ctx context.Context, folders []string) (source.FileCount, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 
 	f.counted = append(f.counted, folders)
 
 	if ctx.Err() != nil {
-		return scan.FileCount{}, ctx.Err()
+		return source.FileCount{}, ctx.Err()
 	}
 
 	return f.found, f.countErr
@@ -126,22 +126,22 @@ func (f *fakeSetup) KeepFolders(_ context.Context, folders []string) error {
 // Scan counts the call.
 //
 // Returns:
-//   - scan.Result: no changes.
+//   - source.ScanResult: no changes.
 //   - error: nil.
-func (f *fakeSetup) Scan(context.Context) (scan.Result, error) {
+func (f *fakeSetup) Scan(context.Context) (source.ScanResult, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 
 	f.scans++
 
-	return scan.Result{}, nil
+	return source.ScanResult{}, nil
 }
 
 // newFakeSetup returns a setup whose counts find the first run board's files.
 func newFakeSetup() *fakeSetup {
 	return &fakeSetup{
 		countErr: nil, keepErr: nil, stationErr: nil, counted: nil, kept: nil, stations: nil,
-		found: scan.FileCount{Missing: nil, Files: boardFiles}, scans: 0, mu: sync.Mutex{},
+		found: source.FileCount{Missing: nil, Files: boardFiles}, scans: 0, mu: sync.Mutex{},
 	}
 }
 

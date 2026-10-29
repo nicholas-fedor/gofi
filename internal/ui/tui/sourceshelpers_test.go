@@ -15,7 +15,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
-	"github.com/nicholas-fedor/gofi/internal/source/local/watch"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/sourcecard"
@@ -140,7 +139,7 @@ func boardSources(t *testing.T, more ...boardSource) *sourcesBoard {
 	require.True(t, ok)
 
 	s.Scan(true, designtest.ScanPercent)
-	s.Watch(&watch.Status{Folders: nil, PollEvery: 0, Watching: true, Missing: false})
+	s.Watch(&source.WatchStatus{Folders: nil, PollEvery: 0, Watching: true, Missing: false})
 	s.Follow(designtest.ServerKey)
 
 	return &sourcesBoard{set: set, view: s, admin: admin}

@@ -10,7 +10,7 @@ package mocks
 import (
 	"context"
 
-	"github.com/nicholas-fedor/gofi/internal/source/local/scan"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	mock "github.com/stretchr/testify/mock"
 )
 
@@ -51,22 +51,22 @@ func (_m *MockMusicLibrary) EXPECT() *MockMusicLibrary_Expecter {
 }
 
 // CountFiles provides a mock function for the type MockMusicLibrary
-func (_mock *MockMusicLibrary) CountFiles(ctx context.Context, folders []string) (scan.FileCount, error) {
+func (_mock *MockMusicLibrary) CountFiles(ctx context.Context, folders []string) (source.FileCount, error) {
 	ret := _mock.Called(ctx, folders)
 
 	if len(ret) == 0 {
 		panic("no return value specified for CountFiles")
 	}
 
-	var r0 scan.FileCount
+	var r0 source.FileCount
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, []string) (scan.FileCount, error)); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, []string) (source.FileCount, error)); ok {
 		return returnFunc(ctx, folders)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, []string) scan.FileCount); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, []string) source.FileCount); ok {
 		r0 = returnFunc(ctx, folders)
 	} else {
-		r0 = ret.Get(0).(scan.FileCount)
+		r0 = ret.Get(0).(source.FileCount)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, []string) error); ok {
 		r1 = returnFunc(ctx, folders)
@@ -106,12 +106,12 @@ func (_c *MockMusicLibrary_CountFiles_Call) Run(run func(ctx context.Context, fo
 	return _c
 }
 
-func (_c *MockMusicLibrary_CountFiles_Call) Return(fileCount scan.FileCount, err error) *MockMusicLibrary_CountFiles_Call {
+func (_c *MockMusicLibrary_CountFiles_Call) Return(fileCount source.FileCount, err error) *MockMusicLibrary_CountFiles_Call {
 	_c.Call.Return(fileCount, err)
 	return _c
 }
 
-func (_c *MockMusicLibrary_CountFiles_Call) RunAndReturn(run func(ctx context.Context, folders []string) (scan.FileCount, error)) *MockMusicLibrary_CountFiles_Call {
+func (_c *MockMusicLibrary_CountFiles_Call) RunAndReturn(run func(ctx context.Context, folders []string) (source.FileCount, error)) *MockMusicLibrary_CountFiles_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -236,22 +236,22 @@ func (_c *MockMusicLibrary_KeepFolders_Call) RunAndReturn(run func(ctx context.C
 }
 
 // Scan provides a mock function for the type MockMusicLibrary
-func (_mock *MockMusicLibrary) Scan(ctx context.Context) (scan.Result, error) {
+func (_mock *MockMusicLibrary) Scan(ctx context.Context) (source.ScanResult, error) {
 	ret := _mock.Called(ctx)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Scan")
 	}
 
-	var r0 scan.Result
+	var r0 source.ScanResult
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context) (scan.Result, error)); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context) (source.ScanResult, error)); ok {
 		return returnFunc(ctx)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context) scan.Result); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context) source.ScanResult); ok {
 		r0 = returnFunc(ctx)
 	} else {
-		r0 = ret.Get(0).(scan.Result)
+		r0 = ret.Get(0).(source.ScanResult)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context) error); ok {
 		r1 = returnFunc(ctx)
@@ -285,12 +285,12 @@ func (_c *MockMusicLibrary_Scan_Call) Run(run func(ctx context.Context)) *MockMu
 	return _c
 }
 
-func (_c *MockMusicLibrary_Scan_Call) Return(result scan.Result, err error) *MockMusicLibrary_Scan_Call {
-	_c.Call.Return(result, err)
+func (_c *MockMusicLibrary_Scan_Call) Return(scanResult source.ScanResult, err error) *MockMusicLibrary_Scan_Call {
+	_c.Call.Return(scanResult, err)
 	return _c
 }
 
-func (_c *MockMusicLibrary_Scan_Call) RunAndReturn(run func(ctx context.Context) (scan.Result, error)) *MockMusicLibrary_Scan_Call {
+func (_c *MockMusicLibrary_Scan_Call) RunAndReturn(run func(ctx context.Context) (source.ScanResult, error)) *MockMusicLibrary_Scan_Call {
 	_c.Call.Return(run)
 	return _c
 }

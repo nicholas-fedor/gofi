@@ -16,6 +16,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/local/watch"
 )
 
@@ -76,13 +77,13 @@ func TestIndexerRescans(t *testing.T) {
 	indexer.turn.done()
 
 	logs.Reset()
-	indexer.logFailures(&Result{Errors: []error{os.ErrPermission}, Missing: nil, Failed: 4}, zerolog.WarnLevel)
+	indexer.logFailures(&source.ScanResult{Errors: []error{os.ErrPermission}, Missing: nil, Failed: 4}, zerolog.WarnLevel)
 	assert.Contains(t, logs.String(), os.ErrPermission.Error())
 	assert.Contains(t, logs.String(), `"level":"warn"`, "a full rescan's failures show at the default level")
 	assert.Contains(t, logs.String(), `"more":3`, "the failures past the errors the result keeps")
 
-	assert.False(t, changedIndex(&Result{Errors: nil, Missing: nil, Unchanged: 3}))
-	assert.True(t, changedIndex(&Result{Errors: nil, Missing: nil, Removed: 1}))
+	assert.False(t, changedIndex(&source.ScanResult{Errors: nil, Missing: nil, Unchanged: 3}))
+	assert.True(t, changedIndex(&source.ScanResult{Errors: nil, Missing: nil, Removed: 1}))
 }
 
 // TestIndexerWatched covers a watch of the music folders over the indexer: it reports that it
@@ -95,7 +96,7 @@ func TestIndexerWatched(t *testing.T) {
 		changes int
 	)
 
-	statuses := make(chan watch.Status, 16)
+	statuses := make(chan source.WatchStatus, 16)
 	indexer, _, _, tree := indexerFixture(t, func(opts *IndexerOptions) {
 		opts.Progress = nil
 		opts.Scanned = func(changed bool) {
@@ -113,7 +114,7 @@ func TestIndexerWatched(t *testing.T) {
 	ctx, cancel := context.WithCancel(t.Context())
 	watcher := watch.New(&watch.Options{
 		Indexer: indexer, Settings: indexer.cfg, Log: &log,
-		Report: func(status watch.Status) { statuses <- status },
+		Report: func(status source.WatchStatus) { statuses <- status },
 	})
 	done := make(chan struct{})
 
@@ -137,8 +138,8 @@ func TestIndexerWatched(t *testing.T) {
 
 	select {
 	case status := <-statuses:
-		assert.Equal(t, watch.Status{
-			Folders: []watch.Folder{{Root: tree, State: watch.FolderWatched}}, PollEvery: 0, Watching: true,
+		assert.Equal(t, source.WatchStatus{
+			Folders: []source.WatchedFolder{{Root: tree, State: source.FolderWatched}}, PollEvery: 0, Watching: true,
 		}, status)
 	case <-time.After(10 * time.Second):
 		t.Fatal("no watch")

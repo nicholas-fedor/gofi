@@ -12,7 +12,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/source/local/scan"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 )
@@ -24,7 +24,7 @@ type rig struct {
 	// dialog is the dialog.
 	dialog *Dialog
 	// found is what the counts find.
-	found scan.FileCount
+	found source.FileCount
 	// counted records the folders each count asked for, in order.
 	counted [][]string
 	// kept records the folders each keep asked for, in order.
@@ -68,7 +68,7 @@ func newRig(t *testing.T) *rig {
 	themes, err := theme.Builtin()
 	require.NoError(t, err)
 
-	r := &rig{found: scan.FileCount{Missing: nil, Files: boardFiles}}
+	r := &rig{found: source.FileCount{Missing: nil, Files: boardFiles}}
 	r.dialog = New(&Deps{
 		Parent: t.Context(), Count: r.count,
 		Apply:   func(name, mode string) { r.applied = append(r.applied, name+"/"+mode) },
@@ -98,7 +98,7 @@ func newRig(t *testing.T) *rig {
 }
 
 // count records the folders and answers with what the rig finds.
-func (r *rig) count(_ context.Context, folders []string) (scan.FileCount, error) {
+func (r *rig) count(_ context.Context, folders []string) (source.FileCount, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 

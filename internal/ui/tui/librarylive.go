@@ -10,7 +10,6 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/source/local/watch"
 )
 
 // scanProgressMsg tells the model how far a whole scan of the music folders has come, which the
@@ -26,7 +25,7 @@ type scanProgressMsg struct {
 // the Local card's details show.
 type libraryWatchMsg struct {
 	// status is how the folders are kept current.
-	status watch.Status
+	status source.WatchStatus
 }
 
 // localCountMsg delivers how many albums, artists and tracks the local files hold, at startup and

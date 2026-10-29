@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/settings"
+	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
 // plan is what the library settings ask of the watcher.
@@ -102,23 +103,23 @@ func (l *loop) replan(ctx context.Context) {
 // missing, checked on a timer, or watched.
 //
 // Returns:
-//   - []Folder: the folders.
-func (l *loop) folders() []Folder {
-	folders := make([]Folder, 0, len(l.plan.roots))
+//   - []source.WatchedFolder: the folders.
+func (l *loop) folders() []source.WatchedFolder {
+	folders := make([]source.WatchedFolder, 0, len(l.plan.roots))
 
 	for _, root := range l.plan.roots {
-		state := FolderWatched
+		state := source.FolderWatched
 
 		switch {
 		case l.missing[root]:
-			state = FolderMissing
+			state = source.FolderMissing
 		case l.polled[root]:
-			state = FolderPolled
+			state = source.FolderPolled
 		default:
 			// A folder neither missing nor checked on a timer is watched.
 		}
 
-		folders = append(folders, Folder{Root: root, State: state})
+		folders = append(folders, source.WatchedFolder{Root: root, State: state})
 	}
 
 	return folders
@@ -129,15 +130,17 @@ func (l *loop) folders() []Folder {
 // is off or there is no folder. Each folder's own state comes with it.
 //
 // Returns:
-//   - Status: the status.
-func (l *loop) status() Status {
+//   - source.WatchStatus: the status.
+func (l *loop) status() source.WatchStatus {
 	switch {
 	case !l.plan.watch || len(l.plan.roots) == 0:
-		return Status{Folders: nil, PollEvery: 0, Watching: false, Missing: false}
+		return source.WatchStatus{Folders: nil, PollEvery: 0, Watching: false, Missing: false}
 	case len(l.polled) > 0:
-		return Status{Folders: l.folders(), PollEvery: l.plan.poll, Watching: false, Missing: len(l.missing) > 0}
+		return source.WatchStatus{
+			Folders: l.folders(), PollEvery: l.plan.poll, Watching: false, Missing: len(l.missing) > 0,
+		}
 	default:
-		return Status{Folders: l.folders(), PollEvery: 0, Watching: true, Missing: false}
+		return source.WatchStatus{Folders: l.folders(), PollEvery: 0, Watching: true, Missing: false}
 	}
 }
 
@@ -184,7 +187,7 @@ func (l *loop) resetTicker() {
 //
 // Returns:
 //   - bool: whether they are the same.
-func sameStatus(a, b Status) bool {
+func sameStatus(a, b source.WatchStatus) bool {
 	return a.PollEvery == b.PollEvery && a.Watching == b.Watching && a.Missing == b.Missing &&
 		slices.Equal(a.Folders, b.Folders)
 }

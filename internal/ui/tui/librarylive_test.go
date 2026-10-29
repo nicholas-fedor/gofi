@@ -13,7 +13,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/source/local/watch"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/sourcecard"
 )
 
@@ -121,13 +120,13 @@ func TestLandLibrary(t *testing.T) {
 		m.view.sources.Local())
 
 	m.Update(scanProgressMsg{percent: 100, running: false})
-	m.Update(libraryWatchMsg{status: watch.Status{PollEvery: 15 * time.Minute, Watching: false, Missing: true}})
+	m.Update(libraryWatchMsg{status: source.WatchStatus{PollEvery: 15 * time.Minute, Watching: false, Missing: true}})
 	assert.Equal(t, sourcecard.LocalActivity{
 		Folders: nil, Percent: 100, Poll: 15, Scanning: false, Watching: false, Missing: true,
 	},
 		m.view.sources.Local())
 
-	m.Update(libraryWatchMsg{status: watch.Status{PollEvery: 0, Watching: true, Missing: false}})
+	m.Update(libraryWatchMsg{status: source.WatchStatus{PollEvery: 0, Watching: true, Missing: false}})
 	assert.Equal(t, sourcecard.LocalActivity{
 		Folders: nil, Percent: 100, Poll: 0, Scanning: false, Watching: true, Missing: false,
 	},

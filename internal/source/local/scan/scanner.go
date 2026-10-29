@@ -15,25 +15,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio/decode"
 	"github.com/nicholas-fedor/gofi/internal/audio/ffmpeg"
 	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/local"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
-
-// Result summarizes a scan.
-type Result struct {
-	// Errors holds the first per-file errors.
-	Errors []error
-	// Missing lists folders that could not be opened, and folders that hold nothing at all while
-	// the index holds tracks under them, as the empty mount point of a share that is not mounted
-	// does, and folders where a file's read stalled, as on a share that stopped answering. Their
-	// tracks are kept, so an unmounted drive does not empty the library.
-	Missing   []string
-	Added     int
-	Updated   int
-	Removed   int
-	Unchanged int
-	Failed    int
-}
 
 // Scanner indexes music folders into the store.
 type Scanner struct {
@@ -129,8 +114,8 @@ func NewScanner(db *store.Store) *Scanner {
 // loudness tags once when the index has never recorded its gain data. Tracks under a
 // folder that was fully scanned but no longer has the file are removed, and so are tracks under
 // folders that are no longer in roots.
-func (s *Scanner) Scan(ctx context.Context, roots []string) (Result, error) {
-	var res Result
+func (s *Scanner) Scan(ctx context.Context, roots []string) (source.ScanResult, error) {
+	var res source.ScanResult
 
 	found := s.counter()
 
@@ -167,7 +152,7 @@ func (s *Scanner) UseFFmpeg(ff *ffmpeg.Decoder) {
 //
 // Returns:
 //   - error: the first write failure. Later batches are not written after one.
-func (s *Scanner) collect(ctx context.Context, outcomes <-chan outcome, res *Result) error {
+func (s *Scanner) collect(ctx context.Context, outcomes <-chan outcome, res *source.ScanResult) error {
 	tracks := make([]local.Track, 0, batchSize)
 	refreshed := make([]outcome, 0, batchSize)
 
@@ -252,7 +237,7 @@ func (s *Scanner) read(ctx context.Context, dir *os.Root, queued job) (track loc
 //
 // Returns:
 //   - error: the index read, walk or write failure.
-func (s *Scanner) scanRoot(ctx context.Context, root string, res *Result, found func()) error {
+func (s *Scanner) scanRoot(ctx context.Context, root string, res *source.ScanResult, found func()) error {
 	dir, err := os.OpenRoot(root)
 	if err != nil {
 		res.Missing = append(res.Missing, root)

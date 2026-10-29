@@ -13,7 +13,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/changes"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/source/local/watch"
 	sourcesview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/sources"
 )
 
@@ -26,7 +25,7 @@ func TestForwardChanges(t *testing.T) {
 	t.Parallel()
 
 	synctest.Test(t, func(t *testing.T) {
-		status := watch.Status{Folders: nil, PollEvery: 0, Watching: true}
+		status := source.WatchStatus{Folders: nil, PollEvery: 0, Watching: true}
 		bus := changes.NewBus()
 		ctx, cancel := context.WithCancel(t.Context())
 		events := bus.Subscribe(ctx)

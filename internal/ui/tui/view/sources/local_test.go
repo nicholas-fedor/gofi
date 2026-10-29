@@ -9,7 +9,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/nicholas-fedor/gofi/internal/source/local/watch"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/sourcecard"
 )
@@ -28,7 +28,7 @@ func TestLocalActivity(t *testing.T) {
 	t.Parallel()
 
 	s := testState(t, boardList(&designtest.TestedServer{Err: nil, Tests: 0}))
-	folders := []watch.Folder{{Root: "/mnt/nas/music", State: watch.FolderMissing}}
+	folders := []source.WatchedFolder{{Root: "/mnt/nas/music", State: source.FolderMissing}}
 
 	s.Scan(true, 62)
 	assert.Equal(t, sourcecard.LocalActivity{
@@ -36,7 +36,7 @@ func TestLocalActivity(t *testing.T) {
 	}, s.Local())
 
 	s.Scan(false, 100)
-	s.Watch(&watch.Status{Folders: folders, PollEvery: 15 * time.Minute, Watching: false, Missing: true})
+	s.Watch(&source.WatchStatus{Folders: folders, PollEvery: 15 * time.Minute, Watching: false, Missing: true})
 
 	local := s.Local()
 	assert.Equal(t, sourcecard.LocalActivity{

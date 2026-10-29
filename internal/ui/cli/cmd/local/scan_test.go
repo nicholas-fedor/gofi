@@ -14,6 +14,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/source"
 	scanmocks "github.com/nicholas-fedor/gofi/internal/source/local/scan/mocks"
 
 	"github.com/adrg/xdg"
@@ -151,15 +152,15 @@ func TestScanWithInstance(t *testing.T) {
 	data := t.TempDir()
 	scanner := scanmocks.NewMockLibraryScanner(t)
 	scanner.EXPECT().ScanLibrary(mock.Anything, mock.Anything).
-		RunAndReturn(func(_ context.Context, progress func(found, total int)) (scan.Result, error) {
+		RunAndReturn(func(_ context.Context, progress func(found, total int)) (source.ScanResult, error) {
 			progress(1, 2)
 
-			return scan.Result{
+			return source.ScanResult{
 				Errors: []error{errors.New("read /music/broken.flac: bad header")}, Missing: []string{"/gone"},
 				Added: 2, Updated: 0, Removed: 1, Unchanged: 3, Failed: 1,
 			}, nil
 		}).Once()
-	scanner.EXPECT().ScanLibrary(mock.Anything, mock.Anything).Return(scan.Result{}, scan.ErrNoFolders).Once()
+	scanner.EXPECT().ScanLibrary(mock.Anything, mock.Anything).Return(source.ScanResult{}, scan.ErrNoFolders).Once()
 
 	ipctest.ServeScan(t, data, scanner)
 
@@ -181,17 +182,17 @@ func TestPrintResult(t *testing.T) {
 	// tests lists scan results and the lines printResult writes for each after 2ms.
 	tests := []struct {
 		name string
-		res  scan.Result
+		res  source.ScanResult
 		want string
 	}{
 		{
 			name: "counts only",
-			res:  scan.Result{Added: 1, Updated: 2, Unchanged: 3, Removed: 4},
+			res:  source.ScanResult{Added: 1, Updated: 2, Unchanged: 3, Removed: 4},
 			want: "6 tracks in 2ms: 1 added, 2 updated, 4 removed, 0 failed\n",
 		},
 		{
 			name: "missing and errors",
-			res: scan.Result{
+			res: source.ScanResult{
 				Missing: []string{"/gone"},
 				Errors:  []error{errors.New("bad file")},
 				Failed:  3,

@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/source/local/scan"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/status"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
@@ -65,11 +65,11 @@ func TestWelcomeCountOutcomes(t *testing.T) {
 	r := newRig(t)
 	d := r.dialog
 
-	r.found = scan.FileCount{Missing: nil, Files: 1}
+	r.found = source.FileCount{Missing: nil, Files: 1}
 	d.Land(d.Count()())
 	assert.Equal(t, "1 audio file found", d.count.countText())
 
-	r.found = scan.FileCount{Missing: []string{"~/Music"}, Files: 0}
+	r.found = source.FileCount{Missing: []string{"~/Music"}, Files: 0}
 	d.Land(d.Count()())
 	assert.Equal(t, status.FolderMissingCopy, d.count.countText())
 

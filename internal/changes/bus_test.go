@@ -10,7 +10,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/nicholas-fedor/gofi/internal/source/local/watch"
+	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
 // drain takes every change a subscription has ready once its goroutine settles, in a synctest
@@ -47,7 +47,7 @@ func TestBusPublish(t *testing.T) {
 	t.Parallel()
 
 	synctest.Test(t, func(t *testing.T) {
-		status := watch.Status{Folders: nil, PollEvery: 0, Watching: true}
+		status := source.WatchStatus{Folders: nil, PollEvery: 0, Watching: true}
 		bus := NewBus()
 		changes := bus.Subscribe(t.Context())
 		sent := make([]Change, 0, 8)
@@ -135,7 +135,7 @@ func TestBusHeld(t *testing.T) {
 	t.Parallel()
 
 	synctest.Test(t, func(t *testing.T) {
-		status := watch.Status{Folders: nil, PollEvery: 0, Watching: true}
+		status := source.WatchStatus{Folders: nil, PollEvery: 0, Watching: true}
 		bus := NewBus()
 
 		bus.StationsChanged()
@@ -167,7 +167,7 @@ func TestPublishNeverWaits(t *testing.T) {
 		go func() {
 			defer close(published)
 
-			bus.WatchStatus(watch.Status{Folders: nil, PollEvery: 0, Watching: true})
+			bus.WatchStatus(source.WatchStatus{Folders: nil, PollEvery: 0, Watching: true})
 
 			_ = bus.Subscribe(t.Context())
 

@@ -13,6 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio/ffmpeg"
 	"github.com/nicholas-fedor/gofi/internal/dirs"
 	"github.com/nicholas-fedor/gofi/internal/settings"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
@@ -120,9 +121,9 @@ func MusicRoots(ctx context.Context, cfg settings.Reader) ([]string, error) {
 //   - folders: the folders, such as ~/Music.
 //
 // Returns:
-//   - FileCount: the files and the missing folders.
+//   - source.FileCount: the files and the missing folders.
 //   - error: the cancellation of ctx.
-func (ix *Indexer) CountFiles(ctx context.Context, folders []string) (FileCount, error) {
+func (ix *Indexer) CountFiles(ctx context.Context, folders []string) (source.FileCount, error) {
 	roots := make([]string, 0, len(folders))
 	missing := make([]string, 0, len(folders))
 
@@ -139,7 +140,7 @@ func (ix *Indexer) CountFiles(ctx context.Context, folders []string) (FileCount,
 
 	found, err := ix.scanner().Count(ctx, roots)
 	if err != nil {
-		return FileCount{}, fmt.Errorf("count audio files: %w", err)
+		return source.FileCount{}, fmt.Errorf("count audio files: %w", err)
 	}
 
 	found.Missing = append(missing, found.Missing...)
@@ -188,12 +189,12 @@ func (ix *Indexer) KeepFolders(ctx context.Context, folders []string) error {
 //   - ctx: stops the scan.
 //
 // Returns:
-//   - Result: what the scan found.
+//   - source.ScanResult: what the scan found.
 //   - error: [ErrScanning], or the settings or scan failure.
-func (ix *Indexer) Scan(ctx context.Context) (Result, error) {
+func (ix *Indexer) Scan(ctx context.Context) (source.ScanResult, error) {
 	roots, err := settings.Get(ctx, ix.cfg, settings.LocalPaths)
 	if err != nil {
-		return Result{}, fmt.Errorf("read %s: %w", settings.LocalPathsKey, err)
+		return source.ScanResult{}, fmt.Errorf("read %s: %w", settings.LocalPathsKey, err)
 	}
 
 	return ix.scanOnce(ctx, roots, nil)
@@ -210,17 +211,17 @@ func (ix *Indexer) Scan(ctx context.Context) (Result, error) {
 //     the goroutine that called ScanLibrary, or is nil.
 //
 // Returns:
-//   - Result: what the scan found.
+//   - source.ScanResult: what the scan found.
 //   - error: [ErrScanning], [ErrNoFolders], or the settings, count or scan failure.
-func (ix *Indexer) ScanLibrary(ctx context.Context, progress func(found, total int)) (Result, error) {
+func (ix *Indexer) ScanLibrary(ctx context.Context, progress func(found, total int)) (source.ScanResult, error) {
 	roots, err := MusicRoots(ctx, ix.cfg)
 	if err != nil {
-		return Result{}, err
+		return source.ScanResult{}, err
 	}
 
 	res, err := ix.scanOnce(ctx, roots, newMeter(ix.progress, progress))
 	if err != nil {
-		return Result{}, err
+		return source.ScanResult{}, err
 	}
 
 	ix.scanned(changedIndex(&res))

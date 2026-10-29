@@ -9,7 +9,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
-	"github.com/nicholas-fedor/gofi/internal/source/local/watch"
 	"github.com/nicholas-fedor/gofi/internal/source/soundcloud"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 )
@@ -56,7 +55,7 @@ type Badge struct {
 // watching them or checking them on a timer.
 type LocalActivity struct {
 	// Folders holds how each music folder is kept current, as the watch last reported it.
-	Folders []watch.Folder
+	Folders []source.WatchedFolder
 	// Percent is how far the scan has come, from 0 to 100.
 	Percent int
 	// Poll is the minutes between checks of the folders gofi cannot watch, or 0 while it watches

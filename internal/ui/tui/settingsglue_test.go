@@ -18,6 +18,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/settings"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/local/scan"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
@@ -75,7 +76,7 @@ func TestSettingsRescan(t *testing.T) {
 	var logs bytes.Buffer
 
 	scanner := mocks.NewMockLibraryScanner(t)
-	scanner.EXPECT().ScanLibrary(mock.Anything, mock.Anything).Return(scan.Result{}, scan.ErrScanning).Once()
+	scanner.EXPECT().ScanLibrary(mock.Anything, mock.Anything).Return(source.ScanResult{}, scan.ErrScanning).Once()
 
 	m.opts.Hooks.Scanner, m.log = scanner, zerolog.New(&logs)
 

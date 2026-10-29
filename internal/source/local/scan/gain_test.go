@@ -15,6 +15,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/local"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
@@ -273,7 +274,7 @@ func TestRescanBackfillsGain(t *testing.T) {
 	}))
 
 	res := scan(t, db, root)
-	assert.Equal(t, Result{Unchanged: 6, Failed: 1, Errors: res.Errors}, res, "only the broken file fails")
+	assert.Equal(t, source.ScanResult{Unchanged: 6, Failed: 1, Errors: res.Errors}, res, "only the broken file fails")
 	assert.Equal(t, gainTagged, byTitle(t, db, "Gain (edited)").Gain, "the other tags are not read again")
 	assert.Equal(t, media.Gain{}, byTitle(t, db, "Plain").Gain)
 	assert.Zero(t, unreadGains(t, db), "a file without loudness tags counts as read too")
@@ -282,7 +283,7 @@ func TestRescanBackfillsGain(t *testing.T) {
 	forget(t, db)
 
 	res = scan(t, db, root)
-	assert.Equal(t, Result{Unchanged: 6, Failed: 1, Errors: res.Errors}, res)
+	assert.Equal(t, source.ScanResult{Unchanged: 6, Failed: 1, Errors: res.Errors}, res)
 	assert.Equal(t, gainTagged, byTitle(t, db, "Gain (edited)").Gain)
 	assert.Equal(t, formatRow{codec: "FLAC", bitDepth: 16, sampleRate: 44_100, probed: true},
 		formatRows(t, db)["Gain (edited)"])

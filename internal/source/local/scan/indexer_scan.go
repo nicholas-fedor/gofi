@@ -8,6 +8,8 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+
+	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
 // turn lets one scan of the index run at a time. The scans the user asks for are refused while
@@ -72,11 +74,11 @@ func (t turn) wait(ctx context.Context) error {
 //     first.
 //
 // Returns:
-//   - Result: what the scan found.
+//   - source.ScanResult: what the scan found.
 //   - error: the count or scan failure.
-func (ix *Indexer) fullScan(ctx context.Context, roots []string, progress *meter) (Result, error) {
+func (ix *Indexer) fullScan(ctx context.Context, roots []string, progress *meter) (source.ScanResult, error) {
 	var (
-		res Result
+		res source.ScanResult
 		err error
 	)
 
@@ -91,7 +93,7 @@ func (ix *Indexer) fullScan(ctx context.Context, roots []string, progress *meter
 	}
 
 	if err != nil {
-		return Result{}, fmt.Errorf("scan library: %w", err)
+		return source.ScanResult{}, fmt.Errorf("scan library: %w", err)
 	}
 
 	ix.lastFull = slices.Clone(roots)
@@ -110,9 +112,9 @@ func (ix *Indexer) fullScan(ctx context.Context, roots []string, progress *meter
 //   - progress: tells how far the scan has come.
 //
 // Returns:
-//   - Result: what the scan found, or nothing when it was not needed.
+//   - source.ScanResult: what the scan found, or nothing when it was not needed.
 //   - error: the cancellation of ctx, or the count or scan failure.
-func (ix *Indexer) scanWhole(ctx context.Context, roots []string, progress *meter) (Result, error) {
+func (ix *Indexer) scanWhole(ctx context.Context, roots []string, progress *meter) (source.ScanResult, error) {
 	return ix.scanWholeSince(ctx, roots, progress, ix.fulls.Load())
 }
 
@@ -126,18 +128,20 @@ func (ix *Indexer) scanWhole(ctx context.Context, roots []string, progress *mete
 //   - ended: how many whole scans had ended when the scan was asked for.
 //
 // Returns:
-//   - Result: what the scan found, or nothing when it was not needed.
+//   - source.ScanResult: what the scan found, or nothing when it was not needed.
 //   - error: the cancellation of ctx, or the count or scan failure.
-func (ix *Indexer) scanWholeSince(ctx context.Context, roots []string, progress *meter, ended uint64) (Result, error) {
+func (ix *Indexer) scanWholeSince(
+	ctx context.Context, roots []string, progress *meter, ended uint64,
+) (source.ScanResult, error) {
 	err := ix.turn.wait(ctx)
 	if err != nil {
-		return Result{}, err
+		return source.ScanResult{}, err
 	}
 
 	defer ix.turn.done()
 
 	if ix.fulls.Load() != ended && slices.Equal(ix.lastFull, roots) {
-		return Result{}, nil
+		return source.ScanResult{}, nil
 	}
 
 	return ix.fullScan(ctx, roots, progress)
@@ -152,19 +156,19 @@ func (ix *Indexer) scanWholeSince(ctx context.Context, roots []string, progress 
 //   - paths: the folders and files that changed.
 //
 // Returns:
-//   - Result: what the scan found.
+//   - source.ScanResult: what the scan found.
 //   - error: the cancellation of ctx, or the scan failure.
-func (ix *Indexer) scanPaths(ctx context.Context, root string, paths []string) (Result, error) {
+func (ix *Indexer) scanPaths(ctx context.Context, root string, paths []string) (source.ScanResult, error) {
 	err := ix.turn.wait(ctx)
 	if err != nil {
-		return Result{}, err
+		return source.ScanResult{}, err
 	}
 
 	defer ix.turn.done()
 
 	res, err := ix.scanner().ScanDirs(ctx, root, paths)
 	if err != nil {
-		return Result{}, fmt.Errorf("scan %s: %w", root, err)
+		return source.ScanResult{}, fmt.Errorf("scan %s: %w", root, err)
 	}
 
 	return res, nil
@@ -180,11 +184,11 @@ func (ix *Indexer) scanPaths(ctx context.Context, root string, paths []string) (
 //     first.
 //
 // Returns:
-//   - Result: what the scan found.
+//   - source.ScanResult: what the scan found.
 //   - error: [ErrScanning], or the count or scan failure.
-func (ix *Indexer) scanOnce(ctx context.Context, roots []string, progress *meter) (Result, error) {
+func (ix *Indexer) scanOnce(ctx context.Context, roots []string, progress *meter) (source.ScanResult, error) {
 	if !ix.turn.take() {
-		return Result{}, ErrScanning
+		return source.ScanResult{}, ErrScanning
 	}
 
 	defer ix.turn.done()

@@ -11,7 +11,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/source/local/watch"
+	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
 // TestRouterKeeps covers what lands while no program runs: it is kept in order and handed to the
@@ -21,7 +21,7 @@ func TestRouterKeeps(t *testing.T) {
 	t.Parallel()
 
 	route := newRouter()
-	status := watch.Status{Folders: nil, PollEvery: 0, Watching: true}
+	status := source.WatchStatus{Folders: nil, PollEvery: 0, Watching: true}
 
 	route.deliver(stationsChangedMsg{})
 	route.deliver(scanProgressMsg{percent: 10, running: true})

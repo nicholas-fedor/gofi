@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/ipc"
+	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
 // LibraryScanner indexes the music folders, as gofi local scan asks: the [Indexer] of the
@@ -16,7 +17,7 @@ import (
 type LibraryScanner interface {
 	// ScanLibrary indexes the music folders, handing progress how many audio files it has come
 	// to and how many there are as it goes, on the goroutine that called it.
-	ScanLibrary(ctx context.Context, progress func(found, total int)) (Result, error)
+	ScanLibrary(ctx context.Context, progress func(found, total int)) (source.ScanResult, error)
 }
 
 // Remote indexes the music folders of the running gofi over its socket. Its failure is the
@@ -115,32 +116,32 @@ func Serve(reg ipc.Registrar, scanner LibraryScanner) {
 //   - progress: receives how many audio files the scan has come to, and how many there are.
 //
 // Returns:
-//   - Result: what the scan found, with each failure's message.
+//   - source.ScanResult: what the scan found, with each failure's message.
 //   - error: the call failure, or a [ipc.CodeInvalidParams] error for no music folders to scan.
-func (r Remote) ScanLibrary(ctx context.Context, progress func(found, total int)) (Result, error) {
+func (r Remote) ScanLibrary(ctx context.Context, progress func(found, total int)) (source.ScanResult, error) {
 	res, err := ipc.CallStream(ctx, r.Client, scanMethod, ipc.None{}, func(at scanProgress) error {
 		progress(at.Found, at.Total)
 
 		return nil
 	})
 	if err != nil {
-		return Result{}, err //nolint:wrapcheck // The running gofi says what failed.
+		return source.ScanResult{}, err //nolint:wrapcheck // The running gofi says what failed.
 	}
 
 	return res.result(), nil
 }
 
-// result turns what a scan found back into a [Result].
+// result turns what a scan found back into a [source.ScanResult].
 //
 // Returns:
-//   - Result: the result, with each failure an error carrying its message.
-func (r *scanResult) result() Result {
+//   - source.ScanResult: the result, with each failure an error carrying its message.
+func (r *scanResult) result() source.ScanResult {
 	errs := make([]error, 0, len(r.Errors))
 	for _, message := range r.Errors {
 		errs = append(errs, errors.New(message)) //nolint:err113 // The failure crossed the socket as its message.
 	}
 
-	return Result{
+	return source.ScanResult{
 		Errors: errs, Missing: r.Missing, Added: r.Added, Updated: r.Updated, Removed: r.Removed,
 		Unchanged: r.Unchanged, Failed: r.Failed,
 	}
@@ -153,7 +154,7 @@ func (r *scanResult) result() Result {
 //
 // Returns:
 //   - scanResult: the wire form, with each failure as its message.
-func resultOf(res *Result) scanResult {
+func resultOf(res *source.ScanResult) scanResult {
 	messages := make([]string, 0, len(res.Errors))
 	for _, err := range res.Errors {
 		messages = append(messages, err.Error())

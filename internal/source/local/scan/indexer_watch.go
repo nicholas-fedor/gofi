@@ -7,6 +7,8 @@ import (
 	"context"
 
 	"github.com/rs/zerolog"
+
+	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
 // ScanAll indexes roots whole once no other scan runs, as a watch of the music folders asks at
@@ -67,7 +69,7 @@ func (ix *Indexer) ScanDirs(ctx context.Context, root string, paths []string) ([
 // Parameters:
 //   - res: what the rescan found.
 //   - level: the level the failures are logged at.
-func (ix *Indexer) logFailures(res *Result, level zerolog.Level) {
+func (ix *Indexer) logFailures(res *source.ScanResult, level zerolog.Level) {
 	for _, err := range res.Errors {
 		ix.log.WithLevel(level).Err(err).Msg("could not index a file")
 	}
@@ -82,7 +84,7 @@ func (ix *Indexer) logFailures(res *Result, level zerolog.Level) {
 //
 // Parameters:
 //   - res: what the rescan found.
-func (ix *Indexer) rescanned(res *Result) {
+func (ix *Indexer) rescanned(res *source.ScanResult) {
 	if changedIndex(res) {
 		ix.scanned(true)
 	}
@@ -96,6 +98,6 @@ func (ix *Indexer) rescanned(res *Result) {
 //
 // Returns:
 //   - bool: whether the index's tracks changed.
-func changedIndex(res *Result) bool {
+func changedIndex(res *source.ScanResult) bool {
 	return res.Added+res.Updated+res.Removed > 0
 }

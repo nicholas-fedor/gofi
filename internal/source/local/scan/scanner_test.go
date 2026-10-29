@@ -17,6 +17,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/dirs/dirstest"
 	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/local"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
@@ -208,7 +209,7 @@ func TestRescanBackfillsFormats(t *testing.T) {
 	}))
 
 	res := scan(t, db, root)
-	assert.Equal(t, Result{Unchanged: 4, Failed: 1, Errors: res.Errors}, res, "only the broken file fails")
+	assert.Equal(t, source.ScanResult{Unchanged: 4, Failed: 1, Errors: res.Errors}, res, "only the broken file fails")
 	assert.Equal(t, want, formatRows(t, db), "the tags are not read again")
 }
 
@@ -240,13 +241,13 @@ func TestFailedProbeIsRecorded(t *testing.T) {
 	rewrite(make([]byte, len(original)))
 
 	res := scan(t, db, root)
-	assert.Equal(t, Result{Unchanged: 4, Failed: 1, Errors: res.Errors}, res, "an unknown header is no error")
+	assert.Equal(t, source.ScanResult{Unchanged: 4, Failed: 1, Errors: res.Errors}, res, "an unknown header is no error")
 	assert.Equal(t, formatRow{codec: "", bitDepth: 0, sampleRate: 0, probed: true}, formatRows(t, db)["untagged demo"])
 
 	rewrite(original)
 
 	res = scan(t, db, root)
-	assert.Equal(t, Result{Unchanged: 4, Failed: 1, Errors: res.Errors}, res)
+	assert.Equal(t, source.ScanResult{Unchanged: 4, Failed: 1, Errors: res.Errors}, res)
 	assert.Equal(t, formatRow{codec: "", bitDepth: 0, sampleRate: 0, probed: true}, formatRows(t, db)["untagged demo"],
 		"a file is probed once")
 }
@@ -279,7 +280,7 @@ func TestBackfillUnreadable(t *testing.T) {
 	require.NoError(t, os.Chmod(mp3, 0o600))
 
 	res = scan(t, db, root)
-	assert.Equal(t, Result{Unchanged: 4, Failed: 1, Errors: res.Errors}, res)
+	assert.Equal(t, source.ScanResult{Unchanged: 4, Failed: 1, Errors: res.Errors}, res)
 	assert.Equal(t, formatRow{codec: "MP3", bitDepth: 0, sampleRate: 44_100, probed: true}, formatRows(t, db)["Teardrop"])
 }
 
@@ -292,7 +293,7 @@ func TestRescanIsIncremental(t *testing.T) {
 	scan(t, db, root)
 
 	res := scan(t, db, root)
-	assert.Equal(t, Result{Unchanged: 4, Failed: 1, Errors: res.Errors}, res)
+	assert.Equal(t, source.ScanResult{Unchanged: 4, Failed: 1, Errors: res.Errors}, res)
 
 	angel := filepath.Join(root, "Massive Attack", "Mezzanine", "01 Angel.flac")
 	later := time.Now().Add(time.Hour)

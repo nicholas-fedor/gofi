@@ -10,7 +10,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/settings"
-	"github.com/nicholas-fedor/gofi/internal/source/local/scan"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	accountdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/account"
 	welcomedialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/welcome"
@@ -22,11 +22,11 @@ import (
 // run outside the update loop.
 type LibrarySetup interface {
 	// CountFiles counts the audio files a scan of folders would read.
-	CountFiles(ctx context.Context, folders []string) (scan.FileCount, error)
+	CountFiles(ctx context.Context, folders []string) (source.FileCount, error)
 	// KeepFolders records folders as the music folders.
 	KeepFolders(ctx context.Context, folders []string) error
 	// Scan indexes the music folders.
-	Scan(ctx context.Context) (scan.Result, error)
+	Scan(ctx context.Context) (source.ScanResult, error)
 }
 
 // MusicLibrary keeps the music folders: it reads them for the Sources view, and keeps, counts

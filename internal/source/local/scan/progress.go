@@ -7,6 +7,8 @@ import (
 	"context"
 	"fmt"
 	"strings"
+
+	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
 // ScanCounted indexes roots as [Scanner.Scan] does, handing progress each audio file the scan's
@@ -22,18 +24,20 @@ import (
 //   - progress: receives how many audio files the scan has come to, and how many there are.
 //
 // Returns:
-//   - Result: what the scan found.
+//   - source.ScanResult: what the scan found.
 //   - error: the cancellation of ctx, or the count or scan failure.
-func (s *Scanner) ScanCounted(ctx context.Context, roots []string, progress func(found, total int)) (Result, error) {
+func (s *Scanner) ScanCounted(
+	ctx context.Context, roots []string, progress func(found, total int),
+) (source.ScanResult, error) {
 	total, err := s.indexed(ctx, roots)
 	if err != nil {
-		return Result{}, err
+		return source.ScanResult{}, err
 	}
 
 	if total == 0 {
 		counted, countErr := s.Count(ctx, roots)
 		if countErr != nil {
-			return Result{}, countErr
+			return source.ScanResult{}, countErr
 		}
 
 		total = counted.Files

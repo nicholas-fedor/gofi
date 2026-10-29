@@ -13,6 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio/ffmpeg"
 	"github.com/nicholas-fedor/gofi/internal/ipc"
 	"github.com/nicholas-fedor/gofi/internal/session"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/local/scan"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/output"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/owner"
@@ -103,7 +104,7 @@ func scanWith(
 //
 // Returns:
 //   - error: the write failure.
-func printResult(out io.Writer, res *scan.Result, elapsed time.Duration) error {
+func printResult(out io.Writer, res *source.ScanResult, elapsed time.Duration) error {
 	total := res.Added + res.Updated + res.Unchanged
 
 	lines := []string{fmt.Sprintf(

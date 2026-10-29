@@ -11,6 +11,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
 // TestIndexerScanAll covers the whole rescan gofi starts itself: it waits for the scan that
@@ -32,7 +34,7 @@ func TestIndexerScanAll(t *testing.T) {
 
 	res, err := indexer.scanWholeSince(ctx, []string{tree}, progress, ended)
 	require.NoError(t, err)
-	assert.Equal(t, Result{}, res, "the scan that ended covered the folder")
+	assert.Equal(t, source.ScanResult{}, res, "the scan that ended covered the folder")
 	assert.Empty(t, heard.progress, "the card shows no scan")
 
 	other := filepath.Join(filepath.Dir(tree), "other")

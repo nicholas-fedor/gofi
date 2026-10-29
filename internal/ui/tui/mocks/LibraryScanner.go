@@ -10,7 +10,7 @@ package mocks
 import (
 	"context"
 
-	"github.com/nicholas-fedor/gofi/internal/source/local/scan"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	mock "github.com/stretchr/testify/mock"
 )
 
@@ -51,22 +51,22 @@ func (_m *MockLibraryScanner) EXPECT() *MockLibraryScanner_Expecter {
 }
 
 // ScanLibrary provides a mock function for the type MockLibraryScanner
-func (_mock *MockLibraryScanner) ScanLibrary(ctx context.Context, progress func(found int, total int)) (scan.Result, error) {
+func (_mock *MockLibraryScanner) ScanLibrary(ctx context.Context, progress func(found int, total int)) (source.ScanResult, error) {
 	ret := _mock.Called(ctx, progress)
 
 	if len(ret) == 0 {
 		panic("no return value specified for ScanLibrary")
 	}
 
-	var r0 scan.Result
+	var r0 source.ScanResult
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, func(found int, total int)) (scan.Result, error)); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, func(found int, total int)) (source.ScanResult, error)); ok {
 		return returnFunc(ctx, progress)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, func(found int, total int)) scan.Result); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, func(found int, total int)) source.ScanResult); ok {
 		r0 = returnFunc(ctx, progress)
 	} else {
-		r0 = ret.Get(0).(scan.Result)
+		r0 = ret.Get(0).(source.ScanResult)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, func(found int, total int)) error); ok {
 		r1 = returnFunc(ctx, progress)
@@ -106,12 +106,12 @@ func (_c *MockLibraryScanner_ScanLibrary_Call) Run(run func(ctx context.Context,
 	return _c
 }
 
-func (_c *MockLibraryScanner_ScanLibrary_Call) Return(result scan.Result, err error) *MockLibraryScanner_ScanLibrary_Call {
-	_c.Call.Return(result, err)
+func (_c *MockLibraryScanner_ScanLibrary_Call) Return(scanResult source.ScanResult, err error) *MockLibraryScanner_ScanLibrary_Call {
+	_c.Call.Return(scanResult, err)
 	return _c
 }
 
-func (_c *MockLibraryScanner_ScanLibrary_Call) RunAndReturn(run func(ctx context.Context, progress func(found int, total int)) (scan.Result, error)) *MockLibraryScanner_ScanLibrary_Call {
+func (_c *MockLibraryScanner_ScanLibrary_Call) RunAndReturn(run func(ctx context.Context, progress func(found int, total int)) (source.ScanResult, error)) *MockLibraryScanner_ScanLibrary_Call {
 	_c.Call.Return(run)
 	return _c
 }

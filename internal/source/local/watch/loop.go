@@ -11,6 +11,8 @@ import (
 	"time"
 
 	"github.com/fsnotify/fsnotify"
+
+	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
 // outcome is what one rescan found.
@@ -50,7 +52,7 @@ type loop struct {
 	// plan is what the settings ask.
 	plan plan
 	// reported is the status last reported.
-	reported Status
+	reported source.WatchStatus
 	// scans tracks the rescan goroutine.
 	scans sync.WaitGroup
 	// tickEvery is the interval the ticker runs at, or 0 while it is stopped.
@@ -82,7 +84,8 @@ func newLoop(w *Watcher, changes <-chan struct{}) *loop {
 		w: w, fs: nil, watched: map[string]string{}, polled: map[string]bool{}, missing: map[string]bool{},
 		timer: timer, ticker: nil, done: make(chan outcome, 1), changes: changes, pending: newBatch(),
 		plan: plan{roots: nil, poll: 0, watch: false}, scans: sync.WaitGroup{}, tickEvery: 0,
-		reported: Status{Folders: nil, PollEvery: 0, Watching: false, Missing: false}, running: false, announced: false,
+		reported: source.WatchStatus{Folders: nil, PollEvery: 0, Watching: false, Missing: false},
+		running:  false, announced: false,
 		opened: false, limitLogged: false,
 	}
 }

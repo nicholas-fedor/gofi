@@ -10,7 +10,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/settings"
-	"github.com/nicholas-fedor/gofi/internal/source/local/watch"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	welcomedialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/welcome"
@@ -93,17 +93,17 @@ func (s *State) folderStatus(folder string) string {
 
 	local := view.Local()
 
-	at := slices.IndexFunc(local.Folders, func(each watch.Folder) bool { return each.Root == folder })
+	at := slices.IndexFunc(local.Folders, func(each source.WatchedFolder) bool { return each.Root == folder })
 	if at < 0 {
 		return ""
 	}
 
 	switch local.Folders[at].State {
-	case watch.FolderWatched:
+	case source.FolderWatched:
 		return sourcecard.WatchingCopy
-	case watch.FolderPolled:
+	case source.FolderPolled:
 		return sourcecard.Polling(max(local.Poll, 1))
-	case watch.FolderMissing:
+	case source.FolderMissing:
 		return sourcecard.MissingFolderCopy
 	default:
 		return ""

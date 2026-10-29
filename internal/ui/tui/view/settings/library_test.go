@@ -12,7 +12,7 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/nicholas-fedor/gofi/internal/settings"
-	"github.com/nicholas-fedor/gofi/internal/source/local/watch"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	welcomedialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/welcome"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/sourcecard"
@@ -62,22 +62,22 @@ func TestFolderStatus(t *testing.T) {
 	view := boardLive(t, state)
 	music := filepath.Join(xdg.Home, "Music")
 	local := view.Local()
-	rewatch := func(nas watch.FolderState, poll time.Duration) {
+	rewatch := func(nas source.FolderState, poll time.Duration) {
 		local.Folders[1].State = nas
-		view.Watch(&watch.Status{Folders: local.Folders, PollEvery: poll, Watching: false, Missing: false})
+		view.Watch(&source.WatchStatus{Folders: local.Folders, PollEvery: poll, Watching: false, Missing: false})
 	}
 
 	assert.Equal(t, sourcecard.WatchingCopy, state.folderStatus(music))
 	assert.Equal(t, "checking every 15 min", state.folderStatus(designtest.BoardNASFolder))
 	assert.Empty(t, state.folderStatus("/elsewhere"), "a folder the watch has not reported")
 
-	rewatch(watch.FolderMissing, 15*time.Minute)
+	rewatch(source.FolderMissing, 15*time.Minute)
 	assert.Equal(t, sourcecard.MissingFolderCopy, state.folderStatus(designtest.BoardNASFolder))
 
-	rewatch(watch.FolderState(0), 15*time.Minute)
+	rewatch(source.FolderState(0), 15*time.Minute)
 	assert.Empty(t, state.folderStatus(designtest.BoardNASFolder))
 
-	rewatch(watch.FolderPolled, 0)
+	rewatch(source.FolderPolled, 0)
 	assert.Equal(t, "checking every 1 min", state.folderStatus(designtest.BoardNASFolder), "at least a minute")
 
 	state.Write(settings.LocalWatchKey, textFalse)

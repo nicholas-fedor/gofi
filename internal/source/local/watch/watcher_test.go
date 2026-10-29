@@ -16,6 +16,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/settings"
+	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
 // TestRunStartup covers the start of a watch: every music folder is rescanned whole once, a
@@ -36,8 +37,8 @@ func TestRunStartup(t *testing.T) {
 		assert.Equal(t, []string{
 			local, filepath.Join(local, "Artist"), filepath.Join(local, "Artist", "Album"),
 		}, r.fs.folders(), "the hidden folder is not watched")
-		assert.Equal(t, Status{PollEvery: minutes(15), Watching: false}, brief(r.statuses.last()))
-		assert.Equal(t, []Folder{{Root: local, State: FolderWatched}, {Root: share, State: FolderPolled}},
+		assert.Equal(t, source.WatchStatus{PollEvery: minutes(15), Watching: false}, brief(r.statuses.last()))
+		assert.Equal(t, []source.WatchedFolder{{Root: local, State: source.FolderWatched}, {Root: share, State: source.FolderPolled}},
 			r.statuses.last().Folders, "each folder says how it is kept current")
 
 		time.Sleep(minutes(15) - time.Second)
@@ -73,7 +74,7 @@ func TestRunDebounce(t *testing.T) {
 
 		synctest.Wait()
 		r.index.take()
-		assert.Equal(t, Status{PollEvery: 0, Watching: true}, brief(r.statuses.last()))
+		assert.Equal(t, source.WatchStatus{PollEvery: 0, Watching: true}, brief(r.statuses.last()))
 
 		r.fs.events <- fsnotify.Event{Name: filepath.Join(album, "02 b.flac"), Op: fsnotify.Create}
 
@@ -148,7 +149,7 @@ func TestRunSettings(t *testing.T) {
 
 		r.change(func(s *fakeSettings) { s.roots, s.poll = []string{local, share}, 5 })
 		synctest.Wait()
-		assert.Equal(t, Status{PollEvery: minutes(5), Watching: false}, brief(r.statuses.last()))
+		assert.Equal(t, source.WatchStatus{PollEvery: minutes(5), Watching: false}, brief(r.statuses.last()))
 
 		time.Sleep(Debounce)
 		synctest.Wait()
@@ -162,7 +163,7 @@ func TestRunSettings(t *testing.T) {
 		time.Sleep(time.Minute)
 		synctest.Wait()
 		assert.Len(t, r.index.take(), 1, "checked a minute after the change")
-		assert.Equal(t, Status{PollEvery: time.Minute, Watching: false}, brief(r.statuses.last()))
+		assert.Equal(t, source.WatchStatus{PollEvery: time.Minute, Watching: false}, brief(r.statuses.last()))
 
 		reports := r.statuses.count()
 
@@ -175,7 +176,7 @@ func TestRunSettings(t *testing.T) {
 		synctest.Wait()
 		assert.Empty(t, r.index.take(), "no checks while watching is off")
 		assert.Empty(t, r.fs.folders())
-		assert.Equal(t, Status{PollEvery: 0, Watching: false}, brief(r.statuses.last()))
+		assert.Equal(t, source.WatchStatus{PollEvery: 0, Watching: false}, brief(r.statuses.last()))
 
 		r.change(func(s *fakeSettings) { s.watch = true })
 		time.Sleep(Debounce)
@@ -191,7 +192,7 @@ func TestRunSettings(t *testing.T) {
 		time.Sleep(minutes(10))
 		synctest.Wait()
 		assert.Empty(t, r.index.take(), "no music folder is rescanned, so the index keeps its tracks")
-		assert.Equal(t, Status{PollEvery: 0, Watching: false}, brief(r.statuses.last()))
+		assert.Equal(t, source.WatchStatus{PollEvery: 0, Watching: false}, brief(r.statuses.last()))
 
 		stop()
 	})
@@ -213,7 +214,7 @@ func TestRunWatchLimit(t *testing.T) {
 
 		synctest.Wait()
 		assert.Empty(t, r.fs.folders(), "the folder's watches are dropped")
-		assert.Equal(t, Status{PollEvery: minutes(15), Watching: false}, brief(r.statuses.last()))
+		assert.Equal(t, source.WatchStatus{PollEvery: minutes(15), Watching: false}, brief(r.statuses.last()))
 		assert.Equal(t, 1, countOf(r.log.String(), "the watch limit is reached"))
 
 		time.Sleep(minutes(15))
@@ -279,7 +280,7 @@ func TestRunFolderChanges(t *testing.T) {
 		r.fs.events <- fsnotify.Event{Name: root, Op: fsnotify.Remove}
 
 		synctest.Wait()
-		assert.Equal(t, Status{PollEvery: minutes(15), Watching: false, Missing: true}, brief(r.statuses.last()),
+		assert.Equal(t, source.WatchStatus{PollEvery: minutes(15), Watching: false, Missing: true}, brief(r.statuses.last()),
 			"a music folder that went away is missing")
 		assert.Empty(t, r.fs.folders())
 
@@ -322,7 +323,7 @@ func TestRunFailures(t *testing.T) {
 
 		close(r.fs.events)
 		synctest.Wait()
-		assert.Equal(t, Status{PollEvery: minutes(15), Watching: false}, brief(r.statuses.last()))
+		assert.Equal(t, source.WatchStatus{PollEvery: minutes(15), Watching: false}, brief(r.statuses.last()))
 
 		stop()
 	})
@@ -333,7 +334,7 @@ func TestRunFailures(t *testing.T) {
 		stop := r.start(t)
 
 		synctest.Wait()
-		assert.Equal(t, Status{PollEvery: minutes(15), Watching: false}, brief(r.statuses.last()))
+		assert.Equal(t, source.WatchStatus{PollEvery: minutes(15), Watching: false}, brief(r.statuses.last()))
 		assert.Contains(t, r.log.String(), "cannot watch the music folders")
 
 		stop()

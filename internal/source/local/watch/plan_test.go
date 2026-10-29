@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/settings"
+	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
 // failingSettings fails the read of one key.
@@ -65,16 +66,16 @@ func TestStatus(t *testing.T) {
 
 	l := newLoop(newRig(nil).watcher, nil)
 
-	assert.Equal(t, Status{PollEvery: 0, Watching: false}, brief(l.status()))
+	assert.Equal(t, source.WatchStatus{PollEvery: 0, Watching: false}, brief(l.status()))
 
 	l.plan = plan{roots: []string{"/a", "/b"}, poll: minutes(15), watch: false}
-	assert.Equal(t, Status{PollEvery: 0, Watching: false}, brief(l.status()))
+	assert.Equal(t, source.WatchStatus{PollEvery: 0, Watching: false}, brief(l.status()))
 
 	l.plan.watch = true
-	assert.Equal(t, Status{PollEvery: 0, Watching: true}, brief(l.status()))
+	assert.Equal(t, source.WatchStatus{PollEvery: 0, Watching: true}, brief(l.status()))
 
 	l.polled["/b"] = true
-	assert.Equal(t, Status{PollEvery: minutes(15), Watching: false}, brief(l.status()))
+	assert.Equal(t, source.WatchStatus{PollEvery: minutes(15), Watching: false}, brief(l.status()))
 }
 
 // TestStatusFolders covers each music folder's own state, in the order the settings list them:
@@ -86,21 +87,21 @@ func TestStatusFolders(t *testing.T) {
 	l := newLoop(newRig(nil).watcher, nil)
 	l.plan = plan{roots: []string{"/a", "/b", "/c"}, poll: minutes(15), watch: true}
 
-	assert.Equal(t, []Folder{
-		{Root: "/a", State: FolderWatched}, {Root: "/b", State: FolderWatched}, {Root: "/c", State: FolderWatched},
+	assert.Equal(t, []source.WatchedFolder{
+		{Root: "/a", State: source.FolderWatched}, {Root: "/b", State: source.FolderWatched}, {Root: "/c", State: source.FolderWatched},
 	}, l.status().Folders)
 
 	before := l.status()
 	l.polled["/b"], l.polled["/c"], l.missing["/c"] = true, true, true
 
-	assert.Equal(t, []Folder{
-		{Root: "/a", State: FolderWatched}, {Root: "/b", State: FolderPolled}, {Root: "/c", State: FolderMissing},
+	assert.Equal(t, []source.WatchedFolder{
+		{Root: "/a", State: source.FolderWatched}, {Root: "/b", State: source.FolderPolled}, {Root: "/c", State: source.FolderMissing},
 	}, l.status().Folders)
 	assert.False(t, sameStatus(before, l.status()))
 	assert.True(t, sameStatus(l.status(), l.status()))
 
 	shifted := l.status()
-	shifted.Folders[0].State = FolderPolled
+	shifted.Folders[0].State = source.FolderPolled
 	assert.False(t, sameStatus(shifted, l.status()), "a folder alone tells two statuses apart")
 
 	l.plan.watch = false
