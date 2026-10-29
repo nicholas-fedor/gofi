@@ -15,7 +15,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
-	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	accountdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/account"
 	keyringdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/keyring"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
@@ -58,15 +57,15 @@ func isExec(t *testing.T, cmd tea.Cmd) bool {
 	return strings.Contains(typeName(cmd()), "execMsg")
 }
 
-// opened returns the kind of source the account dialog a flow opens serves, on a model with
-// nothing to check the secrets store with.
+// opened returns the account dialog a flow opens, as it draws, on a model with nothing to check
+// the secrets store with, so a test tells the dialog by its title.
 //
 // Parameters:
 //   - t: the test.
 //   - flow: the flow.
 //
 // Returns:
-//   - string: the kind, or "" when the flow opens no account dialog.
+//   - string: the dialog's text, or "" when the flow opens no account dialog.
 func opened(t *testing.T, flow serverFlow) string {
 	t.Helper()
 
@@ -78,7 +77,7 @@ func opened(t *testing.T, flow serverFlow) string {
 		return ""
 	}
 
-	return dlg.Kind()
+	return drawnDialog(t, dlg)
 }
 
 // TestWithSecretsOpensFlows covers each flow that keeps credentials opening once the secrets
@@ -137,7 +136,7 @@ func TestWithSecretsFails(t *testing.T) {
 
 	dialog, ok := rig.model.view.dialog.(*keyringdialog.Dialog[serverFlow])
 	require.True(t, ok)
-	assert.Equal(t, accounts.KindJellyfin, opened(t, dialog.Flow()))
+	assert.Contains(t, opened(t, dialog.Flow()), accountdialog.Jellyfin().Title)
 	assert.Equal(t, form.Status{Text: keyringdialog.WordsFor(runtime.GOOS).Status, Tone: form.ToneFailed}, dialog.Status())
 
 	for _, err := range []error{secrets.ErrLocked, secrets.ErrNoFile} {

@@ -211,7 +211,15 @@ func Plex() Kind {
 	}
 }
 
-// Named returns the declaration of the kind the accounts manager names name.
+// Kinds returns the declaration of every kind the account dialog serves, the one list of them.
+//
+// Returns:
+//   - []Kind: the declarations.
+func Kinds() []Kind {
+	return []Kind{Subsonic(), Jellyfin(), Plex(), SoundCloud()}
+}
+
+// Named returns the declaration of the kind the accounts manager names name, from [Kinds].
 //
 // Parameters:
 //   - name: the kind, such as [accounts.KindJellyfin].
@@ -220,13 +228,23 @@ func Plex() Kind {
 //   - Kind: the declaration.
 //   - bool: whether the account dialog declares the kind.
 func Named(name string) (Kind, bool) {
-	for _, kind := range []Kind{Subsonic(), Jellyfin(), Plex(), SoundCloud()} {
+	for _, kind := range Kinds() {
 		if kind.Name == name {
 			return kind, true
 		}
 	}
 
 	return Kind{}, false
+}
+
+// EditsCredentials reports whether the kind's edit can change the credentials the secrets store
+// keeps, so the store opens before the edit does: every edit but one that renames alone, with no
+// button that signs in again.
+//
+// Returns:
+//   - bool: whether the edit reaches the secrets store.
+func (k *Kind) EditsCredentials() bool {
+	return !k.Renames || k.Relink != ""
 }
 
 // fields returns the fields of every method of the kind, each once, in the order they first

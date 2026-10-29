@@ -144,7 +144,7 @@ func TestAddSoundCloudGate(t *testing.T) {
 
 	keyring, ok := locked.model.view.dialog.(*keyringdialog.Dialog[serverFlow])
 	require.True(t, ok, "the keyring dialog opens in the dialog's place")
-	assert.Equal(t, accounts.KindSoundCloud, opened(t, keyring.Flow()))
+	assert.Contains(t, opened(t, keyring.Flow()), accountdialog.SoundCloud().Title)
 
 	none := newFlowRig(t, false)
 	none.model.opts.SignIn = nil

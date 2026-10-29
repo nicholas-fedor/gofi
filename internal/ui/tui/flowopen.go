@@ -30,24 +30,16 @@ func (m *Model) openSignIn(key string) tea.Cmd {
 		return nil
 	}
 
-	details := m.view.sources.Server(key)
-
-	switch src.Kind {
-	case accounts.KindPlex:
-		return m.openAccountSignIn(accountdialog.Plex(), signinSource(&src, details))
-	case accounts.KindJellyfin:
-		return m.openAccountSignIn(accountdialog.Jellyfin(), signinSource(&src, details))
-	case accounts.KindSubsonic:
-		return m.openAccountSignIn(accountdialog.Subsonic(), signinSource(&src, details))
-	case accounts.KindYouTube:
+	if src.Kind == accounts.KindYouTube {
 		return m.openYouTubeSignIn(&src)
-	case accounts.KindSoundCloud:
-		return m.openAccountSignIn(accountdialog.SoundCloud(), signinSource(&src, details))
-	default:
-		// No other kind of server signs in.
 	}
 
-	return nil
+	kind, ok := accountdialog.Named(src.Kind)
+	if !ok {
+		return nil
+	}
+
+	return m.openAccountSignIn(kind, signinSource(&src, m.view.sources.Server(key)))
 }
 
 // signinSource returns a source as the dialogs that sign in to it again or edit it take it: its

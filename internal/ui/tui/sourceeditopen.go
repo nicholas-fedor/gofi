@@ -65,9 +65,9 @@ func (m *Model) landRename(msg *signin.SourceRenamedMsg) tea.Cmd {
 
 // openEdit opens what the Edit button of a source's card opens: the Settings view's Library
 // section for the local files, where the music folders live, the Edit dialog of a YouTube source
-// at once, since only its Google account keeps credentials, the Edit dialog of a SoundCloud
-// source at once, since it renames the source alone, and the Edit dialog of a server once the
-// secrets store its credentials live in is open.
+// at once, since only its Google account keeps credentials, the Edit dialog of a source whose
+// edit keeps every credential, such as SoundCloud's rename, at once, and any other source's Edit
+// dialog once the secrets store its credentials live in is open.
 //
 // Parameters:
 //   - key: the source's key.
@@ -84,19 +84,24 @@ func (m *Model) openEdit(key string) tea.Cmd {
 		return m.openLibrarySettings()
 	case src.Kind == accounts.KindYouTube:
 		return m.openYouTubeEdit(&src)
-	case src.Kind == accounts.KindSoundCloud:
-		m.openAccountEdit(accountdialog.SoundCloud(), signinSource(&src, m.view.sources.Server(key)))
+	default:
+		// The account dialog's kinds open below.
+	}
+
+	kind, ok := accountdialog.Named(src.Kind)
+	if ok && !kind.EditsCredentials() {
+		m.openAccountEdit(kind, signinSource(&src, m.view.sources.Server(key)))
 
 		return nil
-	default:
-		return m.withSecrets(editFlow(key))
 	}
+
+	return m.withSecrets(editFlow(key))
 }
 
 // openEditFlow opens the Edit dialog of a source by its kind, once the secrets store is open:
-// the Subsonic and Jellyfin dialogs with the server's address and user filled in from the
-// Sources view's cards, the Plex dialog, and the YouTube dialog. A source the model has nothing
-// to edit with, or no longer lists, opens nothing.
+// the account dialog of a kind whose edit reaches the store, with the address and user filled in
+// from the Sources view's cards, and the YouTube dialog. A source the model has nothing to edit
+// with, or no longer lists, opens nothing.
 //
 // Parameters:
 //   - key: the source's key.
@@ -113,17 +118,9 @@ func (m *Model) openEditFlow(key string) tea.Cmd {
 		return m.openYouTubeEdit(&src)
 	}
 
-	details := m.view.sources.Server(key)
-
-	switch src.Kind {
-	case accounts.KindSubsonic:
-		m.openAccountEdit(accountdialog.Subsonic(), signinSource(&src, details))
-	case accounts.KindJellyfin:
-		m.openAccountEdit(accountdialog.Jellyfin(), signinSource(&src, details))
-	case accounts.KindPlex:
-		m.openAccountEdit(accountdialog.Plex(), signinSource(&src, details))
-	default:
-		// No other kind of server is edited.
+	kind, ok := accountdialog.Named(src.Kind)
+	if ok && kind.EditsCredentials() {
+		m.openAccountEdit(kind, signinSource(&src, m.view.sources.Server(key)))
 	}
 
 	return nil
