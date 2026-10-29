@@ -77,8 +77,9 @@ func (c Connector) Check(
 //   - client: the HTTP client.
 //
 // Returns:
-//   - source.Connection: the source with its player, or with the zero Player and an Err that says
-//     why it could not be built and matches [source.ErrSignIn] when signing in again fixes it.
+//   - source.Connection: the source with its player. A source that could not be built has the
+//     zero Player and an Err that says why. The Err matches [source.ErrSignIn] when signing in
+//     again fixes it.
 func (c Connector) Connect(
 	ctx context.Context, creds secrets.Store, acct *Account, client *http.Client,
 ) source.Connection {
@@ -90,9 +91,9 @@ func (c Connector) Connect(
 	return kind.Connect(ctx, acct, creds, client)
 }
 
-// Enlist builds the source of one account and lists it in registrar with its player, as startup
-// does for each account and as adding a source while gofi runs does for the new one. Building it
-// sends the service no request.
+// Enlist builds the source of one account and lists it in registrar with its player. Startup
+// does this for each account. Adding a source while gofi runs does it for the new one. Building
+// the source sends the service no request.
 //
 // Parameters:
 //   - ctx: bounds the credential reads.

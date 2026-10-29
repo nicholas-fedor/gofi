@@ -54,8 +54,8 @@ var (
 		TrackGain: -7.1, TrackPeak: 0.98, AlbumGain: -6.5, AlbumPeak: 1,
 		TrackGainKnown: true, TrackPeakKnown: true, AlbumGainKnown: true, AlbumPeakKnown: true,
 	}
-	// plexAnalyzedSecond is the gain data of an album's second track, whose track gain the fake
-	// sets 1 dB lower than the first's, so each track's details are its own.
+	// plexAnalyzedSecond is the gain data of an album's second track. The fake sets its track
+	// gain 1 dB lower than the first's, so each track's details are its own.
 	plexAnalyzedSecond = media.Gain{
 		TrackGain: -8.1, TrackPeak: 0.98, AlbumGain: -6.5, AlbumPeak: 1,
 		TrackGainKnown: true, TrackPeakKnown: true, AlbumGainKnown: true, AlbumPeakKnown: true,
@@ -70,7 +70,7 @@ var (
 //   - sizes: the album count of each music library.
 //
 // Returns:
-//   - *server: the connected server, keyed [plexKey].
+//   - *server: the connected server, keyed plex:2.
 //   - *counter: the requests sent.
 func countedServer(t *testing.T, sizes [2]int) (*server, *counter) {
 	t.Helper()

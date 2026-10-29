@@ -11,8 +11,8 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestEndpointsTrusts covers the addresses gofi fetches media from itself: https on YouTube's media
-// hosts, and plain http from the loopback address only when the source allows it.
+// TestEndpointsTrusts covers the addresses gofi fetches media from itself: https on YouTube's
+// media hosts, and plain http from the loopback address only when the source allows it.
 func TestEndpointsTrusts(t *testing.T) {
 	t.Parallel()
 

@@ -109,11 +109,11 @@ func NewScanner(db *store.Store) *Scanner {
 	return scanner
 }
 
-// Scan indexes every folder in roots. Unchanged files are skipped, apart from reading the stream
-// header of an unchanged file once when the index has never recorded its format, and its
-// loudness tags once when the index has never recorded its gain data. Tracks under a
-// folder that was fully scanned but no longer has the file are removed, and so are tracks under
-// folders that are no longer in roots.
+// Scan indexes every folder in roots. Unchanged files are skipped. The scan still reads an
+// unchanged file's stream header once when the index has never recorded its format. It reads
+// the file's loudness tags once when the index has never recorded its gain data. Tracks whose
+// file is gone from a folder that was fully scanned are removed. So are tracks under folders
+// that are not in roots.
 func (s *Scanner) Scan(ctx context.Context, roots []string) (source.ScanResult, error) {
 	var res source.ScanResult
 
@@ -227,7 +227,7 @@ func (s *Scanner) read(ctx context.Context, dir *os.Root, queued job) (track loc
 
 // scanRoot indexes one folder, calling found for each audio file its walk comes to. A folder
 // that cannot be opened, or that holds nothing while the index holds tracks under it, is listed
-// as missing, and its tracks are kept.
+// as missing. Its tracks are kept.
 //
 // Parameters:
 //   - ctx: stops the scan.
@@ -313,9 +313,9 @@ func readFile(ctx context.Context, dir *os.Root, queued job, ff *ffmpeg.Decoder)
 	return readTrack(ctx, file, queued.path, info, ff)
 }
 
-// refreshFile reads what the index lacks of one unchanged queued file: its stream header, for a
-// file the index holds the tags of but not the format, and its loudness tags, for a file the
-// index holds the tags of but not the gain data.
+// refreshFile reads what the index lacks of one unchanged queued file. It reads the file's
+// stream header when the index holds its tags but not its format. It reads the file's loudness
+// tags when the index holds its tags but not its gain data.
 //
 // Parameters:
 //   - ctx: checked before the header is read.
@@ -326,8 +326,8 @@ func readFile(ctx context.Context, dir *os.Root, queued job, ff *ffmpeg.Decoder)
 //   - Track: the track's path, and its format or gain data as queued asks, with the other
 //     fields unset.
 //   - error: the open or read failure, or ctx's error. A header the probe does not recognize
-//     is not an error, so the file is recorded as probed with no format, and neither are tags
-//     that do not parse, so the file is recorded with no gain data.
+//     is not an error, so the file is recorded as probed with no format. Tags that do not
+//     parse are not an error either, so the file is recorded with no gain data.
 func refreshFile(ctx context.Context, dir *os.Root, queued job) (local.Track, error) {
 	file, err := local.OpenRegularIn(dir, queued.rel)
 	if err != nil {
@@ -380,7 +380,7 @@ func flush[T any](ctx context.Context, batch []T, save func(context.Context, []T
 	return batch[:0], failed
 }
 
-// appendCapped appends errs to list, keeping at most maxErrors.
+// appendCapped appends errs to list, keeping at most 20.
 func appendCapped(list []error, errs ...error) []error {
 	for _, err := range errs {
 		if len(list) == maxErrors {

@@ -29,9 +29,9 @@ import (
 
 // Source plays, searches and lists YouTube and YouTube Music through yt-dlp. Every item it lists
 // carries its key, and its refs are video and playlist IDs. How it reaches the user's account
-// follows the account's [youtubekind.Login]: as an anonymous viewer, through the user's browser cookies,
-// which yt-dlp reads for every run, through the YouTube Data API for the playlists, or through
-// both, with each used where it serves.
+// follows the account's [youtubekind.Login]. It reaches it as an anonymous viewer, or through
+// the user's browser cookies, which yt-dlp reads for every run. It can also reach it through the
+// YouTube Data API for the playlists, or through both, with each used where it serves.
 type Source struct {
 	// runner runs yt-dlp.
 	runner *ytdlp.Runner
@@ -46,7 +46,7 @@ type Source struct {
 	// cache keeps the resolved formats while their URLs are fresh, and the videos YouTube reports
 	// unavailable.
 	cache *resolveCache
-	// slots holds a token for each warm that resolves, [warmSlots] at most.
+	// slots holds a token for each warm that resolves, two at most.
 	slots chan struct{}
 	// where finds the browser profile a source that reads cookies reads them from, for each run.
 	where browsers.Places
@@ -88,11 +88,11 @@ func New(runner *ytdlp.Runner, client *http.Client, key string) *Source {
 	}
 }
 
-// Connect returns the source of a YouTube account, keyed by its [accounts.Account.Key], which reaches the
-// account as its [youtubekind.Login] says. It sends no request. Only a Google account reads the secrets
-// store: its client ID, client secret and refresh token. An account with no account or with
-// cookies alone never opens it, so creds may be nil for them. A source with cookies resolves
-// the browser and profile for each run, through [Source.args].
+// Connect returns the source of a YouTube account, keyed by its [accounts.Account.Key], which
+// reaches the account as its [youtubekind.Login] says. It sends no request. Only a Google account
+// reads the secrets store: its client ID, client secret and refresh token. An account with no
+// account or with cookies alone never opens it, so creds may be nil for them. A source with
+// cookies resolves the browser and profile for each run, through [Source.args].
 //
 // Parameters:
 //   - ctx: bounds the credential reads.
@@ -208,12 +208,12 @@ func (s *Source) Login() youtubekind.Login {
 }
 
 // Open resolves a video's audio, or takes it from the cache while its URL is fresh, and starts
-// its stream. A video marked unavailable fails at once, without yt-dlp. The audio is fetched in ranges by gofi
-// itself, without cookies, when yt-dlp gives a plain HTTPS media URL and the first range
-// answers, which it does for a signed URL whether or not yt-dlp holds cookies for its host.
-// Otherwise, as for a live stream or a URL YouTube refuses without cookies, yt-dlp downloads the
-// audio to its output from what the resolve printed, with the browser's cookies when the source
-// reads them, and the stream reads that instead.
+// its stream. A video marked unavailable fails at once, without yt-dlp. gofi fetches the audio
+// itself in ranges, without cookies, when yt-dlp gives a plain HTTPS media URL and the first
+// range answers. The first range answers for a signed URL whether or not yt-dlp holds cookies
+// for its host. Otherwise, as for a live stream or a URL YouTube refuses without cookies, yt-dlp
+// downloads the audio to its output from what the resolve printed. It reads the browser's
+// cookies when the source reads them, and the stream reads its output instead.
 //
 // Parameters:
 //   - ctx: bounds the stream for as long as it plays.
@@ -271,10 +271,10 @@ func (s *Source) list(ctx context.Context, args []string) (entry, error) {
 	return listing, nil
 }
 
-// locked returns the availabilities of the videos the source's viewer cannot play: those that
-// need an account, a membership or Premium, for an anonymous viewer or one whose library alone
-// comes from a Google account, and none for one that reads browser cookies, whose account
-// YouTube judges when the video opens.
+// locked returns the availabilities of the videos the source's viewer cannot play. For an
+// anonymous viewer, or one whose library alone comes from a Google account, those are the videos
+// that need an account, a membership or Premium. For one that reads browser cookies there are
+// none, since YouTube judges the account when the video opens.
 //
 // Returns:
 //   - []string: the availabilities.

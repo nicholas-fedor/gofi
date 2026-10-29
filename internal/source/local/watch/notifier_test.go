@@ -14,8 +14,10 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestFSNotifier covers the notifier backed by fsnotify: a watched folder reports a new file, a
-// watch dropped twice says it is gone, and closing it closes its channels.
+// TestFSNotifier covers the notifier backed by fsnotify:
+//   - a watched folder reports a new file.
+//   - a watch dropped twice says it is gone.
+//   - closing it closes its channels.
 func TestFSNotifier(t *testing.T) {
 	t.Parallel()
 

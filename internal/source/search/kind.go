@@ -14,12 +14,12 @@ import (
 type Kind int
 
 // KindSearcher is a [Searcher] that can be asked for one kind of match alone, such as a source
-// whose API counts each kind apart, so a narrowed search asks it for nothing it drops.
+// whose API counts each kind apart. A narrowed search then asks it for nothing it drops.
 type KindSearcher interface {
 	source.Searcher
 
-	// SearchKind returns up to limit matches of kind for query, as Search does for every kind,
-	// with the other kinds empty. kind is never [KindAll].
+	// SearchKind returns up to limit matches of kind for query, as Search does for every kind.
+	// The other kinds are empty. kind is never [KindAll].
 	//
 	// Parameters:
 	//   - ctx: bounds the requests.
@@ -51,8 +51,8 @@ const (
 	KindAlbums
 	// KindTracks asks for tracks alone.
 	KindTracks
-	// KindPlaylists asks for playlists alone, which a source with playlists, such as YouTube,
-	// finds.
+	// KindPlaylists asks for playlists alone. A source with playlists finds them, such as
+	// YouTube.
 	KindPlaylists
 )
 

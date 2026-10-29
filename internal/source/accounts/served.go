@@ -14,13 +14,14 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/cache"
 )
 
-// Serve builds the source of a music server account through build, from its stored credentials,
-// and the player that plays it, as [Kind.Connect] returns them. A server that was built browses
-// and lists its playlists through a cache, searches and fetches its covers live, and its status
-// waits for its first call. A server whose credentials cannot be read or that build refuses fails
-// every listing and search with the reason, has no covers and no player, and its status says
-// why. Either way it is in search as the account says, offers the album orders every server
-// supports, and names the host of its address.
+// Serve builds the source of a music server account and the player that plays it, as
+// [Kind.Connect] returns them. It builds the server through build from the stored credentials.
+// A server that was built browses and lists its playlists through a cache. It searches and
+// fetches its covers live, and its status waits for its first call. A server whose credentials
+// cannot be read, or that build refuses, fails every listing and search with the reason. It has
+// no covers and no player, and its status says why. Either way the source is in search as the
+// account says. It offers the album orders every server supports and names the host of its
+// address.
 //
 // Parameters:
 //   - ctx: bounds the credential reads.

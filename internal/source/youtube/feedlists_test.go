@@ -14,11 +14,12 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp/ytdlptest"
 )
 
-// TestCookiePlaylists covers the playlists of a cookie account: Liked Music, Liked Videos,
-// Watch later and History first, with the sizes the listing gives them, then the rest in
-// YouTube's order, each once, named in its link alone or with the VL prefix of its browse page,
-// without videos or entries that name no playlist. Watch later, which the listing names, is not
-// listed twice. The first page lists afresh and the later pages read the same listing.
+// TestCookiePlaylists covers the playlists of a cookie account. Liked Music, Liked Videos,
+// Watch later and History come first, with the sizes the listing gives them. The rest follow
+// once each in YouTube's order, whether the listing names one in its link alone or with the VL
+// prefix of its browse page. Videos and entries that name no playlist are left out. Watch later,
+// which the listing names, is not listed twice. The first page lists afresh and the later pages
+// read the same listing.
 func TestCookiePlaylists(t *testing.T) {
 	t.Parallel()
 
@@ -67,10 +68,10 @@ func TestCookiePlaylists(t *testing.T) {
 	require.ErrorIs(t, err, media.ErrBadListQuery)
 }
 
-// TestCookieFeedPlaylists covers the videos of Watch later and History, which yt-dlp reads
-// with the account's cookies from YouTube's Watch later playlist and its history page: the
-// playable videos and Shorts in the order YouTube lists them, without a private placeholder,
-// and History's art, from its first video.
+// TestCookieFeedPlaylists covers the videos of Watch later and History. yt-dlp reads them with
+// the account's cookies from YouTube's Watch later playlist and its history page. They hold the
+// playable videos and Shorts in the order YouTube lists them, without a private placeholder.
+// History's art comes from its first video.
 func TestCookieFeedPlaylists(t *testing.T) {
 	t.Parallel()
 

@@ -5,7 +5,7 @@
 // stream, and a [Registry] holds the sources by key, which playback opens queue items through.
 //
 // Media servers are browsed and searched live. Every listing and search asks the server, a page
-// at a time, and nothing a server lists is stored in the database. Only local files are
-// indexed. A queue entry from a server keeps the server's key, the track's ref and its display
-// details, so it plays again after a restart without a lookup.
+// at a time. Nothing a server lists is stored in the database. Only local files are indexed. A
+// queue entry from a server keeps the server's key, the track's ref and its display details.
+// That lets it play again after a restart without a lookup.
 package source

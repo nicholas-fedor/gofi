@@ -19,8 +19,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
-// TestNew covers New taking the ttl and size it is given as they are. A ttl of zero or less, or
-// a size below one, keeps nothing, so every call reaches next.
+// TestNew covers New taking the ttl and size it is given as they are. A ttl of zero or less
+// keeps nothing, and so does a size below one. Then every call reaches next.
 func TestNew(t *testing.T) {
 	t.Parallel()
 
@@ -132,9 +132,9 @@ func TestBrowserEvicts(t *testing.T) {
 	}
 }
 
-// TestBrowserDoesNotKeepFailures covers an error from next reaching the caller unchanged, and
-// the answer to a canceled call reaching the caller as next gave it, with neither kept. The
-// next ask goes to next again, and its answer is kept.
+// TestBrowserDoesNotKeepFailures covers an error from next reaching the caller unchanged. It
+// also covers the answer to a canceled call reaching the caller as next gave it. Neither is
+// kept. The next ask goes to next again, and its answer is kept.
 func TestBrowserDoesNotKeepFailures(t *testing.T) {
 	t.Parallel()
 
@@ -193,8 +193,8 @@ func TestBrowserDoesNotKeepFailures(t *testing.T) {
 }
 
 // TestBrowserInFlight covers calls still waiting on next. The cache's lock stays free while they
-// wait, an answer is kept once next returns, calls for one request that wait together keep one
-// answer, and an answer that waited across a Refresh or a cancel goes back to its caller without
+// wait. An answer is kept once next returns. Calls for one request that wait together keep one
+// answer. An answer that waited across a Refresh or a cancel goes back to its caller without
 // being kept.
 func TestBrowserInFlight(t *testing.T) {
 	t.Parallel()
@@ -329,8 +329,8 @@ func TestAnswerClone(t *testing.T) {
 	}
 }
 
-// TestBrowserConcurrent drives one small cache and its listings from many goroutines at once,
-// with Refresh mixed in and every caller changing what it gets back, so the race detector checks
+// TestBrowserConcurrent drives one small cache and its listings from many goroutines at once.
+// Refresh runs mixed in, and every caller changes what it gets back. So the race detector checks
 // the locking and the copies. Every answer must be right, and the cache must stay within its size.
 func TestBrowserConcurrent(t *testing.T) {
 	t.Parallel()

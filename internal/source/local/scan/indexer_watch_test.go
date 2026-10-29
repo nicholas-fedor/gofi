@@ -23,11 +23,13 @@ import (
 // The indexer rescans the folders a watch asks for.
 var _ watch.Indexer = (*Indexer)(nil)
 
-// TestIndexerRescans covers the rescans a watch asks for: a whole rescan that indexes the
-// folder tells Progress how far it came and Scanned that the index changed, and logs its counts
-// with the files that failed, one that finds nothing new says nothing changed, a rescan of a
-// folder that went away tells Scanned the index changed, a folder that cannot be opened is
-// missing, and a failed rescan returns its error.
+// TestIndexerRescans covers the rescans a watch asks for:
+//   - a whole rescan that indexes the folder tells Progress how far it came and Scanned that the
+//     index changed. It logs its counts with the files that failed.
+//   - one that finds nothing new says nothing changed.
+//   - a rescan of a folder that went away tells Scanned the index changed.
+//   - a folder that cannot be opened is missing.
+//   - a failed rescan returns its error.
 func TestIndexerRescans(t *testing.T) {
 	t.Parallel()
 
@@ -86,8 +88,9 @@ func TestIndexerRescans(t *testing.T) {
 	assert.True(t, changedIndex(&source.ScanResult{Errors: nil, Missing: nil, Removed: 1}))
 }
 
-// TestIndexerWatched covers a watch of the music folders over the indexer: it reports that it
-// watches them, rescans them once, sees an album copied in, and stops with its context.
+// TestIndexerWatched covers a watch of the music folders over the indexer. The watch reports
+// that it watches them and rescans them once. It sees an album copied in, and stops with its
+// context.
 func TestIndexerWatched(t *testing.T) {
 	t.Parallel()
 

@@ -120,9 +120,8 @@ func TestStartWithoutCredentials(t *testing.T) {
 	assert.Zero(t, f.opens)
 }
 
-// TestStartLocked covers a secrets store that cannot be opened, which is logged and leaves every
-// source that keeps credentials failing with the reason, while a source that keeps none still
-// registers.
+// TestStartLocked covers a secrets store that cannot be opened, which is logged. Every source
+// that keeps credentials fails with the reason. A source that keeps none still registers.
 func TestStartLocked(t *testing.T) {
 	t.Parallel()
 

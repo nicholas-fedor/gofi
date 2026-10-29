@@ -11,7 +11,7 @@ import (
 )
 
 // AlbumArtists returns one page of the user's album artists, sorted by name. The request asks
-// for no item counts, which the server would work out for every artist on the page, so
+// for no item counts, which the server would work out for every artist on the page. So
 // [Item.AlbumCount] is 0 unless the server sends it anyway.
 //
 // Parameters:
@@ -41,7 +41,7 @@ func (c *Client) AlbumArtists(ctx context.Context, userID string, offset, limit 
 
 // Tracks returns one page of the user's tracks, sorted by album artist, album, disc number and
 // track number. The request asks for the tracks' genres on top of the fields the server sends
-// unasked, and not for their streams, so each track's format is its container alone.
+// unasked. It does not ask for their streams, so each track's format is its container alone.
 //
 // Parameters:
 //   - ctx: bounds the call.
@@ -55,8 +55,8 @@ func (c *Client) AlbumArtists(ctx context.Context, userID string, offset, limit 
 //   - error: the call failure.
 func (c *Client) Tracks(ctx context.Context, userID string, offset, limit int) ([]Item, int, error) {
 	query := listQuery(userID, typeAudio)
-	// SortName orders the tracks that have no disc or track number, and breaks the remaining
-	// ties, so adjacent pages never repeat or skip a track. One sort order covers every key.
+	// SortName orders the tracks that have no disc or track number and breaks the remaining ties.
+	// Adjacent pages then never repeat or skip a track. One sort order covers every key.
 	query.Set("SortBy", "AlbumArtist,Album,ParentIndexNumber,IndexNumber,SortName")
 	query.Set("SortOrder", "Ascending")
 	query.Set("Fields", listedTrackFields)

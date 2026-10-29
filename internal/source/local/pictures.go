@@ -368,7 +368,7 @@ func lengthPrefixed(data []byte) (field, rest []byte, ok bool) {
 }
 
 // pictureErr keeps a picture that is too long and drops any other failure, such as a file cut
-// short, which the tag reader fails on without allocating.
+// short. The tag reader fails on those without allocating.
 //
 // Parameters:
 //   - err: the check's failure, or nil.

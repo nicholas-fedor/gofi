@@ -24,8 +24,8 @@ import (
 //   - error: the failure to record the change.
 type change func(creds secrets.Store, acct *Account) (Account, error)
 
-// Edit edits the source with key through [Revise]: it checks a new name before anything
-// changes, records the edit, renames the source when the name changed, then builds its source
+// Edit edits the source with key through [Revise]. It checks a new name before anything changes
+// and records the edit. It renames the source when the name changed. Then it builds the source
 // again and registers its player in place of the old one. The secrets store opens only for a
 // source that keeps credentials or an edit that gives one.
 //
@@ -101,9 +101,9 @@ func (m *Manager) Kept(ctx context.Context, key, field string) (secrets.Secret, 
 	return value, nil
 }
 
-// TestEdit signs in to the source with key as [Manager.Edit] would, and stores nothing: again
-// with method for an edit that gives a secret, or else with the stored credentials at the
-// address and as the user the edit leaves.
+// TestEdit signs in to the source with key as [Manager.Edit] would, and stores nothing. An edit
+// that gives a secret signs in again with method. Any other edit signs in with the stored
+// credentials at the address and as the user the edit leaves.
 //
 // Parameters:
 //   - ctx: bounds the calls.
@@ -144,8 +144,9 @@ func (m *Manager) TestEdit(ctx context.Context, key, method string, in *signin.I
 }
 
 // EditSignIn takes the last step of a sign-in [Manager.BeginAgain] started for the source with
-// key, then gives the source name, once the name is free, stores what the sign-in found through
-// [RecordAgain], and builds it again. A cancel stops the step but not the edit that follows it.
+// key. Then it gives the source name once the name is free. It stores what the sign-in found
+// through [RecordAgain] and builds the source again. A cancel stops the step but not the edit
+// that follows it.
 //
 // Parameters:
 //   - ctx: bounds the step.
@@ -170,9 +171,9 @@ func (m *Manager) EditSignIn(ctx context.Context, key, name string, flow signin.
 	})
 }
 
-// Rename gives the source with key a new name, once the name is free, which the registry lists.
-// Its credentials and its player stay as they are, so a source that spends its refresh tokens
-// goes on.
+// Rename gives the source with key a new name once the name is free. The registry lists the new
+// name. The source's credentials and its player stay as they are, so a source that spends its
+// refresh tokens goes on.
 //
 // Parameters:
 //   - ctx: bounds the calls.
@@ -193,8 +194,8 @@ func (m *Manager) Rename(ctx context.Context, key, name string) (Account, error)
 	return renamed, nil
 }
 
-// apply checks a new name before anything changes, records the kind's part of an edit through
-// update, and renames the account when the name changed.
+// apply checks a new name before anything changes. It records the kind's part of an edit through
+// update and renames the account when the name changed.
 //
 // Parameters:
 //   - ctx: bounds the calls.

@@ -16,9 +16,9 @@ import (
 // jpegMagic is the start of every JPEG file, which the fake server sends as an album's cover.
 const jpegMagic = "\xff\xd8\xff\xe0"
 
-// TestPrimaryImage covers downloading an album's cover scaled to a size, with the token in the
-// Authorization header and an Accept header that asks for an image, and the stored image when
-// no size is asked for.
+// TestPrimaryImage covers downloading an album's cover scaled to a size. The request carries the
+// token in the Authorization header and an Accept header that asks for an image. It also covers
+// the stored image when no size is asked for.
 func TestPrimaryImage(t *testing.T) {
 	t.Parallel()
 

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 // Package ytdlptest provides a fake yt-dlp for tests. A [Fake]'s runner starts the test binary
-// itself, which [AnswerRun] turns into the fake: it records each run's arguments and answers by
-// the first [Rule] its arguments match, so no test runs the real yt-dlp or reaches YouTube.
+// itself, which [AnswerRun] turns into the fake. The fake records each run's arguments and
+// answers by the first [Rule] its arguments match. So no test runs the real yt-dlp or reaches
+// YouTube.
 package ytdlptest

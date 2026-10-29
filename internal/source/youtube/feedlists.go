@@ -23,9 +23,9 @@ const (
 	// WatchLater is the ID of the videos the user saved to watch later, which only browser
 	// cookies reach, since the Data API leaves it empty.
 	WatchLater = "WL"
-	// History is the ref of the videos the user watched, YouTube's browse ID for the history
-	// page, which has no playlist ID. Only browser cookies reach it, since the Data API has no
-	// history.
+	// History is the ref of the videos the user watched. It is YouTube's browse ID for the
+	// history page, which has no playlist ID. Only browser cookies reach it, since the Data API
+	// has no history.
 	History = "FEhistory"
 	// likedMusicTitle is what the listing calls LikedMusic.
 	likedMusicTitle = "Liked Music"

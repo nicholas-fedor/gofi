@@ -12,7 +12,8 @@ import (
 )
 
 // TestRoots covers the folders a scan indexes: the music folders the settings hold, or else the
-// OS music folder when it is there, and none to scan when the OS names none or it is not there.
+// OS music folder when it is there. It also covers none to scan when the OS names none or it is
+// not there.
 func TestRoots(t *testing.T) {
 	t.Parallel()
 

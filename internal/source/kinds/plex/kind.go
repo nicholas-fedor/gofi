@@ -30,7 +30,7 @@ const (
 var (
 	// ErrSeveralServers is returned when the account has several servers and no name picks one.
 	ErrSeveralServers = errors.New("the Plex account has several servers")
-	// ErrSignedOut is returned when plex.tv no longer accepts gofi's sign-in, such as after the
+	// ErrSignedOut is returned when plex.tv stops accepting gofi's sign-in, such as after the
 	// user removed gofi from the account's authorized devices. It matches [source.ErrSignIn].
 	ErrSignedOut = fmt.Errorf("%w: signed out of plex.tv", source.ErrSignIn)
 )

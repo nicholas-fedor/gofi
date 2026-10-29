@@ -80,8 +80,8 @@ func (b *batch) empty() bool {
 	return !b.full && len(b.paths) == 0
 }
 
-// keep drops the paths of music folders that are not in roots, and a full rescan when there is
-// no music folder left, so the index keeps its tracks.
+// keep drops the paths of music folders that are not in roots. It also drops a full rescan when
+// there is no music folder left, so the index keeps its tracks.
 //
 // Parameters:
 //   - roots: the music folders the settings hold.

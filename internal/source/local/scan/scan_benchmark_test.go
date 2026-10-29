@@ -43,8 +43,8 @@ const (
 	mp3Repeats = 418
 )
 
-// longMP3 writes an MP3 of four minutes: the fixture's ID3 tag and its audio frames repeated,
-// after an Info frame that counts them, or with none to give the length away.
+// longMP3 writes an MP3 of four minutes: the fixture's ID3 tag and its audio frames repeated.
+// The frames follow an Info frame that counts them, or none, so nothing gives the length away.
 //
 // Parameters:
 //   - b: the benchmark, which owns the file.
@@ -100,8 +100,8 @@ func BenchmarkReadTrack(b *testing.B) {
 	}
 }
 
-// newBenchLibrary copies the FLAC, MP3, Ogg Vorbis and WAV fixture tracks into [benchFolders]
-// album folders, five to an artist folder, and indexes them.
+// newBenchLibrary copies the FLAC, MP3, Ogg Vorbis and WAV fixture tracks into 50 album
+// folders, five to an artist folder. Then it indexes them.
 //
 // Parameters:
 //   - b: the benchmark, which owns the folders and the store.
@@ -145,11 +145,11 @@ func newBenchLibrary(b *testing.B) (*store.Store, string, int) {
 // BenchmarkRescan measures rescanning an index of 200 small FLAC, MP3, Ogg Vorbis and WAV
 // tracks in the page cache, and reports the cost per file. An unchanged rescan only compares
 // each file's size and change time with the index. The first scan of tracks indexed before
-// formats were recorded also opens each file, probes its header and records its format, so
-// the difference between the two is the backfill's cost per file. A touched rescan reads files
-// whose change time moved but whose tags did not, as after a tool rewrote them. A full read, of
-// files the index does not hold, shows what the probe adds to: tags, a decoder and an insert
-// per file.
+// formats were recorded also opens each file. It probes the file's header and records its
+// format. The difference between the two is the backfill's cost per file. A touched rescan
+// reads files whose change time moved but whose tags did not, as after a tool rewrote them. A
+// full read, of files the index does not hold, shows what the probe adds to: tags, a decoder
+// and an insert per file.
 func BenchmarkRescan(b *testing.B) {
 	db, root, tracks := newBenchLibrary(b)
 	scanner := NewScanner(db)

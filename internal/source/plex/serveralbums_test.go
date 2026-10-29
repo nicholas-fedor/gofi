@@ -15,10 +15,13 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
-// TestServerAlbums covers the walk across two music libraries: pages that start in either, cross
-// from one to the next or run past the end, each library asked once per page with its place in
-// the page carried over from the counts before it, the total summed, an artist's albums cut
-// from one call, and the refusals.
+// TestServerAlbums covers the walk across two music libraries:
+//   - Pages that start in either, cross from one to the next or run past the end.
+//   - Each library asked once per page, with its place in the page carried over from the counts
+//     before it.
+//   - The total summed.
+//   - An artist's albums cut from one call.
+//   - The refusals.
 func TestServerAlbums(t *testing.T) {
 	t.Parallel()
 
@@ -121,9 +124,9 @@ func TestServerAlbums(t *testing.T) {
 	}
 }
 
-// TestServerAlbumsCarryKey covers an album becoming a listed album with the source key, its
-// rating key as its ref, and the details the listing gives, including its first genre and when
-// the server added it.
+// TestServerAlbumsCarryKey covers an album becoming a listed album with the source key and its
+// rating key as its ref. It carries the details the listing gives, including its first genre
+// and when the server added it.
 func TestServerAlbumsCarryKey(t *testing.T) {
 	t.Parallel()
 
@@ -164,10 +167,11 @@ func sortsAt(t *testing.T, count *counter, path string) []string {
 	return sorts
 }
 
-// TestServerAlbumsSorted covers every order of the walk across two music libraries: the sort each
-// library is asked for, and each library's albums in that order, the first library's before
-// the second's. Album 3-10 sorts by name before Album 3-2, every album shares a year, so the
-// year order falls back on names, and the fake's play counts are each album's number modulo 3.
+// TestServerAlbumsSorted covers every order of the walk across two music libraries. It checks
+// the sort each library is asked for. It checks each library's albums in that order, the first
+// library's before the second's. Album 3-10 sorts by name before Album 3-2. Every album shares
+// a year, so the year order falls back on names. The fake's play counts are each album's number
+// modulo 3.
 func TestServerAlbumsSorted(t *testing.T) {
 	t.Parallel()
 
@@ -212,9 +216,9 @@ func TestServerAlbumsSorted(t *testing.T) {
 	}
 }
 
-// TestServerArtistAlbumsSorted covers every order of one artist's albums, which one children call
-// returns in the server's order and gofi sorts itself, with no library listing: the most played
-// order puts Album 3-11, played twice, before Album 3-10, played once. A random order holds one
+// TestServerArtistAlbumsSorted covers every order of one artist's albums. One children call
+// returns them in the server's order, and gofi sorts them itself with no library listing. The
+// most played order puts Album 3-11, played twice, before Album 3-10, played once. A random order holds one
 // sample of the artist's albums, counting only itself.
 func TestServerArtistAlbumsSorted(t *testing.T) {
 	t.Parallel()
@@ -262,9 +266,11 @@ func TestServerArtistAlbumsSorted(t *testing.T) {
 }
 
 // TestServerAlbumsRandom covers a random listing drawing its one sample from every music
-// library: each library asked once from the top for up to the whole page, the albums shuffled
-// together and cut to the page, a total that counts the sample, and no request at all for a
-// page past it or an order that names none.
+// library:
+//   - Each library asked once from the top for up to the whole page.
+//   - The albums shuffled together and cut to the page.
+//   - A total that counts the sample.
+//   - No request at all for a page past it or an order that names none.
 func TestServerAlbumsRandom(t *testing.T) {
 	t.Parallel()
 

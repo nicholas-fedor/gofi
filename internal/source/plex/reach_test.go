@@ -27,8 +27,8 @@ type sent struct {
 	token string
 }
 
-// recorder is a transport that records every request and answers it in memory, so tests can
-// list addresses anywhere, public ones included, and check which of them saw a token. Every
+// recorder is a transport that records every request and answers it in memory. So tests can
+// list addresses anywhere, public ones included. They can check which of them saw a token. Every
 // host answers /identity as the server, except the hosts in down, which fail to connect.
 type recorder struct {
 	// down lists the hosts that fail to connect.
@@ -121,9 +121,11 @@ func assertNoPlainPublicToken(t *testing.T, requests []sent) {
 	}
 }
 
-// TestReach covers the https relay winning over plain http on loopback while it answers, the
-// best answering connection winning over a better one that is down or an impostor once the relay
-// is gone, and nothing answering.
+// TestReach covers:
+//   - The https relay winning over plain http on loopback while it answers.
+//   - The best answering connection winning over a better one that is down or an impostor,
+//     once the relay is gone.
+//   - Nothing answering.
 func TestReach(t *testing.T) {
 	t.Parallel()
 
@@ -166,10 +168,10 @@ func TestReach(t *testing.T) {
 }
 
 // TestReachSendsNoTokenOverPublicHTTP covers the token reaching only the connections that may
-// carry it: every https one and the private http one, never the public http ones, the http
-// relay or the http host name, and private http not at all for a server that requires https.
-// Local https wins over everything, the https relay over private http, and private http once
-// every https connection is down.
+// carry it: every https one and the private http one. It never reaches the public http ones,
+// the http relay or the http host name. For a server that requires https, it does not reach
+// private http either. Local https wins over everything, and the https relay wins over private
+// http. Private http wins once every https connection is down.
 func TestReachSendsNoTokenOverPublicHTTP(t *testing.T) {
 	t.Parallel()
 
@@ -280,9 +282,9 @@ func TestReachSendsNoTokenOverPublicHTTP(t *testing.T) {
 }
 
 // TestCandidates covers the order and filtering of a server's connections as plex.tv lists
-// them, decoded from its resources format: https first, local before remote and the relay last
-// among them, then private http for a server that allows it, each rank in plex.tv's order, and
-// nothing else.
+// them, decoded from its resources format. Https comes first, with local before remote and the
+// relay last among them. Then comes private http for a server that allows it. Each rank keeps
+// plex.tv's order, and nothing else is listed.
 func TestCandidates(t *testing.T) {
 	t.Parallel()
 

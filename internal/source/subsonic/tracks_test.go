@@ -24,8 +24,9 @@ var fiveSongs = []Song{
 	{ID: "s5", Title: "Unfinished Sympathy", Album: "Blue Lines", Artist: "Massive Attack", Track: 5},
 }
 
-// libraryServer answers search3 with the page of fiveSongs that songOffset and songCount select,
-// as a server that honors paging does, after checking the parameters every Songs call sends.
+// libraryServer answers search3 with the page of the five test songs that songOffset and
+// songCount select, as a server that honors paging does. It first checks the parameters every
+// Songs call sends.
 //
 // Parameters:
 //   - t: the test.
@@ -74,12 +75,13 @@ func assertListsSongs(t *testing.T, r *http.Request) {
 	assert.Equal(t, []string{"0"}, query["albumCount"])
 }
 
-// TestSongsPaging covers the songOffset and songCount sent for each page and their clamping,
-// full pages, a short final page, and a page past the end of the library.
+// TestSongsPaging covers the songOffset and songCount sent for each page and their clamping. It
+// also covers full pages, a short final page and a page past the end of the library.
 func TestSongsPaging(t *testing.T) {
 	t.Parallel()
 
-	// tests lists the page the caller asks for, what the server sees, and the songs it gets.
+	// tests lists the page the caller asks for and what the server sees. It also lists the songs
+	// the caller gets.
 	tests := []struct {
 		// name names the case.
 		name string
@@ -165,9 +167,9 @@ func TestSongsWalk(t *testing.T) {
 	assert.Equal(t, int32(3), requests.Load(), "pages of 2, 2 and 1")
 }
 
-// TestSongs covers decoding a song's fields, its bitrate among them, ignoring artists and albums
-// a server sends despite counts of 0, cutting a page the server overfills, and answers that
-// hold no songs.
+// TestSongs covers decoding a song's fields, its bitrate among them. Songs ignores artists and
+// albums a server sends despite counts of 0 and cuts a page the server overfills. It also
+// covers answers that hold no songs.
 func TestSongs(t *testing.T) {
 	t.Parallel()
 
@@ -196,7 +198,8 @@ func TestSongs(t *testing.T) {
 			 "discNumber":1,"year":1998,"duration":379,"suffix":"mp3","contentType":"audio/mpeg"}
 		]}}}`
 
-	// tests lists what the caller asks for, what the server answers, and what Songs makes of it.
+	// tests lists what the caller asks for and what the server answers. It also lists what Songs
+	// makes of it.
 	tests := []struct {
 		// name names the case.
 		name string
@@ -241,7 +244,7 @@ func TestSongs(t *testing.T) {
 }
 
 // TestSongsErrors covers Songs passing on the Subsonic error envelope, a refused login, an HTTP
-// failure and a body that is not Subsonic JSON, with no songs beside the error.
+// failure and a body that is not Subsonic JSON. Songs returns no songs beside the error.
 func TestSongsErrors(t *testing.T) {
 	t.Parallel()
 

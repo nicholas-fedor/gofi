@@ -14,8 +14,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
-// TestSourceOpen covers each media type opening a read-ahead stream named for its codec, an
-// unknown type being refused, and a server error passing through.
+// TestSourceOpen covers each media type opening a read-ahead stream named for its codec. It
+// also covers an unknown type being refused and a server error passing through.
 func TestSourceOpen(t *testing.T) {
 	t.Parallel()
 

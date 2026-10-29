@@ -138,10 +138,13 @@ func (l *loop) watchAll(ctx context.Context) {
 	}
 }
 
-// watchRoot watches a music folder, or checks it on a timer: a folder on a network or FUSE file
-// system, whose changes made on other hosts raise no events, a folder that cannot be read, and
-// every folder once the watch limit is reached or no watch can be opened. The type of the
-// folder's file system is one statfs call, which ctx does not stop.
+// watchRoot watches a music folder, or checks it on a timer. It checks these on a timer:
+//   - a folder on a network or FUSE file system, whose changes made on other hosts raise no
+//     events.
+//   - a folder that cannot be read.
+//   - every folder once the watch limit is reached or no watch can be opened.
+//
+// The type of the folder's file system is one statfs call, which ctx does not stop.
 //
 // Parameters:
 //   - ctx: stops the walk.
@@ -179,8 +182,8 @@ func (l *loop) watchRoot(ctx context.Context, root string) {
 //   - walkErr: the walk's failure to read the entry, or nil.
 //
 // Returns:
-//   - error: the failure to read or watch dir itself or the watch limit, which end the walk,
-//     [fs.SkipDir] to leave out a folder, or nil.
+//   - error: the failure to read or watch dir itself, or the watch limit. Either ends the walk.
+//     It is [fs.SkipDir] to leave out a folder, and nil otherwise.
 func (l *loop) watchEntry(root, dir, path string, entry fs.DirEntry, walkErr error) error {
 	if pass, err := passEntry(dir, path, entry, walkErr); pass {
 		return err
@@ -226,9 +229,10 @@ func (l *loop) watchTree(ctx context.Context, root, dir string) error {
 	return nil
 }
 
-// passEntry reports whether a walk that watches folders passes over an entry: a file, which
-// needs no watch, a folder under the walk's start that cannot be read, which holds nothing a
-// scan indexes, and a hidden folder, which no scan indexes.
+// passEntry reports whether a walk that watches folders passes over an entry:
+//   - a file, which needs no watch.
+//   - a folder under the walk's start that cannot be read, which holds nothing a scan indexes.
+//   - a hidden folder, which no scan indexes.
 //
 // Parameters:
 //   - dir: the folder the walk started from.

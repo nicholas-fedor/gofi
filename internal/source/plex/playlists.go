@@ -12,8 +12,8 @@ import (
 	"strconv"
 )
 
-// Playlists returns one page of the server's audio playlists, the ones of the account the token
-// belongs to, through a single request with the listing's total.
+// Playlists returns one page of the server's audio playlists through a single request with the
+// listing's total. They are the playlists of the account the token belongs to.
 //
 // Parameters:
 //   - ctx: bounds the call.
@@ -62,7 +62,7 @@ func (m *Metadata) Art() string {
 }
 
 // pageAt returns one page of the listing at target, through a single request. A page of none
-// is refused, because some servers read it as no limit, which is slow on a large listing.
+// is refused. Some servers read it as no limit, which is slow on a large listing.
 //
 // Parameters:
 //   - ctx: bounds the call.

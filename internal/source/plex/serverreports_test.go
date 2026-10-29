@@ -16,9 +16,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/plex/plextest"
 )
 
-// TestServerReports covers a Plex server's play reports: the track is found once by its title
-// and its file, now playing and the stop go out as timeline reports at the track's start, and
-// a play as a scrobble of the track's rating key.
+// TestServerReports covers a Plex server's play reports. The track is found once by its title
+// and its file. Now playing and the stop go out as timeline reports at the track's start. A
+// play goes out as a scrobble of the track's rating key.
 func TestServerReports(t *testing.T) {
 	t.Parallel()
 

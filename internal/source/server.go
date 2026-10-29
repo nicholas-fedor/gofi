@@ -9,7 +9,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
-// Server is a library server gofi browses, searches and plays from live, whatever its kind,
+// Server is a library server gofi browses, searches and plays from live. It may be of any kind,
 // such as a Navidrome, Jellyfin or Plex server. Every artist, album, playlist and track it lists
 // carries the key of the server's account as its Source. Every kind of server keeps cover art
 // and hears of the plays of its own tracks, so fetching art and reporting plays are part of the

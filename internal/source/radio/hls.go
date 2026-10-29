@@ -31,8 +31,8 @@ const (
 )
 
 var (
-	// ErrEnded ends a station whose HLS playlist ended, such as a finished event, rather than
-	// losing its connection, so it is not opened again.
+	// ErrEnded ends a station whose HLS playlist ended, such as a finished event. Such a station
+	// did not lose its connection, so it is not opened again.
 	ErrEnded = errors.New("the station's stream ended")
 	// errNotHLS is wrapped in [ErrUnknownFormat] for a playlist that is not HLS, such as an M3U
 	// list of stream addresses.
@@ -40,11 +40,11 @@ var (
 )
 
 // connectHLS plays a station that answers with an HLS playlist. The HLS reader follows the
-// playlist and fetches its segments on the read-ahead's goroutine, so the decoder, and the audio
-// thread below it, wait only on memory. The segments carry no ICY metadata, so the titles come
-// from their ID3 tags or EXTINF tags, cleaned as a station's headers are. The stream redials
-// when a reload of its playlist or a segment fails, as a dropped connection does, and ends with
-// [ErrEnded] once a playlist that ends has played out.
+// playlist and fetches its segments on the read-ahead's goroutine, so the decoder and the audio
+// thread below it wait only on memory. The segments carry no ICY metadata, so the titles come
+// from their ID3 tags or EXTINF tags. The titles are cleaned as a station's headers are. The
+// stream redials when a reload of its playlist or a segment fails, as a dropped connection does.
+// It ends with [ErrEnded] once a playlist that ends has played out.
 //
 // Parameters:
 //   - ctx: bounds the stream for as long as it plays.

@@ -17,9 +17,9 @@ const matchAll = `""`
 // Songs returns one page of every song on the server, through a search3 call with the empty
 // query that OpenSubsonic servers answer with the whole library.
 //
-// The server lists the songs in its natural order, such as the order it scanned them in, and
-// not by artist. The Subsonic API has no song listing that sorts by artist and pages, so the
-// server's own order is the best one call can give.
+// The server lists the songs in its natural order, such as the order it scanned them in. It
+// does not list them by artist. The Subsonic API has no song listing that sorts by artist and
+// pages, so the server's own order is the best one call can give.
 //
 // Parameters:
 //   - ctx: bounds the call.

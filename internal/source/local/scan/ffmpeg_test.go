@@ -19,9 +19,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/local"
 )
 
-// TestScanFFmpegFormats covers an M4A file being skipped without ffmpeg, then indexed with its
-// length once the scanner uses ffmpeg, and with the codec its header names rather than the
-// extension.
+// TestScanFFmpegFormats covers an M4A file being skipped without ffmpeg. Once the scanner uses
+// ffmpeg, the file is indexed with its length and with the codec its header names rather than
+// the extension.
 func TestScanFFmpegFormats(t *testing.T) {
 	t.Parallel()
 

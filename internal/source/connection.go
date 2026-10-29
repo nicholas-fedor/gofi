@@ -14,8 +14,8 @@ import (
 // lacks the capability, so a consumer checks the field and never asks the source what it is.
 type Connection struct {
 	// Player plays the source's items, as the [Registry] holds it under Key. It is the zero
-	// Player for a source that could not be built, and for gofi's own playlists, whose entries
-	// play through the sources they come from.
+	// Player for a source that could not be built. It is also the zero Player for gofi's own
+	// playlists, whose entries play through the sources they come from.
 	Player
 
 	// Browser lists the source's albums. A server's browser keeps its answers in a cache that a
@@ -44,11 +44,11 @@ type Connection struct {
 	// Avail tells how much of each listed track the source lets gofi play, or is nil for a
 	// source whose listed tracks all play in full.
 	Avail AvailabilityChecker
-	// Refresh drops every answer kept for the source, so its next listings ask it again, or is
+	// Refresh drops every answer kept for the source, so its next listings ask it again. It is
 	// nil for a source whose answers are not kept.
 	Refresh func()
-	// Test checks the source with what it was built with, sending one request and reading no
-	// credentials, and says what the check read of the account, or is nil for a source with
+	// Test checks the source with what it was built with. It sends one request and reads no
+	// credentials, then says what the check read of the account. Test is nil for a source with
 	// nothing to check, such as the local files or a server that could not be built.
 	Test func(ctx context.Context) (Tested, error)
 	// Err is why the server could not be connected, or nil.
@@ -61,7 +61,7 @@ type Connection struct {
 	// Kind is the kind of source, such as "local" or "subsonic".
 	Kind string
 	// Host is the host name of a server, such as music.home.lan, without its scheme, port, path,
-	// user or query, or "" for the local files and a server whose address names none.
+	// user or query. It is "" for the local files and a server whose address names none.
 	Host string
 	// Sorts are the album orders the source lists in, in the sort menu's order. A source that
 	// names none lists in [media.SortAdded] only.
@@ -71,7 +71,7 @@ type Connection struct {
 	// InSearch reports whether a search of every source asks this one.
 	InSearch bool
 	// PlaylistsOnly reports whether the source keeps playlists alone, as YouTube and gofi's own
-	// playlists do, so the Albums, Artists and Tracks views and their source menus leave it out.
+	// playlists do. The Albums, Artists and Tracks views and their source menus leave it out.
 	PlaylistsOnly bool
 }
 

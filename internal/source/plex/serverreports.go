@@ -95,8 +95,8 @@ func (s *server) timeline(ctx context.Context, play *source.Play, state string) 
 }
 
 // trackKey returns the rating key of the play's track. A track's Ref is its file's part key,
-// which Plex cannot look a track up by, so the track is found among the tracks a search for its
-// title turns up, by its file. The key is kept for the rest of the run.
+// which Plex cannot look a track up by. So the track is found by its file among the tracks a
+// search for its title turns up. The key is kept for the rest of the run.
 //
 // Parameters:
 //   - ctx: bounds the calls, each within the API timeout.
@@ -155,8 +155,8 @@ func (s *server) trackKey(ctx context.Context, play *source.Play) (string, error
 	return "", fmt.Errorf("%w: %s", source.ErrUnknownTrack, play.Title)
 }
 
-// Art returns an album's thumbnail, or a playlist's poster or composite, as the server stores
-// it, renewing the token once if the server refuses it. A playlist's image is the one the last
+// Art returns an album's thumbnail or a playlist's poster or composite, as the server stores
+// it. It renews the token once if the server refuses it. A playlist's image is the one the last
 // playlist listing named, and a playlist not listed yet is asked for its own thumbnail. The
 // token goes in the X-Plex-Token header only.
 //

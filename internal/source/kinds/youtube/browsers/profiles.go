@@ -321,7 +321,7 @@ func profileDir(rootDir, path, relative string) string {
 	return joinFolder(rootDir, path)
 }
 
-// readSmall reads a file of at most [maxProfilesFile] bytes.
+// readSmall reads a file of at most 8 MiB.
 //
 // Parameters:
 //   - path: the file.

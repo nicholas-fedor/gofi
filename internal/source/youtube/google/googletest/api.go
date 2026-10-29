@@ -306,7 +306,7 @@ func offset(token string) int {
 //   - text: the maxResults parameter.
 //
 // Returns:
-//   - int: the size, defaultPage when the request names none.
+//   - int: the size, or 5 when the request names none.
 func limit(text string) int {
 	number, err := strconv.Atoi(text)
 	if err != nil || number < 1 {

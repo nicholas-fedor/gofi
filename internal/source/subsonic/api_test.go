@@ -15,7 +15,7 @@ import (
 )
 
 // TestSongCodec covers naming a song's format from its suffix, or from its media type when the
-// server sends no suffix, and naming nothing when it sends neither.
+// server sends no suffix. It names nothing when the server sends neither.
 func TestSongCodec(t *testing.T) {
 	t.Parallel()
 
@@ -52,9 +52,9 @@ func TestSongLength(t *testing.T) {
 	assert.Zero(t, (&Song{}).Length())
 }
 
-// TestSongReplayGain covers decoding an OpenSubsonic song's replay gain: every value the server
-// sends, the values it leaves out, the base and fallback gains, which are not read, and a song
-// from a server without the extension.
+// TestSongReplayGain covers decoding an OpenSubsonic song's replay gain. It covers every value
+// the server sends and the values it leaves out. The base and fallback gains are not read. It
+// also covers a song from a server without the extension.
 func TestSongReplayGain(t *testing.T) {
 	t.Parallel()
 

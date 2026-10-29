@@ -12,9 +12,9 @@ import (
 )
 
 // TestScanCounted covers a first scan reporting each audio file it comes to, counted across its
-// folders, against as many as its count found, a rescan with every file unchanged reporting
-// them all again against as many tracks as the index holds, which saves the count, and a plain
-// scan afterwards reporting nothing.
+// folders, against as many as its count found. A rescan with every file unchanged reports them
+// all again against as many tracks as the index holds, which saves the count. A plain scan
+// afterwards reports nothing.
 func TestScanCounted(t *testing.T) {
 	t.Parallel()
 

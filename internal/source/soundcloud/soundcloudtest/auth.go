@@ -26,8 +26,8 @@ const (
 	docsLink = "https://developers.soundcloud.com"
 )
 
-// authorize plays the page where the user lets the app in: it checks the app, the PKCE challenge
-// and the redirect address, and sends the browser to the redirect address with a fresh code and
+// authorize plays the page where the user lets the app in. It checks the app, the PKCE challenge
+// and the redirect address. It sends the browser to the redirect address with a fresh code and
 // the state, or with access_denied when the user refuses.
 //
 // Parameters:
@@ -79,8 +79,8 @@ func (f *Fake) authorize(resp http.ResponseWriter, req *http.Request) {
 	http.Redirect(resp, req, redirect.String(), http.StatusFound)
 }
 
-// token plays the token endpoint: it trades a code once, for the verifier whose challenge the
-// sign-in sent and the same redirect address, and spends a refresh token once, answering each
+// token plays the token endpoint. It trades a code once, for the verifier whose challenge the
+// sign-in sent and the same redirect address. It spends a refresh token once. It answers each
 // with a new access token and a new refresh token.
 //
 // Parameters:

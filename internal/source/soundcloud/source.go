@@ -49,7 +49,7 @@ type note struct {
 	access media.Availability
 }
 
-// notes remembers what the listings said, by ref, up to [maxNotes] refs.
+// notes remembers what the listings said, by ref, up to 20,000 refs.
 type notes struct {
 	// byRef holds the notes.
 	byRef map[string]note
@@ -140,9 +140,9 @@ func (s *Source) Describe(ctx context.Context) (string, error) {
 //
 // Returns:
 //   - Summary: the username and the count.
-//   - error: the calls' failure, which matches [source.ErrSignIn] when signing in again fixes
-//     it, or the secrets store's failure to keep a renewed refresh token, which leaves the
-//     account working until gofi quits.
+//   - error: the calls' failure, or the secrets store's failure to keep a renewed refresh token.
+//     The calls' failure matches [source.ErrSignIn] when signing in again fixes it. The store's
+//     failure leaves the account working until gofi quits.
 func (s *Source) Summary(ctx context.Context) (Summary, error) {
 	all, me, err := s.listing(ctx)
 	if err != nil {
@@ -215,7 +215,7 @@ func (n *notes) get(ref string) (note, bool) {
 	return found, ok
 }
 
-// keep remembers what a listing said of a ref, starting over once [maxNotes] are held.
+// keep remembers what a listing said of a ref, starting over once 20,000 refs are held.
 //
 // Parameters:
 //   - ref: the ref.

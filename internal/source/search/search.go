@@ -35,7 +35,7 @@ const DefaultTimeout = 5 * time.Second
 var ErrTimedOut = errors.New("search timed out")
 
 // Ask asks one source to search, within timeout. It calls src on the calling goroutine and
-// starts no goroutine of its own, so it returns as soon as src does, and src must stop once its
+// starts no goroutine of its own. So it returns as soon as src does, and src must stop once its
 // context is done.
 //
 // An answer that comes after the timeout counts as timed out, and its matches are dropped. A
@@ -93,9 +93,9 @@ func Ask(ctx context.Context, src source.Searcher, query string, limit int, time
 //   - err: the source's error, or nil.
 //
 // Returns:
-//   - error: nil when the source answered in time without failing, timedOut wrapping err when
-//     the deadline passed first, the error of the caller's context when that ended first, and
-//     err otherwise.
+//   - error: nil when the source answered in time without failing. When the deadline passed
+//     first, timedOut wrapping err. When the caller's context ended first, the error of that
+//     context. Otherwise err.
 func answerError(ctx context.Context, timedOut, err error) error {
 	cause := context.Cause(ctx)
 

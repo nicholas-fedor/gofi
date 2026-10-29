@@ -33,7 +33,7 @@ type Options struct {
 	// Indexer rescans the folders.
 	Indexer Indexer
 	// Settings holds the music folders, whether to watch them and how often to check the
-	// folders gofi cannot watch, and tells of their changes.
+	// folders gofi cannot watch. It tells of their changes.
 	Settings settings.Watcher
 	// Log receives the failures, which the watcher logs once each.
 	Log *zerolog.Logger
@@ -105,13 +105,13 @@ func New(opts *Options) *Watcher {
 	}
 }
 
-// Run rescans the music folders once, then keeps the index current until ctx ends: it watches
-// each folder and rescans the paths that changed once their changes settle, checks the folders
-// it cannot watch on a timer, and follows the changes of local.paths, local.watch and
+// Run rescans the music folders once, then keeps the index current until ctx ends. It watches
+// each folder and rescans the paths that changed once their changes settle. It checks the
+// folders it cannot watch on a timer. It follows the changes of local.paths, local.watch and
 // local.poll_minutes, which no other setting's change disturbs. A change of the music folders
-// rescans them whole. With local.watch off, the folders are rescanned only at
-// startup and when they change. Run returns once every rescan it started has ended, and
-// recovers from a panic, which it logs.
+// rescans them whole. With local.watch off, the folders are rescanned only at startup and when
+// they change. Run returns once every rescan it started has ended. It recovers from a panic,
+// which it logs.
 //
 // Parameters:
 //   - ctx: the lifetime of the watcher.

@@ -60,8 +60,8 @@ func (s *Source) Art(ctx context.Context, ref string) (io.ReadCloser, string, er
 // Returns:
 //   - [io.ReadCloser]: the image.
 //   - string: the media type the CDN gave, or "".
-//   - error: [source.ErrNoArt] for an artwork the CDN does not have, errArtRefused, or the
-//     failure to fetch it.
+//   - error: [source.ErrNoArt] for an artwork the CDN does not have, a refusal for any other
+//     answer that is not the image, or the failure to fetch it.
 func (s *Source) fetchArt(ctx context.Context, target *url.URL) (io.ReadCloser, string, error) {
 	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
 	defer cancel()

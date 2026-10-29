@@ -117,8 +117,8 @@ func check(t *testing.T, w *want, src *fakeSource, got Answer) {
 	}
 }
 
-// respond returns a reply that answers with found after delay, or fails with the context's error
-// when the context ends first, as a well-behaved source does.
+// respond returns a reply that answers with found after delay, as a well-behaved source does. It
+// fails with the context's error when the context ends first.
 //
 // Parameters:
 //   - delay: how long the reply takes.
@@ -137,8 +137,8 @@ func respond(delay time.Duration, found media.Results) func(context.Context) (me
 	}
 }
 
-// ignore returns a reply that answers with found after delay, whatever its context does, as a
-// source that ignores its context does.
+// ignore returns a reply that answers with found after delay, whatever its context does. A
+// source that ignores its context does the same.
 //
 // Parameters:
 //   - delay: how long the reply takes.
@@ -172,8 +172,8 @@ func fail(delay time.Duration, err error, found media.Results) func(context.Cont
 	}
 }
 
-// hang is a reply that waits for its context to end and fails with the context's error, as a
-// request to a server that never answers does.
+// hang is a reply that waits for its context to end and fails with the context's error. A
+// request to a server that never answers does the same.
 //
 // Parameters:
 //   - ctx: the search's context.

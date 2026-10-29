@@ -164,8 +164,8 @@ func (c *Catalog) SearchKind(ctx context.Context, query string, kind search.Kind
 //   - []media.Album: the albums.
 //   - error: the query failure.
 func (c *Catalog) searchAlbums(ctx context.Context, find *finder) ([]media.Album, error) {
-	// The join tests the artist as [byArtist] does, so it reads each album through the album
-	// index.
+	// The join tests the artist with an IN test, as an album's track listing does, so it reads
+	// each album through the album index.
 	rows, err := c.db.Read().QueryContext(ctx, `
 		WITH `+find.albums+`
 		SELECT h.who, h.album, `+albumTotals+`
@@ -238,9 +238,9 @@ func (c *Catalog) searchTracks(ctx context.Context, find *finder) ([]media.Track
 	return c.sourceTracks(tracks), nil
 }
 
-// finderFor returns the search for query: every word as a prefix through the full-text index,
-// or as a substring for Chinese, Japanese and Korean text, which the index's unicode61 tokenizer
-// does not split into words.
+// finderFor returns the search for query. It matches every word as a prefix through the
+// full-text index. Chinese, Japanese and Korean text matches as a substring instead, since the
+// index's unicode61 tokenizer does not split it into words.
 //
 // Parameters:
 //   - query: the words to match.

@@ -37,9 +37,9 @@ func TestMain(m *testing.M) {
 	os.Exit(dirstest.RunIsolated(m))
 }
 
-// TestOpen covers playing a video: yt-dlp resolves it once, gofi fetches the file itself in
-// ranges with the format's headers, and the stream is named so ffmpeg decodes it, starts at 0
-// and lasts the video's length. No argument of any run carries the signed URL.
+// TestOpen covers playing a video. yt-dlp resolves it once, and gofi fetches the file itself in
+// ranges with the format's headers. The stream is named so ffmpeg decodes it. It starts at 0 and
+// lasts the video's length. No argument of any run carries the signed URL.
 func TestOpen(t *testing.T) {
 	t.Parallel()
 
@@ -155,10 +155,11 @@ func TestDescribe(t *testing.T) {
 	require.Error(t, err)
 }
 
-// TestConnect covers building the source of each kind of account: one with no account or with
-// cookies opens no secrets store, a Google account reads its client and refresh token, and one
-// whose credentials are missing or whose store is unavailable needs signing in again, while one
-// that records what gofi does not know cannot be built.
+// TestConnect covers building the source of each kind of account:
+//   - one with no account or with cookies opens no secrets store.
+//   - a Google account reads its client and refresh token.
+//   - one whose credentials are missing or whose store is unavailable needs signing in again.
+//   - one that records what gofi does not know cannot be built.
 func TestConnect(t *testing.T) {
 	t.Parallel()
 

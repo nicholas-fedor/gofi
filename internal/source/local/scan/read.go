@@ -267,9 +267,9 @@ func readError(path string, err error) error {
 	return fmt.Errorf("read %s: %w", path, err)
 }
 
-// indexCodec returns what the index's codec column keeps for a file's codec: the name of the
-// codec gofi decodes it with, in lower case, or that ffmpeg decodes it, or that gofi does not
-// know its format.
+// indexCodec returns what the index's codec column keeps for a file's codec. That is the name
+// of the codec gofi decodes it with, in lower case. Otherwise it records that ffmpeg decodes the
+// file, or that gofi does not know its format.
 //
 // Parameters:
 //   - codec: the codec the file's name gives.

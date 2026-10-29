@@ -17,7 +17,7 @@ import (
 )
 
 // Kind signs in to SoundCloud accounts with the user's own app for the accounts manager and the
-// source commands, and builds their sources, which keep playlists alone. Each source is built
+// source commands. It builds their sources, which keep playlists alone. Each source is built
 // once, so one session spends the account's refresh tokens.
 type Kind struct {
 	// Listen is the loopback address a new sign-in listens on for the browser, such as
@@ -28,9 +28,8 @@ type Kind struct {
 	Base string
 }
 
-// linkFlow is a SoundCloud sign-in under way. Its first step starts it, listening for the
-// browser, and hands out the page to open, and its second waits for the browser or a pasted
-// address.
+// linkFlow is a SoundCloud sign-in under way. Its first step starts it, listens for the browser
+// and hands out the page to open. Its second step waits for the browser or a pasted address.
 type linkFlow struct {
 	// start starts the sign-in.
 	start func(ctx context.Context) (*Link, error)
@@ -50,8 +49,8 @@ var (
 	_ signin.Flow = (*linkFlow)(nil)
 )
 
-// Begin starts a SoundCloud sign-in with the app in gives, or, for a source signed in to again
-// with no app given, the app the source keeps, listening on the address its redirect names.
+// Begin starts a SoundCloud sign-in with the app in gives. A source signed in to again with no
+// app given uses the app the source keeps, and listens on the address its redirect names.
 //
 // Parameters:
 //   - _: unused, since nothing happens before the first step.
@@ -119,11 +118,11 @@ func (k Kind) Check(
 }
 
 // Connect builds the source of a SoundCloud account from its stored sign-in, without contacting
-// SoundCloud. The source keeps playlists alone, lists them in the order they were added, searches
-// and fetches covers, and tells how much of each track SoundCloud lets gofi play. One that could
-// not be built fails every listing and search with the reason, and its status says why, so a
-// sign-in the store does not hold asks to sign in again. A source named soundcloud shows as
-// SoundCloud.
+// SoundCloud. The source keeps playlists alone and lists them in the order they were added. It
+// searches and fetches covers. It tells how much of each track SoundCloud lets gofi play. A
+// source that could not be built fails every listing and search with the reason. Its status says
+// why, so a sign-in the store does not hold asks to sign in again. A source named soundcloud
+// shows as SoundCloud.
 //
 // Parameters:
 //   - ctx: bounds the credential reads.
@@ -220,9 +219,9 @@ func (f *linkFlow) Close() error {
 	return nil
 }
 
-// Next takes the sign-in's next step: the first starts it and hands out the page to open, with
-// the paste that may approve it, and the second waits for the browser or a paste, then hands out
-// the app, the refresh token and the username.
+// Next takes the sign-in's next step. The first step starts the sign-in and hands out the page to
+// open, with the paste that may approve it. The second step waits for the browser or a paste.
+// Then it hands out the app, the refresh token and the username.
 //
 // Parameters:
 //   - ctx: bounds the start, or the wait.

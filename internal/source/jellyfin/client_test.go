@@ -50,8 +50,8 @@ func TestAuthorization(t *testing.T) {
 	assert.True(t, strings.HasSuffix(client.authorization(), `, Token="tok-abc123"`))
 }
 
-// TestStatusErrors covers the statuses gofi tells apart, a body that is not JSON, and a dead
-// server whose error leaves the token out.
+// TestStatusErrors covers the statuses gofi tells apart and a body that is not JSON. It also
+// covers a dead server, whose error leaves the token out.
 func TestStatusErrors(t *testing.T) {
 	t.Parallel()
 
@@ -88,10 +88,11 @@ func TestStatusErrors(t *testing.T) {
 	assert.NotContains(t, err.Error(), testToken)
 }
 
-// TestRedirectsKeepTheCredentials covers a server that redirects every request, query and body
-// included, to another server, over plain http or from https to plain http: a call with the
-// token, a login with the password and a Quick Connect check with its secret each fail with
-// httpx.ErrUnsafeRedirect, the other server hears nothing, and no error holds a credential.
+// TestRedirectsKeepTheCredentials covers a server that redirects every request to another
+// server, query and body included. The redirect goes over plain http or from https to plain
+// http. A call with the token, a login with the password and a Quick Connect check with its
+// secret each fail with httpx.ErrUnsafeRedirect. The other server hears nothing, and no error
+// holds a credential.
 func TestRedirectsKeepTheCredentials(t *testing.T) {
 	t.Parallel()
 

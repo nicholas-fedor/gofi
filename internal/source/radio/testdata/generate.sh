@@ -2,8 +2,8 @@
 # Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #
-# Regenerates the HLS segment fixtures in this directory: one second of a 440 Hz sine in AAC,
-# once in MPEG-TS and once as packed ADTS, as HLS stations send their segments.
+# Regenerates the HLS segment fixtures in this directory: one second of a 440 Hz sine in AAC.
+# It is written once in MPEG-TS and once as packed ADTS, as HLS stations send their segments.
 # Requires ffmpeg.
 
 set -euo pipefail

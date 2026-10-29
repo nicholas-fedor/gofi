@@ -15,9 +15,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
-// TestAlbums covers listing the podcasts as albums: by title, by author, newest added first, one
-// page at a time with the full count, no albums for an artist, and orders podcasts have no data
-// for refused.
+// TestAlbums covers listing the podcasts as albums:
+//   - by title, by author, and newest added first.
+//   - one page at a time with the full count.
+//   - no albums for an artist.
+//   - orders podcasts have no data for, refused.
 func TestAlbums(t *testing.T) {
 	t.Parallel()
 
@@ -93,8 +95,8 @@ func TestAlbumOrders(t *testing.T) {
 	assert.Positive(t, added(first, second), "the newer one first")
 }
 
-// TestAlbumTracks covers a podcast's episodes as tracks: newest first, playing from the
-// podcast source by the episode's ID, with the podcast as their album.
+// TestAlbumTracks covers a podcast's episodes as tracks, newest first. Each plays from the
+// podcast source by the episode's ID and has the podcast as its album.
 func TestAlbumTracks(t *testing.T) {
 	t.Parallel()
 
@@ -124,8 +126,8 @@ func TestAlbumTracks(t *testing.T) {
 	require.ErrorIs(t, err, podcasts.ErrNoPodcast)
 }
 
-// TestSearch covers searching the podcasts: a podcast matches as an album and its episodes as
-// tracks, from the database.
+// TestSearch covers searching the podcasts in the database. A podcast matches as an album and
+// its episodes as tracks.
 func TestSearch(t *testing.T) {
 	t.Parallel()
 

@@ -20,9 +20,11 @@ func readCloser(text string) io.ReadCloser {
 	return io.NopCloser(strings.NewReader(text))
 }
 
-// TestTokenFailure covers reading the token endpoint's error answers: invalid_grant in either
-// shape becomes the grant's error, an unknown app becomes ErrInvalidClient, HTTP 429 becomes
-// ErrRateLimited, and any other code an error that names it, unless it is too long to repeat.
+// TestTokenFailure covers reading the token endpoint's error answers:
+//   - invalid_grant in either shape becomes the grant's error.
+//   - an unknown app becomes ErrInvalidClient.
+//   - HTTP 429 becomes ErrRateLimited.
+//   - any other code becomes an error that names it, unless it is too long to repeat.
 func TestTokenFailure(t *testing.T) {
 	t.Parallel()
 

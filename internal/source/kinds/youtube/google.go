@@ -14,9 +14,9 @@ const DevicePage = "https://www.google.com/device"
 
 // The failures of a Google account's sign-in and calls that the frontends tell apart.
 var (
-	// ErrInvalidClient is returned when Google does not accept the OAuth client: a mistyped
-	// client ID or secret, or a client of another type, such as Desktop app, which the device
-	// flow refuses.
+	// ErrInvalidClient is returned when Google does not accept the OAuth client. That is a
+	// mistyped client ID or secret, or a client of another type that the device flow refuses,
+	// such as Desktop app.
 	ErrInvalidClient = errors.New(
 		"the OAuth client was refused: check the client ID and secret, and that the client's type is " +
 			"TVs and Limited Input devices",

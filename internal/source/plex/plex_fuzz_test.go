@@ -23,16 +23,20 @@ const (
 	fuzzHubLimit = 3
 )
 
-// FuzzDecodeListing feeds arbitrary bytes to the decoder of a server response, as any server
-// can send, both as a listing and as a search. It decodes them as getJSON does, then turns the
-// items into gofi's artists, albums, playlists and tracks as the server does. It checks that
-// every listed item has a rating key, that each search group kept is a music group of 1 to
-// [fuzzHubLimit] results with rating keys, and that every converted track has a ref, a bitrate
-// of at least 0 and gain data a source may give.
+// FuzzDecodeListing feeds arbitrary bytes, as any server can send, to the decoder of a server
+// response. It feeds them both as a listing and as a search. It decodes them as getJSON does.
+// Then it turns the items into gofi's artists, albums, playlists and tracks as the server does.
+// It checks that:
+//   - Every listed item has a rating key.
+//   - Each search group kept is a music group of 1 to 3 results with rating keys.
+//   - Every converted track has a ref, a bitrate of at least 0 and gain data a source may give.
 //
-// The seed corpus holds the listings of the unit tests with fields hoisted onto the body, a
-// track with its file and streams, levels sent as numbers, strings, null and words, search
-// groups of every type, and bodies that are not responses.
+// The seed corpus holds:
+//   - The listings of the unit tests with fields hoisted onto the body.
+//   - A track with its file and streams.
+//   - Levels sent as numbers, strings, null and words.
+//   - Search groups of every type.
+//   - Bodies that are not responses.
 func FuzzDecodeListing(f *testing.F) {
 	for _, seed := range []string{
 		`{"MediaContainer":{"parentTitle":"Mezzanine","grandparentTitle":"Massive Attack","parentYear":1998,

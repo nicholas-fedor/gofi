@@ -12,15 +12,15 @@ import (
 )
 
 // sectionLister asks a server for one page of a music library's items of one kind, in the
-// order that kind lists in, the way the method expressions (*MediaServer).Artists and
-// (*MediaServer).AllTracks do, and [albumLister] does for albums in one order.
+// order that kind lists in. The method expressions (*MediaServer).Artists and
+// (*MediaServer).AllTracks do so, and [albumLister] does for albums in one order.
 type sectionLister func(
 	server *MediaServer, ctx context.Context, sectionKey string, start, size int,
 ) ([]Metadata, int, error)
 
 // Artists returns one page of the artists of every music library, walked as [server.walk]
-// describes: each library's artists by name, and the libraries in the server's order, so a
-// second library's artists follow the first's. Each artist's Ref is its rating key, which
+// describes. Each library's artists come by name. The libraries come in the server's order, so
+// a second library's artists follow the first's. Each artist's Ref is its rating key, which
 // selects its albums through [media.AlbumQuery.Artist].
 //
 // Parameters:
@@ -46,8 +46,8 @@ func (s *server) Artists(ctx context.Context, query media.ListQuery) (media.Page
 }
 
 // Tracks returns one page of the tracks of every music library, walked as [server.walk]
-// describes: each library's tracks by album artist, album, disc and track, and the libraries
-// in the server's order. Each track's Ref is its file's part key, and tracks without a file
+// describes. Each library's tracks come by album artist, album, disc and track. The libraries
+// come in the server's order. Each track's Ref is its file's part key, and tracks without a file
 // are left out.
 //
 // Parameters:
@@ -131,15 +131,15 @@ func (s *server) sectionPage(
 	return listed, nil
 }
 
-// walk returns one page of one kind of item across every music library: each library's items
-// in the order that kind lists in, and the libraries in the server's order. The listing is not
-// sorted across libraries.
+// walk returns one page of one kind of item across every music library. Each library's items
+// come in the order that kind lists in. The libraries come in the server's order. The listing
+// is not sorted across libraries.
 //
 // Every page walks the libraries afresh, so no layout outlives a call. It lists the libraries,
-// then asks each in turn for what the page still lacks, and reads the library's count of the
+// then asks each in turn for what the page still lacks. It reads each library's count of the
 // kind to find where the page starts in the next one. Once the page is full, each later
-// library is still asked for one item, which reads its count, because a request for none can
-// mean no limit.
+// library is still asked for one item, which reads its count. A request for none would not do,
+// because it can mean no limit.
 //
 // Parameters:
 //   - ctx: bounds the calls, each within its own timeout.

@@ -26,8 +26,8 @@ const (
 	ListFrequent = "frequent"
 	// ListRandom is a random list, shuffled again on every call.
 	ListRandom = "random"
-	// firstYear is the fromYear of the byYear list. It is 0 so that albums without a year,
-	// which servers give year 0, are listed too, first.
+	// firstYear is the fromYear of the byYear list. It is 0 so that albums without a year are
+	// listed too, first. Servers give such albums year 0.
 	firstYear = "0"
 	// lastYear is the toYear of the byYear list, a year after every album's.
 	lastYear = "9999"

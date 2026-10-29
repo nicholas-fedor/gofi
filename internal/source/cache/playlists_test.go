@@ -57,7 +57,7 @@ func (f *fakePlaylists) PlaylistTracks(_ context.Context, playlist string) ([]me
 	}, nil
 }
 
-// Playlists counts the call and returns the page of a listing of fakeTotal playlists.
+// Playlists counts the call and returns the page of a listing of 1,000 playlists.
 //
 // Parameters:
 //   - _: unused.
@@ -133,8 +133,8 @@ func playlistTracksReq(playlist string) request {
 }
 
 // TestWrapPlaylists covers the connection Wrap returns keeping the playlist listing exactly
-// when the connection behind it has it, beside each mix of the other listings, and gaining
-// Refresh.
+// when the connection behind it has it. It checks this beside each mix of the other listings.
+// The connection gains Refresh too.
 func TestWrapPlaylists(t *testing.T) {
 	t.Parallel()
 
@@ -208,9 +208,9 @@ func TestWrapPlaylists(t *testing.T) {
 	}
 }
 
-// TestWrapPlaylistHitsAndRefresh covers the cache asking for each page of playlists and each
-// playlist's tracks once and answering repeats itself, a playlist's tracks never standing in for
-// an album's with the same Ref, Refresh dropping the playlist answers, and failures never kept.
+// TestWrapPlaylistHitsAndRefresh covers the cache asking once for each page of playlists and
+// each playlist's tracks, and answering repeats itself. A playlist's tracks never stand in for
+// an album's with the same Ref. Refresh drops the playlist answers, and failures are never kept.
 func TestWrapPlaylistHitsAndRefresh(t *testing.T) {
 	t.Parallel()
 

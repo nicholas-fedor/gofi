@@ -45,7 +45,7 @@ var _ source.Searcher = (*timedSource)(nil)
 
 // TestSearchEverySource covers a search of every source as the TUI runs it. Targets picks the
 // sources in search, and one Ask per source runs at once. The answer of a quick source arrives
-// while an unreachable one is still being waited for, the unreachable one times out alone, and a
+// while an unreachable one is still being waited for. The unreachable one times out alone. A
 // source out of search is asked only by a search scoped to it. synctest also fails the test if
 // any Ask leaves a goroutine behind.
 func TestSearchEverySource(t *testing.T) {
@@ -93,8 +93,8 @@ func TestSearchEverySource(t *testing.T) {
 	})
 }
 
-// Search answers with the source's matches after its delay. A source that hangs, or a context
-// that ends first, gives the context's error instead.
+// Search answers with the source's matches after its delay. A source that hangs gives the
+// context's error instead, and so does a context that ends first.
 //
 // Parameters:
 //   - ctx: the search's context.
@@ -120,7 +120,7 @@ func (s *timedSource) Search(ctx context.Context, _ string, _ int) (media.Result
 	}
 }
 
-// askAll asks every target at once, one Ask each, as the TUI's batch of commands does, and
+// askAll asks every target at once with one Ask each, as the TUI's batch of commands does. It
 // returns the replies in the order they arrive.
 //
 // Parameters:

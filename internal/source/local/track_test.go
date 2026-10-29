@@ -14,8 +14,8 @@ import (
 )
 
 // TestTrackAlbumRef covers the ref of the album a track is filed under, which the catalog's
-// album listing gives that album: its album artist, or its own artist without one, then its
-// album title, and no ref for a track without an album title, which belongs to no album.
+// album listing gives that album. The ref is its album artist, or its own artist without one,
+// then its album title. A track without an album title belongs to no album and has no ref.
 func TestTrackAlbumRef(t *testing.T) {
 	t.Parallel()
 
@@ -59,9 +59,9 @@ func TestTrackAlbumRef(t *testing.T) {
 	}
 }
 
-// TestTrackFormat covers the format a track shows: the codec its header names, such as ALAC in
-// an M4A file, with the bit depth and sample rate, and a name from its decoder or extension when
-// the header named no codec.
+// TestTrackFormat covers the format a track shows. That is the codec its header names, such as
+// ALAC in an M4A file, with the bit depth and sample rate. When the header named no codec, it is
+// a name from its decoder or extension.
 func TestTrackFormat(t *testing.T) {
 	t.Parallel()
 

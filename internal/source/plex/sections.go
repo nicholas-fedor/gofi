@@ -24,8 +24,9 @@ const (
 	byTitle = "titleSort"
 	// newestFirst sorts a listing by when the server added each item, newest first.
 	newestFirst = "addedAt:desc"
-	// byArtistAlbums sorts albums by album artist and then by title, the key servers advertise
-	// for their Album Artist sort of albums, which ends with fields that break every tie.
+	// byArtistAlbums sorts albums by album artist and then by title. It is the key servers
+	// advertise for their Album Artist sort of albums, which ends with fields that break every
+	// tie.
 	byArtistAlbums = "artist.titleSort,album.titleSort,album.index,album.id,album.originallyAvailableAt"
 	// oldestFirst sorts albums by year, oldest first, and then by title. A field without a
 	// direction sorts ascending.
@@ -37,8 +38,8 @@ const (
 	shuffled = "random"
 	// byAlbumArtist sorts tracks by album artist, album, album year, disc, track number and title,
 	// then by ID so that pages never share or skip a track. It is the key servers advertise for
-	// their default Album Artist sort of tracks, so it needs no fallback to [byTitle]. Fields
-	// outside the track are scoped, as media queries allow, and a track's absoluteIndex is its
+	// their default Album Artist sort of tracks, so it needs no fallback to the titleSort sort.
+	// Fields outside the track are scoped, as media queries allow. A track's absoluteIndex is its
 	// disc.
 	byAlbumArtist = "artist.titleSort,album.titleSort,album.year,track.absoluteIndex,track.index,track.titleSort," +
 		"track.id"
@@ -110,7 +111,7 @@ func (s *MediaServer) Artists(ctx context.Context, sectionKey string, start, siz
 //   - sort: the order.
 //
 // Returns:
-//   - string: the sort parameter, such as [newestFirst].
+//   - string: the sort parameter, such as addedAt:desc.
 //   - error: [media.ErrUnsupportedSort] for a value that names no order.
 func albumOrder(sort media.AlbumSort) (string, error) {
 	switch sort {
@@ -131,15 +132,15 @@ func albumOrder(sort media.AlbumSort) (string, error) {
 	}
 }
 
-// sectionPage returns one page of a music library's items of one type, in one order, through a
-// single request. A page of none is refused, because some servers read it as no limit, which
-// is slow on a large library.
+// sectionPage returns one page of a music library's items of one type in one order, through a
+// single request. A page of none is refused. Some servers read it as no limit, which is slow on
+// a large library.
 //
 // Parameters:
 //   - ctx: bounds the call.
 //   - sectionKey: the library's key.
-//   - itemType: the item type in a library query, such as [albumType].
-//   - sort: the order of the listing, such as [newestFirst].
+//   - itemType: the item type in a library query, such as 9 for albums.
+//   - sort: the order of the listing, such as addedAt:desc.
 //   - start: how many items to skip.
 //   - size: the most items to return, at least 1.
 //

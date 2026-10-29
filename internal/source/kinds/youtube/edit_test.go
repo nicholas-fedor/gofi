@@ -18,10 +18,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
-// TestForgetGoogle covers forgetting a source's Google account: it needs the secrets store to
-// delete the client and the refresh token, then records the cookies it is given with no channel
-// and no credentials. Forgetting a source that keeps nothing never opens the store, and a source
-// the database does not hold is refused.
+// TestForgetGoogle covers forgetting a source's Google account. It needs the secrets store to
+// delete the client and the refresh token. Then it records the cookies it is given with no
+// channel and no credentials. Forgetting a source that keeps nothing never opens the store, and a
+// source the database does not hold is refused.
 func TestForgetGoogle(t *testing.T) {
 	t.Parallel()
 

@@ -20,7 +20,7 @@ import (
 )
 
 // bothAccount returns a YouTube account that reads the cookies of Firefox's work profile and
-// lists its playlists through a Google account, whose source is keyed testKey.
+// lists its playlists through a Google account, whose source is keyed youtube:1.
 //
 // Returns:
 //   - accounts.Account: the account.
@@ -74,11 +74,11 @@ func bothRules(t *testing.T) []ytdlptest.Rule {
 	}
 }
 
-// TestBothPlaylists covers a source with browser cookies and a Google account: its playlists
-// list through the Data API, with their counts, and Watch later and History through the cookies
+// TestBothPlaylists covers a source with browser cookies and a Google account. Its playlists
+// list through the Data API, with their counts. Watch later and History list through the cookies
 // after the liked ones, without a run of yt-dlp. The videos and the art of the playlists the API
-// listed come through it, and Watch later's and History's videos, and Watch later's art, through
-// yt-dlp with the cookies. Every run reads the cookies.
+// listed come through the API. Watch later's and History's videos, and Watch later's art, come
+// through yt-dlp with the cookies. Every run reads the cookies.
 func TestBothPlaylists(t *testing.T) {
 	t.Parallel()
 
@@ -140,9 +140,9 @@ func TestBothPlaylists(t *testing.T) {
 	}
 }
 
-// TestBothLikedMusic covers Liked Music with both ways: through the cookies when the API does not
-// list it, and through the cookies when the API listed it but fails to read it, while Liked
-// Videos, which the API always reads, reports the API's failure.
+// TestBothLikedMusic covers Liked Music with both ways. It reads through the cookies when the API
+// does not list it, and also when the API listed it but fails to read it. Liked Videos, which
+// the API always reads, reports the API's failure.
 func TestBothLikedMusic(t *testing.T) {
 	t.Parallel()
 

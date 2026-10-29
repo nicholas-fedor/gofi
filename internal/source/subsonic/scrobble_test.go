@@ -64,8 +64,8 @@ func scrobbles(t *testing.T) (*Client, func() []url.Values) {
 	}
 }
 
-// TestNowPlaying covers the now-playing report: a scrobble call that is no submission and
-// carries no time, and the server's not found for a song it does not have.
+// TestNowPlaying covers the now-playing report, a scrobble call that is no submission and
+// carries no time. It also covers the server's not found for a song it does not have.
 func TestNowPlaying(t *testing.T) {
 	t.Parallel()
 
@@ -80,8 +80,8 @@ func TestNowPlaying(t *testing.T) {
 	}, seen())
 }
 
-// TestScrobble covers the play report: a submission that carries when the play started, in
-// milliseconds, and the server's not found for a song it does not have.
+// TestScrobble covers the play report, a submission that carries when the play started in
+// milliseconds. It also covers the server's not found for a song it does not have.
 func TestScrobble(t *testing.T) {
 	t.Parallel()
 

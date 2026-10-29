@@ -96,8 +96,8 @@ func TestSourceRefreshes(t *testing.T) {
 	require.ErrorIs(t, err, errDown)
 }
 
-// TestSourceResumes covers a stream whose connection drops partway through: the rest of the
-// file comes by a range from the next byte, the whole file plays once in order, and the resume
+// TestSourceResumes covers a stream whose connection drops partway through. The rest of the
+// file comes by a range from the next byte, and the whole file plays once in order. The resume
 // is logged with the byte it resumed at.
 func TestSourceResumes(t *testing.T) {
 	t.Parallel()
@@ -126,9 +126,9 @@ func TestSourceResumes(t *testing.T) {
 	assert.Contains(t, logged.String(), "resumed a stream whose connection ended early")
 }
 
-// TestSourceOpenAt covers a track opening partway through by byte ranges of its part, with the
-// token in a header only and renewed once when it expired, and a format no byte range can open
-// partway through being refused.
+// TestSourceOpenAt covers a track opening partway through by byte ranges of its part. The token
+// goes in a header only and is renewed once when it expired. It also covers a format no byte
+// range can open partway through being refused.
 func TestSourceOpenAt(t *testing.T) {
 	t.Parallel()
 

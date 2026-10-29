@@ -26,7 +26,7 @@ type Album struct {
 	ArtistID string `json:"artistId"`
 	// Genre is the album's genre, or "".
 	Genre string `json:"genre"`
-	// Created is when the server added the album, in ISO 8601, or "". It stays text so that a
+	// Created is when the server added the album in ISO 8601, or "". It stays text so that a
 	// server's odd date cannot fail the whole response.
 	Created string `json:"created"`
 	// Year is the release year, or 0.
@@ -93,7 +93,7 @@ func (a Album) Length() time.Duration {
 	return time.Duration(a.Duration) * time.Second
 }
 
-// Album returns an album and its songs, in the server's order, which is by disc and then by
+// Album returns an album and its songs in the server's order, which is by disc and then by
 // track.
 //
 // Parameters:
@@ -130,10 +130,10 @@ func (c *Client) Album(ctx context.Context, id string) (Album, []Song, error) {
 //
 // Returns:
 //   - []Album: the page, shorter than size at the end of the list.
-//   - int: how many albums the list holds, from the x-total-count header Navidrome sends, or
-//     [TotalUnknown] when the server sends none.
-//   - error: [media.ErrUnsupportedSort] for a value that names no order, before any
-//     request, or the call failure.
+//   - int: how many albums the list holds, from the x-total-count header Navidrome sends. It
+//     is [TotalUnknown] when the server sends none.
+//   - error: [media.ErrUnsupportedSort] for a value that names no order, which sends no
+//     request. Otherwise the call failure.
 func (c *Client) AlbumList(ctx context.Context, sort media.AlbumSort, offset, size int) ([]Album, int, error) {
 	params, err := listParams(sort)
 	if err != nil {

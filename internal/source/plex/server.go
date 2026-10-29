@@ -127,7 +127,7 @@ func newServer(
 	}, nil
 }
 
-// Current returns the server with the token in use, trading the stored token for a transient
+// Current returns the server with the token in use. It trades the stored token for a transient
 // one first, so the server does not ask plex.tv about every request.
 //
 // Parameters:
@@ -135,9 +135,9 @@ func newServer(
 //
 // Returns:
 //   - *MediaServer: the server.
-//   - error: [plexkind.ErrSignedOut] once gofi's sign-in was revoked, the context's end while waiting for
-//     another call's renewal, or the trade failure other than an expired stored token, which
-//     Refresh handles.
+//   - error: [plexkind.ErrSignedOut] once gofi's sign-in was revoked. The context's end while
+//     waiting for another call's renewal. Otherwise the trade failure, other than an expired
+//     stored token, which Refresh handles.
 func (s *server) Current(ctx context.Context) (*MediaServer, error) {
 	err := s.lock(ctx)
 	if err != nil {
@@ -205,8 +205,9 @@ func (s *server) Describe(ctx context.Context) (string, error) {
 //
 // Returns:
 //   - *MediaServer: the server with a working token.
-//   - error: [plexkind.ErrSignedOut] when gofi's sign-in was revoked, the last failure again during the
-//     cooldown, the context's end while waiting for another call's renewal, or the failure.
+//   - error: [plexkind.ErrSignedOut] when gofi's sign-in was revoked. The last failure again
+//     during the cooldown. The context's end while waiting for another call's renewal.
+//     Otherwise the failure.
 func (s *server) Refresh(ctx context.Context) (*MediaServer, error) {
 	err := s.lock(ctx)
 	if err != nil {

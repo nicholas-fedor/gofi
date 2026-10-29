@@ -49,8 +49,8 @@ type Fake struct {
 type Options struct {
 	// User is the account's username.
 	User string
-	// PageSize is how many entries a page of a listing holds, at most, whatever limit the request
-	// asks for, so paging shows with few entries. 0 means the request's limit.
+	// PageSize is the most entries a page of a listing holds, whatever limit the request asks for.
+	// Paging then shows with few entries. 0 means the request's limit.
 	PageSize int
 	// ExpiresIn is how many seconds an access token lasts, or 0 for an hour.
 	ExpiresIn int
@@ -197,8 +197,8 @@ func (f *Fake) Change(change func(opts *Options)) {
 	change(&f.opts)
 }
 
-// Client returns an HTTP client that sends requests to SoundCloud's hosts to the fake, over plain
-// http, and any other request as it is.
+// Client returns an HTTP client that sends requests to SoundCloud's hosts to the fake over plain
+// http. It sends any other request as it is.
 //
 // Returns:
 //   - *[http.Client]: the client.

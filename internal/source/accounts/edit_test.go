@@ -46,9 +46,11 @@ func TestCheckURL(t *testing.T) {
 	}
 }
 
-// TestRename covers renaming a source: it keeps its ID and credentials, may change its own
-// name's case, and refuses a name another source has in any case, a reserved name, and one
-// outside the allowed form, changing nothing then.
+// TestRename covers renaming a source. The source keeps its ID and credentials and may change
+// its own name's case. Rename refuses these names and changes nothing then:
+//   - a name another source has in any case.
+//   - a reserved name.
+//   - a name outside the allowed form.
 func TestRename(t *testing.T) {
 	t.Parallel()
 
@@ -113,8 +115,8 @@ func TestRename(t *testing.T) {
 }
 
 // TestUpdate covers recording a server's new address, user and details, which keeps its ID,
-// name and credentials, and refuses an address no server client accepts or a source that no
-// longer exists.
+// name and credentials. It also covers refusing an address no server client accepts or a source
+// that has been removed.
 func TestUpdate(t *testing.T) {
 	t.Parallel()
 
@@ -158,10 +160,11 @@ func TestUpdate(t *testing.T) {
 	assert.Equal(t, "https://music2.example", found.URL, "a refused update changes nothing")
 }
 
-// TestRevise covers recording an edit through a kind: an edit that changes nothing, which checks
-// nothing, a new address that keeps the user and the credentials once the kind accepts them, a
-// refused check and an address that holds credentials, which change nothing, and a new password,
-// which signs in again and stores what the sign-in found.
+// TestRevise covers recording an edit through a kind:
+//   - an edit that changes nothing, which checks nothing.
+//   - a new address that keeps the user and the credentials once the kind accepts them.
+//   - a refused check and an address that holds credentials, which change nothing.
+//   - a new password, which signs in again and stores what the sign-in found.
 func TestRevise(t *testing.T) {
 	t.Parallel()
 

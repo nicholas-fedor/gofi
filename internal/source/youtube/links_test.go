@@ -115,8 +115,8 @@ func TestPages(t *testing.T) {
 	require.ErrorIs(t, err, ErrBadRef)
 }
 
-// TestCleanQuery covers readying a query: control characters become spaces, space is trimmed
-// and a long query is cut.
+// TestCleanQuery covers readying a query. Control characters become spaces and space is
+// trimmed. A long query is cut.
 func TestCleanQuery(t *testing.T) {
 	t.Parallel()
 

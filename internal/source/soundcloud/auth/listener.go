@@ -20,8 +20,8 @@ import (
 )
 
 // Listener waits on the loopback redirect address for the browser that finishes a sign-in. It
-// serves one request on the redirect path, answers any other path with 404, and closes once that
-// request is answered. It is safe to close from another goroutine.
+// serves one request on the redirect path and answers any other path with 404. It closes once
+// that request is answered. It is safe to close from another goroutine.
 type Listener struct {
 	// ln is the bound socket.
 	ln net.Listener
@@ -55,7 +55,7 @@ const (
 )
 
 // Listen binds a loopback address for the redirect, such as 127.0.0.1:8765, or 127.0.0.1:0 for
-// any free port, before the sign-in link is shown, so the browser always finds it.
+// any free port. It binds before the sign-in link is shown, so the browser always finds it.
 //
 // Parameters:
 //   - ctx: bounds binding the address.
@@ -129,8 +129,8 @@ func (l *Listener) Redirect() *url.URL {
 	return &copied
 }
 
-// Wait serves the browser until one request reaches the redirect path, checks it as [Values]
-// does, answers it, and closes. It waits at most [soundcloudkind.WaitTimeout].
+// Wait serves the browser until one request reaches the redirect path. It checks that request as
+// [Values] does and answers it, then closes. It waits at most [soundcloudkind.WaitTimeout].
 //
 // Parameters:
 //   - ctx: bounds the wait.
@@ -183,11 +183,11 @@ func (l *Listener) Wait(ctx context.Context, state string) (secrets.Secret, erro
 	return result.code, result.err
 }
 
-// handler answers the browser: the redirect path once, with the outcome sent on got, and 404
-// for any other path, such as the favicon the browser asks for. Only a request that brings the
-// sign-in's state ends the sign-in. Another program on this computer can reach the address too,
-// as can an old browser tab, so a request that brings another state or none gets the failure
-// page and the wait goes on.
+// handler answers the browser. It answers the redirect path once and sends the outcome on got.
+// It answers any other path with 404, such as the favicon the browser asks for. Only a request
+// that brings the sign-in's state ends the sign-in. Another program on this computer can reach
+// the address too, as can an old browser tab. So a request that brings another state or none
+// gets the failure page, and the wait goes on.
 //
 // Parameters:
 //   - state: the sign-in's state.

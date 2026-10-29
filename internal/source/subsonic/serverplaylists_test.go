@@ -24,18 +24,18 @@ import (
 // playlist, as Navidrome gives one.
 const playlistCover = "pl-pl0_65f0"
 
-// connectedPlaylists starts a fake Subsonic server holding two numbered albums and, unless
-// none is set, two playlists, and connects to it through a client that counts requests.
-// Playlist pl0, Night by nick, holds album 1's songs, then album 0's, then a song without an ID,
-// which cannot be played, and its cover is [playlistCover]. Playlist pl1, Empty by ann, holds
-// nothing and has no cover. Every other request goes to the albums.
+// connectedPlaylists starts a fake Subsonic server holding two numbered albums and two
+// playlists, or no playlists when none is set. It connects to the server through a client that
+// counts requests. Playlist pl0 is Night by nick. It holds album 1's songs, then album 0's, then
+// a song without an ID, which cannot be played. Its cover is pl-pl0_65f0. Playlist pl1 is Empty
+// by ann. It holds nothing and has no cover. Every other request goes to the albums.
 //
 // Parameters:
 //   - t: the test.
 //   - none: whether the server holds no playlists.
 //
 // Returns:
-//   - *server: the connected server, keyed [serverKey].
+//   - *server: the connected server, keyed subsonic:3.
 //   - *counter: the requests sent.
 func connectedPlaylists(t *testing.T, none bool) (*server, *counter) {
 	t.Helper()
@@ -95,8 +95,8 @@ func servePlaylist(w http.ResponseWriter, query url.Values) {
 }
 
 // TestServerPlaylists covers the playlist pages cut from the one getPlaylists list, with the
-// owner, song count and length the listing gives, a page past the end, an empty list, and a
-// page refused before any request.
+// owner, song count and length the listing gives. It also covers a page past the end, an empty
+// list and a page refused before any request.
 func TestServerPlaylists(t *testing.T) {
 	t.Parallel()
 
@@ -129,9 +129,9 @@ func TestServerPlaylists(t *testing.T) {
 	assert.Equal(t, media.Page[media.Playlist]{Items: []media.Playlist{}, Total: 0}, page)
 }
 
-// TestServerPlaylistTracks covers a playlist's songs in playlist order, carrying the same
-// refs, formats and gain data as the albums' tracks, the song that cannot be played left out,
-// an empty playlist, and a playlist the server does not have.
+// TestServerPlaylistTracks covers a playlist's songs in playlist order. They carry the same
+// refs, formats and gain data as the albums' tracks, and the song that cannot be played is left
+// out. It also covers an empty playlist and a playlist the server does not have.
 func TestServerPlaylistTracks(t *testing.T) {
 	t.Parallel()
 
@@ -156,9 +156,9 @@ func TestServerPlaylistTracks(t *testing.T) {
 	require.ErrorIs(t, err, ErrNotFound)
 }
 
-// TestServerPlaylistArt covers a playlist's cover: asked for by the playlist ID before a
-// listing, as Navidrome takes it, and by the cover art ID the listing gave afterwards, while an
-// album's cover and a playlist without one are unchanged.
+// TestServerPlaylistArt covers a playlist's cover. Before a listing, it is asked for by the
+// playlist ID, as Navidrome takes it. Afterwards it is asked for by the cover art ID the
+// listing gave. An album's cover and a playlist without one are unchanged.
 func TestServerPlaylistArt(t *testing.T) {
 	t.Parallel()
 

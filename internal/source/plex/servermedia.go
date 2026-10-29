@@ -15,8 +15,7 @@ import (
 const plexBatch = 100
 
 // fillFiles fills in the files of the tracks that have none, through one request for all of
-// them, or one for each plexBatch of them. A track the server no longer has stays without a
-// file.
+// them, or one for each 100 of them. A track missing from the server stays without a file.
 //
 // Parameters:
 //   - ctx: bounds the calls, each within the API timeout.
@@ -47,8 +46,8 @@ func (s *server) fillFiles(ctx context.Context, tracks []Metadata) error {
 	return nil
 }
 
-// fillStreams fills in the streams of the tracks' files, which album listings leave out, through
-// one request for every track, or one for each plexBatch of them. The streams carry the bit
+// fillStreams fills in the streams of the tracks' files, which album listings leave out. It
+// sends one request for every track, or one for each 100 of them. The streams carry the bit
 // depth, the sample rate and the gain data of each track. Each track the server answers for with
 // a file takes the files of its own metadata, and any other keeps the files it was listed with.
 //
@@ -81,7 +80,7 @@ func (s *server) fillStreams(ctx context.Context, tracks []Metadata) error {
 	return nil
 }
 
-// lookupMedia looks the items up by rating key, batch keys to a request, and returns the files of
+// lookupMedia looks the items up by rating key, batch keys to a request. It returns the files of
 // each item the server answers for with a file. The server answers in its own order, so the
 // files are matched up by rating key. The token goes in the request headers, never in the URL.
 //

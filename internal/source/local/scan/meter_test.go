@@ -9,9 +9,9 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-// TestMeter covers how far a whole scan has come: once as it starts, once per change of its
-// percentage, and once as it ends, with each step handed on, and a count that found no file at
-// the end at once.
+// TestMeter covers how far a whole scan has come. It is told once as the scan starts, once per
+// change of its percentage and once as it ends. Each step is handed on. A count that found no
+// file is at the end at once.
 func TestMeter(t *testing.T) {
 	t.Parallel()
 

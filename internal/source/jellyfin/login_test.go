@@ -106,8 +106,8 @@ func (f *signInFake) serve(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// TestLogIn covers a password login, which names the server and its version, and the
-// ways it fails: a refused password and an address that is not http or https.
+// TestLogIn covers a password login, which names the server and its version. It also covers
+// the ways it fails: a refused password and an address that is not http or https.
 func TestLogIn(t *testing.T) {
 	t.Parallel()
 
@@ -130,9 +130,9 @@ func TestLogIn(t *testing.T) {
 	require.ErrorIs(t, err, ErrBadURL)
 }
 
-// TestServerQuickConnect covers a Quick Connect sign-in: its code, a wait that checks until
-// the user approves it, and the login it brings, tied to the device that started it. A wait
-// whose context ends stops.
+// TestServerQuickConnect covers a Quick Connect sign-in. It covers its code and a wait that
+// checks until the user approves it. The login it brings is tied to the device that started it.
+// A wait whose context ends stops.
 func TestServerQuickConnect(t *testing.T) {
 	t.Parallel()
 

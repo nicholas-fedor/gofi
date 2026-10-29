@@ -68,8 +68,8 @@ func browse(t *testing.T, fake *soundcloudtest.Fake, link *Link) string {
 	return location.String()
 }
 
-// TestLinkWait covers the browser on the same machine reaching the loopback listener: the wait
-// trades the code, reads the username, and a paste after it changes nothing.
+// TestLinkWait covers the browser on the same machine reaching the loopback listener. The wait
+// trades the code and reads the username. A paste after it changes nothing.
 func TestLinkWait(t *testing.T) {
 	t.Parallel()
 
@@ -97,8 +97,8 @@ func TestLinkWait(t *testing.T) {
 	require.NoError(t, link.Paste(t.Context(), back), "a paste after approval changes nothing")
 }
 
-// TestLinkPaste covers the browser on another machine: a pasted address from another sign-in or
-// without a code is refused, and the right one approves the sign-in while a wait runs, which
+// TestLinkPaste covers the browser on another machine. A pasted address from another sign-in or
+// without a code is refused. The right one approves the sign-in while a wait runs, and the wait
 // then ends without an error.
 func TestLinkPaste(t *testing.T) {
 	t.Parallel()
@@ -128,8 +128,8 @@ func TestLinkPaste(t *testing.T) {
 	assert.Equal(t, "nick", link.User())
 }
 
-// TestLinkPasteAlone covers a sign-in whose redirect address another program holds: it says so,
-// a wait waits for the paste alone, and the paste approves it.
+// TestLinkPasteAlone covers a sign-in whose redirect address another program holds. The sign-in
+// says so. A wait waits for the paste alone, and the paste approves the sign-in.
 func TestLinkPasteAlone(t *testing.T) {
 	t.Parallel()
 

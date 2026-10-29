@@ -21,7 +21,7 @@ import (
 const testCookies = "firefox:work"
 
 // cookieAccount returns a YouTube account that reads the cookies of Firefox's work profile,
-// whose source is keyed testKey.
+// whose source is keyed youtube:1.
 //
 // Returns:
 //   - accounts.Account: the account.
@@ -129,11 +129,11 @@ func trackRefs(tracks []media.Track) []string {
 	return refs
 }
 
-// TestCookiesEveryRun covers a cookie account end to end: every run that reaches YouTube, for
-// a search, a link to a video and to a playlist, a playlist's videos and its art, Watch later
-// and History, the playlists and the source test, carries the cookie option once, before "--",
-// while asking yt-dlp for its version, and the resolves of playing and seeking a video that
-// plays without cookies, whose media gofi then fetches itself, read no cookies.
+// TestCookiesEveryRun covers a cookie account end to end. Every run that reaches YouTube
+// carries the cookie option once, before "--". Those runs are a search, a link to a video and
+// to a playlist, a playlist's videos and its art, Watch later and History, the playlists and the
+// source test. Asking yt-dlp for its version reads no cookies. Nor do the resolves of playing
+// and seeking a video that plays without cookies, whose media gofi then fetches itself.
 func TestCookiesEveryRun(t *testing.T) {
 	t.Parallel()
 

@@ -287,10 +287,10 @@ func TestTracksDecode(t *testing.T) {
 	assert.Equal(t, 329*time.Second, track.Length())
 }
 
-// TestListingErrors covers the failures each listing reports, each naming its listing: a token
-// the server refuses, a user the server forbids, a missing endpoint, a server error, a body that
-// is not JSON and a context that has ended. A failed listing returns no items and no total, and
-// its error never carries the token.
+// TestListingErrors covers the failures each listing reports, each naming its listing. They are
+// a token the server refuses, a user the server forbids, a missing endpoint, a server error, a
+// body that is not JSON and a context that has ended. A failed listing returns no items and no
+// total, and its error never carries the token.
 func TestListingErrors(t *testing.T) {
 	t.Parallel()
 

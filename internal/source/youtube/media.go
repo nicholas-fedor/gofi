@@ -21,10 +21,10 @@ import (
 )
 
 // resolvedAudio is a video's chosen audio format as yt-dlp resolved it. Its URL is signed, so it
-// lives in memory only, in the open that uses it and in the resolve cache until a margin before
-// it expires, and is never written to disk, logged, sent over IPC or passed in argv. Only the
-// yt-dlp download that takes over from gofi's fetch reads it back, on its stdin. No one changes
-// it once it is resolved, so the opens of a video share it.
+// lives in memory only. It lives in the open that uses it, and in the resolve cache until ten
+// minutes before it expires. It is never written to disk, logged, sent over IPC or passed in
+// argv. Only the yt-dlp download that takes over from gofi's fetch reads it back, on its stdin.
+// No one changes it once it is resolved, so the opens of a video share it.
 type resolvedAudio struct {
 	// header holds the request headers yt-dlp gives for the URL, which the requests repeat.
 	header http.Header
@@ -36,9 +36,9 @@ type resolvedAudio struct {
 	ext string
 	// protocol is how the format is fetched, such as https or m3u8_native.
 	protocol string
-	// info is the video with the format alone, as yt-dlp's --load-info-json reads it, for a
-	// download that skips extracting the video again, or nil when yt-dlp printed too little to
-	// build it. It holds the signed URL, so it lives in memory as the URL does.
+	// info is the video with the format alone, as yt-dlp's --load-info-json reads it. It serves
+	// a download that skips extracting the video again. It is nil when yt-dlp printed too little
+	// to build it. It holds the signed URL, so it lives in memory as the URL does.
 	info []byte
 	// ends say which media addresses gofi trusts, beside YouTube's own hosts.
 	ends Endpoints
@@ -133,9 +133,8 @@ func (m *resolvedAudio) codec() media.Codec {
 
 // fetchable reports whether gofi fetches the media itself: a plain HTTP or HTTPS file at an https
 // address on one of YouTube's media hosts. Its URL is signed, so gofi asks for it without cookies
-// even when yt-dlp holds some for its host, and a URL YouTube refuses without them goes to
-// yt-dlp's download instead. So does media anywhere else, which gofi does not fetch on yt-dlp's
-// word.
+// even when yt-dlp holds some for its host. A URL YouTube refuses without them goes to yt-dlp's
+// download instead. So does media anywhere else, which gofi does not fetch on yt-dlp's word.
 //
 // Returns:
 //   - bool: whether the direct path plays it.
@@ -155,7 +154,8 @@ func (m *resolvedAudio) fetchable() bool {
 // Parameters:
 //   - ctx: bounds the run.
 //   - ref: the video ID.
-//   - selector: the format selector, such as audioFormat or a format ID to renew.
+//   - selector: the format selector, such as the one for the best audio-only format, or a
+//     format ID to renew.
 //   - args: the run's arguments, with the source's cookie pair or without one.
 //
 // Returns:
@@ -298,7 +298,8 @@ func lastLine(out []byte) []byte {
 	return lines[len(lines)-1]
 }
 
-// onMediaHost reports whether a host is one of [mediaHosts] or a subdomain of one.
+// onMediaHost reports whether a host is one of YouTube's media hosts, googlevideo.com and
+// youtube.com, or a subdomain of one.
 //
 // Parameters:
 //   - host: the host, without a port.

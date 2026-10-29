@@ -21,7 +21,7 @@ import (
 )
 
 // server is a live source behind the cache. Its answers follow from each request alone, as
-// [pageOf] and [tracksOf] give them, so a test can tell what any call should return. It counts
+// [pageOf] and [tracksOf] give them. So a test can tell what any call should return. It counts
 // the calls for each request, keyed by the [media.AlbumQuery] of a page or the [albumKey] of
 // an album's tracks.
 type server struct {
@@ -109,8 +109,8 @@ func (s *server) called(key any) {
 	s.calls[key]++
 }
 
-// pageOf returns the page q asks for of the server's listing, numbered from q.Offset, so a page
-// at or past the end is empty. Each order other than the default titles its albums after it.
+// pageOf returns the page q asks for of the server's listing, numbered from q.Offset. A page at
+// or past the end is empty. Each order other than the default titles its albums after it.
 //
 // Parameters:
 //   - q: the page.
@@ -217,8 +217,8 @@ func scribble(got any) {
 
 // TestBrowserHitsAndMisses covers the cache asking the server once per request and answering
 // repeats itself with the same answer. Pages differ by artist, offset, limit and order, so two
-// orders never share an answer, an empty page past the end is kept like any other, and a page
-// never stands in for the tracks of an album that shares its ref.
+// orders never share an answer. An empty page past the end is kept like any other. A page never
+// stands in for the tracks of an album that shares its ref.
 func TestBrowserHitsAndMisses(t *testing.T) {
 	t.Parallel()
 
@@ -272,7 +272,7 @@ func TestBrowserHitsAndMisses(t *testing.T) {
 }
 
 // TestBrowserTTL covers a kept answer staying fresh until its time to live has passed since the
-// server returned it, then being asked for again and kept afresh. A hit does not extend the time
+// server returned it. Then it is asked for again and kept afresh. A hit does not extend the time
 // to live. The clock is the fake one of a synctest bubble.
 func TestBrowserTTL(t *testing.T) {
 	t.Parallel()
@@ -321,8 +321,8 @@ func TestBrowserTTL(t *testing.T) {
 	}
 }
 
-// TestBrowserRefresh covers Refresh dropping every kept answer, so the next call for each goes
-// to the server again and is kept afresh, however many times Refresh runs in a row.
+// TestBrowserRefresh covers Refresh dropping every kept answer, however many times it runs in a
+// row. The next call for each request goes to the server again and is kept afresh.
 func TestBrowserRefresh(t *testing.T) {
 	t.Parallel()
 

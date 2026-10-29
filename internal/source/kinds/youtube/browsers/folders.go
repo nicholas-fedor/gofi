@@ -48,8 +48,8 @@ type firefoxFolders struct {
 	windows string
 	// windowsLocal is a folder under %LOCALAPPDATA% on Windows, or "".
 	windowsLocal string
-	// linux are the folders on Linux, in the order gofi looks: under the home folder, such as
-	// .zen, or under the XDG config home when they start with configBase.
+	// linux are the folders on Linux, in the order gofi looks. A folder lies under the home
+	// folder, such as .zen, or under the XDG config home when it starts with $XDG_CONFIG_HOME/.
 	linux []string
 }
 
@@ -83,8 +83,8 @@ var (
 	// firefoxFamily lists where Firefox and its forks keep their profiles.ini. Firefox follows
 	// yt-dlp's own list (yt_dlp/cookies.py, _firefox_browser_dirs), with the parent of its
 	// Profiles folder on macOS and Windows, where profiles.ini lives. A fork keeps its legacy
-	// folder, such as ~/.zen, whenever it exists, and new installs of Zen, LibreWolf and Floorp
-	// use the XDG config home instead, so gofi looks in the legacy folder first. A flatpak keeps
+	// folder, such as ~/.zen, whenever it exists. New installs of Zen, LibreWolf and Floorp use
+	// the XDG config home instead. So gofi looks in the legacy folder first. A flatpak keeps
 	// both under ~/.var/app/<app ID>, whose config folder is the app's XDG config home. The
 	// folders come from the forks' sources:
 	//   - Zen: src/toolkit/xre/nsXREDirProvider-cpp.patch in https://github.com/zen-browser/desktop

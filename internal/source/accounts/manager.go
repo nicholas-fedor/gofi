@@ -38,10 +38,10 @@ type Registry interface {
 }
 
 // Manager changes the sources of the running gofi in-process. The running gofi holds the
-// instance lock, so the source commands cannot change them while it runs. It changes the same
-// records they do, and the live queue in place of the saved one, which the running gofi saves
-// over. The work of each kind of source, such as a Subsonic login, lives in that kind's package,
-// which builds on the manager.
+// instance lock, so the source commands cannot change them while it runs. Manager changes the
+// same records they do. It edits the live queue rather than the saved one, which the running gofi
+// saves over. The work of each kind of source, such as a Subsonic login, lives in that kind's
+// package, which builds on the manager.
 type Manager struct {
 	// registry lists each source added or edited, with its player.
 	registry Registry
@@ -151,8 +151,8 @@ func (m *Manager) DB() *store.Store {
 	return m.db
 }
 
-// Enlist builds the source of an account and lists it in the registry with its player, in place
-// of any with its key, as [Connector.Enlist] does.
+// Enlist builds the source of an account and lists it in the registry with its player, as
+// [Connector.Enlist] does. The source takes the place of any with its key.
 //
 // Parameters:
 //   - ctx: bounds the credential reads.
@@ -165,8 +165,8 @@ func (m *Manager) Enlist(ctx context.Context, creds secrets.Store, acct *Account
 	return m.connector.Enlist(ctx, creds, acct, m.registry, m.http)
 }
 
-// FreeName returns base, or base with the first number from two on that no source has, so a
-// second source of the same kind or software gets a name of its own.
+// FreeName returns base, or base with the first number from two on that no source has. A second
+// source of the same kind or software then gets a name of its own.
 //
 // Parameters:
 //   - ctx: bounds the query.
@@ -208,9 +208,9 @@ func (m *Manager) OpenSecrets(ctx context.Context) (secrets.Store, error) {
 	return m.creds.Open(ctx)
 }
 
-// Remove deletes a source's credentials and its record, drops it from the registry, so it lists
-// and plays no more, then removes its songs from the live queue, which the running gofi saves. A
-// source whose credentials cannot be deleted stays, and so do its songs.
+// Remove deletes a source's credentials and its record. It drops the source from the registry, so
+// it lists and plays no more. Then it removes the source's songs from the live queue, which the
+// running gofi saves. A source whose credentials cannot be deleted stays, and so do its songs.
 //
 // Parameters:
 //   - ctx: bounds the calls.
@@ -246,9 +246,9 @@ func (m *Manager) Remove(ctx context.Context, key string) error {
 	return m.forget(ctx, key)
 }
 
-// SetInSearch records whether a search of every source asks the music folders, in the
-// search.local setting, or a source, in its record and in the registry's listing of it. Nothing
-// reaches a server or the secrets store.
+// SetInSearch records whether a search of every source asks the music folders or a source. The
+// music folders' choice goes in the search.local setting. A source's goes in its record and in
+// the registry's listing of it. Nothing reaches a server or the secrets store.
 //
 // Parameters:
 //   - ctx: bounds the write.

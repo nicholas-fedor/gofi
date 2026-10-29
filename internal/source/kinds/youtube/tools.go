@@ -39,7 +39,7 @@ type Runtime struct {
 	Name string
 	// Path is where it was found.
 	Path string
-	// Version is its version, or "" for one gofi does not ask, such as QuickJS, which has no
+	// Version is its version, or "" for one gofi does not ask. QuickJS, for one, has no
 	// --version.
 	Version string
 	// Min is the oldest version yt-dlp supports.

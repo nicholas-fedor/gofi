@@ -10,11 +10,11 @@ import (
 )
 
 // Albums returns one page of the albums of every music library, in the order query.Sort
-// names, one of [AlbumSorts]: each library's albums in that order, and the libraries in the
-// server's order, walked as [server.walk] describes, so the order holds within each library
-// but not across them. When query.Artist is set, the page holds that artist's albums, which one
-// call returns whole and in the server's own order, so gofi sorts them itself. A random
-// listing holds one sample drawn from every library, as [server.sample] describes.
+// names, one of [AlbumSorts]. Each library's albums come in that order. The libraries come in
+// the server's order, walked as [server.walk] describes. So the order holds within each library
+// but not across them. When query.Artist is set, the page holds that artist's albums. One call
+// returns them whole and in the server's own order, so gofi sorts them itself. A random listing
+// holds one sample drawn from every library, as [server.sample] describes.
 //
 // Parameters:
 //   - ctx: bounds the calls, each within its own timeout.
@@ -51,8 +51,8 @@ func (s *server) Albums(ctx context.Context, query media.AlbumQuery) (media.Page
 	}
 }
 
-// artistAlbums returns one page of an artist's albums, sorted by gofi in query.Sort's order,
-// from the whole list one call returns.
+// artistAlbums returns one page of an artist's albums from the whole list one call returns.
+// gofi sorts them in query.Sort's order.
 //
 // Parameters:
 //   - ctx: bounds the call.
@@ -86,7 +86,7 @@ func (s *server) played(album *Metadata) media.PlayedAlbum {
 }
 
 // sample returns a random sample of the albums of every music library. It asks each library
-// for up to limit random albums, shuffles them together and keeps limit of them, so a sample
+// for up to limit random albums. It shuffles them together and keeps limit of them, so a sample
 // can hold albums of every library rather than only of the first. A small library's albums
 // make up more of a sample than their share of every album.
 //

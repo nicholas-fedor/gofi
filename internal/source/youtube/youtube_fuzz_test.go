@@ -23,10 +23,12 @@ const (
 )
 
 // FuzzDecodeListing feeds arbitrary bytes to the listing decoder as the last line of yt-dlp's
-// output, as a listing or a video prints it, and turns the entries into tracks and playlists as
-// the source does. It checks that a failure wraps [ErrBadOutput], that every track has a video
-// ID as its ref and album ref, trimmed text and no negative length, that every playlist and
-// feed playlist has a playlist ID, and that a remembered thumbnail is a link.
+// output, as a listing or a video prints it. It turns the entries into tracks and playlists as
+// the source does. It checks that:
+//   - a failure wraps [ErrBadOutput].
+//   - every track has a video ID as its ref and album ref, trimmed text and no negative length.
+//   - every playlist and feed playlist has a playlist ID.
+//   - a remembered thumbnail is a link.
 //
 // The seed corpus holds the yt-dlp listings of the unit tests: a video, a search, a playlist
 // search, a playlist, the feed of the user's playlists, watch later and history. It also holds
@@ -75,7 +77,7 @@ func FuzzDecodeListing(f *testing.F) {
 }
 
 // FuzzResolveOutput feeds arbitrary bytes to the reading of a resolve's output, as the media
-// template prints it, and builds the info a download loads from it as [Source.resolve] does. It
+// template prints it. It builds the info a download loads from it as [Source.resolve] does. It
 // checks that the info is nil or one JSON object that holds the format as its only one, with no
 // cookies in the video, in the format or in its headers.
 //

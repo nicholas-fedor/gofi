@@ -14,9 +14,9 @@ import (
 )
 
 // ForgetGoogle has a YouTube source stop using its Google account and read the cookies cookies
-// names, or none, and deletes the Google account's client ID, client secret and refresh token
-// from the secrets store after the database records the change. A source that keeps no
-// credentials never opens the store, so creds may be nil for it.
+// names, or none. After the database records the change, it deletes the Google account's client
+// ID, client secret and refresh token from the secrets store. A source that keeps no credentials
+// never opens the store, so creds may be nil for it.
 //
 // Parameters:
 //   - ctx: bounds the write and the deletes.

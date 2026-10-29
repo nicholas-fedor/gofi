@@ -11,9 +11,9 @@ import (
 )
 
 // TestNewCookies covers the browsers and profiles yt-dlp reads cookies from: every browser it
-// supports, in any case, and a profile kept as given, while a browser it does not support, and a
-// profile that would read as an option, hold a control character or pick a Firefox container,
-// are refused.
+// supports, in any case, and a profile kept as given. A browser it does not support is refused.
+// So is a profile that would read as an option, hold a control character or pick a Firefox
+// container.
 func TestNewCookies(t *testing.T) {
 	t.Parallel()
 

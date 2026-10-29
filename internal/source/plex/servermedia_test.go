@@ -10,10 +10,13 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestServerLookupMedia covers looking items up in batches of at most the bound, one request per
-// batch, an item the server does not have left out, a batch below 1 sending one key a request,
-// and no keys sending no request. The token travels in the headers, since the fake refuses one
-// in the URL.
+// TestServerLookupMedia covers:
+//   - Looking items up in batches of at most the bound, one request per batch.
+//   - An item the server does not have left out.
+//   - A batch below 1 sending one key a request.
+//   - No keys sending no request.
+//
+// The token travels in the headers, since the fake refuses one in the URL.
 func TestServerLookupMedia(t *testing.T) {
 	t.Parallel()
 
@@ -44,8 +47,8 @@ func TestServerLookupMedia(t *testing.T) {
 }
 
 // TestServerFillStreams covers each track taking the files of its own metadata, matched by rating
-// key rather than by place, so the track the server lacks between two it has keeps the files it
-// was listed with and the one after it gets its own gain data.
+// key rather than by place. So the track the server lacks between two it has keeps the files it
+// was listed with. The one after it gets its own gain data.
 func TestServerFillStreams(t *testing.T) {
 	t.Parallel()
 

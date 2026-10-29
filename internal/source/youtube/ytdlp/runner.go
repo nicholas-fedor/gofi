@@ -18,7 +18,8 @@ import (
 )
 
 // Runner runs yt-dlp with fixed argument lists and reads what it prints. Each run is bound to
-// its context, which kills yt-dlp and the processes it started when it ends, and is waited for.
+// its context, which kills yt-dlp and the processes it started when it ends. Each run is waited
+// for.
 type Runner struct {
 	// command builds each process, as [exec.CommandContext] does.
 	command CommandFunc
@@ -88,8 +89,8 @@ var (
 	ErrPrivate = fmt.Errorf("private video: %w", ErrUnavailable)
 )
 
-// What yt-dlp's messages say, in lower case, by the kind of failure they name, in the order
-// they are checked: a private video's message also asks to sign in.
+// What yt-dlp's messages say, in lower case, by the kind of failure they name. They are in the
+// order they are checked, since a private video's message also asks to sign in.
 var (
 	// botPhrases name YouTube's check that the viewer is not a bot.
 	botPhrases = []string{"not a bot"}
@@ -128,7 +129,7 @@ func FindRunner() (*Runner, error) {
 }
 
 // InstalledVersion looks for yt-dlp on the PATH, as [FindRunner] does, and asks it for its
-// version, as a command that adds a YouTube source checks it before it asks anything.
+// version. A command that adds a YouTube source checks yt-dlp this way before it asks anything.
 //
 // Parameters:
 //   - ctx: bounds the run.
@@ -182,7 +183,7 @@ func NewRunner(path string, command CommandFunc) *Runner {
 	return &Runner{command: command, path: path}
 }
 
-// Output runs yt-dlp to its end and returns what it printed. The run lasts at most [runLimit].
+// Output runs yt-dlp to its end and returns what it printed. The run lasts at most a minute.
 //
 // Parameters:
 //   - ctx: bounds the run, which is killed when it ends.
@@ -328,7 +329,7 @@ func runError(err error, stderr string) *RunError {
 }
 
 // lastError returns yt-dlp's last error line without its ERROR: label, or its last line when it
-// wrote no error line, scrubbed and cut to [messageLimit] runes.
+// wrote no error line. The line is scrubbed and cut to 300 runes.
 //
 // Parameters:
 //   - stderr: the end of the error stream.

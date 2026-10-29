@@ -56,10 +56,10 @@ func readAll(t *testing.T, body io.ReadCloser, data []byte) {
 	assert.True(t, bytes.Equal(data, got))
 }
 
-// TestOpenWithCookies covers a source with browser cookies playing as one without does: gofi
-// fetches the signed media URL itself, in ranges, without a cookie, so playing and seeking each
-// run yt-dlp once, for the resolve, which reads no cookies for a video that plays without them,
-// and never for a download.
+// TestOpenWithCookies covers a source with browser cookies playing as one without does. gofi
+// fetches the signed media URL itself in ranges, without a cookie. So playing and seeking each
+// run yt-dlp once, for the resolve, and never for a download. The resolve reads no cookies for a
+// video that plays without them.
 func TestOpenWithCookies(t *testing.T) {
 	t.Parallel()
 
@@ -90,11 +90,11 @@ func TestOpenWithCookies(t *testing.T) {
 	}
 }
 
-// TestOpenFallsBack covers a first range YouTube refuses, as it might a URL that needs cookies:
-// with no account and with cookies, yt-dlp downloads the audio from the info the resolve printed,
-// which it reads on its input, so it does not extract the video again. The download keeps to the
-// resolved format, reads the browser's cookies when the source has them, and names no link,
-// while neither its arguments nor its input carry a cookie, and its arguments no media URL.
+// TestOpenFallsBack covers a first range YouTube refuses, as it might a URL that needs cookies.
+// With no account and with cookies, yt-dlp downloads the audio from the info the resolve printed.
+// It reads the info on its input, so it does not extract the video again. The download keeps to
+// the resolved format and reads the browser's cookies when the source has them. It names no
+// link. Neither its arguments nor its input carry a cookie, and its arguments carry no media URL.
 func TestOpenFallsBack(t *testing.T) {
 	t.Parallel()
 
@@ -134,8 +134,8 @@ func TestOpenFallsBack(t *testing.T) {
 }
 
 // TestOpenLiveStream covers media gofi does not fetch itself, such as a live stream's HLS
-// playlist: no media request is made, and yt-dlp downloads from the info, which leaves out the
-// cookies yt-dlp keeps with a format and any Cookie header it gave.
+// playlist. No media request is made, and yt-dlp downloads from the info. The info leaves out
+// the cookies yt-dlp keeps with a format and any Cookie header it gave.
 func TestOpenLiveStream(t *testing.T) {
 	t.Parallel()
 
@@ -163,8 +163,8 @@ func TestOpenLiveStream(t *testing.T) {
 	assertInfo(t, input)
 }
 
-// TestOpenPipeWithoutInfo covers a resolve that printed no video ID, so no info can be built:
-// yt-dlp downloads the audio from the video's watch page instead, reading nothing on its input.
+// TestOpenPipeWithoutInfo covers a resolve that printed no video ID, so no info can be built.
+// yt-dlp downloads the audio from the video's watch page instead and reads nothing on its input.
 func TestOpenPipeWithoutInfo(t *testing.T) {
 	t.Parallel()
 
@@ -191,9 +191,9 @@ func TestOpenPipeWithoutInfo(t *testing.T) {
 	assert.Empty(t, yt.Input(t))
 }
 
-// assertInfo checks the info a download read on its input: the video with its watch page, which
-// yt-dlp extracts again from when the download from the info fails, and the resolved format as
-// its only one, with its media URL and without a cookie.
+// assertInfo checks the info a download read on its input. The info holds the video with its
+// watch page, which yt-dlp extracts again from when the download from the info fails. Its only
+// format is the resolved one, with its media URL and without a cookie.
 //
 // Parameters:
 //   - t: the test.

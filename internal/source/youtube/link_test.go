@@ -101,9 +101,9 @@ func signInAgain(t *testing.T, f *managerFixture, key string, in *signin.Inputs)
 	return conn
 }
 
-// TestGoogleAdd covers adding a Google account: the code shows as Google gives it, with Google's
-// page without its scheme, and once approved, the client ID, the client secret and the refresh
-// token reach the secrets store, one item each, while the database keeps the mode and the
+// TestGoogleAdd covers adding a Google account. The code shows as Google gives it, with Google's
+// page without its scheme. Once the sign-in is approved, the client ID, the client secret and
+// the refresh token reach the secrets store, one item each. The database keeps the mode and the
 // channel's name. The source lists its library through the API, and a second source with a
 // browser's cookies beside the Google account takes the next free name.
 func TestGoogleAdd(t *testing.T) {
@@ -164,11 +164,11 @@ func TestGoogleAdd(t *testing.T) {
 	assert.Equal(t, "cookies from Brave · Google account · nick", f.summaryOf(t, both.Key))
 }
 
-// TestGoogleSignInAgain covers signing in again: with no client given, the sign-in uses the
-// client the source keeps, and the source keeps its ID, key and cookies while its refresh token
-// and channel name change and its source is built anew. A sign-in again that names cookies
-// records those, and one that drops them records none. An account without a client cannot sign
-// in again with none given.
+// TestGoogleSignInAgain covers signing in again. With no client given, the sign-in uses the
+// client the source keeps. The source keeps its ID, key and cookies. Its refresh token and
+// channel name change, and its source is built anew. A sign-in again that names cookies records
+// those, and one that drops them records none. An account without a client cannot sign in again
+// with none given.
 func TestGoogleSignInAgain(t *testing.T) {
 	t.Parallel()
 
@@ -214,9 +214,10 @@ func TestGoogleSignInAgain(t *testing.T) {
 	require.ErrorIs(t, err, secrets.ErrNotFound, "an account without a client cannot sign in again")
 }
 
-// TestGoogleEditBoth covers a source with cookies and a Google account beside them, edited with
-// a new sign-in and a new name, the Google account unchecked, which keeps its credentials, and
-// checked again, which needs no sign-in. Removing the source deletes every credential.
+// TestGoogleEditBoth covers a source with cookies and a Google account beside them. It is edited
+// with a new sign-in and a new name. Then its Google account is unchecked, which keeps its
+// credentials, and checked again, which needs no sign-in. Removing the source deletes every
+// credential.
 func TestGoogleEditBoth(t *testing.T) {
 	t.Parallel()
 
@@ -317,9 +318,9 @@ func sourcesQuery() media.ListQuery {
 	return media.ListQuery{Offset: 0, Limit: 50}
 }
 
-// TestNoSecretLeaks covers every failure of a Google account, from the sign-in to the library:
-// no error, nor the log line gofi's logger writes for it, holds the client secret, a token, the
-// device code or a query string, and no run of yt-dlp is given one.
+// TestNoSecretLeaks covers every failure of a Google account, from the sign-in to the library.
+// No error, nor the log line gofi's logger writes for it, holds the client secret, a token, the
+// device code or a query string. No run of yt-dlp is given one either.
 func TestNoSecretLeaks(t *testing.T) {
 	t.Parallel()
 

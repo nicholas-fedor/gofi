@@ -44,8 +44,8 @@ func TrackAt(ctx context.Context, db *store.Store, path string) (Track, error) {
 	return tracks[0], nil
 }
 
-// Items returns a queue item for each path, as gofi play names the files, with the indexed tags
-// when the index holds the file and the file name as its title when it does not.
+// Items returns a queue item for each path, as gofi play names the files. An item has the
+// indexed tags when the index holds the file, and the file name as its title when it does not.
 //
 // Parameters:
 //   - ctx: bounds the lookups.

@@ -41,7 +41,7 @@ type Limits struct {
 const searchKinds = 3
 
 // Search finds the user's album artists, albums and tracks whose names match query. It sends
-// the three requests at once. The first to fail cancels the others, and its error is the one
+// the three requests at once. The first to fail cancels the others. Its error is the one
 // returned, so the cancellations it causes never hide what went wrong.
 //
 // Parameters:
@@ -64,9 +64,9 @@ func (c *Client) Search(
 	return c.SearchWithin(ctx, userID, query, Limits{Artists: limit, Albums: limit, Tracks: limit})
 }
 
-// SearchWithin finds the user's matches as Search does, with a limit for each kind, and sends
-// the requests of the kinds whose limit is above zero alone, such as the albums' alone for a
-// search of albums.
+// SearchWithin finds the user's matches as Search does, with a limit for each kind. It sends
+// only the requests of the kinds whose limit is above zero, such as the albums' request alone
+// for a search of albums.
 //
 // Parameters:
 //   - ctx: bounds the calls.

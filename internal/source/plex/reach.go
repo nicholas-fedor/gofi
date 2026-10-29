@@ -31,8 +31,8 @@ const (
 	// rankRelay is Plex's bandwidth-limited relay. It is https, so it comes before every plain
 	// http connection.
 	rankRelay
-	// rankPlain is an http connection to a private, loopback or link-local IP address, for a
-	// server that allows insecure connections, as Plex's own clients fall back to with Secure
+	// rankPlain is an http connection to a private, loopback or link-local IP address. It is for
+	// a server that allows insecure connections, as Plex's own clients fall back to with Secure
 	// connections set to Preferred.
 	rankPlain
 	// rankNever is a connection gofi never sends the token to: plain http to a public address
@@ -44,10 +44,11 @@ const (
 // ErrUnreachable is returned by [Reach] when no connection of a server answers.
 var ErrUnreachable = errors.New("no address of the Plex server answered")
 
-// Reach checks every connection of a server that may carry its token at once, and returns the
-// best one that answers as that server: local https, then remote https, then the https relay,
-// then plain http on a private network. A faster but worse connection does not win. Plain http
-// to a public address is never tried, so the token never crosses the internet unencrypted.
+// Reach checks at once every connection of a server that may carry its token. It returns the
+// best one that answers as that server. The order is local https, then remote https, then the
+// https relay, then plain http on a private network. A faster but worse connection does not
+// win. Plain http to a public address is never tried, so the token never crosses the internet
+// unencrypted.
 //
 // Parameters:
 //   - ctx: bounds the checks.
@@ -86,8 +87,8 @@ func Reach(ctx context.Context, client *http.Client, clientID string, server *Re
 	return "", ErrUnreachable
 }
 
-// candidates returns the connections of a server that may carry its token, best first, and
-// in the order plex.tv listed them within a rank.
+// candidates returns the connections of a server that may carry its token, best first. Within
+// a rank, they keep the order plex.tv listed them in.
 //
 // Parameters:
 //   - server: the server and its connections.
@@ -149,7 +150,7 @@ func refused(server *Resource, conn *Connection) bool {
 	return err == nil && address.Scheme == schemeHTTP && rankOf(server, conn) == rankNever
 }
 
-// rankOf ranks a connection by the scheme and host of its address, lower is better.
+// rankOf ranks a connection by the scheme and host of its address. Lower is better.
 //
 // Parameters:
 //   - server: the server, whose setting decides whether plain http is allowed at all.
@@ -192,9 +193,9 @@ func secureRank(conn *Connection) int {
 	}
 }
 
-// plainRank ranks a plain http connection, which may carry the token only to a private,
-// loopback or link-local IP address of a server that allows insecure connections, and never
-// through the relay.
+// plainRank ranks a plain http connection. Such a connection may carry the token only to a
+// private, loopback or link-local IP address of a server that allows insecure connections. It
+// never carries the token through the relay.
 //
 // Parameters:
 //   - server: the server.

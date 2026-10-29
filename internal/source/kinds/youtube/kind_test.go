@@ -11,8 +11,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/kinds/youtube/browsers"
 )
 
-// TestCookiesInputs covers the inputs that name a browser and its profile, the ones that read
-// no cookies, and the room each leaves for a Google account's client.
+// TestCookiesInputs covers the inputs that name a browser and its profile and the ones that read
+// no cookies. It also covers the room each leaves for a Google account's client.
 func TestCookiesInputs(t *testing.T) {
 	t.Parallel()
 

@@ -18,9 +18,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp/ytdlptest"
 )
 
-// TestResolve covers reading the chosen format: its URL and headers stay in memory, its size,
-// its chunk size and its length come from yt-dlp, and it resolves through the video's watch
-// page with the format asked for.
+// TestResolve covers reading the chosen format. Its URL and headers stay in memory. Its size,
+// its chunk size and its length come from yt-dlp. It resolves through the video's watch page
+// with the format asked for.
 func TestResolve(t *testing.T) {
 	t.Parallel()
 
@@ -111,8 +111,8 @@ func TestFetchable(t *testing.T) {
 	}
 }
 
-// TestGetRange covers a range request: the format's headers and the Range header go with it, a
-// partial answer passes, and a refusal is a StatusError, which 403 and 410 mark as expired.
+// TestGetRange covers a range request. The format's headers and the Range header go with it, and
+// a partial answer passes. A refusal is a StatusError, which 403 and 410 mark as expired.
 func TestGetRange(t *testing.T) {
 	t.Parallel()
 

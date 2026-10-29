@@ -100,9 +100,9 @@ func (c *Client) StartDevice(ctx context.Context) (*Device, error) {
 	}, nil
 }
 
-// Wait checks whether the user approved the sign-in, waiting between checks as long as Google
-// asks, and longer each time Google asks to check less often, until the user approves or refuses
-// it, the code expires or ctx ends.
+// Wait checks whether the user approved the sign-in until the user approves or refuses it, the
+// code expires or ctx ends. It waits between checks as long as Google asks, and longer each time
+// Google asks to check less often.
 //
 // Parameters:
 //   - ctx: bounds the wait.

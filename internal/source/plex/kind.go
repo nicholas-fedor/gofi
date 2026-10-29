@@ -19,8 +19,8 @@ import (
 )
 
 // Kind signs in to Plex servers through plex.tv for the accounts manager and the source commands.
-// The user approves gofi on plex.tv, which lists it among the account's devices, so no password
-// reaches gofi, then chooses one of the account's servers.
+// The user approves gofi on plex.tv, which lists it among the account's devices. So no password
+// reaches gofi. Then the user chooses one of the account's servers.
 type Kind struct {
 	// TV is plex.tv's address, such as [DefaultTV].
 	TV string
@@ -28,8 +28,8 @@ type Kind struct {
 	Poll time.Duration
 }
 
-// linkFlow is a plex.tv sign-in under way. Its first step starts it and hands out the code, its
-// second waits for the approval and offers the servers to choose from, and its third reaches the
+// linkFlow is a plex.tv sign-in under way. Its first step starts it and hands out the code. Its
+// second waits for the approval and offers the servers to choose from. Its third reaches the
 // chosen server.
 type linkFlow struct {
 	// client sends the calls.
@@ -73,8 +73,8 @@ const (
 	stageDone
 )
 
-// ErrServerGone is returned when the server of a Plex source is no longer on the account the
-// user signed in with.
+// ErrServerGone is returned when the account the user signed in with does not hold the server of
+// a Plex source.
 var ErrServerGone = errors.New("the Plex server is not on this account")
 
 var (
@@ -202,8 +202,8 @@ func (Kind) Keeps(string) bool {
 // Methods returns the kind's sign-in methods, each with the fields Begin reads for it.
 //
 // Returns:
-//   - []signin.Method: a code entered at plex.tv/link, then a link to open, each with the server
-//     to add, which the account offers when it is left out.
+//   - []signin.Method: a code entered at plex.tv/link, then a link to open. Each takes the
+//     server to add, which the account offers when it is left out.
 func (Kind) Methods() []signin.Method {
 	return []signin.Method{
 		{Name: plexkind.MethodCode, Label: "Code", Fields: []signin.Field{
@@ -240,12 +240,12 @@ func (f *linkFlow) Close() error {
 	return nil
 }
 
-// Next takes the sign-in's next step: the first starts it and hands out the code, the second
-// waits for the approval, checking once every poll, and offers the servers to choose from, and
-// the third reaches the server chosen.
+// Next takes the sign-in's next step. The first starts it and hands out the code. The second
+// waits for the approval and checks once every poll. Then it offers the servers to choose
+// from. The third reaches the server chosen.
 //
 // Parameters:
-//   - ctx: bounds the step, or the wait, which also ends when the code expires.
+//   - ctx: bounds the step or the wait. The wait also ends when the code expires.
 //
 // Returns:
 //   - signin.Step: [signin.Prompt] with the code, [signin.Choose] with the servers' names, then
@@ -344,8 +344,8 @@ func (f *linkFlow) pick(index int) error {
 	return nil
 }
 
-// reach reaches the chosen server and hands out what the sign-in found, then drops the account
-// token.
+// reach reaches the chosen server and hands out what the sign-in found. Then it drops the
+// account token.
 //
 // Parameters:
 //   - ctx: bounds the checks.
@@ -375,8 +375,9 @@ func (f *linkFlow) reach(ctx context.Context) (signin.Step, error) {
 	}}, nil
 }
 
-// wait waits for the approval and offers the servers to choose from: the one the source was
-// added with, the one the sign-in names, or the account's own, or every one when it owns none.
+// wait waits for the approval and offers the servers to choose from. It offers the one the
+// source was added with or the one the sign-in names. Otherwise it offers the account's own, or
+// every one when it owns none.
 //
 // Parameters:
 //   - ctx: bounds the wait and the call.

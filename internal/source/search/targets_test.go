@@ -10,15 +10,17 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestTargets covers an empty scope selecting the participants in search in their given order,
-// a scope selecting the one participant whose Key or Name it is even when that participant is
-// out of search, a Key match coming before a Name match, and a scope that matches no
-// participant, or only part of a name, selecting none.
+// TestTargets covers how Targets selects:
+//   - An empty scope selects the participants in search in their given order.
+//   - A scope selects the one participant whose Key or Name it is, even when that participant is
+//     out of search.
+//   - A Key match comes before a Name match.
+//   - A scope that matches no participant, or only part of a name, selects none.
 func TestTargets(t *testing.T) {
 	t.Parallel()
 
 	// lineup is the participants the cases select from, in display order. The second Navidrome
-	// server is named local, a name the local files go by, so a scope of "local" matches both its
+	// server is named local, a name the local files go by. So a scope of "local" matches both its
 	// Name and the local files' Key.
 	lineup := []Participant{
 		{Searcher: &fakeSource{}, Key: "local", Name: "Local", InSearch: true},

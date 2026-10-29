@@ -14,9 +14,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 )
 
-// Session reads the library of one signed-in account. It renews the access token a minute
-// before it expires, and once more when the API refuses it, through an [oauth.Session], which
-// keeps a refresh token Google replaces. It is safe for concurrent use.
+// Session reads the library of one signed-in account. It renews the access token through an
+// [oauth.Session], which keeps a refresh token Google replaces. It renews the token a minute
+// before it expires, and once more when the API refuses it. It is safe for concurrent use.
 type Session struct {
 	// client is the OAuth client.
 	client *Client
@@ -118,8 +118,8 @@ func (c *Client) exchange(ctx context.Context, form url.Values, grant error) (oa
 	return oauth.Token{Expires: time.Now().Add(expiry), Access: secrets.New(answer.AccessToken), Refresh: refresh}, nil
 }
 
-// get asks the YouTube Data API for a resource with the session's access token, renewing it
-// first when it is about to expire, and once more when the API refuses it.
+// get asks the YouTube Data API for a resource with the session's access token. It renews the
+// token first when it is about to expire, and once more when the API refuses it.
 //
 // Parameters:
 //   - ctx: bounds the calls.

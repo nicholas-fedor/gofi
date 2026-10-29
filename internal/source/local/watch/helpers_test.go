@@ -38,7 +38,7 @@ type rig struct {
 }
 
 // newRig returns a watcher over fakes of the music folders roots, watched, with checks every
-// 15 minutes, and the folders in network on a network file system.
+// 15 minutes. The folders in network lie on a network file system.
 func newRig(roots []string, network ...string) *rig {
 	log := &syncBuffer{buf: bytes.Buffer{}, mu: sync.Mutex{}}
 	logger := zerolog.New(log)

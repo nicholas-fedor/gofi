@@ -15,9 +15,12 @@ import (
 )
 
 // TestServerListings covers the walk of the artist and track listings across two music
-// libraries: pages that start in either, cross from one to the next or run past the end, each
-// library asked once per page for the listing's item type, with its place in the page carried
-// over from the counts before it, the total summed, and the refusals, which send nothing.
+// libraries:
+//   - Pages that start in either, cross from one to the next or run past the end.
+//   - Each library asked once per page for the listing's item type, with its place in the page
+//     carried over from the counts before it.
+//   - The total summed.
+//   - The refusals, which send nothing.
 func TestServerListings(t *testing.T) {
 	t.Parallel()
 
@@ -120,10 +123,11 @@ func TestServerListings(t *testing.T) {
 	}
 }
 
-// TestServerListingsCarryKey covers a listed artist and a listed track carrying the source key:
-// the artist with its rating key as its ref, which selects its albums, and no album count, and
-// the track with its file's part key as its ref, its own album, the album's rating key, artist
-// and year, its disc and track numbers, and the codec its encoding names.
+// TestServerListingsCarryKey covers a listed artist and a listed track carrying the source key.
+// The artist has its rating key as its ref, which selects its albums, and no album count. The
+// track has its file's part key as its ref. It carries its own album and the album's rating
+// key, artist and year. It also carries its disc and track numbers and the codec its encoding
+// names.
 func TestServerListingsCarryKey(t *testing.T) {
 	t.Parallel()
 

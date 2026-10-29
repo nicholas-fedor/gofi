@@ -13,9 +13,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/kinds/youtube/browsers"
 )
 
-// TestLoginOf covers reading every way back from what an account records, its summary and its
-// details: the single ways as accounts have always recorded them, which read unchanged, and
-// cookies and a Google account together, in either order.
+// TestLoginOf covers reading every way back from what an account records, with its summary and
+// its details. The single ways, as accounts have always recorded them, read unchanged. Cookies
+// and a Google account together read in either order.
 func TestLoginOf(t *testing.T) {
 	t.Parallel()
 

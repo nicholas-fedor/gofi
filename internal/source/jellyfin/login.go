@@ -13,8 +13,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 )
 
-// Login is a login a Jellyfin server accepted: the token, the user it signs in as, the
-// device the token is tied to, and what the server says about itself.
+// Login is a login a Jellyfin server accepted. It holds the token and the user it signs in as.
+// It also holds the device the token is tied to and what the server says about itself.
 type Login struct {
 	// Auth is the token and the user.
 	Auth Auth

@@ -17,7 +17,7 @@ import (
 )
 
 // stuckReader returns a reader that blocks on one file until the test ends, as a read on a share
-// that stopped answering does, and reads every other file as a scan does.
+// that stopped answering does. It reads every other file as a scan does.
 //
 // Parameters:
 //   - t: the test, whose end releases the blocked read.
@@ -43,9 +43,10 @@ func stuckReader(t *testing.T, scanner *Scanner, stuck string) func(context.Cont
 	}
 }
 
-// TestReadWithin covers the wait for one file: a read that finishes in time gives its track, one
-// that is still blocked at the deadline fails with ErrStalled, and one whose scan ends first fails
-// with the scan's error.
+// TestReadWithin covers the wait for one file:
+//   - a read that finishes in time gives its track.
+//   - one that is still blocked at the deadline fails with ErrStalled.
+//   - one whose scan ends first fails with the scan's error.
 func TestReadWithin(t *testing.T) {
 	t.Parallel()
 
@@ -76,9 +77,9 @@ func TestReadWithin(t *testing.T) {
 	require.ErrorIs(t, err, context.Canceled)
 }
 
-// TestScanStalled covers a scan in which one changed file's read stalls: the scan stops the
-// folder, lists it as missing, reports the stall, and keeps every track the index holds under it,
-// rather than waiting on each file of a share that stopped answering.
+// TestScanStalled covers a scan in which one changed file's read stalls. The scan stops the
+// folder and lists it as missing. It reports the stall and keeps every track the index holds
+// under it, rather than waiting on each file of a share that stopped answering.
 func TestScanStalled(t *testing.T) {
 	t.Parallel()
 

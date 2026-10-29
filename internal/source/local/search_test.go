@@ -11,9 +11,13 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestSearch covers Search over a small index with a CJK track: diacritic
-// folding, prefix and multi-word matches, the LIKE fallback for CJK text, quoting and
-// LIKE wildcards in queries, blank queries, and the result limit.
+// TestSearch covers Search over a small index with a CJK track:
+//   - diacritic folding.
+//   - prefix and multi-word matches.
+//   - the LIKE fallback for CJK text.
+//   - quoting and LIKE wildcards in queries.
+//   - blank queries.
+//   - the result limit.
 func TestSearch(t *testing.T) {
 	t.Parallel()
 

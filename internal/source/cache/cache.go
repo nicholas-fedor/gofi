@@ -15,9 +15,9 @@ import (
 )
 
 // Browser is a [source.Browser] that keeps the answers of another one in memory. It keeps one
-// answer per request and at most a fixed number of answers, dropping the least recently used
-// one to make room. An answer older than its time to live is asked for again. Errors and the
-// answers to canceled calls are never kept.
+// answer per request, up to a fixed number of answers. It drops the least recently used one to
+// make room. An answer older than its time to live is asked for again. Errors and the answers
+// to canceled calls are never kept.
 //
 // Answers are copied in and out, so callers cannot change what the cache holds. A Browser is
 // safe for concurrent use, and it never holds its lock while it waits on the browser behind it.
@@ -49,8 +49,8 @@ type Browser struct {
 }
 
 // request identifies one call to the browser behind a cache, and keys the answer kept for it.
-// An Albums call fills in every field of its query, so two queries that differ in any of them,
-// such as their order, never share an answer.
+// An Albums call fills in every field of its query. Two queries that differ in any field never
+// share an answer, even when only their order differs.
 type request struct {
 	// ref is the artist Ref of an Albums call, the album Ref of an AlbumTracks call, the
 	// playlist Ref of a PlaylistTracks call, or "" for the artist, track and playlist listings.
@@ -128,8 +128,9 @@ var (
 )
 
 // New returns a cache in front of next that keeps at most size answers, each fresh for ttl. A
-// ttl of zero or less, or a size below one, keeps nothing, so every call reaches next. It caches
-// the [source.Browser] methods only, and [Wrap] caches the listings of a connection too.
+// ttl of zero or less keeps nothing, and so does a size below one. Then every call reaches next.
+// It caches the [source.Browser] methods only, and [Wrap] caches the listings of a connection
+// too.
 //
 // Parameters:
 //   - next: the browser that answers what the cache does not hold.
@@ -177,8 +178,8 @@ func (b *Browser) AlbumTracks(ctx context.Context, album string) ([]media.Track,
 }
 
 // Albums returns one page of albums. It answers from the cache when it holds a fresh answer to
-// the same query, in the same order, and asks next otherwise. A [media.SortRandom] page is
-// kept like any other, so the same sample comes back until it goes stale or Refresh drops it.
+// the same query in the same order. Otherwise it asks next. A [media.SortRandom] page is kept
+// like any other, so the same sample comes back until it goes stale or Refresh drops it.
 //
 // Parameters:
 //   - ctx: bounds the call to next.
@@ -230,8 +231,8 @@ func (b *Browser) evict() {
 }
 
 // keep holds a copy of ans as the answer to req and marks it as the most recently used. It
-// keeps nothing when the call was canceled, when New turned the cache off, or when Refresh ran
-// after gen was read.
+// keeps nothing when the call was canceled or when New turned the cache off. Nor does it keep
+// anything when Refresh ran after gen was read.
 //
 // Parameters:
 //   - ctx: the context of the call to next.

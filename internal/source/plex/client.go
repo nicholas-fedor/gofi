@@ -136,8 +136,8 @@ func exchange(client *http.Client, req *http.Request) (*http.Response, error) {
 }
 
 // newRequest builds a request with gofi's identity and the token in its headers, asking for
-// JSON. The token goes in a header, so errors that name the path carry no credentials, and only
-// to an address [secure] allows.
+// JSON. The token goes in a header, so errors that name the path carry no credentials. It goes
+// only to an address [secure] allows.
 //
 // Parameters:
 //   - ctx: bounds the request.
@@ -200,10 +200,10 @@ func getJSON(
 	return nil
 }
 
-// secure reports whether a token may travel to target: over https anywhere, and over plain
-// http only to a private, loopback or link-local IP address, as Plex's own clients do with
-// Secure connections set to Preferred. A host name over http is refused, because it could
-// resolve to any address.
+// secure reports whether a token may travel to target. It may travel over https anywhere. Over
+// plain http it may travel only to a private, loopback or link-local IP address, as Plex's own
+// clients do with Secure connections set to Preferred. A host name over http is refused,
+// because it could resolve to any address.
 //
 // Parameters:
 //   - target: the URL.

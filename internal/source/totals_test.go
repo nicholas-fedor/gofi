@@ -14,8 +14,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
-// countedBrowser is a browser whose albums report their size, and, when artists is set, whose
-// artists and tracks do too, as the local files' index does, or one of whose listings fails.
+// countedBrowser is a browser whose albums report their size. When artists is set, its artists
+// and tracks do too, as the local files' index does. When err is set, one of its listings fails.
 type countedBrowser struct {
 	// err fails the listing named failing when set.
 	err error
@@ -79,8 +79,11 @@ func (albumsOnly) AlbumTracks(context.Context, string) ([]media.Track, error) {
 	return nil, nil
 }
 
-// TestCountListings covers counting a source: each listing's size, a listing that reports no
-// size, a browser that lists albums alone, and a failure naming what it counted.
+// TestCountListings covers counting a source:
+//   - each listing's size.
+//   - a listing that reports no size.
+//   - a browser that lists albums alone.
+//   - a failure naming what it counted.
 func TestCountListings(t *testing.T) {
 	t.Parallel()
 

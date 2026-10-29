@@ -48,10 +48,12 @@ func argCases(a runArgs) []argCase {
 	}
 }
 
-// TestArgs covers every argument list that reaches YouTube: the user's configuration and
-// plugins are ignored, every runtime is enabled, the link or search term comes last, after "--", so a
-// query that starts with a dash never reads as an option, and an anonymous source passes no
-// cookie option.
+// TestArgs covers every argument list that reaches YouTube:
+//   - the user's configuration and plugins are ignored.
+//   - every runtime is enabled.
+//   - the link or search term comes last, after "--", so a query that starts with a dash never
+//     reads as an option.
+//   - an anonymous source passes no cookie option.
 func TestArgs(t *testing.T) {
 	t.Parallel()
 
@@ -74,9 +76,9 @@ func TestArgs(t *testing.T) {
 	}
 }
 
-// TestCookieArgs covers a source that reads the user's browser cookies: every argument list
-// that reaches YouTube carries --cookies-from-browser with the browser and profile once, as one
-// argument, before "--", and never names a cookie file.
+// TestCookieArgs covers a source that reads the user's browser cookies. Every argument list
+// that reaches YouTube carries --cookies-from-browser once, before "--". The browser and profile
+// pass as one argument, and no list names a cookie file.
 func TestCookieArgs(t *testing.T) {
 	t.Parallel()
 
@@ -94,8 +96,8 @@ func TestCookieArgs(t *testing.T) {
 }
 
 // TestSourceArgs covers a sign-in's cookies reaching every argument list of the source as the
-// browser's places resolve them, a browser profile that cannot be found failing every run, and
-// a source with no cookies carrying no cookie option.
+// browser's places resolve them. A browser profile that cannot be found fails every run. A
+// source with no cookies carries no cookie option.
 func TestSourceArgs(t *testing.T) {
 	t.Parallel()
 
@@ -137,8 +139,8 @@ func TestSourceArgs(t *testing.T) {
 	assert.Nil(t, args.cookies)
 }
 
-// TestResolveArgs covers the resolve and the pipe: the format they keep to, and that the
-// resolve prints the media template and downloads nothing, while the pipe writes to stdout.
+// TestResolveArgs covers the resolve and the pipe, and the format they keep to. The resolve
+// prints the media template and downloads nothing, while the pipe writes to stdout.
 func TestResolveArgs(t *testing.T) {
 	t.Parallel()
 
@@ -163,8 +165,8 @@ func TestResolveArgs(t *testing.T) {
 	assert.Contains(t, info, "--abort-on-error", "a refused download extracts the video again")
 }
 
-// assertCookies checks that a run's arguments carry the cookie option once, with spec as its
-// one value, before "--", and no cookie file.
+// assertCookies checks that a run's arguments carry the cookie option once, before "--", with
+// spec as its one value. They name no cookie file.
 //
 // Parameters:
 //   - t: the test.

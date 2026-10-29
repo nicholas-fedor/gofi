@@ -28,8 +28,8 @@ func TestAlbumSorts(t *testing.T) {
 
 // TestCatalogAlbumsSorted covers every order the catalog supports over the whole listing, one
 // artist's albums and a page cut from the middle. Names ignore ASCII case, so THE BOOK sorts
-// among the Ts, and the album without an artist files first by artist. A year is an album's
-// latest, so Mezzanine's bonus disc puts it at 2019, and Demos, without a year, comes first.
+// among the Ts. The album without an artist files first by artist. A year is an album's latest,
+// so Mezzanine's bonus disc puts it at 2019. Demos, without a year, comes first.
 func TestCatalogAlbumsSorted(t *testing.T) {
 	t.Parallel()
 
@@ -139,8 +139,9 @@ func TestCatalogAlbumsSorted(t *testing.T) {
 	}
 }
 
-// TestCatalogAlbumsUnsupportedSort covers refusing the orders the index cannot list in, play
-// counts and a random order, and a value that names no order, with or without an artist.
+// TestCatalogAlbumsUnsupportedSort covers refusing the orders the index cannot list in: play
+// counts and a random order. It also covers a value that names no order. Each is refused with
+// or without an artist.
 func TestCatalogAlbumsUnsupportedSort(t *testing.T) {
 	t.Parallel()
 

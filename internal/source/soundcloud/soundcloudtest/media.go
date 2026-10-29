@@ -44,8 +44,8 @@ var (
 	}
 )
 
-// streams answers /tracks/{urn}/streams: the links of the track's transcodings, each on the API
-// host, where the account's token opens it, and HTTP 403 for a blocked track.
+// streams answers /tracks/{urn}/streams with the links of the track's transcodings. Each link is
+// on the API host, where the account's token opens it. A blocked track gets HTTP 403.
 //
 // Parameters:
 //   - resp: the response.

@@ -18,7 +18,7 @@ import (
 )
 
 // created takes in a path that appeared in a watched folder. A new folder is watched at once,
-// with every folder under it, and rescanned whole, which covers the files written into it
+// with every folder under it. It is rescanned whole, which covers the files written into it
 // before its watch was added. A new file is rescanned alone.
 //
 // Parameters:
@@ -102,11 +102,11 @@ func (l *loop) lost() {
 
 // removed takes in a path that went away from a watched folder, removed or moved out. A watched
 // folder loses its watches and every track under it, and a file its track. A music folder that
-// itself went away is missing, checked on a timer until it holds files again, and its tracks are
-// kept meanwhile.
+// itself went away is missing. It is checked on a timer until it holds files again, and its
+// tracks are kept meanwhile.
 //
 // A watched folder still there is watched again. A folder renamed shares its inode with its new
-// name, so when the new name's watch is added before the notifier reads the old folder's move,
+// name. The new name's watch may be added before the notifier reads the old folder's move. Then
 // the notifier reports that move under the new name, whose folder never went away.
 //
 // Parameters:

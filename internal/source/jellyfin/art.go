@@ -14,8 +14,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
-// PrimaryImage downloads an item's primary image, such as an album's cover, read whole so it
-// outlives ctx. The token goes in the Authorization header, as on every call.
+// PrimaryImage downloads an item's primary image, such as an album's cover. It reads the image
+// whole so it outlives ctx. The token goes in the Authorization header, as on every call.
 //
 // Parameters:
 //   - ctx: bounds the call.
@@ -25,8 +25,8 @@ import (
 //
 // Returns:
 //   - httpx.Image: the image, of at most [source.ArtLimit] bytes.
-//   - error: [ErrNotFound] for an item without a primary image, which sends no request for an
-//     empty ID, [ErrBadCredentials], or the request failure.
+//   - error: [ErrNotFound] for an item without a primary image, [ErrBadCredentials], or the
+//     request failure. An empty ID returns [ErrNotFound] without a request.
 func (c *Client) PrimaryImage(ctx context.Context, id string, size int) (httpx.Image, error) {
 	if id == "" {
 		return httpx.Image{}, fmt.Errorf("primary image: %w", ErrNotFound)

@@ -130,9 +130,11 @@ func byTitle(t *testing.T, db *store.Store, title string) local.Track {
 	return tracks[0]
 }
 
-// TestScanReadsTags covers a first scan of the fixture tree: the added and failed
-// counts, the error for the broken file, and the tags, durations and formats read from
-// flac, mp3, ogg and untagged wav files, each recorded as probed.
+// TestScanReadsTags covers a first scan of the fixture tree:
+//   - the added and failed counts.
+//   - the error for the broken file.
+//   - the tags, durations and formats read from flac, mp3, ogg and untagged wav files, each
+//     recorded as probed.
 func TestScanReadsTags(t *testing.T) {
 	t.Parallel()
 
@@ -189,7 +191,7 @@ func TestScanReadsTags(t *testing.T) {
 }
 
 // TestRescanBackfillsFormats covers the first scan of tracks indexed before formats were
-// recorded: each unchanged file has only its header read, so it counts as unchanged and keeps
+// recorded. Each unchanged file has only its header read, so it counts as unchanged. It keeps
 // the tags the index holds, even one edited since, and gains the format a full read records.
 func TestRescanBackfillsFormats(t *testing.T) {
 	t.Parallel()
@@ -214,7 +216,7 @@ func TestRescanBackfillsFormats(t *testing.T) {
 }
 
 // TestFailedProbeIsRecorded covers backfilling a file whose header the probe does not
-// recognize: the scan reports no error, the file is recorded as probed with no format, and a
+// recognize. The scan reports no error, and the file is recorded as probed with no format. A
 // later scan does not read it again, even once its header would read.
 func TestFailedProbeIsRecorded(t *testing.T) {
 	t.Parallel()
@@ -252,8 +254,8 @@ func TestFailedProbeIsRecorded(t *testing.T) {
 		"a file is probed once")
 }
 
-// TestBackfillUnreadable covers backfilling a file the scan cannot open: the failure is
-// reported, the file stays unprobed, and the next scan that can open it records its format.
+// TestBackfillUnreadable covers backfilling a file the scan cannot open. The failure is
+// reported, and the file stays unprobed. The next scan that can open it records its format.
 func TestBackfillUnreadable(t *testing.T) {
 	t.Parallel()
 
@@ -284,8 +286,8 @@ func TestBackfillUnreadable(t *testing.T) {
 	assert.Equal(t, formatRow{codec: "MP3", bitDepth: 0, sampleRate: 44_100, probed: true}, formatRows(t, db)["Teardrop"])
 }
 
-// TestRescanIsIncremental covers a rescan that skips unchanged files, re-reads a
-// file whose modification time moved, and removes a deleted file.
+// TestRescanIsIncremental covers a rescan. It skips unchanged files and re-reads a file whose
+// modification time moved. It removes a deleted file.
 func TestRescanIsIncremental(t *testing.T) {
 	t.Parallel()
 
@@ -347,8 +349,8 @@ func TestUnreadableSubfolderBlocksPruning(t *testing.T) {
 	assert.Equal(t, 4, trackCount(t, db))
 }
 
-// TestRemovedRootIsDropped covers scanning a different set of roots, which drops
-// the tracks of roots no longer configured, including scanning with no roots.
+// TestRemovedRootIsDropped covers scanning a different set of roots, which drops the tracks of
+// roots that are not configured, including scanning with no roots.
 func TestRemovedRootIsDropped(t *testing.T) {
 	t.Parallel()
 

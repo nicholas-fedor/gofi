@@ -49,8 +49,11 @@ func readFixtureGain(t *testing.T, name string) media.Gain {
 }
 
 // TestReadGainFixtures covers reading the loudness tags of each format from generated files:
-// Vorbis comments in FLAC and Ogg files in either case, ID3v2 TXXX frames in an MP3 file, iTunes
-// freeform atoms in an M4A file, R128 gains in an Opus file, and a file without any.
+//   - Vorbis comments in FLAC and Ogg files, in either case.
+//   - ID3v2 TXXX frames in an MP3 file.
+//   - iTunes freeform atoms in an M4A file.
+//   - R128 gains in an Opus file.
+//   - a file without any.
 func TestReadGainFixtures(t *testing.T) {
 	t.Parallel()
 
@@ -91,9 +94,13 @@ type fakeMeta struct {
 // Raw returns the raw tags the test set.
 func (m fakeMeta) Raw() map[string]any { return m.raw }
 
-// TestReadGainShapes covers tag shapes beyond the fixtures: R128 gains winning over ReplayGain
-// tags, ID3v2.2 TXX frames, comment frames that are not loudness tags, MP4 values with their
-// locale bytes, decimal commas, and values that do not parse or lie out of range.
+// TestReadGainShapes covers tag shapes beyond the fixtures:
+//   - R128 gains winning over ReplayGain tags.
+//   - ID3v2.2 TXX frames.
+//   - comment frames that are not loudness tags.
+//   - MP4 values with their locale bytes.
+//   - decimal commas.
+//   - values that do not parse or lie out of range.
 func TestReadGainShapes(t *testing.T) {
 	t.Parallel()
 
@@ -149,8 +156,9 @@ func TestReadGainShapes(t *testing.T) {
 	}
 }
 
-// TestParseR128 covers converting R128 gains, which count 1/256 dB relative to -23 LUFS, to
-// ReplayGain gains relative to -18 LUFS, at the ends of the signed 16-bit range and beyond it.
+// TestParseR128 covers converting R128 gains to ReplayGain gains relative to -18 LUFS. An R128
+// gain counts 1/256 dB relative to -23 LUFS. The cases sit at the ends of the signed 16-bit
+// range and beyond it.
 func TestParseR128(t *testing.T) {
 	t.Parallel()
 
@@ -256,8 +264,8 @@ func TestScanReadsGain(t *testing.T) {
 	assert.Equal(t, gainTagged, playback.ItemOf(found.Tracks[0]).Gain)
 }
 
-// TestRescanBackfillsGain covers the first scan of tracks indexed before gain data was recorded:
-// each unchanged file has only its loudness tags read, once, so it counts as unchanged and keeps
+// TestRescanBackfillsGain covers the first scan of tracks indexed before gain data was recorded.
+// Each unchanged file has only its loudness tags read, once. So it counts as unchanged and keeps
 // the tags the index holds, even one edited since. A file that lacks both its format and its
 // gain data has both read in the same pass.
 func TestRescanBackfillsGain(t *testing.T) {

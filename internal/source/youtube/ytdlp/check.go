@@ -52,7 +52,7 @@ var (
 )
 
 // Probe finds yt-dlp, the yt-dlp-ejs scripts it loads, and the JavaScript runtimes on the
-// PATH. It runs yt-dlp only for its version and its debug header, which reach nothing, and
+// PATH. It runs yt-dlp only for its version and its debug header, which reach nothing. It runs
 // each runtime only with --version, and QuickJS not at all.
 //
 // Parameters:
@@ -165,9 +165,9 @@ func askVersion(ctx context.Context, command CommandFunc, path, prefix string) (
 	return version, nil
 }
 
-// probeArgs returns the run that prints yt-dlp's debug header, which names its version and the
-// optional libraries it loads, such as yt-dlp-ejs, and reaches nothing. It enables no
-// JavaScript runtime, so no runtime runs, and it reads no cookies and loads no plugins.
+// probeArgs returns the run that prints yt-dlp's debug header and reaches nothing. The header
+// names yt-dlp's version and the optional libraries it loads, such as yt-dlp-ejs. The run
+// enables no JavaScript runtime, so no runtime runs. It reads no cookies and loads no plugins.
 //
 // Returns:
 //   - []string: the arguments.

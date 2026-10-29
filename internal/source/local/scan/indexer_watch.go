@@ -12,9 +12,9 @@ import (
 )
 
 // ScanAll indexes roots whole once no other scan runs, as a watch of the music folders asks at
-// startup and after a change of the folders, and tells the indexer's Progress how far it has
-// come. The log gets the counts, the failed files among them, and each failure at warn, so a run
-// at the default level shows why files were left out.
+// startup and after a change of the folders. It tells the indexer's Progress how far it has
+// come. The log gets the counts, with the failed files among them. It gets each failure at warn,
+// so a run at the default level shows why files were left out.
 //
 // Parameters:
 //   - ctx: stops the wait and the scan.
@@ -38,8 +38,8 @@ func (ix *Indexer) ScanAll(ctx context.Context, roots []string) ([]string, error
 }
 
 // ScanDirs indexes the paths that changed inside the music folder root once no other scan
-// runs, as a watch of the folder asks. The log gets the counts, the failed files among them, and
-// each failure, all at debug.
+// runs, as a watch of the folder asks. The log gets the counts, with the failed files among
+// them, and each failure. All of it is at debug.
 //
 // Parameters:
 //   - ctx: stops the wait and the scan.

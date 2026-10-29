@@ -14,8 +14,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
-// TestStreamInfo covers reading every header a station sends, a lossless stream's bitrate
-// counting as variable, and a station that sends none of them.
+// TestStreamInfo covers reading every header a station sends, and a station that sends none of
+// them. A lossless stream's bitrate counts as variable.
 func TestStreamInfo(t *testing.T) {
 	t.Parallel()
 

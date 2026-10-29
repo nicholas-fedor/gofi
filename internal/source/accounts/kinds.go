@@ -9,8 +9,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
-// PlaysVideos reports whether a source's tracks are videos, as a YouTube source's are, by the
-// kind its key starts with, as [Account.Key] makes it.
+// PlaysVideos reports whether a source's tracks are videos, as a YouTube source's are. It tells
+// by the kind the key starts with, as [Account.Key] makes it.
 //
 // Parameters:
 //   - key: the source's key, such as youtube:4.
@@ -22,8 +22,8 @@ func PlaysVideos(key string) bool {
 }
 
 // UserPosted reports whether a source's tracks are posted by its users, as YouTube's videos and
-// SoundCloud's tracks are, by the kind its key starts with, so the user who posted a track, which
-// the track holds as its artist, can stand where another source's track names its album.
+// SoundCloud's tracks are. It tells by the kind the key starts with. The user who posted a track
+// is the track's artist, and can stand where another source's track names its album.
 //
 // Parameters:
 //   - key: the source's key, such as soundcloud:4.

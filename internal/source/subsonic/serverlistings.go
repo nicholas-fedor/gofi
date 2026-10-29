@@ -13,7 +13,7 @@ import (
 
 // Artists returns one page of the server's artists, cut from the whole index one getArtists
 // call returns. The index keeps the server's order, which is by name with leading articles
-// such as The ignored, so the page is not sorted again.
+// such as The ignored. So the page is not sorted again.
 //
 // Parameters:
 //   - ctx: bounds the call, within the API timeout.
@@ -42,20 +42,21 @@ func (s *server) Artists(ctx context.Context, query media.ListQuery) (media.Page
 	}, nil
 }
 
-// Tracks returns one page of every song on the server, in the server's own stable order,
-// through search3 calls with the query that matches everything. Only OpenSubsonic servers
-// answer that query with the whole library, so the first call pings the server to find out,
-// and a server without the extensions is asked for no songs. Each track's Ref is its song ID.
+// Tracks returns one page of every song on the server in the server's own stable order. It
+// reads them through search3 calls with the query that matches everything. Only OpenSubsonic
+// servers answer that query with the whole library. So the first call pings the server to find
+// out, and a server without the extensions is asked for no songs. Each track's Ref is its song
+// ID.
 //
 // Parameters:
 //   - ctx: bounds the calls, within the API timeout.
 //   - query: the page.
 //
 // Returns:
-//   - media.Page[media.Track]: the playable songs as tracks, with [media.TotalUnknown],
+//   - media.Page[media.Track]: the playable songs as tracks, with [media.TotalUnknown]
 //     because search3 does not count its matches.
-//   - error: [media.ErrBadListQuery], [source.ErrNoTrackListing] for a server without the OpenSubsonic
-//     extensions, or the ping or call failure.
+//   - error: [media.ErrBadListQuery], [source.ErrNoTrackListing] for a server without the
+//     OpenSubsonic extensions, or the ping or call failure.
 func (s *server) Tracks(ctx context.Context, query media.ListQuery) (media.Page[media.Track], error) {
 	err := media.CheckListQuery(query)
 	if err != nil {

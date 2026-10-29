@@ -3,5 +3,5 @@
 
 // Package accounts keeps the remote sources the user added, such as a Navidrome server. The
 // database holds what identifies each one. Its credentials go to the secrets store, one item
-// per field, and are removed with it.
+// per field. They are removed with the source.
 package accounts

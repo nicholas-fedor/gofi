@@ -13,22 +13,22 @@ import (
 
 const (
 	// listedArtist selects the tracks that file an album under a named artist. The artist
-	// listing leaves out artists without albums, whose album listing would be empty, and the
-	// empty name, which [media.AlbumQuery] takes to mean every album.
+	// listing leaves out artists without albums, whose album listing would be empty. It also
+	// leaves out the empty name, which [media.AlbumQuery] takes to mean every album.
 	listedArtist = "a.album != '' AND a.who != ''"
 	// trackTotal selects how many local tracks the index holds.
 	trackTotal = "SELECT COUNT(*) FROM tracks"
 	// trackOrder sorts tracks by their own artist, the one the Tracks view shows, and then by
-	// album, each ignoring ASCII case and then by the exact name, so the tracks of an artist's
-	// album stay together. Disc, track number and path follow, so every page of the listing is
-	// stable.
+	// album. Each compares ignoring ASCII case first and then by the exact name, so the tracks of
+	// an artist's album stay together. Disc, track number and path follow, so every page of the
+	// listing is stable.
 	trackOrder = "t.artist COLLATE NOCASE, t.artist, t.album COLLATE NOCASE, t.album, t.disc_no, t.track_no, t.path"
 )
 
 // Artists returns one page of the local album artists, by name ignoring ASCII case and then
 // by the exact name. An artist is the album artist of an album, or its track artist when it
-// has none, as [Catalog.Albums] files albums, and its ref is its name. Artists without an
-// album are left out, and so are albums without any artist.
+// has none, as [Catalog.Albums] files albums. Its ref is its name. Artists without an album
+// are left out, and so are albums without any artist.
 //
 // Parameters:
 //   - ctx: bounds the queries.
@@ -75,7 +75,7 @@ func (c *Catalog) Artists(ctx context.Context, query media.ListQuery) (media.Pag
 }
 
 // Tracks returns one page of the local tracks, by their own artist, album, disc, track number
-// and path, so the order follows the artist each track shows rather than the album artist it is
+// and path. So the order follows the artist each track shows rather than the album artist it is
 // filed under. Tracks without an album or an artist are listed too. A track's ref is its file
 // path, as in [Catalog.AlbumTracks].
 //

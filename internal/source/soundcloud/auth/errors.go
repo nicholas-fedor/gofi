@@ -76,11 +76,12 @@ func (e *SignInError) Error() string {
 // Parameters:
 //   - status: the HTTP status.
 //   - body: the answer, which is never quoted beyond SoundCloud's code.
-//   - grant: the error invalid_grant becomes: [soundcloudkind.ErrCodeRefused] for a code, and [ErrSignedOut] for
-//     a refresh token.
+//   - grant: the error invalid_grant becomes. That is [soundcloudkind.ErrCodeRefused] for a code,
+//     and [ErrSignedOut] for a refresh token.
 //
 // Returns:
-//   - error: [soundcloudkind.ErrRateLimited], grant, [soundcloudkind.ErrInvalidClient], or a [*SignInError].
+//   - error: [soundcloudkind.ErrRateLimited], grant, [soundcloudkind.ErrInvalidClient], or a
+//     [*SignInError].
 func tokenFailure(status int, body []byte, grant error) error {
 	var answer errorBody
 

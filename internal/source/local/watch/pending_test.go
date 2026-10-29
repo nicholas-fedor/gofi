@@ -10,9 +10,12 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-// TestBatch covers what changed since the last rescan: each change puts the rescan off by the
-// wait but no later than the most after the first change, a full rescan covers every path, the
-// paths of folders no longer listed are dropped, and taking the batch empties it.
+// TestBatch covers what changed since the last rescan:
+//   - each change puts the rescan off by the wait, but no later than the most after the first
+//     change.
+//   - a full rescan covers every path.
+//   - the paths of folders the settings do not list are dropped.
+//   - taking the batch empties it.
 func TestBatch(t *testing.T) {
 	t.Parallel()
 

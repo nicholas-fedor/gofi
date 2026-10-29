@@ -25,8 +25,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
-// host is a fake podcast host: a public feed and a private one whose episodes it serves, with
-// byte ranges for some.
+// host is a fake podcast host that serves a public feed and a private one. It serves their
+// episodes, with byte ranges for some.
 type host struct {
 	// server is the HTTP server.
 	server *httptest.Server
@@ -156,9 +156,9 @@ func subscribed(t *testing.T, served *host) (*Source, *store.Store, map[string]p
 // testToken is the private feed's token, which only the secrets store may hold.
 const testToken = "tok-91be44d0c7"
 
-// privateFeed is the host's feed at an address with the token in its path, whose audio and
-// cover art addresses carry the token in their query strings: an MP3 episode served with
-// ranges, and one the host does not have. %[1]s becomes the host's address and %[2]s the token.
+// privateFeed is the host's feed at an address with the token in its path. Its audio and cover
+// art addresses carry the token in their query strings. It lists an MP3 episode served with
+// ranges and one the host does not have. %[1]s becomes the host's address and %[2]s the token.
 const privateFeed = `<?xml version="1.0"?>
 <rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd"><channel>
   <title>Members Only</title><itunes:image href="%[1]s/cover.png?sig=%[2]s"/>
@@ -169,8 +169,9 @@ const privateFeed = `<?xml version="1.0"?>
 </channel></rss>`
 
 // subscribedPrivate opens a database in a temporary directory with the host's private podcast
-// added, its address in an in-memory secrets store, and a source of it whose library is not the
-// one that added it, so it knows no audio address until it fetches the feed.
+// added. The podcast's address is in an in-memory secrets store. The source it returns has a
+// library that is not the one that added the podcast, so it knows no audio address until it
+// fetches the feed.
 //
 // Parameters:
 //   - t: the test.

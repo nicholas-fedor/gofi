@@ -14,9 +14,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/stream/hls"
 )
 
-// Open starts a track's stream: AAC over HLS, at 160 kbit/s or else 96 kbit/s, which ffmpeg
-// decodes. The audio is read
-// ahead, from the CDN, without the account's token.
+// Open starts a track's stream as AAC over HLS, which ffmpeg decodes. It plays at 160 kbit/s, or
+// else at 96 kbit/s. The audio is read ahead from the CDN, without the account's token.
 //
 // Parameters:
 //   - ctx: bounds the stream for as long as it plays.

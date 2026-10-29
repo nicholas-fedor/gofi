@@ -18,15 +18,15 @@ import (
 // keeps each run fast.
 const maxFuzzBody = 1 << 16
 
-// FuzzDecode feeds arbitrary bytes to the response decoder, as any server can send, and turns
+// FuzzDecode feeds arbitrary bytes to the response decoder, as any server can send. It turns
 // what it decodes into gofi's artists, albums, playlists and tracks as the server does. It
-// checks that a failure is an [*APIError] or wraps [ErrBadResponse], that a decoded response
-// has the ok status, and that every converted track has a ref, a bitrate of at least 0 and gain
-// data a source may give.
+// checks that a failure is an [*APIError] or wraps [ErrBadResponse]. It checks that a decoded
+// response has the ok status. It also checks that every converted track has a ref, a bitrate of
+// at least 0 and gain data a source may give.
 //
 // The seed corpus holds the search3, getAlbumList2, getArtists, getAlbum and getPlaylist
-// answers of the unit tests, a failed answer, replay gain values past their limits, and
-// answers whose album or playlist is missing.
+// answers of the unit tests. It also holds a failed answer and replay gain values past their
+// limits. Last, it holds answers whose album or playlist is missing.
 func FuzzDecode(f *testing.F) {
 	for _, seed := range []string{
 		everyKind, pageOfTwo, pageOfOne, threeGroups,
@@ -104,7 +104,7 @@ func responseTracks(server *server, resp *response) []media.Track {
 }
 
 // convertListings turns the artists, albums and playlists of every result a response holds
-// into gofi's listings, as the server does, so that any panic in the converters shows.
+// into gofi's listings, as the server does. Any panic in the converters then shows.
 //
 // Parameters:
 //   - server: the server that converts them.

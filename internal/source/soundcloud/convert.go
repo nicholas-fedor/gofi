@@ -17,7 +17,7 @@ const (
 	accessPreview = "preview"
 	// accessBlocked is a track the account may not stream.
 	accessBlocked = "blocked"
-	// artSize is the artwork size gofi asks for: 500 pixels a side, the largest square
+	// artSize is the artwork size gofi asks for: 500 pixels a side. That is the largest square
 	// SoundCloud's artwork addresses name below the original, and close to [source.ArtSize].
 	artSize = "t500x500"
 )

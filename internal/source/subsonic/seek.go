@@ -113,7 +113,7 @@ func (c *Client) FileRange(ctx context.Context, id string, first, last int64) (*
 
 // StreamAt opens a song's audio transcoded to MP3 from offset whole seconds in, which a server
 // with the transcodeOffset extension starts there. A server sends a song in the format asked
-// for as it is, from its start, so only songs in another format start partway through.
+// for as it is, from its start. So only songs in another format start partway through.
 //
 // Parameters:
 //   - ctx: bounds the whole stream, so it must outlive the read.
@@ -235,8 +235,8 @@ func (s *Source) startsTranscodes(ctx context.Context) (bool, error) {
 //
 // Returns:
 //   - *media.Stream: the stream, read ahead.
-//   - error: an error wrapping [media.ErrNotSeekable] for a server that cannot, [ErrUnknownFormat],
-//     or the request failure.
+//   - error: an error wrapping [media.ErrNotSeekable] for a server that cannot,
+//     [ErrUnknownFormat], or the request failure.
 func (s *Source) transcodeAt(ctx context.Context, ref string, offset time.Duration) (*media.Stream, error) {
 	ok, err := s.startsTranscodes(ctx)
 	if err != nil {

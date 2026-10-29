@@ -16,10 +16,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
-// Relink stores new credentials for an account the user signed in to again, keeping its ID, so
+// Relink stores new credentials for an account the user signed in to again and keeps its ID, so
 // the queue's songs of the source still play. The account's address, user and details are
-// updated to acct's, at an address [CheckURL] passes, and only the credential fields reach the
-// secrets store. Fields the new credentials no longer use are deleted from it.
+// updated to acct's. The address must pass [CheckURL]. Only the credential fields reach the
+// secrets store. Stored fields the new credentials do not use are deleted from it.
 //
 // Parameters:
 //   - ctx: bounds the writes.
@@ -84,9 +84,9 @@ func Relink(
 	return relinked, errors.Join(errs...)
 }
 
-// Redetail records a new user and new details for an account, keeping its ID, its address and
-// its credentials, so a source whose credentials stay as they are changes what it records about
-// them without opening the secrets store.
+// Redetail records a new user and new details for an account. It keeps the account's ID,
+// address and credentials. A source whose credentials stay as they are thus changes what it
+// records about them without opening the secrets store.
 //
 // Parameters:
 //   - ctx: bounds the write.

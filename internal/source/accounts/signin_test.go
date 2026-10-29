@@ -18,8 +18,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
-// fakeKind signs in to a source of its own in one step, finding what the test says, and
-// records the inputs of each sign-in and the accounts it checks.
+// fakeKind signs in to a source of its own in one step and finds what the test says. It records
+// the inputs of each sign-in and the accounts it checks.
 type fakeKind struct {
 	// err fails each sign-in and check when set.
 	err error
@@ -122,8 +122,8 @@ func (k *fakeKind) Connect(
 	return k.connect.Connect(ctx, acct, creds, client)
 }
 
-// signInFixture returns a manager whose kind subsonic is kind, over a fresh database, and the
-// secrets store and the players it registers.
+// signInFixture returns a manager over a fresh database whose kind subsonic is kind. It also
+// returns the secrets store and the registry of the players the manager registers.
 //
 // Parameters:
 //   - t: the test.
@@ -207,11 +207,14 @@ func signInAgainThrough(t *testing.T, manager *Manager, key string, in *signin.I
 	return manager.SignInAgain(t.Context(), key, flow)
 }
 
-// TestManagerSignIn covers the manager's sign-ins through a kind: a test, which stores nothing,
-// an add, which stores the account the sign-in found under a free name with its credentials and
-// registers it, a second add of the same name, signing in again, which keeps the account's ID and
-// stores the new address and credentials, a kind the manager does not know, and a method the kind
-// does not offer.
+// TestManagerSignIn covers the manager's sign-ins through a kind:
+//   - a test, which stores nothing.
+//   - an add, which stores the account the sign-in found under a free name with its credentials
+//     and registers it.
+//   - a second add of the same name.
+//   - signing in again, which keeps the account's ID and stores the new address and credentials.
+//   - a kind the manager does not know.
+//   - a method the kind does not offer.
 func TestManagerSignIn(t *testing.T) {
 	t.Parallel()
 
@@ -286,10 +289,12 @@ func TestManagerAddClosed(t *testing.T) {
 	assert.Empty(t, kind.users, "nothing signs in")
 }
 
-// TestManagerTestEdit covers testing an edit through a kind: one that gives a password signs in
-// again and needs no secrets store, one that keeps the credentials checks them at the address
-// and as the user the edit leaves, and the refusals: an address that holds credentials, a source
-// no kind serves and a key no source has.
+// TestManagerTestEdit covers testing an edit through a kind:
+//   - an edit that gives a password signs in again and needs no secrets store.
+//   - an edit that keeps the credentials checks them at the address and as the user the edit
+//     leaves.
+//   - the refusals of an address that holds credentials, a source no kind serves and a key no
+//     source has.
 func TestManagerTestEdit(t *testing.T) {
 	t.Parallel()
 

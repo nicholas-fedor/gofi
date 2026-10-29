@@ -111,7 +111,7 @@ const (
 	// maxValues bounds the objects and arrays an API response may open, since a body of empty
 	// objects would decode each 3 bytes into a whole item. Real items take far more than 64
 	// bytes each. getPlaylist and getArtists answer with the whole list, and an OpenSubsonic
-	// song opens about ten, so the bound leaves room for a playlist of 100,000 songs.
+	// song opens about ten. So the bound leaves room for a playlist of 100,000 songs.
 	maxValues = maxResponse / 64
 )
 
@@ -237,7 +237,8 @@ func (c *Client) call(ctx context.Context, method string, params url.Values) (*r
 //
 // Returns:
 //   - *[http.Response]: the response, whose body the caller closes.
-//   - error: the redacted transport failure, or the failure [statusFailure] reads.
+//   - error: the redacted transport failure, or the failure of a response whose status is an
+//     error.
 func (c *Client) get(ctx context.Context, method string, params url.Values) (*http.Response, error) {
 	resp, err := c.send(ctx, method, params)
 	if err != nil {
@@ -252,7 +253,7 @@ func (c *Client) get(ctx context.Context, method string, params url.Values) (*ht
 }
 
 // send sends one signed request with JSON responses asked for, whatever status it gets back.
-// The signature goes in the query, as the Subsonic API requires, so a failure's URL is
+// The signature goes in the query, as the Subsonic API requires. So a failure's URL is
 // redacted before it is returned.
 //
 // Parameters:
@@ -268,7 +269,7 @@ func (c *Client) send(ctx context.Context, method string, params url.Values) (*h
 }
 
 // sendWith sends one signed request with extra headers, such as a Range header, whatever status
-// it gets back. The signature goes in the query, as the Subsonic API requires, so a failure's
+// it gets back. The signature goes in the query, as the Subsonic API requires. So a failure's
 // URL is redacted before it is returned.
 //
 // Parameters:
@@ -343,7 +344,7 @@ func decodeResponse(body io.Reader, method string) (*response, error) {
 
 // statusFailure reads the failure of a response whose status is an error, and closes its body.
 // A server may send its Subsonic error along with the status, and then the error's code says
-// what failed. Without one, HTTP 401 means the server, or a proxy in front of it, refused the
+// what failed. Without one, HTTP 401 means the server or a proxy in front of it refused the
 // credentials.
 //
 // Parameters:

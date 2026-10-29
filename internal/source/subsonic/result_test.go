@@ -11,8 +11,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 )
 
-// TestResult covers what an API key login reports: the key alone as its credentials, its API
-// version for a server that names no software, and the fallback name.
+// TestResult covers what an API key login reports. Its credentials are the key alone. A server
+// that names no software is summed up by its API version and gets the fallback name.
 func TestResult(t *testing.T) {
 	t.Parallel()
 
@@ -24,8 +24,8 @@ func TestResult(t *testing.T) {
 	assert.Equal(t, 3, found.Albums)
 }
 
-// TestServerName covers naming a server after its software, kept to what a source name allows,
-// and the fallback for software that leaves nothing or names the local files.
+// TestServerName covers naming a server after its software, kept to what a source name allows.
+// It also covers the fallback for software that leaves nothing or names the local files.
 func TestServerName(t *testing.T) {
 	t.Parallel()
 

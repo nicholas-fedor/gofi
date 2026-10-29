@@ -66,8 +66,8 @@ func icyStream(audio []byte, metaint int, metas []string) []byte {
 	return out.Bytes()
 }
 
-// TestICYReaderStripsMetadata covers the reader returning exactly the audio, as a correct
-// reader, with metadata blocks of every size removed.
+// TestICYReaderStripsMetadata covers the reader returning exactly the audio, with metadata
+// blocks of every size removed. The reader also passes the checks of a correct reader.
 func TestICYReaderStripsMetadata(t *testing.T) {
 	t.Parallel()
 
@@ -78,8 +78,8 @@ func TestICYReaderStripsMetadata(t *testing.T) {
 	require.NoError(t, iotest.TestReader(reader, audio))
 }
 
-// TestICYReaderTitles covers each new title being reported once, repeats and empty blocks being
-// ignored, and titles that hold apostrophes or extra fields.
+// TestICYReaderTitles covers each new title being reported once, with repeats and empty blocks
+// ignored. It also covers titles that hold apostrophes or extra fields.
 func TestICYReaderTitles(t *testing.T) {
 	t.Parallel()
 

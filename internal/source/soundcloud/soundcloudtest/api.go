@@ -148,9 +148,9 @@ func (f *Fake) playlistTracks(resp http.ResponseWriter, req *http.Request) {
 	f.page(resp, req, f.tracksOf(list.Tracks))
 }
 
-// searchTracks answers a track search: the tracks whose title or uploader holds the query that
-// the access filter lets through, which leaves blocked tracks out unless it names them, as
-// SoundCloud's default does.
+// searchTracks answers a track search with the tracks whose title or uploader holds the query.
+// It answers only the tracks the access filter lets through. Like SoundCloud's default, the
+// filter leaves blocked tracks out unless it names them.
 //
 // Parameters:
 //   - resp: the response.
@@ -193,8 +193,8 @@ func (f *Fake) track(resp http.ResponseWriter, req *http.Request) {
 	reply(resp, http.StatusOK, f.trackJSON(track))
 }
 
-// page answers one page of a listing: the entries after the cursor, at most the page size or
-// the request's limit, with the address of the next page while one follows.
+// page answers one page of a listing with the entries after the cursor. It holds at most the page
+// size or the request's limit. It names the address of the next page while one follows.
 //
 // Parameters:
 //   - resp: the response.

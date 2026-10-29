@@ -45,8 +45,8 @@ func (f *Fake) report(resp http.ResponseWriter, req *http.Request) {
 	reply(resp, "")
 }
 
-// serveRest answers the play reports, hands the playlist requests to the library's playlists,
-// and every other request to the library. The caller holds mu.
+// serveRest answers the play reports and hands the playlist requests to the library's
+// playlists. It hands every other request to the library. The caller holds mu.
 //
 // Parameters:
 //   - resp: the response.

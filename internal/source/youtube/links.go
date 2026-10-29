@@ -207,8 +207,8 @@ func playlistPage(ref string) (string, error) {
 	return target{video: "", playlist: ref, music: ref == LikedMusic}.page(), nil
 }
 
-// cleanQuery readies a search query for yt-dlp: control characters dropped, space trimmed and
-// the length capped.
+// cleanQuery readies a search query for yt-dlp. It turns control characters into spaces and
+// trims space. It caps the length at 200 runes.
 //
 // Parameters:
 //   - query: the words as the user typed them.
@@ -224,13 +224,14 @@ func cleanQuery(query string) string {
 	return query
 }
 
-// scrubControls drops the control characters of a text, such as a newline in a query.
+// scrubControls turns the control characters of a text, such as a newline in a query, into
+// spaces.
 //
 // Parameters:
 //   - text: the text.
 //
 // Returns:
-//   - string: the text without them.
+//   - string: the text with a space for each of them.
 func scrubControls(text string) string {
 	return strings.Map(func(r rune) rune {
 		if r < ' ' || r == 0x7f {

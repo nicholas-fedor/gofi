@@ -14,8 +14,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/soundcloud/soundcloudtest"
 )
 
-// TestSearch covers a search of both kinds: the tracks SoundCloud lets the account play or
-// preview, with the preview's availability remembered, and the playlists, within the limit.
+// TestSearch covers a search of both kinds within the limit. It finds the tracks SoundCloud lets
+// the account play or preview, with the preview's availability remembered. It also finds the
+// playlists.
 func TestSearch(t *testing.T) {
 	t.Parallel()
 

@@ -84,9 +84,9 @@ func TestKindKeep(t *testing.T) {
 	}
 }
 
-// TestNarrow covers a narrowed search: every kind asks the source itself, a source that can be
-// asked for one kind is asked for that kind alone, any other source is asked for every kind and
-// its answer keeps the one kind, and a failure comes back as the source gave it.
+// TestNarrow covers a narrowed search. Every kind asks the source itself. A source that can be
+// asked for one kind is asked for that kind alone. Any other source is asked for every kind,
+// and its answer keeps the one kind. A failure comes back as the source gave it.
 func TestNarrow(t *testing.T) {
 	t.Parallel()
 

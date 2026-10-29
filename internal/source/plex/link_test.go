@@ -16,10 +16,12 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/plex/plextest"
 )
 
-// TestServerLink covers a sign-in with the short code: the code and how long it stays valid, no
-// server before approval, a wait that checks until the user approves it, the account's server
-// reached with both tokens and the address of the fake plex.tv, and the account token dropped
-// once forgotten.
+// TestServerLink covers a sign-in with the short code:
+//   - The code and how long it stays valid.
+//   - No server before approval.
+//   - A wait that checks until the user approves it.
+//   - The account's server reached with both tokens and the address of the fake plex.tv.
+//   - The account token dropped once forgotten.
 func TestServerLink(t *testing.T) {
 	t.Parallel()
 
@@ -53,8 +55,8 @@ func TestServerLink(t *testing.T) {
 	require.ErrorIs(t, err, ErrNotLinked, "the account token is dropped once forgotten")
 }
 
-// TestServerAuth covers a sign-in with the long code, which the link to approve carries, and
-// which says nothing of how long it stays valid.
+// TestServerAuth covers a sign-in with the long code, which the link to approve carries. The
+// sign-in says nothing of how long it stays valid.
 func TestServerAuth(t *testing.T) {
 	t.Parallel()
 
@@ -72,8 +74,8 @@ func TestServerAuth(t *testing.T) {
 	require.Error(t, err)
 }
 
-// TestServerLinkWaitEnds covers a wait nobody approves: one whose context ends, and one whose code
-// expires, which says so.
+// TestServerLinkWaitEnds covers a wait nobody approves. In one, its context ends. In the other,
+// its code expires and the wait says so.
 func TestServerLinkWaitEnds(t *testing.T) {
 	t.Parallel()
 

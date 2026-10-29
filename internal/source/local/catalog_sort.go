@@ -9,8 +9,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
-// The ORDER BY terms of the album orders, over the albums table. Each ends with
-// [artistOrder], so every page of a listing is stable. Names compare ignoring ASCII case, and
+// The ORDER BY terms of the album orders, over the albums table. Each ends with the artist
+// order below, so every page of a listing is stable. Names compare ignoring ASCII case, and
 // then exactly.
 const (
 	// artistOrder lists the albums by artist and then title.
@@ -19,14 +19,15 @@ const (
 	addedOrder = "a.added DESC, " + artistOrder
 	// nameOrder lists the albums by title.
 	nameOrder = "a.album COLLATE NOCASE, a.album, " + artistOrder
-	// yearOrder lists the albums by the latest year of their tracks, the year an album carries,
-	// oldest first and then by title. Albums without a year have year 0, so they come first.
+	// yearOrder lists the albums by the latest year of their tracks, which is the year an album
+	// carries. It lists the oldest first and then by title. Albums without a year have year 0, so
+	// they come first.
 	yearOrder = "a.year, " + nameOrder
 )
 
 // AlbumSorts returns the album orders [Catalog.Albums] supports, in menu order: recently
 // added, name, artist and year. The index keeps no play counts, so [media.SortPlays] is not
-// among them, and neither is [media.SortRandom].
+// among them. Neither is [media.SortRandom].
 //
 // Returns:
 //   - []media.AlbumSort: the orders, in a new slice.

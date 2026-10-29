@@ -18,8 +18,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ipc"
 )
 
-// fakePicker answers each name it holds with the name the running gofi calls the source, and
-// fails every other name with its failure, recording each call.
+// fakePicker answers each name it holds with the name the running gofi calls the source. It
+// fails every other name with its failure. It records each call.
 type fakePicker struct {
 	// shown maps each name to what the running gofi calls the source.
 	shown map[string]string
@@ -95,10 +95,11 @@ func startSearchServer(t *testing.T, picker Picker) *ipc.Client {
 	return client
 }
 
-// TestRPCSearch covers source.search crossing the socket: the name and the value reach the
-// picker as the client sent them, the result names the source as the running gofi calls it, a
-// name no source has is the caller's mistake with the picker's own message, and any other failure
-// is the running gofi's.
+// TestRPCSearch covers source.search crossing the socket:
+//   - the name and the value reach the picker as the client sent them.
+//   - the result names the source as the running gofi calls it.
+//   - a name no source has is the caller's mistake, with the picker's own message.
+//   - any other failure is the running gofi's.
 func TestRPCSearch(t *testing.T) {
 	t.Parallel()
 

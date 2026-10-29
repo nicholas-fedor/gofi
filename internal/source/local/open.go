@@ -9,8 +9,9 @@ import (
 )
 
 // openRegular opens a file for reading only when it is a regular file. It opens without
-// waiting, so a named pipe or a device in a music folder, or one put in a file's place since the
-// scan, is refused rather than holding up the open until something writes to it.
+// waiting. So a named pipe or a device is refused rather than holding up the open until
+// something writes to it. That holds for one in a music folder and for one put in a file's place
+// since the scan.
 //
 // Parameters:
 //   - path: the file.

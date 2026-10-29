@@ -201,7 +201,7 @@ func (m *mediaServer) serve(resp http.ResponseWriter, req *http.Request) {
 	http.ServeContent(resp, req, "", time.Time{}, bytes.NewReader(m.data))
 }
 
-// serveCut answers a range request with fewer bytes than it promises, then drops the
+// serveCut answers a range request with fewer bytes than it promises. Then it drops the
 // connection, or holds it until the request ends when it stalls.
 func (m *mediaServer) serveCut(resp http.ResponseWriter, req *http.Request, cut int, stall bool) {
 	first, last := 0, len(m.data)-1
@@ -274,8 +274,8 @@ func fixture(t *testing.T, name string) []byte {
 	return data
 }
 
-// audioFixture reads an audio fixture of the seek package, which keeps the files laid out as YouTube's
-// audio formats are.
+// audioFixture reads an audio fixture of the seek package, which keeps the files laid out as
+// YouTube's audio formats are.
 //
 // Parameters:
 //   - t: the test.
@@ -292,8 +292,8 @@ func audioFixture(t *testing.T, name string) []byte {
 	return data
 }
 
-// audioFixturePath returns the absolute path of an audio fixture of the seek package, for the fake to
-// print.
+// audioFixturePath returns the absolute path of an audio fixture of the seek package, for the
+// fake to print.
 //
 // Parameters:
 //   - t: the test.
@@ -401,7 +401,7 @@ func resolveLine(t *testing.T, format map[string]any) string {
 //   - server: the media server, or nil for a client that reaches nothing.
 //
 // Returns:
-//   - *Source: the source, keyed testKey.
+//   - *Source: the source, keyed youtube:1.
 func newTestSource(t *testing.T, yt *ytdlptest.Fake, server *mediaServer) *Source {
 	t.Helper()
 

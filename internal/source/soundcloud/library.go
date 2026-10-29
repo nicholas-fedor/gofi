@@ -44,9 +44,9 @@ const (
 	everyAccess = "playable,preview,blocked"
 )
 
-// PlaylistTracks returns a playlist's tracks in order: the account's likes, its reposts, or one
-// of its playlists or one a search found, every track whatever the account's access, each with
-// its [media.Availability] remembered.
+// PlaylistTracks returns a playlist's tracks in order. The playlist is the account's likes, its
+// reposts, one of its playlists or one a search found. It returns every track whatever the
+// account's access, and remembers each track's [media.Availability].
 //
 // Parameters:
 //   - ctx: bounds the calls.
@@ -175,7 +175,7 @@ func newListing() *listing {
 //
 // Returns:
 //   - []media.Playlist: the playlists.
-//   - bool: whether a listing was read within [listingTTL].
+//   - bool: whether a listing was read within the last minute.
 func (l *listing) fresh() ([]media.Playlist, bool) {
 	l.mu.Lock()
 	defer l.mu.Unlock()

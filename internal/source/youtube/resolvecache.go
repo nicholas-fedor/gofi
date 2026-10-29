@@ -10,12 +10,12 @@ import (
 	"time"
 )
 
-// resolveCache keeps the formats yt-dlp resolved, by video ID, in memory only, until a margin
-// before their signed URLs expire, so a video that plays, seeks or renews again soon runs no
-// second yt-dlp. It holds at most [cacheEntries] formats and drops the oldest first. It also
-// holds the resolves in flight, so a second caller for the same video waits for the first one,
-// and, for the session, the videos YouTube reports unavailable and the videos that resolve only
-// with the source's browser cookies. It is safe for concurrent use.
+// resolveCache keeps the formats yt-dlp resolved by video ID, in memory only. It keeps each one
+// until ten minutes before its signed URL expires, so a video that plays, seeks or renews again
+// soon runs no second yt-dlp. It holds at most 64 formats and drops the oldest first. It also
+// holds the resolves in flight, so a second caller for the same video waits for the first one.
+// For the session, it holds the videos YouTube reports unavailable and the videos that resolve
+// only with the source's browser cookies. It is safe for concurrent use.
 type resolveCache struct {
 	// botUntil is when resolves try without cookies again after YouTube's bot check, or the zero
 	// time.
@@ -129,7 +129,7 @@ func (c *resolveCache) drop(ref string, file *resolvedAudio) {
 	}
 }
 
-// finish ends a resolve the caller ran: it keeps the format, and wakes the callers waiting.
+// finish ends a resolve the caller ran. It keeps the format and wakes the callers waiting.
 //
 // Parameters:
 //   - ref: the video ID.
@@ -154,7 +154,7 @@ func (c *resolveCache) finish(ref string, run *flight, file *resolvedAudio, err 
 	close(run.done)
 }
 
-// fresh returns the video's format while its URL has more than [freshMargin] left.
+// fresh returns the video's format while its URL has more than ten minutes left.
 //
 // Parameters:
 //   - ref: the video ID.
@@ -218,9 +218,9 @@ func (c *resolveCache) keep(ref string, file *resolvedAudio) {
 	c.keepLocked(ref, file)
 }
 
-// keepLocked keeps a format whose URL says when it expires and has more than [freshMargin]
-// left, dropping the oldest entry beyond [cacheEntries]. A format whose URL says nothing of its
-// expiry is not kept.
+// keepLocked keeps a format whose URL says when it expires and has more than ten minutes left.
+// It drops the oldest entry beyond 64. A format whose URL says nothing of its expiry is not
+// kept.
 //
 // Parameters:
 //   - ref: the video ID.

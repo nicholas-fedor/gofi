@@ -9,10 +9,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
-// viaAPI reports whether a playlist's videos come through the Data API: one the last listing
-// read through it, and for a Google account, its liked playlists before any listing. A source
-// that also reads browser cookies reads the playlists the listing added through them, such as
-// Watch later, History, and Liked Music when the API did not list it, through yt-dlp.
+// viaAPI reports whether a playlist's videos come through the Data API. They do for a playlist
+// the last listing read through it. For a Google account, they also do for its liked playlists
+// before any listing. A source that also reads browser cookies reads the playlists the listing
+// added through them with yt-dlp. Those are Watch later and History, and Liked Music when the
+// API did not list it.
 //
 // Parameters:
 //   - playlist: the playlist ID.
@@ -32,10 +33,10 @@ func (s *Source) viaAPI(playlist string) bool {
 	}
 }
 
-// withCookieLists adds to a Google account's listing the playlists only browser cookies reach:
-// Liked Music, when the API did not list it, ahead of Liked Videos, then Watch later and
-// History after them, and the playlists the user made last. None of them costs a run of yt-dlp
-// until it is opened, so the listing stays as fast as the API's.
+// withCookieLists adds to a Google account's listing the playlists only browser cookies reach.
+// Liked Music, when the API did not list it, goes ahead of Liked Videos. Watch later and History
+// follow the liked playlists, and the playlists the user made come last. None of them costs a
+// run of yt-dlp until it is opened, so the listing stays as fast as the API's.
 //
 // Parameters:
 //   - found: the playlists the Data API listed, the liked ones first.

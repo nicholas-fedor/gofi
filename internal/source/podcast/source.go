@@ -23,8 +23,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/stream/seek"
 )
 
-// Locator finds the addresses of a podcast's cover art and of its episodes' audio, which the
-// database keeps for a public feed, and which a private feed's library finds in the feed itself.
+// Locator finds the addresses of a podcast's cover art and of its episodes' audio. The database
+// keeps them for a public feed. A private feed's library finds them in the feed itself.
 type Locator interface {
 	// Enclosure returns the address of an episode's audio.
 	Enclosure(ctx context.Context, episode *podcasts.Episode) (string, error)
@@ -90,9 +90,9 @@ func NewSource(db *store.Store, client *http.Client, locate Locator) *Source {
 	return &Source{db: db, http: client, private: httpx.Private(client), locate: locate}
 }
 
-// Open streams an episode's audio from its start, read ahead on its own goroutine, so the
-// decoder waits on memory instead of on the host. A connection that drops or stalls asks for the
-// rest of the file from the next byte, from a host that sends ranges.
+// Open streams an episode's audio from its start. It reads ahead on its own goroutine, so the
+// decoder waits on memory instead of on the host. When the host sends ranges, a connection that
+// drops or stalls asks for the rest of the file from the next byte.
 //
 // Parameters:
 //   - ctx: bounds the stream for as long as it plays.
@@ -137,7 +137,7 @@ func (s *Source) Open(ctx context.Context, ref string) (*media.Stream, error) {
 }
 
 // OpenAt opens an episode partway through, for a seek or a resume. An MP3, FLAC or WAV file is
-// read from the byte where offset lies, by a range request, as a media server's songs are. Other
+// read by a range request from the byte where offset lies, as a media server's songs are. Other
 // formats, and hosts that do not send ranges, cannot start partway through.
 //
 // Parameters:
@@ -188,8 +188,8 @@ func (e enclosure) Fetch(ctx context.Context, first, last int64) (*http.Response
 
 // enclosureOf returns the file of an episode's audio, at the address the locator finds. A
 // private feed's episode, whose row keeps no address, is fetched by a client that passes the
-// address to no other server, and a failure shows only the address's scheme and host, since its
-// path can hold the feed's token.
+// address to no other server. A failure shows only the address's scheme and host, since its path
+// can hold the feed's token.
 //
 // Parameters:
 //   - ctx: bounds finding the address.
@@ -239,9 +239,9 @@ func (s *Source) episode(ctx context.Context, ref string) (podcasts.Episode, err
 	return episode, nil
 }
 
-// privateFile returns a file a private feed names, such as its audio or its cover art, fetched
-// by a client that passes its address to no other server, whose failures show only the
-// address's scheme and host.
+// privateFile returns a file a private feed names, such as its audio or its cover art. A client
+// that passes its address to no other server fetches it. Its failures show only the address's
+// scheme and host.
 //
 // Parameters:
 //   - address: the file's address.

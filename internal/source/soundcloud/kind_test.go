@@ -32,8 +32,8 @@ func appInputs() *signin.Inputs {
 	}}
 }
 
-// approved takes a flow's first step, approves it with the address the fake's browser ends on,
-// pasted, and takes its last step.
+// approved takes a flow's first step and approves it with the address the fake's browser ends
+// on, pasted. Then it takes the flow's last step.
 //
 // Parameters:
 //   - t: the test.
@@ -65,10 +65,11 @@ func approved(t *testing.T, fake *soundcloudtest.Fake, flow signin.Flow) (signin
 	return prompt, found
 }
 
-// TestKindAdd covers a sign-in with the user's app: its page and redirect address, its result,
-// which holds the app and the refresh token and nothing else, with the username, the redirect
-// address and soundcloud.com, and the source built from it once stored, which plays from the
-// stored sign-in.
+// TestKindAdd covers a sign-in with the user's app:
+//   - its page and redirect address.
+//   - its result, which holds the app and the refresh token and nothing else, with the username,
+//     the redirect address and soundcloud.com.
+//   - the source built from it once stored, which plays from the stored sign-in.
 func TestKindAdd(t *testing.T) {
 	t.Parallel()
 
@@ -103,9 +104,9 @@ func TestKindAdd(t *testing.T) {
 	require.ErrorIs(t, err, signin.ErrUnknownMethod)
 }
 
-// TestKindSignInAgain covers signing in to a source again: with no app given, the sign-in uses
-// the app the source keeps and listens where its redirect address says, and its approval replaces
-// the refresh token, keeping the source's ID. A source whose app the store does not hold cannot
+// TestKindSignInAgain covers signing in to a source again. With no app given, the sign-in uses
+// the app the source keeps and listens where its redirect address says. Its approval replaces the
+// refresh token and keeps the source's ID. A source whose app the store does not hold cannot
 // start without one.
 func TestKindSignInAgain(t *testing.T) {
 	t.Parallel()
@@ -141,9 +142,9 @@ func TestKindSignInAgain(t *testing.T) {
 	require.ErrorIs(t, err, secrets.ErrNotFound)
 }
 
-// TestKindConnect covers the source of a SoundCloud account: playlists alone, in the order they
-// were added, at soundcloud.com, and one whose sign-in the store does not hold, which fails every
-// listing and asks to sign in again.
+// TestKindConnect covers the source of a SoundCloud account. It keeps playlists alone, in the
+// order they were added, at soundcloud.com. A source whose sign-in the store does not hold fails
+// every listing and asks to sign in again.
 func TestKindConnect(t *testing.T) {
 	t.Parallel()
 

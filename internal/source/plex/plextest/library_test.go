@@ -28,9 +28,11 @@ func keysOf(items []item) []string {
 	return keys
 }
 
-// TestNewLibrary covers the library's shape: artists and tracks in the order they were made,
-// albums newest first, two to an artist with the last artist holding the odd one, two tracks to
-// an album with a file each, and an empty music library.
+// TestNewLibrary covers the library's shape:
+//   - Artists and tracks in the order they were made.
+//   - Albums newest first, two to an artist, with the last artist holding the odd one.
+//   - Two tracks to an album, with a file each.
+//   - An empty music library.
 func TestNewLibrary(t *testing.T) {
 	t.Parallel()
 
@@ -82,9 +84,9 @@ func TestNewLibrary(t *testing.T) {
 	assert.Greater(t, lib.items["320"].item.AddedAt, lib.items["321"].item.AddedAt, "newest first")
 }
 
-// TestServeChildren covers an artist's albums, an album's tracks with their album, artist and
-// year hoisted onto the listing, a track's lack of children, and an item the library does not
-// have.
+// TestServeChildren covers an artist's albums and an album's tracks. The tracks come with their
+// album, artist and year hoisted onto the listing. It also covers a track's lack of children
+// and an item the library does not have.
 func TestServeChildren(t *testing.T) {
 	t.Parallel()
 

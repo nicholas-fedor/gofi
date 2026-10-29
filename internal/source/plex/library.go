@@ -15,9 +15,9 @@ import (
 )
 
 // Metadata is one item of a music library: an artist, an album, a track or a playlist. Each
-// type fills in the fields that apply to it. An album's ParentTitle is its artist. A track's ParentTitle is
-// its album, its ParentRatingKey the album's rating key, and its GrandparentTitle the album's
-// artist.
+// type fills in the fields that apply to it. An album's ParentTitle is its artist. A track's
+// ParentTitle is its album. Its ParentRatingKey is the album's rating key, and its
+// GrandparentTitle is the album's artist.
 type Metadata struct {
 	// RatingKey identifies the item.
 	RatingKey flexString `json:"ratingKey"`
@@ -49,8 +49,8 @@ type Metadata struct {
 	AddedAt int64 `json:"addedAt"`
 	// LeafCount is the number of tracks of an album or an artist.
 	LeafCount int `json:"leafCount"`
-	// ViewCount is how many times the item was played, or 0 when the server does not say,
-	// which it does not for an item never played.
+	// ViewCount is how many times the item was played, or 0 when the server does not say. The
+	// server does not say for an item never played.
 	ViewCount int `json:"viewCount"`
 	// Index is a track's number.
 	Index int `json:"index"`
@@ -76,7 +76,7 @@ type listResponse struct {
 
 // listingBody is the body of a response that lists items, which may be one page of them. Plex
 // may hoist a field that every item shares onto the body instead of repeating it, such as the
-// album of an album's tracks, and may list artists and albums as directories.
+// album of an album's tracks. It may also list artists and albums as directories.
 type listingBody struct {
 	// ParentRatingKey is every item's parent rating key, when hoisted.
 	ParentRatingKey flexString `json:"parentRatingKey"`
@@ -153,8 +153,8 @@ func (m *Metadata) Added() time.Time {
 	return time.Unix(m.AddedAt, 0)
 }
 
-// Artist returns the item's artist: an artist's name, an album's artist, or a track's own
-// artist when it has one and its album artist otherwise.
+// Artist returns the item's artist. That is an artist's name or an album's artist. For a
+// track, it is the track's own artist when it has one, and its album artist otherwise.
 //
 // Returns:
 //   - string: the artist.

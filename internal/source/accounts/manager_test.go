@@ -90,8 +90,8 @@ func (q *fakeQueue) State(context.Context) (playback.State, error) {
 }
 
 // newManagerFixture opens a database with a Navidrome server and a Jellyfin server, each with a
-// token, and a manager over it whose connector builds stub servers. The live queue plays a
-// Navidrome song between two others, with another Navidrome song queued.
+// token. It builds a manager over the database whose connector builds stub servers. The live
+// queue plays a Navidrome song between two others, with another Navidrome song queued.
 //
 // Parameters:
 //   - t: the test.
@@ -142,8 +142,8 @@ func newManagerFixture(t *testing.T) *managerFixture {
 	return f
 }
 
-// TestManagerAccounts covers listing the servers by name, finding one by key, and a key no
-// server has.
+// TestManagerAccounts covers listing the servers by name and finding one by key. It also covers
+// a key no server has.
 func TestManagerAccounts(t *testing.T) {
 	t.Parallel()
 
@@ -171,8 +171,8 @@ func TestManagerAccounts(t *testing.T) {
 	assert.Same(t, f.db, f.manager.DB())
 }
 
-// TestManagerFreeName covers a name no source has, which stays, and names taken in any case,
-// which get the first number from two that no source has.
+// TestManagerFreeName covers a name no source has, which stays. It also covers names taken in any
+// case, which get the first number from two that no source has.
 func TestManagerFreeName(t *testing.T) {
 	t.Parallel()
 
@@ -214,7 +214,7 @@ func TestManagerEnlist(t *testing.T) {
 }
 
 // TestManagerSetInSearch covers putting the music folders and a server in search or leaving
-// them out, which the registry's listing of the server follows, and a key no server has.
+// them out. The registry's listing of the server follows. It also covers a key no server has.
 func TestManagerSetInSearch(t *testing.T) {
 	t.Parallel()
 
@@ -241,9 +241,9 @@ func TestManagerSetInSearch(t *testing.T) {
 	require.ErrorIs(t, f.manager.SetInSearch(ctx, "plex:9", true), ErrNoAccount)
 }
 
-// TestManagerRemove covers removing a server: its credentials and record go, it lists and plays
-// no more, then its songs leave the live queue, the current one last and a song already gone
-// skipped. The other server keeps its credentials, its player and its songs.
+// TestManagerRemove covers removing a server. Its credentials and record go, and it lists and
+// plays no more. Then its songs leave the live queue, the current one last. A song already gone
+// is skipped. The other server keeps its credentials, its player and its songs.
 func TestManagerRemove(t *testing.T) {
 	t.Parallel()
 
@@ -322,8 +322,10 @@ func TestManagerRemoveYouTube(t *testing.T) {
 	require.ErrorIs(t, err, ErrNoAccount)
 }
 
-// TestManagerRemoveFails covers the removals that fail: with no secrets store, for a key no
-// server has, and when the controller cannot be read or refuses a removal.
+// TestManagerRemoveFails covers the removals that fail:
+//   - with no secrets store.
+//   - for a key no server has.
+//   - when the controller cannot be read or refuses a removal.
 func TestManagerRemoveFails(t *testing.T) {
 	t.Parallel()
 

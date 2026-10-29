@@ -10,7 +10,7 @@ import (
 )
 
 // ArtFetcher fetches the cover art of a source's albums. A source that has cover art
-// implements it, and one that has none, such as internet radio, leaves it out.
+// implements it. One that has none, such as internet radio, leaves it out.
 //
 // The album refs it takes are the opaque refs [Browser.Albums] returns. A source attaches its
 // credentials only to the request it makes for the image, and never returns or keeps a URL that

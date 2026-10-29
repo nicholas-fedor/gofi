@@ -14,9 +14,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/soundcloud/soundcloudtest"
 )
 
-// TestGetRenews covers an access token the API refuses: the call renews it once and asks again,
-// the renewed refresh token is stored, and an account whose refresh token SoundCloud no longer
-// takes needs signing in again.
+// TestGetRenews covers an access token the API refuses:
+//   - the call renews it once and asks again.
+//   - the renewed refresh token is stored.
+//   - an account whose refresh token SoundCloud no longer takes needs signing in again.
 func TestGetRenews(t *testing.T) {
 	t.Parallel()
 
@@ -61,8 +62,10 @@ func TestGetForeign(t *testing.T) {
 	assert.Empty(t, fake.Calls())
 }
 
-// TestMedia covers resolving stream links: one on the API's host redirects to the signed CDN
-// address, one already on a CDN is taken as it is when it is https, and others are refused.
+// TestMedia covers resolving stream links:
+//   - one on the API's host redirects to the signed CDN address.
+//   - one already on a CDN is taken as it is when it is https.
+//   - others are refused.
 func TestMedia(t *testing.T) {
 	t.Parallel()
 

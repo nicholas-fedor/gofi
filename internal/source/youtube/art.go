@@ -18,8 +18,8 @@ import (
 )
 
 // thumbs remembers the thumbnail to show for each video and playlist the source listed, so its
-// art comes from the image yt-dlp named. It holds only the latest [thumbLimit] refs, and lives
-// in memory alone.
+// art comes from the image yt-dlp named. It holds only the latest 2,048 refs, and lives in
+// memory alone.
 type thumbs struct {
 	// urls maps a ref to its thumbnail.
 	urls map[string]string
@@ -38,13 +38,13 @@ const (
 	videoThumb = "https://i.ytimg.com/vi/%s/hqdefault.jpg"
 )
 
-// Art fetches the thumbnail of a video or a playlist: the one the listing named, square when
-// it has one, such as a YouTube Music song's cover, and the largest otherwise. A video the
-// source has not listed since gofi started shows its standard thumbnail. A playlist it has not
-// listed, such as the one a restored queue's videos came from, is looked up: through the Data
-// API for a Google account, and otherwise, or when the API has no image for it, through yt-dlp,
-// which lists its first video alone. What a lookup finds is remembered, and so is a playlist
-// with no image, so neither is looked up again.
+// Art fetches the thumbnail of a video or a playlist that the listing named. That is a square
+// one when there is one, such as a YouTube Music song's cover, and the largest otherwise. A
+// video the source has not listed since gofi started shows its standard thumbnail. A playlist it
+// has not listed, such as the one a restored queue's videos came from, is looked up. A Google
+// account looks it up through the Data API. Otherwise, or when the API has no image for it,
+// yt-dlp looks it up and lists its first video alone. What a lookup finds is remembered, and so
+// is a playlist with no image, so neither is looked up again.
 //
 // Parameters:
 //   - ctx: bounds the lookup and the request.
@@ -166,10 +166,10 @@ func (s *Source) listedThumbs(ctx context.Context, playlist string) ([]thumbnail
 }
 
 // playlistThumb looks up the thumbnail of a playlist whose thumbnail the source does not know,
-// and remembers what it finds: the image the Data API names for a Google account, and
-// otherwise, or when the API cannot say, the image yt-dlp's listing of the playlist with its
-// first video gives. A playlist the listing named through browser cookies, such as Watch later,
-// looks up its image through them too. A playlist with none is remembered as having none.
+// and remembers what it finds. For a Google account, that is the image the Data API names.
+// Otherwise, or when the API cannot say, it is the image yt-dlp gives when it lists the playlist
+// with its first video. A playlist the listing named through browser cookies, such as Watch
+// later, looks up its image through them too. A playlist with none is remembered as having none.
 //
 // Parameters:
 //   - ctx: bounds the lookup.
@@ -264,7 +264,7 @@ func (t *thumbs) miss(ref string) {
 	t.remember(ref, "")
 }
 
-// remember stores what a ref's thumbnail is, dropping the oldest ref past [thumbLimit]. The
+// remember stores what a ref's thumbnail is, dropping the oldest ref past 2,048 refs. The
 // caller holds mu.
 //
 // Parameters:

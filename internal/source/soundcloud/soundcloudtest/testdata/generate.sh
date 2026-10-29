@@ -7,7 +7,7 @@
 #
 # - track.mp3: MP3 at 128 kbit/s, as the preview_mp3_128_url preview serves it.
 # - init.mp4, aac-0.m4s, aac-1.m4s and aac.m3u8: AAC in fragmented MP4 with 2 s segments, as
-#   hls_aac_160_url's playlist serves it, at a lower bitrate to keep the fixture small.
+#   hls_aac_160_url's playlist serves it. Its bitrate is lower to keep the fixture small.
 
 set -euo pipefail
 cd "$(dirname "$0")"

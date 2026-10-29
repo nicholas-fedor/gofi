@@ -16,17 +16,17 @@ const (
 	// plexEntries is the most entries of a playlist one request asks for. A longer playlist takes
 	// several requests.
 	plexEntries = 500
-	// plexPlaylistPages is the most requests one playlist's entries take, 100,000 entries, which
-	// is as many as a playlist of gofi's own holds. It stops a server that keeps sending full
-	// pages.
+	// plexPlaylistPages is the most requests one playlist's entries take. That is 100,000
+	// entries, as many as a playlist of gofi's own holds. It stops a server that keeps sending
+	// full pages.
 	plexPlaylistPages = 200
 )
 
 // Playlists returns one page of the server's audio playlists, the account's own, through one
-// request with the listing's total, renewing the token once when the server refuses it. Each
-// playlist's Ref is its rating key, which [server.PlaylistTracks] takes, and the image the
-// listing names, its poster or else its composite, is kept for [server.Art]. Plex names no
-// owner, so every Owner is "".
+// request with the listing's total. It renews the token once when the server refuses it. Each
+// playlist's Ref is its rating key, which [server.PlaylistTracks] takes. The image the listing
+// names, its poster or else its composite, is kept for [server.Art]. Plex names no owner, so
+// every Owner is "".
 //
 // Parameters:
 //   - ctx: bounds the call, within the API timeout.
@@ -65,10 +65,10 @@ func (s *server) Playlists(
 }
 
 // PlaylistTracks returns a playlist's tracks in playlist order, in as many requests as its
-// length takes, up to [plexPlaylistPages]. Each request renews the token once when the server
-// refuses it. The entries carry no streams, so their own metadata is looked up as an album's
-// tracks' is, which gives each track its bit depth, sample rate and gain data. Each track's Ref
-// is its file's part key, and entries without a file are left out.
+// length takes, up to 200. Each request renews the token once when the server refuses it. The
+// entries carry no streams, so their own metadata is looked up as an album's tracks' is. That
+// gives each track its bit depth, sample rate and gain data. Each track's Ref is its file's
+// part key, and entries without a file are left out.
 //
 // Parameters:
 //   - ctx: bounds the calls, each within the API timeout.

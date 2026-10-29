@@ -126,9 +126,13 @@ func refusingOpener(*Account, map[string]secrets.Secret, secrets.Store, *http.Cl
 	return nil, errRefused
 }
 
-// TestConnect covers building a server with its kind's opener from the stored credentials, and
-// the failures: a kind with no opener, a credential missing from the store, which signing in
-// again fixes, and the opener's own refusal. The connector keeps its own copy of the openers.
+// TestConnect covers building a server with its kind's opener from the stored credentials. It
+// covers these failures:
+//   - a kind with no opener.
+//   - a credential missing from the store, which signing in again fixes.
+//   - the opener's own refusal.
+//
+// The connector keeps its own copy of the openers.
 func TestConnect(t *testing.T) {
 	t.Parallel()
 

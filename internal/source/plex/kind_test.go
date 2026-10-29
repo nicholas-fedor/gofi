@@ -28,9 +28,9 @@ import (
 // testPoll is how long the tests' waits for approval sleep between checks.
 const testPoll = time.Millisecond
 
-// openManager returns an accounts manager of Plex servers over a fresh database whose secrets
-// store opens through open, signing in at tv, with the database and the playback sources it
-// registers.
+// openManager returns an accounts manager of Plex servers over a fresh database. Its secrets
+// store opens through open, and it signs in at tv. It also returns the database and the
+// playback sources the manager registers.
 //
 // Parameters:
 //   - t: the test.
@@ -65,8 +65,8 @@ func noInputs() *signin.Inputs {
 	return &signin.Inputs{Text: nil, Secrets: nil}
 }
 
-// chosen takes a flow's first two steps, which show the code and offer the servers, and picks
-// the first server.
+// chosen takes a flow's first two steps, which show the code and offer the servers. Then it
+// picks the first server.
 //
 // Parameters:
 //   - t: the test.
@@ -98,9 +98,12 @@ func chosen(t *testing.T, flow signin.Flow, err error) signin.Choose {
 	return choose
 }
 
-// TestKindFlow covers a sign-in with the short code: the code and the page to enter it on, the
-// account's server offered after the approval, a choice outside the offer, the result with both
-// tokens and the server's summary, and no step after it.
+// TestKindFlow covers a sign-in with the short code:
+//   - The code and the page to enter it on.
+//   - The account's server offered after the approval.
+//   - A choice outside the offer.
+//   - The result with both tokens and the server's summary.
+//   - No step after it.
 func TestKindFlow(t *testing.T) {
 	t.Parallel()
 
@@ -129,8 +132,8 @@ func TestKindFlow(t *testing.T) {
 	require.ErrorIs(t, err, signin.ErrUnknownMethod)
 }
 
-// TestKindLink covers a sign-in with a link to open, which the prompt carries, and the server a
-// sign-in names, which must be on the account.
+// TestKindLink covers a sign-in with a link to open, which the prompt carries. It also covers the
+// server a sign-in names, which must be on the account.
 func TestKindLink(t *testing.T) {
 	t.Parallel()
 
@@ -152,10 +155,11 @@ func TestKindLink(t *testing.T) {
 	require.ErrorIs(t, err, ErrNoServer, "the account has no server named attic")
 }
 
-// TestKindThroughManager covers the accounts manager signing in to Plex: an add of the one server
-// offered as Plex with its two tokens, a sign-in again, which offers the server the source was
-// added with and keeps its ID, a sign-in again for a server no longer on the account, and a sign-in
-// that fails before it reaches plex.tv when no secrets store can be opened.
+// TestKindThroughManager covers the accounts manager signing in to Plex:
+//   - An add of the one server offered, as Plex with its two tokens.
+//   - A sign-in again, which offers the server the source was added with and keeps its ID.
+//   - A sign-in again for a server gone from the account.
+//   - A sign-in that fails before it reaches plex.tv when no secrets store can be opened.
 func TestKindThroughManager(t *testing.T) {
 	t.Parallel()
 
@@ -266,8 +270,8 @@ func TestKindConnect(t *testing.T) {
 	require.ErrorIs(t, conn.Err, ErrBadResponse)
 }
 
-// storedFor returns a secrets store that holds fields for acct, whose Fields it sets to their
-// names, as an add stores them.
+// storedFor returns a secrets store that holds fields for acct, as an add stores them. It sets
+// the Fields of acct to their names.
 //
 // Parameters:
 //   - t: the test.
@@ -289,8 +293,8 @@ func storedFor(t *testing.T, acct *accounts.Account, fields map[string]secrets.S
 	return creds
 }
 
-// TestKindRevise covers an edit, which changes the account's name alone, leaving the account as
-// it is.
+// TestKindRevise covers an edit, which changes the account's name alone. Revise leaves the
+// account as it is.
 func TestKindRevise(t *testing.T) {
 	t.Parallel()
 

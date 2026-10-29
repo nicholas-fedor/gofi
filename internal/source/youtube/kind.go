@@ -21,9 +21,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp"
 )
 
-// Kind adds YouTube sources for the accounts manager and the source commands, which reach
-// YouTube as an anonymous viewer, through a browser's cookies, through a Google account, or
-// through both, and builds their sources, which keep playlists alone and play through yt-dlp.
+// Kind adds YouTube sources for the accounts manager and the source commands, and builds their
+// sources. A source reaches YouTube as an anonymous viewer, through a browser's cookies, through
+// a Google account, or through both. It keeps playlists alone and plays through yt-dlp.
 type Kind struct {
 	// Find looks for yt-dlp, as [ytdlp.FindRunner] does.
 	Find func() (*ytdlp.Runner, error)
@@ -37,8 +37,8 @@ type Kind struct {
 // host is what the sidebar names a YouTube source's host.
 const host = "youtube.com"
 
-// ErrGoogleLink is returned by [Kind.Revise] for an edit that turns on a Google account the source
-// keeps no credentials for, which signs in through the device flow.
+// ErrGoogleLink is returned by [Kind.Revise] for an edit that turns on a Google account the
+// source keeps no credentials for, which signs in through the device flow.
 var ErrGoogleLink = errors.New("a Google account signs in through the device flow")
 
 var (
@@ -49,8 +49,8 @@ var (
 )
 
 // Begin starts adding a YouTube source with method, or signing an existing one in to a Google
-// account again: with no account or cookies, the flow's only step finds yt-dlp, and with a
-// Google account, it signs in through the device flow.
+// account again. With no account or cookies, the flow's only step finds yt-dlp. With a Google
+// account, the flow signs in through the device flow.
 //
 // Parameters:
 //   - _: unused, since nothing is sent before the first step.
@@ -144,9 +144,9 @@ func (k Kind) Check(
 }
 
 // Connect builds the source of a YouTube account, which keeps playlists alone and searches. It
-// also fetches thumbnails, reads the links the user names, and knows which videos cannot play.
-// One whose yt-dlp is not installed, or whose sign-in cannot be read, fails every listing and
-// search with the reason, and its status says why. A source named youtube shows as YouTube.
+// also fetches thumbnails and reads the links the user names. It knows which videos cannot play.
+// A source whose yt-dlp is not installed, or whose sign-in cannot be read, fails every listing
+// and search with the reason. Its status says why. A source named youtube shows as YouTube.
 //
 // Parameters:
 //   - ctx: bounds a Google account's credential reads.
@@ -196,8 +196,8 @@ func (k Kind) Connect(
 	return conn
 }
 
-// Keeps reports whether a sign-in with method keeps credentials: a Google account's OAuth client
-// and refresh token do, and an anonymous viewer and a browser's cookies keep none.
+// Keeps reports whether a sign-in with method keeps credentials. A Google account keeps its
+// OAuth client and refresh token. An anonymous viewer and a browser's cookies keep none.
 //
 // Parameters:
 //   - method: the sign-in method.
@@ -229,11 +229,11 @@ func (Kind) Methods() []signin.Method {
 	}
 }
 
-// Revise returns the account as an edit that adds no new Google sign-in leaves it: reading the
-// cookies of the browser [youtubekind.FieldBrowser] names, or none, and using the Google account it keeps or
-// not, as [youtubekind.FieldGoogle] says. A field the edit leaves out keeps the account's choice, and an
-// account that records a sign-in gofi cannot read starts again from no account. Turning Google
-// off keeps its client and refresh token, unused, and the channel name.
+// Revise returns the account as an edit that adds no new Google sign-in leaves it. The account
+// reads the cookies of the browser [youtubekind.FieldBrowser] names, or none. It uses the Google
+// account it keeps or not, as [youtubekind.FieldGoogle] says. A field the edit leaves out keeps
+// the account's choice. An account that records a sign-in gofi cannot read starts again from no
+// account. Turning Google off keeps its client and refresh token, unused, and the channel name.
 //
 // Parameters:
 //   - acct: the account.

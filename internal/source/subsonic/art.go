@@ -17,8 +17,8 @@ import (
 // coverArtMethod is the API method that sends cover art.
 const coverArtMethod = "getCoverArt"
 
-// CoverArt downloads the cover art of a song, an album or an artist, whose ID the Subsonic API
-// accepts as the cover art ID, read whole so it outlives ctx.
+// CoverArt downloads the cover art of a song, an album or an artist. The Subsonic API accepts
+// their IDs as the cover art ID. It reads the image whole so it outlives ctx.
 //
 // Parameters:
 //   - ctx: bounds the call.

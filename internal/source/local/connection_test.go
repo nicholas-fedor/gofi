@@ -15,9 +15,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
-// TestNewConnection covers the local source browsing, searching and fetching covers from the
-// index through one catalog, listed under the local key, in search, offering the orders the
-// catalog lists albums in, and opening the files.
+// TestNewConnection covers the local source:
+//   - browsing, searching and fetching covers from the index through one catalog.
+//   - being listed under the local key, in search.
+//   - offering the orders the catalog lists albums in.
+//   - opening the files.
 func TestNewConnection(t *testing.T) {
 	t.Parallel()
 

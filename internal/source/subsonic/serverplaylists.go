@@ -10,9 +10,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
-// Playlists returns one page of the playlists the user may play, the user's own and the public
-// ones of other users, cut from the whole list one getPlaylists call returns, in the server's
-// order. Each playlist's Ref is its ID, which [server.PlaylistTracks] and
+// Playlists returns one page of the playlists the user may play: the user's own and the public
+// ones of other users. The page is cut from the whole list one getPlaylists call returns, in
+// the server's order. Each playlist's Ref is its ID, which [server.PlaylistTracks] and
 // [server.Art] take. The listing's cover art IDs are kept for Art.
 //
 // Parameters:
@@ -69,9 +69,9 @@ func (s *server) PlaylistTracks(ctx context.Context, playlist string) ([]media.T
 	return media.Playable(songs, s.track), nil
 }
 
-// coverID returns the cover art ID of an album or a playlist: the one the last playlist listing
-// gave the playlist whose ID is ref, or else ref itself, which getCoverArt takes for an album and,
-// on Navidrome, for a playlist.
+// coverID returns the cover art ID of an album or a playlist. For a playlist whose ID is ref, it
+// is the one the last playlist listing gave it. Otherwise it is ref itself. getCoverArt takes
+// that for an album, and for a playlist on Navidrome.
 //
 // Parameters:
 //   - ref: the album's or the playlist's Ref.

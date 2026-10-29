@@ -15,9 +15,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
-// TestAlbumListSorts covers the getAlbumList2 list each album order asks for: the type, the
-// byYear list spanning every year from 0 so that albums without a year are listed too, and no
-// years for the other lists. The paging stays the caller's.
+// TestAlbumListSorts covers the getAlbumList2 list each album order asks for and its type. The
+// byYear list spans every year from 0 so that albums without a year are listed too. The other
+// lists send no years. The paging stays the caller's.
 func TestAlbumListSorts(t *testing.T) {
 	t.Parallel()
 

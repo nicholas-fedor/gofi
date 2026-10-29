@@ -20,7 +20,7 @@ import (
 // testChunk is the range size the tests read in, small so a fixture takes many ranges.
 const testChunk = 16 << 10
 
-// testMedia returns a resolved format of the fixture data under sig, read in testChunk ranges.
+// testMedia returns a resolved format of the fixture data under sig, read in ranges of 16 KiB.
 //
 // Parameters:
 //   - data: the file.
@@ -36,8 +36,9 @@ func testMedia(data []byte, sig string) *resolvedAudio {
 	}
 }
 
-// TestRangedReader covers reading a file in ranges: every byte comes back, in ranges of the
-// chunk size one after another, each with the format's headers, and the end is a bare io.EOF.
+// TestRangedReader covers reading a file in ranges. Every byte comes back, in ranges of the
+// chunk size one after another. Each range carries the format's headers, and the end is a bare
+// io.EOF.
 func TestRangedReader(t *testing.T) {
 	t.Parallel()
 
@@ -74,7 +75,7 @@ func TestRangedReaderFrom(t *testing.T) {
 	assert.True(t, bytes.Equal(data[1000:], got), "the file from byte 1000")
 }
 
-// TestRangedReaderReconnects covers a connection that drops partway through a range: the rest
+// TestRangedReaderReconnects covers a connection that drops partway through a range. The rest
 // of the range is asked for again from where it stopped, and every byte comes back once.
 func TestRangedReaderReconnects(t *testing.T) {
 	t.Parallel()
@@ -94,9 +95,9 @@ func TestRangedReaderReconnects(t *testing.T) {
 	assert.Equal(t, []string{"bytes=0-16383", "bytes=1000-17383"}, ranges[:2])
 }
 
-// TestRangedReaderStalls covers a connection that stops sending partway through a range: once
-// a read waits longer than the reader's idle limit, the rest of the range is asked for again
-// from where it stopped, and every byte comes back once.
+// TestRangedReaderStalls covers a connection that stops sending partway through a range. Once a
+// read waits longer than the reader's idle limit, the rest of the range is asked for again from
+// where it stopped. Every byte comes back once.
 func TestRangedReaderStalls(t *testing.T) {
 	t.Parallel()
 

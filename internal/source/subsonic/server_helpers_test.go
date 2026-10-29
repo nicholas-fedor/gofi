@@ -26,8 +26,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 )
 
-// fakeCatalog is what a fake Subsonic server holds: albums numbered from 0, the newest
-// first, two to an artist and two songs to an album, or the albums of a list.
+// fakeCatalog is what a fake Subsonic server holds. Its albums are numbered from 0, the newest
+// first, or are the albums of a list. Each artist has two numbered albums, and each album has
+// two songs.
 type fakeCatalog struct {
 	// list, when set, holds the server's albums, the newest first, in place of numbered ones.
 	// Searches and album tracks still cover the numbered albums only.
@@ -36,8 +37,8 @@ type fakeCatalog struct {
 	albums int
 	// total makes getAlbumList2 send the x-total-count header, as Navidrome does.
 	total bool
-	// openSubsonic makes the ping report the OpenSubsonic extensions, and search3 answer the
-	// query that matches everything with every song, as OpenSubsonic servers do.
+	// openSubsonic makes the ping report the OpenSubsonic extensions. It also makes search3 answer
+	// the query that matches everything with every song, as OpenSubsonic servers do.
 	openSubsonic bool
 }
 
@@ -65,7 +66,7 @@ var (
 //   - catalog: what the server holds.
 //
 // Returns:
-//   - *server: the connected server, keyed [serverKey].
+//   - *server: the connected server, keyed subsonic:3.
 //   - *counter: the requests sent.
 func connected(t *testing.T, catalog fakeCatalog) (*server, *counter) {
 	t.Helper()
@@ -74,7 +75,7 @@ func connected(t *testing.T, catalog fakeCatalog) (*server, *counter) {
 }
 
 // connectedWithKey starts a fake server holding catalog and connects to it with key,
-// through a client that counts requests. The server takes only [testKey].
+// through a client that counts requests. The server takes only the API key key-123.
 //
 // Parameters:
 //   - t: the test.
@@ -82,7 +83,7 @@ func connected(t *testing.T, catalog fakeCatalog) (*server, *counter) {
 //   - key: the API key to connect with.
 //
 // Returns:
-//   - *server: the connected server, keyed [serverKey].
+//   - *server: the connected server, keyed subsonic:3.
 //   - *counter: the requests sent.
 func connectedWithKey(t *testing.T, catalog fakeCatalog, key string) (*server, *counter) {
 	t.Helper()
@@ -191,10 +192,10 @@ func (c fakeCatalog) artistIndex(w http.ResponseWriter) {
 	writeReply(w, "artists", map[string]any{"index": groups})
 }
 
-// everySong answers search3 with the query that matches everything: one page of every song by
-// songOffset and songCount, in album order and at most 500 at a time, from an OpenSubsonic
-// server, and no songs from any other, as plain Subsonic servers may answer. It refuses a call
-// that asks for artists or albums too.
+// everySong answers search3 with the query that matches everything. As an OpenSubsonic server,
+// it answers with one page of every song by songOffset and songCount, in album order and at
+// most 500 at a time. As any other server, it answers with no songs, as plain Subsonic servers
+// may. It refuses a call that asks for artists or albums too.
 //
 // Parameters:
 //   - w: the response.
@@ -505,8 +506,9 @@ func countingClient() (*http.Client, *counter) {
 	return client, count
 }
 
-// coverArt answers getCoverArt with the cover of a numbered album at the size asked for, an
-// empty image for the album named empty, and the server's not found error for anything else.
+// coverArt answers getCoverArt with the cover of a numbered album at the size asked for. It
+// answers an empty image for the album named empty, and the server's not found error for
+// anything else.
 //
 // Parameters:
 //   - w: the response.

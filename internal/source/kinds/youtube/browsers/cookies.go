@@ -31,19 +31,19 @@ var (
 	// ErrBadProfile is returned for a browser profile that starts with a dash, or holds a
 	// control character or yt-dlp's container mark, ::.
 	ErrBadProfile = errors.New("a browser profile cannot start with a dash, or hold control characters or a :: mark")
-	// ErrForkProfilePath is returned for a Firefox fork's profile given as a path, since gofi
-	// finds a fork's profiles itself, by the names its profiles.ini gives them.
+	// ErrForkProfilePath is returned for a Firefox fork's profile given as a path. gofi finds a
+	// fork's profiles itself, by the names its profiles.ini gives them.
 	ErrForkProfilePath = errors.New("a Firefox fork's profile is a name its profiles.ini gives, not a path")
 )
 
-// NewCookies checks a browser and a profile that yt-dlp reads cookies from: one of [Names],
-// whose profile is a name or a path as yt-dlp takes it, or one of [Forks], whose profile is a
-// name its profiles.ini gives.
+// NewCookies checks a browser and a profile that yt-dlp reads cookies from. The browser is one
+// of [Names] or one of [Forks]. The profile of one of [Names] is a name or a path as yt-dlp takes
+// it. A fork's profile is a name its profiles.ini gives.
 //
 // Parameters:
 //   - browser: the browser, in any case, such as Firefox.
-//   - profile: the profile, or "" for the one the browser used last, or for a fork, the one it
-//     opens by default.
+//   - profile: the profile, or "" for the one the browser used last. For a fork, "" is the one
+//     it opens by default.
 //
 // Returns:
 //   - Cookies: the browser in lower case, and the profile without its surrounding space.

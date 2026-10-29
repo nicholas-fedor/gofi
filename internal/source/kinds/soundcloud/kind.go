@@ -8,7 +8,8 @@ import (
 	"time"
 )
 
-// The account's credential fields, which the secrets store keeps, one item each, and its details.
+// The account's credential fields and its details. The secrets store keeps each credential field
+// as one item.
 const (
 	// FieldClientID holds the app's client ID.
 	FieldClientID = "client-id"
@@ -29,8 +30,9 @@ const (
 )
 
 // The redirect address gofi signs in through. SoundCloud matches the redirect address a sign-in
-// sends against the one registered with the app exactly, port included, as its own sign-in
-// script does with its fixed 127.0.0.1:8765 callback, so gofi always listens on the same one.
+// sends against the one registered with the app exactly, port included. Its own sign-in script
+// works the same way, with its fixed 127.0.0.1:8765 callback. So gofi always listens on the same
+// address.
 const (
 	// ListenAddress is the loopback address gofi listens on for the browser.
 	ListenAddress = "127.0.0.1:8765"
@@ -52,8 +54,8 @@ var (
 	// ErrInvalidClient is returned when SoundCloud does not accept the app: a mistyped client ID or
 	// secret, or an app SoundCloud has not approved.
 	ErrInvalidClient = errors.New("SoundCloud refused the app: check the client ID and secret")
-	// ErrRateLimited is returned for an answer of HTTP 429, when the app has made too many
-	// requests, or played its 15,000 streams for the day.
+	// ErrRateLimited is returned for an answer of HTTP 429. SoundCloud sends it when the app has
+	// made too many requests or played its 15,000 streams for the day.
 	ErrRateLimited = errors.New("SoundCloud is limiting this app's requests or plays for now: try again later")
 	// ErrDenied is returned when the user refused the sign-in on SoundCloud.
 	ErrDenied = errors.New("the sign-in was refused on SoundCloud")

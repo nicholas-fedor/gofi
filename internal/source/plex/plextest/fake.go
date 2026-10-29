@@ -69,21 +69,22 @@ const (
 // New starts a fake whose sign-in is approved after pending claims, closed when the test ends.
 //
 // The server's music libraries have the keys 3 and 4, and each is given one size: how many
-// albums it holds, newest first, two to an artist and two tracks to an album, each track with a
-// file. Rating keys are the library's key, then 1 for an artist, 2 for an album or 3 for a
-// track, then the item's number in its library: album 0 of library 3 is 320, by artist 310,
-// with tracks 330 and 331. Titles follow the same numbers: Artist 3-0, Album 3-0, and Track
-// 3-0-1 and 3-0-2. A search matches titles in any case and finds tracks without their files, as
-// servers may, so callers fetch those by rating key.
+// albums it holds, newest first. An artist has two albums and an album has two tracks, each
+// track with a file. A rating key is the library's key, then a digit for the type, then the
+// item's number in its library. The digit is 1 for an artist, 2 for an album or 3 for a track.
+// So album 0 of library 3 is 320, by artist 310, with tracks 330 and 331. Titles follow the
+// same numbers: Artist 3-0, Album 3-0, and Track 3-0-1 and 3-0-2. A search matches titles in
+// any case and finds tracks without their files, as servers may. So callers fetch those by
+// rating key.
 //
-// Each music library lists its artists by title, its albums in any of the album sorts gofi asks
-// for and its tracks by artist, album and track number, one page at a time with the listing's
-// total. Each listing accepts only the sorts gofi asks for and refuses a page of none. Artists
-// and tracks list in the order they were made, which is title order while a library has at most
-// ten artists, so Artist 3-10 lists after Artist 3-9. Albums sorted by title or artist compare
-// the bytes of their names, so Album 3-10 lists before Album 3-2. Every album shares one year,
-// and an album's play count is its number modulo 3. Each music library also has an audio
-// playlist, which [Playlist] describes.
+// Each music library lists its artists by title and its albums in any of the album sorts gofi
+// asks for. It lists its tracks by artist, album and track number. A listing comes one page at
+// a time with the listing's total. Each listing accepts only the sorts gofi asks for and
+// refuses a page of none. Artists and tracks list in the order they were made. That is title
+// order while a library has at most ten artists, so Artist 3-10 lists after Artist 3-9. Albums
+// sorted by title or artist compare the bytes of their names, so Album 3-10 lists before
+// Album 3-2. Every album shares one year, and an album's play count is its number modulo 3.
+// Each music library also has an audio playlist, which [Playlist] describes.
 //
 // Parameters:
 //   - t: the test.

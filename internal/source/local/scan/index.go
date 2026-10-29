@@ -74,9 +74,10 @@ func (s *Scanner) upsert(ctx context.Context, tracks []local.Track) error {
 	return nil
 }
 
-// saveRefreshed records what was read of unchanged files, in one transaction: the format of
-// each file whose header was read, which marks it probed, and the gain data of each file whose
-// loudness tags were read, which marks them read. The other tags stay as they are.
+// saveRefreshed records what was read of unchanged files, in one transaction. It records the
+// format of each file whose header was read, which marks it probed. It records the gain data of
+// each file whose loudness tags were read, which marks them read. The other tags stay as they
+// are.
 //
 // Parameters:
 //   - ctx: bounds the transaction.

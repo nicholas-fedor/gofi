@@ -22,10 +22,10 @@ const (
 // libraryIdentifier names the library a scrobble marks an item played in.
 const libraryIdentifier = "com.plexapp.plugins.library"
 
-// Timeline tells the server that the track with ratingKey is in state, which shows it on the
-// server's dashboard or clears it. The report always puts the track at its start, because the
-// server counts a play on its own once a reported position passes half of the track, and gofi
-// counts the play itself through [MediaServer.Scrobble] by its own rules.
+// Timeline tells the server that the track with ratingKey is in state. That shows it on the
+// server's dashboard or clears it. The report always puts the track at its start. The server
+// counts a play on its own once a reported position passes half of the track, and gofi counts
+// the play itself through [MediaServer.Scrobble] by its own rules.
 //
 // Parameters:
 //   - ctx: bounds the call.

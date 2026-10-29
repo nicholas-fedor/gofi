@@ -85,7 +85,7 @@ func newServer(
 //
 // Returns:
 //   - []media.Track: the tracks.
-//   - error: [ErrNotFound] for an empty album ID, which sends no request, or the call
+//   - error: [ErrNotFound] for an empty album ID, which sends no request. Otherwise the call
 //     failure.
 func (s *server) AlbumTracks(ctx context.Context, album string) ([]media.Track, error) {
 	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
@@ -99,7 +99,7 @@ func (s *server) AlbumTracks(ctx context.Context, album string) ([]media.Track, 
 	return media.Playable(items, s.track), nil
 }
 
-// Albums returns one page of the user's albums, in the order query.Sort names, one of
+// Albums returns one page of the user's albums in the order query.Sort names, one of
 // [AlbumSorts]. When query.Artist is set, the page holds only that album artist's albums, which
 // the server sorts in the same order. A random listing holds one sample, as
 // [media.SortRandom] describes. The most played order reads each album's own play count.

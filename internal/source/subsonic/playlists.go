@@ -18,8 +18,8 @@ type Playlist struct {
 	Name string `json:"name"`
 	// Owner is the user name of the playlist's owner, or "" when the server does not say.
 	Owner string `json:"owner"`
-	// CoverArt is the cover art ID of the playlist, which getCoverArt takes, or "" when the
-	// server sends none. Navidrome sends pl-, the playlist ID and a hash of the cover.
+	// CoverArt is the cover art ID of the playlist, or "" when the server sends none. The
+	// getCoverArt method takes it. Navidrome sends pl-, the playlist ID and a hash of the cover.
 	CoverArt string `json:"coverArt"`
 	// SongCount is how many songs the playlist holds, or 0 when the server does not say.
 	SongCount int `json:"songCount"`
@@ -51,9 +51,9 @@ func (p *Playlist) Length() time.Duration {
 	return time.Duration(p.Duration) * time.Second
 }
 
-// Playlists returns every playlist the user may play, the user's own and the public ones of
-// other users, in the server's order, through one getPlaylists call. The call takes no paging,
-// so the whole list arrives at once.
+// Playlists returns every playlist the user may play through one getPlaylists call: the user's
+// own and the public ones of other users. They come in the server's order. The call takes no
+// paging, so the whole list arrives at once.
 //
 // Parameters:
 //   - ctx: bounds the call.
@@ -74,7 +74,7 @@ func (c *Client) Playlists(ctx context.Context) ([]Playlist, error) {
 	return resp.Playlists.Playlist, nil
 }
 
-// Playlist returns a playlist and its songs, in playlist order, through getPlaylist.
+// Playlist returns a playlist and its songs in playlist order through getPlaylist.
 //
 // Parameters:
 //   - ctx: bounds the call.

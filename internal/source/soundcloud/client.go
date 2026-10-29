@@ -24,7 +24,7 @@ import (
 type api struct {
 	// http sends the requests, and follows no redirect off the API's host.
 	http *http.Client
-	// links resolves stream links, following no redirect, so the CDN address they name is read
+	// links resolves stream links and follows no redirect. The CDN address they name is then read
 	// by hand and fetched without the token.
 	links *http.Client
 	// session keeps the access token working.
@@ -83,7 +83,7 @@ func newAPI(client *http.Client, session *oauth.Session, base string) (*api, err
 //
 // Returns:
 //   - error: the call's failure, the renewal's, or [ErrSignedOut] when no new token fixes a
-//     refusal, wrapped with [source.ErrSignIn] when signing in again fixes it.
+//     refusal. A failure that signing in again fixes is wrapped with [source.ErrSignIn].
 func (a *api) authorized(ctx context.Context, call func(access secrets.Secret) error) error {
 	access, err := a.session.Access(ctx, secrets.Secret{})
 	if err != nil {
@@ -125,8 +125,8 @@ func (a *api) cdn(target *url.URL) (*url.URL, error) {
 	return target, nil
 }
 
-// get reads a resource of the API with the account's access token, renewing the token first
-// when it is about to expire, and once more when the API refuses it.
+// get reads a resource of the API with the account's access token. It renews the token first
+// when the token is about to expire, and once more when the API refuses it.
 //
 // Parameters:
 //   - ctx: bounds the calls.
@@ -135,8 +135,8 @@ func (a *api) cdn(target *url.URL) (*url.URL, error) {
 //
 // Returns:
 //   - error: [ErrForeignLink], [ErrSignedOut] wrapped with [source.ErrSignIn],
-//     [soundcloudkind.ErrRateLimited], [ErrNotFound], an [*APIError], [ErrBadResponse], or the request failure
-//     with its URL redacted.
+//     [soundcloudkind.ErrRateLimited], [ErrNotFound], an [*APIError], [ErrBadResponse], or the
+//     request failure with its URL redacted.
 func (a *api) get(ctx context.Context, target *url.URL, into any) error {
 	if !a.onAPI(target) {
 		return ErrForeignLink
@@ -147,7 +147,7 @@ func (a *api) get(ctx context.Context, target *url.URL, into any) error {
 	})
 }
 
-// media resolves a stream link to the signed CDN address it redirects to, with the account's
+// media resolves a stream link to the signed CDN address it redirects to. It sends the account's
 // token, which stays on the API's host. A link SoundCloud names off the API's host is already
 // such an address.
 //
@@ -322,8 +322,8 @@ func (a *api) send(
 	return resp, nil
 }
 
-// collect reads every page of a listing, following each page's next address on the API's host,
-// up to most entries or [maxPages] pages.
+// collect reads every page of a listing and follows each page's next address on the API's host.
+// It reads up to most entries or 25 pages.
 //
 // Parameters:
 //   - ctx: bounds the calls.

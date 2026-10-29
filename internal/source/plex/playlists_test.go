@@ -12,8 +12,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/plex/plextest"
 )
 
-// TestPlaylists covers a page of the server's audio playlists with their total, each with the
-// fields gofi lists, and a page past the end.
+// TestPlaylists covers a page of the server's audio playlists with their total. Each playlist
+// has the fields gofi lists. It also covers a page past the end.
 func TestPlaylists(t *testing.T) {
 	t.Parallel()
 
@@ -35,8 +35,8 @@ func TestPlaylists(t *testing.T) {
 	assert.Empty(t, lists)
 }
 
-// TestPlaylistItems covers a playlist's entries in playlist order, page by page, with their
-// files as listings carry them, and an empty playlist.
+// TestPlaylistItems covers a playlist's entries in playlist order, page by page. The entries
+// come with their files as listings carry them. It also covers an empty playlist.
 func TestPlaylistItems(t *testing.T) {
 	t.Parallel()
 
@@ -65,8 +65,8 @@ func TestPlaylistItems(t *testing.T) {
 	assert.Empty(t, entries)
 }
 
-// TestPlaylistFailures covers the refusals before any request, a key that is not a Plex key
-// and a page of none, and a playlist the server does not have.
+// TestPlaylistFailures covers the refusals before any request: a key that is not a Plex key
+// and a page of none. It also covers a playlist the server does not have.
 func TestPlaylistFailures(t *testing.T) {
 	t.Parallel()
 

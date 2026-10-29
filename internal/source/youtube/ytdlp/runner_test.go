@@ -41,8 +41,8 @@ func TestRunError(t *testing.T) {
 	require.ErrorIs(t, &RunError{Err: ended, kind: nil, Message: ""}, ended)
 }
 
-// TestLastError covers picking yt-dlp's message: the last error line wins, a long one is cut,
-// and nothing written gives nothing.
+// TestLastError covers picking yt-dlp's message. The last error line wins and a long one is
+// cut. Nothing written gives nothing.
 func TestLastError(t *testing.T) {
 	t.Parallel()
 
@@ -85,9 +85,9 @@ const (
 )
 
 // TestFailureKinds covers what each of yt-dlp's messages names, among them the ones the user's
-// log holds: a sign-in YouTube asks for, such as any reason yt-dlp follows with its hint to pass
-// cookies, comes before the video's availability, a private video is both unavailable and fixed
-// by the account's cookies, though its message asks to sign in too, and YouTube's rate limit
+// log holds. A sign-in YouTube asks for comes before the video's availability, and so does any
+// reason yt-dlp follows with its hint to pass cookies. A private video is both unavailable and
+// fixed by the account's cookies, though its message asks to sign in too. YouTube's rate limit
 // marks no video unavailable.
 func TestFailureKinds(t *testing.T) {
 	t.Parallel()
@@ -149,8 +149,8 @@ func TestFailureKinds(t *testing.T) {
 	require.ErrorIs(t, ErrPrivate, ErrUnavailable)
 }
 
-// TestProbeArgs covers the probe's run: it prints yt-dlp's debug header, ignores the user's
-// configuration and plugins, and enables no JavaScript runtime.
+// TestProbeArgs covers the probe's run. It prints yt-dlp's debug header and ignores the user's
+// configuration and plugins. It enables no JavaScript runtime.
 func TestProbeArgs(t *testing.T) {
 	t.Parallel()
 

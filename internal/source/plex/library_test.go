@@ -17,8 +17,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/plex/plextest"
 )
 
-// TestChildren covers an artist's albums, an album's tracks and a track, which has none, each
-// child with its type and parent.
+// TestChildren covers an artist's albums, an album's tracks and a track, which has none. Each
+// child comes with its type and parent.
 func TestChildren(t *testing.T) {
 	t.Parallel()
 
@@ -58,8 +58,8 @@ func TestChildren(t *testing.T) {
 	}
 }
 
-// TestAlbumTracks covers an album's tracks in order with their files, and the album, its rating
-// key, artist and year the server hoisted onto the listing filled back in.
+// TestAlbumTracks covers an album's tracks in order with their files. What the server hoisted
+// onto the listing is filled back in: the album, its rating key, its artist and its year.
 func TestAlbumTracks(t *testing.T) {
 	t.Parallel()
 
@@ -179,7 +179,7 @@ func TestExpiredToken(t *testing.T) {
 }
 
 // TestLibraryWithTransientToken covers browsing and searching with a transient token, which the
-// server knows locally, so only the trade uses the stored token.
+// server knows locally. So only the trade uses the stored token.
 func TestLibraryWithTransientToken(t *testing.T) {
 	t.Parallel()
 
@@ -201,8 +201,8 @@ func TestLibraryWithTransientToken(t *testing.T) {
 	assert.Equal(t, 1, fake.StoredUses())
 }
 
-// TestListingItems covers reading a listing: fields hoisted onto the body fill in the items
-// that lack them without overriding the ones that have them, directories join the items, and an
+// TestListingItems covers reading a listing. Fields hoisted onto the body fill in the items
+// that lack them without overriding the ones that have them. Directories join the items, and an
 // item without a rating key is left out.
 func TestListingItems(t *testing.T) {
 	t.Parallel()

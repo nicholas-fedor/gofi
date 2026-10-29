@@ -14,8 +14,8 @@ import (
 // albumPage is how many of an artist's albums [ArtistItems] asks for at once.
 const albumPage = 100
 
-// AlbumItems loads an album's tracks as queue items, each knowing where it sits on the album, as
-// [playback.QueueOf] makes them.
+// AlbumItems loads an album's tracks as queue items, as [playback.QueueOf] makes them. Each item
+// knows where it sits on the album.
 //
 // Parameters:
 //   - ctx: bounds the requests.
@@ -34,8 +34,8 @@ func AlbumItems(ctx context.Context, browser Browser, album string) ([]playback.
 	return playback.QueueOf(tracks), nil
 }
 
-// ArtistItems loads every track of an artist as queue items: each of the artist's albums in an
-// order, a page of 100 albums at a time, and each album's tracks as [AlbumItems] loads them.
+// ArtistItems loads every track of an artist as queue items. It lists the artist's albums in the
+// given order, a page of 100 albums at a time. It loads each album's tracks as [AlbumItems] does.
 //
 // Parameters:
 //   - ctx: bounds the requests.

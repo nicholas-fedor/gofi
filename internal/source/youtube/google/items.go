@@ -81,9 +81,9 @@ func (s *Session) Items(ctx context.Context, playlist, token string) (ItemPage, 
 //   - videos: the video IDs, at most [PageSize].
 //
 // Returns:
-//   - map[string]time.Duration: each video's length by its ID, 0 for a video whose length the
-//     API does not give, such as a live stream's, and without the videos the API leaves out, as
-//     it does deleted and private ones.
+//   - map[string]time.Duration: each video's length by its ID. A video whose length the API
+//     does not give, such as a live stream's, has 0. The videos the API leaves out, such as
+//     deleted and private ones, are missing.
 //   - error: as the call fails.
 func (s *Session) Durations(ctx context.Context, videos []string) (map[string]time.Duration, error) {
 	lengths := make(map[string]time.Duration, len(videos))

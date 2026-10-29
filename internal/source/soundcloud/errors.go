@@ -109,9 +109,9 @@ func apiAnswer(status int, body []byte) error {
 	}
 }
 
-// signedOut marks a failure that signing in again fixes with [source.ErrSignIn], so the Sources
-// view shows the source's sign-in status as it does a server's: a sign-in SoundCloud no longer
-// accepts, or a credential missing from the secrets store.
+// signedOut marks a failure that signing in again fixes with [source.ErrSignIn]. Such a failure
+// is a sign-in SoundCloud no longer accepts, or a credential missing from the secrets store. The
+// Sources view then shows the source's sign-in status as it does a server's.
 //
 // Parameters:
 //   - err: the failure, or nil.

@@ -64,8 +64,8 @@ const (
 )
 
 // AlbumRef returns the ref of the album the catalog groups the track under, which
-// [Catalog.AlbumTracks] and [Catalog.Art] take: its album artist, or its artist when that tag is
-// empty, and its album title.
+// [Catalog.AlbumTracks] and [Catalog.Art] take. The ref joins its album artist, or its artist
+// when that tag is empty, with its album title.
 //
 // Returns:
 //   - string: the ref, or "" for a track without an album title, which belongs to no album.

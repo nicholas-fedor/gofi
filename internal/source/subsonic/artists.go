@@ -24,8 +24,8 @@ type artistGroup struct {
 // index groups joined into one list.
 //
 // The list keeps the server's order, which is by name with leading articles such as The
-// ignored, so The Beatles sorts under B. Sorting it again by the raw name would undo that. The
-// whole index arrives in one response, bounded like every other response, so even a library of
+// ignored. So The Beatles sorts under B. Sorting it again by the raw name would undo that. The
+// whole index arrives in one response, bounded like every other response. So even a library of
 // tens of thousands of artists takes a single request.
 //
 // Parameters:
@@ -47,8 +47,8 @@ func (c *Client) Artists(ctx context.Context) ([]Artist, error) {
 	return flatten(resp.Artists.Index), nil
 }
 
-// flatten joins the index groups into one list, in group order and then in the order within
-// each group, with a single allocation.
+// flatten joins the index groups into one list with a single allocation. The list is in group
+// order and then in the order within each group.
 //
 // Parameters:
 //   - groups: the index groups.

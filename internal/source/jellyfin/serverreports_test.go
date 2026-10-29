@@ -13,8 +13,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
-// TestServerArt covers an album's primary image at most [source.ArtSize] pixels a side, and a 404 or an
-// empty ID as no cover art.
+// TestServerArt covers an album's primary image at most [source.ArtSize] pixels a side, and a
+// 404 or an empty ID as no cover art.
 func TestServerArt(t *testing.T) {
 	t.Parallel()
 
@@ -28,9 +28,10 @@ func TestServerArt(t *testing.T) {
 	assert.Equal(t, 2, count.total(), "an empty ID sends no request")
 }
 
-// TestServerReports covers a Jellyfin server's play reports: now playing as progress, a play
-// as the mark-played call with the time it started, a stop with its position, never the start
-// report that counts a play at once, and an item the server does not have as unknown.
+// TestServerReports covers a Jellyfin server's play reports. Now playing goes as progress. A
+// play goes as the mark-played call with the time it started. A stop goes with its position.
+// The start report, which counts a play at once, is never sent. An item the server does not
+// have is unknown.
 func TestServerReports(t *testing.T) {
 	t.Parallel()
 

@@ -26,11 +26,11 @@ const (
 	plainScheme = "http"
 )
 
-// Pasted reads the address a browser ended on after the sign-in, as the user pastes it when the
+// Pasted reads the address a browser ended on after the sign-in. The user pastes it when the
 // browser runs on another machine, such as over SSH, and the loopback listener never hears from
-// it. It is checked as the listener checks the redirect: the same scheme, host, port and path as
-// the redirect address, the sign-in's state, and a code. An address pasted without its scheme
-// gets http://.
+// it. It is checked as the listener checks the redirect. It must have the same scheme, host, port
+// and path as the redirect address, the sign-in's state, and a code. An address pasted without
+// its scheme gets http://.
 //
 // Parameters:
 //   - raw: the address, such as http://127.0.0.1:8765/callback?code=...&state=....
@@ -39,9 +39,9 @@ const (
 //
 // Returns:
 //   - secrets.Secret: the code.
-//   - error: [soundcloudkind.ErrNotRedirect], [soundcloudkind.ErrState], [soundcloudkind.ErrDenied],
-//     [soundcloudkind.ErrNoCode], or a [*SignInError] for the error the redirect brought back. No
-//     error quotes the address.
+//   - error: [soundcloudkind.ErrNotRedirect], [soundcloudkind.ErrState],
+//     [soundcloudkind.ErrDenied], [soundcloudkind.ErrNoCode], or a [*SignInError] for the error
+//     the redirect brought back. No error quotes the address.
 func Pasted(raw string, redirect *url.URL, state string) (secrets.Secret, error) {
 	raw = strings.TrimSpace(raw)
 	if !strings.Contains(raw, schemeSeparator) {
@@ -65,8 +65,8 @@ func Pasted(raw string, redirect *url.URL, state string) (secrets.Secret, error)
 //
 // Returns:
 //   - secrets.Secret: the code.
-//   - error: [soundcloudkind.ErrState], [soundcloudkind.ErrDenied], [soundcloudkind.ErrNoCode], or a
-//     [*SignInError] naming the error code.
+//   - error: [soundcloudkind.ErrState], [soundcloudkind.ErrDenied], [soundcloudkind.ErrNoCode],
+//     or a [*SignInError] naming the error code.
 func Values(values url.Values, state string) (secrets.Secret, error) {
 	if subtle.ConstantTimeCompare([]byte(values.Get(paramState)), []byte(state)) != 1 || state == "" {
 		return secrets.Secret{}, soundcloudkind.ErrState

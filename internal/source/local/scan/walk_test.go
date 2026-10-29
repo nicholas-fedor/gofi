@@ -14,10 +14,13 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestWalkerQueue covers what the walker does with each file: a new file and a changed one are
-// read whole, an unchanged one that was probed and had its loudness tags read is skipped, an
-// unchanged one that lacks either has only that read, a file that vanished is an error, a
-// folder is passed over, and a symlink is followed inside the folder and nowhere else.
+// TestWalkerQueue covers what the walker does with each file:
+//   - a new file and a changed one are read whole.
+//   - an unchanged one that was probed and had its loudness tags read is skipped.
+//   - an unchanged one that lacks either has only that read.
+//   - a file that vanished is an error.
+//   - a folder is passed over.
+//   - a symlink is followed inside the folder and nowhere else.
 func TestWalkerQueue(t *testing.T) {
 	t.Parallel()
 

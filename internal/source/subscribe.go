@@ -9,9 +9,9 @@ import (
 	"slices"
 )
 
-// Listing is what a registry lists at one moment: the sources, in the order of [Registry.All],
-// and how many times each was put, so a follower tells a source built again, such as after a new
-// sign-in, from one only renamed or put in search.
+// Listing is what a registry lists at one moment. It holds the sources, in the order of
+// [Registry.All], and how many times each was put. With those counts a follower tells a source
+// built again, such as after a new sign-in, from one only renamed or put in search.
 type Listing struct {
 	// Builds counts the puts of each listed source, by key.
 	Builds map[string]uint64

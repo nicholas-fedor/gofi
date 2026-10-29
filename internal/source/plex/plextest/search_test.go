@@ -11,9 +11,11 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestServeSearch covers a search's groups: artists and albums as directories, tracks without
-// their files, every group cut to the limit and matched in any case, and a playlist group that
-// gofi leaves out.
+// TestServeSearch covers a search's groups:
+//   - Artists and albums as directories.
+//   - Tracks without their files.
+//   - Every group cut to the limit and matched in any case.
+//   - A playlist group that gofi leaves out.
 func TestServeSearch(t *testing.T) {
 	t.Parallel()
 

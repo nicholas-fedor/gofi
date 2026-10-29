@@ -16,9 +16,10 @@ import (
 	sourcemocks "github.com/nicholas-fedor/gofi/internal/source/mocks"
 )
 
-// TestServerHost covers the host name a server's address shows as: never its scheme, user,
-// password, port, path, query or fragment, where a token can hide, the brackets of an IPv6
-// address dropped, and nothing for an address that names no host or does not parse.
+// TestServerHost covers the host name a server's address shows as:
+//   - never its scheme, user, password, port, path, query or fragment, where a token can hide.
+//   - the brackets of an IPv6 address dropped.
+//   - nothing for an address that names no host or does not parse.
 func TestServerHost(t *testing.T) {
 	t.Parallel()
 
@@ -42,10 +43,10 @@ func TestServerHost(t *testing.T) {
 	}
 }
 
-// TestServe covers a connected server browsing through a cache in front of it, and
-// searching and fetching covers on it directly, and a server that could not be connected failing
-// every call with its connect error and fetching no covers. Both are in search as their account
-// says, offer every server's orders, and name the host of their address.
+// TestServe covers a connected server, which browses through a cache in front of it and searches
+// and fetches covers on it directly. It covers a server that could not be connected, which fails
+// every call with its connect error and fetches no covers. Both are in search as their account
+// says. Both offer every server's orders and name the host of their address.
 func TestServe(t *testing.T) {
 	t.Parallel()
 

@@ -32,8 +32,9 @@ var ErrUnknownFormat = errors.New("unknown audio format")
 
 var _ source.Source = (*Source)(nil)
 
-// NewSource returns a source that plays userID's songs from client's server, which sends the
-// formats gofi decodes itself as they are, as one of a server from [Open] does.
+// NewSource returns a source that plays userID's songs from client's server. The server sends
+// the formats gofi decodes itself as they are, as it does for a server source built without
+// ffmpeg.
 //
 // Parameters:
 //   - client: the server's client, with a token.

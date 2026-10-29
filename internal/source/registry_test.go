@@ -32,8 +32,8 @@ func (silent) Open(context.Context, string) (*media.Stream, error) {
 	return nil, errNoStream
 }
 
-// TestRegistry covers looking a player up by its source's key, a later player under the same
-// key replacing the first, and a key nothing is registered under.
+// TestRegistry covers looking a player up by its source's key. It also covers a later player
+// under the same key replacing the first, and a key nothing is registered under.
 func TestRegistry(t *testing.T) {
 	t.Parallel()
 
@@ -56,10 +56,13 @@ func TestRegistry(t *testing.T) {
 	assert.Empty(t, registry.All(), "a registered player lists nowhere")
 }
 
-// TestRegistryListed covers the listed sources: the local files first and the others by name
-// whatever their case, a source put again in place of the first, one that could not be built,
-// which lists but plays nothing, a source left out of search, a source renamed, which keeps
-// its player, and a source removed, which lists and plays no more.
+// TestRegistryListed covers the listed sources:
+//   - the local files first and the others by name, whatever their case.
+//   - a source put again in place of the first.
+//   - one that could not be built, which lists but plays nothing.
+//   - a source left out of search.
+//   - a source renamed, which keeps its player.
+//   - a source removed, which lists and plays no more.
 func TestRegistryListed(t *testing.T) {
 	t.Parallel()
 
@@ -128,9 +131,12 @@ func (p pasted) Link(_ context.Context, raw string) ([]media.Track, int, error) 
 	return []media.Track{{Source: p.name, Ref: raw}}, 0, nil
 }
 
-// TestRegistryLinks covers reading links through the first listed source that reads them: none
-// while no source does, the source in its place once it is signed in again, the next one once it
-// is removed, never one that could not be built, and a link it cannot read, which names the link.
+// TestRegistryLinks covers reading links through the first listed source that reads them:
+//   - none while no source does.
+//   - the source in its place once it is signed in again.
+//   - the next one once it is removed.
+//   - never one that could not be built.
+//   - a link it cannot read, which names the link.
 func TestRegistryLinks(t *testing.T) {
 	t.Parallel()
 

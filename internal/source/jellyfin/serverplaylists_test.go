@@ -22,7 +22,7 @@ import (
 
 // connectedPlaylists starts a fake Jellyfin server whose user has two albums and the given
 // playlists, and connects to it through a client that counts requests. Playlist jp0 holds album
-// 1's tracks, a music video, then album 0's tracks, and has a primary image. Playlist jp1 holds
+// 1's tracks, a music video, then album 0's tracks. It has a primary image. Playlist jp1 holds
 // nothing and has no image. Every other request goes to the albums.
 //
 // Parameters:
@@ -30,7 +30,7 @@ import (
 //   - lists: the playlists, in name order, as the listing sends them.
 //
 // Returns:
-//   - *server: the connected server, keyed [serverKey].
+//   - *server: the connected server, keyed jellyfin:7.
 //   - *counter: the requests sent.
 func connectedPlaylists(t *testing.T, lists []Item) (*server, *counter) {
 	t.Helper()
@@ -107,7 +107,8 @@ func fakeLists() []Item {
 }
 
 // TestServerPlaylists covers the playlist pages with the entry count and length the server
-// gives, a page past the end, an empty listing, and a page refused before any request.
+// gives. It also covers a page past the end, an empty listing and a page refused before any
+// request.
 func TestServerPlaylists(t *testing.T) {
 	t.Parallel()
 
@@ -138,9 +139,9 @@ func TestServerPlaylists(t *testing.T) {
 	assert.Equal(t, media.Page[media.Playlist]{Items: []media.Playlist{}, Total: 0}, page)
 }
 
-// TestServerPlaylistTracks covers a playlist's audio entries in playlist order, carrying the
-// same refs, formats and gain data as the albums' tracks, the music video in it dropped, an
-// empty playlist, and a playlist the server does not have.
+// TestServerPlaylistTracks covers a playlist's audio entries in playlist order. They carry the
+// same refs, formats and gain data as the albums' tracks, and the music video in it is dropped.
+// It also covers an empty playlist and a playlist the server does not have.
 func TestServerPlaylistTracks(t *testing.T) {
 	t.Parallel()
 

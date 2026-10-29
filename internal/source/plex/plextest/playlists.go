@@ -55,9 +55,9 @@ const (
 )
 
 // Playlist returns the rating key of the audio playlist of a music library, and the server path
-// of its composite image. The playlist holds the library's tracks newest last, so in the reverse
-// of the order they were made, each with its file, and then an entry without a file, such as a
-// track whose file went missing. The playlist of a library without tracks is empty.
+// of its composite image. The playlist holds the library's tracks newest last, which is the
+// reverse of the order they were made. Each track has its file. After them comes an entry
+// without a file, such as a track whose file went missing. The playlist of a library without tracks is empty.
 //
 // Parameters:
 //   - section: the music library's key, 3 or 4.
@@ -113,9 +113,9 @@ func (l *library) playlists() []fakePlaylist {
 }
 
 // servePlaylists answers the playlist requests: a page of the audio playlists, a page of a
-// playlist's entries, and a playlist's composite. It answers 400 to a listing without a page,
-// and to a playlist listing that does not ask for audio playlists, so a client that would list
-// video playlists is caught, and 404 to anything else.
+// playlist's entries, and a playlist's composite. It answers 400 to a listing without a page.
+// It also answers 400 to a playlist listing that does not ask for audio playlists, so a client
+// that would list video playlists is caught. It answers 404 to anything else.
 //
 // Parameters:
 //   - resp: the response.

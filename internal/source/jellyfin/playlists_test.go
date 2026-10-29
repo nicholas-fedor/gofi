@@ -16,7 +16,7 @@ import (
 )
 
 // TestPlaylists covers the playlist listing asking for the user's playlists by name with their
-// entry counts and lengths, one page at a time, and an empty listing.
+// entry counts and lengths, one page at a time. It also covers an empty listing.
 func TestPlaylists(t *testing.T) {
 	t.Parallel()
 
@@ -57,9 +57,10 @@ func TestPlaylists(t *testing.T) {
 	assert.Empty(t, items)
 }
 
-// TestPlaylistTracks covers a playlist's entries being read in pages of entryPage until the
-// listing ends, in playlist order, with only the audio entries kept, and the refusals: an empty
-// ID sends no request, and a playlist the server does not have is not found.
+// TestPlaylistTracks covers a playlist's entries being read in pages of 500 until the listing
+// ends. The entries come in playlist order, and only the audio entries are kept. It also covers
+// the refusals. An empty ID sends no request, and a playlist the server does not have is not
+// found.
 func TestPlaylistTracks(t *testing.T) {
 	t.Parallel()
 

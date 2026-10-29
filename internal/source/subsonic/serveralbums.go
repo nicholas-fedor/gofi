@@ -10,12 +10,12 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
-// Albums returns one page of the server's albums, in the order query.Sort names, one of
-// [AlbumSorts], through the getAlbumList2 list of that order. When query.Artist is set, the
-// page holds that artist's albums, which one getArtist call returns whole and in the server's
+// Albums returns one page of the server's albums in the order query.Sort names, one of
+// [AlbumSorts]. It reads the getAlbumList2 list of that order. When query.Artist is set, the
+// page holds that artist's albums. One getArtist call returns them whole and in the server's
 // own order, so gofi sorts them itself. A random listing holds one sample of up to 500 albums,
-// the most one getAlbumList2 call returns, as [media.SortRandom] describes. Navidrome leaves
-// the albums never played out of the most played list.
+// as [media.SortRandom] describes. That is the most one getAlbumList2 call returns. Navidrome
+// leaves the albums never played out of the most played list.
 //
 // Parameters:
 //   - ctx: bounds the calls, within the API timeout.
@@ -23,8 +23,8 @@ import (
 //
 // Returns:
 //   - media.Page[media.Album]: the albums, with the total Navidrome sends or
-//     [media.TotalUnknown], the artist's album count for an artist's albums, or the size of
-//     a random sample.
+//     [media.TotalUnknown]. For an artist's albums the total is the artist's album count. For
+//     a random sample it is the sample's size.
 //   - error: [media.ErrBadAlbumQuery] or [media.ErrUnsupportedSort] before any call,
 //     [ErrNotFound] for an artist the server does not have, or the call failure.
 func (s *server) Albums(ctx context.Context, query media.AlbumQuery) (media.Page[media.Album], error) {
@@ -82,8 +82,8 @@ func (s *server) albumList(ctx context.Context, query media.AlbumQuery) (media.P
 	return page, nil
 }
 
-// artistAlbums returns one page of an artist's albums, sorted by gofi in query.Sort's order,
-// from the whole list one getArtist call returns.
+// artistAlbums returns one page of an artist's albums, sorted by gofi in query.Sort's order. It
+// cuts the page from the whole list one getArtist call returns.
 //
 // Parameters:
 //   - ctx: bounds the call.

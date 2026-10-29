@@ -197,8 +197,8 @@ func (f *fakePlex) serveServer(w http.ResponseWriter, r *http.Request) {
 }
 
 // serveDropping sends the dropping part. Asked for the whole file, it sends a third of it and
-// drops the connection, as a server or network that ends a long stream does. Asked for a byte
-// range, it sends that range.
+// drops the connection. A server or network that ends a long stream does the same. Asked for a
+// byte range, it sends that range.
 //
 // Parameters:
 //   - w: the response.

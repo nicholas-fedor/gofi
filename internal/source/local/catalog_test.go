@@ -14,9 +14,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
-// TestCatalogAlbums covers paging through the local albums: the order by latest change with
-// ties broken by title, the listing's total on every page, short and empty pages at and past
-// the end, and one artist's albums whether its tags name it as album artist or track artist.
+// TestCatalogAlbums covers paging through the local albums:
+//   - the order by latest change, with ties broken by title.
+//   - the listing's total on every page.
+//   - short and empty pages at and past the end.
+//   - one artist's albums, whether its tags name it as album artist or track artist.
 func TestCatalogAlbums(t *testing.T) {
 	t.Parallel()
 
@@ -155,9 +157,9 @@ func TestCatalogAlbumsBadQuery(t *testing.T) {
 	}
 }
 
-// TestCatalogAlbumTracks covers listing an album's tracks by disc, track number and path, for
-// albums filed under an album artist, a track artist or no artist, and refs that match no local
-// album.
+// TestCatalogAlbumTracks covers listing an album's tracks by disc, track number and path. It
+// covers albums filed under an album artist, a track artist or no artist. It also covers refs
+// that match no local album.
 func TestCatalogAlbumTracks(t *testing.T) {
 	t.Parallel()
 
@@ -211,10 +213,13 @@ func TestCatalogAlbumTracks(t *testing.T) {
 	}
 }
 
-// TestCatalogAlbumTracksFields covers the tags a listed track carries: the catalog's key, the
-// file path as the ref, the track's own artist rather than the album artist it is filed under,
-// the ref of the album it is filed under, its genre, disc and track number, and the format its
-// header declares.
+// TestCatalogAlbumTracksFields covers the tags a listed track carries:
+//   - the catalog's key.
+//   - the file path as the ref.
+//   - the track's own artist rather than the album artist it is filed under.
+//   - the ref of the album it is filed under.
+//   - its genre, disc and track number.
+//   - the format its header declares.
 func TestCatalogAlbumTracksFields(t *testing.T) {
 	t.Parallel()
 
@@ -357,9 +362,9 @@ func TestCatalogClosedStore(t *testing.T) {
 	}
 }
 
-// TestCodecName covers naming a track's codec in upper case when its header named none, and
-// naming the files that ffmpeg decodes, or whose codec is unknown, by their extensions, since
-// their decoder's name says nothing about the file.
+// TestCodecName covers naming a track's codec in upper case when its header named none. It also
+// covers naming the files that ffmpeg decodes, or whose codec is unknown, by their extensions.
+// Their decoder's name says nothing about the file.
 func TestCodecName(t *testing.T) {
 	t.Parallel()
 

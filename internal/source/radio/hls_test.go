@@ -31,7 +31,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/stream/hls"
 )
 
-// hlsStation is a fake HLS station. Its playlist at /live gains a segment on each load, and the
+// hlsStation is a fake HLS station. Its playlist at /live gains a segment on each load. The
 // segments, seg<N>.mp3, are silent MP3 frames after an ID3 tag titled Song N. A segment listed
 // in failOnce fails its first request.
 type hlsStation struct {
@@ -134,10 +134,10 @@ func id3Title(title string) []byte {
 	return append([]byte{'I', 'D', '3', 4, 0, 0, 0, 0, 0, byte(len(frame))}, frame...)
 }
 
-// TestOpenHLS covers a station whose address answers with an HLS master playlist: its variant
-// plays as one stream named for the native MP3 decoder, without the segments' ID3 tags, the
-// tags' titles reach the stream's feed cleaned of control characters, and the feed's info says
-// the variant's codec and bitrate and that the station sends no ICY metadata.
+// TestOpenHLS covers a station whose address answers with an HLS master playlist. Its variant
+// plays as one stream named for the native MP3 decoder, without the segments' ID3 tags. The
+// tags' titles reach the stream's feed cleaned of control characters. The feed's info says the
+// variant's codec and bitrate, and that the station sends no ICY metadata.
 func TestOpenHLS(t *testing.T) {
 	t.Parallel()
 
@@ -197,9 +197,9 @@ func TestOpenHLSByPath(t *testing.T) {
 	assert.Equal(t, silentFrames(hlsFrames), got)
 }
 
-// TestOpenHLSRefuses covers the playlists a station is refused for: an M3U list of stream
-// addresses, sent with a playlist media type, is no format gofi plays, and encrypted segments
-// are refused by name.
+// TestOpenHLSRefuses covers the playlists a station is refused for. An M3U list of stream
+// addresses sent with a playlist media type is no format gofi plays. Encrypted segments are
+// refused by name.
 func TestOpenHLSRefuses(t *testing.T) {
 	t.Parallel()
 
@@ -232,8 +232,8 @@ func TestOpenHLSRefuses(t *testing.T) {
 	}
 }
 
-// TestHLSStationReconnects covers an HLS station whose segment fails: the stream plays on
-// without ending, with silence while it reconnects, reports reconnecting until it does, and the
+// TestHLSStationReconnects covers an HLS station whose segment fails. The stream plays on
+// without ending, with silence while it reconnects. It reports reconnecting until it does. The
 // new connection loads the playlist again and plays from its live edge.
 func TestHLSStationReconnects(t *testing.T) {
 	t.Parallel()
@@ -275,9 +275,10 @@ func TestHLSStationReconnects(t *testing.T) {
 	assert.NoError(t, live.Err())
 }
 
-// TestHLSThroughFFmpeg covers HLS stations whose segments are AAC, in MPEG-TS and packed ADTS:
-// the stream is named for ffmpeg, which decodes the tone from stdin into the live decode ring, and once
-// the playlist, which ends, has played out, the stream ends with ErrEnded rather than redialing.
+// TestHLSThroughFFmpeg covers HLS stations whose segments are AAC, in MPEG-TS and packed ADTS.
+// The stream is named for ffmpeg, which decodes the tone from stdin into the live decode ring.
+// The playlist ends, and once it has played out, the stream ends with ErrEnded rather than
+// redialing.
 func TestHLSThroughFFmpeg(t *testing.T) {
 	t.Parallel()
 

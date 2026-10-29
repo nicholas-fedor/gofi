@@ -30,8 +30,8 @@ var (
 	// http or https with a host, which no server client accepts.
 	ErrBadURL = errors.New("server URL must start with http:// or https://")
 	// ErrURLSecrets is returned by [Add], [Update], [Relink] and [CheckURL] for a server address
-	// that holds a user name, a password, a query or a fragment, which the database would keep as
-	// it is, while credentials belong in the secrets store.
+	// that holds a user name, a password, a query or a fragment. The database would keep the address
+	// as it is, while credentials belong in the secrets store.
 	ErrURLSecrets = errors.New("server URL must not hold a user name, password or query")
 )
 
@@ -81,9 +81,9 @@ func CheckRename(ctx context.Context, db *store.Store, acct *Account, name strin
 	return checkTaken(ctx, db.Read(), acct.ID, name)
 }
 
-// Rename gives a source a new name, keeping its ID, so its songs in the queue and its playlist
+// Rename gives a source a new name and keeps its ID, so its songs in the queue and its playlist
 // entries stay its own. The name passes [CheckName], and no other source may have it in any
-// case, while the source's own name may change case.
+// case. The source's own name may change case.
 //
 // Parameters:
 //   - ctx: bounds the write.
@@ -120,9 +120,9 @@ func Rename(ctx context.Context, db *store.Store, acct *Account, name string) (A
 	return renamed, nil
 }
 
-// Update records an account's address, user and details, keeping its ID, its name and its
-// credentials. The address passes [CheckURL]. It checks nothing with the service, so the callers
-// sign in at a new address first.
+// Update records an account's address, user and details. It keeps the account's ID, name and
+// credentials. The address passes [CheckURL]. Update checks nothing with the service, so the
+// callers sign in at a new address first.
 //
 // Parameters:
 //   - ctx: bounds the write.
@@ -153,12 +153,11 @@ func Update(ctx context.Context, db *store.Store, acct *Account) (Account, error
 	return updated, nil
 }
 
-// Revise records an edit of an account of kind in place, keeping its ID, so the queue's songs of
-// the source still play. An edit that gives a secret, such as a new password, signs in again
-// with method and stores what the sign-in found, as [Relink] does. Any other edit changes the
+// Revise records an edit of an account of kind in place and keeps its ID, so the queue's songs
+// of the source still play. An edit that gives a secret, such as a new password, signs in again
+// with method. It stores what the sign-in found, as [Relink] does. Any other edit changes the
 // account as the kind's Revise says, such as its address. A new address or user is signed in at
-// with the stored credentials before it is recorded, and an edit that changes nothing sends
-// nothing.
+// with the stored credentials before it is recorded. An edit that changes nothing sends nothing.
 //
 // Parameters:
 //   - ctx: bounds the sign-in and the writes.
@@ -235,8 +234,9 @@ func check(
 	return found, nil
 }
 
-// Readdress returns an account with the address and the user an edit gives, keeping those it
-// leaves out of in.Text, as the servers whose address an edit changes revise their accounts.
+// Readdress returns an account with the address and the user an edit gives. It keeps the ones
+// the edit leaves out of in.Text. The servers whose address an edit changes revise their
+// accounts this way.
 //
 // Parameters:
 //   - acct: the account.

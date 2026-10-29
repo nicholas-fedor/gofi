@@ -10,10 +10,10 @@ import (
 )
 
 // PlaylistBrowser lists a source's playlists and their tracks live, read-only. A source that
-// keeps playlists implements it beside its [Browser]: YouTube, organized around playlists rather
-// than albums, and the library servers, whose playlists list beside their albums. A wrapper
-// around a source's browser, such as a listing cache, implements it exactly when the browser
-// behind it does, so callers find it by type assertion on either.
+// keeps playlists implements it beside its [Browser]. YouTube does, since it is organized around
+// playlists rather than albums. The library servers do too, and list their playlists beside
+// their albums. A wrapper around a source's browser, such as a listing cache, implements it
+// exactly when the browser behind it does. Callers find it by type assertion on either.
 type PlaylistBrowser interface {
 	// Playlists returns one page of the playlists the source keeps for the user. A page shorter
 	// than q.Limit ends the listing, and an offset at or past the end returns an empty page. A
@@ -28,8 +28,8 @@ type PlaylistBrowser interface {
 	//   - error: the failure to list the playlists.
 	Playlists(ctx context.Context, q media.ListQuery) (media.Page[media.Playlist], error)
 	// PlaylistTracks returns the playable tracks of the playlist whose Ref is playlist, in
-	// playlist order. Tracks the source cannot open are left out, unless the source is an
-	// [AvailabilityChecker], which keeps them and says how much of each it plays.
+	// playlist order. Tracks the source cannot open are left out. An [AvailabilityChecker] keeps
+	// them and says how much of each it plays.
 	//
 	// Parameters:
 	//   - ctx: bounds the requests.

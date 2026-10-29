@@ -33,9 +33,9 @@ const everyKind = `{"subsonic-response":{"status":"ok","searchResult3":{
 	]
 }}}`
 
-// TestSearch covers the query and counts sent for each kind, a count of 0 skipping its kind
-// even when the server answers with it, counts held to the page limit, an overfilled answer cut
-// to the counts, and answers that found nothing.
+// TestSearch covers the query and counts sent for each kind. A count of 0 skips its kind even
+// when the server answers with it. Counts are held to the page limit, and an overfilled answer
+// is cut to the counts. It also covers answers that found nothing.
 func TestSearch(t *testing.T) {
 	t.Parallel()
 
@@ -58,8 +58,8 @@ func TestSearch(t *testing.T) {
 		Track: 2, DiscNumber: 1, Year: 1998, Suffix: "mp3", ContentType: "audio/mpeg", BitRate: 320,
 	}
 
-	// tests lists what the caller asks for, what the server answers, and what Search makes of
-	// it.
+	// tests lists what the caller asks for and what the server answers. It also lists what Search
+	// makes of it.
 	tests := []struct {
 		// name names the case.
 		name string
@@ -206,7 +206,8 @@ func TestSearchSendsNothing(t *testing.T) {
 }
 
 // TestSearchErrors covers a search passing on the Subsonic error envelope, a refused login, an
-// HTTP failure and a body that is not Subsonic JSON, with an empty result beside the error.
+// HTTP failure and a body that is not Subsonic JSON. The search returns an empty result beside
+// the error.
 func TestSearchErrors(t *testing.T) {
 	t.Parallel()
 

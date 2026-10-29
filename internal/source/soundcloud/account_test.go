@@ -17,8 +17,8 @@ import (
 )
 
 // TestConnect covers building the source from the stored sign-in, which sends nothing until its
-// first call, a store that is missing a credential, which signing in again fixes, and no store at
-// all.
+// first call. It covers a store that is missing a credential, which signing in again fixes. It
+// also covers no store at all.
 func TestConnect(t *testing.T) {
 	t.Parallel()
 

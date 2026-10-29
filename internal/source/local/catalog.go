@@ -22,9 +22,9 @@ import (
 // albums and tracks a page at a time and searches their tags.
 //
 // An album groups the tracks that share an album title and an album artist, or a track artist
-// for tracks without one. Its ref is that artist and the title joined by [albumRefSep]. A
-// track's ref is its file path, and an artist's ref is its name. A Catalog is safe for
-// concurrent use.
+// for tracks without one. Its ref is that artist and the title joined by the ASCII unit
+// separator. A track's ref is its file path, and an artist's ref is its name. A Catalog is safe
+// for concurrent use.
 type Catalog struct {
 	// db is the index.
 	db *store.Store
@@ -38,13 +38,13 @@ const (
 	// byArtist selects the tracks grouped under one artist, given the artist twice. The IN test
 	// lets SQLite find the rows through the tracks_album index.
 	byArtist = "t.album_artist IN (?, '') AND " + albumArtist + " = ?"
-	// albumOrder breaks ties between albums by artist and then title, ignoring ASCII case, and
-	// then by the exact names, so every page of a listing is stable.
+	// albumOrder breaks ties between albums by artist and then title, ignoring ASCII case. Then
+	// it orders by the exact names, so every page of a listing is stable.
 	albumOrder = "who COLLATE NOCASE, t.album COLLATE NOCASE, who, t.album"
 	// albumTotals sums up an album's tracks for collectAlbums: the latest year, the track count,
 	// the length in milliseconds, the genre, and the latest file change in Unix nanoseconds. The
-	// genre is the greatest of the tracks' genres, which is the one genre they share when they
-	// agree, and an empty genre loses to any other.
+	// genre is the greatest of the tracks' genres. That is the one genre they share when they
+	// agree. An empty genre loses to any other.
 	albumTotals = "MAX(t.year), COUNT(*), SUM(t.duration_ms), MAX(t.genre), MAX(t.mtime)"
 	// albumRefSep separates the artist from the title in an album ref. It is the ASCII unit
 	// separator, a control character that tags do not hold.
@@ -89,7 +89,7 @@ func NewCatalog(db *store.Store, key string) *Catalog {
 //   - album: the album's ref.
 //
 // Returns:
-//   - []media.Track: the tracks, or none when the index no longer holds the album.
+//   - []media.Track: the tracks, or none when the index does not hold the album.
 //   - error: [ErrBadAlbumRef] for a ref no listing returns, or the query failure.
 func (c *Catalog) AlbumTracks(ctx context.Context, album string) ([]media.Track, error) {
 	artist, title, ok := strings.Cut(album, albumRefSep)
@@ -124,8 +124,8 @@ func (c *Catalog) AlbumTracks(ctx context.Context, album string) ([]media.Track,
 //
 // Returns:
 //   - media.Page[media.Album]: the albums, and how many the listing holds.
-//   - error: [ErrBadAlbumQuery], [media.ErrUnsupportedSort] for an order outside
-//     [AlbumSorts], both before any query, or the query failure.
+//   - error: [ErrBadAlbumQuery], or [media.ErrUnsupportedSort] for an order outside
+//     [AlbumSorts]. Both come before any query. Otherwise, the query failure.
 func (c *Catalog) Albums(ctx context.Context, query media.AlbumQuery) (media.Page[media.Album], error) {
 	if query.Offset < 0 || query.Limit < 1 {
 		return media.Page[media.Album]{}, fmt.Errorf("%w: offset %d, limit %d",
@@ -168,9 +168,9 @@ func (c *Catalog) Albums(ctx context.Context, query media.AlbumQuery) (media.Pag
 	return media.Page[media.Album]{Items: albums, Total: total}, nil
 }
 
-// collectAlbums reads every album row and closes rows. A row holds an album's artist and title,
-// then the [albumTotals] columns, then the columns extra scans into. An album's Added is the
-// latest change to any of its files.
+// collectAlbums reads every album row and closes rows. A row holds an album's artist and title.
+// The album's totals follow: year, track count, length, genre and latest file change. Then come
+// the columns extra scans into. An album's Added is the latest change to any of its files.
 //
 // Parameters:
 //   - rows: the album rows.
@@ -217,7 +217,7 @@ func (c *Catalog) collectAlbums(rows *sql.Rows, extra ...any) ([]media.Album, er
 //
 // Parameters:
 //   - ctx: bounds the query.
-//   - filter: the condition that selects the listing's albums, from [albumFilter].
+//   - filter: the condition that selects the listing's albums, from albumFilter.
 //   - args: the arguments of filter.
 //
 // Returns:
@@ -284,7 +284,8 @@ func albumFilter(artist string) (string, []any) {
 	return "a.album != '' AND a.who = ?", []any{artist}
 }
 
-// albumRef returns the ref of an album: its artist and its title, joined by [albumRefSep].
+// albumRef returns the ref of an album: its artist and its title, joined by the ASCII unit
+// separator.
 //
 // Parameters:
 //   - artist: the album artist, or the track artist of tracks without one.
@@ -298,7 +299,7 @@ func albumRef(artist, title string) string {
 
 // codecName names an indexed track's codec for display, in upper case, when its stream header
 // named none. A file that ffmpeg decodes, or whose codec is unknown, is named by its extension,
-// such as M4A or OPUS, because its decoder's name says nothing about the file.
+// such as M4A or OPUS. Its decoder's name says nothing about the file.
 //
 // Parameters:
 //   - track: the indexed track.

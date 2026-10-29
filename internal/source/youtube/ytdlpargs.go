@@ -10,9 +10,9 @@ import (
 	"strconv"
 )
 
-// runArgs builds the argument lists of one source's runs. Every list is fixed but for the link
-// or search term, which comes last, after "--", so it never reads as an option, and for the
-// browser and profile of a source that reads the user's browser cookies, which pass as one fixed
+// runArgs builds the argument lists of one source's runs. Every list is fixed but for two
+// parts. The link or search term comes last, after "--", so it never reads as an option. The
+// browser and profile of a source that reads the user's browser cookies pass as one fixed
 // --cookies-from-browser pair before it. The cookies themselves never pass through gofi.
 type runArgs struct {
 	// cookies is the --cookies-from-browser pair, or nil for a source that reads YouTube as an
@@ -22,7 +22,7 @@ type runArgs struct {
 
 // The argument lists gofi runs yt-dlp with. The user's yt-dlp configuration is ignored, so no
 // option of theirs, such as --exec or --output, changes what yt-dlp prints. Every JavaScript
-// runtime yt-dlp supports is enabled, since yt-dlp enables only Deno by default, and it uses the
+// runtime yt-dlp supports is enabled, since yt-dlp enables only Deno by default. yt-dlp uses the
 // first of them it finds, in its own order.
 const (
 	// audioFormat picks the best audio-only format fetched over plain HTTPS, then over HTTP,
@@ -123,7 +123,8 @@ func (a runArgs) firstEntry(page string) []string {
 //
 // Parameters:
 //   - page: the video's watch page.
-//   - format: the format selector, such as audioFormat or a format ID.
+//   - format: the format selector, such as the one for the best audio-only format, or a format
+//     ID.
 //
 // Returns:
 //   - []string: the arguments.
@@ -134,13 +135,13 @@ func (a runArgs) pipe(page, format string) []string {
 }
 
 // pipeInfo returns the run that downloads a video's audio to yt-dlp's output from the info a
-// resolve printed, which it reads on its input, so it skips extracting the video again. The run
-// names no link: yt-dlp takes the video from the info, and extracts it again from the info's
-// watch page only when the download from the info fails. --abort-on-error makes a refused
+// resolve printed. yt-dlp reads the info on its input, so it skips extracting the video again.
+// The run names no link. yt-dlp takes the video from the info, and extracts it again from the
+// info's watch page only when the download from the info fails. --abort-on-error makes a refused
 // download such a failure, since yt-dlp otherwise only reports it and ends.
 //
 // Parameters:
-//   - format: the format ID, or audioFormat.
+//   - format: the format ID, or the selector for the best audio-only format.
 //
 // Returns:
 //   - []string: the arguments.
@@ -187,7 +188,8 @@ func (a runArgs) playlistSearch(query string, limit int) []string {
 //
 // Parameters:
 //   - page: the video's watch page.
-//   - format: the format selector, such as audioFormat or a format ID.
+//   - format: the format selector, such as the one for the best audio-only format, or a format
+//     ID.
 //
 // Returns:
 //   - []string: the arguments.

@@ -12,8 +12,9 @@ import (
 )
 
 // Wrap returns conn with its browser and each of its listings answered through one cache in
-// front of them, as [New] keeps them: its artists, its tracks and its playlists. A listing conn
-// lacks stays nil. Its Refresh drops every kept answer, listings included.
+// front of them, which keeps answers as [New] does. The listings are its artists, its tracks and
+// its playlists. A listing conn lacks stays nil. Its Refresh drops every kept answer, listings
+// included.
 //
 // Parameters:
 //   - conn: the connection whose browser and listings answer what the cache does not hold. It

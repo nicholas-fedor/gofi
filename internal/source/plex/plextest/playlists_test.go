@@ -20,9 +20,11 @@ func TestPlaylist(t *testing.T) {
 	assert.Equal(t, "/playlists/93/composite/1700000000", composite)
 }
 
-// TestServePlaylists covers the playlist listing, paged with its total, the entries of a
-// playlist in reverse track order with the entry without a file last, an empty playlist, and
-// the composite image.
+// TestServePlaylists covers:
+//   - The playlist listing, paged with its total.
+//   - The entries of a playlist in reverse track order, with the entry without a file last.
+//   - An empty playlist.
+//   - The composite image.
 func TestServePlaylists(t *testing.T) {
 	t.Parallel()
 
@@ -52,9 +54,11 @@ func TestServePlaylists(t *testing.T) {
 	assert.Equal(t, string(Thumb("93")), get(t, fake, "/playlists/93/composite/1700000000"))
 }
 
-// TestServePlaylistsRefusals covers the playlist requests the fake refuses: a listing without
-// a page or that does not ask for audio playlists, entries without a page, a playlist the server
-// does not have, and an image request that rules out images.
+// TestServePlaylistsRefusals covers the playlist requests the fake refuses:
+//   - A listing without a page, or one that does not ask for audio playlists.
+//   - Entries without a page.
+//   - A playlist the server does not have.
+//   - An image request that rules out images.
 func TestServePlaylistsRefusals(t *testing.T) {
 	t.Parallel()
 

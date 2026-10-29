@@ -96,10 +96,12 @@ func dial(t *testing.T, path string) *ipc.Client {
 	return client
 }
 
-// TestRPCScan covers local.scan crossing the socket: the progress arrives as notes ahead of the
-// result, at most once every 250 ms, so a second report right after the first is dropped, the
-// result comes back with each failure's message, no music folders to scan is the caller's
-// mistake, and any other failure is the running gofi's.
+// TestRPCScan covers local.scan crossing the socket:
+//   - the progress arrives as notes ahead of the result, at most once every 250 ms, so a second
+//     report right after the first is dropped.
+//   - the result comes back with each failure's message.
+//   - no music folders to scan is the caller's mistake.
+//   - any other failure is the running gofi's.
 func TestRPCScan(t *testing.T) {
 	t.Parallel()
 
@@ -151,9 +153,9 @@ func TestRPCScan(t *testing.T) {
 	assert.Equal(t, &ipc.Error{Message: "scan library: down", Code: ipc.CodeFailed}, err)
 }
 
-// TestRPCScanStopsWhenClientLeaves covers a client that hangs up while the running gofi scans:
-// the next progress note fails, which cancels the scan, as canceling gofi local scan does
-// without the running gofi.
+// TestRPCScanStopsWhenClientLeaves covers a client that hangs up while the running gofi scans.
+// The next progress note fails and cancels the scan, as canceling gofi local scan does without
+// the running gofi.
 func TestRPCScanStopsWhenClientLeaves(t *testing.T) {
 	t.Parallel()
 

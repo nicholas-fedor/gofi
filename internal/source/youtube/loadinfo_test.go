@@ -12,9 +12,9 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestDownloadInfo covers the info a download from the resolve reads: the video's details with
-// the format as its only one, whose headers are the ones gofi requests the media with, and no
-// cookies anywhere.
+// TestDownloadInfo covers the info a download from the resolve reads. It holds the video's
+// details with the format as its only one. The format's headers are the ones gofi requests the
+// media with, and no cookies are anywhere.
 func TestDownloadInfo(t *testing.T) {
 	t.Parallel()
 

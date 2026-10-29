@@ -31,9 +31,9 @@ const (
 //   - err: the call's error, or nil.
 //
 // Returns:
-//   - Status: [StatusConnected] for nil or a listing the source lacks ([errors.ErrUnsupported]),
-//     [StatusSignIn] for an error that signing in again fixes ([ErrSignIn], or a keyring
-//     that cannot be reached, [secrets.ErrUnavailable]), and [StatusOffline] for any other
+//   - Status: [StatusConnected] for nil or a listing the source lacks ([errors.ErrUnsupported]).
+//     It is [StatusSignIn] for an error that signing in again fixes: [ErrSignIn], or a keyring
+//     that cannot be reached ([secrets.ErrUnavailable]). It is [StatusOffline] for any other
 //     error.
 func StatusOf(err error) Status {
 	switch {

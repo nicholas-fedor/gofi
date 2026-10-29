@@ -3,10 +3,9 @@
 
 package source
 
-// Player plays the items of one source, as the [Registry] holds it under the source's key, and
-// as its [Connection] carries it. Each
-// capability field is nil when the source lacks it, so playback checks the field and never asks
-// the source what it is.
+// Player plays the items of one source. The [Registry] holds it under the source's key, and the
+// source's [Connection] carries it. Each capability field is nil when the source lacks it, so
+// playback checks the field and never asks the source what it is.
 type Player struct {
 	// Open opens an item from its start.
 	Open Source

@@ -48,8 +48,8 @@ func (s *server) ReportPlaying(ctx context.Context, play *source.Play) error {
 	return source.UnknownTrack(s.client.ReportProgress(ctx, play.Ref, play.Position), ErrNotFound)
 }
 
-// ReportPlayed marks the item played for the user, at the time the play started, which adds
-// one to its play count.
+// ReportPlayed marks the item played for the user at the time the play started. That adds one
+// to its play count.
 //
 // Parameters:
 //   - ctx: bounds the call, within the API timeout.
@@ -64,7 +64,7 @@ func (s *server) ReportPlayed(ctx context.Context, play *source.Play) error {
 	return source.UnknownTrack(s.client.MarkPlayed(ctx, s.userID, play.Ref, play.At), ErrNotFound)
 }
 
-// ReportStopped clears the item from playing now on the server, with where it stopped, which
+// ReportStopped clears the item from playing now on the server and sends where it stopped. That
 // counts no play.
 //
 // Parameters:

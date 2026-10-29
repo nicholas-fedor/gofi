@@ -29,7 +29,7 @@ const (
 	testDevice = "device-1"
 )
 
-// fakeServer answers like Jellyfin: logins with the test password get the test token, and every
+// fakeServer answers like Jellyfin. Logins with the test password get the test token. Every
 // other request needs the token in the Authorization header, never in the URL.
 //
 // Parameters:

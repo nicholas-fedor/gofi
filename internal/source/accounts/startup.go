@@ -24,12 +24,12 @@ type refusing struct {
 // A refusing store stands in for the one that could not be opened.
 var _ secrets.Store = refusing{err: nil}
 
-// Start lists the source of every account the user added in registrar, with its player, opening
+// Start lists the source of every account the user added in registrar, with its player. It opens
 // the secrets store through openSecrets only when some source keeps credentials. It runs before
 // the TUI takes the screen, so the secrets file can ask for its passphrase on the terminal.
 // Playback carries on with local files when the secrets store or a source is unavailable, and
-// the reason goes to log: a store that cannot be opened leaves the sources that keep credentials
-// failing with the reason, and the others play.
+// the reason goes to log. A store that cannot be opened leaves the sources that keep credentials
+// failing with the reason. The other sources play.
 //
 // Parameters:
 //   - ctx: bounds the queries and credential reads.

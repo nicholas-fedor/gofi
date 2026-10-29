@@ -39,12 +39,12 @@ type Info struct {
 //
 //nolint:tagliatelle // The Jellyfin wire format uses PascalCase.
 type Item struct {
-	// NormalizationGain is a track's gain in dB to the ReplayGain reference of -18 LUFS, from
-	// the ReplayGain tags or the server's own loudness scan, or nil when the server has none.
-	// The server sends no peaks.
+	// NormalizationGain is a track's gain in dB to the ReplayGain reference of -18 LUFS, or nil
+	// when the server has none. It comes from the ReplayGain tags or the server's own loudness
+	// scan. The server sends no peaks.
 	NormalizationGain *float64 `json:"NormalizationGain"`
-	// AlbumNormalizationGain is the gain of a track's album, which servers released from 2026
-	// send, or nil.
+	// AlbumNormalizationGain is the gain of a track's album, or nil. Servers released from 2026
+	// send it.
 	AlbumNormalizationGain *float64 `json:"AlbumNormalizationGain"`
 	// ID identifies the item.
 	ID string `json:"Id"`
@@ -56,14 +56,14 @@ type Item struct {
 	AlbumID string `json:"AlbumId"`
 	// AlbumArtist is the first album artist of a track or an album.
 	AlbumArtist string `json:"AlbumArtist"`
-	// Container is a track's file format, such as flac, or a list of the formats it may be, such
-	// as mov,mp4,m4a.
+	// Container is a track's file format, such as flac. It can also list the formats the file may
+	// be, such as mov,mp4,m4a.
 	Container string `json:"Container"`
-	// DateCreated is when the server added the item, in ISO 8601, when the request asks for it.
-	// It stays text so that an odd date cannot fail the whole response.
+	// DateCreated is when the server added the item in ISO 8601. The server sends it when the
+	// request asks for it. It stays text so that an odd date cannot fail the whole response.
 	DateCreated string `json:"DateCreated"`
-	// Type is the item's kind, such as Audio for a track or MusicVideo for a video, which every
-	// listing sends.
+	// Type is the item's kind, such as Audio for a track or MusicVideo for a video. Every listing
+	// sends it.
 	Type string `json:"Type"`
 	// Artists names a track's artists.
 	Artists []string `json:"Artists"`
@@ -78,10 +78,10 @@ type Item struct {
 	AlbumArtists []NameID `json:"AlbumArtists"`
 	// RunTimeTicks is the length in 100 ns ticks. An album's covers all its tracks.
 	RunTimeTicks int64 `json:"RunTimeTicks"`
-	// CumulativeRunTimeTicks is a playlist's length in 100 ns ticks, when the request asks for
-	// it, or 0.
+	// CumulativeRunTimeTicks is a playlist's length in 100 ns ticks. It is 0 unless the request
+	// asks for it.
 	CumulativeRunTimeTicks int64 `json:"CumulativeRunTimeTicks"`
-	// ChildCount is how many entries a playlist holds, when the request asks for it, or 0.
+	// ChildCount is how many entries a playlist holds. It is 0 unless the request asks for it.
 	ChildCount int `json:"ChildCount"`
 	// IndexNumber is a track's number on its disc, or 0.
 	IndexNumber int `json:"IndexNumber"`
@@ -146,7 +146,7 @@ type systemInfo struct {
 const (
 	// streamContainers lists the formats gofi decodes itself.
 	streamContainers = "flac,mp3,wav,ogg|vorbis"
-	// ffmpegContainers adds the formats ffmpeg decodes, while it is installed: Ogg of any codec,
+	// ffmpegContainers adds the formats ffmpeg decodes while it is installed: Ogg of any codec,
 	// MP4 audio such as ALAC and AAC, AIFF, Monkey's Audio and WavPack. The server matches any of
 	// the names an item's container goes by.
 	ffmpegContainers = "flac,mp3,wav,ogg,m4a,mp4,mov,aif,aiff,ape,wv"
@@ -171,7 +171,7 @@ const (
 //   - password: the password.
 //
 // Returns:
-//   - Login: the token and the user's ID.
+//   - Auth: the token and the user's ID.
 //   - error: [ErrBadCredentials], or the call failure.
 func (c *Client) Login(ctx context.Context, user string, password secrets.Secret) (Auth, error) {
 	body := map[string]string{"Username": user, "Pw": password.Reveal()}
@@ -205,7 +205,7 @@ func (c *Client) Login(ctx context.Context, user string, password secrets.Secret
 //   - ctx: bounds the call.
 //
 // Returns:
-//   - Server: the server's name and version.
+//   - Info: the server's name and version.
 //   - error: the call failure.
 func (c *Client) Info(ctx context.Context) (Info, error) {
 	var info systemInfo
@@ -311,8 +311,9 @@ func (it *Item) AudioStream() MediaStream {
 	return MediaStream{}
 }
 
-// Codec names a track's codec in upper case, such as FLAC: its audio stream's codec, or its
-// container when the response lists no streams and the container names a single format.
+// Codec names a track's codec in upper case, such as FLAC. It is the audio stream's codec.
+// When the response lists no streams and the container names a single format, it is the
+// container.
 //
 // Returns:
 //   - string: the name, or "" when unknown.
@@ -340,7 +341,7 @@ func (it *Item) Genre() string {
 	return it.Genres[0]
 }
 
-// Kbps returns a track's bitrate in kilobits per second, from its audio stream, rounded to the
+// Kbps returns a track's bitrate from its audio stream in kilobits per second. It rounds to the
 // nearest kilobit.
 //
 // Returns:
@@ -351,7 +352,7 @@ func (it *Item) Kbps() int {
 		return 0
 	}
 
-	// The remainder rounds up from half a kilobit, without adding to bps, which can be the
+	// The remainder rounds up from half a kilobit. It adds nothing to bps, which can be the
 	// largest int a server sends.
 	return bps/bitsPerKilobit + bps%bitsPerKilobit/(bitsPerKilobit/halfRound)
 }

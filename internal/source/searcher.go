@@ -14,7 +14,7 @@ import (
 type Searcher interface {
 	// Search returns up to limit matches of each kind for query, in the source's own order of
 	// relevance. Each match carries the source's key. It stops and returns an error once ctx is
-	// done, and its refs and errors never carry credentials.
+	// done. Its refs and errors never carry credentials.
 	//
 	// Parameters:
 	//   - ctx: bounds the requests.

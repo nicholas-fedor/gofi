@@ -56,7 +56,7 @@ func newRealRig(t *testing.T, root string) *realRig {
 }
 
 // expect waits until the rescans have covered every path, failing the test when they do not
-// within realTimeout.
+// within 5 seconds.
 func (r *realRig) expect(what string, paths ...string) {
 	r.t.Helper()
 
@@ -80,10 +80,11 @@ func (r *realRig) write(path string) {
 	require.NoError(r.t, os.WriteFile(path, []byte("x"), 0o600))
 }
 
-// TestWatchRealFolders covers watching real folders through fsnotify: new, renamed and removed
-// files and folders are rescanned, two files written at once are rescanned together once the
-// burst settles, and a folder created or renamed while watched is watched under its new name, so
-// files written into it later are seen.
+// TestWatchRealFolders covers watching real folders through fsnotify:
+//   - new, renamed and removed files and folders are rescanned.
+//   - two files written at once are rescanned together once the burst settles.
+//   - a folder created or renamed while watched is watched under its new name, so files written
+//     into it later are seen.
 func TestWatchRealFolders(t *testing.T) {
 	t.Parallel()
 

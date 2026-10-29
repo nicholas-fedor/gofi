@@ -24,10 +24,13 @@ func listedAs(key, name string) Connection {
 	return Connection{Open: silent{name: name}, Key: key, Name: name, InSearch: true}
 }
 
-// TestSubscribe covers following a registry: the current listing first, then the listing after a
-// put, which counts the source's builds, a rename, a change of search and a removal. A rename or
-// search change that changes nothing, and a removal of a key the registry does not list, tell
-// nothing. The channel closes once its context ends.
+// TestSubscribe covers following a registry:
+//   - the current listing first.
+//   - the listing after a put, which counts the source's builds.
+//   - the listing after a rename, a change of search and a removal.
+//   - a rename or search change that changes nothing, which tells nothing.
+//   - a removal of a key the registry does not list, which tells nothing.
+//   - the channel closing once its context ends.
 func TestSubscribe(t *testing.T) {
 	t.Parallel()
 
@@ -81,8 +84,8 @@ func TestSubscribe(t *testing.T) {
 	assert.False(t, open, "the channel closes once its context ends")
 }
 
-// TestSubscribeLatest covers a follower that falls behind, which gets only the latest listing,
-// and followers that change the registry from several goroutines at once.
+// TestSubscribeLatest covers a follower that falls behind, which gets only the latest listing. It
+// also covers followers that change the registry from several goroutines at once.
 func TestSubscribeLatest(t *testing.T) {
 	t.Parallel()
 

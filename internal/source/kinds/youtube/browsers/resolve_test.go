@@ -12,10 +12,16 @@ import (
 )
 
 // TestBrowserSpec covers each browser's --cookies-from-browser value on a Linux computer laid out
-// with Zen in its legacy folder, LibreWolf in its XDG folder, Floorp as a flatpak, Firefox,
-// Brave and Chromium only as a flatpak and a snap, and Chrome native: a fork becomes firefox
-// with its profile's folder, Firefox does when profiles.ini names the profile, a sandboxed
-// Chromium browser becomes the browser with its folder, and the rest go to yt-dlp as they are.
+// like this:
+//   - Zen in its legacy folder.
+//   - LibreWolf in its XDG folder.
+//   - Floorp as a flatpak.
+//   - Firefox, Brave and Chromium only as a flatpak and a snap.
+//   - Chrome native.
+//
+// A fork becomes firefox with its profile's folder. Firefox does too when profiles.ini names the
+// profile. A sandboxed Chromium browser becomes the browser with its folder. The rest go to
+// yt-dlp as they are.
 func TestBrowserSpec(t *testing.T) {
 	t.Parallel()
 
@@ -89,8 +95,9 @@ func TestBrowserSpec(t *testing.T) {
 	}
 }
 
-// TestBrowserSpecFails covers a fork with no such profile, a fork with no profile at all, and a
-// profile whose folder yt-dlp would misread, each naming the browser and never the folder.
+// TestBrowserSpecFails covers a fork with no such profile and a fork with no profile at all. It
+// also covers a profile whose folder yt-dlp would misread. Each failure names the browser and
+// never the folder.
 func TestBrowserSpecFails(t *testing.T) {
 	t.Parallel()
 
@@ -132,7 +139,8 @@ func TestBrowserSpecFails(t *testing.T) {
 }
 
 // TestBrowserSpecElsewhere covers the macOS and Windows layouts, where a fork's profiles live in
-// its Profiles folder, and a Windows folder with a percent sign, which yt-dlp would expand.
+// its Profiles folder. It also covers a Windows folder with a percent sign, which yt-dlp would
+// expand.
 func TestBrowserSpecElsewhere(t *testing.T) {
 	t.Parallel()
 

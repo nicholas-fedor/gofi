@@ -17,9 +17,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
-// TestAlbumList covers paging through getAlbumList2: the parameters sent and their clamping,
-// the total from the lower-case x-total-count header Navidrome sends or unknown without one,
-// short and empty pages, and a page the server overfills.
+// TestAlbumList covers paging through getAlbumList2. It covers the parameters sent and their
+// clamping. The total comes from the lower-case x-total-count header Navidrome sends, or is
+// unknown without one. It also covers short and empty pages and a page the server overfills.
 func TestAlbumList(t *testing.T) {
 	t.Parallel()
 
@@ -32,8 +32,8 @@ func TestAlbumList(t *testing.T) {
 		Year: 1994, SongCount: 11, Duration: 2940,
 	}
 
-	// tests lists what the caller asks for, what the server answers, and what AlbumList
-	// makes of it.
+	// tests lists what the caller asks for and what the server answers. It also lists what
+	// AlbumList makes of it.
 	tests := []struct {
 		// name names the case.
 		name string
@@ -127,9 +127,9 @@ func TestAlbumList(t *testing.T) {
 	}
 }
 
-// TestAlbum covers reading an album with its songs kept in the server's order, with the bitrate
-// and the album ID each song reports, an album with no songs, and answers that leave the album
-// out.
+// TestAlbum covers reading an album with its songs kept in the server's order. Each song carries
+// the bitrate and the album ID it reports. It also covers an album with no songs and answers
+// that leave the album out.
 func TestAlbum(t *testing.T) {
 	t.Parallel()
 
@@ -146,8 +146,8 @@ func TestAlbum(t *testing.T) {
 		name string
 		// body is the server's answer.
 		body string
-		// wantSongs describes the songs Album returns, in order, as disc.track, ID, bitrate and
-		// album ID, or - for a song without one.
+		// wantSongs describes the songs Album returns in order, as disc.track, ID, bitrate and album
+		// ID. The album ID is - for a song without one.
 		wantSongs []string
 		// want is the album Album returns.
 		want Album
@@ -215,7 +215,7 @@ func TestAlbumLength(t *testing.T) {
 }
 
 // TestAlbumAdded covers reading when the server added an album, with fractional seconds or an
-// offset, and the zero time for a missing or malformed date.
+// offset. It also covers the zero time for a missing or malformed date.
 func TestAlbumAdded(t *testing.T) {
 	t.Parallel()
 
@@ -226,8 +226,8 @@ func TestAlbumAdded(t *testing.T) {
 	assert.Zero(t, Album{Created: "10 March 2023"}.Added())
 }
 
-// TestArtist covers listing every album of an artist in the server's order, an artist with no
-// albums, and an answer that leaves the artist out.
+// TestArtist covers listing every album of an artist in the server's order. It also covers an
+// artist with no albums and an answer that leaves the artist out.
 func TestArtist(t *testing.T) {
 	t.Parallel()
 
@@ -291,8 +291,8 @@ func TestArtist(t *testing.T) {
 }
 
 // TestBrowseErrors covers each browse call passing on the Subsonic error envelope, a refused
-// login, an HTTP failure and a body that is not Subsonic JSON, with empty results beside the
-// error.
+// login, an HTTP failure and a body that is not Subsonic JSON. Each call returns empty results
+// beside the error.
 func TestBrowseErrors(t *testing.T) {
 	t.Parallel()
 

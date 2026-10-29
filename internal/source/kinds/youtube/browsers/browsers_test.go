@@ -21,8 +21,8 @@ func TestMain(m *testing.M) {
 	os.Exit(dirstest.RunIsolated(m))
 }
 
-// TestBrowserLists covers the browsers yt-dlp knows by name, the forks gofi finds itself, and
-// the copy's names for them.
+// TestBrowserLists covers the browsers yt-dlp knows by name and the forks gofi finds itself. It
+// also covers the copy's names for them.
 func TestBrowserLists(t *testing.T) {
 	t.Parallel()
 
@@ -42,9 +42,9 @@ func TestBrowserLists(t *testing.T) {
 	}
 }
 
-// TestFoundBrowsers covers detection on a Linux computer: the browsers with a profile come first
-// with their profile names, the default first, then the rest, each in the order of Browsers
-// then Forks. Every name it reports resolves to a folder that holds a cookie database.
+// TestFoundBrowsers covers detection on a Linux computer. The browsers with a profile come first,
+// with their profile names and the default first. The rest follow. Each group is in the order of
+// Names then Forks. Every name it reports resolves to a folder that holds a cookie database.
 func TestFoundBrowsers(t *testing.T) {
 	t.Parallel()
 

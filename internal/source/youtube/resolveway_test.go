@@ -45,9 +45,9 @@ func withCookies(run []string) bool {
 	return slices.Contains(run, "--cookies-from-browser")
 }
 
-// TestResolveWithoutCookiesFirst covers a source with browser cookies resolving a video that
-// plays without them in one run without the cookie pair, and an age-restricted one in two, the
-// second with it, after which the video resolves with the cookies alone.
+// TestResolveWithoutCookiesFirst covers a source with browser cookies. A video that plays
+// without them resolves in one run without the cookie pair. An age-restricted one resolves in
+// two runs, the second with the pair. After that, the video resolves with the cookies alone.
 func TestResolveWithoutCookiesFirst(t *testing.T) {
 	t.Parallel()
 
@@ -87,8 +87,8 @@ func TestResolveWithoutCookiesFirst(t *testing.T) {
 	assert.False(t, withCookies(runs[0]))
 }
 
-// TestResolveBotCheck covers YouTube's bot check: once a resolve without cookies meets it,
-// every video resolves with them for botPause, then without them again.
+// TestResolveBotCheck covers YouTube's bot check. Once a resolve without cookies meets it,
+// every video resolves with them for ten minutes. Then videos resolve without them again.
 func TestResolveBotCheck(t *testing.T) {
 	t.Parallel()
 
@@ -121,10 +121,10 @@ func TestResolveBotCheck(t *testing.T) {
 	assert.False(t, withCookies(runs[3]), "the pause over, a resolve tries without cookies again")
 }
 
-// TestUnavailableVideos covers the videos YouTube reports unavailable: a removed one on a
-// source with cookies runs no resolve with them, and is marked, so opening, seeking and
-// warming it again run no yt-dlp. A private one the account cannot see either is marked after
-// both resolves.
+// TestUnavailableVideos covers the videos YouTube reports unavailable. A removed one on a
+// source with cookies runs no resolve with them and is marked. So opening, seeking and warming
+// it again run no yt-dlp. A private one the account cannot see either is marked after both
+// resolves.
 func TestUnavailableVideos(t *testing.T) {
 	t.Parallel()
 
@@ -157,8 +157,8 @@ func TestUnavailableVideos(t *testing.T) {
 }
 
 // TestSignInIsNotUnavailable covers an age-restricted video on a source without cookies, and
-// YouTube's rate limit: each fails as it is, and leaves the video unmarked, so it resolves
-// again next time.
+// YouTube's rate limit. Each fails as it is and leaves the video unmarked, so it resolves again
+// next time.
 func TestSignInIsNotUnavailable(t *testing.T) {
 	t.Parallel()
 
@@ -184,7 +184,7 @@ func TestSignInIsNotUnavailable(t *testing.T) {
 	}
 }
 
-// TestCookieNeedKeptOnSuccess covers a video whose resolve with cookies fails too: it keeps no
+// TestCookieNeedKeptOnSuccess covers a video whose resolve with cookies fails too. It keeps no
 // need for the cookies, so its next resolve tries without them first again.
 func TestCookieNeedKeptOnSuccess(t *testing.T) {
 	t.Parallel()
@@ -203,8 +203,8 @@ func TestCookieNeedKeptOnSuccess(t *testing.T) {
 	assert.False(t, src.cache.wantsCookies(testVideo))
 }
 
-// TestFailureFixes covers which failures another way can fix: a sign-in refusal is no gone
-// video, and cookies fix a private video or a sign-in refusal but not a gone video.
+// TestFailureFixes covers which failures another way can fix. A sign-in refusal is no gone
+// video. Cookies fix a private video or a sign-in refusal but not a gone video.
 func TestFailureFixes(t *testing.T) {
 	t.Parallel()
 

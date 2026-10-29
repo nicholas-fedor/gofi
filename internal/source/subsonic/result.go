@@ -20,9 +20,9 @@ const (
 	apiCopy = "Subsonic API "
 )
 
-// result returns what a login found, to store and to show: the account's credential fields,
-// never the password they came from, its name after the server's software, and a summary such as
-// Navidrome 0.58.
+// result returns what a login found, to store and to show. It holds the account's credential
+// fields, never the password they came from. It names the account after the server's software
+// and adds a summary such as Navidrome 0.58.
 //
 // Parameters:
 //   - rawURL: the server's address.
@@ -57,9 +57,10 @@ func softwareLabel(software *Software) string {
 	return strings.TrimSpace(label + " " + software.Version)
 }
 
-// serverName returns the source name for a server that names its software: the software's name
-// with its first letter in capitals, such as Navidrome, kept to the letters, digits, dots,
-// dashes and underscores a source name allows, or fallback when nothing of it is left.
+// serverName returns the source name for a server that names its software. It is the
+// software's name with its first letter in capitals, such as Navidrome. It keeps only the
+// letters, digits, dots, dashes and underscores a source name allows. When nothing of the name
+// is left, it returns fallback.
 //
 // Parameters:
 //   - software: the software the server names, such as navidrome, or "".

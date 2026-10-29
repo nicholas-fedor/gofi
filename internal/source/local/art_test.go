@@ -24,9 +24,12 @@ import (
 const artArtist = "Art"
 
 // newArtLibrary copies the cover art fixtures to a temporary folder and indexes them as albums
-// by [artArtist]: Embedded holds the FLAC with a PNG picture, MP3 the MP3 with a JPEG picture,
-// Folder a FLAC beside Front.JPG, None a FLAC with no cover anywhere, and Missing a track whose
-// file and folder are gone.
+// by the artist Art:
+//   - Embedded holds the FLAC with a PNG picture.
+//   - MP3 holds the MP3 with a JPEG picture.
+//   - Folder holds a FLAC beside Front.JPG.
+//   - None holds a FLAC with no cover anywhere.
+//   - Missing holds a track whose file and folder are gone.
 //
 // Parameters:
 //   - t: the test.
@@ -64,7 +67,7 @@ func newArtLibrary(t *testing.T) (*Catalog, string) {
 // Parameters:
 //   - t: the test.
 //   - catalog: the catalog.
-//   - album: the album's title, by [artArtist].
+//   - album: the album's title, by the artist Art.
 //
 // Returns:
 //   - []byte: the image.
@@ -139,9 +142,12 @@ func TestArtFolder(t *testing.T) {
 	assert.Equal(t, want, data)
 }
 
-// TestArtMissing covers the albums without a cover, which all match [source.ErrNoArt]: no
-// picture and no folder image, a track whose file and folder are gone, and an album the index
-// does not hold. A malformed ref and an ended context are other failures.
+// TestArtMissing covers the albums without a cover, which all match [source.ErrNoArt]:
+//   - no picture and no folder image.
+//   - a track whose file and folder are gone.
+//   - an album the index does not hold.
+//
+// A malformed ref and an ended context are other failures.
 func TestArtMissing(t *testing.T) {
 	t.Parallel()
 
@@ -163,9 +169,10 @@ func TestArtMissing(t *testing.T) {
 	require.ErrorIs(t, err, context.Canceled)
 }
 
-// TestFolderCover covers choosing the cover in a folder: cover before folder before front, in
-// any case and with any image extension, skipping other names, other extensions and folders
-// named like images, and a folder that cannot be read.
+// TestFolderCover covers choosing the cover in a folder:
+//   - cover before folder before front, in any case and with any image extension.
+//   - skipping other names, other extensions and folders named like images.
+//   - a folder that cannot be read.
 func TestFolderCover(t *testing.T) {
 	t.Parallel()
 

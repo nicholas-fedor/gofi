@@ -24,9 +24,9 @@ import (
 )
 
 // googleLink is a sign-in to a Google account through the OAuth device flow, with the user's own
-// client: the code waiting for the user to enter it, then the refresh token and the channel the
-// approval brings, which only the link holds until a source is added or signed in again. It is
-// safe for concurrent use.
+// client. It holds the code waiting for the user to enter it. Then it holds the refresh token and
+// the channel the approval brings. Only the link holds them until a source is added or signed in
+// again. It is safe for concurrent use.
 type googleLink struct {
 	// client is the user's OAuth client.
 	client *google.Client
@@ -229,9 +229,9 @@ func (f *googleFlow) Close() error {
 	return nil
 }
 
-// Next takes the sign-in's next step: the first finds yt-dlp, starts the sign-in and hands out
-// the code to enter, and the second waits for the approval, checking as often as Google asks or
-// once every poll.
+// Next takes the sign-in's next step. The first step finds yt-dlp and starts the sign-in. It
+// hands out the code to enter. The second step waits for the approval, checking as often as
+// Google asks or once every poll.
 //
 // Parameters:
 //   - ctx: bounds the start, or the wait.

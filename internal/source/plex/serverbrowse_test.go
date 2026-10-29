@@ -16,9 +16,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 )
 
-// TestServerBrowseFailures covers a call failing partway through: a library that cannot be
-// listed fails the whole page, a failed lookup of the files fails the search, a failed lookup of
-// the streams fails the album's tracks, and the error says what was being listed without
+// TestServerBrowseFailures covers a call failing partway through. A library that cannot be
+// listed fails the whole page. A failed lookup of the files fails the search. A failed lookup
+// of the streams fails the album's tracks. The error says what was being listed without
 // carrying the server's token.
 func TestServerBrowseFailures(t *testing.T) {
 	t.Parallel()
@@ -92,11 +92,14 @@ func TestServerBrowseFailures(t *testing.T) {
 	}
 }
 
-// TestServerAlbumTracks covers an album's tracks keyed by their part keys and carrying the source
-// key, the album's hoisted details and rating key, their disc and track numbers, and the bit
-// depth, sample rate and gain data of each track's own streams, which one lookup of every track
-// fills in since the listing leaves them out. It also covers the first one playing, and the refs
-// that list nothing or fail.
+// TestServerAlbumTracks covers an album's tracks. Each is keyed by its part key and carries:
+//   - The source key.
+//   - The album's hoisted details and rating key.
+//   - Its disc and track numbers.
+//   - The bit depth, sample rate and gain data of its own streams, which one lookup of every
+//     track fills in since the listing leaves them out.
+//
+// It also covers the first one playing, and the refs that list nothing or fail.
 func TestServerAlbumTracks(t *testing.T) {
 	t.Parallel()
 
@@ -161,9 +164,12 @@ func TestServerServerTrack(t *testing.T) {
 	assert.False(t, ok, "a file without a key")
 }
 
-// TestServerSearch covers the hubs search finding artists, albums and tracks that carry the source
-// key, the tracks it returns without files getting them in one batch call along with the streams
-// that give their bit depth, sample rate and gain data, the limit, and queries that send nothing.
+// TestServerSearch covers the hubs search:
+//   - Artists, albums and tracks found that carry the source key.
+//   - The tracks it returns without files getting them in one batch call, along with the
+//     streams that give their bit depth, sample rate and gain data.
+//   - The limit.
+//   - Queries that send nothing.
 func TestServerSearch(t *testing.T) {
 	t.Parallel()
 
@@ -261,9 +267,11 @@ func TestServerSearch(t *testing.T) {
 	}
 }
 
-// TestServerFormat covers a track's codec falling back from its encoding's to its audio stream's
-// and then to its container, its bitrate falling back from its encoding's to its audio
-// stream's, and a track without a file.
+// TestServerFormat covers:
+//   - A track's codec falling back from its encoding's to its audio stream's and then to its
+//     container.
+//   - Its bitrate falling back from its encoding's to its audio stream's.
+//   - A track without a file.
 func TestServerFormat(t *testing.T) {
 	t.Parallel()
 

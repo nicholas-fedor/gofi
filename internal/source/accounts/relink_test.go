@@ -13,9 +13,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
 )
 
-// TestRelink covers signing in to an account again: it keeps its ID, takes the new address,
-// user, details and credentials, and the credential field the new sign-in no longer uses leaves
-// the secrets store.
+// TestRelink covers signing in to an account again. The account keeps its ID and takes the new
+// address, user, details and credentials. The credential field the new sign-in does not use
+// leaves the secrets store.
 func TestRelink(t *testing.T) {
 	t.Parallel()
 
@@ -50,8 +50,8 @@ func TestRelink(t *testing.T) {
 	require.ErrorIs(t, err, secrets.ErrNotFound, "the field no longer used is deleted")
 }
 
-// TestRelinkFails covers an account that no longer exists, and an address that holds a user and
-// password and a secrets store that is down, which change nothing.
+// TestRelinkFails covers an account that has been removed. It also covers an address that holds
+// a user and password and a secrets store that is down, which change nothing.
 func TestRelinkFails(t *testing.T) {
 	t.Parallel()
 
@@ -89,9 +89,9 @@ func TestRelinkFails(t *testing.T) {
 	assert.Equal(t, "old", token.Reveal())
 }
 
-// TestRedetail covers recording a new user and details alone: the account keeps its ID, its
-// address and its credentials, in the database and in the secrets store, and an account that no
-// longer exists is refused.
+// TestRedetail covers recording a new user and details alone. The account keeps its ID, its
+// address and its credentials in the database and in the secrets store. An account that has
+// been removed is refused.
 func TestRedetail(t *testing.T) {
 	t.Parallel()
 

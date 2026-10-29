@@ -24,11 +24,11 @@ const (
 	playlistGrace = time.Second
 )
 
-// Search finds the videos and the playlists that match query, in YouTube's order: the videos
-// through yt-dlp's ytsearch, and the playlists through YouTube's search page with its playlist
-// filter, at the same time. YouTube Music's own search gives yt-dlp each song's ID and title
-// alone, without its artist, length or thumbnail, so YouTube's search serves both. A failed or
-// slow playlist search leaves the videos found.
+// Search finds the videos and the playlists that match query, in YouTube's order. It runs two
+// searches at the same time. The videos come through yt-dlp's ytsearch, and the playlists
+// through YouTube's search page with its playlist filter. YouTube Music's own search gives
+// yt-dlp each song's ID and title alone, without its artist, length or thumbnail, so YouTube's
+// search serves both. A failed or slow playlist search leaves the videos found.
 //
 // Parameters:
 //   - ctx: bounds the runs.
@@ -75,9 +75,10 @@ func (s *Source) Search(ctx context.Context, query string, limit int) (media.Res
 	return media.Results{Artists: nil, Albums: nil, Tracks: tracks, Playlists: playlists}, nil
 }
 
-// SearchKind finds the matches of one kind alone, so a find runs yt-dlp for nothing it drops:
-// the playlists through the playlist search alone, the videos through the video search alone,
-// and no artists or albums, which YouTube's search does not find, without running yt-dlp.
+// SearchKind finds the matches of one kind alone, so a find runs yt-dlp for nothing it drops.
+// It finds the playlists through the playlist search alone, and the videos through the video
+// search alone. It finds no artists or albums, which YouTube's search does not find, and runs
+// no yt-dlp for them.
 //
 // Parameters:
 //   - ctx: bounds the run.

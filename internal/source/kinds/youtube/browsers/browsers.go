@@ -26,8 +26,8 @@ type family int
 
 // The browser families.
 const (
-	// familyChromium keeps a user data folder with one folder per profile, which yt-dlp names
-	// by the profile's folder, such as Profile 1.
+	// familyChromium keeps a user data folder with one folder per profile. yt-dlp names a
+	// profile by its folder, such as Profile 1.
 	familyChromium family = iota + 1
 	// familyFirefox keeps a profiles.ini that names its profiles' folders.
 	familyFirefox
@@ -102,11 +102,11 @@ func Forks() []string {
 	return slices.Clone(forks)
 }
 
-// Find lists every browser gofi reads cookies from: the ones that keep a profile on
-// this computer first, then the rest, each in the order of [Names] then [Forks]. It reads
-// only the local disk: each browser's profiles.ini or Local State, and whether its folders
-// exist. It reads no cookies and runs nothing, so it is quick, though callers in the TUI still
-// run it outside the update loop.
+// Find lists every browser gofi reads cookies from. The ones that keep a profile on this
+// computer come first, then the rest. Each group is in the order of [Names] then [Forks]. It
+// reads only the local disk: each browser's profiles.ini or Local State, and whether its folders
+// exist. It reads no cookies and runs nothing, so it is quick. Callers in the TUI still run it
+// outside the update loop.
 //
 // Parameters:
 //   - ctx: stops the search between browsers.

@@ -18,7 +18,7 @@ import (
 )
 
 // Indexer keeps the index of the music folders, as gofi config set local.paths and gofi
-// library scan do: it records the music folders, counts their audio files, and scans them one
+// library scan do. It records the music folders and counts their audio files. It scans them one
 // scan at a time. The scans the user asks for are refused while one runs, and the rescans a
 // watch of the folders asks for wait for their turn.
 type Indexer struct {
@@ -55,12 +55,12 @@ type IndexerOptions struct {
 	// Log receives what the rescans of a watch found, or is nil to log nothing.
 	Log *zerolog.Logger
 	// Progress hears how far a whole scan of [Indexer.ScanLibrary] or [Indexer.ScanAll] has
-	// come, in percent: once as it starts, each time its percentage changes, and once as it
-	// ends, with running false. It is nil to hear nothing.
+	// come, in percent. It hears once as the scan starts and each time its percentage changes.
+	// It hears once more as the scan ends, with running false. It is nil to hear nothing.
 	Progress func(percent int, running bool)
 	// Scanned hears of each scan [Indexer.ScanLibrary] ran, and of each rescan of a watch that
-	// changed the index, with whether it added, changed or removed a track. It is nil to hear
-	// nothing.
+	// changed the index. It hears whether the scan added, changed or removed a track. It is nil
+	// to hear nothing.
 	Scanned func(changed bool)
 }
 
@@ -182,8 +182,8 @@ func (ix *Indexer) KeepFolders(ctx context.Context, folders []string) error {
 	return nil
 }
 
-// Scan indexes the music folders the settings hold, as the first run does once it kept them,
-// unless a scan runs already. It counts nothing first, and nothing hears of it.
+// Scan indexes the music folders the settings hold, as the first run does once it kept them.
+// It is refused while a scan runs already. It counts nothing first, and nothing hears of it.
 //
 // Parameters:
 //   - ctx: stops the scan.
@@ -200,10 +200,10 @@ func (ix *Indexer) Scan(ctx context.Context) (source.ScanResult, error) {
 	return ix.scanOnce(ctx, roots, nil)
 }
 
-// ScanLibrary indexes the folders [MusicRoots] returns, as gofi local scan does, unless a
-// scan runs already. It counts the audio files first, so progress and the indexer's own
-// Progress can tell how far the scan has come, and the indexer's Scanned hears of the scan once
-// it went through.
+// ScanLibrary indexes the folders [MusicRoots] returns, as gofi local scan does. It is refused
+// while a scan runs already. It counts the audio files first, so progress and the indexer's own
+// Progress can tell how far the scan has come. The indexer's Scanned hears of the scan once it
+// went through.
 //
 // Parameters:
 //   - ctx: stops the count and the scan.

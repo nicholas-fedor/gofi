@@ -40,7 +40,7 @@ type managed struct {
 // managedTotal is the album count the token server sends to the manager's logins.
 const managedTotal = 2104
 
-// passwordInputs returns the inputs of a password sign-in to the server at rawURL as tokenUser.
+// passwordInputs returns the inputs of a password sign-in to the server at rawURL as nick.
 //
 // Parameters:
 //   - rawURL: the server's address.
@@ -55,7 +55,7 @@ func passwordInputs(rawURL, password string) *signin.Inputs {
 	}
 }
 
-// signIn signs in to the server at rawURL as tokenUser with password, through the kind's flow.
+// signIn signs in to the server at rawURL as nick with password, through the kind's flow.
 //
 // Parameters:
 //   - t: the test.
@@ -74,7 +74,7 @@ func signIn(t *testing.T, rawURL, password string) (signin.Result, error) {
 	return signin.Finish(t.Context(), flow)
 }
 
-// addServer adds the server at rawURL as tokenUser under name, as gofi source add does.
+// addServer adds the server at rawURL as nick under name, as gofi source add does.
 //
 // Parameters:
 //   - t: the test.
@@ -174,7 +174,7 @@ func signInAgainThrough(t *testing.T, accts *accounts.Manager, key string, in *s
 	return accts.SignInAgain(t.Context(), key, flow)
 }
 
-// keptInputs returns the inputs of an edit to the address rawURL as tokenUser, which keeps the
+// keptInputs returns the inputs of an edit to the address rawURL as nick, which keeps the
 // stored token.
 //
 // Parameters:
@@ -188,9 +188,9 @@ func keptInputs(rawURL string) *signin.Inputs {
 	}
 }
 
-// TestKindBegin covers a password sign-in, whose result keeps the salted token and never the
-// password, names the account after the software and sums the server up, a refused password, a
-// password with no user, and a method the kind does not offer.
+// TestKindBegin covers a password sign-in. Its result keeps the salted token and never the
+// password. It names the account after the software and sums the server up. It also covers a
+// refused password, a password with no user and a method the kind does not offer.
 func TestKindBegin(t *testing.T) {
 	t.Parallel()
 
@@ -238,8 +238,8 @@ func TestKindAPIKey(t *testing.T) {
 	require.NoError(t, flow.Close())
 }
 
-// TestKindCheck covers logging in with the stored credentials: the salted token as its user,
-// which reports what the server runs, the token as another user, which the server refuses, and
+// TestKindCheck covers logging in with the stored credentials. The salted token as its user
+// reports what the server runs. The server refuses the token as another user. It also covers
 // the refusals before anything is sent: an API key with a user and credentials that are missing.
 func TestKindCheck(t *testing.T) {
 	t.Parallel()
@@ -273,7 +273,7 @@ func TestKindCheck(t *testing.T) {
 }
 
 // TestKindRecord covers storing what a sign-in found, which keeps the software and the salted
-// token, and the stores that keep nothing: a reserved name and a name already taken.
+// token. It also covers the stores that keep nothing: a reserved name and a name already taken.
 func TestKindRecord(t *testing.T) {
 	t.Parallel()
 
@@ -300,10 +300,10 @@ func TestKindRecord(t *testing.T) {
 	assert.Len(t, creds.Items(), 2, "only the first add stored credentials")
 }
 
-// TestKindThroughManager covers the accounts manager signing in to Subsonic servers: adding the
-// same software twice, which opens the secrets store once and names the second after the first,
-// a test, which stores nothing, signing in again, which keeps the ID and stores a new token, and
-// a refused password, which stores nothing.
+// TestKindThroughManager covers the accounts manager signing in to Subsonic servers. Adding the
+// same software twice opens the secrets store once and names the second after the first. A test
+// stores nothing. Signing in again keeps the ID and stores a new token. A refused password
+// stores nothing.
 func TestKindThroughManager(t *testing.T) {
 	t.Parallel()
 
@@ -351,11 +351,11 @@ func TestKindThroughManager(t *testing.T) {
 	assert.Len(t, all, 2, "a refused add stores nothing")
 }
 
-// TestKindEdit covers the accounts manager editing a Subsonic server: a test of an edit with the
-// stored token and with a new password, an edit to a new address that renames the server, keeps
-// its token and registers it again under its key, and the edits that change nothing: a name
-// another server has and a refused password. A test of a server needs it to exist, then the
-// secrets store.
+// TestKindEdit covers the accounts manager editing a Subsonic server. It tests an edit with the
+// stored token and with a new password. An edit to a new address renames the server and keeps
+// its token. It registers the server again under its key. The edits that change nothing are a
+// name another server has and a refused password. A test of a server needs it to exist, then
+// the secrets store.
 func TestKindEdit(t *testing.T) {
 	t.Parallel()
 
@@ -414,9 +414,9 @@ func TestKindEdit(t *testing.T) {
 	require.ErrorIs(t, err, secrets.ErrNotOpen)
 }
 
-// TestKindConnect covers a server built from an API key, which sends no request until asked, then
-// checked, and the refusals: a key the server refuses on its first call, missing credentials
-// and a bad URL.
+// TestKindConnect covers a server built from an API key, which sends no request until asked.
+// Then it is checked. It also covers the refusals: a key the server refuses on its first call,
+// missing credentials and a bad URL.
 func TestKindConnect(t *testing.T) {
 	t.Parallel()
 
@@ -454,7 +454,7 @@ func TestKindConnect(t *testing.T) {
 	require.ErrorIs(t, broken.Err, ErrBadURL)
 }
 
-// storedFor returns a secrets store that holds fields for acct, whose Fields it sets to their
+// storedFor returns a secrets store that holds fields for acct. It sets acct's Fields to their
 // names, as an add stores them.
 //
 // Parameters:
@@ -477,8 +477,8 @@ func storedFor(t *testing.T, acct *accounts.Account, fields map[string]secrets.S
 	return creds
 }
 
-// TestMethods covers the sign-in methods the kind declares: Begin starts each with the fields it
-// declares, and refuses a method the kind does not declare.
+// TestMethods covers the sign-in methods the kind declares. Begin starts each with the fields it
+// declares and refuses a method the kind does not declare.
 func TestMethods(t *testing.T) {
 	t.Parallel()
 

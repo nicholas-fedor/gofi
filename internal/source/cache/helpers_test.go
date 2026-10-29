@@ -21,10 +21,10 @@ import (
 )
 
 // fakeBrowser is a [source.Browser] that also lists its artists and tracks. Its answers follow
-// from each request alone, as [answerTo] gives them, so a test can tell what any call should
+// from each request alone, as [answerTo] gives them. So a test can tell what any call should
 // return. It counts the calls for each request, and it can fail every call or hold every call
 // until it is let go. It ignores its context, like a source that finishes an answer after a
-// cancel, so tests see what the cache does with such an answer.
+// cancel. So tests see what the cache does with such an answer.
 type fakeBrowser struct {
 	// calls counts the calls by request.
 	calls map[request]int
@@ -216,9 +216,9 @@ func tracksReq(album string) request {
 }
 
 // answerTo returns what the fake browser answers to req. A page of albums, artists or tracks
-// holds up to its limit of entries, numbered from its offset out of fakeTotal, so a page at or
-// past the end is empty. A page of albums in an order other than the default titles its albums
-// after the order. An album has two tracks.
+// holds up to its limit of entries. They are numbered from its offset out of 1,000 entries, so
+// a page at or past the end is empty. A page of albums in an order other than the default
+// titles its albums after the order. An album has two tracks.
 //
 // Parameters:
 //   - req: the request.
@@ -266,7 +266,7 @@ func answerTo(req request) answer {
 	}
 }
 
-// fakePage returns the page req asks for of a listing of fakeTotal entries.
+// fakePage returns the page req asks for of a listing of 1,000 entries.
 //
 // Parameters:
 //   - req: the request.

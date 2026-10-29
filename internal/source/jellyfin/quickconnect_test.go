@@ -108,8 +108,8 @@ func noToken() secrets.Secret {
 	return secrets.Secret{}
 }
 
-// TestQuickConnect covers a sign-in: the code to show, checks pending until the user approves
-// it, and the approved sign-in traded for a token the client then sends.
+// TestQuickConnect covers a sign-in. It covers the code to show and checks pending until the
+// user approves it. The approved sign-in is traded for a token the client then sends.
 func TestQuickConnect(t *testing.T) {
 	t.Parallel()
 
@@ -159,7 +159,7 @@ func TestQuickConnectOff(t *testing.T) {
 }
 
 // TestQuickConnectBadReplies covers a server whose start names no code and whose trade names
-// no token, which fail with [ErrBadResponse], and one that refuses to start.
+// no token. Both fail with [ErrBadResponse]. It also covers a server that refuses to start.
 func TestQuickConnectBadReplies(t *testing.T) {
 	t.Parallel()
 

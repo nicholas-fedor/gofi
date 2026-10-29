@@ -15,14 +15,14 @@ import (
 // LibraryScanner indexes the music folders, as gofi local scan asks: the [Indexer] of the
 // running gofi or of a command that runs without it, or [Remote] through the running gofi.
 type LibraryScanner interface {
-	// ScanLibrary indexes the music folders, handing progress how many audio files it has come
-	// to and how many there are as it goes, on the goroutine that called it.
+	// ScanLibrary indexes the music folders. As it goes, it hands progress how many audio files
+	// it has come to and how many there are, on the goroutine that called it.
 	ScanLibrary(ctx context.Context, progress func(found, total int)) (source.ScanResult, error)
 }
 
 // Remote indexes the music folders of the running gofi over its socket. Its failure is the
-// running gofi's, an [*ipc.Error] that is [ipc.CodeInvalidParams] for the caller's mistake, or
-// the connection's.
+// running gofi's or the connection's. The running gofi's failure is an [*ipc.Error], which is
+// [ipc.CodeInvalidParams] for the caller's mistake.
 type Remote struct {
 	// Client is the connection to the running gofi.
 	Client *ipc.Client
@@ -70,9 +70,9 @@ var (
 )
 
 // Serve registers the scan method of the running gofi, which indexes its music folders through
-// scanner, sending how far the scan has come at most once every 250 ms before the result. A
-// client that hangs up stops the scan at the next note, as canceling gofi local scan stops it
-// without the running gofi.
+// scanner. The method sends how far the scan has come at most once every 250 ms before the
+// result. A client that hangs up stops the scan at the next note, as canceling gofi local scan
+// stops it without the running gofi.
 //
 // Parameters:
 //   - reg: the server.
@@ -109,7 +109,7 @@ func Serve(reg ipc.Registrar, scanner LibraryScanner) {
 }
 
 // ScanLibrary indexes the music folders of the running gofi, as gofi local scan does without
-// it, handing progress how far the scan has come, a few times a second, while it waits.
+// it. While it waits, it hands progress how far the scan has come, a few times a second.
 //
 // Parameters:
 //   - ctx: bounds the call. Canceling it closes the connection, which stops the scan.

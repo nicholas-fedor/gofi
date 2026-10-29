@@ -86,9 +86,12 @@ func TestServerErrors(t *testing.T) {
 	require.Error(t, err)
 }
 
-// TestTrackDecode covers tracks as Plex lists them: a numeric ID decoding as text, the album
-// artist or the track's own artist, the album's year filling in for a track without one, a
-// track with a file, its codec, bitrates, streams and genres, and a track without any of them.
+// TestTrackDecode covers tracks as Plex lists them:
+//   - A numeric ID decoding as text.
+//   - The album artist or the track's own artist.
+//   - The album's year filling in for a track without one.
+//   - A track with a file, its codec, bitrates, streams and genres.
+//   - A track without any of them.
 func TestTrackDecode(t *testing.T) {
 	t.Parallel()
 

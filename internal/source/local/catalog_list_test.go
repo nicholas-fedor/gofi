@@ -14,9 +14,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
-// listOrder lists the paths of [listRows] in the order of the track listing: by each track's own
-// artist, so Black Milk, whose artist is Massive Attack feat. Elizabeth Fraser, follows every
-// track of Massive Attack rather than sitting in Mezzanine, the album it is filed under.
+// listOrder lists the paths of listRows in the order of the track listing, by each track's own
+// artist. So Black Milk, whose artist is Massive Attack feat. Elizabeth Fraser, follows every
+// track of Massive Attack. It does not sit in Mezzanine, the album it is filed under.
 var listOrder = []string{
 	"/music/Loose/untagged.wav",
 	"/music/Demos/a.wav",
@@ -36,10 +36,13 @@ var listOrder = []string{
 	"/music/宇多田ヒカル/First Love/01 Automatic.flac",
 }
 
-// TestCatalogArtists covers paging through the local album artists: the order by name
-// ignoring case and then by the exact name, the album counts, the listing's total on every
-// page, short and empty pages at and past the end, and the artists left out: a guest artist,
-// an artist without albums, and an album without any artist.
+// TestCatalogArtists covers paging through the local album artists:
+//   - the order by name ignoring case and then by the exact name.
+//   - the album counts.
+//   - the listing's total on every page.
+//   - short and empty pages at and past the end.
+//   - the artists left out: a guest artist, an artist without albums, and an album without any
+//     artist.
 func TestCatalogArtists(t *testing.T) {
 	t.Parallel()
 
@@ -116,9 +119,12 @@ func TestCatalogArtistsSelectAlbums(t *testing.T) {
 	}
 }
 
-// TestCatalogTracks covers paging through every local track: the order by each track's own
-// artist, album, disc, track number and path, the listing's total on every page, and
-// short and empty pages at and past the end. Tracks without an album or an artist are listed.
+// TestCatalogTracks covers paging through every local track:
+//   - the order by each track's own artist, album, disc, track number and path.
+//   - the listing's total on every page.
+//   - short and empty pages at and past the end.
+//
+// Tracks without an album or an artist are listed.
 func TestCatalogTracks(t *testing.T) {
 	t.Parallel()
 
@@ -153,10 +159,13 @@ func TestCatalogTracks(t *testing.T) {
 	}
 }
 
-// TestCatalogTracksFields covers the tags a listed track carries: the catalog's key, the file
-// path as the ref, the track's own artist rather than the album artist it is filed under, the
-// ref of the album it is filed under, its genre, disc and track number, and the format its
-// header declares.
+// TestCatalogTracksFields covers the tags a listed track carries:
+//   - the catalog's key.
+//   - the file path as the ref.
+//   - the track's own artist rather than the album artist it is filed under.
+//   - the ref of the album it is filed under.
+//   - its genre, disc and track number.
+//   - the format its header declares.
 func TestCatalogTracksFields(t *testing.T) {
 	t.Parallel()
 

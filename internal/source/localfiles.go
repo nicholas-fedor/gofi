@@ -11,7 +11,7 @@ type WatchStatus struct {
 	// Folders holds how each music folder is kept current, in the order the settings list them,
 	// or is nil while watching is off or there is no music folder.
 	Folders []WatchedFolder
-	// PollEvery is the time between checks of the folders gofi cannot watch, or 0 while it
+	// PollEvery is the time between checks of the folders gofi cannot watch. It is 0 while gofi
 	// watches every folder, or none.
 	PollEvery time.Duration
 	// Watching reports whether gofi watches every music folder for changes.
@@ -36,10 +36,10 @@ type FolderState int
 type ScanResult struct {
 	// Errors holds the first per-file errors.
 	Errors []error
-	// Missing lists folders that could not be opened, and folders that hold nothing at all while
-	// the index holds tracks under them, as the empty mount point of a share that is not mounted
-	// does, and folders where a file's read stalled, as on a share that stopped answering. Their
-	// tracks are kept, so an unmounted drive does not empty the library.
+	// Missing lists folders that could not be opened. It also lists folders that hold nothing at
+	// all while the index holds tracks under them, as the empty mount point of a share that is not
+	// mounted does. It lists folders where a file's read stalled too, as on a share that stopped
+	// answering. Their tracks are kept, so an unmounted drive does not empty the library.
 	Missing []string
 	// Added is how many tracks the scan added.
 	Added int
@@ -66,8 +66,8 @@ type FileCount struct {
 const (
 	// FolderWatched is a folder watched for changes.
 	FolderWatched FolderState = iota + 1
-	// FolderPolled is a folder gofi cannot watch, such as one on a network share, which it
-	// checks on a timer.
+	// FolderPolled is a folder gofi cannot watch, such as one on a network share. gofi checks it
+	// on a timer.
 	FolderPolled
 	// FolderMissing is a folder that is missing, such as a share that is not mounted. Its
 	// tracks are kept, and it is checked on a timer until it holds files again.

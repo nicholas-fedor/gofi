@@ -24,7 +24,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp/ytdlptest"
 )
 
-// googleAccount returns a Google account whose source is keyed testKey.
+// googleAccount returns a Google account whose source is keyed youtube:1.
 //
 // Returns:
 //   - accounts.Account: the account, whose recorded channel name is stale.
@@ -80,10 +80,10 @@ func newGoogleSource(t *testing.T, yt *ytdlptest.Fake, api *googletest.Fake) *So
 	return src
 }
 
-// TestGooglePlaylists covers a Google account's playlists through the Data API: Liked Music and
-// Liked Videos first, then the playlists the user made, 50 to a call, with the full count, and
-// neither Watch later nor History, which the Data API cannot fill. The later pages read the
-// first page's listing, and no run of yt-dlp lists them.
+// TestGooglePlaylists covers a Google account's playlists through the Data API. Liked Music and
+// Liked Videos come first, then the playlists the user made, 50 to a call, with the full count.
+// Neither Watch later nor History is listed, since the Data API cannot fill them. The later
+// pages read the first page's listing, and no run of yt-dlp lists them.
 func TestGooglePlaylists(t *testing.T) {
 	t.Parallel()
 
@@ -128,9 +128,9 @@ func TestGooglePlaylists(t *testing.T) {
 	assert.Equal(t, []string{LikedVideos, googletest.PlaylistID(0)}, refsOf(again.Items))
 }
 
-// TestGoogleTracks covers a Google account's videos: its own and liked playlists through the
-// Data API, without private videos and with their lengths, and any other playlist, and the
-// search, through yt-dlp as an anonymous viewer.
+// TestGoogleTracks covers a Google account's videos. Its own and liked playlists read through
+// the Data API, without private videos and with their lengths. Any other playlist, and the
+// search, go through yt-dlp as an anonymous viewer.
 func TestGoogleTracks(t *testing.T) {
 	t.Parallel()
 
@@ -176,9 +176,9 @@ func TestGoogleTracks(t *testing.T) {
 }
 
 // TestGoogleSignedOut covers a sign-in Google no longer accepts, such as a refresh token of a
-// client in the Testing state after seven days: the listing, a playlist's videos and the source
-// test all match the sign-in status every source shares, while a project without the Data API
-// enabled does not.
+// client in the Testing state after seven days. The listing, a playlist's videos and the source
+// test all match the sign-in status every source shares. A project without the Data API enabled
+// does not.
 func TestGoogleSignedOut(t *testing.T) {
 	t.Parallel()
 
@@ -225,7 +225,7 @@ func TestGoogleDescribe(t *testing.T) {
 }
 
 // TestGoogleGoneVideos covers a video a playlist lists under its title that videos.list leaves
-// out, as it does one deleted or made private: it stays in the playlist and is marked
+// out, as it does one deleted or made private. It stays in the playlist and is marked
 // unavailable, while the others are not.
 func TestGoogleGoneVideos(t *testing.T) {
 	t.Parallel()

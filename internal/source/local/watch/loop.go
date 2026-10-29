@@ -119,8 +119,8 @@ func (l *loop) events() <-chan fsnotify.Event {
 	return l.fs.Events()
 }
 
-// finished takes in the outcome of the rescan that ran: its failure is logged, the music
-// folders it found missing are checked on a timer until they hold files again, and the timer is
+// finished takes in the outcome of the rescan that ran. Its failure is logged. The music
+// folders it found missing are checked on a timer until they hold files again. The timer is
 // armed for what changed meanwhile.
 //
 // Parameters:
@@ -141,7 +141,8 @@ func (l *loop) finished(out outcome) {
 	}
 }
 
-// fire starts the pending rescan, unless one runs, which arms the timer again once it ends.
+// fire starts the pending rescan. While one runs, it starts nothing, and the timer is armed
+// again once that rescan ends.
 //
 // Parameters:
 //   - ctx: stops the rescan.
@@ -177,7 +178,7 @@ func (l *loop) mark(root, path string) {
 }
 
 // pollRoots queues a rescan of every polled folder whole, due at once. A missing folder is
-// rescanned only once it holds files again, when it is watched again if its file system allows.
+// rescanned only once it holds files again. Then it is watched again if its file system allows.
 //
 // Parameters:
 //   - ctx: stops the walk of a folder watched again.
@@ -195,8 +196,8 @@ func (l *loop) pollRoots(ctx context.Context) {
 	l.arm()
 }
 
-// queueFull queues a rescan of every music folder whole, which drops the tracks of folders no
-// longer listed.
+// queueFull queues a rescan of every music folder whole, which drops the tracks of folders the
+// settings do not list.
 //
 // Parameters:
 //   - wait: how long the rescan waits for more changes.
@@ -205,9 +206,13 @@ func (l *loop) queueFull(wait time.Duration) {
 	l.arm()
 }
 
-// step waits for one event of the loop and handles it: the end of ctx, a change of the
-// settings, a change in a watched folder or a failure of the watch, the timer of the pending
-// rescan, the timer of the checks, or the end of a rescan.
+// step waits for one event of the loop and handles it. The event is one of these:
+//   - the end of ctx.
+//   - a change of the settings.
+//   - a change in a watched folder or a failure of the watch.
+//   - the timer of the pending rescan.
+//   - the timer of the checks.
+//   - the end of a rescan.
 //
 // Parameters:
 //   - ctx: the lifetime of the run.
@@ -247,8 +252,8 @@ func (l *loop) step(ctx context.Context) bool {
 	return true
 }
 
-// stop stops the timers, waits for the rescan that runs, which the end of the run's context
-// stops, and closes the notifier.
+// stop stops the timers and waits for the rescan that runs, which the end of the run's context
+// stops. Then it closes the notifier.
 func (l *loop) stop() {
 	l.timer.Stop()
 

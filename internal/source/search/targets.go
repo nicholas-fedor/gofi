@@ -25,7 +25,7 @@ type Participant struct {
 
 // Targets returns the participants a search asks, in a new slice. An empty scope selects every
 // participant that is in search, in the order of all. Any other scope selects the one
-// participant whose Key or Name it is, whether that participant is in search or not, and a Key
+// participant whose Key or Name it is, whether that participant is in search or not. A Key
 // match comes before a Name match.
 //
 // Parameters:

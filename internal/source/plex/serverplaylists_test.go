@@ -54,10 +54,12 @@ func TestServerPlaylists(t *testing.T) {
 	assert.Equal(t, before, count.total())
 }
 
-// TestServerPlaylistTracks covers a playlist's tracks in playlist order, with the same refs,
-// formats and gain data as the albums' tracks, the entry without a file left out, an empty
-// playlist, and the refusals: a key that is not a rating key and a playlist the server does not
-// have.
+// TestServerPlaylistTracks covers:
+//   - A playlist's tracks in playlist order, with the same refs, formats and gain data as the
+//     albums' tracks.
+//   - The entry without a file left out.
+//   - An empty playlist.
+//   - The refusals: a key that is not a rating key and a playlist the server does not have.
 func TestServerPlaylistTracks(t *testing.T) {
 	t.Parallel()
 
@@ -91,7 +93,7 @@ func TestServerPlaylistTracks(t *testing.T) {
 }
 
 // TestServerPlaylistTracksPaged covers a playlist longer than one request holds, read in pages of
-// plexEntries until its end.
+// 500 entries until its end.
 func TestServerPlaylistTracksPaged(t *testing.T) {
 	t.Parallel()
 
@@ -105,9 +107,9 @@ func TestServerPlaylistTracksPaged(t *testing.T) {
 	assert.Equal(t, [][2]string{{"0", "500"}, {"500", "500"}}, pageAt(t, count, "/playlists/"+full+"/items"))
 }
 
-// endlessPages is a transport that answers every page of a playlist's entries full, claiming
-// more entries than it ever sends, and every lookup of the entries with no files. It passes
-// every other request on to the fake server.
+// endlessPages is a transport that answers every page of a playlist's entries full. It claims
+// more entries than it ever sends. It answers every lookup of the entries with no files. It
+// passes every other request on to the fake server.
 type endlessPages struct {
 	// next carries the other requests.
 	next http.RoundTripper
@@ -146,8 +148,8 @@ func (e *endlessPages) RoundTrip(req *http.Request) (*http.Response, error) {
 }
 
 // TestServerPlaylistTracksEndless covers a server that answers every page of a playlist full and
-// claims more entries than it ever sends: the read stops after [plexPlaylistPages] requests
-// rather than asking forever.
+// claims more entries than it ever sends. The read stops after 200 requests rather than asking
+// forever.
 func TestServerPlaylistTracksEndless(t *testing.T) {
 	t.Parallel()
 
@@ -169,9 +171,9 @@ func TestServerPlaylistTracksEndless(t *testing.T) {
 	assert.Equal(t, int64(plexPlaylistPages), endless.pages.Load())
 }
 
-// TestServerPlaylistArt covers a playlist's image: asked for as the playlist's own thumbnail
-// before a listing, which the fake has none of, and as the composite the listing named
-// afterwards, while an album's thumbnail is unchanged.
+// TestServerPlaylistArt covers a playlist's image. Before a listing, it is asked for as the
+// playlist's own thumbnail, which the fake has none of. Afterwards, it is the composite the
+// listing named. An album's thumbnail is unchanged.
 func TestServerPlaylistArt(t *testing.T) {
 	t.Parallel()
 
@@ -192,8 +194,8 @@ func TestServerPlaylistArt(t *testing.T) {
 }
 
 // TestServerPlaylistsRenewToken covers the server refusing the stored token during a playlist
-// listing and while reading a playlist's tracks: gofi looks the server's current token up on
-// plex.tv once, keeps it, and both calls carry on.
+// listing and while reading a playlist's tracks. gofi looks the server's current token up on
+// plex.tv once and keeps it. Both calls carry on.
 func TestServerPlaylistsRenewToken(t *testing.T) {
 	t.Parallel()
 

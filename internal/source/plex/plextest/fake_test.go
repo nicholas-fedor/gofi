@@ -129,7 +129,8 @@ func TestFakeServerToken(t *testing.T) {
 }
 
 // TestFakeTransient covers trading the stored token for a transient one that works without
-// counting as a stored use, a restart ending it, and a server that refuses to issue one.
+// counting as a stored use. It also covers a restart ending it and a server that refuses to
+// issue one.
 func TestFakeTransient(t *testing.T) {
 	t.Parallel()
 
@@ -191,9 +192,9 @@ func TestFakeSignIn(t *testing.T) {
 	assert.Equal(t, http.StatusNotFound, status)
 }
 
-// TestFakeLinkSignIn covers a sign-in with the short code the user enters at plex.tv/link,
-// which says how long it stays valid and is claimed as the long one is, held pending until the
-// test approves it.
+// TestFakeLinkSignIn covers a sign-in with the short code the user enters at plex.tv/link. The
+// code says how long it stays valid and is claimed as the long one is. It stays pending until
+// the test approves it.
 func TestFakeLinkSignIn(t *testing.T) {
 	t.Parallel()
 

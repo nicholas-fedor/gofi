@@ -11,9 +11,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 )
 
-// PKCE is one sign-in's proof key (RFC 7636) and its state: the verifier, which only gofi holds
-// until it trades the code, the S256 challenge the sign-in link carries, and the random state the
-// redirect must bring back, which keeps another site from finishing a sign-in gofi did not start.
+// PKCE is one sign-in's proof key (RFC 7636) and its state:
+//   - the verifier, which only gofi holds until it trades the code.
+//   - the S256 challenge the sign-in link carries.
+//   - the random state the redirect must bring back, which keeps another site from finishing a
+//     sign-in gofi did not start.
 type PKCE struct {
 	// Verifier is the code verifier: 52 characters of base32, 256 random bits.
 	Verifier secrets.Secret

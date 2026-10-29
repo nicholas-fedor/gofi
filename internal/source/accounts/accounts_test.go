@@ -45,10 +45,12 @@ func navidrome() *Account {
 	}
 }
 
-// TestAccountLifecycle covers adding a source with its credentials kept only in the secrets
-// store, finding and listing it with the server software recorded on add, reading its
-// credentials, removing everything, and the next source getting a new ID rather than the
-// removed one's.
+// TestAccountLifecycle covers a source from add to removal:
+//   - adding it keeps its credentials only in the secrets store.
+//   - finding and listing it show the server software recorded on add.
+//   - its credentials read back.
+//   - removing it removes everything.
+//   - the next source gets a new ID rather than the removed one's.
 func TestAccountLifecycle(t *testing.T) {
 	t.Parallel()
 
@@ -91,8 +93,8 @@ func TestAccountLifecycle(t *testing.T) {
 	assert.Greater(t, again.ID, added.ID, "a removed source's ID is never given out again")
 }
 
-// TestAddRefusals covers a duplicate name, a bad name, an address holding a password, and a
-// secrets store that is down, which leaves no source behind.
+// TestAddRefusals covers a duplicate name, a bad name and an address holding a password. It also
+// covers a secrets store that is down, which leaves no source behind.
 func TestAddRefusals(t *testing.T) {
 	t.Parallel()
 
@@ -133,10 +135,10 @@ func TestAddRefusals(t *testing.T) {
 	require.ErrorIs(t, err, ErrNoAccount, "a source is never left without its credentials")
 }
 
-// TestNamesIgnoreCase covers source names that differ only in case: Add refuses a second one,
-// as for gofi source add youtube beside a youtube source, and Find matches a name in any case.
-// A database that holds two such names, which Add never writes, finds each in its own case, and
-// the one added first for any other case.
+// TestNamesIgnoreCase covers source names that differ only in case. Add refuses a second one, as
+// for gofi source add youtube beside a youtube source. Find matches a name in any case. Add never
+// writes two such names. A database that holds them anyway finds each in its own case, and the
+// one added first for any other case.
 func TestNamesIgnoreCase(t *testing.T) {
 	t.Parallel()
 
@@ -174,8 +176,9 @@ func TestNamesIgnoreCase(t *testing.T) {
 	}
 }
 
-// TestSetInSearch covers a source added in search or out of it reading back that way, taking
-// it out of search and back in, which Find and List both see, and an ID no source has.
+// TestSetInSearch covers a source added in search or out of it reading back that way. It covers
+// taking the source out of search and back in, which Find and List both see. It also covers an
+// ID no source has.
 func TestSetInSearch(t *testing.T) {
 	t.Parallel()
 

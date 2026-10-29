@@ -14,8 +14,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/signin"
 )
 
-// TestFinishing covers the work after an approval outliving the wait's cancellation, bounded by
-// its own deadline, and ending once released.
+// TestFinishing covers the work after an approval. It outlives the wait's cancellation and is
+// bounded by its own deadline. It ends once released.
 func TestFinishing(t *testing.T) {
 	t.Parallel()
 

@@ -18,7 +18,7 @@ import (
 )
 
 // Source plays songs from one server. Each stream is read ahead on its own goroutine, so the
-// audio thread never waits on the network, and a song seeks by opening again partway through.
+// audio thread never waits on the network. A song seeks by opening again partway through.
 type Source struct {
 	// client calls the server.
 	client *Client

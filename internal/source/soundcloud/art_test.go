@@ -14,9 +14,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/soundcloud/soundcloudtest"
 )
 
-// TestArt covers artwork: a listed track's own, asked for at 500 pixels, a track without its
-// own artwork, which shows its uploader's avatar, a track and a playlist no listing named, which
-// are looked up first, and Likes, which has none.
+// TestArt covers artwork:
+//   - a listed track's own, asked for at 500 pixels.
+//   - a track without its own artwork, which shows its uploader's avatar.
+//   - a track and a playlist no listing named, which are looked up first.
+//   - Likes, which has none.
 func TestArt(t *testing.T) {
 	t.Parallel()
 

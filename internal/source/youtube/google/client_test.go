@@ -58,8 +58,8 @@ func TestRequestFailuresRedacted(t *testing.T) {
 	assert.NotContains(t, err.Error(), "pageToken")
 }
 
-// TestBadAnswers covers answers gofi cannot read, which never quote the answer, and an access
-// token the API refuses even when new, which needs signing in again.
+// TestBadAnswers covers answers gofi cannot read, which never quote the answer. It also covers
+// an access token the API refuses even when new, which needs signing in again.
 func TestBadAnswers(t *testing.T) {
 	t.Parallel()
 

@@ -66,7 +66,7 @@ var (
 	ErrUnknownFormat = errors.New("unsupported station format")
 	// ErrStation is returned when the station refuses the stream.
 	ErrStation = errors.New("the station refused the stream")
-	// ErrNoAnswer is returned for a station that does not answer within [answerHeaders].
+	// ErrNoAnswer is returned for a station that does not answer within 15 seconds.
 	ErrNoAnswer = errors.New("the station did not answer")
 )
 
@@ -89,7 +89,7 @@ func NewSource(client *http.Client) *Source {
 	}
 }
 
-// Open starts a station's stream, asking for ICY metadata, or follows its HLS playlist, and waits
+// Open starts a station's stream and asks for ICY metadata, or follows its HLS playlist. It waits
 // for its first audio. The stream redials when its connection drops. Its feed holds what the
 // station said about its stream, and the titles the station sends as it plays.
 //
@@ -116,8 +116,8 @@ func (s *Source) Open(ctx context.Context, ref string) (*media.Stream, error) {
 	return conn.stream, nil
 }
 
-// connect asks a station for its stream and starts reading it ahead, with its ICY metadata
-// stripped by a parser of its own, which starts at the connection's first metadata interval.
+// connect asks a station for its stream and starts reading it ahead. A parser of the
+// connection's own strips its ICY metadata, starting at the connection's first metadata interval.
 //
 // Parameters:
 //   - ctx: bounds the stream for as long as it plays.
@@ -206,9 +206,9 @@ func (s *Source) request(ctx context.Context, ref string) (*http.Response, error
 	return resp, nil
 }
 
-// sendWithin sends a station request and ends it unless the station answers within
-// [backoff.headers]. The body outlives the call, so only a late answer ends the request, and
-// closing the body ends it afterwards.
+// sendWithin sends a station request and ends it unless the station answers within the source's
+// wait for headers, 15 seconds. The body outlives the call, so only a late answer ends the
+// request. Closing the body ends it afterwards.
 //
 // Parameters:
 //   - ctx: bounds the stream for as long as it plays.

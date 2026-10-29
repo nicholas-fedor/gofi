@@ -13,14 +13,14 @@ import (
 // asks: the running gofi's [SearchPicker], or [Remote] through its socket. Nothing it takes or
 // returns holds a credential.
 type Picker interface {
-	// SetInSearch records whether a search of every source asks the source called name, or the
-	// music folders for local in any case, and returns what gofi calls it.
+	// SetInSearch records whether a search of every source asks the source called name. The name
+	// local in any case means the music folders. It returns what gofi calls the source.
 	SetInSearch(ctx context.Context, name string, on bool) (string, error)
 }
 
 // Remote puts the sources of the running gofi in search over its socket. Its failure is the
-// running gofi's, an [*ipc.Error] that is [ipc.CodeInvalidParams] for the caller's mistake, or
-// the connection's.
+// running gofi's or the connection's. The running gofi answers the caller's mistake with an
+// [*ipc.Error] that is [ipc.CodeInvalidParams].
 type Remote struct {
 	// Client is the connection to the running gofi.
 	Client *ipc.Client

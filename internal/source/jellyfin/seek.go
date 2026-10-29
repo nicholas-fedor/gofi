@@ -66,7 +66,7 @@ func (c *Client) FileRange(ctx context.Context, id string, first, last int64) (*
 }
 
 // StreamAt opens an item's audio transcoded to MP3 from offset, which the server starts there.
-// The server sends a file in a format the request accepts as it is, from its start, so only
+// The server sends a file in a format the request accepts as it is, from its start. So only
 // items in another format than MP3 start partway through.
 //
 // Parameters:

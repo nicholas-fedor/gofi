@@ -62,9 +62,9 @@ func newWalker(
 	}
 }
 
-// queue sends a regular file to the workers when it changed since the last scan, to be read
-// whole, or when it is unchanged but its header or its loudness tags were never read, to read
-// only those. A file that cannot be found is an error of the walk, which goes on.
+// queue sends a regular file to the workers to be read whole when it changed since the last
+// scan. It sends an unchanged file whose header or loudness tags were never read, to read only
+// those. A file that cannot be found is an error of the walk, which goes on.
 //
 // Parameters:
 //   - ctx: stops the walk while it waits for a worker.

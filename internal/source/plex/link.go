@@ -17,8 +17,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 )
 
-// Link is a plex.tv sign-in: the PIN waiting for the user to approve it, then the account
-// token it brings, which only the link holds until a server is added or the link is dropped.
+// Link is a plex.tv sign-in. It holds the PIN waiting for the user to approve it, then the
+// account token it brings. Only the link holds that token until a server is added or the link
+// is dropped.
 // It is safe for concurrent use.
 type Link struct {
 	// tv talks to plex.tv as the client the sign-in belongs to.
@@ -204,8 +205,8 @@ func (l *Link) Wait(ctx context.Context, poll time.Duration) error {
 	}
 }
 
-// reach finds the best address of a server of the approved account and returns the account to
-// keep for it, without its name, and its credential fields.
+// reach finds the best address of a server of the approved account. It returns the account to
+// keep for the server, without its name. It also returns the account's credential fields.
 //
 // Parameters:
 //   - ctx: bounds the checks.
@@ -286,9 +287,9 @@ func (l *Link) waitEnded(ctx context.Context) error {
 	return fmt.Errorf("finish Plex sign-in: %w", ctx.Err())
 }
 
-// Choices returns the servers to offer the user after a sign-in: the ones the account
-// owns, or every server when it owns none, since servers shared with the account list beside
-// its own.
+// Choices returns the servers to offer the user after a sign-in: the ones the account owns,
+// since servers shared with the account list beside its own. When the account owns none, it
+// offers every server.
 //
 // Parameters:
 //   - servers: the account's servers, from [Link.Servers].

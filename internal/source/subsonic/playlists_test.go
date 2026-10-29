@@ -12,8 +12,8 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestPlaylists covers getPlaylists being read whole, with the fields gofi lists, an empty
-// list, and an answer without the list.
+// TestPlaylists covers getPlaylists being read whole, with the fields gofi lists. It also covers
+// an empty list and an answer without the list.
 func TestPlaylists(t *testing.T) {
 	t.Parallel()
 
@@ -71,7 +71,8 @@ func TestPlaylists(t *testing.T) {
 }
 
 // TestPlaylist covers getPlaylist asking for the playlist by ID and returning its songs in
-// playlist order, a playlist the server does not have, and an answer without the playlist.
+// playlist order. It also covers a playlist the server does not have and an answer without the
+// playlist.
 func TestPlaylist(t *testing.T) {
 	t.Parallel()
 

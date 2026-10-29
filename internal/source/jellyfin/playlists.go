@@ -23,8 +23,8 @@ const (
 	entryPage = 500
 )
 
-// Playlists returns one page of the playlists the user may play, sorted by name, each with its
-// entry count and length. Playlists of videos list too, because the entry count covers every
+// Playlists returns one page of the playlists the user may play, sorted by name. Each comes with
+// its entry count and length. Playlists of videos list too, because the entry count covers every
 // kind of entry.
 //
 // Parameters:
@@ -53,8 +53,8 @@ func (c *Client) Playlists(ctx context.Context, userID string, offset, limit int
 }
 
 // PlaylistTracks returns a playlist's audio entries in playlist order, with their genres and
-// streams, in as many requests as the playlist's length takes. A playlist can hold videos too,
-// which are left out.
+// streams. It sends as many requests as the playlist's length takes. A playlist can hold videos
+// too, which are left out.
 //
 // Parameters:
 //   - ctx: bounds the calls.
@@ -63,8 +63,8 @@ func (c *Client) Playlists(ctx context.Context, userID string, offset, limit int
 //
 // Returns:
 //   - []Item: the audio entries.
-//   - error: [ErrNotFound] for an empty playlist ID, which sends no request, or for a playlist
-//     the server does not have, or the call failure.
+//   - error: [ErrNotFound] for a playlist the server does not have, or for an empty playlist
+//     ID without a request. Otherwise the call failure.
 func (c *Client) PlaylistTracks(ctx context.Context, userID, playlistID string) ([]Item, error) {
 	if playlistID == "" {
 		return nil, fmt.Errorf("playlist tracks: %w", ErrNotFound)

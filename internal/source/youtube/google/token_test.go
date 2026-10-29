@@ -25,8 +25,8 @@ func refreshOnly() *oauth.Token {
 	return &oauth.Token{Expires: time.Time{}, Access: secrets.Secret{}, Refresh: secrets.New(googletest.RefreshToken)}
 }
 
-// TestSessionRenews covers the access token: the first call renews it from the refresh token,
-// later calls reuse it, and calls that the API refuses together renew it once. The renewal ahead
+// TestSessionRenews covers the access token. The first call renews it from the refresh token,
+// and later calls reuse it. Calls that the API refuses together renew it once. The renewal ahead
 // of the token's expiry is the oauth package's.
 func TestSessionRenews(t *testing.T) {
 	t.Parallel()
@@ -57,8 +57,8 @@ func TestSessionRenews(t *testing.T) {
 }
 
 // TestSessionSignedOut covers a refresh token Google no longer accepts, such as one a client in
-// the Testing state got seven days ago, and an access token the API refuses even when new: both
-// need signing in again.
+// the Testing state got seven days ago. It also covers an access token the API refuses even when
+// new. Both need signing in again.
 func TestSessionSignedOut(t *testing.T) {
 	t.Parallel()
 
@@ -86,7 +86,7 @@ func TestSessionSignedOut(t *testing.T) {
 	require.ErrorIs(t, err, ErrSignedOut)
 }
 
-// TestRefreshKeepsToken covers a renewal: Google gives no refresh token with it, so the one
+// TestRefreshKeepsToken covers a renewal. Google gives no refresh token with it, so the one
 // held stays.
 func TestRefreshKeepsToken(t *testing.T) {
 	t.Parallel()

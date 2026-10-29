@@ -19,8 +19,8 @@ import (
 )
 
 // playReports returns a client of a server that records the path and query of each request
-// with the token in its header, refuses any other with 401, and answers rating key 404 as
-// missing.
+// with the token in its header. The server refuses any other request with 401 and answers
+// rating key 404 as missing.
 //
 // Parameters:
 //   - t: the test.
@@ -68,9 +68,9 @@ func playReports(t *testing.T) (*MediaServer, func() []string) {
 	}
 }
 
-// TestTimeline covers the timeline reports: playing and stopped, each naming the track and its
-// length with the position at the start, so the server counts no play of its own, and the token
-// only in a header.
+// TestTimeline covers the timeline reports, playing and stopped. Each names the track and its
+// length with the position at the start, so the server counts no play of its own. The token
+// goes only in a header.
 func TestTimeline(t *testing.T) {
 	t.Parallel()
 
@@ -85,8 +85,8 @@ func TestTimeline(t *testing.T) {
 	}, seen())
 }
 
-// TestScrobble covers marking a track played in the library, a track the server does not
-// have, and the refusals of a key that is not a rating key and of an expired token.
+// TestScrobble covers marking a track played in the library and a track the server does not
+// have. It also covers the refusals of a key that is not a rating key and of an expired token.
 func TestScrobble(t *testing.T) {
 	t.Parallel()
 

@@ -13,9 +13,12 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestReadProfiles covers reading a profiles.ini: the install's default first, then the one
-// marked Default=1, then the first, an absolute path, a Windows file with its byte order mark,
-// CRLF line ends and Profiles folder, a profile whose folder is gone, and a missing file.
+// TestReadProfiles covers reading a profiles.ini:
+//   - the install's default first, then the one marked Default=1, then the first.
+//   - an absolute path.
+//   - a Windows file with its byte order mark, CRLF line ends and Profiles folder.
+//   - a profile whose folder is gone.
+//   - a missing file.
 func TestReadProfiles(t *testing.T) {
 	t.Parallel()
 
@@ -74,9 +77,11 @@ func TestReadProfiles(t *testing.T) {
 	})
 }
 
-// TestChromiumProfiles covers listing a Chromium browser's profiles: from its Local State with
-// Default first, from the folders that hold Preferences when Local State is missing or names
-// none, Opera's folder alone, and a missing folder.
+// TestChromiumProfiles covers listing a Chromium browser's profiles:
+//   - from its Local State, with Default first.
+//   - from the folders that hold Preferences when Local State is missing or names none.
+//   - Opera's folder alone.
+//   - a missing folder.
 func TestChromiumProfiles(t *testing.T) {
 	t.Parallel()
 

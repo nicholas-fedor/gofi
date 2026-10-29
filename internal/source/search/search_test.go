@@ -15,10 +15,12 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
-// TestAsk covers Ask passing a source's matches through with how long it took, the source's own
-// error passing through with any matches dropped, a source that misses its timeout counting as
-// timed out even when it answers late, the default timeout standing in for none, and a blank
-// query or a limit below 1 asking nothing, all while the caller's context stays alive.
+// TestAsk covers Ask while the caller's context stays alive:
+//   - A source's matches pass through with how long it took.
+//   - The source's own error passes through with any matches dropped.
+//   - A source that misses its timeout counts as timed out, even when it answers late.
+//   - The default timeout stands in for none.
+//   - A blank query or a limit below 1 asks nothing.
 func TestAsk(t *testing.T) {
 	t.Parallel()
 
@@ -142,10 +144,13 @@ func TestAsk(t *testing.T) {
 	}
 }
 
-// TestAskCallerEnds covers Ask when the caller's context ends: a cancel during the search, with
-// or without a cause, reports the cancellation rather than a timeout, a context that is already
-// canceled asks nothing, a sooner deadline of the caller's own is not this source timing out, and
-// whichever of the timeout and the cancel comes first decides an answer that comes after both.
+// TestAskCallerEnds covers Ask when the caller's context ends:
+//   - A cancel during the search, with or without a cause, reports the cancellation rather than
+//     a timeout.
+//   - A context that is already canceled asks nothing.
+//   - A sooner deadline of the caller's own is not this source timing out.
+//   - Whichever of the timeout and the cancel comes first decides an answer that comes after
+//     both.
 func TestAskCallerEnds(t *testing.T) {
 	t.Parallel()
 

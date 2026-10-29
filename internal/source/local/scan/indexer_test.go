@@ -36,9 +36,9 @@ type meterReport struct {
 	running bool
 }
 
-// indexerFixture returns an indexer over a fresh database, which records what its hooks hear,
-// and a music folder in the test home holding the fixture tree, removed when the test ends. It
-// is called once per top-level test.
+// indexerFixture returns an indexer over a fresh database, which records what its hooks hear.
+// It also returns a music folder in the test home holding the fixture tree, removed when the test
+// ends. It is called once per top-level test.
 //
 // Parameters:
 //   - t: the test.
@@ -118,8 +118,8 @@ func TestIndexerCountFiles(t *testing.T) {
 }
 
 // TestIndexerKeepAndScan covers keeping the folders, which the setting stores expanded and
-// Folders reads back, and the first run's scan of them, which indexes their albums for the local files and which no hook
-// hears.
+// Folders reads back. It also covers the first run's scan of them, which indexes their albums
+// for the local files and which no hook hears.
 func TestIndexerKeepAndScan(t *testing.T) {
 	t.Parallel()
 
@@ -155,11 +155,13 @@ func TestIndexerKeepAndScan(t *testing.T) {
 	require.Error(t, err)
 }
 
-// TestIndexerScanLibrary covers the scan gofi local scan asks for: its progress counted
-// against the files the count found, which Progress hears from 0 to 100 percent before Scanned
-// hears the scan changed the index, a second scan that finds nothing new, a scan refused while
-// one runs, which nothing hears, the first run's scan refused alike, and no music folders to
-// scan when none are set and the OS music folder is not there.
+// TestIndexerScanLibrary covers the scan gofi local scan asks for:
+//   - its progress counted against the files the count found. Progress hears it from 0 to 100
+//     percent before Scanned hears the scan changed the index.
+//   - a second scan that finds nothing new.
+//   - a scan refused while one runs, which nothing hears.
+//   - the first run's scan refused alike.
+//   - no music folders to scan when none are set and the OS music folder is not there.
 func TestIndexerScanLibrary(t *testing.T) {
 	t.Parallel()
 
@@ -211,8 +213,8 @@ func TestIndexerScanLibrary(t *testing.T) {
 	require.ErrorIs(t, err, ErrNoFolders, "the test's OS music folder is not there")
 }
 
-// TestIndexerQuiet covers an indexer with no hooks and no logger, as gofi local scan builds
-// it without a running gofi, which scans all the same.
+// TestIndexerQuiet covers an indexer with no hooks and no logger, as gofi local scan builds it
+// without a running gofi. It scans all the same.
 func TestIndexerQuiet(t *testing.T) {
 	t.Parallel()
 
@@ -228,8 +230,9 @@ func TestIndexerQuiet(t *testing.T) {
 	assert.Empty(t, missing)
 }
 
-// TestMusicRoots covers the folders a scan covers: the ones the settings hold, no folders when
-// they hold none and the OS music folder is not there, and settings that cannot be read.
+// TestMusicRoots covers the folders a scan covers: the ones the settings hold, and no folders
+// when they hold none and the OS music folder is not there. It also covers settings that cannot
+// be read.
 func TestMusicRoots(t *testing.T) {
 	t.Parallel()
 

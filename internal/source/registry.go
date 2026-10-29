@@ -15,10 +15,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
-// Registry holds the sources gofi lists, each with the player that plays it, and the players
-// of the sources no list shows, such as the stations, all by the source's key. It is safe for
+// Registry holds the sources gofi lists by key, each with the player that plays it. It also
+// holds the players of the sources no list shows, such as the stations, by key. It is safe for
 // concurrent use, so a source the user adds while gofi runs joins it beside the controller's
-// opens, and what follows it, such as the TUI, hears of each change.
+// opens. What follows the registry, such as the TUI, hears of each change.
 type Registry struct {
 	// players holds the players by key.
 	players map[string]Player
@@ -51,8 +51,8 @@ func (r *Registry) All() []Connection {
 	return slices.SortedFunc(maps.Values(r.listed), Compare)
 }
 
-// Links reads what links name through the first listed source, in the order of [Registry.All],
-// that reads links and could be built, so a source signed in again or removed hands the links to
+// Links reads what links name through the first listed source that reads links and could be
+// built, in the order of [Registry.All]. A source signed in again or removed hands the links to
 // the one in its place.
 //
 // Parameters:
@@ -63,7 +63,7 @@ func (r *Registry) All() []Connection {
 //   - []media.Track: the tracks the links name, in order.
 //   - int: the index of the one to play first, as the first link names it.
 //   - error: [ErrNoLinks] while no source reads links, or the failure of the first link that
-//     cannot be read, which names its place.
+//     cannot be read. That failure names the link's place.
 func (r *Registry) Links(ctx context.Context, links []string) ([]media.Track, int, error) {
 	reader := r.linker()
 	if reader == nil {
@@ -111,7 +111,7 @@ func (r *Registry) Lookup(key string) (Player, error) {
 	return player, nil
 }
 
-// Put lists a source in place of any with its key. Its player plays the source's items, and a
+// Put lists a source in place of any with its key. Its player plays the source's items. A
 // source that could not be built, whose Err is set, plays nothing.
 //
 // Parameters:

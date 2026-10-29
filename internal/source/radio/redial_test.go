@@ -34,7 +34,7 @@ const testStation = "http://station.example/live"
 var errRefused = errors.New("connection refused")
 
 // scriptedTransport answers each request with what answer gives for its number, without a
-// network, and records when each came, so redials can run in a synctest bubble.
+// network. It records when each request came, so redials can run in a synctest bubble.
 type scriptedTransport struct {
 	// start is when the drop happened.
 	start time.Time
@@ -46,8 +46,8 @@ type scriptedTransport struct {
 	mu sync.Mutex
 }
 
-// flakyStation is a station whose first listener hears a while and is cut off mid-frame, whose
-// second is refused, and whose later listeners hear it with another metadata interval and
+// flakyStation is a station whose first listener hears a while and is cut off mid-frame. Its
+// second listener is refused. Its later listeners hear it with another metadata interval and
 // another title.
 type flakyStation struct {
 	// conns counts the connections.
@@ -134,8 +134,8 @@ func scripted(transport *scriptedTransport) *Source {
 	return NewSource(&http.Client{Transport: transport})
 }
 
-// TestRedialBackoff covers the waits between redials of a station that stays down: 1, 2, 4, 8
-// and 16 seconds, then 30 seconds at most, until two minutes have passed since the drop, when
+// TestRedialBackoff covers the waits between redials of a station that stays down. They are 1,
+// 2, 4, 8 and 16 seconds, then 30 seconds at most. Once two minutes have passed since the drop,
 // the redials give up with the last failure.
 func TestRedialBackoff(t *testing.T) {
 	t.Parallel()
@@ -160,8 +160,8 @@ func TestRedialBackoff(t *testing.T) {
 	})
 }
 
-// TestRedialRecovers covers a station that answers again after two refusals: the third redial,
-// three seconds after the drop, returns its audio.
+// TestRedialRecovers covers a station that answers again after two refusals. The third redial
+// comes three seconds after the drop and returns its audio.
 func TestRedialRecovers(t *testing.T) {
 	t.Parallel()
 
@@ -188,7 +188,7 @@ func TestRedialRecovers(t *testing.T) {
 	})
 }
 
-// TestRedialNeedsAudio covers a station that answers but sends no audio, at once or ever: such
+// TestRedialNeedsAudio covers a station that answers but sends no audio, at once or ever. Such
 // a connection does not count, and the redials go on until they give up.
 func TestRedialNeedsAudio(t *testing.T) {
 	t.Parallel()
@@ -224,7 +224,7 @@ func TestRedialNeedsAudio(t *testing.T) {
 	}
 }
 
-// TestRedialCanceled covers the stream closing while its station redials: the redials stop at
+// TestRedialCanceled covers the stream closing while its station redials. The redials stop at
 // once with ctx's error rather than giving up later.
 func TestRedialCanceled(t *testing.T) {
 	t.Parallel()
@@ -244,10 +244,10 @@ func TestRedialCanceled(t *testing.T) {
 	})
 }
 
-// TestStationDropsAndRecovers covers a station whose connection drops mid-frame, then refuses,
-// then answers again: the stream plays on without ending, with silence while it reconnects,
-// reports reconnecting until it does, and the new connection's metadata, at another interval,
-// gives its title.
+// TestStationDropsAndRecovers covers a station whose connection drops mid-frame. The station
+// then refuses before it answers again. The stream plays on without ending, with silence while
+// it reconnects. It reports reconnecting until it does. The new connection's metadata, at
+// another interval, gives its title.
 func TestStationDropsAndRecovers(t *testing.T) {
 	t.Parallel()
 

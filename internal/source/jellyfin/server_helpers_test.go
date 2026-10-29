@@ -32,8 +32,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
-// fakeCatalog is what a fake Jellyfin server holds for its one user: albums numbered from
-// 0, the newest first, two to an album artist and two tracks to an album.
+// fakeCatalog is what a fake Jellyfin server holds for its one user. Its albums are numbered
+// from 0, the newest first. Each album artist has two albums, and each album has two tracks.
 type fakeCatalog struct {
 	// albums is how many albums the user has.
 	albums int
@@ -56,7 +56,7 @@ var (
 	// 24-bit FLAC at 96 kHz and 2,304 kbps.
 	fakeFormat = media.Format{Codec: "FLAC", BitDepth: 24, SampleRate: 96000, Bitrate: 2304}
 	// fakeGain is the gain data of every track on the fake server: its own normalization
-	// gain and its album's, without peaks, which the server does not send.
+	// gain and its album's. It holds no peaks, which the server does not send.
 	fakeGain = media.Gain{TrackGain: -7.1, AlbumGain: -6.5, TrackGainKnown: true, AlbumGainKnown: true}
 )
 
@@ -69,7 +69,7 @@ var (
 //   - token: the access token to connect with.
 //
 // Returns:
-//   - *server: the connected server, keyed [serverKey].
+//   - *server: the connected server, keyed jellyfin:7.
 //   - *counter: the requests sent.
 func connected(t *testing.T, catalog fakeCatalog, token string) (*server, *counter) {
 	t.Helper()
@@ -89,8 +89,8 @@ func connected(t *testing.T, catalog fakeCatalog, token string) (*server, *count
 	return server, count
 }
 
-// jellyfinFixture opens a database and adds one Jellyfin source for the server at url, signed
-// in as [serverUserID] with token, as gofi source add jellyfin would.
+// jellyfinFixture opens a database and adds one Jellyfin source for the server at url, as gofi
+// source add jellyfin would. The source is signed in as user-1 with token.
 //
 // Parameters:
 //   - t: the test.
@@ -175,10 +175,16 @@ func (c fakeCatalog) serve(w http.ResponseWriter, r *http.Request) {
 }
 
 // albumPage answers one page of the user's albums, or one album artist's, in the order the
-// request's SortBy and SortOrder name: added, which is the order of the albums' numbers, by
-// name, by album artist and name, by year and name, by play count, most first, and name, or a
-// new random order on every call. Names compare as bytes, so Album 10 sorts before Album 2. An
-// album's play count is its number modulo 3. It answers 400 for any other order.
+// request's SortBy and SortOrder name. The orders are:
+//   - added, which is the order of the albums' numbers.
+//   - by name.
+//   - by album artist and name.
+//   - by year and name.
+//   - by play count, most first, and name.
+//   - a new random order on every call.
+//
+// Names compare as bytes, so Album 10 sorts before Album 2. An album's play count is its number
+// modulo 3. It answers 400 for any other order.
 //
 // Parameters:
 //   - w: the response.
@@ -280,8 +286,8 @@ func (c fakeCatalog) matches(query url.Values, items []Item) []Item {
 	return found
 }
 
-// page answers one page of a listing, with the listing's total, or 400 for a request without a
-// page that counts its total or with a sort other than the listing's.
+// page answers one page of a listing with the listing's total. It answers 400 for a request
+// without a page that counts its total or with a sort other than the listing's.
 //
 // Parameters:
 //   - w: the response.
@@ -500,8 +506,8 @@ func countingClient() (*http.Client, *counter) {
 	return client, count
 }
 
-// primaryImage answers an album's primary image when the request asks for at most [source.ArtSize] pixels a
-// side, and 404 for an item the user does not have.
+// primaryImage answers an album's primary image when the request asks for at most
+// [source.ArtSize] pixels a side, and 404 for an item the user does not have.
 //
 // Parameters:
 //   - w: the response.
@@ -521,8 +527,9 @@ func (c fakeCatalog) primaryImage(w http.ResponseWriter, r *http.Request) {
 	_, _ = w.Write(fakeCover(id))
 }
 
-// playReport answers a progress or stop report that names a track and its position, as
-// Jellyfin needs for a stop to count no play, or 400 for one that does not.
+// playReport answers a progress or stop report that names a track and its position. Jellyfin
+// needs the position for a stop to count no play. It answers 400 for a report that names no
+// track or no position.
 //
 // Parameters:
 //   - w: the response.

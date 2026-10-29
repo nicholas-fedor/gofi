@@ -14,8 +14,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
-// TestArt covers a podcast's cover art: the image its feed names, with its media type, and no
-// art for a ref that names no podcast with art.
+// TestArt covers a podcast's cover art. The image its feed names arrives with its media type. A
+// ref that names no podcast with art has no art.
 func TestArt(t *testing.T) {
 	t.Parallel()
 
@@ -42,7 +42,7 @@ func TestArt(t *testing.T) {
 	require.Error(t, err)
 }
 
-// TestArtPrivate covers a private feed's cover art, whose address its row does not keep: the
+// TestArtPrivate covers a private feed's cover art, whose address its row does not keep. The
 // source's library finds it in a fresh fetch of the feed.
 func TestArtPrivate(t *testing.T) {
 	t.Parallel()

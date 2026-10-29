@@ -10,7 +10,7 @@ import (
 )
 
 // Level is one value of the server's loudness analysis of a track, such as its gain in dB or its
-// peak, which the server sends as a number or as a numeric string.
+// peak. The server sends it as a number or as a numeric string.
 type Level struct {
 	// Value is the value, or 0 when the server did not send one.
 	Value float64

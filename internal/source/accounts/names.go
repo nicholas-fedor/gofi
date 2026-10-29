@@ -13,7 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
-// Names gofi keeps for its own sources, so no account may take them, in any case. The source
+// Names gofi keeps for its own sources, so no account may take them in any case. The source
 // commands address those sources by their keys.
 const (
 	// LocalName is the name the source commands give the local music folders.
@@ -50,9 +50,9 @@ func CheckName(name string) error {
 	return nil
 }
 
-// DisplayName returns what the sidebar calls the account's source: the label of its kind, such as
-// YouTube, for a source named after its kind in any case, as gofi source add youtube names it,
-// and otherwise the name the user chose.
+// DisplayName returns what the sidebar calls the account's source. A source named after its kind
+// in any case, as gofi source add youtube names it, shows the label of its kind, such as YouTube.
+// Any other source shows the name the user chose.
 //
 // Returns:
 //   - string: the display name.

@@ -33,8 +33,8 @@ func searchRules(t *testing.T, playlists ytdlptest.Rule) []ytdlptest.Rule {
 	return []ytdlptest.Rule{playlists, {Match: "ytsearch", Cat: fixturePath(t, "search.json")}}
 }
 
-// TestSearch covers a search: the videos come from ytsearch as tracks and the playlists from
-// the search page's playlist filter, both asked at once, with the query after "--".
+// TestSearch covers a search. The videos come from ytsearch as tracks and the playlists from
+// the search page's playlist filter. Both are asked at once, with the query after "--".
 func TestSearch(t *testing.T) {
 	t.Parallel()
 
@@ -85,8 +85,8 @@ func TestSearchPlaylistsFail(t *testing.T) {
 	}
 }
 
-// TestSearchLimits covers a blank query, which asks nothing, a limit past 50, which asks for 50,
-// and a video search that fails.
+// TestSearchLimits covers a blank query, which asks nothing, and a limit past 50, which asks for
+// 50. It also covers a video search that fails.
 func TestSearchLimits(t *testing.T) {
 	t.Parallel()
 
@@ -119,8 +119,10 @@ func TestSearchLimits(t *testing.T) {
 	assert.True(t, strings.HasPrefix(err.Error(), "search: yt-dlp: "))
 }
 
-// TestLink covers pasting links: a YouTube Music song reads its metadata from the music host,
-// a playlist lists its videos, and a video in a mix starts the mix at that video.
+// TestLink covers pasting links:
+//   - a YouTube Music song reads its metadata from the music host.
+//   - a playlist lists its videos.
+//   - a video in a mix starts the mix at that video.
 func TestLink(t *testing.T) {
 	t.Parallel()
 
@@ -177,9 +179,12 @@ func TestLinkFails(t *testing.T) {
 	require.Error(t, err)
 }
 
-// TestSearchKind covers a search for one kind alone, as a find asks: playlists run the playlist
-// search alone, tracks the video search alone, every kind runs both, and artists and albums,
-// which YouTube's search does not find, and an empty query run nothing.
+// TestSearchKind covers a search for one kind alone, as a find asks:
+//   - playlists run the playlist search alone.
+//   - tracks run the video search alone.
+//   - every kind runs both.
+//   - artists and albums, which YouTube's search does not find, run nothing, and nor does an
+//     empty query.
 func TestSearchKind(t *testing.T) {
 	t.Parallel()
 
@@ -232,7 +237,7 @@ func TestSearchKind(t *testing.T) {
 	}
 }
 
-// TestSearchKindFails covers a search for one kind whose run fails: the failure comes back, so
+// TestSearchKindFails covers a search for one kind whose run fails. The failure comes back, so
 // a find shows it rather than no matches.
 func TestSearchKindFails(t *testing.T) {
 	t.Parallel()

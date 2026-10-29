@@ -18,7 +18,7 @@ const (
 	MethodNone = "none"
 	// MethodCookies reaches YouTube through the session of the browser [FieldBrowser] names.
 	MethodCookies = "cookies"
-	// MethodGoogle signs in to a Google account through the device flow, with the OAuth client
+	// MethodGoogle signs in to a Google account through the device flow. It uses the OAuth client
 	// [FieldClientID] and [FieldClientSecret] give, or the one a source signed in to again keeps.
 	MethodGoogle = "google"
 	// FieldBrowser is the browser yt-dlp reads cookies from, or "" for none. An edit or a
@@ -43,8 +43,8 @@ func GoogleFields() []string {
 	return []string{FieldClientID, FieldClientSecret, FieldRefreshToken}
 }
 
-// CookiesInputs returns the inputs of a sign-in or an edit that reads cookies from the browser
-// and profile cookies names, or reads none, with no credentials yet.
+// CookiesInputs returns the inputs of a sign-in or an edit, with no credentials yet. The inputs
+// read cookies from the browser and profile cookies names, or read none.
 //
 // Parameters:
 //   - cookies: the browser and profile, or nil for none.

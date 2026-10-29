@@ -19,8 +19,8 @@ func TestFilePart(t *testing.T) {
 }
 
 // TestWithStreams covers adding the audio stream to every file of a copy of a track's
-// encodings, which keep their codec and bitrate, with a gain of the track's own, leaving the
-// encodings themselves without streams, and a track without encodings.
+// encodings. The copy keeps their codec and bitrate and gets a gain of the track's own. The
+// encodings themselves stay without streams. It also covers a track without encodings.
 func TestWithStreams(t *testing.T) {
 	t.Parallel()
 

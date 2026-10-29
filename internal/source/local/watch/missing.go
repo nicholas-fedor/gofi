@@ -10,8 +10,8 @@ import (
 )
 
 // found reports whether a missing music folder holds files again, as when its share is mounted
-// at last, and then takes it as a new folder: the type of its file system is read afresh, so it
-// is watched when it is local and checked on a timer when it is a network share.
+// at last. Then it takes the folder as a new one. The type of its file system is read afresh, so
+// it is watched when it is local and checked on a timer when it is a network share.
 //
 // Parameters:
 //   - ctx: stops the walk of a folder watched again.
@@ -32,10 +32,10 @@ func (l *loop) found(ctx context.Context, root string) bool {
 	return true
 }
 
-// lose takes in a music folder that is missing: one that went away while watched, or one a scan
-// found missing, such as a share that is not mounted, whose empty mount point a watch would
-// watch for good. Its watches are dropped and it is checked on a timer, where each check looks
-// for files in it before it rescans it. Its tracks are kept, since the scan finds it missing.
+// lose takes in a music folder that is missing. It went away while watched, or a scan found it
+// missing. A share that is not mounted is such a folder, and a watch would watch its empty mount
+// point for good. Its watches are dropped and it is checked on a timer. Each check looks for
+// files in it before it rescans it. Its tracks are kept, since the scan finds it missing.
 //
 // Parameters:
 //   - root: the music folder.

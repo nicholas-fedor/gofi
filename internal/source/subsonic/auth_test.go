@@ -13,8 +13,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 )
 
-// TestTokenAuth covers each login getting a fresh salt, the token never being the password, and
-// the token parameters going on requests.
+// TestTokenAuth covers each login getting a fresh salt and the token never being the password.
+// It also covers the token parameters going on requests.
 func TestTokenAuth(t *testing.T) {
 	t.Parallel()
 

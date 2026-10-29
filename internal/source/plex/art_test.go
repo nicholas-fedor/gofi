@@ -14,8 +14,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/plex/plextest"
 )
 
-// TestThumb covers downloading an album's thumbnail from the fake server, which refuses a token
-// in the URL and a request that does not accept images, and answers 404 for a track.
+// TestThumb covers downloading an album's thumbnail from the fake server. The server refuses a
+// token in the URL and a request that does not accept images. It answers 404 for a track.
 func TestThumb(t *testing.T) {
 	t.Parallel()
 
@@ -30,8 +30,8 @@ func TestThumb(t *testing.T) {
 	require.ErrorIs(t, err, ErrNotFound)
 }
 
-// TestThumbFailures covers a key that is not a Plex key, which sends no request, a refused
-// token, and a server that answers with a document in place of the image.
+// TestThumbFailures covers a key that is not a Plex key, which sends no request. It also covers
+// a refused token and a server that answers with a document in place of the image.
 func TestThumbFailures(t *testing.T) {
 	t.Parallel()
 
@@ -62,8 +62,8 @@ func TestImage(t *testing.T) {
 	require.ErrorIs(t, err, ErrNotFound)
 }
 
-// TestImageSegments covers the server paths Image accepts, and the ones it refuses before any
-// request, so a path from a listing cannot reach anything else on the server.
+// TestImageSegments covers the server paths Image accepts and the ones it refuses before any
+// request. So a path from a listing cannot reach anything else on the server.
 func TestImageSegments(t *testing.T) {
 	t.Parallel()
 

@@ -14,9 +14,12 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/signin"
 )
 
-// TestManagerApply covers an edit that records the kind's part and renames the account, an edit
-// that keeps the name, and the refusals that change nothing: a name another source has, a name
-// gofi keeps, a failing update and a key no source has.
+// TestManagerApply covers an edit that records the kind's part and renames the account. It
+// covers an edit that keeps the name. It also covers the refusals, which change nothing:
+//   - a name another source has.
+//   - a name gofi keeps.
+//   - a failing update.
+//   - a key no source has.
 func TestManagerApply(t *testing.T) {
 	t.Parallel()
 
@@ -58,9 +61,9 @@ func TestManagerApply(t *testing.T) {
 	assert.Equal(t, "Home", acct.Name, "a failed edit renames nothing")
 }
 
-// TestManagerRebuild covers an edit that builds the server again, which plays under its key, one
-// that only renames it, which keeps the credentials, and the refusals: a bad name, and no
-// secrets store.
+// TestManagerRebuild covers an edit that builds the server again, which plays under its key. It
+// covers an edit that only renames the server, which keeps the credentials. It also covers the
+// refusals of a bad name and of no secrets store.
 func TestManagerRebuild(t *testing.T) {
 	t.Parallel()
 
@@ -89,7 +92,7 @@ func TestManagerRebuild(t *testing.T) {
 }
 
 // TestManagerRename covers renaming a source without the secrets store or a new server, as the
-// SoundCloud rename does, and a name another source has.
+// SoundCloud rename does. It also covers a name another source has.
 func TestManagerRename(t *testing.T) {
 	t.Parallel()
 
@@ -118,8 +121,10 @@ func TestManagerRename(t *testing.T) {
 }
 
 // TestManagerSignInAgain covers storing what a sign-in again found for a server, which keeps its
-// ID and builds it again, and the refusals: a failed sign-in, a key no server has, and no
-// secrets store.
+// ID and builds it again. It also covers the refusals:
+//   - a failed sign-in.
+//   - a key no server has.
+//   - no secrets store.
 func TestManagerSignInAgain(t *testing.T) {
 	t.Parallel()
 

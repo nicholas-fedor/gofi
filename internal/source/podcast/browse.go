@@ -92,8 +92,8 @@ func (s *Source) AlbumTracks(ctx context.Context, album string) ([]media.Track, 
 	return tracks, nil
 }
 
-// Search returns up to limit podcasts whose title or author holds every word of query, as
-// albums, and up to limit episodes whose title does, as tracks, newest first. The database
+// Search returns up to limit podcasts whose title or author holds every word of query as albums.
+// It also returns up to limit episodes whose title does as tracks, newest first. The database
 // answers, so a search never reaches a host.
 //
 // Parameters:

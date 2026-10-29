@@ -12,7 +12,7 @@ import (
 )
 
 // TestLevelUnmarshal covers decoding the loudness values of an audio stream: numbers, numeric
-// strings, null, text that is not a number, and a value the server leaves out, none of which
+// strings, null, text that is not a number, and a value the server leaves out. None of them
 // fails the stream.
 func TestLevelUnmarshal(t *testing.T) {
 	t.Parallel()

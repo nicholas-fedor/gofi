@@ -50,9 +50,11 @@ func approve(t *testing.T, fake *soundcloudtest.Fake, link string) *url.URL {
 	return location
 }
 
-// TestSignIn covers the whole sign-in against the fake: the link carries the app, the redirect
-// address, the S256 challenge and the state and no secret, the address the browser ends on gives
-// the code, and the code trades once, with the verifier, for an access token and a refresh token.
+// TestSignIn covers the whole sign-in against the fake:
+//   - the link carries the app, the redirect address, the S256 challenge and the state, and no
+//     secret.
+//   - the address the browser ends on gives the code.
+//   - the code trades once, with the verifier, for an access token and a refresh token.
 func TestSignIn(t *testing.T) {
 	t.Parallel()
 
@@ -121,9 +123,11 @@ func TestRefreshShapes(t *testing.T) {
 	}
 }
 
-// TestPostFailures covers the token endpoint's answers gofi cannot use: HTTP 429, an answer
-// without an access token, a sign-in without a refresh token, and an endpoint that cannot be
-// reached, whose error leaves out the query.
+// TestPostFailures covers the token endpoint's answers gofi cannot use:
+//   - HTTP 429.
+//   - an answer without an access token.
+//   - a sign-in without a refresh token.
+//   - an endpoint that cannot be reached, whose error leaves out the query.
 func TestPostFailures(t *testing.T) {
 	t.Parallel()
 

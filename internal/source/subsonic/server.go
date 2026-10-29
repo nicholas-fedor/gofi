@@ -25,8 +25,8 @@ type server struct {
 	// openSubsonic records whether the last successful ping reported the OpenSubsonic
 	// extensions, or holds nil before any ping succeeded.
 	openSubsonic atomic.Pointer[bool]
-	// covers maps the ID of each listed playlist to the cover art ID the listing gave it, when
-	// the two differ, so [server.Art] fetches a playlist's cover by its Ref.
+	// covers maps the ID of each listed playlist to the cover art ID the listing gave it when the
+	// two differ. [server.Art] then fetches a playlist's cover by its Ref.
 	covers map[string]string
 	// key is the source key the server's artists, albums, playlists and tracks carry.
 	key string
@@ -76,7 +76,7 @@ func newServer(
 	}, nil
 }
 
-// AlbumTracks returns an album's songs, in the server's order, which is by disc and then by
+// AlbumTracks returns an album's songs in the server's order, which is by disc and then by
 // track. Each track's Ref is its song ID.
 //
 // Parameters:
@@ -216,8 +216,8 @@ func (s *server) ping(ctx context.Context) (Software, error) {
 	return server, nil
 }
 
-// searchCounts finds the artists, albums and songs that match query, through one search3 call
-// that asks for up to the given count of each, where 0 asks for none.
+// searchCounts finds the artists, albums and songs that match query through one search3 call.
+// The call asks for up to the given count of each, where 0 asks for none.
 //
 // Parameters:
 //   - ctx: bounds the call, within the API timeout.

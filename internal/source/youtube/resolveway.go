@@ -16,13 +16,13 @@ import (
 const botPause = 10 * time.Minute
 
 // resolvePlay resolves a video's format for playback. A source that reads browser cookies
-// resolves without them first, since yt-dlp then reads no cookies and asks YouTube less, and
-// again with them only when YouTube refuses in a way the account fixes: an age-restricted,
-// members-only or private video, any other sign-in it asks for, or a check that the viewer is
-// not a bot. A video the cookies resolved after such a refusal resolves with them from then on,
-// for the session, and every video does for [botPause] after the bot check. A video YouTube
-// reports removed, private or blocked is marked unavailable, and one that asks to sign in, or
-// whose run was cut short, is not.
+// resolves without them first, since yt-dlp then reads no cookies and asks YouTube less. It
+// resolves again with them only when YouTube refuses in a way the account fixes. Those refusals
+// are an age-restricted, members-only or private video, any other sign-in YouTube asks for, and
+// a check that the viewer is not a bot. A video the cookies resolved after such a refusal
+// resolves with them from then on, for the session. After the bot check, every video does for
+// ten minutes. A video YouTube reports removed, private or blocked is marked unavailable. One
+// that asks to sign in, or whose run was cut short, is not.
 //
 // Parameters:
 //   - ctx: bounds the runs.
@@ -101,7 +101,7 @@ func (s *Source) resolveWay(ctx context.Context, ref, selector string) (*resolve
 }
 
 // botChecked records that YouTube's bot check refused a resolve without cookies, so every video
-// resolves with them for [botPause].
+// resolves with them for ten minutes.
 func (c *resolveCache) botChecked() {
 	c.mu.Lock()
 	defer c.mu.Unlock()

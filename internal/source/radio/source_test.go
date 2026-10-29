@@ -173,8 +173,8 @@ func TestOpenRefusals(t *testing.T) {
 }
 
 // TestOpenReportsStream covers what a station's response says about its stream reaching the
-// stream's feed as it opens, both from a station that sends every header and from one that sends
-// only its media type, with the audio arriving intact either way.
+// stream's feed as it opens. It covers a station that sends every header and one that sends only
+// its media type. The audio arrives intact either way.
 func TestOpenReportsStream(t *testing.T) {
 	t.Parallel()
 
@@ -226,10 +226,11 @@ func TestOpenReportsStream(t *testing.T) {
 	}
 }
 
-// TestOpenWaitsForAnswer covers the first connection to a station: one that never answers with
-// its headers fails with ErrNoAnswer once the wait for headers ends, one that answers but sends
-// no audio fails within the wait for its first audio, and a station that answers in time keeps
-// playing well past both waits.
+// TestOpenWaitsForAnswer covers the first connection to a station:
+//   - one that never answers with its headers fails with ErrNoAnswer once the wait for headers
+//     ends.
+//   - one that answers but sends no audio fails within the wait for its first audio.
+//   - a station that answers in time keeps playing well past both waits.
 func TestOpenWaitsForAnswer(t *testing.T) {
 	t.Parallel()
 

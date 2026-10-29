@@ -21,9 +21,9 @@ const (
 )
 
 // downloadInfo builds the info dictionary yt-dlp's --load-info-json reads for a download that
-// skips extracting the video again: the video's own details, with the chosen format as its only
-// one. The format's headers are the ones gofi requests the media with, so no Cookie header and
-// no cookies pass back to yt-dlp, which reads the browser's cookies itself.
+// skips extracting the video again. It holds the video's own details, with the chosen format as
+// its only one. The format's headers are the ones gofi requests the media with, so no Cookie
+// header and no cookies pass back to yt-dlp. yt-dlp reads the browser's cookies itself.
 //
 // Parameters:
 //   - found: what the resolve printed.

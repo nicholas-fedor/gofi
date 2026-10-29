@@ -39,9 +39,11 @@ func TestLeadingNumber(t *testing.T) {
 	}
 }
 
-// TestProbe covers reading a file's format for the scanner: a header it recognizes, a file that
-// is not audio, which has no format and is no error, and the failures that are errors because
-// the file may read on a later scan: a canceled scan and a read failure.
+// TestProbe covers reading a file's format for the scanner:
+//   - a header it recognizes.
+//   - a file that is not audio, which has no format and is no error.
+//   - the failures that are errors because the file may read on a later scan: a canceled scan
+//     and a read failure.
 func TestProbe(t *testing.T) {
 	t.Parallel()
 
@@ -112,10 +114,11 @@ func TestReadFailures(t *testing.T) {
 	require.ErrorIs(t, err, os.ErrClosed)
 }
 
-// TestHeaderLength covers the lengths a stream header gives: a FLAC and an MP3 header that count
-// their samples, a stream too long for nanoseconds in one product, and no length from a header
-// without a count, without a rate, of another codec than the file's name says, or of a codec
-// whose header is not trusted for it.
+// TestHeaderLength covers the lengths a stream header gives:
+//   - a FLAC and an MP3 header that count their samples.
+//   - a stream too long for nanoseconds in one product.
+//   - no length from a header without a count, without a rate, of another codec than the file's
+//     name says, or of a codec whose header is not trusted for it.
 func TestHeaderLength(t *testing.T) {
 	t.Parallel()
 

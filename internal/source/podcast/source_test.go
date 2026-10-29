@@ -19,8 +19,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
-// TestOpen covers streaming an episode from its start: the audio arrives read ahead, named for
-// its codec by the media type the host sent, or else the feed's, with the length the feed gives.
+// TestOpen covers streaming an episode from its start. The audio arrives read ahead, with the
+// length the feed gives. It is named for its codec by the media type the host sent, or else the
+// feed's.
 func TestOpen(t *testing.T) {
 	t.Parallel()
 
@@ -46,7 +47,7 @@ func TestOpen(t *testing.T) {
 	assert.Equal(t, 26*time.Second, stream.Length)
 }
 
-// TestOpenResumes covers an episode whose connection drops halfway from its start: the rest is
+// TestOpenResumes covers an episode whose connection drops halfway from its start. The rest is
 // asked for from the next byte, so the whole file arrives.
 func TestOpenResumes(t *testing.T) {
 	t.Parallel()
@@ -89,9 +90,9 @@ func TestOpenRefuses(t *testing.T) {
 	require.ErrorIs(t, err, podcasts.ErrNoEpisode)
 }
 
-// TestOpenAt covers opening an episode partway through: an MP3 from a host that sends ranges
-// starts at the frame the offset lies in, while an M4A, and an MP3 from a host that sends no
-// ranges, cannot start partway through.
+// TestOpenAt covers opening an episode partway through. An MP3 from a host that sends ranges
+// starts at the frame the offset lies in. An M4A cannot start partway through, and nor can an
+// MP3 from a host that sends no ranges.
 func TestOpenAt(t *testing.T) {
 	t.Parallel()
 
@@ -119,10 +120,10 @@ func TestOpenAt(t *testing.T) {
 	require.ErrorIs(t, err, ErrRefused)
 }
 
-// TestOpenPrivate covers playing a private feed's episodes, whose rows keep no audio address:
-// the source's library finds the address by the episode's GUID in one fresh fetch of the feed,
-// at its full address from the secrets store, and opens the episode from its start and partway
-// through without fetching the feed again.
+// TestOpenPrivate covers playing a private feed's episodes, whose rows keep no audio address.
+// The source's library fetches the feed once, at its full address from the secrets store. It
+// finds the audio address there by the episode's GUID. The source opens the episode from its
+// start and partway through without fetching the feed again.
 func TestOpenPrivate(t *testing.T) {
 	t.Parallel()
 
@@ -187,8 +188,8 @@ func TestOpenPrivateNoStore(t *testing.T) {
 	require.ErrorIs(t, err, podcasts.ErrNoSecrets)
 }
 
-// TestRegistryResume covers resuming an episode through the registry, as the controller does:
-// the decoder starts at the offset, and the registry knows the source opens items partway.
+// TestRegistryResume covers resuming an episode through the registry, as the controller does.
+// The decoder starts at the offset, and the registry knows the source opens items partway.
 func TestRegistryResume(t *testing.T) {
 	t.Parallel()
 

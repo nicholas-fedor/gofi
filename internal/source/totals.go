@@ -22,7 +22,7 @@ type Totals struct {
 }
 
 // CountListings counts the albums of a source, and its artists and tracks where its browser
-// lists them, with one row asked of each listing, which reports its size.
+// lists them. It asks one row of each listing, which reports its size.
 //
 // Parameters:
 //   - ctx: bounds the requests.

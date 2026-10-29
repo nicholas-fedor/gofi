@@ -15,8 +15,8 @@ import (
 )
 
 // library remembers the account's last listing of playlists, read for its first page, so the
-// later pages of a listing come from the same one, and which of its playlists the Data API
-// lists.
+// later pages of a listing come from the same one. It also remembers which of its playlists the
+// Data API lists.
 type library struct {
 	// api holds the refs of a Google account's last listing, whose videos the Data API reads.
 	api map[string]bool
@@ -36,11 +36,11 @@ const libraryLimit = 1000
 // hiddenTitles are the titles the Data API gives a video of a playlist that no one can play.
 var hiddenTitles = []string{"Private video", "Deleted video"}
 
-// Playlists returns one page of the playlists of the account: Liked Music and Liked Videos
-// first, as YouTube Music and cliamp list them, then, with browser cookies, Watch later and
-// History, then the playlists the user made or saved, in the order YouTube lists them. The
-// first page reads the listing afresh, and the later pages read the same listing. A source with
-// no account lists none.
+// Playlists returns one page of the playlists of the account. Liked Music and Liked Videos come
+// first, as YouTube Music and cliamp list them. With browser cookies, Watch later and History
+// come next. Then come the playlists the user made or saved, in the order YouTube lists them.
+// The first page reads the listing afresh, and the later pages read the same listing. A source
+// with no account lists none.
 //
 // Parameters:
 //   - ctx: bounds the run or the calls.
@@ -77,10 +77,10 @@ func (s *Source) Playlists(ctx context.Context, query media.ListQuery) (media.Pa
 }
 
 // PlaylistTracks lists the videos of a playlist, a mix, a YouTube Music album or the watch
-// history, up to its first thousand: through the Data API for the playlists a Google account's
-// listing read through it, and through yt-dlp for the rest, with the user's browser cookies when
-// the source reads them. A source with both reads Liked Music through the cookies when the API
-// did not list it, or when the API fails to read it.
+// history, up to its first thousand. The playlists a Google account's listing read through the
+// Data API are read through it. The rest are read through yt-dlp, with the user's browser
+// cookies when the source reads them. A source with both reads Liked Music through the cookies
+// when the API did not list it, or when the API fails to read it.
 //
 // Parameters:
 //   - ctx: bounds the run or the calls.

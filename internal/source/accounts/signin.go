@@ -17,9 +17,9 @@ import (
 
 // Kind signs in to the sources of one kind, such as Subsonic servers.
 type Kind interface {
-	// Begin starts signing in with one of the kind's methods and what the user gave for it, to a
-	// new source when existing is nil, or else to the existing source again, whose credentials
-	// creds holds.
+	// Begin starts signing in with one of the kind's methods and what the user gave for it. It
+	// signs in to a new source when existing is nil. Otherwise it signs in to the existing source
+	// again, whose credentials creds holds.
 	Begin(
 		ctx context.Context, method string, in *signin.Inputs, existing *Account, creds secrets.Store,
 		client *http.Client,
@@ -35,7 +35,7 @@ type Kind interface {
 	// order a form offers them.
 	Methods() []signin.Method
 	// Revise returns the account as an edit that gives no new credential leaves it, such as at a
-	// new address, checking what the edit gives but contacting nothing.
+	// new address. It checks what the edit gives but contacts nothing.
 	Revise(acct *Account, in *signin.Inputs) (Account, error)
 	// Check signs in with an account's stored credentials, at its address and as its user. The
 	// secrets store keeps the tokens a service renews on the way.
@@ -70,8 +70,8 @@ func Record(
 	return Add(ctx, db, creds, &acct, found.Secrets)
 }
 
-// RecordAgain stores what a sign-in to an account again found: its credentials, its address, its
-// user and its details, keeping its ID and name, as [Relink] does.
+// RecordAgain stores what a sign-in to an account again found, as [Relink] does. That is the
+// account's credentials, address, user and details. The account keeps its ID and name.
 //
 // Parameters:
 //   - ctx: bounds the writes.
@@ -93,10 +93,10 @@ func RecordAgain(
 	return Relink(ctx, db, creds, &again, found.Secrets)
 }
 
-// Begin starts signing in to a new source of kind with method, once the secrets store is open
-// for a method that keeps credentials, so the user approves nothing that cannot be kept. The
-// caller shows the user each [signin.Prompt] the flow hands out, then hands the flow to
-// [Manager.Add], or closes it.
+// Begin starts signing in to a new source of kind with method. For a method that keeps
+// credentials, it first opens the secrets store, so the user approves nothing that cannot be
+// kept. The caller shows the user each [signin.Prompt] the flow hands out. Then it hands the flow
+// to [Manager.Add] or closes it.
 //
 // Parameters:
 //   - ctx: bounds the calls.
@@ -196,10 +196,11 @@ func (m *Manager) Test(ctx context.Context, kind, method string, in *signin.Inpu
 	return signIn(ctx, signer, method, in, nil, nil, m.http)
 }
 
-// Add takes the last step of a sign-in [Manager.Begin] started, stores the source under a name
-// no source has, built from the name the sign-in found, then builds its server and registers its
-// player, as startup does. A cancel stops the step, such as a wait for the user's approval, but
-// not the add that follows it. The secrets store opens only for a sign-in that found credentials.
+// Add takes the last step of a sign-in [Manager.Begin] started. It stores the source under a
+// name no source has, built from the name the sign-in found. Then it builds the source's server
+// and registers its player, as startup does. A cancel stops the step, such as a wait for the
+// user's approval, but not the add that follows it. The secrets store opens only for a sign-in
+// that found credentials.
 //
 // Parameters:
 //   - ctx: bounds the step.
@@ -243,8 +244,9 @@ func (m *Manager) Add(ctx context.Context, kind string, flow signin.Flow) (sourc
 }
 
 // SignInAgain takes the last step of a sign-in [Manager.BeginAgain] started for the source with
-// key, stores the new credentials and address for it through [RecordAgain], keeping its ID and
-// name, then builds its server again. A cancel stops the step but not the store that follows it.
+// key. It stores the new credentials and address for the source through [RecordAgain], which
+// keeps its ID and name. Then it builds the source's server again. A cancel stops the step but
+// not the store that follows it.
 //
 // Parameters:
 //   - ctx: bounds the step.

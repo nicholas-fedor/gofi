@@ -10,8 +10,8 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-// TestReports covers the play reports: the server answers timeline and scrobble reports for a
-// track it has and 404 for one it does not, and records each one in order.
+// TestReports covers the play reports. The server answers timeline and scrobble reports for a
+// track it has and 404 for one it does not. It records each one in order.
 func TestReports(t *testing.T) {
 	t.Parallel()
 

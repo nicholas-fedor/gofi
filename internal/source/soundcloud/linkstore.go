@@ -14,9 +14,9 @@ import (
 	soundcloudkind "github.com/nicholas-fedor/gofi/internal/source/kinds/soundcloud"
 )
 
-// StartAgain starts a new sign-in with the app an account keeps, listening on the loopback
-// address of the redirect address the account signed in with, for an account whose sign-in
-// SoundCloud no longer accepts.
+// StartAgain starts a new sign-in for an account whose sign-in SoundCloud no longer accepts. It
+// uses the app the account keeps. It listens on the loopback address of the redirect address the
+// account signed in with.
 //
 // Parameters:
 //   - ctx: bounds the reads and binding the address.

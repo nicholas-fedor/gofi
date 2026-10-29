@@ -17,8 +17,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 )
 
-// albumBrowser lists one album's tracks from memory, records the albums it is asked for, and
-// fails with err when it is set.
+// albumBrowser lists one album's tracks from memory and records the albums it is asked for. It
+// fails with err when err is set.
 type albumBrowser struct {
 	// err fails every call when set.
 	err error
@@ -28,8 +28,8 @@ type albumBrowser struct {
 	refs []string
 }
 
-// artistBrowser lists an artist's albums from memory, a page at a time, and every album's tracks,
-// records the album queries it is asked, and fails the albums or the tracks when asked to.
+// artistBrowser lists an artist's albums from memory, a page at a time, and every album's tracks.
+// It records the album queries it is asked. It fails the albums or the tracks when asked to.
 type artistBrowser struct {
 	// albumsErr fails every Albums call when set.
 	albumsErr error
@@ -89,8 +89,8 @@ func minSec(minutes, seconds int) time.Duration {
 	return time.Duration(minutes)*time.Minute + time.Duration(seconds)*time.Second
 }
 
-// TestAlbumItems covers an album's tracks becoming queue items in order, carrying their
-// source and ref, and a failure to list them being wrapped.
+// TestAlbumItems covers an album's tracks becoming queue items in order, carrying their source
+// and ref. It also covers a failure to list them being wrapped.
 func TestAlbumItems(t *testing.T) {
 	t.Parallel()
 
@@ -157,8 +157,8 @@ func (b *artistBrowser) AlbumTracks(_ context.Context, album string) ([]media.Tr
 }
 
 // TestArtistItems covers loading every track of an artist across pages of albums in the order
-// asked for, stopping at a short page or at the total, and failing when the albums or an album's
-// tracks cannot be listed.
+// asked for. It covers stopping at a short page or at the total. It also covers failing when the
+// albums or an album's tracks cannot be listed.
 func TestArtistItems(t *testing.T) {
 	t.Parallel()
 

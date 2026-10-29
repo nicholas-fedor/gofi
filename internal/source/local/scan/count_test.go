@@ -12,9 +12,11 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestCount covers counting the fixture tree as a scan would read it: every audio file but the
-// hidden one and the notes, each folder given once, a missing folder reported and left out,
-// and nothing written to the index.
+// TestCount covers counting the fixture tree as a scan would read it:
+//   - every audio file but the hidden one and the notes.
+//   - each folder given once.
+//   - a missing folder reported and left out.
+//   - nothing written to the index.
 func TestCount(t *testing.T) {
 	t.Parallel()
 

@@ -13,9 +13,9 @@ import (
 
 // openPipe streams a video's audio through yt-dlp's output, for media gofi does not fetch
 // itself: a live stream, or a URL YouTube refuses without cookies. yt-dlp downloads the audio
-// from the info the resolve printed, which it reads on its input, so it does not extract the
-// video a second time. It reads the browser's cookies itself when the source has them, and
-// sends the ones it holds for the media's host, which gofi never does. A download from the info
+// from the info the resolve printed, which it reads on its input. So it does not extract the
+// video a second time. It reads the browser's cookies itself when the source has them. It sends
+// the ones it holds for the media's host, which gofi never does. A download from the info
 // that fails makes yt-dlp extract the video again from its watch page. Without the info, as
 // when yt-dlp printed too little to build it, the download extracts the video from its watch
 // page.

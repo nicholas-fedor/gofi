@@ -10,7 +10,8 @@ import (
 )
 
 // TestNetworkMagic covers the file system types whose folders are checked on a timer: NFS,
-// CIFS, SMB2 and FUSE, and local ones such as ext4, btrfs and tmpfs, which are watched.
+// CIFS, SMB2 and FUSE. It also covers local ones such as ext4, btrfs and tmpfs, which are
+// watched.
 func TestNetworkMagic(t *testing.T) {
 	t.Parallel()
 

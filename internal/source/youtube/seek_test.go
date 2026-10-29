@@ -108,9 +108,9 @@ func planned(t *testing.T, data []byte, offset time.Duration) (*seek.Plan, []byt
 	return cut, want
 }
 
-// TestOpenAtWebM covers starting a WebM file partway through: the stream is the header, with
-// the Segment's size marked unknown, then the file from the Cluster of the last cue point at or
-// before the offset, which Start names, after a single request for the head.
+// TestOpenAtWebM covers starting a WebM file partway through, after a single request for the
+// head. The stream is the header, with the Segment's size marked unknown. Then comes the file
+// from the Cluster of the last cue point at or before the offset, which Start names.
 func TestOpenAtWebM(t *testing.T) {
 	t.Parallel()
 
@@ -136,7 +136,7 @@ func TestOpenAtWebM(t *testing.T) {
 	assert.True(t, ok, "the registry primes the read-ahead")
 }
 
-// TestOpenAtM4A covers starting a fragmented MP4 file partway through: the header ends with the
+// TestOpenAtM4A covers starting a fragmented MP4 file partway through. The header ends with the
 // moov box, and the file goes on from the fragment the sidx lists at or before the offset.
 func TestOpenAtM4A(t *testing.T) {
 	t.Parallel()
@@ -189,9 +189,9 @@ func TestOpenAtNoIndex(t *testing.T) {
 	assert.True(t, bytes.Equal(data, got))
 }
 
-// TestOpenAtFallsBack covers a head YouTube refuses, with no account and with cookies: the
-// stream is yt-dlp's download from the info the resolve printed, from the start, with the format
-// kept.
+// TestOpenAtFallsBack covers a head YouTube refuses, with no account and with cookies. The
+// stream is yt-dlp's download from the info the resolve printed. It plays from the start and
+// keeps the format.
 func TestOpenAtFallsBack(t *testing.T) {
 	t.Parallel()
 
@@ -224,8 +224,8 @@ func TestOpenAtFallsBack(t *testing.T) {
 }
 
 // TestOpenAtRefusedCut covers a head YouTube serves and a cut it then refuses, as it now and then
-// does, with no account and with cookies: the stream falls back to yt-dlp's download from the
-// start, as [Source.Open] does.
+// does. It runs with no account and with cookies. The stream falls back to yt-dlp's download
+// from the start, as [Source.Open] does.
 func TestOpenAtRefusedCut(t *testing.T) {
 	t.Parallel()
 
@@ -262,8 +262,8 @@ func TestOpenAtRefusedCut(t *testing.T) {
 	}
 }
 
-// TestOpenAtDecodes covers what the splice is for: ffmpeg decodes the stream from the cue point
-// to the end of the file, through stdin, as the registry decodes it.
+// TestOpenAtDecodes covers what the splice is for. ffmpeg decodes the stream through stdin from
+// the cue point to the end of the file, as the registry decodes it.
 func TestOpenAtDecodes(t *testing.T) {
 	t.Parallel()
 

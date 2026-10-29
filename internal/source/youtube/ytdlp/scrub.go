@@ -21,8 +21,9 @@ var (
 )
 
 // scrub cuts every link in a text to its scheme and host, since a media URL carries its
-// signature in its query and sometimes in its path, drops the browser folders yt-dlp names when
-// it cannot read cookies, and drops control characters, such as the escapes of terminal colors.
+// signature in its query and sometimes in its path. It drops the browser folders yt-dlp names
+// when it cannot read cookies. It also drops control characters, such as the escapes of
+// terminal colors.
 //
 // Parameters:
 //   - text: the text.

@@ -16,7 +16,7 @@ import (
 
 // Search finds the tracks and playlists that match query, asking SoundCloud for both at once.
 // The tracks are those SoundCloud lets the account play or preview, as its search does by
-// default, each with its [media.Availability] remembered.
+// default. Each track's [media.Availability] is remembered.
 //
 // Parameters:
 //   - ctx: bounds the calls.

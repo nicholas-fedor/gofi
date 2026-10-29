@@ -15,10 +15,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
-// fakeDiscography returns the albums of a fake server whose dates, names, artists, years
-// and play counts each give a different order, the newest first. Massive Attack, ar1, has three
-// albums, which getArtist returns by ID. Demo has no artist and no year, and Navidrome would
-// leave homogenic and Blue Lines, never played, out of the most played list.
+// fakeDiscography returns the albums of a fake server, the newest first. Their dates, names,
+// artists, years and play counts each give a different order. Massive Attack (ar1) has three
+// albums, which getArtist returns by ID. Demo has no artist and no year. Navidrome would leave
+// homogenic and Blue Lines out of the most played list, since they were never played.
 //
 // Returns:
 //   - []Album: the albums.
@@ -40,10 +40,15 @@ func fakeDiscography() []Album {
 	}
 }
 
-// albumList answers getAlbumList2 with one page of a list, in the list's order, as Navidrome
-// does: the newest albums, by name or by artist ignoring case, by year within fromYear and
-// toYear, the albums played at least once by play count, or a new random order on every call.
-// Like real servers, it sends at most 500 albums whatever the size, and refuses a list it does
+// albumList answers getAlbumList2 with one page of a list in the list's order, as Navidrome
+// does. The lists are:
+//   - the newest albums.
+//   - by name or by artist, ignoring case.
+//   - by year within fromYear and toYear.
+//   - the albums played at least once, by play count.
+//   - a new random order on every call.
+//
+// Like real servers, it sends at most 500 albums whatever the size. It refuses a list it does
 // not know or a byYear list without both years.
 //
 // Parameters:
@@ -85,7 +90,7 @@ func (c fakeCatalog) all() []Album {
 	return albums
 }
 
-// artist answers getArtist with every album of the artist, by album ID, an order of the
+// artist answers getArtist with every album of the artist by album ID, an order of the
 // server's own.
 //
 // Parameters:
@@ -139,8 +144,8 @@ func (c fakeCatalog) sortedList(query url.Values) ([]Album, bool) {
 	return albums, true
 }
 
-// yearList returns the albums released from the fromYear to the toYear of a byYear list, oldest
-// first, or newest first when fromYear is the later, and by name within a year.
+// yearList returns the albums released from the fromYear to the toYear of a byYear list, by name
+// within a year. They come oldest first, or newest first when fromYear is the later.
 //
 // Parameters:
 //   - albums: every album.

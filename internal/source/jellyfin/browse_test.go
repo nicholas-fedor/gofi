@@ -38,9 +38,9 @@ func fakeAlbums() []Item {
 	}
 }
 
-// albumLibrary serves albums the way Jellyfin pages a listing: filtered by AlbumArtistIds when
-// the request has it, cut by StartIndex and Limit, and counted in TotalRecordCount before the
-// cut. It checks the parameters every album listing sends.
+// albumLibrary serves albums the way Jellyfin pages a listing. It filters them by
+// AlbumArtistIds when the request has it. It cuts them by StartIndex and Limit and counts them
+// in TotalRecordCount before the cut. It checks the parameters every album listing sends.
 //
 // Parameters:
 //   - t: the test.
@@ -89,9 +89,9 @@ func albumLibrary(t *testing.T, albums []Item) *httptest.Server {
 	})
 }
 
-// TestAlbums covers paging through the album listing, alone and filtered by album artist: full
-// pages, the short page that ends the listing, and a page past the end. The total always counts
-// the whole listing, whatever page was asked for.
+// TestAlbums covers paging through the album listing, alone and filtered by album artist. It
+// covers full pages, the short page that ends the listing and a page past the end. The total
+// always counts the whole listing, whatever page was asked for.
 func TestAlbums(t *testing.T) {
 	t.Parallel()
 
@@ -164,9 +164,9 @@ func TestAlbumsDecode(t *testing.T) {
 	assert.Equal(t, 3851*time.Second, album.Length())
 }
 
-// TestAlbumsSorts covers the SortBy and SortOrder each album order sends, with SortName
-// breaking every tie but the random order's, for every album and for one album artist, whose
-// albums the server sorts too. The paging and the other parameters stay as the default order
+// TestAlbumsSorts covers the SortBy and SortOrder each album order sends, for every album and
+// for one album artist. SortName breaks every tie but the random order's. The server sorts an
+// album artist's albums too. The paging and the other parameters stay as the default order
 // sends them. A value that names no order is refused before any request.
 func TestAlbumsSorts(t *testing.T) {
 	t.Parallel()
@@ -231,8 +231,8 @@ func TestAlbumsSorts(t *testing.T) {
 	})
 }
 
-// TestAlbumTracks covers listing an album's tracks through every folder below it, in disc and
-// track order, with each track's numbers and artists.
+// TestAlbumTracks covers listing an album's tracks through every folder below it in disc and
+// track order. Each track carries its numbers and artists.
 func TestAlbumTracks(t *testing.T) {
 	t.Parallel()
 
@@ -288,8 +288,8 @@ func TestAlbumTracks(t *testing.T) {
 }
 
 // TestBrowseErrors covers the failures album and track listings report, each naming its
-// listing: a refused token, a server error, an item ID the server rejects, a body that is not
-// JSON and a context that has ended. The errors never carry the token.
+// listing. They are a refused token, a server error, an item ID the server rejects, a body that
+// is not JSON and a context that has ended. The errors never carry the token.
 func TestBrowseErrors(t *testing.T) {
 	t.Parallel()
 

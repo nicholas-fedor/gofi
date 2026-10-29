@@ -13,8 +13,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
-// TestSearchTracks covers the videos of a flat search: each plays by its ID, by its channel
-// without " - Topic", while an upcoming premiere, a members-only video and a channel are left
+// TestSearchTracks covers the videos of a flat search. Each plays by its ID and is by its
+// channel without " - Topic". An upcoming premiere, a members-only video and a channel are left
 // out.
 func TestSearchTracks(t *testing.T) {
 	t.Parallel()
@@ -34,8 +34,8 @@ func TestSearchTracks(t *testing.T) {
 	assert.Equal(t, "sh0rtVid-01", tracks[2].Ref)
 }
 
-// TestSearchPlaylists covers the playlists of a flat search: playlists and albums are kept,
-// with their owners, while videos and channels are left out.
+// TestSearchPlaylists covers the playlists of a flat search. Playlists and albums are kept with
+// their owners, while videos and channels are left out.
 func TestSearchPlaylists(t *testing.T) {
 	t.Parallel()
 

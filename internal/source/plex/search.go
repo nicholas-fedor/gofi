@@ -45,8 +45,8 @@ type searchHub struct {
 }
 
 // Metadata returns the items with the given rating keys in one request, such as tracks a
-// search returned without their files. Items the server does not have are left out, and the
-// rest come in the server's order, so the caller matches them up by rating key.
+// search returned without their files. Items the server does not have are left out. The rest
+// come in the server's order, so the caller matches them up by rating key.
 //
 // Parameters:
 //   - ctx: bounds the call.

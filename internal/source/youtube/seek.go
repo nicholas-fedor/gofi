@@ -33,16 +33,15 @@ type formatFetcher struct {
 var _ seek.Fetcher = formatFetcher{src: nil, file: nil}
 
 // OpenAt starts a video's audio partway through. yt-dlp's format details carry no index, so
-// gofi reads the start of the file itself, through [seek.Find]: a WebM file's Cues, or a
-// fragmented MP4 file's sidx, name the Cluster or fragment a decoder can start at, and the
-// stream is the file's header followed by the file from there, with [media.Stream.Start] at that
-// point's time. The
-// [source.Registry] decodes and drops the rest of the way to offset. A file without an index
-// reads from its start, and so does the yt-dlp download a stream falls back to for a live stream
-// or when YouTube refuses its head or the cut, both decoded and dropped up to offset. gofi
-// fetches the head and the cut without cookies, whether or not the source reads them. The format
-// comes from the cache while its URL is fresh, so a seek soon after an open runs no yt-dlp, and
-// a video marked unavailable fails at once.
+// gofi reads the start of the file itself, through [seek.Find]. A WebM file's Cues, or a
+// fragmented MP4 file's sidx, name the Cluster or fragment a decoder can start at. The stream is
+// the file's header followed by the file from there, with [media.Stream.Start] at that point's
+// time. The [source.Registry] decodes and drops the rest of the way to offset. A file without an
+// index reads from its start. So does the yt-dlp download a stream falls back to for a live
+// stream, or when YouTube refuses its head or the cut. Both are decoded and dropped up to offset.
+// gofi fetches the head and the cut without cookies, whether or not the source reads them. The
+// format comes from the cache while its URL is fresh, so a seek soon after an open runs no
+// yt-dlp. A video marked unavailable fails at once.
 //
 // Parameters:
 //   - ctx: bounds the stream for as long as it plays.

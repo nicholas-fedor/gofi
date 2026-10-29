@@ -39,10 +39,15 @@ func searchArtist(name string, albums int) media.Artist {
 	return media.Artist{Source: testKey, Ref: name, Name: name, Albums: albums}
 }
 
-// TestCatalogSearch covers Search over [catalogRows]: prefix, multi-word and case-blind
-// matches, diacritic folding, the substring fallback for CJK text with its wildcards escaped,
-// which tags find each kind of result, artists without albums left out, album counts that
-// cover every track of the album, FTS5 syntax in queries, and blank queries.
+// TestCatalogSearch covers Search over [catalogRows]:
+//   - prefix, multi-word and case-blind matches.
+//   - diacritic folding.
+//   - the substring fallback for CJK text, with its wildcards escaped.
+//   - which tags find each kind of result.
+//   - artists without albums left out.
+//   - album counts that cover every track of the album.
+//   - FTS5 syntax in queries.
+//   - blank queries.
 func TestCatalogSearch(t *testing.T) {
 	t.Parallel()
 
@@ -178,7 +183,8 @@ func TestCatalogSearch(t *testing.T) {
 }
 
 // TestCatalogSearchKind covers SearchKind finding the matches of one kind as Search does, with
-// the other kinds empty, every kind for [search.KindAll], and nothing for a blank query.
+// the other kinds empty. It also covers every kind for [search.KindAll] and nothing for a blank
+// query.
 func TestCatalogSearchKind(t *testing.T) {
 	t.Parallel()
 
@@ -215,8 +221,8 @@ func TestCatalogSearchKind(t *testing.T) {
 }
 
 // TestCatalogSearchLimit covers the limit applying to each kind of result on its own, through
-// the full-text index and the CJK substring fallback alike, and a limit below 1 finding
-// nothing.
+// the full-text index and the CJK substring fallback alike. It also covers a limit below 1
+// finding nothing.
 func TestCatalogSearchLimit(t *testing.T) {
 	t.Parallel()
 
@@ -275,9 +281,10 @@ func TestCatalogSearchLimit(t *testing.T) {
 	}
 }
 
-// TestCatalogSearchRanking covers the order of results: artists with more albums first, album
-// title matches before albums found through their artist, and title matches before tracks
-// found through another tag.
+// TestCatalogSearchRanking covers the order of results:
+//   - artists with more albums first.
+//   - album title matches before albums found through their artist.
+//   - title matches before tracks found through another tag.
 func TestCatalogSearchRanking(t *testing.T) {
 	t.Parallel()
 
@@ -317,9 +324,10 @@ func TestCatalogSearchRanking(t *testing.T) {
 	assert.Equal(t, "Blue", res.Tracks[0].Title, "the track named for the query comes first")
 }
 
-// TestCatalogSearchRefs covers the refs a search returns opening what they name: an artist's
-// ref lists its albums, an album's ref lists its tracks, and a track's album ref lists the
-// tracks of the album it is filed under, itself among them.
+// TestCatalogSearchRefs covers the refs a search returns opening what they name:
+//   - an artist's ref lists its albums.
+//   - an album's ref lists its tracks.
+//   - a track's album ref lists the tracks of the album it is filed under, itself among them.
 func TestCatalogSearchRefs(t *testing.T) {
 	t.Parallel()
 
@@ -349,9 +357,10 @@ func TestCatalogSearchRefs(t *testing.T) {
 	}
 }
 
-// TestCatalogSearchFormats covers the formats of the tracks a search finds: one whose header
-// gave a bit depth, one whose codec has none, and one recorded without a format, which falls
-// back to its decoder's name.
+// TestCatalogSearchFormats covers the formats of the tracks a search finds:
+//   - one whose header gave a bit depth.
+//   - one whose codec has none.
+//   - one recorded without a format, which falls back to its decoder's name.
 func TestCatalogSearchFormats(t *testing.T) {
 	t.Parallel()
 

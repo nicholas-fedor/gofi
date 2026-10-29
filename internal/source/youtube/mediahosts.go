@@ -19,8 +19,9 @@ type Endpoints struct {
 // loopbackMedia is the address the end-to-end tests' fake media server listens on.
 const loopbackMedia = "127.0.0.1"
 
-// trusts reports whether gofi fetches media from an address itself: an https address on one of
-// [mediaHosts], or, with [Endpoints.LoopbackMedia] set, the loopback address over plain http.
+// trusts reports whether gofi fetches media from an address itself. That is an https address on
+// one of YouTube's media hosts, or, with [Endpoints.LoopbackMedia] set, the loopback address
+// over plain http.
 //
 // Parameters:
 //   - target: the media URL.

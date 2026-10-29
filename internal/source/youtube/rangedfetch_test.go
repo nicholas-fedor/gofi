@@ -15,8 +15,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp/ytdlptest"
 )
 
-// TestRangedReaderRenews covers a signed URL that expires while the stream plays: the next range
-// gets 410, the format resolves again with its format ID, and the stream reads on from the same
+// TestRangedReaderRenews covers a signed URL that expires while the stream plays. The next range
+// gets 410, and the format resolves again with its format ID. The stream reads on from the same
 // byte with the fresh URL.
 func TestRangedReaderRenews(t *testing.T) {
 	t.Parallel()

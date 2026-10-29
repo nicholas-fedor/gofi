@@ -41,8 +41,8 @@ func (e dirEntry) Type() fs.FileMode {
 func (e dirEntry) Info() (fs.FileInfo, error) { return nil, fs.ErrInvalid }
 
 // TestPassEntry covers the entries a walk that watches folders passes over: files, folders
-// under the start that cannot be read, and hidden folders, with the start's failure ending the
-// walk.
+// under the start that cannot be read, and hidden folders. It also covers the start's failure
+// ending the walk.
 func TestPassEntry(t *testing.T) {
 	t.Parallel()
 

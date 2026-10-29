@@ -89,7 +89,8 @@ func run(path, as string, args []string) int {
 	return exitNoRule
 }
 
-// record logs a run's arguments, keeps the info a run reads on its input, and counts the run.
+// record logs a run's arguments and keeps the info a run reads on its input. It also counts the
+// run.
 //
 // Parameters:
 //   - fake: the setup.
@@ -126,7 +127,7 @@ func record(fake *setup, args []string) (int, error) {
 //   - number: the run's number.
 //
 // Returns:
-//   - int: the rule's exit status, or exitBroken when the fake cannot answer.
+//   - int: the rule's exit status, or 3 when the fake cannot answer.
 func answer(rule *Rule, number int) int {
 	if rule.Sleep != "" {
 		wait, err := time.ParseDuration(rule.Sleep)

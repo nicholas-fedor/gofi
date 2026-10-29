@@ -80,9 +80,9 @@ var (
 	ErrBadName = errors.New("source names use letters, digits, dots, dashes and underscores")
 )
 
-// Add records a source under a name no source has in any case, at an address [CheckURL] passes,
-// and stores its credentials. When
-// they cannot be stored, the source is removed again, so a source never exists without them.
+// Add records a source under a name no source has in any case. Its address must pass
+// [CheckURL]. Add then stores the source's credentials. When they cannot be stored, the source is
+// removed again, so a source never exists without them.
 //
 // Parameters:
 //   - ctx: bounds the database and secrets calls.
@@ -156,7 +156,7 @@ func Add(
 //
 // Returns:
 //   - map[string]secrets.Secret: the values by field name.
-//   - error: [secrets.ErrNotFound], matching [source.ErrSignIn], for a missing field, or the
+//   - error: [secrets.ErrNotFound] for a missing field (it matches [source.ErrSignIn]), or the
 //     secrets failure.
 func Credentials(ctx context.Context, creds secrets.Store, acct *Account) (map[string]secrets.Secret, error) {
 	values := make(map[string]secrets.Secret, len(acct.Fields))
@@ -177,8 +177,9 @@ func Credentials(ctx context.Context, creds secrets.Store, acct *Account) (map[s
 	return values, nil
 }
 
-// Find returns the source with name, ignoring case. When two sources' names differ only in case,
-// which [Add] refuses, the one with name in its own case comes first, then the one added first.
+// Find returns the source with name, ignoring case. [Add] refuses two names that differ only in
+// case. When two sources have such names anyway, the one with name in its own case comes first,
+// then the one added first.
 //
 // Parameters:
 //   - ctx: bounds the query.
@@ -286,7 +287,7 @@ func SetInSearch(ctx context.Context, db *store.Store, id int64, on bool) error 
 }
 
 // IsService reports whether a kind of source is a streaming service, such as YouTube or
-// SoundCloud, which hears of no plays, rather than a library server.
+// SoundCloud, rather than a library server. A streaming service hears of no plays.
 //
 // Parameters:
 //   - kind: the account's kind.
@@ -297,8 +298,8 @@ func IsService(kind string) bool {
 	return kind == KindYouTube || kind == KindSoundCloud
 }
 
-// rollback undoes a failed Add: it deletes whatever credentials were stored, then the source
-// row, which goes even when a delete fails, so no source is left without credentials.
+// rollback undoes a failed Add. It deletes whatever credentials were stored, then the source
+// row. The row goes even when a delete fails, so no source is left without credentials.
 //
 // Parameters:
 //   - ctx: bounds the database and secrets calls.

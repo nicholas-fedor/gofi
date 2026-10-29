@@ -35,8 +35,8 @@ type MediaStream struct {
 	BitDepth int `json:"BitDepth"`
 	// SampleRate is the number of samples per second, or 0.
 	SampleRate int `json:"SampleRate"`
-	// BitRate is the stream's bitrate in bits per second, or 0. For an audio file whose stream
-	// names none, as a FLAC file's does not, the server gives the file's average.
+	// BitRate is the stream's bitrate in bits per second, or 0. When the stream of an audio file
+	// names none, the server gives the file's average. A FLAC file's stream names none.
 	BitRate int `json:"BitRate"`
 }
 
@@ -65,9 +65,9 @@ const (
 	listedTrackFields = "Genres"
 )
 
-// Albums returns one page of the user's albums, in the order page.Sort names, with their genres
-// and when the server added them. The server sorts an album artist's albums too, so page.Artist
-// selects them in the same order. A random order is shuffled again on every call.
+// Albums returns one page of the user's albums in the order page.Sort names. The albums carry
+// their genres and when the server added them. The server sorts an album artist's albums too,
+// so page.Artist selects them in the same order. A random order is shuffled again on every call.
 //
 // Parameters:
 //   - ctx: bounds the call.
@@ -78,8 +78,8 @@ const (
 // Returns:
 //   - []Item: the albums, fewer than page.Limit only at the end of the listing.
 //   - int: how many albums the whole listing holds.
-//   - error: [media.ErrUnsupportedSort] for a value that names no order, before any
-//     request, or the call failure.
+//   - error: [media.ErrUnsupportedSort] for a value that names no order, which sends no
+//     request. Otherwise the call failure.
 func (c *Client) Albums(ctx context.Context, userID string, page media.AlbumQuery) ([]Item, int, error) {
 	sortBy, sortOrder, err := albumOrder(page.Sort)
 	if err != nil {
@@ -119,7 +119,8 @@ func (c *Client) Albums(ctx context.Context, userID string, page media.AlbumQuer
 //
 // Returns:
 //   - []Item: the tracks.
-//   - error: [ErrNotFound] for an empty album ID, which sends no request, or the call failure.
+//   - error: [ErrNotFound] for an empty album ID, which sends no request. Otherwise the call
+//     failure.
 func (c *Client) AlbumTracks(ctx context.Context, userID, albumID string) ([]Item, error) {
 	if albumID == "" {
 		// Without a parent, the server would list every track in the library.
@@ -144,8 +145,8 @@ func (c *Client) AlbumTracks(ctx context.Context, userID, albumID string) ([]Ite
 }
 
 // albumOrder returns the SortBy and SortOrder parameters that list albums in an order. Each
-// order but the random one ends with SortName, which breaks ties between albums that share a
-// date, an artist, a year or a play count, so adjacent pages never repeat or skip an album.
+// order but the random one ends with SortName. SortName breaks ties between albums that share a
+// date, an artist, a year or a play count. Adjacent pages then never repeat or skip an album.
 // Some server versions add no tiebreak of their own. PlayCount is the user's play count of the
 // album item itself.
 //

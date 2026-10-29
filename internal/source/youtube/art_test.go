@@ -103,10 +103,10 @@ func TestArtMissing(t *testing.T) {
 }
 
 // TestArtUnlistedPlaylist covers the art of a playlist the source has not listed since gofi
-// started, as for the videos of a restored queue that came from it: yt-dlp lists the playlist
-// with its first video alone, and its own thumbnail shows, or else the first video's, or else
-// the first video's standard thumbnail. A playlist with none of them, and one that is gone, has
-// no art. Each playlist is looked up once.
+// started, as for the videos of a restored queue that came from it. yt-dlp lists the playlist
+// with its first video alone. The playlist's own thumbnail shows, or else the first video's, or
+// else the first video's standard thumbnail. A playlist with none of them, and one that is gone,
+// has no art. Each playlist is looked up once.
 func TestArtUnlistedPlaylist(t *testing.T) {
 	t.Parallel()
 
@@ -160,8 +160,8 @@ func TestArtUnlistedPlaylist(t *testing.T) {
 }
 
 // TestArtUnlistedGoogle covers the art of a playlist a Google account has not listed since gofi
-// started: the Data API names its image, and no run of yt-dlp is made, while a playlist the API
-// does not have, such as a mix, is looked up through yt-dlp.
+// started. The Data API names its image, and no run of yt-dlp is made. A playlist the API does
+// not have, such as a mix, is looked up through yt-dlp.
 func TestArtUnlistedGoogle(t *testing.T) {
 	t.Parallel()
 

@@ -84,7 +84,7 @@ func (c *Client) CheckQuickConnect(ctx context.Context, qc *QuickConnectCode) (b
 //   - qc: the approved sign-in.
 //
 // Returns:
-//   - Login: the token and the user's ID and name.
+//   - Auth: the token and the user's ID and name.
 //   - error: [ErrBadCredentials] for a sign-in not approved, or the call failure.
 func (c *Client) FinishQuickConnect(ctx context.Context, qc *QuickConnectCode) (Auth, error) {
 	resp, err := c.do(ctx, http.MethodPost, quickConnectAuthPath, nil, map[string]string{"Secret": qc.Secret.Reveal()})
@@ -117,7 +117,7 @@ func (c *Client) FinishQuickConnect(ctx context.Context, qc *QuickConnectCode) (
 //   - ctx: bounds the calls.
 //
 // Returns:
-//   - QuickConnect: the sign-in, with the code to show.
+//   - QuickConnectCode: the sign-in, with the code to show.
 //   - error: [ErrQuickConnectOff], or the call failure.
 func (c *Client) StartQuickConnect(ctx context.Context) (QuickConnectCode, error) {
 	var enabled bool

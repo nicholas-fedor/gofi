@@ -15,9 +15,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
-// TestServerListings covers pages of the album artists and of every track, each one request
-// that carries the page and asks for the listing's total, the totals, and the refusals, which
-// send nothing.
+// TestServerListings covers pages of the album artists and of every track. Each page is one
+// request that carries the page and asks for the listing's total. It also covers the totals and
+// the refusals, which send nothing.
 func TestServerListings(t *testing.T) {
 	t.Parallel()
 

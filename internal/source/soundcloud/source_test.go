@@ -18,9 +18,9 @@ func fakeHTTP() *http.Client {
 	return &http.Client{}
 }
 
-// TestSummary covers the card's summary: the username and the playlists the Playlists view
-// lists, Likes and Reposts among them, and a store that could not keep a renewed refresh
-// token, which the summary reports while the account works on.
+// TestSummary covers the card's summary of the username and the playlists the Playlists view
+// lists, Likes and Reposts among them. It also covers a store that could not keep a renewed
+// refresh token. The summary reports it while the account works on.
 func TestSummary(t *testing.T) {
 	t.Parallel()
 

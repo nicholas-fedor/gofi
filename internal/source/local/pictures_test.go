@@ -140,9 +140,9 @@ func oggOf(comments []byte, perPage int) []byte {
 	return stream
 }
 
-// TestCheckPictures covers the pictures the tag reader would allocate past what the file holds,
-// in a FLAC picture block, a FLAC comment and an Ogg comment header across pages, beside the same
-// pictures well formed and files that hold no picture the reader reaches.
+// TestCheckPictures covers the pictures the tag reader would allocate past what the file holds.
+// They sit in a FLAC picture block, a FLAC comment and an Ogg comment header across pages. It
+// also covers the same pictures well formed and files that hold no picture the reader reaches.
 func TestCheckPictures(t *testing.T) {
 	t.Parallel()
 
@@ -182,8 +182,8 @@ func TestCheckPictures(t *testing.T) {
 	}
 }
 
-// TestReadTags covers reading tags through the check: a file with cover art reads whole, from
-// any offset, and a FLAC file that declares a picture of 4 GiB is refused before the tag reader
+// TestReadTags covers reading tags through the check. A file with cover art reads whole, from
+// any offset. A FLAC file that declares a picture of 4 GiB is refused before the tag reader
 // allocates it.
 func TestReadTags(t *testing.T) {
 	t.Parallel()

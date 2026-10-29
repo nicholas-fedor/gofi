@@ -66,9 +66,9 @@ type Song struct {
 }
 
 // ReplayGain is a song's loudness data, as OpenSubsonic servers send it. Each value is nil when
-// the server leaves it out. The baseGain field is not read, because it is the Opus header's
-// output gain, which the decoder already applies, and neither is fallbackGain, because gofi's own
-// audio.replaygain_fallback setting covers songs without gains.
+// the server leaves it out. The baseGain field is not read. It is the Opus header's output gain,
+// which the decoder already applies. The fallbackGain field is not read either, because gofi's
+// own audio.replaygain_fallback setting covers songs without gains.
 type ReplayGain struct {
 	// TrackGain is the track gain in dB.
 	TrackGain *float64 `json:"trackGain,omitempty"`
@@ -88,8 +88,8 @@ type Stream struct {
 	ContentType string
 }
 
-// Codec names the song's file format in upper case, such as FLAC: its suffix, or the subtype of
-// its media type when the server sends no suffix, with audio/mpeg named MP3.
+// Codec names the song's file format in upper case, such as FLAC. It is the song's suffix, or
+// the subtype of its media type when the server sends no suffix. It names audio/mpeg MP3.
 //
 // Returns:
 //   - string: the name, or "" when the server sends neither.
@@ -125,8 +125,8 @@ func (s *Song) Length() time.Duration {
 // String names the server's software and version.
 //
 // Returns:
-//   - string: such as "navidrome 0.53.3", the software alone when it names no version, or
-//     "Subsonic API 1.16.1" when the server does not name its software.
+//   - string: the name, such as "navidrome 0.53.3". It is the software alone when it names no
+//     version, or "Subsonic API 1.16.1" when the server does not name its software.
 func (s Software) String() string {
 	if s.Type == "" {
 		return "Subsonic API " + s.API

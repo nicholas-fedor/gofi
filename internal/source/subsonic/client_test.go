@@ -35,8 +35,8 @@ func TestNew(t *testing.T) {
 	}
 }
 
-// TestPing covers a ping with good credentials describing the server, a wrong password, a server
-// that cannot check tokens, an API key, and no credentials at all.
+// TestPing covers a ping with good credentials describing the server. It also covers a wrong
+// password, a server that cannot check tokens, an API key and no credentials at all.
 func TestPing(t *testing.T) {
 	t.Parallel()
 
@@ -66,9 +66,9 @@ func TestPing(t *testing.T) {
 	require.ErrorIs(t, err, ErrNoCredentials)
 }
 
-// TestResponseErrors covers the server error codes gofi tells apart, a body that is not
-// Subsonic JSON, a failed status without an error, an HTTP failure, and a dead server whose
-// error leaves the credentials out.
+// TestResponseErrors covers the server error codes gofi tells apart and a body that is not
+// Subsonic JSON. It also covers a failed status without an error and an HTTP failure. A dead
+// server's error leaves the credentials out.
 func TestResponseErrors(t *testing.T) {
 	t.Parallel()
 
@@ -122,9 +122,9 @@ func TestResponseErrors(t *testing.T) {
 	assert.NotContains(t, err.Error(), "t=", "the query stays out of errors")
 }
 
-// TestStatusFailure covers what a response with an error status means: the Subsonic error a
-// server sends with it wins, so a code 40 or 41 sent with HTTP 401 keeps its meaning, a bare
-// HTTP 401 is refused credentials, an invalid API key is too, and any other status is a bad
+// TestStatusFailure covers what a response with an error status means. The Subsonic error a
+// server sends with it wins, so a code 40 or 41 sent with HTTP 401 keeps its meaning. A bare
+// HTTP 401 is refused credentials, and an invalid API key is too. Any other status is a bad
 // response. Streams and cover art read the status the same way.
 func TestStatusFailure(t *testing.T) {
 	t.Parallel()
@@ -181,10 +181,10 @@ func TestStatusFailure(t *testing.T) {
 	}
 }
 
-// TestRedirectsKeepTheCredentials covers a server that redirects every request, query and all,
-// to another server, over plain http or from https to plain http: the request fails with
-// httpx.ErrUnsafeRedirect, the other server hears nothing, and the error holds no credential,
-// for a salted token and for an API key.
+// TestRedirectsKeepTheCredentials covers a server that redirects every request to another
+// server, query and all. The redirect goes over plain http or from https to plain http. The
+// request fails with httpx.ErrUnsafeRedirect, and the other server hears nothing. The error
+// holds no credential, for a salted token and for an API key.
 func TestRedirectsKeepTheCredentials(t *testing.T) {
 	t.Parallel()
 
@@ -229,9 +229,10 @@ func TestRedirectsKeepTheCredentials(t *testing.T) {
 	}
 }
 
-// TestErrorsSignIn covers which of the server's failures a new sign-in fixes: missing, refused
-// and unsupported credentials, whether named by their errors or by the server's error codes, but
-// not a missing item, a response that is not the server's, or an unknown error code.
+// TestErrorsSignIn covers which of the server's failures a new sign-in fixes. It fixes missing,
+// refused and unsupported credentials, whether named by their errors or by the server's error
+// codes. It does not fix a missing item, a response that is not the server's or an unknown
+// error code.
 func TestErrorsSignIn(t *testing.T) {
 	t.Parallel()
 
@@ -252,8 +253,8 @@ func TestErrorsSignIn(t *testing.T) {
 }
 
 // TestClientErrorCategories covers the client's failures falling in the categories a frontend
-// words: refused credentials ask for a new sign-in and read as refused, a server that takes no
-// token asks for a new sign-in, and a bad address is the address rule of every server.
+// words. Refused credentials ask for a new sign-in and read as refused. A server that takes no
+// token asks for a new sign-in. A bad address is the address rule of every server.
 func TestClientErrorCategories(t *testing.T) {
 	t.Parallel()
 

@@ -21,10 +21,11 @@ import (
 	plexkind "github.com/nicholas-fedor/gofi/internal/source/kinds/plex"
 )
 
-// TestRedirectsKeepTheToken covers the token staying on the server it was meant for: a redirect
-// of a server or of plex.tv to another server, over plain http or from https to plain http,
-// reaches nothing and fails with [httpx.ErrUnsafeRedirect], while a redirect on the same server
-// is followed. The client passed in keeps following redirects anywhere.
+// TestRedirectsKeepTheToken covers the token staying on the server it was meant for. A redirect
+// of a server or of plex.tv to another server reaches nothing and fails with
+// [httpx.ErrUnsafeRedirect]. That holds over plain http and from https to plain http. A
+// redirect on the same server is followed. The client passed in keeps following redirects
+// anywhere.
 func TestRedirectsKeepTheToken(t *testing.T) {
 	t.Parallel()
 
@@ -88,9 +89,9 @@ func TestRedirectsKeepTheToken(t *testing.T) {
 }
 
 // TestTokenStaysOffPublicHTTP covers every kind of request refusing to carry a token over plain
-// http to a public address or a host name before anything is sent, while https anywhere and
-// plain http to a private network address carry it, and requests without a token, such as a
-// new PIN, go anywhere.
+// http to a public address or a host name. The refusal comes before anything is sent. Https
+// anywhere and plain http to a private network address carry the token. Requests without a
+// token, such as a new PIN, go anywhere.
 func TestTokenStaysOffPublicHTTP(t *testing.T) {
 	t.Parallel()
 
@@ -188,10 +189,10 @@ func TestSecure(t *testing.T) {
 	}
 }
 
-// TestErrorsSignIn covers which of Plex's failures a new sign-in fixes: a token that renewing
-// could not fix and an address the token may not travel to, but not a request refused for its
-// token, which the token still works for, an unreachable server, a missing item or a response
-// that is not Plex's.
+// TestErrorsSignIn covers which of Plex's failures a new sign-in fixes. It fixes a token that
+// renewing could not fix and an address the token may not travel to. It does not fix a request
+// refused for its token, which the token still works for. Nor does it fix an unreachable
+// server, a missing item or a response that is not Plex's.
 func TestErrorsSignIn(t *testing.T) {
 	t.Parallel()
 

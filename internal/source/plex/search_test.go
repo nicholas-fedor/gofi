@@ -32,9 +32,9 @@ func summary(hubs []Hub) []string {
 	return lines
 }
 
-// TestSearch covers searching both music libraries: the artist, album and track groups with
-// results come in that order, matched in any case and cut to the limit, while empty groups and
-// other types are left out.
+// TestSearch covers searching both music libraries. The artist, album and track groups with
+// results come in that order. They are matched in any case and cut to the limit. Empty groups
+// and other types are left out.
 func TestSearch(t *testing.T) {
 	t.Parallel()
 
@@ -98,8 +98,8 @@ func TestSearchTracks(t *testing.T) {
 	assert.Equal(t, "/library/parts/331/1/file.flac", part.Key)
 }
 
-// TestSearchAsksNothing covers searches that send no request: a blank query, which has nothing
-// to find, and a limit of none, which is refused.
+// TestSearchAsksNothing covers searches that send no request. A blank query has nothing to
+// find, and a limit of none is refused.
 func TestSearchAsksNothing(t *testing.T) {
 	t.Parallel()
 
@@ -186,8 +186,7 @@ func TestMetadataFailure(t *testing.T) {
 }
 
 // TestMusicHubs covers keeping the artist, album and track groups that have results, each cut
-// to the limit, with directories joining the results and results without a rating key left
-// out.
+// to the limit. Directories join the results, and results without a rating key are left out.
 func TestMusicHubs(t *testing.T) {
 	t.Parallel()
 

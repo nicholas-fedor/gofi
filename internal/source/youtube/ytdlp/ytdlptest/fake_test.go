@@ -23,9 +23,9 @@ func TestMain(m *testing.M) {
 	os.Exit(m.Run())
 }
 
-// TestFake covers a run through the fake's runner: the first rule its arguments match answers,
-// with the run's number in place of {{n}} and a file printed after, and the fake records each
-// run's arguments and the info a run read on its input.
+// TestFake covers a run through the fake's runner. The first rule its arguments match answers,
+// with the run's number in place of {{n}} and a file printed after. The fake records each run's
+// arguments and the info a run read on its input.
 func TestFake(t *testing.T) {
 	t.Parallel()
 

@@ -3,8 +3,8 @@
 
 package scan
 
-// meter tells how far a whole scan of the music folders has come, in percent: once as the scan
-// starts, each time its percentage changes, and once as it ends.
+// meter tells how far a whole scan of the music folders has come, in percent. It tells once as
+// the scan starts and each time its percentage changes. It tells once more as the scan ends.
 type meter struct {
 	// report hears the percentage, and whether the scan runs.
 	report func(percent int, running bool)

@@ -18,12 +18,12 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/soundcloud/auth"
 )
 
-// Link is a sign-in to a SoundCloud account with the user's own app: the link to SoundCloud's
-// sign-in page, the loopback listener that waits for the browser, and once approved, the
-// refresh token and the username, which only the link holds until a source is added or signed
-// in again. [Link.Wait] and [Link.Paste] may run at once: the first to approve the sign-in wins,
-// the code is traded once, and the other returns nil from then on, with a Wait still waiting
-// ending at once. It is safe for concurrent use.
+// Link is a sign-in to a SoundCloud account with the user's own app. It holds the link to
+// SoundCloud's sign-in page and the loopback listener that waits for the browser. Once approved,
+// it holds the refresh token and the username, which only the link holds until a source is added
+// or signed in again. [Link.Wait] and [Link.Paste] may run at once. The first to approve the
+// sign-in wins, and the code is traded once. The other returns nil from then on, and a Wait still
+// waiting ends at once. It is safe for concurrent use.
 type Link struct {
 	// app is the user's app.
 	app *auth.Client
@@ -61,8 +61,8 @@ var (
 )
 
 // Start starts a sign-in to a SoundCloud account with the user's app, listening on
-// [soundcloudkind.ListenAddress] for the browser. A redirect address another program holds leaves the sign-in
-// to a pasted address alone, as [Link.Listening] says. It sends no request.
+// [soundcloudkind.ListenAddress] for the browser. A redirect address another program holds
+// leaves the sign-in to a pasted address alone, as [Link.Listening] says. It sends no request.
 //
 // Parameters:
 //   - ctx: bounds binding the address.
@@ -79,8 +79,8 @@ func Start(ctx context.Context, client *http.Client, base string, id, secret sec
 	return StartAt(ctx, client, base, id, secret, soundcloudkind.ListenAddress)
 }
 
-// StartAt starts a sign-in as [Start] does, listening on another loopback address, such as
-// 127.0.0.1:0 for a free port, whose redirect address then names the port.
+// StartAt starts a sign-in as [Start] does, but listens on another loopback address, such as
+// 127.0.0.1:0 for a free port. The redirect address then names the port.
 //
 // Parameters:
 //   - ctx: bounds binding the address.
@@ -148,7 +148,8 @@ func (l *Link) Listening() error {
 }
 
 // Paste takes the address the browser ended on, as the user pastes it when the browser runs on
-// another machine, checks it as the listener checks the browser's request, and trades its code.
+// another machine. It checks the address as the listener checks the browser's request, and
+// trades its code.
 //
 // Parameters:
 //   - ctx: bounds the trade and the account's read.
@@ -197,9 +198,9 @@ func (l *Link) User() string {
 	return l.user
 }
 
-// Wait waits for the browser to reach the redirect address, checks its request, and trades its
-// code. A paste that approves the sign-in first ends the wait. Without a listener, it waits for a
-// paste alone.
+// Wait waits for the browser to reach the redirect address. It checks the browser's request and
+// trades its code. A paste that approves the sign-in first ends the wait. Without a listener, it
+// waits for a paste alone.
 //
 // Parameters:
 //   - ctx: bounds the wait, the trade and the account's read.
@@ -244,7 +245,7 @@ func (l *Link) Wait(ctx context.Context) error {
 	}
 }
 
-// approve trades a code for the account's tokens, once, and reads the account's username.
+// approve trades a code for the account's tokens once and reads the account's username.
 //
 // Parameters:
 //   - ctx: bounds the trade and the read.

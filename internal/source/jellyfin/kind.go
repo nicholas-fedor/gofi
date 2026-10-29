@@ -18,14 +18,14 @@ import (
 	jellyfinkind "github.com/nicholas-fedor/gofi/internal/source/kinds/jellyfin"
 )
 
-// Kind signs in to Jellyfin servers for the accounts manager and the source commands: with a
-// password, which goes no further than the login, or through Quick Connect, whose code the user
-// approves in Jellyfin. Only the access token is kept.
+// Kind signs in to Jellyfin servers for the accounts manager and the source commands. It signs
+// in with a password, which goes no further than the login, or through Quick Connect. The user
+// approves a Quick Connect code in Jellyfin. Only the access token is kept.
 type Kind struct {
 	// Poll is how long a Quick Connect sign-in waits between its checks for approval.
 	Poll time.Duration
-	// FFmpeg reports whether ffmpeg is installed, so the servers also send the formats ffmpeg
-	// decodes as they are, such as ALAC and WavPack.
+	// FFmpeg reports whether ffmpeg is installed. When it is, the servers also send the formats
+	// ffmpeg decodes as they are, such as ALAC and WavPack.
 	FFmpeg bool
 }
 
@@ -102,8 +102,8 @@ func (k Kind) Begin(
 }
 
 // Check asks a Jellyfin server at the account's address about itself with the stored token,
-// within the API timeout, which checks the token. The server is only checked, never played
-// from, so the formats it sends do not matter.
+// which checks the token. The call runs within the API timeout. The server is only checked,
+// never played from, so the formats it sends do not matter.
 //
 // Parameters:
 //   - ctx: bounds the call.
@@ -139,9 +139,10 @@ func (Kind) Check(
 	}, nil
 }
 
-// Connect builds a Jellyfin server from an account's token and details, without contacting it,
-// as [accounts.Serve] lists it. The server sends the formats gofi decodes itself as they are, and
-// with ffmpeg installed also the ones ffmpeg decodes, and transcodes the rest to MP3.
+// Connect builds a Jellyfin server from an account's token and details as [accounts.Serve] lists
+// it. It does not contact the server. The server sends the formats gofi decodes itself as they
+// are. With ffmpeg installed, it also sends the ones ffmpeg decodes as they are. It transcodes
+// the rest to MP3.
 //
 // Parameters:
 //   - ctx: bounds the credential reads.
@@ -150,8 +151,8 @@ func (Kind) Check(
 //   - client: the HTTP client.
 //
 // Returns:
-//   - source.Connection: the server's source, failing with [accounts.ErrMissingDetails], a bad
-//     URL or a token the store does not hold when it could not be built.
+//   - source.Connection: the server's source. When it could not be built, the source fails
+//     with [accounts.ErrMissingDetails], a bad URL or a token the store does not hold.
 func (k Kind) Connect(
 	ctx context.Context, acct *accounts.Account, creds secrets.Store, client *http.Client,
 ) source.Connection {
@@ -217,11 +218,11 @@ func (q *quickConnect) Close() error {
 	return nil
 }
 
-// Next takes the sign-in's next step: the first starts it and hands out the code to approve, and
-// the second waits for the approval, checking once every poll.
+// Next takes the sign-in's next step. The first step starts the sign-in and hands out the code
+// to approve. The second waits for the approval and checks once every poll.
 //
 // Parameters:
-//   - ctx: bounds the start, or the wait, which stops when it ends.
+//   - ctx: bounds the start or the wait. The wait stops when ctx ends.
 //
 // Returns:
 //   - signin.Step: [signin.Prompt] with the code, then [signin.Done] with what the sign-in found.
@@ -271,8 +272,8 @@ func device(existing *accounts.Account) (string, error) {
 	return accounts.NewDeviceID() //nolint:wrapcheck // accounts errors already say what failed.
 }
 
-// result returns what a login found, to store and to show: the access token, never a password,
-// the user and the device, and a summary such as Jellyfin 10.10.3.
+// result returns what a login found, to store and to show. It holds the access token, the user,
+// the device and a summary such as Jellyfin 10.10.3. It never holds a password.
 //
 // Parameters:
 //   - login: the login.

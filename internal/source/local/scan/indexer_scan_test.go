@@ -15,10 +15,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
-// TestIndexerScanAll covers the whole rescan gofi starts itself: it waits for the scan that
-// holds the turn rather than being refused, has nothing to do when a scan that ended meanwhile
-// covered the same folders, scans folders that scan did not cover, and stops waiting with its
-// context.
+// TestIndexerScanAll covers the whole rescan gofi starts itself:
+//   - it waits for the scan that holds the turn rather than being refused.
+//   - it has nothing to do when a scan that ended meanwhile covered the same folders.
+//   - it scans folders that scan did not cover.
+//   - it stops waiting with its context.
 func TestIndexerScanAll(t *testing.T) {
 	t.Parallel()
 

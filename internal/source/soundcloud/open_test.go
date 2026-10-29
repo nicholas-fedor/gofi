@@ -94,9 +94,12 @@ func findFFmpeg(t *testing.T) *ffmpeg.Decoder {
 	return ff
 }
 
-// TestOpenHLS covers a track that plays through AAC over HLS: the stream link resolves with the
-// token on the API's host, the CDN serves the segments without it, and 160 kbit/s comes before
-// the 96 kbit/s the track also has. With ffmpeg installed, the whole track plays.
+// TestOpenHLS covers a track that plays through AAC over HLS:
+//   - the stream link resolves with the token on the API's host.
+//   - the CDN serves the segments without the token.
+//   - 160 kbit/s comes before the 96 kbit/s the track also has.
+//
+// With ffmpeg installed, the whole track plays.
 func TestOpenHLS(t *testing.T) {
 	t.Parallel()
 
@@ -122,9 +125,9 @@ func TestOpenHLS(t *testing.T) {
 	assert.InDelta(t, trackLength.Seconds(), played(t, dec).Seconds(), 0.15)
 }
 
-// TestOpenAtHLS covers a seek in an HLS track: the stream starts at the segment that holds the
-// new position, which it reports, and with ffmpeg installed, the registry decodes from there to
-// the position exactly.
+// TestOpenAtHLS covers a seek in an HLS track. The stream starts at the segment that holds the
+// new position, which it reports. With ffmpeg installed, the registry decodes from there to the
+// position exactly.
 func TestOpenAtHLS(t *testing.T) {
 	t.Parallel()
 
@@ -147,9 +150,9 @@ func TestOpenAtHLS(t *testing.T) {
 	assert.InDelta(t, 1.5, played(t, dec).Seconds(), 0.15)
 }
 
-// TestOpenAAC covers tracks that have AAC over HLS alone, at 160 or 96 kbit/s: the stream sends
-// the fragmented MP4's initialization section, then its segments, named .m4a for ffmpeg, which
-// decodes the whole track when it is installed.
+// TestOpenAAC covers tracks that have AAC over HLS alone, at 160 or 96 kbit/s. The stream sends
+// the fragmented MP4's initialization section, then its segments, named .m4a for ffmpeg. With
+// ffmpeg installed, it decodes the whole track.
 func TestOpenAAC(t *testing.T) {
 	t.Parallel()
 
@@ -178,10 +181,15 @@ func TestOpenAAC(t *testing.T) {
 	assert.InDelta(t, trackLength.Seconds(), played(t, dec).Seconds(), 0.15)
 }
 
-// TestOpenRefuses covers the tracks gofi does not play: a preview, refused from the streams
-// answer and, once a listing named its access, without asking; a blocked track; one whose stream
-// names a DRM key; a ref that is no track's URN; and a track SoundCloud does not have. No error
-// holds a secret or a signed address.
+// TestOpenRefuses covers the tracks gofi does not play:
+//   - a preview, refused from the streams answer, and without asking once a listing named its
+//     access.
+//   - a blocked track.
+//   - a track whose stream names a DRM key.
+//   - a ref that is no track's URN.
+//   - a track SoundCloud does not have.
+//
+// No error holds a secret or a signed address.
 func TestOpenRefuses(t *testing.T) {
 	t.Parallel()
 

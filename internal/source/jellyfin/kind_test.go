@@ -110,7 +110,8 @@ func prompted(t *testing.T, flow signin.Flow, err error) signin.Flow {
 }
 
 // TestKindPassword covers a password sign-in, which keeps the token alone and a new device for
-// a new server, the device of a server signed in to again, and a method the kind does not offer.
+// a new server. It also covers the device of a server signed in to again and a method the kind
+// does not offer.
 func TestKindPassword(t *testing.T) {
 	t.Parallel()
 
@@ -142,8 +143,8 @@ func TestKindPassword(t *testing.T) {
 	require.ErrorIs(t, err, signin.ErrUnknownMethod)
 }
 
-// TestKindQuickConnect covers a Quick Connect sign-in: its first step shows the code, its second
-// waits for the approval and finds the token, and it has no third.
+// TestKindQuickConnect covers a Quick Connect sign-in. Its first step shows the code. Its second
+// waits for the approval and finds the token. It has no third.
 func TestKindQuickConnect(t *testing.T) {
 	t.Parallel()
 
@@ -187,10 +188,10 @@ func TestKindCheck(t *testing.T) {
 	require.ErrorIs(t, err, ErrBadCredentials)
 }
 
-// TestKindThroughManager covers the accounts manager signing in to Jellyfin servers: a Quick
-// Connect add, which names the server Jellyfin, a password add, which names the second
-// Jellyfin-2, the token being all that is stored, both sign-ins again, which keep the server's
-// ID and device, a refused password, and a server that is gone.
+// TestKindThroughManager covers the accounts manager signing in to Jellyfin servers. A Quick
+// Connect add names the server Jellyfin, and a password add names the second Jellyfin-2. The
+// token is all that is stored. A sign-in again keeps the server's ID and device. It also covers
+// a refused password and a server that is gone.
 func TestKindThroughManager(t *testing.T) {
 	t.Parallel()
 
@@ -250,9 +251,10 @@ func TestKindThroughManager(t *testing.T) {
 	require.ErrorIs(t, err, secrets.ErrNotOpen, "nothing reaches the server without a secrets store")
 }
 
-// TestKindEdit covers editing a Jellyfin server through the accounts manager: a rename at a new
-// address that keeps the token, a password sign-in again, and one by Quick Connect, each of which
-// keeps its key, and the edits that fail: a name gofi keeps and a refused password.
+// TestKindEdit covers editing a Jellyfin server through the accounts manager. The edits are a
+// rename at a new address that keeps the token, a password sign-in again and one by Quick
+// Connect. Each of them keeps its key. It also covers the edits that fail: a name gofi keeps and
+// a refused password.
 func TestKindEdit(t *testing.T) {
 	t.Parallel()
 
@@ -318,7 +320,8 @@ func TestDevice(t *testing.T) {
 }
 
 // TestKindConnect covers a server built from complete details, which sends ffmpeg's formats as
-// they are only with ffmpeg installed, and the refusals for missing details or a bad URL.
+// they are only with ffmpeg installed. It also covers the refusals for missing details or a bad
+// URL.
 func TestKindConnect(t *testing.T) {
 	t.Parallel()
 
@@ -347,7 +350,7 @@ func TestKindConnect(t *testing.T) {
 	require.ErrorIs(t, conn.Err, ErrBadURL)
 }
 
-// storedFor returns a secrets store that holds fields for acct, whose Fields it sets to their
+// storedFor returns a secrets store that holds fields for acct. It sets acct's Fields to their
 // names, as an add stores them.
 //
 // Parameters:
@@ -370,8 +373,8 @@ func storedFor(t *testing.T, acct *accounts.Account, fields map[string]secrets.S
 	return creds
 }
 
-// TestMethods covers the sign-in methods the kind declares: Begin starts each with the fields it
-// declares, and refuses a method the kind does not declare.
+// TestMethods covers the sign-in methods the kind declares. Begin starts each with the fields it
+// declares and refuses a method the kind does not declare.
 func TestMethods(t *testing.T) {
 	t.Parallel()
 

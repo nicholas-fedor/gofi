@@ -11,10 +11,12 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-// TestRoots covers the folders gofi looks in for each family on each system: a fork's legacy
-// folder before its XDG one and its flatpak's, Firefox in yt-dlp's order, a Chromium browser's
-// native folder, which yt-dlp finds by name, before its flatpak and snap on Linux alone, and
-// Opera under the roaming application data on Windows.
+// TestRoots covers the folders gofi looks in for each family on each system:
+//   - a fork's legacy folder before its XDG one and its flatpak's.
+//   - Firefox in yt-dlp's order.
+//   - a Chromium browser's native folder, which yt-dlp finds by name, before its flatpak and
+//     snap on Linux alone.
+//   - Opera under the roaming application data on Windows.
 func TestRoots(t *testing.T) {
 	t.Parallel()
 

@@ -44,9 +44,9 @@ func TestTrackAt(t *testing.T) {
 	require.ErrorIs(t, err, ErrNoTrack)
 }
 
-// TestCatalogItems covers turning the paths gofi play names into queue items, with indexed tags
-// and the ref of the album the catalog files them under or, for files the index lacks, the file
-// name and no album, and a closed store failing the lookup.
+// TestCatalogItems covers turning the paths gofi play names into queue items. An indexed file
+// gets its tags and the ref of the album the catalog files it under. A file the index lacks gets
+// its file name and no album. A closed store fails the lookup.
 func TestCatalogItems(t *testing.T) {
 	t.Parallel()
 

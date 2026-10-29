@@ -32,10 +32,11 @@ type ArtistBrowser interface {
 // The TUI's Tracks view asks for it, and a source that cannot list its tracks leaves it out.
 type TrackBrowser interface {
 	// Tracks returns one page of the source's playable tracks. A source that sorts them itself,
-	// as the local files do, sorts them by each track's own artist, the one a listed
-	// [Track.Artist] names, then album, then disc and track number. A server lists them in its
-	// own stable order, such as by album artist, which gofi keeps. A page shorter than q.Limit
-	// ends the listing, and an offset at or past the end returns an empty page.
+	// as the local files do, sorts them by each track's own artist first. That is the artist a
+	// listed [Track.Artist] names. Then it sorts by album, then by disc and track number. A server
+	// lists them in its own stable order, such as by album artist. gofi keeps that order. A page
+	// shorter than q.Limit ends the listing, and an offset at or past the end returns an empty
+	// page.
 	//
 	// Parameters:
 	//   - ctx: bounds the requests.

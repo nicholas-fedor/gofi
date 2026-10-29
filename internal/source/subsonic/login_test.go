@@ -28,9 +28,9 @@ const (
 	tokenPassword = "correct horse"
 )
 
-// tokenServer is a fake Navidrome that takes a salted token made from tokenPassword, answers
-// pings, and counts its albums in the header Navidrome sends the total in, unless total is
-// empty. It is closed when the test ends.
+// tokenServer is a fake Navidrome that takes a salted token made from the password correct
+// horse and answers pings. It counts its albums in the header Navidrome sends the total in,
+// unless total is empty. It is closed when the test ends.
 //
 // Parameters:
 //   - t: the test.
@@ -66,7 +66,7 @@ func tokenServer(t *testing.T, total string) *httptest.Server {
 	return server
 }
 
-// passwordAuth returns the credentials of tokenUser made from password.
+// passwordAuth returns the credentials of nick made from password.
 func passwordAuth(t *testing.T, password string) Auth {
 	t.Helper()
 
@@ -88,9 +88,9 @@ func openStore(t *testing.T) *store.Store {
 	return db
 }
 
-// TestLogIn covers a login that reads the server's software and its album count, one
-// whose server counts nothing, and the ways it fails: a refused password and an address that
-// is not http or https.
+// TestLogIn covers a login that reads the server's software and its album count, and one
+// whose server counts nothing. It also covers the ways it fails: a refused password and an
+// address that is not http or https.
 func TestLogIn(t *testing.T) {
 	t.Parallel()
 

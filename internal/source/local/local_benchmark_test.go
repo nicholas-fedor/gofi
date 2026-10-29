@@ -16,7 +16,7 @@ import (
 // 200 artists.
 const benchTracks = 20_000
 
-// benchRows returns n local tracks in albums of 10, with 10 albums to an artist, each album
+// benchRows returns n local tracks in albums of 10, with 10 albums to an artist. Each album
 // changed after the one before it.
 //
 // Parameters:
@@ -43,7 +43,7 @@ func benchRows(n int) []indexRow {
 	return rows
 }
 
-// newBenchCatalog returns a catalog over an index of [benchTracks] local tracks.
+// newBenchCatalog returns a catalog over an index of 20,000 local tracks.
 //
 // Parameters:
 //   - b: the benchmark, which owns the store.
@@ -90,8 +90,8 @@ func BenchmarkCatalogAlbums(b *testing.B) {
 }
 
 // BenchmarkCatalogSearch measures one search over an index of 20,000 local tracks, which the
-// TUI runs as the user types: a word that matches every track, one that matches a few, and CJK
-// text that matches none through a scan of every row.
+// TUI runs as the user types. It searches for a word that matches every track and for one that
+// matches a few. It also searches for CJK text that matches none through a scan of every row.
 func BenchmarkCatalogSearch(b *testing.B) {
 	catalog := newBenchCatalog(b)
 
@@ -146,8 +146,8 @@ func BenchmarkCatalogArtists(b *testing.B) {
 }
 
 // BenchmarkCatalogTracks measures loading one page of tracks from an index of 20,000 local
-// tracks, which the TUI does for each page of its Tracks view. Every page sorts every track,
-// keeping the rows up to the end of the page, so later pages cost more.
+// tracks, which the TUI does for each page of its Tracks view. Every page sorts every track and
+// keeps the rows up to the end of the page. So later pages cost more.
 func BenchmarkCatalogTracks(b *testing.B) {
 	catalog := newBenchCatalog(b)
 

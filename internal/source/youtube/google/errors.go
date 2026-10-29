@@ -241,7 +241,7 @@ func firstOf(texts ...string) string {
 	return ""
 }
 
-// cut caps a message from Google at [messageLimit] runes.
+// cut caps a message from Google at 200 runes.
 //
 // Parameters:
 //   - text: the message.

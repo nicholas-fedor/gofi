@@ -33,13 +33,13 @@ type tree struct {
 }
 
 // ScanDirs indexes the folders and files paths names inside the music folder root, such as the
-// ones a watch of the folder saw change, by the rules of [Scanner.Scan]: unchanged files are
-// skipped, and so are hidden files and folders and files no decoder reads. Tracks under a path
-// that was walked whole but no longer has them are removed, and so is every track under a path
-// that is gone. Tracks of other music folders are left as they are. A path that is root itself
-// scans the whole folder, and a path inside another, outside root or under a hidden name is
-// left out. A music folder that cannot be opened is listed as missing, and so is one scanned
-// whole that holds nothing while the index holds tracks under it, and their tracks are kept.
+// ones a watch of the folder saw change. It follows the rules of [Scanner.Scan]. Unchanged files
+// are skipped, and so are hidden files and folders and files no decoder reads. Tracks under a
+// path that was walked whole but does not hold them now are removed. So is every track under a
+// path that is gone. Tracks of other music folders are left as they are. A path that is root
+// itself scans the whole folder. A path inside another, outside root or under a hidden name is
+// left out. A music folder that cannot be opened is listed as missing. So is one scanned whole
+// that holds nothing while the index holds tracks under it. Their tracks are kept.
 //
 // Parameters:
 //   - ctx: stops the scan.
@@ -90,8 +90,8 @@ func (s *Scanner) ScanDirs(ctx context.Context, root string, paths []string) (so
 }
 
 // knownUnder returns the index's entry for every track under start inside root, as known does
-// for the whole folder: the track at start itself, and every track whose path starts with start
-// and a separator, so a folder named Music2 is not taken for one inside Music.
+// for the whole folder. That is the track at start itself and every track whose path starts
+// with start and a separator. So a folder named Music2 is not taken for one inside Music.
 //
 // Parameters:
 //   - ctx: bounds the query.
@@ -219,10 +219,10 @@ func emptied(dir *os.Root, known map[string]indexed) bool {
 	return len(names) == 0 && errors.Is(err, io.EOF)
 }
 
-// subtrees returns where the walks of a scan of paths inside root start: each path relative to
-// root with forward slashes, in order, leaving out the paths inside another, outside root or
-// under a hidden name, which no scan indexes. Root itself starts at ".", which covers every
-// other path.
+// subtrees returns where the walks of a scan of paths inside root start. Each start is a path
+// relative to root with forward slashes, in order. It leaves out the paths inside another,
+// outside root or under a hidden name, which no scan indexes. Root itself starts at ".", which
+// covers every other path.
 //
 // Parameters:
 //   - root: the music folder.
@@ -294,7 +294,7 @@ func hiddenPath(rel string) bool {
 	})
 }
 
-// stalledTree reports a tree whose scan stopped at a file that stalled: the file failed, and the
+// stalledTree reports a tree whose scan stopped at a file that stalled. The file failed. The
 // tree is missing, so its tracks are kept.
 //
 // Parameters:

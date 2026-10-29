@@ -163,10 +163,10 @@ func TestServerWithoutTransientTokens(t *testing.T) {
 	assert.Zero(t, fake.Lookups())
 }
 
-// TestServerRenewsServerTokenOnce covers the server refusing the stored token while album pages,
-// an artist's albums, an album's tracks, a search and the artist and track listings all run at
-// once: gofi looks the server's current token up on plex.tv once for all of them, keeps it, and
-// every call carries on.
+// TestServerRenewsServerTokenOnce covers the server refusing the stored token while many calls
+// run at once. They are album pages, an artist's albums, an album's tracks, a search and the
+// artist and track listings. gofi looks the server's current token up on plex.tv once for all
+// of them and keeps it. Every call carries on.
 func TestServerRenewsServerTokenOnce(t *testing.T) {
 	t.Parallel()
 
@@ -325,8 +325,8 @@ func (o *offline) RoundTrip(req *http.Request) (*http.Response, error) {
 }
 
 // TestServerRefusesPublicHTTP covers a Plex source kept at plain http on a public address, which
-// fails closed: every call reports [ErrInsecure] and no request leaves gofi, so the token
-// never crosses the internet unencrypted. The failure asks for a new sign-in, which finds the
+// fails closed. Every call reports [ErrInsecure] and no request leaves gofi. So the token never
+// crosses the internet unencrypted. The failure asks for a new sign-in, which finds the
 // server an address that may carry the token.
 func TestServerRefusesPublicHTTP(t *testing.T) {
 	t.Parallel()
@@ -356,11 +356,17 @@ func TestServerRefusesPublicHTTP(t *testing.T) {
 }
 
 // TestServerSignIn covers which failures of a connected server's calls, playback included,
-// match source.ErrSignIn. Refused credentials, whether a server says so with HTTP 401 or
-// with a Subsonic error code, a revoked Plex sign-in and a Plex token that renewing cannot fix
-// do. A server error, an unreachable server, and a Plex server that
-// refuses transient tokens and then the request itself do not. Every failure still carries
-// the original error.
+// match source.ErrSignIn. These do:
+//   - Refused credentials, whether a server says so with HTTP 401 or with a Subsonic error code.
+//   - A revoked Plex sign-in.
+//   - A Plex token that renewing cannot fix.
+//
+// These do not:
+//   - A server error.
+//   - An unreachable server.
+//   - A Plex server that refuses transient tokens and then the request itself.
+//
+// Every failure still carries the original error.
 func TestServerSignIn(t *testing.T) {
 	t.Parallel()
 

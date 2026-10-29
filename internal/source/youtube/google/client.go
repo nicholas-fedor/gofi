@@ -64,7 +64,7 @@ func NewClient(client *http.Client, base string, id, secret secrets.Secret) *Cli
 	return &Client{http: httpx.Guard(client), id: id, secret: secret, device: device, token: token, api: api}
 }
 
-// do sends a request and reads its answer, up to [bodyLimit].
+// do sends a request and reads up to 4 MiB of its answer.
 //
 // Parameters:
 //   - req: the request.

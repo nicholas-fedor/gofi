@@ -11,10 +11,10 @@ import (
 // displayName is what the sidebar calls the local files.
 const displayName = "Local"
 
-// NewConnection returns the source of the local files, listed under [source.LocalKey]: one
-// catalog of the index browses and searches it, lists its albums in the orders the index
-// supports, and fetches the covers the files hold, and the files open from their paths. It is in
-// search, as the search.local setting is by default. The TUI applies the setting itself.
+// NewConnection returns the source of the local files, listed under [source.LocalKey]. One
+// catalog of the index browses and searches it. The catalog lists its albums in the orders the
+// index supports and fetches the covers the files hold. The files open from their paths. It is
+// in search, as the search.local setting is by default. The TUI applies the setting itself.
 //
 // Parameters:
 //   - db: the index.

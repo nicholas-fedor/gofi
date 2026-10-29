@@ -19,8 +19,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 )
 
-// seekServer is a fake server's audio endpoints: static streams served with byte ranges, and
-// universal transcodes, recorded for the test.
+// seekServer is a fake server's audio endpoints, which record their calls for the test. It
+// serves static streams with byte ranges and universal transcodes.
 type seekServer struct {
 	// files holds each item's file and media type, by ID.
 	files map[string]rawFile
@@ -132,9 +132,9 @@ func TestSourceOpenAtRange(t *testing.T) {
 	assert.Empty(t, fake.universal)
 }
 
-// TestSourceOpenAtTranscodes covers an item byte ranges cannot open partway through: it is
-// transcoded to MP3 from the offset, in ticks, through the universal endpoint, which asks for
-// MP3 alone so the server transcodes rather than sending the file from its start.
+// TestSourceOpenAtTranscodes covers an item byte ranges cannot open partway through. It is
+// transcoded to MP3 through the universal endpoint from the offset in ticks. The request asks
+// for MP3 alone so the server transcodes rather than sending the file from its start.
 func TestSourceOpenAtTranscodes(t *testing.T) {
 	t.Parallel()
 
@@ -154,7 +154,7 @@ func TestSourceOpenAtTranscodes(t *testing.T) {
 	assert.Equal(t, []string{testUserID}, query["UserId"])
 }
 
-// TestSourceOpenAtNoRanges covers a server that sends the whole file in place of a range: the
+// TestSourceOpenAtNoRanges covers a server that sends the whole file in place of a range. The
 // item cannot open partway through, and nothing is transcoded.
 func TestSourceOpenAtNoRanges(t *testing.T) {
 	t.Parallel()

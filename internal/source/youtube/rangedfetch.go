@@ -39,8 +39,8 @@ func (r *rangedReader) next() (io.ReadCloser, error) {
 	}
 }
 
-// open requests the next range, renewing the URL once when YouTube refuses it as expired, as it
-// does once a stream has played past the URL's lifetime.
+// open requests the next range. It renews the URL once when YouTube refuses it as expired, as
+// YouTube does once a stream has played past the URL's lifetime.
 //
 // Returns:
 //   - error: a bare [io.EOF] for a file of unknown size that ended with the range before, or
@@ -90,8 +90,8 @@ func (r *rangedReader) renew() error {
 }
 
 // request asks once for the next range, with the URL the reader holds. The first request of an
-// open makes it alone: the open resolves a cached URL YouTube refuses once more, and falls back
-// to yt-dlp's download for a fresh one, since a URL resolved a moment ago that YouTube refuses
+// open makes it alone. The open resolves a cached URL YouTube refuses once more. For a fresh URL,
+// it falls back to yt-dlp's download, since a URL resolved a moment ago that YouTube refuses
 // would be refused again.
 //
 // Returns:

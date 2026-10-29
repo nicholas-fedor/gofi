@@ -16,8 +16,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/google/googletest"
 )
 
-// TestItems covers a playlist's videos, 50 to a page, with the private video the API lists, the
-// lengths of videos, and a playlist the API does not have.
+// TestItems covers a playlist's videos, 50 to a page, with the private video the API lists. It
+// also covers the lengths of videos and a playlist the API does not have.
 func TestItems(t *testing.T) {
 	t.Parallel()
 

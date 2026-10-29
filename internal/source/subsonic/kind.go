@@ -34,12 +34,12 @@ var (
 var _ accounts.Kind = Kind{}
 
 // Begin starts signing in to a Subsonic server with method. The sign-in is one login, which the
-// flow's only step makes, and its result names the account after the software the server runs.
+// flow's only step makes. Its result names the account after the software the server runs.
 //
 // Parameters:
 //   - _: unused, since nothing happens before the step.
 //   - method: [subsonickind.MethodPassword] or [subsonickind.MethodAPIKey].
-//   - in: the address, and the user and password, or the API key.
+//   - in: the address, with the user and password or the API key.
 //   - _: the server signed in to again, which a login does not need.
 //   - _: the secrets store, which the sign-in does not read.
 //   - client: sends the login.
@@ -86,8 +86,8 @@ func (Kind) Begin(
 	}), nil
 }
 
-// Check logs in to a Subsonic server at the account's address with its stored salted token, as
-// its user, or with its stored API key, which takes no user.
+// Check logs in to a Subsonic server at the account's address. It logs in as the account's user
+// with its stored salted token, or with its stored API key, which takes no user.
 //
 // Parameters:
 //   - ctx: bounds the login.
@@ -121,8 +121,8 @@ func (Kind) Check(
 	return result(acct.URL, &auth, &login), nil
 }
 
-// Connect builds a Subsonic server from an account's stored credentials, without contacting it, as
-// [accounts.Serve] lists it.
+// Connect builds a Subsonic server from an account's stored credentials as [accounts.Serve]
+// lists it. It does not contact the server.
 //
 // Parameters:
 //   - ctx: bounds the credential reads.
@@ -131,7 +131,8 @@ func (Kind) Check(
 //   - client: the HTTP client.
 //
 // Returns:
-//   - source.Connection: the server's source, failing with missing credentials or a bad URL when it could not be built.
+//   - source.Connection: the server's source. When it could not be built, the source fails
+//     with missing credentials or a bad URL.
 func (Kind) Connect(
 	ctx context.Context, acct *accounts.Account, creds secrets.Store, client *http.Client,
 ) source.Connection {

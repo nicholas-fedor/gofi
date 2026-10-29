@@ -17,8 +17,9 @@ import (
 )
 
 // TestServerAlbums covers pages of the newest albums with and without the total Navidrome
-// sends, a page larger than one getAlbumList2 call returns, an artist's albums cut from one
-// getArtist call, and the refusals, with the calls each costs the server.
+// sends. It also covers a page larger than one getAlbumList2 call returns and an artist's
+// albums cut from one getArtist call. It covers the refusals too, with the calls each page
+// costs the server.
 func TestServerAlbums(t *testing.T) {
 	t.Parallel()
 
@@ -119,8 +120,8 @@ func TestServerAlbums(t *testing.T) {
 }
 
 // TestServerAlbumsSplitsLargePages covers a page larger than one getAlbumList2 call returns
-// asking for the rest where the first call ended, and each album carrying the source key, its
-// genre and when the server added it.
+// asking for the rest where the first call ended. Each album carries the source key, its genre
+// and when the server added it.
 func TestServerAlbumsSplitsLargePages(t *testing.T) {
 	t.Parallel()
 
@@ -147,10 +148,10 @@ func TestServerAlbumsSplitsLargePages(t *testing.T) {
 	}, page.Items[0])
 }
 
-// TestServerAlbumsSorted covers every order of the whole listing: the getAlbumList2 list it
-// asks for, the byYear list spanning every year, and the server's order coming back unchanged,
-// with the total Navidrome sends. Navidrome's most played list leaves out the albums never
-// played, so its total counts only the rest.
+// TestServerAlbumsSorted covers every order of the whole listing. It checks the getAlbumList2
+// list each order asks for, with the byYear list spanning every year. The server's order comes
+// back unchanged, with the total Navidrome sends. Navidrome's most played list leaves out the
+// albums never played, so its total counts only the rest.
 func TestServerAlbumsSorted(t *testing.T) {
 	t.Parallel()
 
@@ -211,9 +212,9 @@ func TestServerAlbumsSorted(t *testing.T) {
 }
 
 // TestServerArtistAlbumsSorted covers every order of one artist's albums, which getArtist
-// returns by ID and gofi sorts itself, with no getAlbumList2 call: newest first, by name, by
-// artist and then name, oldest first and most played first. A random order holds one sample
-// of the artist's albums, counting only itself.
+// returns by ID. gofi sorts them itself, with no getAlbumList2 call. The orders are newest
+// first, by name, by artist and then name, oldest first and most played first. A random order
+// holds one sample of the artist's albums, counting only itself.
 func TestServerArtistAlbumsSorted(t *testing.T) {
 	t.Parallel()
 
@@ -280,9 +281,9 @@ func TestServerArtistAlbumsSorted(t *testing.T) {
 	})
 }
 
-// TestServerAlbumsRandom covers a random listing: one getAlbumList2 call from the top for
-// the sample, at most 500 albums however large the page, a total that counts the sample, and
-// no call at all for a page past it, with or without an artist.
+// TestServerAlbumsRandom covers a random listing. It makes one getAlbumList2 call from the top
+// for the sample, which holds at most 500 albums however large the page. The total counts the
+// sample. A page past it costs no call at all, with or without an artist.
 func TestServerAlbumsRandom(t *testing.T) {
 	t.Parallel()
 

@@ -13,10 +13,15 @@ import (
 	soundcloudkind "github.com/nicholas-fedor/gofi/internal/source/kinds/soundcloud"
 )
 
-// TestPasted covers the address a user pastes: one from the sign-in gives its code, with or
-// without its scheme and with a trailing slash, and every other is refused, without the error
-// quoting it: another host, port or path, another state or none, no code, a refusal, another
-// error, and text that is no address.
+// TestPasted covers the address a user pastes. One from the sign-in gives its code, with or
+// without its scheme and with a trailing slash. Every other is refused, without the error
+// quoting it:
+//   - another host, port or path.
+//   - another state or none.
+//   - no code.
+//   - a refusal.
+//   - another error.
+//   - text that is no address.
 func TestPasted(t *testing.T) {
 	t.Parallel()
 

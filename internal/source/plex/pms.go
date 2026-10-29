@@ -231,7 +231,7 @@ func (s *MediaServer) Stream(ctx context.Context, partKey string) (io.ReadCloser
 
 // Transient returns a server that uses a transient token instead of this one. The server issues
 // it and knows it locally, so it never asks plex.tv about it the way it does about account
-// tokens. It has the same access, lasts up to 48 hours and ends when the server restarts.
+// tokens. It has the same access and lasts up to 48 hours. It ends when the server restarts.
 //
 // Parameters:
 //   - ctx: bounds the call.

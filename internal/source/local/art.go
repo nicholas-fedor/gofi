@@ -19,10 +19,10 @@ import (
 // The catalog fetches the cover art of the local albums.
 var _ source.ArtFetcher = (*Catalog)(nil)
 
-// Art returns the cover of a local album: the picture embedded in the tags of its first track,
-// in disc and track order, or else an image named cover, folder or front in that track's
-// folder, in any case and in that order of preference. A folder image is opened, not read, so
-// the caller closes the file.
+// Art returns the cover of a local album. That is the picture embedded in the tags of its first
+// track, in disc and track order. Without one, it is an image named cover, folder or front in
+// that track's folder, in any case and in that order of preference. A folder image is opened,
+// not read, so the caller closes the file.
 //
 // Parameters:
 //   - ctx: bounds the index query. The local files are read after it, without waiting.
@@ -121,9 +121,9 @@ func embeddedCover(path string) ([]byte, string, bool) {
 	return picture.Data, mediaType, true
 }
 
-// folderCover finds the cover image in an album's folder: a regular file named cover, folder
-// or front, in any case, with an image extension, preferring the names in [coverNames] order
-// and then the file names in order.
+// folderCover finds the cover image in an album's folder. That is a regular file named cover,
+// folder or front, in any case, with an image extension. It prefers cover, then folder, then
+// front, and then the file names in order.
 //
 // Parameters:
 //   - dir: the album's folder.

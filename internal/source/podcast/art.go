@@ -16,8 +16,8 @@ import (
 
 var _ source.ArtFetcher = (*Source)(nil)
 
-// Art returns a podcast's cover art, from the address its feed gives, which the locator finds.
-// A private feed's cover art is fetched as its audio is.
+// Art returns a podcast's cover art from the address its feed gives. The locator finds that
+// address. A private feed's cover art is fetched as its audio is.
 //
 // Parameters:
 //   - ctx: bounds finding the address, the request and the read.

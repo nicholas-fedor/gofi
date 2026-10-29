@@ -13,7 +13,7 @@ import (
 )
 
 // TestUnknownTrack covers a report the server refused for a track it does not have, which is
-// marked unknown, beside another failure and no failure, which pass as they are.
+// marked unknown. Another failure and no failure pass as they are.
 func TestUnknownTrack(t *testing.T) {
 	t.Parallel()
 

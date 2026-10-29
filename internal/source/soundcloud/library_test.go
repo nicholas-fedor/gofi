@@ -24,9 +24,9 @@ func titles(tracks []media.Track) []string {
 	return names
 }
 
-// TestPlaylists covers the Playlists view's listing: Likes, Reposts, then the account's
-// playlists, read across pages two at a time, with Likes' count and each playlist's, and the
-// page after the first taken from the same listing without asking again.
+// TestPlaylists covers the Playlists view's listing of Likes, Reposts, then the account's
+// playlists. It is read across pages two at a time, with Likes' count and each playlist's. The
+// page after the first is taken from the same listing without asking again.
 func TestPlaylists(t *testing.T) {
 	t.Parallel()
 
@@ -62,9 +62,12 @@ func TestPlaylists(t *testing.T) {
 	require.ErrorIs(t, err, media.ErrBadListQuery)
 }
 
-// TestPlaylistTracks covers the tracks of Likes, of Reposts and of a playlist, read across pages
-// with every access level, the uploader as each track's artist, each track's availability
-// remembered, and a ref that is no playlist.
+// TestPlaylistTracks covers the tracks of Likes, of Reposts and of a playlist:
+//   - they are read across pages with every access level.
+//   - the uploader is each track's artist.
+//   - each track's availability is remembered.
+//
+// It also covers a ref that is no playlist.
 func TestPlaylistTracks(t *testing.T) {
 	t.Parallel()
 

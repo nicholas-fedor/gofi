@@ -34,8 +34,8 @@ const (
 )
 
 // ReportProgress tells the server where the item with itemID is playing, which shows it as
-// playing now on the server's dashboard. Unlike a start report, which Jellyfin counts as a play
-// at once, it leaves the item's play count alone.
+// playing now on the server's dashboard. It leaves the item's play count alone. A start report
+// would count as a play in Jellyfin at once.
 //
 // Parameters:
 //   - ctx: bounds the request.

@@ -12,9 +12,12 @@ import (
 	plexkind "github.com/nicholas-fedor/gofi/internal/source/kinds/plex"
 )
 
-// TestChoose covers picking the server to add: the only one with no name, the named one in any
-// case, shared or owned, and refusing an account with none, several with no name, and a name
-// no server has, naming the servers in both.
+// TestChoose covers picking the server to add:
+//   - The only one with no name.
+//   - The named one in any case, shared or owned.
+//   - Refusing an account with none.
+//   - Refusing several with no name, naming the servers.
+//   - Refusing a name no server has, naming the servers.
 func TestChoose(t *testing.T) {
 	t.Parallel()
 

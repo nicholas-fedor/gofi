@@ -32,8 +32,9 @@ var fields = []string{soundcloudkind.FieldClientID, soundcloudkind.FieldClientSe
 //
 // Returns:
 //   - *Source: the source.
-//   - error: [secrets.ErrUnavailable] for a nil store, or the credential read's failure, which
-//     matches [source.ErrSignIn] when signing in again fixes it, such as a missing credential.
+//   - error: [secrets.ErrUnavailable] for a nil store, or the credential read's failure. The
+//     read's failure matches [source.ErrSignIn] when signing in again fixes it, as for a missing
+//     credential.
 func Connect(
 	ctx context.Context, creds secrets.Store, acct *accounts.Account, client *http.Client, base string,
 ) (*Source, error) {

@@ -88,7 +88,7 @@ var (
 	// lockedAvailability lists the availabilities an anonymous viewer cannot play.
 	lockedAvailability = []string{"needs_auth", "premium_only", "subscriber_only"}
 	// placeholderTitles are the titles a flat listing gives a video its viewer cannot see at
-	// all, which no account plays but its owner's, whose listing names it.
+	// all. No account plays such a video but its owner's, whose listing names it.
 	placeholderTitles = []string{"[Private video]", "[Deleted video]"}
 )
 
@@ -119,13 +119,13 @@ func (e *entry) isPlaylist() bool {
 	return e.IEKey == extractorTab && playlistID.MatchString(e.ID) && strings.Contains(e.URL, "list=")
 }
 
-// isVideo reports whether an entry is a video its viewer can play: a video ID, from the video
-// extractor or no extractor at all, neither a live video yet to start, nor one hidden from the
-// viewer, nor one of an availability the viewer cannot play.
+// isVideo reports whether an entry is a video its viewer can play. Such an entry has a video
+// ID, from the video extractor or no extractor at all. It is not a live video yet to start, one
+// hidden from the viewer, or one of an availability the viewer cannot play.
 //
 // Parameters:
-//   - locked: the availabilities the viewer cannot play, such as lockedAvailability for an
-//     anonymous viewer.
+//   - locked: the availabilities the viewer cannot play, such as needs_auth, premium_only and
+//     subscriber_only for an anonymous viewer.
 //
 // Returns:
 //   - bool: whether the entry plays.
@@ -153,8 +153,8 @@ func (e *entry) playlist(key string) media.Playlist {
 }
 
 // track returns the track that plays the video. A YouTube Music song keeps its own title,
-// artists and album, and any other video is titled as posted, by its channel, without the
-// " - Topic" YouTube adds to the channels it makes for artists.
+// artists and album. Any other video is titled as posted, by its channel without the " - Topic"
+// YouTube adds to the channels it makes for artists.
 //
 // Parameters:
 //   - key: the key of the source the track plays from.

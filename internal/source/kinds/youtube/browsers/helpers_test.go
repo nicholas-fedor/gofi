@@ -74,8 +74,8 @@ func writeFile(t *testing.T, path, content string) {
 	require.NoError(t, os.WriteFile(path, []byte(content), 0o600))
 }
 
-// firefoxRoot writes a Linux Firefox profile root at dir: linuxProfilesINI and its two
-// profiles, each with a cookie database.
+// firefoxRoot writes a Linux Firefox profile root at dir: the Linux profiles.ini above and its
+// two profiles, each with a cookie database.
 //
 // Parameters:
 //   - t: the test.
@@ -96,8 +96,8 @@ func firefoxRoot(t *testing.T, dir string) (string, string) {
 	return defaults, work
 }
 
-// profilesFolderRoot writes a macOS or Windows profile root at dir: profilesFolderINI and its
-// profile, with a cookie database.
+// profilesFolderRoot writes a macOS or Windows profile root at dir: the Windows-written
+// profiles.ini above and its profile, with a cookie database.
 //
 // Parameters:
 //   - t: the test.
@@ -116,7 +116,8 @@ func profilesFolderRoot(t *testing.T, dir string) string {
 	return profile
 }
 
-// chromiumRoot writes a Chromium user data folder at dir: localStateJSON and its two profiles.
+// chromiumRoot writes a Chromium user data folder at dir: the Local State above and its two
+// profiles.
 //
 // Parameters:
 //   - t: the test.

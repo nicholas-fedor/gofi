@@ -15,8 +15,8 @@ import (
 var _ source.PlaylistBrowser = (*server)(nil)
 
 // Playlists returns one page of the playlists the user may play, sorted by name. Each
-// playlist's Ref is its item ID, which [server.PlaylistTracks] takes, and whose primary
-// image [server.Art] fetches. Jellyfin names no owner, so every Owner is "".
+// playlist's Ref is its item ID. [server.PlaylistTracks] takes it, and [server.Art] fetches
+// its primary image. Jellyfin names no owner, so every Owner is "".
 //
 // Parameters:
 //   - ctx: bounds the call, within the API timeout.
@@ -55,8 +55,8 @@ func (s *server) Playlists(
 //
 // Returns:
 //   - []media.Track: the playable tracks.
-//   - error: [ErrNotFound] for an empty ID, which sends no request, or for a playlist
-//     the server does not have, or the call failure.
+//   - error: [ErrNotFound] for a playlist the server does not have, or for an empty ID
+//     without a request. Otherwise the call failure.
 func (s *server) PlaylistTracks(ctx context.Context, playlist string) ([]media.Track, error) {
 	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
 	defer cancel()

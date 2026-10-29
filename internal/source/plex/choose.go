@@ -18,8 +18,8 @@ var (
 	ErrNoServer = errors.New("the Plex account has no server")
 )
 
-// Choose picks the server to add from the account's servers, owned or shared: the one with
-// name, in any case, or the only one when name is empty.
+// Choose picks the server to add from the account's servers, owned or shared. It picks the one
+// named name, matched in any case. When name is empty, it picks the only one.
 //
 // Parameters:
 //   - servers: the account's servers, from [Link.Servers].
@@ -27,9 +27,9 @@ var (
 //
 // Returns:
 //   - Resource: the server.
-//   - error: [ErrNoServer] for an account with none, [ErrNoServer] with name and the servers'
-//     names when none has the name, or [plexkind.ErrSeveralServers] with the servers' names when name is
-//     empty and the account has several.
+//   - error: [ErrNoServer] for an account with none. [ErrNoServer] with name and the servers'
+//     names when none has the name. [plexkind.ErrSeveralServers] with the servers' names when
+//     name is empty and the account has several.
 func Choose(servers []Resource, name string) (Resource, error) {
 	names := make([]string, 0, len(servers))
 	for i := range servers {

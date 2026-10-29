@@ -94,9 +94,13 @@ func insertRows(tb testing.TB, db *store.Store, rows []indexRow) {
 	}))
 }
 
-// catalogRows returns a small index: albums whose change times tie and whose artists come from
-// album artist tags or track artist tags, an album with a guest artist and a bonus disc, an
-// album without an artist, tracks without an album, and CJK names.
+// catalogRows returns a small index:
+//   - albums whose change times tie and whose artists come from album artist tags or track
+//     artist tags.
+//   - an album with a guest artist and a bonus disc.
+//   - an album without an artist.
+//   - tracks without an album.
+//   - CJK names.
 //
 // Returns:
 //   - []indexRow: the rows.

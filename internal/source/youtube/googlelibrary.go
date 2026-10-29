@@ -14,10 +14,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/google"
 )
 
-// googlePlaylists reads a Google account's playlists through the Data API: Liked Music, when the
-// API has it, and Liked Videos, then the playlists the user made, 50 to a call, up to the first
-// thousand. The Data API does not document LM, so it is read by ID and listed only when the API
-// gives it.
+// googlePlaylists reads a Google account's playlists through the Data API. Liked Music comes
+// first when the API has it, then Liked Videos. The playlists the user made follow, 50 to a call,
+// up to the first thousand. The Data API does not document LM, so it is read by ID and listed
+// only when the API gives it.
 //
 // Parameters:
 //   - ctx: bounds the calls.
@@ -80,9 +80,9 @@ func (s *Source) googlePlaylists(ctx context.Context) ([]media.Playlist, error) 
 }
 
 // googleTracks reads a playlist's videos through the Data API, 50 to a call, up to the first
-// thousand, and their lengths, 50 to a call. The videos the playlist lists as private or
-// deleted are left out. A video videos.list leaves out, as it does one deleted or made private
-// since, stays in the playlist under its title, and is marked unavailable, as
+// thousand. It reads their lengths 50 to a call too. The videos the playlist lists as private or
+// deleted are left out. A video that videos.list leaves out, as it does one deleted or made
+// private since, stays in the playlist under its title. It is marked unavailable, as
 // [Source.Unavailable] reports.
 //
 // Parameters:
@@ -181,8 +181,8 @@ func (s *Source) googlePlaylist(found *google.Playlist) media.Playlist {
 	}
 }
 
-// googleTrack returns the track that plays a video the Data API lists, titled as posted, by its
-// channel without the " - Topic" YouTube adds to the channels it makes for artists.
+// googleTrack returns the track that plays a video the Data API lists. It is titled as posted,
+// by its channel without the " - Topic" YouTube adds to the channels it makes for artists.
 //
 // Parameters:
 //   - item: the video.

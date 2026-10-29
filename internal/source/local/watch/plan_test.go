@@ -42,7 +42,8 @@ func (s failingSettings) Get(ctx context.Context, key string) (settings.Value, e
 }
 
 // TestReadPlan covers reading the library settings: the folders, the watch and the minutes
-// between checks, at least one, and the failure of each read, which names the setting.
+// between checks, at least one. It also covers the failure of each read, which names the
+// setting.
 func TestReadPlan(t *testing.T) {
 	t.Parallel()
 
@@ -59,8 +60,10 @@ func TestReadPlan(t *testing.T) {
 	}
 }
 
-// TestStatus covers how the folders are said to be kept current: nothing while watching is
-// off or there is no folder, checked on a timer while any folder is, and watched otherwise.
+// TestStatus covers how the folders are said to be kept current:
+//   - nothing while watching is off or there is no folder.
+//   - checked on a timer while any folder is.
+//   - watched otherwise.
 func TestStatus(t *testing.T) {
 	t.Parallel()
 
@@ -79,8 +82,8 @@ func TestStatus(t *testing.T) {
 }
 
 // TestStatusFolders covers each music folder's own state, in the order the settings list them:
-// watched, checked on a timer, or missing, and none while watching is off. Two statuses that
-// differ in a folder alone are not the same, so the change is reported.
+// watched, checked on a timer, or missing. It also covers no folders while watching is off. Two
+// statuses that differ in a folder alone are not the same, so the change is reported.
 func TestStatusFolders(t *testing.T) {
 	t.Parallel()
 

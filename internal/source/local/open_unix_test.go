@@ -17,8 +17,8 @@ import (
 )
 
 // TestOpenRegularRefusesPipes covers a named pipe in a music folder, which an open that waits
-// would hang on until something wrote to it: every way gofi opens a local file refuses it at
-// once, while a regular file opens.
+// would hang on until something wrote to it. Every way gofi opens a local file refuses it at
+// once. A regular file opens.
 func TestOpenRegularRefusesPipes(t *testing.T) {
 	t.Parallel()
 

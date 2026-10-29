@@ -17,14 +17,17 @@ const maxFuzzBody = 1 << 16
 
 // FuzzDecodeListing feeds arbitrary bytes to the decoder of a listing page, as the API can send,
 // both as tracks and as playlists. It decodes them as [api.read] does, then turns the entries
-// into the source's tracks and playlists as a search does. It checks that every track kept has
-// a track URN as its ref and album ref, that every playlist kept has a playlist URN, that each
-// kept entry's note is remembered, and that the artwork address of a note is stable under
-// another resize.
+// into the source's tracks and playlists as a search does. It checks that:
+//   - every track kept has a track URN as its ref and album ref.
+//   - every playlist kept has a playlist URN.
+//   - each kept entry's note is remembered.
+//   - the artwork address of a note is stable under another resize.
 //
-// The seed corpus holds a page of tracks with artwork, an uploader's avatar and every access
-// level, a page of playlists, entries whose URNs name other kinds, and answers that are not
-// pages.
+// The seed corpus holds:
+//   - a page of tracks with artwork, an uploader's avatar and every access level.
+//   - a page of playlists.
+//   - entries whose URNs name other kinds.
+//   - answers that are not pages.
 func FuzzDecodeListing(f *testing.F) {
 	for _, seed := range []string{
 		`{"collection":[{"urn":"soundcloud:tracks:1","title":"One","duration":201000,"access":"playable",
@@ -66,7 +69,7 @@ func FuzzDecodeListing(f *testing.F) {
 
 // FuzzAPIAnswer feeds arbitrary bytes to the reader of an error answer, as the API can send with
 // a status gofi does not name. It checks that the failure is an [*APIError] with that status and
-// a message of valid UTF-8 cut to [messageLimit] characters and an ellipsis.
+// a message of valid UTF-8 cut to 200 characters and an ellipsis.
 //
 // The seed corpus holds an answer with a message, one whose message is longer than the limit and
 // ends in a character of several bytes, and answers that do not decode.
@@ -127,7 +130,7 @@ func checkTracks(t *testing.T, src *Source, items []track) {
 }
 
 // checkPlaylists turns the playlists of a page with a playlist URN into the source's playlists,
-// as a search does, and fails the test for a kept playlist whose ref is another URN, or whose
+// as a search does. It fails the test for a kept playlist whose ref is another URN, or whose
 // note the source does not remember.
 //
 // Parameters:

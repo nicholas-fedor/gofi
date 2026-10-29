@@ -19,8 +19,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 )
 
-// TestLogin covers a login returning a token that later calls use, a wrong password, and a
-// server that answers without a token.
+// TestLogin covers a login returning a token that later calls use. It also covers a wrong
+// password and a server that answers without a token.
 func TestLogin(t *testing.T) {
 	t.Parallel()
 
@@ -104,9 +104,9 @@ func TestSourceOpen(t *testing.T) {
 	require.ErrorIs(t, err, ErrNotFound)
 }
 
-// TestSourceFFmpegFormats covers the formats the server sends as they are: those ffmpeg decodes
-// too, such as WavPack, for a server opened with ffmpeg installed, and those gofi decodes alone
-// otherwise.
+// TestSourceFFmpegFormats covers the formats the server sends as they are. For a server opened
+// with ffmpeg installed, they include those ffmpeg decodes, such as WavPack. Otherwise they are
+// those gofi decodes alone.
 func TestSourceFFmpegFormats(t *testing.T) {
 	t.Parallel()
 
@@ -140,8 +140,8 @@ func TestSourceFFmpegFormats(t *testing.T) {
 	assert.Equal(t, []string{ffmpegContainers, streamContainers}, containers)
 }
 
-// TestItemAdded covers reading when the server added an item, in the seven fractional digits
-// Jellyfin sends, and the zero time for a missing or malformed date.
+// TestItemAdded covers reading when the server added an item in the seven fractional digits
+// Jellyfin sends. It also covers the zero time for a missing or malformed date.
 func TestItemAdded(t *testing.T) {
 	t.Parallel()
 
@@ -151,8 +151,8 @@ func TestItemAdded(t *testing.T) {
 	assert.Zero(t, (&Item{DateCreated: "yesterday"}).Added())
 }
 
-// TestItemCodec covers naming a track's codec from its audio stream, from its container when
-// the response lists no streams, and naming nothing for a container that lists several formats.
+// TestItemCodec covers naming a track's codec from its audio stream, or from its container when
+// the response lists no streams. It names nothing for a container that lists several formats.
 func TestItemCodec(t *testing.T) {
 	t.Parallel()
 
@@ -186,8 +186,8 @@ func TestItemCodec(t *testing.T) {
 	}
 }
 
-// TestItemKbps covers a track's bitrate from its audio stream, rounded to the nearest kilobit,
-// and 0 for a track without an audio stream or whose stream names no bitrate.
+// TestItemKbps covers a track's bitrate from its audio stream, rounded to the nearest kilobit.
+// It also covers 0 for a track without an audio stream or whose stream names no bitrate.
 func TestItemKbps(t *testing.T) {
 	t.Parallel()
 
@@ -227,9 +227,9 @@ func TestItemGenre(t *testing.T) {
 	assert.Empty(t, (&Item{}).Genre())
 }
 
-// TestStreamFrom covers asking again for a song's audio from a byte: the universal request a
-// stream opens with, with the same query and a Range header for the rest of the file, which the
-// server answers with those bytes.
+// TestStreamFrom covers asking again for a song's audio from a byte. It sends the universal
+// request a stream opens with, with the same query. It adds a Range header for the rest of the
+// file, which the server answers with those bytes.
 func TestStreamFrom(t *testing.T) {
 	t.Parallel()
 

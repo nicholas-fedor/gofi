@@ -32,8 +32,8 @@ const threeGroups = `{"subsonic-response":{"status":"ok","version":"1.16.1","typ
 		]}
 	]}}}`
 
-// TestArtists covers getArtists being asked without a music folder, the index groups joined in
-// the server's order rather than sorted again, and indexes that hold no artists.
+// TestArtists covers getArtists being asked without a music folder. The index groups are joined
+// in the server's order rather than sorted again. It also covers indexes that hold no artists.
 func TestArtists(t *testing.T) {
 	t.Parallel()
 
@@ -157,8 +157,8 @@ func TestArtistsLargeIndex(t *testing.T) {
 }
 
 // TestArtistsErrors covers Artists passing on the Subsonic error envelope, a refused login, an
-// HTTP failure and a body that is not Subsonic JSON, and refusing an answer without the
-// artist index, with no artists beside the error.
+// HTTP failure and a body that is not Subsonic JSON. It also covers Artists refusing an answer
+// without the artist index. No artists come back beside the error.
 func TestArtistsErrors(t *testing.T) {
 	t.Parallel()
 

@@ -16,9 +16,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
-// TestServerArt covers an album's cover through getCoverArt at [source.ArtSize] pixels, read whole so it
-// outlives the call's timeout, and the server's not found error and an empty image as no
-// cover art.
+// TestServerArt covers an album's cover through getCoverArt at [source.ArtSize] pixels. The
+// cover is read whole so it outlives the call's timeout. The server's not found error and an
+// empty image count as no cover art.
 func TestServerArt(t *testing.T) {
 	t.Parallel()
 
@@ -32,9 +32,9 @@ func TestServerArt(t *testing.T) {
 	assert.Equal(t, 3, count.calls("/rest/getCoverArt"))
 }
 
-// TestServerReports covers a Subsonic server's play reports: now playing as a scrobble that
-// is no submission, a play as a submission at the time the play started, nothing for a stop,
-// and a song the server does not have as unknown.
+// TestServerReports covers a Subsonic server's play reports. Now playing goes as a scrobble
+// that is no submission. A play goes as a submission at the time the play started. A stop sends
+// nothing, and a song the server does not have is unknown.
 func TestServerReports(t *testing.T) {
 	t.Parallel()
 
@@ -65,8 +65,8 @@ func TestServerReports(t *testing.T) {
 	require.ErrorIs(t, server.ReportPlaying(ctx, missing), ErrNotFound)
 }
 
-// TestReportsSignIn covers a server's play reports failing: a refused credential matches
-// [source.ErrSignIn], an unknown track does not, and a report that works stays nil.
+// TestReportsSignIn covers a server's play reports failing. A refused credential matches
+// [source.ErrSignIn], and an unknown track does not. A report that works stays nil.
 func TestReportsSignIn(t *testing.T) {
 	t.Parallel()
 
@@ -95,8 +95,8 @@ func TestReportsSignIn(t *testing.T) {
 	require.NoError(t, working.ReportPlayed(ctx, play))
 }
 
-// TestCover covers turning a cover art download into a cover: the image, a missing item or an
-// empty image as no cover art, and any other failure passed through as it is.
+// TestCover covers turning a cover art download into a cover. It covers the image, and a
+// missing item or an empty image as no cover art. Any other failure passes through as it is.
 func TestCover(t *testing.T) {
 	t.Parallel()
 

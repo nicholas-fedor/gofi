@@ -27,9 +27,9 @@ var (
 
 // Warm resolves a video into the cache, so an open of it soon after runs no yt-dlp. A warm of a
 // video that is fresh in the cache, or already resolving, waits for that one rather than
-// running another, and at most [warmSlots] warms resolve at once. A video YouTube reports
-// unavailable is marked as [Source.Unavailable] says, and nothing else of a failed warm stays.
-// It plays nothing.
+// running another. At most two warms resolve at once. A video YouTube reports unavailable is
+// marked as [Source.Unavailable] says, and nothing else of a failed warm stays. It plays
+// nothing.
 //
 // Parameters:
 //   - ctx: bounds the warm, and the resolve it runs.
@@ -120,7 +120,7 @@ func (s *Source) media(ctx context.Context, ref string) (*resolvedAudio, bool, e
 
 // play opens a video through direct with its cached or resolved format. A format gofi does not
 // fetch itself goes to yt-dlp's download. When YouTube refuses the first request of a cached
-// format, the format is dropped and resolved again once, and a fresh format it refuses goes to
+// format, the format is dropped and resolved again once. A fresh format it refuses goes to
 // yt-dlp's download.
 //
 // Parameters:
@@ -177,8 +177,9 @@ func (s *Source) play(
 //
 // Returns:
 //   - *media: the format it resolved.
-//   - error: errAbandoned when its own caller stopped waiting while this one waits still, which
-//     then resolves the video itself, the cause of ctx, or the resolve's failure.
+//   - error: errAbandoned when its own caller stopped waiting while this one still waits, so
+//     this caller resolves the video itself. Otherwise, the cause of ctx or the resolve's
+//     failure.
 func await(ctx context.Context, ref string, run *flight) (*resolvedAudio, error) {
 	select {
 	case <-run.done:

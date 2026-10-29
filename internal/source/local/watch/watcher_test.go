@@ -19,9 +19,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
-// TestRunStartup covers the start of a watch: every music folder is rescanned whole once, a
-// local folder is watched with every folder under it but the hidden ones, and a folder on a
-// network share is checked on a timer, every 15 minutes, which the status reports.
+// TestRunStartup covers the start of a watch:
+//   - every music folder is rescanned whole once.
+//   - a local folder is watched with every folder under it but the hidden ones.
+//   - a folder on a network share is checked on a timer, every 15 minutes, which the status
+//     reports.
 func TestRunStartup(t *testing.T) {
 	t.Parallel()
 
@@ -57,10 +59,11 @@ func TestRunStartup(t *testing.T) {
 	})
 }
 
-// TestRunDebounce covers the changes of a watched folder: a burst is rescanned once, two
-// seconds after its last change, with each changed audio file; changes of other files, of
-// hidden paths and of modes are dropped; and a burst that goes on is rescanned 30 seconds after
-// its first change.
+// TestRunDebounce covers the changes of a watched folder:
+//   - a burst is rescanned once, two seconds after its last change, with each changed audio
+//     file.
+//   - changes of other files, of hidden paths and of modes are dropped.
+//   - a burst that goes on is rescanned 30 seconds after its first change.
 func TestRunDebounce(t *testing.T) {
 	t.Parallel()
 
@@ -131,10 +134,14 @@ func TestRunFollows(t *testing.T) {
 	})
 }
 
-// TestRunSettings covers following the library settings: a new music folder rescans every
-// folder whole once the change settles and checks the one on a share every 5 minutes as set,
-// the interval changes live, watching off drops every watch and check, watching on again
-// rescans whole, no music folder rescans nothing, and a failed read keeps what the settings held.
+// TestRunSettings covers following the library settings:
+//   - a new music folder rescans every folder whole once the change settles, and the one on a
+//     share is checked every 5 minutes as set.
+//   - the interval changes live.
+//   - watching off drops every watch and check.
+//   - watching on again rescans whole.
+//   - no music folder rescans nothing.
+//   - a failed read keeps what the settings held.
 func TestRunSettings(t *testing.T) {
 	t.Parallel()
 
@@ -225,10 +232,11 @@ func TestRunWatchLimit(t *testing.T) {
 	})
 }
 
-// TestRunFolderChanges covers new and removed folders in a watched folder: a new folder is
-// watched at once and rescanned whole, a removed one loses its watches and is rescanned, one
-// reported moved that is still there stays watched, and a music folder that went away is
-// missing and checked on a timer.
+// TestRunFolderChanges covers new and removed folders in a watched folder:
+//   - a new folder is watched at once and rescanned whole.
+//   - a removed one loses its watches and is rescanned.
+//   - one reported moved that is still there stays watched.
+//   - a music folder that went away is missing and checked on a timer.
 func TestRunFolderChanges(t *testing.T) {
 	t.Parallel()
 
@@ -260,7 +268,7 @@ func TestRunFolderChanges(t *testing.T) {
 		assert.Equal(t, []call{{root: root, paths: []string{filepath.Join(root, "Artist")}, roots: nil}}, r.index.take())
 
 		// The notifier can report a renamed folder's move under its new name, once that name's
-		// watch shares the folder's inode: the folder is still there, so it stays watched.
+		// watch shares the folder's inode. The folder is still there, so it stays watched.
 		r.fs.events <- fsnotify.Event{Name: filepath.Join(root, "New"), Op: fsnotify.Rename}
 
 		time.Sleep(Debounce)
@@ -288,9 +296,11 @@ func TestRunFolderChanges(t *testing.T) {
 	})
 }
 
-// TestRunFailures covers rescans that fail, which are logged, one that panics, which the
-// watcher recovers from and goes on, a watcher whose notifier cannot be opened, which checks
-// every folder on a timer, and a notifier whose changes end, which does the same.
+// TestRunFailures covers:
+//   - rescans that fail, which are logged.
+//   - one that panics, which the watcher recovers from and goes on.
+//   - a watcher whose notifier cannot be opened, which checks every folder on a timer.
+//   - a notifier whose changes end, which does the same.
 func TestRunFailures(t *testing.T) {
 	t.Parallel()
 
@@ -341,9 +351,10 @@ func TestRunFailures(t *testing.T) {
 	})
 }
 
-// TestScanJob covers what one rescan asks of the indexer: every folder whole, the paths of each
-// folder in order, with the folders the scans found missing, and nothing for a full rescan of
-// no folder, which would drop every track.
+// TestScanJob covers what one rescan asks of the indexer:
+//   - every folder whole.
+//   - the paths of each folder in order, with the folders the scans found missing.
+//   - nothing for a full rescan of no folder, which would drop every track.
 func TestScanJob(t *testing.T) {
 	t.Parallel()
 

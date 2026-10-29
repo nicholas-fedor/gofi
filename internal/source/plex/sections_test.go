@@ -36,8 +36,8 @@ func sectionCalls() map[string]sectionCall {
 	}
 }
 
-// TestAlbumSorts covers the sort parameter each album order sends, which the server advertises
-// for its own album sorts, or accepts in the random order's case. The year sort names the
+// TestAlbumSorts covers the sort parameter each album order sends. The server advertises it for
+// its own album sorts, or accepts it in the random order's case. The year sort names the
 // title as its tiebreak. A value that names no order is refused before any request.
 func TestAlbumSorts(t *testing.T) {
 	t.Parallel()
@@ -89,8 +89,8 @@ func TestAlbumSorts(t *testing.T) {
 }
 
 // TestAlbumSortsFake covers the fake listing a library's albums in each order the client asks
-// for, by play count most first with the fake's play counts, and every album once in a random
-// order.
+// for. The play count order lists them most first with the fake's play counts. A random order
+// lists every album once.
 func TestAlbumSortsFake(t *testing.T) {
 	t.Parallel()
 

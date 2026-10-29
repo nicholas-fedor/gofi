@@ -86,8 +86,8 @@ func TestOpenUsesCache(t *testing.T) {
 	assert.Len(t, yt.Runs(t), 2, "an open inside the margin resolves again")
 }
 
-// TestOpenRefusedCache covers a cached URL YouTube now refuses: the open drops it, resolves
-// once more and plays the fresh URL, without yt-dlp's download.
+// TestOpenRefusedCache covers a cached URL YouTube now refuses. The open drops it and resolves
+// once more. It plays the fresh URL without yt-dlp's download.
 func TestOpenRefusedCache(t *testing.T) {
 	t.Parallel()
 
@@ -117,8 +117,8 @@ func TestOpenRefusedCache(t *testing.T) {
 	assert.Equal(t, "2", sigs[len(sigs)-1], "the fresh URL plays")
 }
 
-// TestWarm covers a warm resolving into the cache, so the open after it runs no yt-dlp, and a
-// warm of a video already cached running none either.
+// TestWarm covers a warm resolving into the cache, so the open after it runs no yt-dlp. A warm
+// of a video already cached runs none either.
 func TestWarm(t *testing.T) {
 	t.Parallel()
 
@@ -149,9 +149,9 @@ func TestWarmFetchesNothing(t *testing.T) {
 	assert.Empty(t, server.requestPaths())
 }
 
-// TestWarmSlots covers the cap on warms that resolve: with every slot taken, a warm of a new
-// video waits and ends with its context, running nothing, while a warm of a video whose resolve
-// is in flight takes no slot and joins it.
+// TestWarmSlots covers the cap on warms that resolve. With every slot taken, a warm of a new
+// video waits and ends with its context, running nothing. A warm of a video whose resolve is in
+// flight takes no slot and joins it.
 func TestWarmSlots(t *testing.T) {
 	t.Parallel()
 
@@ -199,7 +199,7 @@ func TestWarmMerges(t *testing.T) {
 	assert.Len(t, yt.Runs(t), 1)
 }
 
-// TestWarmCanceled covers a warm canceled while it resolves: it keeps nothing, and an open that
+// TestWarmCanceled covers a warm canceled while it resolves. It keeps nothing, and an open that
 // waited on it resolves itself.
 func TestWarmCanceled(t *testing.T) {
 	t.Parallel()

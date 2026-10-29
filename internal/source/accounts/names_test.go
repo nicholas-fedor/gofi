@@ -10,9 +10,9 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestCheckName covers the names a source may take, and the ones refused: names outside the
-// allowed form, and the names of the local music folders and of gofi's own playlists in any
-// case. Names that only start with them are allowed.
+// TestCheckName covers the names a source may take and the ones refused. It refuses names
+// outside the allowed form. It refuses the names of the local music folders and of gofi's own
+// playlists in any case. Names that only start with them are allowed.
 func TestCheckName(t *testing.T) {
 	t.Parallel()
 

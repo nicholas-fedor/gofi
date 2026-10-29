@@ -77,7 +77,7 @@ func (b *barrier) wait(r *http.Request) bool {
 //   - r: the request.
 //
 // Returns:
-//   - string: [kindArtists], [kindAlbums], [kindTracks], or "unknown".
+//   - string: "artists", "albums", "tracks", or "unknown".
 func searchKind(r *http.Request) string {
 	switch {
 	case r.URL.Path == "/Artists/AlbumArtists":
@@ -91,8 +91,8 @@ func searchKind(r *http.Request) string {
 	}
 }
 
-// next returns the next value ch delivers, failing the test when none arrives within
-// [hangGuard].
+// next returns the next value ch delivers, failing the test when none arrives within 10
+// seconds.
 //
 // Parameters:
 //   - t: the test.
@@ -116,8 +116,8 @@ func next[T any](t *testing.T, ch <-chan T) T {
 }
 
 // TestSearch covers a search sending one request per kind of match, all three in flight at
-// once, each with the trimmed search text, the limit and the parameters that keep it cheap, and
-// returning each kind's matches in their own slice.
+// once. Each request carries the trimmed search text, the limit and the parameters that keep it
+// cheap. The search returns each kind's matches in their own slice.
 func TestSearch(t *testing.T) {
 	t.Parallel()
 
@@ -171,9 +171,9 @@ func TestSearch(t *testing.T) {
 }
 
 // TestSearchFailure covers one request failing while the other two are in flight. The search
-// returns that failure, naming its kind, and cancels the other two rather than waiting for
-// them. Their cancellations stay out of the error, so a caller never mistakes the failure for
-// its own cancellation.
+// returns that failure, naming its kind. It cancels the other two rather than waiting for them.
+// Their cancellations stay out of the error, so a caller never mistakes the failure for its own
+// cancellation.
 func TestSearchFailure(t *testing.T) {
 	t.Parallel()
 
@@ -237,7 +237,7 @@ func TestSearchFailure(t *testing.T) {
 }
 
 // TestSearchCanceled covers the caller canceling a search while all three requests are in
-// flight: the search returns the cancellation, and none of the requests is left running.
+// flight. The search returns the cancellation, and none of the requests is left running.
 func TestSearchCanceled(t *testing.T) {
 	t.Parallel()
 

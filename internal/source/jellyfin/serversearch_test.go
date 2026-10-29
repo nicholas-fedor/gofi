@@ -16,8 +16,8 @@ import (
 )
 
 // TestServerSearch covers the three searches finding album artists, albums and tracks that
-// carry the source key, albums with their genres and added dates and tracks with their formats,
-// a blank query sending nothing, and a refused token failing the search.
+// carry the source key. Albums carry their genres and added dates, and tracks carry their
+// formats. A blank query sends nothing, and a refused token fails the search.
 func TestServerSearch(t *testing.T) {
 	t.Parallel()
 
@@ -58,13 +58,14 @@ func TestServerSearch(t *testing.T) {
 	require.ErrorIs(t, err, ErrBadCredentials)
 }
 
-// TestServerSearchKind covers a search of one kind sending the one request of that kind, the
-// album artists' or the items' of the kind's type, and every kind sending all three.
+// TestServerSearchKind covers a search of one kind sending the one request of that kind. That
+// is the album artists' request or the items' request of the kind's type. A search of every
+// kind sends all three.
 func TestServerSearchKind(t *testing.T) {
 	t.Parallel()
 
 	// tests lists each kind with the requests it sends, as their paths and the item types they
-	// ask for, and how many artists, albums and tracks the search finds.
+	// ask for. It also lists how many artists, albums and tracks the search finds.
 	tests := []struct {
 		name  string
 		kind  search.Kind

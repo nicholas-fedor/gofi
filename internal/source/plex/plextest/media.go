@@ -49,10 +49,10 @@ type fakeStream struct {
 	SamplingRate int `json:"samplingRate"`
 }
 
-// The audio stream of every generated track: a 16-bit FLAC at 44.1 kHz and 1,011 kbps, whose
-// loudness analysis gives an album gain of -6.50 dB at a peak of 1, and a track gain at a peak of
-// 0.98 that is -7.10 dB for an album's first track, -8.10 dB for its second, and so on, so each
-// track's details are its own.
+// The audio stream of every generated track is a 16-bit FLAC at 44.1 kHz and 1,011 kbps. Its
+// loudness analysis gives an album gain of -6.50 dB at a peak of 1. It gives a track gain at a
+// peak of 0.98 that is -7.10 dB for an album's first track, -8.10 dB for its second, and so on.
+// So each track's details are its own.
 const (
 	// streamCodec is the stream's codec.
 	streamCodec = "flac"
@@ -77,7 +77,7 @@ const (
 )
 
 // fileMedia returns the encoding of a generated track, which names its codec and bitrate and
-// holds its file, without the file's streams, as listings carry it.
+// holds its file. It leaves out the file's streams, as listings do.
 //
 // Parameters:
 //   - id: the track's ID.

@@ -141,8 +141,9 @@ func (c *Client) Exchange(ctx context.Context, code, verifier secrets.Secret) (o
 // Returns:
 //   - oauth.Token: the new tokens. Refresh is empty only when SoundCloud gave no new one, and the
 //     token sent stays the one to keep then.
-//   - error: [ErrSignedOut] for a refresh token SoundCloud no longer accepts, [soundcloudkind.ErrInvalidClient],
-//     [soundcloudkind.ErrRateLimited], [ErrBadResponse], or the call failure.
+//   - error: [ErrSignedOut] for a refresh token SoundCloud no longer accepts,
+//     [soundcloudkind.ErrInvalidClient], [soundcloudkind.ErrRateLimited], [ErrBadResponse], or
+//     the call failure.
 func (c *Client) Refresh(ctx context.Context, refresh secrets.Secret) (oauth.Token, error) {
 	form := c.form("refresh_token")
 	form.Set("refresh_token", refresh.Reveal())

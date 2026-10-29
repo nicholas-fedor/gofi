@@ -23,7 +23,7 @@ var (
 )
 
 // TestWrap covers the connection Wrap returns keeping each listing exactly when the connection
-// behind it has it, gaining Refresh either way, and caching every method it has.
+// behind it has it. The connection gains Refresh either way and caches every method it has.
 func TestWrap(t *testing.T) {
 	t.Parallel()
 
@@ -88,8 +88,8 @@ func TestWrap(t *testing.T) {
 }
 
 // TestWrapHitsAndMisses covers the cache asking for each listing page once and answering
-// repeats itself. Pages differ by offset and limit, album pages by their order too, a page past
-// the end is kept like any other, and the listings never stand in for each other, even for
+// repeats itself. Pages differ by offset and limit, and album pages by their order too. A page
+// past the end is kept like any other. The listings never stand in for each other, even for
 // pages with the same offset and limit.
 func TestWrapHitsAndMisses(t *testing.T) {
 	t.Parallel()
@@ -176,8 +176,9 @@ func TestWrapRefreshAndTTL(t *testing.T) {
 	})
 }
 
-// TestWrapDoesNotKeepFailures covers an error from a listing reaching the caller unchanged and
-// the answer to a canceled listing call reaching the caller as given, with neither kept.
+// TestWrapDoesNotKeepFailures covers an error from a listing reaching the caller unchanged. It
+// also covers the answer to a canceled listing call reaching the caller as given. Neither is
+// kept.
 func TestWrapDoesNotKeepFailures(t *testing.T) {
 	t.Parallel()
 

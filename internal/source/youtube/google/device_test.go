@@ -31,10 +31,9 @@ func newTestClient(fake *googletest.Fake) *Client {
 	return NewClient(fake.Client(), "", secrets.New(googletest.ClientID), secrets.New(googletest.ClientSecret))
 }
 
-// TestDeviceFlow covers the device sign-in: the code shows as Google gives it, a pending check
-// and a slow down keep waiting, and a refusal, an expired code, a refused client and a client of
-// the Desktop type each end the wait with their own error. Every request names Google's OAuth
-// host.
+// TestDeviceFlow covers the device sign-in. The code shows as Google gives it. A pending check
+// and a slow down keep waiting. A refusal, an expired code, a refused client and a client of the
+// Desktop type each end the wait with their own error. Every request names Google's OAuth host.
 func TestDeviceFlow(t *testing.T) {
 	t.Parallel()
 

@@ -58,9 +58,10 @@ func post(t *testing.T, fake *Fake, form url.Values) *http.Request {
 	return req
 }
 
-// TestFakeSignIn covers the fake's sign-in: the authorize page redirects with a code for a PKCE
-// request and refuses others, the code trades once for tokens with its verifier, and a refresh
-// token works once.
+// TestFakeSignIn covers the fake's sign-in:
+//   - the authorize page redirects with a code for a PKCE request and refuses others.
+//   - the code trades once for tokens with its verifier.
+//   - a refresh token works once.
 func TestFakeSignIn(t *testing.T) {
 	t.Parallel()
 
@@ -143,9 +144,13 @@ func TestFakeSignIn(t *testing.T) {
 	assert.Contains(t, body, `"message":"invalid_grant"`)
 }
 
-// TestFakeAPI covers the fake's API: a token is needed, listings page with cursors, the streams
-// answer names links that redirect to the CDN, a blocked track's streams are refused, the CDN
-// refuses a token, and HTTP 429 answers every request when asked.
+// TestFakeAPI covers the fake's API:
+//   - a token is needed.
+//   - listings page with cursors.
+//   - the streams answer names links that redirect to the CDN.
+//   - a blocked track's streams are refused.
+//   - the CDN refuses a token.
+//   - HTTP 429 answers every request when asked.
 func TestFakeAPI(t *testing.T) {
 	t.Parallel()
 

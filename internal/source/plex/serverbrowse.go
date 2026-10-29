@@ -15,8 +15,8 @@ import (
 // AlbumTracks returns an album's tracks in the server's order, which is by disc and then by
 // track. Each track's Ref is its file's part key, and tracks without a file are left out. Each
 // track's AlbumRef is album, also for a track the server lists without its album's rating key.
-// The listing carries no streams, so the tracks' own metadata is looked up in one more call,
-// which gives each track its bit depth, sample rate and gain data.
+// The listing carries no streams, so the tracks' own metadata is looked up in one more call.
+// That call gives each track its bit depth, sample rate and gain data.
 //
 // Parameters:
 //   - ctx: bounds the calls, each within the API timeout.
@@ -121,7 +121,7 @@ func (s *server) artist(artist *Metadata) media.Artist {
 	return media.Artist{Source: s.key, Ref: string(artist.RatingKey), Name: artist.Title, Albums: 0}
 }
 
-// children returns an item's children, an artist's albums or an album's tracks, renewing the
+// children returns an item's children: an artist's albums or an album's tracks. It renews the
 // token once when the server refuses it.
 //
 // Parameters:
@@ -166,10 +166,10 @@ func (s *server) track(track *Metadata) (media.Track, bool) {
 }
 
 // plexGain returns the gain data of a track's first file, from the server's loudness analysis
-// on its audio stream: the track and album gains in dB to -18 LUFS, the ReplayGain reference,
-// and the track and album peaks. The server lists streams for a track's own metadata and not in
-// listings, so a track has gain data once its own metadata filled in its files, as album tracks
-// and search results do.
+// on its audio stream. It holds the track and album peaks and the track and album gains in dB
+// to -18 LUFS, the ReplayGain reference. The server lists streams for a track's own metadata
+// and not in listings. So a track has gain data once its own metadata filled in its files, as
+// album tracks and search results do.
 //
 // Parameters:
 //   - track: the track.
@@ -188,11 +188,11 @@ func plexGain(track *Metadata) media.Gain {
 	return media.NewGain(stream.Gain.Get(), stream.Peak.Get(), stream.AlbumGain.Get(), stream.AlbumPeak.Get())
 }
 
-// plexFormat returns how a track's first file is encoded: the codec its encoding names, or else
-// its audio stream's or its container, the bit depth and sample rate of its audio stream, and
-// the encoding's bitrate, or else its audio stream's. Listings carry the encoding's codec and
-// bitrate but no streams, so the bit depth and sample rate are 0 for a track whose own metadata
-// did not fill in its files, such as one of a page of every track.
+// plexFormat returns how a track's first file is encoded. The codec is the one its encoding
+// names, or else its audio stream's or its container. The bit depth and sample rate are its
+// audio stream's. The bitrate is the encoding's, or else its audio stream's. Listings carry the
+// encoding's codec and bitrate but no streams. So the bit depth and sample rate are 0 for a
+// track whose own metadata did not fill in its files, such as one of a page of every track.
 //
 // Parameters:
 //   - track: the track.

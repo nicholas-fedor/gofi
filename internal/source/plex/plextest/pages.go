@@ -39,8 +39,8 @@ const (
 		"track.id"
 )
 
-// serveListing answers one page of a music library's artists, albums or tracks, with the
-// listing's total, or 400 for another item type. Albums list in any of the album sorts gofi
+// serveListing answers one page of a music library's artists, albums or tracks with the
+// listing's total. It answers 400 for another item type. Albums list in any of the album sorts gofi
 // asks for. Tracks come with their files and carry their own album, artist and year, because a
 // page of them spans albums.
 //
@@ -71,7 +71,7 @@ func (l *library) serveListing(resp http.ResponseWriter, req *http.Request, key 
 }
 
 // paging reads a listing's page. Some servers read a page of none as no limit, which is slow on
-// a large library, so the fake refuses one to keep callers from relying on it.
+// a large library. So the fake refuses one to keep callers from relying on it.
 //
 // Parameters:
 //   - req: the request.

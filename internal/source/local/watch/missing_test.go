@@ -36,9 +36,11 @@ func mount(t *testing.T, root string) {
 }
 
 // TestRunMissingShare covers a share that is not mounted when gofi starts, whose empty mount
-// point statfs takes for a local folder: the startup rescan finds it missing, so its watches are
-// dropped and it is checked on a timer, a check that finds it still empty rescans nothing, and
-// once it holds files it is taken afresh, watched as the local folder it now is and rescanned.
+// point statfs takes for a local folder:
+//   - the startup rescan finds it missing, so its watches are dropped and it is checked on a
+//     timer.
+//   - a check that finds it still empty rescans nothing.
+//   - once it holds files, it is taken afresh, watched as the local folder it is and rescanned.
 func TestRunMissingShare(t *testing.T) {
 	t.Parallel()
 
@@ -78,8 +80,8 @@ func TestRunMissingShare(t *testing.T) {
 }
 
 // TestRunMissingNetworkShare covers a share that statfs names a network file system once it is
-// mounted: it stays on the timer, is rescanned as soon as it holds files, and then at each check
-// whatever it holds.
+// mounted. It stays on the timer and is rescanned as soon as it holds files. Then it is
+// rescanned at each check, whatever it holds.
 func TestRunMissingNetworkShare(t *testing.T) {
 	t.Parallel()
 

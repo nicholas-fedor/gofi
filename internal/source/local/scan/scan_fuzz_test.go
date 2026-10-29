@@ -37,18 +37,18 @@ const (
 // file's failure.
 var errTagPanicked = errors.New("the tag reader panicked")
 
-// FuzzReadTags feeds arbitrary bytes to the tag reader as a local file, then applies the tags it
-// reads to a track and reads its gain data and cover, as a scan and the cover lookup do. The tag
-// read runs under a recover, as [Scanner] reads each file. A hang or a panic in gofi's handling
-// of the tags fails the run.
+// FuzzReadTags feeds arbitrary bytes to the tag reader as a local file. Then it applies the tags
+// it reads to a track and reads its gain data and cover, as a scan and the cover lookup do. The
+// tag read runs under a recover, as [Scanner] reads each file. A hang or a panic in gofi's
+// handling of the tags fails the run.
 //
-// A track keeps a title, its file name when the tags name none, and every text field it takes
-// from the tags is trimmed. Gain data passes only values [media.NewGain] keeps: gains within
+// A track keeps a title, its file name when the tags name none. Every text field it takes from
+// the tags is trimmed. Gain data passes only values [media.NewGain] keeps: gains within
 // 50 dB and peaks above 0 and up to 10.
 //
 // The seed corpus holds the first 16 KiB of each tagged fixture, which covers ID3v2, Vorbis
-// comments in FLAC and Ogg, Opus tags, MP4 atoms and embedded pictures, and synthetic FLAC
-// files whose Vorbis comments give track numbers in the "1/11" form and loudness tags.
+// comments in FLAC and Ogg, Opus tags, MP4 atoms and embedded pictures. It also holds synthetic
+// FLAC files whose Vorbis comments give loudness tags and track numbers in the "1/11" form.
 func FuzzReadTags(f *testing.F) {
 	addTagFixtures(f)
 	f.Add(flacWithComments("TRACKNUMBER= 3/11", "DISCNUMBER=x/2", "REPLAYGAIN_TRACK_GAIN=-7,10 dB",
@@ -106,8 +106,7 @@ func FuzzLeadingNumber(f *testing.F) {
 	})
 }
 
-// addTagFixtures adds the first [tagSeedSize] bytes of every audio fixture under testdata to the
-// corpus.
+// addTagFixtures adds the first 16 KiB of every audio fixture under testdata to the corpus.
 //
 // Parameters:
 //   - f: the fuzz test.

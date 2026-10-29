@@ -254,8 +254,9 @@ func (l *library) serve(resp http.ResponseWriter, req *http.Request) {
 	}
 }
 
-// serveChildren answers an item's children: an artist's albums, or an album's tracks with their
-// album, its rating key, artist and year hoisted onto the body. A track has none.
+// serveChildren answers an item's children: an artist's albums or an album's tracks. An album's
+// tracks come with their album, its rating key, artist and year hoisted onto the body. A track
+// has none.
 //
 // Parameters:
 //   - resp: the response.
@@ -288,9 +289,9 @@ func (l *library) serveChildren(resp http.ResponseWriter, req *http.Request, key
 	writeListing(resp, &body)
 }
 
-// serveItems answers the items with the given rating keys, leaving out the ones the library
-// does not have, or 404 when it has none of them. Like a real server, it lists the streams of
-// each track's file, which listings leave out.
+// serveItems answers the items with the given rating keys and leaves out the ones the library
+// does not have. It answers 404 when the library has none of them. Like a real server, it lists
+// the streams of each track's file, which listings leave out.
 //
 // Parameters:
 //   - resp: the response.

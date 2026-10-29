@@ -15,8 +15,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/stream/readahead"
 )
 
-// rangedReader reads a video's audio file in ranges of at most [maxChunk] bytes, one request at a
-// time, from a byte onwards. It runs on the read-ahead's goroutine, never on the audio thread.
+// rangedReader reads a video's audio file in ranges of at most 10 MiB, one request at a time,
+// from a byte onwards. It runs on the read-ahead's goroutine, never on the audio thread.
 // A request YouTube refuses with 403 or 410, as it does once the signed URL expires, resolves
 // the video's format again and asks again from the same byte. A connection that drops partway
 // through a range, or sends nothing for 20 seconds, asks again from where it stopped.
@@ -154,8 +154,7 @@ func (r *rangedReader) detach() io.ReadCloser {
 //   - err: the failure.
 //
 // Returns:
-//   - error: err once [maxDrops] have failed in a row, ctx's error when it ended, or nil to ask
-//     again.
+//   - error: err once 4 have failed in a row, ctx's error when it ended, or nil to ask again.
 func (r *rangedReader) dropped(err error) error {
 	if r.ctx.Err() != nil {
 		return fmt.Errorf("read audio: %w", context.Cause(r.ctx))
@@ -177,14 +176,14 @@ func (r *rangedReader) dropped(err error) error {
 	}
 }
 
-// ended handles the end of a range's body: a range read to its last byte makes way for the next
-// one, and a body that ends early is asked for again from where it stopped.
+// ended handles the end of a range's body. A range read to its last byte makes way for the next
+// one. A body that ends early is asked for again from where it stopped.
 //
 // Parameters:
 //   - err: the read error, [io.EOF] at the end of the body.
 //
 // Returns:
-//   - error: the failure once reads have failed [maxDrops] times in a row, or nil to read on.
+//   - error: the failure once reads have failed 4 times in a row, or nil to read on.
 func (r *rangedReader) ended(err error) error {
 	r.closeBody()
 

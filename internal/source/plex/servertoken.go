@@ -54,7 +54,7 @@ func (s *server) renew(ctx context.Context) (*MediaServer, error) {
 //
 // Returns:
 //   - secrets.Secret: the server's token.
-//   - error: [ErrUnreachable] when the account no longer has the server, or the call failure.
+//   - error: [ErrUnreachable] when the server is gone from the account, or the call failure.
 func (s *server) serverToken(ctx context.Context, account secrets.Secret) (secrets.Secret, error) {
 	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
 	defer cancel()
