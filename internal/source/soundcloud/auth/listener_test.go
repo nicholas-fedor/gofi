@@ -17,6 +17,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	soundcloudkind "github.com/nicholas-fedor/gofi/internal/source/kinds/soundcloud"
+	"github.com/nicholas-fedor/gofi/internal/source/soundcloud/soundcloudtest"
 )
 
 // visit sends the browser's request to the listener and returns its status and page.
@@ -83,7 +84,11 @@ func waitFor(ctx context.Context, ln *Listener, state string) <-chan callback {
 func TestListenerWait(t *testing.T) {
 	t.Parallel()
 
-	ln, err := Listen(t.Context(), "127.0.0.1:0")
+	// A port of its own, so no other listener takes it once this one closes.
+	address, err := soundcloudtest.ListenAddress(t.Context())
+	require.NoError(t, err)
+
+	ln, err := Listen(t.Context(), address)
 	require.NoError(t, err)
 
 	t.Cleanup(func() { _ = ln.Close() })
@@ -91,7 +96,7 @@ func TestListenerWait(t *testing.T) {
 	redirect := ln.Redirect()
 	assert.Equal(t, "http", redirect.Scheme)
 	assert.Equal(t, soundcloudkind.CallbackPath, redirect.Path)
-	assert.NotEqual(t, "127.0.0.1:0", redirect.Host, "the redirect names the bound port")
+	assert.Equal(t, address, redirect.Host)
 
 	got := waitFor(t.Context(), ln, "STATE1")
 
@@ -119,12 +124,13 @@ func TestListenerWait(t *testing.T) {
 // TestListenerRefuses covers a request on the redirect path that brings another state or none.
 // It gets a page that names no reason, and the wait goes on to the request that brings the
 // sign-in's state. It also covers a posted redirect that brings the code in its form, and a
-// wait whose context ends first.
+// wait whose context ends first. Its listener binds port 0, and the redirect names the port bound.
 func TestListenerRefuses(t *testing.T) {
 	t.Parallel()
 
 	ln, err := Listen(t.Context(), "127.0.0.1:0")
 	require.NoError(t, err)
+	assert.NotEqual(t, "127.0.0.1:0", ln.Redirect().Host, "the redirect names the bound port")
 
 	got := waitFor(t.Context(), ln, "STATE1")
 

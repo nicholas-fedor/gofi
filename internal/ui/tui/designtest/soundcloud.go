@@ -23,9 +23,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/soundcloud/soundcloudtest"
 )
 
-// SoundCloud starts real sign-ins against a fake SoundCloud, each listening on a free loopback
-// port. It finishes them as the accounts manager does. It records its calls and the prompts the
-// sign-ins hand out. It adds and signs in to the source Source names.
+// SoundCloud starts real sign-ins against a fake SoundCloud, each listening on a loopback port
+// of its own. It finishes them as the accounts manager does. It records its calls and the
+// prompts the sign-ins hand out. It adds and signs in to the source Source names.
 type SoundCloud struct {
 	// StartErr fails the starts.
 	StartErr error
@@ -33,7 +33,8 @@ type SoundCloud struct {
 	AddErr error
 	// Fake is the fake SoundCloud the sign-ins reach.
 	Fake *soundcloudtest.Fake
-	// Listen is the address the sign-ins listen on.
+	// Listen is the address the sign-ins listen on, or "" for a port of each sign-in's own, which
+	// no other listener of the test run takes once the sign-in stops.
 	Listen string
 	// calls lists the calls, in order.
 	calls []string
@@ -55,9 +56,9 @@ type recordedFlow struct {
 	fake *SoundCloud
 }
 
-// NewSoundCloud returns a manager of SoundCloud sources against a fresh fake SoundCloud. Its
-// sign-ins listen on a free port, and it adds src. The sign-ins it started stop listening as the
-// test ends.
+// NewSoundCloud returns a manager of SoundCloud sources against a fresh fake SoundCloud. Each of
+// its sign-ins listens on a port of its own, and it adds src. The sign-ins it started stop
+// listening as the test ends.
 //
 // Parameters:
 //   - t: the test.
@@ -69,7 +70,7 @@ func NewSoundCloud(t *testing.T, src *source.Connection) *SoundCloud {
 	t.Helper()
 
 	fake := &SoundCloud{
-		Source: *src, StartErr: nil, AddErr: nil, Fake: soundcloudtest.New(t, nil), Listen: "127.0.0.1:0",
+		Source: *src, StartErr: nil, AddErr: nil, Fake: soundcloudtest.New(t, nil), Listen: "",
 		calls: nil, prompts: nil, flows: nil, mu: sync.Mutex{},
 	}
 
@@ -238,7 +239,17 @@ func (f *SoundCloud) started(ctx context.Context, method string, in *signin.Inpu
 		return nil, f.StartErr
 	}
 
-	flow, err := soundcloud.Kind{Listen: f.Listen, Base: ""}.Begin(ctx, method, in, nil, nil, f.Fake.Client())
+	listen := f.Listen
+	if listen == "" {
+		var err error
+
+		listen, err = soundcloudtest.ListenAddress(ctx)
+		if err != nil {
+			return nil, err //nolint:wrapcheck // The fake hands back why no port was free.
+		}
+	}
+
+	flow, err := soundcloud.Kind{Listen: listen, Base: ""}.Begin(ctx, method, in, nil, nil, f.Fake.Client())
 	if err != nil {
 		return nil, err //nolint:wrapcheck // The fake hands back the start's failure, as the manager does.
 	}
