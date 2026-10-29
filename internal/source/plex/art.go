@@ -42,8 +42,9 @@ func (s *MediaServer) Thumb(ctx context.Context, ratingKey string) (httpx.Image,
 
 // Image downloads the image at a server path a listing gave, such as a playlist's composite
 // /playlists/12/composite/1700000000 or its poster /library/metadata/12/thumb/1700000000. It
-// reads the image whole so it outlives ctx. Only those two forms are accepted, so a path cannot
-// reach anything else on the server. The token goes in a header like every other call.
+// reads the image whole so it outlives ctx. Only the forms [imageSegments] reads are accepted, so
+// a path cannot reach anything else on the server. The token goes in a header like every other
+// call.
 //
 // Parameters:
 //   - ctx: bounds the call.

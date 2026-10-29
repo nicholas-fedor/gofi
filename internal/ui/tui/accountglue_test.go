@@ -330,7 +330,6 @@ func TestYouTubeKeyringFlow(t *testing.T) {
 // TestReopenAccount covers the dialogs that open again once the secrets store opens:
 //   - an edit of a YouTube source that was signing in to Google, with the source's own rows and the
 //     Google account row checked.
-//   - a sign-in again.
 //   - nothing for a source the sources do not list.
 func TestReopenAccount(t *testing.T) {
 	t.Parallel()

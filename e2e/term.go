@@ -99,7 +99,8 @@ const (
 	killDelay = 5 * time.Second
 	// drainTimeout is how long Close waits for the last output after gofi exits.
 	drainTimeout = 2 * time.Second
-	// promptTimeout is how long Launch waits for the passphrase prompt.
+	// promptTimeout is how long Launch waits for the passphrase prompt, and how long Answer waits for
+	// its prompt and types.
 	promptTimeout = 30 * time.Second
 	// promptSettle is how long Answer waits after a prompt shows before it types. A prompt the TUI
 	// asks on the terminal it hands over can show before the TUI's own input reader has let go of
