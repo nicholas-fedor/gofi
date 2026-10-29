@@ -76,11 +76,11 @@ func (d *Dialog) submit() tea.Cmd {
 	})
 }
 
-// rename starts saving the new name of the edit of a kind that relinks, unless a save is in
-// flight or the name is empty. A name that did not change closes the dialog at once.
+// rename starts saving the new name of the edit that renames, unless a save is in flight or the
+// name is empty. A name that did not change closes the dialog at once.
 //
 // Returns:
-//   - tea.Cmd: the rename, which delivers a [signindialog.SourceEditedMsg], or nil.
+//   - tea.Cmd: the rename, which delivers a [signindialog.SourceRenamedMsg], or nil.
 //   - bool: whether the dialog closed.
 func (d *Dialog) rename() (tea.Cmd, bool) {
 	name := strings.TrimSpace(d.name.Text())
@@ -103,9 +103,9 @@ func (d *Dialog) rename() (tea.Cmd, bool) {
 	accts, gen, key := d.deps.Accounts, d.gen, d.key
 
 	return d.deps.Run(func(ctx context.Context) tea.Msg {
-		conn, err := accts.RenameSource(ctx, key, name)
+		acct, err := accts.Rename(ctx, key, name)
 
-		return signindialog.SourceEditedMsg{Err: err, Owner: d, Conn: conn, Gen: gen}
+		return signindialog.SourceRenamedMsg{Err: err, Owner: d, Key: key, Account: acct, Gen: gen}
 	}), false
 }
 

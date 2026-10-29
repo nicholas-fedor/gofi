@@ -193,7 +193,7 @@ func (m *Model) openServerFlow(flow serverFlow) tea.Cmd {
 	case flowEdit:
 		return m.openEditFlow(flow.key)
 	case flowSoundCloud:
-		m.openSoundCloud()
+		return m.openAccountAdd(accountdialog.SoundCloud())
 	default:
 		// Every flow is listed above.
 	}

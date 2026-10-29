@@ -143,9 +143,11 @@ func (d *Dialog) fail(err error) {
 }
 
 // closeFlow closes a sign-in whose options the dialog waits on or offers, since no call holds it
-// to close it as the call ends.
+// to close it as the call ends, and a sign-in that waits for the browser, so its listener stops
+// at once.
 func (d *Dialog) closeFlow() {
-	if code := d.shown().Code; d.flow != nil && code != nil && code.Choose != "" {
+	code := d.shown().Code
+	if d.flow != nil && (d.shown().Paste != nil || (code != nil && code.Choose != "")) {
 		_ = d.flow.Close()
 	}
 }

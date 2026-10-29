@@ -36,6 +36,33 @@ func (m *Model) landEdit(msg *signin.SourceEditedMsg) tea.Cmd {
 	return m.replaceSource(&src)
 }
 
+// landRename takes in the outcome of renaming a source: the source takes its new name in the
+// sources, among them by it, with the cursor kept on its card. A failed rename is logged, and its
+// dialog says why.
+//
+// Parameters:
+//   - msg: the outcome.
+//
+// Returns:
+//   - tea.Cmd: the commands that test the source and list the sources again, or nil when the
+//     rename failed or the source is gone.
+func (m *Model) landRename(msg *signin.SourceRenamedMsg) tea.Cmd {
+	if msg.Err != nil {
+		m.log.Warn().Err(msg.Err).Msg("could not rename the source")
+
+		return nil
+	}
+
+	src, ok := m.lineup.byKey(msg.Key)
+	if !ok {
+		return nil
+	}
+
+	src.Name = msg.Account.DisplayName()
+
+	return m.replaceSource(&src)
+}
+
 // openEdit opens what the Edit button of a source's card opens: the Settings view's Library
 // section for the local files, where the music folders live, the Edit dialog of a YouTube source
 // at once, since only its Google account keeps credentials, the Edit dialog of a SoundCloud
@@ -58,7 +85,7 @@ func (m *Model) openEdit(key string) tea.Cmd {
 	case src.Kind == accounts.KindYouTube:
 		return m.openYouTubeEdit(&src)
 	case src.Kind == accounts.KindSoundCloud:
-		m.openSoundCloudRename(&src)
+		m.openAccountEdit(accountdialog.SoundCloud(), signinSource(&src, m.view.sources.Server(key)))
 
 		return nil
 	default:

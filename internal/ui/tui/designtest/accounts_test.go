@@ -17,7 +17,7 @@ import (
 )
 
 // TestAccounts covers each call reaching the fake of the server's kind: by the kind for a new
-// server and by the key for one added.
+// server and by the key for one added, renames included.
 func TestAccounts(t *testing.T) {
 	t.Parallel()
 
@@ -114,4 +114,12 @@ func TestAccounts(t *testing.T) {
 
 	assert.Equal(t, "anonymous\nedit "+YouTubeKey+" Tubes no account\nclient "+YouTubeKey+"\nagain "+YouTubeKey+
 		"\nrelink "+YouTubeKey+"\nagain "+YouTubeKey+"\nedit google "+YouTubeKey+" Tubes", accts.YouTube.Called())
+
+	for _, key := range []string{PlexKey, SoundCloudKey} {
+		_, err = accts.Rename(ctx, key, "Den")
+		require.NoError(t, err)
+	}
+
+	assert.Equal(t, []string{"rename " + PlexKey + " Den"}, accts.Plex.Calls)
+	assert.Contains(t, accts.SoundCloud.Called(), "rename "+SoundCloudKey+" Den")
 }

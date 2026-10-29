@@ -66,8 +66,7 @@ func (d *Dialog) drawAlone(cv *canvas.Canvas, area *layout.Rect, pal *style.Pale
 	form.DrawStatus(cv, col, box.Row+code.StatusRow, width, &shown, pal)
 
 	buttons := layout.Rect{Col: col, Row: box.Row + code.StatusRow + form.StatusToButtons, Width: width, Height: 1}
-	form.DrawButtonRow(cv, &buttons, []form.Button{d.leftButton()},
-		[]form.Button{d.button(CancelControl, dialog.CancelCopy, form.ButtonPlain)}, pal)
+	form.DrawButtonRow(cv, &buttons, d.leftButtons(), d.rightButtons(), pal)
 }
 
 // aloneGaps returns the blank rows of a code that shows alone, or of the options its approval

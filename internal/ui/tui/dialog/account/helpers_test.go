@@ -6,9 +6,13 @@ package account
 import (
 	"testing"
 
+	tea "charm.land/bubbletea/v2"
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/signin"
+	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/soundcloud"
+	"github.com/nicholas-fedor/gofi/internal/source/soundcloud/soundcloudtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	signindialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
@@ -65,6 +69,64 @@ func plexOver(t *testing.T, fake *designtest.Plex) *designtest.Accounts {
 	accts.Plex = fake
 
 	return accts
+}
+
+// soundcloudOver returns a manager whose SoundCloud calls reach fake, and whose other kinds'
+// calls reach a new fake of theirs.
+func soundcloudOver(t *testing.T, fake *designtest.SoundCloud) *designtest.Accounts {
+	t.Helper()
+
+	accts := designtest.NewAccounts(t)
+	accts.SoundCloud = fake
+
+	return accts
+}
+
+// newSoundCloud returns a fake SoundCloud that adds the boards' source.
+func newSoundCloud(t *testing.T) *designtest.SoundCloud {
+	t.Helper()
+
+	return designtest.NewSoundCloud(t, &source.Connection{Key: designtest.SoundCloudKey})
+}
+
+// boardSoundCloud returns the boards' SoundCloud source, by key and name.
+func boardSoundCloud() *signindialog.Source {
+	return &signindialog.Source{Key: designtest.SoundCloudKey, Name: soundcloud.Name, URL: "", User: ""}
+}
+
+// soundcloudForm returns Add SoundCloud over fake with the fake's app typed in and the focus on
+// the client secret.
+func soundcloudForm(t *testing.T, fake *designtest.SoundCloud) *Dialog {
+	t.Helper()
+
+	d := New(deps(t, soundcloudOver(t, fake)), SoundCloud())
+	t.Cleanup(d.Release)
+
+	d.Paste(soundcloudtest.ClientID)
+	d.Key(keymap.NextFocus, "")
+	d.Paste(soundcloudtest.ClientSecret)
+
+	return d
+}
+
+// soundcloudStarted returns Add SoundCloud over fake with its sign-in started and waiting for the
+// browser, and the wait's command, which the test runs when it chooses.
+func soundcloudStarted(t *testing.T, fake *designtest.SoundCloud) (*Dialog, tea.Cmd) {
+	t.Helper()
+
+	d := soundcloudForm(t, fake)
+
+	start, closed := d.Key(keymap.Enter, "")
+	require.False(t, closed)
+	require.NotNil(t, start)
+
+	wait, closed, ok := d.Land(start())
+	require.True(t, ok)
+	require.False(t, closed)
+	require.NotNil(t, wait)
+	require.True(t, d.paste.shown)
+
+	return d, wait
 }
 
 // boardServer returns the Navidrome server the Sources board lists, with its address and user.

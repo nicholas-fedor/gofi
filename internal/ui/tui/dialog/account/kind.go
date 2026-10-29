@@ -16,17 +16,21 @@ import (
 // title and width, the sign-in methods it offers, the first one open as the dialog opens, and
 // what its edit offers.
 type Kind struct {
+	// Header is the lines the add dialog's form shows above its fields, or nil for none.
+	Header *Header
 	// Name is the kind, as the accounts manager names it, such as subsonic.
 	Name string
 	// Title is the title of the dialog that adds a source of the kind.
 	Title string
-	// Relink labels the button at the left of an edit that hands the source over to the dialog
-	// that signs in to it again, or is "" for a kind whose edit changes its sign-in fields. The
-	// edit of a kind that relinks shows the name alone, and its Save renames the source.
+	// Relink labels the button at the left of an edit that renames, which hands the source over
+	// to the dialog that signs in to it again, or is "" for none.
 	Relink string
 	// Methods are the sign-in methods the dialog offers, in the order its switch button goes
 	// through them.
 	Methods []Method
+	// Failures are the failures the kind's dialogs word in their own copy, in the order they are
+	// matched. Any other failure reads as [status.Failed] words it.
+	Failures []Failure
 	// Width is the width of the dialog that adds or signs in to a source, borders included, or 0
 	// for an edit's. An edit always has an edit's width.
 	Width int
@@ -36,6 +40,9 @@ type Kind struct {
 	// changes the user without signing in again is refused, and an edit that gives no secret
 	// saves the address alone.
 	UserSignsIn bool
+	// Renames reports whether the kind's edit shows the name alone and renames the source,
+	// keeping its sign-in and its player, with Relink at the left when the kind names it.
+	Renames bool
 }
 
 // Method is one sign-in method of a kind's dialog.
@@ -43,6 +50,9 @@ type Method struct {
 	// Code is how the method's code shows while the sign-in waits for its approval, or nil for
 	// a method whose fields sign in at once.
 	Code *Code
+	// Paste is how the method's wait for the browser shows, or nil for a method whose sign-in
+	// does not wait for it. A method with a paste has no Test.
+	Paste *Paste
 	// Name is the sign-in method, as the kind's methods name it.
 	Name string
 	// Switch labels the button at the left that switches to the next method, or is "" for the
@@ -84,6 +94,9 @@ type Field struct {
 	// Secret reports whether the field is masked, reaches the sign-in only as a secret, and is
 	// wiped once a call takes it or the dialog closes.
 	Secret bool
+	// Visible reports whether a secret field shows as it is typed, such as an app's client ID,
+	// while it still reaches the sign-in only as a secret.
+	Visible bool
 	// Address reports whether a plain http address outside a private network gets a dim warning
 	// under the field once it loses focus.
 	Address bool
@@ -139,9 +152,9 @@ const (
 func Subsonic() Kind {
 	return Kind{
 		Name: accounts.KindSubsonic, Title: "Add Navidrome / Subsonic", Relink: "", Width: 0, Rows: 0,
-		UserSignsIn: false,
+		UserSignsIn: false, Renames: false, Header: nil, Failures: nil,
 		Methods: []Method{{
-			Name: subsonic.MethodPassword, Switch: "", Code: nil,
+			Name: subsonic.MethodPassword, Switch: "", Code: nil, Paste: nil,
 			Fields: []Field{fieldURL(), fieldUser(), fieldPassword()},
 		}},
 	}
@@ -161,17 +174,17 @@ func Jellyfin() Kind {
 
 	return Kind{
 		Name: accounts.KindJellyfin, Title: jellyfinTitle, Relink: "", Width: jellyfinWidth, Rows: jellyfinRows,
-		UserSignsIn: true,
+		UserSignsIn: true, Renames: false, Header: nil, Failures: nil,
 		Methods: []Method{
 			{
-				Name: jellyfin.MethodQuickConnect, Switch: usePasswordCopy, Fields: []Field{fieldURL()},
+				Name: jellyfin.MethodQuickConnect, Switch: usePasswordCopy, Fields: []Field{fieldURL()}, Paste: nil,
 				Code: &Code{
 					Label: quickConnectCodeCopy, Waiting: jellyfinWaitingCopy, LabelRow: quickCodeLabelRow,
 					StatusRow: quickStatusRow, Link: "", Choose: "",
 				},
 			},
 			{
-				Name: jellyfin.MethodPassword, Switch: quickConnectCopy, Code: nil,
+				Name: jellyfin.MethodPassword, Switch: quickConnectCopy, Code: nil, Paste: nil,
 				Fields: []Field{fieldURL(), user, fieldPassword()},
 			},
 		},
@@ -187,9 +200,9 @@ func Jellyfin() Kind {
 func Plex() Kind {
 	return Kind{
 		Name: accounts.KindPlex, Title: plexTitle, Relink: linkAgainCopy, Width: signindialog.CodeWidth, Rows: 0,
-		UserSignsIn: false,
+		UserSignsIn: false, Renames: true, Header: nil, Failures: nil,
 		Methods: []Method{{
-			Name: plex.MethodCode, Switch: "", Fields: nil,
+			Name: plex.MethodCode, Switch: "", Fields: nil, Paste: nil,
 			Code: &Code{
 				Label: "", Waiting: signindialog.WaitingCopy, LabelRow: signindialog.CodeRow - 1,
 				StatusRow: signindialog.CodeStatusRow, Link: plex.LinkPage, Choose: chooseServerCopy,
@@ -226,7 +239,7 @@ func (k *Kind) fields() []Field {
 //   - Field: the field.
 func fieldURL() Field {
 	return Field{
-		Name: signin.FieldURL, Label: signindialog.ServerURLCopy, What: "server URL", Secret: false,
+		Name: signin.FieldURL, Label: signindialog.ServerURLCopy, What: "server URL", Secret: false, Visible: false,
 		Address: true, EditRequired: true, Kept: false,
 	}
 }
@@ -237,7 +250,7 @@ func fieldURL() Field {
 //   - Field: the field.
 func fieldUser() Field {
 	return Field{
-		Name: signin.FieldUser, Label: signindialog.UsernameCopy, What: "username", Secret: false,
+		Name: signin.FieldUser, Label: signindialog.UsernameCopy, What: "username", Secret: false, Visible: false,
 		Address: false, EditRequired: false, Kept: false,
 	}
 }
@@ -248,7 +261,7 @@ func fieldUser() Field {
 //   - Field: the field.
 func fieldPassword() Field {
 	return Field{
-		Name: signin.FieldPassword, Label: signindialog.PasswordCopy, What: "password", Secret: true,
+		Name: signin.FieldPassword, Label: signindialog.PasswordCopy, What: "password", Secret: true, Visible: false,
 		Address: false, EditRequired: false, Kept: true,
 	}
 }

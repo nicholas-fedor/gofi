@@ -4,8 +4,6 @@
 package account
 
 import (
-	"time"
-
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
 )
@@ -22,7 +20,7 @@ type testedMsg struct {
 	gen uint64
 }
 
-// startedMsg delivers the outcome of starting a sign-in that waits on a code.
+// startedMsg delivers the outcome of starting a sign-in that waits on a code or for the browser.
 type startedMsg struct {
 	// err is the failure, or nil.
 	err error
@@ -30,11 +28,21 @@ type startedMsg struct {
 	flow signin.Flow
 	// owner is the dialog that asked, which alone takes the outcome.
 	owner any
-	// code is the code the user approves.
-	code string
-	// expires is how long the code stays valid, or 0 when the service did not say.
-	expires time.Duration
+	// prompt is the sign-in's first step: the code the user approves and how long it stays
+	// valid, or the page the browser opens and the paste that approves it too.
+	prompt signin.Prompt
 	// gen is the call's number.
+	gen uint64
+}
+
+// pastedMsg delivers the outcome of trading the address the browser ended on for the sign-in's
+// approval.
+type pastedMsg struct {
+	// err is the failure, or nil.
+	err error
+	// owner is the dialog that asked, which alone takes the outcome.
+	owner any
+	// gen is the paste's number.
 	gen uint64
 }
 
@@ -64,6 +72,7 @@ var (
 	_ dialog.Outcome = (*startedMsg)(nil)
 	_ dialog.Outcome = (*approvedMsg)(nil)
 	_ dialog.Outcome = (*tickMsg)(nil)
+	_ dialog.Outcome = (*pastedMsg)(nil)
 )
 
 // Call returns the dialog that asked for a test of a login, and the call's number.
@@ -91,6 +100,15 @@ func (m startedMsg) Call() (any, uint64) {
 //   - any: the dialog.
 //   - uint64: the call's number.
 func (m approvedMsg) Call() (any, uint64) {
+	return m.owner, m.gen
+}
+
+// Call returns the dialog that asked for a paste, and the paste's number.
+//
+// Returns:
+//   - any: the dialog.
+//   - uint64: the paste's number.
+func (m pastedMsg) Call() (any, uint64) {
 	return m.owner, m.gen
 }
 

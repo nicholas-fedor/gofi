@@ -12,6 +12,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	mock "github.com/stretchr/testify/mock"
 )
 
@@ -451,23 +452,23 @@ func (_c *MockAccounts_EditSignIn_Call) RunAndReturn(run func(ctx context.Contex
 	return _c
 }
 
-// RenameSource provides a mock function for the type MockAccounts
-func (_mock *MockAccounts) RenameSource(ctx context.Context, key string, name string) (source.Connection, error) {
+// Rename provides a mock function for the type MockAccounts
+func (_mock *MockAccounts) Rename(ctx context.Context, key string, name string) (accounts.Account, error) {
 	ret := _mock.Called(ctx, key, name)
 
 	if len(ret) == 0 {
-		panic("no return value specified for RenameSource")
+		panic("no return value specified for Rename")
 	}
 
-	var r0 source.Connection
+	var r0 accounts.Account
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string) (source.Connection, error)); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string) (accounts.Account, error)); ok {
 		return returnFunc(ctx, key, name)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string) source.Connection); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string) accounts.Account); ok {
 		r0 = returnFunc(ctx, key, name)
 	} else {
-		r0 = ret.Get(0).(source.Connection)
+		r0 = ret.Get(0).(accounts.Account)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, string, string) error); ok {
 		r1 = returnFunc(ctx, key, name)
@@ -477,20 +478,20 @@ func (_mock *MockAccounts) RenameSource(ctx context.Context, key string, name st
 	return r0, r1
 }
 
-// MockAccounts_RenameSource_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'RenameSource'
-type MockAccounts_RenameSource_Call struct {
+// MockAccounts_Rename_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Rename'
+type MockAccounts_Rename_Call struct {
 	*mock.Call
 }
 
-// RenameSource is a helper method to define mock.On call
+// Rename is a helper method to define mock.On call
 //   - ctx context.Context
 //   - key string
 //   - name string
-func (_e *MockAccounts_Expecter) RenameSource(ctx any, key any, name any) *MockAccounts_RenameSource_Call {
-	return &MockAccounts_RenameSource_Call{Call: _e.mock.On("RenameSource", ctx, key, name)}
+func (_e *MockAccounts_Expecter) Rename(ctx any, key any, name any) *MockAccounts_Rename_Call {
+	return &MockAccounts_Rename_Call{Call: _e.mock.On("Rename", ctx, key, name)}
 }
 
-func (_c *MockAccounts_RenameSource_Call) Run(run func(ctx context.Context, key string, name string)) *MockAccounts_RenameSource_Call {
+func (_c *MockAccounts_Rename_Call) Run(run func(ctx context.Context, key string, name string)) *MockAccounts_Rename_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -513,12 +514,12 @@ func (_c *MockAccounts_RenameSource_Call) Run(run func(ctx context.Context, key 
 	return _c
 }
 
-func (_c *MockAccounts_RenameSource_Call) Return(connection source.Connection, err error) *MockAccounts_RenameSource_Call {
-	_c.Call.Return(connection, err)
+func (_c *MockAccounts_Rename_Call) Return(account accounts.Account, err error) *MockAccounts_Rename_Call {
+	_c.Call.Return(account, err)
 	return _c
 }
 
-func (_c *MockAccounts_RenameSource_Call) RunAndReturn(run func(ctx context.Context, key string, name string) (source.Connection, error)) *MockAccounts_RenameSource_Call {
+func (_c *MockAccounts_Rename_Call) RunAndReturn(run func(ctx context.Context, key string, name string) (accounts.Account, error)) *MockAccounts_Rename_Call {
 	_c.Call.Return(run)
 	return _c
 }

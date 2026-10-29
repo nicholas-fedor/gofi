@@ -246,7 +246,7 @@ func TestStartFailures(t *testing.T) {
 	assert.Equal(t, form.Status{Text: "Wrong username or password", Tone: form.ToneFailed}, again.status)
 }
 
-// TestRename covers Save on the edit of a kind that relinks: an unchanged name closes the dialog
+// TestRename covers Save on the edit that renames: an unchanged name closes the dialog
 // at once, an empty one is refused, one save runs at a time, a refused name says so, and a new
 // name saved by the name's enter closes the dialog.
 func TestRename(t *testing.T) {
@@ -266,8 +266,8 @@ func TestRename(t *testing.T) {
 
 	d.name = form.NewInput("Den")
 
-	editor.EXPECT().RenameSource(mock.Anything, designtest.PlexKey, "Den").
-		Return(source.Connection{}, accounts.ErrExists).Once()
+	editor.EXPECT().Rename(mock.Anything, designtest.PlexKey, "Den").
+		Return(accounts.Account{}, accounts.ErrExists).Once()
 
 	cmd, _ = d.rename()
 	assert.Equal(t, form.Status{Text: status.SavingCopy, Tone: form.ToneBusy}, d.status)
@@ -277,7 +277,7 @@ func TestRename(t *testing.T) {
 	assert.False(t, designtest.Landed(t, d, cmd))
 	assert.Equal(t, form.Status{Text: status.NameTakenCopy, Tone: form.ToneFailed}, d.status)
 
-	editor.EXPECT().RenameSource(mock.Anything, designtest.PlexKey, "Den").Return(designtest.PlexConn(), nil).Once()
+	editor.EXPECT().Rename(mock.Anything, designtest.PlexKey, "Den").Return(accounts.Account{}, nil).Once()
 
 	d.focus.At = d.Control(NameControl)
 	cmd, _ = d.press()

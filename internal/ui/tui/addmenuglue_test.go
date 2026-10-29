@@ -20,7 +20,6 @@ import (
 	accountdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/account"
 	keyringdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/keyring"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
-	soundclouddialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/soundcloud"
 	youtubedialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/youtube"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
@@ -154,7 +153,7 @@ func TestAddMenuKeys(t *testing.T) {
 		{name: "Jellyfin", want: &accountdialog.Dialog{}},
 		{name: "Navidrome / Subsonic", want: &accountdialog.Dialog{}},
 		{name: "Plex", want: &accountdialog.Dialog{}},
-		{name: "SoundCloud", want: &soundclouddialog.Dialog{}},
+		{name: "SoundCloud", want: &accountdialog.Dialog{}},
 		{name: "YouTube", want: &youtubedialog.Dialog{}},
 	}
 

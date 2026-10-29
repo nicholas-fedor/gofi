@@ -6,10 +6,13 @@ package account
 import (
 	"testing"
 
+	tea "charm.land/bubbletea/v2"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/signin"
+	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/soundcloud"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	signindialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/status"
@@ -140,4 +143,128 @@ func TestRelink(t *testing.T) {
 	require.NotNil(t, cmd)
 	assert.True(t, closed)
 	assert.Equal(t, signindialog.AgainMsg{Key: designtest.PlexKey}, cmd())
+}
+
+// TestPasteFormKeys covers the keys of SoundCloud's form: typing fills the field in focus, tab,
+// shift+tab and the arrows move the focus around the four controls, enter on the client ID moves
+// on, enter on an empty field's form names the field left empty, an edit clears that, Cancel and
+// esc close the dialog, and Add source names an empty client ID.
+func TestPasteFormKeys(t *testing.T) {
+	t.Parallel()
+
+	d := New(deps(t, soundcloudOver(t, newSoundCloud(t))), SoundCloud())
+	t.Cleanup(d.Release)
+
+	id, secret := d.Control(soundcloud.FieldClientID), d.Control(soundcloud.FieldClientSecret)
+	cancel, add := d.Control(CancelControl), d.Control(ActionControl)
+
+	assert.Equal(t, soundCloudTitle, d.title)
+	assert.Equal(t, id, d.focus.At)
+	assert.Equal(t, -1, d.Control(TestControl), "a method that waits for the browser has no Test")
+
+	d.Key("a", "a")
+	assert.Equal(t, "a", d.input(soundcloud.FieldClientID).Text())
+
+	_, closed := d.Key(keymap.Enter, "")
+	assert.False(t, closed)
+	assert.Equal(t, secret, d.focus.At, "enter on the client ID moves on")
+
+	cmd, _ := d.Key(keymap.Enter, "")
+	assert.Nil(t, cmd)
+	assert.Equal(t, form.Status{
+		Text: status.MissingCopy + signindialog.ClientSecretWhat, Tone: form.ToneFailed,
+	}, d.status)
+
+	d.Key("s", "s")
+	assert.Equal(t, form.Status{Text: "", Tone: form.ToneNone}, d.status, "an edit clears the failure")
+	assert.Equal(t, "s", d.input(soundcloud.FieldClientSecret).Text())
+
+	for _, step := range []struct {
+		key  string
+		want int
+	}{
+		{key: "tab", want: cancel},
+		{key: "down", want: add},
+		{key: "tab", want: id},
+		{key: "shift+tab", want: add},
+		{key: "up", want: cancel},
+	} {
+		d.Key(step.key, "")
+		assert.Equal(t, step.want, d.focus.At, "after %s", step.key)
+	}
+
+	_, closed = d.Key(keymap.Enter, "")
+	assert.True(t, closed, "Cancel closes the dialog")
+
+	_, closed = d.Key(keymap.Esc, "")
+	assert.True(t, closed, "esc closes the dialog")
+
+	d.input(soundcloud.FieldClientID).Wipe()
+	d.focus.At = add
+
+	cmd, _ = d.Key(keymap.Enter, "")
+	assert.Nil(t, cmd)
+	assert.Equal(t, form.Status{Text: status.MissingCopy + signindialog.ClientIDWhat, Tone: form.ToneFailed}, d.status)
+}
+
+// TestPasteWaitKeys covers the keys of the wait for the browser: typing and pasting fill the
+// address field, the focus moves to Copy link, which copies the link to SoundCloud's sign-in
+// page, and to Cancel, and an outcome of an older call is dropped, a start among them stopping
+// its listener.
+func TestPasteWaitKeys(t *testing.T) {
+	t.Parallel()
+
+	d, _ := soundcloudStarted(t, newSoundCloud(t))
+
+	d.Key("h", "h")
+	d.Paste("ttp")
+	assert.Equal(t, "http", d.paste.address.Text())
+
+	d.Key(keymap.NextFocus, "")
+	assert.Equal(t, d.Control(CopyControl), d.focus.At)
+
+	copied, closed := d.Key(keymap.Enter, "")
+	require.NotNil(t, copied)
+	assert.False(t, closed)
+	assert.Equal(t, tea.SetClipboard(d.paste.prompt.URL)(), copied(), "Copy link copies the sign-in page's link")
+
+	d.Key(keymap.NextFocus, "")
+	assert.Equal(t, d.Control(CancelControl), d.focus.At)
+
+	cmd, closed, ok := d.Land(signindialog.ServerAddedMsg{
+		Err: nil, Owner: d, Conn: source.Connection{}, Albums: signindialog.NoCount, Gen: d.gen - 1, Relinked: false,
+	})
+	assert.Nil(t, cmd)
+	assert.False(t, closed, "an older outcome is dropped")
+	assert.True(t, ok)
+
+	other, _ := soundcloudStarted(t, newSoundCloud(t))
+	stale := startedMsg{err: nil, flow: other.flow, prompt: other.paste.prompt, owner: d, gen: d.gen - 1}
+	redirect := other.paste.prompt.Redirect
+
+	d.Land(stale)
+	assert.False(t, designtest.Listening(t, redirect), "a start the dialog no longer waits for stops listening")
+
+	_, _, ok = d.Land(tea.QuitMsg{})
+	assert.False(t, ok)
+}
+
+// TestRenameKeys covers SoundCloud's Edit dialog: its Name alone, with no button at the left,
+// and enter on the name renaming the source.
+func TestRenameKeys(t *testing.T) {
+	t.Parallel()
+
+	adder := newSoundCloud(t)
+	d := NewEdit(deps(t, soundcloudOver(t, adder)), SoundCloud(), boardSoundCloud())
+
+	assert.Equal(t, []string{CancelControl, ActionControl}, d.buttons())
+	assert.Equal(t, 1, d.fields())
+
+	d.Paste("-work")
+
+	cmd, closed := d.Key(keymap.Enter, "")
+	require.NotNil(t, cmd)
+	assert.False(t, closed)
+	assert.True(t, designtest.Landed(t, d, cmd), "the rename closes the dialog")
+	assert.Equal(t, []string{"rename " + designtest.SoundCloudKey + " SoundCloud-work"}, adder.Called())
 }

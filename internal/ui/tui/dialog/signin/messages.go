@@ -5,6 +5,7 @@ package signin
 
 import (
 	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
 )
 
@@ -38,6 +39,21 @@ type SourceEditedMsg struct {
 	Gen uint64
 }
 
+// SourceRenamedMsg delivers the outcome of renaming a source, which keeps its sign-in and its
+// player. A source renamed changes the sources whether its dialog still shows or not.
+type SourceRenamedMsg struct {
+	// Err is the failure, or nil when the source was renamed.
+	Err error
+	// Owner is the dialog that asked, which alone takes the outcome.
+	Owner any
+	// Key is the source's key.
+	Key string
+	// Account is the source's account under its new name.
+	Account accounts.Account
+	// Gen is the call's number in its dialog.
+	Gen uint64
+}
+
 // AgainMsg asks for the sign-in to a source again, as its card's Sign in button and the Link
 // again button of its Edit dialog do.
 type AgainMsg struct {
@@ -53,6 +69,7 @@ type LinkedMsg struct{}
 var (
 	_ dialog.Outcome = (*ServerAddedMsg)(nil)
 	_ dialog.Outcome = (*SourceEditedMsg)(nil)
+	_ dialog.Outcome = (*SourceRenamedMsg)(nil)
 )
 
 // Call returns the dialog that asked for an add or a sign-in, and the call's number.
@@ -74,5 +91,14 @@ func (m ServerAddedMsg) Call() (any, uint64) {
 //
 //nolint:gocritic // Messages travel by value, and dialog.Claim asserts the value.
 func (m SourceEditedMsg) Call() (any, uint64) {
+	return m.Owner, m.Gen
+}
+
+// Call returns the dialog that asked for the rename, and the call's number.
+//
+// Returns:
+//   - any: the dialog.
+//   - uint64: the call's number.
+func (m SourceRenamedMsg) Call() (any, uint64) {
 	return m.Owner, m.Gen
 }

@@ -8,6 +8,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	accountdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/account"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
@@ -127,8 +128,9 @@ func (m *Model) flowOutcome(msg tea.Msg) (tea.Cmd, bool) {
 }
 
 // sourceOutcome takes in the outcomes of the flows that change the sources whether their dialog
-// still shows or not: a server added or signed in to again, a source edited, and the outcomes of
-// the YouTube and SoundCloud flows.
+// still shows or not: a source added or signed in to again, a source edited or renamed, and the
+// outcomes of the YouTube flows. The sign-in of an account dialog that closed before its start
+// landed is closed.
 //
 // Parameters:
 //   - msg: the message.
@@ -146,12 +148,14 @@ func (m *Model) sourceOutcome(msg tea.Msg) (tea.Cmd, bool) {
 		return m.landServer(&msg), true
 	case signin.SourceEditedMsg:
 		return m.landEdit(&msg), true
+	case signin.SourceRenamedMsg:
+		return m.landRename(&msg), true
 	default:
 		if cmd, ok := m.youtubeOutcome(msg); ok {
 			return cmd, true
 		}
 
-		return m.soundcloudOutcome(msg)
+		return nil, accountdialog.StopStrayStart(msg, m.view.dialog)
 	}
 }
 

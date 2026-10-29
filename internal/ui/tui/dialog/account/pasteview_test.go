@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package soundcloud
+package account
 
 import (
 	"strings"
@@ -22,9 +22,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
-// drawnSoundCloud draws the SoundCloud dialog over the area above the 120x36 player and returns
-// the canvas and the dialog's box.
-func drawnSoundCloud(t *testing.T, d *Dialog) (*canvas.Canvas, layout.Rect) {
+// drawnBox draws the dialog over the area above the 120x36 player and returns the canvas and the
+// dialog's box.
+func drawnBox(t *testing.T, d *Dialog) (*canvas.Canvas, layout.Rect) {
 	t.Helper()
 
 	pal := designtest.Palette(t)
@@ -37,21 +37,21 @@ func drawnSoundCloud(t *testing.T, d *Dialog) (*canvas.Canvas, layout.Rect) {
 	return cv, box
 }
 
-// TestSoundCloudDialogDraw covers the form as its board draws it: 15 rows with no status line,
+// TestDrawHeader covers SoundCloud's form as its board draws it: 15 rows with no status line,
 // the app's page in text-dim and the backend's redirect address, the client ID as typed and the
 // client secret masked, and 17 rows once the status line says why the form was refused, with the
 // buttons moved down by the line and its gap. The secret never shows.
-func TestSoundCloudDialogDraw(t *testing.T) {
+func TestDrawHeader(t *testing.T) {
 	t.Parallel()
 
-	d := formDialog(t, newFake(t))
+	d := soundcloudForm(t, newSoundCloud(t))
 	pal := designtest.Palette(t)
 
-	cv, box := drawnSoundCloud(t, d)
+	cv, box := drawnBox(t, d)
 	rows := strings.Split(cv.Plain(), "\n")
 
 	assert.Equal(t, 15, box.Height)
-	assert.Equal(t, dialogWidth, box.Width)
+	assert.Equal(t, soundCloudWidth, box.Width)
 	assert.Contains(t, rows[box.Row], "╭─ Add SoundCloud ─")
 	assert.Contains(t, rows[box.Row+2], appCopy)
 	assert.Equal(t, pal.Style(theme.TextDim, theme.Surface, false), cv.StyleAt(box.Col+dialog.Inset, box.Row+2))
@@ -67,7 +67,7 @@ func TestSoundCloudDialogDraw(t *testing.T) {
 
 	d.status = form.Status{Text: wrongAppCopy, Tone: form.ToneFailed}
 
-	cv, box = drawnSoundCloud(t, d)
+	cv, box = drawnBox(t, d)
 	rows = strings.Split(cv.Plain(), "\n")
 
 	assert.Equal(t, 17, box.Height)
@@ -76,16 +76,16 @@ func TestSoundCloudDialogDraw(t *testing.T) {
 	assert.Equal(t, []int{1, 4, 15}, d.Gaps())
 }
 
-// TestSoundCloudWaitDraw covers the wait as its board draws it: 13 rows with the sign-in page in
-// the accent, bold and underlined, the status line, the empty address field in focus, and Copy
-// link at the left and Cancel at the right, and the keys a click on each control presses.
-func TestSoundCloudWaitDraw(t *testing.T) {
+// TestDrawPaste covers the wait for the browser as its board draws it: 13 rows with the sign-in
+// page in the accent, bold and underlined, the status line, the empty address field in focus,
+// and Copy link at the left and Cancel at the right, and what a click on each control does.
+func TestDrawPaste(t *testing.T) {
 	t.Parallel()
 
-	d, _ := startedDialog(t, newFake(t))
+	d, _ := soundcloudStarted(t, newSoundCloud(t))
 	pal := designtest.Palette(t)
 
-	cv, box := drawnSoundCloud(t, d)
+	cv, box := drawnBox(t, d)
 	rows := strings.Split(cv.Plain(), "\n")
 
 	assert.Equal(t, 13, box.Height)
@@ -96,24 +96,24 @@ func TestSoundCloudWaitDraw(t *testing.T) {
 
 	assert.Equal(t, link, cv.StyleAt(box.Col+dialog.Inset+len("Open "), box.Row+2))
 	assert.Contains(t, rows[box.Row+4], style.GlyphLoading+" "+signindialog.WaitingCopy)
-	assert.Contains(t, rows[box.Row+6], pasteLabelCopy)
+	assert.Contains(t, rows[box.Row+6], soundCloudPasteCopy)
 	assert.Contains(t, rows[box.Row+7], style.GlyphCaret)
 	assert.Contains(t, rows[box.Row+10], "Copy link")
 	assert.Contains(t, rows[box.Row+10], "Cancel  │")
 	assert.Equal(t, []int{9, 1, 5, 11}, d.Gaps())
 
-	cmd, closed := d.Click(copyControl)
+	cmd, closed := d.Click(d.Control(CopyControl))
 	assert.NotNil(t, cmd, "a click on Copy link copies")
 	assert.False(t, closed)
 
-	cmd, closed = d.Click(addressControl)
+	cmd, closed = d.Click(d.Control(PasteControl))
 	assert.Nil(t, cmd)
 	assert.False(t, closed, "a click on the field focuses it")
-	assert.Equal(t, addressControl, d.focus.At)
+	assert.Equal(t, 0, d.focus.At)
 
-	_, closed = d.Click(waitControls)
+	_, closed = d.Click(d.controls())
 	assert.False(t, closed, "a place past the controls does nothing")
 
-	_, closed = d.Click(waitCancelControl)
+	_, closed = d.Click(d.Control(CancelControl))
 	assert.True(t, closed)
 }

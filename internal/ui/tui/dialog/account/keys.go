@@ -98,10 +98,19 @@ func (d *Dialog) Paste(text string) tea.Cmd {
 }
 
 // edited takes in a change of the field in focus: a changed address of a kind that waits on a
-// code stops the wait for it, and any change clears the status line.
+// code stops the wait for it, and any change clears the status line. In the wait for the
+// browser, a change clears only a failure, back to the wait's own line.
 func (d *Dialog) edited() {
+	if d.paste.shown {
+		if d.status.Tone == form.ToneFailed {
+			d.status = d.pasteResting()
+		}
+
+		return
+	}
+
 	at := d.focus.At - d.offset()
-	fields := d.shown().Fields
+	fields := d.formFields()
 
 	if d.waits() && at >= 0 && at < len(fields) && fields[at].Address {
 		d.stopWait()
@@ -120,34 +129,38 @@ func (d *Dialog) field() *form.Input {
 	at := d.focus.At
 
 	switch {
+	case d.paste.shown && at == 0:
+		return &d.paste.address
+	case d.paste.shown:
+		return nil
 	case d.mode == modeEdit && at == 0:
 		return &d.name
 	case at >= d.offset() && at < d.fields():
-		return d.input(d.shown().Fields[at-d.offset()].Name)
+		return d.input(d.formFields()[at-d.offset()].Name)
 	default:
 		return nil
 	}
 }
 
 // press presses the control in focus: enter in a field moves to the next control, but the last
-// field's starts the dialog's action, as the action button does, the shown method's wait on a
-// code, or the rename of the edit of a kind that relinks. A button presses as [pressButton] says.
+// field's pastes the browser's address in the wait for the browser, starts the shown method's
+// wait on a code, or does what the action button does. A button presses as its name says.
 //
 // Returns:
-//   - tea.Cmd: the test, the start or the dialog's action, or nil.
+//   - tea.Cmd: the test, the paste, the start or the dialog's action, or nil.
 //   - bool: whether the dialog closed.
 func (d *Dialog) press() (tea.Cmd, bool) {
-	at, fields, code := d.focus.At, d.fields(), d.shown().Code != nil
+	at, fields := d.focus.At, d.fields()
 
 	switch {
 	case at < fields-1:
 		d.focus.Next()
-	case at == fields-1 && d.renames():
-		return d.rename()
-	case at == fields-1 && code:
+	case at == fields-1 && d.paste.shown:
+		return d.pasteAddress(), false
+	case at == fields-1 && d.shown().Code != nil && !d.renames():
 		return d.start(), false
 	case at == fields-1:
-		return d.submit(), false
+		return d.pressAction()
 	default:
 		return d.pressButton(at - fields)
 	}
@@ -155,9 +168,8 @@ func (d *Dialog) press() (tea.Cmd, bool) {
 	return nil, false
 }
 
-// pressButton presses a button: the button at the left as [pressLeft] says, Cancel closes the
-// dialog, and the action renames the source in the edit of a kind that relinks, saves an edit of
-// a method that waits on a code, or submits.
+// pressButton presses a button by its place after the fields: Cancel closes the dialog, and the
+// action and the button at the left do what their names say.
 //
 // Parameters:
 //   - button: the button's place after the fields.
@@ -166,27 +178,44 @@ func (d *Dialog) press() (tea.Cmd, bool) {
 //   - tea.Cmd: the command the button starts, or nil.
 //   - bool: whether the dialog closed.
 func (d *Dialog) pressButton(button int) (tea.Cmd, bool) {
-	switch {
-	case button == leftButton:
-		return d.pressLeft()
-	case button == cancelButton:
-		return nil, true
-	case button == actionButton && d.renames():
-		return d.rename()
-	case button == actionButton && d.shown().Code != nil:
-		return d.save(), false
-	case button == actionButton:
-		return d.submit(), false
-	default:
-		// Every button is listed above.
+	buttons := d.buttons()
+	if button < 0 || button >= len(buttons) {
+		return nil, false
 	}
 
-	return nil, false
+	switch buttons[button] {
+	case CancelControl:
+		return nil, true
+	case ActionControl:
+		return d.pressAction()
+	default:
+		return d.pressLeft()
+	}
+}
+
+// pressAction presses the action: it renames the source in the edit that renames, saves an edit
+// of a method that waits on a code, starts the sign-in of a method that waits for the browser, or
+// submits.
+//
+// Returns:
+//   - tea.Cmd: the command the action starts, or nil.
+//   - bool: whether the dialog closed.
+func (d *Dialog) pressAction() (tea.Cmd, bool) {
+	switch {
+	case d.renames():
+		return d.rename()
+	case d.shown().Code != nil:
+		return d.save(), false
+	case d.shown().Paste != nil:
+		return d.start(), false
+	default:
+		return d.submit(), false
+	}
 }
 
 // pressLeft presses the button at the left: Link again hands the source over to the dialog that
-// signs in to it again, Copy link copies the page a code is entered on, the switch opens the next
-// method, and Test tests the login.
+// signs in to it again, Copy link copies the page a code is entered on or the browser opens once
+// the sign-in started, the switch opens the next method, and Test tests the login.
 //
 // Returns:
 //   - tea.Cmd: the hand-over, the copy or the test, or nil.
@@ -198,13 +227,29 @@ func (d *Dialog) pressLeft() (tea.Cmd, bool) {
 
 		return func() tea.Msg { return signindialog.AgainMsg{Key: key} }, true
 	case CopyControl:
-		return tea.SetClipboard(d.shown().Code.Link), false
+		return d.copyLink(), false
 	case SwitchControl:
 		d.switchMethod()
 
 		return nil, false
 	default:
 		return d.test(), false
+	}
+}
+
+// copyLink copies the page a code is entered on, or the page the browser opens once the sign-in
+// that waits for it started.
+//
+// Returns:
+//   - tea.Cmd: the copy, or nil before the sign-in started.
+func (d *Dialog) copyLink() tea.Cmd {
+	switch {
+	case !d.paste.shown:
+		return tea.SetClipboard(d.shown().Code.Link)
+	case d.flow == nil:
+		return nil
+	default:
+		return tea.SetClipboard(d.paste.prompt.URL)
 	}
 }
 

@@ -27,7 +27,7 @@ type Plex struct {
 	Choices []plex.Resource
 	// Calls records each call, as its name, then the key or the server.
 	Calls []string
-	// Conn is what the adds and renames return.
+	// Conn is what the adds return.
 	Conn source.Connection
 	// mu guards Calls.
 	mu sync.Mutex
@@ -129,19 +129,23 @@ func (f *Plex) BeginAgain(context.Context, string, string, *signin.Inputs) (sign
 	return &plexFlow{fake: f, chosen: nil, prompted: false, offered: false}, nil
 }
 
-// RenameSource records the key and the name and returns Conn.
+// Rename records the key and the name and hands back the account under its new name.
 //
 // Parameters:
 //   - key: the source's key.
 //   - name: the new name.
 //
 // Returns:
-//   - source.Connection: Conn.
+//   - accounts.Account: the account under name.
 //   - error: nil.
-func (f *Plex) RenameSource(_ context.Context, key, name string) (source.Connection, error) {
+func (f *Plex) Rename(_ context.Context, key, name string) (accounts.Account, error) {
 	f.record("rename " + key + " " + name)
 
-	return f.Conn, nil
+	var acct accounts.Account
+
+	acct.Kind, acct.Name, acct.InSearch = accounts.KindPlex, name, true
+
+	return acct, nil
 }
 
 // SignInAgain finishes the sign-in and records the key, then returns Conn.

@@ -53,8 +53,9 @@ func TestPlex(t *testing.T) {
 	_, err = linker.SignInAgain(ctx, "plex:4", flow)
 	require.ErrorIs(t, err, signin.ErrNeedsUser, "a sign-in again shows its code first")
 
-	_, err = linker.RenameSource(ctx, "plex:4", "Den")
+	acct, err := linker.Rename(ctx, "plex:4", "Den")
 	require.NoError(t, err)
+	assert.Equal(t, "Den", acct.Name)
 
 	linker.Hold = true
 

@@ -4,13 +4,15 @@
 package account
 
 import (
+	"slices"
+
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	signindialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
-// Control returns the place in the focus order of a field, by its sign-in name or
-// [NameControl], or of a button, as [Dialog.Click] and the dialog's [dialog.ControlZone] tags
+// Control returns the place in the focus order of a field, by its sign-in name, [NameControl]
+// or [PasteControl], or of a button, as [Dialog.Click] and the dialog's [dialog.ControlZone] tags
 // count. The button at the left goes by [TestControl], [SwitchControl], [CopyControl] or
 // [RelinkControl], whichever the dialog shows. The others go by [CancelControl] and
 // [ActionControl].
@@ -21,7 +23,7 @@ import (
 // Returns:
 //   - int: the place, or -1 for a control the dialog has not.
 func (d *Dialog) Control(name string) int {
-	if name == NameControl && d.mode == modeEdit {
+	if (name == NameControl && d.mode == modeEdit) || (name == PasteControl && d.paste.shown) {
 		return 0
 	}
 
@@ -29,7 +31,7 @@ func (d *Dialog) Control(name string) int {
 		return at
 	}
 
-	for i, field := range d.shown().Fields {
+	for i, field := range d.formFields() {
 		if field.Name == name {
 			return d.offset() + i
 		}
@@ -38,9 +40,8 @@ func (d *Dialog) Control(name string) int {
 	return -1
 }
 
-// buttonAt returns the place in the focus order of a button the shown method shows, by the name
-// [Dialog.Control] takes: the button at the left, Cancel, and the action unless the method waits
-// on a code outside an edit.
+// buttonAt returns the place in the focus order of a button the dialog shows, by the name
+// [Dialog.Control] takes.
 //
 // Parameters:
 //   - name: the button.
@@ -49,31 +50,58 @@ func (d *Dialog) Control(name string) int {
 //   - int: the place.
 //   - bool: whether the dialog shows the button.
 func (d *Dialog) buttonAt(name string) (int, bool) {
-	fields, method := d.fields(), d.shown()
-
-	switch {
-	case name == d.leftName():
-		return fields + leftButton, true
-	case name == CancelControl:
-		return fields + cancelButton, true
-	case name == ActionControl && (method.Code == nil || d.mode == modeEdit):
-		return fields + actionButton, true
-	default:
+	at := slices.Index(d.buttons(), name)
+	if at < 0 {
 		return 0, false
 	}
+
+	return d.fields() + at, true
 }
 
-// leftName returns the name of the button at the left: Link again in the edit of a kind that
-// relinks, Copy link beside a code that shows alone, the switch to the next method, or Test.
+// buttons returns the names of the buttons the dialog shows, in focus order after the fields:
+// the button at the left when there is one, Cancel, and the action unless the shown method waits
+// on a code outside an edit or the wait for the browser shows.
 //
 // Returns:
-//   - string: the button's name, as [Dialog.Control] takes it.
+//   - []string: the names, as [Dialog.Control] takes them.
+func (d *Dialog) buttons() []string {
+	if d.paste.shown {
+		return []string{CopyControl, CancelControl}
+	}
+
+	names := make([]string, 0, actionButtons)
+	if left := d.leftName(); left != "" {
+		names = append(names, left)
+	}
+
+	names = append(names, CancelControl)
+	if d.shown().Code == nil || d.mode == modeEdit {
+		names = append(names, ActionControl)
+	}
+
+	return names
+}
+
+// leftName returns the name of the button at the left: Link again in the edit that renames a
+// kind that relinks, Copy link beside a code that shows alone or the wait for the browser, the
+// switch to the next method, or Test, or "" for none, as in the edit that renames a kind that
+// does not relink and in the form of a method whose sign-in waits for the browser, which a test
+// would sign in to.
+//
+// Returns:
+//   - string: the button's name, as [Dialog.Control] takes it, or "".
 func (d *Dialog) leftName() string {
 	switch {
-	case d.renames():
+	case d.paste.shown:
+		return CopyControl
+	case d.renames() && d.kind.Relink != "":
 		return RelinkControl
+	case d.renames():
+		return ""
 	case d.alone():
 		return CopyControl
+	case d.shown().Paste != nil:
+		return ""
 	case d.shown().Switch != "":
 		return SwitchControl
 	default:
@@ -81,35 +109,47 @@ func (d *Dialog) leftName() string {
 	}
 }
 
-// renames reports whether the dialog is the edit of a kind that relinks, which shows the name
+// renames reports whether the dialog is the edit of a kind that renames, which shows the name
 // alone and renames the source.
 //
 // Returns:
 //   - bool: whether it is.
 func (d *Dialog) renames() bool {
-	return d.mode == modeEdit && d.kind.Relink != ""
+	return d.mode == modeEdit && d.kind.Renames
 }
 
-// controls returns how many controls take focus: the fields, then the button at the left,
-// Cancel, and the action unless the shown method waits on a code outside an edit.
+// controls returns how many controls take focus: the fields, then the buttons.
 //
 // Returns:
 //   - int: the count.
 func (d *Dialog) controls() int {
-	if d.shown().Code != nil && d.mode != modeEdit {
-		return d.fields() + actionButton
-	}
-
-	return d.fields() + actionButton + 1
+	return d.fields() + len(d.buttons())
 }
 
-// fields returns how many fields the dialog shows: the shown method's, after the name in an
-// edit.
+// fields returns how many fields the dialog shows: the form's, after the name in an edit, or the
+// address field of the wait for the browser.
 //
 // Returns:
 //   - int: the count.
 func (d *Dialog) fields() int {
-	return d.offset() + len(d.shown().Fields)
+	if d.paste.shown {
+		return 1
+	}
+
+	return d.offset() + len(d.formFields())
+}
+
+// formFields returns the shown method's fields as the form shows them, or none in the edit that
+// renames and while the wait for the browser shows.
+//
+// Returns:
+//   - []Field: the fields.
+func (d *Dialog) formFields() []Field {
+	if d.renames() || d.paste.shown {
+		return nil
+	}
+
+	return d.shown().Fields
 }
 
 // fill puts a source's address and user into the fields that take them.

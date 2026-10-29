@@ -49,6 +49,14 @@ func (d *Dialog) Draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) 
 		d.drawAlone(cv, area, pal)
 
 		return
+	case d.paste.shown:
+		d.drawPaste(cv, area, pal)
+
+		return
+	case d.headerShows():
+		d.drawHeader(cv, area, pal)
+
+		return
 	default:
 	}
 
@@ -71,13 +79,19 @@ func (d *Dialog) Draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) 
 // Gaps returns the dialog's blank rows in the order a short area leaves them out.
 //
 // Returns:
-//   - []int: the rows, as [form.Gaps] gives them, or as a code that shows alone leaves them.
+//   - []int: the rows, as [form.Gaps] gives them, or as a code that shows alone, the wait for the
+//     browser or a form under a header leaves them.
 func (d *Dialog) Gaps() []int {
-	if d.alone() {
+	switch {
+	case d.alone():
 		return d.aloneGaps()
+	case d.paste.shown:
+		return pasteGaps()
+	case d.headerShows():
+		return d.headerGaps()
+	default:
+		return form.Gaps(d.rows())
 	}
-
-	return form.Gaps(d.rows())
 }
 
 // button returns one of the dialog's buttons.
@@ -112,7 +126,7 @@ func (d *Dialog) drawForm(cv *canvas.Canvas, box *layout.Rect, pal *style.Palett
 		})
 	}
 
-	for i, field := range d.shown().Fields {
+	for i, field := range d.formFields() {
 		control := offset + i
 
 		shown = append(shown, form.Field{
@@ -121,10 +135,7 @@ func (d *Dialog) drawForm(cv *canvas.Canvas, box *layout.Rect, pal *style.Palett
 		})
 	}
 
-	form.Draw(cv, box, shown, &d.status, []form.Button{d.leftButton()}, []form.Button{
-		d.button(CancelControl, dialog.CancelCopy, form.ButtonPlain), d.button(ActionControl, d.action,
-			form.ButtonPrimary),
-	}, pal)
+	form.Draw(cv, box, shown, &d.status, d.leftButtons(), d.rightButtons(), pal)
 }
 
 // drawCode draws a method that waits on a code: an edit's Name, the method's fields, the code's
@@ -164,11 +175,6 @@ func (d *Dialog) drawCode(cv *canvas.Canvas, box *layout.Rect, pal *style.Palett
 		signindialog.DrawCode(cv, box, box.Row+code.LabelRow+1+shift, d.code, pal)
 	}
 
-	right := []form.Button{d.button(CancelControl, dialog.CancelCopy, form.ButtonPlain)}
-	if d.mode == modeEdit {
-		right = append(right, d.button(ActionControl, d.action, form.ButtonPrimary))
-	}
-
 	shown := d.shownStatus()
 
 	form.DrawStatus(cv, col, box.Row+code.StatusRow+shift, width, &shown, pal)
@@ -176,18 +182,19 @@ func (d *Dialog) drawCode(cv *canvas.Canvas, box *layout.Rect, pal *style.Palett
 	buttons := layout.Rect{
 		Col: col, Row: box.Row + code.StatusRow + shift + form.StatusToButtons, Width: width, Height: 1,
 	}
-	form.DrawButtonRow(cv, &buttons, []form.Button{d.leftButton()}, right, pal)
+	form.DrawButtonRow(cv, &buttons, d.leftButtons(), d.rightButtons(), pal)
 }
 
-// leftButton returns the button at the left: Link again in the edit of a kind that relinks,
-// Copy link beside a code that shows alone, the switch to the next method, or Test.
+// leftButtons returns the button at the left, as its name reads, or none.
 //
 // Returns:
-//   - form.Button: the button.
-func (d *Dialog) leftButton() form.Button {
-	label := signindialog.TestCopy
+//   - []form.Button: the button, or nil.
+func (d *Dialog) leftButtons() []form.Button {
+	var label string
 
 	switch name := d.leftName(); name {
+	case "":
+		return nil
 	case RelinkControl:
 		label = d.kind.Relink
 	case CopyControl:
@@ -195,10 +202,23 @@ func (d *Dialog) leftButton() form.Button {
 	case SwitchControl:
 		label = d.shown().Switch
 	default:
-		// Test reads as the default label.
+		label = signindialog.TestCopy
 	}
 
-	return d.button(d.leftName(), label, form.ButtonSecondary)
+	return []form.Button{d.button(d.leftName(), label, form.ButtonSecondary)}
+}
+
+// rightButtons returns the buttons at the right: Cancel, and the action when the dialog shows it.
+//
+// Returns:
+//   - []form.Button: the buttons.
+func (d *Dialog) rightButtons() []form.Button {
+	right := []form.Button{d.button(CancelControl, dialog.CancelCopy, form.ButtonPlain)}
+	if _, shown := d.buttonAt(ActionControl); shown {
+		right = append(right, d.button(ActionControl, d.action, form.ButtonPrimary))
+	}
+
+	return right
 }
 
 // rows returns how many fields the dialog's box is sized for: the kind's, or the shown method's
@@ -207,7 +227,7 @@ func (d *Dialog) leftButton() form.Button {
 // Returns:
 //   - int: the count.
 func (d *Dialog) rows() int {
-	return d.offset() + max(d.kind.Rows, len(d.shown().Fields))
+	return d.offset() + max(d.kind.Rows, len(d.formFields()))
 }
 
 // drawNotes draws what reads under the fields away from the focus: unchanged under an edit's
@@ -218,7 +238,7 @@ func (d *Dialog) rows() int {
 //   - box: the dialog's box.
 //   - pal: the styles to draw with.
 func (d *Dialog) drawNotes(cv *canvas.Canvas, box *layout.Rect, pal *style.Palette) {
-	at, offset, fields := d.focus.At, d.offset(), d.shown().Fields
+	at, offset, fields := d.focus.At, d.offset(), d.formFields()
 
 	for i, field := range fields {
 		control := offset + i

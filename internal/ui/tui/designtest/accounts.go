@@ -195,8 +195,8 @@ func (a *Accounts) Kept(ctx context.Context, key, field string) (secrets.Secret,
 	return a.YouTube.Kept(ctx, key, field)
 }
 
-// Rename hands the rename to the SoundCloud fake, the one kind renamed without building its
-// source again.
+// Rename hands the rename to the fake of the source with key: Plex's or SoundCloud's, the kinds
+// the dialogs rename alone.
 //
 // Parameters:
 //   - ctx: bounds the rename.
@@ -207,21 +207,11 @@ func (a *Accounts) Kept(ctx context.Context, key, field string) (secrets.Secret,
 //   - accounts.Account: the account under its new name.
 //   - error: the fake's failure.
 func (a *Accounts) Rename(ctx context.Context, key, name string) (accounts.Account, error) {
-	return a.SoundCloud.Rename(ctx, key, name)
-}
+	if ofKind(key, accounts.KindPlex) {
+		return a.Plex.Rename(ctx, key, name)
+	}
 
-// RenameSource hands the rename to the Plex fake, the one kind the dialogs rename alone.
-//
-// Parameters:
-//   - ctx: bounds the rename.
-//   - key: the server's key.
-//   - name: the new name.
-//
-// Returns:
-//   - source.Connection: the fake's connection.
-//   - error: the fake's failure.
-func (a *Accounts) RenameSource(ctx context.Context, key, name string) (source.Connection, error) {
-	return a.Plex.RenameSource(ctx, key, name)
+	return a.SoundCloud.Rename(ctx, key, name)
 }
 
 // SignInAgain hands the sign-in to the fake of the server with key.

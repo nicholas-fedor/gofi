@@ -4,7 +4,6 @@
 package tui
 
 import (
-	"context"
 	"errors"
 	"fmt"
 	"testing"
@@ -14,13 +13,13 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
-	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	"github.com/nicholas-fedor/gofi/internal/source/soundcloud"
 	"github.com/nicholas-fedor/gofi/internal/source/soundcloud/soundcloudtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
+	accountdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/account"
 	keyringdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/keyring"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
-	soundclouddialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/soundcloud"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	sourcesview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/sources"
 )
@@ -96,7 +95,7 @@ func TestAddSoundCloudFlow(t *testing.T) {
 
 	rig.send(t, keyCode(tea.KeyEnter))
 
-	dialog, ok := rig.model.view.dialog.(*soundclouddialog.Dialog)
+	dialog, ok := rig.model.view.dialog.(*accountdialog.Dialog)
 	require.True(t, ok)
 
 	send(rig.model, tea.PasteMsg{Content: soundcloudtest.ClientID})
@@ -137,7 +136,7 @@ func TestAddSoundCloudGate(t *testing.T) {
 	assert.Nil(t, rig.model.view.dialog, "nothing opens before the store answers")
 
 	rig.send(t, check())
-	assert.IsType(t, &soundclouddialog.Dialog{}, rig.model.view.dialog)
+	assert.IsType(t, &accountdialog.Dialog{}, rig.model.view.dialog)
 
 	locked := gateRig(t, fmt.Errorf("open secrets: %w", secrets.ErrUnavailable))
 	locked.accts.SoundCloud = designtest.NewSoundCloud(t, new(boardSoundCloudSource()))
@@ -163,7 +162,7 @@ func TestSoundCloudSignInFromCard(t *testing.T) {
 
 	start := send(rig.model, signin.AgainMsg{Key: boardSoundCloudKey})
 
-	dialog, ok := rig.model.view.dialog.(*soundclouddialog.Dialog)
+	dialog, ok := rig.model.view.dialog.(*accountdialog.Dialog)
 	require.True(t, ok)
 	shown := drawnDialog(t, dialog)
 	assert.Contains(t, shown, "Sign in to SoundCloud")
@@ -194,7 +193,7 @@ func TestSoundCloudRenameFromCard(t *testing.T) {
 
 	rig.send(t, sourcesview.EditAskMsg{Key: boardSoundCloudKey})
 
-	dialog, ok := rig.model.view.dialog.(*soundclouddialog.RenameDialog)
+	dialog, ok := rig.model.view.dialog.(*accountdialog.Dialog)
 	require.True(t, ok)
 	assert.Contains(t, drawnDialog(t, dialog), "Edit SoundCloud")
 
@@ -213,33 +212,25 @@ func TestSoundCloudRenameFromCard(t *testing.T) {
 }
 
 // TestSoundCloudOutcomes covers the outcomes the model takes in whatever dialog shows: a failed
-// add is logged, a canceled one says nothing, a sign-in again replaces the source, and a start
+// rename is logged, the rename of a source the model no longer lists changes nothing, and a start
 // whose dialog closed stops listening.
 func TestSoundCloudOutcomes(t *testing.T) {
 	t.Parallel()
 
 	rig, adder := soundcloudRig(t)
 
-	rig.send(t, soundclouddialog.AddedMsg{Err: errors.New("store down"), Owner: nil, Source: source.Connection{}, Gen: 0})
-	assert.Contains(t, rig.log.String(), "could not save the SoundCloud source")
+	assert.Nil(t, send(rig.model, signin.SourceRenamedMsg{
+		Err: errors.New("taken"), Owner: nil, Key: boardSoundCloudKey, Account: accounts.Account{}, Gen: 0,
+	}))
+	assert.Contains(t, rig.log.String(), "could not rename the source")
 
-	rig.send(t, soundclouddialog.AddedMsg{Err: context.Canceled, Owner: nil, Source: source.Connection{}, Gen: 0})
+	assert.Nil(t, send(rig.model, signin.SourceRenamedMsg{
+		Err: nil, Owner: nil, Key: boardSoundCloudKey, Account: accounts.Account{}, Gen: 0,
+	}), "a source the model no longer lists keeps nothing to rename")
 
-	rig.model.lineup.add(new(boardSoundCloudSource()))
-
-	relinked := boardSoundCloudSource()
-	relinked.Status = source.StatusUnchecked
-	rig.send(t, soundclouddialog.AddedMsg{Err: nil, Owner: nil, Source: relinked, Gen: 0, Relinked: true})
-
-	_, ok := rig.model.lineup.byKey(boardSoundCloudKey)
-	assert.True(t, ok)
-
-	rig.send(t, soundclouddialog.RenamedMsg{Err: errors.New("taken"), Owner: nil, Key: boardSoundCloudKey, Gen: 0})
-	assert.Contains(t, rig.log.String(), "could not rename the SoundCloud source")
-
-	closedDialog := soundclouddialog.NewSignIn(soundclouddialog.Deps{
-		Parent: t.Context(), Accounts: adder, Run: testRun(t),
-	}, &signin.Source{Key: boardSoundCloudKey, Name: soundcloud.Name, URL: "", User: ""})
+	closedDialog := accountdialog.NewSignIn(accountdialog.Deps{
+		Parent: t.Context(), Accounts: rig.accts, Run: testRun(t),
+	}, accountdialog.SoundCloud(), &signin.Source{Key: boardSoundCloudKey, Name: soundcloud.Name, URL: "", User: ""})
 	start := closedDialog.Open()
 	require.NotNil(t, start)
 

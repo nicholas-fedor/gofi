@@ -58,8 +58,9 @@ func TestManagerApply(t *testing.T) {
 	assert.Equal(t, "Home", acct.Name, "a failed edit renames nothing")
 }
 
-// TestManagerRebuild covers an edit that builds the server again, which plays under its key, a
-// rename, which keeps the credentials, and the refusals: a bad name, and no secrets store.
+// TestManagerRebuild covers an edit that builds the server again, which plays under its key, one
+// that only renames it, which keeps the credentials, and the refusals: a bad name, and no
+// secrets store.
 func TestManagerRebuild(t *testing.T) {
 	t.Parallel()
 
@@ -72,18 +73,18 @@ func TestManagerRebuild(t *testing.T) {
 	assert.Equal(t, "Den", conn.Name)
 	assert.True(t, plays(f.registry, f.jellyfin), "the server plays again")
 
-	renamed, err := f.manager.RenameSource(ctx, f.jellyfin, "Attic")
+	renamed, err := f.manager.rebuild(ctx, f.jellyfin, "Attic", keep)
 	require.NoError(t, err)
 	assert.Equal(t, "Attic", renamed.Name)
 	assert.Equal(t, f.jellyfin, renamed.Key)
 	assert.Equal(t, []string{"Den=t", "Attic=t"}, f.opened)
 
-	_, err = f.manager.RenameSource(ctx, f.jellyfin, "no spaces")
+	_, err = f.manager.rebuild(ctx, f.jellyfin, "no spaces", keep)
 	require.ErrorIs(t, err, ErrBadName)
 
 	f.manager.creds = secrets.NewHolder(nil, nil, nil)
 
-	_, err = f.manager.RenameSource(ctx, f.jellyfin, "Upstairs")
+	_, err = f.manager.rebuild(ctx, f.jellyfin, "Upstairs", keep)
 	require.ErrorIs(t, err, secrets.ErrNotOpen)
 }
 

@@ -193,20 +193,6 @@ func (m *Manager) Rename(ctx context.Context, key, name string) (Account, error)
 	return renamed, nil
 }
 
-// RenameSource gives a server a new name and builds its server again, as the Plex edit does.
-//
-// Parameters:
-//   - ctx: bounds the calls.
-//   - key: the server's key.
-//   - name: the new name.
-//
-// Returns:
-//   - source.Connection: the server's new connection.
-//   - error: a name [CheckRename] refuses, or the rename's failure.
-func (m *Manager) RenameSource(ctx context.Context, key, name string) (source.Connection, error) {
-	return m.rebuild(ctx, key, name, keep)
-}
-
 // apply checks a new name before anything changes, records the kind's part of an edit through
 // update, and renames the account when the name changed.
 //

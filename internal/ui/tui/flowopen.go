@@ -16,8 +16,8 @@ import (
 // openSignIn opens the dialog that signs in to a source again, by the source's kind: Link Plex
 // for Plex, Quick Connect for Jellyfin, the password for a Subsonic server, with its address and
 // user filled in from the Sources view's cards, the Google code for YouTube, and SoundCloud's
-// sign-in page for SoundCloud. A source the
-// model has nothing to sign in with, or no longer lists, opens nothing.
+// sign-in page for SoundCloud. A source the model has nothing to sign in with, or no longer
+// lists, opens nothing.
 //
 // Parameters:
 //   - key: the server's key.
@@ -42,7 +42,7 @@ func (m *Model) openSignIn(key string) tea.Cmd {
 	case accounts.KindYouTube:
 		return m.openYouTubeSignIn(&src)
 	case accounts.KindSoundCloud:
-		return m.openSoundCloudSignIn(&src)
+		return m.openAccountSignIn(accountdialog.SoundCloud(), signinSource(&src, details))
 	default:
 		// No other kind of server signs in.
 	}

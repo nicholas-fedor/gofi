@@ -14,6 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
+	signindialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
@@ -156,4 +157,23 @@ func TestEditDrawUnchanged(t *testing.T) {
 	cv = canvas.New(80, 30, pal.Base)
 	d.Draw(cv, &layout.Rect{Col: 0, Row: 0, Width: 80, Height: 30}, pal)
 	assert.NotContains(t, cv.Plain(), form.UnchangedCopy)
+}
+
+// TestRenameDraw covers SoundCloud's Edit dialog: titled Edit and the source's name, its Name
+// field alone, and Cancel and Save at the right with nothing at the left.
+func TestRenameDraw(t *testing.T) {
+	t.Parallel()
+
+	d := NewEdit(deps(t, soundcloudOver(t, newSoundCloud(t))), SoundCloud(), boardSoundCloud())
+
+	pal := designtest.Palette(t)
+	cv := canvas.New(120, 30, pal.Base)
+	d.Draw(cv, &layout.Rect{Col: 0, Row: 0, Width: 120, Height: 30}, pal)
+
+	plain := cv.Plain()
+	assert.Contains(t, plain, "╭─ Edit SoundCloud ─")
+	assert.Contains(t, plain, form.NameCopy)
+	assert.Contains(t, plain, "Cancel    Save")
+	assert.NotContains(t, plain, signindialog.ClientIDCopy)
+	assert.Equal(t, form.Gaps(1), d.Gaps())
 }

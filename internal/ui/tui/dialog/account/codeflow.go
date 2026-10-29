@@ -17,15 +17,16 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
-// start starts the shown method's sign-in, which waits on a code, and takes its first step, which
-// gives the code, unless a field it needs or an edit's name is empty or one is starting. An edit
-// and a sign-in again sign in to the source they name, as the device its credentials are tied
-// to.
+// start starts the shown method's sign-in, which waits on a code or for the browser, and takes its
+// first step, which gives the code or the page, unless a field it needs or an edit's name is
+// empty or one is starting. An edit and a sign-in again sign in to the source they name, as the
+// device its credentials are tied to. A form that waits for the browser keeps its fields and its
+// status line while the sign-in starts.
 //
 // Returns:
 //   - tea.Cmd: the start, which delivers a startedMsg, or nil.
 func (d *Dialog) start() tea.Cmd {
-	in, ok := d.given()
+	in, ok := d.startInputs()
 	if !ok {
 		return nil
 	}
@@ -37,29 +38,44 @@ func (d *Dialog) start() tea.Cmd {
 	d.stopWait()
 
 	d.busy, d.gen = true, d.gen+1
-	d.status = form.Status{Text: status.ConnectingCopy, Tone: form.ToneBusy}
+	d.startStatus()
 
+	paste := d.shown().Paste != nil
 	accts, gen, key, kind, method := d.deps.Accounts, d.gen, d.key, d.kind.Name, d.shown().Name
 
 	return d.deps.Run(func(ctx context.Context) tea.Msg {
 		flow, err := begin(ctx, accts, key, kind, method, in)
 		if err != nil {
-			return startedMsg{err: err, flow: nil, code: "", expires: 0, owner: d, gen: gen}
+			return startedMsg{err: err, flow: nil, prompt: signin.Prompt{}, owner: d, gen: gen}
 		}
 
 		step, err := flow.Next(ctx)
 		prompt, ok := step.(signin.Prompt)
 
-		if err != nil || !ok {
+		if err != nil || !ok || (paste && prompt.Paste == nil) {
 			_ = flow.Close()
 
 			return startedMsg{
-				err: cmp.Or(err, signin.ErrNeedsUser), flow: nil, code: "", expires: 0, owner: d, gen: gen,
+				err: cmp.Or(err, signin.ErrNeedsUser), flow: nil, prompt: signin.Prompt{}, owner: d, gen: gen,
 			}
 		}
 
-		return startedMsg{err: nil, flow: flow, code: prompt.Code, expires: prompt.Expires, owner: d, gen: gen}
+		return startedMsg{err: nil, flow: flow, prompt: prompt, owner: d, gen: gen}
 	})
+}
+
+// startStatus puts in the status line what a start reads: the wait for the browser's own line,
+// or Connecting… for a code. A form that waits for the browser keeps its line, as its board shows
+// none while the sign-in starts.
+func (d *Dialog) startStatus() {
+	switch {
+	case d.paste.shown:
+		d.status = d.pasteResting()
+	case d.shown().Paste == nil:
+		d.status = form.Status{Text: status.ConnectingCopy, Tone: form.ToneBusy}
+	default:
+		// The form keeps its status line.
+	}
 }
 
 // save saves an edit's name and addresses, keeping the stored credentials, unless an address or
@@ -111,8 +127,8 @@ func (d *Dialog) save() tea.Cmd {
 	})
 }
 
-// started takes in a started sign-in: its code shows and waits for approval, or the status line
-// says why it did not start.
+// started takes in a started sign-in: its code shows and waits for approval, the wait for the
+// browser shows, or the status line says why it did not start.
 //
 // Parameters:
 //   - msg: the outcome of the start.
@@ -123,18 +139,22 @@ func (d *Dialog) save() tea.Cmd {
 func (d *Dialog) started(msg *startedMsg) tea.Cmd {
 	d.busy = false
 
-	if msg.err != nil {
-		d.status = status.Failed(msg.err)
+	switch {
+	case msg.err != nil:
+		d.status = d.failure(msg.err)
 
 		return nil
+	case d.shown().Paste != nil:
+		return d.prompted(msg.flow, &msg.prompt)
+	default:
 	}
 
-	wait := d.wait(msg.flow, msg.code)
-	if msg.expires <= 0 {
+	wait := d.wait(msg.flow, msg.prompt.Code)
+	if msg.prompt.Expires <= 0 {
 		return wait
 	}
 
-	d.expires = d.deps.Now().Add(msg.expires)
+	d.expires = d.deps.Now().Add(msg.prompt.Expires)
 
 	return tea.Batch(wait, d.nextTick())
 }
@@ -177,6 +197,21 @@ func (d *Dialog) wait(flow signin.Flow, code string) tea.Cmd {
 		return d.waitChoice(ctx, flow)
 	}
 
+	return d.finish(ctx, flow)
+}
+
+// finish finishes a sign-in once it is approved, as the dialog's mode asks: it adds the source,
+// signs in to it again, or saves an edit with the new sign-in.
+//
+// Parameters:
+//   - ctx: bounds the wait for approval and the call after it.
+//   - flow: the sign-in, past its first step.
+//
+// Returns:
+//   - tea.Cmd: the wait, then the add or the sign-in again, which delivers a
+//     [signindialog.ServerAddedMsg], or the edit, which delivers a
+//     [signindialog.SourceEditedMsg].
+func (d *Dialog) finish(ctx context.Context, flow signin.Flow) tea.Cmd {
 	accts, gen, key, kind, edit := d.deps.Accounts, d.gen, d.key, d.kind.Name, d.mode == modeEdit
 	name := strings.TrimSpace(d.name.Text())
 
@@ -203,7 +238,7 @@ func (d *Dialog) wait(flow signin.Flow, code string) tea.Cmd {
 }
 
 // dropStart closes the sign-in of a start the dialog no longer waits for, so the code it gave
-// waits on nothing.
+// waits on nothing and no listener for the browser outlives it.
 //
 // Parameters:
 //   - msg: the outcome the dialog dropped.
@@ -231,6 +266,25 @@ func (d *Dialog) editName() (string, bool) {
 	}
 
 	return name, true
+}
+
+// startInputs returns what a start gives the sign-in, or puts in the status line the first field
+// left empty. A method that waits on a code gives its fields as text. A new source that waits for
+// the browser gives every field, with its secrets as secrets. A sign-in again that waits for the
+// browser gives nothing, since the source keeps its app.
+//
+// Returns:
+//   - *signin.Inputs: what the start gives.
+//   - bool: whether every field it needs holds something.
+func (d *Dialog) startInputs() (*signin.Inputs, bool) {
+	switch {
+	case d.shown().Paste == nil:
+		return d.given()
+	case d.key != "":
+		return &signin.Inputs{Text: nil, Secrets: nil}, true
+	default:
+		return d.filled()
+	}
 }
 
 // given returns what the shown method's fields hold, or puts in the status line the first one

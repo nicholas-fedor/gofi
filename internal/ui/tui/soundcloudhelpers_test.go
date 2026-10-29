@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
-	soundclouddialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/soundcloud"
+	accountdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/account"
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/stretchr/testify/require"
@@ -16,8 +16,26 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 )
 
-// The fake stands in for the accounts manager.
-var _ soundclouddialog.Accounts = (*designtest.SoundCloud)(nil)
+// soundcloudDialog returns the Add SoundCloud dialog over adder, released as the test ends.
+//
+// Parameters:
+//   - t: the test.
+//   - adder: the adder.
+//
+// Returns:
+//   - *accountdialog.Dialog: the dialog.
+func soundcloudDialog(t *testing.T, adder *designtest.SoundCloud) *accountdialog.Dialog {
+	t.Helper()
+
+	accts := designtest.NewAccounts(t)
+	accts.SoundCloud = adder
+
+	d := accountdialog.New(accountdialog.Deps{Parent: t.Context(), Accounts: accts, Run: testRun(t)},
+		accountdialog.SoundCloud())
+	t.Cleanup(d.Release)
+
+	return d
+}
 
 // soundcloudFormDialog returns the Add SoundCloud dialog of adder with the fake's app typed in
 // and the focus on the client secret.
@@ -27,12 +45,11 @@ var _ soundclouddialog.Accounts = (*designtest.SoundCloud)(nil)
 //   - adder: the adder.
 //
 // Returns:
-//   - *soundclouddialog.Dialog: the dialog.
-func soundcloudFormDialog(t *testing.T, adder soundclouddialog.Accounts) *soundclouddialog.Dialog {
+//   - *accountdialog.Dialog: the dialog.
+func soundcloudFormDialog(t *testing.T, adder *designtest.SoundCloud) *accountdialog.Dialog {
 	t.Helper()
 
-	d := soundclouddialog.New(soundclouddialog.Deps{Parent: t.Context(), Accounts: adder, Run: testRun(t)})
-	t.Cleanup(d.Release)
+	d := soundcloudDialog(t, adder)
 
 	d.Paste(soundcloudtest.ClientID)
 	d.Key("tab", "")
@@ -49,9 +66,9 @@ func soundcloudFormDialog(t *testing.T, adder soundclouddialog.Accounts) *soundc
 //   - adder: the adder.
 //
 // Returns:
-//   - *soundclouddialog.Dialog: the dialog.
-//   - tea.Cmd: the wait, which delivers a [soundclouddialog.AddedMsg].
-func startedDialog(t *testing.T, adder soundclouddialog.Accounts) (*soundclouddialog.Dialog, tea.Cmd) {
+//   - *accountdialog.Dialog: the dialog.
+//   - tea.Cmd: the wait, which delivers a [signin.ServerAddedMsg].
+func startedDialog(t *testing.T, adder *designtest.SoundCloud) (*accountdialog.Dialog, tea.Cmd) {
 	t.Helper()
 
 	d := soundcloudFormDialog(t, adder)

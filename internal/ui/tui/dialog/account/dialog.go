@@ -11,53 +11,10 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/signin"
-	"github.com/nicholas-fedor/gofi/internal/source"
 	signindialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/status"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
-
-// Accounts signs in to the sources the dialog asks for, adds them, signs in to them again and
-// edits them, as the accounts manager does. Its calls run outside the update loop. Credentials go
-// only to the secrets store, and a password outlives no call.
-type Accounts interface {
-	// Test signs in to a source of kind as adding it would, storing nothing.
-	Test(ctx context.Context, kind, method string, in *signin.Inputs) (signin.Result, error)
-	// Begin starts signing in to a new source of kind.
-	Begin(ctx context.Context, kind, method string, in *signin.Inputs) (signin.Flow, error)
-	// BeginAgain starts signing in to the source with key again.
-	BeginAgain(ctx context.Context, key, method string, in *signin.Inputs) (signin.Flow, error)
-	// Add finishes a sign-in Begin started, adds the source under a name no source has, and
-	// registers its player.
-	Add(ctx context.Context, kind string, flow signin.Flow) (source.Connection, signin.Result, error)
-	// SignInAgain finishes a sign-in BeginAgain started and stores the new credentials for the
-	// source with key.
-	SignInAgain(ctx context.Context, key string, flow signin.Flow) (source.Connection, error)
-	// Edit gives the source with key its new name and records the edit, signing in again when
-	// the edit gives a secret.
-	Edit(ctx context.Context, key, name, method string, in *signin.Inputs) (source.Connection, error)
-	// TestEdit signs in to the source with key as the edit would, storing nothing.
-	TestEdit(ctx context.Context, key, method string, in *signin.Inputs) (signin.Result, error)
-	// EditSignIn finishes a sign-in BeginAgain started, then gives the source with key its new
-	// name and the new credentials.
-	EditSignIn(ctx context.Context, key, name string, flow signin.Flow) (source.Connection, error)
-	// RenameSource gives the source with key a new name, keeping its credentials.
-	RenameSource(ctx context.Context, key, name string) (source.Connection, error)
-}
-
-// Deps is what the dialog calls outside itself.
-type Deps struct {
-	// Parent is the context the waits for a code's approval derive from.
-	Parent context.Context //nolint:containedctx // The dialog's waits derive from the TUI's lifetime.
-	// Accounts signs in to the sources the dialog adds, signs in to again and edits.
-	Accounts Accounts
-	// Run turns work into a command that runs outside the update loop.
-	Run func(fn func(ctx context.Context) tea.Msg) tea.Cmd
-	// Now reads the clock a code's countdown counts with. Only a code the service says expires
-	// reads it.
-	Now func() time.Time
-}
 
 // Dialog adds a source of its kind, signs in to one again, or edits one: the shown method's
 // fields, the name first in an edit, the code a method's sign-in waits on, the outcome of the
@@ -68,10 +25,10 @@ type Deps struct {
 // A Dialog holds no lock, so only the update loop may use it. Its calls run outside the loop and
 // hand their outcome back as messages for Land.
 type Dialog struct {
-	// expires is when the code stops being valid, or zero when the service did not say.
-	expires time.Time
 	// deps signs in, adds and edits.
 	deps Deps
+	// expires is when the code stops being valid, or zero when the service did not say.
+	expires time.Time
 	// flow is the sign-in whose code shows, or nil.
 	flow signin.Flow
 	// cancel stops the wait for a code's approval, or is nil while none runs.
@@ -102,6 +59,8 @@ type Dialog struct {
 	name form.Input
 	// kind declares the form.
 	kind Kind
+	// paste is the wait of a method whose sign-in waits for the browser.
+	paste pasteState
 	// focus is the control in focus.
 	focus form.Focus
 	// gen numbers the calls, so the outcome of one the dialog no longer waits for is dropped.
@@ -134,6 +93,9 @@ const (
 const (
 	// NameControl is an edit's Name field.
 	NameControl = "name"
+	// PasteControl is the field the browser's address is pasted in, which the wait for the
+	// browser shows.
+	PasteControl = "paste"
 	// TestControl is the Test button, which a method without a switch shows at the left.
 	TestControl = "test"
 	// CopyControl is the Copy link button, which a code that shows alone shows at the left.
@@ -148,16 +110,9 @@ const (
 	ActionControl = "action"
 )
 
-// The buttons' places after the fields, in focus order.
-const (
-	// leftButton is Test, or the switch to the next method.
-	leftButton = iota
-	// cancelButton is Cancel.
-	cancelButton
-	// actionButton adds, signs in or saves. A method that waits on a code shows it in an edit
-	// alone, as Save.
-	actionButton
-)
+// actionButtons is the most buttons the dialog shows below its fields: the one at the left,
+// Cancel and the action.
+const actionButtons = 3
 
 // The dialog is an open dialog that names its blank rows.
 var (
@@ -182,7 +137,7 @@ func New(deps Deps, kind Kind) *Dialog {
 	for _, field := range fields {
 		names = append(names, field.Name)
 
-		if field.Secret {
+		if field.Secret && !field.Visible {
 			inputs = append(inputs, form.NewMaskedInput())
 		} else {
 			inputs = append(inputs, form.NewInput(""))
@@ -194,7 +149,7 @@ func New(deps Deps, kind Kind) *Dialog {
 		title: kind.Title, action: signindialog.AddSourceCopy, code: "", stored: "", was: "",
 		status: form.Status{Text: "", Tone: form.ToneNone}, name: form.NewInput(""), names: names,
 		inputs: inputs, choices: nil, focus: form.Focus{At: 0, Count: 0}, gen: 0, method: 0, choice: 0,
-		mode: modeAdd, busy: false,
+		mode: modeAdd, busy: false, paste: newPasteState(),
 	}
 
 	dlg.focus.Count = dlg.controls()
@@ -253,6 +208,13 @@ func NewSignIn(deps Deps, kind Kind, src *signindialog.Source) *Dialog {
 		}
 	}
 
+	// A sign-in that waits for the browser signs in again with what the source keeps, so its
+	// wait shows from the start.
+	if dlg.shown().Paste != nil {
+		dlg.paste.shown = true
+		dlg.focus = form.Focus{At: 0, Count: dlg.controls()}
+	}
+
 	return dlg
 }
 
@@ -278,7 +240,12 @@ func (d *Dialog) Focus() int {
 //
 //nolint:nonamedreturns // Same-type returns need names.
 func (d *Dialog) Land(msg tea.Msg) (cmd tea.Cmd, closed, ok bool) {
-	current, mine := dialog.Claim(d, d.gen, msg)
+	gen := d.gen
+	if _, pasted := msg.(pastedMsg); pasted {
+		gen = d.paste.gen
+	}
+
+	current, mine := dialog.Claim(d, gen, msg)
 	if !current {
 		dropStart(msg)
 
@@ -296,7 +263,9 @@ func (d *Dialog) Land(msg tea.Msg) (cmd tea.Cmd, closed, ok bool) {
 		return d.approved(&msg), false, true
 	case tickMsg:
 		return d.tick(), false, true
-	case signindialog.ServerAddedMsg, signindialog.SourceEditedMsg:
+	case pastedMsg:
+		return d.pasted(&msg), false, true
+	case signindialog.ServerAddedMsg, signindialog.SourceEditedMsg, signindialog.SourceRenamedMsg:
 		closed, ok = d.landed(msg)
 
 		return nil, closed, ok
@@ -306,13 +275,14 @@ func (d *Dialog) Land(msg tea.Msg) (cmd tea.Cmd, closed, ok bool) {
 }
 
 // Open starts, as the dialog opens, the sign-in of a method that waits on a code and needs
-// nothing typed, so the code shows as soon as the service gives it.
+// nothing typed, so the code shows as soon as the service gives it, and the sign-in again of a
+// method that waits for the browser, which signs in with what the source keeps.
 //
 // Returns:
 //   - tea.Cmd: the start, which delivers a startedMsg, or nil for a dialog that starts nothing.
 func (d *Dialog) Open() tea.Cmd {
 	method := d.shown()
-	if d.mode == modeEdit || method.Code == nil || len(method.Fields) > 0 {
+	if !d.paste.shown && (d.mode == modeEdit || method.Code == nil || len(method.Fields) > 0) {
 		return nil
 	}
 
@@ -325,6 +295,7 @@ func (d *Dialog) Release() {
 	d.closeFlow()
 	d.stopWait()
 	d.wipe()
+	d.paste.address.Wipe()
 }
 
 // Status returns the status line.
@@ -335,12 +306,13 @@ func (d *Dialog) Status() form.Status {
 	return d.status
 }
 
-// landed takes in the end of an add or a sign-in, outside an edit, or of a save, in an edit. A
-// success closes the dialog. A wait the dialog stopped itself changes nothing. A failure stops
-// the wait and says why.
+// landed takes in the end of an add or a sign-in, outside an edit, or of a save or a rename, in an
+// edit. A success closes the dialog. A wait the dialog stopped itself changes nothing. A failure
+// says why and stops the sign-in. A new source that waits for the browser goes back to its form.
 //
 // Parameters:
-//   - msg: the end, a [signindialog.ServerAddedMsg] or a [signindialog.SourceEditedMsg].
+//   - msg: the end, a [signindialog.ServerAddedMsg], a [signindialog.SourceEditedMsg] or a
+//     [signindialog.SourceRenamedMsg].
 //
 // Returns:
 //   - bool: whether the dialog closes, because the call succeeded.
@@ -348,22 +320,8 @@ func (d *Dialog) Status() form.Status {
 //
 //nolint:nonamedreturns // Same-type returns need names.
 func (d *Dialog) landed(msg tea.Msg) (closed, ok bool) {
-	var err error
-
-	switch msg := msg.(type) {
-	case signindialog.ServerAddedMsg:
-		if d.mode == modeEdit {
-			return false, false
-		}
-
-		err = msg.Err
-	case signindialog.SourceEditedMsg:
-		if d.mode != modeEdit {
-			return false, false
-		}
-
-		err = msg.Err
-	default:
+	edit, known, err := endOf(msg)
+	if !known || edit != (d.mode == modeEdit) {
 		return false, false
 	}
 
@@ -375,10 +333,33 @@ func (d *Dialog) landed(msg tea.Msg) (closed, ok bool) {
 	case errors.Is(err, context.Canceled):
 		return false, true
 	default:
-		d.stopWait()
-
-		d.status = status.Failed(err)
+		d.failed(d.failure(err))
 
 		return false, true
+	}
+}
+
+// endOf returns whether a message ends an add, a sign-in, a save or a rename, whether that call
+// was an edit's, and the failure it carries.
+//
+// Parameters:
+//   - msg: the message.
+//
+// Returns:
+//   - edit: whether the call was an edit's, a save or a rename.
+//   - known: whether the message ends such a call.
+//   - err: the call's failure, or nil.
+//
+//nolint:nonamedreturns // Same-type returns need names.
+func endOf(msg tea.Msg) (edit, known bool, err error) {
+	switch msg := msg.(type) {
+	case signindialog.ServerAddedMsg:
+		return false, true, msg.Err
+	case signindialog.SourceEditedMsg:
+		return true, true, msg.Err
+	case signindialog.SourceRenamedMsg:
+		return true, true, msg.Err
+	default:
+		return false, false, nil
 	}
 }

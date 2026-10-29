@@ -10,7 +10,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/media"
-	soundclouddialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/soundcloud"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	playlistsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/playlists"
 	searchview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/search"
@@ -154,9 +153,7 @@ func soundcloudFlowBoard(t *testing.T, board string) dialog.Dialog {
 		return d
 	}
 
-	adder := designtest.NewSoundCloud(t, new(boardSoundCloudSource()))
-	d := soundclouddialog.New(soundclouddialog.Deps{Parent: t.Context(), Accounts: adder, Run: testRun(t)})
-	t.Cleanup(d.Release)
+	d := soundcloudDialog(t, designtest.NewSoundCloud(t, new(boardSoundCloudSource())))
 
 	d.Paste("a3Fq9ZkR2mXw7LpT0vBn4CyH6sJd8EuQ")
 	d.Key("tab", "")
