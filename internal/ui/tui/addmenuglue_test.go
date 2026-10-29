@@ -13,6 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
@@ -20,7 +21,6 @@ import (
 	accountdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/account"
 	keyringdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/keyring"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
-	youtubedialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/youtube"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
 )
@@ -154,7 +154,7 @@ func TestAddMenuKeys(t *testing.T) {
 		{name: "Navidrome / Subsonic", want: &accountdialog.Dialog{}},
 		{name: "Plex", want: &accountdialog.Dialog{}},
 		{name: "SoundCloud", want: &accountdialog.Dialog{}},
-		{name: "YouTube", want: &youtubedialog.Dialog{}},
+		{name: "YouTube", want: &accountdialog.Dialog{}},
 	}
 
 	for i, kind := range kinds {
@@ -246,9 +246,9 @@ func TestAddMenuYouTubeSkipsGate(t *testing.T) {
 
 	rig.send(t, keyCode(tea.KeyEnter))
 
-	dialog, ok := rig.model.view.dialog.(*youtubedialog.Dialog)
+	dialog, ok := rig.model.view.dialog.(*accountdialog.Dialog)
 	require.True(t, ok, "the dialog opens in place of the keyring dialog")
-	assert.Equal(t, youtube.ModeNone, dialog.Mode())
+	assert.Equal(t, youtube.ModeNone, youTubeMode(t, dialog))
 	assert.Equal(t, "probe", adder.Called())
 	assert.Contains(t, drawnDialog(t, dialog), "yt-dlp 2026.08.19 · deno 2.9.7", "the check of yt-dlp landed")
 }
@@ -280,4 +280,40 @@ func cells(row string, col, width int) string {
 	runes := []rune(row)
 
 	return string(runes[col : col+width])
+}
+
+// TestAddYouTubeFlow covers adding YouTube from the Sources view: the add source menu's YouTube
+// entry opens the dialog, which checks yt-dlp, Add source adds the source with no account, the
+// dialog closes, and the source joins the sources and is tested at once.
+func TestAddYouTubeFlow(t *testing.T) {
+	t.Parallel()
+
+	rig, adder := youtubeRig(t)
+	tested := &designtest.TestedServer{Err: nil, Tests: 0}
+	adder.Source.Searcher = tested
+
+	rig.send(t, tabPress(tabSources))
+	rig.send(t, keyRune('n'))
+
+	for range 4 {
+		rig.send(t, keyRune('j'))
+	}
+
+	rig.send(t, keyCode(tea.KeyEnter))
+
+	add, ok := rig.model.view.dialog.(*accountdialog.Dialog)
+	require.True(t, ok)
+	assert.Contains(t, drawnDialog(t, add), "✓ yt-dlp", "the check landed")
+
+	rig.send(t, tea.KeyPressMsg{Code: tea.KeyTab, Mod: tea.ModShift})
+	rig.send(t, keyCode(tea.KeyEnter))
+
+	assert.Nil(t, rig.model.view.dialog, "the add closed the dialog")
+
+	src, ok := rig.model.lineup.byKey(boardYouTubeKey)
+	require.True(t, ok, "the source joined the sources")
+	assert.Equal(t, youtube.Name, src.Name)
+	assert.Equal(t, source.StatusConnected, src.Status, "the test answered")
+	assert.Equal(t, 1, tested.Tests)
+	assert.Equal(t, "probe\nanonymous", adder.Called())
 }

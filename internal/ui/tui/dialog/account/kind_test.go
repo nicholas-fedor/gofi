@@ -31,13 +31,17 @@ func TestNamed(t *testing.T) {
 	assert.False(t, ok, "a kind with no account dialog")
 }
 
-// TestEditsCredentials covers which kinds' edits reach the secrets store: a server's, whose
-// edit signs in again, and Plex's, whose rename offers Link again, but not SoundCloud's, which
-// renames alone.
-func TestEditsCredentials(t *testing.T) {
+// TestOpensStore covers which kinds' add and edit open the secrets store first: a server's, whose
+// edit signs in again, and Plex's, whose rename offers Link again, but not SoundCloud's edit,
+// which renames alone, and not YouTube's add or edit, which reach the store only for a Google
+// sign-in.
+func TestOpensStore(t *testing.T) {
 	t.Parallel()
 
 	for _, kind := range Kinds() {
-		assert.Equal(t, kind.Name != accounts.KindSoundCloud, kind.EditsCredentials(), kind.Name)
+		youTube := kind.Name == accounts.KindYouTube
+
+		assert.Equal(t, !youTube, kind.AddOpensStore(), kind.Name)
+		assert.Equal(t, kind.Name != accounts.KindSoundCloud && !youTube, kind.EditOpensStore(), kind.Name)
 	}
 }

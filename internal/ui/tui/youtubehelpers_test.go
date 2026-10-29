@@ -4,17 +4,21 @@
 package tui
 
 import (
+	"strings"
 	"testing"
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
-	youtubedialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/youtube"
+	accountdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/account"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/browsers"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // newFakeYouTube returns an adder that finds the boards' yt-dlp with Deno, starts its sign-ins
@@ -46,6 +50,33 @@ func useYouTube(opts *modelOptions, accts *designtest.Accounts, adder *designtes
 	opts.SignIn, opts.YouTube = accts, YouTubeTools{Probe: adder.Probe, Browsers: adder.Browsers}
 }
 
+// youtubeRig returns a flow rig whose model adds YouTube sources through a fake adder.
+//
+// Parameters:
+//   - t: the test.
+//
+// Returns:
+//   - *flowRig: the rig.
+//   - *designtest.YouTube: the adder.
+func youtubeRig(t *testing.T) (*flowRig, *designtest.YouTube) {
+	t.Helper()
+
+	rig := newFlowRig(t, false)
+	adder := newFakeYouTube(t)
+	useYouTube(&rig.model.opts, rig.accts, adder)
+
+	return rig, adder
+}
+
+// landCookiesLogin has the Sources view of a rig read the details of the YouTube source of the
+// Edit YouTube board, which reads Brave's cookies and keeps no Google account.
+func landCookiesLogin(t *testing.T, rig *flowRig) {
+	t.Helper()
+
+	rig.admin.Listed = []accounts.Account{designtest.YouTubeCookiesAccount()}
+	rig.send(t, rig.model.view.sources.Open()())
+}
+
 // youtubeFormBoard returns the Add YouTube dialog its board shows, through the keys and pastes a
 // user would give it: yt-dlp checked, the Google account row checked with the client ID and
 // secret typed in, the Browser cookies row unchecked, and the focus on the secret.
@@ -54,17 +85,13 @@ func useYouTube(opts *modelOptions, accts *designtest.Accounts, adder *designtes
 //   - t: the test.
 //
 // Returns:
-//   - *youtubedialog.Dialog: the dialog.
-func youtubeFormBoard(t *testing.T) *youtubedialog.Dialog {
+//   - *accountdialog.Dialog: the dialog.
+func youtubeFormBoard(t *testing.T) *accountdialog.Dialog {
 	t.Helper()
 
-	d := youtubedialog.New(testYouTubeDeps(t, newFakeYouTube(t), designtest.BoardNow), youtube.ModeGoogle)
-
+	d := accountdialog.New(testYouTubeDeps(t, newFakeYouTube(t), designtest.BoardNow), accountdialog.YouTube())
 	landOpen(t, d)
-
-	d.Paste(designtest.BoardClientID)
-	d.Key(keymap.NextFocus, "")
-	d.Paste(designtest.BoardClientSecret)
+	typeGoogleClient(d)
 
 	t.Cleanup(d.Release)
 
@@ -80,18 +107,16 @@ func youtubeFormBoard(t *testing.T) *youtubedialog.Dialog {
 //   - t: the test.
 //
 // Returns:
-//   - *youtubedialog.Dialog: the dialog.
-func youtubeCodeBoard(t *testing.T) *youtubedialog.Dialog {
+//   - *accountdialog.Dialog: the dialog.
+func youtubeCodeBoard(t *testing.T) *accountdialog.Dialog {
 	t.Helper()
 
 	adder := newFakeYouTube(t)
 	adder.Hold = true
 
 	at := designtest.BoardNow()
-	d := youtubedialog.New(testYouTubeDeps(t, adder, func() time.Time { return at }), youtube.ModeGoogle)
-	d.Paste(designtest.BoardClientID)
-	d.Key(keymap.NextFocus, "")
-	d.Paste(designtest.BoardClientSecret)
+	d := accountdialog.New(testYouTubeDeps(t, adder, func() time.Time { return at }), accountdialog.YouTube())
+	typeGoogleClient(d)
 
 	start, _ := d.Key(keymap.Enter, "")
 	require.NotNil(t, start)
@@ -107,8 +132,53 @@ func youtubeCodeBoard(t *testing.T) *youtubedialog.Dialog {
 	return d
 }
 
-// testYouTubeDeps returns the YouTube dialogs' dependencies over adder, with their calls run at once
-// and the countdown counted by now.
+// typeGoogleClient checks the Google account row of an Add YouTube dialog that opened on the
+// Browser cookies row, and types the boards' client ID and secret into its fields, leaving the
+// focus on the secret.
+//
+// Parameters:
+//   - d: the dialog.
+func typeGoogleClient(d *accountdialog.Dialog) {
+	d.Key(keymap.NextFocus, "")
+	d.Key(keymap.Space, " ")
+	d.Key(keymap.NextFocus, "")
+	d.Paste(designtest.BoardClientID)
+	d.Key(keymap.NextFocus, "")
+	d.Paste(designtest.BoardClientSecret)
+}
+
+// youTubeMode returns the ways to reach the account a YouTube dialog's form shows checked, as
+// its rows' check boxes draw them.
+//
+// Parameters:
+//   - t: the test.
+//   - d: the dialog.
+//
+// Returns:
+//   - youtube.Mode: the ways, [youtube.ModeNone] for neither.
+func youTubeMode(t *testing.T, d *accountdialog.Dialog) youtube.Mode {
+	t.Helper()
+
+	var login youtube.Login
+
+	for line := range strings.SplitSeq(drawnDialog(t, d), "\n") {
+		checked := strings.Contains(line, style.GlyphChecked)
+
+		switch {
+		case strings.Contains(line, "Browser cookies") && checked:
+			login.Cookies = &browsers.Cookies{Browser: "firefox", Profile: ""}
+		case strings.Contains(line, "Google account") && checked:
+			login.Google = true
+		default:
+			// Another line of the form.
+		}
+	}
+
+	return login.Mode()
+}
+
+// testYouTubeDeps returns the account dialog's dependencies over adder, with their calls run at
+// once and the countdown counted by now.
 //
 // Parameters:
 //   - t: the test.
@@ -116,12 +186,15 @@ func youtubeCodeBoard(t *testing.T) *youtubedialog.Dialog {
 //   - now: the clock.
 //
 // Returns:
-//   - youtubedialog.Deps: the dependencies.
-func testYouTubeDeps(t *testing.T, adder *designtest.YouTube, now func() time.Time) youtubedialog.Deps {
+//   - accountdialog.Deps: the dependencies.
+func testYouTubeDeps(t *testing.T, adder *designtest.YouTube, now func() time.Time) accountdialog.Deps {
 	t.Helper()
 
-	return youtubedialog.Deps{
-		Parent: t.Context(), Accounts: adder, Tools: youtubedialog.Tools{Probe: adder.Probe, Browsers: adder.Browsers},
-		Run: testRun(t), Now: now,
+	accts := designtest.NewAccounts(t)
+	accts.YouTube = adder
+
+	return accountdialog.Deps{
+		Parent: t.Context(), Accounts: accts, Logins: nil,
+		Tools: accountdialog.Tools{Probe: adder.Probe, Browsers: adder.Browsers}, Run: testRun(t), Now: now,
 	}
 }

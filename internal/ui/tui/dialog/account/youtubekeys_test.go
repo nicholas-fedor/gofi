@@ -1,12 +1,11 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package youtube
+package account
 
 import (
 	"testing"
 
-	tea "charm.land/bubbletea/v2"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -44,20 +43,18 @@ func youtubeKeys(t *testing.T, d *Dialog, keys ...string) {
 func TestYouTubeFocusKeys(t *testing.T) {
 	t.Parallel()
 
-	d := New(deps(t, newFakeYouTube(t)), youtube.ModeNone)
+	d, f := ytAdd(t, newFakeYouTube(t), youtube.ModeNone)
 
-	for _, want := range []int{
-		googleControl, cancelControl, addControl, cookiesControl,
-	} {
+	for _, want := range []int{googleControl, cancelControl, addControl, cookiesControl} {
 		youtubeKeys(t, d, keymap.NextFocus)
-		assert.Equal(t, want, d.focus)
+		assert.Equal(t, want, f.focus)
 	}
 
 	youtubeKeys(t, d, keymap.PrevFocus)
-	assert.Equal(t, addControl, d.focus)
+	assert.Equal(t, addControl, f.focus)
 
 	youtubeKeys(t, d, keymap.Up, keymap.Up, keymap.Down)
-	assert.Equal(t, cancelControl, d.focus)
+	assert.Equal(t, cancelControl, f.focus)
 }
 
 // TestYouTubeCheckKeys covers checking the rows by key: space and enter check or uncheck the row
@@ -66,31 +63,31 @@ func TestYouTubeFocusKeys(t *testing.T) {
 func TestYouTubeCheckKeys(t *testing.T) {
 	t.Parallel()
 
-	d := New(deps(t, newFakeYouTube(t)), youtube.ModeNone)
+	d, f := ytAdd(t, newFakeYouTube(t), youtube.ModeNone)
 
 	youtubeKeys(t, d, keymap.Space)
-	assert.Equal(t, youtube.ModeCookies, d.Mode())
-	assert.Equal(t, cookiesControl, d.focus)
+	assert.Equal(t, youtube.ModeCookies, f.mode())
+	assert.Equal(t, cookiesControl, f.focus)
 
 	youtubeKeys(t, d, keymap.Down)
-	assert.Equal(t, browserControl, d.focus, "the cookies' fields take focus once checked")
+	assert.Equal(t, browserControl, f.focus, "the cookies' fields take focus once checked")
 
-	d.focus = googleControl
+	f.focus = googleControl
 	youtubeKeys(t, d, keymap.Enter)
-	assert.Equal(t, youtube.ModeBoth, d.Mode())
-	assert.Equal(t, googleControl, d.focus)
+	assert.Equal(t, youtube.ModeBoth, f.mode())
+	assert.Equal(t, googleControl, f.focus)
 
 	youtubeKeys(t, d, keymap.Down, keymap.Enter)
-	assert.Equal(t, secretControl, d.focus, "enter in the Client ID moves on")
+	assert.Equal(t, secretControl, f.focus, "enter in the Client ID moves on")
 
-	d.focus = cookiesControl
+	f.focus = cookiesControl
 	youtubeKeys(t, d, keymap.Enter)
-	assert.Equal(t, youtube.ModeGoogle, d.Mode())
+	assert.Equal(t, youtube.ModeGoogle, f.mode())
 
-	d.focus = googleControl
+	f.focus = googleControl
 	youtubeKeys(t, d, keymap.Space)
-	assert.Equal(t, youtube.ModeNone, d.Mode(), "both unchecked is no account")
-	assert.Equal(t, googleControl, d.focus)
+	assert.Equal(t, youtube.ModeNone, f.mode(), "both unchecked is no account")
+	assert.Equal(t, googleControl, f.focus)
 }
 
 // TestYouTubePickerKeys covers the browser picker in focus, before the browsers on the computer
@@ -100,25 +97,25 @@ func TestYouTubeCheckKeys(t *testing.T) {
 func TestYouTubePickerKeys(t *testing.T) {
 	t.Parallel()
 
-	d := New(deps(t, newFakeYouTube(t)), youtube.ModeCookies)
-	d.focus = browserControl
+	d, f := ytAdd(t, newFakeYouTube(t), youtube.ModeCookies)
+	f.focus = browserControl
 
 	youtubeKeys(t, d, keymap.Right)
-	assert.Equal(t, "floorp", d.browserName())
+	assert.Equal(t, "floorp", f.browserName())
 
 	youtubeKeys(t, d, keymap.Space, keymap.Left, keymap.Left, keymap.Left, "x")
-	assert.Equal(t, "edge", d.browserName())
+	assert.Equal(t, "edge", f.browserName())
 
-	d.browser = len(d.browsers) - 1
+	f.browser = len(f.browsers) - 1
 	youtubeKeys(t, d, keymap.Right)
-	assert.Equal(t, "brave", d.browserName(), "right goes round to the first")
+	assert.Equal(t, "brave", f.browserName(), "right goes round to the first")
 
 	youtubeKeys(t, d, keymap.Left)
-	assert.Equal(t, "zen", d.browserName(), "left goes round to the last")
-	assert.True(t, d.picked)
+	assert.Equal(t, "zen", f.browserName(), "left goes round to the last")
+	assert.True(t, f.picked)
 
 	youtubeKeys(t, d, keymap.Enter)
-	assert.Equal(t, pickerMenu{control: browserControl, cursor: d.browser, open: true}, d.menu)
+	assert.Equal(t, pickerMenu{control: browserControl, cursor: f.browser, open: true}, f.menu)
 }
 
 // TestYouTubeFieldKeys covers typing into the fields: the keys edit the field in focus and clear
@@ -126,63 +123,83 @@ func TestYouTubePickerKeys(t *testing.T) {
 func TestYouTubeFieldKeys(t *testing.T) {
 	t.Parallel()
 
-	d := New(deps(t, newFakeYouTube(t)), youtube.ModeGoogle)
+	d, f := ytAdd(t, newFakeYouTube(t), youtube.ModeGoogle)
 	d.status = form.Status{Text: status.MissingCopy + signindialog.ClientIDWhat, Tone: form.ToneFailed}
 
 	youtubeKeys(t, d, "1", "0", "4", keymap.Backspace)
-	assert.Equal(t, "10", d.clientID.Text())
+	assert.Equal(t, "10", f.clientID.Text())
 	assert.Equal(t, form.ToneNone, d.status.Tone, "an edit clears the refusal")
 
-	d.focus = secretControl
+	f.focus = secretControl
 	assert.Nil(t, d.Paste("GOCSPX-x\n"))
 
-	before, after := d.clientSecret.Shown()
+	before, after := f.clientSecret.Shown()
 	assert.Equal(t, "•••••••••", before+after, "the line break became a space, masked too")
-	assert.Equal(t, "GOCSPX-x", d.clientSecret.Text())
+	assert.Equal(t, "GOCSPX-x", f.clientSecret.Text())
 
-	d.focus = cancelControl
+	f.focus = cancelControl
 	assert.Nil(t, d.Paste("ignored"))
-	assert.Equal(t, "10", d.clientID.Text())
+	assert.Equal(t, "10", f.clientID.Text())
 }
 
-// TestYouTubeCloseKeys covers closing the dialog: esc anywhere, and enter on Cancel, on the form
-// and on the code step.
+// TestYouTubeCloseKeys covers closing the dialog on the form: esc anywhere, and enter on Cancel.
 func TestYouTubeCloseKeys(t *testing.T) {
 	t.Parallel()
 
-	d := New(deps(t, newFakeYouTube(t)), youtube.ModeNone)
+	d, f := ytAdd(t, newFakeYouTube(t), youtube.ModeNone)
 
 	_, closed := d.Key(keymap.Esc, "")
 	assert.True(t, closed)
 
-	d.focus = cancelControl
+	f.focus = cancelControl
 	_, closed = d.Key(keymap.Enter, "")
-	assert.True(t, closed)
-
-	code := youtubeCodeBoard(t)
-	code.focus = codeCancelControl
-	_, closed = code.Key(keymap.Enter, "")
 	assert.True(t, closed)
 }
 
-// TestYouTubeCopyLink covers Copy link on the code step: enter copies Google's device page, with
-// its scheme, and nothing else on the step takes the keys.
-func TestYouTubeCopyLink(t *testing.T) {
+// TestYouTubeClicks covers clicks on the form: a click on a row checks or unchecks it and focuses
+// it, one on a dimmed field checks its row and focuses the field, one on a picker opens its menu,
+// one on the name focuses it, one elsewhere does nothing, Add source asks for the add, and Cancel
+// closes the dialog.
+func TestYouTubeClicks(t *testing.T) {
 	t.Parallel()
 
-	d := youtubeCodeBoard(t)
+	d, f := ytAdd(t, newFakeYouTube(t), youtube.ModeNone)
 
-	cmd, closed := d.Key(keymap.Enter, "")
-	require.False(t, closed)
-	require.NotNil(t, cmd)
-	assert.Equal(t, tea.SetClipboard("https://www.google.com/device")(), cmd())
-
-	youtubeKeys(t, d, keymap.Space, "a")
-	assert.Equal(t, phaseWaiting, d.phase)
-
-	d.page = ""
-
-	cmd, closed = d.Key(keymap.Enter, "")
-	assert.Nil(t, cmd, "without a code there is nothing to copy")
+	_, closed := d.Click(cookiesControl)
 	assert.False(t, closed)
+	assert.Equal(t, youtube.ModeCookies, f.mode())
+	assert.Equal(t, cookiesControl, f.focus)
+
+	_, closed = d.Click(secretControl)
+	assert.False(t, closed)
+	assert.Equal(t, youtube.ModeBoth, f.mode())
+	assert.Equal(t, secretControl, f.focus)
+
+	_, closed = d.Click(cookiesControl)
+	assert.False(t, closed)
+	assert.Equal(t, youtube.ModeGoogle, f.mode(), "a second click unchecks the row")
+
+	_, closed = d.Click(profileControl)
+	assert.False(t, closed)
+	assert.Equal(t, youtube.ModeBoth, f.mode())
+	assert.Equal(t, profileControl, f.focus)
+	assert.True(t, f.menu.open)
+
+	cmd, closed := d.Click(-1)
+	assert.Nil(t, cmd)
+	assert.False(t, closed)
+	assert.False(t, f.menu.open)
+
+	_, closed = d.Click(nameControl)
+	assert.False(t, closed)
+	assert.Equal(t, nameControl, f.focus)
+
+	_, closed = d.Click(googleControl)
+	assert.False(t, closed)
+	assert.Equal(t, youtube.ModeCookies, f.mode())
+
+	assert.Equal(t, formPress{submit: true, closed: false}, f.Click(addControl), "Add source asks for the add")
+
+	_, closed = d.Click(cancelControl)
+	assert.True(t, closed)
 }

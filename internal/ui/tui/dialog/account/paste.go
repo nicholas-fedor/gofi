@@ -166,7 +166,7 @@ func (d *Dialog) pasted(msg *pastedMsg) tea.Cmd {
 // failed stops the sign-in and says why. A new source that waits for the browser goes back to
 // its form, with its fields kept and the focus on its action. A sign-in again that waits for the
 // browser keeps its wait and its sign-in, so a paste may still approve it. Any other dialog stops
-// the wait for a code and drops it.
+// the wait for a code and drops it. A kind's own form shows again with the focus on its action.
 //
 // Parameters:
 //   - line: why the sign-in stopped.
@@ -189,6 +189,7 @@ func (d *Dialog) failed(line form.Status) {
 	}
 
 	d.status = line
+	d.ownFailed()
 }
 
 // keeps reports whether a pasted address that fails with err keeps the wait, as one from another

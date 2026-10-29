@@ -35,6 +35,8 @@ type Dialog struct {
 	cancel context.CancelFunc
 	// pick records the option chosen, or is nil while no options are offered.
 	pick func(index int) error
+	// own is the kind's own form, which an add or an edit shows in place of the fields, or nil.
+	own formHook
 	// key is the key of the source the dialog signs in to again or edits, or "" for an add.
 	key string
 	// title is the dialog's title.
@@ -114,14 +116,16 @@ const (
 // Cancel and the action.
 const actionButtons = 3
 
-// The dialog is an open dialog that names its blank rows.
+// The dialog is an open dialog that names its blank rows and draws its own form's menus over
+// itself.
 var (
-	_ dialog.Dialog    = (*Dialog)(nil)
-	_ dialog.GapLister = (*Dialog)(nil)
+	_ dialog.Dialog     = (*Dialog)(nil)
+	_ dialog.GapLister  = (*Dialog)(nil)
+	_ dialog.OverDrawer = (*Dialog)(nil)
 )
 
 // New returns the dialog that adds a source of kind, with its fields empty and the focus on the
-// first.
+// first, or with the kind's own form.
 //
 // Parameters:
 //   - deps: the accounts that sign in and add the source, and how their calls run.
@@ -130,35 +134,15 @@ var (
 // Returns:
 //   - *Dialog: the dialog.
 func New(deps Deps, kind Kind) *Dialog {
-	fields := kind.fields()
-	names := make([]string, 0, len(fields))
-	inputs := make([]form.Input, 0, len(fields))
-
-	for _, field := range fields {
-		names = append(names, field.Name)
-
-		if field.Secret && !field.Visible {
-			inputs = append(inputs, form.NewMaskedInput())
-		} else {
-			inputs = append(inputs, form.NewInput(""))
-		}
-	}
-
-	dlg := &Dialog{
-		expires: time.Time{}, deps: deps, cancel: nil, pick: nil, flow: nil, kind: kind, key: "",
-		title: kind.Title, action: signindialog.AddSourceCopy, code: "", stored: "", was: "",
-		status: form.Status{Text: "", Tone: form.ToneNone}, name: form.NewInput(""), names: names,
-		inputs: inputs, choices: nil, focus: form.Focus{At: 0, Count: 0}, gen: 0, method: 0, choice: 0,
-		mode: modeAdd, busy: false, paste: newPasteState(),
-	}
-
-	dlg.focus.Count = dlg.controls()
+	dlg := newDialog(deps, kind)
+	dlg.useForm(nil)
 
 	return dlg
 }
 
 // NewEdit returns the dialog that edits a source of kind: its name, address and user filled in,
-// its secrets empty to keep the stored ones, and the focus on the name.
+// its secrets empty to keep the stored ones, and the focus on the name, or the kind's own form
+// filled in from the source.
 //
 // Parameters:
 //   - deps: the accounts that test and save the edit, and how their calls run.
@@ -168,11 +152,12 @@ func New(deps Deps, kind Kind) *Dialog {
 // Returns:
 //   - *Dialog: the dialog.
 func NewEdit(deps Deps, kind Kind, src *signindialog.Source) *Dialog {
-	dlg := New(deps, kind)
+	dlg := newDialog(deps, kind)
 
 	dlg.mode, dlg.key, dlg.title, dlg.action = modeEdit, src.Key, signindialog.EditTitleCopy+src.Name, dialog.SaveCopy
 	dlg.name, dlg.stored, dlg.was = form.NewInput(src.Name), src.User, src.Name
 	dlg.fill(src)
+	dlg.useForm(src)
 
 	dlg.focus.Count = dlg.controls()
 
@@ -190,7 +175,7 @@ func NewEdit(deps Deps, kind Kind, src *signindialog.Source) *Dialog {
 // Returns:
 //   - *Dialog: the dialog.
 func NewSignIn(deps Deps, kind Kind, src *signindialog.Source) *Dialog {
-	dlg := New(deps, kind)
+	dlg := newDialog(deps, kind)
 
 	dlg.mode, dlg.key, dlg.action = modeSignIn, src.Key, signindialog.SignInCopy
 	dlg.fill(src)
@@ -219,6 +204,43 @@ func NewSignIn(deps Deps, kind Kind, src *signindialog.Source) *Dialog {
 	return dlg
 }
 
+// newDialog returns the dialog that adds a source of kind, with its fields empty, the focus on
+// the first, and no form of the kind's own.
+//
+// Parameters:
+//   - deps: the accounts the dialog calls, and how their calls run.
+//   - kind: the kind.
+//
+// Returns:
+//   - *Dialog: the dialog.
+func newDialog(deps Deps, kind Kind) *Dialog {
+	fields := kind.fields()
+	names := make([]string, 0, len(fields))
+	inputs := make([]form.Input, 0, len(fields))
+
+	for _, field := range fields {
+		names = append(names, field.Name)
+
+		if field.Secret && !field.Visible {
+			inputs = append(inputs, form.NewMaskedInput())
+		} else {
+			inputs = append(inputs, form.NewInput(""))
+		}
+	}
+
+	dlg := &Dialog{
+		expires: time.Time{}, deps: deps, cancel: nil, pick: nil, own: nil, flow: nil, kind: kind, key: "",
+		title: kind.Title, action: signindialog.AddSourceCopy, code: "", stored: "", was: "",
+		status: form.Status{Text: "", Tone: form.ToneNone}, name: form.NewInput(""), names: names,
+		inputs: inputs, choices: nil, focus: form.Focus{At: 0, Count: 0}, gen: 0, method: 0, choice: 0,
+		mode: modeAdd, busy: false, paste: newPasteState(),
+	}
+
+	dlg.focus.Count = dlg.controls()
+
+	return dlg
+}
+
 // Focus returns the control in focus.
 //
 // Returns:
@@ -241,12 +263,11 @@ func (d *Dialog) Focus() int {
 //
 //nolint:nonamedreturns // Same-type returns need names.
 func (d *Dialog) Land(msg tea.Msg) (cmd tea.Cmd, closed, ok bool) {
-	gen := d.gen
-	if _, pasted := msg.(pastedMsg); pasted {
-		gen = d.paste.gen
+	if d.ownLanded(msg) {
+		return nil, false, true
 	}
 
-	current, mine := dialog.Claim(d, gen, msg)
+	current, mine := dialog.Claim(d, d.callGen(msg), msg)
 	if !current {
 		dropStart(msg)
 
@@ -267,21 +288,25 @@ func (d *Dialog) Land(msg tea.Msg) (cmd tea.Cmd, closed, ok bool) {
 	case pastedMsg:
 		return d.pasted(&msg), false, true
 	case signindialog.ServerAddedMsg, signindialog.SourceEditedMsg, signindialog.SourceRenamedMsg:
-		closed, ok = d.landed(msg)
-
-		return nil, closed, ok
+		return d.landed(msg)
 	default:
 		return nil, false, false
 	}
 }
 
-// Open starts, as the dialog opens, the sign-in of a method that waits on a code and needs
-// nothing typed, so the code shows as soon as the service gives it, and the sign-in again of a
-// method that waits for the browser, which signs in with what the source keeps.
+// Open starts, as the dialog opens, what the kind's own form starts, the sign-in of a method that
+// waits on a code and needs nothing typed, so the code shows as soon as the service gives it, or
+// the sign-in again of a method that waits for the browser, which signs in with what the source
+// keeps.
 //
 // Returns:
-//   - tea.Cmd: the start, which delivers a startedMsg, or nil for a dialog that starts nothing.
+//   - tea.Cmd: the own form's lookups, or the start, which delivers a startedMsg, or nil for a
+//     dialog that starts nothing.
 func (d *Dialog) Open() tea.Cmd {
+	if d.own != nil {
+		return d.own.Open()
+	}
+
 	method := d.shown()
 	if !d.paste.shown && (d.mode == modeEdit || method.Code == nil || len(method.Fields) > 0) {
 		return nil
@@ -297,6 +322,10 @@ func (d *Dialog) Release() {
 	d.stopWait()
 	d.wipe()
 	d.paste.address.Wipe()
+
+	if d.own != nil {
+		d.own.Release()
+	}
 }
 
 // Status returns the status line.
@@ -307,60 +336,55 @@ func (d *Dialog) Status() form.Status {
 	return d.status
 }
 
+// callGen returns the number of the call the dialog waits for that an outcome would answer: the
+// paste's for a pasted address, and the dialog's own for any other.
+//
+// Parameters:
+//   - msg: the outcome.
+//
+// Returns:
+//   - uint64: the number.
+func (d *Dialog) callGen(msg tea.Msg) uint64 {
+	if _, pasted := msg.(pastedMsg); pasted {
+		return d.paste.gen
+	}
+
+	return d.gen
+}
+
 // landed takes in the end of an add or a sign-in, outside an edit, or of a save or a rename, in an
-// edit. A success closes the dialog. A wait the dialog stopped itself changes nothing. A failure
-// says why and stops the sign-in. A new source that waits for the browser goes back to its form.
+// edit. A success closes the dialog. A wait the dialog stopped itself changes nothing. A closed
+// secrets store hands over to the flow that opens it. Any other failure says why and stops the
+// sign-in. A new source that waits for the browser, or the kind's own form, goes back to its form.
 //
 // Parameters:
 //   - msg: the end, a [signindialog.ServerAddedMsg], a [signindialog.SourceEditedMsg] or a
 //     [signindialog.SourceRenamedMsg].
 //
 // Returns:
-//   - bool: whether the dialog closes, because the call succeeded.
-//   - bool: whether the end was of the dialog's mode's call.
+//   - cmd: the ask for the secrets store, or nil.
+//   - closed: whether the dialog closes, because the call succeeded.
+//   - ok: whether the end was of the dialog's mode's call.
 //
 //nolint:nonamedreturns // Same-type returns need names.
-func (d *Dialog) landed(msg tea.Msg) (closed, ok bool) {
+func (d *Dialog) landed(msg tea.Msg) (cmd tea.Cmd, closed, ok bool) {
 	edit, known, err := endOf(msg)
 	if !known || edit != (d.mode == modeEdit) {
-		return false, false
+		return nil, false, false
 	}
 
 	d.busy = false
 
 	switch {
 	case err == nil:
-		return true, true
+		return nil, true, true
 	case errors.Is(err, context.Canceled):
-		return false, true
+		return nil, false, true
+	case storeClosed(err):
+		return d.handOver(err), false, true
 	default:
 		d.failed(d.kind.Word(err))
 
-		return false, true
-	}
-}
-
-// endOf returns whether a message ends an add, a sign-in, a save or a rename, whether that call
-// was an edit's, and the failure it carries.
-//
-// Parameters:
-//   - msg: the message.
-//
-// Returns:
-//   - edit: whether the call was an edit's, a save or a rename.
-//   - known: whether the message ends such a call.
-//   - err: the call's failure, or nil.
-//
-//nolint:nonamedreturns // Same-type returns need names.
-func endOf(msg tea.Msg) (edit, known bool, err error) {
-	switch msg := msg.(type) {
-	case signindialog.ServerAddedMsg:
-		return false, true, msg.Err
-	case signindialog.SourceEditedMsg:
-		return true, true, msg.Err
-	case signindialog.SourceRenamedMsg:
-		return true, true, msg.Err
-	default:
-		return false, false, nil
+		return nil, false, true
 	}
 }

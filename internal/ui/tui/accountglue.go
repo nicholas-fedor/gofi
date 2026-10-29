@@ -7,11 +7,12 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	accountdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/account"
+	keyringdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/keyring"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 )
 
 // openAccountAdd opens the dialog that adds a source of kind, the add source flow, unless the
-// model has nothing to add sources with.
+// model has nothing to add sources of the kind with.
 //
 // Parameters:
 //   - kind: the kind.
@@ -19,11 +20,12 @@ import (
 // Returns:
 //   - tea.Cmd: what the dialog starts as it opens, such as the call for a code, or nil.
 func (m *Model) openAccountAdd(kind accountdialog.Kind) tea.Cmd {
-	if m.opts.SignIn == nil {
+	deps := m.accountDeps()
+	if !deps.Serves(&kind) {
 		return nil
 	}
 
-	return m.openAccount(accountdialog.New(m.accountDeps(), kind))
+	return m.openAccount(accountdialog.New(deps, kind))
 }
 
 // openAccountEdit opens the Edit dialog of a source of kind, unless the model has nothing to
@@ -32,12 +34,16 @@ func (m *Model) openAccountAdd(kind accountdialog.Kind) tea.Cmd {
 // Parameters:
 //   - kind: the kind.
 //   - src: the source, with its address and user.
-func (m *Model) openAccountEdit(kind accountdialog.Kind, src *signin.Source) {
-	if m.opts.SignIn == nil {
-		return
+//
+// Returns:
+//   - tea.Cmd: what the dialog starts as it opens, such as the check of yt-dlp, or nil.
+func (m *Model) openAccountEdit(kind accountdialog.Kind, src *signin.Source) tea.Cmd {
+	deps := m.accountDeps()
+	if !deps.Serves(&kind) {
+		return nil
 	}
 
-	m.openDialog(accountdialog.NewEdit(m.accountDeps(), kind, src))
+	return m.openAccount(accountdialog.NewEdit(deps, kind, src))
 }
 
 // openAccountSignIn opens the dialog that signs in to a source of kind again, unless the model
@@ -72,12 +78,57 @@ func (m *Model) openAccount(dlg *accountdialog.Dialog) tea.Cmd {
 	return dlg.Open()
 }
 
-// accountDeps returns what the account dialog calls: the model's sign-in, which adds the
-// sources, signs in to them again and edits them, the model's lifetime the waits for a code
-// derive from, how the model runs their calls, and the clock a code's countdown counts with.
+// landAccountSecrets hands a call of an account dialog whose secrets store did not answer, or is
+// locked, to the flow that opens the store, with the secrets file chosen, which opens the dialog
+// again once the store opens.
+//
+// Parameters:
+//   - msg: the ask.
+//
+// Returns:
+//   - tea.Cmd: the command the flow starts.
+func (m *Model) landAccountSecrets(msg *accountdialog.SecretsMsg) tea.Cmd {
+	ask := *msg
+
+	flow := serverFlow{open: func(m *Model) tea.Cmd { return m.reopenAccount(&ask) }}
+
+	return m.landSecretsChecked(&secretsCheckedMsg{err: msg.Err, flow: flow, choice: keyringdialog.FileControl})
+}
+
+// reopenAccount opens the account dialog that handed over to the secrets store again, as
+// [accountdialog.Reopen] opens it, with the source it signed in to again or edited filled in from
+// the Sources view's cards. A source the model no longer lists opens nothing.
+//
+// Parameters:
+//   - msg: the ask.
+//
+// Returns:
+//   - tea.Cmd: what the dialog starts as it opens, or nil.
+func (m *Model) reopenAccount(msg *accountdialog.SecretsMsg) tea.Cmd {
+	var shown *signin.Source
+
+	if msg.Key != "" {
+		src, ok := m.lineup.byKey(msg.Key)
+		if !ok {
+			return nil
+		}
+
+		shown = signinSource(&src, m.view.sources.Server(msg.Key))
+	}
+
+	return m.openAccount(accountdialog.Reopen(m.accountDeps(), msg, shown))
+}
+
+// accountDeps returns what the account dialog calls. The model's sign-in adds the sources, signs
+// in to them again and edits them. The Sources view's cards say how a YouTube source reaches its
+// account, and the YouTube tools check yt-dlp and find the browsers. The waits for a code derive
+// from the model's lifetime, the model runs the calls, and its clock counts a code's countdown.
 //
 // Returns:
 //   - accountdialog.Deps: the dependencies.
 func (m *Model) accountDeps() accountdialog.Deps {
-	return accountdialog.Deps{Parent: m.ctx, Accounts: m.opts.SignIn, Run: m.run, Now: m.view.now}
+	return accountdialog.Deps{
+		Parent: m.ctx, Accounts: m.opts.SignIn, Logins: m.view.sources.YouTubeLogin, Tools: m.opts.YouTube,
+		Run: m.run, Now: m.view.now,
+	}
 }

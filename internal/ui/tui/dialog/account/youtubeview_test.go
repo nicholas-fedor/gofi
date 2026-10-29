@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package youtube
+package account
 
 import (
 	"slices"
@@ -14,7 +14,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
-	accountdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/account"
 	signindialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
@@ -48,7 +47,7 @@ func drawnYouTube(t *testing.T, d *Dialog) (*canvas.Canvas, *style.Palette) {
 func TestYouTubeFormLook(t *testing.T) {
 	t.Parallel()
 
-	d := youtubeFormBoard(t)
+	d, f := youtubeFormBoard(t)
 	cv, pal := drawnYouTube(t, d)
 	lines := strings.Split(cv.Plain(), "\n")
 
@@ -76,8 +75,8 @@ func TestYouTubeFormLook(t *testing.T) {
 		assert.Equal(t, tt.style, cv.StyleAt(tt.col, tt.row), tt.name)
 	}
 
-	d.cookies, d.google = true, false
-	d.focus = browserControl
+	f.cookies, f.google = true, false
+	f.focus = browserControl
 	cv, pal = drawnYouTube(t, d)
 
 	assert.Equal(t, pal.Style(theme.Text, theme.SurfaceAlt, false), cv.StyleAt(7, 7), "the checked browser")
@@ -93,7 +92,7 @@ func TestYouTubeFormLook(t *testing.T) {
 func TestYouTubeFormStatus(t *testing.T) {
 	t.Parallel()
 
-	d := youtubeFormBoard(t)
+	d, f := youtubeFormBoard(t)
 
 	line := func() string {
 		cv, _ := drawnYouTube(t, d)
@@ -103,14 +102,14 @@ func TestYouTubeFormStatus(t *testing.T) {
 
 	assert.Equal(t, "✓ yt-dlp 2026.08.19 · deno 2.9.7", line())
 
-	d.clientSecret.Wipe()
-	assert.Nil(t, d.add())
+	f.clientSecret.Wipe()
+	assert.Nil(t, ytSubmit(d))
 	assert.Equal(t, "× Enter the client secret", line())
 
 	youtubeKeys(t, d, "x")
 	assert.Equal(t, "✓ yt-dlp 2026.08.19 · deno 2.9.7", line())
 
-	for _, failure := range accountdialog.YouTube().Failures {
+	for _, failure := range YouTube().Failures {
 		d.status = form.Status{Text: failure.Text, Tone: form.ToneFailed}
 		assert.Equal(t, "× "+failure.Text, line())
 	}
@@ -121,7 +120,8 @@ func TestYouTubeFormStatus(t *testing.T) {
 func TestYouTubeFormZones(t *testing.T) {
 	t.Parallel()
 
-	cv, _ := drawnYouTube(t, youtubeFormBoard(t))
+	board, _ := youtubeFormBoard(t)
+	cv, _ := drawnYouTube(t, board)
 
 	tag := func(col, row int) any {
 		var found any
@@ -172,7 +172,8 @@ func TestYouTubeFits(t *testing.T) {
 		return rows
 	}
 
-	add, edit := youtubeFormBoard(t), youtubeEdit(t, newFakeYouTube(t), boardCookiesLogin())
+	add, _ := youtubeFormBoard(t)
+	edit, _ := ytEdit(t, newFakeYouTube(t), boardCookiesLogin())
 	editHeight := dialogHeight + nameRows
 
 	for _, tt := range []struct {
@@ -186,7 +187,11 @@ func TestYouTubeFits(t *testing.T) {
 		{name: "add at 80x24", d: add, room: 15, want: without(dialogHeight, 15, 1)},
 		{name: "edit at 80x24", d: edit, room: 15, want: without(editHeight, 18, 1, 3, 6, 16)},
 	} {
-		height := dialogHeight + tt.d.top()
+		height := dialogHeight
+		if tt.d.mode == modeEdit {
+			height += nameRows
+		}
+
 		assert.Equal(t, tt.want, dialog.KeptRows(height, tt.room, tt.d.Gaps()), tt.name)
 
 		pal := designtest.Palette(t)

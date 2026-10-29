@@ -30,6 +30,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/artwork"
+	accountdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/account"
 	settingsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/settings"
 )
 
@@ -58,6 +59,10 @@ type StationLister interface {
 	// Stations returns every station by name.
 	Stations(ctx context.Context) ([]stations.Station, error)
 }
+
+// YouTubeTools checks yt-dlp and finds the browsers yt-dlp reads cookies from, for the YouTube
+// dialogs.
+type YouTubeTools = accountdialog.Tools
 
 // SettingsHooks are what the Settings view reaches beyond the settings themselves. Each is nil,
 // or the zero value, for a model that has none, whose rows then show or do nothing.
@@ -173,7 +178,7 @@ type Options struct {
 	Library MusicLibrary
 	// SignIn signs in to the sources the add, sign-in and Edit dialogs ask for, adds them, signs
 	// in to them again and edits them.
-	SignIn signInAccounts
+	SignIn accountdialog.Accounts
 	// YouTube checks yt-dlp and finds the browsers for the YouTube dialogs.
 	YouTube YouTubeTools
 	// Secrets opens the secrets store before a flow that keeps credentials opens.
@@ -216,16 +221,16 @@ type Options struct {
 // themes, the linker links the scrobbling services, and the managers of each kind of server serve
 // its dialogs.
 var (
-	_ artwork.CoverLoader = (*covers.Cache)(nil)
-	_ StationDirectory    = (*directory.Client)(nil)
-	_ ClickNoter          = (*stations.Picks)(nil)
-	_ StationLister       = (*stations.Library)(nil)
-	_ LibraryScanner      = (*scan.Indexer)(nil)
-	_ MusicLibrary        = (*scan.Indexer)(nil)
-	_ ThemeKeeper         = theme.Keeper{}
-	_ ScrobbleLinker      = (*scrobble.Linker)(nil)
-	_ signInAccounts      = (*accounts.Manager)(nil)
-	_ ChangeSubscriber    = (*changes.Bus)(nil)
+	_ artwork.CoverLoader    = (*covers.Cache)(nil)
+	_ StationDirectory       = (*directory.Client)(nil)
+	_ ClickNoter             = (*stations.Picks)(nil)
+	_ StationLister          = (*stations.Library)(nil)
+	_ LibraryScanner         = (*scan.Indexer)(nil)
+	_ MusicLibrary           = (*scan.Indexer)(nil)
+	_ ThemeKeeper            = theme.Keeper{}
+	_ ScrobbleLinker         = (*scrobble.Linker)(nil)
+	_ accountdialog.Accounts = (*accounts.Manager)(nil)
+	_ ChangeSubscriber       = (*changes.Bus)(nil)
 )
 
 // New returns the root model of the TUI: it reads the ui settings, the themes the user imported

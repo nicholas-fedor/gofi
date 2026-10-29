@@ -9,9 +9,13 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/browsers"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp"
 )
 
 // Accounts signs in to the sources the dialog asks for, adds them, signs in to them again and
@@ -40,6 +44,17 @@ type Accounts interface {
 	EditSignIn(ctx context.Context, key, name string, flow signin.Flow) (source.Connection, error)
 	// Rename gives the source with key a new name, keeping its credentials and its player.
 	Rename(ctx context.Context, key, name string) (accounts.Account, error)
+	// Kept reads a credential the source with key keeps, such as its OAuth client ID.
+	Kept(ctx context.Context, key, field string) (secrets.Secret, error)
+}
+
+// Tools checks yt-dlp and finds the browsers yt-dlp reads cookies from, for the YouTube form.
+type Tools struct {
+	// Probe finds yt-dlp and the JavaScript runtimes it needs, as gofi doctor does.
+	Probe func(ctx context.Context) ytdlp.Toolchain
+	// Browsers lists the browsers yt-dlp reads cookies from, with their profiles on this
+	// computer, the ones found first.
+	Browsers func(ctx context.Context) ([]browsers.Found, error)
 }
 
 // Deps is what the dialog calls outside itself.
@@ -48,9 +63,27 @@ type Deps struct {
 	Parent context.Context //nolint:containedctx // The dialog's waits derive from the TUI's lifetime.
 	// Accounts signs in to the sources the dialog adds, signs in to again and edits.
 	Accounts Accounts
+	// Logins reads how a YouTube source reaches its account, as its card says, and whether it
+	// keeps a Google sign-in, for the YouTube form an edit shows, or is nil to read none.
+	Logins func(key string) (youtube.Login, bool)
+	// Tools checks yt-dlp and finds the browsers for the YouTube form.
+	Tools Tools
 	// Run turns work into a command that runs outside the update loop.
 	Run func(fn func(ctx context.Context) tea.Msg) tea.Cmd
 	// Now reads the clock a code's countdown counts with. Only a code the service says expires
 	// reads it.
 	Now func() time.Time
+}
+
+// Serves reports whether the dialogs that add and edit a source of kind can open: they need the
+// accounts, and a kind with a form of its own, as YouTube has, needs the tools its form checks
+// yt-dlp and finds the browsers with.
+//
+// Parameters:
+//   - kind: the kind.
+//
+// Returns:
+//   - bool: whether the dialogs open.
+func (d *Deps) Serves(kind *Kind) bool {
+	return d.Accounts != nil && (kind.newForm == nil || (d.Tools.Probe != nil && d.Tools.Browsers != nil))
 }

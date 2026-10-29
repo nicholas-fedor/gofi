@@ -126,7 +126,7 @@ func (d *Dialog) choose(choice int) tea.Cmd {
 }
 
 // fail shows why the sign-in stopped, unless the dialog stopped it itself, and drops the
-// sign-in and its code.
+// sign-in and its code. A kind's own form shows again with the focus on its action.
 //
 // Parameters:
 //   - err: the failure.
@@ -140,6 +140,7 @@ func (d *Dialog) fail(err error) {
 
 	d.choices, d.pick = nil, nil
 	d.status = status.Failed(err)
+	d.ownFailed()
 }
 
 // closeFlow closes a sign-in whose options the dialog waits on or offers, since no call holds it

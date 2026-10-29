@@ -10,13 +10,18 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	"github.com/nicholas-fedor/gofi/internal/source/plex"
 	"github.com/nicholas-fedor/gofi/internal/source/plex/plextest"
 	"github.com/nicholas-fedor/gofi/internal/source/subsonic"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube"
 	accountdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/account"
+	keyringdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/keyring"
 	signindialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/status"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 
@@ -135,7 +140,7 @@ func TestAddSourceFlowFails(t *testing.T) {
 	rig.send(t, tea.KeyPressMsg{Code: tea.KeyEnter})
 	assert.Equal(t, form.Status{Text: "Wrong username or password", Tone: form.ToneFailed}, d.Status())
 	assert.Len(t, rig.model.lineup.all(), 2)
-	assert.Contains(t, rig.log.String(), "could not add the server")
+	assert.Contains(t, rig.log.String(), "could not add the source")
 	assert.NotContains(t, rig.log.String(), designtest.BoardPassword)
 
 	rig.send(t, tea.KeyPressMsg{Code: tea.KeyEscape})
@@ -275,4 +280,104 @@ func TestOpenPlex(t *testing.T) {
 
 	assert.Nil(t, rig.model.openAccountAdd(accountdialog.Plex()))
 	assert.Nil(t, rig.model.view.dialog)
+}
+
+// TestYouTubeKeyringFlow covers a Google account's add while no keyring answers: the No keyring
+// available dialog opens in the dialog's place with the form, but the client secret, and its
+// retry, once a keyring answers, opens the dialog again on both rows with the client ID it had,
+// and the client secret to type again.
+func TestYouTubeKeyringFlow(t *testing.T) {
+	t.Parallel()
+
+	rig, adder := youtubeRig(t)
+	adder.StartErr = fmt.Errorf("open secrets: %w", secrets.ErrUnavailable)
+
+	drain(t, rig.model, rig.model.openAccountAdd(accountdialog.YouTube()))
+
+	_, ok := rig.model.view.dialog.(*accountdialog.Dialog)
+	require.True(t, ok)
+
+	// Both rows checked, then the client typed into the Google account's fields.
+	rig.send(t, keyCode(tea.KeySpace))
+	rig.send(t, keyCode(tea.KeyTab))
+	rig.send(t, keyCode(tea.KeyTab))
+	rig.send(t, keyCode(tea.KeyTab))
+	rig.send(t, keyCode(tea.KeySpace))
+	rig.send(t, keyCode(tea.KeyTab))
+	rig.send(t, tea.PasteMsg{Content: designtest.BoardClientID})
+	rig.send(t, keyCode(tea.KeyTab))
+	rig.send(t, tea.PasteMsg{Content: designtest.BoardClientSecret})
+	rig.send(t, keyCode(tea.KeyEnter))
+
+	keyring, ok := rig.model.view.dialog.(*keyringdialog.Dialog[serverFlow])
+	require.True(t, ok, "the keyring dialog takes the dialog's place")
+	assert.Equal(t, keyringdialog.FileControl, keyring.Choice(), "the secrets file is chosen")
+
+	drain(t, rig.model, rig.model.openServerFlow(keyring.Flow()))
+
+	again, ok := rig.model.view.dialog.(*accountdialog.Dialog)
+	require.True(t, ok)
+	assert.Equal(t, youtube.ModeBoth, youTubeMode(t, again))
+
+	shown := drawnDialog(t, again)
+	assert.Contains(t, shown, designtest.BoardClientID[:20], "the client ID it had")
+	assert.Contains(t, shown, status.MissingCopy+signindialog.ClientSecretWhat)
+}
+
+// TestReopenAccount covers the dialogs that open again once the secrets store opens: an edit of
+// a YouTube source that was signing in to Google, with the source's own rows and the Google
+// account row checked, a sign-in again, and nothing for a source the sources do not list.
+func TestReopenAccount(t *testing.T) {
+	t.Parallel()
+
+	rig, adder := youtubeRig(t)
+	rig.model.lineup.add(&source.Connection{Key: boardYouTubeKey, Name: youtube.Name, Kind: accounts.KindYouTube})
+	landCookiesLogin(t, rig)
+
+	adder.StartErr = fmt.Errorf("open secrets: %w", secrets.ErrLocked)
+
+	drain(t, rig.model, rig.model.openEdit(boardYouTubeKey))
+
+	edit, ok := rig.model.view.dialog.(*accountdialog.Dialog)
+	require.True(t, ok)
+
+	// From the Name field to the Google account row, which space checks, then its fields.
+	for range 4 {
+		rig.send(t, keyCode(tea.KeyTab))
+	}
+
+	rig.send(t, keyCode(tea.KeySpace))
+	rig.send(t, keyCode(tea.KeyTab))
+	rig.send(t, tea.PasteMsg{Content: designtest.BoardClientID})
+	rig.send(t, keyCode(tea.KeyTab))
+	rig.send(t, tea.PasteMsg{Content: designtest.BoardClientSecret})
+
+	_, start := rig.model.Update(keyCode(tea.KeyEnter))
+	require.NotNil(t, start)
+
+	_, handover := rig.model.Update(start())
+	require.NotNil(t, handover)
+
+	msg, ok := handover().(accountdialog.SecretsMsg)
+	require.True(t, ok, "the save hands over to the secrets store")
+	assert.Equal(t, boardYouTubeKey, msg.Key)
+	assert.Same(t, edit, rig.model.view.dialog, "the dialog stays until the flow opens it again")
+
+	adder.StartErr = nil
+
+	assert.NotNil(t, rig.model.reopenAccount(&msg))
+
+	again, ok := rig.model.view.dialog.(*accountdialog.Dialog)
+	require.True(t, ok)
+	assert.NotSame(t, edit, again)
+	assert.Contains(t, drawnDialog(t, again), "Edit YouTube")
+	assert.Equal(t, youtube.ModeBoth, youTubeMode(t, again))
+
+	gone := msg
+	gone.Key = "youtube:99"
+
+	assert.Nil(t, rig.model.reopenAccount(&gone))
+	assert.Same(t, again, rig.model.view.dialog, "a source the sources do not list opens nothing")
+
+	rig.model.closeDialog()
 }

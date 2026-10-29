@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package youtube
+package account
 
 import (
 	"slices"
@@ -35,9 +35,9 @@ type picker struct {
 //   - cv: the canvas to draw on.
 //   - box: the dialog's box.
 //   - pal: the styles to draw with.
-func (d *Dialog) drawCookies(cv *canvas.Canvas, box *layout.Rect, pal *style.Palette) {
-	left, right := choiceFields(box, box.Row+cookiesRow+d.top()+choiceLabelsRow)
-	tones := d.tonesOf(cookiesControl)
+func (f *youTubeForm) drawCookies(cv *canvas.Canvas, box *layout.Rect, pal *style.Palette) {
+	left, right := choiceFields(box, box.Row+cookiesRow+f.top()+choiceLabelsRow)
+	tones := f.tonesOf(cookiesControl)
 
 	drawChoiceLabel(cv, &left, browserCopy, tones.label, browserControl, pal)
 	drawChoiceLabel(cv, &right, profileCopy, tones.label, profileControl, pal)
@@ -45,16 +45,16 @@ func (d *Dialog) drawCookies(cv *canvas.Canvas, box *layout.Rect, pal *style.Pal
 	for _, each := range []picker{
 		{
 			fill:    layout.Rect{Col: left.Col, Row: left.Row + 1, Width: left.Width, Height: 1},
-			value:   browsers.Title(d.browserName()),
+			value:   browsers.Title(f.browserName()),
 			control: browserControl,
 		},
 		{
 			fill:    layout.Rect{Col: right.Col, Row: right.Row + 1, Width: right.Width, Height: 1},
-			value:   d.profileTitle(),
+			value:   f.profileTitle(),
 			control: profileControl,
 		},
 	} {
-		d.drawPicker(cv, &each, tones, pal)
+		f.drawPicker(cv, &each, tones, pal)
 	}
 }
 
@@ -69,15 +69,15 @@ func (d *Dialog) drawCookies(cv *canvas.Canvas, box *layout.Rect, pal *style.Pal
 //   - area: what the dialog shows over, which the menu keeps to.
 //   - box: the dialog's box as it shows, borders included.
 //   - pal: the styles to draw with.
-func (d *Dialog) DrawOver(cv *canvas.Canvas, area, box *layout.Rect, pal *style.Palette) {
-	if !d.menu.open || d.showsCode() {
+func (f *youTubeForm) DrawOver(cv *canvas.Canvas, area, box *layout.Rect, pal *style.Palette) {
+	if !f.menu.open {
 		return
 	}
 
-	full := dialogHeight + d.top()
+	full := dialogHeight + f.top()
 
-	kept := dialog.KeptRows(full, box.Height, d.Gaps())
-	shown := slices.Index(kept, cookiesRow+d.top()+choiceLabelsRow+1)
+	kept := dialog.KeptRows(full, box.Height, f.Gaps())
+	shown := slices.Index(kept, cookiesRow+f.top()+choiceLabelsRow+1)
 
 	if shown < 0 {
 		return
@@ -86,15 +86,15 @@ func (d *Dialog) DrawOver(cv *canvas.Canvas, area, box *layout.Rect, pal *style.
 	left, right := choiceFields(box, box.Row+shown)
 
 	fill := left
-	if d.menu.control == profileControl {
+	if f.menu.control == profileControl {
 		fill = right
 	}
 
-	names, dimmed := d.menuEntries(d.menu.control)
+	names, dimmed := f.menuEntries(f.menu.control)
 
 	menu.DrawPicker(cv, area, &fill, &menu.Picker{
 		BoxTag: dialog.ControlZone{Index: menuControl}, ItemTag: menuItem, Names: names, Dimmed: dimmed,
-		Cursor: d.menu.cursor,
+		Cursor: f.menu.cursor,
 	}, pal)
 }
 
@@ -118,14 +118,14 @@ func menuItem(index int) any {
 //   - each: the picker.
 //   - tones: the colors of the way's fields, as tonesOf gives them.
 //   - pal: the styles to draw with.
-func (d *Dialog) drawPicker(cv *canvas.Canvas, each *picker, tones choiceTones, pal *style.Palette) {
+func (f *youTubeForm) drawPicker(cv *canvas.Canvas, each *picker, tones choiceTones, pal *style.Palette) {
 	fill := &each.fill
 
 	cv.Fill(fill.Col, fill.Row, fill.Width, 1, pal.Style(theme.Text, theme.SurfaceAlt, false))
 	cv.Mark(fill.Col, fill.Row, fill.Width, 1, dialog.ControlZone{Index: each.control})
 
 	value, arrow := tones.value, tones.arrow
-	if d.menu.open && d.menu.control == each.control {
+	if f.menu.open && f.menu.control == each.control {
 		value, arrow = theme.Accent, theme.Accent
 	}
 
@@ -136,7 +136,7 @@ func (d *Dialog) drawPicker(cv *canvas.Canvas, each *picker, tones choiceTones, 
 	cv.Text(fill.Col+fill.Width-pickerArrowInset, fill.Row, strings.TrimSpace(style.MenuArrow),
 		pal.Style(arrow, theme.SurfaceAlt, false), 1)
 
-	if d.focus == each.control && !d.menu.open {
+	if f.focus == each.control && !f.menu.open {
 		drawFocusLine(cv, fill, pal)
 	}
 }

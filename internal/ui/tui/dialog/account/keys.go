@@ -23,6 +23,10 @@ import (
 //   - tea.Cmd: the test or the dialog's action, or nil.
 //   - bool: whether the dialog closed.
 func (d *Dialog) Click(at int) (tea.Cmd, bool) {
+	if d.ownShows() {
+		return d.ownPress(d.own.Click(at))
+	}
+
 	if d.choices != nil {
 		if at < 0 || at >= d.focus.Count {
 			return nil, false
@@ -59,6 +63,10 @@ func (d *Dialog) Click(at int) (tea.Cmd, bool) {
 //   - tea.Cmd: the test or the dialog's action, or nil.
 //   - bool: whether the dialog closed.
 func (d *Dialog) Key(key, text string) (tea.Cmd, bool) {
+	if d.ownShows() {
+		return d.ownPress(d.own.Key(key, text))
+	}
+
 	if d.choices != nil {
 		return d.chooseKey(key)
 	}
@@ -88,6 +96,12 @@ func (d *Dialog) Key(key, text string) (tea.Cmd, bool) {
 // Returns:
 //   - tea.Cmd: nil.
 func (d *Dialog) Paste(text string) tea.Cmd {
+	if d.ownShows() {
+		d.own.Paste(text)
+
+		return nil
+	}
+
 	field := d.field()
 	if field != nil {
 		field.Insert(text)
@@ -133,7 +147,7 @@ func (d *Dialog) field() *form.Input {
 		return &d.paste.address
 	case d.paste.shown:
 		return nil
-	case d.mode == modeEdit && at == 0:
+	case d.offset() == 1 && at == 0:
 		return &d.name
 	case at >= d.offset() && at < d.fields():
 		return d.input(d.formFields()[at-d.offset()].Name)

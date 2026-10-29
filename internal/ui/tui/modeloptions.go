@@ -16,16 +16,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/artwork"
 	accountdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/account"
-	youtubedialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/youtube"
 	sourcesview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/sources"
 )
-
-// signInAccounts signs in to the sources the add, sign-in and Edit dialogs of every kind ask for,
-// adds them, signs in to them again and edits them, as the accounts manager does.
-type signInAccounts interface {
-	accountdialog.Accounts
-	youtubedialog.Accounts
-}
 
 // modelOptions configures [newModel].
 type modelOptions struct {
@@ -38,10 +30,10 @@ type modelOptions struct {
 	// SignIn signs in to the servers the add, sign-in and Edit dialogs ask for, adds them, signs
 	// in to them again and edits them. A model without it opens no add flow, and signs in to and
 	// edits no source.
-	SignIn signInAccounts
+	SignIn accountdialog.Accounts
 	// YouTube checks yt-dlp and finds the browsers for the YouTube dialogs. A model whose Probe
-	// is nil offers no YouTube.
-	YouTube youtubedialog.Tools
+	// is nil offers no YouTube add or edit.
+	YouTube accountdialog.Tools
 	// Secrets opens the secrets store before a flow that keeps credentials opens, or is nil to
 	// open the flows at once.
 	Secrets SecretsKeeper

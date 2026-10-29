@@ -4,7 +4,10 @@
 package account
 
 import (
+	tea "charm.land/bubbletea/v2"
+
 	"github.com/nicholas-fedor/gofi/internal/signin"
+	signindialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
 )
 
@@ -119,4 +122,29 @@ func (m pastedMsg) Call() (any, uint64) {
 //   - uint64: the wait's number.
 func (m tickMsg) Call() (any, uint64) {
 	return m.owner, m.gen
+}
+
+// endOf returns whether a message ends an add, a sign-in, a save or a rename, whether that call
+// was an edit's, and the failure it carries.
+//
+// Parameters:
+//   - msg: the message.
+//
+// Returns:
+//   - edit: whether the call was an edit's, a save or a rename.
+//   - known: whether the message ends such a call.
+//   - err: the call's failure, or nil.
+//
+//nolint:nonamedreturns // Same-type returns need names.
+func endOf(msg tea.Msg) (edit, known bool, err error) {
+	switch msg := msg.(type) {
+	case signindialog.ServerAddedMsg:
+		return false, true, msg.Err
+	case signindialog.SourceEditedMsg:
+		return true, true, msg.Err
+	case signindialog.SourceRenamedMsg:
+		return true, true, msg.Err
+	default:
+		return false, false, nil
+	}
 }

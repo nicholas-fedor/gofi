@@ -31,6 +31,19 @@ func (d *Dialog) start() tea.Cmd {
 		return nil
 	}
 
+	return d.startWith(d.shown().Name, in)
+}
+
+// startWith starts a sign-in with method that waits on a code or for the browser, with what the
+// dialog gives it, unless an edit's name is empty or one is starting, as start does.
+//
+// Parameters:
+//   - method: the sign-in method.
+//   - in: what the dialog gives the sign-in.
+//
+// Returns:
+//   - tea.Cmd: the start, which delivers a startedMsg, or nil.
+func (d *Dialog) startWith(method string, in *signin.Inputs) tea.Cmd {
 	if _, named := d.editName(); d.busy || !named {
 		return nil
 	}
@@ -41,7 +54,7 @@ func (d *Dialog) start() tea.Cmd {
 	d.startStatus()
 
 	paste := d.shown().Paste != nil
-	accts, gen, key, kind, method := d.deps.Accounts, d.gen, d.key, d.kind.Name, d.shown().Name
+	accts, gen, key, kind := d.deps.Accounts, d.gen, d.key, d.kind.Name
 
 	return d.deps.Run(func(ctx context.Context) tea.Msg {
 		flow, err := begin(ctx, accts, key, kind, method, in)
@@ -118,30 +131,29 @@ func (d *Dialog) save() tea.Cmd {
 	d.busy, d.gen = true, d.gen+1
 	d.status = form.Status{Text: status.SavingCopy, Tone: form.ToneBusy}
 
-	accts, gen, key, method := d.deps.Accounts, d.gen, d.key, d.shown().Name
-
-	return d.deps.Run(func(ctx context.Context) tea.Msg {
-		conn, err := accts.Edit(ctx, key, name, method, in)
-
-		return signindialog.SourceEditedMsg{Err: err, Owner: d, Conn: conn, Gen: gen}
-	})
+	return d.runEdit(name, d.shown().Name, in)
 }
 
-// started takes in a started sign-in: its code shows and waits for approval, the wait for the
-// browser shows, or the status line says why it did not start.
+// started takes in a started sign-in: its code shows and waits for approval, alone with the focus
+// on Copy link when the kind's own form asked for it, the wait for the browser shows, or the
+// status line says why it did not start. A closed secrets store hands over to the flow that opens
+// it.
 //
 // Parameters:
 //   - msg: the outcome of the start.
 //
 // Returns:
-//   - tea.Cmd: the wait, with the countdown's first tick for a code that expires, or nil when the
-//     start failed.
+//   - tea.Cmd: the wait, with the countdown's first tick for a code that expires, the ask for the
+//     secrets store, or nil when the start failed.
 func (d *Dialog) started(msg *startedMsg) tea.Cmd {
 	d.busy = false
 
 	switch {
+	case msg.err != nil && storeClosed(msg.err):
+		return d.handOver(msg.err)
 	case msg.err != nil:
 		d.status = d.kind.Word(msg.err)
+		d.ownFailed()
 
 		return nil
 	case d.shown().Paste != nil:
@@ -150,6 +162,10 @@ func (d *Dialog) started(msg *startedMsg) tea.Cmd {
 	}
 
 	wait := d.wait(msg.flow, msg.prompt.Code)
+	if d.own != nil {
+		d.focus = form.Focus{At: 0, Count: d.controls()}
+	}
+
 	if msg.prompt.Expires <= 0 {
 		return wait
 	}

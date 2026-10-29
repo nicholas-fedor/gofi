@@ -7,7 +7,6 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	accountdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/account"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	settingsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/settings"
@@ -16,7 +15,7 @@ import (
 // landEdit takes in the outcome of saving a server's edit, as a sign-in again is taken in: the
 // server's new connection takes the old one's place in the sources, among them by its new name,
 // and is tested at once, so its card shows whether it works, with the cursor kept on its card. A
-// failed edit is logged, and its dialog says why.
+// failed edit is logged, unless its dialog stopped it as it closed, and the dialog says why.
 //
 // Parameters:
 //   - msg: the outcome.
@@ -26,7 +25,7 @@ import (
 //     edit failed.
 func (m *Model) landEdit(msg *signin.SourceEditedMsg) tea.Cmd {
 	if msg.Err != nil {
-		m.log.Warn().Err(msg.Err).Msg("could not edit the source")
+		m.warnFailed(msg.Err, "could not edit the source")
 
 		return nil
 	}
@@ -64,9 +63,9 @@ func (m *Model) landRename(msg *signin.SourceRenamedMsg) tea.Cmd {
 }
 
 // openEdit opens what the Edit button of a source's card opens: the Settings view's Library
-// section for the local files, where the music folders live, the Edit dialog of a YouTube source
-// at once, since only its Google account keeps credentials, the Edit dialog of a source whose
-// edit keeps every credential, such as SoundCloud's rename, at once, and any other source's Edit
+// section for the local files, where the music folders live. A source whose edit keeps every
+// credential, such as SoundCloud's rename, or reaches the secrets store only for a sign-in its
+// form offers, such as YouTube's, opens its Edit dialog at once. Any other source opens its Edit
 // dialog once the secrets store its credentials live in is open.
 //
 // Parameters:
@@ -82,26 +81,22 @@ func (m *Model) openEdit(key string) tea.Cmd {
 		return nil
 	case src.Key == source.LocalKey:
 		return m.openLibrarySettings()
-	case src.Kind == accounts.KindYouTube:
-		return m.openYouTubeEdit(&src)
 	default:
 		// The account dialog's kinds open below.
 	}
 
 	kind, ok := accountdialog.Named(src.Kind)
-	if ok && !kind.EditsCredentials() {
-		m.openAccountEdit(kind, signinSource(&src, m.view.sources.Server(key)))
-
-		return nil
+	if ok && !kind.EditOpensStore() {
+		return m.openAccountEdit(kind, signinSource(&src, m.view.sources.Server(key)))
 	}
 
 	return m.withSecrets(editFlow(key))
 }
 
-// openEditFlow opens the Edit dialog of a source by its kind, once the secrets store is open:
-// the account dialog of a kind whose edit reaches the store, with the address and user filled in
-// from the Sources view's cards, and the YouTube dialog. A source the model has nothing to edit
-// with, or no longer lists, opens nothing.
+// openEditFlow opens the Edit dialog of a source by its kind, once the secrets store is open: the
+// account dialog of a kind whose edit opens the store first, with the address and user filled in
+// from the Sources view's cards. A source the model has nothing to edit with, or no longer lists,
+// opens nothing.
 //
 // Parameters:
 //   - key: the source's key.
@@ -114,16 +109,12 @@ func (m *Model) openEditFlow(key string) tea.Cmd {
 		return nil
 	}
 
-	if src.Kind == accounts.KindYouTube {
-		return m.openYouTubeEdit(&src)
-	}
-
 	kind, ok := accountdialog.Named(src.Kind)
-	if ok && kind.EditsCredentials() {
-		m.openAccountEdit(kind, signinSource(&src, m.view.sources.Server(key)))
+	if !ok || !kind.EditOpensStore() {
+		return nil
 	}
 
-	return nil
+	return m.openAccountEdit(kind, signinSource(&src, m.view.sources.Server(key)))
 }
 
 // openLibrarySettings opens the Settings view on its Library section, with the focus on its

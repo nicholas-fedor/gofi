@@ -33,31 +33,16 @@ const (
 // its fields once the service gave one, and the action only in an edit, as Save. In an edit, a
 // kept field reads unchanged in text-dim while it is empty and away from the focus. A plain http
 // address outside a private network gets a dim warning under its field once the field loses
-// focus. A click on a field or its label focuses it, and a click on a button presses it.
+// focus. A click on a field or its label focuses it, and a click on a button presses it. A kind
+// with a form of its own shows that form until the code it asked for shows alone.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
 //   - area: what the dialog shows over.
 //   - pal: the styles to draw with.
 func (d *Dialog) Draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) {
-	switch {
-	case d.choices != nil:
-		d.drawChoices(cv, area, pal)
-
+	if d.drawInPlace(cv, area, pal) {
 		return
-	case d.alone():
-		d.drawAlone(cv, area, pal)
-
-		return
-	case d.paste.shown:
-		d.drawPaste(cv, area, pal)
-
-		return
-	case d.headerShows():
-		d.drawHeader(cv, area, pal)
-
-		return
-	default:
 	}
 
 	width := d.kind.Width
@@ -79,10 +64,12 @@ func (d *Dialog) Draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) 
 // Gaps returns the dialog's blank rows in the order a short area leaves them out.
 //
 // Returns:
-//   - []int: the rows, as [form.Gaps] gives them, or as a code that shows alone, the wait for the
-//     browser or a form under a header leaves them.
+//   - []int: the rows, as [form.Gaps] gives them, or as the kind's own form, a code that shows
+//     alone, the wait for the browser or a form under a header leaves them.
 func (d *Dialog) Gaps() []int {
 	switch {
+	case d.ownShows():
+		return d.own.Gaps()
 	case d.alone():
 		return d.aloneGaps()
 	case d.paste.shown:
@@ -92,6 +79,36 @@ func (d *Dialog) Gaps() []int {
 	default:
 		return form.Gaps(d.rows())
 	}
+}
+
+// drawInPlace draws what shows in place of the fields, when anything does: the kind's own form,
+// the options the approval offers, a code that shows alone, the wait for the browser, or a form
+// under a header.
+//
+// Parameters:
+//   - cv: the canvas to draw on.
+//   - area: what the dialog shows over.
+//   - pal: the styles to draw with.
+//
+// Returns:
+//   - bool: whether something showed in place of the fields.
+func (d *Dialog) drawInPlace(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) bool {
+	switch {
+	case d.ownShows():
+		d.own.Draw(cv, area, d.title, pal)
+	case d.choices != nil:
+		d.drawChoices(cv, area, pal)
+	case d.alone():
+		d.drawAlone(cv, area, pal)
+	case d.paste.shown:
+		d.drawPaste(cv, area, pal)
+	case d.headerShows():
+		d.drawHeader(cv, area, pal)
+	default:
+		return false
+	}
+
+	return true
 }
 
 // button returns one of the dialog's buttons.

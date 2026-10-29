@@ -15,6 +15,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	signindialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
@@ -134,4 +135,41 @@ func TestAddedServerTested(t *testing.T) {
 	_, cmd := rig.model.Update(signindialog.ServerAddedMsg{Err: nil, Conn: conn, Owner: nil, Albums: signindialog.NoCount, Gen: 0, Relinked: false})
 	assert.NotNil(t, cmd)
 	assert.Equal(t, style.GlyphLoading, cardBadge(t, rig.model.view.sources, conn.Key).Mark)
+}
+
+// TestYouTubeSignInFlow covers Sign in on a YouTube card of a Google account: the sign-in opens
+// once the secrets store is open, asks Google for a code with the source's client, and the
+// approved sign-in puts the source built anew in the old one's place and tests it.
+func TestYouTubeSignInFlow(t *testing.T) {
+	t.Parallel()
+
+	rig, adder := youtubeRig(t)
+	// The source is connected, so no sign-in toast waits out its timer in the drain.
+	old := source.Connection{
+		Key: boardYouTubeKey, Name: youtube.Name, Kind: accounts.KindYouTube, Status: source.StatusConnected, InSearch: true,
+		Searcher: &designtest.TestedServer{Err: nil, Tests: 0},
+	}
+	rig.model.lineup.add(&old)
+
+	renewed := &designtest.TestedServer{Err: nil, Tests: 0}
+	adder.Source = source.Connection{
+		Key: boardYouTubeKey, Name: youtube.Name, Kind: accounts.KindYouTube, Status: source.StatusUnchecked,
+		InSearch: true, Searcher: renewed,
+	}
+
+	_, cmd := rig.model.Update(signindialog.AgainMsg{Key: boardYouTubeKey})
+
+	again, ok := rig.model.view.dialog.(*accountdialog.Dialog)
+	require.True(t, ok, "Sign in opens the Google sign-in in the account dialog")
+	assert.Contains(t, drawnDialog(t, again), "Sign in to YouTube")
+
+	drain(t, rig.model, cmd)
+
+	assert.Nil(t, rig.model.view.dialog, "the sign-in closed the dialog")
+
+	src, ok := rig.model.lineup.byKey(boardYouTubeKey)
+	require.True(t, ok)
+	assert.Same(t, renewed, src.Searcher, "the source built anew took the old one's place")
+	assert.Equal(t, 1, renewed.Tests)
+	assert.Equal(t, "again "+boardYouTubeKey+"\nrelink "+boardYouTubeKey, adder.Called())
 }

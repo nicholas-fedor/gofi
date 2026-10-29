@@ -7,7 +7,6 @@ import (
 	"errors"
 	"testing"
 
-	youtubedialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/youtube"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 
 	accountdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/account"
@@ -72,7 +71,7 @@ func TestOpenEdit(t *testing.T) {
 		{key: "zed:9", want: &accountdialog.Dialog{}},
 		{key: designtest.JellyfinKey, want: &accountdialog.Dialog{}},
 		{key: designtest.PlexKey, want: &accountdialog.Dialog{}},
-		{key: boardYouTubeKey, want: &youtubedialog.Dialog{}},
+		{key: boardYouTubeKey, want: &accountdialog.Dialog{}},
 	}
 
 	for _, tt := range tests {
@@ -114,4 +113,30 @@ func TestLandEdit(t *testing.T) {
 	assert.Equal(t, "Aardvark", src.Name)
 	assert.Equal(t, 1, rig.model.view.sources.Cursor(), "the cursor follows the renamed card")
 	assert.Contains(t, rig.model.View().Content, "Aardvark")
+}
+
+// TestOpenYouTubeEdit covers the model opening the Edit YouTube dialog of a source with how its
+// card says it signs in, and opening nothing without a YouTube adder.
+func TestOpenYouTubeEdit(t *testing.T) {
+	t.Parallel()
+
+	rig := newFlowRig(t, false)
+	src := source.Connection{Key: boardYouTubeKey, Name: youtube.Name, Kind: accounts.KindYouTube}
+
+	rig.model.lineup.add(&src)
+
+	assert.Nil(t, rig.model.openEdit(src.Key))
+	assert.Nil(t, rig.model.view.dialog)
+
+	useYouTube(&rig.model.opts, rig.accts, newFakeYouTube(t))
+	landCookiesLogin(t, rig)
+
+	assert.NotNil(t, rig.model.openEdit(src.Key), "the edit opens at once, without the secrets store")
+
+	d, ok := rig.model.view.dialog.(*accountdialog.Dialog)
+	require.True(t, ok)
+	assert.Contains(t, drawnDialog(t, d), "Edit YouTube")
+	assert.Equal(t, youtube.ModeCookies, youTubeMode(t, d))
+
+	rig.model.closeDialog()
 }

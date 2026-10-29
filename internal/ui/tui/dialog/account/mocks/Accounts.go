@@ -10,6 +10,7 @@ package mocks
 import (
 	"context"
 
+	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
@@ -448,6 +449,78 @@ func (_c *MockAccounts_EditSignIn_Call) Return(connection source.Connection, err
 }
 
 func (_c *MockAccounts_EditSignIn_Call) RunAndReturn(run func(ctx context.Context, key string, name string, flow signin.Flow) (source.Connection, error)) *MockAccounts_EditSignIn_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// Kept provides a mock function for the type MockAccounts
+func (_mock *MockAccounts) Kept(ctx context.Context, key string, field string) (secrets.Secret, error) {
+	ret := _mock.Called(ctx, key, field)
+
+	if len(ret) == 0 {
+		panic("no return value specified for Kept")
+	}
+
+	var r0 secrets.Secret
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string) (secrets.Secret, error)); ok {
+		return returnFunc(ctx, key, field)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string) secrets.Secret); ok {
+		r0 = returnFunc(ctx, key, field)
+	} else {
+		r0 = ret.Get(0).(secrets.Secret)
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, string, string) error); ok {
+		r1 = returnFunc(ctx, key, field)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockAccounts_Kept_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Kept'
+type MockAccounts_Kept_Call struct {
+	*mock.Call
+}
+
+// Kept is a helper method to define mock.On call
+//   - ctx context.Context
+//   - key string
+//   - field string
+func (_e *MockAccounts_Expecter) Kept(ctx any, key any, field any) *MockAccounts_Kept_Call {
+	return &MockAccounts_Kept_Call{Call: _e.mock.On("Kept", ctx, key, field)}
+}
+
+func (_c *MockAccounts_Kept_Call) Run(run func(ctx context.Context, key string, field string)) *MockAccounts_Kept_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 string
+		if args[1] != nil {
+			arg1 = args[1].(string)
+		}
+		var arg2 string
+		if args[2] != nil {
+			arg2 = args[2].(string)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *MockAccounts_Kept_Call) Return(secret secrets.Secret, err error) *MockAccounts_Kept_Call {
+	_c.Call.Return(secret, err)
+	return _c
+}
+
+func (_c *MockAccounts_Kept_Call) RunAndReturn(run func(ctx context.Context, key string, field string) (secrets.Secret, error)) *MockAccounts_Kept_Call {
 	_c.Call.Return(run)
 	return _c
 }

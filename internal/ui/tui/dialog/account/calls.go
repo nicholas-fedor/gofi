@@ -39,41 +39,32 @@ func (d *Dialog) submit() tea.Cmd {
 
 	d.busy, d.gen = true, d.gen+1
 
-	accts, gen, key, kind, method := d.deps.Accounts, d.gen, d.key, d.kind.Name, d.shown().Name
+	accts, gen, key, method := d.deps.Accounts, d.gen, d.key, d.shown().Name
 
-	if d.mode == modeEdit {
+	switch d.mode {
+	case modeEdit:
 		// A kind whose credentials belong to its user signs in again with the secret given.
 		d.status = form.Status{Text: status.SavingCopy, Tone: form.ToneBusy}
 		if d.kind.UserSignsIn {
 			d.status.Text = status.ConnectingCopy
 		}
 
-		name := strings.TrimSpace(d.name.Text())
+		return d.runEdit(strings.TrimSpace(d.name.Text()), method, in)
+	case modeSignIn:
+		d.status = form.Status{Text: status.ConnectingCopy, Tone: form.ToneBusy}
 
 		return d.deps.Run(func(ctx context.Context) tea.Msg {
-			conn, err := accts.Edit(ctx, key, name, method, in)
-
-			return signindialog.SourceEditedMsg{Err: err, Owner: d, Conn: conn, Gen: gen}
-		})
-	}
-
-	d.status = form.Status{Text: status.ConnectingCopy, Tone: form.ToneBusy}
-
-	return d.deps.Run(func(ctx context.Context) tea.Msg {
-		if key != "" {
 			conn, err := signInAgain(ctx, accts, key, method, in)
 
 			return signindialog.ServerAddedMsg{
 				Err: err, Conn: conn, Owner: d, Albums: signindialog.NoCount, Gen: gen, Relinked: true,
 			}
-		}
+		})
+	default:
+		d.status = form.Status{Text: status.ConnectingCopy, Tone: form.ToneBusy}
 
-		conn, found, err := add(ctx, accts, kind, method, in)
-
-		return signindialog.ServerAddedMsg{
-			Err: err, Conn: conn, Owner: d, Albums: found.Albums, Gen: gen, Relinked: false,
-		}
-	})
+		return d.runAdd(method, in)
+	}
 }
 
 // rename starts saving the new name of the edit that renames, unless a save is in flight or the
@@ -140,6 +131,47 @@ func (d *Dialog) test() tea.Cmd {
 		}
 
 		return testedMsg{err: err, owner: d, found: found, gen: gen}
+	})
+}
+
+// runEdit runs the edit of the source the dialog edits under the call's number, which gives the
+// source name and signs in again when in gives a secret.
+//
+// Parameters:
+//   - name: the source's new name.
+//   - method: the sign-in method.
+//   - in: what the edit gives.
+//
+// Returns:
+//   - tea.Cmd: the edit, which delivers a [signindialog.SourceEditedMsg].
+func (d *Dialog) runEdit(name, method string, in *signin.Inputs) tea.Cmd {
+	accts, gen, key := d.deps.Accounts, d.gen, d.key
+
+	return d.deps.Run(func(ctx context.Context) tea.Msg {
+		conn, err := accts.Edit(ctx, key, name, method, in)
+
+		return signindialog.SourceEditedMsg{Err: err, Owner: d, Conn: conn, Gen: gen}
+	})
+}
+
+// runAdd runs the sign-in to a new source of the dialog's kind under the call's number, and its
+// add.
+//
+// Parameters:
+//   - method: the sign-in method.
+//   - in: what the sign-in takes.
+//
+// Returns:
+//   - tea.Cmd: the add, which delivers a [signindialog.ServerAddedMsg].
+func (d *Dialog) runAdd(method string, in *signin.Inputs) tea.Cmd {
+	accts, gen, kind := d.deps.Accounts, d.gen, d.kind.Name
+
+	return d.deps.Run(func(ctx context.Context) tea.Msg {
+		conn, found, err := add(ctx, accts, kind, method, in)
+
+		return signindialog.ServerAddedMsg{
+			Err: err, Conn: conn, Owner: d, Albums: found.Albums, Gen: gen, Relinked: false,
+		}
 	})
 }
 

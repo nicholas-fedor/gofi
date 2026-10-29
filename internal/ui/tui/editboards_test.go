@@ -6,15 +6,11 @@ package tui
 import (
 	"testing"
 
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
-	youtubedialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/youtube"
-
-	accountdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/account"
-
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/source/youtube"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
+	accountdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/account"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 )
 
@@ -74,14 +70,14 @@ func editBoard(t *testing.T, vw *view, board string) bool {
 //   - t: the test.
 //
 // Returns:
-//   - *youtubedialog.Dialog: the dialog.
-func browserMenuBoard(t *testing.T) *youtubedialog.Dialog {
+//   - *accountdialog.Dialog: the dialog.
+func browserMenuBoard(t *testing.T) *accountdialog.Dialog {
 	t.Helper()
 
-	d := youtubedialog.New(testYouTubeDeps(t, newFakeYouTube(t), designtest.BoardNow), youtube.ModeCookies)
+	d := accountdialog.New(testYouTubeDeps(t, newFakeYouTube(t), designtest.BoardNow), accountdialog.YouTube())
 	landOpen(t, d)
 
-	designtest.Keys(t, d, keymap.NextFocus, keymap.Enter)
+	designtest.Keys(t, d, keymap.Space, keymap.NextFocus, keymap.Enter)
 
 	t.Cleanup(d.Release)
 
@@ -97,19 +93,23 @@ func browserMenuBoard(t *testing.T) *youtubedialog.Dialog {
 //   - board: the Sources view, whose cards say how the source reaches the account.
 //
 // Returns:
-//   - *youtubedialog.Dialog: the dialog.
-func editYouTubeBoard(t *testing.T, board *sourcesBoard) *youtubedialog.Dialog {
+//   - *accountdialog.Dialog: the dialog.
+func editYouTubeBoard(t *testing.T, board *sourcesBoard) *accountdialog.Dialog {
 	t.Helper()
 
 	src, ok := board.set.byKey(boardYouTubeKey)
 	require.True(t, ok)
 
-	login, kept := board.view.YouTubeLogin(src.Key)
-	d := youtubedialog.NewEdit(testYouTubeDeps(t, newFakeYouTube(t), designtest.BoardNow),
-		&signin.Source{Key: src.Key, Name: src.Name, URL: "", User: ""}, login, kept)
+	deps := testYouTubeDeps(t, newFakeYouTube(t), designtest.BoardNow)
+	deps.Logins = board.view.YouTubeLogin
+
+	d := accountdialog.NewEdit(deps, accountdialog.YouTube(), &signin.Source{Key: src.Key, Name: src.Name, URL: "", User: ""})
 	landOpen(t, d)
 
-	d.UseGoogle()
+	// From the Name field, past the Browser cookies row and its pickers, to the Google account
+	// row, which space checks, and its Client ID field.
+	designtest.Keys(t, d, keymap.NextFocus, keymap.NextFocus, keymap.NextFocus, keymap.NextFocus, keymap.Space,
+		keymap.NextFocus)
 	d.Paste(designtest.BoardClientID)
 	d.Key(keymap.NextFocus, "")
 	d.Paste(designtest.BoardClientSecret)

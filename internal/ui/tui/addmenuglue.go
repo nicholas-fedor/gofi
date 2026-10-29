@@ -6,8 +6,6 @@ package tui
 import (
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/nicholas-fedor/gofi/internal/source/accounts"
-	"github.com/nicholas-fedor/gofi/internal/source/youtube"
 	accountdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/account"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 )
@@ -50,9 +48,9 @@ func (m *Model) addMenuKey(key string) tea.Cmd {
 	return m.openAddFlow(kind)
 }
 
-// openAddFlow opens the flow that adds a source of the kind the add source menu picked: a
-// server's and SoundCloud's once the secrets store is open, and YouTube's at once, since only its
-// Google account keeps credentials.
+// openAddFlow opens the flow that adds a source of the kind the add source menu picked: at once
+// for a kind that reaches the secrets store only for a sign-in its form offers, as YouTube's
+// Google account does, and once the store is open for any other kind.
 //
 // Parameters:
 //   - kind: the kind.
@@ -61,14 +59,14 @@ func (m *Model) addMenuKey(key string) tea.Cmd {
 //   - tea.Cmd: the check of the secrets store, the command the flow starts, or nil for a kind no
 //     flow adds.
 func (m *Model) openAddFlow(kind string) tea.Cmd {
-	if kind == accounts.KindYouTube {
-		return m.openYouTube(youtube.ModeNone)
-	}
-
 	added, ok := accountdialog.Named(kind)
-	if !ok {
-		return nil
-	}
 
-	return m.withSecrets(addFlow(added))
+	switch {
+	case !ok:
+		return nil
+	case !added.AddOpensStore():
+		return m.openAccountAdd(added)
+	default:
+		return m.withSecrets(addFlow(added))
+	}
 }

@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package youtube
+package account
 
 import (
 	"cmp"
@@ -11,7 +11,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/browsers"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
 // browserChoice is one browser the Add YouTube dialog's picker offers.
@@ -117,12 +116,12 @@ func startBrowser(choices []browserChoice) int {
 //
 // Returns:
 //   - string: the browser, such as brave.
-func (d *Dialog) browserName() string {
-	if d.browser < 0 || d.browser >= len(d.browsers) {
+func (f *youTubeForm) browserName() string {
+	if f.browser < 0 || f.browser >= len(f.browsers) {
 		return fallbackBrowser
 	}
 
-	return d.browsers[d.browser].name
+	return f.browsers[f.browser].name
 }
 
 // keepCookies chooses an edited source's browser and profile, adding them to the picker when it
@@ -130,20 +129,20 @@ func (d *Dialog) browserName() string {
 //
 // Parameters:
 //   - cookies: the source's browser and profile.
-func (d *Dialog) keepCookies(cookies browsers.Cookies) {
-	at := slices.IndexFunc(d.browsers, func(choice browserChoice) bool { return choice.name == cookies.Browser })
+func (f *youTubeForm) keepCookies(cookies browsers.Cookies) {
+	at := slices.IndexFunc(f.browsers, func(choice browserChoice) bool { return choice.name == cookies.Browser })
 	if at < 0 {
-		d.browsers = append(d.browsers, browserChoice{name: cookies.Browser, profiles: nil, found: false})
-		at = len(d.browsers) - 1
+		f.browsers = append(f.browsers, browserChoice{name: cookies.Browser, profiles: nil, found: false})
+		at = len(f.browsers) - 1
 	}
 
-	d.browser, d.profile = at, lastUsed
+	f.browser, f.profile = at, lastUsed
 
 	if cookies.Profile == "" {
 		return
 	}
 
-	choice := &d.browsers[at]
+	choice := &f.browsers[at]
 
 	index := slices.Index(choice.profiles, cookies.Profile)
 	if index < 0 {
@@ -151,7 +150,7 @@ func (d *Dialog) keepCookies(cookies browsers.Cookies) {
 		index = len(choice.profiles) - 1
 	}
 
-	d.profile = index + 1
+	f.profile = index + 1
 }
 
 // landBrowsers takes in the browsers found on this computer. The picker then starts on the first
@@ -161,22 +160,22 @@ func (d *Dialog) keepCookies(cookies browsers.Cookies) {
 //
 // Parameters:
 //   - msg: the browsers found.
-func (d *Dialog) landBrowsers(msg *browsersMsg) {
+func (f *youTubeForm) landBrowsers(msg *browsersMsg) {
 	if msg.err != nil {
 		return
 	}
 
-	kept := browsers.Cookies{Browser: d.browserName(), Profile: d.profileName()}
+	kept := browsers.Cookies{Browser: f.browserName(), Profile: f.profileName()}
 
-	d.browsers = browserChoices(msg.found, runtime.GOOS)
+	f.browsers = browserChoices(msg.found, runtime.GOOS)
 
-	if d.picked || d.had.Cookies != nil {
-		d.keepCookies(kept)
+	if f.picked || f.had.Cookies != nil {
+		f.keepCookies(kept)
 
 		return
 	}
 
-	d.browser, d.profile = startBrowser(d.browsers), lastUsed
+	f.browser, f.profile = startBrowser(f.browsers), lastUsed
 }
 
 // menuEntries returns the entries of a picker's menu, with whether each is dimmed: the browsers,
@@ -188,19 +187,19 @@ func (d *Dialog) landBrowsers(msg *browsersMsg) {
 // Returns:
 //   - []string: the entries' names, as the picker shows them.
 //   - []bool: whether each entry is dimmed.
-func (d *Dialog) menuEntries(control int) ([]string, []bool) {
+func (f *youTubeForm) menuEntries(control int) ([]string, []bool) {
 	if control == browserControl {
-		names, dimmed := make([]string, 0, len(d.browsers)), make([]bool, 0, len(d.browsers))
+		names, dimmed := make([]string, 0, len(f.browsers)), make([]bool, 0, len(f.browsers))
 
-		for i := range d.browsers {
-			names = append(names, browsers.Title(d.browsers[i].name))
-			dimmed = append(dimmed, !d.browsers[i].found)
+		for i := range f.browsers {
+			names = append(names, browsers.Title(f.browsers[i].name))
+			dimmed = append(dimmed, !f.browsers[i].found)
 		}
 
 		return names, dimmed
 	}
 
-	names := append([]string{lastUsedCopy}, d.profiles()...)
+	names := append([]string{lastUsedCopy}, f.profiles()...)
 
 	return names, make([]bool, len(names))
 }
@@ -211,57 +210,57 @@ func (d *Dialog) menuEntries(control int) ([]string, []bool) {
 //
 // Parameters:
 //   - key: the key press.
-func (d *Dialog) menuKey(key string) {
-	names, _ := d.menuEntries(d.menu.control)
+func (f *youTubeForm) menuKey(key string) {
+	names, _ := f.menuEntries(f.menu.control)
 
 	switch key {
 	case keymap.Up, "k":
-		d.menu.cursor = max(d.menu.cursor-1, 0)
+		f.menu.cursor = max(f.menu.cursor-1, 0)
 	case keymap.Down, "j":
-		d.menu.cursor = min(d.menu.cursor+1, len(names)-1)
+		f.menu.cursor = min(f.menu.cursor+1, len(names)-1)
 	case keymap.Enter, keymap.Space:
-		d.pick(d.menu.cursor)
+		f.pick(f.menu.cursor)
 	case keymap.Esc:
-		d.menu.open = false
+		f.menu.open = false
 	default:
 		// The menu waits for its own keys.
 	}
 }
 
 // openMenu opens the menu of the picker in focus, with the cursor on its chosen entry.
-func (d *Dialog) openMenu() {
-	cursor := d.profile
-	if d.focus == browserControl {
-		cursor = d.browser
+func (f *youTubeForm) openMenu() {
+	cursor := f.profile
+	if f.focus == browserControl {
+		cursor = f.browser
 	}
 
-	d.menu = pickerMenu{control: d.focus, cursor: cursor, open: true}
+	f.menu = pickerMenu{control: f.focus, cursor: cursor, open: true}
 }
 
 // pick chooses an entry of the open menu and closes it. A new browser starts on Last used.
 //
 // Parameters:
 //   - index: the entry's place in the menu.
-func (d *Dialog) pick(index int) {
-	names, _ := d.menuEntries(d.menu.control)
+func (f *youTubeForm) pick(index int) {
+	names, _ := f.menuEntries(f.menu.control)
 	if index < 0 || index >= len(names) {
 		return
 	}
 
-	d.menu.open = false
-	d.status = form.Status{Text: "", Tone: form.ToneNone}
+	f.menu.open = false
+	f.clear()
 
-	if d.menu.control == browserControl {
-		if index != d.browser {
-			d.browser, d.profile = index, lastUsed
+	if f.menu.control == browserControl {
+		if index != f.browser {
+			f.browser, f.profile = index, lastUsed
 		}
 
-		d.picked = true
+		f.picked = true
 
 		return
 	}
 
-	d.profile = index
+	f.profile = index
 }
 
 // pickStep changes the picker in focus by one entry for left, right and space, round at either
@@ -269,10 +268,10 @@ func (d *Dialog) pick(index int) {
 //
 // Parameters:
 //   - key: the key press.
-func (d *Dialog) pickStep(key string) {
-	count, at := len(d.browsers), d.browser
-	if d.focus == profileControl {
-		count, at = len(d.profiles())+1, d.profile
+func (f *youTubeForm) pickStep(key string) {
+	count, at := len(f.browsers), f.browser
+	if f.focus == profileControl {
+		count, at = len(f.profiles())+1, f.profile
 	}
 
 	switch key {
@@ -284,46 +283,46 @@ func (d *Dialog) pickStep(key string) {
 		return
 	}
 
-	d.status = form.Status{Text: "", Tone: form.ToneNone}
+	f.clear()
 
-	if d.focus == profileControl {
-		d.profile = at
+	if f.focus == profileControl {
+		f.profile = at
 
 		return
 	}
 
-	d.browser, d.profile, d.picked = at, lastUsed, true
+	f.browser, f.profile, f.picked = at, lastUsed, true
 }
 
 // profileName returns the chosen profile, as [browsers.NewCookies] takes it.
 //
 // Returns:
 //   - string: the profile, or "" for the one the browser used last.
-func (d *Dialog) profileName() string {
-	profiles := d.profiles()
-	if d.profile <= lastUsed || d.profile > len(profiles) {
+func (f *youTubeForm) profileName() string {
+	profiles := f.profiles()
+	if f.profile <= lastUsed || f.profile > len(profiles) {
 		return ""
 	}
 
-	return profiles[d.profile-1]
+	return profiles[f.profile-1]
 }
 
 // profileTitle returns how the profile picker names the chosen profile.
 //
 // Returns:
 //   - string: the profile, or Last used.
-func (d *Dialog) profileTitle() string {
-	return cmp.Or(d.profileName(), lastUsedCopy)
+func (f *youTubeForm) profileTitle() string {
+	return cmp.Or(f.profileName(), lastUsedCopy)
 }
 
 // profiles returns the chosen browser's profiles on this computer.
 //
 // Returns:
 //   - []string: the profiles, the default first.
-func (d *Dialog) profiles() []string {
-	if d.browser < 0 || d.browser >= len(d.browsers) {
+func (f *youTubeForm) profiles() []string {
+	if f.browser < 0 || f.browser >= len(f.browsers) {
 		return nil
 	}
 
-	return d.browsers[d.browser].profiles
+	return f.browsers[f.browser].profiles
 }

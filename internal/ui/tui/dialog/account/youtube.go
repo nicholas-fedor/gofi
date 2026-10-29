@@ -32,17 +32,20 @@ const (
 	quotaCopy = "The Cloud project used up its YouTube quota for today"
 )
 
-// YouTube returns the declaration of the YouTube dialogs: signing in to a source's Google
-// account again shows Google's code alone, under the line that names Google's device page, with
-// the dialog titled Sign in to and the source's name. The dialogs word the failures of yt-dlp, of
-// a browser profile and of Google in their own copy.
+// YouTube returns the declaration of the YouTube dialogs. Its add and edit show the YouTube form,
+// which reaches the account through browser cookies, a Google account, both or neither, and opens
+// before the secrets store does, which only a Google sign-in reaches. Google's code shows alone,
+// under the line that names Google's device page, as signing in to a source's Google account
+// again shows it, titled Sign in to and the source's name. The dialogs word the failures of
+// yt-dlp, of a browser profile and of Google in their own copy.
 //
 // Returns:
 //   - Kind: the declaration.
 func YouTube() Kind {
 	return Kind{
 		Name: accounts.KindYouTube, Title: youTubeTitle, Relink: "", Width: signindialog.CodeWidth, Rows: 0,
-		UserSignsIn: false, Renames: false, TitlesSignIn: true, Header: nil,
+		UserSignsIn: false, Renames: false, TitlesSignIn: true, StoreOnSignIn: true, Header: nil,
+		newForm: func(host *formHost) formHook { return newYouTubeForm(host) },
 		Methods: []Method{{
 			Name: youtube.MethodGoogle, Switch: "", Fields: nil, Paste: nil,
 			Code: &Code{

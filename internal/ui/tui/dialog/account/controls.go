@@ -23,7 +23,7 @@ import (
 // Returns:
 //   - int: the place, or -1 for a control the dialog has not.
 func (d *Dialog) Control(name string) int {
-	if (name == NameControl && d.mode == modeEdit) || (name == PasteControl && d.paste.shown) {
+	if (name == NameControl && d.offset() == 1) || (name == PasteControl && d.paste.shown) {
 		return 0
 	}
 
@@ -60,7 +60,7 @@ func (d *Dialog) buttonAt(name string) (int, bool) {
 
 // buttons returns the names of the buttons the dialog shows, in focus order after the fields:
 // the button at the left when there is one, Cancel, and the action unless the shown method waits
-// on a code outside an edit or the wait for the browser shows.
+// on a code outside an edit, its code shows alone, or the wait for the browser shows.
 //
 // Returns:
 //   - []string: the names, as [Dialog.Control] takes them.
@@ -75,7 +75,7 @@ func (d *Dialog) buttons() []string {
 	}
 
 	names = append(names, CancelControl)
-	if d.shown().Code == nil || d.mode == modeEdit {
+	if !d.alone() && (d.shown().Code == nil || d.mode == modeEdit) {
 		names = append(names, ActionControl)
 	}
 
@@ -194,12 +194,13 @@ func (d *Dialog) shown() *Method {
 	return &d.kind.Methods[d.method]
 }
 
-// offset returns how many fields come before the method's: the name, in an edit.
+// offset returns how many fields come before the method's: the name, in an edit, unless its code
+// shows alone.
 //
 // Returns:
-//   - int: 1 in an edit, 0 otherwise.
+//   - int: 1 in an edit with its name shown, 0 otherwise.
 func (d *Dialog) offset() int {
-	if d.mode == modeEdit {
+	if d.mode == modeEdit && !d.alone() {
 		return 1
 	}
 

@@ -22,8 +22,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/youtube"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
+	accountdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/account"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
-	youtubedialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/youtube"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/sourcecard"
@@ -201,7 +201,7 @@ func TestOpenYouTubeEditKeptGoogle(t *testing.T) {
 	for key, kept := range map[string]bool{"youtube:5": true, "youtube:6": false} {
 		rig := newFlowRig(t, false)
 		adder := newFakeYouTube(t)
-		src := source.Connection{Key: key, Name: youtube.Name}
+		src := signin.Source{Key: key, Name: youtube.Name, URL: "", User: ""}
 
 		useYouTube(&rig.model.opts, rig.accts, adder)
 		rig.admin.Listed = []accounts.Account{
@@ -210,10 +210,10 @@ func TestOpenYouTubeEditKeptGoogle(t *testing.T) {
 		}
 		rig.send(t, rig.model.view.sources.Open()())
 
-		cmd := rig.model.openYouTubeEdit(&src)
+		cmd := rig.model.openAccountEdit(accountdialog.YouTube(), &src)
 		require.NotNil(t, cmd)
 
-		_, open := rig.model.view.dialog.(*youtubedialog.Dialog)
+		_, open := rig.model.view.dialog.(*accountdialog.Dialog)
 		require.True(t, open)
 
 		batch, isBatch := cmd().(tea.BatchMsg)

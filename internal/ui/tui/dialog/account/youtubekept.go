@@ -1,13 +1,14 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package youtube
+package account
 
 import (
 	"context"
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
@@ -16,23 +17,33 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
+// clientMsg delivers the client ID an edited YouTube source keeps.
+type clientMsg struct {
+	// err is why it could not be read, or nil.
+	err error
+	// owner is the form that asked, which alone takes it.
+	owner any
+	// id is the client ID.
+	id secrets.Secret
+}
+
 // readClient reads the client ID an edited source keeps, for the Client ID field, outside the
 // update loop.
 //
 // Returns:
 //   - tea.Cmd: the read, which delivers a clientMsg, or nil outside an edit of a source
 //     that keeps a Google sign-in.
-func (d *Dialog) readClient() tea.Cmd {
-	if d.editing == "" || !d.kept {
+func (f *youTubeForm) readClient() tea.Cmd {
+	if f.editing == "" || !f.kept {
 		return nil
 	}
 
-	accts, key := d.deps.Accounts, d.editing
+	accts, key := f.deps.Accounts, f.editing
 
-	return d.deps.Run(func(ctx context.Context) tea.Msg {
+	return f.deps.Run(func(ctx context.Context) tea.Msg {
 		id, err := accts.Kept(ctx, key, youtube.FieldClientID)
 
-		return clientMsg{err: err, owner: d, id: id}
+		return clientMsg{err: err, owner: f, id: id}
 	})
 }
 
@@ -42,15 +53,15 @@ func (d *Dialog) readClient() tea.Cmd {
 //
 // Parameters:
 //   - msg: the client ID, or why it could not be read.
-func (d *Dialog) landClient(msg *clientMsg) {
+func (f *youTubeForm) landClient(msg *clientMsg) {
 	if msg.err != nil {
 		return
 	}
 
-	d.keptID = msg.id
+	f.keptID = msg.id
 
-	if d.clientID.Empty() {
-		d.clientID = form.NewInput(msg.id.Reveal())
+	if f.clientID.Empty() {
+		f.clientID = form.NewInput(msg.id.Reveal())
 	}
 }
 
@@ -62,8 +73,8 @@ func (d *Dialog) landClient(msg *clientMsg) {
 //   - cv: the canvas to draw on.
 //   - label: the Client secret label's place, whose row the field follows.
 //   - pal: the styles to draw with.
-func (d *Dialog) drawKeptSecret(cv *canvas.Canvas, label *layout.Rect, pal *style.Palette) {
-	if !d.kept || !d.google || !d.clientSecret.Empty() || d.focus == secretControl {
+func (f *youTubeForm) drawKeptSecret(cv *canvas.Canvas, label *layout.Rect, pal *style.Palette) {
+	if !f.kept || !f.google || !f.clientSecret.Empty() || f.focus == secretControl {
 		return
 	}
 

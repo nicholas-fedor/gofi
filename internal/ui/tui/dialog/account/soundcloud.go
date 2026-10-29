@@ -53,7 +53,7 @@ const soundCloudWidth = 64
 func SoundCloud() Kind {
 	return Kind{
 		Name: accounts.KindSoundCloud, Title: soundCloudTitle, Relink: "", Width: soundCloudWidth, Rows: 0,
-		UserSignsIn: false, Renames: true, TitlesSignIn: false,
+		UserSignsIn: false, Renames: true, TitlesSignIn: false, StoreOnSignIn: false, newForm: nil,
 		Header: &Header{Note: appCopy, Label: redirectLabelCopy, Value: soundcloud.RedirectURI},
 		Methods: []Method{{
 			Name: soundcloud.MethodApp, Switch: "", Code: nil,

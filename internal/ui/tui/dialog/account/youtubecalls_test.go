@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package youtube
+package account
 
 import (
 	"testing"
@@ -17,11 +17,12 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/status"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
 // approveGoogle runs a Google sign-in a press started to its end: it hands the dialog the code,
-// then the outcome of the wait, which the fake approves at once.
+// which shows alone, then the outcome of the wait, which the fake approves at once.
 //
 // Parameters:
 //   - t: the test.
@@ -33,15 +34,14 @@ import (
 func approveGoogle(t *testing.T, d *Dialog, start tea.Cmd) bool {
 	t.Helper()
 
-	wait, closed := ytLanded(t, d, start)
+	wait, closed := land(t, d, start)
 	require.False(t, closed)
-	require.Equal(t, phaseWaiting, d.phase)
-	require.True(t, d.showsCode())
+	require.True(t, d.alone())
 
 	batch, ok := wait().(tea.BatchMsg)
 	require.True(t, ok, "the wait and the countdown's tick")
 
-	_, closed = ytLanded(t, d, batch[0])
+	_, closed = land(t, d, batch[0])
 
 	return closed
 }
@@ -53,78 +53,81 @@ func TestYouTubeAddWithoutAccount(t *testing.T) {
 	t.Parallel()
 
 	adder := newFakeYouTube(t)
-	d := New(deps(t, adder), youtube.ModeNone)
-	d.focus = addControl
+	d, f := ytAdd(t, adder, youtube.ModeNone)
+	f.focus = addControl
 
-	add, closed := d.press()
+	add, closed := d.Key(keymap.Enter, "")
 	require.False(t, closed)
 	require.NotNil(t, add)
 	assert.Equal(t, form.Status{Text: status.AddingCopy, Tone: form.ToneBusy}, d.status)
-	assert.Nil(t, d.add(), "one add at a time")
+	assert.Nil(t, ytSubmit(d), "one add at a time")
 
-	_, closed = ytLanded(t, d, add)
+	_, closed = land(t, d, add)
 	assert.True(t, closed)
 	assert.Equal(t, "anonymous", adder.Called())
 }
 
 // TestYouTubeAddCookies covers Add source with the Browser cookies row alone: the browser and
 // the profile the pickers chose go to the add, a profile yt-dlp cannot read is refused in the
-// status line without a call, and a failed add shows why on the form.
+// status line without a call, and a failed add shows why on the form, with the focus on Add
+// source.
 func TestYouTubeAddCookies(t *testing.T) {
 	t.Parallel()
 
 	adder := newFakeYouTube(t)
-	d := New(deps(t, adder), youtube.ModeCookies)
+	d, f := ytAdd(t, adder, youtube.ModeCookies)
 
-	d.browsers[d.browser].profiles = []string{"-work", "work"}
-	d.profile = 1
-	assert.Nil(t, d.add())
+	f.browsers[f.browser].profiles = []string{"-work", "work"}
+	f.profile = 1
+	assert.Nil(t, ytSubmit(d))
 	assert.Equal(t, form.Status{Text: "The profile cannot start with - or hold ::", Tone: form.ToneFailed}, d.status)
 
-	d.profile = 2
+	f.profile = 2
 	adder.Err = ytdlp.ErrNoYtdlp
 
-	_, closed := ytLanded(t, d, d.add())
+	_, closed := land(t, d, ytSubmit(d))
 	assert.False(t, closed)
-	assert.Equal(t, phaseChoosing, d.phase)
+	assert.True(t, d.ownShows())
+	assert.Equal(t, addControl, f.focus)
 	assert.Equal(t, form.Status{Text: "yt-dlp not found · see gofi doctor", Tone: form.ToneFailed}, d.status)
 	assert.Equal(t, "cookies firefox:work", adder.Called())
 }
 
 // TestYouTubeAddGoogle covers Add source with the Google account row alone: an empty field is
-// refused in the status line, the start shows Google's code with its countdown and starts the
-// wait, and the approved add, with no cookies, closes the dialog.
+// refused in the status line, the start shows Google's code alone with its countdown and starts
+// the wait, and the approved add, with no cookies, closes the dialog.
 func TestYouTubeAddGoogle(t *testing.T) {
 	t.Parallel()
 
 	adder := newFakeYouTube(t)
-	d := New(deps(t, adder), youtube.ModeGoogle)
+	d, f := ytAdd(t, adder, youtube.ModeGoogle)
 
-	assert.Nil(t, d.add())
+	assert.Nil(t, ytSubmit(d))
 	assert.Equal(t, form.Status{Text: "Enter the client ID", Tone: form.ToneFailed}, d.status)
 
-	d.clientID = form.NewInput(designtest.BoardClientID)
-	assert.Nil(t, d.add())
+	f.clientID = form.NewInput(designtest.BoardClientID)
+	assert.Nil(t, ytSubmit(d))
 	assert.Equal(t, form.Status{Text: "Enter the client secret", Tone: form.ToneFailed}, d.status)
 
-	d.clientSecret.Insert(designtest.BoardClientSecret)
+	f.clientSecret.Insert(designtest.BoardClientSecret)
 
-	start := d.add()
+	start := ytSubmit(d)
 	assert.Equal(t, form.Status{Text: status.ConnectingCopy, Tone: form.ToneBusy}, d.status)
+	assert.True(t, d.ownShows(), "the form shows while Google is asked for a code")
 
-	wait, closed := ytLanded(t, d, start)
+	wait, closed := land(t, d, start)
 	require.False(t, closed)
 	require.NotNil(t, wait)
-	assert.Equal(t, phaseWaiting, d.phase)
-	assert.True(t, d.showsCode())
+	assert.True(t, d.alone())
 	assert.Equal(t, googletest.UserCode, d.code)
-	assert.Equal(t, copyControl, d.focus)
+	assert.Equal(t, d.Control(CopyControl), d.Focus())
+	assert.Equal(t, []string{CopyControl, CancelControl}, d.buttons())
 	assert.WithinDuration(t, designtest.Now().Add(30*time.Minute), d.expires, time.Minute)
 
 	batch, ok := wait().(tea.BatchMsg)
 	require.True(t, ok, "the wait and the countdown's tick")
 
-	_, closed = ytLanded(t, d, batch[0])
+	_, closed = land(t, d, batch[0])
 	assert.True(t, closed)
 	assert.Equal(t, "start "+designtest.BoardClientID+" "+designtest.BoardClientSecret+"\ngoogle", adder.Called())
 }
@@ -136,21 +139,22 @@ func TestYouTubeAddBoth(t *testing.T) {
 	t.Parallel()
 
 	adder := newFakeYouTube(t)
-	d := New(deps(t, adder), youtube.ModeBoth)
+	d, f := ytAdd(t, adder, youtube.ModeBoth)
 	landOpen(t, d)
 
-	d.clientID, d.clientSecret = form.NewInput(designtest.BoardClientID), form.NewInput(designtest.BoardClientSecret)
-	d.browsers[d.browser].profiles = []string{"-work"}
-	d.profile = 1
+	f.clientID, f.clientSecret = form.NewInput(designtest.BoardClientID), form.NewInput(designtest.BoardClientSecret)
+	f.browsers[f.browser].profiles = []string{"-work"}
+	f.profile = 1
 
-	assert.Nil(t, d.add())
+	assert.Nil(t, ytSubmit(d))
 	assert.Equal(t, form.Status{Text: "The profile cannot start with - or hold ::", Tone: form.ToneFailed}, d.status)
 	assert.Equal(t, "probe", adder.Called(), "Google is not asked for a code")
 
-	d.profile = lastUsed
+	f.profile = lastUsed
 
-	assert.True(t, approveGoogle(t, d, d.add()))
-	assert.Equal(t, "probe\nstart "+designtest.BoardClientID+" "+designtest.BoardClientSecret+"\ngoogle brave", adder.Called())
+	assert.True(t, approveGoogle(t, d, ytSubmit(d)))
+	assert.Equal(t, "probe\nstart "+designtest.BoardClientID+" "+designtest.BoardClientSecret+"\ngoogle brave",
+		adder.Called())
 }
 
 // TestYouTubeEditSave covers Save of an edit through each row: an empty name and a profile yt-dlp
@@ -160,34 +164,37 @@ func TestYouTubeEditSave(t *testing.T) {
 	t.Parallel()
 
 	adder := newFakeYouTube(t)
-	d := youtubeEdit(t, adder, boardCookiesLogin())
+	d, f := ytEdit(t, adder, boardCookiesLogin())
 
-	d.name = form.NewInput(" ")
-	assert.Nil(t, d.add())
+	f.name = form.NewInput(" ")
+	assert.Nil(t, ytSubmit(d))
 	assert.Equal(t, form.Status{Text: "Enter the name", Tone: form.ToneFailed}, d.status)
 
-	d.name = form.NewInput("Tubes")
-	d.browsers[d.browser].profiles = []string{"-work"}
-	d.profile = 1
-	assert.Nil(t, d.add())
+	f.name = form.NewInput("Tubes")
+	f.browsers[f.browser].profiles = []string{"-work"}
+	f.profile = 1
+	assert.Nil(t, ytSubmit(d))
 	assert.Equal(t, form.Status{Text: "The profile cannot start with - or hold ::", Tone: form.ToneFailed}, d.status)
 
-	d.profile = lastUsed
-	_, closed := ytLanded(t, d, d.add())
+	f.profile = lastUsed
+	save := ytSubmit(d)
+	assert.Equal(t, form.Status{Text: status.SavingCopy, Tone: form.ToneBusy}, d.status)
+
+	_, closed := land(t, d, save)
 	assert.True(t, closed)
 
-	d.phase = phaseChoosing
-	d.toggle(cookiesControl)
-	_, closed = ytLanded(t, d, d.add())
+	f.toggle(cookiesControl)
+	_, closed = land(t, d, ytSubmit(d))
 	assert.True(t, closed)
 
-	assert.Equal(t, "probe\nedit "+boardYouTubeKey+" Tubes cookies from Brave\n"+
-		"edit "+boardYouTubeKey+" Tubes no account", adder.Called())
+	assert.Equal(t, "probe\nedit "+designtest.YouTubeKey+" Tubes cookies from Brave\n"+
+		"edit "+designtest.YouTubeKey+" Tubes no account", adder.Called())
 }
 
 // TestYouTubeEditGoogleOn covers Save of an edit that turns the Google account on for a source
-// without one: Google gives a code for the client typed in, and the approval saves the edit with
-// the cookies checked beside it, or with none once the Browser cookies row is unchecked.
+// without one: Google gives a code for the client typed in, which shows alone, and the approval
+// saves the edit with the cookies checked beside it, or with none once the Browser cookies row
+// is unchecked.
 func TestYouTubeEditGoogleOn(t *testing.T) {
 	t.Parallel()
 
@@ -203,18 +210,18 @@ func TestYouTubeEditGoogleOn(t *testing.T) {
 			t.Parallel()
 
 			adder := newFakeYouTube(t)
-			d := youtubeEdit(t, adder, boardCookiesLogin())
+			d, f := ytEdit(t, adder, boardCookiesLogin())
 
-			d.cookies = tt.cookies
-			d.check(googleControl)
-			assert.Nil(t, d.add())
+			f.cookies = tt.cookies
+			f.check(googleControl)
+			assert.Nil(t, ytSubmit(d))
 			assert.Equal(t, form.Status{Text: "Enter the client ID", Tone: form.ToneFailed}, d.status)
 
-			d.clientID, d.clientSecret = form.NewInput(designtest.BoardClientID), form.NewInput(designtest.BoardClientSecret)
+			f.clientID, f.clientSecret = form.NewInput(designtest.BoardClientID), form.NewInput(designtest.BoardClientSecret)
 
-			assert.True(t, approveGoogle(t, d, d.add()))
+			assert.True(t, approveGoogle(t, d, ytSubmit(d)))
 			assert.Equal(t, "probe\nstart "+designtest.BoardClientID+" "+designtest.BoardClientSecret+"\n"+
-				"edit google "+boardYouTubeKey+" YouTube"+tt.want, adder.Called())
+				"edit google "+designtest.YouTubeKey+" YouTube"+tt.want, adder.Called())
 		})
 	}
 }
@@ -229,34 +236,35 @@ func TestYouTubeEditGoogleKept(t *testing.T) {
 	both := youtube.Login{Cookies: &browsers.Cookies{Browser: "brave", Profile: ""}, Channel: "nick", Google: true}
 	adder := newFakeYouTube(t)
 
-	kept := youtubeEdit(t, adder, both)
-	assert.Equal(t, youtube.ModeBoth, kept.Mode(), "a source with both shows both rows checked")
-	assert.Equal(t, "brave", kept.browserName(), "the browser stays once the browsers are found")
+	kept, keptForm := ytEdit(t, adder, both)
+	assert.Equal(t, youtube.ModeBoth, keptForm.mode(), "a source with both shows both rows checked")
+	assert.Equal(t, "brave", keptForm.browserName(), "the browser stays once the browsers are found")
 
-	kept.browser = 1
-	_, closed := ytLanded(t, kept, kept.add())
+	keptForm.browser = 1
+	_, closed := land(t, kept, ytSubmit(kept))
 	assert.True(t, closed)
 
-	left := youtubeEdit(t, adder, both)
-	left.toggle(googleControl)
-	_, closed = ytLanded(t, left, left.add())
+	left, leftForm := ytEdit(t, adder, both)
+	leftForm.toggle(googleControl)
+	_, closed = land(t, left, ytSubmit(left))
 	assert.True(t, closed)
 
-	assert.Equal(t, "probe\nclient "+boardYouTubeKey+"\nedit "+boardYouTubeKey+" YouTube cookies from Zen · Google account\n"+
-		"probe\nclient "+boardYouTubeKey+"\nedit "+boardYouTubeKey+" YouTube cookies from Brave", adder.Called())
+	key := designtest.YouTubeKey
+	assert.Equal(t, "probe\nclient "+key+"\nedit "+key+" YouTube cookies from Zen · Google account\n"+
+		"probe\nclient "+key+"\nedit "+key+" YouTube cookies from Brave", adder.Called())
 
 	again := newFakeYouTube(t)
-	client := youtubeEdit(t, again, both)
-	assert.Equal(t, designtest.BoardClientID, client.clientID.Text(), "the kept client ID shows")
+	client, clientForm := ytEdit(t, again, both)
+	assert.Equal(t, designtest.BoardClientID, clientForm.clientID.Text(), "the kept client ID shows")
 
-	client.clientID.Wipe()
-	client.clientSecret = form.NewInput(designtest.BoardClientSecret)
-	assert.Nil(t, client.add())
+	clientForm.clientID.Wipe()
+	clientForm.clientSecret = form.NewInput(designtest.BoardClientSecret)
+	assert.Nil(t, ytSubmit(client))
 	assert.Equal(t, form.Status{Text: "Enter the client ID", Tone: form.ToneFailed}, client.status)
 
-	client.clientID = form.NewInput(designtest.BoardClientID)
+	clientForm.clientID = form.NewInput(designtest.BoardClientID)
 
-	assert.True(t, approveGoogle(t, client, client.add()))
-	assert.Equal(t, "probe\nclient "+boardYouTubeKey+"\nstart "+designtest.BoardClientID+" "+designtest.BoardClientSecret+"\n"+
-		"edit google "+boardYouTubeKey+" YouTube brave", again.Called())
+	assert.True(t, approveGoogle(t, client, ytSubmit(client)))
+	assert.Equal(t, "probe\nclient "+key+"\nstart "+designtest.BoardClientID+" "+designtest.BoardClientSecret+"\n"+
+		"edit google "+key+" YouTube brave", again.Called())
 }

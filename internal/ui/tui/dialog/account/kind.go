@@ -22,6 +22,9 @@ import (
 type Kind struct {
 	// Header is the lines the add dialog's form shows above its fields, or nil for none.
 	Header *Header
+	// newForm builds the kind's own form, which its add and edit show in place of the fields of
+	// its methods, or is nil for a kind whose dialogs show its fields.
+	newForm func(host *formHost) formHook
 	// Name is the kind, as the accounts manager names it, such as subsonic.
 	Name string
 	// Title is the title of the dialog that adds a source of the kind.
@@ -47,6 +50,10 @@ type Kind struct {
 	// Renames reports whether the kind's edit shows the name alone and renames the source,
 	// keeping its sign-in and its player, with Relink at the left when the kind names it.
 	Renames bool
+	// StoreOnSignIn reports whether the kind's add and edit reach the secrets store only for a
+	// sign-in the user chooses on the form, so they open before the store does, and a sign-in
+	// that finds the store closed hands over to the flow that opens it.
+	StoreOnSignIn bool
 	// TitlesSignIn reports whether the dialog that signs in to a source again is titled Sign in
 	// to and the source's name even while its code shows alone, as YouTube's board does. Link
 	// Plex keeps the kind's title.
@@ -165,7 +172,8 @@ const (
 func Subsonic() Kind {
 	return Kind{
 		Name: accounts.KindSubsonic, Title: "Add Navidrome / Subsonic", Relink: "", Width: 0, Rows: 0,
-		UserSignsIn: false, Renames: false, Header: nil, Failures: nil, TitlesSignIn: false,
+		UserSignsIn: false, Renames: false, Header: nil, Failures: nil, TitlesSignIn: false, StoreOnSignIn: false,
+		newForm: nil,
 		Methods: []Method{{
 			Name: subsonic.MethodPassword, Switch: "", Code: nil, Paste: nil,
 			Fields: []Field{fieldURL(), fieldUser(), fieldPassword()},
@@ -187,7 +195,8 @@ func Jellyfin() Kind {
 
 	return Kind{
 		Name: accounts.KindJellyfin, Title: jellyfinTitle, Relink: "", Width: jellyfinWidth, Rows: jellyfinRows,
-		UserSignsIn: true, Renames: false, Header: nil, Failures: nil, TitlesSignIn: false,
+		UserSignsIn: true, Renames: false, Header: nil, Failures: nil, TitlesSignIn: false, StoreOnSignIn: false,
+		newForm: nil,
 		Methods: []Method{
 			{
 				Name: jellyfin.MethodQuickConnect, Switch: usePasswordCopy, Fields: []Field{fieldURL()}, Paste: nil,
@@ -213,7 +222,8 @@ func Jellyfin() Kind {
 func Plex() Kind {
 	return Kind{
 		Name: accounts.KindPlex, Title: plexTitle, Relink: linkAgainCopy, Width: signindialog.CodeWidth, Rows: 0,
-		UserSignsIn: false, Renames: true, Header: nil, Failures: nil, TitlesSignIn: false,
+		UserSignsIn: false, Renames: true, Header: nil, Failures: nil, TitlesSignIn: false, StoreOnSignIn: false,
+		newForm: nil,
 		Methods: []Method{{
 			Name: plex.MethodCode, Switch: "", Fields: nil, Paste: nil,
 			Code: &Code{
@@ -251,14 +261,25 @@ func Named(name string) (Kind, bool) {
 	return Kind{}, false
 }
 
-// EditsCredentials reports whether the kind's edit can change the credentials the secrets store
-// keeps, so the store opens before the edit does: every edit but one that renames alone, with no
-// button that signs in again.
+// AddOpensStore reports whether the secrets store opens before the kind's add does, so the user
+// types no secret into a dialog whose credentials have nowhere to go: every add but one that
+// reaches the store only for a sign-in the user chooses.
 //
 // Returns:
-//   - bool: whether the edit reaches the secrets store.
-func (k *Kind) EditsCredentials() bool {
-	return !k.Renames || k.Relink != ""
+//   - bool: whether the store opens first.
+func (k *Kind) AddOpensStore() bool {
+	return !k.StoreOnSignIn
+}
+
+// EditOpensStore reports whether the secrets store opens before the kind's edit does, as an
+// edit that can change the credentials it keeps needs: every edit but one that renames alone,
+// with no button that signs in again, and one that reaches the store only for a sign-in the user
+// chooses.
+//
+// Returns:
+//   - bool: whether the store opens first.
+func (k *Kind) EditOpensStore() bool {
+	return !k.StoreOnSignIn && (!k.Renames || k.Relink != "")
 }
 
 // Word returns the status line of a failed sign-in, in the kind's own words for the failures

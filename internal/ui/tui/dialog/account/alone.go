@@ -23,14 +23,22 @@ import (
 const tickEvery = time.Second
 
 // alone reports whether the shown method's code shows alone, under the line that names the page
-// to enter it on, outside an edit.
+// to enter it on: outside an edit, or once the service gave the code the kind's own form asked
+// for.
 //
 // Returns:
 //   - bool: whether it does.
 func (d *Dialog) alone() bool {
 	code := d.shown().Code
 
-	return code != nil && code.Link != "" && d.mode != modeEdit
+	switch {
+	case code == nil || code.Link == "":
+		return false
+	case d.own != nil:
+		return d.flow != nil
+	default:
+		return d.mode != modeEdit
+	}
 }
 
 // drawAlone draws a code that shows alone: the line that names the page to enter it on, the code

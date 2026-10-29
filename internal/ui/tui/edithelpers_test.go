@@ -6,7 +6,7 @@ package tui
 import (
 	"testing"
 
-	youtubedialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/youtube"
+	accountdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/account"
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/stretchr/testify/require"
@@ -18,7 +18,7 @@ import (
 // Parameters:
 //   - t: the test.
 //   - d: the dialog.
-func landOpen(t *testing.T, d *youtubedialog.Dialog) {
+func landOpen(t *testing.T, d *accountdialog.Dialog) {
 	t.Helper()
 
 	cmd := d.Open()
@@ -29,7 +29,9 @@ func landOpen(t *testing.T, d *youtubedialog.Dialog) {
 		msgs = msgs[:0]
 
 		for _, each := range batch {
-			msgs = append(msgs, each())
+			if each != nil {
+				msgs = append(msgs, each())
+			}
 		}
 	}
 

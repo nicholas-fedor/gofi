@@ -1,13 +1,15 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package youtube
+package account
 
 import (
+	"errors"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/browsers"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
@@ -45,31 +47,47 @@ func TestYouTubeEditKeptGoogle(t *testing.T) {
 
 	both := youtube.Login{Cookies: &browsers.Cookies{Browser: "brave", Profile: ""}, Channel: "nick", Google: true}
 	adder := newFakeYouTube(t)
-	d := youtubeEdit(t, adder, both)
+	d, f := ytEdit(t, adder, both)
 
-	assert.Equal(t, designtest.BoardClientID, d.clientID.Text())
+	assert.Equal(t, designtest.BoardClientID, f.clientID.Text())
 	assert.Contains(t, keptPlain(t, d), form.UnchangedCopy)
-	assert.False(t, d.signsIn(), "the kept client signs in to nothing")
+	assert.False(t, f.signsIn(), "the kept client signs in to nothing")
 
-	d.toggle(googleControl)
+	f.toggle(googleControl)
 	assert.NotContains(t, keptPlain(t, d), form.UnchangedCopy, "an unchecked row shows no unchanged")
 
-	d.toggle(googleControl)
-	assert.False(t, d.signsIn(), "checking the row again reuses the kept sign-in")
+	f.toggle(googleControl)
+	assert.False(t, f.signsIn(), "checking the row again reuses the kept sign-in")
 
-	d.focus = secretControl
+	f.focus = secretControl
 	assert.NotContains(t, keptPlain(t, d), form.UnchangedCopy, "the field in focus shows its caret")
 
-	_, closed := ytLanded(t, d, d.add())
+	_, closed := land(t, d, ytSubmit(d))
 	assert.True(t, closed)
 	assert.NotContains(t, adder.Called(), "start", "no device step runs")
 
-	d.clientID = form.NewInput("another-client")
-	assert.True(t, d.signsIn(), "a new client signs in")
+	f.clientID = form.NewInput("another-client")
+	assert.True(t, f.signsIn(), "a new client signs in")
 
 	none := newFakeYouTube(t)
-	cookies := youtubeEdit(t, none, boardCookiesLogin())
+	_, cookies := ytEdit(t, none, boardCookiesLogin())
 
 	assert.NotContains(t, none.Called(), "client", "a source that keeps no Google sign-in reads no client")
 	assert.True(t, cookies.clientID.Empty(), "nothing fills the client fields")
+}
+
+// TestYouTubeLandClient covers the kept client ID landing: one that could not be read leaves the
+// field as it is, and one the user typed first stays.
+func TestYouTubeLandClient(t *testing.T) {
+	t.Parallel()
+
+	_, f := ytAdd(t, newFakeYouTube(t), youtube.ModeGoogle)
+
+	f.landClient(&clientMsg{err: errors.New("locked"), owner: f, id: secrets.New("kept")})
+	assert.True(t, f.clientID.Empty())
+
+	f.clientID = form.NewInput("typed")
+	f.landClient(&clientMsg{err: nil, owner: f, id: secrets.New("kept")})
+	assert.Equal(t, "typed", f.clientID.Text())
+	assert.Equal(t, "kept", f.keptID.Reveal())
 }

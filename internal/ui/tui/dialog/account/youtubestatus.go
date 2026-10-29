@@ -1,11 +1,10 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package youtube
+package account
 
 import (
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp"
-	accountdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/account"
 	signindialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
@@ -50,7 +49,7 @@ const (
 func probeStatus(tools *ytdlp.Toolchain) form.Status {
 	switch {
 	case tools.Ytdlp.Path == "":
-		kind := accountdialog.YouTube()
+		kind := YouTube()
 
 		return kind.Word(ytdlp.ErrNoYtdlp)
 	case tools.Ytdlp.Err != nil:

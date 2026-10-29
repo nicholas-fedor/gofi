@@ -35,7 +35,10 @@ const (
 func deps(t *testing.T, accts Accounts) Deps {
 	t.Helper()
 
-	return Deps{Parent: t.Context(), Accounts: accts, Run: designtest.Run(t), Now: designtest.BoardNow}
+	return Deps{
+		Parent: t.Context(), Accounts: accts, Logins: nil, Tools: Tools{Probe: nil, Browsers: nil},
+		Run: designtest.Run(t), Now: designtest.BoardNow,
+	}
 }
 
 // subsonicOver returns a manager whose Subsonic calls reach fake, and whose other kinds' calls
