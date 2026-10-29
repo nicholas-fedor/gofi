@@ -5,7 +5,7 @@
 // with the user's own app, which SoundCloud reviews before it works.
 //
 // A [Link] signs the account in, as package oauth does it: a link to SoundCloud's sign-in page,
-// a loopback redirect on [RedirectURI] that gofi listens on, and the address the browser ended
+// a loopback redirect on [soundcloudkind.RedirectURI] that gofi listens on, and the address the browser ended
 // on pasted by hand when the browser runs on another machine. The app's client ID and client
 // secret and the account's refresh token go to the secrets store, one item each, and the access
 // token lives in memory. Every renewal spends the refresh token and keeps the new one at once,
@@ -27,5 +27,5 @@
 //
 // Every request to SoundCloud's API and sign-in goes through a client from [httpx.Guard], every
 // [*url.Error] is redacted, and an answer of HTTP 429, for the app's request rate or its 15,000
-// plays a day, fails with [ErrRateLimited].
+// plays a day, fails with [soundcloudkind.ErrRateLimited].
 package soundcloud

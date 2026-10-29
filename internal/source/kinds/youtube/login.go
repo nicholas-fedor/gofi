@@ -9,8 +9,9 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
-	"github.com/nicholas-fedor/gofi/internal/source/youtube/browsers"
+	"github.com/nicholas-fedor/gofi/internal/source/kinds/youtube/browsers"
 )
 
 // Mode names the ways a YouTube source reaches the user's account, as the dialogs offer them.
@@ -121,6 +122,35 @@ func LoginOf(acct *accounts.Account) (Login, error) {
 	return login, nil
 }
 
+// Extra returns the account details that record the sign-in, the ways in a fixed order.
+//
+// Returns:
+//   - map[string]string: the details, empty with no account.
+func (l Login) Extra() map[string]string {
+	extra := map[string]string{}
+
+	var modes []string
+
+	if l.Cookies != nil {
+		modes = append(modes, modeCookies)
+		extra[extraBrowser] = l.Cookies.Browser
+
+		if l.Cookies.Profile != "" {
+			extra[extraProfile] = l.Cookies.Profile
+		}
+	}
+
+	if l.Google {
+		modes = append(modes, modeGoogle)
+	}
+
+	if len(modes) > 0 {
+		extra[extraMode] = strings.Join(modes, modeJoin)
+	}
+
+	return extra
+}
+
 // Mode names the ways the sign-in reaches the account.
 //
 // Returns:
@@ -165,35 +195,6 @@ func (l Login) Summary() string {
 	return strings.Join(parts, summaryJoin)
 }
 
-// extra returns the account details that record the sign-in, the ways in a fixed order.
-//
-// Returns:
-//   - map[string]string: the details, empty with no account.
-func (l Login) extra() map[string]string {
-	extra := map[string]string{}
-
-	var modes []string
-
-	if l.Cookies != nil {
-		modes = append(modes, modeCookies)
-		extra[extraBrowser] = l.Cookies.Browser
-
-		if l.Cookies.Profile != "" {
-			extra[extraProfile] = l.Cookies.Profile
-		}
-	}
-
-	if l.Google {
-		modes = append(modes, modeGoogle)
-	}
-
-	if len(modes) > 0 {
-		extra[extraMode] = strings.Join(modes, modeJoin)
-	}
-
-	return extra
-}
-
 // badLogin says that an account records a sign-in gofi does not know.
 //
 // Parameters:
@@ -203,22 +204,24 @@ func (l Login) extra() map[string]string {
 // Returns:
 //   - error: [ErrBadLogin] naming the account and what it records.
 func badLogin(acct *accounts.Account, mode string) error {
-	return fmt.Errorf("%w: %s records %q", ErrBadLogin, acct.Name, scrubControls(mode))
+	return fmt.Errorf("%w: %s records %q", ErrBadLogin, acct.Name, media.Printable(mode, ""))
 }
 
-// cloneCookies copies a browser and profile, so a sign-in keeps its own.
+// KeepsGoogle reports whether the secrets store keeps a Google account's client ID, client
+// secret and refresh token for a YouTube source, whether the source uses them now or not, as the
+// account's credential fields record.
 //
 // Parameters:
-//   - cookies: the browser and profile, or nil.
+//   - acct: the source.
 //
 // Returns:
-//   - *browsers.Cookies: a copy, or nil for nil.
-func cloneCookies(cookies *browsers.Cookies) *browsers.Cookies {
-	if cookies == nil {
-		return nil
+//   - bool: whether every Google credential is kept.
+func KeepsGoogle(acct *accounts.Account) bool {
+	for _, field := range GoogleFields() {
+		if !slices.Contains(acct.Fields, field) {
+			return false
+		}
 	}
 
-	kept := *cookies
-
-	return &kept
+	return true
 }

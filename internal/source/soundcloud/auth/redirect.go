@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
+	soundcloudkind "github.com/nicholas-fedor/gofi/internal/source/kinds/soundcloud"
 )
 
 // The parameters a redirect brings back.
@@ -38,8 +39,9 @@ const (
 //
 // Returns:
 //   - secrets.Secret: the code.
-//   - error: [ErrNotRedirect], [ErrState], [ErrDenied], [ErrNoCode], or a [*SignInError] for the
-//     error the redirect brought back. No error quotes the address.
+//   - error: [soundcloudkind.ErrNotRedirect], [soundcloudkind.ErrState], [soundcloudkind.ErrDenied],
+//     [soundcloudkind.ErrNoCode], or a [*SignInError] for the error the redirect brought back. No
+//     error quotes the address.
 func Pasted(raw string, redirect *url.URL, state string) (secrets.Secret, error) {
 	raw = strings.TrimSpace(raw)
 	if !strings.Contains(raw, schemeSeparator) {
@@ -48,7 +50,7 @@ func Pasted(raw string, redirect *url.URL, state string) (secrets.Secret, error)
 
 	got, err := url.Parse(raw)
 	if err != nil || !sameEndpoint(got, redirect) {
-		return secrets.Secret{}, ErrNotRedirect
+		return secrets.Secret{}, soundcloudkind.ErrNotRedirect
 	}
 
 	return Values(got.Query(), state)
@@ -63,15 +65,16 @@ func Pasted(raw string, redirect *url.URL, state string) (secrets.Secret, error)
 //
 // Returns:
 //   - secrets.Secret: the code.
-//   - error: [ErrState], [ErrDenied], [ErrNoCode], or a [*SignInError] naming the error code.
+//   - error: [soundcloudkind.ErrState], [soundcloudkind.ErrDenied], [soundcloudkind.ErrNoCode], or a
+//     [*SignInError] naming the error code.
 func Values(values url.Values, state string) (secrets.Secret, error) {
 	if subtle.ConstantTimeCompare([]byte(values.Get(paramState)), []byte(state)) != 1 || state == "" {
-		return secrets.Secret{}, ErrState
+		return secrets.Secret{}, soundcloudkind.ErrState
 	}
 
 	switch code := values.Get(paramError); {
 	case code == codeDenied:
-		return secrets.Secret{}, ErrDenied
+		return secrets.Secret{}, soundcloudkind.ErrDenied
 	case code != "":
 		if len(code) > maxCode {
 			code = ""
@@ -83,7 +86,7 @@ func Values(values url.Values, state string) (secrets.Secret, error) {
 
 	code := values.Get(paramCode)
 	if code == "" {
-		return secrets.Secret{}, ErrNoCode
+		return secrets.Secret{}, soundcloudkind.ErrNoCode
 	}
 
 	return secrets.New(code), nil

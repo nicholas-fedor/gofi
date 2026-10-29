@@ -13,6 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
+	soundcloudkind "github.com/nicholas-fedor/gofi/internal/source/kinds/soundcloud"
 )
 
 // Kind signs in to SoundCloud accounts with the user's own app for the accounts manager and the
@@ -20,7 +21,7 @@ import (
 // once, so one session spends the account's refresh tokens.
 type Kind struct {
 	// Listen is the loopback address a new sign-in listens on for the browser, such as
-	// [ListenAddress].
+	// [soundcloudkind.ListenAddress].
 	Listen string
 	// Base is the base URL of a server with SoundCloud's paths, such as the end-to-end tests'
 	// fake, or "" for SoundCloud.
@@ -39,14 +40,8 @@ type linkFlow struct {
 	done bool
 }
 
-// The sign-in method of a SoundCloud account, and the host its sources name.
-const (
-	// MethodApp signs in with the user's own app: its client ID and client secret under
-	// [FieldClientID] and [FieldClientSecret], or the app a source signed in to again keeps.
-	MethodApp = "app"
-	// host is what the sidebar names a SoundCloud source's host.
-	host = "soundcloud.com"
-)
+// host is what the sidebar names a SoundCloud source's host.
+const host = "soundcloud.com"
 
 var (
 	// SoundCloud accounts are a kind of source the accounts manager signs in to.
@@ -60,7 +55,7 @@ var (
 //
 // Parameters:
 //   - _: unused, since nothing happens before the first step.
-//   - method: [MethodApp].
+//   - method: [soundcloudkind.MethodApp].
 //   - in: the app's client ID and client secret, or none for a source signed in to again.
 //   - existing: the source signed in to again, or nil for a new one.
 //   - creds: the secrets store with the existing source's app, or nil for a new one.
@@ -75,11 +70,11 @@ func (k Kind) Begin(
 	_ context.Context, method string, in *signin.Inputs, existing *accounts.Account, creds secrets.Store,
 	client *http.Client,
 ) (signin.Flow, error) {
-	if method != MethodApp {
+	if method != soundcloudkind.MethodApp {
 		return nil, fmt.Errorf("%w: %q", signin.ErrUnknownMethod, method)
 	}
 
-	id, secret := in.Secrets[FieldClientID], in.Secrets[FieldClientSecret]
+	id, secret := in.Secrets[soundcloudkind.FieldClientID], in.Secrets[soundcloudkind.FieldClientSecret]
 	start := func(ctx context.Context) (*Link, error) { return StartAt(ctx, client, k.Base, id, secret, k.Listen) }
 
 	if existing != nil && id.Empty() && secret.Empty() {
@@ -118,7 +113,7 @@ func (k Kind) Check(
 	}
 
 	return signin.Result{
-		Secrets: nil, Extra: acct.Extra, Name: Name, URL: acct.URL, User: acct.User, Software: "",
+		Secrets: nil, Extra: acct.Extra, Name: soundcloudkind.Name, URL: acct.URL, User: acct.User, Software: "",
 		Summary: summary.String(), Albums: signin.UnknownCount,
 	}, nil
 }
@@ -190,9 +185,9 @@ func (Kind) Keeps(string) bool {
 //   - []signin.Method: the user's own app.
 func (Kind) Methods() []signin.Method {
 	return []signin.Method{
-		{Name: MethodApp, Label: "Your SoundCloud app", Fields: []signin.Field{
-			{Name: FieldClientID, Label: "Client ID", Secret: true, Optional: false},
-			{Name: FieldClientSecret, Label: "Client secret", Secret: true, Optional: false},
+		{Name: soundcloudkind.MethodApp, Label: "Your SoundCloud app", Fields: []signin.Field{
+			{Name: soundcloudkind.FieldClientID, Label: "Client ID", Secret: true, Optional: false},
+			{Name: soundcloudkind.FieldClientSecret, Label: "Client secret", Secret: true, Optional: false},
 		}},
 	}
 }
@@ -268,8 +263,9 @@ func (f *linkFlow) Next(ctx context.Context) (signin.Step, error) {
 		f.done = true
 
 		return signin.Done{Result: signin.Result{
-			Secrets: values, Extra: map[string]string{ExtraRedirect: f.link.Redirect()}, Name: Name, URL: Home,
-			User: user, Software: "", Summary: Name + " · " + user, Albums: signin.UnknownCount,
+			Secrets: values, Extra: map[string]string{soundcloudkind.ExtraRedirect: f.link.Redirect()},
+			Name: soundcloudkind.Name, URL: soundcloudkind.Home, User: user, Software: "",
+			Summary: soundcloudkind.Name + " · " + user, Albums: signin.UnknownCount,
 		}}, nil
 	}
 }

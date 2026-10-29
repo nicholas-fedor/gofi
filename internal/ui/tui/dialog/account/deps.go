@@ -7,15 +7,15 @@ import (
 	"context"
 	"time"
 
+	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
+
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
-	"github.com/nicholas-fedor/gofi/internal/source/youtube"
-	"github.com/nicholas-fedor/gofi/internal/source/youtube/browsers"
-	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp"
+	"github.com/nicholas-fedor/gofi/internal/source/kinds/youtube/browsers"
 )
 
 // Accounts signs in to the sources the dialog asks for, adds them, signs in to them again and
@@ -51,7 +51,7 @@ type Accounts interface {
 // Tools checks yt-dlp and finds the browsers yt-dlp reads cookies from, for the YouTube form.
 type Tools struct {
 	// Probe finds yt-dlp and the JavaScript runtimes it needs, as gofi doctor does.
-	Probe func(ctx context.Context) ytdlp.Toolchain
+	Probe func(ctx context.Context) youtubekind.Toolchain
 	// Browsers lists the browsers yt-dlp reads cookies from, with their profiles on this
 	// computer, the ones found first.
 	Browsers func(ctx context.Context) ([]browsers.Found, error)
@@ -65,7 +65,7 @@ type Deps struct {
 	Accounts Accounts
 	// Logins reads how a YouTube source reaches its account, as its card says, and whether it
 	// keeps a Google sign-in, for the YouTube form an edit shows, or is nil to read none.
-	Logins func(key string) (youtube.Login, bool)
+	Logins func(key string) (youtubekind.Login, bool)
 	// Tools checks yt-dlp and finds the browsers for the YouTube form.
 	Tools Tools
 	// Run turns work into a command that runs outside the update loop.

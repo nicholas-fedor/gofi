@@ -29,7 +29,7 @@ type TV struct {
 
 // PIN is a sign-in code waiting for the user to approve it.
 type PIN struct {
-	// Code is what the user's link carries, or what the user enters at [LinkPage].
+	// Code is what the user's link carries, or what the user enters at [plexkind.LinkPage].
 	Code string `json:"code"`
 	// ID identifies the PIN for polling.
 	ID int64 `json:"id"`
@@ -85,8 +85,6 @@ const (
 	DefaultTV = "https://plex.tv"
 	// authPage is where the user approves a PIN.
 	authPage = "https://app.plex.tv/auth#?"
-	// LinkPage is where the user enters the code of a link PIN.
-	LinkPage = "https://plex.tv/link"
 )
 
 // ErrPending is returned by [TV.Claim] while the user has not approved the PIN yet.
@@ -157,7 +155,7 @@ func (t *TV) Claim(ctx context.Context, pin PIN) (secrets.Secret, error) {
 	return secrets.New(*result.AuthToken), nil
 }
 
-// CreateLinkPIN starts a sign-in with a short code the user enters at [LinkPage].
+// CreateLinkPIN starts a sign-in with a short code the user enters at [plexkind.LinkPage].
 //
 // Parameters:
 //   - ctx: bounds the call.
@@ -214,7 +212,7 @@ func (t *TV) Servers(ctx context.Context, token secrets.Secret) ([]Resource, err
 }
 
 // requestPIN starts a sign-in with the kind of code query asks plex.tv for: the long one a link
-// carries, or the short one to enter at [LinkPage].
+// carries, or the short one to enter at [plexkind.LinkPage].
 //
 // Parameters:
 //   - ctx: bounds the call.

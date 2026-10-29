@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
-	"github.com/nicholas-fedor/gofi/internal/source/youtube/browsers"
+	"github.com/nicholas-fedor/gofi/internal/source/kinds/youtube/browsers"
 )
 
 // TestLoginOf covers reading every way back from what an account records, its summary and its
@@ -69,7 +69,7 @@ func TestLoginOf(t *testing.T) {
 			assert.Equal(t, tc.mode == ModeCookies || tc.mode == ModeBoth, login.Cookies != nil)
 
 			if len(tc.extra) > 0 {
-				assert.Equal(t, tc.extra, login.extra(), "the details round-trip")
+				assert.Equal(t, tc.extra, login.Extra(), "the details round-trip")
 			}
 		})
 	}
@@ -82,7 +82,7 @@ func TestLoginOf(t *testing.T) {
 	login, err := LoginOf(&reversed)
 	require.NoError(t, err)
 	assert.Equal(t, ModeBoth, login.Mode())
-	assert.Equal(t, "cookies+google", login.extra()["mode"], "the ways are written in one order")
+	assert.Equal(t, "cookies+google", login.Extra()["mode"], "the ways are written in one order")
 }
 
 // TestLoginOfRefuses covers an account that records what gofi does not know: an unknown way, one
@@ -109,19 +109,19 @@ func TestLoginOfRefuses(t *testing.T) {
 	}
 
 	assert.Equal(t, "no account", Login{}.Summary())
-	assert.Empty(t, Login{}.extra())
+	assert.Empty(t, Login{}.Extra())
 	assert.Empty(t, browsers.Title(""))
 }
 
-// TestCloneCookies covers a sign-in keeping its own copy of a browser and profile, and nil
-// staying nil.
-func TestCloneCookies(t *testing.T) {
+// TestKeepsGoogle covers a source that keeps every Google credential, and one that keeps some or
+// none of them.
+func TestKeepsGoogle(t *testing.T) {
 	t.Parallel()
 
-	original := &browsers.Cookies{Browser: "brave", Profile: ""}
-	kept := cloneCookies(original)
-	original.Browser = "zen"
+	kept := accounts.Account{Kind: accounts.KindYouTube, Name: "yt", Fields: GoogleFields()}
+	assert.True(t, KeepsGoogle(&kept))
 
-	assert.Equal(t, "brave", kept.Browser)
-	assert.Nil(t, cloneCookies(nil))
+	partial := accounts.Account{Kind: accounts.KindYouTube, Name: "yt", Fields: []string{FieldClientID}}
+	assert.False(t, KeepsGoogle(&partial))
+	assert.False(t, KeepsGoogle(&accounts.Account{Kind: accounts.KindYouTube, Name: "yt"}))
 }

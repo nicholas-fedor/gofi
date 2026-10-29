@@ -11,8 +11,8 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/desktop/systemd"
 	"github.com/nicholas-fedor/gofi/internal/logging"
-	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/attach"
+	"github.com/nicholas-fedor/gofi/internal/ui/cli/cmd/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/flags/root"
 )
 
@@ -32,13 +32,13 @@ type Player func(ctx context.Context, dataDir, logLevel string) error
 // NewRootCmd creates the gofi root command with all subcommands registered.
 //
 // Parameters:
-//   - connector: builds the music servers of the user's accounts, for source test.
+//   - sources: the kinds the source commands sign in with, and the yt-dlp they check.
 //   - play: builds and runs the player when the root command runs without a subcommand.
 //   - serve: builds and runs the player without the TUI, for gofi serve.
 //
 // Returns:
 //   - The configured root command.
-func NewRootCmd(connector accounts.Connector, play, serve Player) *cobra.Command {
+func NewRootCmd(sources source.Deps, play, serve Player) *cobra.Command {
 	rootCmd := &cobra.Command{
 		Use:           "gofi",
 		Short:         "Terminal music player",
@@ -67,7 +67,7 @@ func NewRootCmd(connector accounts.Connector, play, serve Player) *cobra.Command
 		return play(cmd.Context(), flags.DataDir, flags.Level())
 	}
 
-	registerCmds(rootCmd, flags, connector, serve)
+	registerCmds(rootCmd, flags, sources, serve)
 
 	return rootCmd
 }

@@ -16,6 +16,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
+	soundcloudkind "github.com/nicholas-fedor/gofi/internal/source/kinds/soundcloud"
 )
 
 // visit sends the browser's request to the listener and returns its status and page.
@@ -88,7 +89,7 @@ func TestListenerWait(t *testing.T) {
 
 	redirect := ln.Redirect()
 	assert.Equal(t, "http", redirect.Scheme)
-	assert.Equal(t, CallbackPath, redirect.Path)
+	assert.Equal(t, soundcloudkind.CallbackPath, redirect.Path)
 	assert.NotEqual(t, "127.0.0.1:0", redirect.Host, "the redirect names the bound port")
 
 	got := waitFor(t.Context(), ln, "STATE1")

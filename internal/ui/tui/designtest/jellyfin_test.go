@@ -13,7 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
-	"github.com/nicholas-fedor/gofi/internal/source/jellyfin"
+	jellyfinkind "github.com/nicholas-fedor/gofi/internal/source/kinds/jellyfin"
 )
 
 // TestJellyfin covers the fake's Quick Connect showing the board's code, adding, signing in and
@@ -28,7 +28,7 @@ func TestJellyfin(t *testing.T) {
 		Secrets: map[string]secrets.Secret{signin.FieldPassword: secrets.New("pw")},
 	}
 
-	flow, err := adder.Begin(ctx, accounts.KindJellyfin, jellyfin.MethodQuickConnect, quick)
+	flow, err := adder.Begin(ctx, accounts.KindJellyfin, jellyfinkind.MethodQuickConnect, quick)
 	require.NoError(t, err)
 
 	step, err := flow.Next(ctx)
@@ -39,19 +39,19 @@ func TestJellyfin(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, accounts.KindJellyfin, conn.Kind)
 
-	flow, err = adder.BeginAgain(ctx, "jellyfin:5", jellyfin.MethodPassword, password)
+	flow, err = adder.BeginAgain(ctx, "jellyfin:5", jellyfinkind.MethodPassword, password)
 	require.NoError(t, err)
 
 	_, err = adder.SignInAgain(ctx, "jellyfin:5", flow)
 	require.NoError(t, err)
 
-	_, err = adder.Edit(ctx, "jellyfin:5", "Den", jellyfin.MethodPassword, quick)
+	_, err = adder.Edit(ctx, "jellyfin:5", "Den", jellyfinkind.MethodPassword, quick)
 	require.NoError(t, err)
 
-	_, err = adder.Edit(ctx, "jellyfin:5", "Den", jellyfin.MethodPassword, password)
+	_, err = adder.Edit(ctx, "jellyfin:5", "Den", jellyfinkind.MethodPassword, password)
 	require.NoError(t, err)
 
-	flow, err = adder.BeginAgain(ctx, "jellyfin:5", jellyfin.MethodQuickConnect, quick)
+	flow, err = adder.BeginAgain(ctx, "jellyfin:5", jellyfinkind.MethodQuickConnect, quick)
 	require.NoError(t, err)
 
 	_, err = flow.Next(ctx)

@@ -16,6 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/oauth"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
+	soundcloudkind "github.com/nicholas-fedor/gofi/internal/source/kinds/soundcloud"
 )
 
 // Endpoints are the addresses of SoundCloud's sign-in.
@@ -111,14 +112,14 @@ func (c *Client) AuthorizeURL(pkce PKCE) string {
 //
 // Returns:
 //   - oauth.Token: the access and refresh tokens.
-//   - error: [ErrCodeRefused], [ErrInvalidClient], [ErrRateLimited], [ErrBadResponse], or the
-//     call failure.
+//   - error: [soundcloudkind.ErrCodeRefused], [soundcloudkind.ErrInvalidClient],
+//     [soundcloudkind.ErrRateLimited], [ErrBadResponse], or the call failure.
 func (c *Client) Exchange(ctx context.Context, code, verifier secrets.Secret) (oauth.Token, error) {
 	form := c.form("authorization_code")
 	form.Set("code", code.Reveal())
 	form.Set("code_verifier", verifier.Reveal())
 
-	token, err := c.post(ctx, form, ErrCodeRefused)
+	token, err := c.post(ctx, form, soundcloudkind.ErrCodeRefused)
 	if err != nil {
 		return oauth.Token{}, fmt.Errorf("finish the SoundCloud sign-in: %w", err)
 	}
@@ -140,8 +141,8 @@ func (c *Client) Exchange(ctx context.Context, code, verifier secrets.Secret) (o
 // Returns:
 //   - oauth.Token: the new tokens. Refresh is empty only when SoundCloud gave no new one, and the
 //     token sent stays the one to keep then.
-//   - error: [ErrSignedOut] for a refresh token SoundCloud no longer accepts, [ErrInvalidClient],
-//     [ErrRateLimited], [ErrBadResponse], or the call failure.
+//   - error: [ErrSignedOut] for a refresh token SoundCloud no longer accepts, [soundcloudkind.ErrInvalidClient],
+//     [soundcloudkind.ErrRateLimited], [ErrBadResponse], or the call failure.
 func (c *Client) Refresh(ctx context.Context, refresh secrets.Secret) (oauth.Token, error) {
 	form := c.form("refresh_token")
 	form.Set("refresh_token", refresh.Reveal())

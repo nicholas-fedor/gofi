@@ -14,6 +14,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/oauth"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
+	soundcloudkind "github.com/nicholas-fedor/gofi/internal/source/kinds/soundcloud"
 	"github.com/nicholas-fedor/gofi/internal/source/soundcloud/auth"
 )
 
@@ -52,16 +53,6 @@ type Link struct {
 	mu sync.Mutex
 }
 
-// The redirect address gofi signs in through. SoundCloud matches the redirect address a sign-in
-// sends against the one registered with the app exactly, port included, as its own sign-in
-// script does with its fixed 127.0.0.1:8765 callback, so gofi always listens on the same one.
-const (
-	// ListenAddress is the loopback address gofi listens on for the browser.
-	ListenAddress = "127.0.0.1:8765"
-	// RedirectURI is the redirect address to register with the SoundCloud app.
-	RedirectURI = "http://" + ListenAddress + auth.CallbackPath
-)
-
 var (
 	// ErrNoClient is returned when the client ID or the client secret is empty.
 	ErrNoClient = errors.New("a client ID and a client secret are needed")
@@ -70,7 +61,7 @@ var (
 )
 
 // Start starts a sign-in to a SoundCloud account with the user's app, listening on
-// [ListenAddress] for the browser. A redirect address another program holds leaves the sign-in
+// [soundcloudkind.ListenAddress] for the browser. A redirect address another program holds leaves the sign-in
 // to a pasted address alone, as [Link.Listening] says. It sends no request.
 //
 // Parameters:
@@ -85,7 +76,7 @@ var (
 //   - *Link: the sign-in, whose link the user opens, and which the caller closes.
 //   - error: [ErrNoClient].
 func Start(ctx context.Context, client *http.Client, base string, id, secret secrets.Secret) (*Link, error) {
-	return StartAt(ctx, client, base, id, secret, ListenAddress)
+	return StartAt(ctx, client, base, id, secret, soundcloudkind.ListenAddress)
 }
 
 // StartAt starts a sign-in as [Start] does, listening on another loopback address, such as

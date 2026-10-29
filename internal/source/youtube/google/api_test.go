@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/oauth"
+	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/google/googletest"
 )
 
@@ -98,8 +99,8 @@ func TestAPIFailures(t *testing.T) {
 		opts googletest.Options
 		want error
 	}{
-		{name: "disabled", opts: googletest.Options{Disabled: true}, want: ErrAPIDisabled},
-		{name: "quota", opts: googletest.Options{Quota: true}, want: ErrQuota},
+		{name: "disabled", opts: googletest.Options{Disabled: true}, want: youtubekind.ErrAPIDisabled},
+		{name: "quota", opts: googletest.Options{Quota: true}, want: youtubekind.ErrQuota},
 	}
 
 	for _, tc := range cases {

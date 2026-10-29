@@ -14,7 +14,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
-	"github.com/nicholas-fedor/gofi/internal/source/soundcloud"
+	soundcloudkind "github.com/nicholas-fedor/gofi/internal/source/kinds/soundcloud"
 	"github.com/nicholas-fedor/gofi/internal/source/soundcloud/soundcloudtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	accountdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/account"
@@ -230,7 +230,7 @@ func TestSoundCloudOutcomes(t *testing.T) {
 
 	closedDialog := accountdialog.NewSignIn(accountdialog.Deps{
 		Parent: t.Context(), Accounts: rig.accts, Run: testRun(t),
-	}, accountdialog.SoundCloud(), &signin.Source{Key: boardSoundCloudKey, Name: soundcloud.Name, URL: "", User: ""})
+	}, accountdialog.SoundCloud(), &signin.Source{Key: boardSoundCloudKey, Name: soundcloudkind.Name, URL: "", User: ""})
 	start := closedDialog.Open()
 	require.NotNil(t, start)
 

@@ -9,13 +9,14 @@ import (
 	"slices"
 	"testing"
 
+	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
+
 	"github.com/rs/zerolog"
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
-	"github.com/nicholas-fedor/gofi/internal/source/youtube"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/sourcecard"
 	sourcesview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/sources"
@@ -159,7 +160,7 @@ func youtubeBoardSource(acct accounts.Account) boardSource {
 	return boardSource{
 		src: source.Connection{
 			Browser: nil, Searcher: tested, Test: tested.Test, Err: nil, Key: boardYouTubeKey,
-			Name: youtube.Name, Kind: accounts.KindYouTube, Host: youtubeHost, Status: source.StatusConnected, InSearch: true,
+			Name: youtubekind.Name, Kind: accounts.KindYouTube, Host: youtubeHost, Status: source.StatusConnected, InSearch: true,
 			PlaylistsOnly: true,
 		},
 		acct: acct,

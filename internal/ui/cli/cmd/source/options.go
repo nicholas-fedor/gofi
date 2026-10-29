@@ -11,12 +11,22 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/nicholas-fedor/gofi/internal/e2eenv"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 )
+
+// Deps is what the source commands get from the composition root: the kinds they sign in with,
+// and the yt-dlp a YouTube source runs.
+type Deps struct {
+	// Connector holds the kinds the commands sign in with, and builds the sources source test
+	// logs in to.
+	Connector accounts.Connector
+	// Ytdlp looks for yt-dlp on the PATH and asks it for its version, failing with the YouTube
+	// kind's ErrNoYtdlp when it is not there.
+	Ytdlp func(ctx context.Context) (string, error)
+}
 
 // options holds what the source commands reach the outside world through.
 type options struct {
@@ -29,35 +39,29 @@ type options struct {
 	// Connector holds the kinds the commands sign in with, and builds the sources source test
 	// logs in to.
 	Connector accounts.Connector
-	// Ytdlp finds the yt-dlp a YouTube source runs, such as findYtdlp.
-	Ytdlp func() (Ytdlp, error)
-	// YouTube builds the source of a YouTube account, such as connectYouTube does, with the
-	// secrets store for a Google account, or nil.
-	YouTube func(ctx context.Context, creds secrets.Store, acct *accounts.Account) (YouTube, error)
+	// Ytdlp looks for yt-dlp on the PATH and asks it for its version, as [Deps] gives it.
+	Ytdlp func(ctx context.Context) (string, error)
 	// Wait is how long a sign-in waits for the user's approval, or 0 for the time each sign-in
 	// takes by default.
 	Wait time.Duration
 }
 
 // newOptions returns the outside world the source commands use: the terminal for questions,
-// the credential store the settings name, an HTTP client, the yt-dlp a YouTube source runs, and
-// the kinds the commands sign in with.
+// the credential store the settings name, an HTTP client, and what the composition root gives.
 //
 // Parameters:
 //   - cmd: the running command, whose error stream shows questions.
 //   - sess: the session.
-//   - connector: the kinds.
+//   - deps: the kinds and the yt-dlp check.
 //
 // Returns:
 //   - *options: the options.
-func newOptions(cmd *cobra.Command, sess *session.Session, connector accounts.Connector) *options {
+func newOptions(cmd *cobra.Command, sess *session.Session, deps Deps) *options {
 	ask := secrets.TerminalAsker(os.Stdin, cmd.ErrOrStderr())
-	client := httpx.NewClient()
-	over := e2eenv.Read()
 
 	return &options{
-		Secrets: openSecrets(sess, ask), Ask: ask, HTTP: client, Ytdlp: findYtdlp,
-		YouTube: connectYouTube(client, youtubeEndpoints(over)), Connector: connector, Wait: 0,
+		Secrets: openSecrets(sess, ask), Ask: ask, HTTP: httpx.NewClient(), Connector: deps.Connector,
+		Ytdlp: deps.Ytdlp, Wait: 0,
 	}
 }
 

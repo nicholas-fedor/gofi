@@ -5,19 +5,13 @@ package youtube
 
 import (
 	"context"
-	"errors"
 	"fmt"
-	"slices"
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
-	"github.com/nicholas-fedor/gofi/internal/source/youtube/browsers"
+	"github.com/nicholas-fedor/gofi/internal/source/kinds/youtube/browsers"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
-
-// ErrGoogleLink is returned by [Kind.Revise] for an edit that turns on a Google account the source
-// keeps no credentials for, which signs in through the device flow.
-var ErrGoogleLink = errors.New("a Google account signs in through the device flow")
 
 // ForgetGoogle has a YouTube source stop using its Google account and read the cookies cookies
 // names, or none, and deletes the Google account's client ID, client secret and refresh token
@@ -38,10 +32,10 @@ var ErrGoogleLink = errors.New("a Google account signs in through the device flo
 func ForgetGoogle(
 	ctx context.Context, db *store.Store, creds secrets.Store, acct *accounts.Account, cookies *browsers.Cookies,
 ) (accounts.Account, error) {
-	login := Login{Cookies: cloneCookies(cookies), Channel: "", Google: false}
+	login := Login{Cookies: browsers.Clone(cookies), Channel: "", Google: false}
 	forgotten := *acct
 
-	forgotten.User, forgotten.Extra = "", login.extra()
+	forgotten.User, forgotten.Extra = "", login.Extra()
 
 	if len(acct.Fields) == 0 {
 		return accounts.Update(ctx, db, &forgotten) //nolint:wrapcheck // accounts errors already say what failed.
@@ -57,23 +51,4 @@ func ForgetGoogle(
 	}
 
 	return stored, nil
-}
-
-// KeepsGoogle reports whether the secrets store keeps a Google account's client ID, client
-// secret and refresh token for a YouTube source, whether the source uses them now or not, as the
-// account's credential fields record.
-//
-// Parameters:
-//   - acct: the source.
-//
-// Returns:
-//   - bool: whether every Google credential is kept.
-func KeepsGoogle(acct *accounts.Account) bool {
-	for _, field := range googleFields {
-		if !slices.Contains(acct.Fields, field) {
-			return false
-		}
-	}
-
-	return true
 }

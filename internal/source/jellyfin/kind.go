@@ -15,6 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
+	jellyfinkind "github.com/nicholas-fedor/gofi/internal/source/kinds/jellyfin"
 )
 
 // Kind signs in to Jellyfin servers for the accounts manager and the source commands: with a
@@ -45,17 +46,6 @@ type quickConnect struct {
 	done bool
 }
 
-// The sign-in methods of a Jellyfin server, and the name of one.
-const (
-	// MethodPassword signs in with the address, the user and the password.
-	MethodPassword = "password"
-	// MethodQuickConnect signs in with the address and a code the user approves in Jellyfin.
-	MethodQuickConnect = "quick-connect"
-	// Name names Jellyfin servers: on the first run's button and in the add source menu, and as
-	// the name of a server added.
-	Name = "Jellyfin"
-)
-
 var (
 	// Jellyfin servers are a kind of source the accounts manager signs in to.
 	_ accounts.Kind = Kind{}
@@ -68,7 +58,7 @@ var (
 //
 // Parameters:
 //   - _: unused, since nothing is sent before the first step.
-//   - method: [MethodPassword] or [MethodQuickConnect].
+//   - method: [jellyfinkind.MethodPassword] or [jellyfinkind.MethodQuickConnect].
 //   - in: the address, with the user and password for a password.
 //   - existing: the server signed in to again, or nil for a new one.
 //   - _: the secrets store, which the sign-in does not read.
@@ -91,7 +81,7 @@ func (k Kind) Begin(
 	rawURL := in.Text[signin.FieldURL]
 
 	switch method {
-	case MethodPassword:
+	case jellyfinkind.MethodPassword:
 		user, password := in.Text[signin.FieldUser], in.Secrets[signin.FieldPassword]
 
 		return signin.Once(func(ctx context.Context) (signin.Result, error) {
@@ -102,7 +92,7 @@ func (k Kind) Begin(
 
 			return result(&login), nil
 		}), nil
-	case MethodQuickConnect:
+	case jellyfinkind.MethodQuickConnect:
 		return &quickConnect{
 			client: client, started: nil, rawURL: rawURL, deviceID: deviceID, poll: k.Poll, done: false,
 		}, nil
@@ -144,7 +134,7 @@ func (Kind) Check(
 	}
 
 	return signin.Result{
-		Secrets: stored, Extra: acct.Extra, Name: Name, URL: acct.URL, User: acct.User,
+		Secrets: stored, Extra: acct.Extra, Name: jellyfinkind.Name, URL: acct.URL, User: acct.User,
 		Software: accounts.KindJellyfin, Summary: summary(&info), Albums: signin.UnknownCount,
 	}, nil
 }
@@ -192,12 +182,12 @@ func (Kind) Keeps(string) bool {
 //   - []signin.Method: a password, then a Quick Connect code.
 func (Kind) Methods() []signin.Method {
 	return []signin.Method{
-		{Name: MethodPassword, Label: "Password", Fields: []signin.Field{
+		{Name: jellyfinkind.MethodPassword, Label: "Password", Fields: []signin.Field{
 			{Name: signin.FieldURL, Label: "Server address", Secret: false, Optional: false},
 			{Name: signin.FieldUser, Label: "User", Secret: false, Optional: false},
 			{Name: signin.FieldPassword, Label: "Password", Secret: true, Optional: false},
 		}},
-		{Name: MethodQuickConnect, Label: "Quick Connect", Fields: []signin.Field{
+		{Name: jellyfinkind.MethodQuickConnect, Label: "Quick Connect", Fields: []signin.Field{
 			{Name: signin.FieldURL, Label: "Server address", Secret: false, Optional: false},
 		}},
 	}
@@ -293,7 +283,7 @@ func result(login *Login) signin.Result {
 	return signin.Result{
 		Secrets: map[string]secrets.Secret{FieldToken: login.Auth.Token},
 		Extra:   map[string]string{ExtraUser: login.Auth.UserID, ExtraDevice: login.DeviceID},
-		Name:    Name, URL: login.URL, User: login.Auth.UserName, Software: accounts.KindJellyfin,
+		Name:    jellyfinkind.Name, URL: login.URL, User: login.Auth.UserName, Software: accounts.KindJellyfin,
 		Summary: summary(&login.Info), Albums: signin.UnknownCount,
 	}
 }
@@ -306,5 +296,5 @@ func result(login *Login) signin.Result {
 // Returns:
 //   - string: the summary, or Jellyfin alone when the server names no version.
 func summary(info *Info) string {
-	return strings.TrimSpace(Name + " " + info.Version)
+	return strings.TrimSpace(jellyfinkind.Name + " " + info.Version)
 }

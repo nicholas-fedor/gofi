@@ -11,12 +11,13 @@ import (
 	"path/filepath"
 	"testing"
 
+	sourcecmd "github.com/nicholas-fedor/gofi/internal/ui/cli/cmd/source"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/ipc/ipctest"
 	"github.com/nicholas-fedor/gofi/internal/session"
-	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	"github.com/nicholas-fedor/gofi/internal/source/local/scan"
 	"github.com/nicholas-fedor/gofi/internal/store/storetest"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/cmd"
@@ -40,7 +41,7 @@ func (failWriter) Write([]byte) (int, error) {
 func runTo(t *testing.T, dataDir string, out io.Writer, args ...string) error {
 	t.Helper()
 
-	root := cmd.NewRootCmd(accounts.Connector{}, nil, nil)
+	root := cmd.NewRootCmd(sourcecmd.Deps{}, nil, nil)
 	root.SetArgs(append([]string{"--data-dir", dataDir}, args...))
 	root.SetOut(out)
 	root.SetErr(io.Discard)

@@ -7,20 +7,20 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"net/http"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/resume"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
+	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
+	"github.com/nicholas-fedor/gofi/internal/source/kinds/youtube/browsers"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube"
-	"github.com/nicholas-fedor/gofi/internal/source/youtube/browsers"
-	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp"
-	"github.com/nicholas-fedor/gofi/internal/ui/cli/cmd/source/mocks"
 	sourceflags "github.com/nicholas-fedor/gofi/internal/ui/cli/flags/source"
 )
 
@@ -31,7 +31,7 @@ func TestYouTubeLifecycle(t *testing.T) {
 	t.Parallel()
 
 	sess, _, _ := fixture(t)
-	opts := youTubeOptions(t, answering(t, "2026.08.19", nil))
+	opts := youTubeOptions(t, answering("2026.08.19", nil))
 	ctx := t.Context()
 
 	var out bytes.Buffer
@@ -81,7 +81,7 @@ func TestAddYouTubeCookies(t *testing.T) {
 	t.Parallel()
 
 	sess, _, _ := fixture(t)
-	opts := youTubeOptions(t, answering(t, "2026.08.19", nil))
+	opts := youTubeOptions(t, answering("2026.08.19", nil))
 	ctx := t.Context()
 
 	var out bytes.Buffer
@@ -113,11 +113,11 @@ func TestAddYouTubeRefuses(t *testing.T) {
 	var out bytes.Buffer
 
 	err := addYouTube(ctx, &out, sess, "", noAccount(), youTubeOptions(t, nil))
-	require.ErrorIs(t, err, ytdlp.ErrNoYtdlp)
+	require.ErrorIs(t, err, youtubekind.ErrNoYtdlp)
 	assert.Contains(t, err.Error(), "install yt-dlp")
 
 	broken := errors.New("exit status 1")
-	require.ErrorIs(t, addYouTube(ctx, &out, sess, "", noAccount(), youTubeOptions(t, answering(t, "", broken))),
+	require.ErrorIs(t, addYouTube(ctx, &out, sess, "", noAccount(), youTubeOptions(t, answering("", broken))),
 		broken)
 
 	unchecked := youTubeOptions(t, nil)
@@ -139,7 +139,7 @@ func TestAddYouTubeRefuses(t *testing.T) {
 	require.NoError(t, err)
 	assert.Empty(t, all)
 
-	working := youTubeOptions(t, answering(t, "2026.08.19", nil))
+	working := youTubeOptions(t, answering("2026.08.19", nil))
 	require.NoError(t, addYouTube(ctx, &out, sess, "yt", noAccount(), working))
 	require.ErrorIs(t, addYouTube(ctx, &out, sess, "yt", noAccount(), unchecked), accounts.ErrExists)
 }
@@ -148,78 +148,98 @@ func TestAddYouTubeRefuses(t *testing.T) {
 // Google account opens it.
 var errSecretsOpened = errors.New("the secrets store was opened")
 
-// answering returns a yt-dlp that answers its version without running anything.
+// checkedKind is the YouTube kind with its check replaced, so a test checks a source without
+// running yt-dlp.
+type checkedKind struct {
+	youtube.Kind
+
+	// check replaces the kind's check, with the secrets store the check is given.
+	check func(creds secrets.Store) (signin.Result, error)
+}
+
+// Check checks the source as the test's check does.
 //
 // Parameters:
-//   - t: the test.
+//   - _: the context, which the test's check does not need.
+//   - _: the account, which the test's check does not need.
+//   - _: the stored credential fields, which the test's check does not need.
+//   - creds: the secrets store the check is given.
+//   - _: the HTTP client, which the test's check does not need.
+//
+// Returns:
+//   - signin.Result: what the test's check found.
+//   - error: what the test's check fails with.
+func (k checkedKind) Check(
+	_ context.Context, _ *accounts.Account, _ map[string]secrets.Secret, creds secrets.Store, _ *http.Client,
+) (signin.Result, error) {
+	return k.check(creds)
+}
+
+// answering returns a yt-dlp check that answers its version without running anything.
+//
+// Parameters:
 //   - version: the version it answers.
 //   - err: the failure it answers, or nil.
 //
 // Returns:
-//   - *mocks.MockYtdlp: the yt-dlp.
-func answering(t *testing.T, version string, err error) *mocks.MockYtdlp {
-	t.Helper()
-
-	runner := mocks.NewMockYtdlp(t)
-	runner.EXPECT().Version(mock.Anything).Return(version, err)
-
-	return runner
+//   - func(context.Context) (string, error): the check.
+func answering(version string, err error) func(context.Context) (string, error) {
+	return func(context.Context) (string, error) { return version, err }
 }
 
-// describing returns a source builder whose source describes itself as described, or fails
-// with err, and which checks the secrets store it is given.
+// describing returns base with a check that summarizes the source as summary, or fails with
+// err, and that checks the secrets store it is given.
 //
 // Parameters:
-//   - t: the test.
-//   - described: what Describe returns.
-//   - err: what Describe fails with, or nil.
-//   - check: checks the secrets store the source is built with.
+//   - base: the YouTube kind the sign-ins go through.
+//   - summary: what the check summarizes.
+//   - err: what the check fails with, or nil.
+//   - check: checks the secrets store the check is given.
 //
 // Returns:
-//   - func(context.Context, secrets.Store, *accounts.Account) (YouTube, error): the builder.
-func describing(
-	t *testing.T, described string, err error, check func(creds secrets.Store),
-) func(context.Context, secrets.Store, *accounts.Account) (YouTube, error) {
-	t.Helper()
+//   - accounts.Kind: the kind.
+//
 
-	return func(_ context.Context, creds secrets.Store, _ *accounts.Account) (YouTube, error) {
+func describing(base youtube.Kind, summary string, err error, check func(creds secrets.Store)) accounts.Kind {
+	return checkedKind{Kind: base, check: func(creds secrets.Store) (signin.Result, error) {
 		check(creds)
 
-		src := mocks.NewMockYouTube(t)
-		src.EXPECT().Describe(mock.Anything).Return(described, err)
+		if err != nil {
+			return signin.Result{}, err
+		}
 
-		return src, nil
-	}
+		return signin.Result{Summary: summary}, nil
+	}}
 }
 
-// youTubeOptions returns options whose yt-dlp is runner, whose YouTube sources describe
-// themselves with yt-dlp 2026.08.19, and whose secrets store fails the test that opens it.
+// youTubeOptions returns options whose yt-dlp check is ytdlp, whose YouTube sources check as
+// yt-dlp 2026.08.19, and whose secrets store fails the test that opens it. Without a yt-dlp
+// check, the add and its sign-in find no yt-dlp.
 //
 // Parameters:
 //   - t: the test.
-//   - ytdlp: the yt-dlp found, or nil for none.
+//   - ytdlp: the yt-dlp check, or nil for no yt-dlp.
 //
 // Returns:
 //   - *options: the options.
-func youTubeOptions(t *testing.T, runner Ytdlp) *options {
+func youTubeOptions(t *testing.T, ytdlp func(context.Context) (string, error)) *options {
 	t.Helper()
+
+	found := ytdlp != nil
+	if !found {
+		ytdlp = answering("", youtubekind.ErrNoYtdlp)
+	}
 
 	return &options{
 		Secrets: func(context.Context) (secrets.Store, error) { return nil, errSecretsOpened },
 		Ask:     answers(),
 		HTTP:    nil,
-		Ytdlp: func() (Ytdlp, error) {
-			if runner == nil {
-				return nil, ytdlp.ErrNoYtdlp
-			}
-
-			return runner, nil
-		},
-		YouTube: describing(t, "yt-dlp 2026.08.19", nil, func(creds secrets.Store) {
-			assert.Nil(t, creds, "a source without a Google account gets no secrets store")
-		}),
+		Ytdlp:   ytdlp,
 		Connector: accounts.NewConnector(map[string]accounts.Kind{
-			accounts.KindYouTube: youTubeKind(runner != nil, 0),
+			accounts.KindYouTube: describing(youTubeKind(found, 0), "yt-dlp 2026.08.19", nil,
+				func(creds secrets.Store) {
+					assert.Nil(t, creds, "a source without a Google account gets no secrets store")
+				}),
 		}),
 	}
 }
@@ -230,19 +250,4 @@ func youTubeOptions(t *testing.T, runner Ytdlp) *options {
 //   - sourceflags.AddFlags: the flags.
 func noAccount() sourceflags.AddFlags {
 	return sourceflags.AddFlags{}
-}
-
-// TestFindYtdlpMissing covers looking for yt-dlp on a PATH without it, also when the source
-// test builds a source.
-func TestFindYtdlpMissing(t *testing.T) {
-	t.Setenv("PATH", t.TempDir())
-
-	_, err := findYtdlp()
-	require.ErrorIs(t, err, ytdlp.ErrNoYtdlp)
-
-	acct := accounts.Account{ID: 1, Kind: accounts.KindYouTube, Name: "yt"}
-
-	_, err = connectYouTube(nil, youtube.Endpoints{})(t.Context(), nil, &acct)
-	require.ErrorIs(t, err, ytdlp.ErrNoYtdlp)
-	assert.Contains(t, err.Error(), "install yt-dlp")
 }

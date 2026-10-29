@@ -12,7 +12,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
-	"github.com/nicholas-fedor/gofi/internal/source/plex"
+	plexkind "github.com/nicholas-fedor/gofi/internal/source/kinds/plex"
 	"github.com/nicholas-fedor/gofi/internal/source/plex/plextest"
 )
 
@@ -24,7 +24,7 @@ func TestPlex(t *testing.T) {
 
 	linker, ctx := NewPlex(t), t.Context()
 
-	flow, err := linker.Begin(ctx, accounts.KindPlex, plex.MethodCode, nil)
+	flow, err := linker.Begin(ctx, accounts.KindPlex, plexkind.MethodCode, nil)
 	require.NoError(t, err)
 
 	step, err := flow.Next(ctx)
@@ -47,7 +47,7 @@ func TestPlex(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, accounts.KindPlex, conn.Kind)
 
-	flow, err = linker.BeginAgain(ctx, "plex:4", plex.MethodCode, nil)
+	flow, err = linker.BeginAgain(ctx, "plex:4", plexkind.MethodCode, nil)
 	require.NoError(t, err)
 
 	_, err = linker.SignInAgain(ctx, "plex:4", flow)
@@ -62,7 +62,7 @@ func TestPlex(t *testing.T) {
 	held, stop := context.WithCancel(ctx)
 	stop()
 
-	flow, err = linker.Begin(ctx, accounts.KindPlex, plex.MethodCode, nil)
+	flow, err = linker.Begin(ctx, accounts.KindPlex, plexkind.MethodCode, nil)
 	require.NoError(t, err)
 
 	_, err = flow.Next(held)

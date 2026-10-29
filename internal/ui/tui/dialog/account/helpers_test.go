@@ -11,7 +11,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/source/soundcloud"
+	soundcloudkind "github.com/nicholas-fedor/gofi/internal/source/kinds/soundcloud"
 	"github.com/nicholas-fedor/gofi/internal/source/soundcloud/soundcloudtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	signindialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
@@ -94,7 +94,7 @@ func newSoundCloud(t *testing.T) *designtest.SoundCloud {
 
 // boardSoundCloud returns the boards' SoundCloud source, by key and name.
 func boardSoundCloud() *signindialog.Source {
-	return &signindialog.Source{Key: designtest.SoundCloudKey, Name: soundcloud.Name, URL: "", User: ""}
+	return &signindialog.Source{Key: designtest.SoundCloudKey, Name: soundcloudkind.Name, URL: "", User: ""}
 }
 
 // soundcloudForm returns Add SoundCloud over fake with the fake's app typed in and the focus on

@@ -12,6 +12,8 @@ import (
 	"strings"
 	"testing"
 
+	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -167,7 +169,7 @@ func TestConnect(t *testing.T) {
 
 	src, err := Connect(ctx, nil, &anonymous, runner, http.DefaultClient, Endpoints{})
 	require.NoError(t, err)
-	assert.Equal(t, ModeNone, src.Login().Mode())
+	assert.Equal(t, youtubekind.ModeNone, src.Login().Mode())
 	assert.Equal(t, "youtube:3", src.key)
 
 	cookies := cookieAccount()
@@ -188,7 +190,7 @@ func TestConnect(t *testing.T) {
 	_, err = Connect(ctx, nil, &googled, runner, http.DefaultClient, Endpoints{})
 	require.ErrorIs(t, err, secrets.ErrUnavailable)
 
-	require.NoError(t, creds.Delete(ctx, secrets.Item(googled.ID, FieldRefreshToken)))
+	require.NoError(t, creds.Delete(ctx, secrets.Item(googled.ID, youtubekind.FieldRefreshToken)))
 
 	_, err = Connect(ctx, creds, &googled, runner, http.DefaultClient, Endpoints{})
 	require.ErrorIs(t, err, source.ErrSignIn)
@@ -197,7 +199,7 @@ func TestConnect(t *testing.T) {
 	unknown := accounts.Account{ID: 4, Kind: accounts.KindYouTube, Name: "yt", Extra: map[string]string{"mode": "x"}}
 
 	_, err = Connect(ctx, nil, &unknown, runner, http.DefaultClient, Endpoints{})
-	require.ErrorIs(t, err, ErrBadLogin)
+	require.ErrorIs(t, err, youtubekind.ErrBadLogin)
 
 	assert.Equal(t, "1 playlist", playlistCount(1))
 	require.NoError(t, signedOut(nil))

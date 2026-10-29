@@ -91,3 +91,16 @@ func TestCookiesSummary(t *testing.T) {
 	assert.Equal(t, "cookies from Firefox", Cookies{Browser: "firefox", Profile: ""}.Summary())
 	assert.Equal(t, "cookies from Chrome (Profile 1)", Cookies{Browser: "chrome", Profile: "Profile 1"}.Summary())
 }
+
+// TestClone covers a sign-in keeping its own copy of a browser and profile, and nil
+// staying nil.
+func TestClone(t *testing.T) {
+	t.Parallel()
+
+	original := &Cookies{Browser: "brave", Profile: ""}
+	kept := Clone(original)
+	original.Browser = "zen"
+
+	assert.Equal(t, "brave", kept.Browser)
+	assert.Nil(t, Clone(nil))
+}

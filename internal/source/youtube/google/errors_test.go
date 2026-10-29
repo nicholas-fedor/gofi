@@ -13,6 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/signin"
+	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
 )
 
 // TestOAuthFailure covers how each OAuth error code reads: the ones the sign-in tells apart,
@@ -30,14 +31,14 @@ func TestOAuthFailure(t *testing.T) {
 	}{
 		{name: "pending", body: `{"error":"authorization_pending"}`, want: errPending},
 		{name: "slow down", body: `{"error":"slow_down"}`, want: errSlowDown},
-		{name: "denied", body: `{"error":"access_denied"}`, want: ErrDenied},
-		{name: "expired", body: `{"error":"expired_token"}`, want: ErrCodeExpired},
+		{name: "denied", body: `{"error":"access_denied"}`, want: youtubekind.ErrDenied},
+		{name: "expired", body: `{"error":"expired_token"}`, want: youtubekind.ErrCodeExpired},
 		{
 			name: "client", body: `{"error":"invalid_client","error_description":"Invalid client type."}`,
-			want: ErrInvalidClient,
+			want: youtubekind.ErrInvalidClient,
 		},
 		{name: "grant at refresh", body: `{"error":"invalid_grant"}`, grant: ErrSignedOut, want: ErrSignedOut},
-		{name: "grant at check", body: `{"error":"invalid_grant"}`, grant: ErrCodeExpired, want: ErrCodeExpired},
+		{name: "grant at check", body: `{"error":"invalid_grant"}`, grant: youtubekind.ErrCodeExpired, want: youtubekind.ErrCodeExpired},
 	}
 
 	for _, tc := range cases {
@@ -74,10 +75,10 @@ func TestAPIAnswer(t *testing.T) {
 	}
 
 	assert.Equal(t, errUnauthorized, apiAnswer(http.StatusUnauthorized, nil))
-	assert.Equal(t, ErrAPIDisabled, apiAnswer(http.StatusForbidden, reason("accessNotConfigured")))
-	assert.Equal(t, ErrAPIDisabled, apiAnswer(http.StatusForbidden,
+	assert.Equal(t, youtubekind.ErrAPIDisabled, apiAnswer(http.StatusForbidden, reason("accessNotConfigured")))
+	assert.Equal(t, youtubekind.ErrAPIDisabled, apiAnswer(http.StatusForbidden,
 		[]byte(`{"error":{"code":403,"details":[{"reason":"SERVICE_DISABLED"}]}}`)))
-	assert.Equal(t, ErrQuota, apiAnswer(http.StatusForbidden, reason("dailyLimitExceeded")))
+	assert.Equal(t, youtubekind.ErrQuota, apiAnswer(http.StatusForbidden, reason("dailyLimitExceeded")))
 	assert.Equal(t, ErrSignedOut, apiAnswer(http.StatusForbidden, reason("insufficientPermissions")))
 	assert.Equal(t, ErrNotFound, apiAnswer(http.StatusNotFound, reason("playlistNotFound")))
 
@@ -100,5 +101,5 @@ func TestCut(t *testing.T) {
 func TestCodeExpiredCategory(t *testing.T) {
 	t.Parallel()
 
-	require.ErrorIs(t, ErrCodeExpired, signin.ErrCodeExpired)
+	require.ErrorIs(t, youtubekind.ErrCodeExpired, signin.ErrCodeExpired)
 }

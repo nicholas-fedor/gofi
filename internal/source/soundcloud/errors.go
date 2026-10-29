@@ -11,6 +11,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/source"
+	soundcloudkind "github.com/nicholas-fedor/gofi/internal/source/kinds/soundcloud"
 	"github.com/nicholas-fedor/gofi/internal/source/soundcloud/auth"
 	"github.com/nicholas-fedor/gofi/internal/stream/hls"
 )
@@ -36,9 +37,6 @@ var (
 	// ErrSignedOut is returned when SoundCloud no longer accepts the account's sign-in. It is
 	// wrapped with [source.ErrSignIn], since signing in again fixes it.
 	ErrSignedOut = auth.ErrSignedOut
-	// ErrRateLimited is returned for an answer of HTTP 429: the app has made too many requests
-	// for now, or played its 15,000 streams for the day.
-	ErrRateLimited = auth.ErrRateLimited
 	// ErrPreviewOnly is returned for a track SoundCloud serves to the account as a 30-second
 	// preview alone, which gofi does not play.
 	ErrPreviewOnly = errors.New("preview only: SoundCloud serves this account a 30-second preview of the track alone")
@@ -85,7 +83,7 @@ func (e *APIError) Error() string {
 //
 // Returns:
 //   - error: errUnauthorized for 401, errForbidden for 403, [ErrNotFound] for 404,
-//     [ErrRateLimited] for 429, or an [*APIError].
+//     [soundcloudkind.ErrRateLimited] for 429, or an [*APIError].
 func apiAnswer(status int, body []byte) error {
 	switch status {
 	case http.StatusUnauthorized:
@@ -95,7 +93,7 @@ func apiAnswer(status int, body []byte) error {
 	case http.StatusNotFound:
 		return ErrNotFound
 	case http.StatusTooManyRequests:
-		return ErrRateLimited
+		return soundcloudkind.ErrRateLimited
 	default:
 		var answer apiBody
 

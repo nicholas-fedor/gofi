@@ -135,7 +135,7 @@ func (a *api) cdn(target *url.URL) (*url.URL, error) {
 //
 // Returns:
 //   - error: [ErrForeignLink], [ErrSignedOut] wrapped with [source.ErrSignIn],
-//     [ErrRateLimited], [ErrNotFound], an [*APIError], [ErrBadResponse], or the request failure
+//     [soundcloudkind.ErrRateLimited], [ErrNotFound], an [*APIError], [ErrBadResponse], or the request failure
 //     with its URL redacted.
 func (a *api) get(ctx context.Context, target *url.URL, into any) error {
 	if !a.onAPI(target) {

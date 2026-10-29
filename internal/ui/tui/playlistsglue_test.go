@@ -7,6 +7,8 @@ import (
 	"context"
 	"testing"
 
+	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
+
 	tea "charm.land/bubbletea/v2"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
@@ -14,7 +16,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/source/youtube"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
@@ -82,7 +83,7 @@ func TestPlaylistsMenus(t *testing.T) {
 	menus := playlistsMenus(&vw, layout.FullMinWidth-layout.SidebarWidth, pal)
 
 	require.Len(t, menus, 5)
-	assert.Equal(t, youtube.Name+" ▾", menus[1].Text)
+	assert.Equal(t, youtubekind.Name+" ▾", menus[1].Text)
 	assert.Equal(t, "Recently added ▾", menus[4].Text)
 }
 

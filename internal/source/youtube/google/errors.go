@@ -10,7 +10,7 @@ import (
 	"net/http"
 	"slices"
 
-	"github.com/nicholas-fedor/gofi/internal/signin"
+	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
 )
 
 // OAuthError is an answer of Google's OAuth endpoints that gofi has no sentinel for, such as
@@ -65,27 +65,10 @@ const (
 )
 
 var (
-	// ErrInvalidClient is returned when Google does not accept the OAuth client: a mistyped
-	// client ID or secret, or a client of another type, such as Desktop app, which the device
-	// flow refuses.
-	ErrInvalidClient = errors.New(
-		"the OAuth client was refused: check the client ID and secret, and that the client's type is " +
-			"TVs and Limited Input devices",
-	)
-	// ErrDenied is returned when the user refused the sign-in in the Google account.
-	ErrDenied = errors.New("the sign-in was refused in the Google account")
-	// ErrCodeExpired is returned when the device code expired, or was used, before the user
-	// approved it. It matches [signin.ErrCodeExpired].
-	ErrCodeExpired = signin.Failure("the Google code expired", signin.ErrCodeExpired)
 	// ErrSignedOut is returned when Google no longer accepts the account's sign-in, such as a
 	// refresh token the user revoked, one unused for six months, or one of a client in the
 	// Testing state, which lasts seven days. Signing in again fixes it.
 	ErrSignedOut = errors.New("the Google account needs signing in again")
-	// ErrAPIDisabled is returned when the YouTube Data API v3 is not enabled in the project of
-	// the OAuth client.
-	ErrAPIDisabled = errors.New("the YouTube Data API v3 is not enabled in the Google Cloud project")
-	// ErrQuota is returned when the project used up its YouTube Data API quota for the day.
-	ErrQuota = errors.New("the Google Cloud project used up its YouTube Data API quota for today")
 	// ErrNotFound is returned for a playlist the YouTube Data API does not have.
 	ErrNotFound = errors.New("not found in the YouTube Data API")
 	// ErrBadResponse is returned for an answer gofi cannot read.
@@ -161,12 +144,12 @@ func oauthAnswer(status int, body []byte) *OAuthError {
 //
 // Parameters:
 //   - err: the failure of a call to an OAuth endpoint.
-//   - grant: the error invalid_grant becomes: [ErrCodeExpired] for a device code, and
+//   - grant: the error invalid_grant becomes: [youtubekind.ErrCodeExpired] for a device code, and
 //     [ErrSignedOut] for a refresh token.
 //
 // Returns:
-//   - error: errPending, errSlowDown, [ErrDenied], [ErrCodeExpired], [ErrInvalidClient], grant,
-//     or err as it is.
+//   - error: errPending, errSlowDown, [youtubekind.ErrDenied], [youtubekind.ErrCodeExpired],
+//     [youtubekind.ErrInvalidClient], grant, or err as it is.
 func oauthFailure(err, grant error) error {
 	answer, ok := errors.AsType[*OAuthError](err)
 	if !ok {
@@ -179,11 +162,11 @@ func oauthFailure(err, grant error) error {
 	case codeSlowDown:
 		return errSlowDown
 	case codeDenied:
-		return ErrDenied
+		return youtubekind.ErrDenied
 	case codeExpired:
-		return ErrCodeExpired
+		return youtubekind.ErrCodeExpired
 	case codeInvalidClient:
-		return ErrInvalidClient
+		return youtubekind.ErrInvalidClient
 	case codeInvalidGrant:
 		return grant
 	default:
@@ -199,7 +182,7 @@ func oauthFailure(err, grant error) error {
 //
 // Returns:
 //   - error: errUnauthorized for 401, [ErrSignedOut] for a token without the scope,
-//     [ErrAPIDisabled], [ErrQuota], [ErrNotFound] for 404, or a [*APIError].
+//     [youtubekind.ErrAPIDisabled], [youtubekind.ErrQuota], [ErrNotFound] for 404, or a [*APIError].
 func apiAnswer(status int, body []byte) error {
 	var answer apiBody
 
@@ -224,9 +207,9 @@ func apiAnswer(status int, body []byte) error {
 	case status == http.StatusUnauthorized:
 		return errUnauthorized
 	case has(disabledReasons):
-		return ErrAPIDisabled
+		return youtubekind.ErrAPIDisabled
 	case has(quotaReasons):
-		return ErrQuota
+		return youtubekind.ErrQuota
 	case slices.Contains(reasons, "insufficientPermissions"):
 		return ErrSignedOut
 	case status == http.StatusNotFound:

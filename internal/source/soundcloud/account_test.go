@@ -12,6 +12,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
 	"github.com/nicholas-fedor/gofi/internal/source"
+	soundcloudkind "github.com/nicholas-fedor/gofi/internal/source/kinds/soundcloud"
 	"github.com/nicholas-fedor/gofi/internal/source/soundcloud/soundcloudtest"
 )
 
@@ -44,10 +45,10 @@ func TestRedirectOf(t *testing.T) {
 	t.Parallel()
 
 	acct := testAccount()
-	acct.Extra[ExtraRedirect] = "http://127.0.0.1:9000/callback"
+	acct.Extra[soundcloudkind.ExtraRedirect] = "http://127.0.0.1:9000/callback"
 	assert.Equal(t, "http://127.0.0.1:9000/callback", redirectOf(&acct))
 
 	acct.Extra = nil
-	assert.Equal(t, RedirectURI, redirectOf(&acct))
-	assert.Equal(t, "http://127.0.0.1:8765/callback", RedirectURI)
+	assert.Equal(t, soundcloudkind.RedirectURI, redirectOf(&acct))
+	assert.Equal(t, "http://127.0.0.1:8765/callback", soundcloudkind.RedirectURI)
 }

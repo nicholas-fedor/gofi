@@ -14,13 +14,14 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
+	soundcloudkind "github.com/nicholas-fedor/gofi/internal/source/kinds/soundcloud"
 	"github.com/nicholas-fedor/gofi/internal/source/soundcloud/soundcloudtest"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
 // testAccount is the account the tests' sources belong to.
 func testAccount() accounts.Account {
-	acct := newAccount(Name, soundcloudtest.DefaultUser, RedirectURI)
+	acct := newAccount(soundcloudkind.Name, soundcloudtest.DefaultUser, soundcloudkind.RedirectURI)
 	acct.ID = 7
 
 	return acct
@@ -42,8 +43,8 @@ func signedIn(t *testing.T, fake *soundcloudtest.Fake) *secretstest.Memory {
 	acct := testAccount()
 
 	for field, value := range map[string]string{
-		FieldClientID: soundcloudtest.ClientID, FieldClientSecret: soundcloudtest.ClientSecret,
-		FieldRefreshToken: fake.Issue(),
+		soundcloudkind.FieldClientID: soundcloudtest.ClientID, soundcloudkind.FieldClientSecret: soundcloudtest.ClientSecret,
+		soundcloudkind.FieldRefreshToken: fake.Issue(),
 	} {
 		require.NoError(t, creds.Set(t.Context(), secrets.Item(acct.ID, field), secrets.New(value)))
 	}
@@ -85,7 +86,7 @@ func storedRefresh(t *testing.T, creds secrets.Store) string {
 
 	acct := testAccount()
 
-	value, err := creds.Get(t.Context(), secrets.Item(acct.ID, FieldRefreshToken))
+	value, err := creds.Get(t.Context(), secrets.Item(acct.ID, soundcloudkind.FieldRefreshToken))
 	require.NoError(t, err)
 
 	return value.Reveal()
@@ -137,7 +138,7 @@ func assertNoSecrets(t *testing.T, text string) {
 //   - accounts.Account: the account, for [accounts.Add] to fill in.
 func newAccount(name, user, redirect string) accounts.Account {
 	return accounts.Account{
-		Added: time.Time{}, Kind: accounts.KindSoundCloud, Name: name, URL: Home, User: user, Server: "",
-		Extra: map[string]string{ExtraRedirect: redirect}, Fields: nil, ID: 0, InSearch: true,
+		Added: time.Time{}, Kind: accounts.KindSoundCloud, Name: name, URL: soundcloudkind.Home, User: user, Server: "",
+		Extra: map[string]string{soundcloudkind.ExtraRedirect: redirect}, Fields: nil, ID: 0, InSearch: true,
 	}
 }

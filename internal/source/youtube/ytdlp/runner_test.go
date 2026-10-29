@@ -10,6 +10,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
 )
 
 // TestFindRunnerMissing covers looking for yt-dlp on a PATH without it.
@@ -17,7 +19,15 @@ func TestFindRunnerMissing(t *testing.T) {
 	t.Setenv("PATH", t.TempDir())
 
 	_, err := FindRunner()
-	require.ErrorIs(t, err, ErrNoYtdlp)
+	require.ErrorIs(t, err, youtubekind.ErrNoYtdlp)
+}
+
+// TestInstalledVersionMissing covers asking for the version of yt-dlp on a PATH without it.
+func TestInstalledVersionMissing(t *testing.T) {
+	t.Setenv("PATH", t.TempDir())
+
+	_, err := InstalledVersion(t.Context())
+	require.ErrorIs(t, err, youtubekind.ErrNoYtdlp)
 }
 
 // TestRunError covers how a failed run reads, with and without a message from yt-dlp.

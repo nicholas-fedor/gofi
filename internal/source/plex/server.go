@@ -16,6 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
+	plexkind "github.com/nicholas-fedor/gofi/internal/source/kinds/plex"
 )
 
 // server is a Plex Media Server. When the server refuses its token, it asks plex.tv for the
@@ -80,10 +81,6 @@ const (
 	listTimeout = 2 * time.Minute
 )
 
-// ErrSignedOut is returned when plex.tv no longer accepts gofi's sign-in, such as after the
-// user removed gofi from the account's authorized devices. It matches [source.ErrSignIn].
-var ErrSignedOut = fmt.Errorf("%w: signed out of plex.tv", source.ErrSignIn)
-
 var (
 	_ source.Server          = (*server)(nil)
 	_ Connector              = (*server)(nil)
@@ -138,7 +135,7 @@ func newServer(
 //
 // Returns:
 //   - *MediaServer: the server.
-//   - error: [ErrSignedOut] once gofi's sign-in was revoked, the context's end while waiting for
+//   - error: [plexkind.ErrSignedOut] once gofi's sign-in was revoked, the context's end while waiting for
 //     another call's renewal, or the trade failure other than an expired stored token, which
 //     Refresh handles.
 func (s *server) Current(ctx context.Context) (*MediaServer, error) {
@@ -149,7 +146,7 @@ func (s *server) Current(ctx context.Context) (*MediaServer, error) {
 
 	defer s.unlock()
 
-	if errors.Is(s.failure, ErrSignedOut) {
+	if errors.Is(s.failure, plexkind.ErrSignedOut) {
 		return nil, s.failure
 	}
 
@@ -208,7 +205,7 @@ func (s *server) Describe(ctx context.Context) (string, error) {
 //
 // Returns:
 //   - *MediaServer: the server with a working token.
-//   - error: [ErrSignedOut] when gofi's sign-in was revoked, the last failure again during the
+//   - error: [plexkind.ErrSignedOut] when gofi's sign-in was revoked, the last failure again during the
 //     cooldown, the context's end while waiting for another call's renewal, or the failure.
 func (s *server) Refresh(ctx context.Context) (*MediaServer, error) {
 	err := s.lock(ctx)

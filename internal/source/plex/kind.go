@@ -15,6 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
+	plexkind "github.com/nicholas-fedor/gofi/internal/source/kinds/plex"
 )
 
 // Kind signs in to Plex servers through plex.tv for the accounts manager and the source commands.
@@ -60,19 +61,6 @@ type linkFlow struct {
 // linkStage is where a plex.tv sign-in stands.
 type linkStage int
 
-// The sign-in methods of a Plex server, the field that names its server, and the name of one.
-const (
-	// MethodCode signs in with a short code the user enters at [LinkPage].
-	MethodCode = "code"
-	// MethodLink signs in with a link the user opens to approve gofi.
-	MethodLink = "link"
-	// FieldServer is the name of the server to add, given as text, or "" to offer the account's.
-	FieldServer = "server"
-	// Name names Plex servers: on the first run's button and in the add source menu, and as the
-	// name of a server added.
-	Name = "Plex"
-)
-
 // The stages of a plex.tv sign-in.
 const (
 	// stageStart starts the sign-in.
@@ -101,8 +89,8 @@ var (
 //
 // Parameters:
 //   - _: unused, since nothing is sent before the first step.
-//   - method: [MethodCode] or [MethodLink].
-//   - in: the name of the server to add under [FieldServer], or none.
+//   - method: [plexkind.MethodCode] or [plexkind.MethodLink].
+//   - in: the name of the server to add under [plexkind.FieldServer], or none.
 //   - existing: the source signed in to again, or nil for a new one.
 //   - _: the secrets store, which the sign-in does not read.
 //   - client: sends the calls.
@@ -122,9 +110,9 @@ func (k Kind) Begin(
 	)
 
 	switch method {
-	case MethodCode:
-		start, page = StartLink, func(*Link) string { return LinkPage }
-	case MethodLink:
+	case plexkind.MethodCode:
+		start, page = StartLink, func(*Link) string { return plexkind.LinkPage }
+	case plexkind.MethodLink:
 		start, page = StartAuth, (*Link).AuthURL
 	default:
 		return nil, fmt.Errorf("%w: %q", signin.ErrUnknownMethod, method)
@@ -142,7 +130,7 @@ func (k Kind) Begin(
 
 	return &linkFlow{
 		client: client, start: start, page: page, link: nil, chosen: nil, tv: k.TV, clientID: clientID,
-		server: in.Text[FieldServer], machine: machine, choices: nil, poll: k.Poll, stage: stageStart,
+		server: in.Text[plexkind.FieldServer], machine: machine, choices: nil, poll: k.Poll, stage: stageStart,
 	}, nil
 }
 
@@ -159,7 +147,7 @@ func (k Kind) Begin(
 // Returns:
 //   - signin.Result: the account's tokens and details.
 //   - error: [accounts.ErrMissingDetails], a bad address, or the call failure, such as
-//     [ErrSignedOut].
+//     [plexkind.ErrSignedOut].
 func (Kind) Check(
 	ctx context.Context, acct *accounts.Account, stored map[string]secrets.Secret, creds secrets.Store,
 	client *http.Client,
@@ -175,8 +163,8 @@ func (Kind) Check(
 	}
 
 	return signin.Result{
-		Secrets: stored, Extra: acct.Extra, Name: Name, URL: acct.URL, User: acct.User,
-		Software: accounts.KindPlex, Summary: Name, Albums: signin.UnknownCount,
+		Secrets: stored, Extra: acct.Extra, Name: plexkind.Name, URL: acct.URL, User: acct.User,
+		Software: accounts.KindPlex, Summary: plexkind.Name, Albums: signin.UnknownCount,
 	}, nil
 }
 
@@ -218,11 +206,11 @@ func (Kind) Keeps(string) bool {
 //     to add, which the account offers when it is left out.
 func (Kind) Methods() []signin.Method {
 	return []signin.Method{
-		{Name: MethodCode, Label: "Code", Fields: []signin.Field{
-			{Name: FieldServer, Label: "Server", Secret: false, Optional: true},
+		{Name: plexkind.MethodCode, Label: "Code", Fields: []signin.Field{
+			{Name: plexkind.FieldServer, Label: "Server", Secret: false, Optional: true},
 		}},
-		{Name: MethodLink, Label: "Link", Fields: []signin.Field{
-			{Name: FieldServer, Label: "Server", Secret: false, Optional: true},
+		{Name: plexkind.MethodLink, Label: "Link", Fields: []signin.Field{
+			{Name: plexkind.FieldServer, Label: "Server", Secret: false, Optional: true},
 		}},
 	}
 }
@@ -382,7 +370,7 @@ func (f *linkFlow) reach(ctx context.Context) (signin.Step, error) {
 	f.link.Forget()
 
 	return signin.Done{Result: signin.Result{
-		Secrets: fields, Extra: acct.Extra, Name: Name, URL: acct.URL, User: acct.User,
+		Secrets: fields, Extra: acct.Extra, Name: plexkind.Name, URL: acct.URL, User: acct.User,
 		Software: accounts.KindPlex, Summary: "Plex server " + f.chosen.Name, Albums: signin.UnknownCount,
 	}}, nil
 }

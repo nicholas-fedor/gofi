@@ -7,6 +7,8 @@ import (
 	"context"
 	"testing"
 
+	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -14,7 +16,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
-	"github.com/nicholas-fedor/gofi/internal/source/youtube"
 )
 
 // googleInputs returns the inputs of a Google sign-in with a client the fake records and
@@ -26,8 +27,8 @@ import (
 // Returns:
 //   - *signin.Inputs: the inputs.
 func googleInputs(browser string) *signin.Inputs {
-	return &signin.Inputs{Text: map[string]string{youtube.FieldBrowser: browser}, Secrets: map[string]secrets.Secret{
-		youtube.FieldClientID: secrets.New("id"), youtube.FieldClientSecret: secrets.New("secret"),
+	return &signin.Inputs{Text: map[string]string{youtubekind.FieldBrowser: browser}, Secrets: map[string]secrets.Secret{
+		youtubekind.FieldClientID: secrets.New("id"), youtubekind.FieldClientSecret: secrets.New("secret"),
 	}}
 }
 
@@ -65,7 +66,7 @@ func TestYouTube(t *testing.T) {
 	ctx := t.Context()
 	adder := NewYouTube(t, &source.Connection{Name: "source"})
 	kind := accounts.KindYouTube
-	none := &signin.Inputs{Text: map[string]string{youtube.FieldBrowser: ""}, Secrets: nil}
+	none := &signin.Inputs{Text: map[string]string{youtubekind.FieldBrowser: ""}, Secrets: nil}
 
 	assert.Equal(t, BoardYtdlpVersion, adder.Probe(ctx).Ytdlp.Version)
 
@@ -73,38 +74,38 @@ func TestYouTube(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, BoardBrowsers(), found)
 
-	flow, err := adder.Begin(ctx, kind, youtube.MethodNone, none)
+	flow, err := adder.Begin(ctx, kind, youtubekind.MethodNone, none)
 	require.NoError(t, err)
 
 	src, _, err := adder.Add(ctx, kind, flow)
 	require.NoError(t, err)
 	assert.Equal(t, "source", src.Name)
 
-	flow, err = adder.Begin(ctx, kind, youtube.MethodCookies, &signin.Inputs{
-		Text: map[string]string{youtube.FieldBrowser: "brave"}, Secrets: nil,
+	flow, err = adder.Begin(ctx, kind, youtubekind.MethodCookies, &signin.Inputs{
+		Text: map[string]string{youtubekind.FieldBrowser: "brave"}, Secrets: nil,
 	})
 	require.NoError(t, err)
 
 	_, _, err = adder.Add(ctx, kind, flow)
 	require.NoError(t, err)
 
-	flow, err = adder.Begin(ctx, kind, youtube.MethodGoogle, googleInputs("zen"))
+	flow, err = adder.Begin(ctx, kind, youtubekind.MethodGoogle, googleInputs("zen"))
 
 	_, signed, err := adder.Add(ctx, kind, started(t, flow, err))
 	require.NoError(t, err)
 	assert.Equal(t, "nick", signed.User)
 
-	flow, err = adder.BeginAgain(ctx, "youtube:5", youtube.MethodGoogle, &signin.Inputs{Text: nil, Secrets: nil})
+	flow, err = adder.BeginAgain(ctx, "youtube:5", youtubekind.MethodGoogle, &signin.Inputs{Text: nil, Secrets: nil})
 
 	_, err = adder.SignInAgain(ctx, "youtube:5", started(t, flow, err))
 	require.NoError(t, err)
 
-	_, err = adder.Edit(ctx, "youtube:5", "Mine", youtube.MethodNone, &signin.Inputs{
-		Text: map[string]string{youtube.FieldGoogle: youtube.GoogleOn}, Secrets: nil,
+	_, err = adder.Edit(ctx, "youtube:5", "Mine", youtubekind.MethodNone, &signin.Inputs{
+		Text: map[string]string{youtubekind.FieldGoogle: youtubekind.GoogleOn}, Secrets: nil,
 	})
 	require.NoError(t, err)
 
-	id, err := adder.Kept(ctx, "youtube:5", youtube.FieldClientID)
+	id, err := adder.Kept(ctx, "youtube:5", youtubekind.FieldClientID)
 	require.NoError(t, err)
 	assert.Equal(t, BoardClientID, id.Reveal())
 
@@ -113,17 +114,17 @@ func TestYouTube(t *testing.T) {
 	held, stop := context.WithCancel(ctx)
 	stop()
 
-	flow, err = adder.BeginAgain(ctx, "youtube:5", youtube.MethodGoogle, googleInputs(""))
+	flow, err = adder.BeginAgain(ctx, "youtube:5", youtubekind.MethodGoogle, googleInputs(""))
 
 	_, err = adder.EditSignIn(held, "youtube:5", "Mine", started(t, flow, err))
 	require.ErrorIs(t, err, context.Canceled)
 
 	adder.Err, adder.StartErr = errTest, errTest
 
-	_, err = adder.Kept(ctx, "youtube:5", youtube.FieldClientID)
+	_, err = adder.Kept(ctx, "youtube:5", youtubekind.FieldClientID)
 	require.ErrorIs(t, err, errTest)
 
-	_, err = adder.Begin(ctx, kind, youtube.MethodGoogle, googleInputs(""))
+	_, err = adder.Begin(ctx, kind, youtubekind.MethodGoogle, googleInputs(""))
 	require.ErrorIs(t, err, errTest)
 
 	assert.Equal(t, "probe\nanonymous\ncookies brave\nstart id secret\ngoogle zen\nagain youtube:5\nrelink youtube:5\n"+

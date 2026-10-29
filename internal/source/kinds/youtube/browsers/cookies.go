@@ -86,6 +86,23 @@ func ParseCookies(spec string) (Cookies, error) {
 	return NewCookies(browser, profile)
 }
 
+// Clone copies a browser and profile, so a sign-in keeps its own.
+//
+// Parameters:
+//   - cookies: the browser and profile, or nil.
+//
+// Returns:
+//   - *Cookies: a copy, or nil for nil.
+func Clone(cookies *Cookies) *Cookies {
+	if cookies == nil {
+		return nil
+	}
+
+	kept := *cookies
+
+	return &kept
+}
+
 // Spec writes the browser and profile as yt-dlp's option reads them.
 //
 // Returns:

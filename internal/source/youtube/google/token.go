@@ -50,7 +50,7 @@ var _ oauth.Refresher = (*Client)(nil)
 //
 // Returns:
 //   - oauth.Token: the new access token, with refresh, or the refresh token Google replaced it with.
-//   - error: [ErrSignedOut] for a refresh token Google no longer accepts, [ErrInvalidClient],
+//   - error: [ErrSignedOut] for a refresh token Google no longer accepts, [youtubekind.ErrInvalidClient],
 //     or the call failure.
 func (c *Client) Refresh(ctx context.Context, refresh secrets.Secret) (oauth.Token, error) {
 	form := url.Values{

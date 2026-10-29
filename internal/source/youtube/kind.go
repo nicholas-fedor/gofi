@@ -5,16 +5,19 @@ package youtube
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/http"
 	"time"
+
+	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
 
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
-	"github.com/nicholas-fedor/gofi/internal/source/youtube/browsers"
+	"github.com/nicholas-fedor/gofi/internal/source/kinds/youtube/browsers"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp"
 )
 
@@ -31,33 +34,12 @@ type Kind struct {
 	Poll time.Duration
 }
 
-// The sign-in methods of a YouTube source, the edit's fields, and its name.
-const (
-	// Name is what gofi calls a YouTube source named after its kind, and the name a YouTube
-	// source added gets.
-	Name = "YouTube"
-	// MethodNone reaches YouTube as an anonymous viewer.
-	MethodNone = "none"
-	// MethodCookies reaches YouTube through the session of the browser [FieldBrowser] names.
-	MethodCookies = "cookies"
-	// MethodGoogle signs in to a Google account through the device flow, with the OAuth client
-	// [FieldClientID] and [FieldClientSecret] give, or the one a source signed in to again keeps.
-	MethodGoogle = "google"
-	// FieldBrowser is the browser yt-dlp reads cookies from, or "" for none. An edit or a
-	// sign-in again that leaves it out keeps the source's cookies.
-	FieldBrowser = "browser"
-	// FieldProfile is the browser's profile, or "" for its default one.
-	FieldProfile = "profile"
-	// FieldGoogle is on to use the Google account a source keeps, or off to keep it unused. An
-	// edit that leaves it out keeps the source's choice.
-	FieldGoogle = "use-google"
-	// GoogleOn turns the Google account on, as [FieldGoogle]'s value.
-	GoogleOn = "on"
-	// GoogleOff keeps the Google account unused, as [FieldGoogle]'s value.
-	GoogleOff = "off"
-	// host is what the sidebar names a YouTube source's host.
-	host = "youtube.com"
-)
+// host is what the sidebar names a YouTube source's host.
+const host = "youtube.com"
+
+// ErrGoogleLink is returned by [Kind.Revise] for an edit that turns on a Google account the source
+// keeps no credentials for, which signs in through the device flow.
+var ErrGoogleLink = errors.New("a Google account signs in through the device flow")
 
 var (
 	// YouTube sources are a kind of source the accounts manager adds.
@@ -72,7 +54,7 @@ var (
 //
 // Parameters:
 //   - _: unused, since nothing is sent before the first step.
-//   - method: [MethodNone], [MethodCookies] or [MethodGoogle].
+//   - method: [youtubekind.MethodNone], [youtubekind.MethodCookies] or [youtubekind.MethodGoogle].
 //   - in: the browser and profile, and for a Google account the OAuth client, or none for a
 //     source that keeps one.
 //   - existing: the source signed in to again, or nil for a new one.
@@ -95,16 +77,16 @@ func (k Kind) Begin(
 	}
 
 	switch method {
-	case MethodNone:
-		return k.found(&Login{Cookies: nil, Channel: "", Google: false}), nil
-	case MethodCookies:
+	case youtubekind.MethodNone:
+		return k.found(&youtubekind.Login{Cookies: nil, Channel: "", Google: false}), nil
+	case youtubekind.MethodCookies:
 		if cookies == nil {
 			return nil, fmt.Errorf("%w: no browser", browsers.ErrUnknown)
 		}
 
-		return k.found(&Login{Cookies: cookies, Channel: "", Google: false}), nil
-	case MethodGoogle:
-		id, secret := in.Secrets[FieldClientID], in.Secrets[FieldClientSecret]
+		return k.found(&youtubekind.Login{Cookies: cookies, Channel: "", Google: false}), nil
+	case youtubekind.MethodGoogle:
+		id, secret := in.Secrets[youtubekind.FieldClientID], in.Secrets[youtubekind.FieldClientSecret]
 		start := func(ctx context.Context) (*googleLink, error) {
 			return startGoogle(ctx, client, k.Ends.Google, id, secret)
 		}
@@ -134,7 +116,7 @@ func (k Kind) Begin(
 // Returns:
 //   - signin.Result: the summary, such as yt-dlp 2026.08.19, cookies from Firefox, 14
 //     playlists.
-//   - error: [ytdlp.ErrNoYtdlp], or the check's failure, which matches [source.ErrSignIn] when
+//   - error: [youtubekind.ErrNoYtdlp], or the check's failure, which matches [source.ErrSignIn] when
 //     signing in again fixes it.
 func (k Kind) Check(
 	ctx context.Context, acct *accounts.Account, _ map[string]secrets.Secret, creds secrets.Store,
@@ -156,7 +138,7 @@ func (k Kind) Check(
 	}
 
 	return signin.Result{
-		Secrets: nil, Extra: acct.Extra, Name: Name, URL: acct.URL, User: acct.User, Software: "",
+		Secrets: nil, Extra: acct.Extra, Name: youtubekind.Name, URL: acct.URL, User: acct.User, Software: "",
 		Summary: summary, Albums: signin.UnknownCount,
 	}, nil
 }
@@ -223,7 +205,7 @@ func (k Kind) Connect(
 // Returns:
 //   - bool: whether the method keeps credentials.
 func (Kind) Keeps(method string) bool {
-	return method == MethodGoogle
+	return method == youtubekind.MethodGoogle
 }
 
 // Methods returns the kind's sign-in methods, each with the fields Begin reads for it.
@@ -233,23 +215,23 @@ func (Kind) Keeps(method string) bool {
 //     read a browser's cookies too.
 func (Kind) Methods() []signin.Method {
 	return []signin.Method{
-		{Name: MethodNone, Label: "No account", Fields: []signin.Field{}},
-		{Name: MethodCookies, Label: "Browser cookies", Fields: []signin.Field{
-			{Name: FieldBrowser, Label: "Browser", Secret: false, Optional: false},
-			{Name: FieldProfile, Label: "Profile", Secret: false, Optional: true},
+		{Name: youtubekind.MethodNone, Label: "No account", Fields: []signin.Field{}},
+		{Name: youtubekind.MethodCookies, Label: "Browser cookies", Fields: []signin.Field{
+			{Name: youtubekind.FieldBrowser, Label: "Browser", Secret: false, Optional: false},
+			{Name: youtubekind.FieldProfile, Label: "Profile", Secret: false, Optional: true},
 		}},
-		{Name: MethodGoogle, Label: "Google account", Fields: []signin.Field{
-			{Name: FieldBrowser, Label: "Browser", Secret: false, Optional: true},
-			{Name: FieldProfile, Label: "Profile", Secret: false, Optional: true},
-			{Name: FieldClientID, Label: "Client ID", Secret: true, Optional: false},
-			{Name: FieldClientSecret, Label: "Client secret", Secret: true, Optional: false},
+		{Name: youtubekind.MethodGoogle, Label: "Google account", Fields: []signin.Field{
+			{Name: youtubekind.FieldBrowser, Label: "Browser", Secret: false, Optional: true},
+			{Name: youtubekind.FieldProfile, Label: "Profile", Secret: false, Optional: true},
+			{Name: youtubekind.FieldClientID, Label: "Client ID", Secret: true, Optional: false},
+			{Name: youtubekind.FieldClientSecret, Label: "Client secret", Secret: true, Optional: false},
 		}},
 	}
 }
 
 // Revise returns the account as an edit that adds no new Google sign-in leaves it: reading the
-// cookies of the browser [FieldBrowser] names, or none, and using the Google account it keeps or
-// not, as [FieldGoogle] says. A field the edit leaves out keeps the account's choice, and an
+// cookies of the browser [youtubekind.FieldBrowser] names, or none, and using the Google account it keeps or
+// not, as [youtubekind.FieldGoogle] says. A field the edit leaves out keeps the account's choice, and an
 // account that records a sign-in gofi cannot read starts again from no account. Turning Google
 // off keeps its client and refresh token, unused, and the channel name.
 //
@@ -262,9 +244,9 @@ func (Kind) Methods() []signin.Method {
 //   - error: [ErrGoogleLink] to turn on a Google account the source keeps no sign-in for, or
 //     [browsers.ErrUnknown] or [browsers.ErrBadProfile] for cookies gofi cannot read.
 func (Kind) Revise(acct *accounts.Account, in *signin.Inputs) (accounts.Account, error) {
-	was, err := LoginOf(acct)
+	was, err := youtubekind.LoginOf(acct)
 	if err != nil {
-		was = Login{Cookies: nil, Channel: "", Google: false}
+		was = youtubekind.Login{Cookies: nil, Channel: "", Google: false}
 	}
 
 	cookies, err := cookiesOf(acct, in)
@@ -272,18 +254,18 @@ func (Kind) Revise(acct *accounts.Account, in *signin.Inputs) (accounts.Account,
 		return accounts.Account{}, err
 	}
 
-	login := Login{Cookies: cookies, Channel: acct.User, Google: was.Google}
-	if google, ok := in.Text[FieldGoogle]; ok {
-		login.Google = google == GoogleOn
+	login := youtubekind.Login{Cookies: cookies, Channel: acct.User, Google: was.Google}
+	if google, ok := in.Text[youtubekind.FieldGoogle]; ok {
+		login.Google = google == youtubekind.GoogleOn
 	}
 
-	if login.Google && !KeepsGoogle(acct) {
+	if login.Google && !youtubekind.KeepsGoogle(acct) {
 		return accounts.Account{}, ErrGoogleLink
 	}
 
 	edited := *acct
 
-	edited.Extra = login.extra()
+	edited.Extra = login.Extra()
 
 	return edited, nil
 }
@@ -297,7 +279,7 @@ func (Kind) Revise(acct *accounts.Account, in *signin.Inputs) (accounts.Account,
 //   - signin.Flow: the sign-in.
 //
 //nolint:ireturn // A kind hands out the flow of its sign-in.
-func (k Kind) found(login *Login) signin.Flow {
+func (k Kind) found(login *youtubekind.Login) signin.Flow {
 	return signin.Once(func(context.Context) (signin.Result, error) {
 		_, err := k.Find()
 		if err != nil {
@@ -306,23 +288,6 @@ func (k Kind) found(login *Login) signin.Flow {
 
 		return result(login, nil), nil
 	})
-}
-
-// CookiesInputs returns the inputs of a sign-in or an edit that reads cookies from the browser
-// and profile cookies names, or reads none, with no credentials yet.
-//
-// Parameters:
-//   - cookies: the browser and profile, or nil for none.
-//
-// Returns:
-//   - *signin.Inputs: the inputs, whose Secrets take a Google account's client.
-func CookiesInputs(cookies *browsers.Cookies) *signin.Inputs {
-	text := map[string]string{FieldBrowser: ""}
-	if cookies != nil {
-		text[FieldBrowser], text[FieldProfile] = cookies.Browser, cookies.Profile
-	}
-
-	return &signin.Inputs{Text: text, Secrets: map[string]secrets.Secret{}}
 }
 
 // cookiesOf returns the browser and profile a sign-in or an edit reads cookies from: the ones in
@@ -336,7 +301,7 @@ func CookiesInputs(cookies *browsers.Cookies) *signin.Inputs {
 //   - *browsers.Cookies: the browser and profile, or nil for none.
 //   - error: [browsers.ErrUnknown] or [browsers.ErrBadProfile].
 func cookiesOf(existing *accounts.Account, in *signin.Inputs) (*browsers.Cookies, error) {
-	browser, given := in.Text[FieldBrowser]
+	browser, given := in.Text[youtubekind.FieldBrowser]
 	if !given {
 		return keptCookies(existing), nil
 	}
@@ -345,7 +310,7 @@ func cookiesOf(existing *accounts.Account, in *signin.Inputs) (*browsers.Cookies
 		return nil, nil //nolint:nilnil // A sign-in or an edit without cookies is no failure.
 	}
 
-	cookies, err := browsers.NewCookies(browser, in.Text[FieldProfile])
+	cookies, err := browsers.NewCookies(browser, in.Text[youtubekind.FieldProfile])
 	if err != nil {
 		return nil, err //nolint:wrapcheck // The browsers error is the message the commands and the TUI show.
 	}
@@ -366,12 +331,12 @@ func keptCookies(acct *accounts.Account) *browsers.Cookies {
 		return nil
 	}
 
-	login, err := LoginOf(acct)
+	login, err := youtubekind.LoginOf(acct)
 	if err != nil {
 		return nil
 	}
 
-	return cloneCookies(login.Cookies)
+	return browsers.Clone(login.Cookies)
 }
 
 // result returns what a sign-in found: the login's details, the credentials, a name after
@@ -383,9 +348,9 @@ func keptCookies(acct *accounts.Account) *browsers.Cookies {
 //
 // Returns:
 //   - signin.Result: the result.
-func result(login *Login, fields map[string]secrets.Secret) signin.Result {
+func result(login *youtubekind.Login, fields map[string]secrets.Secret) signin.Result {
 	return signin.Result{
-		Secrets: fields, Extra: login.extra(), Name: Name, URL: Home, User: login.Channel, Software: "",
+		Secrets: fields, Extra: login.Extra(), Name: youtubekind.Name, URL: Home, User: login.Channel, Software: "",
 		Summary: login.Summary(), Albums: signin.UnknownCount,
 	}
 }

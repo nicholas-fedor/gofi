@@ -9,7 +9,8 @@ import (
 	"io"
 	"os"
 
-	"github.com/nicholas-fedor/gofi/internal/source/accounts"
+	sourcecmd "github.com/nicholas-fedor/gofi/internal/ui/cli/cmd/source"
+
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/cmd"
 )
 
@@ -70,7 +71,7 @@ func run(args []string, stderr io.Writer) int {
 //   - error: the failure to write a page.
 func document(out string) error {
 	// The reference documents the commands without running them, so no player is built.
-	tree := cmd.NewRootCmd(accounts.Connector{}, nil, nil)
+	tree := cmd.NewRootCmd(sourcecmd.Deps{}, nil, nil)
 	tree.InitDefaultCompletionCmd()
 
 	return generate(tree, out)

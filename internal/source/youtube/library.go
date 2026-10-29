@@ -9,6 +9,8 @@ import (
 	"slices"
 	"sync"
 
+	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
+
 	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
@@ -54,7 +56,7 @@ func (s *Source) Playlists(ctx context.Context, query media.ListQuery) (media.Pa
 			query.Offset, query.Limit)
 	}
 
-	if s.login.Mode() == ModeNone {
+	if s.login.Mode() == youtubekind.ModeNone {
 		return media.Page[media.Playlist]{Items: nil, Total: 0}, nil
 	}
 

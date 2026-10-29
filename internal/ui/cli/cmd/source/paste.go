@@ -12,7 +12,7 @@ import (
 	"sync"
 
 	"github.com/nicholas-fedor/gofi/internal/signin"
-	"github.com/nicholas-fedor/gofi/internal/source/soundcloud/auth"
+	soundcloudkind "github.com/nicholas-fedor/gofi/internal/source/kinds/soundcloud"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/output"
 )
 
@@ -106,7 +106,7 @@ func approvePasted(
 		return signin.Result{}, err
 	}
 
-	waitCtx, cancel := context.WithTimeout(ctx, cmp.Or(opts.Wait, auth.WaitTimeout))
+	waitCtx, cancel := context.WithTimeout(ctx, cmp.Or(opts.Wait, soundcloudkind.WaitTimeout))
 
 	var wg sync.WaitGroup
 

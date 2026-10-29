@@ -6,10 +6,11 @@ package cmd
 import (
 	"testing"
 
+	"github.com/nicholas-fedor/gofi/internal/ui/cli/cmd/source"
+
 	"github.com/spf13/cobra"
 	"github.com/stretchr/testify/assert"
 
-	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/flags/root"
 )
 
@@ -18,7 +19,7 @@ func TestRegisterCmds(t *testing.T) {
 	t.Parallel()
 
 	rootCmd := &cobra.Command{Use: "gofi"}
-	registerCmds(rootCmd, &root.Flags{}, accounts.Connector{}, nil)
+	registerCmds(rootCmd, &root.Flags{}, source.Deps{}, nil)
 
 	names := make([]string, 0, len(rootCmd.Commands()))
 	for _, sub := range rootCmd.Commands() {

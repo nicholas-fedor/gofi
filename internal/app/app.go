@@ -12,7 +12,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/e2eenv"
 	"github.com/nicholas-fedor/gofi/internal/process"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/cmd"
+	sourcecmd "github.com/nicholas-fedor/gofi/internal/ui/cli/cmd/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/output"
 )
 
@@ -32,7 +34,11 @@ func Run() int {
 	defer cancel()
 
 	// The commands sign in to servers and test them, and never play from them, so they need no ffmpeg.
-	err := cmd.NewRootCmd(accounts.NewConnector(kinds(new(e2eenv.Read()), nil)), play, serve).ExecuteContext(ctx)
+	sources := sourcecmd.Deps{
+		Connector: accounts.NewConnector(kinds(new(e2eenv.Read()), nil)), Ytdlp: ytdlp.InstalledVersion,
+	}
+
+	err := cmd.NewRootCmd(sources, play, serve).ExecuteContext(ctx)
 	if err != nil {
 		// An error can quote what a server or a file sent, so it goes through output, which
 		// keeps escape sequences off the terminal.

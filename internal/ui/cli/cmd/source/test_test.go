@@ -5,7 +5,6 @@ package source
 
 import (
 	"bytes"
-	"context"
 	"strings"
 	"testing"
 
@@ -19,9 +18,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
 	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
-	"github.com/nicholas-fedor/gofi/internal/source/soundcloud"
+	soundcloudkind "github.com/nicholas-fedor/gofi/internal/source/kinds/soundcloud"
+	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
 	"github.com/nicholas-fedor/gofi/internal/source/soundcloud/soundcloudtest"
-	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/flags/root"
 	sourceflags "github.com/nicholas-fedor/gofi/internal/ui/cli/flags/source"
 )
@@ -100,7 +99,7 @@ func TestTestSource(t *testing.T) {
 	cmd.SetContext(t.Context())
 	cmd.SetOut(&out)
 
-	err = testSource(cmd, rootFlags, soundcloud.Name, optsFor)
+	err = testSource(cmd, rootFlags, soundcloudkind.Name, optsFor)
 	require.ErrorIs(t, err, errTestWhileRunning)
 	assert.Equal(t, errTestWhileRunning.Error(), err.Error(), "the refusal is the whole message")
 
@@ -111,7 +110,7 @@ func TestTestSource(t *testing.T) {
 
 	out.Reset()
 
-	require.NoError(t, testSource(cmd, rootFlags, soundcloud.Name, optsFor))
+	require.NoError(t, testSource(cmd, rootFlags, soundcloudkind.Name, optsFor))
 	assert.True(t, strings.HasPrefix(out.String(), "SoundCloud works (nick, "))
 }
 
@@ -123,12 +122,14 @@ func TestTestYouTubeFails(t *testing.T) {
 
 	var out bytes.Buffer
 
-	require.NoError(t, addYouTube(t.Context(), &out, sess, "", noAccount(), youTubeOptions(t, answering(t, "1", nil))))
+	require.NoError(t, addYouTube(t.Context(), &out, sess, "", noAccount(), youTubeOptions(t, answering("1", nil))))
 
 	gone := youTubeOptions(t, nil)
-	gone.YouTube = func(context.Context, secrets.Store, *accounts.Account) (YouTube, error) {
-		return nil, ytdlp.ErrNoYtdlp
-	}
+	gone.Connector = accounts.NewConnector(map[string]accounts.Kind{
+		accounts.KindYouTube: describing(youTubeKind(false, 0), "", youtubekind.ErrNoYtdlp, func(secrets.Store) {}),
+	})
 
-	require.ErrorIs(t, testAccount(t.Context(), &out, sess, youTubeName, gone), ytdlp.ErrNoYtdlp)
+	err := testAccount(t.Context(), &out, sess, youTubeName, gone)
+	require.ErrorIs(t, err, youtubekind.ErrNoYtdlp)
+	assert.Contains(t, err.Error(), "install yt-dlp")
 }

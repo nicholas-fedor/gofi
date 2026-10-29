@@ -8,6 +8,8 @@ import (
 	"testing"
 	"time"
 
+	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
+
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
@@ -17,7 +19,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/plex"
 	"github.com/nicholas-fedor/gofi/internal/source/plex/plextest"
 	"github.com/nicholas-fedor/gofi/internal/source/subsonic"
-	"github.com/nicholas-fedor/gofi/internal/source/youtube"
 	accountdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/account"
 	keyringdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/keyring"
 	signindialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
@@ -317,7 +318,7 @@ func TestYouTubeKeyringFlow(t *testing.T) {
 
 	again, ok := rig.model.view.dialog.(*accountdialog.Dialog)
 	require.True(t, ok)
-	assert.Equal(t, youtube.ModeBoth, youTubeMode(t, again))
+	assert.Equal(t, youtubekind.ModeBoth, youTubeMode(t, again))
 
 	shown := drawnDialog(t, again)
 	assert.Contains(t, shown, designtest.BoardClientID[:20], "the client ID it had")
@@ -331,7 +332,7 @@ func TestReopenAccount(t *testing.T) {
 	t.Parallel()
 
 	rig, adder := youtubeRig(t)
-	rig.model.lineup.add(&source.Connection{Key: boardYouTubeKey, Name: youtube.Name, Kind: accounts.KindYouTube})
+	rig.model.lineup.add(&source.Connection{Key: boardYouTubeKey, Name: youtubekind.Name, Kind: accounts.KindYouTube})
 	landCookiesLogin(t, rig)
 
 	adder.StartErr = fmt.Errorf("open secrets: %w", secrets.ErrLocked)
@@ -371,7 +372,7 @@ func TestReopenAccount(t *testing.T) {
 	require.True(t, ok)
 	assert.NotSame(t, edit, again)
 	assert.Contains(t, drawnDialog(t, again), "Edit YouTube")
-	assert.Equal(t, youtube.ModeBoth, youTubeMode(t, again))
+	assert.Equal(t, youtubekind.ModeBoth, youTubeMode(t, again))
 
 	gone := msg
 	gone.Key = "youtube:99"

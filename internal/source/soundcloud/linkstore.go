@@ -11,6 +11,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
+	soundcloudkind "github.com/nicholas-fedor/gofi/internal/source/kinds/soundcloud"
 )
 
 // StartAgain starts a new sign-in with the app an account keeps, listening on the loopback
@@ -31,17 +32,17 @@ import (
 func StartAgain(
 	ctx context.Context, client *http.Client, base string, creds secrets.Store, acct *accounts.Account,
 ) (*Link, error) {
-	id, err := creds.Get(ctx, secrets.Item(acct.ID, FieldClientID))
+	id, err := creds.Get(ctx, secrets.Item(acct.ID, soundcloudkind.FieldClientID))
 	if err != nil {
 		return nil, fmt.Errorf("read the app of %s: %w", acct.Name, err)
 	}
 
-	secret, err := creds.Get(ctx, secrets.Item(acct.ID, FieldClientSecret))
+	secret, err := creds.Get(ctx, secrets.Item(acct.ID, soundcloudkind.FieldClientSecret))
 	if err != nil {
 		return nil, fmt.Errorf("read the app of %s: %w", acct.Name, err)
 	}
 
-	listen := ListenAddress
+	listen := soundcloudkind.ListenAddress
 
 	redirect, parseErr := url.Parse(redirectOf(acct))
 	if parseErr == nil && redirect.Host != "" {
@@ -67,7 +68,8 @@ func (l *Link) credentials(ctx context.Context) (map[string]secrets.Secret, stri
 	}
 
 	return map[string]secrets.Secret{
-		FieldClientID: l.id, FieldClientSecret: l.secret, FieldRefreshToken: refresh,
+		soundcloudkind.FieldClientID: l.id, soundcloudkind.FieldClientSecret: l.secret,
+		soundcloudkind.FieldRefreshToken: refresh,
 	}, l.User(), nil
 }
 

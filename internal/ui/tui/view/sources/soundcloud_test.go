@@ -14,7 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
-	"github.com/nicholas-fedor/gofi/internal/source/soundcloud"
+	soundcloudkind "github.com/nicholas-fedor/gofi/internal/source/kinds/soundcloud"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/sourcecard"
@@ -25,7 +25,7 @@ import (
 // search, whose tests go to test, or with no test for nil.
 func soundcloudSource(test func(ctx context.Context) (source.Tested, error)) sourcecard.Source {
 	return sourcecard.Source{
-		Test: test, Err: nil, Key: designtest.SoundCloudKey, Name: soundcloud.Name,
+		Test: test, Err: nil, Key: designtest.SoundCloudKey, Name: soundcloudkind.Name,
 		Kind: accounts.KindSoundCloud, Host: "soundcloud.com", Status: source.StatusConnected, InSearch: true, Local: false,
 	}
 }
@@ -39,7 +39,7 @@ func TestSoundCloudCards(t *testing.T) {
 
 	s, lineup := boardState(t)
 	lineup.list = append(lineup.list, soundcloudSource(nil))
-	s.details.servers[designtest.SoundCloudKey] = Server{URL: soundcloud.Home, User: "nick"}
+	s.details.servers[designtest.SoundCloudKey] = Server{URL: soundcloudkind.Home, User: "nick"}
 	s.summaries[designtest.SoundCloudKey] = source.Tested{User: "nick", Playlists: designtest.SoundCloudPlaylists, Counted: true}
 
 	src, ok := s.byKey(designtest.SoundCloudKey)

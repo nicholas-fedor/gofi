@@ -5,8 +5,7 @@ package account
 
 import (
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
-	"github.com/nicholas-fedor/gofi/internal/source/soundcloud"
-	"github.com/nicholas-fedor/gofi/internal/source/soundcloud/auth"
+	soundcloudkind "github.com/nicholas-fedor/gofi/internal/source/kinds/soundcloud"
 	signindialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 )
 
@@ -54,20 +53,20 @@ func SoundCloud() Kind {
 	return Kind{
 		Name: accounts.KindSoundCloud, Title: soundCloudTitle, Relink: "", Width: soundCloudWidth, Rows: 0,
 		UserSignsIn: false, Renames: true, TitlesSignIn: false, StoreOnSignIn: false, newForm: nil,
-		Header: &Header{Note: appCopy, Label: redirectLabelCopy, Value: soundcloud.RedirectURI},
+		Header: &Header{Note: appCopy, Label: redirectLabelCopy, Value: soundcloudkind.RedirectURI},
 		Methods: []Method{{
-			Name: soundcloud.MethodApp, Switch: "", Code: nil,
+			Name: soundcloudkind.MethodApp, Switch: "", Code: nil,
 			Paste:  &Paste{Page: authorizeCopy, After: allowCopy, Label: soundCloudPasteCopy},
 			Fields: []Field{fieldClientID(), fieldClientSecret()},
 		}},
 		Failures: []Failure{
-			{Is: auth.ErrNotRedirect, Text: notRedirectCopy, Keeps: true},
-			{Is: auth.ErrState, Text: otherSignInCopy, Keeps: true},
-			{Is: auth.ErrNoCode, Text: otherSignInCopy, Keeps: true},
-			{Is: auth.ErrDenied, Text: deniedCopy, Keeps: false},
-			{Is: auth.ErrInvalidClient, Text: wrongAppCopy, Keeps: false},
-			{Is: auth.ErrCodeRefused, Text: codeRefusedCopy, Keeps: false},
-			{Is: soundcloud.ErrRateLimited, Text: limitedCopy, Keeps: false},
+			{Is: soundcloudkind.ErrNotRedirect, Text: notRedirectCopy, Keeps: true},
+			{Is: soundcloudkind.ErrState, Text: otherSignInCopy, Keeps: true},
+			{Is: soundcloudkind.ErrNoCode, Text: otherSignInCopy, Keeps: true},
+			{Is: soundcloudkind.ErrDenied, Text: deniedCopy, Keeps: false},
+			{Is: soundcloudkind.ErrInvalidClient, Text: wrongAppCopy, Keeps: false},
+			{Is: soundcloudkind.ErrCodeRefused, Text: codeRefusedCopy, Keeps: false},
+			{Is: soundcloudkind.ErrRateLimited, Text: limitedCopy, Keeps: false},
 		},
 	}
 }
@@ -78,7 +77,7 @@ func SoundCloud() Kind {
 //   - Field: the field.
 func fieldClientID() Field {
 	return Field{
-		Name: soundcloud.FieldClientID, Label: signindialog.ClientIDCopy, What: signindialog.ClientIDWhat,
+		Name: soundcloudkind.FieldClientID, Label: signindialog.ClientIDCopy, What: signindialog.ClientIDWhat,
 		Secret: true, Visible: true, Address: false, EditRequired: false, Kept: false,
 	}
 }
@@ -89,7 +88,8 @@ func fieldClientID() Field {
 //   - Field: the field.
 func fieldClientSecret() Field {
 	return Field{
-		Name: soundcloud.FieldClientSecret, Label: signindialog.ClientSecretCopy, What: signindialog.ClientSecretWhat,
-		Secret: true, Visible: false, Address: false, EditRequired: false, Kept: false,
+		Name: soundcloudkind.FieldClientSecret, Label: signindialog.ClientSecretCopy,
+		What: signindialog.ClientSecretWhat, Secret: true, Visible: false, Address: false, EditRequired: false,
+		Kept: false,
 	}
 }

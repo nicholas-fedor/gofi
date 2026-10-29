@@ -18,6 +18,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
+	soundcloudkind "github.com/nicholas-fedor/gofi/internal/source/kinds/soundcloud"
 	"github.com/nicholas-fedor/gofi/internal/source/soundcloud"
 	"github.com/nicholas-fedor/gofi/internal/source/soundcloud/soundcloudtest"
 )
@@ -47,17 +48,17 @@ func TestAddSoundCloud(t *testing.T) {
 	assert.Contains(t, out.String(), "Added SoundCloud (SoundCloud · nick). It shows in gofi from its next start.\n")
 	assertNoSoundCloudSecrets(t, out.String())
 
-	acct, err := accounts.Find(t.Context(), sess.Store, soundcloud.Name)
+	acct, err := accounts.Find(t.Context(), sess.Store, soundcloudkind.Name)
 	require.NoError(t, err)
 	assert.Equal(t, accounts.KindSoundCloud, acct.Kind)
 	assert.Len(t, store.Items(), 3)
 
 	out.Reset()
 
-	require.NoError(t, testAccount(t.Context(), &out, sess, soundcloud.Name, opts))
+	require.NoError(t, testAccount(t.Context(), &out, sess, soundcloudkind.Name, opts))
 	assert.Equal(t, "SoundCloud works (nick, 5 playlists).\n", out.String())
 
-	kept, err := store.Get(t.Context(), secrets.Item(acct.ID, soundcloud.FieldRefreshToken))
+	kept, err := store.Get(t.Context(), secrets.Item(acct.ID, soundcloudkind.FieldRefreshToken))
 	require.NoError(t, err)
 	assert.Equal(t, fake.Refresh(), kept.Reveal(), "the test stores the rotated refresh token")
 
@@ -66,14 +67,14 @@ func TestAddSoundCloud(t *testing.T) {
 	user.steps = []func(*soundCloudUser) string{arrive}
 	edit := &edit{SignIn: true}
 
-	err = editSource(t.Context(), &out, sess, soundcloud.Name, edit, opts)
+	err = editSource(t.Context(), &out, sess, soundcloudkind.Name, edit, opts)
 	require.NoError(t, err)
 	assert.Contains(t, out.String(), "Updated SoundCloud (SoundCloud · nick).\n")
 
 	fake.Change(func(o *soundcloudtest.Options) { o.Revoked = true })
 	fake.DropAccess()
 
-	err = testAccount(t.Context(), &out, sess, soundcloud.Name, opts)
+	err = testAccount(t.Context(), &out, sess, soundcloudkind.Name, opts)
 	require.ErrorIs(t, err, source.ErrSignIn)
 	assert.Contains(t, err.Error(), "gofi source edit SoundCloud --sign-in")
 	assertNoSoundCloudSecrets(t, err.Error())
@@ -112,7 +113,7 @@ func TestAddSoundCloudRefusals(t *testing.T) {
 	require.ErrorIs(t, addSoundCloud(t.Context(), &out, sess, "soundcloud", opts),
 		accounts.ErrExists)
 
-	err = editSource(t.Context(), &out, sess, soundcloud.Name, &edit{Google: true}, opts)
+	err = editSource(t.Context(), &out, sess, soundcloudkind.Name, &edit{Google: true}, opts)
 	require.ErrorIs(t, err, errEditFlag)
 
 	store.SetDown(true)
@@ -209,7 +210,7 @@ func soundCloudOptions(fake *soundcloudtest.Fake, store *secretstest.Memory, use
 
 			return store, nil
 		},
-		Ask: user.asker(), HTTP: fake.Client(), Ytdlp: nil, YouTube: nil,
+		Ask: user.asker(), HTTP: fake.Client(), Ytdlp: nil,
 		Connector: accounts.NewConnector(map[string]accounts.Kind{
 			accounts.KindSoundCloud: soundcloud.Kind{Listen: "127.0.0.1:0", Base: ""},
 		}),

@@ -7,14 +7,14 @@ import (
 	"testing"
 	"time"
 
+	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
+
 	tea "charm.land/bubbletea/v2"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/source/youtube"
-	"github.com/nicholas-fedor/gofi/internal/source/youtube/browsers"
+	"github.com/nicholas-fedor/gofi/internal/source/kinds/youtube/browsers"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/google/googletest"
-	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/status"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
@@ -53,7 +53,7 @@ func TestYouTubeAddWithoutAccount(t *testing.T) {
 	t.Parallel()
 
 	adder := newFakeYouTube(t)
-	d, f := ytAdd(t, adder, youtube.ModeNone)
+	d, f := ytAdd(t, adder, youtubekind.ModeNone)
 	f.focus = addControl
 
 	add, closed := d.Key(keymap.Enter, "")
@@ -75,7 +75,7 @@ func TestYouTubeAddCookies(t *testing.T) {
 	t.Parallel()
 
 	adder := newFakeYouTube(t)
-	d, f := ytAdd(t, adder, youtube.ModeCookies)
+	d, f := ytAdd(t, adder, youtubekind.ModeCookies)
 
 	f.browsers[f.browser].profiles = []string{"-work", "work"}
 	f.profile = 1
@@ -83,7 +83,7 @@ func TestYouTubeAddCookies(t *testing.T) {
 	assert.Equal(t, form.Status{Text: "The profile cannot start with - or hold ::", Tone: form.ToneFailed}, d.status)
 
 	f.profile = 2
-	adder.Err = ytdlp.ErrNoYtdlp
+	adder.Err = youtubekind.ErrNoYtdlp
 
 	_, closed := land(t, d, ytSubmit(d))
 	assert.False(t, closed)
@@ -100,7 +100,7 @@ func TestYouTubeAddGoogle(t *testing.T) {
 	t.Parallel()
 
 	adder := newFakeYouTube(t)
-	d, f := ytAdd(t, adder, youtube.ModeGoogle)
+	d, f := ytAdd(t, adder, youtubekind.ModeGoogle)
 
 	assert.Nil(t, ytSubmit(d))
 	assert.Equal(t, form.Status{Text: "Enter the client ID", Tone: form.ToneFailed}, d.status)
@@ -139,7 +139,7 @@ func TestYouTubeAddBoth(t *testing.T) {
 	t.Parallel()
 
 	adder := newFakeYouTube(t)
-	d, f := ytAdd(t, adder, youtube.ModeBoth)
+	d, f := ytAdd(t, adder, youtubekind.ModeBoth)
 	landOpen(t, d)
 
 	f.clientID, f.clientSecret = form.NewInput(designtest.BoardClientID), form.NewInput(designtest.BoardClientSecret)
@@ -233,11 +233,11 @@ func TestYouTubeEditGoogleOn(t *testing.T) {
 func TestYouTubeEditGoogleKept(t *testing.T) {
 	t.Parallel()
 
-	both := youtube.Login{Cookies: &browsers.Cookies{Browser: "brave", Profile: ""}, Channel: "nick", Google: true}
+	both := youtubekind.Login{Cookies: &browsers.Cookies{Browser: "brave", Profile: ""}, Channel: "nick", Google: true}
 	adder := newFakeYouTube(t)
 
 	kept, keptForm := ytEdit(t, adder, both)
-	assert.Equal(t, youtube.ModeBoth, keptForm.mode(), "a source with both shows both rows checked")
+	assert.Equal(t, youtubekind.ModeBoth, keptForm.mode(), "a source with both shows both rows checked")
 	assert.Equal(t, "brave", keptForm.browserName(), "the browser stays once the browsers are found")
 
 	keptForm.browser = 1

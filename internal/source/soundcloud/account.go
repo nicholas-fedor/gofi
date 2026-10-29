@@ -12,28 +12,12 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/oauth"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
+	soundcloudkind "github.com/nicholas-fedor/gofi/internal/source/kinds/soundcloud"
 	"github.com/nicholas-fedor/gofi/internal/source/soundcloud/auth"
 )
 
-// The account's credential fields, which the secrets store keeps, one item each, and its details.
-const (
-	// FieldClientID holds the app's client ID.
-	FieldClientID = "client-id"
-	// FieldClientSecret holds the app's client secret.
-	FieldClientSecret = "client-secret"
-	// FieldRefreshToken holds the account's refresh token, which every renewal replaces.
-	FieldRefreshToken = "refresh-token"
-	// ExtraRedirect is the detail that records the redirect address the account signed in with,
-	// which every grant sends again.
-	ExtraRedirect = "redirect"
-	// Home is the address the account records, as the card shows it.
-	Home = "https://soundcloud.com"
-	// Name is the name a source gets when the user names none.
-	Name = "SoundCloud"
-)
-
 // fields are the account's credential fields.
-var fields = []string{FieldClientID, FieldClientSecret, FieldRefreshToken}
+var fields = []string{soundcloudkind.FieldClientID, soundcloudkind.FieldClientSecret, soundcloudkind.FieldRefreshToken}
 
 // Connect returns the source of a SoundCloud account, keyed by its [accounts.Account.Key], from its
 // stored credentials. It sends no request: the first call renews the access token.
@@ -69,9 +53,14 @@ func Connect(
 	}
 
 	endpoints, api := addresses(base)
-	app := auth.NewClient(client, endpoints, values[FieldClientID], values[FieldClientSecret], redirectOf(acct))
-	keeper := oauth.StoreKeeper{Creds: creds, Item: secrets.Item(acct.ID, FieldRefreshToken)}
-	token := oauth.Token{Expires: time.Time{}, Access: secrets.Secret{}, Refresh: values[FieldRefreshToken]}
+	app := auth.NewClient(
+		client, endpoints, values[soundcloudkind.FieldClientID], values[soundcloudkind.FieldClientSecret],
+		redirectOf(acct),
+	)
+	keeper := oauth.StoreKeeper{Creds: creds, Item: secrets.Item(acct.ID, soundcloudkind.FieldRefreshToken)}
+	token := oauth.Token{
+		Expires: time.Time{}, Access: secrets.Secret{}, Refresh: values[soundcloudkind.FieldRefreshToken],
+	}
 
 	return newSource(client, oauth.NewSession(app, keeper, &token), api, acct.Key())
 }
@@ -82,11 +71,11 @@ func Connect(
 //   - acct: the account.
 //
 // Returns:
-//   - string: the address the account records, or [RedirectURI].
+//   - string: the address the account records, or [soundcloudkind.RedirectURI].
 func redirectOf(acct *accounts.Account) string {
-	if redirect := acct.Extra[ExtraRedirect]; redirect != "" {
+	if redirect := acct.Extra[soundcloudkind.ExtraRedirect]; redirect != "" {
 		return redirect
 	}
 
-	return RedirectURI
+	return soundcloudkind.RedirectURI
 }

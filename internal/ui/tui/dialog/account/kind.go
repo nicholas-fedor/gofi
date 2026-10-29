@@ -8,9 +8,9 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
-	"github.com/nicholas-fedor/gofi/internal/source/jellyfin"
-	"github.com/nicholas-fedor/gofi/internal/source/plex"
-	"github.com/nicholas-fedor/gofi/internal/source/subsonic"
+	jellyfinkind "github.com/nicholas-fedor/gofi/internal/source/kinds/jellyfin"
+	plexkind "github.com/nicholas-fedor/gofi/internal/source/kinds/plex"
+	subsonickind "github.com/nicholas-fedor/gofi/internal/source/kinds/subsonic"
 	signindialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/status"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
@@ -175,7 +175,7 @@ func Subsonic() Kind {
 		UserSignsIn: false, Renames: false, Header: nil, Failures: nil, TitlesSignIn: false, StoreOnSignIn: false,
 		newForm: nil,
 		Methods: []Method{{
-			Name: subsonic.MethodPassword, Switch: "", Code: nil, Paste: nil,
+			Name: subsonickind.MethodPassword, Switch: "", Code: nil, Paste: nil,
 			Fields: []Field{fieldURL(), fieldUser(), fieldPassword()},
 		}},
 	}
@@ -199,14 +199,14 @@ func Jellyfin() Kind {
 		newForm: nil,
 		Methods: []Method{
 			{
-				Name: jellyfin.MethodQuickConnect, Switch: usePasswordCopy, Fields: []Field{fieldURL()}, Paste: nil,
+				Name: jellyfinkind.MethodQuickConnect, Switch: usePasswordCopy, Fields: []Field{fieldURL()}, Paste: nil,
 				Code: &Code{
 					Label: quickConnectCodeCopy, Waiting: jellyfinWaitingCopy, LabelRow: quickCodeLabelRow,
 					StatusRow: quickStatusRow, Link: "", Choose: "", Intro: "", Padding: 0,
 				},
 			},
 			{
-				Name: jellyfin.MethodPassword, Switch: quickConnectCopy, Code: nil, Paste: nil,
+				Name: jellyfinkind.MethodPassword, Switch: quickConnectCopy, Code: nil, Paste: nil,
 				Fields: []Field{fieldURL(), user, fieldPassword()},
 			},
 		},
@@ -225,10 +225,10 @@ func Plex() Kind {
 		UserSignsIn: false, Renames: true, Header: nil, Failures: nil, TitlesSignIn: false, StoreOnSignIn: false,
 		newForm: nil,
 		Methods: []Method{{
-			Name: plex.MethodCode, Switch: "", Fields: nil, Paste: nil,
+			Name: plexkind.MethodCode, Switch: "", Fields: nil, Paste: nil,
 			Code: &Code{
 				Label: "", Waiting: signindialog.WaitingCopy, LabelRow: signindialog.CodeRow - 1,
-				StatusRow: signindialog.CodeStatusRow, Link: plex.LinkPage, Choose: chooseServerCopy,
+				StatusRow: signindialog.CodeStatusRow, Link: plexkind.LinkPage, Choose: chooseServerCopy,
 				Intro: signindialog.OpenCopy, Padding: 0,
 			},
 		}},

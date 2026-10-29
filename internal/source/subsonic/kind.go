@@ -12,22 +12,12 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
+	subsonickind "github.com/nicholas-fedor/gofi/internal/source/kinds/subsonic"
 )
 
 // Kind signs in to Subsonic servers, such as Navidrome, for the accounts manager and the source
 // commands.
 type Kind struct{}
-
-// The sign-in methods of a Subsonic server.
-const (
-	// MethodPassword signs in with the address, the user and the password, which becomes a
-	// salted token and goes no further.
-	MethodPassword = "password"
-	// MethodAPIKey signs in with the address and an API key, as OpenSubsonic servers take.
-	MethodAPIKey = "api-key"
-	// FieldAPIKey is the API key, a secret, which [MethodAPIKey] takes and the secrets store keeps.
-	FieldAPIKey = "apikey"
-)
 
 var (
 	// ErrNoUser is returned for a Subsonic password with no user name. It matches
@@ -48,7 +38,7 @@ var _ accounts.Kind = Kind{}
 //
 // Parameters:
 //   - _: unused, since nothing happens before the step.
-//   - method: [MethodPassword] or [MethodAPIKey].
+//   - method: [subsonickind.MethodPassword] or [subsonickind.MethodAPIKey].
 //   - in: the address, and the user and password, or the API key.
 //   - _: the server signed in to again, which a login does not need.
 //   - _: the secrets store, which the sign-in does not read.
@@ -66,7 +56,7 @@ func (Kind) Begin(
 	var auth Auth
 
 	switch method {
-	case MethodPassword:
+	case subsonickind.MethodPassword:
 		user := in.Text[signin.FieldUser]
 		if user == "" {
 			return nil, ErrNoUser
@@ -78,8 +68,8 @@ func (Kind) Begin(
 		if err != nil {
 			return nil, fmt.Errorf("log in: %w", err)
 		}
-	case MethodAPIKey:
-		auth = APIKeyAuth(in.Secrets[FieldAPIKey])
+	case subsonickind.MethodAPIKey:
+		auth = APIKeyAuth(in.Secrets[subsonickind.FieldAPIKey])
 	default:
 		return nil, fmt.Errorf("%w: %q", signin.ErrUnknownMethod, method)
 	}
@@ -167,14 +157,14 @@ func (Kind) Keeps(string) bool {
 //   - []signin.Method: a password, then an API key.
 func (Kind) Methods() []signin.Method {
 	return []signin.Method{
-		{Name: MethodPassword, Label: "Password", Fields: []signin.Field{
+		{Name: subsonickind.MethodPassword, Label: "Password", Fields: []signin.Field{
 			{Name: signin.FieldURL, Label: "Server address", Secret: false, Optional: false},
 			{Name: signin.FieldUser, Label: "User", Secret: false, Optional: false},
 			{Name: signin.FieldPassword, Label: "Password", Secret: true, Optional: false},
 		}},
-		{Name: MethodAPIKey, Label: "API key", Fields: []signin.Field{
+		{Name: subsonickind.MethodAPIKey, Label: "API key", Fields: []signin.Field{
 			{Name: signin.FieldURL, Label: "Server address", Secret: false, Optional: false},
-			{Name: FieldAPIKey, Label: "API key", Secret: true, Optional: false},
+			{Name: subsonickind.FieldAPIKey, Label: "API key", Secret: true, Optional: false},
 		}},
 	}
 }

@@ -8,15 +8,14 @@ import (
 	"fmt"
 	"testing"
 
+	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
-	"github.com/nicholas-fedor/gofi/internal/source/youtube"
-	"github.com/nicholas-fedor/gofi/internal/source/youtube/browsers"
-	"github.com/nicholas-fedor/gofi/internal/source/youtube/google"
+	"github.com/nicholas-fedor/gofi/internal/source/kinds/youtube/browsers"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/google/googletest"
-	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	signindialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/status"
@@ -25,7 +24,7 @@ import (
 
 // boardYouTube returns the YouTube source the Sources board lists, to sign in to again.
 func boardYouTube() *signindialog.Source {
-	return &signindialog.Source{Key: designtest.YouTubeKey, Name: youtube.Name, URL: "", User: ""}
+	return &signindialog.Source{Key: designtest.YouTubeKey, Name: youtubekind.Name, URL: "", User: ""}
 }
 
 // TestYouTubeSignIn covers signing in to a YouTube source again: titled after the source, the
@@ -66,13 +65,13 @@ func TestYouTubeFailures(t *testing.T) {
 		err  error
 		want string
 	}{
-		{err: fmt.Errorf("add YouTube: %w", ytdlp.ErrNoYtdlp), want: "yt-dlp not found · see gofi doctor"},
+		{err: fmt.Errorf("add YouTube: %w", youtubekind.ErrNoYtdlp), want: "yt-dlp not found · see gofi doctor"},
 		{err: browsers.ErrBadProfile, want: badProfileCopy},
-		{err: fmt.Errorf("start the Google sign-in: %w", google.ErrInvalidClient), want: badClientCopy},
-		{err: google.ErrDenied, want: googleDeniedCopy},
-		{err: google.ErrCodeExpired, want: status.CodeExpiredCopy},
-		{err: google.ErrAPIDisabled, want: apiDisabledCopy},
-		{err: google.ErrQuota, want: quotaCopy},
+		{err: fmt.Errorf("start the Google sign-in: %w", youtubekind.ErrInvalidClient), want: badClientCopy},
+		{err: youtubekind.ErrDenied, want: googleDeniedCopy},
+		{err: youtubekind.ErrCodeExpired, want: status.CodeExpiredCopy},
+		{err: youtubekind.ErrAPIDisabled, want: apiDisabledCopy},
+		{err: youtubekind.ErrQuota, want: quotaCopy},
 		{err: secrets.ErrUnavailable, want: "No secrets store to keep the credentials in"},
 		{err: errors.New("dial tcp: no route"), want: "Dial tcp: no route"},
 	}

@@ -10,6 +10,8 @@ import (
 	"path/filepath"
 	"testing"
 
+	sourcecmd "github.com/nicholas-fedor/gofi/internal/ui/cli/cmd/source"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -18,7 +20,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/library/stations/directory"
 	"github.com/nicholas-fedor/gofi/internal/session"
-	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	"github.com/nicholas-fedor/gofi/internal/store/storetest"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/cmd"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/cmd/radio"
@@ -39,7 +40,7 @@ func gofi(t *testing.T, data string, args ...string) (string, error) {
 
 	var out bytes.Buffer
 
-	root := cmd.NewRootCmd(accounts.Connector{}, nil, nil)
+	root := cmd.NewRootCmd(sourcecmd.Deps{}, nil, nil)
 	root.SetArgs(append([]string{"--data-dir", data}, args...))
 	root.SetOut(&out)
 	root.SetErr(io.Discard)

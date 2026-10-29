@@ -7,7 +7,6 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/nicholas-fedor/gofi/internal/session"
-	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/flags/root"
 	sourceflags "github.com/nicholas-fedor/gofi/internal/ui/cli/flags/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/owner"
@@ -20,11 +19,11 @@ const searchArgs = 2
 //
 // Parameters:
 //   - rootFlags: the root flags, whose data directory names the session.
-//   - connector: builds the music servers source test logs in to.
+//   - deps: the kinds the commands sign in with, and the yt-dlp they check.
 //
 // Returns:
 //   - *cobra.Command: the command.
-func NewCommand(rootFlags *root.Flags, connector accounts.Connector) *cobra.Command {
+func NewCommand(rootFlags *root.Flags, deps Deps) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "source",
 		Short: "Add, edit, list, test and remove music servers, YouTube and SoundCloud, and choose what search asks",
@@ -32,8 +31,8 @@ func NewCommand(rootFlags *root.Flags, connector accounts.Connector) *cobra.Comm
 	}
 
 	cmd.AddCommand(
-		addCommand(rootFlags, connector), editCommand(rootFlags, connector), listCommand(rootFlags),
-		testCommand(rootFlags, connector), removeCommand(rootFlags, connector), searchCommand(rootFlags),
+		addCommand(rootFlags, deps), editCommand(rootFlags, deps), listCommand(rootFlags),
+		testCommand(rootFlags, deps), removeCommand(rootFlags, deps), searchCommand(rootFlags),
 	)
 
 	return cmd
@@ -43,11 +42,11 @@ func NewCommand(rootFlags *root.Flags, connector accounts.Connector) *cobra.Comm
 //
 // Parameters:
 //   - rootFlags: the root flags.
-//   - connector: the kinds the edit signs in with.
+//   - deps: the kinds the edit signs in with.
 //
 // Returns:
 //   - *cobra.Command: the command.
-func editCommand(rootFlags *root.Flags, connector accounts.Connector) *cobra.Command {
+func editCommand(rootFlags *root.Flags, deps Deps) *cobra.Command {
 	var editFlags sourceflags.EditFlags
 
 	cmd := &cobra.Command{
@@ -87,7 +86,7 @@ func editCommand(rootFlags *root.Flags, connector accounts.Connector) *cobra.Com
 				}
 
 				return editSource(cmd.Context(), cmd.OutOrStdout(), sess, args[0], &change,
-					newOptions(cmd, sess, connector))
+					newOptions(cmd, sess, deps))
 			},
 		),
 	}
@@ -130,11 +129,11 @@ func listCommand(rootFlags *root.Flags) *cobra.Command {
 //
 // Parameters:
 //   - rootFlags: the root flags.
-//   - connector: builds the music servers it logs in to.
+//   - deps: the kinds that build the sources it logs in to.
 //
 // Returns:
 //   - *cobra.Command: the command.
-func testCommand(rootFlags *root.Flags, connector accounts.Connector) *cobra.Command {
+func testCommand(rootFlags *root.Flags, deps Deps) *cobra.Command {
 	return &cobra.Command{
 		Use:   "test NAME",
 		Short: "Log in to a source with its stored credentials",
@@ -143,7 +142,7 @@ func testCommand(rootFlags *root.Flags, connector accounts.Connector) *cobra.Com
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return testSource(cmd, rootFlags, args[0], func(sess *session.Session) *options {
-				return newOptions(cmd, sess, connector)
+				return newOptions(cmd, sess, deps)
 			})
 		},
 	}
@@ -153,18 +152,18 @@ func testCommand(rootFlags *root.Flags, connector accounts.Connector) *cobra.Com
 //
 // Parameters:
 //   - rootFlags: the root flags.
-//   - connector: the kinds, which the options carry.
+//   - deps: the kinds, which the options carry.
 //
 // Returns:
 //   - *cobra.Command: the command.
-func removeCommand(rootFlags *root.Flags, connector accounts.Connector) *cobra.Command {
+func removeCommand(rootFlags *root.Flags, deps Deps) *cobra.Command {
 	return &cobra.Command{
 		Use:   "remove NAME",
 		Short: "Remove a music server, its credentials and its songs in the queue",
 		Args:  cobra.ExactArgs(1),
 		RunE: owner.Locking(rootFlags, ErrRemoveWhileRunning,
 			func(cmd *cobra.Command, args []string, sess *session.Session) error {
-				return removeSource(cmd.Context(), cmd.OutOrStdout(), sess, args[0], newOptions(cmd, sess, connector))
+				return removeSource(cmd.Context(), cmd.OutOrStdout(), sess, args[0], newOptions(cmd, sess, deps))
 			},
 		),
 	}

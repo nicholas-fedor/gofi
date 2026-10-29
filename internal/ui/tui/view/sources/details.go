@@ -7,7 +7,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/nicholas-fedor/gofi/internal/source/youtube"
+	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
 )
 
 // details is what the cards show beyond the source list.
@@ -15,7 +15,7 @@ type details struct {
 	// servers holds each server's address and user, by key.
 	servers map[string]Server
 	// logins holds how each YouTube source signs in, by key.
-	logins map[string]youtube.Login
+	logins map[string]youtubekind.Login
 	// googles holds the keys of the YouTube sources that keep a Google sign-in, used or not.
 	googles map[string]bool
 	// backend is the secrets.backend setting, keyring or file, or "" while it is not known.

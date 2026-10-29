@@ -7,6 +7,8 @@ import (
 	"errors"
 	"testing"
 
+	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
+
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 
 	accountdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/account"
@@ -16,7 +18,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
-	"github.com/nicholas-fedor/gofi/internal/source/youtube"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	sourcesview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/sources"
@@ -39,7 +40,7 @@ func editRig(t *testing.T) *flowRig {
 	for _, src := range []source.Connection{
 		{Key: designtest.JellyfinKey, Name: "Jellyfin", Kind: accounts.KindJellyfin, Status: source.StatusConnected},
 		{Key: designtest.PlexKey, Name: "Plex", Kind: accounts.KindPlex, Status: source.StatusConnected},
-		{Key: boardYouTubeKey, Name: youtube.Name, Kind: accounts.KindYouTube, Status: source.StatusConnected},
+		{Key: boardYouTubeKey, Name: youtubekind.Name, Kind: accounts.KindYouTube, Status: source.StatusConnected},
 	} {
 		rig.model.lineup.add(&src)
 	}
@@ -121,7 +122,7 @@ func TestOpenYouTubeEdit(t *testing.T) {
 	t.Parallel()
 
 	rig := newFlowRig(t, false)
-	src := source.Connection{Key: boardYouTubeKey, Name: youtube.Name, Kind: accounts.KindYouTube}
+	src := source.Connection{Key: boardYouTubeKey, Name: youtubekind.Name, Kind: accounts.KindYouTube}
 
 	rig.model.lineup.add(&src)
 
@@ -136,7 +137,7 @@ func TestOpenYouTubeEdit(t *testing.T) {
 	d, ok := rig.model.view.dialog.(*accountdialog.Dialog)
 	require.True(t, ok)
 	assert.Contains(t, drawnDialog(t, d), "Edit YouTube")
-	assert.Equal(t, youtube.ModeCookies, youTubeMode(t, d))
+	assert.Equal(t, youtubekind.ModeCookies, youTubeMode(t, d))
 
 	rig.model.closeDialog()
 }

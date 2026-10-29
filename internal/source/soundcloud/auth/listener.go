@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
+	soundcloudkind "github.com/nicholas-fedor/gofi/internal/source/kinds/soundcloud"
 )
 
 // Listener waits on the loopback redirect address for the browser that finishes a sign-in. It
@@ -40,10 +41,6 @@ type callback struct {
 
 // Waiting for the browser.
 const (
-	// WaitTimeout bounds how long [Listener.Wait] waits for the browser.
-	WaitTimeout = 10 * time.Minute
-	// CallbackPath is the path of the redirect address.
-	CallbackPath = "/callback"
 	// headerTimeout bounds reading a request's headers.
 	headerTimeout = 10 * time.Second
 	// shutdownTimeout bounds finishing the answer once the code came.
@@ -95,7 +92,7 @@ func Listen(ctx context.Context, address string) (*Listener, error) {
 }
 
 // RedirectFor returns the redirect address of a loopback listen address: plain http, the host
-// and port, and [CallbackPath].
+// and port, and [soundcloudkind.CallbackPath].
 //
 // Parameters:
 //   - address: the host and port, such as 127.0.0.1:8765.
@@ -104,7 +101,7 @@ func Listen(ctx context.Context, address string) (*Listener, error) {
 //   - *[url.URL]: the redirect address, such as http://127.0.0.1:8765/callback.
 //   - error: [ErrNotLoopback] for an address that does not make one.
 func RedirectFor(address string) (*url.URL, error) {
-	redirect, err := url.Parse(plainScheme + schemeSeparator + address + CallbackPath)
+	redirect, err := url.Parse(plainScheme + schemeSeparator + address + soundcloudkind.CallbackPath)
 	if err != nil || redirect.Host != address {
 		return nil, fmt.Errorf("%w: %q", ErrNotLoopback, address)
 	}
@@ -133,7 +130,7 @@ func (l *Listener) Redirect() *url.URL {
 }
 
 // Wait serves the browser until one request reaches the redirect path, checks it as [Values]
-// does, answers it, and closes. It waits at most [WaitTimeout].
+// does, answers it, and closes. It waits at most [soundcloudkind.WaitTimeout].
 //
 // Parameters:
 //   - ctx: bounds the wait.
@@ -143,7 +140,7 @@ func (l *Listener) Redirect() *url.URL {
 //   - secrets.Secret: the code.
 //   - error: as [Values] returns, or the cause of ctx or the timeout.
 func (l *Listener) Wait(ctx context.Context, state string) (secrets.Secret, error) {
-	ctx, cancel := context.WithTimeout(ctx, WaitTimeout)
+	ctx, cancel := context.WithTimeout(ctx, soundcloudkind.WaitTimeout)
 	defer cancel()
 
 	got := make(chan callback, 1)
@@ -220,7 +217,7 @@ func (l *Listener) handler(state string, got chan<- callback) http.Handler {
 
 		parseErr := req.ParseForm()
 		if parseErr != nil {
-			result.err = fmt.Errorf("%w: the browser's request does not parse", ErrNoCode)
+			result.err = fmt.Errorf("%w: the browser's request does not parse", soundcloudkind.ErrNoCode)
 		} else {
 			result.code, result.err = Values(req.Form, state)
 		}
@@ -237,7 +234,7 @@ func (l *Listener) handler(state string, got chan<- callback) http.Handler {
 		//nolint:errcheck // The page is a courtesy to the browser, and the outcome stands without it.
 		_, _ = io.WriteString(resp, page)
 
-		if parseErr == nil && !errors.Is(result.err, ErrState) {
+		if parseErr == nil && !errors.Is(result.err, soundcloudkind.ErrState) {
 			once.Do(func() { got <- result })
 		}
 	})

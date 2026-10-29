@@ -16,7 +16,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
-	"github.com/nicholas-fedor/gofi/internal/source/plex"
+	plexkind "github.com/nicholas-fedor/gofi/internal/source/kinds/plex"
+	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/flags/root"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/output"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/owner"
@@ -148,7 +149,7 @@ func testSource(
 //
 // Returns:
 //   - error: [accounts.ErrNoAccount], a login failure, which for a Plex sign-in plex.tv refused
-//     matches [plex.ErrSignedOut], or the failure.
+//     matches [plexkind.ErrSignedOut], or the failure.
 func testAccount(ctx context.Context, out io.Writer, sess *session.Session, name string, opts *options) error {
 	acct, err := accounts.Find(ctx, sess.Store, name)
 	if err != nil {
@@ -169,7 +170,7 @@ func testAccount(ctx context.Context, out io.Writer, sess *session.Session, name
 	}
 
 	found, err := opts.Connector.Check(ctx, readOnlySecrets{store: store}, &acct, opts.HTTP)
-	if errors.Is(err, plex.ErrSignedOut) {
+	if errors.Is(err, plexkind.ErrSignedOut) {
 		return fmt.Errorf("log in to %s: %w (run gofi source remove %s, then gofi source add plex %s)", name, err,
 			name, name)
 	}
@@ -183,18 +184,18 @@ func testAccount(ctx context.Context, out io.Writer, sess *session.Session, name
 	return output.Line(out, "%s works (%s).\n", name, software)
 }
 
-// testYouTube checks a YouTube source: yt-dlp runs, and with an account, the account's
-// playlists list. A Google account's credentials are read without being changed.
+// testYouTube checks a YouTube source through its kind: yt-dlp runs, and with an account, the
+// account's playlists list. A Google account's credentials are read without being changed.
 //
 // Parameters:
 //   - ctx: bounds the check.
 //   - out: where the result is reported.
 //   - acct: the source.
-//   - opts: builds the source, and opens the secrets store for a Google account.
+//   - opts: the kinds, and opens the secrets store for a Google account.
 //
 // Returns:
-//   - error: [ytdlp.ErrNoYtdlp], a failure matching [source.ErrSignIn] that names the commands
-//     that sign in again, or the check's failure.
+//   - error: [youtubekind.ErrNoYtdlp] with what to do, a failure matching [source.ErrSignIn] that
+//     names the commands that sign in again, or the check's failure.
 func testYouTube(ctx context.Context, out io.Writer, acct *accounts.Account, opts *options) error {
 	var creds secrets.Store
 
@@ -207,22 +208,19 @@ func testYouTube(ctx context.Context, out io.Writer, acct *accounts.Account, opt
 		creds = readOnlySecrets{store: store}
 	}
 
-	src, err := opts.YouTube(ctx, creds, acct)
-	if err == nil {
-		var described string
+	found, err := opts.Connector.Check(ctx, creds, acct, opts.HTTP)
 
-		described, err = src.Describe(ctx)
-		if err == nil {
-			return output.Line(out, "%s works (%s).\n", acct.Name, described)
-		}
-	}
-
-	if errors.Is(err, source.ErrSignIn) {
+	switch {
+	case err == nil:
+		return output.Line(out, "%s works (%s).\n", acct.Name, found.Summary)
+	case errors.Is(err, youtubekind.ErrNoYtdlp):
+		return fmt.Errorf("test %s: %w (install yt-dlp, then try again)", acct.Name, err)
+	case errors.Is(err, source.ErrSignIn):
 		return fmt.Errorf("test %s: %w (sign in again on its card in gofi's Sources view, or run gofi "+
 			"source edit %s --google)", acct.Name, err, acct.Name)
+	default:
+		return fmt.Errorf("test %s: %w", acct.Name, err)
 	}
-
-	return fmt.Errorf("test %s: %w", acct.Name, err)
 }
 
 // testSoundCloud checks a SoundCloud source: it renews the sign-in, which spends the stored

@@ -18,6 +18,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
+	soundcloudkind "github.com/nicholas-fedor/gofi/internal/source/kinds/soundcloud"
 	"github.com/nicholas-fedor/gofi/internal/source/soundcloud"
 	"github.com/nicholas-fedor/gofi/internal/source/soundcloud/soundcloudtest"
 )
@@ -120,7 +121,7 @@ func (f *SoundCloud) Add(ctx context.Context, _ string, flow signin.Flow) (sourc
 //
 //nolint:ireturn // The fake hands out the flow, as the accounts manager does.
 func (f *SoundCloud) Begin(ctx context.Context, _, method string, in *signin.Inputs) (signin.Flow, error) {
-	f.record("start " + in.Secrets[soundcloud.FieldClientID].Reveal())
+	f.record("start " + in.Secrets[soundcloudkind.FieldClientID].Reveal())
 
 	return f.started(ctx, method, in)
 }
@@ -142,8 +143,8 @@ func (f *SoundCloud) BeginAgain(ctx context.Context, key, method string, _ *sign
 	f.record("start again " + key)
 
 	return f.started(ctx, method, &signin.Inputs{Text: nil, Secrets: map[string]secrets.Secret{
-		soundcloud.FieldClientID:     secrets.New(soundcloudtest.ClientID),
-		soundcloud.FieldClientSecret: secrets.New(soundcloudtest.ClientSecret),
+		soundcloudkind.FieldClientID:     secrets.New(soundcloudtest.ClientID),
+		soundcloudkind.FieldClientSecret: secrets.New(soundcloudtest.ClientSecret),
 	}})
 }
 

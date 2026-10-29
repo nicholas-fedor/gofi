@@ -23,8 +23,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
 	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
+	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
+	"github.com/nicholas-fedor/gofi/internal/source/kinds/youtube/browsers"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube"
-	"github.com/nicholas-fedor/gofi/internal/source/youtube/browsers"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp"
 	"github.com/nicholas-fedor/gofi/internal/store/storetest"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/cmd"
@@ -32,7 +33,7 @@ import (
 )
 
 // gofi runs the root command with args against a data directory, signing YouTube sources in with
-// a kind that finds no yt-dlp.
+// a kind that finds no yt-dlp, and checking the yt-dlp on the PATH.
 //
 // Parameters:
 //   - t: the test.
@@ -47,7 +48,10 @@ func gofi(t *testing.T, data string, args ...string) (string, error) {
 
 	var out bytes.Buffer
 
-	root := cmd.NewRootCmd(accounts.NewConnector(map[string]accounts.Kind{accounts.KindYouTube: youtube.Kind{}}), nil, nil)
+	root := cmd.NewRootCmd(source.Deps{
+		Connector: accounts.NewConnector(map[string]accounts.Kind{accounts.KindYouTube: youtube.Kind{}}),
+		Ytdlp:     ytdlp.InstalledVersion,
+	}, nil, nil)
 	root.SetArgs(append([]string{"--data-dir", data}, args...))
 	root.SetOut(&out)
 	root.SetErr(io.Discard)
@@ -248,7 +252,7 @@ func TestSourceAddYouTubeWithoutYtdlp(t *testing.T) {
 	data := t.TempDir()
 
 	_, err := gofi(t, data, "source", "add", "youtube")
-	require.ErrorIs(t, err, ytdlp.ErrNoYtdlp)
+	require.ErrorIs(t, err, youtubekind.ErrNoYtdlp)
 
 	out, err := gofi(t, data, "source", "list")
 	require.NoError(t, err)

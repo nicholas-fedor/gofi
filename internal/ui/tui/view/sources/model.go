@@ -7,12 +7,13 @@ import (
 	"context"
 	"slices"
 
+	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
+
 	tea "charm.land/bubbletea/v2"
 	"github.com/rs/zerolog"
 
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
-	"github.com/nicholas-fedor/gofi/internal/source/youtube"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/sourcecard"
 )
 
@@ -105,7 +106,7 @@ func New(deps Deps) *State {
 		deps: deps, testing: map[string]struct{}{}, busy: map[string]struct{}{},
 		summaries: map[string]source.Tested{}, removing: "",
 		details: details{
-			servers: map[string]Server{}, logins: map[string]youtube.Login{}, googles: nil, backend: "",
+			servers: map[string]Server{}, logins: map[string]youtubekind.Login{}, googles: nil, backend: "",
 			folders: nil,
 		},
 		local: sourcecard.LocalActivity{

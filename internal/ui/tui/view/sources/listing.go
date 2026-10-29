@@ -4,7 +4,7 @@
 package sources
 
 import (
-	"github.com/nicholas-fedor/gofi/internal/source/youtube"
+	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/sourcecard"
 )
 
@@ -60,8 +60,8 @@ func (s *State) Sources() []sourcecard.Source {
 //   - key: the source's key.
 //
 // Returns:
-//   - youtube.Login: the sign-in, or no account for a source whose sign-in is not known.
+//   - youtubekind.Login: the sign-in, or no account for a source whose sign-in is not known.
 //   - bool: whether the source keeps a Google sign-in.
-func (s *State) YouTubeLogin(key string) (youtube.Login, bool) {
+func (s *State) YouTubeLogin(key string) (youtubekind.Login, bool) {
 	return s.details.logins[key], s.details.googles[key]
 }

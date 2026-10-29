@@ -47,11 +47,11 @@ type addedSource struct {
 //
 // Parameters:
 //   - rootFlags: the root flags.
-//   - connector: the kinds the subcommands sign in with.
+//   - deps: the kinds the subcommands sign in with, and the yt-dlp they check.
 //
 // Returns:
 //   - *cobra.Command: the command.
-func addCommand(rootFlags *root.Flags, connector accounts.Connector) *cobra.Command {
+func addCommand(rootFlags *root.Flags, deps Deps) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "add",
 		Short: "Add a music server",
@@ -59,7 +59,7 @@ func addCommand(rootFlags *root.Flags, connector accounts.Connector) *cobra.Comm
 	}
 
 	for i := range additions {
-		cmd.AddCommand(addSubcommand(rootFlags, &additions[i], connector))
+		cmd.AddCommand(addSubcommand(rootFlags, &additions[i], deps))
 	}
 
 	return cmd
@@ -70,11 +70,11 @@ func addCommand(rootFlags *root.Flags, connector accounts.Connector) *cobra.Comm
 // Parameters:
 //   - rootFlags: the root flags.
 //   - add: the kind's addition.
-//   - connector: the kinds the subcommand signs in with.
+//   - deps: the kinds the subcommand signs in with, and the yt-dlp it checks.
 //
 // Returns:
 //   - *cobra.Command: the subcommand.
-func addSubcommand(rootFlags *root.Flags, add *addition, connector accounts.Connector) *cobra.Command {
+func addSubcommand(rootFlags *root.Flags, add *addition, deps Deps) *cobra.Command {
 	var addFlags sourceflags.AddFlags
 
 	args := cobra.ExactArgs(1 + len(add.args))
@@ -96,7 +96,7 @@ func addSubcommand(rootFlags *root.Flags, add *addition, connector accounts.Conn
 				}
 
 				return addSource(cmd.Context(), cmd.OutOrStdout(), sess, add, name, rest, &addFlags,
-					newOptions(cmd, sess, connector))
+					newOptions(cmd, sess, deps))
 			},
 		),
 	}

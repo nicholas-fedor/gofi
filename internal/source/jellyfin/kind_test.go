@@ -20,6 +20,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
+	jellyfinkind "github.com/nicholas-fedor/gofi/internal/source/kinds/jellyfin"
 )
 
 // testPoll is how long the tests' Quick Connect waits sleep between checks.
@@ -115,21 +116,21 @@ func TestKindPassword(t *testing.T) {
 
 	server := newSignInFake(t, 0)
 
-	flow, err := Kind{Poll: testPoll}.Begin(t.Context(), MethodPassword,
+	flow, err := Kind{Poll: testPoll}.Begin(t.Context(), jellyfinkind.MethodPassword,
 		passwordInputs(server.URL, signInPassword), nil, nil, httpx.NewClient())
 	require.NoError(t, err)
 
 	found, err := signin.Finish(t.Context(), flow)
 	require.NoError(t, err)
 	assert.Equal(t, map[string]secrets.Secret{FieldToken: secrets.New(signInToken)}, found.Secrets)
-	assert.Equal(t, Name, found.Name)
+	assert.Equal(t, jellyfinkind.Name, found.Name)
 	assert.Equal(t, "Jellyfin 10.11.0", found.Summary)
 	assert.Equal(t, "nick", found.User)
 	assert.NotEmpty(t, found.Extra[ExtraDevice])
 
 	existing := accounts.Account{Extra: map[string]string{ExtraDevice: "device-1"}}
 
-	flow, err = Kind{Poll: testPoll}.Begin(t.Context(), MethodPassword,
+	flow, err = Kind{Poll: testPoll}.Begin(t.Context(), jellyfinkind.MethodPassword,
 		passwordInputs(server.URL, signInPassword), &existing, nil, httpx.NewClient())
 	require.NoError(t, err)
 
@@ -147,7 +148,7 @@ func TestKindQuickConnect(t *testing.T) {
 	t.Parallel()
 
 	server := newSignInFake(t, 2)
-	flow, err := Kind{Poll: testPoll}.Begin(t.Context(), MethodQuickConnect, urlInputs(server.URL), nil, nil,
+	flow, err := Kind{Poll: testPoll}.Begin(t.Context(), jellyfinkind.MethodQuickConnect, urlInputs(server.URL), nil, nil,
 		httpx.NewClient())
 	flow = prompted(t, flow, err)
 
@@ -196,15 +197,15 @@ func TestKindThroughManager(t *testing.T) {
 	server, creds, ctx := newSignInFake(t, 0), secretstest.NewMemory(), t.Context()
 	accts, enlisted := openManager(t, memoryOpener(creds))
 
-	flow, err := accts.Begin(ctx, accounts.KindJellyfin, MethodQuickConnect, urlInputs(server.URL))
+	flow, err := accts.Begin(ctx, accounts.KindJellyfin, jellyfinkind.MethodQuickConnect, urlInputs(server.URL))
 	flow = prompted(t, flow, err)
 
 	first, _, err := accts.Add(ctx, accounts.KindJellyfin, flow)
 	require.NoError(t, err)
 	require.NoError(t, first.Err)
-	assert.Equal(t, Name, first.Name)
+	assert.Equal(t, jellyfinkind.Name, first.Name)
 
-	flow, err = accts.Begin(ctx, accounts.KindJellyfin, MethodPassword, passwordInputs(server.URL, signInPassword))
+	flow, err = accts.Begin(ctx, accounts.KindJellyfin, jellyfinkind.MethodPassword, passwordInputs(server.URL, signInPassword))
 	require.NoError(t, err)
 
 	second, _, err := accts.Add(ctx, accounts.KindJellyfin, flow)
@@ -223,7 +224,7 @@ func TestKindThroughManager(t *testing.T) {
 
 	device := stored.Extra[ExtraDevice]
 
-	flow, err = accts.BeginAgain(ctx, key, MethodQuickConnect, urlInputs(server.URL))
+	flow, err = accts.BeginAgain(ctx, key, jellyfinkind.MethodQuickConnect, urlInputs(server.URL))
 	flow = prompted(t, flow, err)
 
 	relinked, err := accts.SignInAgain(ctx, key, flow)
@@ -234,18 +235,18 @@ func TestKindThroughManager(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, device, stored.Extra[ExtraDevice], "the server keeps one device for gofi")
 
-	flow, err = accts.BeginAgain(ctx, key, MethodPassword, passwordInputs(server.URL, "wrong"))
+	flow, err = accts.BeginAgain(ctx, key, jellyfinkind.MethodPassword, passwordInputs(server.URL, "wrong"))
 	require.NoError(t, err)
 
 	_, err = accts.SignInAgain(ctx, key, flow)
 	require.ErrorIs(t, err, ErrBadCredentials)
 
-	_, err = accts.BeginAgain(ctx, "jellyfin:99", MethodPassword, passwordInputs(server.URL, signInPassword))
+	_, err = accts.BeginAgain(ctx, "jellyfin:99", jellyfinkind.MethodPassword, passwordInputs(server.URL, signInPassword))
 	require.ErrorIs(t, err, accounts.ErrNoAccount)
 
 	closed, _ := openManager(t, nil)
 
-	_, err = closed.Begin(ctx, accounts.KindJellyfin, MethodQuickConnect, urlInputs(server.URL))
+	_, err = closed.Begin(ctx, accounts.KindJellyfin, jellyfinkind.MethodQuickConnect, urlInputs(server.URL))
 	require.ErrorIs(t, err, secrets.ErrNotOpen, "nothing reaches the server without a secrets store")
 }
 
@@ -258,7 +259,7 @@ func TestKindEdit(t *testing.T) {
 	server, moved, creds, ctx := newSignInFake(t, 0), newSignInFake(t, 0), secretstest.NewMemory(), t.Context()
 	accts, _ := openManager(t, memoryOpener(creds))
 
-	flow, err := accts.Begin(ctx, accounts.KindJellyfin, MethodPassword, passwordInputs(server.URL, signInPassword))
+	flow, err := accts.Begin(ctx, accounts.KindJellyfin, jellyfinkind.MethodPassword, passwordInputs(server.URL, signInPassword))
 	require.NoError(t, err)
 
 	added, _, err := accts.Add(ctx, accounts.KindJellyfin, flow)
@@ -266,7 +267,7 @@ func TestKindEdit(t *testing.T) {
 
 	key := added.Key
 
-	renamed, err := accts.Edit(ctx, key, "Den", MethodPassword, urlInputs(moved.URL))
+	renamed, err := accts.Edit(ctx, key, "Den", jellyfinkind.MethodPassword, urlInputs(moved.URL))
 	require.NoError(t, err)
 	assert.Equal(t, "Den", renamed.Name)
 
@@ -275,7 +276,7 @@ func TestKindEdit(t *testing.T) {
 	assert.Equal(t, moved.URL, stored.URL)
 	assert.Equal(t, "nick", stored.User, "the edit keeps the user")
 
-	signed, err := accts.Edit(ctx, key, "Den", MethodPassword, passwordInputs(server.URL, signInPassword))
+	signed, err := accts.Edit(ctx, key, "Den", jellyfinkind.MethodPassword, passwordInputs(server.URL, signInPassword))
 	require.NoError(t, err)
 	assert.Equal(t, added.Key, signed.Key, "the account keeps its ID")
 
@@ -283,7 +284,7 @@ func TestKindEdit(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, server.URL, stored.URL)
 
-	flow, err = accts.BeginAgain(ctx, key, MethodQuickConnect, urlInputs(server.URL))
+	flow, err = accts.BeginAgain(ctx, key, jellyfinkind.MethodQuickConnect, urlInputs(server.URL))
 	flow = prompted(t, flow, err)
 
 	quick, err := accts.EditSignIn(ctx, key, "Attic", flow)
@@ -291,10 +292,10 @@ func TestKindEdit(t *testing.T) {
 	assert.Equal(t, "Attic", quick.Name)
 	assert.Equal(t, key, quick.Key)
 
-	_, err = accts.Edit(ctx, key, "local", MethodPassword, urlInputs(server.URL))
+	_, err = accts.Edit(ctx, key, "local", jellyfinkind.MethodPassword, urlInputs(server.URL))
 	require.ErrorIs(t, err, accounts.ErrReservedName)
 
-	_, err = accts.Edit(ctx, key, "Attic", MethodPassword, passwordInputs(server.URL, "wrong"))
+	_, err = accts.Edit(ctx, key, "Attic", jellyfinkind.MethodPassword, passwordInputs(server.URL, "wrong"))
 	require.ErrorIs(t, err, ErrBadCredentials)
 }
 
@@ -379,7 +380,7 @@ func TestMethods(t *testing.T) {
 	kind := Kind{Poll: time.Millisecond, FFmpeg: false}
 	methods := kind.Methods()
 
-	assert.Equal(t, []string{MethodPassword, MethodQuickConnect}, methodNames(methods))
+	assert.Equal(t, []string{jellyfinkind.MethodPassword, jellyfinkind.MethodQuickConnect}, methodNames(methods))
 
 	for i := range methods {
 		flow, err := kind.Begin(

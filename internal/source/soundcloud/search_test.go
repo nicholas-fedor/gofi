@@ -9,6 +9,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	soundcloudkind "github.com/nicholas-fedor/gofi/internal/source/kinds/soundcloud"
 	"github.com/nicholas-fedor/gofi/internal/source/search"
 	"github.com/nicholas-fedor/gofi/internal/source/soundcloud/soundcloudtest"
 )
@@ -85,8 +86,8 @@ func TestSearchLimited(t *testing.T) {
 	src, _ := connected(t, fake)
 
 	_, err := src.Search(t.Context(), "night", 10)
-	require.ErrorIs(t, err, ErrRateLimited)
+	require.ErrorIs(t, err, soundcloudkind.ErrRateLimited)
 
 	_, err = src.SearchKind(t.Context(), "night", search.KindTracks, 10)
-	require.ErrorIs(t, err, ErrRateLimited)
+	require.ErrorIs(t, err, soundcloudkind.ErrRateLimited)
 }

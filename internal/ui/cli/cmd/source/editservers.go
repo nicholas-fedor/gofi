@@ -13,8 +13,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
-	"github.com/nicholas-fedor/gofi/internal/source/jellyfin"
-	"github.com/nicholas-fedor/gofi/internal/source/subsonic"
+	jellyfinkind "github.com/nicholas-fedor/gofi/internal/source/kinds/jellyfin"
+	subsonickind "github.com/nicholas-fedor/gofi/internal/source/kinds/subsonic"
 )
 
 // editSubsonic changes a Subsonic server's address, user or password through
@@ -62,7 +62,7 @@ func editSubsonic(
 		}
 	}
 
-	updated, err := accounts.Revise(ctx, sess.Store, store, kind, acct, subsonic.MethodPassword, &in, opts.HTTP)
+	updated, err := accounts.Revise(ctx, sess.Store, store, kind, acct, subsonickind.MethodPassword, &in, opts.HTTP)
 	if err != nil {
 		return "", err //nolint:wrapcheck // The caller names the source.
 	}
@@ -117,7 +117,7 @@ func editJellyfin(
 	} else {
 		in := signin.Inputs{Text: map[string]string{signin.FieldURL: rawURL}, Secrets: nil}
 
-		updated, err = accounts.Revise(ctx, sess.Store, store, kind, acct, jellyfin.MethodPassword, &in, opts.HTTP)
+		updated, err = accounts.Revise(ctx, sess.Store, store, kind, acct, jellyfinkind.MethodPassword, &in, opts.HTTP)
 	}
 
 	if err != nil {
@@ -148,7 +148,7 @@ func signInJellyfinAgain(
 	opts *options,
 ) (signin.Result, error) {
 	in := signin.Inputs{Text: map[string]string{signin.FieldURL: rawURL}, Secrets: map[string]secrets.Secret{}}
-	method := jellyfin.MethodQuickConnect
+	method := jellyfinkind.MethodQuickConnect
 
 	if !change.QuickConnect {
 		user := cmp.Or(change.User, acct.User)
@@ -158,7 +158,7 @@ func signInJellyfinAgain(
 			return signin.Result{}, err
 		}
 
-		method, in.Text[signin.FieldUser], in.Secrets = jellyfin.MethodPassword, user, password
+		method, in.Text[signin.FieldUser], in.Secrets = jellyfinkind.MethodPassword, user, password
 	}
 
 	flow, err := kind.Begin(ctx, method, &in, acct, nil, opts.HTTP)

@@ -15,6 +15,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/oauth"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
+	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/google/googletest"
 )
 
@@ -92,7 +93,7 @@ func TestBadAnswers(t *testing.T) {
 	require.ErrorIs(t, err, ErrSignedOut)
 
 	device := &Device{
-		Expires: timeFar(), code: secrets.New(googletest.DeviceCode), UserCode: "", URL: DevicePage,
+		Expires: timeFar(), code: secrets.New(googletest.DeviceCode), UserCode: "", URL: youtubekind.DevicePage,
 		interval: testPoll, step: testPoll,
 	}
 

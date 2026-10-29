@@ -10,6 +10,8 @@ import (
 	"strings"
 	"testing"
 
+	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
+
 	"github.com/nicholas-fedor/gofi/internal/library/availability"
 
 	tea "charm.land/bubbletea/v2"
@@ -21,7 +23,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
-	"github.com/nicholas-fedor/gofi/internal/source/youtube"
 	"github.com/nicholas-fedor/gofi/internal/store"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
@@ -149,7 +150,7 @@ func playlistsModelWith(t *testing.T, own *playlists.Library, more ...source.Con
 func youtubeLister(lister *fakePlaylists) source.Connection {
 	return source.Connection{
 		Browser: lister, Lists: lister, Searcher: &designtest.Searcher{Reply: designtest.AnswerWith(0, media.Results{}, nil)},
-		Key: boardYouTubeKey, Name: youtube.Name, Kind: accounts.KindYouTube,
+		Key: boardYouTubeKey, Name: youtubekind.Name, Kind: accounts.KindYouTube,
 		Sorts: []media.AlbumSort{media.SortAdded}, Status: source.StatusUnchecked, InSearch: true, PlaylistsOnly: true,
 	}
 }

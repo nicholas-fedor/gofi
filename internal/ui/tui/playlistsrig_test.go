@@ -8,6 +8,8 @@ import (
 	"strings"
 	"testing"
 
+	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
+
 	tea "charm.land/bubbletea/v2"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
@@ -17,7 +19,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/source/youtube"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
@@ -206,7 +207,7 @@ func TestPlaylistSources(t *testing.T) {
 	assert.Equal(t, -1, m.view.active, "the sidebar marks no source for gofi")
 
 	pressAndLoad(t, m, ctrlKey('s'))
-	assert.Equal(t, []string{ownName, "Navidrome", "Zeta", youtube.Name}, names())
+	assert.Equal(t, []string{ownName, "Navidrome", "Zeta", youtubekind.Name}, names())
 
 	pressAndLoad(t, m, keyRune('j'))
 	pressAndLoad(t, m, keyCode(tea.KeyEnter))

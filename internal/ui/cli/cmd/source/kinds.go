@@ -7,15 +7,16 @@ import (
 	"errors"
 	"fmt"
 
+	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
+
 	"github.com/spf13/pflag"
 
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
-	"github.com/nicholas-fedor/gofi/internal/source/jellyfin"
-	"github.com/nicholas-fedor/gofi/internal/source/plex"
-	"github.com/nicholas-fedor/gofi/internal/source/soundcloud"
-	"github.com/nicholas-fedor/gofi/internal/source/subsonic"
-	"github.com/nicholas-fedor/gofi/internal/source/youtube"
+	jellyfinkind "github.com/nicholas-fedor/gofi/internal/source/kinds/jellyfin"
+	plexkind "github.com/nicholas-fedor/gofi/internal/source/kinds/plex"
+	soundcloudkind "github.com/nicholas-fedor/gofi/internal/source/kinds/soundcloud"
+	subsonickind "github.com/nicholas-fedor/gofi/internal/source/kinds/subsonic"
 	sourceflags "github.com/nicholas-fedor/gofi/internal/ui/cli/flags/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
 )
@@ -73,7 +74,7 @@ const (
 )
 
 // fieldServer is the field the --server flag of source add plex fills.
-const fieldServer = plex.FieldServer
+const fieldServer = plexkind.FieldServer
 
 var (
 	// ErrAddWhileRunning is returned by source add while gofi runs. Credentials never cross gofi's
@@ -102,8 +103,8 @@ var additions = []addition{
 		defaultName: "", args: []string{signin.FieldURL}, running: ErrAddWhileRunning,
 		bind: (*sourceflags.AddFlags).BindSubsonic, method: subsonicMethod,
 		questions: map[string]question{
-			signin.FieldPassword: passwordQuestion,
-			subsonic.FieldAPIKey: {prompt: "API key: ", failure: "ask for API key"},
+			signin.FieldPassword:     passwordQuestion,
+			subsonickind.FieldAPIKey: {prompt: "API key: ", failure: "ask for API key"},
 		},
 		steps: stepper{prompt: nil, several: nil, wait: 0}, prepare: nil,
 		failed: addFailed, added: addedSummary,
@@ -127,11 +128,11 @@ var additions = []addition{
 		long:        "",
 		example:     "  gofi source add plex den\n  gofi source add plex den --server \"Living Room\"",
 		defaultName: "", args: nil, running: ErrAddWhileRunning, bind: (*sourceflags.AddFlags).BindPlex,
-		method:    func(*sourceflags.AddFlags) (string, error) { return plex.MethodLink, nil },
+		method:    func(*sourceflags.AddFlags) (string, error) { return plexkind.MethodLink, nil },
 		questions: nil,
 		steps: stepper{
 			prompt:  func(prompt signin.Prompt) string { return fmt.Sprintf(plexPrompt, prompt.URL) },
-			several: plex.ErrSeveralServers, wait: defaultWait,
+			several: plexkind.ErrSeveralServers, wait: defaultWait,
 		},
 		prepare: nil, failed: plexFailed, added: addedPlex,
 	},
@@ -153,7 +154,7 @@ var additions = []addition{
 			"  gofi source add youtube --google\n  gofi source add youtube --cookies-from-browser brave --google",
 		defaultName: youTubeName, args: nil, running: ErrAddYouTubeWhileRunning,
 		bind: (*sourceflags.AddFlags).BindYouTube, method: youTubeMethod,
-		questions: clientQuestions(youtube.FieldClientID, youtube.FieldClientSecret),
+		questions: clientQuestions(youtubekind.FieldClientID, youtubekind.FieldClientSecret),
 		steps: stepper{
 			prompt: func(prompt signin.Prompt) string {
 				return fmt.Sprintf(googlePrompt, prompt.URL, prompt.Code, format.Countdown(prompt.Expires))
@@ -166,16 +167,16 @@ var additions = []addition{
 		kind: accounts.KindSoundCloud, use: "soundcloud [NAME]",
 		short: "Add your SoundCloud account, through your own SoundCloud app",
 		long: "Add your SoundCloud account through SoundCloud's API, with your own app, which you register at " +
-			"soundcloud.com/you/apps and SoundCloud reviews. Register " + soundcloud.RedirectURI + " as its " +
+			"soundcloud.com/you/apps and SoundCloud reviews. Register " + soundcloudkind.RedirectURI + " as its " +
 			"redirect URI. gofi asks for the app's client ID and secret on the terminal, never as flags, prints a " +
 			"link to sign in, and keeps the client and the account's refresh token in the secrets store. When the " +
-			"browser runs on this machine, gofi finishes the sign-in once it reaches " + soundcloud.RedirectURI +
+			"browser runs on this machine, gofi finishes the sign-in once it reaches " + soundcloudkind.RedirectURI +
 			". When it runs on another machine, such as over SSH, paste the address it ended on. The source is " +
 			"called SoundCloud unless you name it, and shows in gofi from its next start.",
 		example:     "  gofi source add soundcloud\n  gofi source add soundcloud work",
-		defaultName: soundcloud.Name, args: nil, running: ErrAddWhileRunning, bind: nil,
-		method:    func(*sourceflags.AddFlags) (string, error) { return soundcloud.MethodApp, nil },
-		questions: clientQuestions(soundcloud.FieldClientID, soundcloud.FieldClientSecret),
+		defaultName: soundcloudkind.Name, args: nil, running: ErrAddWhileRunning, bind: nil,
+		method:    func(*sourceflags.AddFlags) (string, error) { return soundcloudkind.MethodApp, nil },
+		questions: clientQuestions(soundcloudkind.FieldClientID, soundcloudkind.FieldClientSecret),
 		steps: stepper{
 			prompt: func(prompt signin.Prompt) string {
 				return fmt.Sprintf(soundCloudPrompt, prompt.Redirect, prompt.URL)
@@ -226,16 +227,16 @@ func additionOf(kind string) *addition {
 //   - af: the flags.
 //
 // Returns:
-//   - string: [subsonic.MethodAPIKey] or [subsonic.MethodPassword].
+//   - string: [subsonickind.MethodAPIKey] or [subsonickind.MethodPassword].
 //   - error: [ErrNoUser] for a password with no user.
 func subsonicMethod(af *sourceflags.AddFlags) (string, error) {
 	switch {
 	case af.APIKey:
-		return subsonic.MethodAPIKey, nil
+		return subsonickind.MethodAPIKey, nil
 	case af.User == "":
 		return "", ErrNoUser
 	default:
-		return subsonic.MethodPassword, nil
+		return subsonickind.MethodPassword, nil
 	}
 }
 
@@ -245,16 +246,16 @@ func subsonicMethod(af *sourceflags.AddFlags) (string, error) {
 //   - af: the flags.
 //
 // Returns:
-//   - string: [jellyfin.MethodQuickConnect] or [jellyfin.MethodPassword].
+//   - string: [jellyfinkind.MethodQuickConnect] or [jellyfinkind.MethodPassword].
 //   - error: errNoJellyfinUser for a password with no user.
 func jellyfinMethod(af *sourceflags.AddFlags) (string, error) {
 	switch {
 	case af.QuickConnect:
-		return jellyfin.MethodQuickConnect, nil
+		return jellyfinkind.MethodQuickConnect, nil
 	case af.User == "":
 		return "", errNoJellyfinUser
 	default:
-		return jellyfin.MethodPassword, nil
+		return jellyfinkind.MethodPassword, nil
 	}
 }
 
@@ -265,16 +266,16 @@ func jellyfinMethod(af *sourceflags.AddFlags) (string, error) {
 //   - af: the flags.
 //
 // Returns:
-//   - string: [youtube.MethodGoogle], [youtube.MethodCookies] or [youtube.MethodNone].
+//   - string: [youtubekind.MethodGoogle], [youtubekind.MethodCookies] or [youtubekind.MethodNone].
 //   - error: always nil.
 func youTubeMethod(af *sourceflags.AddFlags) (string, error) {
 	switch {
 	case af.Google:
-		return youtube.MethodGoogle, nil
+		return youtubekind.MethodGoogle, nil
 	case af.Cookies != "":
-		return youtube.MethodCookies, nil
+		return youtubekind.MethodCookies, nil
 	default:
-		return youtube.MethodNone, nil
+		return youtubekind.MethodNone, nil
 	}
 }
 
@@ -315,7 +316,7 @@ func logInFailed(name, _ string, err error) error {
 // Returns:
 //   - error: the failure, wrapped with the name.
 func plexFailed(name, _ string, err error) error {
-	if errors.Is(err, plex.ErrSeveralServers) {
+	if errors.Is(err, plexkind.ErrSeveralServers) {
 		return fmt.Errorf("add %s: %w (name one with --server)", name, err)
 	}
 
@@ -335,7 +336,7 @@ func plexFailed(name, _ string, err error) error {
 //   - error: the failure, wrapped.
 func youTubeFailed(name, method string, err error) error {
 	switch {
-	case method != youtube.MethodGoogle:
+	case method != youtubekind.MethodGoogle:
 		return fmt.Errorf("add %s: %w", name, err)
 	case errors.Is(err, errNotApproved), errors.Is(err, signin.ErrNeedsUser):
 		return err

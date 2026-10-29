@@ -7,6 +7,8 @@ import (
 	"sync"
 	"testing"
 
+	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -16,7 +18,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/search"
-	"github.com/nicholas-fedor/gofi/internal/source/youtube"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
@@ -130,7 +131,7 @@ func TestSearchPlaylistRow(t *testing.T) {
 	t.Parallel()
 
 	found := media.Results{Playlists: []media.Playlist{{Source: boardYouTubeKey, Ref: "PL1", Title: "Bristol"}}}
-	members := []search.Participant{{Searcher: nil, Key: boardYouTubeKey, Name: youtube.Name, InSearch: true}}
+	members := []search.Participant{{Searcher: nil, Key: boardYouTubeKey, Name: youtubekind.Name, InSearch: true}}
 
 	s := boardSearch(t, &searchBoard{
 		members: members, query: "bristol", rows: 0,

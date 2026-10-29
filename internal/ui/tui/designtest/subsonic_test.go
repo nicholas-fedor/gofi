@@ -12,7 +12,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
-	"github.com/nicholas-fedor/gofi/internal/source/subsonic"
+	subsonickind "github.com/nicholas-fedor/gofi/internal/source/kinds/subsonic"
 )
 
 // TestSubsonic covers the fake recording each form it is asked about, the server's key as the
@@ -29,30 +29,30 @@ func TestSubsonic(t *testing.T) {
 		Secrets: map[string]secrets.Secret{signin.FieldPassword: password},
 	}
 
-	found, err := adder.Test(t.Context(), accounts.KindSubsonic, subsonic.MethodPassword, in)
+	found, err := adder.Test(t.Context(), accounts.KindSubsonic, subsonickind.MethodPassword, in)
 	require.NoError(t, err)
 	assert.Equal(t, "Navidrome 0.58", found.Summary)
 	assert.Equal(t, boardAlbums, found.Albums)
 
 	adder.AddErr = errTest
 
-	flow, err := adder.Begin(t.Context(), accounts.KindSubsonic, subsonic.MethodPassword, in)
+	flow, err := adder.Begin(t.Context(), accounts.KindSubsonic, subsonickind.MethodPassword, in)
 	require.NoError(t, err)
 
 	_, found, err = adder.Add(t.Context(), accounts.KindSubsonic, flow)
 	require.ErrorIs(t, err, errTest)
 	assert.Equal(t, boardAlbums, found.Albums)
 
-	flow, err = adder.BeginAgain(t.Context(), ServerKey, subsonic.MethodPassword, in)
+	flow, err = adder.BeginAgain(t.Context(), ServerKey, subsonickind.MethodPassword, in)
 	require.NoError(t, err)
 
 	_, err = adder.SignInAgain(t.Context(), ServerKey, flow)
 	require.ErrorIs(t, err, errTest)
 
-	_, err = adder.Edit(t.Context(), ServerKey, "Home", subsonic.MethodPassword, in)
+	_, err = adder.Edit(t.Context(), ServerKey, "Home", subsonickind.MethodPassword, in)
 	require.ErrorIs(t, err, errTest)
 
-	found, err = adder.TestEdit(t.Context(), ServerKey, subsonic.MethodPassword, in)
+	found, err = adder.TestEdit(t.Context(), ServerKey, subsonickind.MethodPassword, in)
 	require.NoError(t, err)
 	assert.Equal(t, boardAlbums, found.Albums)
 

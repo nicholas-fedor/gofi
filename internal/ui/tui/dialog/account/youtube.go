@@ -5,10 +5,8 @@ package account
 
 import (
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
-	"github.com/nicholas-fedor/gofi/internal/source/youtube"
-	"github.com/nicholas-fedor/gofi/internal/source/youtube/browsers"
-	"github.com/nicholas-fedor/gofi/internal/source/youtube/google"
-	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp"
+	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
+	"github.com/nicholas-fedor/gofi/internal/source/kinds/youtube/browsers"
 	signindialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/status"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
@@ -47,24 +45,24 @@ func YouTube() Kind {
 		UserSignsIn: false, Renames: false, TitlesSignIn: true, StoreOnSignIn: true, Header: nil,
 		newForm: func(host *formHost) formHook { return newYouTubeForm(host) },
 		Methods: []Method{{
-			Name: youtube.MethodGoogle, Switch: "", Fields: nil, Paste: nil,
+			Name: youtubekind.MethodGoogle, Switch: "", Fields: nil, Paste: nil,
 			Code: &Code{
 				Label: "", Waiting: signindialog.WaitingCopy, LabelRow: signindialog.CodeRow - 1,
-				StatusRow: signindialog.CodeStatusRow, Link: google.DevicePage, Choose: "",
+				StatusRow: signindialog.CodeStatusRow, Link: youtubekind.DevicePage, Choose: "",
 				Intro: signindialog.GoToCopy, Padding: signindialog.TextCodePadding,
 			},
 		}},
 		Failures: []Failure{
 			{
-				Is: ytdlp.ErrNoYtdlp, Keeps: false,
+				Is: youtubekind.ErrNoYtdlp, Keeps: false,
 				Text: noYtdlpCopy + style.Separator + signindialog.SeeDoctorCopy,
 			},
 			{Is: browsers.ErrBadProfile, Text: badProfileCopy, Keeps: false},
-			{Is: google.ErrInvalidClient, Text: badClientCopy, Keeps: false},
-			{Is: google.ErrDenied, Text: googleDeniedCopy, Keeps: false},
-			{Is: google.ErrCodeExpired, Text: status.CodeExpiredCopy, Keeps: false},
-			{Is: google.ErrAPIDisabled, Text: apiDisabledCopy, Keeps: false},
-			{Is: google.ErrQuota, Text: quotaCopy, Keeps: false},
+			{Is: youtubekind.ErrInvalidClient, Text: badClientCopy, Keeps: false},
+			{Is: youtubekind.ErrDenied, Text: googleDeniedCopy, Keeps: false},
+			{Is: youtubekind.ErrCodeExpired, Text: status.CodeExpiredCopy, Keeps: false},
+			{Is: youtubekind.ErrAPIDisabled, Text: apiDisabledCopy, Keeps: false},
+			{Is: youtubekind.ErrQuota, Text: quotaCopy, Keeps: false},
 		},
 	}
 }

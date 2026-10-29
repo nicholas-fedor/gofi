@@ -6,12 +6,14 @@ package sources
 import (
 	"testing"
 
+	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
+	"github.com/nicholas-fedor/gofi/internal/source/kinds/youtube/browsers"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube"
-	"github.com/nicholas-fedor/gofi/internal/source/youtube/browsers"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 )
 
@@ -21,7 +23,7 @@ func TestKeptGoogleDetails(t *testing.T) {
 	t.Parallel()
 
 	s, _, admin, _ := newTestState(t, boardList(&designtest.TestedServer{Err: nil, Tests: 0}))
-	google := []string{youtube.FieldClientID, youtube.FieldClientSecret, youtube.FieldRefreshToken}
+	google := []string{youtubekind.FieldClientID, youtubekind.FieldClientSecret, youtubekind.FieldRefreshToken}
 	cookies := map[string]string{"mode": "cookies", "browser": "firefox"}
 
 	admin.Listed = []accounts.Account{
@@ -33,7 +35,7 @@ func TestKeptGoogleDetails(t *testing.T) {
 	require.True(t, ok)
 	assert.Equal(t, map[string]bool{"youtube:5": true}, s.details.googles)
 
-	firefox := youtube.Login{Cookies: &browsers.Cookies{Browser: "firefox", Profile: ""}, Channel: "", Google: false}
+	firefox := youtubekind.Login{Cookies: &browsers.Cookies{Browser: "firefox", Profile: ""}, Channel: "", Google: false}
 
 	for key, kept := range map[string]bool{"youtube:5": true, "youtube:6": false} {
 		login, keeps := s.YouTubeLogin(key)

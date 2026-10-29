@@ -7,10 +7,11 @@ import (
 	"errors"
 	"testing"
 
+	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
+
 	"github.com/stretchr/testify/assert"
 
-	"github.com/nicholas-fedor/gofi/internal/source/youtube"
-	"github.com/nicholas-fedor/gofi/internal/source/youtube/browsers"
+	"github.com/nicholas-fedor/gofi/internal/source/kinds/youtube/browsers"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 )
@@ -60,7 +61,7 @@ func TestBrowserChoices(t *testing.T) {
 func TestYouTubeLandBrowsers(t *testing.T) {
 	t.Parallel()
 
-	dlg, d := ytAdd(t, newFakeYouTube(t), youtube.ModeCookies)
+	dlg, d := ytAdd(t, newFakeYouTube(t), youtubekind.ModeCookies)
 	assert.Equal(t, fallbackBrowser, d.browserName())
 
 	d.landBrowsers(&browsersMsg{err: errors.New("canceled"), owner: d, found: nil})
@@ -168,6 +169,6 @@ func TestYouTubeKeepCookies(t *testing.T) {
 func TestYouTubeEditStartsOnFound(t *testing.T) {
 	t.Parallel()
 
-	_, d := ytEdit(t, newFakeYouTube(t), youtube.Login{})
+	_, d := ytEdit(t, newFakeYouTube(t), youtubekind.Login{})
 	assert.Equal(t, "brave", d.browserName())
 }

@@ -10,6 +10,8 @@ import (
 	"strings"
 	"testing"
 
+	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
+
 	tea "charm.land/bubbletea/v2"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
@@ -203,13 +205,13 @@ func TestSourcesTestBuiltServer(t *testing.T) {
 func TestOpenYouTubeEditKeptGoogle(t *testing.T) {
 	t.Parallel()
 
-	google := []string{youtube.FieldClientID, youtube.FieldClientSecret, youtube.FieldRefreshToken}
+	google := []string{youtubekind.FieldClientID, youtubekind.FieldClientSecret, youtubekind.FieldRefreshToken}
 	cookies := map[string]string{"mode": "cookies", "browser": "firefox"}
 
 	for key, kept := range map[string]bool{"youtube:5": true, "youtube:6": false} {
 		rig := newFlowRig(t, false)
 		adder := newFakeYouTube(t)
-		src := signin.Source{Key: key, Name: youtube.Name, URL: "", User: ""}
+		src := signin.Source{Key: key, Name: youtubekind.Name, URL: "", User: ""}
 
 		useYouTube(&rig.model.opts, rig.accts, adder)
 		rig.admin.Listed = []accounts.Account{

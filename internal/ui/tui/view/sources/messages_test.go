@@ -7,14 +7,16 @@ import (
 	"errors"
 	"testing"
 
+	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
+
 	tea "charm.land/bubbletea/v2"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
+	"github.com/nicholas-fedor/gofi/internal/source/kinds/youtube/browsers"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube"
-	"github.com/nicholas-fedor/gofi/internal/source/youtube/browsers"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 )
 
@@ -51,7 +53,7 @@ func TestSourcesOpen(t *testing.T) {
 			"youtube:5":          {URL: youtube.Home, User: ""},
 			"youtube:6":          {URL: youtube.Home, User: ""},
 		},
-		logins: map[string]youtube.Login{
+		logins: map[string]youtubekind.Login{
 			"youtube:5": {Cookies: &browsers.Cookies{Browser: "firefox", Profile: ""}, Channel: "", Google: false},
 		},
 		googles: map[string]bool{},

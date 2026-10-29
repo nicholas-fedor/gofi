@@ -7,9 +7,10 @@ import (
 	"runtime"
 	"slices"
 
+	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
+
 	"github.com/nicholas-fedor/gofi/internal/secrets"
-	"github.com/nicholas-fedor/gofi/internal/source/youtube"
-	"github.com/nicholas-fedor/gofi/internal/source/youtube/browsers"
+	"github.com/nicholas-fedor/gofi/internal/source/kinds/youtube/browsers"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
@@ -30,7 +31,7 @@ type youTubeForm struct {
 	editing string
 	// had is how an edited source reached the account as the dialog opened, or no account
 	// for an add.
-	had youtube.Login
+	had youtubekind.Login
 	// probe is what the check of yt-dlp found, as the status line shows it while the dialog's
 	// own is blank.
 	probe form.Status
@@ -110,7 +111,7 @@ func newYouTubeForm(host *formHost) *youTubeForm {
 
 	add := &youTubeForm{
 		deps: host.deps, status: host.status, keptID: secrets.Secret{}, editing: "",
-		had: youtube.Login{Cookies: nil, Channel: "", Google: false}, browsers: browserList,
+		had: youtubekind.Login{Cookies: nil, Channel: "", Google: false}, browsers: browserList,
 		probe: form.Status{Text: checkingYtdlpCopy, Tone: form.ToneBusy}, name: form.NewInput(""),
 		clientID: form.NewInput(""), clientSecret: form.NewMaskedInput(),
 		menu: pickerMenu{control: 0, cursor: 0, open: false}, browser: startBrowser(browserList), profile: lastUsed,
@@ -127,8 +128,8 @@ func newYouTubeForm(host *formHost) *youTubeForm {
 
 	mode := add.had.Mode()
 
-	add.cookies = mode == youtube.ModeCookies || mode == youtube.ModeBoth
-	add.google = mode == youtube.ModeGoogle || mode == youtube.ModeBoth
+	add.cookies = mode == youtubekind.ModeCookies || mode == youtubekind.ModeBoth
+	add.google = mode == youtubekind.ModeGoogle || mode == youtubekind.ModeBoth
 	add.editing, add.name, add.focus = host.src.Key, form.NewInput(host.src.Name), nameControl
 
 	if add.had.Cookies != nil {
@@ -223,9 +224,9 @@ func (f *youTubeForm) field() *form.Input {
 // mode returns the ways to reach the account the form has checked.
 //
 // Returns:
-//   - youtube.Mode: the ways, [youtube.ModeNone] for neither.
-func (f *youTubeForm) mode() youtube.Mode {
-	login := youtube.Login{Cookies: nil, Channel: "", Google: f.google}
+//   - youtubekind.Mode: the ways, [youtubekind.ModeNone] for neither.
+func (f *youTubeForm) mode() youtubekind.Mode {
+	login := youtubekind.Login{Cookies: nil, Channel: "", Google: f.google}
 	if f.cookies {
 		login.Cookies = &browsers.Cookies{Browser: fallbackBrowser, Profile: ""}
 	}

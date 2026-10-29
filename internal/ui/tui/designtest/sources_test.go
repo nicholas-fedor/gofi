@@ -6,13 +6,14 @@ package designtest
 import (
 	"testing"
 
+	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/source/soundcloud"
-	"github.com/nicholas-fedor/gofi/internal/source/youtube"
+	soundcloudkind "github.com/nicholas-fedor/gofi/internal/source/kinds/soundcloud"
 )
 
 // TestSourceAdmin covers the fake answering as the Sources board's details read, recording each
@@ -58,9 +59,9 @@ func TestSourceAccounts(t *testing.T) {
 
 	google := YouTubeGoogleAccount()
 	assert.Equal(t, YouTubeKey, google.Key())
-	assert.True(t, youtube.KeepsGoogle(&google))
+	assert.True(t, youtubekind.KeepsGoogle(&google))
 
-	login, err := youtube.LoginOf(&google)
+	login, err := youtubekind.LoginOf(&google)
 	require.NoError(t, err)
 	assert.True(t, login.Google)
 	assert.Equal(t, "nick", login.Channel)
@@ -68,18 +69,18 @@ func TestSourceAccounts(t *testing.T) {
 	assert.Equal(t, "brave", login.Cookies.Browser)
 
 	off := YouTubeGoogleOffAccount()
-	assert.True(t, youtube.KeepsGoogle(&off))
+	assert.True(t, youtubekind.KeepsGoogle(&off))
 
 	cookies := YouTubeCookiesAccount()
-	assert.False(t, youtube.KeepsGoogle(&cookies))
+	assert.False(t, youtubekind.KeepsGoogle(&cookies))
 
-	login, err = youtube.LoginOf(&cookies)
+	login, err = youtubekind.LoginOf(&cookies)
 	require.NoError(t, err)
 	assert.False(t, login.Google)
 
 	sc := SoundCloudAccount()
 	assert.Equal(t, SoundCloudKey, sc.Key())
-	assert.Equal(t, soundcloud.Home, sc.URL)
+	assert.Equal(t, soundcloudkind.Home, sc.URL)
 }
 
 // TestTestedServers covers the fake servers counting their tests and summaries and answering as

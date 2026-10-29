@@ -11,6 +11,8 @@ import (
 	"testing"
 	"time"
 
+	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
+
 	"github.com/rs/zerolog"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -20,7 +22,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
-	"github.com/nicholas-fedor/gofi/internal/source/youtube/google"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/google/googletest"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp/ytdlptest"
 	"github.com/nicholas-fedor/gofi/internal/store"
@@ -50,7 +51,7 @@ func openDB(t *testing.T) *store.Store {
 //   - *signin.Inputs: the inputs.
 func clientInputs() *signin.Inputs {
 	return &signin.Inputs{Text: map[string]string{}, Secrets: map[string]secrets.Secret{
-		FieldClientID: secrets.New(" " + googletest.ClientID + " "), FieldClientSecret: secrets.New(googletest.ClientSecret),
+		youtubekind.FieldClientID: secrets.New(" " + googletest.ClientID + " "), youtubekind.FieldClientSecret: secrets.New(googletest.ClientSecret),
 	}}
 }
 
@@ -88,7 +89,7 @@ func prompted(t *testing.T, flow signin.Flow) signin.Prompt {
 func signInAgain(t *testing.T, f *managerFixture, key string, in *signin.Inputs) source.Connection {
 	t.Helper()
 
-	flow, err := f.manager.BeginAgain(t.Context(), key, MethodGoogle, in)
+	flow, err := f.manager.BeginAgain(t.Context(), key, youtubekind.MethodGoogle, in)
 	require.NoError(t, err)
 
 	prompted(t, flow)
@@ -111,7 +112,7 @@ func TestGoogleAdd(t *testing.T) {
 	f := newManagerFixture(t, &googletest.Options{Channel: "nick", Pending: 1, Playlists: 1})
 	ctx := t.Context()
 
-	flow, err := f.manager.Begin(ctx, accounts.KindYouTube, MethodGoogle, clientInputs())
+	flow, err := f.manager.Begin(ctx, accounts.KindYouTube, youtubekind.MethodGoogle, clientInputs())
 	require.NoError(t, err)
 
 	prompt := prompted(t, flow)
@@ -122,18 +123,18 @@ func TestGoogleAdd(t *testing.T) {
 	conn, found, err := f.manager.Add(ctx, accounts.KindYouTube, flow)
 	require.NoError(t, err)
 	require.NoError(t, conn.Err)
-	assert.Equal(t, Name, conn.Name)
+	assert.Equal(t, youtubekind.Name, conn.Name)
 	assert.Equal(t, "nick", found.User)
 	assert.True(t, holds(t, f.registry, conn.Key))
 
 	added, err := f.manager.ByKey(ctx, conn.Key)
 	require.NoError(t, err)
 	assert.Equal(t, map[string]string{"mode": "google"}, added.Extra)
-	assert.ElementsMatch(t, googleFields, added.Fields)
+	assert.ElementsMatch(t, youtubekind.GoogleFields(), added.Fields)
 
 	for field, want := range map[string]string{
-		FieldClientID: googletest.ClientID, FieldClientSecret: googletest.ClientSecret,
-		FieldRefreshToken: googletest.RefreshToken,
+		youtubekind.FieldClientID: googletest.ClientID, youtubekind.FieldClientSecret: googletest.ClientSecret,
+		youtubekind.FieldRefreshToken: googletest.RefreshToken,
 	} {
 		stored, getErr := f.creds.Get(ctx, secrets.Item(added.ID, field))
 		require.NoError(t, getErr)
@@ -150,9 +151,9 @@ func TestGoogleAdd(t *testing.T) {
 	assert.Equal(t, 3, page.Total)
 
 	in := clientInputs()
-	in.Text[FieldBrowser] = "brave"
+	in.Text[youtubekind.FieldBrowser] = "brave"
 
-	flow, err = f.manager.Begin(ctx, accounts.KindYouTube, MethodGoogle, in)
+	flow, err = f.manager.Begin(ctx, accounts.KindYouTube, youtubekind.MethodGoogle, in)
 	require.NoError(t, err)
 
 	prompted(t, flow)
@@ -173,14 +174,14 @@ func TestGoogleSignInAgain(t *testing.T) {
 
 	f := newManagerFixture(t, &googletest.Options{Channel: "nick"})
 	ctx := t.Context()
-	key := f.add(t, MethodCookies, cookieInputs("brave", "Work")).Key
+	key := f.add(t, youtubekind.MethodCookies, cookieInputs("brave", "Work")).Key
 
 	first := signInAgain(t, f, key, clientInputs())
 	assert.Equal(t, "cookies from Brave (Work) · Google account · nick", f.summaryOf(t, key))
 
 	acct, err := f.manager.ByKey(ctx, key)
 	require.NoError(t, err)
-	require.NoError(t, f.creds.Set(ctx, secrets.Item(acct.ID, FieldRefreshToken), secrets.New("1//revoked")))
+	require.NoError(t, f.creds.Set(ctx, secrets.Item(acct.ID, youtubekind.FieldRefreshToken), secrets.New("1//revoked")))
 
 	f.api.Change(func(opts *googletest.Options) { opts.Channel = "nick's music" })
 
@@ -189,7 +190,7 @@ func TestGoogleSignInAgain(t *testing.T) {
 	assert.NotSame(t, first.Browser, again.Browser, "the source is built anew")
 	assert.Equal(t, "cookies from Brave (Work) · Google account · nick's music", f.summaryOf(t, key))
 
-	refresh, err := f.creds.Get(ctx, secrets.Item(acct.ID, FieldRefreshToken))
+	refresh, err := f.creds.Get(ctx, secrets.Item(acct.ID, youtubekind.FieldRefreshToken))
 	require.NoError(t, err)
 	assert.Equal(t, googletest.RefreshToken, refresh.Reveal())
 
@@ -200,13 +201,13 @@ func TestGoogleSignInAgain(t *testing.T) {
 	assert.Equal(t, "Google account · nick's music", f.summaryOf(t, key))
 	assert.Len(t, f.creds.Items(), 3)
 
-	id, err := f.manager.Kept(ctx, key, FieldClientID)
+	id, err := f.manager.Kept(ctx, key, youtubekind.FieldClientID)
 	require.NoError(t, err)
 	assert.Equal(t, googletest.ClientID, id.Reveal())
 
-	cookies := f.add(t, MethodCookies, cookieInputs("firefox", "")).Key
+	cookies := f.add(t, youtubekind.MethodCookies, cookieInputs("firefox", "")).Key
 
-	flow, err := f.manager.BeginAgain(ctx, cookies, MethodGoogle, &signin.Inputs{Text: nil, Secrets: nil})
+	flow, err := f.manager.BeginAgain(ctx, cookies, youtubekind.MethodGoogle, &signin.Inputs{Text: nil, Secrets: nil})
 	require.NoError(t, err)
 
 	_, err = flow.Next(ctx)
@@ -222,9 +223,9 @@ func TestGoogleEditBoth(t *testing.T) {
 	f := newManagerFixture(t, &googletest.Options{Channel: "nick"})
 	ctx := t.Context()
 	both := "cookies from Brave · Google account · nick"
-	key := f.add(t, MethodCookies, cookieInputs("brave", "")).Key
+	key := f.add(t, youtubekind.MethodCookies, cookieInputs("brave", "")).Key
 
-	flow, err := f.manager.BeginAgain(ctx, key, MethodGoogle, clientInputs())
+	flow, err := f.manager.BeginAgain(ctx, key, youtubekind.MethodGoogle, clientInputs())
 	require.NoError(t, err)
 
 	prompted(t, flow)
@@ -236,14 +237,14 @@ func TestGoogleEditBoth(t *testing.T) {
 	assert.Len(t, f.creds.Items(), 3)
 
 	_, err = f.manager.Edit(ctx, key, "Both", "", &signin.Inputs{
-		Text: map[string]string{FieldGoogle: GoogleOff}, Secrets: nil,
+		Text: map[string]string{youtubekind.FieldGoogle: youtubekind.GoogleOff}, Secrets: nil,
 	})
 	require.NoError(t, err)
 	assert.Equal(t, "cookies from Brave", f.summaryOf(t, key))
 	assert.Len(t, f.creds.Items(), 3, "unchecking the Google account keeps its credentials")
 
 	_, err = f.manager.Edit(ctx, key, "Both", "", &signin.Inputs{
-		Text: map[string]string{FieldGoogle: GoogleOn}, Secrets: nil,
+		Text: map[string]string{youtubekind.FieldGoogle: youtubekind.GoogleOn}, Secrets: nil,
 	})
 	require.NoError(t, err, "checking it again needs no sign-in")
 	assert.Equal(t, both, f.summaryOf(t, key))
@@ -253,7 +254,7 @@ func TestGoogleEditBoth(t *testing.T) {
 	require.NoError(t, accounts.Remove(ctx, f.db, f.creds, &acct))
 	assert.Empty(t, f.creds.Items(), "removing the source deletes everything")
 
-	_, err = f.manager.Kept(ctx, key, FieldClientID)
+	_, err = f.manager.Kept(ctx, key, youtubekind.FieldClientID)
 	require.ErrorIs(t, err, accounts.ErrNoAccount)
 }
 
@@ -264,19 +265,19 @@ func TestGoogleNoStore(t *testing.T) {
 
 	f := newManagerFixture(t, &googletest.Options{})
 	ctx := t.Context()
-	key := f.add(t, MethodNone, cookieInputs("", "")).Key
+	key := f.add(t, youtubekind.MethodNone, cookieInputs("", "")).Key
 	f.manager = f.with(secrets.NewHolder(nil, func(context.Context) (secrets.Store, error) {
 		return nil, secrets.ErrUnavailable
 	}, nil), anyYtdlp)
 
-	_, err := f.manager.Begin(ctx, accounts.KindYouTube, MethodGoogle, clientInputs())
+	_, err := f.manager.Begin(ctx, accounts.KindYouTube, youtubekind.MethodGoogle, clientInputs())
 	require.ErrorIs(t, err, secrets.ErrUnavailable)
 
-	_, err = f.manager.BeginAgain(ctx, key, MethodGoogle, clientInputs())
+	_, err = f.manager.BeginAgain(ctx, key, youtubekind.MethodGoogle, clientInputs())
 	require.ErrorIs(t, err, secrets.ErrUnavailable)
 	assert.Empty(t, f.api.Calls())
 
-	f.add(t, MethodCookies, cookieInputs("firefox", ""))
+	f.add(t, youtubekind.MethodCookies, cookieInputs("firefox", ""))
 }
 
 // TestGoogleLinkFails covers a sign-in that cannot start or finish: an empty client ID or
@@ -296,7 +297,7 @@ func TestGoogleLinkFails(t *testing.T) {
 
 	_, err = startGoogle(t.Context(), desktop.Client(), "", secrets.New(googletest.ClientID),
 		secrets.New(googletest.ClientSecret))
-	require.ErrorIs(t, err, google.ErrInvalidClient)
+	require.ErrorIs(t, err, youtubekind.ErrInvalidClient)
 
 	expiring := googletest.New(t, &googletest.Options{Expire: true})
 
@@ -305,7 +306,7 @@ func TestGoogleLinkFails(t *testing.T) {
 	require.NoError(t, err)
 
 	err = link.Wait(t.Context(), time.Millisecond)
-	require.ErrorIs(t, err, google.ErrCodeExpired)
+	require.ErrorIs(t, err, youtubekind.ErrCodeExpired)
 }
 
 // sourcesQuery returns the first page of a listing.

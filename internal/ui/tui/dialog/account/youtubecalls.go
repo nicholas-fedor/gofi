@@ -7,12 +7,12 @@ import (
 	"context"
 	"strings"
 
+	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
+
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
-	"github.com/nicholas-fedor/gofi/internal/source/youtube"
-	"github.com/nicholas-fedor/gofi/internal/source/youtube/browsers"
-	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp"
+	"github.com/nicholas-fedor/gofi/internal/source/kinds/youtube/browsers"
 	signindialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/status"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
@@ -23,7 +23,7 @@ type probedMsg struct {
 	// owner is the form that asked.
 	owner any
 	// tools is what was found.
-	tools ytdlp.Toolchain
+	tools youtubekind.Toolchain
 }
 
 // browsersMsg delivers the browsers found on this computer, for the picker.
@@ -115,12 +115,12 @@ func (f *youTubeForm) Submit() *formRequest {
 		return f.startGoogle(cookies, "")
 	}
 
-	method := youtube.MethodNone
+	method := youtubekind.MethodNone
 	if cookies != nil {
-		method = youtube.MethodCookies
+		method = youtubekind.MethodCookies
 	}
 
-	return &formRequest{in: youtube.CookiesInputs(cookies), method: method, name: "", code: false}
+	return &formRequest{in: youtubekind.CookiesInputs(cookies), method: method, name: "", code: false}
 }
 
 // save asks for an edit's save through the checked rows, unless the name is empty or yt-dlp
@@ -148,14 +148,14 @@ func (f *youTubeForm) save() *formRequest {
 		return f.startGoogle(cookies, name)
 	}
 
-	in := youtube.CookiesInputs(cookies)
+	in := youtubekind.CookiesInputs(cookies)
 
-	in.Text[youtube.FieldGoogle] = youtube.GoogleOff
+	in.Text[youtubekind.FieldGoogle] = youtubekind.GoogleOff
 	if f.google {
-		in.Text[youtube.FieldGoogle] = youtube.GoogleOn
+		in.Text[youtubekind.FieldGoogle] = youtubekind.GoogleOn
 	}
 
-	return &formRequest{in: in, method: youtube.MethodNone, name: name, code: false}
+	return &formRequest{in: in, method: youtubekind.MethodNone, name: name, code: false}
 }
 
 // startGoogle asks for a Google code for the client the fields hold, or puts in the status line
@@ -173,11 +173,11 @@ func (f *youTubeForm) startGoogle(cookies *browsers.Cookies, name string) *formR
 		return nil
 	}
 
-	in := youtube.CookiesInputs(cookies)
+	in := youtubekind.CookiesInputs(cookies)
 
-	in.Secrets = map[string]secrets.Secret{youtube.FieldClientID: id, youtube.FieldClientSecret: secret}
+	in.Secrets = map[string]secrets.Secret{youtubekind.FieldClientID: id, youtubekind.FieldClientSecret: secret}
 
-	return &formRequest{in: in, method: youtube.MethodGoogle, name: name, code: true}
+	return &formRequest{in: in, method: youtubekind.MethodGoogle, name: name, code: true}
 }
 
 // client returns the OAuth client the fields hold, or puts in the status line the first one left

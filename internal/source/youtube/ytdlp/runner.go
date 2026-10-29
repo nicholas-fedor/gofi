@@ -13,6 +13,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
 )
 
 // Runner runs yt-dlp with fixed argument lists and reads what it prints. Each run is bound to
@@ -70,8 +72,6 @@ const (
 )
 
 var (
-	// ErrNoYtdlp is returned when yt-dlp is not installed.
-	ErrNoYtdlp = errors.New("yt-dlp is not installed")
 	// ErrOutputTooLarge is returned for a run that printed more than gofi reads.
 	ErrOutputTooLarge = errors.New("yt-dlp printed more than gofi reads")
 	// ErrUnavailable is matched by a run that failed because the video or playlist is not
@@ -117,14 +117,32 @@ var (
 //
 // Returns:
 //   - *Runner: the runner.
-//   - error: [ErrNoYtdlp] when yt-dlp is not on the PATH.
+//   - error: [youtubekind.ErrNoYtdlp] when yt-dlp is not on the PATH.
 func FindRunner() (*Runner, error) {
 	path, err := exec.LookPath(Program)
 	if err != nil {
-		return nil, fmt.Errorf("%w: %w", ErrNoYtdlp, err)
+		return nil, fmt.Errorf("%w: %w", youtubekind.ErrNoYtdlp, err)
 	}
 
 	return NewRunner(path, exec.CommandContext), nil
+}
+
+// InstalledVersion looks for yt-dlp on the PATH, as [FindRunner] does, and asks it for its
+// version, as a command that adds a YouTube source checks it before it asks anything.
+//
+// Parameters:
+//   - ctx: bounds the run.
+//
+// Returns:
+//   - string: the version, such as 2026.08.19.
+//   - error: [youtubekind.ErrNoYtdlp] when yt-dlp is not on the PATH, or the run's failure.
+func InstalledVersion(ctx context.Context) (string, error) {
+	runner, err := FindRunner()
+	if err != nil {
+		return "", err
+	}
+
+	return runner.Version(ctx)
 }
 
 // Error describes the run's failure.

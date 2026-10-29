@@ -16,7 +16,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/e2e"
 	"github.com/nicholas-fedor/gofi/internal/e2eenv"
-	"github.com/nicholas-fedor/gofi/internal/source/soundcloud"
+	soundcloudkind "github.com/nicholas-fedor/gofi/internal/source/kinds/soundcloud"
 	"github.com/nicholas-fedor/gofi/internal/source/soundcloud/soundcloudtest"
 )
 
@@ -52,7 +52,7 @@ func TestSoundCloud(t *testing.T) {
 	})
 	tui.WaitFor(t, "Mezzanine", startTimeout)
 
-	assert.Contains(t, added, "Register this redirect URI in your SoundCloud app:\n\n  "+soundcloud.RedirectURI)
+	assert.Contains(t, added, "Register this redirect URI in your SoundCloud app:\n\n  "+soundcloudkind.RedirectURI)
 	assert.Contains(t, added, "Added SoundCloud (SoundCloud · nick)")
 
 	tui.Press("/")
@@ -102,7 +102,7 @@ func TestSoundCloudAddInTUI(t *testing.T) {
 	tui.Press("j", "j", "j", "enter")
 	tui.Answer(t, secretsPrompt, passphrase)
 	tui.WaitForFunc(t, "the Add SoundCloud dialog", containsAll(
-		"╭─ Add SoundCloud ─", "Your own app from soundcloud.com/you/apps.", "Redirect URI "+soundcloud.RedirectURI,
+		"╭─ Add SoundCloud ─", "Your own app from soundcloud.com/you/apps.", "Redirect URI "+soundcloudkind.RedirectURI,
 		"Client ID", "Client secret",
 	), screenTimeout)
 

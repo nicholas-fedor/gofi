@@ -18,6 +18,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
+	soundcloudkind "github.com/nicholas-fedor/gofi/internal/source/kinds/soundcloud"
 	"github.com/nicholas-fedor/gofi/internal/source/soundcloud"
 	"github.com/nicholas-fedor/gofi/internal/source/soundcloud/soundcloudtest"
 	"github.com/nicholas-fedor/gofi/internal/store"
@@ -41,11 +42,11 @@ func TestNoSecretsLeak(t *testing.T) {
 	t.Cleanup(func() { _ = db.Close() })
 
 	app := &signin.Inputs{Text: nil, Secrets: map[string]secrets.Secret{
-		soundcloud.FieldClientID:     secrets.New(soundcloudtest.ClientID),
-		soundcloud.FieldClientSecret: secrets.New(soundcloudtest.ClientSecret),
+		soundcloudkind.FieldClientID:     secrets.New(soundcloudtest.ClientID),
+		soundcloudkind.FieldClientSecret: secrets.New(soundcloudtest.ClientSecret),
 	}}
 
-	flow, err := soundcloud.Kind{Listen: "127.0.0.1:0", Base: ""}.Begin(ctx, soundcloud.MethodApp, app, nil, nil,
+	flow, err := soundcloud.Kind{Listen: "127.0.0.1:0", Base: ""}.Begin(ctx, soundcloudkind.MethodApp, app, nil, nil,
 		fake.Client())
 	require.NoError(t, err)
 
@@ -76,10 +77,10 @@ func TestNoSecretsLeak(t *testing.T) {
 	signedIn, err := signin.Finish(ctx, flow)
 	require.NoError(t, err)
 
-	acct, err := accounts.Record(ctx, db, creds, accounts.KindSoundCloud, soundcloud.Name, &signedIn)
+	acct, err := accounts.Record(ctx, db, creds, accounts.KindSoundCloud, soundcloudkind.Name, &signedIn)
 	require.NoError(t, err)
 
-	found, err := accounts.Find(ctx, db, soundcloud.Name)
+	found, err := accounts.Find(ctx, db, soundcloudkind.Name)
 	require.NoError(t, err)
 
 	handed = append(handed, fmt.Sprint(found))

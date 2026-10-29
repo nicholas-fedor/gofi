@@ -18,6 +18,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/httpx/httpxtest"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/source"
+	plexkind "github.com/nicholas-fedor/gofi/internal/source/kinds/plex"
 )
 
 // TestRedirectsKeepTheToken covers the token staying on the server it was meant for: a redirect
@@ -207,6 +208,6 @@ func TestErrorsSignIn(t *testing.T) {
 func TestPlexErrorsStatus(t *testing.T) {
 	t.Parallel()
 
-	assert.Equal(t, source.StatusSignIn, source.StatusOf(fmt.Errorf("den: %w", ErrSignedOut)))
+	assert.Equal(t, source.StatusSignIn, source.StatusOf(fmt.Errorf("den: %w", plexkind.ErrSignedOut)))
 	assert.Equal(t, source.StatusOffline, source.StatusOf(ErrForbidden))
 }

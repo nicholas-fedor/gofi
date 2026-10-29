@@ -11,8 +11,9 @@ import (
 	"testing"
 	"time"
 
+	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
+
 	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
@@ -22,7 +23,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/youtube"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/google"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/google/googletest"
-	"github.com/nicholas-fedor/gofi/internal/ui/cli/cmd/source/mocks"
 	sourceflags "github.com/nicholas-fedor/gofi/internal/ui/cli/flags/source"
 )
 
@@ -40,9 +40,6 @@ import (
 func googleOptions(t *testing.T, fake *googletest.Fake, store *secretstest.Memory, replies ...string) *options {
 	t.Helper()
 
-	runner := mocks.NewMockYtdlp(t)
-	runner.EXPECT().Version(mock.Anything).Return("2026.08.19", nil).Maybe()
-
 	return &options{
 		Secrets: func(ctx context.Context) (secrets.Store, error) {
 			err := store.Check(ctx)
@@ -54,12 +51,10 @@ func googleOptions(t *testing.T, fake *googletest.Fake, store *secretstest.Memor
 		},
 		Ask:   answers(replies...),
 		HTTP:  fake.Client(),
-		Ytdlp: func() (Ytdlp, error) { return runner, nil },
-		YouTube: describing(t, "", errors.New("unused"), func(secrets.Store) {
-			t.Error("the add builds no source")
-		}),
+		Ytdlp: answering("2026.08.19", nil),
 		Connector: accounts.NewConnector(map[string]accounts.Kind{
-			accounts.KindYouTube: youTubeKind(true, time.Millisecond),
+			accounts.KindYouTube: describing(youTubeKind(true, time.Millisecond), "", errors.New("unused"),
+				func(secrets.Store) { t.Error("the add checks no source") }),
 		}),
 	}
 }
@@ -114,28 +109,32 @@ func TestAddYouTubeGoogle(t *testing.T) {
 	acct, err := accounts.Find(ctx, sess.Store, youTubeName)
 	require.NoError(t, err)
 	assert.Equal(t, "nick", acct.User)
-	assert.ElementsMatch(t, []string{youtube.FieldClientID, youtube.FieldClientSecret, youtube.FieldRefreshToken},
+	assert.ElementsMatch(t, []string{youtubekind.FieldClientID, youtubekind.FieldClientSecret, youtubekind.FieldRefreshToken},
 		acct.Fields)
 	assert.Len(t, store.Items(), 3)
 
 	out.Reset()
 
-	opts.YouTube = describing(t, "yt-dlp 2026.08.19, Google account · nick, 14 playlists", nil,
-		func(creds secrets.Store) {
-			refresh, getErr := creds.Get(ctx, secrets.Item(acct.ID, youtube.FieldRefreshToken))
-			require.NoError(t, getErr)
-			assert.Equal(t, googletest.RefreshToken, refresh.Reveal())
-			assert.NoError(t, creds.Set(ctx, secrets.Item(acct.ID, youtube.FieldRefreshToken), secrets.New("x")))
-		})
+	opts.Connector = accounts.NewConnector(map[string]accounts.Kind{
+		accounts.KindYouTube: describing(youTubeKind(true, 0), "yt-dlp 2026.08.19, Google account · nick, 14 playlists",
+			nil, func(creds secrets.Store) {
+				refresh, getErr := creds.Get(ctx, secrets.Item(acct.ID, youtubekind.FieldRefreshToken))
+				require.NoError(t, getErr)
+				assert.Equal(t, googletest.RefreshToken, refresh.Reveal())
+				assert.NoError(t, creds.Set(ctx, secrets.Item(acct.ID, youtubekind.FieldRefreshToken), secrets.New("x")))
+			}),
+	})
 	require.NoError(t, testAccount(ctx, &out, sess, youTubeName, opts))
 	assert.Equal(t, "YouTube works (yt-dlp 2026.08.19, Google account · nick, 14 playlists).\n", out.String())
 
-	kept, err := store.Get(ctx, secrets.Item(acct.ID, youtube.FieldRefreshToken))
+	kept, err := store.Get(ctx, secrets.Item(acct.ID, youtubekind.FieldRefreshToken))
 	require.NoError(t, err)
 	assert.Equal(t, googletest.RefreshToken, kept.Reveal(), "the test changes no credential")
 
 	signedOut := fmt.Errorf("%w: %w", source.ErrSignIn, google.ErrSignedOut)
-	opts.YouTube = describing(t, "", signedOut, func(secrets.Store) {})
+	opts.Connector = accounts.NewConnector(map[string]accounts.Kind{
+		accounts.KindYouTube: describing(youTubeKind(true, 0), "", signedOut, func(secrets.Store) {}),
+	})
 
 	err = testAccount(ctx, &out, sess, youTubeName, opts)
 	require.ErrorIs(t, err, source.ErrSignIn)
@@ -191,8 +190,8 @@ func TestAddYouTubeGoogleFails(t *testing.T) {
 		down    bool
 		want    error
 	}{
-		{name: "desktop client", opts: googletest.Options{Desktop: true}, want: google.ErrInvalidClient},
-		{name: "denied", opts: googletest.Options{Deny: true}, want: google.ErrDenied},
+		{name: "desktop client", opts: googletest.Options{Desktop: true}, want: youtubekind.ErrInvalidClient},
+		{name: "denied", opts: googletest.Options{Deny: true}, want: youtubekind.ErrDenied},
 		{name: "expired", opts: googletest.Options{Expire: true}, want: errNotApproved},
 		{name: "wait ran out", opts: googletest.Options{Pending: 100000}, wait: 30 * time.Millisecond, want: errNotApproved},
 		{name: "no client ID", replies: []string{" ", googletest.ClientSecret}, want: youtube.ErrNoClient},
@@ -222,7 +221,7 @@ func TestAddYouTubeGoogleFails(t *testing.T) {
 			require.ErrorIs(t, err, tc.want)
 			assertNoSecrets(t, out.String()+err.Error())
 
-			if errors.Is(tc.want, google.ErrInvalidClient) {
+			if errors.Is(tc.want, youtubekind.ErrInvalidClient) {
 				assert.Contains(t, err.Error(), "TVs and Limited Input devices")
 			}
 

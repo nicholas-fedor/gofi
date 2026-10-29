@@ -10,12 +10,13 @@ import (
 	"io"
 	"maps"
 
+	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
+
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
-	"github.com/nicholas-fedor/gofi/internal/source/soundcloud"
-	"github.com/nicholas-fedor/gofi/internal/source/youtube"
+	soundcloudkind "github.com/nicholas-fedor/gofi/internal/source/kinds/soundcloud"
 )
 
 // editSoundCloud signs a SoundCloud source in again with the app it keeps, or with one asked for
@@ -48,14 +49,14 @@ func editSoundCloud(
 	add := additionOf(accounts.KindSoundCloud)
 	kept := signin.Inputs{Text: nil, Secrets: nil}
 
-	flow, err := startAgain(ctx, add.kind, soundcloud.MethodApp, &kept, acct, store, opts)
+	flow, err := startAgain(ctx, add.kind, soundcloudkind.MethodApp, &kept, acct, store, opts)
 	if err != nil {
-		asked, askErr := askAgain(ctx, add, soundcloud.MethodApp, opts)
+		asked, askErr := askAgain(ctx, add, soundcloudkind.MethodApp, opts)
 		if askErr != nil {
 			return "", askErr
 		}
 
-		flow, err = startAgain(ctx, add.kind, soundcloud.MethodApp, asked, acct, store, opts)
+		flow, err = startAgain(ctx, add.kind, soundcloudkind.MethodApp, asked, acct, store, opts)
 		if err != nil {
 			return "", fmt.Errorf("sign in to SoundCloud: %w", err)
 		}
@@ -108,7 +109,7 @@ func editGoogle(
 
 	found, err := add.steps.take(ctx, out, flow, opts)
 	if err != nil {
-		return "", youTubeFailed(acct.Name, youtube.MethodGoogle, err)
+		return "", youTubeFailed(acct.Name, youtubekind.MethodGoogle, err)
 	}
 
 	relinked, err := accounts.RecordAgain(ctx, sess.Store, store, acct, &found)
@@ -140,9 +141,9 @@ func beginGoogleAgain(
 	ctx context.Context, add *addition, in *signin.Inputs, creds secrets.Store, acct *accounts.Account,
 	opts *options,
 ) (signin.Flow, error) {
-	login, err := youtube.LoginOf(acct)
+	login, err := youtubekind.LoginOf(acct)
 	if err == nil && login.Google {
-		flow, startErr := startAgain(ctx, add.kind, youtube.MethodGoogle, in, acct, creds, opts)
+		flow, startErr := startAgain(ctx, add.kind, youtubekind.MethodGoogle, in, acct, creds, opts)
 
 		switch {
 		case startErr == nil:
@@ -153,14 +154,14 @@ func beginGoogleAgain(
 		}
 	}
 
-	asked, err := askAgain(ctx, add, youtube.MethodGoogle, opts)
+	asked, err := askAgain(ctx, add, youtubekind.MethodGoogle, opts)
 	if err != nil {
 		return nil, err
 	}
 
 	maps.Copy(asked.Text, in.Text)
 
-	flow, err := startAgain(ctx, add.kind, youtube.MethodGoogle, asked, acct, creds, opts)
+	flow, err := startAgain(ctx, add.kind, youtubekind.MethodGoogle, asked, acct, creds, opts)
 	if err != nil {
 		return nil, fmt.Errorf("sign in to Google: %w", err)
 	}

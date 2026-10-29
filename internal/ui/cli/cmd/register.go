@@ -6,7 +6,6 @@ package cmd
 import (
 	"github.com/spf13/cobra"
 
-	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/cmd/auth"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/cmd/config"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/cmd/control"
@@ -31,9 +30,9 @@ import (
 // Parameters:
 //   - rootCmd: the root command.
 //   - rootFlags: the root flags.
-//   - connector: builds the music servers source test logs in to.
+//   - sources: the kinds the source commands sign in with, and the yt-dlp they check.
 //   - service: builds and runs the player without the TUI, for gofi serve.
-func registerCmds(rootCmd *cobra.Command, rootFlags *root.Flags, connector accounts.Connector, service Player) {
+func registerCmds(rootCmd *cobra.Command, rootFlags *root.Flags, sources source.Deps, service Player) {
 	rootCmd.AddCommand(
 		auth.NewCommand(rootFlags),
 		config.NewCommand(rootFlags),
@@ -47,7 +46,7 @@ func registerCmds(rootCmd *cobra.Command, rootFlags *root.Flags, connector accou
 		radio.NewCommand(rootFlags),
 		scrobble.NewCommand(rootFlags),
 		serve.NewCommand(rootFlags, serve.Service(service)),
-		source.NewCommand(rootFlags, connector),
+		source.NewCommand(rootFlags, sources),
 		theme.NewCommand(rootFlags),
 		version.NewCommand(),
 	)

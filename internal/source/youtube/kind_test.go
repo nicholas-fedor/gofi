@@ -8,6 +8,8 @@ import (
 	"testing"
 	"time"
 
+	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -19,7 +21,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
-	"github.com/nicholas-fedor/gofi/internal/source/youtube/browsers"
+	"github.com/nicholas-fedor/gofi/internal/source/kinds/youtube/browsers"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/google/googletest"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp/ytdlptest"
@@ -117,7 +119,7 @@ func (f *managerFixture) summaryOf(t *testing.T, key string) string {
 	acct, err := f.manager.ByKey(t.Context(), key)
 	require.NoError(t, err)
 
-	login, err := LoginOf(&acct)
+	login, err := youtubekind.LoginOf(&acct)
 	require.NoError(t, err)
 
 	return login.Summary()
@@ -127,9 +129,9 @@ func (f *managerFixture) summaryOf(t *testing.T, key string) string {
 //
 // Returns:
 //   - *ytdlp.Runner: nil.
-//   - error: [ytdlp.ErrNoYtdlp].
+//   - error: [youtubekind.ErrNoYtdlp].
 func noYtdlp() (*ytdlp.Runner, error) {
-	return nil, ytdlp.ErrNoYtdlp
+	return nil, youtubekind.ErrNoYtdlp
 }
 
 // anyYtdlp finds a yt-dlp that the tests never run, since they ask nothing of it.
@@ -150,7 +152,7 @@ func anyYtdlp() (*ytdlp.Runner, error) {
 // Returns:
 //   - *signin.Inputs: the inputs.
 func cookieInputs(browser, profile string) *signin.Inputs {
-	return &signin.Inputs{Text: map[string]string{FieldBrowser: browser, FieldProfile: profile}, Secrets: nil}
+	return &signin.Inputs{Text: map[string]string{youtubekind.FieldBrowser: browser, youtubekind.FieldProfile: profile}, Secrets: nil}
 }
 
 // holds reports whether registry opens the items of the source with key.
@@ -185,14 +187,14 @@ func TestKindAdd(t *testing.T) {
 	}, nil)
 	require.NoError(t, err)
 
-	anon := f.add(t, MethodNone, cookieInputs("firefox", ""))
+	anon := f.add(t, youtubekind.MethodNone, cookieInputs("firefox", ""))
 	assert.Equal(t, "YouTube-2", anon.Name, "youtube is taken in another case")
 	assert.True(t, holds(t, f.registry, anon.Key))
 	assert.Same(t, anon.Browser, anon.Link, "the source reads links")
 	assert.True(t, anon.PlaylistsOnly)
 	assert.Equal(t, "no account", f.summaryOf(t, anon.Key), "no account reads no cookies")
 
-	cookies := f.add(t, MethodCookies, cookieInputs("firefox", "work"))
+	cookies := f.add(t, youtubekind.MethodCookies, cookieInputs("firefox", "work"))
 	assert.Equal(t, "YouTube-3", cookies.Name)
 	assert.True(t, holds(t, f.registry, cookies.Key))
 	assert.Equal(t, "cookies from Firefox (work)", f.summaryOf(t, cookies.Key))
@@ -218,9 +220,9 @@ func TestKindBeginRefusals(t *testing.T) {
 		// method is the sign-in method.
 		method string
 	}{
-		{name: "no browser", method: MethodCookies, in: none, want: browsers.ErrUnknown},
-		{name: "unknown browser", method: MethodCookies, in: cookieInputs("netscape", ""), want: browsers.ErrUnknown},
-		{name: "fork path", method: MethodCookies, in: cookieInputs("zen", "/x/.zen/a"), want: browsers.ErrForkProfilePath},
+		{name: "no browser", method: youtubekind.MethodCookies, in: none, want: browsers.ErrUnknown},
+		{name: "unknown browser", method: youtubekind.MethodCookies, in: cookieInputs("netscape", ""), want: browsers.ErrUnknown},
+		{name: "fork path", method: youtubekind.MethodCookies, in: cookieInputs("zen", "/x/.zen/a"), want: browsers.ErrForkProfilePath},
 		{name: "unknown method", method: "oauth", in: none, want: signin.ErrUnknownMethod},
 	}
 
@@ -244,19 +246,19 @@ func TestKindWithoutYtdlp(t *testing.T) {
 	manager := f.with(secrets.NewHolder(f.creds, nil, nil), noYtdlp)
 	ctx := t.Context()
 
-	for _, method := range []string{MethodNone, MethodCookies} {
+	for _, method := range []string{youtubekind.MethodNone, youtubekind.MethodCookies} {
 		flow, err := manager.Begin(ctx, accounts.KindYouTube, method, cookieInputs("firefox", ""))
 		require.NoError(t, err)
 
 		_, _, err = manager.Add(ctx, accounts.KindYouTube, flow)
-		require.ErrorIs(t, err, ytdlp.ErrNoYtdlp, method)
+		require.ErrorIs(t, err, youtubekind.ErrNoYtdlp, method)
 	}
 
-	flow, err := manager.Begin(ctx, accounts.KindYouTube, MethodGoogle, clientInputs())
+	flow, err := manager.Begin(ctx, accounts.KindYouTube, youtubekind.MethodGoogle, clientInputs())
 	require.NoError(t, err)
 
 	_, err = flow.Next(ctx)
-	require.ErrorIs(t, err, ytdlp.ErrNoYtdlp)
+	require.ErrorIs(t, err, youtubekind.ErrNoYtdlp)
 	require.NoError(t, flow.Close())
 
 	all, err := accounts.List(ctx, f.db)
@@ -268,16 +270,16 @@ func TestKindWithoutYtdlp(t *testing.T) {
 	kind := Kind{Find: noYtdlp, Ends: Endpoints{}, Poll: 0}
 
 	conn := kind.Connect(ctx, &acct, nil, nil)
-	require.ErrorIs(t, conn.Err, ytdlp.ErrNoYtdlp)
+	require.ErrorIs(t, conn.Err, youtubekind.ErrNoYtdlp)
 	assert.Equal(t, source.StatusOffline, conn.Status)
 	assert.Nil(t, conn.Open)
 	assert.Nil(t, conn.Link)
 
 	_, err = conn.Lists.Playlists(ctx, sourcesQuery())
-	require.ErrorIs(t, err, ytdlp.ErrNoYtdlp, "the source still lists, failing with the reason")
+	require.ErrorIs(t, err, youtubekind.ErrNoYtdlp, "the source still lists, failing with the reason")
 
 	_, err = kind.Check(ctx, &acct, nil, nil, nil)
-	require.ErrorIs(t, err, ytdlp.ErrNoYtdlp)
+	require.ErrorIs(t, err, youtubekind.ErrNoYtdlp)
 }
 
 // TestKindConnectGoogle covers the source of a Google account whose sign-in cannot be read, with
@@ -291,7 +293,7 @@ func TestKindConnectGoogle(t *testing.T) {
 	acct := googleAccount()
 
 	lost := secretstest.NewMemory()
-	require.NoError(t, lost.Set(ctx, secrets.Item(acct.ID, FieldClientID), secrets.New(googletest.ClientID)))
+	require.NoError(t, lost.Set(ctx, secrets.Item(acct.ID, youtubekind.FieldClientID), secrets.New(googletest.ClientID)))
 
 	for name, creds := range map[string]secrets.Store{"no store": nil, "lost token": lost} {
 		conn := Kind{Find: anyYtdlp, Ends: Endpoints{}, Poll: 0}.Connect(ctx, &acct, creds, api.Client())
@@ -316,7 +318,7 @@ func TestKindEdit(t *testing.T) {
 
 	f := newManagerFixture(t, &googletest.Options{Channel: "nick"})
 	ctx := t.Context()
-	key := f.add(t, MethodNone, cookieInputs("", "")).Key
+	key := f.add(t, youtubekind.MethodNone, cookieInputs("", "")).Key
 
 	edited, err := f.manager.Edit(ctx, key, "Tubes", "", cookieInputs("brave", ""))
 	require.NoError(t, err)
@@ -325,7 +327,7 @@ func TestKindEdit(t *testing.T) {
 	assert.Equal(t, "cookies from Brave", f.summaryOf(t, key))
 	assert.True(t, holds(t, f.registry, key))
 
-	on := &signin.Inputs{Text: map[string]string{FieldGoogle: GoogleOn}, Secrets: nil}
+	on := &signin.Inputs{Text: map[string]string{youtubekind.FieldGoogle: youtubekind.GoogleOn}, Secrets: nil}
 
 	_, err = f.manager.Edit(ctx, key, "Tubes", "", on)
 	require.ErrorIs(t, err, ErrGoogleLink)
@@ -334,7 +336,7 @@ func TestKindEdit(t *testing.T) {
 	assert.Equal(t, "cookies from Brave · Google account · nick", f.summaryOf(t, key), "the cookies stay")
 
 	zen := cookieInputs("zen", "")
-	zen.Text[FieldGoogle] = GoogleOn
+	zen.Text[youtubekind.FieldGoogle] = youtubekind.GoogleOn
 
 	_, err = f.manager.Edit(ctx, key, "Ours", "", zen)
 	require.NoError(t, err)
@@ -342,7 +344,7 @@ func TestKindEdit(t *testing.T) {
 	assert.Len(t, f.creds.Items(), 3, "keeping the Google account keeps its credentials")
 
 	off := cookieInputs("", "")
-	off.Text[FieldGoogle] = GoogleOff
+	off.Text[youtubekind.FieldGoogle] = youtubekind.GoogleOff
 
 	_, err = f.manager.Edit(ctx, key, "Ours", "", off)
 	require.NoError(t, err)
@@ -375,17 +377,17 @@ func TestKindRevise(t *testing.T) {
 	}{
 		{name: "nothing named", extra: both, text: nil, want: both},
 		{
-			name: "new browser", extra: both, text: map[string]string{FieldBrowser: "zen", FieldProfile: "Work"},
+			name: "new browser", extra: both, text: map[string]string{youtubekind.FieldBrowser: "zen", youtubekind.FieldProfile: "Work"},
 			want: map[string]string{"mode": "cookies+google", "browser": "zen", "profile": "Work"},
 		},
-		{name: "drop cookies", extra: both, text: map[string]string{FieldBrowser: ""}, want: map[string]string{"mode": "google"}},
+		{name: "drop cookies", extra: both, text: map[string]string{youtubekind.FieldBrowser: ""}, want: map[string]string{"mode": "google"}},
 		{
-			name: "google off", extra: both, text: map[string]string{FieldGoogle: GoogleOff},
+			name: "google off", extra: both, text: map[string]string{youtubekind.FieldGoogle: youtubekind.GoogleOff},
 			want: map[string]string{"mode": "cookies", "browser": "brave"},
 		},
 		{
 			name: "google on", extra: map[string]string{"mode": "cookies", "browser": "brave"},
-			text: map[string]string{FieldGoogle: GoogleOn}, want: both,
+			text: map[string]string{youtubekind.FieldGoogle: youtubekind.GoogleOn}, want: both,
 		},
 		{name: "unreadable", extra: map[string]string{"mode": "smoke"}, text: nil, want: map[string]string{}},
 	}
@@ -407,26 +409,19 @@ func TestKindRevise(t *testing.T) {
 
 	acct := cookieAccount()
 
-	_, err := Kind{}.Revise(&acct, &signin.Inputs{Text: map[string]string{FieldGoogle: GoogleOn}, Secrets: nil})
+	_, err := Kind{}.Revise(&acct, &signin.Inputs{Text: map[string]string{youtubekind.FieldGoogle: youtubekind.GoogleOn}, Secrets: nil})
 	require.ErrorIs(t, err, ErrGoogleLink)
 
 	_, err = Kind{}.Revise(&acct, cookieInputs("netscape", ""))
 	require.ErrorIs(t, err, browsers.ErrUnknown)
 }
 
-// TestCookiesInputs covers the inputs that name a browser and its profile, the ones that read
-// no cookies, and the room each leaves for a Google account's client.
-func TestCookiesInputs(t *testing.T) {
+// TestCookiesOfNone covers the inputs that read no cookies, as the kind's contract builds them,
+// which a sign-in reads as no browser.
+func TestCookiesOfNone(t *testing.T) {
 	t.Parallel()
 
-	brave := CookiesInputs(&browsers.Cookies{Browser: "brave", Profile: "Work"})
-	assert.Equal(t, map[string]string{FieldBrowser: "brave", FieldProfile: "Work"}, brave.Text)
-	assert.NotNil(t, brave.Secrets)
-
-	none := CookiesInputs(nil)
-	assert.Equal(t, map[string]string{FieldBrowser: ""}, none.Text)
-
-	cookies, err := cookiesOf(nil, none)
+	cookies, err := cookiesOf(nil, youtubekind.CookiesInputs(nil))
 	require.NoError(t, err)
 	assert.Nil(t, cookies, "an empty browser reads no cookies")
 }
@@ -436,12 +431,12 @@ func TestCookiesInputs(t *testing.T) {
 func TestMethods(t *testing.T) {
 	t.Parallel()
 
-	values := map[string]string{FieldBrowser: "firefox"}
-	given := map[string]secrets.Secret{FieldClientID: secrets.New("id"), FieldClientSecret: secrets.New("secret")}
+	values := map[string]string{youtubekind.FieldBrowser: "firefox"}
+	given := map[string]secrets.Secret{youtubekind.FieldClientID: secrets.New("id"), youtubekind.FieldClientSecret: secrets.New("secret")}
 	kind := Kind{Find: nil, Ends: Endpoints{Google: "", LoopbackMedia: false}, Poll: time.Millisecond}
 	methods := kind.Methods()
 
-	assert.Equal(t, []string{MethodNone, MethodCookies, MethodGoogle}, methodNames(methods))
+	assert.Equal(t, []string{youtubekind.MethodNone, youtubekind.MethodCookies, youtubekind.MethodGoogle}, methodNames(methods))
 
 	for i := range methods {
 		flow, err := kind.Begin(
@@ -469,4 +464,52 @@ func methodNames(methods []signin.Method) []string {
 	}
 
 	return names
+}
+
+// TestReviseForgottenGoogle covers a source whose Google account, signed in through the device
+// flow, is forgotten: it keeps its ID and key, so its queued and playlist entries stay its own,
+// and its Google account cannot turn on again without a sign-in.
+func TestReviseForgottenGoogle(t *testing.T) {
+	t.Parallel()
+
+	f := newManagerFixture(t, &googletest.Options{Channel: "nick"})
+	ctx := t.Context()
+	key := f.add(t, youtubekind.MethodCookies, cookieInputs("firefox", "")).Key
+
+	signInAgain(t, f, key, clientInputs())
+
+	acct, err := f.manager.ByKey(ctx, key)
+	require.NoError(t, err)
+	assert.True(t, youtubekind.KeepsGoogle(&acct))
+
+	back, err := youtubekind.ForgetGoogle(ctx, f.db, f.creds, &acct, &browsers.Cookies{Browser: "firefox", Profile: ""})
+	require.NoError(t, err)
+	assertLogin(t, &back, "cookies from Firefox")
+
+	_, err = Kind{}.Revise(&back, cookieInputs("firefox", ""))
+	require.NoError(t, err)
+
+	on := cookieInputs("firefox", "")
+	on.Text[youtubekind.FieldGoogle] = youtubekind.GoogleOn
+
+	_, err = Kind{}.Revise(&back, on)
+	require.ErrorIs(t, err, ErrGoogleLink, "a forgotten Google account signs in again")
+
+	found, err := f.manager.ByKey(ctx, key)
+	require.NoError(t, err)
+	assert.Equal(t, acct.ID, found.ID)
+}
+
+// assertLogin checks how an account reads back.
+//
+// Parameters:
+//   - t: the test.
+//   - acct: the account.
+//   - summary: its sign-in's summary.
+func assertLogin(t *testing.T, acct *accounts.Account, summary string) {
+	t.Helper()
+
+	login, err := youtubekind.LoginOf(acct)
+	require.NoError(t, err)
+	assert.Equal(t, summary, login.Summary())
 }

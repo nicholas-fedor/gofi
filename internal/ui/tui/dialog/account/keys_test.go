@@ -12,7 +12,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/source/soundcloud"
+	soundcloudkind "github.com/nicholas-fedor/gofi/internal/source/kinds/soundcloud"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	signindialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/status"
@@ -155,7 +155,7 @@ func TestPasteFormKeys(t *testing.T) {
 	d := New(deps(t, soundcloudOver(t, newSoundCloud(t))), SoundCloud())
 	t.Cleanup(d.Release)
 
-	id, secret := d.Control(soundcloud.FieldClientID), d.Control(soundcloud.FieldClientSecret)
+	id, secret := d.Control(soundcloudkind.FieldClientID), d.Control(soundcloudkind.FieldClientSecret)
 	cancel, add := d.Control(CancelControl), d.Control(ActionControl)
 
 	assert.Equal(t, soundCloudTitle, d.title)
@@ -163,7 +163,7 @@ func TestPasteFormKeys(t *testing.T) {
 	assert.Equal(t, -1, d.Control(TestControl), "a method that waits for the browser has no Test")
 
 	d.Key("a", "a")
-	assert.Equal(t, "a", d.input(soundcloud.FieldClientID).Text())
+	assert.Equal(t, "a", d.input(soundcloudkind.FieldClientID).Text())
 
 	_, closed := d.Key(keymap.Enter, "")
 	assert.False(t, closed)
@@ -177,7 +177,7 @@ func TestPasteFormKeys(t *testing.T) {
 
 	d.Key("s", "s")
 	assert.Equal(t, form.Status{Text: "", Tone: form.ToneNone}, d.status, "an edit clears the failure")
-	assert.Equal(t, "s", d.input(soundcloud.FieldClientSecret).Text())
+	assert.Equal(t, "s", d.input(soundcloudkind.FieldClientSecret).Text())
 
 	for _, step := range []struct {
 		key  string
@@ -199,7 +199,7 @@ func TestPasteFormKeys(t *testing.T) {
 	_, closed = d.Key(keymap.Esc, "")
 	assert.True(t, closed, "esc closes the dialog")
 
-	d.input(soundcloud.FieldClientID).Wipe()
+	d.input(soundcloudkind.FieldClientID).Wipe()
 	d.focus.At = add
 
 	cmd, _ = d.Key(keymap.Enter, "")

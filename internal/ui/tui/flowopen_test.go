@@ -6,6 +6,8 @@ package tui
 import (
 	"testing"
 
+	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
+
 	"github.com/nicholas-fedor/gofi/internal/signin"
 
 	accountdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/account"
@@ -15,7 +17,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
-	"github.com/nicholas-fedor/gofi/internal/source/youtube"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	signindialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
@@ -147,14 +148,14 @@ func TestYouTubeSignInFlow(t *testing.T) {
 	// The source is connected, so no sign-in toast waits out its timer in the drain.
 	first := &designtest.TestedServer{Err: nil, Tests: 0}
 	old := source.Connection{
-		Key: boardYouTubeKey, Name: youtube.Name, Kind: accounts.KindYouTube, Status: source.StatusConnected, InSearch: true,
+		Key: boardYouTubeKey, Name: youtubekind.Name, Kind: accounts.KindYouTube, Status: source.StatusConnected, InSearch: true,
 		Searcher: first, Test: first.Test,
 	}
 	rig.model.lineup.add(&old)
 
 	renewed := &designtest.TestedServer{Err: nil, Tests: 0}
 	adder.Source = source.Connection{
-		Key: boardYouTubeKey, Name: youtube.Name, Kind: accounts.KindYouTube, Status: source.StatusUnchecked,
+		Key: boardYouTubeKey, Name: youtubekind.Name, Kind: accounts.KindYouTube, Status: source.StatusUnchecked,
 		InSearch: true, Searcher: renewed, Test: renewed.Test,
 	}
 

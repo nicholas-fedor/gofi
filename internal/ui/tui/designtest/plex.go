@@ -13,6 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
+	plexkind "github.com/nicholas-fedor/gofi/internal/source/kinds/plex"
 	"github.com/nicholas-fedor/gofi/internal/source/plex"
 	"github.com/nicholas-fedor/gofi/internal/source/plex/plextest"
 )
@@ -205,7 +206,7 @@ func (p *plexFlow) Next(ctx context.Context) (signin.Step, error) {
 		p.prompted = true
 
 		return signin.Prompt{
-			Listening: nil, Paste: nil, Code: plextest.LinkCode, URL: plex.LinkPage, Redirect: "",
+			Listening: nil, Paste: nil, Code: plextest.LinkCode, URL: plexkind.LinkPage, Redirect: "",
 			Expires: plextest.LinkExpiresIn * time.Second,
 		}, nil
 	case !p.offered:

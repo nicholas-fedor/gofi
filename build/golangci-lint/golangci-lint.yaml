@@ -204,13 +204,12 @@ linters:
             - pkg: github.com/nicholas-fedor/gofi/internal/audio/ffmpeg
               desc: a source hands out encoded streams, and playback/open decodes them
         # The root package of each source driver, whose own subpackages may import it.
-        # The frontends reach the sources through the contract (internal/source and accounts), never a
-        # driver, so a new kind needs no frontend change. Each exception names what it waits for:
+        # The frontends reach the sources through the contract (internal/source and accounts), and
+        # each kind's own facts, such as its method and field names, links and failures, through its
+        # leaf under internal/source/kinds, never a driver. Each exception names what it waits for:
         # cmd/local, cmd/doctor and cmd/debug run a driver's own operation (the scan and search of the
         # local files, the yt-dlp probe, the debug player). cmd/control's play tells a YouTube link
-        # from a path until the registry's linker recognises links. cmd/source and dialog/account
-        # keep each kind's method and field names, links and failures, and view/sources YouTube's
-        # login, until each kind declares them through accounts.Kind.
+        # from a path until the registry's linker recognises links.
         frontends-above-drivers:
           list-mode: lax
           files:
@@ -222,9 +221,6 @@ linters:
             - "!**/internal/ui/cli/cmd/doctor/command.go"
             - "!**/internal/ui/cli/cmd/debug/play.go"
             - "!**/internal/ui/cli/cmd/control/play.go"
-            - "!**/internal/ui/cli/cmd/source/*.go"
-            - "!**/internal/ui/tui/dialog/account/*.go"
-            - "!**/internal/ui/tui/view/sources/*.go"
           deny:
             - pkg: github.com/nicholas-fedor/gofi/internal/source/subsonic
               desc: the frontends reach a source through internal/source and accounts, not its driver
@@ -242,6 +238,29 @@ linters:
               desc: the frontends reach a source through internal/source and accounts, not its driver
             - pkg: github.com/nicholas-fedor/gofi/internal/source/local
               desc: the frontends reach a source through internal/source and accounts, not its driver
+        # A kind's leaf is what its driver and the frontends share, so it imports no driver, and
+        # the frontends that import it stay apart from the drivers.
+        kinds-below-drivers:
+          list-mode: lax
+          files:
+            - "**/internal/source/kinds/**/*.go"
+          deny:
+            - pkg: github.com/nicholas-fedor/gofi/internal/source/subsonic
+              desc: a kind's leaf is shared with the frontends, so it imports no driver
+            - pkg: github.com/nicholas-fedor/gofi/internal/source/jellyfin
+              desc: a kind's leaf is shared with the frontends, so it imports no driver
+            - pkg: github.com/nicholas-fedor/gofi/internal/source/plex
+              desc: a kind's leaf is shared with the frontends, so it imports no driver
+            - pkg: github.com/nicholas-fedor/gofi/internal/source/soundcloud
+              desc: a kind's leaf is shared with the frontends, so it imports no driver
+            - pkg: github.com/nicholas-fedor/gofi/internal/source/youtube
+              desc: a kind's leaf is shared with the frontends, so it imports no driver
+            - pkg: github.com/nicholas-fedor/gofi/internal/source/radio
+              desc: a kind's leaf is shared with the frontends, so it imports no driver
+            - pkg: github.com/nicholas-fedor/gofi/internal/source/podcast
+              desc: a kind's leaf is shared with the frontends, so it imports no driver
+            - pkg: github.com/nicholas-fedor/gofi/internal/source/local
+              desc: a kind's leaf is shared with the frontends, so it imports no driver
         drivers-apart:
           list-mode: lax
           files:
@@ -1980,6 +1999,15 @@ linters:
         # view.
         - pkg: github.com/nicholas-fedor/gofi/internal/ui/tui/view/(\w+)
           alias: ${1}view
+        # A kind's leaf shares its name with the kind's driver, so a leaf that needs an alias takes
+        # its kind's name and kind.
+        - pkg: github.com/nicholas-fedor/gofi/internal/source/kinds/(\w+)
+          alias: ${1}kind
+        # A command's package can share its name with the domain package it works on, such as
+        # gofi source and the sources, so a command package that needs an alias takes its name
+        # and cmd.
+        - pkg: github.com/nicholas-fedor/gofi/internal/ui/cli/cmd/(\w+)
+          alias: ${1}cmd
         # The views' contract shares its name with the TUI root's own view type, so the root
         # imports it as tuiview.
         - pkg: github.com/nicholas-fedor/gofi/internal/ui/tui/view$

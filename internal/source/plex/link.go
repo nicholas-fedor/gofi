@@ -48,7 +48,7 @@ var (
 	ErrNotLinked = errors.New("the Plex sign-in was not approved")
 )
 
-// StartLink starts a plex.tv sign-in with a short code the user enters at [LinkPage].
+// StartLink starts a plex.tv sign-in with a short code the user enters at [plexkind.LinkPage].
 //
 // Parameters:
 //   - ctx: bounds the call.
@@ -111,7 +111,7 @@ func (l *Link) AuthURL() string {
 	return l.tv.AuthURL(l.pin)
 }
 
-// Code returns the code the user enters at [LinkPage].
+// Code returns the code the user enters at [plexkind.LinkPage].
 //
 // Returns:
 //   - string: the code, such as K7Q4.

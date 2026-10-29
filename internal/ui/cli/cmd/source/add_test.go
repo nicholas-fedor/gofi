@@ -21,6 +21,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	"github.com/nicholas-fedor/gofi/internal/source/jellyfin"
+	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
 	"github.com/nicholas-fedor/gofi/internal/source/plex"
 	"github.com/nicholas-fedor/gofi/internal/source/soundcloud"
 	"github.com/nicholas-fedor/gofi/internal/source/subsonic"
@@ -77,7 +78,7 @@ func youTubeKind(found bool, poll time.Duration) youtube.Kind {
 	return youtube.Kind{
 		Find: func() (*ytdlp.Runner, error) {
 			if !found {
-				return nil, ytdlp.ErrNoYtdlp
+				return nil, youtubekind.ErrNoYtdlp
 			}
 
 			return nil, nil

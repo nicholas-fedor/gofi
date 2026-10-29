@@ -13,6 +13,8 @@ import (
 	"testing"
 	"time"
 
+	sourcecmd "github.com/nicholas-fedor/gofi/internal/ui/cli/cmd/source"
+
 	"github.com/rs/zerolog"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
@@ -24,7 +26,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/remote"
 	remotemocks "github.com/nicholas-fedor/gofi/internal/playback/remote/mocks"
-	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/cmd"
 )
 
@@ -43,7 +44,7 @@ func gofi(t *testing.T, data string, args ...string) (string, error) {
 
 	var out bytes.Buffer
 
-	root := cmd.NewRootCmd(accounts.Connector{}, nil, nil)
+	root := cmd.NewRootCmd(sourcecmd.Deps{}, nil, nil)
 	root.SetArgs(append([]string{"--data-dir", data}, args...))
 	root.SetOut(&out)
 	root.SetErr(io.Discard)
@@ -222,7 +223,7 @@ func TestStatusFollowStops(t *testing.T) {
 		ctx, cancel := context.WithCancel(t.Context())
 		cancel()
 
-		root := cmd.NewRootCmd(accounts.Connector{}, nil, nil)
+		root := cmd.NewRootCmd(sourcecmd.Deps{}, nil, nil)
 		root.SetArgs(append([]string{"--data-dir", t.TempDir()}, args...))
 		root.SetOut(io.Discard)
 		root.SetErr(io.Discard)

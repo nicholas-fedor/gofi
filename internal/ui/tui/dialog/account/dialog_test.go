@@ -13,7 +13,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/source/subsonic"
+	subsonickind "github.com/nicholas-fedor/gofi/internal/source/kinds/subsonic"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/account/mocks"
 	signindialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
@@ -93,7 +93,7 @@ func TestEditLand(t *testing.T) {
 	editor := mocks.NewMockAccounts(t)
 	d := editDialog(t, editor)
 
-	editor.EXPECT().Edit(mock.Anything, designtest.ServerKey, boardServerName, subsonic.MethodPassword, mock.Anything).
+	editor.EXPECT().Edit(mock.Anything, designtest.ServerKey, boardServerName, subsonickind.MethodPassword, mock.Anything).
 		Return(source.Connection{}, nil).Once()
 
 	stale := d.submit()

@@ -15,7 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
-	"github.com/nicholas-fedor/gofi/internal/source/soundcloud"
+	soundcloudkind "github.com/nicholas-fedor/gofi/internal/source/kinds/soundcloud"
 	"github.com/nicholas-fedor/gofi/internal/source/soundcloud/soundcloudtest"
 )
 
@@ -27,11 +27,11 @@ func TestSoundCloud(t *testing.T) {
 
 	adder, ctx := NewSoundCloud(t, &source.Connection{Key: "soundcloud:6"}), t.Context()
 	app := &signin.Inputs{Text: nil, Secrets: map[string]secrets.Secret{
-		soundcloud.FieldClientID:     secrets.New(soundcloudtest.ClientID),
-		soundcloud.FieldClientSecret: secrets.New(soundcloudtest.ClientSecret),
+		soundcloudkind.FieldClientID:     secrets.New(soundcloudtest.ClientID),
+		soundcloudkind.FieldClientSecret: secrets.New(soundcloudtest.ClientSecret),
 	}}
 
-	flow, err := adder.Begin(ctx, accounts.KindSoundCloud, soundcloud.MethodApp, app)
+	flow, err := adder.Begin(ctx, accounts.KindSoundCloud, soundcloudkind.MethodApp, app)
 	require.NoError(t, err)
 
 	_, err = flow.Next(ctx)
@@ -50,7 +50,7 @@ func TestSoundCloud(t *testing.T) {
 	})
 	assert.Equal(t, adder.Source, added)
 
-	again, err := adder.BeginAgain(ctx, "soundcloud:6", soundcloud.MethodApp, nil)
+	again, err := adder.BeginAgain(ctx, "soundcloud:6", soundcloudkind.MethodApp, nil)
 	require.NoError(t, err)
 
 	_, err = again.Next(ctx)
@@ -69,7 +69,7 @@ func TestSoundCloud(t *testing.T) {
 
 	adder.StartErr = errTest
 
-	_, err = adder.Begin(ctx, accounts.KindSoundCloud, soundcloud.MethodApp, app)
+	_, err = adder.Begin(ctx, accounts.KindSoundCloud, soundcloudkind.MethodApp, app)
 	require.ErrorIs(t, err, errTest)
 
 	require.NoError(t, again.Close())

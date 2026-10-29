@@ -6,14 +6,15 @@ package designtest
 import (
 	"testing"
 
+	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
-	"github.com/nicholas-fedor/gofi/internal/source/jellyfin"
-	"github.com/nicholas-fedor/gofi/internal/source/subsonic"
-	"github.com/nicholas-fedor/gofi/internal/source/youtube"
+	jellyfinkind "github.com/nicholas-fedor/gofi/internal/source/kinds/jellyfin"
+	subsonickind "github.com/nicholas-fedor/gofi/internal/source/kinds/subsonic"
 )
 
 // TestAccounts covers each call reaching the fake of the server's kind: by the kind for a new
@@ -24,7 +25,7 @@ func TestAccounts(t *testing.T) {
 	accts, ctx := NewAccounts(t), t.Context()
 	in := &signin.Inputs{Text: map[string]string{signin.FieldURL: BoardJellyfinURL}, Secrets: nil}
 
-	flow, err := accts.Begin(ctx, accounts.KindJellyfin, jellyfin.MethodQuickConnect, in)
+	flow, err := accts.Begin(ctx, accounts.KindJellyfin, jellyfinkind.MethodQuickConnect, in)
 	require.NoError(t, err)
 
 	_, err = flow.Next(ctx)
@@ -33,37 +34,37 @@ func TestAccounts(t *testing.T) {
 	_, _, err = accts.Add(ctx, accounts.KindJellyfin, flow)
 	require.NoError(t, err)
 
-	flow, err = accts.BeginAgain(ctx, JellyfinKey, jellyfin.MethodPassword, in)
+	flow, err = accts.BeginAgain(ctx, JellyfinKey, jellyfinkind.MethodPassword, in)
 	require.NoError(t, err)
 
 	_, err = accts.SignInAgain(ctx, JellyfinKey, flow)
 	require.NoError(t, err)
 
-	_, err = accts.Edit(ctx, JellyfinKey, "Den", jellyfin.MethodPassword, in)
+	_, err = accts.Edit(ctx, JellyfinKey, "Den", jellyfinkind.MethodPassword, in)
 	require.NoError(t, err)
 
-	flow, err = accts.Begin(ctx, accounts.KindSubsonic, subsonic.MethodPassword, in)
+	flow, err = accts.Begin(ctx, accounts.KindSubsonic, subsonickind.MethodPassword, in)
 	require.NoError(t, err)
 
 	_, _, err = accts.Add(ctx, accounts.KindSubsonic, flow)
 	require.NoError(t, err)
 
-	flow, err = accts.BeginAgain(ctx, ServerKey, subsonic.MethodPassword, in)
+	flow, err = accts.BeginAgain(ctx, ServerKey, subsonickind.MethodPassword, in)
 	require.NoError(t, err)
 
 	_, err = accts.SignInAgain(ctx, ServerKey, flow)
 	require.NoError(t, err)
 
-	_, err = accts.Edit(ctx, ServerKey, "Home", subsonic.MethodPassword, in)
+	_, err = accts.Edit(ctx, ServerKey, "Home", subsonickind.MethodPassword, in)
 	require.NoError(t, err)
 
-	_, err = accts.Test(ctx, accounts.KindSubsonic, subsonic.MethodPassword, in)
+	_, err = accts.Test(ctx, accounts.KindSubsonic, subsonickind.MethodPassword, in)
 	require.NoError(t, err)
 
-	_, err = accts.TestEdit(ctx, ServerKey, subsonic.MethodPassword, in)
+	_, err = accts.TestEdit(ctx, ServerKey, subsonickind.MethodPassword, in)
 	require.NoError(t, err)
 
-	flow, err = accts.BeginAgain(ctx, JellyfinKey, jellyfin.MethodQuickConnect, in)
+	flow, err = accts.BeginAgain(ctx, JellyfinKey, jellyfinkind.MethodQuickConnect, in)
 	require.NoError(t, err)
 
 	_, err = flow.Next(ctx)
@@ -78,18 +79,18 @@ func TestAccounts(t *testing.T) {
 	}, accts.Jellyfin.Calls)
 	assert.Len(t, accts.Subsonic.Forms, 5)
 
-	none := &signin.Inputs{Text: map[string]string{youtube.FieldBrowser: ""}, Secrets: nil}
+	none := &signin.Inputs{Text: map[string]string{youtubekind.FieldBrowser: ""}, Secrets: nil}
 
-	flow, err = accts.Begin(ctx, accounts.KindYouTube, youtube.MethodNone, none)
+	flow, err = accts.Begin(ctx, accounts.KindYouTube, youtubekind.MethodNone, none)
 	require.NoError(t, err)
 
 	_, _, err = accts.Add(ctx, accounts.KindYouTube, flow)
 	require.NoError(t, err)
 
-	_, err = accts.Edit(ctx, YouTubeKey, "Tubes", youtube.MethodNone, none)
+	_, err = accts.Edit(ctx, YouTubeKey, "Tubes", youtubekind.MethodNone, none)
 	require.NoError(t, err)
 
-	_, err = accts.Kept(ctx, YouTubeKey, youtube.FieldClientID)
+	_, err = accts.Kept(ctx, YouTubeKey, youtubekind.FieldClientID)
 	require.NoError(t, err)
 
 	for _, finish := range []func(signin.Flow) error{
@@ -104,7 +105,7 @@ func TestAccounts(t *testing.T) {
 			return editErr
 		},
 	} {
-		flow, err = accts.BeginAgain(ctx, YouTubeKey, youtube.MethodGoogle, none)
+		flow, err = accts.BeginAgain(ctx, YouTubeKey, youtubekind.MethodGoogle, none)
 		require.NoError(t, err)
 
 		_, err = flow.Next(ctx)

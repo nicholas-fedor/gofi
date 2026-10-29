@@ -15,6 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
+	soundcloudkind "github.com/nicholas-fedor/gofi/internal/source/kinds/soundcloud"
 	"github.com/nicholas-fedor/gofi/internal/source/soundcloud/soundcloudtest"
 )
 
@@ -27,7 +28,7 @@ var testKind = Kind{Listen: "127.0.0.1:0", Base: ""}
 //   - *signin.Inputs: the inputs.
 func appInputs() *signin.Inputs {
 	return &signin.Inputs{Text: nil, Secrets: map[string]secrets.Secret{
-		FieldClientID: secrets.New(soundcloudtest.ClientID), FieldClientSecret: secrets.New(soundcloudtest.ClientSecret),
+		soundcloudkind.FieldClientID: secrets.New(soundcloudtest.ClientID), soundcloudkind.FieldClientSecret: secrets.New(soundcloudtest.ClientSecret),
 	}}
 }
 
@@ -74,18 +75,18 @@ func TestKindAdd(t *testing.T) {
 	fake := soundcloudtest.New(t, nil)
 	db, creds, ctx := openDB(t), secretstest.NewMemory(), t.Context()
 
-	flow, err := testKind.Begin(ctx, MethodApp, appInputs(), nil, nil, fake.Client())
+	flow, err := testKind.Begin(ctx, soundcloudkind.MethodApp, appInputs(), nil, nil, fake.Client())
 	require.NoError(t, err)
 
 	prompt, found := approved(t, fake, flow)
 	assert.NotEmpty(t, prompt.URL)
 	require.NoError(t, prompt.Listening)
 	assert.Equal(t, "nick", found.User)
-	assert.Equal(t, Home, found.URL)
-	assert.Equal(t, prompt.Redirect, found.Extra[ExtraRedirect])
-	assert.ElementsMatch(t, []string{FieldClientID, FieldClientSecret, FieldRefreshToken}, keysOf(found.Secrets))
+	assert.Equal(t, soundcloudkind.Home, found.URL)
+	assert.Equal(t, prompt.Redirect, found.Extra[soundcloudkind.ExtraRedirect])
+	assert.ElementsMatch(t, []string{soundcloudkind.FieldClientID, soundcloudkind.FieldClientSecret, soundcloudkind.FieldRefreshToken}, keysOf(found.Secrets))
 
-	added, err := accounts.Record(ctx, db, creds, accounts.KindSoundCloud, Name, &found)
+	added, err := accounts.Record(ctx, db, creds, accounts.KindSoundCloud, soundcloudkind.Name, &found)
 	require.NoError(t, err)
 	assert.Len(t, creds.Items(), 3)
 
@@ -112,28 +113,28 @@ func TestKindSignInAgain(t *testing.T) {
 	fake := soundcloudtest.New(t, nil)
 	db, creds, ctx := openDB(t), secretstest.NewMemory(), t.Context()
 
-	flow, err := testKind.Begin(ctx, MethodApp, appInputs(), nil, nil, fake.Client())
+	flow, err := testKind.Begin(ctx, soundcloudkind.MethodApp, appInputs(), nil, nil, fake.Client())
 	require.NoError(t, err)
 
 	_, found := approved(t, fake, flow)
 
-	added, err := accounts.Record(ctx, db, creds, accounts.KindSoundCloud, Name, &found)
+	added, err := accounts.Record(ctx, db, creds, accounts.KindSoundCloud, soundcloudkind.Name, &found)
 	require.NoError(t, err)
 
 	none := &signin.Inputs{Text: nil, Secrets: nil}
 
-	flow, err = testKind.Begin(ctx, MethodApp, none, &added, creds, fake.Client())
+	flow, err = testKind.Begin(ctx, soundcloudkind.MethodApp, none, &added, creds, fake.Client())
 	require.NoError(t, err)
 
 	prompt, again := approved(t, fake, flow)
-	assert.Equal(t, added.Extra[ExtraRedirect], prompt.Redirect)
+	assert.Equal(t, added.Extra[soundcloudkind.ExtraRedirect], prompt.Redirect)
 
 	relinked, err := accounts.RecordAgain(ctx, db, creds, &added, &again)
 	require.NoError(t, err)
 	assert.Equal(t, added.ID, relinked.ID)
 	assert.Equal(t, fake.Refresh(), storedRefreshOf(t, creds, &relinked))
 
-	flow, err = testKind.Begin(ctx, MethodApp, none, &added, secretstest.NewMemory(), fake.Client())
+	flow, err = testKind.Begin(ctx, soundcloudkind.MethodApp, none, &added, secretstest.NewMemory(), fake.Client())
 	require.NoError(t, err)
 
 	_, err = flow.Next(ctx)
@@ -200,11 +201,11 @@ func TestMethods(t *testing.T) {
 	t.Parallel()
 
 	values := map[string]string{}
-	given := map[string]secrets.Secret{FieldClientID: secrets.New("id"), FieldClientSecret: secrets.New("secret")}
+	given := map[string]secrets.Secret{soundcloudkind.FieldClientID: secrets.New("id"), soundcloudkind.FieldClientSecret: secrets.New("secret")}
 	kind := testKind
 	methods := kind.Methods()
 
-	assert.Equal(t, []string{MethodApp}, methodNames(methods))
+	assert.Equal(t, []string{soundcloudkind.MethodApp}, methodNames(methods))
 
 	for i := range methods {
 		flow, err := kind.Begin(

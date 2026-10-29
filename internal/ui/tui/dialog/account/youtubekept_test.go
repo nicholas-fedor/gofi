@@ -7,11 +7,12 @@ import (
 	"errors"
 	"testing"
 
+	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
+
 	"github.com/stretchr/testify/assert"
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
-	"github.com/nicholas-fedor/gofi/internal/source/youtube"
-	"github.com/nicholas-fedor/gofi/internal/source/youtube/browsers"
+	"github.com/nicholas-fedor/gofi/internal/source/kinds/youtube/browsers"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
@@ -45,7 +46,7 @@ func keptPlain(t *testing.T, d *Dialog) string {
 func TestYouTubeEditKeptGoogle(t *testing.T) {
 	t.Parallel()
 
-	both := youtube.Login{Cookies: &browsers.Cookies{Browser: "brave", Profile: ""}, Channel: "nick", Google: true}
+	both := youtubekind.Login{Cookies: &browsers.Cookies{Browser: "brave", Profile: ""}, Channel: "nick", Google: true}
 	adder := newFakeYouTube(t)
 	d, f := ytEdit(t, adder, both)
 
@@ -81,7 +82,7 @@ func TestYouTubeEditKeptGoogle(t *testing.T) {
 func TestYouTubeLandClient(t *testing.T) {
 	t.Parallel()
 
-	_, f := ytAdd(t, newFakeYouTube(t), youtube.ModeGoogle)
+	_, f := ytAdd(t, newFakeYouTube(t), youtubekind.ModeGoogle)
 
 	f.landClient(&clientMsg{err: errors.New("locked"), owner: f, id: secrets.New("kept")})
 	assert.True(t, f.clientID.Empty())

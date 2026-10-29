@@ -8,12 +8,13 @@ import (
 	"errors"
 	"io"
 
+	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
+
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
-	"github.com/nicholas-fedor/gofi/internal/source/youtube"
-	"github.com/nicholas-fedor/gofi/internal/source/youtube/browsers"
+	"github.com/nicholas-fedor/gofi/internal/source/kinds/youtube/browsers"
 )
 
 // errYouTubeEditModes is returned when source edit is asked to both set and clear a way to reach
@@ -51,10 +52,10 @@ func editYouTube(
 		return "", err
 	}
 
-	was, err := youtube.LoginOf(acct)
+	was, err := youtubekind.LoginOf(acct)
 	signedIn := err == nil && was.Google
 
-	if change.Google && (signedIn || !youtube.KeepsGoogle(acct)) {
+	if change.Google && (signedIn || !youtubekind.KeepsGoogle(acct)) {
 		return editGoogle(ctx, out, sess, acct, in, opts)
 	}
 
@@ -95,7 +96,7 @@ func reviseYouTube(
 	}
 
 	//nolint:wrapcheck // The caller names the source.
-	return accounts.Revise(ctx, sess.Store, nil, kind, acct, youtube.MethodNone, in, opts.HTTP)
+	return accounts.Revise(ctx, sess.Store, nil, kind, acct, youtubekind.MethodNone, in, opts.HTTP)
 }
 
 // checkYouTubeEdit refuses a YouTube edit that both sets and clears a way to reach the account,
@@ -169,14 +170,14 @@ func youTubeInputs(change *edit) (*signin.Inputs, error) {
 
 	in := &signin.Inputs{Text: map[string]string{}, Secrets: map[string]secrets.Secret{}}
 	if cookies != nil || change.NoCookies || change.NoAccount {
-		in = youtube.CookiesInputs(cookies)
+		in = youtubekind.CookiesInputs(cookies)
 	}
 
 	switch {
 	case change.Google:
-		in.Text[youtube.FieldGoogle] = youtube.GoogleOn
+		in.Text[youtubekind.FieldGoogle] = youtubekind.GoogleOn
 	case change.NoGoogle || change.ForgetGoogle || change.NoAccount:
-		in.Text[youtube.FieldGoogle] = youtube.GoogleOff
+		in.Text[youtubekind.FieldGoogle] = youtubekind.GoogleOff
 	default:
 	}
 
@@ -218,7 +219,7 @@ func editedCookies(change *edit) (*browsers.Cookies, error) {
 //
 // Returns:
 //   - accounts.Account: the account as stored.
-//   - error: the secrets store failure, or as [youtube.ForgetGoogle] returns.
+//   - error: the secrets store failure, or as [youtubekind.ForgetGoogle] returns.
 func forgetGoogle(
 	ctx context.Context, sess *session.Session, kind accounts.Kind, acct *accounts.Account, in *signin.Inputs,
 	opts *options,
@@ -228,7 +229,7 @@ func forgetGoogle(
 		return accounts.Account{}, err //nolint:wrapcheck // The caller names the source.
 	}
 
-	login, err := youtube.LoginOf(&edited)
+	login, err := youtubekind.LoginOf(&edited)
 	if err != nil {
 		return accounts.Account{}, err //nolint:wrapcheck // The caller names the source.
 	}
@@ -243,7 +244,7 @@ func forgetGoogle(
 	}
 
 	//nolint:wrapcheck // The caller names the source.
-	return youtube.ForgetGoogle(ctx, sess.Store, store, acct, login.Cookies)
+	return youtubekind.ForgetGoogle(ctx, sess.Store, store, acct, login.Cookies)
 }
 
 // youTubeSummary describes how a YouTube source reaches the account, as source edit reports it.
@@ -253,9 +254,9 @@ func forgetGoogle(
 //
 // Returns:
 //   - string: such as cookies from Zen (Work), or cookies from Brave · Google account · nick.
-//   - error: as [youtube.LoginOf] returns.
+//   - error: as [youtubekind.LoginOf] returns.
 func youTubeSummary(acct *accounts.Account) (string, error) {
-	login, err := youtube.LoginOf(acct)
+	login, err := youtubekind.LoginOf(acct)
 	if err != nil {
 		return "", err //nolint:wrapcheck // The caller names the source.
 	}

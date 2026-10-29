@@ -26,7 +26,7 @@ func TestEditYouTube(t *testing.T) {
 
 	sess, store, _ := fixture(t)
 	ctx := t.Context()
-	unopened := youTubeOptions(t, answering(t, "2026.08.19", nil))
+	unopened := youTubeOptions(t, answering("2026.08.19", nil))
 
 	var out bytes.Buffer
 

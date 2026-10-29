@@ -10,12 +10,14 @@ import (
 	"testing"
 	"time"
 
+	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
+
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
+	"github.com/nicholas-fedor/gofi/internal/source/kinds/youtube/browsers"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube"
-	"github.com/nicholas-fedor/gofi/internal/source/youtube/browsers"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/google/googletest"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp"
 )
@@ -34,7 +36,7 @@ type YouTube struct {
 	// calls records each call, as its name, then the browser, the client or the key.
 	calls []string
 	// Tools is what the check of yt-dlp finds.
-	Tools ytdlp.Toolchain
+	Tools youtubekind.Toolchain
 	// Source is what the adds and the edits return.
 	Source source.Connection
 	// Hold makes the waits for approval last until their context ends.
@@ -99,9 +101,9 @@ func (f *YouTube) Add(ctx context.Context, _ string, flow signin.Flow) (source.C
 //
 //nolint:ireturn // The fake hands out the flow, as the accounts manager does.
 func (f *YouTube) Begin(ctx context.Context, _, method string, in *signin.Inputs) (signin.Flow, error) {
-	if method == youtube.MethodGoogle {
-		f.record("start " + in.Secrets[youtube.FieldClientID].Reveal() + " " +
-			in.Secrets[youtube.FieldClientSecret].Reveal())
+	if method == youtubekind.MethodGoogle {
+		f.record("start " + in.Secrets[youtubekind.FieldClientID].Reveal() + " " +
+			in.Secrets[youtubekind.FieldClientSecret].Reveal())
 	}
 
 	return f.signIn(ctx, method, in)
@@ -123,8 +125,8 @@ func (f *YouTube) Begin(ctx context.Context, _, method string, in *signin.Inputs
 //nolint:ireturn // The fake hands out the flow, as the accounts manager does.
 func (f *YouTube) BeginAgain(ctx context.Context, key, method string, in *signin.Inputs) (signin.Flow, error) {
 	if in.HasSecret() {
-		f.record("start " + in.Secrets[youtube.FieldClientID].Reveal() + " " +
-			in.Secrets[youtube.FieldClientSecret].Reveal())
+		f.record("start " + in.Secrets[youtubekind.FieldClientID].Reveal() + " " +
+			in.Secrets[youtubekind.FieldClientSecret].Reveal())
 	} else {
 		f.record("again " + key)
 	}
@@ -167,7 +169,7 @@ func (f *YouTube) Called() string {
 func (f *YouTube) Edit(_ context.Context, key, name, _ string, in *signin.Inputs) (source.Connection, error) {
 	kept := accounts.Account{
 		Added: time.Time{}, Kind: accounts.KindYouTube, Name: "", URL: "", User: "", Server: "", Extra: nil,
-		Fields: []string{youtube.FieldClientID, youtube.FieldClientSecret, youtube.FieldRefreshToken},
+		Fields: []string{youtubekind.FieldClientID, youtubekind.FieldClientSecret, youtubekind.FieldRefreshToken},
 		ID:     0, InSearch: true,
 	}
 
@@ -176,7 +178,7 @@ func (f *YouTube) Edit(_ context.Context, key, name, _ string, in *signin.Inputs
 		return source.Connection{}, err //nolint:wrapcheck // The fake hands back the kind's refusal.
 	}
 
-	login, err := youtube.LoginOf(&edited)
+	login, err := youtubekind.LoginOf(&edited)
 	if err != nil {
 		return source.Connection{}, err //nolint:wrapcheck // The fake hands back the kind's refusal.
 	}
@@ -227,8 +229,8 @@ func (f *YouTube) Kept(_ context.Context, key, _ string) (secrets.Secret, error)
 // Probe records the call and returns Tools.
 //
 // Returns:
-//   - ytdlp.Toolchain: Tools.
-func (f *YouTube) Probe(context.Context) ytdlp.Toolchain {
+//   - youtubekind.Toolchain: Tools.
+func (f *YouTube) Probe(context.Context) youtubekind.Toolchain {
 	f.record("probe")
 
 	return f.Tools
@@ -317,13 +319,13 @@ func (f *YouTube) record(call string) {
 //
 //nolint:ireturn // The fake hands out the flow, as the accounts manager does.
 func (f *YouTube) signIn(ctx context.Context, method string, in *signin.Inputs) (signin.Flow, error) {
-	if method == youtube.MethodGoogle && f.StartErr != nil {
+	if method == youtubekind.MethodGoogle && f.StartErr != nil {
 		return nil, f.StartErr
 	}
 
 	given := &signin.Inputs{Text: in.Text, Secrets: map[string]secrets.Secret{
-		youtube.FieldClientID:     secrets.New(googletest.ClientID),
-		youtube.FieldClientSecret: secrets.New(googletest.ClientSecret),
+		youtubekind.FieldClientID:     secrets.New(googletest.ClientID),
+		youtubekind.FieldClientSecret: secrets.New(googletest.ClientSecret),
 	}}
 
 	kind := youtube.Kind{Find: anyYtdlp, Ends: youtube.Endpoints{Google: "", LoopbackMedia: false}, Poll: 0}
@@ -335,13 +337,13 @@ func (f *YouTube) signIn(ctx context.Context, method string, in *signin.Inputs) 
 
 	cookies := ""
 
-	if browser := in.Text[youtube.FieldBrowser]; browser != "" {
-		cookies = " " + browsers.Cookies{Browser: browser, Profile: in.Text[youtube.FieldProfile]}.Spec()
+	if browser := in.Text[youtubekind.FieldBrowser]; browser != "" {
+		cookies = " " + browsers.Cookies{Browser: browser, Profile: in.Text[youtubekind.FieldProfile]}.Spec()
 	}
 
 	add := map[string]string{
-		youtube.MethodNone: "anonymous", youtube.MethodCookies: "cookies" + cookies,
-		youtube.MethodGoogle: "google" + cookies,
+		youtubekind.MethodNone: "anonymous", youtubekind.MethodCookies: "cookies" + cookies,
+		youtubekind.MethodGoogle: "google" + cookies,
 	}[method]
 
 	return &youtubeFlow{Flow: flow, add: add, cookies: cookies}, nil

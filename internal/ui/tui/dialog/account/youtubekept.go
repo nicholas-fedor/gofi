@@ -6,10 +6,11 @@ package account
 import (
 	"context"
 
+	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
+
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
-	"github.com/nicholas-fedor/gofi/internal/source/youtube"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
@@ -41,7 +42,7 @@ func (f *youTubeForm) readClient() tea.Cmd {
 	accts, key := f.deps.Accounts, f.editing
 
 	return f.deps.Run(func(ctx context.Context) tea.Msg {
-		id, err := accts.Kept(ctx, key, youtube.FieldClientID)
+		id, err := accts.Kept(ctx, key, youtubekind.FieldClientID)
 
 		return clientMsg{err: err, owner: f, id: id}
 	})

@@ -13,8 +13,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/source/soundcloud"
-	"github.com/nicholas-fedor/gofi/internal/source/soundcloud/auth"
+	soundcloudkind "github.com/nicholas-fedor/gofi/internal/source/kinds/soundcloud"
 	"github.com/nicholas-fedor/gofi/internal/source/soundcloud/soundcloudtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	signindialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
@@ -43,7 +42,7 @@ func TestPasteStart(t *testing.T) {
 	require.NotNil(t, wait)
 	assert.True(t, d.paste.shown)
 	assert.Equal(t, d.Control(PasteControl), d.focus.At)
-	assert.Equal(t, soundcloudtest.ClientSecret, d.input(soundcloud.FieldClientSecret).Text(),
+	assert.Equal(t, soundcloudtest.ClientSecret, d.input(soundcloudkind.FieldClientSecret).Text(),
 		"the fields keep what was typed")
 	assert.Equal(t, []string{"start " + soundcloudtest.ClientID}, adder.Called())
 }
@@ -253,8 +252,8 @@ func TestPasteSignInStops(t *testing.T) {
 	assert.False(t, d.paste.shown)
 	assert.Equal(t, form.Status{Text: deniedCopy, Tone: form.ToneFailed}, d.status)
 	assert.Equal(t, d.Control(ActionControl), d.focus.At)
-	assert.Equal(t, soundcloudtest.ClientID, d.input(soundcloud.FieldClientID).Text(), "the fields keep what was typed")
-	assert.Equal(t, soundcloudtest.ClientSecret, d.input(soundcloud.FieldClientSecret).Text())
+	assert.Equal(t, soundcloudtest.ClientID, d.input(soundcloudkind.FieldClientID).Text(), "the fields keep what was typed")
+	assert.Equal(t, soundcloudtest.ClientSecret, d.input(soundcloudkind.FieldClientSecret).Text())
 	assert.False(t, designtest.Listening(t, redirect))
 }
 
@@ -270,13 +269,13 @@ func TestFailure(t *testing.T) {
 		want string
 		keep bool
 	}{
-		{err: auth.ErrNotRedirect, want: notRedirectCopy, keep: true},
-		{err: auth.ErrState, want: otherSignInCopy, keep: true},
-		{err: auth.ErrNoCode, want: otherSignInCopy, keep: true},
-		{err: auth.ErrDenied, want: deniedCopy, keep: false},
-		{err: fmt.Errorf("trade: %w", auth.ErrInvalidClient), want: wrongAppCopy, keep: false},
-		{err: auth.ErrCodeRefused, want: codeRefusedCopy, keep: false},
-		{err: soundcloud.ErrRateLimited, want: limitedCopy, keep: false},
+		{err: soundcloudkind.ErrNotRedirect, want: notRedirectCopy, keep: true},
+		{err: soundcloudkind.ErrState, want: otherSignInCopy, keep: true},
+		{err: soundcloudkind.ErrNoCode, want: otherSignInCopy, keep: true},
+		{err: soundcloudkind.ErrDenied, want: deniedCopy, keep: false},
+		{err: fmt.Errorf("trade: %w", soundcloudkind.ErrInvalidClient), want: wrongAppCopy, keep: false},
+		{err: soundcloudkind.ErrCodeRefused, want: codeRefusedCopy, keep: false},
+		{err: soundcloudkind.ErrRateLimited, want: limitedCopy, keep: false},
 		{err: errors.New("network down"), want: "Network down", keep: false},
 	}
 
@@ -285,7 +284,7 @@ func TestFailure(t *testing.T) {
 		assert.Equal(t, tt.keep, d.keeps(tt.err), tt.err.Error())
 	}
 
-	assert.Equal(t, "127.0.0.1:8765", redirectHost(soundcloud.RedirectURI))
+	assert.Equal(t, "127.0.0.1:8765", redirectHost(soundcloudkind.RedirectURI))
 	assert.Equal(t, "::bad", redirectHost("::bad"))
 }
 

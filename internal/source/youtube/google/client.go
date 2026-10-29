@@ -99,8 +99,8 @@ func (c *Client) do(req *http.Request) (int, []byte, error) {
 //   - into: what a successful answer decodes into.
 //
 // Returns:
-//   - error: errUnauthorized for a token the API refuses, [ErrSignedOut], [ErrAPIDisabled],
-//     [ErrQuota], [ErrNotFound], a [*APIError], [ErrBadResponse], or the request failure
+//   - error: errUnauthorized for a token the API refuses, [ErrSignedOut], [youtubekind.ErrAPIDisabled],
+//     [youtubekind.ErrQuota], [ErrNotFound], a [*APIError], [ErrBadResponse], or the request failure
 //     with its URL redacted.
 func (c *Client) getAPI(ctx context.Context, access secrets.Secret, resource string, query url.Values, into any) error {
 	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)

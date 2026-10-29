@@ -12,6 +12,8 @@ import (
 	"strings"
 	"time"
 
+	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
+
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/oauth"
 	"github.com/nicholas-fedor/gofi/internal/stream/readahead"
@@ -19,15 +21,15 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
+	"github.com/nicholas-fedor/gofi/internal/source/kinds/youtube/browsers"
 	"github.com/nicholas-fedor/gofi/internal/source/search"
-	"github.com/nicholas-fedor/gofi/internal/source/youtube/browsers"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/google"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp"
 )
 
 // Source plays, searches and lists YouTube and YouTube Music through yt-dlp. Every item it lists
 // carries its key, and its refs are video and playlist IDs. How it reaches the user's account
-// follows the account's [Login]: as an anonymous viewer, through the user's browser cookies,
+// follows the account's [youtubekind.Login]: as an anonymous viewer, through the user's browser cookies,
 // which yt-dlp reads for every run, through the YouTube Data API for the playlists, or through
 // both, with each used where it serves.
 type Source struct {
@@ -51,7 +53,7 @@ type Source struct {
 	// key is the source's key in a [source.Registry], such as youtube:4.
 	key string
 	// login is how the source reaches the account.
-	login Login
+	login youtubekind.Login
 	// ends are where the source reaches Google and the media, which only the end-to-end tests
 	// change.
 	ends Endpoints
@@ -79,7 +81,7 @@ var (
 func New(runner *ytdlp.Runner, client *http.Client, key string) *Source {
 	return &Source{
 		runner: runner, http: client, thumbs: newThumbs(), session: nil, library: newLibrary(), key: key,
-		login: Login{Cookies: nil, Channel: "", Google: false}, where: browsers.System(),
+		login: youtubekind.Login{Cookies: nil, Channel: "", Google: false}, where: browsers.System(),
 		cache: newResolveCache(time.Now), ends: Endpoints{Google: "", LoopbackMedia: false},
 		// The buffer is the cap on the warms that resolve at once.
 		slots: make(chan struct{}, warmSlots),
@@ -87,7 +89,7 @@ func New(runner *ytdlp.Runner, client *http.Client, key string) *Source {
 }
 
 // Connect returns the source of a YouTube account, keyed by its [accounts.Account.Key], which reaches the
-// account as its [Login] says. It sends no request. Only a Google account reads the secrets
+// account as its [youtubekind.Login] says. It sends no request. Only a Google account reads the secrets
 // store: its client ID, client secret and refresh token. An account with no account or with
 // cookies alone never opens it, so creds may be nil for them. A source with cookies resolves
 // the browser and profile for each run, through [Source.args].
@@ -102,16 +104,16 @@ func New(runner *ytdlp.Runner, client *http.Client, key string) *Source {
 //
 // Returns:
 //   - *Source: the source.
-//   - error: [ErrBadLogin], [browsers.ErrUnknown] or [browsers.ErrBadProfile] for an account gofi cannot read,
-//     or the credential read's failure, which matches [source.ErrSignIn] when signing in again
-//     fixes it, such as a missing credential or an unavailable store.
+//   - error: [youtubekind.ErrBadLogin], [browsers.ErrUnknown] or [browsers.ErrBadProfile] for an
+//     account gofi cannot read, or the credential read's failure, which matches [source.ErrSignIn]
+//     when signing in again fixes it, such as a missing credential or an unavailable store.
 func Connect(
 	ctx context.Context, creds secrets.Store, acct *accounts.Account, runner *ytdlp.Runner, client *http.Client,
 	ends Endpoints,
 ) (*Source, error) {
-	login, err := LoginOf(acct)
+	login, err := youtubekind.LoginOf(acct)
 	if err != nil {
-		return nil, err
+		return nil, err //nolint:wrapcheck // The error says what of the sign-in gofi cannot read.
 	}
 
 	src := New(runner, client, acct.Key())
@@ -177,7 +179,7 @@ func (s *Source) Describe(ctx context.Context) (string, error) {
 	}
 
 	described := ytdlp.Program + " " + version
-	if s.login.Mode() == ModeNone {
+	if s.login.Mode() == youtubekind.ModeNone {
 		return described, nil
 	}
 
@@ -196,7 +198,7 @@ func (s *Source) Describe(ctx context.Context) (string, error) {
 //
 // Returns:
 //   - Login: the sign-in.
-func (s *Source) Login() Login {
+func (s *Source) Login() youtubekind.Login {
 	login := s.login
 	if channel, ok := s.library.channelName(); ok {
 		login.Channel = channel
@@ -305,9 +307,9 @@ func googleSession(
 		return nil, fmt.Errorf("read the Google sign-in: %w", secrets.ErrUnavailable)
 	}
 
-	values := make(map[string]secrets.Secret, len(googleFields))
+	values := make(map[string]secrets.Secret, len(youtubekind.GoogleFields()))
 
-	for _, field := range googleFields {
+	for _, field := range youtubekind.GoogleFields() {
 		value, err := creds.Get(ctx, secrets.Item(acct.ID, field))
 		if err != nil {
 			return nil, signedOut(fmt.Errorf("read the Google sign-in: %s: %w", field, err))
@@ -316,10 +318,12 @@ func googleSession(
 		values[field] = value
 	}
 
-	token := oauth.Token{Expires: time.Time{}, Access: secrets.Secret{}, Refresh: values[FieldRefreshToken]}
-	keeper := oauth.StoreKeeper{Creds: creds, Item: secrets.Item(acct.ID, FieldRefreshToken)}
+	token := oauth.Token{Expires: time.Time{}, Access: secrets.Secret{}, Refresh: values[youtubekind.FieldRefreshToken]}
+	keeper := oauth.StoreKeeper{Creds: creds, Item: secrets.Item(acct.ID, youtubekind.FieldRefreshToken)}
 
-	return google.NewClient(client, base, values[FieldClientID], values[FieldClientSecret]).Session(keeper, &token), nil
+	app := google.NewClient(client, base, values[youtubekind.FieldClientID], values[youtubekind.FieldClientSecret])
+
+	return app.Session(keeper, &token), nil
 }
 
 // signedOut marks a failure that signing in again fixes with [source.ErrSignIn], so the Sources

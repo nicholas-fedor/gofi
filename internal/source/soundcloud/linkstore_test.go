@@ -11,6 +11,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
+	soundcloudkind "github.com/nicholas-fedor/gofi/internal/source/kinds/soundcloud"
 	"github.com/nicholas-fedor/gofi/internal/source/soundcloud/soundcloudtest"
 )
 
@@ -18,7 +19,7 @@ import (
 func storedRefreshOf(t *testing.T, creds secrets.Store, acct *accounts.Account) string {
 	t.Helper()
 
-	value, err := creds.Get(t.Context(), secrets.Item(acct.ID, FieldRefreshToken))
+	value, err := creds.Get(t.Context(), secrets.Item(acct.ID, soundcloudkind.FieldRefreshToken))
 	require.NoError(t, err)
 
 	return value.Reveal()
@@ -30,7 +31,7 @@ func TestStartAgain(t *testing.T) {
 	t.Parallel()
 
 	fake, acct := soundcloudtest.New(t, nil), testAccount()
-	acct.Extra[ExtraRedirect] = "http://127.0.0.1:0/callback"
+	acct.Extra[soundcloudkind.ExtraRedirect] = "http://127.0.0.1:0/callback"
 
 	link, err := StartAgain(t.Context(), fake.Client(), "", signedIn(t, fake), &acct)
 	require.NoError(t, err)

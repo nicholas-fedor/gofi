@@ -8,10 +8,12 @@ import (
 	"strings"
 	"testing"
 
+	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/source/youtube/browsers"
+	"github.com/nicholas-fedor/gofi/internal/source/kinds/youtube/browsers"
 )
 
 // argCase is one argument list with the link or term it ends with.
@@ -111,7 +113,7 @@ func TestSourceArgs(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			src := &Source{login: Login{Cookies: &tc.cookies, Channel: "", Google: false}, where: browsers.System()}
+			src := &Source{login: youtubekind.Login{Cookies: &tc.cookies, Channel: "", Google: false}, where: browsers.System()}
 
 			args, err := src.args()
 			require.NoError(t, err)
@@ -123,12 +125,12 @@ func TestSourceArgs(t *testing.T) {
 	}
 
 	missing := browsers.Cookies{Browser: "zen", Profile: "Gaming"}
-	src := &Source{login: Login{Cookies: &missing, Channel: "", Google: false}, where: browsers.System()}
+	src := &Source{login: youtubekind.Login{Cookies: &missing, Channel: "", Google: false}, where: browsers.System()}
 
 	_, err := src.args()
 	require.ErrorIs(t, err, browsers.ErrNoProfile)
 
-	src = &Source{login: Login{Cookies: nil, Channel: "", Google: false}}
+	src = &Source{login: youtubekind.Login{Cookies: nil, Channel: "", Google: false}}
 
 	args, err := src.args()
 	require.NoError(t, err)
