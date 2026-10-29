@@ -254,10 +254,6 @@ func paintCover(img image.Image, key *tileKey, id graphics.ID, term graphics.Ter
 		tile.sixel = seq
 
 		return tile, "", nil
-	case graphics.Blocks:
-		tile.cells = Render(img, key.size.Cols, key.size.Rows, key.profile, key.bg)
-
-		return tile, "", nil
 	default:
 		tile.cells = Render(img, key.size.Cols, key.size.Rows, key.profile, key.bg)
 

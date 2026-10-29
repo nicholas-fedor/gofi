@@ -23,8 +23,8 @@ type fileBody struct {
 
 // wavFormat is what a fmt chunk says.
 type wavFormat struct {
-	// Channels is the channel count.
-	Channels uint16
+	// channels is the channel count.
+	channels uint16
 	// rate is the sample rate.
 	rate uint32
 	// block is the block size.
@@ -66,7 +66,7 @@ func wavChunk(id string, declared uint32, body []byte) []byte {
 func fmtChunk(format wavFormat) []byte {
 	body := make([]byte, wavFmtBody)
 	binary.LittleEndian.PutUint16(body, 1)
-	binary.LittleEndian.PutUint16(body[2:], format.Channels)
+	binary.LittleEndian.PutUint16(body[2:], format.channels)
 	binary.LittleEndian.PutUint32(body[4:], format.rate)
 	binary.LittleEndian.PutUint16(body[12:], format.block)
 	binary.LittleEndian.PutUint16(body[14:], format.bits)
@@ -91,7 +91,7 @@ func wavFile(chunks ...[]byte) []byte {
 }
 
 // stereo16 is CD audio's fmt chunk.
-var stereo16 = wavFormat{Channels: 2, rate: 44_100, block: 4, bits: 16}
+var stereo16 = wavFormat{channels: 2, rate: 44_100, block: 4, bits: 16}
 
 // TestCheckWAVPasses covers a WAV file whose header the decoder reads safely, with a tag chunk
 // before its samples. A file comes back as it is from its start. A stream comes back with every
@@ -134,7 +134,7 @@ func TestCheckWAVRefuses(t *testing.T) {
 	files := map[string][]byte{
 		"chunk past the end":  wavFile(wavChunk("JUNK", 1<<31, nil), fmtChunk(stereo16), data),
 		"fmt too long":        wavFile(wavChunk("fmt ", 1<<20, make([]byte, 1<<20)), data),
-		"no Channels":         wavFile(format(func(f *wavFormat) { f.Channels = 0 }), data),
+		"no channels":         wavFile(format(func(f *wavFormat) { f.channels = 0 }), data),
 		"no rate":             wavFile(format(func(f *wavFormat) { f.rate = 0 }), data),
 		"rate past audio":     wavFile(format(func(f *wavFormat) { f.rate = 1_000_000 }), data),
 		"32-bit samples":      wavFile(format(func(f *wavFormat) { f.bits = 32 }), data),
@@ -172,7 +172,7 @@ func TestCheckWAVRefuses(t *testing.T) {
 func TestDecodeMalformedWAV(t *testing.T) {
 	t.Parallel()
 
-	file := wavFile(fmtChunk(wavFormat{Channels: 2, rate: 44_100, block: 0, bits: 16}), wavChunk("data", 4, make([]byte, 4)))
+	file := wavFile(fmtChunk(wavFormat{channels: 2, rate: 44_100, block: 0, bits: 16}), wavChunk("data", 4, make([]byte, 4)))
 
 	_, err := Decode(t.Context(), fileBody{Reader: bytes.NewReader(file)}, media.CodecWAV)
 	require.ErrorIs(t, err, errBadWAV)

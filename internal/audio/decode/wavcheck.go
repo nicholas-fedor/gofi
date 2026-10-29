@@ -283,7 +283,7 @@ func checkWAVFormat(peek wavPeek, off int64) error {
 
 	switch {
 	case channelCount == 0:
-		return fmt.Errorf("%w: no Channels", errBadWAV)
+		return fmt.Errorf("%w: no channels", errBadWAV)
 	case !playsRate(int(rate)):
 		return fmt.Errorf("%w: a sample rate of %d Hz", errBadWAV, rate)
 	case !slices.Contains(wavSampleBits, bits):
