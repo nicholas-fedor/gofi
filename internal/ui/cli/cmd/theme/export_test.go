@@ -16,9 +16,9 @@ import (
 	themeflags "github.com/nicholas-fedor/gofi/internal/ui/cli/flags/theme"
 )
 
-// TestExport covers writing a built-in theme to standard output, a family's dark theme and a
-// kept theme to a file only the user can read, and a name no theme has. A kept file that does
-// not load is reported, and the others still export.
+// TestExport covers writing a built-in theme to standard output. It covers writing a family's
+// dark theme and a kept theme to a file only the user can read. It also covers a name no theme
+// has. A kept file that does not load is reported, and the others still export.
 func TestExport(t *testing.T) {
 	t.Parallel()
 

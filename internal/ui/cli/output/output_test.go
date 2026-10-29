@@ -52,8 +52,8 @@ func TestLineControls(t *testing.T) {
 	assert.Equal(t, " ]52;c;aGk= \tA 31mB\ufffd\n", out.String())
 }
 
-// TestTable covers columns lined up two spaces past the widest cell, nothing written before the
-// flush, control characters in cells replaced, and a failed write.
+// TestTable covers columns lined up two spaces past the widest cell, and nothing written before
+// the flush. It also covers control characters in cells replaced, and a failed write.
 func TestTable(t *testing.T) {
 	t.Parallel()
 

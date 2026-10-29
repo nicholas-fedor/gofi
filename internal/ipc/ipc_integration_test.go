@@ -19,10 +19,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ipc"
 )
 
-// TestLongRuntimeDir covers a runtime directory too deep for a socket: with nothing running, a
-// command looking for gofi learns it is not running rather than that the path is too long, and
-// once the instance binds its socket, which lives in the private temporary directory, the
-// command finds it at the same path.
+// TestLongRuntimeDir covers a runtime directory too deep for a socket. With nothing running, a
+// command looking for gofi learns it is not running rather than that the path is too long. The
+// instance binds its socket in the private temporary directory. Once it has, the command finds
+// it at the same path.
 func TestLongRuntimeDir(t *testing.T) {
 	t.Parallel()
 

@@ -38,9 +38,11 @@ const (
 	apiKey = "key-123"
 )
 
-// testKinds returns the kinds the tests sign in with: each against the address its test reaches
-// it at, Jellyfin's Quick Connect checking every millisecond, SoundCloud listening on a free
-// port, and YouTube finding yt-dlp.
+// testKinds returns the kinds the tests sign in with, each against the address its test reaches
+// it at:
+//   - Jellyfin's Quick Connect checks every millisecond.
+//   - SoundCloud listens on a free port.
+//   - YouTube finds yt-dlp.
 //
 // Returns:
 //   - map[string]accounts.Kind: the kinds, by kind.
@@ -210,8 +212,8 @@ func navidrome(t *testing.T) *httptest.Server {
 }
 
 // TestAddReservedName covers every add command refusing the name of the local music folders,
-// in any case, before it asks for anything or opens the secrets store, which is down here.
-// Nothing is added.
+// in any case. Each refuses before it asks for anything or opens the secrets store, which is down
+// here. Nothing is added.
 func TestAddReservedName(t *testing.T) {
 	t.Parallel()
 

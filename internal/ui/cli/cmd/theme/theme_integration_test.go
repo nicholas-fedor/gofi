@@ -46,9 +46,10 @@ func gofi(t *testing.T, args ...string) (string, error) {
 }
 
 // TestThemeCommands covers importing a Ghostty theme into the themes directory under the XDG
-// config directory, which takes a number since a built-in theme has its name, with and without
-// --keep-original, exporting it to standard output and to a file, and the commands' argument
-// counts. The commands share the themes directory TestMain sets, so the test runs alone.
+// config directory, with and without --keep-original. The import takes a number, since a
+// built-in theme has its name. The test also covers exporting the theme to standard output and to
+// a file, and the commands' argument counts. The commands share the themes directory TestMain
+// sets, so the test runs alone.
 func TestThemeCommands(t *testing.T) {
 	lines := make([]string, 0, 18)
 	lines = append(lines, "background = 232136", "foreground = e0def4")

@@ -150,9 +150,12 @@ func editSource(
 	return output.Line(out, "Updated %s (%s).\n", cmp.Or(change.Name, acct.Name), summary)
 }
 
-// checkEdit refuses an edit before anything is asked: one that changes nothing, a flag that
-// does not apply to the source's kind, a new Jellyfin user without a new sign-in, a way to reach
-// a YouTube account both set and cleared, and a new name another source has.
+// checkEdit refuses an edit before anything is asked. It refuses:
+//   - an edit that changes nothing.
+//   - a flag that does not apply to the source's kind.
+//   - a new Jellyfin user without a new sign-in.
+//   - a way to reach a YouTube account both set and cleared.
+//   - a new name another source has.
 //
 // Parameters:
 //   - ctx: bounds the name's check.

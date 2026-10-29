@@ -37,8 +37,10 @@ func TestWithPlayer(t *testing.T) {
 	require.NoError(t, next.ExecuteContext(t.Context()))
 }
 
-// TestWrap covers server errors passing through as they are, other failures getting the action
-// that failed, and success staying nil.
+// TestWrap covers these cases:
+//   - server errors passing through as they are.
+//   - other failures getting the action that failed.
+//   - success staying nil.
 func TestWrap(t *testing.T) {
 	t.Parallel()
 

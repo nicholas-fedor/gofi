@@ -14,7 +14,7 @@ import (
 )
 
 // listStations writes one line per station: its name, genre, codec, bitrate, country code and
-// stream URL, with the details nobody has given or reported left blank.
+// stream URL. The details nobody has given or reported are left blank.
 //
 // Parameters:
 //   - ctx: bounds the query.

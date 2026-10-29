@@ -116,8 +116,10 @@ func TestConfigExportImport(t *testing.T) {
 	assert.Equal(t, "96000\n", mustRun(t, dst, "get", "audio.sample_rate"))
 }
 
-// TestConfigErrors covers argument validation, each action failing and a data directory that
-// cannot be opened.
+// TestConfigErrors covers these failures:
+//   - argument validation.
+//   - each action failing.
+//   - a data directory that cannot be opened.
 func TestConfigErrors(t *testing.T) {
 	t.Parallel()
 
@@ -203,9 +205,9 @@ func TestConfigListWriteError(t *testing.T) {
 	assert.Contains(t, err.Error(), "config list")
 }
 
-// startInstance plays the running gofi of a data directory: it opens the directory's session,
-// which holds the instance lock as the running gofi does, and serves its settings on the
-// directory's socket until the test ends.
+// startInstance plays the running gofi of a data directory. It opens the directory's session,
+// which holds the instance lock as the running gofi does. It serves the session's settings on
+// the directory's socket until the test ends.
 //
 // Parameters:
 //   - t: the test.
@@ -240,10 +242,10 @@ func startInstance(t *testing.T, dataDir string) *settings.Settings {
 	return sess.Settings
 }
 
-// TestConfigWithInstance covers every config command while gofi runs: each reaches the instance
-// over its socket, which holds the lock, so none could have opened the database itself. A change
-// is written through the instance's own settings, whose watchers hear of it, a relative path is
-// made absolute against the command's working directory, and the output matches the output
+// TestConfigWithInstance covers every config command while gofi runs. Each reaches the instance
+// over its socket. The instance holds the lock, so none could have opened the database itself. A
+// change is written through the instance's own settings, whose watchers hear of it. A relative
+// path is made absolute against the command's working directory. The output matches the output
 // without an instance.
 func TestConfigWithInstance(t *testing.T) {
 	t.Parallel()

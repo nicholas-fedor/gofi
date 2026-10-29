@@ -13,8 +13,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 )
 
-// TestAddRefusals covers the adds refused without a running gofi: with nothing saved as playing,
-// and with a station alone in the saved queue, which a playlist does not keep.
+// TestAddRefusals covers the adds refused without a running gofi:
+//   - with nothing saved as playing.
+//   - with a station alone in the saved queue, which a playlist does not keep.
 func TestAddRefusals(t *testing.T) {
 	t.Parallel()
 

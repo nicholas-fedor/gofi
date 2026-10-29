@@ -21,8 +21,8 @@ type readAction func(cmd *cobra.Command, args []string, cfg settings.Lister) err
 type writeAction func(cmd *cobra.Command, args []string, cfg settings.Service) error
 
 // NewCommand creates the config command and its subcommands. While gofi runs, they read and
-// change its settings over its socket, and it applies each change at once. Otherwise they read
-// the database without the instance lock and change it under the lock.
+// change its settings over its socket. gofi applies each change at once. Otherwise they read the
+// database without the instance lock and change it under the lock.
 //
 // Parameters:
 //   - rootFlags: the root flags, whose data directory names the settings.

@@ -65,10 +65,11 @@ func angel() playback.Item {
 	}
 }
 
-// TestFavoriteCommands covers the favorite commands without a running gofi: marking the saved
-// queue's current track, its album and artist, and a station, each once, listing them newest
-// first, of every kind and of one, with the server gofi has no account for marked source
-// removed, and unmarking the track, once.
+// TestFavoriteCommands covers the favorite commands without a running gofi:
+//   - marking the saved queue's current track, its album and artist, and a station, each once.
+//   - listing them newest first, of every kind and of one. The server gofi has no account for
+//     is marked source removed.
+//   - unmarking the track, once.
 func TestFavoriteCommands(t *testing.T) {
 	t.Parallel()
 
@@ -153,9 +154,13 @@ func TestFavoriteCommands(t *testing.T) {
 	require.ErrorIs(t, err, playback.ErrNothingPlaying)
 }
 
-// TestFavoriteArgs covers the command lines the favorite commands refuse: add with neither or
-// both of --current and --station, both --album and --artist, --album with --station, an empty
-// --station, an argument, and a kind list does not know.
+// TestFavoriteArgs covers the command lines the favorite commands refuse:
+//   - add with neither or both of --current and --station.
+//   - both --album and --artist.
+//   - --album with --station.
+//   - an empty --station.
+//   - an argument.
+//   - a kind list does not know.
 func TestFavoriteArgs(t *testing.T) {
 	t.Parallel()
 
@@ -184,9 +189,8 @@ func TestFavoriteArgs(t *testing.T) {
 	require.ErrorIs(t, err, favorites.ErrBadKind)
 }
 
-// TestFavoriteCommandsRunning covers the favorite commands while gofi runs: add and remove go
-// through it, marking its own current item and a station, and list reads the database alongside
-// it.
+// TestFavoriteCommandsRunning covers the favorite commands while gofi runs. Add and remove go
+// through it and mark its own current item and a station. List reads the database alongside it.
 func TestFavoriteCommandsRunning(t *testing.T) {
 	t.Parallel()
 

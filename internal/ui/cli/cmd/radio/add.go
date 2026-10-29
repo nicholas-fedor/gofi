@@ -39,11 +39,11 @@ func addStation(
 	return keep(ctx, out, dataDir, name, rawURL, details)
 }
 
-// addPicked adds a station picked from radio-browser.info, with what the directory lists of it:
-// its genre from its first tags, country, codec, bitrate, homepage and UUID, so each play of it
-// tells the directory. The command asks the directory itself, then, while gofi runs, the running
-// gofi adds the station and its Radio view lists it at once. Otherwise the command adds it to the
-// database under the instance lock.
+// addPicked adds a station picked from radio-browser.info, with what the directory lists of it.
+// That is its genre from its first tags, and its country, codec, bitrate, homepage and UUID. The
+// station keeps them so each play of it tells the directory. The command asks the directory
+// itself. While gofi runs, the running gofi then adds the station and its Radio view lists it at
+// once. Otherwise the command adds it to the database under the instance lock.
 //
 // Parameters:
 //   - ctx: bounds the request, connecting, opening and the write.

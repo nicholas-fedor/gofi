@@ -16,8 +16,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/settings"
 )
 
-// TestImportRefuses covers an import that writes nothing: a file larger than any export, a file
-// that is not TOML, and a file with a setting that does not exist.
+// TestImportRefuses covers the imports that write nothing:
+//   - a file larger than any export.
+//   - a file that is not TOML.
+//   - a file with a setting that does not exist.
 func TestImportRefuses(t *testing.T) {
 	t.Parallel()
 

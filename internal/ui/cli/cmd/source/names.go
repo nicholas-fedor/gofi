@@ -12,7 +12,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 )
 
-// checkNewName refuses a name no new source may take before anything is asked, for the add
+// checkNewName refuses a name no new source may take before anything is asked. It is for the add
 // commands whose source has a name of its own unless the user names it.
 //
 // Parameters:

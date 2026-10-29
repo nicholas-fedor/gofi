@@ -63,8 +63,8 @@ func followText(ctx context.Context, dataDir string, retry time.Duration, out io
 		func() error { return output.Line(out, "%v\n", ipc.ErrNotRunning) })
 }
 
-// follow streams the state to onState, calling onOffline once each time gofi goes away, and
-// reconnects every retry until ctx is canceled.
+// follow streams the state to onState and reconnects every retry until ctx is canceled. It calls
+// onOffline once each time gofi goes away.
 //
 // Parameters:
 //   - ctx: cancellation for the follow.

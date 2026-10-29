@@ -17,8 +17,8 @@ import (
 )
 
 // TestSourceLifecycle covers adding a server with a password, which leaves only a token in the
-// secrets store, then listing, testing and removing it, which drops its songs from the saved
-// queue and keeps the rest.
+// secrets store. Then it lists, tests and removes the server. The removal drops its songs from
+// the saved queue and keeps the rest.
 func TestSourceLifecycle(t *testing.T) {
 	t.Parallel()
 

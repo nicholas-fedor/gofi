@@ -91,9 +91,9 @@ func TestLibraryScanAndSearch(t *testing.T) {
 	assert.Empty(t, mustRun(t, data, "local", "search", "nothing"))
 }
 
-// TestLocalSearchReads covers local search reading without the instance lock: a fresh data
-// directory finds nothing and keeps no database, and while gofi runs, which holds the lock, the
-// search finds what the index holds.
+// TestLocalSearchReads covers local search reading without the instance lock. A fresh data
+// directory finds nothing and keeps no database. While gofi runs and holds the lock, the search
+// finds what the index holds.
 func TestLocalSearchReads(t *testing.T) {
 	t.Parallel()
 
@@ -109,8 +109,8 @@ func TestLocalSearchReads(t *testing.T) {
 		"the search reads alongside the running gofi")
 }
 
-// TestLocalSearchOutdated covers local search on a database an older gofi wrote: the search
-// refuses, saying how to upgrade the database, and migrates nothing.
+// TestLocalSearchOutdated covers local search on a database an older gofi wrote. The search
+// refuses and says how to upgrade the database. It migrates nothing.
 func TestLocalSearchOutdated(t *testing.T) {
 	t.Parallel()
 
@@ -123,8 +123,11 @@ func TestLocalSearchOutdated(t *testing.T) {
 	assert.Empty(t, storetest.Backups(t, path, version), "a read migrates nothing")
 }
 
-// TestLibraryErrors covers argument validation, a scan without folders, an unopenable data
-// directory and a search whose output cannot be written.
+// TestLibraryErrors covers these failures:
+//   - argument validation.
+//   - a scan without folders.
+//   - an unopenable data directory.
+//   - a search whose output cannot be written.
 func TestLibraryErrors(t *testing.T) {
 	t.Parallel()
 

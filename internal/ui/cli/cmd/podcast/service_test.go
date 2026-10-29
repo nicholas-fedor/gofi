@@ -43,9 +43,9 @@ func insertRow(t *testing.T, data, rawURL string) {
 	require.NoError(t, sess.Close())
 }
 
-// TestPrivateWhileRunning covers private feeds while gofi runs: podcast add - with a private URL,
-// one marked private, and an import of a list with one are refused before anything reaches the
-// running gofi, which keeps no podcast, while a public feed is still added through it.
+// TestPrivateWhileRunning covers private feeds while gofi runs. Three are refused before anything
+// reaches the running gofi: podcast add - with a private URL, one marked private, and an import of
+// a list with one. The running gofi keeps no podcast. A public feed is still added through it.
 func TestPrivateWhileRunning(t *testing.T) {
 	t.Parallel()
 
@@ -84,8 +84,8 @@ func TestPrivateWhileRunning(t *testing.T) {
 }
 
 // TestSessionMovesPrivateRows covers a command of its own on a database whose row still holds a
-// private feed's address: the command moves it into the secrets store, and with no store it says
-// how many stay, without the address, and goes on.
+// private feed's address. The command moves it into the secrets store. With no store, it says how
+// many stay, without the address, and goes on.
 func TestSessionMovesPrivateRows(t *testing.T) {
 	t.Parallel()
 

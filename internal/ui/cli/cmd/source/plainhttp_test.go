@@ -16,8 +16,8 @@ import (
 	sourceflags "github.com/nicholas-fedor/gofi/internal/ui/cli/flags/source"
 )
 
-// reroute is a transport that sends every request to one test server, whatever its address,
-// so an add can name a public host without leaving the machine.
+// reroute is a transport that sends every request to one test server, whatever its address.
+// So an add can name a public host without leaving the machine.
 type reroute struct {
 	// to is the test server's address.
 	to *url.URL
@@ -72,8 +72,8 @@ func rerouted(t *testing.T, server string) *http.Client {
 	return &http.Client{Transport: reroute{to: to, next: http.DefaultTransport}, CheckRedirect: nil, Jar: nil, Timeout: 0}
 }
 
-// TestWarnPlain covers the warning showing for plain http to a public address or name, and not
-// for https, a private address or a local name, and a write failure being reported.
+// TestWarnPlain covers the warning showing for plain http to a public address or name. It does
+// not show for https, a private address or a local name. A write failure is reported.
 func TestWarnPlain(t *testing.T) {
 	t.Parallel()
 
@@ -95,8 +95,8 @@ func TestWarnPlain(t *testing.T) {
 }
 
 // TestAddWarnsAboutPlainHTTP covers adding a Subsonic and a Jellyfin server at plain http on a
-// public name: the warning comes before the login, on one line, and the add still works, since
-// some servers have no TLS.
+// public name. The warning comes before the login, on one line. The add still works, since some
+// servers have no TLS.
 func TestAddWarnsAboutPlainHTTP(t *testing.T) {
 	t.Parallel()
 

@@ -47,10 +47,13 @@ func gofi(t *testing.T, data string, args ...string) (string, error) {
 	return out.String(), err
 }
 
-// TestScrobbleCommands covers the scrobble commands without the OS keyring: status of a fresh
-// data directory, which creates no database, a logout of a service gofi does not know, and logins that fail closed
-// because the secrets file the settings name does not exist, before anything is asked. No
-// credential ever comes from the command line.
+// TestScrobbleCommands covers the scrobble commands without the OS keyring:
+//   - status of a fresh data directory, which creates no database.
+//   - a logout of a service gofi does not know.
+//   - logins that fail closed before anything is asked, because the secrets file the settings
+//     name does not exist.
+//
+// No credential ever comes from the command line.
 func TestScrobbleCommands(t *testing.T) {
 	t.Parallel()
 
@@ -83,8 +86,8 @@ func TestScrobbleCommands(t *testing.T) {
 	require.Error(t, err, "a token is never an argument")
 }
 
-// TestScrobbleStatusWhileRunning covers scrobble status while gofi runs, which holds the instance
-// lock: the status reads the settings the running gofi keeps, alongside it.
+// TestScrobbleStatusWhileRunning covers scrobble status while gofi runs and holds the instance
+// lock. The status reads the settings the running gofi keeps, alongside it.
 func TestScrobbleStatusWhileRunning(t *testing.T) {
 	t.Parallel()
 
@@ -101,8 +104,8 @@ func TestScrobbleStatusWhileRunning(t *testing.T) {
 		"servers       each server's own sign-in  on   0 queued\n", out)
 }
 
-// TestScrobbleStatusOutdated covers scrobble status on a database an older gofi wrote: the
-// status refuses, saying how to upgrade the database, and migrates nothing.
+// TestScrobbleStatusOutdated covers scrobble status on a database an older gofi wrote. The status
+// refuses and says how to upgrade the database. It migrates nothing.
 func TestScrobbleStatusOutdated(t *testing.T) {
 	t.Parallel()
 

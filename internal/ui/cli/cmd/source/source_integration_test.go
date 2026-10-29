@@ -32,8 +32,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/cmd/source"
 )
 
-// gofi runs the root command with args against a data directory, signing YouTube sources in with
-// a kind that finds no yt-dlp, and checking the yt-dlp on the PATH.
+// gofi runs the root command with args against a data directory. It signs YouTube sources in
+// with a kind that finds no yt-dlp, and checks the yt-dlp on the PATH.
 //
 // Parameters:
 //   - t: the test.
@@ -61,10 +61,14 @@ func gofi(t *testing.T, data string, args ...string) (string, error) {
 	return out.String(), err
 }
 
-// TestSourceCommands covers listing no sources, naming one that does not exist, adding one
-// without a user, and asking for a sync, which only shows the help, since no such command
-// exists. The list and the test only read, so they create no database in a fresh data
-// directory. None of them reach a server or the OS keyring.
+// TestSourceCommands covers:
+//   - listing no sources.
+//   - naming a source that does not exist.
+//   - adding one without a user.
+//   - asking for a sync, which only shows the help, since no such command exists.
+//
+// The list and the test only read, so they create no database in a fresh data directory. None
+// of them reach a server or the OS keyring.
 func TestSourceCommands(t *testing.T) {
 	t.Parallel()
 
@@ -96,13 +100,13 @@ func TestSourceCommands(t *testing.T) {
 }
 
 // TestSourceSearchCommand covers source search taking the music folders out of search and back
-// in, which the setting shows, refusing an unknown source and a value other than on or off, and
-// needing both arguments. None of them reach a server or the OS keyring.
+// in, which the setting shows. It covers refusing an unknown source and a value other than on or
+// off. It also covers needing both arguments. None of them reach a server or the OS keyring.
 func TestSourceSearchCommand(t *testing.T) {
 	t.Parallel()
 
-	// tests lists each command line after source search, in order on one data directory, with
-	// what it writes or the error it wraps, and the search.local setting it leaves.
+	// tests lists each command line after source search, in order on one data directory. Each
+	// case holds what it writes or the error it wraps, and the search.local setting it leaves.
 	tests := []struct {
 		// wantErr is the error the command wraps, or nil.
 		wantErr error
@@ -145,12 +149,12 @@ func TestSourceSearchCommand(t *testing.T) {
 	}
 }
 
-// TestSourceCommandsWhileRunning covers the source commands while gofi runs, which holds the
-// instance lock: source search goes through the running gofi, source list and source test read
-// the database alongside it, and source test opens the secrets store itself, as credentials never
-// cross the socket, while source add and source remove, which change credentials, are refused
-// with a plain error that points to its Sources view, before anything asks for a password, and
-// so is source edit.
+// TestSourceCommandsWhileRunning covers the source commands while gofi runs and holds the
+// instance lock. Source search goes through the running gofi. Source list and source test read
+// the database alongside it. Source test opens the secrets store itself, as credentials never
+// cross the socket. Source add and source remove, which change credentials, are refused before
+// anything asks for a password. So is source edit. Each refusal is a plain error that points to
+// its Sources view.
 func TestSourceCommandsWhileRunning(t *testing.T) {
 	t.Parallel()
 
@@ -215,9 +219,10 @@ func TestSourceCommandsWhileRunning(t *testing.T) {
 	}
 }
 
-// TestSourceReadsOutdated covers source list on a database an older gofi wrote, with no gofi
-// running and while the older gofi still holds the instance lock after an upgrade: the list
-// refuses, saying how to upgrade the database rather than that gofi runs, and migrates nothing.
+// TestSourceReadsOutdated covers source list on a database an older gofi wrote. It runs with no
+// gofi running, and while the older gofi still holds the instance lock after an upgrade. The
+// list refuses and says how to upgrade the database, rather than that gofi runs. It migrates
+// nothing.
 func TestSourceReadsOutdated(t *testing.T) {
 	t.Parallel()
 
@@ -278,10 +283,11 @@ func TestSourceAddYouTubeFlags(t *testing.T) {
 	assert.Contains(t, out, "No sources yet")
 }
 
-// TestSourceEditCommand covers source edit through the command line: switching a YouTube source
-// that keeps no credentials to a Firefox fork's cookies and renaming it, which never reaches the
-// secrets store, turning the cookies off, and refusing a way both set and cleared, or with
-// --no-account, before the command runs.
+// TestSourceEditCommand covers source edit through the command line:
+//   - switching a YouTube source that keeps no credentials to a Firefox fork's cookies and
+//     renaming it, which never reaches the secrets store.
+//   - turning the cookies off.
+//   - refusing a way both set and cleared, or with --no-account, before the command runs.
 func TestSourceEditCommand(t *testing.T) {
 	t.Parallel()
 

@@ -51,9 +51,9 @@ func newFeed(t *testing.T, title string, failing *atomic.Bool) string {
 	return server.URL + "/feed.xml"
 }
 
-// newPrivateFeed starts a fake host of a private feed titled title, served only at its address
-// with the token in its query string, /feed.xml?token=, or in its path, /p/<token>/feed.xml. The
-// test closes it.
+// newPrivateFeed starts a fake host of a private feed titled title. It serves the feed only at
+// its address with the token, either in its query string (/feed.xml?token=) or in its path
+// (/p/<token>/feed.xml). The test closes it.
 //
 // Parameters:
 //   - t: the test.
@@ -97,10 +97,11 @@ func addURL(t *testing.T, out io.Writer, data, rawURL string) error {
 	return addPodcast(t.Context(), out, data, feedArg{url: rawURL, private: false}, newOptions(t).opts)
 }
 
-// TestAddAsks covers podcast add -, which asks for the URL: a private one, with a token in its
-// query string, keeps its URL in the secrets store and only the address without it in the
-// database, one marked private keeps only its scheme and host there, and a public one is added
-// as podcast add URL adds it.
+// TestAddAsks covers podcast add -, which asks for the URL:
+//   - a private URL with a token in its query string is kept in the secrets store. The database
+//     keeps only the address without the token.
+//   - a URL marked private keeps only its scheme and host in the database.
+//   - a public URL is added as podcast add URL adds it.
 func TestAddAsks(t *testing.T) {
 	t.Parallel()
 
@@ -165,9 +166,9 @@ func TestAddAsks(t *testing.T) {
 	}
 }
 
-// TestAddRefusesPrivateURL covers a private feed's URL on the command line: one with a token in
-// its query string or user info, and one marked private, are refused naming podcast add -,
-// without repeating the URL, before anything asks, opens or fetches.
+// TestAddRefusesPrivateURL covers a private feed's URL on the command line. That is one with a
+// token in its query string or user info, or one marked private. Each is refused naming podcast
+// add -, without repeating the URL. The refusal comes before anything asks, opens or fetches.
 func TestAddRefusesPrivateURL(t *testing.T) {
 	t.Parallel()
 
@@ -217,8 +218,11 @@ func TestAddPrivateFailsClosed(t *testing.T) {
 	assert.Empty(t, all)
 }
 
-// TestAddReports covers the report of an add, which counts the episodes, a feed added twice,
-// a question with no answer, and a report that cannot be written, which fails the command.
+// TestAddReports covers these cases:
+//   - the report of an add, which counts the episodes.
+//   - a feed added twice.
+//   - a question with no answer.
+//   - a report that cannot be written, which fails the command.
 func TestAddReports(t *testing.T) {
 	t.Parallel()
 

@@ -26,8 +26,8 @@ import (
 	sourceflags "github.com/nicholas-fedor/gofi/internal/ui/cli/flags/source"
 )
 
-// googleOptions returns options that sign in to fake, keep credentials in store, answer the
-// questions with replies, and find yt-dlp 2026.08.19 as often as they look for it.
+// googleOptions returns options that sign in to fake and keep credentials in store. They answer
+// the questions with replies. They find yt-dlp 2026.08.19 as often as they look for it.
 //
 // Parameters:
 //   - t: the test.
@@ -83,12 +83,12 @@ func assertNoSecrets(t *testing.T, text string) {
 	}
 }
 
-// TestAddYouTubeGoogle covers adding a Google account: the client ID and secret are asked for,
-// the device step prints Google's page and the code as Google gives it, with how long it lasts,
-// and once approved, the secrets store keeps the client and the refresh token and the result
-// names the channel. Nothing printed holds a secret, a token or the device code. The source
-// test then reads the credentials without changing them, and a sign-in Google no longer accepts
-// names the commands that sign in again.
+// TestAddYouTubeGoogle covers adding a Google account. The client ID and secret are asked for.
+// The device step prints Google's page and the code as Google gives it, with how long it lasts.
+// Once approved, the secrets store keeps the client and the refresh token, and the result names
+// the channel. Nothing printed holds a secret, a token or the device code. The source test then
+// reads the credentials without changing them. A sign-in Google no longer accepts names the
+// commands that sign in again.
 func TestAddYouTubeGoogle(t *testing.T) {
 	t.Parallel()
 
@@ -146,8 +146,8 @@ func TestAddYouTubeGoogle(t *testing.T) {
 }
 
 // TestAddYouTubeBoth covers adding a source with a browser's cookies and a Google account
-// together: the account records both, the browser and profile as details and the client and
-// refresh token in the secrets store, and the result names both.
+// together. The account records the browser and profile as details. It keeps the client and
+// refresh token in the secrets store. The result names both.
 func TestAddYouTubeBoth(t *testing.T) {
 	t.Parallel()
 
@@ -173,11 +173,15 @@ func TestAddYouTubeBoth(t *testing.T) {
 	assert.Len(t, store.Items(), 3)
 }
 
-// TestAddYouTubeGoogleFails covers a Google sign-in that cannot finish: a client of the Desktop
-// type, which the message names the right type for, a refusal, a code that expires, a wait that
-// runs out, an empty client ID, and a secrets store that cannot be opened, which is checked
-// before anything is asked. None leaves a source or a credential behind, and none prints a
-// secret.
+// TestAddYouTubeGoogleFails covers a Google sign-in that cannot finish:
+//   - a client of the Desktop type, which the message names the right type for.
+//   - a refusal.
+//   - a code that expires.
+//   - a wait that runs out.
+//   - an empty client ID.
+//   - a secrets store that cannot be opened, which is checked before anything is asked.
+//
+// None leaves a source or a credential behind, and none prints a secret.
 func TestAddYouTubeGoogleFails(t *testing.T) {
 	t.Parallel()
 

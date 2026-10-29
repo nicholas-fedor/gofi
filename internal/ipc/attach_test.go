@@ -21,8 +21,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tty"
 )
 
-// fakeAttacher plays the TUI of an attach: it records the terminal it got, draws a line on it
-// and waits for a resize, then returns what run returns.
+// fakeAttacher plays the TUI of an attach. It records the terminal it got and draws a line on
+// it. Then it waits for a resize and returns what run returns.
 type fakeAttacher struct {
 	// run decides how the attach ends, given the terminal and the attach's context.
 	run func(ctx context.Context, term *tty.Terminal) error
@@ -80,8 +80,8 @@ func serveAttach(t *testing.T, attacher tty.Attacher) *Client {
 	return client
 }
 
-// ptyTerminal returns a new pseudo-terminal, closed when the test ends: the terminal side to
-// pass, and the controlling side the test keeps, which reads what is drawn.
+// ptyTerminal returns a new pseudo-terminal, closed when the test ends. It returns the terminal
+// side to pass and the controlling side the test keeps, which reads what is drawn.
 //
 // Parameters:
 //   - t: the test.
@@ -105,9 +105,10 @@ func ptyTerminal(t *testing.T) (side, control *os.File) {
 	return side, control
 }
 
-// TestAttach covers a terminal attaching: the server's attacher gets the terminal's descriptors,
-// the variables of its environment that tell what it draws, and its size. It draws on the
-// terminal and hears of a resize, and the client's Attach returns once the TUI closes.
+// TestAttach covers a terminal attaching. The server's attacher gets the terminal's descriptors
+// and its size. It also gets the variables of the terminal's environment that tell what it
+// draws. It draws on the terminal and hears of a resize. The client's Attach returns once the
+// TUI closes.
 func TestAttach(t *testing.T) {
 	t.Parallel()
 
@@ -155,8 +156,8 @@ func TestAttachReplaced(t *testing.T) {
 	require.ErrorIs(t, err, tty.ErrReplaced)
 }
 
-// TestAttachHangup covers the client hanging up, which cancels the TUI's context, and the
-// client's Attach returning without an error.
+// TestAttachHangup covers the client hanging up, which cancels the TUI's context. The client's
+// Attach then returns without an error.
 func TestAttachHangup(t *testing.T) {
 	t.Parallel()
 
@@ -192,8 +193,10 @@ func TestHostsTerminals(t *testing.T) {
 	assert.False(t, serveAttach(t, nil).HostsTerminals())
 }
 
-// TestAttachRefused covers the attaches a server refuses: a server that runs its own TUI, a
-// terminal with no size or one too big to draw, and a connection that is not a Unix socket.
+// TestAttachRefused covers the attaches a server refuses:
+//   - a server that runs its own TUI.
+//   - a terminal with no size or one too big to draw.
+//   - a connection that is not a Unix socket.
 func TestAttachRefused(t *testing.T) {
 	t.Parallel()
 

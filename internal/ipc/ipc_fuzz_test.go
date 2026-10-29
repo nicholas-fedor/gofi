@@ -17,9 +17,9 @@ import (
 const maxResizeInput = 1 << 16
 
 // FuzzDecode feeds arbitrary lines to the request decoder and the hello handshake, as any local
-// client can send. The decoder refuses exactly the lines that are not a JSON request, and its
+// client can send. The decoder refuses exactly the lines that are not a JSON request. Its
 // refusal is a parse error response with ID 0. The handshake always answers with a JSON-RPC 2.0
-// response, opens the connection only for a hello in this protocol version, and refuses
+// response. It opens the connection only for a hello in this protocol version. It refuses
 // everything else with an error that closes it.
 //
 // The seed corpus holds a good hello, a hello in another version, a request before the hello, an

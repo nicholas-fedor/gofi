@@ -14,8 +14,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 )
 
-// TestList covers listing the playlists, with none yet and then with one, with its size, length
-// and the day it changed, and a list that cannot be written, which fails.
+// TestList covers these listings:
+//   - the playlists with none yet.
+//   - the playlists with one, with its size, length and the day it changed.
+//   - a list that cannot be written, which fails.
 func TestList(t *testing.T) {
 	t.Parallel()
 

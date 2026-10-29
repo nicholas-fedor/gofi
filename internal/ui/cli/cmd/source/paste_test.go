@@ -23,12 +23,12 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/soundcloud/soundcloudtest"
 )
 
-// TestAddSoundCloud covers adding a SoundCloud account with a pasted address: the command
-// prints the redirect URI to register and the link, a pasted address from elsewhere is reported
-// and another asked for, the right one finishes the sign-in, and the secrets store keeps the app
-// and the refresh token. Then source test renews the sign-in, stores the new refresh token and
-// names the account and its playlists, source edit --sign-in signs in again through the
-// loopback listener, and a sign-in SoundCloud no longer takes names the command that fixes it.
+// TestAddSoundCloud covers adding a SoundCloud account with a pasted address. The command prints
+// the redirect URI to register and the link. A pasted address from elsewhere is reported, and
+// another is asked for. The right one finishes the sign-in, and the secrets store keeps the app
+// and the refresh token. Then source test renews the sign-in and stores the new refresh token. It
+// names the account and its playlists. Then source edit --sign-in signs in again through the
+// loopback listener. Last, a sign-in SoundCloud no longer takes names the command that fixes it.
 func TestAddSoundCloud(t *testing.T) {
 	t.Parallel()
 
@@ -80,9 +80,12 @@ func TestAddSoundCloud(t *testing.T) {
 	assertNoSoundCloudSecrets(t, err.Error())
 }
 
-// TestAddSoundCloudRefusals covers what source add soundcloud refuses: a name already taken
-// before anything is asked, an empty client, and input that ends before the sign-in is
-// approved, and source edit flags that are not SoundCloud's.
+// TestAddSoundCloudRefusals covers what source add soundcloud refuses:
+//   - a name already taken, before anything is asked.
+//   - an empty client.
+//   - input that ends before the sign-in is approved.
+//
+// It also covers source edit flags that are not SoundCloud's.
 func TestAddSoundCloudRefusals(t *testing.T) {
 	t.Parallel()
 
@@ -123,8 +126,8 @@ func TestAddSoundCloudRefusals(t *testing.T) {
 // signInLink finds the sign-in link the command printed.
 var signInLink = regexp.MustCompile(`(?m)^  (https://secure\.soundcloud\.com/authorize\?\S+)$`)
 
-// soundCloudUser plays the user of a SoundCloud sign-in on the terminal: it gives the app's
-// client ID and secret, and at each address prompt, the answer the next step gives.
+// soundCloudUser plays the user of a SoundCloud sign-in on the terminal. It gives the app's
+// client ID and secret. At each address prompt, it gives the answer the next step gives.
 type soundCloudUser struct {
 	// t is the test.
 	t *testing.T

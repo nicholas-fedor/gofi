@@ -20,8 +20,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/owner"
 )
 
-// preparer checks and fills what a kind takes beyond its flags before anything is asked, such as
-// the browser a YouTube source reads, and returns a note for its result.
+// preparer checks and fills what a kind takes beyond its flags, such as the browser a YouTube
+// source reads. It runs before anything is asked and returns a note for its result.
 type preparer func(
 	ctx context.Context, name string, af *sourceflags.AddFlags, values map[string]string, opts *options,
 ) (string, error)
@@ -108,11 +108,12 @@ func addSubcommand(rootFlags *root.Flags, add *addition, deps Deps) *cobra.Comma
 	return cmd
 }
 
-// addSource signs in to a new source of a kind and adds it through [accounts.Record]. It refuses
-// a name no source may take and what the flags leave out before anything is asked, warns about a
-// server at plain http outside a private network, opens the secrets store for a sign-in that
-// keeps credentials, asks for each secret the sign-in method declares on the terminal, never as a
-// flag, takes the sign-in's steps, and stores nothing unless the service accepts the sign-in.
+// addSource signs in to a new source of a kind and adds it through [accounts.Record]. Before
+// anything is asked, it refuses a name no source may take and what the flags leave out. It warns
+// about a server at plain http outside a private network. It opens the secrets store for a
+// sign-in that keeps credentials. It asks on the terminal for each secret the sign-in method
+// declares, never as a flag. Then it takes the sign-in's steps. It stores nothing unless the
+// service accepts the sign-in.
 //
 // Parameters:
 //   - ctx: bounds the questions, the sign-in and the writes.
@@ -171,9 +172,9 @@ func addSource(
 	return add.added(out, &addedSource{account: &stored, found: &found, values: values, note: note, name: name})
 }
 
-// checkAddName returns the name a new source takes, the kind's own when the user names none, and
-// refuses one no source may take. A kind with a name of its own is refused a name another source
-// has before anything is asked.
+// checkAddName returns the name a new source takes, which is the kind's own when the user names
+// none. It refuses a name no source may take. A kind with a name of its own is refused a name
+// another source has before anything is asked.
 //
 // Parameters:
 //   - ctx: bounds the query.
@@ -202,10 +203,10 @@ func checkAddName(ctx context.Context, sess *session.Session, add *addition, nam
 	return name, checkNewName(ctx, sess, name)
 }
 
-// signInNew signs in to a new source of a kind with method and what the user gave, taking the
-// kind from the options: it warns about a server at plain http outside a private network, opens
-// the secrets store when the method keeps credentials, asks for the method's secrets, and takes
-// the sign-in's steps on the terminal.
+// signInNew signs in to a new source of a kind with method and what the user gave. It takes the
+// kind from the options. It warns about a server at plain http outside a private network. It
+// opens the secrets store when the method keeps credentials and asks for the method's secrets.
+// Then it takes the sign-in's steps on the terminal.
 //
 // Parameters:
 //   - ctx: bounds the questions and the sign-in.
@@ -294,8 +295,8 @@ func addedPlex(out io.Writer, added *addedSource) error {
 	return output.Line(out, "Added %s (%s at %s).\n", added.name, added.found.Summary, added.account.URL)
 }
 
-// addedSoundCloud reports a SoundCloud account added, with its user, which shows in gofi from
-// its next start.
+// addedSoundCloud reports a SoundCloud account added, with its user. The account shows in gofi
+// from its next start.
 //
 // Parameters:
 //   - out: where the report goes.

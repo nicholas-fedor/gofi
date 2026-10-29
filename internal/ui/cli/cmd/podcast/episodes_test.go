@@ -16,8 +16,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/session"
 )
 
-// TestEpisodes covers listing a podcast's episodes, a name no podcast matches, and a list that
-// cannot be written, which fails.
+// TestEpisodes covers listing a podcast's episodes and a name no podcast matches. It also covers
+// a list that cannot be written, which fails.
 func TestEpisodes(t *testing.T) {
 	t.Parallel()
 

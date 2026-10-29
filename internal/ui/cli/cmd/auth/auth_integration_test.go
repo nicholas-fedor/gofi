@@ -61,8 +61,8 @@ func TestAuthInit(t *testing.T) {
 	assert.Contains(t, out, "keyring", "a failed init leaves the backend alone")
 }
 
-// TestAuthStatusWhileRunning covers auth status while gofi runs, which holds the instance lock:
-// the status reads the backend the running gofi's settings name, alongside it, and reports the
+// TestAuthStatusWhileRunning covers auth status while gofi runs, which holds the instance lock.
+// The status reads the backend the running gofi's settings name, alongside it. It reports the
 // secrets file missing without unlocking anything. It leaves the OS keyring alone.
 func TestAuthStatusWhileRunning(t *testing.T) {
 	t.Parallel()

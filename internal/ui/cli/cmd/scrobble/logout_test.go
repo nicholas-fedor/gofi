@@ -16,8 +16,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 )
 
-// TestLogout covers logging out: the credentials and the waiting plays go, the status says
-// not linked, and a service gofi does not know is refused before the store opens.
+// TestLogout covers logging out. The credentials and the waiting plays go, and the status says
+// not linked. A service gofi does not know is refused before the store opens.
 func TestLogout(t *testing.T) {
 	t.Parallel()
 

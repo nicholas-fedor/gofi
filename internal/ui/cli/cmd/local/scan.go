@@ -19,9 +19,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/owner"
 )
 
-// sessionIndexer returns the indexer of a session, without a running gofi, which indexes the
-// folders the session's settings hold, or the OS music folder when they hold none, reading the
-// formats only ffmpeg decodes when it is installed.
+// sessionIndexer returns the indexer of a session, for a scan without a running gofi. The
+// indexer indexes the folders the session's settings hold, or the OS music folder when they
+// hold none. When ffmpeg is installed, it reads the formats only ffmpeg decodes.
 //
 // Parameters:
 //   - ctx: bounds looking for ffmpeg.
@@ -42,9 +42,10 @@ func sessionIndexer(ctx context.Context, sess *session.Session) *scan.Indexer {
 }
 
 // scanLibrary indexes the configured folders, or the OS music folder when none are set. It
-// prints how far the scan has come to errOut about once a second, from a second in, and a summary
-// to out at the end. While gofi runs, the running gofi scans, as the one writer of its database,
-// and lists what the scan found at once. Otherwise the command scans under the instance lock.
+// prints how far the scan has come to errOut about once a second, from a second in. At the end
+// it prints a summary to out. While gofi runs, the running gofi scans as the one writer of its
+// database. It lists what the scan found at once. Otherwise the command scans under the
+// instance lock.
 //
 // Parameters:
 //   - ctx: bounds connecting, opening and the scan.

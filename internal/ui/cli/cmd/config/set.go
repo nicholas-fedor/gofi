@@ -11,7 +11,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/settings"
 )
 
-// setSetting changes key and confirms the new value, noting when it takes effect only after a restart.
+// setSetting changes key and confirms the new value. It notes when the value takes effect only
+// after a restart.
 //
 // Parameters:
 //   - ctx: bounds the write.

@@ -19,7 +19,7 @@ import (
 // errNotUnix is returned when an attach is tried over a connection that is not a Unix socket.
 var errNotUnix = errors.New("attach needs a unix socket")
 
-// Attach hands the running gofi this terminal, which then runs the TUI on it, and waits until
+// Attach hands the running gofi this terminal, which then runs the TUI on it. It waits until
 // the TUI closes or ctx is canceled. Each size resized delivers reaches the TUI. The caller
 // keeps the terminal as it is meanwhile and reads nothing from it.
 //

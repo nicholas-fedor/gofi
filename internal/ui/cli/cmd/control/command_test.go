@@ -75,8 +75,8 @@ func designQueue() remote.QueuePage {
 	}
 }
 
-// startInstance serves the data directory's socket with a controller that streams one playing
-// state and skips to the next entry when asked, until the returned stop is called.
+// startInstance serves the data directory's socket until the returned stop is called. Its
+// controller streams one playing state and skips to the next entry when asked.
 //
 // Parameters:
 //   - t: the test.

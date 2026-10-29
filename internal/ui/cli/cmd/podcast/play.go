@@ -14,9 +14,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
 )
 
-// playEpisode plays an episode in the running gofi, where it stopped: the one episode names, by
-// its number in podcast episodes or its title, or else the newest one stopped partway, the
-// newest one not finished, or the newest.
+// playEpisode plays an episode in the running gofi, from where it stopped. It plays the one
+// episode names, by its number in podcast episodes or its title. Without one, it plays the newest
+// episode stopped partway, else the newest one not finished, else the newest.
 //
 // Parameters:
 //   - ctx: bounds connecting and the call.

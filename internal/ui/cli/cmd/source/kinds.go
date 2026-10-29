@@ -21,9 +21,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
 )
 
-// addition is how source add adds one kind of source: the subcommand as users see it, the
-// arguments and flags that pick its sign-in method and fill the method's fields, how the
-// terminal asks for its secrets and takes its steps, and the hooks for what the kind says.
+// addition is how source add adds one kind of source. It holds:
+//   - the subcommand as users see it.
+//   - the arguments and flags that pick its sign-in method and fill the method's fields.
+//   - how the terminal asks for its secrets and takes its steps.
+//   - the hooks for what the kind says.
 type addition struct {
 	// running is the refusal while gofi runs, which adds sources from its Sources view.
 	running error
@@ -35,8 +37,8 @@ type addition struct {
 	bind func(af *sourceflags.AddFlags, flags *pflag.FlagSet)
 	// method picks the sign-in method the flags ask for, or refuses what they leave out.
 	method func(af *sourceflags.AddFlags) (string, error)
-	// prepare checks and fills what the kind takes beyond its flags before anything is asked, and
-	// returns a note for its result, or is nil.
+	// prepare checks and fills what the kind takes beyond its flags before anything is asked. It
+	// returns a note for its result. It is nil for a kind with nothing to prepare.
 	prepare preparer
 	// failed names a failure of the sign-in.
 	failed func(name, method string, err error) error
@@ -323,9 +325,9 @@ func plexFailed(name, _ string, err error) error {
 	return fmt.Errorf("add %s: %w", name, err)
 }
 
-// youTubeFailed names the failure of a YouTube sign-in: a Google sign-in's as a sign-in to
-// Google, which the user did not approve in time or the terminal cannot take as they are, and
-// any other with the source's name.
+// youTubeFailed names the failure of a YouTube sign-in. A Google sign-in's failure reads as a
+// sign-in to Google. A Google sign-in the user did not approve in time, or one the terminal cannot
+// take, fails as it is. Any other failure is named with the source's name.
 //
 // Parameters:
 //   - name: the source's name.

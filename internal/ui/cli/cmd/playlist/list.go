@@ -14,8 +14,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
 )
 
-// listPlaylists writes one line per playlist: its name, how many entries it holds, their total
-// length, and when it last changed.
+// listPlaylists writes one line per playlist with these parts:
+//   - its name.
+//   - how many entries it holds.
+//   - their total length.
+//   - when it last changed.
 //
 // Parameters:
 //   - ctx: bounds the query.

@@ -58,8 +58,7 @@ var (
 )
 
 // Dial connects to the instance listening at path and says hello. The instance must run as the
-// same user, because the socket's directory can be in the temporary directory, which every user
-// shares.
+// same user. The socket's directory can be in the temporary directory, which every user shares.
 //
 // Parameters:
 //   - ctx: bounds connecting and the hello.
@@ -67,9 +66,9 @@ var (
 //
 // Returns:
 //   - *Client: the connected client, which the caller closes.
-//   - error: [ErrNotRunning] when nothing listens at path, which also matches [ErrPathTooLong]
-//     for a path too long to bind, [ErrForeignPeer] for an instance of another user, or the
-//     connect or hello failure.
+//   - error: [ErrNotRunning] when nothing listens at path. For a path too long to bind, the
+//     error also matches [ErrPathTooLong]. Otherwise [ErrForeignPeer] for an instance of
+//     another user, or the connect or hello failure.
 func Dial(ctx context.Context, path string) (*Client, error) {
 	if len(path) > maxSocketPath {
 		// Nothing can listen at a path too long to bind.
@@ -139,8 +138,8 @@ func (c *Client) Close() error {
 	return nil
 }
 
-// HostsTerminals reports whether the server runs a TUI on the terminals that attach, as gofi serve
-// does, so [Client.Attach] can hand it one.
+// HostsTerminals reports whether the server runs a TUI on the terminals that attach, as gofi
+// serve does. Then [Client.Attach] can hand it one.
 //
 // Returns:
 //   - bool: whether the server hosts terminals.
@@ -162,8 +161,8 @@ func (c *Client) call(ctx context.Context, method string, params, result any) er
 	return c.callNoted(ctx, method, params, result, nil)
 }
 
-// callNoted sends one request, hands each notification the server sends ahead of the response
-// to note, and decodes the response into result.
+// callNoted sends one request and decodes the response into result. It hands each
+// notification the server sends ahead of the response to note.
 //
 // Parameters:
 //   - ctx: bounds the call. Canceling it closes the connection.
@@ -171,7 +170,7 @@ func (c *Client) call(ctx context.Context, method string, params, result any) er
 //   - params: the arguments, or nil.
 //   - result: where the result is decoded, or nil to ignore it.
 //   - note: receives each notification's method and params, or is nil for a method that sends
-//     none, which then fails the call.
+//     none. A notification then fails the call.
 //
 // Returns:
 //   - error: an [*Error] from the server, the failure of note, or the transport failure.

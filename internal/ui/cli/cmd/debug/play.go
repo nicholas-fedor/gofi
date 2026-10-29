@@ -67,7 +67,8 @@ var (
 	errNothingPlayable = errors.New("none of the files can be played")
 )
 
-// playFiles plays the files in opts until the queue ends, q is pressed, or ctx is canceled.
+// playFiles plays the files in opts until the queue ends or q is pressed. Canceling ctx stops it
+// too.
 func playFiles(ctx context.Context, opts playOptions) error {
 	if len(opts.Paths) == 0 {
 		return errNoFiles
@@ -87,7 +88,7 @@ func playFiles(ctx context.Context, opts playOptions) error {
 	}
 
 	// The device opens as the player's does: at the rate given, or following each track's rate
-	// for auto where the sound server allows it, with ffmpeg for the formats only it reads.
+	// for auto where the sound server allows it. ffmpeg decodes the formats only it reads.
 	engine, sink, err := audio.Open(ctx, audio.OpenOptions{AppName: build.Name, SampleRate: rate, Null: false})
 	if err != nil {
 		return fmt.Errorf("debug play: %w", err)

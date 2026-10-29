@@ -58,8 +58,8 @@ func copyFixture(t *testing.T) string {
 	return dst
 }
 
-// scanSession scans the music folders of a session, as scanLibrary does without a running gofi, with
-// the progress left out.
+// scanSession scans the music folders of a session, as scanLibrary does without a running gofi.
+// It leaves the progress out.
 //
 // Parameters:
 //   - t: the test.

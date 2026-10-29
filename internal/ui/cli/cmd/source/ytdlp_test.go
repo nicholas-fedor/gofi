@@ -25,8 +25,8 @@ import (
 )
 
 // TestYouTubeLifecycle covers turning YouTube on, which checks yt-dlp and records a source with
-// no credentials, then listing and testing it, and turning it off, which drops its videos from
-// the saved queue. No step opens the secrets store.
+// no credentials. Then it lists and tests the source. Last, it turns YouTube off, which drops its
+// videos from the saved queue. No step opens the secrets store.
 func TestYouTubeLifecycle(t *testing.T) {
 	t.Parallel()
 
@@ -100,10 +100,15 @@ func TestAddYouTubeCookies(t *testing.T) {
 	require.NoError(t, testAccount(ctx, &out, sess, "yt", opts))
 }
 
-// TestAddYouTubeRefuses covers turning YouTube on without yt-dlp, with a yt-dlp that does not
-// run, under a name no source may take, twice under one name, with both ways to reach the
-// account, and with a browser yt-dlp does not support or a profile that would read as an
-// option. None leaves a source behind.
+// TestAddYouTubeRefuses covers turning YouTube on:
+//   - without yt-dlp.
+//   - with a yt-dlp that does not run.
+//   - under a name no source may take.
+//   - twice under one name.
+//   - with both ways to reach the account.
+//   - with a browser yt-dlp does not support, or a profile that would read as an option.
+//
+// None leaves a source behind.
 func TestAddYouTubeRefuses(t *testing.T) {
 	t.Parallel()
 
@@ -187,8 +192,8 @@ func answering(version string, err error) func(context.Context) (string, error) 
 	return func(context.Context) (string, error) { return version, err }
 }
 
-// describing returns base with a check that summarizes the source as summary, or fails with
-// err, and that checks the secrets store it is given.
+// describing returns base with a check of its own. The check summarizes the source as summary,
+// or fails with err. It also checks the secrets store it is given.
 //
 // Parameters:
 //   - base: the YouTube kind the sign-ins go through.
@@ -212,9 +217,9 @@ func describing(base youtube.Kind, summary string, err error, check func(creds s
 	}}
 }
 
-// youTubeOptions returns options whose yt-dlp check is ytdlp, whose YouTube sources check as
-// yt-dlp 2026.08.19, and whose secrets store fails the test that opens it. Without a yt-dlp
-// check, the add and its sign-in find no yt-dlp.
+// youTubeOptions returns options whose yt-dlp check is ytdlp. Their YouTube sources check as
+// yt-dlp 2026.08.19. Their secrets store fails the test that opens it. Without a yt-dlp check,
+// the add and its sign-in find no yt-dlp.
 //
 // Parameters:
 //   - t: the test.

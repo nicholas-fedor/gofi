@@ -18,9 +18,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
 )
 
-// showPlaylist writes a playlist's name, size and length, then one line per entry: its
-// position, which playlist remove and move take, its title, artist, album and length, and why it
-// cannot play when it cannot, such as source removed for an entry of a removed server.
+// showPlaylist writes a playlist's name, size and length, then one line per entry. A line holds
+// the entry's position, which playlist remove and move take. Then it holds the title, artist,
+// album and length. An entry that cannot play also says why, such as source removed for an entry
+// of a removed server.
 //
 // Parameters:
 //   - ctx: bounds the queries and the check.

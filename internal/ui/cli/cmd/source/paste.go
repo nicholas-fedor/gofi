@@ -25,7 +25,7 @@ type approval struct {
 }
 
 // primed is a flow whose first step was taken already, such as one an edit started to learn
-// whether the source's kept app signs in, so [stepper.take] goes on from that step.
+// whether the source's kept app signs in. [stepper.take] goes on from that step.
 type primed struct {
 	signin.Flow
 
@@ -70,7 +70,7 @@ func (p *primed) Next(ctx context.Context) (signin.Step, error) {
 	return p.Flow.Next(ctx) //nolint:wrapcheck // The flow's failure says what failed.
 }
 
-// approvePasted shows a prompt that takes a pasted address, as the kind words it, then finishes
+// approvePasted shows a prompt that takes a pasted address, as the kind words it. Then it finishes
 // the sign-in with whichever comes first: the browser at the loopback listener, which the user
 // confirms with enter, or an address pasted on the terminal. A pasted address that does not
 // finish it is reported, and another may follow. The wait lasts as long as the options say, or as
@@ -156,9 +156,9 @@ func readAddresses(
 	}
 }
 
-// takeAnswer takes one answer at the address prompt: enter alone finishes the sign-in once the
-// browser reached the listener, and an address is pasted, which ends the wait once it approves
-// the sign-in.
+// takeAnswer takes one answer at the address prompt. Enter alone finishes the sign-in once the
+// browser reached the listener. Any other answer is a pasted address, which ends the wait once it
+// approves the sign-in.
 //
 // Parameters:
 //   - ctx: bounds the trade.

@@ -19,10 +19,13 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestHandshake covers the server refusing a connection that skips hello, sends an invalid
-// message, or speaks another protocol version, such as version 1 without the config methods,
-// version 2 without the source, radio and library methods, or version 3 without the podcast
-// methods, and accepting one that greets with version 5.
+// TestHandshake covers the server refusing a connection that:
+//   - skips hello.
+//   - sends an invalid message.
+//   - speaks another protocol version, such as version 1 without the config methods, version 2
+//     without the source, radio and library methods, or version 3 without the podcast methods.
+//
+// It also covers the server accepting a connection that greets with version 5.
 func TestHandshake(t *testing.T) {
 	t.Parallel()
 

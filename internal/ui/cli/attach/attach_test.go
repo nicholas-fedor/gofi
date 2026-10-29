@@ -24,8 +24,8 @@ import (
 // errBusy is the failure of the fake service.
 var errBusy = errors.New("bus busy")
 
-// fakeService plays gofi's systemd service: installed or not, failing or not, and on Start it
-// runs serve, as systemd would run gofi serve.
+// fakeService plays gofi's systemd service. It may be installed or not, and failing or not. On
+// Start it runs serve, as systemd would run gofi serve.
 type fakeService struct {
 	// checkErr is what Installed fails with, or nil.
 	checkErr error
@@ -151,9 +151,11 @@ func TestOpenWithoutTerminal(t *testing.T) {
 	assert.False(t, opened)
 }
 
-// TestOpenNothingRuns covers the ways gofi finds nothing to attach to and runs its own TUI: no
-// service, a service that is not installed, one systemd cannot be asked about, and a data
-// directory of its own, whose gofi serve the service does not run.
+// TestOpenNothingRuns covers the ways gofi finds nothing to attach to and runs its own TUI:
+//   - no service.
+//   - a service that is not installed.
+//   - a service systemd cannot be asked about.
+//   - a data directory of its own, whose gofi serve the service does not run.
 func TestOpenNothingRuns(t *testing.T) {
 	t.Parallel()
 
@@ -171,7 +173,7 @@ func TestOpenNothingRuns(t *testing.T) {
 	}
 }
 
-// TestOpenNextToOwnTUI covers a gofi that runs its own TUI, which hosts no other, so gofi runs
+// TestOpenNextToOwnTUI covers a gofi that runs its own TUI, which hosts no other. gofi then runs
 // its own and reports that one runs already.
 func TestOpenNextToOwnTUI(t *testing.T) {
 	t.Parallel()
@@ -186,8 +188,8 @@ func TestOpenNextToOwnTUI(t *testing.T) {
 	assert.False(t, opened)
 }
 
-// TestOpenRunning covers gofi serve running on a data directory: gofi hands it the terminal with
-// its size and the terminal's environment, and returns once the TUI closes, or with the reason
+// TestOpenRunning covers gofi serve running on a data directory. gofi hands it the terminal with
+// its size and the terminal's environment. It returns once the TUI closes, or with the reason
 // another terminal took it over.
 func TestOpenRunning(t *testing.T) {
 	t.Parallel()
@@ -213,8 +215,8 @@ func TestOpenRunning(t *testing.T) {
 }
 
 // TestOpenStartsService covers gofi serve not running on the default data directory with its
-// service installed: gofi starts the service, waits for gofi serve to answer and opens its TUI,
-// and a service that fails to start fails gofi. The tests share the default data directory, so
+// service installed. gofi starts the service and waits for gofi serve to answer, then opens its
+// TUI. A service that fails to start fails gofi. The tests share the default data directory, so
 // they run one after the other.
 func TestOpenStartsService(t *testing.T) {
 	terminal := ptyFiles(t)

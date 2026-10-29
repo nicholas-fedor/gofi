@@ -17,9 +17,12 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/youtube"
 )
 
-// TestEditRefusals covers the edits refused before anything is asked or opened: a source that
-// does not exist, an edit that changes nothing, a name another source has, a flag of another
-// kind, and a new Jellyfin user without a new sign-in.
+// TestEditRefusals covers the edits refused before anything is asked or opened:
+//   - a source that does not exist.
+//   - an edit that changes nothing.
+//   - a name another source has.
+//   - a flag of another kind.
+//   - a new Jellyfin user without a new sign-in.
 func TestEditRefusals(t *testing.T) {
 	t.Parallel()
 

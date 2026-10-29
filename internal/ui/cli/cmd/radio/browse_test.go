@@ -14,8 +14,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/stations/directory"
 )
 
-// TestBrowseList covers the tags, countries and languages with their station counts under a
-// header, most first, the limit, and every entry without one.
+// TestBrowseList covers the tags, countries and languages with their station counts, most first,
+// under a header. It also covers the limit, and every entry without one.
 func TestBrowseList(t *testing.T) {
 	t.Parallel()
 
@@ -39,7 +39,7 @@ func TestBrowseList(t *testing.T) {
 }
 
 // TestBrowseListRefusals covers a list the directory does not keep and limits out of range,
-// which ask the directory nothing, and the directory failing.
+// which ask the directory nothing. It also covers the directory failing.
 func TestBrowseListRefusals(t *testing.T) {
 	t.Parallel()
 

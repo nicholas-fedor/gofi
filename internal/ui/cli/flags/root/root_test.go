@@ -11,9 +11,11 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestBind covers the built-in defaults the help shows, the environment FromEnv takes for a flag
-// the command line did not give, parsing explicit flags, and the log level --debug resolves to
-// beside --log-level and GOFI_LOG_LEVEL.
+// TestBind covers:
+//   - the built-in defaults the help shows.
+//   - the environment FromEnv takes for a flag the command line did not give.
+//   - parsing explicit flags.
+//   - the log level --debug resolves to beside --log-level and GOFI_LOG_LEVEL.
 func TestBind(t *testing.T) {
 	t.Parallel()
 
@@ -121,7 +123,7 @@ func TestBind(t *testing.T) {
 }
 
 // TestLevelUnbound covers the flags of a command built without Bind, as the tests of other
-// commands build them: the log level they hold is the level, and Debug still asks for debug.
+// commands build them. The log level they hold is the level, and Debug still asks for debug.
 func TestLevelUnbound(t *testing.T) {
 	t.Parallel()
 

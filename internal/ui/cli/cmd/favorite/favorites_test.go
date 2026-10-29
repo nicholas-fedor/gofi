@@ -11,8 +11,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 )
 
-// TestDescribe covers how a favorite is named: by its title and artist, by its title alone
-// without an artist, and an artist by its name.
+// TestDescribe covers how a favorite is named:
+//   - by its title and artist.
+//   - by its title alone without an artist.
+//   - an artist by its name.
 func TestDescribe(t *testing.T) {
 	t.Parallel()
 

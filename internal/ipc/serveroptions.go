@@ -13,7 +13,7 @@ import (
 type ServerOptions struct {
 	// Attacher runs the TUI on the terminals that attach, or is nil when gofi runs its own TUI.
 	Attacher tty.Attacher
-	// Quit stops gofi serve, or is nil when gofi runs its own TUI, which quits from there.
+	// Quit stops gofi serve. It is nil when gofi runs its own TUI, which quits from there.
 	Quit func()
 	// Log receives connection failures.
 	Log *zerolog.Logger

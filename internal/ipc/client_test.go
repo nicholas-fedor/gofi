@@ -15,8 +15,10 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestDialNotRunning covers dialing a path where nothing listens, a socket left behind by an
-// instance that is gone, and a path too long to connect to, where nothing can listen either.
+// TestDialNotRunning covers dialing these paths:
+//   - a path where nothing listens.
+//   - a socket left behind by an instance that is gone.
+//   - a path too long to connect to, where nothing can listen either.
 func TestDialNotRunning(t *testing.T) {
 	t.Parallel()
 

@@ -49,9 +49,9 @@ func TestAddStation(t *testing.T) {
 	assert.Equal(t, "US", groove.Country)
 }
 
-// TestAddStationWithInstance covers radio add while gofi runs: the running gofi adds the
-// station with the details the user gave, under the name it reports, and a refusal of the
-// running gofi reads as its own message.
+// TestAddStationWithInstance covers radio add while gofi runs. The running gofi adds the station
+// with the details the user gave, under the name it reports. A refusal of the running gofi reads
+// as its own message.
 func TestAddStationWithInstance(t *testing.T) {
 	t.Parallel()
 
@@ -75,9 +75,9 @@ func TestAddStationWithInstance(t *testing.T) {
 	assert.Contains(t, err.Error(), stations.ErrExists.Error())
 }
 
-// TestAddPickedAlone covers picking stations from a search while no gofi runs: the command adds
-// each to the database itself with what the directory lists, under the directory's name or the
-// one the user gave, with the user's genre and country in place of the listed ones, and a name
+// TestAddPickedAlone covers picking stations from a search while no gofi runs. The command adds
+// each to the database itself with what the directory lists. It adds each under the directory's
+// name or the one the user gave. The user's genre and country replace the listed ones. A name
 // taken is refused.
 func TestAddPickedAlone(t *testing.T) {
 	t.Parallel()
@@ -140,9 +140,9 @@ func TestAddPickedRefusals(t *testing.T) {
 	assert.Contains(t, listed(t, data), "No stations yet", "nothing is added")
 }
 
-// TestAddPickedWithInstance covers picking a station while gofi runs: the command asks the
-// directory itself and the running gofi adds the station with every listed detail, and a
-// refusal of the running gofi reads as its own message.
+// TestAddPickedWithInstance covers picking a station while gofi runs. The command asks the
+// directory itself, and the running gofi adds the station with every listed detail. A refusal of
+// the running gofi reads as its own message.
 func TestAddPickedWithInstance(t *testing.T) {
 	t.Parallel()
 

@@ -13,9 +13,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
 )
 
-// refreshPodcasts fetches the feed of a podcast, or of every podcast when name is "", and
-// reports what each refresh found. While gofi runs, the running gofi fetches them. Otherwise the
-// command does, opening the secrets store for the private feeds.
+// refreshPodcasts fetches the feed of a podcast, or of every podcast when name is "". It reports
+// what each refresh found. While gofi runs, the running gofi fetches them. Otherwise the command
+// does, opening the secrets store for the private feeds.
 //
 // Parameters:
 //   - ctx: bounds connecting, the fetches and the writes.

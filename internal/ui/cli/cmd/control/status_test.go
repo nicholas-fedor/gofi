@@ -37,8 +37,12 @@ func TestShowStatus(t *testing.T) {
 	require.EqualError(t, showStatusJSON(ctx, player, &out), "status: write refused")
 }
 
-// TestWriteStatus covers the two status lines, an hour-long track, a playback error, an empty
-// queue, and an entry that is opening.
+// TestWriteStatus covers these cases:
+//   - the two status lines.
+//   - an hour-long track.
+//   - a playback error.
+//   - an empty queue.
+//   - an entry that is opening.
 func TestWriteStatus(t *testing.T) {
 	t.Parallel()
 

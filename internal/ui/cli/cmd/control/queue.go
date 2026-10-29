@@ -130,8 +130,8 @@ func moveEntry(ctx context.Context, player Player, idArg, offsetArg string) erro
 	return wrap("move in queue", player.Move(ctx, id, offset))
 }
 
-// writeQueue writes one line per queue entry: a marker on the current one, its ID, what it
-// is and its length, or live for a radio station.
+// writeQueue writes one line per queue entry. A line holds a marker on the current entry, then
+// the entry's ID, what it is and its length. A radio station shows live in place of a length.
 //
 // Parameters:
 //   - out: where the text goes.

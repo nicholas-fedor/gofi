@@ -105,9 +105,9 @@ func newHost(t *testing.T) string {
 }
 
 // TestPodcastAddRefusesPrivate covers a private feed's URL on the command line, with gofi running
-// or not: one with a token in its query string or user info, and one given with --private, are
-// refused naming podcast add -, without repeating the URL, before any secrets store or database
-// opens.
+// or not. It covers one with a token in its query string or user info, and one given with
+// --private. Each is refused naming podcast add -, without repeating the URL. The refusal comes
+// before any secrets store or database opens.
 func TestPodcastAddRefusesPrivate(t *testing.T) {
 	t.Parallel()
 
@@ -128,10 +128,13 @@ func TestPodcastAddRefusesPrivate(t *testing.T) {
 	require.ErrorIs(t, err, os.ErrNotExist, "no database opened")
 }
 
-// TestPodcastCommands covers the podcast commands without a running gofi: adding a feed, which
-// cannot be added twice, listing it, listing its episodes, refreshing it when it has not
-// changed, exporting the list readable by the owner only, removing it, importing the list back,
-// and playing, which needs a running gofi.
+// TestPodcastCommands covers the podcast commands without a running gofi:
+//   - adding a feed, which cannot be added twice.
+//   - listing it and listing its episodes.
+//   - refreshing it when it has not changed.
+//   - exporting the list readable by the owner only.
+//   - removing it and importing the list back.
+//   - playing, which needs a running gofi.
 func TestPodcastCommands(t *testing.T) {
 	t.Parallel()
 
@@ -182,11 +185,11 @@ func TestPodcastCommands(t *testing.T) {
 	require.ErrorIs(t, err, ipc.ErrNotRunning)
 }
 
-// TestPodcastCommandsWhileRunning covers the podcast commands while gofi runs: adding,
+// TestPodcastCommandsWhileRunning covers the podcast commands while gofi runs. Adding,
 // refreshing and removing go through the running gofi, which fetches the feed into its own
-// database, the episodes list reads alongside it, and playing replaces its queue with the episode
-// and resumes it where it stopped. The name play takes is every word given, as the other commands
-// take theirs, and --episode names the episode.
+// database. The episodes list reads alongside it. Playing replaces its queue with the episode and
+// resumes it where it stopped. The name play takes is every word given, as the other commands
+// take theirs. The --episode flag names the episode.
 func TestPodcastCommandsWhileRunning(t *testing.T) {
 	t.Parallel()
 

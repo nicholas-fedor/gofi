@@ -52,8 +52,8 @@ func TestStatusReadOnly(t *testing.T) {
 	assert.NoDirExists(t, data, "the status creates nothing")
 }
 
-// TestStatusOutdated covers the session auth status opens for a database an older gofi wrote:
-// the open refuses, saying how to upgrade the database, and migrates nothing.
+// TestStatusOutdated covers the session auth status opens for a database an older gofi wrote.
+// The open refuses and says how to upgrade the database. It migrates nothing.
 func TestStatusOutdated(t *testing.T) {
 	t.Parallel()
 

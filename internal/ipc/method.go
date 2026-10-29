@@ -27,8 +27,8 @@ type Subscription[N any] struct {
 	Note string
 }
 
-// StreamMethod names a method that sends notifications named Note, each carrying an N, before
-// its result R, as a scan of the music folders sends its progress.
+// StreamMethod names a method that sends notifications before its result R. Each notification is
+// named Note and carries an N. A scan of the music folders sends its progress this way.
 type StreamMethod[P, N, R any] struct {
 	// Name is the method's name on the wire, such as local.scan.
 	Name string
@@ -58,8 +58,8 @@ type RawHandler func(ctx context.Context, params json.RawMessage) (any, error)
 // through notify before it returns its result.
 type RawStreamer func(ctx context.Context, params json.RawMessage, notify func(note any) error) (any, error)
 
-// Feed runs on a connection that subscribed, sending each notification through send, until ctx
-// ends or a send fails.
+// Feed runs on a connection that subscribed and sends each notification through send. It runs
+// until ctx ends or a send fails.
 type Feed func(ctx context.Context, send func(params any) error) error
 
 // Registrar takes the handler of each method and the feed of each subscription, as [*Server]
@@ -98,8 +98,8 @@ func (s *Server) Handle(name string, run RawHandler) {
 	s.methods[name] = run
 }
 
-// Subscribe takes the feed of a subscription: a client that calls name gets a response, then the
-// notifications named note the feed sends, until it hangs up.
+// Subscribe takes the feed of a subscription. A client that calls name gets a response. Then it
+// gets the notifications named note the feed sends, until it hangs up.
 //
 // Parameters:
 //   - name: the subscription's method name.
@@ -156,8 +156,8 @@ func Register[P, R any](reg Registrar, m Method[P, R], run Handler[P, R]) {
 // Parameters:
 //   - reg: the registrar, usually the server.
 //   - method: the method.
-//   - run: the streamer, which hands each notification to notify, whose failure means the client
-//     can no longer hear it.
+//   - run: the streamer. It hands each notification to notify, whose failure means the client
+//     cannot hear it.
 func RegisterStream[Params, Note, Result any](
 	reg Registrar, method StreamMethod[Params, Note, Result],
 	run func(ctx context.Context, params Params, notify func(note Note) error) (Result, error),
@@ -232,8 +232,8 @@ func Call[Params, Result any](
 	return result, nil
 }
 
-// CallStream calls a method that sends notifications before its result, handing each to note,
-// and decodes the result.
+// CallStream calls a method that sends notifications before its result and decodes the result.
+// It hands each notification to note.
 //
 // Parameters:
 //   - ctx: bounds the call. Canceling it closes the connection, which stops the method.
@@ -289,9 +289,9 @@ func CallStream[Params, Note, Result any](
 	return result, nil
 }
 
-// Fail returns a handler's failure as the server answers it best: a [Refusal] as it is, so the
-// caller reads its own message as its mistake, and any other failure under what the call was
-// doing.
+// Fail returns a handler's failure as the server answers it best. A [Refusal] stays as it is, so
+// the caller reads its own message as its mistake. Any other failure is wrapped with what the
+// call was doing.
 //
 // Parameters:
 //   - action: what the call was doing, such as add station.
@@ -307,8 +307,8 @@ func Fail(action string, err error) error {
 	return fmt.Errorf("%s: %w", action, err)
 }
 
-// Follow subscribes and calls fn with each notification, until ctx is canceled, fn fails or the
-// instance hangs up. The connection serves nothing else afterwards.
+// Follow subscribes and calls fn with each notification. It ends when ctx is canceled or fn
+// fails. It also ends when the instance hangs up. The connection serves nothing else afterwards.
 //
 // Parameters:
 //   - ctx: bounds the stream. Canceling it closes the connection.

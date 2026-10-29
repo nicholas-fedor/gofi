@@ -16,8 +16,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/output"
 )
 
-// youTubeName is the name source add youtube gives the source when the user names none: its kind
-// as the copy writes it, as the TUI names a server by its kind, such as Navidrome.
+// youTubeName is the name source add youtube gives the source when the user names none. It is
+// the kind as the copy writes it, as the TUI names a server by its kind, such as Navidrome.
 const youTubeName = "YouTube"
 
 // ytdlpVersion finds yt-dlp and asks it for its version.
@@ -76,8 +76,8 @@ func prepareYouTube(
 	return version, nil
 }
 
-// addedYouTube reports a YouTube source added, which plays through yt-dlp and shows in gofi from
-// its next start, with how it reaches the account.
+// addedYouTube reports a YouTube source added, with how it reaches the account. The source plays
+// through yt-dlp and shows in gofi from its next start.
 //
 // Parameters:
 //   - out: where the report goes.

@@ -14,8 +14,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 )
 
-// TestRemove covers removing entries by their positions, given out of order and one twice,
-// which counts once, and a position past the end, which is refused.
+// TestRemove covers removing entries by their positions, given out of order and one twice. The
+// one named twice counts once. A position past the end is refused.
 func TestRemove(t *testing.T) {
 	t.Parallel()
 

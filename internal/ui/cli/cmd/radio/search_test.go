@@ -27,8 +27,9 @@ func searchDefaults() *radioflags.SearchFlags {
 	return &radioflags.SearchFlags{Tag: "", Country: "", Language: "", Codec: "", Order: "votes", Limit: 20}
 }
 
-// TestSearchStations covers the table of a search: a header, each station's name, codec,
-// bitrate, country, first tags and short ID, HLS marked, and the IDs remembered for a pick.
+// TestSearchStations covers the table of a search. It has a header, then each station's name,
+// codec, bitrate, country, first tags and short ID. HLS is marked, and the IDs are remembered for a
+// pick.
 func TestSearchStations(t *testing.T) {
 	t.Parallel()
 
@@ -55,9 +56,11 @@ func TestSearchStations(t *testing.T) {
 	assert.Equal(t, directorytest.Arte, station.UUID, "the search is remembered")
 }
 
-// TestSearchCriteria covers what each search asks the directory: a top list without criteria,
-// by votes or by clicks, the stations by name without criteria, a country's name, and the
-// filters and the name together.
+// TestSearchCriteria covers what each search asks the directory:
+//   - a top list without criteria, by votes or by clicks.
+//   - the stations by name without criteria.
+//   - a country's name.
+//   - the filters and the name together.
 func TestSearchCriteria(t *testing.T) {
 	t.Parallel()
 
@@ -114,7 +117,7 @@ func TestSearchCriteria(t *testing.T) {
 }
 
 // TestSearchRefusals covers a sort and limits the search does not take, which ask the directory
-// nothing, a search that finds nothing, and the directory failing.
+// nothing. It also covers a search that finds nothing, and the directory failing.
 func TestSearchRefusals(t *testing.T) {
 	t.Parallel()
 

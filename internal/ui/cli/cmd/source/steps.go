@@ -20,10 +20,10 @@ import (
 // stepper is how the terminal takes the steps of one kind's sign-in.
 type stepper struct {
 	// prompt returns the text that shows a step asking the user to act outside gofi, such as a
-	// code to enter, or is nil for a kind whose sign-in shows none.
+	// code to enter. It is nil for a kind whose sign-in shows none.
 	prompt func(prompt signin.Prompt) string
 	// several is the failure for a choice of several options, which the terminal does not ask
-	// about, or nil for [signin.ErrNeedsUser].
+	// about. It is nil for [signin.ErrNeedsUser].
 	several error
 	// wait is how long the steps may take when the options name no wait, or 0 for as long as the
 	// sign-in takes.
@@ -38,15 +38,15 @@ type question struct {
 	failure string
 }
 
-// defaultWait is how long the sign-ins the user approves on the server, Jellyfin's Quick Connect
-// and Plex, wait for approval.
+// defaultWait is how long the sign-ins the user approves on the server wait for approval. Those
+// are Jellyfin's Quick Connect and Plex.
 const defaultWait = 5 * time.Minute
 
 // errNotApproved is returned when the user did not approve a sign-in in time.
 var errNotApproved = errors.New("the sign-in was not approved in time, run the command again")
 
-// askSecrets asks on the terminal for each secret field of a sign-in method, as the kind's
-// questions word them, in the order the method declares them.
+// askSecrets asks on the terminal for each secret field of a sign-in method, in the order the
+// method declares them. The kind's questions word them.
 //
 // Parameters:
 //   - ctx: bounds the questions.
@@ -142,8 +142,8 @@ func (s *stepper) failure(ctx, waitCtx context.Context, err error) error {
 	return err
 }
 
-// step takes one step of a sign-in: a prompt shows, or reads a pasted address, and a choice
-// takes its only option.
+// step takes one step of a sign-in. A prompt shows, or reads a pasted address. A choice takes its
+// only option.
 //
 // Parameters:
 //   - ctx: bounds a pasted address's wait.
@@ -177,10 +177,10 @@ func (s *stepper) step(
 	}
 }
 
-// take takes a sign-in's steps on the terminal until it is done: each prompt shows, the step
-// that follows it waits for the user's approval, a choice of one option takes it, and a prompt
-// that takes a pasted address reads the terminal as approvePasted does. The steps stop once the
-// wait has passed. The sign-in is closed as it ends.
+// take takes a sign-in's steps on the terminal until it is done. Each prompt shows, and the step
+// that follows it waits for the user's approval. A choice of one option takes it. A prompt that
+// takes a pasted address reads the terminal as approvePasted does. The steps stop once the wait
+// has passed. The sign-in is closed as it ends.
 //
 // Parameters:
 //   - ctx: bounds the steps.

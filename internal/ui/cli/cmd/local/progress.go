@@ -9,8 +9,8 @@ import (
 	"time"
 )
 
-// progressPrinter prints how far a scan has come, at most once each progressEvery and none in
-// the first one, so a quick scan prints only its summary.
+// progressPrinter prints how far a scan has come, at most once a second. It prints nothing in
+// the first second, so a quick scan prints only its summary.
 type progressPrinter struct {
 	// next is the earliest time the next line prints.
 	next time.Time
@@ -33,7 +33,7 @@ func newProgressPrinter(out io.Writer, start time.Time) *progressPrinter {
 	return &progressPrinter{next: start.Add(progressEvery), out: out}
 }
 
-// report prints how far the scan has come, unless a line printed within the last progressEvery.
+// report prints how far the scan has come, unless a line printed within the last second.
 // The line is a courtesy, so a failed write is ignored and the scan goes on.
 //
 // Parameters:

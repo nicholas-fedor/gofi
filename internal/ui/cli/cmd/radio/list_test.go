@@ -16,8 +16,8 @@ import (
 	radioflags "github.com/nicholas-fedor/gofi/internal/ui/cli/flags/radio"
 )
 
-// TestListStations covers an empty list, and the stations listed by name with the details the
-// user gave or the streams reported, a varying bitrate marked, and the rest left blank.
+// TestListStations covers an empty list, and the stations listed by name. Each shows the details
+// the user gave or the streams reported. A varying bitrate is marked, and the rest is left blank.
 func TestListStations(t *testing.T) {
 	t.Parallel()
 

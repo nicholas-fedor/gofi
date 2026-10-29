@@ -12,9 +12,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/output"
 )
 
-// listPodcasts writes one line per podcast: its title, its author, how many episodes gofi keeps
-// of it, and its feed's address as [podcasts.Shown] shows it, without user info, query string or
-// fragment, so no private feed's token shows.
+// listPodcasts writes one line per podcast. A line holds the podcast's title and author, how many
+// episodes gofi keeps of it, and its feed's address as [podcasts.Shown] shows it. The address
+// leaves out user info, query string and fragment, so no private feed's token shows.
 //
 // Parameters:
 //   - ctx: bounds the query.

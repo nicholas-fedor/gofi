@@ -15,8 +15,8 @@ import (
 )
 
 // playPlaylist replaces the running gofi's queue with the entries of a playlist that can play,
-// in order, and plays them. The entries that cannot play, such as those of a removed server, are
-// left out.
+// in order. Then it plays them. The entries that cannot play, such as those of a removed server,
+// are left out.
 //
 // Parameters:
 //   - ctx: bounds connecting and the call.
@@ -32,7 +32,7 @@ func playPlaylist(ctx context.Context, out io.Writer, dataDir, name string) erro
 }
 
 // shufflePlaylist replaces the running gofi's queue with the entries of a playlist that can
-// play, turns shuffle on, and plays them from a random entry.
+// play. It turns shuffle on and plays them from a random entry.
 //
 // Parameters:
 //   - ctx: bounds connecting and the call.

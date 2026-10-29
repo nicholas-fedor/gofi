@@ -15,8 +15,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 )
 
-// TestLoginListenBrainz covers linking ListenBrainz: the token is asked for, checked and
-// stored, the status names the account, and nothing printed holds the token.
+// TestLoginListenBrainz covers linking ListenBrainz. The token is asked for, checked and stored.
+// The status names the account, and nothing printed holds the token.
 func TestLoginListenBrainz(t *testing.T) {
 	t.Parallel()
 
@@ -40,7 +40,7 @@ func TestLoginListenBrainz(t *testing.T) {
 }
 
 // TestLoginListenBrainzRefused covers a token ListenBrainz refuses, an empty answer, a closed
-// terminal and a secrets store that is down, none of which links anything. The store is opened
+// terminal and a secrets store that is down. None of them links anything. The store is opened
 // before anything is asked.
 func TestLoginListenBrainzRefused(t *testing.T) {
 	t.Parallel()

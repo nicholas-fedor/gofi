@@ -53,8 +53,9 @@ func command(run func(*cobra.Command, []string) error) *cobra.Command {
 	return root
 }
 
-// TestReading covers a reading command beside a gofi that holds the lock, getting its arguments
-// and a read-only session, and an open failure named for the top command.
+// TestReading covers a reading command beside a gofi that holds the lock. The command gets its
+// arguments and a read-only session. The test also covers an open failure named for the top
+// command.
 func TestReading(t *testing.T) {
 	t.Parallel()
 
@@ -85,8 +86,8 @@ func TestReading(t *testing.T) {
 	require.ErrorContains(t, err, "playlist: ")
 }
 
-// TestLocking covers a locking command holding the lock for its length, and a gofi that holds the
-// lock, which gives the refusal when there is one and the lock's error otherwise.
+// TestLocking covers a locking command holding the lock for its length. It also covers a gofi
+// that holds the lock, which gives the refusal when there is one and the lock's error otherwise.
 func TestLocking(t *testing.T) {
 	t.Parallel()
 
@@ -120,10 +121,11 @@ func TestLocking(t *testing.T) {
 	require.ErrorContains(t, err, "playlist: ")
 }
 
-// TestThrough covers a command run with whatever owns the data directory: a session of its own
-// without a running gofi, which it closes afterwards so the lock is free again, the running gofi
-// while one serves the directory's socket, and the lock's error for a gofi that holds the lock
-// without serving the socket.
+// TestThrough covers a command run with whatever owns the data directory:
+//   - a session of its own without a running gofi, which it closes afterwards so the lock is
+//     free again.
+//   - the running gofi while one serves the directory's socket.
+//   - the lock's error for a gofi that holds the lock without serving the socket.
 func TestThrough(t *testing.T) {
 	t.Parallel()
 

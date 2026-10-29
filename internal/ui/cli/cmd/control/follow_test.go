@@ -49,8 +49,11 @@ func (b *syncBuffer) String() string {
 	return b.buf.String()
 }
 
-// TestFollowAcrossRestarts covers a follow reporting gofi offline, picking up its state once it
-// starts, reporting it offline again when it quits, and ending cleanly when canceled.
+// TestFollowAcrossRestarts covers a follow that:
+//   - reports gofi offline.
+//   - picks up gofi's state once gofi starts.
+//   - reports gofi offline again when it quits.
+//   - ends cleanly when canceled.
 func TestFollowAcrossRestarts(t *testing.T) {
 	t.Parallel()
 

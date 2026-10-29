@@ -14,9 +14,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 )
 
-// importTheme keeps a theme file in the themes directory as gofi TOML: a gofi, Ghostty, base16 or
-// base24 theme, named by the file, with its colors changed to meet the contrast policy unless
-// opts keeps the original. The theme's ID and name take a number when a theme has them.
+// importTheme keeps a theme file in the themes directory as gofi TOML. The file holds a gofi,
+// Ghostty, base16 or base24 theme, which takes its name from the file. Its colors change to meet
+// the contrast policy unless opts keeps the original. The theme's ID and name take a number when
+// a theme has them.
 //
 // Parameters:
 //   - out: where the result is reported.
@@ -52,8 +53,9 @@ func importTheme(out, errOut io.Writer, themesDir, path string, opts *themeflags
 	return report(out, imported, opts)
 }
 
-// report says what was imported: the theme's name, ID and format, the colors changed for
-// contrast or kept as the file gives them, any pair still below the policy, and how to use it.
+// report says what was imported. It gives the theme's name, ID and format, and the colors changed
+// for contrast or kept as the file gives them. It tells of any pair still below the policy, and
+// how to use the theme.
 //
 // Parameters:
 //   - out: where the report goes.

@@ -11,8 +11,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/output"
 )
 
-// removeStation deletes a station. While gofi runs, the running gofi removes it, and it leaves
-// its Radio view at once.
+// removeStation deletes a station. While gofi runs, the running gofi removes it. The station then
+// leaves its Radio view at once.
 //
 // Parameters:
 //   - ctx: bounds connecting, opening and the write.

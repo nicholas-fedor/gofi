@@ -56,9 +56,11 @@ func writeFile(t *testing.T, name, data string) string {
 	return path
 }
 
-// TestImport covers importing a scheme, whose colors are adjusted for contrast and kept in the
-// themes directory, importing it again, which takes a number, keeping the original colors,
-// and a file that is not a theme.
+// TestImport covers:
+//   - importing a scheme, whose colors are adjusted for contrast and kept in the themes directory.
+//   - importing it again, which takes a number.
+//   - keeping the original colors.
+//   - a file that is not a theme.
 func TestImport(t *testing.T) {
 	t.Parallel()
 

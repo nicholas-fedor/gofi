@@ -42,8 +42,10 @@ func TestQueueEdits(t *testing.T) {
 	require.NoError(t, moveEntry(ctx, player, "11", "+3"))
 }
 
-// TestQueueEditRefusals covers arguments that fail before any call is made, a server error
-// passing through as it is, and another failure getting the action that failed.
+// TestQueueEditRefusals covers these failures:
+//   - arguments that fail before any call is made.
+//   - a server error passing through as it is.
+//   - another failure getting the action that failed.
 func TestQueueEditRefusals(t *testing.T) {
 	t.Parallel()
 
@@ -82,8 +84,11 @@ func TestListQueue(t *testing.T) {
 	require.EqualError(t, listQueue(ctx, player, &out), "queue: write refused")
 }
 
-// TestWriteQueue covers the current entry's marker, IDs aligned to the widest wherever it plays,
-// a radio station reading live in place of a length, and an empty queue.
+// TestWriteQueue covers these cases:
+//   - the current entry's marker.
+//   - IDs aligned to the widest wherever it plays.
+//   - a radio station reading live in place of a length.
+//   - an empty queue.
 func TestWriteQueue(t *testing.T) {
 	t.Parallel()
 

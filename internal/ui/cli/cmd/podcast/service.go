@@ -16,10 +16,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/owner"
 )
 
-// withPodcasts runs fn with the podcasts of a data directory: the running gofi's while one runs,
-// which refuse a private feed since its address never crosses gofi's socket, or a session's of
-// the command's own otherwise, whose library keeps the private feeds' addresses in the secrets
-// store, and has moved there those the database still holds, as [useSession] does.
+// withPodcasts runs fn with the podcasts of a data directory. While gofi runs, they are the
+// running gofi's, which refuse a private feed since its address never crosses gofi's socket.
+// Otherwise they are those of a session of the command's own. That session's library keeps the
+// private feeds' addresses in the secrets store. It has moved there those the database still
+// holds, as [useSession] does.
 //
 // Parameters:
 //   - ctx: bounds connecting, opening and fn.
@@ -45,8 +46,8 @@ func withPodcasts(
 	)
 }
 
-// useSession readies the podcasts of a session the command holds: the library opens the secrets
-// store once, when a private feed needs it, and moves the private feed addresses the database
+// useSession readies the podcasts of a session the command holds. The library opens the secrets
+// store once, when a private feed needs it. It moves the private feed addresses the database
 // still holds into the store. A move that fails is reported to the warnings with the count of
 // podcasts it leaves, and the command goes on.
 //

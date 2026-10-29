@@ -15,8 +15,8 @@ import (
 )
 
 // NewCommand returns the podcast command. While gofi runs, podcast add, import, refresh and
-// remove go through it over its socket, so the running gofi fetches the feeds and keeps the
-// change, and podcast play plays in it. A private feed's URL never crosses the socket, so a
+// remove go through it over its socket. The running gofi then fetches the feeds and keeps the
+// change. Podcast play plays in it too. A private feed's URL never crosses the socket, so a
 // private feed is added while gofi is closed.
 //
 // Parameters:

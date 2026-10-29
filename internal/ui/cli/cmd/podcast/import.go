@@ -16,9 +16,9 @@ import (
 // importPodcasts adds every feed of an OPML subscription list, such as another podcast app
 // exports, leaving out the feeds added already. The command reads the list itself, so a relative
 // path names a file in its working directory. While gofi runs, the running gofi fetches the
-// feeds, and a list with a private feed is refused, since a private feed's URL never crosses
-// gofi's socket. Otherwise the command adds them, keeping the private feeds' URLs in the secrets
-// store.
+// feeds. A list with a private feed is then refused, since a private feed's URL never crosses
+// gofi's socket. Otherwise the command adds the feeds and keeps the private feeds' URLs in the
+// secrets store.
 //
 // Parameters:
 //   - ctx: bounds connecting, the fetches and the writes.

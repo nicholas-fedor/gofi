@@ -24,8 +24,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/store/storetest"
 )
 
-// serveInstance plays the running gofi of a data directory: it holds the instance lock, as the
-// running gofi does, and serves cfg on the directory's socket until the test ends.
+// serveInstance plays the running gofi of a data directory. It holds the instance lock, as the
+// running gofi does. It serves cfg on the directory's socket until the test ends.
 //
 // Parameters:
 //   - t: the test.
@@ -102,10 +102,10 @@ func setTheme(t *testing.T, dataDir, theme string) error {
 	})
 }
 
-// TestThroughInstance covers the commands reaching the running gofi: a change is written
-// through the instance's own settings, whose watchers hear of it, and a read sees the instance's
-// value rather than the data directory's database, which the instance here does not use. The
-// instance holds the lock, so the commands could not have opened the database themselves.
+// TestThroughInstance covers the commands reaching the running gofi. A change is written through
+// the instance's own settings, whose watchers hear of it. A read sees the instance's value rather
+// than the data directory's database, which the instance here does not use. The instance holds
+// the lock, so the commands could not have opened the database themselves.
 func TestThroughInstance(t *testing.T) {
 	t.Parallel()
 
@@ -132,11 +132,11 @@ func TestThroughInstance(t *testing.T) {
 	require.ErrorIs(t, err, os.ErrNotExist, "the commands never opened the database")
 }
 
-// TestWithoutInstance covers the commands while no gofi runs: a read of a data directory
-// without a database sees the defaults and creates nothing, a change opens the database under
-// the instance lock, and a read sees it from the database without taking the lock, so it works
-// while something else holds the lock. A change then fails, since the lock is held and nothing
-// answers on the socket.
+// TestWithoutInstance covers the commands while no gofi runs. A read of a data directory without
+// a database sees the defaults and creates nothing. A change opens the database under the
+// instance lock. A read then sees the change from the database without taking the lock, so it
+// works while something else holds the lock. A change then fails, since the lock is held and
+// nothing answers on the socket.
 func TestWithoutInstance(t *testing.T) {
 	t.Parallel()
 
@@ -196,8 +196,8 @@ func TestOpenFailures(t *testing.T) {
 	require.ErrorIs(t, ReadSettings(t.Context(), data, none), store.ErrNewerSchema)
 }
 
-// TestReadOutdated covers a read of a database an older gofi wrote, with no gofi running and
-// while something holds the instance lock: the read refuses with [store.ErrSchemaOutdated] and
+// TestReadOutdated covers a read of a database an older gofi wrote. It runs with no gofi running,
+// and while something holds the instance lock. The read refuses with [store.ErrSchemaOutdated] and
 // migrates nothing.
 func TestReadOutdated(t *testing.T) {
 	t.Parallel()

@@ -15,8 +15,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 )
 
-// TestLoginLastfm covers linking Last.fm: the API key and the shared secret are asked for, the
-// authorization page is printed, the login waits for the user to allow gofi, then the session
+// TestLoginLastfm covers linking Last.fm. The API key and the shared secret are asked for, and
+// the authorization page is printed. The login waits for the user to allow gofi, then the session
 // key is stored. Neither the secret nor the session key is printed.
 func TestLoginLastfm(t *testing.T) {
 	t.Parallel()
@@ -42,9 +42,13 @@ func TestLoginLastfm(t *testing.T) {
 	assert.Equal(t, fmAccount.Session, items["scrobble/lastfm/session"].Reveal())
 }
 
-// TestLoginLastfmRefused covers the ways a Last.fm login fails: a wrong secret, which Last.fm
-// refuses at once, a user who never allows gofi, a closed terminal at the wait, and a missing
-// answer. None of them stores anything.
+// TestLoginLastfmRefused covers the ways a Last.fm login fails:
+//   - a wrong secret, which Last.fm refuses at once.
+//   - a user who never allows gofi.
+//   - a closed terminal at the wait.
+//   - a missing answer.
+//
+// None of them stores anything.
 func TestLoginLastfmRefused(t *testing.T) {
 	t.Parallel()
 

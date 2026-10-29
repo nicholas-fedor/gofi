@@ -15,8 +15,8 @@ import (
 )
 
 // TestListNotInSearch covers the source list marking the sources a search of every source
-// leaves out, after the user and whether or not there is one, and leaving the others as they
-// are.
+// leaves out. The mark follows the user, whether or not there is one. The list leaves the other
+// sources as they are.
 func TestListNotInSearch(t *testing.T) {
 	t.Parallel()
 

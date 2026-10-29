@@ -9,8 +9,8 @@ import (
 
 // AddFlags contains the flags of podcast add.
 type AddFlags struct {
-	// Private keeps the feed's URL in the secrets store, for a feed whose token is in its path,
-	// where nothing marks it private.
+	// Private keeps the feed's URL in the secrets store. It is for a feed whose token is in its
+	// path, where nothing marks it private.
 	Private bool
 }
 
@@ -28,8 +28,8 @@ type ExportFlags struct {
 
 // PlayFlags contains the flags of podcast play.
 type PlayFlags struct {
-	// Episode names the episode, by its number in podcast episodes or its title, or is "" for
-	// the one to play next.
+	// Episode names the episode by its number in podcast episodes or its title. It is "" for the
+	// one to play next.
 	Episode string
 }
 

@@ -14,8 +14,10 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestListen covers binding a fresh path with owner-only permissions, replacing a stale
-// socket, and refusing a path that holds another file or is too long to bind.
+// TestListen covers these cases:
+//   - binding a fresh path with owner-only permissions.
+//   - replacing a stale socket.
+//   - refusing a path that holds another file or is too long to bind.
 func TestListen(t *testing.T) {
 	t.Parallel()
 

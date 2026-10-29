@@ -14,7 +14,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 )
 
-// TestMove covers moving an entry, reported by the positions as given, and a name nothing has.
+// TestMove covers moving an entry, reported by the positions as given. It also covers a name
+// nothing has.
 func TestMove(t *testing.T) {
 	t.Parallel()
 

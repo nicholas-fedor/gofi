@@ -18,9 +18,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 )
 
-// TestOnState covers when a session ends: not while an item opens or plays, at the end of the
-// queue once something played, and with errNothingPlayable once the items tried failed to open
-// before anything played.
+// TestOnState covers when a session ends:
+//   - not while an item opens or plays.
+//   - at the end of the queue once something played.
+//   - with errNothingPlayable once the items tried failed to open before anything played.
 func TestOnState(t *testing.T) {
 	t.Parallel()
 

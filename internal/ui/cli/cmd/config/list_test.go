@@ -13,9 +13,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/settings"
 )
 
-// TestListGetSet covers listing the defaults, setting scalar and list values with a note on the
-// ones that take effect after a restart, getting a list back, clearing it, and rejecting unknown
-// keys.
+// TestListGetSet covers these steps:
+//   - listing the defaults.
+//   - setting scalar and list values, with a note on the ones that take effect after a restart.
+//   - getting a list back and clearing it.
+//   - rejecting unknown keys.
 func TestListGetSet(t *testing.T) {
 	t.Parallel()
 

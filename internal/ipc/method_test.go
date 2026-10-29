@@ -48,9 +48,9 @@ var (
 	refuseMethod = Method[None, None]{Name: "refuse"}
 	// failMethod fails in the server.
 	failMethod = Method[None, None]{Name: "fail"}
-	// ticks sends three ticks, then waits for the client to hang up, or ends at once.
+	// ticks sends three ticks. Then it waits for the client to hang up, or ends at once.
 	ticks = Subscription[tick]{Name: "ticks", Note: "tick"}
-	// countMethod sends a tick for each number up to A, then answers A, or refuses a negative A.
+	// countMethod sends a tick for each number up to A, then answers A. It refuses a negative A.
 	countMethod = StreamMethod[addParams, tick, sumResult]{Name: "count", Note: "tick"}
 )
 
@@ -121,7 +121,7 @@ func serveMethods(t *testing.T, feed Feed) net.Conn {
 	return client
 }
 
-// threeTicks sends three ticks, then ends once ctx does when wait is set, or at once.
+// threeTicks sends three ticks. Then it ends once ctx does when wait is set, or at once.
 //
 // Parameters:
 //   - wait: whether the feed waits for ctx after the ticks.
@@ -145,9 +145,14 @@ func threeTicks(wait bool) Feed {
 	}
 }
 
-// TestRegister covers the wire form of registered methods: an unknown method, params that do not
-// decode, a typed result, a method of no params and no result, a refusal, which is the caller's
-// mistake, and a failure in the server, none of which closes the connection.
+// TestRegister covers the wire form of registered methods. None of these cases closes the
+// connection:
+//   - an unknown method.
+//   - params that do not decode.
+//   - a typed result.
+//   - a method of no params and no result.
+//   - a refusal, which is the caller's mistake.
+//   - a failure in the server.
 func TestRegister(t *testing.T) {
 	t.Parallel()
 
@@ -172,8 +177,10 @@ func TestRegister(t *testing.T) {
 	}, got)
 }
 
-// TestCall covers a call decoding its typed result, a call of no params and no result, and the
-// server's failures arriving as an [*Error] with their codes.
+// TestCall covers these calls:
+//   - a call decoding its typed result.
+//   - a call of no params and no result.
+//   - the server's failures arriving as an [*Error] with their codes.
 func TestCall(t *testing.T) {
 	t.Parallel()
 
@@ -195,8 +202,8 @@ func TestCall(t *testing.T) {
 }
 
 // TestRegisterStream covers the wire form of a method that sends notifications before its
-// result: each note named as the method's notes are, ahead of the result, and params that do not
-// decode refused without a note.
+// result. Each note is named as the method's notes are and goes ahead of the result. Params that
+// do not decode are refused without a note.
 func TestRegisterStream(t *testing.T) {
 	t.Parallel()
 
@@ -228,9 +235,10 @@ func TestRegisterStream(t *testing.T) {
 		read(`{"jsonrpc":"2.0","id":3,"method":"count","params":{"a":"two"}}`, 1))
 }
 
-// TestCallStream covers a call handing each notification to its callback before decoding the
-// result, a refusal arriving as an [*Error] with its code, and the callback's failure failing the
-// call.
+// TestCallStream covers these calls:
+//   - a call handing each notification to its callback before decoding the result.
+//   - a refusal arriving as an [*Error] with its code.
+//   - the callback's failure failing the call.
 func TestCallStream(t *testing.T) {
 	t.Parallel()
 
@@ -258,9 +266,9 @@ func TestCallStream(t *testing.T) {
 	require.ErrorIs(t, err, errRefused)
 }
 
-// TestCallNotes covers a call that receives a notification it did not ask for, and a streaming
-// call that receives one of another name, both failing as a mismatch, and a notification that
-// does not decode.
+// TestCallNotes covers a call that receives a notification it did not ask for and a streaming
+// call that receives one of another name. Both fail as a mismatch. It also covers a notification
+// that does not decode.
 func TestCallNotes(t *testing.T) {
 	t.Parallel()
 
@@ -328,8 +336,8 @@ func TestCallNotes(t *testing.T) {
 	}
 }
 
-// TestFail covers a handler's failure as the server answers it: a refusal, wrapped or not, as it
-// is, and any other failure under what the call was doing.
+// TestFail covers a handler's failure as the server answers it. A refusal, wrapped or not,
+// stays as it is. Any other failure is wrapped with what the call was doing.
 func TestFail(t *testing.T) {
 	t.Parallel()
 

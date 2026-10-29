@@ -97,8 +97,8 @@ func fakeJellyfin(t *testing.T, approve bool) *httptest.Server {
 	return server
 }
 
-// TestJellyfinLifecycle covers adding a Jellyfin server, which stores only the token and keeps
-// the user and device IDs as details, then testing it.
+// TestJellyfinLifecycle covers adding a Jellyfin server, then testing it. The add stores only the
+// token and keeps the user and device IDs as details.
 func TestJellyfinLifecycle(t *testing.T) {
 	t.Parallel()
 
@@ -164,9 +164,9 @@ func nickLogin() sourceflags.AddFlags {
 	return sourceflags.AddFlags{User: "nick"}
 }
 
-// TestAddJellyfinQuickConnect covers adding a server through Quick Connect: the code shown to
-// approve, no password asked, and only the token stored. A code nobody approves in time adds
-// nothing.
+// TestAddJellyfinQuickConnect covers adding a server through Quick Connect. The code to approve
+// is shown, and no password is asked. Only the token is stored. A code nobody approves in time
+// adds nothing.
 func TestAddJellyfinQuickConnect(t *testing.T) {
 	t.Parallel()
 
@@ -195,7 +195,7 @@ func TestAddJellyfinQuickConnect(t *testing.T) {
 	require.ErrorIs(t, err, accounts.ErrNoAccount)
 }
 
-// fastPlex readies opts to sign in against the fake, polling fast, and returns the flags that
+// fastPlex readies opts to sign in against the fake, polling fast. It returns the flags that
 // choose server.
 //
 // Parameters:
@@ -212,11 +212,13 @@ func fastPlex(opts *options, fake *plextest.Fake, server string) sourceflags.Add
 	return sourceflags.AddFlags{Server: server}
 }
 
-// TestPlexLifecycle covers signing in through a PIN approved after two polls, adding the only
-// server with its tokens kept in the secrets store, then testing it, a test after the server
-// gave gofi a new token, which plex.tv renews for the test alone and which the secrets store does
-// not keep, and a test once plex.tv refuses the sign-in naming the commands that link the server
-// again.
+// TestPlexLifecycle covers a Plex server from its sign-in to its tests:
+//   - signing in through a PIN approved after two polls.
+//   - adding the only server, with its tokens kept in the secrets store, then testing it.
+//   - a test after the server gave gofi a new token. plex.tv renews it for the test alone, and
+//     the secrets store does not keep it.
+//   - a test once plex.tv refuses the sign-in, which names the commands that link the server
+//     again.
 func TestPlexLifecycle(t *testing.T) {
 	t.Parallel()
 
@@ -292,9 +294,10 @@ func TestAddPlexRefusals(t *testing.T) {
 	require.ErrorIs(t, err, accounts.ErrNoAccount)
 }
 
-// TestAdditions covers each kind's addition against the kind it signs in with: every method its
-// flags pick is one the kind declares, every secret field of those methods has a question, and
-// every field its arguments fill is one a method takes.
+// TestAdditions covers each kind's addition against the kind it signs in with:
+//   - every method its flags pick is one the kind declares.
+//   - every secret field of those methods has a question.
+//   - every field its arguments fill is one a method takes.
 func TestAdditions(t *testing.T) {
 	t.Parallel()
 

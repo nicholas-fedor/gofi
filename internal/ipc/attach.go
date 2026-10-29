@@ -27,7 +27,7 @@ type attachParams struct {
 type sizeNote struct {
 	// JSONRPC is the JSON-RPC version.
 	JSONRPC string `json:"jsonrpc"`
-	// Method is methodResize.
+	// Method is "resize".
 	Method string `json:"method"`
 	// Params is the new size.
 	Params tty.Size `json:"params"`
@@ -37,7 +37,7 @@ type sizeNote struct {
 type replacedNote struct {
 	// JSONRPC is the JSON-RPC version.
 	JSONRPC string `json:"jsonrpc"`
-	// Method is methodReplaced.
+	// Method is "replaced".
 	Method string `json:"method"`
 }
 
@@ -80,10 +80,10 @@ func (s *Server) answerAttach(conn net.Conn, req *request) (*response, connState
 	}
 }
 
-// attach takes the terminal an attach request hands over and runs the TUI on it until the TUI
-// closes, the client hangs up or ctx is canceled. While it runs, the client's resize
-// notifications reach the TUI. When another terminal takes the TUI over, the client hears of it
-// before the connection closes.
+// attach takes the terminal an attach request hands over and runs the TUI on it. The TUI runs
+// until it closes or the client hangs up. Canceling ctx ends it too. While it runs, the client's
+// resize notifications reach the TUI. When another terminal takes the TUI over, the client hears
+// of it before the connection closes.
 //
 // Parameters:
 //   - ctx: cancellation for the TUI.
@@ -168,7 +168,7 @@ func followResizes(conn net.Conn, lines *bufio.Scanner, resized chan tty.Size) {
 }
 
 // drawable reports whether the TUI can draw a terminal of size: at least one cell, and at most
-// [maxSide] cells each way.
+// 1,000 cells each way.
 //
 // Parameters:
 //   - size: the terminal's size.

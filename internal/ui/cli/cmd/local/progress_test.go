@@ -12,8 +12,10 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-// TestProgressPrinter covers a scan's progress printed at most once a second and not in the
-// first one, a count that files added since the scan started pass, and a failed write ignored.
+// TestProgressPrinter covers these cases:
+//   - a scan's progress printed at most once a second and not in the first one.
+//   - a count that files added since the scan started pass.
+//   - a failed write ignored.
 func TestProgressPrinter(t *testing.T) {
 	t.Parallel()
 

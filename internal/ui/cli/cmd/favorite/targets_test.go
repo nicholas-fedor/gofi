@@ -13,8 +13,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/flags/favorite"
 )
 
-// TestTargetOf covers what the flags of favorite add and remove name: the current track, its
-// album or artist, a station, and a station with --album, which is refused.
+// TestTargetOf covers what the flags of favorite add and remove name:
+//   - the current track.
+//   - its album or artist.
+//   - a station.
+//   - a station with --album, which is refused.
 func TestTargetOf(t *testing.T) {
 	t.Parallel()
 

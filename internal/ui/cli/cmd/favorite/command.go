@@ -17,8 +17,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/owner"
 )
 
-// NewCommand returns the favorite command. While gofi runs, add and remove go through it over its
-// socket, and list reads the database alongside it.
+// NewCommand returns the favorite command. While gofi runs, add and remove go through it over
+// its socket. List reads the database alongside it.
 //
 // Parameters:
 //   - rootFlags: the root flags, whose data directory names the session.

@@ -23,9 +23,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/owner"
 )
 
-// readOnlySecrets lends source test the stored credentials without letting it change them, so
+// readOnlySecrets lends source test the stored credentials without letting it change them. So
 // the test writes nothing, alongside a running gofi or not. A credential the server's sign-in
-// renews, such as the Plex server token plex.tv hands out again, serves the test from memory and
+// renews, such as the Plex server token plex.tv hands out again, serves the test from memory. It
 // is not stored, and gofi renews it again the next time it signs in. A delete is refused.
 type readOnlySecrets struct {
 	// store holds the credentials.
@@ -92,11 +92,11 @@ func (readOnlySecrets) Set(_ context.Context, _ string, _ secrets.Secret) error 
 	return nil
 }
 
-// testSource opens the session source test needs and tests the source with testAccount: a
-// read-only one, which works alongside a running gofi, for every source but SoundCloud, and for a
-// SoundCloud source, whose test renews its sign-in and stores the new refresh token, one that
-// holds the instance lock, so it is refused with errTestWhileRunning while gofi runs and could
-// spend the same token.
+// testSource opens the session source test needs and tests the source with testAccount. For
+// every source but SoundCloud, the session is read-only, which works alongside a running gofi. A
+// SoundCloud source's test renews its sign-in and stores the new refresh token. So its session
+// holds the instance lock. It is refused with errTestWhileRunning while gofi runs, since the
+// running gofi could spend the same token.
 //
 // Parameters:
 //   - cmd: the running command, whose context bounds the sessions and the calls and whose output
@@ -133,12 +133,12 @@ func testSource(
 	)(cmd, nil)
 }
 
-// testAccount logs in to a source with its stored credentials, and writes nothing, so it runs on
-// a read-only session alongside a running gofi. A Plex server token that plex.tv renews during
-// the test serves the test alone and is not stored, and gofi renews it again the next time it
-// signs in. A Plex server whose sign-in plex.tv no longer accepts names the commands that link it
+// testAccount logs in to a source with its stored credentials and writes nothing. So it runs on a
+// read-only session alongside a running gofi. A Plex server token that plex.tv renews during the
+// test serves the test alone. It is not stored, and gofi renews it again the next time it signs
+// in. A Plex server whose sign-in plex.tv no longer accepts names the commands that link it
 // again. A SoundCloud source's test renews its sign-in and stores the refresh token that replaces
-// the one spent, so its session holds the instance lock, as testSource opens it.
+// the one spent. So its session holds the instance lock, as testSource opens it.
 //
 // Parameters:
 //   - ctx: bounds the calls.
@@ -223,8 +223,8 @@ func testYouTube(ctx context.Context, out io.Writer, acct *accounts.Account, opt
 	}
 }
 
-// testSoundCloud checks a SoundCloud source: it renews the sign-in, which spends the stored
-// refresh token and stores the new one, so the caller holds the instance lock, and reads the
+// testSoundCloud checks a SoundCloud source. It renews the sign-in, which spends the stored
+// refresh token and stores the new one. So the caller holds the instance lock. Then it reads the
 // account's username and how many playlists it lists.
 //
 // Parameters:

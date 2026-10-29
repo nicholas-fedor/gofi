@@ -64,8 +64,8 @@ func fip() playback.Item {
 	}
 }
 
-// saveQueue saves a queue to a data directory, as a gofi that quit leaves it, with the item at
-// current playing.
+// saveQueue saves a queue to a data directory, as a gofi that quit leaves it. The item at
+// current is the one playing.
 //
 // Parameters:
 //   - t: the test.
@@ -110,10 +110,13 @@ func readOnly(t *testing.T, data string) *session.Session {
 	return sess
 }
 
-// TestEditAlone covers the changes without a running gofi: creating, adding the saved queue's
-// current item and every item it holds, with the station left out, removing a position named
-// twice, which removes one entry, moving and renaming, each reported, and the database left as
-// the reports say.
+// TestEditAlone covers the changes without a running gofi, each reported:
+//   - creating.
+//   - adding the saved queue's current item and every item it holds, with the station left out.
+//   - removing a position named twice, which removes one entry.
+//   - moving and renaming.
+//
+// It also covers the database being left as the reports say.
 func TestEditAlone(t *testing.T) {
 	t.Parallel()
 
@@ -154,8 +157,8 @@ func TestEditAlone(t *testing.T) {
 	assert.Equal(t, []string{"C", "A", "B"}, got)
 }
 
-// TestEditRunning covers the changes while gofi runs: they go through the running gofi, which
-// adds the items of its own queue, and its refusals come back with their messages. The database
+// TestEditRunning covers the changes while gofi runs. They go through the running gofi, which
+// adds the items of its own queue. Its refusals come back with their messages. The database
 // shows each change alongside it.
 func TestEditRunning(t *testing.T) {
 	t.Parallel()

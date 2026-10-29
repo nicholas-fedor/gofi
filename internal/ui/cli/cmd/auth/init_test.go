@@ -75,8 +75,8 @@ func TestInitKeyring(t *testing.T) {
 	assert.Contains(t, err.Error(), "--backend file")
 }
 
-// TestInitFile covers creating the secrets file, which showStatus then reports, and the refusals
-// for a mismatched passphrase, an existing file and an unknown backend.
+// TestInitFile covers creating the secrets file, which showStatus then reports. It also covers
+// the refusals for a mismatched passphrase, an existing file and an unknown backend.
 func TestInitFile(t *testing.T) {
 	t.Parallel()
 

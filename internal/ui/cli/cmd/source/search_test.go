@@ -23,9 +23,9 @@ import (
 )
 
 // TestSearch covers putting a server or the music folders in search and leaving them out in the
-// session's database, with local and the value in any case, and refusing an unknown name or a
-// value other than on or off without changing anything. The secrets store is down, so the
-// change never needs it.
+// session's database. The name local and the value may come in any case. An unknown name or a
+// value other than on or off is refused without changing anything. The secrets store is down, so
+// the change never needs it.
 func TestSearch(t *testing.T) {
 	t.Parallel()
 
@@ -125,8 +125,8 @@ func TestSearch(t *testing.T) {
 	}
 }
 
-// TestSearchWithInstance covers source search while gofi runs: the running gofi puts the source
-// in search or leaves it out, and the command reports what it calls the source, as without an
+// TestSearchWithInstance covers source search while gofi runs. The running gofi puts the source
+// in search or leaves it out. The command reports what it calls the source, as without an
 // instance. A value other than on or off fails before the command reaches it, and a refusal of
 // the running gofi reads as its own message.
 func TestSearchWithInstance(t *testing.T) {

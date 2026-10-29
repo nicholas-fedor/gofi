@@ -14,8 +14,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/session"
 )
 
-// TestList covers the list of a data directory without podcasts, then with one, and a list that
-// cannot be written, which fails.
+// TestList covers the list of a data directory without podcasts, then with one. A list that
+// cannot be written fails.
 func TestList(t *testing.T) {
 	t.Parallel()
 

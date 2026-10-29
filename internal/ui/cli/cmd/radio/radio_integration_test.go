@@ -50,8 +50,9 @@ func gofi(t *testing.T, data string, args ...string) (string, error) {
 	return out.String(), err
 }
 
-// TestRadioCommands covers adding with a genre and a country, importing, listing and removing
-// stations, with names of several words, and playing one when gofi is not running.
+// TestRadioCommands covers adding stations with a genre and a country, then importing, listing
+// and removing them. The stations have names of several words. It also covers playing one when
+// gofi is not running.
 func TestRadioCommands(t *testing.T) {
 	t.Parallel()
 
@@ -89,8 +90,11 @@ func TestRadioCommands(t *testing.T) {
 }
 
 // TestRadioBrowserRefusals covers what radio search, browse and add --from-browser refuse before
-// they ask radio-browser.info anything: a sort and limits they do not take, a list the directory
-// does not keep, the arguments of each form of add, and a short ID no search names.
+// they ask radio-browser.info anything:
+//   - a sort and limits they do not take.
+//   - a list the directory does not keep.
+//   - the arguments of each form of add.
+//   - a short ID no search names.
 func TestRadioBrowserRefusals(t *testing.T) {
 	t.Parallel()
 
@@ -130,9 +134,9 @@ func TestRadioBrowserRefusals(t *testing.T) {
 	assert.Equal(t, "No stations yet. Add one with gofi radio add.\n", out, "nothing refused is added")
 }
 
-// TestRadioListReads covers radio list reading without the instance lock: a fresh data directory
-// lists no stations and keeps no database, and while gofi runs, which holds the lock, the list
-// shows the station the running gofi keeps.
+// TestRadioListReads covers radio list reading without the instance lock. A fresh data directory
+// lists no stations and keeps no database. While gofi runs and holds the lock, the list shows the
+// station the running gofi keeps.
 func TestRadioListReads(t *testing.T) {
 	t.Parallel()
 
@@ -153,8 +157,8 @@ func TestRadioListReads(t *testing.T) {
 	assert.Contains(t, out, "Groove Salad")
 }
 
-// TestRadioListOutdated covers radio list on a database an older gofi wrote: the list refuses,
-// saying how to upgrade the database, and migrates nothing.
+// TestRadioListOutdated covers radio list on a database an older gofi wrote. The list refuses and
+// says how to upgrade the database. It migrates nothing.
 func TestRadioListOutdated(t *testing.T) {
 	t.Parallel()
 

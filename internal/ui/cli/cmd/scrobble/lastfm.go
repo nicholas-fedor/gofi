@@ -14,9 +14,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/output"
 )
 
-// loginLastfm links Last.fm with the user's own API account: it asks for the API key and the
-// shared secret, prints the page where the user allows gofi, waits for the user, then fetches
-// the session key. Nothing is stored unless Last.fm hands out the session.
+// loginLastfm links Last.fm with the user's own API account. It asks for the API key and the
+// shared secret, then prints the page where the user allows gofi. It waits for the user, then
+// fetches the session key. Nothing is stored unless Last.fm hands out the session.
 //
 // Parameters:
 //   - ctx: bounds the questions, the calls and the writes.
@@ -53,7 +53,7 @@ func loginLastfm(ctx context.Context, out io.Writer, sess *session.Session, opts
 		return fmt.Errorf("log in to Last.fm: %w", err)
 	}
 
-	// The page carries the API key, so only this prompt reveals it, and never a log.
+	// The page carries the API key, so only this prompt reveals it. No log ever does.
 	err = output.Line(out, "Open this page and allow gofi to scrobble:\n  %s\n", client.AuthorizeURL(token).Reveal())
 	if err != nil {
 		return err

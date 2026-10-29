@@ -35,8 +35,10 @@ func TestNewCommand(t *testing.T) {
 	assert.NotNil(t, play.Flags().Lookup("rate"))
 }
 
-// TestPlayRejects covers the failures that happen before debug play opens the audio device: no
-// files, a rate that is not a number and a data directory that cannot be opened.
+// TestPlayRejects covers the failures that happen before debug play opens the audio device:
+//   - no files.
+//   - a rate that is not a number.
+//   - a data directory that cannot be opened.
 func TestPlayRejects(t *testing.T) {
 	t.Parallel()
 

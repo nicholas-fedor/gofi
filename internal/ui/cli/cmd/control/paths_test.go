@@ -12,8 +12,11 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestExpandPaths covers files kept as given, folders standing for their audio files in name
-// order, a leading ~ resolving to the home directory, and the failures.
+// TestExpandPaths covers these cases:
+//   - files kept as given.
+//   - folders standing for their audio files in name order.
+//   - a leading ~ resolving to the home directory.
+//   - the failures.
 func TestExpandPaths(t *testing.T) {
 	t.Parallel()
 

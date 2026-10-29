@@ -79,10 +79,14 @@ func localFiles(t *testing.T, names ...string) []playback.Item {
 	return items
 }
 
-// TestPlaylistCommands covers the playlist commands without a running gofi: creating a playlist
-// whose name joins its words, adding the saved queue, listing and showing it, moving and
-// removing entries, renaming, deleting, which needs --yes without a terminal, and playing, which
-// needs a running gofi.
+// TestPlaylistCommands covers the playlist commands without a running gofi:
+//   - creating a playlist whose name joins its words.
+//   - adding the saved queue.
+//   - listing and showing it.
+//   - moving and removing entries.
+//   - renaming.
+//   - deleting, which needs --yes without a terminal.
+//   - playing, which needs a running gofi.
 func TestPlaylistCommands(t *testing.T) {
 	t.Parallel()
 
@@ -142,9 +146,10 @@ func TestPlaylistCommands(t *testing.T) {
 	assert.Equal(t, "No playlists yet. Create one with gofi playlist create.\n", out)
 }
 
-// TestPlaylistArgs covers the command lines the playlist commands refuse: add with neither or
-// both of --current and --queue, remove without a position, and move with a position that is not
-// a number.
+// TestPlaylistArgs covers the command lines the playlist commands refuse:
+//   - add with neither or both of --current and --queue.
+//   - remove without a position.
+//   - move with a position that is not a number.
 func TestPlaylistArgs(t *testing.T) {
 	t.Parallel()
 
@@ -162,9 +167,9 @@ func TestPlaylistArgs(t *testing.T) {
 	}
 }
 
-// TestPlaylistCommandsRunning covers the playlist commands while gofi runs: the changes and the
-// play go through it, adding its own current item, and queuing the entries as from the playlist, and
-// show reads the database alongside it.
+// TestPlaylistCommandsRunning covers the playlist commands while gofi runs. The changes and the
+// play go through it. An add takes its own current item, and the play queues the entries as from
+// the playlist. Show reads the database alongside it.
 func TestPlaylistCommandsRunning(t *testing.T) {
 	t.Parallel()
 
@@ -184,7 +189,8 @@ func TestPlaylistCommandsRunning(t *testing.T) {
 	}).Once()
 	ctrl.EXPECT().State(mock.Anything).Return(playback.State{}, nil).Once()
 	ctrl.EXPECT().SetShuffle(mock.Anything, true).Return(nil).Once()
-	// The play queues the entry naming the playlist, the first gofi made, as where it came from.
+	// The play queues the entry naming the playlist as where it came from. The playlist is the first
+	// gofi made.
 	queued := items[1]
 	queued.From = playlists.Origin(1)
 	ctrl.EXPECT().Play(mock.Anything, []playback.Item{queued}, 0).Return(nil).Once()

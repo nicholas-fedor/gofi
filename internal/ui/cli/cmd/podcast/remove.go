@@ -11,8 +11,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/output"
 )
 
-// removePodcast unsubscribes from a podcast, with its episodes, and a private podcast's URL
-// leaves the secrets store. While gofi runs, the running gofi removes it.
+// removePodcast unsubscribes from a podcast with its episodes. A private podcast's URL leaves the
+// secrets store. While gofi runs, the running gofi removes it.
 //
 // Parameters:
 //   - ctx: bounds connecting and the write.

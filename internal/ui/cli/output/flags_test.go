@@ -11,7 +11,8 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestFlagsBind covers --json, with no shorthand, off by default, with the command's help.
+// TestFlagsBind covers --json, which has no shorthand and is off by default. It carries the
+// command's help.
 func TestFlagsBind(t *testing.T) {
 	t.Parallel()
 

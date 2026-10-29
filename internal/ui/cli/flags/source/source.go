@@ -8,8 +8,8 @@ import (
 )
 
 // AddFlags holds the flags of the source add subcommands, each of which binds its own. None
-// carries a secret: passwords, API keys and a client's ID and secret are asked for on the
-// terminal, and the browser and profile only name where yt-dlp reads cookies.
+// carries a secret. Passwords, API keys and a client's ID and secret are asked for on the
+// terminal. The browser and profile only name where yt-dlp reads cookies.
 type AddFlags struct {
 	// User is the account name on a server, for a password login.
 	User string

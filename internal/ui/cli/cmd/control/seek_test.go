@@ -15,8 +15,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/cmd/control/mocks"
 )
 
-// TestSeek covers a relative seek reading the position first, a position that does not parse,
-// and a failed status call naming what failed.
+// TestSeek covers these cases:
+//   - a relative seek reading the position first.
+//   - a position that does not parse.
+//   - a failed status call naming what failed.
 func TestSeek(t *testing.T) {
 	t.Parallel()
 
@@ -31,8 +33,10 @@ func TestSeek(t *testing.T) {
 	require.EqualError(t, seek(ctx, player, "1:00"), "seek: write refused")
 }
 
-// TestParseSeek covers absolute and relative positions in every accepted form, clamping at the
-// start, and the forms that are rejected.
+// TestParseSeek covers these cases:
+//   - absolute and relative positions in every accepted form.
+//   - clamping at the start.
+//   - the forms that are rejected.
 func TestParseSeek(t *testing.T) {
 	t.Parallel()
 

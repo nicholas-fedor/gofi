@@ -11,8 +11,11 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestClearAsks covers the question history clear asks: it counts the plays, no keeps them, a
-// confirmation that fails stops the clear, and yes clears them.
+// TestClearAsks covers the question history clear asks:
+//   - it counts the plays.
+//   - no keeps them.
+//   - a confirmation that fails stops the clear.
+//   - yes clears them.
 func TestClearAsks(t *testing.T) {
 	t.Parallel()
 

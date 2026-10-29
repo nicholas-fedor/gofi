@@ -27,8 +27,8 @@ func (c *Client) Quit(ctx context.Context) error {
 	return nil
 }
 
-// answerQuit answers a quit: gofi serve stops once the response is sent, and a gofi that runs
-// its own TUI refuses, since its TUI quits it.
+// answerQuit answers a quit. gofi serve stops once the response is sent. A gofi that runs its
+// own TUI refuses, since its TUI quits it.
 //
 // Parameters:
 //   - req: the request.

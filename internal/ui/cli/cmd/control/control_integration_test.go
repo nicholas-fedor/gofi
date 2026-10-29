@@ -202,8 +202,8 @@ func TestCommands(t *testing.T) {
 	assert.Equal(t, "▶ 1  Angel · Massive Attack · Mezzanine  6:19\n", out)
 }
 
-// TestQuitOwnTUI covers gofi quit against a gofi that runs its own TUI, which refuses it, since
-// that TUI quits it.
+// TestQuitOwnTUI covers gofi quit against a gofi that runs its own TUI. That gofi refuses it,
+// since its TUI quits it.
 func TestQuitOwnTUI(t *testing.T) {
 	t.Parallel()
 

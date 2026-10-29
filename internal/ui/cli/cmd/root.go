@@ -56,8 +56,8 @@ func NewRootCmd(sources source.Deps, play, serve Player) *cobra.Command {
 		logging.QuietStd(flags.Level(), cmd.ErrOrStderr())
 	}
 
-	// Without a subcommand, gofi opens the TUI of gofi serve when it runs, or can be started, and
-	// runs a TUI of its own otherwise.
+	// Without a subcommand, gofi opens the TUI of gofi serve when it runs or can be started.
+	// Otherwise it runs a TUI of its own.
 	rootCmd.RunE = func(cmd *cobra.Command, _ []string) error {
 		opened, err := attach.Open(cmd.Context(), flags.DataDir, systemd.User{}, os.Stdin, os.Stdout)
 		if opened || err != nil {

@@ -14,7 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/output"
 )
 
-// loginListenBrainz links ListenBrainz: it asks for the user token, checks it with
+// loginListenBrainz links ListenBrainz. It asks for the user token, then checks it with
 // ListenBrainz and stores it. Nothing is stored unless ListenBrainz takes the token.
 //
 // Parameters:

@@ -14,10 +14,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 )
 
-// TestShow covers showing a playlist's entries with their positions from 1, their lengths, and
-// why the ones that cannot play cannot: a server song whose account gofi does not have reads
-// source removed, and a file that is not there reads missing. A name nothing has is refused,
-// and a list that cannot be written fails.
+// TestShow covers showing a playlist's entries with their positions from 1 and their lengths. It
+// also covers why the ones that cannot play cannot. A server song whose account gofi does not
+// have reads source removed. A file that is not there reads missing. A name nothing has is
+// refused, and a list that cannot be written fails.
 func TestShow(t *testing.T) {
 	t.Parallel()
 

@@ -29,8 +29,8 @@ func TestMain(m *testing.M) {
 }
 
 // TestServe covers the played gofi holding the instance lock, so no command takes the lock to
-// change the database itself, and answering on the data directory's socket through the picker it
-// was given.
+// change the database itself. It also covers the played gofi answering on the data directory's
+// socket through the picker it was given.
 func TestServe(t *testing.T) {
 	t.Parallel()
 

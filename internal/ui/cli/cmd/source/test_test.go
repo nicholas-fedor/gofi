@@ -25,8 +25,8 @@ import (
 	sourceflags "github.com/nicholas-fedor/gofi/internal/ui/cli/flags/source"
 )
 
-// TestReadOnlySecrets covers the credentials source test reads: a check and a read reach the
-// store, a renewed credential is dropped without reaching it, and a delete is refused without
+// TestReadOnlySecrets covers the credentials source test reads. A check and a read reach the
+// store. A renewed credential is dropped without reaching it, and a delete is refused without
 // reaching it. The mock expects only the check and the read, so a write that got through fails
 // the test.
 func TestReadOnlySecrets(t *testing.T) {
@@ -74,8 +74,8 @@ func TestUnknownSource(t *testing.T) {
 	require.Error(t, testAccount(ctx, &out, sess, "home", opts))
 }
 
-// TestTestSource covers source test's sessions: a SoundCloud test takes the instance lock, which
-// a running gofi holds, and runs once gofi is gone, while other sources test beside it.
+// TestTestSource covers source test's sessions. A SoundCloud test takes the instance lock, which
+// a running gofi holds. It runs once gofi is gone. Other sources test beside the running gofi.
 func TestTestSource(t *testing.T) {
 	t.Parallel()
 

@@ -29,7 +29,7 @@ func TestBind(t *testing.T) {
 }
 
 // TestBindAddExportPlay covers the add, export and play flags: off and empty by default, and
-// set when given, the episode in either form.
+// set when given. The episode is taken in either form.
 func TestBindAddExportPlay(t *testing.T) {
 	t.Parallel()
 

@@ -17,9 +17,9 @@ import (
 
 // ReadSettings runs fn with the settings of a data directory. While a gofi owns the directory,
 // fn reads the running gofi's settings over its socket. Otherwise fn reads the database, opened
-// read-only without the instance lock, so the read never stands in the way of a gofi that starts
-// meanwhile, or reads the defaults when there is no database yet. A database an older gofi
-// wrote is refused, since only gofi itself upgrades it.
+// read-only without the instance lock. So the read never stands in the way of a gofi that starts
+// meanwhile. When there is no database yet, fn reads the defaults. A database an older gofi wrote
+// is refused, since only gofi itself upgrades it.
 //
 // Parameters:
 //   - ctx: bounds connecting, opening and fn.

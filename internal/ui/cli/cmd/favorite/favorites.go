@@ -13,8 +13,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/owner"
 )
 
-// withFavorites runs fn with the favorites of a data directory: the running gofi's while one
-// runs, or a session's of the command's own otherwise, whose current item is the saved queue's.
+// withFavorites runs fn with the favorites of a data directory. While gofi runs, they are the
+// running gofi's. Otherwise they are a session's of the command's own, whose current item is
+// the saved queue's.
 //
 // Parameters:
 //   - ctx: bounds connecting, opening and fn.

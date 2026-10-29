@@ -28,7 +28,7 @@ const (
 )
 
 // NewCommand returns the playlist command. While gofi runs, the changes and playlist play go
-// through it over its socket, and playlist list and show read the database alongside it.
+// through it over its socket. Playlist list and show read the database alongside it.
 //
 // Parameters:
 //   - rootFlags: the root flags, whose data directory names the session.

@@ -15,8 +15,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
 )
 
-// listEpisodes writes one line per episode of a podcast, newest first: its number, which podcast
-// play takes, its date, its length, how far it played, and its title.
+// listEpisodes writes one line per episode of a podcast, newest first. A line holds the
+// episode's number, which podcast play takes. Then it holds the date, the length, how far it
+// played and the title.
 //
 // Parameters:
 //   - ctx: bounds the queries.

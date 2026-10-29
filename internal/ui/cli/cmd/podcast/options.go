@@ -25,10 +25,10 @@ type options struct {
 	warn io.Writer
 }
 
-// commandOptions returns the outside world the podcast commands use: the terminal for the
-// private feed's URL and the secrets file's passphrase, which share its input, the credential
-// store the session's settings name, opened asking for the passphrase on that terminal when the
-// secrets file keeps the credentials, and the error stream for warnings.
+// commandOptions returns the outside world the podcast commands use. The terminal asks for the
+// private feed's URL and the secrets file's passphrase, which share its input. The credential
+// store is the one the session's settings name. When the secrets file keeps the credentials, the
+// store opens asking for the passphrase on that terminal. The error stream takes the warnings.
 //
 // Parameters:
 //   - cmd: the running command, whose error stream shows questions and warnings.

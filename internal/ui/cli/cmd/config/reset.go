@@ -11,8 +11,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/settings"
 )
 
-// resetSettings restores key, or every setting when key is "", to its default, and prints each setting
-// the reset changed, noting the ones that take effect only after a restart.
+// resetSettings restores key to its default, or every setting when key is "". It prints each
+// setting the reset changed and notes the ones that take effect only after a restart.
 //
 // Parameters:
 //   - ctx: bounds the reads and the write.

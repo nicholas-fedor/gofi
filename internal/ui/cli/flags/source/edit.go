@@ -16,8 +16,8 @@ type EditFlags struct {
 	URL string
 	// User is the new account name on the server, or "" to keep it.
 	User string
-	// Cookies is the browser, and the profile, whose cookies yt-dlp reads, as BROWSER[:PROFILE],
-	// or "" to keep the sign-in.
+	// Cookies is the browser, and the profile, whose cookies yt-dlp reads, written as
+	// BROWSER[:PROFILE]. It is "" to keep the sign-in.
 	Cookies string
 	// Password asks for a new password on the terminal.
 	Password bool

@@ -13,8 +13,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/flags/root"
 )
 
-// newFinder returns what finds stations in radio-browser.info for the commands: the directory's
-// client, which names gofi's version, and the file of the last search in the cache directory.
+// newFinder returns what finds stations in radio-browser.info for the commands. It pairs the
+// directory's client, which names gofi's version, with the file of the last search in the cache
+// directory.
 //
 // Parameters:
 //   - rootFlags: the root flags.

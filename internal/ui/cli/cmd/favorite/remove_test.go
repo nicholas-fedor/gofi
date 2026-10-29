@@ -13,8 +13,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 )
 
-// TestRemove covers unmarking the saved queue's current track without a running gofi, unmarking
-// it again, which says it is not a favorite, and a station no station has the name of.
+// TestRemove covers these cases:
+//   - unmarking the saved queue's current track without a running gofi.
+//   - unmarking it again, which says it is not a favorite.
+//   - a station no station has the name of.
 func TestRemove(t *testing.T) {
 	t.Parallel()
 

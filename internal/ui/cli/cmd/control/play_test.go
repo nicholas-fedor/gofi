@@ -14,8 +14,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/cmd/control/mocks"
 )
 
-// TestPlay covers play resuming without arguments, playing files, and sending links to the
-// running gofi as they are.
+// TestPlay covers play doing each of these:
+//   - resuming without arguments.
+//   - playing files.
+//   - sending links to the running gofi as they are.
 func TestPlay(t *testing.T) {
 	t.Parallel()
 
@@ -35,8 +37,10 @@ func TestPlay(t *testing.T) {
 	require.NoError(t, play(ctx, player, links), "links go to the running gofi as they are")
 }
 
-// TestPlayRefusals covers a folder without audio, files and links together, and a failed
-// resume naming what failed.
+// TestPlayRefusals covers these refusals:
+//   - a folder without audio.
+//   - files and links together.
+//   - a failed resume naming what failed.
 func TestPlayRefusals(t *testing.T) {
 	t.Parallel()
 

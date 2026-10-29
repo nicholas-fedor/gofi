@@ -21,7 +21,7 @@ type Socket struct {
 	log *zerolog.Logger
 }
 
-// Bind binds the socket at path, as [Listen] does, and logs a socket that cannot be bound.
+// Bind binds the socket at path, as [Listen] does. It logs a socket that cannot be bound.
 //
 // Parameters:
 //   - ctx: bounds binding the socket.

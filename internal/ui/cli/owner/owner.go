@@ -21,8 +21,8 @@ import (
 type Command func(cmd *cobra.Command, args []string, sess *session.Session) error
 
 // Reading returns the run function of a command that only reads. It opens a read-only session
-// for the length of the command, which takes no instance lock, so the command works the same
-// beside a running gofi.
+// for the length of the command. The session takes no instance lock, so the command works the
+// same beside a running gofi.
 //
 // Parameters:
 //   - rootFlags: the root flags, whose data directory names the session.
@@ -43,13 +43,13 @@ func Reading(rootFlags *root.Flags, run Command) func(*cobra.Command, []string) 
 }
 
 // Locking returns the run function of a command that holds the instance lock in a session of
-// its own for its length, such as one that keeps credentials, which only the command line
-// handles.
+// its own for its length. Such a command is one that keeps credentials, which only the command
+// line handles.
 //
 // Parameters:
 //   - rootFlags: the root flags, whose data directory names the session.
-//   - refusal: the error, saying what to do instead, for a gofi that holds the lock, or nil for
-//     the lock's own error.
+//   - refusal: the error for a gofi that holds the lock, which says what to do instead, or nil
+//     for the lock's own error.
 //   - run: the command body.
 //
 // Returns:
@@ -71,9 +71,10 @@ func Locking(rootFlags *root.Flags, refusal error, run Command) func(*cobra.Comm
 }
 
 // Through runs a command that changes what a data directory keeps with whatever owns the
-// directory. While a gofi runs, the command goes through it over its socket, so the running gofi
-// makes the change itself, as the one writer of its database, and shows it at once. Otherwise the
-// command opens a session of its own, which holds the instance lock while the command runs.
+// directory. While a gofi runs, the command goes through it over its socket. So the running gofi
+// makes the change itself, as the one writer of its database. It shows the change at once.
+// Otherwise the command opens a session of its own, which holds the instance lock while the
+// command runs.
 //
 // Parameters:
 //   - ctx: bounds connecting, opening and the command.
@@ -110,7 +111,7 @@ func Through[S any](
 }
 
 // Running runs a command that only a running gofi can carry out, such as one that controls
-// playback, with the gofi that owns the data directory.
+// playback. It runs the command with the gofi that owns the data directory.
 //
 // Parameters:
 //   - ctx: bounds connecting and the command.
@@ -158,7 +159,7 @@ func Dial(ctx context.Context, dataDir string) (*ipc.Client, error) {
 }
 
 // name returns the name of the top command a command belongs to, such as playlist for gofi
-// playlist show, which its errors start with.
+// playlist show. The command's errors start with that name.
 //
 // Parameters:
 //   - cmd: the command.

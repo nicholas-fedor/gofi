@@ -19,8 +19,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/session"
 )
 
-// TestImportReports covers importing a list with a feed that fails: the feeds that work are
-// added, the failure is reported by the feed's name, and the command fails after the report. A
+// TestImportReports covers importing a list with a feed that fails. The feeds that work are
+// added, and the failure is reported by the feed's name. The command fails after the report. A
 // list that is missing or names no feeds is refused.
 func TestImportReports(t *testing.T) {
 	t.Parallel()
@@ -51,7 +51,7 @@ func TestImportReports(t *testing.T) {
 	require.ErrorIs(t, importPodcasts(t.Context(), &out, data, empty, newOptions(t).opts), feed.ErrNoFeeds)
 }
 
-// TestImportPrivate covers importing a list with a private feed while gofi is closed: the
+// TestImportPrivate covers importing a list with a private feed while gofi is closed. The
 // private feed keeps its URL in the secrets store, and the public one is added as it is.
 func TestImportPrivate(t *testing.T) {
 	t.Parallel()

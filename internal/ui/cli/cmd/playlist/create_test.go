@@ -13,8 +13,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 )
 
-// TestCreate covers creating a playlist, whose name is cleaned, a name taken in another case,
-// and a report that cannot be written, which fails the command.
+// TestCreate covers these cases:
+//   - creating a playlist, whose name is cleaned.
+//   - a name taken in another case.
+//   - a report that cannot be written, which fails the command.
 func TestCreate(t *testing.T) {
 	t.Parallel()
 

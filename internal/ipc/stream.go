@@ -13,8 +13,8 @@ import (
 	"time"
 )
 
-// runFeed runs a subscription's feed on a connection, sending each notification it gives, until
-// the client hangs up, the feed ends or ctx is canceled.
+// runFeed runs a subscription's feed on a connection and sends each notification it gives. It
+// runs until the client hangs up or the feed ends. Canceling ctx ends it too.
 //
 // Parameters:
 //   - ctx: cancellation for the stream.
@@ -50,7 +50,7 @@ func (s *Server) runFeed(ctx context.Context, conn net.Conn, out *json.Encoder, 
 	s.log.Debug().Err(err).Msg("ipc stream ended")
 }
 
-// writeNotification sends one notification within the write timeout.
+// writeNotification sends one notification within 5 seconds.
 //
 // Parameters:
 //   - conn: the connection, whose write deadline is set.

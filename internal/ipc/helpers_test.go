@@ -83,7 +83,7 @@ func exchange(t *testing.T, conn net.Conn, lines ...string) []string {
 	return replies
 }
 
-// answerOnce plays a server that reads one request, writes reply and hangs up.
+// answerOnce plays a server that reads one request. It writes reply and hangs up.
 //
 // Parameters:
 //   - conn: the server end of a connection.
@@ -96,8 +96,8 @@ func answerOnce(conn net.Conn, reply string) {
 	}
 }
 
-// greetOnly plays a server that answers the hello, then writes each of replies once a request
-// arrives, and hangs up after the last.
+// greetOnly plays a server that answers the hello. Then it writes each of replies once a
+// request arrives and hangs up after the last.
 //
 // Parameters:
 //   - conn: the server end of a connection.

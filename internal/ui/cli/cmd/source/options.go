@@ -23,8 +23,8 @@ type Deps struct {
 	// Connector holds the kinds the commands sign in with, and builds the sources source test
 	// logs in to.
 	Connector accounts.Connector
-	// Ytdlp looks for yt-dlp on the PATH and asks it for its version, failing with the YouTube
-	// kind's ErrNoYtdlp when it is not there.
+	// Ytdlp looks for yt-dlp on the PATH and asks it for its version. It fails with the YouTube
+	// kind's ErrNoYtdlp when yt-dlp is not there.
 	Ytdlp func(ctx context.Context) (string, error)
 }
 

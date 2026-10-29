@@ -87,9 +87,11 @@ func at(minutes int) string {
 	return time.Unix(started.Add(time.Duration(minutes)*time.Minute).Unix(), 0).Format("2006-01-02 15:04")
 }
 
-// TestHistoryCommands covers the history commands without a running gofi: listing the plays
-// newest first, a station's with its stream title, up to a limit, clearing them, which needs
-// --yes without a terminal, and an empty history.
+// TestHistoryCommands covers the history commands without a running gofi:
+//   - listing the plays newest first, a station's with its stream title.
+//   - listing them up to a limit.
+//   - clearing them, which needs --yes without a terminal.
+//   - an empty history.
 func TestHistoryCommands(t *testing.T) {
 	t.Parallel()
 

@@ -10,9 +10,11 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestRemoveArgs covers reading playlist remove's command line: a name of several words, then
-// positions, and a quoted name that ends in a number, while an unquoted one reads its number as
-// a position. A line with no name, no position, or a position below 1 is refused.
+// TestRemoveArgs covers reading playlist remove's command line:
+//   - a name of several words, then positions.
+//   - a quoted name that ends in a number.
+//   - an unquoted name that ends in a number, which reads its number as a position.
+//   - a line with no name, no position, or a position below 1, which is refused.
 func TestRemoveArgs(t *testing.T) {
 	t.Parallel()
 
@@ -56,8 +58,8 @@ func TestRemoveArgs(t *testing.T) {
 	}
 }
 
-// TestMoveArgs covers reading playlist move's command line: a name of several words, even one
-// that ends in a number, then the two positions, and the refusals of a line with no name or a
+// TestMoveArgs covers reading playlist move's command line. It reads a name of several words,
+// then the two positions. The name may end in a number. It refuses a line with no name or a
 // position that is not a whole number from 1.
 func TestMoveArgs(t *testing.T) {
 	t.Parallel()

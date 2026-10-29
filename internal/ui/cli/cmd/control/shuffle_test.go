@@ -13,8 +13,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/cmd/control/mocks"
 )
 
-// TestSetShuffle covers no argument flipping shuffle, which is on, on and off set as they are,
-// an argument that is neither, and a failed status call naming what failed.
+// TestSetShuffle covers these cases:
+//   - no argument flipping shuffle, which is on.
+//   - on and off set as they are.
+//   - an argument that is neither.
+//   - a failed status call naming what failed.
 func TestSetShuffle(t *testing.T) {
 	t.Parallel()
 

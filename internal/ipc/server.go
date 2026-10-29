@@ -83,8 +83,8 @@ func NewServer(opts *ServerOptions) *Server {
 	}
 }
 
-// Serve accepts connections on ln until ctx is canceled, then closes ln and waits for every
-// connection to finish. A connection past [maxConns] at once is closed as it comes.
+// Serve accepts connections on ln until ctx is canceled. Then it closes ln and waits for every
+// connection to finish. A connection past 64 at once is closed as it comes.
 //
 // Parameters:
 //   - ctx: cancellation for the server and its connections.
@@ -181,8 +181,8 @@ func (s *Server) answer(ctx context.Context, conn net.Conn, line []byte, notify 
 	return success(req.ID, result), connOpen
 }
 
-// finish ends a connection the way its last response says: it becomes a stream of state
-// notifications, hands its terminal over, or closes.
+// finish ends a connection the way its last response says. The connection becomes a stream of
+// state notifications or hands its terminal over. Otherwise it closes.
 //
 // Parameters:
 //   - ctx: cancellation for the connection.
@@ -243,7 +243,8 @@ func (s *Server) hello(_ context.Context, line []byte, _ notifier) (*response, c
 	return success(req.ID, helloResult{Proto: ProtoVersion, HostsTerminals: s.attacher != nil}), connOpen
 }
 
-// serveConn answers one client until it hangs up, breaks the protocol or ctx is canceled.
+// serveConn answers one client until it hangs up or breaks the protocol. Canceling ctx ends it
+// too.
 //
 // Parameters:
 //   - ctx: cancellation for the connection.
@@ -301,7 +302,7 @@ func (s *Server) serveConn(ctx context.Context, conn net.Conn) {
 	}
 }
 
-// readLine waits up to the idle timeout for the next message.
+// readLine waits up to a minute for the next message.
 //
 // Parameters:
 //   - conn: the connection, whose read deadline is set.
@@ -328,7 +329,7 @@ func readLine(conn net.Conn, lines *bufio.Scanner) ([]byte, error) {
 	return lines.Bytes(), nil
 }
 
-// writeLine sends one response or notification within the write timeout.
+// writeLine sends one response or notification within 5 seconds.
 //
 // Parameters:
 //   - conn: the connection, whose write deadline is set.

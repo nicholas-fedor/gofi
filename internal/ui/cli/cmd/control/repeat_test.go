@@ -14,8 +14,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/cmd/control/mocks"
 )
 
-// TestSetRepeat covers a mode sent to the running gofi, a mode that does not parse, and a
-// failed call naming what failed.
+// TestSetRepeat covers these cases:
+//   - a mode sent to the running gofi.
+//   - a mode that does not parse.
+//   - a failed call naming what failed.
 func TestSetRepeat(t *testing.T) {
 	t.Parallel()
 

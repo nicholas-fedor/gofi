@@ -19,9 +19,9 @@ import (
 	soundcloudkind "github.com/nicholas-fedor/gofi/internal/source/kinds/soundcloud"
 )
 
-// editSoundCloud signs a SoundCloud source in again with the app it keeps, or with one asked for
-// on the terminal when the store does not hold it, as source add soundcloud signs in, and stores
-// the new sign-in in place.
+// editSoundCloud signs a SoundCloud source in again, as source add soundcloud signs in. It uses
+// the app the source keeps, or one asked for on the terminal when the store does not hold it. It
+// stores the new sign-in in place.
 //
 // Parameters:
 //   - ctx: bounds the sign-in and the writes.
@@ -75,10 +75,9 @@ func editSoundCloud(
 	return "SoundCloud · " + stored.User, nil
 }
 
-// editGoogle signs a YouTube source in to a Google account through the device flow, with the
-// client a Google account keeps, or one asked for on the terminal, as source add youtube signs
-// in, then stores the client and the refresh token for it, with the browser cookies it is to
-// read.
+// editGoogle signs a YouTube source in to a Google account through the device flow, as source add
+// youtube signs in. It uses the client a Google account keeps, or one asked for on the terminal.
+// Then it stores the client and the refresh token for it, with the browser cookies it is to read.
 //
 // Parameters:
 //   - ctx: bounds the sign-in and the writes.
@@ -120,9 +119,9 @@ func editGoogle(
 	return youTubeSummary(&relinked)
 }
 
-// beginGoogleAgain starts signing a YouTube source in to a Google account again, with the OAuth
-// client the source keeps, or with one asked for on the terminal for a source in another mode or
-// a client the store does not hold, and takes the sign-in's first step.
+// beginGoogleAgain starts signing a YouTube source in to a Google account again and takes the
+// sign-in's first step. It uses the OAuth client the source keeps. For a source in another mode
+// or a client the store does not hold, it uses one asked for on the terminal.
 //
 // Parameters:
 //   - ctx: bounds the reads, the questions and the call.
@@ -170,7 +169,7 @@ func beginGoogleAgain(
 }
 
 // askAgain asks on the terminal for the secrets a sign-in method declares, as source add asks for
-// them, for a source signing in again whose kept credentials do not serve.
+// them. It is for a source signing in again whose kept credentials do not serve.
 //
 // Parameters:
 //   - ctx: bounds the questions.
@@ -200,8 +199,8 @@ func askAgain(ctx context.Context, add *addition, method string, opts *options) 
 	return &signin.Inputs{Text: map[string]string{}, Secrets: given}, nil
 }
 
-// startAgain starts signing a source in again and takes the sign-in's first step, which must ask
-// the user to act outside gofi, so a sign-in whose kept credentials do not serve fails before
+// startAgain starts signing a source in again and takes the sign-in's first step. That step must
+// ask the user to act outside gofi. So a sign-in whose kept credentials do not serve fails before
 // anything shows.
 //
 // Parameters:

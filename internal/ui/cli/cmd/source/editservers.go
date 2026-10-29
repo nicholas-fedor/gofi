@@ -70,10 +70,10 @@ func editSubsonic(
 	return serverSummary(&updated), nil
 }
 
-// editJellyfin changes a Jellyfin server's address, keeping its token, through
-// [accounts.Revise], or signs in to it again with a password or Quick Connect, as source add
-// jellyfin does, and stores the new token through [accounts.RecordAgain]. A new sign-in keeps
-// the device the server knows gofi by.
+// editJellyfin changes a Jellyfin server's address through [accounts.Revise], keeping its token.
+// Or it signs in to the server again with a password or Quick Connect, as source add jellyfin
+// does. It then stores the new token through [accounts.RecordAgain]. A new sign-in keeps the
+// device the server knows gofi by.
 //
 // Parameters:
 //   - ctx: bounds the sign-in and the writes.
@@ -127,9 +127,9 @@ func editJellyfin(
 	return serverSummary(&updated), nil
 }
 
-// signInJellyfinAgain signs in to a Jellyfin server again with the password it asks for, or
-// through Quick Connect, showing the code and waiting for its approval, as source add jellyfin
-// does.
+// signInJellyfinAgain signs in to a Jellyfin server again, as source add jellyfin does. It signs
+// in with the password it asks for, or through Quick Connect. Quick Connect shows the code and
+// waits for its approval.
 //
 // Parameters:
 //   - ctx: bounds the sign-in.

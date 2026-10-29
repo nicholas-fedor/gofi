@@ -18,8 +18,8 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestBind covers binding a socket, which closes once, and a socket that cannot be bound leaving
-// remote control off with a warning and nothing to close.
+// TestBind covers binding a socket, which closes once. It also covers a socket that cannot be
+// bound, which leaves remote control off with a warning and nothing to close.
 func TestBind(t *testing.T) {
 	t.Parallel()
 
@@ -45,8 +45,8 @@ func TestBind(t *testing.T) {
 	off.Serve(t.Context(), nil)
 }
 
-// TestSocketServe covers serving the socket until the context ends, answering a command in the
-// meantime, and a socket that fails logged.
+// TestSocketServe covers serving the socket until the context ends and answering a command in
+// the meantime. It also covers a socket that fails being logged.
 func TestSocketServe(t *testing.T) {
 	t.Parallel()
 

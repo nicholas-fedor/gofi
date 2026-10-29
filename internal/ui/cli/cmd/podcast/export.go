@@ -20,8 +20,9 @@ import (
 const stdoutPath = "-"
 
 // exportPodcasts writes the public podcasts as an OPML subscription list, which other podcast
-// apps import, to path, or to out for -, and says how many private feeds it left out, to out
-// after the list's file or to warn for -. The file is readable by the owner only.
+// apps import. It writes the list to path, or to out for -. It says how many private feeds it
+// left out. That count goes to out after the list's file, or to warn for -. The file is
+// readable by the owner only.
 //
 // Parameters:
 //   - ctx: bounds the query.
@@ -59,9 +60,9 @@ func exportPodcasts(ctx context.Context, out, warn io.Writer, sess *session.Sess
 }
 
 // exportWithCredentials writes every podcast as an OPML subscription list, as [exportPodcasts]
-// does, the private feeds too, with their full URLs from the secrets store, credentials and all.
-// The user asked for the list to hold them, so the file is the user's to keep safe. The store
-// opens before anything is written.
+// does. It writes the private feeds too. Their full URLs come from the secrets store,
+// credentials and all. The user asked for the list to hold them, so the file is the user's to
+// keep safe. The store opens before anything is written.
 //
 // Parameters:
 //   - ctx: bounds the query and the store's calls.
@@ -98,7 +99,7 @@ func exportWithCredentials(
 }
 
 // writeList writes the podcasts' feeds as an OPML subscription list to path, readable by the
-// owner only, and reports it to out, or writes the list to out for -.
+// owner only. It reports the file to out. For -, it writes the list to out instead.
 //
 // Parameters:
 //   - out: where the result is reported, or the list goes for -.

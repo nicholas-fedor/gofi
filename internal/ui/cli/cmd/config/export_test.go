@@ -16,9 +16,12 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/settings"
 )
 
-// TestExportImportFiles covers exporting to a file with exportMode permissions and to the
-// writer, without a path or for -, importing the file into fresh settings with a note on each changed setting that takes
-// effect after a restart, and failing on missing paths.
+// TestExportImportFiles covers these cases:
+//   - exporting to a file with 0600 permissions.
+//   - exporting to the writer, without a path or for -.
+//   - importing the file into fresh settings, with a note on each changed setting that takes
+//     effect after a restart.
+//   - failing on missing paths.
 func TestExportImportFiles(t *testing.T) {
 	t.Parallel()
 

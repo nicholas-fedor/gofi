@@ -14,8 +14,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/owner"
 )
 
-// NewCommand returns the history command, which lists the plays from the database, alongside a
-// running gofi or without one. While gofi runs, history clear goes through it over its socket.
+// NewCommand returns the history command, which lists the plays from the database. It reads
+// alongside a running gofi or without one. While gofi runs, history clear goes through it over
+// its socket.
 //
 // Parameters:
 //   - rootFlags: the root flags, whose data directory names the session.

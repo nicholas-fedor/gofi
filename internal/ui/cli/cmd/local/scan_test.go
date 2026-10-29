@@ -28,8 +28,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/local/scan"
 )
 
-// TestScan covers a scan of the fixture with a missing folder: the summary counts the four
-// readable tracks, the broken file is reported as an error and the missing folder is listed.
+// TestScan covers a scan of the fixture with a missing folder. The summary counts the four
+// readable tracks. The broken file is reported as an error, and the missing folder is listed.
 func TestScan(t *testing.T) {
 	t.Parallel()
 
@@ -143,8 +143,8 @@ func TestScanWithoutInstance(t *testing.T) {
 	assert.Regexp(t, `^4 tracks in \S+: 4 added, 0 updated, 0 removed, 1 failed\n`, out.String())
 }
 
-// TestScanWithInstance covers local scan while gofi runs: the running gofi scans, the command
-// prints the summary of what it found as without an instance, and a refusal of the running gofi
+// TestScanWithInstance covers local scan while gofi runs. The running gofi scans. The command
+// prints the summary of what it found as without an instance. A refusal of the running gofi
 // reads as its own message after the command's name.
 func TestScanWithInstance(t *testing.T) {
 	t.Parallel()

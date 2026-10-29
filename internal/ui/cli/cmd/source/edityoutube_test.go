@@ -14,13 +14,17 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/google/googletest"
 )
 
-// TestEditYouTube covers turning a YouTube source's ways on and off, each on its own: cookies
-// and a new browser, which never open the secrets store, then a Google account beside them,
-// signed in again with the client it keeps, cookies off and on again while the Google account
-// stays, then the Google account off and no account, which keep its client and refresh token,
-// and --google, which turns the kept sign-in on again with no device step, none of which opens
-// the store, then --forget-google, alone and with no account, which deletes them, after which
-// --google signs in again. The source keeps its ID and key throughout.
+// TestEditYouTube covers turning a YouTube source's ways on and off, each on its own, in order:
+//   - cookies and a new browser, which never open the secrets store.
+//   - a Google account beside them, signed in again with the client it keeps.
+//   - cookies off and on again while the Google account stays.
+//   - the Google account off and no account, which keep its client and refresh token. Then
+//     --google turns the kept sign-in on again with no device step. None of these opens the
+//     store.
+//   - --forget-google, alone and with no account, which deletes them. After that --google signs
+//     in again.
+//
+// The source keeps its ID and key throughout.
 func TestEditYouTube(t *testing.T) {
 	t.Parallel()
 

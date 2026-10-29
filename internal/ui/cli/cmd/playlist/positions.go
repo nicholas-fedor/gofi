@@ -17,9 +17,9 @@ const movePositions = 2
 // position that is not a whole number from 1.
 var errBadArgs = errors.New("give the playlist's name, then the positions playlist show numbers the entries by")
 
-// removeArgs reads the command line of playlist remove: the playlist's name, whose words are
-// joined, then one or more positions. The positions are the whole numbers at the end, so a name
-// that ends in a number, such as Top 40, is quoted.
+// removeArgs reads the command line of playlist remove. The line holds the playlist's name, then
+// one or more positions. The name's words are joined. The positions are the whole numbers at the
+// end. So a name that ends in a number, such as Top 40, is quoted.
 //
 // Parameters:
 //   - args: the arguments.
@@ -46,8 +46,8 @@ func removeArgs(args []string) (string, []int, error) {
 	return strings.Join(args[:split], " "), positions, nil
 }
 
-// moveArgs reads the command line of playlist move: the playlist's name, whose words are joined,
-// then the entry's position and its new one.
+// moveArgs reads the command line of playlist move. The line holds the playlist's name, then the
+// entry's position and its new one. The name's words are joined.
 //
 // Parameters:
 //   - args: the arguments.

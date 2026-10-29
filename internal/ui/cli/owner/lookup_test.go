@@ -18,9 +18,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/store/storetest"
 )
 
-// TestLookUp covers a lookup before a change: a current database read without the lock, a
-// database an older gofi wrote upgraded first with its backup and released, and the same
-// database refused while the older gofi holds the lock, saying how to upgrade it.
+// TestLookUp covers a lookup before a change:
+//   - a current database, read without the lock.
+//   - a database an older gofi wrote, upgraded first with its backup and released.
+//   - the same database refused while the older gofi holds the lock, saying how to upgrade it.
 func TestLookUp(t *testing.T) {
 	t.Parallel()
 

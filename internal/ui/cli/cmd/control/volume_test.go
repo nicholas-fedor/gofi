@@ -14,8 +14,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/cmd/control/mocks"
 )
 
-// TestSetVolume covers a relative volume reading the volume first, a volume that does not
-// parse, and a failed status call naming what failed.
+// TestSetVolume covers these cases:
+//   - a relative volume reading the volume first.
+//   - a volume that does not parse.
+//   - a failed status call naming what failed.
 func TestSetVolume(t *testing.T) {
 	t.Parallel()
 
@@ -32,8 +34,10 @@ func TestSetVolume(t *testing.T) {
 	require.EqualError(t, setVolume(ctx, player, "50"), "volume: write refused")
 }
 
-// TestParseVolume covers absolute and relative percentages, clamping, and a value that does
-// not parse.
+// TestParseVolume covers these cases:
+//   - absolute and relative percentages.
+//   - clamping.
+//   - a value that does not parse.
 func TestParseVolume(t *testing.T) {
 	t.Parallel()
 

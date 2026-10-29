@@ -16,7 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/signin"
 )
 
-// scriptedFlow is a sign-in that hands out its steps in turn, then fails with err, or blocks
+// scriptedFlow is a sign-in that hands out its steps in turn. Then it fails with err, or blocks
 // until its context ends when err is nil.
 type scriptedFlow struct {
 	// err is the failure after the steps, or nil to block.
@@ -71,10 +71,14 @@ func (f *scriptedFlow) Close() error {
 	return nil
 }
 
-// TestStepperTake covers taking a sign-in's steps on the terminal: a prompt shows as the kind
-// words it before the result, the only option of a choice is taken, several options fail with the
-// kind's failure naming them, a code that expired and a wait that ran out read as not approved, a
-// failure passes through, and the flow is closed each time.
+// TestStepperTake covers taking a sign-in's steps on the terminal:
+//   - a prompt shows as the kind words it before the result.
+//   - the only option of a choice is taken.
+//   - several options fail with the kind's failure naming them.
+//   - a code that expired and a wait that ran out read as not approved.
+//   - a failure passes through.
+//
+// The flow is closed each time.
 func TestStepperTake(t *testing.T) {
 	t.Parallel()
 

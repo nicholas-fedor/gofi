@@ -23,11 +23,11 @@ var errYouTubeEditModes = errors.New("choose --cookies-from-browser or --no-cook
 	"or --forget-google, and --no-account alone or with --forget-google")
 
 // editYouTube changes how a YouTube source reaches the account, in place. A browser's cookies
-// and a Google account each turn on or off on their own, and a way the edit does not name stays
-// as it is. A Google account turned off keeps its client and refresh token, unused, and --google
-// turns it on again with them, with no new sign-in. The secrets store opens only to sign in to a
-// Google account the source keeps no sign-in for, or uses already, and to delete a forgotten
-// one's client and refresh token.
+// and a Google account each turn on or off on their own. A way the edit does not name stays as it
+// is. A Google account turned off keeps its client and refresh token, unused. Then --google turns
+// it on again with them, with no new sign-in. The secrets store opens only to sign in to a Google
+// account the source keeps no sign-in for or uses already. It also opens to delete a forgotten
+// account's client and refresh token.
 //
 // Parameters:
 //   - ctx: bounds the sign-in and the writes.
@@ -99,8 +99,9 @@ func reviseYouTube(
 	return accounts.Revise(ctx, sess.Store, nil, kind, acct, youtubekind.MethodNone, in, opts.HTTP)
 }
 
-// checkYouTubeEdit refuses a YouTube edit that both sets and clears a way to reach the account,
-// or names a browser or profile gofi does not read, before anything is asked.
+// checkYouTubeEdit refuses a YouTube edit before anything is asked. It refuses an edit that both
+// sets and clears a way to reach the account, or that names a browser or profile gofi does not
+// read.
 //
 // Parameters:
 //   - change: what changes.
@@ -151,10 +152,10 @@ func editsYouTubeLogin(change *edit) bool {
 		change.NoAccount
 }
 
-// youTubeInputs returns what an edit's flags give a YouTube source: the browser and profile
-// --cookies-from-browser names, or none for --no-cookies and --no-account, and its Google account
-// on for --google, or off for --no-google, --forget-google and --no-account. A way the flags do
-// not name is left out, so the source keeps it.
+// youTubeInputs returns what an edit's flags give a YouTube source. The cookies are the browser
+// and profile --cookies-from-browser names, or none for --no-cookies and --no-account. The Google
+// account is on for --google, or off for --no-google, --forget-google and --no-account. A way the
+// flags do not name is left out, so the source keeps it.
 //
 // Parameters:
 //   - change: what changes.
@@ -206,7 +207,7 @@ func editedCookies(change *edit) (*browsers.Cookies, error) {
 }
 
 // forgetGoogle records a YouTube source's new sign-in without its Google account, with the
-// cookies the edit leaves it, and deletes the account's client and refresh token, opening the
+// cookies the edit leaves it. It deletes the account's client and refresh token. It opens the
 // secrets store only when the source keeps them.
 //
 // Parameters:

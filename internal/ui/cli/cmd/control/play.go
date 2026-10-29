@@ -13,8 +13,8 @@ import (
 // errMixedArgs is returned by [play] for files and links together.
 var errMixedArgs = errors.New("play takes files or links, not both")
 
-// play replaces the queue with files and plays them, or with what links name, such as YouTube
-// videos and playlists, which the running gofi reads. With no arguments it resumes.
+// play replaces the queue with files and plays them, or with what links name. The running gofi
+// reads the links, such as YouTube videos and playlists. With no arguments it resumes.
 //
 // Parameters:
 //   - ctx: bounds the call.
