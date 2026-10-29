@@ -5,14 +5,14 @@ package tray
 
 // The types below are the structs of the StatusNotifierItem and dbusmenu interfaces. godbus
 // builds a struct's D-Bus signature from the order of its fields, so their order is the
-// signature's and must not change. The Taskfile keeps betteralign, which reorders fields, out of
-// this file.
+// signature's and must not change. Each struct carries betteralign's ignore marker, so
+// betteralign never reorders its fields.
 
 import "github.com/godbus/dbus/v5"
 
 // pixmap is an icon picture: its width and height, and its pixels as ARGB32 in network byte
 // order, (iiay).
-type pixmap struct {
+type pixmap struct { // betteralign:ignore
 	// Width is the picture's width in pixels.
 	Width int32
 	// Height is the picture's height in pixels.
@@ -22,7 +22,7 @@ type pixmap struct {
 }
 
 // toolTip is the item's tooltip: an icon, a title and a description, (sa(iiay)ss).
-type toolTip struct {
+type toolTip struct { // betteralign:ignore
 	// IconName names the icon in the icon theme.
 	IconName string
 	// IconPixmap holds the icon's pictures, for a host that cannot find it by name.
@@ -34,7 +34,7 @@ type toolTip struct {
 }
 
 // menuLayout is a menu item and the items below it, (ia{sv}av).
-type menuLayout struct {
+type menuLayout struct { // betteralign:ignore
 	// ID is the item's id.
 	ID int32
 	// Properties are the item's properties.
@@ -44,7 +44,7 @@ type menuLayout struct {
 }
 
 // menuProperties is a menu item's properties, (ia{sv}).
-type menuProperties struct {
+type menuProperties struct { // betteralign:ignore
 	// ID is the item's id.
 	ID int32
 	// Properties are the item's properties.
@@ -52,7 +52,7 @@ type menuProperties struct {
 }
 
 // menuEvent is an event on a menu item, (isvu).
-type menuEvent struct {
+type menuEvent struct { // betteralign:ignore
 	// ID is the item's id.
 	ID int32
 	// EventID is the event, such as clicked.

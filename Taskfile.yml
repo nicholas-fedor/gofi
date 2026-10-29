@@ -20,8 +20,6 @@ vars:
     -X '{{.BUILD}}.commit={{.COMMIT_SHA}}'
     -X '{{.BUILD}}.date={{.BUILD_TIME}}'
   LINT_CONFIG: build/golangci-lint/golangci-lint.yaml
-  # The D-Bus structs keep the field order of their signatures, which betteralign would change.
-  BETTERALIGN_EXCLUDE: -exclude_files internal/desktop/systemd/wire_linux.go -exclude_files internal/desktop/tray/wire_linux.go
   BETTERALIGN:
     sh: echo "$(go env GOPATH)/bin/betteralign"
   PKGS:
@@ -176,7 +174,7 @@ tasks:
     desc: "Format code with golangci-lint fmt and align structs with betteralign"
     cmds:
       - golangci-lint fmt --config {{.LINT_CONFIG}} ./...
-      - "{{.BETTERALIGN}} -apply {{.BETTERALIGN_EXCLUDE}} ./..."
+      - "{{.BETTERALIGN}} -apply ./..."
 
   vet:
     desc: "Run go vet for the host and for every release OS without cgo"
@@ -221,7 +219,7 @@ tasks:
     cmds:
       - go mod tidy -diff
       - golangci-lint run --config {{.LINT_CONFIG}} ./...
-      - "{{.BETTERALIGN}} {{.BETTERALIGN_EXCLUDE}} ./..."
+      - "{{.BETTERALIGN}} ./..."
 
   qmllint:
     desc: "Lint the Plasma widget's QML with the Qt 6 qmllint, where Qt 6 is installed"

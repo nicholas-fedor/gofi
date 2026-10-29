@@ -5,13 +5,13 @@ package systemd
 
 // The types below are the structs of systemd's D-Bus calls. godbus builds a struct's D-Bus
 // signature from the order of its fields, so their order is the signature's and must not change.
-// The Taskfile keeps betteralign, which reorders fields, out of this file.
+// Each struct carries betteralign's ignore marker, so betteralign never reorders its fields.
 
 import "github.com/godbus/dbus/v5"
 
 // unitChange is one change systemd reports making to the unit files: its kind, the file and
 // the file it points at, (sss).
-type unitChange struct {
+type unitChange struct { // betteralign:ignore
 	// Kind is the change, such as symlink or unlink.
 	Kind string
 	// File is the file changed.
@@ -21,7 +21,7 @@ type unitChange struct {
 }
 
 // unitProperty is one property of a transient unit, as StartTransientUnit takes it, (sv).
-type unitProperty struct {
+type unitProperty struct { // betteralign:ignore
 	// Name is the property's name, such as ExecStart.
 	Name string
 	// Value is the property's value.
@@ -30,7 +30,7 @@ type unitProperty struct {
 
 // auxUnit is a unit started along with a transient unit, as StartTransientUnit takes it,
 // (sa(sv)).
-type auxUnit struct {
+type auxUnit struct { // betteralign:ignore
 	// Name is the unit's name.
 	Name string
 	// Properties are the unit's properties.
@@ -38,7 +38,7 @@ type auxUnit struct {
 }
 
 // execCommand is one command of a unit's ExecStart, (sasb).
-type execCommand struct {
+type execCommand struct { // betteralign:ignore
 	// Path is the program's absolute path.
 	Path string
 	// Argv is the command line, the program's name first.
