@@ -9,7 +9,6 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/rs/zerolog"
 
-	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
@@ -53,11 +52,11 @@ type sourcesLineup struct {
 	lineup *lineup
 }
 
-// The accounts manager changes the sources, the session reads where credentials are kept, the
-// admin serves the Sources view, and the lineup counts its cards and takes in its changes.
+// The accounts manager changes the sources, the admin serves the Sources view, and the lineup
+// counts its cards and takes in its changes. The session, which reads where credentials are kept,
+// is checked where app hands it in.
 var (
 	_ SourceAccounts     = (*accounts.Manager)(nil)
-	_ BackendReader      = (*session.Session)(nil)
 	_ sourcesview.Admin  = sourcesAdmin{SourceAccounts: nil, BackendReader: nil, MusicLibrary: nil}
 	_ sourcesview.Lineup = sourcesLineup{lineup: nil}
 )

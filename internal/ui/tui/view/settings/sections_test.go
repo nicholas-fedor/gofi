@@ -29,7 +29,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/caption"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
-	welcomedialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/welcome"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/sourcecard"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
@@ -310,7 +309,7 @@ func TestAdvancedLines(t *testing.T) {
 	state := settingsBoardState(t, "settings-advanced-120x36")
 	lines := state.advancedLines()
 
-	assert.Equal(t, []string{mouseCopy, coverArtCopy, welcomedialog.Crumb}, labels(lines))
+	assert.Equal(t, []string{mouseCopy, coverArtCopy, caption.FirstRunLabel}, labels(lines))
 	assert.Equal(t, []string{"Auto", "Kitty", "Sixel", "Blocks"}, lines[5].value.pills)
 	assert.Equal(t, settings.CoverArtKey, lines[5].act.key)
 	assert.Equal(t, []string{"auto", "kitty", "sixel", "blocks"}, lines[5].act.choices)

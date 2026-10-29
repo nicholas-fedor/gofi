@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strconv"
 
+	"github.com/nicholas-fedor/gofi/internal/ui/caption"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
@@ -21,10 +22,6 @@ const (
 	title = "Welcome to gofi"
 	// intro is the line above the steps.
 	intro = "Let’s find your music. You can change this later."
-	// FoldersCopy heads the music folders, here and in the Settings view's Library section.
-	FoldersCopy = "Music folders"
-	// Crumb names the first run in the breadcrumb and in the Settings view's Advanced section.
-	Crumb = "Welcome"
 	// serversStep heads the server buttons.
 	serversStep = "Servers (optional)"
 	// addFolderCopy is the button that adds a folder.
@@ -93,7 +90,7 @@ func (d *Dialog) Draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) 
 		box.Width-dialog.Insets)
 
 	row := box.Row + foldersRow
-	drawStep(cv, box.Col+dialog.Inset, row, 1, FoldersCopy, pal)
+	drawStep(cv, box.Col+dialog.Inset, row, 1, caption.FoldersLabel, pal)
 
 	for i := range d.folders {
 		place := layout.Rect{Col: col, Row: row + 1 + i*folderStride, Width: folderWidth, Height: 1}

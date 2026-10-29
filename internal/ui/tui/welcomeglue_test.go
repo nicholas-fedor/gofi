@@ -12,6 +12,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/ui/caption"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	accountdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/account"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
@@ -31,10 +32,10 @@ func TestWelcomeShows(t *testing.T) {
 	drain(t, rig.model, rig.model.Init())
 
 	frame := plainFrame(rig.model)
-	assert.Contains(t, frame, welcomedialog.Crumb)
+	assert.Contains(t, frame, caption.FirstRunLabel)
 	assert.Contains(t, frame, noSourcesCopy)
 	assert.Contains(t, frame, "8,412 audio files found")
-	assert.Equal(t, []string{welcomedialog.Crumb}, crumbsOf(&rig.model.view))
+	assert.Equal(t, []string{caption.FirstRunLabel}, crumbsOf(&rig.model.view))
 }
 
 // TestWelcomeHidden covers the first run not showing when the options do not ask for it, or

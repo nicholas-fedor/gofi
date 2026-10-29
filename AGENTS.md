@@ -127,7 +127,9 @@ No hardcoded paths. Use `adrg/xdg`: data `$XDG_DATA_HOME/gofi`, config `$XDG_CON
 - Colours come only from the semantic theme tokens. Hard-coded colours are forbidden.
 - A design change starts in Penpot (and its changelog page), then `design/` is re-exported, then code changes.
 - No em-dashes in UI copy, docs or messages.
-- A view imports no other view (depguard). What two views draw alike lives in a widget under `internal/ui/tui/widget` (such as `list`, `grid`, `detail` and `table`), which knows no domain and takes what it shows as values, or in `internal/ui/tui/sourcecard` for how a source shows.
+- Each screen is a package: a view under `internal/ui/tui/view/<screen>` or a dialog under `internal/ui/tui/dialog/<dialog>`. A screen imports no other screen, apart from the shared dialogs `confirm`, `signin` and `status`. Only the TUI root imports the screens. Both rules are depguard rules.
+- What two screens draw alike lives in a widget under `internal/ui/tui/widget` (such as `list`, `grid`, `detail` and `table`), which knows no domain and takes what it shows as values, or in `internal/ui/tui/sourcecard` for how a source shows. Copy that several screens show the same lives in `internal/ui/caption`.
+- The TUI root wires the screens to the services. It imports no source driver, `covers`, `session`, `ipc` or `desktop` package, and no `audio` package (depguard). The exceptions are `audio/ffmpeg`, `audio/output` and `desktop/platform`, which `tui.Options` still carries.
 
 ### 14. Entry Points
 
@@ -187,6 +189,7 @@ The table below is gofi's Go style. Where it differs from the Uber and AdGuard g
 - Packages that resolve real paths, open a session or reach the session bus call `dirstest.RunIsolated` from a `TestMain` in the test file of their main source file. Only packages with a `main.go` have a `main_test.go`.
 - Race tests for anything concurrent, including a rapid skip/seek stress test for playback.
 - TUI golden tests at 80×24, 120×36 and 200×50 compare rendered frames cell for cell with the board exports in `internal/ui/tui/testdata/design/`, which the view and dialog packages' tests read through `internal/ui/tui/designtest`. Full-frame golden tests stay in the TUI root.
+- `internal/ui/tui/designtest` holds one fake per kind of account-backed source, each recording what its kind's dialogs ask of it. Its `Accounts` hands each call to the fake of the source's kind.
 - Benchmarks for hot paths (decode, resample, queue streamer).
 - The e2e build reaches its fakes and the null audio output through `internal/e2eenv`, which only `internal/app` and `internal/ui/cli` read. No other package takes the `e2e` build tag (`task policy-check` enforces it), and a release build ignores the `GOFI_E2E_*` variables.
 - Audio fixtures are generated into `testdata/` (tracked despite the `*.flac`/`*.mp3` ignores).

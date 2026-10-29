@@ -13,8 +13,8 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/ui/caption"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
-	welcomedialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/welcome"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/sourcecard"
 )
 
@@ -29,7 +29,7 @@ func TestLibraryLines(t *testing.T) {
 	lines := state.libraryLines()
 	music := filepath.Join(xdg.Home, "Music")
 
-	assert.Equal(t, []string{welcomedialog.FoldersCopy, "~/Music", designtest.BoardNASFolder, watchCopy, pollCopy, includeCopy}, labels(lines))
+	assert.Equal(t, []string{caption.FoldersLabel, "~/Music", designtest.BoardNASFolder, watchCopy, pollCopy, includeCopy}, labels(lines))
 	assert.Equal(t, ActionMsg{Arg: "", Act: ActionAddFolder}, lines[2].act.press(addFolderButton)())
 	assert.Equal(t, ActionMsg{Arg: "", Act: ActionRescan}, lines[2].act.press(rescanButton)())
 	assert.Nil(t, lines[2].act.press(2))
@@ -49,7 +49,7 @@ func TestLibraryNoFolders(t *testing.T) {
 	lines := state.libraryLines()
 	assert.Equal(t, noFoldersCopy, lines[6].label)
 	assert.Nil(t, lines[6].act)
-	assert.Equal(t, []string{welcomedialog.FoldersCopy, watchCopy, pollCopy, includeCopy}, labels(lines))
+	assert.Equal(t, []string{caption.FoldersLabel, watchCopy, pollCopy, includeCopy}, labels(lines))
 }
 
 // TestFolderStatus covers how a music folder reads: watched, checked every so many minutes,

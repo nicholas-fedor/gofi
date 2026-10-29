@@ -11,9 +11,9 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/ui/caption"
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
-	welcomedialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/welcome"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/sourcecard"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
 )
@@ -119,7 +119,7 @@ func (s *State) folderStatus(folder string) string {
 func (s *State) libraryLines() []paneLine {
 	pane := newPaneRows(sectionNames()[SectionLibrary], "", nil)
 
-	pane.add(welcomedialog.FoldersCopy, musicFoldersHintCopy, buttonsValue(addFolderButtonCopy, rescanCopy),
+	pane.add(caption.FoldersLabel, musicFoldersHintCopy, buttonsValue(addFolderButtonCopy, rescanCopy),
 		pressAct(func(button int) tea.Cmd {
 			switch button {
 			case addFolderButton:

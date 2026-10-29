@@ -15,7 +15,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/caption"
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
-	welcomedialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/welcome"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/sourcecard"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
@@ -127,7 +126,7 @@ func (s *State) advancedLines() []paneLine {
 	pane.add(secretsCopy, secretsHintCopy,
 		textValue("", theme.Text, sourcecard.BackendName(s.values.text(settings.SecretsBackendKey)),
 			theme.TextMuted), nil)
-	pane.add(welcomedialog.Crumb, welcomeHintCopy, buttonsValue(welcomeAgainCopy), pressAct(func(int) tea.Cmd {
+	pane.add(caption.FirstRunLabel, welcomeHintCopy, buttonsValue(welcomeAgainCopy), pressAct(func(int) tea.Cmd {
 		return action(ActionWelcome, "")
 	}))
 	pane.group()

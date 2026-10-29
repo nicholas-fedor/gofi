@@ -23,12 +23,6 @@ type detail struct {
 	note string
 }
 
-// Now playing view labels of the details, from the 120x36 design board.
-const (
-	// FormatLabel names the format detail.
-	FormatLabel = "Format"
-)
-
 // detailsOf returns the details the Now playing view lists for a track: its format when the
 // source reports any of it, the ReplayGain applied to it while ReplayGain is on, its source, and
 // the audio output once it is known. A detail with nothing to say takes no row, so the ones
@@ -46,7 +40,7 @@ func detailsOf(item *playback.Item, gain playback.AppliedGain, source string, de
 	var details []detail
 
 	if encoding := caption.Encoding(item.Format); encoding != "" {
-		details = append(details, detail{label: FormatLabel, value: encoding, note: ""})
+		details = append(details, detail{label: caption.FormatLabel, value: encoding, note: ""})
 	}
 
 	if gain.Source != playback.GainNone {

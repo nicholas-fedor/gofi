@@ -7,7 +7,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/media"
-	welcomedialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/welcome"
+	"github.com/nicholas-fedor/gofi/internal/ui/caption"
 	albumsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/albums"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/nowplaying"
 	searchview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/search"
@@ -110,7 +110,7 @@ func crumbsOf(vw *view) []string {
 func coverCrumbs(vw *view) ([]string, bool) {
 	switch {
 	case vw.welcome != nil:
-		return []string{welcomedialog.Crumb}, true
+		return []string{caption.FirstRunLabel}, true
 	case vw.search.Showing():
 		return []string{searchview.Title}, true
 	case vw.nowPlaying.Open:

@@ -12,7 +12,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio/ffmpeg"
 	"github.com/nicholas-fedor/gofi/internal/audio/output"
 	"github.com/nicholas-fedor/gofi/internal/changes"
-	"github.com/nicholas-fedor/gofi/internal/covers"
 	"github.com/nicholas-fedor/gofi/internal/desktop/platform"
 	"github.com/nicholas-fedor/gofi/internal/dirs"
 	"github.com/nicholas-fedor/gofi/internal/doctor"
@@ -214,13 +213,12 @@ type Options struct {
 	Output output.Device
 }
 
-// The art cache loads the covers, the radio-browser.info client finds the stations, the picks
-// count their plays, the stations library lists them, the themes directory keeps the imported
-// themes, the linker links the scrobbling services, and the managers of each kind of server serve
-// its dialogs. The indexer the Settings view and the first run use is checked where app hands it
-// in.
+// The radio-browser.info client finds the stations, the picks count their plays, the stations
+// library lists them, the themes directory keeps the imported themes, the linker links the
+// scrobbling services, and the managers of each kind of server serve its dialogs. The art cache,
+// the session and the indexer are checked where app hands them in, so the TUI imports none of
+// them.
 var (
-	_ artwork.CoverLoader    = (*covers.Cache)(nil)
 	_ StationDirectory       = (*directory.Client)(nil)
 	_ ClickNoter             = (*stations.Picks)(nil)
 	_ StationLister          = (*stations.Library)(nil)

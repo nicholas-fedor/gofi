@@ -12,4 +12,16 @@ const (
 	SourceLabel = "Source"
 	// OutputLabel names the audio output.
 	OutputLabel = "Output"
+	// FormatLabel names a track's format, which the theme import's preview shows too.
+	FormatLabel = "Format"
+)
+
+// Names the first run, the Settings view and the breadcrumb give the same thing.
+const (
+	// FoldersLabel heads the music folders, in the first run and in the Settings view's Library
+	// section.
+	FoldersLabel = "Music folders"
+	// FirstRunLabel names the first run, in the breadcrumb and in the Settings view's Advanced
+	// section.
+	FirstRunLabel = "Welcome"
 )

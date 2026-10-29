@@ -20,10 +20,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/local/scan"
+	"github.com/nicholas-fedor/gofi/internal/ui/caption"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
-	welcomedialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/welcome"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/toast"
@@ -62,7 +62,7 @@ func TestSettingsWelcomeAgain(t *testing.T) {
 	on, err := settings.Get(t.Context(), cfg, settings.FirstRun)
 	require.NoError(t, err)
 	assert.True(t, on)
-	assert.Equal(t, []string{welcomedialog.Crumb}, crumbsOf(&m.view))
+	assert.Equal(t, []string{caption.FirstRunLabel}, crumbsOf(&m.view))
 }
 
 // TestSettingsRescan covers Rescan now going through the running gofi's scanner, a model

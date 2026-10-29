@@ -404,36 +404,57 @@ linters:
           deny:
             - pkg: github.com/nicholas-fedor/gofi
               desc: the widgets draw the media vocabulary with the TUI toolkit and know no domain, which their callers pass in as values
-        views-apart:
+        screens-apart:
           list-mode: lax
           files:
             - "**/internal/ui/tui/view/*/*.go"
+            - "**/internal/ui/tui/view/*/**/*.go"
+            - "**/internal/ui/tui/dialog/*/*.go"
+            - "**/internal/ui/tui/dialog/*/**/*.go"
             - "!$test"
+            - "!**/mocks/**"
+          allow:
+            - github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/confirm$
+            - github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin$
+            - github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/status$
           deny:
-            - pkg: github.com/nicholas-fedor/gofi/internal/ui/tui/view/albumdetail$
-              desc: a view shares what another view draws through a widget or internal/ui/tui/sourcecard, never by importing it
-            - pkg: github.com/nicholas-fedor/gofi/internal/ui/tui/view/albums$
-              desc: a view shares what another view draws through a widget or internal/ui/tui/sourcecard, never by importing it
-            - pkg: github.com/nicholas-fedor/gofi/internal/ui/tui/view/artists$
-              desc: a view shares what another view draws through a widget or internal/ui/tui/sourcecard, never by importing it
-            - pkg: github.com/nicholas-fedor/gofi/internal/ui/tui/view/nowplaying$
-              desc: a view shares what another view draws through a widget or internal/ui/tui/sourcecard, never by importing it
-            - pkg: github.com/nicholas-fedor/gofi/internal/ui/tui/view/playlists$
-              desc: a view shares what another view draws through a widget or internal/ui/tui/sourcecard, never by importing it
-            - pkg: github.com/nicholas-fedor/gofi/internal/ui/tui/view/queue$
-              desc: a view shares what another view draws through a widget or internal/ui/tui/sourcecard, never by importing it
-            - pkg: github.com/nicholas-fedor/gofi/internal/ui/tui/view/radio$
-              desc: a view shares what another view draws through a widget or internal/ui/tui/sourcecard, never by importing it
-            - pkg: github.com/nicholas-fedor/gofi/internal/ui/tui/view/radiobrowse$
-              desc: a view shares what another view draws through a widget or internal/ui/tui/sourcecard, never by importing it
-            - pkg: github.com/nicholas-fedor/gofi/internal/ui/tui/view/search$
-              desc: a view shares what another view draws through a widget or internal/ui/tui/sourcecard, never by importing it
-            - pkg: github.com/nicholas-fedor/gofi/internal/ui/tui/view/settings$
-              desc: a view shares what another view draws through a widget or internal/ui/tui/sourcecard, never by importing it
-            - pkg: github.com/nicholas-fedor/gofi/internal/ui/tui/view/sources$
-              desc: a view shares what another view draws through a widget or internal/ui/tui/sourcecard, never by importing it
-            - pkg: github.com/nicholas-fedor/gofi/internal/ui/tui/view/tracks$
-              desc: a view shares what another view draws through a widget or internal/ui/tui/sourcecard, never by importing it
+            - pkg: github.com/nicholas-fedor/gofi/internal/ui/tui/view/
+              desc: a screen shares what another draws through a widget, ui/caption or the view contract, never by importing it, and only the TUI root composes the screens
+            - pkg: github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/
+              desc: a screen shares what a dialog draws through dialog/confirm, signin or status, a widget or ui/caption, never by importing the dialog, and only the TUI root opens dialogs
+        screens-in-tui:
+          list-mode: lax
+          files:
+            - "**/internal/**/*.go"
+            - "!**/internal/ui/tui/**"
+            - "!$test"
+            - "!**/mocks/**"
+          deny:
+            - pkg: github.com/nicholas-fedor/gofi/internal/ui/tui/view/
+              desc: only the TUI composes its screens, which the rest of gofi reaches through tui.Options
+            - pkg: github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/
+              desc: only the TUI opens its dialogs, which the rest of gofi reaches through tui.Options
+        # The TUI root composes the screens over the contracts. Its Options still carry the ffmpeg
+        # decoder, the audio output and the desktop platform as their own types until the module
+        # constructors of the composition root replace them.
+        shell-root:
+          list-mode: lax
+          files:
+            - "**/internal/ui/tui/*.go"
+            - "!$test"
+          allow:
+            - github.com/nicholas-fedor/gofi/internal/audio/ffmpeg$
+            - github.com/nicholas-fedor/gofi/internal/audio/output$
+            - github.com/nicholas-fedor/gofi/internal/desktop/platform$
+          deny:
+            - pkg: github.com/nicholas-fedor/gofi/internal/audio
+              desc: the TUI shows what the audio engine plays through the playback state and the options it is given, and runs none of it
+            - pkg: github.com/nicholas-fedor/gofi/internal/covers
+              desc: the TUI loads covers through artwork.CoverLoader, which app fills with the cache
+            - pkg: github.com/nicholas-fedor/gofi/internal/session
+              desc: the TUI reads the session through the narrow interfaces app hands it, never the session itself
+            - pkg: github.com/nicholas-fedor/gofi/internal/desktop
+              desc: the desktop integrations follow playback beside the TUI, which reaches none of them
         themes-data:
           list-mode: lax
           files:
