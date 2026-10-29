@@ -37,7 +37,7 @@ const libraryLimit = 1000
 var hiddenTitles = []string{"Private video", "Deleted video"}
 
 // Playlists returns one page of the playlists of the account. Liked Music and Liked Videos come
-// first, as YouTube Music and cliamp list them. With browser cookies, Watch later and History
+// first, as YouTube Music lists them. With browser cookies, Watch later and History
 // come next. Then come the playlists the user made or saved, in the order YouTube lists them.
 // The first page reads the listing afresh, and the later pages read the same listing. A source
 // with no account lists none.
