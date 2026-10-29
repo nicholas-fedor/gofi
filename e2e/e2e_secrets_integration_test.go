@@ -31,8 +31,8 @@ const (
 	passphrasePrompt = "Secrets passphrase:"
 )
 
-// startFirstRun starts gofi on the first run over the default library, with env set, once
-// setup has run.
+// startFirstRun starts gofi with env set on the first run over the default library, once setup
+// has run.
 //
 // Parameters:
 //   - t: the test.
@@ -63,10 +63,13 @@ func startFirstRun(t *testing.T, env []string, setup func(ctx context.Context, s
 }
 
 // TestFirstRunNoKeyring covers the first run's Plex and Jellyfin buttons with no keyring to keep
-// a token in, as in the sandbox, whose session bus is not there: each opens the No keyring
-// available dialog in place of its sign-in, Skip for now opens nothing, and esc leaves the first
-// run as it was. No sign-in starts, so plex.tv, pointed at an address that answers nothing, and
-// the fake Jellyfin hear nothing.
+// a token in. The sandbox has none, since its session bus is not there. The test covers:
+//   - each button opens the No keyring available dialog in place of its sign-in.
+//   - Skip for now opens nothing.
+//   - esc leaves the first run as it was.
+//
+// No sign-in starts, so neither plex.tv nor the fake Jellyfin hears anything. plex.tv is pointed
+// at an address that answers nothing.
 func TestFirstRunNoKeyring(t *testing.T) {
 	t.Parallel()
 
@@ -99,12 +102,13 @@ func TestFirstRunNoKeyring(t *testing.T) {
 	assert.Empty(t, server.Token(), "no sign-in reached the server")
 }
 
-// TestFirstRunKeepsFile covers adding the first server from the first run with no keyring: the
-// No keyring available dialog keeps credentials in a new encrypted file, whose passphrase gofi
-// asks for twice on the terminal it hands over, then the Add Jellyfin dialog opens and signs in
-// through Quick Connect. The server joins the sources, connected, with its token in the file,
-// which only its owner can read. Neither the passphrase nor the token reaches the screen or the
-// log.
+// TestFirstRunKeepsFile covers adding the first server from the first run with no keyring:
+//   - the No keyring available dialog keeps credentials in a new encrypted file. gofi asks for
+//     the file's passphrase twice on the terminal it hands over.
+//   - then the Add Jellyfin dialog opens and signs in through Quick Connect.
+//   - the server joins the sources connected, with its token in the file. Only the file's owner
+//     can read it.
+//   - neither the passphrase nor the token reaches the screen or the log.
 func TestFirstRunKeepsFile(t *testing.T) {
 	t.Parallel()
 
@@ -151,9 +155,9 @@ func TestFirstRunKeepsFile(t *testing.T) {
 }
 
 // TestFirstRunUnlocksFile covers linking the first server from the first run with credentials
-// already kept in an encrypted file: gofi asks for the file's passphrase on the terminal it
-// hands over, then the Link Plex dialog shows its code, and once the fake plex.tv approves it,
-// the server joins the sources, connected. The passphrase never reaches the screen or the log.
+// already kept in an encrypted file. gofi asks for the file's passphrase on the terminal it hands
+// over. Then the Link Plex dialog shows its code. Once the fake plex.tv approves it, the server
+// joins the sources connected. The passphrase never reaches the screen or the log.
 func TestFirstRunUnlocksFile(t *testing.T) {
 	t.Parallel()
 
@@ -185,8 +189,9 @@ func TestFirstRunUnlocksFile(t *testing.T) {
 }
 
 // TestDatabaseFilesPrivate covers the data directory, the database and its WAL and
-// shared-memory files being readable by the owner only while gofi runs, a database others could
-// read included: gofi takes their permissions away as it starts, and says so once in the log.
+// shared-memory files being readable by the owner only while gofi runs. This holds for a database
+// others could read too. gofi takes their permissions away as it starts and says so once in the
+// log.
 func TestDatabaseFilesPrivate(t *testing.T) {
 	t.Parallel()
 

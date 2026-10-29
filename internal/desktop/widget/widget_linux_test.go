@@ -147,8 +147,8 @@ func (a *fakeApp) made() []string {
 	return slices.Clone(a.calls)
 }
 
-// startRig serves the object, as gofi serve when serving is true, on a private bus with first as
-// its first snapshot, and waits until it owns its name.
+// startRig serves the object on a private bus with first as its first snapshot. When serving is
+// true, it serves as gofi serve. startRig waits until the object owns its name.
 func startRig(t *testing.T, first *playback.State, serving bool) *rig {
 	t.Helper()
 
@@ -342,7 +342,7 @@ func newWidget(t *testing.T, ctrl Controller, buf *bytes.Buffer) *widget {
 }
 
 // TestServeLostBus covers a connection that closes under the object, as when the bus daemon
-// stops: serve returns an error, so that its supervisor connects again.
+// stops. serve returns an error, so that its supervisor connects again.
 func TestServeLostBus(t *testing.T) {
 	t.Parallel()
 

@@ -103,11 +103,11 @@ func (r *Resolver) Effective(mode string) Appearance {
 
 // PickFor returns the pick that paints with a theme, given the appearance chosen with the
 // appearance choice. A variant of a family is picked by the family, so the appearance keeps
-// choosing between its variants: under the chosen appearance when the family paints with the
-// variant under it, or else under the appearance of the variant's slot in the family. Picking
-// the family also keeps a dark variant whose ID is the family's own, such as Tokyo Night, from
-// painting as its light variant. Any other theme is picked by its ID under the chosen
-// appearance.
+// choosing between its variants. The pick is under the chosen appearance when the family paints
+// with the variant under it. Otherwise it is under the appearance of the variant's slot in the
+// family. Picking the family also keeps a dark variant whose ID is the family's own from
+// painting as its light variant. Tokyo Night is such a variant. Any other theme is picked by its
+// ID under the chosen appearance.
 //
 // Parameters:
 //   - chosen: the theme.

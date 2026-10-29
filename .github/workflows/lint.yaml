@@ -63,6 +63,6 @@ jobs:
       - name: Install mockery
         run: go install github.com/vektra/mockery/v3@v3.8.1
 
-      # A mock that no longer matches its interface still compiles, so only regenerating finds it.
+      # A mock that does not match its interface still compiles, so only regenerating finds it.
       - name: Check the mocks
         run: task mocks:check

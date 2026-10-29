@@ -62,8 +62,8 @@ func elapsedAtLeast(from, to time.Duration) func(screen []string) bool {
 	}
 }
 
-// TestSeekRemote covers seeking in a song from a Subsonic server, which streams forward only:
-// shift+right reopens the song 30 seconds on with a byte range of its file, the position jumps
+// TestSeekRemote covers seeking in a song from a Subsonic server, which streams forward only.
+// shift+right reopens the song 30 seconds on with a byte range of its file. The position jumps
 // there, and the song plays on from it.
 func TestSeekRemote(t *testing.T) {
 	t.Parallel()

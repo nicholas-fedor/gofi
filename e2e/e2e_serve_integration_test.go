@@ -14,9 +14,10 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e"
 )
 
-// TestServe covers gofi serve, which runs the player with no terminal: the gofi commands play
-// a folder, list the queue it filled and skip through it, a second gofi serve is refused while
-// the first holds the data directory, and gofi quit ends it cleanly.
+// TestServe covers gofi serve, which runs the player with no terminal:
+//   - the gofi commands play a folder and list the queue it filled. They skip through it too.
+//   - a second gofi serve is refused while the first holds the data directory.
+//   - gofi quit ends it cleanly.
 func TestServe(t *testing.T) {
 	t.Parallel()
 

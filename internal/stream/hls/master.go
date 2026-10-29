@@ -221,7 +221,7 @@ func parseRendition(base *url.URL, value string) (rendition, bool, error) {
 //   - codecs: the variant's codecs.
 //
 // Returns:
-//   - int: [classAudio], [classUnknown] or [classVideo].
+//   - int: classAudio, classUnknown or classVideo.
 func classOf(codecs []string) int {
 	if len(codecs) == 0 {
 		return classUnknown

@@ -23,8 +23,8 @@ import (
 )
 
 // YouTube is a fake of what gofi's YouTube source reaches: a yt-dlp on the sandbox's PATH that
-// answers the runs gofi makes from fixtures, and a media server that serves a WebM file by byte
-// ranges, as YouTube's media hosts do. Nothing reaches YouTube.
+// answers the runs gofi makes from fixtures, and a media server. The server serves a WebM file
+// by byte ranges, as YouTube's media hosts do. Nothing reaches YouTube.
 type YouTube struct {
 	// server serves the media.
 	server *httptest.Server
@@ -53,8 +53,8 @@ const (
 	YouTubePlaylist = "PLe2eFakeRoadTrip0001"
 	// YouTubePlaylistTitle is its title.
 	YouTubePlaylistTitle = "Fake Road Trip"
-	// YouTubeWatchLater is the ID of the signed-in user's Watch later, which the listing of their
-	// playlists names, as YouTube's Playlists page does, and which holds both videos.
+	// YouTubeWatchLater is the ID of the signed-in user's Watch later, which holds both videos.
+	// The listing of their playlists names it, as YouTube's Playlists page does.
 	YouTubeWatchLater = "WL"
 	// youtubeMedia is the fixture the media server serves, from the module root.
 	youtubeMedia = "internal/stream/seek/testdata/dash.webm"
@@ -69,7 +69,8 @@ const (
 	// ytdlpArgvFile is the file in the sandbox's home that the fake yt-dlp writes each run's
 	// arguments to.
 	ytdlpArgvFile = "yt-dlp-argv"
-	// argSeparator ends each argument of a run in ytdlpArgvFile, which holds one run a line.
+	// argSeparator ends each argument of a run in the file of runs' arguments, which holds one
+	// run a line.
 	argSeparator = "\x1f"
 )
 
@@ -88,12 +89,18 @@ const (
 )
 
 // fakeYtdlp is the fake yt-dlp, a POSIX shell script that answers by the arguments it gets. Its
-// verbs are what it prints for a search, for a resolve, for the second video's metadata, for the
-// playlist search, for the listing of the signed-in user's playlists, and for the listings of
-// the playlist and of Watch later, and an empty listing for the lookup of a playlist's
-// thumbnail. It finds a resolve by the start of gofi's media template. Each run first appends
-// its arguments to ytdlpArgvFile in HOME, one line a run with each argument ended by
-// argSeparator, in a single write, so runs at the same time do not mix their lines.
+// verbs are what it prints for:
+//   - a search.
+//   - a resolve.
+//   - the second video's metadata.
+//   - the playlist search.
+//   - the listing of the signed-in user's playlists.
+//   - the listings of the playlist and of Watch later.
+//
+// It prints an empty listing for the lookup of a playlist's thumbnail. It finds a resolve by the
+// start of gofi's media template. Each run first appends its arguments to yt-dlp-argv in HOME,
+// one line a run with each argument ended by the byte 0x1f. It does so in a single write, so runs
+// at the same time do not mix their lines.
 const fakeYtdlp = `#!/bin/sh
 # A fake yt-dlp for gofi's end-to-end tests: it answers the runs gofi makes and reaches nothing.
 args="$*"
@@ -273,10 +280,14 @@ func (y *YouTube) record(header string) {
 	y.ranges = append(y.ranges, header)
 }
 
-// script returns the fake yt-dlp, whose answers are what the real one prints: a flat search, a
-// resolve through gofi's media template, a video's metadata, a flat playlist search, a flat
-// playlist listing, and the flat listing of the signed-in user's playlists, which names the
-// playlist and Watch later, as YouTube's Playlists page does.
+// script returns the fake yt-dlp, whose answers are what the real one prints:
+//   - a flat search.
+//   - a resolve through gofi's media template.
+//   - a video's metadata.
+//   - a flat playlist search.
+//   - a flat playlist listing.
+//   - the flat listing of the signed-in user's playlists. It names the playlist and Watch later,
+//     as YouTube's Playlists page does.
 //
 // Returns:
 //   - string: the script.
@@ -297,7 +308,7 @@ func (y *YouTube) script() (string, error) {
 		},
 	}
 
-	// The media URL expires as YouTube's do, hours on, so gofi keeps it for the opens after.
+	// The media URL expires hours on as YouTube's do. So gofi keeps it for the opens after.
 	expires := strconv.FormatInt(time.Now().Add(youtubeURLLife).Unix(), 10)
 
 	resolve := map[string]any{
@@ -355,9 +366,9 @@ func (y *YouTube) serve(resp http.ResponseWriter, req *http.Request) {
 	http.ServeContent(resp, req, "", time.Time{}, bytes.NewReader(y.data))
 }
 
-// playlistAnswers returns the fake's flat listings of playlists: the playlist search, which
-// finds the playlist, and the signed-in user's playlists, which name the playlist and Watch
-// later, as YouTube's Playlists page does.
+// playlistAnswers returns the fake's flat listings of playlists. The playlist search finds the
+// playlist. The signed-in user's playlists name the playlist and Watch later, as YouTube's
+// Playlists page does.
 //
 // Returns:
 //   - search: the playlist search.

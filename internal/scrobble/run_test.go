@@ -52,9 +52,9 @@ func TestRunSubscribeFails(t *testing.T) {
 	require.ErrorIs(t, err, errSubscribe)
 }
 
-// TestRun covers a play from start to end through the scrobbler: both services hear of it as
-// playing now, it counts after 30 s of a 40 s track, and both record it at the time it
-// started. Closing the subscription stops the scrobbler.
+// TestRun covers a play from start to end through the scrobbler. Both services hear of it as
+// playing now. It counts after 30 s of a 40 s track, and both record it at the time it started.
+// Closing the subscription stops the scrobbler.
 func TestRun(t *testing.T) {
 	t.Parallel()
 

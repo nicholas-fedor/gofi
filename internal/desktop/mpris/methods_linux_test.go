@@ -51,8 +51,9 @@ func TestTransportMethods(t *testing.T) {
 	}
 }
 
-// TestCommandFailures covers what clients hear of a failed command: nothing when there was
-// nothing to act on, and a generic failure, never the controller's own message, otherwise.
+// TestCommandFailures covers what clients hear of a failed command. They hear nothing when there
+// was nothing to act on. Otherwise they hear a generic failure, never the controller's own
+// message.
 func TestCommandFailures(t *testing.T) {
 	t.Parallel()
 
@@ -70,8 +71,8 @@ func TestCommandFailures(t *testing.T) {
 	assert.NotContains(t, dbusErr.Error(), "secret")
 }
 
-// TestRootMethods covers Raise and Quit, which do nothing because gofi can do neither, and
-// OpenUri, which gofi does not offer.
+// TestRootMethods covers Raise and Quit for a gofi that runs its own TUI. They do nothing,
+// because that gofi can do neither. It also covers OpenUri, which gofi does not offer.
 func TestRootMethods(t *testing.T) {
 	t.Parallel()
 
@@ -85,8 +86,10 @@ func TestRootMethods(t *testing.T) {
 	assert.Equal(t, errNotSupported, dbusErr.Name)
 }
 
-// TestRootMethodsApp covers the root methods of gofi serve's player: Raise opens the TUI, and
-// tells the client when that failed, Quit stops gofi serve, and both are offered.
+// TestRootMethodsApp covers the root methods of gofi serve's player:
+//   - Raise opens the TUI and tells the client when that failed.
+//   - Quit stops gofi serve.
+//   - both are offered.
 func TestRootMethodsApp(t *testing.T) {
 	t.Parallel()
 
@@ -109,8 +112,11 @@ func TestRootMethodsApp(t *testing.T) {
 	assert.Equal(t, true, f.get(t, ifaceRoot, "CanQuit"))
 }
 
-// TestSeek covers relative seeks: forward and back within the entry, clamped at the start,
-// past the end as Next, and nothing for an entry that cannot seek.
+// TestSeek covers relative seeks:
+//   - forward and back within the entry.
+//   - clamped at the start.
+//   - past the end as Next.
+//   - nothing for an entry that cannot seek.
 func TestSeek(t *testing.T) {
 	t.Parallel()
 
@@ -186,8 +192,8 @@ func TestSetPosition(t *testing.T) {
 	}
 }
 
-// TestGetProperties covers reading properties, one at a time and all at once, from the latest
-// snapshot, and the errors for names the object does not have.
+// TestGetProperties covers reading properties from the latest snapshot, one at a time and all
+// at once. It also covers the errors for names the object does not have.
 func TestGetProperties(t *testing.T) {
 	t.Parallel()
 
@@ -218,8 +224,8 @@ func TestGetProperties(t *testing.T) {
 	assert.Equal(t, errUnknownInterface, dbusErr.Name)
 }
 
-// TestSetProperties covers writing properties: each writable one runs its controller command,
-// and the rest are refused with the error the spec names.
+// TestSetProperties covers writing properties. Each writable one runs its controller command.
+// The rest are refused with the error the spec names.
 func TestSetProperties(t *testing.T) {
 	t.Parallel()
 

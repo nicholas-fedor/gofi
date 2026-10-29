@@ -53,8 +53,8 @@ func (b *lockedBuffer) String() string {
 }
 
 // TestCaptureStd covers that the standard logger's lines reach the log while the capture runs,
-// and that stop puts its output and flags back. It changes the standard logger, which is
-// global, so it does not run in parallel.
+// and that stop puts its output and flags back. It changes the global standard logger, so it
+// does not run in parallel.
 func TestCaptureStd(t *testing.T) {
 	out, flags := log.Writer(), log.Flags()
 
@@ -77,8 +77,7 @@ func TestCaptureStd(t *testing.T) {
 }
 
 // TestQuietStd covers the standard logger in a command: silent below the debug level, and on
-// stderr at it. It changes the standard logger, which is global, so it does not run in
-// parallel.
+// stderr at it. It changes the global standard logger, so it does not run in parallel.
 func TestQuietStd(t *testing.T) {
 	out := log.Writer()
 	t.Cleanup(func() { log.SetOutput(out) })
@@ -121,7 +120,7 @@ func TestStdWriterNeverBlocks(t *testing.T) {
 	assert.Len(t, writer.lines, 1)
 }
 
-// TestWriteStd covers that each distinct line is written once, up to the limit, and that the
+// TestWriteStd covers that each distinct line is written once up to the limit, and that the
 // loop ends with its context.
 func TestWriteStd(t *testing.T) {
 	t.Parallel()

@@ -34,7 +34,8 @@ const (
 )
 
 // openSection opens the Settings view and goes from its Appearance section to another through
-// the section list, by the steps up or down the list takes, then opens the section's controls.
+// the section list. The keys are the steps up or down the list. Then it opens the section's
+// controls.
 func openSection(t *testing.T, tui *e2e.TUI, crumb string, keys ...string) {
 	t.Helper()
 
@@ -57,9 +58,10 @@ func settingIs(t *testing.T, sb *e2e.Sandbox, key, want string) {
 	}, screenTimeout, settingPoll, "%s reads %s", key, want)
 }
 
-// startSecrets starts gofi with the default library and an encrypted secrets file that nothing
-// unlocks at start, since nothing is linked yet, reaching the fakes the environment names. The
-// sandbox outlives gofi, for its files to be read after it quits, and goes when the test ends.
+// startSecrets starts gofi with the default library and an encrypted secrets file. Nothing
+// unlocks the file at start, since nothing is linked yet. gofi reaches the fakes the environment
+// names. The sandbox outlives gofi so its files can be read after it quits. It goes when the test
+// ends.
 func startSecrets(t *testing.T, env ...string) *e2e.TUI {
 	t.Helper()
 
@@ -80,8 +82,8 @@ func startSecrets(t *testing.T, env ...string) *e2e.TUI {
 	return tui
 }
 
-// noLeaks quits gofi, then checks that no credential reached the screen, the log or any file of
-// the sandbox, the database and the caches among them.
+// noLeaks quits gofi. Then it checks that no credential reached the screen, the log or any file
+// of the sandbox, the database and the caches among them.
 func noLeaks(t *testing.T, tui *e2e.TUI, credentials ...string) {
 	t.Helper()
 
@@ -98,9 +100,11 @@ func noLeaks(t *testing.T, tui *e2e.TUI, credentials ...string) {
 	assert.Empty(t, leaks, "no credential reaches a file of the sandbox")
 }
 
-// TestSettingsReplayGain covers the Playback section through the real binary: esc in the
-// Appearance section goes back to the section list, up twice shows Playback, enter opens its
-// controls, and right on ReplayGain chooses Track and then Album, which gofi config get reads.
+// TestSettingsReplayGain covers the Playback section through the real binary:
+//   - esc in the Appearance section goes back to the section list.
+//   - up twice shows Playback.
+//   - enter opens its controls.
+//   - right on ReplayGain chooses Track and then Album, which gofi config get reads.
 func TestSettingsReplayGain(t *testing.T) {
 	t.Parallel()
 
@@ -118,16 +122,16 @@ func TestSettingsReplayGain(t *testing.T) {
 	settingIs(t, tui.Sandbox(), "audio.replaygain", "track")
 }
 
-// TestSettingsMusicFolders covers the Library section through the real binary: Add folder…
-// opens its dialog, which adds a folder to the music folders, and Remove on that folder asks the
-// confirm dialog, whose n keeps it and y removes it.
+// TestSettingsMusicFolders covers the Library section through the real binary:
+//   - Add folder… opens its dialog, which adds a folder to the music folders.
+//   - Remove on that folder asks the confirm dialog, whose n keeps it and y removes it.
 func TestSettingsMusicFolders(t *testing.T) {
 	t.Parallel()
 
 	tui := startFull(t, "", nil)
 	sb := tui.Sandbox()
 
-	// The folder is typed under ~, which the dialog expands, and the section shows it so.
+	// The folder is typed under ~, which the dialog expands. The section shows it so.
 	more, shown := filepath.Join(sb.Home, "more"), "~/more"
 	require.NoError(t, os.MkdirAll(more, 0o700))
 
@@ -165,10 +169,14 @@ func TestSettingsMusicFolders(t *testing.T) {
 }
 
 // TestSettingsLinkListenBrainz covers linking ListenBrainz from the Scrobbling section through
-// the real binary: Link… asks for the secrets file's passphrase on the terminal gofi hands
-// over, the Link ListenBrainz dialog takes the token masked, the fake checks it, and the
-// section shows the service linked as the token's account. Once gofi quits, neither the token
-// nor the passphrase is found on the screen, in the log or in any other file of the sandbox.
+// the real binary:
+//   - Link… asks for the secrets file's passphrase on the terminal gofi hands over.
+//   - the Link ListenBrainz dialog takes the token masked.
+//   - the fake checks the token.
+//   - the section shows the service linked as the token's account.
+//
+// Once gofi quits, neither the token nor the passphrase is found on the screen, in the log or in
+// any other file of the sandbox.
 func TestSettingsLinkListenBrainz(t *testing.T) {
 	t.Parallel()
 
@@ -200,11 +208,14 @@ func TestSettingsLinkListenBrainz(t *testing.T) {
 }
 
 // TestSettingsLinkLastfm covers linking Last.fm from the Scrobbling section through the real
-// binary: the Link Last.fm dialog takes the API key and the shared secret masked, Continue shows
-// the page where the user allows gofi while it waits, and once the fake allows the token the
-// dialog shows the account linked, Done closes it, and the section shows Last.fm linked. Once
-// gofi quits, none of the API account, the session key, the page and the passphrase is found on
-// the screen, in the log or in any file of the sandbox.
+// binary:
+//   - the Link Last.fm dialog takes the API key and the shared secret masked.
+//   - Continue shows the page where the user allows gofi while it waits.
+//   - once the fake allows the token, the dialog shows the account linked.
+//   - Done closes the dialog, and the section shows Last.fm linked.
+//
+// Once gofi quits, none of the API account, the session key, the page and the passphrase is found
+// on the screen, in the log or in any file of the sandbox.
 func TestSettingsLinkLastfm(t *testing.T) {
 	t.Parallel()
 

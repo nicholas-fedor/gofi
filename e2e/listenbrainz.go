@@ -23,10 +23,10 @@ func ListenBrainzEnv(url string) string {
 	return e2eenv.ListenBrainzEnv + "=" + url
 }
 
-// LinkListenBrainz links ListenBrainz in the sandbox with token, through gofi scrobble
-// listenbrainz login, which checks the token with the fake that [ListenBrainzEnv] names. It
-// keeps the token in an encrypted secrets file locked with passphrase, which it creates with
-// gofi auth init when the sandbox has none. Start gofi with the same [Options.Passphrase].
+// LinkListenBrainz links ListenBrainz in the sandbox with token through gofi scrobble
+// listenbrainz login. The command checks the token with the fake that [ListenBrainzEnv] names.
+// It keeps the token in an encrypted secrets file locked with passphrase. It creates the file
+// with gofi auth init when the sandbox has none. Start gofi with the same [Options.Passphrase].
 //
 // Parameters:
 //   - ctx: bounds the commands.

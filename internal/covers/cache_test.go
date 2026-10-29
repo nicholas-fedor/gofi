@@ -44,8 +44,8 @@ func TestNew(t *testing.T) {
 	assert.Equal(t, time.Second, cache.timeout)
 }
 
-// TestDecodeWaitsForSlot covers a decode waiting while every slot is taken, giving up when its
-// context ends, and decoding once a slot frees.
+// TestDecodeWaitsForSlot covers a decode waiting while every slot is taken. It gives up when its
+// context ends and decodes once a slot frees.
 func TestDecodeWaitsForSlot(t *testing.T) {
 	t.Parallel()
 
@@ -71,9 +71,9 @@ func TestDecodeWaitsForSlot(t *testing.T) {
 	assert.Len(t, cache.decodes, maxDecodes-1, "the decode gives its slot back")
 }
 
-// TestLoadKeepsCover covers fetching covers once and answering from the disk afterwards: a
-// PNG wider than the cache keeps is scaled down to 600 pixels wide, and a JPEG and a WebP
-// smaller than that keep their size, whatever media type the source gave.
+// TestLoadKeepsCover covers fetching covers once and answering from the disk afterwards. A PNG
+// wider than the cache keeps is scaled down to 600 pixels wide. A JPEG and a WebP smaller than
+// that keep their size, whatever media type the source gave.
 func TestLoadKeepsCover(t *testing.T) {
 	t.Parallel()
 
@@ -109,8 +109,8 @@ func TestLoadKeepsCover(t *testing.T) {
 	}
 }
 
-// TestLoadRemembersNoArt covers an album without a cover: the source is asked once, the answer
-// is kept for the TTL, and the source is asked again once it passes.
+// TestLoadRemembersNoArt covers an album without a cover. The source is asked once and the
+// answer is kept for the TTL. Once the TTL passes, the source is asked again.
 func TestLoadRemembersNoArt(t *testing.T) {
 	t.Parallel()
 
@@ -136,7 +136,7 @@ func TestLoadRemembersNoArt(t *testing.T) {
 	})
 }
 
-// TestLoadBadImage covers a cover that does not decode, which is remembered as no cover art,
+// TestLoadBadImage covers a cover that does not decode. It is remembered as no cover art,
 // because fetching it again gives the same bytes.
 func TestLoadBadImage(t *testing.T) {
 	t.Parallel()
@@ -171,7 +171,7 @@ func TestLoadFailureNotRemembered(t *testing.T) {
 	assert.False(t, exists(filepath.Join(dir, fileName(testKey, "al-4")+missExt)))
 }
 
-// TestLoadShared covers callers asking for the same cover at once: one fetch serves them all,
+// TestLoadShared covers callers asking for the same cover at once. One fetch serves them all,
 // and each gets the same image.
 func TestLoadShared(t *testing.T) {
 	t.Parallel()
@@ -205,7 +205,7 @@ func TestLoadShared(t *testing.T) {
 	})
 }
 
-// TestLoadCallerLeaves covers a caller that gives up while another waits: it gets its
+// TestLoadCallerLeaves covers a caller that gives up while another waits. It gets its
 // context's end, and the fetch carries on for the other.
 func TestLoadCallerLeaves(t *testing.T) {
 	t.Parallel()
@@ -238,8 +238,8 @@ func TestLoadCallerLeaves(t *testing.T) {
 	})
 }
 
-// TestLoadLastCallerLeaves covers the last caller giving up: the fetch ends, nothing is
-// remembered, and the next load starts a new fetch.
+// TestLoadLastCallerLeaves covers the last caller giving up. The fetch ends and nothing is
+// remembered. The next load starts a new fetch.
 func TestLoadLastCallerLeaves(t *testing.T) {
 	t.Parallel()
 
@@ -269,7 +269,7 @@ func TestLoadLastCallerLeaves(t *testing.T) {
 	})
 }
 
-// TestLoadTimeout covers a source that does not answer within the timeout: the load fails with
+// TestLoadTimeout covers a source that does not answer within the timeout. The load fails with
 // the deadline, and nothing is remembered.
 func TestLoadTimeout(t *testing.T) {
 	t.Parallel()
@@ -286,7 +286,7 @@ func TestLoadTimeout(t *testing.T) {
 	})
 }
 
-// TestLoadPanic covers a source that panics: the load fails, and the program carries on.
+// TestLoadPanic covers a source that panics. The load fails, and the program carries on.
 func TestLoadPanic(t *testing.T) {
 	t.Parallel()
 
@@ -297,7 +297,7 @@ func TestLoadPanic(t *testing.T) {
 	assert.Contains(t, err.Error(), "the source broke")
 }
 
-// TestLoadCorruptCachedFile covers a kept cover that does not decode: it is fetched again and
+// TestLoadCorruptCachedFile covers a kept cover that does not decode. It is fetched again and
 // replaced.
 func TestLoadCorruptCachedFile(t *testing.T) {
 	t.Parallel()
@@ -322,8 +322,8 @@ func TestLoadCorruptCachedFile(t *testing.T) {
 	require.NoError(t, err, "the cover was replaced")
 }
 
-// TestLoadStoreFailure covers a cache directory that cannot be written: the cover is still
-// returned, and fetched again next time.
+// TestLoadStoreFailure covers a cache directory that cannot be written. The cover is still
+// returned, and it is fetched again next time.
 func TestLoadStoreFailure(t *testing.T) {
 	t.Parallel()
 

@@ -18,8 +18,8 @@ import (
 const dirMode = 0o750
 
 // generate writes the reference's index and one page per available command of the tree into
-// out, each command's page in a directory of its own below its parent's, then removes the pages
-// of commands the tree no longer has.
+// out. Each command's page goes in a directory of its own below its parent's. Then it removes the
+// pages of commands the tree does not have.
 //
 // Parameters:
 //   - root: the root of the command tree.
@@ -68,8 +68,8 @@ func generate(root *cobra.Command, out string) error {
 }
 
 // prune removes the pages in out that the last run did not write, so a removed or renamed
-// command leaves no page behind, and then the directories that held only such a page. Only the
-// page file of each directory is removed, so every other file stays, with its directory.
+// command leaves no page behind. Then it removes the directories that held only such a page. Only
+// the page file of each directory is removed. Every other file stays with its directory.
 //
 // Parameters:
 //   - out: the output directory.
@@ -120,7 +120,7 @@ func prune(out string, written map[string]bool) error {
 //   - dir: the directory.
 //
 // Returns:
-//   - error: the failure to remove the page, list the directory, or remove it.
+//   - error: the failure to remove the page or the directory, or to list the directory.
 func removeStale(dir string) error {
 	err := os.Remove(filepath.Join(dir, indexFile))
 	if err != nil && !errors.Is(err, fs.ErrNotExist) {

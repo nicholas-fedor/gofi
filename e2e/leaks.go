@@ -16,14 +16,14 @@ import (
 	"strings"
 )
 
-// minCredential is the shortest credential the scan tells apart from other text. A shorter one,
-// such as "e2e", occurs in a sandbox's paths and in the fakes' own answers, which gofi keeps.
+// minCredential is the shortest credential the scan tells apart from other text. A shorter one
+// such as "e2e" occurs in a sandbox's paths and in the fakes' own answers, which gofi keeps.
 const minCredential = 10
 
 // fakeCredentials are the credentials the fakes of this package and of package plextest accept
 // or hand out, and the prefixes of the tokens they number. gofi keeps them only in the encrypted
-// secrets file, so none may reach any other file of a sandbox, the log and the database among
-// them, in plaintext.
+// secrets file. So none may reach any other file of a sandbox in plaintext, the log and the
+// database among them.
 var fakeCredentials = []string{
 	subsonicPassword, jellyfinPassword, jellyfinSecret, jellyfinToken,
 	LastfmKey, LastfmSecret, LastfmSession,
@@ -35,13 +35,13 @@ var (
 	// ErrLeak is returned by [Term.Close] when a credential reached a file in the sandbox.
 	ErrLeak = errors.New("a credential reached a file in the sandbox")
 	// ErrAmbiguousCredential is returned by [Sandbox.Leaks] for a credential the scan cannot tell
-	// apart from text that is no credential: one shorter than minCredential, or one the
+	// apart from text that is no credential. That is one shorter than 10 bytes, or one the
 	// sandbox's own path holds, which gofi writes into its database and log.
 	ErrAmbiguousCredential = errors.New("a credential the leak scan looks for is not unique")
 )
 
-// Leaks lists the files in the sandbox, its log, database and caches among them, that hold one
-// of values in plaintext. A value that could match text that is no credential is refused before
+// Leaks lists the files in the sandbox that hold one of values in plaintext. Its log, database
+// and caches are among those files. A value that could match text that is no credential is refused before
 // the scan, so a match always means a leak.
 //
 // Parameters:
@@ -91,7 +91,7 @@ func (sb *Sandbox) Leaks(values ...string) ([]string, error) {
 	return found, nil
 }
 
-// checkLeaks looks for every credential of the fakes, and for extra, in the sandbox's files.
+// checkLeaks looks in the sandbox's files for every credential of the fakes and for extra.
 //
 // Parameters:
 //   - extra: more credentials, such as the secrets file's passphrase.
@@ -112,7 +112,7 @@ func (sb *Sandbox) checkLeaks(extra ...string) error {
 }
 
 // checkUnique refuses a credential the leak scan cannot tell apart from text that is no
-// credential: one shorter than minCredential, or one the sandbox's path holds.
+// credential: one shorter than 10 bytes, or one the sandbox's path holds.
 //
 // Parameters:
 //   - values: the credentials. Empty ones are skipped.

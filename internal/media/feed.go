@@ -7,8 +7,8 @@ import "sync"
 
 // LiveFeed carries what a live stream says about itself and what it has on air, from the readers
 // of its connections to the player. A stream keeps one feed across its redials. SetTitle never
-// blocks, so a reader calls it from its read-ahead goroutine, and the player takes the latest
-// title when it looks.
+// blocks, so a reader calls it from its read-ahead goroutine. The player takes the latest title
+// when it looks.
 type LiveFeed struct {
 	// title is the latest title on air.
 	title string

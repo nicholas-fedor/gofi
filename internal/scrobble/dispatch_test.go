@@ -98,8 +98,8 @@ func startDispatcher(t *testing.T, r *rig) *mailbox {
 	return box
 }
 
-// TestRetryBackoff covers a service that fails for a while: the play waits a minute after the
-// first failure, then two, then four, going out at none of those times early, and leaves the
+// TestRetryBackoff covers a service that fails for a while. The play waits a minute after the
+// first failure, then two, then four. It goes out early at none of those times. It leaves the
 // queue once it goes out.
 func TestRetryBackoff(t *testing.T) {
 	t.Parallel()
@@ -173,9 +173,10 @@ func TestExpiry(t *testing.T) {
 	assert.Contains(t, r.log.String(), "dropped scrobbles older than 14 days")
 }
 
-// TestRefused covers plays a service refuses: Last.fm's ignored plays are dropped for their
-// track or time and wait for the daily limit, and ListenBrainz's refused listens are dropped,
-// each logged.
+// TestRefused covers plays a service refuses, each logged:
+//   - Last.fm's ignored plays are dropped for their track or time.
+//   - Last.fm's ignored plays wait for the daily limit.
+//   - ListenBrainz's refused listens are dropped.
 func TestRefused(t *testing.T) {
 	t.Parallel()
 
@@ -194,7 +195,7 @@ func TestRefused(t *testing.T) {
 	assert.Equal(t, 2, strings.Count(r.log.String(), "dropped scrobbles the service refused"))
 }
 
-// TestSettingsOff covers turning a service off: plays that count are not queued for it, those
+// TestSettingsOff covers turning a service off. Plays that count are not queued for it. Those
 // queued before wait while it is off, and they go once it is on again. Nothing plays now on it.
 func TestSettingsOff(t *testing.T) {
 	t.Parallel()
@@ -224,8 +225,8 @@ func TestSettingsOff(t *testing.T) {
 	assert.Zero(t, r.queued(t, ListenBrainz))
 }
 
-// TestNotLinked covers services that are not linked, or whose credentials went missing: no
-// play is queued for one that is not linked, and plays wait quietly for missing credentials.
+// TestNotLinked covers services that are not linked, or whose credentials went missing. No play
+// is queued for one that is not linked. Plays wait quietly for missing credentials.
 func TestNotLinked(t *testing.T) {
 	t.Parallel()
 
@@ -243,8 +244,10 @@ func TestNotLinked(t *testing.T) {
 	assert.NotContains(t, r.log.String(), "scrobbling failed", "a missing link is quiet")
 }
 
-// TestNowPlaying covers the start of a play, which each linked service hears of, a live
-// stream's title only on ListenBrainz, and the end of a play, which they do not hear of.
+// TestNowPlaying covers what the services hear as playing now:
+//   - the start of a play, which each linked service hears of.
+//   - a live stream's title, which only ListenBrainz hears of.
+//   - the end of a play, which they do not hear of.
 func TestNowPlaying(t *testing.T) {
 	t.Parallel()
 
@@ -270,7 +273,7 @@ func TestNowPlaying(t *testing.T) {
 	}}, fm.Playing(), "Last.fm never hears of radio")
 }
 
-// TestSecretsUnavailable covers a secrets store that cannot be opened: the plays wait, and the
+// TestSecretsUnavailable covers a secrets store that cannot be opened. The plays wait, and the
 // failure is logged once.
 func TestSecretsUnavailable(t *testing.T) {
 	t.Parallel()
@@ -326,10 +329,10 @@ func TestFinish(t *testing.T) {
 	assert.Empty(t, lb.Submissions(), "nothing goes out once stopped")
 }
 
-// TestOffServiceWaits covers plays queued for a service that is off: they stay queued, and the
-// dispatcher looks at them again only after the first retry's wait rather than over and over.
-// It runs in real time, because a dispatcher that kept looking would never let the clock of a
-// synctest bubble move, and the test would hang instead of failing.
+// TestOffServiceWaits covers plays queued for a service that is off. They stay queued. The
+// dispatcher looks at them again only after the first retry's wait of a minute, rather than over
+// and over. The test runs in real time, because a dispatcher that kept looking would never let the
+// clock of a synctest bubble move. The test would then hang instead of failing.
 func TestOffServiceWaits(t *testing.T) {
 	t.Parallel()
 

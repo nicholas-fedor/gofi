@@ -12,9 +12,9 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestSaveLoadDir covers keeping a theme in a new directory only the user can read, reading it
-// back by its file name, keeping it twice refused, and a directory that is not there holding
-// no theme.
+// TestSaveLoadDir covers keeping a theme in a new directory only the user can read and reading
+// it back by its file name. A second keep is refused, and a directory that is not there holds no
+// theme.
 func TestSaveLoadDir(t *testing.T) {
 	t.Parallel()
 
@@ -50,8 +50,8 @@ func TestSaveLoadDir(t *testing.T) {
 }
 
 // TestLoadDirSkips covers a kept file that does not parse and one whose ID a built-in theme or
-// a family has being left out, with their failures, while the others load, and files of other
-// kinds and folders skipped.
+// a family has. Both are left out with their failures while the others load. Files of other
+// kinds and folders are skipped.
 func TestLoadDirSkips(t *testing.T) {
 	t.Parallel()
 
@@ -100,9 +100,9 @@ func TestReadImport(t *testing.T) {
 	require.ErrorIs(t, err, ErrUnknownFormat)
 }
 
-// TestReplaceDir covers keeping a theme in a new directory, writing it again over its own file
-// with new colors in a file only the user can read and no temporary file left behind, and a
-// directory that cannot be made failing.
+// TestReplaceDir covers keeping a theme in a new directory and writing it again over its own
+// file with new colors. The file is one only the user can read, and no temporary file is left
+// behind. A directory that cannot be made fails.
 func TestReplaceDir(t *testing.T) {
 	t.Parallel()
 
@@ -140,8 +140,8 @@ func TestReplaceDir(t *testing.T) {
 }
 
 // TestLoadAll covers the themes to choose from: the built-in set first, then the ones the themes
-// directory keeps, a file that is no theme left out with its failure returned, and a directory
-// that is not there holding none.
+// directory keeps. A file that is no theme is left out with its failure returned. A directory
+// that is not there holds none.
 func TestLoadAll(t *testing.T) {
 	t.Parallel()
 

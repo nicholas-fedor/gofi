@@ -11,9 +11,9 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-// TestCleanText covers text losing control characters, such as a terminal escape, and byte
-// order marks, joining its runs of spaces, reading a value that is not UTF-8 as Latin-1, and
-// being cut between runes to the limit.
+// TestCleanText covers text losing byte order marks and control characters such as a terminal
+// escape. Its runs of spaces join. A value that is not UTF-8 is read as Latin-1. The text is cut
+// between runes to the limit.
 func TestCleanText(t *testing.T) {
 	t.Parallel()
 
@@ -39,9 +39,10 @@ func TestCleanText(t *testing.T) {
 	assert.Equal(t, "éé", CleanText(strings.Repeat("é", 10), 5))
 }
 
-// TestPrintable covers text from a tag made safe to show: an OSC 52 clipboard write, a C1
-// control, DEL and a bidirectional override lose their power, a byte that is not UTF-8 becomes
-// U+FFFD, and the control characters the caller keeps stay.
+// TestPrintable covers text from a tag made safe to show:
+//   - an OSC 52 clipboard write, a C1 control, DEL and a bidirectional override lose their power.
+//   - a byte that is not UTF-8 becomes U+FFFD.
+//   - the control characters the caller keeps stay.
 func TestPrintable(t *testing.T) {
 	t.Parallel()
 

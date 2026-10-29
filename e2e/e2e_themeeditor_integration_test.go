@@ -25,8 +25,8 @@ const (
 )
 
 // openThemeEditor opens Settings, then the theme editor with n on the theme under the cursor,
-// gofi Dark, moves the cursor down to the accent, and types editorAccent over its color in the
-// hex field.
+// gofi Dark. It moves the cursor down to the accent and types #7BD88F over its color in the hex
+// field.
 //
 // Parameters:
 //   - t: the test.
@@ -50,11 +50,13 @@ func openThemeEditor(t *testing.T, tui *e2e.TUI) {
 	tui.WaitFor(t, "accent           "+editorAccent+"▏", screenTimeout)
 }
 
-// TestThemeEditorSaves covers making a theme in the TUI: n in Settings opens the theme editor on
-// a copy of gofi Dark, the accent typed into the hex field paints at once, as the editor's title
-// in the accent shows, ctrl+s saves the
-// theme as gofi TOML in the themes directory with the new accent, a toast names the file, and
-// the Settings view lists the copy in use.
+// TestThemeEditorSaves covers making a theme in the TUI:
+//   - n in Settings opens the theme editor on a copy of gofi Dark.
+//   - the accent typed into the hex field paints at once, as the editor's title in the accent
+//     shows.
+//   - ctrl+s saves the theme as gofi TOML in the themes directory with the new accent.
+//   - a toast names the file.
+//   - the Settings view lists the copy in use.
 func TestThemeEditorSaves(t *testing.T) {
 	t.Parallel()
 
@@ -84,9 +86,10 @@ func TestThemeEditorSaves(t *testing.T) {
 	assert.Contains(t, string(data), `bg = "#0E1416"`, "the other colors are gofi Dark's")
 }
 
-// TestThemeEditorDiscards covers esc in the theme editor after a change asking first with
-// Discard changes, which names the colors changed, n going back to the editor with the edit, and
-// Discard closing it without saving anything.
+// TestThemeEditorDiscards covers esc in the theme editor after a change:
+//   - esc asks first with Discard changes, which names the colors changed.
+//   - n goes back to the editor with the edit.
+//   - Discard closes the editor without saving anything.
 func TestThemeEditorDiscards(t *testing.T) {
 	t.Parallel()
 

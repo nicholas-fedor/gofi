@@ -10,37 +10,37 @@ import (
 )
 
 // AlbumSort is an order of an album listing, which [AlbumQuery.Sort] selects. Each source
-// lists the orders it supports, and its album listing refuses the others
-// with [ErrUnsupportedSort]. Where gofi sorts albums itself, as the local catalog and an artist's
-// album listing that a server sends whole do, every tie is broken the same way on every page,
-// so pages never repeat or skip an album. Where a server sorts them, ties fall to the server's
-// own tiebreak, and to the album name where gofi asks the server for one. [SortRandom] pages as
-// it describes.
+// lists the orders it supports, and its album listing refuses the others with
+// [ErrUnsupportedSort]. Gofi sorts albums itself for the local catalog and for an artist's album
+// listing that a server sends whole. There every tie is broken the same way on every page, so
+// pages never repeat or skip an album. Where a server sorts them, ties fall to the server's own
+// tiebreak. They fall to the album name where gofi asks the server for one. [SortRandom] pages
+// as it describes.
 type AlbumSort int
 
 // The album orders.
 const (
 	// SortAdded lists the most recently added albums first. It is the zero value, so a query
-	// that names no order gets it, and every source supports it.
+	// that names no order gets it. Every source supports it.
 	SortAdded AlbumSort = iota
 	// SortName lists albums by title, A to Z.
 	SortName
 	// SortArtist lists albums by album artist, A to Z, and each artist's albums by title.
 	SortArtist
-	// SortYear lists albums by release year, oldest first, the order of a discography. Albums of
-	// the same year follow by title where gofi sorts them or asks the server to. Where gofi sorts
-	// albums itself, an album without a year counts as year 0 and comes first. A server places
-	// such albums by its own rules.
+	// SortYear lists albums by release year with the oldest first, the order of a discography.
+	// Albums of the same year follow by title where gofi sorts them or asks the server to. Where
+	// gofi sorts albums itself, an album without a year counts as year 0 and comes first. A server
+	// places such albums by its own rules.
 	SortYear
 	// SortPlays lists the most played albums first, by the play counts the source keeps. A
 	// source without play counts does not support it.
 	SortPlays
 	// SortRandom lists albums in a random order. Servers shuffle again on every request, so the
 	// pages of one listing would repeat some albums and skip others. A random listing therefore
-	// holds one sample: the page at offset 0 holds up to [AlbumQuery.Limit] albums, with
-	// [Page.Total] set to how many it holds, and a page at any later offset is empty, with a
-	// Total of [TotalUnknown]. Asking for the page at offset 0 again, such as after a cache
-	// refresh, draws a new sample.
+	// holds one sample. The page at offset 0 holds up to [AlbumQuery.Limit] albums, with
+	// [Page.Total] set to how many it holds. A page at any later offset is empty, with a Total of
+	// [TotalUnknown]. Asking for the page at offset 0 again draws a new sample, such as after a
+	// cache refresh.
 	SortRandom
 )
 

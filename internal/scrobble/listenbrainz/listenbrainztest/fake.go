@@ -156,8 +156,8 @@ func (f *Fake) URL() string {
 	return f.server.URL
 }
 
-// serve answers one request: 401 without the token in the Authorization header or with it in
-// the URL, validate-token, and submit-listens.
+// serve answers one request. It answers 401 without the token in the Authorization header or
+// with it in the URL. Otherwise it serves validate-token and submit-listens.
 //
 // Parameters:
 //   - resp: the response.

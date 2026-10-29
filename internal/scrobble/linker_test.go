@@ -20,8 +20,8 @@ import (
 )
 
 // testLinker returns the linker of a fresh database whose link flows reach a fake ListenBrainz
-// and a fake Last.fm, with credentials kept in creds, or no secrets store at all when creds is
-// nil.
+// and a fake Last.fm. The credentials go to creds. When creds is nil, the linker has no secrets
+// store at all.
 //
 // Parameters:
 //   - t: the test.
@@ -43,9 +43,10 @@ func testLinker(t *testing.T, creds secrets.Store) (*Linker, *lastfmtest.Fake) {
 	return linker, fm
 }
 
-// TestLinkerListenBrainz covers linking ListenBrainz while gofi runs: a token
-// ListenBrainz refuses stores nothing, the one it takes is stored in the secrets store and
-// names its account in the links, and unlinking removes it again.
+// TestLinkerListenBrainz covers linking ListenBrainz while gofi runs:
+//   - a token ListenBrainz refuses stores nothing.
+//   - the one it takes is stored in the secrets store and names its account in the links.
+//   - unlinking removes it again.
 func TestLinkerListenBrainz(t *testing.T) {
 	t.Parallel()
 
@@ -74,9 +75,10 @@ func TestLinkerListenBrainz(t *testing.T) {
 	assert.False(t, statuses[0].Linked)
 }
 
-// TestLinkerLastfm covers linking Last.fm while gofi runs: the start hands out a
-// sign-in, the wait goes on until the user allows gofi, and the sign-in is stored with the API
-// account and the session key.
+// TestLinkerLastfm covers linking Last.fm while gofi runs:
+//   - the start hands out a sign-in.
+//   - the wait goes on until the user allows gofi.
+//   - the sign-in is stored with the API account and the session key.
 func TestLinkerLastfm(t *testing.T) {
 	t.Parallel()
 
@@ -101,8 +103,10 @@ func TestLinkerLastfm(t *testing.T) {
 	assert.Equal(t, Status{Service: Lastfm, User: fmAccount.User, Queued: 0, Linked: true}, statuses[1])
 }
 
-// TestLinkerFailures covers the link flows without a secrets store, which store
-// nothing, a wait canceled before the user allowed gofi, and a refused API account.
+// TestLinkerFailures covers these failures:
+//   - the link flows without a secrets store, which store nothing.
+//   - a wait canceled before the user allowed gofi.
+//   - a refused API account.
 func TestLinkerFailures(t *testing.T) {
 	t.Parallel()
 

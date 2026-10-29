@@ -26,8 +26,10 @@ func TestMain(m *testing.M) {
 	os.Exit(dirstest.RunIsolated(m))
 }
 
-// TestRun covers notifications on the bus the environment names: the snapshot at startup shows
-// nothing, the next track shows, and Run returns when the subscription closes.
+// TestRun covers notifications on the bus the environment names:
+//   - the snapshot at startup shows nothing.
+//   - the next track shows.
+//   - Run returns when the subscription closes.
 func TestRun(t *testing.T) {
 	address := sessionbustest.Start(t)
 	t.Setenv("DBUS_SESSION_BUS_ADDRESS", address)
@@ -64,8 +66,10 @@ func TestRunWithoutBus(t *testing.T) {
 	require.ErrorIs(t, err, followers.ErrUnavailable)
 }
 
-// TestProbe covers the doctor's check: a bus with a notification service names it, a bus
-// without one says so, and a session without a bus says that.
+// TestProbe covers the doctor's check:
+//   - a bus with a notification service names it.
+//   - a bus without one says so.
+//   - a session without a bus says that.
 func TestProbe(t *testing.T) {
 	address := sessionbustest.Start(t)
 	t.Setenv("DBUS_SESSION_BUS_ADDRESS", address)

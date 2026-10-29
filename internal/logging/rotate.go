@@ -9,8 +9,8 @@ import (
 	"sync"
 )
 
-// rotatingFile is the log file, which it moves aside once it grows past [maxSize] and starts
-// anew, so a gofi that runs for weeks keeps its log as small as one that starts every day.
+// rotatingFile is the log file. It moves the file aside once it grows past 5 MB and starts
+// anew. This way a gofi that runs for weeks keeps its log as small as one that starts every day.
 type rotatingFile struct {
 	// file is the log file being written.
 	file *os.File
@@ -23,7 +23,7 @@ type rotatingFile struct {
 }
 
 // openRotating opens the log file at path for appending, rotating it first when it is over
-// [maxSize].
+// 5 MB.
 //
 // Parameters:
 //   - path: the log file.
@@ -61,7 +61,7 @@ func (r *rotatingFile) Close() error {
 	return nil
 }
 
-// Write writes one log line, then rotates the file when it has grown past [maxSize]. A failed
+// Write writes one log line, then rotates the file when it has grown past 5 MB. A failed
 // rotation leaves the file as it is, to be tried again on the next line.
 //
 // Parameters:

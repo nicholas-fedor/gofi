@@ -10,8 +10,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 )
 
-// Token is what a service gives for a sign-in or a renewal: the access token, which lives in
-// memory alone, and the refresh token, which the secrets store keeps.
+// Token is what a service gives for a sign-in or a renewal. The access token lives in memory
+// alone. The secrets store keeps the refresh token.
 type Token struct {
 	// Expires is when the access token stops working.
 	Expires time.Time

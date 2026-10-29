@@ -8,8 +8,8 @@ import (
 	"slices"
 )
 
-// CheckAlbumQuery refuses an album page that starts before the first album or holds none, and
-// an order outside [AlbumSorts], so neither costs a request.
+// CheckAlbumQuery refuses an album page that starts before the first album or holds none. It
+// refuses an order outside [AlbumSorts] too. Neither then costs a request.
 //
 // Parameters:
 //   - query: the page.
@@ -61,7 +61,7 @@ func Convert[From, To any](items []From, convert func(*From) To) []To {
 	return converted
 }
 
-// Playable converts the tracks the server can play, in order, and leaves out the rest.
+// Playable converts the tracks the server can play in order, and leaves out the rest.
 //
 // Parameters:
 //   - items: the tracks as the server sent them.

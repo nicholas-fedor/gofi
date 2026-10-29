@@ -18,8 +18,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/dirs/dirstest"
 )
 
-// fakeManager plays the user's systemd manager: it knows gofi's unit file or not, enabled or
-// not, and records what it is asked to do.
+// fakeManager plays the user's systemd manager. It knows gofi's unit file or not, enabled or
+// not. It records what it is asked to do.
 type fakeManager struct {
 	// calls are the calls made of it, such as StartUnit gofi.service replace.
 	calls []string
@@ -197,8 +197,10 @@ func TestStart(t *testing.T) {
 	require.Error(t, start(t.Context(), sessionbustest.Dial(t, sessionbustest.Start(t))))
 }
 
-// TestEnable covers enabling and disabling the unit, each followed by a reload, the enabled
-// state either way, and a bus with no systemd manager.
+// TestEnable covers:
+//   - enabling and disabling the unit, each followed by a reload.
+//   - the enabled state either way.
+//   - a bus with no systemd manager.
 func TestEnable(t *testing.T) {
 	t.Parallel()
 

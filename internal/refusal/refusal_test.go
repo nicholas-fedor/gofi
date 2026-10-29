@@ -12,8 +12,11 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestNew covers a refusal: its message, a match against its sentinel through a wrap, no match
-// against another refusal, and the mark a socket reads it by.
+// TestNew covers a refusal:
+//   - its message.
+//   - a match against its sentinel through a wrap.
+//   - no match against another refusal.
+//   - the mark a socket reads it by.
 func TestNew(t *testing.T) {
 	t.Parallel()
 

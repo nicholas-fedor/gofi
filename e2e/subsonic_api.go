@@ -61,12 +61,15 @@ func (s *Subsonic) album(resp http.ResponseWriter, id string) {
 	writeSubsonic(resp, ok(map[string]any{"album": subsonicAlbumSongs{subsonicAlbum: s.listed(index), Song: songs}}))
 }
 
-// albumList answers getAlbumList2 with one page of a list, in the list's order, and the list's
-// total in the header Navidrome sends it in. The lists follow Navidrome: the newest albums,
-// which is the order the server holds them in, by name or by artist and name ignoring case, by
-// year from fromYear to toYear, the albums played at least once by play count, or a new random
-// order on every call. A list type the server does not know, or a byYear list without both
-// years, gets an error.
+// albumList answers getAlbumList2 with one page of a list in the list's order. The list's total
+// goes in the header Navidrome sends it in. The lists follow Navidrome:
+//   - the newest albums, which is the order the server holds them in.
+//   - by name, or by artist and name, ignoring case.
+//   - by year from fromYear to toYear.
+//   - the albums played at least once, by play count.
+//   - a new random order on every call.
+//
+// A list type the server does not know, or a byYear list without both years, gets an error.
 //
 // Parameters:
 //   - resp: the response.
@@ -131,8 +134,8 @@ func (s *Subsonic) listOrder(query url.Values) ([]int, bool) {
 }
 
 // yearOrder returns the indexes of the albums released from the fromYear to the toYear of a
-// byYear list, oldest first, or newest first when fromYear is the later, and by title within a
-// year.
+// byYear list. They run oldest first, or newest first when fromYear is the later. Within a year
+// they run by title.
 //
 // Parameters:
 //   - order: the indexes of every album.
@@ -191,7 +194,7 @@ func (s *Subsonic) artist(resp http.ResponseWriter, id string) {
 	}}))
 }
 
-// stream answers stream with the song's audio, or the part of it a Range header asks for, as
+// stream answers stream with the song's audio or the part of it a Range header asks for, as
 // Navidrome serves a raw file. Each Range header is recorded.
 //
 // Parameters:

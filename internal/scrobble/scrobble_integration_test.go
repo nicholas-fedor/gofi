@@ -153,10 +153,13 @@ func play(states subscription, queue []playback.Entry, id uint64, d time.Duratio
 }
 
 // TestSecretsNeverLeak covers every credential of a run in which each service fails at least
-// once: ListenBrainz is busy, Last.fm refuses the session, and the music server cannot be
-// reached by a URL whose query holds its API key. None of the credentials turns up in the
-// database files, the write-ahead log among them, in the log, in the status, or in the report
-// the TUI shows, while the plays and the failures do.
+// once:
+//   - ListenBrainz is busy.
+//   - Last.fm refuses the session.
+//   - the music server cannot be reached by a URL whose query holds its API key.
+//
+// None of the credentials turns up in the database files, the write-ahead log among them. None
+// turns up in the log, the status or the report the TUI shows. The plays and the failures do.
 func TestSecretsNeverLeak(t *testing.T) {
 	t.Parallel()
 
@@ -184,7 +187,7 @@ func TestSecretsNeverLeak(t *testing.T) {
 		}, auth.Fields())
 		require.NoError(t, err)
 
-		// The server connects as gofi connects its sources at startup, without a request, and its
+		// The server connects without a request, as gofi connects its sources at startup. Its
 		// reports then fail against an address that cannot be reached.
 		client := &http.Client{Transport: routes{host(lb.URL()): lb.Client().Transport, host(fm.URL()): fm.Client().Transport}}
 		players := source.NewRegistry()

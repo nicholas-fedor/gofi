@@ -19,7 +19,7 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e"
 )
 
-// hiResFixture is a FLAC file at 176.4 kHz, tagged as Down by 311 from 311, each of whose frames
+// hiResFixture is a FLAC file at 176.4 kHz, tagged as Down by 311 from 311. Each of its frames
 // makes the FLAC decoder print a warning with the standard logger.
 const hiResFixture = "internal/audio/testdata/s16-176k-silence.flac"
 

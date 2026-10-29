@@ -129,9 +129,9 @@ func NewSubsonic(albums []Album) *Subsonic {
 }
 
 // AddSubsonic adds server to the sandbox as a music server named name. It keeps credentials in
-// an encrypted secrets file locked with passphrase, which it creates with gofi auth init
-// when the sandbox has none, then logs in with gofi source add subsonic. Start gofi with the
-// same [Options.Passphrase].
+// an encrypted secrets file locked with passphrase. It creates the file with gofi auth init when
+// the sandbox has none. Then it logs in with gofi source add subsonic. Start gofi with the same
+// [Options.Passphrase].
 //
 // Parameters:
 //   - ctx: bounds the commands.

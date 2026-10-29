@@ -14,12 +14,12 @@ import (
 // discSeparator joins a track's disc and number on an album of several discs, such as 2-6.
 const discSeparator = "-"
 
-// TrackNumbers returns the numbers the tracks of an album show, in album order: each track's
-// number on its disc, with the disc before it when the album has several, such as 2-6. On an
-// album of several discs where a disc holds ten tracks or more, every number is padded with zeros
-// to the width of the album's widest, as in 1-01 to 1-12 and then 2-01, so the numbers line up.
-// An album of one disc keeps its numbers as they are. A track whose number is not known shows its
-// position on the album.
+// TrackNumbers returns the numbers the tracks of an album show, in album order. Each is the
+// track's number on its disc. When the album has several discs, the disc comes before it, such
+// as 2-6. On an album of several discs where a disc holds ten tracks or more, every number is
+// padded with zeros to the width of the album's widest. The numbers then line up, as in 1-01 to
+// 1-12 and then 2-01. An album of one disc keeps its numbers as they are. A track whose number
+// is not known shows its position on the album.
 //
 // Parameters:
 //   - tracks: the album's tracks.

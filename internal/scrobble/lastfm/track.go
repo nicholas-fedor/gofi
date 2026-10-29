@@ -30,7 +30,7 @@ type Scrobble struct {
 }
 
 // scrobbleResult is the answer to track.scrobble. Last.fm sends one scrobble as an object and
-// several as a list, so the scrobbles stay raw until [scrobbleResult.ignored] reads them.
+// several as a list, so the scrobbles stay raw until scrobbleResult.ignored reads them.
 type scrobbleResult struct {
 	// Scrobbles holds the outcome of each scrobble.
 	Scrobbles scrobbleBody `json:"scrobbles"`

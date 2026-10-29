@@ -24,15 +24,15 @@ type Family struct {
 	Light string
 }
 
-// The directory is embedded, rather than builtin/*.toml, so the package still compiles for the
+// The directory is embedded rather than builtin/*.toml, so the package still compiles for the
 // generator when no themes have been generated.
 //
 //go:embed builtin
 var builtinFiles embed.FS
 
-// Builtin returns the built-in themes in design order: the themes generated from the design
-// tokens, with the Terminal theme after gofi Light, as the Settings › Appearance board lists
-// them.
+// Builtin returns the built-in themes in design order, as the Settings › Appearance board lists
+// them. That is the themes generated from the design tokens, with the Terminal theme after gofi
+// Light.
 //
 // Returns:
 //   - []*Theme: the built-in themes.

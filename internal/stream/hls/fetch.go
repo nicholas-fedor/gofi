@@ -47,7 +47,7 @@ func IsPlaylistType(contentType string) bool {
 //   - target: the playlist's address.
 //
 // Returns:
-//   - *media: the playlist, whose URIs resolve against the address it came from.
+//   - *mediaPlaylist: the playlist, whose URIs resolve against the address it came from.
 //   - error: [ErrBadPlaylist] for a master playlist, a parse failure, or the request failure.
 func (s *Stream) fetchMedia(target *url.URL) (*mediaPlaylist, error) {
 	ctx, cancel := context.WithTimeout(s.ctx, playlistTimeout)
@@ -83,7 +83,7 @@ func (s *Stream) fetchMedia(target *url.URL) (*mediaPlaylist, error) {
 //
 // Returns:
 //   - error: [ErrFragmentedMP4] for a stream that did not ask for fragmented MP4 or a live one,
-//     [ErrBadPlaylist] for a section over [maxInit] bytes, or the request failure.
+//     [ErrBadPlaylist] for a section over 1 MiB, or the request failure.
 func (s *Stream) fragments(list *mediaPlaylist) error {
 	if list.init == nil {
 		return nil
@@ -171,8 +171,8 @@ func get(
 	return resp, nil
 }
 
-// readPlaylist reads a playlist response whole, up to [maxPlaylist] bytes, and closes its body.
-// The body is closed after timeout, so a server that stalls cannot hold the caller.
+// readPlaylist reads a playlist response whole, up to 2 MiB, and closes its body. The body is
+// closed after timeout, so a server that stalls cannot hold the caller.
 //
 // Parameters:
 //   - resp: the response.

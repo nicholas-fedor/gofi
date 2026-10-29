@@ -52,8 +52,8 @@ func TestNewClient(t *testing.T) {
 	assert.Equal(t, http.StatusOK, resp.StatusCode)
 }
 
-// TestRedactHost covers cutting the URL of a url.Error to its host, a link with no host, and
-// leaving other errors alone.
+// TestRedactHost covers cutting the URL of a url.Error to its host and a link with no host.
+// Other errors are left alone.
 func TestRedactHost(t *testing.T) {
 	t.Parallel()
 

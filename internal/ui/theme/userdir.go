@@ -34,9 +34,9 @@ var (
 	ErrTooLarge = errors.New("theme file is too large")
 )
 
-// LoadAll returns the themes to choose from: the built-in ones, then the ones kept in dir, as
-// LoadDir reads them. A kept file that does not load is left out, and its failure returned with
-// the themes, for the caller to report.
+// LoadAll returns the themes to choose from: the built-in ones, then the ones kept in dir as
+// LoadDir reads them. A kept file that does not load is left out. Its failure is returned with
+// the themes for the caller to report.
 //
 // Parameters:
 //   - dir: the themes directory.
@@ -56,8 +56,8 @@ func LoadAll(dir string) ([]*Theme, error) {
 }
 
 // LoadDir reads the themes kept in dir: each gofi TOML file there, whose ID is its file name.
-// A directory that is not there holds none. A file that does not parse, or whose ID a built-in
-// theme or a family has, is left out, and its failure returned with the themes read.
+// A directory that is not there holds none. A file that does not parse is left out, and so is
+// one whose ID a built-in theme or a family has. Its failure is returned with the themes read.
 //
 // Parameters:
 //   - dir: the themes directory.
@@ -123,8 +123,8 @@ func ReadImport(path string, taken []*Theme) (*Imported, error) {
 	return imported, nil
 }
 
-// SaveDir keeps a theme in dir as gofi TOML, in a file named by its ID, which only the user can
-// read. The directory is made when it is not there.
+// SaveDir keeps a theme in dir as gofi TOML in a file named by its ID. Only the user can read
+// the file. The directory is made when it is not there.
 //
 // Parameters:
 //   - dir: the themes directory.
@@ -155,10 +155,10 @@ func SaveDir(dir string, th *Theme) (string, error) {
 	return path, errors.Join(wrapKeep(err), wrapKeep(out.Close()))
 }
 
-// ReplaceDir keeps a theme in dir as gofi TOML, in a file named by its ID, which only the user
-// can read, in place of a file there already. The theme goes to a new file first, which then
-// takes the old one's place, so a failed write leaves the old file as it was. The directory is
-// made when it is not there.
+// ReplaceDir keeps a theme in dir as gofi TOML in a file named by its ID, in place of a file
+// there already. Only the user can read the file. The theme goes to a new file first, which
+// then takes the old one's place. A failed write leaves the old file as it was. The directory
+// is made when it is not there.
 //
 // Parameters:
 //   - dir: the themes directory.
@@ -225,7 +225,7 @@ func loadKept(path string, builtin []*Theme) (*Theme, error) {
 	return Parse(id, data)
 }
 
-// readCapped reads a file of at most maxFileSize bytes.
+// readCapped reads a file of at most 1 MiB.
 //
 // Parameters:
 //   - path: the file.

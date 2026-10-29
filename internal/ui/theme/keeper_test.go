@@ -12,7 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// userTheme returns a theme the user made, Dusk, with the colors of gofi-dark.
+// userTheme returns Dusk, a theme the user made with the colors of gofi-dark.
 //
 // Parameters:
 //   - t: the test.
@@ -36,9 +36,9 @@ func userTheme(t *testing.T) *Theme {
 	return th
 }
 
-// TestKeeper covers reading a theme file named from the home directory, keeping the theme it
-// imports in the themes directory under an ASCII ID, reading the directory back, keeping it twice
-// refused, and a file that is not there.
+// TestKeeper covers reading a theme file named from the home directory and keeping the theme it
+// imports in the themes directory under an ASCII ID. It also covers reading the directory back,
+// a second keep refused, and a file that is not there.
 func TestKeeper(t *testing.T) {
 	t.Parallel()
 
@@ -118,9 +118,9 @@ func TestKeeperSave(t *testing.T) {
 }
 
 // TestKeeperExport covers exporting a built-in theme as gofi TOML into the themes directory's
-// exported folder, which only the user can open and read, writing it again over the first
-// export, and the themes directory still loading without a failure afterwards, since gofi does
-// not read the exported folder as kept themes. A folder that cannot be made fails.
+// exported folder, which only the user can open and read. A second export writes over the
+// first. The themes directory still loads without a failure afterwards, since gofi does not
+// read the exported folder as kept themes. A folder that cannot be made fails.
 func TestKeeperExport(t *testing.T) {
 	t.Parallel()
 

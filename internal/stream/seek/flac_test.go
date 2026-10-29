@@ -41,8 +41,8 @@ type flacOptions struct {
 	id3 bool
 }
 
-// encodeFLAC encodes blocks of verbatim frames whose left sample is the sample index and whose
-// right is its negative, after the given metadata blocks, and returns the file with the offset
+// encodeFLAC encodes blocks of verbatim frames after the given metadata blocks. Each frame's left
+// sample is the sample index, and its right is its negative. It returns the file with the offset
 // of each frame from the first.
 func encodeFLAC(t *testing.T, blocks int, extra []*meta.Block) ([]byte, []uint64) {
 	t.Helper()
@@ -149,9 +149,11 @@ func mustEncodeFrames(t *testing.T, blocks int) []byte {
 	return file[start:]
 }
 
-// TestFLAC covers splicing a FLAC file at its seek points: the range starts at the last seek
-// point at or before the offset, the stream starts there with the track's length, and it
-// decodes from that point's first sample, whatever metadata lies before the frames.
+// TestFLAC covers splicing a FLAC file at its seek points, whatever metadata lies before the
+// frames:
+//   - the range starts at the last seek point at or before the offset.
+//   - the stream starts there, with the track's length.
+//   - the stream decodes from that point's first sample.
 func TestFLAC(t *testing.T) {
 	t.Parallel()
 

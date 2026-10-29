@@ -48,14 +48,14 @@ const (
 // ErrUnknownFormat is returned for a file that is not a theme in a format Import reads.
 var ErrUnknownFormat = errors.New("not a gofi, Ghostty, base16 or base24 theme")
 
-// Import reads a theme file in gofi TOML, Ghostty, base16 or base24, told apart by what the file
-// holds: TOML with a colors table, then a scheme's base00 slot, then Ghostty's background or
-// palette. The theme takes the file's own name, gofi's name or the scheme's, or else the file's
-// name title-cased, which keeps its accents. Its ID is the name in lower-case ASCII, with each
-// accented Latin letter spelled without its accent and dashes for what is not a letter or a
-// digit, and when that ID or the name is taken by a theme or a family, both take the first
-// number from two that frees them. The theme is then checked against the contrast policy and
-// an adjusted copy made.
+// Import reads a theme file in gofi TOML, Ghostty, base16 or base24. It tells them apart by what
+// the file holds: TOML with a colors table, then a scheme's base00 slot, then Ghostty's
+// background or palette. The theme takes the name the file gives, as gofi's name or the
+// scheme's. Without one it takes the file's name title-cased, which keeps its accents. Its ID is
+// the name in lower-case ASCII, with each accented Latin letter spelled without its accent and
+// dashes for what is not a letter or a digit. When that ID or the name is taken by a theme or a
+// family, both take the first number from two that frees them. The theme is then checked
+// against the contrast policy and an adjusted copy made.
 //
 // Parameters:
 //   - fileName: the file's name, which names a theme that gives no name.
@@ -158,8 +158,8 @@ func freeID(taken []*Theme, id, name string) (freeID, freeName string) {
 	return freeID, freeName
 }
 
-// titleCase turns a file name into a theme name: its words, split at dashes, underscores, dots
-// and spaces, each with its first letter in capitals.
+// titleCase turns a file name into a theme name. It splits the name into words at dashes,
+// underscores, dots and spaces, and puts each word's first letter in capitals.
 //
 // Parameters:
 //   - fileName: the file name without its extension, such as rose-pine-moon.

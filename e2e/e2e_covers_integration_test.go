@@ -36,9 +36,10 @@ func backgroundAt(t *testing.T, tui *e2e.TUI, x, y int) color.Color {
 	return cell.Bg
 }
 
-// TestNowPlayingView covers the Now playing view over a playing album: o opens it in place of
-// the album detail with the track and what plays next, o closes it back to the detail, and esc
-// closes it too.
+// TestNowPlayingView covers the Now playing view over a playing album:
+//   - o opens it in place of the album detail, with the track and what plays next.
+//   - o closes it back to the detail.
+//   - esc closes it too.
 func TestNowPlayingView(t *testing.T) {
 	t.Parallel()
 
@@ -59,9 +60,12 @@ func TestNowPlayingView(t *testing.T) {
 	tui.WaitForFunc(t, "the album detail again", containsAll("gofi › Albums › Mezzanine", "esc back"), screenTimeout)
 }
 
-// TestSettingsView covers the Settings view: the settings key opens it on gofi Dark, down
-// previews gofi Light in the whole TUI at once, esc puts gofi Dark back, esc again goes back to
-// the section list, and esc once more closes the view.
+// TestSettingsView covers the Settings view:
+//   - the settings key opens it on gofi Dark.
+//   - down previews gofi Light in the whole TUI at once.
+//   - esc puts gofi Dark back.
+//   - esc again goes back to the section list.
+//   - esc once more closes the view.
 func TestSettingsView(t *testing.T) {
 	t.Parallel()
 
@@ -90,10 +94,10 @@ func TestSettingsView(t *testing.T) {
 	}, screenTimeout)
 }
 
-// TestPlayFailureToast covers a track whose file went away after the scan: playing its album
-// shows an error toast over the main panel, esc dismisses the toast while the album detail stays
-// open, and esc again goes back to the albums. The music folder is not watched, and the file
-// goes once the startup rescan has ended, so the index still holds the track.
+// TestPlayFailureToast covers a track whose file went away after the scan. Playing its album
+// shows an error toast over the main panel. esc dismisses the toast while the album detail stays
+// open, and esc again goes back to the albums. The music folder is not watched. The file goes
+// once the startup rescan has ended, so the index still holds the track.
 func TestPlayFailureToast(t *testing.T) {
 	t.Parallel()
 

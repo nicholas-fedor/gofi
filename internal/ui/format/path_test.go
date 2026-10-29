@@ -11,8 +11,8 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-// TestHomePath covers folders in the home directory gaining a tilde, and other folders, and
-// folders that only start with the home directory's name, staying as they are.
+// TestHomePath covers folders in the home directory gaining a tilde. Other folders stay as they
+// are, and so do folders that only start with the home directory's name.
 func TestHomePath(t *testing.T) {
 	t.Parallel()
 

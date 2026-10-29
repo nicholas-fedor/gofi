@@ -14,8 +14,11 @@ import (
 // queueNow is the time the queue tests run at.
 var queueNow = time.Date(2026, time.October, 10, 12, 0, 0, 0, time.UTC)
 
-// TestQueueDue covers reading due plays: one service's only, the oldest play first, with every
-// field kept, and none whose next try has not come.
+// TestQueueDue covers reading due plays:
+//   - one service's only.
+//   - the oldest play first.
+//   - every field kept.
+//   - none whose next try has not come.
 func TestQueueDue(t *testing.T) {
 	t.Parallel()
 
@@ -75,8 +78,8 @@ func TestQueueBatch(t *testing.T) {
 	assert.True(t, plays[batchSize-1].at.Equal(queueNow.Add(49*time.Minute)))
 }
 
-// TestQueueRetry covers putting plays off: each failure counts, and the next try waits a
-// minute, then twice as long after each failure, up to an hour.
+// TestQueueRetry covers putting plays off. Each failure counts. The next try waits a minute,
+// then twice as long after each failure, up to an hour.
 func TestQueueRetry(t *testing.T) {
 	t.Parallel()
 

@@ -3,8 +3,8 @@
 
 package caption
 
-// Labels of what gofi plays, from the 120x36 Now playing board, which other views name the same
-// way, such as a playlist's Source column and the Settings view's Playback section.
+// Labels of what gofi plays, from the 120x36 Now playing board. Other views name the same things
+// the same way, such as a playlist's Source column and the Settings view's Playback section.
 const (
 	// GainLabel names the ReplayGain applied to a track.
 	GainLabel = "ReplayGain"

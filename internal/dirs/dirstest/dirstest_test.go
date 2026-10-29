@@ -15,9 +15,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/dirs/dirstest/mocks"
 )
 
-// TestRunIsolated covers the tests running with every directory variable under a fresh home, the
-// bus address cleared and xdg reloaded, their exit code passed back, and the home removed after.
-// It sets process variables, so it does not run in parallel.
+// TestRunIsolated covers the tests running with every directory variable under a fresh home.
+// The bus address is cleared and xdg is reloaded. The tests' exit code is passed back, and the
+// home is removed after. It sets process variables, so it does not run in parallel.
 func TestRunIsolated(t *testing.T) {
 	keep(t)
 	t.Setenv(busAddress, "unix:path=/run/user/1000/bus")
@@ -58,7 +58,7 @@ func TestRunIsolatedNoTempDir(t *testing.T) {
 	assert.Equal(t, 1, RunIsolated(mocks.NewMockRunner(t)))
 }
 
-// keep makes the test restore every variable RunIsolated sets, and xdg's directories, when it
+// keep makes the test restore every variable RunIsolated sets and xdg's directories when it
 // ends.
 //
 // Parameters:

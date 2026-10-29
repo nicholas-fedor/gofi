@@ -48,8 +48,8 @@ var (
 	resolved sync.Once
 )
 
-// Version returns the release version: the one the linker set, else the module version of a go
-// install build, else [DefaultVersion].
+// Version returns the release version the linker set. A build the linker did not stamp reports the
+// module version of a go install build, or [DefaultVersion] when the module names none.
 //
 // Returns:
 //   - string: the version, never "".
@@ -126,7 +126,7 @@ func goVersion() string {
 //   - stamp: the build time, or "".
 //
 // Returns:
-//   - string: the local time, stamp itself when it does not parse, or "".
+//   - string: the local time. It is stamp itself when stamp does not parse, and "" for "".
 func localTime(stamp string) string {
 	if stamp == "" {
 		return ""

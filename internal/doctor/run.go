@@ -15,8 +15,8 @@ import (
 )
 
 // Settings runs fn with the settings of the data directory the checks follow. The production
-// implementation reads them through [owner.ReadSettings], from the running gofi when one owns the
-// directory, and else from the database without the instance lock.
+// implementation reads them through [owner.ReadSettings]. It reads from the running gofi when one
+// owns the directory, and else from the database without the instance lock.
 type Settings func(ctx context.Context, fn func(ctx context.Context, cfg settings.Reader) error) error
 
 // Probes are what the checks reach the system through.
@@ -40,9 +40,9 @@ type prefs struct {
 	rate int
 }
 
-// Run reads the settings the checks follow, runs every check and writes the report. A setting
-// that cannot be read keeps its default, and the failure shows as a warning, so the other
-// checks still run.
+// Run reads the settings the checks follow. It runs every check and writes the report. A setting
+// that cannot be read keeps its default, and the failure shows as a warning. The other checks
+// still run.
 //
 // Parameters:
 //   - ctx: bounds the settings read and the checks.

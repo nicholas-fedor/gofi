@@ -4,7 +4,7 @@
 //go:build e2e
 
 // Command tuidrive runs gofi in a sandboxed pseudo-terminal and drives it with commands read
-// one per line, printing the screen as text after each one. See [e2e.Drive] for the commands.
+// one per line. It prints the screen as text after each one. See [e2e.Drive] for the commands.
 //
 //	go run -tags e2e ./tools/tuidrive [flags] < commands
 package main
@@ -49,7 +49,7 @@ func main() {
 	os.Exit(run())
 }
 
-// run parses the flags, starts gofi and drives it.
+// run parses the flags. Then it starts gofi and drives it.
 //
 // Returns:
 //   - int: 0 when gofi quit cleanly, 1 otherwise, 2 for bad flags.
@@ -100,7 +100,7 @@ func parse(args []string) (config, error) {
 	return cfg, nil
 }
 
-// drive builds gofi when needed, starts it with the fixtures and runs the commands.
+// drive builds gofi when needed and starts it with the fixtures. Then it runs the commands.
 //
 // Parameters:
 //   - ctx: cancellation for the whole run.

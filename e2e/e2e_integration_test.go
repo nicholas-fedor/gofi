@@ -38,7 +38,8 @@ var (
 	passphrase = "e2e-secret-" + rand.Text()
 )
 
-// TestMain builds gofi with the null audio sink once, runs the tests and removes the build.
+// TestMain builds gofi with the null audio sink once and runs the tests. Then it removes the
+// build.
 func TestMain(m *testing.M) {
 	os.Exit(run(m))
 }
@@ -157,9 +158,9 @@ func TestTabs(t *testing.T) {
 }
 
 // TestMiniPlayer covers playback through the null audio sink and the resize to the mini player:
-// enter opens the album under the cursor and enter again plays it from its first track, its
-// position advances, and at 37x12 the mini player shows the playing track with the rest of the
-// album up next.
+//   - enter opens the album under the cursor, and enter again plays it from its first track.
+//   - its position advances.
+//   - at 37x12 the mini player shows the playing track with the rest of the album up next.
 func TestMiniPlayer(t *testing.T) {
 	t.Parallel()
 
@@ -194,10 +195,11 @@ func TestQuit(t *testing.T) {
 	assert.NotContains(t, tui.Text(), "gofi › Albums", "the TUI left the alternate screen")
 }
 
-// TestSubsonicSource covers a music server added headless: the search lists its matches beside
-// the local ones, ] switches the Albums tab to it, the songs of the album opened there stream
-// and play, and the Now playing view names the playing song's format with the bitrate the
-// server reports.
+// TestSubsonicSource covers a music server added headless:
+//   - the search lists its matches beside the local ones.
+//   - ] switches the Albums tab to it.
+//   - the songs of the album opened there stream and play.
+//   - the Now playing view names the playing song's format with the bitrate the server reports.
 func TestSubsonicSource(t *testing.T) {
 	t.Parallel()
 
@@ -236,8 +238,9 @@ func TestSubsonicSource(t *testing.T) {
 }
 
 // TestDrive covers the driver commands as tuidrive runs them, the mouse commands among them:
-// each prints the screen once it settles, a bad command prints its error and the driver carries
-// on, and quit reports a clean exit.
+//   - each prints the screen once it settles.
+//   - a bad command prints its error, and the driver carries on.
+//   - quit reports a clean exit.
 func TestDrive(t *testing.T) {
 	t.Parallel()
 

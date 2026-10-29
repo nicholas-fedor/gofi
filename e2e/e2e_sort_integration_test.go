@@ -14,7 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e"
 )
 
-// The sort menu's rows, as its box draws them at every size: each order's name padded to the
+// The sort menu's rows, as its box draws them at every size. Each order's name is padded to the
 // longest, Recently added, between the box's borders.
 const (
 	// sortAdded is the menu row of the recently added order.
@@ -44,7 +44,7 @@ func rowOf(screen []string, text string) int {
 }
 
 // inOrder returns a screen condition that holds once every text shows, each on a row below the
-// one before it, as the albums of a listing do in its order.
+// one before it. The albums of a listing show this way in its order.
 //
 // Parameters:
 //   - texts: the texts, from the top.
@@ -68,9 +68,10 @@ func inOrder(texts ...string) func(screen []string) bool {
 	}
 }
 
-// TestLocalSortMenu covers the sort menu over the local files: ctrl+o lists the four orders the
-// index supports, esc closes it, and choosing Name lists the albums again by title under the
-// picker's new name.
+// TestLocalSortMenu covers the sort menu over the local files:
+//   - ctrl+o lists the four orders the index supports.
+//   - esc closes it.
+//   - choosing Name lists the albums again by title under the picker's new name.
 func TestLocalSortMenu(t *testing.T) {
 	t.Parallel()
 
@@ -97,8 +98,8 @@ func TestLocalSortMenu(t *testing.T) {
 	}, screenTimeout)
 }
 
-// TestServerSortMenu covers the sort menu over a Subsonic server: ctrl+o lists all six orders,
-// and choosing Year lists the server's albums again, oldest first, in place of the newest first.
+// TestServerSortMenu covers the sort menu over a Subsonic server. ctrl+o lists all six orders.
+// Choosing Year lists the server's albums again oldest first, in place of the newest first.
 func TestServerSortMenu(t *testing.T) {
 	t.Parallel()
 

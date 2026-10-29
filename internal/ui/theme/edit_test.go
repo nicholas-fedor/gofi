@@ -20,7 +20,7 @@ func TestSlug(t *testing.T) {
 }
 
 // TestTaken covers the IDs and names a new theme must not take: a theme's ID and its name in
-// any case, a family's ID and name, and the Terminal theme's ID, while a free ID and name pass.
+// any case, a family's ID and name, and the Terminal theme's ID. A free ID and name pass.
 func TestTaken(t *testing.T) {
 	t.Parallel()
 
@@ -77,7 +77,7 @@ func TestValue(t *testing.T) {
 }
 
 // TestShortfall covers a pair that falls short, with its ratio cut to a tenth and its least
-// ratio as the policy gives it, and a pair with a color the terminal sets named alone.
+// ratio as the policy gives it. A pair with a color the terminal sets is named alone.
 func TestShortfall(t *testing.T) {
 	t.Parallel()
 

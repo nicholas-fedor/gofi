@@ -22,7 +22,7 @@ type PlayedAlbum struct {
 
 // AlbumSorts returns the album orders a server of every kind supports, in menu order: recently
 // added, name, artist, year, most played and random. Subsonic servers, Jellyfin and Plex each
-// list their albums in all six, and so does an artist's album listing, which gofi sorts itself
+// list their albums in all six. So does an artist's album listing, which gofi sorts itself
 // where the server does not.
 //
 // Returns:
@@ -34,8 +34,8 @@ func AlbumSorts() []AlbumSort {
 	}
 }
 
-// AfterSample returns the page at any offset past 0 of a random listing, which holds one sample
-// only, as [SortRandom] describes. It costs no request.
+// AfterSample returns the page at any offset past 0 of a random listing. Such a listing holds one
+// sample only, as [SortRandom] describes. It costs no request.
 //
 // Returns:
 //   - Page[Album]: the empty page, whose total is unknown.
@@ -81,7 +81,7 @@ func albumCompare(sort AlbumSort) (func(a, b *PlayedAlbum) int, error) {
 	}
 }
 
-// compareNames compares two names ignoring case, and then exactly, so names that differ only
+// compareNames compares two names ignoring case and then exactly, so names that differ only
 // in case still have one order.
 //
 // Parameters:
@@ -127,9 +127,9 @@ func Shuffle[T any](items []T) {
 }
 
 // SortedPage returns the page query asks for of an album listing a server sends whole and in
-// its own order, such as an artist's albums, in the order query.Sort names: a window of the
-// sorted listing with its full count, or for [SortRandom] one shuffled sample of up to
-// query.Limit albums.
+// its own order, such as an artist's albums. The page is in the order query.Sort names. It is a
+// window of the sorted listing with its full count. For [SortRandom] it is one shuffled sample
+// of up to query.Limit albums.
 //
 // Parameters:
 //   - albums: the whole listing, which SortedPage reorders.

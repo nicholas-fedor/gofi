@@ -24,7 +24,7 @@ import (
 type rotating struct {
 	// valid holds the refresh tokens it accepts.
 	valid map[string]bool
-	// during runs inside every renewal, before it answers, or is nil.
+	// during runs inside every renewal before it answers, or is nil.
 	during func()
 	// latest is the last refresh token it issued.
 	latest string
@@ -122,8 +122,8 @@ func (r *rotating) state() (string, int) {
 	return r.latest, r.refreshes
 }
 
-// session returns a session over endpoint whose refresh token, the endpoint's latest, the store
-// keeps.
+// session returns a session over endpoint. The store keeps its refresh token, the endpoint's
+// latest.
 //
 // Parameters:
 //   - t: the test.
@@ -161,9 +161,11 @@ func stored(t *testing.T, creds *secretstest.Memory) string {
 	return value.Reveal()
 }
 
-// TestSessionRotates covers a renewal: it spends the stored refresh token, the store keeps the
-// one that replaced it at once, the access token is reused until it is about to expire, and a
-// refused access token is renewed.
+// TestSessionRotates covers a renewal:
+//   - it spends the stored refresh token.
+//   - the store keeps the one that replaced it at once.
+//   - the access token is reused until it is about to expire.
+//   - a refused access token is renewed.
 func TestSessionRotates(t *testing.T) {
 	t.Parallel()
 
@@ -203,8 +205,8 @@ func TestSessionRotates(t *testing.T) {
 	assert.NotEqual(t, same.Reveal(), renewed.Reveal(), "a refused access token is renewed")
 }
 
-// TestSessionRenewsOnce covers calls that need a renewal at once: one renewal runs, and the
-// others use the token it gave, so no call spends a refresh token another already spent.
+// TestSessionRenewsOnce covers calls that need a renewal at once. One renewal runs, and the
+// others use the token it gave. No call spends a refresh token another already spent.
 func TestSessionRenewsOnce(t *testing.T) {
 	t.Parallel()
 
@@ -236,8 +238,8 @@ func TestSessionRenewsOnce(t *testing.T) {
 }
 
 // TestSessionOutlivesCancel covers a caller whose context ends the moment the service answers a
-// renewal, as a skipped track's does: the renewal still finishes and the store keeps the new
-// refresh token, so the one the service spent is never the one left.
+// renewal, as a skipped track's does. The renewal still finishes and the store keeps the new
+// refresh token. The one the service spent is never the one left.
 func TestSessionOutlivesCancel(t *testing.T) {
 	t.Parallel()
 
@@ -257,9 +259,11 @@ func TestSessionOutlivesCancel(t *testing.T) {
 }
 
 // TestSessionStoreDown covers a store that cannot take the renewed refresh token, as a locked
-// keyring cannot: the session keeps the new token in memory and works on, the spent one is
-// never sent again, Unsaved says why, and once the store is back the next call writes the token
-// the session holds.
+// keyring cannot:
+//   - the session keeps the new token in memory and works on.
+//   - the spent one is never sent again.
+//   - Unsaved says why.
+//   - once the store is back, the next call writes the token the session holds.
 func TestSessionStoreDown(t *testing.T) {
 	t.Parallel()
 
@@ -291,8 +295,8 @@ func TestSessionStoreDown(t *testing.T) {
 }
 
 // TestSessionCrashBeforeWrite covers the moment gofi cannot cover, a crash between the service's
-// answer and the write: the store keeps the spent token, and a session built from it is refused
-// as signed out, which signing in again fixes.
+// answer and the write. The store keeps the spent token, and a session built from it is refused
+// as signed out. Signing in again fixes that.
 func TestSessionCrashBeforeWrite(t *testing.T) {
 	t.Parallel()
 
@@ -310,8 +314,8 @@ func TestSessionCrashBeforeWrite(t *testing.T) {
 }
 
 // TestSessionAdoptsStored covers a refresh token another session kept in the store, as a sign-in
-// again from the Sources view does: the renewal the service refuses tries the stored token once,
-// which works, and a store that holds the same refused token leaves the session signed out.
+// again from the Sources view does. The renewal the service refuses tries the stored token once,
+// which works. A store that holds the same refused token leaves the session signed out.
 func TestSessionAdoptsStored(t *testing.T) {
 	t.Parallel()
 

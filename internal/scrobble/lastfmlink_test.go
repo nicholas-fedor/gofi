@@ -24,10 +24,13 @@ import (
 // linkPoll is how often the tests' sign-ins ask the fake, short so they wait little.
 const linkPoll = 10 * time.Millisecond
 
-// TestLastfmLink covers a Last.fm sign-in as the Settings view runs it: the start hands out a
-// token, the page carries the API key and the token, the wait goes on while the user has not
-// allowed gofi and ends once the fake allows the token, and keeping the sign-in links Last.fm
-// with the API account and the session key in the secrets store.
+// TestLastfmLink covers a Last.fm sign-in as the Settings view runs it:
+//   - the start hands out a token.
+//   - the page carries the API key and the token.
+//   - the wait goes on while the user has not allowed gofi, and ends once the fake allows the
+//     token.
+//   - keeping the sign-in links Last.fm with the API account and the session key in the secrets
+//     store.
 func TestLastfmLink(t *testing.T) {
 	t.Parallel()
 
@@ -68,9 +71,11 @@ func TestLastfmLink(t *testing.T) {
 	assert.Equal(t, fmAccount.Session, stored.Reveal())
 }
 
-// TestLastfmLinkFailures covers the sign-ins that end without a link: a refused API account
-// at the start, an address that is not http, a refusal while waiting, and a link forgotten,
-// which shows no page, waits no more and keeps nothing.
+// TestLastfmLinkFailures covers the sign-ins that end without a link:
+//   - a refused API account at the start.
+//   - an address that is not http.
+//   - a refusal while waiting.
+//   - a link forgotten, which shows no page, waits no more and keeps nothing.
 func TestLastfmLinkFailures(t *testing.T) {
 	t.Parallel()
 

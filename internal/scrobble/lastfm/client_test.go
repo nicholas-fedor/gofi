@@ -62,9 +62,9 @@ func TestNew(t *testing.T) {
 	require.NoError(t, err)
 }
 
-// TestSign covers the signature on Last.fm's own example: the parameters sorted by name, each
-// name followed by its value, then the secret, with format left out. Names sort byte by byte,
-// so artist[10] comes before artist[2].
+// TestSign covers the signature on Last.fm's own example. The parameters are sorted by name, and
+// each name is followed by its value. The secret comes last, and format is left out. Names sort
+// byte by byte, so artist[10] comes before artist[2].
 func TestSign(t *testing.T) {
 	t.Parallel()
 
@@ -82,9 +82,9 @@ func TestSign(t *testing.T) {
 	assert.Equal(t, lastfmtest.Sign(batch, "mysecret"), client.sign(batch))
 }
 
-// TestAuthorizeURLNeverLogs covers the authorization page, which must carry the API key: every
+// TestAuthorizeURLNeverLogs covers the authorization page, which must carry the API key. Every
 // way of logging, printing or encoding the link shows the redaction marker, with neither the key
-// nor the request token, and only Reveal gives the address the user opens.
+// nor the request token. Only Reveal gives the address the user opens.
 func TestAuthorizeURLNeverLogs(t *testing.T) {
 	t.Parallel()
 
@@ -114,9 +114,11 @@ func TestAuthorizeURLNeverLogs(t *testing.T) {
 	assert.Contains(t, link.Reveal(), "api_key="+testAccount.Key, "the page needs the key to name the application")
 }
 
-// TestSignIn covers the desktop sign-in: a request token, the authorization page that names
-// the API key and the token, a session refused until the user allows the token, then the
-// session key and the account's name.
+// TestSignIn covers the desktop sign-in, step by step:
+//   - a request token.
+//   - the authorization page that names the API key and the token.
+//   - a session refused until the user allows the token.
+//   - the session key and the account's name.
 func TestSignIn(t *testing.T) {
 	t.Parallel()
 
@@ -156,9 +158,9 @@ func TestSignInRefused(t *testing.T) {
 	}
 }
 
-// TestTrackCalls covers now playing and a batch of scrobbles: each sends the track, its album
-// and its length in seconds, and the scrobbles their start times, with one ignored code per
-// scrobble whether Last.fm answers with one outcome or a list.
+// TestTrackCalls covers now playing and a batch of scrobbles. Each sends the track, its album
+// and its length in seconds. The scrobbles send their start times too. There is one ignored code
+// per scrobble, whether Last.fm answers with one outcome or a list.
 func TestTrackCalls(t *testing.T) {
 	t.Parallel()
 
@@ -195,9 +197,12 @@ func TestTrackCalls(t *testing.T) {
 	}, fake.Scrobbles())
 }
 
-// TestTrackErrors covers what a track call's failures match: a wrong session key needs a new
-// login, an offline service and a rate limit may pass, refused parameters never will, and
-// none of them carries a credential.
+// TestTrackErrors covers what a track call's failures match:
+//   - a wrong session key needs a new login.
+//   - an offline service and a rate limit may pass.
+//   - refused parameters never will.
+//
+// None of them carries a credential.
 func TestTrackErrors(t *testing.T) {
 	t.Parallel()
 
@@ -228,8 +233,11 @@ func TestTrackErrors(t *testing.T) {
 	assert.NotErrorIs(t, &APIError{Message: "", Code: 99}, ErrSignIn)
 }
 
-// TestDecodeErrors covers answers that are not Last.fm's: a server error, an unexpected status,
-// a body that is not JSON, and a scrobble answer without one outcome per scrobble.
+// TestDecodeErrors covers answers that are not Last.fm's:
+//   - a server error.
+//   - an unexpected status.
+//   - a body that is not JSON.
+//   - a scrobble answer without one outcome per scrobble.
 func TestDecodeErrors(t *testing.T) {
 	t.Parallel()
 
@@ -282,9 +290,9 @@ func TestDecodeErrors(t *testing.T) {
 }
 
 // TestRedirectsKeepTheKeys covers a server that redirects every call to another server with a
-// 307 or a 308, which send the form body with the API key, the signature and the session key
-// again, over plain http or from https to plain http: each call fails with
-// httpx.ErrUnsafeRedirect, the other server hears nothing, and no error holds a key.
+// 307 or a 308. Those send the form body with the API key, the signature and the session key
+// again, over plain http or from https to plain http. Each call fails with
+// httpx.ErrUnsafeRedirect. The other server hears nothing, and no error holds a key.
 func TestRedirectsKeepTheKeys(t *testing.T) {
 	t.Parallel()
 

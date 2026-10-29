@@ -92,9 +92,12 @@ func encodeGIF(t *testing.T) []byte {
 	return buf.Bytes()
 }
 
-// TestDecodeImage covers decoding each format by its leading bytes, and refusing bytes of no
-// known format, a broken header, a header that claims a size too large to decode, a broken
-// body, and an image over the byte limit.
+// TestDecodeImage covers decoding each format by its leading bytes. It also covers refusing:
+//   - bytes of no known format.
+//   - a broken header.
+//   - a header that claims a size too large to decode.
+//   - a broken body.
+//   - an image over the byte limit.
 func TestDecodeImage(t *testing.T) {
 	t.Parallel()
 
@@ -149,7 +152,7 @@ func TestDecodeImage(t *testing.T) {
 func TestDecodable(t *testing.T) {
 	t.Parallel()
 
-	side := 4096 // 16M pixels, half of maxPixels.
+	side := 4096 // 16M pixels, half the 32M limit for 8 bits a channel.
 
 	for model, want := range map[color.Model]bool{
 		color.RGBAModel:    true,
@@ -164,8 +167,8 @@ func TestDecodable(t *testing.T) {
 	assert.False(t, decodable(over), "16 bits a channel over half the limit")
 }
 
-// TestSafely covers a decoder that panics, which fails with [ErrBadImage], and one that does
-// not, whose result passes through.
+// TestSafely covers a decoder that panics, which fails with [ErrBadImage]. It also covers one
+// that does not, whose result passes through.
 func TestSafely(t *testing.T) {
 	t.Parallel()
 
@@ -181,9 +184,11 @@ func TestSafely(t *testing.T) {
 	assert.Same(t, want, img)
 }
 
-// TestShrink covers scaling down by the longer side with the aspect ratio kept, a side that
-// would round to nothing kept at one pixel, images that fit kept at their size, and an image
-// whose origin is not at 0, 0.
+// TestShrink covers:
+//   - scaling down by the longer side with the aspect ratio kept.
+//   - a side that would round to nothing kept at one pixel.
+//   - images that fit kept at their size.
+//   - an image whose origin is not at 0, 0.
 func TestShrink(t *testing.T) {
 	t.Parallel()
 

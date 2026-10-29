@@ -13,16 +13,21 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui"
 )
 
-// tuiOptions returns what the TUI works with: the sources startup connected, the keepers, the
-// managers of each kind of source, which add, sign in to again and edit the sources the flows ask
-// for, the stations library, the art cache and the audio devices.
+// tuiOptions returns what the TUI works with:
+//   - the sources startup connected.
+//   - the keepers.
+//   - the managers of each kind of source. They add, sign in to again and edit the sources the
+//     flows ask for.
+//   - the stations library.
+//   - the art cache.
+//   - the audio devices.
 //
 // Parameters:
-//   - started: the started player: the session with the settings, the store and the
-//     directories, the sources startup connected, the radio-browser.info client and the picks,
-//     the keepers, the ffmpeg decoder and the audio output, the art cache, and the logger the
-//     TUI writes to.
-//   - stop: stops gofi serve, for the quit keys of an attached TUI, or nil when the TUI is gofi
+//   - started: the started player. The TUI takes its session with the settings, the store and
+//     the directories. It also takes the sources startup connected, the radio-browser.info client
+//     and the picks, and the keepers. Last come the ffmpeg decoder and the audio output, the art
+//     cache, and the logger the TUI writes to.
+//   - stop: stops gofi serve for the quit keys of an attached TUI. It is nil when the TUI is gofi
 //     itself.
 //
 // Returns:

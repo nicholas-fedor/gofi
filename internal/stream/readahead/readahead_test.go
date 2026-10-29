@@ -81,8 +81,8 @@ func (b *blockingBody) Close() error {
 	return nil
 }
 
-// TestReaderReader covers the read-ahead behaving as a correct reader, with a buffer much
-// smaller than the body so the filler waits for space, and ending with a bare io.EOF.
+// TestReaderReader covers the read-ahead behaving as a correct reader that ends with a bare
+// io.EOF. The buffer is much smaller than the body, so the filler waits for space.
 func TestReaderReader(t *testing.T) {
 	t.Parallel()
 
@@ -136,9 +136,11 @@ func TestReaderCloseWhileStalled(t *testing.T) {
 	require.ErrorIs(t, <-done, errClosed)
 }
 
-// TestReaderPrime covers waiting for the buffer to fill: Prime returns once the bytes asked
-// for are buffered, at the end of a shorter body, at once for more than the buffer holds once it
-// is full, and with ctx's error on a stalled body.
+// TestReaderPrime covers waiting for the buffer to fill. Prime returns:
+//   - once the bytes asked for are buffered.
+//   - at the end of a shorter body.
+//   - at once for more than the buffer holds, once it is full.
+//   - with ctx's error on a stalled body.
 func TestReaderPrime(t *testing.T) {
 	t.Parallel()
 

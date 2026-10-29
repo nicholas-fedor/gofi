@@ -18,8 +18,8 @@ type DesktopProbe func(ctx context.Context) (string, error)
 // desktopTimeout bounds the desktop check.
 const desktopTimeout = 5 * time.Second
 
-// CheckDesktop reports whether the session bus, which the media controls use, and the
-// notification service answer. Without them gofi still plays, so their absence is a warning.
+// CheckDesktop reports whether the session bus and the notification service answer. The media
+// controls use the bus. Without them gofi still plays, so their absence is a warning.
 //
 // Parameters:
 //   - ctx: bounds the check.

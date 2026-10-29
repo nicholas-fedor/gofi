@@ -227,8 +227,8 @@ func (f *Fake) method(resp http.ResponseWriter, form url.Values) {
 	}
 }
 
-// scrobble answers a batch of scrobbles, as one outcome for one scrobble and a list for
-// several, as Last.fm does. The caller holds mu.
+// scrobble answers a batch of scrobbles as Last.fm does: one outcome for one scrobble and a list
+// for several. The caller holds mu.
 //
 // Parameters:
 //   - resp: the response.
@@ -270,8 +270,8 @@ func (f *Fake) scrobble(resp http.ResponseWriter, form url.Values) {
 	reply(resp, `{"scrobbles":{"scrobble":`+body+`,"@attr":{"accepted":0,"ignored":0}}}`)
 }
 
-// serve answers one call: a signed form post to the API root with the API key, whose query is
-// empty so no credential travels in the URL.
+// serve answers one call: a signed form post to the API root with the API key. Its query is
+// empty, so no credential travels in the URL.
 //
 // Parameters:
 //   - resp: the response.
@@ -334,9 +334,9 @@ func (f *Fake) track(resp http.ResponseWriter, form url.Values) {
 	f.scrobble(resp, form)
 }
 
-// Sign returns the signature Last.fm expects for a call: the MD5 of every parameter but
-// api_sig, format and callback, sorted by name, each name followed by its value, then the
-// shared secret.
+// Sign returns the signature Last.fm expects for a call. It is the MD5 of every parameter but
+// api_sig, format and callback, sorted by name. Each name is followed by its value, and the
+// shared secret comes last.
 //
 // Parameters:
 //   - form: the call's parameters.

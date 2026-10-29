@@ -27,10 +27,10 @@ const homePattern = "gofi-test-"
 const busAddress = "DBUS_SESSION_BUS_ADDRESS"
 
 // RunIsolated runs the tests with HOME, the XDG base directories, the music folder and the
-// Windows application data folders pointed at a fresh temporary directory, and with the session
-// bus address cleared, so no test reaches the real home directory or the desktop's bus. None of
-// the directories it names exist until a test makes them. The temporary directory is removed
-// once the tests finish.
+// Windows application data folders pointed at a fresh temporary directory. It also clears the
+// session bus address. This way no test reaches the real home directory or the desktop's bus.
+// None of the directories it names exist until a test makes them. The temporary directory is
+// removed once the tests finish.
 //
 // Parameters:
 //   - tests: the package's tests, the [testing.M] of its TestMain.
@@ -52,8 +52,8 @@ func RunIsolated(tests Runner) int {
 	return tests.Run()
 }
 
-// isolate points HOME and every directory gofi resolves at home, clears the session bus address,
-// and makes xdg read the new variables.
+// isolate points HOME and every directory gofi resolves at home. It clears the session bus
+// address and makes xdg read the new variables.
 //
 // Parameters:
 //   - home: the directory that stands in for the home directory.

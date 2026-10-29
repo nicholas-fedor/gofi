@@ -16,7 +16,7 @@ import (
 var errAgain = errors.New("sign in again")
 
 // TestFailure covers a failure keeping its own message and matching each category it was given,
-// wrapped or not, and no other error.
+// wrapped or not. It matches no other error.
 func TestFailure(t *testing.T) {
 	t.Parallel()
 

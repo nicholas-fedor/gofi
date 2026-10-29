@@ -14,8 +14,8 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestLimitJSON covers JSON within the limit passing through whole, one value too many failing,
-// and braces and brackets inside strings, escaped quotes among them, going uncounted.
+// TestLimitJSON covers JSON within the limit passing through whole and one value too many
+// failing. Braces and brackets inside strings go uncounted, also in strings with escaped quotes.
 func TestLimitJSON(t *testing.T) {
 	t.Parallel()
 
@@ -52,7 +52,7 @@ func TestLimitJSON(t *testing.T) {
 }
 
 // TestLimitJSONReader covers the reader under iotest's checks, one byte at a time and with
-// errors, so the count carries across reads and io.EOF comes back bare.
+// errors. The count carries across reads, and io.EOF comes back bare.
 func TestLimitJSONReader(t *testing.T) {
 	t.Parallel()
 

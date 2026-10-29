@@ -83,7 +83,7 @@ func (q *queue) add(ctx context.Context, service string, ev *event, now time.Tim
 //   - now: the current time.
 //
 // Returns:
-//   - []row: up to [batchSize] plays.
+//   - []row: up to 50 plays.
 //   - error: the query failure.
 func (q *queue) due(ctx context.Context, service string, now time.Time) ([]row, error) {
 	scan := func(rows *sql.Rows) (row, error) {
@@ -184,7 +184,7 @@ func (q *queue) each(ctx context.Context, plays []row, statement string, args fu
 	return nil
 }
 
-// expire drops the plays older than [maxAge].
+// expire drops the plays older than 14 days.
 //
 // Parameters:
 //   - ctx: bounds the write.
@@ -246,8 +246,8 @@ func (q *queue) remove(ctx context.Context, plays []row) error {
 	return q.each(ctx, plays, `DELETE FROM scrobble_queue WHERE id = ?`, func(*row) []any { return nil })
 }
 
-// retry counts one more failed submission of each play and puts its next try off: a minute
-// after the first failure, doubling with each one after, up to an hour.
+// retry counts one more failed submission of each play and puts its next try off. The wait is a
+// minute after the first failure and doubles with each one after, up to an hour.
 //
 // Parameters:
 //   - ctx: bounds the write.
@@ -269,7 +269,7 @@ func (q *queue) retry(ctx context.Context, plays []row, now time.Time) error {
 //   - attempts: how many submissions failed, from 1.
 //
 // Returns:
-//   - [time.Duration]: the wait, from [firstRetry] doubling up to [lastRetry].
+//   - [time.Duration]: the wait, from a minute doubling up to an hour.
 func backoff(attempts int) time.Duration {
 	wait := firstRetry
 

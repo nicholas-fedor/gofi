@@ -17,9 +17,8 @@ var tagged = Gain{
 	TrackGainKnown: true, TrackPeakKnown: true, AlbumGainKnown: true, AlbumPeakKnown: true,
 }
 
-// TestNewGain covers keeping the values a source gives and flagging them, and treating values
-// that are not finite, gains beyond 50 dB, and peaks that are not positive or above 10 as not
-// given.
+// TestNewGain covers keeping the values a source gives and flagging them. Values that are not
+// finite, gains beyond 50 dB, and peaks that are not positive or above 10 count as not given.
 func TestNewGain(t *testing.T) {
 	t.Parallel()
 

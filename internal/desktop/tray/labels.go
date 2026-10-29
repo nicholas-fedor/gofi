@@ -157,8 +157,8 @@ func menuOf(st *playback.State) []menuItem {
 	)
 }
 
-// tooltipOf returns the tooltip's text for a snapshot: what plays on the first line, after
-// Paused while paused, and the artist and the album on the second.
+// tooltipOf returns the tooltip's text for a snapshot. The first line is what plays, after
+// Paused while paused. The second is the artist and the album.
 //
 // Parameters:
 //   - st: the snapshot.

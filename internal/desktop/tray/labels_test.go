@@ -24,8 +24,8 @@ func playingState(status playback.Status) playback.State {
 	}
 }
 
-// labels returns the labels of items, top down, a separator as -, and a submenu's after its
-// item in brackets.
+// labels returns the labels of items, top down. A separator shows as -. A submenu's labels
+// follow its item in brackets.
 func labels(items []menuItem) []string {
 	out := make([]string, 0, len(items))
 
@@ -60,9 +60,11 @@ func labelsOf(items []menuItem) string {
 	return text + "]"
 }
 
-// TestMenuOf covers the menu while a track plays, from the tray menu board: the title and the
-// artist as a header nothing chooses, Pause, the skips, a checked Shuffle and the Repeat
-// submenu with All chosen, Open gofi and Quit gofi.
+// TestMenuOf covers the menu while a track plays, from the tray menu board:
+//   - the title and the artist as a header nothing chooses.
+//   - Pause and the skips.
+//   - a checked Shuffle and the Repeat submenu with All chosen.
+//   - Open gofi and Quit gofi.
 func TestMenuOf(t *testing.T) {
 	t.Parallel()
 
@@ -86,9 +88,10 @@ func TestMenuOf(t *testing.T) {
 	assert.Equal(t, toggleRadio, repeat[1].toggle)
 }
 
-// TestMenuOfStates covers the menu as playback changes: Play while paused, a station's song
-// with the station in the artist's place, and nothing queued, which says so with the playback
-// controls off.
+// TestMenuOfStates covers the menu as playback changes:
+//   - Play while paused.
+//   - a station's song with the station in the artist's place.
+//   - nothing queued, which says so with the playback controls off.
 func TestMenuOfStates(t *testing.T) {
 	t.Parallel()
 

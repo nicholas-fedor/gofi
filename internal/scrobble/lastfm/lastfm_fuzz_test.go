@@ -13,13 +13,17 @@ import (
 // run fast.
 const maxFuzzBody = 1 << 16
 
-// FuzzDecodeScrobble feeds arbitrary bytes to the answer decoder as a track.scrobble answer with
-// any HTTP status, as Last.fm or a proxy in front of it can send, then reads why each of a batch
-// of scrobbles was ignored. It checks that every failure is an [*APIError], [ErrUnavailable] or
-// [ErrBadResponse], and that a batch read without a failure holds one code for each scrobble.
+// FuzzDecodeScrobble feeds arbitrary bytes to the answer decoder as a track.scrobble answer. The
+// answer comes with any HTTP status, as Last.fm or a proxy in front of it can send. The target
+// then reads why each of a batch of scrobbles was ignored. It checks that every failure is an
+// [*APIError], [ErrUnavailable] or [ErrBadResponse]. It checks that a batch read without a
+// failure holds one code for each scrobble.
 //
-// The seed corpus holds the answers of the fake Last.fm server for one scrobble and for several,
-// with codes as strings and numbers, Last.fm's own error, and the bad answers of the unit tests.
+// The seed corpus holds:
+//   - the answers of the fake Last.fm server for one scrobble and for several, with codes as
+//     strings and numbers.
+//   - Last.fm's own error.
+//   - the bad answers of the unit tests.
 func FuzzDecodeScrobble(f *testing.F) {
 	for _, seed := range []struct {
 		body   string
@@ -71,7 +75,7 @@ func FuzzDecodeScrobble(f *testing.F) {
 	})
 }
 
-// checkFailure fails the test for an answer's failure that is not one [decode] returns.
+// checkFailure fails the test for an answer's failure that is not one decode returns.
 //
 // Parameters:
 //   - t: the test.

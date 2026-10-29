@@ -7,7 +7,7 @@ package process
 
 import "golang.org/x/sys/unix"
 
-// undumpable marks the process not dumpable, so processes of the same user cannot trace it or
+// undumpable marks the process not dumpable. Processes of the same user then cannot trace it or
 // read its memory, and it writes no core dump. Its own files under /proc stay readable to it. A
 // failure leaves the process as the OS started it, which is all gofi can do.
 func undumpable() {

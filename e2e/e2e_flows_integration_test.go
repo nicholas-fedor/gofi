@@ -17,10 +17,14 @@ import (
 )
 
 // TestAddSubsonicDialog covers adding a Subsonic server through the Sources view's Add Navidrome
-// / Subsonic dialog: n opens the add source menu under the panel's button, its Navidrome /
-// Subsonic entry opens the dialog, Test logs in and names the server and its album count, Add
-// source adds it, and the new server joins the sidebar and the cards, and lists its albums. The
-// password shows masked, and never reaches the log. The secrets file opens at start, for the
+// / Subsonic dialog:
+//   - n opens the add source menu under the panel's button.
+//   - its Navidrome / Subsonic entry opens the dialog.
+//   - Test logs in and names the server and its album count.
+//   - Add source adds it.
+//   - the new server joins the sidebar and the cards, and lists its albums.
+//
+// The password shows masked and never reaches the log. The secrets file opens at start, for the
 // server added before it.
 func TestAddSubsonicDialog(t *testing.T) {
 	t.Parallel()
@@ -71,11 +75,13 @@ func TestAddSubsonicDialog(t *testing.T) {
 	assert.NotContains(t, tui.Sandbox().Log(), second.Password, "the password never reaches the log")
 }
 
-// TestFirstRun covers the first run on an empty data directory: the Welcome dialog offers the
-// music folder and counts its audio files, the Radio button adds a station through the Add
-// station dialog, a click on the sidebar is dropped, a click on Light paints the screen, and a
-// click on Start keeps the folder, scans it and lists its albums, with the station in the Radio
-// view.
+// TestFirstRun covers the first run on an empty data directory:
+//   - the Welcome dialog offers the music folder and counts its audio files.
+//   - the Radio button adds a station through the Add station dialog.
+//   - a click on the sidebar is dropped.
+//   - a click on Light paints the screen.
+//   - a click on Start keeps the folder and scans it. Then it lists its albums, with the
+//     station in the Radio view.
 func TestFirstRun(t *testing.T) {
 	t.Parallel()
 

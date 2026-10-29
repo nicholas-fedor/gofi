@@ -25,11 +25,12 @@ import (
 // errNoDatabase is the failure of settings that cannot be read.
 var errNoDatabase = errors.New("database is locked")
 
-// TestRun covers the report following the settings: the audio device opens at the
-// audio.sample_rate setting, the keyring is checked while secrets.backend names it and fails
-// the report when it does not answer, and is left alone while the encrypted file holds the
-// credentials. Settings that cannot be read keep their defaults, with a warning, and the checks
-// still run.
+// TestRun covers the report following the settings:
+//   - the audio device opens at the audio.sample_rate setting.
+//   - the keyring is checked while secrets.backend names it. It fails the report when it does
+//     not answer.
+//   - the keyring is left alone while the encrypted file holds the credentials.
+//   - settings that cannot be read keep their defaults with a warning, and the checks still run.
 func TestRun(t *testing.T) {
 	t.Parallel()
 

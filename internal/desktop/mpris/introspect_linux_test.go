@@ -19,9 +19,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 )
 
-// TestIntrospection covers the introspection data, which must list exactly the methods the
-// tables export and the properties the maps hold, with their D-Bus types, and which clients
-// read from the object.
+// TestIntrospection covers the introspection data, which clients read from the object. It must
+// list exactly the methods the tables export and the properties the maps hold, with their D-Bus
+// types.
 func TestIntrospection(t *testing.T) {
 	t.Parallel()
 

@@ -12,9 +12,8 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestParseMP4 covers a fragmented MP4 file laid out as YouTube's M4A audio: the header ends with
-// its moov box, and its sidx lists fragments that each start with a moof box, from time 0
-// upwards.
+// TestParseMP4 covers a fragmented MP4 file laid out as YouTube's M4A audio. The header ends with
+// its moov box. Its sidx lists fragments that each start with a moof box, from time 0 upwards.
 func TestParseMP4(t *testing.T) {
 	t.Parallel()
 

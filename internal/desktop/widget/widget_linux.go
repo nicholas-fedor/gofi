@@ -61,10 +61,10 @@ var parents = []struct{ path, child string }{
 	{path: "/com/nickfedor", child: "Gofi1"},
 }
 
-// Run puts gofi on the session bus as [BusName] until states closes or ctx is canceled: a
-// Snapshot property that holds what plays in JSON, changed as playback changes, and the methods
-// the widget's controls call. It claims the name once the object is exported, so a widget that
-// sees the name finds the object.
+// Run puts gofi on the session bus as [BusName] until states closes or ctx is canceled. The
+// object has a Snapshot property that holds what plays in JSON and changes as playback changes.
+// It also has the methods the widget's controls call. It claims the name once the object is
+// exported, so a widget that sees the name finds the object.
 //
 // Parameters:
 //   - ctx: cancellation for the object.

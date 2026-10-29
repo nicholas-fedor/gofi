@@ -78,9 +78,10 @@ func TestTerminalTheme(t *testing.T) {
 
 // TestTerminalPairsStayReadable covers each pair of colors the TUI draws with the Terminal
 // theme, in place of the contrast policy the terminal's own colors cannot be checked against.
-// On the default background, text never takes black, white or bright white, which fade into a
+// On the default background, text never takes black, white or bright white. Those fade into a
 // dark or a light terminal. On an ANSI background, text takes a different ANSI color and never
-// the default foreground, which is light on a dark terminal and dark on a light one.
+// the default foreground. The default foreground is light on a dark terminal and dark on a
+// light one.
 func TestTerminalPairsStayReadable(t *testing.T) {
 	t.Parallel()
 

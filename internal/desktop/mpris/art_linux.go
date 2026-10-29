@@ -49,8 +49,8 @@ func (s *server) player(st *playback.State) map[string]dbus.Variant {
 //
 // Returns:
 //   - string: the file URL.
-//   - bool: whether the current entry's cover is kept in a file, false also without a current
-//     entry, a finder, or an album ref, as for a radio station.
+//   - bool: whether the current entry's cover is kept in a file. It is also false without a
+//     current entry, a finder or an album ref, as for a radio station.
 func artURL(st *playback.State, find ArtFinder) (string, bool) {
 	idx := st.Index()
 	if find == nil || idx < 0 {

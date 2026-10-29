@@ -129,8 +129,8 @@ func waitUnit(t *testing.T, unit *fakeUnit, what string, cond func(u *fakeUnit) 
 	}, 5*time.Second, 5*time.Millisecond, what)
 }
 
-// TestWatch covers the setting reaching the unit: on at startup enables a unit left disabled,
-// and off disables it, after a failed disable is tried again on the next change of the setting.
+// TestWatch covers the setting reaching the unit. On at startup enables a unit left disabled.
+// Off disables it. A failed disable is tried again on the next change of the setting.
 func TestWatch(t *testing.T) {
 	t.Parallel()
 
@@ -162,8 +162,8 @@ func TestWatch(t *testing.T) {
 	assert.Equal(t, "enable", unit.made()[0])
 }
 
-// TestWatchUnset covers a setting left off, which leaves a unit enabled by hand as it is at
-// startup, and disables it once the setting goes on and off again.
+// TestWatchUnset covers a setting left off. At startup it leaves a unit enabled by hand as it
+// is. It disables the unit once the setting goes on and off again.
 func TestWatchUnset(t *testing.T) {
 	t.Parallel()
 
@@ -186,8 +186,10 @@ func TestWatchUnset(t *testing.T) {
 	assert.Equal(t, []string{"disable"}, unit.made(), "the unit was enabled already when the setting went on")
 }
 
-// TestWatchLeavesAlone covers the units the watch leaves alone: one already as the setting
-// says, one that is not installed, and one that cannot be asked about, which it logs.
+// TestWatchLeavesAlone covers the units the watch leaves alone:
+//   - one already as the setting says.
+//   - one that is not installed.
+//   - one that cannot be asked about, which it logs.
 func TestWatchLeavesAlone(t *testing.T) {
 	t.Parallel()
 
@@ -231,8 +233,8 @@ func (enabledFails) Enabled(context.Context) (bool, error) {
 	return false, errBus
 }
 
-// TestWatchUnreadable covers a setting that cannot be read, which is logged, and the watch
-// ending when the settings' changes end.
+// TestWatchUnreadable covers a setting that cannot be read, which is logged. It also covers the
+// watch ending when the settings' changes end.
 func TestWatchUnreadable(t *testing.T) {
 	t.Parallel()
 

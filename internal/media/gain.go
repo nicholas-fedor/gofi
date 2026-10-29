@@ -5,10 +5,10 @@ package media
 
 import "math"
 
-// Gain is a track's ReplayGain data, as its tags or its server give it: the gain in dB that
-// brings the track, or its whole album, to the ReplayGain reference loudness of -18 LUFS, and the
-// peak sample level of each. Each value has a flag that reports whether the source gave it, and
-// a value the source does not give is 0.
+// Gain is a track's ReplayGain data, as its tags or its server give it. It holds the gain in dB
+// that brings the track or its whole album to the ReplayGain reference loudness of -18 LUFS. It
+// also holds the peak sample level of each. Each value has a flag that reports whether the
+// source gave it, and a value the source does not give is 0.
 type Gain struct {
 	// TrackGain is the track gain in dB.
 	TrackGain float64
@@ -38,8 +38,8 @@ const (
 )
 
 // NewGain returns the Gain of the values a source gives. A gain that is not finite or lies
-// beyond 50 dB either way, and a peak that is not finite, not positive or above 10, counts as
-// not given, so a Gain never holds NaN.
+// beyond 50 dB either way counts as not given. So does a peak that is not finite, not positive
+// or above 10. This way a Gain never holds NaN.
 //
 // Parameters:
 //   - trackGain: the track gain in dB, or nil when not given.

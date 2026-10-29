@@ -11,9 +11,12 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// newTestTree builds a small command tree with every case the extractor handles: persistent and
-// local flags, a hidden flag, a command group, a leaf with arguments and examples, and a hidden
-// and a deprecated command that the pages leave out.
+// newTestTree builds a small command tree with every case the extractor handles:
+//   - persistent and local flags.
+//   - a hidden flag.
+//   - a command group.
+//   - a leaf with arguments and examples.
+//   - a hidden and a deprecated command that the pages leave out.
 //
 // Returns:
 //   - *cobra.Command: the root of the tree.
@@ -115,8 +118,8 @@ func TestFlatten(t *testing.T) {
 	assert.Equal(t, []string{"app group", "app group leaf"}, paths)
 }
 
-// TestFlagDocs covers the rows of a flag set: shorthands, types, and defaults, which are left out
-// when they are their type's zero value, as cobra's help leaves them out.
+// TestFlagDocs covers the rows of a flag set: shorthands, types and defaults. A default is left
+// out when it is its type's zero value, as cobra's help leaves it out.
 func TestFlagDocs(t *testing.T) {
 	t.Parallel()
 

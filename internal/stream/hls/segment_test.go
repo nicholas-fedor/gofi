@@ -54,9 +54,11 @@ func TestSniff(t *testing.T) {
 	}
 }
 
-// TestReadID3 covers reading the tag a segment starts with: a tag is read whole and the audio
-// follows, a segment without one is left alone, one too short for a tag has none, and a tag
-// over the limit is skipped unread.
+// TestReadID3 covers reading the tag a segment starts with:
+//   - a tag is read whole and the audio follows.
+//   - a segment without one is left alone.
+//   - one too short for a tag has none.
+//   - a tag over the limit is skipped unread.
 func TestReadID3(t *testing.T) {
 	t.Parallel()
 
@@ -124,9 +126,10 @@ func TestExtinfTitle(t *testing.T) {
 	assert.Equal(t, "second", firstOf("", "second"))
 }
 
-// TestSegmentDeadline covers how long a segment may take to arrive: at least the floor for short
-// segments, four target durations for longer ones, and never past the ceiling, whatever target
-// a playlist claims.
+// TestSegmentDeadline covers how long a segment may take to arrive:
+//   - at least 30 seconds for short segments.
+//   - four target durations for longer ones.
+//   - never past 2 minutes, whatever target a playlist claims.
 func TestSegmentDeadline(t *testing.T) {
 	t.Parallel()
 

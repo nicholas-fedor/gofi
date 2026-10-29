@@ -21,13 +21,13 @@ import (
 // that opened it and a Range header.
 type Refetch func(ctx context.Context, first int64) (*http.Response, error)
 
-// resuming reads a file's body as a server sends it and, when the connection ends before the
-// file does, asks for the rest from the next byte and carries on, so a dropped connection does
-// not end the track. A connection that stops sending for [StreamIdle] counts as dropped. It
-// accepts only a response that starts at that byte. A server that cannot answer a range, such as
-// one transcoding as it sends, fails the read with the dropped connection's error. It logs each
+// resuming reads a file's body as a server sends it. When the connection ends before the file
+// does, it asks for the rest from the next byte and carries on, so a dropped connection does not
+// end the track. A connection that stops sending for [StreamIdle] counts as dropped. It accepts
+// only a response that starts at that byte. A server that cannot answer a range, such as one
+// transcoding as it sends, fails the read with the dropped connection's error. It logs each
 // resume to the logger ctx carries, as the player's does. Only [Open] and [OpenShaped] build one,
-// under a [Reader], so its reads and its logging never run on the audio thread.
+// under a [Reader]. So its reads and its logging never run on the audio thread.
 type resuming struct {
 	// ctx bounds the stream and its refetches, and carries the logger.
 	ctx context.Context //nolint:containedctx // The stream outlives the call that opened it.

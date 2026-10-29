@@ -119,8 +119,8 @@ func DefaultLibrary() []Album {
 	}
 }
 
-// SeedLibrary writes albums into the sandbox's music folder, makes it the library folder and
-// indexes it with gofi local scan.
+// SeedLibrary writes albums into the sandbox's music folder. It makes that folder the library
+// folder and indexes it with gofi local scan.
 //
 // Parameters:
 //   - ctx: bounds the commands.

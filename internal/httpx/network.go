@@ -10,9 +10,9 @@ import (
 )
 
 var (
-	// localNames are the host names, and the domains whose names, resolve on the user's own
-	// network by convention: localhost and its subdomains (RFC 6761), mDNS names (RFC 6762), the
-	// home network domain (RFC 8375), the private-use internal domain, and the lan and
+	// localNames are the host names that resolve on the user's own network by convention, along
+	// with the domains whose names do: localhost and its subdomains (RFC 6761), mDNS names (RFC
+	// 6762), the home network domain (RFC 8375), the private-use internal domain, and the lan and
 	// localdomain names home routers hand out.
 	localNames = []string{"localhost", "local", "lan", "home.arpa", "internal", "localdomain"}
 	// sharedSpace is the shared address space of RFC 6598, 100.64.0.0/10, where Tailscale gives
@@ -22,9 +22,9 @@ var (
 
 // PrivateIP reports whether host is an IP address on a private network (RFC 1918 or RFC 4193),
 // a loopback address, a link-local one, or one in the shared address space 100.64.0.0/10
-// (RFC 6598). Tailscale gives its devices addresses there and in RFC 4193's fd7a:115c:a1e0::/48,
-// and its WireGuard tunnels encrypt the traffic between them, so plain http to such an address
-// does not cross the network in the clear. A host name is never private here, because it could
+// (RFC 6598). Tailscale gives its devices addresses there and in RFC 4193's fd7a:115c:a1e0::/48.
+// Its WireGuard tunnels encrypt the traffic between them, so plain http to such an address does
+// not cross the network in the clear. A host name is never private here, because it could
 // resolve to any address.
 //
 // Parameters:
@@ -44,11 +44,10 @@ func PrivateIP(host string) bool {
 }
 
 // PlainPublic reports whether rawURL is plain http to an address that may be public, where
-// credentials would cross networks the user does not control unencrypted. An http URL whose
-// host is an address [PrivateIP] accepts, a Tailscale address included, or a name that resolves
-// on the user's own network by convention, such as nas.local, music.home.lan or a name without a
-// dot, is not.
-// Neither is an https URL, or one that does not parse.
+// credentials would cross networks the user does not control unencrypted. It is false for an
+// http URL whose host is an address [PrivateIP] accepts, a Tailscale address included. It is
+// false too for a host that resolves on the user's own network by convention, such as nas.local,
+// music.home.lan or a name without a dot. Neither is an https URL, or one that does not parse.
 //
 // Parameters:
 //   - rawURL: the server address, such as http://music.example.com:4533.
@@ -71,9 +70,9 @@ func PlainPublic(rawURL string) bool {
 	return !localName(host)
 }
 
-// localName reports whether a host name resolves on the user's own network by convention: a
-// name without a dot, which only a local resolver answers, or one of [localNames] or a name
-// inside one of them.
+// localName reports whether a host name resolves on the user's own network by convention. One
+// such name has no dot, so only a local resolver answers it. Another is one of localhost, local,
+// lan, home.arpa, internal and localdomain, or a name inside one of them.
 //
 // Parameters:
 //   - host: the host name, not an IP address.

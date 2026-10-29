@@ -16,8 +16,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/followers"
 )
 
-// TestObject covers the widget's name in the log, and a session without a bus, which marks the
-// widget unavailable on Linux and ends it at once with nothing to report on the other systems.
+// TestObject covers the widget's name in the log. It also covers a session without a bus. That
+// marks the widget unavailable on Linux. On the other systems, it ends the widget at once with
+// nothing to report.
 func TestObject(t *testing.T) {
 	t.Setenv("DBUS_SESSION_BUS_ADDRESS", "unix:path="+t.TempDir()+"/bus")
 

@@ -46,11 +46,11 @@ type play struct {
 	played time.Duration
 	// position is the position at the last snapshot.
 	position time.Duration
-	// heard reports whether the last snapshot was heard playing: playing, opened, and not
-	// redialing a dropped stream, whose silence is no play.
+	// heard reports whether the last snapshot was heard playing. That takes a playing, opened
+	// entry. A dropped stream that is redialing is not heard, since its silence is no play.
 	heard bool
-	// begun reports whether the play is playing or paused, since it first played or since it
-	// played again after a stop, so its start was reported.
+	// begun reports whether the play is playing or paused since it first played, or since it
+	// played again after a stop. Its start was reported then.
 	begun bool
 	// counted reports whether the play counted.
 	counted bool
@@ -132,8 +132,9 @@ func (c *counter) observe(st *playback.State, now time.Time) []event {
 	return append(events, c.cur.update(snap, now)...)
 }
 
-// newPlay returns a play of the current entry of a snapshot, or nil for a live stream whose
-// title does not name an artist and a title, and for a podcast episode, which is no music play.
+// newPlay returns a play of the current entry of a snapshot. It returns nil for a live stream
+// whose title does not name an artist and a title. It returns nil for a podcast episode too,
+// which is no music play.
 //
 // Parameters:
 //   - snap: the snapshot, with a current entry.
@@ -198,9 +199,9 @@ func (p *play) leave(snap *plays.Snapshot) []event {
 	return append(events, p.stop()...)
 }
 
-// reached reports whether the play has played long enough to count: the least of half its
-// track and the cap, and at least the minimum, or the cap for a track of unknown length. A
-// track shorter than the minimum never counts.
+// reached reports whether the play has played long enough to count. That is half its track or
+// 4 minutes, whichever is less, and never less than 30 seconds. A track of unknown length counts
+// after 4 minutes. A track shorter than 30 seconds never counts.
 //
 // Returns:
 //   - bool: whether the play counts.

@@ -16,10 +16,12 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
-// TestOpenMaster covers a master playlist: the audio variant with the highest bandwidth plays,
-// its segments arrive one after another without their ID3 tags, each tag's title is reported
-// once, and the stream reports the variant's codec and bitrate, decodes natively as MP3, and
-// ends with its playlist.
+// TestOpenMaster covers a master playlist:
+//   - the audio variant with the highest bandwidth plays.
+//   - its segments arrive one after another without their ID3 tags.
+//   - each tag's title is reported once.
+//   - the stream reports the variant's codec and bitrate.
+//   - the stream decodes natively as MP3 and ends with its playlist.
 func TestOpenMaster(t *testing.T) {
 	t.Parallel()
 
@@ -49,8 +51,10 @@ func TestOpenMaster(t *testing.T) {
 	assert.Zero(t, fake.requests("/low/index.m3u8"))
 }
 
-// TestOpenFormats covers the formats a stream's first segment tells: MPEG-TS and packed AAC are
-// read through ffmpeg, MPEG-TS without CODECS has no codec label, and ADTS is AAC.
+// TestOpenFormats covers the formats a stream's first segment tells:
+//   - MPEG-TS and packed AAC are read through ffmpeg.
+//   - MPEG-TS without CODECS has no codec label.
+//   - ADTS is AAC.
 func TestOpenFormats(t *testing.T) {
 	t.Parallel()
 
@@ -84,10 +88,14 @@ func TestOpenFormats(t *testing.T) {
 	}
 }
 
-// TestOpenRefuses covers streams gofi refuses to play, each with its own error: encrypted
-// segments, fragmented MP4, a plain M3U list, a variant whose playlist is a master playlist, a
-// playlist without segments, a segment in an unknown format, and a server that refuses the
-// playlist or the first segment.
+// TestOpenRefuses covers streams gofi refuses to play, each with its own error:
+//   - encrypted segments.
+//   - fragmented MP4.
+//   - a plain M3U list.
+//   - a variant whose playlist is a master playlist.
+//   - a playlist without segments.
+//   - a segment in an unknown format.
+//   - a server that refuses the playlist or the first segment.
 func TestOpenRefuses(t *testing.T) {
 	t.Parallel()
 

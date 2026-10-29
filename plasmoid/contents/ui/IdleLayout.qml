@@ -9,8 +9,8 @@ import org.kde.kirigami as Kirigami
 import org.kde.plasma.components as PlasmaComponents3
 
 // Nothing playing, or gofi not running: gofi's tile, what is the matter, and Open gofi or Start
-// gofi. Side by side when the widget is wide, stacked and centred when it is not, and the tile
-// alone when it is tiny, when the right-click menu holds Open gofi and Start gofi.
+// gofi. They sit side by side when the widget is wide, and stacked and centred when it is not. A
+// tiny widget shows the tile alone, and its right-click menu holds Open gofi and Start gofi.
 Item {
     id: idle
 

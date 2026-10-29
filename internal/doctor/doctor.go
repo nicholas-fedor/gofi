@@ -21,8 +21,8 @@ type AudioOpener func(ctx context.Context, opts output.Options, src output.Frame
 	output.Sink, error,
 )
 
-// follower is an output that says whether it plays each track at its own rate, and what it plays
-// through, as [output.Following] does.
+// follower is an output that says whether it plays each track at its own rate and what it plays
+// through. [output.Following] is one.
 type follower interface {
 	// Follows reports whether the output plays each track at its own rate.
 	Follows() bool
@@ -63,9 +63,9 @@ func (silence) Stream(dst [][2]float64) {
 	clear(dst)
 }
 
-// CheckAudio opens the audio device, plays a moment of silence, and reports any device error.
-// For auto, the opener opens an output that follows each track's rate where the system has one,
-// which the detail names.
+// CheckAudio opens the audio device and plays a moment of silence. It reports any device error.
+// For auto, the opener opens an output that follows each track's rate where the system has one.
+// The detail names that output.
 //
 // Params:
 //   - ctx: bounds the check.
@@ -141,8 +141,8 @@ func CheckFFmpeg(ctx context.Context) Check {
 }
 
 // Report writes one line per check and returns [ErrChecksFailed] when any failed. A detail can
-// hold what another program said, such as the notification service's name, so its control
-// characters are replaced before it reaches the terminal.
+// hold what another program said, such as the notification service's name. Report replaces its
+// control characters before it reaches the terminal.
 func Report(w io.Writer, checks []Check) error {
 	table := tabwriter.NewWriter(w, 0, 0, columnGap, ' ', 0)
 	failed := false

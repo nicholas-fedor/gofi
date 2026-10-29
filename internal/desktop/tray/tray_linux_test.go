@@ -41,8 +41,8 @@ type fakeWatcher struct {
 	mu sync.Mutex
 }
 
-// fakeCtrl plays the playback controller: each subscription starts with the latest snapshot the
-// test published and receives the ones after it, and the commands are recorded.
+// fakeCtrl plays the playback controller. Each subscription starts with the latest snapshot the
+// test published and receives the ones after it. The commands are recorded.
 type fakeCtrl struct {
 	// latest is the latest snapshot.
 	latest playback.State
@@ -233,8 +233,8 @@ func (a *fakeApp) made() []string {
 	return slices.Clone(a.calls)
 }
 
-// startRig runs a tray as gofi does, behind desktop.tray, whose first snapshot is first, on a
-// private bus with a tray watcher, and waits until the item registers.
+// startRig runs a tray as gofi does, behind desktop.tray, on a private bus with a tray watcher.
+// The tray's first snapshot is first. startRig waits until the item registers.
 func startRig(t *testing.T, first *playback.State) *rig {
 	t.Helper()
 
@@ -359,8 +359,11 @@ func TestTrayItem(t *testing.T) {
 	assert.Equal(t, false, header.Properties["enabled"].Value())
 }
 
-// TestTrayActions covers what the tray does: the menu's items, a click that opens the TUI, a
-// middle click that plays or pauses, and the wheel that changes the volume.
+// TestTrayActions covers what the tray does:
+//   - the menu's items.
+//   - a click that opens the TUI.
+//   - a middle click that plays or pauses.
+//   - the wheel that changes the volume.
 func TestTrayActions(t *testing.T) {
 	t.Parallel()
 
@@ -392,9 +395,10 @@ func TestTrayActions(t *testing.T) {
 	require.Error(t, r.menuObject().Call(menuInterface+".Event", 0, int32(99), clicked, dbus.MakeVariant(""), uint32(0)).Err)
 }
 
-// TestTrayFollows covers a new snapshot, which signals the menu's new layout and the new
-// tooltip, desktop.tray, which hides the item and shows it again, and a tray that starts again,
-// which the item registers with anew.
+// TestTrayFollows covers:
+//   - a new snapshot, which signals the menu's new layout and the new tooltip.
+//   - desktop.tray, which hides the item and shows it again.
+//   - a tray that starts again, which the item registers with anew.
 func TestTrayFollows(t *testing.T) {
 	t.Parallel()
 
@@ -433,8 +437,8 @@ func TestTrayFollows(t *testing.T) {
 }
 
 // TestTrayUpdateClosed covers a snapshot that reaches a tray whose connection closed, as when the
-// bus daemon stopped: the new menu and tooltip cannot be signaled, which is logged, and setting
-// the tooltip, which emits nothing itself, does not panic.
+// bus daemon stopped. The new menu and tooltip cannot be signaled, which is logged. Setting the
+// tooltip, which emits nothing itself, does not panic.
 func TestTrayUpdateClosed(t *testing.T) {
 	t.Parallel()
 
@@ -456,7 +460,7 @@ func TestTrayUpdateClosed(t *testing.T) {
 	assert.Contains(t, buf.String(), "could not signal the tray")
 }
 
-// TestTrayLostBus covers a connection that closes under the tray, as when the bus daemon stops:
+// TestTrayLostBus covers a connection that closes under the tray, as when the bus daemon stops.
 // serve returns an error, so that its supervisor connects again.
 func TestTrayLostBus(t *testing.T) {
 	t.Parallel()
@@ -512,7 +516,7 @@ func TestWireSignatures(t *testing.T) {
 }
 
 // TestToolTipIsPlain covers a title that would be markup in a host that reads it, such as
-// Plasma: its control characters go, and each < shows but starts no tag, while the lines stay.
+// Plasma. Its control characters go and its lines stay. Each < shows but starts no tag.
 func TestToolTipIsPlain(t *testing.T) {
 	t.Parallel()
 

@@ -146,7 +146,7 @@ QtObject {
     readonly property real volumeStep: 0.05
     property real wheelDelta: 0
 
-    // Turns the volume up or down for a turn of the wheel, a notch at a time, keeping what is
+    // Turns the volume up or down for a turn of the wheel, a notch at a time. It keeps what is
     // left of a notch for the next turn.
     function wheel(event: var) {
         wheelDelta += event.angleDelta.y !== 0 ? event.angleDelta.y : event.angleDelta.x;

@@ -14,7 +14,7 @@ import (
 //
 // Parameters:
 //   - list: the playlist.
-//   - from: the index of the first segment to consider, as [startAt] gives for a first load.
+//   - from: the index of the first segment to consider, as startAt gives for a first load.
 //
 // Returns:
 //   - bool: whether any segment was queued.
@@ -35,8 +35,8 @@ func (s *Stream) queue(list *mediaPlaylist, from int) bool {
 	return queued
 }
 
-// startAt returns where reading starts in a stream's first playlist: at the live edge of a live
-// playlist, about three target durations from its end, and at the start of one that ends.
+// startAt returns where reading starts in a stream's first playlist. A live playlist starts at
+// its live edge, about three target durations from its end. One that ends starts at its start.
 //
 // Parameters:
 //   - list: the playlist.
@@ -94,8 +94,8 @@ func playLength(segments []segment) time.Duration {
 
 // reload loads the playlist again once the wait since the last load has passed: the target
 // duration after a load that found new segments, half of it after one that did not. A live
-// playlist that gains no segment for [staleTargets] target durations has stalled, and its
-// stream gives up so it can be opened again.
+// playlist that gains no segment for 4 target durations has stalled. Its stream gives up so it
+// can be opened again.
 //
 // Returns:
 //   - error: [ErrStale], an error after Close, or the failure to load the playlist.
@@ -133,7 +133,7 @@ func (s *Stream) reload() error {
 //   - due: when the wait ends.
 //
 // Returns:
-//   - error: [errClosed] when the stream closed first.
+//   - error: errClosed when the stream closed first.
 func (s *Stream) sleepUntil(due time.Time) error {
 	timer := time.NewTimer(time.Until(due))
 	defer timer.Stop()
@@ -147,8 +147,7 @@ func (s *Stream) sleepUntil(due time.Time) error {
 }
 
 // liveEdge returns where reading starts in a live playlist: the latest segment that starts at
-// least [edgeTargets] target durations from the playlist's end, or its first segment when it
-// holds less.
+// least 3 target durations from the playlist's end, or its first segment when it holds less.
 //
 // Parameters:
 //   - segments: the playlist's segments.

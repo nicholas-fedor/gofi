@@ -173,8 +173,8 @@ func enable(ctx context.Context, conn *dbus.Conn) error {
 }
 
 // StartTransient runs argv as a transient user unit called name, as systemd-run --user does.
-// The program runs in a unit of its own, with the user manager's environment, so it outlives
-// gofi, and the unit goes once the program ends.
+// The program runs in a unit of its own with the user manager's environment, so it outlives
+// gofi. The unit goes once the program ends.
 //
 // Parameters:
 //   - ctx: bounds the bus connection and the call.

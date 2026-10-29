@@ -21,10 +21,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/local/scan"
 )
 
-// keepers change what the running gofi keeps, for the TUI's views and flows and for the
-// commands over its socket alike, and tell the TUI of each change.
+// keepers change what the running gofi keeps and tell the TUI of each change. They serve the
+// TUI's views and flows and the commands over its socket alike.
 type keepers struct {
-	// accounts lists, adds, removes and puts in search the sources.
+	// accounts lists, adds and removes the sources. It also puts them in search.
 	accounts *accounts.Manager
 	// secrets holds the secrets store the flows keep credentials in.
 	secrets *secrets.Holder

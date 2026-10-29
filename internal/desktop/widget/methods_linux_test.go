@@ -16,8 +16,8 @@ import (
 )
 
 // TestWidgetMethods covers each method of gofi serve's object reaching the controller or gofi
-// serve. A position or a volume past either end is taken as the nearest end, infinity included,
-// and a repeat mode it does not take is refused.
+// serve. A position or a volume past either end is taken as the nearest end, infinity included.
+// A repeat mode it does not take is refused.
 func TestWidgetMethods(t *testing.T) {
 	t.Parallel()
 
@@ -95,8 +95,8 @@ func TestMethodFails(t *testing.T) {
 	assert.Equal(t, "org.freedesktop.DBus.Error.Failed", failed.Name)
 }
 
-// TestPing covers a ping of the object, which the widget's Start gofi button sends to have D-Bus
-// start gofi, and which a running gofi answers.
+// TestPing covers a ping of the object, which a running gofi answers. The widget's Start gofi
+// button sends it to have D-Bus start gofi.
 func TestPing(t *testing.T) {
 	t.Parallel()
 

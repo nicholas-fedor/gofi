@@ -76,10 +76,13 @@ func makeMP3(opts mp3Options) ([]byte, int64) {
 	return out.Bytes(), start
 }
 
-// TestMP3 covers splicing an MP3 file: the bitrate of a constant-bitrate file or the table of
-// contents of a variable-bitrate one gives the byte, the range starts at the next frame there,
-// the stream starts one frame before the offset for the caller to drop, the length is left to
-// the metadata, and the stream decodes.
+// TestMP3 covers splicing an MP3 file:
+//   - the bitrate of a constant-bitrate file, or the table of contents of a variable-bitrate
+//     one, gives the byte.
+//   - the range starts at the next frame there.
+//   - the stream starts one frame before the offset, for the caller to drop.
+//   - the length is left to the metadata.
+//   - the stream decodes.
 func TestMP3(t *testing.T) {
 	t.Parallel()
 
@@ -138,9 +141,10 @@ func TestMP3(t *testing.T) {
 	}
 }
 
-// TestMP3Align covers starting a range at a frame: a range that starts mid-frame skips to the
-// next frame, a header the next frame does not confirm is passed over, and a range with no
-// frame fails.
+// TestMP3Align covers starting a range at a frame:
+//   - a range that starts mid-frame skips to the next frame.
+//   - a header the next frame does not confirm is passed over.
+//   - a range with no frame fails.
 func TestMP3Align(t *testing.T) {
 	t.Parallel()
 
@@ -180,8 +184,10 @@ func TestMP3Align(t *testing.T) {
 	})
 }
 
-// TestOpenRefuses covers files a splice cannot open: a server that sends the whole file in
-// place of a range, a format no splice reads, and MP3 audio without a frame.
+// TestOpenRefuses covers files a splice cannot open:
+//   - a server that sends the whole file in place of a range.
+//   - a format no splice reads.
+//   - MP3 audio without a frame.
 func TestOpenRefuses(t *testing.T) {
 	t.Parallel()
 

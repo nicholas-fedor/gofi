@@ -23,8 +23,8 @@ import (
 // Fetcher reads byte ranges of one remote file.
 type Fetcher interface {
 	// Fetch asks for bytes first through last of the file, or through its end when last is
-	// negative. It returns a response with a 2xx status, whose body the caller closes, so a
-	// server that ignores the Range header answers 200 with the whole file.
+	// negative. It returns a response with a 2xx status, whose body the caller closes. A server
+	// that ignores the Range header answers 200 with the whole file.
 	Fetch(ctx context.Context, first, last int64) (*http.Response, error)
 }
 
@@ -107,10 +107,10 @@ func Open(ctx context.Context, fetcher Fetcher, offset time.Duration) (*media.St
 }
 
 // Find works out where to open a remote file partway through, at offset or at the nearest point
-// before it that the file allows, by the format its header names: WAV, FLAC and MP3 as the
-// package describes, and WebM and fragmented MP4 at the last Cluster or fragment their index
-// names at or before offset. A WebM or MP4 file whose index names no point before offset opens
-// from its start.
+// before it that the file allows. The format its header names decides where. WAV, FLAC and MP3
+// open as the package describes. WebM and fragmented MP4 open at the last Cluster or fragment
+// their index names at or before offset. A WebM or MP4 file whose index names no point before
+// offset opens from its start.
 //
 // Parameters:
 //   - ctx: bounds the fetches of the header.
@@ -139,7 +139,7 @@ func Find(ctx context.Context, fetcher Fetcher, offset time.Duration) (*Plan, er
 //
 // Returns:
 //   - []byte: the bytes.
-//   - error: [errBadHeader] for bytes past the end of the file or a header that takes too many
+//   - error: errBadHeader for bytes past the end of the file or a header that takes too many
 //     fetches, or the fetch failure.
 func (f *file) at(ctx context.Context, off int64, count int) ([]byte, error) {
 	end := off + int64(count)

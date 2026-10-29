@@ -34,12 +34,12 @@ const (
 // errNotGhostty is returned for a Ghostty theme without the colors gofi maps.
 var errNotGhostty = errors.New("not a Ghostty theme")
 
-// ParseGhostty reads a Ghostty theme: "key = value" lines, of which it reads the default
-// background and foreground and the palette, "palette = N=#RRGGBB", and skips the others and
-// "#" comments. Colors may leave out the "#". The tokens take their colors as the Terminal
-// theme maps them, from the palette, the background and the foreground in place of the
-// terminal's, except the surface and surface-alt, which Ghostty has no colors for: they are
-// mixed from the background toward the foreground. A background darker than the foreground
+// ParseGhostty reads a Ghostty theme of "key = value" lines. It reads the default background
+// and foreground and the palette, "palette = N=#RRGGBB". It skips the other keys and "#"
+// comments. Colors may leave out the "#". The tokens take their colors as the Terminal theme
+// maps them, from the palette, the background and the foreground in place of the terminal's.
+// The surface and surface-alt are the exceptions, since Ghostty has no colors for them. They
+// are mixed from the background toward the foreground. A background darker than the foreground
 // makes the theme dark.
 //
 // Parameters:

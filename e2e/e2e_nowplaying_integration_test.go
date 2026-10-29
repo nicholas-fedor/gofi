@@ -12,10 +12,12 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e"
 )
 
-// TestNowPlayingDetails covers the details of the Now playing view on a seeded album: Risingson,
-// played from Mezzanine's album detail, sits second of the album's three tracks, its source is
-// the local files, and the output is the null sink the e2e build plays to, at the track's own
-// 8 kHz, since the default rate of auto plays each track at its own rate.
+// TestNowPlayingDetails covers the details of the Now playing view on a seeded album, with
+// Risingson played from Mezzanine's album detail:
+//   - it sits second of the album's three tracks.
+//   - its source is the local files.
+//   - the output is the null sink the e2e build plays to, at the track's own 8 kHz. The default
+//     rate of auto plays each track at its own rate.
 func TestNowPlayingDetails(t *testing.T) {
 	t.Parallel()
 

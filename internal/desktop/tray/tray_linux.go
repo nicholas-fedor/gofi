@@ -65,16 +65,16 @@ const (
 	// commandTimeout bounds a command the tray starts.
 	commandTimeout = 5 * time.Second
 	// signalBuffer holds the bus signals the loop has not taken yet. godbus drops a signal that
-	// finds the channel full, and the tray hears only of its watcher's owner, which changes
-	// rarely, so a few slots are enough.
+	// finds the channel full. The tray hears only of its watcher's owner, which changes rarely,
+	// so a few slots are enough.
 	signalBuffer = 4
 	// zeroWidthSpace follows each < of a tooltip, so a host that reads markup finds no tag.
 	zeroWidthSpace = "\u200b"
 )
 
-// Run shows gofi serve in the desktop's system tray until states closes or ctx is canceled: its
-// icon, a tooltip of what plays, and a menu of the playback controls, shuffle and repeat, Open
-// gofi and Quit gofi. The item registers again with a tray that starts after it.
+// Run shows gofi serve in the desktop's system tray until states closes or ctx is canceled. It
+// shows gofi's icon and a tooltip of what plays. Its menu holds the playback controls, shuffle
+// and repeat, Open gofi and Quit gofi. The item registers again with a tray that starts after it.
 //
 // Parameters:
 //   - ctx: cancellation for the tray.
@@ -314,8 +314,8 @@ func (t *tray) menu() []menuItem {
 
 // toolTip returns the tooltip of a text. A host such as Plasma reads a tooltip that holds a tag
 // as markup, so a title such as <a href="…"> would become a link. The text keeps its lines but
-// no control characters, and a zero-width space after each < keeps it from starting a tag,
-// while it still shows.
+// no control characters. A zero-width space after each < keeps it from starting a tag, while
+// the < still shows.
 //
 // Parameters:
 //   - text: the tooltip's text.
@@ -328,7 +328,7 @@ func (t *tray) toolTip(text string) toolTip {
 	return toolTip{IconName: iconName, IconPixmap: t.pixmaps, Title: appCopy, Description: safe}
 }
 
-// update takes a snapshot: the menu and the tooltip change when what they show changes, and the
+// update takes a snapshot. The menu and the tooltip change when what they show changes. The
 // host hears of each change.
 //
 // Parameters:

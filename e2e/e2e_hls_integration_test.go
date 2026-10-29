@@ -16,11 +16,11 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e"
 )
 
-// TestHLSRadio covers a station that streams over HLS, added by its master playlist's address:
-// it plays from the Radio view through the live player, which shows the title its segments' ID3
-// tags give, the LIVE badge with the listening time, internet radio as the source, and the
-// variant's codec and bitrate without ICY. The station's row fills in with what the playlist
-// reported.
+// TestHLSRadio covers a station that streams over HLS, added by its master playlist's address.
+// It plays from the Radio view through the live player. The player shows the title its segments'
+// ID3 tags give and the LIVE badge with the listening time. It also shows internet radio as the
+// source, and the variant's codec and bitrate without ICY. The station's row fills in with what
+// the playlist reported.
 func TestHLSRadio(t *testing.T) {
 	t.Parallel()
 
@@ -54,8 +54,8 @@ func TestHLSRadio(t *testing.T) {
 }
 
 // TestHLSRadioReconnects covers an HLS station whose segment fails and whose playlist is refused
-// once after: the live player shows the reconnecting mark in place of the listening time while
-// gofi loads the playlist again, keeps the title on air, and plays on once the station answers.
+// once after. The live player shows the reconnecting mark in place of the listening time while
+// gofi loads the playlist again. It keeps the title on air and plays on once the station answers.
 func TestHLSRadioReconnects(t *testing.T) {
 	t.Parallel()
 

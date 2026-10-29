@@ -48,9 +48,10 @@ func openSession(t *testing.T) (*session.Session, *lockedBuffer, *zerolog.Logger
 	return sess, out, &log
 }
 
-// TestStart covers starting a session's scrobbler with the secrets store startup opened: it
-// serves the scrobbler, which runs until the subscription closes and reports to the feed that
-// nothing is linked, and a scrobbler whose controller takes no subscribers logs why it stopped.
+// TestStart covers starting a session's scrobbler with the secrets store startup opened. That
+// store serves the scrobbler. The scrobbler runs until the subscription closes and reports to
+// the feed that nothing is linked. A scrobbler whose controller takes no subscribers logs why it
+// stopped.
 func TestStart(t *testing.T) {
 	t.Parallel()
 
@@ -79,10 +80,10 @@ func TestStart(t *testing.T) {
 	assert.Contains(t, out.String(), "scrobbling stopped")
 }
 
-// TestStartSecrets covers a session whose startup opened no secrets store: with nothing
-// linked, the store is left for later and nothing is logged, and with a service linked, the
-// store is opened at once, so its failure is logged then. Either way, a later open never asks
-// for anything and fails closed.
+// TestStartSecrets covers a session whose startup opened no secrets store. With nothing linked,
+// the store is left for later and nothing is logged. With a service linked, the store is opened
+// at once, so its failure is logged then. Either way, a later open never asks for anything and
+// fails closed.
 func TestStartSecrets(t *testing.T) {
 	t.Parallel()
 

@@ -20,9 +20,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/stations/directory/directorytest"
 )
 
-// TestRadioStationDialogs covers the Radio view's dialogs on an empty list: n adds a station with
-// its genre and country, which the list shows at once, e edits it, and the Edit station dialog's
-// Remove asks first and then removes it.
+// TestRadioStationDialogs covers the Radio view's dialogs on an empty list:
+//   - n adds a station with its genre and country, which the list shows at once.
+//   - e edits it.
+//   - the Edit station dialog's Remove asks first and then removes it.
 func TestRadioStationDialogs(t *testing.T) {
 	t.Parallel()
 
@@ -78,9 +79,11 @@ func TestRadioStationDialogs(t *testing.T) {
 	}, screenTimeout)
 }
 
-// TestRadioImport covers importing an M3U playlist named under ~: the stations it holds listed
-// with the one the Radio view lists already marked and unchecked, one more left unchecked, and
-// Import adding the one left checked.
+// TestRadioImport covers importing an M3U playlist named under ~:
+//   - the stations it holds are listed, with the one the Radio view lists already marked and
+//     unchecked.
+//   - one more is left unchecked.
+//   - Import adds the one left checked.
 func TestRadioImport(t *testing.T) {
 	t.Parallel()
 
@@ -122,10 +125,12 @@ func TestRadioImport(t *testing.T) {
 	}, screenTimeout)
 }
 
-// TestRadioBrowse covers Browse against a fake radio-browser.info: nothing reaches the directory
-// before Browse opens, a search finds a station once typing pauses, enter plays it from its
-// stream, which tells the directory once, and a adds it to the stations, which tells it nothing
-// more, and the Radio list shows it once esc goes back.
+// TestRadioBrowse covers Browse against a fake radio-browser.info:
+//   - nothing reaches the directory before Browse opens.
+//   - a search finds a station once typing pauses.
+//   - enter plays it from its stream, which tells the directory once.
+//   - a adds it to the stations, which tells the directory nothing more.
+//   - the Radio list shows it once esc goes back.
 func TestRadioBrowse(t *testing.T) {
 	t.Parallel()
 

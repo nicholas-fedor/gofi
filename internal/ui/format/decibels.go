@@ -10,7 +10,7 @@ import (
 
 // Gains in dB, as the Now playing board writes a ReplayGain of −7.1 dB.
 const (
-	// Minus comes before a gain below zero: the minus sign, U+2212, as the board writes it.
+	// Minus comes before a gain below zero. It is the minus sign U+2212, as the board writes it.
 	Minus = "−"
 	// Plus comes before a gain above zero.
 	Plus = "+"
@@ -20,8 +20,8 @@ const (
 	decibelTenths = 10
 )
 
-// Decibels formats a gain to one decimal place, such as −7.1 dB or +3.2 dB, with the minus sign
-// the board writes. A gain that rounds to zero reads 0.0 dB, with no sign.
+// Decibels formats a gain to one decimal place with the minus sign the board writes, such as
+// −7.1 dB or +3.2 dB. A gain that rounds to zero reads 0.0 dB, with no sign.
 //
 // Parameters:
 //   - db: the gain in dB.

@@ -31,7 +31,7 @@ type fakeStarter struct {
 	names []string
 }
 
-// fakeTerminals plays the finder: Konsole is the default, kitty is installed, and the programs
+// fakeTerminals plays the finder. Konsole is the default and kitty is installed. The programs
 // are under /usr/bin.
 type fakeTerminals struct {
 	// none reports whether no terminal is installed.
@@ -68,8 +68,8 @@ func (fakeTerminals) Find(id string) (terminal.Entry, error) {
 	return terminal.Entry{ID: id, Name: "kitty", Exec: []string{"kitty"}}, nil
 }
 
-// Command runs argv after the terminal's program, its window named, or fails for a terminal
-// called broken.
+// Command runs argv after the terminal's program, with its window named. It fails for a
+// terminal called broken.
 func (fakeTerminals) Command(entry *terminal.Entry, appID, title string, argv []string) ([]string, error) {
 	if entry.Name == "broken" {
 		return nil, terminal.ErrNotFound
@@ -106,9 +106,10 @@ func newSettings(t *testing.T, choice string) *settings.Settings {
 	return cfg
 }
 
-// TestOpenTUI covers the terminals the TUI opens in: the user's default when desktop.terminal is
-// empty, the terminal of an entry ID, and a command with gofi after it, each in a unit named
-// afresh.
+// TestOpenTUI covers the terminals the TUI opens in, each in a unit named afresh:
+//   - the user's default when desktop.terminal is empty.
+//   - the terminal of an entry ID.
+//   - a command with gofi after it.
 func TestOpenTUI(t *testing.T) {
 	t.Parallel()
 
@@ -133,8 +134,11 @@ func TestOpenTUI(t *testing.T) {
 	assert.NotEqual(t, again.names[0], again.names[1], "each terminal has a unit of its own")
 }
 
-// TestOpenTUIFails covers the terminals that do not open: none installed, an entry not
-// installed, a command whose program is not found, and a start that fails.
+// TestOpenTUIFails covers the terminals that do not open:
+//   - none installed.
+//   - an entry not installed.
+//   - a command whose program is not found.
+//   - a start that fails.
 func TestOpenTUIFails(t *testing.T) {
 	t.Parallel()
 
@@ -157,8 +161,8 @@ func TestOpenTUIFails(t *testing.T) {
 	require.Error(t, l.OpenTUI(ctx), "a setting that cannot be read")
 }
 
-// TestRaiseQuit covers the media controls raising gofi serve, which opens the TUI, and quitting
-// it, which stops it.
+// TestRaiseQuit covers the media controls raising gofi serve, which opens the TUI. It also
+// covers them quitting gofi serve, which stops it.
 func TestRaiseQuit(t *testing.T) {
 	t.Parallel()
 

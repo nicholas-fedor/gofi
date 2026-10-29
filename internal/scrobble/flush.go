@@ -9,7 +9,7 @@ import (
 	"time"
 )
 
-// flush drops the plays too old to send, then sends every service's due plays, and publishes
+// flush drops the plays too old to send. Then it sends every service's due plays and publishes
 // how the services stand after.
 //
 // Parameters:
@@ -79,9 +79,9 @@ func (d *dispatcher) send(ctx context.Context, service string, now time.Time) {
 	}
 }
 
-// settle removes the plays a submission sent or the service refused for good, and puts the
-// others off, and records what became of the current play. Refused plays are logged once for
-// the batch, and a failure as [dispatcher.failed] logs it.
+// settle removes the plays a submission sent or the service refused for good. It puts the others
+// off and records what became of the current play. Refused plays are logged once for the batch.
+// dispatcher.failed logs a failure.
 //
 // Parameters:
 //   - ctx: bounds the writes.

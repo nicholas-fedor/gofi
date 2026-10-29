@@ -37,10 +37,12 @@ func waitLog(t *testing.T, sb *e2e.Sandbox, text string, timeout time.Duration) 
 	}
 }
 
-// TestLibraryWatch covers the running gofi keeping the local files current: it rescans the
-// music folder once it starts, an album folder copied into the folder while gofi runs shows in
-// Albums and the sidebar's count, the album goes once its folder is deleted, and the Local card
-// says the folder is watched.
+// TestLibraryWatch covers the running gofi keeping the local files current:
+//   - it rescans the music folder once it starts.
+//   - an album folder copied into the folder while gofi runs shows in Albums and the sidebar's
+//     count.
+//   - the album goes once its folder is deleted.
+//   - the Local card says the folder is watched.
 func TestLibraryWatch(t *testing.T) {
 	t.Parallel()
 
@@ -74,13 +76,13 @@ func TestLibraryWatch(t *testing.T) {
 }
 
 // TestLibraryMissingFolder covers a music folder that is empty when gofi starts while the index
-// holds its tracks, as the mount point of a share that is not mounted is: the albums stay, and
+// holds its tracks, as the mount point of a share that is not mounted is. The albums stay, and
 // the Local card says the folder is missing and its tracks are kept.
 func TestLibraryMissingFolder(t *testing.T) {
 	t.Parallel()
 
 	tui := startFull(t, "", func(_ context.Context, sb *e2e.Sandbox) error {
-		// The share's files go elsewhere, and its empty mount point stays, as when it is
+		// The share's files go elsewhere and its empty mount point stays, as when it is
 		// unmounted.
 		err := os.Rename(sb.Music, sb.Music+"-share")
 		if err != nil {

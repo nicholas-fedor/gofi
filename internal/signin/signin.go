@@ -15,13 +15,13 @@ import (
 type Inputs struct {
 	// Text holds the fields shown as typed, such as the server's address.
 	Text map[string]string
-	// Secrets holds the fields kept from view, such as a password, which reach no log, no error
+	// Secrets holds the fields kept from view, such as a password. They reach no log, no error
 	// and no store but the secrets store.
 	Secrets map[string]secrets.Secret
 }
 
-// Flow is one sign-in under way. The caller takes its steps with Next until [Done], and closes it
-// once it is done with it, whether it finished or not.
+// Flow is one sign-in under way. The caller takes its steps with Next until [Done]. It closes the
+// flow once it is done with it, whether the flow finished or not.
 type Flow interface {
 	// Next takes the flow's next step. It may wait on the service, such as a login request.
 	Next(ctx context.Context) (Step, error)
@@ -38,19 +38,19 @@ type Step interface {
 // Prompt is a step that asks the user to do something outside gofi, such as entering a code in
 // the service. The flow's next step waits until the user did it.
 type Prompt struct {
-	// Listening is why gofi cannot listen for the browser coming back to Redirect, which leaves
-	// the sign-in to a pasted address, or nil.
+	// Listening is why gofi cannot listen for the browser coming back to Redirect, or nil. Without
+	// a listener the sign-in is left to a pasted address.
 	Listening error
-	// Paste takes the address the browser ended on, as the user pastes it, and approves the
-	// sign-in with it, while the flow's next step waits. It is nil for a sign-in that takes no
+	// Paste takes the address the browser ended on, as the user pastes it. It approves the sign-in
+	// with that address while the flow's next step waits. It is nil for a sign-in that takes no
 	// pasted address.
 	Paste func(ctx context.Context, address string) error
 	// Code is what the user enters, such as 482193, or "".
 	Code string
 	// URL is the page the user approves the sign-in on, or "" when the service names none.
 	URL string
-	// Redirect is the address the service sends the browser back to, which the user registers
-	// with their app, or "".
+	// Redirect is the address the service sends the browser back to, or "". The user registers it
+	// with their app.
 	Redirect string
 	// Expires is how long the code stays valid, or 0 when the service did not say.
 	Expires time.Duration
@@ -71,13 +71,13 @@ type Done struct {
 	Result Result
 }
 
-// Result is what a sign-in found: the account to store, with its credentials, and what to show
+// Result is what a sign-in found: the account to store with its credentials, and what to show
 // of it. The credentials are the ones the service hands out for later calls, such as a salted
-// token, never a password the user typed.
+// token. They are never a password the user typed.
 type Result struct {
 	// Secrets are the credentials to keep in the secrets store, by field name.
 	Secrets map[string]secrets.Secret
-	// Extra are the account's details that are no credentials, such as a user ID, by name.
+	// Extra are the account's details that are no credentials, by name. A user ID is one.
 	Extra map[string]string
 	// Name is a name for the account the user did not name, such as the server's software.
 	Name string
@@ -87,7 +87,7 @@ type Result struct {
 	User string
 	// Software is the software the service runs, such as navidrome, or "".
 	Software string
-	// Summary says what signed in, for the user, such as Navidrome 0.58.
+	// Summary says what signed in for the user, such as Navidrome 0.58.
 	Summary string
 	// Albums is how many albums the source holds, or [UnknownCount] when it does not say.
 	Albums int
@@ -136,8 +136,8 @@ var (
 // The flow of one step.
 var _ Flow = (*once)(nil)
 
-// Once returns a flow of one step, for a service that signs in in one request, such as a login
-// with a password: the flow's only step is [Done] with what signIn found.
+// Once returns a flow of one step for a service that signs in in one request, such as a login
+// with a password. The flow's only step is [Done] with what signIn found.
 //
 // Parameters:
 //   - signIn: signs in, when the step is taken.
@@ -151,7 +151,7 @@ func Once(signIn func(ctx context.Context) (Result, error)) Flow {
 }
 
 // Finish takes the last step of a flow that asks nothing more of the user, and closes it. That
-// is the only step of a flow that asks nothing of the user, or the step that follows the
+// is the only step of a flow that asks nothing of the user. Or it is the step that follows the
 // [Prompt] the user was shown, which waits until the user did what it asked.
 //
 // Parameters:

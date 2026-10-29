@@ -25,7 +25,7 @@ const (
 	idleTimeout = 90 * time.Second
 	// keepAlive is the TCP keep-alive interval.
 	keepAlive = 30 * time.Second
-	// idlePerHost is how many idle connections are kept to each host, for the requests a
+	// idlePerHost is how many idle connections are kept to each host. They serve the requests a
 	// source sends at once, such as a search's.
 	idlePerHost = 8
 	// maxHeaderBytes bounds a response's headers, far past what a server sends.
@@ -58,7 +58,7 @@ func NewClient() *http.Client {
 }
 
 // Redact removes the query string and user info from the URL inside a [*url.Error], where
-// sources carry credentials, and leaves other errors alone.
+// sources carry credentials. It leaves other errors alone.
 //
 // Parameters:
 //   - err: the error, or nil.
@@ -109,8 +109,8 @@ func HostOf(raw string) string {
 	return parsed.Scheme + "://" + parsed.Host
 }
 
-// RedactHost cuts the URL inside a [*url.Error] to its scheme and host, for a service whose URLs
-// carry a signature in their path as well as their query, as YouTube's media URLs do. Other
+// RedactHost cuts the URL inside a [*url.Error] to its scheme and host. It serves a service whose
+// URLs carry a signature in their path as well as their query, as YouTube's media URLs do. Other
 // errors are left alone.
 //
 // Parameters:

@@ -21,12 +21,12 @@ import (
 var ErrLocked = errors.New("the secrets file is locked (restart gofi to enter its passphrase)")
 
 // Start prepares a scrobbler for a gofi session and returns the function that runs it, for the
-// player's wait group, which publishes its reports to feed. Start itself runs before the TUI
-// takes the terminal. When startup opened
-// no secrets store for the music servers and ListenBrainz or Last.fm is linked, it opens the
-// store the settings name at once, so a secrets file asks for its passphrase on the terminal
-// then, as it does for the music servers. Otherwise the scrobbler opens the store without
-// asking once a service needs it, which a secrets file refuses with [ErrLocked].
+// player's wait group. The scrobbler publishes its reports to feed. Start itself runs before the
+// TUI takes the terminal. When startup opened no secrets store for the music servers and
+// ListenBrainz or Last.fm is linked, Start opens the store the settings name at once. A secrets
+// file then asks for its passphrase on the terminal, as it does for the music servers.
+// Otherwise the scrobbler opens the store without asking once a service needs it. A secrets file
+// refuses that open with [ErrLocked].
 //
 // Parameters:
 //   - ctx: bounds the preparation, and cancels the scrobbler.

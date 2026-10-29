@@ -42,8 +42,8 @@ type Station struct {
 	mu sync.Mutex
 }
 
-// drop is a station's drop and recovery: the first listener after it is set is cut off
-// mid-frame after a while, the next few are refused, and later ones play on.
+// drop is a station's drop and recovery. The first listener after it is set is cut off
+// mid-frame after a while. The next few are refused, and later ones play on.
 type drop struct {
 	// after is how much audio the cut-off listener hears.
 	after time.Duration
@@ -54,7 +54,7 @@ type drop struct {
 }
 
 // pacer writes to a listener no faster than the station's bitrate after a first burst, as an
-// Icecast server does, so the listener holds only a few seconds of audio. It fails once limit
+// Icecast server does. The listener then holds only a few seconds of audio. It fails once limit
 // bytes are out, when limit is set.
 type pacer struct {
 	// ctx ends the waits.
@@ -155,10 +155,10 @@ func (s *Station) Connections() int {
 }
 
 // DropOnce makes the station drop its next listener mid-frame after after of audio, as a
-// station whose connection drops does, then refuse the next refuse listeners with 503 Service
-// Unavailable, and then take listeners again. From then on the station sends at its bitrate
-// after a burst of a second, as a real station does, so a listener notices the drop within
-// seconds.
+// station whose connection drops does. Then the station refuses the next refuse listeners with
+// 503 Service Unavailable and takes listeners again. From then on the station sends at its
+// bitrate after a burst of a second, as a real station does. A listener then notices the drop
+// within seconds.
 //
 // Parameters:
 //   - after: how much audio the dropped listener hears.
@@ -221,7 +221,7 @@ func (s *Station) serve(resp http.ResponseWriter, req *http.Request) {
 
 		play(req.Context(), cut, metaint, s.Title)
 
-		// The listener gets part of one more frame, then the connection ends, as a drop ends it.
+		// The listener gets part of one more frame. Then the connection ends, as a drop ends it.
 		_, _ = resp.Write(silentFrame()[:cutAt]) //nolint:errcheck // The listener is cut off next anyway.
 		_ = http.NewResponseController(resp).Flush()
 
@@ -275,8 +275,8 @@ func (p *pacer) Write(chunk []byte) (int, error) {
 }
 
 // play writes silent frames to w until a write fails or ctx ends. With a metadata interval, an
-// ICY metadata block follows every metaint bytes of audio: the first names title, and the rest
-// are empty, as a station sends them while the title stays the same.
+// ICY metadata block follows every metaint bytes of audio. The first names title. The rest are
+// empty, as a station sends them while the title stays the same.
 //
 // Parameters:
 //   - ctx: ends the stream.

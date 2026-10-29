@@ -16,9 +16,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 )
 
-// TestCheckKeyring covers the keyring check for a keyring that answers, which names the OS's
-// store, one that does not, which fails with the cause and the way to the encrypted file, and
-// the encrypted file chosen, which leaves the keyring alone.
+// TestCheckKeyring covers the keyring check in three cases:
+//   - a keyring that answers names the OS's store.
+//   - a keyring that does not answer fails with the cause and the way to the encrypted file.
+//   - the encrypted file chosen leaves the keyring alone.
 func TestCheckKeyring(t *testing.T) {
 	t.Parallel()
 

@@ -34,8 +34,10 @@ const (
 var ErrUnknownKey = errors.New("unknown key")
 
 // keySequence returns the bytes an xterm sends for a key, named as bubbletea names key presses:
-// a single character such as q, / or ?, a named key such as enter, esc, tab, space, backspace,
-// up, pgdown or home, shift+ an arrow or tab, or ctrl+ a letter.
+//   - a single character, such as q, / or ?.
+//   - a named key, such as enter, esc, tab, space, backspace, up, pgdown or home.
+//   - shift+ an arrow or tab.
+//   - ctrl+ a letter.
 //
 // Parameters:
 //   - name: the key name.

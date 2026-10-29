@@ -9,13 +9,16 @@ import (
 )
 
 // FuzzParsePlaylist feeds arbitrary text to the playlist parser, as a radio station's server
-// can send, and checks what it lets through: every address in a parsed playlist is http or
-// https with a host, whatever scheme the text names, a media playlist has a positive target
-// duration, and no segment has a negative length or a range before its resource.
+// can send. It checks what the parser lets through:
+//   - every address in a parsed playlist is http or https with a host, whatever scheme the text
+//     names.
+//   - a media playlist has a positive target duration.
+//   - no segment has a negative length or a range before its resource.
 //
-// The seed corpus holds a master playlist with an audio rendition, a media playlist with an
-// initialization section, byte ranges and a gap, and playlists that name file, data and
-// relative addresses.
+// The seed corpus holds:
+//   - a master playlist with an audio rendition.
+//   - a media playlist with an initialization section, byte ranges and a gap.
+//   - playlists that name file, data and relative addresses.
 func FuzzParsePlaylist(f *testing.F) {
 	for _, seed := range []string{
 		"#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=64000,CODECS=\"mp4a.40.2\",AUDIO=\"a\"\nlow.m3u8\n" +
@@ -99,8 +102,9 @@ func checkAddress(t *testing.T, uri *url.URL) {
 }
 
 // FuzzID3Title feeds arbitrary bytes to the ID3 reader, as the segments of a station's stream
-// can start with, and checks that it measures a tag within the most a syncsafe size can say
-// and reads a title without panicking, however the frames and their encodings lie.
+// can start with. It checks that the reader measures a tag within the most a syncsafe size can
+// say. It checks that the reader reads a title without panicking, however the frames and their
+// encodings lie.
 //
 // The seed corpus holds ID3v2.3 and ID3v2.4 tags with Latin-1, UTF-16 and UTF-8 title frames,
 // an extended header and a footer.

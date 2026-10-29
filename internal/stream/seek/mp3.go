@@ -76,7 +76,7 @@ const (
 
 // mp3 plans an MP3 splice. The Xing table of contents, or the first frame's bitrate when the
 // file has none, gives the byte for the offset. The range starts at the first frame header
-// there that the next header confirms, and the plan starts one frame before the offset, so the
+// there that the next header confirms. The plan starts one frame before the offset, and the
 // caller drops that frame, whose bit reservoir lies before the range. The track's length stays
 // what the source's metadata says, since a frame count is only an estimate for many files.
 //
@@ -86,8 +86,8 @@ const (
 //   - offset: where to start.
 //
 // Returns:
-//   - *plan: the plan.
-//   - error: [errBadHeader] when no frame is found, or the fetch failure.
+//   - *Plan: the plan.
+//   - error: errBadHeader when no frame is found, or the fetch failure.
 func (f *file) mp3(ctx context.Context, start int64, offset time.Duration) (*Plan, error) {
 	window, err := f.window(ctx, start, firstWindow)
 	if err != nil {
@@ -154,7 +154,7 @@ func (f *file) mp3Offset(frame []byte, first header.MPEGFrame, stream int64, off
 //
 // Returns:
 //   - []byte: the bytes.
-//   - error: [errBadHeader] past the end of the file, or the fetch failure.
+//   - error: errBadHeader past the end of the file, or the fetch failure.
 func (f *file) window(ctx context.Context, off int64, limit int) ([]byte, error) {
 	if f.size >= 0 {
 		limit = int(min(int64(limit), f.size-off))
@@ -239,8 +239,8 @@ func id3End(head []byte) int64 {
 //   - first: the file's first frame.
 //
 // Returns:
-//   - func(io.Reader) (io.Reader, error): the alignment, which fails with [errBadHeader] when no
-//     frame starts within [syncWindow] bytes of the range's start.
+//   - func(io.Reader) (io.Reader, error): the alignment, which fails with errBadHeader when no
+//     frame starts within 16 KiB of the range's start.
 func mp3Align(first header.MPEGFrame) func(io.Reader) (io.Reader, error) {
 	return func(body io.Reader) (io.Reader, error) {
 		window := make([]byte, 0, syncWindow)[:syncWindow]

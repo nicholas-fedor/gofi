@@ -15,7 +15,7 @@ import (
 // masterBase is the address the master playlists of the tests come from.
 const masterBase = "http://radio.example/live/master.m3u8"
 
-// parseMasterText parses the text of a master playlist from masterBase.
+// parseMasterText parses the text of a master playlist from http://radio.example/live/master.m3u8.
 //
 // Parameters:
 //   - t: the test.
@@ -36,9 +36,10 @@ func parseMasterText(t *testing.T, body string) *master {
 	return parsed.master
 }
 
-// TestParseMaster covers a master playlist's variants and audio renditions: each variant's
-// address, bandwidth, codecs and audio group, the renditions of TYPE=AUDIO with or without a
-// playlist of their own, and the other renditions, comments and I-frame variants left out.
+// TestParseMaster covers a master playlist's variants and audio renditions:
+//   - each variant's address, bandwidth, codecs and audio group.
+//   - the renditions of TYPE=AUDIO, with or without a playlist of their own.
+//   - the other renditions, comments and I-frame variants, which are left out.
 func TestParseMaster(t *testing.T) {
 	t.Parallel()
 
@@ -85,10 +86,11 @@ func TestParseMasterRefuses(t *testing.T) {
 	}
 }
 
-// TestChoose covers picking a variant: the audio-only variant with the highest bandwidth beats
-// the others, a variant of unknown codecs beats one with video, the lowest of the variants with
-// video wins when only they are left, and a video variant's own audio rendition plays instead of
-// it when it has one.
+// TestChoose covers picking a variant:
+//   - the audio-only variant with the highest bandwidth beats the others.
+//   - a variant of unknown codecs beats one with video.
+//   - the lowest of the variants with video wins when only they are left.
+//   - a video variant's own audio rendition plays instead of it when it has one.
 func TestChoose(t *testing.T) {
 	t.Parallel()
 

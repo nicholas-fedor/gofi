@@ -41,7 +41,7 @@ const testKey = "subsonic:3"
 
 var _ source.ArtFetcher = (*fakeFetcher)(nil)
 
-// Art counts the fetch, waits for the gate, and returns the album's cover.
+// Art counts the fetch and waits for the gate. Then it returns the album's cover.
 //
 // Parameters:
 //   - ctx: bounds the wait for the gate.

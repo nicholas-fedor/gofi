@@ -4,8 +4,8 @@
 #
 # Regenerates the cover image fixtures in this directory. Requires ffmpeg (with libwebp).
 #
-# cover.png is larger than the cache keeps, so it is scaled down, and the others are smaller,
-# so they are kept at their size.
+# cover.png is larger than the cache keeps, so it is scaled down. The others are smaller, so
+# they are kept at their size.
 
 set -euo pipefail
 cd "$(dirname "$0")"

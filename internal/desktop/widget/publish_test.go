@@ -10,9 +10,12 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestPublisherDue covers which snapshots go out: the first one, not a position that moves as
-// the widget moves it, a seek, a paused position that stays, a paused position that moves, and
-// any change besides the position.
+// TestPublisherDue covers which snapshots go out:
+//   - the first one.
+//   - not a position that moves as the widget moves it.
+//   - a seek.
+//   - a paused position that stays, and a paused position that moves.
+//   - any change besides the position.
 func TestPublisherDue(t *testing.T) {
 	t.Parallel()
 

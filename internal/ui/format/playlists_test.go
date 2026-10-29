@@ -9,8 +9,8 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-// TestTracks covers a track count with its noun, an empty count included, which a playlist's
-// delete dialog names.
+// TestTracks covers a track count with its noun, an empty count included. A playlist's delete
+// dialog names that count.
 func TestTracks(t *testing.T) {
 	t.Parallel()
 

@@ -31,8 +31,8 @@ func jsRuntime(name, version string) youtubekind.Runtime {
 }
 
 // TestCheckYouTube covers the YouTube checks: yt-dlp with its version and yt-dlp-ejs, and the
-// runtime yt-dlp uses with the others found, where every shortfall is a warning and the report
-// never fails for it.
+// runtime yt-dlp uses with the others found. Every shortfall is a warning, and the report never
+// fails for it.
 func TestCheckYouTube(t *testing.T) {
 	t.Parallel()
 

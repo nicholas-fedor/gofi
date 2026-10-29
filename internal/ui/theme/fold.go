@@ -10,21 +10,24 @@ import (
 
 // The letters latinFolds spells in ASCII.
 const (
-	// foldStart is the first code point latinFolds holds, the no-break space, where the printable
-	// half of Latin-1 Supplement starts.
+	// foldStart is the first code point latinFolds holds. It is the no-break space, where the
+	// printable half of Latin-1 Supplement starts.
 	foldStart = 0xA0
-	// foldEnd is the code point after the last one latinFolds holds, ſ, where Latin Extended-A
-	// ends.
+	// foldEnd is the code point after the last one latinFolds holds. That last one is ſ, where
+	// Latin Extended-A ends.
 	foldEnd = 0x180
 )
 
 // latinFolds spells each letter of Latin-1 Supplement and Latin Extended-A, U+00A0 to U+017F, in
-// lower-case ASCII: a letter with a diacritic as its base letter, an ordinal indicator or the
-// micro sign as the letter it is written as, and a ligature or a letter of its own as the
-// letters it is written with, such as ß as ss and Þ as th. The symbols and signs of the range,
-// which are not letters, spell nothing. A theme ID made of these letters reads the same on every
-// file system, which an accented letter does not: macOS hands back file names with é split into
-// e and a combining accent.
+// lower-case ASCII:
+//   - a letter with a diacritic as its base letter.
+//   - an ordinal indicator or the micro sign as the letter it is written as.
+//   - a ligature or a letter of its own as the letters it is written with, such as ß as ss and
+//     Þ as th.
+//
+// The symbols and signs of the range, which are not letters, spell nothing. A theme ID made of
+// these letters reads the same on every file system, which an accented letter does not. macOS
+// hands back file names with é split into e and a combining accent.
 var latinFolds = [foldEnd - foldStart]string{
 	// From U+00A0: symbols and signs, with the feminine ordinal ª at U+00AA.
 	"", "", "", "", "", "", "", "", "", "", "a", "", "", "", "", "",
@@ -58,11 +61,14 @@ var latinFolds = [foldEnd - foldStart]string{
 }
 
 // idOf returns the ID a name gives, made only of a to z, 0 to 9 and dashes, so that it reads
-// the same on every file system: the name in lower case, with each Latin letter that carries a
-// diacritic or is a ligature spelled in ASCII, as latinFolds spells it, a dash in place of each
-// run of what is neither a letter nor a digit, and none at either end. A combining mark, as a
-// decomposed é carries after its e, is dropped with the letter before it kept, and so is any
-// other letter or digit, such as one of another script.
+// the same on every file system. The ID is the name in lower case, where:
+//   - each Latin letter that carries a diacritic or is a ligature is spelled in ASCII, as
+//     latinFolds spells it.
+//   - a dash takes the place of each run of what is neither a letter nor a digit, and none is
+//     left at either end.
+//   - a combining mark, as a decomposed é carries after its e, is dropped with the letter before
+//     it kept.
+//   - any other letter or digit is dropped, such as one of another script.
 //
 // Parameters:
 //   - name: the name, such as Rosé Pine Moon.

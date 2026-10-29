@@ -20,26 +20,26 @@ import (
 
 // Options configures a [Stream].
 type Options struct {
-	// Title receives the title of what plays as each segment that names one starts to be read,
-	// from the segment's ID3 tag or its EXTINF tag, once per change. It runs on the goroutine
-	// that reads the stream, so it must not block. The text comes from the server as it is, so
-	// it must be cleaned before it is shown. Nil drops the titles.
+	// Title receives the title of what plays as each segment that names one starts to be read.
+	// The title comes from the segment's ID3 tag or its EXTINF tag, once per change. It runs on
+	// the goroutine that reads the stream, so it must not block. The text comes from the server
+	// as it is, so it must be cleaned before it is shown. Nil drops the titles.
 	Title func(title string)
 	// UserAgent is sent with every request, or "" to send Go's default.
 	UserAgent string
-	// Start is where reading starts in a playlist that ends, such as a track that seeks: at the
-	// segment that holds it, whose start [Stream.Start] reports. A live playlist starts at its
-	// live edge whatever Start says.
+	// Start is where reading starts in a playlist that ends, such as a track that seeks. Reading
+	// starts at the segment that holds it, whose start [Stream.Start] reports. A live playlist
+	// starts at its live edge whatever Start says.
 	Start time.Duration
-	// Fragmented reads a playlist that ends whose segments are fragmented MP4, sending the
-	// initialization section its EXT-X-MAP tag names first, for ffmpeg to decode. Without it,
-	// such a stream is refused with [ErrFragmentedMP4].
+	// Fragmented reads a playlist that ends whose segments are fragmented MP4, for ffmpeg to
+	// decode. The initialization section its EXT-X-MAP tag names goes first. Without it, such a
+	// stream is refused with [ErrFragmentedMP4].
 	Fragmented bool
 }
 
 // Stream reads the segments of an HLS stream one after another, as one stream of bytes. A live
-// stream reloads its playlist as it runs out of segments, and a stream whose playlist ends
-// reads to its last segment and then reports [io.EOF].
+// stream reloads its playlist as it runs out of segments. A stream whose playlist ends reads to
+// its last segment and then reports [io.EOF].
 //
 // Read runs every request, so it waits on the network. Call it from a goroutine that may wait,
 // such as a read-ahead's, never from the audio thread. Close may be called from another
@@ -106,7 +106,7 @@ const (
 	// segmentFloor is the least time a segment may take to arrive.
 	segmentFloor = 30 * time.Second
 	// segmentTargets is how many target durations a segment may take to arrive, when that is
-	// longer than segmentFloor.
+	// longer than 30 seconds.
 	segmentTargets = 4
 	// segmentCeiling is the most time a segment may take to arrive, whatever target duration the
 	// playlist claims. Real streams' segments last seconds, and a playlist may claim a day.
@@ -172,8 +172,10 @@ func (s *Stream) Codec() string {
 	return s.codec
 }
 
-// Encoding returns the format the stream's bytes arrive in: MP3 for packed MP3, which gofi
-// decodes itself, M4A for fragmented MP4, and AAC for AAC and MPEG-TS, which ffmpeg decodes.
+// Encoding returns the format the stream's bytes arrive in:
+//   - MP3 for packed MP3, which gofi decodes itself.
+//   - M4A for fragmented MP4.
+//   - AAC for AAC and MPEG-TS, which ffmpeg decodes.
 //
 // Returns:
 //   - media.Codec: the codec.
@@ -270,7 +272,7 @@ func (s *Stream) closeCurrent() {
 	}
 }
 
-// failure wraps a failure of the stream's requests, which after Close is [errClosed].
+// failure wraps a failure of the stream's requests, which after Close is errClosed.
 //
 // Parameters:
 //   - action: what the stream was doing.
@@ -303,8 +305,8 @@ func (s *Stream) report(title string) {
 //
 // Returns:
 //   - *segmentBody: the segment.
-//   - error: [errClosed], a bare [io.EOF] after the last segment, or the failure to open the
-//     next one.
+//   - error: errClosed, a bare [io.EOF] after the last segment, or the failure to open the next
+//     one.
 func (s *Stream) segmentBody() (*segmentBody, error) {
 	s.mu.Lock()
 

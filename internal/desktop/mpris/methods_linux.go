@@ -34,8 +34,9 @@ const (
 // logMethod is the log key that names the method a failure came from.
 const logMethod = "method"
 
-// rootMethods returns the methods of the org.mpris.MediaPlayer2 interface. gofi has no window to
-// raise and quits only from the TUI, so both do nothing, as CanRaise and CanQuit say.
+// rootMethods returns the methods of the org.mpris.MediaPlayer2 interface. Under gofi serve,
+// Raise opens the TUI and Quit stops gofi serve. A gofi that runs its own TUI has no window to
+// raise and quits only from the TUI. There both do nothing, as CanRaise and CanQuit say.
 //
 // Returns:
 //   - map[string]any: the methods by name.

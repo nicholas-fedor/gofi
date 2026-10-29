@@ -8,9 +8,9 @@ import (
 	"time"
 )
 
-// mp4Index is what the start of a fragmented MP4 file, as YouTube's M4A audio is, says about
-// where to start it partway through: the header up to the end of its moov box, and the
-// fragments its sidx box lists.
+// mp4Index is what the start of a fragmented MP4 file says about where to start it partway
+// through. YouTube's M4A audio is such a file. The index holds the header up to the end of the
+// moov box and the fragments the sidx box lists.
 type mp4Index struct {
 	// frags are the fragments' start times and bytes, in order.
 	frags []cuePoint
@@ -125,7 +125,7 @@ func boxSize(head []byte, at int) (size, body int) {
 //   - end: where the box ends in the file, which the first fragment's offset counts from.
 //
 // Returns:
-//   - []Point: the fragments, or nil for a box gofi cannot read, such as one that points at
+//   - []cuePoint: the fragments, or nil for a box gofi cannot read, such as one that points at
 //     other sidx boxes.
 func readSidx(body []byte, end int) []cuePoint {
 	head, ok := readSidxHead(body)

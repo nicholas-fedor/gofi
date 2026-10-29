@@ -20,11 +20,14 @@ import (
 // liveBadge is the LIVE badge's text, without the blank cells of its background.
 const liveBadge = "● LIVE"
 
-// TestRadioLive covers a station played from the Radio view whose stream says what it is: the
-// live player shows the title on air and the station, the LIVE badge in the accent with the
-// listening time, and on the right the station's description, internet radio as the source and
-// the stream's format. The station's row and the NOW STREAMING block fill in with what the
-// stream reported.
+// TestRadioLive covers a station played from the Radio view whose stream says what it is. The
+// live player shows:
+//   - the title on air and the station.
+//   - the LIVE badge in the accent, with the listening time.
+//   - on the right, the station's description, internet radio as the source and the stream's
+//     format.
+//
+// The station's row and the NOW STREAMING block fill in with what the stream reported.
 func TestRadioLive(t *testing.T) {
 	t.Parallel()
 
@@ -74,8 +77,8 @@ func TestRadioLive(t *testing.T) {
 }
 
 // TestRadioReconnects covers a station whose connection drops mid-frame and that refuses the
-// first redial: the live player shows the reconnecting mark in place of the listening time
-// while gofi redials, keeps the title on air, and plays on once the station answers again.
+// first redial. The live player shows the reconnecting mark in place of the listening time
+// while gofi redials. It keeps the title on air and plays on once the station answers again.
 func TestRadioReconnects(t *testing.T) {
 	t.Parallel()
 

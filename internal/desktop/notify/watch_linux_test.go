@@ -56,9 +56,12 @@ func watching(
 	return states, done
 }
 
-// TestWatchRateLimit covers the rate limit: the first snapshot shows nothing, a new track shows
-// at once, tracks within two seconds of a notification wait for the gap to end and only the one
-// playing then shows, and the same track never shows twice.
+// TestWatchRateLimit covers the rate limit:
+//   - the first snapshot shows nothing.
+//   - a new track shows at once.
+//   - tracks within two seconds of a notification wait for the gap to end, and only the one
+//     playing then shows.
+//   - the same track never shows twice.
 func TestWatchRateLimit(t *testing.T) {
 	t.Parallel()
 
@@ -130,7 +133,7 @@ func TestWatchPausedInGap(t *testing.T) {
 	})
 }
 
-// TestWatchLoading covers a track that takes a while to open: it shows nothing while it opens,
+// TestWatchLoading covers a track that takes a while to open. It shows nothing while it opens,
 // and shows when it starts playing.
 func TestWatchLoading(t *testing.T) {
 	t.Parallel()
@@ -160,8 +163,8 @@ func TestWatchLoading(t *testing.T) {
 }
 
 // TestWatchRadioTitles covers a radio station whose title changes every few hundred
-// milliseconds: notifications stay two seconds apart, and the last title shows once the
-// changes stop.
+// milliseconds. Notifications stay two seconds apart. The last title shows once the changes
+// stop.
 func TestWatchRadioTitles(t *testing.T) {
 	t.Parallel()
 
@@ -202,8 +205,10 @@ func TestWatchRadioTitles(t *testing.T) {
 	})
 }
 
-// TestWatchSetting covers the notifications.enabled setting, read once for each new track: off
-// shows nothing, a read failure shows nothing, and on again shows the next track.
+// TestWatchSetting covers the notifications.enabled setting, read once for each new track:
+//   - off shows nothing.
+//   - a read failure shows nothing.
+//   - on again shows the next track.
 func TestWatchSetting(t *testing.T) {
 	t.Parallel()
 
@@ -234,7 +239,7 @@ func TestWatchSetting(t *testing.T) {
 	})
 }
 
-// TestWatchSendFailure covers a desktop that cannot show notifications: the first failure is
+// TestWatchSendFailure covers a desktop that cannot show notifications. The first failure is
 // logged at Info and the rest at Debug, so the log does not fill up.
 func TestWatchSendFailure(t *testing.T) {
 	t.Parallel()
@@ -263,9 +268,11 @@ func TestWatchSendFailure(t *testing.T) {
 	})
 }
 
-// TestWatchEnds covers the ends of a watch: a subscription closed before its first snapshot, a
-// context that ends while the subscription stays open, and a bus connection that closes, which
-// ends the watch with an error so its supervisor connects again.
+// TestWatchEnds covers the ends of a watch:
+//   - a subscription closed before its first snapshot.
+//   - a context that ends while the subscription stays open.
+//   - a bus connection that closes, which ends the watch with an error so its supervisor
+//     connects again.
 func TestWatchEnds(t *testing.T) {
 	t.Parallel()
 
@@ -302,8 +309,9 @@ func TestWatchEnds(t *testing.T) {
 	})
 }
 
-// TestMessage covers the notification text: the title and the artist, then the album and the
-// year, leaving out what is unknown, and a live stream's title with the station as the artist.
+// TestMessage covers the notification text. It holds the title and the artist, then the album
+// and the year, and it leaves out what is unknown. A live stream's title comes with the station
+// as the artist.
 func TestMessage(t *testing.T) {
 	t.Parallel()
 

@@ -3,7 +3,7 @@
 #
 # D-Bus activation of gofi serve, which the Plasma widget's Start gofi button asks for. D-Bus
 # hands the start to the systemd user unit, so gofi runs as the service either way. A running
-# gofi owns the name itself, whether it runs its own TUI or as gofi serve, so D-Bus starts gofi
+# gofi owns the name itself, whether it runs its own TUI or as gofi serve. So D-Bus starts gofi
 # only when none runs.
 
 [D-BUS Service]

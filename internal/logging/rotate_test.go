@@ -15,8 +15,8 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestRotatingFile covers a log that grows past the limit while gofi runs: the line that takes
-// it over is kept in the old file, which moves aside, and the next line starts a new one.
+// TestRotatingFile covers a log that grows past the limit while gofi runs. The line that takes
+// it over is kept in the old file, which moves aside. The next line starts a new one.
 func TestRotatingFile(t *testing.T) {
 	t.Parallel()
 
@@ -42,8 +42,8 @@ func TestRotatingFile(t *testing.T) {
 	assert.Equal(t, "fresh\n", string(fresh))
 }
 
-// TestRotatingFileConcurrent covers lines written from many goroutines across rotations, each
-// line landing whole in one of the two files, which the race detector checks too.
+// TestRotatingFileConcurrent covers lines written from many goroutines across rotations. Each
+// line lands whole in one of the two files. The race detector checks the run too.
 func TestRotatingFileConcurrent(t *testing.T) {
 	t.Parallel()
 

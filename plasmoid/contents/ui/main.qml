@@ -7,8 +7,8 @@ import QtQuick
 import org.kde.plasma.core as PlasmaCore
 import org.kde.plasma.plasmoid
 
-// gofi's widget. It sets no switch size, so the desktop shows the full view at every size, which
-// picks its own layout, and panels show the compact view with the full view as its popup.
+// gofi's widget. It sets no switch size, so the desktop shows the full view at every size. The full
+// view picks its own layout. Panels show the compact view, with the full view as its popup.
 PlasmoidItem {
     id: root
 

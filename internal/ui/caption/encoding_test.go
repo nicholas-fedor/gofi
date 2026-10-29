@@ -13,7 +13,7 @@ import (
 )
 
 // TestEncoding covers the format line: the codec as the boards case it, the bit depth, the
-// sample rate in kHz and the bitrate with a thousands separator, each left out when unknown.
+// sample rate in kHz and the bitrate with a thousands separator. Each is left out when unknown.
 func TestEncoding(t *testing.T) {
 	t.Parallel()
 
@@ -47,8 +47,8 @@ func TestEncoding(t *testing.T) {
 	}
 }
 
-// TestOutput covers the output line: the backend, the rate and the format, the backend left out
-// when the output cannot tell it, and nothing for the zero device.
+// TestOutput covers the output line: the backend, the rate and the format. The backend is left
+// out when the output cannot tell it, and the zero device reads nothing.
 func TestOutput(t *testing.T) {
 	t.Parallel()
 
@@ -85,8 +85,8 @@ func TestOutput(t *testing.T) {
 	}
 }
 
-// TestStreamEncoding covers the radio player's format line: the codec and the bitrate, a
-// variable bitrate marked approximate, and ICY last when the stream sends its metadata.
+// TestStreamEncoding covers the radio player's format line with the codec and the bitrate. A
+// variable bitrate is marked approximate. ICY comes last when the stream sends its metadata.
 func TestStreamEncoding(t *testing.T) {
 	t.Parallel()
 

@@ -32,7 +32,7 @@ type track struct {
 	id uint64
 }
 
-// watcher turns snapshots into notifications, at most one per track and one per gap.
+// watcher turns snapshots into notifications, at most one per track and one every 2 seconds.
 type watcher struct {
 	// sentAt is when the last notification was sent.
 	sentAt time.Time
@@ -68,9 +68,9 @@ func newWatcher(out sender, cfg settings.Reader, log *zerolog.Logger) *watcher {
 	return &watcher{sentAt: time.Time{}, out: out, cfg: cfg, log: log, shown: track{title: "", id: 0}, failed: false}
 }
 
-// offer shows the current track of st at once when it plays a track not yet shown and the gap
-// since the last notification has passed. When the gap has not passed, it returns when the gap
-// ends, for the watch to look at the latest snapshot again then.
+// offer shows the current track of st at once when it plays a track not yet shown and the
+// 2-second gap since the last notification has passed. When the gap has not passed, it returns
+// when the gap ends, for the watch to look at the latest snapshot again then.
 //
 // Parameters:
 //   - ctx: bounds the setting read and the send.
@@ -146,9 +146,10 @@ func (w *watcher) wanted(st *playback.State) bool {
 	return st.Heard() && st.Index() >= 0 && trackOf(st) != w.shown
 }
 
-// watch shows notifications for the snapshots of states until it closes, ctx ends, or the bus
-// connection closes. The first snapshot only sets what is on. A track that turns up within the
-// gap after a notification waits for the gap to end, and then shows only if it is still playing.
+// watch shows notifications for the snapshots of states until it closes or ctx ends. It also
+// stops once the bus connection closes. The first snapshot only sets what is on. A track that
+// turns up within 2 seconds after a notification waits for that gap to end. Then it shows only
+// if it is still playing.
 //
 // Parameters:
 //   - ctx: cancellation for the watch.
@@ -197,8 +198,8 @@ func (w *watcher) watch(ctx context.Context, states <-chan playback.State, lost 
 }
 
 // message returns the notification for the current entry of st: the title and the artist as the
-// summary, and the album and the year as the body. A live stream's title is the title, with the
-// station as the artist, as the TUI shows it.
+// summary, and the album and the year as the body. A live stream's title is the title and the
+// station is the artist, as the TUI shows it.
 //
 // Parameters:
 //   - st: a snapshot with a current entry.

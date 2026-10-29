@@ -9,9 +9,11 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-// TestCodecLabel covers labeling a stream's codec: by the variant's first audio codec, skipping
-// video codecs, with AAC for any mp4a profile and MP3 for its MPEG-4 and MPEG-1 names, else by
-// the segments' format, and nothing for MPEG-TS whose variant says nothing.
+// TestCodecLabel covers labeling a stream's codec:
+//   - by the variant's first audio codec, skipping video codecs.
+//   - AAC for any mp4a profile, and MP3 for its MPEG-4 and MPEG-1 names.
+//   - else by the segments' format.
+//   - nothing for MPEG-TS whose variant says nothing.
 func TestCodecLabel(t *testing.T) {
 	t.Parallel()
 

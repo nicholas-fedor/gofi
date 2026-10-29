@@ -29,8 +29,8 @@ func TestMain(m *testing.M) {
 	os.Exit(dirstest.RunIsolated(m))
 }
 
-// TestFollowSignals covers what clients hear as snapshots arrive: PropertiesChanged with the
-// properties that changed and never the position, and Seeked when the position jumps. A
+// TestFollowSignals covers what clients hear as snapshots arrive. PropertiesChanged carries the
+// properties that changed and never the position. Seeked comes when the position jumps. A
 // snapshot that only moves the position signals nothing, so the next signal belongs to the
 // snapshot after it.
 func TestFollowSignals(t *testing.T) {
@@ -77,7 +77,7 @@ func TestFollowSignals(t *testing.T) {
 	assert.Equal(t, []any{int64(240_000_000)}, sig.Body)
 }
 
-// TestServeReleasesName covers the end of a player: once its context ends, serve returns and
+// TestServeReleasesName covers the end of a player. Once its context ends, serve returns and
 // the bus name is free again.
 func TestServeReleasesName(t *testing.T) {
 	t.Parallel()
@@ -89,7 +89,7 @@ func TestServeReleasesName(t *testing.T) {
 }
 
 // TestServeInstanceName covers a second player on one bus, which takes the instance name the
-// spec allows, and a third, for which no name is left.
+// spec allows. It also covers a third, for which no name is left.
 func TestServeInstanceName(t *testing.T) {
 	t.Parallel()
 
@@ -115,7 +115,7 @@ func TestServeInstanceName(t *testing.T) {
 }
 
 // TestServeLostBus covers a connection that closes under the player, as when the bus daemon
-// stops: serve returns an error, so that its supervisor connects again.
+// stops. serve returns an error, so that its supervisor connects again.
 func TestServeLostBus(t *testing.T) {
 	t.Parallel()
 

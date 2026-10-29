@@ -54,7 +54,7 @@ const (
 	frameSync = 0xff
 	// adtsMask keeps the sync bits and the layer of an ADTS header's second byte.
 	adtsMask = 0xf6
-	// adtsSync is what adtsMask keeps of an ADTS header: the sync bits and layer 0.
+	// adtsSync is what the 0xf6 mask keeps of an ADTS header: the sync bits and layer 0.
 	adtsSync = 0xf0
 	// mpegMask keeps the sync bits of an MPEG audio header's second byte.
 	mpegMask = 0xe0
@@ -113,8 +113,8 @@ func (s *Stream) openNext() (*segmentBody, error) {
 	}
 }
 
-// openSegment fetches a segment, takes the title out of its ID3 tag or its EXTINF tag, and on
-// the stream's first segment, tells the segments' format from its first bytes.
+// openSegment fetches a segment and takes the title out of its ID3 tag or its EXTINF tag. On the
+// stream's first segment, it tells the segments' format from its first bytes.
 //
 // Parameters:
 //   - next: the segment.
@@ -198,8 +198,8 @@ func (s *Stream) prepare(body *segmentBody) (string, error) {
 	return title, nil
 }
 
-// readID3 reads the ID3v2 tag a segment starts with, if any. A tag larger than [maxID3] is
-// skipped unread.
+// readID3 reads the ID3v2 tag a segment starts with, if any. A tag larger than 1 MiB is skipped
+// unread.
 //
 // Parameters:
 //   - reader: the segment, at its start.
@@ -329,8 +329,8 @@ func firstOf(first, second string) string {
 	return second
 }
 
-// segmentDeadline returns how long a segment may take to arrive: [segmentTargets] target
-// durations, within [segmentFloor] and [segmentCeiling].
+// segmentDeadline returns how long a segment may take to arrive: 4 target durations, within 30
+// seconds and 2 minutes.
 //
 // Parameters:
 //   - target: the playlist's target duration.

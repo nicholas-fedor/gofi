@@ -10,8 +10,8 @@ import (
 )
 
 // TestIsServer covers telling a music server's source key from the sources that hear of no
-// plays: the local files, radio, and a YouTube or SoundCloud source, whose key looks like a
-// server's.
+// plays. Those are the local files, radio, and a YouTube or SoundCloud source. A YouTube or
+// SoundCloud key looks like a server's.
 func TestIsServer(t *testing.T) {
 	t.Parallel()
 
@@ -23,8 +23,9 @@ func TestIsServer(t *testing.T) {
 	assert.False(t, isServer("radio"))
 }
 
-// TestTargetsYouTube covers where a YouTube video's play goes: to ListenBrainz and Last.fm, as
-// any track with an artist and a title, and to no server, so no play waits for one.
+// TestTargetsYouTube covers where a YouTube video's play goes. It goes to ListenBrainz and
+// Last.fm, as any track with an artist and a title does. It goes to no server, so no play waits
+// for one.
 func TestTargetsYouTube(t *testing.T) {
 	t.Parallel()
 

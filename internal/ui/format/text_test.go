@@ -9,8 +9,8 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-// TestCapitalized covers a first letter put in capitals, one past ASCII among them, and empty
-// text left empty.
+// TestCapitalized covers a first letter put in capitals, including one past ASCII. Empty text
+// is left empty.
 func TestCapitalized(t *testing.T) {
 	t.Parallel()
 

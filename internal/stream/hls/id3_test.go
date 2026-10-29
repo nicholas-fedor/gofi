@@ -10,9 +10,14 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-// TestID3Title covers the titles of the ID3 tags packed audio segments start with: the artist
-// and the title joined, the title alone, a tag without either, ID3v2.3's plain sizes, the four
-// text encodings, an extended header, and tags gofi does not read.
+// TestID3Title covers the titles of the ID3 tags packed audio segments start with:
+//   - the artist and the title joined.
+//   - the title alone.
+//   - a tag without either.
+//   - ID3v2.3's plain sizes.
+//   - the four text encodings.
+//   - an extended header.
+//   - tags gofi does not read.
 func TestID3Title(t *testing.T) {
 	t.Parallel()
 

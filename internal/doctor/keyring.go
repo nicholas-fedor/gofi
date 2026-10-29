@@ -11,7 +11,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 )
 
-// KeyringProbe asks the OS keyring whether it answers, reading only an item gofi never writes,
+// KeyringProbe asks the OS keyring whether it answers. It reads only an item gofi never writes,
 // so it reads no credential and writes nothing. A locked keyring may ask to be unlocked, as it
 // does when gofi opens it. [secrets.Keyring.Check] is the production implementation, the same
 // check gofi makes as it opens the keyring.
@@ -23,7 +23,7 @@ const keyringTimeout = secrets.DefaultTimeout
 
 // CheckKeyring reports whether the OS keyring answers: Secret Service on the session bus on
 // Linux, the Keychain on macOS, and Credential Manager on Windows. While secrets.backend names
-// the encrypted file, the keyring holds nothing of gofi's, so the probe does not run.
+// the encrypted file, the keyring holds nothing of gofi's. The probe does not run then.
 //
 // Parameters:
 //   - ctx: bounds the check.

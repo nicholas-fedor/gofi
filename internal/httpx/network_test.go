@@ -10,8 +10,8 @@ import (
 )
 
 // TestPrivateIP covers the private, loopback and link-local ranges of IPv4 and IPv6 counting as
-// private, Tailscale's addresses in 100.64.0.0/10 and fd7a:115c:a1e0::/48 counting too, and
-// public addresses just outside them, host names and garbage not counting.
+// private. Tailscale's addresses in 100.64.0.0/10 and fd7a:115c:a1e0::/48 count too. Public
+// addresses just outside them, host names and garbage do not count.
 func TestPrivateIP(t *testing.T) {
 	t.Parallel()
 
@@ -58,8 +58,8 @@ func TestPrivateIP(t *testing.T) {
 	}
 }
 
-// TestPlainPublic covers http to public addresses and public names counting, and https, private
-// addresses, Tailscale addresses, local names and addresses that do not parse not counting.
+// TestPlainPublic covers http to public addresses and public names counting. Https, private
+// addresses, Tailscale addresses, local names and addresses that do not parse do not count.
 func TestPlainPublic(t *testing.T) {
 	t.Parallel()
 

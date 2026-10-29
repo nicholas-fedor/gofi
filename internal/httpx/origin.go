@@ -17,10 +17,10 @@ import (
 )
 
 // startPoint is where a request's address came from, such as a station's stream URL or a podcast
-// feed. The addresses it leads to, through redirects or the addresses it names, may reach the
-// user's own network only when it does itself.
+// feed. The addresses it leads to may reach the user's own network only when it does itself. It
+// leads to them through redirects or by naming them.
 type startPoint struct {
-	// host is the origin's host, which a request may always reach, whatever it resolves to.
+	// host is the origin's host. A request may always reach it, whatever it resolves to.
 	host string
 	// local reports whether the origin is on the user's own network: a private address, a local
 	// name, or a name that resolved to a private address when the origin was reached.
@@ -41,10 +41,11 @@ var proxyEnv = []string{"HTTP_PROXY", "http_proxy", "HTTPS_PROXY", "https_proxy"
 // WithOrigin returns a context whose requests may reach the user's own network only when
 // rawURL is on it: an address on a private network or the loopback, a local name such as
 // nas.local, or a host that resolves to such an address. Requests to rawURL's own host are
-// always allowed. A request it leads to elsewhere, by a redirect or because a playlist or feed
-// names it, is refused with [ErrPrivateAddress] when it reaches such an address from a public
-// origin. The check is made on each address dialed, so a name that resolves to a private
-// address is caught too. A connection the client already holds to a host is reused unchecked.
+// always allowed. A request it leads to elsewhere is refused with [ErrPrivateAddress] when it
+// reaches such an address from a public origin. It leads elsewhere by a redirect or because a
+// playlist or feed names the address. The check is made on each address dialed, so a name that
+// resolves to a private address is caught too. A connection the client already holds to a host
+// is reused unchecked.
 //
 // Parameters:
 //   - ctx: the requests' context.

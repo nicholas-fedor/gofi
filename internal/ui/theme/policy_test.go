@@ -40,9 +40,9 @@ func changed(t *testing.T, id string, changes map[Token]string) *Theme {
 	return th
 }
 
-// TestAdjust covers a dark theme whose dim text and error fall short moving each the least
-// toward white, just far enough that every pair passes, the original left as it was, and a
-// theme that meets the policy left alone.
+// TestAdjust covers a dark theme whose dim text and error fall short. Each moves toward white
+// just far enough that every pair passes. The original is left as it was. A theme that meets
+// the policy is left alone.
 func TestAdjust(t *testing.T) {
 	t.Parallel()
 
@@ -67,8 +67,8 @@ func TestAdjust(t *testing.T) {
 	assert.Empty(t, Unmet(same))
 }
 
-// TestAdjustLight covers a light theme's text moving toward black, and a pair that even black
-// cannot meet keeping the extreme, which Unmet reports.
+// TestAdjustLight covers a light theme's text moving toward black. A pair that even black
+// cannot meet keeps the extreme, which Unmet reports.
 func TestAdjustLight(t *testing.T) {
 	t.Parallel()
 
@@ -85,9 +85,9 @@ func TestAdjustLight(t *testing.T) {
 	assert.Contains(t, Unmet(stuck), Rule{FG: Text, BG: Background, Min: textMin})
 }
 
-// TestAdjustAccentFg covers accent-fg on the accent, as the primary buttons draw it: a text color
-// as light as the accent moves to the extreme that meets the pair, black here, though it is not
-// darker than the accent.
+// TestAdjustAccentFg covers accent-fg on the accent, as the primary buttons draw it. A text color
+// as light as the accent moves to the extreme that meets the pair. That is black here, though
+// the text is not darker than the accent.
 func TestAdjustAccentFg(t *testing.T) {
 	t.Parallel()
 
@@ -101,9 +101,10 @@ func TestAdjustAccentFg(t *testing.T) {
 	assert.Empty(t, Unmet(adjusted))
 }
 
-// TestExtremeFor covers the extreme a token moves toward: the one on its own side of the pair's
-// background while that one meets the pair, the other one when only the other meets it, either
-// way round, and its own side when neither meets it, which Unmet then reports.
+// TestExtremeFor covers the extreme a token moves toward, either way round:
+//   - the one on its own side of the pair's background while that one meets the pair.
+//   - the other one when only the other meets it.
+//   - its own side when neither meets it, which Unmet then reports.
 func TestExtremeFor(t *testing.T) {
 	t.Parallel()
 
@@ -177,8 +178,8 @@ func TestMix(t *testing.T) {
 	assert.Equal(t, color.RGBA{R: 128, G: 128, B: 128, A: opaque}, mix(black, white, 0.5))
 }
 
-// TestAdjustFill covers the cursor row's text that cannot pass on its fill even as white, the
-// fill then moving away from it the least it must, both changes listed, the text's with the
+// TestAdjustFill covers the cursor row's text that cannot pass on its fill even as white. The
+// fill then moves away from it the least it must. Both changes are listed, the text's with the
 // pair's ratio after the fill moved.
 func TestAdjustFill(t *testing.T) {
 	t.Parallel()

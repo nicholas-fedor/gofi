@@ -13,13 +13,13 @@ const (
 	// memoryLimitEnv names the variable that sets the Go runtime's memory limit, which wins over
 	// gofi's own.
 	memoryLimitEnv = "GOMEMLIMIT"
-	// defaultMemoryLimit is the soft limit gofi sets when memoryLimitEnv sets none, many times
-	// what playing and browsing take.
+	// defaultMemoryLimit is the soft limit of 512 MiB gofi sets when GOMEMLIMIT sets none. It is
+	// many times what playing and browsing take.
 	defaultMemoryLimit = 512 << 20
 )
 
-// Harden hardens the process: other programs may not attach to it or read its memory, and the
-// heap has a soft limit unless [memoryLimitEnv] sets one. It runs once, before anything else.
+// Harden hardens the process. Other programs may not attach to it or read its memory, and the
+// heap has a soft limit of 512 MiB unless GOMEMLIMIT sets one. It runs once, before anything else.
 func Harden() {
 	undumpable()
 

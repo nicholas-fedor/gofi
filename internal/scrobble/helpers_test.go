@@ -111,9 +111,9 @@ func openStore(t *testing.T) *store.Store {
 	return db
 }
 
-// newRig returns a world with both services linked to fakes. In-memory clients reach the
-// fakes, so the rig works in a synctest bubble, where it must be made, and the fakes' servers
-// come from fakes made outside the bubble.
+// newRig returns a world with both services linked to fakes. In-memory clients reach the fakes,
+// so the rig works in a synctest bubble. It must be made in the bubble. The fakes' servers come
+// from fakes made outside it.
 //
 // Parameters:
 //   - t: the test.

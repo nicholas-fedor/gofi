@@ -8,9 +8,9 @@ import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import org.kde.plasma.components as PlasmaComponents3
 
-// Bar: a widget too short for the strip but wide, in one row: the cover, the title with the artist
-// under it when the height allows, and the controls at the right end, with a thin progress line
-// along the bottom edge when the track has a length. A narrow bar keeps play or pause alone.
+// Bar: a widget too short for the strip but wide. One row holds the cover, the title with the
+// artist under it when the height allows, and the controls at the right end. A thin progress line
+// runs along the bottom edge when the track has a length. A narrow bar keeps play or pause alone.
 Item {
     id: bar
 

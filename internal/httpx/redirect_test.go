@@ -22,10 +22,10 @@ const testSecret = "s3cret-token"
 // errVeto is the error of a CheckRedirect the client already had.
 var errVeto = errors.New("vetoed")
 
-// TestCheckRedirect covers which redirects the guard follows: on the same server, keeping or
-// upgrading the scheme, with the default ports of the schemes treated alike, and which it
-// refuses: another host, another port, any step from https to plain http, and a chain longer
-// than ten redirects.
+// TestCheckRedirect covers which redirects the guard follows and which it refuses. It follows a
+// redirect on the same server that keeps or upgrades the scheme, with the default ports of the
+// schemes treated alike. It refuses another host, another port, any step from https to plain
+// http, and a chain longer than ten redirects.
 func TestCheckRedirect(t *testing.T) {
 	t.Parallel()
 
@@ -105,10 +105,10 @@ func TestCheckRedirectRedacts(t *testing.T) {
 	assert.Contains(t, err.Error(), "https://music.example/rest/ping to http://other.example/rest/ping")
 }
 
-// TestGuard covers a credential staying on its server: a redirect to another server, over https
-// or plain http, reaches nothing and fails without the credential in its error, while the
-// client passed in still follows it and leaks the credential, which shows the test can fail. A
-// redirect on the same server is followed.
+// TestGuard covers a credential staying on its server. A redirect to another server over https
+// or plain http reaches nothing and fails without the credential in its error. The client passed
+// in still follows it and leaks the credential, which shows the test can fail. A redirect on the
+// same server is followed.
 func TestGuard(t *testing.T) {
 	t.Parallel()
 

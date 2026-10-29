@@ -36,9 +36,11 @@ func foregroundAt(t *testing.T, tui *e2e.TUI, x, y int) color.Color {
 	return cell.Fg
 }
 
-// TestFindInList covers f on the Albums view: it opens the Search view scoped to the local
-// albums, which finds Blue Lines and none of the tracks on it, esc goes back to the albums, and
-// / then searches every source again.
+// TestFindInList covers f on the Albums view:
+//   - f opens the Search view scoped to the local albums, which finds Blue Lines and none of the
+//     tracks on it.
+//   - esc goes back to the albums.
+//   - / then searches every source again.
 func TestFindInList(t *testing.T) {
 	t.Parallel()
 
@@ -62,10 +64,11 @@ func TestFindInList(t *testing.T) {
 	tui.WaitForFunc(t, "a search of every source", containsAll("gofi › Search", "all sources ▾"), screenTimeout)
 }
 
-// TestPanelFocus covers tab in the full layout: it moves the focus from the Albums panel to the
-// sidebar, whose border takes the focus color the panel gives up, j, k and enter on the sidebar
-// open the Queue view with the sidebar still in focus, and tab gives the focus back to the main
-// panel.
+// TestPanelFocus covers tab in the full layout:
+//   - tab moves the focus from the Albums panel to the sidebar, whose border takes the focus
+//     color the panel gives up.
+//   - j, k and enter on the sidebar open the Queue view with the sidebar still in focus.
+//   - tab gives the focus back to the main panel.
 func TestPanelFocus(t *testing.T) {
 	t.Parallel()
 

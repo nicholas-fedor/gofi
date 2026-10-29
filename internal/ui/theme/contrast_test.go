@@ -14,7 +14,7 @@ import (
 
 // TestBuiltinThemesMeetContrastPolicy covers every built-in theme with fixed colors meeting
 // each minimum ratio in the design's contrast policy. The Terminal theme is exempt, because the
-// terminal sets its colors, and TestTerminalPairsStayReadable checks it instead.
+// terminal sets its colors. TestTerminalPairsStayReadable checks it instead.
 func TestBuiltinThemesMeetContrastPolicy(t *testing.T) {
 	t.Parallel()
 
@@ -35,8 +35,8 @@ func TestBuiltinThemesMeetContrastPolicy(t *testing.T) {
 }
 
 // TestBuiltinAccentFgOnAccent covers accent-fg on the accent in the built-in themes, as the
-// primary buttons and the chosen pills draw it: each of the 24 themes with fixed colors meets the
-// pair, Solarized Dark the closest at 4.56:1, and Adjust changes no color of any built-in theme.
+// primary buttons and the chosen pills draw it. Each of the 24 themes with fixed colors meets the
+// pair, Solarized Dark the closest at 4.56:1. Adjust changes no color of any built-in theme.
 func TestBuiltinAccentFgOnAccent(t *testing.T) {
 	t.Parallel()
 

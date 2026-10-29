@@ -17,11 +17,11 @@ import (
 	"go.yaml.in/yaml/v4"
 )
 
-// base16File is a base16 or base24 scheme in either layout tinted-theming has used: the flat
-// one, with the slots beside the scheme's name, and the one with a palette.
+// base16File is a base16 or base24 scheme in either layout tinted-theming has used. The flat
+// layout puts the slots beside the scheme's name. The other layout holds them in a palette.
 type base16File struct {
-	// Slots are the flat layout's slots, base00 to base0F or base17, and any key the file has
-	// that no field below names, which Base16 then refuses.
+	// Slots are the flat layout's slots, base00 to base0F or base17. They also hold any key the
+	// file has that no field below names, which ParseBase16 then refuses.
 	Slots map[string]string `yaml:",inline"`
 	// Palette is the palette layout's slots.
 	Palette map[string]string `yaml:"palette"`

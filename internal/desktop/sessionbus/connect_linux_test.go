@@ -75,9 +75,12 @@ func TestLocate(t *testing.T) {
 	}
 }
 
-// TestDial covers connecting to a private bus, and the failures that mean there is no bus: an
-// address with no transport, a socket nobody listens on, a peer that hangs up, and a peer that
-// never answers until ctx ends.
+// TestDial covers connecting to a private bus. It also covers the failures that mean there is
+// no bus:
+//   - an address with no transport.
+//   - a socket nobody listens on.
+//   - a peer that hangs up.
+//   - a peer that never answers until ctx ends.
 func TestDial(t *testing.T) {
 	t.Parallel()
 

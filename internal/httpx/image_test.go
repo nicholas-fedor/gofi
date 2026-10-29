@@ -58,8 +58,9 @@ func imageResponse(contentType string, length int64, body io.Reader) (*http.Resp
 	return &http.Response{StatusCode: http.StatusOK, Header: header, ContentLength: length, Body: tracked}, tracked
 }
 
-// TestReadImage covers the media types a picture may come with, the size limit by the declared
-// length and by the bytes read, empty and failing bodies, and that the body is always closed.
+// TestReadImage covers the media types a picture may come with and the size limit by the declared
+// length and by the bytes read. It also covers empty and failing bodies, and that the body is
+// always closed.
 func TestReadImage(t *testing.T) {
 	t.Parallel()
 

@@ -14,9 +14,11 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestLeaks covers finding a credential in any file of a sandbox, nested or not, a fake's token
-// prefix among them, finding nothing in a clean sandbox, and the check that Close runs naming
-// each leak.
+// TestLeaks covers the leak scan:
+//   - it finds a credential in any file of a sandbox, nested or not, a fake's token prefix among
+//     them.
+//   - it finds nothing in a clean sandbox.
+//   - the check that Close runs names each leak.
 func TestLeaks(t *testing.T) {
 	t.Parallel()
 
@@ -45,8 +47,9 @@ func TestLeaks(t *testing.T) {
 }
 
 // TestLeaksRefuseAmbiguousCredentials covers the credentials the scan refuses before it looks,
-// since they would match text that is no credential: one too short, such as "e2e", which the
-// sandbox's path and the fakes' answers hold, and one the sandbox's path holds.
+// since they would match text that is no credential:
+//   - one too short, such as "e2e", which the sandbox's path and the fakes' answers hold.
+//   - one the sandbox's path holds.
 func TestLeaksRefuseAmbiguousCredentials(t *testing.T) {
 	t.Parallel()
 

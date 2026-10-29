@@ -13,9 +13,11 @@ import (
 // day is a day, for the ages of the added times.
 const day = 24 * time.Hour
 
-// TestAddedAgo covers each unit of the added time on either side of where it starts, the years
-// no board shows yet, a time past the clock's, and the zero times of an unknown added time and of
-// a column that does not show.
+// TestAddedAgo covers the added time:
+//   - each unit on either side of where it starts.
+//   - the years no board shows yet.
+//   - a time past the clock's.
+//   - the zero times of an unknown added time and of a column that does not show.
 func TestAddedAgo(t *testing.T) {
 	t.Parallel()
 
@@ -55,10 +57,10 @@ func TestAddedAgo(t *testing.T) {
 	assert.Empty(t, AddedAgo(now, time.Time{}), "no clock where the column does not show")
 }
 
-// TestPlayedAgo covers when a play started, the first text that fits: now, the minutes, the
-// hours of the same day, yesterday, the weekday of the last week, the day and month of this year,
-// and the date of an earlier year, counted in the clock's zone, and a play the clock has not
-// reached yet, which started now.
+// TestPlayedAgo covers when a play started, counted in the clock's zone. The first text that
+// fits is now, the minutes, the hours of the same day, yesterday, the weekday of the last week,
+// the day and month of this year, or the date of an earlier year. A play the clock has not
+// reached yet started now.
 func TestPlayedAgo(t *testing.T) {
 	t.Parallel()
 

@@ -30,8 +30,8 @@ const (
 var ErrUnsafeDir = errors.New("the socket directory is not a private directory of this user")
 
 // Socket returns the control socket path of the data directory. Each data directory gets its
-// own socket, named after a hash of its path, so instances with different data directories do
-// not collide. The socket lives in the runtime directory, unless that path is longer than
+// own socket named after a hash of its path, so instances with different data directories do
+// not collide. The socket lives in the runtime directory unless that path is longer than
 // [MaxSocketPath], as under a deep XDG_RUNTIME_DIR. Then it lives in Temp, so the instance and
 // the commands that look for it still agree on a path that binds.
 //
@@ -49,8 +49,8 @@ func (d *Dirs) Socket() string {
 	return filepath.Join(d.Temp, name)
 }
 
-// ensureSocketDir creates the socket's directory in Temp when the socket lives there, and
-// checks that it is this user's own and closed to everyone else, because the temporary
+// ensureSocketDir creates the socket's directory in Temp when the socket lives there. It checks
+// that the directory is this user's own and closed to everyone else, because the temporary
 // directory is shared with every user.
 //
 // Returns:
@@ -65,7 +65,7 @@ func (d *Dirs) ensureSocketDir() error {
 }
 
 // privateDir creates dir with owner-only permissions when it is missing. It then checks that dir
-// is a directory rather than a symbolic link, and that uid owns it, and takes away any
+// is a directory rather than a symbolic link and that uid owns it. Last, it takes away any
 // permissions the group or other users have on it.
 //
 // Parameters:

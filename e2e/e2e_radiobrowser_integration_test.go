@@ -21,11 +21,13 @@ import (
 // clickPoll is how often the test looks for the click at the fake directory.
 const clickPoll = 100 * time.Millisecond
 
-// TestRadioBrowser covers a station found in radio-browser.info while gofi runs: gofi radio
-// browse lists the countries and gofi radio search the stations, with a short ID, each with
-// gofi's User-Agent, and gofi radio add --from-browser adds one through the running gofi, whose
-// Radio view lists it at once with the genre its tags make. Playing it sends the directory one
-// click, which pausing and resuming do not repeat, and searching and adding send none.
+// TestRadioBrowser covers a station found in radio-browser.info while gofi runs:
+//   - gofi radio browse lists the countries, and gofi radio search the stations with a short
+//     ID. Each request carries gofi's User-Agent.
+//   - gofi radio add --from-browser adds one through the running gofi. Its Radio view lists the
+//     station at once with the genre its tags make.
+//   - playing it sends the directory one click, which pausing and resuming do not repeat.
+//   - searching and adding send no click.
 func TestRadioBrowser(t *testing.T) {
 	t.Parallel()
 

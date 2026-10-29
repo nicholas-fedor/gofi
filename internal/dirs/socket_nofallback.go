@@ -9,10 +9,10 @@ import (
 	"io/fs"
 )
 
-// tempDir returns no directory, so the control socket always stays in the runtime directory,
-// which on Windows is in the user's profile. A temporary directory can be shared with other
-// users, and the commands that reach the socket check the user at its other end only on Linux
-// and macOS.
+// tempDir returns no directory, so the control socket always stays in the runtime directory. On
+// Windows that directory is in the user's profile. A temporary directory can be shared with
+// other users, and the commands that reach the socket check the user at its other end only on
+// Linux and macOS.
 //
 // Returns:
 //   - string: always "".

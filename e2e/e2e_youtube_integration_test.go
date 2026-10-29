@@ -19,11 +19,12 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e"
 )
 
-// TestYouTube covers YouTube turned on headless with gofi source add youtube, through a fake
-// yt-dlp on the PATH and a media server that stands in for YouTube's: the search lists the
-// videos and the playlist in the YouTube group, enter plays a video, which gofi fetches by byte
-// ranges and ffmpeg decodes, shift+right seeks it through its Cues to a range partway through
-// the file, and gofi play with a youtu.be link replaces the queue with the video it names.
+// TestYouTube covers YouTube turned on headless with gofi source add youtube. It runs through a
+// fake yt-dlp on the PATH and a media server that stands in for YouTube's:
+//   - the search lists the videos and the playlist in the YouTube group.
+//   - enter plays a video, which gofi fetches by byte ranges and ffmpeg decodes.
+//   - shift+right seeks it through its Cues to a range partway through the file.
+//   - gofi play with a youtu.be link replaces the queue with the video it names.
 func TestYouTube(t *testing.T) {
 	t.Parallel()
 
@@ -85,10 +86,13 @@ func TestYouTube(t *testing.T) {
 	assert.Regexp(t, `^YouTube +youtube +https://www\.youtube\.com`, out)
 }
 
-// TestYouTubePlaylists covers YouTube's playlists through the fake yt-dlp: 7 opens the Playlists
-// view on gofi's own playlists, ] moves it to the YouTube source with no account, which lists
-// none, f there finds playlists alone, and enter on the playlist found queues its videos and
-// plays the first. The Albums view's ] never lists YouTube, which keeps no albums.
+// TestYouTubePlaylists covers YouTube's playlists through the fake yt-dlp:
+//   - 7 opens the Playlists view on gofi's own playlists.
+//   - ] moves it to the YouTube source with no account, which lists none.
+//   - f there finds playlists alone.
+//   - enter on the playlist found queues its videos and plays the first.
+//
+// The Albums view's ] never lists YouTube, which keeps no albums.
 func TestYouTubePlaylists(t *testing.T) {
 	t.Parallel()
 
@@ -138,13 +142,15 @@ func TestYouTubePlaylists(t *testing.T) {
 }
 
 // TestYouTubeCookies covers a YouTube source that reads a browser's YouTube session, added with
-// gofi source add youtube --cookies-from-browser firefox, inside the running gofi: the search of
-// the running TUI runs yt-dlp with --cookies-from-browser firefox, the resolve of the video it
-// plays runs without it, since the video plays without cookies, and the Playlists view lists the
-// account's Liked Music, Liked Videos, Watch later and History, then its own playlist. The TUI's
-// other runs, such as the listing of the playlists and the lookups of their thumbnails, read the
-// cookies too, and no run's arguments hold a secret: no media URL or signature, and none of the
-// options that pass a password, a cookie file or a header.
+// gofi source add youtube --cookies-from-browser firefox. Inside the running gofi:
+//   - the search of the running TUI runs yt-dlp with --cookies-from-browser firefox.
+//   - the resolve of the video it plays runs without it, since the video plays without cookies.
+//   - the Playlists view lists the account's Liked Music, Liked Videos, Watch later and History,
+//     then its own playlist.
+//
+// The TUI's other runs read the cookies too, such as the listing of the playlists and the
+// lookups of their thumbnails. No run's arguments hold a secret: no media URL or signature, and
+// none of the options that pass a password, a cookie file or a header.
 func TestYouTubeCookies(t *testing.T) {
 	t.Parallel()
 

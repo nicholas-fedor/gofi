@@ -131,8 +131,8 @@ func New(opts Options) (*Cache, error) {
 }
 
 // Load returns an album's cover. It answers from the disk when the cache holds the cover or
-// remembers that the album has none, and otherwise fetches the cover from src, scales it down
-// and keeps it. Callers asking for the same cover at the same time share one fetch, which ends
+// remembers that the album has none. Otherwise it fetches the cover from src and scales it down,
+// then keeps it. Callers asking for the same cover at the same time share one fetch, which ends
 // once every one of them has gone. A cover that cannot be written to disk is still returned,
 // and fetched again next time.
 //
@@ -145,8 +145,9 @@ func New(opts Options) (*Cache, error) {
 // Returns:
 //   - [image.Image]: the cover, an [*image.RGBA] at most [source.ArtSize] pixels a side. The
 //     callers that share a fetch share the image, so none may change it.
-//   - error: [source.ErrNoArt] for an album without a cover, also matching [ErrBadImage] for
-//     one whose image does not decode, the context's end, or the source's failure.
+//   - error: [source.ErrNoArt] for an album without a cover. For one whose image does not
+//     decode, it also matches [ErrBadImage]. Otherwise the context's end or the source's
+//     failure.
 func (c *Cache) Load(ctx context.Context, src source.ArtFetcher, key, album string) (image.Image, error) {
 	name := fileName(key, album)
 
@@ -208,9 +209,9 @@ func (c *Cache) decode(ctx context.Context, data []byte) (image.Image, error) {
 	return shrink(img), nil
 }
 
-// fetch fetches a cover from its source, scales it down and keeps it. An album without a cover,
-// or with one that does not decode, is remembered as such. Any other failure is not, so the
-// next call asks again.
+// fetch fetches a cover from its source and scales it down, then keeps it. An album without a
+// cover, or with one that does not decode, is remembered as such. Any other failure is not, so
+// the next call asks again.
 //
 // Parameters:
 //   - ctx: bounds the fetch.

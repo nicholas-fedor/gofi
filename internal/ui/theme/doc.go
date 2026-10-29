@@ -12,22 +12,22 @@
 // # Contrast
 //
 // [Policy] is the design's contrast policy, the least ratio of each pair of tokens drawn one on
-// the other. [Unmet] lists the pairs a theme falls short on, and [Adjust] moves each color that
+// the other. [Unmet] lists the pairs a theme falls short on. [Adjust] moves each color that
 // falls short the least it must toward white or black, as the built-in themes' adjustments did.
 //
 // # Picks
 //
 // A [Pick] is a value of the ui.theme and ui.appearance settings. A [Resolver] finds the theme a
-// pick paints with given the terminal's appearance, falling back on [FallbackFamily], and the
-// pick that paints with a theme. [FamilyOf] names a built-in theme's family, and [With] puts a
-// theme in place of the one of its ID.
+// pick paints with, given the terminal's appearance. It falls back on [FallbackFamily]. It also
+// finds the pick that paints with a theme. [FamilyOf] names a built-in theme's family, and
+// [With] puts a theme in place of the one of its ID.
 //
 // # Imported themes
 //
-// [Import] reads a theme in gofi TOML, Ghostty or base16 or base24, names it apart from the
-// themes there are, and makes the copy that meets the policy. [ParseGhostty] and [ParseBase16]
-// read the formats on their own. The user's imported themes are kept as gofi TOML in a themes
-// directory, which [SaveDir] and [ReplaceDir] write and [LoadDir] reads. The TUI's theme editor
-// names a new theme by [Slug] apart from the themes [Taken] checks, and never writes over a theme
-// [IsBuiltin] reports.
+// [Import] reads a theme in gofi TOML, Ghostty or base16 or base24. It names the theme apart
+// from the themes there are and makes the copy that meets the policy. [ParseGhostty] and
+// [ParseBase16] read the formats on their own. The user's imported themes are kept as gofi TOML
+// in a themes directory, which [SaveDir] and [ReplaceDir] write and [LoadDir] reads. The TUI's
+// theme editor names a new theme by [Slug] apart from the themes [Taken] checks, and never
+// writes over a theme [IsBuiltin] reports.
 package theme

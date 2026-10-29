@@ -36,7 +36,7 @@ const (
 var (
 	// ErrServeExited is returned by [Sandbox.Serve] when gofi serve exits before it answers.
 	ErrServeExited = errors.New("gofi serve exited")
-	// ErrServeRuns is returned by [Service.Wait] when gofi serve has not exited after killDelay.
+	// ErrServeRuns is returned by [Service.Wait] when gofi serve has not exited after 5 seconds.
 	ErrServeRuns = errors.New("gofi serve still runs")
 )
 
@@ -87,8 +87,8 @@ func (sb *Sandbox) Serve(ctx context.Context) (*Service, error) {
 	}
 }
 
-// Stop stops gofi serve with SIGTERM, as systemd does, and SIGKILL when it has not exited
-// after killDelay.
+// Stop stops gofi serve with SIGTERM, as systemd does. It sends SIGKILL when gofi serve has not
+// exited after 5 seconds.
 //
 // Returns:
 //   - error: the exit failure, with what gofi wrote, or nil for a clean exit.
@@ -110,12 +110,12 @@ func (s *Service) Stop() error {
 	return nil
 }
 
-// Wait waits for gofi serve to exit on its own, as gofi quit has it, and kills it when it has
-// not exited after killDelay.
+// Wait waits for gofi serve to exit on its own, as gofi quit has it. It kills gofi serve when it
+// has not exited after 5 seconds.
 //
 // Returns:
-//   - error: [ErrServeRuns] when it had to be killed, the exit failure, with what gofi wrote, or
-//     nil for a clean exit.
+//   - error: [ErrServeRuns] when it had to be killed. Otherwise the exit failure with what gofi
+//     wrote, or nil for a clean exit.
 func (s *Service) Wait() error {
 	select {
 	case <-s.done:

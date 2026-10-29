@@ -38,8 +38,8 @@ func (network) Read(p []byte) (int, error) {
 func (network) Close() error { return nil }
 
 // BenchmarkReader measures a decoder reading a stream through the read-ahead buffer in reads
-// of one MP3 frame, about 418 bytes, while the buffer is kept full, and reports the cost per
-// megabyte read.
+// of one MP3 frame, about 418 bytes. The buffer is kept full. It reports the cost per megabyte
+// read.
 func BenchmarkReader(b *testing.B) {
 	ahead := New(network{}, DefaultLimit)
 	b.Cleanup(func() { _ = ahead.Close() })

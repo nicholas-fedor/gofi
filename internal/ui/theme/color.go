@@ -96,9 +96,11 @@ func ansiColors() []namedColor {
 	}
 }
 
-// parseColor parses a theme color: "#RRGGBB" for a fixed color, the name of one of the 16 ANSI
-// colors, such as "cyan" or "bright-black", for that color of the terminal's palette, or
-// "default" for the terminal's default foreground or background.
+// parseColor parses a theme color, which is one of these:
+//   - "#RRGGBB" for a fixed color.
+//   - the name of one of the 16 ANSI colors, such as "cyan" or "bright-black", for that color
+//     of the terminal's palette.
+//   - "default" for the terminal's default foreground or background.
 //
 // Parameters:
 //   - value: the color as a theme file gives it.

@@ -12,9 +12,9 @@ import (
 	"strings"
 )
 
-// Slug returns the ID a theme name gives, as [Import] makes it: the name in lower-case ASCII,
-// with each accented Latin letter spelled without its accent and dashes for what is not a letter
-// or a digit.
+// Slug returns the ID a theme name gives, as [Import] makes it. The ID is the name in lower-case
+// ASCII, with each accented Latin letter spelled without its accent and dashes for what is not a
+// letter or a digit.
 //
 // Parameters:
 //   - name: the name, such as gofi Dark copy.
@@ -25,8 +25,9 @@ func Slug(name string) string {
 	return idOf(name)
 }
 
-// Taken reports whether a theme of themes, a family or the Terminal theme has id, or a theme of
-// themes or a family has name, in any case, as [Import] tells a taken ID or name.
+// Taken reports whether a theme of themes, a family or the Terminal theme has id. It also
+// reports whether a theme of themes or a family has name in any case. [Import] tells a taken ID
+// or name the same way.
 //
 // Parameters:
 //   - themes: the themes there are.
@@ -78,7 +79,7 @@ func (t *Theme) Value(tok Token) string {
 }
 
 // Shortfall describes a pair of the contrast policy as t falls short on it, such as "accent on
-// bg 1.8 < 4.5:1", the ratio cut to one decimal so a pair that falls short never reads as
+// bg 1.8 < 4.5:1". The ratio is cut to one decimal, so a pair that falls short never reads as
 // passing.
 //
 // Parameters:
@@ -99,9 +100,9 @@ func Shortfall(t *Theme, rule Rule) string {
 	return fmt.Sprintf("%s %.1f < %s:1", pair, floorTenth(ratio), strconv.FormatFloat(rule.Min, 'f', -1, 64))
 }
 
-// takenSets returns the IDs and the names that a new theme must not take: the IDs of themes,
-// of the families and of the Terminal theme, and the names of themes and of the families, in
-// lower case.
+// takenSets returns the IDs and the names that a new theme must not take. The IDs are those of
+// themes, of the families and of the Terminal theme. The names are those of themes and of the
+// families, in lower case.
 //
 // Parameters:
 //   - themes: the themes there are.

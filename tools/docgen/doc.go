@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 // Command docgen writes the CLI reference of gofi as Hugo content, one page with frontmatter per
-// command, into the CLI reference section of the site under docs, from the same cobra command
-// tree the binary runs. No command is executed.
+// command. The pages go into the CLI reference section of the site under docs. They come from the
+// same cobra command tree the binary runs. No command is executed.
 //
 //	go run ./tools/docgen -out ./docs/content/cli-reference
 package main

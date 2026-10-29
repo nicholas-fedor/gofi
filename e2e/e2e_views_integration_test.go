@@ -26,8 +26,8 @@ const (
 	fullHeight = 36
 )
 
-// startFull starts gofi at the 120x36 board's size with the default library, after setup, and
-// waits for its albums.
+// startFull starts gofi at the 120x36 board's size with the default library, after setup. Then
+// it waits for its albums.
 func startFull(t *testing.T, passphrase string, setup func(ctx context.Context, sb *e2e.Sandbox) error) *e2e.TUI {
 	t.Helper()
 
@@ -58,8 +58,8 @@ func playMezzanine(t *testing.T, tui *e2e.TUI) {
 	tui.WaitForFunc(t, "Angel playing", containsAll("Now playing", "Angel", "0:01"), screenTimeout)
 }
 
-// TestFullViewKeys covers the keys that open each view of the full layout, 1 to 7, and ? with
-// esc, which open and close the help overlay over the open view.
+// TestFullViewKeys covers the keys 1 to 7 that open each view of the full layout. It also covers
+// ? and esc, which open and close the help overlay over the open view.
 func TestFullViewKeys(t *testing.T) {
 	t.Parallel()
 
@@ -95,8 +95,10 @@ func TestFullViewKeys(t *testing.T) {
 	}, screenTimeout)
 }
 
-// TestQueueView covers the Queue view on a playing album: 4 opens it on the playing entry, J
-// moves that entry down one place, and c clears every entry but it.
+// TestQueueView covers the Queue view on a playing album:
+//   - 4 opens it on the playing entry.
+//   - J moves that entry down one place.
+//   - c clears every entry but it.
 func TestQueueView(t *testing.T) {
 	t.Parallel()
 
@@ -116,8 +118,10 @@ func TestQueueView(t *testing.T) {
 	assert.False(t, e2e.Contains(tui.Screen(), "Risingson"), "the cleared entries are gone")
 }
 
-// TestAlbumDetailView covers the album detail: enter opens the album under the cursor with its
-// tracks, enter on the second track plays the album from it, and esc goes back to the albums.
+// TestAlbumDetailView covers the album detail:
+//   - enter opens the album under the cursor with its tracks.
+//   - enter on the second track plays the album from it.
+//   - esc goes back to the albums.
 func TestAlbumDetailView(t *testing.T) {
 	t.Parallel()
 
@@ -157,8 +161,8 @@ func TestRadioView(t *testing.T) {
 }
 
 // TestSourcesView covers the Sources view listing the local files and a Subsonic server added
-// before start, and i on the server's card taking it out of search, which the search then
-// leaves out.
+// before start. It also covers i on the server's card taking the server out of search, which the
+// search then leaves out.
 func TestSourcesView(t *testing.T) {
 	t.Parallel()
 
@@ -189,7 +193,7 @@ const (
 	longTrackLength = 20 * time.Second
 )
 
-// longAlbum returns one album of longTracks tracks, Song 001 on, more than a page of tracks.
+// longAlbum returns one album of 120 tracks from Song 001 on, more than a page of tracks.
 func longAlbum() []e2e.Album {
 	tracks := make([]e2e.Track, 0, longTracks)
 	for i := range longTracks {
@@ -214,11 +218,13 @@ func progressRow(t *testing.T, screen []string) string {
 	return ""
 }
 
-// TestArtistsView covers the Artists view: 1 opens it on the local artists, and down moves to
-// Massive Attack, whose albums list by year, Blue Lines from 1991 before Mezzanine from 1998, as
-// the Albums tab lists one artist's albums. Right moves into the albums and then into the tracks
-// of Blue Lines, and enter on the first track plays the album from it. A on the artist adds
-// every album to the queue in the same order.
+// TestArtistsView covers the Artists view:
+//   - 1 opens it on the local artists.
+//   - down moves to Massive Attack, whose albums list by year, as the Albums tab lists one
+//     artist's albums. Blue Lines from 1991 comes before Mezzanine from 1998.
+//   - right moves into the albums and then into the tracks of Blue Lines.
+//   - enter on the first track plays the album from it.
+//   - A on the artist adds every album to the queue in the same order.
 func TestArtistsView(t *testing.T) {
 	t.Parallel()
 
@@ -245,8 +251,11 @@ func TestArtistsView(t *testing.T) {
 	), screenTimeout)
 }
 
-// TestTracksView covers the Tracks view over more tracks than one page: 3 opens it on the first
-// tracks, page down reaches the second page, the end key the last track, and enter plays it.
+// TestTracksView covers the Tracks view over more tracks than one page:
+//   - 3 opens it on the first tracks.
+//   - page down reaches the second page.
+//   - the end key reaches the last track.
+//   - enter plays it.
 func TestTracksView(t *testing.T) {
 	t.Parallel()
 
@@ -275,9 +284,11 @@ func TestTracksView(t *testing.T) {
 	tui.WaitForFunc(t, "the last track playing", containsAll("▶ Song 120", "0:01"), screenTimeout)
 }
 
-// TestAlbumGridView covers the Albums grid: v shows the albums as cards, enter opens the album
-// under the cursor and plays it, and once paused, right moves the cursor to the next card
-// without seeking, so the album opened from it leaves the position as it was.
+// TestAlbumGridView covers the Albums grid:
+//   - v shows the albums as cards.
+//   - enter opens the album under the cursor and plays it.
+//   - once paused, right moves the cursor to the next card without seeking. The album opened
+//     from it leaves the position as it was.
 func TestAlbumGridView(t *testing.T) {
 	t.Parallel()
 
@@ -310,10 +321,12 @@ func TestAlbumGridView(t *testing.T) {
 	assert.Equal(t, paused, progressRow(t, tui.Screen()), "right moved the cursor rather than seek")
 }
 
-// TestBrowseSourceKeys covers the source keys on the Artists and Tracks tabs: ] lists the next
-// source in the Artists view and [ lists the local artists again from the top, and the source
-// menu opened with ctrl+s on the Tracks tab lists the server's tracks once it is chosen, every
-// one of them, through the match-all search Navidrome answers.
+// TestBrowseSourceKeys covers the source keys on the Artists and Tracks tabs:
+//   - ] lists the next source in the Artists view.
+//   - [ lists the local artists again from the top.
+//   - the source menu opened with ctrl+s on the Tracks tab lists every one of the server's
+//     tracks once the server is chosen. It does so through the match-all search Navidrome
+//     answers.
 func TestBrowseSourceKeys(t *testing.T) {
 	t.Parallel()
 
@@ -346,10 +359,13 @@ func TestBrowseSourceKeys(t *testing.T) {
 	}, screenTimeout)
 }
 
-// TestWideAlbumColumns covers the 200x50 layout over the seeded library: the Albums table adds
-// the Genre and Added columns, with each album's added time counted from its files' changes and
-// ending where the panel's values end, and the playing track's format follows its source in the
-// Now playing panel. The fixture files carry no genre, so the Genre cells stay blank.
+// TestWideAlbumColumns covers the 200x50 layout over the seeded library:
+//   - the Albums table adds the Genre and Added columns.
+//   - each album's added time is counted from its files' changes. It ends where the panel's
+//     values end.
+//   - the playing track's format follows its source in the Now playing panel.
+//
+// The fixture files carry no genre, so the Genre cells stay blank.
 func TestWideAlbumColumns(t *testing.T) {
 	t.Parallel()
 

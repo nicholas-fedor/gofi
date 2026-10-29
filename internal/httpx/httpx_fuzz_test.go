@@ -27,7 +27,7 @@ const (
 )
 
 // FuzzLimitJSON checks that for valid JSON the reader counts exactly the objects and arrays the
-// decoder opens, read whole or a byte at a time, so a limit never refuses JSON within it and
+// decoder opens, read whole or a byte at a time. A limit then never refuses JSON within it and
 // never lets more through.
 func FuzzLimitJSON(f *testing.F) {
 	for _, seed := range []string{
@@ -96,15 +96,18 @@ func countOpened(t *testing.T, data []byte) int {
 }
 
 // FuzzCheckRedirect builds redirect chains from arbitrary addresses and checks both redirect
-// policies. Each fails only with its own sentinels or the loop error, and stops a chain of
-// [maxRedirects] requests. The guarded policy never names the credentials of an address in its
-// error: a query, a password or a fragment. A redirect the guarded policy allows, the private
-// policy allows too. The private policy refuses exactly a step from https to another scheme. A
-// redirect back to the first address is allowed unless it leaves https.
+// policies. Each fails only with its own sentinels or the loop error, and stops a chain of 10
+// requests. The guarded policy never names the credentials of an address in its error: a query,
+// a password or a fragment. A redirect the guarded policy allows, the private policy allows too.
+// The private policy refuses exactly a step from https to another scheme. A redirect back to the
+// first address is allowed unless it leaves https.
 //
-// The seed corpus holds redirects on one server, to another server, from https to http, from
-// http to https, to a default and an explicit port, to an IPv6 host with a zone, and a chain at
-// the redirect limit.
+// The seed corpus holds:
+//   - redirects on one server and to another server.
+//   - redirects from https to http and from http to https.
+//   - redirects to a default and an explicit port.
+//   - a redirect to an IPv6 host with a zone.
+//   - a chain at the redirect limit.
 func FuzzCheckRedirect(f *testing.F) {
 	for _, seed := range []struct {
 		first, last, target string

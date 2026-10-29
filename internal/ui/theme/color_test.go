@@ -46,7 +46,7 @@ func TestParseColor(t *testing.T) {
 }
 
 // TestParseColorErrors covers parseColor rejecting values that are neither "#RRGGBB", an ANSI
-// color name nor default, names in another case among them.
+// color name nor default. Names in another case are among them.
 func TestParseColorErrors(t *testing.T) {
 	t.Parallel()
 

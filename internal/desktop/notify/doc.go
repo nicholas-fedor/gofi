@@ -5,9 +5,9 @@
 // org.freedesktop.Notifications service on the D-Bus session bus.
 //
 // It is a subscriber of the playback controller. The first snapshot only sets what is on, so
-// starting gofi shows nothing. After that, each new track or live stream title shows once, at
-// most once every two seconds, and only while playing and while the notifications.enabled
-// setting is on. When tracks change faster, the one playing when the wait ends shows.
+// starting gofi shows nothing. After that, each new track or live stream title shows once. It
+// shows only while playing and while the notifications.enabled setting is on, and at most once
+// every two seconds. When tracks change faster, the one playing when the wait ends shows.
 //
 // Notifications are a Linux desktop service. On other systems [Run] returns at once.
 package notify

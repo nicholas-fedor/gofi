@@ -44,7 +44,7 @@ func Thousands(n int) string {
 	return string(out)
 }
 
-// Count returns a count, with thousands separators, and its noun.
+// Count returns a count with thousands separators and its noun.
 //
 // Parameters:
 //   - n: the count.
@@ -61,7 +61,7 @@ func Count(n int, one, many string) string {
 	return Thousands(n) + " " + many
 }
 
-// Plural returns a count, with thousands separators, and a noun that takes an s for any count
+// Plural returns a count with thousands separators, and a noun that takes an s for any count
 // but one.
 //
 // Parameters:
@@ -159,7 +159,7 @@ func ListLength(length time.Duration) string {
 }
 
 // AlbumLength formats an album's length as its total minutes and seconds, however many minutes
-// there are, as the album list and the album detail show it.
+// there are. The album list and the album detail show it that way.
 //
 // Parameters:
 //   - length: the length.
@@ -170,8 +170,8 @@ func AlbumLength(length time.Duration) string {
 	return fmt.Sprintf("%d:%02d", int(length/time.Minute), int(length%time.Minute/time.Second))
 }
 
-// Countdown formats the time left as minutes and seconds, however many minutes there are, as a
-// sign-in code's countdown shows it. Time already gone reads as 0:00.
+// Countdown formats the time left as minutes and seconds, however many minutes there are. A
+// sign-in code's countdown shows it that way. Time already gone reads as 0:00.
 //
 // Parameters:
 //   - left: the time left.

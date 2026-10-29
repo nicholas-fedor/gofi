@@ -36,7 +36,7 @@ type cueIndex struct {
 //   - head: the file's first bytes.
 //
 // Returns:
-//   - Index: the index.
+//   - cueIndex: the index.
 //   - bool: whether head holds a header the index can be read from.
 func readIndex(head []byte) (cueIndex, bool) {
 	if index, ok := parseMP4(head); ok {
@@ -82,9 +82,10 @@ func (x *cueIndex) cuesStart() int64 {
 	return int64(x.webm.segment + x.webm.cuesAt)
 }
 
-// headerOf returns the bytes a stream started at one of the points must begin with: an MP4 file's
-// boxes up to the end of its moov box, or a WebM file's elements before its first Cluster with
-// the Segment's size marked unknown, since such a stream holds fewer bytes than the size says.
+// headerOf returns the bytes a stream started at one of the points must begin with. For an MP4
+// file, those are its boxes up to the end of its moov box. For a WebM file, they are its elements
+// before its first Cluster, with the Segment's size marked unknown. Such a stream holds fewer
+// bytes than the size says.
 //
 // Parameters:
 //   - head: the file's first bytes, which readIndex read the index from.
@@ -100,8 +101,8 @@ func (x *cueIndex) headerOf(head []byte) []byte {
 }
 
 // indexed plans a WebM or fragmented MP4 file by its index: after the file's header, from the
-// last point at or before offset. Cues that lie past the head are fetched, up to 1 MiB of them,
-// and a file whose Cues cannot be read opens from its start.
+// last point at or before offset. Cues that lie past the head are fetched, up to 1 MiB of them.
+// A file whose Cues cannot be read opens from its start.
 //
 // Parameters:
 //   - ctx: bounds the fetch of the Cues.

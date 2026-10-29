@@ -18,8 +18,8 @@ var ErrDowngradeRedirect = errors.New("refused a redirect from https to plain ht
 // Private returns a copy of client for addresses that carry credentials of their own, such as a
 // private podcast feed with a token in its query string or its path, and the audio such a feed
 // names. It follows redirects to any server, as podcast hosts and the networks that serve their
-// files need, but sends no Referer header with them, which net/http fills with the previous
-// address and its query string, and never follows one from https to plain http, where net/http
+// files need. It sends no Referer header with them, which net/http fills with the previous
+// address and its query string. It never follows one from https to plain http, where net/http
 // keeps the Authorization header that user info in the address made. It stops after ten
 // redirects. A CheckRedirect that client already has still runs after it allows a redirect.
 //
@@ -53,7 +53,7 @@ func Private(client *http.Client) *http.Client {
 // NoReferer returns a copy of client that sends no Referer header when it follows a redirect,
 // which net/http fills with the previous address and its query string. A radio station's address
 // can carry a listener key there. Unlike a [Private] client, it follows a redirect from https to
-// plain http, which some stations' streams take. It stops after ten redirects. A CheckRedirect
+// plain http. Some stations' streams take one. It stops after ten redirects. A CheckRedirect
 // that client already has still runs after it allows a redirect.
 //
 // Parameters:
@@ -82,8 +82,8 @@ func NoReferer(client *http.Client) *http.Client {
 	return &copied
 }
 
-// checkPrivateRedirect allows a redirect to any server, except one from https to plain http,
-// within [maxRedirects].
+// checkPrivateRedirect allows a redirect to any server within 10 redirects, except one from
+// https to plain http.
 //
 // Parameters:
 //   - req: the request the redirect leads to.

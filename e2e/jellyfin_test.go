@@ -18,8 +18,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/jellyfin"
 )
 
-// jellyfinClient starts a fake Jellyfin server with [RemoteLibrary], closed when the test ends,
-// and returns it with gofi's own Jellyfin client for it, signed out.
+// jellyfinClient starts a fake Jellyfin server with [RemoteLibrary], closed when the test ends.
+// It returns the fake with gofi's own Jellyfin client for it, signed out.
 //
 // Parameters:
 //   - t: the test.
@@ -39,10 +39,12 @@ func jellyfinClient(t *testing.T) (*Jellyfin, *jellyfin.Client) {
 	return server, client
 }
 
-// TestJellyfinSignIns covers the fake's sign-ins through gofi's own Jellyfin client: a wrong
-// password refused, a right one handing out the token the server then accepts, a revoked token
-// refused, and a Quick Connect sign-in that stays pending until approved, for its own secret
-// only, and then hands out a new token.
+// TestJellyfinSignIns covers the fake's sign-ins through gofi's own Jellyfin client:
+//   - a wrong password is refused.
+//   - a right one hands out the token the server then accepts.
+//   - a revoked token is refused.
+//   - a Quick Connect sign-in stays pending until approved, for its own secret only. Then it
+//     hands out a new token.
 func TestJellyfinSignIns(t *testing.T) {
 	t.Parallel()
 
@@ -94,9 +96,10 @@ func TestJellyfinSignIns(t *testing.T) {
 	require.NoError(t, err)
 }
 
-// TestJellyfinAlbums covers the fake's album pages through gofi's own Jellyfin client: a page
-// past the first with the total and each album's length, the albums refused without a token,
-// and no other kind of item listed.
+// TestJellyfinAlbums covers the fake's album pages through gofi's own Jellyfin client:
+//   - a page past the first, with the total and each album's length.
+//   - the albums refused without a token.
+//   - no other kind of item listed.
 func TestJellyfinAlbums(t *testing.T) {
 	t.Parallel()
 

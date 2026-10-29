@@ -98,9 +98,11 @@ func TestPlayMetadata(t *testing.T) {
 	assert.Equal(t, bytes.Repeat(silentFrame(), 3), plain.buf.Bytes())
 }
 
-// TestStationThroughRadioSource covers the fake station through gofi's own radio source: the
-// stream opens as MP3, its ICY headers report the station's details, its metadata reports the
-// title on air, and the audio decodes to silence once the metadata is stripped.
+// TestStationThroughRadioSource covers the fake station through gofi's own radio source:
+//   - the stream opens as MP3.
+//   - its ICY headers report the station's details.
+//   - its metadata reports the title on air.
+//   - the audio decodes to silence once the metadata is stripped.
 func TestStationThroughRadioSource(t *testing.T) {
 	t.Parallel()
 
@@ -137,9 +139,11 @@ func TestStationThroughRadioSource(t *testing.T) {
 	assert.Equal(t, "Bonobo - Kerala", title)
 }
 
-// TestStationDropOnce covers the drop-and-recover mode: the first listener hears about the audio
-// asked for, paced after a burst, and is cut off without a clean end, the next is refused, and
-// the one after plays again.
+// TestStationDropOnce covers the drop-and-recover mode:
+//   - the first listener hears about the audio asked for, paced after a burst. Then it is cut
+//     off without a clean end.
+//   - the next is refused.
+//   - the one after plays again.
 func TestStationDropOnce(t *testing.T) {
 	t.Parallel()
 

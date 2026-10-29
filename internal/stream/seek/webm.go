@@ -8,9 +8,9 @@ import (
 	"time"
 )
 
-// webmIndex is what the start of a WebM file says about where to start it partway through: the
-// header up to its first Cluster, and the cue points, from its Cues, of the Clusters a decoder
-// can start at.
+// webmIndex is what the start of a WebM file says about where to start it partway through. It
+// holds the header up to the first Cluster. It holds the cue points from the file's Cues, which
+// name the Clusters a decoder can start at.
 type webmIndex struct {
 	// cues are the cue points, in time order.
 	cues []cuePoint
@@ -181,7 +181,7 @@ func findSegment(head []byte) (ebml, bool) {
 //   - scale: the timestamp tick in nanoseconds.
 //
 // Returns:
-//   - []Point: the cue points with their positions in the file.
+//   - []cuePoint: the cue points with their positions in the file.
 func readCues(data []byte, segment, scale int) []cuePoint {
 	var cues []cuePoint
 

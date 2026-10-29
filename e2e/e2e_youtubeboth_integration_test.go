@@ -20,13 +20,14 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/google/googletest"
 )
 
-// TestYouTubeBoth covers a YouTube source with browser cookies and a Google account together,
-// added with gofi source add youtube --cookies-from-browser firefox --google against a fake
-// Google that GOFI_E2E_GOOGLE names: the Playlists view lists Liked Music, Liked Videos and the
-// user's own playlist through the Data API, and Watch later and History through the cookies,
-// without listing the account's playlists through yt-dlp. Opening Watch later lists its videos
-// through yt-dlp with the browser's cookies, and warms its first video through a resolve without
-// them, since it plays without cookies. No secret reaches the log or a run's arguments.
+// TestYouTubeBoth covers a YouTube source with browser cookies and a Google account together. It
+// is added with gofi source add youtube --cookies-from-browser firefox --google against a fake
+// Google that GOFI_E2E_GOOGLE names. The Playlists view lists Liked Music, Liked Videos and the
+// user's own playlist through the Data API. It lists Watch later and History through the
+// cookies, without listing the account's playlists through yt-dlp. Opening Watch later lists its
+// videos through yt-dlp with the browser's cookies. It warms the first video through a resolve
+// without them, since the video plays without cookies. No secret reaches the log or a run's
+// arguments.
 func TestYouTubeBoth(t *testing.T) {
 	t.Parallel()
 
@@ -104,12 +105,17 @@ func TestYouTubeBoth(t *testing.T) {
 	}
 }
 
-// TestEditYouTubeGoogleOn covers turning the Google account on for a YouTube source that reads
-// Firefox's cookies, through its Edit dialog, against the fake Google that GOFI_E2E_GOOGLE names:
-// space checks the Google account row beside the cookies, the client goes into its fields, and
-// Save asks for the passphrase of the secrets file, which nothing unlocked at start. The dialog
-// then opens again with the row checked, Save asks Google for a code, and its approval saves the
-// edit. The card then names both ways and offers Sign in, and no Google secret reaches the log.
+// TestEditYouTubeGoogleOn covers turning the Google account on through the Edit dialog of a
+// YouTube source that reads Firefox's cookies. It runs against the fake Google that
+// GOFI_E2E_GOOGLE names:
+//   - space checks the Google account row beside the cookies.
+//   - the client goes into its fields.
+//   - Save asks for the passphrase of the secrets file, which nothing unlocked at start.
+//   - the dialog then opens again with the row checked.
+//   - Save asks Google for a code, and its approval saves the edit.
+//   - the card then names both ways and offers Sign in.
+//
+// No Google secret reaches the log.
 func TestEditYouTubeGoogleOn(t *testing.T) {
 	t.Parallel()
 
@@ -181,7 +187,7 @@ func TestEditYouTubeGoogleOn(t *testing.T) {
 const secretShown = 20
 
 // typeClient types the fake Google's OAuth client into the Edit YouTube dialog, whose focus is in
-// the Client ID field, and presses enter in the Client secret field, which saves the edit.
+// the Client ID field. Then it presses enter in the Client secret field, which saves the edit.
 //
 // Parameters:
 //   - t: the test.

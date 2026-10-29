@@ -11,8 +11,8 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestParsePlaylist covers telling the two kinds of playlist apart, and refusing text that is
-// no HLS playlist: a plain M3U list of stream addresses, a file without the header, and a
+// TestParsePlaylist covers telling the two kinds of playlist apart. It covers refusing text that
+// is no HLS playlist: a plain M3U list of stream addresses, a file without the header, and a
 // header with nothing after it. A byte order mark and CRLF line ends are allowed.
 func TestParsePlaylist(t *testing.T) {
 	t.Parallel()
@@ -59,9 +59,9 @@ func TestParsePlaylist(t *testing.T) {
 	}
 }
 
-// TestResolve covers resolving a playlist's URIs against its address: a relative path, a path
-// from the root and an absolute address resolve, while an address of another scheme and one
-// that does not parse are refused.
+// TestResolve covers resolving a playlist's URIs against its address. A relative path, a path
+// from the root and an absolute address resolve. An address of another scheme and one that does
+// not parse are refused.
 func TestResolve(t *testing.T) {
 	t.Parallel()
 

@@ -60,8 +60,8 @@ const (
 //   - offset: where to start.
 //
 // Returns:
-//   - *plan: the plan.
-//   - error: [errBadHeader], or the fetch failure.
+//   - *Plan: the plan.
+//   - error: errBadHeader, or the fetch failure.
 func (f *file) wav(ctx context.Context, offset time.Duration) (*Plan, error) {
 	rate, align := 0, 0
 
@@ -110,8 +110,8 @@ func (f *file) wav(ctx context.Context, offset time.Duration) (*Plan, error) {
 //   - offset: where to start.
 //
 // Returns:
-//   - *plan: the plan.
-//   - error: [errBadHeader], or the fetch failure.
+//   - *Plan: the plan.
+//   - error: errBadHeader, or the fetch failure.
 func (f *file) wavPlan(
 	ctx context.Context, dataStart, dataSize int64, rate beep.SampleRate, align int64, offset time.Duration,
 ) (*Plan, error) {

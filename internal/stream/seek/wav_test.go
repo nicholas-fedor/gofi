@@ -18,9 +18,9 @@ import (
 // wavRate is the sample rate of the test WAV files.
 const wavRate = 8000
 
-// makeWAV returns a 16-bit stereo WAV file of frames frames whose left sample is the frame
-// index and whose right is its negative, with a LIST chunk of odd length before the data, as
-// taggers write, and an ID3v1 tag after it, as some servers' files carry.
+// makeWAV returns a 16-bit stereo WAV file of frames frames. Each frame's left sample is the
+// frame index, and its right is its negative. A LIST chunk of odd length comes before the data,
+// as taggers write. An ID3v1 tag comes after it, as some servers' files carry.
 func makeWAV(frames int) ([]byte, int64) {
 	var data bytes.Buffer
 
@@ -59,9 +59,10 @@ func makeWAV(frames int) ([]byte, int64) {
 	return file, dataStart
 }
 
-// TestWAV covers splicing a WAV file: the range starts at the exact frame of the offset, the
-// stream decodes from that frame to the last one and no further, and an offset past the end
-// starts at the last frame.
+// TestWAV covers splicing a WAV file:
+//   - the range starts at the exact frame of the offset.
+//   - the stream decodes from that frame to the last one and no further.
+//   - an offset past the end starts at the last frame.
 func TestWAV(t *testing.T) {
 	t.Parallel()
 

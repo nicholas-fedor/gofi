@@ -15,8 +15,9 @@ import (
 )
 
 // TestSocket covers each data directory getting its own short socket name in the runtime
-// directory, the same every time, and the socket moving to Temp under the same name once its
-// path in the runtime directory is longer than MaxSocketPath, unless the system has no Temp.
+// directory, the same every time. It also covers the socket moving to Temp under the same name
+// once its path in the runtime directory is longer than MaxSocketPath. A system with no Temp
+// keeps the socket in the runtime directory.
 func TestSocket(t *testing.T) {
 	t.Parallel()
 
@@ -74,9 +75,10 @@ func TestEnsureSocketDir(t *testing.T) {
 	require.ErrorIs(t, err, fs.ErrNotExist, "Temp is made only when the socket lives there")
 }
 
-// TestPrivateDir covers the checks of the socket's directory in Temp, which every user shares: a
-// missing directory is made private, a loose one of the user's own is closed to others, and a
-// file, a symbolic link and a directory of another user are refused.
+// TestPrivateDir covers the checks of the socket's directory in Temp, which every user shares:
+//   - a missing directory is made private.
+//   - a loose one of the user's own is closed to others.
+//   - a file, a symbolic link and a directory of another user are refused.
 func TestPrivateDir(t *testing.T) {
 	t.Parallel()
 

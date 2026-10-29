@@ -26,7 +26,8 @@ var envPrefixes = []string{"KITTY_", "GHOSTTY_", "WEZTERM_", "KONSOLE_", "VTE_"}
 //   - env: the environment, as [os.Environ] gives it.
 //
 // Returns:
-//   - []string: the variables envNames and envPrefixes name, in env's order.
+//   - []string: the variables that tell what the terminal can draw, such as TERM or
+//     KITTY_WINDOW_ID, in env's order.
 func TerminalEnv(env []string) []string {
 	kept := make([]string, 0, len(envNames))
 

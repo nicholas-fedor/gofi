@@ -21,10 +21,12 @@ import (
 // resumedAt finds where gofi podcast play says an episode resumed.
 var resumedAt = regexp.MustCompile(`at (\d+):(\d\d)\.\n$`)
 
-// TestPodcastResumes covers a podcast from its feed to a resumed episode: gofi podcast add fetches
-// the feed before gofi starts, gofi podcast play plays the newest episode in the running gofi from
-// its start, a pause saves how far it played, which gofi podcast episodes shows, and playing it
-// again resumes it there, opening the episode's file partway through by a byte range.
+// TestPodcastResumes covers a podcast from its feed to a resumed episode:
+//   - gofi podcast add fetches the feed before gofi starts.
+//   - gofi podcast play plays the newest episode in the running gofi from its start.
+//   - a pause saves how far it played, which gofi podcast episodes shows.
+//   - playing it again resumes it there. gofi opens the episode's file partway through by a
+//     byte range.
 func TestPodcastResumes(t *testing.T) {
 	t.Parallel()
 

@@ -9,9 +9,9 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-// TestHelpMarkdown covers turning help text into Markdown: plain prose stays as it is,
-// tab-indented commands become code blocks, and headings become bold lines, as cobra's
-// completion help needs.
+// TestHelpMarkdown covers turning help text into Markdown, as cobra's completion help needs.
+// Plain prose stays as it is. Tab-indented commands become code blocks, and headings become bold
+// lines.
 func TestHelpMarkdown(t *testing.T) {
 	t.Parallel()
 

@@ -35,8 +35,10 @@ func TestOpen(t *testing.T) {
 	assert.Equal(t, file, got)
 }
 
-// TestOpenShaped covers a resumed body read through its shape, here a header put in front of
-// a range that starts partway, and a shape that fails, which closes the body.
+// TestOpenShaped covers these shapes:
+//   - a resumed body read through its shape, here a header put in front of a range that starts
+//     partway.
+//   - a shape that fails, which closes the body.
 func TestOpenShaped(t *testing.T) {
 	t.Parallel()
 

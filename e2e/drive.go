@@ -36,8 +36,8 @@ var (
 	ErrBadArguments = errors.New("bad arguments")
 )
 
-// Drive runs driver commands, one per line, against a running gofi, and writes the screen to
-// out after each one, once the output pauses. A failed command prints its error and the
+// Drive runs driver commands, one per line, against a running gofi. After each one, once the
+// output pauses, it writes the screen to out. A failed command prints its error and the
 // screen, and the driver carries on. The commands are:
 //
 //	keys NAME...       press keys, named as [Term.Press] names them, such as keys / down enter

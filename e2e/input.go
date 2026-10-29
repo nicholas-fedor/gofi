@@ -19,16 +19,16 @@ const (
 	// keyGap is the pause after each key press, so gofi reads keys one at a time as a person
 	// types them.
 	keyGap = 15 * time.Millisecond
-	// escGap is the pause after esc, longer than the input reader's escape timeout, so the next
-	// key does not merge with it into an alt+ key.
+	// escGap is the pause after esc. It is longer than the input reader's escape timeout, so the
+	// next key does not merge with it into an alt+ key.
 	escGap = 100 * time.Millisecond
 	// ctrlC is the byte ctrl+c sends.
 	ctrlC = "\x03"
 )
 
-// Answer waits for a prompt gofi asks on the terminal and types the answer and enter, within
-// promptTimeout. It types promptSettle after the prompt shows, so the answer reaches the prompt
-// rather than an input reader still letting go of the terminal.
+// Answer waits for a prompt gofi asks on the terminal and types the answer and enter, within 30
+// seconds. It types 200 ms after the prompt shows, so the answer reaches the prompt rather than
+// an input reader still letting go of the terminal.
 //
 // Parameters:
 //   - ctx: bounds the wait.
@@ -55,9 +55,12 @@ func (t *Term) Answer(ctx context.Context, prompt, text string) error {
 	return t.write(text + "\r")
 }
 
-// Press sends key presses in order, named as bubbletea names them: a single character such as
-// q, / or 2, a named key such as enter, esc, tab, space, backspace, up, down, left, right,
-// pgup, pgdown, home or end, shift+ an arrow or tab, or ctrl+ a letter such as ctrl+r.
+// Press sends key presses in order, named as bubbletea names them:
+//   - a single character, such as q, / or 2.
+//   - a named key: enter, esc, tab, space, backspace, up, down, left, right, pgup, pgdown, home
+//     or end.
+//   - shift+ an arrow or tab.
+//   - ctrl+ a letter, such as ctrl+r.
 //
 // Parameters:
 //   - keys: the key names.
@@ -141,7 +144,7 @@ func (t *Term) pumpAnswers() {
 	for {
 		n, err := t.emu.Read(buf[:])
 		if n > 0 {
-			// gofi may have exited, and the answer no longer matters.
+			// gofi may have exited, and then the answer does not matter.
 			_ = t.write(string(buf[:n])) //nolint:errcheck // An answer to a gone process is dropped.
 		}
 

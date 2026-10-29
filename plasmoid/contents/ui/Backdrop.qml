@@ -6,9 +6,9 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Qt5Compat.GraphicalEffects
 
-// The cover, blurred and darkened, filling the widget behind everything, as Plasma's own media
-// widget does it. A small copy of the cover is enough to blur, and it stays off where the scene
-// renders in software.
+// The cover, blurred and darkened, fills the widget behind everything as Plasma's own media widget
+// does it. A small copy of the cover is enough to blur, and it stays off where the scene renders
+// in software.
 Item {
     id: backdrop
 

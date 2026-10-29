@@ -60,8 +60,8 @@ func startPlayer(t *testing.T, first *playback.State) *fixture {
 	return startApp(t, first, nil)
 }
 
-// startApp serves a player of gofi serve, which app raises and quits, whose first snapshot is
-// first, on a private bus.
+// startApp serves a player of gofi serve on a private bus. app raises and quits it, and its
+// first snapshot is first.
 //
 // Parameters:
 //   - t: the test that owns the player.

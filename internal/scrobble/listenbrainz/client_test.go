@@ -79,9 +79,12 @@ func TestValidate(t *testing.T) {
 	require.ErrorIs(t, err, ErrBadToken)
 }
 
-// TestSubmit covers what each listen type sends: playing now without a time, one listen as a
-// single listen with the time it started, and several as an import, each naming gofi as the
-// player and the track's length.
+// TestSubmit covers what each listen type sends:
+//   - playing now, without a time.
+//   - one listen as a single listen, with the time it started.
+//   - several as an import.
+//
+// Each names gofi as the player and gives the track's length.
 func TestSubmit(t *testing.T) {
 	t.Parallel()
 
@@ -112,9 +115,14 @@ func TestSubmit(t *testing.T) {
 	}, got[2].Listens[1])
 }
 
-// TestSubmitErrors covers the failures a submission maps to: a refused token, refused
-// listens, a busy or failing server, an unexpected status, and a server that cannot be reached,
-// none of which carries the token.
+// TestSubmitErrors covers the failures a submission maps to:
+//   - a refused token.
+//   - refused listens.
+//   - a busy or failing server.
+//   - an unexpected status.
+//   - a server that cannot be reached.
+//
+// None of them carries the token.
 func TestSubmitErrors(t *testing.T) {
 	t.Parallel()
 
@@ -153,8 +161,8 @@ func TestSubmitErrors(t *testing.T) {
 }
 
 // TestRedirectsKeepTheToken covers a server that redirects every request, body included, to
-// another server, over plain http or from https to plain http: a check of the token and a
-// submission each fail with httpx.ErrUnsafeRedirect, the other server hears nothing, and no
+// another server over plain http or from https to plain http. A check of the token and a
+// submission each fail with httpx.ErrUnsafeRedirect. The other server hears nothing, and no
 // error holds the token.
 func TestRedirectsKeepTheToken(t *testing.T) {
 	t.Parallel()

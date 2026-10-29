@@ -45,11 +45,15 @@ func TestAlbumSorts(t *testing.T) {
 	assert.Equal(t, SortAdded, AlbumSorts()[0])
 }
 
-// TestSortedPage covers the orders gofi applies to a listing a server sends whole: newest
-// first, by name ignoring case, by artist and then name, by year oldest first with albums
-// without a year first, and by play count most first. Albums that tie on everything else keep
-// the order of their refs, so pages cut from the listing stay stable. Each page counts the
-// whole listing.
+// TestSortedPage covers the orders gofi applies to a listing a server sends whole:
+//   - newest first.
+//   - by name ignoring case.
+//   - by artist and then name.
+//   - by year oldest first, with albums without a year first.
+//   - by play count most first.
+//
+// Albums that tie on everything else keep the order of their refs, so pages cut from the
+// listing stay stable. Each page counts the whole listing.
 func TestSortedPage(t *testing.T) {
 	t.Parallel()
 
@@ -111,8 +115,8 @@ func TestSortedPage(t *testing.T) {
 	}
 }
 
-// TestSortedPageRandom covers a random order of a whole listing: one sample of up to the
-// limit, holding each album at most once, and counting only itself.
+// TestSortedPageRandom covers a random order of a whole listing. It is one sample of up to the
+// limit that holds each album at most once and counts only itself.
 func TestSortedPageRandom(t *testing.T) {
 	t.Parallel()
 
@@ -164,8 +168,8 @@ func TestPastSample(t *testing.T) {
 	assert.Equal(t, TotalUnknown, page.Total)
 }
 
-// TestCompareNames covers names comparing ignoring case first, and exactly when they differ
-// only in case, so every pair of names has one order.
+// TestCompareNames covers names comparing ignoring case first and exactly when they differ
+// only in case. Every pair of names then has one order.
 func TestCompareNames(t *testing.T) {
 	t.Parallel()
 

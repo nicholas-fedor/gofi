@@ -18,7 +18,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/output"
 )
 
-// Run hardens the process, then executes the gofi command line and returns the process exit
+// Run hardens the process. It then executes the gofi command line and returns the process exit
 // code. The root command builds the player through play only when it runs without a subcommand,
 // and gofi serve builds it through serve.
 //
@@ -33,15 +33,15 @@ func Run() int {
 	)
 	defer cancel()
 
-	// The commands sign in to servers and test them, and never play from them, so they need no ffmpeg.
+	// The commands sign in to servers and test them but never play from them, so they need no ffmpeg.
 	sources := sourcecmd.Deps{
 		Connector: accounts.NewConnector(kinds(new(e2eenv.Read()), nil)), Ytdlp: ytdlp.InstalledVersion,
 	}
 
 	err := cmd.NewRootCmd(sources, play, serve).ExecuteContext(ctx)
 	if err != nil {
-		// An error can quote what a server or a file sent, so it goes through output, which
-		// keeps escape sequences off the terminal.
+		// An error can quote what a server or a file sent. It therefore goes through output,
+		// which keeps escape sequences off the terminal.
 		_ = output.Line(os.Stderr, "gofi: %v\n", err) //nolint:errcheck // Nothing is left to report a failed write to.
 
 		return 1

@@ -13,9 +13,10 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestLastClipboard covers reading what gofi put on the clipboard from its raw output: the last
-// OSC 52 sequence wins, ended by BEL or by ST, nothing set is errNoClipboard, and text that is no
-// base64 fails to decode.
+// TestLastClipboard covers reading what gofi put on the clipboard from its raw output:
+//   - the last OSC 52 sequence wins, ended by BEL or by ST.
+//   - nothing set is errNoClipboard.
+//   - text that is no base64 fails to decode.
 func TestLastClipboard(t *testing.T) {
 	t.Parallel()
 

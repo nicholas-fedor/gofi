@@ -9,8 +9,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/e2eenv"
 )
 
-// RadioBrowserEnv returns the variable that points a gofi built with the e2e tag at a fake
-// radio-browser.info server, such as the one package browsertest serves, for [Options.Env]. Other
+// RadioBrowserEnv returns the variable for [Options.Env] that points a gofi built with the e2e
+// tag at a fake radio-browser.info server, such as the one package browsertest serves. Other
 // builds never read it, and find the directory's servers through DNS.
 //
 // Parameters:

@@ -26,8 +26,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/radio"
 )
 
-// playerSources are what the player plays from, registered before the TUI takes the terminal,
-// and what the radio source reports.
+// playerSources are what the player plays from and what the radio source reports. They are
+// registered before the TUI takes the terminal.
 type playerSources struct {
 	// creds is the secrets store startup opened, or nil.
 	creds secrets.Store
@@ -45,15 +45,15 @@ type playerSources struct {
 	http *http.Client
 }
 
-// registerSources registers every source the player plays from: the local files and internet
-// radio, then the music servers, the YouTube and SoundCloud sources and the podcasts of the
-// user's accounts. It runs before the TUI takes the terminal, so the secrets file can ask for
+// registerSources registers every source the player plays from. First come the local files and
+// internet radio. Then come the music servers, the YouTube and SoundCloud sources and the
+// podcasts of the user's accounts. It runs before the TUI takes the terminal, so the secrets file can ask for
 // its passphrase there.
 //
 // Parameters:
 //   - ctx: bounds the queries and credential reads.
 //   - sess: the session with the accounts and the secrets settings.
-//   - ff: ffmpeg, which a Jellyfin server sends more formats as they are for, or nil.
+//   - ff: ffmpeg, or nil. With ffmpeg, a Jellyfin server sends more formats as they are.
 //   - log: the logger for failures.
 //
 // Returns:

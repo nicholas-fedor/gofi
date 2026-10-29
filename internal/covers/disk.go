@@ -43,16 +43,16 @@ const (
 	// staleTemp is how old a file being written must be before eviction removes it, as one
 	// left behind by a write that never finished.
 	staleTemp = time.Hour
-	// dirMode keeps the cache directory readable by the owner only, and each cover is written
+	// dirMode keeps the cache directory readable by the owner only. Each cover is written
 	// through [os.CreateTemp], which makes it 0600. The covers hold no secrets, but which ones
-	// are cached shows what the user listens to, and the desktop's media controls that open a
+	// are cached shows what the user listens to. The desktop's media controls that open a
 	// cover's file run as the same user.
 	dirMode = 0o700
 )
 
 // fileName names an album's cache files by a hash of the size the cache keeps, the source key
 // and the album's ref, so no ref reaches the file system. The size goes first, so the covers
-// kept at another size are fetched again, and the key's length next, so no two pairs hash
+// kept at another size are fetched again. The key's length goes next, so no two pairs hash
 // alike.
 //
 // Parameters:
@@ -74,8 +74,8 @@ func fileName(key, album string) string {
 	return hex.EncodeToString(sum[:])
 }
 
-// Path returns the file that holds an album's cover, once the cache keeps it, such as for a
-// desktop's media controls to show. It reads nothing and changes nothing, so it neither fetches
+// Path returns the file that holds an album's cover once the cache keeps it. A desktop's media
+// controls show it, for example. It reads nothing and changes nothing, so it neither fetches
 // the cover nor marks it as used. Eviction may remove the file after it returns.
 //
 // Parameters:
@@ -96,8 +96,8 @@ func (c *Cache) Path(key, album string) (string, bool) {
 	return path, true
 }
 
-// lookup returns the cache's answer for a cover: the kept cover, which it marks as used, or the
-// album's marker while it is fresh. A kept cover that does not decode and a stale marker are
+// lookup returns the cache's answer for a cover. That is the kept cover, which it marks as used,
+// or the album's marker while it is fresh. A kept cover that does not decode and a stale marker are
 // removed, so the cover is fetched again.
 //
 // Parameters:
@@ -175,7 +175,7 @@ func (c *Cache) store(name string, img image.Image) (int64, error) {
 	return size, err
 }
 
-// sweep lists the kept covers and removes, on the way, the stale markers and the files left
+// sweep lists the kept covers. On the way, it removes the stale markers and the files left
 // behind by writes that never finished. Files that are not the cache's own stay.
 //
 // Parameters:
@@ -237,10 +237,10 @@ func (c *Cache) keep(name string, img image.Image) {
 	}
 }
 
-// trim removes the least recently used covers until the cache fits its budget, keeping the
-// file just written, and removes the leftovers [Cache.sweep] finds. Once it has swept the
+// trim removes the least recently used covers until the cache fits its budget. It keeps the
+// file just written. It also removes the leftovers [Cache.sweep] finds. Once it has swept the
 // cache, it counts what is written and sweeps again only when the count passes the budget. The
-// count only ever runs over, as a cover written again counts twice, so the cache never grows
+// count only ever runs over, as a cover written again counts twice. So the cache never grows
 // past its budget unswept.
 //
 // Parameters:
@@ -271,9 +271,9 @@ func (c *Cache) trim(keep string, size int64) {
 	c.swept.Store(true)
 }
 
-// write writes a cache file atomically: into a temporary file that is renamed into place, so a
-// reader never sees part of it. The file's change time is set to now, which orders eviction and
-// ages markers.
+// write writes a cache file atomically. It writes into a temporary file that is renamed into
+// place, so a reader never sees part of it. The file's change time is set to now, which orders
+// eviction and ages markers.
 //
 // Parameters:
 //   - name: the file's name in the cache directory.

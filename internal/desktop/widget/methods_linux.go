@@ -120,7 +120,7 @@ func (m methods) SetShuffle(on bool) *dbus.Error {
 // SetVolume sets the output gain.
 //
 // Parameters:
-//   - volume: the gain from 0 to 1, with values outside taken as the nearest end, and NaN as 0.
+//   - volume: the gain from 0 to 1. A value outside is taken as the nearest end, and NaN as 0.
 //
 // Returns:
 //   - *dbus.Error: the command's failure.
@@ -138,7 +138,7 @@ func (m methods) Toggle() *dbus.Error {
 	return m.run(m.w.ctrl.Toggle)
 }
 
-// run runs a command under the object's lifetime and [commandTimeout].
+// run runs a command under the object's lifetime, for at most 5 seconds.
 //
 // Parameters:
 //   - command: the command.

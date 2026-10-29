@@ -107,8 +107,8 @@ func TestPrivateDropsReferer(t *testing.T) {
 	}
 }
 
-// TestPrivateRefusesDowngrade covers a redirect from https to plain http, which a private client
-// refuses before anything reaches the plain server, naming neither address.
+// TestPrivateRefusesDowngrade covers a redirect from https to plain http. A private client
+// refuses it before anything reaches the plain server, and its error names neither address.
 func TestPrivateRefusesDowngrade(t *testing.T) {
 	t.Parallel()
 
@@ -130,9 +130,9 @@ func TestPrivateRefusesDowngrade(t *testing.T) {
 	assert.Zero(t, target.hits.Load(), "nothing reached the plain server")
 }
 
-// TestNoRefererFollowsDowngrade covers a redirect from https to plain http, which a NoReferer
-// client follows, as a station's stream may need, and a chain past ten redirects, which it
-// refuses.
+// TestNoRefererFollowsDowngrade covers a NoReferer client following a redirect from https to
+// plain http, as a station's stream may need. It also covers the client refusing a chain past
+// ten redirects.
 func TestNoRefererFollowsDowngrade(t *testing.T) {
 	t.Parallel()
 
@@ -170,7 +170,7 @@ func TestNoRefererFollowsDowngrade(t *testing.T) {
 }
 
 // TestCheckPrivateRedirect covers the redirects a private client follows: the first request,
-// another server, an upgrade, and a chain of up to ten, while the eleventh is refused.
+// another server, an upgrade, and a chain of up to ten. The eleventh is refused.
 func TestCheckPrivateRedirect(t *testing.T) {
 	t.Parallel()
 

@@ -66,7 +66,7 @@ func (t *Term) Click(col, row int) error {
 	return nil
 }
 
-// DoubleClick clicks a cell twice, doubleGap apart.
+// DoubleClick clicks a cell twice, 50 ms apart.
 //
 // Parameters:
 //   - col: the column.
@@ -85,8 +85,8 @@ func (t *Term) DoubleClick(col, row int) error {
 	return t.Click(col, row)
 }
 
-// Drag presses the left button at one cell, moves to another with it held, and releases it
-// there.
+// Drag presses the left button at one cell and moves to another with it held. Then it releases
+// the button there.
 //
 // Parameters:
 //   - fromCol: the column of the press.

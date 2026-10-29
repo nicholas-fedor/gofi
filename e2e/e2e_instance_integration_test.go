@@ -16,16 +16,20 @@ import (
 )
 
 // TestCommandsWhileRunning covers the commands that change the database from a second process
-// while gofi runs, which holds the instance lock and the database writer, and the commands that
-// only read it there. gofi source search takes a server out of search through the running gofi,
-// with nothing on standard input, so no passphrase is asked for: its card says so at once, and
-// the search then asks the local files alone. gofi source list reads the change alongside the
-// running gofi, and gofi source test logs in with the credentials it reads from the secrets file
-// itself, unlocked with the passphrase on standard input, as credentials never cross the socket.
-// gofi source remove, which changes credentials, is refused with a plain error that points to
-// the Sources view. gofi radio add adds a station the open Radio view lists at once, which gofi
-// radio list reads too, and gofi local scan scans through the running gofi once its own startup
-// rescan has ended, and gofi local search reads the index.
+// while gofi runs and holds the instance lock and the database writer. It also covers the
+// commands that only read the database there:
+//   - gofi source search takes a server out of search through the running gofi. Nothing is on
+//     standard input, so no passphrase is asked for. The server's card says so at once, and the
+//     search then asks the local files alone.
+//   - gofi source list reads the change alongside the running gofi.
+//   - gofi source test logs in with the credentials it reads from the secrets file itself,
+//     unlocked with the passphrase on standard input. Credentials never cross the socket.
+//   - gofi source remove, which changes credentials, is refused with a plain error that points
+//     to the Sources view.
+//   - gofi radio add adds a station the open Radio view lists at once. gofi radio list reads it
+//     too.
+//   - gofi local scan scans through the running gofi once its own startup rescan has ended.
+//   - gofi local search reads the index.
 func TestCommandsWhileRunning(t *testing.T) {
 	t.Parallel()
 

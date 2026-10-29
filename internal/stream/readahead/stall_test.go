@@ -15,9 +15,10 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestStallGuard covers a stream that sends, then goes quiet: reads that get bytes in time pass
-// them on, a read that waits past the idle limit closes the body and fails with ErrStalled, and
-// every read after it fails the same way.
+// TestStallGuard covers a stream that sends, then goes quiet:
+//   - reads that get bytes in time pass them on.
+//   - a read that waits past the idle limit closes the body and fails with ErrStalled.
+//   - every read after it fails the same way.
 func TestStallGuard(t *testing.T) {
 	t.Parallel()
 

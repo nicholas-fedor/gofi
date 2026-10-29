@@ -64,9 +64,10 @@ func playEvent(kind eventKind, entry uint64, at time.Time) event {
 	return event{at: at, track: angel, stream: "", position: 0, entry: entry, kind: kind}
 }
 
-// TestFeed covers the feed holding the latest report only: publishing never waits for the
-// reader, a report the reader has not taken gives way to the next one, and a reader that reads
-// while reports come takes them in order and ends with the last.
+// TestFeed covers the feed holding the latest report only:
+//   - publishing never waits for the reader.
+//   - a report the reader has not taken gives way to the next one.
+//   - a reader that reads while reports come takes them in order and ends with the last.
 func TestFeed(t *testing.T) {
 	t.Parallel()
 
@@ -108,9 +109,11 @@ func TestFeed(t *testing.T) {
 	assert.Equal(t, uint64(reports), seen[len(seen)-1])
 }
 
-// TestTracker covers how the tracker follows a play: a new play plays for ListenBrainz and
-// Last.fm, a live stream's title for ListenBrainz only, a play that plays again after a stop
-// keeps how it stands, and a submission sends, refuses or puts off only the play's own row.
+// TestTracker covers how the tracker follows a play:
+//   - a new play plays for ListenBrainz and Last.fm.
+//   - a live stream's title plays for ListenBrainz only.
+//   - a play that plays again after a stop keeps how it stands.
+//   - a submission sends, refuses or puts off only the play's own row.
 func TestTracker(t *testing.T) {
 	t.Parallel()
 
@@ -147,11 +150,15 @@ func TestTracker(t *testing.T) {
 	assert.Empty(t, track.rows)
 }
 
-// TestDispatcherReports covers the reports through plays' lives: both services linked and on
-// with nothing playing, a play that starts and is sent to both, one that plays again after a
-// stop and stays sent, one that ListenBrainz fails and queues while Last.fm records it, one
-// ListenBrainz refuses, and a batch in which a play counts and the next starts, which the
-// report follows. A dispatcher publishes whether the feed is read or not.
+// TestDispatcherReports covers the reports through plays' lives:
+//   - both services linked and on, with nothing playing.
+//   - a play that starts and is sent to both.
+//   - one that plays again after a stop and stays sent.
+//   - one that ListenBrainz fails and queues while Last.fm records it.
+//   - one ListenBrainz refuses.
+//   - a batch in which a play counts and the next starts, which the report follows.
+//
+// A dispatcher publishes whether the feed is read or not.
 func TestDispatcherReports(t *testing.T) {
 	t.Parallel()
 

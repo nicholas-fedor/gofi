@@ -24,9 +24,9 @@ func writeFile(t *testing.T, path string) {
 	require.NoError(t, os.WriteFile(path, []byte("old"), pageMode))
 }
 
-// TestGenerate covers the pages a tree produces: the index and one page per available command,
-// each in a directory nested below its parent's, and none for hidden or deprecated commands. It
-// also covers stale pages being removed with the directories they leave empty, while other files
+// TestGenerate covers the pages a tree produces. They are the index and one page per available
+// command, each in a directory nested below its parent's. Hidden and deprecated commands get no
+// page. It also covers stale pages being removed with the directories they leave empty, while other files
 // stay with their directories.
 func TestGenerate(t *testing.T) {
 	t.Parallel()
@@ -60,9 +60,10 @@ func TestGenerate(t *testing.T) {
 	assert.DirExists(t, filepath.Join(out, "kept"), "a directory with another file stays")
 }
 
-// TestGenerateFailures covers the setups generation reports instead of finishing: an output
-// directory that cannot be created, a page path taken by a directory, and a command directory
-// taken by a file.
+// TestGenerateFailures covers the setups generation reports instead of finishing:
+//   - an output directory that cannot be created.
+//   - a page path taken by a directory.
+//   - a command directory taken by a file.
 func TestGenerateFailures(t *testing.T) {
 	t.Parallel()
 
@@ -141,8 +142,8 @@ func TestPruneMissing(t *testing.T) {
 	assert.Contains(t, err.Error(), "list pages")
 }
 
-// TestRemoveStaleFailures covers a stale page that cannot be removed, because a directory holds
-// its name and something else, which is reported rather than skipped.
+// TestRemoveStaleFailures covers a stale page that cannot be removed because a directory holds
+// its name and something else. The failure is reported rather than skipped.
 func TestRemoveStaleFailures(t *testing.T) {
 	t.Parallel()
 

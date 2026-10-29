@@ -13,12 +13,13 @@ import org.kde.plasma.plasmoid
 // The widget on the desktop at any size, and the popup over the panel. It picks a layout by what
 // fits, then by its shape:
 //   - short (under 5 grid units tall, or under 7 on the shorter side): a strip when 5 grid units
-//     tall and 9 wider than tall, a bar when twice as wide as tall and 2 grid units tall, tiny
-//     otherwise;
+//     tall and 9 wider than tall, a bar when twice as wide as tall and 2 grid units tall, and tiny
+//     otherwise.
 //   - larger: a strip from 2.4 times as wide as tall, landscape from 1.25 while its details keep
-//     7 grid units, portrait while 10 grid units tall, tiny otherwise. Near a boundary it keeps the layout
-// it has, so resizing across one doesn't flicker. The blurred cover fills it behind the layout,
-// whose text and icons turn white over it, as in Plasma's own media widget.
+//     7 grid units, portrait while 10 grid units tall, and tiny otherwise.
+// Near a boundary it keeps the layout it has, so resizing across one doesn't flicker. The blurred
+// cover fills it behind the layout. The layout's text and icons turn white over it, as in Plasma's
+// own media widget.
 PlasmaExtras.Representation {
     id: full
 

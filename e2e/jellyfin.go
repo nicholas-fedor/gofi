@@ -18,7 +18,7 @@ import (
 
 // Jellyfin is a fake Jellyfin server that serves fixture albums to [Jellyfin.User], who signs in
 // with [Jellyfin.Password] or through Quick Connect with [Jellyfin.Code]. It accepts only the
-// token it handed out last, and holds each Quick Connect sign-in until [Jellyfin.Approve], as a
+// token it handed out last. It holds each Quick Connect sign-in until [Jellyfin.Approve], as a
 // person approving the code in Jellyfin would.
 type Jellyfin struct {
 	// server is the HTTP server.
@@ -90,8 +90,8 @@ func NewJellyfin(albums []Album) *Jellyfin {
 }
 
 // AddJellyfin adds server to the sandbox as a music server named name. It keeps credentials in
-// an encrypted secrets file locked with passphrase, which it creates with gofi auth init when
-// the sandbox has none, then logs in with a password through gofi source add jellyfin. Start
+// an encrypted secrets file locked with passphrase. It creates the file with gofi auth init when
+// the sandbox has none. Then it logs in with a password through gofi source add jellyfin. Start
 // gofi with the same [Options.Passphrase].
 //
 // Parameters:

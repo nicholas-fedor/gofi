@@ -52,9 +52,9 @@ func withAlbum(ref string) *playback.State {
 	return st
 }
 
-// TestArtURL covers the cover's file URL: the escaped file URL of the file the finder names for
-// the current entry's album, and no URL without a finder, a current entry, an album ref, a kept
-// cover or an absolute path.
+// TestArtURL covers the cover's file URL. It is the escaped file URL of the file the finder
+// names for the current entry's album. There is no URL without a finder, a current entry, an
+// album ref, a kept cover or an absolute path.
 func TestArtURL(t *testing.T) {
 	t.Parallel()
 
@@ -98,9 +98,10 @@ func TestArtURL(t *testing.T) {
 	}
 }
 
-// TestPlayerArt covers the player properties clients read: the metadata names the cover's file
-// once the art cache keeps it, every other property stays as the snapshot gives it, and an entry
-// without a kept cover, such as a radio station, has metadata without one.
+// TestPlayerArt covers the player properties clients read:
+//   - the metadata names the cover's file once the art cache keeps it.
+//   - every other property stays as the snapshot gives it.
+//   - an entry without a kept cover, such as a radio station, has metadata without one.
 func TestPlayerArt(t *testing.T) {
 	t.Parallel()
 

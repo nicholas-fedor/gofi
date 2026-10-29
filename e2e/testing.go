@@ -45,8 +45,8 @@ func Start(tb testing.TB, opts Options) *TUI {
 	return tui
 }
 
-// StartIn launches gofi for a test in a sandbox the test owns, as [LaunchIn] does, failing it
-// when gofi cannot start. gofi is closed when the test ends, and the test fails if gofi then
+// StartIn launches gofi for a test in a sandbox the test owns, as [LaunchIn] does. It fails the
+// test when gofi cannot start. gofi is closed when the test ends, and the test fails if gofi then
 // panics or exits with an error.
 //
 // Parameters:
@@ -72,7 +72,7 @@ func StartIn(tb testing.TB, sb *Sandbox, opts Options) *TUI {
 }
 
 // Answer waits for a prompt gofi asks on the terminal, such as the secrets file's passphrase
-// while the TUI hands the terminal over, and types the answer and enter, failing tb with the
+// while the TUI hands the terminal over. It types the answer and enter. It fails tb with the
 // screen when the prompt does not show.
 //
 // Parameters:
@@ -152,8 +152,8 @@ func (u *TUI) DoubleClick(col, row int) {
 	}
 }
 
-// Locate returns the cell where text first shows on the screen, as [Locate] finds it, failing
-// the test with the screen when it shows nowhere.
+// Locate returns the cell where text first shows on the screen, as [Locate] finds it. It fails
+// the test with the screen when the text shows nowhere.
 //
 // Parameters:
 //   - text: the text to find.
@@ -217,8 +217,8 @@ func (u *TUI) Screen() []string {
 	return u.term.Screen()
 }
 
-// Snapshot writes the screen to name.txt in the test's artifact directory, which go test
-// keeps when run with -artifacts, and logs the path.
+// Snapshot writes the screen to name.txt in the test's artifact directory and logs the path. go
+// test keeps that directory when run with -artifacts.
 //
 // Parameters:
 //   - name: the file name without its extension.
@@ -269,8 +269,8 @@ func (u *TUI) Type(text string) {
 	}
 }
 
-// WaitExit waits for gofi to exit on its own, such as after q, failing tb when it does not
-// within timeout, exits with an error or panics.
+// WaitExit waits for gofi to exit on its own, such as after q. It fails tb when gofi does not
+// exit within timeout, or exits with an error or panics.
 //
 // Parameters:
 //   - tb: the test or subtest to fail.

@@ -63,7 +63,7 @@ func (item) ContextMenu(_, _ int32) *dbus.Error {
 	return nil
 }
 
-// Scroll changes the volume by a step for each notch of the wheel, up for louder.
+// Scroll changes the volume by 0.05 for each notch of the wheel, up for louder.
 //
 // Parameters:
 //   - delta: how far the wheel turned.

@@ -10,12 +10,12 @@ import (
 	"strings"
 )
 
-// AddYouTubeGoogle turns YouTube on in the sandbox with gofi source add youtube --google, which
-// runs the fake yt-dlp for its version and signs in to the Google that GOFI_E2E_GOOGLE names in
-// [Options.Env], such as the fake in package googletest, which approves the sign-in. The
-// passphrase of the secrets file, then the OAuth client's ID and secret, go on standard input, as
-// the command asks for them. It keeps the client and the refresh token in an encrypted secrets
-// file locked with passphrase, which it creates with gofi auth init when the sandbox has none.
+// AddYouTubeGoogle turns YouTube on in the sandbox with gofi source add youtube --google. The
+// command runs the fake yt-dlp for its version. It signs in to the Google that GOFI_E2E_GOOGLE
+// names in [Options.Env], such as the fake in package googletest. That fake approves the sign-in.
+// The passphrase of the secrets file, then the OAuth client's ID and secret, go on standard input
+// as the command asks for them. It keeps the client and the refresh token in an encrypted secrets
+// file locked with passphrase. It creates the file with gofi auth init when the sandbox has none.
 // Start gofi with the same [Options.Passphrase].
 //
 // Parameters:

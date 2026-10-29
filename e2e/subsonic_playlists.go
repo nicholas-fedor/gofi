@@ -42,8 +42,8 @@ const (
 	subsonicPlaylistID = "pl-1"
 )
 
-// servePlaylists answers the playlist calls, getPlaylists and getPlaylist, and any other method
-// with an error.
+// servePlaylists answers the playlist calls getPlaylists and getPlaylist. It answers any other
+// method with an error.
 //
 // Parameters:
 //   - resp: the response.

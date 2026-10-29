@@ -76,12 +76,12 @@ type playerDevices struct {
 //   - error: the failure that stopped the frontend, or nil when the user quit.
 type frontend func(ctx context.Context, started *player) error
 
-// mode is how the player runs: with its own TUI in front, or as gofi serve, which runs a TUI on
-// each terminal that attaches.
+// mode is how the player runs: with its own TUI in front or as gofi serve. gofi serve runs a TUI
+// on each terminal that attaches.
 type mode struct {
 	// events tell the TUI of the changes made outside it.
 	events *changes.Bus
-	// stop stops gofi serve, which runs a TUI on each terminal that attaches, or is nil when the
+	// stop stops gofi serve, which runs a TUI on each terminal that attaches. It is nil when the
 	// player runs its own TUI.
 	stop func()
 	// front runs in front of the player.
@@ -89,9 +89,14 @@ type mode struct {
 }
 
 // runPlayer builds the player on the open session and runs run's frontend in front of it until
-// it returns: the sources, the controller on the audio device with the saved queue restored,
-// what follows the controller, the keepers, the socket's server and the watch of the music
-// folders, and for gofi serve the tray icon.
+// it returns. The player is made of:
+//   - the sources.
+//   - the controller on the audio device, with the saved queue restored.
+//   - what follows the controller.
+//   - the keepers.
+//   - the socket's server.
+//   - the watch of the music folders.
+//   - for gofi serve, the tray icon.
 //
 // Parameters:
 //   - ctx: cancellation for the player.
@@ -204,7 +209,7 @@ func feedsOf(started *player) *tui.Feeds {
 }
 
 // waitForStop keeps the started player running with nothing in front of it until ctx is
-// canceled, as gofi serve runs it, while attached terminals run their own TUIs.
+// canceled. This is how gofi serve runs it, while attached terminals run their own TUIs.
 //
 // Parameters:
 //   - ctx: cancellation for the player, such as the stop signal or the Q key.
@@ -218,8 +223,8 @@ func waitForStop(ctx context.Context, _ *player) error {
 }
 
 // openDevices opens the audio device at the configured sample rate and finds ffmpeg, which
-// decodes straight to the rate a track plays at. Without it, the formats only ffmpeg reads fail to
-// open, and gofi doctor says why.
+// decodes straight to the rate a track plays at. Without ffmpeg, the formats only ffmpeg reads
+// fail to open. gofi doctor says why.
 //
 // Parameters:
 //   - ctx: cancellation for the settings read, the device open and the look for ffmpeg.
@@ -249,9 +254,9 @@ func openDevices(ctx context.Context, sess *session.Session) (playerDevices, err
 	return playerDevices{engine: engine, sink: sink, ffmpeg: ff, output: sink.Device()}, nil
 }
 
-// newController builds the playback controller on the opened devices, playing from the
-// registered sources at the configured ReplayGain, with the podcasts' episodes resuming where
-// they were left.
+// newController builds the playback controller on the opened devices. It plays from the
+// registered sources at the configured ReplayGain. The podcasts' episodes resume where they were
+// left.
 //
 // Parameters:
 //   - ctx: cancellation for the settings reads.

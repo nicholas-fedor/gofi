@@ -49,9 +49,12 @@ func post(t *testing.T, client *http.Client, fake *Fake, params url.Values) stri
 	return string(body)
 }
 
-// TestFake covers the fake's answers to calls it refuses: a get, an unknown method, a session
-// for a token not allowed, a scrobble without its timestamp, and a wrong session key, over the
-// network and in memory alike.
+// TestFake covers the fake's answers to calls it refuses, over the network and in memory alike:
+//   - a get.
+//   - an unknown method.
+//   - a session for a token not allowed.
+//   - a scrobble without its timestamp.
+//   - a wrong session key.
 func TestFake(t *testing.T) {
 	t.Parallel()
 
@@ -80,8 +83,8 @@ func TestFake(t *testing.T) {
 	assert.Empty(t, fake.Batches())
 }
 
-// TestFakeAllowAll covers a fake that allows every request token: one handed out before and one
-// handed out after, so a sign-in that answers every question at once finishes.
+// TestFakeAllowAll covers a fake that allows every request token, one handed out before and one
+// handed out after. A sign-in that answers every question at once then finishes.
 func TestFakeAllowAll(t *testing.T) {
 	t.Parallel()
 
@@ -102,9 +105,12 @@ func TestFakeAllowAll(t *testing.T) {
 	}
 }
 
-// TestFakeFlow covers what the fake does for calls it takes: a sign-in once the user allows the
-// token, now playing, a failure on demand, and scrobbles one at a time and in a batch, with the
-// ignored codes it is given, and the refusals of a wrong key and a wrong signature.
+// TestFakeFlow covers what the fake does for calls it takes:
+//   - a sign-in once the user allows the token.
+//   - now playing.
+//   - a failure on demand.
+//   - scrobbles one at a time and in a batch, with the ignored codes it is given.
+//   - the refusals of a wrong key and a wrong signature.
 func TestFakeFlow(t *testing.T) {
 	t.Parallel()
 

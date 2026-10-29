@@ -9,9 +9,9 @@ import "context"
 
 // AddPlex adds the account's only Plex server to the sandbox as a music server named name,
 // through gofi source add plex. gofi signs in through the plex.tv that GOFI_E2E_PLEX_TV names in
-// [Options.Env], such as the fake in package plextest, and the fake approves the sign-in. It
-// keeps credentials in an encrypted secrets file locked with passphrase, which it creates with
-// gofi auth init when the sandbox has none. Start gofi with the same [Options.Passphrase].
+// [Options.Env], such as the fake in package plextest. The fake approves the sign-in. It keeps
+// credentials in an encrypted secrets file locked with passphrase. It creates the file with gofi
+// auth init when the sandbox has none. Start gofi with the same [Options.Passphrase].
 //
 // Parameters:
 //   - ctx: bounds the commands.

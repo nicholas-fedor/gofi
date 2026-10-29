@@ -57,15 +57,15 @@ type Track struct {
 	Artist string
 	// Album is the album name, or "" when unknown.
 	Album string
-	// AlbumRef is the [Album.Ref] of the track's album in its source, which its cover art is
-	// fetched by, or "" when unknown. It is opaque and never carries credentials.
+	// AlbumRef is the [Album.Ref] of the track's album in its source, or "" when unknown. The
+	// track's cover art is fetched by it. It is opaque and never carries credentials.
 	AlbumRef string
 	// Genre is the track's genre, or "" when unknown.
 	Genre string
 	// Format is how the track's file is encoded, with unknown fields at their zero values.
 	Format Format
-	// Gain is the track's ReplayGain data, as its tags or its server give it, with the values
-	// they do not give flagged.
+	// Gain is the track's ReplayGain data as its tags or its server give it. The values they do
+	// not give are flagged.
 	Gain Gain
 	// Year is the release year, or 0 when unknown.
 	Year int

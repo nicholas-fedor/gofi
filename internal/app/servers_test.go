@@ -50,8 +50,8 @@ func (c *counter) RoundTrip(req *http.Request) (*http.Response, error) {
 	return nil, http.ErrUseLastResponse
 }
 
-// TestServers covers the opener of every music server kind: an account of each kind comes back
-// in name order with its server, or for a Jellyfin account without its user, the missing
+// TestServers covers the opener of every music server kind. An account of each kind comes back
+// in name order with its server. A Jellyfin account without its user comes back with the missing
 // details rather than an unknown kind. The servers that build play under their keys, and no
 // server is contacted.
 func TestServers(t *testing.T) {

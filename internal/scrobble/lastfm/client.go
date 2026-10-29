@@ -61,7 +61,7 @@ const (
 	codeInvalidResource = 7
 	// codeOperationFailed means something else went wrong on Last.fm's side.
 	codeOperationFailed = 8
-	// codeInvalidSession means the session key no longer works.
+	// codeInvalidSession means the session key does not work.
 	codeInvalidSession = 9
 	// codeInvalidKey means the API key is not valid.
 	codeInvalidKey = 10
@@ -105,7 +105,8 @@ var (
 //   - key: the API key.
 //   - secret: the shared secret.
 //   - client: the HTTP client. The client keeps a copy from [httpx.Guard], because every
-//     call carries the API key and its signature in its body, and most the session key.
+//     call carries the API key and its signature in its body. Most calls carry the session key
+//     too.
 //
 // Returns:
 //   - *Client: the client.
@@ -193,8 +194,9 @@ func (c *Client) call(ctx context.Context, method string, params url.Values, res
 	return decode(method, resp.StatusCode, raw, result)
 }
 
-// sign returns the signature of a call: the MD5 of every parameter but format and callback,
-// sorted by name byte by byte, each name followed by its value, then the shared secret.
+// sign returns the signature of a call. It is the MD5 of every parameter but format and
+// callback, sorted by name byte by byte. Each name is followed by its value, and the shared
+// secret comes last.
 //
 // Parameters:
 //   - params: the call's parameters.

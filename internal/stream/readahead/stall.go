@@ -11,7 +11,7 @@ import (
 )
 
 // StallGuard reads a response body and closes it when one read waits longer than its idle
-// limit, so a server that keeps a connection open but stops sending ends the read with
+// limit. A server that keeps a connection open but stops sending then ends the read with
 // [ErrStalled]. A live station then redials and a track refetches its rest. A buffer that holds
 // all it may stops reading, so a paused stream never counts as stalled.
 type StallGuard struct {

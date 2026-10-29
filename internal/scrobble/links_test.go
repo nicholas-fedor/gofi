@@ -16,9 +16,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
 )
 
-// TestLinks covers linking and unlinking: the credentials go to the secrets store one item
-// each, the link names the account, the status counts the waiting plays of each service and of
-// the servers together, and unlinking removes the credentials, the link and the plays.
+// TestLinks covers linking and unlinking:
+//   - the credentials go to the secrets store, one item each.
+//   - the link names the account.
+//   - the status counts the waiting plays of each service, and of the servers together.
+//   - unlinking removes the credentials, the link and the plays.
 func TestLinks(t *testing.T) {
 	t.Parallel()
 
@@ -66,8 +68,9 @@ func TestLinks(t *testing.T) {
 	require.ErrorIs(t, Unlink(ctx, db, creds, "spotify"), ErrUnknownService)
 }
 
-// TestLinkFailures covers a secrets store that is down, which links nothing and unlinks
-// nothing, and a database that fails to record the link, whose credentials are removed again.
+// TestLinkFailures covers these failures:
+//   - a secrets store that is down, which links nothing and unlinks nothing.
+//   - a database that fails to record the link, whose credentials are removed again.
 func TestLinkFailures(t *testing.T) {
 	t.Parallel()
 
@@ -114,9 +117,12 @@ func keys(items map[string]secrets.Secret) []string {
 	return slices.Sorted(maps.Keys(items))
 }
 
-// TestStatusOf covers how a service stands: linked with its account from the links, its queue
-// from the report, the links' queue before the first report, the report alone before the links
-// are read, and a service neither knows.
+// TestStatusOf covers how a service stands:
+//   - linked, with its account from the links.
+//   - its queue from the report.
+//   - the links' queue before the first report.
+//   - the report alone before the links are read.
+//   - a service neither knows.
 func TestStatusOf(t *testing.T) {
 	t.Parallel()
 

@@ -39,11 +39,12 @@ type watcher struct {
 // gofi's systemd user service is the unit.
 var _ Unit = systemd.User{}
 
-// Watch enables or disables unit as desktop.autostart says, now and after each change of it,
-// until ctx ends. At the start, the setting unset leaves the unit as it is, so a unit enabled
-// with systemctl stays enabled until the setting goes on and off again. A unit that is not
-// installed, or a system without systemd user services, is left alone. A failure is logged and
-// the watch goes on, so the next change of the setting can still apply.
+// Watch enables or disables unit as desktop.autostart says until ctx ends. It applies the
+// setting at the start and after each change of it. At the start, the setting unset leaves the
+// unit as it is, so a unit enabled with systemctl stays enabled until the setting goes on and
+// off again. A unit that is not installed, or a system without systemd user services, is left
+// alone. A failure is logged and the watch goes on, so the next change of the setting can still
+// apply.
 //
 // Parameters:
 //   - ctx: the lifetime of the watch.
@@ -58,9 +59,10 @@ func Watch(ctx context.Context, cfg settings.Watcher, unit Unit, log *zerolog.Lo
 	}
 }
 
-// apply takes a reading of the setting and, when it differs from the value applied last, enables or disables
-// the unit to match it. A first read of the setting off applies nothing, and a unit that is not
-// installed is left alone. A failure leaves the value unapplied, so the next change tries again.
+// apply takes a reading of the setting. When it differs from the value applied last, apply
+// enables or disables the unit to match it. A first read of the setting unset applies nothing,
+// and a unit that is not installed is left alone. A failure leaves the value unapplied, so the
+// next change tries again.
 //
 // Parameters:
 //   - ctx: bounds the calls.

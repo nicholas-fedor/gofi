@@ -52,13 +52,14 @@
 ######################################################################################################
 
 # Suppress non-error output (set to true for silent runs except fatal errors).
-# v3 Deprecation: Removed and superseded by log-level; use log-level: error for similar effect.
+# v3 Deprecation: Removed and superseded by log-level. Use log-level: error for a similar effect.
 # Default: false
 # quiet: true
 
 # Set the logging verbosity level.
 # Options: debug (most verbose), info (standard), warn (warnings only), error (errors only).
-# Default: info# log-level: debug
+# Default: info
+# log-level: debug
 
 # Disable all warnings for deprecated behavior.
 # When true, suppresses deprecation messages (e.g., for quiet, with-expecter in v3).
@@ -87,7 +88,7 @@ all: false
 
 # Limit mock generation to interfaces matching this regex. Ignored if all: true.
 # Only exported interfaces get mocks. A mock lives in its own mocks package, so it cannot name the
-# unexported types an unexported interface's methods may use, and the tests of a package fake its
+# unexported types an unexported interface's methods may use. The tests of a package fake its
 # unexported interfaces by hand.
 # Default: ""
 include-interface-regex: "^[A-Z]"
@@ -103,7 +104,7 @@ include-interface-regex: "^[A-Z]"
 recursive: true
 
 # Exclude specific subpackages from recursive discovery.
-# Applies when recursive: true; uses package import paths (e.g., "pkg/subpkg").
+# Applies when recursive: true. Uses package import paths (e.g., "pkg/subpkg").
 # Default: []
 # exclude: []
 
@@ -113,7 +114,7 @@ recursive: true
 # include-auto-generated: false
 
 # Only generate mocks for exported interfaces (uppercase names) when true.
-# Limits scope to public APIs; unexported interfaces are ignored.
+# Limits scope to public APIs. Unexported interfaces are ignored.
 # Default: false
 # exported: true
 
@@ -137,7 +138,7 @@ recursive: true
 # disable-func-mocks: true
 
 # Generate testify expecter methods (e.g., EXPECT()) for mocks when true.
-# Enhances compatibility with github.com/stretchr/testify; v3 deprecation: permanently enabled.
+# Enhances compatibility with github.com/stretchr/testify. v3 deprecation: permanently enabled.
 # Default: false
 # with-expecter: true
 
@@ -173,12 +174,12 @@ template-data:
 ######################################################################################################
 
 # Print mock code to stdout instead of writing to files when true.
-# Useful for inspection or piping; no files are created on disk.
+# Useful for inspection or piping. No files are created on disk.
 # Default: false
 # print: true
 
 # Place mocks in the same package as the interface when true (not recommended).
-# Avoids creating a separate package; can lead to naming conflicts.
+# Avoids creating a separate package, but can lead to naming conflicts.
 # Default: false
 # inpackage: true
 
@@ -188,7 +189,7 @@ template-data:
 dir: "{{.InterfaceDir}}/mocks"
 
 # Set the case convention for mock filenames (e.g., underscore, camel, snake).
-# v3 Deprecation: Removed; use filename template instead.
+# v3 Deprecation: Removed. Use the filename template instead.
 # Default: "underscore"
 # case: "underscore"
 

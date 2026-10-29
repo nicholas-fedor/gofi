@@ -26,8 +26,8 @@ type Dirs struct {
 	// Runtime holds the control socket.
 	Runtime string
 	// Temp holds the control socket instead when its path in Runtime is too long to bind. It is
-	// a directory of the user's own in the system's temporary directory, such as /tmp/gofi-1000,
-	// or "" on systems where the socket always stays in Runtime.
+	// a directory of the user's own in the system's temporary directory, such as /tmp/gofi-1000.
+	// It is "" on systems where the socket always stays in Runtime.
 	Temp string
 }
 
@@ -41,7 +41,7 @@ const (
 // ErrNoBaseDir is returned when the OS reports no base directory for gofi's files.
 var ErrNoBaseDir = errors.New("no base directory")
 
-// Resolve returns gofi's directories. dataOverride, when not empty, replaces the data directory.
+// Resolve returns gofi's directories. A dataOverride that is not empty replaces the data directory.
 // The directories are not created. Call [Dirs.Ensure] for that.
 func Resolve(dataOverride string) (Dirs, error) {
 	if slices.Contains([]string{xdg.DataHome, xdg.ConfigHome, xdg.CacheHome, xdg.StateHome, xdg.RuntimeDir}, "") {
@@ -69,8 +69,8 @@ func Resolve(dataOverride string) (Dirs, error) {
 	return resolved, nil
 }
 
-// Art returns the directory of the cover art cache, inside the cache directory, because every
-// file in it can be fetched again.
+// Art returns the directory of the cover art cache. It sits inside the cache directory, because
+// every file in it can be fetched again.
 //
 // Returns:
 //   - string: the art directory, such as $XDG_CACHE_HOME/gofi/art.

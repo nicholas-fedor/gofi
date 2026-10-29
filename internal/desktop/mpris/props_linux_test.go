@@ -33,9 +33,9 @@ func TestRootProps(t *testing.T) {
 	assert.Equal(t, []string{}, props["SupportedMimeTypes"].Value())
 }
 
-// TestPlayerProps covers the player properties of a snapshot, including what each Can property
-// makes of the queue around the current entry, and an entry that opens reading the status it
-// has once it opens.
+// TestPlayerProps covers the player properties of a snapshot. That includes what each Can
+// property makes of the queue around the current entry. An entry that opens reads the status
+// it has once it opens.
 func TestPlayerProps(t *testing.T) {
 	t.Parallel()
 
@@ -110,9 +110,10 @@ func TestPlayerProps(t *testing.T) {
 	}
 }
 
-// TestMetadata covers the metadata of the current entry: a local file carries its file URL, a
-// remote track none, a live stream shows its title with the station as the artist, and the
-// length falls back to the item's.
+// TestMetadata covers the metadata of the current entry:
+//   - a local file carries its file URL, and a remote track none.
+//   - a live stream shows its title with the station as the artist.
+//   - the length falls back to the item's.
 func TestMetadata(t *testing.T) {
 	t.Parallel()
 
@@ -207,8 +208,8 @@ func TestChanges(t *testing.T) {
 	assert.Len(t, changes(map[string]dbus.Variant{}, before), len(before)-1, "every property but the position")
 }
 
-// TestSeeked covers telling a seek from playing: drift beyond a second on the same entry is a
-// seek, while a new entry, a stop, playing on, or an entry that opens slowly are not.
+// TestSeeked covers telling a seek from playing. Drift beyond a second on the same entry is a
+// seek. A new entry, a stop, playing on or an entry that opens slowly are not.
 func TestSeeked(t *testing.T) {
 	t.Parallel()
 

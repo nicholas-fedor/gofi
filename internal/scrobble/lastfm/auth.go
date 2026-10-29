@@ -65,9 +65,9 @@ func (c *Client) Token(ctx context.Context) (string, error) {
 }
 
 // AuthorizeURL returns the page where the user allows gofi to scrobble with token. The page
-// needs the API key to know which application asks, so the link comes as a [secrets.Secret]:
-// every way of logging, printing or encoding it shows [secrets.Redacted], and only the prompt
-// that shows it to the user reveals it.
+// needs the API key to know which application asks, so the link comes as a [secrets.Secret].
+// Every way of logging, printing or encoding it shows [secrets.Redacted]. Only the prompt that
+// shows it to the user reveals it.
 //
 // Parameters:
 //   - token: the request token from [Client.Token].

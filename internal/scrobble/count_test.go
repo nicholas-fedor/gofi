@@ -14,8 +14,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 )
 
-// TestCountHalf covers a track of six minutes, which counts once half of it played and not a
-// second before, and is reported as playing when it starts.
+// TestCountHalf covers a track of six minutes. It counts once half of it played and not a second
+// before. It is reported as playing when it starts.
 func TestCountHalf(t *testing.T) {
 	t.Parallel()
 
@@ -36,10 +36,14 @@ func TestCountHalf(t *testing.T) {
 	})
 }
 
-// TestCountRules covers when a play counts, by its track's length: the 30 s minimum, the
-// 4-minute cap, a length unknown until the decoder gives it, a length never known, and a
-// track under 30 s, which never counts. Snapshots five seconds apart, as a slow reader sees
-// them, count the same.
+// TestCountRules covers when a play counts, by its track's length:
+//   - the 30 s minimum.
+//   - the 4-minute cap.
+//   - a length unknown until the decoder gives it.
+//   - a length never known.
+//   - a track under 30 s, which never counts.
+//
+// Snapshots five seconds apart, as a slow reader sees them, count the same.
 func TestCountRules(t *testing.T) {
 	t.Parallel()
 
@@ -90,8 +94,8 @@ func TestCountRules(t *testing.T) {
 	}
 }
 
-// TestCountLoading covers a track that takes a minute to open: it starts once it plays, not
-// while it opens, and the minute never counts.
+// TestCountLoading covers a track that takes a minute to open. Its play starts once it plays,
+// not while it opens. The minute never counts.
 func TestCountLoading(t *testing.T) {
 	t.Parallel()
 
@@ -141,8 +145,8 @@ func TestCountPause(t *testing.T) {
 	})
 }
 
-// TestCountSeek covers seeks: a jump forward adds no played time, nor does a jump back, which
-// before the play counts goes on with the same play.
+// TestCountSeek covers seeks. A jump forward adds no played time, and neither does a jump back.
+// Before the play counts, a jump back goes on with the same play.
 func TestCountSeek(t *testing.T) {
 	t.Parallel()
 
@@ -189,8 +193,8 @@ func TestCountTrackChange(t *testing.T) {
 	})
 }
 
-// TestCountRestart covers a track that starts over after it counted, as repeat one does: a new
-// play begins, and counts again. A paused entry starts its play only once it plays.
+// TestCountRestart covers a track that starts over after it counted, as repeat one does. A new
+// play begins and counts again. A paused entry starts its play only once it plays.
 func TestCountRestart(t *testing.T) {
 	t.Parallel()
 
@@ -209,7 +213,7 @@ func TestCountRestart(t *testing.T) {
 	})
 }
 
-// TestCountStop covers a stop: the play's stretch ends, and playing again reports a start of
+// TestCountStop covers a stop, which ends the play's stretch. Playing again reports a start of
 // the same play, which counts by the time played before and after.
 func TestCountStop(t *testing.T) {
 	t.Parallel()
@@ -228,8 +232,8 @@ func TestCountStop(t *testing.T) {
 	})
 }
 
-// TestCountPodcast covers a podcast episode, which is no music play: it is not reported, however
-// long it plays, and the track after it counts as usual.
+// TestCountPodcast covers a podcast episode, which is no music play. It is not reported, however
+// long it plays. The track after it counts as usual.
 func TestCountPodcast(t *testing.T) {
 	t.Parallel()
 
@@ -249,8 +253,8 @@ func TestCountPodcast(t *testing.T) {
 	})
 }
 
-// TestCountRadio covers a live stream: each title of the form Artist - Title is a play, which
-// counts when the station replaces it after 30 s of it were heard, or after 4 minutes, but not
+// TestCountRadio covers a live stream. Each title of the form Artist - Title is a play. It counts
+// when the station replaces it after 30 s of it were heard, or after 4 minutes. It does not count
 // when the listener leaves it early or late. A title without an artist is no play.
 func TestCountRadio(t *testing.T) {
 	t.Parallel()
@@ -289,8 +293,8 @@ func TestCountRadio(t *testing.T) {
 	})
 }
 
-// TestCountReconnecting covers a station that redials a dropped connection: the silence it
-// plays meanwhile is not heard, so the title counts only once 30 s of it were.
+// TestCountReconnecting covers a station that redials a dropped connection. The silence it plays
+// meanwhile is not heard, so the title counts only once 30 s of it were heard.
 func TestCountReconnecting(t *testing.T) {
 	t.Parallel()
 

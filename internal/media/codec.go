@@ -61,8 +61,9 @@ var labels = map[Codec]string{
 	CodecAIF: "AIF", CodecAIFF: "AIFF", CodecAPE: "APE", CodecWavPack: "WV",
 }
 
-// String returns the codec's label for display, in upper case: the codec gofi decodes it with,
-// such as MP3 or VORBIS, or the file format ffmpeg decodes, such as AAC or M4A.
+// String returns the codec's label for display, in upper case. The label names the codec gofi
+// decodes it with, such as MP3 or VORBIS. Or it names the file format ffmpeg decodes, such as
+// AAC or M4A.
 //
 // Returns:
 //   - string: the label, or "" for [CodecUnknown].

@@ -5,8 +5,8 @@ package signin
 
 import "github.com/nicholas-fedor/gofi/internal/secrets"
 
-// Method is one way a kind of source signs in, with what the user gives for it, as a form or a
-// command asks for it.
+// Method is one way a kind of source signs in. It holds what the user gives for it, as a form or
+// a command asks for it.
 type Method struct {
 	// Name identifies the method, as the kind's Begin takes it.
 	Name string
@@ -18,8 +18,8 @@ type Method struct {
 
 // Field is one thing the user gives a sign-in method, such as the server's address.
 type Field struct {
-	// Name is the key the kind's Begin reads the field under, in [Inputs.Text], or in
-	// [Inputs.Secrets] for a secret.
+	// Name is the key the kind's Begin reads the field under. The key is in [Inputs.Text], or
+	// in [Inputs.Secrets] for a secret.
 	Name string
 	// Label names the field as a form shows it, such as Server address.
 	Label string
@@ -30,9 +30,9 @@ type Field struct {
 	Optional bool
 }
 
-// Inputs returns what the user gives the method, by its declared fields: each text field's
-// value, "" for one values leaves out, and each secret field that secrets holds. A value for a
-// field the method does not declare is left out.
+// Inputs returns what the user gives the method, by its declared fields. Each text field gets its
+// value, or "" when values leaves it out. Each secret field that given holds is kept. A value for
+// a field the method does not declare is left out.
 //
 // Parameters:
 //   - values: the text fields' values, by field name.

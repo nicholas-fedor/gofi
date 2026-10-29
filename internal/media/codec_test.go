@@ -9,9 +9,11 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-// TestCodecString covers the label of every codec: Ogg and Vorbis in Ogg both as VORBIS, FLAC in
-// Ogg as FLAC, the formats ffmpeg decodes by their files, and nothing for an unknown codec or a
-// value out of range.
+// TestCodecString covers the label of every codec:
+//   - Ogg and Vorbis in Ogg both as VORBIS.
+//   - FLAC in Ogg as FLAC.
+//   - the formats ffmpeg decodes by their files.
+//   - nothing for an unknown codec or a value out of range.
 func TestCodecString(t *testing.T) {
 	t.Parallel()
 

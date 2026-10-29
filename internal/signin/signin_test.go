@@ -48,8 +48,8 @@ func (s *stuck) Close() error {
 	return nil
 }
 
-// TestOnce covers a flow of one step: it signs in when the step is taken, hands out the result
-// in Done, and refuses a second step.
+// TestOnce covers a flow of one step. It signs in when the step is taken and hands out the
+// result in Done. It refuses a second step.
 func TestOnce(t *testing.T) {
 	t.Parallel()
 
@@ -73,7 +73,7 @@ func TestOnce(t *testing.T) {
 }
 
 // TestFinish covers taking a flow to its result, a sign-in that fails, and a flow that waits on
-// the user, each of which closes the flow.
+// the user. Each of them closes the flow.
 func TestFinish(t *testing.T) {
 	t.Parallel()
 

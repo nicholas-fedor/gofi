@@ -38,9 +38,10 @@ func get(t *testing.T, ctx context.Context, client *http.Client, target string) 
 	return resp.Body.Close()
 }
 
-// TestWithOrigin covers requests through a client under an origin: one a public origin leads to
-// an address on the local network is refused, while one from a local origin reaches it, and a
-// request with no origin reaches anywhere.
+// TestWithOrigin covers requests through a client under an origin:
+//   - a request a public origin leads to an address on the local network is refused.
+//   - a request from a local origin reaches that address.
+//   - a request with no origin reaches anywhere.
 func TestWithOrigin(t *testing.T) {
 	t.Parallel()
 
@@ -59,9 +60,9 @@ func TestWithOrigin(t *testing.T) {
 	assert.Equal(t, t.Context(), WithOrigin(t.Context(), "::not a url"), "an address that does not parse adds no origin")
 }
 
-// TestOriginControl covers the check on each address dialed: the origin's own host is reached
-// whatever it resolves to, and resolving to a private address marks the origin local, after
-// which its requests reach the local network too. A proxy is always reached.
+// TestOriginControl covers the check on each address dialed. The origin's own host is reached
+// whatever it resolves to. Resolving to a private address marks the origin local, and then its
+// requests reach the local network too. A proxy is always reached.
 func TestOriginControl(t *testing.T) {
 	t.Parallel()
 
@@ -76,8 +77,9 @@ func TestOriginControl(t *testing.T) {
 	require.NoError(t, from.control(false, false)("tcp", "10.0.0.7:80", nil))
 }
 
-// TestPublicAddr covers the addresses taken as public, and those on the local network, the
-// loopback, a link-local network or the shared address space, unspecified or multicast.
+// TestPublicAddr covers the addresses taken as public. It also covers those that are not: the
+// local network, the loopback, a link-local network or the shared address space, and
+// unspecified or multicast addresses.
 func TestPublicAddr(t *testing.T) {
 	t.Parallel()
 

@@ -21,8 +21,10 @@ import (
 // YouTube source reads.
 const headBytes = 64 << 10
 
-// TestReadWebM covers a WebM file whose Cues come first: the points are its cue points, there
-// are no Cues to read later, and the header is the one its index makes.
+// TestReadWebM covers a WebM file whose Cues come first:
+//   - the points are its cue points.
+//   - there are no Cues to read later.
+//   - the header is the one its index makes.
 func TestReadWebM(t *testing.T) {
 	t.Parallel()
 
@@ -39,8 +41,10 @@ func TestReadWebM(t *testing.T) {
 	assert.Equal(t, webm.header(data), index.headerOf(data))
 }
 
-// TestReadMP4 covers a fragmented MP4 file: the points are its fragments, there are no Cues to
-// read, and the header is a copy of the boxes up to the end of the moov box.
+// TestReadMP4 covers a fragmented MP4 file:
+//   - the points are its fragments.
+//   - there are no Cues to read.
+//   - the header is a copy of the boxes up to the end of the moov box.
 func TestReadMP4(t *testing.T) {
 	t.Parallel()
 
@@ -65,8 +69,8 @@ func TestReadMP4(t *testing.T) {
 	assert.Equal(t, mp4.frags, index.points, "an MP4 file has no Cues to read")
 }
 
-// TestReadCuesLast covers a WebM file whose Cues follow its Clusters: its start holds no points,
-// CuesAt says where the Cues lie, and ReadCues reads the points from there, each naming a
+// TestReadCuesLast covers a WebM file whose Cues follow its Clusters. Its start holds no points.
+// cuesStart says where the Cues lie, and addCues reads the points from there, each naming a
 // Cluster. Bytes where no Cues start leave the points empty.
 func TestReadCuesLast(t *testing.T) {
 	t.Parallel()
@@ -100,9 +104,10 @@ func TestReadRefuses(t *testing.T) {
 	assert.False(t, ok)
 }
 
-// TestFindIndexed covers planning a WebM or fragmented MP4 file by its index: the last point at
-// or before the offset, after the file's header, the first Cluster for the track's start, and
-// Cues that lie past a short head, fetched on their own.
+// TestFindIndexed covers planning a WebM or fragmented MP4 file by its index:
+//   - the last point at or before the offset, after the file's header.
+//   - the first Cluster for the track's start.
+//   - Cues that lie past a short head, fetched on their own.
 func TestFindIndexed(t *testing.T) {
 	t.Parallel()
 

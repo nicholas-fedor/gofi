@@ -12,11 +12,11 @@ import (
 )
 
 // Bus hands the changes made outside the TUI to each TUI that subscribes. Publishing never
-// waits. A subscription that falls behind holds the latest change of each kind, and of each
-// source for a search change, so what it holds stays bounded however long nothing reads it.
-// Each new subscription starts with how far a running scan has come and how the music folders
-// are watched, which say what is so now rather than what changed. It is safe for concurrent
-// use.
+// waits. A subscription that falls behind holds only the latest change of each kind. For a
+// search change, it holds the latest of each source. So what it holds stays bounded however
+// long nothing reads it. Each new subscription starts with how far a running scan has come and
+// how the music folders are watched, which say what is so now rather than what changed. It is
+// safe for concurrent use.
 type Bus struct {
 	// subs are the subscriptions, each with the changes it has not taken yet.
 	subs map[*subscription]struct{}
@@ -60,9 +60,9 @@ func (b *Bus) PlaylistsChanged() {
 }
 
 // Publish hands a change to each subscription without waiting for any. A subscription that has
-// not taken the last change of the same kind, or of the same source for a search change, holds
-// this one in its place. Scan progress and watch status are also held for the next
-// subscriptions.
+// not taken the last change of the same kind holds this one in its place. For a search change,
+// that is the last change of the same source. Scan progress and watch status are also held for
+// the next subscriptions.
 //
 // Parameters:
 //   - told: the change.
@@ -128,9 +128,9 @@ func (b *Bus) StationsChanged() {
 }
 
 // Subscribe follows the bus until ctx ends, then closes the channel. The channel first delivers
-// how far a running scan has come and how the music folders are watched, when the bus was told,
-// then each change published after the call, in order, the latest of each kind while the
-// subscriber falls behind.
+// how far a running scan has come and how the music folders are watched, when the bus was told.
+// Then it delivers each change published after the call, in order. While the subscriber falls
+// behind, it delivers only the latest change of each kind.
 //
 // Parameters:
 //   - ctx: the lifetime of the subscription.
@@ -222,8 +222,8 @@ func (b *Bus) take(sub *subscription) (Change, bool) {
 	return next, true
 }
 
-// merge adds a change to the changes not taken yet, in place of one it makes stale: one of the
-// same kind, or of the same source for a search change. A scan that changed the index stays
+// merge adds a change to the changes not taken yet, in place of one it makes stale. That is one
+// of the same kind, or of the same source for a search change. A scan that changed the index stays
 // changed when a later scan did not.
 //
 // Parameters:

@@ -12,7 +12,7 @@ import org.kde.plasma.plasmoid
 
 // Panel view: the cover, the title over the artist, and previous, play or pause, and next. A
 // vertical panel stacks the cover over the buttons. With nothing playing it shows gofi's icon
-// alone. A left click opens the popup, a middle click plays or pauses, and the wheel changes the
+// alone. A left click opens the popup. A middle click plays or pauses, and the wheel changes the
 // volume. The buttons take no tooltips of their own, since the widget's tooltip shows the track
 // on hover.
 MouseArea {

@@ -51,8 +51,8 @@ func Output(device output.Device) string {
 //   - stream: what the stream said about itself.
 //
 // Returns:
-//   - string: the known parts joined by [format.Separator], with ICY last when the stream sends ICY
-//     metadata, or "" when none is known.
+//   - string: the known parts joined by [format.Separator] with ICY last when the stream sends
+//     ICY metadata, or "" when none is known.
 func StreamEncoding(stream *media.Live) string {
 	mark := ""
 	if stream.Variable {

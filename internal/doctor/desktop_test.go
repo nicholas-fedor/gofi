@@ -16,7 +16,7 @@ import (
 )
 
 // TestCheckDesktop covers the desktop check for each probe result. Only a working bus and
-// service pass with a detail, and the rest warn without failing the report, because gofi plays
+// service pass with a detail. The rest warn without failing the report, because gofi plays
 // without them.
 func TestCheckDesktop(t *testing.T) {
 	t.Parallel()

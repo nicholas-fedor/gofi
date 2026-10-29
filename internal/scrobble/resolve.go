@@ -26,8 +26,8 @@ type resolver struct {
 }
 
 var (
-	// errNotLinked is matched for a service that is not linked, or whose credentials are
-	// missing, which is skipped quietly.
+	// errNotLinked is matched for a service that is not linked or whose credentials are
+	// missing. Such a service is skipped quietly.
 	errNotLinked = errors.New("not linked")
 	// errGone is returned for a server whose source was removed, so its plays can never go.
 	errGone = fmt.Errorf("%w: the music server was removed", errRejected)
@@ -212,7 +212,7 @@ func (r *resolver) sender(ctx context.Context, service string) (sender, error) {
 
 // server returns the sender of the music server with a source key: the reporter of the server
 // gofi connected for the source. The sources are listed each time, so a removed server reports
-// nothing more, and a server gofi has not connected keeps its plays waiting.
+// nothing more. A server gofi has not connected keeps its plays waiting.
 //
 // Parameters:
 //   - ctx: bounds the reads.
@@ -220,8 +220,8 @@ func (r *resolver) sender(ctx context.Context, service string) (sender, error) {
 //
 // Returns:
 //   - sender: the sender.
-//   - error: errGone for a source that no longer exists, errNotConnected for one gofi has not
-//     connected, or the read failure.
+//   - error: errGone for a removed source, errNotConnected for one gofi has not connected, or
+//     the read failure.
 //
 //nolint:ireturn // Each service has its own sender.
 func (r *resolver) server(ctx context.Context, key string) (sender, error) {
@@ -242,9 +242,9 @@ func (r *resolver) server(ctx context.Context, key string) (sender, error) {
 	return serverSender{server: player.Report}, nil
 }
 
-// isServer reports whether a source names a music server: a source key, such as subsonic:3,
-// rather than local, radio or a streaming service, such as youtube:7 or soundcloud:8, which
-// hears of no plays.
+// isServer reports whether a source names a music server by a source key, such as subsonic:3.
+// Local files, radio and streaming services hear of no plays. A streaming service's key, such as
+// youtube:7 or soundcloud:8, looks like a server's but names no music server.
 //
 // Parameters:
 //   - key: the track's source.

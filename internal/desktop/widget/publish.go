@@ -4,9 +4,9 @@
 package widget
 
 // publisher decides which snapshots the widget hears of. The controller publishes as the
-// position moves, while the widget moves its own progress bar on from the last position it
-// heard, so a snapshot goes out only when something besides the position changed, or when the
-// position strays from where the widget puts it, as a seek makes it.
+// position moves. The widget moves its own progress bar on from the last position it heard. So
+// a snapshot goes out only when something besides the position changed. It also goes out when
+// the position strays from where the widget puts it, as a seek makes it.
 type publisher struct {
 	// still is last in JSON with its position left out.
 	still string
@@ -43,8 +43,8 @@ func (p *publisher) due(next *snapshot) (bool, error) {
 	return true, nil
 }
 
-// strayed reports whether a snapshot's position is more than [drift] from where the widget puts
-// it after the last snapshot.
+// strayed reports whether a snapshot's position is more than 1.5 seconds from where the widget
+// puts it after the last snapshot.
 //
 // Parameters:
 //   - next: the snapshot.

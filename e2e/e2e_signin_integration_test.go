@@ -18,11 +18,15 @@ import (
 )
 
 // TestLinkPlex covers signing in to a Plex server again through the Link Plex dialog, once
-// plex.tv has refused gofi's sign-in: a test of the card finds the server not linked, Sign in
-// opens the dialog with the short code to enter at plex.tv/link, and once the fake plex.tv
-// approves it the dialog closes, the card tests the server at once and shows it connected, and
-// the server lists its albums with its new token. No token of the fake's reaches the log. gofi
-// reaches the fake plex.tv through GOFI_E2E_PLEX_TV.
+// plex.tv has refused gofi's sign-in:
+//   - a test of the card finds the server not linked.
+//   - Sign in opens the dialog with the short code to enter at plex.tv/link.
+//   - once the fake plex.tv approves the code, the dialog closes. The card tests the server at
+//     once and shows it connected.
+//   - the server lists its albums with its new token.
+//
+// No token of the fake's reaches the log. gofi reaches the fake plex.tv through
+// GOFI_E2E_PLEX_TV.
 func TestLinkPlex(t *testing.T) {
 	t.Parallel()
 
@@ -38,7 +42,7 @@ func TestLinkPlex(t *testing.T) {
 			err = e2e.AddPlex(ctx, sb, "Den", passphrase)
 
 			// The server refuses the stored token, and plex.tv the account token that would
-			// renew it, so the server needs a new sign-in, which waits for the test to approve.
+			// renew it. So the server needs a new sign-in, which waits for the test to approve.
 			fake.Expire()
 			fake.Revoke()
 			fake.Hold(math.MaxInt)
@@ -81,11 +85,15 @@ func TestLinkPlex(t *testing.T) {
 }
 
 // TestJellyfinQuickConnect covers signing in to a Jellyfin server again through Quick Connect,
-// once the server has refused gofi's token: a test of the card finds it needs a sign-in, Sign
-// in opens the dialog with the address filled in, enter asks the server for a code, and once
-// the fake approves it in Jellyfin the dialog closes, the card tests the server at once and
-// shows it connected, and the server lists its albums with the new token. Neither token, the
-// Quick Connect secret nor the password reach the log.
+// once the server has refused gofi's token:
+//   - a test of the card finds it needs a sign-in.
+//   - Sign in opens the dialog with the address filled in.
+//   - enter asks the server for a code.
+//   - once the fake approves the code in Jellyfin, the dialog closes. The card tests the server
+//     at once and shows it connected.
+//   - the server lists its albums with the new token.
+//
+// No token, Quick Connect secret or password reaches the log.
 func TestJellyfinQuickConnect(t *testing.T) {
 	t.Parallel()
 

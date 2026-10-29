@@ -48,9 +48,14 @@ func call(t *testing.T, client *http.Client, method, target, token, body string)
 	return resp.StatusCode, string(got)
 }
 
-// TestFake covers the fake's answers: a token check for the right token and a wrong one, a
-// listen recorded, a failure on demand, bad JSON, the token in a URL, a wrong token, and a path
-// it does not serve, over the network and in memory alike.
+// TestFake covers the fake's answers, over the network and in memory alike:
+//   - a token check for the right token and a wrong one.
+//   - a listen recorded.
+//   - a failure on demand.
+//   - bad JSON.
+//   - the token in a URL.
+//   - a wrong token.
+//   - a path it does not serve.
 func TestFake(t *testing.T) {
 	t.Parallel()
 

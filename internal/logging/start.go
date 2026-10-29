@@ -10,9 +10,9 @@ import (
 	"github.com/rs/zerolog"
 )
 
-// Start opens the log file at path, as [Open] does, and sends what the standard library's log
-// package prints to it, as [CaptureStd] does, so libraries that print with the standard logger
-// never draw over the TUI.
+// Start opens the log file at path, as [Open] does. It sends what the standard library's log
+// package prints to it, as [CaptureStd] does. This way libraries that print with the standard
+// logger never draw over the TUI.
 //
 // Parameters:
 //   - ctx: ends the capture when it is canceled, as stop does.

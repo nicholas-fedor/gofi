@@ -59,9 +59,11 @@ func TestIsPlaylistType(t *testing.T) {
 	}
 }
 
-// TestGetRange covers asking for a segment's sub-range: the Range header goes out, a 206 that
-// starts at the offset is taken, a server that sends the whole resource instead is refused, and
-// an error status is refused.
+// TestGetRange covers asking for a segment's sub-range:
+//   - the Range header goes out.
+//   - a 206 that starts at the offset is taken.
+//   - a server that sends the whole resource instead is refused.
+//   - an error status is refused.
 func TestGetRange(t *testing.T) {
 	t.Parallel()
 
@@ -151,10 +153,10 @@ func (r rangeHeaders) RoundTrip(req *http.Request) (*http.Response, error) {
 	return resp, nil
 }
 
-// TestFragments covers fragmented MP4 segments: a stream that asks for them sends the
-// initialization section first, then the segments, from the one that holds its start, as one
-// stream named .m4a. A stream that does not ask, a live playlist, a
-// section the server refuses and one too large are refused.
+// TestFragments covers fragmented MP4 segments. A stream that asks for them sends the
+// initialization section first. Then it sends the segments, from the one that holds its start,
+// as one stream named .m4a. These are refused: a stream that does not ask, a live playlist, a
+// section the server refuses and one too large.
 func TestFragments(t *testing.T) {
 	t.Parallel()
 

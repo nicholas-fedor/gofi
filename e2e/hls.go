@@ -91,8 +91,8 @@ func (s *HLSStation) Close() {
 }
 
 // DropOnce makes the first segment asked for after after fail with 503 Service Unavailable, as a
-// broken edge server's does, then refuses the next refuse loads of the playlist, and then plays
-// on.
+// broken edge server's does. Then the station refuses the next refuse loads of the playlist and
+// plays on.
 //
 // Parameters:
 //   - after: how long from now the drop comes.
@@ -175,8 +175,8 @@ func (s *HLSStation) master(w http.ResponseWriter, _ *http.Request) {
 		hlsBandwidth)
 }
 
-// segment serves one segment: an ID3 tag that names what is on air, then silent MP3 frames, or
-// a failure when the drop is due.
+// segment serves one segment: an ID3 tag that names what is on air, then silent MP3 frames. When
+// the drop is due, it serves a failure.
 //
 // Parameters:
 //   - resp: the response.

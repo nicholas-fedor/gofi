@@ -12,9 +12,8 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestImportFormats covers each format told apart by what its file holds, the theme named by
-// the file, or by its file name when it gives no name, and an ID or name a theme has taking a
-// number.
+// TestImportFormats covers each format told apart by what its file holds. The theme is named by
+// the file, or by its file name when it gives no name. An ID or name a theme has takes a number.
 func TestImportFormats(t *testing.T) {
 	t.Parallel()
 
@@ -119,8 +118,8 @@ func TestTitleCase(t *testing.T) {
 	assert.Equal(t, "Rosé Pine Moon", titleCase("rosé-pine-moon"))
 }
 
-// TestImportKeepsASCIIIDs covers a theme whose name carries accents kept and read back: its ID
-// and its file name are the same ASCII text, which every file system hands back unchanged, so
+// TestImportKeepsASCIIIDs covers a theme whose name carries accents, kept and read back. Its ID
+// and its file name are the same ASCII text, which every file system hands back unchanged. So
 // the ID the import gave is the one the themes directory reads, while the name keeps its accents.
 func TestImportKeepsASCIIIDs(t *testing.T) {
 	t.Parallel()

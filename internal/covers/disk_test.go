@@ -24,8 +24,8 @@ import (
 // errFill is the failure of a cache file's content that cannot be written.
 var errFill = errors.New("disk full")
 
-// TestFileName covers naming cache files: a stable hexadecimal SHA-256, which differs by key
-// and by album, and which no shift of bytes between the key and the album makes alike.
+// TestFileName covers naming cache files with a stable hexadecimal SHA-256. The name differs by
+// key and by album. No shift of bytes between the key and the album makes two names alike.
 func TestFileName(t *testing.T) {
 	t.Parallel()
 
@@ -37,9 +37,10 @@ func TestFileName(t *testing.T) {
 	assert.NotContains(t, name, "Mezzanine")
 }
 
-// TestCachePath covers finding the file of a kept cover without fetching it: nothing before the
-// cover is loaded, the PNG file once it is, which decodes to the cover the load returned, and
-// nothing for an album remembered as having no cover or for one another source keeps.
+// TestCachePath covers finding the file of a kept cover without fetching it:
+//   - nothing before the cover is loaded.
+//   - the PNG file once it is, which decodes to the cover the load returned.
+//   - nothing for an album remembered as having no cover or for one another source keeps.
 func TestCachePath(t *testing.T) {
 	t.Parallel()
 
@@ -76,8 +77,9 @@ func TestCachePath(t *testing.T) {
 	assert.False(t, ok, "another source's album is another cover")
 }
 
-// TestTrimEvictsLeastRecentlyUsed covers the size budget: once a third cover does not fit, the
-// cover used longest ago goes, which a load of an older cover makes the other one.
+// TestTrimEvictsLeastRecentlyUsed covers the size budget. Once a third cover does not fit, the
+// cover used longest ago goes. A load of an older cover makes the other one the one used
+// longest ago.
 func TestTrimEvictsLeastRecentlyUsed(t *testing.T) {
 	t.Parallel()
 
@@ -147,9 +149,9 @@ func TestTrimRemovesLeftovers(t *testing.T) {
 	})
 }
 
-// TestTrimCounts covers trimming once the cache has been swept: writes within the budget only
-// add to the count and leave the files alone, and a write that takes the count over the budget
-// sweeps the cache again, evicting the oldest cover.
+// TestTrimCounts covers trimming once the cache has been swept. Writes within the budget only
+// add to the count and leave the files alone. A write that takes the count over the budget
+// sweeps the cache again and evicts the oldest cover.
 func TestTrimCounts(t *testing.T) {
 	t.Parallel()
 
@@ -194,9 +196,11 @@ func TestTrimMissingDir(t *testing.T) {
 	assert.False(t, exists(dir))
 }
 
-// TestWrite covers writing a cache file atomically: the content lands under its name with no
-// temporary file left, in a directory and a file only the owner can read where the OS has Unix
-// permissions, and a failure to fill or to rename the file leaves nothing behind.
+// TestWrite covers writing a cache file atomically:
+//   - the content lands under its name with no temporary file left.
+//   - the directory and the file are readable by the owner only, where the OS has Unix
+//     permissions.
+//   - a failure to fill or to rename the file leaves nothing behind.
 func TestWrite(t *testing.T) {
 	t.Parallel()
 

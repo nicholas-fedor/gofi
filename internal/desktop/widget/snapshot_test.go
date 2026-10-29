@@ -31,9 +31,11 @@ func queued(id uint64, title string) playback.Entry {
 // coverAt finds every cover in one file, whose name needs escaping in a URL.
 func coverAt(string, string) (string, bool) { return "/cache/gofi/art/mezzanine cover.jpg", true }
 
-// TestSnapshotOf covers the snapshot of a playing track with its cover, year, source and the
-// three entries after it, a live stream whose on-air title stands as the title, an entry that
-// opens or redials, which does not advance, and a stopped player with nothing current.
+// TestSnapshotOf covers the snapshot of:
+//   - a playing track with its cover, year, source and the three entries after it.
+//   - a live stream whose on-air title stands as the title.
+//   - an entry that opens or redials, which does not advance.
+//   - a stopped player with nothing current.
 func TestSnapshotOf(t *testing.T) {
 	t.Parallel()
 
@@ -114,8 +116,11 @@ func TestSnapshotJSON(t *testing.T) {
 	assert.Nil(t, fields["track"])
 }
 
-// TestArtURL covers a cover without a finder, an item without an album, a cover not on disk, and
-// a relative path, none of which give a URL.
+// TestArtURL covers the cases that give no URL:
+//   - a cover without a finder.
+//   - an item without an album.
+//   - a cover not on disk.
+//   - a relative path.
 func TestArtURL(t *testing.T) {
 	t.Parallel()
 

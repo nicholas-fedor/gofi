@@ -8,9 +8,8 @@ import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import org.kde.plasma.components as PlasmaComponents3
 
-// Landscape: the cover at the full height less the padding, at most 45% of the width, and the
-// details beside it, with the seek and transport rows at their foot. Large adds Up next and the
-// volume.
+// Landscape: the cover at the full height less the padding, at most 45% of the width. The details
+// sit beside it, with the seek and transport rows at their foot. Large adds Up next and the volume.
 Item {
     id: wide
 

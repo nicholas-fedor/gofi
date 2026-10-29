@@ -12,9 +12,9 @@ import (
 // PlayState is how the current play stands with one service.
 type PlayState int
 
-// Report is what the scrobbler says of ListenBrainz and Last.fm, for the TUI to show: whether
-// each is linked and on, how the current play stands with it, and how many plays wait for it.
-// It holds no account name and no credential.
+// Report is what the scrobbler says of ListenBrainz and Last.fm, for the TUI to show. It says
+// whether each is linked and on and how the current play stands with it. It counts the plays that
+// wait for each. It holds no account name and no credential.
 type Report struct {
 	// Stream is the stream title the current play is for, or "" for a track.
 	Stream string
@@ -175,7 +175,7 @@ func (t *tracker) settled(service string, done, dropped, later []row) {
 
 // publish hands the feed a report of ListenBrainz and Last.fm as they stand now. A dispatcher
 // without a feed reports nothing. When the links or the queue cannot be read, nothing is
-// reported, and the next report tells.
+// reported. The next report tells.
 //
 // Parameters:
 //   - ctx: bounds the reads.

@@ -35,8 +35,8 @@ type Terminals interface {
 	Which(name string) (string, error)
 }
 
-// Launcher opens the TUI of gofi serve in a terminal, and stops gofi serve, for the desktop's
-// controls of it, such as the media controls.
+// Launcher opens the TUI of gofi serve in a terminal and stops gofi serve. The desktop's
+// controls of gofi, such as the media controls, use it.
 type Launcher struct {
 	// cfg holds desktop.terminal.
 	cfg settings.Reader
@@ -64,8 +64,8 @@ const (
 	title = appID
 )
 
-// The user's systemd manager runs the terminals, the finder finds them, gofi's settings name
-// them, and the media controls raise and quit gofi serve through the launcher.
+// The user's systemd manager runs the terminals, and the finder finds them. gofi's settings
+// name them. The media controls raise and quit gofi serve through the launcher.
 var (
 	_ Starter   = systemd.User{}
 	_ Terminals = (*terminal.Finder)(nil)
@@ -87,8 +87,8 @@ func New(cfg settings.Reader, units Starter, terminals Terminals, gofi string, s
 	return &Launcher{cfg: cfg, units: units, terminals: terminals, stop: stop, gofi: gofi, opened: atomic.Uint64{}}
 }
 
-// Self returns the gofi binary that runs, for the terminal to run, or gofi, to look it up on
-// the terminal's search path, when the binary cannot be found.
+// Self returns the gofi binary that runs, for the terminal to run. When the binary cannot be
+// found, it returns gofi, which the terminal looks up on its search path.
 //
 // Returns:
 //   - string: the binary.
@@ -102,9 +102,11 @@ func Self() string {
 }
 
 // OpenTUI opens a terminal running gofi, which opens the TUI of gofi serve. desktop.terminal
-// chooses it: left empty, the terminal the user prefers, as the Default Terminal Execution
-// Specification has it, a desktop entry ID, that terminal, and anything else, a command, after
-// whose last word gofi comes.
+// chooses the terminal:
+//   - left empty, the terminal the user prefers, as the Default Terminal Execution
+//     Specification has it.
+//   - a desktop entry ID, that terminal.
+//   - anything else, a command, after whose last word gofi comes.
 //
 // Parameters:
 //   - ctx: bounds the read and the start.

@@ -86,7 +86,7 @@ var (
 )
 
 // swatchTokens returns the tokens whose colors the theme picker shows a theme by, from left to
-// right, as the Settings › Appearance board shows them.
+// right. The Settings › Appearance board shows them that way.
 //
 // Returns:
 //   - []Token: the background, surface, accent, second accent and text tokens.
@@ -265,7 +265,7 @@ func (t *Theme) Encode() []byte {
 		strings.Join(lines, ""))
 }
 
-// RGB returns the fixed color of tok, for checks that need its red, green and blue values, such
+// RGB returns the fixed color of tok for checks that need its red, green and blue values, such
 // as contrast ratios.
 //
 // Parameters:
@@ -282,8 +282,8 @@ func (t *Theme) RGB(tok Token) (color.RGBA, bool) {
 
 // Swatches returns the colors the theme picker shows the theme by, from left to right: its
 // background, surface, accent, second accent and text colors. A theme drawn on the terminal's
-// default background, such as the Terminal theme, has colors a swatch cannot show, so it shows a
-// sample of the terminal's palette instead.
+// default background has colors a swatch cannot show, so it shows a sample of the terminal's
+// palette instead. The Terminal theme is such a theme.
 //
 // Returns:
 //   - []color.Color: the colors.

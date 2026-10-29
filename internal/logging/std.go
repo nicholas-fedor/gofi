@@ -20,15 +20,15 @@ type stdWriter struct {
 }
 
 // maxStdLines is how many distinct lines of the standard logger [CaptureStd] writes. A library
-// that prints a new line each time, such as one with a counter in it, then stops reaching the
-// log.
+// that prints a new line each time then stops reaching the log, such as one with a counter in
+// it.
 const maxStdLines = 64
 
 // QuietStd keeps what libraries print with the standard library's log package off the
-// terminal for a command, unless level is debug, which prints it to stderr. The FLAC decoder
-// prints a warning for each frame of a track at 176.4 kHz or 24 kHz, which a scan or a probe
-// would otherwise show once per file. [CaptureStd] takes the standard logger over while the TUI
-// runs, and gives it back as QuietStd left it.
+// terminal for a command. When level is debug, it prints those lines to stderr instead. The
+// FLAC decoder prints a warning for each frame of a track at 176.4 kHz or 24 kHz, which a scan
+// or a probe would otherwise show once per file. [CaptureStd] takes the standard logger over
+// while the TUI runs, and gives it back as QuietStd left it.
 //
 // Parameters:
 //   - level: the log level, such as info or debug.
@@ -43,14 +43,14 @@ func QuietStd(level string, stderr io.Writer) {
 	log.SetOutput(io.Discard)
 }
 
-// CaptureStd sends what the standard library's log package prints to logger, in place of
-// stderr, which the TUI draws on, until the returned stop runs. Some libraries print with it,
-// such as the FLAC decoder, which warns once per frame of a track at 176.4 kHz or 24 kHz.
+// CaptureStd sends what the standard library's log package prints to logger until the returned
+// stop runs. That keeps it off stderr, which the TUI draws on. Some libraries print with it. The
+// FLAC decoder warns with it once per frame of a track at 176.4 kHz or 24 kHz.
 //
-// Those calls come from the audio thread, so printing never blocks and never writes a file:
-// each line goes over a 1-slot channel with a non-blocking send, and is dropped while the line
-// before it waits. A goroutine writes each distinct line once, at warn level, and the first
-// [maxStdLines] of them only.
+// Those calls come from the audio thread, so printing never blocks and never writes a file.
+// Each line goes over a 1-slot channel with a non-blocking send. A line is dropped while the
+// line before it waits. A goroutine writes each distinct line once at warn level, and only the
+// first 64 of them.
 //
 // Parameters:
 //   - ctx: ends the goroutine when it is canceled, as stop does.

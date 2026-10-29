@@ -59,11 +59,13 @@ const (
 	halves = 2
 )
 
-// Policy returns the design's contrast policy: text, text-muted and text-dim on each of the
-// backgrounds text is drawn on, the accents and status colors on the background, accent-fg on
-// the accent, as the primary buttons and the chosen pills draw it, the cursor row's text on its
-// fill, the focus border and the progress fill on the background, and the cursor row's fill set
-// apart from the background.
+// Policy returns the design's contrast policy:
+//   - text, text-muted and text-dim on each of the backgrounds text is drawn on.
+//   - the accents and status colors on the background.
+//   - accent-fg on the accent, as the primary buttons and the chosen pills draw it.
+//   - the cursor row's text on its fill.
+//   - the focus border and the progress fill on the background.
+//   - the cursor row's fill set apart from the background.
 //
 // Returns:
 //   - []Rule: the pairs, with each fill's before the text drawn on it: accent's before
@@ -94,11 +96,12 @@ func Policy() []Rule {
 }
 
 // Adjust returns a copy of t whose fixed colors meet the contrast policy. Each token whose pairs
-// fall short moves the least it must toward white, when it is lighter than its background, or
-// toward black, until every one of its pairs passes, as the built-in themes' adjustments did.
-// When the cursor row's text cannot pass on its fill even so, the fill moves the least it must
-// away from the text, as Catppuccin Latte's did. Pairs with a color the terminal sets are not
-// checked. A pair that cannot be met keeps the extremes, which Unmet then reports.
+// fall short moves the least it must until every one of its pairs passes, as the built-in
+// themes' adjustments did. It moves toward white when it is lighter than its background, and
+// toward black otherwise. When the cursor row's text cannot pass on its fill even so, the fill
+// moves the least it must away from the text. Catppuccin Latte's fill moved that way. Pairs with
+// a color the terminal sets are not checked. A pair that cannot be met keeps the extremes, which
+// Unmet then reports.
 //
 // Parameters:
 //   - t: the theme.
@@ -156,8 +159,8 @@ func Unmet(t *Theme) []Rule {
 	return unmet
 }
 
-// String describes the change as the import dialog lists it, such as "text-dim 3.8 → 4.6:1",
-// each ratio cut to one decimal so a pair that falls short never reads as passing.
+// String describes the change as the import dialog lists it, such as "text-dim 3.8 → 4.6:1".
+// Each ratio is cut to one decimal, so a pair that falls short never reads as passing.
 //
 // Returns:
 //   - string: the token and its lowest ratio before and after.
@@ -165,8 +168,8 @@ func (a Adjustment) String() string {
 	return fmt.Sprintf("%s %.1f → %.1f:1", a.Token, floorTenth(a.Before), floorTenth(a.After))
 }
 
-// leastMix finds, by halving, the least fraction of the way from from to target, for tok's
-// color, that makes every pair of rules pass.
+// leastMix finds the least fraction of the way from from to target for tok's color that makes
+// every pair of rules pass. It finds it by halving.
 //
 // Parameters:
 //   - rules: the pairs that must pass.
@@ -231,8 +234,8 @@ func (t *Theme) meets(rules []Rule) bool {
 }
 
 // moveFill moves a pair's background the least it must away from its text, when the text alone
-// could not pass on it, and records the change with the pair's ratio before and after, and the
-// text's change with the pair's ratio after.
+// could not pass on it. It records the change with the pair's ratio before and after. It also
+// records the text's change with the pair's ratio after.
 //
 // Parameters:
 //   - rule: the pair.
@@ -307,9 +310,10 @@ func checkable(t *Theme, tok Token) []Rule {
 	return rules
 }
 
-// extremeFor returns the color a token moves toward: white when it is lighter than the
-// background of its first pair, which moving lighter sets further apart, or else black, unless
-// only the other one meets the pair, as for accent-fg on the wrong side of a mid-tone accent.
+// extremeFor returns the color a token moves toward. It is white when the token is lighter than
+// the background of its first pair, and black otherwise. Moving a lighter token lighter sets it
+// further apart. When only the other one meets the pair, extremeFor returns that one instead, as
+// for accent-fg on the wrong side of a mid-tone accent.
 //
 // Parameters:
 //   - t: the theme.
@@ -363,8 +367,8 @@ func mix(from, to color.RGBA, fraction float64) color.RGBA {
 	return color.RGBA{R: channel(from.R, to.R), G: channel(from.G, to.G), B: channel(from.B, to.B), A: opaque}
 }
 
-// ruleTokens returns the tokens the contrast policy draws, each once, in policy order, so a
-// fill is adjusted before the text drawn on it.
+// ruleTokens returns the tokens the contrast policy draws, each once and in policy order. A
+// fill is then adjusted before the text drawn on it.
 //
 // Returns:
 //   - []Token: the tokens.

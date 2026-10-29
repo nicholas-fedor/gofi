@@ -68,10 +68,12 @@ func (n *notifications) Notify(
 	return 1, nil
 }
 
-// TestDesktopIntegrations covers gofi on a session bus: it owns the MPRIS name and shows the
-// track it plays, MPRIS commands drive it, each new track shows a desktop notification, the
-// Plasma widget's snapshot follows the track and its Toggle drives it, and quitting gives the
-// names back.
+// TestDesktopIntegrations covers gofi on a session bus:
+//   - it owns the MPRIS name and shows the track it plays.
+//   - MPRIS commands drive it.
+//   - each new track shows a desktop notification.
+//   - the Plasma widget's snapshot follows the track, and its Toggle drives it.
+//   - quitting gives the names back.
 func TestDesktopIntegrations(t *testing.T) {
 	t.Parallel()
 

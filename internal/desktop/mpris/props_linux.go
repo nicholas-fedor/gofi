@@ -108,8 +108,8 @@ func playerProps(st *playback.State) map[string]dbus.Variant {
 	}
 }
 
-// metadata describes the current entry of st. A live stream's title is the title, with the
-// station as the artist, as the TUI shows it.
+// metadata describes the current entry of st. A live stream's title is the title and the
+// station is the artist, as the TUI shows it.
 //
 // Parameters:
 //   - st: the snapshot.
@@ -204,8 +204,8 @@ func seeked(before, after *playback.State, elapsed time.Duration) bool {
 	return drift > seekTolerance || drift < -seekTolerance
 }
 
-// canGoNext reports whether Next changes the entry: some entry follows the current one, or the
-// queue repeats, or nothing is current and Next starts the queue.
+// canGoNext reports whether Next changes the entry. It does when some entry follows the current
+// one or the queue repeats. It also does when nothing is current, because Next starts the queue.
 //
 // Parameters:
 //   - st: the snapshot.
@@ -217,8 +217,8 @@ func canGoNext(st *playback.State, idx int) bool {
 	return len(st.Queue) > 0 && (idx < 0 || idx+1 < len(st.Queue) || st.Repeat != playback.RepeatOff)
 }
 
-// canSeek reports whether the current entry can move: it is loaded, and its length is known, as
-// it never is for a live stream.
+// canSeek reports whether the current entry can move. It can when it is loaded and its length
+// is known. A live stream's length is never known.
 //
 // Parameters:
 //   - st: the snapshot.

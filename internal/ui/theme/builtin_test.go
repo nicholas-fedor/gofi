@@ -56,9 +56,9 @@ func TestBuiltinThemes(t *testing.T) {
 }
 
 // TestBuiltinFollowsAppearanceBoard covers Builtin listing the themes in the order the theme
-// picker on the Settings › Appearance board shows them, with the same names and appearances:
-// the Terminal theme third, right after gofi Light, with the appearance auto. The board shows a
-// selection of the themes, so its rows must appear in Builtin in order, and its first three
+// picker on the Settings › Appearance board shows them, with the same names and appearances.
+// The Terminal theme comes third, right after gofi Light. Its appearance is auto. The board
+// shows a selection of the themes, so its rows must appear in Builtin in order. Its first three
 // rows must be Builtin's first three themes.
 func TestBuiltinFollowsAppearanceBoard(t *testing.T) {
 	t.Parallel()
@@ -86,9 +86,9 @@ func TestBuiltinFollowsAppearanceBoard(t *testing.T) {
 	assert.Equal(t, len(rows), next, "Builtin lists every board row, in board order")
 }
 
-// TestResolve covers Resolve picking the variant of a family for an appearance, keeping
-// dark-only families dark, a single theme such as the Terminal theme whatever the appearance,
-// and rejecting an unknown name with ErrUnknownTheme.
+// TestResolve covers Resolve picking the variant of a family for an appearance and keeping
+// dark-only families dark. A single theme such as the Terminal theme resolves whatever the
+// appearance. An unknown name is rejected with ErrUnknownTheme.
 func TestResolve(t *testing.T) {
 	t.Parallel()
 

@@ -16,14 +16,14 @@ import (
 // mediaBase is the address the media playlists of the tests come from.
 const mediaBase = "http://radio.example/live/index.m3u8"
 
-// parseMediaText parses the text of a media playlist from mediaBase.
+// parseMediaText parses the text of a media playlist from http://radio.example/live/index.m3u8.
 //
 // Parameters:
 //   - t: the test.
 //   - body: the playlist text, header included.
 //
 // Returns:
-//   - *media: the playlist.
+//   - *mediaPlaylist: the playlist.
 //   - error: the parse failure.
 func parseMediaText(t *testing.T, body string) (*mediaPlaylist, error) {
 	t.Helper()
@@ -41,8 +41,11 @@ func parseMediaText(t *testing.T, body string) (*mediaPlaylist, error) {
 	return parsed.media, nil
 }
 
-// TestParseMediaLive covers a live playlist: the target duration, the media sequence numbering
-// the segments, each segment's duration, title and address, and no end.
+// TestParseMediaLive covers a live playlist:
+//   - the target duration.
+//   - the media sequence numbering the segments.
+//   - each segment's duration, title and address.
+//   - no end.
 func TestParseMediaLive(t *testing.T) {
 	t.Parallel()
 
@@ -116,9 +119,13 @@ func TestParseMediaRanges(t *testing.T) {
 	assert.Equal(t, int64(-1), parsed.segments[2].offset)
 }
 
-// TestParseMediaRefuses covers what gofi refuses to play: encrypted segments, a DRM key, and
-// playlists that break the format, among them an initialization section that names no address
-// or a range that does not parse, and a second one.
+// TestParseMediaRefuses covers what gofi refuses to play:
+//   - encrypted segments.
+//   - a DRM key.
+//   - playlists that break the format.
+//
+// Among those playlists are an initialization section that names no address or a range that does
+// not parse, and a second initialization section.
 func TestParseMediaRefuses(t *testing.T) {
 	t.Parallel()
 
@@ -174,9 +181,11 @@ func TestParseMediaKeyNone(t *testing.T) {
 }
 
 // TestParseMediaMap covers an EXT-X-MAP tag, which names the initialization section of
-// fragmented MP4 segments: its address resolves against the playlist's, its sub-range is kept,
-// the same section named again is no second one, and an AES-128 key whose format is the
-// identity one is refused as encryption but not as DRM.
+// fragmented MP4 segments:
+//   - its address resolves against the playlist's.
+//   - its sub-range is kept.
+//   - the same section named again is no second one.
+//   - an AES-128 key whose format is the identity one is refused as encryption but not as DRM.
 func TestParseMediaMap(t *testing.T) {
 	t.Parallel()
 

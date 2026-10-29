@@ -15,10 +15,12 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e"
 )
 
-// TestAttach covers gofi opening the TUI of gofi serve: q closes the TUI and gofi serve plays
-// on, gofi opens the TUI again as it was left in a terminal of another size, a third terminal
-// takes the TUI over from it, which says so as it exits, and opens it afresh once ui.resume is
-// off, and Q quits gofi serve.
+// TestAttach covers gofi opening the TUI of gofi serve:
+//   - q closes the TUI, and gofi serve plays on.
+//   - gofi opens the TUI again as it was left, in a terminal of another size.
+//   - a third terminal takes the TUI over from the second, which says so as it exits.
+//   - the third terminal opens the TUI afresh, since ui.resume is off.
+//   - Q quits gofi serve.
 func TestAttach(t *testing.T) {
 	t.Parallel()
 

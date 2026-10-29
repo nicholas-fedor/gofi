@@ -66,9 +66,10 @@ func TestLiveEdge(t *testing.T) {
 	assert.Equal(t, 7, startAt(&mediaPlaylist{segments: six(10), init: nil, target: 6 * time.Second, ended: false}))
 }
 
-// TestStartFrom covers where a playlist that ends starts for a start partway through: the
-// segment that holds it, with that segment's start, the last segment for a start past the end,
-// and the first for no segments.
+// TestStartFrom covers where a playlist that ends starts for a start partway through:
+//   - the segment that holds it, with that segment's start.
+//   - the last segment, for a start past the end.
+//   - the first, for no segments.
 func TestStartFrom(t *testing.T) {
 	t.Parallel()
 
@@ -144,9 +145,9 @@ func TestLiveStartsAtEdge(t *testing.T) {
 	assert.Equal(t, 1, fake.requests("/seg109.mp3"))
 }
 
-// TestReloadPaces covers following a live playlist that gains a segment on each load: once the
-// segments queued are read, the playlist reloads a target duration after its last load, and the
-// new segment plays next.
+// TestReloadPaces covers following a live playlist that gains a segment on each load. Once the
+// segments queued are read, the playlist reloads a target duration after its last load. The new
+// segment plays next.
 func TestReloadPaces(t *testing.T) {
 	t.Parallel()
 
@@ -174,9 +175,9 @@ func TestReloadPaces(t *testing.T) {
 	})
 }
 
-// TestReloadStale covers a live playlist that stops gaining segments: after a load that finds
-// nothing new, the next waits half a target duration, and four target durations after the last
-// new segment the stream gives up with ErrStale, so it can be opened again.
+// TestReloadStale covers a live playlist that stops gaining segments. After a load that finds
+// nothing new, the next waits half a target duration. Four target durations after the last new
+// segment, the stream gives up with ErrStale, so it can be opened again.
 func TestReloadStale(t *testing.T) {
 	t.Parallel()
 

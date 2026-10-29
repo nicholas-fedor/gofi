@@ -127,9 +127,11 @@ func partialResponse(first int, body io.ReadCloser) *http.Response {
 	return &http.Response{StatusCode: http.StatusPartialContent, Header: header, Body: body}
 }
 
-// TestResumingResumes covers a file whose connections drop twice, each refetch asking for the
-// next byte, the whole file arriving once with a bare io.EOF at its end, every dropped
-// connection closed, and each resume logged with its byte and cause.
+// TestResumingResumes covers a file whose connections drop twice:
+//   - each refetch asks for the next byte.
+//   - the whole file arrives once, with a bare io.EOF at its end.
+//   - every dropped connection is closed.
+//   - each resume is logged with its byte and cause.
 func TestResumingResumes(t *testing.T) {
 	t.Parallel()
 
@@ -189,8 +191,10 @@ func TestResumingStartsPartway(t *testing.T) {
 }
 
 // TestResumingRefusals covers the refetches that end the read with the dropped connection's
-// error: an answer with the whole file, which a server that transcodes as it sends gives, an
-// answer that starts at another byte, and a request that fails.
+// error:
+//   - an answer with the whole file, which a server that transcodes as it sends gives.
+//   - an answer that starts at another byte.
+//   - a request that fails.
 func TestResumingRefusals(t *testing.T) {
 	t.Parallel()
 
@@ -252,9 +256,9 @@ func TestResumingRefusals(t *testing.T) {
 	})
 }
 
-// TestResumingGivesUp covers connections that keep dropping before any byte arrives: the read
-// fails after resumeTries refetches in a row, with longer waits between them, while a refetch
-// that brings bytes starts the count again.
+// TestResumingGivesUp covers connections that keep dropping before any byte arrives. The read
+// fails after 4 refetches in a row, with longer waits between them. A refetch that brings bytes
+// starts the count again.
 func TestResumingGivesUp(t *testing.T) {
 	t.Parallel()
 
@@ -290,9 +294,10 @@ func TestResumingGivesUp(t *testing.T) {
 	})
 }
 
-// TestResumingEnds covers a stream that ends while a connection is down: a closed reader stops
-// waiting for the next refetch, a canceled context refetches nothing, and a read after Close
-// fails.
+// TestResumingEnds covers a stream that ends while a connection is down:
+//   - a closed reader stops waiting for the next refetch.
+//   - a canceled context refetches nothing.
+//   - a read after Close fails.
 func TestResumingEnds(t *testing.T) {
 	t.Parallel()
 

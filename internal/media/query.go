@@ -41,8 +41,8 @@ const TotalUnknown = -1
 
 // The failures of a query a listing refuses.
 var (
-	// ErrBadListQuery is returned by a listing, such as a source's artists, for a negative
-	// offset or a limit below 1.
+	// ErrBadListQuery is returned by a listing for a negative offset or a limit below 1. A
+	// source's artists are one such listing.
 	ErrBadListQuery = errors.New("invalid list query")
 	// ErrBadAlbumQuery is returned by an album listing for a negative offset or a limit below 1.
 	ErrBadAlbumQuery = errors.New("invalid album query")

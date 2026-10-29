@@ -11,8 +11,10 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestParseEntry covers reading a terminal's entry: the keys of the [Desktop Entry] group alone,
-// without the localized ones, the terminal spec's keys with and without X-, and the escapes.
+// TestParseEntry covers reading a terminal's entry:
+//   - the keys of the [Desktop Entry] group alone, without the localized ones.
+//   - the terminal spec's keys with and without X-.
+//   - the escapes.
 func TestParseEntry(t *testing.T) {
 	t.Parallel()
 
@@ -47,8 +49,11 @@ Name=Other
 	assert.True(t, entry.ShowsIn([]string{"KDE"}))
 }
 
-// TestParseEntryDefaults covers an entry that names no execution argument, which takes -e, one
-// with an empty one, which takes none, a missing name, and the entries that are no terminals.
+// TestParseEntryDefaults covers:
+//   - an entry that names no execution argument, which takes -e.
+//   - one with an empty one, which takes none.
+//   - a missing name.
+//   - the entries that are no terminals.
 func TestParseEntryDefaults(t *testing.T) {
 	t.Parallel()
 
@@ -91,8 +96,11 @@ func TestParseEntryFails(t *testing.T) {
 	}
 }
 
-// TestSplitExec covers the Exec quoting of the Desktop Entry Specification: spaces between
-// arguments, quoted arguments with their escapes, the field codes left out, and %%.
+// TestSplitExec covers the Exec quoting of the Desktop Entry Specification:
+//   - spaces between arguments.
+//   - quoted arguments with their escapes.
+//   - the field codes left out.
+//   - %%.
 func TestSplitExec(t *testing.T) {
 	t.Parallel()
 

@@ -20,9 +20,9 @@ import (
 )
 
 // Sandbox is an isolated home for one gofi run. HOME, every XDG directory and the gofi data
-// directory are temporary, the session bus address names a socket in the sandbox that nothing
-// listens on, and the environment of gofi holds nothing else from the caller's but PATH, so the
-// real keyring, audio server and settings stay out of reach.
+// directory are temporary. The session bus address names a socket in the sandbox that nothing
+// listens on. The environment of gofi holds nothing else from the caller's but PATH, so the real
+// keyring, audio server and settings stay out of reach.
 type Sandbox struct {
 	// Binary is the gofi binary.
 	Binary string
@@ -90,7 +90,7 @@ func NewSandbox(binary string, extra []string) (*Sandbox, error) {
 	}
 
 	// The keyring library finds the desktop's session bus by the user's ID when no address is
-	// set, whatever XDG_RUNTIME_DIR says, so the address must name a bus that is not there.
+	// set, whatever XDG_RUNTIME_DIR says. So the address must name a bus that is not there.
 	sb.env = []string{
 		"PATH=" + os.Getenv("PATH"), "TERM=xterm-256color", "COLORTERM=truecolor",
 		"LANG=C.UTF-8", "GOFI_DATA_DIR=" + sb.Data, "GOFI_LOG_LEVEL=debug",
@@ -120,8 +120,8 @@ func (sb *Sandbox) Env() []string {
 	return append([]string(nil), sb.env...)
 }
 
-// InitSecrets creates the encrypted secrets file, locked with passphrase, with gofi auth init
-// when the sandbox has none, so that gofi keeps credentials in it.
+// InitSecrets creates the encrypted secrets file with gofi auth init when the sandbox has none.
+// The file is locked with passphrase, and gofi keeps credentials in it.
 //
 // Parameters:
 //   - ctx: bounds the command.
@@ -166,8 +166,8 @@ func (sb *Sandbox) Remove() error {
 	return nil
 }
 
-// Run runs a gofi command line, such as local scan, in the sandbox without a terminal, and
-// answers its questions from stdin, one line each.
+// Run runs a gofi command line, such as local scan, in the sandbox without a terminal. It
+// answers the command's questions from stdin, one line each.
 //
 // Parameters:
 //   - ctx: bounds the command.

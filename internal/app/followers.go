@@ -30,10 +30,14 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/settings"
 )
 
-// follow starts what follows the controller on wg until ctx is canceled: the queue's saver, the
-// clicks that tell radio-browser.info of the stations' starts, the notifications, the start at
-// login of gofi's systemd service, the scrobbler, the ReplayGain watch, and the podcasts'
-// refresher and progress.
+// follow starts what follows the controller on wg until ctx is canceled:
+//   - the queue's saver.
+//   - the clicks that tell radio-browser.info of the stations' starts.
+//   - the notifications.
+//   - the start at login of gofi's systemd service.
+//   - the scrobbler.
+//   - the ReplayGain watch.
+//   - the podcasts' refresher and progress.
 //
 // Parameters:
 //   - ctx: cancellation for every follower.
@@ -60,9 +64,9 @@ func follow(
 	wg.Go(func() { podcasts.FollowProgress(ctx, ctrl, sess.Store, log) })
 }
 
-// followDesktop starts the desktop integrations on wg until ctx is canceled: the media controls,
-// the Plasma widget's object, and for gofi serve the tray icon while desktop.tray is on. Under gofi
-// serve, the desktop's controls raise and quit it.
+// followDesktop starts the desktop integrations on wg until ctx is canceled. They are the media
+// controls and the Plasma widget's object. For gofi serve, they include the tray icon while
+// desktop.tray is on. Under gofi serve, the desktop's controls raise and quit it.
 //
 // Parameters:
 //   - ctx: cancellation for every integration.

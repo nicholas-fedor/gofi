@@ -15,6 +15,6 @@ var (
 	// runs on without the desktop integrations then, so it wraps [followers.ErrUnavailable].
 	ErrUnreachable = fmt.Errorf("no session bus: %w", followers.ErrUnavailable)
 	// ErrLost is returned by an integration whose bus connection closed, such as when the bus
-	// daemon stopped, for its supervisor to connect again.
+	// daemon stopped. Its supervisor then connects again.
 	ErrLost = errors.New("the session bus connection closed")
 )

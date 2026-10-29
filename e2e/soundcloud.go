@@ -27,12 +27,12 @@ var (
 )
 
 // AddSoundCloud adds a SoundCloud source in the sandbox with gofi source add soundcloud, against
-// the fake SoundCloud GOFI_E2E_SOUNDCLOUD names in env, finishing the sign-in by pasting the
+// the fake SoundCloud GOFI_E2E_SOUNDCLOUD names in env. It finishes the sign-in by pasting the
 // address the browser ends on, as a user whose browser runs on another machine does. The
 // passphrase of the secrets file, then the app's client ID and secret, go on standard input as
-// the command asks for them. Then it reads the link the command prints, opens it as the browser
-// does without following the redirect, and pastes the address the redirect names. It creates
-// the secrets file with gofi auth init when the sandbox has none.
+// the command asks for them. Then it reads the link the command prints and opens it as the
+// browser does, without following the redirect. It pastes the address the redirect names. It
+// creates the secrets file with gofi auth init when the sandbox has none.
 //
 // Parameters:
 //   - ctx: bounds the commands.
@@ -44,7 +44,8 @@ var (
 //
 // Returns:
 //   - string: the command's output.
-//   - error: the command's failure, or errNoLink.
+//   - error: the command's failure, or errNoLink when the command ends without printing its
+//     link.
 func AddSoundCloud(ctx context.Context, sb *Sandbox, env []string, passphrase, id, secret string) (string, error) {
 	err := sb.InitSecrets(ctx, passphrase)
 	if err != nil {
@@ -100,8 +101,8 @@ func AddSoundCloud(ctx context.Context, sb *Sandbox, env []string, passphrase, i
 	return output, nil
 }
 
-// pasteSignIn reads the command's output until its sign-in link, opens the link as the browser
-// does, and pastes the address the redirect names on the command's standard input.
+// pasteSignIn reads the command's output until its sign-in link and opens the link as the
+// browser does. Then it pastes the address the redirect names on the command's standard input.
 //
 // Parameters:
 //   - ctx: bounds the browser's request.
@@ -141,8 +142,8 @@ func pasteSignIn(ctx context.Context, output io.Reader, stdin io.Writer) (string
 	return seen.String(), errNoLink
 }
 
-// Browse opens a sign-in link as the browser does, without following its redirect, as a user
-// whose browser runs on another machine does before pasting the address it ended on.
+// Browse opens a sign-in link as the browser does, without following its redirect. A user whose
+// browser runs on another machine does this before pasting the address it ended on.
 //
 // Parameters:
 //   - ctx: bounds the request.

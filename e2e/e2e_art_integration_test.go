@@ -57,9 +57,11 @@ func sameColor(a, b color.Color) bool {
 }
 
 // TestCoverArt covers album covers from a local album whose files embed one, in a truecolor
-// terminal at 120x36: the player's art tile is the art placeholder while nothing plays, the
-// album detail draws the cover once it opens, and playing the album draws the cover across the
-// player's tile, cell by cell in the cover's color as the half blocks' backgrounds.
+// terminal at 120x36:
+//   - the player's art tile is the art placeholder while nothing plays.
+//   - the album detail draws the cover once it opens.
+//   - playing the album draws the cover across the player's tile. Every cell has the cover's
+//     color as its half block's background.
 func TestCoverArt(t *testing.T) {
 	t.Parallel()
 

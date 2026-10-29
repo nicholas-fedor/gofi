@@ -20,8 +20,8 @@ import (
 	"unicode/utf16"
 )
 
-// Covered library fixtures: MP3 files of silent frames, as the fake station streams them, after
-// an ID3v2.3 tag that names the track and holds the album's front cover.
+// Covered library fixtures: MP3 files of silent frames after an ID3v2.3 tag that names the track
+// and holds the album's front cover. The frames are the ones the fake station streams.
 const (
 	// id3Version is the major version of the ID3v2 tags, 2.3, which every tag reader takes.
 	id3Version = 3
@@ -48,7 +48,8 @@ const (
 )
 
 // SeedCoverLibrary writes albums into the sandbox's music folder as MP3 files whose tags carry
-// a front cover in one color, makes it the library folder and indexes it with gofi local scan.
+// a front cover in one color. It makes that folder the library folder and indexes it with gofi
+// local scan.
 //
 // Parameters:
 //   - ctx: bounds the commands.
@@ -68,9 +69,9 @@ func SeedCoverLibrary(ctx context.Context, sb *Sandbox, albums []Album, cover co
 	return indexLibrary(ctx, sb)
 }
 
-// WriteCoverLibrary writes each track as dir/Artist/Album/NN Title.mp3: silent frames after an
-// ID3v2.3 tag that gofi reads the title, artist, album artist, album, year and track number
-// from, with a PNG front cover of one color, as a tagger embeds one.
+// WriteCoverLibrary writes each track as dir/Artist/Album/NN Title.mp3, which holds silent frames
+// after an ID3v2.3 tag. gofi reads the title, artist, album artist, album, year and track number
+// from the tag. The tag holds a PNG front cover of one color, as a tagger embeds one.
 //
 // Parameters:
 //   - dir: the library folder.
@@ -217,7 +218,7 @@ func syncsafe(size int) []byte {
 }
 
 // utf16Text returns the content of an ID3v2.3 text frame: its encoding, then the text in UTF-16
-// with a byte order mark, so any name reads back as written.
+// with a byte order mark. Any name then reads back as written.
 //
 // Parameters:
 //   - text: the text.

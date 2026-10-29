@@ -98,8 +98,8 @@ func (n *navidrome) scrobbles() []url.Values {
 	return append([]url.Values(nil), n.calls...)
 }
 
-// addNavidrome adds the fake as a source, connected as gofi connects its sources at startup, and
-// returns its source key.
+// addNavidrome adds the fake as a source and returns its source key. The source is connected as
+// gofi connects its sources at startup.
 //
 // Parameters:
 //   - t: the test.
@@ -126,9 +126,9 @@ func addNavidrome(t *testing.T, r *rig, fake *navidrome) (accounts.Account, stri
 	return acct, acct.Key()
 }
 
-// TestServerReports covers a music server's own tracks: it hears of a play that starts, then of
-// the play that counts with the time it started, and the play leaves the queue. A local track
-// goes to no server, and the stop of a play sends a Subsonic server nothing.
+// TestServerReports covers a music server's own tracks. The server hears of a play that starts.
+// Then it hears of the play that counts, with the time it started, and the play leaves the
+// queue. A local track goes to no server. The stop of a play sends a Subsonic server nothing.
 func TestServerReports(t *testing.T) {
 	t.Parallel()
 
@@ -161,8 +161,8 @@ func TestServerReports(t *testing.T) {
 	assert.Zero(t, r.queued(t, key))
 }
 
-// TestServerGone covers plays that cannot reach their server: an unknown track and a removed
-// server are dropped and logged, and with servers off, no play is queued for them.
+// TestServerGone covers plays that cannot reach their server. The plays of an unknown track and
+// of a removed server are dropped and logged. With servers off, no play is queued for them.
 func TestServerGone(t *testing.T) {
 	t.Parallel()
 

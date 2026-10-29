@@ -111,8 +111,8 @@ func (f codec) read(data []byte) (image.Image, error) {
 	return img, nil
 }
 
-// decodable reports whether an image's header shows a size gofi decodes: at least one pixel,
-// at most [maxSide] a side and at most the pixels [pixelLimit] allows its color model.
+// decodable reports whether an image's header shows a size gofi decodes. That is at least one
+// pixel, at most 8192 pixels a side and at most the pixels [pixelLimit] allows its color model.
 //
 // Parameters:
 //   - cfg: the image's header.
@@ -127,8 +127,8 @@ func decodable(cfg image.Config) bool {
 }
 
 // pixelLimit returns the most pixels an image of a color model may hold. A model that takes
-// more memory a pixel may hold fewer: a CMYK JPEG keeps four components in full, and a model of
-// 16 bits a channel takes twice the memory of one of 8.
+// more memory a pixel may hold fewer. A CMYK JPEG keeps four components in full. A model of 16
+// bits a channel takes twice the memory of one of 8.
 //
 // Parameters:
 //   - model: the image's color model.
@@ -178,8 +178,8 @@ func safely(name string, decode func() (image.Image, error)) (image.Image, error
 	return img, nil
 }
 
-// shrink scales an image down so its longer side is at most [source.ArtSize] pixels, keeping
-// its aspect ratio, with the Catmull-Rom filter. A smaller image keeps its size. Either way the
+// shrink scales an image down so its longer side is at most [source.ArtSize] pixels. It keeps
+// the aspect ratio and uses the Catmull-Rom filter. A smaller image keeps its size. Either way the
 // result is a copy in RGBA.
 //
 // Parameters:

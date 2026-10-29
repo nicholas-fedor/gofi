@@ -11,8 +11,8 @@ import (
 // videoNoun counts a playlist's videos, as in 412 videos.
 const videoNoun = "video"
 
-// PlaylistCount describes how many tracks or videos a playlist holds, such as 1 video or 412
-// videos for a playlist of a source that plays videos, or 42 tracks for any other.
+// PlaylistCount describes how many tracks or videos a playlist holds. A playlist of a source
+// that plays videos reads such as 1 video or 412 videos. Any other reads such as 42 tracks.
 //
 // Parameters:
 //   - key: the key of the playlist's source.

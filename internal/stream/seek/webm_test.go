@@ -12,9 +12,11 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestParseWebMCuesFirst covers a WebM file laid out as YouTube's: its Cues come before its
-// Clusters, each cue point names the start of a Cluster, the times rise from 0, and the header
-// ends at the first Cluster with the Segment's size marked unknown.
+// TestParseWebMCuesFirst covers a WebM file laid out as YouTube's:
+//   - its Cues come before its Clusters.
+//   - each cue point names the start of a Cluster.
+//   - the times rise from 0.
+//   - the header ends at the first Cluster, with the Segment's size marked unknown.
 func TestParseWebMCuesFirst(t *testing.T) {
 	t.Parallel()
 

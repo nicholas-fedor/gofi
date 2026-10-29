@@ -31,7 +31,7 @@ const (
 var ErrNoModule = errors.New("cannot find the gofi module root")
 
 // Build compiles gofi with the null audio sink into dir, using the caller's Go toolchain and
-// build cache. Call it once per test run, such as from TestMain, and pass the path on in
+// build cache. Call it once per test run, such as from TestMain. Pass the path on in
 // [Options.Binary].
 //
 // Parameters:

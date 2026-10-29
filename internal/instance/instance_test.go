@@ -13,8 +13,8 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestAcquire covers that a held lock rejects a second Acquire, that the lock file is private,
-// and that a released lock can be taken again.
+// TestAcquire covers that a held lock rejects a second Acquire and that the lock file is private.
+// It also covers that a released lock can be taken again.
 func TestAcquire(t *testing.T) {
 	t.Parallel()
 

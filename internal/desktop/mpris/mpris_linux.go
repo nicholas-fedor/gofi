@@ -198,8 +198,8 @@ func (s *server) export(ctx context.Context) error {
 	return nil
 }
 
-// follow tells clients of every snapshot until the channel or the connection closes:
-// PropertiesChanged for the properties that changed, and Seeked when the position jumped. A
+// follow tells clients of every snapshot until the channel or the connection closes. It sends
+// PropertiesChanged for the properties that changed and Seeked when the position jumped. A
 // cover the art cache keeps only after the entry started shows with the next snapshot.
 //
 // Parameters:

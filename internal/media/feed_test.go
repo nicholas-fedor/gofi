@@ -11,8 +11,11 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-// TestLiveFeed covers a feed with no title yet, the latest of several titles winning, a title
-// taken only once, and titles set from many goroutines while the player takes them.
+// TestLiveFeed covers a feed's titles:
+//   - a feed with no title yet.
+//   - the latest of several titles winning.
+//   - a title taken only once.
+//   - titles set from many goroutines while the player takes them.
 func TestLiveFeed(t *testing.T) {
 	t.Parallel()
 

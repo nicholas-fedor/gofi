@@ -86,7 +86,7 @@ func readElement(data []byte, at int) (ebml, bool) {
 }
 
 // readVint reads one of EBML's variable-length integers with its length marker, as element IDs
-// keep it. A size drops the marker, the bit [vintBits] times its length up.
+// keep it. A size drops the marker, the bit 7 times its length up.
 //
 // Parameters:
 //   - data: the bytes.

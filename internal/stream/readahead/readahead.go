@@ -41,9 +41,9 @@ const (
 	// DefaultLimit is how much of a lossy stream is buffered: about 25 seconds of
 	// 320 kbit/s MP3.
 	DefaultLimit = 1 << 20
-	// LosslessLimit is how much of a lossless stream is buffered: about 7 seconds of 24-bit
-	// 192 kHz WAV, the densest audio gofi plays, 11 seconds or more of FLAC at that rate, and over
-	// a minute of CD quality FLAC.
+	// LosslessLimit is how much of a lossless stream is buffered. That is about 7 seconds of
+	// 24-bit 192 kHz WAV, the densest audio gofi plays. It holds 11 seconds or more of FLAC at
+	// that rate, and over a minute of CD quality FLAC.
 	LosslessLimit = 8 << 20
 	// chunk is how much the filler reads at a time.
 	chunk = 32 << 10
@@ -138,8 +138,8 @@ func (r *Reader) Close() error {
 	return nil
 }
 
-// Prime waits until the buffer holds want bytes, or as many as it can hold, or the body has
-// ended, so that whoever reads next, such as the audio thread, finds data in memory.
+// Prime waits until the buffer holds want bytes, or as many as it can hold, or until the body
+// has ended. Whoever reads next, such as the audio thread, then finds data in memory.
 //
 // Parameters:
 //   - ctx: ends the wait.

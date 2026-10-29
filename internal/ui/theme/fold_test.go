@@ -16,10 +16,13 @@ import (
 // end and no two in a row.
 var asciiID = regexp.MustCompile(`^[a-z0-9]+(-[a-z0-9]+)*$`)
 
-// TestIDOf covers names turned into IDs: accented Latin letters spelled without their accents,
-// ligatures and letters of their own spelled out, a decomposed accent dropped with its letter
-// kept, letters of other scripts dropped, runs of anything else turned into one dash and trimmed
-// at either end, and a name with nothing left giving the fallback ID.
+// TestIDOf covers names turned into IDs:
+//   - accented Latin letters spelled without their accents.
+//   - ligatures and letters of their own spelled out.
+//   - a decomposed accent dropped with its letter kept.
+//   - letters of other scripts dropped.
+//   - runs of anything else turned into one dash and trimmed at either end.
+//   - a name with nothing left giving the fallback ID.
 func TestIDOf(t *testing.T) {
 	t.Parallel()
 
@@ -60,9 +63,9 @@ func TestIDOf(t *testing.T) {
 }
 
 // TestLatinFolds covers every code point of Latin-1 Supplement's printable half and Latin
-// Extended-A: each letter spells one to two lower-case ASCII letters, an upper-case letter
-// spells what its lower-case letter does, and the symbols and signs, which are not letters,
-// spell nothing.
+// Extended-A. Each letter spells one to two lower-case ASCII letters. An upper-case letter
+// spells what its lower-case letter does. The symbols and signs, which are not letters, spell
+// nothing.
 func TestLatinFolds(t *testing.T) {
 	t.Parallel()
 
@@ -87,9 +90,10 @@ func TestLatinFolds(t *testing.T) {
 	}
 }
 
-// TestFoldRune covers ASCII letters and digits kept, upper-case ones in lower case, an ordinal
-// indicator and the micro sign spelled as letters, and a symbol and the characters outside the
-// table spelling nothing.
+// TestFoldRune covers how each character spells:
+//   - ASCII letters and digits are kept, upper-case ones in lower case.
+//   - an ordinal indicator and the micro sign spell as letters.
+//   - a symbol and the characters outside the table spell nothing.
 func TestFoldRune(t *testing.T) {
 	t.Parallel()
 

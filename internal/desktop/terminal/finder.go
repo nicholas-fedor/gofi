@@ -92,9 +92,9 @@ func NewFinder(dirs *Dirs) *Finder {
 	return &Finder{dirs: *dirs}
 }
 
-// Default returns the terminal the user prefers: the first installed one the preference lists
-// name, or else, from the terminals for the current desktop, one of the current desktop's own
-// first, then by name.
+// Default returns the terminal the user prefers. That is the first installed one the preference
+// lists name. Otherwise it picks from the terminals for the current desktop, the current
+// desktop's own first, then by name.
 //
 // Returns:
 //   - Entry: the terminal.
@@ -182,8 +182,8 @@ func (f *Finder) Which(name string) (string, error) {
 	return "", fmt.Errorf("%w: %s", ErrNotFound, name)
 }
 
-// entries reads every desktop entry of the data folders that parses, by ID, the folder that
-// comes first winning.
+// entries reads every desktop entry of the data folders that parses, by ID. When two folders
+// hold the same ID, the one that comes first wins.
 //
 // Returns:
 //   - map[string]Entry: the entries.

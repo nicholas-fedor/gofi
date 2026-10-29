@@ -25,7 +25,7 @@ type shaped struct {
 }
 
 // Open reads a file's body ahead of the decoder, resuming after a dropped or stalled connection.
-// The resumes happen on the read-ahead's own goroutine, never on the audio thread, and are
+// The resumes happen on the read-ahead's own goroutine, never on the audio thread. They are
 // logged to the logger ctx carries.
 //
 // Parameters:
@@ -41,10 +41,10 @@ func Open(ctx context.Context, body io.ReadCloser, resume Resume, limit int) *Re
 }
 
 // OpenShaped reads a file's body ahead of the decoder as [Open] does, with shape turning the
-// resumed body into what the decoder reads, such as a header spliced before it. A shape that
-// reads the body as it is built, such as to find a frame's start, reads it on the caller's
-// goroutine, so a resume while it reads happens and is logged there. Every later read happens
-// on the read-ahead's goroutine. Neither is the audio thread.
+// resumed body into what the decoder reads, such as a header spliced before it. A shape may read
+// the body as it is built, such as to find a frame's start. It reads on the caller's goroutine,
+// so a resume while it reads happens and is logged there. Every later read happens on the
+// read-ahead's goroutine. Neither is the audio thread.
 //
 // Parameters:
 //   - ctx: bounds the stream and its refetches, and carries the logger.

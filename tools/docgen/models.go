@@ -16,8 +16,8 @@ type commandDoc struct {
 	Long string
 	// Example is the example block without its common indentation.
 	Example string
-	// Dir is the page's directory below the reference, such as config/set, or empty for the root
-	// command, whose page is the reference's index.
+	// Dir is the page's directory below the reference, such as config/set. It is empty for the
+	// root command, whose page is the reference's index.
 	Dir string
 	// URL is the page's address on the site, such as /cli-reference/config/set/.
 	URL string

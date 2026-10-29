@@ -20,7 +20,7 @@ import (
 )
 
 // startYouTubeSources starts gofi over the default library and a YouTube source with no account,
-// added through the fake yt-dlp, and opens the Sources view with the cursor on the YouTube card.
+// added through the fake yt-dlp. It opens the Sources view with the cursor on the YouTube card.
 // A Brave profile in the sandbox's XDG config home makes Brave a browser found on the computer.
 //
 // Parameters:
@@ -74,10 +74,12 @@ func startYouTubeSources(t *testing.T) *e2e.TUI {
 }
 
 // TestEditYouTubeCookies covers switching a YouTube source with no account to Brave's cookies
-// through its Edit dialog: e opens it on the name, enter checks the Browser cookies row, whose
-// browser picker starts on Brave, the one browser found, and its menu lists Brave first, Save
-// switches the source, whose card then reads the cookies, and the next yt-dlp run, a search,
-// reads Brave's cookies.
+// through its Edit dialog:
+//   - e opens it on the name.
+//   - enter checks the Browser cookies row. Its browser picker starts on Brave, the one browser
+//     found. Its menu lists Brave first.
+//   - Save switches the source, whose card then reads the cookies.
+//   - the next yt-dlp run, a search, reads Brave's cookies.
 func TestEditYouTubeCookies(t *testing.T) {
 	t.Parallel()
 
@@ -117,9 +119,10 @@ func TestEditYouTubeCookies(t *testing.T) {
 	assert.Equal(t, "brave", search[at+1])
 }
 
-// TestRenameSource covers renaming a source through its Edit dialog: the new name replaces the
-// old one in the dialog's Name field, Save closes the dialog, and the sidebar and the card name
-// the source by its new name.
+// TestRenameSource covers renaming a source through its Edit dialog:
+//   - the new name replaces the old one in the dialog's Name field.
+//   - Save closes the dialog.
+//   - the sidebar and the card name the source by its new name.
 func TestRenameSource(t *testing.T) {
 	t.Parallel()
 
@@ -143,8 +146,10 @@ func TestRenameSource(t *testing.T) {
 	assert.Regexp(t, `(?m)^Tubes +youtube`, out)
 }
 
-// TestRemoveSourceButton covers the Remove button of a card: a click asks first, y removes the
-// source, and the view then lists the local files alone.
+// TestRemoveSourceButton covers the Remove button of a card:
+//   - a click asks first.
+//   - y removes the source.
+//   - the view then lists the local files alone.
 func TestRemoveSourceButton(t *testing.T) {
 	t.Parallel()
 

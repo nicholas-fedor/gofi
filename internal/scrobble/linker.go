@@ -15,7 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
-// Linker links ListenBrainz and Last.fm while gofi runs, and unlinks them, as the gofi scrobble
+// Linker links ListenBrainz and Last.fm while gofi runs and unlinks them, as the gofi scrobble
 // commands do. Credentials go only to the secrets store the holder holds.
 type Linker struct {
 	// db is the open store, which holds the links and the queued plays.
@@ -53,8 +53,8 @@ func NewLinker(db *store.Store, creds *secrets.Holder, endpoints Endpoints, clie
 	return &Linker{db: db, creds: creds, client: client, endpoints: endpoints, poll: lastfmPollEvery}
 }
 
-// LinkListenBrainz checks a ListenBrainz user token with ListenBrainz, as gofi scrobble
-// listenbrainz login does, and stores it through [LinkListenBrainz]. Nothing is stored unless
+// LinkListenBrainz checks a ListenBrainz user token with ListenBrainz and stores it through
+// [LinkListenBrainz], as gofi scrobble listenbrainz login does. Nothing is stored unless
 // ListenBrainz takes the token.
 //
 // Parameters:
@@ -136,9 +136,9 @@ func (l *Linker) UnlinkScrobble(ctx context.Context, service string) error {
 	return Unlink(ctx, l.db, creds, service)
 }
 
-// WaitLastfm waits for the user to allow gofi on Last.fm, for as long as the request token
-// lasts, and stores the sign-in once Last.fm hands out its session. The store runs under a
-// context that a cancel no longer stops.
+// WaitLastfm waits for the user to allow gofi on Last.fm for up to an hour, as long as a request
+// token lasts. It stores the sign-in once Last.fm hands out its session. The store runs under a
+// context that canceling ctx does not stop.
 //
 // Parameters:
 //   - ctx: bounds the wait. The dialog cancels it as it closes.

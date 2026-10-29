@@ -21,9 +21,9 @@ import (
 )
 
 // TestSoundCloud covers SoundCloud added headless with gofi source add soundcloud against a fake
-// SoundCloud that GOFI_E2E_SOUNDCLOUD names, signed in by pasting the address the browser ended
-// on: the command prints the redirect URI and the link, and adds the account. In the TUI, the
-// search finds a track in the SoundCloud group, and no secret reaches the command's output or the
+// SoundCloud that GOFI_E2E_SOUNDCLOUD names. It signs in by pasting the address the browser ended
+// on. The command prints the redirect URI and the link and adds the account. In the TUI, the
+// search finds a track in the SoundCloud group. No secret reaches the command's output or the
 // log. With ffmpeg installed, enter plays it through AAC over HLS from the fake's CDN, which never
 // sees the token.
 func TestSoundCloud(t *testing.T) {
@@ -83,14 +83,20 @@ func TestSoundCloud(t *testing.T) {
 }
 
 // TestSoundCloudAddInTUI covers adding SoundCloud through the TUI against a fake SoundCloud that
-// GOFI_E2E_SOUNDCLOUD names, signed in by pasting the address the browser ended on: the add
-// source menu's SoundCloud entry asks for the secrets file's passphrase, then opens Add SoundCloud
-// with the redirect URI to register, Add source shows the wait, Copy link copies the sign-in
-// link, and the address its redirect names, pasted in, adds the source, whose card counts its
-// playlists. The Playlists view lists Likes, Reposts and the account's playlists, and Likes dims
-// its preview and its blocked track. With ffmpeg installed, enter plays its first track from the
-// fake's CDN, which never sees the token. No secret reaches the screen, the log or any file of the
-// sandbox, and the pasted address, which holds the one-time code, shows masked.
+// GOFI_E2E_SOUNDCLOUD names. It signs in by pasting the address the browser ended on:
+//   - the add source menu's SoundCloud entry asks for the secrets file's passphrase. Then it
+//     opens Add SoundCloud with the redirect URI to register.
+//   - Add source shows the wait.
+//   - Copy link copies the sign-in link.
+//   - pasting in the address its redirect names adds the source, whose card counts its
+//     playlists.
+//   - the Playlists view lists Likes, Reposts and the account's playlists. Likes dims its
+//     preview and its blocked track.
+//   - with ffmpeg installed, enter plays its first track from the fake's CDN, which never sees
+//     the token.
+//
+// No secret reaches the screen, the log or any file of the sandbox. The pasted address, which
+// holds the one-time code, shows masked.
 func TestSoundCloudAddInTUI(t *testing.T) {
 	t.Parallel()
 

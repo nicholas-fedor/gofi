@@ -10,10 +10,12 @@ import (
 	"strings"
 )
 
-// preferences reads the xdg-terminals.list files: of each config folder, the current desktops'
-// lists, then the general one, then the same of each system data folder's xdg-terminal-exec
-// folder, and last the defaults the reference implementation ships. The first word about an
-// entry wins.
+// preferences reads the xdg-terminals.list files in this order:
+//   - of each config folder, the current desktops' lists, then the general one.
+//   - the same of each system data folder's xdg-terminal-exec folder.
+//   - last, the defaults the reference implementation ships.
+//
+// The first word about an entry wins.
 //
 // Returns:
 //   - preferences: what the lists say.
@@ -72,9 +74,12 @@ func (f *Finder) listPaths() []string {
 	return paths
 }
 
-// readList reads one list into prefs: entry IDs to prefer, - to exclude from the fallback, + to
-// keep in it, and the execution argument directives. An ID already seen is skipped, as is a
-// line the list cannot mean.
+// readList reads one list into prefs. A list holds:
+//   - entry IDs to prefer.
+//   - entry IDs led by - to exclude from the fallback, or by + to keep in it.
+//   - the execution argument directives.
+//
+// An ID already seen is skipped, as is a line the list cannot mean.
 //
 // Parameters:
 //   - path: the list.

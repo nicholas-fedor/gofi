@@ -33,8 +33,8 @@ func flatScheme(head string) []byte {
 	return []byte(lines.String())
 }
 
-// TestParseBase16Flat covers Tomorrow Night in the flat layout: each token takes its slot, the
-// scheme names itself, and its dark background makes it dark.
+// TestParseBase16Flat covers Tomorrow Night in the flat layout. Each token takes its slot, and
+// the scheme names itself. Its dark background makes it dark.
 func TestParseBase16Flat(t *testing.T) {
 	t.Parallel()
 
@@ -65,9 +65,14 @@ func TestParseBase24Palette(t *testing.T) {
 	assert.Equal(t, "#4078F2", hexOf(t, th, Accent))
 }
 
-// TestParseBase16Strict covers the strict decode: a key no scheme has, a key twice, a value of
-// the wrong type, a second document, a palette key that is not a slot, a system that is not
-// base16 or base24, a variant that is neither dark nor light, a missing slot and a bad color.
+// TestParseBase16Strict covers the strict decode. Each of these is an error:
+//   - a key no scheme has, or a key twice.
+//   - a value of the wrong type, or a second document.
+//   - a palette key that is not a slot.
+//   - a system that is not base16 or base24.
+//   - a variant that is neither dark nor light.
+//   - a missing slot or a bad color.
+//
 // Slots in lower case are taken, and with no variant the background against the text decides.
 func TestParseBase16Strict(t *testing.T) {
 	t.Parallel()
@@ -101,8 +106,8 @@ func TestParseBase16Strict(t *testing.T) {
 	assert.False(t, looksBase16([]byte("background = 000000\n")))
 }
 
-// TestParseBase16Unquoted covers slots written without quotes, as older schemes write them, even
-// where a slot reads as a number: the slot keeps the digits it was written with.
+// TestParseBase16Unquoted covers slots written without quotes, as older schemes write them.
+// Even where a slot reads as a number, it keeps the digits it was written with.
 func TestParseBase16Unquoted(t *testing.T) {
 	t.Parallel()
 

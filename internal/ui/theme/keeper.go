@@ -11,9 +11,9 @@ import (
 	"strings"
 )
 
-// Keeper keeps the themes of a themes directory: the ones the user imports and the ones the
-// theme editor saves, each in a gofi TOML file named by its ID, and the exported themes in the
-// directory's exported folder.
+// Keeper keeps the themes of a themes directory. It keeps the ones the user imports and the ones
+// the theme editor saves, each in a gofi TOML file named by its ID. It also keeps the exported
+// themes in the directory's exported folder.
 type Keeper struct {
 	// dir is the themes directory.
 	dir string
@@ -55,9 +55,9 @@ func (k Keeper) CreateTheme(_ context.Context, th *Theme) (string, error) {
 	return SaveDir(k.dir, th)
 }
 
-// ExportTheme writes th as gofi TOML to the themes directory's exported folder, in a file named
-// by its ID, which only the user can read, as gofi theme export writes it. The folder is made
-// when it is not there, and a theme exported before is written again.
+// ExportTheme writes th as gofi TOML to the themes directory's exported folder, as gofi theme
+// export writes it. The file is named by the theme's ID, and only the user can read it. The
+// folder is made when it is not there, and a theme exported before is written again.
 //
 // Parameters:
 //   - _: the context, which writing the file does not need.
@@ -99,8 +99,8 @@ func (k Keeper) KeepTheme(_ context.Context, th *Theme) error {
 }
 
 // LoadThemes reads the themes kept in the themes directory, as gofi reads them at start. A file
-// that does not load, or whose ID a built-in theme has, is left out, and its failure returned
-// with the themes read.
+// that does not load is left out, and so is one whose ID a built-in theme has. Its failure is
+// returned with the themes read.
 //
 // Parameters:
 //   - _: the context, which reading the directory does not need.
@@ -117,8 +117,8 @@ func (k Keeper) LoadThemes(_ context.Context) ([]*Theme, error) {
 	return LoadDir(k.dir, builtin)
 }
 
-// ReadTheme reads a theme file for import, a path that starts with ~/ in the user's home
-// directory, with an ID and a name no theme of taken has.
+// ReadTheme reads a theme file for import, with an ID and a name no theme of taken has. A path
+// that starts with ~/ is in the user's home directory.
 //
 // Parameters:
 //   - _: the context, which reading the file does not need.

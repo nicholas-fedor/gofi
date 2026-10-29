@@ -3,12 +3,12 @@
 
 package media
 
-// Format describes how a track's file is encoded, as its source reports it, for display. A
+// Format describes how a track's file is encoded as its source reports it, for display. A
 // source may transcode the file for playback, so the audio heard can differ. Each field is its
 // zero value when unknown.
 type Format struct {
-	// Codec names the codec in upper case, such as FLAC or MP3, or the file format when the
-	// source names no codec, such as M4A.
+	// Codec names the codec in upper case, such as FLAC or MP3. When the source names no codec,
+	// it names the file format, such as M4A.
 	Codec string
 	// BitDepth is the number of bits per sample, such as 16.
 	BitDepth int

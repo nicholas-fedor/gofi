@@ -26,7 +26,7 @@ type snapshot struct {
 	Status string `json:"status"`
 	// Repeat is off, all or one.
 	Repeat string `json:"repeat"`
-	// UpNext are the entries that play after the current one, at most [upNextLength].
+	// UpNext are the entries that play after the current one, at most 3.
 	UpNext []entry `json:"upNext"`
 	// Version is the snapshot format's version, which the plasmoid checks.
 	Version int `json:"v"`

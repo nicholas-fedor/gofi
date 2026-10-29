@@ -66,8 +66,8 @@ type mediaTag func(p *mediaParser, value string) error
 
 // Values of the EXT-X-KEY and EXT-X-MAP tags.
 const (
-	// maxSegmentSeconds is the longest a segment or a target duration may be, a day, far past
-	// any real stream's seconds and short of what a duration overflows at.
+	// maxSegmentSeconds is the longest a segment or a target duration may be: a day. That is far
+	// past any real stream's seconds and short of what a duration overflows at.
 	maxSegmentSeconds = 24 * 60 * 60
 	// keyMethod is the attribute that names the encryption.
 	keyMethod = "METHOD"
@@ -107,7 +107,7 @@ var mediaTags = map[string]mediaTag{
 //   - lines: the lines after #EXTM3U.
 //
 // Returns:
-//   - *media: the playlist.
+//   - *mediaPlaylist: the playlist.
 //   - error: [ErrEncrypted], or [ErrBadPlaylist] for a tag that does not parse, a segment
 //     without an EXTINF tag, or a playlist without a target duration.
 func parseMedia(base *url.URL, lines []string) (*mediaPlaylist, error) {

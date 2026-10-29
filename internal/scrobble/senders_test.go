@@ -82,8 +82,8 @@ func (r *reporter) next(play *source.Play) error {
 	return err
 }
 
-// TestServerSender covers a batch of plays to a server: a track it does not have is dropped,
-// and the first other failure ends the batch, standing for the plays left.
+// TestServerSender covers a batch of plays to a server. A track it does not have is dropped. The
+// first other failure ends the batch and stands for the plays left.
 func TestServerSender(t *testing.T) {
 	t.Parallel()
 

@@ -3,8 +3,8 @@
 
 package media
 
-// Live is what a live stream, such as an internet radio station, says about itself when it
-// opens. Each field is its zero value when the stream does not say.
+// Live is what a live stream says about itself when it opens, such as an internet radio
+// station's. Each field is its zero value when the stream does not say.
 type Live struct {
 	// Name is the stream's own name, such as SomaFM: Groove Salad.
 	Name string
@@ -14,8 +14,8 @@ type Live struct {
 	Description string
 	// Format is how the stream is encoded. A stream reports its codec and bitrate.
 	Format Format
-	// Variable reports whether the bitrate follows the music, as a lossless stream's does, so
-	// Format.Bitrate is only approximate.
+	// Variable reports whether the bitrate follows the music, as a lossless stream's does.
+	// Format.Bitrate is then only approximate.
 	Variable bool
 	// ICY reports whether the stream sends ICY metadata, which carries the titles of what is on
 	// air.

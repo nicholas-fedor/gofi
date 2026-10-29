@@ -14,8 +14,8 @@ import (
 
 // Where the pages go on the site.
 const (
-	// indexFile is the page of every directory: the reference's index for the root command, and
-	// each command's page in a directory of its own, so a command's subcommands nest below it.
+	// indexFile is the page of every directory. For the root command it is the reference's index.
+	// Each other command's page sits in a directory of its own, so its subcommands nest below it.
 	indexFile = "_index.md"
 	// sectionURL is the address of the reference on the site, which every page's address starts
 	// with.
@@ -27,7 +27,7 @@ const (
 var zeroDefaults = []string{"", "false", "0", "0s", "[]"}
 
 // extract builds the pages of cmd and of its available subcommands. Hidden and deprecated
-// commands, and cobra's help command, are left out, as the binary's help leaves them out.
+// commands and cobra's help command are left out, as the binary's help leaves them out.
 //
 // Parameters:
 //   - cmd: the command to document.
@@ -36,7 +36,7 @@ var zeroDefaults = []string{"", "false", "0", "0s", "[]"}
 //   - *commandDoc: the command's page, with its subcommands' pages.
 func extract(cmd *cobra.Command) *commandDoc {
 	// Reading the inherited flags first merges them into the command's flag set, as running the
-	// command does, so the usage line matches the binary's help.
+	// command does. The usage line then matches the binary's help.
 	inherited := flagDocs(cmd.InheritedFlags())
 
 	dir := pageDir(cmd)

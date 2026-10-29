@@ -20,9 +20,9 @@ const (
 	fileMode = 0o600
 )
 
-// Open opens the log file at path for appending. Whenever it grows past 5 MB, at the start or
-// while gofi runs, it moves to path.1, replacing the one before, and starts anew. The returned
-// closer closes the file.
+// Open opens the log file at path for appending. The log moves to path.1 and starts anew
+// whenever it grows past 5 MB, at the start or while gofi runs. The move replaces the path.1
+// before it. The returned closer closes the file.
 //
 // Params:
 //   - path: the log file.

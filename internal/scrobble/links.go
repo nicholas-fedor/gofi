@@ -42,9 +42,9 @@ const (
 // ErrUnknownService is returned for a service gofi cannot link.
 var ErrUnknownService = errors.New("unknown scrobbling service (use listenbrainz or lastfm)")
 
-// StatusOf returns how a service stands: linked and its account from the links read, with the
-// plays the scrobbler's latest report counts, or from the report alone before the links are read.
-// With no report, the links count the plays too.
+// StatusOf returns how a service stands. Whether it is linked, and its account, come from the
+// links read. The waiting plays come from the scrobbler's latest report. Before the links are
+// read, the status comes from the report alone. With no report, the links count the plays too.
 //
 // Parameters:
 //   - service: the service, such as [ListenBrainz].
@@ -131,8 +131,8 @@ func LinkLastfm(
 	})
 }
 
-// Statuses reports each service: whether it is linked, to which account, and how many plays
-// wait for it. It reads only the database, so it never needs the secrets store.
+// Statuses reports whether each service is linked and to which account. It counts the plays that
+// wait for each. It reads only the database, so it never needs the secrets store.
 //
 // Parameters:
 //   - ctx: bounds the queries.

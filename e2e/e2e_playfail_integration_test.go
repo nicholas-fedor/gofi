@@ -20,9 +20,10 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e"
 )
 
-// TestFailedPlay covers playing what does not open while something plays: the track or station
-// playing stops at once rather than playing on out of sight, the toast names what failed, and
-// gofi status agrees with the screen.
+// TestFailedPlay covers playing what does not open while something plays:
+//   - the track or station playing stops at once rather than playing on out of sight.
+//   - the toast names what failed.
+//   - gofi status agrees with the screen.
 func TestFailedPlay(t *testing.T) {
 	t.Parallel()
 

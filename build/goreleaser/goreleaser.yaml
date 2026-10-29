@@ -45,8 +45,8 @@ before:
 # https://goreleaser.com/customization/builds/go/
 #
 # Every target builds without cgo. On Linux, oto talks to PulseAudio and
-# PipeWire natively and loads libasound.so.2 at runtime when neither is
-# running, so no audio library is a build dependency.
+# PipeWire natively. It loads libasound.so.2 at runtime when neither is
+# running. So no audio library is a build dependency.
 ################################################################################
 builds:
   # Linux gets a build of its own, so only its archives and packages carry the
@@ -155,10 +155,10 @@ archives:
 # plays FLAC, MP3, Ogg Vorbis and WAV without it.
 #
 # gofi holds the player and what any freedesktop desktop reads: the D-Bus
-# activation file, the app entry and the icons, each listed so the rpm owns no
-# directory of the icon theme. The systemd user unit goes into
-# every package but Alpine's, which has no systemd. gofi-plasma-widget holds the
-# KDE Plasma widget alone, so only Plasma systems install it.
+# activation file, the app entry and the icons. Each is listed so the rpm owns
+# no directory of the icon theme. The systemd user unit goes into every package
+# but Alpine's, which has no systemd. gofi-plasma-widget holds the KDE Plasma
+# widget alone, so only Plasma systems install it.
 ################################################################################
 nfpms:
   - id: gofi
@@ -237,7 +237,7 @@ nfpms:
     dependencies:
       - gofi
       - plasma-workspace
-    # openSUSE names Plasma's package plasma6-workspace, so the rpm only recommends
+    # openSUSE names Plasma's package plasma6-workspace. So the rpm only recommends
     # plasma-workspace, which a system without that name skips.
     overrides:
       rpm:

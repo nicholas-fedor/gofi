@@ -5,9 +5,10 @@ package terminal
 
 import "strings"
 
-// Command returns the command line that runs argv in a terminal: the terminal's own command line,
-// its program as an absolute path, then the arguments that set the window's app ID and title
-// where the terminal takes them, then its execution argument and argv.
+// Command returns the command line that runs argv in a terminal. It holds, in order:
+//   - the terminal's own command line, its program as an absolute path.
+//   - the arguments that set the window's app ID and title, where the terminal takes them.
+//   - its execution argument and argv.
 //
 // Parameters:
 //   - entry: the terminal, as Default or Find returned it.
@@ -48,8 +49,8 @@ func (e *Entry) ExecArg() string {
 	return *e.execArg
 }
 
-// appendOption appends an option with its value: in one argument when the option ends with =,
-// in two otherwise, and nothing when the terminal has no such option.
+// appendOption appends an option with its value. They go in one argument when the option ends
+// with = and in two otherwise. Nothing is appended when the terminal has no such option.
 //
 // Parameters:
 //   - cmd: the command line so far.

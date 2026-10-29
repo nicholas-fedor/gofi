@@ -21,10 +21,12 @@ import (
 // the screen.
 const nowPlayingRows = 6
 
-// TestServerPlaylists covers a music server's playlists in the Playlists view: 7 opens the view
-// on gofi's own playlists, ] moves it to the fake Subsonic server, which lists its one playlist
-// with its owner, track count and length, enter opens the playlist's detail with its songs, and
-// enter there plays the playlist from its first song, streamed from the server.
+// TestServerPlaylists covers a music server's playlists in the Playlists view:
+//   - 7 opens the view on gofi's own playlists.
+//   - ] moves it to the fake Subsonic server, which lists its one playlist with its owner, track
+//     count and length.
+//   - enter opens the playlist's detail with its songs.
+//   - enter there plays the playlist from its first song, streamed from the server.
 func TestServerPlaylists(t *testing.T) {
 	t.Parallel()
 
@@ -55,11 +57,12 @@ func TestServerPlaylists(t *testing.T) {
 	tui.Snapshot("server-playlist-playing")
 }
 
-// TestOwnPlaylistsWhileRunning covers gofi's own playlists made while gofi runs: with Mezzanine
-// playing and the Playlists view open on gofi's own lists, Favorites and Recently played alone,
-// gofi playlist create and gofi playlist add --queue reach the running gofi over its socket, the
-// view lists the new playlist after them at once with the queue's three tracks, its detail lists them with their source, and enter on
-// the second entry plays the playlist from it, with the third up next.
+// TestOwnPlaylistsWhileRunning covers gofi's own playlists made while gofi runs. Mezzanine plays,
+// and the Playlists view is open on gofi's own lists, Favorites and Recently played alone:
+//   - gofi playlist create and gofi playlist add --queue reach the running gofi over its socket.
+//   - the view lists the new playlist after them at once, with the queue's three tracks.
+//   - its detail lists the tracks with their source.
+//   - enter on the second entry plays the playlist from it, with the third up next.
 func TestOwnPlaylistsWhileRunning(t *testing.T) {
 	t.Parallel()
 

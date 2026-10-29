@@ -26,8 +26,8 @@ type seekPoint struct {
 	offset uint64
 }
 
-// The FLAC layout: the fLaC signature, then metadata blocks of a 4-byte header and a body, of
-// which the first is STREAMINFO and the last has the last-block flag, then the frames.
+// The FLAC layout: the fLaC signature, then metadata blocks of a 4-byte header and a body, then
+// the frames. The first metadata block is STREAMINFO, and the last has the last-block flag.
 const (
 	// flacMagic starts a FLAC stream.
 	flacMagic = "fLaC"
@@ -84,8 +84,8 @@ const (
 //   - offset: where to start.
 //
 // Returns:
-//   - *plan: the plan.
-//   - error: [ErrUnspliceable] for a file without a SEEKTABLE, [errBadHeader], or the fetch
+//   - *Plan: the plan.
+//   - error: [ErrUnspliceable] for a file without a SEEKTABLE, errBadHeader, or the fetch
 //     failure.
 func (f *file) flac(ctx context.Context, blocks int64, offset time.Duration) (*Plan, error) {
 	info, points, dataStart, err := f.flacBlocks(ctx, blocks)
@@ -153,7 +153,7 @@ func (f *file) flac(ctx context.Context, blocks int64, offset time.Duration) (*P
 //   - []byte: the STREAMINFO body.
 //   - []seekPoint: the SEEKTABLE's entries, or nil without one.
 //   - int64: the offset of the first frame.
-//   - error: [errBadHeader], or the fetch failure.
+//   - error: errBadHeader, or the fetch failure.
 func (f *file) flacBlocks(ctx context.Context, off int64) ([]byte, []seekPoint, int64, error) {
 	var (
 		info   []byte
@@ -204,7 +204,7 @@ func (f *file) flacBlocks(ctx context.Context, off int64) ([]byte, []seekPoint, 
 //
 // Returns:
 //   - []seekPoint: the entries.
-//   - error: [errBadHeader], or the fetch failure.
+//   - error: errBadHeader, or the fetch failure.
 func (f *file) seekTable(ctx context.Context, off, size int64) ([]seekPoint, error) {
 	table, err := f.at(ctx, off, int(min(size, maxHeader+1)))
 	if err != nil {
@@ -230,7 +230,7 @@ func (f *file) seekTable(ctx context.Context, off, size int64) ([]seekPoint, err
 //
 // Returns:
 //   - [io.Reader]: the range from its first byte.
-//   - error: [errBadHeader] when the range does not start with a frame, or the read failure.
+//   - error: errBadHeader when the range does not start with a frame, or the read failure.
 func flacFrame(r io.Reader) (io.Reader, error) {
 	buffered := bufio.NewReader(r)
 

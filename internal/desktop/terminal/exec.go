@@ -24,8 +24,8 @@ type execSplitter struct {
 var ErrBadExec = errors.New("desktop entry Exec does not parse")
 
 // splitExec splits an Exec value, its string escapes already expanded, into its arguments, as
-// the Desktop Entry Specification quotes them: a double-quoted argument takes \", \`, \$ and \\
-// as the character after the backslash, and the field codes, which gofi fills with nothing, are
+// the Desktop Entry Specification quotes them. A double-quoted argument takes \", \`, \$ and \\
+// as the character after the backslash. The field codes, which gofi fills with nothing, are
 // left out. An argument that was only a field code goes, and %% stands for %.
 //
 // Parameters:

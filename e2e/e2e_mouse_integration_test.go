@@ -33,9 +33,12 @@ const (
 	statusPoll = 100 * time.Millisecond
 )
 
-// TestMouse covers the mouse through the terminal on the full layout: a click on an album row
-// selects it, a double-click opens it, a double-click on a track plays the album from it, a
-// click on play/pause pauses it, and a click on the sidebar's Queue opens the Queue view.
+// TestMouse covers the mouse through the terminal on the full layout:
+//   - a click on an album row selects it.
+//   - a double-click opens it.
+//   - a double-click on a track plays the album from it.
+//   - a click on play/pause pauses it.
+//   - a click on the sidebar's Queue opens the Queue view.
 func TestMouse(t *testing.T) {
 	t.Parallel()
 
@@ -103,10 +106,10 @@ func TestMouseWheelAndSeek(t *testing.T) {
 	}, screenTimeout)
 }
 
-// TestMouseModeIcons covers the player's shuffle and repeat icons through the terminal: a click
-// on either cell of an icon turns shuffle on and steps repeat to all and then to one, which the
-// icon shows as ↻1, and gofi status reports each mode. The terminal draws no pictures, so the
-// icons show their glyphs.
+// TestMouseModeIcons covers the player's shuffle and repeat icons through the terminal. A click
+// on either cell of an icon works. Clicks turn shuffle on and step repeat to all and then to one,
+// which the icon shows as ↻1. gofi status reports each mode. The terminal draws no pictures, so
+// the icons show their glyphs.
 func TestMouseModeIcons(t *testing.T) {
 	t.Parallel()
 

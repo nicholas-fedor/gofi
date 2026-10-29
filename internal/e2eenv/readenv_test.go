@@ -12,7 +12,7 @@ import (
 )
 
 // TestReadEnvironment reads every address from its variable, and none when the variables are
-// empty, with loopback media and the null output always on.
+// empty. Loopback media and the null output are always on.
 func TestReadEnvironment(t *testing.T) {
 	for _, name := range variables() {
 		t.Setenv(name, "")

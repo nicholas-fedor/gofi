@@ -36,13 +36,13 @@ func themeBackground(t *testing.T, name string) color.Color {
 	return chosen.Color(theme.Background)
 }
 
-// TestConfigWhileRunning covers gofi config from a second process while gofi runs, which holds
-// the instance lock: the commands reach the running gofi over its socket, which writes each
-// change through its own settings. A ReplayGain mode set this way reads back from the running
-// gofi, a theme set this way repaints the whole TUI at once, from the gofi background to the
-// Nord one, and search.local set this way takes the music folders out of search and puts them
-// back at once: the Local card says so, and the search asks no source, then the music folders
-// again.
+// TestConfigWhileRunning covers gofi config from a second process while gofi runs and holds the
+// instance lock. The commands reach the running gofi over its socket, which writes each change
+// through its own settings. Set this way:
+//   - a ReplayGain mode reads back from the running gofi.
+//   - a theme repaints the whole TUI at once, from the gofi background to the Nord one.
+//   - search.local takes the music folders out of search and puts them back at once. The Local
+//     card says so. The search asks no source, then the music folders again.
 func TestConfigWhileRunning(t *testing.T) {
 	t.Parallel()
 

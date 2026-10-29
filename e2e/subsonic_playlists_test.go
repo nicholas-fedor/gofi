@@ -18,8 +18,9 @@ import (
 )
 
 // TestSubsonicPlaylists covers the fake's playlist calls through gofi's own Subsonic client:
-// getPlaylists lists its one playlist, owned by its user, with its song count and length, and
-// getPlaylist returns its songs, the oldest album's first, or not found for any other playlist.
+//   - getPlaylists lists its one playlist, owned by its user, with its song count and length.
+//   - getPlaylist returns its songs, the oldest album's first.
+//   - getPlaylist returns not found for any other playlist.
 func TestSubsonicPlaylists(t *testing.T) {
 	t.Parallel()
 

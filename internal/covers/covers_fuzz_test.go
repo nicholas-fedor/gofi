@@ -10,12 +10,16 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
-// FuzzDecodeImage feeds corrupt bytes to the decode path a fetched cover takes, and checks that
-// nothing panics: every input either fails with [ErrBadImage] or decodes to an image within
-// the decoding limits, which then shrinks to at most [source.ArtSize] pixels a side.
+// FuzzDecodeImage feeds corrupt bytes to the decode path a fetched cover takes and checks that
+// nothing panics. Every input either fails with [ErrBadImage] or decodes to an image within the
+// decoding limits. That image then shrinks to at most [source.ArtSize] pixels a side.
 //
-// The seed corpus holds the PNG, JPEG and WebP fixtures, each cut short and with its body
-// flipped, a GIF, the bare signature of each format, and a PNG header that claims a huge size.
+// The seed corpus holds:
+//   - the PNG, JPEG and WebP fixtures, each cut short and with its body flipped.
+//   - a GIF.
+//   - the bare signature of each format.
+//   - a PNG header that claims a huge size.
+//
 // The fuzzer saves a failing input to testdata/fuzz/FuzzDecodeImage, where it stays as a
 // regression seed.
 func FuzzDecodeImage(f *testing.F) {

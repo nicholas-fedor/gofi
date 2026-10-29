@@ -15,9 +15,9 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestStart covers the log of a run: what gofi and the standard logger write lands in the file,
-// stop puts the standard logger back, and a level that does not parse opens nothing. It changes
-// the standard logger, which is global, so it does not run in parallel.
+// TestStart covers the log of a run. What gofi and the standard logger write lands in the file.
+// Stop puts the standard logger back. A level that does not parse opens nothing. It changes the
+// global standard logger, so it does not run in parallel.
 func TestStart(t *testing.T) {
 	out, flags := log.Writer(), log.Flags()
 	path := filepath.Join(t.TempDir(), "gofi.log")

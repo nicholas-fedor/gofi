@@ -26,9 +26,9 @@ type Options struct {
 	Setup func(ctx context.Context, sb *Sandbox) error
 	// Binary is the gofi binary from [Build].
 	Binary string
-	// Passphrase answers the secrets passphrase prompt gofi shows at start when a music server
-	// was added, or a scrobbling service linked, with the file backend. Empty means gofi asks
-	// nothing.
+	// Passphrase answers the secrets passphrase prompt gofi shows at start. gofi shows it when a
+	// music server was added or a scrobbling service linked with the file backend. Empty means
+	// gofi asks nothing.
 	Passphrase string
 	// Args are the arguments after gofi.
 	Args []string
@@ -120,10 +120,10 @@ var (
 	ErrExited = errors.New("gofi exited")
 )
 
-// Launch creates a sandbox, runs opts.Setup in it, and starts gofi in a terminal of the given
-// size. It returns once gofi shows its TUI in the alternate screen, where key presses reach it
-// as keys rather than signals, or once gofi exits first. gofi runs until [Term.Close],
-// whatever happens to ctx.
+// Launch creates a sandbox and runs opts.Setup in it. Then it starts gofi in a terminal of the
+// given size. It returns once gofi shows its TUI in the alternate screen or once gofi exits
+// first. In the alternate screen, key presses reach gofi as keys rather than signals. gofi runs
+// until [Term.Close], whatever happens to ctx.
 //
 // Parameters:
 //   - ctx: bounds the setup, the passphrase prompt and the wait for the TUI.
@@ -166,7 +166,7 @@ func Launch(ctx context.Context, opts *Options) (*Term, error) {
 }
 
 // LaunchIn runs gofi in a new pseudo-terminal in a sandbox the caller owns, such as one where
-// gofi serve runs, and waits until the TUI shows. Close leaves the sandbox as it is.
+// gofi serve runs. It waits until the TUI shows. Close leaves the sandbox as it is.
 //
 // Parameters:
 //   - ctx: bounds the start, and is the parent of gofi's context.
@@ -194,14 +194,14 @@ func LaunchIn(ctx context.Context, sb *Sandbox, opts *Options) (*Term, error) {
 	return term, nil
 }
 
-// Close quits gofi with ctrl+c, which quits from every view, and removes the sandbox unless
+// Close quits gofi with ctrl+c, which quits from every view. Then it removes the sandbox unless
 // [Options.Keep] is set. It stops gofi with SIGTERM and then SIGKILL when ctrl+c does not
 // work. Before the sandbox goes, Close looks in every file of it for the credentials of the
 // fakes and for the secrets file's passphrase. Close is safe to call more than once.
 //
 // Returns:
-//   - error: [ErrNoQuit], the exit error, or [ErrPanic], with the end of the output, or
-//     [ErrLeak].
+//   - error: [ErrNoQuit], the exit error or [ErrPanic], each with the end of the output. A leak
+//     gives [ErrLeak].
 func (t *Term) Close() error {
 	t.closeOnce.Do(func() { t.closeErr = t.shutdown() })
 
@@ -241,7 +241,7 @@ func (t *Term) WaitExit(ctx context.Context) error {
 // quit sends ctrl+c unless gofi has exited, and waits for it to exit.
 //
 // Returns:
-//   - bool: whether gofi exited within quitTimeout.
+//   - bool: whether gofi exited within 10 seconds.
 func (t *Term) quit() bool {
 	select {
 	case <-t.exited:
@@ -263,7 +263,7 @@ func (t *Term) quit() bool {
 // ready waits until gofi shows its TUI in the alternate screen, or exits first.
 //
 // Parameters:
-//   - ctx: bounds the wait, within readyTimeout.
+//   - ctx: bounds the wait, within 30 seconds.
 //
 // Returns:
 //   - error: ctx's error when the TUI never shows.
@@ -301,7 +301,8 @@ func (t *Term) ready(ctx context.Context) error {
 //   - clean: whether gofi quit on ctrl+c.
 //
 // Returns:
-//   - error: [ErrNoQuit], the exit error or [ErrPanic], with the end of the output, or nil.
+//   - error: [ErrNoQuit], the exit error or [ErrPanic], each with the end of the output. A
+//     clean quit gives nil.
 func (t *Term) result(clean bool) error {
 	output := t.Output()
 

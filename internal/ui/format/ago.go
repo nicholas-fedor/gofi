@@ -38,11 +38,18 @@ const (
 	weekdayLayout = "Mon"
 )
 
-// AddedAgo describes how long ago something was added, as the Albums table's added time column
-// shows it, in whole units: just now under an hour, then hours (2 h ago), yesterday from a day,
-// days (3 d ago) from two, weeks (1 wk ago) from seven, months (1 mo ago) from a twelfth of a
-// year, and years (1 yr ago) from a year. A time past now reads just now. Each unit is a fixed
-// length of time, so the text never depends on the time zone.
+// AddedAgo describes how long ago something was added in whole units, as the Albums table's
+// added time column shows it:
+//   - just now under an hour.
+//   - then hours (2 h ago).
+//   - yesterday from a day.
+//   - days (3 d ago) from two.
+//   - weeks (1 wk ago) from seven.
+//   - months (1 mo ago) from a twelfth of a year.
+//   - years (1 yr ago) from a year.
+//
+// A time past now reads just now. Each unit is a fixed length of time, so the text never
+// depends on the time zone.
 //
 // Parameters:
 //   - added: when it was added, or the zero time when unknown.
@@ -76,11 +83,18 @@ func AddedAgo(added, now time.Time) string {
 	}
 }
 
-// PlayedAgo says when a play started, as the Recently played detail's Played column shows it,
-// the first that fits: now under a minute ago, the minutes under an hour ago, the hours earlier
-// the same day, yesterday, the weekday within the last week, the day and month this year, and the
-// day, month and year before. The days count by the dates in now's time zone, so a play late
-// yesterday is a day before one early today.
+// PlayedAgo says when a play started, as the Recently played detail's Played column shows it.
+// It reads the first of these that fits:
+//   - now under a minute ago.
+//   - the minutes under an hour ago.
+//   - the hours earlier the same day.
+//   - yesterday.
+//   - the weekday within the last week.
+//   - the day and month this year.
+//   - the day, month and year before.
+//
+// The days count by the dates in now's time zone, so a play late yesterday is a day before one
+// early today.
 //
 // Parameters:
 //   - started: when the play started.

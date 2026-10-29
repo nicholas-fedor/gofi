@@ -21,8 +21,8 @@ const (
 )
 
 // search answers search3 with the artists, albums and songs whose name holds the query's text,
-// in any case, each paged by its count and offset, as artistCount and artistOffset page the
-// artists. An empty text, and the match-all text of two double quotes, match everything, as
+// in any case. Each list is paged by its count and offset, as artistCount and artistOffset page
+// the artists. An empty text and the match-all text of two double quotes match everything, as
 // Navidrome answers them.
 //
 // Parameters:
@@ -70,7 +70,7 @@ func (s *Subsonic) search(resp http.ResponseWriter, query url.Values) {
 
 // searchPage returns the page of a search3 result list its count and offset ask for: kind
 // followed by Count and Offset, as songCount and songOffset page the songs. A missing count
-// means searchPageSize, as Navidrome reads it.
+// means 20, as Navidrome reads it.
 //
 // Parameters:
 //   - found: every match.

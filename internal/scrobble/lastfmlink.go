@@ -17,9 +17,9 @@ import (
 )
 
 // LastfmLink is a Last.fm sign-in that waits for the user to allow gofi, as the TUI's Link
-// Last.fm dialog runs it: the user's API account and the request token Last.fm handed out. The
-// API account stays inside the link until it is stored or the link is forgotten. It is safe
-// for concurrent use.
+// Last.fm dialog runs it. It holds the user's API account and the request token Last.fm handed
+// out. The API account stays inside the link until it is stored or the link is forgotten. It is
+// safe for concurrent use.
 type LastfmLink struct {
 	// client calls Last.fm with the API account, or is nil once the link is forgotten.
 	client *lastfm.Client
@@ -37,7 +37,7 @@ type LastfmLink struct {
 var ErrLinkForgotten = errors.New("the Last.fm sign-in was dropped")
 
 // StartLastfm starts a Last.fm sign-in with the user's own API account, as gofi scrobble lastfm
-// login does: Last.fm hands out a request token for the user to allow at [LastfmLink.Page].
+// login does. Last.fm hands out a request token for the user to allow at [LastfmLink.Page].
 //
 // Parameters:
 //   - ctx: bounds the call.
@@ -112,8 +112,8 @@ func (l *LastfmLink) Page() secrets.Secret {
 	return l.client.AuthorizeURL(l.token)
 }
 
-// Wait asks Last.fm whether the user allowed gofi, at once and then every poll, until Last.fm
-// hands out the session or ctx ends.
+// Wait asks Last.fm whether the user allowed gofi at once, and then once every poll. It asks
+// until Last.fm hands out the session or ctx ends.
 //
 // Parameters:
 //   - ctx: bounds the wait.

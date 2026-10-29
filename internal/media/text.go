@@ -10,9 +10,9 @@ import (
 )
 
 // CleanText makes text a station or a station directory sends safe to show and store. A value
-// that is not UTF-8 is read as Latin-1, which many stations send. Control characters, such as the
-// escapes that would drive a terminal, and byte order marks become spaces. Runs of spaces join,
-// and the text is cut to at most limit bytes, between runes.
+// that is not UTF-8 is read as Latin-1, which many stations send. Control characters and byte
+// order marks become spaces. The control characters include the escapes that would drive a
+// terminal. Runs of spaces join. The text is cut between runes to at most limit bytes.
 //
 // Parameters:
 //   - value: the text, as the station or the directory sent it, such as a header value.
@@ -50,10 +50,10 @@ func CleanText(value string, limit int) string {
 	return strings.TrimSpace(value)
 }
 
-// Printable returns text safe to hand a terminal or a desktop: each control character, C0 and
-// C1 and DEL alike, other than those in keep, becomes a space, so text from a tag, a station or
+// Printable returns text safe to hand a terminal or a desktop. Each control character other than
+// those in keep becomes a space, C0 and C1 and DEL alike. This way text from a tag, a station or
 // a server cannot send an escape sequence. Bidirectional controls, which reorder how a line
-// reads, are dropped, and each byte that is not UTF-8 becomes U+FFFD.
+// reads, are dropped. Each byte that is not UTF-8 becomes U+FFFD.
 //
 // Parameters:
 //   - text: the text.

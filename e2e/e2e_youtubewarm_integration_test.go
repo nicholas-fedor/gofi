@@ -22,10 +22,10 @@ import (
 // has rested 400 ms.
 const warmTimeout = 10 * time.Second
 
-// TestYouTubeWarm covers a YouTube playlist's videos warming before they play: opening Watch
-// later resolves its first video, moving the cursor to its last video resolves that one once
-// the cursor rests on it, and enter then plays it with no new resolve, since its format is in
-// memory.
+// TestYouTubeWarm covers a YouTube playlist's videos warming before they play:
+//   - opening Watch later resolves its first video.
+//   - moving the cursor to its last video resolves that one once the cursor rests on it.
+//   - enter then plays it with no new resolve, since its format is in memory.
 func TestYouTubeWarm(t *testing.T) {
 	t.Parallel()
 

@@ -91,9 +91,10 @@ func ids(entries []Entry) []string {
 	return out
 }
 
-// TestDefaultFallback covers a system no list speaks for: the current desktop's own terminal
-// first, then the others by name, a terminal for other desktops alone or without its program
-// left out, and none at all.
+// TestDefaultFallback covers a system no list speaks for:
+//   - the current desktop's own terminal first, then the others by name.
+//   - a terminal for other desktops alone, or without its program, left out.
+//   - none at all.
 func TestDefaultFallback(t *testing.T) {
 	t.Parallel()
 
@@ -118,9 +119,13 @@ func TestDefaultFallback(t *testing.T) {
 	assert.Equal(t, []string{"alacritty.desktop", "gnome.desktop", "org.kde.konsole.desktop"}, ids(w.finder().Terminals()))
 }
 
-// TestDefaultLists covers the preference lists: a desktop's list before the general one, the
-// user's before the system's, a distribution's list in its data folder, an entry not installed
-// skipped, - and + in the fallback, and the execution argument directive.
+// TestDefaultLists covers the preference lists:
+//   - a desktop's list before the general one.
+//   - the user's before the system's.
+//   - a distribution's list in its data folder.
+//   - an entry not installed skipped.
+//   - the - and + lines in the fallback.
+//   - the execution argument directive.
 func TestDefaultLists(t *testing.T) {
 	t.Parallel()
 
@@ -175,8 +180,10 @@ func TestEntries(t *testing.T) {
 	require.ErrorIs(t, err, ErrNotFound)
 }
 
-// TestCommand covers the command lines of terminals: the app ID and title in one argument or
-// two, an execution argument named, known, defaulted or empty, and a program not installed.
+// TestCommand covers the command lines of terminals:
+//   - the app ID and title in one argument or two.
+//   - an execution argument named, known, defaulted or empty.
+//   - a program not installed.
 func TestCommand(t *testing.T) {
 	t.Parallel()
 

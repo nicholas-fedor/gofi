@@ -23,7 +23,7 @@ const (
 
 // CheckYouTube reports what YouTube needs of the system: yt-dlp and its version, the yt-dlp-ejs
 // scripts it loads, and the JavaScript runtime it solves YouTube's challenges with. Each is a
-// warning when missing, never a failure, since gofi runs without YouTube.
+// warning when missing and never a failure, since gofi runs without YouTube.
 //
 // Parameters:
 //   - tools: what [ytdlp.Probe] found.

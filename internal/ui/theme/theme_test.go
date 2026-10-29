@@ -131,8 +131,8 @@ func TestRGB(t *testing.T) {
 	}
 }
 
-// TestAppearance covers Appearance names, ParseAppearance reading each of them back and
-// rejecting an unknown name.
+// TestAppearance covers Appearance names and ParseAppearance reading each of them back.
+// ParseAppearance rejects an unknown name.
 func TestAppearance(t *testing.T) {
 	t.Parallel()
 
@@ -152,9 +152,10 @@ func TestAppearance(t *testing.T) {
 }
 
 // TestSwatches covers the colors the theme picker shows a theme by: a theme's background,
-// surface, accent, second accent and text colors, and for the Terminal theme, whose background
-// is the terminal's default, black, red, green, blue and white from the terminal's palette, as
-// the Settings › Appearance board shows them. A parsed copy of the Terminal theme shows the same.
+// surface, accent, second accent and text colors. The Terminal theme's background is the
+// terminal's default, so it shows black, red, green, blue and white from the terminal's palette
+// instead. The Settings › Appearance board shows them that way. A parsed copy of the Terminal
+// theme shows the same.
 func TestSwatches(t *testing.T) {
 	t.Parallel()
 

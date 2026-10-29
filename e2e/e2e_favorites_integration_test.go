@@ -16,9 +16,9 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e"
 )
 
-// TestFavoriteKey covers * on the track that plays: in the Now playing view, * marks it as a
-// favorite, which the toast says and the player marks after its title, and gofi favorite list
-// holds it.
+// TestFavoriteKey covers * on the track that plays. In the Now playing view, * marks it as a
+// favorite. The toast says so, and the player marks it after its title. gofi favorite list holds
+// it.
 func TestFavoriteKey(t *testing.T) {
 	t.Parallel()
 
@@ -37,9 +37,9 @@ func TestFavoriteKey(t *testing.T) {
 	assert.Contains(t, out, "Angel")
 }
 
-// TestRecentlyPlayed covers a track heard for 30 seconds, which counts as a play: Recently
-// played, the second of gofi's own lists, lists it at its top, from the local files, with when it
-// started.
+// TestRecentlyPlayed covers a track heard for 30 seconds, which counts as a play. Recently
+// played, the second of gofi's own lists, lists it at its top. It shows the track from the local
+// files, with when it started.
 func TestRecentlyPlayed(t *testing.T) {
 	t.Parallel()
 
@@ -67,9 +67,11 @@ func TestRecentlyPlayed(t *testing.T) {
 	}, screenTimeout)
 }
 
-// TestAddToNewPlaylist covers P on a track of an album's detail: the Add to playlist menu opens on
-// the row that creates a playlist, enter there opens the New playlist dialog, and Create makes the
-// playlist and adds the track to it, which the toast says and gofi playlist show lists.
+// TestAddToNewPlaylist covers P on a track of an album's detail:
+//   - the Add to playlist menu opens on the row that creates a playlist.
+//   - enter there opens the New playlist dialog.
+//   - Create makes the playlist and adds the track to it. The toast says so, and gofi playlist
+//     show lists the track.
 func TestAddToNewPlaylist(t *testing.T) {
 	t.Parallel()
 
@@ -93,9 +95,12 @@ func TestAddToNewPlaylist(t *testing.T) {
 	assert.Contains(t, out, "Angel")
 }
 
-// TestRenameDeletePlaylist covers editing gofi's own playlists in the Playlists view: n creates
-// one through the New playlist dialog, e renames it through the Rename playlist dialog, and x
-// deletes it once y confirms, each of which gofi playlist list follows.
+// TestRenameDeletePlaylist covers editing gofi's own playlists in the Playlists view:
+//   - n creates one through the New playlist dialog.
+//   - e renames it through the Rename playlist dialog.
+//   - x deletes it once y confirms.
+//
+// gofi playlist list follows each of these.
 func TestRenameDeletePlaylist(t *testing.T) {
 	t.Parallel()
 

@@ -22,7 +22,7 @@ const addressVar = "DBUS_SESSION_BUS_ADDRESS"
 //
 // Parameters:
 //   - ctx: bounds the handshake. The connection outlives it, so the caller can release its names
-//     after ctx ends, and closes the connection when done.
+//     after ctx ends. The caller closes the connection when done.
 //
 // Returns:
 //   - *dbus.Conn: the connection, ready for calls.

@@ -19,8 +19,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/subsonic"
 )
 
-// sortFixture returns albums, newest first, whose names, artists, years and play counts each
-// give a different order. Two were never played, and names and artists differ in case.
+// sortFixture returns albums newest first. Their names, artists, years and play counts each give
+// a different order. Two were never played, and names and artists differ in case.
 //
 // Returns:
 //   - []Album: the albums.
@@ -53,9 +53,13 @@ func titles(albums []subsonic.Album) []string {
 }
 
 // TestSubsonicAlbumList covers the fake's getAlbumList2 lists through gofi's own Subsonic
-// client, for every album order: the newest in the order the fake holds them, names and
-// artists ignoring case, years oldest first, and play counts most first leaving out the albums
-// never played, with each list's total and play counts. A random list holds every album once.
+// client, for every album order:
+//   - the newest, in the order the fake holds them.
+//   - names and artists, ignoring case.
+//   - years, oldest first.
+//   - play counts, most first, leaving out the albums never played.
+//
+// Each list comes with its total and play counts. A random list holds every album once.
 func TestSubsonicAlbumList(t *testing.T) {
 	t.Parallel()
 

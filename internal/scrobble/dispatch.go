@@ -11,8 +11,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/settings"
 )
 
-// dispatcher does the scrobbler's I/O: it reports plays that start and stop, queues the plays
-// that count, and sends the queue.
+// dispatcher does the scrobbler's I/O. It reports the plays that start and stop. It queues the
+// plays that count and sends the queue.
 type dispatcher struct {
 	// deps reaches the database, the settings and the network.
 	deps *Deps
@@ -64,8 +64,8 @@ func (d *dispatcher) enabled(ctx context.Context, service string) bool {
 	return on
 }
 
-// enqueue queues a play that counts for each service that takes it and is on, ListenBrainz
-// and Last.fm only when linked, and follows it as it waits there.
+// enqueue queues a play that counts for each service that takes it and is on. ListenBrainz and
+// Last.fm take it only when linked. It then follows the play as it waits there.
 //
 // Parameters:
 //   - ctx: bounds the reads and writes.
@@ -98,9 +98,9 @@ func (d *dispatcher) enqueue(ctx context.Context, ev *event) {
 	}
 }
 
-// failed logs a service's failure: at Info the first time since it last worked, and at Debug
-// after, so a service that stays down is logged once. A service that is not linked fails
-// quietly.
+// failed logs a service's failure. The first failure since the service last worked is logged at
+// Info, and the ones after at Debug, so a service that stays down is logged once. A service that
+// is not linked fails quietly.
 //
 // Parameters:
 //   - service: the service.
@@ -121,8 +121,8 @@ func (d *dispatcher) failed(service string, err error) {
 	d.deps.Log.Info().Err(err).Str(logService, service).Msg("scrobbling failed, plays wait and go later")
 }
 
-// finish queues the plays that counted and wait in box, once ctx has ended, within a short
-// time of their own. The rest of the events are dropped, because nothing reports them now.
+// finish queues the plays that counted and wait in box, once ctx has ended. It has 5 seconds of
+// its own for that. The rest of the events are dropped, because nothing reports them now.
 //
 // Parameters:
 //   - ctx: the dispatcher's context, which has ended.
@@ -140,8 +140,8 @@ func (d *dispatcher) finish(ctx context.Context, box *mailbox) {
 	}
 }
 
-// handle queues the plays that count among events and follows the plays that start, in order,
-// and publishes how they stand. It then reports the starts and stops in order, and sends the
+// handle queues the plays that count among events and follows the plays that start, in order.
+// It publishes how they stand. It then reports the starts and stops in order and sends the
 // queue.
 //
 // Parameters:
@@ -200,9 +200,9 @@ func (d *dispatcher) report(ctx context.Context, ev *event, call func(sender, co
 	}
 }
 
-// run publishes how the services stand and sends the plays waiting from before, then handles
-// the events box receives and sends the queue whenever a play is due, until the watch ends or
-// ctx is canceled.
+// run publishes how the services stand and sends the plays waiting from before. Then it handles
+// the events box receives and sends the queue whenever a play is due. It runs until the watch
+// ends or ctx is canceled.
 //
 // Parameters:
 //   - ctx: cancellation for the dispatcher.
@@ -242,9 +242,10 @@ func (d *dispatcher) run(ctx context.Context, box *mailbox) {
 }
 
 // timer returns a channel that receives when the next queued play is due, or nil when none is
-// queued. The timer is armed right after a flush, so a play still due then cannot go yet: its
-// service is off, or the queue could not be written. The wait is never shorter than the first
-// retry's, so such plays are looked at again a minute later rather than at once, over and over.
+// queued. The timer is armed right after a flush. A play still due then cannot go yet, because
+// its service is off or the queue could not be written. The wait is never shorter than a minute,
+// the first retry's wait. So such plays are looked at again a minute later rather than at once,
+// over and over.
 //
 // Parameters:
 //   - ctx: bounds the query.
@@ -263,9 +264,10 @@ func (d *dispatcher) timer(ctx context.Context) (<-chan time.Time, func()) {
 	return timer.C, func() { timer.Stop() }
 }
 
-// targets returns the services that take a track's plays: ListenBrainz for any track with an
-// artist and a title, Last.fm for those that are no radio stream, and the track's own music
-// server.
+// targets returns the services that take a track's plays:
+//   - ListenBrainz, for any track with an artist and a title.
+//   - Last.fm, for those of them that are no radio stream.
+//   - the track's own music server.
 //
 // Parameters:
 //   - track: the track.

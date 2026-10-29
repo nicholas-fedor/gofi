@@ -60,7 +60,7 @@ const (
 // id3Size returns the size of the ID3v2 tag that head starts with.
 //
 // Parameters:
-//   - head: at least the first [id3HeaderSize] bytes of a segment.
+//   - head: at least the first 10 bytes of a segment.
 //
 // Returns:
 //   - int: the size of the whole tag, header and footer included, or 0 when head does not start

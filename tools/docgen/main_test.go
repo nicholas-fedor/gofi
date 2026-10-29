@@ -20,7 +20,7 @@ import (
 func TestRun(t *testing.T) {
 	t.Parallel()
 
-	// tests lists arguments, built from a fresh directory, with the exit code and a fragment of
+	// tests lists arguments built from a fresh directory, with the exit code and a fragment of
 	// what the run reports.
 	tests := []struct {
 		args       func(dir string) []string
@@ -98,9 +98,9 @@ func TestDocument(t *testing.T) {
 	assert.NotContains(t, string(index), "/elsewhere/data")
 }
 
-// TestReferenceIsCurrent fails when the CLI reference in the docs site is stale: the pages
+// TestReferenceIsCurrent fails when the CLI reference in the docs site is stale. The pages
 // gofi's command tree generates now must match the committed pages under
-// docs/content/cli-reference file for file, with no page missing and none left over. Run task
+// docs/content/cli-reference file for file. No page may be missing and none left over. Run task
 // docs to bring the pages up to date. The bootstrap flags' environment variables are set to
 // prove they never reach the pages, so the test does not run in parallel.
 func TestReferenceIsCurrent(t *testing.T) {

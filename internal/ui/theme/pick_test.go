@@ -89,9 +89,9 @@ func TestResolverResolve(t *testing.T) {
 	assert.False(t, ok, "no themes resolve nothing")
 }
 
-// TestResolverPickFor covers a variant of a family picked by the family, under the chosen
-// appearance when the family paints with the variant under it and under the variant's own
-// appearance otherwise, and any other theme picked by its ID.
+// TestResolverPickFor covers a variant of a family picked by the family. It is picked under the
+// chosen appearance when the family paints with the variant under it, and under the variant's
+// own appearance otherwise. Any other theme is picked by its ID.
 func TestResolverPickFor(t *testing.T) {
 	t.Parallel()
 
@@ -129,8 +129,8 @@ func TestResolverPickFor(t *testing.T) {
 	}
 }
 
-// TestResolverPickForRoundTrips covers every built-in theme, picked under each appearance on a
-// dark and a light terminal, painting with that same theme.
+// TestResolverPickForRoundTrips covers every built-in theme picked under each appearance on a
+// dark and a light terminal. Each pick paints with that same theme.
 func TestResolverPickForRoundTrips(t *testing.T) {
 	t.Parallel()
 

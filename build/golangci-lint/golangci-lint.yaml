@@ -204,12 +204,12 @@ linters:
             - pkg: github.com/nicholas-fedor/gofi/internal/audio/ffmpeg
               desc: a source hands out encoded streams, and playback/open decodes them
         # The root package of each source driver, whose own subpackages may import it.
-        # The frontends reach the sources through the contract (internal/source and accounts), and
-        # each kind's own facts, such as its method and field names, links and failures, through its
-        # leaf under internal/source/kinds, never a driver. Each exception names what it waits for:
-        # cmd/local, cmd/doctor and cmd/debug run a driver's own operation (the scan and search of the
-        # local files, the yt-dlp probe, the debug player). cmd/control's play tells a YouTube link
-        # from a path until the registry's linker recognises links.
+        # The frontends reach the sources through the contract (internal/source and accounts). They
+        # reach each kind's own facts, such as its method and field names, links and failures,
+        # through its leaf under internal/source/kinds, never through a driver. Each exception names
+        # what it waits for: cmd/local, cmd/doctor and cmd/debug run a driver's own operation (the
+        # scan and search of the local files, the yt-dlp probe, the debug player). cmd/control's
+        # play tells a YouTube link from a path until the registry's linker recognises links.
         frontends-above-drivers:
           list-mode: lax
           files:
@@ -238,7 +238,7 @@ linters:
               desc: the frontends reach a source through internal/source and accounts, not its driver
             - pkg: github.com/nicholas-fedor/gofi/internal/source/local
               desc: the frontends reach a source through internal/source and accounts, not its driver
-        # A kind's leaf is what its driver and the frontends share, so it imports no driver, and
+        # A kind's leaf is what its driver and the frontends share. So it imports no driver, and
         # the frontends that import it stay apart from the drivers.
         kinds-below-drivers:
           list-mode: lax
@@ -346,7 +346,7 @@ linters:
               desc: the libraries sit above the source drivers and reach sources through internal/source
             - pkg: github.com/nicholas-fedor/gofi/internal/source/local
               desc: the libraries sit above the source drivers and reach sources through internal/source
-        # A library's rpc*.go files serve its methods on the socket and call them through it, so
+        # A library's rpc*.go files serve its methods on the socket and call them through it. So
         # they alone import ipc.
         libraries-below-the-frontends:
           list-mode: lax
@@ -1995,7 +1995,7 @@ linters:
       #
       # This cannot be true here. encoding/json/v2 declares `package json`, so
       # an unaliased import of it has to be referenced as `v2`, which does not
-      # exist. gofmt already inserts an alias for that mismatch; turning this on
+      # exist. gofmt already inserts an alias for that mismatch. Turning this on
       # makes the fixer strip it and rename the reference, which does not compile.
       no-unaliased: false
       # Do not allow non-required aliases.
@@ -2034,7 +2034,7 @@ linters:
         - pkg: encoding/json/v2
           alias: json
         # A command's package shares its name with the package of its flags, and often
-        # with the domain package it works on, so a flags package that needs an alias
+        # with the domain package it works on. So a flags package that needs an alias
         # takes its command's name and flags.
         - pkg: github.com/nicholas-fedor/gofi/internal/ui/cli/flags/(\w+)
           alias: ${1}flags
@@ -2043,7 +2043,7 @@ linters:
         - pkg: github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/(\w+)
           alias: ${1}dialog
         # A view's package can share its name with the domain package it shows, such as the
-        # Sources view and the sources, so a view package that needs an alias takes its name and
+        # Sources view and the sources. So a view package that needs an alias takes its name and
         # view.
         - pkg: github.com/nicholas-fedor/gofi/internal/ui/tui/view/(\w+)
           alias: ${1}view
@@ -2052,7 +2052,7 @@ linters:
         - pkg: github.com/nicholas-fedor/gofi/internal/source/kinds/(\w+)
           alias: ${1}kind
         # A command's package can share its name with the domain package it works on, such as
-        # gofi source and the sources, so a command package that needs an alias takes its name
+        # gofi source and the sources. So a command package that needs an alias takes its name
         # and cmd.
         - pkg: github.com/nicholas-fedor/gofi/internal/ui/cli/cmd/(\w+)
           alias: ${1}cmd
@@ -4187,8 +4187,8 @@ linters:
         - ipc.Fail(
         # secrets.Holder hands back the secrets store's own errors, which say what failed.
         - secrets.Holder).Open(
-        # accounts.Manager hands back the accounts and secrets errors, which say what failed, and the
-        # errors of the kind's own calls it makes.
+        # accounts.Manager hands back the accounts and secrets errors, which say what failed. It
+        # also hands back the errors of the kind's own calls it makes.
         - accounts.Manager).
         # source.UnknownTrack marks a server's own report failure, which already says what failed.
         - source.UnknownTrack(
