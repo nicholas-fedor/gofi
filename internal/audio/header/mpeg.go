@@ -21,6 +21,17 @@ type MPEGFrame struct {
 	InfoAt int
 }
 
+// Xing is what a Xing or Info header in an MP3 stream's first frame says about the stream.
+type Xing struct {
+	// TOC is the table of contents: for each percent of the stream's length, the share of the
+	// stream in 256ths where it starts. It is nil when the header has none.
+	TOC []byte
+	// Frames is how many frames the stream holds, or 0 when the header does not say.
+	Frames uint32
+	// Size is the size of the stream in bytes, or 0 when the header does not say.
+	Size uint32
+}
+
 // Layer III frame layout beyond the sample rate and frame length a header gives.
 const (
 	// mpeg1Samples is how many samples an MPEG-1 layer III frame holds.
@@ -44,6 +55,26 @@ const (
 	sideMPEG2Stereo = 17
 	// sideMPEG2Mono is the side information size of an MPEG-2 frame of one channel.
 	sideMPEG2Mono = 9
+)
+
+// The Xing header an encoder puts in a stream's first frame, or the Info header of the same
+// layout in a constant bitrate stream. Its flags say which fields follow them, in this order:
+// the frame count, the stream size and the table of contents.
+const (
+	// xingMagic starts the Xing header of a variable bitrate stream.
+	xingMagic = "Xing"
+	// infoMagic starts the same header in a constant bitrate stream.
+	infoMagic = "Info"
+	// xingFieldSize is the size of the magic, the flags and each count.
+	xingFieldSize = 4
+	// xingHasFrames flags the frame count.
+	xingHasFrames = 0x1
+	// xingHasSize flags the stream size.
+	xingHasSize = 0x2
+	// xingHasTOC flags the table of contents.
+	xingHasTOC = 0x4
+	// xingTOCSize is the number of entries in the table of contents, one per percent.
+	xingTOCSize = 100
 )
 
 // ParseMPEGFrame reads the layer III frame header at the start of head. A header alone proves
@@ -132,6 +163,58 @@ func FindMPEGFrame(window []byte, like *MPEGFrame) (int, MPEGFrame, bool) {
 	tail := max(0, len(window)-frameHeaderSize+1)
 
 	return tail, MPEGFrame{SampleRate: 0, Size: 0, Kbps: 0, Samples: 0, InfoAt: 0}, false
+}
+
+// Xing reads the Xing or Info header that the frame holds when it is a stream's first frame.
+//
+// Parameters:
+//   - data: the frame's bytes onward, from its header.
+//
+// Returns:
+//   - Xing: what the header says, with the fields it does not give at their zero values.
+//   - bool: false when the frame holds no such header, or when data ends before a count the
+//     flags name.
+func (f *MPEGFrame) Xing(data []byte) (Xing, bool) {
+	none := Xing{TOC: nil, Frames: 0, Size: 0}
+
+	if !has(data, f.InfoAt, xingMagic) && !has(data, f.InfoAt, infoMagic) {
+		return none, false
+	}
+
+	fields := data[f.InfoAt+xingFieldSize:]
+	if len(fields) < xingFieldSize {
+		return none, false
+	}
+
+	flags := binary.BigEndian.Uint32(fields)
+
+	fields = fields[xingFieldSize:]
+
+	info := none
+
+	for _, flag := range []uint32{xingHasFrames, xingHasSize} {
+		if flags&flag == 0 {
+			continue
+		}
+
+		if len(fields) < xingFieldSize {
+			return none, false
+		}
+
+		if flag == xingHasFrames {
+			info.Frames = binary.BigEndian.Uint32(fields)
+		} else {
+			info.Size = binary.BigEndian.Uint32(fields)
+		}
+
+		fields = fields[xingFieldSize:]
+	}
+
+	if flags&xingHasTOC != 0 && len(fields) >= xingTOCSize {
+		info.TOC = fields[:xingTOCSize]
+	}
+
+	return info, true
 }
 
 // sameStream reports whether two frames belong to the same stream: the same sample rate and the

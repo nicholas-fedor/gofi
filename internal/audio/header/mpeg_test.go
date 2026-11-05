@@ -119,3 +119,63 @@ func TestFindMPEGFrame(t *testing.T) {
 		})
 	}
 }
+
+// TestMPEGFrameXing covers reading the Xing or Info header of a stream's first frame:
+//   - a Xing header with the frame count, the stream size and the table of contents.
+//   - an Info header with no fields.
+//   - a header whose table of contents is cut off, which reads without it.
+//   - a header cut off before a count its flags name, which does not read.
+//   - a frame without the header.
+func TestMPEGFrameXing(t *testing.T) {
+	t.Parallel()
+
+	head := frameHeader(mpeg1, 9, 0)
+	parsed, ok := ParseMPEGFrame(head)
+	require.True(t, ok)
+
+	toc := make([]byte, xingTOCSize)
+	for i := range toc {
+		toc[i] = byte(i * 2)
+	}
+
+	// withHeader returns a first frame that holds a header of the magic, flags and fields.
+	withHeader := func(magic string, flags byte, fields ...byte) []byte {
+		frame := frames(head, parsed.Size, 1)
+		header := append([]byte(magic), 0, 0, 0, flags)
+		copy(frame[parsed.InfoAt:], append(header, fields...))
+
+		return frame
+	}
+
+	full := withHeader("Xing", xingHasFrames|xingHasSize|xingHasTOC,
+		append([]byte{0, 0, 0x03, 0xe8, 0, 0x01, 0, 0}, toc...)...)
+	counts := full[:parsed.InfoAt+4*xingFieldSize]
+
+	// tests lists each frame and what its header says.
+	tests := []struct {
+		// name names the case.
+		name string
+		// data is the frame's bytes.
+		data []byte
+		// want is what the header says.
+		want Xing
+		// ok is whether the frame holds a header that reads.
+		ok bool
+	}{
+		{name: "xing", data: full, want: Xing{TOC: toc, Frames: 1000, Size: 65536}, ok: true},
+		{name: "info", data: withHeader("Info", 0), want: Xing{TOC: nil, Frames: 0, Size: 0}, ok: true},
+		{name: "toc cut off", data: counts, want: Xing{TOC: nil, Frames: 1000, Size: 65536}, ok: true},
+		{name: "count cut off", data: full[:parsed.InfoAt+3*xingFieldSize-1], want: Xing{}, ok: false},
+		{name: "plain frame", data: frames(head, parsed.Size, 1), want: Xing{}, ok: false},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			got, ok := parsed.Xing(tt.data)
+			assert.Equal(t, tt.ok, ok)
+			assert.Equal(t, tt.want, got)
+		})
+	}
+}

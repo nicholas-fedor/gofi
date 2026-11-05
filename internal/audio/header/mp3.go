@@ -16,20 +16,9 @@ type frame struct {
 	size int
 }
 
-// MPEG audio frame headers. A header is 32 bits: an 11-bit sync word, then the version, layer,
-// protection bit, bitrate index, sample rate index, padding bit, and fields the probe ignores.
-// The headers encoders put in an MP3 stream's first frame to say how long the stream is.
+// The VBRI header Fraunhofer encoders put in an MP3 stream's first frame in place of a Xing
+// header, to say how long the stream is.
 const (
-	// xingMagic starts the Xing header of a variable bitrate stream.
-	xingMagic = "Xing"
-	// infoMagic starts the same header in a constant bitrate stream.
-	infoMagic = "Info"
-	// xingFlagsAt is where the flags follow the magic, which say which fields follow them.
-	xingFlagsAt = 4
-	// xingHasFrames is the flag of the frame count, which comes first after the flags.
-	xingHasFrames = 1
-	// xingCountAt is where the frame count is, when the flags say it is there.
-	xingCountAt = 8
 	// vbriMagic starts a VBRI header, which Fraunhofer encoders write.
 	vbriMagic = "VBRI"
 	// vbriAt is where a VBRI header starts: 32 bytes past the frame header, whatever the
@@ -40,6 +29,8 @@ const (
 	vbriCountAt = 14
 )
 
+// MPEG audio frame headers. A header is 32 bits: an 11-bit sync word, then the version, layer,
+// protection bit, bitrate index, sample rate index, padding bit, and fields the probe ignores.
 const (
 	// mp3Window is how much of the file is searched for the first frame. Encoders put it right
 	// after the ID3v2 tag, but some leave a little junk before it.
@@ -216,13 +207,11 @@ func mp3Samples(data []byte) int64 {
 
 	var frames uint32
 
-	switch at := parsed.InfoAt; {
-	case has(data, at, xingMagic) || has(data, at, infoMagic):
-		if len(data) < at+xingCountAt+4 || binary.BigEndian.Uint32(data[at+xingFlagsAt:])&xingHasFrames == 0 {
-			return 0
-		}
+	xing, isXing := parsed.Xing(data)
 
-		frames = binary.BigEndian.Uint32(data[at+xingCountAt:])
+	switch {
+	case isXing:
+		frames = xing.Frames
 	case has(data, vbriAt, vbriMagic) && len(data) >= vbriAt+vbriCountAt+4:
 		frames = binary.BigEndian.Uint32(data[vbriAt+vbriCountAt:])
 	default:

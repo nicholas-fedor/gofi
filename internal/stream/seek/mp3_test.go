@@ -27,6 +27,13 @@ const (
 	mp3BytesPerSecond = 16000
 	// mp3InfoAt is where a Xing header goes in a mono MPEG-1 frame.
 	mp3InfoAt = 21
+	// mp3TagHeaderSize is the size of an ID3v2 tag's header.
+	mp3TagHeaderSize = 10
+	// mp3XingFlags flags the frame count, the stream size and the table of contents in a Xing
+	// header.
+	mp3XingFlags = 0x7
+	// mp3TOCSize is the number of entries in a Xing table of contents, one per percent.
+	mp3TOCSize = 100
 )
 
 // mp3Options shapes a test MP3 file.
@@ -52,7 +59,7 @@ func makeMP3(opts mp3Options) ([]byte, int64) {
 	var out bytes.Buffer
 
 	if opts.tag > 0 {
-		size := opts.tag - id3HeaderSize
+		size := opts.tag - mp3TagHeaderSize
 		out.WriteString("ID3\x04\x00\x00")
 		out.Write([]byte{byte(size >> 21 & 0x7f), byte(size >> 14 & 0x7f), byte(size >> 7 & 0x7f), byte(size & 0x7f)})
 		out.Write(make([]byte, size))
@@ -62,8 +69,8 @@ func makeMP3(opts mp3Options) ([]byte, int64) {
 
 	if opts.toc != nil {
 		first := mp3Frame()
-		copy(first[mp3InfoAt:], xingMagic)
-		binary.BigEndian.PutUint32(first[mp3InfoAt+4:], xingHasFrames|xingHasSize|xingHasTOC)
+		copy(first[mp3InfoAt:], "Xing")
+		binary.BigEndian.PutUint32(first[mp3InfoAt+4:], mp3XingFlags)
 		binary.BigEndian.PutUint32(first[mp3InfoAt+8:], uint32(opts.frames))
 		binary.BigEndian.PutUint32(first[mp3InfoAt+12:], uint32((opts.frames+1)*mp3FrameSize))
 		copy(first[mp3InfoAt+16:], opts.toc)
@@ -88,7 +95,7 @@ func TestMP3(t *testing.T) {
 	t.Parallel()
 
 	// skewed puts the first half of the track in the first quarter of the file.
-	skewed := make([]byte, tocSize)
+	skewed := make([]byte, mp3TOCSize)
 	for i := range skewed {
 		skewed[i] = byte(i * 64 / 50)
 		if i >= 50 {
@@ -218,15 +225,4 @@ func TestOpenRefuses(t *testing.T) {
 			require.ErrorIs(t, err, tt.want)
 		})
 	}
-}
-
-// TestID3End covers finding where the audio starts after an ID3v2 tag, with and without a
-// footer, and in a file without a tag.
-func TestID3End(t *testing.T) {
-	t.Parallel()
-
-	assert.Equal(t, int64(10+0x81), id3End([]byte("ID3\x04\x00\x00\x00\x00\x01\x01")))
-	assert.Equal(t, int64(20+0x81), id3End([]byte("ID3\x04\x00\x10\x00\x00\x01\x01")))
-	assert.Zero(t, id3End([]byte("fLaC\x00\x00\x00\x22\x00\x00")))
-	assert.Zero(t, id3End([]byte("ID3")))
 }

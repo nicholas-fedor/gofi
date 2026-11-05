@@ -6,7 +6,6 @@ package seek
 import (
 	"bytes"
 	"context"
-	"encoding/binary"
 	"errors"
 	"fmt"
 	"io"
@@ -17,53 +16,14 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
-// xing is what a Xing or Info header in an MP3 file's first frame says about the file.
-type xing struct {
-	// toc is the table of contents: for each percent of the track, the share of the file in
-	// 256ths where it starts. Nil when the header has none.
-	toc []byte
-	// frames is how many frames the file holds, or 0 when the header does not say.
-	frames uint32
-	// size is the size of the MPEG stream in bytes, or 0 when the header does not say.
-	size uint32
-}
-
-// The MP3 layout: an optional ID3v2 tag, then MPEG audio frames, the first of which may hold a
-// Xing or Info header after its side information.
+// Splicing an MP3 file: an optional ID3v2 tag, then MPEG audio frames, the first of which may
+// hold a Xing or Info header with a table of contents.
 const (
-	// id3Magic starts an ID3v2 tag.
-	id3Magic = "ID3"
-	// id3HeaderSize is the size of an ID3v2 tag header, and of its optional footer.
-	id3HeaderSize = 10
-	// id3FlagsAt is the offset of the flags byte in an ID3v2 header.
-	id3FlagsAt = 5
-	// id3SizeAt is the offset of the four-byte synchsafe tag size in an ID3v2 header.
-	id3SizeAt = 6
-	// id3FooterFlag marks an ID3v2 tag that ends with a footer.
-	id3FooterFlag = 0x10
-	// synchsafeBits is how many bits each byte of a synchsafe integer holds.
-	synchsafeBits = 7
-	// synchsafeMask selects the bits a synchsafe byte holds.
-	synchsafeMask = 0x7f
 	// firstWindow is how much after the tag is searched for the first frame. Encoders put it
 	// right after the tag, but some leave a little junk before it.
 	firstWindow = 8 << 10
 	// syncWindow is how much of a range is searched for its first frame, many frames' worth.
 	syncWindow = 16 << 10
-	// xingMagic starts the Xing header of a variable-bitrate file.
-	xingMagic = "Xing"
-	// infoMagic starts the Info header a constant-bitrate file has in the Xing header's place.
-	infoMagic = "Info"
-	// xingFieldSize is the size of the header's magic, its flags and each of its counts.
-	xingFieldSize = 4
-	// xingHasFrames flags a frame count in a Xing header.
-	xingHasFrames = 0x1
-	// xingHasSize flags a stream size in a Xing header.
-	xingHasSize = 0x2
-	// xingHasTOC flags a table of contents in a Xing header.
-	xingHasTOC = 0x4
-	// tocSize is the number of entries in a table of contents, one per percent.
-	tocSize = 100
 	// tocScale is what a table of contents entry counts the file in.
 	tocScale = 256
 	// tocTop is the highest percent read from a table of contents, just short of the end.
@@ -125,18 +85,18 @@ func (f *file) mp3(ctx context.Context, start int64, offset time.Duration) (*Pla
 // Returns:
 //   - int64: the byte offset from the first frame.
 func (f *file) mp3Offset(frame []byte, first header.MPEGFrame, stream int64, offset time.Duration) int64 {
-	info, ok := parseXing(frame, first)
-	if ok && info.toc != nil && info.frames > 0 {
-		total := time.Duration(info.frames) * time.Duration(first.Samples) * time.Second /
+	info, ok := first.Xing(frame)
+	if ok && info.TOC != nil && info.Frames > 0 {
+		total := time.Duration(info.Frames) * time.Duration(first.Samples) * time.Second /
 			time.Duration(first.SampleRate)
 
-		size := int64(info.size)
+		size := int64(info.Size)
 		if size == 0 && f.size > 0 {
 			size = f.size - stream
 		}
 
 		if size > 0 {
-			return tocOffset(info.toc, offset, total, size)
+			return tocOffset(info.TOC, offset, total, size)
 		}
 	}
 
@@ -163,32 +123,6 @@ func (f *file) window(ctx context.Context, off int64, limit int) ([]byte, error)
 	}
 
 	return f.at(ctx, off, limit)
-}
-
-// id3End returns where an ID3v2 tag at the start of a file ends, which is where the audio
-// starts.
-//
-// Parameters:
-//   - head: the start of the file.
-//
-// Returns:
-//   - int64: the tag's end, or 0 without a tag.
-func id3End(head []byte) int64 {
-	if len(head) < id3HeaderSize || !hasAt(head, 0, id3Magic) {
-		return 0
-	}
-
-	size := int64(0)
-	for _, b := range head[id3SizeAt:id3HeaderSize] {
-		size = size<<synchsafeBits | int64(b&synchsafeMask)
-	}
-
-	end := id3HeaderSize + size
-	if head[id3FlagsAt]&id3FooterFlag != 0 {
-		end += id3HeaderSize
-	}
-
-	return end
 }
 
 // mp3Align returns the alignment of an MP3 range: it starts the range at its first frame that
@@ -218,60 +152,6 @@ func mp3Align(first header.MPEGFrame) func(io.Reader) (io.Reader, error) {
 	}
 }
 
-// parseXing reads the Xing or Info header of an MP3 file's first frame.
-//
-// Parameters:
-//   - frame: the bytes of the frame onward.
-//   - first: the frame.
-//
-// Returns:
-//   - xing: what the header says.
-//   - bool: whether the frame holds such a header.
-func parseXing(frame []byte, first header.MPEGFrame) (xing, bool) {
-	at := first.InfoAt
-	if !hasAt(frame, at, xingMagic) && !hasAt(frame, at, infoMagic) {
-		return xing{toc: nil, frames: 0, size: 0}, false
-	}
-
-	// The fields follow the magic in a fixed order, each there only when its flag is set.
-	fields := frame[min(at+xingFieldSize, len(frame)):]
-	if len(fields) < xingFieldSize {
-		return xing{toc: nil, frames: 0, size: 0}, false
-	}
-
-	flags := binary.BigEndian.Uint32(fields)
-
-	fields = fields[xingFieldSize:]
-
-	info := xing{toc: nil, frames: 0, size: 0}
-
-	for _, flag := range []uint32{xingHasFrames, xingHasSize} {
-		if flags&flag == 0 {
-			continue
-		}
-
-		if len(fields) < xingFieldSize {
-			return info, false
-		}
-
-		value := binary.BigEndian.Uint32(fields)
-
-		fields = fields[xingFieldSize:]
-
-		if flag == xingHasFrames {
-			info.frames = value
-		} else {
-			info.size = value
-		}
-	}
-
-	if flags&xingHasTOC != 0 && len(fields) >= tocSize {
-		info.toc = fields[:tocSize]
-	}
-
-	return info, true
-}
-
 // tocOffset reads a Xing table of contents: where in the stream the offset lies, interpolated
 // between the entries of the percents on either side.
 //
@@ -284,11 +164,11 @@ func parseXing(frame []byte, first header.MPEGFrame) (xing, bool) {
 // Returns:
 //   - int64: the byte offset from the first frame.
 func tocOffset(toc []byte, offset, total time.Duration, size int64) int64 {
-	pct := min(max(float64(offset)/float64(total)*tocSize, 0), tocTop)
+	pct := min(max(float64(offset)/float64(total)*float64(len(toc)), 0), tocTop)
 	whole := int(pct)
 
 	from, to := float64(toc[whole]), float64(tocScale)
-	if whole+1 < tocSize {
+	if whole+1 < len(toc) {
 		to = float64(toc[whole+1])
 	}
 

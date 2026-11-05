@@ -250,7 +250,7 @@ func (f *file) plan(ctx context.Context, offset time.Duration) (*Plan, error) {
 		return indexed, nil
 	}
 
-	start := id3End(f.head)
+	start := header.ID3Size(f.head)
 
 	magic, err := f.at(ctx, start, len(flacMagic))
 	if err != nil {

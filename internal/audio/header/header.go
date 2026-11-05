@@ -115,10 +115,12 @@ func Probe(ctx context.Context, src io.ReaderAt) (Info, error) {
 
 	in := &source{src: src, left: maxRead, boxes: maxBoxes}
 
-	start, err := in.skipID3(0)
+	tag, err := in.readUpTo(0, id3HeaderSize)
 	if err != nil {
 		return Info{}, err
 	}
+
+	start := ID3Size(tag)
 
 	magic, err := in.readUpTo(start, sniffSize)
 	if err != nil {
@@ -136,6 +138,38 @@ func Probe(ctx context.Context, src io.ReaderAt) (Info, error) {
 	}
 
 	return info, nil
+}
+
+// ID3Size returns the size of the ID3v2 tag that head starts with, which is where the audio
+// after it starts. Bytes that start like a tag but give a size that is not synchsafe are no tag.
+//
+// Parameters:
+//   - head: the start of a file, of which the first 10 bytes are read.
+//
+// Returns:
+//   - int64: the tag's size, its footer included, or 0 when head starts with no tag.
+func ID3Size(head []byte) int64 {
+	if len(head) < id3HeaderSize || !has(head, 0, id3Magic) {
+		return 0
+	}
+
+	var size int64
+
+	for _, digit := range head[id3SizeAt:id3HeaderSize] {
+		// A set high bit means this is not a synchsafe size, so not a tag.
+		if digit&synchsafeMask != 0 {
+			return 0
+		}
+
+		size = size<<synchsafeBits | int64(digit)
+	}
+
+	size += id3HeaderSize
+	if head[id3FlagsAt]&id3FooterFlag != 0 {
+		size += id3HeaderSize
+	}
+
+	return size
 }
 
 // parse reads the header of the container that magic identifies.
@@ -215,43 +249,6 @@ func (s *source) readUpTo(off int64, length int) ([]byte, error) {
 	}
 
 	return buf[:got], nil
-}
-
-// skipID3 returns the offset after the ID3v2 tag at off, or off when there is none.
-//
-// Parameters:
-//   - off: where a tag may start.
-//
-// Returns:
-//   - int64: the offset of the audio stream.
-//   - error: the read failure.
-func (s *source) skipID3(off int64) (int64, error) {
-	head, err := s.readUpTo(off, id3HeaderSize)
-	if err != nil {
-		return 0, err
-	}
-
-	if len(head) < id3HeaderSize || !has(head, 0, id3Magic) {
-		return off, nil
-	}
-
-	var size int64
-
-	for _, digit := range head[id3SizeAt:] {
-		// A set high bit means this is not a synchsafe size, so not a tag.
-		if digit&synchsafeMask != 0 {
-			return off, nil
-		}
-
-		size = size<<synchsafeBits | int64(digit)
-	}
-
-	end := off + id3HeaderSize + size
-	if head[id3FlagsAt]&id3FooterFlag != 0 {
-		end += id3HeaderSize
-	}
-
-	return end, nil
 }
 
 // has reports whether b holds magic at offset at.

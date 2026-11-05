@@ -234,12 +234,12 @@ func TestProbeEmpty(t *testing.T) {
 	}
 }
 
-// TestSkipID3 covers finding the audio after an ID3v2 tag:
+// TestID3Size covers finding the audio after an ID3v2 tag:
 //   - a plain tag.
 //   - a tag with a footer.
 //   - bytes that look like a tag but hold a size that is not synchsafe.
-//   - no tag.
-func TestSkipID3(t *testing.T) {
+//   - no tag, and a start too short to hold a tag header.
+func TestID3Size(t *testing.T) {
 	t.Parallel()
 
 	// tests lists each start of a file and the offset of its audio.
@@ -255,17 +255,14 @@ func TestSkipID3(t *testing.T) {
 		{name: "footer", head: "ID3\x04\x00\x10\x00\x00\x00\x05", want: 10 + 5 + 10},
 		{name: "not synchsafe", head: "ID3\x04\x00\x00\x00\x00\x00\x80", want: 0},
 		{name: "no tag", head: "fLaC\x00\x00\x00\x22\x00\x00", want: 0},
+		{name: "short", head: "ID3", want: 0},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			in := &source{src: newCounting([]byte(tt.head)), left: maxRead, boxes: maxBoxes}
-
-			got, err := in.skipID3(0)
-			require.NoError(t, err)
-			assert.Equal(t, tt.want, got)
+			assert.Equal(t, tt.want, ID3Size([]byte(tt.head)))
 		})
 	}
 }

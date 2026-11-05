@@ -171,7 +171,7 @@ func TestMP3Samples(t *testing.T) {
 		"xing":          {data: xing, want: 1000 * 1152},
 		"vbri":          {data: vbri, want: 2000 * 1152},
 		"no count":      {data: info, want: 0},
-		"cut off":       {data: xing[:parsed.InfoAt+xingCountAt+2], want: 0},
+		"cut off":       {data: xing[:parsed.InfoAt+2*xingFieldSize+2], want: 0},
 		"plain frame":   {data: frames(head, parsed.Size, 1), want: 0},
 		"not a frame":   {data: []byte("not an mp3 frame"), want: 0},
 		"no mpeg frame": {data: nil, want: 0},
