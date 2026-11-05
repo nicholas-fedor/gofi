@@ -153,7 +153,7 @@ func (s *source) parse(start int64, magic []byte) (Info, error) {
 		return s.flac(start + int64(len(flacMagic)))
 	case has(magic, 0, riffMagic) && has(magic, riffFormAt, waveMagic):
 		return s.wav(start + sniffSize)
-	case has(magic, 0, oggMagic):
+	case has(magic, 0, OggMagic):
 		return s.ogg(start)
 	case has(magic, boxTypeAt, ftypType):
 		return s.mp4(start)

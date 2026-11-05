@@ -45,8 +45,6 @@ const (
 	synchsafeBits = 7
 	// synchsafeMask selects the bits a synchsafe byte holds.
 	synchsafeMask = 0x7f
-	// mpegHeaderSize is the size of an MPEG audio frame header.
-	mpegHeaderSize = 4
 	// firstWindow is how much after the tag is searched for the first frame. Encoders put it
 	// right after the tag, but some leave a little junk before it.
 	firstWindow = 8 << 10
@@ -94,7 +92,7 @@ func (f *file) mp3(ctx context.Context, start int64, offset time.Duration) (*Pla
 		return nil, err
 	}
 
-	at, first, ok := findFrame(window, nil)
+	at, first, ok := header.FindMPEGFrame(window, nil)
 	if !ok {
 		return nil, fmt.Errorf("%w: no MPEG audio frame", errBadHeader)
 	}
@@ -167,45 +165,6 @@ func (f *file) window(ctx context.Context, off int64, limit int) ([]byte, error)
 	return f.at(ctx, off, limit)
 }
 
-// findFrame finds the first frame in window whose next frame starts where its size says, and,
-// when like is given, whose sample rate and frame length in samples match like's. Audio data
-// often holds the sync word by chance, so a header alone proves nothing.
-//
-// Parameters:
-//   - window: the bytes to search.
-//   - like: the frame the found one must match, or nil.
-//
-// Returns:
-//   - int: the frame's offset in window.
-//   - header.MPEGFrame: the frame.
-//   - bool: whether a frame was found.
-func findFrame(window []byte, like *header.MPEGFrame) (int, header.MPEGFrame, bool) {
-	for at := 0; at+mpegHeaderSize <= len(window); at++ {
-		frame, ok := header.ParseMPEGFrame(window[at:])
-		if !ok || (like != nil && !sameStream(frame, *like)) {
-			continue
-		}
-
-		next := at + frame.Size
-
-		// A frame that fills the rest of the window is taken alone only for a file of one frame.
-		if next+mpegHeaderSize > len(window) {
-			if at == 0 && like == nil {
-				return at, frame, true
-			}
-
-			continue
-		}
-
-		second, ok := header.ParseMPEGFrame(window[next:])
-		if ok && sameStream(second, frame) {
-			return at, frame, true
-		}
-	}
-
-	return 0, header.MPEGFrame{SampleRate: 0, Size: 0, Kbps: 0, Samples: 0, InfoAt: 0}, false
-}
-
 // id3End returns where an ID3v2 tag at the start of a file ends, which is where the audio
 // starts.
 //
@@ -250,7 +209,7 @@ func mp3Align(first header.MPEGFrame) func(io.Reader) (io.Reader, error) {
 			return nil, fmt.Errorf("read frames: %w", httpx.Redact(err))
 		}
 
-		at, _, ok := findFrame(window[:read], &first)
+		at, _, ok := header.FindMPEGFrame(window[:read], &first)
 		if !ok {
 			return nil, fmt.Errorf("%w: no MPEG audio frame at the seek point", errBadHeader)
 		}
@@ -311,19 +270,6 @@ func parseXing(frame []byte, first header.MPEGFrame) (xing, bool) {
 	}
 
 	return info, true
-}
-
-// sameStream reports whether two frames belong to the same stream: the same sample rate and
-// the same frame length in samples.
-//
-// Parameters:
-//   - a: one frame.
-//   - b: the other.
-//
-// Returns:
-//   - bool: whether they match.
-func sameStream(a, b header.MPEGFrame) bool {
-	return a.SampleRate == b.SampleRate && a.Samples == b.Samples
 }
 
 // tocOffset reads a Xing table of contents: where in the stream the offset lies, interpolated

@@ -92,7 +92,8 @@ const (
 
 // mp3 finds the first MPEG audio layer III frame in the window after off, and takes it for a
 // frame only when the frame after it starts where its length says. Audio data often holds the
-// sync word by chance, so a single header proves nothing.
+// sync word by chance, so a single header proves nothing. A frame that starts the window and that
+// the window ends before confirming is taken alone, as the whole of a short file.
 //
 // Parameters:
 //   - off: the offset of the audio stream, past any ID3v2 tag.
@@ -106,30 +107,12 @@ func (s *source) mp3(off int64) (Info, error) {
 		return Info{}, err
 	}
 
-	for at := 0; at+frameHeaderSize <= len(window); at++ {
-		first, ok := parseFrame(window[at:])
-		if !ok {
-			continue
-		}
-
-		next := at + first.size
-
-		// A frame that fills the rest of the window is taken alone only at the very start.
-		if next+frameHeaderSize > len(window) {
-			if at == 0 {
-				return mp3Info(first, window[at:]), nil
-			}
-
-			continue
-		}
-
-		second, ok := parseFrame(window[next:])
-		if ok && second.rate == first.rate {
-			return mp3Info(first, window[at:next]), nil
-		}
+	at, first, ok := FindMPEGFrame(window, nil)
+	if !ok && (at != 0 || first.Size == 0) {
+		return Info{}, fmt.Errorf("%w: no MPEG audio frame found", ErrUnrecognized)
 	}
 
-	return Info{}, fmt.Errorf("%w: no MPEG audio frame found", ErrUnrecognized)
+	return mp3Info(first, window[at:min(at+first.Size, len(window))]), nil
 }
 
 // parseFrame reads the layer III frame header at the start of b.
@@ -212,8 +195,8 @@ func kbps(version, index uint32) int {
 // Returns:
 //   - Info: the codec, the sample rate and, when the first frame counts the frames, the
 //     samples.
-func mp3Info(first frame, data []byte) Info {
-	return Info{Codec: codecMP3, BitDepth: 0, SampleRate: first.rate, InputRate: 0, Samples: mp3Samples(data)}
+func mp3Info(first MPEGFrame, data []byte) Info {
+	return Info{Codec: codecMP3, BitDepth: 0, SampleRate: first.SampleRate, InputRate: 0, Samples: mp3Samples(data)}
 }
 
 // mp3Samples returns how many samples a channel an MP3 stream holds, when its first frame is a

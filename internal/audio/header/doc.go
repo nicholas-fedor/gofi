@@ -9,4 +9,8 @@
 // header. So it costs the same for a three-minute track and a three-hour one. It never runs
 // ffmpeg and never calls back into playback, so the library scanner can probe every file it
 // indexes.
+//
+// It is also the one place that knows the stream layouts the decoders and the seeks read by: an
+// Ogg page ([ParseOggPage]) and the codec its first packet names ([OggCodec]), and a layer III
+// frame that the next one confirms ([FindMPEGFrame]).
 package header

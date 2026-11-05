@@ -93,3 +93,55 @@ func ParseMPEGFrame(head []byte) (MPEGFrame, bool) {
 		Samples: samples, InfoAt: infoAt,
 	}, true
 }
+
+// FindMPEGFrame finds the first layer III frame in window that the header after it confirms: the
+// next frame starts where the first one's size says, at the same sample rate and frame length in
+// samples. Audio data often holds the sync word by chance, so a header alone proves nothing. When
+// like is given, only frames that match it count. The search stops at the first frame whose next
+// header lies past the window's end, since a longer window may confirm it.
+//
+// Parameters:
+//   - window: the bytes to search.
+//   - like: the frame the found one must match, such as a file's first frame, or nil.
+//
+// Returns:
+//   - int: the confirmed frame's offset. Without one, where a search of a longer window starts
+//     again: the first frame the window cannot confirm, or else the last offsets too short to
+//     hold a header.
+//   - MPEGFrame: the frame at that offset, or the zero MPEGFrame when there is none.
+//   - bool: whether the header after the frame confirmed it.
+func FindMPEGFrame(window []byte, like *MPEGFrame) (int, MPEGFrame, bool) {
+	for at := 0; at+frameHeaderSize <= len(window); at++ {
+		first, ok := ParseMPEGFrame(window[at:])
+		if !ok || (like != nil && !first.sameStream(like)) {
+			continue
+		}
+
+		next := at + first.Size
+		if next+frameHeaderSize > len(window) {
+			return at, first, false
+		}
+
+		second, ok := ParseMPEGFrame(window[next:])
+		if ok && second.sameStream(&first) {
+			return at, first, true
+		}
+	}
+
+	// A header needs all its bytes, so the last few offsets are looked at again in a longer window.
+	tail := max(0, len(window)-frameHeaderSize+1)
+
+	return tail, MPEGFrame{SampleRate: 0, Size: 0, Kbps: 0, Samples: 0, InfoAt: 0}, false
+}
+
+// sameStream reports whether two frames belong to the same stream: the same sample rate and the
+// same frame length in samples.
+//
+// Parameters:
+//   - other: the other frame.
+//
+// Returns:
+//   - bool: whether they match.
+func (f *MPEGFrame) sameStream(other *MPEGFrame) bool {
+	return f.SampleRate == other.SampleRate && f.Samples == other.Samples
+}

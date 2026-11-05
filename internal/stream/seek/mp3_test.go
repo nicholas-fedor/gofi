@@ -6,6 +6,7 @@ package seek
 import (
 	"bytes"
 	"encoding/binary"
+	"io"
 	"testing"
 	"time"
 
@@ -171,9 +172,12 @@ func TestMP3Align(t *testing.T) {
 		// A header by chance, 10 bytes before a real frame, whose length points into nothing.
 		fake := append([]byte{0xff, 0xfb, 0x90, 0xc0}, make([]byte, 6)...)
 
-		at, _, found := findFrame(append(fake, frames...), &first)
-		require.True(t, found)
-		assert.Equal(t, len(fake), at)
+		aligned, err := mp3Align(first)(bytes.NewReader(append(fake, frames...)))
+		require.NoError(t, err)
+
+		got, err := io.ReadAll(aligned)
+		require.NoError(t, err)
+		assert.Equal(t, frames, got, "the range starts at the real frame")
 	})
 
 	t.Run("no frame", func(t *testing.T) {

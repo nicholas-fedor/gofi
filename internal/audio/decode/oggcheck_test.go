@@ -16,6 +16,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/audio/header"
 	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
@@ -135,7 +136,7 @@ func oggPage(serial uint32, begins bool, packets ...[]byte) []byte {
 	}
 
 	head := make([]byte, oggPageHeader, oggPageHeader+len(table)+len(body))
-	copy(head, oggPageMagicText)
+	copy(head, header.OggMagic)
 
 	if begins {
 		head[oggHeaderTypeAt] = oggBeginsStream
@@ -150,8 +151,25 @@ func oggPage(serial uint32, begins bool, packets ...[]byte) []byte {
 	return page
 }
 
-// oggChecksumAt is the offset of an Ogg page's checksum.
-const oggChecksumAt = 22
+// The Ogg page layout the test pages are built to, after RFC 3533.
+const (
+	// oggPageHeader is the size of a page header before its segment table.
+	oggPageHeader = 27
+	// oggHeaderTypeAt is the offset of the page's flags.
+	oggHeaderTypeAt = 5
+	// oggBeginsStream flags the first page of a logical stream.
+	oggBeginsStream = 0x02
+	// oggSerialAt is the offset of the logical stream's serial number.
+	oggSerialAt = 14
+	// oggChecksumAt is the offset of an Ogg page's checksum.
+	oggChecksumAt = 22
+	// oggSegmentsAt is the offset of the number of entries in the segment table.
+	oggSegmentsAt = 26
+	// oggLacingMax is the lacing value of a segment that a packet continues past.
+	oggLacingMax = 255
+	// vorbisIdentMagic starts a Vorbis identification header.
+	vorbisIdentMagic = "\x01vorbis"
+)
 
 // oggChecksum returns an Ogg page's CRC-32: polynomial 0x04c11db7, unreflected, over the page
 // with its checksum field zero.

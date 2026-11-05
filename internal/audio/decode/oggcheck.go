@@ -5,10 +5,12 @@ package decode
 
 import (
 	"bytes"
-	"encoding/binary"
 	"errors"
 	"fmt"
 	"io"
+
+	"github.com/nicholas-fedor/gofi/internal/audio/header"
+	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
 // checkedOgg reads an Ogg stream page by page and checks the Vorbis setup header of each
@@ -41,22 +43,8 @@ type oggHeaders struct {
 	vorbis bool
 }
 
-// Ogg pages, and limits on what a check reads of them.
+// Limits on what a check of Vorbis headers reads.
 const (
-	// oggPageHeader is the size of a page header before its segment table.
-	oggPageHeader = 27
-	// oggSegmentsAt is the offset of the number of entries in the segment table.
-	oggSegmentsAt = 26
-	// oggPageMagic starts every Ogg page.
-	oggPageMagicText = "OggS"
-	// oggHeaderTypeAt is the offset of the page's flags.
-	oggHeaderTypeAt = 5
-	// oggSerialAt is the offset of the logical stream's serial number.
-	oggSerialAt = 14
-	// oggBeginsStream flags the first page of a logical stream.
-	oggBeginsStream = 0x02
-	// oggLacingMax is the lacing value of a segment that a packet continues past.
-	oggLacingMax = 255
 	// oggVorbisHeaders is how many packets of a Vorbis stream are headers.
 	oggVorbisHeaders = 3
 	// oggSetupPacket is the place of the setup header among them.
@@ -69,8 +57,6 @@ const (
 	oggReadChunk = 32 << 10
 	// oggFileCheckMax is the most of a file read to reach its first stream's setup header.
 	oggFileCheckMax = 8 << 20
-	// vorbisIdentMagic starts a Vorbis identification header.
-	vorbisIdentMagic = "\x01vorbis"
 	// mebibyte is the size of a MiB, which the limits are named in.
 	mebibyte = 1 << 20
 )
@@ -205,14 +191,14 @@ func (c *checkedOgg) more() {
 // its headers are through, so a chained stream of any number of tracks is followed.
 //
 // Parameters:
-//   - page: the page, which starts with its magic.
+//   - page: the whole page.
 //
 // Returns:
 //   - error: the malformed header failure of Vorbis headers the decoder would read unsafely.
-func (c *checkedOgg) page(page []byte) error {
-	serial := binary.LittleEndian.Uint32(page[oggSerialAt:])
+func (c *checkedOgg) page(page *header.OggPage) error {
+	serial := page.Serial
 
-	if page[oggHeaderTypeAt]&oggBeginsStream != 0 {
+	if page.BeginsStream() {
 		if len(c.streams) >= oggMaxStreams {
 			return fmt.Errorf("%w: more than %d logical streams at once", errBadOgg, oggMaxStreams)
 		}
@@ -237,16 +223,16 @@ func (c *checkedOgg) page(page []byte) error {
 
 // step checks the next page, or passes on the bytes before it.
 func (c *checkedOgg) step() {
-	at := bytes.Index(c.in, []byte(oggPageMagicText))
+	at := bytes.Index(c.in, []byte(header.OggMagic))
 
 	switch {
 	case at > 0:
 		c.out, c.in = c.in[:at], c.in[at:]
 
 		return
-	case at < 0 && len(c.in) >= len(oggPageMagicText):
+	case at < 0 && len(c.in) >= len(header.OggMagic):
 		// The bytes before a magic cut short at the end stay to be read with the rest of it.
-		keep := len(oggPageMagicText) - 1
+		keep := len(header.OggMagic) - 1
 
 		c.out, c.in = c.in[:len(c.in)-keep], c.in[len(c.in)-keep:]
 
@@ -254,21 +240,21 @@ func (c *checkedOgg) step() {
 	default:
 	}
 
-	length, complete := pageLength(c.in)
-	if !complete {
+	page, ok := header.ParseOggPage(c.in)
+	if !ok || !page.Whole() {
 		c.more()
 
 		return
 	}
 
-	err := c.page(c.in[:length])
+	err := c.page(&page)
 	if err != nil {
 		c.err, c.in = err, nil
 
 		return
 	}
 
-	c.out, c.in = c.in[:length], c.in[length:]
+	c.out, c.in = c.in[:page.Length], c.in[page.Length:]
 }
 
 // finish takes in a packet of a stream's headers.
@@ -282,7 +268,7 @@ func (h *oggHeaders) finish() error {
 
 	switch h.seen {
 	case 1:
-		h.vorbis = bytes.HasPrefix(packet, []byte(vorbisIdentMagic))
+		h.vorbis = header.OggCodec(packet) == media.CodecVorbis
 	case oggSetupPacket:
 		return checkVorbisSetup(packet)
 	default:
@@ -294,25 +280,21 @@ func (h *oggHeaders) finish() error {
 // take takes in a page of the stream's headers, checking each packet it finishes.
 //
 // Parameters:
-//   - page: the page.
+//   - page: the whole page.
 //
 // Returns:
 //   - bool: true once the stream's headers are through or it is not Vorbis. It is also true when
 //     a check failed.
 //   - error: the malformed header failure of Vorbis headers the decoder would read unsafely.
-func (h *oggHeaders) take(page []byte) (bool, error) {
-	segments := int(page[oggSegmentsAt])
-	body := page[oggPageHeader+segments:]
-
-	for _, lacing := range page[oggPageHeader : oggPageHeader+segments] {
-		h.packet = append(h.packet, body[:lacing]...)
-		body = body[lacing:]
+func (h *oggHeaders) take(page *header.OggPage) (bool, error) {
+	for segment, ends := range page.Segments() {
+		h.packet = append(h.packet, segment...)
 
 		if len(h.packet) > oggHeaderMax {
 			return true, fmt.Errorf("%w: a header takes more than %d MiB", errBadOgg, oggHeaderMax/mebibyte)
 		}
 
-		if lacing == oggLacingMax {
+		if !ends {
 			continue
 		}
 
@@ -323,30 +305,4 @@ func (h *oggHeaders) take(page []byte) (bool, error) {
 	}
 
 	return false, nil
-}
-
-// pageLength returns the length of the page at the start of buf.
-//
-// Parameters:
-//   - buf: bytes that start with a page's magic.
-//
-// Returns:
-//   - int: the page's length, once buf holds its segment table.
-//   - bool: whether buf holds the whole page.
-func pageLength(buf []byte) (int, bool) {
-	if len(buf) < oggPageHeader {
-		return 0, false
-	}
-
-	segments := int(buf[oggSegmentsAt])
-	if len(buf) < oggPageHeader+segments {
-		return 0, false
-	}
-
-	length := oggPageHeader + segments
-	for _, lacing := range buf[oggPageHeader : oggPageHeader+segments] {
-		length += int(lacing)
-	}
-
-	return length, len(buf) >= length
 }

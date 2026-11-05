@@ -6,20 +6,56 @@ package header
 import (
 	"encoding/binary"
 	"fmt"
+	"iter"
+
+	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
-// The first Ogg page, which holds only the codec's identification header.
+// OggPage is the start of one page of an Ogg stream, as RFC 3533 lays it out, cut to the bytes
+// read of it.
+type OggPage struct {
+	// Lacing is the segment table: the length of each segment of the body, in order. It is nil
+	// when the bytes end inside the table.
+	Lacing []byte
+	// Body is as much of the page's segments, one after another, as the bytes hold.
+	Body []byte
+	// Length is the whole page's length, its header and segment table included, or 0 when the
+	// bytes end inside the segment table.
+	Length int
+	// Serial is the serial number of the logical stream the page belongs to.
+	Serial uint32
+	// Version is the stream structure version, which is 0.
+	Version byte
+	// Flags is the header type: whether the page continues a packet, begins a logical stream or
+	// ends one.
+	Flags byte
+}
+
+// Ogg page layout, after RFC 3533.
 const (
-	// oggMagic starts an Ogg page.
-	oggMagic = "OggS"
+	// OggMagic starts every Ogg page.
+	OggMagic = "OggS"
+	// OggHeadSize is enough of an Ogg stream's start to name its codec: the first page's header,
+	// the longest segment table and the longest identification magic.
+	OggHeadSize = oggPageHeaderSize + oggMaxSegments + oggMaxMagic
 	// oggPageHeaderSize is the size of a page header before its segment table.
 	oggPageHeaderSize = 27
-	// oggVersionAt is the offset of the stream structure version, which is 0.
+	// oggVersionAt is the offset of the stream structure version.
 	oggVersionAt = 4
+	// oggFlagsAt is the offset of the header type flags.
+	oggFlagsAt = 5
+	// oggSerialAt is the offset of the logical stream's serial number.
+	oggSerialAt = 14
 	// oggSegmentsAt is the offset of the number of entries in the segment table.
 	oggSegmentsAt = 26
+	// oggMaxSegments is the most entries a segment table holds.
+	oggMaxSegments = 255
 	// oggLastLacing is the lacing value of a segment that a packet continues past.
 	oggLastLacing = 255
+	// oggBeginsStream flags the first page of a logical stream.
+	oggBeginsStream = 0x02
+	// oggMaxMagic is the longest identification magic a codec's first packet starts with.
+	oggMaxMagic = 8
 	// identSize is how much of the first packet is read: all of a Vorbis identification header,
 	// and more than an Opus one.
 	identSize = 30
@@ -27,6 +63,8 @@ const (
 
 // Vorbis and Opus identification headers.
 const (
+	// oggFLACMagic starts the first packet of FLAC in Ogg.
+	oggFLACMagic = "\x7fFLAC"
 	// vorbisMagic starts a Vorbis identification header: the packet type, then "vorbis".
 	vorbisMagic = "\x01vorbis"
 	// vorbisSize is how much of the identification header the probe reads.
@@ -49,6 +87,120 @@ const (
 	opusRate = 48_000
 )
 
+// ParseOggPage reads the page at the start of buf, as much of it as buf holds.
+//
+// Parameters:
+//   - buf: bytes that may start with an Ogg page.
+//
+// Returns:
+//   - OggPage: the page.
+//   - bool: false when buf does not start with the magic and the whole header of a page.
+func ParseOggPage(buf []byte) (OggPage, bool) {
+	page := OggPage{Lacing: nil, Body: nil, Length: 0, Serial: 0, Version: 0, Flags: 0}
+
+	if len(buf) < oggPageHeaderSize || !has(buf, 0, OggMagic) {
+		return page, false
+	}
+
+	page.Serial = binary.LittleEndian.Uint32(buf[oggSerialAt:])
+	page.Version, page.Flags = buf[oggVersionAt], buf[oggFlagsAt]
+
+	bodyAt := oggPageHeaderSize + int(buf[oggSegmentsAt])
+	if len(buf) < bodyAt {
+		return page, true
+	}
+
+	page.Lacing, page.Length = buf[oggPageHeaderSize:bodyAt], bodyAt
+
+	for _, lacing := range page.Lacing {
+		page.Length += int(lacing)
+	}
+
+	page.Body = buf[bodyAt:min(len(buf), page.Length)]
+
+	return page, true
+}
+
+// OggCodec names the codec whose identification header starts packet, the first packet of an
+// Ogg logical stream.
+//
+// Parameters:
+//   - packet: the start of the packet.
+//
+// Returns:
+//   - media.Codec: [media.CodecVorbis], [media.CodecOpus], [media.CodecOggFLAC], or
+//     [media.CodecUnknown] for another codec.
+func OggCodec(packet []byte) media.Codec {
+	switch {
+	case has(packet, 0, vorbisMagic):
+		return media.CodecVorbis
+	case has(packet, 0, opusMagic):
+		return media.CodecOpus
+	case has(packet, 0, oggFLACMagic):
+		return media.CodecOggFLAC
+	default:
+		return media.CodecUnknown
+	}
+}
+
+// BeginsStream reports whether the page is the first of its logical stream.
+//
+// Returns:
+//   - bool: whether the page begins a logical stream.
+func (p *OggPage) BeginsStream() bool {
+	return p.Flags&oggBeginsStream != 0
+}
+
+// FirstPacket returns the packet the page's first segments hold: up to and including the first
+// segment shorter than 255 bytes, cut to the bytes read. On the first page of a logical stream,
+// it is the codec's identification header.
+//
+// Returns:
+//   - []byte: the packet, or as much of it as was read.
+func (p *OggPage) FirstPacket() []byte {
+	length := 0
+
+	for segment, ends := range p.Segments() {
+		length += len(segment)
+
+		if ends {
+			break
+		}
+	}
+
+	return p.Body[:length]
+}
+
+// Segments yields the segments of the page's body in order, as far as the bytes read hold them.
+// Each comes with whether it ends its packet: a packet continues past a segment of 255 bytes,
+// onto the next segment or the next page.
+//
+// Returns:
+//   - [iter.Seq2]: the segments, each with whether it ends its packet.
+func (p *OggPage) Segments() iter.Seq2[[]byte, bool] {
+	return func(yield func([]byte, bool) bool) {
+		body := p.Body
+
+		for _, lacing := range p.Lacing {
+			size := min(int(lacing), len(body))
+
+			if !yield(body[:size], lacing < oggLastLacing) || size < int(lacing) {
+				return
+			}
+
+			body = body[size:]
+		}
+	}
+}
+
+// Whole reports whether the bytes read held the whole page.
+//
+// Returns:
+//   - bool: whether the page's body is all there.
+func (p *OggPage) Whole() bool {
+	return p.Lacing != nil && oggPageHeaderSize+len(p.Lacing)+len(p.Body) == p.Length
+}
+
 // ogg reads the identification header in the first page of an Ogg stream.
 //
 // Parameters:
@@ -58,42 +210,26 @@ const (
 //   - Info: the codec and sample rate, and the input rate of Opus.
 //   - error: [ErrUnrecognized] for a codec other than Vorbis or Opus, or the read failure.
 func (s *source) ogg(off int64) (Info, error) {
-	page, err := s.read(off, oggPageHeaderSize)
+	head, err := s.readUpTo(off, oggPageHeaderSize+oggMaxSegments+identSize)
 	if err != nil {
 		return Info{}, err
 	}
 
-	if page[oggVersionAt] != 0 {
-		return Info{}, fmt.Errorf("%w: Ogg page version %d", ErrUnrecognized, page[oggVersionAt])
+	page, ok := ParseOggPage(head)
+	if !ok || page.Lacing == nil {
+		return Info{}, fmt.Errorf("%w: file ends inside its header", ErrUnrecognized)
 	}
 
-	segments := int(page[oggSegmentsAt])
-
-	table, err := s.read(off+oggPageHeaderSize, segments)
-	if err != nil {
-		return Info{}, err
+	if page.Version != 0 {
+		return Info{}, fmt.Errorf("%w: Ogg page version %d", ErrUnrecognized, page.Version)
 	}
 
-	// The first packet is the segments up to and including the first one shorter than 255.
-	var length int
+	packet := page.FirstPacket()
 
-	for _, lacing := range table {
-		length += int(lacing)
-
-		if lacing < oggLastLacing {
-			break
-		}
-	}
-
-	packet, err := s.read(off+oggPageHeaderSize+int64(segments), min(length, identSize))
-	if err != nil {
-		return Info{}, err
-	}
-
-	switch {
-	case has(packet, 0, vorbisMagic):
+	switch OggCodec(packet) {
+	case media.CodecVorbis:
 		return vorbisIdent(packet)
-	case has(packet, 0, opusMagic):
+	case media.CodecOpus:
 		return opusHead(packet)
 	default:
 		return Info{}, fmt.Errorf("%w: Ogg stream is neither Vorbis nor Opus", ErrUnrecognized)

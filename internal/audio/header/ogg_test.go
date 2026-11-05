@@ -9,11 +9,13 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
 // oggPage returns a first Ogg page of the given stream structure version holding packet.
 func oggPage(version byte, packet []byte) []byte {
-	page := append([]byte(oggMagic), version, 0x02)
+	page := append([]byte(OggMagic), version, 0x02)
 	page = append(page, make([]byte, oggSegmentsAt-len(page))...)
 
 	var table []byte
@@ -121,6 +123,75 @@ func TestOggUnrecognized(t *testing.T) {
 
 			_, err := probeBytes(t, file)
 			require.ErrorIs(t, err, ErrUnrecognized)
+		})
+	}
+}
+
+// TestParseOggPage covers reading an Ogg page as far as the bytes hold it: a whole page, one cut
+// inside its body and one cut inside its segment table. It also covers bytes that do not start
+// with a page header.
+func TestParseOggPage(t *testing.T) {
+	t.Parallel()
+
+	long := make([]byte, 300)
+	long[0] = 1
+	whole := oggPage(0, long)
+
+	page, ok := ParseOggPage(whole)
+	require.True(t, ok)
+	assert.True(t, page.Whole())
+	assert.True(t, page.BeginsStream())
+	assert.Equal(t, len(whole), page.Length)
+	assert.Equal(t, []byte{255, 45}, page.Lacing)
+	assert.Equal(t, long, page.FirstPacket(), "a packet runs past a segment of 255 bytes")
+
+	ends := []bool{}
+	for _, end := range page.Segments() {
+		ends = append(ends, end)
+	}
+
+	assert.Equal(t, []bool{false, true}, ends)
+
+	cut, ok := ParseOggPage(whole[:100])
+	require.True(t, ok)
+	assert.False(t, cut.Whole())
+	assert.Equal(t, len(whole), cut.Length)
+	assert.Equal(t, long[:100-oggPageHeaderSize-2], cut.FirstPacket())
+
+	table, ok := ParseOggPage(whole[:oggPageHeaderSize+1])
+	require.True(t, ok)
+	assert.Nil(t, table.Lacing)
+	assert.Empty(t, table.FirstPacket())
+	assert.False(t, table.Whole())
+
+	_, ok = ParseOggPage(whole[:oggPageHeaderSize-1])
+	assert.False(t, ok, "a short header")
+
+	_, ok = ParseOggPage(append([]byte("ID3"), whole...))
+	assert.False(t, ok, "no magic")
+}
+
+// TestOggCodec covers naming the codec from a first packet: Vorbis, Opus, FLAC in Ogg, and a
+// codec gofi does not name.
+func TestOggCodec(t *testing.T) {
+	t.Parallel()
+
+	tests := map[string]struct {
+		packet []byte
+		want   media.Codec
+	}{
+		"vorbis":  {packet: vorbisPacket(0, 44_100), want: media.CodecVorbis},
+		"opus":    {packet: opusPacket(1, 48_000), want: media.CodecOpus},
+		"flac":    {packet: []byte("\x7fFLAC\x01\x00"), want: media.CodecOggFLAC},
+		"speex":   {packet: []byte("Speex   1.2"), want: media.CodecUnknown},
+		"nothing": {packet: nil, want: media.CodecUnknown},
+	}
+
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			assert.Equal(t, tt.want, OggCodec(tt.packet))
 		})
 	}
 }

@@ -4,9 +4,11 @@
 package header
 
 import (
+	"slices"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 // TestParseMPEGFrame covers what a frame walker reads from a header: the bitrate, samples per
@@ -67,6 +69,53 @@ func TestParseMPEGFrame(t *testing.T) {
 			got, ok := ParseMPEGFrame(tt.head)
 			assert.Equal(t, tt.ok, ok)
 			assert.Equal(t, tt.want, got)
+		})
+	}
+}
+
+// TestFindMPEGFrame covers finding the first frame the next header confirms:
+//   - frames from the window's start.
+//   - a header by chance before the real frames, whose length points into nothing.
+//   - a frame of another stream than the one asked for, passed over.
+//   - a frame the window ends before confirming, where a longer window looks again.
+//   - no frame, where the search looks again at the last offsets.
+func TestFindMPEGFrame(t *testing.T) {
+	t.Parallel()
+
+	cd := frameHeader(mpeg1, 9, 0)
+	low := frameHeader(mpeg2, 4, 0)
+	stream := frames(cd, 417, 3)
+	fake := append(slices.Clone(cd), make([]byte, 6)...)
+
+	like, ok := ParseMPEGFrame(cd)
+	require.True(t, ok)
+
+	tests := []struct {
+		like   *MPEGFrame
+		name   string
+		window []byte
+		at     int
+		size   int
+		found  bool
+	}{
+		{name: "from the start", window: stream, at: 0, size: 417, found: true},
+		{name: "false sync", window: append(slices.Clone(fake), stream...), at: len(fake), size: 417, found: true},
+		{
+			name: "another stream", window: append(frames(low, 144, 3), stream...), like: &like,
+			at: 3 * 144, size: 417, found: true,
+		},
+		{name: "unconfirmed", window: stream[:420], at: 0, size: 417, found: false},
+		{name: "none", window: make([]byte, 100), at: 97, size: 0, found: false},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			at, frame, found := FindMPEGFrame(tt.window, tt.like)
+			assert.Equal(t, tt.at, at)
+			assert.Equal(t, tt.size, frame.Size)
+			assert.Equal(t, tt.found, found)
 		})
 	}
 }

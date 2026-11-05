@@ -22,8 +22,6 @@ const (
 	mp3SyncChunk = 4 << 10
 	// id3Magic starts an ID3v2 tag, which go-mp3 skips on its own.
 	id3Magic = "ID3"
-	// mpegHeaderSize is the size of an MPEG audio frame header.
-	mpegHeaderSize = 4
 )
 
 // syncMP3 starts a stream at its first whole MPEG layer III frame. A stream joined partway
@@ -54,12 +52,12 @@ func syncMP3(src io.Reader) (io.Reader, error) {
 			return io.MultiReader(bytes.NewReader(buf), src), nil
 		}
 
-		at, found, next := confirmedFrame(buf, from)
+		at, _, found := header.FindMPEGFrame(buf[from:], nil)
 		if found {
-			return io.MultiReader(bytes.NewReader(buf[at:]), src), nil
+			return io.MultiReader(bytes.NewReader(buf[from+at:]), src), nil
 		}
 
-		from = next
+		from += at
 
 		switch {
 		case errors.Is(err, io.EOF):
@@ -75,37 +73,4 @@ func syncMP3(src io.Reader) (io.Reader, error) {
 	}
 
 	return io.MultiReader(bytes.NewReader(buf), src), nil
-}
-
-// confirmedFrame finds the first layer III frame header in buf that a second header confirms.
-//
-// Parameters:
-//   - buf: the bytes read so far.
-//   - from: where to start looking, past the offsets already ruled out.
-//
-// Returns:
-//   - int: where the confirmed frame starts.
-//   - bool: whether one was found.
-//   - int: where to look from once more bytes arrive. A header whose next frame lies beyond buf
-//     is looked at again then.
-func confirmedFrame(buf []byte, from int) (int, bool, int) {
-	for at := from; at < len(buf); at++ {
-		first, ok := header.ParseMPEGFrame(buf[at:])
-		if !ok {
-			continue
-		}
-
-		next := at + first.Size
-		if next+mpegHeaderSize > len(buf) {
-			return 0, false, at
-		}
-
-		second, ok := header.ParseMPEGFrame(buf[next:])
-		if ok && second.SampleRate == first.SampleRate && second.Samples == first.Samples {
-			return at, true, at
-		}
-	}
-
-	// A header needs all its bytes, so the last few offsets are looked at again later.
-	return 0, false, max(from, len(buf)-mpegHeaderSize+1)
 }
