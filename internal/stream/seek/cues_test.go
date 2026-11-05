@@ -146,6 +146,64 @@ func TestFindIndexed(t *testing.T) {
 	assert.Len(t, served.requests(), 1)
 }
 
+// TestFindInsideFile covers an index whose last points lie past the end of the file, as a file
+// whose server sends less than its index names. The plan starts at the last point the file
+// holds, not at a range the server refuses.
+func TestFindInsideFile(t *testing.T) {
+	t.Parallel()
+
+	data := fixture(t, "dash.m4a")
+
+	index, ok := parseMP4(data[:headBytes])
+	require.True(t, ok)
+	require.Greater(t, len(index.frags), 3)
+
+	kept := index.frags[len(index.frags)/2]
+	short := data[:kept.Pos+1]
+
+	cut, err := Find(t.Context(), &fakeFile{contentType: "audio/mp4", data: short}, time.Hour)
+	require.NoError(t, err)
+	assert.Equal(t, kept.Pos, cut.First)
+	assert.Equal(t, kept.At, cut.Start)
+
+	_, err = Open(t.Context(), &fakeFile{contentType: "audio/mp4", data: short}, time.Hour)
+	require.NoError(t, err, "the range the plan asks for is one the server sends")
+}
+
+// TestStartAt covers which point a range starts at: the last one at or before the offset that
+// the file holds a byte at, whether or not the file's size is known.
+func TestStartAt(t *testing.T) {
+	t.Parallel()
+
+	index := cueIndex{webm: nil, mp4Header: 0, points: []cuePoint{
+		{At: 0, Pos: 100},
+		{At: time.Second, Pos: -1},
+		{At: 2 * time.Second, Pos: 300},
+		{At: 3 * time.Second, Pos: 500},
+	}}
+
+	tests := []struct {
+		name   string
+		offset time.Duration
+		size   int64
+		want   cuePoint
+	}{
+		{name: "inside the file", offset: 3 * time.Second, size: 1000, want: cuePoint{At: 3 * time.Second, Pos: 500}},
+		{name: "past the end", offset: 3 * time.Second, size: 500, want: cuePoint{At: 2 * time.Second, Pos: 300}},
+		{name: "unknown size", offset: 3 * time.Second, size: -1, want: cuePoint{At: 3 * time.Second, Pos: 500}},
+		{name: "negative position", offset: time.Second, size: 1000, want: cuePoint{At: 0, Pos: 100}},
+		{name: "none inside", offset: 3 * time.Second, size: 100, want: cuePoint{At: 0, Pos: 0}},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			assert.Equal(t, tt.want, index.startAt(tt.offset, tt.size))
+		})
+	}
+}
+
 // fixture reads a file of testdata.
 //
 // Parameters:

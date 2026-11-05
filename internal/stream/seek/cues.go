@@ -100,9 +100,35 @@ func (x *cueIndex) headerOf(head []byte) []byte {
 	return x.webm.header(head)
 }
 
+// startAt returns the point a range for offset starts at: the last point at or before offset
+// that lies inside the file. A point the file holds no byte at, such as one of an index that
+// names more of the file than its server sends, would start a range the server refuses.
+//
+// Parameters:
+//   - offset: where to start in the track.
+//   - size: the file's size in bytes, or -1 when it is unknown.
+//
+// Returns:
+//   - cuePoint: the point, or the zero point when none fits.
+func (x *cueIndex) startAt(offset time.Duration, size int64) cuePoint {
+	var start cuePoint
+
+	for _, point := range x.points {
+		if point.At > offset {
+			break
+		}
+
+		if point.Pos >= 0 && (size < 0 || point.Pos < size) {
+			start = point
+		}
+	}
+
+	return start
+}
+
 // indexed plans a WebM or fragmented MP4 file by its index: after the file's header, from the
-// last point at or before offset. Cues that lie past the head are fetched, up to 1 MiB of them.
-// A file whose Cues cannot be read opens from its start.
+// last point at or before offset that lies inside the file. Cues that lie past the head are
+// fetched, up to 1 MiB of them. A file whose Cues cannot be read opens from its start.
 //
 // Parameters:
 //   - ctx: bounds the fetch of the Cues.
@@ -136,15 +162,8 @@ func (f *file) indexed(ctx context.Context, offset time.Duration) (*Plan, bool) 
 		codec = media.CodecWebM
 	}
 
-	cut := &Plan{align: nil, prefix: nil, Codec: codec, First: 0, Last: -1, Start: 0, Length: 0}
-
-	for _, point := range index.points {
-		if point.At > offset {
-			break
-		}
-
-		cut.First, cut.Start = point.Pos, point.At
-	}
+	start := index.startAt(offset, f.size)
+	cut := &Plan{align: nil, prefix: nil, Codec: codec, First: start.Pos, Last: -1, Start: start.At, Length: 0}
 
 	if cut.First == 0 {
 		// The first point starts the file, so the file opens whole, from its start.
