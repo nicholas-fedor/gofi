@@ -6,6 +6,7 @@ package radio
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"io"
 	"net/http"
@@ -16,6 +17,7 @@ import (
 	"testing/synctest"
 	"time"
 
+	"github.com/rs/zerolog"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -185,6 +187,44 @@ func TestRedialRecovers(t *testing.T) {
 		assert.Equal(t, audio, got)
 		assert.Equal(t, []time.Duration{time.Second, 3 * time.Second, 7 * time.Second}, transport.times())
 		assert.NotNil(t, stream.Redial, "the new connection redials in turn")
+	})
+}
+
+// TestRedialLogsOnce covers each failed attempt to reach a dropped station being logged once,
+// then the attempt that answers.
+func TestRedialLogsOnce(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		transport := &scriptedTransport{start: time.Now(), answer: func(n int) (*http.Response, error) {
+			if n < 2 {
+				return nil, errRefused
+			}
+
+			return audioResponse(io.NopCloser(bytes.NewReader(silentFrames(20)))), nil
+		}}
+
+		var logged bytes.Buffer
+
+		log := zerolog.New(&logged).Level(zerolog.DebugLevel)
+
+		stream, err := scripted(transport).redial(log.WithContext(t.Context()), testStation, new(media.LiveFeed))
+		require.NoError(t, err)
+		require.NoError(t, stream.Body.Close())
+
+		var messages []string
+
+		for line := range bytes.Lines(logged.Bytes()) {
+			var entry struct {
+				Message string `json:"message"`
+			}
+
+			require.NoError(t, json.Unmarshal(line, &entry))
+
+			messages = append(messages, entry.Message)
+		}
+
+		assert.Equal(t, []string{"a station did not answer", "a station did not answer", "a station answered"}, messages)
 	})
 }
 

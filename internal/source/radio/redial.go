@@ -136,8 +136,7 @@ func (s *Source) redial(ctx context.Context, ref string, feed *media.LiveFeed) (
 			return nil, fmt.Errorf("redial station: %w", ctx.Err())
 		}
 
-		zerolog.Ctx(ctx).Debug().Err(err).Dur("since_drop", time.Since(dropped)).Msg("a station redial failed")
-
+		// The attempt logged its own failure.
 		if time.Since(dropped) >= s.backoff.giveUp {
 			return nil, fmt.Errorf("%w: %w", ErrDropped, err)
 		}
