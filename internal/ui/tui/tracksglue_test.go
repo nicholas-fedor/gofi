@@ -59,7 +59,7 @@ func listingTracks(t *testing.T, key string, n, total int) *designtest.TracksBro
 //   - *tracks.State: the view.
 //   - *lineup: the lineup it lists under.
 //   - *mocks.MockControls: the controller mock.
-func newGlueTracks(t *testing.T, rows int, liked source.TrackBrowser, srcs ...source.Connection) (
+func newGlueTracks(t *testing.T, rows int, liked *designtest.TracksBrowser, srcs ...source.Connection) (
 	*tracks.State, *lineup, *mocks.MockControls,
 ) {
 	t.Helper()
@@ -68,9 +68,9 @@ func newGlueTracks(t *testing.T, rows int, liked source.TrackBrowser, srcs ...so
 	ctrl := mocks.NewMockControls(t)
 	log := zerolog.Nop()
 
-	var favs func(key string) source.TrackBrowser
+	var favs tracks.FavoriteLister
 	if liked != nil {
-		favs = func(string) source.TrackBrowser { return liked }
+		favs = liked
 	}
 
 	state := tracks.New(tracks.Deps{

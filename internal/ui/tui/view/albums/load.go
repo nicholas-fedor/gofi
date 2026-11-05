@@ -51,7 +51,7 @@ func (s *State) pager(src *Source) list.Pager[media.Album] {
 	browser, artist, order := src.Browser, s.artist.Ref, s.order.inUse(s.artist)
 
 	if s.listsFavorites() {
-		browser = s.deps.Favorites(browser, src.Key)
+		browser = favoriteAlbums{lister: s.deps.Favorites, browser: browser, key: src.Key}
 	}
 
 	return func(ctx context.Context, offset, limit int) (media.Page[media.Album], error) {

@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
@@ -83,4 +84,34 @@ func TestAlbumsBrowser(t *testing.T) {
 
 	_, err = files.AlbumTracks(t.Context(), "1")
 	require.ErrorIs(t, err, errBoard)
+}
+
+// TestAlbumsBrowserFavorites covers the browser as a source's favorite albums: a page of the
+// listing, each album with its added time, and the failure of the listing. A counted browser
+// gives an album of the listing its own tracks, and none for an album it does not hold.
+func TestAlbumsBrowserFavorites(t *testing.T) {
+	t.Parallel()
+
+	ctx := t.Context()
+	files := &AlbumsBrowser{Listing: BoardAlbums(), Total: AlbumsCount, Counted: true}
+
+	page, err := files.From(ctx, favorites.KindAlbum, source.LocalKey, media.ListQuery{Offset: 2, Limit: 1})
+	require.NoError(t, err)
+	require.Len(t, page.Items, 1)
+	assert.Equal(t, AlbumsCount, page.Total)
+	assert.Equal(t, files.Listing[2].Title, page.Items[0].Title)
+	assert.Equal(t, files.Listing[2].Added, page.Items[0].Added)
+
+	tracks, err := files.AlbumTracks(ctx, files.Listing[2].Ref)
+	require.NoError(t, err)
+	assert.Len(t, tracks, files.Listing[2].Tracks)
+
+	tracks, err = files.AlbumTracks(ctx, "no such album")
+	require.NoError(t, err)
+	assert.Empty(t, tracks)
+
+	files.Err = context.Canceled
+
+	_, err = files.From(ctx, favorites.KindAlbum, source.LocalKey, media.ListQuery{Offset: 0, Limit: 1})
+	require.ErrorIs(t, err, context.Canceled)
 }

@@ -57,7 +57,7 @@ func favoritesBoard(t *testing.T, vw *view, board string) bool {
 		vw.toasts = boardToast(toastFavoredTitle, "Reckoner · Radiohead")
 	case "albums-120x36-favorites":
 		albums := boardFavoriteAlbums()
-		files := &designtest.AlbumsBrowser{Listing: albums, Total: len(albums)}
+		files := &designtest.AlbumsBrowser{Listing: albums, Total: len(albums), Counted: true}
 		vw.albums = boardAlbumsView(t, source.LocalKey, localName, local.AlbumSorts(), files, layout.FullMinWidth, 36)
 
 		settleAlbums(t, vw.albums, vw.albums.ListFavorites())

@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
@@ -47,4 +48,25 @@ func TestTracksBrowser(t *testing.T) {
 	require.True(t, ok)
 	assert.Equal(t, page.Items[0].Ref, item.Ref)
 	assert.Equal(t, "track:3", TrackListing(source.LocalKey, 4)[3].Ref)
+}
+
+// TestTracksBrowserFavorites covers the browser as a source's favorite tracks: a page of the
+// listing as favorites, recorded as a query, and the failure of the listing.
+func TestTracksBrowserFavorites(t *testing.T) {
+	t.Parallel()
+
+	ctx := t.Context()
+	files := &TracksBrowser{Browser: nil, Err: nil, Listing: BoardTracks(), Queries: nil, Total: TracksTotal}
+
+	page, err := files.From(ctx, favorites.KindTrack, source.LocalKey, media.ListQuery{Offset: TracksCursor, Limit: 1})
+	require.NoError(t, err)
+	require.Len(t, page.Items, 1)
+	assert.Equal(t, TracksTotal, page.Total)
+	assert.Equal(t, files.Listing[TracksCursor].Title, page.Items[0].Title)
+	assert.Equal(t, []int{TracksCursor}, files.Offsets())
+
+	files.Err = context.Canceled
+
+	_, err = files.From(ctx, favorites.KindTrack, source.LocalKey, media.ListQuery{Offset: 0, Limit: 1})
+	require.ErrorIs(t, err, context.Canceled)
 }

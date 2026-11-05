@@ -9,6 +9,8 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/library/availability"
+	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
@@ -53,6 +55,41 @@ const (
 
 // TracksBrowser serves the Tracks view's tests as a source that lists its tracks.
 var _ source.TrackBrowser = (*TracksBrowser)(nil)
+
+// From lists the tracks of the listing as the favorite tracks of a source, in the listing's
+// order, as the favorites library lists them. The page is recorded as a track query.
+//
+// Parameters:
+//   - ctx: the context, whose error fails the call.
+//   - _: the kind, which is always track.
+//   - _: the source's key, which every track of the listing has.
+//   - query: the page.
+//
+// Returns:
+//   - media.Page[favorites.Favorite]: the page, with Total as its total.
+//   - error: the failure Tracks gives.
+func (b *TracksBrowser) From(
+	ctx context.Context, _ favorites.Kind, _ string, query media.ListQuery,
+) (media.Page[favorites.Favorite], error) {
+	page, err := b.Tracks(ctx, query)
+	if err != nil {
+		return media.Page[favorites.Favorite]{Items: nil, Total: 0}, err
+	}
+
+	favs := make([]favorites.Favorite, 0, len(page.Items))
+
+	for i := range page.Items {
+		track := &page.Items[i]
+
+		favs = append(favs, favorites.Favorite{
+			Added: time.Time{}, Source: track.Source, Ref: track.Ref, Title: track.Title, Artist: track.Artist,
+			Album: track.Album, AlbumRef: track.AlbumRef, Year: track.Year, Duration: track.Duration,
+			Kind: favorites.KindTrack, Availability: availability.Available,
+		})
+	}
+
+	return media.Page[favorites.Favorite]{Items: favs, Total: page.Total}, nil
+}
 
 // Offsets returns the offsets of the track queries, in order.
 //

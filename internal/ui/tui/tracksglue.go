@@ -9,7 +9,6 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
@@ -29,10 +28,11 @@ import (
 // Returns:
 //   - *tracks.State: the view, before it first opens.
 func newTracksView(model *Model) *tracks.State {
-	var favs func(key string) source.TrackBrowser
+	// A nil library must reach the view as no lister at all.
+	var favs tracks.FavoriteLister
 
-	if lib := model.opts.Favorites; lib != nil {
-		favs = func(key string) source.TrackBrowser { return tracks.FavoriteBrowser(lib, key) }
+	if model.opts.Favorites != nil {
+		favs = model.opts.Favorites
 	}
 
 	return tracks.New(tracks.Deps{

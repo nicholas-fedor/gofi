@@ -8,8 +8,10 @@ import (
 	"fmt"
 	"slices"
 	"strconv"
+	"sync"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
@@ -36,6 +38,12 @@ type AlbumsBrowser struct {
 	Total int
 	// FailFrom fails every page that starts at or past it, when it is above zero.
 	FailFrom int
+	// Counted makes AlbumTracks return, while Tracks is nil, as many tracks as the listed album
+	// with the ref counts, which last as long as the album in all.
+	Counted bool
+	// mu guards Queries and Refs, which calls running at once record, as a page of favorite
+	// albums looks up its albums' tracks.
+	mu sync.Mutex
 }
 
 // listedAlbum is an album as a design board lists it.
@@ -94,7 +102,7 @@ const (
 	day = 24 * time.Hour
 )
 
-// AlbumsBrowser serves the Albums view's tests.
+// AlbumsBrowser serves the Albums view's tests as a source and as its favorite albums.
 var _ source.Browser = (*AlbumsBrowser)(nil)
 
 // AlbumTracks records the call and returns the tracks.
@@ -107,7 +115,10 @@ var _ source.Browser = (*AlbumsBrowser)(nil)
 //   - []media.Track: the tracks.
 //   - error: the context's error, or Err.
 func (b *AlbumsBrowser) AlbumTracks(ctx context.Context, album string) ([]media.Track, error) {
+	b.mu.Lock()
+
 	b.Refs = append(b.Refs, album)
+	b.mu.Unlock()
 
 	if ctx.Err() != nil {
 		return nil, fmt.Errorf("list album: %w", ctx.Err())
@@ -115,6 +126,10 @@ func (b *AlbumsBrowser) AlbumTracks(ctx context.Context, album string) ([]media.
 
 	if b.Err != nil {
 		return nil, b.Err
+	}
+
+	if b.Tracks == nil && b.Counted {
+		return b.counted(album), nil
 	}
 
 	return slices.Clone(b.Tracks), nil
@@ -130,7 +145,10 @@ func (b *AlbumsBrowser) AlbumTracks(ctx context.Context, album string) ([]media.
 //   - media.Page[media.Album]: the page, with Total as its total, or the artist's album count.
 //   - error: the context's error, Err, or a failure for a page from FailFrom on.
 func (b *AlbumsBrowser) Albums(ctx context.Context, query media.AlbumQuery) (media.Page[media.Album], error) {
+	b.mu.Lock()
+
 	b.Queries = append(b.Queries, query)
+	b.mu.Unlock()
 
 	switch {
 	case ctx.Err() != nil:
@@ -151,6 +169,69 @@ func (b *AlbumsBrowser) Albums(ctx context.Context, query media.AlbumQuery) (med
 	last := min(first+query.Limit, len(listing))
 
 	return media.Page[media.Album]{Items: slices.Clone(listing[first:last]), Total: total}, nil
+}
+
+// From lists the albums of the listing as the favorite albums of a source, in the listing's
+// order, as the favorites library lists them. Each keeps its added time. The page is recorded as
+// an album query.
+//
+// Parameters:
+//   - ctx: the context, whose error fails the call.
+//   - _: the kind, which is always album.
+//   - _: the source's key, which every album of the listing has.
+//   - query: the page.
+//
+// Returns:
+//   - media.Page[favorites.Favorite]: the page, with the listing's total.
+//   - error: the failure Albums gives.
+func (b *AlbumsBrowser) From(
+	ctx context.Context, _ favorites.Kind, _ string, query media.ListQuery,
+) (media.Page[favorites.Favorite], error) {
+	page, err := b.Albums(ctx, media.AlbumQuery{
+		Artist: "", Offset: query.Offset, Limit: query.Limit, Sort: media.SortAdded,
+	})
+	if err != nil {
+		return media.Page[favorites.Favorite]{Items: nil, Total: 0}, err
+	}
+
+	favs := make([]favorites.Favorite, 0, len(page.Items))
+
+	for i := range page.Items {
+		fav := favorites.FromAlbum(&page.Items[i])
+
+		fav.Added = page.Items[i].Added
+		favs = append(favs, fav)
+	}
+
+	return media.Page[favorites.Favorite]{Items: favs, Total: page.Total}, nil
+}
+
+// counted returns as many tracks as the listed album with ref counts, each an equal share of its
+// length.
+//
+// Parameters:
+//   - ref: the album's ref.
+//
+// Returns:
+//   - []media.Track: the tracks, or none for an album the listing does not hold.
+func (b *AlbumsBrowser) counted(ref string) []media.Track {
+	at := slices.IndexFunc(b.Listing, func(album media.Album) bool { return album.Ref == ref })
+	if at < 0 || b.Listing[at].Tracks == 0 {
+		return nil
+	}
+
+	album := b.Listing[at]
+	tracks := make([]media.Track, 0, album.Tracks)
+
+	for i := range album.Tracks {
+		tracks = append(tracks, media.Track{
+			Source: album.Source, Ref: ref + "/" + strconv.Itoa(i+1), Title: strconv.Itoa(i + 1), Artist: album.Artist,
+			Album: album.Title, AlbumRef: ref, Genre: "", Format: media.Format{}, Gain: media.Gain{}, Year: album.Year,
+			Disc: 0, Number: i + 1, Duration: album.Duration / time.Duration(album.Tracks),
+		})
+	}
+
+	return tracks
 }
 
 // BoardNow returns the time the design boards count from, such as the Albums boards' added times.

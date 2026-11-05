@@ -117,10 +117,9 @@ func newState(t *testing.T, files, favs *designtest.AlbumsBrowser) (*State, *fak
 	lineup := &fakeLineup{ctx: t.Context(), tallies: map[string]int{}, reports: nil, gen: 1}
 	src := &Source{Browser: files, Key: source.LocalKey, Name: "Local", Sorts: localSorts()}
 
-	var liked func(browser source.Browser, key string) source.Browser
-
+	var liked FavoriteLister
 	if favs != nil {
-		liked = func(source.Browser, string) source.Browser { return favs }
+		liked = favs
 	}
 
 	s := New(Deps{

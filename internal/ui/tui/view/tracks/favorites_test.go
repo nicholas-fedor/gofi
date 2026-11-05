@@ -64,7 +64,7 @@ func TestFavoriteBrowser(t *testing.T) {
 		Items: []favorites.Favorite{angel}, Total: 2,
 	}}
 
-	page, err := FavoriteBrowser(lister, source.LocalKey).Tracks(t.Context(), media.ListQuery{Offset: 1, Limit: 1})
+	page, err := favoriteTracks{lister: lister, key: source.LocalKey}.Tracks(t.Context(), media.ListQuery{Offset: 1, Limit: 1})
 	require.NoError(t, err)
 	assert.Equal(t, 2, page.Total)
 	assert.Equal(t, []media.Track{angel.AsTrack()}, page.Items)
@@ -72,6 +72,6 @@ func TestFavoriteBrowser(t *testing.T) {
 
 	lister.err = errFavorites
 
-	_, err = FavoriteBrowser(lister, source.LocalKey).Tracks(t.Context(), media.ListQuery{})
+	_, err = favoriteTracks{lister: lister, key: source.LocalKey}.Tracks(t.Context(), media.ListQuery{})
 	require.ErrorIs(t, err, errFavorites)
 }

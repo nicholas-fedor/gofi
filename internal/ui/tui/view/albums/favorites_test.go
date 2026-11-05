@@ -180,7 +180,7 @@ func TestFavoriteBrowser(t *testing.T) {
 		{Title: "Angel", Duration: 6 * time.Minute}, {Title: "Teardrop", Duration: 5 * time.Minute},
 	}}
 
-	listing := FavoriteBrowser(lister, files, source.LocalKey)
+	listing := favoriteAlbums{lister: lister, browser: files, key: source.LocalKey}
 
 	page, err := listing.Albums(ctx, media.AlbumQuery{Artist: "", Offset: 1, Limit: 1})
 	require.NoError(t, err)
@@ -223,7 +223,7 @@ func TestFavoriteBrowserLookups(t *testing.T) {
 		all: make(chan struct{}), calls: atomic.Int64{}, want: 3,
 	}
 
-	page, err := FavoriteBrowser(lister, files, source.LocalKey).Albums(t.Context(),
+	page, err := favoriteAlbums{lister: lister, browser: files, key: source.LocalKey}.Albums(t.Context(),
 		media.AlbumQuery{Artist: "", Offset: 0, Limit: 3})
 	require.NoError(t, err)
 	require.Len(t, page.Items, 3)

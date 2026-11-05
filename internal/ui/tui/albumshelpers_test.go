@@ -43,21 +43,38 @@ func newBoardAlbums(t *testing.T, src *albumsview.Source, width, height int) *al
 	})})
 
 	s := albumsview.New(albumsview.Deps{
-		Lineup: viewLineup{lineup: set, kind: kindAlbums},
-		Ctrl:   mocks.NewMockControls(t),
-		Active: func() *albumsview.Source { return src },
-		Favorites: func(browser source.Browser, _ string) source.Browser {
-			return browser
-		},
-		Now:  designtest.BoardNow,
-		Load: nil,
-		Log:  &log,
+		Lineup:    viewLineup{lineup: set, kind: kindAlbums},
+		Ctrl:      mocks.NewMockControls(t),
+		Active:    func() *albumsview.Source { return src },
+		Favorites: boardFavorites(src),
+		Now:       designtest.BoardNow,
+		Load:      nil,
+		Log:       &log,
 	})
 
 	s.Show()
 	s.Resize(listRows(height), mainPanelWidth(width, height), panelHeight(height))
 
 	return s
+}
+
+// boardFavorites returns the favorites a board's Favorites only lists: every album src lists when
+// it lists them from memory, and none otherwise.
+//
+// Parameters:
+//   - src: the source the board lists.
+//
+// Returns:
+//   - albumsview.FavoriteLister: the favorites.
+//
+
+func boardFavorites(src *albumsview.Source) albumsview.FavoriteLister {
+	files, ok := src.Browser.(*designtest.AlbumsBrowser)
+	if !ok {
+		return &designtest.AlbumsBrowser{}
+	}
+
+	return files
 }
 
 // boardAlbumsView returns the Albums view of a design board with the pages around the cursor

@@ -33,21 +33,6 @@ type favoriteTracks struct {
 // The favorite tracks list as a source lists its own.
 var _ source.TrackBrowser = favoriteTracks{lister: nil, key: ""}
 
-// FavoriteBrowser returns what lists the favorite tracks of the source with key, for Favorites
-// only.
-//
-// Parameters:
-//   - lister: lists the favorites.
-//   - key: the key of the source.
-//
-// Returns:
-//   - source.TrackBrowser: the listing.
-//
-//nolint:ireturn // The view lists the favorites as it lists the source.
-func FavoriteBrowser(lister FavoriteLister, key string) source.TrackBrowser {
-	return favoriteTracks{lister: lister, key: key}
-}
-
 // Tracks returns one page of the source's favorite tracks, newest first.
 //
 // Parameters:

@@ -42,22 +42,6 @@ const lookupLimit = 4
 // The favorite albums list as a source lists its own.
 var _ source.Browser = favoriteAlbums{lister: nil, browser: nil, key: ""}
 
-// FavoriteBrowser returns what lists the favorite albums of the source with key, for Favorites
-// only.
-//
-// Parameters:
-//   - lister: lists the favorites.
-//   - browser: lists the source's albums and their tracks.
-//   - key: the key of the source.
-//
-// Returns:
-//   - source.Browser: the listing.
-//
-//nolint:ireturn // The view lists the favorites as it lists the source.
-func FavoriteBrowser(lister FavoriteLister, browser source.Browser, key string) source.Browser {
-	return favoriteAlbums{lister: lister, browser: browser, key: key}
-}
-
 // AlbumTracks returns the tracks of one of the source's albums, as the source lists them.
 //
 // Parameters:

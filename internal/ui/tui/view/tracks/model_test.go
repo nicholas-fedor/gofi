@@ -568,11 +568,7 @@ func TestListFavorites(t *testing.T) {
 
 	state, browser, _ := shownTracks(t, 250, 250)
 	liked := listingTracks(t, source.LocalKey, 2, 2)
-	state.deps.Favorites = func(key string) source.TrackBrowser {
-		assert.Equal(t, source.LocalKey, key)
-
-		return liked
-	}
+	state.deps.Favorites = liked
 	lineup := lineupOf(state)
 
 	landTrackPages(t, state, state.ListFavorites(lineup.active()))

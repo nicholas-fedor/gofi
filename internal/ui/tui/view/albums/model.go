@@ -66,9 +66,9 @@ type Deps struct {
 	Ctrl Controls
 	// Active returns the active source, or nil when there is none.
 	Active func() *Source
-	// Favorites returns what lists the favorite albums of the source with key, whose albums
-	// browser lists, for Favorites only. It is nil while gofi keeps no favorites.
-	Favorites func(browser source.Browser, key string) source.Browser
+	// Favorites lists the favorite albums Favorites only lists, or is nil while gofi keeps no
+	// favorites.
+	Favorites FavoriteLister
 	// Now reads the clock, which the added times count from.
 	Now func() time.Time
 	// Load turns a load of what a key acts on into a command that runs outside the update loop:

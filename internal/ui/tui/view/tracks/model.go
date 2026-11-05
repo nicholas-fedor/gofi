@@ -50,9 +50,9 @@ type Deps struct {
 	Active func() *Source
 	// Ctrl receives the play and add commands.
 	Ctrl Controls
-	// Favorites returns what lists the favorite tracks of the source with key, for Favorites
-	// only, or is nil while gofi keeps no favorites.
-	Favorites func(key string) source.TrackBrowser
+	// Favorites lists the favorite tracks Favorites only lists, or is nil while gofi keeps no
+	// favorites.
+	Favorites FavoriteLister
 	// Call turns a controller call into a command that runs outside the update loop and reports
 	// its failure.
 	Call func(fn func(ctx context.Context) error) tea.Cmd
@@ -249,7 +249,7 @@ func (s *State) sync(src *Source) bool {
 
 	lister, lists := src.Tracks, src.Tracks != nil
 	if s.favorites && s.deps.Favorites != nil {
-		lister, lists = s.deps.Favorites(src.Key), true
+		lister, lists = favoriteTracks{lister: s.deps.Favorites, key: src.Key}, true
 	}
 
 	s.source, s.down = src.Name, src.Err
