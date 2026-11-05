@@ -4,6 +4,7 @@
 package podcasts
 
 import (
+	"net/http"
 	"strings"
 	"testing"
 
@@ -78,8 +79,9 @@ func TestEnclosurePrivate(t *testing.T) {
 	assert.Equal(t, 2, host.Requests(), "one fresh fetch gave every address")
 }
 
-// TestEnclosureNotInFeed covers an episode its private feed does not list anymore, whose audio
-// address a fresh fetch does not find. It also covers a feed without cover art.
+// TestEnclosureNotInFeed covers an episode its private feed does not list anymore. A restarted
+// library, which keeps no address of the feed's audio, does not find it in a fresh fetch, so the
+// episode cannot play. It also covers a feed without cover art.
 func TestEnclosureNotInFeed(t *testing.T) {
 	t.Parallel()
 
@@ -106,6 +108,38 @@ func TestEnclosureNotInFeed(t *testing.T) {
 	image, err := later.Image(ctx, &podcast)
 	require.NoError(t, err)
 	assert.Empty(t, image)
+}
+
+// TestEnclosureFeedDown covers a private feed whose host fails. The library that fetched it keeps
+// its episodes' audio addresses and still opens them. A restarted library fails with the fetch,
+// whose message does not show the feed's token.
+func TestEnclosureFeedDown(t *testing.T) {
+	t.Parallel()
+
+	ctx := t.Context()
+	db, host := newStore(t), newPrivateHost(t)
+	lib := NewLibrary(db, httpx.NewClient())
+	creds := useMemory(lib)
+
+	podcast, err := lib.Add(ctx, host.QueryURL())
+	require.NoError(t, err)
+
+	episodes, err := Episodes(ctx, db, podcast.ID, 0)
+	require.NoError(t, err)
+
+	host.fail(http.StatusServiceUnavailable)
+
+	address, err := lib.Enclosure(ctx, &episodes[0])
+	require.NoError(t, err)
+	assert.Equal(t, host.server.URL+"/audio/2.mp3?sig="+testToken, address)
+
+	later := NewLibrary(db, httpx.NewClient())
+	shareMemory(later, creds)
+
+	_, err = later.Enclosure(ctx, &episodes[0])
+	require.Error(t, err)
+	require.NotErrorIs(t, err, ErrNotInFeed)
+	assert.NotContains(t, err.Error(), testToken)
 }
 
 // TestEnclosureWithoutStore covers a private feed's episode with no secrets store, whose feed

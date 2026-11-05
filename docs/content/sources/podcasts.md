@@ -39,6 +39,8 @@ gofi podcast add - --private
 
 The full URL lives in the [secrets store](/security/), and with no secrets store gofi refuses the feed. The database keeps the address without its credentials, or only its scheme and host for `--private`, and `gofi podcast list` shows that address. gofi saves no address of a private feed's audio or cover art. It finds each episode in a fresh fetch of the feed when the episode plays. Episodes keep their details and where you stopped, as any podcast's do.
 
+gofi keeps the addresses a fetch found only while it runs. After a restart, a private feed's episode plays only once gofi fetches the feed again. So an episode the feed no longer lists cannot play, with `the feed no longer lists the episode`. While the feed's host is down, no episode of the feed plays until gofi fetches it again.
+
 gofi moves the private feed URLs that an earlier gofi kept in the database into the secrets store, then rewrites the database file. The backups taken before each migration, `gofi.db.v<N>-<time>.bak`, still hold them. gofi never deletes your backups, so delete the ones you don't need.
 
 ## Refreshing
