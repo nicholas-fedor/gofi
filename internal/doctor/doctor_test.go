@@ -189,3 +189,12 @@ func TestSilence(t *testing.T) {
 	silence{}.Stream(buf)
 	assert.Equal(t, [][2]float64{{0, 0}}, buf)
 }
+
+// TestFFmpegCheck covers the ffmpeg check naming the ffmpeg found, and no ffmpeg described as
+// none.
+func TestFFmpegCheck(t *testing.T) {
+	t.Parallel()
+
+	assert.Equal(t, "/usr/bin/ffmpeg", ffmpegCheck("/usr/bin/ffmpeg").Detail)
+	assert.Empty(t, ffmpegDetail(nil))
+}

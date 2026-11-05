@@ -126,18 +126,10 @@ func CheckAudio(ctx context.Context, open AudioOpener, rate int) Check {
 func CheckFFmpeg(ctx context.Context) Check {
 	ff, err := ffmpeg.Find(ctx, output.DefaultSampleRate)
 	if err != nil {
-		return Check{
-			Err: nil, Name: "ffmpeg", Detail: "",
-			Warn: "not installed, so AAC, M4A, Opus and some radio stations will not play",
-		}
+		return ffmpegCheck("")
 	}
 
-	detail := ff.Path()
-	if ff.Soxr() {
-		detail += ", resamples with soxr"
-	}
-
-	return Check{Err: nil, Name: "ffmpeg", Detail: detail, Warn: ""}
+	return ffmpegCheck(ffmpegDetail(ff))
 }
 
 // Report writes one line per check and returns [ErrChecksFailed] when any failed. A detail can
@@ -176,4 +168,43 @@ func Report(w io.Writer, checks []Check) error {
 	}
 
 	return nil
+}
+
+// ffmpegCheck reports the ffmpeg found, or warns that none was. Without it gofi still plays MP3,
+// FLAC, Vorbis and WAV.
+//
+// Parameters:
+//   - detail: the ffmpeg found, as ffmpegDetail describes it, or "" when none was.
+//
+// Returns:
+//   - Check: the result.
+func ffmpegCheck(detail string) Check {
+	if detail == "" {
+		return Check{
+			Err: nil, Name: "ffmpeg", Detail: "",
+			Warn: "not installed, so AAC, M4A, Opus and some radio stations will not play",
+		}
+	}
+
+	return Check{Err: nil, Name: "ffmpeg", Detail: detail, Warn: ""}
+}
+
+// ffmpegDetail describes an ffmpeg: where it is, and whether it converts rates with the SoX
+// resampler.
+//
+// Parameters:
+//   - ff: the ffmpeg, or nil when none was found.
+//
+// Returns:
+//   - string: the description, or "" for none.
+func ffmpegDetail(ff *ffmpeg.Decoder) string {
+	if ff == nil {
+		return ""
+	}
+
+	if ff.Soxr() {
+		return ff.Path() + ", resamples with soxr"
+	}
+
+	return ff.Path()
 }

@@ -157,7 +157,7 @@ func TestRegister(t *testing.T) {
 	t.Parallel()
 
 	got := exchange(t, serveMethods(t, threeTicks(true)),
-		`{"jsonrpc":"2.0","id":1,"method":"hello","params":{"proto":16}}`,
+		`{"jsonrpc":"2.0","id":1,"method":"hello","params":{"proto":17}}`,
 		`{"jsonrpc":"2.0","id":2,"method":"dance"}`,
 		`{"jsonrpc":"2.0","id":3,"method":"add","params":{"a":"one"}}`,
 		`{"jsonrpc":"2.0","id":4,"method":"add","params":{"a":1,"b":2}}`,
@@ -167,7 +167,7 @@ func TestRegister(t *testing.T) {
 	)
 
 	assert.Equal(t, []string{
-		`{"jsonrpc":"2.0","result":{"proto":16,"hostsTerminals":false},"id":1}`,
+		`{"jsonrpc":"2.0","result":{"proto":17,"hostsTerminals":false},"id":1}`,
 		`{"error":{"message":"unknown method dance","code":-32601},"jsonrpc":"2.0","id":2}`,
 		`{"error":{"message":"invalid params","code":-32602},"jsonrpc":"2.0","id":3}`,
 		`{"jsonrpc":"2.0","result":{"sum":3},"id":4}`,
@@ -224,7 +224,7 @@ func TestRegisterStream(t *testing.T) {
 		return got
 	}
 
-	read(`{"jsonrpc":"2.0","id":1,"method":"hello","params":{"proto":16}}`, 1)
+	read(`{"jsonrpc":"2.0","id":1,"method":"hello","params":{"proto":17}}`, 1)
 
 	assert.Equal(t, []string{
 		`{"jsonrpc":"2.0","method":"tick","params":{"n":1}}`,

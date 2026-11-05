@@ -29,6 +29,8 @@ ok    js runtime    deno 2.9.7, also node 24.21.0, bun 1.4.2 (newer than 1.3.14)
 | yt-dlp-ejs   | The version of the challenge scripts yt-dlp loads. Only while yt-dlp is installed                                                                                     | `warn` when yt-dlp lists none                                                                                                                                               |
 | js runtime   | The runtime yt-dlp uses for YouTube's challenges, then the others found                                                                                               | `warn` when none is installed or supported, or the one yt-dlp uses is newer than it supports                                                                                |
 
+While gofi runs, with the TUI or as the background service, `gofi doctor` opens no second audio device. It asks the running gofi instead, and the audio output and ffmpeg lines show what that gofi plays with. The audio output line then ends in `in the running gofi`. Its ffmpeg can differ from the one your shell finds, since the background service has a PATH of its own.
+
 A `FAIL` makes `gofi doctor` exit with status 1 and `gofi: some checks failed`. A `warn` is something gofi can run without, as it runs without [YouTube](/sources/youtube/#what-gofi-doctor-reports), whose checks are never more than a warning. With `secrets.backend` set to `file`, the keyring line reads `ok` and `not used, credentials are in the encrypted file`, and doctor does not ask the keyring. The keyring check reads only an item gofi never writes, so it reads no credential and writes nothing. On Linux, a locked keyring may ask you to unlock it when doctor checks it.
 
 ## The log

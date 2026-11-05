@@ -17,6 +17,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/audio/audiotest"
 	"github.com/nicholas-fedor/gofi/internal/audio/output"
+	"github.com/nicholas-fedor/gofi/internal/ipc"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	settingsmocks "github.com/nicholas-fedor/gofi/internal/settings/mocks"
@@ -168,5 +169,79 @@ func failing(t *testing.T) Settings {
 
 	return func(context.Context, func(ctx context.Context, cfg settings.Reader) error) error {
 		return fmt.Errorf("open settings: %w", errNoDatabase)
+	}
+}
+
+// TestRunAsksRunningGofi covers the audio output and ffmpeg checks while a gofi runs on the data
+// directory. The report shows the running gofi's, and the doctor opens no audio device. With no
+// gofi running, the doctor opens the device itself. A running gofi that cannot be asked fails
+// the report, and the doctor still opens no device beside it.
+func TestRunAsksRunningGofi(t *testing.T) {
+	t.Parallel()
+
+	running := []Check{
+		{Err: nil, Name: "audio output", Detail: "pulse: Speakers, 48000 Hz, in the running gofi", Warn: ""},
+		{Err: nil, Name: "ffmpeg", Detail: "/usr/bin/ffmpeg", Warn: ""},
+	}
+
+	tests := []struct {
+		// err is the running gofi probe's failure.
+		err error
+		// wantErr is the error Run returns, or nil.
+		wantErr error
+		// name names the case.
+		name string
+		// wantLines are pieces the report holds.
+		wantLines []string
+		// wantOpened reports whether the doctor opens the audio device itself.
+		wantOpened bool
+	}{
+		{name: "running", err: nil, wantLines: []string{"in the running gofi", "/usr/bin/ffmpeg"}},
+		{name: "not running", err: ipc.ErrNotRunning, wantOpened: true, wantLines: []string{"44100 Hz, stereo"}},
+		{
+			name: "unreachable", err: errNoDatabase, wantErr: ErrChecksFailed,
+			wantLines: []string{"FAIL  running gofi", errNoDatabase.Error()},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			var (
+				opened atomic.Bool
+				out    bytes.Buffer
+			)
+
+			probes := &Probes{
+				Audio: func(_ context.Context, opts output.Options, src output.FrameSource) (output.Sink, error) {
+					opened.Store(true)
+
+					return audiotest.NewSink(src, opts.SampleRate, 10), nil
+				},
+				Desktop: func(context.Context) (string, error) { return "dunst", nil },
+				Keyring: func(context.Context) error { return nil },
+				Running: func(context.Context) ([]Check, error) {
+					if tt.err != nil {
+						return nil, tt.err
+					}
+
+					return running, nil
+				},
+			}
+
+			err := Run(t.Context(), &out, reading("44100", secrets.BackendKeyring)(t), probes)
+			if tt.wantErr != nil {
+				require.ErrorIs(t, err, tt.wantErr)
+			} else {
+				require.NoError(t, err)
+			}
+
+			assert.Equal(t, tt.wantOpened, opened.Load())
+
+			for _, line := range tt.wantLines {
+				assert.Contains(t, out.String(), line)
+			}
+		})
 	}
 }
