@@ -106,7 +106,7 @@ func TestFakeAllowAll(t *testing.T) {
 }
 
 // TestFakeFlow covers what the fake does for calls it takes:
-//   - a sign-in once the user allows the token.
+//   - a sign-in once the user allows the token, which the fake counts.
 //   - now playing.
 //   - a failure on demand.
 //   - scrobbles one at a time and in a batch, with the ignored codes it is given.
@@ -121,9 +121,11 @@ func TestFakeFlow(t *testing.T) {
 	assert.JSONEq(t, `{"token":"token-1"}`, body)
 
 	fake.Allow()
+	assert.Zero(t, fake.Sessions(), "allowing the token hands out no session yet")
 
 	body = post(t, client, fake, url.Values{"api_key": {"key"}, "method": {"auth.getSession"}, "token": {"token-1"}})
 	assert.JSONEq(t, `{"session":{"name":"nick","key":"session","subscriber":0}}`, body)
+	assert.Equal(t, 1, fake.Sessions())
 
 	body = post(t, client, fake, url.Values{
 		"api_key": {"key"}, "method": {"track.updateNowPlaying"}, "sk": {"session"}, "artist": {"A"},

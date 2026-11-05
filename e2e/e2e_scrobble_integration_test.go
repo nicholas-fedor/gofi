@@ -62,7 +62,6 @@ func TestScrobbleListenBrainz(t *testing.T) {
 
 	// The sandbox outlives gofi, for the status and the files to be read after it quits.
 	sb := tui.Sandbox()
-	t.Cleanup(func() { _ = sb.Remove() })
 
 	tui.WaitFor(t, "Protection", startTimeout)
 
@@ -166,7 +165,6 @@ func TestScrobbleLastfm(t *testing.T) {
 
 	// The sandbox outlives gofi, for its files to be read after it quits.
 	sb := tui.Sandbox()
-	t.Cleanup(func() { _ = sb.Remove() })
 
 	assert.Contains(t, login, lastfm.AuthURL+"?api_key="+e2e.LastfmKey, "the user is shown the page")
 	assert.Contains(t, login, "Linked Last.fm as "+e2e.LastfmUser)

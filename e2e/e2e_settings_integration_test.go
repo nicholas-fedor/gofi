@@ -61,7 +61,7 @@ func settingIs(t *testing.T, sb *e2e.Sandbox, key, want string) {
 // startSecrets starts gofi with the default library and an encrypted secrets file. Nothing
 // unlocks the file at start, since nothing is linked yet. gofi reaches the fakes the environment
 // names. The sandbox outlives gofi so its files can be read after it quits. It goes when the test
-// ends.
+// ends, once gofi has closed.
 func startSecrets(t *testing.T, env ...string) *e2e.TUI {
 	t.Helper()
 
@@ -76,7 +76,6 @@ func startSecrets(t *testing.T, env ...string) *e2e.TUI {
 		},
 		Binary: binary, Passphrase: "", Args: nil, Env: env, Width: fullWidth, Height: fullHeight, Keep: true,
 	})
-	t.Cleanup(func() { _ = tui.Sandbox().Remove() })
 	tui.WaitFor(t, "Mezzanine", startTimeout)
 
 	return tui
@@ -211,7 +210,8 @@ func TestSettingsLinkListenBrainz(t *testing.T) {
 // binary:
 //   - the Link Last.fm dialog takes the API key and the shared secret masked.
 //   - Continue shows the page where the user allows gofi while it waits.
-//   - once the fake allows the token, the dialog shows the account linked.
+//   - once the fake allows the token, gofi asks for the session, and the dialog shows the account
+//     linked.
 //   - Done closes the dialog, and the section shows Last.fm linked.
 //
 // Once gofi quits, none of the API account, the session key, the page and the passphrase is found
@@ -238,7 +238,12 @@ func TestSettingsLinkLastfm(t *testing.T) {
 		screenTimeout)
 	tui.Snapshot("settings-lastfm-authorize")
 
+	// gofi asks Last.fm every 2 seconds whether the user allowed it. Once it has the session, it
+	// stores the three credentials before the dialog shows the account linked. Each phase gets
+	// its own wait, so a slow store under load does not eat into the wait for the ask.
 	fake.Allow()
+	require.Eventually(t, func() bool { return fake.Sessions() == 1 }, screenTimeout, settingPoll,
+		"gofi asks for the session once the user allows it")
 	tui.WaitFor(t, "✓ Linked as "+e2e.LastfmUser, screenTimeout)
 	tui.Press("enter")
 	tui.WaitForFunc(t, "Last.fm linked", func(screen []string) bool {

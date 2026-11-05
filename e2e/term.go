@@ -38,7 +38,8 @@ type Options struct {
 	Width int
 	// Height is the terminal height in cells. Zero means 24.
 	Height int
-	// Keep leaves the sandbox on disk after Close, for debugging.
+	// Keep leaves the sandbox on disk after Close, so its files can be read once gofi quits.
+	// [Start] removes it when the test ends, after gofi closes.
 	Keep bool
 }
 

@@ -22,7 +22,8 @@ type TUI struct {
 }
 
 // Start launches gofi for a test, failing it when gofi cannot start. gofi is closed when the
-// test ends, and the test fails if gofi then panics or exits with an error.
+// test ends, and the test fails if gofi then panics, exits with an error or leaked a credential.
+// A sandbox kept with [Options.Keep] goes only after that, so the leak scan still finds its files.
 //
 // Parameters:
 //   - tb: the test.
@@ -40,7 +41,16 @@ func Start(tb testing.TB, opts Options) *TUI {
 
 	tui := &TUI{term: term, tb: tb}
 
-	tb.Cleanup(tui.Close)
+	tb.Cleanup(func() {
+		tui.Close()
+
+		if opts.Keep {
+			err := term.Sandbox().Remove()
+			if err != nil {
+				tb.Errorf("%v", err)
+			}
+		}
+	})
 
 	return tui
 }

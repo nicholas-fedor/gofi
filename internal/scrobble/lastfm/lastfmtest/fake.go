@@ -37,6 +37,8 @@ type Fake struct {
 	ignores []int
 	// batches holds how many scrobbles each scrobble call sent, in order.
 	batches []int
+	// sessions counts the sessions handed out.
+	sessions int
 	// mu guards every field but server and account.
 	mu sync.Mutex
 	// allowAll allows every request token as it is handed out.
@@ -96,7 +98,7 @@ func New(tb testing.TB, account Account) *Fake {
 
 	fake := &Fake{
 		server: nil, account: account, tokens: map[string]bool{}, playing: nil, scrobbles: nil, failures: nil,
-		ignores: nil, batches: nil, mu: sync.Mutex{}, allowAll: false,
+		ignores: nil, batches: nil, sessions: 0, mu: sync.Mutex{}, allowAll: false,
 	}
 
 	fake.server = httptest.NewServer(http.HandlerFunc(fake.serve))
@@ -186,6 +188,18 @@ func (f *Fake) Scrobbles() []Scrobble {
 	return append([]Scrobble(nil), f.scrobbles...)
 }
 
+// Sessions returns how many sessions the fake handed out so far, one for each sign-in a client
+// finished once the user allowed it.
+//
+// Returns:
+//   - int: the count.
+func (f *Fake) Sessions() int {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+
+	return f.sessions
+}
+
 // URL returns the fake's API root.
 //
 // Returns:
@@ -218,6 +232,9 @@ func (f *Fake) method(resp http.ResponseWriter, form url.Values) {
 		}
 
 		delete(f.tokens, form.Get("token"))
+
+		f.sessions++
+
 		reply(resp, fmt.Sprintf(`{"session":{"name":%q,"key":%q,"subscriber":0}}`, f.account.User,
 			f.account.Session))
 	case "track.updateNowPlaying", "track.scrobble":
