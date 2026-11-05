@@ -47,17 +47,6 @@ func (e *Engine) Follows() bool {
 	return e.follow
 }
 
-// Rate returns the rate the output runs at.
-//
-// Returns:
-//   - int: the rate in frames per second.
-func (e *Engine) Rate() int {
-	e.mu.Lock()
-	defer e.mu.Unlock()
-
-	return e.rate
-}
-
 // SetRate takes the rate the output runs at now. The current track that waited for the switch
 // starts being heard from the next frame. An output that opened at another rate than the one the
 // track wanted plays the track resampled to it.

@@ -70,7 +70,10 @@ func (e *Engine) DecodeRate() int {
 		return 0
 	}
 
-	return e.Rate()
+	e.mu.Lock()
+	defer e.mu.Unlock()
+
+	return e.rate
 }
 
 // deviceOutputs returns the outputs that play through the audio device: the sound server's

@@ -164,7 +164,6 @@ func TestFollowingOutputSwitchesRate(t *testing.T) {
 		assert.True(t, stopped)
 		assert.True(t, closed)
 		assert.Equal(t, hiRate, out.SampleRate())
-		assert.Equal(t, hiRate, engine.Rate())
 
 		samples := output.Take(device, 2)
 		assert.Equal(t, []float32{0, 2, 1, 2}, samples, "the second track plays from its start")

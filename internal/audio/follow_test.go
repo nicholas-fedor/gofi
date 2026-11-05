@@ -50,7 +50,7 @@ func TestFollowingEngineSwitchesBetweenTracks(t *testing.T) {
 
 	e.SetRate(hiRate)
 	assert.Zero(t, e.WantRate())
-	assert.Equal(t, hiRate, e.Rate())
+	assert.Equal(t, hiRate, e.rate)
 
 	out = pull(e, 700)
 	for i, frame := range out {
@@ -149,6 +149,6 @@ func TestEngineFollowsNoRate(t *testing.T) {
 
 	e.Load(track, 0)
 	assert.Zero(t, e.WantRate())
-	assert.Equal(t, cdRate, e.Rate())
+	assert.Equal(t, cdRate, e.DecodeRate())
 	assert.Equal(t, cdRate, track.rate)
 }
