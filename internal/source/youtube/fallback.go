@@ -18,7 +18,7 @@ import (
 // the ones it holds for the media's host, which gofi never does. A download from the info
 // that fails makes yt-dlp extract the video again from its watch page. Without the info, as
 // when yt-dlp printed too little to build it, the download extracts the video from its watch
-// page.
+// page. A download that sends nothing for 20 seconds ends the read.
 //
 // Parameters:
 //   - ctx: bounds the stream for as long as it plays.
@@ -54,8 +54,10 @@ func (s *Source) openPipe(ctx context.Context, ref string, file *resolvedAudio) 
 		return nil, fmt.Errorf("open %s: %w", ref, err)
 	}
 
+	// yt-dlp's output cannot be asked for again from a byte, so a download that sends nothing
+	// ends the read rather than resuming.
 	return &media.Stream{
-		Body: readahead.New(body, 0), Redial: nil, Live: nil, Codec: file.codec(), Path: "", Start: 0,
-		Length: file.duration,
+		Body: readahead.New(readahead.NewStallGuard(body, s.idle), 0), Redial: nil, Live: nil, Codec: file.codec(),
+		Path: "", Start: 0, Length: file.duration,
 	}, nil
 }

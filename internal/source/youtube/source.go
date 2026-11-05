@@ -56,6 +56,9 @@ type Source struct {
 	// ends are where the source reaches Google and the media, which only the end-to-end tests
 	// change.
 	ends Endpoints
+	// idle is how long a stream of audio may send nothing before its read gives up on it:
+	// [readahead.StreamIdle].
+	idle time.Duration
 }
 
 var (
@@ -80,7 +83,7 @@ func New(runner *ytdlp.Runner, client *http.Client, key string) *Source {
 	return &Source{
 		runner: runner, http: client, thumbs: newThumbs(), session: nil, library: newLibrary(), key: key,
 		login: youtubekind.Login{Cookies: nil, Channel: "", Google: false}, where: browsers.System(),
-		cache: newResolveCache(time.Now), ends: Endpoints{Google: "", LoopbackMedia: false},
+		cache: newResolveCache(time.Now), ends: Endpoints{Google: "", LoopbackMedia: false}, idle: readahead.StreamIdle,
 		// The buffer is the cap on the warms that resolve at once.
 		slots: make(chan struct{}, warmSlots),
 	}
@@ -232,6 +235,8 @@ func (s *Source) Open(ctx context.Context, ref string) (*media.Stream, error) {
 			return nil, err
 		}
 
+		// The ranged reader asks again for a range that sends nothing, so the read-ahead needs no
+		// stall guard of its own.
 		return &media.Stream{
 			Body: readahead.New(body, 0), Redial: nil, Live: nil, Codec: file.codec(), Path: "", Start: 0,
 			Length: file.duration,

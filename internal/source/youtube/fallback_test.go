@@ -17,6 +17,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp/ytdlptest"
+	"github.com/nicholas-fedor/gofi/internal/stream/readahead"
 )
 
 // fallbackSource returns the source a fallback test plays through: one with no account, or one
@@ -219,4 +220,45 @@ func assertInfo(t *testing.T, input string) {
 	require.True(t, ok)
 	assert.Equal(t, "Mozilla/5.0 (fake)", headers["User-Agent"])
 	assert.NotContains(t, headers, "Cookie")
+}
+
+// TestOpenPipeStalls covers a download through yt-dlp that stops sending, as one does whose
+// server keeps the connection open and sends nothing. The read ends with
+// [readahead.ErrStalled] once the stream sent nothing for its idle limit, rather than waiting
+// on yt-dlp for good.
+func TestOpenPipeStalls(t *testing.T) {
+	t.Parallel()
+
+	format := resolvedFormat("webm", 4096)
+	format["protocol"] = "m3u8_native"
+
+	line, err := json.Marshal(map[string]any{"video": map[string]any{}, "format": format})
+	require.NoError(t, err)
+
+	yt := ytdlptest.New(t,
+		ytdlptest.Rule{Match: "--print", Stdout: string(line) + "\n"},
+		ytdlptest.Rule{Match: "--output - --", Sleep: "1m", Stdout: "late"},
+	)
+
+	src := newTestSource(t, yt, nil)
+	src.idle = 200 * time.Millisecond
+
+	stream, err := src.Open(t.Context(), "dQw4w9WgXcQ")
+	require.NoError(t, err)
+
+	t.Cleanup(func() { _ = stream.Body.Close() })
+
+	read := make(chan error, 1)
+
+	go func() {
+		_, readErr := io.ReadAll(stream.Body)
+		read <- readErr
+	}()
+
+	select {
+	case readErr := <-read:
+		require.ErrorIs(t, readErr, readahead.ErrStalled)
+	case <-time.After(10 * time.Second):
+		t.Fatal("the read waited on a download that sends nothing")
+	}
 }

@@ -12,7 +12,6 @@ import (
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/httpx"
-	"github.com/nicholas-fedor/gofi/internal/stream/readahead"
 )
 
 // rangedReader reads a video's audio file in ranges of at most 10 MiB, one request at a time,
@@ -77,7 +76,7 @@ func newRangedReader(ctx context.Context, src *Source, ref string, file *resolve
 
 	return &rangedReader{
 		ctx: ctx, cancel: cancel, src: src, file: file, body: nil, ref: ref, pos: first, end: first,
-		size: file.size, idle: readahead.StreamIdle, drops: 0, mu: sync.Mutex{},
+		size: file.size, idle: src.idle, drops: 0, mu: sync.Mutex{},
 	}
 }
 

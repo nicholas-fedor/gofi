@@ -81,6 +81,9 @@ func (s *Source) connectHLS(
 	default:
 	}
 
+	// Each segment must arrive within its deadline of 30 seconds to 2 minutes, so a station that
+	// stops sending ends the read, and the stream redials, without a stall guard. A guard of its
+	// own would cut off a live playlist that waits longer than 20 seconds for its next segment.
 	ahead := readahead.New(stream, 0)
 	opened := &media.Stream{
 		Body: ahead, Codec: stream.Encoding(), Path: "", Start: 0, Length: 0,

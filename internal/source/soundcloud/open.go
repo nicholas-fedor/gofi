@@ -90,6 +90,8 @@ func (s *Source) openHLS(ctx context.Context, link string, offset time.Duration)
 		return nil, streamFailure(fmt.Errorf("open the SoundCloud stream: %w", err))
 	}
 
+	// Each segment must arrive within its deadline of 30 seconds to 2 minutes, so a server that
+	// stops sending ends the read without a stall guard.
 	return &media.Stream{
 		Body: readahead.New(stream, 0), Redial: nil, Live: nil, Codec: stream.Encoding(), Path: "",
 		Start: stream.Start(), Length: stream.Length(),

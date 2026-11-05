@@ -92,6 +92,8 @@ func (s *Source) OpenAt(ctx context.Context, ref string, offset time.Duration) (
 			stream = spliced{Reader: shaped, Closer: body}
 		}
 
+		// The ranged reader asks again for a range that sends nothing, so the read-ahead needs no
+		// stall guard of its own.
 		return &media.Stream{
 			Body: readahead.New(stream, 0), Redial: nil, Live: nil, Codec: file.codec(), Path: "", Start: start,
 			Length: file.duration,
