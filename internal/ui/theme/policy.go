@@ -53,8 +53,6 @@ const (
 	searchSteps = 24
 	// tenths turns a ratio into tenths for display.
 	tenths = 10
-	// policyRules is how many pairs the policy has.
-	policyRules = 19
 	// halves splits a range in two.
 	halves = 2
 )
@@ -71,28 +69,36 @@ const (
 //   - []Rule: the pairs, with each fill's before the text drawn on it: accent's before
 //     accent-fg's, and selection-bg's before selection-fg's.
 func Policy() []Rule {
-	rules := make([]Rule, 0, policyRules)
-
-	for _, bg := range []Token{Background, Surface, SurfaceAlt} {
-		rules = append(rules,
-			Rule{FG: Text, BG: bg, Min: textMin},
-			Rule{FG: TextMuted, BG: bg, Min: mutedMin},
-			Rule{FG: TextDim, BG: bg, Min: dimMin},
-		)
+	tiers := []Rule{
+		{FG: Text, BG: "", Min: textMin},
+		{FG: TextMuted, BG: "", Min: mutedMin},
+		{FG: TextDim, BG: "", Min: dimMin},
+	}
+	textBGs := []Token{Background, Surface, SurfaceAlt}
+	colors := []Token{Accent, AccentAlt, Playing, Success, Warning, Error}
+	others := []Rule{
+		// Black or white reaches 4.58:1 on any accent, so accent-fg can always meet the pair.
+		{FG: AccentFg, BG: Accent, Min: dimMin},
+		{FG: SelectionBg, BG: Background, Min: selectionMin},
+		{FG: SelectionFg, BG: SelectionBg, Min: textMin},
+		{FG: BorderFocus, BG: Background, Min: nonTextMin},
+		{FG: ProgressFill, BG: Background, Min: nonTextMin},
 	}
 
-	for _, fg := range []Token{Accent, AccentAlt, Playing, Success, Warning, Error} {
+	rules := make([]Rule, 0, len(tiers)*len(textBGs)+len(colors)+len(others))
+
+	for _, bg := range textBGs {
+		for _, tier := range tiers {
+			tier.BG = bg
+			rules = append(rules, tier)
+		}
+	}
+
+	for _, fg := range colors {
 		rules = append(rules, Rule{FG: fg, BG: Background, Min: dimMin})
 	}
 
-	// Black or white reaches 4.58:1 on any accent, so accent-fg can always meet the pair.
-	return append(rules,
-		Rule{FG: AccentFg, BG: Accent, Min: dimMin},
-		Rule{FG: SelectionBg, BG: Background, Min: selectionMin},
-		Rule{FG: SelectionFg, BG: SelectionBg, Min: textMin},
-		Rule{FG: BorderFocus, BG: Background, Min: nonTextMin},
-		Rule{FG: ProgressFill, BG: Background, Min: nonTextMin},
-	)
+	return append(rules, others...)
 }
 
 // Adjust returns a copy of t whose fixed colors meet the contrast policy. Each token whose pairs

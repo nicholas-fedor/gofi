@@ -12,6 +12,16 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+// TestPolicy covers the policy's 20 pairs: the three tiers of text on each of three backgrounds,
+// six colors on the background and five other pairs. The slice is made to hold them exactly.
+func TestPolicy(t *testing.T) {
+	t.Parallel()
+
+	rules := Policy()
+	assert.Len(t, rules, 20)
+	assert.Equal(t, len(rules), cap(rules), "the slice is sized for the rules")
+}
+
 // changed returns a copy of the built-in theme id with some token colors changed.
 //
 // Parameters:
