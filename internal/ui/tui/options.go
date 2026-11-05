@@ -10,7 +10,6 @@ import (
 	"github.com/rs/zerolog"
 
 	"github.com/nicholas-fedor/gofi/internal/audio/ffmpeg"
-	"github.com/nicholas-fedor/gofi/internal/audio/output"
 	"github.com/nicholas-fedor/gofi/internal/changes"
 	"github.com/nicholas-fedor/gofi/internal/desktop/platform"
 	"github.com/nicholas-fedor/gofi/internal/dirs"
@@ -186,6 +185,11 @@ type Options struct {
 	ThemeFiles ThemeKeeper
 	// Covers loads the album covers the art tiles draw.
 	Covers artwork.CoverLoader
+	// Sources are the sources gofi plays from, which the TUI lists as each attach starts it.
+	Sources SourceList
+	// Events are the changes made outside the TUI, which the model follows for its lifetime, or
+	// nil to follow none.
+	Events ChangeSubscriber
 	// FFmpeg is the ffmpeg decoder, or nil when ffmpeg is not installed, which the Radio view
 	// shows for the stations only ffmpeg decodes.
 	FFmpeg *ffmpeg.Decoder
@@ -203,14 +207,6 @@ type Options struct {
 	Stop func()
 	// Hooks are what the Settings view reaches beyond the settings themselves.
 	Hooks SettingsHooks
-	// Sources are the sources gofi plays from, which the TUI lists as each attach starts it.
-	Sources SourceList
-	// Events are the changes made outside the TUI, which the model follows for its lifetime, or
-	// nil to follow none.
-	Events ChangeSubscriber
-	// Output is what the audio output plays through, which the Now playing view and the
-	// Settings view name.
-	Output output.Device
 }
 
 // These types implement the TUI's interfaces:

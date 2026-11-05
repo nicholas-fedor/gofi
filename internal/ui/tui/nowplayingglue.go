@@ -85,19 +85,19 @@ func (m *Model) nowPlayingKey(key string) bool {
 	return !coverPasses(key)
 }
 
-// followOutput takes the rate the audio output runs at from a snapshot into the output the Now
-// playing view and Settings name, since an output that follows the tracks' rates changes it
-// between tracks.
+// followOutput takes the device the audio output plays through from a snapshot into the output
+// the Now playing view and Settings name. An output that follows the tracks' rates changes its
+// rate between tracks. A snapshot that names no device, with no rate, changes nothing.
 //
 // Parameters:
 //   - st: the snapshot.
 func (m *Model) followOutput(st *playback.State) {
 	output := &m.view.nowPlaying.Output
-	if st.OutputRate <= 0 || st.OutputRate == output.SampleRate {
+	if st.Output.SampleRate <= 0 || st.Output == *output {
 		return
 	}
 
-	output.SampleRate = st.OutputRate
+	*output = st.Output
 
 	if m.view.settings != nil {
 		m.view.settings.SetOutput(*output)

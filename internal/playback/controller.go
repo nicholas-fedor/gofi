@@ -76,7 +76,7 @@ type subscriber struct {
 // All state lives on the goroutine running [Controller.Run]. Other goroutines call the
 // controller's methods, which run on that goroutine and wait for the result.
 type Controller struct {
-	sink   output.Sink
+	sink   output.DeviceSink
 	opener Opener
 	// resumer says where items resume, or is nil.
 	resumer Resumer
@@ -155,14 +155,14 @@ var (
 // New returns a controller. Call [Controller.Run] to start it.
 //
 // Params:
-//   - sink: the audio output, which must pull frames from engine.
+//   - sink: the audio output, which must pull frames from engine. Each snapshot names its device.
 //   - engine: the audio engine.
 //   - opener: opens queue items.
 //   - opts: optional settings.
 //
 // Returns:
 //   - The controller.
-func New(sink output.Sink, engine *audio.Engine, opener Opener, opts Options) *Controller {
+func New(sink output.DeviceSink, engine *audio.Engine, opener Opener, opts Options) *Controller {
 	rng := opts.Rand
 	if rng == nil {
 		rng = rand.New(rand.NewPCG(rand.Uint64(), rand.Uint64())) //nolint:gosec // Shuffle only.
@@ -425,7 +425,7 @@ func (c *Controller) snapshot() State {
 	st.Queue = c.queue.ordered()
 	st.QueueVersion = c.queue.version
 	st.Shuffle = c.queue.shuffle
-	st.OutputRate = c.engine.Rate()
+	st.Output = c.sink.Device()
 	st.StreamTitle = ""
 	st.Stream = media.Live{}
 
@@ -462,7 +462,7 @@ func startState() State {
 		Position:     0,
 		Duration:     0,
 		Volume:       1,
-		OutputRate:   0,
+		Output:       output.Device{Backend: "", Format: "", SampleRate: 0},
 		Status:       StatusStopped,
 		Repeat:       RepeatOff,
 		Shuffle:      false,

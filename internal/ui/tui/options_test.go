@@ -15,7 +15,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/audio/output"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/source"
@@ -25,9 +24,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 )
-
-// testOutput is the audio output the tests of New hand the model.
-var testOutput = output.Device{Backend: "null", Format: "float32", SampleRate: 48000}
 
 // sessionOptions returns the options of a TUI over a session: its settings, its store, its
 // directories, an indexer and a stations library over it, and no accounts.
@@ -60,14 +56,13 @@ func sessionOptions(t *testing.T, log zerolog.Logger) (*session.Session, *Option
 			DB: sess.Store, Settings: sess.Settings, FFmpeg: nil, Log: nil, Progress: nil, Scanned: nil,
 		}),
 		SignIn: nil, YouTube: YouTubeTools{Probe: nil, Browsers: nil}, Secrets: nil, ThemeFiles: nil,
-		Covers: nil, FFmpeg: nil, Settings: sess.Settings, Output: testOutput,
+		Covers: nil, FFmpeg: nil, Settings: sess.Settings,
 		Favorites: nil, History: nil,
 	}
 }
 
 // TestNewMouse covers reading the ui.mouse setting as the model is built: gofi takes the mouse
-// by default, and with the setting off the view leaves it to the terminal. The audio output's
-// device reaches the Now playing view either way.
+// by default, and with the setting off the view leaves it to the terminal.
 func TestNewMouse(t *testing.T) {
 	t.Parallel()
 
@@ -98,7 +93,6 @@ func TestNewMouse(t *testing.T) {
 
 			m.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
 			assert.Equal(t, tt.want, m.View().MouseMode)
-			assert.Equal(t, testOutput, m.view.nowPlaying.Output)
 		})
 	}
 }

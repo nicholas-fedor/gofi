@@ -7,6 +7,7 @@ import (
 	"slices"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/audio/output"
 	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
@@ -47,6 +48,9 @@ type State struct {
 	Err error
 	// StreamTitle is what a live stream, such as a radio station, says is on air now, or "".
 	StreamTitle string
+	// Output is what the audio output plays through now: its sound system, its sample format and
+	// its rate. The rate follows the track being heard when the output follows the tracks' rates.
+	Output output.Device
 	// Queue lists the entries in play order. Snapshots share it until the queue changes, so
 	// callers must not modify it.
 	Queue []Entry
@@ -73,9 +77,6 @@ type State struct {
 	Duration time.Duration
 	// Volume is the output gain from 0 to 1.
 	Volume float64
-	// OutputRate is the rate the audio output runs at, which follows the track being heard when
-	// the output follows the tracks' rates.
-	OutputRate int
 	// Status is the transport status. While the current entry opens, it is what the entry does
 	// once it opens: [StatusPlaying] or [StatusPaused].
 	Status Status

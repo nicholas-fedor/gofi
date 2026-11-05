@@ -58,12 +58,10 @@ type player struct {
 type playerDevices struct {
 	// engine mixes the tracks the controller plays.
 	engine *audio.Engine
-	// sink is the audio output's sink, which the controller drives.
-	sink output.Sink
+	// sink is the audio output's sink, which the controller drives and which names its device.
+	sink output.DeviceSink
 	// ffmpeg decodes the formats with no native decoder, or is nil when it is not installed.
 	ffmpeg *ffmpeg.Decoder
-	// output is the audio output the controller plays through.
-	output output.Device
 }
 
 // frontend runs in front of the started player until the user quits or ctx is canceled.
@@ -231,7 +229,7 @@ func waitForStop(ctx context.Context, _ *player) error {
 //   - sess: the session with the settings.
 //
 // Returns:
-//   - playerDevices: the engine, the sink, the ffmpeg decoder and the audio output.
+//   - playerDevices: the engine, the sink and the ffmpeg decoder.
 //   - error: the settings or audio device failure.
 func openDevices(ctx context.Context, sess *session.Session) (playerDevices, error) {
 	rate, err := sess.Settings.SampleRate(ctx)
@@ -251,7 +249,7 @@ func openDevices(ctx context.Context, sess *session.Session) (playerDevices, err
 		ff = nil
 	}
 
-	return playerDevices{engine: engine, sink: sink, ffmpeg: ff, output: sink.Device()}, nil
+	return playerDevices{engine: engine, sink: sink, ffmpeg: ff}, nil
 }
 
 // newController builds the playback controller on the opened devices. It plays from the

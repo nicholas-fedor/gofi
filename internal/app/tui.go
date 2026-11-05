@@ -49,7 +49,7 @@ func tuiOptions(started *player, stop func()) *tui.Options {
 		SignIn:  keep.accounts,
 		YouTube: tui.YouTubeTools{Probe: ytdlp.Probe, Browsers: browsers.Find},
 		Secrets: keep.secrets, ThemeFiles: theme.NewKeeper(sess.Dirs.Themes()), Covers: art,
-		FFmpeg: devices.ffmpeg, Settings: sess.Settings, Output: devices.output,
+		FFmpeg: devices.ffmpeg, Settings: sess.Settings,
 		Playlists: keep.playlists, Favorites: keep.favorites, History: keep.history,
 		Stop: stop,
 	}

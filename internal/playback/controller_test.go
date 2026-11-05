@@ -15,6 +15,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/audio/decode"
+	"github.com/nicholas-fedor/gofi/internal/audio/output"
 )
 
 // TestClosedController covers that a stopped controller closes subscriptions and stops the
@@ -249,6 +250,24 @@ func TestSnapshotSharesQueue(t *testing.T) {
 	require.NoError(t, err)
 	assert.NotEqual(t, held.QueueVersion, changed.QueueVersion)
 	assert.Equal(t, want, refs(&held), "a held snapshot keeps its queue")
+}
+
+// TestSnapshotOutput covers the snapshot naming the device the output plays through. When the
+// output reopens its device at another rate, as it does between tracks at different rates, the
+// next snapshot carries the new rate.
+func TestSnapshotOutput(t *testing.T) {
+	t.Parallel()
+
+	h := newHarness(t, uniform(1000, "a"))
+	require.NoError(t, h.c.Play(t.Context(), items("a"), 0))
+
+	st := h.settle(t)
+	assert.Equal(t, output.Device{Backend: "audiotest", Format: "float32", SampleRate: testRate}, st.Output)
+
+	h.sink.SetSampleRate(2 * testRate)
+
+	st = h.settle(t)
+	assert.Equal(t, 2*testRate, st.Output.SampleRate)
 }
 
 // TestSaved covers the saved queue of the current snapshot: the items in added order, the play

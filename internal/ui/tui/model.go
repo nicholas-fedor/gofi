@@ -37,6 +37,8 @@ type errMsg struct {
 
 // Model is the root Bubble Tea model.
 type Model struct {
+	// opts holds the settings the model was built with.
+	opts modelOptions
 	// log receives errors.
 	log zerolog.Logger
 	// ctx is the model's lifetime, which the flows' waits derive from.
@@ -67,8 +69,6 @@ type Model struct {
 	lastKey string
 	// palette holds the styles of the current theme.
 	palette style.Palette
-	// opts holds the settings the model was built with.
-	opts modelOptions
 	// sixel draws the sixel images the frame places once it is on the screen.
 	sixel artwork.SixelPainter
 	// pointer is the state of the mouse: the zones of the frame on screen and the last click.
@@ -131,7 +131,7 @@ func newModel(ctx context.Context, ctrl Controls, opts *modelOptions) *Model {
 		opts:     *opts,
 		palette:  style.Palette{},
 		state:    playback.State{},
-		view:     newView(opts),
+		view:     newView(),
 		detected: theme.Dark,
 		pointer:  newPointer(time.Now),
 		drawn:    nil,

@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/audio/output"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
@@ -95,6 +96,7 @@ func DetailPlayback(key string) playback.State {
 		Err: nil, StreamTitle: "", Queue: []playback.Entry{{ID: 1, Item: item}}, Stream: media.Live{},
 		Gain: playback.AppliedGain{}, Version: 0, QueueVersion: 0, Current: 1, Position: MinSec(2, 7),
 		Duration: MinSec(6, 5), Volume: 0.72, Status: playback.StatusPlaying, Repeat: playback.RepeatAll,
-		Shuffle: false, Reconnecting: false, Loading: false, OutputRate: 0,
+		Shuffle: false, Reconnecting: false, Loading: false,
+		Output: output.Device{Backend: "", Format: "", SampleRate: 0},
 	}
 }

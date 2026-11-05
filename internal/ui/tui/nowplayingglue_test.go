@@ -8,6 +8,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/nicholas-fedor/gofi/internal/audio/output"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
@@ -99,20 +100,23 @@ func TestNowPlayingKey(t *testing.T) {
 	}
 }
 
-// TestFollowOutput covers the rate an output that follows the tracks' rates switched to reaching
-// the Output row of the Now playing view, with Settings open. A snapshot without a rate leaves it
-// as it is.
+// TestFollowOutput covers the device a snapshot names reaching the Output row of the Now playing
+// view, with Settings open. A switch to another rate, as an output that follows the tracks' rates
+// makes, reaches it too. A snapshot that names no device leaves it as it is.
 func TestFollowOutput(t *testing.T) {
 	t.Parallel()
 
 	m, _ := newTestModel(t, "dark")
-	m.view.nowPlaying.Output.SampleRate = 44_100
 	m.openSettings()
 
-	st := playback.State{OutputRate: 192_000}
-	m.followOutput(&st)
-	assert.Equal(t, 192_000, m.view.nowPlaying.Output.SampleRate)
+	device := output.Device{Backend: "PipeWire", Format: "float32", SampleRate: 44_100}
+	m.followOutput(&playback.State{Output: device})
+	assert.Equal(t, device, m.view.nowPlaying.Output)
+
+	device.SampleRate = 192_000
+	m.followOutput(&playback.State{Output: device})
+	assert.Equal(t, device, m.view.nowPlaying.Output)
 
 	m.followOutput(&playback.State{})
-	assert.Equal(t, 192_000, m.view.nowPlaying.Output.SampleRate, "a snapshot without a rate changes nothing")
+	assert.Equal(t, device, m.view.nowPlaying.Output, "a snapshot that names no device changes nothing")
 }

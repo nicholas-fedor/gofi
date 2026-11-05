@@ -27,7 +27,10 @@ type Sink struct {
 	playing bool
 }
 
-var _ output.Sink = (*Sink)(nil)
+// testBackend names the fake sink's device.
+const testBackend = "audiotest"
+
+var _ output.DeviceSink = (*Sink)(nil)
 
 // NewSink returns a paused fake sink.
 //
@@ -89,6 +92,15 @@ func (s *Sink) Buffered() int {
 	return len(s.buf)
 }
 
+// Device returns what the fake sink plays through: a device named audiotest, sent float32
+// samples at the output sample rate.
+//
+// Returns:
+//   - output.Device: the device.
+func (s *Sink) Device() output.Device {
+	return output.Device{Backend: testBackend, Format: "float32", SampleRate: s.SampleRate()}
+}
+
 // Err returns the error set by SetErr.
 func (s *Sink) Err() error {
 	s.mu.Lock()
@@ -140,8 +152,11 @@ func (s *Sink) Playing() bool {
 	return s.playing
 }
 
-// SampleRate returns the configured sample rate.
+// SampleRate returns the output sample rate.
 func (s *Sink) SampleRate() int {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
 	return s.rate
 }
 
@@ -151,6 +166,18 @@ func (s *Sink) SetErr(err error) {
 	defer s.mu.Unlock()
 
 	s.err = err
+}
+
+// SetSampleRate changes the output sample rate, as an output that reopens its device at another
+// rate does.
+//
+// Parameters:
+//   - rate: the new rate in frames per second.
+func (s *Sink) SetSampleRate(rate int) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	s.rate = rate
 }
 
 // SetVolume sets the gain applied by Advance.

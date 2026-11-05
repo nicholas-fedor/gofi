@@ -435,8 +435,8 @@ linters:
             - pkg: github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/
               desc: only the TUI opens its dialogs, which the rest of gofi reaches through tui.Options
         # The TUI root composes the screens over the contracts. Its Options still carry the ffmpeg
-        # decoder, the audio output and the desktop platform as their own types until the module
-        # constructors of the composition root replace them.
+        # decoder and the desktop platform as their own types until the module constructors of the
+        # composition root replace them.
         shell-root:
           list-mode: lax
           files:
@@ -444,7 +444,6 @@ linters:
             - "!$test"
           allow:
             - github.com/nicholas-fedor/gofi/internal/audio/ffmpeg$
-            - github.com/nicholas-fedor/gofi/internal/audio/output$
             - github.com/nicholas-fedor/gofi/internal/desktop/platform$
           deny:
             - pkg: github.com/nicholas-fedor/gofi/internal/audio

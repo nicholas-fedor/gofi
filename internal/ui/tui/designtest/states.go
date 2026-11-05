@@ -6,6 +6,7 @@ package designtest
 import (
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/audio/output"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
@@ -154,6 +155,6 @@ func playing(queue []playback.Entry, current uint64) playback.State {
 		Err: nil, StreamTitle: "", Queue: queue, Stream: media.Live{}, Gain: playback.AppliedGain{},
 		Version: 0, QueueVersion: 0, Current: current, Position: MinSec(2, 7), Duration: MinSec(6, 5),
 		Volume: boardVolume, Status: playback.StatusPlaying, Repeat: playback.RepeatAll, Shuffle: false,
-		Reconnecting: false, Loading: false, OutputRate: 0,
+		Reconnecting: false, Loading: false, Output: output.Device{Backend: "", Format: "", SampleRate: 0},
 	}
 }
