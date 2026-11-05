@@ -9,7 +9,6 @@
 // passes it to no other server and shows only its scheme and host in a failure.
 //
 // The running gofi registers the source for playback, which gofi podcast play and the queue
-// reach. The source can also list the podcasts as albums and their episodes as tracks, newest
-// first. It can search their titles in the database too. The TUI's views do not show it, so no
-// view lists or searches the podcasts.
+// reach. The source only opens episodes. The podcasts library lists the podcasts and their
+// episodes.
 package podcast
