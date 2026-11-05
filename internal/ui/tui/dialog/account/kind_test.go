@@ -12,7 +12,8 @@ import (
 )
 
 // TestNamed covers finding a kind's declaration by the name the accounts manager gives it, among
-// the kinds Kinds lists, and a kind the account dialog does not declare.
+// the kinds Kinds lists, and a kind the account dialog does not declare. Kinds lists them in the
+// add source menu's order, with its names.
 func TestNamed(t *testing.T) {
 	t.Parallel()
 
@@ -25,7 +26,13 @@ func TestNamed(t *testing.T) {
 		assert.Equal(t, name, kind.Name)
 	}
 
-	assert.Len(t, Kinds(), 5)
+	labels := make([]string, 0, len(Kinds()))
+	for _, kind := range Kinds() {
+		labels = append(labels, kind.Label)
+	}
+
+	assert.Equal(t, []string{"Jellyfin", "Navidrome / Subsonic", "Plex", "SoundCloud", "YouTube"}, labels,
+		"the add source menu's names, in its board's order")
 
 	_, ok := Named("radio")
 	assert.False(t, ok, "a kind with no account dialog")

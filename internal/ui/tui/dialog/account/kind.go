@@ -13,6 +13,7 @@ import (
 	subsonickind "github.com/nicholas-fedor/gofi/internal/source/kinds/subsonic"
 	signindialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/status"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/sourcecard"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
@@ -27,6 +28,8 @@ type Kind struct {
 	newForm func(host *formHost) formHook
 	// Name is the kind, as the accounts manager names it, such as subsonic.
 	Name string
+	// Label names the kind in the add source menu, such as Navidrome / Subsonic.
+	Label string
 	// Title is the title of the dialog that adds a source of the kind.
 	Title string
 	// Relink labels the button at the left of an edit that renames, which hands the source over
@@ -127,6 +130,10 @@ type Field struct {
 	Kept bool
 }
 
+// subsonicLabelCopy names Navidrome and the other Subsonic servers in the add source menu and the
+// title of the dialog that adds one, as the first run's buttons name Jellyfin and Plex servers.
+const subsonicLabelCopy = "Navidrome / Subsonic"
+
 // Copy of the Link Plex dialogs, from their boards and in their voice.
 const (
 	// plexTitle is the dialog's title.
@@ -171,7 +178,8 @@ const (
 //   - Kind: the declaration.
 func Subsonic() Kind {
 	return Kind{
-		Name: accounts.KindSubsonic, Title: "Add Navidrome / Subsonic", Relink: "", Width: 0, Rows: 0,
+		Name: accounts.KindSubsonic, Label: subsonicLabelCopy, Title: "Add " + subsonicLabelCopy, Relink: "",
+		Width: 0, Rows: 0,
 		UserSignsIn: false, Renames: false, Header: nil, Failures: nil, TitlesSignIn: false, StoreOnSignIn: false,
 		newForm: nil,
 		Methods: []Method{{
@@ -194,7 +202,8 @@ func Jellyfin() Kind {
 	user.EditRequired = true
 
 	return Kind{
-		Name: accounts.KindJellyfin, Title: jellyfinTitle, Relink: "", Width: jellyfinWidth, Rows: jellyfinRows,
+		Name: accounts.KindJellyfin, Label: sourcecard.KindLabel(accounts.KindJellyfin),
+		Title: jellyfinTitle, Relink: "", Width: jellyfinWidth, Rows: jellyfinRows,
 		UserSignsIn: true, Renames: false, Header: nil, Failures: nil, TitlesSignIn: false, StoreOnSignIn: false,
 		newForm: nil,
 		Methods: []Method{
@@ -222,7 +231,8 @@ func Jellyfin() Kind {
 //   - Kind: the declaration.
 func Plex() Kind {
 	return Kind{
-		Name: accounts.KindPlex, Title: plexTitle, Relink: linkAgainCopy, Width: signindialog.CodeWidth, Rows: 0,
+		Name: accounts.KindPlex, Label: sourcecard.KindLabel(accounts.KindPlex),
+		Title: plexTitle, Relink: linkAgainCopy, Width: signindialog.CodeWidth, Rows: 0,
 		UserSignsIn: false, Renames: true, Header: nil, Failures: nil, TitlesSignIn: false, StoreOnSignIn: false,
 		newForm: nil,
 		Methods: []Method{{
@@ -236,12 +246,13 @@ func Plex() Kind {
 	}
 }
 
-// Kinds returns the declaration of every kind the account dialog serves, the one list of them.
+// Kinds returns the declaration of every kind the account dialog serves, the one list of them,
+// in the order the add source menu lists them.
 //
 // Returns:
-//   - []Kind: the declarations.
+//   - []Kind: the declarations: Jellyfin, Navidrome / Subsonic, Plex, SoundCloud and YouTube.
 func Kinds() []Kind {
-	return []Kind{Subsonic(), Jellyfin(), Plex(), SoundCloud(), YouTube()}
+	return []Kind{Jellyfin(), Subsonic(), Plex(), SoundCloud(), YouTube()}
 }
 
 // Named returns the declaration of the kind the accounts manager names name, from [Kinds].

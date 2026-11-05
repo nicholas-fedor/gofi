@@ -7,6 +7,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	soundcloudkind "github.com/nicholas-fedor/gofi/internal/source/kinds/soundcloud"
 	signindialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/sourcecard"
 )
 
 // Copy of the SoundCloud dialogs. The boards show the title, the form's lines and the wait's.
@@ -52,7 +53,8 @@ const soundCloudWidth = 64
 //   - Kind: the declaration.
 func SoundCloud() Kind {
 	return Kind{
-		Name: accounts.KindSoundCloud, Title: soundCloudTitle, Relink: "", Width: soundCloudWidth, Rows: 0,
+		Name: accounts.KindSoundCloud, Label: sourcecard.KindLabel(accounts.KindSoundCloud),
+		Title: soundCloudTitle, Relink: "", Width: soundCloudWidth, Rows: 0,
 		UserSignsIn: false, Renames: true, TitlesSignIn: false, StoreOnSignIn: false, newForm: nil,
 		Header: &Header{Note: appCopy, Label: redirectLabelCopy, Value: soundcloudkind.RedirectURI},
 		Methods: []Method{{

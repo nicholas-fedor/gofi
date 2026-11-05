@@ -6,14 +6,12 @@ package sources
 import (
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/sourcecard"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/menu"
 )
@@ -27,9 +25,13 @@ type addMenu struct {
 	open bool
 }
 
-// subsonicKindCopy names Navidrome and the other Subsonic servers in the add source menu, which
-// names Jellyfin and Plex servers as the first run's buttons do.
-const subsonicKindCopy = "Navidrome / Subsonic"
+// AddKind is one kind of source the add source menu lists.
+type AddKind struct {
+	// Name is the kind, as the accounts manager names it, such as jellyfin.
+	Name string
+	// Label names the kind in the menu, such as Jellyfin.
+	Label string
+}
 
 // CloseMenu closes the add source menu, if it is open.
 func (s *State) CloseMenu() {
@@ -50,9 +52,9 @@ func (s *State) CloseMenu() {
 //
 // Returns:
 //   - tea.Cmd: tea.Quit for a quit key, or nil.
-//   - string: the kind enter picked, such as [accounts.KindJellyfin], or "" for any other key.
+//   - string: the kind enter picked, such as jellyfin, or "" for any other key.
 func (s *State) MenuKey(key string) (tea.Cmd, string) {
-	kinds := addKinds()
+	kinds := s.deps.Kinds
 
 	switch key {
 	case "q", keymap.Quit:
@@ -62,7 +64,11 @@ func (s *State) MenuKey(key string) (tea.Cmd, string) {
 	case keymap.Enter:
 		s.adding.open = false
 
-		return nil, kinds[max(min(s.adding.cursor, len(kinds)-1), 0)]
+		if len(kinds) == 0 {
+			return nil, ""
+		}
+
+		return nil, kinds[max(min(s.adding.cursor, len(kinds)-1), 0)].Name
 	case keymap.Esc, addSourceKey:
 		s.adding.open = false
 	default:
@@ -102,17 +108,6 @@ func (s *State) PickKind(index int) string {
 	return kind
 }
 
-// addKinds returns the kinds of source the add source menu lists, in the board's order.
-//
-// Returns:
-//   - []string: Jellyfin, Navidrome / Subsonic, Plex, SoundCloud and YouTube.
-func addKinds() []string {
-	return []string{
-		accounts.KindJellyfin, accounts.KindSubsonic, accounts.KindPlex, accounts.KindSoundCloud,
-		accounts.KindYouTube,
-	}
-}
-
 // addButton returns the add source button the Sources panel shows at the right of its top
 // border, in the accent fill.
 //
@@ -137,20 +132,22 @@ func addButton(pal *style.Palette) []style.Segment {
 //   - cv: the canvas to draw on.
 //   - panel: the Sources panel, including its border.
 //   - adding: the menu.
+//   - kinds: the kinds the menu lists.
 //   - zones: the tags of the menu's box and entries.
 //   - pal: the styles to draw with.
-func drawAddMenu(cv *canvas.Canvas, panel *layout.Rect, adding *addMenu, zones *Zones, pal *style.Palette) {
+func drawAddMenu(
+	cv *canvas.Canvas, panel *layout.Rect, adding *addMenu, kinds []AddKind, zones *Zones, pal *style.Palette,
+) {
 	if !adding.open {
 		return
 	}
 
 	plain := pal.Style(theme.Text, theme.Surface, false)
-	kinds := addKinds()
 	rows := make([]menu.Row, 0, len(kinds))
 
 	for _, kind := range kinds {
 		rows = append(rows, menu.Row{
-			Mark: "", Name: kindLabel(kind), Label: "", MarkStyle: plain, NameStyle: plain, LabelStyle: plain,
+			Mark: "", Name: kind.Label, Label: "", MarkStyle: plain, NameStyle: plain, LabelStyle: plain,
 		})
 	}
 
@@ -163,20 +160,4 @@ func drawAddMenu(cv *canvas.Canvas, panel *layout.Rect, adding *addMenu, zones *
 	}
 
 	menu.Draw(cv, panel, end, &geometry, pal)
-}
-
-// kindLabel names a kind of source in the add source menu: Navidrome / Subsonic for the
-// Subsonic servers, and as the cards name it otherwise.
-//
-// Parameters:
-//   - kind: the kind.
-//
-// Returns:
-//   - string: the name.
-func kindLabel(kind string) string {
-	if kind == accounts.KindSubsonic {
-		return subsonicKindCopy
-	}
-
-	return sourcecard.KindLabel(kind)
 }

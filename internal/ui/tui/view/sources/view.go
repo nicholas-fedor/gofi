@@ -129,7 +129,7 @@ func Draw(cv *canvas.Canvas, area *layout.Rect, state *State, look *Look, pal *s
 	}
 
 	drawRemove(cv, area, state, cards, pal)
-	drawAddMenu(cv, area, &state.adding, look.Zones, pal)
+	drawAddMenu(cv, area, &state.adding, state.deps.Kinds, look.Zones, pal)
 }
 
 // drawRemove draws the remove dialog over the cards while it is open, with the source's details

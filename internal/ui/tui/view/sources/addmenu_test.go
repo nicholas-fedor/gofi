@@ -96,25 +96,13 @@ func TestDrawAddMenuNarrow(t *testing.T) {
 	panel := layout.Rect{Col: 0, Row: 0, Width: 20, Height: 8}
 	cv := canvas.New(panel.Width, panel.Height, pal.Base)
 
-	drawAddMenu(cv, &panel, &addMenu{cursor: 1, open: false}, testLook().Zones, pal)
+	drawAddMenu(cv, &panel, &addMenu{cursor: 1, open: false}, boardKinds(), testLook().Zones, pal)
 	assert.Equal(t, strings.Repeat(" ", panel.Width), strings.Split(cv.Plain(), "\n")[1], "a closed menu draws nothing")
 
-	drawAddMenu(cv, &panel, &addMenu{cursor: 1, open: true}, testLook().Zones, pal)
+	drawAddMenu(cv, &panel, &addMenu{cursor: 1, open: true}, boardKinds(), testLook().Zones, pal)
 
 	rows := strings.Split(cv.Plain(), "\n")
 	assert.Equal(t, " ╭────────────────╮ ", rows[1])
 	assert.Equal(t, " │ Navidrome / S… │ ", rows[3])
 	assert.Equal(t, pal.Style(theme.SelectionFg, theme.SelectionBg, true), cv.StyleAt(3, 3))
-}
-
-// TestKindLabel covers the names the add source menu gives each kind.
-func TestKindLabel(t *testing.T) {
-	t.Parallel()
-
-	labels := make([]string, 0, len(addKinds()))
-	for _, kind := range addKinds() {
-		labels = append(labels, kindLabel(kind))
-	}
-
-	assert.Equal(t, []string{"Jellyfin", subsonicKindCopy, "Plex", "SoundCloud", "YouTube"}, labels)
 }

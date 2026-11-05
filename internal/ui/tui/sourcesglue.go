@@ -12,6 +12,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	accountdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/account"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/sourcecard"
@@ -148,8 +149,24 @@ func (a sourcesLineup) Report(key string, err error) {
 func newSourcesView(sources *lineup, admin sourcesview.Admin, run runFunc, log *zerolog.Logger) *sourcesview.State {
 	return sourcesview.New(sourcesview.Deps{
 		Sources: func() []sourcecard.Source { return cardSources(sources) }, Lineup: sourcesLineup{lineup: sources},
-		Admin: admin, Run: run, Log: log,
+		Admin: admin, Run: run, Log: log, Kinds: addKinds(),
 	})
+}
+
+// addKinds returns the kinds the account dialog adds, in its order, as the add source menu lists
+// them.
+//
+// Returns:
+//   - []sourcesview.AddKind: each kind with its label.
+func addKinds() []sourcesview.AddKind {
+	declared := accountdialog.Kinds()
+	kinds := make([]sourcesview.AddKind, 0, len(declared))
+
+	for i := range declared {
+		kinds = append(kinds, sourcesview.AddKind{Name: declared[i].Name, Label: declared[i].Label})
+	}
+
+	return kinds
 }
 
 // cardSources returns every source of a lineup as the Sources view shows them, in display

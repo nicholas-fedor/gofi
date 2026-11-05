@@ -63,6 +63,8 @@ type Deps struct {
 	Run func(fn func(ctx context.Context) tea.Msg) tea.Cmd
 	// Log receives the failures of the calls.
 	Log *zerolog.Logger
+	// Kinds are the kinds of source the add source menu lists, in its order.
+	Kinds []AddKind
 }
 
 // State is the state of the Sources view: the card under the cursor, the calls in flight, the

@@ -137,8 +137,19 @@ func newViewOf(t *testing.T, lineup *fakeLineup, admin Admin, log *zerolog.Logge
 
 	return New(Deps{
 		Sources: func() []sourcecard.Source { return slices.Clone(lineup.list) }, Lineup: lineup, Admin: admin,
-		Run: designtest.Run(t), Log: log,
+		Run: designtest.Run(t), Log: log, Kinds: boardKinds(),
 	})
+}
+
+// boardKinds returns the kinds the add source menu's board lists, in its order.
+func boardKinds() []AddKind {
+	return []AddKind{
+		{Name: accounts.KindJellyfin, Label: "Jellyfin"},
+		{Name: accounts.KindSubsonic, Label: "Navidrome / Subsonic"},
+		{Name: accounts.KindPlex, Label: "Plex"},
+		{Name: accounts.KindSoundCloud, Label: "SoundCloud"},
+		{Name: accounts.KindYouTube, Label: "YouTube"},
+	}
 }
 
 // newTestState returns the Sources view of list with a fake lineup that counts nothing and an
