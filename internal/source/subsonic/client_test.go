@@ -242,6 +242,8 @@ func TestErrorsSignIn(t *testing.T) {
 		ErrTokenUnsupported:                    true,
 		&APIError{Code: 40, Message: "wrong"}:  true,
 		&APIError{Code: 41, Message: "token"}:  true,
+		&APIError{Code: 42, Message: "method"}: true,
+		&APIError{Code: 43, Message: "both"}:   true,
 		&APIError{Code: 44, Message: "apikey"}: true,
 		&APIError{Code: 50, Message: "role"}:   false,
 		&APIError{Code: 70, Message: "gone"}:   false,
@@ -254,9 +256,11 @@ func TestErrorsSignIn(t *testing.T) {
 }
 
 // TestClientErrorCategories covers the client's failures falling in the categories a frontend
-// words. Refused credentials ask for a new sign-in and read as refused. A server that takes no
-// token asks for a new sign-in. A bad address is the address rule of every server. An operation
-// the user is not allowed is refused to the account.
+// words. Refused credentials ask for a new sign-in and read as refused, whether named by their
+// error or by the server's code. A server that refuses the way gofi signs in asks for a new
+// sign-in without reading as a wrong password. That covers no token logins, another sign-in
+// method, and two methods in one request. A bad address is the address rule of every server. An
+// operation the user is not allowed is refused to the account.
 func TestClientErrorCategories(t *testing.T) {
 	t.Parallel()
 
@@ -264,6 +268,13 @@ func TestClientErrorCategories(t *testing.T) {
 	require.ErrorIs(t, ErrBadCredentials, signin.ErrRefused)
 	require.ErrorIs(t, ErrTokenUnsupported, source.ErrSignIn)
 	require.NotErrorIs(t, ErrTokenUnsupported, signin.ErrRefused)
+	require.ErrorIs(t, &APIError{Code: 40, Message: "wrong"}, signin.ErrRefused)
+	require.ErrorIs(t, &APIError{Code: 42, Message: "method"}, ErrMethodUnsupported)
+	require.ErrorIs(t, ErrMethodUnsupported, source.ErrSignIn)
+	require.NotErrorIs(t, ErrMethodUnsupported, signin.ErrRefused)
+	require.ErrorIs(t, &APIError{Code: 43, Message: "both"}, ErrMethodConflict)
+	require.ErrorIs(t, ErrMethodConflict, source.ErrSignIn)
+	require.NotErrorIs(t, ErrMethodConflict, signin.ErrRefused)
 	require.ErrorIs(t, ErrBadURL, accounts.ErrBadURL)
 	require.ErrorIs(t, &APIError{Code: 50, Message: "role"}, source.ErrNotAllowed)
 }

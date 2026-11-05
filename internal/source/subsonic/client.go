@@ -121,6 +121,12 @@ const (
 	codeWrongCredentials = 40
 	// codeTokenUnsupported means the server cannot check tokens, such as with LDAP.
 	codeTokenUnsupported = 41
+	// codeMethodUnsupported means the server does not take the sign-in method the request used,
+	// such as a server that takes only API keys.
+	codeMethodUnsupported = 42
+	// codeMethodConflict means the request carried more than one sign-in method, such as an API
+	// key with a user name.
+	codeMethodConflict = 43
 	// codeBadAPIKey means the OpenSubsonic API key is not valid.
 	codeBadAPIKey = 44
 	// codeNotAuthorized means the user is not allowed the operation, such as a stream without
@@ -143,6 +149,17 @@ var (
 	// [source.ErrSignIn], since a sign-in with an API key fixes it.
 	ErrTokenUnsupported = signin.Failure(
 		"the server does not accept token logins (try an API key)", source.ErrSignIn,
+	)
+	// ErrMethodUnsupported is returned when the server does not take the sign-in method the
+	// source uses. It matches [source.ErrSignIn], since a sign-in with the other method fixes it.
+	ErrMethodUnsupported = signin.Failure(
+		"the server does not accept this sign-in method (try the other one)", source.ErrSignIn,
+	)
+	// ErrMethodConflict is returned when the server saw more than one sign-in method in a
+	// request. It matches [source.ErrSignIn], since the source's credentials are what the
+	// server refused.
+	ErrMethodConflict = signin.Failure(
+		"the server received more than one sign-in method", source.ErrSignIn,
 	)
 	// ErrNotFound is returned for an item the server does not have.
 	ErrNotFound = errors.New("not found on the server")
@@ -181,7 +198,8 @@ func (e *APIError) Error() string {
 	return fmt.Sprintf("server error %d: %s", e.Code, e.Message)
 }
 
-// Is matches the package error the code stands for.
+// Is matches the package error the code stands for, and every error that one matches, such as
+// [source.ErrSignIn] for refused credentials.
 //
 // Parameters:
 //   - target: the error to compare with.
@@ -189,18 +207,26 @@ func (e *APIError) Error() string {
 // Returns:
 //   - bool: whether e means target.
 func (e *APIError) Is(target error) bool {
+	var known error
+
 	switch e.Code {
 	case codeWrongCredentials, codeBadAPIKey:
-		return target == ErrBadCredentials || target == source.ErrSignIn
-	case codeNotAuthorized:
-		return target == source.ErrNotAllowed
+		known = ErrBadCredentials
 	case codeTokenUnsupported:
-		return target == ErrTokenUnsupported || target == source.ErrSignIn
+		known = ErrTokenUnsupported
+	case codeMethodUnsupported:
+		known = ErrMethodUnsupported
+	case codeMethodConflict:
+		known = ErrMethodConflict
+	case codeNotAuthorized:
+		known = source.ErrNotAllowed
 	case codeNotFound:
-		return target == ErrNotFound
+		known = ErrNotFound
 	default:
 		return false
 	}
+
+	return errors.Is(known, target)
 }
 
 // call runs one API method and decodes its response.

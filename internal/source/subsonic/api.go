@@ -146,7 +146,8 @@ func (s Software) String() string {
 //
 // Returns:
 //   - Software: what the server says about itself.
-//   - error: [ErrBadCredentials], [ErrTokenUnsupported], or the call failure.
+//   - error: a sign-in failure that matches [source.ErrSignIn], such as [ErrBadCredentials], or
+//     the call failure.
 func (c *Client) Ping(ctx context.Context) (Software, error) {
 	resp, err := c.call(ctx, "ping", nil)
 	if err != nil {
