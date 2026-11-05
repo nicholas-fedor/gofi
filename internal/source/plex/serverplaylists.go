@@ -16,10 +16,6 @@ const (
 	// plexEntries is the most entries of a playlist one request asks for. A longer playlist takes
 	// several requests.
 	plexEntries = 500
-	// plexPlaylistPages is the most requests one playlist's entries take. That is 100,000
-	// entries, as many as a playlist of gofi's own holds. It stops a server that keeps sending
-	// full pages.
-	plexPlaylistPages = 200
 )
 
 // Playlists returns one page of the server's audio playlists, the account's own, through one
@@ -65,7 +61,7 @@ func (s *server) Playlists(
 }
 
 // PlaylistTracks returns a playlist's tracks in playlist order, in as many requests as its
-// length takes, up to 200. Each request renews the token once when the server refuses it. The
+// length takes, and reads at most 100,000 entries. Each request renews the token once when the server refuses it. The
 // entries carry no streams, so their own metadata is looked up as an album's tracks' is. That
 // gives each track its bit depth, sample rate and gain data. Each track's Ref is its file's
 // part key, and entries without a file are left out.
@@ -79,22 +75,14 @@ func (s *server) Playlists(
 //   - error: [ErrBadKey] for a ref that is not a rating key, [ErrNotFound] for a
 //     playlist the server does not have, or the call failure.
 func (s *server) PlaylistTracks(ctx context.Context, playlist string) ([]media.Track, error) {
-	var entries []Metadata
-
-	for range plexPlaylistPages {
-		page, err := s.playlistEntries(ctx, playlist, len(entries))
-		if err != nil {
-			return nil, err
-		}
-
-		entries = append(entries, page.Items...)
-
-		if len(page.Items) < plexEntries || len(entries) >= page.Total {
-			break
-		}
+	entries, err := media.Collect(ctx, plexEntries, func(ctx context.Context, start int) (media.Page[Metadata], error) {
+		return s.playlistEntries(ctx, playlist, start)
+	})
+	if err != nil {
+		return nil, err
 	}
 
-	err := s.fillStreams(ctx, entries)
+	err = s.fillStreams(ctx, entries)
 	if err != nil {
 		return nil, err
 	}

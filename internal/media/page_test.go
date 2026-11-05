@@ -4,6 +4,8 @@
 package media
 
 import (
+	"context"
+	"errors"
 	"math"
 	"strconv"
 	"testing"
@@ -113,4 +115,75 @@ func TestConverters(t *testing.T) {
 	assert.Equal(t, "1", tracks[0].Ref)
 	assert.Equal(t, "3", tracks[1].Ref)
 	assert.Empty(t, Playable([]int(nil), odd))
+}
+
+// TestCollect covers a listing read whole. A short page ends it, and so does reaching the total a
+// page names. A listing whose source counts nothing, or counts 0, ends only on a short page. A
+// source that keeps sending full pages is read up to 100,000 entries, and a failed read fails
+// the whole listing.
+func TestCollect(t *testing.T) {
+	t.Parallel()
+
+	// tests lists each listing and how it is read.
+	tests := []struct {
+		// name names the case.
+		name string
+		// length is how many entries the listing holds.
+		length int
+		// total is the total each page names.
+		total int
+		// wantReads is how many pages are read.
+		wantReads int
+		// want is how many entries are returned.
+		want int
+	}{
+		{name: "short last page", length: 25, total: 25, wantReads: 3, want: 25},
+		{name: "total reached on a full page", length: 30, total: 30, wantReads: 3, want: 30},
+		{name: "not counted", length: 30, total: TotalUnknown, wantReads: 4, want: 30},
+		{name: "counted as 0", length: 30, total: 0, wantReads: 4, want: 30},
+		{name: "empty", length: 0, total: 0, wantReads: 1, want: 0},
+		{name: "endless", length: math.MaxInt, total: math.MaxInt, wantReads: 10_000, want: 100_000},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			reads := 0
+
+			got, err := Collect(t.Context(), 10, func(_ context.Context, offset int) (Page[int], error) {
+				reads++
+
+				items := make([]int, 0, 10)
+				for i := offset; i < min(offset+10, tt.length); i++ {
+					items = append(items, i)
+				}
+
+				return Page[int]{Items: items, Total: tt.total}, nil
+			})
+			require.NoError(t, err)
+			assert.Equal(t, tt.wantReads, reads)
+			require.Len(t, got, tt.want)
+
+			for i, entry := range got {
+				require.Equal(t, i, entry, "entries keep listing order")
+			}
+		})
+	}
+
+	t.Run("failed read", func(t *testing.T) {
+		t.Parallel()
+
+		refused := errors.New("refused")
+
+		got, err := Collect(t.Context(), 10, func(_ context.Context, offset int) (Page[int], error) {
+			if offset > 0 {
+				return Page[int]{Items: nil, Total: 0}, refused
+			}
+
+			return Page[int]{Items: make([]int, 10), Total: TotalUnknown}, nil
+		})
+		require.ErrorIs(t, err, refused)
+		assert.Nil(t, got)
+	})
 }

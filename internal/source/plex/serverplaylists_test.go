@@ -148,8 +148,8 @@ func (e *endlessPages) RoundTrip(req *http.Request) (*http.Response, error) {
 }
 
 // TestServerPlaylistTracksEndless covers a server that answers every page of a playlist full and
-// claims more entries than it ever sends. The read stops after 200 requests rather than asking
-// forever.
+// claims more entries than it ever sends. The read stops after 200 requests of 500 entries, the
+// 100,000 entries a playlist read holds at most, rather than asking forever.
 func TestServerPlaylistTracksEndless(t *testing.T) {
 	t.Parallel()
 
@@ -168,7 +168,7 @@ func TestServerPlaylistTracksEndless(t *testing.T) {
 	tracks, err := server.PlaylistTracks(t.Context(), full)
 	require.NoError(t, err)
 	assert.Empty(t, tracks, "entries without a file are left out")
-	assert.Equal(t, int64(plexPlaylistPages), endless.pages.Load())
+	assert.Equal(t, int64(200), endless.pages.Load())
 }
 
 // TestServerPlaylistArt covers a playlist's image. Before a listing, it is asked for as the

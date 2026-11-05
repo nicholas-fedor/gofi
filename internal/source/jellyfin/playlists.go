@@ -8,7 +8,10 @@ import (
 	"context"
 	"fmt"
 	"net/url"
+	"slices"
 	"time"
+
+	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
 // Playlist listings.
@@ -53,8 +56,8 @@ func (c *Client) Playlists(ctx context.Context, userID string, offset, limit int
 }
 
 // PlaylistTracks returns a playlist's audio entries in playlist order, with their genres and
-// streams. It sends as many requests as the playlist's length takes. A playlist can hold videos
-// too, which are left out.
+// streams. It sends as many requests as the playlist's length takes, and reads at most 100,000
+// entries. A playlist can hold videos too, which are left out.
 //
 // Parameters:
 //   - ctx: bounds the calls.
@@ -72,29 +75,19 @@ func (c *Client) PlaylistTracks(ctx context.Context, userID, playlistID string) 
 
 	path := "/Playlists/" + url.PathEscape(playlistID) + "/Items"
 
-	var tracks []Item
-
-	for listed := 0; ; {
+	entries, err := media.Collect(ctx, entryPage, func(ctx context.Context, offset int) (media.Page[Item], error) {
 		query := userQuery(userID)
 		query.Set("Fields", trackFields)
 
-		items, total, err := c.page(ctx, path, query, listed, entryPage)
-		if err != nil {
-			return nil, fmt.Errorf("playlist tracks: %w", err)
-		}
+		items, total, pageErr := c.page(ctx, path, query, offset, entryPage)
 
-		for i := range items {
-			if items[i].Type == typeAudio {
-				tracks = append(tracks, items[i])
-			}
-		}
-
-		listed += len(items)
-
-		if len(items) < entryPage || listed >= total {
-			return tracks, nil
-		}
+		return media.Page[Item]{Items: items, Total: total}, pageErr
+	})
+	if err != nil {
+		return nil, fmt.Errorf("playlist tracks: %w", err)
 	}
+
+	return slices.DeleteFunc(entries, func(entry Item) bool { return entry.Type != typeAudio }), nil
 }
 
 // PlaylistLength returns a playlist's length: its cumulative length, or its own when the server

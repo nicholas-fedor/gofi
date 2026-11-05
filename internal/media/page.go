@@ -4,9 +4,14 @@
 package media
 
 import (
+	"context"
 	"fmt"
 	"slices"
 )
+
+// collectMost is the most entries [Collect] reads of one listing, as many as a playlist of gofi's
+// own holds.
+const collectMost = 100_000
 
 // CheckAlbumQuery refuses an album page that starts before the first album or holds none. It
 // refuses an order outside [AlbumSorts] too. Neither then costs a request.
@@ -41,6 +46,40 @@ func CheckListQuery(query ListQuery) error {
 	}
 
 	return nil
+}
+
+// Collect reads a whole listing one page at a time, from its first entry. It stops at a page
+// shorter than size, which ends the listing, or once it holds the total a page names. A page
+// whose source does not count the listing, or counts it as 0, ends it only by being short. It
+// reads at most 100,000 entries, which stops a source that keeps sending full pages.
+//
+// Parameters:
+//   - ctx: bounds the reads.
+//   - size: the most entries one page holds, at least 1.
+//   - read: reads the page that starts after offset entries.
+//
+// Returns:
+//   - []T: the entries in listing order, at most 100,000.
+//   - error: the first failed read's error, as read returned it.
+func Collect[T any](
+	ctx context.Context, size int, read func(ctx context.Context, offset int) (Page[T], error),
+) ([]T, error) {
+	var all []T
+
+	for len(all) < collectMost {
+		page, err := read(ctx, len(all))
+		if err != nil {
+			return nil, err
+		}
+
+		all = append(all, page.Items...)
+
+		if len(page.Items) < max(size, 1) || (page.Total > 0 && len(all) >= page.Total) {
+			break
+		}
+	}
+
+	return all[:min(len(all), collectMost)], nil
 }
 
 // Convert converts every item, in order.

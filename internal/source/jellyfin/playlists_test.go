@@ -57,10 +57,9 @@ func TestPlaylists(t *testing.T) {
 	assert.Empty(t, items)
 }
 
-// TestPlaylistTracks covers a playlist's entries being read in pages of 500 until the listing
-// ends. The entries come in playlist order, and only the audio entries are kept. It also covers
-// the refusals. An empty ID sends no request, and a playlist the server does not have is not
-// found.
+// TestPlaylistTracks covers a playlist's entries being read in pages of 500 until a short page
+// ends the listing, whether or not the server counts the entries. The entries come in playlist
+// order, and only the audio entries are kept.
 func TestPlaylistTracks(t *testing.T) {
 	t.Parallel()
 
@@ -76,46 +75,72 @@ func TestPlaylistTracks(t *testing.T) {
 		entries = append(entries, Item{ID: "e" + strconv.Itoa(i), Type: kind})
 	}
 
+	// tests lists whether the server counts the entries in each reply.
+	tests := map[string]bool{"counted": true, "not counted": false}
+
+	for name, counted := range tests {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			var requests atomic.Int32
+
+			server := fakeServer(t, func(w http.ResponseWriter, r *http.Request) {
+				requests.Add(1)
+
+				query := r.URL.Query()
+
+				if r.URL.Path != "/Playlists/p1/Items" || query.Get("userId") != testUserID ||
+					query.Get("Fields") != trackFields || query.Get("Limit") != strconv.Itoa(entryPage) {
+					http.NotFound(w, r)
+
+					return
+				}
+
+				start, err := strconv.Atoi(query.Get("StartIndex"))
+				if err != nil || start < 0 {
+					http.Error(w, "bad start", http.StatusBadRequest)
+
+					return
+				}
+
+				reply := map[string]any{"Items": entries[min(start, len(entries)):min(start+entryPage, len(entries))]}
+				if counted {
+					reply["TotalRecordCount"] = len(entries)
+				}
+
+				// Items of strings always encode.
+				raw, _ := json.Marshal(reply)
+
+				writeJSON(w, string(raw))
+			})
+			client := newClient(t, server, testToken)
+
+			tracks, err := client.PlaylistTracks(t.Context(), testUserID, "p1")
+			require.NoError(t, err)
+			assert.Equal(t, int32(2), requests.Load())
+			require.Len(t, tracks, entryPage)
+			assert.Equal(t, []string{"e0", "e2", "e3"}, ids(tracks[:3]))
+			assert.Equal(t, "e"+strconv.Itoa(entryPage), tracks[len(tracks)-1].ID)
+		})
+	}
+}
+
+// TestPlaylistTracksRefused covers the refusals. An empty ID sends no request, and a playlist the
+// server does not have is not found.
+func TestPlaylistTracksRefused(t *testing.T) {
+	t.Parallel()
+
 	var requests atomic.Int32
 
 	server := fakeServer(t, func(w http.ResponseWriter, r *http.Request) {
 		requests.Add(1)
-
-		query := r.URL.Query()
-
-		if r.URL.Path != "/Playlists/p1/Items" || query.Get("userId") != testUserID ||
-			query.Get("Fields") != trackFields || query.Get("Limit") != strconv.Itoa(entryPage) {
-			http.NotFound(w, r)
-
-			return
-		}
-
-		start, err := strconv.Atoi(query.Get("StartIndex"))
-		if err != nil || start < 0 {
-			http.Error(w, "bad start", http.StatusBadRequest)
-
-			return
-		}
-
-		page := entries[min(start, len(entries)):min(start+entryPage, len(entries))]
-
-		// Items of strings always encode.
-		raw, _ := json.Marshal(map[string]any{"Items": page, "TotalRecordCount": len(entries)})
-
-		writeJSON(w, string(raw))
+		http.NotFound(w, r)
 	})
 	client := newClient(t, server, testToken)
 
-	tracks, err := client.PlaylistTracks(t.Context(), testUserID, "p1")
-	require.NoError(t, err)
-	assert.Equal(t, int32(2), requests.Load())
-	require.Len(t, tracks, entryPage)
-	assert.Equal(t, []string{"e0", "e2", "e3"}, ids(tracks[:3]))
-	assert.Equal(t, "e"+strconv.Itoa(entryPage), tracks[len(tracks)-1].ID)
-
-	_, err = client.PlaylistTracks(t.Context(), testUserID, "")
+	_, err := client.PlaylistTracks(t.Context(), testUserID, "")
 	require.ErrorIs(t, err, ErrNotFound)
-	assert.Equal(t, int32(2), requests.Load())
+	assert.Equal(t, int32(0), requests.Load())
 
 	_, err = client.PlaylistTracks(t.Context(), testUserID, "gone")
 	require.ErrorIs(t, err, ErrNotFound)
