@@ -74,7 +74,8 @@ func (f *file) mp3(ctx context.Context, start int64, offset time.Duration) (*Pla
 
 // mp3Offset returns how far into the MPEG stream the offset lies: by the Xing table of contents
 // when the first frame has one, or else by its bitrate, which is exact for a constant-bitrate
-// file.
+// file. The table of contents is read against the length the Xing frame count gives, which
+// holds for any count the header can declare.
 //
 // Parameters:
 //   - frame: the bytes of the first frame onward.
@@ -87,15 +88,14 @@ func (f *file) mp3(ctx context.Context, start int64, offset time.Duration) (*Pla
 func (f *file) mp3Offset(frame []byte, first header.MPEGFrame, stream int64, offset time.Duration) int64 {
 	info, ok := first.Xing(frame)
 	if ok && info.TOC != nil && info.Frames > 0 {
-		total := time.Duration(info.Frames) * time.Duration(first.Samples) * time.Second /
-			time.Duration(first.SampleRate)
+		total, fits := ticksAt(int(info.Frames)*first.Samples, int(time.Second), first.SampleRate)
 
 		size := int64(info.Size)
 		if size == 0 && f.size > 0 {
 			size = f.size - stream
 		}
 
-		if size > 0 {
+		if fits && size > 0 {
 			return tocOffset(info.TOC, offset, total, size)
 		}
 	}

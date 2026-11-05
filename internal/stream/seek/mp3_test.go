@@ -5,6 +5,7 @@ package seek
 
 import (
 	"bytes"
+	"cmp"
 	"encoding/binary"
 	"io"
 	"testing"
@@ -42,6 +43,8 @@ type mp3Options struct {
 	toc []byte
 	// frames is how many frames of audio the file holds.
 	frames int
+	// declared, when above 0, is the frame count the Xing header gives in place of frames.
+	declared uint32
 	// tag is the size of an ID3v2 tag in front, or 0 for none.
 	tag int
 }
@@ -71,7 +74,7 @@ func makeMP3(opts mp3Options) ([]byte, int64) {
 		first := mp3Frame()
 		copy(first[mp3InfoAt:], "Xing")
 		binary.BigEndian.PutUint32(first[mp3InfoAt+4:], mp3XingFlags)
-		binary.BigEndian.PutUint32(first[mp3InfoAt+8:], uint32(opts.frames))
+		binary.BigEndian.PutUint32(first[mp3InfoAt+8:], cmp.Or(opts.declared, uint32(opts.frames)))
 		binary.BigEndian.PutUint32(first[mp3InfoAt+12:], uint32((opts.frames+1)*mp3FrameSize))
 		copy(first[mp3InfoAt+16:], opts.toc)
 		out.Write(first)
@@ -87,6 +90,8 @@ func makeMP3(opts mp3Options) ([]byte, int64) {
 // TestMP3 covers splicing an MP3 file:
 //   - the bitrate of a constant-bitrate file, or the table of contents of a variable-bitrate
 //     one, gives the byte.
+//   - a Xing frame count of 2^32-1, a length of about 3.6 years, still reads the table of
+//     contents at the offset's share of that length.
 //   - the range starts at the next frame there.
 //   - the stream starts one frame before the offset, for the caller to drop.
 //   - the length is left to the metadata.
@@ -101,6 +106,12 @@ func TestMP3(t *testing.T) {
 		if i >= 50 {
 			skewed[i] = byte(64 + (i-50)*192/50)
 		}
+	}
+
+	// linear spreads the track evenly over the file.
+	linear := make([]byte, mp3TOCSize)
+	for i := range linear {
+		linear[i] = byte(i * 256 / mp3TOCSize)
 	}
 
 	frameTime := time.Duration(1152) * time.Second / 44100
@@ -123,6 +134,12 @@ func TestMP3(t *testing.T) {
 		{
 			name: "table of contents", opts: mp3Options{frames: 1000, toc: skewed},
 			offset: 1000 * frameTime / 4, want: 32 * 1001 * mp3FrameSize / 256,
+		},
+		{
+			// 10 hours is 0.032% of the declared length. The table of contents puts that share
+			// 104 bytes into the stream, inside its first frame.
+			name: "huge frame count", opts: mp3Options{frames: 1000, toc: linear, declared: 1<<32 - 1},
+			offset: 10 * time.Hour, want: 104,
 		},
 	}
 

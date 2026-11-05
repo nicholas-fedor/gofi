@@ -13,24 +13,27 @@ import (
 )
 
 // FuzzFind covers working out a splice from any file a server sends. The seed corpus holds an
-// MP3 file with an ID3v2 tag and a Xing table of contents, one without either, a WAV file, and
-// the WebM and fragmented MP4 fixtures. Whatever the bytes, Find does not panic and keeps to its
-// budget of header fetches. A plan it returns names its codec and starts at a byte the file holds,
-// past the header it puts in front. Its times are not negative, and it starts no later than the
-// offset asked for.
+// MP3 file with an ID3v2 tag and a Xing table of contents, one whose Xing header declares 2^32-1
+// frames, one without either, a WAV file, and the WebM and fragmented MP4 fixtures. Whatever the
+// bytes, Find does not panic and keeps to its budget of header fetches. A plan it returns names
+// its codec and starts at a byte the file holds, past the header it puts in front. Its times are
+// not negative, and it starts no later than the offset asked for.
 func FuzzFind(f *testing.F) {
 	toc := make([]byte, mp3TOCSize)
 	for i := range toc {
 		toc[i] = byte(i * 2)
 	}
 
-	tagged, _ := makeMP3(mp3Options{toc: toc, frames: 20, tag: 64})
-	plain, _ := makeMP3(mp3Options{toc: nil, frames: 20, tag: 0})
+	tagged, _ := makeMP3(mp3Options{toc: toc, frames: 20, declared: 0, tag: 64})
+	huge, _ := makeMP3(mp3Options{toc: toc, frames: 20, declared: 1<<32 - 1, tag: 0})
+	plain, _ := makeMP3(mp3Options{toc: nil, frames: 20, declared: 0, tag: 0})
 	wav, _ := makeWAV(4410)
 
-	for _, seed := range [][]byte{tagged, plain, wav} {
+	for _, seed := range [][]byte{tagged, huge, plain, wav} {
 		f.Add(seed, int64(time.Second))
 	}
+
+	f.Add(huge, int64(10*time.Hour))
 
 	for _, name := range []string{"dash.webm", "dash.m4a", "cues-end.webm"} {
 		data, err := os.ReadFile(filepath.Join("testdata", name))
