@@ -214,7 +214,7 @@ func (s *ffmpegStream) start(ctx context.Context, frame int) error {
 
 	// Only the formats gofi hands ffmpeg may be read, which keeps the rest of its demuxers, such
 	// as HLS's, out of reach of a file that claims to be one.
-	args = append(args, "-protocol_whitelist", protocols, "-format_whitelist", ffmpegFormats)
+	args = append(args, "-protocol_whitelist", protocols, "-format_whitelist", formatWhitelist)
 
 	if frame > 0 {
 		offset := beep.SampleRate(s.rate).D(frame).Seconds()

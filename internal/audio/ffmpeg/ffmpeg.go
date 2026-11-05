@@ -51,10 +51,6 @@ const (
 	soxrProbeTimeout = 5 * time.Second
 	// probeTimeout bounds the run that reads a file's length and rate.
 	probeTimeout = 10 * time.Second
-	// ffmpegFormats are the demuxers ffmpeg may read. They cover the formats gofi hands it: MP4
-	// and its kin, ADTS AAC, Ogg, Matroska and WebM, ASF, AIFF, Monkey's Audio, WavPack and the
-	// MPEG transport stream of HLS segments. They also cover the formats gofi decodes itself.
-	ffmpegFormats = "mov,mp4,m4a,3gp,3g2,mj2,aac,ogg,matroska,webm,asf,aiff,ape,wv,mpegts,flac,mp3,wav"
 	// soxrPrecision is the SoX resampler's precision in bits, its very high quality setting.
 	soxrPrecision = 28
 )
@@ -253,7 +249,7 @@ func (f *Decoder) probe(ctx context.Context, path string) (time.Duration, int, e
 
 	// With no output named, ffmpeg prints the input's details and exits with an error.
 	cmd := f.command(ctx, "-hide_banner", "-nostdin", "-protocol_whitelist", fileProtocols,
-		"-format_whitelist", ffmpegFormats, "-i", path)
+		"-format_whitelist", formatWhitelist, "-i", path)
 
 	cmd.Stderr = &limitedWriter{w: &stderr, mu: sync.Mutex{}, left: outputBuffer}
 
