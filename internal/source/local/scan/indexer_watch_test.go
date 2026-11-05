@@ -88,18 +88,82 @@ func TestIndexerRescans(t *testing.T) {
 	assert.True(t, changedIndex(&source.ScanResult{Errors: nil, Missing: nil, Removed: 1}))
 }
 
-// TestIndexerWatched covers a watch of the music folders over the indexer. The watch reports
-// that it watches them and rescans them once. It sees an album copied in, and stops with its
+// TestIndexerWatched covers a watch of the music folders over the indexer, whether the settings
+// name the folder or it is the OS music folder they fall back to. The watch reports that it
+// watches the folder and rescans it once. It sees an album copied in, and stops with its
 // context.
 func TestIndexerWatched(t *testing.T) {
 	t.Parallel()
+
+	// tests lists whether the settings name the folder, or leave it to the OS music folder.
+	tests := map[string]bool{"set": true, "os music folder": false}
+
+	for name, set := range tests {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			indexer, changed, tree := watchedIndexer(t)
+			if set {
+				require.NoError(t, indexer.KeepFolders(t.Context(), []string{tree}))
+			} else {
+				indexer.music = tree
+			}
+
+			statuses := make(chan source.WatchStatus, 16)
+			log := zerolog.Nop()
+			ctx, cancel := context.WithCancel(t.Context())
+			watcher := watch.New(&watch.Options{
+				Indexer: indexer, Settings: indexer.cfg, Log: &log,
+				Report: func(status source.WatchStatus) { statuses <- status },
+			})
+			done := make(chan struct{})
+
+			go func() {
+				defer close(done)
+
+				watcher.Run(ctx)
+			}()
+
+			select {
+			case status := <-statuses:
+				assert.Equal(t, source.WatchStatus{
+					Folders: []source.WatchedFolder{{Root: tree, State: source.FolderWatched}}, PollEvery: 0, Watching: true,
+				}, status)
+			case <-time.After(10 * time.Second):
+				t.Fatal("no watch")
+			}
+
+			changed("startup rescan", 1)
+
+			album := filepath.Join(tree, "Portishead", "Dummy")
+			angel, err := os.ReadFile(filepath.Join(tree, "Massive Attack", "Mezzanine", "01 Angel.flac"))
+			require.NoError(t, err)
+			require.NoError(t, os.MkdirAll(album, 0o700))
+			require.NoError(t, os.WriteFile(filepath.Join(album, "01 Mysterons.flac"), angel, 0o600))
+
+			changed("rescan of the new album", 2)
+
+			cancel()
+			<-done
+		})
+	}
+}
+
+// watchedIndexer returns an indexer of the fixture's folder, with no music folder kept, and a
+// wait for the changes of the index its Scanned hears of.
+//
+// Returns:
+//   - *Indexer: the indexer.
+//   - func(what string, want int): waits until Scanned heard want changes of the index.
+//   - string: the fixture's folder.
+func watchedIndexer(t *testing.T) (*Indexer, func(what string, want int), string) {
+	t.Helper()
 
 	var (
 		mu      sync.Mutex
 		changes int
 	)
 
-	statuses := make(chan source.WatchStatus, 16)
 	indexer, _, _, tree := indexerFixture(t, func(opts *IndexerOptions) {
 		opts.Progress = nil
 		opts.Scanned = func(changed bool) {
@@ -111,23 +175,7 @@ func TestIndexerWatched(t *testing.T) {
 			}
 		}
 	})
-	require.NoError(t, indexer.KeepFolders(t.Context(), []string{tree}))
 
-	log := zerolog.Nop()
-	ctx, cancel := context.WithCancel(t.Context())
-	watcher := watch.New(&watch.Options{
-		Indexer: indexer, Settings: indexer.cfg, Log: &log,
-		Report: func(status source.WatchStatus) { statuses <- status },
-	})
-	done := make(chan struct{})
-
-	go func() {
-		defer close(done)
-
-		watcher.Run(ctx)
-	}()
-
-	// changed waits until Scanned heard want changes of the index.
 	changed := func(what string, want int) {
 		t.Helper()
 
@@ -139,25 +187,5 @@ func TestIndexerWatched(t *testing.T) {
 		}, 10*time.Second, 10*time.Millisecond, what)
 	}
 
-	select {
-	case status := <-statuses:
-		assert.Equal(t, source.WatchStatus{
-			Folders: []source.WatchedFolder{{Root: tree, State: source.FolderWatched}}, PollEvery: 0, Watching: true,
-		}, status)
-	case <-time.After(10 * time.Second):
-		t.Fatal("no watch")
-	}
-
-	changed("startup rescan", 1)
-
-	album := filepath.Join(tree, "Portishead", "Dummy")
-	angel, err := os.ReadFile(filepath.Join(tree, "Massive Attack", "Mezzanine", "01 Angel.flac"))
-	require.NoError(t, err)
-	require.NoError(t, os.MkdirAll(album, 0o700))
-	require.NoError(t, os.WriteFile(filepath.Join(album, "01 Mysterons.flac"), angel, 0o600))
-
-	changed("rescan of the new album", 2)
-
-	cancel()
-	<-done
+	return indexer, changed, tree
 }

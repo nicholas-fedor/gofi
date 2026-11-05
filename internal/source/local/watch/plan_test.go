@@ -41,20 +41,21 @@ func (s failingSettings) Get(ctx context.Context, key string) (settings.Value, e
 	return s.fakeSettings.Get(ctx, key)
 }
 
-// TestReadPlan covers reading the library settings: the folders, the watch and the minutes
-// between checks, at least one. It also covers the failure of each read, which names the
+// TestReadPlan covers reading the library settings: the folders the indexer names, the watch
+// and the minutes between checks, at least one. It also covers the failure of each read, which names the
 // setting.
 func TestReadPlan(t *testing.T) {
 	t.Parallel()
 
 	cfg := &fakeSettings{roots: []string{"/a"}, poll: 0, watch: true}
 
-	got, err := readPlan(t.Context(), cfg)
+	got, err := readPlan(t.Context(), cfg, &fakeIndexer{cfg: cfg})
 	require.NoError(t, err)
 	assert.Equal(t, plan{roots: []string{"/a"}, poll: time.Minute, watch: true}, got, "at least a minute")
 
 	for _, key := range []string{settings.LocalPathsKey, settings.LocalWatchKey, settings.LocalPollKey} {
-		_, err = readPlan(t.Context(), failingSettings{fakeSettings: cfg, key: key})
+		failing := failingSettings{fakeSettings: cfg, key: key}
+		_, err = readPlan(t.Context(), failing, &fakeIndexer{cfg: failing})
 		require.ErrorIs(t, err, errFake)
 		assert.Contains(t, err.Error(), key)
 	}

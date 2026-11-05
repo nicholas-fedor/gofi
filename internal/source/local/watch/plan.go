@@ -15,7 +15,7 @@ import (
 
 // plan is what the library settings ask of the watcher.
 type plan struct {
-	// roots are the music folders, the local.paths setting.
+	// roots are the music folders, as the indexer names them.
 	roots []string
 	// poll is the time between checks of a folder gofi cannot watch.
 	poll time.Duration
@@ -23,20 +23,21 @@ type plan struct {
 	watch bool
 }
 
-// readPlan reads the library settings.
+// readPlan reads the library settings, and the music folders as the indexer names them.
 //
 // Parameters:
 //   - ctx: bounds the reads.
 //   - cfg: the settings.
+//   - indexer: names the music folders.
 //
 // Returns:
 //   - plan: the music folders, whether to watch them and how often to check the folders gofi
 //     cannot watch, at least once a minute.
 //   - error: the first failed read.
-func readPlan(ctx context.Context, cfg settings.Reader) (plan, error) {
-	roots, err := settings.Get(ctx, cfg, settings.LocalPaths)
+func readPlan(ctx context.Context, cfg settings.Reader, indexer Indexer) (plan, error) {
+	roots, err := indexer.MusicRoots(ctx)
 	if err != nil {
-		return plan{}, fmt.Errorf("read %s: %w", settings.LocalPaths.Name(), err)
+		return plan{}, fmt.Errorf("music folders: %w", err)
 	}
 
 	watch, err := settings.Get(ctx, cfg, settings.LocalWatch)

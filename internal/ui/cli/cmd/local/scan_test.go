@@ -75,7 +75,7 @@ func TestScanErrors(t *testing.T) {
 
 		err = scanSession(t, &bytes.Buffer{}, sess)
 		require.Error(t, err)
-		assert.Contains(t, err.Error(), "read library folders")
+		assert.Contains(t, err.Error(), "read local.paths")
 
 		_ = sess.Close()
 	})

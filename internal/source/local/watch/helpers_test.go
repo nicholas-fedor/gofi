@@ -42,9 +42,10 @@ type rig struct {
 func newRig(roots []string, network ...string) *rig {
 	log := &syncBuffer{buf: bytes.Buffer{}, mu: sync.Mutex{}}
 	logger := zerolog.New(log)
+	cfg := &fakeSettings{changes: make(chan struct{}), roots: roots, poll: 15, watch: true}
 	r := &rig{
-		index:    &fakeIndexer{},
-		cfg:      &fakeSettings{changes: make(chan struct{}), roots: roots, poll: 15, watch: true},
+		index:    &fakeIndexer{cfg: cfg},
+		cfg:      cfg,
 		fs:       newFakeNotifier(),
 		statuses: &recorder{},
 		log:      log,

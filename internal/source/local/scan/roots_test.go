@@ -8,13 +8,11 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
 )
 
-// TestRoots covers the folders a scan indexes: the music folders the settings hold, or else the
-// OS music folder when it is there. It also covers none to scan when the OS names none or it is
-// not there.
-func TestRoots(t *testing.T) {
+// TestRootsOrMusic covers the music folders: the ones the settings hold, or else the OS music
+// folder when it is there. It also covers none when the OS names none or it is not there.
+func TestRootsOrMusic(t *testing.T) {
 	t.Parallel()
 
 	music := t.TempDir()
@@ -22,8 +20,6 @@ func TestRoots(t *testing.T) {
 
 	// tests lists each setting and OS music folder with the folders a scan indexes.
 	tests := []struct {
-		// wantErr is the error, or nil.
-		wantErr error
 		// name names the case.
 		name string
 		// music is the OS music folder.
@@ -35,23 +31,15 @@ func TestRoots(t *testing.T) {
 	}{
 		{name: "set", folders: []string{"/srv/music"}, music: music, want: []string{"/srv/music"}},
 		{name: "os folder", folders: nil, music: music, want: []string{music}},
-		{name: "os folder not there", folders: nil, music: gone, wantErr: ErrNoFolders},
-		{name: "no os folder", folders: nil, music: "", wantErr: ErrNoFolders},
+		{name: "os folder not there", folders: nil, music: gone, want: nil},
+		{name: "no os folder", folders: nil, music: "", want: nil},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			got, err := Roots(tt.folders, tt.music)
-			if tt.wantErr != nil {
-				require.ErrorIs(t, err, tt.wantErr)
-
-				return
-			}
-
-			require.NoError(t, err)
-			assert.Equal(t, tt.want, got)
+			assert.Equal(t, tt.want, rootsOrMusic(tt.folders, tt.music))
 		})
 	}
 }

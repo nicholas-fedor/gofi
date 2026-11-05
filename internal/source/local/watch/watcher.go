@@ -17,11 +17,14 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
-// Indexer rescans the music folders, as the scan package's Indexer does. Its calls wait for any
-// scan that runs already, so the index is only ever scanned once at a time. Each returns the
-// music folders the scan found missing: folders that could not be opened, and folders that hold
-// nothing while the index holds tracks under them.
+// Indexer names and rescans the music folders, as the scan package's Indexer does. Its rescans
+// wait for any scan that runs already, so the index is only ever scanned once at a time. Each
+// returns the music folders the scan found missing: folders that could not be opened, and
+// folders that hold nothing while the index holds tracks under them.
 type Indexer interface {
+	// MusicRoots returns the music folders, which the watcher watches. It reads the
+	// local.paths setting, and may fall back to a folder when that holds none.
+	MusicRoots(ctx context.Context) ([]string, error)
 	// ScanAll indexes roots whole, and drops the tracks of folders that are not in roots.
 	ScanAll(ctx context.Context, roots []string) ([]string, error)
 	// ScanDirs indexes the folders and files paths names inside the music folder root.
@@ -144,7 +147,7 @@ func (w *Watcher) Run(ctx context.Context) {
 // Returns:
 //   - plan: the settings, or kept.
 func (w *Watcher) read(ctx context.Context, kept plan) plan {
-	next, err := readPlan(ctx, w.settings)
+	next, err := readPlan(ctx, w.settings, w.indexer)
 	if err != nil {
 		w.log.Warn().Err(err).Msg("could not read the library settings")
 

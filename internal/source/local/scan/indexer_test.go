@@ -230,8 +230,8 @@ func TestIndexerQuiet(t *testing.T) {
 	assert.Empty(t, missing)
 }
 
-// TestMusicRoots covers the folders a scan covers: the ones the settings hold, and no folders
-// when they hold none and the OS music folder is not there. It also covers settings that cannot
+// TestMusicRoots covers the music folders: the ones the settings hold, the OS music folder when
+// they hold none and it is there, and none when it is not. It also covers settings that cannot
 // be read.
 func TestMusicRoots(t *testing.T) {
 	t.Parallel()
@@ -239,17 +239,25 @@ func TestMusicRoots(t *testing.T) {
 	indexer, _, db, tree := indexerFixture(t, nil)
 	ctx := t.Context()
 
-	_, err := MusicRoots(ctx, indexer.cfg)
-	require.ErrorIs(t, err, ErrNoFolders)
+	roots, err := indexer.MusicRoots(ctx)
+	require.NoError(t, err)
+	assert.Empty(t, roots, "the test's OS music folder is not there")
 
+	indexer.music = tree
+
+	roots, err = indexer.MusicRoots(ctx)
+	require.NoError(t, err)
+	assert.Equal(t, []string{tree}, roots)
+
+	indexer.music = ""
 	require.NoError(t, indexer.KeepFolders(ctx, []string{tree}))
 
-	roots, err := MusicRoots(ctx, indexer.cfg)
+	roots, err = indexer.MusicRoots(ctx)
 	require.NoError(t, err)
 	assert.Equal(t, []string{tree}, roots)
 
 	require.NoError(t, db.Close())
 
-	_, err = MusicRoots(ctx, indexer.cfg)
-	require.ErrorContains(t, err, "read library folders")
+	_, err = indexer.MusicRoots(ctx)
+	require.ErrorContains(t, err, "read local.paths")
 }

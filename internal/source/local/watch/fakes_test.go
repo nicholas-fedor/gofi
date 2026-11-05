@@ -8,6 +8,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"slices"
 	"strconv"
 	"sync"
@@ -31,6 +32,8 @@ type call struct {
 // fakeIndexer records the rescans the watcher asks for, and fails, panics or finds folders
 // missing when told to.
 type fakeIndexer struct {
+	// cfg holds local.paths, which the fake names as the music folders.
+	cfg settings.Reader
 	// err is what each rescan returns.
 	err error
 	// gone holds the music folders a rescan finds missing.
@@ -97,6 +100,23 @@ type syncBuffer struct {
 
 // errFake is a failure the fakes return.
 var errFake = errors.New("fake failure")
+
+// MusicRoots returns the music folders local.paths holds.
+//
+// Parameters:
+//   - ctx: bounds the read.
+//
+// Returns:
+//   - []string: the folders.
+//   - error: the read failure, which names the setting.
+func (f *fakeIndexer) MusicRoots(ctx context.Context) ([]string, error) {
+	roots, err := settings.Get(ctx, f.cfg, settings.LocalPaths)
+	if err != nil {
+		return nil, fmt.Errorf("read %s: %w", settings.LocalPathsKey, err)
+	}
+
+	return roots, nil
+}
 
 // ScanAll records a full rescan.
 func (f *fakeIndexer) ScanAll(_ context.Context, roots []string) ([]string, error) {
