@@ -36,7 +36,7 @@ jobs:
       - name: Run golangci-lint
         uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9.3.0
         with:
-          version: v2.14.0
+          version: v2.15.0
           args: --timeout=5m --config=build/golangci-lint/golangci-lint.yaml
           only-new-issues: false
 
@@ -49,11 +49,8 @@ jobs:
             exit 1
           fi
 
-      - name: Install betteralign
-        run: go install github.com/dkorunic/betteralign/cmd/betteralign@v0.15.2
-
       - name: Run betteralign
-        run: betteralign ./...
+        run: go tool betteralign ./...
 
       - name: Setup Task
         uses: go-task/setup-task@a00fbb05ce67b35648be3c78cbc9fd85354c757e # v2.2.0
@@ -63,9 +60,6 @@ jobs:
       # The Taskfile holds these checks, so CI runs the same commands as task check.
       - name: Run the Cross-OS Vet, Modernize and Policy Checks
         run: task vet modernize policy-check
-
-      - name: Install mockery
-        run: go install github.com/vektra/mockery/v3@v3.8.1
 
       # A mock that does not match its interface still compiles, so only regenerating finds it.
       - name: Check the mocks

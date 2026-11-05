@@ -24,14 +24,12 @@ Thank you for helping with gofi. This guide covers the tools, the checks every c
 | [Go](https://go.dev/dl/)                               | 1.27.3 or later  | Everything                            |
 | [Task](https://taskfile.dev)                           | 3.x              | Every task below                      |
 | [golangci-lint](https://golangci-lint.run)             | v2               | `task fmt`, `task lint`, `task e2e`   |
-| [betteralign](https://github.com/dkorunic/betteralign) | v0.15.2 or later | `task fmt`, `task lint`               |
-| [mockery](https://vektra.github.io/mockery/)           | v3               | `task mocks`                          |
 | [GoReleaser](https://goreleaser.com)                   | v2               | `task release:snapshot`               |
 | [Syft](https://github.com/anchore/syft)                | Any              | The SBOMs of `task release:snapshot`  |
 | ffmpeg                                                 | Any              | The ffmpeg tests, and `task fixtures` |
 | dbus-daemon                                            | Any              | The D-Bus tests on Linux              |
 
-The ffmpeg and D-Bus tests skip themselves when their tool is missing, so install both to run the whole suite. `task fixtures` also needs `flac`, `metaflac` and `python3`. govulncheck runs through `go tool`, so it needs no install.
+The ffmpeg and D-Bus tests skip themselves when their tool is missing, so install both to run the whole suite. `task fixtures` also needs `flac`, `metaflac` and `python3`. betteralign, mockery and govulncheck run through `go tool` at the versions `go.mod` pins, so they need no install.
 
 ```bash
 git clone https://github.com/nicholas-fedor/gofi
