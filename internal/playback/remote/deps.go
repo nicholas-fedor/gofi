@@ -108,3 +108,6 @@ type Deps struct {
 	// Links reads what links name.
 	Links LinkResolver
 }
+
+// The playback controller is what the methods drive, the queue edits of [Editor] included.
+var _ Controller = (*playback.Controller)(nil)
