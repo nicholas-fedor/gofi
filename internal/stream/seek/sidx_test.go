@@ -49,6 +49,43 @@ func TestParseMP4Refuses(t *testing.T) {
 	assert.False(t, ok)
 }
 
+// TestBoxSize covers the sizes a box header can give. A size smaller than the header that
+// carries it would slice the box's body backwards, so it reads as unknown.
+func TestBoxSize(t *testing.T) {
+	t.Parallel()
+
+	large := func(size uint64) []byte {
+		out := binary.BigEndian.AppendUint32(nil, 1)
+		out = append(out, "sidx"...)
+
+		return binary.BigEndian.AppendUint64(out, size)
+	}
+
+	tests := []struct {
+		name string
+		head []byte
+		size int
+		body int
+	}{
+		{name: "32-bit size", head: box("ftyp", []byte("isom")), size: 12, body: 8},
+		{name: "64-bit size", head: large(40), size: 40, body: 16},
+		{name: "size inside its header", head: []byte("\x00\x00\x00\x04sidx"), size: 0, body: 0},
+		{name: "64-bit size inside its header", head: large(12), size: 0, body: 0},
+		{name: "truncated 64-bit size", head: large(40)[:12], size: 0, body: 0},
+		{name: "64-bit size past an int", head: large(1 << 63), size: 0, body: 0},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			size, body := boxSize(tt.head, 0)
+			assert.Equal(t, tt.size, size)
+			assert.Equal(t, tt.body, body)
+		})
+	}
+}
+
 // TestReadSidx covers a version 1 sidx with 64-bit times, and one whose reference points at
 // another sidx, which gofi does not follow.
 func TestReadSidx(t *testing.T) {

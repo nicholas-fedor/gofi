@@ -101,21 +101,28 @@ func parseMP4(head []byte) (mp4Index, bool) {
 //   - at: where the box starts.
 //
 // Returns:
-//   - size: the box's whole size, or 0 when it is unknown or does not fit an int.
-//   - body: where its body starts, counted from at.
+//   - size: the box's whole size, or 0 when it is unknown, does not fit an int, or is smaller
+//     than the box's own size and type.
+//   - body: where its body starts, counted from at, or 0 with a size of 0.
 //
 //nolint:nonamedreturns // Same-type returns need names.
 func boxSize(head []byte, at int) (size, body int) {
-	size = int(binary.BigEndian.Uint32(head[at:]))
-	if size != 1 {
-		return size, boxHeader
+	size, body = int(binary.BigEndian.Uint32(head[at:])), boxHeader
+
+	if size == 1 {
+		if at+boxHeader+largeSize > len(head) {
+			return 0, 0
+		}
+
+		size, body = readUint(head[at+boxHeader:at+boxHeader+largeSize]), boxHeader+largeSize
 	}
 
-	if at+boxHeader+largeSize > len(head) {
+	if size < body {
+		// A box holds at least its own size and type, so a smaller size is malformed.
 		return 0, 0
 	}
 
-	return readUint(head[at+boxHeader : at+boxHeader+largeSize]), boxHeader + largeSize
+	return size, body
 }
 
 // readSidx reads the fragments a sidx box lists.
