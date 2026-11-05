@@ -12,6 +12,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
 // threeGroups is a getArtists answer with three index groups in the server's order. The Beatles
@@ -178,7 +180,7 @@ func TestArtistsErrors(t *testing.T) {
 		{
 			name: "server error", password: testPassword, status: http.StatusOK,
 			body:    `{"subsonic-response":{"status":"failed","error":{"code":50,"message":"not authorized"}}}`,
-			wantErr: ErrBadCredentials,
+			wantErr: source.ErrNotAllowed,
 		},
 		{
 			name: "refused login", password: "wrong", status: http.StatusOK, body: "", wantErr: ErrBadCredentials,

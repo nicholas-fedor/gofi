@@ -51,7 +51,7 @@ The TUI's dialog shows `× Not encrypted · use https` under the address instead
 
 ## When the password changes
 
-When the server refuses the stored token, the card reads `▲ sign in`. gofi reads an HTTP 401, or the Subsonic errors 40 (wrong user name or password), 41 (token sign-in not supported) and 44 (invalid API key), as a refusal rather than the server being offline. Press `enter` on it in the Sources view to sign in again, with the address and user name filled in, or type the new password in its [Edit dialog](#editing-the-server), or run `gofi source edit NAME --password` with gofi closed. See [Signing in again](/sources/#signing-in-again).
+When the server refuses the stored token, the card reads `▲ sign in`. gofi reads an HTTP 401, or the Subsonic errors 40 (wrong user name or password), 41 (token sign-in not supported) and 44 (invalid API key), as a refusal rather than the server being offline. Error 50 (not authorized for the operation) is different. The user lacks a permission, such as to stream, and a new sign-in does not change that. The card stays connected, and the call that failed shows the server's message. Press `enter` on it in the Sources view to sign in again, with the address and user name filled in, or type the new password in its [Edit dialog](#editing-the-server), or run `gofi source edit NAME --password` with gofi closed. See [Signing in again](/sources/#signing-in-again).
 
 ## Editing the server
 

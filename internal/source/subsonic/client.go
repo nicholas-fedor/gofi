@@ -123,7 +123,8 @@ const (
 	codeTokenUnsupported = 41
 	// codeBadAPIKey means the OpenSubsonic API key is not valid.
 	codeBadAPIKey = 44
-	// codeNotAuthorized means the user may not do this.
+	// codeNotAuthorized means the user is not allowed the operation, such as a stream without
+	// the role for it.
 	codeNotAuthorized = 50
 	// codeNotFound means the item does not exist.
 	codeNotFound = 70
@@ -189,8 +190,10 @@ func (e *APIError) Error() string {
 //   - bool: whether e means target.
 func (e *APIError) Is(target error) bool {
 	switch e.Code {
-	case codeWrongCredentials, codeBadAPIKey, codeNotAuthorized:
+	case codeWrongCredentials, codeBadAPIKey:
 		return target == ErrBadCredentials || target == source.ErrSignIn
+	case codeNotAuthorized:
+		return target == source.ErrNotAllowed
 	case codeTokenUnsupported:
 		return target == ErrTokenUnsupported || target == source.ErrSignIn
 	case codeNotFound:

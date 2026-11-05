@@ -43,9 +43,9 @@ func StatusOf(err error) Status {
 		// A keyring that cannot be reached holds the credentials, so signing in again keeps new
 		// ones where they can be reached.
 		return StatusSignIn
-	case errors.Is(err, errors.ErrUnsupported):
+	case errors.Is(err, errors.ErrUnsupported), errors.Is(err, ErrNotAllowed):
 		// The server answered and only lacks the listing, such as tracks on a plain Subsonic
-		// server, so it stays connected.
+		// server, or refused the one operation to the account. Either way it stays connected.
 		return StatusConnected
 	default:
 		return StatusOffline

@@ -231,8 +231,8 @@ func TestRedirectsKeepTheCredentials(t *testing.T) {
 
 // TestErrorsSignIn covers which of the server's failures a new sign-in fixes. It fixes missing,
 // refused and unsupported credentials, whether named by their errors or by the server's error
-// codes. It does not fix a missing item, a response that is not the server's or an unknown
-// error code.
+// codes. It does not fix an operation the user is not allowed, a missing item, a response that
+// is not the server's or an unknown error code.
 func TestErrorsSignIn(t *testing.T) {
 	t.Parallel()
 
@@ -243,6 +243,7 @@ func TestErrorsSignIn(t *testing.T) {
 		&APIError{Code: 40, Message: "wrong"}:  true,
 		&APIError{Code: 41, Message: "token"}:  true,
 		&APIError{Code: 44, Message: "apikey"}: true,
+		&APIError{Code: 50, Message: "role"}:   false,
 		&APIError{Code: 70, Message: "gone"}:   false,
 		&APIError{Code: 0, Message: "other"}:   false,
 		ErrNotFound:                            false,
@@ -254,7 +255,8 @@ func TestErrorsSignIn(t *testing.T) {
 
 // TestClientErrorCategories covers the client's failures falling in the categories a frontend
 // words. Refused credentials ask for a new sign-in and read as refused. A server that takes no
-// token asks for a new sign-in. A bad address is the address rule of every server.
+// token asks for a new sign-in. A bad address is the address rule of every server. An operation
+// the user is not allowed is refused to the account.
 func TestClientErrorCategories(t *testing.T) {
 	t.Parallel()
 
@@ -263,4 +265,5 @@ func TestClientErrorCategories(t *testing.T) {
 	require.ErrorIs(t, ErrTokenUnsupported, source.ErrSignIn)
 	require.NotErrorIs(t, ErrTokenUnsupported, signin.ErrRefused)
 	require.ErrorIs(t, ErrBadURL, accounts.ErrBadURL)
+	require.ErrorIs(t, &APIError{Code: 50, Message: "role"}, source.ErrNotAllowed)
 }

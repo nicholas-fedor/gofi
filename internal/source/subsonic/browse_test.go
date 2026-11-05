@@ -15,6 +15,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
 // TestAlbumList covers paging through getAlbumList2. It covers the parameters sent and their
@@ -339,7 +340,7 @@ func TestBrowseErrors(t *testing.T) {
 		{
 			name: "not authorized", password: testPassword, status: http.StatusOK,
 			body:    `{"subsonic-response":{"status":"failed","error":{"code":50,"message":"not allowed"}}}`,
-			wantErr: ErrBadCredentials,
+			wantErr: source.ErrNotAllowed,
 		},
 		{
 			name: "HTTP failure", password: testPassword, status: http.StatusInternalServerError, body: "boom",
