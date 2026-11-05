@@ -85,17 +85,18 @@ func (s *State) resultKey(key string) (tea.Cmd, bool) {
 	switch key {
 	case keymap.Esc, keymap.Search:
 		s.typing = true
-	case keymap.Up, "k":
+	case keymap.Up, keymap.ListUp:
 		if s.atTop() {
 			s.typing = true
 		} else {
 			s.move(key)
 		}
-	case keymap.Down, "j", "pgup", "pgdown", keymap.Home, keymap.End, "g", "G":
+	case keymap.Down, keymap.ListDown, keymap.PageUp, keymap.PageDown, keymap.Home, keymap.End, keymap.ListTop,
+		keymap.ListBottom:
 		s.move(key)
 	case keymap.NextFocus:
 		s.nextGroup()
-	case "[", "]", seeAllKey, allSourcesKey:
+	case keymap.PrevSource, keymap.NextSource, seeAllKey, allSourcesKey:
 		return s.scopeKey(key), true
 	case keymap.Enter:
 		return s.enter(), true

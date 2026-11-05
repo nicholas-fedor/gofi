@@ -167,9 +167,9 @@ func (a *AddTo) Cursor() int {
 //   - tea.Cmd: the add, the ask, tea.Quit for a quit key, or nil.
 func (a *AddTo) Key(key string) tea.Cmd {
 	switch key {
-	case "q", keymap.Quit:
+	case keymap.Close, keymap.Quit:
 		return tea.Quit
-	case keymap.Up, "k", keymap.Down, "j":
+	case keymap.Up, keymap.ListUp, keymap.Down, keymap.ListDown:
 		a.cursor = paging.Moved(a.cursor, len(a.names)+1, 0, key)
 	case keymap.Enter:
 		a.open = false

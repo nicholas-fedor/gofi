@@ -43,7 +43,7 @@ func (s *State) Pick(index int) tea.Cmd {
 //   - tea.Cmd: the query a new choice starts, the request for a list, tea.Quit, or nil.
 func (s *State) PickKey(key string) tea.Cmd {
 	switch key {
-	case "q", keymap.Quit:
+	case keymap.Close, keymap.Quit:
 		return tea.Quit
 	case keymap.Left:
 		return s.openPicker(s.picker.kind.step(-1))

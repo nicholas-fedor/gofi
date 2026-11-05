@@ -4,6 +4,7 @@
 package tui
 
 import (
+	"strings"
 	"sync"
 	"testing"
 
@@ -142,36 +143,34 @@ func (r *radioRig) screen() string {
 // namedKey returns the key press of a key name, as [tea.KeyPressMsg.String] names it.
 //
 // Parameters:
-//   - key: the name, such as enter, esc, ctrl+r or a.
+//   - key: the name, such as enter, esc, ctrl+r, shift+q or a.
 //
 // Returns:
 //   - tea.KeyPressMsg: the key press.
 func namedKey(key string) tea.KeyPressMsg {
-	switch key {
-	case keymap.Enter:
+	switch {
+	case key == keymap.Enter:
 		return keyCode(tea.KeyEnter)
-	case keymap.Esc:
+	case key == keymap.Esc:
 		return keyCode(tea.KeyEscape)
-	case keymap.Down:
+	case key == keymap.Down:
 		return keyCode(tea.KeyDown)
-	case keymap.Up:
+	case key == keymap.Up:
 		return keyCode(tea.KeyUp)
-	case keymap.Left:
+	case key == keymap.Left:
 		return keyCode(tea.KeyLeft)
-	case keymap.Right:
+	case key == keymap.Right:
 		return keyCode(tea.KeyRight)
-	case keymap.NextFocus:
+	case key == keymap.NextFocus:
 		return keyCode(tea.KeyTab)
-	case keymap.Space:
+	case key == keymap.Space:
 		return tea.KeyPressMsg{Code: tea.KeySpace, Text: " "}
-	case keymap.Backspace:
+	case key == keymap.Backspace:
 		return keyCode(tea.KeyBackspace)
-	case keymap.Refresh:
-		return ctrlKey('r')
-	case keymap.SortMenu:
-		return ctrlKey('o')
-	case keymap.Quit:
-		return ctrlKey('c')
+	case strings.HasPrefix(key, "ctrl+"):
+		return ctrlKey([]rune(strings.TrimPrefix(key, "ctrl+"))[0])
+	case strings.HasPrefix(key, "shift+"):
+		return tea.KeyPressMsg{Code: []rune(strings.TrimPrefix(key, "shift+"))[0], Mod: tea.ModShift}
 	default:
 		return keyRune([]rune(key)[0])
 	}

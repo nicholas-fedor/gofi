@@ -80,17 +80,17 @@ func CardRows(count, cols int) int {
 //   - int: the new cursor, from 0 to count-1, or 0 for an empty list.
 func Moved(cursor, count, page int, key string) int {
 	switch key {
-	case "j", keymap.Down:
+	case keymap.ListDown, keymap.Down:
 		cursor++
-	case "k", keymap.Up:
+	case keymap.ListUp, keymap.Up:
 		cursor--
-	case "g", "home":
+	case keymap.ListTop, keymap.Home:
 		cursor = 0
-	case "G", "end":
+	case keymap.ListBottom, keymap.End:
 		cursor = count
-	case "pgdown":
+	case keymap.PageDown:
 		cursor += page
-	case "pgup":
+	case keymap.PageUp:
 		cursor -= page
 	default:
 		// Other keys only clamp the cursor.

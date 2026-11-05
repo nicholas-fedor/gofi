@@ -187,10 +187,11 @@ func coverLeaves(key string) bool {
 //   - bool: whether the model handles the key.
 func coverPasses(key string) bool {
 	switch key {
-	case keymap.Space, "n", "p", keymap.Left, keymap.Right, "shift+left", "shift+right", "+", "=", "-", "m", "s", "r":
+	case keymap.Space, keymap.Next, keymap.Prev, keymap.Left, keymap.Right, keymap.JumpBack, keymap.JumpForward,
+		keymap.VolumeUp, keymap.VolumeUpPlain, keymap.VolumeDown, keymap.Mute, keymap.Shuffle, keymap.Repeat:
 		return true
 	case keymap.Help, keymap.Close, keymap.QuitGofi, keymap.QuitGofiShift, keymap.Quit, keymap.Refresh,
-		keymap.NextFocus, "shift+tab":
+		keymap.NextFocus, keymap.PrevFocus:
 		return true
 	default:
 		return false

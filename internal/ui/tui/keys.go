@@ -42,11 +42,11 @@ func (m *Model) call(fn func(ctx context.Context) error) tea.Cmd {
 //   - tea.Cmd: the command the key starts, or nil.
 func (m *Model) adjust(key string) tea.Cmd {
 	switch key {
-	case keymap.Left, keymap.Right, "shift+left", "shift+right":
+	case keymap.Left, keymap.Right, keymap.JumpBack, keymap.JumpForward:
 		return m.seek(key)
-	case "+", "=", "-":
+	case keymap.VolumeUp, keymap.VolumeUpPlain, keymap.VolumeDown:
 		return m.volume(key)
-	case "m":
+	case keymap.Mute:
 		return m.mute()
 	default:
 		if layout.Browses(layout.For(m.width, m.height)) {
@@ -102,17 +102,17 @@ func (m *Model) key(key string) tea.Cmd {
 		return tea.Quit
 	case keymap.Refresh:
 		return m.refreshSource()
-	case "space":
+	case keymap.Space:
 		return m.call(m.ctrl.Toggle)
-	case "n":
+	case keymap.Next:
 		return m.call(m.ctrl.Next)
-	case "p":
+	case keymap.Prev:
 		return m.call(m.ctrl.Prev)
-	case "s":
+	case keymap.Shuffle:
 		return m.call(func(ctx context.Context) error {
 			return m.ctrl.SetShuffle(ctx, !m.state.Shuffle)
 		})
-	case "r":
+	case keymap.Repeat:
 		next := nextRepeat(m.state.Repeat)
 
 		return m.call(func(ctx context.Context) error { return m.ctrl.SetRepeat(ctx, next) })
@@ -163,7 +163,7 @@ func (m *Model) mute() tea.Cmd {
 //   - tea.Cmd: the seek command.
 func (m *Model) seek(key string) tea.Cmd {
 	step := map[string]time.Duration{
-		keymap.Left: -seekStep, keymap.Right: seekStep, "shift+left": -seekJump, "shift+right": seekJump,
+		keymap.Left: -seekStep, keymap.Right: seekStep, keymap.JumpBack: -seekJump, keymap.JumpForward: seekJump,
 	}[key]
 	target := max(m.state.Position+step, 0)
 
@@ -179,7 +179,7 @@ func (m *Model) seek(key string) tea.Cmd {
 //   - tea.Cmd: the volume command.
 func (m *Model) volume(key string) tea.Cmd {
 	step := volumeStep
-	if key == "-" {
+	if key == keymap.VolumeDown {
 		step = -volumeStep
 	}
 

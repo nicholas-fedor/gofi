@@ -50,6 +50,9 @@ type Bindings struct {
 const (
 	// closeKey closes the help overlay, as its footer says.
 	closeKey = keymap.Esc
+	// capsGap parts two keys an entry names that the board does not join with a slash or a space,
+	// such as n and p.
+	capsGap = "  "
 	// overlayTitle is the title in the top border of the overlay.
 	overlayTitle = "Keyboard shortcuts"
 	// closeHint is the close hint at the right of the footer.
@@ -116,20 +119,32 @@ func Groups(bound *Bindings) []Group {
 		}},
 		{Title: "PLAYBACK", Entries: []Entry{
 			{Caps: keymap.Space, Text: "play / pause", Keys: []string{keymap.Space}},
-			{Caps: "n  p", Text: "next / prev track", Keys: []string{"n", "p"}},
+			{
+				Caps: keymap.Next + capsGap + keymap.Prev, Text: "next / prev track",
+				Keys: []string{keymap.Next, keymap.Prev},
+			},
 			{Caps: "← →", Text: seek, Keys: []string{keymap.Left, keymap.Right}},
-			{Caps: "+ −", Text: "volume", Keys: []string{"+", "=", "-"}},
-			{Caps: "s  r", Text: "shuffle / repeat", Keys: []string{"s", "r"}},
-			{Caps: "m", Text: "mute", Keys: []string{"m"}},
+			{Caps: "+ −", Text: "volume", Keys: []string{keymap.VolumeUp, keymap.VolumeUpPlain, keymap.VolumeDown}},
+			{
+				Caps: keymap.Shuffle + capsGap + keymap.Repeat, Text: "shuffle / repeat",
+				Keys: []string{keymap.Shuffle, keymap.Repeat},
+			},
+			{Caps: keymap.Mute, Text: "mute", Keys: []string{keymap.Mute}},
 		}},
 		{Title: "LISTS", Entries: []Entry{
-			{Caps: "↑↓ j k", Text: "move", Keys: []string{keymap.Up, keymap.Down, "j", "k"}},
+			{
+				Caps: "↑↓ " + keymap.ListDown + " " + keymap.ListUp, Text: "move",
+				Keys: []string{keymap.Up, keymap.Down, keymap.ListDown, keymap.ListUp},
+			},
 			{Caps: keymap.Enter, Text: "open / play", Keys: []string{keymap.Enter}},
 			{Caps: keymap.Add, Text: "add to queue", Keys: []string{keymap.Add}},
 			{Caps: keymap.AddAlbum, Text: "add album", Keys: []string{keymap.AddAlbum, keymap.AddAlbumShift}},
 			{Caps: bound.Grid, Text: "list / grid", Keys: []string{bound.Grid}},
 			{Caps: keymap.Esc, Text: "back", Keys: []string{keymap.Esc}},
-			{Caps: "[ ]", Text: "change source", Keys: []string{"[", "]"}},
+			{
+				Caps: keymap.PrevSource + " " + keymap.NextSource, Text: "change source",
+				Keys: []string{keymap.PrevSource, keymap.NextSource},
+			},
 			{Caps: keymap.Favorite, Text: "favorite", Keys: []string{keymap.Favorite}},
 			{Caps: keymap.AddTo, Text: "add to playlist", Keys: []string{keymap.AddTo, keymap.AddToShift}},
 		}},

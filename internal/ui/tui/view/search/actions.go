@@ -11,6 +11,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 )
 
@@ -89,9 +90,9 @@ func (s *State) enter() tea.Cmd {
 //   - tea.Cmd: the command that starts the search in its new scope, or nil when the scope stays.
 func (s *State) scopeKey(key string) tea.Cmd {
 	switch key {
-	case "[":
+	case keymap.PrevSource:
 		return s.cycleScope(-1)
-	case "]":
+	case keymap.NextSource:
 		return s.cycleScope(1)
 	case seeAllKey:
 		return s.seeAll()

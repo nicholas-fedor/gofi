@@ -37,7 +37,7 @@ const playLimit = paging.DefaultPageSize
 //   - tea.Cmd: the command the key starts, or nil.
 //   - bool: whether the key was the view's to handle.
 func (s *State) Key(key string) (tea.Cmd, bool) {
-	if key == "[" || key == "]" || key == keymap.SourceMenu {
+	if key == keymap.PrevSource || key == keymap.NextSource || key == keymap.SourceMenu {
 		return nil, false
 	}
 
@@ -50,7 +50,7 @@ func (s *State) Key(key string) (tea.Cmd, bool) {
 	switch key {
 	case keymap.Enter:
 		return s.play(), true
-	case "a":
+	case keymap.Add:
 		return s.add(), true
 	case keymap.AddAlbum, keymap.AddAlbumShift:
 		return s.addAlbum(src), true

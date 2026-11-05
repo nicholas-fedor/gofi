@@ -122,7 +122,8 @@ func passesSearch(key string) bool {
 	switch key {
 	case keymap.Close, keymap.QuitGofi, keymap.QuitGofiShift:
 		return true
-	case "space", "n", "p", "s", "r", "+", "=", "-", "m", "shift+left", "shift+right":
+	case keymap.Space, keymap.Next, keymap.Prev, keymap.Shuffle, keymap.Repeat, keymap.VolumeUp, keymap.VolumeUpPlain,
+		keymap.VolumeDown, keymap.Mute, keymap.JumpBack, keymap.JumpForward:
 		return true
 	default:
 		return false

@@ -140,15 +140,15 @@ func (d *Dialog) listKey(key string) {
 	count := len(theme.Tokens())
 
 	switch key {
-	case keymap.Up, "k":
+	case keymap.Up, keymap.ListUp:
 		d.moveCursor(d.cursor - 1)
-	case keymap.Down, "j":
+	case keymap.Down, keymap.ListDown:
 		d.moveCursor(d.cursor + 1)
-	case keymap.Left, "h":
+	case keymap.Left, keymap.ListLeft:
 		if d.cursor >= tokenColumnRows {
 			d.moveCursor(d.cursor - tokenColumnRows)
 		}
-	case keymap.Right, "l":
+	case keymap.Right, keymap.ListRight:
 		if d.cursor+tokenColumnRows < count {
 			d.moveCursor(d.cursor + tokenColumnRows)
 		}
@@ -168,9 +168,9 @@ func (d *Dialog) modeKey(key string) {
 	at := max(slices.Index(d.modes, d.appearance), 0)
 
 	switch key {
-	case keymap.Left, "h":
+	case keymap.Left, keymap.ListLeft:
 		d.choose(at - 1)
-	case keymap.Right, "l":
+	case keymap.Right, keymap.ListRight:
 		d.choose(at + 1)
 	case keymap.Enter:
 		d.focusOn(ListControl)
@@ -188,9 +188,9 @@ func (d *Dialog) stepKey(key string) {
 	channel := d.focus.At - RedControl
 
 	switch key {
-	case keymap.Left, "h":
+	case keymap.Left, keymap.ListLeft:
 		d.nudge(channel, -1)
-	case keymap.Right, "l":
+	case keymap.Right, keymap.ListRight:
 		d.nudge(channel, 1)
 	case keymap.Enter:
 		d.focusOn(ListControl)

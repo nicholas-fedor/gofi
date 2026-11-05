@@ -67,9 +67,9 @@ func (f *Input) CursorKey(key string) bool {
 		f.cursor = max(f.cursor-1, 0)
 	case keymap.Right:
 		f.cursor = min(f.cursor+1, len(f.runes))
-	case keymap.Home, "ctrl+a":
+	case keymap.Home, keymap.StartOfLine:
 		f.cursor = 0
-	case keymap.End, "ctrl+e":
+	case keymap.End, keymap.EndOfLine:
 		f.cursor = len(f.runes)
 	default:
 		return false

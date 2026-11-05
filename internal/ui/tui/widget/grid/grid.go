@@ -240,21 +240,21 @@ func gridMoved(cursor, count int, size gridSize, key string) (int, bool) {
 	row, col, lastRow := at/size.cols, at%size.cols, last/size.cols
 
 	switch key {
-	case "h", keymap.Left:
+	case keymap.ListLeft, keymap.Left:
 		return max(at-1, 0), true
-	case "l", keymap.Right:
+	case keymap.ListRight, keymap.Right:
 		return min(at+1, last), true
-	case "g", "home":
+	case keymap.ListTop, keymap.Home:
 		return 0, true
-	case "G", "end":
+	case keymap.ListBottom, keymap.End:
 		return last, true
-	case "k", keymap.Up:
+	case keymap.ListUp, keymap.Up:
 		row = max(row-1, 0)
-	case "j", keymap.Down:
+	case keymap.ListDown, keymap.Down:
 		row = min(row+1, lastRow)
-	case "pgup":
+	case keymap.PageUp:
 		row = max(row-size.rows, 0)
-	case "pgdown":
+	case keymap.PageDown:
 		row = min(row+size.rows, lastRow)
 	default:
 		return at, false

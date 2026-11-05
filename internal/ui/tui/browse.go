@@ -93,9 +93,9 @@ func (m *Model) sourceKey(key string) (tea.Cmd, bool) {
 //   - bool: whether the key changes the active source.
 func (m *Model) activeSourceKey(key string) (tea.Cmd, bool) {
 	switch key {
-	case "[":
+	case keymap.PrevSource:
 		return m.switchSource(m.lineup.previous), true
-	case "]":
+	case keymap.NextSource:
 		return m.switchSource(m.lineup.next), true
 	case keymap.SourceMenu:
 		if m.view.detail != nil {
@@ -122,9 +122,9 @@ func (m *Model) activeSourceKey(key string) (tea.Cmd, bool) {
 //   - bool: whether the key changes the source.
 func (m *Model) playlistSourceKey(key string) (tea.Cmd, bool) {
 	switch key {
-	case "[":
+	case keymap.PrevSource:
 		return m.view.lists.Step(-1), true
-	case "]":
+	case keymap.NextSource:
 		return m.view.lists.Step(1), true
 	case keymap.SourceMenu:
 		if m.view.lists.Detailed() {

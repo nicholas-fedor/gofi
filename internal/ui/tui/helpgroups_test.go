@@ -13,10 +13,12 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/help"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
@@ -241,4 +243,47 @@ func TestDrawHelpCompact(t *testing.T) {
 		"│  click the bar to seek                                          esc close │",
 		"╰───────────────────────────────────────────────────────────────────────────╯",
 	}, cutRows(strings.Split(cv.Plain(), "\n"), box))
+}
+
+// TestHelpKeysReachHandlers covers every key the help overlay names reaching a handler. From the
+// Albums view of 120x36, with an album under the cursor and gofi keeping favorites and
+// playlists, each key starts a command or changes the frame. Esc goes back from the album that
+// enter opens, the Albums view's key opens it from the Artists view, and [ and ] change the
+// source among two.
+func TestHelpKeysReachHandlers(t *testing.T) {
+	t.Parallel()
+
+	keys := []string{}
+
+	for _, group := range helpGroups(&view{tabs: tabSpecs(), tab: tabAlbums}) {
+		for _, entry := range group.Entries {
+			keys = append(keys, entry.Keys...)
+		}
+	}
+
+	for _, key := range keys {
+		t.Run(key, func(t *testing.T) {
+			t.Parallel()
+
+			m := newListsRig(t).m
+			if key == keymap.PrevSource || key == keymap.NextSource {
+				m, _ = tabsModel(t, 120, 36, listingBrowser(source.LocalKey, 30, 30), listingBrowser("server:1", 30, 30))
+			}
+
+			pressAndLoad(t, m, namedKey(keymap.Down))
+
+			switch key {
+			case keymap.Esc:
+				pressAndLoad(t, m, namedKey(keymap.Enter))
+			case tabAlbums.key():
+				pressAndLoad(t, m, namedKey(tabArtists.key()))
+			default:
+			}
+
+			before := m.View().Content
+			_, cmd := m.Update(namedKey(key))
+
+			assert.True(t, cmd != nil || m.View().Content != before, "the key starts a command or changes the frame")
+		})
+	}
 }

@@ -47,13 +47,13 @@ func (s *State) appearanceKey(key string) (tea.Cmd, bool) {
 	at := max(slices.Index(modes, s.pick.Mode), 0)
 
 	switch key {
-	case keymap.Up, "k":
+	case keymap.Up, keymap.ListUp:
 		s.focus = focusThemes
 
 		return nil, true
-	case keymap.Left, "h":
+	case keymap.Left, keymap.ListLeft:
 		return s.choose(modes[max(at-1, 0)]), true
-	case keymap.Right, "l":
+	case keymap.Right, keymap.ListRight:
 		return s.choose(modes[min(at+1, len(modes)-1)]), true
 	default:
 		return nil, false
@@ -116,9 +116,9 @@ func (s *State) listKey(key string) (tea.Cmd, bool) {
 	count := int(sectionCount)
 
 	switch key {
-	case keymap.Enter, keymap.Right, "l":
+	case keymap.Enter, keymap.Right, keymap.ListRight:
 		return s.OpenSection(s.section), true
-	case keymap.Left, "h":
+	case keymap.Left, keymap.ListLeft:
 		return nil, true
 	case keymap.Esc:
 		return nil, false
@@ -140,8 +140,9 @@ func (s *State) listKey(key string) (tea.Cmd, bool) {
 //   - bool: whether the view used the key.
 func (s *State) themeKey(key string) bool {
 	switch key {
-	case keymap.Up, "k", "g", "home", "G", "end", "pgup", "pgdown":
-	case keymap.Down, "j":
+	case keymap.Up, keymap.ListUp, keymap.ListTop, keymap.Home, keymap.ListBottom, keymap.End, keymap.PageUp,
+		keymap.PageDown:
+	case keymap.Down, keymap.ListDown:
 		if s.list.Cursor >= len(s.choices)-1 {
 			s.focus = focusAppearance
 

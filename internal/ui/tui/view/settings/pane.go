@@ -257,9 +257,9 @@ func (s *State) paneKey(key string, lines []paneLine) (tea.Cmd, bool) {
 		s.listFocus = true
 
 		return nil, true
-	case keymap.Left, "h":
+	case keymap.Left, keymap.ListLeft:
 		return s.change(lines, stops, -1), true
-	case keymap.Right, "l":
+	case keymap.Right, keymap.ListRight:
 		return s.change(lines, stops, 1), true
 	case keymap.Enter:
 		return s.press(lines, stops), true

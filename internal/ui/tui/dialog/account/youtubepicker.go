@@ -214,9 +214,9 @@ func (f *youTubeForm) menuKey(key string) {
 	names, _ := f.menuEntries(f.menu.control)
 
 	switch key {
-	case keymap.Up, "k":
+	case keymap.Up, keymap.ListUp:
 		f.menu.cursor = max(f.menu.cursor-1, 0)
-	case keymap.Down, "j":
+	case keymap.Down, keymap.ListDown:
 		f.menu.cursor = min(f.menu.cursor+1, len(names)-1)
 	case keymap.Enter, keymap.Space:
 		f.pick(f.menu.cursor)

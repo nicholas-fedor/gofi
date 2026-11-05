@@ -57,9 +57,9 @@ func (s *State) MenuKey(key string) (tea.Cmd, string) {
 	kinds := s.deps.Kinds
 
 	switch key {
-	case "q", keymap.Quit:
+	case keymap.Close, keymap.Quit:
 		return tea.Quit, ""
-	case keymap.Up, "k", keymap.Down, "j":
+	case keymap.Up, keymap.ListUp, keymap.Down, keymap.ListDown:
 		s.adding.cursor = paging.Moved(s.adding.cursor, len(kinds), 0, key)
 	case keymap.Enter:
 		s.adding.open = false

@@ -13,7 +13,7 @@ const (
 	// keys.
 	Quit = "ctrl+c"
 	// Close closes the TUI as the ui.q setting says: gofi keeps playing in the background, or
-	// it quits.
+	// it quits. A menu that runs as a command of its own, such as gofi radio browse, quits on it.
 	Close = "q"
 	// QuitGofi quits gofi and stops the music, wherever the global keys reach.
 	QuitGofi = "Q"
@@ -71,6 +71,51 @@ const (
 	MoveDownShift = "shift+j"
 )
 
+// Keys of the players, from the keymap board, beside Space, Shuffle and Repeat.
+const (
+	// Next plays the next track.
+	Next = "n"
+	// Prev plays the previous track.
+	Prev = "p"
+	// Mute mutes and unmutes.
+	Mute = "m"
+	// VolumeUp turns the volume up.
+	VolumeUp = "+"
+	// VolumeUpPlain turns the volume up from the key that holds + without the shift key it needs.
+	VolumeUpPlain = "="
+	// VolumeDown turns the volume down.
+	VolumeDown = "-"
+	// JumpBack seeks back further than Left does.
+	JumpBack = "shift+left"
+	// JumpForward seeks forward further than Right does.
+	JumpForward = "shift+right"
+)
+
+// Keys that move a list's cursor beside the arrow keys, as vi moves, and that change the source a
+// list shows.
+const (
+	// ListDown moves a list cursor down, as Down does.
+	ListDown = "j"
+	// ListUp moves a list cursor up, as Up does.
+	ListUp = "k"
+	// ListLeft moves left where a view lays its rows out across, as Left does.
+	ListLeft = "h"
+	// ListRight moves right where a view lays its rows out across, as Right does.
+	ListRight = "l"
+	// ListTop moves a list cursor to the first row, as Home does.
+	ListTop = "g"
+	// ListBottom moves a list cursor to the last row, as End does.
+	ListBottom = "G"
+	// PageUp moves a list cursor up a page.
+	PageUp = "pgup"
+	// PageDown moves a list cursor down a page.
+	PageDown = "pgdown"
+	// PrevSource shows the source before the active one.
+	PrevSource = "["
+	// NextSource shows the source after the active one.
+	NextSource = "]"
+)
+
 // Keys that open menus, views and overlays from the views of the compact and full layouts, as
 // the keymap and help overlay boards bind them.
 const (
@@ -109,10 +154,16 @@ const (
 	Backspace = "backspace"
 	// Delete deletes the character under the cursor.
 	Delete = "delete"
-	// Home moves the cursor to the start, as ctrl+a does.
+	// Home moves the cursor to the start, as StartOfLine does. In a list it moves the cursor to
+	// the first row.
 	Home = "home"
-	// End moves the cursor to the end, as ctrl+e does.
+	// End moves the cursor to the end, as EndOfLine does. In a list it moves the cursor to the
+	// last row.
 	End = "end"
+	// StartOfLine moves the cursor to the start.
+	StartOfLine = "ctrl+a"
+	// EndOfLine moves the cursor to the end.
+	EndOfLine = "ctrl+e"
 	// ClearLine deletes everything before the cursor.
 	ClearLine = "ctrl+u"
 )

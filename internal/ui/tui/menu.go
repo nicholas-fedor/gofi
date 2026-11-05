@@ -112,7 +112,7 @@ func (m *Model) menuPress(key string) tea.Cmd {
 	switch key {
 	case keymap.Close, keymap.QuitGofi, keymap.QuitGofiShift, keymap.Quit:
 		return tea.Quit
-	case "up", "k", "down", "j":
+	case keymap.Up, keymap.ListUp, keymap.Down, keymap.ListDown:
 		menu.cursor = paging.Moved(menu.cursor, len(menu.entries), 0, key)
 	case keymap.Enter:
 		menu.open = false
@@ -122,7 +122,7 @@ func (m *Model) menuPress(key string) tea.Cmd {
 		}
 
 		return m.chooseListed(menu.entries[menu.cursor].key)
-	case "esc", keymap.SourceMenu:
+	case keymap.Esc, keymap.SourceMenu:
 		menu.open = false
 	case keymap.SortMenu:
 		if m.sortAllowed() {
