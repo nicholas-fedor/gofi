@@ -62,7 +62,7 @@ func listQueue(ctx context.Context, player Player, out io.Writer) error {
 // Returns:
 //   - error: the path or call failure.
 func addToQueue(ctx context.Context, player Player, args []string) error {
-	paths, err := expandPaths(args)
+	paths, err := absolutePaths(args)
 	if err != nil {
 		return err
 	}

@@ -31,12 +31,10 @@ type shuffleParams struct {
 	On bool `json:"on"`
 }
 
-// pathsParams names files to play or queue.
+// pathsParams names files and folders to play or queue.
 type pathsParams struct {
-	// Paths are absolute file paths.
+	// Paths are the absolute paths of files and folders.
 	Paths []string `json:"paths"`
-	// Start is the index of the path to play first.
-	Start int `json:"start"`
 }
 
 // linksParams names links to play, such as YouTube videos and playlists.

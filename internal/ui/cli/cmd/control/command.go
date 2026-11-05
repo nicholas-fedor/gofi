@@ -50,8 +50,10 @@ func NewCommands(rootFlags *root.Flags) []*cobra.Command {
 //   - *cobra.Command: the command.
 func playCommand(rootFlags *root.Flags) *cobra.Command {
 	return &cobra.Command{
-		Use:     "play [PATH...|LINK...]",
-		Short:   "Play files and folders, or YouTube links, replacing the queue, or resume with neither",
+		Use:   "play [PATH...|LINK...]",
+		Short: "Play files and folders, or YouTube links, replacing the queue, or resume with neither",
+		Long: "Play files and folders, or YouTube links, replacing the queue, or resume with neither. A folder " +
+			"stands for the audio files a scan of the music folders would index in it, in name order.",
 		Example: "  gofi play ~/Music/Mezzanine\n  gofi play https://youtu.be/dQw4w9WgXcQ",
 		RunE:    withArgs(rootFlags, play),
 	}
@@ -208,8 +210,10 @@ func queueAddCommand(rootFlags *root.Flags) *cobra.Command {
 	return &cobra.Command{
 		Use:   "add PATH...",
 		Short: "Add files and folders to the end of the queue",
-		Args:  cobra.MinimumNArgs(1),
-		RunE:  withArgs(rootFlags, addToQueue),
+		Long: "Add files and folders to the end of the queue. A folder stands for the audio files a scan of " +
+			"the music folders would index in it, in name order.",
+		Args: cobra.MinimumNArgs(1),
+		RunE: withArgs(rootFlags, addToQueue),
 	}
 }
 

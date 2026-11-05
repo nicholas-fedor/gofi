@@ -440,16 +440,16 @@ func (_c *MockPlayer_Pause_Call) RunAndReturn(run func(ctx context.Context) erro
 }
 
 // Play provides a mock function for the type MockPlayer
-func (_mock *MockPlayer) Play(ctx context.Context, paths []string, start int) error {
-	ret := _mock.Called(ctx, paths, start)
+func (_mock *MockPlayer) Play(ctx context.Context, paths []string) error {
+	ret := _mock.Called(ctx, paths)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Play")
 	}
 
 	var r0 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, []string, int) error); ok {
-		r0 = returnFunc(ctx, paths, start)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, []string) error); ok {
+		r0 = returnFunc(ctx, paths)
 	} else {
 		r0 = ret.Error(0)
 	}
@@ -464,12 +464,11 @@ type MockPlayer_Play_Call struct {
 // Play is a helper method to define mock.On call
 //   - ctx context.Context
 //   - paths []string
-//   - start int
-func (_e *MockPlayer_Expecter) Play(ctx any, paths any, start any) *MockPlayer_Play_Call {
-	return &MockPlayer_Play_Call{Call: _e.mock.On("Play", ctx, paths, start)}
+func (_e *MockPlayer_Expecter) Play(ctx any, paths any) *MockPlayer_Play_Call {
+	return &MockPlayer_Play_Call{Call: _e.mock.On("Play", ctx, paths)}
 }
 
-func (_c *MockPlayer_Play_Call) Run(run func(ctx context.Context, paths []string, start int)) *MockPlayer_Play_Call {
+func (_c *MockPlayer_Play_Call) Run(run func(ctx context.Context, paths []string)) *MockPlayer_Play_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -479,14 +478,9 @@ func (_c *MockPlayer_Play_Call) Run(run func(ctx context.Context, paths []string
 		if args[1] != nil {
 			arg1 = args[1].([]string)
 		}
-		var arg2 int
-		if args[2] != nil {
-			arg2 = args[2].(int)
-		}
 		run(
 			arg0,
 			arg1,
-			arg2,
 		)
 	})
 	return _c
@@ -497,7 +491,7 @@ func (_c *MockPlayer_Play_Call) Return(err error) *MockPlayer_Play_Call {
 	return _c
 }
 
-func (_c *MockPlayer_Play_Call) RunAndReturn(run func(ctx context.Context, paths []string, start int) error) *MockPlayer_Play_Call {
+func (_c *MockPlayer_Play_Call) RunAndReturn(run func(ctx context.Context, paths []string) error) *MockPlayer_Play_Call {
 	_c.Call.Return(run)
 	return _c
 }

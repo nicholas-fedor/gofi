@@ -56,7 +56,6 @@ func TestQueueEditRefusals(t *testing.T) {
 	player.EXPECT().Remove(mock.Anything, uint64(3)).Return(server).Once()
 	player.EXPECT().Move(mock.Anything, uint64(3), 1).Return(errWrite).Once()
 
-	require.ErrorIs(t, addToQueue(ctx, player, []string{t.TempDir()}), errNoAudio)
 	require.ErrorIs(t, jumpToEntry(ctx, player, "x"), errBadID)
 	require.ErrorIs(t, removeEntry(ctx, player, "0"), errBadID)
 	require.ErrorIs(t, moveEntry(ctx, player, "x", "1"), errBadID)

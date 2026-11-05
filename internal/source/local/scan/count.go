@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io/fs"
 	"os"
+	"path/filepath"
 
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
@@ -82,6 +83,59 @@ func (s *Scanner) countRoot(ctx context.Context, root string) (int, error) {
 	})
 	if err != nil {
 		return 0, fmt.Errorf("count %s: %w", root, err)
+	}
+
+	return files, nil
+}
+
+// Files lists the audio files a scan of root would read, by the same rules as [Scanner.Count],
+// in name order. A symlink to a file inside root is listed under its own path, as a scan indexes
+// it. A subfolder that cannot be read is left out.
+//
+// Parameters:
+//   - ctx: stops the walk.
+//   - root: the folder.
+//
+// Returns:
+//   - []string: the files' absolute paths.
+//   - error: the failure to open or read root, or the cancellation of ctx.
+func (s *Scanner) Files(ctx context.Context, root string) ([]string, error) {
+	dir, err := os.OpenRoot(root)
+	if err != nil {
+		return nil, fmt.Errorf("open %s: %w", root, err)
+	}
+
+	defer dir.Close()
+
+	var files []string
+
+	err = fs.WalkDir(dir.FS(), ".", func(rel string, entry fs.DirEntry, walkErr error) error {
+		if ctx.Err() != nil {
+			return ctx.Err()
+		}
+
+		if walkErr != nil {
+			if rel == "." {
+				return walkErr
+			}
+
+			return nil
+		}
+
+		stop, result := skip(rel, entry, s.playable)
+		if stop {
+			return result
+		}
+
+		info, statErr := stat(dir, rel, entry)
+		if statErr == nil && info.Mode().IsRegular() {
+			files = append(files, filepath.Join(root, filepath.FromSlash(rel)))
+		}
+
+		return nil
+	})
+	if err != nil {
+		return nil, fmt.Errorf("list %s: %w", root, err)
 	}
 
 	return files, nil

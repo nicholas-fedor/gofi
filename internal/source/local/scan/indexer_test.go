@@ -5,6 +5,7 @@ package scan
 
 import (
 	"context"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"testing"
@@ -260,4 +261,27 @@ func TestMusicRoots(t *testing.T) {
 
 	_, err = indexer.MusicRoots(ctx)
 	require.ErrorContains(t, err, "read local.paths")
+}
+
+// TestIndexerExpand covers turning the paths a command names into the files to queue. A file
+// stays as named, even one no scan would read. A folder stands for the files a scan of it would
+// read. A path that is not there fails, and so do paths that name no audio file.
+func TestIndexerExpand(t *testing.T) {
+	t.Parallel()
+
+	indexer, _, _, tree := indexerFixture(t, nil)
+	notes := filepath.Join(tree, "Loose", "notes.txt")
+
+	files, err := indexer.Expand(t.Context(), []string{notes, filepath.Join(tree, "Massive Attack")})
+	require.NoError(t, err)
+	assert.Equal(t, []string{
+		notes, filepath.Join(tree, "Massive Attack", "Mezzanine", "01 Angel.flac"),
+		filepath.Join(tree, "Massive Attack", "Mezzanine", "03 Teardrop.mp3"),
+	}, files)
+
+	_, err = indexer.Expand(t.Context(), []string{filepath.Join(tree, "gone.flac")})
+	require.ErrorIs(t, err, fs.ErrNotExist)
+
+	_, err = indexer.Expand(t.Context(), []string{t.TempDir()})
+	require.ErrorIs(t, err, ErrNoAudio)
 }

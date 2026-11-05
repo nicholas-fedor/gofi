@@ -56,6 +56,8 @@ func gofi(t *testing.T, data string, args ...string) (string, error) {
 
 // resolvers are the mocks that turn what the commands name into queue items.
 type resolvers struct {
+	// folders turns files and folders into files.
+	folders *remotemocks.MockFolderExpander
 	// paths turns file paths into items.
 	paths *remotemocks.MockPathResolver
 	// links reads what links name.
@@ -82,14 +84,18 @@ func serve(t *testing.T, data string) (*remotemocks.MockController, *resolvers) 
 	require.NoError(t, err)
 
 	ctrl := remotemocks.NewMockController(t)
-	items := &resolvers{paths: remotemocks.NewMockPathResolver(t), links: remotemocks.NewMockLinkResolver(t)}
+	items := &resolvers{
+		folders: remotemocks.NewMockFolderExpander(t), paths: remotemocks.NewMockPathResolver(t),
+		links: remotemocks.NewMockLinkResolver(t),
+	}
 	ctx, cancel := context.WithCancel(t.Context())
 	log := zerolog.Nop()
 
 	var wg sync.WaitGroup
 
 	playing := remote.Deps{
-		Ctrl: ctrl, Paths: items.paths, Stations: remotemocks.NewMockStationResolver(t), Links: items.links,
+		Ctrl: ctrl, Folders: items.folders, Paths: items.paths, Stations: remotemocks.NewMockStationResolver(t),
+		Links: items.links,
 	}
 	srv := ipc.NewServer(&ipc.ServerOptions{
 		Log: &log,
@@ -140,6 +146,7 @@ func TestCommands(t *testing.T) {
 	ctrl.EXPECT().Subscribe(mock.Anything).RunAndReturn(func(context.Context) (<-chan playback.State, error) {
 		return make(chan playback.State, 1), nil
 	}).Twice()
+	items.folders.EXPECT().Expand(mock.Anything, []string{track}).Return([]string{track}, nil).Twice()
 	items.paths.EXPECT().Items(mock.Anything, []string{track}).Return([]playback.Item{item}, nil).Twice()
 	ctrl.EXPECT().Play(mock.Anything, []playback.Item{item}, 0).Return(nil).Once()
 	ctrl.EXPECT().Add(mock.Anything, []playback.Item{item}).Return(nil).Once()

@@ -87,27 +87,23 @@ func (d Deps) move(ctx context.Context, params moveParams) (ipc.None, error) {
 	return ipc.None{}, failed("move in queue", d.Ctrl.Move(ctx, params.ID, params.Offset))
 }
 
-// playPaths replaces the queue with the files and plays the one at params.Start. It waits for
-// the file to open, as [Deps.Play] does.
+// playPaths replaces the queue with the files and folders and plays from the first file. It
+// waits for the file to open, as [Deps.Play] does.
 //
 // Parameters:
 //   - ctx: cancellation for the call.
-//   - params: the paths and the start index.
+//   - params: the paths.
 //
 // Returns:
 //   - ipc.None: no result.
 //   - error: the resolve or controller failure, or why nothing opened.
 func (d Deps) playPaths(ctx context.Context, params pathsParams) (ipc.None, error) {
-	if params.Start < 0 || params.Start >= len(params.Paths) {
-		return ipc.None{}, &ipc.Error{Message: "start is outside the paths", Code: ipc.CodeInvalidParams}
-	}
-
 	items, err := d.resolve(ctx, params.Paths)
 	if err != nil {
 		return ipc.None{}, err
 	}
 
-	_, err = d.Play(ctx, items, params.Start)
+	_, err = d.Play(ctx, items, 0)
 
 	return ipc.None{}, err
 }
@@ -164,21 +160,27 @@ func (d Deps) repeat(ctx context.Context, params repeatParams) (ipc.None, error)
 	return ipc.None{}, failed("set repeat", d.Ctrl.SetRepeat(ctx, mode))
 }
 
-// resolve turns paths into queue items.
+// resolve turns the files and folders a client named into queue items, each folder into the
+// audio files a scan of it would read.
 //
 // Parameters:
-//   - ctx: cancellation for the lookup.
-//   - paths: the file paths, at least one.
+//   - ctx: cancellation for the walks and the lookup.
+//   - paths: the absolute paths of files and folders, at least one.
 //
 // Returns:
 //   - []playback.Item: the items.
-//   - error: an invalid params error for no paths, or the resolve failure.
+//   - error: an invalid params error for no paths, or the expand or resolve failure.
 func (d Deps) resolve(ctx context.Context, paths []string) ([]playback.Item, error) {
 	if len(paths) == 0 {
 		return nil, &ipc.Error{Message: "no paths", Code: ipc.CodeInvalidParams}
 	}
 
-	items, err := d.Paths.Items(ctx, paths)
+	files, err := d.Folders.Expand(ctx, paths)
+	if err != nil {
+		return nil, fmt.Errorf("expand paths: %w", err)
+	}
+
+	items, err := d.Paths.Items(ctx, files)
 	if err != nil {
 		return nil, fmt.Errorf("resolve paths: %w", err)
 	}

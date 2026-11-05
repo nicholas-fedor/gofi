@@ -73,6 +73,7 @@ func TestPlayWaitsForOpen(t *testing.T) {
 
 			played := []playback.Item{queue[0].Item}
 
+			r.folders.EXPECT().Expand(mock.Anything, []string{"/dead"}).Return([]string{"/dead"}, nil).Once()
 			r.paths.EXPECT().Items(mock.Anything, []string{"/dead"}).Return(played, nil).Once()
 			ctrl.EXPECT().Subscribe(mock.Anything).Return(states, nil).Once()
 			ctrl.EXPECT().Play(mock.Anything, played, 0).Return(nil).Once()
@@ -85,7 +86,7 @@ func TestPlayWaitsForOpen(t *testing.T) {
 				}()
 			}).Return(tt.after, nil).Once()
 
-			err := client.Play(t.Context(), []string{"/dead"}, 0)
+			err := client.Play(t.Context(), []string{"/dead"})
 			if tt.err == nil {
 				require.NoError(t, err)
 

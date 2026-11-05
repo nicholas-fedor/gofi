@@ -7,6 +7,8 @@ type: docs
 
 Add files and folders to the end of the queue
 
+Add files and folders to the end of the queue. A folder stands for the audio files a scan of the music folders would index in it, in name order.
+
 ## Usage
 
 ```text

@@ -38,8 +38,8 @@ func newServer(started *player, attacher tty.Attacher, quit func()) *ipc.Server 
 	keep, srcs := started.keep, started.srcs
 
 	playing := remote.Deps{
-		Ctrl: started.ctrl, Paths: local.NewCatalog(started.sess.Store, source.LocalKey), Stations: keep.stations,
-		Links: srcs.registry,
+		Ctrl: started.ctrl, Folders: keep.library, Paths: local.NewCatalog(started.sess.Store, source.LocalKey),
+		Stations: keep.stations, Links: srcs.registry,
 	}
 	srv := ipc.NewServer(&ipc.ServerOptions{Attacher: attacher, Quit: quit, Log: started.log})
 

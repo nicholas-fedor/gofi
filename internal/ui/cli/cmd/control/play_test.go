@@ -29,7 +29,7 @@ func TestPlay(t *testing.T) {
 	links := []string{"https://youtu.be/dQw4w9WgXcQ", "HTTPS://music.youtube.com/playlist?list=OLAK5uy_x"}
 
 	player.EXPECT().Resume(mock.Anything).Return(nil).Once()
-	player.EXPECT().Play(mock.Anything, []string{track}, 0).Return(nil).Once()
+	player.EXPECT().Play(mock.Anything, []string{track}).Return(nil).Once()
 	player.EXPECT().PlayLinks(mock.Anything, links).Return(nil).Once()
 
 	require.NoError(t, play(ctx, player, nil))
@@ -38,7 +38,6 @@ func TestPlay(t *testing.T) {
 }
 
 // TestPlayRefusals covers these refusals:
-//   - a folder without audio.
 //   - files and links together.
 //   - a failed resume naming what failed.
 func TestPlayRefusals(t *testing.T) {
@@ -48,7 +47,6 @@ func TestPlayRefusals(t *testing.T) {
 	player := mocks.NewMockPlayer(t)
 	player.EXPECT().Resume(mock.Anything).Return(errWrite).Once()
 
-	require.ErrorIs(t, play(ctx, player, []string{t.TempDir()}), errNoAudio)
 	require.ErrorIs(t, play(ctx, player, []string{"https://youtu.be/dQw4w9WgXcQ", t.TempDir()}), errMixedArgs)
 	require.EqualError(t, play(ctx, player, nil), "resume: write refused")
 }

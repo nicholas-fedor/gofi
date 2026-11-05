@@ -7,6 +7,8 @@ type: docs
 
 Play files and folders, or YouTube links, replacing the queue, or resume with neither
 
+Play files and folders, or YouTube links, replacing the queue, or resume with neither. A folder stands for the audio files a scan of the music folders would index in it, in name order.
+
 ## Usage
 
 ```text

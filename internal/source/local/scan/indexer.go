@@ -6,12 +6,14 @@ package scan
 import (
 	"context"
 	"fmt"
+	"os"
 	"sync/atomic"
 
 	"github.com/rs/zerolog"
 
 	"github.com/nicholas-fedor/gofi/internal/audio/ffmpeg"
 	"github.com/nicholas-fedor/gofi/internal/dirs"
+	"github.com/nicholas-fedor/gofi/internal/refusal"
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/store"
@@ -66,6 +68,9 @@ type IndexerOptions struct {
 	// to hear nothing.
 	Scanned func(changed bool)
 }
+
+// ErrNoAudio is returned by [Indexer.Expand] for paths that name no audio file.
+var ErrNoAudio = refusal.New("no audio files")
 
 // NewIndexer returns the indexer of the music folders, with no scan running.
 //
@@ -130,6 +135,50 @@ func (ix *Indexer) CountFiles(ctx context.Context, folders []string) (source.Fil
 	found.Missing = append(missing, found.Missing...)
 
 	return found, nil
+}
+
+// Expand turns the files and folders a command names into the files to queue, in the order
+// named. A file stays as it is, even one a scan would not read. A folder stands for the audio
+// files a scan of it would read, in name order, with ffmpeg's formats only while ffmpeg is
+// installed.
+//
+// Parameters:
+//   - ctx: stops the walks.
+//   - paths: the absolute paths of files and folders.
+//
+// Returns:
+//   - []string: the files.
+//   - error: [ErrNoAudio], or the failure to find a path or read a folder.
+func (ix *Indexer) Expand(ctx context.Context, paths []string) ([]string, error) {
+	scanner := ix.scanner()
+
+	var files []string
+
+	for _, path := range paths {
+		info, err := os.Stat(path)
+		if err != nil {
+			return nil, fmt.Errorf("find %s: %w", path, err)
+		}
+
+		if !info.IsDir() {
+			files = append(files, path)
+
+			continue
+		}
+
+		found, err := scanner.Files(ctx, path)
+		if err != nil {
+			return nil, err
+		}
+
+		files = append(files, found...)
+	}
+
+	if len(files) == 0 {
+		return nil, ErrNoAudio
+	}
+
+	return files, nil
 }
 
 // Folders reads the music folders, as the settings hold them.

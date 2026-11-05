@@ -20,16 +20,17 @@ type Remote struct {
 // Remote edits the queue as the controller does.
 var _ Editor = Remote{Client: nil}
 
-// Add appends files to the queue.
+// Add appends files to the queue. The running gofi turns each folder into the audio files a scan
+// of it would read.
 //
 // Parameters:
 //   - ctx: bounds the call.
-//   - paths: absolute file paths.
+//   - paths: the absolute paths of files and folders.
 //
 // Returns:
 //   - error: the call failure.
 func (r Remote) Add(ctx context.Context, paths []string) error {
-	_, err := ipc.Call(ctx, r.Client, methodQueueAdd, pathsParams{Paths: paths, Start: 0})
+	_, err := ipc.Call(ctx, r.Client, methodQueueAdd, pathsParams{Paths: paths})
 
 	return err //nolint:wrapcheck // The call says what failed.
 }
@@ -117,17 +118,17 @@ func (r Remote) Pause(ctx context.Context) error {
 	return err //nolint:wrapcheck // The call says what failed.
 }
 
-// Play replaces the queue with files and plays the one at start.
+// Play replaces the queue with files and plays them from the first. The running gofi turns each
+// folder into the audio files a scan of it would read.
 //
 // Parameters:
 //   - ctx: bounds the call.
-//   - paths: absolute file paths.
-//   - start: the index of the path to play first.
+//   - paths: the absolute paths of files and folders.
 //
 // Returns:
 //   - error: the call failure.
-func (r Remote) Play(ctx context.Context, paths []string, start int) error {
-	_, err := ipc.Call(ctx, r.Client, methodPlay, pathsParams{Paths: paths, Start: start})
+func (r Remote) Play(ctx context.Context, paths []string) error {
+	_, err := ipc.Call(ctx, r.Client, methodPlay, pathsParams{Paths: paths})
 
 	return err //nolint:wrapcheck // The call says what failed.
 }

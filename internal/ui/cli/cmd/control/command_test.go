@@ -111,8 +111,8 @@ func startInstance(t *testing.T, data string) func() {
 	var wg sync.WaitGroup
 
 	playing := remote.Deps{
-		Ctrl: ctrl, Paths: remotemocks.NewMockPathResolver(t), Stations: remotemocks.NewMockStationResolver(t),
-		Links: remotemocks.NewMockLinkResolver(t),
+		Ctrl: ctrl, Folders: remotemocks.NewMockFolderExpander(t), Paths: remotemocks.NewMockPathResolver(t),
+		Stations: remotemocks.NewMockStationResolver(t), Links: remotemocks.NewMockLinkResolver(t),
 	}
 	srv := ipc.NewServer(&ipc.ServerOptions{
 		Log: &log,

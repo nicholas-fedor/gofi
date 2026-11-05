@@ -60,33 +60,40 @@ func TestClientDrivesTheController(t *testing.T) {
 	require.Error(t, client.PlayStation(ctx, "Nope"))
 }
 
-// TestClientPlayAndAdd covers paths being resolved on the server before they are played or
-// queued, and the server rejecting no paths or a start outside them.
+// TestClientPlayAndAdd covers the files and folders a client names being turned into files and
+// then into items on the server before they are played from the first or queued. The server
+// rejects no paths, and passes on a failure to expand or resolve them.
 func TestClientPlayAndAdd(t *testing.T) {
 	t.Parallel()
 
 	r := newRig(t)
 	client, ctrl := r.remote, r.ctrl
 	ctx := t.Context()
+	named := []string{"/m"}
 	paths := []string{"/m/a.flac", "/m/b.flac"}
 	resolved := []playback.Item{{Source: "local", Ref: "/m/a.flac"}, {Source: "local", Ref: "/m/b.flac"}}
 
+	r.folders.EXPECT().Expand(mock.Anything, named).Return(paths, nil).Twice()
 	r.paths.EXPECT().Items(mock.Anything, paths).Return(resolved, nil).Twice()
-	ctrl.EXPECT().Play(mock.Anything, resolved, 1).Return(nil).Once()
+	ctrl.EXPECT().Play(mock.Anything, resolved, 0).Return(nil).Once()
 	expectOpened(ctrl, 1, 1)
 	ctrl.EXPECT().Add(mock.Anything, resolved).Return(nil).Once()
 
-	require.NoError(t, client.Play(ctx, paths, 1))
-	require.NoError(t, client.Add(ctx, paths))
+	require.NoError(t, client.Play(ctx, named))
+	require.NoError(t, client.Add(ctx, named))
 
-	rpcErr, ok := errors.AsType[*ipc.Error](client.Play(ctx, paths, 2))
+	rpcErr, ok := errors.AsType[*ipc.Error](client.Add(ctx, nil))
 	require.True(t, ok)
 	assert.Equal(t, ipc.CodeInvalidParams, rpcErr.Code)
 
-	rpcErr, ok = errors.AsType[*ipc.Error](client.Add(ctx, nil))
-	require.True(t, ok)
-	assert.Equal(t, ipc.CodeInvalidParams, rpcErr.Code)
+	r.folders.EXPECT().Expand(mock.Anything, []string{"/gone"}).Return(nil, errRefused).Once()
 
+	rpcErr, ok = errors.AsType[*ipc.Error](client.Play(ctx, []string{"/gone"}))
+	require.True(t, ok)
+	assert.Equal(t, ipc.CodeFailed, rpcErr.Code)
+	assert.Equal(t, "expand paths: refused", rpcErr.Message)
+
+	r.folders.EXPECT().Expand(mock.Anything, paths).Return(paths, nil).Once()
 	r.paths.EXPECT().Items(mock.Anything, paths).Return(nil, errRefused).Once()
 
 	rpcErr, ok = errors.AsType[*ipc.Error](client.Add(ctx, paths))
@@ -110,6 +117,7 @@ func TestClientAddLibrary(t *testing.T) {
 
 	resolved := []playback.Item{{Source: "local", Ref: paths[0]}}
 
+	r.folders.EXPECT().Expand(mock.Anything, paths).Return(paths, nil).Once()
 	r.paths.EXPECT().Items(mock.Anything, paths).Return(resolved, nil).Once()
 	ctrl.EXPECT().Add(mock.Anything, resolved).Return(nil).Once()
 

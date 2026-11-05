@@ -45,10 +45,10 @@ func play(ctx context.Context, player Player, args []string) error {
 		// Every argument is a file or a folder.
 	}
 
-	paths, err := expandPaths(args)
+	paths, err := absolutePaths(args)
 	if err != nil {
 		return err
 	}
 
-	return wrap("play", player.Play(ctx, paths, 0))
+	return wrap("play", player.Play(ctx, paths))
 }

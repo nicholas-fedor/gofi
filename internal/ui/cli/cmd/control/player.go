@@ -32,8 +32,8 @@ type Player interface {
 	remote.Player
 	remote.Editor
 	Watcher
-	// Play replaces the queue with files and plays them from start.
-	Play(ctx context.Context, paths []string, start int) error
+	// Play replaces the queue with files and folders and plays them from the first file.
+	Play(ctx context.Context, paths []string) error
 	// PlayLinks replaces the queue with what links name and plays it.
 	PlayLinks(ctx context.Context, links []string) error
 	// Add appends files to the queue.
