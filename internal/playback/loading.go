@@ -47,8 +47,7 @@ func (c *Controller) failLoad(ctx context.Context, pending *opening, err error) 
 
 	entry, _ := c.queue.entry(next)
 
-	c.loading = c.startOpen(ctx, &entry, atResume, failures)
-	c.loading.chosen = pending.chosen
+	c.openCurrent(ctx, &entry, atResume, failures, pending.chosen)
 
 	c.state.Current = next
 	c.state.Position = 0
@@ -96,6 +95,30 @@ func (c *Controller) finishLoad(ctx context.Context, pending *opening, dec *deco
 
 	c.setTransport(c.state.Status)
 	c.syncNext(ctx)
+}
+
+// openCurrent starts opening entry as the current one, which the state shows as loading. A paused
+// live stream opens only on resume instead, because what it holds would go stale meanwhile.
+//
+// Parameters:
+//   - ctx: the controller's context, which bounds the open.
+//   - entry: the entry.
+//   - offset: where to start it, or -1 for where its item resumes.
+//   - failures: why the entries tried in a row before this one failed to open.
+//   - chosen: the entry playback was asked to start.
+func (c *Controller) openCurrent(
+	ctx context.Context, entry *Entry, offset time.Duration, failures []error, chosen uint64,
+) {
+	if c.state.Status == StatusPaused && c.opener.Live(&entry.Item) {
+		c.state.Loading = false
+
+		return
+	}
+
+	c.loading = c.startOpen(ctx, entry, offset, failures)
+	c.loading.chosen = chosen
+
+	c.state.Loading = true
 }
 
 // promote makes the entry opening to follow the decoding track the current entry, once the

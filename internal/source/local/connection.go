@@ -25,7 +25,7 @@ func NewConnection(db *store.Store) source.Connection {
 	catalog := NewCatalog(db, source.LocalKey)
 
 	return source.Connection{
-		Open: &Source{}, Seek: nil, Warm: nil, Report: nil,
+		Open: &Source{}, Seek: nil, Warm: nil, Report: nil, Live: false,
 		Browser: catalog, Lists: nil, Searcher: catalog, Link: nil, Art: catalog, Artists: catalog, Tracks: catalog,
 		Avail: nil, Refresh: nil, Test: nil, Err: nil, Sorts: AlbumSorts(),
 		Key: source.LocalKey, Name: displayName, Kind: source.LocalKey, Host: "",

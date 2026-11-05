@@ -119,6 +119,44 @@ func (c *Controller) length(id uint64, track *audio.Track) time.Duration {
 	return entry.Item.Duration
 }
 
+// pausePlayback implements Pause on the controller goroutine. A live stream's connection would
+// fill its buffers with audio that is old by the time it plays, and the station drops a listener
+// that stops reading. So the stream closes and its entry stays current, paused at the position
+// heard. An open of a live stream is abandoned the same way. When a track plays its last frames
+// and the live stream after it already decodes, the stream becomes the paused entry and those
+// frames are dropped.
+//
+// Parameters:
+//   - ctx: the controller's context.
+//
+// Returns:
+//   - error: always nil, because the live entry it pauses is queued.
+func (c *Controller) pausePlayback(ctx context.Context) error {
+	if c.state.Status != StatusPlaying {
+		return nil
+	}
+
+	c.sink.Pause()
+
+	c.state.Status = StatusPaused
+
+	if c.ahead != nil && c.opener.Live(&c.ahead.entry.Item) {
+		c.cancelAhead()
+	}
+
+	id, pos := c.state.Current, c.state.Position
+
+	if cur, _ := c.engine.Tracks(); cur != nil && c.loaded[cur] != id {
+		id, pos = c.loaded[cur], 0
+	}
+
+	if !c.isLive(id) {
+		return nil
+	}
+
+	return c.startPaused(ctx, id, pos)
+}
+
 // pruneRetired forgets retired tracks other than heard. Retired tracks stay mapped while their
 // buffered tail can still be heard.
 func (c *Controller) pruneRetired(heard *audio.Track) {
@@ -153,16 +191,22 @@ func (c *Controller) refresh() bool {
 }
 
 // resumePlayback implements Resume on the controller goroutine. An entry that is opening plays
-// once it opens. Once stopped, the current entry starts at the position a Restore gave, or where
-// its item resumes.
+// once it opens, and a paused live stream connects again. Once stopped, the current entry starts
+// at the position a Restore gave, or where its item resumes.
 func (c *Controller) resumePlayback(ctx context.Context) error {
 	switch c.state.Status {
 	case StatusPaused:
+		if c.released() {
+			return c.startPlaying(ctx, c.state.Current, atResume)
+		}
+
 		if c.loading == nil {
 			c.sink.Play()
 		}
 
 		c.state.Status = StatusPlaying
+
+		c.syncNext(ctx)
 
 		return nil
 	case StatusPlaying:
@@ -204,6 +248,10 @@ func (c *Controller) seekHeard(ctx context.Context, pos time.Duration, reply cha
 
 	heard := c.engine.Position(c.sink.Buffered()).Track
 	if heard == nil {
+		if c.released() {
+			return media.ErrNotSeekable
+		}
+
 		return ErrNothingPlaying
 	}
 

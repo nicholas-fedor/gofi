@@ -44,17 +44,9 @@ func (c *Controller) Next(ctx context.Context) error {
 	})
 }
 
-// Pause pauses output.
+// Pause pauses output. A live stream's connection ends, and Resume connects again.
 func (c *Controller) Pause(ctx context.Context) error {
-	return c.do(ctx, func(context.Context) error {
-		if c.state.Status == StatusPlaying {
-			c.sink.Pause()
-
-			c.state.Status = StatusPaused
-		}
-
-		return nil
-	})
+	return c.do(ctx, c.pausePlayback)
 }
 
 // Play replaces the queue with items and plays the item at start where it resumes.
@@ -159,7 +151,8 @@ func (c *Controller) Restore(ctx context.Context, saved *Saved) error {
 	})
 }
 
-// Resume resumes output. When stopped, it starts the current entry, or the first one.
+// Resume resumes output. When stopped, it starts the current entry, or the first one. A paused
+// live stream connects again, so it plays what is on air now.
 func (c *Controller) Resume(ctx context.Context) error {
 	return c.do(ctx, c.resumePlayback)
 }
@@ -224,11 +217,7 @@ func (c *Controller) Stop(ctx context.Context) error {
 func (c *Controller) Toggle(ctx context.Context) error {
 	return c.do(ctx, func(ctx context.Context) error {
 		if c.state.Status == StatusPlaying {
-			c.sink.Pause()
-
-			c.state.Status = StatusPaused
-
-			return nil
+			return c.pausePlayback(ctx)
 		}
 
 		return c.resumePlayback(ctx)

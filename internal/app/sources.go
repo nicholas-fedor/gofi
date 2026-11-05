@@ -66,7 +66,9 @@ func registerSources(
 	registry, client := source.NewRegistry(), httpx.NewClient()
 
 	registry.Put(new(local.NewConnection(sess.Store)))
-	registry.Register(source.RadioKey, source.Player{Open: radio.NewSource(client), Seek: nil, Warm: nil, Report: nil})
+	registry.Register(source.RadioKey, source.Player{
+		Open: radio.NewSource(client), Seek: nil, Warm: nil, Report: nil, Live: true,
+	})
 
 	onTerminal := secrets.Terminal(sess, sess.Dirs.SecretsFile(), os.Stdin, os.Stderr)
 	creds := accounts.NewConnector(servers).Start(ctx, sess.Store, onTerminal, registry, client, log)
@@ -74,7 +76,9 @@ func registerSources(
 		Creds: creds, OpenNow: onTerminal, OpenLater: secrets.Locked(sess, sess.Dirs.SecretsFile()), HTTP: client,
 	}, log)
 	episodes := podcast.NewSource(sess.Store, client, pods)
-	registry.Register(source.PodcastKey, source.Player{Open: episodes, Seek: episodes, Warm: nil, Report: nil})
+	registry.Register(source.PodcastKey, source.Player{
+		Open: episodes, Seek: episodes, Warm: nil, Report: nil, Live: false,
+	})
 
 	return &playerSources{
 		creds: creds, registry: registry, pods: pods,

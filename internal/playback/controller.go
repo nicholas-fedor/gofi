@@ -36,6 +36,10 @@ type Opener interface {
 	// not open the item or count it toward the failures in a row that end playback. It must
 	// answer at once and without I/O, since the controller asks on its own goroutine.
 	Unavailable(item *Item) bool
+	// Live reports whether item is a live stream, such as an internet radio station's. The
+	// controller holds such a stream open only while it is about to be heard, since what it holds
+	// goes stale while nobody listens. It must answer at once, without I/O.
+	Live(item *Item) bool
 }
 
 // Options configures a [Controller].

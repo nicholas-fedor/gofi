@@ -295,7 +295,7 @@ func ofKind(key, kind string) bool {
 //   - source.Connection: the source.
 func ServerConn(key, name, kind string) source.Connection {
 	conn := source.Connection{
-		Open: nil, Seek: nil, Warm: nil, Report: nil,
+		Open: nil, Seek: nil, Warm: nil, Report: nil, Live: false,
 		Browser: nil, Lists: nil, Searcher: nil, Link: nil, Art: nil, Artists: nil, Tracks: nil, Avail: nil,
 		Refresh: nil, Test: nil, Err: nil, Sorts: media.AlbumSorts(), Key: key, Name: name, Kind: kind, Host: "",
 		Status: source.StatusUnchecked, InSearch: true, PlaylistsOnly: false,

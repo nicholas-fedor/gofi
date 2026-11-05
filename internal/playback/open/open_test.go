@@ -93,6 +93,22 @@ func (r *recorder) Record(_ context.Context, item *playback.Item, live media.Liv
 	r.lives = append(r.lives, live)
 }
 
+// TestOpenerLive covers the opener saying an item is live as its source's player does. An item of
+// an unknown source is not.
+func TestOpenerLive(t *testing.T) {
+	t.Parallel()
+
+	reg := source.NewRegistry()
+	reg.Register("radio", source.Player{Open: plainSource{}, Live: true})
+	reg.Register("plain", source.Player{Open: plainSource{}})
+
+	opener := New(reg, nil, nil)
+
+	assert.True(t, opener.Live(&playback.Item{Source: "radio", Ref: "station"}))
+	assert.False(t, opener.Live(&playback.Item{Source: "plain", Ref: "song"}))
+	assert.False(t, opener.Live(&playback.Item{Source: "nowhere", Ref: "song"}))
+}
+
 // TestOpenerRecordsLive covers a live stream's info recorded as it opens, with its feed carried
 // on the decoder. A stream that says nothing is recorded nowhere and carries no feed.
 func TestOpenerRecordsLive(t *testing.T) {

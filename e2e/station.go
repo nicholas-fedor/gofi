@@ -38,7 +38,9 @@ type Station struct {
 	drop drop
 	// conns counts the connections since the drop was set.
 	conns int
-	// mu guards drop and conns.
+	// listeners counts the listeners connected now.
+	listeners int
+	// mu guards drop, conns and listeners.
 	mu sync.Mutex
 }
 
@@ -110,7 +112,7 @@ func NewStation() *Station {
 	station := &Station{
 		server: nil, Name: "Groove Salad", Genre: "Ambient", Description: "Ambient beats & grooves",
 		Title: "Bonobo - Kerala", Kbps: stationKbps, drop: drop{after: 0, refuse: 0, on: false}, conns: 0,
-		mu: sync.Mutex{},
+		listeners: 0, mu: sync.Mutex{},
 	}
 
 	mux := http.NewServeMux()
@@ -170,6 +172,17 @@ func (s *Station) DropOnce(after time.Duration, refuse int) {
 	s.drop, s.conns = drop{after: after, refuse: refuse, on: true}, 0
 }
 
+// Listeners returns how many listeners are connected now.
+//
+// Returns:
+//   - int: the listeners.
+func (s *Station) Listeners() int {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	return s.listeners
+}
+
 // URL returns the station's stream address.
 //
 // Returns:
@@ -202,8 +215,17 @@ func (s *Station) serve(resp http.ResponseWriter, req *http.Request) {
 
 	s.conns++
 
+	s.listeners++
+
 	conn, planned := s.conns, s.drop
 	s.mu.Unlock()
+
+	defer func() {
+		s.mu.Lock()
+		defer s.mu.Unlock()
+
+		s.listeners--
+	}()
 
 	if !planned.on {
 		resp.WriteHeader(http.StatusOK)

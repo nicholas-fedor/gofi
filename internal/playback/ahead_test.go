@@ -10,6 +10,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
 // TestSlowNextKeepsPlaying covers the entry to follow the current one taking long to open for
@@ -175,4 +177,137 @@ func TestGaplessNextResumes(t *testing.T) {
 			assertStartsAt(t, h, "b", 2*time.Second)
 		})
 	}
+}
+
+// TestLiveEntryOpensAfterTrackDecodes covers a live stream that follows a track. It connects only
+// once the track has decoded, so it holds no audio that goes stale while the track plays. It then
+// plays after the track's last frames.
+func TestLiveEntryOpensAfterTrackDecodes(t *testing.T) {
+	t.Parallel()
+
+	h := stationHarness(t)
+
+	require.NoError(t, h.c.Play(t.Context(), items("song", "station"), 0))
+
+	st := h.play(t, testRate/2)
+	assert.Equal(t, "song", current(&st))
+	assert.Zero(t, h.opener.tries("station"), "the stream waits while the track decodes")
+	assert.Zero(t, h.queuedNext(t))
+
+	st = h.play(t, testRate/2+testAhead)
+	assert.Equal(t, "station", current(&st))
+	assert.Equal(t, StatusPlaying, st.Status)
+	assert.Equal(t, 1, h.opener.tries("station"))
+}
+
+// TestLiveEntryFailsToOpenAfterTrack covers a live stream that follows a track and fails to open.
+// Playback ends with its failure after the track, as for any entry that follows.
+func TestLiveEntryFailsToOpenAfterTrack(t *testing.T) {
+	t.Parallel()
+
+	opener := &fakeOpener{
+		frames: map[string]int{"song": testRate},
+		feeds:  map[string]*media.LiveFeed{"gone": new(media.LiveFeed)},
+	}
+	h := newHarnessFor(t, opener, opener)
+
+	require.NoError(t, h.c.Play(t.Context(), items("song", "gone"), 0))
+
+	st := h.play(t, testRate+testAhead)
+	assert.Equal(t, StatusStopped, st.Status)
+	require.ErrorIs(t, st.Err, errMissing)
+}
+
+// TestLiveEntryDoesNotFollowItself covers a repeating queue that holds only a live stream. The
+// stream never ends by itself, so it holds no second connection in case it does.
+func TestLiveEntryDoesNotFollowItself(t *testing.T) {
+	t.Parallel()
+
+	for _, mode := range []Repeat{RepeatAll, RepeatOne} {
+		t.Run(mode.String(), func(t *testing.T) {
+			t.Parallel()
+
+			h := stationHarness(t)
+			ctx := t.Context()
+
+			require.NoError(t, h.c.Play(ctx, items("station"), 0))
+			require.NoError(t, h.c.SetRepeat(ctx, mode))
+
+			h.settle(t)
+			assert.Zero(t, h.queuedNext(t))
+			assert.Equal(t, 1, h.opener.tries("station"))
+		})
+	}
+}
+
+// TestPauseInTrackTailReleasesLiveEntry covers pausing in the last frames of a track, once the
+// live stream after it decodes. Nothing should wait on that stream's connection, so the stream
+// becomes the paused entry, and resuming connects again.
+func TestPauseInTrackTailReleasesLiveEntry(t *testing.T) {
+	t.Parallel()
+
+	h := stationHarness(t)
+	ctx := t.Context()
+
+	require.NoError(t, h.c.Play(ctx, items("song", "station"), 0))
+
+	st := h.play(t, testRate-testAhead/2)
+	require.Equal(t, "song", current(&st))
+	require.Equal(t, 1, h.opener.tries("station"))
+
+	require.NoError(t, h.c.Pause(ctx))
+	awaitClosed(t, h, 2)
+
+	st = h.settle(t)
+	assert.Equal(t, StatusPaused, st.Status)
+	assert.Equal(t, "station", current(&st))
+	assert.Zero(t, st.Position)
+
+	require.NoError(t, h.c.Resume(ctx))
+	assert.True(t, new(h.settle(t)).Heard())
+	assert.Equal(t, 2, h.opener.tries("station"))
+}
+
+// TestPauseWhileLiveEntryOpensAhead covers pausing while the live stream after a track still
+// connects. The open is abandoned while paused, so nothing goes stale, and starts anew on resume.
+func TestPauseWhileLiveEntryOpensAhead(t *testing.T) {
+	t.Parallel()
+
+	h := stationHarness(t)
+	ctx := t.Context()
+
+	holdOpens(h.opener, "station")
+
+	opensAhead := func() bool {
+		opening := false
+
+		require.NoError(t, h.c.view(ctx, func(context.Context) error {
+			opening = h.c.ahead != nil
+
+			return nil
+		}))
+
+		return opening
+	}
+
+	require.NoError(t, h.c.Play(ctx, items("song", "station"), 0))
+	h.await(t, func(st *State) bool { return st.Heard() })
+
+	for range (testRate - testAhead/2) / (testAhead / 2) {
+		h.sink.Advance(testAhead / 2)
+	}
+
+	require.Eventually(t, opensAhead, eventually, time.Millisecond)
+
+	require.NoError(t, h.c.Pause(ctx))
+	assert.False(t, opensAhead(), "nothing connects while paused")
+
+	require.NoError(t, h.c.Resume(ctx))
+	assert.True(t, opensAhead(), "resuming connects again")
+
+	release(h.opener, "station")
+
+	st := h.play(t, testAhead)
+	assert.Equal(t, "station", current(&st))
+	assert.Equal(t, StatusPlaying, st.Status)
 }

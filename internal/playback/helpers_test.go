@@ -205,6 +205,17 @@ func (*fakeOpener) CanOpenAt(*Item) bool { return false }
 //   - bool: false.
 func (*fakeOpener) Unavailable(*Item) bool { return false }
 
+// Live reports whether the item's ref has a feed.
+//
+// Returns:
+//   - bool: whether the ref plays as a live stream.
+func (f *fakeOpener) Live(item *Item) bool {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+
+	return f.feeds[item.Ref] != nil
+}
+
 // tries returns how many opens of ref were asked for, those that failed included.
 func (f *fakeOpener) tries(ref string) int {
 	f.mu.Lock()

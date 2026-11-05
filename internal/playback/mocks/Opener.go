@@ -103,6 +103,57 @@ func (_c *MockOpener_CanOpenAt_Call) RunAndReturn(run func(item *playback.Item) 
 	return _c
 }
 
+// Live provides a mock function for the type MockOpener
+func (_mock *MockOpener) Live(item *playback.Item) bool {
+	ret := _mock.Called(item)
+
+	if len(ret) == 0 {
+		panic("no return value specified for Live")
+	}
+
+	var r0 bool
+	if returnFunc, ok := ret.Get(0).(func(*playback.Item) bool); ok {
+		r0 = returnFunc(item)
+	} else {
+		r0 = ret.Get(0).(bool)
+	}
+	return r0
+}
+
+// MockOpener_Live_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Live'
+type MockOpener_Live_Call struct {
+	*mock.Call
+}
+
+// Live is a helper method to define mock.On call
+//   - item *playback.Item
+func (_e *MockOpener_Expecter) Live(item any) *MockOpener_Live_Call {
+	return &MockOpener_Live_Call{Call: _e.mock.On("Live", item)}
+}
+
+func (_c *MockOpener_Live_Call) Run(run func(item *playback.Item)) *MockOpener_Live_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 *playback.Item
+		if args[0] != nil {
+			arg0 = args[0].(*playback.Item)
+		}
+		run(
+			arg0,
+		)
+	})
+	return _c
+}
+
+func (_c *MockOpener_Live_Call) Return(b bool) *MockOpener_Live_Call {
+	_c.Call.Return(b)
+	return _c
+}
+
+func (_c *MockOpener_Live_Call) RunAndReturn(run func(item *playback.Item) bool) *MockOpener_Live_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // Open provides a mock function for the type MockOpener
 func (_mock *MockOpener) Open(ctx context.Context, item *playback.Item) (*decode.Decoded, error) {
 	ret := _mock.Called(ctx, item)

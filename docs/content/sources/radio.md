@@ -124,6 +124,8 @@ A station is live, so the player shows `● LIVE` and how long you have listened
 
 A station cannot seek, and **Previous** is dimmed. In the queue its length reads `live`.
 
+Pausing a station ends its connection, so a paused station uses no bandwidth. Resuming connects again and plays what is on air now, and the time you have listened starts over. A station queued after a track connects as that track ends.
+
 ## HLS stations
 
 A station's stream URL can be an HLS playlist, as many broadcasters and radio-browser.info list them, often ending in `.m3u8`. gofi follows it as a stream:

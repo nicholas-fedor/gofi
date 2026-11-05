@@ -51,3 +51,23 @@ func (c *Controller) playable(want, stop uint64) uint64 {
 
 	return 0
 }
+
+// upcoming returns the first entry from want on, in play order, that has not failed to open and
+// is not known to be unable to play. It tries each entry of the queue once at most.
+//
+// Parameters:
+//   - want: the entry playback moves to, or 0 for none.
+//
+// Returns:
+//   - uint64: the entry, or 0 when every entry left is passed over or playback ends.
+func (c *Controller) upcoming(want uint64) uint64 {
+	for range len(c.queue.entries) {
+		if want == 0 || !c.passed(want) {
+			return want
+		}
+
+		want = c.queue.following(want, c.state.Repeat, false)
+	}
+
+	return 0
+}

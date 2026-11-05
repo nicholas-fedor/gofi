@@ -105,6 +105,37 @@ func TestRadioReconnects(t *testing.T) {
 	assert.GreaterOrEqual(t, station.Connections(), 3, "the station dropped, refused and answered again")
 }
 
+// TestRadioPauseReconnects covers pausing a station, which hangs up on it, and resuming it, which
+// connects again, so it plays what is on air rather than what gofi held on to.
+func TestRadioPauseReconnects(t *testing.T) {
+	t.Parallel()
+
+	station := e2e.NewStation()
+	t.Cleanup(station.Close)
+
+	tui := startFull(t, "", func(ctx context.Context, sb *e2e.Sandbox) error {
+		return e2e.AddStation(ctx, sb, "Groove Salad", station)
+	})
+
+	tui.Press(e2e.ViewRadio)
+	tui.WaitForFunc(t, "the station", containsAll("gofi › Radio", "Groove Salad"), screenTimeout)
+
+	tui.Press("enter")
+	tui.WaitForFunc(t, "the live player", containsAll("Bonobo - Kerala", liveBadge, "listening"), screenTimeout)
+	require.Equal(t, 1, station.Listeners())
+
+	tui.Press("space")
+	require.Eventually(t, func() bool { return station.Listeners() == 0 }, screenTimeout, 10*time.Millisecond,
+		"pausing hangs up on the station")
+	assert.Equal(t, 1, station.Connections(), "a paused station is not dialed again")
+	assert.True(t, e2e.Contains(tui.Screen(), "Bonobo - Kerala"), "the title stays while paused")
+
+	tui.Press("space")
+	require.Eventually(t, func() bool { return station.Listeners() == 1 && station.Connections() == 2 },
+		screenTimeout, 10*time.Millisecond, "resuming connects again")
+	tui.WaitForFunc(t, "the station back", containsAll("Bonobo - Kerala", liveBadge, "listening"), screenTimeout)
+}
+
 // rowWith returns the first screen row that holds text.
 //
 // Parameters:

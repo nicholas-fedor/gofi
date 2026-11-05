@@ -59,7 +59,7 @@ func Serve(
 //     that matches [source.ErrSignIn] when signing in again fixes it.
 func served(acct *Account, server source.Server, err error) source.Connection {
 	conn := source.Connection{
-		Open: nil, Seek: nil, Warm: nil, Report: nil,
+		Open: nil, Seek: nil, Warm: nil, Report: nil, Live: false,
 		Browser: nil, Lists: nil, Searcher: nil, Link: nil, Art: nil, Artists: nil, Tracks: nil, Avail: nil,
 		Refresh: nil, Test: nil, Err: nil, Sorts: media.AlbumSorts(),
 		Key: acct.Key(), Name: acct.DisplayName(), Kind: acct.Kind, Host: serverHost(acct.URL),
@@ -87,7 +87,7 @@ func served(acct *Account, server source.Server, err error) source.Connection {
 
 	player := server.Source()
 
-	conn.Player = source.Player{Open: player, Seek: player, Warm: nil, Report: server}
+	conn.Player = source.Player{Open: player, Seek: player, Warm: nil, Report: server, Live: false}
 
 	return cache.Wrap(&conn, cache.DefaultTTL, cache.DefaultSize)
 }

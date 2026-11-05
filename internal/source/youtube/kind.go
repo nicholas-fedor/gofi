@@ -161,7 +161,7 @@ func (k Kind) Connect(
 	ctx context.Context, acct *accounts.Account, creds secrets.Store, client *http.Client,
 ) source.Connection {
 	conn := source.Connection{
-		Open: nil, Seek: nil, Warm: nil, Report: nil,
+		Open: nil, Seek: nil, Warm: nil, Report: nil, Live: false,
 		Browser: nil, Lists: nil, Searcher: nil, Link: nil, Art: nil, Artists: nil, Tracks: nil, Avail: nil,
 		Refresh: nil, Test: nil, Err: nil, Sorts: []media.AlbumSort{media.SortAdded},
 		Key: acct.Key(), Name: acct.DisplayName(), Kind: acct.Kind, Host: host,
@@ -191,7 +191,7 @@ func (k Kind) Connect(
 
 		return source.Tested{User: "", Playlists: 0, Counted: false}, err
 	}
-	conn.Player = source.Player{Open: src, Seek: src, Warm: src, Report: nil}
+	conn.Player = source.Player{Open: src, Seek: src, Warm: src, Report: nil, Live: false}
 
 	return conn
 }

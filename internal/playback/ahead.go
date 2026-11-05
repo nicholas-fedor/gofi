@@ -54,12 +54,37 @@ func (c *Controller) finishAhead(ctx context.Context, res *openResult) {
 	c.collect()
 }
 
+// liveFollows reports whether a live stream is the entry to follow the current one, which waits
+// for the entry's last frames to decode.
+//
+// Returns:
+//   - bool: whether the entry that plays next is live.
+func (c *Controller) liveFollows() bool {
+	return c.isLive(c.upcoming(c.queue.following(c.state.Current, c.state.Repeat, true)))
+}
+
+// liveWaits reports whether a queue entry is a live stream that may not open yet, because it would
+// sit connected while a track decodes or playback is paused.
+//
+// Parameters:
+//   - id: the entry.
+//
+// Returns:
+//   - bool: whether the entry is live and something plays before it, or playback is paused.
+func (c *Controller) liveWaits(id uint64) bool {
+	cur, _ := c.engine.Tracks()
+
+	return c.isLive(id) && (cur != nil || c.state.Status != StatusPlaying)
+}
+
 // openAhead makes sure the entry to follow the decoding track is queued or opening. That entry
 // is want, or else the first entry after it that has not failed to open and is not known to be
 // unavailable. It starts where its item resumes, or from its start when it plays the item being
 // heard again. The track queued for another entry is dropped at once, so it never plays while
-// the right one opens. An open already under way for the right entry goes on. Once 5 entries in
-// a row have failed, nothing is queued and playback ends after the decoding track.
+// the right one opens. An open already under way for the right entry goes on. A live stream opens
+// only while playing, once the decoding track has finished, because what it holds would otherwise
+// go stale while it waits. Once 5 entries in a row have failed, nothing is queued and playback
+// ends after the decoding track.
 //
 // Parameters:
 //   - ctx: the controller's context, which bounds the open.
@@ -68,41 +93,37 @@ func (c *Controller) finishAhead(ctx context.Context, res *openResult) {
 func (c *Controller) openAhead(ctx context.Context, want uint64, failures []error) {
 	_, next := c.engine.Tracks()
 
-	for range len(c.queue.entries) {
-		if want == 0 || len(failures) >= maxFailures {
-			break
-		}
+	want = c.upcoming(want)
+	if want == 0 || len(failures) >= maxFailures {
+		c.cancelAhead()
+		c.dropNext()
 
-		if !c.passed(want) {
-			switch {
-			case next != nil && c.loaded[next] == want:
-				c.cancelAhead()
-			case c.ahead != nil && c.ahead.entry.ID == want:
-				// The open under way is for the right entry.
-			default:
-				entry, _ := c.queue.entry(want)
-
-				c.cancelAhead()
-				c.dropNext()
-
-				c.ahead = c.startOpen(ctx, &entry, c.aheadOffset(&entry), failures)
-			}
-
-			return
-		}
-
-		want = c.queue.following(want, c.state.Repeat, false)
+		return
 	}
 
-	c.cancelAhead()
-	c.dropNext()
+	switch {
+	case next != nil && c.loaded[next] == want:
+		c.cancelAhead()
+	case c.ahead != nil && c.ahead.entry.ID == want:
+		// The open under way is for the right entry.
+	case c.liveWaits(want):
+		c.cancelAhead()
+		c.dropNext()
+	default:
+		entry, _ := c.queue.entry(want)
+
+		c.cancelAhead()
+		c.dropNext()
+
+		c.ahead = c.startOpen(ctx, &entry, c.aheadOffset(&entry), failures)
+	}
 }
 
 // syncNext makes sure the engine has the right track queued, or opening, after the one being
 // decoded. Entries that fail to open are skipped and remembered, so later calls skip them
 // without opening them again. Their failures show once playback reaches the entry after them.
-// While the decoding track has finished and the entry to follow it still opens, the entry being
-// heard is what that entry follows.
+// While the decoding track has finished and the entry to follow it still opens, or is a live
+// stream yet to open, the entry being heard is what that entry follows.
 //
 // Parameters:
 //   - ctx: the controller's context, which bounds the opens.
@@ -114,7 +135,7 @@ func (c *Controller) syncNext(ctx context.Context) {
 	switch cur, _ := c.engine.Tracks(); {
 	case cur != nil:
 		from = c.loaded[cur]
-	case c.ahead != nil:
+	case c.ahead != nil, c.state.Status == StatusPlaying && c.loading == nil && c.liveFollows():
 		from = c.state.Current
 	default:
 		return

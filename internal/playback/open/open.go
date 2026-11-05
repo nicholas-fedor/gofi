@@ -73,6 +73,19 @@ func (o *Opener) CanOpenAt(item *playback.Item) bool {
 	return err == nil && player.Seek != nil
 }
 
+// Live reports whether item's source plays live streams.
+//
+// Parameters:
+//   - item: the item.
+//
+// Returns:
+//   - bool: whether the source's player says its items are live.
+func (o *Opener) Live(item *playback.Item) bool {
+	player, err := o.sources.Lookup(item.Source)
+
+	return err == nil && player.Live
+}
+
 // Open opens item through its source and decodes it. A live stream, such as an internet radio
 // station's, redials when its connection ends and plays silence meanwhile. What a live stream
 // says about itself is recorded before the decoder is returned, so the snapshot that shows it

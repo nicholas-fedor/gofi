@@ -99,17 +99,15 @@ func (c *Controller) begin(ctx context.Context, id uint64, offset time.Duration,
 
 	c.stopPlayback()
 
-	c.loading = c.startOpen(ctx, &entry, offset, nil)
-	c.loading.chosen = id
-
 	c.ended = nil
 	c.state.Status = status
-	c.state.Loading = true
 	c.state.Err = nil
 	c.state.Current = id
 	c.state.Position = max(offset, 0)
 	c.state.Duration = entry.Item.Duration
 	c.state.Gain = c.gainFor(id)
+
+	c.openCurrent(ctx, &entry, offset, nil, id)
 
 	return nil
 }
@@ -177,12 +175,13 @@ func (c *Controller) setTransport(status Status) {
 
 // startPaused starts opening entry id at offset, to make it the only loaded track with output
 // paused. The track playing stops at once. When the entry fails to open, the entries after it in
-// play order are tried until one opens.
+// play order are tried until one opens. A live stream opens only on resume.
 //
 // Parameters:
 //   - ctx: the controller's context, which bounds the opens.
 //   - id: the entry.
-//   - offset: where to start it, or -1 for where its item resumes.
+//   - offset: where to start it, or -1 for where its item resumes. A live stream shows it as its
+//     position until it opens.
 //
 // Returns:
 //   - error: [ErrNotFound] for an entry that is not queued.
