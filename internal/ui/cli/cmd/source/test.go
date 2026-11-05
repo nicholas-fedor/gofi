@@ -58,11 +58,11 @@ func (r readOnlySecrets) Check(ctx context.Context) error {
 //
 // Parameters:
 //   - _: the context, which a refusal does not need.
-//   - _: the item, which stays.
+//   - _: the items, which stay.
 //
 // Returns:
 //   - error: a refusal saying source test changes no credential.
-func (readOnlySecrets) Delete(_ context.Context, _ string) error {
+func (readOnlySecrets) Delete(_ context.Context, _ ...string) error {
 	return errChangesNoCredential
 }
 
@@ -83,12 +83,11 @@ func (r readOnlySecrets) Get(ctx context.Context, item string) (secrets.Secret, 
 //
 // Parameters:
 //   - _: the context, which keeping nothing does not need.
-//   - _: the item, which keeps its stored value.
-//   - _: the renewed value, which is not stored.
+//   - _: the renewed values by item, which keep their stored values.
 //
 // Returns:
 //   - error: always nil.
-func (readOnlySecrets) Set(_ context.Context, _ string, _ secrets.Secret) error {
+func (readOnlySecrets) Set(_ context.Context, _ map[string]secrets.Secret) error {
 	return nil
 }
 

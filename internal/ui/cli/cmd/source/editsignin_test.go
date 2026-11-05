@@ -121,7 +121,7 @@ func TestAddYouTubeGoogle(t *testing.T) {
 				refresh, getErr := creds.Get(ctx, secrets.Item(acct.ID, youtubekind.FieldRefreshToken))
 				require.NoError(t, getErr)
 				assert.Equal(t, googletest.RefreshToken, refresh.Reveal())
-				assert.NoError(t, creds.Set(ctx, secrets.Item(acct.ID, youtubekind.FieldRefreshToken), secrets.New("x")))
+				assert.NoError(t, creds.Set(ctx, map[string]secrets.Secret{secrets.Item(acct.ID, youtubekind.FieldRefreshToken): secrets.New("x")}))
 			}),
 	})
 	require.NoError(t, testAccount(ctx, &out, sess, youTubeName, opts))

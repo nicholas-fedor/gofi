@@ -45,7 +45,7 @@ func TestReadOnlySecrets(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "stored", value.Reveal())
 
-	require.NoError(t, lent.Set(ctx, "source.1.token", secrets.New("renewed")), "a renewal still works")
+	require.NoError(t, lent.Set(ctx, map[string]secrets.Secret{"source.1.token": secrets.New("renewed")}), "a renewal still works")
 	require.ErrorIs(t, lent.Delete(ctx, "source.1.token"), errChangesNoCredential)
 }
 

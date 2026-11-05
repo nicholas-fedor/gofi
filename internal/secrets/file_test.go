@@ -35,7 +35,7 @@ func askWith(passphrase string, asked *int) Prompter {
 
 // TestFileRoundTrip covers:
 //   - creating a file.
-//   - storing items that survive a reopen.
+//   - storing several items in one write, and deleting several, which survive a reopen.
 //   - asking for the passphrase once per process.
 //   - the file never holding a value in the clear.
 func TestFileRoundTrip(t *testing.T) {
@@ -51,10 +51,13 @@ func TestFileRoundTrip(t *testing.T) {
 	store := NewFile(path, askWith("correct horse", &asked), fastFile)
 
 	require.NoError(t, store.Check(ctx))
-	require.NoError(t, store.Set(ctx, "source/1/token", New("plex-jwt-value")))
-	require.NoError(t, store.Set(ctx, "source/2/token", New("other")))
-	require.NoError(t, store.Delete(ctx, "source/2/token"))
+	require.NoError(t, store.Set(ctx, map[string]Secret{
+		"source/1/token": New("plex-jwt-value"), "source/2/token": New("other"), "source/2/salt": New("salt"),
+	}))
+	require.NoError(t, store.Delete(ctx, "source/2/token", "source/2/salt"))
 	require.NoError(t, store.Delete(ctx, "source/9/token"), "deleting a missing item is fine")
+	require.NoError(t, store.Set(ctx, nil), "storing nothing is fine")
+	require.NoError(t, store.Delete(ctx), "deleting nothing is fine")
 	assert.Equal(t, 1, asked, "the passphrase is asked for once")
 
 	sealed, err := os.ReadFile(path)
@@ -71,12 +74,14 @@ func TestFileRoundTrip(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "plex-jwt-value", got.Reveal())
 
-	_, err = reopened.Get(ctx, "source/2/token")
-	require.ErrorIs(t, err, ErrNotFound)
+	for _, item := range []string{"source/2/token", "source/2/salt"} {
+		_, err = reopened.Get(ctx, item)
+		require.ErrorIs(t, err, ErrNotFound, item)
+	}
 }
 
 // TestFileFailures covers a missing file, a wrong or empty passphrase, a prompt that fails, a
-// corrupt file and bad item names.
+// corrupt file and bad item names. A write with one bad name among good ones stores none.
 func TestFileFailures(t *testing.T) {
 	t.Parallel()
 
@@ -105,20 +110,39 @@ func TestFileFailures(t *testing.T) {
 	store := NewFile(path, askWith("right", &asked), fastFile)
 	_, err := store.Get(ctx, "Bad")
 	require.ErrorIs(t, err, ErrBadItem)
-	require.ErrorIs(t, store.Set(ctx, "Bad", New("x")), ErrBadItem)
-	require.ErrorIs(t, store.Delete(ctx, "Bad"), ErrBadItem)
+	require.ErrorIs(t, store.Set(ctx, map[string]Secret{"Bad": New("x"), "good": New("y")}), ErrBadItem)
+	require.ErrorIs(t, store.Delete(ctx, "good", "Bad"), ErrBadItem)
+
+	_, err = store.Get(ctx, "good")
+	require.ErrorIs(t, err, ErrNotFound, "a write with a bad name stores nothing")
 
 	locked := NewFile(path, refuse, fastFile)
 	_, err = locked.Get(ctx, "a")
 	require.ErrorIs(t, err, errFake)
-	require.ErrorIs(t, locked.Set(ctx, "a", New("x")), errFake)
+	require.ErrorIs(t, locked.Set(ctx, map[string]Secret{"a": New("x")}), errFake)
 	require.ErrorIs(t, locked.Delete(ctx, "a"), errFake)
 }
 
-// TestReplaceFileFailure covers a write into a missing directory failing without leaving a
-// temporary file behind.
-func TestReplaceFileFailure(t *testing.T) {
+// TestFileFailedWrite covers a write the file cannot take, here because its directory is gone.
+// The store keeps what the file holds, so a later read does not find the item that was not
+// written.
+func TestFileFailedWrite(t *testing.T) {
 	t.Parallel()
 
-	require.Error(t, replaceFile(filepath.Join(t.TempDir(), "missing", "secrets.age"), []byte("x")))
+	ctx := t.Context()
+	dir := filepath.Join(t.TempDir(), "data")
+	path := filepath.Join(dir, "secrets.age")
+
+	require.NoError(t, os.Mkdir(dir, 0o700))
+	require.NoError(t, CreateFile(path, New("right"), fastFile))
+
+	asked := 0
+	store := NewFile(path, askWith("right", &asked), fastFile)
+	require.NoError(t, store.Check(ctx))
+	require.NoError(t, os.RemoveAll(dir))
+
+	require.Error(t, store.Set(ctx, map[string]Secret{"source/1/token": New("lost")}))
+
+	_, err := store.Get(ctx, "source/1/token")
+	require.ErrorIs(t, err, ErrNotFound, "the store holds what the file holds")
 }

@@ -38,7 +38,7 @@ func (s *server) renew(ctx context.Context) (*MediaServer, error) {
 		return nil, fmt.Errorf("renew Plex server token: %w", err)
 	}
 
-	err = s.creds.Set(ctx, secrets.Item(s.acct.ID, FieldToken), token)
+	err = s.creds.Set(ctx, map[string]secrets.Secret{secrets.Item(s.acct.ID, FieldToken): token})
 	if err != nil {
 		return nil, fmt.Errorf("keep renewed Plex token: %w", err)
 	}

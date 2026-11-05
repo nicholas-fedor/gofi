@@ -98,7 +98,7 @@ func (r refusing) Check(context.Context) error {
 //
 // Returns:
 //   - error: the reason.
-func (r refusing) Delete(context.Context, string) error {
+func (r refusing) Delete(context.Context, ...string) error {
 	return r.err
 }
 
@@ -115,6 +115,6 @@ func (r refusing) Get(context.Context, string) (secrets.Secret, error) {
 //
 // Returns:
 //   - error: the reason.
-func (r refusing) Set(context.Context, string, secrets.Secret) error {
+func (r refusing) Set(context.Context, map[string]secrets.Secret) error {
 	return r.err
 }

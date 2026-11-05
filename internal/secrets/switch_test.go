@@ -65,7 +65,7 @@ func TestCreateFileAsking(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, []string{newPassphraseLabel, repeatPassphraseLabel}, *asked)
 
-	require.NoError(t, store.Set(ctx, "item", New("value")))
+	require.NoError(t, store.Set(ctx, map[string]Secret{"item": New("value")}))
 	assert.Len(t, *asked, 2, "the new store asks nothing more")
 
 	info, err := os.Stat(path)

@@ -12,8 +12,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 )
 
-// TestMemory covers storing, reading and deleting items. It also covers every call failing while
-// down.
+// TestMemory covers storing, reading and deleting items, each call one write, and a call with no
+// items writing nothing. It also covers every call failing while down.
 func TestMemory(t *testing.T) {
 	t.Parallel()
 
@@ -21,21 +21,24 @@ func TestMemory(t *testing.T) {
 	store := NewMemory()
 
 	require.NoError(t, store.Check(ctx))
-	require.NoError(t, store.Set(ctx, "a", secrets.New("1")))
+	require.NoError(t, store.Set(ctx, map[string]secrets.Secret{"a": secrets.New("1"), "b": secrets.New("2")}))
 
 	got, err := store.Get(ctx, "a")
 	require.NoError(t, err)
 	assert.Equal(t, "1", got.Reveal())
-	assert.Len(t, store.Items(), 1)
+	assert.Len(t, store.Items(), 2)
 
-	require.NoError(t, store.Delete(ctx, "a"))
+	require.NoError(t, store.Delete(ctx, "a", "b"))
+	require.NoError(t, store.Set(ctx, nil))
+	require.NoError(t, store.Delete(ctx))
+	assert.Equal(t, 2, store.Writes(), "a call with no items writes nothing")
 
 	_, err = store.Get(ctx, "a")
 	require.ErrorIs(t, err, secrets.ErrNotFound)
 
 	store.SetDown(true)
 	require.ErrorIs(t, store.Check(ctx), secrets.ErrUnavailable)
-	require.ErrorIs(t, store.Set(ctx, "a", secrets.New("1")), secrets.ErrUnavailable)
+	require.ErrorIs(t, store.Set(ctx, map[string]secrets.Secret{"a": secrets.New("1")}), secrets.ErrUnavailable)
 	require.ErrorIs(t, store.Delete(ctx, "a"), secrets.ErrUnavailable)
 
 	_, err = store.Get(ctx, "a")

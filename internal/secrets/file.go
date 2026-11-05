@@ -4,18 +4,13 @@
 package secrets
 
 import (
-	"bytes"
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
 	"io/fs"
+	"maps"
 	"os"
-	"path/filepath"
 	"sync"
-
-	"filippo.io/age"
 )
 
 // File keeps credentials in an age file encrypted with a passphrase. The passphrase is asked for
@@ -92,11 +87,10 @@ func CreateFile(path string, passphrase Secret, opts FileOptions) error {
 	}
 
 	store := &File{
-		ask: nil, items: map[string]string{}, path: path, passphrase: passphrase, mu: sync.Mutex{},
-		workFactor: opts.WorkFactor,
+		ask: nil, items: nil, path: path, passphrase: passphrase, mu: sync.Mutex{}, workFactor: opts.WorkFactor,
 	}
 
-	return store.save()
+	return store.save(map[string]string{})
 }
 
 // Check unlocks the file, asking for the passphrase if it is not known yet.
@@ -113,17 +107,18 @@ func (f *File) Check(ctx context.Context) error {
 	return f.load(ctx)
 }
 
-// Delete removes an item. Removing a missing item is not an error.
+// Delete removes items, sealing the file once for all of them. Removing a missing item is not
+// an error. When the file holds none of the items, or none are given, it is left as it is.
 //
 // Parameters:
 //   - ctx: bounds asking for the passphrase.
-//   - item: the item name.
+//   - items: the item names.
 //
 // Returns:
 //   - error: [ErrBadItem], the unlock failure, or the write failure.
-func (f *File) Delete(ctx context.Context, item string) error {
-	err := checkItem(item, Secret{})
-	if err != nil {
+func (f *File) Delete(ctx context.Context, items ...string) error {
+	err := checkNames(items)
+	if err != nil || len(items) == 0 {
 		return err
 	}
 
@@ -135,13 +130,16 @@ func (f *File) Delete(ctx context.Context, item string) error {
 		return err
 	}
 
-	if _, ok := f.items[item]; !ok {
+	next := maps.Clone(f.items)
+	for _, item := range items {
+		delete(next, item)
+	}
+
+	if len(next) == len(f.items) {
 		return nil
 	}
 
-	delete(f.items, item)
-
-	return f.save()
+	return f.save(next)
 }
 
 // Get returns an item.
@@ -175,18 +173,19 @@ func (f *File) Get(ctx context.Context, item string) (Secret, error) {
 	return New(value), nil
 }
 
-// Set stores an item.
+// Set stores items, sealing the file once for all of them, since each seal runs scrypt. A write
+// that fails leaves the file and the store as they were. Storing no items leaves the file as it
+// is.
 //
 // Parameters:
 //   - ctx: bounds asking for the passphrase.
-//   - item: the item name.
-//   - value: the credential.
+//   - items: the credentials by item name.
 //
 // Returns:
 //   - error: [ErrBadItem], [ErrTooLarge], the unlock failure, or the write failure.
-func (f *File) Set(ctx context.Context, item string, value Secret) error {
-	err := checkItem(item, value)
-	if err != nil {
+func (f *File) Set(ctx context.Context, items map[string]Secret) error {
+	err := checkItems(items)
+	if err != nil || len(items) == 0 {
 		return err
 	}
 
@@ -198,9 +197,12 @@ func (f *File) Set(ctx context.Context, item string, value Secret) error {
 		return err
 	}
 
-	f.items[item] = value.Reveal()
+	next := maps.Clone(f.items)
+	for item, value := range items {
+		next[item] = value.Reveal()
+	}
 
-	return f.save()
+	return f.save(next)
 }
 
 // load decrypts the file into memory unless that already happened. The caller holds mu.
@@ -239,157 +241,26 @@ func (f *File) load(ctx context.Context) error {
 	return nil
 }
 
-// save encrypts the items and replaces the file with them. The caller holds mu.
+// save encrypts items and replaces the file with them. The store holds them once the file does,
+// so a failed write leaves both as they were. The caller holds mu.
+//
+// Parameters:
+//   - items: every item the file is to hold.
 //
 // Returns:
 //   - error: [ErrEmptyPassphrase], or the encrypt or write failure.
-func (f *File) save() error {
-	sealed, err := seal(f.items, f.passphrase, f.workFactor)
+func (f *File) save(items map[string]string) error {
+	sealed, err := seal(items, f.passphrase, f.workFactor)
 	if err != nil {
 		return err
 	}
 
-	return replaceFile(f.path, sealed)
-}
-
-// unseal decrypts and decodes the secrets file.
-//
-// Parameters:
-//   - sealed: the encrypted file.
-//   - passphrase: the passphrase.
-//
-// Returns:
-//   - map[string]string: the items.
-//   - error: [ErrEmptyPassphrase], [ErrWrongPassphrase], or the decrypt or decode failure.
-func unseal(sealed []byte, passphrase Secret) (map[string]string, error) {
-	if passphrase.Empty() {
-		return nil, ErrEmptyPassphrase
-	}
-
-	identity, err := age.NewScryptIdentity(passphrase.Reveal())
+	err = replaceFile(f.path, sealed)
 	if err != nil {
-		return nil, fmt.Errorf("unlock secrets file: %w", err)
+		return err
 	}
 
-	plain, err := age.Decrypt(bytes.NewReader(sealed), identity)
-
-	var noMatch *age.NoIdentityMatchError
-
-	switch {
-	case errors.As(err, &noMatch), errors.Is(err, age.ErrIncorrectIdentity):
-		return nil, ErrWrongPassphrase
-	case err != nil:
-		return nil, fmt.Errorf("unlock secrets file: %w", err)
-	default:
-		// Unlocked.
-	}
-
-	raw, err := io.ReadAll(plain)
-	if err != nil {
-		return nil, fmt.Errorf("decrypt secrets file: %w", err)
-	}
-
-	items := map[string]string{}
-
-	err = json.Unmarshal(raw, &items)
-	if err != nil {
-		return nil, fmt.Errorf("decode secrets file: %w", err)
-	}
-
-	return items, nil
-}
-
-// seal encodes and encrypts the items.
-//
-// Parameters:
-//   - items: the items.
-//   - passphrase: the passphrase.
-//   - workFactor: the scrypt work factor, or 0 for age's default.
-//
-// Returns:
-//   - []byte: the encrypted file.
-//   - error: [ErrEmptyPassphrase], or the encrypt failure.
-func seal(items map[string]string, passphrase Secret, workFactor int) ([]byte, error) {
-	if passphrase.Empty() {
-		return nil, ErrEmptyPassphrase
-	}
-
-	recipient, err := age.NewScryptRecipient(passphrase.Reveal())
-	if err != nil {
-		return nil, fmt.Errorf("lock secrets file: %w", err)
-	}
-
-	if workFactor > 0 {
-		recipient.SetWorkFactor(workFactor)
-	}
-
-	// A map of strings always encodes.
-	raw, _ := json.Marshal(items)
-
-	var sealed bytes.Buffer
-
-	writer, err := age.Encrypt(&sealed, recipient)
-	if err != nil {
-		return nil, fmt.Errorf("lock secrets file: %w", err)
-	}
-
-	_, err = writer.Write(raw)
-	if err != nil {
-		return nil, fmt.Errorf("encrypt secrets file: %w", err)
-	}
-
-	err = writer.Close()
-	if err != nil {
-		return nil, fmt.Errorf("encrypt secrets file: %w", err)
-	}
-
-	return sealed.Bytes(), nil
-}
-
-// replaceFile writes data to a private temporary file next to path and renames it over path, so
-// a crash leaves either the old file or the new one.
-//
-// Parameters:
-//   - path: the file to replace.
-//   - data: the new contents.
-//
-// Returns:
-//   - error: the write failure.
-func replaceFile(path string, data []byte) error {
-	temp, err := os.CreateTemp(filepath.Dir(path), "."+filepath.Base(path)+".*")
-	if err != nil {
-		return fmt.Errorf("write secrets file: %w", err)
-	}
-
-	tempPath := temp.Name()
-
-	// CreateTemp makes the file 0600 already. Chmod keeps that true whatever the umask did.
-	err = errors.Join(temp.Chmod(fileMode), write(temp, data), temp.Sync(), temp.Close())
-	if err != nil {
-		return errors.Join(fmt.Errorf("write secrets file: %w", err), os.Remove(tempPath))
-	}
-
-	err = os.Rename(tempPath, path)
-	if err != nil {
-		return errors.Join(fmt.Errorf("replace secrets file: %w", err), os.Remove(tempPath))
-	}
-
-	return nil
-}
-
-// write writes all of data to w.
-//
-// Parameters:
-//   - w: the writer.
-//   - data: the bytes to write.
-//
-// Returns:
-//   - error: the write failure.
-func write(w io.Writer, data []byte) error {
-	_, err := w.Write(data)
-	if err != nil {
-		return fmt.Errorf("write: %w", err)
-	}
+	f.items = items
 
 	return nil
 }

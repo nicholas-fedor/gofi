@@ -84,27 +84,26 @@ func (l *Library) Seal(ctx context.Context) (Sealed, error) {
 	return sealed, err
 }
 
-// keepAddresses keeps the full feed address of each podcast in the secrets store.
+// keepAddresses keeps the full feed address of each podcast in the secrets store, in one write
+// for all of them, so the secrets file seals itself once.
 //
 // Parameters:
-//   - ctx: bounds the store's calls.
+//   - ctx: bounds the store's call.
 //   - creds: the secrets store.
 //   - open: the podcasts whose rows hold their addresses.
 //
 // Returns:
-//   - []Podcast: the podcasts whose addresses the store keeps now.
-//   - error: the failures of the others, joined, which name the podcasts by title.
+//   - []Podcast: the podcasts whose addresses the store keeps now, none when the write fails.
+//   - error: the failures of the others, joined, which name by title the podcasts an address
+//     check refuses, and the write failure.
 func keepAddresses(ctx context.Context, creds secrets.Store, open []Podcast) ([]Podcast, error) {
 	moving := make([]Podcast, 0, len(open))
+	addresses := make(map[string]secrets.Secret, len(open))
 
 	var errs []error
 
 	for _, podcast := range open {
 		err := checkPrivate(podcast.FeedURL)
-		if err == nil {
-			err = creds.Set(ctx, FeedItem(podcast.ID), secrets.New(podcast.FeedURL))
-		}
-
 		if err != nil {
 			errs = append(errs, fmt.Errorf("keep the feed's address of %s: %w", podcast.Title, err))
 
@@ -112,6 +111,12 @@ func keepAddresses(ctx context.Context, creds secrets.Store, open []Podcast) ([]
 		}
 
 		moving = append(moving, podcast)
+		addresses[FeedItem(podcast.ID)] = secrets.New(podcast.FeedURL)
+	}
+
+	err := creds.Set(ctx, addresses)
+	if err != nil {
+		return nil, errors.Join(append(errs, fmt.Errorf("keep the feeds' addresses: %w", err))...)
 	}
 
 	return moving, errors.Join(errs...)

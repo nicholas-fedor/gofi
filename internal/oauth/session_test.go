@@ -136,7 +136,7 @@ func session(t *testing.T, endpoint *rotating) (*Session, *secretstest.Memory) {
 
 	creds := secretstest.NewMemory()
 	latest, _ := endpoint.state()
-	require.NoError(t, creds.Set(t.Context(), refreshItem, secrets.New(latest)))
+	require.NoError(t, creds.Set(t.Context(), map[string]secrets.Secret{refreshItem: secrets.New(latest)}))
 
 	token := Token{Expires: time.Time{}, Access: secrets.Secret{}, Refresh: secrets.New(latest)}
 
@@ -326,7 +326,7 @@ func TestSessionAdoptsStored(t *testing.T) {
 	endpoint.valid = map[string]bool{again: true}
 	endpoint.mu.Unlock()
 
-	require.NoError(t, creds.Set(t.Context(), refreshItem, secrets.New(again)))
+	require.NoError(t, creds.Set(t.Context(), map[string]secrets.Secret{refreshItem: secrets.New(again)}))
 
 	access, err := sess.Access(t.Context(), secrets.Secret{})
 	require.NoError(t, err)

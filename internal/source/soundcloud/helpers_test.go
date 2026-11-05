@@ -46,7 +46,7 @@ func signedIn(t *testing.T, fake *soundcloudtest.Fake) *secretstest.Memory {
 		soundcloudkind.FieldClientID: soundcloudtest.ClientID, soundcloudkind.FieldClientSecret: soundcloudtest.ClientSecret,
 		soundcloudkind.FieldRefreshToken: fake.Issue(),
 	} {
-		require.NoError(t, creds.Set(t.Context(), secrets.Item(acct.ID, field), secrets.New(value)))
+		require.NoError(t, creds.Set(t.Context(), map[string]secrets.Secret{secrets.Item(acct.ID, field): secrets.New(value)}))
 	}
 
 	return creds

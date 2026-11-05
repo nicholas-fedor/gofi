@@ -12,11 +12,14 @@ import (
 )
 
 // Memory is a [secrets.Store] that keeps items in memory. Setting Down makes every call fail
-// with [secrets.ErrUnavailable], like a keyring with no session bus.
+// with [secrets.ErrUnavailable], like a keyring with no session bus. It counts its writes, as
+// the secrets file seals itself once for each.
 type Memory struct {
 	// items holds the stored values.
 	items map[string]secrets.Secret
-	// mu guards items and down.
+	// writes counts the calls to Set and Delete that changed the items.
+	writes int
+	// mu guards items, writes and down.
 	mu sync.Mutex
 	// down makes every call fail.
 	down bool
@@ -29,7 +32,7 @@ var _ secrets.Store = (*Memory)(nil)
 // Returns:
 //   - *Memory: the store.
 func NewMemory() *Memory {
-	return &Memory{items: map[string]secrets.Secret{}, mu: sync.Mutex{}, down: false}
+	return &Memory{items: map[string]secrets.Secret{}, writes: 0, mu: sync.Mutex{}, down: false}
 }
 
 // Check reports whether the store is up.
@@ -50,15 +53,19 @@ func (m *Memory) Check(_ context.Context) error {
 	return nil
 }
 
-// Delete removes an item.
+// Delete removes items in one write. Removing no items does nothing.
 //
 // Parameters:
 //   - ctx: unused beyond the up check.
-//   - item: the item name.
+//   - items: the item names.
 //
 // Returns:
 //   - error: [secrets.ErrUnavailable] while down.
-func (m *Memory) Delete(ctx context.Context, item string) error {
+func (m *Memory) Delete(ctx context.Context, items ...string) error {
+	if len(items) == 0 {
+		return nil
+	}
+
 	err := m.Check(ctx)
 	if err != nil {
 		return err
@@ -67,7 +74,11 @@ func (m *Memory) Delete(ctx context.Context, item string) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
-	delete(m.items, item)
+	for _, item := range items {
+		delete(m.items, item)
+	}
+
+	m.writes++
 
 	return nil
 }
@@ -109,16 +120,19 @@ func (m *Memory) Items() map[string]secrets.Secret {
 	return maps.Clone(m.items)
 }
 
-// Set stores an item.
+// Set stores items in one write. Storing no items does nothing.
 //
 // Parameters:
 //   - ctx: unused beyond the up check.
-//   - item: the item name.
-//   - value: the value.
+//   - items: the values by item name.
 //
 // Returns:
 //   - error: [secrets.ErrUnavailable] while down.
-func (m *Memory) Set(ctx context.Context, item string, value secrets.Secret) error {
+func (m *Memory) Set(ctx context.Context, items map[string]secrets.Secret) error {
+	if len(items) == 0 {
+		return nil
+	}
+
 	err := m.Check(ctx)
 	if err != nil {
 		return err
@@ -127,7 +141,9 @@ func (m *Memory) Set(ctx context.Context, item string, value secrets.Secret) err
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
-	m.items[item] = value
+	maps.Copy(m.items, items)
+
+	m.writes++
 
 	return nil
 }
@@ -141,4 +157,15 @@ func (m *Memory) SetDown(down bool) {
 	defer m.mu.Unlock()
 
 	m.down = down
+}
+
+// Writes returns how many calls to Set and Delete changed the items, for assertions.
+//
+// Returns:
+//   - int: the writes.
+func (m *Memory) Writes() int {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+
+	return m.writes
 }

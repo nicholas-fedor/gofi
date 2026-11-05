@@ -102,16 +102,22 @@ func (_c *MockStore_Check_Call) RunAndReturn(run func(ctx context.Context) error
 }
 
 // Delete provides a mock function for the type MockStore
-func (_mock *MockStore) Delete(ctx context.Context, item string) error {
-	ret := _mock.Called(ctx, item)
+func (_mock *MockStore) Delete(ctx context.Context, items ...string) error {
+	var tmpRet mock.Arguments
+	if len(items) > 0 {
+		tmpRet = _mock.Called(ctx, items)
+	} else {
+		tmpRet = _mock.Called(ctx)
+	}
+	ret := tmpRet
 
 	if len(ret) == 0 {
 		panic("no return value specified for Delete")
 	}
 
 	var r0 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string) error); ok {
-		r0 = returnFunc(ctx, item)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, ...string) error); ok {
+		r0 = returnFunc(ctx, items...)
 	} else {
 		r0 = ret.Error(0)
 	}
@@ -125,24 +131,27 @@ type MockStore_Delete_Call struct {
 
 // Delete is a helper method to define mock.On call
 //   - ctx context.Context
-//   - item string
-func (_e *MockStore_Expecter) Delete(ctx any, item any) *MockStore_Delete_Call {
-	return &MockStore_Delete_Call{Call: _e.mock.On("Delete", ctx, item)}
+//   - items ...string
+func (_e *MockStore_Expecter) Delete(ctx any, items ...any) *MockStore_Delete_Call {
+	return &MockStore_Delete_Call{Call: _e.mock.On("Delete",
+		append([]any{ctx}, items...)...)}
 }
 
-func (_c *MockStore_Delete_Call) Run(run func(ctx context.Context, item string)) *MockStore_Delete_Call {
+func (_c *MockStore_Delete_Call) Run(run func(ctx context.Context, items ...string)) *MockStore_Delete_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
 			arg0 = args[0].(context.Context)
 		}
-		var arg1 string
-		if args[1] != nil {
-			arg1 = args[1].(string)
+		var arg1 []string
+		var variadicArgs []string
+		if len(args) > 1 {
+			variadicArgs = args[1].([]string)
 		}
+		arg1 = variadicArgs
 		run(
 			arg0,
-			arg1,
+			arg1...,
 		)
 	})
 	return _c
@@ -153,7 +162,7 @@ func (_c *MockStore_Delete_Call) Return(err error) *MockStore_Delete_Call {
 	return _c
 }
 
-func (_c *MockStore_Delete_Call) RunAndReturn(run func(ctx context.Context, item string) error) *MockStore_Delete_Call {
+func (_c *MockStore_Delete_Call) RunAndReturn(run func(ctx context.Context, items ...string) error) *MockStore_Delete_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -225,16 +234,16 @@ func (_c *MockStore_Get_Call) RunAndReturn(run func(ctx context.Context, item st
 }
 
 // Set provides a mock function for the type MockStore
-func (_mock *MockStore) Set(ctx context.Context, item string, value secrets.Secret) error {
-	ret := _mock.Called(ctx, item, value)
+func (_mock *MockStore) Set(ctx context.Context, items map[string]secrets.Secret) error {
+	ret := _mock.Called(ctx, items)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Set")
 	}
 
 	var r0 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string, secrets.Secret) error); ok {
-		r0 = returnFunc(ctx, item, value)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, map[string]secrets.Secret) error); ok {
+		r0 = returnFunc(ctx, items)
 	} else {
 		r0 = ret.Error(0)
 	}
@@ -248,30 +257,24 @@ type MockStore_Set_Call struct {
 
 // Set is a helper method to define mock.On call
 //   - ctx context.Context
-//   - item string
-//   - value secrets.Secret
-func (_e *MockStore_Expecter) Set(ctx any, item any, value any) *MockStore_Set_Call {
-	return &MockStore_Set_Call{Call: _e.mock.On("Set", ctx, item, value)}
+//   - items map[string]secrets.Secret
+func (_e *MockStore_Expecter) Set(ctx any, items any) *MockStore_Set_Call {
+	return &MockStore_Set_Call{Call: _e.mock.On("Set", ctx, items)}
 }
 
-func (_c *MockStore_Set_Call) Run(run func(ctx context.Context, item string, value secrets.Secret)) *MockStore_Set_Call {
+func (_c *MockStore_Set_Call) Run(run func(ctx context.Context, items map[string]secrets.Secret)) *MockStore_Set_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
 			arg0 = args[0].(context.Context)
 		}
-		var arg1 string
+		var arg1 map[string]secrets.Secret
 		if args[1] != nil {
-			arg1 = args[1].(string)
-		}
-		var arg2 secrets.Secret
-		if args[2] != nil {
-			arg2 = args[2].(secrets.Secret)
+			arg1 = args[1].(map[string]secrets.Secret)
 		}
 		run(
 			arg0,
 			arg1,
-			arg2,
 		)
 	})
 	return _c
@@ -282,7 +285,7 @@ func (_c *MockStore_Set_Call) Return(err error) *MockStore_Set_Call {
 	return _c
 }
 
-func (_c *MockStore_Set_Call) RunAndReturn(run func(ctx context.Context, item string, value secrets.Secret) error) *MockStore_Set_Call {
+func (_c *MockStore_Set_Call) RunAndReturn(run func(ctx context.Context, items map[string]secrets.Secret) error) *MockStore_Set_Call {
 	_c.Call.Return(run)
 	return _c
 }

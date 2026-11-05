@@ -166,7 +166,7 @@ func (l *Library) insertPrivate(
 		return 0, fmt.Errorf("add podcast: %w", err)
 	}
 
-	err = creds.Set(ctx, FeedItem(id), secrets.New(rawURL))
+	err = creds.Set(ctx, map[string]secrets.Secret{FeedItem(id): secrets.New(rawURL)})
 	if err != nil {
 		return 0, errors.Join(
 			fmt.Errorf("add podcast: keep the feed's address: %w", err),

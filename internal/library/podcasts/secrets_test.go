@@ -150,21 +150,21 @@ func TestAddPrivateStoreFails(t *testing.T) {
 		// name names the case.
 		name string
 		// set is the store's Set, given the cancel of the add's context.
-		set func(cancel context.CancelFunc) func(ctx context.Context, item string, value secrets.Secret) error
+		set func(cancel context.CancelFunc) func(ctx context.Context, items map[string]secrets.Secret) error
 		// want is the failure the add returns.
 		want error
 	}{
 		{
 			name: "store broken",
-			set: func(context.CancelFunc) func(context.Context, string, secrets.Secret) error {
-				return func(context.Context, string, secrets.Secret) error { return errStoreBroken }
+			set: func(context.CancelFunc) func(context.Context, map[string]secrets.Secret) error {
+				return func(context.Context, map[string]secrets.Secret) error { return errStoreBroken }
 			},
 			want: errStoreBroken,
 		},
 		{
 			name: "canceled",
-			set: func(cancel context.CancelFunc) func(context.Context, string, secrets.Secret) error {
-				return func(ctx context.Context, _ string, _ secrets.Secret) error {
+			set: func(cancel context.CancelFunc) func(context.Context, map[string]secrets.Secret) error {
+				return func(ctx context.Context, _ map[string]secrets.Secret) error {
 					cancel()
 
 					return ctx.Err()
@@ -183,7 +183,7 @@ func TestAddPrivateStoreFails(t *testing.T) {
 
 			db, host := newStore(t), newPrivateHost(t)
 			creds := secretsmocks.NewMockStore(t)
-			creds.EXPECT().Set(mock.Anything, mock.Anything, mock.Anything).RunAndReturn(tt.set(cancel)).Once()
+			creds.EXPECT().Set(mock.Anything, mock.Anything).RunAndReturn(tt.set(cancel)).Once()
 
 			lib := NewLibrary(db, httpx.NewClient())
 			lib.UseSecrets(func(context.Context) (secrets.Store, error) { return creds, nil })
@@ -223,25 +223,24 @@ func TestAddPrivateFreesTheWriter(t *testing.T) {
 	assert.Equal(t, map[string]secrets.Secret{FeedItem(podcast.ID): secrets.New(host.PathURL())}, creds.Items())
 }
 
-// Set writes to the database, giving up after 2 seconds. Then it keeps the item.
+// Set writes to the database, giving up after 2 seconds. Then it keeps the items.
 //
 // Parameters:
 //   - ctx: bounds the write and the call.
-//   - item: the item name.
-//   - value: the secret.
+//   - items: the secrets by item name.
 //
 // Returns:
 //   - error: the write failure, such as the writer held past the 2 seconds.
-func (s *writingStore) Set(ctx context.Context, item string, value secrets.Secret) error {
+func (s *writingStore) Set(ctx context.Context, items map[string]secrets.Secret) error {
 	writeCtx, cancel := context.WithTimeout(ctx, 2*time.Second)
 	defer cancel()
 
 	err := s.db.Write(writeCtx, func(*sql.Tx) error { return nil })
 	if err != nil {
-		return fmt.Errorf("write while keeping %s: %w", item, err)
+		return fmt.Errorf("write while keeping the items: %w", err)
 	}
 
-	return s.Memory.Set(ctx, item, value)
+	return s.Memory.Set(ctx, items)
 }
 
 // TestCountPrivate covers counting the private podcasts. One whose address is in the secrets

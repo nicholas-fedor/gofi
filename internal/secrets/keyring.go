@@ -7,6 +7,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
+	"slices"
 	"time"
 
 	"github.com/zalando/go-keyring"
@@ -75,26 +77,29 @@ func (k *Keyring) Check(ctx context.Context) error {
 	return err
 }
 
-// Delete removes an item. Removing a missing item is not an error.
+// Delete removes items, one keyring call each, and stops at the first that fails. Removing a
+// missing item is not an error.
 //
 // Parameters:
-//   - ctx: bounds the call.
-//   - item: the item name.
+//   - ctx: bounds the calls.
+//   - items: the item names.
 //
 // Returns:
-//   - error: [ErrBadItem], [ErrUnavailable] or the keyring failure.
-func (k *Keyring) Delete(ctx context.Context, item string) error {
-	err := checkItem(item, Secret{})
+//   - error: [ErrBadItem], or [ErrUnavailable] or the keyring failure naming the item.
+func (k *Keyring) Delete(ctx context.Context, items ...string) error {
+	err := checkNames(items)
 	if err != nil {
 		return err
 	}
 
-	err = k.call(ctx, func() error { return k.os.Delete(service, item) })
-	if errors.Is(err, ErrNotFound) {
-		return nil
+	for _, item := range items {
+		err = k.call(ctx, func() error { return k.os.Delete(service, item) })
+		if err != nil && !errors.Is(err, ErrNotFound) {
+			return fmt.Errorf("delete %s: %w", item, err)
+		}
 	}
 
-	return err
+	return nil
 }
 
 // Get returns an item.
@@ -128,22 +133,30 @@ func (k *Keyring) Get(ctx context.Context, item string) (Secret, error) {
 	return New(value), nil
 }
 
-// Set stores an item.
+// Set stores items in name order, one keyring entry each, since each OS keyring limits the size
+// of an entry. It stops at the first that fails, and the items before it stay stored.
 //
 // Parameters:
-//   - ctx: bounds the call.
-//   - item: the item name.
-//   - value: the credential.
+//   - ctx: bounds the calls.
+//   - items: the credentials by item name.
 //
 // Returns:
-//   - error: [ErrBadItem], [ErrTooLarge], [ErrUnavailable] or the keyring failure.
-func (k *Keyring) Set(ctx context.Context, item string, value Secret) error {
-	err := checkItem(item, value)
+//   - error: [ErrBadItem], [ErrTooLarge], or [ErrUnavailable] or the keyring failure naming the
+//     item.
+func (k *Keyring) Set(ctx context.Context, items map[string]Secret) error {
+	err := checkItems(items)
 	if err != nil {
 		return err
 	}
 
-	return k.call(ctx, func() error { return k.os.Set(service, item, value.Reveal()) })
+	for _, item := range slices.Sorted(maps.Keys(items)) {
+		err = k.call(ctx, func() error { return k.os.Set(service, item, items[item].Reveal()) })
+		if err != nil {
+			return fmt.Errorf("store %s: %w", item, err)
+		}
+	}
+
+	return nil
 }
 
 // call runs one keyring call within the timeout and maps its error.

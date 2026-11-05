@@ -1,0 +1,92 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package accounts
+
+import (
+	"context"
+	"errors"
+	"fmt"
+
+	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/source"
+)
+
+// Credentials reads a source's credential fields from the secrets store. A field the store does
+// not hold is one a new sign-in stores again, so its failure also matches [source.ErrSignIn].
+//
+// Parameters:
+//   - ctx: bounds the secrets calls.
+//   - creds: the secrets store.
+//   - acct: the source.
+//
+// Returns:
+//   - map[string]secrets.Secret: the values by field name.
+//   - error: [secrets.ErrNotFound] for a missing field (it matches [source.ErrSignIn]), or the
+//     secrets failure.
+func Credentials(ctx context.Context, creds secrets.Store, acct *Account) (map[string]secrets.Secret, error) {
+	values := make(map[string]secrets.Secret, len(acct.Fields))
+
+	for _, field := range acct.Fields {
+		value, err := creds.Get(ctx, secrets.Item(acct.ID, field))
+		if errors.Is(err, secrets.ErrNotFound) {
+			return nil, fmt.Errorf("read %s credential %s: %w: %w", acct.Name, field, source.ErrSignIn, err)
+		}
+
+		if err != nil {
+			return nil, fmt.Errorf("read %s credential %s: %w", acct.Name, field, err)
+		}
+
+		values[field] = value
+	}
+
+	return values, nil
+}
+
+// storeCredentials stores a source's credential values in one write, so the secrets file seals
+// itself once for them. A source that keeps no credentials never reaches the store.
+//
+// Parameters:
+//   - ctx: bounds the write.
+//   - creds: the secrets store, which may be nil when fields is empty.
+//   - id: the source's ID, which names its items.
+//   - fields: the values by field name.
+//
+// Returns:
+//   - error: the secrets failure.
+func storeCredentials(ctx context.Context, creds secrets.Store, id int64, fields map[string]secrets.Secret) error {
+	if len(fields) == 0 {
+		return nil
+	}
+
+	items := make(map[string]secrets.Secret, len(fields))
+	for field, value := range fields {
+		items[secrets.Item(id, field)] = value
+	}
+
+	return creds.Set(ctx, items) //nolint:wrapcheck // The caller wraps it once.
+}
+
+// deleteCredentials deletes a source's credential fields in one write, so the secrets file seals
+// itself once for them. A source that keeps no credentials never reaches the store.
+//
+// Parameters:
+//   - ctx: bounds the write.
+//   - creds: the secrets store, which may be nil when fields is empty.
+//   - id: the source's ID, which names its items.
+//   - fields: the field names.
+//
+// Returns:
+//   - error: the secrets failure.
+func deleteCredentials(ctx context.Context, creds secrets.Store, id int64, fields []string) error {
+	if len(fields) == 0 {
+		return nil
+	}
+
+	items := make([]string, 0, len(fields))
+	for _, field := range fields {
+		items = append(items, secrets.Item(id, field))
+	}
+
+	return creds.Delete(ctx, items...) //nolint:wrapcheck // The caller wraps it once.
+}

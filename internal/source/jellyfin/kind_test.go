@@ -367,7 +367,7 @@ func storedFor(t *testing.T, acct *accounts.Account, fields map[string]secrets.S
 	acct.Fields = slices.Sorted(maps.Keys(fields))
 
 	for name, value := range fields {
-		require.NoError(t, creds.Set(t.Context(), secrets.Item(acct.ID, name), value))
+		require.NoError(t, creds.Set(t.Context(), map[string]secrets.Secret{secrets.Item(acct.ID, name): value}))
 	}
 
 	return creds

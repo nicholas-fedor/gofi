@@ -121,8 +121,8 @@ func (k *fakeKeyring) wait() error {
 	return k.fail
 }
 
-// TestKeyringRoundTrip covers storing, reading and deleting an item under gofi's service. It also
-// covers deleting a missing item succeeding.
+// TestKeyringRoundTrip covers storing, reading and deleting items under gofi's service, one
+// keyring entry an item. It also covers deleting a missing item succeeding.
 func TestKeyringRoundTrip(t *testing.T) {
 	t.Parallel()
 
@@ -131,22 +131,24 @@ func TestKeyringRoundTrip(t *testing.T) {
 	ctx := t.Context()
 
 	require.NoError(t, store.Check(ctx))
-	require.NoError(t, store.Set(ctx, "source/1/token", New("abc")))
-	assert.Equal(t, map[string]string{"gofi/source/1/token": "abc"}, os.entries)
+	require.NoError(t, store.Set(ctx, map[string]Secret{"source/1/token": New("abc"), "source/1/salt": New("s")}))
+	assert.Equal(t, map[string]string{"gofi/source/1/token": "abc", "gofi/source/1/salt": "s"}, os.entries)
 
 	got, err := store.Get(ctx, "source/1/token")
 	require.NoError(t, err)
 	assert.Equal(t, "abc", got.Reveal())
 
-	require.NoError(t, store.Delete(ctx, "source/1/token"))
+	require.NoError(t, store.Delete(ctx, "source/1/token", "source/1/salt"))
 	require.NoError(t, store.Delete(ctx, "source/1/token"), "deleting twice is fine")
+	assert.Empty(t, os.entries)
 
 	_, err = store.Get(ctx, "source/1/token")
 	require.ErrorIs(t, err, ErrNotFound)
 }
 
 // TestKeyringFailures covers bad names, a keyring that refuses or rejects a large value, and a
-// keyring that never answers, which fails at the timeout.
+// keyring that never answers, which fails at the timeout. A write with one bad name among good
+// ones stores none.
 func TestKeyringFailures(t *testing.T) {
 	t.Parallel()
 
@@ -156,11 +158,12 @@ func TestKeyringFailures(t *testing.T) {
 
 	_, err := store.Get(ctx, "Bad Name")
 	require.ErrorIs(t, err, ErrBadItem)
-	require.ErrorIs(t, store.Set(ctx, "Bad Name", New("x")), ErrBadItem)
-	require.ErrorIs(t, store.Delete(ctx, "Bad Name"), ErrBadItem)
+	require.ErrorIs(t, store.Set(ctx, map[string]Secret{"Bad Name": New("x"), "good": New("y")}), ErrBadItem)
+	require.ErrorIs(t, store.Delete(ctx, "good", "Bad Name"), ErrBadItem)
+	assert.Empty(t, os.entries, "a write with a bad name stores nothing")
 
 	os.fail = keyring.ErrSetDataTooBig
-	require.ErrorIs(t, store.Set(ctx, "a", New("x")), ErrTooLarge)
+	require.ErrorIs(t, store.Set(ctx, map[string]Secret{"a": New("x")}), ErrTooLarge)
 
 	os.fail = errFake
 	require.ErrorIs(t, store.Check(ctx), ErrUnavailable)

@@ -181,7 +181,7 @@ func TestGoogleSignInAgain(t *testing.T) {
 
 	acct, err := f.manager.ByKey(ctx, key)
 	require.NoError(t, err)
-	require.NoError(t, f.creds.Set(ctx, secrets.Item(acct.ID, youtubekind.FieldRefreshToken), secrets.New("1//revoked")))
+	require.NoError(t, f.creds.Set(ctx, map[string]secrets.Secret{secrets.Item(acct.ID, youtubekind.FieldRefreshToken): secrets.New("1//revoked")}))
 
 	f.api.Change(func(opts *googletest.Options) { opts.Channel = "nick's music" })
 

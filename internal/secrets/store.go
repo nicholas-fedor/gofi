@@ -7,17 +7,22 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
 	"regexp"
+	"slices"
 )
 
 // Store keeps credentials.
 type Store interface {
 	// Get returns the item, or [ErrNotFound].
 	Get(ctx context.Context, item string) (Secret, error)
-	// Set stores the item, replacing any earlier value.
-	Set(ctx context.Context, item string, value Secret) error
-	// Delete removes the item. Removing a missing item is not an error.
-	Delete(ctx context.Context, item string) error
+	// Set stores the items, replacing any earlier values. It checks every name and value before
+	// it stores any, and storing no items does nothing. The keyring keeps one entry per item,
+	// and the secrets file takes them all in one write.
+	Set(ctx context.Context, items map[string]Secret) error
+	// Delete removes the items. Removing a missing item is not an error, and removing no items
+	// does nothing. The secrets file loses them all in one write.
+	Delete(ctx context.Context, items ...string) error
 	// Check reports whether the store can be used now, or [ErrUnavailable].
 	Check(ctx context.Context) error
 }
@@ -79,6 +84,42 @@ func checkItem(item string, value Secret) error {
 
 	if len(value.Reveal()) > maxValue {
 		return fmt.Errorf("%w: %s holds %d bytes, the limit is %d", ErrTooLarge, item, len(value.Reveal()), maxValue)
+	}
+
+	return nil
+}
+
+// checkItems validates the names and value sizes of items, in name order.
+//
+// Parameters:
+//   - items: the values by item name.
+//
+// Returns:
+//   - error: [ErrBadItem] or [ErrTooLarge] for the first item that fails.
+func checkItems(items map[string]Secret) error {
+	for _, item := range slices.Sorted(maps.Keys(items)) {
+		err := checkItem(item, items[item])
+		if err != nil {
+			return err
+		}
+	}
+
+	return nil
+}
+
+// checkNames validates item names.
+//
+// Parameters:
+//   - items: the item names.
+//
+// Returns:
+//   - error: [ErrBadItem] for the first name that fails.
+func checkNames(items []string) error {
+	for _, item := range items {
+		err := checkItem(item, Secret{})
+		if err != nil {
+			return err
+		}
 	}
 
 	return nil

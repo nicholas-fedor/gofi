@@ -80,7 +80,7 @@ func TestEditJellyfin(t *testing.T) {
 	added, err := accounts.Find(ctx, sess.Store, "den")
 	require.NoError(t, err)
 
-	require.NoError(t, store.Set(ctx, secrets.Item(added.ID, jellyfin.FieldToken), secrets.New("old")))
+	require.NoError(t, store.Set(ctx, map[string]secrets.Secret{secrets.Item(added.ID, jellyfin.FieldToken): secrets.New("old")}))
 
 	out.Reset()
 

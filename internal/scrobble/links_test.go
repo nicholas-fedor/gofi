@@ -17,10 +17,10 @@ import (
 )
 
 // TestLinks covers linking and unlinking:
-//   - the credentials go to the secrets store, one item each.
+//   - the credentials go to the secrets store, one item each, in one write a link.
 //   - the link names the account.
 //   - the status counts the waiting plays of each service, and of the servers together.
-//   - unlinking removes the credentials, the link and the plays.
+//   - unlinking removes the credentials, the link and the plays, in one write.
 func TestLinks(t *testing.T) {
 	t.Parallel()
 
@@ -36,6 +36,7 @@ func TestLinks(t *testing.T) {
 	require.NoError(t, LinkListenBrainz(ctx, db, creds, secrets.New(lbToken), lbUser))
 	require.NoError(t, LinkLastfm(ctx, db, creds, secrets.New("k"), secrets.New("s"), secrets.New("sk"), "fm"))
 	require.NoError(t, LinkListenBrainz(ctx, db, creds, secrets.New(lbToken), "renamed"))
+	assert.Equal(t, 3, creds.Writes(), "each link writes the store once")
 
 	assert.Equal(t, []string{
 		itemLastfmKey, itemLastfmSecret, itemLastfmSession, itemListenBrainzToken,
@@ -55,15 +56,17 @@ func TestLinks(t *testing.T) {
 	}, statuses)
 
 	require.NoError(t, Unlink(ctx, db, creds, ListenBrainz))
+	require.NoError(t, Unlink(ctx, db, creds, Lastfm))
+	assert.Equal(t, 5, creds.Writes(), "each unlink writes the store once")
 
 	statuses, err = Statuses(ctx, db)
 	require.NoError(t, err)
 	assert.Equal(t, Status{Service: ListenBrainz, User: "", Queued: 0, Linked: false}, statuses[0])
-	assert.Equal(t, []string{itemLastfmKey, itemLastfmSecret, itemLastfmSession}, keys(creds.Items()))
+	assert.Empty(t, creds.Items())
 
 	linked, err = anyLinked(ctx, db)
 	require.NoError(t, err)
-	assert.True(t, linked, "Last.fm is still linked")
+	assert.False(t, linked, "nothing is linked")
 
 	require.ErrorIs(t, Unlink(ctx, db, creds, "spotify"), ErrUnknownService)
 }

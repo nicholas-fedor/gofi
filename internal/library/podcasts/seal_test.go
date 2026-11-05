@@ -9,8 +9,10 @@ import (
 	"database/sql"
 	"errors"
 	"io/fs"
+	"maps"
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
 	"time"
 
@@ -104,6 +106,26 @@ func TestSealWithoutStore(t *testing.T) {
 	require.NoError(t, err)
 	assert.False(t, podcast.Private)
 	assert.Equal(t, full, podcast.FeedURL, "the row is left as it was")
+}
+
+// TestSealWritesOnce covers sealing several podcasts at once, whose addresses the secrets store
+// takes in one write, so the secrets file seals itself once rather than once a podcast.
+func TestSealWritesOnce(t *testing.T) {
+	t.Parallel()
+
+	ctx := t.Context()
+	db := newStore(t)
+	lib := NewLibrary(db, httpx.NewClient())
+	creds := useMemory(lib)
+
+	first := insertLegacy(t, db, "https://feeds.example/one?auth="+testToken)
+	second := insertLegacy(t, db, "https://feeds.example/two?auth="+testToken)
+
+	sealed, err := lib.Seal(ctx)
+	require.NoError(t, err)
+	assert.Equal(t, Sealed{Moved: 2, Left: 0}, sealed)
+	assert.Equal(t, 1, creds.Writes(), "the store takes both addresses in one write")
+	assert.Equal(t, []string{FeedItem(first), FeedItem(second)}, slices.Sorted(maps.Keys(creds.Items())))
 }
 
 // TestSealNothing covers a database with no row to move, which never opens the secrets store.

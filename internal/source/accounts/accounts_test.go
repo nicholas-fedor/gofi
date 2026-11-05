@@ -64,6 +64,7 @@ func TestAccountLifecycle(t *testing.T) {
 	assert.Positive(t, added.ID)
 	assert.Equal(t, []string{"salt", "token"}, added.Fields)
 	assert.Len(t, creds.Items(), 2)
+	assert.Equal(t, 1, creds.Writes(), "the credentials go to the store in one write")
 
 	var stored string
 	require.NoError(t, db.Read().QueryRowContext(ctx, `SELECT url || username || fields FROM sources`).Scan(&stored))
@@ -84,6 +85,7 @@ func TestAccountLifecycle(t *testing.T) {
 
 	require.NoError(t, Remove(ctx, db, creds, &found))
 	assert.Empty(t, creds.Items())
+	assert.Equal(t, 2, creds.Writes(), "the credentials leave the store in one write")
 
 	_, err = Find(ctx, db, "home")
 	require.ErrorIs(t, err, ErrNoAccount)

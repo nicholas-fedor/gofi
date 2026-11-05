@@ -65,7 +65,9 @@ var (
 // Returns:
 //   - error: the store's failure.
 func (k StoreKeeper) Keep(ctx context.Context, refresh secrets.Secret) error {
-	return k.Creds.Set(ctx, k.Item, refresh) //nolint:wrapcheck // The session says what failed.
+	items := map[string]secrets.Secret{k.Item: refresh}
+
+	return k.Creds.Set(ctx, items) //nolint:wrapcheck // The session says what failed.
 }
 
 // Stored reads the refresh token from the keeper's item.

@@ -6,7 +6,6 @@ package accounts
 import (
 	"context"
 	"database/sql"
-	"errors"
 	"fmt"
 	"maps"
 	"slices"
@@ -43,14 +42,12 @@ func Relink(
 
 	relinked.Fields = slices.Sorted(maps.Keys(fields))
 
-	for _, field := range relinked.Fields {
-		err := creds.Set(ctx, secrets.Item(relinked.ID, field), fields[field])
-		if err != nil {
-			return Account{}, fmt.Errorf("store credentials: %w", err)
-		}
+	err := storeCredentials(ctx, creds, relinked.ID, fields)
+	if err != nil {
+		return Account{}, fmt.Errorf("store credentials: %w", err)
 	}
 
-	err := db.Write(ctx, func(tx *sql.Tx) error {
+	err = db.Write(ctx, func(tx *sql.Tx) error {
 		changed, execErr := store.Affected(ctx, tx, `UPDATE sources SET url = ?, username = ?, fields = ?, extra = ?
 			WHERE id = ?`, relinked.URL, relinked.User, strings.Join(relinked.Fields, ","), extraJSON(relinked.Extra),
 			relinked.ID)
@@ -68,20 +65,18 @@ func Relink(
 		return Account{}, fmt.Errorf("relink source: %w", err)
 	}
 
-	errs := make([]error, 0, len(acct.Fields))
+	unused := slices.DeleteFunc(slices.Clone(acct.Fields), func(field string) bool {
+		_, kept := fields[field]
 
-	for _, field := range acct.Fields {
-		if _, kept := fields[field]; kept {
-			continue
-		}
+		return kept
+	})
 
-		deleteErr := creds.Delete(ctx, secrets.Item(relinked.ID, field))
-		if deleteErr != nil {
-			errs = append(errs, fmt.Errorf("delete %s credential %s: %w", relinked.Name, field, deleteErr))
-		}
+	err = deleteCredentials(ctx, creds, relinked.ID, unused)
+	if err != nil {
+		return relinked, fmt.Errorf("delete %s credentials: %w", relinked.Name, err)
 	}
 
-	return relinked, errors.Join(errs...)
+	return relinked, nil
 }
 
 // Redetail records a new user and new details for an account. It keeps the account's ID,

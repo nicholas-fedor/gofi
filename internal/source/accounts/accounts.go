@@ -16,7 +16,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/refusal"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
-	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
@@ -137,45 +136,12 @@ func Add(
 		return Account{}, fmt.Errorf("add source: %w", err)
 	}
 
-	for _, field := range added.Fields {
-		err = creds.Set(ctx, secrets.Item(added.ID, field), fields[field])
-		if err != nil {
-			return Account{}, errors.Join(fmt.Errorf("store credentials: %w", err), rollback(ctx, db, creds, &added))
-		}
+	err = storeCredentials(ctx, creds, added.ID, fields)
+	if err != nil {
+		return Account{}, errors.Join(fmt.Errorf("store credentials: %w", err), rollback(ctx, db, creds, &added))
 	}
 
 	return added, nil
-}
-
-// Credentials reads a source's credential fields from the secrets store. A field the store does
-// not hold is one a new sign-in stores again, so its failure also matches [source.ErrSignIn].
-//
-// Parameters:
-//   - ctx: bounds the secrets calls.
-//   - creds: the secrets store.
-//   - acct: the source.
-//
-// Returns:
-//   - map[string]secrets.Secret: the values by field name.
-//   - error: [secrets.ErrNotFound] for a missing field (it matches [source.ErrSignIn]), or the
-//     secrets failure.
-func Credentials(ctx context.Context, creds secrets.Store, acct *Account) (map[string]secrets.Secret, error) {
-	values := make(map[string]secrets.Secret, len(acct.Fields))
-
-	for _, field := range acct.Fields {
-		value, err := creds.Get(ctx, secrets.Item(acct.ID, field))
-		if errors.Is(err, secrets.ErrNotFound) {
-			return nil, fmt.Errorf("read %s credential %s: %w: %w", acct.Name, field, source.ErrSignIn, err)
-		}
-
-		if err != nil {
-			return nil, fmt.Errorf("read %s credential %s: %w", acct.Name, field, err)
-		}
-
-		values[field] = value
-	}
-
-	return values, nil
 }
 
 // Find returns the source with name, ignoring case. [Add] refuses two names that differ only in
@@ -235,14 +201,12 @@ func List(ctx context.Context, db *store.Store) ([]Account, error) {
 // Returns:
 //   - error: the secrets or database failure.
 func Remove(ctx context.Context, db *store.Store, creds secrets.Store, acct *Account) error {
-	for _, field := range acct.Fields {
-		err := creds.Delete(ctx, secrets.Item(acct.ID, field))
-		if err != nil {
-			return fmt.Errorf("delete %s credential %s: %w", acct.Name, field, err)
-		}
+	err := deleteCredentials(ctx, creds, acct.ID, acct.Fields)
+	if err != nil {
+		return fmt.Errorf("delete %s credentials: %w", acct.Name, err)
 	}
 
-	err := db.Write(ctx, func(tx *sql.Tx) error {
+	err = db.Write(ctx, func(tx *sql.Tx) error {
 		_, execErr := tx.ExecContext(ctx, `DELETE FROM sources WHERE id = ?`, acct.ID)
 		if execErr != nil {
 			return fmt.Errorf("delete source: %w", execErr)
@@ -311,16 +275,14 @@ func IsService(kind string) bool {
 // Returns:
 //   - error: the delete failures, joined.
 func rollback(ctx context.Context, db *store.Store, creds secrets.Store, acct *Account) error {
-	errs := make([]error, 0, len(acct.Fields)+1)
+	var credsErr error
 
-	for _, field := range acct.Fields {
-		err := creds.Delete(ctx, secrets.Item(acct.ID, field))
-		if err != nil {
-			errs = append(errs, fmt.Errorf("delete %s credential %s: %w", acct.Name, field, err))
-		}
+	err := deleteCredentials(ctx, creds, acct.ID, acct.Fields)
+	if err != nil {
+		credsErr = fmt.Errorf("delete %s credentials: %w", acct.Name, err)
 	}
 
-	err := db.Write(ctx, func(tx *sql.Tx) error {
+	err = db.Write(ctx, func(tx *sql.Tx) error {
 		_, execErr := tx.ExecContext(ctx, `DELETE FROM sources WHERE id = ?`, acct.ID)
 		if execErr != nil {
 			return fmt.Errorf("delete source: %w", execErr)
@@ -329,10 +291,10 @@ func rollback(ctx context.Context, db *store.Store, creds secrets.Store, acct *A
 		return nil
 	})
 	if err != nil {
-		errs = append(errs, fmt.Errorf("remove source: %w", err))
+		err = fmt.Errorf("remove source: %w", err)
 	}
 
-	return errors.Join(errs...)
+	return errors.Join(credsErr, err)
 }
 
 // extraJSON encodes a source's extra details.

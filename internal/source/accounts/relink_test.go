@@ -15,7 +15,8 @@ import (
 
 // TestRelink covers signing in to an account again. The account keeps its ID and takes the new
 // address, user, details and credentials. The credential field the new sign-in does not use
-// leaves the secrets store.
+// leaves the secrets store. The new credentials go to the store in one write, and the unused
+// field leaves it in another.
 func TestRelink(t *testing.T) {
 	t.Parallel()
 
@@ -30,9 +31,12 @@ func TestRelink(t *testing.T) {
 	again := added
 	again.URL, again.User, again.Extra = "https://music2.example", "other", map[string]string{"userId": "u2"}
 
-	relinked, err := Relink(ctx, db, creds, &again, map[string]secrets.Secret{"token": secrets.New("new-token")})
+	relinked, err := Relink(ctx, db, creds, &again, map[string]secrets.Secret{
+		"token": secrets.New("new-token"), "apikey": secrets.New("new-key"),
+	})
 	require.NoError(t, err)
-	assert.Equal(t, []string{"token"}, relinked.Fields)
+	assert.Equal(t, []string{"apikey", "token"}, relinked.Fields)
+	assert.Equal(t, 3, creds.Writes(), "the add, the new credentials and the unused field write once each")
 
 	found, err := Find(ctx, db, "home")
 	require.NoError(t, err)
@@ -40,7 +44,7 @@ func TestRelink(t *testing.T) {
 	assert.Equal(t, "https://music2.example", found.URL)
 	assert.Equal(t, "other", found.User)
 	assert.Equal(t, "u2", found.Extra["userId"])
-	assert.Equal(t, []string{"token"}, found.Fields)
+	assert.Equal(t, []string{"apikey", "token"}, found.Fields)
 
 	token, err := creds.Get(ctx, secrets.Item(added.ID, "token"))
 	require.NoError(t, err)

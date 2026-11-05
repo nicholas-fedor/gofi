@@ -191,11 +191,9 @@ func Unlink(ctx context.Context, db *store.Store, creds secrets.Store, service s
 		return err
 	}
 
-	for _, item := range items {
-		err = creds.Delete(ctx, item)
-		if err != nil {
-			return fmt.Errorf("remove %s credentials: %w", service, err)
-		}
+	err = creds.Delete(ctx, items...)
+	if err != nil {
+		return fmt.Errorf("remove %s credentials: %w", service, err)
 	}
 
 	err = db.Write(ctx, func(tx *sql.Tx) error {
@@ -259,11 +257,9 @@ func link(
 		return err
 	}
 
-	for _, item := range items {
-		err = creds.Set(ctx, item, fields[item])
-		if err != nil {
-			return fmt.Errorf("store %s credentials: %w", service, err)
-		}
+	err = creds.Set(ctx, fields)
+	if err != nil {
+		return fmt.Errorf("store %s credentials: %w", service, err)
 	}
 
 	err = db.Write(ctx, func(tx *sql.Tx) error {
@@ -275,13 +271,7 @@ func link(
 		return execErr //nolint:wrapcheck // The caller wraps it once.
 	})
 	if err != nil {
-		var cleanup []error
-
-		for _, item := range slices.Backward(items) {
-			cleanup = append(cleanup, creds.Delete(ctx, item))
-		}
-
-		return errors.Join(fmt.Errorf("link %s: %w", service, err), errors.Join(cleanup...))
+		return errors.Join(fmt.Errorf("link %s: %w", service, err), creds.Delete(ctx, items...))
 	}
 
 	return nil

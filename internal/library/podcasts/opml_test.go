@@ -41,7 +41,7 @@ func TestRevealed(t *testing.T) {
 
 	ctx := t.Context()
 	creds := secretstest.NewMemory()
-	require.NoError(t, creds.Set(ctx, FeedItem(2), secrets.New("https://feeds.example/private.xml?auth="+testToken)))
+	require.NoError(t, creds.Set(ctx, map[string]secrets.Secret{FeedItem(2): secrets.New("https://feeds.example/private.xml?auth=" + testToken)}))
 
 	all := []Podcast{
 		{ID: 1, Title: "Public", FeedURL: "https://feeds.example/public.xml"},

@@ -293,7 +293,7 @@ func TestKindConnectGoogle(t *testing.T) {
 	acct := googleAccount()
 
 	lost := secretstest.NewMemory()
-	require.NoError(t, lost.Set(ctx, secrets.Item(acct.ID, youtubekind.FieldClientID), secrets.New(googletest.ClientID)))
+	require.NoError(t, lost.Set(ctx, map[string]secrets.Secret{secrets.Item(acct.ID, youtubekind.FieldClientID): secrets.New(googletest.ClientID)}))
 
 	for name, creds := range map[string]secrets.Store{"no store": nil, "lost token": lost} {
 		conn := Kind{Find: anyYtdlp, Ends: Endpoints{}, Poll: 0}.Connect(ctx, &acct, creds, api.Client())
