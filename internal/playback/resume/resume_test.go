@@ -442,6 +442,45 @@ func TestRestoreRejectsBadOrder(t *testing.T) {
 	assert.InDelta(t, 1.0, st.Volume, 0, "volume is clamped")
 }
 
+// TestRunCanceledFirst covers a saver whose context ends before it subscribes, as at a shutdown
+// during startup. A controller that still runs has its state saved once. A controller that has
+// stopped has nothing left to save, which is no failure.
+func TestRunCanceledFirst(t *testing.T) {
+	t.Parallel()
+
+	t.Run("running", func(t *testing.T) {
+		t.Parallel()
+
+		db := openStore(t)
+		p := newPlayer(t)
+		items := fixtures(t, "s16-44k.wav", "vorbis-44k.ogg")
+		require.NoError(t, p.ctrl.Play(t.Context(), items, 1))
+
+		ctx, cancel := context.WithCancel(t.Context())
+		cancel()
+
+		require.NoError(t, Run(ctx, p.ctrl, db, time.Hour))
+
+		loaded, err := Load(t.Context(), db)
+		require.NoError(t, err)
+		assert.Equal(t, items, loaded.Items)
+	})
+
+	t.Run("stopped", func(t *testing.T) {
+		t.Parallel()
+
+		engine := audio.NewEngine(output.DefaultSampleRate)
+		ctrl := playback.New(audiotest.NewSink(engine, output.DefaultSampleRate, 4096), engine,
+			open.New(source.NewRegistry(), nil, nil), playback.Options{Rand: nil, Tick: time.Hour})
+
+		ctx, cancel := context.WithCancel(t.Context())
+		cancel()
+		require.NoError(t, ctrl.Run(ctx))
+
+		require.NoError(t, Run(ctx, ctrl, openStore(t), time.Hour))
+	})
+}
+
 // TestRunSavesOnExit covers that Run saves the queue when its context is canceled, even though
 // the save interval has not elapsed.
 func TestRunSavesOnExit(t *testing.T) {

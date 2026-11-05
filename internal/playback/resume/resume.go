@@ -285,7 +285,8 @@ func Run(ctx context.Context, ctrl *playback.Controller, db *store.Store, interv
 			return fmt.Errorf("subscribe: %w", err)
 		}
 
-		// Canceled before subscribing: still save the current state once.
+		// Canceled before subscribing: still save the current state once, while the controller
+		// runs to tell it.
 		return saveCurrent(ctx, ctrl, db)
 	}
 
@@ -421,14 +422,21 @@ func addedIndex(state *playback.State) int {
 }
 
 // saveCurrent saves the controller's current state with a deadline of its own, for use after
-// ctx is canceled.
+// ctx is canceled. A controller that has already stopped, as it can at a shutdown during
+// startup, no longer tells its state. Its queue is then the one restored at startup, so nothing
+// is lost.
 func saveCurrent(ctx context.Context, ctrl *playback.Controller, db *store.Store) error {
 	final, cancel := context.WithTimeout(context.WithoutCancel(ctx), finalSaveTimeout)
 	defer cancel()
 
 	state, err := ctrl.State(final)
-	if err != nil {
+
+	switch {
+	case errors.Is(err, playback.ErrClosed):
+		return nil
+	case err != nil:
 		return fmt.Errorf("read state: %w", err)
+	default:
 	}
 
 	saved := state.Saved()
