@@ -14,6 +14,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/build"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 )
 
@@ -195,4 +196,14 @@ func TestCheckURL(t *testing.T) {
 	require.ErrorIs(t, CheckURL("feeds.example/show.xml"), ErrBadURL)
 	require.ErrorIs(t, CheckURL("file:///etc/passwd"), ErrBadURL)
 	require.ErrorIs(t, CheckURL("http://"), ErrBadURL)
+}
+
+// TestFeedRequestUserAgent covers a feed request naming gofi and its version to the server.
+func TestFeedRequestUserAgent(t *testing.T) {
+	t.Parallel()
+
+	req, err := feedRequest(t.Context(), "https://feeds.example/cast.xml", Validators{ETag: "", LastModified: ""},
+		httpx.Redact)
+	require.NoError(t, err)
+	assert.Equal(t, build.UserAgent(), req.UserAgent())
 }

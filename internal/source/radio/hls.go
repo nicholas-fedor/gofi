@@ -12,6 +12,7 @@ import (
 	"strings"
 
 	"github.com/nicholas-fedor/gofi/internal/audio/codecs"
+	"github.com/nicholas-fedor/gofi/internal/build"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/stream/readahead"
 
@@ -26,8 +27,6 @@ const (
 	playlistExtension = ".m3u8"
 	// bitsPerKilobit turns a bandwidth in bits per second into kbps.
 	bitsPerKilobit = 1000
-	// userAgent names gofi in every request to a station.
-	userAgent = "gofi"
 )
 
 var (
@@ -65,7 +64,7 @@ func (s *Source) connectHLS(
 				feed.SetTitle(title)
 			}
 		},
-		UserAgent:  userAgent,
+		UserAgent:  build.UserAgent(),
 		Start:      0,
 		Fragmented: false,
 	}

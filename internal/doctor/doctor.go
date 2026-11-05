@@ -13,6 +13,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/audio/ffmpeg"
 	"github.com/nicholas-fedor/gofi/internal/audio/output"
+	"github.com/nicholas-fedor/gofi/internal/build"
 	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
@@ -80,7 +81,7 @@ func CheckAudio(ctx context.Context, open AudioOpener, rate int) Check {
 	ctx, cancel := context.WithTimeout(ctx, audioTimeout)
 	defer cancel()
 
-	opts := output.Options{AppName: "gofi", SampleRate: rate, DeviceBuffer: 0, StreamBuffer: 0}
+	opts := output.Options{AppName: build.Name, SampleRate: rate, DeviceBuffer: 0, StreamBuffer: 0}
 
 	sink, err := open(ctx, opts, silence{})
 	if err != nil {

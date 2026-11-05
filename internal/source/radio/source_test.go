@@ -15,6 +15,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/build"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/media"
 )
@@ -281,4 +282,23 @@ func TestOpenWaitsForAnswer(t *testing.T) {
 	require.NoError(t, err)
 	require.NoError(t, stream.Body.Close())
 	assert.Equal(t, string(burst)+"more", string(got), "the stream outlives the wait for its headers")
+}
+
+// TestOpenUserAgent covers a station's request naming gofi and its version to the station.
+func TestOpenUserAgent(t *testing.T) {
+	t.Parallel()
+
+	agents := make(chan string, 1)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		agents <- r.UserAgent()
+
+		w.Header().Set("Content-Type", "audio/mpeg")
+		_, _ = w.Write([]byte("mp3!"))
+	}))
+	t.Cleanup(server.Close)
+
+	stream, err := NewSource(httpx.NewClient()).Open(t.Context(), server.URL+"/live")
+	require.NoError(t, err)
+	require.NoError(t, stream.Body.Close())
+	assert.Equal(t, build.UserAgent(), <-agents)
 }

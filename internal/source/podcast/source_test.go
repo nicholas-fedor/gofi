@@ -5,12 +5,15 @@ package podcast
 
 import (
 	"io"
+	"net/http"
+	"net/http/httptest"
 	"testing"
 	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/build"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/library/podcasts"
 	"github.com/nicholas-fedor/gofi/internal/media"
@@ -207,4 +210,24 @@ func TestRegistryResume(t *testing.T) {
 	t.Cleanup(func() { _ = dec.Stream.Close() })
 
 	assert.InDelta(t, 12*time.Second, start, float64(time.Millisecond))
+}
+
+// TestEnclosureUserAgent covers an episode's request naming gofi and its version to the host.
+func TestEnclosureUserAgent(t *testing.T) {
+	t.Parallel()
+
+	agents := make(chan string, 1)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		agents <- r.UserAgent()
+
+		_, _ = w.Write([]byte("mp3!"))
+	}))
+	t.Cleanup(server.Close)
+
+	file := enclosure{client: server.Client(), redact: httpx.Redact, address: server.URL, origin: server.URL}
+
+	resp, err := file.get(t.Context(), nil)
+	require.NoError(t, err)
+	require.NoError(t, resp.Body.Close())
+	assert.Equal(t, build.UserAgent(), <-agents)
 }

@@ -6,7 +6,6 @@ package radio
 import (
 	"fmt"
 
-	"github.com/nicholas-fedor/gofi/internal/build"
 	"github.com/nicholas-fedor/gofi/internal/dirs"
 	"github.com/nicholas-fedor/gofi/internal/e2eenv"
 	"github.com/nicholas-fedor/gofi/internal/library/stations/directory"
@@ -30,6 +29,6 @@ func newFinder(rootFlags *root.Flags) (directory.Finder, error) {
 	}
 
 	return directory.Finder{
-		Client: directory.NewDefault(build.UserAgent(), e2eenv.Read().RadioBrowser), Memory: resolved.RadioSearch(),
+		Client: directory.NewDefault(e2eenv.Read().RadioBrowser), Memory: resolved.RadioSearch(),
 	}, nil
 }

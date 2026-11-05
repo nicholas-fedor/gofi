@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/audio/codecs"
+	"github.com/nicholas-fedor/gofi/internal/build"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/stream/readahead"
 
@@ -58,9 +59,6 @@ type enclosure struct {
 	// keep to.
 	origin string
 }
-
-// userAgent names gofi to podcast hosts.
-const userAgent = "gofi"
 
 var (
 	// ErrUnknownFormat is returned for an episode whose audio format gofi cannot tell.
@@ -276,7 +274,7 @@ func (e enclosure) get(ctx context.Context, header http.Header) (*http.Response,
 
 	maps.Copy(req.Header, header)
 
-	req.Header.Set("User-Agent", userAgent)
+	req.Header.Set("User-Agent", build.UserAgent())
 
 	resp, err := e.client.Do(req)
 	if err != nil {

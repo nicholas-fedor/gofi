@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/audio/codecs"
+	"github.com/nicholas-fedor/gofi/internal/build"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/stream/readahead"
 
@@ -190,7 +191,7 @@ func (s *Source) request(ctx context.Context, ref string) (*http.Response, error
 	}
 
 	req.Header.Set("Icy-Metadata", "1")
-	req.Header.Set("User-Agent", userAgent)
+	req.Header.Set("User-Agent", build.UserAgent())
 
 	resp, err := s.sendWithin(ctx, req, cancel)
 	if err != nil {

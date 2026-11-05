@@ -11,6 +11,7 @@ import (
 	"strings"
 	"sync/atomic"
 
+	"github.com/nicholas-fedor/gofi/internal/build"
 	"github.com/nicholas-fedor/gofi/internal/desktop/mpris"
 	"github.com/nicholas-fedor/gofi/internal/desktop/systemd"
 	"github.com/nicholas-fedor/gofi/internal/desktop/terminal"
@@ -59,7 +60,7 @@ const (
 	// description is what a terminal's unit runs, as systemctl shows it.
 	description = "gofi in a terminal"
 	// appID is the terminal window's app ID, which a desktop matches to gofi's entry and icon.
-	appID = "gofi"
+	appID = build.Name
 	// title is the terminal window's title, gofi's name as its app ID is.
 	title = appID
 )
@@ -95,7 +96,7 @@ func New(cfg settings.Reader, units Starter, terminals Terminals, gofi string, s
 func Self() string {
 	self, err := os.Executable()
 	if err != nil {
-		return "gofi"
+		return build.Name
 	}
 
 	return self

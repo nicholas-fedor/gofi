@@ -11,6 +11,8 @@ import (
 	"slices"
 
 	"github.com/adrg/xdg"
+
+	"github.com/nicholas-fedor/gofi/internal/build"
 )
 
 // Dirs are gofi's directories.
@@ -33,7 +35,7 @@ type Dirs struct {
 
 const (
 	// appName names gofi's subdirectory in each base directory.
-	appName = "gofi"
+	appName = build.Name
 	// privateMode keeps gofi's directories readable by the owner only.
 	privateMode = 0o700
 )

@@ -18,6 +18,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/build"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 )
 
@@ -33,8 +34,6 @@ type Client struct {
 	shuffle func(servers []string)
 	// lists holds the tag, country and language lists fetched so far, by path.
 	lists map[string][]Count
-	// userAgent names gofi and its version in every request.
-	userAgent string
 	// fixed are the servers to use in place of the ones DNS names, or nil.
 	fixed []string
 	// servers are the base URLs of the servers to try, in order, or nil until they are found.
@@ -51,8 +50,6 @@ type Options struct {
 	Resolver Resolver
 	// Shuffle puts the servers in random order, or is nil for a random shuffle.
 	Shuffle func(servers []string)
-	// UserAgent names the app and its version, such as gofi/0.1.0, or "" to send gofi alone.
-	UserAgent string
 	// Servers are the base URLs of the servers to use in place of the ones DNS names, such as a
 	// fake's, or nil to find the servers through DNS.
 	Servers []string
@@ -83,8 +80,6 @@ const (
 	// than 64 bytes, while a list of empty objects would decode each 3 bytes into a whole
 	// station.
 	maxValues = maxBody / 64
-	// appName starts the User-Agent.
-	appName = "gofi"
 	// trueText is how radio-browser's queries and answers say true.
 	trueText = "true"
 )
@@ -102,14 +97,14 @@ var (
 // New returns a client.
 //
 // Parameters:
-//   - opts: the HTTP client, the resolver, the shuffle, the User-Agent and any fixed servers.
+//   - opts: the HTTP client, the resolver, the shuffle and any fixed servers.
 //
 // Returns:
 //   - *Client: the client, which finds the servers when it first needs them.
 func New(opts Options) *Client {
 	client := &Client{
 		http: opts.HTTP, resolver: opts.Resolver, shuffle: opts.Shuffle, lists: map[string][]Count{},
-		userAgent: opts.UserAgent, fixed: slices.Clone(opts.Servers), servers: nil, mu: sync.Mutex{},
+		fixed: slices.Clone(opts.Servers), servers: nil, mu: sync.Mutex{},
 	}
 
 	if client.http == nil {
@@ -127,24 +122,18 @@ func New(opts Options) *Client {
 		}
 	}
 
-	if client.userAgent == "" {
-		client.userAgent = appName
-	}
-
 	return client
 }
 
 // NewDefault returns the client gofi uses: the shared HTTP client and the system's resolver.
 //
 // Parameters:
-//   - userAgent: the User-Agent that names gofi and its version, as radio-browser asks of every
-//     client, such as gofi/0.1.0.
 //   - server: the base URL of a server to use in place of the ones DNS names, such as the
 //     end-to-end tests' fake, or "" to find the servers through DNS.
 //
 // Returns:
 //   - *Client: the client.
-func NewDefault(userAgent, server string) *Client {
+func NewDefault(server string) *Client {
 	var servers []string
 
 	if server != "" {
@@ -152,7 +141,7 @@ func NewDefault(userAgent, server string) *Client {
 	}
 
 	return New(Options{
-		HTTP: httpx.NewClient(), Resolver: net.DefaultResolver, Shuffle: nil, UserAgent: userAgent,
+		HTTP: httpx.NewClient(), Resolver: net.DefaultResolver, Shuffle: nil,
 		Servers: servers,
 	})
 }
@@ -207,7 +196,8 @@ func (c *Client) attempt(ctx context.Context, server, path string, query url.Val
 		return &retryError{err: fmt.Errorf("ask %s: %w", server, httpx.Redact(err))}
 	}
 
-	req.Header.Set("User-Agent", c.userAgent)
+	// radio-browser asks every client for a User-Agent that names the app and its version.
+	req.Header.Set("User-Agent", build.UserAgent())
 	req.Header.Set("Accept", "application/json")
 
 	resp, err := c.http.Do(req)

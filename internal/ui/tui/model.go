@@ -11,6 +11,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/rs/zerolog"
 
+	"github.com/nicholas-fedor/gofi/internal/build"
 	"github.com/nicholas-fedor/gofi/internal/changes"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
@@ -94,7 +95,7 @@ type Model struct {
 
 const (
 	// appName is shown in the title bar and the window title.
-	appName = "gofi"
+	appName = build.Name
 	// seekStep is the seek distance of an arrow key.
 	seekStep = 5 * time.Second
 	// seekJump is the seek distance of a shift+arrow key.

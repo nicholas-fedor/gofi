@@ -14,6 +14,7 @@ import (
 
 	"github.com/mmcdole/gofeed"
 
+	"github.com/nicholas-fedor/gofi/internal/build"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/refusal"
 )
@@ -66,8 +67,6 @@ const (
 	// which costs many times its tags. A feed of tiny empty items would take hundreds of
 	// megabytes even within the tag limit.
 	maxItems = 25_000
-	// userAgent names gofi to feed servers.
-	userAgent = "gofi"
 	// acceptFeeds is the Accept header of a feed request.
 	acceptFeeds = "application/rss+xml, application/atom+xml, application/xml;q=0.9, text/xml;q=0.9, */*;q=0.5"
 )
@@ -180,7 +179,7 @@ func feedRequest(
 		return nil, fmt.Errorf("fetch feed: %w", redact(err))
 	}
 
-	req.Header.Set("User-Agent", userAgent)
+	req.Header.Set("User-Agent", build.UserAgent())
 	req.Header.Set("Accept", acceptFeeds)
 
 	if known.ETag != "" {

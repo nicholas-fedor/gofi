@@ -39,7 +39,7 @@ func fakeFinder(t *testing.T) (directory.Finder, *directorytest.Fake) {
 
 	fake := directorytest.New(t, directorytest.Stations())
 	client := directory.New(directory.Options{
-		HTTP: &http.Client{}, Resolver: nil, Shuffle: nil, UserAgent: "gofi/test", Servers: []string{fake.URL()},
+		HTTP: &http.Client{}, Resolver: nil, Shuffle: nil, Servers: []string{fake.URL()},
 	})
 
 	return directory.Finder{Client: client, Memory: filepath.Join(t.TempDir(), "cache", "radio-search.json")}, fake

@@ -23,6 +23,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio/decode"
 	"github.com/nicholas-fedor/gofi/internal/audio/ffmpeg"
 	"github.com/nicholas-fedor/gofi/internal/audio/output"
+	"github.com/nicholas-fedor/gofi/internal/build"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
@@ -329,5 +330,45 @@ func TestHLSThroughFFmpeg(t *testing.T) {
 			assert.True(t, heard, "the tone decoded")
 			require.ErrorIs(t, live.Err(), ErrEnded)
 		})
+	}
+}
+
+// TestOpenHLSUserAgent covers every request of an HLS station, its playlist and its segments,
+// naming gofi and its version to the station.
+func TestOpenHLSUserAgent(t *testing.T) {
+	t.Parallel()
+
+	station := &hlsStation{failOnce: nil, playlist: func(int) string {
+		return "#EXTM3U\n#EXT-X-TARGETDURATION:1\n#EXTINF:1,\nseg0.mp3\n#EXT-X-ENDLIST\n"
+	}, contentType: "application/vnd.apple.mpegurl"}
+
+	var (
+		mu     sync.Mutex
+		agents []string
+	)
+
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		agents = append(agents, r.UserAgent())
+		mu.Unlock()
+
+		station.serve(w, r)
+	}))
+	t.Cleanup(server.Close)
+
+	stream, err := NewSource(httpx.NewClient()).Open(t.Context(), server.URL+"/index.m3u8")
+	require.NoError(t, err)
+
+	_, err = io.ReadAll(stream.Body)
+	require.NoError(t, err)
+	require.NoError(t, stream.Body.Close())
+
+	mu.Lock()
+	defer mu.Unlock()
+
+	require.Len(t, agents, 2, "the playlist and its segment")
+
+	for _, agent := range agents {
+		assert.Equal(t, build.UserAgent(), agent)
 	}
 }

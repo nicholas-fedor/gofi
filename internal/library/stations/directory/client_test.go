@@ -18,6 +18,7 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/build"
 	"github.com/nicholas-fedor/gofi/internal/library/stations/directory/directorytest"
 	"github.com/nicholas-fedor/gofi/internal/library/stations/directory/mocks"
 )
@@ -32,9 +33,6 @@ type rewrite struct {
 	// mu guards hosts.
 	mu *sync.Mutex
 }
-
-// testAgent is the User-Agent of the clients the tests build.
-const testAgent = "gofi/1.2.3"
 
 // RoundTrip sends the request to the target.
 //
@@ -73,7 +71,7 @@ func newClient(t *testing.T, servers ...string) *Client {
 	t.Helper()
 
 	return New(Options{
-		HTTP: &http.Client{}, Resolver: mocks.NewMockResolver(t), Shuffle: keepOrder, UserAgent: testAgent,
+		HTTP: &http.Client{}, Resolver: mocks.NewMockResolver(t), Shuffle: keepOrder,
 		Servers: servers,
 	})
 }
@@ -228,7 +226,7 @@ func TestClientUnavailable(t *testing.T) {
 
 	shuffles := 0
 	client := New(Options{
-		HTTP: &http.Client{}, Resolver: nil, Shuffle: func([]string) { shuffles++ }, UserAgent: "",
+		HTTP: &http.Client{}, Resolver: nil, Shuffle: func([]string) { shuffles++ },
 		Servers: []string{first, second},
 	})
 
@@ -266,7 +264,7 @@ func TestClientDiscovers(t *testing.T) {
 
 	client := New(Options{
 		HTTP:     &http.Client{Transport: rewrite{target: target, hosts: &hosts, mu: &mu}},
-		Resolver: resolver, Shuffle: keepOrder, UserAgent: testAgent, Servers: nil,
+		Resolver: resolver, Shuffle: keepOrder, Servers: nil,
 	})
 
 	_, err = client.TopVoted(t.Context(), 1)
@@ -278,7 +276,7 @@ func TestClientDiscovers(t *testing.T) {
 	assert.Equal(t, []string{"de1.api.radio-browser.info", "de1.api.radio-browser.info"}, hosts)
 
 	for _, req := range fake.Requests() {
-		assert.Equal(t, testAgent, req.UserAgent)
+		assert.Equal(t, build.UserAgent(), req.UserAgent)
 	}
 }
 
@@ -292,31 +290,29 @@ func TestClientNoServers(t *testing.T) {
 		Return("", nil, errLookup).Once()
 	resolver.EXPECT().LookupHost(mock.Anything, "all.api.radio-browser.info").Return(nil, errLookup).Once()
 
-	client := New(Options{HTTP: nil, Resolver: resolver, Shuffle: nil, UserAgent: "", Servers: nil})
+	client := New(Options{HTTP: nil, Resolver: resolver, Shuffle: nil, Servers: nil})
 
 	err := client.Click(t.Context(), directorytest.FIP)
 	require.ErrorIs(t, err, ErrNoServers)
 	require.ErrorIs(t, err, errLookup)
 }
 
-// TestNew covers the defaults of a client built without options, and the User-Agent.
+// TestNew covers the defaults of a client built without options.
 func TestNew(t *testing.T) {
 	t.Parallel()
 
-	client := New(Options{HTTP: nil, Resolver: nil, Shuffle: nil, UserAgent: "", Servers: nil})
+	client := New(Options{HTTP: nil, Resolver: nil, Shuffle: nil, Servers: nil})
 	assert.NotNil(t, client.http)
 	assert.Equal(t, net.DefaultResolver, client.resolver)
-	assert.Equal(t, "gofi", client.userAgent)
 
 	servers := []string{"a", "b", "c"}
 	client.shuffle(servers)
 	assert.ElementsMatch(t, []string{"a", "b", "c"}, servers)
 
-	def := NewDefault("gofi/0.1.0", "")
-	assert.Equal(t, "gofi/0.1.0", def.userAgent)
+	def := NewDefault("")
 	assert.Empty(t, def.fixed, "the default client finds the servers through DNS")
 
-	fixed := NewDefault("gofi/0.1.0", "http://127.0.0.1:9")
+	fixed := NewDefault("http://127.0.0.1:9")
 	assert.Equal(t, []string{"http://127.0.0.1:9"}, fixed.fixed, "a named server replaces DNS")
 }
 

@@ -10,6 +10,8 @@ import (
 	"time"
 
 	"github.com/zalando/go-keyring"
+
+	"github.com/nicholas-fedor/gofi/internal/build"
 )
 
 // Keyring keeps credentials in the OS keyring: Secret Service on Linux, the Keychain on macOS
@@ -34,7 +36,7 @@ type osKeyring struct{}
 // Keyring constants.
 const (
 	// service names gofi's entries in the keyring.
-	service = "gofi"
+	service = build.Name
 	// probeItem is read by Check. It is never written, so reading it finds nothing.
 	probeItem = "probe"
 	// DefaultTimeout bounds each keyring call.

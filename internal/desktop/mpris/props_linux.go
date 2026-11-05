@@ -15,6 +15,7 @@ import (
 
 	"github.com/godbus/dbus/v5"
 
+	"github.com/nicholas-fedor/gofi/internal/build"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
@@ -49,7 +50,7 @@ const (
 // Other property values.
 const (
 	// identity is the player's name for people.
-	identity = "gofi"
+	identity = build.Name
 	// trackPrefix starts every track ID. The /org/mpris namespace is reserved for the spec.
 	trackPrefix = "/org/gofi/track/"
 	// seekTolerance is how far the position may drift from where playing alone puts it before

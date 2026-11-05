@@ -13,6 +13,8 @@ import (
 	"time"
 
 	"github.com/godbus/dbus/v5"
+
+	"github.com/nicholas-fedor/gofi/internal/build"
 )
 
 // desktop sends notifications to the org.freedesktop.Notifications service. Each notification
@@ -31,7 +33,7 @@ const (
 	// servicePath is the object path of the notification service.
 	servicePath dbus.ObjectPath = "/org/freedesktop/Notifications"
 	// appName names gofi to the service.
-	appName = "gofi"
+	appName = build.Name
 	// bodyMarkup is the capability of a service that reads markup in the body.
 	bodyMarkup = "body-markup"
 	// serverDefault asks the service for its own expiry time.
