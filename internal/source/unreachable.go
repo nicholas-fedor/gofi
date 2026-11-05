@@ -16,9 +16,12 @@ type Unreachable struct {
 	Err error
 }
 
-// A server that could not be connected still browses, lists playlists and searches, by failing.
+// A server that could not be connected still browses, lists its artists, tracks and playlists,
+// and searches, by failing.
 var (
 	_ Browser         = Unreachable{Err: nil}
+	_ ArtistBrowser   = Unreachable{Err: nil}
+	_ TrackBrowser    = Unreachable{Err: nil}
 	_ PlaylistBrowser = Unreachable{Err: nil}
 	_ Searcher        = Unreachable{Err: nil}
 )
@@ -39,6 +42,15 @@ func (u Unreachable) AlbumTracks(context.Context, string) ([]media.Track, error)
 //   - error: the reason.
 func (u Unreachable) Albums(context.Context, media.AlbumQuery) (media.Page[media.Album], error) {
 	return media.Page[media.Album]{Items: nil, Total: 0}, u.Err
+}
+
+// Artists fails with the reason the server could not be connected.
+//
+// Returns:
+//   - media.Page[media.Artist]: an empty page.
+//   - error: the reason.
+func (u Unreachable) Artists(context.Context, media.ListQuery) (media.Page[media.Artist], error) {
+	return media.Page[media.Artist]{Items: nil, Total: 0}, u.Err
 }
 
 // PlaylistTracks fails with the reason the server could not be connected.
@@ -66,4 +78,13 @@ func (u Unreachable) Playlists(context.Context, media.ListQuery) (media.Page[med
 //   - error: the reason.
 func (u Unreachable) Search(context.Context, string, int) (media.Results, error) {
 	return media.Results{Artists: nil, Albums: nil, Tracks: nil, Playlists: nil}, u.Err
+}
+
+// Tracks fails with the reason the server could not be connected.
+//
+// Returns:
+//   - media.Page[media.Track]: an empty page.
+//   - error: the reason.
+func (u Unreachable) Tracks(context.Context, media.ListQuery) (media.Page[media.Track], error) {
+	return media.Page[media.Track]{Items: nil, Total: 0}, u.Err
 }

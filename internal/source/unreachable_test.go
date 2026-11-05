@@ -36,6 +36,14 @@ func TestUnreachable(t *testing.T) {
 	require.ErrorIs(t, err, down.Err)
 	assert.Empty(t, tracks)
 
+	artists, err := down.Artists(ctx, media.ListQuery{Offset: 0, Limit: 10})
+	require.ErrorIs(t, err, down.Err)
+	assert.Empty(t, artists.Items)
+
+	all, err := down.Tracks(ctx, media.ListQuery{Offset: 0, Limit: 10})
+	require.ErrorIs(t, err, down.Err)
+	assert.Empty(t, all.Items)
+
 	results, err := down.Search(ctx, "mezzanine", 5)
 	require.ErrorIs(t, err, down.Err)
 	assert.Equal(t, media.Results{}, results)

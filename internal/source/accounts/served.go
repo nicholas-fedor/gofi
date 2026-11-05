@@ -71,7 +71,8 @@ func served(acct *Account, server source.Server, err error) source.Connection {
 
 		down := source.Unreachable{Err: conn.Err}
 
-		conn.Browser, conn.Lists, conn.Searcher, conn.Status = down, down, down, source.StatusOf(conn.Err)
+		conn.Browser, conn.Artists, conn.Tracks, conn.Lists, conn.Searcher = down, down, down, down, down
+		conn.Status = source.StatusOf(conn.Err)
 
 		return conn
 	}

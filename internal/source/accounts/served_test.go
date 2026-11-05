@@ -45,8 +45,9 @@ func TestServerHost(t *testing.T) {
 
 // TestServe covers a connected server, which browses through a cache in front of it and searches
 // and fetches covers on it directly. It covers a server that could not be connected, which fails
-// every call with its connect error and fetches no covers. Both are in search as their account
-// says. Both offer every server's orders and name the host of their address.
+// every call with its connect error, its artist and track listings among them, and fetches no
+// covers. Both are in search as their account says. Both offer every server's orders and name the
+// host of their address.
 func TestServe(t *testing.T) {
 	t.Parallel()
 
@@ -92,6 +93,16 @@ func TestServe(t *testing.T) {
 		tracks, err := src.Browser.AlbumTracks(t.Context(), "al-1")
 		require.ErrorIs(t, err, refused)
 		assert.Empty(t, tracks)
+
+		require.NotNil(t, src.Artists, "its Artists tab lists the reason")
+		artists, err := src.Artists.Artists(t.Context(), media.ListQuery{Offset: 0, Limit: 10})
+		require.ErrorIs(t, err, refused)
+		assert.Empty(t, artists.Items)
+
+		require.NotNil(t, src.Tracks, "its Tracks tab lists the reason")
+		all, err := src.Tracks.Tracks(t.Context(), media.ListQuery{Offset: 0, Limit: 10})
+		require.ErrorIs(t, err, refused)
+		assert.Empty(t, all.Items)
 
 		results, err := src.Searcher.Search(t.Context(), "mezzanine", 5)
 		require.ErrorIs(t, err, refused)
