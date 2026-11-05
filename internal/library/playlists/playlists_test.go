@@ -125,13 +125,13 @@ func TestOnChange(t *testing.T) {
 	require.NoError(t, err)
 	_, err = k.Remove(ctx, "Focus", []int{0})
 	require.NoError(t, err)
-	_, err = k.Rename(ctx, "Focus", "Deep Focus")
+	renamed, err := k.Rename(ctx, "Focus", "Deep Focus")
 	require.NoError(t, err)
-	_, err = k.Delete(ctx, "Deep Focus")
+	_, err = k.Delete(ctx, renamed.ID, renamed.Count)
 	require.NoError(t, err)
 	assert.Equal(t, 6, sent)
 
-	_, err = k.Delete(ctx, "Deep Focus")
+	_, err = k.Delete(ctx, renamed.ID, renamed.Count)
 	require.ErrorIs(t, err, ErrNoPlaylist)
 	assert.Equal(t, 6, sent, "a refused change tells nothing")
 }

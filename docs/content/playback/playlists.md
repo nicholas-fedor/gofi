@@ -62,7 +62,7 @@ Road Trip: 3 tracks, 15:32, 1 unavailable
 
 ### Deleting
 
-`gofi playlist delete` asks `Delete Road Trip and its 12 tracks? [y/N]` on the terminal, and only `y` or `yes` deletes it. `--yes` deletes without asking. In a script, with no terminal to answer, `delete` refuses unless you pass `--yes`.
+`gofi playlist delete` asks `Delete Road Trip and its 12 tracks? [y/N]` on the terminal, and only `y` or `yes` deletes it. `--yes` deletes without asking. In a script, with no terminal to answer, `delete` refuses unless you pass `--yes`. If the playlist gains or loses entries while the question waits, `delete` keeps it and says so.
 
 ## Playing a playlist
 

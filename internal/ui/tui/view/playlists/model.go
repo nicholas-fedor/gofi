@@ -68,8 +68,8 @@ type Library interface {
 	Remove(ctx context.Context, name string, positions []int) (playlists.Playlist, error)
 	// Move moves the entry at from to to in a playlist.
 	Move(ctx context.Context, name string, from, to int) (playlists.Playlist, error)
-	// Delete deletes a playlist.
-	Delete(ctx context.Context, name string) (playlists.Playlist, error)
+	// Delete deletes a playlist, by its ID and the count of entries its question showed.
+	Delete(ctx context.Context, id int64, count int) (playlists.Playlist, error)
 }
 
 // Deps is what the Playlists view lists from and drives outside itself.

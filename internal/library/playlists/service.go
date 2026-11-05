@@ -19,8 +19,8 @@ type Service interface {
 	Create(ctx context.Context, name string) (Playlist, error)
 	// Rename renames a playlist.
 	Rename(ctx context.Context, name, newName string) (Playlist, error)
-	// Delete deletes a playlist with its entries.
-	Delete(ctx context.Context, name string) (Playlist, error)
+	// Delete deletes a playlist with its entries, by its ID and the count its question showed.
+	Delete(ctx context.Context, id int64, count int) (Playlist, error)
 	// AddPicked adds the queue's current item, or every item it holds, to the end of a playlist.
 	AddPicked(ctx context.Context, name string, pick playback.Pick) (Added, error)
 	// Remove removes the entries at positions, from 0.

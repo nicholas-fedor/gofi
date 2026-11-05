@@ -78,6 +78,9 @@ var (
 	ErrExists = refusal.New("a playlist with that name already exists")
 	// ErrNoPlaylist is returned for a name or ID no playlist has.
 	ErrNoPlaylist = refusal.New("no playlist with that name")
+	// ErrChanged is returned for a delete of a playlist whose entries changed after the user was
+	// asked about it.
+	ErrChanged = refusal.New("the playlist changed after the question, so it was kept")
 	// ErrNoEntry is returned for a position outside the playlist.
 	ErrNoEntry = refusal.New("no entry at that position")
 	// ErrNothingToAdd is returned for an add of no items.

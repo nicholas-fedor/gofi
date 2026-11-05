@@ -46,27 +46,32 @@ func (l *Library) Create(ctx context.Context, name string) (Playlist, error) {
 	})
 }
 
-// Delete deletes the playlist named name, with its entries.
+// Delete deletes a playlist with its entries, as the user confirmed it: the playlist with the ID
+// and the count of entries the question showed. A playlist renamed since keeps its ID, and is
+// deleted under its new name.
 //
 // Parameters:
 //   - ctx: bounds the write.
-//   - name: the playlist's name, in any case.
+//   - id: the playlist's ID.
+//   - count: how many entries the question showed it holding.
 //
 // Returns:
 //   - Playlist: the playlist as it was before it was deleted.
-//   - error: [ErrNoPlaylist], or the write failure.
-func (l *Library) Delete(ctx context.Context, name string) (Playlist, error) {
+//   - error: [ErrNoPlaylist] for a playlist gone since, [ErrChanged] for one whose count
+//     changed, or the write failure.
+func (l *Library) Delete(ctx context.Context, id int64, count int) (Playlist, error) {
 	var deleted Playlist
 
 	err := l.db.Write(ctx, func(tx *sql.Tx) error {
-		id, err := idOf(ctx, tx, name)
-		if err != nil {
-			return err
-		}
+		var err error
 
 		deleted, err = summary(ctx, tx, id)
 		if err != nil {
 			return err
+		}
+
+		if deleted.Count != count {
+			return fmt.Errorf("%w: %d entries, not %d", ErrChanged, deleted.Count, count)
 		}
 
 		_, err = tx.ExecContext(ctx, `DELETE FROM playlists WHERE id = ?`, id)

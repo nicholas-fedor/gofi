@@ -65,17 +65,18 @@ func (r Remote) Create(ctx context.Context, name string) (Playlist, error) {
 	return answered(ipc.Call(ctx, r.Client, createMethod, nameParams{Name: name}))
 }
 
-// Delete deletes a playlist of the running gofi, with its entries.
+// Delete deletes a playlist of the running gofi, with its entries, as [Library.Delete] does.
 //
 // Parameters:
 //   - ctx: bounds the call.
-//   - name: the playlist's name.
+//   - id: the playlist's ID.
+//   - count: how many entries the question showed it holding.
 //
 // Returns:
 //   - Playlist: the playlist as it was.
 //   - error: the call failure.
-func (r Remote) Delete(ctx context.Context, name string) (Playlist, error) {
-	return answered(ipc.Call(ctx, r.Client, deleteMethod, nameParams{Name: name}))
+func (r Remote) Delete(ctx context.Context, id int64, count int) (Playlist, error) {
+	return answered(ipc.Call(ctx, r.Client, deleteMethod, deleteParams{ID: id, Count: count}))
 }
 
 // Move moves an entry of a playlist of the running gofi.

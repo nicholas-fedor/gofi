@@ -31,6 +31,14 @@ type nameParams struct {
 	Name string `json:"name"`
 }
 
+// deleteParams deletes a playlist as its question showed it.
+type deleteParams struct {
+	// ID is the playlist's ID.
+	ID int64 `json:"id"`
+	// Count is how many entries the question showed it holding.
+	Count int `json:"count"`
+}
+
 // renameParams renames a playlist.
 type renameParams struct {
 	// Name is the playlist's name.
@@ -110,7 +118,7 @@ var (
 	// renameMethod renames a playlist.
 	renameMethod = ipc.Method[renameParams, playlistResult]{Name: "playlist.rename"}
 	// deleteMethod deletes a playlist.
-	deleteMethod = ipc.Method[nameParams, playlistResult]{Name: "playlist.delete"}
+	deleteMethod = ipc.Method[deleteParams, playlistResult]{Name: "playlist.delete"}
 	// addMethod adds the current item or the queue to a playlist.
 	addMethod = ipc.Method[addParams, addedResult]{Name: "playlist.add"}
 	// removeMethod removes entries from a playlist.
@@ -136,8 +144,8 @@ func Serve(reg ipc.Registrar, lib *Library, shuffler Shuffler, player Player) {
 	ipc.Register(reg, renameMethod, func(ctx context.Context, params renameParams) (playlistResult, error) {
 		return changed("rename playlist")(lib.Rename(ctx, params.Name, params.NewName))
 	})
-	ipc.Register(reg, deleteMethod, func(ctx context.Context, params nameParams) (playlistResult, error) {
-		return changed("delete playlist")(lib.Delete(ctx, params.Name))
+	ipc.Register(reg, deleteMethod, func(ctx context.Context, params deleteParams) (playlistResult, error) {
+		return changed("delete playlist")(lib.Delete(ctx, params.ID, params.Count))
 	})
 	ipc.Register(reg, addMethod, func(ctx context.Context, params addParams) (addedResult, error) {
 		return addPicked(ctx, lib, params)

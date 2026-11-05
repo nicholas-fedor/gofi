@@ -52,21 +52,27 @@ const (
 	deletePlaylistShiftKey = "shift+x"
 )
 
-// Delete deletes one of gofi's own playlists, as the dialog that asks first confirms.
+// Delete deletes one of gofi's own playlists, as the dialog that asks first confirms. The library
+// refuses a playlist whose count changed after the dialog showed it.
 //
 // Parameters:
-//   - name: the playlist's name.
+//   - playlist: the playlist's row, as the dialog showed it.
 //
 // Returns:
 //   - tea.Cmd: the change, which delivers an EditedMsg, or nil while gofi keeps no playlists.
-func (s *State) Delete(name string) tea.Cmd {
+func (s *State) Delete(playlist *media.Album) tea.Cmd {
 	lib := s.deps.Library
 	if lib == nil {
 		return nil
 	}
 
+	ref, count := playlist.Ref, playlist.Tracks
+
 	return s.edit(func(ctx context.Context) error {
-		_, err := lib.Delete(ctx, name)
+		id, err := library.ParseRef(ref)
+		if err == nil {
+			_, err = lib.Delete(ctx, id, count)
+		}
 
 		return wrapped("delete playlist", err)
 	})

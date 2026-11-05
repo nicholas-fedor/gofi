@@ -36,7 +36,8 @@ func answer(yes bool, asked *string) confirm.Func {
 }
 
 // TestDelete covers deleting a playlist. The question names it and its size. No keeps it. Yes
-// deletes it, alone and through a running gofi.
+// deletes it, alone and through a running gofi. A playlist that changed while the question waited
+// is kept.
 func TestDelete(t *testing.T) {
 	t.Parallel()
 
@@ -57,6 +58,11 @@ func TestDelete(t *testing.T) {
 	require.NoError(t, deletePlaylist(ctx, &out, data, "mix", answer(false, &asked)))
 	assert.Equal(t, "Delete Mix and its 1 track? [y/N] ", asked)
 	assert.Equal(t, "Kept Mix.\n", out.String())
+
+	changing := func(string) (bool, error) {
+		return true, addToPlaylist(ctx, &out, data, "Mix", playback.PickCurrent)
+	}
+	require.ErrorIs(t, deletePlaylist(ctx, &out, data, "mix", changing), playlists.ErrChanged)
 
 	out.Reset()
 	require.NoError(t, deletePlaylist(ctx, &out, data, "mix", confirm.Yes))

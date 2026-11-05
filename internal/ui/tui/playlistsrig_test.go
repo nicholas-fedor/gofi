@@ -362,13 +362,13 @@ func TestPlaylistsChanged(t *testing.T) {
 	assert.Contains(t, plainFrame(m), "Late Night", "the detail stays open")
 	assert.Equal(t, "Risingson", focusedTrack(t, m).Title, "the detail keeps its cursor")
 
-	_, err = lib.Rename(t.Context(), "Late Night", "Late Late Night")
+	renamed, err := lib.Rename(t.Context(), "Late Night", "Late Late Night")
 	require.NoError(t, err)
 
 	drain(t, m, send(m, playlistsChangedMsg{}))
 	assert.Contains(t, splitFrame(m)[0], "gofi › Playlists › Late Late Night")
 
-	_, err = lib.Delete(t.Context(), "Late Late Night")
+	_, err = lib.Delete(t.Context(), renamed.ID, renamed.Count)
 	require.NoError(t, err)
 
 	drain(t, m, send(m, playlistsChangedMsg{}))

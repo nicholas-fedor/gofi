@@ -185,7 +185,13 @@ func TestRemoteChanges(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, 1, removed.Count)
 
-	deleted, err := rig.remote.Delete(ctx, "Mix")
+	_, err = rig.remote.Delete(ctx, local.ID, local.Count)
+	refused, ok := errors.AsType[*ipc.Error](err)
+	require.True(t, ok, "a playlist changed since its question is refused")
+	assert.Equal(t, ipc.CodeInvalidParams, refused.Code)
+	assert.Contains(t, refused.Message, ErrChanged.Error())
+
+	deleted, err := rig.remote.Delete(ctx, local.ID, removed.Count)
 	require.NoError(t, err)
 	assert.Equal(t, "Mix", deleted.Name)
 
@@ -213,7 +219,7 @@ func TestRemoteRefusals(t *testing.T) {
 
 	require.NoError(t, rig.lib.db.Close())
 
-	_, err = rig.remote.Delete(ctx, "Mix")
+	_, err = rig.remote.Delete(ctx, 1, 0)
 
 	var rpcErr *ipc.Error
 

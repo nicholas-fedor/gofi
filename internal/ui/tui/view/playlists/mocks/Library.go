@@ -125,8 +125,8 @@ func (_c *MockLibrary_Add_Call) RunAndReturn(run func(ctx context.Context, name 
 }
 
 // Delete provides a mock function for the type MockLibrary
-func (_mock *MockLibrary) Delete(ctx context.Context, name string) (playlists.Playlist, error) {
-	ret := _mock.Called(ctx, name)
+func (_mock *MockLibrary) Delete(ctx context.Context, id int64, count int) (playlists.Playlist, error) {
+	ret := _mock.Called(ctx, id, count)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Delete")
@@ -134,16 +134,16 @@ func (_mock *MockLibrary) Delete(ctx context.Context, name string) (playlists.Pl
 
 	var r0 playlists.Playlist
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string) (playlists.Playlist, error)); ok {
-		return returnFunc(ctx, name)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, int64, int) (playlists.Playlist, error)); ok {
+		return returnFunc(ctx, id, count)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string) playlists.Playlist); ok {
-		r0 = returnFunc(ctx, name)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, int64, int) playlists.Playlist); ok {
+		r0 = returnFunc(ctx, id, count)
 	} else {
 		r0 = ret.Get(0).(playlists.Playlist)
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, string) error); ok {
-		r1 = returnFunc(ctx, name)
+	if returnFunc, ok := ret.Get(1).(func(context.Context, int64, int) error); ok {
+		r1 = returnFunc(ctx, id, count)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -157,24 +157,30 @@ type MockLibrary_Delete_Call struct {
 
 // Delete is a helper method to define mock.On call
 //   - ctx context.Context
-//   - name string
-func (_e *MockLibrary_Expecter) Delete(ctx any, name any) *MockLibrary_Delete_Call {
-	return &MockLibrary_Delete_Call{Call: _e.mock.On("Delete", ctx, name)}
+//   - id int64
+//   - count int
+func (_e *MockLibrary_Expecter) Delete(ctx any, id any, count any) *MockLibrary_Delete_Call {
+	return &MockLibrary_Delete_Call{Call: _e.mock.On("Delete", ctx, id, count)}
 }
 
-func (_c *MockLibrary_Delete_Call) Run(run func(ctx context.Context, name string)) *MockLibrary_Delete_Call {
+func (_c *MockLibrary_Delete_Call) Run(run func(ctx context.Context, id int64, count int)) *MockLibrary_Delete_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
 			arg0 = args[0].(context.Context)
 		}
-		var arg1 string
+		var arg1 int64
 		if args[1] != nil {
-			arg1 = args[1].(string)
+			arg1 = args[1].(int64)
+		}
+		var arg2 int
+		if args[2] != nil {
+			arg2 = args[2].(int)
 		}
 		run(
 			arg0,
 			arg1,
+			arg2,
 		)
 	})
 	return _c
@@ -185,7 +191,7 @@ func (_c *MockLibrary_Delete_Call) Return(playlist playlists.Playlist, err error
 	return _c
 }
 
-func (_c *MockLibrary_Delete_Call) RunAndReturn(run func(ctx context.Context, name string) (playlists.Playlist, error)) *MockLibrary_Delete_Call {
+func (_c *MockLibrary_Delete_Call) RunAndReturn(run func(ctx context.Context, id int64, count int) (playlists.Playlist, error)) *MockLibrary_Delete_Call {
 	_c.Call.Return(run)
 	return _c
 }

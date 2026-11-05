@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
@@ -126,24 +127,35 @@ func TestDetailEditKeys(t *testing.T) {
 	assert.Nil(t, r.s.editEntry(nil), "the cursor is on no entry")
 }
 
-// TestDelete covers deleting one of gofi's own playlists as the dialog that asks first confirms.
-// It covers the failure, and nothing while gofi keeps no playlists.
+// TestDelete covers deleting one of gofi's own playlists as the dialog that asks first confirms,
+// by the ID and count of the row it showed. It covers the failure, a row whose ref is no ID, and
+// nothing while gofi keeps no playlists.
 func TestDelete(t *testing.T) {
 	t.Parallel()
 
 	r, _, lib := ownRig(t)
+	row := AlbumOf(&designtest.OwnPlaylistRows()[designtest.OwnCursor])
 
-	assert.Equal(t, []tea.Msg{EditedMsg{Err: nil}}, settle(t, r.s, r.s.Delete("Late Night")))
-	assert.Equal(t, []string{"Late Night"}, lib.Deleted)
+	assert.Equal(t, []tea.Msg{EditedMsg{Err: nil}}, settle(t, r.s, r.s.Delete(&row)))
+	assert.Equal(t, []int64{designtest.LateNightID}, lib.Deleted)
 
 	lib.Err = errRefused
-	msgs := settle(t, r.s, r.s.Delete("Late Night"))
+	msgs := settle(t, r.s, r.s.Delete(&row))
 	require.Len(t, msgs, 1)
 	msg, ok := msgs[0].(EditedMsg)
 	require.True(t, ok)
 	require.ErrorIs(t, msg.Err, errRefused)
 
-	assert.Nil(t, newRig(t, nil).s.Delete("Late Night"), "gofi keeps no playlists")
+	lib.Err = nil
+	bad := row
+	bad.Ref = "late-night"
+	msgs = settle(t, r.s, r.s.Delete(&bad))
+	require.Len(t, msgs, 1)
+	msg, ok = msgs[0].(EditedMsg)
+	require.True(t, ok)
+	require.ErrorIs(t, msg.Err, library.ErrBadRef)
+
+	assert.Nil(t, newRig(t, nil).s.Delete(&row), "gofi keeps no playlists")
 }
 
 // TestWrapped covers an error wrapped with what failed, and no error left as none.

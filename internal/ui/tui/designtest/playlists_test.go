@@ -105,13 +105,13 @@ func TestPlaylistLibrary(t *testing.T) {
 	require.NoError(t, err)
 	_, err = lib.Move(t.Context(), "Late Night", 1, 2)
 	require.NoError(t, err)
-	_, err = lib.Delete(t.Context(), "Late Night")
+	_, err = lib.Delete(t.Context(), LateNightID, 3)
 	require.NoError(t, err)
 
 	assert.Len(t, lib.Added["Late Night"], 1)
 	assert.Equal(t, []string{"Late Night [2]"}, lib.Removed)
 	assert.Equal(t, []string{"Late Night 1 2"}, lib.Moved)
-	assert.Equal(t, []string{"Late Night"}, lib.Deleted)
+	assert.Equal(t, []int64{LateNightID}, lib.Deleted)
 
 	lib.Err = errors.New("locked")
 
@@ -121,7 +121,7 @@ func TestPlaylistLibrary(t *testing.T) {
 	require.Error(t, err)
 	_, err = lib.Move(t.Context(), "Late Night", 0, 1)
 	require.Error(t, err)
-	_, err = lib.Delete(t.Context(), "Late Night")
+	_, err = lib.Delete(t.Context(), LateNightID, LateNightTracks)
 	require.Error(t, err)
 	_, err = lib.List(t.Context())
 	require.Error(t, err)

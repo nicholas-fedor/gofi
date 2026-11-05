@@ -57,8 +57,8 @@ type PlaylistLibrary struct {
 	Removed []string
 	// Moved records the moves in order, as name from to.
 	Moved []string
-	// Deleted records the names of the playlists deleted, in order.
-	Deleted []string
+	// Deleted records the IDs of the playlists deleted, in order.
+	Deleted []int64
 }
 
 // The fakes serve as a source's playlists and as gofi's own.
@@ -194,19 +194,24 @@ func (l *PlaylistLibrary) Add(_ context.Context, name string, items []playback.I
 //
 // Parameters:
 //   - _: unused.
-//   - name: the playlist's name.
+//   - id: the playlist's ID.
+//   - count: how many entries the question showed it holding.
 //
 // Returns:
-//   - playlists.Playlist: the playlist, by its name.
+//   - playlists.Playlist: the playlist, by its ID and count.
 //   - error: Err.
-func (l *PlaylistLibrary) Delete(_ context.Context, name string) (playlists.Playlist, error) {
+func (l *PlaylistLibrary) Delete(_ context.Context, id int64, count int) (playlists.Playlist, error) {
 	if l.Err != nil {
 		return named(""), l.Err
 	}
 
-	l.Deleted = append(l.Deleted, name)
+	l.Deleted = append(l.Deleted, id)
 
-	return named(name), nil
+	deleted := named("")
+
+	deleted.ID, deleted.Count = id, count
+
+	return deleted, nil
 }
 
 // Entries returns every entry of a playlist.

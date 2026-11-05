@@ -59,7 +59,7 @@ func TestCreateKeepsIDs(t *testing.T) {
 	first, err := lib.Create(ctx, "One")
 	require.NoError(t, err)
 
-	_, err = lib.Delete(ctx, "One")
+	_, err = lib.Delete(ctx, first.ID, first.Count)
 	require.NoError(t, err)
 
 	second, err := lib.Create(ctx, "One")
@@ -105,10 +105,12 @@ func TestRename(t *testing.T) {
 	assert.Equal(t, "Gym", found.Name)
 }
 
-// TestDelete covers deleting a playlist:
+// TestDelete covers deleting a playlist by the ID and count its question showed:
+//   - a playlist whose count changed after the question is kept.
 //   - it reports the playlist as it was.
 //   - its entries go with it.
 //   - the other playlists keep theirs.
+//   - a playlist gone since the question is not found.
 func TestDelete(t *testing.T) {
 	t.Parallel()
 
@@ -122,15 +124,27 @@ func TestDelete(t *testing.T) {
 		require.NoError(t, err)
 	}
 
-	deleted, err := lib.Delete(ctx, "a")
+	asked, err := lib.Find(ctx, "a")
+	require.NoError(t, err)
+
+	_, err = lib.Add(ctx, "A", []playback.Item{song("Three")})
+	require.NoError(t, err)
+
+	_, err = lib.Delete(ctx, asked.ID, asked.Count)
+	require.ErrorIs(t, err, ErrChanged, "a playlist that changed after the question is kept")
+
+	asked, err = lib.Find(ctx, "a")
+	require.NoError(t, err)
+
+	deleted, err := lib.Delete(ctx, asked.ID, asked.Count)
 	require.NoError(t, err)
 	assert.Equal(t, "A", deleted.Name)
-	assert.Equal(t, 2, deleted.Count)
+	assert.Equal(t, 3, deleted.Count)
 
 	var left int
 	require.NoError(t, lib.db.Read().QueryRowContext(ctx, `SELECT count(*) FROM playlist_entries`).Scan(&left))
 	assert.Equal(t, 2, left, "only B's entries are left")
 
-	_, err = lib.Delete(ctx, "A")
+	_, err = lib.Delete(ctx, asked.ID, asked.Count)
 	require.ErrorIs(t, err, ErrNoPlaylist)
 }

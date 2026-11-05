@@ -88,12 +88,13 @@ func (m *Model) openDelete(playlist *media.Album) {
 		return
 	}
 
-	name := playlist.Title
-	line := format.Join(format.Tracks(playlist.Tracks), playlistsview.LengthText(playlist.Duration))
+	row := *playlist
+	title := deleteCopy + " " + row.Title
+	line := format.Join(format.Tracks(row.Tracks), playlistsview.LengthText(row.Duration))
 
-	m.openDialog(confirmdialog.Panel{Dialog: confirmdialog.New(deleteCopy+" "+name, deleteCopy, []confirmdialog.Line{
+	m.openDialog(confirmdialog.Panel{Dialog: confirmdialog.New(title, deleteCopy, []confirmdialog.Line{
 		{Text: line, Tone: theme.TextMuted},
-	}, func() tea.Cmd { return m.view.lists.Delete(name) })})
+	}, func() tea.Cmd { return m.view.lists.Delete(&row) })})
 }
 
 // landEdited takes in a change the Playlists view made to gofi's own playlists: the view lists

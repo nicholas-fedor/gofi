@@ -147,7 +147,8 @@ func deleteCommand(rootFlags *root.Flags) *cobra.Command {
 		Use:   "delete NAME...",
 		Short: "Delete a playlist",
 		Long: "Delete a playlist with its entries, after asking on the terminal. --yes deletes without asking, " +
-			"and without a terminal to ask on, delete needs it.",
+			"and without a terminal to ask on, delete needs it. A playlist whose entries change while delete " +
+			"asks is kept.",
 		Example: `  gofi playlist delete Road Trip
   gofi playlist delete Road Trip --yes`,
 		Args: cobra.MinimumNArgs(1),
