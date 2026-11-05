@@ -50,7 +50,7 @@ func QuietStd(level string, stderr io.Writer) {
 // Those calls come from the audio thread, so printing never blocks and never writes a file.
 // Each line goes over a 1-slot channel with a non-blocking send. A line is dropped while the
 // line before it waits. A goroutine writes each distinct line once at warn level, and only the
-// first 64 of them.
+// first 64 of them. One more warning says when later lines are left out.
 //
 // Parameters:
 //   - ctx: ends the goroutine when it is canceled, as stop does.
@@ -97,7 +97,9 @@ func (w stdWriter) Write(line []byte) (int, error) {
 	return len(line), nil
 }
 
-// writeStd writes each distinct line from lines to logger once, until ctx is canceled.
+// writeStd writes each distinct line from lines to logger once, until ctx is canceled. The first
+// new line past the 64th writes one warning that later lines are left out, so a reader knows the
+// log is incomplete.
 //
 // Parameters:
 //   - ctx: ends the loop.
@@ -105,6 +107,7 @@ func (w stdWriter) Write(line []byte) (int, error) {
 //   - logger: receives them.
 func writeStd(ctx context.Context, lines <-chan string, logger *zerolog.Logger) {
 	seen := make(map[string]struct{}, maxStdLines)
+	capped := false
 
 	for {
 		select {
@@ -114,13 +117,18 @@ func writeStd(ctx context.Context, lines <-chan string, logger *zerolog.Logger) 
 			line = strings.TrimSpace(line)
 
 			_, known := seen[line]
-			if known || len(seen) >= maxStdLines {
-				continue
+
+			switch {
+			case known, capped:
+			case len(seen) >= maxStdLines:
+				capped = true
+
+				logger.Warn().Int("lines", maxStdLines).Msg("libraries printed too much: later lines are left out")
+			default:
+				seen[line] = struct{}{}
+
+				logger.Warn().Str("line", line).Msg("a library printed to the standard log")
 			}
-
-			seen[line] = struct{}{}
-
-			logger.Warn().Str("line", line).Msg("a library printed to the standard log")
 		}
 	}
 }

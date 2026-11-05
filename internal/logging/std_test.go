@@ -120,8 +120,9 @@ func TestStdWriterNeverBlocks(t *testing.T) {
 	assert.Len(t, writer.lines, 1)
 }
 
-// TestWriteStd covers that each distinct line is written once up to the limit, and that the
-// loop ends with its context.
+// TestWriteStd covers that each distinct line is written once up to the limit, that the first
+// line past it writes one warning that later lines are left out, and that the loop ends with its
+// context.
 func TestWriteStd(t *testing.T) {
 	t.Parallel()
 
@@ -129,9 +130,12 @@ func TestWriteStd(t *testing.T) {
 		name  string
 		lines []string
 		want  int
+		// capped is how many warnings say that later lines are left out.
+		capped int
 	}{
-		{name: "repeated", lines: []string{"a\n", "a\n", "b\n", "a\n"}, want: 2},
-		{name: "past the limit", lines: distinct(maxStdLines + 5), want: maxStdLines},
+		{name: "repeated", lines: []string{"a\n", "a\n", "b\n", "a\n"}, want: 2, capped: 0},
+		{name: "at the limit", lines: distinct(maxStdLines), want: maxStdLines, capped: 0},
+		{name: "past the limit", lines: distinct(maxStdLines + 5), want: maxStdLines + 1, capped: 1},
 	}
 
 	for _, tt := range tests {
@@ -157,6 +161,7 @@ func TestWriteStd(t *testing.T) {
 			wg.Wait()
 
 			assert.Equal(t, tt.want, strings.Count(buf.String(), "\n"))
+			assert.Equal(t, tt.capped, strings.Count(buf.String(), "later lines are left out"))
 		})
 	}
 }
