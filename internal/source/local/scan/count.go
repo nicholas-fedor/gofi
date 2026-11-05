@@ -5,6 +5,7 @@ package scan
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io/fs"
 	"os"
@@ -14,9 +15,10 @@ import (
 )
 
 // Count walks music folders and counts the audio files a scan of them would read, by the same
-// rules: hidden files and folders are skipped, and so are files no decoder reads. It reads no
-// file and writes nothing, so it answers quickly enough to count while the user types a
-// folder. A subfolder that cannot be read is left out of the count.
+// rules. Hidden files and folders are skipped, and so are files no decoder reads. A symlink
+// counts only when it leads to a file inside its music folder. Count opens no file and writes
+// nothing, so it answers quickly enough to count while the user types a folder. A subfolder that
+// cannot be read is left out of the count.
 //
 // Parameters:
 //   - ctx: stops the walk.
@@ -74,12 +76,16 @@ func (s *Scanner) countRoot(ctx context.Context, root string) (int, error) {
 			return nil //nolint:nilerr // An unreadable subfolder is left out, as a scan leaves it.
 		}
 
-		stop, result := skip(rel, entry, s.playable)
-		if !stop {
+		read, readErr := audioFile(dir, rel, entry, s.playable)
+		if read {
 			files++
 		}
 
-		return result
+		if errors.Is(readErr, fs.SkipDir) {
+			return readErr
+		}
+
+		return nil
 	})
 	if err != nil {
 		return 0, fmt.Errorf("count %s: %w", root, err)
@@ -122,14 +128,13 @@ func (s *Scanner) Files(ctx context.Context, root string) ([]string, error) {
 			return nil
 		}
 
-		stop, result := skip(rel, entry, s.playable)
-		if stop {
-			return result
+		read, readErr := audioFile(dir, rel, entry, s.playable)
+		if read {
+			files = append(files, filepath.Join(root, filepath.FromSlash(rel)))
 		}
 
-		info, statErr := stat(dir, rel, entry)
-		if statErr == nil && info.Mode().IsRegular() {
-			files = append(files, filepath.Join(root, filepath.FromSlash(rel)))
+		if errors.Is(readErr, fs.SkipDir) {
+			return readErr
 		}
 
 		return nil

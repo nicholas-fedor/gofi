@@ -32,6 +32,31 @@ func TestCount(t *testing.T) {
 	assert.Empty(t, indexedTracks(t, db), "counting indexes nothing")
 }
 
+// TestCountSymlinks covers counting symlinks as a scan reads them: one to a file inside the
+// folder counts, while one to a file outside the folder and one to a folder do not. The count
+// matches the files [Scanner.Files] lists, so a scan's progress reaches its end.
+func TestCountSymlinks(t *testing.T) {
+	t.Parallel()
+
+	db, root := newLibrary(t)
+	loose := filepath.Join(root, "Loose")
+	outside := filepath.Join(t.TempDir(), "outside.flac")
+
+	require.NoError(t, os.WriteFile(outside, []byte("audio"), 0o600))
+	require.NoError(t, os.Symlink("broken.flac", filepath.Join(loose, "linked.flac")))
+	require.NoError(t, os.Symlink(outside, filepath.Join(loose, "out.flac")))
+	require.NoError(t, os.Symlink(root, filepath.Join(loose, "folder.flac")))
+
+	found, err := NewScanner(db).Count(t.Context(), []string{root})
+	require.NoError(t, err)
+
+	files, err := NewScanner(db).Files(t.Context(), root)
+	require.NoError(t, err)
+
+	assert.Equal(t, 6, found.Files)
+	assert.Len(t, files, found.Files)
+}
+
 // TestCountCanceled covers a count whose context is already canceled, which returns
 // [context.Canceled].
 func TestCountCanceled(t *testing.T) {

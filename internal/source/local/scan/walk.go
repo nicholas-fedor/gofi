@@ -62,8 +62,8 @@ func newWalker(
 	}
 }
 
-// queue sends a regular file to the workers to be read whole when it changed since the last
-// scan. It sends an unchanged file whose header or loudness tags were never read, to read only
+// queue sends a file the scan reads to the workers to be read whole when it changed since the
+// last scan. It sends an unchanged file whose header or loudness tags were never read, to read only
 // those. A file that cannot be found is an error of the walk, which goes on.
 //
 // Parameters:
@@ -79,10 +79,6 @@ func (w *walker) queue(ctx context.Context, dir *os.Root, rel string, entry fs.D
 	if err != nil {
 		w.errors = append(w.errors, err)
 
-		return nil
-	}
-
-	if !info.Mode().IsRegular() {
 		return nil
 	}
 
@@ -126,12 +122,20 @@ func (w *walker) visit(ctx context.Context, dir *os.Root, rel string, entry fs.D
 		return fmt.Errorf("walk: %w", err)
 	}
 
-	stop, result := skip(rel, entry, w.playable)
-	if stop {
-		return result
-	}
+	read, err := audioFile(dir, rel, entry, w.playable)
 
-	return w.queue(ctx, dir, rel, entry)
+	switch {
+	case errors.Is(err, fs.SkipDir):
+		return err
+	case err != nil:
+		w.errors = append(w.errors, err)
+
+		return nil
+	case !read:
+		return nil
+	default:
+		return w.queue(ctx, dir, rel, entry)
+	}
 }
 
 // walkFailed handles an entry the walk could not read.
@@ -187,21 +191,37 @@ func stat(dir *os.Root, rel string, entry fs.DirEntry) (fs.FileInfo, error) {
 	return info, nil
 }
 
-// skip reports whether the walk passes over entry instead of reading it. Hidden entries,
-// folders, and files without a known audio codec are skipped.
+// audioFile reports whether a scan reads entry. Hidden entries, folders and files without a
+// known audio codec are passed over. A regular file is read, and so is a symlink that resolves
+// to one inside dir. Only a symlink is looked up, so a regular file costs no system call.
+//
+// Parameters:
+//   - dir: the folder being walked.
+//   - rel: the entry's path inside the folder.
+//   - entry: the entry.
+//   - playable: reports whether a file name is one the scanner reads.
 //
 // Returns:
-//   - bool: true when entry is not read.
-//   - error: [fs.SkipDir] for a hidden folder, otherwise nil.
-func skip(rel string, entry fs.DirEntry, playable func(name string) bool) (bool, error) {
+//   - bool: true when a scan reads entry.
+//   - error: [fs.SkipDir] for a hidden folder, which the walk hands back to [fs.WalkDir], or the
+//     failure to follow a symlink, which the walk goes on past.
+func audioFile(dir *os.Root, rel string, entry fs.DirEntry, playable func(name string) bool) (bool, error) {
 	hidden := rel != "." && strings.HasPrefix(entry.Name(), ".")
 
 	switch {
 	case entry.IsDir() && hidden:
-		return true, fs.SkipDir
+		return false, fs.SkipDir
 	case entry.IsDir(), hidden, !playable(entry.Name()):
+		return false, nil
+	case entry.Type().IsRegular():
 		return true, nil
 	default:
-		return false, nil
+		// os.Root refuses a symlink that leads out of the folder.
+		info, err := dir.Stat(rel)
+		if err != nil {
+			return false, fmt.Errorf("stat %s: %w", rel, err)
+		}
+
+		return info.Mode().IsRegular(), nil
 	}
 }

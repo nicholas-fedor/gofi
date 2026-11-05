@@ -119,7 +119,7 @@ func TestWalkerQueue(t *testing.T) {
 
 		walk := newWalker(root, map[string]indexed{}, make(chan job), func(string) bool { return true }, func() {})
 
-		require.NoError(t, walk.queue(t.Context(), dir, "folder.flac", entries["folder.flac"]))
+		require.NoError(t, walk.visit(t.Context(), dir, "folder.flac", entries["folder.flac"], nil))
 		assert.Empty(t, walk.seen)
 	})
 
@@ -129,13 +129,13 @@ func TestWalkerQueue(t *testing.T) {
 		jobs := make(chan job, 1)
 		walk := newWalker(root, map[string]indexed{}, jobs, func(string) bool { return true }, func() {})
 
-		require.NoError(t, walk.queue(t.Context(), dir, "inside.flac", entries["inside.flac"]))
+		require.NoError(t, walk.visit(t.Context(), dir, "inside.flac", entries["inside.flac"], nil))
 		close(jobs)
 
 		queued := <-jobs
 		assert.Equal(t, "inside.flac", queued.rel, "a link inside the folder is followed")
 
-		require.NoError(t, walk.queue(t.Context(), dir, "outside.flac", entries["outside.flac"]))
+		require.NoError(t, walk.visit(t.Context(), dir, "outside.flac", entries["outside.flac"], nil))
 		assert.Len(t, walk.errors, 1, "a link out of the folder is an error")
 	})
 
