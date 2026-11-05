@@ -301,10 +301,10 @@ func (c *Client) roundTrip(
 //   - in: the message, a response.
 //
 // Returns:
-//   - *response: the response.
+//   - *response: the response, which is req's own or the server's failure to parse it.
 //   - error: a mismatch for a response to another request.
 func replyTo(req *request, in *incoming) (*response, error) {
-	if in.ID != req.ID && in.Error == nil {
+	if in.ID != req.ID && (in.ID != unparsedID || in.Error == nil) {
 		return nil, fmt.Errorf("read %s: %w", req.Method, errMismatch)
 	}
 

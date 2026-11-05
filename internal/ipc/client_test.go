@@ -118,3 +118,47 @@ func TestCallCanceled(t *testing.T) {
 	_, err = Call(ctx, client, pingMethod, None{})
 	require.ErrorIs(t, err, context.Canceled)
 }
+
+// TestReplyTo covers which responses answer a request. A response with the request's ID does,
+// with a result or an error. So does the server's answer to a message it could not parse, which
+// carries ID 0. A response with another ID does not, whether it carries a result or an error.
+func TestReplyTo(t *testing.T) {
+	t.Parallel()
+
+	failed := &Error{Message: "boom", Code: CodeFailed}
+	unparsed := &Error{Message: "invalid message", Code: CodeParse}
+
+	// tests lists each response with whether it answers request 7.
+	tests := []struct {
+		// in is the response.
+		in incoming
+		// name names the case.
+		name string
+		// answers reports whether it answers the request.
+		answers bool
+	}{
+		{name: "result", in: incoming{Error: nil, Method: "", Result: []byte(`1`), Params: nil, ID: 7}, answers: true},
+		{name: "error", in: incoming{Error: failed, Method: "", Result: nil, Params: nil, ID: 7}, answers: true},
+		{name: "parse error", in: incoming{Error: unparsed, Method: "", Result: nil, Params: nil, ID: 0}, answers: true},
+		{name: "other result", in: incoming{Error: nil, Method: "", Result: []byte(`1`), Params: nil, ID: 6}},
+		{name: "other error", in: incoming{Error: failed, Method: "", Result: nil, Params: nil, ID: 6}},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			req := request{JSONRPC: jsonrpcVersion, Method: "ping", Params: nil, ID: 7}
+
+			resp, err := replyTo(&req, &tt.in)
+			if !tt.answers {
+				require.ErrorIs(t, err, errMismatch)
+
+				return
+			}
+
+			require.NoError(t, err)
+			assert.Equal(t, tt.in.Error, resp.Error)
+		})
+	}
+}

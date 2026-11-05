@@ -86,6 +86,9 @@ const (
 	// maxMessage is the longest message either side accepts, in bytes: room for the paths of
 	// every file of a large library, which play and queue.add carry.
 	maxMessage = 32 << 20
+	// unparsedID is the ID of the server's answer to a message it could not parse, whose own ID
+	// it cannot read. No request takes it, since a client numbers its requests from 1.
+	unparsedID = 0
 )
 
 // Error codes.
@@ -137,7 +140,7 @@ func decode(line []byte) (request, *response) {
 
 	err := json.Unmarshal(line, &req)
 	if err != nil {
-		return request{}, failure(0, &Error{Message: "invalid message", Code: CodeParse})
+		return request{}, failure(unparsedID, &Error{Message: "invalid message", Code: CodeParse})
 	}
 
 	return req, nil
