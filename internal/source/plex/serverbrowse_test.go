@@ -53,7 +53,7 @@ func TestServerBrowseFailures(t *testing.T) {
 		{
 			name: "files of the matching tracks", refused: "/library/metadata/330,331", want: "/library/metadata",
 			call: func(ctx context.Context, server *server) error {
-				_, err := server.Search(ctx, "3-0", 5)
+				_, err := server.Search(ctx, "3-0", media.KindAll, 5)
 
 				return err
 			},
@@ -69,7 +69,7 @@ func TestServerBrowseFailures(t *testing.T) {
 		{
 			name: "search", refused: "/hubs/search", want: "/hubs/search",
 			call: func(ctx context.Context, server *server) error {
-				_, err := server.Search(ctx, "3-0", 5)
+				_, err := server.Search(ctx, "3-0", media.KindAll, 5)
 
 				return err
 			},
@@ -250,7 +250,7 @@ func TestServerSearch(t *testing.T) {
 
 			server, count := countedServer(t, [2]int{3, 2})
 
-			results, err := server.Search(t.Context(), tt.query, tt.limit)
+			results, err := server.Search(t.Context(), tt.query, media.KindAll, tt.limit)
 			require.NoError(t, err)
 			assert.Equal(t, tt.want, results)
 			assert.Equal(t, tt.searches, count.calls("/hubs/search"))

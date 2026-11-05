@@ -8,6 +8,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/source/search"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
@@ -30,12 +31,15 @@ var (
 //   - ctx: bounds the request.
 //   - target: the source to ask.
 //   - query: the search text.
+//   - kind: the kind of match asked for, or [media.KindAll] for every kind.
 //   - limit: the most matches of each kind.
 //
 // Returns:
 //   - search.Answer: the source's answer.
-func (searchAsker) Ask(ctx context.Context, target search.Participant, query string, limit int) search.Answer {
-	return search.Ask(ctx, target.Searcher, query, limit, search.DefaultTimeout)
+func (searchAsker) Ask(
+	ctx context.Context, target search.Participant, query string, kind media.Kind, limit int,
+) search.Answer {
+	return search.Ask(ctx, target.Searcher, query, kind, limit, search.DefaultTimeout)
 }
 
 // newSearchView returns the Search view of a model. The view asks the model's sources and reports

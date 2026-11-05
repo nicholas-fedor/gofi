@@ -87,7 +87,7 @@ func serverCalls(ctx context.Context, server source.Server) map[string]func() er
 			return err
 		},
 		"search": func() error {
-			_, err := server.Search(ctx, "3-0", 5)
+			_, err := server.Search(ctx, "3-0", media.KindAll, 5)
 
 			return err
 		},

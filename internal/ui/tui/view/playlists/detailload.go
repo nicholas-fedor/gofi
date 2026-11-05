@@ -57,10 +57,10 @@ func (s *State) reloadDetail() tea.Cmd {
 
 	ctx, gen := s.generation()
 
-	if mine, ok := src.Lists.(Builtins); ok && library.BuiltIn(open.album.Ref) {
+	if lists := s.builtins(&src); lists != nil && library.BuiltIn(open.album.Ref) {
 		open.start(gen)
 
-		return loadBuiltin(ctx, gen, mine, &open.album)
+		return loadBuiltin(ctx, gen, lists, &open.album)
 	}
 
 	if own := s.own(&src); own != nil {
@@ -90,8 +90,8 @@ func (s *State) refreshDetail() tea.Cmd {
 
 	open.list.Gen = gen
 
-	if mine, isOwn := src.Lists.(Builtins); isOwn && library.BuiltIn(open.album.Ref) {
-		return loadBuiltin(ctx, gen, mine, &open.album)
+	if lists := s.builtins(&src); lists != nil && library.BuiltIn(open.album.Ref) {
+		return loadBuiltin(ctx, gen, lists, &open.album)
 	}
 
 	if own := s.own(&src); own != nil {

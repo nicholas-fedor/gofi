@@ -22,7 +22,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	"github.com/nicholas-fedor/gofi/internal/source/kinds/youtube/browsers"
-	"github.com/nicholas-fedor/gofi/internal/source/search"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/google"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp"
 )
@@ -66,7 +65,6 @@ var (
 	_ source.PlaylistBrowser = (*Source)(nil)
 	_ source.ArtFetcher      = (*Source)(nil)
 	_ source.Warmer          = (*Source)(nil)
-	_ search.KindSearcher    = (*Source)(nil)
 )
 
 // New returns a source that reads YouTube as an anonymous viewer, through runner and client.

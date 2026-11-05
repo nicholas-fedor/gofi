@@ -83,6 +83,9 @@ type Deps struct {
 	Ctrl Controls
 	// Library is gofi's own playlists, whose keys edit them, or nil while gofi keeps none.
 	Library Library
+	// Builtins lists the rows of gofi's built-in lists, Favorites and Recently played, which
+	// gofi's own playlists list first. It is nil while gofi keeps no playlists.
+	Builtins Builtins
 	// Sources returns the sources the view lists, in its source menu's order.
 	Sources func() []Source
 	// Call turns a controller call into a command that runs outside the update loop and reports

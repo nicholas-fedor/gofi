@@ -308,7 +308,7 @@ func TestCatalogClosedStore(t *testing.T) {
 		{
 			name: "search",
 			call: func(ctx context.Context) error {
-				_, err := catalog.Search(ctx, "mass", 10)
+				_, err := catalog.Search(ctx, "mass", media.KindAll, 10)
 
 				return err
 			},
@@ -316,7 +316,7 @@ func TestCatalogClosedStore(t *testing.T) {
 		{
 			name: "search CJK",
 			call: func(ctx context.Context) error {
-				_, err := catalog.Search(ctx, "夜に", 10)
+				_, err := catalog.Search(ctx, "夜に", media.KindAll, 10)
 
 				return err
 			},

@@ -9,7 +9,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/source/search"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/nowplaying"
@@ -83,7 +82,7 @@ func findBoardState(t *testing.T, rows int) *searchview.State {
 	}
 
 	return boardSearch(t, &searchBoard{
-		members: members, query: "blue", findScope: source.LocalKey, findKind: search.KindAlbums, rows: rows,
+		members: members, query: "blue", findScope: source.LocalKey, findKind: media.KindAlbums, rows: rows,
 		asker: designtest.SearchAsker{Took: map[string]time.Duration{source.LocalKey: 18 * time.Millisecond}},
 	})
 }

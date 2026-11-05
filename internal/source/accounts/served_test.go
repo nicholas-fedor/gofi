@@ -104,7 +104,7 @@ func TestServe(t *testing.T) {
 		require.ErrorIs(t, err, refused)
 		assert.Empty(t, all.Items)
 
-		results, err := src.Searcher.Search(t.Context(), "mezzanine", 5)
+		results, err := src.Searcher.Search(t.Context(), "mezzanine", media.KindAll, 5)
 		require.ErrorIs(t, err, refused)
 		assert.Equal(t, media.Results{}, results)
 	})

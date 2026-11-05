@@ -59,7 +59,7 @@ type searchBoard struct {
 	// rows is how many lines fit inside the panel.
 	rows int
 	// findKind is the kind of match the find asks for.
-	findKind search.Kind
+	findKind media.Kind
 }
 
 // Keys of the servers the search model lists, as the search boards name them.

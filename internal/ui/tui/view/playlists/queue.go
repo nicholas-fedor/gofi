@@ -61,6 +61,23 @@ func (s *State) own(src *Source) Library {
 	return s.deps.Library
 }
 
+// builtins returns gofi's built-in lists when src is gofi's own playlists, which list them.
+//
+// Parameters:
+//   - src: the source.
+//
+// Returns:
+//   - Builtins: the built-in lists, or nil for another source or while gofi keeps none.
+//
+//nolint:ireturn // Another source must reach the caller as a nil interface.
+func (s *State) builtins(src *Source) Builtins {
+	if src.Key != source.PlaylistsKey {
+		return nil
+	}
+
+	return s.deps.Builtins
+}
+
 // withPlaylist loads the tracks of the playlist under the cursor and hands them to act, outside
 // the update loop.
 //

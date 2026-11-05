@@ -101,7 +101,7 @@ func TestNoSecretsLeak(t *testing.T) {
 		handed = append(handed, fmt.Sprint(tracks))
 	}
 
-	results, err := src.Search(ctx, "a", 20)
+	results, err := src.Search(ctx, "a", media.KindAll, 20)
 	require.NoError(t, err)
 
 	handed = append(handed, fmt.Sprint(results))

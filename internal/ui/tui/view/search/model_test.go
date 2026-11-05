@@ -208,7 +208,7 @@ func TestShowAndHide(t *testing.T) {
 	s := newState(t, designtest.IdleSearchMembers(t))
 	assert.False(t, s.Showing())
 
-	s.Find("subsonic:1", search.KindAlbums)
+	s.Find("subsonic:1", media.KindAlbums)
 	s.Open(10)
 	assert.True(t, s.Showing())
 	assert.True(t, s.Typing())
@@ -232,7 +232,7 @@ func TestShowAndHide(t *testing.T) {
 	s.Close()
 	assert.False(t, s.Holds(), "closing ends the search")
 	assert.Empty(t, s.scope, "closing ends the find")
-	assert.Equal(t, search.KindAll, s.kind)
+	assert.Equal(t, media.KindAll, s.kind)
 }
 
 // TestGone covers the check of the tracks that do not play in full: none without a check, and

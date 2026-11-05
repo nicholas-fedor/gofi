@@ -18,7 +18,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
-	"github.com/nicholas-fedor/gofi/internal/source/search"
 )
 
 // TestServerAlbumTracks covers an album's songs becoming tracks keyed by song ID. They carry the
@@ -107,7 +106,7 @@ func TestServerSearch(t *testing.T) {
 
 			server, count := connected(t, fakeCatalog{albums: 3, total: true})
 
-			results, err := server.Search(t.Context(), tt.query, tt.limit)
+			results, err := server.Search(t.Context(), tt.query, media.KindAll, tt.limit)
 			require.NoError(t, err)
 			assert.Equal(t, tt.want, results)
 			assert.Equal(t, tt.calls, count.calls("/rest/search3"))
@@ -133,14 +132,14 @@ func TestServerSearchKind(t *testing.T) {
 	// songCount. It also lists how many artists, albums and tracks the search finds.
 	tests := []struct {
 		name   string
-		kind   search.Kind
+		kind   media.Kind
 		counts []string
 		found  []int
 	}{
-		{name: "artists", kind: search.KindArtists, counts: []string{"2", "0", "0"}, found: []int{1, 0, 0}},
-		{name: "albums", kind: search.KindAlbums, counts: []string{"0", "2", "0"}, found: []int{0, 1, 0}},
-		{name: "tracks", kind: search.KindTracks, counts: []string{"0", "0", "2"}, found: []int{0, 0, 2}},
-		{name: "every kind", kind: search.KindAll, counts: []string{"2", "2", "2"}, found: []int{1, 1, 2}},
+		{name: "artists", kind: media.KindArtists, counts: []string{"2", "0", "0"}, found: []int{1, 0, 0}},
+		{name: "albums", kind: media.KindAlbums, counts: []string{"0", "2", "0"}, found: []int{0, 1, 0}},
+		{name: "tracks", kind: media.KindTracks, counts: []string{"0", "0", "2"}, found: []int{0, 0, 2}},
+		{name: "every kind", kind: media.KindAll, counts: []string{"2", "2", "2"}, found: []int{1, 1, 2}},
 	}
 
 	for _, tt := range tests {
@@ -149,7 +148,7 @@ func TestServerSearchKind(t *testing.T) {
 
 			server, count := connected(t, fakeCatalog{albums: 3, total: true})
 
-			results, err := server.SearchKind(t.Context(), "1", tt.kind, 2)
+			results, err := server.Search(t.Context(), "1", tt.kind, 2)
 			require.NoError(t, err)
 			found := []int{len(results.Artists), len(results.Albums), len(results.Tracks)}
 			assert.Equal(t, tt.found, found)
@@ -178,7 +177,7 @@ func TestServerSearchFailure(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "subsonic:3", server.key, "a server that has not said what it runs is keyed by its kind")
 
-	_, err = server.Search(t.Context(), "album", 5)
+	_, err = server.Search(t.Context(), "album", media.KindAll, 5)
 	require.ErrorIs(t, err, ErrBadCredentials)
 
 	_, err = server.Albums(t.Context(), media.AlbumQuery{Artist: "", Offset: 0, Limit: 5})

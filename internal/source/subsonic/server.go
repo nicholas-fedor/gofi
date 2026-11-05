@@ -15,7 +15,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
-	"github.com/nicholas-fedor/gofi/internal/source/search"
 )
 
 // server is a Subsonic-compatible server, such as Navidrome.
@@ -41,7 +40,6 @@ const subsonicPage = 500
 
 var (
 	_ source.Server          = (*server)(nil)
-	_ search.KindSearcher    = (*server)(nil)
 	_ source.ArtistBrowser   = (*server)(nil)
 	_ source.TrackBrowser    = (*server)(nil)
 	_ source.PlaylistBrowser = (*server)(nil)
@@ -119,47 +117,32 @@ func (s *server) Describe(ctx context.Context) (string, error) {
 }
 
 // Search finds the artists, albums and songs that match query, through one search3 call that
-// asks for up to limit of each.
+// asks for up to limit of each. A search of one kind asks for up to limit of that kind and none
+// of the others. search3 finds no playlists, so a search of playlists sends no call.
 //
 // Parameters:
 //   - ctx: bounds the call, within the API timeout.
 //   - query: the words to match. A blank query sends no request.
+//   - kind: the kind of match asked for, or [media.KindAll] for every kind.
 //   - limit: the most artists, albums and songs to return, at most 500 of each.
 //
 // Returns:
 //   - media.Results: the matches, in the server's order.
 //   - error: the call failure.
-func (s *server) Search(ctx context.Context, query string, limit int) (media.Results, error) {
-	return s.searchCounts(ctx, query, limit, limit, limit)
-}
-
-// SearchKind finds the matches of one kind for query, through one search3 call that asks for up
-// to limit of that kind and none of the others.
-//
-// Parameters:
-//   - ctx: bounds the call, within the API timeout.
-//   - query: the words to match. A blank query sends no request.
-//   - kind: the kind of match to return, which Search returns with the others for
-//     [search.KindAll].
-//   - limit: the most matches to return, at most 500.
-//
-// Returns:
-//   - media.Results: the matches of kind, in the server's order.
-//   - error: the call failure.
-func (s *server) SearchKind(
-	ctx context.Context, query string, kind search.Kind, limit int,
-) (media.Results, error) {
+func (s *server) Search(ctx context.Context, query string, kind media.Kind, limit int) (media.Results, error) {
 	switch kind {
-	case search.KindArtists:
+	case media.KindArtists:
 		return s.searchCounts(ctx, query, limit, 0, 0)
-	case search.KindAlbums:
+	case media.KindAlbums:
 		return s.searchCounts(ctx, query, 0, limit, 0)
-	case search.KindTracks:
+	case media.KindTracks:
 		return s.searchCounts(ctx, query, 0, 0, limit)
-	case search.KindAll:
-		return s.Search(ctx, query, limit)
+	case media.KindPlaylists:
+		return media.Results{}, nil
+	case media.KindAll:
+		return s.searchCounts(ctx, query, limit, limit, limit)
 	default:
-		return s.Search(ctx, query, limit)
+		return s.searchCounts(ctx, query, limit, limit, limit)
 	}
 }
 

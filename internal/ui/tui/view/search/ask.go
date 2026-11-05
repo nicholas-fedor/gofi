@@ -117,8 +117,7 @@ func (s *State) tick(msg tickMsg) []tea.Cmd {
 
 	cmds := make([]tea.Cmd, 0, len(targets))
 	for _, target := range targets {
-		target.Searcher = search.Narrow(target.Searcher, s.kind)
-		cmds = append(cmds, askSource(ctx, s.deps.Asker, target, s.query, limit, s.gen))
+		cmds = append(cmds, askSource(ctx, s.deps.Asker, target, s.query, s.kind, limit, s.gen))
 	}
 
 	return cmds
@@ -132,16 +131,18 @@ func (s *State) tick(msg tickMsg) []tea.Cmd {
 //   - asker: asks the source.
 //   - target: the source to ask.
 //   - query: the search text.
+//   - kind: the kind of match asked for, or [media.KindAll] for every kind.
 //   - limit: the most matches of each kind.
 //   - gen: the generation the answer belongs to.
 //
 // Returns:
 //   - tea.Cmd: the command, which delivers an answerMsg.
 func askSource(
-	ctx context.Context, asker Asker, target search.Participant, query string, limit int, gen uint64,
+	ctx context.Context, asker Asker, target search.Participant, query string, kind media.Kind, limit int,
+	gen uint64,
 ) tea.Cmd {
 	return func() tea.Msg {
-		return answerMsg{key: target.Key, answer: asker.Ask(ctx, target, query, limit), gen: gen}
+		return answerMsg{key: target.Key, answer: asker.Ask(ctx, target, query, kind, limit), gen: gen}
 	}
 }
 

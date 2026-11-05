@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/media"
 )
@@ -131,7 +132,7 @@ func TestAsk(t *testing.T) {
 			synctest.Test(t, func(t *testing.T) {
 				src := &fakeSource{reply: tt.reply}
 
-				got := Ask(t.Context(), src, tt.query, tt.limit, tt.timeout)
+				got := Ask(t.Context(), src, tt.query, media.KindAll, tt.limit, tt.timeout)
 
 				check(t, &tt.want, src, got)
 
@@ -249,8 +250,39 @@ func TestAskCallerEnds(t *testing.T) {
 
 				src := &fakeSource{reply: tt.reply}
 
-				check(t, &tt.want, src, Ask(ctx, src, "miles", 10, tt.timeout))
+				check(t, &tt.want, src, Ask(ctx, src, "miles", media.KindAll, 10, tt.timeout))
 			})
+		})
+	}
+}
+
+// TestAskKind covers a search of one kind. The source is asked for that kind, and the answer
+// keeps that kind's matches alone, whatever else the source found. A search of every kind keeps
+// every match.
+func TestAskKind(t *testing.T) {
+	t.Parallel()
+
+	every := media.Results{
+		Artists: []media.Artist{{Source: "local", Ref: "a", Name: "Massive Attack", Albums: 2}},
+		Albums:  []media.Album{{Source: "local", Ref: "b", Title: "Blue Lines", Artist: "Massive Attack"}},
+		Tracks:  []media.Track{{Source: "local", Ref: "c", Title: "Safe from Harm", Album: "Blue Lines"}},
+		Playlists: []media.Playlist{
+			{Source: "youtube:4", Ref: "PLd", Title: "Trip Hop Classics", Owner: "Trip Hop Nation", Count: 120},
+		},
+	}
+
+	for _, kind := range []media.Kind{
+		media.KindAll, media.KindArtists, media.KindAlbums, media.KindTracks, media.KindPlaylists,
+	} {
+		t.Run(kind.String(), func(t *testing.T) {
+			t.Parallel()
+
+			src := &fakeSource{reply: func(context.Context) (media.Results, error) { return every, nil }}
+
+			answer := Ask(t.Context(), src, "blue", kind, 10, 0)
+			require.NoError(t, answer.Err)
+			assert.Equal(t, kind, src.kind, "the source is asked for the kind")
+			assert.Equal(t, kind.Keep(every), answer.Results)
 		})
 	}
 }

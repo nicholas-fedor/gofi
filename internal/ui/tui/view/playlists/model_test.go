@@ -124,7 +124,7 @@ func (f favoriteRefs) Track(track *media.Track) bool {
 
 // newRig returns the Playlists view over the sources listed, fitted to the full layout's main
 // panel and listing nothing yet. gofi's own playlists are in lib, or there are none when lib is
-// nil.
+// nil. The built-in lists are those of the listed source of gofi's own playlists, if any.
 func newRig(t *testing.T, lib *designtest.PlaylistLibrary, listed ...Source) *rig {
 	t.Helper()
 
@@ -143,6 +143,12 @@ func newRig(t *testing.T, lib *designtest.PlaylistLibrary, listed ...Source) *ri
 
 	if lib != nil {
 		deps.Library = lib
+	}
+
+	for i := range listed {
+		if lister, ok := listed[i].Lists.(*designtest.PlaylistLister); ok && listed[i].Key == source.PlaylistsKey {
+			deps.Builtins = lister
+		}
 	}
 
 	r.s = New(deps)

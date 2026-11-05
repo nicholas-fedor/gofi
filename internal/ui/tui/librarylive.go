@@ -49,10 +49,8 @@ func (m *Model) countLocal() tea.Cmd {
 		return nil
 	}
 
-	browser := src.Browser
-
 	return m.run(func(ctx context.Context) tea.Msg {
-		totals, err := source.CountListings(ctx, browser)
+		totals, err := source.CountListings(ctx, &src)
 		if err != nil {
 			return localCountMsg{err: fmt.Errorf("count local files: %w", err), counts: nil}
 		}

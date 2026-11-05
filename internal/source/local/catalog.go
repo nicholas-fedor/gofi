@@ -14,7 +14,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/source/search"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
@@ -66,7 +65,6 @@ var (
 	_ source.Browser       = (*Catalog)(nil)
 	_ source.ArtistBrowser = (*Catalog)(nil)
 	_ source.TrackBrowser  = (*Catalog)(nil)
-	_ search.KindSearcher  = (*Catalog)(nil)
 )
 
 // NewCatalog returns the catalog of the local files in db.

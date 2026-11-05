@@ -76,7 +76,7 @@ func (u Unreachable) Playlists(context.Context, media.ListQuery) (media.Page[med
 // Returns:
 //   - media.Results: no matches.
 //   - error: the reason.
-func (u Unreachable) Search(context.Context, string, int) (media.Results, error) {
+func (u Unreachable) Search(context.Context, string, media.Kind, int) (media.Results, error) {
 	return media.Results{Artists: nil, Albums: nil, Tracks: nil, Playlists: nil}, u.Err
 }
 

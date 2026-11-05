@@ -25,6 +25,8 @@ type fakeSource struct {
 	query string
 	// budget is how long the last search had before its deadline.
 	budget time.Duration
+	// kind is the kind of the last search.
+	kind media.Kind
 	// limit is the limit of the last search.
 	limit int
 	// asked counts the searches.
@@ -64,14 +66,15 @@ var _ source.Searcher = (*fakeSource)(nil)
 // Parameters:
 //   - ctx: the search's context, whose deadline is recorded as the budget.
 //   - query: the search text, recorded.
+//   - kind: the kind of match asked for, recorded.
 //   - limit: the most matches of each kind, recorded.
 //
 // Returns:
 //   - media.Results: the scripted matches.
 //   - error: the scripted failure.
-func (f *fakeSource) Search(ctx context.Context, query string, limit int) (media.Results, error) {
+func (f *fakeSource) Search(ctx context.Context, query string, kind media.Kind, limit int) (media.Results, error) {
 	f.asked++
-	f.query, f.limit = query, limit
+	f.query, f.kind, f.limit = query, kind, limit
 
 	if deadline, ok := ctx.Deadline(); ok {
 		f.budget = time.Until(deadline)

@@ -115,9 +115,9 @@ const (
 //   - *Model: the model, painted with the chosen theme, with the first source active and none
 //     of its albums loaded, and an empty search of the sources.
 func newModel(ctx context.Context, ctrl Controls, opts *modelOptions) *Model {
-	lineup := newLineup(ctx, opts.Listed)
+	lineup, lists := newLineup(ctx, opts.Listed), ownLists(opts)
 
-	lineup.own = ownSource(opts)
+	lineup.own = ownSource(lists)
 
 	model := &Model{
 		ctx:      ctx,
@@ -158,7 +158,7 @@ func newModel(ctx context.Context, ctrl Controls, opts *modelOptions) *Model {
 	model.view.artists = newArtistsView(model)
 	model.view.tracks = newTracksView(model)
 	model.view.albums = newAlbumsView(model)
-	model.view.lists = newPlaylistsView(model)
+	model.view.lists = newPlaylistsView(model, lists)
 	model.view.addTo = playlistsview.NewAddTo(ownLibrary(opts), model.run)
 	model.view.sort.liked = opts.Favorites != nil
 	model.view.artwork = artwork.New(ctx, opts.Covers, opts.CoverArt, &model.log)

@@ -40,18 +40,22 @@ var ErrTimedOut = errors.New("search timed out")
 //
 // An answer that comes after the timeout counts as timed out, and its matches are dropped. A
 // blank query or a limit below 1 asks nothing and gives an empty answer. A ctx that is already
-// done asks nothing either and gives the context's error.
+// done asks nothing either and gives the context's error. The answer holds the matches of kind
+// alone, whatever else the source found.
 //
 // Parameters:
 //   - ctx: the caller's context. When it ends before src answers, the answer reports its error.
 //   - src: the source to ask.
 //   - query: the words to match.
+//   - kind: the kind of match asked for, or [media.KindAll] for every kind.
 //   - limit: the most matches of each kind.
 //   - timeout: bounds the source's answer, or 0 or less for [DefaultTimeout].
 //
 // Returns:
 //   - Answer: the matches or the failure, and how long the source took.
-func Ask(ctx context.Context, src source.Searcher, query string, limit int, timeout time.Duration) Answer {
+func Ask(
+	ctx context.Context, src source.Searcher, query string, kind media.Kind, limit int, timeout time.Duration,
+) Answer {
 	if strings.TrimSpace(query) == "" || limit <= 0 {
 		return Answer{Err: nil, Results: media.Results{}, Took: 0}
 	}
@@ -72,7 +76,7 @@ func Ask(ctx context.Context, src source.Searcher, query string, limit int, time
 	defer cancel()
 
 	start := time.Now()
-	results, err := src.Search(callCtx, query, limit)
+	results, err := src.Search(callCtx, query, kind, limit)
 	took := time.Since(start)
 
 	err = answerError(callCtx, timedOut, err)
@@ -80,7 +84,7 @@ func Ask(ctx context.Context, src source.Searcher, query string, limit int, time
 		return Answer{Err: err, Results: media.Results{}, Took: took}
 	}
 
-	return Answer{Err: nil, Results: results, Took: took}
+	return Answer{Err: nil, Results: kind.Keep(results), Took: took}
 }
 
 // answerError returns the error of an answer once its source has returned. The source's

@@ -10,6 +10,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/source/search"
 )
 
@@ -129,7 +130,7 @@ func (s *State) scopeName() string {
 // Returns:
 //   - string: the kind, such as albums, or "" for a search of every kind.
 func (s *State) kindName() string {
-	if s.kind == search.KindAll {
+	if s.kind == media.KindAll {
 		return ""
 	}
 

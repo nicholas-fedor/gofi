@@ -39,19 +39,28 @@ const ownName = source.PlaylistsKey
 
 // newPlaylistsView returns the Playlists view of a model. The view lists the sources the model's
 // source set offers it, under the model's root context. It edits the model's own playlists and
-// plays through the model's controller. It names the rows' sources as the sidebar does.
+// shows the rows of its built-in lists. It plays through the model's controller. It names the
+// rows' sources as the sidebar does.
 //
 // Parameters:
 //   - model: the model.
+//   - lists: gofi's own lists, which the own source lists, or nil while gofi keeps none.
 //
 // Returns:
 //   - *playlistsview.State: the view, before it lists a source.
-func newPlaylistsView(model *Model) *playlistsview.State {
+func newPlaylistsView(model *Model, lists *library.Lists) *playlistsview.State {
+	var builtins playlistsview.Builtins
+
+	if lists != nil {
+		builtins = lists
+	}
+
 	return playlistsview.New(playlistsview.Deps{
 		Parent:     model.ctx,
 		Lineup:     viewLineup{lineup: model.lineup, kind: kindPlaylists},
 		Ctrl:       model.ctrl,
 		Library:    ownLibrary(&model.opts),
+		Builtins:   builtins,
 		Sources:    model.playlistSources,
 		Call:       model.call,
 		Run:        model.run,
@@ -81,23 +90,37 @@ func ownLibrary(opts *modelOptions) playlistsview.Library {
 	return opts.Playlists
 }
 
-// ownSource returns the source of gofi's own playlists, which the Playlists view lists first. It
-// lists playlists alone, as [library.Lists] lists them. They are Favorites and Recently played
-// while gofi keeps them, and the user's playlists. It is always there, and has no covers.
+// ownLists returns gofi's own lists: Favorites and Recently played while gofi keeps them, and the
+// user's playlists.
 //
 // Parameters:
 //   - opts: gofi's own playlists, or nil for none, and the favorites and the plays.
 //
 // Returns:
+//   - *library.Lists: the lists, or nil without playlists.
+func ownLists(opts *modelOptions) *library.Lists {
+	if opts.Playlists == nil {
+		return nil
+	}
+
+	return library.NewLists(opts.Playlists, opts.Favorites, opts.History)
+}
+
+// ownSource returns the source of gofi's own playlists, which the Playlists view lists first. It
+// lists playlists alone, as lists lists them. It is always there, and has no covers.
+//
+// Parameters:
+//   - lists: gofi's own lists, or nil for none.
+//
+// Returns:
 //   - *source.Connection: the source, or nil without playlists.
-func ownSource(opts *modelOptions) *source.Connection {
-	lib := opts.Playlists
-	if lib == nil {
+func ownSource(lists *library.Lists) *source.Connection {
+	if lists == nil {
 		return nil
 	}
 
 	return &source.Connection{
-		Browser: nil, Lists: library.NewLists(lib, opts.Favorites, opts.History), Searcher: nil, Link: nil, Art: nil,
+		Browser: nil, Lists: lists, Searcher: nil, Link: nil, Art: nil,
 		Artists: nil,
 		Tracks:  nil, Open: nil, Seek: nil, Warm: nil, Report: nil, Live: false, Avail: nil, Refresh: nil, Test: nil,
 		Err: nil,

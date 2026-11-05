@@ -3,9 +3,7 @@
 
 package search
 
-import (
-	"github.com/nicholas-fedor/gofi/internal/source/search"
-)
+import "github.com/nicholas-fedor/gofi/internal/media"
 
 // Find starts a find: an empty search scoped to one source that asks it for one kind of match.
 // The scope of the search before the find is kept, and comes back as the find ends. A find
@@ -14,8 +12,8 @@ import (
 // Parameters:
 //   - scope: the Key of the source to search.
 //   - kind: the kind of match to ask for.
-func (s *State) Find(scope string, kind search.Kind) {
-	if s.kind == search.KindAll {
+func (s *State) Find(scope string, kind media.Kind) {
+	if s.kind == media.KindAll {
 		s.before = s.scope
 	}
 
@@ -26,9 +24,9 @@ func (s *State) Find(scope string, kind search.Kind) {
 // endFind ends a find: the search asks for every kind again, in the scope it had before the
 // find. A search that is no find stays as it is.
 func (s *State) endFind() {
-	if s.kind == search.KindAll {
+	if s.kind == media.KindAll {
 		return
 	}
 
-	s.scope, s.kind, s.before = s.before, search.KindAll, ""
+	s.scope, s.kind, s.before = s.before, media.KindAll, ""
 }

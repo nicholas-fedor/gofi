@@ -234,7 +234,7 @@ tasks:
         fi
 
   policy-check:
-    desc: "Fail when the files that name gofi's bus name disagree, a package outside internal/e2eenv takes the e2e build tag, or production code asks a source what it is"
+    desc: "Fail when the files that name gofi's bus name disagree, a package outside internal/e2eenv takes the e2e build tag, or production code asks a source what it is by a type assertion on a source contract or a source.Connection field"
     cmds:
       - |
         for f in internal/desktop/widget/widget.go plasmoid/contents/ui/PlayerModel.qml \
@@ -250,7 +250,11 @@ tasks:
           exit 1
         fi
       - |
-        asked=$(grep -rnE '\.\(source\.[A-Z]' --include='*.go' internal | grep -vE '_test\.go:|/mocks/|/designtest/' || true)
+        contracts=$(grep -hoE '^type [A-Z][A-Za-z]* interface' internal/source/*.go | awk '{print $2}' | paste -sd'|')
+        fields='Browser|Artists|Tracks|Lists|Searcher|Link|Art|Avail|Open|Seek|Warm|Report'
+        asked=$( { grep -rnE "\.\((source\.)?($contracts)\)" --include='*.go' internal
+                   grep -rnE "\.($fields)\.\(" --include='*.go' internal; } |
+                 grep -vE '_test\.go:|/mocks/|/designtest/' || true)
         if [ -n "$asked" ]; then
           echo "policy-check: read a source's capabilities from its source.Connection or source.Player fields:" >&2
           echo "$asked" >&2

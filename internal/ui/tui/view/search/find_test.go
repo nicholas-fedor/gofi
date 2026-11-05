@@ -8,8 +8,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/source/search"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 )
 
@@ -22,14 +22,14 @@ func TestFindOverFind(t *testing.T) {
 	s := newState(t, designtest.IdleSearchMembers(t))
 	s.setScope(designtest.SearchNavidromeKey)
 
-	s.Find(source.LocalKey, search.KindAlbums)
-	s.Find(source.LocalKey, search.KindTracks)
+	s.Find(source.LocalKey, media.KindAlbums)
+	s.Find(source.LocalKey, media.KindTracks)
 	assert.Equal(t, "Local", s.scopeName())
 	assert.Equal(t, "tracks", s.kindName())
 
 	s.endFind()
 	assert.Equal(t, designtest.SearchNavidromeKey, s.scope)
-	assert.Equal(t, search.KindAll, s.kind)
+	assert.Equal(t, media.KindAll, s.kind)
 
 	s.endFind()
 	assert.Equal(t, designtest.SearchNavidromeKey, s.scope, "a search that is no find stays")

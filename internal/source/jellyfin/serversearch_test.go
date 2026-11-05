@@ -12,7 +12,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/media"
-	"github.com/nicholas-fedor/gofi/internal/source/search"
 )
 
 // TestServerSearch covers the three searches finding album artists, albums and tracks that
@@ -24,7 +23,7 @@ func TestServerSearch(t *testing.T) {
 	server, count := connected(t, fakeCatalog{albums: 3}, serverToken)
 	ctx := t.Context()
 
-	results, err := server.Search(ctx, "1", 2)
+	results, err := server.Search(ctx, "1", media.KindAll, 2)
 	require.NoError(t, err)
 	assert.Equal(t, media.Results{
 		Artists: []media.Artist{{Source: serverKey, Ref: "r1", Name: "Artist 1", Albums: 0}},
@@ -45,7 +44,7 @@ func TestServerSearch(t *testing.T) {
 	}, results)
 	assert.Equal(t, 3, count.total(), "one request for each kind")
 
-	results, err = server.Search(ctx, "  ", 2)
+	results, err = server.Search(ctx, "  ", media.KindAll, 2)
 	require.NoError(t, err)
 	assert.Empty(t, results.Artists)
 	assert.Empty(t, results.Albums)
@@ -54,7 +53,7 @@ func TestServerSearch(t *testing.T) {
 
 	refused, _ := connected(t, fakeCatalog{albums: 3}, "wrong")
 
-	_, err = refused.Search(ctx, "1", 2)
+	_, err = refused.Search(ctx, "1", media.KindAll, 2)
 	require.ErrorIs(t, err, ErrBadCredentials)
 }
 
@@ -68,24 +67,24 @@ func TestServerSearchKind(t *testing.T) {
 	// ask for. It also lists how many artists, albums and tracks the search finds.
 	tests := []struct {
 		name  string
-		kind  search.Kind
+		kind  media.Kind
 		sent  map[string][]string
 		found []int
 	}{
 		{
-			name: "artists", kind: search.KindArtists, found: []int{1, 0, 0},
+			name: "artists", kind: media.KindArtists, found: []int{1, 0, 0},
 			sent: map[string][]string{"/Artists/AlbumArtists": {""}},
 		},
 		{
-			name: "albums", kind: search.KindAlbums, found: []int{0, 1, 0},
+			name: "albums", kind: media.KindAlbums, found: []int{0, 1, 0},
 			sent: map[string][]string{"/Items": {"MusicAlbum"}},
 		},
 		{
-			name: "tracks", kind: search.KindTracks, found: []int{0, 0, 2},
+			name: "tracks", kind: media.KindTracks, found: []int{0, 0, 2},
 			sent: map[string][]string{"/Items": {"Audio"}},
 		},
 		{
-			name: "every kind", kind: search.KindAll, found: []int{1, 1, 2},
+			name: "every kind", kind: media.KindAll, found: []int{1, 1, 2},
 			sent: map[string][]string{"/Artists/AlbumArtists": {""}, "/Items": {"Audio", "MusicAlbum"}},
 		},
 	}
@@ -96,7 +95,7 @@ func TestServerSearchKind(t *testing.T) {
 
 			server, count := connected(t, fakeCatalog{albums: 3}, serverToken)
 
-			results, err := server.SearchKind(t.Context(), "1", tt.kind, 2)
+			results, err := server.Search(t.Context(), "1", tt.kind, 2)
 			require.NoError(t, err)
 			found := []int{len(results.Artists), len(results.Albums), len(results.Tracks)}
 			assert.Equal(t, tt.found, found)

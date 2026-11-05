@@ -9,7 +9,6 @@ import (
 	"strings"
 
 	"github.com/nicholas-fedor/gofi/internal/media"
-	"github.com/nicholas-fedor/gofi/internal/source/search"
 )
 
 // finder holds the queries that find the local matches of one search, one for each kind of
@@ -69,7 +68,7 @@ const (
 		LIMIT ?`
 )
 
-// Search returns up to limit each of the local artists, albums and tracks that match every
+// searchAll returns up to limit each of the local artists, albums and tracks that match every
 // word of query, best matches first. Each word matches as a prefix, ignoring case and
 // diacritics, so partial words find results while typing. Chinese, Japanese and Korean text
 // matches as substrings instead, because the full-text index does not split it into words.
@@ -87,7 +86,7 @@ const (
 // Returns:
 //   - media.Results: the matches, or none for a blank query or a limit below 1.
 //   - error: the query failure.
-func (c *Catalog) Search(ctx context.Context, query string, limit int) (media.Results, error) {
+func (c *Catalog) searchAll(ctx context.Context, query string, limit int) (media.Results, error) {
 	find, ok := finderFor(query, limit)
 	if !ok {
 		return media.Results{}, nil
@@ -111,20 +110,20 @@ func (c *Catalog) Search(ctx context.Context, query string, limit int) (media.Re
 	return media.Results{Artists: artists, Albums: albums, Tracks: tracks, Playlists: nil}, nil
 }
 
-// SearchKind returns up to limit of the local matches of one kind for query, as Search finds
-// them, through the one query that kind takes.
+// Search returns up to limit of the local matches of each kind for query. A search of one kind
+// finds that kind's matches alone, as a search of every kind finds them, through the one query
+// that kind takes.
 //
 // Parameters:
 //   - ctx: bounds the query.
 //   - query: the words to match.
-//   - kind: the kind of match to return, which Search returns with the others for
-//     [search.KindAll].
-//   - limit: the most results.
+//   - kind: the kind of match to return, or [media.KindAll] for every kind.
+//   - limit: the most results of each kind.
 //
 // Returns:
 //   - media.Results: the matches of kind, or none for a blank query or a limit below 1.
 //   - error: the query failure.
-func (c *Catalog) SearchKind(ctx context.Context, query string, kind search.Kind, limit int) (media.Results, error) {
+func (c *Catalog) Search(ctx context.Context, query string, kind media.Kind, limit int) (media.Results, error) {
 	find, ok := finderFor(query, limit)
 	if !ok {
 		return media.Results{}, nil
@@ -136,16 +135,16 @@ func (c *Catalog) SearchKind(ctx context.Context, query string, kind search.Kind
 	)
 
 	switch kind {
-	case search.KindArtists:
+	case media.KindArtists:
 		found.Artists, err = c.searchArtists(ctx, &find)
-	case search.KindAlbums:
+	case media.KindAlbums:
 		found.Albums, err = c.searchAlbums(ctx, &find)
-	case search.KindTracks:
+	case media.KindTracks:
 		found.Tracks, err = c.searchTracks(ctx, &find)
-	case search.KindAll:
-		return c.Search(ctx, query, limit)
+	case media.KindAll:
+		return c.searchAll(ctx, query, limit)
 	default:
-		return c.Search(ctx, query, limit)
+		return c.searchAll(ctx, query, limit)
 	}
 
 	if err != nil {

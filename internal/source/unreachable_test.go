@@ -44,7 +44,7 @@ func TestUnreachable(t *testing.T) {
 	require.ErrorIs(t, err, down.Err)
 	assert.Empty(t, all.Items)
 
-	results, err := down.Search(ctx, "mezzanine", 5)
+	results, err := down.Search(ctx, "mezzanine", media.KindAll, 5)
 	require.ErrorIs(t, err, down.Err)
 	assert.Equal(t, media.Results{}, results)
 }

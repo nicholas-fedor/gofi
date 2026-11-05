@@ -79,28 +79,47 @@ func (albumsOnly) AlbumTracks(context.Context, string) ([]media.Track, error) {
 	return nil, nil
 }
 
+// counted returns a connection whose browser, artist and track listings are browser's, as the
+// local files' connection is.
+//
+// Parameters:
+//   - browser: the browser.
+//
+// Returns:
+//   - *Connection: the connection.
+func counted(browser *countedBrowser) *Connection {
+	return &Connection{Browser: browser, Artists: browser, Tracks: browser}
+}
+
 // TestCountListings covers counting a source:
 //   - each listing's size.
 //   - a listing that reports no size.
-//   - a browser that lists albums alone.
+//   - a source that lists albums alone.
+//   - a source whose browser could list artists and tracks, but whose connection declares no
+//     such listing, which counts none.
 //   - a failure naming what it counted.
 func TestCountListings(t *testing.T) {
 	t.Parallel()
 
-	totals, err := CountListings(t.Context(), &countedBrowser{err: nil, failing: "", albums: 1046, artists: 336, tracks: 8412})
+	totals, err := CountListings(t.Context(), counted(&countedBrowser{err: nil, failing: "", albums: 1046, artists: 336, tracks: 8412}))
 	require.NoError(t, err)
 	assert.Equal(t, Totals{Albums: 1046, Artists: 336, Tracks: 8412}, totals)
 
-	totals, err = CountListings(t.Context(), &countedBrowser{err: nil, failing: "", albums: 12, artists: 3, tracks: media.TotalUnknown})
+	totals, err = CountListings(t.Context(), counted(&countedBrowser{err: nil, failing: "", albums: 12, artists: 3, tracks: media.TotalUnknown}))
 	require.NoError(t, err)
 	assert.Equal(t, Totals{Albums: 12, Artists: 3, Tracks: media.TotalUnknown}, totals)
 
-	totals, err = CountListings(t.Context(), albumsOnly{albums: 2})
+	totals, err = CountListings(t.Context(), &Connection{Browser: albumsOnly{albums: 2}})
 	require.NoError(t, err)
 	assert.Equal(t, Totals{Albums: 2, Artists: media.TotalUnknown, Tracks: media.TotalUnknown}, totals)
 
+	undeclared := &Connection{Browser: &countedBrowser{err: nil, failing: "", albums: 5, artists: 3, tracks: 9}}
+	totals, err = CountListings(t.Context(), undeclared)
+	require.NoError(t, err)
+	assert.Equal(t, Totals{Albums: 5, Artists: media.TotalUnknown, Tracks: media.TotalUnknown}, totals)
+
 	for _, listing := range []string{"albums", "artists", "tracks"} {
-		_, err = CountListings(t.Context(), &countedBrowser{err: errCount, failing: listing, albums: 1, artists: 1, tracks: 1})
+		_, err = CountListings(t.Context(), counted(&countedBrowser{err: errCount, failing: listing, albums: 1, artists: 1, tracks: 1}))
 		require.ErrorIs(t, err, errCount)
 		assert.ErrorContains(t, err, "count "+listing)
 	}

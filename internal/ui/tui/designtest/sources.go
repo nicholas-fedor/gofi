@@ -232,7 +232,7 @@ func (f *SourceAdmin) SetInSearch(_ context.Context, key string, on bool) error 
 // Returns:
 //   - media.Results: no matches.
 //   - error: nil.
-func (s *TestedServer) Search(context.Context, string, int) (media.Results, error) {
+func (s *TestedServer) Search(context.Context, string, media.Kind, int) (media.Results, error) {
 	return media.Results{Artists: nil, Albums: nil, Tracks: nil, Playlists: nil}, nil
 }
 

@@ -23,8 +23,8 @@ import (
 // Asker asks one source for the matches of a query, within the source's own timeout. Its calls
 // run outside the update loop.
 type Asker interface {
-	// Ask asks target for up to limit matches of each kind of match of query.
-	Ask(ctx context.Context, target search.Participant, query string, limit int) search.Answer
+	// Ask asks target for up to limit matches of query of each kind, or of kind alone.
+	Ask(ctx context.Context, target search.Participant, query string, kind media.Kind, limit int) search.Answer
 }
 
 // Lineup is the part of the lineup a search asks and reports to: the sources a search can
@@ -114,9 +114,9 @@ type State struct {
 	pending int
 	// gen is the current generation.
 	gen uint64
-	// kind is the one kind of match a find asks for, or [search.KindAll] for a search of every
+	// kind is the one kind of match a find asks for, or [media.KindAll] for a search of every
 	// kind.
-	kind search.Kind
+	kind media.Kind
 	// shown reports whether the Search view shows in place of the open view.
 	shown bool
 	// typing reports whether the search input has focus, rather than the results.
@@ -169,7 +169,7 @@ func New(ctx context.Context, deps Deps) *State {
 		query:   "",
 		scope:   "",
 		before:  "",
-		kind:    search.KindAll,
+		kind:    media.KindAll,
 		cursor:  rowKey{key: "", kind: 0, index: 0},
 		groups:  nil,
 		offset:  0,

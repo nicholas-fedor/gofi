@@ -21,20 +21,20 @@ type Totals struct {
 	Tracks int
 }
 
-// CountListings counts the albums of a source, and its artists and tracks where its browser
+// CountListings counts the albums of a source, and its artists and tracks where its connection
 // lists them. It asks one row of each listing, which reports its size.
 //
 // Parameters:
 //   - ctx: bounds the requests.
-//   - browser: the source's browser.
+//   - conn: the source's connection, whose Browser lists its albums.
 //
 // Returns:
 //   - Totals: the listings' sizes.
 //   - error: the failure to count one of them.
-func CountListings(ctx context.Context, browser Browser) (Totals, error) {
+func CountListings(ctx context.Context, conn *Connection) (Totals, error) {
 	totals := Totals{Albums: media.TotalUnknown, Artists: media.TotalUnknown, Tracks: media.TotalUnknown}
 
-	albums, err := browser.Albums(ctx, media.AlbumQuery{Artist: "", Offset: 0, Limit: 1, Sort: media.SortAdded})
+	albums, err := conn.Browser.Albums(ctx, media.AlbumQuery{Artist: "", Offset: 0, Limit: 1, Sort: media.SortAdded})
 	if err != nil {
 		return Totals{}, fmt.Errorf("count albums: %w", err)
 	}
@@ -43,8 +43,8 @@ func CountListings(ctx context.Context, browser Browser) (Totals, error) {
 
 	first := media.ListQuery{Offset: 0, Limit: 1}
 
-	if lister, ok := browser.(ArtistBrowser); ok {
-		artists, err := lister.Artists(ctx, first)
+	if conn.Artists != nil {
+		artists, err := conn.Artists.Artists(ctx, first)
 		if err != nil {
 			return Totals{}, fmt.Errorf("count artists: %w", err)
 		}
@@ -52,8 +52,8 @@ func CountListings(ctx context.Context, browser Browser) (Totals, error) {
 		totals.Artists = artists.Total
 	}
 
-	if lister, ok := browser.(TrackBrowser); ok {
-		tracks, err := lister.Tracks(ctx, first)
+	if conn.Tracks != nil {
+		tracks, err := conn.Tracks.Tracks(ctx, first)
 		if err != nil {
 			return Totals{}, fmt.Errorf("count tracks: %w", err)
 		}

@@ -11,7 +11,6 @@ import (
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/media"
-	"github.com/nicholas-fedor/gofi/internal/source/search"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp"
 )
 
@@ -24,7 +23,7 @@ const (
 	playlistGrace = time.Second
 )
 
-// Search finds the videos and the playlists that match query, in YouTube's order. It runs two
+// searchAll finds the videos and the playlists that match query, in YouTube's order. It runs two
 // searches at the same time. The videos come through yt-dlp's ytsearch, and the playlists
 // through YouTube's search page with its playlist filter. YouTube Music's own search gives
 // yt-dlp each song's ID and title alone, without its artist, length or thumbnail, so YouTube's
@@ -38,7 +37,7 @@ const (
 // Returns:
 //   - media.Results: the videos as tracks, and the playlists.
 //   - error: the video search's failure.
-func (s *Source) Search(ctx context.Context, query string, limit int) (media.Results, error) {
+func (s *Source) searchAll(ctx context.Context, query string, limit int) (media.Results, error) {
 	query = cleanQuery(query)
 	if query == "" || limit < 1 {
 		return media.Results{}, nil
@@ -75,23 +74,21 @@ func (s *Source) Search(ctx context.Context, query string, limit int) (media.Res
 	return media.Results{Artists: nil, Albums: nil, Tracks: tracks, Playlists: playlists}, nil
 }
 
-// SearchKind finds the matches of one kind alone, so a find runs yt-dlp for nothing it drops.
-// It finds the playlists through the playlist search alone, and the videos through the video
-// search alone. It finds no artists or albums, which YouTube's search does not find, and runs
-// no yt-dlp for them.
+// Search finds the videos and the playlists that match query, or the matches of one kind alone,
+// so a find runs yt-dlp for nothing it drops. A search of one kind finds the playlists through
+// the playlist search alone, and the videos through the video search alone. It finds no artists
+// or albums, which YouTube's search does not find, and runs no yt-dlp for them.
 //
 // Parameters:
 //   - ctx: bounds the run.
 //   - query: the words to match, as the user typed them.
-//   - kind: the kind of match to return.
+//   - kind: the kind of match to return, or [media.KindAll] for every kind.
 //   - limit: the most matches to return, at most 50.
 //
 // Returns:
 //   - media.Results: the matches of kind, with the other kinds empty.
 //   - error: the search's failure.
-func (s *Source) SearchKind(
-	ctx context.Context, query string, kind search.Kind, limit int,
-) (media.Results, error) {
+func (s *Source) Search(ctx context.Context, query string, kind media.Kind, limit int) (media.Results, error) {
 	query = cleanQuery(query)
 	if query == "" || limit < 1 {
 		return media.Results{}, nil
@@ -100,23 +97,23 @@ func (s *Source) SearchKind(
 	limit = min(limit, searchLimit)
 
 	switch kind {
-	case search.KindPlaylists:
+	case media.KindPlaylists:
 		playlists, err := s.searchPlaylists(ctx, query, limit)
 		if err != nil {
 			return media.Results{}, err
 		}
 
 		return media.Results{Artists: nil, Albums: nil, Tracks: nil, Playlists: playlists}, nil
-	case search.KindTracks:
+	case media.KindTracks:
 		tracks, err := s.searchVideos(ctx, query, limit)
 		if err != nil {
 			return media.Results{}, err
 		}
 
 		return media.Results{Artists: nil, Albums: nil, Tracks: tracks, Playlists: nil}, nil
-	case search.KindAll:
-		return s.Search(ctx, query, limit)
-	case search.KindArtists, search.KindAlbums:
+	case media.KindAll:
+		return s.searchAll(ctx, query, limit)
+	case media.KindArtists, media.KindAlbums:
 		return media.Results{}, nil
 	default:
 		return media.Results{}, nil

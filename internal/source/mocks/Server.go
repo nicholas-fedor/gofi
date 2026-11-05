@@ -692,8 +692,8 @@ func (_c *MockServer_ReportStopped_Call) RunAndReturn(run func(ctx context.Conte
 }
 
 // Search provides a mock function for the type MockServer
-func (_mock *MockServer) Search(ctx context.Context, query string, limit int) (media.Results, error) {
-	ret := _mock.Called(ctx, query, limit)
+func (_mock *MockServer) Search(ctx context.Context, query string, kind media.Kind, limit int) (media.Results, error) {
+	ret := _mock.Called(ctx, query, kind, limit)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Search")
@@ -701,16 +701,16 @@ func (_mock *MockServer) Search(ctx context.Context, query string, limit int) (m
 
 	var r0 media.Results
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string, int) (media.Results, error)); ok {
-		return returnFunc(ctx, query, limit)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, media.Kind, int) (media.Results, error)); ok {
+		return returnFunc(ctx, query, kind, limit)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string, int) media.Results); ok {
-		r0 = returnFunc(ctx, query, limit)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, media.Kind, int) media.Results); ok {
+		r0 = returnFunc(ctx, query, kind, limit)
 	} else {
 		r0 = ret.Get(0).(media.Results)
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, string, int) error); ok {
-		r1 = returnFunc(ctx, query, limit)
+	if returnFunc, ok := ret.Get(1).(func(context.Context, string, media.Kind, int) error); ok {
+		r1 = returnFunc(ctx, query, kind, limit)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -725,12 +725,13 @@ type MockServer_Search_Call struct {
 // Search is a helper method to define mock.On call
 //   - ctx context.Context
 //   - query string
+//   - kind media.Kind
 //   - limit int
-func (_e *MockServer_Expecter) Search(ctx any, query any, limit any) *MockServer_Search_Call {
-	return &MockServer_Search_Call{Call: _e.mock.On("Search", ctx, query, limit)}
+func (_e *MockServer_Expecter) Search(ctx any, query any, kind any, limit any) *MockServer_Search_Call {
+	return &MockServer_Search_Call{Call: _e.mock.On("Search", ctx, query, kind, limit)}
 }
 
-func (_c *MockServer_Search_Call) Run(run func(ctx context.Context, query string, limit int)) *MockServer_Search_Call {
+func (_c *MockServer_Search_Call) Run(run func(ctx context.Context, query string, kind media.Kind, limit int)) *MockServer_Search_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -740,14 +741,19 @@ func (_c *MockServer_Search_Call) Run(run func(ctx context.Context, query string
 		if args[1] != nil {
 			arg1 = args[1].(string)
 		}
-		var arg2 int
+		var arg2 media.Kind
 		if args[2] != nil {
-			arg2 = args[2].(int)
+			arg2 = args[2].(media.Kind)
+		}
+		var arg3 int
+		if args[3] != nil {
+			arg3 = args[3].(int)
 		}
 		run(
 			arg0,
 			arg1,
 			arg2,
+			arg3,
 		)
 	})
 	return _c
@@ -758,7 +764,7 @@ func (_c *MockServer_Search_Call) Return(results media.Results, err error) *Mock
 	return _c
 }
 
-func (_c *MockServer_Search_Call) RunAndReturn(run func(ctx context.Context, query string, limit int) (media.Results, error)) *MockServer_Search_Call {
+func (_c *MockServer_Search_Call) RunAndReturn(run func(ctx context.Context, query string, kind media.Kind, limit int) (media.Results, error)) *MockServer_Search_Call {
 	_c.Call.Return(run)
 	return _c
 }

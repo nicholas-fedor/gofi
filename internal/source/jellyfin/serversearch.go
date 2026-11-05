@@ -8,51 +8,35 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/media"
-	"github.com/nicholas-fedor/gofi/internal/source/search"
 )
 
 // Search finds the user's album artists, albums and tracks whose names match query. The client
-// sends its three requests at once.
+// sends the requests at once. A search of one kind sends the one request of that kind. The
+// search finds no playlists, so a search of playlists sends no request.
 //
 // Parameters:
 //   - ctx: bounds the calls, within the API timeout.
 //   - query: the words to match. A blank query sends no request.
+//   - kind: the kind of match asked for, or [media.KindAll] for every kind.
 //   - limit: the most artists, albums and tracks to return. Below 1 sends no request.
 //
 // Returns:
 //   - media.Results: the matches, in the server's order of relevance.
 //   - error: the first call failure.
-func (s *server) Search(ctx context.Context, query string, limit int) (media.Results, error) {
-	return s.searchWithin(ctx, query, Limits{Artists: limit, Albums: limit, Tracks: limit})
-}
-
-// SearchKind finds the matches of one kind for query, through the one request of that kind that
-// Search sends with the others.
-//
-// Parameters:
-//   - ctx: bounds the call, within the API timeout.
-//   - query: the words to match. A blank query sends no request.
-//   - kind: the kind of match to return, which Search returns with the others for
-//     [search.KindAll].
-//   - limit: the most matches to return. Below 1 sends no request.
-//
-// Returns:
-//   - media.Results: the matches of kind, in the server's order of relevance.
-//   - error: the call failure.
-func (s *server) SearchKind(
-	ctx context.Context, query string, kind search.Kind, limit int,
-) (media.Results, error) {
+func (s *server) Search(ctx context.Context, query string, kind media.Kind, limit int) (media.Results, error) {
 	switch kind {
-	case search.KindArtists:
+	case media.KindArtists:
 		return s.searchWithin(ctx, query, Limits{Artists: limit, Albums: 0, Tracks: 0})
-	case search.KindAlbums:
+	case media.KindAlbums:
 		return s.searchWithin(ctx, query, Limits{Artists: 0, Albums: limit, Tracks: 0})
-	case search.KindTracks:
+	case media.KindTracks:
 		return s.searchWithin(ctx, query, Limits{Artists: 0, Albums: 0, Tracks: limit})
-	case search.KindAll:
-		return s.Search(ctx, query, limit)
+	case media.KindPlaylists:
+		return media.Results{}, nil
+	case media.KindAll:
+		return s.searchWithin(ctx, query, Limits{Artists: limit, Albums: limit, Tracks: limit})
 	default:
-		return s.Search(ctx, query, limit)
+		return s.searchWithin(ctx, query, Limits{Artists: limit, Albums: limit, Tracks: limit})
 	}
 }
 

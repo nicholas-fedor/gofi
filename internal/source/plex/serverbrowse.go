@@ -50,15 +50,19 @@ func (s *server) AlbumTracks(ctx context.Context, album string) ([]media.Track, 
 // one hubs search. The tracks it returns without their files are looked up together in one
 // more call, and tracks still without a file are left out.
 //
+// The hubs search finds every kind in the one call, so a search of one kind sends the same
+// call, and its caller keeps the one kind.
+//
 // Parameters:
 //   - ctx: bounds the calls, each within the API timeout.
 //   - query: the words to match. A blank query sends no request.
+//   - _: the kind of match asked for, which the hubs search cannot narrow.
 //   - limit: the most artists, albums and tracks to return. Below 1 sends no request.
 //
 // Returns:
 //   - media.Results: the matches, in the server's order.
 //   - error: the call failure.
-func (s *server) Search(ctx context.Context, query string, limit int) (media.Results, error) {
+func (s *server) Search(ctx context.Context, query string, _ media.Kind, limit int) (media.Results, error) {
 	if strings.TrimSpace(query) == "" || limit < 1 {
 		return media.Results{Artists: nil, Albums: nil, Tracks: nil, Playlists: nil}, nil
 	}

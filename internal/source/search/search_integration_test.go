@@ -100,11 +100,12 @@ func TestSearchEverySource(t *testing.T) {
 //   - ctx: the search's context.
 //   - _: unused.
 //   - _: unused.
+//   - _: unused.
 //
 // Returns:
 //   - media.Results: the source's matches, or none on an error.
 //   - error: the context's error, or nil.
-func (s *timedSource) Search(ctx context.Context, _ string, _ int) (media.Results, error) {
+func (s *timedSource) Search(ctx context.Context, _ string, _ media.Kind, _ int) (media.Results, error) {
 	s.asked.Add(1)
 
 	var answered <-chan time.Time
@@ -139,7 +140,7 @@ func askAll(ctx context.Context, targets []search.Participant, query string, lim
 
 	for _, target := range targets {
 		wg.Go(func() {
-			answer := search.Ask(ctx, target.Searcher, query, limit, search.DefaultTimeout)
+			answer := search.Ask(ctx, target.Searcher, query, media.KindAll, limit, search.DefaultTimeout)
 			replies <- reply{key: target.Key, answer: answer, at: time.Since(start)}
 		})
 	}

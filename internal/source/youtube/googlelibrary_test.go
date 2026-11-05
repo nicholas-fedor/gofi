@@ -163,7 +163,7 @@ func TestGoogleTracks(t *testing.T) {
 	require.NoError(t, err)
 	assert.Len(t, public, 2)
 
-	_, err = src.Search(ctx, "night drive", 5)
+	_, err = src.Search(ctx, "night drive", media.KindAll, 5)
 	require.NoError(t, err)
 
 	runs := yt.Runs(t)

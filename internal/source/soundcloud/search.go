@@ -11,10 +11,9 @@ import (
 	"sync"
 
 	"github.com/nicholas-fedor/gofi/internal/media"
-	"github.com/nicholas-fedor/gofi/internal/source/search"
 )
 
-// Search finds the tracks and playlists that match query, asking SoundCloud for both at once.
+// searchAll finds the tracks and playlists that match query, asking SoundCloud for both at once.
 // The tracks are those SoundCloud lets the account play or preview, as its search does by
 // default. Each track's [media.Availability] is remembered.
 //
@@ -26,7 +25,7 @@ import (
 // Returns:
 //   - media.Results: the tracks and playlists, in SoundCloud's order.
 //   - error: as the API calls return, the first failure when both fail.
-func (s *Source) Search(ctx context.Context, query string, limit int) (media.Results, error) {
+func (s *Source) searchAll(ctx context.Context, query string, limit int) (media.Results, error) {
 	if strings.TrimSpace(query) == "" || limit < 1 {
 		return media.Results{Artists: nil, Albums: nil, Tracks: nil, Playlists: nil}, nil
 	}
@@ -50,21 +49,19 @@ func (s *Source) Search(ctx context.Context, query string, limit int) (media.Res
 	return media.Results{Artists: nil, Albums: nil, Tracks: tracks, Playlists: lists}, nil
 }
 
-// SearchKind finds the matches of one kind alone: tracks or playlists. SoundCloud has neither
-// artists nor albums, so those find nothing.
+// Search finds the tracks and playlists that match query, or the matches of one kind alone:
+// tracks or playlists. SoundCloud has neither artists nor albums, so those find nothing.
 //
 // Parameters:
 //   - ctx: bounds the call.
 //   - query: the words to match.
-//   - kind: the kind of match.
+//   - kind: the kind of match, or [media.KindAll] for every kind.
 //   - limit: the most matches to return.
 //
 // Returns:
 //   - media.Results: the matches of kind.
 //   - error: as the API call returns.
-func (s *Source) SearchKind(
-	ctx context.Context, query string, kind search.Kind, limit int,
-) (media.Results, error) {
+func (s *Source) Search(ctx context.Context, query string, kind media.Kind, limit int) (media.Results, error) {
 	empty := media.Results{Artists: nil, Albums: nil, Tracks: nil, Playlists: nil}
 
 	if strings.TrimSpace(query) == "" || limit < 1 {
@@ -72,21 +69,21 @@ func (s *Source) SearchKind(
 	}
 
 	switch kind {
-	case search.KindTracks:
+	case media.KindTracks:
 		tracks, err := s.searchTracks(ctx, query, limit)
 
 		empty.Tracks = tracks
 
 		return empty, err
-	case search.KindPlaylists:
+	case media.KindPlaylists:
 		lists, err := s.searchPlaylists(ctx, query, limit)
 
 		empty.Playlists = lists
 
 		return empty, err
-	case search.KindAll:
-		return s.Search(ctx, query, limit)
-	case search.KindArtists, search.KindAlbums:
+	case media.KindAll:
+		return s.searchAll(ctx, query, limit)
+	case media.KindArtists, media.KindAlbums:
 		return empty, nil
 	default:
 		return empty, nil

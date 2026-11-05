@@ -11,7 +11,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/source/search"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp/ytdlptest"
 )
@@ -40,7 +40,7 @@ func TestSearch(t *testing.T) {
 
 	yt := ytdlptest.New(t, searchRules(t, ytdlptest.Rule{Cat: fixturePath(t, "playlist-search.json")})...)
 
-	found, err := newTestSource(t, yt, nil).Search(t.Context(), " night\tdrive ", 10)
+	found, err := newTestSource(t, yt, nil).Search(t.Context(), " night\tdrive ", media.KindAll, 10)
 	require.NoError(t, err)
 
 	assert.Len(t, found.Tracks, 3)
@@ -75,7 +75,7 @@ func TestSearchPlaylistsFail(t *testing.T) {
 			yt := ytdlptest.New(t, searchRules(t, rule)...)
 			start := time.Now()
 
-			found, err := newTestSource(t, yt, nil).Search(t.Context(), "night drive", 10)
+			found, err := newTestSource(t, yt, nil).Search(t.Context(), "night drive", media.KindAll, 10)
 			require.NoError(t, err)
 
 			assert.Len(t, found.Tracks, 3)
@@ -93,15 +93,15 @@ func TestSearchLimits(t *testing.T) {
 	yt := ytdlptest.New(t, searchRules(t, ytdlptest.Rule{Stdout: "{}"})...)
 	src := newTestSource(t, yt, nil)
 
-	found, err := src.Search(t.Context(), " \n ", 10)
+	found, err := src.Search(t.Context(), " \n ", media.KindAll, 10)
 	require.NoError(t, err)
 	assert.Empty(t, found.Tracks)
 
-	_, err = src.Search(t.Context(), "night drive", 0)
+	_, err = src.Search(t.Context(), "night drive", media.KindAll, 0)
 	require.NoError(t, err)
 	assert.Empty(t, yt.Runs(t))
 
-	_, err = src.Search(t.Context(), "night drive", 500)
+	_, err = src.Search(t.Context(), "night drive", media.KindAll, 500)
 	require.NoError(t, err)
 
 	asked := false
@@ -114,7 +114,7 @@ func TestSearchLimits(t *testing.T) {
 
 	failing := ytdlptest.New(t, ytdlptest.Rule{Match: "", Exit: 1, Stderr: "ERROR: Unable to download API page\n"})
 
-	_, err = newTestSource(t, failing, nil).Search(t.Context(), "night drive", 10)
+	_, err = newTestSource(t, failing, nil).Search(t.Context(), "night drive", media.KindAll, 10)
 	require.Error(t, err)
 	assert.True(t, strings.HasPrefix(err.Error(), "search: yt-dlp: "))
 }
@@ -192,34 +192,34 @@ func TestSearchKind(t *testing.T) {
 		name      string
 		query     string
 		terms     []string
-		kind      search.Kind
+		kind      media.Kind
 		tracks    int
 		playlists int
 	}{
 		{
-			name: "playlists", query: "night drive", kind: search.KindPlaylists, tracks: 0, playlists: 2,
+			name: "playlists", query: "night drive", kind: media.KindPlaylists, tracks: 0, playlists: 2,
 			terms: []string{"https://www.youtube.com/results?search_query=night+drive&sp=EgIQAw%3D%3D"},
 		},
 		{
-			name: "tracks", query: "night drive", kind: search.KindTracks, tracks: 3, playlists: 0,
+			name: "tracks", query: "night drive", kind: media.KindTracks, tracks: 3, playlists: 0,
 			terms: []string{"ytsearch10:night drive"},
 		},
 		{
-			name: "all", query: "night drive", kind: search.KindAll, tracks: 3, playlists: 2,
+			name: "all", query: "night drive", kind: media.KindAll, tracks: 3, playlists: 2,
 			terms: []string{
 				"ytsearch10:night drive", "https://www.youtube.com/results?search_query=night+drive&sp=EgIQAw%3D%3D",
 			},
 		},
-		{name: "artists", query: "night drive", kind: search.KindArtists, tracks: 0, playlists: 0, terms: nil},
-		{name: "albums", query: "night drive", kind: search.KindAlbums, tracks: 0, playlists: 0, terms: nil},
-		{name: "empty query", query: " \t", kind: search.KindPlaylists, tracks: 0, playlists: 0, terms: nil},
+		{name: "artists", query: "night drive", kind: media.KindArtists, tracks: 0, playlists: 0, terms: nil},
+		{name: "albums", query: "night drive", kind: media.KindAlbums, tracks: 0, playlists: 0, terms: nil},
+		{name: "empty query", query: " \t", kind: media.KindPlaylists, tracks: 0, playlists: 0, terms: nil},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			t.Parallel()
 
 			yt := ytdlptest.New(t, searchRules(t, ytdlptest.Rule{Cat: fixturePath(t, "playlist-search.json")})...)
 
-			found, err := newTestSource(t, yt, nil).SearchKind(t.Context(), test.query, test.kind, 10)
+			found, err := newTestSource(t, yt, nil).Search(t.Context(), test.query, test.kind, 10)
 			require.NoError(t, err)
 
 			assert.Len(t, found.Tracks, test.tracks)
@@ -244,14 +244,14 @@ func TestSearchKindFails(t *testing.T) {
 
 	const tooMany = "ERROR: HTTP Error 429: Too Many Requests\n"
 
-	for _, kind := range []search.Kind{search.KindPlaylists, search.KindTracks} {
+	for _, kind := range []media.Kind{media.KindPlaylists, media.KindTracks} {
 		t.Run(kind.String(), func(t *testing.T) {
 			t.Parallel()
 
 			yt := ytdlptest.New(t, ytdlptest.Rule{Match: "results?search_query=", Exit: 1, Stderr: tooMany},
 				ytdlptest.Rule{Match: "ytsearch", Exit: 1, Stderr: tooMany})
 
-			found, err := newTestSource(t, yt, nil).SearchKind(t.Context(), "night drive", kind, 10)
+			found, err := newTestSource(t, yt, nil).Search(t.Context(), "night drive", kind, 10)
 			require.Error(t, err)
 			assert.Contains(t, err.Error(), "429")
 			assert.Empty(t, found.Tracks)

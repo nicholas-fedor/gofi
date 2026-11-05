@@ -14,7 +14,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/oauth"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/source/search"
 )
 
 // Source plays, searches and lists one SoundCloud account. Every item it lists carries its key,
@@ -67,7 +66,6 @@ var (
 	_ source.PlaylistBrowser     = (*Source)(nil)
 	_ source.ArtFetcher          = (*Source)(nil)
 	_ source.AvailabilityChecker = (*Source)(nil)
-	_ search.KindSearcher        = (*Source)(nil)
 )
 
 // AlbumTracks returns a playlist's tracks, since the albums a SoundCloud source lists are its

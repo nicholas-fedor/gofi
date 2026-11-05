@@ -7,8 +7,8 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/source/search"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
@@ -52,7 +52,7 @@ type tabSpec struct {
 	// icon is the glyph the sidebar shows before the name, or "" for none.
 	icon string
 	// find is the kind of match a find in the view asks for, when finds is true.
-	find search.Kind
+	find media.Kind
 	// count is what the sidebar counts for each source while the view shows.
 	count countKind
 	// kind is the tab.
@@ -81,7 +81,7 @@ func browsingTabs() []tabSpec {
 			viewKey: func(m *Model, key string) (tea.Cmd, bool) { return m.view.artists.Key(key) },
 			key:     nil, sourceKey: (*Model).activeSourceKey, sorts: nil, sortNames: nil, sortChosen: nil,
 			row:  func(vw *view) (actionRow, bool) { return artistsRow(vw.artists) },
-			draw: drawArtistsTab, title: artists.Title, icon: style.IconArtists, find: search.KindArtists,
+			draw: drawArtistsTab, title: artists.Title, icon: style.IconArtists, find: media.KindArtists,
 			count: kindArtists, kind: tabArtists, finds: true,
 		},
 		{
@@ -91,7 +91,7 @@ func browsingTabs() []tabSpec {
 			sortNames:  func(m *Model) []string { return albumNames(m.view.albums) },
 			sortChosen: (*Model).albumSortChosen,
 			row:        albumsActionRow, draw: drawAlbumsTab, title: albumsview.Title, icon: style.IconAlbums,
-			find: search.KindAlbums, count: kindAlbums, kind: tabAlbums, finds: true,
+			find: media.KindAlbums, count: kindAlbums, kind: tabAlbums, finds: true,
 		},
 		{
 			ready: (*Model).openTracks, reopen: (*Model).openTracks, viewKey: nil,
@@ -101,7 +101,7 @@ func browsingTabs() []tabSpec {
 			sortNames:  func(m *Model) []string { return m.view.sort.trackNames() },
 			sortChosen: (*Model).trackSortChosen,
 			row:        tracksActionRow, draw: drawTracksTab, title: tracks.Title, icon: style.IconTracks,
-			find: search.KindTracks, count: kindTracks, kind: tabTracks, finds: true,
+			find: media.KindTracks, count: kindTracks, kind: tabTracks, finds: true,
 		},
 		{
 			ready:   func(m *Model) tea.Cmd { return m.view.lists.Open() },
@@ -115,7 +115,7 @@ func browsingTabs() []tabSpec {
 			sourceKey: (*Model).playlistSourceKey, sorts: nil, sortNames: nil, sortChosen: nil,
 			row:  func(vw *view) (actionRow, bool) { return listsRow(vw.lists) },
 			draw: drawPlaylistsTab, title: playlistsview.Title, icon: style.IconPlaylists,
-			find: search.KindPlaylists, count: kindPlaylists, kind: tabPlaylists, finds: true,
+			find: media.KindPlaylists, count: kindPlaylists, kind: tabPlaylists, finds: true,
 		},
 	}
 }
@@ -137,7 +137,7 @@ func ownTabs() []tabSpec {
 			sorts: nil, sortNames: nil, sortChosen: nil,
 			// The Queue view's entries are in the playback state, where the shared keys find the row
 			// under the cursor.
-			row: nil, draw: drawQueueTab, title: queueTitle, icon: style.IconQueue, find: search.KindAll,
+			row: nil, draw: drawQueueTab, title: queueTitle, icon: style.IconQueue, find: media.KindAll,
 			count: kindAlbums, kind: tabQueue, finds: false,
 		},
 		{
@@ -145,7 +145,7 @@ func ownTabs() []tabSpec {
 			reopen:  nil,
 			viewKey: (*Model).radioKey, key: nil, sourceKey: nil,
 			sorts: nil, sortNames: nil, sortChosen: nil, row: radioActionRow,
-			draw: drawRadioTab, title: radio.Title, icon: style.IconRadio, find: search.KindAll,
+			draw: drawRadioTab, title: radio.Title, icon: style.IconRadio, find: media.KindAll,
 			count: kindAlbums, kind: tabRadio, finds: false,
 		},
 		{
@@ -157,7 +157,7 @@ func ownTabs() []tabSpec {
 				drawSourcesTab(cv, area, vw, pal)
 			},
 			// The sidebar heads its sources with the Sources view, so it shows no icon.
-			title: sourcesTitle, icon: "", find: search.KindAll, count: kindAlbums, kind: tabSources,
+			title: sourcesTitle, icon: "", find: media.KindAll, count: kindAlbums, kind: tabSources,
 			finds: false,
 		},
 	}

@@ -132,7 +132,7 @@ func TestBothPlaylists(t *testing.T) {
 	assert.Equal(t, Home+"/feed/history", runs[1][len(runs[1])-1])
 	assert.Contains(t, runs[2], "--playlist-end")
 
-	_, err = src.Search(ctx, "night drive", 5)
+	_, err = src.Search(ctx, "night drive", media.KindAll, 5)
 	require.NoError(t, err)
 
 	for _, run := range yt.Runs(t) {

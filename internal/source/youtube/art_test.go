@@ -16,6 +16,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/google/googletest"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp/ytdlptest"
@@ -53,7 +54,7 @@ func TestArt(t *testing.T) {
 	)
 	src := newTestSource(t, yt, server)
 
-	_, err := src.Search(t.Context(), "night drive", 5)
+	_, err := src.Search(t.Context(), "night drive", media.KindAll, 5)
 	require.NoError(t, err)
 
 	_, _, err = src.Link(t.Context(), "https://music.youtube.com/watch?v=Xb1-3_zQ0aA")

@@ -15,7 +15,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
-	"github.com/nicholas-fedor/gofi/internal/source/search"
 )
 
 // server is a Jellyfin server, seen as one user.
@@ -42,7 +41,6 @@ const (
 
 var (
 	_ source.Server        = (*server)(nil)
-	_ search.KindSearcher  = (*server)(nil)
 	_ source.ArtistBrowser = (*server)(nil)
 	_ source.TrackBrowser  = (*server)(nil)
 )

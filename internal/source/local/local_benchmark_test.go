@@ -110,7 +110,7 @@ func BenchmarkCatalogSearch(b *testing.B) {
 	for _, bm := range benchmarks {
 		b.Run(bm.name, func(b *testing.B) {
 			for b.Loop() {
-				_, err := catalog.Search(b.Context(), bm.query, 10)
+				_, err := catalog.Search(b.Context(), bm.query, media.KindAll, 10)
 				require.NoError(b, err)
 			}
 		})

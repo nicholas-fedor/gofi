@@ -75,12 +75,13 @@ func (f *Searcher) Asked() ([]string, []int) {
 // Parameters:
 //   - ctx: bounds the reply.
 //   - query: the search text.
+//   - _: the kind of match asked for, which the reply ignores.
 //   - limit: the most matches of each kind.
 //
 // Returns:
 //   - media.Results: the reply's matches.
 //   - error: the reply's failure.
-func (f *Searcher) Search(ctx context.Context, query string, limit int) (media.Results, error) {
+func (f *Searcher) Search(ctx context.Context, query string, _ media.Kind, limit int) (media.Results, error) {
 	f.mu.Lock()
 
 	f.queries = append(f.queries, query)
@@ -98,11 +99,14 @@ func (f *Searcher) Search(ctx context.Context, query string, limit int) (media.R
 //   - ctx: bounds the ask.
 //   - target: the source to ask.
 //   - query: the search text.
+//   - kind: the kind of match asked for, or [media.KindAll] for every kind.
 //   - limit: the most matches of each kind.
 //
 // Returns:
 //   - search.Answer: the answer.
-func (a SearchAsker) Ask(ctx context.Context, target search.Participant, query string, limit int) search.Answer {
+func (a SearchAsker) Ask(
+	ctx context.Context, target search.Participant, query string, kind media.Kind, limit int,
+) search.Answer {
 	if answer, ok := a.Answers[target.Key]; ok {
 		return answer
 	}
@@ -113,7 +117,7 @@ func (a SearchAsker) Ask(ctx context.Context, target search.Participant, query s
 		return search.Answer{Results: media.Results{}, Err: fmt.Errorf("pending: %w", ctx.Err()), Took: 0}
 	}
 
-	answer := search.Ask(ctx, target.Searcher, query, limit, search.DefaultTimeout)
+	answer := search.Ask(ctx, target.Searcher, query, kind, limit, search.DefaultTimeout)
 	if took, ok := a.Took[target.Key]; ok {
 		answer.Took = took
 	}

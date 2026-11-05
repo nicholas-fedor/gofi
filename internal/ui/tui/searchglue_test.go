@@ -46,7 +46,7 @@ func TestSearchAsker(t *testing.T) {
 
 	src := &designtest.Searcher{Reply: designtest.AnswerWith(0, designtest.NavidromeSearchResults(), nil)}
 
-	answer := searchAsker{}.Ask(t.Context(), search.Participant{Searcher: src, Key: navidromeKey}, "boards", allLimit)
+	answer := searchAsker{}.Ask(t.Context(), search.Participant{Searcher: src, Key: navidromeKey}, "boards", media.KindAll, allLimit)
 	require.NoError(t, answer.Err)
 	assert.Equal(t, designtest.NavidromeSearchResults(), answer.Results)
 

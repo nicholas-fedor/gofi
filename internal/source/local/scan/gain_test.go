@@ -258,7 +258,7 @@ func TestScanReadsGain(t *testing.T) {
 	assert.Equal(t, media.Gain{}, byTitle(t, db, "Plain").Gain)
 	assert.Zero(t, unreadGains(t, db), "every read file has its loudness tags read")
 
-	found, err := local.NewCatalog(db, testKey).Search(t.Context(), "Gain", 10)
+	found, err := local.NewCatalog(db, testKey).Search(t.Context(), "Gain", media.KindAll, 10)
 	require.NoError(t, err)
 	require.Len(t, found.Tracks, 1)
 	assert.Equal(t, gainTagged, playback.ItemOf(found.Tracks[0]).Gain)

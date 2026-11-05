@@ -199,7 +199,8 @@ func (boardPlaylistsLineup) Tallied(string, int) {}
 // boardPlaylistsView returns the Playlists view of a board of width by height cells, listing one
 // source. The view holds gofi's own playlists from lib. Its first page has landed, and the cursor
 // is on a row. The rows of gofi's own lists name their sources as the Playlists boards' sidebar
-// lists them. Recently played counts from [designtest.RecentNow].
+// lists them. Recently played counts from [designtest.RecentNow]. The built-in lists are src's when
+// it is gofi's own playlists.
 //
 // Parameters:
 //   - t: the test.
@@ -216,11 +217,16 @@ func boardPlaylistsView(
 ) *playlistsview.State {
 	t.Helper()
 
+	var builtins playlistsview.Builtins
+	if lister, ok := src.Lists.(*designtest.PlaylistLister); ok && src.Key == source.PlaylistsKey {
+		builtins = lister
+	}
+
 	log := zerolog.Nop()
 	s := playlistsview.New(playlistsview.Deps{
 		Parent: t.Context(), Lineup: boardPlaylistsLineup{ctx: t.Context()}, Ctrl: mocks.NewMockControls(t), Library: lib,
-		Sources: func() []playlistsview.Source { return []playlistsview.Source{src} },
-		Call:    nil, Run: runUnder(t.Context()), Load: nil, Gone: nil, Now: designtest.RecentNow,
+		Builtins: builtins, Sources: func() []playlistsview.Source { return []playlistsview.Source{src} },
+		Call: nil, Run: runUnder(t.Context()), Load: nil, Gone: nil, Now: designtest.RecentNow,
 		SourceName: func(key string) string { return sidebarName(playlistsLineup(), key) }, Log: &log,
 	})
 

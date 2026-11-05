@@ -6,6 +6,7 @@ package designtest
 import (
 	"testing"
 
+	"github.com/nicholas-fedor/gofi/internal/media"
 	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
 
 	"github.com/stretchr/testify/assert"
@@ -95,7 +96,7 @@ func TestTestedServers(t *testing.T) {
 	assert.Zero(t, tested)
 	assert.Equal(t, 1, server.Tests)
 
-	found, err := server.Search(t.Context(), "anything", 1)
+	found, err := server.Search(t.Context(), "anything", media.KindAll, 1)
 	require.NoError(t, err)
 	assert.Empty(t, found.Albums)
 

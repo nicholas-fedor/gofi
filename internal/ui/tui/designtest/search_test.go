@@ -23,7 +23,7 @@ func TestSearcher(t *testing.T) {
 
 	src := &Searcher{Reply: AnswerWith(0, SearchResults(), nil)}
 
-	found, err := src.Search(t.Context(), "boards", 10)
+	found, err := src.Search(t.Context(), "boards", media.KindAll, 10)
 	require.NoError(t, err)
 	assert.Equal(t, SearchResults(), found)
 
@@ -59,18 +59,18 @@ func TestSearchAsker(t *testing.T) {
 		byKey[member.Key] = member
 	}
 
-	answer := asker.Ask(t.Context(), byKey[source.LocalKey], "boards", 10)
+	answer := asker.Ask(t.Context(), byKey[source.LocalKey], "boards", media.KindAll, 10)
 	assert.Equal(t, 18*time.Millisecond, answer.Took)
 	assert.Equal(t, SearchResults(), answer.Results)
 
-	answer = asker.Ask(t.Context(), byKey[SearchNavidromeKey], "boards", 10)
+	answer = asker.Ask(t.Context(), byKey[SearchNavidromeKey], "boards", media.KindAll, 10)
 	require.NoError(t, answer.Err)
 	assert.Equal(t, 41*time.Millisecond, answer.Took)
 
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel()
 
-	answer = asker.Ask(ctx, byKey[JellyfinKey], "boards", 10)
+	answer = asker.Ask(ctx, byKey[JellyfinKey], "boards", media.KindAll, 10)
 	require.ErrorIs(t, answer.Err, context.Canceled)
 }
 

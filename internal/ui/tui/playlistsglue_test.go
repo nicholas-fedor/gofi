@@ -207,21 +207,23 @@ func TestPlaylistZones(t *testing.T) {
 }
 
 // TestOwnSource covers the source of gofi's own playlists and the library the view edits. There is
-// no source without a library. With one, the source lists playlists alone, connected, under gofi's
-// name.
+// no source, and no lists, without a library. With one, the source lists gofi's own lists alone,
+// connected, under gofi's name.
 func TestOwnSource(t *testing.T) {
 	t.Parallel()
 
-	assert.Nil(t, ownSource(&modelOptions{}))
+	assert.Nil(t, ownLists(&modelOptions{}))
+	assert.Nil(t, ownSource(nil))
 	assert.Nil(t, ownLibrary(&modelOptions{}), "no library reaches the view as no interface at all")
 
 	lib := ownTestLibrary(t)
-	src := ownSource(&modelOptions{Playlists: lib})
+	lists := ownLists(&modelOptions{Playlists: lib})
+	src := ownSource(lists)
 	require.NotNil(t, src)
+	assert.Same(t, lists, src.Lists)
 	assert.Equal(t, source.PlaylistsKey, src.Key)
 	assert.True(t, src.PlaylistsOnly)
 	assert.Nil(t, src.Browser)
-	assert.NotNil(t, src.Lists)
 	assert.Equal(t, source.StatusConnected, src.Status)
 	assert.Equal(t, lib, ownLibrary(&modelOptions{Playlists: lib}))
 }

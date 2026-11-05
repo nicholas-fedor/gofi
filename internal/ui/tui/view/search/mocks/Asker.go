@@ -10,6 +10,7 @@ package mocks
 import (
 	"context"
 
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/source/search"
 	mock "github.com/stretchr/testify/mock"
 )
@@ -51,16 +52,16 @@ func (_m *MockAsker) EXPECT() *MockAsker_Expecter {
 }
 
 // Ask provides a mock function for the type MockAsker
-func (_mock *MockAsker) Ask(ctx context.Context, target search.Participant, query string, limit int) search.Answer {
-	ret := _mock.Called(ctx, target, query, limit)
+func (_mock *MockAsker) Ask(ctx context.Context, target search.Participant, query string, kind media.Kind, limit int) search.Answer {
+	ret := _mock.Called(ctx, target, query, kind, limit)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Ask")
 	}
 
 	var r0 search.Answer
-	if returnFunc, ok := ret.Get(0).(func(context.Context, search.Participant, string, int) search.Answer); ok {
-		r0 = returnFunc(ctx, target, query, limit)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, search.Participant, string, media.Kind, int) search.Answer); ok {
+		r0 = returnFunc(ctx, target, query, kind, limit)
 	} else {
 		r0 = ret.Get(0).(search.Answer)
 	}
@@ -76,12 +77,13 @@ type MockAsker_Ask_Call struct {
 //   - ctx context.Context
 //   - target search.Participant
 //   - query string
+//   - kind media.Kind
 //   - limit int
-func (_e *MockAsker_Expecter) Ask(ctx any, target any, query any, limit any) *MockAsker_Ask_Call {
-	return &MockAsker_Ask_Call{Call: _e.mock.On("Ask", ctx, target, query, limit)}
+func (_e *MockAsker_Expecter) Ask(ctx any, target any, query any, kind any, limit any) *MockAsker_Ask_Call {
+	return &MockAsker_Ask_Call{Call: _e.mock.On("Ask", ctx, target, query, kind, limit)}
 }
 
-func (_c *MockAsker_Ask_Call) Run(run func(ctx context.Context, target search.Participant, query string, limit int)) *MockAsker_Ask_Call {
+func (_c *MockAsker_Ask_Call) Run(run func(ctx context.Context, target search.Participant, query string, kind media.Kind, limit int)) *MockAsker_Ask_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -95,15 +97,20 @@ func (_c *MockAsker_Ask_Call) Run(run func(ctx context.Context, target search.Pa
 		if args[2] != nil {
 			arg2 = args[2].(string)
 		}
-		var arg3 int
+		var arg3 media.Kind
 		if args[3] != nil {
-			arg3 = args[3].(int)
+			arg3 = args[3].(media.Kind)
+		}
+		var arg4 int
+		if args[4] != nil {
+			arg4 = args[4].(int)
 		}
 		run(
 			arg0,
 			arg1,
 			arg2,
 			arg3,
+			arg4,
 		)
 	})
 	return _c
@@ -114,7 +121,7 @@ func (_c *MockAsker_Ask_Call) Return(answer search.Answer) *MockAsker_Ask_Call {
 	return _c
 }
 
-func (_c *MockAsker_Ask_Call) RunAndReturn(run func(ctx context.Context, target search.Participant, query string, limit int) search.Answer) *MockAsker_Ask_Call {
+func (_c *MockAsker_Ask_Call) RunAndReturn(run func(ctx context.Context, target search.Participant, query string, kind media.Kind, limit int) search.Answer) *MockAsker_Ask_Call {
 	_c.Call.Return(run)
 	return _c
 }

@@ -92,11 +92,11 @@ func TestCookieViewer(t *testing.T) {
 	signedIn := newCookieSource(t, ytdlptest.New(t, rules...), nil)
 	ctx := t.Context()
 
-	found, err := anonymous.Search(ctx, "night drive", 10)
+	found, err := anonymous.Search(ctx, "night drive", media.KindAll, 10)
 	require.NoError(t, err)
 	assert.Len(t, found.Tracks, 3)
 
-	found, err = signedIn.Search(ctx, "night drive", 10)
+	found, err = signedIn.Search(ctx, "night drive", media.KindAll, 10)
 	require.NoError(t, err)
 	require.Len(t, found.Tracks, 4)
 	assert.Equal(t, "memb3rsOnly", found.Tracks[3].Ref)
@@ -156,7 +156,7 @@ func TestCookiesEveryRun(t *testing.T) {
 	// The media server serves audio rather than an image, so only the lookup's run counts here.
 	_, _, _ = src.Art(ctx, "PLfakeUnlistedPlaylist01") //nolint:dogsled // The run is what the test checks.
 
-	_, err := src.Search(ctx, "night drive", 5)
+	_, err := src.Search(ctx, "night drive", media.KindAll, 5)
 	require.NoError(t, err)
 
 	_, _, err = src.Link(ctx, "https://youtu.be/dQw4w9WgXcQ")
