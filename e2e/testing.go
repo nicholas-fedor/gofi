@@ -72,8 +72,9 @@ func StartIn(tb testing.TB, sb *Sandbox, opts Options) *TUI {
 }
 
 // Answer waits for a prompt gofi asks on the terminal, such as the secrets file's passphrase
-// while the TUI hands the terminal over. It types the answer and enter. It fails tb with the
-// screen when the prompt does not show.
+// while the TUI hands the terminal over. It types the answer and enter, and logs how the terminal
+// took input as it typed, so a failure later in the test shows whether the prompt was reading.
+// It fails tb with the screen when the prompt does not show.
 //
 // Parameters:
 //   - tb: the test or subtest to fail.
@@ -82,10 +83,12 @@ func StartIn(tb testing.TB, sb *Sandbox, opts Options) *TUI {
 func (u *TUI) Answer(tb testing.TB, prompt, answer string) {
 	tb.Helper()
 
-	err := u.term.Answer(tb.Context(), prompt, answer)
+	mode, err := u.term.Answer(tb.Context(), prompt, answer)
 	if err != nil {
 		tb.Fatalf("answer %q: %v\n%s%s", prompt, err, u.term.Text(), u.term.Sandbox().logReport())
 	}
+
+	tb.Logf("answered %q while the terminal took input %s", prompt, mode)
 }
 
 // Cell returns the cell at a column and row, counted from 0, as [Term.Cell] does.

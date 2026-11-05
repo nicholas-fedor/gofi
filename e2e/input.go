@@ -28,7 +28,9 @@ const (
 
 // Answer waits for a prompt gofi asks on the terminal and types the answer and enter, within 30
 // seconds. It types 200 ms after the prompt shows, so the answer reaches the prompt rather than
-// an input reader still letting go of the terminal.
+// an input reader still letting go of the terminal. It says how the terminal took input as it
+// typed: raw while the TUI still holds it, with echo before the prompt reads, and without echo
+// while a passphrase prompt reads.
 //
 // Parameters:
 //   - ctx: bounds the wait.
@@ -36,23 +38,26 @@ const (
 //   - text: the answer.
 //
 // Returns:
+//   - string: how the terminal took input as the answer was typed.
 //   - error: the wait or write failure.
-func (t *Term) Answer(ctx context.Context, prompt, text string) error {
+func (t *Term) Answer(ctx context.Context, prompt, text string) (string, error) {
 	ctx, cancel := context.WithTimeout(ctx, promptTimeout)
 	defer cancel()
 
 	err := t.WaitFor(ctx, prompt)
 	if err != nil {
-		return err
+		return "", err
 	}
 
 	select {
 	case <-ctx.Done():
-		return fmt.Errorf("answer %q: %w", prompt, ctx.Err())
+		return "", fmt.Errorf("answer %q: %w", prompt, ctx.Err())
 	case <-time.After(promptSettle):
 	}
 
-	return t.write(text + "\r")
+	mode := lineMode(t.pty)
+
+	return mode, t.write(text + "\r")
 }
 
 // Press sends key presses in order, named as bubbletea names them:

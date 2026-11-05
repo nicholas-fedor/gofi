@@ -152,7 +152,7 @@ func Launch(ctx context.Context, opts *Options) (*Term, error) {
 	}
 
 	if opts.Passphrase != "" {
-		err = term.Answer(ctx, passphrasePrompt, opts.Passphrase)
+		_, err = term.Answer(ctx, passphrasePrompt, opts.Passphrase)
 		if err != nil {
 			return nil, errors.Join(err, term.Close())
 		}
