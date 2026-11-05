@@ -60,6 +60,10 @@ jobs:
         with:
           version: 3.54.0
 
+      # The Taskfile holds these checks, so CI runs the same commands as task check.
+      - name: Run the Cross-OS Vet, Modernize and Policy Checks
+        run: task vet modernize policy-check
+
       - name: Install mockery
         run: go install github.com/vektra/mockery/v3@v3.8.1
 

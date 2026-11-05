@@ -23,6 +23,11 @@ jobs:
     permissions:
       contents: read
     steps:
+      - name: Harden the Runner (Step Security)
+        uses: step-security/harden-runner@ccd8616d44fd3846e67624a50d5aad6d37bf2d25 # v2.22.1
+        with:
+          egress-policy: audit
+
       - name: Require a Release Tag Format
         if: ${{ github.ref_type == 'tag' }}
         env:
@@ -41,6 +46,13 @@ jobs:
     permissions:
       contents: read # For code checkout
 
+  lint-packaging:
+    name: Lint Packaging
+    needs: [validate-tag]
+    uses: ./.github/workflows/lint-packaging.yaml # zizmor: ignore[self-repository] actionlint rejects $/ until rhysd/actionlint#711
+    permissions:
+      contents: read # For code checkout
+
   test:
     name: Test
     needs: [validate-tag]
@@ -50,7 +62,7 @@ jobs:
 
   build:
     name: Build
-    needs: [lint, test]
+    needs: [lint, lint-packaging, test]
     uses: ./.github/workflows/build.yaml # zizmor: ignore[self-repository] actionlint rejects $/ until rhysd/actionlint#711
     permissions:
       contents: write # For code checkout and publishing releases

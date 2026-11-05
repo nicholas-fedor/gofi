@@ -11,7 +11,9 @@ on:
       - .github/workflows/test.yaml
       - build/golangci-lint/**
       - build/goreleaser/**
+      - build/mockery/**
       - build/package/**
+      - e2e/**
       - internal/**
       - tools/**
       - go.mod
