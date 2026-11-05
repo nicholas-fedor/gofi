@@ -5,6 +5,7 @@ package open
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"time"
 
@@ -19,9 +20,13 @@ type prefiller interface {
 	Prime(ctx context.Context, n int) error
 }
 
-// redialer decodes each new connection of a live stream.
+// redialer decodes each new connection of a live stream. Each connection says how to connect
+// again once it ends, so the rule of the latest connection applies, such as an HLS playlist
+// that has ended.
 type redialer struct {
-	// redial connects to the stream again.
+	// redial connects to the stream again by the latest connection's rule, or is nil once a
+	// connection said it ends the stream. Only the live stream's decode goroutine redials, so it
+	// needs no lock.
 	redial func(ctx context.Context) (*media.Stream, error)
 	// external decodes the formats gofi has no native decoder for, or is nil.
 	external decode.Decoder
@@ -39,6 +44,9 @@ const (
 	// failure is worth another connection, but a stream that never decodes is not.
 	redialDecodes = 3
 )
+
+// errLastConnection ends a live stream whose last connection ends it.
+var errLastConnection = errors.New("the stream ended with its connection")
 
 var _ decode.Redialer = (*redialer)(nil)
 
@@ -114,20 +122,27 @@ func (o *Opener) OpenAt(
 
 // Redial connects to the live stream again and decodes the new connection. A connection that
 // does not decode is dropped for another, up to 3 in a row. Each new connection comes through
-// the source's own redial and its waits.
+// the source's own redial and its waits, by the rule of the connection before it.
 //
 // Parameters:
 //   - ctx: bounds the redial, and the connection for as long as it plays.
 //
 // Returns:
 //   - decode.Feed: the new connection.
-//   - error: the redial failure, or the last decode failure.
+//   - error: the redial failure, a failure once a connection said it ends the stream, or the
+//     last decode failure.
 func (d *redialer) Redial(ctx context.Context) (decode.Feed, error) {
 	for try := 1; ; try++ {
+		if d.redial == nil {
+			return decode.Feed{}, errLastConnection
+		}
+
 		stream, err := d.redial(ctx)
 		if err != nil {
 			return decode.Feed{}, err
 		}
+
+		d.redial = stream.Redial
 
 		// A station's stream says nothing of its rate ahead.
 		in := decode.Input{Body: stream.Body, Path: stream.Path, Codec: stream.Codec, Rate: 0}

@@ -16,6 +16,7 @@ type Stream struct {
 	Body io.ReadCloser
 	// Redial connects to a live stream again after its connection ends, such as an internet radio
 	// station's. It retries until it gives up. It is nil for a stream that ends with its connection.
+	// The stream it returns carries its own Redial, which applies once that connection ends.
 	Redial func(ctx context.Context) (*Stream, error)
 	// Live carries what a live stream says about itself and has on air, or nil for a stream that
 	// says nothing. It is the same feed across the stream's redials.

@@ -25,8 +25,13 @@ import (
 // seekRate is the sample rate of the test WAV streams: one frame per millisecond.
 const seekRate = 1000
 
-// errStationGone is what a test redial fails with.
-var errStationGone = errors.New("station gone")
+// Test redial failures.
+var (
+	// errStationGone is what a test redial fails with.
+	errStationGone = errors.New("station gone")
+	// errEventEnded is what a redial of a finished event fails with.
+	errEventEnded = errors.New("event ended")
+)
 
 // seekingSource serves 8-bit mono WAV streams whose samples count up from where they start. It
 // opens them partway through from a chosen point before the offset, as a server's whole-second
@@ -58,6 +63,15 @@ type liveSource struct {
 	first []byte
 	// feed is the stream's feed, or nil.
 	feed *media.LiveFeed
+}
+
+// eventSource serves a live stream, such as an HLS event, whose first connection drops and
+// redials to a second one. The second connection ends the stream when it ends, as an event whose
+// playlist has ended does. Another redial by the first connection's rule would play the event
+// again from its start.
+type eventSource struct {
+	// dials counts the redials by the first connection's rule.
+	dials atomic.Int32
 }
 
 // wavFrom returns an 8-bit mono WAV file at 1,000 Hz, one frame per millisecond. It holds frames
@@ -133,6 +147,20 @@ func (l *liveSource) redial(context.Context) (*media.Stream, error) {
 	default:
 		return nil, errStationGone
 	}
+}
+
+// Open serves the first connection, which redials to the second.
+func (e *eventSource) Open(context.Context, string) (*media.Stream, error) {
+	return &media.Stream{Body: io.NopCloser(bytes.NewReader(wavFrom(0, 50))), Codec: media.CodecWAV, Redial: e.again}, nil
+}
+
+// again serves the second connection, whose own redial ends the stream.
+func (e *eventSource) again(context.Context) (*media.Stream, error) {
+	e.dials.Add(1)
+
+	ended := func(context.Context) (*media.Stream, error) { return nil, errEventEnded }
+
+	return &media.Stream{Body: io.NopCloser(bytes.NewReader(wavFrom(100, 50))), Codec: media.CodecWAV, Redial: ended}, nil
 }
 
 // TestOpenerOpenAt covers opening partway through. A stream that starts before the offset is
@@ -282,6 +310,38 @@ func TestOpenerOpenLive(t *testing.T) {
 	})
 }
 
+// TestOpenerOpenLiveRedialsByLatest covers a live stream whose connections each say how to
+// redial. When the second connection ends, its own rule applies, so a finished event ends rather
+// than playing again from its start.
+func TestOpenerOpenLiveRedialsByLatest(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		src := &eventSource{}
+
+		reg := source.NewRegistry()
+		reg.Register("radio", source.Player{Open: src})
+
+		dec, err := New(reg, nil, nil).Open(t.Context(), &playback.Item{Source: "radio", Ref: "event"})
+		require.NoError(t, err)
+
+		synctest.Wait()
+
+		out := make([][2]float64, 100)
+		n, ok := dec.Stream.Stream(out)
+		require.True(t, ok)
+		require.Equal(t, 100, n)
+		assert.InDelta(t, sample(100), out[50][0], 1e-9, "the second connection plays")
+
+		n, ok = dec.Stream.Stream(out)
+		assert.Zero(t, n)
+		assert.False(t, ok)
+		require.ErrorIs(t, dec.Stream.Err(), errEventEnded)
+		assert.Equal(t, int32(1), src.dials.Load())
+		require.NoError(t, dec.Stream.Close())
+	})
+}
+
 // TestOpenerOpenLiveRedialsUndecodable covers a redial whose new connection starts with bytes
 // no decoder takes. That connection is dropped for another one, which plays. A stream whose
 // connections never decode ends after a few tries.
@@ -309,10 +369,33 @@ func TestOpenerOpenLiveRedialsUndecodable(t *testing.T) {
 		require.NoError(t, dec.Stream.Close())
 	})
 
-	broken := &redialer{redial: func(context.Context) (*media.Stream, error) {
-		return &media.Stream{Body: io.NopCloser(bytes.NewReader([]byte("not audio"))), Codec: media.CodecWAV}, nil
-	}, external: nil}
+	var garbled func(context.Context) (*media.Stream, error)
+
+	garbled = func(context.Context) (*media.Stream, error) {
+		return &media.Stream{
+			Body: io.NopCloser(bytes.NewReader([]byte("not audio"))), Codec: media.CodecWAV, Redial: garbled,
+		}, nil
+	}
+
+	broken := &redialer{redial: garbled, external: nil}
 
 	_, err := broken.Redial(t.Context())
 	require.Error(t, err, "a stream that never decodes ends")
+}
+
+// TestRedialerLastConnection covers a connection that says it cannot be redialed: it plays, and
+// the stream ends when it does.
+func TestRedialerLastConnection(t *testing.T) {
+	t.Parallel()
+
+	last := &redialer{redial: func(context.Context) (*media.Stream, error) {
+		return &media.Stream{Body: io.NopCloser(bytes.NewReader(wavFrom(0, 50))), Codec: media.CodecWAV}, nil
+	}, external: nil}
+
+	feed, err := last.Redial(t.Context())
+	require.NoError(t, err)
+	require.NoError(t, feed.Stop.Close())
+
+	_, err = last.Redial(t.Context())
+	require.ErrorIs(t, err, errLastConnection)
 }
