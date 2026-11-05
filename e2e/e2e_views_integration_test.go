@@ -322,7 +322,8 @@ func TestAlbumGridView(t *testing.T) {
 }
 
 // TestBrowseSourceKeys covers the source keys on the Artists and Tracks tabs:
-//   - ] lists the next source in the Artists view.
+//   - ] lists the next source in the Artists view, the server's artists from its artist index.
+//     Its first artist's albums list beside them.
 //   - [ lists the local artists again from the top.
 //   - the source menu opened with ctrl+s on the Tracks tab lists every one of the server's
 //     tracks once the server is chosen. It does so through the match-all search Navidrome
@@ -342,7 +343,9 @@ func TestBrowseSourceKeys(t *testing.T) {
 
 	tui.Press("down", "]")
 	tui.WaitForFunc(t, "the server's artists", func(screen []string) bool {
-		return e2e.Contains(screen, "source Navidrome ▾") && !e2e.Contains(screen, "Björk")
+		return containsAll("source Navidrome ▾", "gofi › Artists › Boards of Canada", "Massive Attack", "Geogaddi")(
+			screen,
+		) && !e2e.Contains(screen, "Björk")
 	}, screenTimeout)
 
 	tui.Press("[")

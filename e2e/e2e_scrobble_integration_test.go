@@ -187,3 +187,41 @@ func TestScrobbleLastfm(t *testing.T) {
 	require.NoError(t, err)
 	assert.Empty(t, leaks, "nothing leaks from the play")
 }
+
+// TestScrobbleServer covers a music server hearing of the plays of its own songs, which
+// scrobble.servers turns on by default. Playing a 40 s song tells the server it plays now at
+// once. Once 30 s of it played, the server counts it as played, at the time it started.
+func TestScrobbleServer(t *testing.T) {
+	t.Parallel()
+
+	server := e2e.NewSubsonic([]e2e.Album{{
+		Title: "Protection", Artist: "Massive Attack", Year: 1994, Plays: 0,
+		Tracks: []e2e.Track{{Title: "Karmacoma", Length: 40 * time.Second}},
+	}})
+	t.Cleanup(server.Close)
+
+	tui := startFull(t, passphrase, func(ctx context.Context, sb *e2e.Sandbox) error {
+		return e2e.AddSubsonic(ctx, sb, "Navidrome", server, passphrase)
+	})
+
+	tui.Press("]")
+	tui.WaitForFunc(t, "the server's albums", containsAll("source Navidrome ▾", "Protection"), screenTimeout)
+
+	started := time.Now()
+
+	tui.Press("enter")
+	tui.WaitFor(t, "gofi › Albums › Protection", screenTimeout)
+	tui.Press("enter")
+
+	require.Eventually(t, func() bool { return len(server.Scrobbles()) >= 1 }, screenTimeout, 50*time.Millisecond,
+		"playing now arrives as the song starts")
+	assert.False(t, server.Scrobbles()[0].Submission)
+
+	require.Eventually(t, func() bool { return len(server.Scrobbles()) >= 2 }, listenTimeout, 100*time.Millisecond,
+		"the play arrives once 30 s played")
+
+	played := server.Scrobbles()[1]
+	assert.True(t, played.Submission)
+	assert.Equal(t, server.Scrobbles()[0].ID, played.ID)
+	assert.WithinDuration(t, started, played.At, 5*time.Second, "the play keeps when it started")
+}

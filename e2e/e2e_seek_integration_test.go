@@ -93,3 +93,39 @@ func TestSeekRemote(t *testing.T) {
 
 	assert.NotEmpty(t, server.Ranges(), "the seek asked for part of the file")
 }
+
+// TestSeekRemoteTranscode covers seeking in a song from a Subsonic server whose file cannot be
+// opened partway through by byte ranges: a FLAC file without a seek table. shift+right asks the
+// server for an MP3 transcode from 30 seconds on, which it lists as the transcodeOffset
+// extension. The position jumps there, and the song plays on from it.
+func TestSeekRemoteTranscode(t *testing.T) {
+	t.Parallel()
+
+	server := e2e.NewSubsonic(e2e.RemoteLibrary())
+	t.Cleanup(server.Close)
+	server.ServeFLAC()
+
+	tui := startFull(t, passphrase, func(ctx context.Context, sb *e2e.Sandbox) error {
+		return e2e.AddSubsonic(ctx, sb, "Navidrome", server, passphrase)
+	})
+
+	tui.Press("]")
+	tui.WaitForFunc(t, "the server's albums", containsAll("source Navidrome ▾", "Geogaddi"), screenTimeout)
+
+	tui.Press("enter")
+	tui.WaitFor(t, "gofi › Albums › Geogaddi", screenTimeout)
+	tui.Press("enter")
+	tui.WaitForFunc(t, "Music Is Math playing", elapsedAtLeast(time.Second, 5*time.Second), screenTimeout)
+
+	tui.Press("shift+right")
+	tui.WaitForFunc(t, "the position after the seek", elapsedAtLeast(31*time.Second, 40*time.Second), screenTimeout)
+
+	at, ok := elapsed(tui.Screen())
+	require.True(t, ok)
+
+	tui.WaitForFunc(t, "the song playing on", elapsedAtLeast(at+2*time.Second, time.Minute), screenTimeout)
+
+	transcodes := server.Transcodes()
+	require.NotEmpty(t, transcodes, "the seek asked for a transcode")
+	assert.GreaterOrEqual(t, transcodes[0], 31, "from the seek's offset")
+}

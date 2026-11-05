@@ -195,7 +195,7 @@ func (s *Subsonic) artist(resp http.ResponseWriter, id string) {
 }
 
 // stream answers stream with the song's audio or the part of it a Range header asks for, as
-// Navidrome serves a raw file. Each Range header is recorded.
+// Navidrome serves a raw file or a transcode. Each Range header is recorded.
 //
 // Parameters:
 //   - resp: the response.
@@ -216,9 +216,11 @@ func (s *Subsonic) stream(resp http.ResponseWriter, req *http.Request, id string
 		s.mu.Unlock()
 	}
 
-	resp.Header().Set("Content-Type", wavType)
+	body, kind := s.songFile(index, track, req.URL.Query())
 
-	http.ServeContent(resp, req, "", time.Time{}, bytes.NewReader(wavFile(&s.albums[index], track)))
+	resp.Header().Set("Content-Type", kind)
+
+	http.ServeContent(resp, req, "", time.Time{}, bytes.NewReader(body))
 }
 
 // songIndex reads the album and track indexes from a song ID.
@@ -338,10 +340,15 @@ func (s *Subsonic) listed(index int) subsonicAlbum {
 //   - subsonicSong: the song.
 func (s *Subsonic) song(index, track int) subsonicSong {
 	album := &s.albums[index]
+	suffix, kind := "wav", wavType
+
+	if s.servesFLAC() {
+		suffix, kind = "flac", flacType
+	}
 
 	return subsonicSong{
 		ID: fmt.Sprintf("%s%d-%d", songPrefix, index, track), Title: album.Tracks[track].Title,
-		Album: album.Title, Artist: album.Artist, Suffix: "wav", ContentType: wavType,
+		Album: album.Title, Artist: album.Artist, Suffix: suffix, ContentType: kind,
 		Duration: int(album.Tracks[track].Length / time.Second), Track: track + 1, Year: album.Year,
 		BitRate: wavKbps,
 	}

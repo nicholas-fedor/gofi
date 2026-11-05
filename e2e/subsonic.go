@@ -12,6 +12,7 @@ import (
 	"maps"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"slices"
 	"strconv"
 	"strings"
@@ -19,8 +20,9 @@ import (
 )
 
 // Subsonic is a fake Subsonic server, such as Navidrome, that serves fixture albums: their
-// album lists in every order gofi asks for, search, streams, and one playlist of every song. It
-// accepts only token logins as [Subsonic.User] with [Subsonic.Password].
+// album lists in every order gofi asks for, the artist index, search, streams, transcodes from a
+// time offset, scrobbles, and one playlist of every song. It accepts token logins as
+// [Subsonic.User] with [Subsonic.Password], and logins with [Subsonic.APIKey].
 type Subsonic struct {
 	// server is the HTTP server.
 	server *httptest.Server
@@ -28,12 +30,22 @@ type Subsonic struct {
 	User string
 	// Password is the password the server accepts.
 	Password string
+	// APIKey is the OpenSubsonic API key the server accepts.
+	APIKey string
 	// albums are the albums the server holds, newest first.
 	albums []Album
 	// ranges lists the Range headers of the stream calls that asked for part of a song.
 	ranges []string
-	// mu guards ranges.
+	// transcodes lists the time offsets, in seconds, of the stream calls that asked for a
+	// transcode from one.
+	transcodes []int
+	// scrobbles lists the scrobble calls, in order.
+	scrobbles []Scrobble
+	// mu guards flac, ranges, transcodes and scrobbles.
 	mu sync.Mutex
+	// flac reports whether every song is a FLAC file without a seek table, rather than a WAV
+	// file.
+	flac bool
 }
 
 // subsonicAlbum is an album as the Subsonic API describes it.
@@ -96,6 +108,8 @@ const (
 	fakeUser = "listener"
 	// subsonicPassword is the password of a new fake.
 	subsonicPassword = "e2e-password"
+	// subsonicAPIKey is the API key of a new fake.
+	subsonicAPIKey = "e2e-api-key"
 	// codeWrongCredentials is the Subsonic error code for a refused login.
 	codeWrongCredentials = 40
 	// codeNotFound is the Subsonic error code for a missing item.
@@ -117,7 +131,8 @@ const (
 //   - *Subsonic: the running server.
 func NewSubsonic(albums []Album) *Subsonic {
 	fake := &Subsonic{
-		server: nil, User: fakeUser, Password: subsonicPassword, albums: albums, ranges: nil, mu: sync.Mutex{},
+		server: nil, User: fakeUser, Password: subsonicPassword, APIKey: subsonicAPIKey, albums: albums, ranges: nil,
+		transcodes: nil, scrobbles: nil, mu: sync.Mutex{}, flac: false,
 	}
 
 	mux := http.NewServeMux()
@@ -154,6 +169,30 @@ func AddSubsonic(ctx context.Context, sb *Sandbox, name string, server *Subsonic
 	return err
 }
 
+// AddSubsonicKey adds server to the sandbox as a music server named name, as [AddSubsonic] does,
+// but signs in with the server's API key rather than a password.
+//
+// Parameters:
+//   - ctx: bounds the commands.
+//   - sb: the sandbox.
+//   - name: the source name, such as Navidrome.
+//   - server: the fake server.
+//   - passphrase: the secrets file's passphrase.
+//
+// Returns:
+//   - error: the command failure.
+func AddSubsonicKey(ctx context.Context, sb *Sandbox, name string, server *Subsonic, passphrase string) error {
+	err := sb.InitSecrets(ctx, passphrase)
+	if err != nil {
+		return err
+	}
+
+	_, err = sb.Run(ctx, passphrase+"\n"+server.APIKey+"\n",
+		"source", "add", "subsonic", name, server.URL(), "--api-key")
+
+	return err
+}
+
 // Close stops the server.
 func (s *Subsonic) Close() {
 	s.server.Close()
@@ -179,26 +218,22 @@ func (s *Subsonic) URL() string {
 	return s.server.URL
 }
 
-// authorized reports whether a request carries the token of the server's account.
+// authorized reports whether a request carries the token of the server's account, or its API
+// key without a user name, as OpenSubsonic asks.
 //
 // Parameters:
 //   - query: the request's query.
 //
 // Returns:
 //   - bool: whether the login is accepted.
-func (s *Subsonic) authorized(query map[string][]string) bool {
-	get := func(key string) string {
-		values := query[key]
-		if len(values) == 0 {
-			return ""
-		}
-
-		return values[0]
+func (s *Subsonic) authorized(query url.Values) bool {
+	if query.Has("apiKey") {
+		return query.Get("apiKey") == s.APIKey && !query.Has("u")
 	}
 
-	sum := md5.Sum([]byte(s.Password + get("s"))) //nolint:gosec // The Subsonic protocol signs requests with MD5.
+	sum := md5.Sum([]byte(s.Password + query.Get("s"))) //nolint:gosec // The Subsonic protocol signs requests with MD5.
 
-	return get("u") == s.User && get("t") == hex.EncodeToString(sum[:])
+	return query.Get("u") == s.User && query.Get("t") == hex.EncodeToString(sum[:])
 }
 
 // serve answers one API call.
@@ -224,12 +259,36 @@ func (s *Subsonic) serve(resp http.ResponseWriter, req *http.Request) {
 		s.albumList(resp, query)
 	case "getAlbum":
 		s.album(resp, query.Get("id"))
+	case "getArtists":
+		s.artists(resp)
 	case "getArtist":
 		s.artist(resp, query.Get("id"))
 	case "search3":
 		s.search(resp, query)
+	default:
+		s.servePlay(resp, req, method)
+	}
+}
+
+// servePlay answers the calls about playing a song: its stream, the transcodes the server
+// starts, and its scrobbles. It hands any other call to the playlists.
+//
+// Parameters:
+//   - resp: the response.
+//   - req: the request.
+//   - method: the API method, such as stream.
+func (s *Subsonic) servePlay(resp http.ResponseWriter, req *http.Request, method string) {
+	query := req.URL.Query()
+
+	switch method {
 	case "stream":
 		s.stream(resp, req, query.Get("id"))
+	case "getOpenSubsonicExtensions":
+		writeSubsonic(resp, ok(map[string]any{"openSubsonicExtensions": []map[string]any{
+			{"name": "transcodeOffset", "versions": []int{1}},
+		}}))
+	case "scrobble":
+		s.scrobble(resp, query)
 	default:
 		s.servePlaylists(resp, method, query)
 	}

@@ -143,3 +143,20 @@ func TestJellyfinQuickConnect(t *testing.T) {
 		assert.NotContains(t, log, secret, "no credential reaches the log")
 	}
 }
+
+// TestAddSubsonicAPIKey covers gofi source add subsonic --api-key, which signs in with an
+// OpenSubsonic API key rather than a password. The server's albums then list through the key.
+func TestAddSubsonicAPIKey(t *testing.T) {
+	t.Parallel()
+
+	server := e2e.NewSubsonic(e2e.RemoteLibrary())
+	t.Cleanup(server.Close)
+
+	tui := startFull(t, passphrase, func(ctx context.Context, sb *e2e.Sandbox) error {
+		return e2e.AddSubsonicKey(ctx, sb, "Navidrome", server, passphrase)
+	})
+
+	tui.Press("]")
+	tui.WaitForFunc(t, "the server's albums", containsAll("source Navidrome ▾", "Geogaddi", "Heligoland"),
+		screenTimeout)
+}
