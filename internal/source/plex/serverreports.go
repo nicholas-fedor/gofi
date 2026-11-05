@@ -21,11 +21,11 @@ const plexLookup = 100
 //
 // Parameters:
 //   - ctx: bounds the calls, each within the API timeout.
-//   - play: the play, whose Ref is the track's part key.
+//   - play: the play, whose Ref is the track's rating key, or its file's part key.
 //
 // Returns:
-//   - error: [source.ErrUnknownTrack] when no track with that file turns up by its title, or the call
-//     failure.
+//   - error: [source.ErrUnknownTrack] when a part key's track does not turn up by its title, or the
+//     call failure.
 func (s *server) ReportPlaying(ctx context.Context, play *source.Play) error {
 	return s.timeline(ctx, play, TimelinePlaying)
 }
@@ -35,11 +35,11 @@ func (s *server) ReportPlaying(ctx context.Context, play *source.Play) error {
 //
 // Parameters:
 //   - ctx: bounds the calls, each within the API timeout.
-//   - play: the play, whose Ref is the track's part key.
+//   - play: the play, whose Ref is the track's rating key, or its file's part key.
 //
 // Returns:
-//   - error: [source.ErrUnknownTrack] when no track with that file turns up by its title, or the call
-//     failure.
+//   - error: [source.ErrUnknownTrack] when a part key's track does not turn up by its title, or the
+//     call failure.
 func (s *server) ReportPlayed(ctx context.Context, play *source.Play) error {
 	key, err := s.trackKey(ctx, play)
 	if err != nil {
@@ -60,11 +60,11 @@ func (s *server) ReportPlayed(ctx context.Context, play *source.Play) error {
 //
 // Parameters:
 //   - ctx: bounds the calls, each within the API timeout.
-//   - play: the play, whose Ref is the track's part key.
+//   - play: the play, whose Ref is the track's rating key, or its file's part key.
 //
 // Returns:
-//   - error: [source.ErrUnknownTrack] when no track with that file turns up by its title, or the call
-//     failure.
+//   - error: [source.ErrUnknownTrack] when a part key's track does not turn up by its title, or the
+//     call failure.
 func (s *server) ReportStopped(ctx context.Context, play *source.Play) error {
 	return s.timeline(ctx, play, TimelineStopped)
 }
@@ -94,9 +94,10 @@ func (s *server) timeline(ctx context.Context, play *source.Play, state string) 
 	return source.UnknownTrack(err, ErrNotFound)
 }
 
-// trackKey returns the rating key of the play's track. A track's Ref is its file's part key,
-// which Plex cannot look a track up by. So the track is found by its file among the tracks a
-// search for its title turns up. The key is kept for the rest of the run.
+// trackKey returns the rating key of the play's track. A track's Ref is its rating key, as Plex
+// tracks are listed. A Ref saved as the file's part key, as they were listed before, names no
+// track Plex can look up. So that track is found by its file among the tracks a search for its
+// title turns up, and its key is kept for the rest of the run.
 //
 // Parameters:
 //   - ctx: bounds the calls, each within the API timeout.
@@ -106,6 +107,10 @@ func (s *server) timeline(ctx context.Context, play *source.Play, state string) 
 //   - string: the rating key.
 //   - error: [source.ErrUnknownTrack] when no track turns up with the file, or the search failure.
 func (s *server) trackKey(ctx context.Context, play *source.Play) (string, error) {
+	if !isPartKey(play.Ref) {
+		return play.Ref, nil
+	}
+
 	s.mu.Lock()
 
 	key, ok := s.ratingKeys[play.Ref]

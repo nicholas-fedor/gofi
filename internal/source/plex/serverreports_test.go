@@ -16,13 +16,13 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/plex/plextest"
 )
 
-// TestServerReports covers a Plex server's play reports. The track is found once by its title
-// and its file. Now playing and the stop go out as timeline reports at the track's start. A
-// play goes out as a scrobble of the track's rating key.
+// TestServerReports covers a Plex server's play reports of a listed track, whose Ref is its
+// rating key, so no search finds it. Now playing and the stop go out as timeline reports at the
+// track's start. A play goes out as a scrobble of the track's rating key.
 func TestServerReports(t *testing.T) {
 	t.Parallel()
 
-	server, count := countedServer(t, [2]int{1, 0})
+	server, count, _ := countedServer(t, [2]int{1, 0})
 	ctx := t.Context()
 
 	tracks, err := server.AlbumTracks(ctx, "320")
@@ -37,7 +37,7 @@ func TestServerReports(t *testing.T) {
 	require.NoError(t, server.ReportPlayed(ctx, play))
 	require.NoError(t, server.ReportStopped(ctx, play))
 
-	assert.Equal(t, 1, count.calls("/hubs/search"), "the track is looked up once")
+	assert.Zero(t, count.calls("/hubs/search"), "the track needs no lookup")
 	assert.Equal(t, []string{
 		"duration=60000&key=%2Flibrary%2Fmetadata%2F330&ratingKey=330&state=playing&time=0",
 		"duration=60000&key=%2Flibrary%2Fmetadata%2F330&ratingKey=330&state=stopped&time=0",
@@ -50,7 +50,7 @@ func TestServerReports(t *testing.T) {
 func TestServerReportsUnknown(t *testing.T) {
 	t.Parallel()
 
-	server, count := countedServer(t, [2]int{1, 0})
+	server, count, _ := countedServer(t, [2]int{1, 0})
 	ctx := t.Context()
 	play := &source.Play{
 		At: reportedAt, Ref: "/library/parts/999/1/file.flac", Title: "Track 3-0-1", Position: 0, Length: 0,
@@ -69,7 +69,7 @@ func TestServerReportsUnknown(t *testing.T) {
 func TestServerArt(t *testing.T) {
 	t.Parallel()
 
-	server, count := countedServer(t, [2]int{2, 0})
+	server, count, _ := countedServer(t, [2]int{2, 0})
 
 	checkArt(t, server, []artCase{
 		{album: "320", want: plextest.Thumb("320"), wantType: "image/png"},

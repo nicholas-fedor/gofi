@@ -72,7 +72,8 @@ var (
 // Returns:
 //   - *server: the connected server, keyed plex:2.
 //   - *counter: the requests sent.
-func countedServer(t *testing.T, sizes [2]int) (*server, *counter) {
+//   - *plextest.Fake: the fake, such as for moving a track's file.
+func countedServer(t *testing.T, sizes [2]int) (*server, *counter, *plextest.Fake) {
 	t.Helper()
 
 	fake := plextest.New(t, 0, sizes)
@@ -88,7 +89,7 @@ func countedServer(t *testing.T, sizes [2]int) (*server, *counter) {
 	server, err := newServer(&acct, fields, secretstest.NewMemory(), client)
 	require.NoError(t, err)
 
-	return server, count
+	return server, count, fake
 }
 
 // pageAt reads the start and size of each counted listing of path.

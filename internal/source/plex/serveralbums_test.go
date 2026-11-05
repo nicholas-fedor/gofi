@@ -101,7 +101,7 @@ func TestServerAlbums(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			server, count := countedServer(t, [2]int{3, 2})
+			server, count, _ := countedServer(t, [2]int{3, 2})
 
 			page, err := server.Albums(t.Context(), tt.query)
 			assert.Equal(t, tt.first, pageAt(t, count, plexFirst))
@@ -130,7 +130,7 @@ func TestServerAlbums(t *testing.T) {
 func TestServerAlbumsCarryKey(t *testing.T) {
 	t.Parallel()
 
-	server, _ := countedServer(t, [2]int{1, 0})
+	server, _, _ := countedServer(t, [2]int{1, 0})
 
 	page, err := server.Albums(t.Context(), media.AlbumQuery{Artist: "", Offset: 0, Limit: 5})
 	require.NoError(t, err)
@@ -204,7 +204,7 @@ func TestServerAlbumsSorted(t *testing.T) {
 		t.Run(tt.sort.String(), func(t *testing.T) {
 			t.Parallel()
 
-			server, count := countedServer(t, [2]int{12, 2})
+			server, count, _ := countedServer(t, [2]int{12, 2})
 
 			page, err := server.Albums(t.Context(), media.AlbumQuery{Artist: "", Offset: 0, Limit: 20, Sort: tt.sort})
 			require.NoError(t, err)
@@ -241,7 +241,7 @@ func TestServerArtistAlbumsSorted(t *testing.T) {
 		t.Run(tt.sort.String(), func(t *testing.T) {
 			t.Parallel()
 
-			server, count := countedServer(t, [2]int{12, 2})
+			server, count, _ := countedServer(t, [2]int{12, 2})
 
 			page, err := server.Albums(t.Context(), media.AlbumQuery{Artist: "315", Offset: 0, Limit: 5, Sort: tt.sort})
 			require.NoError(t, err)
@@ -255,7 +255,7 @@ func TestServerArtistAlbumsSorted(t *testing.T) {
 	t.Run("random", func(t *testing.T) {
 		t.Parallel()
 
-		server, _ := countedServer(t, [2]int{12, 2})
+		server, _, _ := countedServer(t, [2]int{12, 2})
 
 		page, err := server.Albums(t.Context(), media.AlbumQuery{Artist: "315", Offset: 0, Limit: 1, Sort: media.SortRandom})
 		require.NoError(t, err)
@@ -279,7 +279,7 @@ func TestServerAlbumsRandom(t *testing.T) {
 	t.Run("sample", func(t *testing.T) {
 		t.Parallel()
 
-		server, count := countedServer(t, [2]int{3, 2})
+		server, count, _ := countedServer(t, [2]int{3, 2})
 
 		page, err := server.Albums(t.Context(), media.AlbumQuery{Artist: "", Offset: 0, Limit: 4, Sort: media.SortRandom})
 		require.NoError(t, err)
@@ -295,7 +295,7 @@ func TestServerAlbumsRandom(t *testing.T) {
 	t.Run("every album", func(t *testing.T) {
 		t.Parallel()
 
-		server, _ := countedServer(t, [2]int{3, 2})
+		server, _, _ := countedServer(t, [2]int{3, 2})
 
 		page, err := server.Albums(t.Context(), media.AlbumQuery{Artist: "", Offset: 0, Limit: 10, Sort: media.SortRandom})
 		require.NoError(t, err)
@@ -319,7 +319,7 @@ func TestServerAlbumsRandom(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			server, count := countedServer(t, [2]int{3, 2})
+			server, count, _ := countedServer(t, [2]int{3, 2})
 
 			page, err := server.Albums(t.Context(), tt.query)
 			assert.Zero(t, count.total())

@@ -20,7 +20,7 @@ import (
 func TestServerLookupMedia(t *testing.T) {
 	t.Parallel()
 
-	server, count := countedServer(t, [2]int{2, 0})
+	server, count, _ := countedServer(t, [2]int{2, 0})
 	ctx := t.Context()
 
 	media, err := server.lookupMedia(ctx, []string{"330", "331", "399", "332", "333"}, 2)
@@ -52,7 +52,7 @@ func TestServerLookupMedia(t *testing.T) {
 func TestServerFillStreams(t *testing.T) {
 	t.Parallel()
 
-	server, _ := countedServer(t, [2]int{2, 0})
+	server, _, _ := countedServer(t, [2]int{2, 0})
 	listed := []Media{{Part: []Part{{Key: "/library/parts/399/1/file.flac"}}}}
 	tracks := []Metadata{
 		{RatingKey: "330", Title: "Track 3-0-1"},

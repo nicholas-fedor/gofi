@@ -279,7 +279,7 @@ func TestServerRenewsAfterTransientRefusal(t *testing.T) {
 func TestServerTokenWaitHonorsContext(t *testing.T) {
 	t.Parallel()
 
-	server, _ := countedServer(t, [2]int{1, 0})
+	server, _, _ := countedServer(t, [2]int{1, 0})
 	server.tokens <- struct{}{}
 
 	t.Cleanup(func() { <-server.tokens })

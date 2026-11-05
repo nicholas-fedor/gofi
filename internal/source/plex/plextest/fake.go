@@ -20,8 +20,11 @@ type Fake struct {
 	server *httptest.Server
 	// sections holds each music library's album count by key.
 	sections map[string]int
-	// library holds the artists, albums and tracks to browse and search. It never changes.
+	// library holds the artists, albums and tracks to browse and search. Only Move changes it,
+	// under mu.
 	library *library
+	// gone holds the part keys of the files Move moved away, which answer 404.
+	gone map[string]bool
 	// accountToken is the account token plex.tv hands out and accepts.
 	accountToken string
 	// serverToken is the token the server accepts now.
@@ -40,10 +43,10 @@ type Fake struct {
 	issued int
 	// tradeAttempts counts transient token requests.
 	tradeAttempts int
+	// mu guards every field but server, and the library's changes.
+	mu sync.Mutex
 	// refuseTransient makes the server answer transient token requests with 403.
 	refuseTransient bool
-	// mu guards every field but server and library.
-	mu sync.Mutex
 }
 
 // Fake identities and values.
@@ -102,6 +105,7 @@ func New(t *testing.T, pending int, sizes [2]int) *Fake {
 		server: nil, sections: sections, library: newLibrary(sections), accountToken: "account-token-1",
 		serverToken: "server-token-1", mu: sync.Mutex{}, pollsLeft: pending, lookups: 0,
 		transient: "", storedUses: 0, issued: 0, tradeAttempts: 0, refuseTransient: false, reports: nil,
+		gone: map[string]bool{},
 	}
 
 	fake.server = httptest.NewServer(http.HandlerFunc(fake.serve))
@@ -140,6 +144,21 @@ func (f *Fake) Lookups() int {
 	defer f.mu.Unlock()
 
 	return f.lookups
+}
+
+// Move moves the file of the track with ratingKey, as a server does once the file is replaced:
+// the track's part key changes, and its old part key answers 404.
+//
+// Parameters:
+//   - ratingKey: the track's rating key, such as 330.
+func (f *Fake) Move(ratingKey string) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+
+	part := &f.library.items[ratingKey].item.Media[0].Part[0]
+
+	f.gone[part.Key] = true
+	part.Key = "/library/parts/" + ratingKey + "/2/file.flac"
 }
 
 // RefuseTransient makes the server refuse to issue transient tokens, as some servers do.
@@ -337,6 +356,8 @@ func (f *Fake) serveServer(resp http.ResponseWriter, req *http.Request) {
 			{"key":"4","title":"More Music","type":"artist"}]}}`)
 	case strings.HasPrefix(path, "/library/sections/") && strings.HasSuffix(path, "/all"):
 		f.serveSection(resp, req, strings.TrimSuffix(strings.TrimPrefix(path, "/library/sections/"), "/all"))
+	case f.gone[path]:
+		http.NotFound(resp, req)
 	case strings.HasPrefix(path, "/library/parts/"):
 		resp.Header().Set("Content-Type", "audio/flac")
 		reply(resp, "fLaC")

@@ -9,6 +9,8 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"strings"
+	"sync"
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/audio/codecs"
@@ -28,11 +30,17 @@ type Connector interface {
 	Refresh(ctx context.Context) (*MediaServer, error)
 }
 
-// Source plays tracks from one server by their part key. Each stream is read ahead on its own
-// goroutine, so the audio thread never waits on the network.
+// Source plays tracks from one server by their rating key, through the file the server lists for
+// each. A Ref saved as the file's part key, as tracks were listed before, plays that file. Each
+// stream is read ahead on its own goroutine, so the audio thread never waits on the network.
 type Source struct {
 	// conn hands out the server.
 	conn Connector
+	// parts maps the rating keys of the tracks opened to the part keys of their files, so each
+	// track's file is looked up once while it stays where it is.
+	parts map[string]string
+	// mu guards parts.
+	mu sync.Mutex
 }
 
 // partFile is a track's file, read by byte ranges of its part.
@@ -42,6 +50,10 @@ type partFile struct {
 	// key is the part key.
 	key string
 }
+
+// partPrefix starts the part key of a file, such as /library/parts/7/1700000000/file.flac, and
+// never a rating key.
+const partPrefix = "/library/parts/"
 
 var (
 	_ source.Source = (*Source)(nil)
@@ -57,33 +69,41 @@ var (
 // Returns:
 //   - *Source: the source.
 func NewSource(conn Connector) *Source {
-	return &Source{conn: conn}
+	return &Source{conn: conn, parts: map[string]string{}, mu: sync.Mutex{}}
 }
 
 // Open streams a track's file, renewing the token once if the server says it expired.
 //
 // Parameters:
 //   - ctx: bounds the stream for as long as it plays.
-//   - ref: the part key, whose extension gives the codec.
+//   - ref: the track's rating key, or its file's part key.
 //
 // Returns:
-//   - *media.Stream: the audio, read ahead.
-//   - error: the stream failure.
+//   - *media.Stream: the audio, read ahead, named for the codec of its file's extension.
+//   - error: the lookup or stream failure, which wraps [ErrNotFound] for a track or file the
+//     server no longer has.
 func (s *Source) Open(ctx context.Context, ref string) (*media.Stream, error) {
+	part, err := s.part(ctx, ref)
+	if err != nil {
+		return nil, err
+	}
+
 	body, err := WithRefresh(ctx, s.conn, func(server *MediaServer) (io.ReadCloser, error) {
-		return server.Stream(ctx, ref)
+		return server.Stream(ctx, part)
 	})
 	if err != nil {
+		s.forget(ref, err)
+
 		return nil, err
 	}
 
 	refetch := func(ctx context.Context, first int64) (*http.Response, error) {
 		return WithRefresh(ctx, s.conn, func(server *MediaServer) (*http.Response, error) {
-			return server.FileRange(ctx, ref, first, -1)
+			return server.FileRange(ctx, part, first, -1)
 		})
 	}
 
-	codec := codecs.ForName(ref)
+	codec := codecs.ForName(part)
 
 	return &media.Stream{
 		Body:   readahead.Open(ctx, body, readahead.Resume{Refetch: refetch, Start: 0}, readahead.LimitFor(codec)),
@@ -97,7 +117,7 @@ func (s *Source) Open(ctx context.Context, ref string) (*media.Stream, error) {
 //
 // Parameters:
 //   - ctx: bounds the stream for as long as it plays.
-//   - ref: the part key.
+//   - ref: the track's rating key, or its file's part key.
 //   - offset: where to start.
 //
 // Returns:
@@ -105,9 +125,16 @@ func (s *Source) Open(ctx context.Context, ref string) (*media.Stream, error) {
 //   - error: an error wrapping [media.ErrNotSeekable] for a format or server that cannot, or
 //     the request failure.
 func (s *Source) OpenAt(ctx context.Context, ref string, offset time.Duration) (*media.Stream, error) {
+	part, err := s.part(ctx, ref)
+	if err != nil {
+		return nil, err
+	}
+
 	stream, err := WithRefresh(ctx, s.conn, func(server *MediaServer) (*media.Stream, error) {
-		return seek.Open(ctx, partFile{server: server, key: ref}, offset)
+		return seek.Open(ctx, partFile{server: server, key: part}, offset)
 	})
+
+	s.forget(ref, err)
 
 	switch {
 	case err == nil:
@@ -117,6 +144,87 @@ func (s *Source) OpenAt(ctx context.Context, ref string, offset time.Duration) (
 	default:
 		return nil, err
 	}
+}
+
+// forget drops the file kept for a track's rating key once opening it found the file gone, so
+// the next open looks the track's file up again.
+//
+// Parameters:
+//   - ref: the track's Ref.
+//   - err: the failure to open its file, or nil.
+func (s *Source) forget(ref string, err error) {
+	if !errors.Is(err, ErrNotFound) {
+		return
+	}
+
+	s.mu.Lock()
+	delete(s.parts, ref)
+	s.mu.Unlock()
+}
+
+// part returns the part key of the file a track's Ref plays. A part key is its own file. A
+// rating key's file is the first the server lists for the track, which is looked up once and
+// kept until opening it finds the file gone.
+//
+// Parameters:
+//   - ctx: bounds the lookup, within the API timeout.
+//   - ref: the track's rating key, or its file's part key.
+//
+// Returns:
+//   - string: the part key.
+//   - error: an error wrapping [ErrNotFound] for a track the server lists without a file, or the
+//     lookup failure.
+func (s *Source) part(ctx context.Context, ref string) (string, error) {
+	if isPartKey(ref) {
+		return ref, nil
+	}
+
+	s.mu.Lock()
+
+	part, ok := s.parts[ref]
+	s.mu.Unlock()
+
+	if ok {
+		return part, nil
+	}
+
+	tracks, err := WithRefresh(ctx, s.conn, func(server *MediaServer) ([]Metadata, error) {
+		callCtx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
+		defer cancel()
+
+		return server.Metadata(callCtx, []string{ref})
+	})
+	if err != nil {
+		return "", fmt.Errorf("find track %s: %w", ref, err)
+	}
+
+	for i := range tracks {
+		file, found := tracks[i].File()
+		if string(tracks[i].RatingKey) != ref || !found || file.Key == "" {
+			continue
+		}
+
+		s.mu.Lock()
+
+		s.parts[ref] = file.Key
+		s.mu.Unlock()
+
+		return file.Key, nil
+	}
+
+	return "", fmt.Errorf("find track %s: %w", ref, ErrNotFound)
+}
+
+// isPartKey reports whether a Plex track's Ref is its file's part key, as tracks were listed
+// before their rating key. A rating key is a number, so it never starts as a part key does.
+//
+// Parameters:
+//   - ref: the Ref.
+//
+// Returns:
+//   - bool: whether ref is a part key.
+func isPartKey(ref string) bool {
+	return strings.HasPrefix(ref, partPrefix)
 }
 
 // Fetch reads a byte range of the part's file.

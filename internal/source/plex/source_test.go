@@ -17,6 +17,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
 // errDown stands in for a connector that cannot reach the server.
@@ -153,4 +154,53 @@ func TestSourceOpenAt(t *testing.T) {
 
 	_, err = source.OpenAt(t.Context(), "/library/parts/9/1/file.ogg", time.Second)
 	require.ErrorIs(t, err, media.ErrNotSeekable)
+}
+
+// TestSourceOpensMovedTrack covers a track listed before its file moved. Its Ref still opens,
+// through the track's file as the server lists it now, and still reports with no search by
+// title.
+func TestSourceOpensMovedTrack(t *testing.T) {
+	t.Parallel()
+
+	server, count, fake := countedServer(t, [2]int{1, 0})
+	ctx := t.Context()
+
+	tracks, err := server.AlbumTracks(ctx, "320")
+	require.NoError(t, err)
+	require.NotEmpty(t, tracks)
+
+	fake.Move("330")
+
+	stream, err := server.Source().Open(ctx, tracks[0].Ref)
+	require.NoError(t, err)
+
+	body, err := io.ReadAll(stream.Body)
+	require.NoError(t, err)
+	require.NoError(t, stream.Body.Close())
+	assert.Equal(t, "fLaC", string(body))
+	assert.Equal(t, media.CodecFLAC, stream.Codec)
+
+	play := &source.Play{At: reportedAt, Ref: tracks[0].Ref, Title: tracks[0].Title, Position: 0, Length: time.Minute}
+	require.NoError(t, server.ReportPlayed(ctx, play))
+	assert.Zero(t, count.calls("/hubs/search"), "a listed track reports by its own key")
+}
+
+// TestSourceOpensPartKey covers a Ref saved as the file's part key, as Plex tracks were listed
+// before. It opens that file, and reports find the track by its title and file.
+func TestSourceOpensPartKey(t *testing.T) {
+	t.Parallel()
+
+	server, count, _ := countedServer(t, [2]int{1, 0})
+	ctx := t.Context()
+	ref := "/library/parts/330/1/file.flac"
+
+	stream, err := server.Source().Open(ctx, ref)
+	require.NoError(t, err)
+	require.NoError(t, stream.Body.Close())
+	assert.Equal(t, media.CodecFLAC, stream.Codec)
+
+	play := &source.Play{At: reportedAt, Ref: ref, Title: "Track 3-0-1", Position: 0, Length: time.Minute}
+	require.NoError(t, server.ReportPlayed(ctx, play))
+	assert.Equal(t, 1, count.calls("/hubs/search"))
+	assert.Equal(t, []string{"identifier=com.plexapp.plugins.library&key=330"}, count.sent("/:/scrobble"))
 }

@@ -28,7 +28,7 @@ import (
 func TestServerPlaylists(t *testing.T) {
 	t.Parallel()
 
-	server, count := countedServer(t, [2]int{2, 0})
+	server, count, _ := countedServer(t, [2]int{2, 0})
 	full, _ := plextest.Playlist("3")
 	empty, _ := plextest.Playlist("4")
 
@@ -63,7 +63,7 @@ func TestServerPlaylists(t *testing.T) {
 func TestServerPlaylistTracks(t *testing.T) {
 	t.Parallel()
 
-	server, _ := countedServer(t, [2]int{2, 0})
+	server, _, _ := countedServer(t, [2]int{2, 0})
 	full, _ := plextest.Playlist("3")
 	empty, _ := plextest.Playlist("4")
 
@@ -98,7 +98,7 @@ func TestServerPlaylistTracksPaged(t *testing.T) {
 	t.Parallel()
 
 	// 251 albums of two tracks make 502 tracks, and the entry without a file makes 503 entries.
-	server, count := countedServer(t, [2]int{251, 0})
+	server, count, _ := countedServer(t, [2]int{251, 0})
 	full, _ := plextest.Playlist("3")
 
 	tracks, err := server.PlaylistTracks(t.Context(), full)
@@ -153,7 +153,7 @@ func (e *endlessPages) RoundTrip(req *http.Request) (*http.Response, error) {
 func TestServerPlaylistTracksEndless(t *testing.T) {
 	t.Parallel()
 
-	server, count := countedServer(t, [2]int{2, 0})
+	server, count, _ := countedServer(t, [2]int{2, 0})
 	full, _ := plextest.Playlist("3")
 
 	entry := `{"ratingKey":"7","type":"track","title":"t"}`
@@ -177,7 +177,7 @@ func TestServerPlaylistTracksEndless(t *testing.T) {
 func TestServerPlaylistArt(t *testing.T) {
 	t.Parallel()
 
-	server, _ := countedServer(t, [2]int{2, 0})
+	server, _, _ := countedServer(t, [2]int{2, 0})
 	full, _ := plextest.Playlist("3")
 	empty, _ := plextest.Playlist("4")
 

@@ -63,8 +63,8 @@ func (s *server) Playlists(
 // PlaylistTracks returns a playlist's tracks in playlist order, in as many requests as its
 // length takes, and reads at most 100,000 entries. Each request renews the token once when the server refuses it. The
 // entries carry no streams, so their own metadata is looked up as an album's tracks' is. That
-// gives each track its bit depth, sample rate and gain data. Each track's Ref is its file's
-// part key, and entries without a file are left out.
+// gives each track its bit depth, sample rate and gain data. Each track's Ref is its rating
+// key, and entries without a file are left out.
 //
 // Parameters:
 //   - ctx: bounds the calls, each within the API timeout.

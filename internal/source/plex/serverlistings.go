@@ -47,8 +47,8 @@ func (s *server) Artists(ctx context.Context, query media.ListQuery) (media.Page
 
 // Tracks returns one page of the tracks of every music library, and every page walks the
 // libraries afresh. Each library's tracks come by album artist, album, disc and track. The
-// libraries come in the server's order. Each track's Ref is its file's part key, and tracks
-// without a file are left out.
+// libraries come in the server's order. Each track's Ref is its rating key, and tracks without
+// a file are left out.
 //
 // Parameters:
 //   - ctx: bounds the calls, each within its own timeout.

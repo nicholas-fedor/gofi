@@ -80,7 +80,7 @@ func TestServerBrowseFailures(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			server, count := countedServer(t, [2]int{3, 2})
+			server, count, _ := countedServer(t, [2]int{3, 2})
 			count.refuse(tt.refused)
 
 			err := tt.call(t.Context(), server)
@@ -103,19 +103,19 @@ func TestServerBrowseFailures(t *testing.T) {
 func TestServerAlbumTracks(t *testing.T) {
 	t.Parallel()
 
-	server, count := countedServer(t, [2]int{2, 0})
+	server, count, _ := countedServer(t, [2]int{2, 0})
 	ctx := t.Context()
 
 	tracks, err := server.AlbumTracks(ctx, "321")
 	require.NoError(t, err)
 	assert.Equal(t, []media.Track{
 		{
-			Source: plexKey, Ref: "/library/parts/332/1/file.flac", Title: "Track 3-1-1", Artist: "Artist 3-0",
+			Source: plexKey, Ref: "332", Title: "Track 3-1-1", Artist: "Artist 3-0",
 			Album: "Album 3-1", AlbumRef: "321", Format: plexStreamed, Gain: plexAnalyzed, Year: 1998, Disc: 1,
 			Number: 1, Duration: time.Minute,
 		},
 		{
-			Source: plexKey, Ref: "/library/parts/333/1/file.flac", Title: "Track 3-1-2", Artist: "Artist 3-0",
+			Source: plexKey, Ref: "333", Title: "Track 3-1-2", Artist: "Artist 3-0",
 			Album: "Album 3-1", AlbumRef: "321", Format: plexStreamed, Gain: plexAnalyzedSecond, Year: 1998,
 			Disc: 1, Number: 2, Duration: time.Minute,
 		},
@@ -155,7 +155,7 @@ func TestServerServerTrack(t *testing.T) {
 		RatingKey: "9", Title: "Exchange", Media: []Media{{Part: []Part{{Key: "/library/parts/9/1/file.flac"}}}},
 	})
 	assert.True(t, ok)
-	assert.Equal(t, "/library/parts/9/1/file.flac", track.Ref)
+	assert.Equal(t, "9", track.Ref)
 
 	_, ok = server.track(&Metadata{RatingKey: "9", Title: "Exchange"})
 	assert.False(t, ok, "no file")
@@ -198,13 +198,13 @@ func TestServerSearch(t *testing.T) {
 				}},
 				Tracks: []media.Track{
 					{
-						Source: plexKey, Ref: "/library/parts/330/1/file.flac", Title: "Track 3-0-1",
+						Source: plexKey, Ref: "330", Title: "Track 3-0-1",
 						Artist: "Artist 3-0", Album: "Album 3-0", AlbumRef: "320", Format: plexStreamed, Gain: plexAnalyzed,
 						Year: 1998, Disc: 1,
 						Number: 1, Duration: time.Minute,
 					},
 					{
-						Source: plexKey, Ref: "/library/parts/331/1/file.flac", Title: "Track 3-0-2",
+						Source: plexKey, Ref: "331", Title: "Track 3-0-2",
 						Artist: "Artist 3-0", Album: "Album 3-0", AlbumRef: "320", Format: plexStreamed,
 						Gain: plexAnalyzedSecond,
 						Year: 1998, Disc: 1,
@@ -218,7 +218,7 @@ func TestServerSearch(t *testing.T) {
 			want: media.Results{
 				Artists: []media.Artist{}, Albums: []media.Album{},
 				Tracks: []media.Track{{
-					Source: plexKey, Ref: "/library/parts/330/1/file.flac", Title: "Track 3-0-1",
+					Source: plexKey, Ref: "330", Title: "Track 3-0-1",
 					Artist: "Artist 3-0", Album: "Album 3-0", AlbumRef: "320", Format: plexStreamed, Gain: plexAnalyzed,
 					Year: 1998, Disc: 1,
 					Number: 1, Duration: time.Minute,
@@ -248,7 +248,7 @@ func TestServerSearch(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			server, count := countedServer(t, [2]int{3, 2})
+			server, count, _ := countedServer(t, [2]int{3, 2})
 
 			results, err := server.Search(t.Context(), tt.query, media.KindAll, tt.limit)
 			require.NoError(t, err)

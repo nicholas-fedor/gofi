@@ -42,8 +42,8 @@ type server struct {
 	// tokens holds one slot, taken while a call reads or changes stored, server, refreshedAt,
 	// failure, failedAt and noTransient. A waiting caller can give up when its context ends.
 	tokens chan struct{}
-	// ratingKeys maps the part keys of the tracks reported to their rating keys, so each track is
-	// looked up once.
+	// ratingKeys maps the part keys saved as the Refs of the tracks reported to their rating keys,
+	// so each track is looked up once.
 	ratingKeys map[string]string
 	// playlistArt maps the rating key of each listed playlist with an image to the image's
 	// server path, so [server.Art] fetches a playlist's image by its Ref.

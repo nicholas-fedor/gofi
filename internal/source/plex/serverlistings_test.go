@@ -69,15 +69,12 @@ func TestServerListings(t *testing.T) {
 		{
 			name: "tracks across the libraries", list: plexTrackRefs, itemType: "10",
 			query: media.ListQuery{Offset: 4, Limit: 4},
-			want: []string{
-				"/library/parts/334/1/file.flac", "/library/parts/335/1/file.flac",
-				"/library/parts/430/1/file.flac", "/library/parts/431/1/file.flac",
-			},
+			want:  []string{"334", "335", "430", "431"},
 			total: 10, first: [][2]string{{"4", "4"}}, second: [][2]string{{"0", "2"}},
 		},
 		{
 			name: "last tracks", list: plexTrackRefs, itemType: "10",
-			query: media.ListQuery{Offset: 9, Limit: 4}, want: []string{"/library/parts/433/1/file.flac"},
+			query: media.ListQuery{Offset: 9, Limit: 4}, want: []string{"433"},
 			total: 10, first: [][2]string{{"9", "4"}}, second: [][2]string{{"3", "4"}},
 		},
 		{
@@ -96,7 +93,7 @@ func TestServerListings(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			server, count := countedServer(t, [2]int{3, 2})
+			server, count, _ := countedServer(t, [2]int{3, 2})
 
 			got, total, err := tt.list(t, server, tt.query)
 			assert.Equal(t, tt.first, pageAt(t, count, plexFirst))
@@ -131,7 +128,7 @@ func TestServerListings(t *testing.T) {
 func TestServerListingsCarryKey(t *testing.T) {
 	t.Parallel()
 
-	server, _ := countedServer(t, [2]int{0, 1})
+	server, _, _ := countedServer(t, [2]int{0, 1})
 	ctx := t.Context()
 
 	artists, err := server.Artists(ctx, media.ListQuery{Offset: 0, Limit: 5})
@@ -145,7 +142,7 @@ func TestServerListingsCarryKey(t *testing.T) {
 	tracks, err := server.Tracks(ctx, media.ListQuery{Offset: 1, Limit: 5})
 	require.NoError(t, err)
 	assert.Equal(t, []media.Track{{
-		Source: plexKey, Ref: "/library/parts/431/1/file.flac", Title: "Track 4-0-2", Artist: "Artist 4-0",
+		Source: plexKey, Ref: "431", Title: "Track 4-0-2", Artist: "Artist 4-0",
 		Album: "Album 4-0", AlbumRef: "420", Format: plexListed, Year: 1998, Disc: 1, Number: 2,
 		Duration: time.Minute,
 	}}, tracks.Items)
@@ -157,7 +154,7 @@ func TestServerListingsCarryKey(t *testing.T) {
 func TestServerListingFailures(t *testing.T) {
 	t.Parallel()
 
-	server, count := countedServer(t, [2]int{3, 2})
+	server, count, _ := countedServer(t, [2]int{3, 2})
 	count.refuse(plexSecond)
 
 	_, err := server.Artists(t.Context(), media.ListQuery{Offset: 0, Limit: 5})

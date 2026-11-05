@@ -13,7 +13,7 @@ import (
 )
 
 // AlbumTracks returns an album's tracks in the server's order, which is by disc and then by
-// track. Each track's Ref is its file's part key, and tracks without a file are left out. Each
+// track. Each track's Ref is its rating key, and tracks without a file are left out. Each
 // track's AlbumRef is album, also for a track the server lists without its album's rating key.
 // The listing carries no streams, so the tracks' own metadata is looked up in one more call.
 // That call gives each track its bit depth, sample rate and gain data.
@@ -155,18 +155,18 @@ func (s *server) children(ctx context.Context, key string) ([]Metadata, error) {
 //   - track: the track.
 //
 // Returns:
-//   - media.Track: the track, whose Ref is its file's part key and whose AlbumRef is its
-//     album's rating key.
+//   - media.Track: the track, whose Ref is its rating key and whose AlbumRef is its album's
+//     rating key.
 //   - bool: whether the track can be played, which takes a file.
 func (s *server) track(track *Metadata) (media.Track, bool) {
 	part, ok := track.File()
 
 	return media.Track{
-		Source: s.key, Ref: part.Key, Title: track.Title, Artist: track.Artist(), Album: track.ParentTitle,
-		AlbumRef: string(track.ParentRatingKey), Genre: track.Genre(), Format: plexFormat(track),
-		Gain: plexGain(track), Year: track.ReleaseYear(), Disc: track.ParentIndex, Number: track.Index,
-		Duration: track.Length(),
-	}, ok && part.Key != ""
+		Source: s.key, Ref: string(track.RatingKey), Title: track.Title, Artist: track.Artist(),
+		Album: track.ParentTitle, AlbumRef: string(track.ParentRatingKey), Genre: track.Genre(),
+		Format: plexFormat(track), Gain: plexGain(track), Year: track.ReleaseYear(), Disc: track.ParentIndex,
+		Number: track.Index, Duration: track.Length(),
+	}, ok && part.Key != "" && track.RatingKey != ""
 }
 
 // plexGain returns the gain data of a track's first file, from the server's loudness analysis
