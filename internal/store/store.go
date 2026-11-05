@@ -67,10 +67,61 @@ var embedded embed.FS
 // Returns:
 //   - The open store, or an error. [ErrNewerSchema] means a newer gofi wrote the database.
 func Open(ctx context.Context, path string, opts Options) (*Store, error) {
-	opened, err := openStore(ctx, path, opts)
+	abs, err := filepath.Abs(path)
+	if err != nil {
+		return nil, fmt.Errorf("resolve path: %w", err)
+	}
+
+	tightened, err := prepare(abs)
 	if err != nil {
 		return nil, err
 	}
+
+	migrations := opts.Migrations
+	if migrations == nil {
+		migrations, err = fs.Sub(embedded, "migrations")
+		if err != nil {
+			return nil, fmt.Errorf("load migrations: %w", err)
+		}
+	}
+
+	writer, err := sql.Open("sqlite", dsn(abs, writerParams))
+	if err != nil {
+		return nil, fmt.Errorf("open writer: %w", err)
+	}
+
+	// SQLite allows one writer. A single connection serializes writes in Go instead of
+	// returning busy errors.
+	writer.SetMaxOpenConns(1)
+
+	opened := &Store{writer: writer, reader: nil, tightened: tightened, path: abs}
+
+	err = opened.migrate(ctx, migrations)
+	if err != nil {
+		_ = writer.Close()
+
+		return nil, err
+	}
+
+	err = opened.compact(ctx)
+	if err != nil {
+		_ = writer.Close()
+
+		return nil, err
+	}
+
+	// The read pool opens after migration and compaction, so it never sees a half-migrated
+	// schema and never holds a read that would stall the rewrite.
+	reader, err := sql.Open("sqlite", dsn(abs, readerParams))
+	if err != nil {
+		_ = writer.Close()
+
+		return nil, fmt.Errorf("open reader: %w", err)
+	}
+
+	reader.SetMaxOpenConns(readConns)
+
+	opened.reader = reader
 
 	return opened, nil
 }
@@ -143,67 +194,6 @@ func (s *Store) Write(ctx context.Context, apply func(tx *sql.Tx) error) error {
 	}
 
 	return nil
-}
-
-// openStore implements [Open].
-func openStore(ctx context.Context, path string, opts Options) (*Store, error) {
-	abs, err := filepath.Abs(path)
-	if err != nil {
-		return nil, fmt.Errorf("resolve path: %w", err)
-	}
-
-	tightened, err := prepare(abs)
-	if err != nil {
-		return nil, err
-	}
-
-	migrations := opts.Migrations
-	if migrations == nil {
-		migrations, err = fs.Sub(embedded, "migrations")
-		if err != nil {
-			return nil, fmt.Errorf("load migrations: %w", err)
-		}
-	}
-
-	writer, err := sql.Open("sqlite", dsn(abs, writerParams))
-	if err != nil {
-		return nil, fmt.Errorf("open writer: %w", err)
-	}
-
-	// SQLite allows one writer. A single connection serializes writes in Go instead of
-	// returning busy errors.
-	writer.SetMaxOpenConns(1)
-
-	opened := &Store{writer: writer, reader: nil, tightened: tightened, path: abs}
-
-	err = opened.migrate(ctx, migrations)
-	if err != nil {
-		_ = writer.Close()
-
-		return nil, err
-	}
-
-	err = opened.compact(ctx)
-	if err != nil {
-		_ = writer.Close()
-
-		return nil, err
-	}
-
-	// The read pool opens after migration and compaction, so it never sees a half-migrated
-	// schema and never holds a read that would stall the rewrite.
-	reader, err := sql.Open("sqlite", dsn(abs, readerParams))
-	if err != nil {
-		_ = writer.Close()
-
-		return nil, fmt.Errorf("open reader: %w", err)
-	}
-
-	reader.SetMaxOpenConns(readConns)
-
-	opened.reader = reader
-
-	return opened, nil
 }
 
 // dsn builds a driver connection string for path. The path is URI-encoded, so spaces and
