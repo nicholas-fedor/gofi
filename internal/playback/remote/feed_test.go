@@ -18,7 +18,8 @@ import (
 )
 
 // TestFeed covers the state feed sending every change at once. It holds back changes of position
-// alone to one a second. It ends once the states end.
+// alone to one a second, and sends the last one held once its second is up, such as a seek while
+// paused. It ends once the states end.
 func TestFeed(t *testing.T) {
 	t.Parallel()
 
@@ -40,8 +41,9 @@ func TestFeed(t *testing.T) {
 			}{
 				{0, false, 0},
 				{200 * time.Millisecond, false, 200 * time.Millisecond}, // Held back.
-				{time.Second, false, 800 * time.Millisecond},            // A second on: sent.
-				{1100 * time.Millisecond, true, 100 * time.Millisecond}, // Paused: sent at once.
+				{900 * time.Millisecond, false, 700 * time.Millisecond}, // Held back: sent a second on.
+				{1100 * time.Millisecond, true, 200 * time.Millisecond}, // Paused: sent at once.
+				{5 * time.Second, true, 100 * time.Millisecond},         // A seek while paused: sent a second on.
 			} {
 				time.Sleep(step.wait)
 
@@ -54,6 +56,8 @@ func TestFeed(t *testing.T) {
 
 				states <- st
 			}
+
+			time.Sleep(2 * positionInterval)
 		}()
 
 		var got []string
@@ -67,7 +71,7 @@ func TestFeed(t *testing.T) {
 			return nil
 		})
 		require.NoError(t, err, "the feed ends when the controller stops")
-		assert.Equal(t, []string{"playing 0s", "playing 1s", "paused 1.1s"}, got)
+		assert.Equal(t, []string{"playing 0s", "playing 900ms", "paused 1.1s", "paused 5s"}, got)
 	})
 }
 
@@ -121,7 +125,7 @@ func TestSamePosition(t *testing.T) {
 
 // TestStateFilter covers the states a stream sends. It sends the first state, and a change of
 // position alone once a second has passed. It sends any other change and a new queue version at
-// once.
+// once. A change held back waits out the second since the last state sent, and is sent once.
 func TestStateFilter(t *testing.T) {
 	t.Parallel()
 
@@ -141,9 +145,16 @@ func TestStateFilter(t *testing.T) {
 	_, send = filter.next(&st, start.Add(250*time.Millisecond))
 	assert.False(t, send, "a change of position alone waits")
 
+	wait, holding := filter.wait(start.Add(250 * time.Millisecond))
+	require.True(t, holding)
+	assert.Equal(t, 750*time.Millisecond, wait, "it waits out the second since the last state sent")
+
 	st.Position = time.Second
 	_, send = filter.next(&st, start.Add(positionInterval))
 	assert.True(t, send, "a change of position alone is sent once the interval passed")
+
+	_, holding = filter.wait(start.Add(positionInterval))
+	assert.False(t, holding, "a state sent leaves none held back")
 
 	st.Volume = 0.5
 	_, send = filter.next(&st, start.Add(positionInterval))
@@ -154,6 +165,20 @@ func TestStateFilter(t *testing.T) {
 	added, send := filter.next(&st, start.Add(positionInterval))
 	require.True(t, send, "a new queue is sent at once")
 	assert.Equal(t, 2, added.QueueLength)
+
+	st.Position = 1500 * time.Millisecond
+	_, send = filter.next(&st, start.Add(1500*time.Millisecond))
+	require.False(t, send)
+
+	wait, holding = filter.wait(start.Add(3 * positionInterval))
+	require.True(t, holding)
+	assert.Zero(t, wait, "a change held past its second is due at once")
+
+	held := filter.release(start.Add(3 * positionInterval))
+	assert.Equal(t, int64(1500), held.PositionMs)
+
+	_, holding = filter.wait(start.Add(3 * positionInterval))
+	assert.False(t, holding, "a released change is sent")
 }
 
 // clockOf formats milliseconds for test output.

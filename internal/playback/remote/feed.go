@@ -17,15 +17,21 @@ type stateFilter struct {
 	sentAt time.Time
 	// last is the last state sent.
 	last Status
+	// held is the latest change of position alone held back, which is sent once a second has
+	// passed since the last state sent.
+	held Status
 	// sent reports whether any state was sent.
 	sent bool
+	// holding reports whether held waits to be sent.
+	holding bool
 }
 
 // positionInterval is how often a stream reports a change of position alone.
 const positionInterval = time.Second
 
 // feed sends the state of a client that subscribed for every change, until ctx ends or a send
-// fails. A change of position alone is sent at most once a second.
+// fails. A change of position alone is sent at most once a second. The last one held back is
+// sent once its second is up, so a seek while paused still arrives.
 //
 // Parameters:
 //   - ctx: cancellation for the stream.
@@ -41,10 +47,35 @@ func (d Deps) feed(ctx context.Context, send func(params any) error) error {
 
 	var filter stateFilter
 
-	for st := range states {
-		next, ok := filter.next(&st, time.Now())
-		if !ok {
-			continue
+	timer := time.NewTimer(positionInterval)
+	defer timer.Stop()
+
+	for {
+		// due fires when the state held back is to be sent, and never while none is held.
+		var due <-chan time.Time
+
+		if wait, holding := filter.wait(time.Now()); holding {
+			timer.Reset(wait)
+
+			due = timer.C
+		}
+
+		var next Status
+
+		select {
+		case st, open := <-states:
+			if !open {
+				return nil
+			}
+
+			var ok bool
+
+			next, ok = filter.next(&st, time.Now())
+			if !ok {
+				continue
+			}
+		case now := <-due:
+			next = filter.release(now)
 		}
 
 		err = send(&next)
@@ -52,13 +83,12 @@ func (d Deps) feed(ctx context.Context, send func(params any) error) error {
 			return err
 		}
 	}
-
-	return nil
 }
 
 // next returns the wire form of st and whether to send it, which a change of position alone
-// within a second of the last state sent is not. A state next returns as sent is the
-// one the following calls compare with.
+// within a second of the last state sent is not. Such a change is held back for
+// [stateFilter.release] in place of any held before it. A state next returns as sent is the one
+// the following calls compare with.
 //
 // Parameters:
 //   - st: the snapshot.
@@ -71,12 +101,44 @@ func (f *stateFilter) next(st *playback.State, now time.Time) (Status, bool) {
 	next := statusOf(st)
 
 	if f.sent && samePosition(&f.last, &next) && now.Sub(f.sentAt) < positionInterval {
+		f.held, f.holding = next, true
+
 		return Status{}, false
 	}
 
-	f.last, f.sentAt, f.sent = next, now, true
+	f.last, f.sentAt, f.sent, f.holding = next, now, true, false
 
 	return next, true
+}
+
+// release returns the change of position alone held back, as sent at now.
+//
+// Parameters:
+//   - now: the time it is sent.
+//
+// Returns:
+//   - Status: the wire form of the state held back.
+func (f *stateFilter) release(now time.Time) Status {
+	f.last, f.sentAt, f.holding = f.held, now, false
+
+	return f.held
+}
+
+// wait returns how long until the change of position alone held back is due, a second after
+// the last state sent.
+//
+// Parameters:
+//   - now: the time now.
+//
+// Returns:
+//   - [time.Duration]: the time left, or 0 when it is due.
+//   - bool: whether a change is held back.
+func (f *stateFilter) wait(now time.Time) (time.Duration, bool) {
+	if !f.holding {
+		return 0, false
+	}
+
+	return max(positionInterval-now.Sub(f.sentAt), 0), true
 }
 
 // samePosition reports whether two states differ in nothing but the position and version.
