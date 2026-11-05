@@ -94,53 +94,33 @@ func (c *Client) Extensions(ctx context.Context) ([]string, error) {
 //   - error: an [*APIError] when the server answered with an error, [ErrBadCredentials] for
 //     HTTP 401, [ErrBadResponse], or the request failure.
 func (c *Client) FileRange(ctx context.Context, id string, first, last int64) (*http.Response, error) {
-	header := http.Header{"Range": {httpx.RangeHeader(first, last)}}
-
-	resp, err := c.sendWith(ctx, "stream", url.Values{"id": {id}, "format": {"raw"}}, header)
-	if err != nil {
-		return nil, err
-	}
-
-	switch {
-	case resp.StatusCode != http.StatusOK && resp.StatusCode != http.StatusPartialContent:
-		return nil, statusFailure(resp, "stream")
-	case errorBody(resp.Header.Get("Content-Type")):
-		return nil, failure(resp.Body, "stream")
-	default:
-		return resp, nil
-	}
+	return c.streamRange(ctx, url.Values{"id": {id}, "format": {"raw"}}, first, last)
 }
 
-// StreamAt opens a song's audio transcoded to MP3 from offset whole seconds in, which a server
-// with the transcodeOffset extension starts there. A server sends a song in the format asked
-// for as it is, from its start. So only songs in another format start partway through.
+// StreamAt opens a song's audio transcoded to MP3 from offset whole seconds in, from byte first
+// of that transcode to its end. A server with the transcodeOffset extension starts the
+// transcode there. A server sends a song in the format asked for as it is, from its start. So
+// only songs in another format start partway through. A server transcoding as it sends ignores
+// the Range header and sends the whole transcode with status 200, as Navidrome does.
+// One serving a finished transcode from its cache sends the bytes asked for.
 //
 // Parameters:
 //   - ctx: bounds the whole stream, so it must outlive the read.
 //   - id: the song ID.
 //   - seconds: where the transcode starts, in whole seconds.
+//   - first: the first byte of the transcode.
 //
 // Returns:
-//   - *Stream: the stream, which the caller closes.
-//   - error: an [*APIError] when the server answered with an error, or the request failure.
-func (c *Client) StreamAt(ctx context.Context, id string, seconds int64) (*Stream, error) {
+//   - *[http.Response]: the response, 200 or 206, whose body the caller closes.
+//   - error: an [*APIError] when the server answered with an error, [ErrBadCredentials] for
+//     HTTP 401, [ErrBadResponse], or the request failure.
+func (c *Client) StreamAt(ctx context.Context, id string, seconds, first int64) (*http.Response, error) {
 	params := url.Values{
 		"id": {id}, "format": {transcodeFormat}, "maxBitRate": {transcodeKbps},
 		"timeOffset": {strconv.FormatInt(seconds, 10)},
 	}
 
-	//nolint:bodyclose // failure closes an error body, and the caller closes the stream.
-	resp, err := c.get(ctx, "stream", params)
-	if err != nil {
-		return nil, err
-	}
-
-	contentType := resp.Header.Get("Content-Type")
-	if errorBody(contentType) {
-		return nil, failure(resp.Body, "stream")
-	}
-
-	return &Stream{Body: resp.Body, ContentType: contentType}, nil
+	return c.streamRange(ctx, params, first, -1)
 }
 
 // OpenAt opens a song partway through. MP3, FLAC and WAV files are read from the byte where the
@@ -225,8 +205,40 @@ func (s *Source) startsTranscodes(ctx context.Context) (bool, error) {
 	return ok, nil
 }
 
+// streamRange sends a stream call with a Range header from byte first to byte last.
+//
+// Parameters:
+//   - ctx: bounds the whole stream, so it must outlive the read.
+//   - params: the stream call's parameters.
+//   - first: the first byte.
+//   - last: the last byte, or a negative number for the end of the stream.
+//
+// Returns:
+//   - *[http.Response]: the response, 200 or 206, whose body the caller closes.
+//   - error: an [*APIError] when the server answered with an error, [ErrBadCredentials] for
+//     HTTP 401, [ErrBadResponse], or the request failure.
+func (c *Client) streamRange(ctx context.Context, params url.Values, first, last int64) (*http.Response, error) {
+	header := http.Header{"Range": {httpx.RangeHeader(first, last)}}
+
+	resp, err := c.sendWith(ctx, "stream", params, header)
+	if err != nil {
+		return nil, err
+	}
+
+	switch {
+	case resp.StatusCode != http.StatusOK && resp.StatusCode != http.StatusPartialContent:
+		return nil, statusFailure(resp, "stream")
+	case errorBody(resp.Header.Get("Content-Type")):
+		return nil, failure(resp.Body, "stream")
+	default:
+		return resp, nil
+	}
+}
+
 // transcodeAt opens a song that is not an MP3 transcoded from the whole second at or before
-// offset. The caller drops what lies before the offset.
+// offset. The caller drops what lies before the offset. A connection that drops or sends
+// nothing for 20 seconds asks for the rest of the transcode from the byte it reached. A server
+// that cannot send it fails the read.
 //
 // Parameters:
 //   - ctx: bounds the stream for as long as it plays.
@@ -249,20 +261,27 @@ func (s *Source) transcodeAt(ctx context.Context, ref string, offset time.Durati
 
 	seconds := int64(offset / time.Second)
 
-	stream, err := s.client.StreamAt(ctx, ref, seconds)
+	resp, err := s.client.StreamAt(ctx, ref, seconds, 0)
 	if err != nil {
 		return nil, err
 	}
 
-	codec := codecs.ForMIME(stream.ContentType)
-	if codec == media.CodecUnknown {
-		_ = stream.Body.Close()
+	contentType := resp.Header.Get("Content-Type")
 
-		return nil, fmt.Errorf("%w: %q", ErrUnknownFormat, stream.ContentType)
+	codec := codecs.ForMIME(contentType)
+	if codec == media.CodecUnknown {
+		_ = resp.Body.Close()
+
+		return nil, fmt.Errorf("%w: %q", ErrUnknownFormat, contentType)
 	}
 
+	refetch := func(ctx context.Context, first int64) (*http.Response, error) {
+		return s.client.StreamAt(ctx, ref, seconds, first)
+	}
+	body := readahead.Open(ctx, resp.Body, readahead.Resume{Refetch: refetch, Start: 0}, readahead.LimitFor(codec))
+
 	return &media.Stream{
-		Body: readahead.New(stream.Body, 0), Redial: nil, Live: nil, Codec: codec, Path: "",
+		Body: body, Redial: nil, Live: nil, Codec: codec, Path: "",
 		Start: time.Duration(seconds) * time.Second, Length: 0,
 	}, nil
 }

@@ -6,9 +6,11 @@ package jellyfin
 import (
 	"bytes"
 	"encoding/binary"
+	"io"
 	"net/http"
 	"sync"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/stretchr/testify/assert"
@@ -17,6 +19,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/stream/readahead"
 )
 
 // seekServer is a fake server's audio endpoints, which record their calls for the test. It
@@ -32,6 +35,17 @@ type seekServer struct {
 	mu sync.Mutex
 	// whole makes static streams ignore the Range header.
 	whole bool
+}
+
+// stalledTranscode answers every request in memory as a server transcoding as it sends does:
+// with status 200 whatever Range header it carries, 4 KiB of audio, and then nothing more.
+type stalledTranscode struct {
+	// ranges lists the Range header of each request.
+	ranges []string
+	// starts lists the StartTimeTicks of each request.
+	starts []string
+	// mu guards ranges and starts.
+	mu sync.Mutex
 }
 
 // rawFile is an item's file on the fake server.
@@ -79,6 +93,32 @@ func (s *seekServer) serve(w http.ResponseWriter, r *http.Request) {
 	default:
 		w.WriteHeader(http.StatusNotFound)
 	}
+}
+
+// RoundTrip records the request and answers with a body that stops sending after 4 KiB.
+//
+// Parameters:
+//   - req: the request.
+//
+// Returns:
+//   - *[http.Response]: the response.
+//   - error: always nil.
+func (s *stalledTranscode) RoundTrip(req *http.Request) (*http.Response, error) {
+	s.mu.Lock()
+	s.ranges = append(s.ranges, req.Header.Get("Range"))
+	s.starts = append(s.starts, req.URL.Query().Get("StartTimeTicks"))
+	s.mu.Unlock()
+
+	reader, writer := io.Pipe()
+
+	go func() {
+		_, _ = writer.Write(make([]byte, 4096))
+	}()
+
+	return &http.Response{
+		Status: "200 OK", StatusCode: http.StatusOK, Header: http.Header{"Content-Type": {"audio/mpeg"}},
+		Body: reader, Request: req, ContentLength: -1,
+	}, nil
 }
 
 // wav8 returns an 8-bit mono WAV file at 1 kHz of frames frames.
@@ -165,4 +205,35 @@ func TestSourceOpenAtNoRanges(t *testing.T) {
 	_, err := source.OpenAt(t.Context(), "wav", 2*time.Second)
 	require.ErrorIs(t, err, media.ErrNotSeekable)
 	assert.Empty(t, fake.universal)
+}
+
+// TestSourceTranscodeAtStalls covers a server that stops sending partway through a transcode
+// started at an offset. After 20 seconds with nothing the stream asks again for the rest from
+// the byte it reached. A server transcoding as it sends answers with the whole stream, so the
+// read fails rather than waiting for as long as the track plays.
+func TestSourceTranscodeAtStalls(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		server := &stalledTranscode{}
+
+		client, err := New("http://jellyfin.test", testDevice, secrets.New(testToken), &http.Client{Transport: server})
+		require.NoError(t, err)
+
+		stream, err := NewSource(client, testUserID).transcodeAt(t.Context(), "ogg", 3700*time.Millisecond)
+		require.NoError(t, err)
+
+		t.Cleanup(func() { _ = stream.Body.Close() })
+
+		got, err := io.ReadAll(stream.Body)
+		require.ErrorIs(t, err, readahead.ErrStalled)
+		require.ErrorIs(t, err, httpx.ErrNoRanges)
+		assert.Len(t, got, 4096)
+
+		server.mu.Lock()
+		defer server.mu.Unlock()
+
+		assert.Equal(t, []string{"bytes=0-", "bytes=4096-"}, server.ranges)
+		assert.Equal(t, []string{"37000000", "37000000"}, server.starts)
+	})
 }

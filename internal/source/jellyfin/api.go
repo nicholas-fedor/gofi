@@ -12,7 +12,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 )
 
@@ -257,9 +256,9 @@ func (c *Client) Stream(ctx context.Context, userID, id, containers string) (*St
 //   - *[http.Response]: the response, with a 2xx status, whose body the caller closes.
 //   - error: the request failure.
 func (c *Client) StreamFrom(ctx context.Context, userID, id, containers string, first int64) (*http.Response, error) {
-	header := http.Header{"Accept": {anyType}, "Range": {httpx.RangeHeader(first, -1)}}
+	query := c.universalQuery(userID, containers)
 
-	return c.send(ctx, http.MethodGet, universalPath(id), c.universalQuery(userID, containers), nil, header)
+	return c.send(ctx, http.MethodGet, universalPath(id), query, nil, audioRange(first, -1))
 }
 
 // universalQuery returns the query of the universal audio endpoint, which sends the formats in

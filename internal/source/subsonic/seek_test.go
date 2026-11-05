@@ -6,15 +6,20 @@ package subsonic
 import (
 	"bytes"
 	"encoding/binary"
+	"io"
 	"net/http"
 	"sync"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/stream/readahead"
 )
 
 // seekServer is a fake server's stream calls, which it records for the test. It serves raw
@@ -34,6 +39,17 @@ type seekServer struct {
 	mu sync.Mutex
 	// whole makes raw streams ignore the Range header.
 	whole bool
+}
+
+// stalledTranscode answers every request in memory as a server transcoding as it sends does:
+// with status 200 whatever Range header it carries, 4 KiB of audio, and then nothing more.
+type stalledTranscode struct {
+	// ranges lists the Range header of each request.
+	ranges []string
+	// offsets lists the timeOffset of each request.
+	offsets []string
+	// mu guards ranges and offsets.
+	mu sync.Mutex
 }
 
 // rawFile is a song's file on the fake server.
@@ -75,6 +91,32 @@ func (s *seekServer) serve(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "audio/mpeg")
 		_, _ = w.Write(mp3Frames(20))
 	}
+}
+
+// RoundTrip records the request and answers with a body that stops sending after 4 KiB.
+//
+// Parameters:
+//   - req: the request.
+//
+// Returns:
+//   - *[http.Response]: the response.
+//   - error: always nil.
+func (s *stalledTranscode) RoundTrip(req *http.Request) (*http.Response, error) {
+	s.mu.Lock()
+	s.ranges = append(s.ranges, req.Header.Get("Range"))
+	s.offsets = append(s.offsets, req.URL.Query().Get("timeOffset"))
+	s.mu.Unlock()
+
+	reader, writer := io.Pipe()
+
+	go func() {
+		_, _ = writer.Write(make([]byte, 4096))
+	}()
+
+	return &http.Response{
+		Status: "200 OK", StatusCode: http.StatusOK, Header: http.Header{"Content-Type": {"audio/mpeg"}},
+		Body: reader, Request: req, ContentLength: -1,
+	}, nil
 }
 
 // wav8 returns an 8-bit mono WAV file at 1 kHz of frames frames.
@@ -202,4 +244,41 @@ func TestSourceOpenAtRefuses(t *testing.T) {
 			assert.Empty(t, fake.offsets)
 		})
 	}
+}
+
+// TestSourceTranscodeAtStalls covers a server that stops sending partway through a transcode
+// started at an offset. After 20 seconds with nothing the stream asks again for the rest from
+// the byte it reached. A server transcoding as it sends answers with the whole stream, so the
+// read fails rather than waiting for as long as the track plays.
+func TestSourceTranscodeAtStalls(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		auth, err := TokenAuth(testUser, secrets.New(testPassword))
+		require.NoError(t, err)
+
+		server := &stalledTranscode{}
+
+		client, err := New("http://navidrome.test/", auth, &http.Client{Transport: server})
+		require.NoError(t, err)
+
+		source := NewSource(client)
+		source.offsets.known, source.offsets.ok = true, true
+
+		stream, err := source.transcodeAt(t.Context(), "ogg", 3700*time.Millisecond)
+		require.NoError(t, err)
+
+		t.Cleanup(func() { _ = stream.Body.Close() })
+
+		got, err := io.ReadAll(stream.Body)
+		require.ErrorIs(t, err, readahead.ErrStalled)
+		require.ErrorIs(t, err, httpx.ErrNoRanges)
+		assert.Len(t, got, 4096)
+
+		server.mu.Lock()
+		defer server.mu.Unlock()
+
+		assert.Equal(t, []string{"bytes=0-", "bytes=4096-"}, server.ranges)
+		assert.Equal(t, []string{"3", "3"}, server.offsets)
+	})
 }

@@ -59,45 +59,34 @@ var (
 //   - error: the request failure.
 func (c *Client) FileRange(ctx context.Context, id string, first, last int64) (*http.Response, error) {
 	query := url.Values{"static": {"true"}, "DeviceId": {c.deviceID}}
-	header := http.Header{"Accept": {anyType}, "Range": {httpx.RangeHeader(first, last)}}
 	path := "/Audio/" + url.PathEscape(id) + "/stream"
 
-	return c.send(ctx, http.MethodGet, path, query, nil, header)
+	return c.send(ctx, http.MethodGet, path, query, nil, audioRange(first, last))
 }
 
-// StreamAt opens an item's audio transcoded to MP3 from offset, which the server starts there.
-// The server sends a file in a format the request accepts as it is, from its start. So only
-// items in another format than MP3 start partway through.
+// StreamAt opens an item's audio transcoded to MP3 from offset, from byte first of that
+// transcode to its end. The server starts the transcode at the offset. It sends a file in a
+// format the request accepts as it is, from its start. So only items in another format than MP3
+// start partway through. A transcode it sends as it goes ignores the Range header and comes
+// whole, with status 200.
 //
 // Parameters:
 //   - ctx: bounds the whole stream, so it must outlive the read.
 //   - userID: the user playing the item.
 //   - id: the item ID.
 //   - offset: where the transcode starts.
+//   - first: the first byte of the transcode.
 //
 // Returns:
-//   - *Stream: the stream, which the caller closes.
+//   - *[http.Response]: the response, with a 2xx status, whose body the caller closes.
 //   - error: the request failure.
-func (c *Client) StreamAt(ctx context.Context, userID, id string, offset time.Duration) (*Stream, error) {
-	query := url.Values{
-		"UserId":               {userID},
-		"DeviceId":             {c.deviceID},
-		"Container":            {transcodeContainer},
-		"TranscodingContainer": {transcodeContainer},
-		"TranscodingProtocol":  {"http"},
-		"AudioCodec":           {transcodeContainer},
-		"MaxStreamingBitrate":  {"320000"},
-		"StartTimeTicks":       {strconv.FormatInt(int64(offset/tickDuration), 10)},
-	}
+func (c *Client) StreamAt(
+	ctx context.Context, userID, id string, offset time.Duration, first int64,
+) (*http.Response, error) {
+	query := c.universalQuery(userID, transcodeContainer)
+	query.Set("StartTimeTicks", strconv.FormatInt(int64(offset/tickDuration), 10))
 
-	path := "/Audio/" + url.PathEscape(id) + "/universal"
-
-	resp, err := c.do(ctx, http.MethodGet, path, query, nil) //nolint:bodyclose // The caller closes the stream.
-	if err != nil {
-		return nil, err
-	}
-
-	return &Stream{Body: resp.Body, ContentType: resp.Header.Get("Content-Type")}, nil
+	return c.send(ctx, http.MethodGet, universalPath(id), query, nil, audioRange(first, -1))
 }
 
 // OpenAt opens an item partway through. MP3, FLAC and WAV files are read from the byte where
@@ -141,7 +130,9 @@ func (f itemFile) Fetch(ctx context.Context, first, last int64) (*http.Response,
 	return f.client.FileRange(ctx, f.id, first, last)
 }
 
-// transcodeAt opens an item that is not an MP3 transcoded from offset.
+// transcodeAt opens an item that is not an MP3 transcoded from offset. A connection that drops
+// or sends nothing for 20 seconds asks for the rest of the transcode from the byte it reached. A
+// server that cannot send it fails the read.
 //
 // Parameters:
 //   - ctx: bounds the stream for as long as it plays.
@@ -152,20 +143,27 @@ func (f itemFile) Fetch(ctx context.Context, first, last int64) (*http.Response,
 //   - *media.Stream: the stream, read ahead.
 //   - error: [ErrUnknownFormat], or the request failure.
 func (s *Source) transcodeAt(ctx context.Context, ref string, offset time.Duration) (*media.Stream, error) {
-	stream, err := s.client.StreamAt(ctx, s.userID, ref, offset)
+	resp, err := s.client.StreamAt(ctx, s.userID, ref, offset, 0)
 	if err != nil {
 		return nil, err
 	}
 
-	codec := codecs.ForMIME(stream.ContentType)
-	if codec == media.CodecUnknown {
-		_ = stream.Body.Close()
+	contentType := resp.Header.Get("Content-Type")
 
-		return nil, fmt.Errorf("%w: %q", ErrUnknownFormat, stream.ContentType)
+	codec := codecs.ForMIME(contentType)
+	if codec == media.CodecUnknown {
+		_ = resp.Body.Close()
+
+		return nil, fmt.Errorf("%w: %q", ErrUnknownFormat, contentType)
 	}
 
+	refetch := func(ctx context.Context, first int64) (*http.Response, error) {
+		return s.client.StreamAt(ctx, s.userID, ref, offset, first)
+	}
+	body := readahead.Open(ctx, resp.Body, readahead.Resume{Refetch: refetch, Start: 0}, readahead.LimitFor(codec))
+
 	return &media.Stream{
-		Body: readahead.New(stream.Body, 0), Redial: nil, Live: nil, Codec: codec, Path: "",
+		Body: body, Redial: nil, Live: nil, Codec: codec, Path: "",
 		Start: offset.Truncate(tickDuration), Length: 0,
 	}, nil
 }

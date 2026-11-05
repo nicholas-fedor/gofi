@@ -200,6 +200,19 @@ func (c *Client) send(
 	return resp, nil
 }
 
+// audioRange returns the headers of a request for part of an item's audio, which may come in
+// any media type.
+//
+// Parameters:
+//   - first: the first byte.
+//   - last: the last byte, or a negative number for the end.
+//
+// Returns:
+//   - [http.Header]: the Accept and Range headers.
+func audioRange(first, last int64) http.Header {
+	return http.Header{"Accept": {anyType}, "Range": {httpx.RangeHeader(first, last)}}
+}
+
 // decodeResponse reads a JSON response.
 //
 // Parameters:
