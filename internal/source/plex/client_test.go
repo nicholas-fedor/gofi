@@ -14,6 +14,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/build"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/httpx/httpxtest"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
@@ -187,6 +188,23 @@ func TestSecure(t *testing.T) {
 			assert.Equal(t, test.want, secure(target))
 		})
 	}
+}
+
+// TestHeaders covers gofi's identity on every request: its client ID, its name and the build's
+// version, with the token only when there is one.
+func TestHeaders(t *testing.T) {
+	t.Parallel()
+
+	req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "https://plex.example/library/sections", nil)
+	identity{clientID: testClient}.headers(req, secrets.Secret{})
+
+	assert.Equal(t, testClient, req.Header.Get("X-Plex-Client-Identifier"))
+	assert.Equal(t, "gofi", req.Header.Get("X-Plex-Product"))
+	assert.Equal(t, build.Version(), req.Header.Get("X-Plex-Version"))
+	assert.Empty(t, req.Header.Get("X-Plex-Token"))
+
+	identity{clientID: testClient}.headers(req, secrets.New("tok"))
+	assert.Equal(t, "tok", req.Header.Get("X-Plex-Token"))
 }
 
 // TestErrorsSignIn covers which of Plex's failures a new sign-in fixes. It fixes a token that

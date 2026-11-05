@@ -14,6 +14,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/build"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/httpx/httpxtest"
 	"github.com/nicholas-fedor/gofi/internal/media"
@@ -36,14 +37,15 @@ func TestNew(t *testing.T) {
 	}
 }
 
-// TestAuthorization covers the header naming gofi and the device, with the token only after
-// login.
+// TestAuthorization covers the header naming gofi, the build's version and the device, with the
+// token only after login.
 func TestAuthorization(t *testing.T) {
 	t.Parallel()
 
 	client, err := New("https://jf.example", testDevice, secrets.Secret{}, httpx.NewClient())
 	require.NoError(t, err)
-	assert.Equal(t, `MediaBrowser Client="gofi", Device="gofi", DeviceId="device-1", Version="0.1.0"`,
+	assert.Equal(t,
+		`MediaBrowser Client="gofi", Device="gofi", DeviceId="device-1", Version="`+build.Version()+`"`,
 		client.authorization())
 
 	client.token = secrets.New(testToken)

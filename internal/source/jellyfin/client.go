@@ -15,6 +15,7 @@ import (
 	"net/url"
 	"strings"
 
+	"github.com/nicholas-fedor/gofi/internal/build"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/signin"
@@ -37,8 +38,6 @@ type Client struct {
 const (
 	// clientName identifies gofi to the server.
 	clientName = "gofi"
-	// clientVersion is the client version the server sees.
-	clientVersion = "0.1.0"
 	// maxResponse bounds an API response body, which is JSON and never audio.
 	maxResponse = 64 << 20
 	// maxValues bounds the objects and arrays an API response may open, since a body of empty
@@ -93,7 +92,7 @@ func New(rawURL, deviceID string, token secrets.Secret, client *http.Client) (*C
 //   - string: the header value, with the token when there is one.
 func (c *Client) authorization() string {
 	header := fmt.Sprintf(`MediaBrowser Client=%q, Device=%q, DeviceId=%q, Version=%q`,
-		clientName, clientName, c.deviceID, clientVersion)
+		clientName, clientName, c.deviceID, build.Version())
 
 	if !c.token.Empty() {
 		header += fmt.Sprintf(`, Token=%q`, c.token.Reveal())

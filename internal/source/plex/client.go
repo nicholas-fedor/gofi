@@ -13,6 +13,7 @@ import (
 	"net/url"
 	"runtime"
 
+	"github.com/nicholas-fedor/gofi/internal/build"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/signin"
@@ -29,8 +30,6 @@ type identity struct {
 const (
 	// product names gofi to Plex, as it appears in the user's authorized devices.
 	product = "gofi"
-	// version is the client version Plex sees.
-	version = "0.1.0"
 	// maxResponse bounds an API response body, which is JSON and never audio.
 	maxResponse = 64 << 20
 	// maxValues bounds the objects and arrays an API response may open, since a body of empty
@@ -77,7 +76,7 @@ func (id identity) headers(req *http.Request, token secrets.Secret) {
 	req.Header.Set("Accept", "application/json")
 	req.Header.Set("X-Plex-Client-Identifier", id.clientID)
 	req.Header.Set("X-Plex-Product", product)
-	req.Header.Set("X-Plex-Version", version)
+	req.Header.Set("X-Plex-Version", build.Version())
 	req.Header.Set("X-Plex-Platform", runtime.GOOS)
 	req.Header.Set("X-Plex-Device-Name", product)
 
