@@ -3,7 +3,11 @@
 
 package youtube
 
-import "net/url"
+import (
+	"net/url"
+
+	"github.com/nicholas-fedor/gofi/internal/httpx"
+)
 
 // Endpoints are where a YouTube source reaches its services besides yt-dlp. Only the end-to-end
 // tests change them, to reach their fakes. The zero Endpoints are YouTube's and Google's own.
@@ -33,5 +37,5 @@ func (e Endpoints) trusts(target *url.URL) bool {
 		return true
 	}
 
-	return target.Scheme == "https" && onMediaHost(target.Hostname())
+	return target.Scheme == "https" && httpx.InDomains(target.Hostname(), mediaHosts)
 }

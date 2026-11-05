@@ -12,6 +12,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/nicholas-fedor/gofi/internal/httpx"
 	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
 
 	"github.com/stretchr/testify/assert"
@@ -204,4 +205,35 @@ func TestConnect(t *testing.T) {
 
 	assert.Equal(t, "1 playlist", playlistCount(1))
 	require.NoError(t, signedOut(nil))
+}
+
+// TestMediaClientPinned covers the client the source fetches audio with: it reaches YouTube's
+// media hosts over https and refuses any other address before anything is sent, as a redirect
+// could name. The end-to-end tests' loopback media is reached only when the endpoints allow it.
+func TestMediaClientPinned(t *testing.T) {
+	t.Parallel()
+
+	src := New(ytdlptest.New(t).Runner(), &http.Client{Transport: roundTripFunc(func(req *http.Request) (*http.Response, error) {
+		return &http.Response{StatusCode: http.StatusNoContent, Body: http.NoBody, Request: req}, nil
+	})}, testKey)
+
+	// get requests an address through the source's media client.
+	get := func(target string) error {
+		req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, target, http.NoBody)
+		require.NoError(t, err)
+
+		resp, err := src.http.Do(req)
+		if err == nil {
+			_ = resp.Body.Close()
+		}
+
+		return err
+	}
+
+	require.NoError(t, get("https://rr3---sn-abc.googlevideo.com/videoplayback"))
+	require.ErrorIs(t, get("https://media.example/videoplayback"), httpx.ErrOffHost)
+	require.ErrorIs(t, get("http://127.0.0.1:8080/media"), httpx.ErrOffHost)
+
+	src.ends = Endpoints{Google: "", LoopbackMedia: true}
+	require.NoError(t, get("http://127.0.0.1:8080/media"))
 }

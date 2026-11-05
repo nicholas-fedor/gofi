@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"sync"
 
 	"github.com/nicholas-fedor/gofi/internal/httpx"
@@ -37,6 +38,10 @@ const (
 	// since it started, such as one in a restored queue.
 	videoThumb = "https://i.ytimg.com/vi/%s/hqdefault.jpg"
 )
+
+// imageHosts are the hosts, with their subdomains, that gofi fetches YouTube's thumbnails from:
+// i.ytimg.com for videos and playlists, and lh3.googleusercontent.com for a song's square cover.
+var imageHosts = []string{"ytimg.com", "googleusercontent.com"}
 
 // Art fetches the thumbnail of a video or a playlist that the listing named. That is a square
 // one when there is one, such as a YouTube Music song's cover, and the largest otherwise. A
@@ -73,7 +78,7 @@ func (s *Source) Art(ctx context.Context, album string) (io.ReadCloser, string, 
 		return nil, "", fmt.Errorf("fetch thumbnail: %w", httpx.RedactHost(err))
 	}
 
-	resp, err := s.http.Do(req)
+	resp, err := s.art.Do(req)
 	if err != nil {
 		return nil, "", fmt.Errorf("fetch thumbnail: %w", httpx.RedactHost(err))
 	}
@@ -314,4 +319,16 @@ func pickThumb(list []thumbnail) string {
 	}
 
 	return firstOf(square.URL, largest.URL, last.URL)
+}
+
+// onImageHost reports whether gofi fetches a thumbnail from an address: an https address on one
+// of YouTube's image hosts, ytimg.com and googleusercontent.com, or a subdomain of one.
+//
+// Parameters:
+//   - target: the thumbnail's address.
+//
+// Returns:
+//   - bool: whether gofi fetches it.
+func onImageHost(target *url.URL) bool {
+	return target.Scheme == "https" && httpx.InDomains(target.Hostname(), imageHosts)
 }

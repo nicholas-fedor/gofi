@@ -51,6 +51,11 @@ const (
 	schemeHTTPS = "https"
 )
 
+// cdnHosts are the hosts, with their subdomains, that SoundCloud serves its media from: the
+// streams and artwork on sndcdn.com, such as cf-hls-media.sndcdn.com and i1.sndcdn.com, and the
+// AAC playlists on soundcloud.cloud, such as playback.media-streaming.soundcloud.cloud.
+var cdnHosts = []string{"sndcdn.com", "soundcloud.cloud"}
+
 // newAPI returns the API of a signed-in account.
 //
 // Parameters:
@@ -108,18 +113,17 @@ func (a *api) authorized(ctx context.Context, call func(access secrets.Secret) e
 	return err
 }
 
-// cdn checks a CDN address: it must be https, unless the API itself is plain http, as a fake's
-// is.
+// cdn checks a CDN address, as [api.onCDN] does.
 //
 // Parameters:
 //   - target: the address.
 //
 // Returns:
 //   - *[url.URL]: target.
-//   - error: [ErrForeignLink] for another scheme or no host.
+//   - error: [ErrForeignLink] for an address off SoundCloud's CDN.
 func (a *api) cdn(target *url.URL) (*url.URL, error) {
-	if target.Host == "" || (target.Scheme != schemeHTTPS && target.Scheme != a.base.Scheme) {
-		return nil, fmt.Errorf("%w: a stream link that is not https", ErrForeignLink)
+	if !a.onCDN(target) {
+		return nil, fmt.Errorf("%w: a stream link off SoundCloud's CDN", ErrForeignLink)
 	}
 
 	return target, nil
@@ -197,6 +201,24 @@ func (a *api) media(ctx context.Context, raw string) (*url.URL, error) {
 //   - bool: whether it has the API's scheme and host.
 func (a *api) onAPI(target *url.URL) bool {
 	return strings.EqualFold(target.Scheme, a.base.Scheme) && strings.EqualFold(target.Host, a.base.Host)
+}
+
+// onCDN reports whether gofi fetches media from an address: an https address on SoundCloud's
+// CDN hosts, sndcdn.com and soundcloud.cloud, or a subdomain of one. An API that is plain http,
+// as a fake's is, serves its CDN on its own host name, over plain http too.
+//
+// Parameters:
+//   - target: the address.
+//
+// Returns:
+//   - bool: whether gofi fetches it.
+func (a *api) onCDN(target *url.URL) bool {
+	if a.base.Scheme != schemeHTTPS {
+		return target.Scheme == a.base.Scheme && target.Hostname() != "" &&
+			strings.EqualFold(target.Hostname(), a.base.Hostname())
+	}
+
+	return target.Scheme == schemeHTTPS && httpx.InDomains(target.Hostname(), cdnHosts)
 }
 
 // path returns the address of a resource of the API.

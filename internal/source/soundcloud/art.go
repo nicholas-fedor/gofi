@@ -44,7 +44,7 @@ func (s *Source) Art(ctx context.Context, ref string) (io.ReadCloser, string, er
 	}
 
 	target, err := url.Parse(artURL(found.artwork))
-	if err != nil || (target.Scheme != schemeHTTPS && target.Scheme != s.api.base.Scheme) || s.api.onAPI(target) {
+	if err != nil || !s.api.onCDN(target) {
 		return nil, "", fmt.Errorf("%w: the artwork's address is not one gofi fetches", source.ErrNoArt)
 	}
 

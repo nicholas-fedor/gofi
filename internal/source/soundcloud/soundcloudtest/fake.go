@@ -215,7 +215,16 @@ func (f *Fake) Client() *http.Client {
 
 		sent.URL.Scheme, sent.URL.Host = target.Scheme, target.Host
 
-		return base.RoundTrip(sent)
+		resp, err := base.RoundTrip(sent)
+		if err != nil {
+			return nil, err //nolint:wrapcheck // The fake's own transport failure.
+		}
+
+		// The response answers the request to SoundCloud's host, so the addresses a playlist
+		// names relative to it stay on that host.
+		resp.Request = req
+
+		return resp, nil
 	})}
 }
 

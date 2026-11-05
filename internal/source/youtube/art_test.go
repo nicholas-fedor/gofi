@@ -16,6 +16,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/google/googletest"
@@ -254,4 +255,36 @@ func (t *thumbs) get(ref string) string {
 	target, _ := t.lookup(ref)
 
 	return target
+}
+
+// TestArtHosts covers the hosts a thumbnail comes from: YouTube's image hosts over https, such
+// as i.ytimg.com for a video's thumbnail and lh3.googleusercontent.com for a song's cover. A
+// thumbnail anywhere else, or over plain http, is refused before anything is sent.
+func TestArtHosts(t *testing.T) {
+	t.Parallel()
+
+	server := newMediaServer(t, pixel(t))
+	src := newTestSource(t, ytdlptest.New(t), server)
+
+	for ref, target := range map[string]string{
+		"videoThumb0": "https://i.ytimg.com/vi/videoThumb0/hqdefault.jpg",
+		"songCover00": "https://lh3.googleusercontent.com/cover=w544-h544",
+	} {
+		src.thumbs.keep(ref, []thumbnail{{URL: target}})
+
+		image, _, err := src.Art(t.Context(), ref)
+		require.NoError(t, err, target)
+		require.NoError(t, image.Close())
+	}
+
+	for ref, target := range map[string]string{
+		"foreignHost": "https://images.example/x.jpg",
+		"lookalike00": "https://i.ytimg.com.example/x.jpg",
+		"plainHttp00": "http://i.ytimg.com/vi/plainHttp00/hqdefault.jpg",
+	} {
+		src.thumbs.keep(ref, []thumbnail{{URL: target}})
+
+		_, _, err := src.Art(t.Context(), ref)
+		require.ErrorIs(t, err, httpx.ErrOffHost, target)
+	}
 }

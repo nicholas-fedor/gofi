@@ -8,10 +8,12 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"net/url"
 	"strconv"
 	"strings"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/httpx"
 	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
 
 	"github.com/nicholas-fedor/gofi/internal/media"
@@ -34,8 +36,10 @@ import (
 type Source struct {
 	// runner runs yt-dlp.
 	runner *ytdlp.Runner
-	// http fetches the audio and the thumbnails.
+	// http fetches the audio, from the hosts ends trusts alone.
 	http *http.Client
+	// art fetches the thumbnails, from YouTube's image hosts alone.
+	art *http.Client
 	// thumbs remembers the thumbnails of the videos and playlists listed.
 	thumbs *thumbs
 	// session reads the playlists through the Data API for a Google account, or is nil.
@@ -80,13 +84,19 @@ var (
 // Returns:
 //   - *Source: the source.
 func New(runner *ytdlp.Runner, client *http.Client, key string) *Source {
-	return &Source{
-		runner: runner, http: client, thumbs: newThumbs(), session: nil, library: newLibrary(), key: key,
-		login: youtubekind.Login{Cookies: nil, Channel: "", Google: false}, where: browsers.System(),
-		cache: newResolveCache(time.Now), ends: Endpoints{Google: "", LoopbackMedia: false}, idle: readahead.StreamIdle,
+	src := &Source{
+		runner: runner, http: nil, art: httpx.Pinned(client, onImageHost), thumbs: newThumbs(), session: nil,
+		library: newLibrary(), key: key, login: youtubekind.Login{Cookies: nil, Channel: "", Google: false},
+		where: browsers.System(), cache: newResolveCache(time.Now), ends: Endpoints{Google: "", LoopbackMedia: false},
+		idle: readahead.StreamIdle,
 		// The buffer is the cap on the warms that resolve at once.
 		slots: make(chan struct{}, warmSlots),
 	}
+
+	// The audio comes from the hosts the endpoints trust, which Connect sets after New.
+	src.http = httpx.Pinned(client, func(target *url.URL) bool { return src.ends.trusts(target) })
+
+	return src
 }
 
 // Connect returns the source of a YouTube account, keyed by its [accounts.Account.Key], which

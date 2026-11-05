@@ -11,8 +11,6 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
-	"slices"
-	"strings"
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/audio/codecs"
@@ -296,20 +294,4 @@ func lastLine(out []byte) []byte {
 	lines := bytes.Split(bytes.TrimSpace(out), []byte("\n"))
 
 	return lines[len(lines)-1]
-}
-
-// onMediaHost reports whether a host is one of YouTube's media hosts, googlevideo.com and
-// youtube.com, or a subdomain of one.
-//
-// Parameters:
-//   - host: the host, without a port.
-//
-// Returns:
-//   - bool: whether it is one of YouTube's media hosts.
-func onMediaHost(host string) bool {
-	host = strings.ToLower(host)
-
-	return slices.ContainsFunc(mediaHosts, func(media string) bool {
-		return host == media || strings.HasSuffix(host, "."+media)
-	})
 }

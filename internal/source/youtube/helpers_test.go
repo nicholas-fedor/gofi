@@ -405,13 +405,26 @@ func resolveLine(t *testing.T, format map[string]any) string {
 func newTestSource(t *testing.T, yt *ytdlptest.Fake, server *mediaServer) *Source {
 	t.Helper()
 
-	client := &http.Client{Transport: roundTripFunc(func(*http.Request) (*http.Response, error) {
-		return nil, errNoNetwork
-	})}
+	return New(yt.Runner(), testClient(t, server), testKey)
+}
+
+// testClient returns the client a test source fetches with: one that sends every request to
+// server, or one that reaches nothing.
+//
+// Parameters:
+//   - t: the test.
+//   - server: the media server, or nil for a client that reaches nothing.
+//
+// Returns:
+//   - *http.Client: the client.
+func testClient(t *testing.T, server *mediaServer) *http.Client {
+	t.Helper()
 
 	if server != nil {
-		client = redirectClient(t, server.server)
+		return redirectClient(t, server.server)
 	}
 
-	return New(yt.Runner(), client, testKey)
+	return &http.Client{Transport: roundTripFunc(func(*http.Request) (*http.Response, error) {
+		return nil, errNoNetwork
+	})}
 }

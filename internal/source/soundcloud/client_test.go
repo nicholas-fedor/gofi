@@ -64,8 +64,8 @@ func TestGetForeign(t *testing.T) {
 
 // TestMedia covers resolving stream links:
 //   - one on the API's host redirects to the signed CDN address.
-//   - one already on a CDN is taken as it is when it is https.
-//   - others are refused.
+//   - one already on a CDN is taken as it is when it is https on SoundCloud's CDN hosts.
+//   - others are refused, an https link on another host among them.
 func TestMedia(t *testing.T) {
 	t.Parallel()
 
@@ -82,8 +82,17 @@ func TestMedia(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "cf-hls-media.sndcdn.com", target.Host)
 
-	_, err = src.api.media(t.Context(), "ftp://cdn.example/x")
-	require.ErrorIs(t, err, ErrForeignLink)
+	target, err = src.api.media(t.Context(), "https://playback.media-streaming.soundcloud.cloud/1/aac_160k/x.m3u8")
+	require.NoError(t, err)
+	assert.Equal(t, "playback.media-streaming.soundcloud.cloud", target.Host)
+
+	for _, foreign := range []string{
+		"ftp://cdn.example/x", "https://cdn.example/x.m3u8", "http://cf-hls-media.sndcdn.com/x.m3u8",
+		"https://sndcdn.com.example/x.m3u8",
+	} {
+		_, err = src.api.media(t.Context(), foreign)
+		require.ErrorIs(t, err, ErrForeignLink, foreign)
+	}
 
 	_, err = src.api.media(t.Context(), "https://api.soundcloud.com/tracks/soundcloud:tracks:6/streams/aac160/hls")
 	require.ErrorIs(t, err, ErrUnavailable, "a link the API refuses")

@@ -11,6 +11,7 @@ import (
 	"strconv"
 	"sync"
 
+	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/oauth"
 	"github.com/nicholas-fedor/gofi/internal/source"
@@ -171,7 +172,8 @@ func (s Summary) String() string {
 // newSource returns the source of a signed-in account.
 //
 // Parameters:
-//   - client: the HTTP client: the API gets guarded copies, and the CDN the client itself.
+//   - client: the HTTP client: the API gets guarded copies, and the CDN a copy that reaches
+//     SoundCloud's CDN hosts alone.
 //   - session: the account's session.
 //   - base: the API's address.
 //   - key: the source's key.
@@ -185,7 +187,9 @@ func newSource(client *http.Client, session *oauth.Session, base, key string) (*
 		return nil, err
 	}
 
-	return &Source{api: reader, media: client, known: newNotes(), lists: newListing(), key: key}, nil
+	return &Source{
+		api: reader, media: httpx.Pinned(client, reader.onCDN), known: newNotes(), lists: newListing(), key: key,
+	}, nil
 }
 
 // newNotes returns empty notes.
