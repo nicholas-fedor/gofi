@@ -208,7 +208,7 @@ func TestAttachRefused(t *testing.T) {
 	require.ErrorContains(t, err, "attach needs a terminal size")
 
 	err = serveAttach(t, never).Attach(t.Context(), side, side, nil, tty.Size{Width: 50_000, Height: 50_000}, nil)
-	require.ErrorContains(t, err, "attach needs a terminal size")
+	require.ErrorContains(t, err, "attach takes a terminal of at most 1000 columns and 1000 rows")
 
 	server, conn := net.Pipe()
 	log := zerolog.Nop()
@@ -236,8 +236,8 @@ func TestAttachRefused(t *testing.T) {
 	require.ErrorIs(t, pipeClient.Attach(t.Context(), side, side, nil, tty.Size{Width: 80, Height: 24}, nil), errNotUnix)
 }
 
-// TestFollowResizes covers resize notifications: the latest size the TUI can draw is kept, and
-// sizes it cannot draw and other messages are ignored.
+// TestFollowResizes covers resize notifications: the latest size is kept, cut to the 1000 cells
+// each way the TUI draws. A size with no cell and other messages are ignored.
 func TestFollowResizes(t *testing.T) {
 	t.Parallel()
 
@@ -247,7 +247,7 @@ func TestFollowResizes(t *testing.T) {
 	go func() {
 		_, _ = io.WriteString(client, `{"jsonrpc":"2.0","method":"resize","params":{"width":100,"height":30}}
 {"jsonrpc":"2.0","method":"other","params":{"width":90,"height":20}}
-{"jsonrpc":"2.0","method":"resize","params":{"width":50000,"height":50000}}
+{"jsonrpc":"2.0","method":"resize","params":{"width":1200,"height":30}}
 {"jsonrpc":"2.0","method":"resize","params":{"width":0,"height":30}}
 `)
 		_ = client.Close()
@@ -256,7 +256,7 @@ func TestFollowResizes(t *testing.T) {
 	resized := make(chan tty.Size, 1)
 	followResizes(server, bufio.NewScanner(server), resized)
 
-	assert.Equal(t, tty.Size{Width: 100, Height: 30}, <-resized)
+	assert.Equal(t, tty.Size{Width: 1000, Height: 30}, <-resized)
 }
 
 // TestReceiveTerminalWithout covers an attach whose message carries no descriptors, which the

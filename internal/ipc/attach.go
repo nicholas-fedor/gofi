@@ -48,13 +48,15 @@ const (
 	// maxSide is the most columns or rows an attached terminal may have. The TUI draws a cell
 	// of memory per cell of the screen, so a client cannot make it draw a screen of any size.
 	maxSide = 1000
+	// tooBig is the refusal of an attach from a terminal of more than 1,000 columns or rows.
+	tooBig = "attach takes a terminal of at most 1000 columns and 1000 rows"
 )
 
 // errNoTerminal is returned when an attach brings no terminal.
 var errNoTerminal = errors.New("no terminal attached")
 
 // answerAttach checks an attach request, which needs an attacher, a Unix socket and a terminal
-// size the TUI can draw.
+// of at least one cell and at most 1,000 cells each way.
 //
 // Parameters:
 //   - conn: the connection the request came on.
@@ -68,14 +70,18 @@ func (s *Server) answerAttach(conn net.Conn, req *request) (*response, connState
 	var params attachParams
 
 	_, unix := conn.(*net.UnixConn)
+	parsed := json.Unmarshal(req.Params, &params) == nil
+	fitted, sized := fit(params.Size)
 
 	switch {
 	case s.attacher == nil:
 		return failure(req.ID, &Error{Message: "unknown method " + req.Method, Code: CodeMethodNotFound}), connOpen
 	case !unix:
 		return failure(req.ID, &Error{Message: "attach needs a unix socket", Code: CodeInvalidParams}), connOpen
-	case json.Unmarshal(req.Params, &params) != nil || !drawable(params.Size):
+	case !parsed || !sized:
 		return failure(req.ID, &Error{Message: "attach needs a terminal size", Code: CodeInvalidParams}), connOpen
+	case fitted != params.Size:
+		return failure(req.ID, &Error{Message: tooBig, Code: CodeInvalidParams}), connOpen
 	default:
 		return success(req.ID, nil), connAttaching
 	}
@@ -143,7 +149,8 @@ func (s *Server) attach(ctx context.Context, conn *net.UnixConn, lines *bufio.Sc
 }
 
 // followResizes reads the attached client's resize notifications until it hangs up, keeping
-// only the latest size in resized.
+// only the latest size in resized. A size past 1,000 cells either way is cut to 1,000, and a size
+// with no cell is ignored.
 //
 // Parameters:
 //   - conn: the connection, whose read deadline is lifted.
@@ -155,7 +162,12 @@ func followResizes(conn net.Conn, lines *bufio.Scanner, resized chan tty.Size) {
 	for lines.Scan() {
 		var note sizeNote
 
-		if json.Unmarshal(lines.Bytes(), &note) != nil || note.Method != methodResize || !drawable(note.Params) {
+		if json.Unmarshal(lines.Bytes(), &note) != nil || note.Method != methodResize {
+			continue
+		}
+
+		size, sized := fit(note.Params)
+		if !sized {
 			continue
 		}
 
@@ -164,18 +176,21 @@ func followResizes(conn net.Conn, lines *bufio.Scanner, resized chan tty.Size) {
 		default:
 		}
 
-		resized <- note.Params
+		resized <- size
 	}
 }
 
-// drawable reports whether the TUI can draw a terminal of size: at least one cell, and at most
-// 1,000 cells each way.
+// fit returns size cut to the 1,000 cells each way the TUI draws, and whether it has a cell to
+// draw.
 //
 // Parameters:
 //   - size: the terminal's size.
 //
 // Returns:
-//   - bool: true when the size can be drawn.
-func drawable(size tty.Size) bool {
-	return size.Width > 0 && size.Height > 0 && size.Width <= maxSide && size.Height <= maxSide
+//   - tty.Size: the size the TUI draws.
+//   - bool: whether the terminal has at least one cell.
+func fit(size tty.Size) (tty.Size, bool) {
+	fitted := tty.Size{Width: min(size.Width, maxSide), Height: min(size.Height, maxSide)}
+
+	return fitted, size.Width > 0 && size.Height > 0
 }

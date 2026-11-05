@@ -60,9 +60,9 @@ func FuzzDecode(f *testing.F) {
 
 // FuzzFollowResizes feeds arbitrary notification lines to an attached terminal's resize loop and
 // checks that it keeps at most one size, and that a size it keeps is the one the last line that
-// is a resize notification of a drawable size gives.
+// is a resize notification of a size with a cell gives, cut to 1000 cells each way.
 //
-// The seed corpus holds two good resizes, a resize too large to draw, a zero size, another
+// The seed corpus holds two good resizes, a resize past 1000 columns, a zero size, another
 // method and broken JSON.
 func FuzzFollowResizes(f *testing.F) {
 	f.Add([]byte(`{"jsonrpc":"2.0","method":"resize","params":{"width":80,"height":24}}` + "\n" +
@@ -131,7 +131,8 @@ func checkHello(t *testing.T, line []byte, req request, decoded bool) {
 	}
 }
 
-// lastResize returns the size the last resize notification of a drawable size gives.
+// lastResize returns the size the last resize notification of a size with a cell gives, cut to
+// 1000 cells each way.
 //
 // Parameters:
 //   - data: the notification lines.
@@ -151,8 +152,12 @@ func lastResize(data []byte) (tty.Size, bool) {
 	for lines.Scan() {
 		var note sizeNote
 
-		if json.Unmarshal(lines.Bytes(), &note) == nil && note.Method == methodResize && drawable(note.Params) {
-			last, found = note.Params, true
+		if json.Unmarshal(lines.Bytes(), &note) != nil || note.Method != methodResize {
+			continue
+		}
+
+		if size := note.Params; size.Width > 0 && size.Height > 0 {
+			last, found = tty.Size{Width: min(size.Width, 1000), Height: min(size.Height, 1000)}, true
 		}
 	}
 
