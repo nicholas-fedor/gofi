@@ -43,8 +43,8 @@ func New(db *store.Store, stat func(name string) (fs.FileInfo, error)) *Checker 
 	return &Checker{db: db, stat: stat}
 }
 
-// Check returns whether each track can still play, such as a playlist's entries or a favorite
-// track.
+// Check returns whether each track can still play, such as a playlist's entries, a favorite
+// track or a station's play.
 //
 // Parameters:
 //   - ctx: bounds the queries.
@@ -64,23 +64,17 @@ func (c *Checker) Check(ctx context.Context, items []playback.Item) ([]Availabil
 		return nil, err
 	}
 
+	kept, err := c.Stations(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	// Podcast episodes and stations are kept one by one, so each item is looked up by its ref.
+	refs := map[string]map[string]bool{source.PodcastKey: episodes, source.RadioKey: kept}
+
 	found := make([]Availability, 0, len(items))
-
 	for i := range items {
-		item := &items[i]
-
-		switch {
-		case item.Source == source.LocalKey:
-			found = append(found, c.file(item.Ref))
-		case item.Source == source.PodcastKey && episodes[item.Ref]:
-			found = append(found, Available)
-		case item.Source == source.PodcastKey:
-			found = append(found, Missing)
-		case keys[item.Source]:
-			found = append(found, Available)
-		default:
-			found = append(found, SourceGone)
-		}
+		found = append(found, c.of(&items[i], keys, refs))
 	}
 
 	return found, nil
@@ -195,4 +189,30 @@ func (c *Checker) file(path string) Availability {
 	}
 
 	return Available
+}
+
+// of tells whether one track can still play.
+//
+// Parameters:
+//   - item: the track's item.
+//   - keys: the source keys of the accounts the database keeps.
+//   - refs: by source key, the refs of the items gofi keeps one by one.
+//
+// Returns:
+//   - Availability: whether it can still play.
+func (c *Checker) of(item *playback.Item, keys map[string]bool, refs map[string]map[string]bool) Availability {
+	held, byRef := refs[item.Source]
+
+	switch {
+	case item.Source == source.LocalKey:
+		return c.file(item.Ref)
+	case byRef && held[item.Ref]:
+		return Available
+	case byRef:
+		return Missing
+	case keys[item.Source]:
+		return Available
+	default:
+		return SourceGone
+	}
 }

@@ -21,6 +21,7 @@ import (
 //   - a podcast episode gofi keeps and one it does not keep anymore.
 //   - a local file, a moved one, a folder and a relative path.
 //   - an entry of a source gofi does not know.
+//   - a station's play while the user keeps the station, after it is removed, and with no station.
 func TestCheck(t *testing.T) {
 	t.Parallel()
 
@@ -43,7 +44,8 @@ func TestCheck(t *testing.T) {
 	require.NoError(t, accounts.Remove(ctx, db, creds, &removed))
 
 	exec(t, db, `INSERT INTO podcasts (id, feed_url, title, added) VALUES (1, 'https://feeds.example/a', 'A', 1);
-		INSERT INTO episodes (id, podcast_id, guid, title, enclosure_url) VALUES (7, 1, 'g', 'Seven', '')`)
+		INSERT INTO episodes (id, podcast_id, guid, title, enclosure_url) VALUES (7, 1, 'g', 'Seven', '');
+		INSERT INTO radio_stations (id, name, url, added) VALUES (3, 'FIP', 'https://fip.example/live', 1)`)
 
 	file := writeFile(t, dir, "a.flac")
 
@@ -68,6 +70,9 @@ func TestCheck(t *testing.T) {
 		{source: "local", ref: dir, want: Missing},
 		{source: "local", ref: "a.flac", want: Missing},
 		{source: "plex:99", ref: "1", want: SourceGone},
+		{source: "radio", ref: "3", want: Available},
+		{source: "radio", ref: "4", want: Missing},
+		{source: "radio", ref: "", want: Missing},
 	}
 
 	items := make([]playback.Item, 0, len(cases))

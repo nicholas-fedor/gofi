@@ -88,9 +88,9 @@ func PlayTrack(play *history.Play) media.Track {
 	}
 }
 
-// playsAvailable tells whether each play can still play. A track's play can play as gofi's own
-// playlists tell it of their entries. Each track is checked once however many times it played. A
-// station's play can play while it names a station the user added.
+// playsAvailable tells whether each play can still play, as gofi's own playlists tell it of their
+// entries. That check also tells whether the user keeps a played station. Each track or station
+// is checked once however many times it played.
 //
 // Parameters:
 //   - ctx: bounds the check.
@@ -111,32 +111,22 @@ func playsAvailable(
 	}
 
 	found := make([]availability.Availability, 0, len(plays))
-
 	for i := range plays {
-		play := &plays[i]
-
-		switch {
-		case play.Source == source.RadioKey && play.Ref == "":
-			found = append(found, availability.SourceGone)
-		case play.Source == source.RadioKey:
-			found = append(found, availability.Available)
-		default:
-			found = append(found, checked[places[history.Key{Source: play.Source, Ref: play.Ref}]])
-		}
+		found = append(found, checked[places[history.Key{Source: plays[i].Source, Ref: plays[i].Ref}]])
 	}
 
 	return found, nil
 }
 
-// playedTracks returns the tracks the plays played, each once, and where each sits among them.
-// The plays of stations are left out.
+// playedTracks returns the tracks and stations the plays played, each once, and where each sits
+// among them.
 //
 // Parameters:
 //   - plays: the plays.
 //
 // Returns:
-//   - []playback.Item: the tracks, in the order they first show.
-//   - map[history.Key]int: the place of each track among them, by its source and ref.
+//   - []playback.Item: the tracks and stations, in the order they first show.
+//   - map[history.Key]int: the place of each among them, by its source and ref.
 func playedTracks(plays []history.Play) ([]playback.Item, map[history.Key]int) {
 	places := map[history.Key]int{}
 
@@ -145,7 +135,7 @@ func playedTracks(plays []history.Play) ([]playback.Item, map[history.Key]int) {
 	for i := range plays {
 		key := history.Key{Source: plays[i].Source, Ref: plays[i].Ref}
 
-		if _, ok := places[key]; ok || plays[i].Source == source.RadioKey {
+		if _, ok := places[key]; ok {
 			continue
 		}
 

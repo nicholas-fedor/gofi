@@ -20,7 +20,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
-// countingChecker tells whether tracks can play as goneTitles does for B. It counts the tracks it
+// countingChecker tells whether tracks can play as goneTitles does for B and Gone FM. It counts the tracks it
 // is asked about, or fails when err is set.
 type countingChecker struct {
 	// err fails the check when set.
@@ -48,13 +48,13 @@ func (c *countingChecker) Check(ctx context.Context, items []playback.Item) ([]a
 
 	c.asked += len(items)
 
-	return goneTitles{"B": true}.Check(ctx, items)
+	return goneTitles{"B": true, "Gone FM": true}.Check(ctx, items)
 }
 
 // TestPlaysAvailable covers which plays can still play:
 //   - a track, as gofi's own playlists tell it.
 //   - each track asked about once, however often it played.
-//   - a station's play, while it names a station the user added.
+//   - a station's play, as the same check tells it whether the user keeps the station.
 //   - a check that fails.
 //   - no check, which takes every track as playable.
 func TestPlaysAvailable(t *testing.T) {
@@ -66,6 +66,7 @@ func TestPlaysAvailable(t *testing.T) {
 		{Source: "subsonic:9", Ref: "tr-b", Title: "B"},
 		{Source: source.RadioKey, Ref: "3", Title: "NTS Radio 1", StreamTitle: "Four Tet - Baby"},
 		{Source: source.RadioKey, Ref: "", Title: "Unknown FM"},
+		{Source: source.RadioKey, Ref: "4", Title: "Gone FM"},
 	}
 
 	checker := &countingChecker{err: nil, asked: 0}
@@ -73,9 +74,10 @@ func TestPlaysAvailable(t *testing.T) {
 	found, err := playsAvailable(t.Context(), checker, plays)
 	require.NoError(t, err)
 	assert.Equal(t, []availability.Availability{
-		availability.Available, availability.Available, availability.SourceGone, availability.Available, availability.SourceGone,
+		availability.Available, availability.Available, availability.SourceGone, availability.Available,
+		availability.Available, availability.SourceGone,
 	}, found)
-	assert.Equal(t, 2, checker.asked, "each track is asked about once")
+	assert.Equal(t, 5, checker.asked, "each track and station is asked about once")
 
 	found, err = playsAvailable(t.Context(), nil, plays[:1])
 	require.NoError(t, err)
