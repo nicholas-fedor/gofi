@@ -364,3 +364,42 @@ func TestQueueEditsPublish(t *testing.T) {
 		})
 	}
 }
+
+// TestRemoveSource covers removing a removed source's entries in one command. Entries of other
+// sources stay in their order. When the current entry is the source's, it goes last, so the
+// entry of another source after it plays. When none follows, playback stops.
+func TestRemoveSource(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name    string
+		want    []string
+		current string
+		start   int
+		status  Status
+	}{
+		{name: "current entry the source's", start: 1, want: []string{"a", "c"}, current: "c", status: StatusPlaying},
+		{name: "current entry another's", start: 2, want: []string{"a", "c"}, current: "c", status: StatusPlaying},
+		{name: "last entry the source's", start: 3, want: []string{"a", "c"}, current: "", status: StatusStopped},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			ctx := t.Context()
+			h := newHarness(t, uniform(1000, "a", "b", "c", "d"))
+			queued := items("a", "b", "c", "d")
+			queued[1].Source, queued[3].Source = "gone", "gone"
+
+			require.NoError(t, h.c.Play(ctx, queued, tt.start))
+			h.settle(t)
+			require.NoError(t, h.c.RemoveSource(ctx, "gone"))
+
+			st := h.settle(t)
+			assert.Equal(t, tt.want, refs(&st))
+			assert.Equal(t, tt.current, current(&st))
+			assert.Equal(t, tt.status, st.Status)
+		})
+	}
+}

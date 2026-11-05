@@ -86,34 +86,17 @@ func (c *Controller) Prev(ctx context.Context) error {
 // where its item resumes. When none follows, it stops and clears the state's error.
 func (c *Controller) Remove(ctx context.Context, id uint64) error {
 	return c.do(ctx, func(ctx context.Context) error {
-		if id != c.state.Current {
-			if !c.queue.remove(id) {
-				return ErrNotFound
-			}
-
-			c.syncNext(ctx)
-
-			return nil
+		if id == c.state.Current {
+			return c.removeCurrent(ctx)
 		}
 
-		next := c.queue.following(id, c.state.Repeat, false)
-		c.queue.remove(id)
-
-		if next == 0 || next == id {
-			c.stopPlayback()
-
-			c.ended = nil
-			c.state.Err = nil
-			c.state.Current = 0
-
-			return nil
+		if !c.queue.remove(id) {
+			return ErrNotFound
 		}
 
-		if c.state.Status == StatusPaused {
-			return c.startPaused(ctx, next, atResume)
-		}
+		c.syncNext(ctx)
 
-		return c.startPlaying(ctx, next, atResume)
+		return nil
 	})
 }
 

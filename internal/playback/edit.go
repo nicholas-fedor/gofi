@@ -50,6 +50,33 @@ func (c *Controller) Move(ctx context.Context, id uint64, offset int) error {
 	})
 }
 
+// RemoveSource removes the queue entries of the source with key, such as a source the user
+// removed, in one command. The current entry goes last, so when it is the source's, the entry
+// of another source after it plays where its item resumes, paused when playback is paused. When
+// none follows, playback stops and the state's error is cleared.
+//
+// Parameters:
+//   - ctx: bounds the call.
+//   - key: the source's key.
+//
+// Returns:
+//   - error: the controller has stopped or ctx ended.
+func (c *Controller) RemoveSource(ctx context.Context, key string) error {
+	return c.do(ctx, func(ctx context.Context) error {
+		current, playing := c.queue.entry(c.state.Current)
+
+		c.queue.removeSource(key, c.state.Current)
+
+		if playing && current.Item.Source == key {
+			return c.removeCurrent(ctx)
+		}
+
+		c.syncNext(ctx)
+
+		return nil
+	})
+}
+
 // Reshuffle shuffles the entries up next once. The played entries and the current one keep
 // their places, and the shuffle mode stays as it is. With no current entry, every entry is
 // shuffled.
@@ -66,4 +93,34 @@ func (c *Controller) Reshuffle(ctx context.Context) error {
 
 		return nil
 	})
+}
+
+// removeCurrent removes the current entry and plays the one after it where its item resumes,
+// paused when playback is paused. When none follows, it stops and clears the state's error.
+//
+// Parameters:
+//   - ctx: bounds the open of the entry that follows.
+//
+// Returns:
+//   - error: the open failure.
+func (c *Controller) removeCurrent(ctx context.Context) error {
+	id := c.state.Current
+	next := c.queue.following(id, c.state.Repeat, false)
+	c.queue.remove(id)
+
+	if next == 0 || next == id {
+		c.stopPlayback()
+
+		c.ended = nil
+		c.state.Err = nil
+		c.state.Current = 0
+
+		return nil
+	}
+
+	if c.state.Status == StatusPaused {
+		return c.startPaused(ctx, next, atResume)
+	}
+
+	return c.startPlaying(ctx, next, atResume)
 }

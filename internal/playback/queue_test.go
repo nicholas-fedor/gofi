@@ -6,6 +6,7 @@ package playback
 import (
 	"math"
 	"math/rand/v2"
+	"slices"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -177,6 +178,32 @@ func TestQueueKeep(t *testing.T) {
 
 	q.keep(0)
 	assert.Empty(t, queueRefs(q))
+}
+
+// TestQueueRemoveSource covers removing one source's entries from a shuffled queue. The other
+// entries keep their play order, and the entry kept stays even though it is the source's. A
+// source with no entries changes nothing.
+func TestQueueRemoveSource(t *testing.T) {
+	t.Parallel()
+
+	q := newTestQueue()
+	added := items("a", "b", "c", "d", "e", "f")
+	added[1].Source, added[3].Source, added[4].Source = "gone", "gone", "gone"
+	ids := q.add(added)
+	q.setShuffle(true, ids[0])
+
+	want := slices.DeleteFunc(queueRefs(q), func(ref string) bool { return ref == "b" || ref == "e" })
+	version := q.version
+
+	q.removeSource("gone", ids[3])
+	assert.Equal(t, want, queueRefs(q))
+	assert.NotEqual(t, version, q.version, "the queue changed")
+
+	version = q.version
+
+	q.removeSource("none", 0)
+	assert.Equal(t, want, queueRefs(q))
+	assert.Equal(t, version, q.version, "nothing changed")
 }
 
 // TestQueueShuffleAfter covers that shuffling the play order after an entry keeps the entries up

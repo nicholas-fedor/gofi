@@ -13,7 +13,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
 	"github.com/nicholas-fedor/gofi/internal/settings"
@@ -21,18 +20,12 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
-// fakeQueue is a live queue that serves a snapshot and records the entries removed from it.
-type fakeQueue struct {
-	// stateErr fails State when set.
-	stateErr error
-	// removeErr is what Remove returns for every entry but the ones gone.
-	removeErr error
-	// gone holds the entries Remove reports as already removed.
-	gone map[uint64]bool
-	// removed records the entries Remove was asked for, in order.
-	removed []uint64
-	// state is the snapshot State returns.
-	state playback.State
+// removals records the keys a manager tells of removing.
+type removals struct {
+	// err is what each call returns.
+	err error
+	// keys lists the keys told, in order.
+	keys []string
 }
 
 // managerFixture holds a manager over a fresh database with two servers, and what it changes.
@@ -41,8 +34,8 @@ type managerFixture struct {
 	manager *Manager
 	// creds is the secrets store.
 	creds *secretstest.Memory
-	// queue is the live queue.
-	queue *fakeQueue
+	// removed records the removals the manager tells of.
+	removed *removals
 	// registry lists the sources the manager builds.
 	registry *source.Registry
 	// db is the database.
@@ -60,38 +53,22 @@ type managerFixture struct {
 // errController is a controller that stopped taking commands.
 var errController = errors.New("controller stopped")
 
-// The fake stands in for the controller.
-var _ QueueEditor = (*fakeQueue)(nil)
-
-// Remove records the entry and returns removeErr, or [playback.ErrNotFound] for an entry gone.
+// tell records key and returns err.
 //
 // Parameters:
-//   - id: the entry.
+//   - key: the source removed.
 //
 // Returns:
-//   - error: the failure.
-func (q *fakeQueue) Remove(_ context.Context, id uint64) error {
-	q.removed = append(q.removed, id)
+//   - error: err.
+func (r *removals) tell(_ context.Context, key string) error {
+	r.keys = append(r.keys, key)
 
-	if q.gone[id] {
-		return playback.ErrNotFound
-	}
-
-	return q.removeErr
-}
-
-// State returns the snapshot, or stateErr.
-//
-// Returns:
-//   - playback.State: the snapshot.
-//   - error: stateErr.
-func (q *fakeQueue) State(context.Context) (playback.State, error) {
-	return q.state, q.stateErr
+	return r.err
 }
 
 // newManagerFixture opens a database with a Navidrome server and a Jellyfin server, each with a
-// token. It builds a manager over the database whose connector builds stub servers. The live
-// queue plays a Navidrome song between two others, with another Navidrome song queued.
+// token. It builds a manager over the database whose connector builds stub servers, and records
+// the removals it tells of.
 //
 // Parameters:
 //   - t: the test.
@@ -119,23 +96,12 @@ func newManagerFixture(t *testing.T) *managerFixture {
 	f := &managerFixture{
 		creds: creds, registry: source.NewRegistry(), db: db, cfg: settings.New(db, settings.Builtin()),
 		navidrome: keys[0], jellyfin: keys[1],
-		queue: &fakeQueue{
-			stateErr: nil, removeErr: nil, gone: map[uint64]bool{}, removed: nil,
-			state: playback.State{
-				Queue: []playback.Entry{
-					{ID: 1, Item: playback.Item{Source: source.LocalKey}},
-					{ID: 2, Item: playback.Item{Source: keys[0]}},
-					{ID: 3, Item: playback.Item{Source: keys[1]}},
-					{ID: 4, Item: playback.Item{Source: keys[0]}},
-				},
-				Current: 2,
-			},
-		},
+		removed: &removals{err: nil, keys: nil},
 	}
 
 	opener := stubOpener(t, &f.opened)
 	f.manager = NewManager(&ManagerOptions{
-		Registry: f.registry, Queue: f.queue, Creds: secrets.NewHolder(creds, nil, nil), HTTP: http.DefaultClient,
+		Registry: f.registry, Removed: f.removed.tell, Creds: secrets.NewHolder(creds, nil, nil), HTTP: http.DefaultClient,
 		DB: db, Settings: f.cfg, Kinds: map[string]Kind{KindSubsonic: opener, KindJellyfin: opener},
 	})
 
@@ -242,14 +208,13 @@ func TestManagerSetInSearch(t *testing.T) {
 }
 
 // TestManagerRemove covers removing a server. Its credentials and record go, and it lists and
-// plays no more. Then its songs leave the live queue, the current one last. A song already gone
-// is skipped. The other server keeps its credentials, its player and its songs.
+// plays no more. Then the removal is told once, with its key. The other server keeps its
+// credentials and its player.
 func TestManagerRemove(t *testing.T) {
 	t.Parallel()
 
 	f := newManagerFixture(t)
 	ctx := t.Context()
-	f.queue.gone[4] = true
 	enlistAll(t, f)
 
 	require.NoError(t, f.manager.Remove(ctx, f.navidrome))
@@ -260,7 +225,7 @@ func TestManagerRemove(t *testing.T) {
 	_, err = Find(ctx, f.db, "Jellyfin")
 	require.NoError(t, err)
 	assert.Len(t, f.creds.Items(), 1, "only the other server's credentials stay")
-	assert.Equal(t, []uint64{4, 2}, f.queue.removed)
+	assert.Equal(t, []string{f.navidrome}, f.removed.keys)
 	assert.False(t, plays(f.registry, f.navidrome), "a removed server plays nothing")
 	assert.Equal(t, []string{f.jellyfin}, playing(f.registry))
 	assert.Len(t, f.registry.All(), 1, "it lists no more")
@@ -325,7 +290,7 @@ func TestManagerRemoveYouTube(t *testing.T) {
 // TestManagerRemoveFails covers the removals that fail:
 //   - with no secrets store.
 //   - for a key no server has.
-//   - when the controller cannot be read or refuses a removal.
+//   - when what is told of the removal fails, after the server is gone.
 func TestManagerRemoveFails(t *testing.T) {
 	t.Parallel()
 
@@ -352,12 +317,8 @@ func TestManagerRemoveFails(t *testing.T) {
 			setup: func(f *managerFixture) { f.creds.SetDown(true) },
 		},
 		{
-			name: "state", want: errController, kept: false,
-			setup: func(f *managerFixture) { f.queue.stateErr = errController },
-		},
-		{
-			name: "remove", want: errController, kept: false,
-			setup: func(f *managerFixture) { f.queue.removeErr = errController },
+			name: "told", want: errController, kept: false,
+			setup: func(f *managerFixture) { f.removed.err = errController },
 		},
 	}
 

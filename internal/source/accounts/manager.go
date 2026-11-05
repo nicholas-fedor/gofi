@@ -5,26 +5,16 @@ package accounts
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"net/http"
 	"strconv"
 	"strings"
 
-	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
-
-// QueueEditor reads and changes the live queue, as the playback controller does.
-type QueueEditor interface {
-	// State returns the latest playback snapshot.
-	State(ctx context.Context) (playback.State, error)
-	// Remove deletes the queue entry with id.
-	Remove(ctx context.Context, id uint64) error
-}
 
 // Registry lists the sources of the running gofi and plays them, as [source.Registry] does.
 type Registry interface {
@@ -39,14 +29,14 @@ type Registry interface {
 
 // Manager changes the sources of the running gofi in-process. The running gofi holds the
 // instance lock, so the source commands cannot change them while it runs. Manager changes the
-// same records they do. It edits the live queue rather than the saved one, which the running gofi
-// saves over. The work of each kind of source, such as a Subsonic login, lives in that kind's
+// same records they do. It tells of each source it removes, so the running gofi can drop the
+// source's songs from its live queue. The work of each kind of source, such as a Subsonic login, lives in that kind's
 // package, which builds on the manager.
 type Manager struct {
 	// registry lists each source added or edited, with its player.
 	registry Registry
-	// queue is the live queue, which loses the songs of a removed source.
-	queue QueueEditor
+	// removed is told the key of each source removed, or is nil.
+	removed func(ctx context.Context, key string) error
 	// creds holds the secrets store.
 	creds *secrets.Holder
 	// http sends the requests of the sources added or edited.
@@ -63,8 +53,10 @@ type Manager struct {
 type ManagerOptions struct {
 	// Registry lists each source added or edited, with its player, and drops each one removed.
 	Registry Registry
-	// Queue is the live queue, such as the playback controller.
-	Queue QueueEditor
+	// Removed is told the key of each source removed, after the registry drops it, or is nil. The
+	// running gofi passes its playback controller's RemoveSource, which drops the source's songs
+	// from the live queue.
+	Removed func(ctx context.Context, key string) error
 	// Creds holds the secrets store.
 	Creds *secrets.Holder
 	// HTTP sends the requests of the sources added or edited.
@@ -81,20 +73,17 @@ type ManagerOptions struct {
 // nameSuffixStart is the number the second source of a name ends in.
 const nameSuffixStart = 2
 
-// The controller is the live queue the manager edits.
-var _ QueueEditor = (*playback.Controller)(nil)
-
 // NewManager returns the manager of the running gofi's sources.
 //
 // Parameters:
-//   - opts: the registry, the live queue, the secrets store, the HTTP client, the store, the
-//     settings and the kinds.
+//   - opts: the registry, what is told of each removal, the secrets store, the HTTP client, the
+//     store, the settings and the kinds.
 //
 // Returns:
 //   - *Manager: the manager.
 func NewManager(opts *ManagerOptions) *Manager {
 	return &Manager{
-		registry: opts.Registry, queue: opts.Queue, creds: opts.Creds, http: opts.HTTP,
+		registry: opts.Registry, removed: opts.Removed, creds: opts.Creds, http: opts.HTTP,
 		db: opts.DB, cfg: opts.Settings, connector: NewConnector(opts.Kinds),
 	}
 }
@@ -209,8 +198,9 @@ func (m *Manager) OpenSecrets(ctx context.Context) (secrets.Store, error) {
 }
 
 // Remove deletes a source's credentials and its record. It drops the source from the registry, so
-// it lists and plays no more. Then it removes the source's songs from the live queue, which the
-// running gofi saves. A source whose credentials cannot be deleted stays, and so do its songs.
+// it lists and plays no more. Then it tells of the removal, which in the running gofi removes
+// the source's songs from the live queue. A source whose credentials cannot be deleted stays,
+// and so do its songs.
 //
 // Parameters:
 //   - ctx: bounds the calls.
@@ -218,7 +208,7 @@ func (m *Manager) OpenSecrets(ctx context.Context) (secrets.Store, error) {
 //
 // Returns:
 //   - error: [secrets.ErrNotOpen] or the failure to open the secrets store, [ErrNoAccount], or the
-//     secrets, database or controller failure.
+//     secrets, database or removal hook's failure.
 func (m *Manager) Remove(ctx context.Context, key string) error {
 	acct, err := m.ByKey(ctx, key)
 	if err != nil {
@@ -243,7 +233,16 @@ func (m *Manager) Remove(ctx context.Context, key string) error {
 
 	m.registry.Remove(key)
 
-	return m.forget(ctx, key)
+	if m.removed == nil {
+		return nil
+	}
+
+	err = m.removed(ctx, key)
+	if err != nil {
+		return fmt.Errorf("remove %s: %w", key, err)
+	}
+
+	return nil
 }
 
 // SetInSearch records whether a search of every source asks the music folders or a source. The
@@ -273,52 +272,6 @@ func (m *Manager) SetInSearch(ctx context.Context, key string, on bool) error {
 	}
 
 	m.registry.SetInSearch(key, on)
-
-	return nil
-}
-
-// forget removes a source's songs from the live queue. The current song goes last, so playback
-// moves on to a song of another source rather than to the next of the removed source's. A song
-// already gone from the queue is skipped.
-//
-// Parameters:
-//   - ctx: bounds the controller calls.
-//   - key: the source's key.
-//
-// Returns:
-//   - error: the controller failure.
-func (m *Manager) forget(ctx context.Context, key string) error {
-	st, err := m.queue.State(ctx)
-	if err != nil {
-		return fmt.Errorf("remove %s songs from the queue: %w", key, err)
-	}
-
-	ids := make([]uint64, 0, len(st.Queue))
-	current := false
-
-	for i := range st.Queue {
-		entry := &st.Queue[i]
-
-		switch {
-		case entry.Item.Source != key:
-			continue
-		case entry.ID == st.Current:
-			current = true
-		default:
-			ids = append(ids, entry.ID)
-		}
-	}
-
-	if current {
-		ids = append(ids, st.Current)
-	}
-
-	for _, id := range ids {
-		err = m.queue.Remove(ctx, id)
-		if err != nil && !errors.Is(err, playback.ErrNotFound) {
-			return fmt.Errorf("remove %s songs from the queue: %w", key, err)
-		}
-	}
 
 	return nil
 }

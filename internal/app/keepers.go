@@ -68,8 +68,8 @@ func newKeepers(
 	favs := favorites.NewLibrary(sess.Store)
 	keep := &keepers{
 		accounts: accounts.NewManager(&accounts.ManagerOptions{
-			Registry: srcs.registry, Queue: ctrl, Creds: creds, HTTP: client, DB: sess.Store, Settings: sess.Settings,
-			Kinds: srcs.kinds,
+			Registry: srcs.registry, Removed: ctrl.RemoveSource, Creds: creds, HTTP: client, DB: sess.Store,
+			Settings: sess.Settings, Kinds: srcs.kinds,
 		}),
 		secrets:  creds,
 		scrobble: scrobble.NewLinker(sess.Store, creds, ends, client),

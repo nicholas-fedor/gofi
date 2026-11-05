@@ -42,7 +42,7 @@ func openManager(t *testing.T, open func(ctx context.Context) (secrets.Store, er
 	db := openStore(t)
 	enlisted := source.NewRegistry()
 	accts := accounts.NewManager(&accounts.ManagerOptions{
-		Registry: enlisted, Queue: nil, Creds: secrets.NewHolder(nil, open, nil), HTTP: httpx.NewClient(),
+		Registry: enlisted, Removed: nil, Creds: secrets.NewHolder(nil, open, nil), HTTP: httpx.NewClient(),
 		DB: db, Settings: settings.New(db, settings.Builtin()),
 		Kinds: map[string]accounts.Kind{accounts.KindJellyfin: Kind{Poll: testPoll}},
 	})

@@ -141,7 +141,7 @@ func signInFixture(t *testing.T, kind *fakeKind) (*Manager, *secretstest.Memory,
 
 	kind.connect = stubOpener(t, &got)
 	manager := NewManager(&ManagerOptions{
-		Registry: registered, Queue: nil, Creds: secrets.NewHolder(creds, nil, nil), HTTP: http.DefaultClient,
+		Registry: registered, Removed: nil, Creds: secrets.NewHolder(creds, nil, nil), HTTP: http.DefaultClient,
 		DB: db, Settings: settings.New(db, settings.Builtin()),
 		Kinds: map[string]Kind{KindSubsonic: kind},
 	})
@@ -280,7 +280,7 @@ func TestManagerAddClosed(t *testing.T) {
 	kind := &fakeKind{err: nil, users: nil, checked: nil, found: signin.Result{}}
 	db := openStore(t)
 	manager := NewManager(&ManagerOptions{
-		Registry: source.NewRegistry(), Queue: nil, Creds: secrets.NewHolder(nil, nil, nil), HTTP: http.DefaultClient,
+		Registry: source.NewRegistry(), Removed: nil, Creds: secrets.NewHolder(nil, nil, nil), HTTP: http.DefaultClient,
 		DB: db, Settings: settings.New(db, settings.Builtin()), Kinds: map[string]Kind{KindSubsonic: kind},
 	})
 

@@ -75,7 +75,7 @@ func newManagerFixture(t *testing.T, opts *googletest.Options) *managerFixture {
 //   - *accounts.Manager: the manager.
 func (f *managerFixture) with(creds *secrets.Holder, find func() (*ytdlp.Runner, error)) *accounts.Manager {
 	return accounts.NewManager(&accounts.ManagerOptions{
-		Registry: f.registry, Queue: nil, Creds: creds, HTTP: f.api.Client(),
+		Registry: f.registry, Removed: nil, Creds: creds, HTTP: f.api.Client(),
 		DB: f.db, Settings: settings.New(f.db, settings.Builtin()),
 		Kinds: map[string]accounts.Kind{
 			accounts.KindYouTube: Kind{Find: find, Ends: Endpoints{}, Poll: time.Millisecond},

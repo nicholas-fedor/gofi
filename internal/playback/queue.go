@@ -211,6 +211,45 @@ func (q *queue) remove(id uint64) bool {
 	return true
 }
 
+// removeSource deletes the entries of the source with key, but for the one with keep, in one
+// pass. The other entries keep their order and their place in the play order.
+//
+// Parameters:
+//   - key: the source's key.
+//   - keep: the entry to leave, or 0 for none.
+func (q *queue) removeSource(key string, keep uint64) {
+	// moved maps each old entry index to its new one, or -1 for an entry removed.
+	moved := make([]int, 0, len(q.entries))
+	entries := make([]Entry, 0, len(q.entries))
+
+	for i := range q.entries {
+		if q.entries[i].Item.Source == key && q.entries[i].ID != keep {
+			moved = append(moved, -1)
+
+			continue
+		}
+
+		moved = append(moved, len(entries))
+		entries = append(entries, q.entries[i])
+	}
+
+	if len(entries) == len(q.entries) {
+		return
+	}
+
+	order := make([]int, 0, len(entries))
+
+	for _, idx := range q.order {
+		if moved[idx] >= 0 {
+			order = append(order, moved[idx])
+		}
+	}
+
+	q.touch()
+
+	q.entries, q.order = entries, order
+}
+
 // reorder rebuilds the play order. With shuffle on, current plays first and the rest follow in
 // random order.
 func (q *queue) reorder(current uint64) {
