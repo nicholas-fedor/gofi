@@ -10,17 +10,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
-// Keys that change the scope of the results.
-const (
-	// seeAllKey scopes a search of every source to the source of the group under the cursor, as
-	// the group's see all › offers. The arrow points the way the › does.
-	seeAllKey = keymap.Right
-	// allSourcesKey scopes a search of one source back to every source in search.
-	allSourcesKey = keymap.Left
-	// addKey adds the result under the cursor to the queue.
-	addKey = "a"
-)
-
 // Key handles a key press while the view shows. While the input has focus, it takes every key.
 // Printable keys and backspace edit the query. Down, tab and enter move the focus to the results
 // once there is a row to select. Esc closes the view. While the results have focus, it takes the
@@ -96,11 +85,11 @@ func (s *State) resultKey(key string) (tea.Cmd, bool) {
 		s.move(key)
 	case keymap.NextFocus:
 		s.nextGroup()
-	case keymap.PrevSource, keymap.NextSource, seeAllKey, allSourcesKey:
+	case keymap.PrevSource, keymap.NextSource, keymap.SeeAll, keymap.AllSources:
 		return s.scopeKey(key), true
 	case keymap.Enter:
 		return s.enter(), true
-	case addKey:
+	case keymap.Add:
 		return s.add(), true
 	default:
 		return nil, false

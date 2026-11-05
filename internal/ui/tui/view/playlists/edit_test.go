@@ -36,23 +36,23 @@ func TestListEditKeys(t *testing.T) {
 
 	r, _, _ := ownRig(t)
 
-	for _, key := range []string{renamePlaylistKey, removeKey} {
+	for _, key := range []string{keymap.Edit, keymap.Remove} {
 		ok, msgs := viewKey(t, r, key)
 		assert.True(t, ok, key)
 		assert.Empty(t, msgs, "Favorites keeps its name and stays")
 	}
 
-	ok, msgs := viewKey(t, r, newPlaylistKey)
+	ok, msgs := viewKey(t, r, keymap.New)
 	assert.True(t, ok)
 	assert.Equal(t, []tea.Msg{CreateAskMsg{Request: nil}}, msgs)
 
 	r.s.playlists.Point(designtest.OwnCursor)
 	late := AlbumOf(&designtest.OwnPlaylistRows()[designtest.OwnCursor])
 
-	_, msgs = viewKey(t, r, renamePlaylistKey)
+	_, msgs = viewKey(t, r, keymap.Edit)
 	assert.Equal(t, []tea.Msg{RenameAskMsg{Name: "Late Night"}}, msgs)
 
-	_, msgs = viewKey(t, r, removeKey)
+	_, msgs = viewKey(t, r, keymap.Remove)
 	assert.Equal(t, []tea.Msg{DeleteAskMsg{Playlist: late}}, msgs)
 
 	r.s.playlists.Point(designtest.OwnRows)
@@ -66,13 +66,13 @@ func TestListEditKeys(t *testing.T) {
 	assert.False(t, ok, "other keys are not the list's edits")
 
 	r.s.deps.Library = nil
-	_, ok = r.s.listKey(newPlaylistKey)
+	_, ok = r.s.listKey(keymap.New)
 	assert.False(t, ok, "gofi keeps no playlists")
 
 	other := newRig(t, ownLibrary(), youtubeSource(youtubeLister()))
 	other.open(t)
 
-	_, ok = other.s.listKey(newPlaylistKey)
+	_, ok = other.s.listKey(keymap.New)
 	assert.False(t, ok, "YouTube's playlists are not gofi's to edit")
 }
 
@@ -108,14 +108,14 @@ func TestDetailEditKeys(t *testing.T) {
 	assert.Equal(t, []string{"Late Night 0 1", "Late Night 1 0"}, lib.Moved)
 
 	r.s.detail.list.Pos.Cursor = 3
-	_, msgs = viewKey(t, r, removeKey)
+	_, msgs = viewKey(t, r, keymap.Remove)
 	assert.Equal(t, edited, msgs)
 	assert.Equal(t, []string{"Late Night [3]"}, lib.Removed)
 
-	_, msgs = viewKey(t, r, renamePlaylistKey)
+	_, msgs = viewKey(t, r, keymap.Edit)
 	assert.Equal(t, []tea.Msg{RenameAskMsg{Name: "Late Night"}}, msgs)
 
-	for _, key := range []string{deletePlaylistKey, deletePlaylistShiftKey} {
+	for _, key := range []string{keymap.DeletePlaylist, keymap.DeletePlaylistShift} {
 		_, msgs = viewKey(t, r, key)
 		assert.Equal(t, []tea.Msg{DeleteAskMsg{Playlist: late}}, msgs, key)
 	}

@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/nowplaying"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 )
 
 // queuedReport returns a report of the play on entry with both services linked and on:
@@ -64,7 +64,7 @@ func TestScrobbled(t *testing.T) {
 	m.Update(queuedReport(entry, false, 0))
 	assert.Equal(t, scrobble.Report(queuedReport(entry, false, 0)), m.view.scrobble.report)
 
-	press(t, m, keyRune([]rune(nowplaying.ViewKey)[0]))
+	press(t, m, keyRune([]rune(keymap.NowPlaying)[0]))
 	assert.Contains(t, plainFrame(m), "Scrobble    ▲ Last.fm  ✓ ListenBrainz")
 }
 

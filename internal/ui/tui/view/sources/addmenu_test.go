@@ -65,7 +65,7 @@ func TestMenuKeys(t *testing.T) {
 	assert.Equal(t, accounts.KindPlex, kind)
 	assert.False(t, s.MenuOpen(), "enter closes the menu")
 
-	for _, closer := range []string{keymap.Esc, addSourceKey} {
+	for _, closer := range []string{keymap.Esc, keymap.New} {
 		s.OpenMenu()
 
 		_, kind = s.MenuKey(closer)

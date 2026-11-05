@@ -41,15 +41,15 @@ func TestRadioClicks(t *testing.T) {
 	require.Len(t, player.played, 1)
 	assert.Equal(t, "SomaFM · Groove Salad", player.played[0][0].Title)
 
-	cmd, ok = s.Click(ButtonZone{Key: BrowseKey})
+	cmd, ok = s.Click(ButtonZone{Key: keymap.Browse})
 	require.True(t, ok)
 	require.NotNil(t, cmd)
 	assert.Equal(t, BrowseAskMsg{}, cmd(), "a button does what its key does")
 
-	_, ok = s.DoubleClick(ButtonZone{Key: BrowseKey})
+	_, ok = s.DoubleClick(ButtonZone{Key: keymap.Browse})
 	assert.False(t, ok, "a double-click on a button opens nothing more")
 
-	_, ok = s.Scroll(ButtonZone{Key: BrowseKey}, keymap.Down)
+	_, ok = s.Scroll(ButtonZone{Key: keymap.Browse}, keymap.Down)
 	assert.False(t, ok)
 
 	for _, tag := range []any{nil, failMsg{err: nil}} {

@@ -42,7 +42,7 @@ func TestRadioKeysOpenDialogs(t *testing.T) {
 
 	r := newRadioRig(t)
 
-	r.key(t, radio.AddStationKey)
+	r.key(t, keymap.New)
 	add, ok := r.m.view.dialog.(*stationdialog.Dialog)
 	require.True(t, ok)
 	assert.Equal(t, "Add station", add.Title())
@@ -52,13 +52,13 @@ func TestRadioKeysOpenDialogs(t *testing.T) {
 	require.Nil(t, r.m.view.dialog)
 
 	r.key(t, keymap.Down)
-	r.key(t, radio.EditStationKey)
+	r.key(t, keymap.Edit)
 	edit, ok := r.m.view.dialog.(*stationdialog.Dialog)
 	require.True(t, ok)
 	assert.Equal(t, "Radio Paradise · Main Mix", edit.Name(), "e edits the station under the cursor")
 
 	r.key(t, keymap.Esc)
-	r.key(t, radio.ImportKey)
+	r.key(t, keymap.Import)
 	imported, ok := r.m.view.dialog.(*stationimport.Dialog)
 	require.True(t, ok)
 	assert.True(t, imported.Known("KEXP 90.3"), "the stations listed are known to the import")
@@ -72,7 +72,7 @@ func TestRadioKeysWithoutEditor(t *testing.T) {
 
 	m, _, _ := radioRigModel(t, RadioOptions{Stations: nil, Directory: nil, Picks: nil})
 
-	for _, key := range []string{radio.AddStationKey, radio.EditStationKey, radio.ImportKey, radio.BrowseKey} {
+	for _, key := range []string{keymap.New, keymap.Edit, keymap.Import, keymap.Browse} {
 		cmd, ok := m.radioKey(key)
 		assert.True(t, ok, key)
 		drain(t, m, cmd)
@@ -90,7 +90,7 @@ func TestRadioEditOnEmptyList(t *testing.T) {
 	r.lister.stations = nil
 	drain(t, r.m, r.m.view.radio.Load())
 
-	r.key(t, radio.EditStationKey)
+	r.key(t, keymap.Edit)
 	assert.Nil(t, r.m.view.dialog)
 }
 
@@ -101,7 +101,7 @@ func TestRadioAddStationFlow(t *testing.T) {
 
 	r := newRadioRig(t)
 
-	r.key(t, radio.AddStationKey)
+	r.key(t, keymap.New)
 	r.typeText("NTS Radio 2")
 	r.key(t, keymap.NextFocus)
 	r.typeText("https://stream-relay-geo.ntslive.net/stream2")
@@ -127,7 +127,7 @@ func TestRadioEditAndRemove(t *testing.T) {
 
 	r := newRadioRig(t)
 
-	r.key(t, radio.EditStationKey)
+	r.key(t, keymap.Edit)
 	r.key(t, keymap.Backspace)
 	r.key(t, keymap.Enter)
 	r.key(t, keymap.Enter)
@@ -136,7 +136,7 @@ func TestRadioEditAndRemove(t *testing.T) {
 	assert.Equal(t, "SomaFM · Groove Salad", r.editor.Updates[0].Was)
 	assert.Equal(t, "SomaFM · Groove Sala", r.editor.Updates[0].Change.Name)
 
-	r.key(t, radio.EditStationKey)
+	r.key(t, keymap.Edit)
 	d, ok := r.m.view.dialog.(*stationdialog.Dialog)
 	require.True(t, ok)
 
@@ -188,7 +188,7 @@ func TestRadioBrowseOpens(t *testing.T) {
 	r := newRadioRig(t)
 	assert.Empty(t, r.dir.Asked(), "nothing reaches the directory before Browse opens")
 
-	r.key(t, radio.BrowseKey)
+	r.key(t, keymap.Browse)
 	require.True(t, r.m.view.browse.Showing())
 	assert.Equal(t, []string{titleOf(tabRadio), radiobrowse.Title}, crumbsOf(&r.m.view))
 	assert.Contains(t, r.screen(), "gofi › Radio › Browse")
@@ -203,7 +203,7 @@ func TestRadioBrowseOpens(t *testing.T) {
 	assert.Equal(t, []string{titleOf(tabRadio)}, crumbsOf(&r.m.view))
 	assert.Contains(t, r.screen(), "Radio 9 stations")
 
-	r.key(t, radio.BrowseKey)
+	r.key(t, keymap.Browse)
 	assert.True(t, r.m.view.browse.Showing())
 	assert.Len(t, r.dir.Asked(), asked, "Browse keeps its stations")
 
@@ -218,10 +218,10 @@ func TestRadioBrowseTyping(t *testing.T) {
 	t.Parallel()
 
 	r := newRadioRig(t)
-	r.key(t, radio.BrowseKey)
+	r.key(t, keymap.Browse)
 	r.m.view.focus = focusSidebar
 
-	r.key(t, radiobrowse.SearchKey)
+	r.key(t, keymap.Search)
 	require.True(t, r.m.view.browse.Typing())
 	assert.Equal(t, focusMain, r.m.view.focus, "the field takes the focus")
 
@@ -252,8 +252,8 @@ func TestRadioTypingElsewhere(t *testing.T) {
 	t.Parallel()
 
 	r := newRadioRig(t)
-	r.key(t, radio.BrowseKey)
-	r.key(t, radiobrowse.SearchKey)
+	r.key(t, keymap.Browse)
+	r.key(t, keymap.Search)
 
 	r.m.view.tab = tabAlbums
 
@@ -286,15 +286,15 @@ func TestRadioButtonClicks(t *testing.T) {
 
 	r := newRadioRig(t)
 
-	clickRadio(t, r, radio.ButtonZone{Key: radio.AddStationKey})
+	clickRadio(t, r, radio.ButtonZone{Key: keymap.New})
 	assert.IsType(t, &stationdialog.Dialog{}, r.m.view.dialog)
 	r.key(t, keymap.Esc)
 
-	clickRadio(t, r, radio.ButtonZone{Key: radio.ImportKey})
+	clickRadio(t, r, radio.ButtonZone{Key: keymap.Import})
 	assert.IsType(t, &stationimport.Dialog{}, r.m.view.dialog)
 	r.key(t, keymap.Esc)
 
-	clickRadio(t, r, radio.ButtonZone{Key: radio.BrowseKey})
+	clickRadio(t, r, radio.ButtonZone{Key: keymap.Browse})
 	assert.True(t, r.m.view.browse.Showing())
 }
 
@@ -325,15 +325,15 @@ func TestRadioZones(t *testing.T) {
 	r.doubleClick(t, col, row)
 
 	col, row = r.cellOf(t, "+ Add station", 0)
-	assert.Equal(t, radio.ButtonZone{Key: radio.AddStationKey}, r.tagAt(col, row))
+	assert.Equal(t, radio.ButtonZone{Key: keymap.New}, r.tagAt(col, row))
 	drain(t, r.m, send(r.m, tea.MouseClickMsg{X: col, Y: row, Button: tea.MouseLeft, Mod: 0}))
 	assert.Nil(t, r.m.view.dialog, "a model with no station editor opens no dialog")
 
 	col, row = r.cellOf(t, "Import", 0)
-	assert.Equal(t, radio.ButtonZone{Key: radio.ImportKey}, r.tagAt(col, row))
+	assert.Equal(t, radio.ButtonZone{Key: keymap.Import}, r.tagAt(col, row))
 
 	col, row = r.cellOf(t, "Browse", 0)
-	assert.Equal(t, radio.ButtonZone{Key: radio.BrowseKey}, r.tagAt(col, row))
+	assert.Equal(t, radio.ButtonZone{Key: keymap.Browse}, r.tagAt(col, row))
 	drain(t, r.m, send(r.m, tea.MouseClickMsg{X: col, Y: row, Button: tea.MouseLeft, Mod: 0}))
 	assert.Nil(t, r.m.view.dialog, "a model with no station editor opens no dialog")
 	assert.False(t, r.m.view.browse.Showing(), "a model with no directory offers no Browse")

@@ -5,8 +5,8 @@ package tui
 
 import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/help"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	sourcesview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/sources"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/grid"
 )
 
 // helpGroups returns the groups of keys the help overlay lists: the global table, with the tab
@@ -25,7 +25,7 @@ func helpGroups(vw *view) []help.Group {
 		viewKeys = append(viewKeys, each.key())
 	}
 
-	groups := help.Groups(&help.Bindings{Views: viewKeys, Grid: grid.ViewToggleKey, Seek: seekStep})
+	groups := help.Groups(&help.Bindings{Views: viewKeys, Grid: keymap.ViewToggle, Seek: seekStep})
 
 	return append(groups, viewHelp(vw)...)
 }

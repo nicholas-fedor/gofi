@@ -11,6 +11,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/player"
@@ -253,11 +254,11 @@ func drawStations(cv *canvas.Canvas, rows *layout.Rect, state *State, playing *p
 func buttonKey(button int) string {
 	switch button {
 	case 0:
-		return AddStationKey
+		return keymap.New
 	case buttonStep:
-		return ImportKey
+		return keymap.Import
 	case browseAt:
-		return BrowseKey
+		return keymap.Browse
 	default:
 		return ""
 	}

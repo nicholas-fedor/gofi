@@ -88,13 +88,13 @@ func TestStationBrowseKeys(t *testing.T) {
 	r := newBrowseRig(t)
 	settle(t, r.bs, r.bs.start())
 
-	_, ok := r.bs.Key(SearchKey)
+	_, ok := r.bs.Key(keymap.Search)
 	assert.True(t, ok)
 	assert.True(t, r.bs.typing)
 
 	r.bs.typing = false
 
-	_, ok = r.bs.Key(FilterKey)
+	_, ok = r.bs.Key(keymap.Filter)
 	assert.True(t, ok)
 	assert.Equal(t, pickerMenu{kind: PickTag, cursor: 0, open: true}, r.bs.picker)
 

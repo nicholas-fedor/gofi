@@ -5,6 +5,8 @@ package radiobrowse
 
 import (
 	tea "charm.land/bubbletea/v2"
+
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 )
 
 // RowZone is a station row of Browse. A click selects the station, and a double-click plays it.
@@ -47,7 +49,7 @@ func (s *State) Click(tag any) (tea.Cmd, bool) {
 		return s.whileShowing(func() tea.Cmd { return s.clickRow(zone.Index) }), true
 	case SearchZone:
 		return s.whileShowing(func() tea.Cmd {
-			cmd, _ := s.Key(SearchKey)
+			cmd, _ := s.Key(keymap.Search)
 
 			return cmd
 		}), true

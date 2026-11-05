@@ -51,10 +51,6 @@ const (
 	cardGap = 1
 )
 
-// ViewToggleKey switches the Albums view or the Playlists view between the list and the grid, as
-// the keymap binds it.
-const ViewToggleKey = "v"
-
 // New returns the grid, off, with one card in view until Fit measures the panel.
 //
 // Returns:
@@ -95,7 +91,7 @@ func (g *State) Fit(width, height int) {
 //   - bool: whether the grid handled the key. The caller then loads the rows the grid or the list
 //     may now show.
 func (g *State) Key(key string, rows *list.List[media.Album]) bool {
-	if key == ViewToggleKey {
+	if key == keymap.ViewToggle {
 		g.Toggle(rows)
 
 		return true

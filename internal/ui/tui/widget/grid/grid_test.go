@@ -131,11 +131,11 @@ func TestAlbumGridToggle(t *testing.T) {
 	g := newBoardGrid()
 	l := listOf(pagerOf(designtest.BoardAlbums(), designtest.AlbumsCount))
 
-	require.True(t, g.Key(ViewToggleKey, l))
+	require.True(t, g.Key(keymap.ViewToggle, l))
 	assert.True(t, g.On())
 	assert.Equal(t, []int{0}, asked(l.LoadAround(t.Context(), testGen, g.Visible())))
 
-	require.True(t, g.Key(ViewToggleKey, l))
+	require.True(t, g.Key(keymap.ViewToggle, l))
 	assert.False(t, g.On())
 	assert.Empty(t, asked(l.Load(t.Context(), testGen)), "going back to the list asks for nothing more")
 
@@ -143,7 +143,7 @@ func TestAlbumGridToggle(t *testing.T) {
 	board.Point(12)
 	g.top = 0
 
-	require.True(t, g.Key(ViewToggleKey, board))
+	require.True(t, g.Key(keymap.ViewToggle, board))
 	assert.Equal(t, 12, board.Cursor(), "the grid opens on the list's album")
 	assert.Equal(t, 1, g.top, "the grid opens scrolled to the cursor's row")
 }

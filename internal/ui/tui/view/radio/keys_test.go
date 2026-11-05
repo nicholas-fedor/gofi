@@ -110,7 +110,7 @@ func TestRadioKeysLeftToTheCaller(t *testing.T) {
 	empty := newWith(t, &fakeLister{stations: nil, err: nil}, player, time.Now, &log)
 	empty.land(&stationsMsg{err: nil, stations: nil})
 
-	for _, key := range []string{"enter", "a", EditStationKey} {
+	for _, key := range []string{"enter", "a", keymap.Edit} {
 		cmd, handled := empty.Key(key)
 		assert.True(t, handled, key)
 		assert.Nil(t, cmd, key)
@@ -141,10 +141,10 @@ func TestRadioAskKeys(t *testing.T) {
 		want tea.Msg
 		key  string
 	}{
-		{AddStationAskMsg{}, AddStationKey},
-		{EditStationAskMsg{Station: boardStations()[1]}, EditStationKey},
-		{ImportAskMsg{Stations: boardStations()}, ImportKey},
-		{BrowseAskMsg{}, BrowseKey},
+		{AddStationAskMsg{}, keymap.New},
+		{EditStationAskMsg{Station: boardStations()[1]}, keymap.Edit},
+		{ImportAskMsg{Stations: boardStations()}, keymap.Import},
+		{BrowseAskMsg{}, keymap.Browse},
 	}
 
 	for _, tt := range tests {

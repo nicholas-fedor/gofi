@@ -94,9 +94,9 @@ func (s *State) scopeKey(key string) tea.Cmd {
 		return s.cycleScope(-1)
 	case keymap.NextSource:
 		return s.cycleScope(1)
-	case seeAllKey:
+	case keymap.SeeAll:
 		return s.seeAll()
-	case allSourcesKey:
+	case keymap.AllSources:
 		return s.allSources()
 	default:
 		return nil

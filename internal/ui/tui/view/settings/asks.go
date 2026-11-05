@@ -5,6 +5,8 @@ package settings
 
 import (
 	tea "charm.land/bubbletea/v2"
+
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 )
 
 // Action names what a section asks of the caller, beyond a change of a setting.
@@ -47,17 +49,6 @@ const (
 	ActionUnlink
 )
 
-// Keys of the Appearance section that ask for a dialog.
-const (
-	// importKey asks for the Import theme dialog, as i imports stations on the Radio view.
-	importKey = "i"
-	// newThemeKey asks for the theme editor with a copy of the theme under the cursor, as n makes
-	// a new station on the Radio view. It shadows next track there.
-	newThemeKey = "n"
-	// editThemeKey asks for the theme editor on the theme under the cursor, as e edits a station.
-	editThemeKey = "e"
-)
-
 // action returns the command that asks the caller for an action.
 //
 // Parameters:
@@ -82,11 +73,11 @@ func action(act Action, arg string) tea.Cmd {
 //   - bool: whether the key asks for a dialog.
 func themeAsk(key string) (tea.Cmd, bool) {
 	switch key {
-	case importKey:
+	case keymap.Import:
 		return func() tea.Msg { return ImportAskMsg{} }, true
-	case newThemeKey:
+	case keymap.New:
 		return func() tea.Msg { return NewThemeAskMsg{} }, true
-	case editThemeKey:
+	case keymap.Edit:
 		return func() tea.Msg { return EditThemeAskMsg{} }, true
 	default:
 		return nil, false

@@ -21,7 +21,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/nowplaying"
 	settingsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/settings"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/grid"
 )
 
 // TestNowPlayingInModel covers the Now playing view in the model:
@@ -179,11 +178,11 @@ func TestCoversCloseInTheMiniLayout(t *testing.T) {
 func TestCoverKeySets(t *testing.T) {
 	t.Parallel()
 
-	for _, key := range []string{"1", "6", keymap.Search, settingsOpenKey, nowplaying.ViewKey, keymap.SourceMenu} {
+	for _, key := range []string{"1", "6", keymap.Search, keymap.Settings, keymap.NowPlaying, keymap.SourceMenu} {
 		assert.True(t, coverLeaves(key), key)
 	}
 
-	for _, key := range []string{"a", "j", keymap.Enter, "[", grid.ViewToggleKey, keymap.Space} {
+	for _, key := range []string{"a", "j", keymap.Enter, "[", keymap.ViewToggle, keymap.Space} {
 		assert.False(t, coverLeaves(key), key)
 	}
 
@@ -191,7 +190,7 @@ func TestCoverKeySets(t *testing.T) {
 		assert.True(t, coverPasses(key), key)
 	}
 
-	for _, key := range []string{"a", "A", "j", keymap.Down, keymap.Enter, "[", "]", grid.ViewToggleKey, keymap.Esc} {
+	for _, key := range []string{"a", "A", "j", keymap.Down, keymap.Enter, "[", "]", keymap.ViewToggle, keymap.Esc} {
 		assert.False(t, coverPasses(key), key)
 	}
 }

@@ -77,7 +77,7 @@ func (d *Dialog) listKey(key string) {
 	switch {
 	case key == keymap.Toggle:
 		d.toggle()
-	case key == toggleAllKey:
+	case key == keymap.ToggleAll:
 		d.toggleAll()
 	case key == keymap.NextFocus || key == keymap.PrevFocus:
 		d.focus.Move(key)

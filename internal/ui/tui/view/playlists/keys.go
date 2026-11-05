@@ -130,8 +130,8 @@ func (s *State) builtinKey(key string) (tea.Cmd, bool) {
 
 	switch {
 	case !ok:
-		return nil, key == removeKey
-	case key == removeKey && row.Favorite != nil:
+		return nil, key == keymap.Remove
+	case key == keymap.Remove && row.Favorite != nil:
 		return ask(UnfavorAskMsg{Favorite: *row.Favorite}), true
 	case key != keymap.Enter:
 		return nil, false

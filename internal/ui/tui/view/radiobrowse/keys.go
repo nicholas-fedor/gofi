@@ -16,14 +16,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 )
 
-// Keys of Browse, from the keymap board.
-const (
-	// FilterKey opens the first filter's picker. Left and right move to the others.
-	FilterKey = keymap.Find
-	// SearchKey puts the focus in the search field.
-	SearchKey = keymap.Search
-)
-
 // debounce is how long typing must pause before the search starts.
 const debounce = 300 * time.Millisecond
 
@@ -50,11 +42,11 @@ func (s *State) Key(key string) (tea.Cmd, bool) {
 		return s.add(), true
 	case keymap.Refresh:
 		return s.restart(), true
-	case SearchKey:
+	case keymap.Search:
 		s.typing = true
 
 		return nil, true
-	case FilterKey:
+	case keymap.Filter:
 		return s.openPicker(PickTag), true
 	case keymap.SortMenu:
 		return s.openPicker(PickSort), true

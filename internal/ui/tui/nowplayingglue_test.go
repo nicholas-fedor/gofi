@@ -13,8 +13,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/nowplaying"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/grid"
 )
 
 // TestNowViewSource covers the source line: a server the sidebar lists with its host, a source
@@ -63,10 +61,10 @@ func TestNowPlayingKey(t *testing.T) {
 		// wantOpen reports whether the view shows after the key.
 		wantOpen bool
 	}{
-		{name: "o opens", key: nowplaying.ViewKey, open: false, taken: true, wantOpen: true},
+		{name: "o opens", key: keymap.NowPlaying, open: false, taken: true, wantOpen: true},
 		{name: "esc while closed", key: keymap.Esc, open: false, taken: false, wantOpen: false},
 		{name: "a list key while closed", key: keymap.Enter, open: false, taken: false, wantOpen: false},
-		{name: "o closes", key: nowplaying.ViewKey, open: true, taken: true, wantOpen: false},
+		{name: "o closes", key: keymap.NowPlaying, open: true, taken: true, wantOpen: false},
 		{name: "esc closes", key: keymap.Esc, open: true, taken: true, wantOpen: false},
 		{name: "space plays", key: keymap.Space, open: true, taken: false, wantOpen: true},
 		{name: "n skips", key: "n", open: true, taken: false, wantOpen: true},
@@ -77,14 +75,14 @@ func TestNowPlayingKey(t *testing.T) {
 		{name: "ctrl+c quits", key: keymap.Quit, open: true, taken: false, wantOpen: true},
 		{name: "a library view", key: "2", open: true, taken: false, wantOpen: false},
 		{name: "search", key: keymap.Search, open: true, taken: false, wantOpen: false},
-		{name: "settings", key: settingsOpenKey, open: true, taken: false, wantOpen: false},
+		{name: "settings", key: keymap.Settings, open: true, taken: false, wantOpen: false},
 		{name: "the source menu", key: keymap.SourceMenu, open: true, taken: false, wantOpen: false},
 		{name: "the sort menu", key: keymap.SortMenu, open: true, taken: false, wantOpen: false},
 		{name: "enter", key: keymap.Enter, open: true, taken: true, wantOpen: true},
 		{name: "j", key: "j", open: true, taken: true, wantOpen: true},
 		{name: "add to queue", key: keymap.Add, open: true, taken: true, wantOpen: true},
 		{name: "change source", key: "]", open: true, taken: true, wantOpen: true},
-		{name: "list or grid", key: grid.ViewToggleKey, open: true, taken: true, wantOpen: true},
+		{name: "list or grid", key: keymap.ViewToggle, open: true, taken: true, wantOpen: true},
 	}
 
 	for _, tt := range tests {

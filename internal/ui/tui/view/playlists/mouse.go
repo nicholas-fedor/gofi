@@ -6,8 +6,8 @@ package playlists
 import (
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/detail"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/grid"
 )
 
 // RowZone is a row of the Playlists list. A click selects it and a double-click opens it. The
@@ -59,7 +59,7 @@ func (s *State) Click(tag any) (tea.Cmd, bool) {
 			return nil, true
 		}
 
-		cmd, _ := s.GridKey(grid.ViewToggleKey)
+		cmd, _ := s.GridKey(keymap.ViewToggle)
 
 		return cmd, true
 	default:

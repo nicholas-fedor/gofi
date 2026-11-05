@@ -111,10 +111,10 @@ func TestDialogKeyToggles(t *testing.T) {
 	d.Key(keymap.Space, " ")
 	assert.False(t, d.entries[5].checked, "a station listed already stays unchecked")
 
-	d.Key(toggleAllKey, "a")
+	d.Key(keymap.ToggleAll, "a")
 	assert.Empty(t, d.checked(), "a unchecks every station once they are all checked")
 
-	d.Key(toggleAllKey, "a")
+	d.Key(keymap.ToggleAll, "a")
 	assert.Len(t, d.checked(), 4)
 
 	d.Key(keymap.NextFocus, "")

@@ -100,8 +100,6 @@ const (
 	fileMissingCopy = "File not found"
 	// noneCheckedCopy is the status line of an import with no station checked.
 	noneCheckedCopy = "Check a station to import"
-	// toggleAllKey checks every station not added yet, or unchecks them all once they are.
-	toggleAllKey = "a"
 )
 
 // The Import dialog is an open dialog that names its blank rows.

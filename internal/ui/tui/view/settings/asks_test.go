@@ -8,6 +8,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 )
 
 // TestAction covers the command that asks the caller for an action, with what it is for.
@@ -23,7 +25,7 @@ func TestThemeAsk(t *testing.T) {
 	t.Parallel()
 
 	for key, want := range map[string]any{
-		importKey: ImportAskMsg{}, newThemeKey: NewThemeAskMsg{}, editThemeKey: EditThemeAskMsg{},
+		keymap.Import: ImportAskMsg{}, keymap.New: NewThemeAskMsg{}, keymap.Edit: EditThemeAskMsg{},
 	} {
 		cmd, ok := themeAsk(key)
 		require.True(t, ok, key)

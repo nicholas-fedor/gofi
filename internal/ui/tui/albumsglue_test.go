@@ -296,7 +296,7 @@ func TestDrawAlbumGridSourceMenu(t *testing.T) {
 	t.Parallel()
 
 	vw := designView(t, "albums-120x36-source-menu.txt")
-	cmd, ok := vw.albums.GridKey(grid.ViewToggleKey)
+	cmd, ok := vw.albums.GridKey(keymap.ViewToggle)
 	require.True(t, ok)
 	settleAlbums(t, vw.albums, cmd)
 

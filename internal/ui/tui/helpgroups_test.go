@@ -21,6 +21,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	sourcesview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/sources"
 )
 
 // helpBoardBox returns where the help overlay board draws the overlay, border included.
@@ -247,35 +248,55 @@ func TestDrawHelpCompact(t *testing.T) {
 
 // TestHelpKeysReachHandlers covers every key the help overlay names reaching a handler. From the
 // Albums view of 120x36, with an album under the cursor and gofi keeping favorites and
-// playlists, each key starts a command or changes the frame. Esc goes back from the album that
-// enter opens, the Albums view's key opens it from the Artists view, and [ and ] change the
-// source among two.
+// playlists, each key of the global table starts a command or changes the frame. Esc goes back
+// from the album that enter opens, the Albums view's key opens it from the Artists view, and [
+// and ] change the source among two. Each key of the SOURCES group does the same from the
+// Sources view over the local files and a server.
 func TestHelpKeysReachHandlers(t *testing.T) {
 	t.Parallel()
 
-	keys := []string{}
+	// helpKey is a key the help names, with the title of the group that names it.
+	type helpKey struct {
+		key   string
+		group string
+	}
 
-	for _, group := range helpGroups(&view{tabs: tabSpecs(), tab: tabAlbums}) {
+	sources := sourcesview.Help().Title
+	keys := []helpKey{}
+
+	for _, group := range helpGroups(&view{tabs: tabSpecs(), tab: tabSources}) {
 		for _, entry := range group.Entries {
-			keys = append(keys, entry.Keys...)
+			for _, key := range entry.Keys {
+				keys = append(keys, helpKey{key: key, group: group.Title})
+			}
 		}
 	}
 
-	for _, key := range keys {
-		t.Run(key, func(t *testing.T) {
+	for _, each := range keys {
+		key := each.key
+
+		t.Run(each.group+" "+key, func(t *testing.T) {
 			t.Parallel()
 
 			m := newListsRig(t).m
-			if key == keymap.PrevSource || key == keymap.NextSource {
+
+			switch {
+			case each.group == sources:
+				m, _ = sourcesModel(t)
+				pressAndLoad(t, m, namedKey(tabSources.key()))
+			case key == keymap.PrevSource || key == keymap.NextSource:
 				m, _ = tabsModel(t, 120, 36, listingBrowser(source.LocalKey, 30, 30), listingBrowser("server:1", 30, 30))
+			default:
 			}
 
 			pressAndLoad(t, m, namedKey(keymap.Down))
 
-			switch key {
-			case keymap.Esc:
+			switch {
+			case each.group == sources:
+				// The Sources view's keys act on the focused card.
+			case key == keymap.Esc:
 				pressAndLoad(t, m, namedKey(keymap.Enter))
-			case tabAlbums.key():
+			case key == tabAlbums.key():
 				pressAndLoad(t, m, namedKey(tabArtists.key()))
 			default:
 			}

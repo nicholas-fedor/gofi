@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 )
 
 // TestSourcesFocused covers the focused source and the list:
@@ -34,7 +35,7 @@ func TestSourcesFocused(t *testing.T) {
 	assert.False(t, ok)
 	assert.Zero(t, empty.cursor)
 
-	for _, key := range []string{testSourceKey, inSearchKey, removeSourceKey, "enter"} {
+	for _, key := range []string{keymap.Test, keymap.InSearch, keymap.Remove, "enter"} {
 		cmd, taken := empty.Key(key)
 		assert.True(t, taken)
 		assert.Nil(t, cmd, "%s does nothing without sources", key)

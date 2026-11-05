@@ -35,23 +35,6 @@ type DeleteAskMsg struct {
 	Playlist media.Album
 }
 
-// Keys of the editing of gofi's own playlists, from the keymap board.
-const (
-	// newPlaylistKey opens the New playlist dialog on the Playlists view of gofi's own playlists.
-	newPlaylistKey = "n"
-	// renamePlaylistKey opens the Rename playlist dialog of the playlist under the cursor, or of
-	// the playlist the detail shows.
-	renamePlaylistKey = "e"
-	// removeKey deletes the playlist under the cursor of the list, asking first. In a playlist's
-	// detail, it removes the entry under the cursor. In Favorites, it removes the favorite under the
-	// cursor.
-	removeKey = "x"
-	// deletePlaylistKey deletes the playlist the detail shows, asking first.
-	deletePlaylistKey = "X"
-	// deletePlaylistShiftKey is X as a terminal reports it without its text.
-	deletePlaylistShiftKey = "shift+x"
-)
-
 // Delete deletes one of gofi's own playlists, as the dialog that asks first confirms. The library
 // refuses a playlist whose count changed after the dialog showed it.
 //
@@ -123,11 +106,11 @@ func (s *State) editKey(key string) (tea.Cmd, bool) {
 	lib, playlist := s.deps.Library, s.detail.album
 
 	switch key {
-	case renamePlaylistKey:
+	case keymap.Edit:
 		return ask(RenameAskMsg{Name: playlist.Title}), true
-	case deletePlaylistKey, deletePlaylistShiftKey:
+	case keymap.DeletePlaylist, keymap.DeletePlaylistShift:
 		return ask(DeleteAskMsg{Playlist: playlist}), true
-	case removeKey:
+	case keymap.Remove:
 		return s.editEntry(func(ctx context.Context, at int) error {
 			_, err := lib.Remove(ctx, playlist.Title, []int{at})
 
@@ -159,13 +142,13 @@ func (s *State) listKey(key string) (tea.Cmd, bool) {
 	playlist, own := s.ownRow()
 
 	switch {
-	case key == newPlaylistKey:
+	case key == keymap.New:
 		return ask(CreateAskMsg{Request: nil}), true
-	case key == renamePlaylistKey && own:
+	case key == keymap.Edit && own:
 		return ask(RenameAskMsg{Name: playlist.Title}), true
-	case key == removeKey && own:
+	case key == keymap.Remove && own:
 		return ask(DeleteAskMsg{Playlist: playlist}), true
-	case key == renamePlaylistKey, key == removeKey:
+	case key == keymap.Edit, key == keymap.Remove:
 		// Favorites, Recently played and the row that creates a playlist keep their names.
 		return nil, true
 	default:

@@ -11,11 +11,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/nowplaying"
 )
-
-// settingsOpenKey opens the Settings view, and closes it while it shows.
-const settingsOpenKey = ","
 
 // coverKey hands a key press to what covers the open tab of the compact and full layouts, before
 // the open view and the global keys see it. Esc clears the toasts while any show. The Settings and
@@ -43,7 +39,7 @@ func (m *Model) coverKey(key string) (tea.Cmd, bool) {
 		return m.settingsKey(key)
 	}
 
-	if key == settingsOpenKey {
+	if key == keymap.Settings {
 		m.view.nowPlaying.Open = false
 
 		return m.openSettings(), true
@@ -97,7 +93,7 @@ func (m *Model) settingsKey(key string) (tea.Cmd, bool) {
 	}
 
 	switch {
-	case key == keymap.Esc, key == settingsOpenKey:
+	case key == keymap.Esc, key == keymap.Settings:
 		m.closeSettings()
 
 		return nil, true
@@ -170,7 +166,7 @@ func tabHidden(vw *view) bool {
 //   - bool: whether the key closes the view that covers the open tab.
 func coverLeaves(key string) bool {
 	switch key {
-	case keymap.Search, settingsOpenKey, nowplaying.ViewKey, keymap.SourceMenu, keymap.SortMenu:
+	case keymap.Search, keymap.Settings, keymap.NowPlaying, keymap.SourceMenu, keymap.SortMenu:
 		return true
 	default:
 		return slices.ContainsFunc(tabs(), func(each tab) bool { return each.key() == key })

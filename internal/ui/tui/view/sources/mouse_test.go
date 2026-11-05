@@ -56,14 +56,14 @@ func TestSourcesRemoveClick(t *testing.T) {
 	assert.Nil(t, cmd, "no dialog, no removal")
 
 	s.cursor = 2
-	_, _ = s.Key(removeSourceKey)
+	_, _ = s.Key(keymap.Remove)
 
 	cmd, ok = s.Click(RemoveZone{Confirm: false})
 	assert.True(t, ok)
 	assert.Nil(t, cmd)
 	assert.False(t, s.Removing(), "Cancel closes the dialog")
 
-	_, _ = s.Key(removeSourceKey)
+	_, _ = s.Key(keymap.Remove)
 
 	cmd, _ = s.Click(RemoveZone{Confirm: true})
 	landed(t, s, cmd)

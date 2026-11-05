@@ -155,7 +155,7 @@ func TestBrowseOpen(t *testing.T) {
 	assert.True(t, r.bs.Showing())
 	assert.Len(t, r.dir.Asked(), 1)
 
-	_, _ = r.bs.Key(SearchKey)
+	_, _ = r.bs.Key(keymap.Search)
 	assert.True(t, r.bs.Typing())
 
 	settle(t, r.bs, r.bs.openPicker(PickTag))
@@ -165,7 +165,7 @@ func TestBrowseOpen(t *testing.T) {
 	r.bs.ClosePicker()
 	assert.False(t, r.bs.Picking())
 
-	_, _ = r.bs.Key(SearchKey)
+	_, _ = r.bs.Key(keymap.Search)
 	r.bs.Close()
 	assert.False(t, r.bs.Showing())
 	assert.False(t, r.bs.Typing())

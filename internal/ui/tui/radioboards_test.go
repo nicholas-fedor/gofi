@@ -176,7 +176,7 @@ func browseBoard(t *testing.T, board string) *radiobrowse.State {
 	settleBrowse(t, bs, bs.Open())
 
 	// The tag picker's first choice after any is the board's tag.
-	settleBrowse(t, bs, keyOfBrowse(t, bs, radiobrowse.FilterKey))
+	settleBrowse(t, bs, keyOfBrowse(t, bs, keymap.Filter))
 	settleBrowse(t, bs, bs.PickKey(keymap.Down))
 
 	picked := bs.PickKey(keymap.Enter)

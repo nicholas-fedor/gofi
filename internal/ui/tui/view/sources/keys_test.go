@@ -11,6 +11,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/help"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 )
 
 // TestSourcesKeyMoves covers the list keys moving the focus between the cards and staying on
@@ -65,7 +66,7 @@ func TestSourcesKeyAdd(t *testing.T) {
 
 	s := testState(t, boardList(&designtest.TestedServer{Err: nil, Tests: 0}))
 
-	cmd, ok := s.Key(addSourceKey)
+	cmd, ok := s.Key(keymap.New)
 	require.True(t, ok)
 	require.NotNil(t, cmd)
 	assert.Equal(t, AddAskMsg{}, cmd())

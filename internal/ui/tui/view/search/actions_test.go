@@ -16,6 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source/search"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/search/mocks"
 )
@@ -135,11 +136,11 @@ func TestScopeKeys(t *testing.T) {
 	assert.Nil(t, s.allSources(), "every source is in scope already")
 	assert.Nil(t, s.scopeKey("x"))
 
-	require.NotNil(t, s.scopeKey(seeAllKey))
+	require.NotNil(t, s.scopeKey(keymap.SeeAll))
 	assert.Equal(t, designtest.SearchNavidromeKey, s.scope)
 	assert.Nil(t, s.seeAll(), "one source is in scope already")
 
-	require.NotNil(t, s.scopeKey(allSourcesKey))
+	require.NotNil(t, s.scopeKey(keymap.AllSources))
 	assert.Empty(t, s.scope)
 
 	require.NotNil(t, s.scopeKey("]"))

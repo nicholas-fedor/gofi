@@ -11,21 +11,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 )
 
-// Keys of the Sources view, from the keymap board.
-const (
-	// addSourceKey opens the add source menu, and closes it while it is open.
-	addSourceKey = "n"
-	// editSourceKey opens the edit dialog of the focused source.
-	editSourceKey = "e"
-	// testSourceKey tests the focused source.
-	testSourceKey = "t"
-	// inSearchKey puts the focused source in search, or leaves it out.
-	inSearchKey = "i"
-	// removeSourceKey asks to remove the focused source.
-	removeSourceKey = "x"
-	// helpTitle heads the view's keys in the help overlay.
-	helpTitle = "SOURCES"
-)
+// helpTitle heads the view's keys in the help overlay.
+const helpTitle = "SOURCES"
 
 // Key handles a key press: moving between the cards, the keys of the focused card, and the keys
 // of the remove dialog while it is open. The dialog takes every key but ctrl+c.
@@ -51,15 +38,15 @@ func (s *State) Key(key string) (tea.Cmd, bool) {
 	}
 
 	switch key {
-	case addSourceKey:
+	case keymap.New:
 		return ask(AddAskMsg{}), true
-	case editSourceKey:
+	case keymap.Edit:
 		return s.pressButton(editButtonCopy), true
-	case testSourceKey:
+	case keymap.Test:
 		return s.testFocused(), true
-	case inSearchKey:
+	case keymap.InSearch:
 		return s.toggle(), true
-	case removeSourceKey:
+	case keymap.Remove:
 		s.ask()
 
 		return nil, true
@@ -97,10 +84,10 @@ func Help() help.Group {
 //   - []help.Entry: the keys.
 func keyEntries() []help.Entry {
 	return []help.Entry{
-		{Caps: addSourceKey, Text: "add", Keys: []string{addSourceKey}},
-		{Caps: editSourceKey, Text: "edit", Keys: []string{editSourceKey}},
-		{Caps: testSourceKey, Text: "test", Keys: []string{testSourceKey}},
-		{Caps: inSearchKey, Text: "in search", Keys: []string{inSearchKey}},
-		{Caps: removeSourceKey, Text: "remove", Keys: []string{removeSourceKey}},
+		{Caps: keymap.New, Text: "add", Keys: []string{keymap.New}},
+		{Caps: keymap.Edit, Text: "edit", Keys: []string{keymap.Edit}},
+		{Caps: keymap.Test, Text: "test", Keys: []string{keymap.Test}},
+		{Caps: keymap.InSearch, Text: "in search", Keys: []string{keymap.InSearch}},
+		{Caps: keymap.Remove, Text: "remove", Keys: []string{keymap.Remove}},
 	}
 }

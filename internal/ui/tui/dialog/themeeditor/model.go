@@ -12,7 +12,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	confirmdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/confirm"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
@@ -141,9 +140,6 @@ const (
 	// coloursCopy counts the colors changed, in the board's spelling.
 	//nolint:misspell // The board spells it so.
 	coloursCopy = "colours"
-	// editorSaveKey saves the theme from any control. It is the source menu's key, which the
-	// editor shadows while it takes every key.
-	editorSaveKey = keymap.SourceMenu
 	// channelMax is the greatest value of a color channel.
 	channelMax = 255
 	// tokenColumnRows is how many tokens each column of the list holds.

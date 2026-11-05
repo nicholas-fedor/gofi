@@ -15,6 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
@@ -226,9 +227,9 @@ func TestDrawRadioZones(t *testing.T) {
 	}
 
 	for _, want := range []any{
-		ButtonZone{Key: AddStationKey},
-		ButtonZone{Key: ImportKey},
-		ButtonZone{Key: BrowseKey},
+		ButtonZone{Key: keymap.New},
+		ButtonZone{Key: keymap.Import},
+		ButtonZone{Key: keymap.Browse},
 		RowZone{Index: 0},
 		RowZone{Index: len(boardStations()) - 1},
 	} {

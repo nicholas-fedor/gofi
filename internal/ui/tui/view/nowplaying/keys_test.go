@@ -33,10 +33,10 @@ func TestKey(t *testing.T) {
 		// wantOpen reports whether the view shows after the key.
 		wantOpen bool
 	}{
-		{name: "o opens", key: ViewKey, open: false, taken: true, wantOpen: true},
+		{name: "o opens", key: keymap.NowPlaying, open: false, taken: true, wantOpen: true},
 		{name: "esc while closed", key: keymap.Esc, open: false, taken: false, wantOpen: false},
 		{name: "a list key while closed", key: keymap.Enter, open: false, taken: false, wantOpen: false},
-		{name: "o closes", key: ViewKey, open: true, taken: true, wantOpen: false},
+		{name: "o closes", key: keymap.NowPlaying, open: true, taken: true, wantOpen: false},
 		{name: "esc closes", key: keymap.Esc, open: true, taken: true, wantOpen: false},
 		{name: "space is left to the caller", key: keymap.Space, open: true, taken: false, wantOpen: true},
 		{name: "enter is left to the caller", key: keymap.Enter, open: true, taken: false, wantOpen: true},

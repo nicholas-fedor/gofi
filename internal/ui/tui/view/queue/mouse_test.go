@@ -32,7 +32,7 @@ func TestClick(t *testing.T) {
 	assert.Nil(t, cmd)
 	assert.Equal(t, designtest.QueueCursor, state.Position(&st))
 
-	for _, key := range []string{shuffleKey, clearKey} {
+	for _, key := range []string{keymap.ShuffleQueue, keymap.Clear} {
 		cmd, ok = clickAt(state, ToolZone{Key: key}, &st)
 		require.True(t, ok, key)
 		require.NotNil(t, cmd, key)
@@ -63,7 +63,7 @@ func TestDoubleClick(t *testing.T) {
 	assert.Nil(t, cmd())
 	assert.Equal(t, []uint64{st.Queue[designtest.QueueCursor].ID}, ctrl.jumps)
 
-	cmd, ok = doubleClickAt(state, ToolZone{Key: clearKey}, &st)
+	cmd, ok = doubleClickAt(state, ToolZone{Key: keymap.Clear}, &st)
 	assert.False(t, ok)
 	assert.Nil(t, cmd)
 	assert.Zero(t, ctrl.clears)
@@ -84,7 +84,7 @@ func TestScroll(t *testing.T) {
 	assert.Nil(t, cmd)
 	assert.Equal(t, designtest.QueuePlaying+1, state.Position(&st))
 
-	cmd, ok = scrollAt(state, ToolZone{Key: shuffleKey}, keymap.Up, &st)
+	cmd, ok = scrollAt(state, ToolZone{Key: keymap.ShuffleQueue}, keymap.Up, &st)
 	assert.False(t, ok)
 	assert.Nil(t, cmd)
 	assert.Equal(t, designtest.QueuePlaying+1, state.Position(&st))
@@ -129,10 +129,10 @@ func TestMarkToolbar(t *testing.T) {
 		return zone.Tag
 	}
 
-	assert.Equal(t, ToolZone{Key: shuffleKey}, tagAt(col))
+	assert.Equal(t, ToolZone{Key: keymap.ShuffleQueue}, tagAt(col))
 	assert.Nil(t, tagAt(col+len([]rune(" ⇄ Shuffle "))))
 	assert.Equal(t, repeatZone{}, tagAt(col+len([]rune(" ⇄ Shuffle ─ "))))
-	assert.Equal(t, ToolZone{Key: clearKey}, tagAt(area.Width-9))
+	assert.Equal(t, ToolZone{Key: keymap.Clear}, tagAt(area.Width-9))
 
 	narrow := canvas.New(area.Width, area.Height, pal.Base)
 	markToolbar(narrow, 0, -1, toolbarSegments(&st, pal), boardLook().Zones)

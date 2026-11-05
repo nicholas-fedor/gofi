@@ -27,7 +27,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/toast"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/radio"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/radiobrowse"
 )
 
@@ -91,7 +90,7 @@ func newFavBrowseRig(t *testing.T) *favBrowseRig {
 
 	settled(t, m, send(m, tea.WindowSizeMsg{Width: 120, Height: 36}))
 	r.key(t, tabRadio.key())
-	r.key(t, radio.BrowseKey)
+	r.key(t, keymap.Browse)
 	require.True(t, m.view.browse.Showing())
 
 	_, ok := m.view.browse.Station()
@@ -226,12 +225,12 @@ func TestBrowseFavoriteIgnored(t *testing.T) {
 	assert.False(t, r.m.view.addTo.Showing())
 	assert.Empty(t, toastTitles(r.m))
 
-	r.key(t, radiobrowse.SearchKey)
+	r.key(t, keymap.Search)
 	r.key(t, "*")
 	assert.Contains(t, r.m.frame().Plain(), "/ *", "the field types the favorite key")
 
 	r.key(t, keymap.Esc)
-	r.key(t, radiobrowse.FilterKey)
+	r.key(t, keymap.Filter)
 	require.True(t, r.m.view.browse.Picking())
 	r.key(t, "*")
 
@@ -282,7 +281,7 @@ func TestBrowseClicks(t *testing.T) {
 
 	r := newRadioRig(t)
 	found := designtest.BrowseStations()
-	r.key(t, radio.BrowseKey)
+	r.key(t, keymap.Browse)
 
 	clickRadio(t, r, radiobrowse.RowZone{Index: 3})
 	assert.Equal(t, found[3].Name, browseCursor(t, r.m))

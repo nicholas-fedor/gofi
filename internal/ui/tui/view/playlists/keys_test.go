@@ -15,7 +15,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/grid"
 )
 
 // TestFavoritesKeys covers the keys of Favorites' rows. Enter on a station asks to play it. Enter
@@ -39,7 +38,7 @@ func TestFavoritesKeys(t *testing.T) {
 		{view.OpenArtistMsg{Artist: media.Artist{
 			Source: designtest.ServerKey, Ref: favs[4].Ref, Name: "Massive Attack", Albums: 0,
 		}}, "an artist opens", keymap.Enter, 4},
-		{UnfavorAskMsg{Favorite: favs[0]}, "x unmarks", removeKey, 0},
+		{UnfavorAskMsg{Favorite: favs[0]}, "x unmarks", keymap.Remove, 0},
 	}
 
 	for _, tt := range tests {
@@ -55,7 +54,7 @@ func TestFavoritesKeys(t *testing.T) {
 	_, ok := r.s.ViewKey(keymap.Enter)
 	assert.False(t, ok, "enter on a track is the open's own")
 
-	_, ok = r.s.ViewKey(renamePlaylistKey)
+	_, ok = r.s.ViewKey(keymap.Edit)
 	assert.False(t, ok, "Favorites keeps its name")
 
 	r.ctrl.EXPECT().Play(mock.Anything, mock.Anything, 0).Return(nil).Once()
@@ -66,7 +65,7 @@ func TestFavoritesKeys(t *testing.T) {
 
 	r.s.detail.list.Pos.Cursor = len(favs)
 
-	ok, msgs := viewKey(t, r, removeKey)
+	ok, msgs := viewKey(t, r, keymap.Remove)
 	assert.True(t, ok, "x on no row is still Favorites' key")
 	assert.Empty(t, msgs)
 
@@ -86,7 +85,7 @@ func TestRecentKeys(t *testing.T) {
 	assert.True(t, ok)
 	assert.Equal(t, []tea.Msg{StationAskMsg{Ref: designtest.BoardPlays().Plays[2].Ref}}, msgs)
 
-	_, ok = r.s.ViewKey(removeKey)
+	_, ok = r.s.ViewKey(keymap.Remove)
 	assert.False(t, ok, "a play is no favorite to unmark")
 }
 
@@ -97,13 +96,13 @@ func TestDetailKeyRouting(t *testing.T) {
 
 	liked := likedRig(t)
 
-	_, ok := liked.s.detailKey(renamePlaylistKey)
+	_, ok := liked.s.detailKey(keymap.Edit)
 	assert.False(t, ok)
 
 	late := builtinRig(t, designtest.OwnCursor)
 	late.s.deps.Library = nil
 
-	_, ok = late.s.detailKey(renamePlaylistKey)
+	_, ok = late.s.detailKey(keymap.Edit)
 	assert.False(t, ok)
 }
 
@@ -124,7 +123,7 @@ func TestListKeys(t *testing.T) {
 	_, ok = r.s.ViewKey(keymap.Down)
 	assert.False(t, ok, "the list's keys come after the global keys")
 
-	ok, _ = viewKey(t, r, grid.ViewToggleKey)
+	ok, _ = viewKey(t, r, keymap.ViewToggle)
 	assert.True(t, ok)
 	require.True(t, r.s.GridOn())
 
@@ -137,6 +136,6 @@ func TestListKeys(t *testing.T) {
 	settle(t, r.s, cmd)
 	require.True(t, r.s.Detailed())
 
-	_, ok = r.s.GridKey(grid.ViewToggleKey)
+	_, ok = r.s.GridKey(keymap.ViewToggle)
 	assert.False(t, ok, "the open takes the keys")
 }

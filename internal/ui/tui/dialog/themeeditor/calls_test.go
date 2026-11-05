@@ -37,7 +37,7 @@ func TestThemeEditorSaveRefused(t *testing.T) {
 
 	editor.Key(keymap.ClearLine, "")
 	editor.Paste("Catppuccin")
-	cmd, _ := editor.Key(editorSaveKey, "")
+	cmd, _ := editor.Key(keymap.Save, "")
 	assert.Nil(t, cmd)
 	assert.Equal(t, status.NameTakenCopy, editor.status.Text, "a family's name is taken")
 	assert.Empty(t, keeper.Created)

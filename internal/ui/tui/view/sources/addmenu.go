@@ -69,7 +69,7 @@ func (s *State) MenuKey(key string) (tea.Cmd, string) {
 		}
 
 		return nil, kinds[max(min(s.adding.cursor, len(kinds)-1), 0)].Name
-	case keymap.Esc, addSourceKey:
+	case keymap.Esc, keymap.New:
 		s.adding.open = false
 	default:
 		// Other keys wait for the menu to close.

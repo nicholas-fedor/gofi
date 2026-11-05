@@ -23,14 +23,14 @@ func TestSourcesRemoveDialog(t *testing.T) {
 
 	s, _, admin, _ := newTestState(t, boardList(&designtest.TestedServer{Err: nil, Tests: 0}))
 
-	_, ok := s.Key(removeSourceKey)
+	_, ok := s.Key(keymap.Remove)
 	require.True(t, ok)
 	assert.False(t, s.Removing(), "the local files cannot be removed")
 
 	for _, closer := range []string{keymap.Cancel, keymap.Esc} {
 		s.cursor = 2
 
-		_, ok = s.Key(removeSourceKey)
+		_, ok = s.Key(keymap.Remove)
 		require.True(t, ok)
 		require.Equal(t, designtest.ServerKey, s.removing)
 		assert.True(t, s.Removing())

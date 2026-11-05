@@ -12,20 +12,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 )
 
-// Keys of the Radio view, from the keymap board.
-const (
-	// AddStationKey opens the Add station dialog.
-	AddStationKey = "n"
-	// EditStationKey opens the Edit station dialog of the station under the cursor.
-	EditStationKey = "e"
-	// ImportKey opens the Import M3U/PLS dialog.
-	ImportKey = "i"
-	// BrowseKey opens Browse, which finds stations in radio-browser.info.
-	BrowseKey = "b"
-	// queueKey adds the station under the cursor to the queue.
-	queueKey = "a"
-)
-
 // Key handles a key press of the Radio view's list:
 //   - the list keys move the cursor.
 //   - enter plays the station under it.
@@ -52,7 +38,7 @@ func (s *State) Key(key string) (tea.Cmd, bool) {
 	switch key {
 	case keymap.Enter:
 		return s.withStation(play), true
-	case queueKey:
+	case keymap.Add:
 		return s.withStation(enqueue), true
 	case keymap.Refresh:
 		return s.list(), true
@@ -81,18 +67,18 @@ func (s *State) Key(key string) (tea.Cmd, bool) {
 //   - bool: whether the key asks for something.
 func (s *State) askKey(key string) (tea.Cmd, bool) {
 	switch key {
-	case AddStationKey:
+	case keymap.New:
 		return ask(AddStationAskMsg{}), true
-	case EditStationKey:
+	case keymap.Edit:
 		focused, ok := s.Focused()
 		if !ok {
 			return nil, true
 		}
 
 		return ask(EditStationAskMsg{Station: focused}), true
-	case ImportKey:
+	case keymap.Import:
 		return ask(ImportAskMsg{Stations: s.Stations()}), true
-	case BrowseKey:
+	case keymap.Browse:
 		return ask(BrowseAskMsg{}), true
 	default:
 		return nil, false

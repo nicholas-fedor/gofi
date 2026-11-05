@@ -23,6 +23,9 @@ const (
 	Space = "space"
 	// Toggle checks or unchecks the choice under the cursor, such as a station to import.
 	Toggle = Space
+	// ToggleAll checks every choice of the Import dialog not added yet, or unchecks them all once
+	// they are.
+	ToggleAll = "a"
 	// Up moves a list cursor up.
 	Up = "up"
 	// Down moves a list cursor down.
@@ -32,6 +35,11 @@ const (
 	Left = "left"
 	// Right seeks forward, or moves right where a view lays its rows out across.
 	Right = "right"
+	// SeeAll scopes a search of every source to the source of the group under the cursor, as the
+	// group's see all › offers. The arrow points the way the › does.
+	SeeAll = Right
+	// AllSources scopes a search of one source back to every source in search.
+	AllSources = Left
 	// NextFocus moves the focus to the next panel of the full layout. It moves the Search view's
 	// focus from the input to the results, and a dialog's focus to its next control.
 	NextFocus = "tab"
@@ -69,6 +77,16 @@ const (
 	MoveDown = "J"
 	// MoveDownShift is MoveDown as a terminal that reports the shift key names it.
 	MoveDownShift = "shift+j"
+	// MoveUpArrow moves the queue entry under the cursor one place up, as MoveUp does.
+	MoveUpArrow = "shift+up"
+	// MoveDownArrow moves the queue entry under the cursor one place down, as MoveDown does.
+	MoveDownArrow = "shift+down"
+	// Clear removes every queue entry but the current one.
+	Clear = "c"
+	// ShuffleQueue shuffles the queue's entries up next once.
+	ShuffleQueue = "S"
+	// ShuffleQueueShift is ShuffleQueue as a terminal that reports the shift key names it.
+	ShuffleQueueShift = "shift+s"
 )
 
 // Keys of the players, from the keymap board, beside Space, Shuffle and Repeat.
@@ -138,14 +156,55 @@ const (
 	// Refresh refreshes the active source from any tab. While the Playlists view shows, it
 	// refreshes that view's source, which also loads a failed listing again.
 	Refresh = "ctrl+r"
+	// NowPlaying opens and closes the Now playing view.
+	NowPlaying = "o"
+	// Settings opens the Settings view, and closes it while it shows.
+	Settings = ","
+	// ViewToggle switches the Albums view or the Playlists view between the list and the grid.
+	ViewToggle = "v"
+	// Filter opens the first filter's picker in Browse, which finds stations in
+	// radio-browser.info. Left and right move to the others. It is the find key, which Browse
+	// binds to its filters.
+	Filter = Find
+	// Browse opens Browse from the Radio view.
+	Browse = "b"
 )
 
-// Keys of the confirm dialogs, such as the dialog that asks before a source is removed.
+// Keys of the views whose rows the user keeps, such as the sources, the stations, gofi's own
+// playlists and the themes, from the keymap board. A view shadows a player key of the same name,
+// such as Next, while it shows.
+const (
+	// New opens the dialog that adds a row: a source, a station, a playlist or a theme copied
+	// from the one under the cursor.
+	New = "n"
+	// Edit opens the edit dialog of the row under the cursor: a source, a station, a playlist's
+	// name or a theme.
+	Edit = "e"
+	// Remove removes the row under the cursor: a queue entry, a playlist's entry or a favorite. It
+	// asks first for a source or one of gofi's own playlists.
+	Remove = "x"
+	// DeletePlaylist deletes the playlist the detail shows, asking first.
+	DeletePlaylist = "X"
+	// DeletePlaylistShift is DeletePlaylist as a terminal reports it without its text.
+	DeletePlaylistShift = "shift+x"
+	// Import opens the import dialog of the stations on the Radio view, or of the themes on the
+	// Settings view.
+	Import = "i"
+	// InSearch puts the focused source in search, or leaves it out, on the Sources view.
+	InSearch = "i"
+	// Test tests the focused source on the Sources view.
+	Test = "t"
+)
+
+// Keys of the dialogs, such as the dialog that asks before a source is removed.
 const (
 	// Confirm does what the dialog asks about.
 	Confirm = "y"
 	// Cancel closes the dialog, as esc does.
 	Cancel = "n"
+	// Save saves the theme in the theme editor from any control. It is the source menu's key,
+	// which the editor shadows while it takes every key.
+	Save = SourceMenu
 )
 
 // Keys the text inputs of the dialogs take.

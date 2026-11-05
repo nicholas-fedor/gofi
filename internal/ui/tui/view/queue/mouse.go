@@ -125,7 +125,7 @@ func markToolbar(cv *canvas.Canvas, row, col int, toolbar []style.Segment, zones
 		return
 	}
 
-	tags := []any{ToolZone{Key: shuffleKey}, nil, zones.Repeat, nil, ToolZone{Key: clearKey}}
+	tags := []any{ToolZone{Key: keymap.ShuffleQueue}, nil, zones.Repeat, nil, ToolZone{Key: keymap.Clear}}
 
 	for i, seg := range toolbar {
 		width := canvas.Width(seg.Text)

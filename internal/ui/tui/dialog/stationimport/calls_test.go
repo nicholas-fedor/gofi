@@ -124,13 +124,13 @@ func TestImportCmdFails(t *testing.T) {
 	assert.Equal(t, form.Status{Text: "Enter the file", Tone: form.ToneFailed}, d.Status())
 
 	d, editor = readBoardPlaylist(t)
-	d.Key(toggleAllKey, "a")
+	d.Key(keymap.ToggleAll, "a")
 
 	cmd, _ = d.Key(keymap.Enter, "")
 	assert.Nil(t, cmd)
 	assert.Equal(t, form.Status{Text: noneCheckedCopy, Tone: form.ToneFailed}, d.Status())
 
-	d.Key(toggleAllKey, "a")
+	d.Key(keymap.ToggleAll, "a")
 
 	editor.ImportErr = stations.ErrBadURL
 	cmd, _ = d.Key(keymap.Enter, "")

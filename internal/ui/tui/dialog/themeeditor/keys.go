@@ -39,7 +39,7 @@ func (d *Dialog) Key(key, text string) (tea.Cmd, bool) {
 	switch key {
 	case keymap.Esc:
 		return d.cancel()
-	case editorSaveKey:
+	case keymap.Save:
 		return d.save(), false
 	case keymap.NextFocus:
 		d.focusOn((d.focus.At + 1) % Controls)

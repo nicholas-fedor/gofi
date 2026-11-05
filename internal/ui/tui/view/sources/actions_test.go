@@ -83,12 +83,12 @@ func TestSourcesTest(t *testing.T) {
 			src, ok := s.Focused()
 			require.True(t, ok)
 
-			cmd, taken := s.Key(testSourceKey)
+			cmd, taken := s.Key(keymap.Test)
 			require.True(t, taken)
 			require.NotNil(t, cmd)
 			assert.Equal(t, sourcecard.CheckingCopy, s.statusOf(&src).Word)
 
-			again, _ := s.Key(testSourceKey)
+			again, _ := s.Key(keymap.Test)
 			assert.Nil(t, again, "a running test is not started twice")
 
 			assert.Nil(t, landed(t, s, cmd))
@@ -110,14 +110,14 @@ func TestSourcesTest(t *testing.T) {
 
 	s := testState(t, boardList(&designtest.TestedServer{Err: nil, Tests: 0}))
 
-	cmd, ok := s.Key(testSourceKey)
+	cmd, ok := s.Key(keymap.Test)
 	assert.True(t, ok)
 	assert.Nil(t, cmd, "the local files are not tested")
 	assert.Nil(t, s.Test("nowhere:1"), "a source the lineup does not hold is not tested")
 
 	quiet := testState(t, numbered(1))
 
-	cmd, ok = quiet.Key(testSourceKey)
+	cmd, ok = quiet.Key(keymap.Test)
 	assert.True(t, ok)
 	assert.Nil(t, cmd, "a searcher that cannot be asked is not tested")
 	assert.Empty(t, quiet.testing)
@@ -158,10 +158,10 @@ func TestSourcesToggle(t *testing.T) {
 
 	s, _, admin, out := newTestState(t, boardList(&designtest.TestedServer{Err: nil, Tests: 0}))
 
-	cmd, ok := s.Key(inSearchKey)
+	cmd, ok := s.Key(keymap.InSearch)
 	require.True(t, ok)
 
-	again, _ := s.Key(inSearchKey)
+	again, _ := s.Key(keymap.InSearch)
 	assert.Nil(t, again, "a change in flight is not made twice")
 
 	next := landed(t, s, cmd)
@@ -172,7 +172,7 @@ func TestSourcesToggle(t *testing.T) {
 	assert.False(t, src.InSearch)
 
 	s.cursor = 3
-	cmd, _ = s.Key(inSearchKey)
+	cmd, _ = s.Key(keymap.InSearch)
 	landed(t, s, cmd)
 
 	src, _ = s.byKey(designtest.PlexKey)
@@ -180,7 +180,7 @@ func TestSourcesToggle(t *testing.T) {
 	assert.Equal(t, []string{"local=false", designtest.PlexKey + "=true"}, admin.Searched)
 
 	admin.SearchErr = errWrite
-	cmd, _ = s.Key(inSearchKey)
+	cmd, _ = s.Key(keymap.InSearch)
 
 	assert.Nil(t, landed(t, s, cmd))
 
@@ -219,7 +219,7 @@ func TestSourcesRemove(t *testing.T) {
 			lineup.active = tt.active
 
 			s.cursor = 3
-			_, _ = s.Key(removeSourceKey)
+			_, _ = s.Key(keymap.Remove)
 
 			cmd, ok := s.Key(tt.confirm)
 			require.True(t, ok)
@@ -242,12 +242,12 @@ func TestSourcesRemove(t *testing.T) {
 	admin.RemoveErr = errWrite
 
 	s.cursor = 2
-	_, _ = s.Key(removeSourceKey)
+	_, _ = s.Key(keymap.Remove)
 
 	busy, _ := s.Key(keymap.Confirm)
 	require.NotNil(t, busy)
 
-	_, _ = s.Key(removeSourceKey)
+	_, _ = s.Key(keymap.Remove)
 	assert.Empty(t, s.removing, "a source being removed is not asked about again")
 
 	assert.Nil(t, landed(t, s, busy))
@@ -269,7 +269,7 @@ func TestSourcesButtons(t *testing.T) {
 	server := &designtest.TestedServer{Err: nil, Tests: 0}
 	s := testState(t, boardList(server))
 
-	cmd, ok := s.Key(editSourceKey)
+	cmd, ok := s.Key(keymap.Edit)
 	assert.True(t, ok)
 	require.NotNil(t, cmd)
 	assert.Equal(t, EditAskMsg{Key: source.LocalKey}, cmd(), "the local files' Edit")

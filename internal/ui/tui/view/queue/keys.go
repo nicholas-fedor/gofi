@@ -13,23 +13,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 )
 
-// Keys of the Queue view, from the keymap board. A terminal that reports the shift key names a
-// shifted letter as shift and the letter, such as shift+s. So each shifted key has both names.
-const (
-	// removeKey removes the entry under the cursor.
-	removeKey = "x"
-	// clearKey removes every entry but the current one.
-	clearKey = "c"
-	// shuffleKey shuffles the entries up next once.
-	shuffleKey = "S"
-	// shuffleShiftKey is the shuffle key, S, as a terminal that reports the shift key names it.
-	shuffleShiftKey = "shift+s"
-	// downArrowKey moves the entry under the cursor one place down, as J does.
-	downArrowKey = "shift+down"
-	// upArrowKey moves the entry under the cursor one place up, as K does.
-	upArrowKey = "shift+up"
-)
-
 // Key handles a key press while the Queue view shows:
 //   - enter plays the entry under the cursor.
 //   - x removes it.
@@ -52,15 +35,15 @@ func (s *State) Key(key string) (tea.Cmd, bool) {
 	switch key {
 	case keymap.Enter:
 		return s.withEntry(st, s.deps.Ctrl.Jump), true
-	case removeKey:
+	case keymap.Remove:
 		return s.withEntry(st, s.deps.Ctrl.Remove), true
-	case keymap.MoveDown, keymap.MoveDownShift, downArrowKey:
+	case keymap.MoveDown, keymap.MoveDownShift, keymap.MoveDownArrow:
 		return s.shift(st, 1), true
-	case keymap.MoveUp, keymap.MoveUpShift, upArrowKey:
+	case keymap.MoveUp, keymap.MoveUpShift, keymap.MoveUpArrow:
 		return s.shift(st, -1), true
-	case clearKey:
+	case keymap.Clear:
 		return s.deps.Call(s.deps.Ctrl.Clear), true
-	case shuffleKey, shuffleShiftKey:
+	case keymap.ShuffleQueue, keymap.ShuffleQueueShift:
 		return s.deps.Call(s.deps.Ctrl.Reshuffle), true
 	default:
 		if !paging.Moves(key) {
