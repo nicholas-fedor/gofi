@@ -5,6 +5,7 @@ package seek
 
 import (
 	"encoding/binary"
+	"math"
 	"testing"
 	"time"
 
@@ -112,6 +113,36 @@ func TestReadSidx(t *testing.T) {
 	binary.BigEndian.PutUint32(body[32:], refTypeBit|100)
 	assert.Nil(t, readSidx(body, 1000))
 	assert.Nil(t, readSidx(body[:20], 1000))
+}
+
+// TestReadSidxOverflow covers a version 1 sidx whose times run past the longest a
+// [time.Duration] holds, about 292 years. At one tick a second, the first fragment starts at the
+// last whole second a Duration holds and lasts 2 seconds, so the second fragment starts past it.
+// The fragments stop at the first whose time does not fit. A start past it lists none.
+func TestReadSidxOverflow(t *testing.T) {
+	t.Parallel()
+
+	last := uint64(math.MaxInt64 / int64(time.Second))
+
+	sidx := func(start uint64) []byte {
+		body := []byte{1, 0, 0, 0}
+		body = binary.BigEndian.AppendUint32(body, 1)
+		body = binary.BigEndian.AppendUint32(body, 1)
+		body = binary.BigEndian.AppendUint64(body, start)
+		body = binary.BigEndian.AppendUint64(body, 0)
+		body = append(body, 0, 0, 0, 2)
+
+		for range 2 {
+			body = binary.BigEndian.AppendUint32(body, 100)
+			body = binary.BigEndian.AppendUint32(body, 2)
+			body = binary.BigEndian.AppendUint32(body, 0x90000000)
+		}
+
+		return body
+	}
+
+	assert.Equal(t, []cuePoint{{At: time.Duration(last) * time.Second, Pos: 1000}}, readSidx(sidx(last), 1000))
+	assert.Empty(t, readSidx(sidx(1<<62), 1000))
 }
 
 // box builds an MP4 box.

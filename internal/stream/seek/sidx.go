@@ -151,7 +151,13 @@ func readSidx(body []byte, end int) []cuePoint {
 			return nil
 		}
 
-		frags = append(frags, cuePoint{At: ticksAt(ticks, head.scale), Pos: int64(pos)})
+		at, ok := ticksAt(ticks, int(time.Second), head.scale)
+		if !ok {
+			// This fragment and every later one start past the longest time a Duration holds.
+			break
+		}
+
+		frags = append(frags, cuePoint{At: at, Pos: int64(pos)})
 
 		pos += int(kind & refSizeMask)
 		ticks += int(binary.BigEndian.Uint32(ref[4:8]))
@@ -190,18 +196,4 @@ func readSidxHead(body []byte) (sidxHead, bool) {
 	ok := head.scale > 0 && head.start >= 0 && head.offset >= 0 && len(body) >= refs+head.count*sidxRef
 
 	return head, ok
-}
-
-// ticksAt turns a time in a timescale's ticks into a duration.
-//
-// Parameters:
-//   - ticks: the time.
-//   - scale: the ticks in a second.
-//
-// Returns:
-//   - [time.Duration]: the time.
-func ticksAt(ticks, scale int) time.Duration {
-	whole, part := ticks/scale, ticks%scale
-
-	return time.Duration(whole)*time.Second + time.Duration(part)*time.Second/time.Duration(scale)
 }

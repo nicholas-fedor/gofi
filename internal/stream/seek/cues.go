@@ -6,6 +6,8 @@ package seek
 import (
 	"bytes"
 	"context"
+	"math"
+	"math/bits"
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/media"
@@ -26,8 +28,9 @@ type cueIndex struct {
 	// points are the points a decoder can start at, in time order. A WebM file whose Cues lie
 	// past its start has none until they are read from where the Cues start.
 	points []cuePoint
-	// mp4Header is where an MP4 file's header ends.
-	mp4Header int
+	// header is where the file's header ends: the end of an MP4 file's moov box, or the start of
+	// a WebM file's first Cluster.
+	header int
 }
 
 // readIndex reads the index of a WebM or fragmented MP4 file from its first bytes.
@@ -40,15 +43,15 @@ type cueIndex struct {
 //   - bool: whether head holds a header the index can be read from.
 func readIndex(head []byte) (cueIndex, bool) {
 	if index, ok := parseMP4(head); ok {
-		return cueIndex{webm: nil, points: index.frags, mp4Header: index.header}, true
+		return cueIndex{webm: nil, points: index.frags, header: index.header}, true
 	}
 
 	index, ok := parseWebM(head)
 	if !ok {
-		return cueIndex{webm: nil, points: nil, mp4Header: 0}, false
+		return cueIndex{webm: nil, points: nil, header: 0}, false
 	}
 
-	return cueIndex{webm: &index, points: index.cues, mp4Header: 0}, true
+	return cueIndex{webm: &index, points: index.cues, header: index.cluster}, true
 }
 
 // addCues reads the points from the file's bytes from where its Cues start.
@@ -94,15 +97,17 @@ func (x *cueIndex) cuesStart() int64 {
 //   - []byte: a copy of the header.
 func (x *cueIndex) headerOf(head []byte) []byte {
 	if x.webm == nil {
-		return bytes.Clone(head[:x.mp4Header])
+		return bytes.Clone(head[:x.header])
 	}
 
 	return x.webm.header(head)
 }
 
 // startAt returns the point a range for offset starts at: the last point at or before offset
-// that lies inside the file. A point the file holds no byte at, such as one of an index that
-// names more of the file than its server sends, would start a range the server refuses.
+// that lies between the end of the file's header and the end of the file. A point the file holds
+// no byte at, such as one of an index that names more of the file than its server sends, would
+// start a range the server refuses. A point inside the header names no Cluster or fragment, and a
+// range from it would repeat the header that goes in front.
 //
 // Parameters:
 //   - offset: where to start in the track.
@@ -118,7 +123,7 @@ func (x *cueIndex) startAt(offset time.Duration, size int64) cuePoint {
 			break
 		}
 
-		if point.Pos >= 0 && (size < 0 || point.Pos < size) {
+		if point.Pos >= int64(x.header) && (size < 0 || point.Pos < size) {
 			start = point
 		}
 	}
@@ -166,7 +171,8 @@ func (f *file) indexed(ctx context.Context, offset time.Duration) (*Plan, bool) 
 	cut := &Plan{align: nil, prefix: nil, Codec: codec, First: start.Pos, Last: -1, Start: start.At, Length: 0}
 
 	if cut.First == 0 {
-		// The first point starts the file, so the file opens whole, from its start.
+		// No point past the header lies at or before offset, so the file opens whole, from its
+		// start.
 		cut.Start = 0
 
 		return cut, true
@@ -175,4 +181,35 @@ func (f *file) indexed(ctx context.Context, offset time.Duration) (*Plan, bool) 
 	cut.prefix = index.headerOf(f.head)
 
 	return cut, true
+}
+
+// ticksAt turns a count of ticks into a time, where each tick lasts num/den nanoseconds. The
+// product is worked out in 128 bits, so only a time past what a [time.Duration] holds, about 292
+// years, fails to fit.
+//
+// Parameters:
+//   - ticks: the count of ticks.
+//   - num: the nanoseconds in den ticks.
+//   - den: the ticks that last num nanoseconds.
+//
+// Returns:
+//   - [time.Duration]: the time, rounded down to a nanosecond.
+//   - bool: whether the time fits a Duration, with ticks not negative and num and den above 0.
+func ticksAt(ticks, num, den int) (time.Duration, bool) {
+	if ticks < 0 || num <= 0 || den <= 0 {
+		return 0, false
+	}
+
+	hi, lo := bits.Mul64(uint64(ticks), uint64(num))
+	if hi >= uint64(den) {
+		// The quotient would not fit 64 bits.
+		return 0, false
+	}
+
+	quo, _ := bits.Div64(hi, lo, uint64(den))
+	if quo > math.MaxInt64 {
+		return 0, false
+	}
+
+	return time.Duration(quo), true
 }

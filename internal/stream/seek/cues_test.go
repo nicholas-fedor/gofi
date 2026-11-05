@@ -171,19 +171,21 @@ func TestFindInsideFile(t *testing.T) {
 }
 
 // TestStartAt covers which point a range starts at: the last one at or before the offset that
-// the file holds a byte at, whether or not the file's size is known.
+// the file holds a byte at, whether or not the file's size is known. A point inside the file's
+// header names no Cluster or fragment, so a range never starts there.
 func TestStartAt(t *testing.T) {
 	t.Parallel()
 
-	index := cueIndex{webm: nil, mp4Header: 0, points: []cuePoint{
+	points := []cuePoint{
 		{At: 0, Pos: 100},
 		{At: time.Second, Pos: -1},
 		{At: 2 * time.Second, Pos: 300},
 		{At: 3 * time.Second, Pos: 500},
-	}}
+	}
 
 	tests := []struct {
 		name   string
+		header int
 		offset time.Duration
 		size   int64
 		want   cuePoint
@@ -193,12 +195,15 @@ func TestStartAt(t *testing.T) {
 		{name: "unknown size", offset: 3 * time.Second, size: -1, want: cuePoint{At: 3 * time.Second, Pos: 500}},
 		{name: "negative position", offset: time.Second, size: 1000, want: cuePoint{At: 0, Pos: 100}},
 		{name: "none inside", offset: 3 * time.Second, size: 100, want: cuePoint{At: 0, Pos: 0}},
+		{name: "at the header's end", header: 300, offset: 2 * time.Second, size: 1000, want: points[2]},
+		{name: "inside the header", header: 400, offset: 2 * time.Second, size: 1000, want: cuePoint{At: 0, Pos: 0}},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
+			index := cueIndex{webm: nil, points: points, header: tt.header}
 			assert.Equal(t, tt.want, index.startAt(tt.offset, tt.size))
 		})
 	}

@@ -3,10 +3,7 @@
 
 package seek
 
-import (
-	"bytes"
-	"time"
-)
+import "bytes"
 
 // webmIndex is what the start of a WebM file says about where to start it partway through. It
 // holds the header up to the first Cluster. It holds the cue points from the file's Cues, which
@@ -20,7 +17,8 @@ type webmIndex struct {
 	cluster int
 	// cuesAt is where the SeekHead says the Cues start, counted from segment, or -1.
 	cuesAt int
-	// scale is the length of one timestamp tick in nanoseconds.
+	// scale is the length of one timestamp tick in nanoseconds. It is 0 for a file that names 0,
+	// which RFC 9559 forbids, and -1 for one too large for an int. A scale below 1 drops the cues.
 	scale int
 	// sizeAt is where the Segment's size field lies.
 	sizeAt int
@@ -118,7 +116,8 @@ func (w *webmIndex) read(data []byte, id int) {
 		w.cuesAt = seekPosition(data, idCues)
 	case idInfo:
 		for _, child := range children(data) {
-			if child.id == idTimecodeScale {
+			// An empty TimestampScale reads as its default, as RFC 8794 has an empty element read.
+			if child.id == idTimecodeScale && child.size > 0 {
 				w.scale = readUint(data[child.data : child.data+child.size])
 			}
 		}
@@ -173,7 +172,8 @@ func findSegment(head []byte) (ebml, bool) {
 	return segment, ok && segment.id == idSegment
 }
 
-// readCues reads the cue points of a Cues element.
+// readCues reads the cue points of a Cues element. A cue point whose time does not fit a
+// [time.Duration] is dropped, and so is every cue point of a scale below 1.
 //
 // Parameters:
 //   - data: the Cues element's data.
@@ -191,14 +191,14 @@ func readCues(data []byte, segment, scale int) []cuePoint {
 		}
 
 		fields := data[point.data : point.data+point.size]
-		at, pos := 0, -1
+		ticks, pos := 0, -1
 
 		for _, field := range children(fields) {
 			value := fields[field.data : field.data+field.size]
 
 			switch field.id {
 			case idCueTime:
-				at = readUint(value)
+				ticks = readUint(value)
 			case idCueTrackPositions:
 				pos = positionIn(value)
 			default:
@@ -206,8 +206,9 @@ func readCues(data []byte, segment, scale int) []cuePoint {
 			}
 		}
 
-		if pos >= 0 && at >= 0 {
-			cues = append(cues, cuePoint{At: time.Duration(at) * time.Duration(scale), Pos: int64(segment + pos)})
+		at, ok := ticksAt(ticks, scale, 1)
+		if ok && pos >= 0 {
+			cues = append(cues, cuePoint{At: at, Pos: int64(segment + pos)})
 		}
 	}
 

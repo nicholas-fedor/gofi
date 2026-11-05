@@ -5,6 +5,7 @@ package seek
 
 import (
 	"bytes"
+	"slices"
 	"testing"
 	"time"
 
@@ -46,6 +47,37 @@ func TestParseWebMCuesFirst(t *testing.T) {
 	assert.NotEqual(t, data[index.sizeAt:index.sizeAt+8], header[index.sizeAt:index.sizeAt+8], "the copy changed")
 }
 
+// TestParseWebMScale covers the TimestampScale of RFC 9559, section 5.1.2.9, which counts the
+// nanoseconds in one tick and may not be 0. A cue point lies 5 ticks in. An empty scale reads as
+// its default of a millisecond, as RFC 8794, section 6.1, has an empty element read. A scale of 0,
+// one too large for an int, and one whose cue time overflows a [time.Duration] leave no cue points,
+// so the file opens from its start as one without Cues does.
+func TestParseWebMScale(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name  string
+		scale []byte
+		want  []cuePoint
+	}{
+		{name: "a microsecond", scale: []byte{0x03, 0xE8}, want: []cuePoint{{At: 5 * time.Microsecond, Pos: 60}}},
+		{name: "empty", scale: nil, want: []cuePoint{{At: 5 * time.Millisecond, Pos: 60}}},
+		{name: "zero", scale: []byte{0}, want: nil},
+		{name: "past an int", scale: []byte{0x80, 0, 0, 0, 0, 0, 0, 0}, want: nil},
+		{name: "overflowing the cue time", scale: []byte{0x40, 0, 0, 0, 0, 0, 0, 0}, want: nil},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			index, ok := parseWebM(webmWithScale(tt.scale))
+			require.True(t, ok)
+			assert.Equal(t, tt.want, index.cues)
+		})
+	}
+}
+
 // TestParseWebMRefuses covers bytes that are no WebM file, and a head that ends before the
 // first Cluster.
 func TestParseWebMRefuses(t *testing.T) {
@@ -64,4 +96,39 @@ func TestParseWebMRefuses(t *testing.T) {
 
 	_, ok = parseWebM(data[:index.cluster])
 	assert.False(t, ok, "no Cluster in the head")
+}
+
+// webmWithScale builds the start of a WebM file whose Info holds a TimestampScale and whose Cues
+// hold one cue point, 5 ticks in, at a Cluster 50 bytes into the Segment's data.
+//
+// Parameters:
+//   - scale: the TimestampScale's data.
+//
+// Returns:
+//   - []byte: the file's start, up to its first Cluster.
+func webmWithScale(scale []byte) []byte {
+	info := element(idInfo, element(idTimecodeScale, scale))
+	position := element(idCueTrackPositions, element(idCueClusterPosition, []byte{50}))
+	cues := element(idCues, element(idCuePoint, append(element(idCueTime, []byte{5}), position...)))
+	segment := element(idSegment, slices.Concat(info, cues, element(idCluster, nil)))
+
+	return append(element(idEBML, nil), segment...)
+}
+
+// element builds an EBML element of fewer than 127 bytes of data.
+//
+// Parameters:
+//   - id: the element ID, with its length marker.
+//   - data: its data.
+//
+// Returns:
+//   - []byte: the element.
+func element(id int, data []byte) []byte {
+	out := make([]byte, 0, idLength(id)+1+len(data))
+
+	for shift := (idLength(id) - 1) * byteBits; shift >= 0; shift -= byteBits {
+		out = append(out, byte(id>>shift))
+	}
+
+	return append(append(out, topBit|byte(len(data))), data...)
 }
