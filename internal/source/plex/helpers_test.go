@@ -18,6 +18,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/build"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/source/plex/plextest"
@@ -85,7 +86,7 @@ func (f *fakePlex) approve() {
 //   - w: the response.
 //   - r: the request.
 func (f *fakePlex) serve(w http.ResponseWriter, r *http.Request) {
-	if r.Header.Get("X-Plex-Client-Identifier") != testClient || r.Header.Get("X-Plex-Product") != product {
+	if r.Header.Get("X-Plex-Client-Identifier") != testClient || r.Header.Get("X-Plex-Product") != build.Name {
 		http.Error(w, "missing identity", http.StatusBadRequest)
 
 		return

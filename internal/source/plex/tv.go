@@ -13,6 +13,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/nicholas-fedor/gofi/internal/build"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 )
@@ -121,7 +122,7 @@ func (t *TV) AuthURL(pin PIN) string {
 	query := url.Values{
 		"clientID":                 {t.id.clientID},
 		"code":                     {pin.Code},
-		"context[device][product]": {product},
+		"context[device][product]": {build.Name},
 	}
 
 	return authPage + query.Encode()

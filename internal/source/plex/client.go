@@ -28,8 +28,6 @@ type identity struct {
 
 // Protocol constants.
 const (
-	// product names gofi to Plex, as it appears in the user's authorized devices.
-	product = "gofi"
 	// maxResponse bounds an API response body, which is JSON and never audio.
 	maxResponse = 64 << 20
 	// maxValues bounds the objects and arrays an API response may open, since a body of empty
@@ -75,10 +73,10 @@ var (
 func (id identity) headers(req *http.Request, token secrets.Secret) {
 	req.Header.Set("Accept", "application/json")
 	req.Header.Set("X-Plex-Client-Identifier", id.clientID)
-	req.Header.Set("X-Plex-Product", product)
+	req.Header.Set("X-Plex-Product", build.Name)
 	req.Header.Set("X-Plex-Version", build.Version())
 	req.Header.Set("X-Plex-Platform", runtime.GOOS)
-	req.Header.Set("X-Plex-Device-Name", product)
+	req.Header.Set("X-Plex-Device-Name", build.Name)
 
 	if !token.Empty() {
 		req.Header.Set("X-Plex-Token", token.Reveal())

@@ -14,6 +14,7 @@ import (
 	"net/url"
 	"strings"
 
+	"github.com/nicholas-fedor/gofi/internal/build"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source"
@@ -102,8 +103,6 @@ type searchResult struct {
 const (
 	// apiVersion is the Subsonic API version gofi speaks.
 	apiVersion = "1.16.1"
-	// clientName identifies gofi to the server.
-	clientName = "gofi"
 	// statusOK marks a successful response.
 	statusOK = "ok"
 	// maxResponse bounds an API response body, which is JSON and never audio.
@@ -317,7 +316,7 @@ func (c *Client) sendWith(
 	maps.Copy(query, params)
 
 	query.Set("v", apiVersion)
-	query.Set("c", clientName)
+	query.Set("c", build.Name)
 	query.Set("f", "json")
 
 	err := c.auth.apply(query)

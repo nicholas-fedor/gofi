@@ -12,6 +12,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/build"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 )
@@ -58,7 +59,7 @@ func fakeServer(t *testing.T, handle func(w http.ResponseWriter, r *http.Request
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		query := r.URL.Query()
 
-		if query.Get("v") != apiVersion || query.Get("c") != clientName || query.Get("f") != "json" {
+		if query.Get("v") != apiVersion || query.Get("c") != build.Name || query.Get("f") != "json" {
 			http.Error(w, "missing protocol parameters", http.StatusBadRequest)
 
 			return

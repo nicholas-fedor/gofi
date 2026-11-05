@@ -36,8 +36,6 @@ type Client struct {
 
 // Protocol constants.
 const (
-	// clientName identifies gofi to the server.
-	clientName = "gofi"
 	// maxResponse bounds an API response body, which is JSON and never audio.
 	maxResponse = 64 << 20
 	// maxValues bounds the objects and arrays an API response may open, since a body of empty
@@ -92,7 +90,7 @@ func New(rawURL, deviceID string, token secrets.Secret, client *http.Client) (*C
 //   - string: the header value, with the token when there is one.
 func (c *Client) authorization() string {
 	header := fmt.Sprintf(`MediaBrowser Client=%q, Device=%q, DeviceId=%q, Version=%q`,
-		clientName, clientName, c.deviceID, build.Version())
+		build.Name, build.Name, c.deviceID, build.Version())
 
 	if !c.token.Empty() {
 		header += fmt.Sprintf(`, Token=%q`, c.token.Reveal())
