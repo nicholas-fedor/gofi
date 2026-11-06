@@ -116,14 +116,15 @@ func (lastfmService) Takes(track *Track) bool {
 //   - play: the play.
 //
 // Returns:
-//   - error: the call failure.
+//   - error: the call failure, matching [ErrSignIn] for an API account or session Last.fm
+//     refuses.
 func (s lastfmSender) Playing(ctx context.Context, play *Play) error {
 	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
 	defer cancel()
 
 	err := s.client.NowPlaying(ctx, s.session, scrobbleOf(play))
 	if err != nil {
-		return fmt.Errorf("now playing: %w", err)
+		return fmt.Errorf("now playing: %w", lastfmFailure(err))
 	}
 
 	return nil
@@ -138,7 +139,8 @@ func (s lastfmSender) Playing(ctx context.Context, play *Play) error {
 //
 // Returns:
 //   - []Outcome: each play's outcome.
-//   - error: the call failure. For a batch Last.fm refuses, it matches [ErrRejected].
+//   - error: the call failure. For a batch Last.fm refuses, it matches [ErrRejected], and for
+//     an API account or session it refuses, [ErrSignIn].
 func (s lastfmSender) Submit(ctx context.Context, plays []Play) ([]Outcome, error) {
 	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
 	defer cancel()
@@ -154,7 +156,7 @@ func (s lastfmSender) Submit(ctx context.Context, plays []Play) ([]Outcome, erro
 	}
 
 	if err != nil {
-		return nil, err //nolint:wrapcheck // The client names the call.
+		return nil, lastfmFailure(err)
 	}
 
 	outcomes := make([]Outcome, 0, len(codes))
@@ -185,4 +187,20 @@ func scrobbleOf(play *Play) *lastfm.Scrobble {
 		At: play.At, Artist: play.Track.Artist, Title: play.Track.Title, Album: play.Track.Album,
 		Length: play.Track.Length,
 	}
+}
+
+// lastfmFailure returns a Last.fm failure, marked as [ErrSignIn] when Last.fm refused the API
+// account or the session.
+//
+// Parameters:
+//   - err: the failure.
+//
+// Returns:
+//   - error: the failure.
+func lastfmFailure(err error) error {
+	if errors.Is(err, lastfm.ErrSignIn) {
+		return fmt.Errorf("%w: %w", ErrSignIn, err)
+	}
+
+	return err
 }

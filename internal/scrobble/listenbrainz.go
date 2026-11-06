@@ -109,14 +109,14 @@ func (listenBrainzService) Takes(track *Track) bool {
 //   - play: the play.
 //
 // Returns:
-//   - error: the call failure.
+//   - error: the call failure, matching [ErrSignIn] for a token ListenBrainz refuses.
 func (s listenBrainzSender) Playing(ctx context.Context, play *Play) error {
 	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
 	defer cancel()
 
 	err := s.client.PlayingNow(ctx, s.token, listenOf(play))
 	if err != nil {
-		return fmt.Errorf("now playing: %w", err)
+		return fmt.Errorf("now playing: %w", listenBrainzFailure(err))
 	}
 
 	return nil
@@ -130,7 +130,8 @@ func (s listenBrainzSender) Playing(ctx context.Context, play *Play) error {
 //
 // Returns:
 //   - []Outcome: every play sent.
-//   - error: the call failure. For listens ListenBrainz refuses, it matches [ErrRejected].
+//   - error: the call failure. For listens ListenBrainz refuses, it matches [ErrRejected], and
+//     for a token it refuses, [ErrSignIn].
 func (s listenBrainzSender) Submit(ctx context.Context, plays []Play) ([]Outcome, error) {
 	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
 	defer cancel()
@@ -146,7 +147,7 @@ func (s listenBrainzSender) Submit(ctx context.Context, plays []Play) ([]Outcome
 	}
 
 	if err != nil {
-		return nil, err //nolint:wrapcheck // The client names the call.
+		return nil, listenBrainzFailure(err)
 	}
 
 	return slices.Repeat([]Outcome{OutcomeSent}, len(plays)), nil
@@ -164,4 +165,20 @@ func listenOf(play *Play) *listenbrainz.Listen {
 		At: play.At, Artist: play.Track.Artist, Title: play.Track.Title, Album: play.Track.Album,
 		Length: play.Track.Length,
 	}
+}
+
+// listenBrainzFailure returns a ListenBrainz failure, marked as [ErrSignIn] when ListenBrainz
+// refused the token.
+//
+// Parameters:
+//   - err: the failure.
+//
+// Returns:
+//   - error: the failure.
+func listenBrainzFailure(err error) error {
+	if errors.Is(err, listenbrainz.ErrBadToken) {
+		return fmt.Errorf("%w: %w", ErrSignIn, err)
+	}
+
+	return err
 }

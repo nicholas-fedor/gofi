@@ -159,8 +159,11 @@ func SettingsPanel() layout.Rect {
 //   - []scrobble.Status: the links.
 func BoardLinks() []scrobble.Status {
 	return []scrobble.Status{
-		{Setting: settings.ListenBrainz, Service: scrobble.ListenBrainz, User: BoardUser, Queued: 0, Linked: true},
-		{Setting: settings.Lastfm, Service: scrobble.Lastfm, User: "", Queued: 0, Linked: false},
+		{
+			Setting: settings.ListenBrainz, Service: scrobble.ListenBrainz, User: BoardUser, Queued: 0, Linked: true,
+			Refused: false,
+		},
+		{Setting: settings.Lastfm, Service: scrobble.Lastfm, User: "", Queued: 0, Linked: false, Refused: false},
 	}
 }
 

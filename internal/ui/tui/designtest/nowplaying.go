@@ -69,8 +69,11 @@ func NowPlayingState() playback.State {
 //   - *scrobble.Report: the report.
 func ScrobbleReport(st *playback.State, listenBrainz, lastfm scrobble.PlayState) *scrobble.Report {
 	return &scrobble.Report{Stream: st.StreamTitle, Entry: st.Current, Services: []scrobble.ServiceReport{
-		{Service: scrobble.ListenBrainz, Queued: 0, Play: listenBrainz, Linked: true, On: true, Failing: false},
-		{Service: scrobble.Lastfm, Queued: 0, Play: lastfm, Linked: true, On: true, Failing: false},
+		{
+			Service: scrobble.ListenBrainz, Queued: 0, Play: listenBrainz, Linked: true, On: true, Failing: false,
+			Refused: false,
+		},
+		{Service: scrobble.Lastfm, Queued: 0, Play: lastfm, Linked: true, On: true, Failing: false, Refused: false},
 	}}
 }
 

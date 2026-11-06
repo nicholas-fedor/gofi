@@ -54,11 +54,14 @@ func showStatus(ctx context.Context, out io.Writer, sess *session.Session, servi
 //   - status: the service's status.
 //
 // Returns:
-//   - string: linked as the account, not linked, or each server's own sign-in for the servers.
+//   - string: linked as the account, a request to sign in again as the account when the service
+//     refused the sign-in, not linked, or each server's own sign-in for the servers.
 func account(status *scrobble.Status) string {
 	switch {
 	case status.Service == scrobble.Servers:
 		return "each server's own sign-in"
+	case status.Refused:
+		return "sign in again as " + status.User
 	case status.Linked:
 		return "linked as " + status.User
 	default:

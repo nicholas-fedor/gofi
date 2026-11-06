@@ -81,7 +81,7 @@ func (d *dispatcher) send(ctx context.Context, service string, now time.Time) {
 
 // settle removes the plays a submission sent or the service refused for good. It puts the others
 // off and records what became of the current play. Refused plays are logged once for the batch.
-// dispatcher.failed logs a failure.
+// dispatcher.failed logs a failure, and dispatcher.refused a refused sign-in.
 //
 // Parameters:
 //   - ctx: bounds the writes.
@@ -99,6 +99,8 @@ func (d *dispatcher) settle(ctx context.Context, service string, plays []row, ou
 	switch {
 	case err == nil:
 		delete(d.failing, service)
+	case errors.Is(err, ErrSignIn):
+		d.refused(ctx, service, err)
 	case !errors.Is(err, ErrRejected):
 		d.failed(service, err)
 	default:

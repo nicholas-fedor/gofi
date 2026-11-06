@@ -38,6 +38,9 @@ type ServiceReport struct {
 	On bool
 	// Failing reports whether the service's calls have failed since it last took a submission.
 	Failing bool
+	// Refused reports whether the service refused the sign-in, so it waits for the user to sign
+	// in again.
+	Refused bool
 }
 
 // Feed hands the scrobbler's reports to one reader. It holds the latest report only: a new
@@ -204,6 +207,7 @@ func (d *dispatcher) publish(ctx context.Context) {
 		report.Services = append(report.Services, ServiceReport{
 			Service: service, Queued: statuses[i].Queued, Play: d.current.states[service],
 			Linked: statuses[i].Linked, On: d.enabled(ctx, service), Failing: d.failing[service],
+			Refused: statuses[i].Refused,
 		})
 	}
 

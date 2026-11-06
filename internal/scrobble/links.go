@@ -28,6 +28,9 @@ type Status struct {
 	Queued int
 	// Linked reports whether the service is linked. The servers need no link.
 	Linked bool
+	// Refused reports whether the service refused the link's sign-in, so it waits for the user to
+	// sign in again.
+	Refused bool
 }
 
 // queued counts the plays waiting in one queue.
@@ -51,7 +54,9 @@ type queued struct {
 //   - Status: the service's status, unlinked and with nothing queued when neither knows it. Its
 //     setting comes from the links, and is the zero key before they are read.
 func StatusOf(service string, links []Status, reports []ServiceReport) Status {
-	status := Status{Setting: settings.Key[bool]{}, Service: service, User: "", Queued: 0, Linked: false}
+	status := Status{
+		Setting: settings.Key[bool]{}, Service: service, User: "", Queued: 0, Linked: false, Refused: false,
+	}
 
 	at := slices.IndexFunc(reports, func(each ServiceReport) bool { return each.Service == service })
 	if at >= 0 {
@@ -60,6 +65,7 @@ func StatusOf(service string, links []Status, reports []ServiceReport) Status {
 
 	if at := slices.IndexFunc(links, func(each Status) bool { return each.Service == service }); at >= 0 {
 		status.Setting, status.Linked, status.User = links[at].Setting, links[at].Linked, links[at].User
+		status.Refused = links[at].Refused
 
 		if len(reports) == 0 {
 			status.Queued = links[at].Queued
@@ -143,10 +149,13 @@ func Statuses(ctx context.Context, db *store.Store, services Services) ([]Status
 	statuses := make([]Status, 0, len(services)+1)
 
 	for _, service := range services {
-		status := Status{Setting: service.Setting(), Service: service.Name(), User: "", Queued: 0, Linked: false}
+		status := Status{
+			Setting: service.Setting(), Service: service.Name(), User: "", Queued: 0, Linked: false, Refused: false,
+		}
 
-		err := db.Read().QueryRowContext(ctx, `SELECT username FROM scrobble_links WHERE service = ?`,
-			status.Service).Scan(&status.User)
+		err := db.Read().QueryRowContext(ctx,
+			`SELECT username, refused IS NOT NULL FROM scrobble_links WHERE service = ?`, status.Service).
+			Scan(&status.User, &status.Refused)
 
 		switch {
 		case errors.Is(err, sql.ErrNoRows):
@@ -160,7 +169,7 @@ func Statuses(ctx context.Context, db *store.Store, services Services) ([]Status
 	}
 
 	statuses = append(statuses, Status{
-		Setting: settings.ScrobbleServers, Service: Servers, User: "", Queued: 0, Linked: false,
+		Setting: settings.ScrobbleServers, Service: Servers, User: "", Queued: 0, Linked: false, Refused: false,
 	})
 
 	queued, err := store.Rows(ctx, db.Read(), scanQueued,
@@ -223,10 +232,10 @@ func Unlink(ctx context.Context, db *store.Store, creds secrets.Store, unlinked 
 	return nil
 }
 
-// link stores a service's credentials and records the link, replacing any earlier one. The
-// plays waiting for an earlier link stay, since they are the same user's. When the link cannot
-// be recorded, the secrets store gets back what it held, so an earlier link keeps its
-// credentials and a new one leaves none.
+// link stores a service's credentials and records the link, replacing any earlier one and its
+// refused sign-in. The plays waiting for an earlier link stay, since they are the same user's,
+// and are due at once. When the link cannot be recorded, the secrets store gets back what it
+// held, so an earlier link keeps its credentials and a new one leaves none.
 //
 // Parameters:
 //   - ctx: bounds the writes.
@@ -243,12 +252,21 @@ func link(
 ) error {
 	err := secrets.Replace(ctx, creds, fields, func(ctx context.Context) error {
 		return db.Write(ctx, func(tx *sql.Tx) error {
+			nowSec := time.Now().Unix()
+
 			_, execErr := tx.ExecContext(ctx, `
 				INSERT INTO scrobble_links (service, username, linked) VALUES (?, ?, ?)
-				ON CONFLICT (service) DO UPDATE SET username = excluded.username, linked = excluded.linked`,
-				service, user, time.Now().Unix())
+				ON CONFLICT (service) DO UPDATE
+				SET username = excluded.username, linked = excluded.linked, refused = NULL`,
+				service, user, nowSec)
 			if execErr != nil {
 				return fmt.Errorf("record the link: %w", execErr)
+			}
+
+			_, execErr = tx.ExecContext(ctx, `UPDATE scrobble_queue SET next_try = ? WHERE service = ?`, nowSec,
+				service)
+			if execErr != nil {
+				return fmt.Errorf("send the waiting plays: %w", execErr)
 			}
 
 			return nil

@@ -81,8 +81,8 @@ func (d *dispatcher) enqueue(ctx context.Context, ev *event) {
 		}
 
 		if !isServer(service) {
-			linked, err := d.resolve.linked(ctx, service)
-			if err != nil || !linked {
+			state, err := d.resolve.link(ctx, service)
+			if err != nil || state == linkNone {
 				continue
 			}
 		}
@@ -100,13 +100,13 @@ func (d *dispatcher) enqueue(ctx context.Context, ev *event) {
 
 // failed logs a service's failure. The first failure since the service last worked is logged at
 // Info, and the ones after at Debug, so a service that stays down is logged once. A service that
-// is not linked fails quietly.
+// is not linked, or that waits for a new sign-in, fails quietly.
 //
 // Parameters:
 //   - service: the service.
 //   - err: the failure.
 func (d *dispatcher) failed(service string, err error) {
-	if errors.Is(err, errNotLinked) {
+	if errors.Is(err, errNotLinked) || errors.Is(err, errPaused) {
 		return
 	}
 
@@ -195,10 +195,34 @@ func (d *dispatcher) playing(ctx context.Context, ev *event) {
 		}
 
 		err = send.Playing(ctx, &play)
-		if err != nil {
+
+		switch {
+		case errors.Is(err, ErrSignIn):
+			d.refused(ctx, service, err)
+		case err != nil:
 			d.deps.Log.Debug().Err(err).Str(logService, service).Msg("could not report what plays now")
+		default:
 		}
 	}
+}
+
+// refused records that a service refused the sign-in, and logs it once, since gofi calls the
+// service no more until a new login. The service's plays stay queued.
+//
+// Parameters:
+//   - ctx: bounds the write.
+//   - service: the service.
+//   - err: the refusal.
+func (d *dispatcher) refused(ctx context.Context, service string, err error) {
+	delete(d.failing, service)
+
+	writeErr := d.resolve.refuse(ctx, service)
+	if writeErr != nil {
+		d.deps.Log.Warn().Err(writeErr).Str(logService, service).Msg("could not record a refused sign-in")
+	}
+
+	d.deps.Log.Info().Err(err).Str(logService, service).
+		Msg("the service refused the sign-in, plays wait for a new sign-in")
 }
 
 // run publishes how the services stand and sends the plays waiting from before. Then it handles

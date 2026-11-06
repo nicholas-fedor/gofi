@@ -41,11 +41,12 @@ type Services []Service
 
 // Sender reports plays to one service.
 type Sender interface {
-	// Playing reports a play that started as playing now.
+	// Playing reports a play that started as playing now. A failure matching [ErrSignIn] pauses
+	// the service until a new login.
 	Playing(ctx context.Context, play *Play) error
 	// Submit sends queued plays that count. On a failure, the outcomes cover the plays before
 	// the one that failed, and the error stands for the rest. A failure matching [ErrRejected]
-	// drops them for good.
+	// drops them for good. One matching [ErrSignIn] keeps them for a new login.
 	Submit(ctx context.Context, plays []Play) ([]Outcome, error)
 }
 
@@ -75,6 +76,9 @@ var (
 	ErrRejected = errors.New("the service refused the plays")
 	// ErrUnknownService is returned for a service gofi cannot link.
 	ErrUnknownService = errors.New("unknown scrobbling service")
+	// ErrSignIn is matched by a sender's failures that a new login fixes, such as a revoked
+	// token. gofi then sends the service nothing until the user links it again.
+	ErrSignIn = errors.New("the service refused the sign-in")
 )
 
 // Builtin returns the scrobbling services gofi links: ListenBrainz, then Last.fm.

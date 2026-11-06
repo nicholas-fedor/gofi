@@ -345,6 +345,47 @@ func TestSecretsSwitched(t *testing.T) {
 	assert.Len(t, lb.Submissions(), 1)
 }
 
+// TestSignInRefused covers a service that refuses the sign-in, as ListenBrainz does for a revoked
+// token. The status says to sign in again, the plays stay queued, and gofi calls the service no
+// more, however long they wait. A new login sends them at the next flush.
+func TestSignInRefused(t *testing.T) {
+	t.Parallel()
+
+	lb, fm := fakes(t)
+	r := newRig(t, lb, fm)
+	r.set(t, settings.LastfmKey, "false")
+	require.NoError(t, r.creds.Set(t.Context(), map[string]secrets.Secret{
+		itemListenBrainzToken: secrets.New("revoked-token"),
+	}))
+
+	d := newDispatcher(r.deps)
+
+	d.handle(t.Context(), []event{counted(angel, time.Now())})
+	require.Equal(t, 1, r.queued(t, ListenBrainz), "the play waits")
+	assert.Equal(t, 1, strings.Count(r.log.String(), "plays wait for a new sign-in"))
+
+	statuses, err := Statuses(t.Context(), r.deps.Store, r.deps.Services)
+	require.NoError(t, err)
+	assert.True(t, statuses[0].Refused, "the status says to sign in again")
+
+	d.handle(t.Context(), []event{playEvent(eventStarted, 2, time.Now()), counted(angel, time.Now().Add(time.Minute))})
+	d.send(t.Context(), ListenBrainz, time.Now().Add(time.Hour))
+	assert.Equal(t, 2, r.queued(t, ListenBrainz))
+	assert.Empty(t, lb.Submissions(), "nothing went to ListenBrainz")
+	assert.Equal(t, 1, strings.Count(r.log.String(), "plays wait for a new sign-in"), "logged once")
+
+	require.NoError(t, LinkListenBrainz(t.Context(), r.deps.Store, r.creds, secrets.New(lbToken), lbUser))
+
+	statuses, err = Statuses(t.Context(), r.deps.Store, r.deps.Services)
+	require.NoError(t, err)
+	assert.False(t, statuses[0].Refused, "a new login clears it")
+
+	d.flush(t.Context())
+	assert.Zero(t, r.queued(t, ListenBrainz), "the waiting plays went out")
+	require.Len(t, lb.Submissions(), 1)
+	assert.Len(t, lb.Submissions()[0].Listens, 2)
+}
+
 // TestSettingUnreadable covers a setting that cannot be read, which counts as off.
 func TestSettingUnreadable(t *testing.T) {
 	t.Parallel()

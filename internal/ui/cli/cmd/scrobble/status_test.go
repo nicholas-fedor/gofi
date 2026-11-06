@@ -39,6 +39,27 @@ func TestStatusSettings(t *testing.T) {
 		"servers       each server's own sign-in  on   1 queued\n", out.String())
 }
 
+// TestStatusRefused covers a service that refused the sign-in, whose status asks to sign in again
+// as its account.
+func TestStatusRefused(t *testing.T) {
+	t.Parallel()
+
+	term := &terminal{hooks: nil, answers: nil, asked: nil}
+	sess := fixture(t, term).sess
+	ctx := t.Context()
+
+	require.NoError(t, sess.Store.Write(ctx, func(tx *sql.Tx) error {
+		_, execErr := tx.ExecContext(ctx,
+			`INSERT INTO scrobble_links (service, username, linked, refused) VALUES ('lastfm', 'nick', 1, 2)`)
+
+		return execErr
+	}))
+
+	var out bytes.Buffer
+	require.NoError(t, showStatus(ctx, &out, sess, scrobble.Builtin(scrobble.DefaultEndpoints())))
+	assert.Contains(t, out.String(), "lastfm        sign in again as nick")
+}
+
 // TestWriteFailures covers output that cannot be written, and a status whose database is
 // closed.
 func TestWriteFailures(t *testing.T) {

@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
@@ -22,6 +23,19 @@ type resolver struct {
 	deps *Deps
 }
 
+// linkState is how a scrobbling service's link stands.
+type linkState int
+
+// Link states.
+const (
+	// linkNone is a service that is not linked.
+	linkNone linkState = iota
+	// linkActive is a linked service that took its sign-in when last called.
+	linkActive
+	// linkRefused is a linked service that refused the sign-in, which waits for a new login.
+	linkRefused
+)
+
 var (
 	// errNotLinked is matched for a service that is not linked or whose credentials are
 	// missing. Such a service is skipped quietly.
@@ -30,6 +44,9 @@ var (
 	errGone = fmt.Errorf("%w: the music server was removed", ErrRejected)
 	// errNotConnected is returned for a server gofi has not connected, so its plays wait.
 	errNotConnected = errors.New("the music server is not connected")
+	// errPaused is returned for a service that refused the sign-in, so its plays wait quietly
+	// for a new login.
+	errPaused = errors.New("waits for a new sign-in")
 )
 
 // newResolver returns a resolver.
@@ -53,15 +70,19 @@ func newResolver(deps *Deps) *resolver {
 // Returns:
 //   - []secrets.Secret: the credentials, in the order of items.
 //   - error: a failure that skips the service quietly, for a service without a link or a
-//     credential, or the secrets failure.
+//     credential or one that refused the sign-in, or the secrets failure.
 func (r *resolver) credentials(ctx context.Context, service string, items ...string) ([]secrets.Secret, error) {
-	linked, err := r.linked(ctx, service)
+	state, err := r.link(ctx, service)
 	if err != nil {
 		return nil, err
 	}
 
-	if !linked {
+	switch state {
+	case linkNone:
 		return nil, errNotLinked
+	case linkRefused:
+		return nil, errPaused
+	default:
 	}
 
 	creds, err := r.deps.Secrets.Open(ctx)
@@ -87,29 +108,53 @@ func (r *resolver) credentials(ctx context.Context, service string, items ...str
 	return values, nil
 }
 
-// linked reports whether a service is linked.
+// link returns how a service's link stands.
 //
 // Parameters:
 //   - ctx: bounds the query.
 //   - service: the service.
 //
 // Returns:
-//   - bool: whether a link is recorded.
+//   - linkState: the link's state.
 //   - error: the query failure.
-func (r *resolver) linked(ctx context.Context, service string) (bool, error) {
-	var one int
+func (r *resolver) link(ctx context.Context, service string) (linkState, error) {
+	var refused bool
 
-	err := r.deps.Store.Read().QueryRowContext(ctx, `SELECT 1 FROM scrobble_links WHERE service = ?`, service).
-		Scan(&one)
+	err := r.deps.Store.Read().QueryRowContext(ctx,
+		`SELECT refused IS NOT NULL FROM scrobble_links WHERE service = ?`, service).Scan(&refused)
 
 	switch {
 	case errors.Is(err, sql.ErrNoRows):
-		return false, nil
+		return linkNone, nil
 	case err != nil:
-		return false, fmt.Errorf("read scrobble links: %w", err)
+		return linkNone, fmt.Errorf("read scrobble links: %w", err)
+	case refused:
+		return linkRefused, nil
 	default:
-		return true, nil
+		return linkActive, nil
 	}
+}
+
+// refuse records that a service refused the link's sign-in, so it waits for a new login.
+//
+// Parameters:
+//   - ctx: bounds the write.
+//   - service: the service.
+//
+// Returns:
+//   - error: the write failure.
+func (r *resolver) refuse(ctx context.Context, service string) error {
+	err := r.deps.Store.Write(ctx, func(tx *sql.Tx) error {
+		_, execErr := tx.ExecContext(ctx, `UPDATE scrobble_links SET refused = ? WHERE service = ?`,
+			time.Now().Unix(), service)
+
+		return execErr //nolint:wrapcheck // Wrapped below.
+	})
+	if err != nil {
+		return fmt.Errorf("record the refused sign-in: %w", err)
+	}
+
+	return nil
 }
 
 // sender returns the sender of a service: a linked service by its name, or a music server by

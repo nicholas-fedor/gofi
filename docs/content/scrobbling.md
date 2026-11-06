@@ -78,6 +78,8 @@ The settings apply at once, also in a running gofi.
 
 A play that cannot be sent, because you are offline or a service is down, waits in the database and is retried after a minute, then after twice as long each time, up to once an hour. gofi sends the queued plays in batches of 50 and drops plays older than 14 days. A play a service refuses outright, such as one it calls invalid, is dropped rather than retried. When gofi quits, it queues the plays that counted but were not sent yet.
 
+When a service refuses the sign-in, such as a ListenBrainz token you revoked, gofi stops calling it and keeps its plays queued. `gofi scrobble status` then reads `sign in again as <user>`. Link the service again, and gofi sends the waiting plays with the next track.
+
 While plays wait, the TUI shows a toast once per stretch of failures, such as **3 scrobbles queued** with **Sent when Last.fm is reachable**.
 
 ## The Scrobble row
