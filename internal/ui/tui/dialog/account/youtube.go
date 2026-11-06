@@ -47,7 +47,7 @@ func YouTube() Kind {
 		UserSignsIn: false, Renames: false, TitlesSignIn: true, StoreOnSignIn: true, Header: nil,
 		newForm: func(host *formHost) formHook { return newYouTubeForm(host) },
 		Methods: []Method{{
-			Name: youtubekind.MethodGoogle, Switch: "", Fields: nil, Paste: nil,
+			Name: youtubekind.MethodGoogle, Switch: "", BesideTest: false, Fields: nil, Paste: nil,
 			Code: &Code{
 				Label: "", Waiting: signindialog.WaitingCopy, LabelRow: signindialog.CodeRow - 1,
 				StatusRow: signindialog.CodeStatusRow, Link: youtubekind.DevicePage, Choose: "",

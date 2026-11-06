@@ -211,7 +211,7 @@ func TestOpenYouTubeEditKeptGoogle(t *testing.T) {
 	for key, kept := range map[string]bool{"youtube:5": true, "youtube:6": false} {
 		rig := newFlowRig(t, false)
 		adder := newFakeYouTube(t)
-		src := signin.Source{Key: key, Name: youtubekind.Name, URL: "", User: ""}
+		src := signin.Source{Key: key, Name: youtubekind.Name, URL: "", User: "", Method: ""}
 
 		useYouTube(&rig.model.opts, rig.accts, adder)
 		rig.admin.Listed = []accounts.Account{

@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
+	subsonickind "github.com/nicholas-fedor/gofi/internal/source/kinds/subsonic"
 	"github.com/nicholas-fedor/gofi/internal/source/kinds/youtube/browsers"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
@@ -41,5 +42,34 @@ func TestKeptGoogleDetails(t *testing.T) {
 		login, keeps := s.YouTubeLogin(key)
 		assert.Equal(t, firefox, login, key)
 		assert.Equal(t, kept, keeps, key)
+	}
+}
+
+// TestServerMethods covers the sign-in method the details record for each server: a Subsonic
+// server's from the credentials it keeps, an API key or a password's, and none for another kind.
+func TestServerMethods(t *testing.T) {
+	t.Parallel()
+
+	s, _, admin, _ := newTestState(t, boardList(&designtest.TestedServer{Err: nil, Tests: 0}))
+
+	admin.Listed = []accounts.Account{
+		{ID: 3, Kind: accounts.KindSubsonic, Name: "Key", URL: "https://music.home.lan", Fields: []string{"apikey"}},
+		{
+			ID: 4, Kind: accounts.KindSubsonic, Name: "Pass", URL: "https://music.home.lan", User: "nick",
+			Fields: []string{"salt", "token"},
+		},
+		{
+			ID: 5, Kind: accounts.KindJellyfin, Name: "Jelly", URL: "https://jellyfin.home.lan", User: "nick",
+			Fields: []string{"token"},
+		},
+	}
+
+	_, ok := s.Update(s.Open()())
+	require.True(t, ok)
+
+	for key, want := range map[string]string{
+		"subsonic:3": subsonickind.MethodAPIKey, "subsonic:4": subsonickind.MethodPassword, "jellyfin:5": "",
+	} {
+		assert.Equal(t, want, s.Server(key).Method, key)
 	}
 }

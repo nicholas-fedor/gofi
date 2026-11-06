@@ -116,18 +116,19 @@ func TestControlPlaces(t *testing.T) {
 
 	add := New(deps(t, nil), Subsonic())
 
-	assert.Equal(t, []int{0, 1, 2, 3, 4, 5}, []int{
+	assert.Equal(t, []int{0, 1, 2, 3, 4, 5, 6}, []int{
 		add.Control(signin.FieldURL), add.Control(signin.FieldUser), add.Control(signin.FieldPassword),
-		add.Control(TestControl), add.Control(CancelControl), add.Control(ActionControl),
+		add.Control(TestControl), add.Control(SwitchControl), add.Control(CancelControl),
+		add.Control(ActionControl),
 	})
 	assert.Equal(t, -1, add.Control(NameControl), "an add has no name field")
 	assert.Equal(t, -1, add.Control("server"))
 
 	edit := editDialog(t, nil)
 
-	assert.Equal(t, []int{0, 1, 4, 6}, []int{
+	assert.Equal(t, []int{0, 1, 4, 5, 7}, []int{
 		edit.Control(NameControl), edit.Control(signin.FieldURL), edit.Control(TestControl),
-		edit.Control(ActionControl),
+		edit.Control(SwitchControl), edit.Control(ActionControl),
 	})
 }
 

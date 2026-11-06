@@ -13,7 +13,7 @@ import (
 
 // Control returns the place in the focus order of a field or a button, as [Dialog.Click] and the
 // dialog's [dialog.ControlZone] tags count. A field goes by its sign-in name, [NameControl] or
-// [PasteControl]. The button at the left goes by [TestControl], [SwitchControl], [CopyControl] or
+// [PasteControl]. The buttons at the left go by [TestControl], [SwitchControl], [CopyControl] or
 // [RelinkControl], whichever the dialog shows. The others go by [CancelControl] and
 // [ActionControl].
 //
@@ -59,8 +59,8 @@ func (d *Dialog) buttonAt(name string) (int, bool) {
 }
 
 // buttons returns the names of the buttons the dialog shows, in focus order after the fields.
-// They are the button at the left when there is one, Cancel and the action. The action is left
-// out when any of these holds:
+// They are the buttons at the left, Cancel and the action. The action is left out when any of
+// these holds:
 //   - the shown method waits on a code outside an edit.
 //   - its code shows alone.
 //   - the wait for the browser shows.
@@ -73,11 +73,10 @@ func (d *Dialog) buttons() []string {
 	}
 
 	names := make([]string, 0, actionButtons)
-	if left := d.leftName(); left != "" {
-		names = append(names, left)
-	}
 
+	names = append(names, d.leftNames()...)
 	names = append(names, CancelControl)
+
 	if !d.alone() && (d.shown().Code == nil || d.mode == modeEdit) {
 		names = append(names, ActionControl)
 	}
@@ -85,33 +84,24 @@ func (d *Dialog) buttons() []string {
 	return names
 }
 
-// leftName returns the name of the button at the left, or "" for none. It is one of these:
+// leftNames returns the names of the buttons at the left, in focus order. They are one of these:
 //   - Copy link beside a code that shows alone or the wait for the browser.
 //   - Link again in the edit that renames a kind that relinks.
 //   - none in the edit that renames a kind that does not relink.
-//   - none in the form of a method whose sign-in waits for the browser, which a test would sign
-//     in to.
-//   - the switch to the next method.
-//   - Test.
+//   - the shown method's own, as [Method] lays them out.
 //
 // Returns:
-//   - string: the button's name, as [Dialog.Control] takes it, or "".
-func (d *Dialog) leftName() string {
+//   - []string: the buttons' names, as [Dialog.Control] takes them, or nil.
+func (d *Dialog) leftNames() []string {
 	switch {
-	case d.paste.shown:
-		return CopyControl
+	case d.paste.shown, d.alone():
+		return []string{CopyControl}
 	case d.renames() && d.kind.Relink != "":
-		return RelinkControl
+		return []string{RelinkControl}
 	case d.renames():
-		return ""
-	case d.alone():
-		return CopyControl
-	case d.shown().Paste != nil:
-		return ""
-	case d.shown().Switch != "":
-		return SwitchControl
+		return nil
 	default:
-		return TestControl
+		return d.shown().leftNames()
 	}
 }
 
@@ -173,6 +163,30 @@ func (d *Dialog) fill(src *signindialog.Source) {
 			// The other fields start empty.
 		}
 	}
+}
+
+// openOn shows the kind's method named method, and records it as the one the source signs in
+// with. A kind without such a method keeps its first.
+//
+// Parameters:
+//   - method: the method the source signs in with, or "" when it is not known.
+func (d *Dialog) openOn(method string) {
+	at := slices.IndexFunc(d.kind.Methods, func(m Method) bool { return m.Name == method })
+	if at < 0 {
+		return
+	}
+
+	d.method, d.signsIn = at, at
+}
+
+// keepsStored reports whether the edit keeps the stored secret of a kept field left empty. It does
+// on the method the source signs in with, and on any method when the dialog does not know which
+// that is. A switch to another method needs that method's secret.
+//
+// Returns:
+//   - bool: whether it keeps it.
+func (d *Dialog) keepsStored() bool {
+	return d.mode == modeEdit && (d.signsIn < 0 || d.method == d.signsIn)
 }
 
 // input returns the input of a field.

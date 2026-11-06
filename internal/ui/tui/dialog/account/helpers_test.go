@@ -12,6 +12,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	soundcloudkind "github.com/nicholas-fedor/gofi/internal/source/kinds/soundcloud"
+	subsonickind "github.com/nicholas-fedor/gofi/internal/source/kinds/subsonic"
 	"github.com/nicholas-fedor/gofi/internal/source/soundcloud/soundcloudtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	signindialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
@@ -94,7 +95,7 @@ func newSoundCloud(t *testing.T) *designtest.SoundCloud {
 
 // boardSoundCloud returns the boards' SoundCloud source, by key and name.
 func boardSoundCloud() *signindialog.Source {
-	return &signindialog.Source{Key: designtest.SoundCloudKey, Name: soundcloudkind.Name, URL: "", User: ""}
+	return &signindialog.Source{Key: designtest.SoundCloudKey, Name: soundcloudkind.Name, URL: "", User: "", Method: ""}
 }
 
 // soundcloudForm returns Add SoundCloud over fake with the fake's app typed in and the focus on
@@ -132,9 +133,13 @@ func soundcloudStarted(t *testing.T, fake *designtest.SoundCloud) (*Dialog, tea.
 	return d, wait
 }
 
-// boardServer returns the Navidrome server the Sources board lists, with its address and user.
+// boardServer returns the Navidrome server the Sources board lists, with its address and user,
+// which signs in with a password.
 func boardServer() *signindialog.Source {
-	return &signindialog.Source{Key: designtest.ServerKey, Name: boardServerName, URL: "https://music.home.lan", User: "nick"}
+	return &signindialog.Source{
+		Key: designtest.ServerKey, Name: boardServerName, URL: "https://music.home.lan", User: "nick",
+		Method: subsonickind.MethodPassword,
+	}
 }
 
 // typeInto types text into the dialog one key press at a time.

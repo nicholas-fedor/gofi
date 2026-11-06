@@ -69,6 +69,9 @@ type Dialog struct {
 	gen uint64
 	// method is the place of the shown method among the kind's.
 	method int
+	// signsIn is the place among the kind's methods of the method the source signs in with, or -1
+	// when the dialog does not know it.
+	signsIn int
 	// choice is the option chosen among choices.
 	choice int
 	// mode is what the dialog does.
@@ -98,7 +101,8 @@ const (
 	// PasteControl is the field the browser's address is pasted in, which the wait for the
 	// browser shows.
 	PasteControl = "paste"
-	// TestControl is the Test button, which a method without a switch shows at the left.
+	// TestControl is the Test button, which a method shows at the left unless its switch takes its
+	// place.
 	TestControl = "test"
 	// CopyControl is the Copy link button, which a code that shows alone shows at the left.
 	CopyControl = "copy"
@@ -112,9 +116,9 @@ const (
 	ActionControl = "action"
 )
 
-// actionButtons is the most buttons the dialog shows below its fields: the one at the left,
-// Cancel and the action.
-const actionButtons = 3
+// actionButtons is the most buttons the dialog shows below its fields: Test and the switch at the
+// left, Cancel and the action.
+const actionButtons = 4
 
 // The dialog is an open dialog that names its blank rows and draws its own form's menus over
 // itself.
@@ -140,14 +144,15 @@ func New(deps Deps, kind Kind) *Dialog {
 	return dlg
 }
 
-// NewEdit returns the dialog that edits a source of kind. Its name, address and user are filled
-// in, and its secrets are empty to keep the stored ones. The focus is on the name. A kind with a
-// form of its own shows that form instead, filled in from the source.
+// NewEdit returns the dialog that edits a source of kind. It opens on the method the source signs
+// in with, when the kind has it. Its name, address and user are filled in, and its secrets are
+// empty to keep the stored ones. The focus is on the name. A kind with a form of its own shows
+// that form instead, filled in from the source.
 //
 // Parameters:
 //   - deps: the accounts that test and save the edit, and how their calls run.
 //   - kind: the kind.
-//   - src: the source, by key and name, with its address and user.
+//   - src: the source, by key and name, with its address, user and sign-in method.
 //
 // Returns:
 //   - *Dialog: the dialog.
@@ -156,6 +161,7 @@ func NewEdit(deps Deps, kind Kind, src *signindialog.Source) *Dialog {
 
 	dlg.mode, dlg.key, dlg.title, dlg.action = modeEdit, src.Key, signindialog.EditTitleCopy+src.Name, dialog.SaveCopy
 	dlg.name, dlg.stored, dlg.was = form.NewInput(src.Name), src.User, src.Name
+	dlg.openOn(src.Method)
 	dlg.fill(src)
 	dlg.useForm(src)
 
@@ -164,13 +170,14 @@ func NewEdit(deps Deps, kind Kind, src *signindialog.Source) *Dialog {
 	return dlg
 }
 
-// NewSignIn returns the dialog that signs in to a source of kind again: its address and user
-// filled in, and the focus on its first secret.
+// NewSignIn returns the dialog that signs in to a source of kind again: on the method the source
+// signs in with, when the kind has it, with its address and user filled in, and the focus on its
+// first secret.
 //
 // Parameters:
 //   - deps: the accounts that sign in, and how their calls run.
 //   - kind: the kind.
-//   - src: the source, by key and name, with its address and user.
+//   - src: the source, by key and name, with its address, user and sign-in method.
 //
 // Returns:
 //   - *Dialog: the dialog.
@@ -178,6 +185,7 @@ func NewSignIn(deps Deps, kind Kind, src *signindialog.Source) *Dialog {
 	dlg := newDialog(deps, kind)
 
 	dlg.mode, dlg.key, dlg.action = modeSignIn, src.Key, signindialog.SignInCopy
+	dlg.openOn(src.Method)
 	dlg.fill(src)
 
 	// A code that shows alone keeps the kind's title, as its board does, unless the kind names
@@ -185,6 +193,8 @@ func NewSignIn(deps Deps, kind Kind, src *signindialog.Source) *Dialog {
 	if !dlg.alone() || kind.TitlesSignIn {
 		dlg.title = signindialog.Title(src.Name)
 	}
+
+	dlg.focus.Count = dlg.controls()
 
 	for i, field := range dlg.shown().Fields {
 		if field.Secret {
@@ -232,7 +242,7 @@ func newDialog(deps Deps, kind Kind) *Dialog {
 		expires: time.Time{}, deps: deps, cancel: nil, pick: nil, own: nil, flow: nil, kind: kind, key: "",
 		title: kind.Title, action: signindialog.AddSourceCopy, code: "", stored: "", was: "",
 		status: form.Status{Text: "", Tone: form.ToneNone}, name: form.NewInput(""), names: names,
-		inputs: inputs, choices: nil, focus: form.Focus{At: 0, Count: 0}, gen: 0, method: 0, choice: 0,
+		inputs: inputs, choices: nil, focus: form.Focus{At: 0, Count: 0}, gen: 0, method: 0, signsIn: -1, choice: 0,
 		mode: modeAdd, busy: false, paste: newPasteState(),
 	}
 

@@ -7,6 +7,8 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/nicholas-fedor/gofi/internal/source/accounts"
+	subsonickind "github.com/nicholas-fedor/gofi/internal/source/kinds/subsonic"
 	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
 )
 
@@ -24,18 +26,21 @@ type details struct {
 	folders []string
 }
 
-// Server is the address and user of one server's account, as its card shows them and its
-// sign-in and edit dialogs start from.
+// Server is the address, user and sign-in method of one server's account, as its card shows them
+// and its sign-in and edit dialogs start from.
 type Server struct {
 	// URL is the server address.
 	URL string
 	// User is the account name on the server, or "" for an account that logs in with a key.
 	User string
+	// Method is the method the account signs in with, as its kind names it, for a kind whose
+	// accounts record one, such as subsonic. It is "" for the other kinds.
+	Method string
 }
 
 // readDetails reads what the cards show beyond the source list. It reads the music folders and
-// where credentials are kept. It reads the address and user of every server and how every
-// YouTube source signs in, by key.
+// where credentials are kept. It reads the address, user and sign-in method of every server and
+// how every YouTube source signs in, by key.
 //
 // Parameters:
 //   - ctx: bounds the reads.
@@ -62,7 +67,12 @@ func readDetails(ctx context.Context, admin Admin) (details, error) {
 
 	servers := make(map[string]Server, len(all))
 	for i := range all {
-		servers[all[i].Key()] = Server{URL: all[i].URL, User: all[i].User}
+		server := Server{URL: all[i].URL, User: all[i].User, Method: ""}
+		if all[i].Kind == accounts.KindSubsonic {
+			server.Method = subsonickind.MethodOf(&all[i])
+		}
+
+		servers[all[i].Key()] = server
 	}
 
 	return details{

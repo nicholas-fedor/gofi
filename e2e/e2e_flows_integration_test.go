@@ -61,7 +61,8 @@ func TestAddSubsonicDialog(t *testing.T) {
 	tui.WaitFor(t, "✓ Connected · E2e 1.0 · 2 albums", screenTimeout)
 	tui.Snapshot("add-subsonic-tested")
 
-	tui.Press("tab", "tab", "enter")
+	// From Test, past Use API key and Cancel, to Add source.
+	tui.Press("tab", "tab", "tab", "enter")
 	tui.WaitForFunc(t, "the new server", containsAll("Sources 3 configured", "E2e ─ Subsonic", "● E2e"),
 		screenTimeout)
 

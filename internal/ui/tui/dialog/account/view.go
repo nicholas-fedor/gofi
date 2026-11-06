@@ -28,11 +28,12 @@ const (
 )
 
 // Draw draws the dialog in the middle of area. It draws an edit's Name and the shown method's
-// fields with its secrets masked. Below them come the status line, Test or the switch to the next
-// method at the left, and Cancel and the action at the right. A method that waits on a code shows
-// its code in a box under its fields once the service gave one, and the action only in an edit, as
-// Save. In an edit, a kept field reads unchanged in text-dim while it is empty and away from the
-// focus. A plain http address outside a private network gets a dim warning under its field once
+// fields with its secrets masked, leaving blank the room of fields the kind's other methods have.
+// Below them come the status line, Test, the switch to the next method or both at the left, and
+// Cancel and the action at the right. A method that waits on a code shows its code in a box under
+// its fields once the service gave one, and the action only in an edit, as Save. In an edit on the
+// method the source signs in with, a kept field reads unchanged in text-dim while it is empty and
+// away from the focus. A plain http address outside a private network gets a dim warning under its field once
 // the field loses focus. A click on a field or its label focuses it, and a click on a button
 // presses it. A kind with a form of its own shows that form until the code it asked for shows
 // alone.
@@ -128,7 +129,7 @@ func (d *Dialog) button(name, label string, kind form.ButtonKind) form.Button {
 }
 
 // drawForm draws a method whose fields sign in at once: the form of its fields, after an edit's
-// Name, with Test or the switch at the left, and Cancel and the action at the right.
+// Name, with Test, the switch or both at the left, and Cancel and the action at the right.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -137,7 +138,7 @@ func (d *Dialog) button(name, label string, kind form.ButtonKind) form.Button {
 func (d *Dialog) drawForm(cv *canvas.Canvas, box *layout.Rect, pal *style.Palette) {
 	at, offset := d.focus.At, d.offset()
 
-	shown := make([]form.Field, 0, d.fields())
+	shown := make([]form.Field, 0, d.rows())
 	if d.mode == modeEdit {
 		shown = append(shown, form.Field{
 			Tag: dialog.ControlZone{Index: 0}, Input: &d.name, Label: form.NameCopy, Focused: at == 0,
@@ -151,6 +152,11 @@ func (d *Dialog) drawForm(cv *canvas.Canvas, box *layout.Rect, pal *style.Palett
 			Tag: dialog.ControlZone{Index: control}, Input: d.input(field.Name), Label: field.Label,
 			Focused: at == control,
 		})
+	}
+
+	// A method with fewer fields than the kind's box has room for leaves the rest blank.
+	for len(shown) < d.rows() {
+		shown = append(shown, form.Field{Tag: nil, Input: nil, Label: "", Focused: false})
 	}
 
 	form.Draw(cv, box, shown, &d.status, d.leftButtons(), d.rightButtons(), pal)
@@ -203,27 +209,32 @@ func (d *Dialog) drawCode(cv *canvas.Canvas, box *layout.Rect, pal *style.Palett
 	form.DrawButtonRow(cv, &buttons, d.leftButtons(), d.rightButtons(), pal)
 }
 
-// leftButtons returns the button at the left, as its name reads, or none.
+// leftButtons returns the buttons at the left, as their names read, or none.
 //
 // Returns:
-//   - []form.Button: the button, or nil.
+//   - []form.Button: the buttons, or nil.
 func (d *Dialog) leftButtons() []form.Button {
-	var label string
+	names := d.leftNames()
+	left := make([]form.Button, 0, len(names))
 
-	switch name := d.leftName(); name {
-	case "":
-		return nil
-	case RelinkControl:
-		label = d.kind.Relink
-	case CopyControl:
-		label = signindialog.CopyLinkCopy
-	case SwitchControl:
-		label = d.shown().Switch
-	default:
-		label = signindialog.TestCopy
+	for _, name := range names {
+		var label string
+
+		switch name {
+		case RelinkControl:
+			label = d.kind.Relink
+		case CopyControl:
+			label = signindialog.CopyLinkCopy
+		case SwitchControl:
+			label = d.shown().Switch
+		default:
+			label = signindialog.TestCopy
+		}
+
+		left = append(left, d.button(name, label, form.ButtonSecondary))
 	}
 
-	return []form.Button{d.button(d.leftName(), label, form.ButtonSecondary)}
+	return left
 }
 
 // rightButtons returns the buttons at the right: Cancel, and the action when the dialog shows it.
@@ -249,7 +260,8 @@ func (d *Dialog) rows() int {
 }
 
 // drawNotes draws what reads under the fields away from the focus: unchanged under an edit's
-// empty kept fields, then the warning under a plain http address outside a private network.
+// empty kept fields that keep the stored secret, then the warning under a plain http address
+// outside a private network.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -260,7 +272,7 @@ func (d *Dialog) drawNotes(cv *canvas.Canvas, box *layout.Rect, pal *style.Palet
 
 	for i, field := range fields {
 		control := offset + i
-		if d.mode == modeEdit && field.Kept && at != control && d.input(field.Name).Empty() {
+		if field.Kept && d.keepsStored() && at != control && d.input(field.Name).Empty() {
 			form.DrawUnchanged(cv, box, control, pal)
 		}
 	}

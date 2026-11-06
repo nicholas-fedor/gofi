@@ -54,6 +54,6 @@ func TestServer(t *testing.T) {
 
 	s, _ := boardState(t)
 
-	assert.Equal(t, Server{URL: "https://jellyfin.home.lan", User: "nick"}, s.Server(designtest.JellyfinKey))
-	assert.Equal(t, Server{URL: "", User: ""}, s.Server("nowhere:1"))
+	assert.Equal(t, Server{URL: "https://jellyfin.home.lan", User: "nick", Method: ""}, s.Server(designtest.JellyfinKey))
+	assert.Equal(t, Server{URL: "", User: "", Method: ""}, s.Server("nowhere:1"))
 }

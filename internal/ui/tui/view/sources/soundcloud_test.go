@@ -41,7 +41,7 @@ func TestSoundCloudCards(t *testing.T) {
 
 	s, lineup := boardState(t)
 	lineup.list = append(lineup.list, soundcloudSource(nil))
-	s.details.servers[designtest.SoundCloudKey] = Server{URL: soundcloudkind.Home, User: "nick"}
+	s.details.servers[designtest.SoundCloudKey] = Server{URL: soundcloudkind.Home, User: "nick", Method: ""}
 	s.summaries[designtest.SoundCloudKey] = source.Tested{User: "nick", Playlists: designtest.SoundCloudPlaylists, Counted: true}
 
 	src, ok := s.byKey(designtest.SoundCloudKey)

@@ -15,7 +15,7 @@ import (
 type Field struct {
 	// Tag is the zone a click on the field and its label hits, or nil for none.
 	Tag any
-	// Input is the field.
+	// Input is the field, or nil for a field's room left blank.
 	Input *Input
 	// Label is the text above the field.
 	Label string
@@ -78,7 +78,8 @@ func Height(fields int) int {
 
 // Draw draws the inside of a form dialog: each field below its label, then the status line. The
 // buttons sit on the row below, the left ones from the left inset and the right ones ending at
-// the right inset.
+// the right inset. A field without an input leaves its room blank, so a box sized for more fields
+// than it shows keeps its status line and buttons in place.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -97,6 +98,12 @@ func Draw(
 	row := box.Row + Top
 
 	for i := range fields {
+		if fields[i].Input == nil {
+			row += Stride
+
+			continue
+		}
+
 		cv.Text(col, row, canvas.Fit(fields[i].Label, width), label, width)
 		DrawField(cv, &layout.Rect{Col: col, Row: row + 1, Width: width, Height: 1}, &fields[i], pal)
 

@@ -78,6 +78,33 @@ func TestDraw(t *testing.T) {
 	assert.Equal(t, fieldTag{index: 1}, fill.Tag, "a click on the fill focuses the field")
 }
 
+// TestDrawBlankRoom covers a field without an input, which leaves its room blank: the status line
+// and the buttons stay where a box sized for that many fields puts them.
+func TestDrawBlankRoom(t *testing.T) {
+	t.Parallel()
+
+	pal := gofiPalette(t)
+	cv := canvas.New(30, Height(2), pal.Base)
+	box := layout.Rect{Col: 0, Row: 0, Width: 30, Height: Height(2)}
+	url := NewInput("https://music")
+
+	Draw(cv, &box, []Field{
+		{Tag: fieldTag{index: 0}, Input: &url, Label: "Server URL", Focused: false},
+		{Tag: nil, Input: nil, Label: "", Focused: false},
+	}, &Status{Text: "Connected", Tone: ToneDone}, nil,
+		[]Button{{Tag: nil, Label: "Add", Kind: ButtonPrimary, Focused: false}}, pal)
+
+	rows := strings.Split(cv.Plain(), "\n")
+	assert.Equal(t, "    https://music             ", rows[3])
+
+	for _, row := range rows[4:8] {
+		assert.Equal(t, strings.Repeat(" ", 30), row, "the room is blank")
+	}
+
+	assert.Equal(t, "   ✓ Connected                ", rows[8])
+	assert.Equal(t, "                       Add    ", rows[11])
+}
+
 // TestDrawLabeledField covers a field drawn at any place with its label on the row above. The
 // label and the fill each take clicks, and a field without a tag takes none.
 func TestDrawLabeledField(t *testing.T) {

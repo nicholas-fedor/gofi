@@ -22,7 +22,7 @@ gofi asks for the password on the terminal, without echoing it, signs in, and pr
 gofi source add subsonic home https://music.example.com --api-key
 ```
 
-gofi then asks for the key. The TUI always uses the password and a salted token.
+gofi then asks for the key. In the TUI, **Use API key** beside **Test** switches the dialog to the key, and **Use password** switches it back. Editing a source opens on the way it signs in, and switching to the other way asks for that way's password or key.
 
 ## What gofi stores
 

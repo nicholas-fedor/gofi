@@ -8,6 +8,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	subsonickind "github.com/nicholas-fedor/gofi/internal/source/kinds/subsonic"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	accountdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/account"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
@@ -16,7 +17,8 @@ import (
 
 // editBoard sets up the TUI state of the boards that edit sources and pick a browser:
 //   - the help overlay over the Sources board.
-//   - the Edit Navidrome dialog over the Sources board, with the focus on the name.
+//   - the Edit Navidrome dialog over the Sources board, with the focus on the name, for a source
+//     that signs in with a password and for one that signs in with an API key.
 //   - the Add YouTube dialog with the Browser cookies row checked and the browser menu open.
 //   - the Edit YouTube dialog over the YouTube card board of a source that reads Brave's cookies
 //     alone. It has the Google account row checked, a client typed in and the focus on its secret.
@@ -48,6 +50,14 @@ func editBoard(t *testing.T, vw *view, board string) bool {
 
 		vw.dialog = accountdialog.NewEdit(accountdialog.Deps{Accounts: nil, Run: testRun(t)},
 			accountdialog.Subsonic(), signinSource(&src, vw.sources.Server(designtest.ServerKey)))
+	case "flow-edit-navidrome-120x36-api-key":
+		boardSources(t).show(vw)
+
+		vw.dialog = accountdialog.NewEdit(accountdialog.Deps{Accounts: nil, Run: testRun(t)},
+			accountdialog.Subsonic(), &signin.Source{
+				Key: designtest.ServerKey, Name: boardServerName, URL: "https://music.home.lan", User: "",
+				Method: subsonickind.MethodAPIKey,
+			})
 	case "sources-120x36-youtube-google-off":
 		youtubeGoogleOffBoard(t).show(vw)
 	case "flow-add-youtube-120x36-browser-menu":
@@ -106,7 +116,7 @@ func editYouTubeBoard(t *testing.T, board *sourcesBoard) *accountdialog.Dialog {
 	deps := testYouTubeDeps(t, newFakeYouTube(t), designtest.BoardNow)
 	deps.Logins = board.view.YouTubeLogin
 
-	d := accountdialog.NewEdit(deps, accountdialog.YouTube(), &signin.Source{Key: src.Key, Name: src.Name, URL: "", User: ""})
+	d := accountdialog.NewEdit(deps, accountdialog.YouTube(), &signin.Source{Key: src.Key, Name: src.Name, URL: "", User: "", Method: ""})
 	landOpen(t, d)
 
 	// From the Name field, past the Browser cookies row and its pickers, to the Google account

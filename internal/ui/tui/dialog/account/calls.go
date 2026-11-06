@@ -177,7 +177,8 @@ func (d *Dialog) runAdd(method string, in *signin.Inputs) tea.Cmd {
 
 // filled returns what the shown method's fields hold as the sign-in takes them. Or it puts in the
 // status line the first field left empty that the dialog needs. An add or a sign-in needs every
-// field. An edit needs the name and the fields an edit requires.
+// field. An edit needs the name, the fields an edit requires, and the kept fields of a method the
+// source does not sign in with.
 //
 // Returns:
 //   - *signin.Inputs: the fields, by their sign-in names.
@@ -199,7 +200,7 @@ func (d *Dialog) filled() (*signin.Inputs, bool) {
 
 	for _, field := range fields {
 		input := d.input(field.Name)
-		if input.Empty() && (!edit || field.EditRequired) {
+		if input.Empty() && (!edit || field.EditRequired || (field.Kept && !d.keepsStored())) {
 			d.status = form.Status{Text: status.MissingCopy + field.What, Tone: form.ToneFailed}
 
 			return nil, false

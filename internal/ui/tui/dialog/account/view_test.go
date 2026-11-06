@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/nicholas-fedor/gofi/internal/signin"
+	subsonickind "github.com/nicholas-fedor/gofi/internal/source/kinds/subsonic"
 	"github.com/nicholas-fedor/gofi/internal/source/subsonic"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
@@ -66,6 +67,47 @@ func TestDraw(t *testing.T) {
 	assert.Equal(t, pal.Style(theme.Accent, theme.SurfaceAlt, false), cv.StyleAt(44, 15), "the caret")
 	assert.Equal(t, pal.Style(theme.AccentFg, theme.Accent, true), cv.StyleAt(78, 20), "Add source")
 	assert.Equal(t, form.Gaps(d.fields()), d.Gaps())
+}
+
+// TestDrawAPIKey covers the API key boards' dialogs, cell for cell: the add on the API key method
+// with a 20-character key typed in and the focus on it, and the edit of an API-key source with the
+// key reading unchanged. Both keep the password method's height and show Use password after Test.
+func TestDrawAPIKey(t *testing.T) {
+	t.Parallel()
+
+	adder := designtest.NewSubsonic()
+	add := New(deps(t, subsonicOver(t, adder)), Subsonic())
+	add.inputs[urlField] = form.NewInput("https://music.home.lan")
+	add.pressLeft(SwitchControl)
+	add.input(subsonickind.FieldAPIKey).Insert(strings.Repeat("k", 20))
+	add.status = loginStatus(nil, &adder.Found)
+
+	edit := NewEdit(deps(t, nil), Subsonic(), keyServer())
+
+	for _, tt := range []struct {
+		d     *Dialog
+		board string
+		row   int
+	}{
+		{add, "flow-add-navidrome-120x36-api-key.txt", 6},
+		{edit, "flow-edit-navidrome-120x36-api-key.txt", 5},
+	} {
+		pal := designtest.Palette(t)
+		area := designtest.DialogArea()
+		cv := canvas.New(area.Width, area.Height, pal.Base)
+		box := layout.Rect{Col: 28, Row: tt.row, Width: dialog.FormWidth, Height: form.Height(tt.d.rows())}
+
+		tt.d.Draw(cv, &area, pal)
+
+		rows := strings.Split(cv.Plain(), "\n")
+		got := make([]string, 0, box.Height)
+
+		for _, row := range rows[box.Row : box.Row+box.Height] {
+			got = append(got, string([]rune(row)[box.Col:box.Col+box.Width]))
+		}
+
+		assert.Equal(t, designtest.Region(t, tt.board, &box), got, tt.board)
+	}
 }
 
 // TestLoginStatus covers the status line of a login: the server's summary with the album count

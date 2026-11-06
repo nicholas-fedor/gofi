@@ -230,7 +230,7 @@ func TestSoundCloudOutcomes(t *testing.T) {
 
 	closedDialog := accountdialog.NewSignIn(accountdialog.Deps{
 		Parent: t.Context(), Accounts: rig.accts, Run: testRun(t),
-	}, accountdialog.SoundCloud(), &signin.Source{Key: boardSoundCloudKey, Name: soundcloudkind.Name, URL: "", User: ""})
+	}, accountdialog.SoundCloud(), &signin.Source{Key: boardSoundCloudKey, Name: soundcloudkind.Name, URL: "", User: "", Method: ""})
 	start := closedDialog.Open()
 	require.NotNil(t, start)
 

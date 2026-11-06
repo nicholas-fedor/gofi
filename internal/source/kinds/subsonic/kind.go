@@ -3,6 +3,12 @@
 
 package subsonic
 
+import (
+	"slices"
+
+	"github.com/nicholas-fedor/gofi/internal/source/accounts"
+)
+
 // The sign-in methods of a Subsonic server.
 const (
 	// MethodPassword signs in with the address, the user and the password. The password becomes a
@@ -13,3 +19,20 @@ const (
 	// FieldAPIKey is the API key, a secret. [MethodAPIKey] takes it and the secrets store keeps it.
 	FieldAPIKey = "apikey"
 )
+
+// MethodOf returns the method a Subsonic account signs in with, from the credential fields the
+// database records of it: [MethodAPIKey] for an account that keeps an API key, and
+// [MethodPassword] for any other.
+//
+// Parameters:
+//   - acct: the account.
+//
+// Returns:
+//   - string: the method.
+func MethodOf(acct *accounts.Account) string {
+	if slices.Contains(acct.Fields, FieldAPIKey) {
+		return MethodAPIKey
+	}
+
+	return MethodPassword
+}

@@ -5,9 +5,11 @@ package tui
 
 import (
 	"fmt"
+	"strings"
 	"testing"
 	"time"
 
+	subsonickind "github.com/nicholas-fedor/gofi/internal/source/kinds/subsonic"
 	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
 
 	tea "charm.land/bubbletea/v2"
@@ -31,6 +33,10 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 )
+
+// boardKeyLength is how many characters the API key on the Add Navidrome / Subsonic API key board
+// has.
+const boardKeyLength = 20
 
 // subsonicWith returns the Add Navidrome / Subsonic dialog its board shows, with the address given.
 // It gets there through the keys and clicks a user would give it:
@@ -69,6 +75,31 @@ func subsonicBoard(t *testing.T) *accountdialog.Dialog {
 	t.Helper()
 
 	return subsonicWith(t, "https://music.home.lan", signin.FieldPassword)
+}
+
+// subsonicKeyBoard returns the Add Navidrome / Subsonic dialog its API key board shows:
+//   - the server's address filled in, and the switch pressed to the API key method.
+//   - a 20-character key typed, with the focus on it.
+//   - a test that connected to Navidrome 0.58 with 2,104 albums.
+func subsonicKeyBoard(t *testing.T) *accountdialog.Dialog {
+	t.Helper()
+
+	d := accountdialog.New(accountdialog.Deps{Accounts: designtest.NewAccounts(t), Run: testRun(t)},
+		accountdialog.Subsonic())
+
+	d.Paste("https://music.home.lan")
+	d.Click(d.Control(accountdialog.SwitchControl))
+	d.Paste(strings.Repeat("k", boardKeyLength))
+
+	test, _ := d.Click(d.Control(accountdialog.TestControl))
+	require.NotNil(t, test)
+
+	_, _, ok := d.Land(test())
+	require.True(t, ok)
+
+	d.Click(d.Control(subsonickind.FieldAPIKey))
+
+	return d
 }
 
 // TestAddSourceFlow covers adding a server through the add source flow. On the Sources view, n

@@ -58,7 +58,7 @@ func SoundCloud() Kind {
 		UserSignsIn: false, Renames: true, TitlesSignIn: false, StoreOnSignIn: false, newForm: nil,
 		Header: &Header{Note: appCopy, Label: redirectLabelCopy, Value: soundcloudkind.RedirectURI},
 		Methods: []Method{{
-			Name: soundcloudkind.MethodApp, Switch: "", Code: nil,
+			Name: soundcloudkind.MethodApp, Switch: "", BesideTest: false, Code: nil,
 			Paste:  &Paste{Page: authorizeCopy, After: allowCopy, Label: soundCloudPasteCopy},
 			Fields: []Field{fieldClientID(), fieldClientSecret()},
 		}},

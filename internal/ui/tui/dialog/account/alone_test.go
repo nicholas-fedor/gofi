@@ -29,7 +29,7 @@ var errFake = errors.New("fake failure")
 
 // boardPlex returns the Plex server the Sources board lists, to sign in to again or edit.
 func boardPlex() *signindialog.Source {
-	return &signindialog.Source{Key: designtest.PlexKey, Name: "Plex", URL: "", User: ""}
+	return &signindialog.Source{Key: designtest.PlexKey, Name: "Plex", URL: "", User: "", Method: ""}
 }
 
 // linking returns Link Plex over linker as it opened with its code showing. The dialog is for a

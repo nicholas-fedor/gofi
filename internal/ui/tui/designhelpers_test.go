@@ -177,8 +177,9 @@ func designView(t *testing.T, file string) view {
 		vw.tab = tabTracks
 		vw.tracks = boardTrackView(t)
 		vw.lineup = tracksLineup()
-	case "sources-120x36", "flow-add-navidrome-120x36", "flow-link-plex-120x36", "flow-jellyfin-quick-connect-120x36",
-		"flow-keyring-unavailable-120x36", "flow-add-youtube-120x36", "flow-add-youtube-120x36-google-code":
+	case "sources-120x36", "flow-add-navidrome-120x36", "flow-add-navidrome-120x36-api-key",
+		"flow-link-plex-120x36", "flow-jellyfin-quick-connect-120x36", "flow-keyring-unavailable-120x36",
+		"flow-add-youtube-120x36", "flow-add-youtube-120x36-google-code":
 		boardSources(t).show(&vw)
 		vw.dialog = flowBoardDialog(t, board)
 	case "first-run-120x36":

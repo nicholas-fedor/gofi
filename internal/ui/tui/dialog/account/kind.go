@@ -10,7 +10,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	jellyfinkind "github.com/nicholas-fedor/gofi/internal/source/kinds/jellyfin"
 	plexkind "github.com/nicholas-fedor/gofi/internal/source/kinds/plex"
-	subsonickind "github.com/nicholas-fedor/gofi/internal/source/kinds/subsonic"
 	signindialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/status"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/sourcecard"
@@ -78,6 +77,9 @@ type Method struct {
 	Switch string
 	// Fields are the method's fields, in focus order.
 	Fields []Field
+	// BesideTest reports whether the switch shows after Test rather than in its place, for a
+	// method whose fields sign in at once and can be tested.
+	BesideTest bool
 }
 
 // Code is how a method's code shows while its sign-in waits for approval, from its board.
@@ -130,10 +132,6 @@ type Field struct {
 	Kept bool
 }
 
-// subsonicLabelCopy names Navidrome and the other Subsonic servers in the add source menu and the
-// title of the dialog that adds one, as the first run's buttons name Jellyfin and Plex servers.
-const subsonicLabelCopy = "Navidrome / Subsonic"
-
 // Copy of the Link Plex dialogs, from their boards and in their voice.
 const (
 	// plexTitle is the dialog's title.
@@ -171,24 +169,6 @@ const (
 	quickStatusRow = 11
 )
 
-// Subsonic returns the declaration of the dialogs of a Navidrome or other Subsonic server: its
-// address, user and password, signed in with the password method.
-//
-// Returns:
-//   - Kind: the declaration.
-func Subsonic() Kind {
-	return Kind{
-		Name: accounts.KindSubsonic, Label: subsonicLabelCopy, Title: "Add " + subsonicLabelCopy, Relink: "",
-		Width: 0, Rows: 0,
-		UserSignsIn: false, Renames: false, Header: nil, Failures: nil, TitlesSignIn: false, StoreOnSignIn: false,
-		newForm: nil,
-		Methods: []Method{{
-			Name: subsonickind.MethodPassword, Switch: "", Code: nil, Paste: nil,
-			Fields: []Field{fieldURL(), fieldUser(), fieldPassword()},
-		}},
-	}
-}
-
 // Jellyfin returns the declaration of the dialogs of a Jellyfin server: its address and the
 // Quick Connect code the user approves in Jellyfin, or its address, user and password. The
 // server's token belongs to its user.
@@ -208,14 +188,15 @@ func Jellyfin() Kind {
 		newForm: nil,
 		Methods: []Method{
 			{
-				Name: jellyfinkind.MethodQuickConnect, Switch: usePasswordCopy, Fields: []Field{fieldURL()}, Paste: nil,
+				Name: jellyfinkind.MethodQuickConnect, Switch: usePasswordCopy, BesideTest: false,
+				Fields: []Field{fieldURL()}, Paste: nil,
 				Code: &Code{
 					Label: quickConnectCodeCopy, Waiting: jellyfinWaitingCopy, LabelRow: quickCodeLabelRow,
 					StatusRow: quickStatusRow, Link: "", Choose: "", Intro: "", Padding: 0,
 				},
 			},
 			{
-				Name: jellyfinkind.MethodPassword, Switch: quickConnectCopy, Code: nil, Paste: nil,
+				Name: jellyfinkind.MethodPassword, Switch: quickConnectCopy, BesideTest: false, Code: nil, Paste: nil,
 				Fields: []Field{fieldURL(), user, fieldPassword()},
 			},
 		},
@@ -236,7 +217,7 @@ func Plex() Kind {
 		UserSignsIn: false, Renames: true, Header: nil, Failures: nil, TitlesSignIn: false, StoreOnSignIn: false,
 		newForm: nil,
 		Methods: []Method{{
-			Name: plexkind.MethodCode, Switch: "", Fields: nil, Paste: nil,
+			Name: plexkind.MethodCode, Switch: "", BesideTest: false, Fields: nil, Paste: nil,
 			Code: &Code{
 				Label: "", Waiting: signindialog.WaitingCopy, LabelRow: signindialog.CodeRow - 1,
 				StatusRow: signindialog.CodeStatusRow, Link: plexkind.LinkPage, Choose: chooseServerCopy,
@@ -332,6 +313,28 @@ func (k *Kind) fields() []Field {
 	}
 
 	return all
+}
+
+// leftNames returns the names of the buttons at the left of the method's form, in focus order.
+// They are one of these:
+//   - none for a method whose sign-in waits for the browser, which a test would sign in to.
+//   - Test, then the switch to the next method, for a method whose switch shows beside Test.
+//   - the switch to the next method.
+//   - Test.
+//
+// Returns:
+//   - []string: the buttons' names, as [Dialog.Control] takes them, or nil.
+func (m *Method) leftNames() []string {
+	switch {
+	case m.Paste != nil:
+		return nil
+	case m.Switch != "" && m.BesideTest:
+		return []string{TestControl, SwitchControl}
+	case m.Switch != "":
+		return []string{SwitchControl}
+	default:
+		return []string{TestControl}
+	}
 }
 
 // fieldURL returns a server's address field, which an edit needs filled.

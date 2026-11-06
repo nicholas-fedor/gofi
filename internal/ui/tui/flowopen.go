@@ -42,14 +42,16 @@ func (m *Model) openSignIn(key string) tea.Cmd {
 }
 
 // signinSource returns a source as the dialogs that sign in to it again or edit it take it: its
-// key and name, with the address and user its card shows.
+// key and name, with the address, user and sign-in method its card knows.
 //
 // Parameters:
 //   - src: the source.
-//   - details: the source's address and user.
+//   - details: the source's address, user and sign-in method.
 //
 // Returns:
 //   - *signin.Source: the source.
 func signinSource(src *source.Connection, details sourcesview.Server) *signin.Source {
-	return &signin.Source{Key: src.Key, Name: src.Name, URL: details.URL, User: details.User}
+	return &signin.Source{
+		Key: src.Key, Name: src.Name, URL: details.URL, User: details.User, Method: details.Method,
+	}
 }

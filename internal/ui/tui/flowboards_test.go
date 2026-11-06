@@ -28,6 +28,8 @@ func flowBoardDialog(t *testing.T, board string) dialog.Dialog {
 	switch board {
 	case "flow-add-navidrome-120x36":
 		return subsonicBoard(t)
+	case "flow-add-navidrome-120x36-api-key":
+		return subsonicKeyBoard(t)
 	case "flow-link-plex-120x36":
 		return plexBoard(t)
 	case "flow-jellyfin-quick-connect-120x36":

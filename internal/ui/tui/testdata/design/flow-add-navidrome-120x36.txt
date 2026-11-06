@@ -18,7 +18,7 @@
 │                      ││   │  ✓ Connected · Navidrome 0.58 · 2,104 albums                 │                           │
 │                      ││╭─ │                                                              │────────── ▲ not linked ─╮ │
 │                      │││ N│                                                              │                         │ │
-│                      │││ C│   Test                                Cancel    Add source   │gn in    Edit    Remove  │ │
+│                      │││ C│   Test    Use API key                 Cancel    Add source   │gn in    Edit    Remove  │ │
 │                      ││╰──│                                                              │─────────────────────────╯ │
 │                      ││   ╰──────────────────────────────────────────────────────────────╯                           │
 │                      ││                                                                                              │

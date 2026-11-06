@@ -207,7 +207,7 @@ func (d *Dialog) pressButton(button int) (tea.Cmd, bool) {
 	case ActionControl:
 		return d.pressAction()
 	default:
-		return d.pressLeft()
+		return d.pressLeft(buttons[button])
 	}
 }
 
@@ -233,15 +233,18 @@ func (d *Dialog) pressAction() (tea.Cmd, bool) {
 	}
 }
 
-// pressLeft presses the button at the left. Link again hands the source over to the dialog that
+// pressLeft presses a button at the left. Link again hands the source over to the dialog that
 // signs in to it again. Copy link copies the page a code is entered on, or the page the browser
 // opens once the sign-in started. The switch opens the next method. Test tests the login.
+//
+// Parameters:
+//   - name: the button, as [Dialog.Control] takes it.
 //
 // Returns:
 //   - tea.Cmd: the hand-over, the copy or the test, or nil.
 //   - bool: whether the dialog closed.
-func (d *Dialog) pressLeft() (tea.Cmd, bool) {
-	switch d.leftName() {
+func (d *Dialog) pressLeft(name string) (tea.Cmd, bool) {
+	switch name {
 	case RelinkControl:
 		key := d.key
 

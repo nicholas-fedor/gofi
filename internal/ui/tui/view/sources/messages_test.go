@@ -15,6 +15,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
+	subsonickind "github.com/nicholas-fedor/gofi/internal/source/kinds/subsonic"
 	"github.com/nicholas-fedor/gofi/internal/source/kinds/youtube/browsers"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
@@ -48,10 +49,10 @@ func TestSourcesOpen(t *testing.T) {
 
 	want := details{
 		servers: map[string]Server{
-			designtest.ServerKey: {URL: "https://music.home.lan", User: "nick"},
-			designtest.PlexKey:   {URL: "https://plex.home.lan:32400", User: ""},
-			"youtube:5":          {URL: youtube.Home, User: ""},
-			"youtube:6":          {URL: youtube.Home, User: ""},
+			designtest.ServerKey: {URL: "https://music.home.lan", User: "nick", Method: subsonickind.MethodPassword},
+			designtest.PlexKey:   {URL: "https://plex.home.lan:32400", User: "", Method: ""},
+			"youtube:5":          {URL: youtube.Home, User: "", Method: ""},
+			"youtube:6":          {URL: youtube.Home, User: "", Method: ""},
 		},
 		logins: map[string]youtubekind.Login{
 			"youtube:5": {Cookies: &browsers.Cookies{Browser: "firefox", Profile: ""}, Channel: "", Google: false},
