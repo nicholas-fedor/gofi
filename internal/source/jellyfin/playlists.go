@@ -94,7 +94,12 @@ func (c *Client) PlaylistTracks(ctx context.Context, userID, playlistID string) 
 // sends only that.
 //
 // Returns:
-//   - [time.Duration]: the length, or 0 when unknown.
+//   - [time.Duration]: the length, or 0 when unknown, negative or too long for a duration.
 func (it *Item) PlaylistLength() time.Duration {
-	return time.Duration(cmp.Or(it.CumulativeRunTimeTicks, it.RunTimeTicks)) * (time.Second / ticksPerSecond)
+	length, ok := media.FrameTime(cmp.Or(it.CumulativeRunTimeTicks, it.RunTimeTicks), ticksPerSecond)
+	if !ok {
+		return 0
+	}
+
+	return length
 }

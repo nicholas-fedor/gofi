@@ -5,6 +5,7 @@ package jellyfin
 
 import (
 	"encoding/json"
+	"math"
 	"net/http"
 	"strconv"
 	"sync/atomic"
@@ -144,4 +145,34 @@ func TestPlaylistTracksRefused(t *testing.T) {
 
 	_, err = client.PlaylistTracks(t.Context(), testUserID, "gone")
 	require.ErrorIs(t, err, ErrNotFound)
+}
+
+// TestItemPlaylistLength covers a playlist's cumulative run time, its own run time when the
+// server sends only that, and the run times that read as unknown: a negative one, and one too
+// long for a duration, which would otherwise wrap.
+func TestItemPlaylistLength(t *testing.T) {
+	t.Parallel()
+
+	// tests lists each playlist and the length it gives.
+	tests := []struct {
+		// name names the case.
+		name string
+		// item is the playlist.
+		item Item
+		// want is the length.
+		want time.Duration
+	}{
+		{name: "cumulative", item: Item{CumulativeRunTimeTicks: 18_000_000_000, RunTimeTicks: 1}, want: 30 * time.Minute},
+		{name: "own", item: Item{RunTimeTicks: 600_000_000}, want: time.Minute},
+		{name: "negative", item: Item{CumulativeRunTimeTicks: -1, RunTimeTicks: 600_000_000}, want: 0},
+		{name: "too long", item: Item{CumulativeRunTimeTicks: math.MaxInt64}, want: 0},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			assert.Equal(t, tt.want, tt.item.PlaylistLength())
+		})
+	}
 }

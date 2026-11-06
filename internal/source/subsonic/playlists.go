@@ -8,6 +8,8 @@ import (
 	"fmt"
 	"net/url"
 	"time"
+
+	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
 // Playlist is one playlist on the server, as getPlaylists and getPlaylist describe it.
@@ -46,9 +48,14 @@ type playlistWithSongs struct {
 // Length returns the playlist's length.
 //
 // Returns:
-//   - [time.Duration]: the length, or 0 when unknown.
+//   - [time.Duration]: the length, or 0 when unknown, negative or too long for a duration.
 func (p *Playlist) Length() time.Duration {
-	return time.Duration(p.Duration) * time.Second
+	length, ok := media.FrameTime(int64(p.Duration), 1)
+	if !ok {
+		return 0
+	}
+
+	return length
 }
 
 // Playlists returns every playlist the user may play through one getPlaylists call: the user's

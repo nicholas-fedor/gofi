@@ -11,6 +11,8 @@ import (
 	"net/url"
 	"strings"
 	"time"
+
+	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
 // Software describes the server software a ping reached.
@@ -117,9 +119,14 @@ func (s *Song) Codec() string {
 // Length returns the song's length.
 //
 // Returns:
-//   - [time.Duration]: the length, or 0 when unknown.
+//   - [time.Duration]: the length, or 0 when unknown, negative or too long for a duration.
 func (s *Song) Length() time.Duration {
-	return time.Duration(s.Duration) * time.Second
+	length, ok := media.FrameTime(int64(s.Duration), 1)
+	if !ok {
+		return 0
+	}
+
+	return length
 }
 
 // String names the server's software and version.

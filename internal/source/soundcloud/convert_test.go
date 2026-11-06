@@ -4,7 +4,9 @@
 package soundcloud
 
 import (
+	"math"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -56,4 +58,36 @@ func TestTracksOf(t *testing.T) {
 	assert.Equal(t, "soundcloud:7", got[0].Source)
 	require.ErrorIs(t, checkTrack("soundcloud:tracks:x"), ErrBadRef)
 	require.NoError(t, checkTrack("soundcloud:tracks:12"))
+}
+
+// TestLengths covers the lengths in milliseconds the API writes for a track and a playlist, and
+// the lengths that read as unknown: a negative one, and one too long for a duration, which would
+// otherwise wrap.
+func TestLengths(t *testing.T) {
+	t.Parallel()
+
+	src := &Source{api: nil, media: nil, known: newNotes(), lists: newListing(), key: "soundcloud:7"}
+
+	// tests lists each length the API writes and the length it gives.
+	tests := []struct {
+		// name names the case.
+		name string
+		// ms is the length the API writes.
+		ms int64
+		// want is the length.
+		want time.Duration
+	}{
+		{name: "known", ms: 90_000, want: 90 * time.Second},
+		{name: "negative", ms: -1, want: 0},
+		{name: "too long", ms: math.MaxInt64, want: 0},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			assert.Equal(t, tt.want, src.trackOf(&track{URN: "soundcloud:tracks:1", Duration: tt.ms}).Duration)
+			assert.Equal(t, tt.want, src.playlistOf(&playlist{URN: "soundcloud:playlists:1", Duration: tt.ms}).Duration)
+		})
+	}
 }

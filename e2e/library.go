@@ -13,6 +13,8 @@ import (
 	"os"
 	"path/filepath"
 	"time"
+
+	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
 // Album is an album of a fixture library.
@@ -226,7 +228,7 @@ func WriteLibrary(dir string, albums []Album) error {
 // Returns:
 //   - []byte: the file.
 func wavFile(album *Album, index int) []byte {
-	samples := uint32(album.Tracks[index].Length * wavRate / time.Second) //nolint:gosec // Fixtures are short.
+	samples := uint32(media.FrameCount(album.Tracks[index].Length, wavRate)) //nolint:gosec // Fixtures are short.
 	header := wavHeader{
 		RIFF: [4]byte{'R', 'I', 'F', 'F'}, Size: wavHeaderSize - wavChunkHeader + samples,
 		WAVE: [4]byte{'W', 'A', 'V', 'E'}, Fmt: [4]byte{'f', 'm', 't', ' '}, FmtSize: wavFmtSize,

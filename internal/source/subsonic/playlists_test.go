@@ -4,6 +4,7 @@
 package subsonic
 
 import (
+	"math"
 	"net/http"
 	"testing"
 	"time"
@@ -106,4 +107,15 @@ func TestPlaylist(t *testing.T) {
 
 	_, _, err = client.Playlist(t.Context(), "empty")
 	require.ErrorIs(t, err, ErrBadResponse)
+}
+
+// TestPlaylistLength covers a playlist's length in seconds, and the lengths that read as unknown:
+// none, a negative one, and one too long for a duration, which would otherwise wrap.
+func TestPlaylistLength(t *testing.T) {
+	t.Parallel()
+
+	assert.Equal(t, 400*time.Second, (&Playlist{Duration: 400}).Length())
+	assert.Zero(t, (&Playlist{}).Length())
+	assert.Zero(t, (&Playlist{Duration: -1}).Length())
+	assert.Zero(t, (&Playlist{Duration: math.MaxInt}).Length())
 }

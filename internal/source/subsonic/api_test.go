@@ -6,6 +6,7 @@ package subsonic
 import (
 	"encoding/json"
 	"io"
+	"math"
 	"net/http"
 	"testing"
 	"time"
@@ -44,12 +45,15 @@ func TestSongCodec(t *testing.T) {
 	}
 }
 
-// TestSongLength covers a song's length in seconds, and a song whose length is unknown.
+// TestSongLength covers a song's length in seconds, and the lengths that read as unknown: none, a
+// negative one, and one too long for a duration, which would otherwise wrap.
 func TestSongLength(t *testing.T) {
 	t.Parallel()
 
 	assert.Equal(t, 379*time.Second, (&Song{Duration: 379}).Length())
 	assert.Zero(t, (&Song{}).Length())
+	assert.Zero(t, (&Song{Duration: -1}).Length())
+	assert.Zero(t, (&Song{Duration: math.MaxInt}).Length())
 }
 
 // TestSongReplayGain covers decoding an OpenSubsonic song's replay gain. It covers every value

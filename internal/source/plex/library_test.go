@@ -6,6 +6,7 @@ package plex
 import (
 	"context"
 	"encoding/json"
+	"math"
 	"strconv"
 	"testing"
 	"time"
@@ -297,4 +298,15 @@ func TestMetadataArtist(t *testing.T) {
 			assert.Equal(t, tt.want, tt.item.Artist())
 		})
 	}
+}
+
+// TestMetadataLength covers an item's length in milliseconds, and the lengths that read as
+// unknown: none, a negative one, and one too long for a duration, which would otherwise wrap.
+func TestMetadataLength(t *testing.T) {
+	t.Parallel()
+
+	assert.Equal(t, time.Minute, (&Metadata{Duration: 60_000}).Length())
+	assert.Zero(t, (&Metadata{}).Length())
+	assert.Zero(t, (&Metadata{Duration: -1}).Length())
+	assert.Zero(t, (&Metadata{Duration: math.MaxInt64}).Length())
 }

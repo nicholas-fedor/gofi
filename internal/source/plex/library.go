@@ -12,6 +12,8 @@ import (
 	"slices"
 	"strings"
 	"time"
+
+	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
 // Metadata is one item of a music library: an artist, an album, a track or a playlist. Each
@@ -175,12 +177,12 @@ func (m *Metadata) Artist() string {
 //   - Part: the file.
 //   - bool: whether the track has a file.
 func (m *Metadata) File() (Part, bool) {
-	media, ok := m.FileMedia()
+	encoding, ok := m.FileMedia()
 	if !ok {
 		return Part{}, false
 	}
 
-	return media.Part[0], true
+	return encoding.Part[0], true
 }
 
 // FileMedia returns the encoding that holds a track's first file, which [Metadata.File]
@@ -190,9 +192,9 @@ func (m *Metadata) File() (Part, bool) {
 //   - Media: the encoding, with at least one file.
 //   - bool: whether the track has a file.
 func (m *Metadata) FileMedia() (Media, bool) {
-	for _, media := range m.Media {
-		if len(media.Part) > 0 {
-			return media, true
+	for _, encoding := range m.Media {
+		if len(encoding.Part) > 0 {
+			return encoding, true
 		}
 	}
 
@@ -214,9 +216,14 @@ func (m *Metadata) Genre() string {
 // Length returns the item's length.
 //
 // Returns:
-//   - [time.Duration]: the length.
+//   - [time.Duration]: the length, or 0 when unknown, negative or too long for a duration.
 func (m *Metadata) Length() time.Duration {
-	return time.Duration(m.Duration) * time.Millisecond
+	length, ok := media.FrameTime(m.Duration, int(time.Second/time.Millisecond))
+	if !ok {
+		return 0
+	}
+
+	return length
 }
 
 // ReleaseYear returns the item's year, or its album's when it has none.

@@ -6,6 +6,7 @@ package jellyfin
 import (
 	"bytes"
 	"io"
+	"math"
 	"net/http"
 	"sync"
 	"testing"
@@ -215,6 +216,35 @@ func TestItemKbps(t *testing.T) {
 			t.Parallel()
 
 			assert.Equal(t, tt.want, tt.item.Kbps())
+		})
+	}
+}
+
+// TestItemLength covers a run time in 100 ns ticks, and the run times that read as unknown: none,
+// a negative one, and one too long for a duration, which would otherwise wrap.
+func TestItemLength(t *testing.T) {
+	t.Parallel()
+
+	// tests lists each run time and the length it gives.
+	tests := []struct {
+		// name names the case.
+		name string
+		// ticks is the run time the server sends.
+		ticks int64
+		// want is the length.
+		want time.Duration
+	}{
+		{name: "known", ticks: 1_800_000_000, want: 3 * time.Minute},
+		{name: "none", ticks: 0, want: 0},
+		{name: "negative", ticks: -10_000_000, want: 0},
+		{name: "too long", ticks: math.MaxInt64, want: 0},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			assert.Equal(t, tt.want, (&Item{RunTimeTicks: tt.ticks}).Length())
 		})
 	}
 }

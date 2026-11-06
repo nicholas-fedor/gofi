@@ -7,6 +7,7 @@ import (
 	"cmp"
 	"context"
 	"fmt"
+	"math"
 	"net/http"
 	"testing"
 	"time"
@@ -207,12 +208,15 @@ func TestAlbum(t *testing.T) {
 	}
 }
 
-// TestAlbumLength covers converting an album's length in seconds, and an unknown length.
+// TestAlbumLength covers converting an album's length in seconds, and the lengths that read as
+// unknown: none, a negative one, and one too long for a duration, which would otherwise wrap.
 func TestAlbumLength(t *testing.T) {
 	t.Parallel()
 
 	assert.Equal(t, time.Hour+3*time.Minute+20*time.Second, Album{Duration: 3800}.Length())
 	assert.Zero(t, Album{}.Length())
+	assert.Zero(t, Album{Duration: -1}.Length())
+	assert.Zero(t, Album{Duration: math.MaxInt}.Length())
 }
 
 // TestAlbumAdded covers reading when the server added an album, with fractional seconds or an

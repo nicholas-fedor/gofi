@@ -88,9 +88,14 @@ func (a Album) Added() time.Time {
 // Length returns the album's length.
 //
 // Returns:
-//   - [time.Duration]: the length, or 0 when unknown.
+//   - [time.Duration]: the length, or 0 when unknown, negative or too long for a duration.
 func (a Album) Length() time.Duration {
-	return time.Duration(a.Duration) * time.Second
+	length, ok := media.FrameTime(int64(a.Duration), 1)
+	if !ok {
+		return 0
+	}
+
+	return length
 }
 
 // Album returns an album and its songs in the server's order, which is by disc and then by

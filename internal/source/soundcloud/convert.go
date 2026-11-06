@@ -39,9 +39,13 @@ var (
 //   - item: the track.
 //
 // Returns:
-//   - media.Track: the track, whose ref and album ref are its URN.
+//   - media.Track: the track, whose ref and album ref are its URN, with no length when the API
+//     writes a negative one or one too long for a duration.
 func (s *Source) trackOf(item *track) media.Track {
-	length := time.Duration(item.Duration) * time.Millisecond
+	length, ok := media.FrameTime(item.Duration, int(time.Second/time.Millisecond))
+	if !ok {
+		length = 0
+	}
 
 	artwork := item.ArtworkURL
 	if artwork == "" {
@@ -82,13 +86,19 @@ func (s *Source) tracksOf(items []track) []media.Track {
 //   - item: the playlist.
 //
 // Returns:
-//   - media.Playlist: the playlist, whose ref is its URN.
+//   - media.Playlist: the playlist, whose ref is its URN, with no length when the API writes a
+//     negative one or one too long for a duration.
 func (s *Source) playlistOf(item *playlist) media.Playlist {
 	s.known.keep(item.URN, note{artwork: item.ArtworkURL, access: media.Available})
 
+	length, ok := media.FrameTime(item.Duration, int(time.Second/time.Millisecond))
+	if !ok {
+		length = 0
+	}
+
 	return media.Playlist{
 		Source: s.key, Ref: item.URN, Title: item.Title, Owner: item.User.Username, Count: item.TrackCount,
-		Duration: time.Duration(item.Duration) * time.Millisecond,
+		Duration: length,
 	}
 }
 

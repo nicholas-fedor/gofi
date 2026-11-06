@@ -9,6 +9,8 @@ import (
 	"encoding/binary"
 	"time"
 	"unicode/utf8"
+
+	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
 // FLAC fixture values. A file is mono 16-bit silence at 8 kHz, in frames of 4,096 samples, each
@@ -56,7 +58,7 @@ const (
 // Returns:
 //   - []byte: the file.
 func flacFile(length time.Duration) []byte {
-	samples := int(length * flacRate / time.Second)
+	samples := media.FrameCount(length, flacRate)
 
 	var file []byte
 

@@ -18,6 +18,8 @@ import (
 	"strconv"
 	"time"
 	"unicode/utf16"
+
+	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
 // Covered library fixtures: MP3 files of silent frames after an ID3v2.3 tag that names the track
@@ -168,7 +170,7 @@ func id3Frame(id string, body []byte) []byte {
 // Returns:
 //   - []byte: the frames.
 func silence(length time.Duration) []byte {
-	frames := int((length*mp3Rate/time.Second + mp3FrameSamples - 1) / mp3FrameSamples)
+	frames := (media.FrameCount(length, mp3Rate) + mp3FrameSamples - 1) / mp3FrameSamples
 
 	return bytes.Repeat(silentFrame(), frames)
 }

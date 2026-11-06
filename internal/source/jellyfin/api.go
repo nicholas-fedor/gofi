@@ -12,6 +12,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 )
 
@@ -359,9 +360,14 @@ func (it *Item) Kbps() int {
 // Length returns the item's length. An album's covers all its tracks.
 //
 // Returns:
-//   - [time.Duration]: the length, or 0 when unknown.
+//   - [time.Duration]: the length, or 0 when unknown, negative or too long for a duration.
 func (it *Item) Length() time.Duration {
-	return time.Duration(it.RunTimeTicks) * (time.Second / ticksPerSecond)
+	length, ok := media.FrameTime(it.RunTimeTicks, ticksPerSecond)
+	if !ok {
+		return 0
+	}
+
+	return length
 }
 
 // universalPath returns the path of an item's universal audio endpoint.
