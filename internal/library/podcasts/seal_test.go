@@ -128,6 +128,42 @@ func TestSealWritesOnce(t *testing.T) {
 	assert.Equal(t, []string{FeedItem(first), FeedItem(second)}, slices.Sorted(maps.Keys(creds.Items())))
 }
 
+// TestSealWriteFails covers a row write that fails once the secrets store took the addresses.
+// The store gets back what it held: an item that held an address keeps it, and an item that
+// held none is removed. So the store never keeps the address of a podcast whose row was not
+// sealed. The rows are left as they are and keep working.
+func TestSealWriteFails(t *testing.T) {
+	t.Parallel()
+
+	ctx := t.Context()
+	db := newStore(t)
+	lib := NewLibrary(db, httpx.NewClient())
+	creds := useMemory(lib)
+
+	first := insertLegacy(t, db, "https://feeds.example/one?auth="+testToken)
+	second := insertLegacy(t, db, "https://feeds.example/two?auth="+testToken)
+
+	require.NoError(t, creds.Set(ctx, map[string]secrets.Secret{FeedItem(first): secrets.New("earlier")}))
+	require.NoError(t, db.Write(ctx, func(tx *sql.Tx) error {
+		_, err := tx.ExecContext(ctx, `CREATE TRIGGER refuse BEFORE UPDATE ON podcasts
+			BEGIN SELECT RAISE(ABORT, 'refused'); END`)
+
+		return err
+	}))
+
+	sealed, err := lib.Seal(ctx)
+	require.Error(t, err)
+	assert.Equal(t, Sealed{Moved: 0, Left: 2}, sealed)
+	assert.NotContains(t, err.Error(), testToken)
+	assert.Equal(t, []string{FeedItem(first)}, slices.Sorted(maps.Keys(creds.Items())))
+	assert.Equal(t, "earlier", creds.Items()[FeedItem(first)].Reveal(), "an item keeps what it held")
+
+	podcast, err := Get(ctx, db, second)
+	require.NoError(t, err)
+	assert.False(t, podcast.Private)
+	assert.Equal(t, "https://feeds.example/two?auth="+testToken, podcast.FeedURL, "the row is left as it was")
+}
+
 // TestSealNothing covers a database with no row to move, which never opens the secrets store.
 func TestSealNothing(t *testing.T) {
 	t.Parallel()

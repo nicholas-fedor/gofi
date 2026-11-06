@@ -43,7 +43,10 @@ type guidRow struct {
 // taken before migrations, the *.bak files beside the database, still hold them.
 //
 // The secrets store opens only when there is something to move. When it does not open, the rows
-// are left as they are and keep working, and the next Seal tries again.
+// are left as they are and keep working, and the next Seal tries again. The store takes every
+// address in one write, so the secrets file seals itself once. When the rows then fail to
+// change, the store gets back what each item held before, so it keeps no address of a podcast
+// whose row still holds it.
 //
 // Parameters:
 //   - ctx: bounds opening the store, its calls, the write and the rebuild.
@@ -68,35 +71,38 @@ func (l *Library) Seal(ctx context.Context) (Sealed, error) {
 		return Sealed{Moved: 0, Left: len(open)}, err
 	}
 
-	moving, err := keepAddresses(ctx, creds, open)
+	moving, addresses, errs := sealable(open)
 
-	writeErr := l.db.Write(ctx, func(tx *sql.Tx) error { return sealRows(ctx, tx, moving) })
-	if writeErr != nil {
-		return Sealed{Moved: 0, Left: len(open)}, errors.Join(err, fmt.Errorf("move private feeds: %w", writeErr))
+	err = secrets.Replace(ctx, creds, addresses, func(ctx context.Context) error {
+		return l.db.Write(ctx, func(tx *sql.Tx) error { return sealRows(ctx, tx, moving) })
+	})
+	if err != nil {
+		errs = append(errs, fmt.Errorf("move private feeds: %w", err))
+
+		return Sealed{Moved: 0, Left: len(open)}, errors.Join(errs...)
 	}
 
 	sealed := Sealed{Moved: len(moving), Left: len(open) - len(moving)}
 
 	if len(moving) > 0 {
-		err = errors.Join(err, l.db.Rewrite(ctx))
+		errs = append(errs, l.db.Rewrite(ctx))
 	}
 
-	return sealed, err
+	return sealed, errors.Join(errs...)
 }
 
-// keepAddresses keeps the full feed address of each podcast in the secrets store, in one write
-// for all of them, so the secrets file seals itself once.
+// sealable picks the podcasts whose full feed addresses can move to the secrets store, and
+// names each address by its item.
 //
 // Parameters:
-//   - ctx: bounds the store's call.
-//   - creds: the secrets store.
 //   - open: the podcasts whose rows hold their addresses.
 //
 // Returns:
-//   - []Podcast: the podcasts whose addresses the store keeps now, none when the write fails.
-//   - error: the failures of the others, joined, which name by title the podcasts an address
-//     check refuses, and the write failure.
-func keepAddresses(ctx context.Context, creds secrets.Store, open []Podcast) ([]Podcast, error) {
+//   - []Podcast: the podcasts whose addresses can move.
+//   - map[string]secrets.Secret: their full addresses by item name.
+//   - []error: why each of the others cannot move, naming by title the podcast an address check
+//     refuses.
+func sealable(open []Podcast) ([]Podcast, map[string]secrets.Secret, []error) {
 	moving := make([]Podcast, 0, len(open))
 	addresses := make(map[string]secrets.Secret, len(open))
 
@@ -114,12 +120,7 @@ func keepAddresses(ctx context.Context, creds secrets.Store, open []Podcast) ([]
 		addresses[FeedItem(podcast.ID)] = secrets.New(podcast.FeedURL)
 	}
 
-	err := creds.Set(ctx, addresses)
-	if err != nil {
-		return nil, errors.Join(append(errs, fmt.Errorf("keep the feeds' addresses: %w", err))...)
-	}
-
-	return moving, errors.Join(errs...)
+	return moving, addresses, errs
 }
 
 // sealRows rewrites the rows of podcasts whose addresses the secrets store keeps now. The
