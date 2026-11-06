@@ -41,15 +41,15 @@ func TestActionRow(t *testing.T) {
 
 	row, ok := r.m.actionRow()
 	require.True(t, ok)
-	assert.Equal(t, favorites.KindAlbum, row.kind)
-	assert.Equal(t, r.files.listing[0].Title, row.album.Title)
+	assert.Equal(t, favorites.KindAlbum, row.Kind)
+	assert.Equal(t, r.files.listing[0].Title, row.Album.Title)
 
 	r.key(t, keymap.Enter)
 
 	row, ok = r.m.actionRow()
 	require.True(t, ok)
-	assert.Equal(t, favorites.KindTrack, row.kind)
-	assert.Equal(t, "Angel", row.track.Title)
+	assert.Equal(t, favorites.KindTrack, row.Kind)
+	assert.Equal(t, "Angel", row.Track.Title)
 
 	r.m.view.detail = loadedAlbumDetail(t, &r.files.listing[0], nil, panelHeight(36))
 	_, ok = r.m.actionRow()
@@ -66,7 +66,7 @@ func TestActionRow(t *testing.T) {
 	drain(t, r.m, r.m.view.radio.Load())
 	row, ok = r.m.actionRow()
 	require.True(t, ok)
-	assert.Equal(t, favorites.KindStation, row.kind)
+	assert.Equal(t, favorites.KindStation, row.Kind)
 
 	r.m.openSearch()
 	_, ok = r.m.actionRow()
@@ -83,8 +83,8 @@ func TestActionRow(t *testing.T) {
 
 	row, ok = r.m.actionRow()
 	require.True(t, ok)
-	assert.Equal(t, favorites.KindStation, row.kind)
-	assert.Equal(t, source.RadioKey, row.item.Source)
+	assert.Equal(t, favorites.KindStation, row.Kind)
+	assert.Equal(t, source.RadioKey, row.Item.Source)
 }
 
 // TestListsActionRow covers the rows of Favorites and Recently played:
@@ -111,20 +111,20 @@ func TestListsActionRow(t *testing.T) {
 
 	row, ok := listsRow(favs)
 	require.True(t, ok)
-	assert.Equal(t, favorites.KindStation, row.kind)
-	require.NotNil(t, row.favorite)
+	assert.Equal(t, favorites.KindStation, row.Kind)
+	require.NotNil(t, row.Favorite)
 
 	recent := boardRecentLists(t)
 	moveTo(recent, 5, 2)
 
 	row, ok = listsRow(recent)
 	require.True(t, ok)
-	assert.Equal(t, favorites.KindStation, row.kind)
-	require.NotNil(t, row.play)
+	assert.Equal(t, favorites.KindStation, row.Kind)
+	require.NotNil(t, row.Play)
 
 	moveTo(recent, 2, 0)
 	row, _ = listsRow(recent)
-	assert.Equal(t, favorites.KindTrack, row.kind)
+	assert.Equal(t, favorites.KindTrack, row.Kind)
 
 	_, ok = listsRow(ownBoardLists(t, layout.FullMinWidth, 36, 0))
 	assert.False(t, ok, "the list of playlists has no row the keys act on")

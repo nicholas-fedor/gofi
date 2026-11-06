@@ -121,21 +121,21 @@ func TestArtistsRow(t *testing.T) {
 
 	row, ok := artistsRow(s)
 	require.True(t, ok)
-	assert.Equal(t, favorites.KindAlbum, row.kind)
-	assert.Equal(t, "Mezzanine", row.album.Title)
+	assert.Equal(t, favorites.KindAlbum, row.Kind)
+	assert.Equal(t, "Mezzanine", row.Album.Title)
 
 	settleGlueArtists(t, s, keyOf(t, s, keymap.Left))
 	row, ok = artistsRow(s)
 	require.True(t, ok)
-	assert.Equal(t, favorites.KindArtist, row.kind)
-	assert.Equal(t, "Massive Attack", row.artist.Name)
+	assert.Equal(t, favorites.KindArtist, row.Kind)
+	assert.Equal(t, "Massive Attack", row.Artist.Name)
 
 	settleGlueArtists(t, s, keyOf(t, s, keymap.Right))
 	settleGlueArtists(t, s, keyOf(t, s, keymap.Right))
 	row, ok = artistsRow(s)
 	require.True(t, ok)
-	assert.Equal(t, favorites.KindTrack, row.kind)
-	assert.Equal(t, "Angel", row.track.Title)
+	assert.Equal(t, favorites.KindTrack, row.Kind)
+	assert.Equal(t, "Angel", row.Track.Title)
 
 	fresh, _, _ := newGlueArtists(t, artists.Rows(listRows(36)), designtest.ArtistsBoard())
 	_, ok = artistsRow(fresh)

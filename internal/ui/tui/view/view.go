@@ -3,7 +3,13 @@
 
 package view
 
-import tea "charm.land/bubbletea/v2"
+import (
+	tea "charm.land/bubbletea/v2"
+
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+)
 
 // Pointer is a view as the pointer acts on it. Each act names the tag of the zone it hit, and the
 // view takes it only for a zone of its own. So the TUI offers each act to its views in turn.
@@ -17,13 +23,25 @@ type Pointer interface {
 	Scroll(tag any, key string) (tea.Cmd, bool)
 }
 
-// View is a tab's view as the TUI drives it: the pointer's acts on its zones, and the key presses
-// it takes while its tab shows. Each reports whether the view took the act.
+// View is a tab's view as the TUI runs it. The TUI opens it as its tab shows, sizes it to the main
+// panel, hands it the key presses and the messages while its tab shows, and draws it. It asks the
+// view for the row under its cursor, which the shared keys act on, such as the favorite key. Each
+// act reports whether the view took it. Only the update loop calls a view.
 //
 //nolint:iface // Declared once here for the TUI, which holds the tab views as it.
 type View interface {
 	Pointer
 
-	// Key acts on a key press, as [tea.KeyPressMsg.String] names it.
-	Key(key string) (tea.Cmd, bool)
+	// Open readies the view as its tab shows, such as by loading its first page.
+	Open() tea.Cmd
+	// Resize fits the view to the main panel, border included.
+	Resize(area layout.Rect) tea.Cmd
+	// Key acts on a key press, as [tea.KeyPressMsg.String] names it, with the text it types.
+	Key(key, text string) (tea.Cmd, bool)
+	// Update takes a message the view's own commands sent.
+	Update(msg tea.Msg) (tea.Cmd, bool)
+	// Draw draws the view's panel in area, border included.
+	Draw(cv *canvas.Canvas, area *layout.Rect, frame *Frame, pal *style.Palette)
+	// Focused returns the row under the cursor, or false when the view shows none.
+	Focused() (Row, bool)
 }

@@ -9,6 +9,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	tuiview "github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
 )
 
@@ -47,8 +48,28 @@ func drawMainPanel(cv *canvas.Canvas, area *layout.Rect, st *playback.State, vw 
 //   - vw: the TUI state.
 //   - pal: the styles to draw with.
 func drawTabPanel(cv *canvas.Canvas, area *layout.Rect, st *playback.State, vw *view, pal *style.Palette) {
-	if draw := vw.spec(vw.tab).draw; draw != nil {
+	spec := vw.spec(vw.tab)
+	if spec.part != nil {
+		spec.part.Draw(cv, area, vw.frame(st), pal)
+
+		return
+	}
+
+	if draw := spec.draw; draw != nil {
 		draw(cv, area, st, vw, pal)
+	}
+}
+
+// frame returns what the parts' draws take beside their own state.
+//
+// Parameters:
+//   - st: the playback state.
+//
+// Returns:
+//   - *tuiview.Frame: the frame, whose player controls do what their keys do.
+func (vw *view) frame(st *playback.State) *tuiview.Frame {
+	return &tuiview.Frame{
+		Playback: st, Marks: &vw.marks, Control: func(key string) any { return transportZone{key: key} },
 	}
 }
 

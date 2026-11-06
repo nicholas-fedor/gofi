@@ -22,8 +22,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/toast"
+	tuiview "github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 	albumsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/albums"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/radio"
 )
 
 // toastTitles returns the titles of the toasts that show.
@@ -148,39 +148,39 @@ func TestFavoriteOf(t *testing.T) {
 
 	track := library.PlayItem(&history.Play{Source: source.LocalKey, Ref: "/music/a.flac", Title: "A", Started: time.Now()})
 
-	row := rowOf(favorites.KindTrack)
-	row.play = &history.Play{Source: track.Source, Ref: track.Ref, Title: track.Title}
+	row := tuiview.RowOf(favorites.KindTrack)
+	row.Play = &history.Play{Source: track.Source, Ref: track.Ref, Title: track.Title}
 
 	fav, err := favoriteOf(ctx, r.favs, stations.NewLibrary(r.db), &row)
 	require.NoError(t, err)
 	assert.Equal(t, favorites.Key{Source: source.LocalKey, Ref: "/music/a.flac", Kind: favorites.KindTrack}, fav.Key())
 
-	row = rowOf(favorites.KindStation)
-	row.play = &history.Play{Source: source.RadioKey, Ref: "1", Title: station.Name}
+	row = tuiview.RowOf(favorites.KindStation)
+	row.Play = &history.Play{Source: source.RadioKey, Ref: "1", Title: station.Name}
 
 	fav, err = favoriteOf(ctx, r.favs, stations.NewLibrary(r.db), &row)
 	require.NoError(t, err)
 	assert.Equal(t, favorites.StationKey(station.ID), fav.Key())
 
-	row.play.Ref = "99"
+	row.Play.Ref = "99"
 	_, err = favoriteOf(ctx, r.favs, stations.NewLibrary(r.db), &row)
 	require.ErrorIs(t, err, stations.ErrGone)
 
-	listed := rowOf(favorites.KindStation)
-	listed.station = radio.Station{ID: station.ID, Name: station.Name}
+	listed := tuiview.RowOf(favorites.KindStation)
+	listed.Station = &stations.Station{ID: station.ID, Name: station.Name}
 
 	fav, err = listedFavorite(&listed)
 	require.NoError(t, err)
 	assert.Equal(t, station.Name, fav.Title)
 
-	artist := rowOf(favorites.KindArtist)
-	artist.artist = media.Artist{Source: source.LocalKey, Ref: "Air", Name: "Air"}
+	artist := tuiview.RowOf(favorites.KindArtist)
+	artist.Artist = media.Artist{Source: source.LocalKey, Ref: "Air", Name: "Air"}
 
 	fav, err = listedFavorite(&artist)
 	require.NoError(t, err)
 	assert.Equal(t, favorites.KindArtist, fav.Kind)
 
-	_, err = listedFavorite(new(rowOf(favorites.Kind(9))))
+	_, err = listedFavorite(new(tuiview.RowOf(favorites.Kind(9))))
 	require.ErrorIs(t, err, favorites.ErrBadKind)
 }
 

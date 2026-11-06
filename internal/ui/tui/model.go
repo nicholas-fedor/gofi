@@ -22,6 +22,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/toast"
+	tuiview "github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/artists"
 	playlistsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/playlists"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/queue"
@@ -147,10 +148,12 @@ func newModel(ctx context.Context, ctrl Controls, opts *modelOptions) *Model {
 		started:  false,
 	}
 
-	model.view.queue = queue.New(queue.Deps{
-		Ctrl: ctrl, Call: model.call, Gone: model.unavailable, State: model.snapshot,
-	})
-	model.view.nextList = queue.New(queue.Deps{Ctrl: ctrl, Call: model.call, Gone: nil, State: model.snapshot})
+	rt := &tuiview.Runtime{Player: ctrl, Call: model.call, State: model.snapshot, Gone: model.unavailable}
+
+	model.view.queue = queue.New(rt)
+	model.view.register(tabQueue, model.view.queue)
+
+	model.view.nextList = queue.New(&tuiview.Runtime{Player: ctrl, Call: model.call, State: model.snapshot, Gone: nil})
 	model.view.search = newSearchView(ctx, model)
 
 	model.view.radio = newRadioView(model, radioRows(opts))
@@ -356,7 +359,6 @@ func (m *Model) resize(width, height int) tea.Cmd {
 	}
 
 	m.view.search.Resize(searchRows(height))
-	m.view.queue.Resize(panelHeight(height))
 
 	browsed := m.resizeRadio(panelHeight(height) - style.BorderCells)
 
@@ -369,6 +371,7 @@ func (m *Model) resize(width, height int) tea.Cmd {
 	}
 
 	return tea.Batch(
+		m.view.resizeParts(mainPanelRect(width, height)),
 		m.view.albums.Load(), m.view.artists.Resize(artists.Rows(listRows(height))),
 		m.view.tracks.Resize(listRows(height)), browsed,
 		m.view.lists.Resize(listRows(height), mainPanelWidth(width, height), panelHeight(height)),

@@ -16,6 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	tuiview "github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/queue"
 )
 
@@ -357,7 +358,7 @@ func TestUpNextFocusEmpty(t *testing.T) {
 	pal := designtest.Palette(t)
 	vw := designView(t, "albums-200x50-playing.txt")
 
-	vw.focus, vw.nextList = focusUpNext, queue.New(queue.Deps{Ctrl: nil, Call: nil, Gone: nil})
+	vw.focus, vw.nextList = focusUpNext, queue.New(&tuiview.Runtime{Player: nil, Call: nil, State: nil, Gone: nil})
 
 	cv := render(200, 50, &st, &vw, pal)
 	assert.Equal(t, pal.Style(theme.BorderFocus, theme.Surface, false), cv.StyleAt(200-upNextWidth, fullTop),

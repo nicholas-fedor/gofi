@@ -5,58 +5,29 @@ package tui
 
 import (
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
-	"github.com/nicholas-fedor/gofi/internal/library/history"
-	"github.com/nicholas-fedor/gofi/internal/library/stations"
-	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	tuiview "github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 	playlistsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/playlists"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/queue"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/radio"
 	searchview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/search"
 )
 
-// actionRow is the row under the cursor of the open view, which the favorite and add to playlist
-// keys act on: a track, an album, an artist, a station, a row of Favorites or of Recently played,
-// a queue entry, or the current item while the Now playing view shows.
-type actionRow struct {
-	// favorite is the row of Favorites, or nil.
-	favorite *favorites.Favorite
-	// play is the row of Recently played, or nil.
-	play *history.Play
-	// item is a queue item: the current one, which the Now playing view shows, or the one under
-	// the Queue view's cursor, or nil.
-	item *playback.Item
-	// artist is the artist, for a row of an artist.
-	artist media.Artist
-	// album is the album, for a row of an album.
-	album media.Album
-	// station is the station, for a row of the Radio view.
-	station radio.Station
-	// track is the track, for a row of a track.
-	track media.Track
-	// kind is what the row is, or [favorites.AnyKind] for no row.
-	kind favorites.Kind
-}
-
 // actionRow returns the row under the cursor of the open view of the compact and full layouts:
-// the current item while the Now playing view shows it, a match of the Search view, an entry of
-// the Queue view, or a row of the open tab.
+// the current item while the Now playing view shows it, a match of the Search view, or a row of
+// the open tab.
 //
 // Returns:
-//   - actionRow: the row.
+//   - tuiview.Row: the row.
 //   - bool: whether the cursor is on a row the keys act on.
-func (m *Model) actionRow() (actionRow, bool) {
+func (m *Model) actionRow() (tuiview.Row, bool) {
 	vw := &m.view
 
 	switch {
 	case vw.nowPlaying.Open:
 		return playingRow(&m.state)
 	case vw.settings != nil, vw.welcome != nil:
-		return actionRow{}, false
+		return tuiview.Row{}, false
 	case vw.search.Showing():
 		return searchRow(vw.search)
-	case vw.tab == tabQueue:
-		return queueRow(&m.state, vw.queue)
 	default:
 		return vw.tabRow()
 	}
@@ -65,14 +36,19 @@ func (m *Model) actionRow() (actionRow, bool) {
 // tabRow returns the row under the cursor of the open tab of the compact and full layouts.
 //
 // Returns:
-//   - actionRow: the row.
+//   - tuiview.Row: the row.
 //   - bool: whether the cursor is on a row the keys act on.
-func (vw *view) tabRow() (actionRow, bool) {
-	if row := vw.spec(vw.tab).row; row != nil {
+func (vw *view) tabRow() (tuiview.Row, bool) {
+	spec := vw.spec(vw.tab)
+	if spec.part != nil {
+		return spec.part.Focused()
+	}
+
+	if row := spec.row; row != nil {
 		return row(vw)
 	}
 
-	return actionRow{}, false
+	return tuiview.Row{}, false
 }
 
 // playingRow returns the current item as the row the keys act on: its station for a radio
@@ -82,53 +58,15 @@ func (vw *view) tabRow() (actionRow, bool) {
 //   - st: the playback state.
 //
 // Returns:
-//   - actionRow: the row.
+//   - tuiview.Row: the row.
 //   - bool: whether an item is current.
-func playingRow(st *playback.State) (actionRow, bool) {
+func playingRow(st *playback.State) (tuiview.Row, bool) {
 	item, _ := st.CurrentItem()
 	if item.Source == "" {
-		return actionRow{}, false
+		return tuiview.Row{}, false
 	}
 
-	return itemRow(&item), true
-}
-
-// queueRow returns the entry under the Queue view's cursor as the row the keys act on.
-//
-// Parameters:
-//   - st: the playback state whose queue shows.
-//   - cursor: the Queue view's cursor.
-//
-// Returns:
-//   - actionRow: the row.
-//   - bool: whether the queue holds an entry.
-func queueRow(st *playback.State, cursor *queue.State) (actionRow, bool) {
-	if len(st.Queue) == 0 {
-		return actionRow{}, false
-	}
-
-	return itemRow(&st.Queue[cursor.Position(st)].Item), true
-}
-
-// itemRow returns a queue item as the row the keys act on: its station for a radio stream, or
-// its track.
-//
-// Parameters:
-//   - item: the item.
-//
-// Returns:
-//   - actionRow: the row.
-func itemRow(item *playback.Item) actionRow {
-	kind := favorites.KindTrack
-	if stations.IsStation(item) {
-		kind = favorites.KindStation
-	}
-
-	row := rowOf(kind)
-
-	row.item = new(*item)
-
-	return row
+	return tuiview.ItemRow(&item), true
 }
 
 // listsRow returns the row under the cursor of the Playlists view's detail: a favorite, a play,
@@ -138,33 +76,19 @@ func itemRow(item *playback.Item) actionRow {
 //   - lists: the Playlists view.
 //
 // Returns:
-//   - actionRow: the row.
+//   - tuiview.Row: the row.
 //   - bool: whether the cursor is on a loaded row of a detail.
-func listsRow(lists *playlistsview.State) (actionRow, bool) {
+func listsRow(lists *playlistsview.State) (tuiview.Row, bool) {
 	focused, ok := lists.Focused()
 	if !ok {
-		return actionRow{}, false
+		return tuiview.Row{}, false
 	}
 
-	row := rowOf(focused.Kind)
+	row := tuiview.RowOf(focused.Kind)
 
-	row.track, row.favorite, row.play = focused.Track, focused.Favorite, focused.Play
+	row.Track, row.Favorite, row.Play = focused.Track, focused.Favorite, focused.Play
 
 	return row, true
-}
-
-// rowOf returns a row of a kind that holds nothing yet, for its caller to fill.
-//
-// Parameters:
-//   - kind: what the row is.
-//
-// Returns:
-//   - actionRow: the row.
-func rowOf(kind favorites.Kind) actionRow {
-	return actionRow{
-		favorite: nil, play: nil, item: nil, track: media.Track{}, album: media.Album{}, artist: media.Artist{},
-		station: radio.Station{}, kind: kind,
-	}
 }
 
 // searchRow returns the match under the Search view's cursor as the row the favorite and add to
@@ -174,32 +98,32 @@ func rowOf(kind favorites.Kind) actionRow {
 //   - state: the Search view.
 //
 // Returns:
-//   - actionRow: the row.
+//   - tuiview.Row: the row.
 //   - bool: whether the cursor is on an artist, an album or a track.
-func searchRow(state *searchview.State) (actionRow, bool) {
+func searchRow(state *searchview.State) (tuiview.Row, bool) {
 	if artist, ok := state.FocusedArtist(); ok {
-		row := rowOf(favorites.KindArtist)
+		row := tuiview.RowOf(favorites.KindArtist)
 
-		row.artist = artist
+		row.Artist = artist
 
 		return row, true
 	}
 
 	if album, ok := state.FocusedAlbum(); ok {
-		row := rowOf(favorites.KindAlbum)
+		row := tuiview.RowOf(favorites.KindAlbum)
 
-		row.album = album
+		row.Album = album
 
 		return row, true
 	}
 
 	if track, ok := state.FocusedTrack(); ok {
-		row := rowOf(favorites.KindTrack)
+		row := tuiview.RowOf(favorites.KindTrack)
 
-		row.track = track
+		row.Track = track
 
 		return row, true
 	}
 
-	return actionRow{}, false
+	return tuiview.Row{}, false
 }

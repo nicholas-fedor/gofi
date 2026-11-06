@@ -18,6 +18,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/marks"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	tuiview "github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 	albumsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/albums"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/grid"
 )
@@ -211,22 +212,22 @@ func albumsMenus(vw *view, width int, pal *style.Palette) []style.Segment {
 //   - vw: the TUI state, which holds the Albums view and its detail.
 //
 // Returns:
-//   - actionRow: the row.
+//   - tuiview.Row: the row.
 //   - bool: whether the cursor is on a loaded row.
-func albumsActionRow(vw *view) (actionRow, bool) {
+func albumsActionRow(vw *view) (tuiview.Row, bool) {
 	if vw.detail != nil {
-		row := rowOf(favorites.KindTrack)
+		row := tuiview.RowOf(favorites.KindTrack)
 		track, ok := vw.detail.Focused()
 
-		row.track = track
+		row.Track = track
 
 		return row, ok
 	}
 
-	row := rowOf(favorites.KindAlbum)
+	row := tuiview.RowOf(favorites.KindAlbum)
 	album, ok := vw.albums.Focused()
 
-	row.album = album
+	row.Album = album
 
 	return row, ok
 }

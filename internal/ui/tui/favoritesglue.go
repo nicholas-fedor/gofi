@@ -7,7 +7,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"time"
 
 	tea "charm.land/bubbletea/v2"
 
@@ -17,6 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/toast"
+	tuiview "github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 	albumsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/albums"
 	playlistsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/playlists"
 )
@@ -68,8 +68,8 @@ func (m *Model) toggleFavorite() tea.Cmd {
 	}
 
 	kept, stream := m.opts.Radio.Stations, ""
-	if row.item != nil && stations.IsStation(row.item) {
-		stream = row.item.Ref
+	if row.Item != nil && stations.IsStation(row.Item) {
+		stream = row.Item.Ref
 	}
 
 	return m.run(func(ctx context.Context) tea.Msg {
@@ -155,31 +155,31 @@ func (m *Model) favoritesChanged() tea.Cmd {
 //   - favorites.Favorite: the favorite.
 //   - error: why the row is no favorite gofi keeps.
 func favoriteOf(
-	ctx context.Context, lib *favorites.Library, kept StationEditor, row *actionRow,
+	ctx context.Context, lib *favorites.Library, kept StationEditor, row *tuiview.Row,
 ) (favorites.Favorite, error) {
 	switch {
-	case row.favorite != nil:
-		return *row.favorite, nil
-	case row.item != nil:
-		fav, err := lib.Current(ctx, row.item, favorites.KindTrack)
+	case row.Favorite != nil:
+		return *row.Favorite, nil
+	case row.Item != nil:
+		fav, err := lib.Current(ctx, row.Item, favorites.KindTrack)
 		if err != nil {
 			return favorites.Favorite{}, fmt.Errorf("find favorite: %w", err)
 		}
 
 		return fav, nil
-	case row.play != nil && row.kind == favorites.KindStation:
+	case row.Play != nil && row.Kind == favorites.KindStation:
 		if kept == nil {
 			return favorites.Favorite{}, errNoStations
 		}
 
-		station, err := kept.Find(ctx, row.play.Ref)
+		station, err := kept.Find(ctx, row.Play.Ref)
 		if err != nil {
 			return favorites.Favorite{}, fmt.Errorf("find station: %w", err)
 		}
 
 		return favorites.FromStation(&station), nil
-	case row.play != nil:
-		item := library.PlayItem(row.play)
+	case row.Play != nil:
+		item := library.PlayItem(row.Play)
 
 		return favorites.FromItem(&item, favorites.KindTrack) //nolint:wrapcheck // The kinds' errors say what failed.
 	default:
@@ -196,22 +196,16 @@ func favoriteOf(
 // Returns:
 //   - favorites.Favorite: the favorite.
 //   - error: why the row is no favorite gofi keeps.
-func listedFavorite(row *actionRow) (favorites.Favorite, error) {
-	switch row.kind {
+func listedFavorite(row *tuiview.Row) (favorites.Favorite, error) {
+	switch row.Kind {
 	case favorites.KindAlbum:
-		return favorites.FromAlbum(&row.album), nil
+		return favorites.FromAlbum(&row.Album), nil
 	case favorites.KindArtist:
-		return favorites.FromArtist(&row.artist), nil
+		return favorites.FromArtist(&row.Artist), nil
 	case favorites.KindStation:
-		station := stations.Station{
-			Added: time.Time{}, Name: row.station.Name, URL: row.station.URL, Genre: row.station.Genre,
-			Codec: row.station.Codec, Country: row.station.Country, Description: "", Homepage: "", UUID: "",
-			ID: row.station.ID, Kbps: row.station.Kbps, Variable: row.station.Variable,
-		}
-
-		return favorites.FromStation(&station), nil
+		return favorites.FromStation(row.Station), nil
 	case favorites.KindTrack, favorites.AnyKind:
-		item := playback.ItemOf(row.track)
+		item := playback.ItemOf(row.Track)
 
 		return favorites.FromItem(&item, favorites.KindTrack) //nolint:wrapcheck // The kinds' errors say what failed.
 	default:

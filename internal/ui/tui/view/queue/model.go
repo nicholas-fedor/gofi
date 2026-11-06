@@ -4,7 +4,6 @@
 package queue
 
 import (
-	"context"
 	"slices"
 
 	tea "charm.land/bubbletea/v2"
@@ -14,42 +13,15 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
 )
-
-// Controls is the part of the playback controller the Queue view drives.
-type Controls interface {
-	// Jump plays the queue entry with id.
-	Jump(ctx context.Context, id uint64) error
-	// Remove deletes the queue entry with id.
-	Remove(ctx context.Context, id uint64) error
-	// Move moves the queue entry with id by offset places in the play order.
-	Move(ctx context.Context, id uint64, offset int) error
-	// Clear removes every queue entry except the current one.
-	Clear(ctx context.Context) error
-	// Reshuffle shuffles the entries up next once.
-	Reshuffle(ctx context.Context) error
-}
-
-// Deps is what the Queue view drives and reads outside itself.
-type Deps struct {
-	// Ctrl receives the commands of the view's keys and clicks.
-	Ctrl Controls
-	// Call turns a controller call into a command that runs outside the update loop and reports
-	// its failure.
-	Call func(fn func(ctx context.Context) error) tea.Cmd
-	// Gone reports how much of an entry its source lets gofi play, or is nil when nothing is
-	// known of any entry.
-	Gone func(key, ref string) media.Availability
-	// State returns the latest playback snapshot, whose queue a key, a click or a scroll acts on.
-	State func() *playback.State
-}
 
 // State is the state of the Queue view: the cursor, the scroll position and the way to the
 // controller. It keeps no copy of the queue. Each draw and key press takes the latest snapshot.
 type State struct {
-	// deps is what the view drives and reads.
-	deps Deps
+	// rt is what the view drives and reads.
+	rt *view.Runtime
 	// cursor is the ID of the highlighted entry, so the cursor stays on it while the queue is
 	// shuffled or entries above it are removed. It is 0 before the view first opens.
 	cursor uint64
@@ -62,19 +34,19 @@ type State struct {
 	rows int
 }
 
-// The playback controller has every method the Queue view calls.
-var _ Controls = (*playback.Controller)(nil)
+// The Queue view is a tab's view.
+var _ view.View = (*State)(nil)
 
 // New returns the state of a Queue view that has not opened yet.
 //
 // Parameters:
-//   - deps: the controller the view's keys drive, how its calls run, and what is known of the
-//     entries that cannot play.
+//   - rt: the player the view's keys drive, how its calls run, the playback snapshots, and what is
+//     known of the entries that cannot play.
 //
 // Returns:
 //   - *State: the state, with the cursor on the first entry.
-func New(deps Deps) *State {
-	return &State{deps: deps, cursor: 0, at: 0, offset: 0, rows: 0}
+func New(rt *view.Runtime) *State {
+	return &State{rt: rt, cursor: 0, at: 0, offset: 0, rows: 0}
 }
 
 // Fit takes how many entries a list without a header shows at once, such as the Up next panel.
@@ -85,17 +57,34 @@ func (s *State) Fit(rows int) {
 	s.rows = max(rows, 0)
 }
 
+// Focused returns the entry under the cursor.
+//
+// Returns:
+//   - view.Row: the entry's row.
+//   - bool: false for an empty queue.
+func (s *State) Focused() (view.Row, bool) {
+	st := s.rt.State()
+	if len(st.Queue) == 0 {
+		return view.Row{}, false
+	}
+
+	return view.ItemRow(&st.Queue[s.Position(st)].Item), true
+}
+
 // Open puts the cursor on the playing entry, or on the first entry when nothing plays. It
 // scrolls so the cursor sits in the middle of the list where the queue allows.
 //
-// Parameters:
-//   - st: the playback state whose queue shows.
-func (s *State) Open(st *playback.State) {
+// Returns:
+//   - tea.Cmd: always nil.
+func (s *State) Open() tea.Cmd {
+	st := s.rt.State()
 	at := max(st.Index(), 0)
 
 	s.place(st, at)
 
 	s.offset = min(max(at-s.rows/layout.Halves, 0), max(len(st.Queue)-s.rows, 0))
+
+	return nil
 }
 
 // Position returns where the cursor is in the queue: at its entry while the entry is queued,
@@ -115,12 +104,17 @@ func (s *State) Position(st *playback.State) int {
 	return max(min(s.at, len(st.Queue)-1), 0)
 }
 
-// Resize takes the height of the panel the view draws in.
+// Resize takes the panel the view draws in.
 //
 // Parameters:
-//   - height: the panel height, border included.
-func (s *State) Resize(height int) {
-	s.rows = max(height-style.BorderCells-table.HeaderRows, 0)
+//   - area: the panel, border included.
+//
+// Returns:
+//   - tea.Cmd: always nil.
+func (s *State) Resize(area layout.Rect) tea.Cmd {
+	s.rows = max(area.Height-style.BorderCells-table.HeaderRows, 0)
+
+	return nil
 }
 
 // Rows returns how many entries the list shows at once, as the last resize or fit gave it.
@@ -129,6 +123,15 @@ func (s *State) Resize(height int) {
 //   - int: the entries.
 func (s *State) Rows() int {
 	return s.rows
+}
+
+// Update takes no message, since the Queue view sends none of its own.
+//
+// Returns:
+//   - tea.Cmd: always nil.
+//   - bool: always false.
+func (s *State) Update(tea.Msg) (tea.Cmd, bool) {
+	return nil, false
 }
 
 // place puts the cursor on the entry at a position.
@@ -166,5 +169,5 @@ func (s *State) top(st *playback.State, visible int) int {
 // Returns:
 //   - bool: whether the entry is known to be unavailable.
 func (s *State) unavailable(item *playback.Item) bool {
-	return s.deps.Gone != nil && s.deps.Gone(item.Source, item.Ref) != media.Available
+	return s.rt.Gone != nil && s.rt.Gone(item.Source, item.Ref) != media.Available
 }

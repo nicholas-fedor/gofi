@@ -121,15 +121,15 @@ func TestAlbumsActionRow(t *testing.T) {
 
 	row, ok := albumsActionRow(&vw)
 	require.True(t, ok)
-	assert.Equal(t, favorites.KindAlbum, row.kind)
-	assert.Equal(t, "Moon Safari", row.album.Title)
+	assert.Equal(t, favorites.KindAlbum, row.Kind)
+	assert.Equal(t, "Moon Safari", row.Album.Title)
 
 	vw.detail = detailBoardState(t)
 
 	row, ok = albumsActionRow(&vw)
 	require.True(t, ok)
-	assert.Equal(t, favorites.KindTrack, row.kind)
-	assert.Equal(t, "Man Next Door", row.track.Title)
+	assert.Equal(t, favorites.KindTrack, row.Kind)
+	assert.Equal(t, "Man Next Door", row.Track.Title)
 }
 
 // TestAlbumsMenus covers the pickers of the Albums panel: the order in use, Favorites only while it

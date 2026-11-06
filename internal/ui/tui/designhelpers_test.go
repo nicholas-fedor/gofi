@@ -20,6 +20,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	tuiview "github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 	albumsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/albums"
 	playlistsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/playlists"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/queue"
@@ -67,7 +68,7 @@ func designView(t *testing.T, file string) view {
 		}),
 		now:    designtest.BoardNow,
 		search: nil,
-		queue:  queue.New(queue.Deps{Ctrl: nil, Call: nil, Gone: nil}),
+		queue:  queue.New(&tuiview.Runtime{Player: nil, Call: nil, State: nil, Gone: nil}),
 		lineup: designMenu(),
 		menu:   sourceMenu{entries: nil, cursor: 0, open: false},
 		sort:   newSortMenu(),
@@ -77,6 +78,7 @@ func designView(t *testing.T, file string) view {
 	}
 
 	vw.sort.liked = true
+	vw.register(tabQueue, vw.queue)
 
 	board := strings.TrimSuffix(filepath.Base(file), ".txt")
 	width, height := boardSize(board)

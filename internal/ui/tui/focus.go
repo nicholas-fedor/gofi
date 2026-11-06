@@ -105,7 +105,7 @@ func (m *Model) moveFocus(step int) {
 	case focusSidebar:
 		m.view.sidebar = openRow(&m.view, m.sidebarRows())
 	case focusUpNext:
-		m.view.nextList.Open(&m.state)
+		m.view.nextList.Open()
 		m.revealNext()
 	case focusMain:
 		// The main panel keeps its cursor.
@@ -166,7 +166,7 @@ func (m *Model) sidebarKey(key string) (tea.Cmd, bool) {
 func (m *Model) upNextPanelKey(key string) (tea.Cmd, bool) {
 	m.view.nextList.Fit(upNextRows(m.height))
 
-	cmd, ok := m.view.nextList.Key(key)
+	cmd, ok := m.view.nextList.Key(key, "")
 	if ok {
 		m.revealNext()
 	}

@@ -25,7 +25,7 @@ func TestClick(t *testing.T) {
 	state, ctrl := newTestState(t)
 	st := designtest.QueueState()
 
-	state.Open(&st)
+	openAt(state, &st)
 
 	cmd, ok := clickAt(state, RowZone{Index: designtest.QueueCursor}, &st)
 	assert.True(t, ok)
@@ -55,7 +55,7 @@ func TestDoubleClick(t *testing.T) {
 	state, ctrl := newTestState(t)
 	st := designtest.QueueState()
 
-	state.Open(&st)
+	openAt(state, &st)
 
 	cmd, ok := doubleClickAt(state, RowZone{Index: designtest.QueueCursor}, &st)
 	require.True(t, ok)
@@ -77,7 +77,7 @@ func TestScroll(t *testing.T) {
 	state, _ := newTestState(t)
 	st := designtest.QueueState()
 
-	state.Open(&st)
+	openAt(state, &st)
 
 	cmd, ok := scrollAt(state, RowZone{Index: 0}, keymap.Down, &st)
 	assert.True(t, ok)
@@ -98,7 +98,7 @@ func TestPoint(t *testing.T) {
 	state, _ := newTestState(t)
 	st := designtest.QueueState()
 
-	state.Open(&st)
+	openAt(state, &st)
 	offset := state.offset
 
 	state.point(&st, offset+1)
@@ -117,7 +117,7 @@ func TestMarkToolbar(t *testing.T) {
 	area := layout.Rect{Col: 0, Row: 0, Width: 80, Height: 6}
 	cv := canvas.New(area.Width, area.Height, pal.Base)
 
-	Draw(cv, &area, &st, boardState(&st, area.Height), boardLook(), pal)
+	boardState(&st, area.Height).Draw(cv, &area, boardFrame(&st), pal)
 
 	// col is the toolbar's first column, past the title, its count, the rule and a space.
 	col := len([]rune("╭─ Queue 18 tracks · 1 h 38 min ────── "))
@@ -135,6 +135,6 @@ func TestMarkToolbar(t *testing.T) {
 	assert.Equal(t, ToolZone{Key: keymap.Clear}, tagAt(area.Width-9))
 
 	narrow := canvas.New(area.Width, area.Height, pal.Base)
-	markToolbar(narrow, 0, -1, toolbarSegments(&st, pal), boardLook().Zones)
+	markToolbar(narrow, 0, -1, toolbarSegments(&st, pal), repeatZone{})
 	assert.Empty(t, narrow.Zones())
 }

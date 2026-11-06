@@ -56,7 +56,7 @@ func (m *Model) parts() []part {
 		m.artistsMsg,
 		func(msg tea.Msg) (tea.Cmd, bool) { return m.view.artists.Update(msg) },
 		func(msg tea.Msg) (tea.Cmd, bool) { return m.view.tracks.Update(msg) },
-		m.settingsMsg, m.radioMsg, m.artMsg, m.reported, m.liveMsg,
+		m.settingsMsg, m.radioMsg, m.view.partsMsg, m.artMsg, m.reported, m.liveMsg,
 	}
 }
 

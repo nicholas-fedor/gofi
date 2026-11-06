@@ -30,13 +30,13 @@ type pointerFuncs struct {
 
 // The tab views take keys and the pointer. The search view and the parts take the pointer alone.
 var (
-	_ tuiview.View    = (*artists.State)(nil)
-	_ tuiview.View    = (*albumsview.State)(nil)
-	_ tuiview.View    = (*tracks.State)(nil)
-	_ tuiview.View    = (*playlistsview.State)(nil)
+	_ tuiview.Pointer = (*artists.State)(nil)
+	_ tuiview.Pointer = (*albumsview.State)(nil)
+	_ tuiview.Pointer = (*tracks.State)(nil)
+	_ tuiview.Pointer = (*playlistsview.State)(nil)
 	_ tuiview.View    = (*queue.State)(nil)
-	_ tuiview.View    = (*radio.State)(nil)
-	_ tuiview.View    = (*sourcesview.State)(nil)
+	_ tuiview.Pointer = (*radio.State)(nil)
+	_ tuiview.Pointer = (*sourcesview.State)(nil)
 	_ tuiview.Pointer = (*searchview.State)(nil)
 	_ tuiview.Pointer = pointerFuncs{click: nil, doubleClick: nil, scroll: nil}
 )

@@ -22,6 +22,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/playlistname"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/toast"
+	tuiview "github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 	albumsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/albums"
 	playlistsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/playlists"
 )
@@ -148,24 +149,24 @@ func TestAddToRows(t *testing.T) {
 	r.key(t, keymap.Esc)
 	r.key(t, "o")
 
-	request, ok := r.m.addRequest(&actionRow{
-		kind: favorites.KindTrack, play: &history.Play{Source: source.LocalKey, Ref: angel.Ref, Title: "Angel"},
+	request, ok := r.m.addRequest(&tuiview.Row{
+		Kind: favorites.KindTrack, Play: &history.Play{Source: source.LocalKey, Ref: angel.Ref, Title: "Angel"},
 	})
 	require.True(t, ok)
 	assert.Equal(t, "Angel", request.Title)
 	assert.Empty(t, request.Artist)
 
 	fav := favorites.FromAlbum(&r.files.listing[0])
-	request, ok = r.m.addRequest(&actionRow{kind: favorites.KindAlbum, favorite: &fav})
+	request, ok = r.m.addRequest(&tuiview.Row{Kind: favorites.KindAlbum, Favorite: &fav})
 	require.True(t, ok)
 	assert.True(t, request.Album)
 
 	track := favoriteTrackOf(t, &angel)
-	request, ok = r.m.addRequest(&actionRow{kind: favorites.KindTrack, favorite: &track})
+	request, ok = r.m.addRequest(&tuiview.Row{Kind: favorites.KindTrack, Favorite: &track})
 	require.True(t, ok)
 	assert.False(t, request.Album)
 
-	_, ok = r.m.addRequest(&actionRow{kind: favorites.KindArtist})
+	_, ok = r.m.addRequest(&tuiview.Row{Kind: favorites.KindArtist})
 	assert.False(t, ok, "an artist adds nothing")
 
 	_, ok = r.m.albumRequest("subsonic:404", "al", "Gone")

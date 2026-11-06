@@ -18,6 +18,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/marks"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/toast"
+	tuiview "github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/artists"
 )
 
@@ -186,31 +187,31 @@ func artistsFavoriteKeys(keys []favorites.Key, state *artists.State) []favorites
 //   - state: the Artists view.
 //
 // Returns:
-//   - actionRow: the row.
+//   - tuiview.Row: the row.
 //   - bool: whether the cursor is on a loaded row.
-func artistsRow(state *artists.State) (actionRow, bool) {
+func artistsRow(state *artists.State) (tuiview.Row, bool) {
 	focused, ok := state.Focused()
 	if !ok {
-		return actionRow{}, false
+		return tuiview.Row{}, false
 	}
 
 	switch focused.Pane {
 	case artists.PaneArtists:
-		row := rowOf(favorites.KindArtist)
+		row := tuiview.RowOf(favorites.KindArtist)
 
-		row.artist = focused.Artist
+		row.Artist = focused.Artist
 
 		return row, true
 	case artists.PaneAlbums:
-		row := rowOf(favorites.KindAlbum)
+		row := tuiview.RowOf(favorites.KindAlbum)
 
-		row.album = focused.Album
+		row.Album = focused.Album
 
 		return row, true
 	default:
-		row := rowOf(favorites.KindTrack)
+		row := tuiview.RowOf(favorites.KindTrack)
 
-		row.track = focused.Track
+		row.Track = focused.Track
 
 		return row, true
 	}

@@ -17,6 +17,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/toast"
+	tuiview "github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 	playlistsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/playlists"
 )
 
@@ -45,7 +46,7 @@ func (m *Model) openAddTo() tea.Cmd {
 		return nil
 	}
 
-	if row.kind == favorites.KindStation {
+	if row.Kind == favorites.KindStation {
 		return m.view.toasts.Push(toast.Info, toastNoStationTitle, toastNoStationBody)
 	}
 
@@ -105,20 +106,20 @@ func (m *Model) addToMsg(msg tea.Msg) (tea.Cmd, bool) {
 // Returns:
 //   - playlistsview.AddRequest: the request.
 //   - bool: whether the row is a track or an album.
-func (m *Model) addRequest(row *actionRow) (playlistsview.AddRequest, bool) {
+func (m *Model) addRequest(row *tuiview.Row) (playlistsview.AddRequest, bool) {
 	switch {
-	case row.item != nil:
-		return itemRequest(row.item), true
-	case row.play != nil:
-		return itemRequest(new(library.PlayItem(row.play))), true
-	case row.favorite != nil && row.kind == favorites.KindTrack:
-		return itemRequest(new(playback.ItemOf(row.favorite.AsTrack()))), true
-	case row.favorite != nil && row.kind == favorites.KindAlbum:
-		return m.albumRequest(row.favorite.Source, row.favorite.Ref, row.favorite.Title)
-	case row.kind == favorites.KindAlbum:
-		return m.albumRequest(row.album.Source, row.album.Ref, row.album.Title)
-	case row.kind == favorites.KindTrack:
-		return itemRequest(new(playback.ItemOf(row.track))), true
+	case row.Item != nil:
+		return itemRequest(row.Item), true
+	case row.Play != nil:
+		return itemRequest(new(library.PlayItem(row.Play))), true
+	case row.Favorite != nil && row.Kind == favorites.KindTrack:
+		return itemRequest(new(playback.ItemOf(row.Favorite.AsTrack()))), true
+	case row.Favorite != nil && row.Kind == favorites.KindAlbum:
+		return m.albumRequest(row.Favorite.Source, row.Favorite.Ref, row.Favorite.Title)
+	case row.Kind == favorites.KindAlbum:
+		return m.albumRequest(row.Album.Source, row.Album.Ref, row.Album.Title)
+	case row.Kind == favorites.KindTrack:
+		return itemRequest(new(playback.ItemOf(row.Track))), true
 	default:
 		return playlistsview.AddRequest{Load: nil, Title: "", Artist: "", Album: false}, false
 	}

@@ -19,8 +19,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/marks"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	tuiview "github.com/nicholas-fedor/gofi/internal/ui/tui/view"
+	viewmocks "github.com/nicholas-fedor/gofi/internal/ui/tui/view/mocks"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/queue"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
 )
@@ -38,12 +41,14 @@ import (
 func boardQueueState(t *testing.T, st *playback.State, height int) *queue.State {
 	t.Helper()
 
-	state := queue.New(queue.Deps{Ctrl: nil, Call: nil, Gone: nil, State: func() *playback.State { return st }})
-	state.Resize(height)
-	state.Open(st)
+	state := queue.New(&tuiview.Runtime{
+		Player: nil, Call: nil, State: func() *playback.State { return st }, Gone: nil,
+	})
+	state.Resize(layout.Rect{Col: 0, Row: 0, Width: 0, Height: height})
+	state.Open()
 
 	for range designtest.QueueCursor - designtest.QueuePlaying {
-		_, handled := state.Key("down")
+		_, handled := state.Key("down", "")
 		require.True(t, handled)
 	}
 
@@ -275,11 +280,15 @@ func TestQueueUnavailable(t *testing.T) {
 	t.Parallel()
 
 	r, items := queueRig(t)
-	r.m.view.queue = queue.New(queue.Deps{Ctrl: r.m.ctrl, Call: r.m.call, Gone: func(key, ref string) media.Availability {
-		return heldIf(key == items[1].Source && ref == items[1].Ref)
-	}, State: r.m.snapshot})
-	r.m.view.queue.Resize(panelHeight(r.m.height))
-	r.m.view.queue.Open(&r.m.state)
+	r.m.view.queue = queue.New(&tuiview.Runtime{
+		Player: r.m.ctrl, Call: r.m.call, State: r.m.snapshot,
+		Gone: func(key, ref string) media.Availability {
+			return heldIf(key == items[1].Source && ref == items[1].Ref)
+		},
+	})
+	r.m.view.register(tabQueue, r.m.view.queue)
+	r.m.view.queue.Resize(mainPanelRect(r.m.width, r.m.height))
+	r.m.view.queue.Open()
 
 	frame := render(r.m.width, r.m.height, &r.m.state, &r.m.view, &r.m.palette)
 	rows := strings.Split(frame.Plain(), "\n")
@@ -299,4 +308,33 @@ func TestQueueUnavailable(t *testing.T) {
 	col := strings.Index(rows[at], "Teardrop")
 	dim := r.m.palette.Dim
 	assert.Equal(t, dim.FG, frame.StyleAt(len([]rune(rows[at][:col])), at).FG, "the row dims")
+}
+
+// pingMsg is a message only the test's part takes.
+type pingMsg struct{}
+
+// TestParts covers the tabs' registered parts. Registering one makes it its tab's part. A resize
+// fits each part to the main panel. A message goes to the parts in turn until one takes it, and
+// none takes one that is no part's.
+func TestParts(t *testing.T) {
+	t.Parallel()
+
+	part := viewmocks.NewMockView(t)
+	vw := view{tabs: tabSpecs()}
+	area := layout.Rect{Col: 24, Row: 2, Width: 96, Height: 29}
+
+	vw.register(tabRadio, part)
+	assert.Equal(t, part, vw.spec(tabRadio).part)
+
+	part.EXPECT().Resize(area).Return(nil).Once()
+	assert.Nil(t, vw.resizeParts(area))
+
+	part.EXPECT().Update(pingMsg{}).Return(nil, true).Once()
+	part.EXPECT().Update(mock.Anything).Return(nil, false).Once()
+
+	_, took := vw.partsMsg(pingMsg{})
+	assert.True(t, took)
+
+	_, took = vw.partsMsg(tea.KeyPressMsg{})
+	assert.False(t, took)
 }

@@ -29,22 +29,22 @@ import (
 // Returns:
 //   - tea.Cmd: the controller command the key starts, or nil.
 //   - bool: whether the key was the Queue view's to handle.
-func (s *State) Key(key string) (tea.Cmd, bool) {
-	st := s.deps.State()
+func (s *State) Key(key, _ string) (tea.Cmd, bool) {
+	st := s.rt.State()
 
 	switch key {
 	case keymap.Enter:
-		return s.withEntry(st, s.deps.Ctrl.Jump), true
+		return s.withEntry(st, s.rt.Player.Jump), true
 	case keymap.Remove:
-		return s.withEntry(st, s.deps.Ctrl.Remove), true
+		return s.withEntry(st, s.rt.Player.Remove), true
 	case keymap.MoveDown, keymap.MoveDownShift, keymap.MoveDownArrow:
 		return s.shift(st, 1), true
 	case keymap.MoveUp, keymap.MoveUpShift, keymap.MoveUpArrow:
 		return s.shift(st, -1), true
 	case keymap.Clear:
-		return s.deps.Call(s.deps.Ctrl.Clear), true
+		return s.rt.Call(s.rt.Player.Clear), true
 	case keymap.ShuffleQueue, keymap.ShuffleQueueShift:
-		return s.deps.Call(s.deps.Ctrl.Reshuffle), true
+		return s.rt.Call(s.rt.Player.Reshuffle), true
 	default:
 		if !paging.Moves(key) {
 			return nil, false
@@ -79,7 +79,7 @@ func (s *State) move(st *playback.State, key string) {
 // Returns:
 //   - tea.Cmd: the move command, or nil when the queue is empty.
 func (s *State) shift(st *playback.State, offset int) tea.Cmd {
-	return s.withEntry(st, func(ctx context.Context, id uint64) error { return s.deps.Ctrl.Move(ctx, id, offset) })
+	return s.withEntry(st, func(ctx context.Context, id uint64) error { return s.rt.Player.Move(ctx, id, offset) })
 }
 
 // withEntry calls fn with the ID of the entry under the cursor, outside the update loop.
@@ -100,5 +100,5 @@ func (s *State) withEntry(st *playback.State, fn func(ctx context.Context, id ui
 
 	s.place(st, at)
 
-	return s.deps.Call(func(ctx context.Context) error { return fn(ctx, id) })
+	return s.rt.Call(func(ctx context.Context) error { return fn(ctx, id) })
 }

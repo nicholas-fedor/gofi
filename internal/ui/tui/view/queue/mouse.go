@@ -25,13 +25,6 @@ type ToolZone struct {
 	Key string
 }
 
-// Zones are the zones of the parts of the Queue panel whose clicks the caller acts on.
-type Zones struct {
-	// Repeat is the zone of the toolbar's repeat button, which changes the repeat mode as the
-	// playback key does.
-	Repeat any
-}
-
 // Click acts on a click of one of the Queue view's zones. A row selects its entry, keeping the
 // entries that show where they are. A toolbar button does what its key does.
 //
@@ -44,11 +37,11 @@ type Zones struct {
 func (s *State) Click(tag any) (tea.Cmd, bool) {
 	switch zone := tag.(type) {
 	case RowZone:
-		s.point(s.deps.State(), zone.Index)
+		s.point(s.rt.State(), zone.Index)
 
 		return nil, true
 	case ToolZone:
-		cmd, _ := s.Key(zone.Key)
+		cmd, _ := s.Key(zone.Key, "")
 
 		return cmd, true
 	default:
@@ -71,9 +64,9 @@ func (s *State) DoubleClick(tag any) (tea.Cmd, bool) {
 		return nil, false
 	}
 
-	s.point(s.deps.State(), zone.Index)
+	s.point(s.rt.State(), zone.Index)
 
-	cmd, _ := s.Key(keymap.Enter)
+	cmd, _ := s.Key(keymap.Enter, "")
 
 	return cmd, true
 }
@@ -93,7 +86,7 @@ func (s *State) Scroll(tag any, key string) (tea.Cmd, bool) {
 		return nil, false
 	}
 
-	cmd, _ := s.Key(key)
+	cmd, _ := s.Key(key, "")
 
 	return cmd, true
 }
@@ -119,13 +112,13 @@ func (s *State) point(st *playback.State, at int) {
 //   - row: the toolbar's row.
 //   - col: the column of the first button, or -1 when the toolbar does not show.
 //   - toolbar: the buttons and the rule cells between them, in that order.
-//   - zones: the zones the caller acts on, which hold the repeat button's.
-func markToolbar(cv *canvas.Canvas, row, col int, toolbar []style.Segment, zones *Zones) {
+//   - repeat: the zone of the repeat button, which the caller acts on.
+func markToolbar(cv *canvas.Canvas, row, col int, toolbar []style.Segment, repeat any) {
 	if col < 0 {
 		return
 	}
 
-	tags := []any{ToolZone{Key: keymap.ShuffleQueue}, nil, zones.Repeat, nil, ToolZone{Key: keymap.Clear}}
+	tags := []any{ToolZone{Key: keymap.ShuffleQueue}, nil, repeat, nil, ToolZone{Key: keymap.Clear}}
 
 	for i, seg := range toolbar {
 		width := canvas.Width(seg.Text)

@@ -9,6 +9,10 @@ package mocks
 
 import (
 	"charm.land/bubbletea/v2"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 	mock "github.com/stretchr/testify/mock"
 )
 
@@ -172,9 +176,120 @@ func (_c *MockView_DoubleClick_Call) RunAndReturn(run func(tag any) (tea.Cmd, bo
 	return _c
 }
 
+// Draw provides a mock function for the type MockView
+func (_mock *MockView) Draw(cv *canvas.Canvas, area *layout.Rect, frame *view.Frame, pal *style.Palette) {
+	_mock.Called(cv, area, frame, pal)
+	return
+}
+
+// MockView_Draw_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Draw'
+type MockView_Draw_Call struct {
+	*mock.Call
+}
+
+// Draw is a helper method to define mock.On call
+//   - cv *canvas.Canvas
+//   - area *layout.Rect
+//   - frame *view.Frame
+//   - pal *style.Palette
+func (_e *MockView_Expecter) Draw(cv any, area any, frame any, pal any) *MockView_Draw_Call {
+	return &MockView_Draw_Call{Call: _e.mock.On("Draw", cv, area, frame, pal)}
+}
+
+func (_c *MockView_Draw_Call) Run(run func(cv *canvas.Canvas, area *layout.Rect, frame *view.Frame, pal *style.Palette)) *MockView_Draw_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 *canvas.Canvas
+		if args[0] != nil {
+			arg0 = args[0].(*canvas.Canvas)
+		}
+		var arg1 *layout.Rect
+		if args[1] != nil {
+			arg1 = args[1].(*layout.Rect)
+		}
+		var arg2 *view.Frame
+		if args[2] != nil {
+			arg2 = args[2].(*view.Frame)
+		}
+		var arg3 *style.Palette
+		if args[3] != nil {
+			arg3 = args[3].(*style.Palette)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+			arg3,
+		)
+	})
+	return _c
+}
+
+func (_c *MockView_Draw_Call) Return() *MockView_Draw_Call {
+	_c.Call.Return()
+	return _c
+}
+
+func (_c *MockView_Draw_Call) RunAndReturn(run func(cv *canvas.Canvas, area *layout.Rect, frame *view.Frame, pal *style.Palette)) *MockView_Draw_Call {
+	_c.Run(run)
+	return _c
+}
+
+// Focused provides a mock function for the type MockView
+func (_mock *MockView) Focused() (view.Row, bool) {
+	ret := _mock.Called()
+
+	if len(ret) == 0 {
+		panic("no return value specified for Focused")
+	}
+
+	var r0 view.Row
+	var r1 bool
+	if returnFunc, ok := ret.Get(0).(func() (view.Row, bool)); ok {
+		return returnFunc()
+	}
+	if returnFunc, ok := ret.Get(0).(func() view.Row); ok {
+		r0 = returnFunc()
+	} else {
+		r0 = ret.Get(0).(view.Row)
+	}
+	if returnFunc, ok := ret.Get(1).(func() bool); ok {
+		r1 = returnFunc()
+	} else {
+		r1 = ret.Get(1).(bool)
+	}
+	return r0, r1
+}
+
+// MockView_Focused_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Focused'
+type MockView_Focused_Call struct {
+	*mock.Call
+}
+
+// Focused is a helper method to define mock.On call
+func (_e *MockView_Expecter) Focused() *MockView_Focused_Call {
+	return &MockView_Focused_Call{Call: _e.mock.On("Focused")}
+}
+
+func (_c *MockView_Focused_Call) Run(run func()) *MockView_Focused_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		run()
+	})
+	return _c
+}
+
+func (_c *MockView_Focused_Call) Return(row view.Row, b bool) *MockView_Focused_Call {
+	_c.Call.Return(row, b)
+	return _c
+}
+
+func (_c *MockView_Focused_Call) RunAndReturn(run func() (view.Row, bool)) *MockView_Focused_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // Key provides a mock function for the type MockView
-func (_mock *MockView) Key(key string) (tea.Cmd, bool) {
-	ret := _mock.Called(key)
+func (_mock *MockView) Key(key string, text string) (tea.Cmd, bool) {
+	ret := _mock.Called(key, text)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Key")
@@ -182,18 +297,18 @@ func (_mock *MockView) Key(key string) (tea.Cmd, bool) {
 
 	var r0 tea.Cmd
 	var r1 bool
-	if returnFunc, ok := ret.Get(0).(func(string) (tea.Cmd, bool)); ok {
-		return returnFunc(key)
+	if returnFunc, ok := ret.Get(0).(func(string, string) (tea.Cmd, bool)); ok {
+		return returnFunc(key, text)
 	}
-	if returnFunc, ok := ret.Get(0).(func(string) tea.Cmd); ok {
-		r0 = returnFunc(key)
+	if returnFunc, ok := ret.Get(0).(func(string, string) tea.Cmd); ok {
+		r0 = returnFunc(key, text)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).(tea.Cmd)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(string) bool); ok {
-		r1 = returnFunc(key)
+	if returnFunc, ok := ret.Get(1).(func(string, string) bool); ok {
+		r1 = returnFunc(key, text)
 	} else {
 		r1 = ret.Get(1).(bool)
 	}
@@ -207,18 +322,24 @@ type MockView_Key_Call struct {
 
 // Key is a helper method to define mock.On call
 //   - key string
-func (_e *MockView_Expecter) Key(key any) *MockView_Key_Call {
-	return &MockView_Key_Call{Call: _e.mock.On("Key", key)}
+//   - text string
+func (_e *MockView_Expecter) Key(key any, text any) *MockView_Key_Call {
+	return &MockView_Key_Call{Call: _e.mock.On("Key", key, text)}
 }
 
-func (_c *MockView_Key_Call) Run(run func(key string)) *MockView_Key_Call {
+func (_c *MockView_Key_Call) Run(run func(key string, text string)) *MockView_Key_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 string
 		if args[0] != nil {
 			arg0 = args[0].(string)
 		}
+		var arg1 string
+		if args[1] != nil {
+			arg1 = args[1].(string)
+		}
 		run(
 			arg0,
+			arg1,
 		)
 	})
 	return _c
@@ -229,7 +350,106 @@ func (_c *MockView_Key_Call) Return(cmd tea.Cmd, b bool) *MockView_Key_Call {
 	return _c
 }
 
-func (_c *MockView_Key_Call) RunAndReturn(run func(key string) (tea.Cmd, bool)) *MockView_Key_Call {
+func (_c *MockView_Key_Call) RunAndReturn(run func(key string, text string) (tea.Cmd, bool)) *MockView_Key_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// Open provides a mock function for the type MockView
+func (_mock *MockView) Open() tea.Cmd {
+	ret := _mock.Called()
+
+	if len(ret) == 0 {
+		panic("no return value specified for Open")
+	}
+
+	var r0 tea.Cmd
+	if returnFunc, ok := ret.Get(0).(func() tea.Cmd); ok {
+		r0 = returnFunc()
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(tea.Cmd)
+		}
+	}
+	return r0
+}
+
+// MockView_Open_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Open'
+type MockView_Open_Call struct {
+	*mock.Call
+}
+
+// Open is a helper method to define mock.On call
+func (_e *MockView_Expecter) Open() *MockView_Open_Call {
+	return &MockView_Open_Call{Call: _e.mock.On("Open")}
+}
+
+func (_c *MockView_Open_Call) Run(run func()) *MockView_Open_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		run()
+	})
+	return _c
+}
+
+func (_c *MockView_Open_Call) Return(cmd tea.Cmd) *MockView_Open_Call {
+	_c.Call.Return(cmd)
+	return _c
+}
+
+func (_c *MockView_Open_Call) RunAndReturn(run func() tea.Cmd) *MockView_Open_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// Resize provides a mock function for the type MockView
+func (_mock *MockView) Resize(area layout.Rect) tea.Cmd {
+	ret := _mock.Called(area)
+
+	if len(ret) == 0 {
+		panic("no return value specified for Resize")
+	}
+
+	var r0 tea.Cmd
+	if returnFunc, ok := ret.Get(0).(func(layout.Rect) tea.Cmd); ok {
+		r0 = returnFunc(area)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(tea.Cmd)
+		}
+	}
+	return r0
+}
+
+// MockView_Resize_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Resize'
+type MockView_Resize_Call struct {
+	*mock.Call
+}
+
+// Resize is a helper method to define mock.On call
+//   - area layout.Rect
+func (_e *MockView_Expecter) Resize(area any) *MockView_Resize_Call {
+	return &MockView_Resize_Call{Call: _e.mock.On("Resize", area)}
+}
+
+func (_c *MockView_Resize_Call) Run(run func(area layout.Rect)) *MockView_Resize_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 layout.Rect
+		if args[0] != nil {
+			arg0 = args[0].(layout.Rect)
+		}
+		run(
+			arg0,
+		)
+	})
+	return _c
+}
+
+func (_c *MockView_Resize_Call) Return(cmd tea.Cmd) *MockView_Resize_Call {
+	_c.Call.Return(cmd)
+	return _c
+}
+
+func (_c *MockView_Resize_Call) RunAndReturn(run func(area layout.Rect) tea.Cmd) *MockView_Resize_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -298,6 +518,68 @@ func (_c *MockView_Scroll_Call) Return(cmd tea.Cmd, b bool) *MockView_Scroll_Cal
 }
 
 func (_c *MockView_Scroll_Call) RunAndReturn(run func(tag any, key string) (tea.Cmd, bool)) *MockView_Scroll_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// Update provides a mock function for the type MockView
+func (_mock *MockView) Update(msg tea.Msg) (tea.Cmd, bool) {
+	ret := _mock.Called(msg)
+
+	if len(ret) == 0 {
+		panic("no return value specified for Update")
+	}
+
+	var r0 tea.Cmd
+	var r1 bool
+	if returnFunc, ok := ret.Get(0).(func(tea.Msg) (tea.Cmd, bool)); ok {
+		return returnFunc(msg)
+	}
+	if returnFunc, ok := ret.Get(0).(func(tea.Msg) tea.Cmd); ok {
+		r0 = returnFunc(msg)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(tea.Cmd)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(tea.Msg) bool); ok {
+		r1 = returnFunc(msg)
+	} else {
+		r1 = ret.Get(1).(bool)
+	}
+	return r0, r1
+}
+
+// MockView_Update_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Update'
+type MockView_Update_Call struct {
+	*mock.Call
+}
+
+// Update is a helper method to define mock.On call
+//   - msg tea.Msg
+func (_e *MockView_Expecter) Update(msg any) *MockView_Update_Call {
+	return &MockView_Update_Call{Call: _e.mock.On("Update", msg)}
+}
+
+func (_c *MockView_Update_Call) Run(run func(msg tea.Msg)) *MockView_Update_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 tea.Msg
+		if args[0] != nil {
+			arg0 = args[0].(tea.Msg)
+		}
+		run(
+			arg0,
+		)
+	})
+	return _c
+}
+
+func (_c *MockView_Update_Call) Return(cmd tea.Cmd, b bool) *MockView_Update_Call {
+	_c.Call.Return(cmd, b)
+	return _c
+}
+
+func (_c *MockView_Update_Call) RunAndReturn(run func(msg tea.Msg) (tea.Cmd, bool)) *MockView_Update_Call {
 	_c.Call.Return(run)
 	return _c
 }

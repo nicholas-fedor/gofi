@@ -10,10 +10,14 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
 )
 
@@ -48,7 +52,7 @@ type moveCall struct {
 }
 
 // fakeControls stands in for the controller.
-var _ Controls = (*fakeControls)(nil)
+var _ view.Player = (*fakeControls)(nil)
 
 // errRefused is the failure the fake controller reports when a test sets it.
 var errRefused = errors.New("refused")
@@ -138,7 +142,7 @@ func newTestState(t *testing.T) (*State, *fakeControls) {
 	ctrl := &fakeControls{err: nil, jumps: nil, removes: nil, moves: nil, clears: 0, reshuffles: 0}
 	ctx := t.Context()
 
-	state := New(Deps{Ctrl: ctrl, Call: func(fn func(ctx context.Context) error) tea.Cmd {
+	state := New(&view.Runtime{Player: ctrl, Call: func(fn func(ctx context.Context) error) tea.Cmd {
 		return func() tea.Msg {
 			err := fn(ctx)
 			if err != nil {
@@ -147,10 +151,21 @@ func newTestState(t *testing.T) (*State, *fakeControls) {
 
 			return nil
 		}
-	}, Gone: nil, State: nil})
-	state.Resize(6 + style.BorderCells + table.HeaderRows)
+	}, State: nil, Gone: nil})
+	state.Resize(layout.Rect{Col: 0, Row: 0, Width: 0, Height: 6 + style.BorderCells + table.HeaderRows})
 
 	return state, ctrl
+}
+
+// openAt opens the view while st is the snapshot it reads, as the root's latest is.
+//
+// Parameters:
+//   - state: the view state.
+//   - st: the playback state whose queue shows.
+func openAt(state *State, st *playback.State) {
+	state.rt.State = func() *playback.State { return st }
+
+	state.Open()
 }
 
 // keyAt hands a key to the view while st is the snapshot it reads, as the root's latest is.
@@ -164,9 +179,9 @@ func newTestState(t *testing.T) (*State, *fakeControls) {
 //   - tea.Cmd: the command the key starts, or nil.
 //   - bool: whether the view handled the key.
 func keyAt(state *State, key string, st *playback.State) (tea.Cmd, bool) {
-	state.deps.State = func() *playback.State { return st }
+	state.rt.State = func() *playback.State { return st }
 
-	return state.Key(key)
+	return state.Key(key, "")
 }
 
 // clickAt hands a click to the view while st is the snapshot it reads.
@@ -180,7 +195,7 @@ func keyAt(state *State, key string, st *playback.State) (tea.Cmd, bool) {
 //   - tea.Cmd: the command the click starts, or nil.
 //   - bool: whether the zone is the view's.
 func clickAt(state *State, tag any, st *playback.State) (tea.Cmd, bool) {
-	state.deps.State = func() *playback.State { return st }
+	state.rt.State = func() *playback.State { return st }
 
 	return state.Click(tag)
 }
@@ -196,7 +211,7 @@ func clickAt(state *State, tag any, st *playback.State) (tea.Cmd, bool) {
 //   - tea.Cmd: the command the double-click starts, or nil.
 //   - bool: whether the zone is one the view opens.
 func doubleClickAt(state *State, tag any, st *playback.State) (tea.Cmd, bool) {
-	state.deps.State = func() *playback.State { return st }
+	state.rt.State = func() *playback.State { return st }
 
 	return state.DoubleClick(tag)
 }
@@ -213,7 +228,7 @@ func doubleClickAt(state *State, tag any, st *playback.State) (tea.Cmd, bool) {
 //   - tea.Cmd: the command the step starts, or nil.
 //   - bool: whether the zone is one the view scrolls.
 func scrollAt(state *State, tag any, key string, st *playback.State) (tea.Cmd, bool) {
-	state.deps.State = func() *playback.State { return st }
+	state.rt.State = func() *playback.State { return st }
 
 	return state.Scroll(tag, key)
 }
@@ -281,7 +296,7 @@ func TestOpen(t *testing.T) {
 				st.Current = st.Queue[tc.playing].ID
 			}
 
-			state.Open(&st)
+			openAt(state, &st)
 
 			assert.Equal(t, tc.cursor, state.Position(&st))
 			assert.Equal(t, tc.offset, state.offset)
@@ -358,11 +373,37 @@ func TestCursorClampsToShorterQueue(t *testing.T) {
 func TestResize(t *testing.T) {
 	t.Parallel()
 
-	state := New(Deps{Ctrl: nil, Call: nil, Gone: nil, State: nil})
+	state := New(&view.Runtime{Player: nil, Call: nil, State: nil, Gone: nil})
 
-	state.Resize(29)
+	state.Resize(layout.Rect{Col: 0, Row: 0, Width: 0, Height: 29})
 	assert.Equal(t, 25, state.rows)
 
-	state.Resize(3)
+	state.Resize(layout.Rect{Col: 0, Row: 0, Width: 0, Height: 3})
 	assert.Equal(t, 0, state.rows)
+}
+
+// TestFocused covers the row under the cursor, which the shared keys act on: none for an empty
+// queue, and the entry under the cursor otherwise.
+func TestFocused(t *testing.T) {
+	t.Parallel()
+
+	state, _ := newTestState(t)
+	empty := playback.State{}
+
+	openAt(state, &empty)
+
+	_, ok := state.Focused()
+	assert.False(t, ok, "an empty queue has no row")
+
+	st := designtest.QueueState()
+	openAt(state, &st)
+
+	row, ok := state.Focused()
+	require.True(t, ok)
+	require.NotNil(t, row.Item)
+	assert.Equal(t, st.Queue[state.Position(&st)].Item.Title, row.Item.Title)
+	assert.Equal(t, favorites.KindTrack, row.Kind)
+
+	_, took := state.Update(nil)
+	assert.False(t, took, "the view sends no message of its own")
 }

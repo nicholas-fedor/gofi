@@ -7,20 +7,12 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
 )
-
-// Look is what the Queue panel draws with beside the playback state and its own state: which
-// entries are favorites, and the zones of the parts whose clicks the caller acts on.
-type Look struct {
-	// Favorite reports whether an entry is a favorite, which marks it where no playing marker
-	// shows.
-	Favorite func(item *playback.Item) bool
-	// Zones are the zones of the parts the caller acts on.
-	Zones *Zones
-}
 
 // Queue panel copy and toolbar geometry, from the design board.
 const (
@@ -45,11 +37,11 @@ const (
 // Parameters:
 //   - cv: the canvas to draw on.
 //   - area: where the panel goes, including its border.
-//   - st: the playback state whose queue shows.
-//   - state: the cursor and scroll position.
-//   - look: which entries are favorites, and the zones the caller acts on.
+//   - frame: the playback state whose queue shows, which entries are favorites, and the zone of
+//     the repeat control.
 //   - pal: the styles to draw with.
-func Draw(cv *canvas.Canvas, area *layout.Rect, st *playback.State, state *State, look *Look, pal *style.Palette) {
+func (s *State) Draw(cv *canvas.Canvas, area *layout.Rect, frame *view.Frame, pal *style.Palette) {
+	st := frame.Playback
 	count := countText(st.Queue)
 
 	inside := style.DrawPanel(cv, area, &style.Panel{
@@ -70,8 +62,8 @@ func Draw(cv *canvas.Canvas, area *layout.Rect, st *playback.State, state *State
 	}
 
 	toolbar := toolbarSegments(st, pal)
-	markToolbar(cv, area.Row, drawToolbar(cv, area, titleEnd, toolbar, pal), toolbar, look.Zones)
-	drawList(cv, &inside, st, state, look, pal)
+	markToolbar(cv, area.Row, drawToolbar(cv, area, titleEnd, toolbar, pal), toolbar, frame.Control(keymap.Repeat))
+	drawList(cv, &inside, st, s, frame.Marks.Queued, pal)
 }
 
 // toolbarSegments returns the buttons of the Queue toolbar: shuffle, the repeat mode and clear,
@@ -157,10 +149,12 @@ func drawHeader(cv *canvas.Canvas, inside *layout.Rect, cols *columns, pal *styl
 //   - inside: the inside of the panel.
 //   - st: the playback state whose queue shows.
 //   - state: the cursor and scroll position.
-//   - look: which entries are favorites.
+//   - favorite: reports whether an entry is a favorite, which marks it where no playing marker
+//     shows.
 //   - pal: the styles to draw with.
 func drawList(
-	cv *canvas.Canvas, inside *layout.Rect, st *playback.State, state *State, look *Look, pal *style.Palette,
+	cv *canvas.Canvas, inside *layout.Rect, st *playback.State, state *State, favorite func(*playback.Item) bool,
+	pal *style.Palette,
 ) {
 	entries, playing := st.Queue, st.Index()
 	cols := columnsOf(inside, len(entries))
@@ -188,7 +182,7 @@ func drawList(
 		switch {
 		case at == playing:
 			cv.Text(cols.marker, row, style.GlyphPlaying, styles.marker, 1)
-		case look.Favorite(item):
+		case favorite(item):
 			cv.Text(cols.marker, row, style.GlyphFavorite, styles.favorite, 1)
 		default:
 			// The marker cell stays blank.

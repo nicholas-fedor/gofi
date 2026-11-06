@@ -11,10 +11,12 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 )
 
 // boardArea returns where the Queue panel sits on the 120x36 board, border included.
@@ -34,11 +36,47 @@ func boardFavorite(item *playback.Item) bool {
 	return slices.Contains(designtest.QueueFavorites, item.Title)
 }
 
-// boardLook returns what the Queue panel draws with on the board: its favorites, and a repeat
-// zone of its own.
-func boardLook() *Look {
-	return &Look{Favorite: boardFavorite, Zones: &Zones{Repeat: repeatZone{}}}
+// boardMarks marks the board's favorites, which are queue entries alone.
+type boardMarks struct{}
+
+// boardFrame returns what the Queue panel draws with on the board: the playback state, its
+// favorites, and a repeat zone of its own.
+//
+// Parameters:
+//   - st: the playback state.
+//
+// Returns:
+//   - *view.Frame: the frame.
+func boardFrame(st *playback.State) *view.Frame {
+	return &view.Frame{Playback: st, Marks: boardMarks{}, Control: func(string) any { return repeatZone{} }}
 }
+
+// Album marks no album.
+//
+// Returns:
+//   - bool: always false.
+func (boardMarks) Album(*media.Album) bool { return false }
+
+// Artist marks no artist.
+//
+// Returns:
+//   - bool: always false.
+func (boardMarks) Artist(*media.Artist) bool { return false }
+
+// Track marks no track.
+//
+// Returns:
+//   - bool: always false.
+func (boardMarks) Track(*media.Track) bool { return false }
+
+// Queued marks the board's favorite entries.
+//
+// Parameters:
+//   - item: the entry's item.
+//
+// Returns:
+//   - bool: whether the board marks it.
+func (boardMarks) Queued(item *playback.Item) bool { return boardFavorite(item) }
 
 // repeatZone stands in for the caller's zone of the repeat button.
 type repeatZone struct{}
@@ -53,9 +91,9 @@ type repeatZone struct{}
 // Returns:
 //   - *State: the state.
 func boardState(st *playback.State, height int) *State {
-	state := New(Deps{Ctrl: nil, Call: nil, Gone: nil, State: nil})
-	state.Resize(height)
-	state.Open(st)
+	state := New(&view.Runtime{Player: nil, Call: nil, State: nil, Gone: nil})
+	state.Resize(layout.Rect{Col: 0, Row: 0, Width: 0, Height: height})
+	openAt(state, st)
 
 	for range designtest.QueueCursor - designtest.QueuePlaying {
 		state.move(st, "down")
@@ -87,7 +125,7 @@ func drawn(t *testing.T, width, height int, area *layout.Rect, st *playback.Stat
 	pal := designtest.Palette(t)
 	cv := canvas.New(width, height, pal.Base)
 
-	Draw(cv, area, st, state, boardLook(), pal)
+	state.Draw(cv, area, boardFrame(st), pal)
 
 	return strings.Split(cv.Plain(), "\n")
 }
@@ -172,8 +210,8 @@ func TestDrawScrollsToCursor(t *testing.T) {
 	area := layout.Rect{Col: 0, Row: 0, Width: 80, Height: 10}
 	st := designtest.QueueState()
 
-	state := New(Deps{Ctrl: nil, Call: nil, Gone: nil, State: nil})
-	state.Resize(area.Height)
+	state := New(&view.Runtime{Player: nil, Call: nil, State: nil, Gone: nil})
+	state.Resize(layout.Rect{Col: 0, Row: 0, Width: 0, Height: area.Height})
 	state.place(&st, len(st.Queue)-1)
 
 	got := drawn(t, area.Width, area.Height, &area, &st, state)
@@ -243,7 +281,7 @@ func TestDrawEmpty(t *testing.T) {
 	area := layout.Rect{Col: 0, Row: 0, Width: 80, Height: 6}
 	st := playback.State{}
 
-	got := drawn(t, area.Width, area.Height, &area, &st, New(Deps{Ctrl: nil, Call: nil, Gone: nil, State: nil}))
+	got := drawn(t, area.Width, area.Height, &area, &st, New(&view.Runtime{Player: nil, Call: nil, State: nil, Gone: nil}))
 
 	assert.True(t, strings.HasPrefix(got[0], "╭─ Queue ───"), got[0])
 	assert.Contains(t, got[1], "#  Title")

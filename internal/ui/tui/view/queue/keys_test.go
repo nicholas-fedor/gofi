@@ -28,7 +28,7 @@ func TestKeysDriveTheController(t *testing.T) {
 	state, ctrl := newTestState(t)
 	st := designtest.QueueState()
 
-	state.Open(&st)
+	openAt(state, &st)
 	state.move(&st, "down")
 	state.move(&st, "down")
 
@@ -78,7 +78,7 @@ func TestKeysLeaveOthers(t *testing.T) {
 	state, ctrl := newTestState(t)
 	st := designtest.QueueState()
 
-	state.Open(&st)
+	openAt(state, &st)
 
 	for _, key := range []string{"s", "n", "p", "r", "q", "a", "/", "shift+left", "ctrl+r"} {
 		cmd, handled := keyAt(state, key, &st)
@@ -103,7 +103,7 @@ func TestListKeys(t *testing.T) {
 	state, _ := newTestState(t)
 	st := designtest.QueueState()
 
-	state.Open(&st)
+	openAt(state, &st)
 
 	// steps lists each key with the cursor and scroll position after it.
 	steps := []struct {

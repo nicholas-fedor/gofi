@@ -67,7 +67,12 @@ func (m *Model) openTab(next tab) tea.Cmd {
 // Returns:
 //   - tea.Cmd: the command the view starts as it opens, or nil.
 func (m *Model) readyTab(next tab) tea.Cmd {
-	if ready := m.view.spec(next).ready; ready != nil {
+	spec := m.view.spec(next)
+	if spec.part != nil {
+		return spec.part.Open()
+	}
+
+	if ready := spec.ready; ready != nil {
 		return ready(m)
 	}
 
@@ -197,7 +202,14 @@ func (m *Model) sourcesChanged(msg sourcesview.ChangedMsg) tea.Cmd {
 // Returns:
 //   - tea.Cmd: the command the key starts, or nil.
 func (m *Model) tabKey(key string) tea.Cmd {
-	if tabKey := m.view.spec(m.view.tab).key; tabKey != nil {
+	spec := m.view.spec(m.view.tab)
+	if spec.part != nil {
+		cmd, _ := spec.part.Key(key, "")
+
+		return cmd
+	}
+
+	if tabKey := spec.key; tabKey != nil {
 		return tabKey(m, key)
 	}
 
