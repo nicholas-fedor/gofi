@@ -211,6 +211,10 @@ func (s *server) interfaces() []bus.Interface {
 				Properties: s.described(s.player(s.latest.Load())), Annotations: nil,
 			},
 		},
+		{Value: nil, Renamed: nil, Introspection: introspect.Interface{
+			Name: ExtensionName, Methods: nil, Signals: nil,
+			Properties: s.described(extension(s.latest.Load(), s.anchor.Load(), s.names)), Annotations: nil,
+		}},
 	}
 }
 

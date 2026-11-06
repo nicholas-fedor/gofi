@@ -235,7 +235,7 @@ tasks:
     desc: "Fail when the files that name gofi's bus name disagree, a package outside internal/e2eenv takes the e2e build tag, or production code asks a source what it is by a type assertion on a source contract or a source.Connection field"
     cmds:
       - |
-        for f in internal/desktop/widget/widget.go plasmoid/contents/ui/PlayerModel.qml \
+        for f in internal/desktop/mpris/mpris.go plasmoid/contents/ui/PlayerModel.qml \
                  build/package/dbus/{{.BUS_NAME}}.service \
                  e2e/e2e_desktop_integration_test.go; do
           grep -q '{{.BUS_NAME}}' "$f" || { echo "policy-check: bus name mismatch in $f" >&2; exit 1; }

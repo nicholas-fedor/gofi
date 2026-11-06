@@ -11,6 +11,7 @@ import (
 	"os"
 	"strconv"
 	"sync/atomic"
+	"time"
 
 	"github.com/godbus/dbus/v5"
 	"github.com/rs/zerolog"
@@ -33,8 +34,14 @@ type server struct {
 	app App
 	// art holds the covers, or is nil to show none.
 	art Covers
+	// names names the sources, or is nil to name none.
+	names Names
 	// latest is the latest snapshot, which every property is read from.
 	latest atomic.Pointer[playback.State]
+	// anchor is where the extension last put the position.
+	anchor atomic.Pointer[anchor]
+	// now tells when a snapshot arrives, for the extension's anchor.
+	now func() time.Time
 }
 
 // Bus names, paths and interfaces.
@@ -90,10 +97,11 @@ func (m *MediaControls) serve(ctx context.Context, conn *dbus.Conn, states <-cha
 	}
 
 	srv := &server{
-		ctx: ctx, ctrl: m.ctrl, conn: conn, log: m.log, app: m.app, art: m.art,
-		latest: atomic.Pointer[playback.State]{},
+		ctx: ctx, ctrl: m.ctrl, conn: conn, log: m.log, app: m.app, art: m.art, names: m.names,
+		latest: atomic.Pointer[playback.State]{}, anchor: atomic.Pointer[anchor]{}, now: time.Now,
 	}
 	srv.latest.Store(&first)
+	srv.anchor.Store(anchored(nil, &first, srv.now()))
 
 	unexport, err := bus.Export(conn, objectPath, srv.interfaces()...)
 	if err != nil {
@@ -109,6 +117,15 @@ func (m *MediaControls) serve(ctx context.Context, conn *dbus.Conn, states <-cha
 	}
 
 	defer bus.Release(ctx, conn, name, m.log)
+
+	// gofi's own name starts gofi serve through D-Bus activation, and the Plasma widget finds
+	// the player by it. Another gofi on the bus keeps it, and this one runs on without it.
+	own, err := bus.Own(ctx, conn, ExtensionName)
+	if err == nil {
+		defer bus.Release(ctx, conn, own, m.log)
+	} else {
+		m.log.Debug().Err(err).Msg("another gofi on the bus holds gofi's name")
+	}
 
 	err = srv.follow(states, &first)
 	if err != nil {
@@ -130,7 +147,7 @@ func (m *MediaControls) serve(ctx context.Context, conn *dbus.Conn, states <-cha
 // Returns:
 //   - error: [bus.ErrLost] when the connection closed first.
 func (s *server) follow(states <-chan playback.State, first *playback.State) error {
-	before, props := first, s.player(first)
+	before, props := first, s.told(first)
 	lost := s.conn.Context().Done()
 
 	var stored <-chan struct{}
@@ -157,6 +174,7 @@ func (s *server) follow(states <-chan playback.State, first *playback.State) err
 			}
 
 			s.latest.Store(&st)
+			s.anchor.Store(anchored(s.anchor.Load(), &st, s.now()))
 
 			props = s.tell(props, &st)
 
@@ -169,21 +187,38 @@ func (s *server) follow(states <-chan playback.State, first *playback.State) err
 	}
 }
 
-// tell sends PropertiesChanged for the player properties of st that differ from props.
+// tell sends PropertiesChanged for the properties of st that differ from props, one signal for
+// each interface whose properties changed.
 //
 // Parameters:
-//   - props: the properties clients last heard of.
+//   - props: the properties clients last heard of, by interface.
 //   - st: the snapshot.
 //
 // Returns:
-//   - map[string]dbus.Variant: st's properties, which clients now know.
-func (s *server) tell(props map[string]dbus.Variant, st *playback.State) map[string]dbus.Variant {
-	next := s.player(st)
+//   - map[string]map[string]dbus.Variant: st's properties, which clients now know.
+func (s *server) tell(props map[string]map[string]dbus.Variant, st *playback.State) map[string]map[string]dbus.Variant {
+	next := s.told(st)
 
-	changed := changes(props, next)
-	if len(changed) > 0 {
-		bus.Emit(s.conn, objectPath, ifaceProps+".PropertiesChanged", s.log, ifacePlayer, changed, []string{})
+	for _, iface := range []string{ifacePlayer, ExtensionName} {
+		changed := changes(props[iface], next[iface])
+		if len(changed) > 0 {
+			bus.Emit(s.conn, objectPath, ifaceProps+".PropertiesChanged", s.log, iface, changed, []string{})
+		}
 	}
 
 	return next
+}
+
+// told returns the properties that PropertiesChanged tells of for st, by interface.
+//
+// Parameters:
+//   - st: the snapshot.
+//
+// Returns:
+//   - map[string]map[string]dbus.Variant: the player's and the extension's properties.
+func (s *server) told(st *playback.State) map[string]map[string]dbus.Variant {
+	return map[string]map[string]dbus.Variant{
+		ifacePlayer:   s.player(st),
+		ExtensionName: extension(st, s.anchor.Load(), s.names),
+	}
 }

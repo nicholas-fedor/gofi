@@ -18,7 +18,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/desktop/systemd"
 	"github.com/nicholas-fedor/gofi/internal/desktop/terminal"
 	"github.com/nicholas-fedor/gofi/internal/desktop/tray"
-	"github.com/nicholas-fedor/gofi/internal/desktop/widget"
 	"github.com/nicholas-fedor/gofi/internal/e2eenv"
 	"github.com/nicholas-fedor/gofi/internal/library/podcasts"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
@@ -29,6 +28,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/settings"
+	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 )
 
 // follow starts what follows the controller on wg until ctx is canceled:
@@ -62,8 +63,8 @@ func follow(
 }
 
 // followDesktop starts the desktop integrations on wg until ctx is canceled. They are the media
-// controls, the notifications, the Plasma widget's object and the start at login of gofi's
-// systemd service. For gofi serve, they include the tray icon while desktop.tray is on. Under
+// controls, which the Plasma widget reads too, the notifications and the start at login of
+// gofi's systemd service. For gofi serve, they include the tray icon while desktop.tray is on. Under
 // gofi serve, the desktop's controls raise and quit it. They share one session bus connection,
 // which closes once they have all stopped.
 //
@@ -72,12 +73,13 @@ func follow(
 //   - wg: tracks the integrations.
 //   - sess: the session with the settings.
 //   - ctrl: the controller they follow and drive.
-//   - art: the art cache, whose covers the media controls and the widget show.
+//   - art: the art cache, whose covers the media controls show.
+//   - registry: the sources, which the media controls name.
 //   - stop: stops gofi serve, or nil when gofi runs its own TUI.
 //   - log: receives their failures.
 func followDesktop(
 	ctx context.Context, wg *sync.WaitGroup, sess *session.Session, ctrl *playback.Controller, art *covers.Cache,
-	stop func(), log *zerolog.Logger,
+	registry *source.Registry, stop func(), log *zerolog.Logger,
 ) {
 	var (
 		app     mpris.App
@@ -102,9 +104,8 @@ func followDesktop(
 	}
 
 	for _, each := range []followers.Follower{
-		mpris.New(shared, ctrl, art, app, log),
+		mpris.New(shared, ctrl, art, accounts.Names{Registry: registry}, app, log),
 		notify.New(shared, sess.Settings, log),
-		widget.New(shared, ctrl, art.Path, app, log),
 	} {
 		sharing.Go(func() { followers.Supervise(ctx, ctrl, followers.AlwaysOn, each, log) })
 	}

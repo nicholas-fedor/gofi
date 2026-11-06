@@ -36,10 +36,9 @@ const (
 	playerIface = "org.mpris.MediaPlayer2.Player"
 	// notifyName is the notification service's bus name.
 	notifyName = "org.freedesktop.Notifications"
-	// widgetName is the bus name and interface of gofi's object for its Plasma widget.
-	widgetName = "com.nickfedor.Gofi1"
-	// widgetPath is the widget's object path.
-	widgetPath dbus.ObjectPath = "/com/nickfedor/Gofi1"
+	// gofiName is gofi's own bus name and the interface of its extension beside MPRIS, which the
+	// Plasma widget reads.
+	gofiName = "com.nickfedor.Gofi1"
 )
 
 // GetCapabilities reports a service that reads no markup.
@@ -72,7 +71,8 @@ func (n *notifications) Notify(
 //   - it owns the MPRIS name and shows the track it plays.
 //   - MPRIS commands drive it.
 //   - each new track shows a desktop notification.
-//   - the Plasma widget's snapshot follows the track, and its Toggle drives it.
+//   - gofi's own name reaches the player, whose extension lists what plays next, as the Plasma
+//     widget reads them, and drives it.
 //   - quitting gives the names back.
 func TestDesktopIntegrations(t *testing.T) {
 	t.Parallel()
@@ -116,52 +116,32 @@ func TestDesktopIntegrations(t *testing.T) {
 	tui.WaitForFunc(t, "Risingson playing", containsAll("Now playing", "Risingson"), screenTimeout)
 	assert.Equal(t, "Risingson · Massive Attack\nMezzanine · 1998", next(t, service.shown))
 
-	widget := client.Object(widgetName, widgetPath)
-	waitSnapshot(t, widget, `"title":"Risingson"`)
-	assert.Contains(t, snapshotOf(t, widget), `"canOpen":false`, "a gofi with its own TUI does not open another")
+	gofi := client.Object(gofiName, mprisPath)
+	require.Eventually(t, func() bool {
+		var titles dbus.Variant
+
+		err := gofi.CallWithContext(t.Context(), "org.freedesktop.DBus.Properties.Get", 0, gofiName,
+			"UpNextTitles").Store(&titles)
+
+		up, ok := titles.Value().([]string)
+
+		return err == nil && ok && len(up) > 0 && up[0] == "Teardrop"
+	}, screenTimeout, 10*time.Millisecond, "the extension lists Teardrop up next")
+
+	var canRaise dbus.Variant
+
+	require.NoError(t, gofi.CallWithContext(t.Context(), "org.freedesktop.DBus.Properties.Get", 0,
+		"org.mpris.MediaPlayer2", "CanRaise").Store(&canRaise))
+	assert.Equal(t, false, canRaise.Value(), "a gofi with its own TUI does not open another")
 
 	require.NoError(t, player.CallWithContext(t.Context(), playerIface+".Pause", 0).Err)
 	waitProperty(t, player, "PlaybackStatus", "Paused")
 
-	require.NoError(t, widget.CallWithContext(t.Context(), widgetName+".Toggle", 0).Err)
+	require.NoError(t, gofi.CallWithContext(t.Context(), playerIface+".PlayPause", 0).Err)
 	waitProperty(t, player, "PlaybackStatus", "Playing")
 
 	tui.Close()
 	waitOwned(t, client, false)
-}
-
-// snapshotOf reads the JSON snapshot of gofi's object for its Plasma widget.
-//
-// Parameters:
-//   - t: the test.
-//   - widget: the widget's object.
-//
-// Returns:
-//   - string: the snapshot.
-func snapshotOf(t *testing.T, widget dbus.BusObject) string {
-	t.Helper()
-
-	var value dbus.Variant
-	require.NoError(t, widget.CallWithContext(t.Context(), "org.freedesktop.DBus.Properties.Get", 0,
-		widgetName, "Snapshot").Store(&value))
-
-	text, ok := value.Value().(string)
-	require.True(t, ok)
-
-	return text
-}
-
-// waitSnapshot waits until the widget's snapshot holds some JSON.
-//
-// Parameters:
-//   - t: the test.
-//   - widget: the widget's object.
-//   - want: the JSON it holds.
-func waitSnapshot(t *testing.T, widget dbus.BusObject, want string) {
-	t.Helper()
-
-	require.Eventually(t, func() bool { return strings.Contains(snapshotOf(t, widget), want) }, screenTimeout,
-		10*time.Millisecond, "the snapshot holds %s", want)
 }
 
 // property reads a property of the MPRIS player.

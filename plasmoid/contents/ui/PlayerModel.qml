@@ -7,48 +7,91 @@ import QtQuick
 import QtQml.Models
 import org.kde.plasma.workspace.dbus as DBus
 
-// Owns the D-Bus connection to gofi and turns its snapshot into what the views show. Every view
-// binds to this object only. It talks to gofi only while gofi owns its bus name, so the widget
-// never starts gofi on its own: only Start gofi does.
+// Owns the D-Bus connection to gofi and turns what it says into what the views show. Every view
+// binds to this object only. gofi's player is its MPRIS object, which the widget reads through
+// gofi's own name, beside gofi's extension, which adds what MPRIS lacks: what plays next and where
+// the position stands. It talks to gofi only while gofi owns its name, so the widget never starts
+// gofi on its own: only Start gofi does.
 QtObject {
     id: gofi
 
     readonly property string busName: "com.nickfedor.Gofi1"
-    readonly property string objectPath: "/com/nickfedor/Gofi1"
+    readonly property string objectPath: "/org/mpris/MediaPlayer2"
+    readonly property string rootIface: "org.mpris.MediaPlayer2"
+    readonly property string playerIface: "org.mpris.MediaPlayer2.Player"
+    readonly property string propertiesIface: "org.freedesktop.DBus.Properties"
 
-    property var snapshot: null
-    property string lastJson: ""
+    // What each interface last said, by property name.
+    property var root: ({})
+    property var playerProps: ({})
+    property var extension: ({})
     // The volume from before a mute, or 0 while not muted.
     property real unmuted: 0
     // Wall clock for the position. It ticks while the position advances.
     property double now: Date.now()
 
     readonly property bool running: watcher.registered
-    readonly property var track: running && snapshot ? snapshot.track : null
-    readonly property bool hasTrack: track !== null && track !== undefined
-    readonly property bool playing: hasTrack && snapshot.status === "playing"
-    readonly property bool canOpen: running && snapshot !== null && snapshot.canOpen
-    readonly property bool canQuit: running && snapshot !== null && snapshot.canQuit
+    readonly property var metadata: playerProps.Metadata ?? ({})
+    readonly property string trackId: String(plain(metadata["mpris:trackid"]) ?? "")
+    readonly property var track: {
+        if (!running || trackId === "") {
+            return null;
+        }
+        const artists = plain(metadata["xesam:artist"]) ?? [];
+        // xesam:contentCreated holds the year alone, or a date that starts with it.
+        const year = parseInt(String(plain(metadata["xesam:contentCreated"]) ?? "").slice(0, 4), 10);
+        return {
+            title: String(plain(metadata["xesam:title"]) ?? ""),
+            artist: artists.length > 0 ? String(plain(artists[0])) : "",
+            album: String(plain(metadata["xesam:album"]) ?? ""),
+            artUrl: String(plain(metadata["mpris:artUrl"]) ?? ""),
+            year: isNaN(year) ? 0 : year
+        };
+    }
+    readonly property bool hasTrack: track !== null
+    readonly property bool playing: hasTrack && playerProps.PlaybackStatus === "Playing"
+    readonly property bool canOpen: running && root.CanRaise === true
+    readonly property bool canQuit: running && root.CanQuit === true
     readonly property string artUrl: hasTrack ? track.artUrl : ""
     // Whether the track has a length, which a radio stream has not.
     readonly property bool timed: durationMs > 0
-    readonly property real volume: snapshot ? snapshot.volume : 0
+    readonly property real volume: Number(playerProps.Volume ?? 0)
     // A volume raised anywhere, such as in the TUI, ends the widget's mute.
     onVolumeChanged: {
         if (volume > 0) {
             unmuted = 0;
         }
     }
-    readonly property bool shuffle: snapshot ? snapshot.shuffle : false
-    readonly property string repeat: snapshot ? snapshot.repeat : "off"
-    readonly property var upNext: hasTrack ? snapshot.upNext : []
-    readonly property double durationMs: hasTrack ? snapshot.durationMs : 0
+    readonly property bool shuffle: playerProps.Shuffle === true
+    // The repeat mode, as the TUI names it: off, all or one.
+    readonly property string repeat: {
+        switch (playerProps.LoopStatus) {
+        case "Playlist":
+            return "all";
+        case "Track":
+            return "one";
+        default:
+            return "off";
+        }
+    }
+    readonly property var upNext: {
+        if (!hasTrack) {
+            return [];
+        }
+        const titles = extension.UpNextTitles ?? [];
+        const artists = extension.UpNextArtists ?? [];
+        return titles.map((title, i) => ({ title: String(plain(title)), artist: String(plain(artists[i]) ?? "") }));
+    }
+    readonly property bool advancing: extension.Advancing === true
+    readonly property double durationMs: hasTrack ? Number(plain(metadata["mpris:length"]) ?? 0) / 1000 : 0
+    // The position moves on from where the extension anchors it while it advances.
     readonly property double positionMs: {
         if (!hasTrack) {
             return 0;
         }
-        const moved = snapshot.advancing ? Math.max(0, now - snapshot.atMs) : 0;
-        const at = snapshot.positionMs + moved;
+        const anchorMs = Number(extension.AnchorPosition ?? 0) / 1000;
+        const moved = advancing ? Math.max(0, now - Number(extension.AnchorTime ?? 0) / 1000) : 0;
+        const at = anchorMs + moved;
         return durationMs > 0 ? Math.min(at, durationMs) : at;
     }
 
@@ -85,42 +128,38 @@ QtObject {
         return minutes + ":" + seconds;
     }
 
-    function readSnapshot(props: var) {
-        const raw = props.properties.Snapshot;
-        // GetAll delivers a wrapped string and PropertiesChanged a plain one.
-        const json = raw === undefined || raw === null ? "" : String(raw);
-        if (json === "" || json === lastJson) {
-            return;
-        }
-        try {
-            const s = JSON.parse(json);
-            if (s && s.v === 1) {
-                lastJson = json;
-                snapshot = s;
-                now = Date.now();
-            }
-        } catch (e) {
-            console.warn("gofi: unreadable snapshot", e);
-        }
-    }
-
-    function call(member: string, args: var) {
+    // Calls a method of gofi's player while gofi runs. signature types the arguments, or is "" for
+    // none.
+    function call(iface: string, member: string, args: var, signature: string) {
         if (!running) {
             return;
         }
-        DBus.SessionBus.asyncCall({ service: busName, path: objectPath, iface: busName, member: member, arguments: args },
-            () => {}, reply => console.warn("gofi:", member, "failed:", reply.error.message));
+        DBus.SessionBus.asyncCall({ service: busName, path: objectPath, iface: iface, member: member, arguments: args,
+                signature: signature }, () => {}, reply => console.warn("gofi:", member, "failed:", reply.error.message));
     }
 
-    function toggle() { call("Toggle", []); }
-    function next() { call("Next", []); }
-    function previous() { call("Previous", []); }
-    function open() { call("Open", []); }
-    function setPosition(ms: real) { call("SetPosition", [ms]); }
+    // Sets a property of the MPRIS player, as Properties.Set takes it.
+    function setPlayer(name: string, value: var) {
+        call(propertiesIface, "Set", [new DBus.string(playerIface), new DBus.string(name), new DBus.variant(value)],
+            "(ssv)");
+    }
+
+    function toggle() { call(playerIface, "PlayPause", [], ""); }
+    function next() { call(playerIface, "Next", [], ""); }
+    function previous() { call(playerIface, "Previous", [], ""); }
+    function open() { call(rootIface, "Raise", [], ""); }
+    function quit() { call(rootIface, "Quit", [], ""); }
+    // Moves the current track to ms, which MPRIS takes in microseconds of the track it names.
+    function setPosition(ms: real) {
+        if (trackId === "") {
+            return;
+        }
+        call(playerIface, "SetPosition", [new DBus.objectPath(trackId), new DBus.int64(Math.round(ms * 1000))], "(ox)");
+    }
     // Sets the volume, which ends a mute.
     function setVolume(value: real) {
         unmuted = 0;
-        call("SetVolume", [Math.max(0, Math.min(1, value))]);
+        setPlayer("Volume", new DBus.double(Math.max(0, Math.min(1, value))));
     }
 
     // Mutes, or restores the volume from before the mute, as the TUI's m does.
@@ -132,13 +171,13 @@ QtObject {
         } else if (volume > 0) {
             unmuted = volume;
         }
-        call("SetVolume", [target]);
+        setPlayer("Volume", new DBus.double(target));
     }
-    function setShuffle(on: bool) { call("SetShuffle", [!!on]); }
+    function setShuffle(on: bool) { setPlayer("Shuffle", new DBus.bool(!!on)); }
 
     // Off, then all, then one, as the TUI cycles it.
     function cycleRepeat() {
-        call("SetRepeat", [repeat === "off" ? "all" : repeat === "all" ? "one" : "off"]);
+        setPlayer("LoopStatus", new DBus.string(repeat === "off" ? "Playlist" : repeat === "all" ? "Track" : "None"));
     }
 
     // A wheel notch is 120 units of angle, and each notch steps the volume by 5%.
@@ -157,8 +196,6 @@ QtObject {
         }
     }
 
-    function quit() { call("Quit", []); }
-
     // Steps the volume by a share of the whole, such as 0.05 for a notch of the wheel.
     function stepVolume(by: real) {
         setVolume(Math.round((volume + by) * 100) / 100);
@@ -170,29 +207,67 @@ QtObject {
             () => {}, reply => console.warn("gofi: Start failed:", reply.error.message));
     }
 
+    // Returns a value as JavaScript has it. Some replies wrap a value in an object that holds it
+    // as its value, as a GetAll wraps a string.
+    function plain(value: var): var {
+        if (value !== null && value !== undefined && typeof value === "object" && !Array.isArray(value)
+                && value.value !== undefined) {
+            return value.value;
+        }
+        return value;
+    }
+
+    // Takes in what one interface says now, the properties the widget reads by name.
+    function read(iface: string, props: var) {
+        const said = props.properties;
+        if (iface === rootIface) {
+            root = { CanRaise: plain(said.CanRaise) === true, CanQuit: plain(said.CanQuit) === true };
+        } else if (iface === playerIface) {
+            playerProps = {
+                PlaybackStatus: String(plain(said.PlaybackStatus) ?? ""),
+                Metadata: plain(said.Metadata) ?? {},
+                Volume: Number(plain(said.Volume) ?? 0),
+                Shuffle: plain(said.Shuffle) === true,
+                LoopStatus: String(plain(said.LoopStatus) ?? "")
+            };
+        } else {
+            extension = {
+                UpNextTitles: plain(said.UpNextTitles) ?? [],
+                UpNextArtists: plain(said.UpNextArtists) ?? [],
+                Advancing: plain(said.Advancing) === true,
+                AnchorPosition: Number(plain(said.AnchorPosition) ?? 0),
+                AnchorTime: Number(plain(said.AnchorTime) ?? 0)
+            };
+            now = Date.now();
+        }
+    }
+
     readonly property DBus.DBusServiceWatcher watcher: DBus.DBusServiceWatcher {
         busType: DBus.BusType.Session
         watchedService: gofi.busName
         onRegisteredChanged: {
             if (!registered) {
-                gofi.snapshot = null;
-                gofi.lastJson = "";
+                gofi.root = {};
+                gofi.playerProps = {};
+                gofi.extension = {};
             }
         }
     }
 
     // The properties exist only while gofi owns its name, so nothing asks a name that would start
-    // gofi.
+    // gofi. One follows each interface the widget reads.
     readonly property Instantiator properties: Instantiator {
         active: gofi.running
+        model: [gofi.rootIface, gofi.playerIface, gofi.busName]
         delegate: DBus.Properties {
             id: props
+            required property string modelData
             busType: DBus.BusType.Session
             service: gofi.busName
             path: gofi.objectPath
-            iface: gofi.busName
-            onPropertiesChanged: gofi.readSnapshot(props)
-            onRefreshed: gofi.readSnapshot(props)
+            iface: modelData
+            onPropertiesChanged: gofi.read(modelData, props)
+            onRefreshed: gofi.read(modelData, props)
         }
         onObjectAdded: (index, object) => (object as DBus.Properties).updateAll()
     }
@@ -200,7 +275,7 @@ QtObject {
     readonly property Timer ticker: Timer {
         interval: 1000
         repeat: true
-        running: gofi.hasTrack && gofi.snapshot.advancing
+        running: gofi.hasTrack && gofi.advancing
         onTriggered: gofi.now = Date.now()
     }
 }

@@ -20,6 +20,12 @@ type Covers interface {
 	Stored(ctx context.Context) <-chan struct{}
 }
 
+// Names names a source as gofi shows it on the desktop, such as accounts.Names does.
+type Names interface {
+	// Name returns the display name of the source with key, such as Navidrome for subsonic:3.
+	Name(key string) string
+}
+
 // App is gofi serve as the media controls raise and quit it.
 type App interface {
 	// Raise opens the TUI.

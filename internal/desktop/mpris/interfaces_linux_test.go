@@ -18,8 +18,8 @@ import (
 )
 
 // TestIntrospection covers the description clients read from the player object. It lists the
-// methods the spec names on each interface and every property a read answers, with its D-Bus
-// type. The properties clients can write read readwrite, Position is never in
+// methods the spec names on each interface and every property a read answers, the extension's
+// among them, with its D-Bus type. The properties clients can write read readwrite, Position is never in
 // PropertiesChanged, and Seeked carries the position.
 func TestIntrospection(t *testing.T) {
 	t.Parallel()
@@ -58,8 +58,9 @@ func TestIntrospection(t *testing.T) {
 	writable := map[string]bool{propLoop: true, propRate: true, propShuffle: true, propVolume: true}
 
 	for iface, props := range map[string]map[string]string{
-		ifaceRoot:   typesOf(rootProps(nil)),
-		ifacePlayer: typesOf(playerProps(st)),
+		ifaceRoot:     typesOf(rootProps(nil)),
+		ifacePlayer:   typesOf(playerProps(st)),
+		ExtensionName: typesOf(extension(st, &anchor{}, nil)),
 	} {
 		got := make(map[string]string, len(props))
 

@@ -79,6 +79,13 @@ func TestRegistryListed(t *testing.T) {
 
 	assert.Equal(t, []string{LocalKey, "subsonic:1", "plex:4", "subsonic:2"}, keysOf(registry.All()))
 
+	name, ok := registry.Named("subsonic:1")
+	assert.True(t, ok)
+	assert.Equal(t, "Attic", name)
+
+	_, ok = registry.Named(RadioKey)
+	assert.False(t, ok, "radio plays but is not listed")
+
 	refused := Connection{Open: silent{name: "new"}, Key: "subsonic:2", Name: "Zed", Err: ErrSignIn}
 	registry.Put(&refused)
 

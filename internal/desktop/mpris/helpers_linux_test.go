@@ -79,7 +79,7 @@ func startApp(t *testing.T, first *playback.State, app App) *fixture {
 	conn := bustest.Dial(t, address)
 
 	go func() {
-		f.result = New(nil, f.ctrl, nil, f.app, nopLog()).serve(ctx, conn, f.states)
+		f.result = New(nil, f.ctrl, nil, nil, f.app, nopLog()).serve(ctx, conn, f.states)
 		close(f.done)
 	}()
 
@@ -177,7 +177,8 @@ func (f *fixture) get(t *testing.T, iface, name string) any {
 	return value.Value()
 }
 
-// signal waits for the next signal from the player.
+// signal waits for the next signal from the player's MPRIS interfaces, passing over those of
+// gofi's extension.
 //
 // Parameters:
 //   - t: the test.
@@ -185,6 +186,46 @@ func (f *fixture) get(t *testing.T, iface, name string) any {
 // Returns:
 //   - *dbus.Signal: the signal.
 func (f *fixture) signal(t *testing.T) *dbus.Signal {
+	t.Helper()
+
+	for {
+		sig := f.anySignal(t)
+		if len(sig.Body) == 0 || sig.Body[0] != ExtensionName {
+			return sig
+		}
+	}
+}
+
+// extensionSignal waits for the next PropertiesChanged of gofi's extension, passing over the
+// player's other signals.
+//
+// Parameters:
+//   - t: the test.
+//
+// Returns:
+//   - map[string]dbus.Variant: the properties that changed.
+func (f *fixture) extensionSignal(t *testing.T) map[string]dbus.Variant {
+	t.Helper()
+
+	for {
+		sig := f.anySignal(t)
+		if len(sig.Body) == 3 && sig.Body[0] == ExtensionName {
+			changed, ok := sig.Body[1].(map[string]dbus.Variant)
+			require.True(t, ok)
+
+			return changed
+		}
+	}
+}
+
+// anySignal waits for the next signal from the player.
+//
+// Parameters:
+//   - t: the test.
+//
+// Returns:
+//   - *dbus.Signal: the signal.
+func (f *fixture) anySignal(t *testing.T) *dbus.Signal {
 	t.Helper()
 
 	select {

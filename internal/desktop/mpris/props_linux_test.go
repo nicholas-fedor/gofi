@@ -138,19 +138,21 @@ func TestMetadata(t *testing.T) {
 		name string
 	}{
 		{name: "local", st: song(playback.StatusPlaying, 0), want: map[string]dbus.Variant{
-			"mpris:trackid": dbus.MakeVariant(dbus.ObjectPath("/org/gofi/track/7")),
-			"xesam:title":   dbus.MakeVariant("So What"),
-			"xesam:artist":  dbus.MakeVariant([]string{"Miles Davis"}),
-			"xesam:album":   dbus.MakeVariant("Kind of Blue"),
-			"mpris:length":  dbus.MakeVariant(int64(540_000_000)),
-			"xesam:url":     dbus.MakeVariant("file:///music/So%20What.flac"),
+			"mpris:trackid":        dbus.MakeVariant(dbus.ObjectPath("/org/gofi/track/7")),
+			"xesam:title":          dbus.MakeVariant("So What"),
+			"xesam:artist":         dbus.MakeVariant([]string{"Miles Davis"}),
+			"xesam:album":          dbus.MakeVariant("Kind of Blue"),
+			"xesam:contentCreated": dbus.MakeVariant("1959"),
+			"mpris:length":         dbus.MakeVariant(int64(540_000_000)),
+			"xesam:url":            dbus.MakeVariant("file:///music/So%20What.flac"),
 		}},
 		{name: "remote", st: remote, want: map[string]dbus.Variant{
-			"mpris:trackid": dbus.MakeVariant(dbus.ObjectPath("/org/gofi/track/7")),
-			"xesam:title":   dbus.MakeVariant("So What"),
-			"xesam:artist":  dbus.MakeVariant([]string{"Miles Davis"}),
-			"xesam:album":   dbus.MakeVariant("Kind of Blue"),
-			"mpris:length":  dbus.MakeVariant(int64(180_000_000)),
+			"mpris:trackid":        dbus.MakeVariant(dbus.ObjectPath("/org/gofi/track/7")),
+			"xesam:title":          dbus.MakeVariant("So What"),
+			"xesam:artist":         dbus.MakeVariant([]string{"Miles Davis"}),
+			"xesam:album":          dbus.MakeVariant("Kind of Blue"),
+			"xesam:contentCreated": dbus.MakeVariant("1959"),
+			"mpris:length":         dbus.MakeVariant(int64(180_000_000)),
 		}},
 		{name: "radio", st: radio, want: map[string]dbus.Variant{
 			"mpris:trackid": dbus.MakeVariant(dbus.ObjectPath("/org/gofi/track/7")),

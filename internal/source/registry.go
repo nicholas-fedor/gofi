@@ -111,6 +111,23 @@ func (r *Registry) Lookup(key string) (Player, error) {
 	return player, nil
 }
 
+// Named returns the name of the listed source with key, as the sidebar shows it.
+//
+// Parameters:
+//   - key: the source's key, such as subsonic:3.
+//
+// Returns:
+//   - string: the name.
+//   - bool: whether a source with key is listed.
+func (r *Registry) Named(key string) (string, bool) {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+
+	conn, ok := r.listed[key]
+
+	return conn.Name, ok
+}
+
 // Put lists a source in place of any with its key. Its player plays the source's items. A
 // source that could not be built, whose Err is set, plays nothing.
 //

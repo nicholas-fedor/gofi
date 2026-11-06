@@ -100,7 +100,7 @@ func TestFollowStoredCover(t *testing.T) {
 	conn := bustest.Dial(t, address)
 
 	go func() {
-		f.result = New(nil, f.ctrl, covers, nil, nopLog()).serve(ctx, conn, f.states)
+		f.result = New(nil, f.ctrl, covers, nil, nil, nopLog()).serve(ctx, conn, f.states)
 		close(f.done)
 	}()
 
@@ -141,8 +141,9 @@ func TestServeReleasesName(t *testing.T) {
 	assert.False(t, hasOwner(t, f.client, busName))
 }
 
-// TestServeInstanceName covers a second player on one bus, which takes the instance name the
-// spec allows. It also covers a third, for which no name is left.
+// TestServeInstanceName covers a second gofi on one bus, whose player takes the instance name
+// the spec allows and runs on without gofi's own name, which the first keeps. It also covers a
+// third, for which no name is left.
 func TestServeInstanceName(t *testing.T) {
 	t.Parallel()
 
@@ -153,12 +154,23 @@ func TestServeInstanceName(t *testing.T) {
 	_, err := other.RequestName(busName, dbus.NameFlagDoNotQueue)
 	require.NoError(t, err)
 
+	_, err = other.RequestName(ExtensionName, dbus.NameFlagDoNotQueue)
+	require.NoError(t, err)
+
 	done := make(chan error, 1)
 
-	go func() { done <- New(nil, f.ctrl, nil, nil, nopLog()).serve(ctx, bustest.Dial(t, address), f.states) }()
+	go func() {
+		done <- New(nil, f.ctrl, nil, nil, nil, nopLog()).serve(ctx, bustest.Dial(t, address), f.states)
+	}()
 
 	instance := busName + ".instance" + strconv.Itoa(os.Getpid())
 	f.waitOwner(t, instance)
+
+	var ext map[string]dbus.Variant
+
+	require.NoError(t, f.client.Object(instance, objectPath).
+		CallWithContext(t.Context(), ifaceProps+".GetAll", 0, ExtensionName).Store(&ext))
+	assert.Equal(t, uint32(1), ext[propVersion].Value(), "the extension serves without gofi's name")
 
 	_, err = bus.Own(t.Context(), other, busName, instance)
 	require.ErrorIs(t, err, bus.ErrNameTaken, "both names are owned")
@@ -175,7 +187,7 @@ func TestServeLostBus(t *testing.T) {
 	address := bustest.Start(t)
 	f, ctx := newFixture(t, address, song(playback.StatusPlaying, 0))
 	conn := bustest.Dial(t, address)
-	controls := New(nil, f.ctrl, nil, nil, nopLog())
+	controls := New(nil, f.ctrl, nil, nil, nil, nopLog())
 	done := make(chan error, 1)
 
 	go func() { done <- controls.serve(ctx, conn, f.states) }()
@@ -206,7 +218,7 @@ func TestServeFailures(t *testing.T) {
 		states := make(chan playback.State)
 		close(states)
 
-		controls := New(nil, mocks.NewMockPlayer(t), nil, nil, nopLog())
+		controls := New(nil, mocks.NewMockPlayer(t), nil, nil, nil, nopLog())
 		require.NoError(t, controls.serve(t.Context(), bustest.Dial(t, address), states))
 	})
 
@@ -218,7 +230,7 @@ func TestServeFailures(t *testing.T) {
 		conn := bustest.Dial(t, address)
 		require.NoError(t, conn.Close())
 
-		require.Error(t, New(nil, f.ctrl, nil, nil, nopLog()).serve(ctx, conn, f.states))
+		require.Error(t, New(nil, f.ctrl, nil, nil, nil, nopLog()).serve(ctx, conn, f.states))
 	})
 }
 
@@ -234,13 +246,14 @@ func TestRun(t *testing.T) {
 
 	for run := range 2 {
 		f, ctx := newFixture(t, address, song(playback.StatusPlaying, 0))
-		controls := New(session, f.ctrl, nil, nil, nopLog())
+		controls := New(session, f.ctrl, nil, nil, nil, nopLog())
 
 		done := make(chan error, 1)
 
 		go func() { done <- controls.Run(ctx, f.states) }()
 
 		f.waitOwner(t, busName)
+		f.waitOwner(t, ExtensionName)
 		assert.Equal(t, "gofi", f.get(t, ifaceRoot, "Identity"), "run %d", run)
 
 		f.cancel()
@@ -256,6 +269,7 @@ func TestRun(t *testing.T) {
 		require.NoError(t, err)
 		assert.True(t, conn.Connected(), "the shared connection stays open")
 		assert.False(t, hasOwner(t, f.client, busName), "the name is released")
+		assert.False(t, hasOwner(t, f.client, ExtensionName), "gofi's name is released")
 
 		var identity dbus.Variant
 
@@ -273,7 +287,7 @@ func TestRunNoBus(t *testing.T) {
 	session := bus.NewSession(bus.Connect)
 	t.Cleanup(func() { _ = session.Close() })
 
-	err := New(session, mocks.NewMockPlayer(t), nil, nil, nopLog()).Run(t.Context(), make(chan playback.State))
+	err := New(session, mocks.NewMockPlayer(t), nil, nil, nil, nopLog()).Run(t.Context(), make(chan playback.State))
 	require.ErrorIs(t, err, bus.ErrUnreachable)
 	require.ErrorIs(t, err, followers.ErrUnavailable)
 }

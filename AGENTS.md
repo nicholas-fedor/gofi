@@ -69,7 +69,7 @@ task lint     # go mod tidy -diff, golangci-lint (default: all, fix: true), bett
 - `internal/playback` owns all playback state in one goroutine.
 - Commands are method calls that send on a command channel and wait for a reply.
 - State goes out as versioned, immutable snapshots. `Subscribe(ctx)` delivers the latest snapshot only (1-slot, drops stale).
-- The TUI, IPC server and integrations (MPRIS, the tray icon, the Plasma widget, scrobbling, notifications) are subscribers. They never mutate playback state directly, and no other package keeps its own copy of it.
+- The TUI, IPC server and integrations (MPRIS, which the Plasma widget reads, the tray icon, scrobbling, notifications) are subscribers. They never mutate playback state directly, and no other package keeps its own copy of it.
 - Subscribers take `playback.Subscriber`. The desktop integrations implement `followers.Follower` and run under `followers.Supervise`. Each run gets its own subscription, and a failed run is retried. A setting that turns an integration on and off is its `followers.Gate`.
 - The controller opens items through its one `playback.Opener`, which `internal/playback/open` implements. Sources hand out encoded streams in `internal/media` types and never import the audio engine, `audio/decode`, `audio/output` or `audio/ffmpeg`. A live stream's titles and details reach the controller only through the stream's `media.LiveFeed`. A source whose items are live says so with `source.Player.Live`, and the controller keeps such a stream connected only while it is about to be heard: a pause closes it and a resume opens it anew, and it opens after a track only once that track has decoded.
 - Rules that count plays measure snapshots through `playback/plays` and keep their own thresholds.
@@ -143,7 +143,7 @@ No hardcoded paths. Use `adrg/xdg`: data `$XDG_DATA_HOME/gofi`, config `$XDG_CON
 
 ### 15. Platforms and Packaging
 
-- gofi builds for Linux, macOS and Windows. The desktop integrations (MPRIS, notifications, the tray icon and the widget's bus object) are Linux only, in `_linux.go` files with `_other.go` no-ops. Opening the TUI on `gofi serve` needs a Unix system (`ipc.CanAttach`). The systemd user service, Start at login, `gofi` starting the service and Open gofi need systemd, and fail safe where it is missing.
+- gofi builds for Linux, macOS and Windows. The desktop integrations (MPRIS with gofi's extension for the Plasma widget, notifications and the tray icon) share one session bus connection (`desktop/bus`) and are Linux only, in `_linux.go` files with `_other.go` no-ops. Opening the TUI on `gofi serve` needs a Unix system (`ipc.CanAttach`). The systemd user service, Start at login, `gofi` starting the service and Open gofi need systemd, and fail safe where it is missing.
 - Only the Linux release artifacts carry desktop files (the `gofi-linux` build). The `gofi` package holds the binary, the app entry, the icons and the D-Bus activation file, and the systemd unit in every format but apk. `gofi-plasma-widget` holds the plasmoid alone and depends on `gofi` and `plasma-workspace`, which the rpm only recommends, since openSUSE names it `plasma6-workspace`. Nothing Plasma-specific goes into `gofi`.
 - `task install` installs each part only where its system supports it, and says what it skipped. CI lints the plasmoid in an Arch container (`lint-packaging.yaml`).
 

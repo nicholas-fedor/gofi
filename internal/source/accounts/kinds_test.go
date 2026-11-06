@@ -7,6 +7,8 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+
+	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
 // TestPlaysVideos covers telling a source whose tracks are videos by its key: a YouTube key in
@@ -54,4 +56,17 @@ func TestSourceLabel(t *testing.T) {
 	} {
 		assert.Equal(t, want, SourceLabel(key), key)
 	}
+}
+
+// TestNames covers naming a source by its listed name, as an account named Navidrome on a
+// Subsonic server is, and an unlisted one by its kind.
+func TestNames(t *testing.T) {
+	t.Parallel()
+
+	registry := source.NewRegistry()
+	registry.Put(&source.Connection{Key: "subsonic:3", Name: "Navidrome", InSearch: true})
+
+	names := Names{Registry: registry}
+	assert.Equal(t, "Navidrome", names.Name("subsonic:3"))
+	assert.Equal(t, "Internet radio", names.Name(source.RadioKey))
 }

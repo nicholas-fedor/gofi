@@ -137,7 +137,7 @@ func runPlayer(ctx context.Context, sess *session.Session, art *covers.Cache, lo
 	// answered rather than finding no gofi.
 	sock := ipc.Bind(ctx, sess.Dirs.Socket(), log)
 
-	followDesktop(ctx, &wg, sess, ctrl, art, run.stop, log)
+	followDesktop(ctx, &wg, sess, ctrl, art, srcs.registry, run.stop, log)
 	follow(ctx, &wg, sess, ctrl, srcs, feed, log)
 
 	started := &player{

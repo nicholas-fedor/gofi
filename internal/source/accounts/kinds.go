@@ -9,6 +9,14 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
+// Names names sources as gofi shows them outside the TUI, such as on the desktop: a listed
+// source by its own name, such as Navidrome, and any other by [SourceLabel], such as Internet
+// radio.
+type Names struct {
+	// Registry lists the sources.
+	Registry *source.Registry
+}
+
 // PlaysVideos reports whether a source's tracks are videos, as a YouTube source's are. It tells
 // by the kind the key starts with, as [Account.Key] makes it.
 //
@@ -58,6 +66,21 @@ func SourceLabel(key string) string {
 	}
 }
 
+// Name returns the display name of the source with key.
+//
+// Parameters:
+//   - key: the source's key, such as subsonic:3.
+//
+// Returns:
+//   - string: the name.
+func (n Names) Name(key string) string {
+	if name, ok := n.Registry.Named(key); ok {
+		return name
+	}
+
+	return SourceLabel(key)
+}
+
 // kindOf returns the kind a source's key starts with, the part before its colon.
 //
 // Parameters:
@@ -81,8 +104,6 @@ func kindOf(key string) string {
 //   - string: the display name, or the kind capitalized when it is not known.
 func serverLabel(kind string) string {
 	switch kind {
-	case "navidrome":
-		return "Navidrome"
 	case KindSubsonic:
 		return "Subsonic"
 	case KindJellyfin:
