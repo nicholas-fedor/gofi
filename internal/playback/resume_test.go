@@ -135,6 +135,25 @@ func assertStartsAt(t *testing.T, h *harness, ref string, at time.Duration) {
 	assert.InDelta(t, float64(at/time.Millisecond), out[0][0], 0, "the audio starts where the position says")
 }
 
+// TestResumeCountsJump covers an entry that opens where its item resumes after the state showed
+// it at its start, which counts as a move other than playing, from either kind of source.
+func TestResumeCountsJump(t *testing.T) {
+	t.Parallel()
+
+	for _, kind := range resumingKinds() {
+		t.Run(kind.name, func(t *testing.T) {
+			t.Parallel()
+
+			h, _ := newResuming(t, kind, map[string]int{"a": 5000, "b": 5000})
+			require.NoError(t, h.c.Play(t.Context(), items("b"), 0))
+
+			st := h.settle(t)
+			assert.Equal(t, 2*time.Second, st.Position)
+			assert.Equal(t, uint64(1), st.Seeks)
+		})
+	}
+}
+
 // reopened waits until no seek waits for its track to reopen, since the state shows a seek's
 // target before its track plays there.
 func (h *harness) reopened(t *testing.T) {

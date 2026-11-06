@@ -75,7 +75,7 @@ func (c *Controller) Prev(ctx context.Context) error {
 				return ErrNothingPlaying
 			}
 
-			return c.seekHeard(ctx, 0, nil)
+			return c.countedSeek(ctx, 0, nil)
 		}
 
 		return c.startPlaying(ctx, prev, atResume)
@@ -146,7 +146,7 @@ func (c *Controller) Resume(ctx context.Context) error {
 func (c *Controller) Seek(ctx context.Context, pos time.Duration) error {
 	reply := make(chan error, 1)
 	cmd := command{
-		fn:       func(ctx context.Context) error { return c.seekHeard(ctx, max(pos, 0), reply) },
+		fn:       func(ctx context.Context) error { return c.countedSeek(ctx, max(pos, 0), reply) },
 		reply:    reply,
 		readOnly: false,
 	}

@@ -11,7 +11,6 @@ import (
 	"os"
 	"strconv"
 	"sync/atomic"
-	"time"
 
 	"github.com/godbus/dbus/v5"
 	"github.com/godbus/dbus/v5/introspect"
@@ -33,8 +32,6 @@ type server struct {
 	app App
 	// art finds the file of the current entry's cover, or is nil to show none.
 	art ArtFinder
-	// now tells the time between snapshots, for telling seeks from playing.
-	now func() time.Time
 	// latest is the latest snapshot, which every property is read from.
 	latest atomic.Pointer[playback.State]
 }
@@ -92,7 +89,7 @@ func (m *MediaControls) serve(ctx context.Context, conn *dbus.Conn, states <-cha
 	}
 
 	srv := &server{
-		ctrl: m.ctrl, conn: conn, log: m.log, app: m.app, art: m.art, now: time.Now,
+		ctrl: m.ctrl, conn: conn, log: m.log, app: m.app, art: m.art,
 		latest: atomic.Pointer[playback.State]{},
 	}
 	srv.latest.Store(&first)
@@ -150,7 +147,8 @@ func (s *server) export(ctx context.Context) error {
 }
 
 // follow tells clients of every snapshot until the channel or the connection closes. It sends
-// PropertiesChanged for the properties that changed and Seeked when the position jumped. A
+// PropertiesChanged for the properties that changed and Seeked when the position moved other
+// than by playing, as the controller counts it. A
 // cover the art cache keeps only after the entry started shows with the next snapshot.
 //
 // Parameters:
@@ -160,7 +158,7 @@ func (s *server) export(ctx context.Context) error {
 // Returns:
 //   - error: [bus.ErrLost] when the connection closed first.
 func (s *server) follow(states <-chan playback.State, first *playback.State) error {
-	before, beforeAt, props := first, s.now(), s.player(first)
+	before, props := first, s.player(first)
 	lost := s.conn.Context().Done()
 
 	for {
@@ -179,17 +177,17 @@ func (s *server) follow(states <-chan playback.State, first *playback.State) err
 
 		s.latest.Store(&st)
 
-		now, next := s.now(), s.player(&st)
+		next := s.player(&st)
 
 		changed := changes(props, next)
 		if len(changed) > 0 {
 			bus.Emit(s.conn, objectPath, ifaceProps+".PropertiesChanged", s.log, ifacePlayer, changed, []string{})
 		}
 
-		if seeked(before, &st, now.Sub(beforeAt)) {
+		if seeked(before, &st) {
 			bus.Emit(s.conn, objectPath, ifacePlayer+".Seeked", s.log, st.Position.Microseconds())
 		}
 
-		before, beforeAt, props = &st, now, next
+		before, props = &st, next
 	}
 }

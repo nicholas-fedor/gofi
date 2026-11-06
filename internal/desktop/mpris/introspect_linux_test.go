@@ -28,7 +28,7 @@ func TestIntrospection(t *testing.T) {
 	var node introspect.Node
 	require.NoError(t, xml.Unmarshal([]byte(introspection), &node))
 
-	srv := &server{ctrl: nil, conn: nil, log: nopLog(), now: nil}
+	srv := &server{ctrl: nil, conn: nil, log: nopLog()}
 	methods := map[string]map[string]any{
 		ifaceRoot:   srv.rootMethods(t.Context()),
 		ifacePlayer: srv.playerMethods(t.Context()),

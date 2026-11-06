@@ -458,6 +458,7 @@ func startState() State {
 		Queue:        nil,
 		Version:      0,
 		QueueVersion: 0,
+		Seeks:        0,
 		Current:      0,
 		Position:     0,
 		Duration:     0,

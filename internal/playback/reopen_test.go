@@ -351,6 +351,7 @@ func TestResumeRemoteSlowly(t *testing.T) {
 	assert.False(t, st.Loading)
 	assert.Equal(t, StatusPaused, st.Status)
 	assert.Equal(t, 2*time.Second, st.Position)
+	assert.Zero(t, st.Seeks, "the track opened where the state showed it")
 	assert.Zero(t, remote.canceled.Load(), "the open was not abandoned")
 }
 

@@ -208,65 +208,66 @@ func TestChanges(t *testing.T) {
 	assert.Len(t, changes(map[string]dbus.Variant{}, before), len(before)-1, "every property but the position")
 }
 
-// TestSeeked covers telling a seek from playing. Drift beyond a second on the same entry is a
-// seek. A new entry, a stop, playing on or an entry that opens slowly are not.
+// TestSeeked covers telling a seek from playing by the controller's count of seeks. A counted
+// move on the same entry is a seek, while paused too. Playing on, a stall that holds the
+// position, a new entry, a stop and an entry still opening are not.
 func TestSeeked(t *testing.T) {
 	t.Parallel()
 
-	other := song(playback.StatusPlaying, 0)
+	// moved returns a snapshot at pos with one more seek counted than song gives.
+	moved := func(status playback.Status, pos time.Duration) *playback.State {
+		st := song(status, pos)
+		st.Seeks++
+
+		return st
+	}
+
+	other := moved(playback.StatusPlaying, 0)
 	other.Current = 8
 
 	opening := song(playback.StatusPlaying, 0)
 	opening.Loading = true
 
-	// tests lists snapshot pairs with the time between them.
+	// tests lists snapshot pairs.
 	tests := []struct {
-		before  *playback.State
-		after   *playback.State
-		name    string
-		elapsed time.Duration
-		want    bool
+		before *playback.State
+		after  *playback.State
+		name   string
+		want   bool
 	}{
 		{
 			name: "playing on", before: song(playback.StatusPlaying, time.Minute),
-			after: song(playback.StatusPlaying, time.Minute+250*time.Millisecond), elapsed: 250 * time.Millisecond,
+			after: song(playback.StatusPlaying, 61*time.Second),
 		},
 		{
-			name: "forward while playing", before: song(playback.StatusPlaying, time.Minute),
-			after: song(playback.StatusPlaying, 2*time.Minute), elapsed: 250 * time.Millisecond, want: true,
+			name: "stalled", before: song(playback.StatusPlaying, time.Minute),
+			after: song(playback.StatusPlaying, time.Minute),
+		},
+		{
+			name: "forward", before: song(playback.StatusPlaying, time.Minute),
+			after: moved(playback.StatusPlaying, 2*time.Minute), want: true,
 		},
 		{
 			name: "restart", before: song(playback.StatusPlaying, time.Minute),
-			after: song(playback.StatusPlaying, 0), elapsed: 250 * time.Millisecond, want: true,
+			after: moved(playback.StatusPlaying, 0), want: true,
 		},
 		{
 			name: "while paused", before: song(playback.StatusPaused, time.Minute),
-			after: song(playback.StatusPaused, 3*time.Minute), elapsed: time.Hour, want: true,
+			after: moved(playback.StatusPaused, 3*time.Minute), want: true,
 		},
-		{
-			name: "paused still", before: song(playback.StatusPaused, time.Minute),
-			after: song(playback.StatusPaused, time.Minute), elapsed: time.Hour,
-		},
-		{
-			name: "new entry", before: song(playback.StatusPlaying, time.Minute),
-			after: other, elapsed: time.Second,
-		},
+		{name: "new entry", before: song(playback.StatusPlaying, time.Minute), after: other},
 		{
 			name: "stopped", before: song(playback.StatusPlaying, time.Minute),
-			after: song(playback.StatusStopped, 0), elapsed: time.Second,
+			after: moved(playback.StatusStopped, 0),
 		},
-		{name: "opening slowly", before: opening, after: opening, elapsed: 5 * time.Second},
-		{
-			name: "opened after a while", before: opening,
-			after: song(playback.StatusPlaying, 250*time.Millisecond), elapsed: 5 * time.Second,
-		},
+		{name: "opening", before: opening, after: opening},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			assert.Equal(t, tt.want, seeked(tt.before, tt.after, tt.elapsed))
+			assert.Equal(t, tt.want, seeked(tt.before, tt.after))
 		})
 	}
 }

@@ -109,6 +109,7 @@ func TestSeekWhileOpening(t *testing.T) {
 
 		st = h.settle(t)
 		assert.Equal(t, 2*time.Second, st.Position)
+		assert.Equal(t, uint64(1), st.Seeks, "the seek counts once, though the entry opened at its start")
 
 		out := h.sink.Advance(1)
 		require.Len(t, out, 1)

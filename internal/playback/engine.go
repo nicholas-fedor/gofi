@@ -227,6 +227,25 @@ func (c *Controller) resumePlayback(ctx context.Context) error {
 	}
 }
 
+// countedSeek moves the track being heard to pos for a seek or a restart the listener asked
+// for, as seekHeard does, and counts it in the state's Seeks once it is taken.
+//
+// Parameters:
+//   - ctx: the controller's context.
+//   - pos: the position to seek to.
+//   - reply: receives the result of a reopen, or nil when nobody waits for it.
+//
+// Returns:
+//   - error: what seekHeard returns.
+func (c *Controller) countedSeek(ctx context.Context, pos time.Duration, reply chan error) error {
+	err := c.seekHeard(ctx, pos, reply)
+	if err == nil || errors.Is(err, errDeferred) {
+		c.state.Seeks++
+	}
+
+	return err
+}
+
 // seekHeard moves the track being heard to pos. A track that cannot seek in place reopens at
 // pos on a goroutine of its own when its source can open it there. While the current entry
 // opens, the seek waits for it to open and is answered at once.

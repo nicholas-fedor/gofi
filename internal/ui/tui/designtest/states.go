@@ -153,8 +153,9 @@ func localItem(track *boardTrack) playback.Item {
 func playing(queue []playback.Entry, current uint64) playback.State {
 	return playback.State{
 		Err: nil, StreamTitle: "", Queue: queue, Stream: media.Live{}, Gain: playback.AppliedGain{},
-		Version: 0, QueueVersion: 0, Current: current, Position: MinSec(2, 7), Duration: MinSec(6, 5),
-		Volume: boardVolume, Status: playback.StatusPlaying, Repeat: playback.RepeatAll, Shuffle: false,
+		Version: 0, QueueVersion: 0, Seeks: 0, Current: current, Position: MinSec(2, 7),
+		Duration: MinSec(6, 5), Volume: boardVolume, Status: playback.StatusPlaying, Repeat: playback.RepeatAll,
+		Shuffle:      false,
 		Reconnecting: false, Loading: false, Output: output.Device{Backend: "", Format: "", SampleRate: 0},
 	}
 }

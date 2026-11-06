@@ -65,6 +65,11 @@ type State struct {
 	// QueueVersion changes whenever the queue's entries or play order do, so that a subscriber
 	// can tell the queue is unchanged without comparing it.
 	QueueVersion uint64
+	// Seeks counts the times the position moved other than by playing: each seek or restart the
+	// listener asked for, and each entry that opened at another position than the state showed,
+	// such as an episode that resumes. A subscriber tells a seek from playing on by it, even
+	// across snapshots it missed.
+	Seeks uint64
 	// Current is the ID of the entry being heard, or the entry opening while Loading is true, or 0
 	// when none.
 	Current uint64

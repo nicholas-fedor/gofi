@@ -80,6 +80,9 @@ func (c *Controller) finishLoad(ctx context.Context, pending *opening, dec *deco
 	c.state.Loading = false
 	c.state.Err = joined(pending.failures)
 	c.state.Current = id
+
+	shown := c.state.Position
+
 	c.state.Position = start
 	c.state.Duration = c.length(id, track)
 	c.state.Gain = c.applied[track].gain
@@ -91,6 +94,12 @@ func (c *Controller) finishLoad(ctx context.Context, pending *opening, dec *deco
 			// where it opened, as one that cannot seek at all stays where it is.
 			c.state.Position = start
 		}
+	}
+
+	// An entry that opened elsewhere than the state showed, such as an episode that resumes, has
+	// moved other than by playing.
+	if c.state.Position != shown {
+		c.state.Seeks++
 	}
 
 	c.setTransport(c.state.Status)

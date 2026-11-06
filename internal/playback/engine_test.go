@@ -17,6 +17,30 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
+// TestSeeksCount covers the state's count of moves other than playing. A seek and a restart each
+// count once. Playing on and a seek with nothing to seek count none.
+func TestSeeksCount(t *testing.T) {
+	t.Parallel()
+
+	ctx := t.Context()
+	h := newHarness(t, map[string]int{"a": 10000})
+
+	require.ErrorIs(t, h.c.Seek(ctx, time.Second), ErrNothingPlaying)
+
+	require.NoError(t, h.c.Play(ctx, items("a"), 0))
+	assert.Zero(t, h.play(t, 100).Seeks, "playing on is no seek")
+
+	require.NoError(t, h.c.Seek(ctx, 5*time.Second))
+	assert.Equal(t, uint64(1), h.settle(t).Seeks)
+
+	h.play(t, 100)
+	require.NoError(t, h.c.Prev(ctx), "past 3 seconds, Prev restarts the track")
+
+	st := h.settle(t)
+	assert.Zero(t, st.Position)
+	assert.Equal(t, uint64(2), st.Seeks)
+}
+
 // TestSeekAfterEngineMovedOn covers seeking in the heard track after the engine has already
 // started decoding the next one. Seek reopens the heard track, and the next track still follows.
 func TestSeekAfterEngineMovedOn(t *testing.T) {

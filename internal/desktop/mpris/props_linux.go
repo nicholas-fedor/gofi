@@ -56,9 +56,6 @@ const (
 	desktopEntry = build.Name
 	// trackPrefix starts every track ID. The /org/mpris namespace is reserved for the spec.
 	trackPrefix = "/org/gofi/track/"
-	// seekTolerance is how far the position may drift from where playing alone puts it before
-	// the drift counts as a seek.
-	seekTolerance = time.Second
 	// normalRate is the only playback rate.
 	normalRate = 1.0
 )
@@ -183,30 +180,19 @@ func changes(before, after map[string]dbus.Variant) map[string]dbus.Variant {
 	return changed
 }
 
-// seeked reports whether the position moved in a way that playing alone does not explain, such
-// as a seek or a restart of the same entry. A change of entry or a stop is not a seek. An entry
-// that is opening plays nothing yet, so its position stands still, whatever its status.
+// seeked reports whether the position moved other than by playing, such as by a seek or a
+// restart of the same entry, as the controller counts those moves. A change of entry or a stop is
+// not a seek, and a stall that holds the position is not one either.
 //
 // Parameters:
 //   - before: the earlier snapshot.
 //   - after: the later snapshot.
-//   - elapsed: the time between them.
 //
 // Returns:
 //   - bool: whether clients should hear of a seek.
-func seeked(before, after *playback.State, elapsed time.Duration) bool {
-	if after.Current == 0 || after.Current != before.Current || after.Status == playback.StatusStopped {
-		return false
-	}
-
-	want := before.Position
-	if before.Heard() {
-		want += elapsed
-	}
-
-	drift := after.Position - want
-
-	return drift > seekTolerance || drift < -seekTolerance
+func seeked(before, after *playback.State) bool {
+	return after.Current != 0 && after.Current == before.Current && after.Status != playback.StatusStopped &&
+		after.Seeks != before.Seeks
 }
 
 // canGoNext reports whether Next changes the entry. It does when some entry follows the current

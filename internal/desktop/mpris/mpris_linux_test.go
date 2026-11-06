@@ -31,7 +31,8 @@ func TestMain(m *testing.M) {
 }
 
 // TestFollowSignals covers what clients hear as snapshots arrive. PropertiesChanged carries the
-// properties that changed and never the position. Seeked comes when the position jumps. A
+// properties that changed and never the position. Seeked comes when the controller counts a
+// seek. A
 // snapshot that only moves the position signals nothing, so the next signal belongs to the
 // snapshot after it.
 func TestFollowSignals(t *testing.T) {
@@ -70,7 +71,7 @@ func TestFollowSignals(t *testing.T) {
 	})
 
 	jumped := *paused
-	jumped.Position = 4 * time.Minute
+	jumped.Position, jumped.Seeks = 4*time.Minute, paused.Seeks+1
 	f.push(&jumped)
 
 	sig = f.signal(t)
