@@ -16,6 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/audio/decode"
 	"github.com/nicholas-fedor/gofi/internal/audio/output"
+	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
 // The rates the tests play at.
@@ -113,7 +114,7 @@ func TestFollowingOutputPlays(t *testing.T) {
 		out.Play()
 		synctest.Wait()
 
-		assert.Equal(t, output.FramesAt(10*time.Millisecond, cdRate), out.Buffered(), "the ring fills")
+		assert.Equal(t, media.FrameCount(10*time.Millisecond, cdRate), out.Buffered(), "the ring fills")
 
 		samples := output.Take(device, 3)
 		assert.Equal(t, []float32{0, 1, 1, 1, 2, 1}, samples)

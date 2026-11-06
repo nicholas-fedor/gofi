@@ -21,6 +21,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/audio/decode"
 	"github.com/nicholas-fedor/gofi/internal/audio/output"
+	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
 // Decoder decodes the formats gofi has no native decoder for by running ffmpeg. It has ffmpeg
@@ -135,7 +136,7 @@ func (f *Decoder) Decode(ctx context.Context, in decode.Input) (*decode.Decoded,
 		}
 
 		if err == nil {
-			stream.frames = beep.SampleRate(stream.rate).N(length)
+			stream.frames = media.FrameCount(length, stream.rate)
 		}
 	}
 

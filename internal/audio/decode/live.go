@@ -96,10 +96,11 @@ var _ beep.StreamSeekCloser = (*Live)(nil)
 func NewLive(ctx context.Context, feed Feed, redialer Redialer) *Decoded {
 	ctx, cancel := context.WithCancel(ctx)
 	format := feed.Decoded.Format
+	frames := max(media.FrameCount(liveBuffer, int(format.SampleRate)), chunkFrames)
 
 	live := &Live{
 		redialer: redialer, err: nil, stop: feed.Stop, cancel: cancel, space: make(chan struct{}, 1),
-		finished: make(chan struct{}), ring: make([][2]float64, max(format.SampleRate.N(liveBuffer), chunkFrames)),
+		finished: make(chan struct{}), ring: make([][2]float64, frames),
 		format: format, closeOnce: sync.Once{}, mu: sync.Mutex{}, head: 0, size: 0, reconnecting: atomic.Bool{},
 		ended: false,
 	}

@@ -9,6 +9,8 @@ import (
 	"sync"
 	"sync/atomic"
 	"time"
+
+	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
 // Null is the [Sink] the end-to-end tests play into, on machines without an audio device. It
@@ -174,7 +176,7 @@ func (s *Null) run(ctx context.Context) {
 			last = now
 
 			if s.playing.Load() {
-				s.pull(int(s.rate.Load() * int64(elapsed) / int64(time.Second)))
+				s.pull(media.FrameCount(elapsed, int(s.rate.Load())))
 			}
 		}
 	}

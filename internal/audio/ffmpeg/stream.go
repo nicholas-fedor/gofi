@@ -217,9 +217,9 @@ func (s *ffmpegStream) start(ctx context.Context, frame int) error {
 	args = append(args, "-protocol_whitelist", protocols, "-format_whitelist", formatWhitelist)
 
 	if frame > 0 {
-		offset := beep.SampleRate(s.rate).D(frame).Seconds()
+		offset, _ := media.FrameTime(int64(frame), s.rate)
 
-		args = append(args, "-ss", strconv.FormatFloat(offset, 'f', 3, 64))
+		args = append(args, "-ss", strconv.FormatFloat(offset.Seconds(), 'f', 3, 64))
 	}
 
 	args = append(args, "-i", input, "-vn")

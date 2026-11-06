@@ -81,7 +81,9 @@ func (w Warning) String() string {
 
 // Duration returns the track length, or 0 when unknown.
 func (d *Decoded) Duration() time.Duration {
-	return d.Format.SampleRate.D(d.Frames)
+	length, _ := media.FrameTime(int64(d.Frames), int(d.Format.SampleRate))
+
+	return length
 }
 
 // Decode opens a decoder for src.

@@ -7,7 +7,6 @@ import (
 	"context"
 	"sync"
 	"testing"
-	"time"
 )
 
 // The fakes and helpers the integration tests drive the outputs with.
@@ -65,18 +64,6 @@ func OpenFake(ctx context.Context, t *testing.T, device *FakeDevice, src FrameSo
 //   - []float32: the samples, two a frame.
 func Take(device *FakeDevice, frames int) []float32 {
 	return take(device, frames)
-}
-
-// FramesAt returns how many frames last a length at a rate.
-//
-// Parameters:
-//   - length: the length.
-//   - rate: the rate.
-//
-// Returns:
-//   - int: the frames.
-func FramesAt(length time.Duration, rate int) int {
-	return framesIn(length, rate)
 }
 
 // Last returns the stream the device opened last.

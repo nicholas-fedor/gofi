@@ -5,7 +5,8 @@ package seek
 
 import (
 	"encoding/binary"
-	"time"
+
+	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
 // mp4Index is what the start of a fragmented MP4 file says about where to start it partway
@@ -151,7 +152,7 @@ func readSidx(body []byte, end int) []cuePoint {
 			return nil
 		}
 
-		at, ok := ticksAt(ticks, int(time.Second), head.scale)
+		at, ok := media.FrameTime(int64(ticks), head.scale)
 		if !ok {
 			// This fragment and every later one start past the longest time a Duration holds.
 			break

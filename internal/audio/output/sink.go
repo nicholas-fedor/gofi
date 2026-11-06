@@ -127,15 +127,3 @@ func (o *Options) sampleRate() int {
 func Playable(rate int) bool {
 	return rate >= minFollowRate && rate <= maxFollowRate
 }
-
-// FrameTime returns how long frames last at a rate.
-//
-// Parameters:
-//   - frames: how many frames.
-//   - rate: the rate.
-//
-// Returns:
-//   - [time.Duration]: the time.
-func FrameTime(frames int64, rate int) time.Duration {
-	return time.Duration(frames) * time.Second / time.Duration(rate)
-}

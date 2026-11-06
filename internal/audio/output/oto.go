@@ -9,9 +9,10 @@ import (
 	"fmt"
 	"io"
 	"sync"
-	"time"
 
 	"github.com/ebitengine/oto/v3"
+
+	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
 // Fixed is the [Sink] for the audio device, backed by an oto context and one oto player.
@@ -66,8 +67,7 @@ func Open(ctx context.Context, opts Options, src FrameSource) (*Fixed, error) {
 	player := otoCtx.NewPlayer(reader)
 
 	if opts.StreamBuffer > 0 {
-		frames := int(int64(rate) * int64(opts.StreamBuffer) / int64(time.Second))
-		player.SetBufferSize(frames * bytesPerFrame)
+		player.SetBufferSize(media.FrameCount(opts.StreamBuffer, rate) * bytesPerFrame)
 	}
 
 	return &Fixed{ctx: otoCtx, player: player, reader: reader, rate: rate, mu: sync.Mutex{}}, nil

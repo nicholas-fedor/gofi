@@ -158,13 +158,9 @@ func headerLength(codec media.Codec, format header.Info) (time.Duration, bool) {
 		return 0, false
 	}
 
-	rate := int64(format.SampleRate)
+	length, _ := media.FrameTime(format.Samples, format.SampleRate)
 
-	// Whole seconds first, so a long stream's samples never overflow the nanoseconds.
-	whole := time.Duration(format.Samples/rate) * time.Second
-	rest := time.Duration(format.Samples%rate) * time.Second / time.Duration(rate)
-
-	return whole + rest, true
+	return length, true
 }
 
 // ffmpegLength fills in a track's length from ffmpeg and closes its file.

@@ -64,7 +64,7 @@ func (f *file) mp3(ctx context.Context, start int64, offset time.Duration) (*Pla
 		byteAt = min(byteAt, f.size-1)
 	}
 
-	frameTime := time.Duration(first.Samples) * time.Second / time.Duration(first.SampleRate)
+	frameTime, _ := media.FrameTime(int64(first.Samples), first.SampleRate)
 
 	return &Plan{
 		align: mp3Align(first), Codec: media.CodecMP3, prefix: nil, First: byteAt, Last: -1,
@@ -88,7 +88,7 @@ func (f *file) mp3(ctx context.Context, start int64, offset time.Duration) (*Pla
 func (f *file) mp3Offset(frame []byte, first header.MPEGFrame, stream int64, offset time.Duration) int64 {
 	info, ok := first.Xing(frame)
 	if ok && info.TOC != nil && info.Frames > 0 {
-		total, fits := ticksAt(int(info.Frames)*first.Samples, int(time.Second), first.SampleRate)
+		total, fits := media.FrameTime(int64(info.Frames)*int64(first.Samples), first.SampleRate)
 
 		size := int64(info.Size)
 		if size == 0 && f.size > 0 {

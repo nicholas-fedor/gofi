@@ -3,7 +3,11 @@
 
 package seek
 
-import "bytes"
+import (
+	"bytes"
+	"math"
+	"time"
+)
 
 // webmIndex is what the start of a WebM file says about where to start it partway through. It
 // holds the header up to the first Cluster. It holds the cue points from the file's Cues, which
@@ -206,13 +210,30 @@ func readCues(data []byte, segment, scale int) []cuePoint {
 			}
 		}
 
-		at, ok := ticksAt(ticks, scale, 1)
+		at, ok := tickTime(ticks, scale)
 		if ok && pos >= 0 {
 			cues = append(cues, cuePoint{At: at, Pos: int64(segment + pos)})
 		}
 	}
 
 	return cues
+}
+
+// tickTime returns the time of a count of timestamp ticks.
+//
+// Parameters:
+//   - ticks: the count of ticks.
+//   - scale: the timestamp tick in nanoseconds.
+//
+// Returns:
+//   - [time.Duration]: the ticks times the scale.
+//   - bool: whether the time fits a Duration, with ticks not negative and scale above 0.
+func tickTime(ticks, scale int) (time.Duration, bool) {
+	if ticks < 0 || scale < 1 || ticks > math.MaxInt64/scale {
+		return 0, false
+	}
+
+	return time.Duration(ticks * scale), true
 }
 
 // positionIn returns the Cluster position of a CueTrackPositions element.

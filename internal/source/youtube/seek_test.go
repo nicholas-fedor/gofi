@@ -295,7 +295,7 @@ func TestOpenAtDecodes(t *testing.T) {
 
 			require.NoError(t, dec.Stream.Err())
 
-			decoded := dec.Format.SampleRate.D(frames)
+			decoded, _ := media.FrameTime(int64(frames), int(dec.Format.SampleRate))
 			assert.InDelta(t, (testLength - stream.Start).Seconds(), decoded.Seconds(), 0.5)
 		})
 	}

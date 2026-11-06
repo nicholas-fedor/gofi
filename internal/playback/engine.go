@@ -302,7 +302,7 @@ func seekDecoded(dec *decode.Decoded, offset time.Duration) error {
 		return media.ErrNotSeekable
 	}
 
-	frame := min(dec.Format.SampleRate.N(offset), dec.Frames)
+	frame := min(media.FrameCount(offset, int(dec.Format.SampleRate)), dec.Frames)
 
 	err := dec.Stream.Seek(frame)
 	if err != nil {

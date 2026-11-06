@@ -5,6 +5,7 @@ package audio
 
 import (
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -57,7 +58,8 @@ func TestFollowingEngineSwitchesBetweenTracks(t *testing.T) {
 		require.Equal(t, [2]float64{float64(i), 2}, frame, "frame %d plays at the track's own rate", i)
 	}
 
-	assert.Equal(t, Position{Track: trackB, Elapsed: output.FrameTime(350, hiRate)}, e.Position(350),
+	// 350 frames at 96 kHz last 3.645833 ms.
+	assert.Equal(t, Position{Track: trackB, Elapsed: 3_645_833 * time.Nanosecond}, e.Position(350),
 		"the silence before the switch is not part of the track, and its frames are at its rate")
 }
 
@@ -97,7 +99,7 @@ func TestFollowingEngineLoadAtAnotherRate(t *testing.T) {
 	assert.Equal(t, Position{Track: track, Elapsed: 0}, e.Position(0), "the track has not been heard yet")
 
 	pull(e, 960)
-	assert.Equal(t, Position{Track: track, Elapsed: output.FrameTime(960, hiRate)}, e.Position(0))
+	assert.Equal(t, Position{Track: track, Elapsed: 10 * time.Millisecond}, e.Position(0), "960 frames at 96 kHz")
 }
 
 // TestFollowingEngineResamplesToTheOpenedRate covers an output that opened at another rate than

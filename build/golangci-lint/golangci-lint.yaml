@@ -730,6 +730,10 @@ linters:
         # Forbid spew Dump, whether it is called as function or method.
         # Depends on analyze-types below.
         - pattern: ^spew\.(ConfigState\.)?Dump$
+        # beep works out a sample count's time and a time's sample count in 64 bits, which wrap
+        # after 53 hours at 48 kHz.
+        - pattern: \bSampleRate(\(.*\))?\.(D|N)$
+          msg: Use media.FrameTime or media.FrameCount, which work in 128 bits.
         # The package name might be ambiguous.
         # The full import path can be used as additional criteria.
         # Depends on analyze-types below.

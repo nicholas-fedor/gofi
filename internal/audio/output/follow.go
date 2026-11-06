@@ -11,6 +11,8 @@ import (
 	"sync"
 	"sync/atomic"
 	"time"
+
+	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
 // deviceStream is one stream of the output device at one rate, which a [Following] plays
@@ -119,7 +121,7 @@ func newFollowingOutput(
 
 	out := &Following{
 		stream: nil, src: src, follower: follower, failure: nil, open: open, release: release,
-		ring:    newFrameRing(framesIn(buffer, maxFollowRate)),
+		ring:    newFrameRing(media.FrameCount(buffer, maxFollowRate)),
 		wake:    make(chan struct{}, 1),
 		backend: backend, pulled: make([][2]float64, followChunk), buffer: buffer,
 		rate: atomic.Int64{}, volume: atomic.Uint64{}, mu: sync.Mutex{}, errMu: sync.Mutex{}, playing: atomic.Bool{},
@@ -182,7 +184,7 @@ func (s *Following) Flush(fn func()) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
-	s.ring.reset(framesIn(s.buffer, s.SampleRate()))
+	s.ring.reset(media.FrameCount(s.buffer, s.SampleRate()))
 	fn()
 	s.poke()
 }
@@ -409,7 +411,7 @@ func (s *Following) switchRate(ctx context.Context, tick <-chan time.Time) {
 func (s *Following) use(stream deviceStream) {
 	s.stream = stream
 	s.rate.Store(int64(stream.Rate()))
-	s.ring.reset(framesIn(s.buffer, stream.Rate()))
+	s.ring.reset(media.FrameCount(s.buffer, stream.Rate()))
 
 	if s.follower != nil {
 		s.follower.SetRate(stream.Rate())
@@ -426,18 +428,6 @@ func (s *Following) wantRate() int {
 	}
 
 	return s.follower.WantRate()
-}
-
-// framesIn returns how many frames last a time at a rate.
-//
-// Parameters:
-//   - length: the time.
-//   - rate: the rate.
-//
-// Returns:
-//   - int: the frames.
-func framesIn(length time.Duration, rate int) int {
-	return int(int64(rate) * int64(length) / int64(time.Second))
 }
 
 // rampGain scales interleaved samples from one gain to another, changing a little each frame

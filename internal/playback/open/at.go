@@ -106,7 +106,7 @@ func (o *Opener) OpenAt(
 		return nil, 0, err
 	}
 
-	dec.Frames = dec.Format.SampleRate.N(stream.Length)
+	dec.Frames = media.FrameCount(stream.Length, int(dec.Format.SampleRate))
 
 	if body, ok := stream.Body.(prefiller); ok {
 		err = body.Prime(ctx, primeBytes)

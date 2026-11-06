@@ -199,10 +199,9 @@ func (e *Engine) Position(buffered int) Position {
 
 	// The sink can briefly report more buffered frames than were played since the segment
 	// started, so elapsed never goes below the segment offset.
-	heard := max(played-seg.start, 0)
-	elapsed := seg.offset + output.FrameTime(heard, seg.rate)
+	heard, _ := media.FrameTime(max(played-seg.start, 0), seg.rate)
 
-	return Position{Track: seg.track, Elapsed: elapsed}
+	return Position{Track: seg.track, Elapsed: seg.offset + heard}
 }
 
 // Seek moves t to pos. The track t must be the current track. Call Seek inside [Sink.Flush].
@@ -218,7 +217,7 @@ func (e *Engine) Seek(track *Track, pos time.Duration) error {
 		return media.ErrNotSeekable
 	}
 
-	frame := min(max(track.dec.Format.SampleRate.N(pos), 0), track.dec.Frames)
+	frame := min(media.FrameCount(pos, int(track.dec.Format.SampleRate)), track.dec.Frames)
 
 	err := decode.SeekGuarded(track.dec.Stream, frame)
 	if err != nil {
@@ -227,9 +226,9 @@ func (e *Engine) Seek(track *Track, pos time.Duration) error {
 
 	e.prepare(track)
 
-	e.segments = []segment{
-		{track: track, start: e.cursorLocked(), offset: track.dec.Format.SampleRate.D(frame), rate: track.rate},
-	}
+	offset, _ := media.FrameTime(int64(frame), int(track.dec.Format.SampleRate))
+
+	e.segments = []segment{{track: track, start: e.cursorLocked(), offset: offset, rate: track.rate}}
 
 	return nil
 }

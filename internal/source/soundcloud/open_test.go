@@ -72,7 +72,9 @@ func played(t *testing.T, dec *decode.Decoded) time.Duration {
 
 	require.NoError(t, dec.Stream.Err())
 
-	return dec.Format.SampleRate.D(frames)
+	length, _ := media.FrameTime(int64(frames), int(dec.Format.SampleRate))
+
+	return length
 }
 
 // findFFmpeg returns ffmpeg, which decodes SoundCloud's AAC, or skips the test where it is not

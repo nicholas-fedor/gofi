@@ -6,8 +6,6 @@ package seek
 import (
 	"bytes"
 	"context"
-	"math"
-	"math/bits"
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/media"
@@ -181,35 +179,4 @@ func (f *file) indexed(ctx context.Context, offset time.Duration) (*Plan, bool) 
 	cut.prefix = index.headerOf(f.head)
 
 	return cut, true
-}
-
-// ticksAt turns a count of ticks into a time, where each tick lasts num/den nanoseconds. The
-// product is worked out in 128 bits, so only a time past what a [time.Duration] holds, about 292
-// years, fails to fit.
-//
-// Parameters:
-//   - ticks: the count of ticks.
-//   - num: the nanoseconds in den ticks.
-//   - den: the ticks that last num nanoseconds.
-//
-// Returns:
-//   - [time.Duration]: the time, rounded down to a nanosecond.
-//   - bool: whether the time fits a Duration, with ticks not negative and num and den above 0.
-func ticksAt(ticks, num, den int) (time.Duration, bool) {
-	if ticks < 0 || num <= 0 || den <= 0 {
-		return 0, false
-	}
-
-	hi, lo := bits.Mul64(uint64(ticks), uint64(num))
-	if hi >= uint64(den) {
-		// The quotient would not fit 64 bits.
-		return 0, false
-	}
-
-	quo, _ := bits.Div64(hi, lo, uint64(den))
-	if quo > math.MaxInt64 {
-		return 0, false
-	}
-
-	return time.Duration(quo), true
 }

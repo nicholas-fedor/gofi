@@ -5,6 +5,7 @@ package seek
 
 import (
 	"bytes"
+	"math"
 	"slices"
 	"testing"
 	"time"
@@ -131,4 +132,33 @@ func element(id int, data []byte) []byte {
 	}
 
 	return append(append(out, topBit|byte(len(data))), data...)
+}
+
+// TestTickTime covers turning timestamp ticks into a time, up to the longest Duration.
+func TestTickTime(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name  string
+		ticks int
+		scale int
+		want  time.Duration
+		fits  bool
+	}{
+		{name: "milliseconds", ticks: 1500, scale: 1_000_000, want: 1500 * time.Millisecond, fits: true},
+		{name: "the longest Duration", ticks: math.MaxInt64, scale: 1, want: math.MaxInt64, fits: true},
+		{name: "past the longest Duration", ticks: math.MaxInt64/1000 + 1, scale: 1000, want: 0, fits: false},
+		{name: "an unreadable count", ticks: -1, scale: 1_000_000, want: 0, fits: false},
+		{name: "no scale", ticks: 1500, scale: 0, want: 0, fits: false},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			got, fits := tickTime(tt.ticks, tt.scale)
+			assert.Equal(t, tt.want, got)
+			assert.Equal(t, tt.fits, fits)
+		})
+	}
 }
