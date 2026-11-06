@@ -12,6 +12,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/ui/caption"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 	albumsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/albums"
@@ -149,43 +150,26 @@ func TestOpenArtistNeedsSource(t *testing.T) {
 	assert.Equal(t, gen, after)
 }
 
-// TestCrumbsOf covers the breadcrumb of each view: the Search view, an artist's albums and the open
-// tab. An artist filter left on the Albums tab does not show on another tab.
+// TestCrumbsOf covers the breadcrumb of the part the main panel shows: the Search view over the
+// open tab, the open tab's part, and the first run. An artist filter left on the Albums tab does not
+// show on another tab.
 func TestCrumbsOf(t *testing.T) {
 	t.Parallel()
 
-	artist := albumsview.Artist{Ref: "ar-1", Name: designtest.AlbumsArtist}
-	filtered := newBoardAlbums(t, &source.Connection{
-		Browser: listingBrowser(source.LocalKey, 0, 0), Key: source.LocalKey, Name: localName, Sorts: nil,
-	}, 120, 36)
-	filtered.Filter(artist)
+	m, _ := fullTestModel(t)
+	m.view.albums.Filter(albumsview.Artist{Ref: "ar-1", Name: designtest.AlbumsArtist})
 
-	every := newBoardAlbums(t, &source.Connection{
-		Browser: listingBrowser(source.LocalKey, 0, 0), Key: source.LocalKey, Name: localName, Sorts: nil,
-	}, 120, 36)
+	m.view.tab = tabAlbums
+	assert.Equal(t, []string{"Albums", designtest.AlbumsArtist}, crumbsOf(&m.view))
 
-	// tests lists each view with its breadcrumb.
-	tests := []struct {
-		// name names the case.
-		name string
-		// vw is the TUI state.
-		vw view
-		// want is the breadcrumb after the app name.
-		want []string
-	}{
-		{name: "search", vw: view{tabs: tabSpecs(), search: shownSearch(t), tab: tabAlbums, albums: filtered}, want: []string{"Search"}},
-		{name: "artist", vw: view{tabs: tabSpecs(), tab: tabAlbums, albums: filtered}, want: []string{"Albums", designtest.AlbumsArtist}},
-		{name: "other tab", vw: view{tabs: tabSpecs(), tab: tabTracks, albums: filtered}, want: []string{"Tracks"}},
-		{name: "albums", vw: view{tabs: tabSpecs(), tab: tabAlbums, albums: every}, want: []string{"Albums"}},
-	}
+	m.view.tab = tabTracks
+	assert.Equal(t, []string{"Tracks"}, crumbsOf(&m.view))
 
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			t.Parallel()
+	searching := view{tabs: tabSpecs(), search: shownSearch(t), tab: tabAlbums}
+	assert.Equal(t, []string{"Search"}, crumbsOf(&searching))
 
-			assert.Equal(t, tt.want, crumbsOf(&tt.vw))
-		})
-	}
+	m.view.welcome = welcomeBoard(t)
+	assert.Equal(t, []string{caption.FirstRunLabel}, crumbsOf(&m.view))
 }
 
 // TestSearchOpensArtist covers enter on an artist. The Albums tab opens on the artist's source with

@@ -217,6 +217,8 @@ func TestSettingsRows(t *testing.T) {
 	_, ok := rig.state.Focused()
 	assert.False(t, ok)
 	assert.Empty(t, rig.state.Marked(nil))
+	assert.Nil(t, rig.state.Art(layout.Rect{}))
+	assert.Equal(t, []string{Title, rig.state.Crumb()}, rig.state.Crumbs())
 }
 
 // TestSettingsResize covers the theme list fitting the panel, at most nine rows of it. The list

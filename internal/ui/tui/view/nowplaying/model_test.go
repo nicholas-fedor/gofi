@@ -16,6 +16,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
+	"github.com/nicholas-fedor/gofi/internal/ui/theme"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/artwork"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
@@ -75,6 +77,13 @@ func TestPart(t *testing.T) {
 	assert.False(t, s.Showing())
 
 	assert.Empty(t, s.Marked(nil), "the view shows no favorite's mark")
+	assert.Equal(t, []string{Title}, s.Crumbs())
+
+	item, _ := st.NowPlaying()
+	assert.Equal(t, []artwork.Want{
+		{Source: item.Source, Album: item.AlbumRef, BG: theme.Background, Size: Tile()},
+	}, s.Art(layout.Rect{}))
+	assert.Nil(t, partOf(t, &playback.State{}, nil).Art(layout.Rect{}), "nothing current shows no cover")
 
 	row, ok := s.Focused()
 	require.True(t, ok)

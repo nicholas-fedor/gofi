@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/artwork"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
@@ -88,6 +89,15 @@ func TestTile(t *testing.T) {
 	t.Parallel()
 
 	assert.Equal(t, artwork.TileSize{Cols: 16, Rows: 8}, Tile())
+}
+
+// TestArt covers the art tile of a detail's cover, on the panel's background.
+func TestArt(t *testing.T) {
+	t.Parallel()
+
+	album := media.Album{Source: "local", Ref: "mezzanine", Title: "Mezzanine"}
+
+	assert.Equal(t, artwork.Want{Source: "local", Album: "mezzanine", BG: theme.Background, Size: Tile()}, Art(&album))
 }
 
 // tracksPage returns a page of tracks, the first playing, with the cursor on the second.

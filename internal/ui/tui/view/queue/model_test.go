@@ -450,4 +450,6 @@ func TestMarked(t *testing.T) {
 	assert.Equal(t, []favorites.Key{
 		favorites.TrackKey(source.LocalKey, "angel.flac"), favorites.StreamKey("https://groove.example/stream"),
 	}, state.Marked(nil))
+	assert.Nil(t, state.Art(layout.Rect{}))
+	assert.Equal(t, []string{Title}, state.Crumbs())
 }

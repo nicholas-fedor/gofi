@@ -13,6 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/artwork"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
@@ -67,6 +68,25 @@ func New(rt *view.Runtime) *State {
 	state.pickers = view.NewPickers(view.ActiveSources{Lineup: rt.Lineup}, sorts{state: state})
 
 	return state
+}
+
+// Art returns no art tiles, since the Tracks view shows no cover.
+//
+// Parameters:
+//   - _: unused.
+//
+// Returns:
+//   - []artwork.Want: always nil.
+func (s *State) Art(layout.Rect) []artwork.Want {
+	return nil
+}
+
+// Crumbs returns the view's title, its place in the breadcrumb.
+//
+// Returns:
+//   - []string: the title.
+func (s *State) Crumbs() []string {
+	return []string{Title}
 }
 
 // Cursor returns where the cursor is in the listing.

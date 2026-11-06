@@ -62,7 +62,7 @@ func (m *Model) registerParts(lists *library.Lists) {
 	admin := m.opts.Admin
 
 	m.view.sources = sourcesview.New(m.runtime(tabSources), sourcesview.Deps{
-		Lineup:   tabLineup{lineup: m.lineup, kind: kindAlbums, log: &m.log, title: sourcesTitle},
+		Lineup:   tabLineup{lineup: m.lineup, kind: kindAlbums, log: &m.log, title: sourcesview.Title},
 		Accounts: admin, Backend: admin, Folders: admin, Log: &m.log, Kinds: addKinds(),
 	})
 	m.view.nowPlaying = nowplaying.New(m.viewRuntime(), nowplaying.Deps{

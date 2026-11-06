@@ -95,6 +95,25 @@ func CardTile() artwork.TileSize {
 	return artwork.TileSize{Cols: cardWidth, Rows: cardArtRows}
 }
 
+// Art returns the art tiles of a grid's cards, whose covers load for the main panel's background.
+//
+// Parameters:
+//   - shown: the albums or playlists of the cards in view.
+//
+// Returns:
+//   - []artwork.Want: one tile per card.
+func Art(shown []media.Album) []artwork.Want {
+	wanted := make([]artwork.Want, 0, len(shown))
+
+	for i := range shown {
+		wanted = append(wanted, artwork.Want{
+			Source: shown[i].Source, Album: shown[i].Ref, BG: theme.Background, Size: CardTile(),
+		})
+	}
+
+	return wanted
+}
+
 // drawCard draws one album card: the album's cover over the art placeholder, then the
 // title, the artist and the year below it. The playing album's title follows the playing marker.
 //

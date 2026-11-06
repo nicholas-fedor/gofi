@@ -10,7 +10,9 @@ import (
 	albumsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/albums"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/artists"
 	playlistsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/playlists"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/queue"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/radio"
+	sourcesview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/tracks"
 )
 
@@ -82,7 +84,7 @@ func browsingTabs() []tabSpec {
 func ownTabs() []tabSpec {
 	return []tabSpec{
 		{
-			part: nil, title: queueTitle, icon: style.IconQueue, find: media.KindAll,
+			part: nil, title: queue.Title, icon: style.IconQueue, find: media.KindAll,
 			count: kindAlbums, kind: tabQueue, finds: false, browses: false,
 		},
 		{
@@ -93,7 +95,7 @@ func ownTabs() []tabSpec {
 		{
 			part: nil,
 			// The sidebar heads its sources with the Sources view, so it shows no icon.
-			title: sourcesTitle, icon: "", find: media.KindAll, count: kindAlbums, kind: tabSources,
+			title: sourcesview.Title, icon: "", find: media.KindAll, count: kindAlbums, kind: tabSources,
 			finds: false, browses: false,
 		},
 	}

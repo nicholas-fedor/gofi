@@ -9,6 +9,8 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/artwork"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 )
 
@@ -82,6 +84,17 @@ func (s *State) Focused() (view.Row, bool) {
 	default:
 		return view.Row{}, false
 	}
+}
+
+// Art returns no art tiles, since the Artists view shows no cover.
+//
+// Parameters:
+//   - _: unused.
+//
+// Returns:
+//   - []artwork.Want: always nil.
+func (s *State) Art(layout.Rect) []artwork.Want {
+	return nil
 }
 
 // Marked appends the keys of the view's rows: its artists, the picked artist's albums and the

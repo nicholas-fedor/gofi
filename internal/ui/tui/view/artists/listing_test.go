@@ -12,6 +12,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 )
 
@@ -83,4 +84,5 @@ func TestMarked(t *testing.T) {
 	assert.Equal(t, favorites.ArtistKey(&listed[0]), keys[0])
 	assert.Equal(t, favorites.AlbumKey(&albums[0]), keys[len(listed)])
 	assert.Equal(t, favorites.TrackKey(tracks[0].Source, tracks[0].Ref), keys[len(listed)+len(albums)])
+	assert.Nil(t, s.Art(layout.Rect{}), "the view shows no cover")
 }

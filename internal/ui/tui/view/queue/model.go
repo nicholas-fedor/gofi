@@ -12,6 +12,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/artwork"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
@@ -49,6 +50,25 @@ var _ view.View = (*State)(nil)
 //   - *State: the state, with the cursor on the first entry.
 func New(rt *view.Runtime) *State {
 	return &State{rt: rt, cursor: 0, at: 0, offset: 0, rows: 0}
+}
+
+// Art returns no art tiles, since the Queue view shows no cover.
+//
+// Parameters:
+//   - _: unused.
+//
+// Returns:
+//   - []artwork.Want: always nil.
+func (s *State) Art(layout.Rect) []artwork.Want {
+	return nil
+}
+
+// Crumbs returns the view's title, its place in the breadcrumb.
+//
+// Returns:
+//   - []string: the title.
+func (s *State) Crumbs() []string {
+	return []string{Title}
 }
 
 // Fit takes how many entries a list without a header shows at once, such as the Up next panel.

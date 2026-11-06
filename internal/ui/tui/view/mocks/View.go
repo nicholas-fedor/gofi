@@ -10,6 +10,7 @@ package mocks
 import (
 	"charm.land/bubbletea/v2"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/artwork"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
@@ -51,6 +52,59 @@ type MockView_Expecter struct {
 
 func (_m *MockView) EXPECT() *MockView_Expecter {
 	return &MockView_Expecter{mock: &_m.Mock}
+}
+
+// Art provides a mock function for the type MockView
+func (_mock *MockView) Art(area layout.Rect) []artwork.Want {
+	ret := _mock.Called(area)
+
+	if len(ret) == 0 {
+		panic("no return value specified for Art")
+	}
+
+	var r0 []artwork.Want
+	if returnFunc, ok := ret.Get(0).(func(layout.Rect) []artwork.Want); ok {
+		r0 = returnFunc(area)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).([]artwork.Want)
+		}
+	}
+	return r0
+}
+
+// MockView_Art_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Art'
+type MockView_Art_Call struct {
+	*mock.Call
+}
+
+// Art is a helper method to define mock.On call
+//   - area layout.Rect
+func (_e *MockView_Expecter) Art(area any) *MockView_Art_Call {
+	return &MockView_Art_Call{Call: _e.mock.On("Art", area)}
+}
+
+func (_c *MockView_Art_Call) Run(run func(area layout.Rect)) *MockView_Art_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 layout.Rect
+		if args[0] != nil {
+			arg0 = args[0].(layout.Rect)
+		}
+		run(
+			arg0,
+		)
+	})
+	return _c
+}
+
+func (_c *MockView_Art_Call) Return(wants []artwork.Want) *MockView_Art_Call {
+	_c.Call.Return(wants)
+	return _c
+}
+
+func (_c *MockView_Art_Call) RunAndReturn(run func(area layout.Rect) []artwork.Want) *MockView_Art_Call {
+	_c.Call.Return(run)
+	return _c
 }
 
 // Click provides a mock function for the type MockView
@@ -111,6 +165,52 @@ func (_c *MockView_Click_Call) Return(cmd tea.Cmd, b bool) *MockView_Click_Call 
 }
 
 func (_c *MockView_Click_Call) RunAndReturn(run func(tag any) (tea.Cmd, bool)) *MockView_Click_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// Crumbs provides a mock function for the type MockView
+func (_mock *MockView) Crumbs() []string {
+	ret := _mock.Called()
+
+	if len(ret) == 0 {
+		panic("no return value specified for Crumbs")
+	}
+
+	var r0 []string
+	if returnFunc, ok := ret.Get(0).(func() []string); ok {
+		r0 = returnFunc()
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).([]string)
+		}
+	}
+	return r0
+}
+
+// MockView_Crumbs_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Crumbs'
+type MockView_Crumbs_Call struct {
+	*mock.Call
+}
+
+// Crumbs is a helper method to define mock.On call
+func (_e *MockView_Expecter) Crumbs() *MockView_Crumbs_Call {
+	return &MockView_Crumbs_Call{Call: _e.mock.On("Crumbs")}
+}
+
+func (_c *MockView_Crumbs_Call) Run(run func()) *MockView_Crumbs_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		run()
+	})
+	return _c
+}
+
+func (_c *MockView_Crumbs_Call) Return(strings []string) *MockView_Crumbs_Call {
+	_c.Call.Return(strings)
+	return _c
+}
+
+func (_c *MockView_Crumbs_Call) RunAndReturn(run func() []string) *MockView_Crumbs_Call {
 	_c.Call.Return(run)
 	return _c
 }

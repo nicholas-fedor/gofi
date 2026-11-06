@@ -12,6 +12,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio/ffmpeg"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/artwork"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 )
 
@@ -79,6 +81,29 @@ func (s *State) Focused() (view.Row, bool) {
 	}
 
 	return row, true
+}
+
+// Art returns no art tiles, since the Radio view shows no cover.
+//
+// Parameters:
+//   - _: unused.
+//
+// Returns:
+//   - []artwork.Want: always nil.
+func (s *State) Art(layout.Rect) []artwork.Want {
+	return nil
+}
+
+// Crumbs returns the view's place: its title, then Browse while it shows.
+//
+// Returns:
+//   - []string: the place.
+func (s *State) Crumbs() []string {
+	if s.Browsing() {
+		return []string{Title, BrowseTitle}
+	}
+
+	return []string{Title}
 }
 
 // Marked appends no keys, since the Radio view shows no favorite's mark.

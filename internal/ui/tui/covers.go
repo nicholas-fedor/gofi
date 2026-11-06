@@ -6,14 +6,10 @@ package tui
 import (
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/artwork"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/nowplaying"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/detail"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/grid"
 )
 
 // loadArt loads the covers of the art tiles the frame shows, each from its album's source, as
@@ -62,76 +58,18 @@ func (m *Model) wantedArt() []artwork.Want {
 	return append(wanted, m.panelArt()...)
 }
 
-// panelArt returns the art tiles the main panel shows, picked as the main panel picks the view it
-// draws.
+// panelArt returns the art tiles the main panel shows: those of the part it shows, as the part's
+// [tuiview.View.Art] gives them.
 //
 // Returns:
 //   - []artwork.Want: the tiles, or nil when the main panel shows none.
 func (m *Model) panelArt() []artwork.Want {
-	vw := &m.view
-
-	switch {
-	case vw.welcome != nil, vw.search.Showing():
-		return nil
-	case vw.nowPlaying.Showing():
-		item, playing := m.state.NowPlaying()
-		if !playing {
-			return nil
-		}
-
-		return []artwork.Want{
-			{Source: item.Source, Album: item.AlbumRef, BG: theme.Background, Size: nowplaying.Tile()},
-		}
-	case vw.settings != nil, vw.tab != tabAlbums && vw.tab != tabPlaylists:
-		return nil
-	default:
-		return m.listArt()
-	}
-}
-
-// listArt returns the art tiles the Albums tab or the Playlists view shows: the cover of its
-// detail while it shows, or the covers of the grid's cards while the grid shows.
-//
-// Returns:
-//   - []artwork.Want: the tiles, or nil while the list shows.
-func (m *Model) listArt() []artwork.Want {
-	vw := &m.view
-
-	if album, ok := vw.detailAlbum(); ok {
-		return []artwork.Want{{Source: album.Source, Album: album.Ref, BG: theme.Background, Size: detail.Tile()}}
-	}
-
-	switch {
-	case vw.tab == tabAlbums && vw.albums.GridOn():
-		area := mainPanelRect(m.width, m.height)
-
-		return cardArt(vw.albums.Shown(area.Width, area.Height))
-	case vw.tab == tabPlaylists && vw.lists.GridOn():
-		area := mainPanelRect(m.width, m.height)
-
-		return cardArt(vw.lists.Shown(area.Width, area.Height))
-	default:
+	part := m.view.shownPart()
+	if part == nil {
 		return nil
 	}
-}
 
-// cardArt returns the art tiles of a grid's cards.
-//
-// Parameters:
-//   - shown: the albums or playlists of the cards in view.
-//
-// Returns:
-//   - []artwork.Want: one tile per card.
-func cardArt(shown []media.Album) []artwork.Want {
-	wanted := make([]artwork.Want, 0, len(shown))
-
-	for i := range shown {
-		wanted = append(wanted, artwork.Want{
-			Source: shown[i].Source, Album: shown[i].Ref, BG: theme.Background, Size: grid.CardTile(),
-		})
-	}
-
-	return wanted
+	return part.Art(mainPanelRect(m.width, m.height))
 }
 
 // playerTile returns the size of the cover in the Now playing panel of the full layout, from the

@@ -41,8 +41,9 @@ type card struct {
 
 // Copy of the Sources view, from the Sources board.
 const (
-	// sourcesTitle is the title of the panel.
-	sourcesTitle = "Sources"
+	// Title names the Sources view in its panel's top border, the tab strip, the sidebar and the
+	// breadcrumb.
+	Title = "Sources"
 	// configuredCopy follows the number of sources in the panel's top border.
 	configuredCopy = "configured"
 	// tracksKeptCopy follows MissingFolderCopy: the missing folder's tracks stay in the library.

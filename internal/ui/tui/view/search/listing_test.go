@@ -12,6 +12,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 )
 
 // TestResultsListed covers the albums and tracks the results hold, group by group, and an
@@ -48,6 +49,16 @@ func TestMarked(t *testing.T) {
 	assert.Contains(t, keys, favorites.AlbumKey(&found.Albums[0]))
 	assert.Contains(t, keys, favorites.TrackKey(found.Tracks[0].Source, found.Tracks[0].Ref))
 	assert.NotContains(t, keys, favorites.ArtistKey(&found.Artists[0]))
+}
+
+// TestPlace covers the view's art and breadcrumb: no cover, and its title.
+func TestPlace(t *testing.T) {
+	t.Parallel()
+
+	s := boardState(t, 0)
+
+	assert.Nil(t, s.Art(layout.Rect{}))
+	assert.Equal(t, []string{Title}, s.Crumbs())
 }
 
 // TestBox covers the search box showing the search while the view shows, with the input's focus

@@ -9,6 +9,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio/output"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
+	"github.com/nicholas-fedor/gofi/internal/ui/theme"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/artwork"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 )
@@ -57,11 +59,36 @@ func New(rt *view.Runtime, deps Deps) *State {
 	return &State{rt: rt, deps: deps, Output: output.Device{}, shown: false}
 }
 
+// Art returns the art tile of the current item's cover, which the view shows, or none while
+// nothing is current.
+//
+// Parameters:
+//   - _: unused, since the cover keeps its size.
+//
+// Returns:
+//   - []artwork.Want: the tile, or nil.
+func (s *State) Art(layout.Rect) []artwork.Want {
+	item, ok := s.rt.State().NowPlaying()
+	if !ok {
+		return nil
+	}
+
+	return []artwork.Want{{Source: item.Source, Album: item.AlbumRef, BG: theme.Background, Size: Tile()}}
+}
+
 // Close hides the view. A nil view, as a TUI without one leaves it, has nothing to hide.
 func (s *State) Close() {
 	if s != nil {
 		s.shown = false
 	}
+}
+
+// Crumbs returns the view's title, its place in the breadcrumb.
+//
+// Returns:
+//   - []string: the title.
+func (s *State) Crumbs() []string {
+	return []string{Title}
 }
 
 // Focused returns the row the shared keys act on: what plays.

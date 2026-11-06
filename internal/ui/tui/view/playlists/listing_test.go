@@ -12,7 +12,10 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/artwork"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/detail"
 )
 
 // TestListingAccessors covers what the caller reads of the listing and the detail: the source,
@@ -64,6 +67,33 @@ func TestMarked(t *testing.T) {
 
 	first := slices.Collect(r.s.Tracks())[0]
 	assert.Equal(t, favorites.TrackKey(first.Source, first.Ref), keys[0])
+}
+
+// TestPlace covers the view's art and breadcrumb: none and the title alone on the listing, the
+// cards' covers while the grid shows, then the detail's cover and the playlist's name after the
+// title while it shows.
+func TestPlace(t *testing.T) {
+	t.Parallel()
+
+	area := layout.Rect{Col: 0, Row: 0, Width: fullWidth, Height: fullHeight}
+	r := newRig(t, nil, youtubeSource(youtubeLister()))
+	r.open(t)
+
+	assert.Nil(t, r.s.Art(area))
+	assert.Equal(t, []string{Title}, r.s.Crumbs())
+
+	_, ok := r.s.Click(ToggleZone{Grid: true})
+	require.True(t, ok)
+	assert.Len(t, r.s.Art(area), len(r.s.Shown(area.Width, area.Height)), "one cover per card")
+
+	_, ok = r.s.Click(ToggleZone{Grid: false})
+	require.True(t, ok)
+	r.openAt(t, 1)
+
+	opened, ok := r.s.Opened()
+	require.True(t, ok)
+	assert.Equal(t, []artwork.Want{detail.Art(&opened)}, r.s.Art(area))
+	assert.Equal(t, []string{Title, opened.Title}, r.s.Crumbs())
 }
 
 // TestFocused covers the row under the detail's cursor that the favorite and add to playlist keys

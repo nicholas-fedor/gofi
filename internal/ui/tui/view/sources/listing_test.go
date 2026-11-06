@@ -11,6 +11,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 )
 
 // TestSourcesFocused covers the focused source and the list:
@@ -38,6 +39,8 @@ func TestSourcesFocused(t *testing.T) {
 	_, ok = s.Focused()
 	assert.False(t, ok, "no card is a row the shared keys act on")
 	assert.Empty(t, s.Marked(nil), "the view shows no favorite's mark")
+	assert.Nil(t, s.Art(layout.Rect{}), "the view shows no cover")
+	assert.Equal(t, []string{Title}, s.Crumbs())
 	assert.False(t, s.Typing())
 
 	for _, key := range []string{keymap.Test, keymap.InSearch, keymap.Remove, "enter"} {

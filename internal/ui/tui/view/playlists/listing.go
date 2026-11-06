@@ -12,7 +12,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/history"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/artwork"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/detail"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/grid"
 )
 
 // Row is the row under the cursor of the playlist detail, which the favorite and add to playlist
@@ -66,6 +70,38 @@ func (s *State) Focused() (view.Row, bool) {
 	row.Track, row.Favorite, row.Play = focused.Track, focused.Favorite, focused.Play
 
 	return row, true
+}
+
+// Art returns the art tiles the view shows in area: the cover of the playlist detail while it
+// shows, or else the covers of the grid's cards while the grid shows.
+//
+// Parameters:
+//   - area: the main panel, border included.
+//
+// Returns:
+//   - []artwork.Want: the tiles, or nil while the list shows.
+func (s *State) Art(area layout.Rect) []artwork.Want {
+	if opened, ok := s.Opened(); ok && s.Detailed() {
+		return []artwork.Want{detail.Art(&opened)}
+	}
+
+	if !s.GridOn() {
+		return nil
+	}
+
+	return grid.Art(s.Shown(area.Width, area.Height))
+}
+
+// Crumbs returns the view's place: its title, then the playlist its detail shows.
+//
+// Returns:
+//   - []string: the place.
+func (s *State) Crumbs() []string {
+	if opened, ok := s.Opened(); ok && s.Detailed() {
+		return []string{Title, opened.Title}
+	}
+
+	return []string{Title}
 }
 
 // Marked appends the keys of the tracks of the playlist detail that have loaded.

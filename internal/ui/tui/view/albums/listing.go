@@ -11,7 +11,11 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/artwork"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/detail"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/grid"
 )
 
 // Albums returns the albums that have loaded.
@@ -92,6 +96,45 @@ func (s *State) Focused() (view.Row, bool) {
 	row.Album = album
 
 	return row, ok
+}
+
+// Art returns the art tiles the view shows in area: the cover of the album detail while it shows,
+// or else the covers of the grid's cards while the grid shows.
+//
+// Parameters:
+//   - area: the main panel, border included.
+//
+// Returns:
+//   - []artwork.Want: the tiles, or nil while the list shows.
+func (s *State) Art(area layout.Rect) []artwork.Want {
+	if album, ok := s.Detail(); ok {
+		return []artwork.Want{detail.Art(&album)}
+	}
+
+	if !s.GridOn() {
+		return nil
+	}
+
+	return grid.Art(s.Shown(area.Width, area.Height))
+}
+
+// Crumbs returns the view's place: its title, then the artist while it lists one artist's albums,
+// then the album its detail shows.
+//
+// Returns:
+//   - []string: the place.
+func (s *State) Crumbs() []string {
+	crumbs := []string{Title}
+
+	if artist := s.Artist(); artist.Ref != "" {
+		crumbs = append(crumbs, artist.Name)
+	}
+
+	if album, ok := s.Detail(); ok {
+		crumbs = append(crumbs, album.Title)
+	}
+
+	return crumbs
 }
 
 // Marked appends the keys of the albums the view holds and, while the album detail shows, of its

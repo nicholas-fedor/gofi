@@ -8,7 +8,6 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	sourcesview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/sources"
@@ -175,21 +174,4 @@ func (m *Model) sourcesChanged(msg sourcesview.ChangedMsg) tea.Cmd {
 	m.view.albums.Show()
 
 	return tea.Batch(m.view.albums.Load(), m.reopenTab())
-}
-
-// detailAlbum returns the album the open tab's detail shows: the album detail of the Albums tab,
-// or the album the Playlists view's detail shows as one.
-//
-// Returns:
-//   - media.Album: the album.
-//   - bool: whether a detail shows an album.
-func (vw *view) detailAlbum() (media.Album, bool) {
-	switch {
-	case vw.tab == tabAlbums:
-		return vw.albums.Detail()
-	case vw.tab == tabPlaylists && vw.lists.Detailed():
-		return vw.lists.Opened()
-	default:
-		return media.Album{}, false
-	}
 }

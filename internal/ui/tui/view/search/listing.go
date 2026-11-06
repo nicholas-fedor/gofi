@@ -8,6 +8,8 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/artwork"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 )
 
@@ -122,6 +124,25 @@ func (s *State) Focused() (view.Row, bool) {
 	}
 
 	return view.Row{}, false
+}
+
+// Art returns no art tiles, since the Search view shows no cover.
+//
+// Parameters:
+//   - _: unused.
+//
+// Returns:
+//   - []artwork.Want: always nil.
+func (s *State) Art(layout.Rect) []artwork.Want {
+	return nil
+}
+
+// Crumbs returns the view's title, its place in the breadcrumb.
+//
+// Returns:
+//   - []string: the title.
+func (s *State) Crumbs() []string {
+	return []string{Title}
 }
 
 // Marked appends the keys of the albums and the tracks the results hold.

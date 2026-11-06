@@ -17,6 +17,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/artwork"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/sourcecard"
@@ -254,6 +255,25 @@ func New(rt *view.Runtime, deps *Deps) *State {
 	state.follow()
 
 	return state
+}
+
+// Art returns no art tiles, since the Settings view shows no cover.
+//
+// Parameters:
+//   - _: unused.
+//
+// Returns:
+//   - []artwork.Want: always nil.
+func (s *State) Art(layout.Rect) []artwork.Want {
+	return nil
+}
+
+// Crumbs returns the view's place: its title, then the section under its list's cursor.
+//
+// Returns:
+//   - []string: the place.
+func (s *State) Crumbs() []string {
+	return []string{Title, s.Crumb()}
 }
 
 // Focused returns the row the shared keys act on, which no line of the Settings view is.

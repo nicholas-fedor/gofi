@@ -10,10 +10,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/caption"
 	tuiview "github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 	albumsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/albums"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/nowplaying"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/radio"
-	searchview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/search"
-	settingsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/settings"
 )
 
 // openArtist shows an artist's albums. It makes the artist's source active and opens the Albums tab
@@ -85,12 +81,8 @@ func (m *Model) leaveArtist() tea.Cmd {
 	return m.view.albums.Load()
 }
 
-// crumbsOf returns the breadcrumb after the app name. It starts with the open view. The artist
-// follows while the Albums tab lists one artist's albums. The album or the playlist follows while
-// its detail shows, or Browse while it shows in the Radio view. The Artists view ends it with the
-// artist under its cursor. The Search, Now playing and Settings views name themselves while they
-// show in the open view's place, and so does the first run. Settings adds the section under its
-// list's cursor.
+// crumbsOf returns the breadcrumb after the app name: the place of the part the main panel shows,
+// as the part's [tuiview.View.Crumbs] gives it, or the first run's while it shows.
 //
 // Parameters:
 //   - vw: the TUI state.
@@ -98,54 +90,10 @@ func (m *Model) leaveArtist() tea.Cmd {
 // Returns:
 //   - []string: the parts of the breadcrumb, the last one being the current place.
 func crumbsOf(vw *view) []string {
-	if crumbs, ok := coverCrumbs(vw); ok {
-		return crumbs
+	part := vw.shownPart()
+	if part == nil {
+		return []string{caption.FirstRunLabel}
 	}
 
-	crumbs := []string{vw.spec(vw.tab).title}
-
-	switch {
-	case vw.tab == tabArtists:
-		return vw.artists.Crumbs()
-	case vw.tab == tabPlaylists:
-		// The playlist's name follows the view's while its detail shows.
-	case vw.tab == tabRadio && vw.radio.Browsing():
-		return append(crumbs, radio.BrowseTitle)
-	case vw.tab != tabAlbums:
-		return crumbs
-	case vw.albums.Artist().Ref != "":
-		crumbs = append(crumbs, vw.albums.Artist().Name)
-	default:
-		// Every album of the active source shows.
-	}
-
-	if album, ok := vw.detailAlbum(); ok {
-		crumbs = append(crumbs, album.Title)
-	}
-
-	return crumbs
-}
-
-// coverCrumbs returns the breadcrumb of a view that shows in place of the open view: the first
-// run, the Search view, the Now playing view, or the Settings view with its section.
-//
-// Parameters:
-//   - vw: the TUI state.
-//
-// Returns:
-//   - []string: the parts of the breadcrumb.
-//   - bool: whether such a view shows.
-func coverCrumbs(vw *view) ([]string, bool) {
-	switch {
-	case vw.welcome != nil:
-		return []string{caption.FirstRunLabel}, true
-	case vw.search.Showing():
-		return []string{searchview.Title}, true
-	case vw.nowPlaying.Showing():
-		return []string{nowplaying.Title}, true
-	case vw.settings != nil:
-		return []string{settingsview.Title, vw.settings.Crumb()}, true
-	default:
-		return nil, false
-	}
+	return part.Crumbs()
 }

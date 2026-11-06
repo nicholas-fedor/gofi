@@ -17,10 +17,13 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/artwork"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 	viewmocks "github.com/nicholas-fedor/gofi/internal/ui/tui/view/mocks"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/detail"
 )
 
 // detailBrowser is a source that lists no albums and lists the board album's tracks, or fails. It
@@ -175,6 +178,32 @@ func TestMarked(t *testing.T) {
 
 	s.CloseDetail()
 	assert.Len(t, s.Marked(nil), listed, "a closed detail asks about the albums alone")
+}
+
+// TestPlace covers the view's art and breadcrumb: the detail's cover and the album after the title
+// while the detail shows, the cards' covers while the grid shows, none while the list shows, and an
+// artist's name while the view lists one artist's albums.
+func TestPlace(t *testing.T) {
+	t.Parallel()
+
+	area := panel(fullWidth, 29)
+	s := loadedDetail(t, viewmocks.NewMockPlayer(t), 15)
+	album := designtest.DetailAlbum()
+
+	assert.Equal(t, []artwork.Want{detail.Art(&album)}, s.Art(area))
+	assert.Equal(t, []string{Title, album.Title}, s.Crumbs())
+
+	s.CloseDetail()
+	assert.Nil(t, s.Art(area), "the list shows no cover")
+	assert.Equal(t, []string{Title}, s.Crumbs())
+
+	s.Filter(Artist{Ref: "ar-1", Name: "Massive Attack"})
+	assert.Equal(t, []string{Title, "Massive Attack"}, s.Crumbs())
+
+	grid, _ := boardState(t)
+	_, ok := grid.Key(keymap.ViewToggle, "")
+	require.True(t, ok)
+	assert.Len(t, grid.Art(area), len(grid.Shown(area.Width, area.Height)), "one cover per card")
 }
 
 // TestDetailResize covers resize fitting the track rows to the panel height and scrolling the cursor

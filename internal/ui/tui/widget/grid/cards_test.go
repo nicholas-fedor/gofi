@@ -45,6 +45,19 @@ func TestCardTile(t *testing.T) {
 	assert.Equal(t, artwork.TileSize{Cols: cardWidth, Rows: cardArtRows}, CardTile())
 }
 
+// TestArt covers the art tiles of the cards in view, one per card on the panel's background.
+func TestArt(t *testing.T) {
+	t.Parallel()
+
+	shown := []media.Album{{Source: "local", Ref: "moon-safari"}, {Source: "local", Ref: "mezzanine"}}
+
+	assert.Equal(t, []artwork.Want{
+		{Source: "local", Album: "moon-safari", BG: theme.Background, Size: CardTile()},
+		{Source: "local", Album: "mezzanine", BG: theme.Background, Size: CardTile()},
+	}, Art(shown))
+	assert.Empty(t, Art(nil))
+}
+
 // TestDrawCards covers the cards of a full layout's panel:
 //   - the playing album's title after the playing marker.
 //   - a pending card's title dim.

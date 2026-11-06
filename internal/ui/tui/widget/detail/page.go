@@ -4,6 +4,7 @@
 package detail
 
 import (
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/artwork"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
@@ -196,6 +197,17 @@ func drawTitle(cv *canvas.Canvas, col, row, width int, page *Page, pal *style.Pa
 
 	written := cv.Text(col, row, canvas.Fit(page.Title, width-layout.Margin), pal.Title, -1)
 	cv.Text(col+written+1, row, style.GlyphFavorite, pal.Accent, 1)
+}
+
+// Art returns the art tile of a detail's cover, which loads for the main panel's background.
+//
+// Parameters:
+//   - album: the album or playlist the detail shows.
+//
+// Returns:
+//   - artwork.Want: the tile.
+func Art(album *media.Album) artwork.Want {
+	return artwork.Want{Source: album.Source, Album: album.Ref, BG: theme.Background, Size: Tile()}
 }
 
 // Tile returns the size of the cover in a detail, from the album detail board. A panel too narrow

@@ -52,10 +52,6 @@ const (
 	crumbGap = 2
 	// helpCopy follows the help key in the header.
 	helpCopy = "help"
-	// queueTitle names the Queue view.
-	queueTitle = "Queue"
-	// sourcesTitle names the Sources view.
-	sourcesTitle = "Sources"
 )
 
 // key returns the key that opens the tab.
