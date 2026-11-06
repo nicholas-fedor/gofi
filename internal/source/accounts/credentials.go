@@ -59,12 +59,24 @@ func storeCredentials(ctx context.Context, creds secrets.Store, id int64, fields
 		return nil
 	}
 
+	return creds.Set(ctx, credentialItems(id, fields)) //nolint:wrapcheck // The caller wraps it once.
+}
+
+// credentialItems names a source's credential values by their secrets store items.
+//
+// Parameters:
+//   - id: the source's ID, which names its items.
+//   - fields: the values by field name.
+//
+// Returns:
+//   - map[string]secrets.Secret: the values by item name, empty when fields is.
+func credentialItems(id int64, fields map[string]secrets.Secret) map[string]secrets.Secret {
 	items := make(map[string]secrets.Secret, len(fields))
 	for field, value := range fields {
 		items[secrets.Item(id, field)] = value
 	}
 
-	return creds.Set(ctx, items) //nolint:wrapcheck // The caller wraps it once.
+	return items
 }
 
 // deleteCredentials deletes a source's credential fields in one write, so the secrets file seals

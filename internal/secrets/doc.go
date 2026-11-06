@@ -7,6 +7,8 @@
 //
 // Each credential field is its own item, named like "source/3/token". That keeps every item under
 // the OS size limits. Values travel as [Secret], which never prints or encodes its value.
+// [Replace] stores items together with the write that records them, and puts the items back
+// when that write fails.
 //
 // Which store to open is the user's [Choice], which the caller hands in. [Terminal] opens it before
 // the TUI takes the terminal, and [Locked] opens it while the TUI holds it. [SwitchToFile] moves

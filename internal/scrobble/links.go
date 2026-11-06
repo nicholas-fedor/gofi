@@ -237,7 +237,8 @@ func itemsOf(service string) ([]string, error) {
 
 // link stores a service's credentials and records the link, replacing any earlier one. The
 // plays waiting for an earlier link stay, since they are the same user's. When the link cannot
-// be recorded, the credentials are removed again.
+// be recorded, the secrets store gets back what it held, so an earlier link keeps its
+// credentials and a new one leaves none.
 //
 // Parameters:
 //   - ctx: bounds the writes.
@@ -252,26 +253,21 @@ func itemsOf(service string) ([]string, error) {
 func link(
 	ctx context.Context, db *store.Store, creds secrets.Store, service, user string, fields map[string]secrets.Secret,
 ) error {
-	items, err := itemsOf(service)
-	if err != nil {
-		return err
-	}
+	err := secrets.Replace(ctx, creds, fields, func(ctx context.Context) error {
+		return db.Write(ctx, func(tx *sql.Tx) error {
+			_, execErr := tx.ExecContext(ctx, `
+				INSERT INTO scrobble_links (service, username, linked) VALUES (?, ?, ?)
+				ON CONFLICT (service) DO UPDATE SET username = excluded.username, linked = excluded.linked`,
+				service, user, time.Now().Unix())
+			if execErr != nil {
+				return fmt.Errorf("record the link: %w", execErr)
+			}
 
-	err = creds.Set(ctx, fields)
-	if err != nil {
-		return fmt.Errorf("store %s credentials: %w", service, err)
-	}
-
-	err = db.Write(ctx, func(tx *sql.Tx) error {
-		_, execErr := tx.ExecContext(ctx, `
-			INSERT INTO scrobble_links (service, username, linked) VALUES (?, ?, ?)
-			ON CONFLICT (service) DO UPDATE SET username = excluded.username, linked = excluded.linked`,
-			service, user, time.Now().Unix())
-
-		return execErr //nolint:wrapcheck // The caller wraps it once.
+			return nil
+		})
 	})
 	if err != nil {
-		return errors.Join(fmt.Errorf("link %s: %w", service, err), creds.Delete(ctx, items...))
+		return fmt.Errorf("link %s: %w", service, err)
 	}
 
 	return nil

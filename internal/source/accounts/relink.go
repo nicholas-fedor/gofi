@@ -18,7 +18,9 @@ import (
 // Relink stores new credentials for an account the user signed in to again and keeps its ID, so
 // the queue's songs of the source still play. The account's address, user and details are
 // updated to acct's. The address must pass [CheckURL]. Only the credential fields reach the
-// secrets store. Stored fields the new credentials do not use are deleted from it.
+// secrets store. Stored fields the new credentials do not use are deleted from it. When the
+// account cannot be updated, the secrets store gets back what it held, so the account's row and
+// its credentials still agree.
 //
 // Parameters:
 //   - ctx: bounds the writes.
@@ -42,24 +44,21 @@ func Relink(
 
 	relinked.Fields = slices.Sorted(maps.Keys(fields))
 
-	err := storeCredentials(ctx, creds, relinked.ID, fields)
-	if err != nil {
-		return Account{}, fmt.Errorf("store credentials: %w", err)
-	}
+	err := secrets.Replace(ctx, creds, credentialItems(relinked.ID, fields), func(ctx context.Context) error {
+		return db.Write(ctx, func(tx *sql.Tx) error {
+			changed, execErr := store.Affected(ctx, tx, `UPDATE sources SET url = ?, username = ?, fields = ?,
+				extra = ? WHERE id = ?`, relinked.URL, relinked.User, strings.Join(relinked.Fields, ","),
+				extraJSON(relinked.Extra), relinked.ID)
+			if execErr != nil {
+				return fmt.Errorf("update source: %w", execErr)
+			}
 
-	err = db.Write(ctx, func(tx *sql.Tx) error {
-		changed, execErr := store.Affected(ctx, tx, `UPDATE sources SET url = ?, username = ?, fields = ?, extra = ?
-			WHERE id = ?`, relinked.URL, relinked.User, strings.Join(relinked.Fields, ","), extraJSON(relinked.Extra),
-			relinked.ID)
-		if execErr != nil {
-			return fmt.Errorf("update source: %w", execErr)
-		}
+			if changed == 0 {
+				return fmt.Errorf("%w: ID %d", ErrNoAccount, relinked.ID)
+			}
 
-		if changed == 0 {
-			return fmt.Errorf("%w: ID %d", ErrNoAccount, relinked.ID)
-		}
-
-		return nil
+			return nil
+		})
 	})
 	if err != nil {
 		return Account{}, fmt.Errorf("relink source: %w", err)

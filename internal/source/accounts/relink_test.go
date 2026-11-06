@@ -93,6 +93,26 @@ func TestRelinkFails(t *testing.T) {
 	assert.Equal(t, "old", token.Reveal())
 }
 
+// TestRelinkRowFails covers a database that fails to record the account after its new
+// credentials are stored. The store gets back what it held: the replaced field its earlier value
+// and the new field nothing, so the account's row and its credentials still agree.
+func TestRelinkRowFails(t *testing.T) {
+	t.Parallel()
+
+	ctx := t.Context()
+	db, creds := openStore(t), secretstest.NewMemory()
+
+	added, err := Add(ctx, db, creds, navidrome(), map[string]secrets.Secret{"token": secrets.New("old")})
+	require.NoError(t, err)
+	require.NoError(t, db.Close())
+
+	_, err = Relink(ctx, db, creds, &added, map[string]secrets.Secret{
+		"token": secrets.New("new"), "apikey": secrets.New("key"),
+	})
+	require.Error(t, err)
+	assert.Equal(t, map[string]secrets.Secret{secrets.Item(added.ID, "token"): secrets.New("old")}, creds.Items())
+}
+
 // TestRedetail covers recording a new user and details alone. The account keeps its ID, its
 // address and its credentials in the database and in the secrets store. An account that has
 // been removed is refused.

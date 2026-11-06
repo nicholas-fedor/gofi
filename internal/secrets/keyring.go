@@ -153,18 +153,10 @@ func (k *Keyring) Set(ctx context.Context, items map[string]Secret) error {
 	}
 
 	names := slices.Sorted(maps.Keys(items))
-	earlier := make(map[string]Secret, len(names))
 
-	for _, item := range names {
-		value, getErr := k.Get(ctx, item)
-
-		switch {
-		case getErr == nil:
-			earlier[item] = value
-		case errors.Is(getErr, ErrNotFound):
-		default:
-			return fmt.Errorf("read %s: %w", item, getErr)
-		}
+	earlier, err := heldValues(ctx, k, names)
+	if err != nil {
+		return err
 	}
 
 	for i, item := range names {

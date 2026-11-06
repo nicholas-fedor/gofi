@@ -74,6 +74,7 @@ func TestLinks(t *testing.T) {
 // TestLinkFailures covers these failures:
 //   - a secrets store that is down, which links nothing and unlinks nothing.
 //   - a database that fails to record the link, whose credentials are removed again.
+//   - a database that fails to record a link again, which leaves the earlier link's credentials.
 func TestLinkFailures(t *testing.T) {
 	t.Parallel()
 
@@ -99,6 +100,9 @@ func TestLinkFailures(t *testing.T) {
 	require.NoError(t, db.Close())
 	require.Error(t, LinkLastfm(ctx, db, creds, secrets.New("k"), secrets.New("s"), secrets.New("sk"), "fm"))
 	assert.Equal(t, []string{itemListenBrainzToken}, keys(creds.Items()), "the Last.fm credentials are removed again")
+
+	require.Error(t, LinkListenBrainz(ctx, db, creds, secrets.New("other-token"), "other"))
+	assert.Equal(t, lbToken, creds.Items()[itemListenBrainzToken].Reveal(), "the earlier link keeps its token")
 
 	require.Error(t, Unlink(ctx, db, creds, ListenBrainz))
 

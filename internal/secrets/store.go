@@ -108,6 +108,34 @@ func checkItems(items map[string]Secret) error {
 	return nil
 }
 
+// heldValues reads what each item holds before a write, so the write can be put back.
+//
+// Parameters:
+//   - ctx: bounds the reads.
+//   - store: the secrets store.
+//   - items: the item names.
+//
+// Returns:
+//   - map[string]Secret: the values by item name, with no entry for an item that holds none.
+//   - error: the first read failure other than [ErrNotFound], naming the item.
+func heldValues(ctx context.Context, store Store, items []string) (map[string]Secret, error) {
+	held := make(map[string]Secret, len(items))
+
+	for _, item := range items {
+		value, err := store.Get(ctx, item)
+
+		switch {
+		case err == nil:
+			held[item] = value
+		case errors.Is(err, ErrNotFound):
+		default:
+			return nil, fmt.Errorf("read %s: %w", item, err)
+		}
+	}
+
+	return held, nil
+}
+
 // checkNames validates item names.
 //
 // Parameters:
