@@ -47,8 +47,8 @@ const (
 // take the body text and only the length is muted, as the 120x36 board shows them. The open
 // source or sort menu hangs over the panel under its picker. Drawing changes nothing in the
 // state: the update loop keeps the scroll position, and drawing only makes sure the cursor row
-// shows. A click on a row selects it, a double-click plays it, and a click on the source picker
-// opens the source menu.
+// shows. A click on a row selects it, a double-click plays it, and a click on a picker opens its
+// menu. The sort picker takes clicks while gofi keeps favorites.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -80,7 +80,7 @@ func (s *State) Draw(cv *canvas.Canvas, area *layout.Rect, frame *view.Frame, pa
 
 	table.Draw(cv, &inside, &tbl, pal)
 	table.MarkRows(cv, &inside, &tbl, pos.Offset, func(index int) any { return RowZone{Index: index} })
-	menu.MarkSourcePicker(cv, area, menus)
+	s.markPickers(cv, area, menus)
 
 	rule := 0
 	if s.rt.Favorites != nil {
@@ -88,6 +88,23 @@ func (s *State) Draw(cv *canvas.Canvas, area *layout.Rect, frame *view.Frame, pa
 	}
 
 	s.bar.Draw(cv, area, menus, s.menuRows(pal), rule, pal)
+}
+
+// markPickers marks the pickers in the panel's top border for a click: both while gofi keeps
+// favorites, and the source picker alone otherwise, since the sort menu then has nothing to offer.
+//
+// Parameters:
+//   - cv: the canvas to mark.
+//   - area: the panel, including its border.
+//   - menus: the pickers as the border shows them.
+func (s *State) markPickers(cv *canvas.Canvas, area *layout.Rect, menus []style.Segment) {
+	if s.rt.Favorites == nil {
+		menu.MarkSourcePicker(cv, area, menus)
+
+		return
+	}
+
+	menu.MarkPickers(cv, area, menus)
 }
 
 // panelOf describes the Tracks panel borders: the count of the listing, the pickers, and the

@@ -94,7 +94,7 @@ func TestMarkPickers(t *testing.T) {
 }
 
 // TestOtherPickers covers the source pickers of the Artists and Tracks views, which open the
-// source menu, and the Tracks view's sort, which opens nothing.
+// source menu, and the Tracks view's sort, which opens nothing while gofi keeps no favorites.
 func TestOtherPickers(t *testing.T) {
 	t.Parallel()
 

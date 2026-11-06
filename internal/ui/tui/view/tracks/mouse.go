@@ -19,7 +19,7 @@ type RowZone struct {
 
 // Click acts on a click. While a menu shows, it takes every click: one on an entry chooses it, as
 // enter does with the cursor on it, and one outside the menu closes it. Otherwise a click on a row
-// selects the track, and one on the source picker opens the source menu.
+// selects the track, and one on a picker opens its menu, as ctrl+s and ctrl+o do.
 //
 // Parameters:
 //   - tag: the tag of the zone the click hit, or nil for no zone.
@@ -37,11 +37,11 @@ func (s *State) Click(tag any) (tea.Cmd, bool) {
 	case RowZone:
 		return s.point(zone.Index), true
 	case menu.PickerZone:
-		if zone.Menu != menu.Sources {
-			return nil, false
+		if zone.Menu == menu.Sources {
+			s.openSources()
+		} else {
+			s.openSorts()
 		}
-
-		s.openSources()
 
 		return nil, true
 	default:

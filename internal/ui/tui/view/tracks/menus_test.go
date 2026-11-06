@@ -125,15 +125,16 @@ func TestMenuChoices(t *testing.T) {
 // TestMenuMouse covers the pointer while a menu shows. A click on an entry chooses it, a click on
 // the menu's box does nothing, and a click anywhere else closes the menu. The wheel over the menu
 // moves its cursor and does nothing elsewhere. A click on the source picker opens the source menu,
-// and one on the sort picker is not the view's.
+// and one on the sort picker opens nothing without favorites.
 func TestMenuMouse(t *testing.T) {
 	t.Parallel()
 
 	state := twoSources(t)
 
 	cmd, took := state.Click(menu.PickerZone{Menu: menu.Sorts})
-	assert.False(t, took)
+	assert.True(t, took)
 	assert.Nil(t, cmd)
+	assert.False(t, state.Menu(), "without favorites the sort menu has nothing to offer")
 
 	_, took = state.Click(menu.PickerZone{Menu: menu.Sources})
 	require.True(t, took)
@@ -216,4 +217,35 @@ func TestDrawMenus(t *testing.T) {
 	sorts := tracksCanvas(t, area, &playback.State{}, state).Plain()
 	assert.Contains(t, sorts, "│ "+caption.FavoritesOnly+" │")
 	assert.Contains(t, sorts, "│────")
+}
+
+// TestSortPickerClick covers a click on the sort picker. While gofi keeps favorites, the sort
+// picker takes clicks and opens the sort menu, as ctrl+o does. Without favorites it offers
+// nothing to choose and takes no click.
+func TestSortPickerClick(t *testing.T) {
+	t.Parallel()
+
+	state := twoSources(t)
+	area := layout.Rect{Col: 0, Row: 0, Width: layout.FullMinWidth - layout.SidebarWidth, Height: boardHeight}
+
+	// marked reports whether the drawn panel marks the sort picker.
+	marked := func() bool {
+		for _, zone := range tracksCanvas(t, area, &playback.State{}, state).Zones() {
+			if zone.Tag == (menu.PickerZone{Menu: menu.Sorts}) {
+				return true
+			}
+		}
+
+		return false
+	}
+
+	assert.False(t, marked(), "no favorites, nothing to choose")
+
+	state.rt.Favorites = listingTracks(t, source.LocalKey, 1, 1)
+	assert.True(t, marked())
+
+	cmd, took := state.Click(menu.PickerZone{Menu: menu.Sorts})
+	assert.True(t, took)
+	assert.Nil(t, cmd)
+	assert.Equal(t, menu.Sorts, state.bar.Showing())
 }
