@@ -224,8 +224,9 @@ func (c *Cache) sweep(keep string) ([]cachedFile, int64) {
 	return covers, total
 }
 
-// keep stores a cover and keeps the cache within its budget. The cache is best effort: a cover
-// that cannot be kept is fetched again next time.
+// keep stores a cover and keeps the cache within its budget, then tells the callers of
+// [Cache.Stored]. The cache is best effort: a cover that cannot be kept is fetched again next
+// time.
 //
 // Parameters:
 //   - name: the cache file name.
@@ -234,6 +235,7 @@ func (c *Cache) keep(name string, img image.Image) {
 	size, err := c.store(name, img)
 	if err == nil {
 		c.trim(name+pngExt, size)
+		c.tell()
 	}
 }
 

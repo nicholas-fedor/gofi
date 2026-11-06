@@ -102,7 +102,7 @@ func followDesktop(
 	}
 
 	for _, each := range []followers.Follower{
-		mpris.New(shared, ctrl, art.Path, app, log),
+		mpris.New(shared, ctrl, art, app, log),
 		notify.New(shared, sess.Settings, log),
 		widget.New(shared, ctrl, art.Path, app, log),
 	} {

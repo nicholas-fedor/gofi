@@ -26,6 +26,9 @@ type Cache struct {
 	encoder png.Encoder
 	// flights holds the fetches in progress, by cache file name.
 	flights map[string]*flight
+	// watchers holds a one-slot channel for each caller of [Cache.Stored], which a stored cover
+	// fills.
+	watchers map[chan struct{}]struct{}
 	// decodes holds a slot for each cover being decoded, so a screen of covers decodes a few
 	// at a time rather than all at once.
 	decodes chan struct{}
@@ -42,7 +45,7 @@ type Cache struct {
 	missTTL time.Duration
 	// timeout bounds one fetch.
 	timeout time.Duration
-	// mu guards flights and each flight's waiters.
+	// mu guards flights, each flight's waiters and watchers.
 	mu sync.Mutex
 	// swept reports whether used holds a sweep's count yet.
 	swept atomic.Bool
@@ -115,7 +118,8 @@ func New(opts Options) (*Cache, error) {
 	}
 
 	return &Cache{
-		flights: map[string]*flight{},
+		flights:  map[string]*flight{},
+		watchers: map[chan struct{}]struct{}{},
 		// Each decode can take hundreds of megabytes at worst, so only a few run at once.
 		decodes: make(chan struct{}, maxDecodes),
 		dir:     opts.Dir,

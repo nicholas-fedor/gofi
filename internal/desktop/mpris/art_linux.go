@@ -45,15 +45,15 @@ func (s *server) player(st *playback.State) map[string]dbus.Variant {
 //
 // Parameters:
 //   - st: the snapshot.
-//   - find: finds the file of an album's cover, or nil.
+//   - covers: holds the covers, or nil.
 //
 // Returns:
 //   - string: the file URL.
 //   - bool: whether the current entry's cover is kept in a file. It is also false without a
-//     current entry, a finder or an album ref, as for a radio station.
-func artURL(st *playback.State, find ArtFinder) (string, bool) {
+//     current entry, covers or an album ref, as for a radio station.
+func artURL(st *playback.State, covers Covers) (string, bool) {
 	idx := st.Index()
-	if find == nil || idx < 0 {
+	if covers == nil || idx < 0 {
 		return "", false
 	}
 
@@ -62,7 +62,7 @@ func artURL(st *playback.State, find ArtFinder) (string, bool) {
 		return "", false
 	}
 
-	path, ok := find(item.Source, item.AlbumRef)
+	path, ok := covers.Path(item.Source, item.AlbumRef)
 	if !ok || !filepath.IsAbs(path) {
 		return "", false
 	}

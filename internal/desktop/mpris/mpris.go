@@ -17,8 +17,8 @@ type MediaControls struct {
 	session *bus.Session
 	// ctrl receives the commands.
 	ctrl Player
-	// art finds the file of the current entry's cover, or is nil to show none.
-	art ArtFinder
+	// art holds the covers, or is nil to show none.
+	art Covers
 	// app raises and quits gofi serve, or is nil for a gofi that runs its own TUI.
 	app App
 	// log receives the failures no client hears of.
@@ -36,13 +36,13 @@ var (
 // Parameters:
 //   - session: the session bus connection the integrations share.
 //   - ctrl: the controller to drive.
-//   - art: finds the file of the current entry's cover, or nil to show none.
+//   - art: holds the covers, such as the art cache, or nil to show none.
 //   - app: raises and quits gofi serve, or nil for a gofi that runs its own TUI.
 //   - log: receives the failures no client hears of.
 //
 // Returns:
 //   - *MediaControls: the media controls, which [followers.Supervise] runs.
-func New(session *bus.Session, ctrl Player, art ArtFinder, app App, log *zerolog.Logger) *MediaControls {
+func New(session *bus.Session, ctrl Player, art Covers, app App, log *zerolog.Logger) *MediaControls {
 	return &MediaControls{session: session, ctrl: ctrl, art: art, app: app, log: log}
 }
 

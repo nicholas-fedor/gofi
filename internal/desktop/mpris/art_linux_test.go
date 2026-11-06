@@ -6,6 +6,7 @@
 package mpris
 
 import (
+	"context"
 	"sync/atomic"
 	"testing"
 
@@ -23,20 +24,50 @@ const coverPath = "/cache/gofi/art/cover one.png"
 // coverAlbum is the album ref whose cover the fake finder knows.
 const coverAlbum = "Miles Davis\x1fKind of Blue"
 
-// finder returns a cover finder that knows the file of one local album's cover, and records the
-// albums it is asked about.
+// fakeCovers stands in for the art cache: find names the files of the covers it keeps, and
+// stored tells of a cover it stores.
+type fakeCovers struct {
+	// find returns the file of an album's cover, as [Covers.Path] does.
+	find func(source, album string) (string, bool)
+	// stored receives once a cover is stored.
+	stored chan struct{}
+}
+
+// Path returns the file of an album's cover, as find has it.
+//
+// Parameters:
+//   - source: the key of the album's source.
+//   - album: the album's ref.
+//
+// Returns:
+//   - string: the cover's path.
+//   - bool: whether a file holds the cover.
+func (c fakeCovers) Path(source, album string) (string, bool) {
+	return c.find(source, album)
+}
+
+// Stored returns the channel a test tells of a stored cover on.
+//
+// Returns:
+//   - <-chan struct{}: stored.
+func (c fakeCovers) Stored(context.Context) <-chan struct{} {
+	return c.stored
+}
+
+// finder returns covers that know the file of one local album's cover, and record the albums
+// they are asked about.
 //
 // Parameters:
 //   - asked: receives each source and album asked about.
 //
 // Returns:
-//   - ArtFinder: the finder.
-func finder(asked *[]string) ArtFinder {
-	return func(source, album string) (string, bool) {
+//   - fakeCovers: the covers, which never tell of a stored cover.
+func finder(asked *[]string) fakeCovers {
+	return fakeCovers{find: func(source, album string) (string, bool) {
 		*asked = append(*asked, source+"/"+album)
 
 		return coverPath, source == "local" && album == coverAlbum
-	}
+	}, stored: nil}
 }
 
 // withAlbum returns the snapshot of one local song, playing from its start, with its entry's
@@ -63,14 +94,14 @@ func TestArtURL(t *testing.T) {
 	nothing := song(playback.StatusStopped, 0)
 	nothing.Current = 0
 
-	relative := ArtFinder(func(string, string) (string, bool) { return "cover.png", true })
+	relative := fakeCovers{find: func(string, string) (string, bool) { return "cover.png", true }, stored: nil}
 
 	// tests lists each snapshot and finder, and the URL they give.
 	tests := []struct {
 		// st is the snapshot.
 		st *playback.State
-		// find is the finder, or nil.
-		find ArtFinder
+		// find holds the covers, or is nil.
+		find Covers
 		// name names the case.
 		name string
 		// want is the URL, or "" for none.

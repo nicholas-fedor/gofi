@@ -31,8 +31,8 @@ type server struct {
 	log *zerolog.Logger
 	// app raises and quits gofi serve, or is nil for a gofi that runs its own TUI.
 	app App
-	// art finds the file of the current entry's cover, or is nil to show none.
-	art ArtFinder
+	// art holds the covers, or is nil to show none.
+	art Covers
 	// latest is the latest snapshot, which every property is read from.
 	latest atomic.Pointer[playback.State]
 }
@@ -120,8 +120,8 @@ func (m *MediaControls) serve(ctx context.Context, conn *dbus.Conn, states <-cha
 
 // follow tells clients of every snapshot until the channel or the connection closes. It sends
 // PropertiesChanged for the properties that changed and Seeked when the position moved other
-// than by playing, as the controller counts it. A
-// cover the art cache keeps only after the entry started shows with the next snapshot.
+// than by playing, as the controller counts it. A cover the art cache stores after the entry
+// started shows as soon as the cache stores it, even while nothing plays.
 //
 // Parameters:
 //   - states: the subscription.
@@ -133,33 +133,57 @@ func (s *server) follow(states <-chan playback.State, first *playback.State) err
 	before, props := first, s.player(first)
 	lost := s.conn.Context().Done()
 
-	for {
-		var st playback.State
+	var stored <-chan struct{}
 
+	if s.art != nil {
+		stored = s.art.Stored(s.ctx)
+	}
+
+	for {
 		select {
 		case <-lost:
 			return bus.ErrLost
-		case got, ok := <-states:
+		case _, open := <-stored:
+			if !open {
+				stored = nil
+
+				continue
+			}
+
+			props = s.tell(props, s.latest.Load())
+		case st, ok := <-states:
 			if !ok {
 				return nil
 			}
 
-			st = got
+			s.latest.Store(&st)
+
+			props = s.tell(props, &st)
+
+			if seeked(before, &st) {
+				bus.Emit(s.conn, objectPath, ifacePlayer+".Seeked", s.log, st.Position.Microseconds())
+			}
+
+			before = &st
 		}
-
-		s.latest.Store(&st)
-
-		next := s.player(&st)
-
-		changed := changes(props, next)
-		if len(changed) > 0 {
-			bus.Emit(s.conn, objectPath, ifaceProps+".PropertiesChanged", s.log, ifacePlayer, changed, []string{})
-		}
-
-		if seeked(before, &st) {
-			bus.Emit(s.conn, objectPath, ifacePlayer+".Seeked", s.log, st.Position.Microseconds())
-		}
-
-		before, props = &st, next
 	}
+}
+
+// tell sends PropertiesChanged for the player properties of st that differ from props.
+//
+// Parameters:
+//   - props: the properties clients last heard of.
+//   - st: the snapshot.
+//
+// Returns:
+//   - map[string]dbus.Variant: st's properties, which clients now know.
+func (s *server) tell(props map[string]dbus.Variant, st *playback.State) map[string]dbus.Variant {
+	next := s.player(st)
+
+	changed := changes(props, next)
+	if len(changed) > 0 {
+		bus.Emit(s.conn, objectPath, ifaceProps+".PropertiesChanged", s.log, ifacePlayer, changed, []string{})
+	}
+
+	return next
 }

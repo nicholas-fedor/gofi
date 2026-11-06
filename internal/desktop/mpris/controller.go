@@ -10,18 +10,15 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 )
 
-// ArtFinder returns the file that holds the cover of an album, such as the art cache's Path,
-// once the cover is kept on disk. It never fetches anything, so it may be called on every
-// snapshot.
-//
-// Parameters:
-//   - source: the key of the album's source, such as "local" or "subsonic:3".
-//   - album: the album's ref in its source.
-//
-// Returns:
-//   - string: the cover's path.
-//   - bool: whether a file holds the cover now.
-type ArtFinder func(source, album string) (string, bool)
+// Covers are the album covers the art cache keeps, as the media controls show them.
+type Covers interface {
+	// Path returns the file that holds the cover of an album, once the cover is kept on disk.
+	// It never fetches anything, so it may be called on every snapshot. source is the key of the
+	// album's source, such as "local" or "subsonic:3", and album its ref in that source.
+	Path(source, album string) (string, bool)
+	// Stored tells of each cover the cache stores from now on, until ctx ends.
+	Stored(ctx context.Context) <-chan struct{}
+}
 
 // App is gofi serve as the media controls raise and quit it.
 type App interface {

@@ -9,6 +9,7 @@ import (
 	"context"
 	"os"
 	"strconv"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -77,6 +78,56 @@ func TestFollowSignals(t *testing.T) {
 	sig = f.signal(t)
 	assert.Equal(t, ifacePlayer+".Seeked", sig.Name)
 	assert.Equal(t, []any{int64(240_000_000)}, sig.Body)
+}
+
+// TestFollowStoredCover covers a cover the art cache stores after the entry started, while the
+// entry is paused, so no snapshot comes: clients hear of the cover at once.
+func TestFollowStoredCover(t *testing.T) {
+	t.Parallel()
+
+	address := bustest.Start(t)
+	paused := withAlbum(coverAlbum)
+	paused.Status = playback.StatusPaused
+
+	f, ctx := newFixture(t, address, paused)
+
+	var kept atomic.Bool
+
+	covers := fakeCovers{
+		find:   func(_, album string) (string, bool) { return coverPath, kept.Load() && album == coverAlbum },
+		stored: make(chan struct{}, 1),
+	}
+	conn := bustest.Dial(t, address)
+
+	go func() {
+		f.result = New(nil, f.ctrl, covers, nil, nopLog()).serve(ctx, conn, f.states)
+		close(f.done)
+	}()
+
+	t.Cleanup(func() { _ = f.stop(t) })
+
+	f.waitOwner(t, busName)
+
+	// A change the player signals shows it follows the snapshots, so it already told the
+	// metadata without the cover.
+	louder := *paused
+	louder.Volume = 0.9
+	f.push(&louder)
+	f.signal(t)
+
+	kept.Store(true)
+	covers.stored <- struct{}{}
+
+	sig := f.signal(t)
+	require.Equal(t, ifaceProps+".PropertiesChanged", sig.Name)
+	require.Len(t, sig.Body, 3)
+
+	changed, ok := sig.Body[1].(map[string]dbus.Variant)
+	require.True(t, ok)
+
+	meta, ok := changed[propMetadata].Value().(map[string]dbus.Variant)
+	require.True(t, ok, "the metadata changed")
+	assert.Equal(t, "file:///cache/gofi/art/cover%20one.png", meta[propArtURL].Value())
 }
 
 // TestServeReleasesName covers the end of a player. Once its context ends, serve returns and
