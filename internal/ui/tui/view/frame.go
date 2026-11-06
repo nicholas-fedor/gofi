@@ -25,6 +25,13 @@ type Frame struct {
 	Covers Covers
 }
 
+// PlaybackMsg hands every view each new playback snapshot as it arrives, whether its tab shows
+// or not, so a view can follow what changes between snapshots.
+type PlaybackMsg struct {
+	// State is the snapshot.
+	State *playback.State
+}
+
 // Covers holds the album covers the TUI has loaded for the terminal's graphics.
 type Covers interface {
 	// Cover returns the cover of an album at a size on a background, or nil while it has not

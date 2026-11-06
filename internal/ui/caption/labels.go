@@ -29,3 +29,8 @@ const (
 // FavoritesOnly is the sort menu's entry, and the sort picker's name, for a listing of the
 // source's favorites alone, which the Albums and the Tracks panels offer.
 const FavoritesOnly = "Favorites only"
+
+// StationKept is the title of the toast that tells of a station Browse found whose name a station
+// the user keeps has already, which an add of it and a favorite of it both show. No board shows
+// it.
+const StationKept = "Already in stations"

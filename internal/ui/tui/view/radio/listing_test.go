@@ -4,11 +4,19 @@
 package radio
 
 import (
+	"path/filepath"
 	"testing"
 	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/audio/ffmpeg"
+	"github.com/nicholas-fedor/gofi/internal/library/favorites"
+	"github.com/nicholas-fedor/gofi/internal/library/stations"
+	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/store"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 )
 
 // TestRadioListing covers what the caller reads of the view:
@@ -24,15 +32,15 @@ func TestRadioListing(t *testing.T) {
 
 	_, ok := empty.Focused()
 	assert.False(t, ok, "an empty list has no station under the cursor")
-	assert.Empty(t, empty.FavoriteStreams())
+	assert.Empty(t, empty.favoriteStreams())
 
 	s := radioWith(t, &fakePlayer{}, 27)
 	assert.True(t, s.Loaded())
 
-	_, _ = s.Key("down")
+	_, _ = s.Key("down", "")
 	assert.Equal(t, 1, s.Cursor())
 
-	focused, ok := s.Focused()
+	focused, ok := s.station()
 	require.True(t, ok)
 	assert.Equal(t, "Radio Paradise · Main Mix", focused.Name)
 
@@ -43,5 +51,147 @@ func TestRadioListing(t *testing.T) {
 	assert.Equal(t, "SomaFM · Groove Salad", s.stations[0].Name, "the caller gets a copy")
 
 	s.stations[0].Favorite, s.stations[4].Favorite = true, true
-	assert.Equal(t, map[string]bool{s.stations[0].URL: true, s.stations[4].URL: true}, s.FavoriteStreams())
+	assert.Equal(t, map[string]bool{s.stations[0].URL: true, s.stations[4].URL: true}, s.favoriteStreams())
+}
+
+// TestRadioFocused covers the row the shared keys act on: the station under the list's cursor as
+// the user keeps it, then while Browse shows, the station under its cursor that the directory
+// lists. A list with no station and a Browse with none loaded give no row.
+func TestRadioFocused(t *testing.T) {
+	t.Parallel()
+
+	_, ok := newEmpty(t, time.Now).Focused()
+	assert.False(t, ok, "an empty list has no row")
+
+	s, _, _ := browsingRadio(t)
+
+	row, ok := s.Focused()
+	require.True(t, ok)
+	assert.Equal(t, favorites.KindStation, row.Kind)
+	require.NotNil(t, row.Found)
+	assert.Nil(t, row.Station)
+	assert.Equal(t, designtest.BrowseStations()[0].Name, row.Found.Name)
+
+	s.browse.results.Clear()
+
+	_, ok = s.Focused()
+	assert.False(t, ok, "Browse with no station loaded has no row")
+
+	s.browse.Close()
+
+	row, ok = s.Focused()
+	require.True(t, ok)
+	assert.Nil(t, row.Found)
+	require.NotNil(t, row.Station)
+
+	first := boardStations()[0]
+	assert.Equal(t, stations.Station{
+		Added: time.Time{}, Name: first.Name, URL: first.URL, Genre: first.Genre, Codec: first.Codec,
+		Country: first.Country, Description: "", Homepage: "", UUID: "", ID: first.ID, Kbps: first.Kbps,
+		Variable: first.Variable,
+	}, *row.Station)
+}
+
+// TestStationRows covers the stored stations becoming the Radio view's rows, the favorites first
+// and then the others in the stations' order. The details the user gave and the stream reported
+// are filled in, and the rest are blank. The decoder follows the codec. A closed store or a
+// favorites query that fails fails the listing. Without a lister, none are listed.
+func TestStationRows(t *testing.T) {
+	t.Parallel()
+
+	db, err := store.Open(t.Context(), filepath.Join(t.TempDir(), "gofi.db"), store.Options{Migrations: nil})
+	require.NoError(t, err)
+
+	t.Cleanup(func() { _ = db.Close() })
+
+	lib := stations.NewLibrary(db)
+	deps := &Deps{
+		Stations: lib, Favorites: nil, Decoder: func(codec string) ffmpeg.Support { return ffmpeg.SupportFor(codec, nil) },
+		Directory: nil, Noter: nil, Adder: nil,
+	}
+
+	none, err := stationRows(t.Context(), deps)
+	require.NoError(t, err)
+	assert.Empty(t, none)
+
+	_, err = lib.AddStation(t.Context(), "KEXP 90.3", "https://kexp.example/stream",
+		stations.Details{Genre: "Indie / alternative", Country: "us"})
+	require.NoError(t, err)
+
+	_, err = lib.AddStation(t.Context(), "FIP", "https://fip.example/stream.mp3", stations.Details{})
+	require.NoError(t, err)
+
+	paradise, err := lib.AddStation(t.Context(), "Radio Paradise", "https://rp.example/flac", stations.Details{})
+	require.NoError(t, err)
+
+	require.NoError(t, stations.Fill(t.Context(), db, "https://kexp.example/stream", media.Live{
+		Name: "KEXP", Genre: "Eclectic", Description: "Where the music matters",
+		Format: media.Format{Codec: "AAC", BitDepth: 0, SampleRate: 0, Bitrate: 160}, Variable: false, ICY: true,
+	}))
+	require.NoError(t, stations.Fill(t.Context(), db, "https://rp.example/flac", media.Live{
+		Name: "", Genre: "", Description: "",
+		Format: media.Format{Codec: "FLAC", BitDepth: 0, SampleRate: 0, Bitrate: 900}, Variable: true, ICY: false,
+	}))
+
+	rows, err := stationRows(t.Context(), deps)
+	require.NoError(t, err)
+
+	for i := range rows {
+		assert.Positive(t, rows[i].ID, "a station keeps its ID")
+
+		rows[i].ID = 0
+	}
+
+	assert.Equal(t, []Station{
+		{
+			Name: "FIP", URL: "https://fip.example/stream.mp3", Genre: "", Codec: "", Country: "", Kbps: 0,
+			Decoder: ffmpeg.SupportUnknown, Variable: false,
+		},
+		{
+			Name: "KEXP 90.3", URL: "https://kexp.example/stream", Genre: "Indie / alternative", Codec: "AAC",
+			Country: "US", Kbps: 160, Decoder: ffmpeg.SupportNeedsFFmpeg, Variable: false,
+		},
+		{
+			Name: "Radio Paradise", URL: "https://rp.example/flac", Genre: "", Codec: "FLAC", Country: "", Kbps: 900,
+			Decoder: ffmpeg.SupportNative, Variable: true,
+		},
+	}, rows, "the user's genre stays over the stream's")
+
+	favs := favorites.NewLibrary(db)
+	fav := favorites.FromStation(&paradise)
+	_, err = favs.Add(t.Context(), &fav)
+	require.NoError(t, err)
+
+	deps.Favorites = favs
+
+	marked, err := stationRows(t.Context(), deps)
+	require.NoError(t, err)
+	require.Len(t, marked, 3)
+	assert.Equal(t, "Radio Paradise", marked[0].Name, "the favorite station lists first")
+	assert.True(t, marked[0].Favorite)
+	assert.False(t, marked[1].Favorite)
+
+	gone, err := store.Open(t.Context(), filepath.Join(t.TempDir(), "gone.db"), store.Options{Migrations: nil})
+	require.NoError(t, err)
+
+	broken := favorites.NewLibrary(gone)
+	require.NoError(t, gone.Close())
+
+	deps.Favorites = broken
+
+	_, err = stationRows(t.Context(), deps)
+	require.Error(t, err, "a favorites query that fails fails the listing")
+
+	require.NoError(t, db.Close())
+
+	deps.Favorites = nil
+
+	_, err = stationRows(t.Context(), deps)
+	require.Error(t, err, "a closed store fails the listing")
+
+	rows, err = stationRows(t.Context(), &Deps{
+		Stations: nil, Favorites: nil, Decoder: nil, Directory: nil, Noter: nil, Adder: nil,
+	})
+	require.NoError(t, err)
+	assert.Empty(t, rows, "without a lister, no stations are listed")
 }

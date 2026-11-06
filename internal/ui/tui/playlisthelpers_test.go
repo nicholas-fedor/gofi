@@ -203,12 +203,11 @@ func boardPlaylistsView(
 	log := zerolog.Nop()
 	set := newLineup(t.Context(), nil)
 	s := playlistsview.New(&tuiview.Runtime{
-		Player:    mocks.NewMockControls(t),
+		Ctx: t.Context(), Run: runUnder(t.Context()), Player: mocks.NewMockControls(t),
 		Lineup:    tabLineup{viewLineup: viewLineup{lineup: set, kind: kindPlaylists}, log: &log, title: playlistsview.Title},
 		Favorites: nil, Call: nil, Load: nil, State: nil, Gone: nil, Now: designtest.RecentNow,
 	}, playlistsview.Deps{
-		Parent: t.Context(), Library: lib, Builtins: builtins,
-		Sources: func() []playlistsview.Source { return boardPlaylistSources(src) }, Run: runUnder(t.Context()),
+		Library: lib, Builtins: builtins, Sources: func() []playlistsview.Source { return boardPlaylistSources(src) },
 		Load: nil, SourceName: func(key string) string { return sidebarName(playlistsLineup(), key) },
 	})
 

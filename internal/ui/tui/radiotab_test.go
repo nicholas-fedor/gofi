@@ -5,10 +5,7 @@ package tui
 
 import (
 	"errors"
-	"path/filepath"
 	"slices"
-	"strings"
-	"sync"
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
@@ -16,18 +13,16 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/audio/ffmpeg"
-	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
-	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/store"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	stationdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/station"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/stationimport"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/toast"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/radio"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/radiobrowse"
+
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
 )
 
@@ -73,13 +68,13 @@ func TestRadioKeysWithoutEditor(t *testing.T) {
 	m, _, _ := radioRigModel(t, RadioOptions{Stations: nil, Directory: nil, Picks: nil})
 
 	for _, key := range []string{keymap.New, keymap.Edit, keymap.Import, keymap.Browse} {
-		cmd, ok := m.radioKey(key)
+		cmd, ok := m.view.radio.Key(key, "")
 		assert.True(t, ok, key)
 		drain(t, m, cmd)
 		assert.Nil(t, m.view.dialog, key)
 	}
 
-	assert.False(t, m.view.browse.Showing())
+	assert.False(t, m.view.radio.Browsing())
 }
 
 // TestRadioEditOnEmptyList covers e on a list with no station opening nothing.
@@ -110,13 +105,13 @@ func TestRadioAddStationFlow(t *testing.T) {
 	r.key(t, keymap.NextFocus)
 	r.typeText("GB")
 
-	r.lister.add(radio.Station{Name: "NTS Radio 2"})
+	r.lister.add(&stations.Station{Name: "NTS Radio 2", ID: 99})
 	r.key(t, keymap.Enter)
 
 	assert.Nil(t, r.m.view.dialog, "the dialog closes once the station is added")
 	assert.Equal(t, []string{"NTS Radio 2=https://stream-relay-geo.ntslive.net/stream2"}, r.editor.Added)
 	assert.Equal(t, stations.Details{Genre: "Eclectic", Country: "GB"}, r.editor.Details[0])
-	assert.Len(t, r.m.view.radio.Stations(), len(radioBoardStations())+1, "the stations load again")
+	assert.Len(t, r.m.view.radio.Stations(), len(designtest.RadioStations())+1, "the stations load again")
 }
 
 // TestRadioEditAndRemove covers the Edit station dialog saving a change under the station's old
@@ -152,33 +147,6 @@ func TestRadioEditAndRemove(t *testing.T) {
 	assert.Equal(t, []string{"SomaFM · Groove Salad"}, r.editor.Removed)
 }
 
-// TestRadioBrowseAdded covers the outcome of Browse's add. A station added loads the stations again
-// and says so. One the stations hold already says that. Another failure is toasted as an error.
-func TestRadioBrowseAdded(t *testing.T) {
-	t.Parallel()
-
-	r := newRadioRig(t)
-
-	// tests lists an outcome and the title of the toast it shows.
-	tests := []struct {
-		err   error
-		title string
-	}{
-		{nil, toastStationAddedTitle},
-		{stations.ErrExists, toastStationKnownTitle},
-		{errEditor, toastStationAddTitle},
-	}
-
-	for _, tt := range tests {
-		// The toast's timer is left unrun, so the toast stays.
-		send(r.m, radiobrowse.AddedMsg{Err: tt.err, Name: "NTS Radio 1"})
-
-		shown := r.m.view.toasts.Shown()
-		require.NotEmpty(t, shown)
-		assert.Equal(t, tt.title, shown[len(shown)-1].Title)
-	}
-}
-
 // TestRadioBrowseOpens covers b opening Browse in the Radio list's place, with Browse's first query
 // asked only then. The breadcrumb names Browse. Esc goes back to the list. b again keeps the
 // stations found without asking the directory again.
@@ -189,8 +157,8 @@ func TestRadioBrowseOpens(t *testing.T) {
 	assert.Empty(t, r.dir.Asked(), "nothing reaches the directory before Browse opens")
 
 	r.key(t, keymap.Browse)
-	require.True(t, r.m.view.browse.Showing())
-	assert.Equal(t, []string{titleOf(tabRadio), radiobrowse.Title}, crumbsOf(&r.m.view))
+	require.True(t, r.m.view.radio.Browsing())
+	assert.Equal(t, []string{titleOf(tabRadio), radio.BrowseTitle}, crumbsOf(&r.m.view))
 	assert.Contains(t, r.screen(), "gofi › Radio › Browse")
 	assert.Contains(t, r.screen(), "Browse 100+ stations", "the first page leaves the end unknown")
 	assert.Contains(t, r.screen(), "1–22 of 100+")
@@ -199,12 +167,12 @@ func TestRadioBrowseOpens(t *testing.T) {
 	require.Positive(t, asked)
 
 	r.key(t, keymap.Esc)
-	assert.False(t, r.m.view.browse.Showing())
+	assert.False(t, r.m.view.radio.Browsing())
 	assert.Equal(t, []string{titleOf(tabRadio)}, crumbsOf(&r.m.view))
 	assert.Contains(t, r.screen(), "Radio 9 stations")
 
 	r.key(t, keymap.Browse)
-	assert.True(t, r.m.view.browse.Showing())
+	assert.True(t, r.m.view.radio.Browsing())
 	assert.Len(t, r.dir.Asked(), asked, "Browse keeps its stations")
 
 	r.key(t, "2")
@@ -222,7 +190,7 @@ func TestRadioBrowseTyping(t *testing.T) {
 	r.m.view.focus = focusSidebar
 
 	r.key(t, keymap.Search)
-	require.True(t, r.m.view.browse.Typing())
+	require.True(t, r.m.view.radio.Typing())
 	assert.Equal(t, focusMain, r.m.view.focus, "the field takes the focus")
 
 	for _, key := range []string{"q", "n", "5", "?", " "} {
@@ -232,15 +200,16 @@ func TestRadioBrowseTyping(t *testing.T) {
 	send(r.m, tea.PasteMsg{Content: "jazz"})
 	assert.Contains(t, r.screen(), "/ qn5? jazz", "the field holds what was typed and pasted")
 	assert.False(t, r.m.view.help.Open)
-	assert.True(t, r.m.view.browse.Showing())
+	assert.True(t, r.m.view.radio.Browsing())
 
 	quit := send(r.m, ctrlKey('c'))
 	require.NotNil(t, quit, "ctrl+c still quits")
 	assert.IsType(t, tea.QuitMsg{}, quit())
 
 	r.key(t, keymap.Esc)
-	assert.False(t, r.m.view.browse.Typing())
-	assert.Nil(t, r.m.radioPaste("more"), "a paste without the field in focus lands nowhere")
+	assert.False(t, r.m.view.radio.Typing())
+	_, typed := r.m.typed(tea.PasteMsg{Content: "more"})
+	assert.False(t, typed, "a paste without the field in focus lands nowhere")
 
 	r.key(t, "?")
 	assert.True(t, r.m.view.help.Open)
@@ -257,26 +226,9 @@ func TestRadioTypingElsewhere(t *testing.T) {
 
 	r.m.view.tab = tabAlbums
 
-	assert.False(t, r.m.radioTyping())
+	assert.Nil(t, r.m.view.typingPart(layout.For(r.m.width, r.m.height)))
 	r.key(t, "?")
 	assert.True(t, r.m.view.help.Open)
-}
-
-// TestRadioStateNil covers the helpers that the views of other boards call on a Browse that was
-// never made.
-func TestRadioStateNil(t *testing.T) {
-	t.Parallel()
-
-	var none *radiobrowse.State
-
-	assert.False(t, none.Showing())
-	assert.False(t, none.Typing())
-	assert.False(t, none.Picking())
-	none.ClosePicker()
-
-	vw := view{tabs: tabSpecs(), tab: tabRadio, radio: nil, browse: nil}
-	assert.Nil(t, radioCrumbs(&vw))
-	assert.NotContains(t, strings.Join(crumbsOf(&vw), " "), radiobrowse.Title)
 }
 
 // TestRadioButtonClicks covers the Radio panel's buttons doing what their keys do: Add station
@@ -295,7 +247,7 @@ func TestRadioButtonClicks(t *testing.T) {
 	r.key(t, keymap.Esc)
 
 	clickRadio(t, r, radio.ButtonZone{Key: keymap.Browse})
-	assert.True(t, r.m.view.browse.Showing())
+	assert.True(t, r.m.view.radio.Browsing())
 }
 
 // TestRadioZones covers the Radio view. A click selects a station, and the wheel moves the cursor.
@@ -305,8 +257,7 @@ func TestRadioZones(t *testing.T) {
 	t.Parallel()
 
 	r := newMouseRig(t, 120, 36)
-	lister := &fakeRadioLister{stations: radioBoardStations(), mu: sync.Mutex{}}
-	r.m.view.radio = newRadioView(r.m, lister.list)
+	useRadio(r.m, radioBoardLister())
 	drain(t, r.m, send(r.m, tea.WindowSizeMsg{Width: 120, Height: 36}))
 	r.clickText(t, "◎ Radio", 0)
 
@@ -336,113 +287,11 @@ func TestRadioZones(t *testing.T) {
 	assert.Equal(t, radio.ButtonZone{Key: keymap.Browse}, r.tagAt(col, row))
 	drain(t, r.m, send(r.m, tea.MouseClickMsg{X: col, Y: row, Button: tea.MouseLeft, Mod: 0}))
 	assert.Nil(t, r.m.view.dialog, "a model with no station editor opens no dialog")
-	assert.False(t, r.m.view.browse.Showing(), "a model with no directory offers no Browse")
-}
-
-// TestRadioRows covers the stored stations becoming the Radio view's rows, the favorites first and
-// then the others by name. The details the user gave and the stream reported are filled in, and the
-// rest are blank. The decoder follows the codec and whether ffmpeg is installed. A closed store or
-// a favorites query that fails fails the listing. No listing lists nothing.
-func TestRadioRows(t *testing.T) {
-	t.Parallel()
-
-	db, err := store.Open(t.Context(), filepath.Join(t.TempDir(), "gofi.db"), store.Options{Migrations: nil})
-	require.NoError(t, err)
-
-	t.Cleanup(func() { _ = db.Close() })
-
-	list := radioRows(&modelOptions{Radio: RadioOptions{Listing: stations.NewLibrary(db)}})
-
-	none, err := list(t.Context())
-	require.NoError(t, err)
-	assert.Empty(t, none)
-
-	_, err = stations.NewLibrary(db).AddStation(t.Context(), "KEXP 90.3", "https://kexp.example/stream", stations.Details{Genre: "Indie / alternative", Country: "us"})
-	require.NoError(t, err)
-
-	_, err = stations.NewLibrary(db).AddStation(t.Context(), "FIP", "https://fip.example/stream.mp3", stations.Details{})
-	require.NoError(t, err)
-
-	paradise, err := stations.NewLibrary(db).AddStation(t.Context(), "Radio Paradise", "https://rp.example/flac", stations.Details{})
-	require.NoError(t, err)
-
-	require.NoError(t, stations.Fill(t.Context(), db, "https://kexp.example/stream", media.Live{
-		Name: "KEXP", Genre: "Eclectic", Description: "Where the music matters",
-		Format: media.Format{Codec: "AAC", BitDepth: 0, SampleRate: 0, Bitrate: 160}, Variable: false, ICY: true,
-	}))
-	require.NoError(t, stations.Fill(t.Context(), db, "https://rp.example/flac", media.Live{
-		Name: "", Genre: "", Description: "",
-		Format: media.Format{Codec: "FLAC", BitDepth: 0, SampleRate: 0, Bitrate: 900}, Variable: true, ICY: false,
-	}))
-
-	rows, err := list(t.Context())
-	require.NoError(t, err)
-
-	for i := range rows {
-		assert.Positive(t, rows[i].ID, "a station keeps its ID")
-
-		rows[i].ID = 0
-	}
-
-	assert.Equal(t, []radio.Station{
-		{
-			Name: "FIP", URL: "https://fip.example/stream.mp3", Genre: "", Codec: "", Country: "", Kbps: 0,
-			Decoder: ffmpeg.SupportUnknown, Variable: false,
-		},
-		{
-			Name: "KEXP 90.3", URL: "https://kexp.example/stream", Genre: "Indie / alternative", Codec: "AAC",
-			Country: "US", Kbps: 160, Decoder: ffmpeg.SupportNeedsFFmpeg, Variable: false,
-		},
-		{
-			Name: "Radio Paradise", URL: "https://rp.example/flac", Genre: "", Codec: "FLAC", Country: "", Kbps: 900,
-			Decoder: ffmpeg.SupportNative, Variable: true,
-		},
-	}, rows, "the user's genre stays over the stream's, and AAC needs ffmpeg without it")
-
-	withFFmpeg, err := radioRows(&modelOptions{
-		Radio: RadioOptions{Listing: stations.NewLibrary(db)}, FFmpeg: &ffmpeg.Decoder{},
-	})(t.Context())
-	require.NoError(t, err)
-	require.Len(t, withFFmpeg, len(rows))
-	assert.Equal(t, ffmpeg.SupportFFmpeg, withFFmpeg[1].Decoder, "ffmpeg decodes AAC once it is installed")
-
-	favs := favorites.NewLibrary(db)
-	fav := favorites.FromStation(&paradise)
-	_, err = favs.Add(t.Context(), &fav)
-	require.NoError(t, err)
-
-	marked, err := radioRows(&modelOptions{Radio: RadioOptions{Listing: stations.NewLibrary(db)}, Favorites: favs})(
-		t.Context(),
-	)
-	require.NoError(t, err)
-	require.Len(t, marked, 3)
-	assert.Equal(t, "Radio Paradise", marked[0].Name, "the favorite station lists first")
-	assert.True(t, marked[0].Favorite)
-	assert.False(t, marked[1].Favorite)
-
-	gone, err := store.Open(t.Context(), filepath.Join(t.TempDir(), "gone.db"), store.Options{Migrations: nil})
-	require.NoError(t, err)
-
-	broken := favorites.NewLibrary(gone)
-	require.NoError(t, gone.Close())
-
-	_, err = radioRows(&modelOptions{Radio: RadioOptions{Listing: stations.NewLibrary(db)}, Favorites: broken})(
-		t.Context(),
-	)
-	require.Error(t, err, "a favorites query that fails fails the listing")
-
-	require.NoError(t, db.Close())
-
-	_, err = list(t.Context())
-	require.Error(t, err, "a closed store fails the listing")
-
-	rows, err = radioRows(&modelOptions{})(t.Context())
-	require.NoError(t, err)
-	assert.Empty(t, rows, "a model without a listing lists no stations")
+	assert.False(t, r.m.view.radio.Browsing(), "a model with no directory offers no Browse")
 }
 
 // TestPlayToast covers the toast of a playback error. A station that would not play shows an error
-// toast with a timer and is marked in the Radio view. A track that would not play shows an error
+// toast with a timer. A track that would not play shows an error
 // toast that stays.
 func TestPlayToast(t *testing.T) {
 	t.Parallel()
@@ -456,7 +305,6 @@ func TestPlayToast(t *testing.T) {
 	station.Err = &playback.PlayError{Err: errEditor, Op: "open", Title: entry.Item.Title, ID: entry.ID}
 
 	m.setState(&station)
-	assert.Equal(t, map[string]bool{entry.Item.Ref: true}, m.view.radio.FailedStreams())
 	assert.NotNil(t, m.playToast(&station), "a station's error toast has a timer")
 
 	track := st

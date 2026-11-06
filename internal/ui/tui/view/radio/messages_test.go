@@ -7,9 +7,13 @@ import (
 	"testing"
 	"time"
 
-	"github.com/rs/zerolog"
+	tea "charm.land/bubbletea/v2"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 )
 
 // TestRadioLoad covers the stations arriving in the lister's order and a failure keeping none.
@@ -22,8 +26,7 @@ func TestRadioLoad(t *testing.T) {
 	assert.Equal(t, boardStations(), s.stations)
 	assert.Equal(t, "9 stations", stationCount(s))
 
-	log := zerolog.Nop()
-	failing := newWith(t, &fakeLister{stations: nil, err: errRadio}, &fakePlayer{}, time.Now, &log)
+	failing := newWith(t, &fakeLister{stations: nil, err: errRadio}, &fakePlayer{}, time.Now)
 	assert.Empty(t, stationCount(failing), "nothing is counted before the stations arrive")
 
 	msg, ok := failing.list()().(stationsMsg)
@@ -46,7 +49,7 @@ func TestRadioLandKeepsCursor(t *testing.T) {
 	t.Parallel()
 
 	s := radioWith(t, &fakePlayer{}, 27)
-	_, _ = s.Key("down")
+	_, _ = s.Key("down", "")
 
 	listed := boardStations()
 	listed[0], listed[1] = listed[1], listed[0]
@@ -72,4 +75,40 @@ func TestRadioUpdate(t *testing.T) {
 
 	_, ok = s.Update(failMsg{err: nil})
 	assert.False(t, ok)
+}
+
+// TestRadioUpdateRoutes covers the messages the view takes besides its stations:
+//   - a playback snapshot, which it follows whether it shows or not.
+//   - pasted text, only while Browse's search field has the focus, which lands in the field.
+//   - Browse's own messages, which a view without a directory leaves.
+func TestRadioUpdateRoutes(t *testing.T) {
+	t.Parallel()
+
+	st := designtest.RadioPlayback()
+	s := newEmpty(t, time.Now)
+
+	_, ok := s.Update(view.PlaybackMsg{State: &st})
+	assert.True(t, ok)
+	assert.True(t, s.streaming, "the view follows the snapshot")
+
+	_, ok = s.Update(tea.PasteMsg{Content: "jazz"})
+	assert.False(t, ok, "a view without Browse takes no paste")
+
+	_, ok = s.Update(tickMsg{typed: 1})
+	assert.False(t, ok, "a view without a directory leaves Browse's messages")
+
+	browsing, _, _ := browsingRadio(t)
+
+	_, ok = browsing.Update(tea.PasteMsg{Content: "jazz"})
+	assert.False(t, ok, "a paste lands nowhere while the field has no focus")
+
+	_, _ = browsing.Key(keymap.Search, "")
+
+	cmd, ok := browsing.Update(tea.PasteMsg{Content: "jazz\nfunk"})
+	assert.True(t, ok)
+	assert.NotNil(t, cmd, "the paste starts the pause before the search")
+	assert.Equal(t, "jazz funk", browsing.browse.query.Text(), "the field takes one line")
+
+	_, ok = browsing.Update(tickMsg{typed: 0})
+	assert.True(t, ok, "Browse takes its own messages")
 }

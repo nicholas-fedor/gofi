@@ -6,6 +6,8 @@ package tui
 import (
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/library/stations"
+	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/toast"
 	tuiview "github.com/nicholas-fedor/gofi/internal/ui/tui/view"
@@ -40,4 +42,21 @@ func (m *Model) signInToasts(before []tuiview.Choice) tea.Cmd {
 	}
 
 	return tea.Batch(cmds...)
+}
+
+// playToast pushes the toast of a snapshot's playback error. The failure of stations alone
+// clears after its timer, so switching through stations that would not play leaves no stack of
+// errors. Any other failure stays until it is dismissed or replaced.
+//
+// Parameters:
+//   - st: the snapshot.
+//
+// Returns:
+//   - tea.Cmd: the toast's timer, or nil.
+func (m *Model) playToast(st *playback.State) tea.Cmd {
+	if _, alone := stations.Failed(st); alone {
+		return m.view.toasts.FailBrief(st.Err, toast.PlayTitle)
+	}
+
+	return m.view.toasts.Fail(st.Err, toast.PlayTitle)
 }

@@ -19,7 +19,6 @@ import (
 	playlistsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/playlists"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/queue"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/radio"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/radiobrowse"
 	searchview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/search"
 	settingsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/settings"
 	sourcesview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/sources"
@@ -40,11 +39,9 @@ type view struct {
 	search *searchview.State
 	// queue is the cursor and scroll position of the Queue view.
 	queue *queue.State
-	// radio is the state of the Radio view: its stations, cursor and stream title age.
+	// radio is the state of the Radio view: its stations, cursor and stream title age, and its
+	// Browse.
 	radio *radio.State
-	// browse is the Radio view's Browse, which shows in the Radio panel's place while it is open,
-	// or nil for a model without a directory.
-	browse *radiobrowse.State
 	// sources is the state of the Sources view: its cards, cursor, details, remove dialog and add
 	// source menu.
 	sources *sourcesview.State
@@ -127,7 +124,6 @@ func newView() view {
 		search:     nil,
 		queue:      nil,
 		radio:      nil,
-		browse:     nil,
 		sources:    nil,
 		settings:   nil,
 		welcome:    nil,

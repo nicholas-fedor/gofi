@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package radiobrowse
+package radio
 
 import (
 	"github.com/nicholas-fedor/gofi/internal/library/stations/directory"
@@ -12,7 +12,7 @@ import (
 //
 // Returns:
 //   - bool: whether the menu shows.
-func (s *State) Picking() bool {
+func (s *browser) Picking() bool {
 	return s.Showing() && s.picker.open
 }
 
@@ -21,7 +21,7 @@ func (s *State) Picking() bool {
 //
 // Returns:
 //   - bool: whether Browse shows.
-func (s *State) Showing() bool {
+func (s *browser) Showing() bool {
 	return s != nil && s.shown
 }
 
@@ -30,7 +30,7 @@ func (s *State) Showing() bool {
 // Returns:
 //   - directory.Station: the station.
 //   - bool: whether a loaded station is under the cursor.
-func (s *State) Station() (directory.Station, bool) {
+func (s *browser) Station() (directory.Station, bool) {
 	return s.results.Focused()
 }
 
@@ -38,6 +38,6 @@ func (s *State) Station() (directory.Station, bool) {
 //
 // Returns:
 //   - bool: whether the field takes the keys.
-func (s *State) Typing() bool {
+func (s *browser) Typing() bool {
 	return s.Showing() && s.typing
 }

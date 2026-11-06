@@ -36,13 +36,13 @@ const (
 
 // openAddTo opens the Add to playlist menu for the row under the cursor once gofi's own playlists
 // have listed: a track, or an album with all its tracks. A station goes in no playlist, which a
-// toast says. An artist opens no menu.
+// toast says. An artist and a station Browse found open nothing.
 //
 // Returns:
 //   - tea.Cmd: the listing of the playlists, the toast's timer, or nil.
 func (m *Model) openAddTo() tea.Cmd {
 	row, ok := m.actionRow()
-	if m.opts.Playlists == nil || !ok {
+	if m.opts.Playlists == nil || !ok || row.Found != nil {
 		return nil
 	}
 

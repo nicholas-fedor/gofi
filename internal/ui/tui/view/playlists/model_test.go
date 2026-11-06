@@ -172,8 +172,7 @@ func newRig(t *testing.T, lib *designtest.PlaylistLibrary, listed ...Source) *ri
 	}
 
 	deps := Deps{
-		Parent: t.Context(), Sources: func() []Source { return r.listed }, Run: designtest.Run(t), Load: testLoad(t),
-		SourceName: sourceName,
+		Sources: func() []Source { return r.listed }, Load: testLoad(t), SourceName: sourceName,
 	}
 
 	if lib != nil {
@@ -187,7 +186,7 @@ func newRig(t *testing.T, lib *designtest.PlaylistLibrary, listed ...Source) *ri
 	}
 
 	r.s = New(&view.Runtime{
-		Player: r.ctrl, Lineup: r.lineup, Favorites: nil, Call: testCall(t), Load: nil, State: nil, Gone: nil,
+		Ctx: t.Context(), Run: designtest.Run(t), Player: r.ctrl, Lineup: r.lineup, Favorites: nil, Call: testCall(t), Load: nil, State: nil, Gone: nil,
 		Now: designtest.RecentNow,
 	}, deps)
 	r.s.Resize(layout.Rect{Col: 0, Row: 0, Width: fullWidth, Height: fullHeight})

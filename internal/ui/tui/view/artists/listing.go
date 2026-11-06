@@ -92,6 +92,15 @@ func (s *State) Menu() bool {
 	return s.pickers.Menu()
 }
 
+// Typing reports whether a field of the view has the focus, which the Artists view never has, since
+// it shows no field.
+//
+// Returns:
+//   - bool: always false.
+func (s *State) Typing() bool {
+	return false
+}
+
 // Source returns the display name of the listed source, such as "Local".
 //
 // Returns:

@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package radiobrowse
+package radio
 
 import (
 	"strconv"
@@ -14,8 +14,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
 )
 
-// columns are the columns of Browse's station list, left to right.
-type columns struct {
+// browseColumns are the browseColumns of Browse's station list, left to right.
+type browseColumns struct {
 	// station is the station's name.
 	station table.Column
 	// codec is the stream's codec.
@@ -30,22 +30,22 @@ type columns struct {
 	votes table.Column
 }
 
-// Browse list columns, from the 120x36 Browse board. The codec, bitrate, country and votes keep
+// Browse list browseColumns, from the 120x36 Browse board. The codec, bitrate, country and votes keep
 // their widths, and the station and the tags share what they leave as the board does.
 const (
 	// nameGap is the space between a station's name and its codec, one cell on the board.
 	nameGap = 1
-	// codecWidth is the width of the codec column, which fits AAC+.
-	codecWidth = 5
-	// kbpsWidth is the width of the bitrate column, which fits 1441.
-	kbpsWidth = 4
-	// countryWidth is the width of the country column, which fits its title.
-	countryWidth = 4
+	// browseCodecWidth is the width of the codec column, which fits AAC+.
+	browseCodecWidth = 5
+	// browseKbpsWidth is the width of the bitrate column, which fits 1441.
+	browseKbpsWidth = 4
+	// browseCountryWidth is the width of the country column, which fits its title.
+	browseCountryWidth = 4
 	// votesWidth is the width of the votes column, which fits 9,999,999.
 	votesWidth = 9
-	// stationShare is the station column's share of the width the station and the tags share.
+	// browseStationShare is the station column's share of the width the station and the tags share.
 	// The board splits 60 cells into 34 and 26.
-	stationShare = 17
+	browseStationShare = 17
 	// tagsShare is the tags column's share.
 	tagsShare = 13
 	// hlsCopy names the codec of a stream sent over HLS, whose codec the directory does not know.
@@ -56,43 +56,44 @@ const (
 	tagsJoin = ", "
 )
 
-// layoutColumns places the columns of Browse's station list inside its panel.
+// browseLayoutColumns places the browseColumns of Browse's station list inside its panel.
 //
 // Parameters:
 //   - inside: the inside of the panel.
 //
 // Returns:
-//   - columns: the columns.
-func layoutColumns(inside *layout.Rect) columns {
+//   - columns: the browseColumns.
+func browseLayoutColumns(inside *layout.Rect) browseColumns {
 	// The votes end one cell before the border, as the rule below the header does.
 	votesCol := inside.Col + inside.Width - 1 - votesWidth
 	stationCol := inside.Col + layout.Margin
-	fixed := nameGap + codecWidth + table.StationGap + kbpsWidth + table.StationGap + countryWidth + table.StationGap
+	fixed := nameGap + browseCodecWidth + table.StationGap + browseKbpsWidth + table.StationGap + browseCountryWidth +
+		table.StationGap
 
 	shared := max(votesCol-table.StationGap-stationCol-fixed, 0)
-	tagsWidth := shared * tagsShare / (stationShare + tagsShare)
+	tagsWidth := shared * tagsShare / (browseStationShare + tagsShare)
 	stationWidth := shared - tagsWidth
 
 	codecCol := stationCol + stationWidth + nameGap
-	kbpsCol := codecCol + codecWidth + table.StationGap
-	countryCol := kbpsCol + kbpsWidth + table.StationGap
-	tagsCol := countryCol + countryWidth + table.StationGap
+	kbpsCol := codecCol + browseCodecWidth + table.StationGap
+	countryCol := kbpsCol + browseKbpsWidth + table.StationGap
+	tagsCol := countryCol + browseCountryWidth + table.StationGap
 
-	return columns{
+	return browseColumns{
 		station: table.Column{Title: "Station", Col: stationCol, Width: stationWidth, AlignRight: false},
-		codec:   table.Column{Title: "Codec", Col: codecCol, Width: codecWidth, AlignRight: false},
-		kbps:    table.Column{Title: "kbps", Col: kbpsCol, Width: kbpsWidth, AlignRight: true},
-		country: table.Column{Title: "Ctry", Col: countryCol, Width: countryWidth, AlignRight: false},
+		codec:   table.Column{Title: "Codec", Col: codecCol, Width: browseCodecWidth, AlignRight: false},
+		kbps:    table.Column{Title: "kbps", Col: kbpsCol, Width: browseKbpsWidth, AlignRight: true},
+		country: table.Column{Title: "Ctry", Col: countryCol, Width: browseCountryWidth, AlignRight: false},
 		tags:    table.Column{Title: "Tags", Col: tagsCol, Width: tagsWidth, AlignRight: false},
 		votes:   table.Column{Title: "Votes", Col: votesCol, Width: votesWidth, AlignRight: true},
 	}
 }
 
-// all returns the columns, left to right.
+// all returns the browseColumns, left to right.
 //
 // Returns:
-//   - []table.Column: the columns.
-func (c *columns) all() []table.Column {
+//   - []table.Column: the browseColumns.
+func (c *browseColumns) all() []table.Column {
 	return []table.Column{c.station, c.codec, c.kbps, c.country, c.tags, c.votes}
 }
 
@@ -115,14 +116,14 @@ func codecText(found *directory.Station) string {
 	}
 }
 
-// kbpsText returns a station's bitrate as Browse lists it.
+// browseKbpsText returns a station's bitrate as Browse lists it.
 //
 // Parameters:
 //   - found: the station.
 //
 // Returns:
 //   - string: the bitrate in kbps, or "" when the directory does not know it.
-func kbpsText(found *directory.Station) string {
+func browseKbpsText(found *directory.Station) string {
 	if found.Bitrate <= 0 {
 		return ""
 	}

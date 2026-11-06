@@ -4,12 +4,8 @@
 package tui
 
 import (
-	"time"
-
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/nicholas-fedor/gofi/internal/library/favorites"
-	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
@@ -111,11 +107,9 @@ func ownTabs() []tabSpec {
 			count: kindAlbums, kind: tabQueue, finds: false, browses: false,
 		},
 		{
-			part: nil, ready: func(m *Model) tea.Cmd { return m.view.radio.Open() },
-			reopen:  nil,
-			viewKey: (*Model).radioKey, key: nil, row: radioActionRow,
-			draw: drawRadioTab, title: radio.Title, icon: style.IconRadio, find: media.KindAll,
-			count: kindAlbums, kind: tabRadio, finds: false, browses: false,
+			part: nil, ready: nil, reopen: nil, viewKey: nil, key: nil, row: nil, draw: nil,
+			title: radio.Title, icon: style.IconRadio, find: media.KindAll, count: kindAlbums, kind: tabRadio,
+			finds: false, browses: false,
 		},
 		{
 			part: nil, ready: func(m *Model) tea.Cmd { return m.view.sources.Open() },
@@ -147,29 +141,4 @@ func (vw *view) spec(t tab) tabSpec {
 	}
 
 	return tabSpec{}
-}
-
-// radioActionRow returns the station under the Radio view's cursor, unless Browse shows.
-//
-// Parameters:
-//   - vw: the TUI state.
-//
-// Returns:
-//   - tuiview.Row: the row.
-//   - bool: whether the cursor is on a station the keys act on.
-func radioActionRow(vw *view) (tuiview.Row, bool) {
-	listed, ok := vw.radio.Focused()
-	if vw.browse.Showing() || !ok {
-		return tuiview.Row{}, false
-	}
-
-	row := tuiview.RowOf(favorites.KindStation)
-
-	row.Station = &stations.Station{
-		Added: time.Time{}, Name: listed.Name, URL: listed.URL, Genre: listed.Genre, Codec: listed.Codec,
-		Country: listed.Country, Description: "", Homepage: "", UUID: "", ID: listed.ID, Kbps: listed.Kbps,
-		Variable: listed.Variable,
-	}
-
-	return row, true
 }

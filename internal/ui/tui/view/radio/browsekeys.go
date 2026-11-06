@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package radiobrowse
+package radio
 
 import (
 	"context"
@@ -34,7 +34,7 @@ const debounce = 300 * time.Millisecond
 //   - tea.Cmd: the command the key starts, or nil.
 //   - bool: whether Browse handled the key. Esc, the favorite key and the playback keys are left
 //     to the caller.
-func (s *State) Key(key string) (tea.Cmd, bool) {
+func (s *browser) Key(key string) (tea.Cmd, bool) {
 	switch key {
 	case keymap.Enter:
 		return s.play(), true
@@ -66,7 +66,7 @@ func (s *State) Key(key string) (tea.Cmd, bool) {
 //
 // Returns:
 //   - tea.Cmd: the timer of the pause, or nil when the field does not have focus.
-func (s *State) Paste(text string) tea.Cmd {
+func (s *browser) Paste(text string) tea.Cmd {
 	if !s.typing {
 		return nil
 	}
@@ -87,7 +87,7 @@ func (s *State) Paste(text string) tea.Cmd {
 //
 // Returns:
 //   - tea.Cmd: the timer of the pause, the search, or nil.
-func (s *State) TypeKey(key, text string) tea.Cmd {
+func (s *browser) TypeKey(key, text string) tea.Cmd {
 	switch key {
 	case keymap.Esc, keymap.NextFocus, keymap.Down:
 		s.typing = false
@@ -113,21 +113,21 @@ func (s *State) TypeKey(key, text string) tea.Cmd {
 // add adds the station under the cursor to the stations, with what the directory lists of it.
 //
 // Returns:
-//   - tea.Cmd: the add, which delivers an AddedMsg, or nil when no station is under the cursor
+//   - tea.Cmd: the add, which delivers an addedMsg, or nil when no station is under the cursor
 //     or nothing adds stations.
-func (s *State) add() tea.Cmd {
+func (s *browser) add() tea.Cmd {
 	found, ok := s.Station()
-	if !ok || s.deps.Adder == nil {
+	if !ok || s.adder == nil {
 		return nil
 	}
 
 	entry, details := stations.Listed(&found)
-	adder := s.deps.Adder
+	adder := s.adder
 
-	return s.deps.Run(func(ctx context.Context) tea.Msg {
+	return s.rt.Run(func(ctx context.Context) tea.Msg {
 		_, err := adder.AddStation(ctx, entry.Name, entry.URL, details)
 
-		return AddedMsg{Err: err, Name: entry.Name}
+		return addedMsg{Err: err, Name: entry.Name}
 	})
 }
 
@@ -136,7 +136,7 @@ func (s *State) add() tea.Cmd {
 //
 // Returns:
 //   - tea.Cmd: the timer, which delivers a tickMsg.
-func (s *State) pause() tea.Cmd {
+func (s *browser) pause() tea.Cmd {
 	s.typed++
 
 	typed := s.typed
@@ -149,7 +149,7 @@ func (s *State) pause() tea.Cmd {
 //
 // Returns:
 //   - tea.Cmd: the play, which reports its failure, or nil when no station is under the cursor.
-func (s *State) play() tea.Cmd {
+func (s *browser) play() tea.Cmd {
 	found, ok := s.Station()
 	if !ok {
 		return nil
@@ -157,9 +157,9 @@ func (s *State) play() tea.Cmd {
 
 	entry, details := stations.Listed(&found)
 	item := stations.Item(entry.Name, entry.URL, details.Codec, details.Kbps)
-	ctrl, noter, id := s.deps.Ctrl, s.deps.Noter, found.UUID
+	ctrl, noter, id := s.rt.Player, s.noter, found.UUID
 
-	return s.deps.Call(func(ctx context.Context) error {
+	return s.rt.Call(func(ctx context.Context) error {
 		if noter != nil {
 			noter.Note(item.Ref, id)
 		}

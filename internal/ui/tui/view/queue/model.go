@@ -133,6 +133,15 @@ func (s *State) Rows() int {
 	return s.rows
 }
 
+// Typing reports whether a field of the view has the focus, which the Queue view never has, since
+// it shows no field.
+//
+// Returns:
+//   - bool: always false.
+func (s *State) Typing() bool {
+	return false
+}
+
 // Update takes no message, since the Queue view sends none of its own.
 //
 // Returns:

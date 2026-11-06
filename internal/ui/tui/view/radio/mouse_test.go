@@ -9,7 +9,9 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/menu"
 )
 
 // TestRadioClicks covers the mouse on the view's zones:
@@ -41,10 +43,10 @@ func TestRadioClicks(t *testing.T) {
 	require.Len(t, player.played, 1)
 	assert.Equal(t, "SomaFM · Groove Salad", player.played[0][0].Title)
 
-	cmd, ok = s.Click(ButtonZone{Key: keymap.Browse})
+	cmd, ok = s.Click(ButtonZone{Key: keymap.Import})
 	require.True(t, ok)
 	require.NotNil(t, cmd)
-	assert.Equal(t, BrowseAskMsg{}, cmd(), "a button does what its key does")
+	assert.Equal(t, ImportAskMsg{Stations: boardStations()}, cmd(), "a button does what its key does")
 
 	_, ok = s.DoubleClick(ButtonZone{Key: keymap.Browse})
 	assert.False(t, ok, "a double-click on a button opens nothing more")
@@ -62,4 +64,68 @@ func TestRadioClicks(t *testing.T) {
 		_, ok = s.Scroll(tag, keymap.Down)
 		assert.False(t, ok)
 	}
+}
+
+// TestRadioBrowsePointer covers the mouse while Browse shows:
+//   - a click on a station Browse found selects it, and a double-click plays it.
+//   - while a picker's menu shows, a click on an entry picks it, a click in its box keeps it
+//     open, the wheel over it moves its cursor, a double-click does nothing, and a click
+//     elsewhere closes it.
+func TestRadioBrowsePointer(t *testing.T) {
+	t.Parallel()
+
+	s, dir, _ := browsingRadio(t)
+
+	cmd, ok := s.Click(FoundZone{Index: 2})
+	require.True(t, ok)
+	settleView(t, s, cmd)
+
+	row, ok := s.Focused()
+	require.True(t, ok)
+	assert.Equal(t, designtest.BrowseStations()[2].Name, row.Found.Name)
+
+	cmd, ok = s.DoubleClick(FoundZone{Index: 2})
+	require.True(t, ok)
+	settleView(t, s, cmd)
+	player, ok := s.rt.Player.(*fakePlayer)
+	require.True(t, ok)
+	assert.Len(t, player.played, 1, "a double-click plays the station")
+
+	cmd, ok = s.Click(FilterZone{Picker: PickCodec})
+	require.True(t, ok)
+	settleView(t, s, cmd)
+	require.True(t, s.Menu())
+
+	cmd, ok = s.Click(menu.BoxZone{})
+	assert.True(t, ok)
+	assert.Nil(t, cmd)
+	assert.True(t, s.Menu(), "a click in the box keeps the menu open")
+
+	_, ok = s.Scroll(ChoiceZone{Index: 0}, keymap.Down)
+	assert.True(t, ok)
+	assert.Equal(t, 1, s.browse.picker.cursor)
+
+	_, ok = s.Scroll(FoundZone{Index: 0}, keymap.Down)
+	assert.True(t, ok)
+	assert.Equal(t, 1, s.browse.picker.cursor, "the wheel elsewhere leaves the menu alone")
+
+	cmd, ok = s.DoubleClick(FoundZone{Index: 0})
+	assert.True(t, ok)
+	assert.Nil(t, cmd)
+
+	_, ok = s.Click(nil)
+	assert.True(t, ok)
+	assert.False(t, s.Menu(), "a click elsewhere closes the menu")
+
+	asked := len(dir.Asked())
+
+	cmd, ok = s.Click(FilterZone{Picker: PickCodec})
+	require.True(t, ok)
+	settleView(t, s, cmd)
+
+	cmd, _ = s.Click(ChoiceZone{Index: 1})
+	settleView(t, s, cmd)
+	assert.False(t, s.Menu())
+	require.Len(t, dir.Asked(), asked+1, "a click on an entry picks it")
+	assert.Equal(t, "MP3", dir.Asked()[asked].Codec)
 }

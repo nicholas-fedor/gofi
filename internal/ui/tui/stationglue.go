@@ -4,6 +4,8 @@
 package tui
 
 import (
+	"context"
+
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
@@ -14,8 +16,47 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/radio"
 )
 
-// toastRemoveTitle reports a station that could not be removed.
-const toastRemoveTitle = "Could not remove station"
+// StationEditor adds, changes and removes the radio stations the Radio view lists, and reads the
+// playlists its Import dialog names. Its calls run outside the update loop.
+type StationEditor interface {
+	// AddStation adds a station with the details known of it.
+	AddStation(ctx context.Context, name, rawURL string, details stations.Details) (stations.Station, error)
+	// UpdateStation changes the name, the stream URL, the genre and the country of the station
+	// with name.
+	UpdateStation(ctx context.Context, name string, change stations.Change) (stations.Station, error)
+	// RemoveStation removes the station with name.
+	RemoveStation(ctx context.Context, name string) error
+	// ReadPlaylist reads the stations of the M3U or PLS playlist at path, which may start with ~.
+	ReadPlaylist(ctx context.Context, path string) ([]stations.Entry, error)
+	// ImportStations adds the stations of a playlist, leaving out each whose name a station has.
+	ImportStations(ctx context.Context, entries []stations.Entry) (stations.Tally, error)
+	// Find returns the station the user keeps with an ID, as a play or a favorite names it.
+	Find(ctx context.Context, ref string) (stations.Station, error)
+	// Keep returns the station the user added with a stream address, adding it first when the
+	// stations do not hold it.
+	Keep(ctx context.Context, entry *stations.Entry, details stations.Details) (stations.Station, error)
+}
+
+// Toast copy of the station dialogs. No board shows it.
+const (
+	// toastRemoveTitle reports a station that could not be removed.
+	toastRemoveTitle = "Could not remove station"
+	// toastImportedTitle reports the stations the Import dialog added.
+	toastImportedTitle = "Stations imported"
+	// importedCopy follows the count of the stations the Import dialog added.
+	importedCopy = " added"
+)
+
+// The stations library keeps the stations the Radio view changes. The first run's setup adds the
+// stations of the Add station dialog, and the editor those of Browse and of the station dialogs.
+var (
+	_ StationEditor          = (*stations.Library)(nil)
+	_ stationdialog.Adder    = StationEditor(nil)
+	_ stationdialog.Editor   = StationEditor(nil)
+	_ stationdialog.Remover  = StationEditor(nil)
+	_ stationimport.Importer = StationEditor(nil)
+	_ radio.Adder            = StationEditor(nil)
+)
 
 // landImport takes in the outcome of the Import dialog's import: the stations it added show in
 // the Radio view, and a toast counts them. A failure is logged, and the dialog says why.

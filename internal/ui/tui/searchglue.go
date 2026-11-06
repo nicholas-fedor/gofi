@@ -131,11 +131,7 @@ func (m *Model) searchMsg(msg tea.Msg) (tea.Cmd, bool) {
 
 	switch msg := msg.(type) {
 	case tea.PasteMsg:
-		if cmd, ok := m.view.search.Paste(msg.Content); ok {
-			return cmd, true
-		}
-
-		return m.radioPaste(msg.Content), true
+		return m.view.search.Paste(msg.Content)
 	case tea.KeyPressMsg:
 		if !m.view.search.Showing() {
 			return nil, false

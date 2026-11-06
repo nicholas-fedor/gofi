@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package radiobrowse
+package radio
 
 import (
 	"testing"
@@ -15,14 +15,14 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
 )
 
-// TestBrowseLayout covers the columns of the 120x36 Browse board, and a panel too narrow for the
+// TestBrowseLayout covers the browseColumns of the 120x36 Browse board, and a panel too narrow for the
 // station and the tags leaving them no room.
 func TestBrowseLayout(t *testing.T) {
 	t.Parallel()
 
 	panel := designtest.RadioPanel()
 	inside := layout.Rect{Col: panel.Col + 1, Row: 0, Width: panel.Width - style.BorderCells, Height: 1}
-	cols := layoutColumns(&inside)
+	cols := browseLayoutColumns(&inside)
 
 	// tests lists each column's first cell and width on the board.
 	tests := []struct {
@@ -45,7 +45,7 @@ func TestBrowseLayout(t *testing.T) {
 
 	assert.Len(t, cols.all(), len(tests))
 
-	narrow := layoutColumns(&layout.Rect{Col: 0, Row: 0, Width: 30, Height: 1})
+	narrow := browseLayoutColumns(&layout.Rect{Col: 0, Row: 0, Width: 30, Height: 1})
 	assert.Zero(t, narrow.station.Width)
 	assert.Zero(t, narrow.tags.Width)
 }
@@ -61,8 +61,8 @@ func TestBrowseCellTexts(t *testing.T) {
 	assert.Empty(t, codecText(&directory.Station{Codec: "unknown"}))
 	assert.Equal(t, "AAC+", codecText(&directory.Station{Codec: "AAC+"}))
 
-	assert.Empty(t, kbpsText(&directory.Station{Bitrate: 0}))
-	assert.Equal(t, "1441", kbpsText(&directory.Station{Bitrate: 1441}))
+	assert.Empty(t, browseKbpsText(&directory.Station{Bitrate: 0}))
+	assert.Equal(t, "1441", browseKbpsText(&directory.Station{Bitrate: 1441}))
 
 	// tests lists tags, a width and what the list shows.
 	tests := []struct {

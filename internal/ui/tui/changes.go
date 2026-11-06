@@ -14,6 +14,10 @@ import (
 // add over the socket. The Playlists view then lists them again while it shows them.
 type playlistsChangedMsg struct{}
 
+// stationsChangedMsg reports that a gofi radio command changed the stations while the TUI runs.
+// The Radio view then lists them again.
+type stationsChangedMsg struct{}
+
 // historyChangedMsg reports that the history changed, because a play counted or gofi history clear
 // cleared it. An open Recently played detail then lists the plays again.
 type historyChangedMsg struct{}

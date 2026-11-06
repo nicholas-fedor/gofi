@@ -1,11 +1,12 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package radiobrowse
+package radio
 
 import (
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -20,26 +21,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
-// menuBoxZone is the zone tests give the box of a picker's menu.
-type menuBoxZone struct{}
-
-// menuItemZone is the zone tests give an entry of a picker's menu.
-type menuItemZone struct {
-	// index is the entry's place in the menu.
-	index int
-}
-
-// menuItem returns the zone of a menu's entry.
-//
-// Parameters:
-//   - index: the entry's place in the menu.
-//
-// Returns:
-//   - any: the entry's menuItemZone.
-func menuItem(index int) any {
-	return menuItemZone{index: index}
-}
-
 // drawnBrowse draws Browse alone in a panel of a width, as tall as the 120x36 board's.
 //
 // Parameters:
@@ -50,16 +31,17 @@ func menuItem(index int) any {
 // Returns:
 //   - *canvas.Canvas: the canvas.
 //   - []string: its plain rows.
-func drawnBrowse(t *testing.T, bs *State, width int) (*canvas.Canvas, []string) {
+func drawnBrowse(t *testing.T, bs *browser, width int) (*canvas.Canvas, []string) {
 	t.Helper()
 
 	pal := designtest.Palette(t)
 	height := designtest.RadioPanel().Height
 	cv := canvas.New(width, height, pal.Base)
 	st := playback.State{}
-	look := Look{Favorites: nil, Failed: nil, Zones: &Zones{MenuBox: menuBoxZone{}, MenuItem: menuItem}}
+	s := newWith(t, &fakeLister{err: nil, stations: nil}, &fakePlayer{}, time.Now)
 
-	Draw(cv, &layout.Rect{Col: 0, Row: 0, Width: width, Height: height}, &st, bs, &look, pal)
+	s.browse = bs
+	s.drawBrowse(cv, &layout.Rect{Col: 0, Row: 0, Width: width, Height: height}, &st, pal)
 
 	return cv, strings.Split(cv.Plain(), "\n")
 }
@@ -145,7 +127,7 @@ func TestBrowseMenus(t *testing.T) {
 	assert.Equal(t, pal.Style(theme.Accent, theme.Background, false), cv.StyleAt(len([]rune(rows[2][:value])), 2))
 	assert.Contains(t, rows[4], anyCopy)
 	assert.Contains(t, rows[5], "eclectic  1,523")
-	assert.Contains(t, zoneTags(cv), menuItemZone{index: 1})
+	assert.Contains(t, zoneTags(cv), ChoiceZone{Index: 1})
 
 	r.bs.openPicker(PickSort)
 
@@ -169,15 +151,15 @@ func TestBrowseZones(t *testing.T) {
 	for _, want := range []any{
 		SearchZone{},
 		BackZone{},
-		PickerZone{Picker: PickTag},
-		PickerZone{Picker: PickCodec},
-		PickerZone{Picker: PickSort},
-		RowZone{Index: 0},
-		RowZone{Index: rigRows() - 1},
+		FilterZone{Picker: PickTag},
+		FilterZone{Picker: PickCodec},
+		FilterZone{Picker: PickSort},
+		FoundZone{Index: 0},
+		FoundZone{Index: rigRows() - 1},
 	} {
 		assert.Contains(t, tags, want)
 	}
 
-	assert.NotContains(t, tags, RowZone{Index: rigRows()})
-	assert.Empty(t, stationCount(newBrowseRig(t).bs), "nothing loaded counts nothing")
+	assert.NotContains(t, tags, FoundZone{Index: rigRows()})
+	assert.Empty(t, browseStationCount(newBrowseRig(t).bs), "nothing loaded counts nothing")
 }

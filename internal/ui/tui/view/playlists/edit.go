@@ -69,7 +69,7 @@ func (s *State) Delete(playlist *media.Album) tea.Cmd {
 // Returns:
 //   - tea.Cmd: the change, which the view lands.
 func (s *State) edit(change func(ctx context.Context) error) tea.Cmd {
-	return s.deps.Run(func(ctx context.Context) tea.Msg {
+	return s.rt.Run(func(ctx context.Context) tea.Msg {
 		return editedMsg{err: change(ctx)}
 	})
 }

@@ -64,8 +64,9 @@ func designView(t *testing.T, file string) view {
 	vw := view{
 		tabs: tabSpecs(),
 		lists: playlistsview.New(&tuiview.Runtime{
-			Player: nil, Lineup: nil, Favorites: nil, Call: nil, Load: nil, State: nil, Gone: nil, Now: nil,
-		}, playlistsview.Deps{Parent: t.Context(), Sources: func() []playlistsview.Source { return nil }}),
+			Ctx: t.Context(), Run: nil, Player: nil, Lineup: nil, Favorites: nil, Call: nil, Load: nil, State: nil,
+			Gone: nil, Now: nil,
+		}, playlistsview.Deps{Sources: func() []playlistsview.Source { return nil }}),
 		now:    designtest.BoardNow,
 		search: nil,
 		queue:  queue.New(&tuiview.Runtime{Player: nil, Call: nil, State: nil, Gone: nil}),
@@ -196,6 +197,7 @@ func designView(t *testing.T, file string) view {
 		st := radioScreenPlayback()
 		vw.tab = tabRadio
 		vw.radio = radioBoardView(t, &st)
+		vw.register(tabRadio, vw.radio)
 	case "albums-80x24-load-failed":
 		files := &designtest.AlbumsBrowser{Err: errWindowLoad, Total: media.TotalUnknown}
 		vw.albums = boardAlbumsView(t, src.Key, src.Name, src.Sorts, files, width, height)

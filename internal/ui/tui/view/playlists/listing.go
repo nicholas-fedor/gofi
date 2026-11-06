@@ -76,6 +76,15 @@ func (s *State) Menu() bool {
 	return s.pickers.Menu()
 }
 
+// Typing reports whether a field of the view has the focus, which the Playlists view never has, since
+// it shows no field.
+//
+// Returns:
+//   - bool: always false.
+func (s *State) Typing() bool {
+	return false
+}
+
 // detailRow returns the row under the cursor of the playlist detail.
 //
 // Returns:

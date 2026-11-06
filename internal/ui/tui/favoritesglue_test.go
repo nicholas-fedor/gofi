@@ -108,7 +108,7 @@ func TestToggleFavoritePlaying(t *testing.T) {
 	assert.Equal(t, "Groove Salad", listed[0].Name, "a favorite station lists first")
 	assert.True(t, listed[0].Favorite)
 
-	_, moved := r.m.view.radio.Key(keymap.Down)
+	_, moved := r.m.view.radio.Key(keymap.Down, "")
 	require.True(t, moved)
 	r.key(t, "*")
 
@@ -117,7 +117,8 @@ func TestToggleFavoritePlaying(t *testing.T) {
 
 	focused, ok := r.m.view.radio.Focused()
 	require.True(t, ok)
-	assert.Equal(t, "dublab", focused.Name, "the cursor keeps its station")
+	require.NotNil(t, focused.Station)
+	assert.Equal(t, "dublab", focused.Station.Name, "the cursor keeps its station")
 }
 
 // TestToggleFavoriteFails covers a favorite that cannot change, which the error toast reports, and

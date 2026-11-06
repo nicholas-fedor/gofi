@@ -9,10 +9,11 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 )
 
 // action is what a key does with the station under the cursor, such as play.
-type action func(ctx context.Context, ctrl Controls, item *playback.Item) error
+type action func(ctx context.Context, ctrl view.Player, item *playback.Item) error
 
 // play replaces the queue with a station and plays it, as gofi radio play does.
 //
@@ -23,7 +24,7 @@ type action func(ctx context.Context, ctrl Controls, item *playback.Item) error
 //
 // Returns:
 //   - error: the controller failure.
-func play(ctx context.Context, ctrl Controls, item *playback.Item) error {
+func play(ctx context.Context, ctrl view.Player, item *playback.Item) error {
 	err := ctrl.Play(ctx, []playback.Item{*item}, 0)
 	if err != nil {
 		return fmt.Errorf("play station: %w", err)
@@ -41,7 +42,7 @@ func play(ctx context.Context, ctrl Controls, item *playback.Item) error {
 //
 // Returns:
 //   - error: the controller failure.
-func enqueue(ctx context.Context, ctrl Controls, item *playback.Item) error {
+func enqueue(ctx context.Context, ctrl view.Player, item *playback.Item) error {
 	err := ctrl.Add(ctx, []playback.Item{*item})
 	if err != nil {
 		return fmt.Errorf("add station: %w", err)

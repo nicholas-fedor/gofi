@@ -156,6 +156,15 @@ func (s *State) Tracks() iter.Seq[media.Track] {
 	return s.list.All()
 }
 
+// Typing reports whether a field of the view has the focus, which the Tracks view never has, since
+// it shows no field.
+//
+// Returns:
+//   - bool: always false.
+func (s *State) Typing() bool {
+	return false
+}
+
 // load asks the source for the pages missing around the cursor, under the current generation.
 //
 // Returns:

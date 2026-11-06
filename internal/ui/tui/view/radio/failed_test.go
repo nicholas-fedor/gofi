@@ -54,12 +54,12 @@ func TestRadioNoteFailures(t *testing.T) {
 
 	base := designtest.RadioPlayback()
 	failed := failedPlayback(&base, "SomaFM · Groove Salad", designtest.RadioStream)
-	s.Observe(&failed)
-	assert.Equal(t, map[string]bool{designtest.RadioStream: true}, s.FailedStreams())
+	s.observe(&failed)
+	assert.Equal(t, map[string]bool{designtest.RadioStream: true}, s.failedStreams())
 
-	marks := s.FailedStreams()
+	marks := s.failedStreams()
 	clear(marks)
-	assert.Len(t, s.FailedStreams(), 1, "the view keeps its own marks")
+	assert.Len(t, s.failedStreams(), 1, "the view keeps its own marks")
 
 	for name, change := range map[string]func(*playback.State){
 		"opening":   func(again *playback.State) { again.Loading = true },
@@ -68,12 +68,12 @@ func TestRadioNoteFailures(t *testing.T) {
 	} {
 		again := designtest.RadioPlayback()
 		change(&again)
-		s.Observe(&again)
-		assert.Len(t, s.FailedStreams(), 1, name)
+		s.observe(&again)
+		assert.Len(t, s.failedStreams(), 1, name)
 	}
 
-	s.Observe(&st)
-	assert.Empty(t, s.FailedStreams(), "a station heard is no longer marked")
+	s.observe(&st)
+	assert.Empty(t, s.failedStreams(), "a station heard is no longer marked")
 }
 
 // TestDrawRadioFailedStation covers a listed station that would not play: the failed mark in
@@ -87,8 +87,8 @@ func TestDrawRadioFailedStation(t *testing.T) {
 	station := s.Stations()[1]
 
 	failed := failedPlayback(&st, station.Name, station.URL)
-	s.Observe(&failed)
-	s.Observe(&st)
+	s.observe(&failed)
+	s.observe(&st)
 
 	panel := designtest.RadioPanel()
 	cv := drawnRadio(t, panel.Width, panel.Height, &st, s)

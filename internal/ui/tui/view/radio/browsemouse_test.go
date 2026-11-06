@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package radiobrowse
+package radio
 
 import (
 	"testing"
@@ -30,18 +30,18 @@ func TestBrowseZoneClicks(t *testing.T) {
 
 	r.bs.typing = true
 
-	cmd, ok := r.bs.Click(RowZone{Index: 3})
+	cmd, ok := r.bs.Click(FoundZone{Index: 3})
 	require.True(t, ok)
 	settle(t, r.bs, cmd)
 	assert.Equal(t, 3, r.bs.results.Cursor())
 	assert.False(t, r.bs.typing)
 
-	cmd, ok = r.bs.Scroll(RowZone{Index: 3}, keymap.Down)
+	cmd, ok = r.bs.Scroll(FoundZone{Index: 3}, keymap.Down)
 	require.True(t, ok)
 	settle(t, r.bs, cmd)
 	assert.Equal(t, 4, r.bs.results.Cursor())
 
-	cmd, ok = r.bs.DoubleClick(RowZone{Index: 4})
+	cmd, ok = r.bs.DoubleClick(FoundZone{Index: 4})
 	require.True(t, ok)
 	settle(t, r.bs, cmd)
 	require.Len(t, r.player.played, 1)
@@ -53,7 +53,7 @@ func TestBrowseZoneClicks(t *testing.T) {
 	assert.True(t, r.bs.Typing())
 
 	r.dir.TagList = nil
-	cmd, ok = r.bs.Click(PickerZone{Picker: PickTag})
+	cmd, ok = r.bs.Click(FilterZone{Picker: PickTag})
 	require.True(t, ok)
 	settle(t, r.bs, cmd)
 	assert.True(t, r.bs.Picking())
@@ -73,17 +73,17 @@ func TestBrowseZonesWhileClosed(t *testing.T) {
 
 	r := newBrowseRig(t)
 
-	for _, tag := range []any{RowZone{Index: 0}, SearchZone{}, PickerZone{Picker: PickTag}, BackZone{}} {
+	for _, tag := range []any{FoundZone{Index: 0}, SearchZone{}, FilterZone{Picker: PickTag}, BackZone{}} {
 		cmd, ok := r.bs.Click(tag)
 		assert.True(t, ok)
 		assert.Nil(t, cmd)
 	}
 
-	cmd, ok := r.bs.DoubleClick(RowZone{Index: 0})
+	cmd, ok := r.bs.DoubleClick(FoundZone{Index: 0})
 	assert.True(t, ok)
 	assert.Nil(t, cmd)
 
-	cmd, ok = r.bs.Scroll(RowZone{Index: 0}, keymap.Down)
+	cmd, ok = r.bs.Scroll(FoundZone{Index: 0}, keymap.Down)
 	assert.True(t, ok)
 	assert.Nil(t, cmd)
 	assert.False(t, r.bs.Picking())

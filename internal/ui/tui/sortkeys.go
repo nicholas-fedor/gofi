@@ -7,22 +7,19 @@ import (
 	tea "charm.land/bubbletea/v2"
 )
 
-// menuOpen reports whether a menu is open: one of the open tab's part, the source, add source or
-// Add to playlist menu, or the menu of a picker of the Radio view's Browse. Each takes
-// every key press while it shows, and no two show together.
+// menuOpen reports whether a menu is open: one of the open tab's part, the add source menu or the
+// Add to playlist menu. Each takes every key press while it shows, and no two show together.
 //
 // Returns:
 //   - bool: whether a menu is open.
 func (vw *view) menuOpen() bool {
-	return vw.menuPart() != nil || vw.sources.MenuOpen() || vw.addTo.Showing() || vw.browse.Picking()
+	return vw.menuPart() != nil || vw.sources.MenuOpen() || vw.addTo.Showing()
 }
 
-// closeMenus closes the source, add source and Add to playlist menus, and the menu of Browse's
-// open picker.
+// closeMenus closes the add source and Add to playlist menus.
 func (vw *view) closeMenus() {
 	vw.addTo.Close()
 	vw.sources.CloseMenu()
-	vw.browse.ClosePicker()
 }
 
 // menuKey hands a key press to the open menu: one of the open tab's part, the source or add source
@@ -45,8 +42,6 @@ func (m *Model) menuKey(key string) (tea.Cmd, bool) {
 		return m.addMenuKey(key), true
 	case m.view.addTo.Showing():
 		return m.view.addTo.Key(key), true
-	case m.view.browse.Picking():
-		return m.view.browse.PickKey(key), true
 	default:
 		return nil, false
 	}

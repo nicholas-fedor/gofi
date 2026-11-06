@@ -7,6 +7,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/library/history"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
+	"github.com/nicholas-fedor/gofi/internal/library/stations/directory"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 )
@@ -22,6 +23,9 @@ type Row struct {
 	Item *playback.Item
 	// Station is the row's station, for a station the user added.
 	Station *stations.Station
+	// Found is the row's station, for a station the radio directory lists, which gofi keeps once
+	// the favorite key marks it.
+	Found *directory.Station
 	// Artist is the row's artist.
 	Artist media.Artist
 	// Album is the row's album.
@@ -41,7 +45,7 @@ type Row struct {
 //   - Row: the row.
 func RowOf(kind favorites.Kind) Row {
 	return Row{
-		Favorite: nil, Play: nil, Item: nil, Station: nil, Artist: media.Artist{}, Album: media.Album{},
+		Favorite: nil, Play: nil, Item: nil, Station: nil, Found: nil, Artist: media.Artist{}, Album: media.Album{},
 		Track: media.Track{}, Kind: kind,
 	}
 }

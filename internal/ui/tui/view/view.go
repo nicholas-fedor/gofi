@@ -40,7 +40,8 @@ type View interface {
 	Resize(area layout.Rect) tea.Cmd
 	// Key acts on a key press, as [tea.KeyPressMsg.String] names it, with the text it types.
 	Key(key, text string) (tea.Cmd, bool)
-	// Update takes a message the view's own commands sent.
+	// Update takes a message the view's own commands sent, a [PlaybackMsg] the TUI hands every
+	// view, or text pasted while the view types.
 	Update(msg tea.Msg) (tea.Cmd, bool)
 	// Draw draws the view's panel in area, border included.
 	Draw(cv *canvas.Canvas, area *layout.Rect, frame *Frame, pal *style.Palette)
@@ -50,4 +51,8 @@ type View interface {
 	// every key press and click ahead of its own keys and zones, and the view leaves only the
 	// quit keys to the TUI.
 	Menu() bool
+	// Typing reports whether a field of the view has the focus. While it does, the TUI hands the
+	// view every key press and the pasted text ahead of its own keys, and the main panel keeps the
+	// focus. The view leaves ctrl+c to the TUI, which quits.
+	Typing() bool
 }

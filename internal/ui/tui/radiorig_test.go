@@ -5,7 +5,6 @@ package tui
 
 import (
 	"strings"
-	"sync"
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
@@ -93,8 +92,8 @@ func radioRigModel(t *testing.T, radioOpts RadioOptions) (*Model, *mocks.MockCon
 		Themes: themes, Theme: "gofi", Appearance: "dark", Log: zerolog.Nop(), Mouse: true, Radio: radioOpts,
 	})
 
-	lister := &fakeRadioLister{stations: radioBoardStations(), mu: sync.Mutex{}}
-	m.view.radio = newRadioView(m, lister.list)
+	lister := radioBoardLister()
+	useRadio(m, lister)
 
 	drain(t, m, send(m, tea.WindowSizeMsg{Width: 120, Height: 36}))
 	drain(t, m, send(m, tabPress(tabRadio)))

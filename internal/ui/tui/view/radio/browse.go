@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package radiobrowse
+package radio
 
 import (
 	"context"
@@ -12,7 +12,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/library/stations/directory"
 	"github.com/nicholas-fedor/gofi/internal/media"
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/list"
 )
@@ -42,41 +42,22 @@ type Adder interface {
 	AddStation(ctx context.Context, name, rawURL string, details stations.Details) (stations.Station, error)
 }
 
-// Controls is the part of the playback controller Browse drives.
-type Controls interface {
-	// Play replaces the queue with items and plays the one at start.
-	Play(ctx context.Context, items []playback.Item, start int) error
-}
-
-// Deps is what Browse finds stations in and drives outside itself.
-type Deps struct {
-	// Directory is radio-browser.info.
-	Directory Directory
-	// Noter remembers the stations played from Browse, or is nil.
-	Noter Noter
-	// Adder adds the stations Browse finds, or is nil.
-	Adder Adder
-	// Ctrl plays the stations.
-	Ctrl Controls
-	// Run turns work into a command that runs outside the update loop.
-	Run func(fn func(ctx context.Context) tea.Msg) tea.Cmd
-	// Call turns a controller call into a command that runs outside the update loop and reports
-	// its failure.
-	Call func(fn func(ctx context.Context) error) tea.Cmd
-}
-
-// State is the state of Browse: the search, the filters, the stations found, the cursor, the open
+// browser is the state of Browse: the search, the filters, the stations found, the cursor, the open
 // picker, and whether Browse shows.
 //
 // It holds no lock, so only the update loop may use it. Its requests run outside the loop and
 // hand their answers back as messages for Update.
-type State struct {
-	// root is the context every request of Browse derives from.
-	root context.Context //nolint:containedctx // Each query's requests end when the next query starts.
+type browser struct {
 	// ctx bounds the requests of the current query, or is nil before the first query.
 	ctx context.Context //nolint:containedctx // The next query cancels the requests of this one.
-	// deps is the directory and what plays, counts and adds what it finds.
-	deps Deps
+	// rt is what Browse plays its stations through and runs its requests with.
+	rt *view.Runtime
+	// dir is radio-browser.info.
+	dir Directory
+	// noter remembers the stations played from Browse, or is nil.
+	noter Noter
+	// adder adds the stations Browse finds, or is nil.
+	adder Adder
 	// cancel ends the requests of the current query, or is nil before the first query.
 	cancel context.CancelFunc
 	// lists holds the tag, country and language lists the pickers offer, by picker.
@@ -102,19 +83,24 @@ type State struct {
 	shown bool
 }
 
-// New returns Browse closed, with no search text, no filter, the most popular stations first and
-// nothing loaded.
+// newBrowser returns Browse closed, with no search text, no filter, the most popular stations
+// first and nothing loaded. Without a directory there is no Browse.
 //
 // Parameters:
-//   - ctx: the context every request of Browse derives from.
-//   - deps: the directory and what notes the plays and adds the stations. It also holds the
-//     controller that plays them and how its work and calls run.
+//   - rt: the player that plays the stations Browse finds, the context its requests derive from
+//     and how its work and calls run.
+//   - deps: the directory, with what notes and adds the stations it finds.
 //
 // Returns:
-//   - *State: the state, which asks nothing until it opens.
-func New(ctx context.Context, deps Deps) *State {
-	return &State{
-		root: ctx, deps: deps, ctx: nil, cancel: nil, lists: make(map[Picker]*choiceList),
+//   - *browser: Browse, or nil without a directory.
+func newBrowser(rt *view.Runtime, deps *Deps) *browser {
+	if deps.Directory == nil {
+		return nil
+	}
+
+	return &browser{
+		rt: rt, dir: deps.Directory, noter: deps.Noter, adder: deps.Adder, ctx: nil, cancel: nil,
+		lists:   make(map[Picker]*choiceList),
 		results: list.New(func(page list.PageMsg[directory.Station]) tea.Msg { return pageMsg{PageMsg: page} }),
 		asked:   "", query: form.NewInput(""),
 		filters: filters{tag: "", country: "", language: "", codec: "", sort: sortPopular},
@@ -123,12 +109,12 @@ func New(ctx context.Context, deps Deps) *State {
 }
 
 // Close goes back to the Radio list, closing the open picker's menu and the search field.
-func (s *State) Close() {
+func (s *browser) Close() {
 	s.shown, s.picker.open, s.typing = false, false, false
 }
 
 // ClosePicker closes the open picker's menu, if any. A nil Browse has none.
-func (s *State) ClosePicker() {
+func (s *browser) ClosePicker() {
 	if s.Picking() {
 		s.picker.open = false
 	}
@@ -139,7 +125,7 @@ func (s *State) ClosePicker() {
 //
 // Returns:
 //   - tea.Cmd: the commands for the stations the list shows, or nil.
-func (s *State) Open() tea.Cmd {
+func (s *browser) Open() tea.Cmd {
 	s.shown = true
 
 	return tea.Batch(s.fetch(), s.start())
@@ -153,7 +139,7 @@ func (s *State) Open() tea.Cmd {
 //
 // Returns:
 //   - tea.Cmd: the commands for the stations the taller list may now show, or nil.
-func (s *State) Resize(rows int) tea.Cmd {
+func (s *browser) Resize(rows int) tea.Cmd {
 	return s.fit(rows - head)
 }
 
@@ -163,7 +149,7 @@ func (s *State) Resize(rows int) tea.Cmd {
 // Returns:
 //   - tea.Cmd: one command per page, each delivering a pageMsg, or nil when none is missing or no
 //     query has started.
-func (s *State) fetch() tea.Cmd {
+func (s *browser) fetch() tea.Cmd {
 	return s.results.Load(s.ctx, s.gen)
 }
 
@@ -174,14 +160,14 @@ func (s *State) fetch() tea.Cmd {
 //
 // Returns:
 //   - tea.Cmd: the commands for the pages the taller list may now show, or nil.
-func (s *State) fit(rows int) tea.Cmd {
+func (s *browser) fit(rows int) tea.Cmd {
 	s.results.Resize(rows)
 
 	return s.fetch()
 }
 
 // halt ends the requests in flight.
-func (s *State) halt() {
+func (s *browser) halt() {
 	if s.cancel != nil {
 		s.cancel()
 
@@ -197,7 +183,7 @@ func (s *State) halt() {
 //
 // Returns:
 //   - tea.Cmd: the commands for the missing pages, or nil.
-func (s *State) move(key string) tea.Cmd {
+func (s *browser) move(key string) tea.Cmd {
 	s.results.Move(key)
 
 	return s.fetch()
@@ -210,7 +196,7 @@ func (s *State) move(key string) tea.Cmd {
 //
 // Returns:
 //   - tea.Cmd: the commands for the missing pages, or nil.
-func (s *State) point(index int) tea.Cmd {
+func (s *browser) point(index int) tea.Cmd {
 	s.results.Point(index)
 
 	return s.fetch()
@@ -221,7 +207,7 @@ func (s *State) point(index int) tea.Cmd {
 //
 // Returns:
 //   - tea.Cmd: the commands for the first pages.
-func (s *State) restart() tea.Cmd {
+func (s *browser) restart() tea.Cmd {
 	s.halt()
 
 	s.gen++
@@ -229,9 +215,9 @@ func (s *State) restart() tea.Cmd {
 	s.asked = s.query.Text()
 
 	//nolint:fatcontext // Each query derives from the root context, never from the last query's.
-	s.ctx, s.cancel = context.WithCancel(s.root)
+	s.ctx, s.cancel = context.WithCancel(s.rt.Ctx)
 
-	s.results.Reset("", s.gen, stationPager(s.deps.Directory, s.asked, s.filters))
+	s.results.Reset("", s.gen, stationPager(s.dir, s.asked, s.filters))
 
 	return s.fetch()
 }
@@ -241,7 +227,7 @@ func (s *State) restart() tea.Cmd {
 //
 // Returns:
 //   - tea.Cmd: the commands for the first pages, or nil.
-func (s *State) start() tea.Cmd {
+func (s *browser) start() tea.Cmd {
 	if s.cancel != nil {
 		return nil
 	}

@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package radiobrowse
+package radio
 
 import (
 	"testing"
@@ -40,7 +40,7 @@ func TestBrowseListing(t *testing.T) {
 	require.True(t, ok)
 	assert.Equal(t, designtest.BrowseStations()[0].Name, found.Name)
 
-	var none *State
+	var none *browser
 
 	assert.False(t, none.Showing())
 	assert.False(t, none.Typing())

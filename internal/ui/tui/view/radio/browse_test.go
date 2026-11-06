@@ -1,44 +1,29 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package radiobrowse
+package radio
 
 import (
-	"context"
 	"errors"
 	"testing"
+	"time"
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/library/stations/directory"
-	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
-// failMsg is the message the test's call turns a failed controller call into.
-type failMsg struct {
-	// err is the failure.
-	err error
-}
-
-// fakePlayer records the plays it receives.
-type fakePlayer struct {
-	// err fails every call when set.
-	err error
-	// played records the items of each Play call.
-	played [][]playback.Item
-}
-
 // browseRig is a Browse with a directory, a player, a noter and an editor that record what they
 // are asked.
 type browseRig struct {
 	// bs is Browse.
-	bs *State
+	bs *browser
 	// dir is the directory.
 	dir *designtest.Directory
 	// player records the plays.
@@ -49,9 +34,6 @@ type browseRig struct {
 	editor *designtest.Stations
 }
 
-// The fake stands in for the controller.
-var _ Controls = (*fakePlayer)(nil)
-
 // Errors the fakes report.
 var (
 	// errDirectory stands in for a directory that does not answer.
@@ -59,19 +41,6 @@ var (
 	// errPlayer stands in for a controller that refuses a play.
 	errPlayer = errors.New("the player refused")
 )
-
-// Play records the call.
-//
-// Parameters:
-//   - items: the items, which are recorded.
-//
-// Returns:
-//   - error: err.
-func (f *fakePlayer) Play(_ context.Context, items []playback.Item, _ int) error {
-	f.played = append(f.played, items)
-
-	return f.err
-}
 
 // newBrowseRig returns Browse over a directory that finds the Browse board's 250 stations. It has
 // 22 rows of stations, as the 120x36 board shows, and nothing asked yet.
@@ -89,17 +58,11 @@ func newBrowseRig(t *testing.T) *browseRig {
 		noter: designtest.NewNoter(), editor: designtest.NewStations(),
 	}
 
-	r.bs = New(t.Context(), Deps{
-		Directory: r.dir, Noter: r.noter, Adder: r.editor, Ctrl: r.player, Run: designtest.Run(t),
-		Call: func(fn func(ctx context.Context) error) tea.Cmd {
-			return func() tea.Msg {
-				if err := fn(t.Context()); err != nil {
-					return failMsg{err: err}
-				}
+	lineup := &fakeLineup{Catalog: nil, ctx: t.Context(), keys: nil, errs: nil}
 
-				return nil
-			}
-		},
+	r.bs = newBrowser(runtimeOf(t, r.player, time.Now, lineup), &Deps{
+		Stations: nil, Favorites: nil, Decoder: designtest.RadioDecoder, Directory: r.dir, Noter: r.noter,
+		Adder: r.editor,
 	})
 	r.bs.Resize(designtest.RadioPanel().Height - style.BorderCells)
 
@@ -113,7 +76,7 @@ func newBrowseRig(t *testing.T) *browseRig {
 //   - t: the test.
 //   - bs: Browse.
 //   - cmd: the command, or nil.
-func settle(t *testing.T, bs *State, cmd tea.Cmd) {
+func settle(t *testing.T, bs *browser, cmd tea.Cmd) {
 	t.Helper()
 
 	queue := []tea.Cmd{cmd}
@@ -173,7 +136,7 @@ func TestBrowseOpen(t *testing.T) {
 	settle(t, r.bs, r.bs.Open())
 	assert.Len(t, r.dir.Asked(), 1, "Browse keeps its stations when it opens again")
 
-	var none *State
+	var none *browser
 
 	none.ClosePicker()
 	assert.False(t, none.Picking(), "a nil Browse has no picker to close")

@@ -15,6 +15,7 @@ import (
 	confirmdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/confirm"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/playlistname"
 	playlistsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/playlists"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/radio"
 )
 
 // dialogSpec opens the dialog a view's message asks for, and reports whether the message was such
@@ -29,7 +30,7 @@ const deleteCopy = "Delete"
 // Returns:
 //   - []dialogSpec: the dialogs.
 func dialogSpecs() []dialogSpec {
-	return []dialogSpec{(*Model).playlistNameAsk}
+	return []dialogSpec{(*Model).playlistNameAsk, (*Model).stationAsk}
 }
 
 // dialogAsk opens the dialog a view's message asks for.
@@ -68,6 +69,39 @@ func (m *Model) playlistNameAsk(msg tea.Msg) (tea.Cmd, bool) {
 		m.openRename(msg.Name)
 	case playlistsview.DeleteAskMsg:
 		m.openDelete(&msg.Playlist)
+	default:
+		return nil, false
+	}
+
+	return nil, true
+}
+
+// stationAsk opens the station dialog the Radio view asks for: the Add station dialog, the Edit
+// station dialog of a station, or the Import M3U/PLS dialog. A TUI without a station editor opens
+// none of them.
+//
+// Parameters:
+//   - msg: the message.
+//
+// Returns:
+//   - tea.Cmd: nil, as opening starts no command.
+//   - bool: whether the message was such an ask.
+func (m *Model) stationAsk(msg tea.Msg) (tea.Cmd, bool) {
+	editor := m.opts.Radio.Stations
+
+	switch msg := msg.(type) {
+	case radio.AddStationAskMsg:
+		if editor != nil {
+			m.openAddStation(editor)
+		}
+	case radio.EditStationAskMsg:
+		if editor != nil {
+			m.openEditStation(&msg.Station)
+		}
+	case radio.ImportAskMsg:
+		if editor != nil {
+			m.openStationImport(msg.Stations)
+		}
 	default:
 		return nil, false
 	}

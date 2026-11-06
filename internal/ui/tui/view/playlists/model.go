@@ -60,9 +60,6 @@ type Library interface {
 
 // Deps is what the Playlists view lists from and drives outside itself.
 type Deps struct {
-	// Parent is the context every generation's context derives from, such as the TUI's root
-	// context.
-	Parent context.Context //nolint:containedctx // Every generation derives from the TUI's own lifetime.
 	// Library is gofi's own playlists, whose keys edit them, or nil while gofi keeps none.
 	Library Library
 	// Builtins lists the rows of gofi's built-in lists, Favorites and Recently played, which
@@ -70,8 +67,6 @@ type Deps struct {
 	Builtins Builtins
 	// Sources returns the sources the view lists, in its source menu's order.
 	Sources func() []Source
-	// Run turns work into a command that runs outside the update loop.
-	Run func(fn func(ctx context.Context) tea.Msg) tea.Cmd
 	// Load turns a load of a playlist's tracks for a key into a command that runs outside the
 	// update loop: items loads them as queue items, and act hands them to the controller. The
 	// command reports how both went for the source with key in the lineup's generation gen. It names
@@ -129,15 +124,15 @@ var _ view.View = (*State)(nil)
 // New returns the Playlists view with no source chosen yet and its first generation started.
 //
 // Parameters:
-//   - rt: the lineup the view reports to, the player its keys drive, how its calls run, which
-//     tracks cannot play, and the clock.
-//   - deps: the context the generations derive from, gofi's own playlists, the sources it lists,
-//     how its work and loads run, and the sources' names.
+//   - rt: the context the generations derive from, the lineup the view reports to, the player
+//     its keys drive, how its work and calls run, which tracks cannot play, and the clock.
+//   - deps: gofi's own playlists, the sources it lists, how its loads run, and the sources'
+//     names.
 //
 // Returns:
 //   - *State: the view.
 func New(rt *view.Runtime, deps Deps) *State {
-	ctx, cancel := context.WithCancel(deps.Parent)
+	ctx, cancel := context.WithCancel(rt.Ctx)
 
 	state := &State{
 		rt: rt, deps: deps, ctx: ctx, cancel: cancel, key: "", gen: 1, detail: nil,
@@ -155,7 +150,7 @@ func (s *State) bump() {
 	s.cancel()
 
 	//nolint:fatcontext // Every generation derives from the parent, never from the one before it.
-	s.ctx, s.cancel = context.WithCancel(s.deps.Parent)
+	s.ctx, s.cancel = context.WithCancel(s.rt.Ctx)
 	s.gen++
 }
 

@@ -11,12 +11,12 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/player"
 )
 
-// FailedStreams returns the stream addresses of the stations that would not play since gofi
+// failedStreams returns the stream addresses of the stations that would not play since gofi
 // started and have not played since, which Browse marks.
 //
 // Returns:
 //   - map[string]bool: true for each such station's stream address.
-func (s *State) FailedStreams() map[string]bool {
+func (s *State) failedStreams() map[string]bool {
 	return maps.Clone(s.failed)
 }
 

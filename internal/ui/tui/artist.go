@@ -10,6 +10,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/caption"
 	albumsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/albums"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/nowplaying"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/radio"
 	searchview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/search"
 	settingsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/settings"
 )
@@ -84,8 +85,10 @@ func crumbsOf(vw *view) []string {
 		return vw.artists.Crumbs()
 	case vw.tab == tabPlaylists:
 		// The playlist's name follows the view's while its detail shows.
+	case vw.tab == tabRadio && vw.radio.Browsing():
+		return append(crumbs, radio.BrowseTitle)
 	case vw.tab != tabAlbums:
-		return append(crumbs, radioCrumbs(vw)...)
+		return crumbs
 	case vw.albums.Artist().Ref != "":
 		crumbs = append(crumbs, vw.albums.Artist().Name)
 	default:

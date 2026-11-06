@@ -566,6 +566,50 @@ func (_c *MockView_Scroll_Call) RunAndReturn(run func(tag any, key string) (tea.
 	return _c
 }
 
+// Typing provides a mock function for the type MockView
+func (_mock *MockView) Typing() bool {
+	ret := _mock.Called()
+
+	if len(ret) == 0 {
+		panic("no return value specified for Typing")
+	}
+
+	var r0 bool
+	if returnFunc, ok := ret.Get(0).(func() bool); ok {
+		r0 = returnFunc()
+	} else {
+		r0 = ret.Get(0).(bool)
+	}
+	return r0
+}
+
+// MockView_Typing_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Typing'
+type MockView_Typing_Call struct {
+	*mock.Call
+}
+
+// Typing is a helper method to define mock.On call
+func (_e *MockView_Expecter) Typing() *MockView_Typing_Call {
+	return &MockView_Typing_Call{Call: _e.mock.On("Typing")}
+}
+
+func (_c *MockView_Typing_Call) Run(run func()) *MockView_Typing_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		run()
+	})
+	return _c
+}
+
+func (_c *MockView_Typing_Call) Return(b bool) *MockView_Typing_Call {
+	_c.Call.Return(b)
+	return _c
+}
+
+func (_c *MockView_Typing_Call) RunAndReturn(run func() bool) *MockView_Typing_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // Update provides a mock function for the type MockView
 func (_mock *MockView) Update(msg tea.Msg) (tea.Cmd, bool) {
 	ret := _mock.Called(msg)

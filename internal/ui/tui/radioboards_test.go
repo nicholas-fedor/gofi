@@ -19,9 +19,7 @@ import (
 	stationdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/station"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/stationimport"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/radio"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/radiobrowse"
 )
 
 // The station of the Browse board that would not play.
@@ -60,15 +58,16 @@ func radioBoard(t *testing.T, vw *view, board string) bool {
 	case "radio-120x36-add-station":
 		vw.dialog = addStationBoard(t)
 	case "radio-120x36-edit-station":
-		vw.dialog = editStationBoard(t)
+		vw.dialog = editStationBoard(t, vw.radio.Stations()[designtest.RadioCursor])
 	case "radio-120x36-import":
 		vw.dialog = importBoard(t, vw.radio.Stations())
 	case "radio-120x36-browse", "radio-120x36-browse-loading", "radio-120x36-browse-error":
-		vw.browse = browseBoard(t, board)
-		favorBrowseBoard(t, vw, &st, board)
+		vw.radio = browseBoard(t, &st, board)
 	default:
 		return false
 	}
+
+	vw.register(tabRadio, vw.radio)
 
 	return true
 }
@@ -104,13 +103,13 @@ func addStationBoard(t *testing.T) *stationdialog.Dialog {
 //
 // Parameters:
 //   - t: the test.
+//   - listed: NTS Radio 1, as the Radio view lists it.
 //
 // Returns:
 //   - *stationdialog.Dialog: the dialog.
-func editStationBoard(t *testing.T) *stationdialog.Dialog {
+func editStationBoard(t *testing.T, listed radio.Station) *stationdialog.Dialog {
 	t.Helper()
 
-	listed := radioBoardStations()[designtest.RadioCursor]
 	listed.URL = "https://stream-relay-geo.ntslive.net/stream"
 	station := editedStation(&listed)
 	editor := designtest.NewStations()
@@ -152,106 +151,93 @@ func importBoard(t *testing.T, listed []radio.Station) *stationimport.Dialog {
 	return d
 }
 
-// browseBoard returns Browse open on the Radio view as the Browse boards show it, with the eclectic
-// tag picked. The query's 250 stations have loaded with NTS Radio 1 highlighted, or the first page
-// is still on its way, or it failed.
+// browseBoard returns the Radio view with Browse open as the Browse boards show it, with the
+// eclectic tag picked. The query's 250 stations have loaded with NTS Radio 1 highlighted, or the
+// first page is still on its way, or it failed. On the board whose stations have loaded, NTS
+// Radio 1 is a favorite station the user added, with the stream address the directory lists for
+// it, and Talk Radio Europe would not play.
 //
 // Parameters:
 //   - t: the test.
+//   - st: the board's playback state.
 //   - board: the board's name.
 //
 // Returns:
-//   - *radiobrowse.State: Browse.
-func browseBoard(t *testing.T, board string) *radiobrowse.State {
+//   - *radio.State: the view.
+func browseBoard(t *testing.T, st *playback.State, board string) *radio.State {
 	t.Helper()
 
 	dir := designtest.NewDirectory(designtest.BrowseStations())
 	dir.TagList = []directory.Count{{Name: designtest.BrowseTag, Code: "", Stations: designtest.BrowseTotal}}
 
-	bs := radiobrowse.New(t.Context(), radiobrowse.Deps{
-		Directory: dir, Noter: nil, Adder: nil, Ctrl: nil, Run: testRun(t), Call: testCall(t),
-	})
+	lister := radioBoardLister()
 
-	bs.Resize(designtest.RadioPanel().Height - style.BorderCells)
-	settleBrowse(t, bs, bs.Open())
+	if board == "radio-120x36-browse" {
+		found := designtest.BrowseStations()[designtest.BrowseCursor]
+
+		for i := range lister.stations {
+			if lister.stations[i].Name == found.Name {
+				lister.stations[i].URL = found.StreamURL()
+				lister.favorites[lister.stations[i].ID] = true
+			}
+		}
+	}
+
+	rs := radioViewOf(t, st, lister, dir, designtest.RadioCursor)
+
+	if board == "radio-120x36-browse" {
+		failBrowseStation(rs, st, browseFailed)
+	}
+
+	settleRadio(t, rs, keyOfRadio(t, rs, keymap.Browse))
 
 	// The tag picker's first choice after any is the board's tag.
-	settleBrowse(t, bs, keyOfBrowse(t, bs, keymap.Filter))
-	settleBrowse(t, bs, bs.PickKey(keymap.Down))
+	settleRadio(t, rs, keyOfRadio(t, rs, keymap.Filter))
+	settleRadio(t, rs, keyOfRadio(t, rs, keymap.Down))
 
-	picked := bs.PickKey(keymap.Enter)
+	picked := keyOfRadio(t, rs, keymap.Enter)
 
 	switch board {
 	case "radio-120x36-browse":
-		settleBrowse(t, bs, picked)
+		settleRadio(t, rs, picked)
 
 		// The end of the listing loads as the cursor reaches it, page by page.
 		last := designtest.BrowseStations()[designtest.BrowseTotal-1].Name
-		for at, ok := bs.Station(); !ok || at.Name != last; at, ok = bs.Station() {
-			settleBrowse(t, bs, keyOfBrowse(t, bs, "G"))
+		for row, ok := rs.Focused(); !ok || row.Found.Name != last; row, ok = rs.Focused() {
+			settleRadio(t, rs, keyOfRadio(t, rs, "G"))
 		}
 
-		settleBrowse(t, bs, keyOfBrowse(t, bs, "g"))
+		settleRadio(t, rs, keyOfRadio(t, rs, "g"))
 
 		for range designtest.BrowseCursor {
-			settleBrowse(t, bs, keyOfBrowse(t, bs, keymap.Down))
+			settleRadio(t, rs, keyOfRadio(t, rs, keymap.Down))
 		}
 	case "radio-120x36-browse-loading":
 		// The first page stays on its way.
 	default:
 		dir.Err = errBrowseBoard
-		settleBrowse(t, bs, picked)
+		settleRadio(t, rs, picked)
 	}
 
-	return bs
+	return rs
 }
 
-// keyOfBrowse hands a key Browse takes to it.
+// keyOfRadio hands a key the Radio view takes to it.
 //
 // Parameters:
 //   - t: the test.
-//   - bs: Browse.
+//   - rs: the view.
 //   - key: the key press.
 //
 // Returns:
 //   - tea.Cmd: the command the key starts.
-func keyOfBrowse(t *testing.T, bs *radiobrowse.State, key string) tea.Cmd {
+func keyOfRadio(t *testing.T, rs *radio.State, key string) tea.Cmd {
 	t.Helper()
 
-	cmd, ok := bs.Key(key)
-	require.True(t, ok, "Browse takes %s", key)
+	cmd, ok := rs.Key(key, "")
+	require.True(t, ok, "the Radio view takes %s", key)
 
 	return cmd
-}
-
-// favorBrowseBoard makes NTS Radio 1, the station under the Browse board's cursor, a favorite
-// station the user added. The station keeps the stream address the directory lists for it. This is
-// on the board whose stations have loaded. On that board Talk Radio Europe would not play.
-//
-// Parameters:
-//   - t: the test.
-//   - vw: the TUI state, whose Radio view lists the stations.
-//   - st: the playback state the Radio view observes.
-//   - board: the board's name.
-func favorBrowseBoard(t *testing.T, vw *view, st *playback.State, board string) {
-	t.Helper()
-
-	if board != "radio-120x36-browse" {
-		return
-	}
-
-	found := designtest.BrowseStations()[designtest.BrowseCursor]
-	listed := radioBoardStations()
-
-	for i := range listed {
-		if listed[i].Name == found.Name {
-			listed[i].URL, listed[i].Favorite = found.StreamURL(), true
-		}
-	}
-
-	vw.radio = radioViewOf(t, st, listed, designtest.RadioCursor)
-
-	failBrowseStation(vw.radio, st, browseFailed)
 }
 
 // failBrowseStation has the Radio view see a station of Browse fail to open, as a snapshot whose
@@ -270,6 +256,6 @@ func failBrowseStation(rv *radio.State, st *playback.State, name string) {
 	failed.Queue = append(slices.Clone(st.Queue), entry)
 	failed.Err = &playback.PlayError{Err: errBrowseBoard, Op: "open", Title: found.Name, ID: entry.ID}
 
-	rv.Observe(&failed)
-	rv.Observe(st)
+	observeRadio(rv, &failed)
+	observeRadio(rv, st)
 }

@@ -12,25 +12,97 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 )
 
-// Key handles a key press of the Radio view's list:
+// Key handles a key press of the Radio view. While Browse's search field has the focus, it takes
+// every key but ctrl+c, which quits. While a picker's menu of Browse shows, the menu takes every
+// key. While Browse shows, esc goes back to the list and Browse takes its own keys. Otherwise the
+// list takes its keys:
 //   - the list keys move the cursor.
 //   - enter plays the station under it.
 //   - a adds it to the queue.
 //   - ctrl+r loads the stations again.
-//   - n, e, i and b ask the caller to open the Add station dialog, the Edit station dialog of
-//     the station under the cursor, the Import M3U/PLS dialog and Browse.
+//   - n, e and i ask the caller to open the Add station dialog, the Edit station dialog of the
+//     station under the cursor and the Import M3U/PLS dialog.
+//   - b opens Browse in the list's place.
 //
 // The view takes n, e, i and b even when nothing opens, so n does not skip the track while the
 // Radio view shows.
 //
 // Parameters:
 //   - key: the key press, as [tea.KeyPressMsg.String] names it.
+//   - text: the text the key types, which the search field takes.
 //
 // Returns:
 //   - tea.Cmd: the command the key starts, or nil.
 //   - bool: whether the view handled the key. Other keys, such as the playback keys, are left
 //     to the caller.
-func (s *State) Key(key string) (tea.Cmd, bool) {
+func (s *State) Key(key, text string) (tea.Cmd, bool) {
+	switch {
+	case s.Typing():
+		if key == keymap.Quit {
+			return nil, false
+		}
+
+		return s.browse.TypeKey(key, text), true
+	case s.Menu():
+		return s.browse.PickKey(key), true
+	case s.browse.Showing():
+		if key == keymap.Esc {
+			s.browse.Close()
+
+			return nil, true
+		}
+
+		return s.browse.Key(key)
+	default:
+		return s.listKey(key)
+	}
+}
+
+// askKey handles a key that opens something:
+//   - n opens the Add station dialog.
+//   - e opens the Edit station dialog of the station under the cursor.
+//   - i opens the Import M3U/PLS dialog.
+//   - b opens Browse.
+//
+// Parameters:
+//   - key: the key press.
+//
+// Returns:
+//   - tea.Cmd: the command that asks, or nil for e on an empty list.
+//   - bool: whether the key asks for something.
+func (s *State) askKey(key string) (tea.Cmd, bool) {
+	switch key {
+	case keymap.New:
+		return ask(AddStationAskMsg{}), true
+	case keymap.Edit:
+		focused, ok := s.station()
+		if !ok {
+			return nil, true
+		}
+
+		return ask(EditStationAskMsg{Station: focused}), true
+	case keymap.Import:
+		return ask(ImportAskMsg{Stations: s.Stations()}), true
+	case keymap.Browse:
+		if s.browse == nil {
+			return nil, true
+		}
+
+		return s.browse.Open(), true
+	default:
+		return nil, false
+	}
+}
+
+// listKey handles a key press of the Radio view's list, as Key describes.
+//
+// Parameters:
+//   - key: the key press.
+//
+// Returns:
+//   - tea.Cmd: the command the key starts, or nil.
+//   - bool: whether the list handled the key.
+func (s *State) listKey(key string) (tea.Cmd, bool) {
 	if cmd, ok := s.askKey(key); ok {
 		return cmd, true
 	}
@@ -53,38 +125,6 @@ func (s *State) Key(key string) (tea.Cmd, bool) {
 	}
 }
 
-// askKey handles a key that asks the caller to open something:
-//   - n opens the Add station dialog.
-//   - e opens the Edit station dialog of the station under the cursor.
-//   - i opens the Import M3U/PLS dialog.
-//   - b opens Browse.
-//
-// Parameters:
-//   - key: the key press.
-//
-// Returns:
-//   - tea.Cmd: the command that asks, or nil for e on an empty list.
-//   - bool: whether the key asks for something.
-func (s *State) askKey(key string) (tea.Cmd, bool) {
-	switch key {
-	case keymap.New:
-		return ask(AddStationAskMsg{}), true
-	case keymap.Edit:
-		focused, ok := s.Focused()
-		if !ok {
-			return nil, true
-		}
-
-		return ask(EditStationAskMsg{Station: focused}), true
-	case keymap.Import:
-		return ask(ImportAskMsg{Stations: s.Stations()}), true
-	case keymap.Browse:
-		return ask(BrowseAskMsg{}), true
-	default:
-		return nil, false
-	}
-}
-
 // withStation hands the station under the cursor to fn as a queue item, outside the update loop.
 //
 // Parameters:
@@ -97,9 +137,9 @@ func (s *State) withStation(fn action) tea.Cmd {
 		return nil
 	}
 
-	item, ctrl := itemOf(&s.stations[s.pos.Cursor]), s.deps.Ctrl
+	item, ctrl := itemOf(&s.stations[s.pos.Cursor]), s.rt.Player
 
-	return s.deps.Call(func(ctx context.Context) error { return fn(ctx, ctrl, &item) })
+	return s.rt.Call(func(ctx context.Context) error { return fn(ctx, ctrl, &item) })
 }
 
 // ask returns the command that hands the caller a message asking it to open something.

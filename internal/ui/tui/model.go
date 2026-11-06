@@ -150,13 +150,11 @@ func newModel(ctx context.Context, ctrl Controls, opts *modelOptions) *Model {
 	model.registerParts(lists)
 
 	model.view.nextList = queue.New(&tuiview.Runtime{
-		Player: ctrl, Lineup: nil, Favorites: nil, Call: model.call, Load: model.loadItems, State: model.snapshot,
-		Gone: nil, Now: nil,
+		Ctx: ctx, Run: model.run, Player: ctrl, Lineup: nil, Favorites: nil, Call: model.call, Load: model.loadItems,
+		State: model.snapshot, Gone: nil, Now: nil,
 	})
 	model.view.search = newSearchView(ctx, model)
 
-	model.view.radio = newRadioView(model, radioRows(opts))
-	model.view.browse = newBrowseView(ctx, model)
 	model.view.sources = newSourcesView(lineup, opts.Admin, model.run, &model.log)
 	model.view.addTo = playlistsview.NewAddTo(ownLibrary(opts), model.run)
 	model.view.artwork = artwork.New(ctx, opts.Covers, opts.CoverArt, &model.log)
@@ -353,8 +351,6 @@ func (m *Model) resize(width, height int) tea.Cmd {
 
 	m.view.search.Resize(searchRows(height))
 
-	browsed := m.resizeRadio(panelHeight(height) - style.BorderCells)
-
 	if m.view.settings != nil {
 		m.view.settings.Resize(panelHeight(height))
 	}
@@ -365,15 +361,12 @@ func (m *Model) resize(width, height int) tea.Cmd {
 		area = mainPanelRect(width, height)
 	}
 
-	return tea.Batch(
-		m.view.resizeParts(area),
-		browsed,
-	)
+	return m.view.resizeParts(area)
 }
 
 // setState stores a snapshot and keeps the cursor in range. It logs each new playback error and
-// shows it as a toast. A station's stream that says something new about itself loads the stations
-// again, so the details it filled in show.
+// shows it as a toast. Every part follows the snapshot, such as the Radio view, which loads the
+// stations again when a station's stream says something new about itself.
 //
 // Parameters:
 //   - st: the new playback snapshot.
@@ -394,7 +387,7 @@ func (m *Model) setState(st *playback.State) tea.Cmd {
 
 	m.view.cursor = min(m.view.cursor, max(len(m.state.UpNext())-1, 0))
 
-	return tea.Batch(cmd, m.view.radio.Observe(&m.state))
+	return tea.Batch(cmd, m.view.partsFollow(&m.state))
 }
 
 // snapshot returns the latest playback snapshot the model took, which the Queue view and the

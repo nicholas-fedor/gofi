@@ -13,7 +13,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
+	"github.com/nicholas-fedor/gofi/internal/library/stations/directory"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/ui/caption"
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/toast"
 	tuiview "github.com/nicholas-fedor/gofi/internal/ui/tui/view"
@@ -52,9 +54,9 @@ const (
 var errNoStations = errors.New("gofi keeps no stations here")
 
 // toggleFavorite marks the row under the cursor as a favorite, or unmarks it when it is one. The
-// row can be a track, an album, an artist or a station, a row of Favorites or Recently played, a
-// queue entry, or what plays while the Now playing view shows. The favorites say what the row is
-// now, so the press never acts on a mark that is out of date.
+// row can be a track, an album, an artist or a station, a station Browse found, a row of
+// Favorites or Recently played, a queue entry, or what plays while the Now playing view shows.
+// The favorites say what the row is now, so the press never acts on a mark that is out of date.
 //
 // Returns:
 //   - tea.Cmd: the change, which delivers a favoriteToggledMsg, or nil while gofi keeps no
@@ -65,6 +67,10 @@ func (m *Model) toggleFavorite() tea.Cmd {
 	row, ok := m.actionRow()
 	if lib == nil || !ok {
 		return nil
+	}
+
+	if row.Found != nil {
+		return m.favoriteFound(lib, row.Found)
 	}
 
 	kept, stream := m.opts.Radio.Stations, ""
@@ -83,6 +89,41 @@ func (m *Model) toggleFavorite() tea.Cmd {
 		msg.stream = stream
 
 		return msg
+	})
+}
+
+// favoriteFound marks a station the radio directory lists as a favorite, or unmarks it when it
+// is one. A station the stations do not hold, by its stream address, is added to them with what
+// the directory lists of it and marked in one step. A station they hold keeps its place in them
+// whichever way the press goes. A name another station has already says so, as an add of it does.
+//
+// Parameters:
+//   - lib: the favorites.
+//   - found: the station.
+//
+// Returns:
+//   - tea.Cmd: the change, which delivers a favoriteToggledMsg or, for a name another station
+//     has, a toast that says so.
+func (m *Model) favoriteFound(lib *favorites.Library, found *directory.Station) tea.Cmd {
+	kept := m.opts.Radio.Stations
+	entry, details := stations.Listed(found)
+
+	return m.run(func(ctx context.Context) tea.Msg {
+		station, err := stations.Station{}, errNoStations
+		if kept != nil {
+			station, err = kept.Keep(ctx, &entry, details)
+		}
+
+		fav := favorites.FromStation(&station)
+
+		switch {
+		case errors.Is(err, stations.ErrExists):
+			return tuiview.ToastMsg{Err: nil, Title: caption.StationKept, Body: entry.Name, Kind: toast.Info}
+		case err != nil:
+			return favoriteToggledMsg{err: err, fav: fav, stream: "", added: false}
+		default:
+			return toggled(ctx, lib, &fav)
+		}
 	})
 }
 

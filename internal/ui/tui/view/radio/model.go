@@ -8,14 +8,16 @@ import (
 	"time"
 
 	tea "charm.land/bubbletea/v2"
-	"github.com/rs/zerolog"
 
 	"github.com/nicholas-fedor/gofi/internal/audio/ffmpeg"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/player"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
 )
 
@@ -44,42 +46,50 @@ type Station struct {
 	Favorite bool
 }
 
-// Controls is the part of the playback controller the Radio view's keys drive.
-type Controls interface {
-	// Play replaces the queue with items and plays the one at start.
-	Play(ctx context.Context, items []playback.Item, start int) error
-	// Add appends items to the queue.
-	Add(ctx context.Context, items []playback.Item) error
+// StationLister lists the stations the user keeps. Its calls run outside the update loop.
+type StationLister interface {
+	// Stations returns every station the user added.
+	Stations(ctx context.Context) ([]stations.Station, error)
 }
 
-// Deps is what the Radio view lists from and drives outside itself.
+// StationFavorites tells which stations are favorites. Its calls run outside the update loop.
+type StationFavorites interface {
+	// FavoriteStations reports which of the stations with ids are favorites.
+	FavoriteStations(ctx context.Context, ids []int64) (map[int64]bool, error)
+}
+
+// Deps is what the Radio view and its Browse list from and change outside the view's runtime.
 type Deps struct {
-	// Stations returns every station, in the order the view lists them. It runs outside the update
-	// loop.
-	Stations func(ctx context.Context) ([]Station, error)
-	// Ctrl receives the play and add commands.
-	Ctrl Controls
-	// Call turns a controller call into a command that runs outside the update loop and reports
-	// its failure.
-	Call func(fn func(ctx context.Context) error) tea.Cmd
-	// Run turns work into a command that runs outside the update loop.
-	Run func(fn func(ctx context.Context) tea.Msg) tea.Cmd
-	// Now returns the current time, which dates title changes.
-	Now func() time.Time
-	// Log receives the failures to list the stations.
-	Log *zerolog.Logger
+	// Stations lists the stations the user keeps.
+	Stations StationLister
+	// Favorites marks the favorite stations, which the list shows first, or is nil while gofi
+	// keeps no favorites.
+	Favorites StationFavorites
+	// Decoder tells what decodes a stream of a codec, labeled as the stations keep it, such as
+	// gofi itself or ffmpeg.
+	Decoder func(codec string) ffmpeg.Support
+	// Directory is radio-browser.info, which Browse finds stations in, or nil to offer no Browse.
+	Directory Directory
+	// Noter remembers the stations played from Browse, or is nil.
+	Noter Noter
+	// Adder adds the stations Browse finds, or is nil.
+	Adder Adder
 }
 
-// State is the state of the Radio view: the stations, the cursor, and when the title of the
-// playing station last changed.
+// State is the state of the Radio view: the stations, the cursor, when the title of the playing
+// station last changed, and Browse, which shows in the list's place while it is open.
 //
 // It holds no lock, so only the update loop may use it.
 type State struct {
+	// rt is what the view reaches outside itself through.
+	rt *view.Runtime
+	// browse is Browse, or nil without a directory.
+	browse *browser
 	// since is when the stream title last changed.
 	since time.Time
 	// seen is when the latest playback snapshot arrived. The title's age counts up to it.
 	seen time.Time
-	// deps is what the view lists from and drives.
+	// deps is what the view lists from.
 	deps Deps
 	// err is why the stations could not be loaded, or nil.
 	err error
@@ -122,37 +132,21 @@ const (
 	streamGap = 2
 )
 
-// New returns the Radio view with no stations loaded.
+// New returns the Radio view with no stations loaded and Browse closed.
 //
 // Parameters:
-//   - deps: what lists the stations and the controller the play and add keys drive. It also
-//     holds how its calls and the listing run, the clock that dates title changes and where the
-//     failures to list go.
+//   - rt: the player the play and add keys drive, how the view's calls and listings run, the
+//     clock that dates title changes and the lineup its failures go to.
+//   - deps: what lists the stations, marks the favorites and tells what decodes them, and the
+//     directory Browse finds stations in with what notes and adds them.
 //
 // Returns:
 //   - *State: the view, which loads nothing until Open or Load is called.
-func New(deps Deps) *State {
+func New(rt *view.Runtime, deps *Deps) *State {
 	return &State{
-		deps: deps, err: nil, since: time.Time{}, seen: time.Time{}, title: streamKey{title: "", entry: 0},
-		stream: media.Live{}, stations: nil, failed: map[string]bool{}, pos: paging.Position{Cursor: 0, Offset: 0},
-		rows: 0, loaded: false, streaming: false,
-	}
-}
-
-// Listed returns a station the user added as the Radio view lists it, with what decodes its
-// stream. It is no favorite until the caller marks it one.
-//
-// Parameters:
-//   - station: the station, as the store keeps it.
-//   - decoder: what decodes its stream.
-//
-// Returns:
-//   - Station: the row.
-func Listed(station *stations.Station, decoder ffmpeg.Support) Station {
-	return Station{
-		Name: station.Name, URL: station.URL, Genre: station.Genre, Codec: station.Codec,
-		Country: station.Country, Kbps: station.Kbps, Decoder: decoder, ID: station.ID, Variable: station.Variable,
-		Favorite: false,
+		rt: rt, browse: newBrowser(rt, deps), deps: *deps, err: nil, since: time.Time{}, seen: time.Time{},
+		title: streamKey{title: "", entry: 0}, stream: media.Live{}, stations: nil, failed: map[string]bool{},
+		pos: paging.Position{Cursor: 0, Offset: 0}, rows: 0, loaded: false, streaming: false,
 	}
 }
 
@@ -162,50 +156,6 @@ func Listed(station *stations.Station, decoder ffmpeg.Support) Station {
 //   - tea.Cmd: the command, which delivers the stations to Update.
 func (s *State) Load() tea.Cmd {
 	return s.list()
-}
-
-// Observe takes in a playback snapshot. It notes whether a radio station is current. It also
-// notes when its stream title last changed, since the snapshot carries no time for it. When the
-// current stream says something new about itself, the loaded stations load again. So the
-// details the report filled in show in the list. The stations the snapshot's error names are
-// marked as failing to play, until each plays.
-//
-// Parameters:
-//   - st: the snapshot.
-//
-// Returns:
-//   - tea.Cmd: the command that loads the stations again, or nil.
-func (s *State) Observe(st *playback.State) tea.Cmd {
-	var reload tea.Cmd
-
-	// Stations the view has not asked for yet load when it opens.
-	if st.Stream != s.stream {
-		s.stream = st.Stream
-
-		if s.loaded && st.Stream != (media.Live{}) {
-			reload = s.list()
-		}
-	}
-
-	now := s.deps.Now()
-
-	_, s.streaming = player.Station(st)
-
-	key := streamKey{title: "", entry: 0}
-	if s.streaming && st.StreamTitle != "" {
-		key = streamKey{title: st.StreamTitle, entry: st.Current}
-	}
-
-	if key != s.title || s.since.IsZero() {
-		s.title, s.since = key, now
-	}
-
-	s.seen = now
-
-	s.noteFailures(st)
-	s.move("")
-
-	return reload
 }
 
 // Open lists the stations the first time the view opens. Later openings keep the listing, which
@@ -234,14 +184,29 @@ func (s *State) Reload() tea.Cmd {
 	return s.list()
 }
 
-// Resize takes the number of rows inside the panel, which pages the cursor.
+// Resize fits the view and Browse to the Radio panel, which pages the list's cursor and fits as
+// many stations as Browse shows below its search field and filters. A panel with no room closes
+// Browse's open picker.
 //
 // Parameters:
-//   - rows: the rows inside the panel's border.
-func (s *State) Resize(rows int) {
-	s.rows = rows
+//   - area: the panel, border included.
+//
+// Returns:
+//   - tea.Cmd: the commands for the stations Browse may now show, or nil.
+func (s *State) Resize(area layout.Rect) tea.Cmd {
+	if area.Height == 0 {
+		s.browse.ClosePicker()
+	}
+
+	s.rows = max(area.Height-style.BorderCells, 0)
 
 	s.move("")
+
+	if s.browse == nil {
+		return nil
+	}
+
+	return s.browse.Resize(s.rows)
 }
 
 // listRows returns how many stations fit below the list header. While a station is current, it
@@ -267,4 +232,48 @@ func (s *State) move(key string) {
 
 	s.pos.Cursor = paging.Moved(s.pos.Cursor, len(s.stations), visible, key)
 	s.pos.Offset = paging.Scrolled(s.pos.Offset, s.pos.Cursor, visible, len(s.stations))
+}
+
+// observe takes in a playback snapshot. It notes whether a radio station is current. It also
+// notes when its stream title last changed, since the snapshot carries no time for it. When the
+// current stream says something new about itself, the loaded stations load again. So the
+// details the report filled in show in the list. The stations the snapshot's error names are
+// marked as failing to play, until each plays.
+//
+// Parameters:
+//   - st: the snapshot.
+//
+// Returns:
+//   - tea.Cmd: the command that loads the stations again, or nil.
+func (s *State) observe(st *playback.State) tea.Cmd {
+	var reload tea.Cmd
+
+	// Stations the view has not asked for yet load when it opens.
+	if st.Stream != s.stream {
+		s.stream = st.Stream
+
+		if s.loaded && st.Stream != (media.Live{}) {
+			reload = s.list()
+		}
+	}
+
+	now := s.rt.Now()
+
+	_, s.streaming = player.Station(st)
+
+	key := streamKey{title: "", entry: 0}
+	if s.streaming && st.StreamTitle != "" {
+		key = streamKey{title: st.StreamTitle, entry: st.Current}
+	}
+
+	if key != s.title || s.since.IsZero() {
+		s.title, s.since = key, now
+	}
+
+	s.seen = now
+
+	s.noteFailures(st)
+	s.move("")
+
+	return reload
 }

@@ -131,6 +131,15 @@ func (s *State) Menu() bool {
 	return s.pickers.Menu()
 }
 
+// Typing reports whether a field of the view has the focus, which the Albums view never has, since
+// it shows no field.
+//
+// Returns:
+//   - bool: always false.
+func (s *State) Typing() bool {
+	return false
+}
+
 // Open readies the view as its tab shows, with the menus closed: it asks for the albums missing
 // around the cursor.
 //

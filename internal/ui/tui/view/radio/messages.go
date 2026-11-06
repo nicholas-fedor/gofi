@@ -5,10 +5,13 @@ package radio
 
 import (
 	"context"
-	"fmt"
 	"slices"
 
 	tea "charm.land/bubbletea/v2"
+
+	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
 // AddStationAskMsg asks the caller to open the Add station dialog.
@@ -27,9 +30,6 @@ type ImportAskMsg struct {
 	Stations []Station
 }
 
-// BrowseAskMsg asks the caller to open Browse in the Radio list's place.
-type BrowseAskMsg struct{}
-
 // stationsMsg delivers the stations, or why they could not be loaded.
 type stationsMsg struct {
 	// err is why the stations could not be loaded, or nil.
@@ -38,28 +38,48 @@ type stationsMsg struct {
 	stations []Station
 }
 
-// Update handles the messages of the Radio view: the stations, which arrive whether the view
-// shows or not. A failure to list them is logged.
+// Update handles the messages of the Radio view and its Browse, which arrive whether they show
+// or not:
+//   - the stations, whose failure to list goes to the lineup.
+//   - each playback snapshot, which the view follows.
+//   - the pages, pauses and lists of Browse, and the outcome of its adds.
+//   - pasted text, which goes into Browse's search field while it has the focus.
 //
 // Parameters:
 //   - msg: the message.
 //
 // Returns:
-//   - tea.Cmd: nil, as the stations start no command.
+//   - tea.Cmd: the command the message starts, or nil.
 //   - bool: whether the message was the Radio view's to handle.
 func (s *State) Update(msg tea.Msg) (tea.Cmd, bool) {
-	listed, ok := msg.(stationsMsg)
-	if !ok {
-		return nil, false
+	switch msg := msg.(type) {
+	case stationsMsg:
+		if msg.err != nil {
+			_, gen := s.rt.Lineup.Generation()
+
+			s.rt.Lineup.Report(gen, source.RadioKey, msg.err)
+		}
+
+		s.land(&msg)
+
+		return nil, true
+	case view.PlaybackMsg:
+		return s.observe(msg.State), true
+	case addedMsg:
+		return s.landAdded(&msg), true
+	case tea.PasteMsg:
+		if !s.Typing() {
+			return nil, false
+		}
+
+		return s.browse.Paste(form.OneLine(msg.Content)), true
+	default:
+		if s.browse == nil {
+			return nil, false
+		}
+
+		return s.browse.Update(msg)
 	}
-
-	if listed.err != nil {
-		s.deps.Log.Warn().Err(listed.err).Msg("could not list the radio stations")
-	}
-
-	s.land(&listed)
-
-	return nil, true
 }
 
 // land takes in the stations, or why they could not be loaded. It keeps the cursor on the
@@ -93,13 +113,10 @@ func (s *State) land(msg *stationsMsg) {
 // Returns:
 //   - tea.Cmd: the command, which delivers a stationsMsg.
 func (s *State) list() tea.Cmd {
-	listed := s.deps.Stations
+	deps := s.deps
 
-	return s.deps.Run(func(ctx context.Context) tea.Msg {
-		found, err := listed(ctx)
-		if err != nil {
-			err = fmt.Errorf("load stations: %w", err)
-		}
+	return s.rt.Run(func(ctx context.Context) tea.Msg {
+		found, err := stationRows(ctx, &deps)
 
 		return stationsMsg{err: err, stations: found}
 	})

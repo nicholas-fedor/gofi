@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package radiobrowse
+package radio
 
 import (
 	"context"
@@ -36,7 +36,7 @@ import (
 // Returns:
 //   - *canvas.Canvas: the canvas.
 //   - []string: its plain rows.
-func drawnBrowseRows(t *testing.T, bs *State, playing *playback.Item) (*canvas.Canvas, []string) {
+func drawnBrowseRows(t *testing.T, bs *browser, playing *playback.Item) (*canvas.Canvas, []string) {
 	t.Helper()
 
 	return drawnRowsFrom(t, bs, playing, 0, rigRows())
@@ -56,7 +56,7 @@ func drawnBrowseRows(t *testing.T, bs *State, playing *playback.Item) (*canvas.C
 //   - *canvas.Canvas: the canvas.
 //   - []string: its rows as plain text.
 func drawnRowsFrom(
-	t *testing.T, bs *State, playing *playback.Item, first, height int,
+	t *testing.T, bs *browser, playing *playback.Item, first, height int,
 ) (*canvas.Canvas, []string) {
 	t.Helper()
 
@@ -88,7 +88,7 @@ func TestBrowseRowNotes(t *testing.T) {
 
 	deliver(r.bs, 0, media.Page[directory.Station]{Items: nil, Total: media.TotalUnknown})
 	_, rows = drawnBrowseRows(t, r.bs, &none)
-	assert.Contains(t, rows[0], noStationsCopy)
+	assert.Contains(t, rows[0], browseNoStationsCopy)
 
 	asking(t, r.bs)
 	fail(r.bs, 0)
@@ -125,7 +125,7 @@ func TestBrowseRowLooks(t *testing.T) {
 	playing := playback.Item{Ref: found[0].StreamURL()}
 	cv, rows := drawnBrowseRows(t, r.bs, &playing)
 
-	cols := layoutColumns(&layout.Rect{Col: 1, Row: 0, Width: designtest.RadioPanel().Width - style.BorderCells, Height: 1})
+	cols := browseLayoutColumns(&layout.Rect{Col: 1, Row: 0, Width: designtest.RadioPanel().Width - style.BorderCells, Height: 1})
 
 	require.True(t, strings.HasPrefix(rows[0], " "+style.GlyphPlaying+" "+found[0].Name[:10]), rows[0])
 	assert.Equal(t, pal.Style(theme.Playing, theme.Background, true), cv.StyleAt(cols.station.Col, 0))
@@ -159,7 +159,7 @@ func TestBrowseRowFailed(t *testing.T) {
 	drawRows(cv, &area, r.bs, 0, &marks{playing: &playing, streams: nil, failed: failed}, pal)
 
 	rows := strings.Split(cv.Plain(), "\n")
-	cols := layoutColumns(&area)
+	cols := browseLayoutColumns(&area)
 
 	require.True(t, strings.HasPrefix(rows[0], " "+style.GlyphPlaying+" "), rows[0])
 	require.True(t, strings.HasPrefix(rows[1], " "+style.GlyphFailed+" "+found[1].Name[:10]), rows[1])
@@ -177,7 +177,7 @@ func TestBrowseRowFailed(t *testing.T) {
 // Parameters:
 //   - t: the test.
 //   - bs: Browse's state.
-func asking(t *testing.T, bs *State) {
+func asking(t *testing.T, bs *browser) {
 	t.Helper()
 
 	bs.gen++
@@ -194,7 +194,7 @@ func asking(t *testing.T, bs *State) {
 //   - bs: Browse's state.
 //   - index: the page's place in the listing.
 //   - page: the page.
-func deliver(bs *State, index int, page media.Page[directory.Station]) {
+func deliver(bs *browser, index int, page media.Page[directory.Station]) {
 	bs.results.Land(&list.PageMsg[directory.Station]{Err: nil, Key: "", Page: page, Index: index, Gen: bs.gen}, bs.gen)
 }
 
@@ -203,7 +203,7 @@ func deliver(bs *State, index int, page media.Page[directory.Station]) {
 // Parameters:
 //   - bs: Browse's state.
 //   - index: the page's place in the listing.
-func fail(bs *State, index int) {
+func fail(bs *browser, index int) {
 	bs.results.Land(&list.PageMsg[directory.Station]{
 		Err: errDirectory, Key: "", Page: media.Page[directory.Station]{}, Index: index, Gen: bs.gen,
 	}, bs.gen)

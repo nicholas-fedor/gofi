@@ -18,6 +18,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
 )
 
@@ -38,7 +39,8 @@ func drawnRadio(t *testing.T, width, height int, st *playback.State, s *State) *
 	pal := designtest.Palette(t)
 	cv := canvas.New(width, height, pal.Base)
 
-	Draw(cv, &layout.Rect{Col: 0, Row: 0, Width: width, Height: height}, st, s, pal)
+	s.Draw(cv, &layout.Rect{Col: 0, Row: 0, Width: width, Height: height},
+		&view.Frame{Playback: st, Marks: nil, Control: nil, Covers: nil}, pal)
 
 	return cv
 }
@@ -149,7 +151,7 @@ func TestDrawRadioStates(t *testing.T) {
 	st := designtest.RadioPlayback()
 	st.StreamTitle = ""
 	st.Queue[0].Item.Title = "Groove Salad"
-	unknown.Observe(&st)
+	unknown.observe(&st)
 
 	rows := strings.Split(drawnRadio(t, width, 12, &st, unknown).Plain(), "\n")
 	assert.Equal(t, "│▶ Groove Salad"+strings.Repeat(" ", width-16)+"│", rows[3], "unknown details stay blank")
@@ -237,4 +239,19 @@ func TestDrawRadioZones(t *testing.T) {
 	}
 
 	assert.Empty(t, buttonKey(1), "a rule between the buttons takes no click")
+}
+
+// TestDrawRadioBrowse covers the panel showing Browse in the list's place while Browse shows, and
+// the list again once it closes.
+func TestDrawRadioBrowse(t *testing.T) {
+	t.Parallel()
+
+	st := playback.State{}
+	s, _, _ := browsingRadio(t)
+	panel := designtest.RadioPanel()
+
+	assert.Contains(t, drawnRadio(t, panel.Width, panel.Height, &st, s).Plain(), "─ "+BrowseTitle+" ")
+
+	s.browse.Close()
+	assert.Contains(t, drawnRadio(t, panel.Width, panel.Height, &st, s).Plain(), "─ "+Title+" ")
 }

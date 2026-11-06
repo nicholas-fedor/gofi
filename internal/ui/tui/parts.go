@@ -6,14 +6,17 @@ package tui
 import (
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/audio/ffmpeg"
 	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	tuiview "github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 	albumsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/albums"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/artists"
 	playlistsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/playlists"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/queue"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/radio"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/tracks"
 )
 
@@ -31,9 +34,9 @@ func (vw *view) register(t tab, part tuiview.View) {
 }
 
 // registerParts builds the tabs' views that are parts, each over its tab's runtime, and makes
-// each its tab's part: the Queue, the Albums, the Tracks, the Artists and the Playlists views. The
-// Artists view lists one artist's albums in the order the Albums tab keeps for them. The Playlists
-// view lists the sources that keep playlists, gofi's own lists first.
+// each its tab's part: the Queue, the Albums, the Tracks, the Artists, the Playlists and the Radio
+// views. The Artists view lists one artist's albums in the order the Albums tab keeps for them.
+// The Playlists view lists the sources that keep playlists, gofi's own lists first.
 //
 // Parameters:
 //   - lists: gofi's own lists, which the Playlists view lists first, or nil while gofi keeps none.
@@ -46,9 +49,10 @@ func (m *Model) registerParts(lists *library.Lists) {
 	}
 
 	m.view.lists = playlistsview.New(m.runtime(tabPlaylists), playlistsview.Deps{
-		Parent: m.ctx, Library: ownLibrary(&m.opts), Builtins: builtins, Sources: m.playlistSources, Run: m.run,
-		Load: m.loadPlaylistItems, SourceName: func(key string) string { return sidebarName(m.view.lineup, key) },
+		Library: ownLibrary(&m.opts), Builtins: builtins, Sources: m.playlistSources, Load: m.loadPlaylistItems,
+		SourceName: func(key string) string { return sidebarName(m.view.lineup, key) },
 	})
+	m.view.radio = radio.New(m.runtime(tabRadio), m.radioDeps())
 
 	m.view.queue = queue.New(m.runtime(tabQueue))
 	m.view.albums = albumsview.New(m.runtime(tabAlbums))
@@ -62,6 +66,33 @@ func (m *Model) registerParts(lists *library.Lists) {
 	m.view.register(tabTracks, m.view.tracks)
 	m.view.register(tabArtists, m.view.artists)
 	m.view.register(tabPlaylists, m.view.lists)
+	m.view.register(tabRadio, m.view.radio)
+}
+
+// radioDeps returns what the Radio view lists from and changes: the options' stations, favorites
+// and directory, and what decodes each station's stream, which follows its codec and whether
+// ffmpeg is installed.
+//
+// Returns:
+//   - *radio.Deps: the dependencies.
+func (m *Model) radioDeps() *radio.Deps {
+	opts, ff := &m.opts.Radio, m.opts.FFmpeg
+	deps := &radio.Deps{
+		Stations: opts.Listing, Favorites: nil,
+		Decoder:   func(codec string) ffmpeg.Support { return ffmpeg.SupportFor(codec, ff) },
+		Directory: opts.Directory, Noter: opts.Picks, Adder: nil,
+	}
+
+	// A nil library or editor must reach the view as none at all.
+	if m.opts.Favorites != nil {
+		deps.Favorites = m.opts.Favorites
+	}
+
+	if opts.Stations != nil {
+		deps.Adder = opts.Stations
+	}
+
+	return deps
 }
 
 // menuPart returns the open tab's part while it shows a menu and no view shows in the tab's place.
@@ -75,6 +106,50 @@ func (vw *view) menuPart() tuiview.View { //nolint:ireturn // The parts are view
 	}
 
 	return part
+}
+
+// typingPart returns the open tab's part while a field of it has the focus in a layout that draws
+// the main panel and no view shows in the tab's place.
+//
+// Parameters:
+//   - mode: the layout the terminal shows.
+//
+// Returns:
+//   - tuiview.View: the part, or nil when no part types.
+//
+//nolint:ireturn // The parts are views of many types, held as view.View.
+func (vw *view) typingPart(mode layout.Mode) tuiview.View {
+	part := vw.spec(vw.tab).part
+	if part == nil || !layout.Browses(mode) || tabHidden(vw) || !part.Typing() {
+		return nil
+	}
+
+	return part
+}
+
+// typed hands a key press or pasted text to the part that types, as [tuiview.View.Typing]
+// describes.
+//
+// Parameters:
+//   - msg: the message.
+//
+// Returns:
+//   - tea.Cmd: the command the part starts, or nil.
+//   - bool: whether a part took the message.
+func (m *Model) typed(msg tea.Msg) (tea.Cmd, bool) {
+	part := m.view.typingPart(layout.For(m.width, m.height))
+	if part == nil {
+		return nil, false
+	}
+
+	switch msg := msg.(type) {
+	case tea.KeyPressMsg:
+		return part.Key(msg.String(), msg.Text)
+	case tea.PasteMsg:
+		return part.Update(msg)
+	default:
+		return nil, false
+	}
 }
 
 // partsMsg offers a message to each tab's part in turn, until one takes it.
@@ -97,6 +172,27 @@ func (vw *view) partsMsg(msg tea.Msg) (tea.Cmd, bool) {
 	return nil, false
 }
 
+// partsFollow hands each tab's part a playback snapshot.
+//
+// Parameters:
+//   - st: the snapshot.
+//
+// Returns:
+//   - tea.Cmd: the commands the parts start, such as listing the stations again, or nil.
+func (vw *view) partsFollow(st *playback.State) tea.Cmd {
+	var cmds []tea.Cmd
+
+	for i := range vw.tabs {
+		if part := vw.tabs[i].part; part != nil {
+			cmd, _ := part.Update(tuiview.PlaybackMsg{State: st})
+
+			cmds = append(cmds, cmd)
+		}
+	}
+
+	return tea.Batch(cmds...)
+}
+
 // resizeParts fits each tab's part to the main panel.
 //
 // Parameters:
@@ -116,8 +212,8 @@ func (vw *view) resizeParts(area layout.Rect) tea.Cmd {
 	return tea.Batch(cmds...)
 }
 
-// runtime returns what a tab's view reaches outside itself through: the player, the calls and
-// loads, the playback state, the favorites while gofi keeps them, and the lineup, which counts
+// runtime returns what a tab's view reaches outside itself through: the TUI's context, the player,
+// the work, calls and loads, the playback state, the favorites while gofi keeps them, and the lineup, which counts
 // what the tab lists and logs the failures of its calls under the tab's title.
 //
 // Parameters:
@@ -138,6 +234,8 @@ func (m *Model) runtime(t tab) *tuiview.Runtime {
 	lineup := tabLineup{lineup: m.lineup, kind: spec.count, log: &m.log, title: spec.title}
 
 	return &tuiview.Runtime{
+		Ctx:       m.ctx,
+		Run:       m.run,
 		Player:    m.ctrl,
 		Lineup:    lineup,
 		Favorites: favs,

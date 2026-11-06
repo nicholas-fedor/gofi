@@ -1,17 +1,24 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package radiobrowse
+package radio
 
 import (
+	"context"
 	"testing"
 
+	tea "charm.land/bubbletea/v2"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/library/stations/directory"
 	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/ui/caption"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/toast"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 )
 
 // TestStationBrowseUpdate covers the messages Update takes in and leaves:
@@ -61,4 +68,34 @@ func TestStationBrowseLand(t *testing.T) {
 	}))
 	require.ErrorIs(t, r.bs.results.Err(), errDirectory)
 	assert.Nil(t, r.bs.move(keymap.Down), "a failed listing asks nothing more")
+}
+
+// TestRadioBrowseAdded covers the outcome of Browse's add. A station added loads the stations again
+// and asks for a toast that names it. One the stations hold already asks for a toast that says
+// so. Another failure asks for an error toast that carries it.
+func TestRadioBrowseAdded(t *testing.T) {
+	t.Parallel()
+
+	s, _, editor := browsingRadio(t)
+
+	cmd, ok := s.Key(keymap.Add, "")
+	require.True(t, ok)
+	assert.Equal(t, []tea.Msg{view.ToastMsg{
+		Err: nil, Title: addedTitle, Body: designtest.BrowseStations()[0].Name, Kind: toast.Info,
+	}}, settleView(t, s, cmd))
+	assert.Len(t, editor.Added, 1)
+
+	assert.Equal(t, []tea.Msg{view.ToastMsg{Err: nil, Title: caption.StationKept, Body: "FIP", Kind: toast.Info}},
+		settleView(t, s, s.landAdded(&addedMsg{Err: stations.ErrExists, Name: "FIP"})))
+
+	failed := settleView(t, s, s.landAdded(&addedMsg{Err: errRadio, Name: "FIP"}))
+	require.Len(t, failed, 1)
+
+	asked, ok := failed[0].(view.ToastMsg)
+	require.True(t, ok)
+	require.ErrorIs(t, asked.Err, errRadio)
+	assert.Equal(t, toast.Error, asked.Kind)
+	assert.Equal(t, addFailedTitle, asked.Title)
+
+	assert.Nil(t, s.landAdded(&addedMsg{Err: context.Canceled, Name: "FIP"}), "a canceled add tells nothing")
 }

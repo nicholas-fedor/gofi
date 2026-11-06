@@ -45,6 +45,8 @@ type FavoriteLister interface {
 
 // Runtime is what the TUI hands each view to reach outside itself.
 type Runtime struct {
+	// Ctx is the context the view's requests derive from, which ends as the TUI stops.
+	Ctx context.Context //nolint:containedctx // The views start their requests from the TUI's own context.
 	// Player receives the playback commands of the view's keys and clicks.
 	Player Player
 	// Lineup is the sources as the view's tab lists them, or nil for a tab that lists no source.
@@ -52,6 +54,8 @@ type Runtime struct {
 	// Favorites lists the favorites a tab's Favorites only lists, or is nil while gofi keeps no
 	// favorites.
 	Favorites FavoriteLister
+	// Run turns work into a command that runs outside the update loop and delivers its message.
+	Run func(fn func(ctx context.Context) tea.Msg) tea.Cmd
 	// Call turns a call into a command that runs outside the update loop and reports its failure.
 	Call func(fn func(ctx context.Context) error) tea.Cmd
 	// Load turns a load of what a key acts on into a command that runs outside the update loop:

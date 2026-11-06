@@ -66,8 +66,6 @@ func (z menuItemZone) click(model *Model) tea.Cmd {
 		return model.openAddFlow(model.view.sources.PickKind(z.index))
 	case model.view.addTo.Showing():
 		return model.view.addTo.Pick(z.index)
-	case model.view.browse.Picking():
-		return model.view.browse.Pick(z.index)
 	default:
 		return nil
 	}

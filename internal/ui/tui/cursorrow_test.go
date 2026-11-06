@@ -22,7 +22,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	playlistsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/playlists"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/radio"
 )
 
 // TestActionRow covers the row each view's cursor is on, which the favorite and add to playlist
@@ -61,8 +60,7 @@ func TestActionRow(t *testing.T) {
 		assert.False(t, ok, "%v has no row under its cursor here", view)
 	}
 
-	fip := &fakeRadioLister{stations: []radio.Station{{Name: "FIP", ID: 3}}, mu: sync.Mutex{}}
-	r.m.view.radio = newRadioView(r.m, fip.list)
+	useRadio(r.m, &fakeRadioLister{favorites: nil, stations: []stations.Station{{Name: "FIP", ID: 3}}, mu: sync.Mutex{}})
 	drain(t, r.m, r.m.view.radio.Load())
 	row, ok = r.m.actionRow()
 	require.True(t, ok)

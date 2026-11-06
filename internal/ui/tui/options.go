@@ -28,34 +28,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/artwork"
 	accountdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/account"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/radio"
 	settingsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/settings"
 )
-
-// StationDirectory finds stations in radio-browser.info for the Radio view's Browse. Its calls
-// run outside the update loop.
-type StationDirectory interface {
-	// Search returns the working stations that match query.
-	Search(ctx context.Context, query *directory.Query) ([]directory.Station, error)
-	// Tags returns the tags with the most working stations.
-	Tags(ctx context.Context) ([]directory.Count, error)
-	// Countries returns the countries with working stations.
-	Countries(ctx context.Context) ([]directory.Count, error)
-	// Languages returns the languages working stations speak.
-	Languages(ctx context.Context) ([]directory.Count, error)
-}
-
-// ClickNoter remembers the radio-browser.info ID of a station played straight from Browse, so
-// its start tells the directory, as the start of a station added from there does.
-type ClickNoter interface {
-	// Note remembers the ID of the station a stream URL plays.
-	Note(rawURL, id string)
-}
-
-// StationLister lists the stations the Radio view shows. Its calls run outside the update loop.
-type StationLister interface {
-	// Stations returns every station by name.
-	Stations(ctx context.Context) ([]stations.Station, error)
-}
 
 // YouTubeTools checks yt-dlp and finds the browsers yt-dlp reads cookies from, for the YouTube
 // dialogs.
@@ -146,13 +121,13 @@ type RadioOptions struct {
 	// the station the first run asks for. Without it, the Radio view opens none of its dialogs.
 	Stations StationEditor
 	// Listing lists the stations the Radio view shows. Without it, the Radio view lists none.
-	Listing StationLister
+	Listing radio.StationLister
 	// Directory is radio-browser.info, which Browse asks once it opens. Without it, the Radio
 	// view offers no Browse.
-	Directory StationDirectory
+	Directory radio.Directory
 	// Picks remembers the stations played from Browse, so their starts tell the directory, or is
 	// nil.
-	Picks ClickNoter
+	Picks radio.Noter
 }
 
 // Options are what the TUI works with, and [New] builds the model from them. They carry the sources
@@ -207,10 +182,11 @@ type Options struct {
 	Hooks SettingsHooks
 }
 
-// These types implement the TUI's interfaces:
+// These types implement the TUI's interfaces and those of its views:
 //   - the radio-browser.info client finds the stations.
 //   - the picks count their plays.
 //   - the stations library lists them.
+//   - the favorites library marks the favorite stations.
 //   - the themes directory keeps the imported themes.
 //   - the linker links the scrobbling services.
 //   - the managers of each kind of server serve its dialogs.
@@ -219,9 +195,10 @@ type Options struct {
 // The art cache, the session and the indexer are checked where app hands them in, so the TUI
 // imports none of them.
 var (
-	_ StationDirectory       = (*directory.Client)(nil)
-	_ ClickNoter             = (*stations.Picks)(nil)
-	_ StationLister          = (*stations.Library)(nil)
+	_ radio.Directory        = (*directory.Client)(nil)
+	_ radio.Noter            = (*stations.Picks)(nil)
+	_ radio.StationLister    = (*stations.Library)(nil)
+	_ radio.StationFavorites = (*favorites.Library)(nil)
 	_ ThemeKeeper            = theme.Keeper{}
 	_ ScrobbleLinker         = (*scrobble.Linker)(nil)
 	_ accountdialog.Accounts = (*accounts.Manager)(nil)

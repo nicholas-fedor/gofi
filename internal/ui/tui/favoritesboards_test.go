@@ -7,8 +7,6 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/stretchr/testify/require"
-
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
@@ -82,6 +80,7 @@ func favoritesBoard(t *testing.T, vw *view, board string) bool {
 		st := radioScreenPlayback()
 		vw.tab = tabRadio
 		vw.radio = favoriteRadioView(t, &st)
+		vw.register(tabRadio, vw.radio)
 	default:
 		return false
 	}
@@ -217,23 +216,12 @@ func boardFavoriteAlbums() []media.Album {
 func favoriteRadioView(t *testing.T, st *playback.State) *radio.State {
 	t.Helper()
 
-	listed := radioBoardStations()
-	for i := range listed {
-		listed[i].Favorite = slices.Contains([]string{"SomaFM · Groove Salad", "NTS Radio 1", "FIP"}, listed[i].Name)
+	lister := radioBoardLister()
+	for i := range lister.stations {
+		if slices.Contains([]string{"SomaFM · Groove Salad", "NTS Radio 1", "FIP"}, lister.stations[i].Name) {
+			lister.favorites[lister.stations[i].ID] = true
+		}
 	}
 
-	// The stations library lists the favorites first, each group keeping its order.
-	slices.SortStableFunc(listed, func(a, b radio.Station) int {
-		switch {
-		case a.Favorite == b.Favorite:
-			return 0
-		case a.Favorite:
-			return -1
-		default:
-			return 1
-		}
-	})
-	require.True(t, listed[1].Favorite)
-
-	return radioViewOf(t, st, listed, 1)
+	return radioViewOf(t, st, lister, nil, 1)
 }

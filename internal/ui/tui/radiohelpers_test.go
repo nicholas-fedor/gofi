@@ -5,6 +5,8 @@ package tui
 
 import (
 	"context"
+	"maps"
+	"slices"
 	"sync"
 	"testing"
 	"time"
@@ -13,19 +15,21 @@ import (
 	"github.com/rs/zerolog"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	tuiview "github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/radio"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/radiobrowse"
 )
 
-// fakeRadioLister serves the Radio view's stations from memory.
+// fakeRadioLister serves the Radio view's stations from memory, and marks its favorites.
 type fakeRadioLister struct {
+	// favorites holds the IDs of the favorite stations.
+	favorites map[int64]bool
 	// stations are the stations it lists.
-	stations []radio.Station
-	// mu guards stations.
+	stations []stations.Station
+	// mu guards stations and favorites.
 	mu sync.Mutex
 }
 
@@ -35,30 +39,46 @@ type boardClock struct {
 	at time.Time
 }
 
-// list returns the stations.
+// Stations returns the stations.
 //
 // Parameters:
 //   - ctx: unused.
 //
 // Returns:
-//   - []radio.Station: the stations.
+//   - []stations.Station: the stations.
 //   - error: nil.
-func (f *fakeRadioLister) list(context.Context) ([]radio.Station, error) {
+func (f *fakeRadioLister) Stations(context.Context) ([]stations.Station, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 
-	return append([]radio.Station(nil), f.stations...), nil
+	return slices.Clone(f.stations), nil
+}
+
+// FavoriteStations marks the favorite stations.
+//
+// Parameters:
+//   - ctx: unused.
+//   - ids: unused, as every favorite is marked.
+//
+// Returns:
+//   - map[int64]bool: true for the ID of each favorite station.
+//   - error: nil.
+func (f *fakeRadioLister) FavoriteStations(context.Context, []int64) (map[int64]bool, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+
+	return maps.Clone(f.favorites), nil
 }
 
 // add appends a station to those it lists.
 //
 // Parameters:
 //   - station: the station.
-func (f *fakeRadioLister) add(station radio.Station) {
+func (f *fakeRadioLister) add(station *stations.Station) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 
-	f.stations = append(f.stations, station)
+	f.stations = append(f.stations, *station)
 }
 
 // now returns the time the clock reads.
@@ -85,20 +105,18 @@ func testRun(t *testing.T) runFunc {
 	}
 }
 
-// radioBoardStations returns the stations the Radio board lists, in its order, with what the
-// board says decodes each.
+// radioBoardLister returns a lister of the stations the Radio board lists, in its order, none of
+// them a favorite. Each is numbered from 1 in that order, so a favorite marks one station.
 //
 // Returns:
-//   - []radio.Station: the stations.
-func radioBoardStations() []radio.Station {
+//   - *fakeRadioLister: the lister.
+func radioBoardLister() *fakeRadioLister {
 	stored := designtest.RadioStations()
-	listed := make([]radio.Station, 0, len(stored))
-
 	for i := range stored {
-		listed = append(listed, radio.Listed(&stored[i], designtest.RadioDecoder(stored[i].Codec)))
+		stored[i].ID = int64(i + 1)
 	}
 
-	return listed
+	return &fakeRadioLister{favorites: map[int64]bool{}, stations: stored, mu: sync.Mutex{}}
 }
 
 // radioBoardView returns the Radio view the board shows. The stations have loaded with NTS Radio 1
@@ -113,43 +131,74 @@ func radioBoardStations() []radio.Station {
 func radioBoardView(t *testing.T, st *playback.State) *radio.State {
 	t.Helper()
 
-	return radioViewOf(t, st, radioBoardStations(), designtest.RadioCursor)
+	return radioViewOf(t, st, radioBoardLister(), nil, designtest.RadioCursor)
 }
 
-// radioViewOf returns a Radio view as the boards show it. The stations in listed have loaded with
-// the cursor on a station, and the stream title has been on air for 0:42.
+// radioViewOf returns a Radio view as the boards show it, with what the board says decodes each
+// station. The stations lister lists have loaded with the cursor on a station, and the stream
+// title has been on air for 0:42.
 //
 // Parameters:
 //   - t: the test.
 //   - st: the playback state the view observes.
-//   - listed: the stations it lists.
+//   - lister: the stations it lists and their favorites.
+//   - dir: the directory Browse asks, or nil for no Browse.
 //   - cursor: the station under the cursor.
 //
 // Returns:
 //   - *radio.State: the view.
-func radioViewOf(t *testing.T, st *playback.State, listed []radio.Station, cursor int) *radio.State {
+func radioViewOf(
+	t *testing.T, st *playback.State, lister *fakeRadioLister, dir radio.Directory, cursor int,
+) *radio.State {
 	t.Helper()
 
 	clock := &boardClock{at: designtest.RadioEpoch()}
 	log := zerolog.Nop()
-	lister := &fakeRadioLister{stations: listed, mu: sync.Mutex{}}
-	rs := radio.New(radio.Deps{
-		Stations: lister.list, Ctrl: nil, Call: testCall(t), Run: testRun(t), Now: clock.now, Log: &log,
+	rs := radio.New(&tuiview.Runtime{
+		Ctx: t.Context(), Run: testRun(t), Player: nil,
+		Lineup:    tabLineup{viewLineup: viewLineup{lineup: newLineup(t.Context(), nil), kind: kindAlbums}, log: &log, title: radio.Title},
+		Favorites: nil, Call: testCall(t), Load: nil, State: nil, Gone: nil, Now: clock.now,
+	}, &radio.Deps{
+		Stations: lister, Favorites: lister, Decoder: designtest.RadioDecoder, Directory: dir, Noter: nil, Adder: nil,
 	})
 
-	rs.Resize(designtest.RadioPanel().Height - style.BorderCells)
+	rs.Resize(designtest.RadioPanel())
 	landRadio(t, rs, rs.Load())
-	rs.Observe(st)
+	observeRadio(rs, st)
 
 	clock.at = clock.at.Add(designtest.RadioAge)
-	rs.Observe(st)
+	observeRadio(rs, st)
 
 	for range cursor {
-		_, handled := rs.Key(keymap.Down)
+		_, handled := rs.Key(keymap.Down, "")
 		require.True(t, handled)
 	}
 
 	return rs
+}
+
+// useRadio makes a Radio view over the model's runtime the model's Radio tab, listing what lister
+// lists with what the board says decodes each station.
+//
+// Parameters:
+//   - m: the model.
+//   - lister: the stations and their favorites.
+func useRadio(m *Model, lister *fakeRadioLister) {
+	deps := m.radioDeps()
+
+	deps.Stations, deps.Favorites, deps.Decoder = lister, lister, designtest.RadioDecoder
+
+	m.view.radio = radio.New(m.runtime(tabRadio), deps)
+	m.view.register(tabRadio, m.view.radio)
+}
+
+// observeRadio hands the Radio view a playback snapshot.
+//
+// Parameters:
+//   - rs: the view.
+//   - st: the snapshot.
+func observeRadio(rs *radio.State, st *playback.State) {
+	_, _ = rs.Update(tuiview.PlaybackMsg{State: st})
 }
 
 // landRadio runs a load of the Radio view and hands it what the load delivers.
@@ -167,14 +216,15 @@ func landRadio(t *testing.T, rs *radio.State, cmd tea.Cmd) {
 	require.True(t, ok, "the load delivers the stations")
 }
 
-// settleBrowse runs cmd and every command the messages it delivers start in Browse, until none
-// is left. Timers are not run, so a pause in typing never ends on its own.
+// settleRadio runs cmd and every command the messages it delivers start in the Radio view, until
+// none is left. Timers are not run, so a pause in Browse's typing never ends on its own. A request
+// the view makes of the TUI goes no further.
 //
 // Parameters:
 //   - t: the test.
-//   - bs: Browse.
+//   - rs: the view.
 //   - cmd: the command, or nil.
-func settleBrowse(t *testing.T, bs *radiobrowse.State, cmd tea.Cmd) {
+func settleRadio(t *testing.T, rs *radio.State, cmd tea.Cmd) {
 	t.Helper()
 
 	queue := []tea.Cmd{cmd}
@@ -192,9 +242,11 @@ func settleBrowse(t *testing.T, bs *radiobrowse.State, cmd tea.Cmd) {
 			queue = append(queue, msg...)
 		case nil:
 			// The command delivered nothing.
+		case tuiview.ToastMsg:
+			// The TUI pushes the toast.
 		default:
-			follow, ok := bs.Update(msg)
-			require.True(t, ok, "a message of Browse: %T", msg)
+			follow, ok := rs.Update(msg)
+			require.True(t, ok, "a message of the Radio view: %T", msg)
 
 			queue = append(queue, follow)
 		}

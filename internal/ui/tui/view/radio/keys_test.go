@@ -8,7 +8,6 @@ import (
 	"time"
 
 	tea "charm.land/bubbletea/v2"
-	"github.com/rs/zerolog"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -47,7 +46,7 @@ func TestRadioKeysMoveTheCursor(t *testing.T) {
 			s := radioWith(t, &fakePlayer{}, table.HeaderRows+4)
 
 			for _, key := range tt.keys {
-				cmd, handled := s.Key(key)
+				cmd, handled := s.Key(key, "")
 				assert.True(t, handled, key)
 				assert.Nil(t, cmd, key)
 			}
@@ -67,14 +66,14 @@ func TestRadioKeysPlayAndAdd(t *testing.T) {
 	player := &fakePlayer{}
 	s := radioWith(t, player, 27)
 
-	_, _ = s.Key("down")
+	_, _ = s.Key("down", "")
 
-	cmd, handled := s.Key("enter")
+	cmd, handled := s.Key("enter", "")
 	require.True(t, handled)
 	require.NotNil(t, cmd)
 	assert.Nil(t, cmd())
 
-	cmd, handled = s.Key("a")
+	cmd, handled = s.Key("a", "")
 	require.True(t, handled)
 	require.NotNil(t, cmd)
 	assert.Nil(t, cmd())
@@ -92,7 +91,7 @@ func TestRadioKeysPlayAndAdd(t *testing.T) {
 	player.err = errRadio
 
 	for _, key := range []string{"enter", "a"} {
-		cmd, _ = s.Key(key)
+		cmd, _ = s.Key(key, "")
 
 		failed, ok := cmd().(failMsg)
 		require.True(t, ok, key)
@@ -106,12 +105,11 @@ func TestRadioKeysLeftToTheCaller(t *testing.T) {
 	t.Parallel()
 
 	player := &fakePlayer{}
-	log := zerolog.Nop()
-	empty := newWith(t, &fakeLister{stations: nil, err: nil}, player, time.Now, &log)
+	empty := newWith(t, &fakeLister{stations: nil, err: nil}, player, time.Now)
 	empty.land(&stationsMsg{err: nil, stations: nil})
 
 	for _, key := range []string{"enter", "a", keymap.Edit} {
-		cmd, handled := empty.Key(key)
+		cmd, handled := empty.Key(key, "")
 		assert.True(t, handled, key)
 		assert.Nil(t, cmd, key)
 	}
@@ -119,7 +117,7 @@ func TestRadioKeysLeftToTheCaller(t *testing.T) {
 	assert.Empty(t, player.played)
 
 	for _, key := range []string{"/", "q", "space", "p", "shift+down"} {
-		cmd, handled := empty.Key(key)
+		cmd, handled := empty.Key(key, "")
 		assert.False(t, handled, key)
 		assert.Nil(t, cmd, key)
 	}
@@ -129,12 +127,13 @@ func TestRadioKeysLeftToTheCaller(t *testing.T) {
 //   - n asks for the Add station dialog.
 //   - e asks for the Edit station dialog of the station under the cursor.
 //   - i asks for the Import M3U/PLS dialog, with the stations listed.
-//   - b asks for Browse.
+//
+// Without a directory, b opens nothing, and the view still takes it.
 func TestRadioAskKeys(t *testing.T) {
 	t.Parallel()
 
 	s := radioWith(t, &fakePlayer{}, 27)
-	_, _ = s.Key(keymap.Down)
+	_, _ = s.Key(keymap.Down, "")
 
 	// tests lists each key and the message it asks with.
 	tests := []struct {
@@ -144,27 +143,79 @@ func TestRadioAskKeys(t *testing.T) {
 		{AddStationAskMsg{}, keymap.New},
 		{EditStationAskMsg{Station: boardStations()[1]}, keymap.Edit},
 		{ImportAskMsg{Stations: boardStations()}, keymap.Import},
-		{BrowseAskMsg{}, keymap.Browse},
 	}
 
 	for _, tt := range tests {
-		cmd, handled := s.Key(tt.key)
+		cmd, handled := s.Key(tt.key, "")
 		require.True(t, handled, tt.key)
 		require.NotNil(t, cmd, tt.key)
 		assert.Equal(t, tt.want, cmd(), tt.key)
 	}
+
+	cmd, handled := s.Key(keymap.Browse, "")
+	assert.True(t, handled)
+	assert.Nil(t, cmd, "no Browse opens without a directory")
+	assert.False(t, s.Browsing())
 }
 
 // TestRadioRefreshKey covers ctrl+r loading the stations again.
 func TestRadioRefreshKey(t *testing.T) {
 	t.Parallel()
 
-	log := zerolog.Nop()
-	s := newWith(t, &fakeLister{stations: boardStations()[:2], err: nil}, &fakePlayer{}, time.Now, &log)
+	s := newWith(t, &fakeLister{stations: boardStations()[:2], err: nil}, &fakePlayer{}, time.Now)
 
-	cmd, handled := s.Key(keymap.Refresh)
+	cmd, handled := s.Key(keymap.Refresh, "")
 	require.True(t, handled)
 	loaded(t, s, cmd)
 
 	assert.Len(t, s.stations, 2)
+}
+
+// TestRadioBrowseKeys covers the keys while Browse shows:
+//   - / puts the focus in its search field, which takes every key but ctrl+c.
+//   - esc gives the focus back, and ctrl+o opens the sort picker, whose menu takes every key.
+//   - esc closes the menu, an unbound key is left to the caller, and esc goes back to the list.
+func TestRadioBrowseKeys(t *testing.T) {
+	t.Parallel()
+
+	s, _, _ := browsingRadio(t)
+
+	_, ok := s.Key(keymap.Search, "")
+	require.True(t, ok)
+	require.True(t, s.Typing())
+
+	_, ok = s.Key("n", "n")
+	assert.True(t, ok, "the field takes the view's keys")
+	assert.Equal(t, "n", s.browse.query.Text())
+
+	_, ok = s.Key(keymap.Quit, "")
+	assert.False(t, ok, "ctrl+c is left to the caller")
+
+	_, ok = s.Key(keymap.Esc, "")
+	require.True(t, ok)
+	assert.False(t, s.Typing())
+
+	cmd, ok := s.Key(keymap.SortMenu, "")
+	require.True(t, ok)
+	settleView(t, s, cmd)
+	require.True(t, s.Menu())
+
+	_, ok = s.Key(keymap.Down, "")
+	assert.True(t, ok)
+	assert.Equal(t, 1, s.browse.picker.cursor, "the menu takes the list keys")
+
+	_, ok = s.Key(keymap.Esc, "")
+	require.True(t, ok)
+	assert.False(t, s.Menu())
+
+	_, ok = s.Key("x", "x")
+	assert.False(t, ok, "Browse leaves the keys it does not bind")
+
+	_, ok = s.Key(keymap.Esc, "")
+	require.True(t, ok)
+	assert.False(t, s.Browsing(), "esc goes back to the list")
+
+	_, ok = s.Key(keymap.Down, "")
+	assert.True(t, ok)
+	assert.Equal(t, 1, s.pos.Cursor, "the list takes its keys again")
 }

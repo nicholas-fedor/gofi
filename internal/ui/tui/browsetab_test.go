@@ -21,13 +21,14 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/store"
+	"github.com/nicholas-fedor/gofi/internal/ui/caption"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/toast"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/radiobrowse"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/radio"
 )
 
 // Browse's cells at 120 columns.
@@ -91,9 +92,9 @@ func newFavBrowseRig(t *testing.T) *favBrowseRig {
 	settled(t, m, send(m, tea.WindowSizeMsg{Width: 120, Height: 36}))
 	r.key(t, tabRadio.key())
 	r.key(t, keymap.Browse)
-	require.True(t, m.view.browse.Showing())
+	require.True(t, m.view.radio.Browsing())
 
-	_, ok := m.view.browse.Station()
+	_, ok := m.view.radio.Focused()
 	require.True(t, ok)
 
 	return r
@@ -205,7 +206,7 @@ func TestBrowseFavoriteKept(t *testing.T) {
 
 	r.key(t, keymap.Down)
 	r.key(t, "*")
-	assert.Contains(t, toastTitles(r.m), toastStationKnownTitle+" | "+second.Name)
+	assert.Contains(t, toastTitles(r.m), caption.StationKept+" | "+second.Name)
 	assert.False(t, r.isFavorite(t, second.Name))
 
 	all, err := stations.List(t.Context(), r.db)
@@ -231,7 +232,7 @@ func TestBrowseFavoriteIgnored(t *testing.T) {
 
 	r.key(t, keymap.Esc)
 	r.key(t, keymap.Filter)
-	require.True(t, r.m.view.browse.Picking())
+	require.True(t, r.m.view.radio.Menu())
 	r.key(t, "*")
 
 	all, err := stations.List(t.Context(), r.db)
@@ -252,7 +253,7 @@ func TestBrowseFavoriteWithout(t *testing.T) {
 	assert.Contains(t, toastTitles(r.m), toastFavoriteFailedTitle+" | "+toast.LogBody)
 
 	r.m.opts.Favorites = nil
-	assert.Nil(t, r.m.favoriteFound())
+	assert.Nil(t, r.m.toggleFavorite())
 }
 
 // browseCursor returns the name of the station under Browse's cursor.
@@ -266,10 +267,11 @@ func TestBrowseFavoriteWithout(t *testing.T) {
 func browseCursor(t *testing.T, m *Model) string {
 	t.Helper()
 
-	found, ok := m.view.browse.Station()
+	row, ok := m.view.radio.Focused()
 	require.True(t, ok, "a station is under the cursor")
+	require.NotNil(t, row.Found, "Browse shows")
 
-	return found.Name
+	return row.Found.Name
 }
 
 // TestBrowseClicks covers the mouse over Browse. A click on a station selects it, and the wheel
@@ -283,10 +285,10 @@ func TestBrowseClicks(t *testing.T) {
 	found := designtest.BrowseStations()
 	r.key(t, keymap.Browse)
 
-	clickRadio(t, r, radiobrowse.RowZone{Index: 3})
+	clickRadio(t, r, radio.FoundZone{Index: 3})
 	assert.Equal(t, found[3].Name, browseCursor(t, r.m))
 
-	col, row := zoneCell(t, r.m, radiobrowse.RowZone{Index: 3})
+	col, row := zoneCell(t, r.m, radio.FoundZone{Index: 3})
 	drain(t, r.m, send(r.m, tea.MouseWheelMsg{X: col, Y: row, Button: tea.MouseWheelDown}))
 	assert.Equal(t, found[4].Name, browseCursor(t, r.m))
 
@@ -294,36 +296,36 @@ func TestBrowseClicks(t *testing.T) {
 		return len(items) == 1 && items[0].Title == "Ellinikos 93.2"
 	}), 0).Return(nil).Once()
 
-	col, row = zoneCell(t, r.m, radiobrowse.RowZone{Index: 4})
+	col, row = zoneCell(t, r.m, radio.FoundZone{Index: 4})
 	r.m.pointer.at = r.m.pointer.at.Add(-time.Hour)
 	drain(t, r.m, send(r.m, tea.MouseClickMsg{X: col, Y: row, Button: tea.MouseLeft, Mod: 0}))
 	drain(t, r.m, send(r.m, tea.MouseClickMsg{X: col, Y: row, Button: tea.MouseLeft, Mod: 0}))
 	assert.Len(t, r.noter.Notes(), 1, "the play is noted for its click")
 
 	r.m.view.focus = focusSidebar
-	clickRadio(t, r, radiobrowse.SearchZone{})
-	assert.True(t, r.m.view.browse.Typing())
+	clickRadio(t, r, radio.SearchZone{})
+	assert.True(t, r.m.view.radio.Typing())
 	assert.Equal(t, focusMain, r.m.view.focus, "the field takes the focus")
 	r.key(t, keymap.Esc)
 
-	clickRadio(t, r, radiobrowse.PickerZone{Picker: radiobrowse.PickTag})
-	require.True(t, r.m.view.browse.Picking())
+	clickRadio(t, r, radio.FilterZone{Picker: radio.PickTag})
+	require.True(t, r.m.view.radio.Menu())
 	assert.True(t, r.m.view.menuOpen())
 
-	clickRadio(t, r, menuItemZone{index: 1})
+	clickRadio(t, r, radio.ChoiceZone{Index: 1})
 	asked := r.dir.Asked()
 	assert.Equal(t, "eclectic", asked[len(asked)-1].Tag)
-	assert.False(t, r.m.view.browse.Picking())
+	assert.False(t, r.m.view.radio.Menu())
 
-	clickRadio(t, r, radiobrowse.PickerZone{Picker: radiobrowse.PickSort})
-	require.True(t, r.m.view.browse.Picking())
+	clickRadio(t, r, radio.FilterZone{Picker: radio.PickSort})
+	require.True(t, r.m.view.radio.Menu())
 
 	// A click outside the open menu closes it, as it closes the other menus.
-	clickRadio(t, r, radiobrowse.RowZone{Index: 0})
-	assert.False(t, r.m.view.browse.Picking())
+	clickRadio(t, r, radio.FoundZone{Index: 0})
+	assert.False(t, r.m.view.radio.Menu())
 
-	clickRadio(t, r, radiobrowse.BackZone{})
-	assert.False(t, r.m.view.browse.Showing())
+	clickRadio(t, r, radio.BackZone{})
+	assert.False(t, r.m.view.radio.Browsing())
 }
 
 // TestBrowseZonesClosed covers Browse's zones doing nothing once Browse has closed, as a click that
@@ -332,29 +334,28 @@ func TestBrowseZonesClosed(t *testing.T) {
 	t.Parallel()
 
 	r := newRadioRig(t)
+	rs := r.m.view.radio
 
-	for _, tag := range []any{
-		radiobrowse.RowZone{Index: 0}, radiobrowse.PickerZone{Picker: radiobrowse.PickTag},
-	} {
-		cmd, ok := r.m.browseClick(tag)
+	for _, tag := range []any{radio.FoundZone{Index: 0}, radio.FilterZone{Picker: radio.PickTag}} {
+		cmd, ok := rs.Click(tag)
 		assert.True(t, ok)
 		assert.Nil(t, cmd)
 	}
 
-	cmd, _ := r.m.browseDoubleClick(radiobrowse.RowZone{Index: 0})
+	cmd, _ := rs.DoubleClick(radio.FoundZone{Index: 0})
 	assert.Nil(t, cmd)
 
-	cmd, _ = r.m.browseScroll(radiobrowse.RowZone{Index: 0}, keymap.Down)
+	cmd, _ = rs.Scroll(radio.FoundZone{Index: 0}, keymap.Down)
 	assert.Nil(t, cmd)
-	assert.False(t, r.m.view.browse.Showing())
+	assert.False(t, rs.Browsing())
 
-	m, _, _ := radioRigModel(t, RadioOptions{Stations: nil, Directory: nil, Picks: nil})
+	m, _, _ := radioRigModel(t, RadioOptions{Stations: nil, Listing: nil, Directory: nil, Picks: nil})
 
-	for _, forward := range []func(tag any) (tea.Cmd, bool){m.browseClick, m.browseDoubleClick} {
-		_, ok := forward(radiobrowse.RowZone{Index: 0})
+	for _, forward := range []func(tag any) (tea.Cmd, bool){m.view.radio.Click, m.view.radio.DoubleClick} {
+		_, ok := forward(radio.FoundZone{Index: 0})
 		assert.False(t, ok, "a model without a directory has no Browse")
 	}
 
-	_, ok := m.browseScroll(radiobrowse.RowZone{Index: 0}, keymap.Down)
+	_, ok := m.view.radio.Scroll(radio.FoundZone{Index: 0}, keymap.Down)
 	assert.False(t, ok)
 }

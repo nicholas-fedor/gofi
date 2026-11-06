@@ -16,6 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/player"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
 )
 
@@ -45,7 +46,24 @@ const (
 	noStationsCopy = "No stations yet"
 )
 
-// Draw draws the Radio panel: the station list, and below it the NOW STREAMING block while a
+// Draw draws the Radio panel, or Browse in its place while Browse shows.
+//
+// Parameters:
+//   - cv: the canvas to draw on.
+//   - area: where the panel goes, including its border.
+//   - frame: the playback state, which marks the playing station and holds its stream title.
+//   - pal: the styles to draw with.
+func (s *State) Draw(cv *canvas.Canvas, area *layout.Rect, frame *view.Frame, pal *style.Palette) {
+	if s.browse.Showing() {
+		s.drawBrowse(cv, area, frame.Playback, pal)
+
+		return
+	}
+
+	drawList(cv, area, frame.Playback, s, pal)
+}
+
+// drawList draws the Radio panel: the station list, and below it the NOW STREAMING block while a
 // station is current. It changes nothing in state. The update loop keeps the scroll position, and
 // drawing only makes sure the cursor row shows.
 //
@@ -55,7 +73,7 @@ const (
 //   - st: the playback state, which marks the playing station and holds its stream title.
 //   - state: the Radio view's state.
 //   - pal: the styles to draw with.
-func Draw(cv *canvas.Canvas, area *layout.Rect, st *playback.State, state *State, pal *style.Palette) {
+func drawList(cv *canvas.Canvas, area *layout.Rect, st *playback.State, state *State, pal *style.Palette) {
 	spec := style.Panel{
 		Title: Title, Count: stationCount(state), Footer: "", Background: theme.Background, Toolbar: nil,
 		Menus: nil, CountCells: 0, Dashes: 0, Focused: true,

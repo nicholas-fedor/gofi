@@ -115,11 +115,13 @@ func (m *Model) moveFocus(step int) {
 }
 
 // keepFocus gives the focus back to the main panel when the panel that has it stops showing. It
-// does the same while the Search view, a menu or a dialog takes the keys over the main panel. That
+// does the same while the Search view, a menu, a dialog or a field of the open view takes the keys
+// over the main panel. That
 // way the panel that takes the keys is the one in the focus colors.
 func (m *Model) keepFocus() {
 	vw := &m.view
-	over := vw.search.Showing() || vw.menuOpen() || vw.dialog != nil || vw.welcome != nil || vw.sources.Removing()
+	over := vw.search.Showing() || vw.menuOpen() || vw.dialog != nil || vw.welcome != nil || vw.sources.Removing() ||
+		vw.typingPart(layout.For(m.width, m.height)) != nil
 
 	if over || !slices.Contains(focusOrder(m.width, m.height), vw.focus) {
 		vw.focus = focusMain
