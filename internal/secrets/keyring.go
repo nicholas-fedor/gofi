@@ -134,7 +134,10 @@ func (k *Keyring) Get(ctx context.Context, item string) (Secret, error) {
 }
 
 // Set stores items in name order, one keyring entry each, since each OS keyring limits the size
-// of an entry. It stops at the first that fails, and the items before it stay stored.
+// of an entry and has no write of several. It first reads what each item holds. When a write
+// fails, Set puts back each item it wrote: an item that held a value gets it again, and an item
+// that held none is removed. A cancel of ctx does not stop that, so a canceled write leaves no
+// part of itself behind either. Only a keyring that also fails the put back keeps part.
 //
 // Parameters:
 //   - ctx: bounds the calls.
@@ -142,17 +145,34 @@ func (k *Keyring) Get(ctx context.Context, item string) (Secret, error) {
 //
 // Returns:
 //   - error: [ErrBadItem], [ErrTooLarge], or [ErrUnavailable] or the keyring failure naming the
-//     item.
+//     item, joined with any failure to put an item back.
 func (k *Keyring) Set(ctx context.Context, items map[string]Secret) error {
 	err := checkItems(items)
 	if err != nil {
 		return err
 	}
 
-	for _, item := range slices.Sorted(maps.Keys(items)) {
+	names := slices.Sorted(maps.Keys(items))
+	earlier := make(map[string]Secret, len(names))
+
+	for _, item := range names {
+		value, getErr := k.Get(ctx, item)
+
+		switch {
+		case getErr == nil:
+			earlier[item] = value
+		case errors.Is(getErr, ErrNotFound):
+		default:
+			return fmt.Errorf("read %s: %w", item, getErr)
+		}
+	}
+
+	for i, item := range names {
 		err = k.call(ctx, func() error { return k.os.Set(service, item, items[item].Reveal()) })
 		if err != nil {
-			return fmt.Errorf("store %s: %w", item, err)
+			// The failed write is put back too, since a keyring can store an entry and still fail.
+			return errors.Join(fmt.Errorf("store %s: %w", item, err),
+				k.restore(context.WithoutCancel(ctx), names[:i+1], earlier))
 		}
 	}
 
@@ -183,6 +203,37 @@ func (k *Keyring) call(ctx context.Context, fn func() error) error {
 	case <-ctx.Done():
 		return fmt.Errorf("%w: keyring did not answer: %w", ErrUnavailable, context.Cause(ctx))
 	}
+}
+
+// restore puts items back as they were before a write: an item with an earlier value gets it
+// again, and an item without one is removed.
+//
+// Parameters:
+//   - ctx: bounds the calls.
+//   - items: the items the write reached.
+//   - earlier: the values the items held before, by item name.
+//
+// Returns:
+//   - error: each failure to put an item back, naming the item, joined.
+func (k *Keyring) restore(ctx context.Context, items []string, earlier map[string]Secret) error {
+	var errs []error
+
+	for _, item := range items {
+		value, held := earlier[item]
+
+		err := k.call(ctx, func() error {
+			if held {
+				return k.os.Set(service, item, value.Reveal())
+			}
+
+			return k.os.Delete(service, item)
+		})
+		if err != nil && !errors.Is(err, ErrNotFound) {
+			errs = append(errs, fmt.Errorf("put back %s: %w", item, err))
+		}
+	}
+
+	return errors.Join(errs...)
 }
 
 // Delete removes an entry from the OS keyring.

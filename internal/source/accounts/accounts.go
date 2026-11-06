@@ -138,7 +138,7 @@ func Add(
 
 	err = storeCredentials(ctx, creds, added.ID, fields)
 	if err != nil {
-		return Account{}, errors.Join(fmt.Errorf("store credentials: %w", err), rollback(ctx, db, creds, &added))
+		return Account{}, errors.Join(fmt.Errorf("store credentials: %w", err), rollback(ctx, db, &added))
 	}
 
 	return added, nil
@@ -263,38 +263,27 @@ func IsService(kind string) bool {
 	return kind == KindYouTube || kind == KindSoundCloud
 }
 
-// rollback undoes a failed Add. It deletes whatever credentials were stored, then the source
-// row. The row goes even when a delete fails, so no source is left without credentials.
+// rollback undoes a failed Add by deleting the source row. A store write that fails puts back
+// what it stored, so no credentials are left to delete.
 //
 // Parameters:
-//   - ctx: bounds the database and secrets calls.
+//   - ctx: bounds the database call.
 //   - db: the database.
-//   - creds: the secrets store.
 //   - acct: the half-added source.
 //
 // Returns:
-//   - error: the delete failures, joined.
-func rollback(ctx context.Context, db *store.Store, creds secrets.Store, acct *Account) error {
-	var credsErr error
-
-	err := deleteCredentials(ctx, creds, acct.ID, acct.Fields)
-	if err != nil {
-		credsErr = fmt.Errorf("delete %s credentials: %w", acct.Name, err)
-	}
-
-	err = db.Write(ctx, func(tx *sql.Tx) error {
+//   - error: the delete failure.
+func rollback(ctx context.Context, db *store.Store, acct *Account) error {
+	err := db.Write(ctx, func(tx *sql.Tx) error {
 		_, execErr := tx.ExecContext(ctx, `DELETE FROM sources WHERE id = ?`, acct.ID)
-		if execErr != nil {
-			return fmt.Errorf("delete source: %w", execErr)
-		}
 
-		return nil
+		return execErr //nolint:wrapcheck // The caller wraps it once.
 	})
 	if err != nil {
-		err = fmt.Errorf("remove source: %w", err)
+		return fmt.Errorf("remove source: %w", err)
 	}
 
-	return errors.Join(credsErr, err)
+	return nil
 }
 
 // extraJSON encodes a source's extra details.

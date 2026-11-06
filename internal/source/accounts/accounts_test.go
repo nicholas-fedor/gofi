@@ -267,7 +267,7 @@ func TestClosedStore(t *testing.T) {
 
 	require.Error(t, Remove(ctx, db, creds, navidrome()))
 	require.Error(t, SetInSearch(ctx, db, 1, false))
-	require.Error(t, rollback(ctx, db, creds, navidrome()))
+	require.Error(t, rollback(ctx, db, navidrome()))
 }
 
 // TestIsService covers telling the streaming services, which register through their own source

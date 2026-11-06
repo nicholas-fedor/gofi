@@ -18,7 +18,8 @@ type Store interface {
 	Get(ctx context.Context, item string) (Secret, error)
 	// Set stores the items, replacing any earlier values. It checks every name and value before
 	// it stores any, and storing no items does nothing. The keyring keeps one entry per item,
-	// and the secrets file takes them all in one write.
+	// and the secrets file takes them all in one write. A write that fails leaves every item as
+	// it was, unless the store also fails to put one back, which the error then says.
 	Set(ctx context.Context, items map[string]Secret) error
 	// Delete removes the items. Removing a missing item is not an error, and removing no items
 	// does nothing. The secrets file loses them all in one write.

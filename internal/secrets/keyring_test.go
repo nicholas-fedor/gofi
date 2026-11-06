@@ -4,6 +4,8 @@
 package secrets
 
 import (
+	"context"
+	"maps"
 	"sync"
 	"testing"
 	"testing/synctest"
@@ -22,8 +24,24 @@ type fakeKeyring struct {
 	fail error
 	// hang blocks every call until it is closed, when set.
 	hang chan struct{}
+	// refusal is the error the refused entry's Set fails with.
+	refusal error
+	// refuse names the entry whose Set fails, when set.
+	refuse string
+	// refusals counts how many more Sets of the refused entry fail.
+	refusals int
 	// mu guards entries.
 	mu sync.Mutex
+}
+
+// cancelingKeyring is a fake keyring that ends a context as one entry is set.
+type cancelingKeyring struct {
+	*fakeKeyring
+
+	// cancel ends the context.
+	cancel context.CancelFunc
+	// entry names the entry whose Set ends the context.
+	entry string
 }
 
 // newFakeKeyring returns an empty fake keyring.
@@ -31,7 +49,9 @@ type fakeKeyring struct {
 // Returns:
 //   - *fakeKeyring: the keyring.
 func newFakeKeyring() *fakeKeyring {
-	return &fakeKeyring{entries: map[string]string{}, fail: nil, hang: nil, mu: sync.Mutex{}}
+	return &fakeKeyring{
+		entries: map[string]string{}, fail: nil, hang: nil, refusal: nil, refuse: "", refusals: 0, mu: sync.Mutex{},
+	}
 }
 
 // Delete removes an entry.
@@ -94,7 +114,7 @@ func (k *fakeKeyring) Get(svc, user string) (string, error) {
 //   - password: the value.
 //
 // Returns:
-//   - error: the injected failure.
+//   - error: the injected failure, or the refusal while the refused entry has refusals left.
 func (k *fakeKeyring) Set(svc, user, password string) error {
 	err := k.wait()
 	if err != nil {
@@ -103,6 +123,12 @@ func (k *fakeKeyring) Set(svc, user, password string) error {
 
 	k.mu.Lock()
 	defer k.mu.Unlock()
+
+	if user == k.refuse && k.refusals > 0 {
+		k.refusals--
+
+		return k.refusal
+	}
 
 	k.entries[svc+"/"+user] = password
 
@@ -119,6 +145,23 @@ func (k *fakeKeyring) wait() error {
 	}
 
 	return k.fail
+}
+
+// Set ends the context when it sets the entry, then sets it as the fake keyring does.
+//
+// Parameters:
+//   - svc: the service.
+//   - user: the entry name.
+//   - password: the value.
+//
+// Returns:
+//   - error: the fake keyring's failure.
+func (k cancelingKeyring) Set(svc, user, password string) error {
+	if user == k.entry {
+		k.cancel()
+	}
+
+	return k.fakeKeyring.Set(svc, user, password)
 }
 
 // TestKeyringRoundTrip covers storing, reading and deleting items under gofi's service, one
@@ -162,8 +205,12 @@ func TestKeyringFailures(t *testing.T) {
 	require.ErrorIs(t, store.Delete(ctx, "good", "Bad Name"), ErrBadItem)
 	assert.Empty(t, os.entries, "a write with a bad name stores nothing")
 
-	os.fail = keyring.ErrSetDataTooBig
+	os.refuse, os.refusals, os.refusal = "a", 1, keyring.ErrSetDataTooBig
 	require.ErrorIs(t, store.Set(ctx, map[string]Secret{"a": New("x")}), ErrTooLarge)
+	assert.Empty(t, os.entries, "a refused write stores nothing")
+
+	os.fail = errFake
+	require.ErrorIs(t, store.Set(ctx, map[string]Secret{"a": New("x")}), ErrUnavailable, "the read before it fails")
 
 	os.fail = errFake
 	require.ErrorIs(t, store.Check(ctx), ErrUnavailable)
@@ -179,6 +226,69 @@ func TestKeyringFailures(t *testing.T) {
 
 		close(hung.hang)
 	})
+}
+
+// TestKeyringSetFailsPartway covers a write the keyring refuses after it stored some of the
+// items. Each item it reached is put back as it was: an item with no earlier value is removed,
+// and an item with one holds it again. A keyring that also refuses to put an item back says so,
+// and the items it could put back are.
+func TestKeyringSetFailsPartway(t *testing.T) {
+	t.Parallel()
+
+	replaced := map[string]string{
+		"gofi/scrobble/lastfm/api-key": "old-key", "gofi/scrobble/lastfm/secret": "old-secret",
+		"gofi/scrobble/lastfm/session": "old-session",
+	}
+
+	tests := []struct {
+		name     string
+		earlier  map[string]string
+		refusals int
+		stuck    string
+	}{
+		{name: "new items", earlier: map[string]string{}, refusals: 1, stuck: ""},
+		{name: "replaced items", earlier: replaced, refusals: 1, stuck: ""},
+		{name: "a refused put back", earlier: replaced, refusals: 2, stuck: "put back scrobble/lastfm/session"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			os := newFakeKeyring()
+			maps.Copy(os.entries, tt.earlier)
+			os.refuse, os.refusals, os.refusal = "scrobble/lastfm/session", tt.refusals, errFake
+
+			err := keyringWith(os, 0).Set(t.Context(), map[string]Secret{
+				"scrobble/lastfm/api-key": New("key"), "scrobble/lastfm/secret": New("secret"),
+				"scrobble/lastfm/session": New("session"),
+			})
+			require.ErrorIs(t, err, ErrUnavailable)
+			assert.Equal(t, tt.earlier, os.entries)
+
+			if tt.stuck == "" {
+				assert.NotContains(t, err.Error(), "put back")
+			} else {
+				assert.Contains(t, err.Error(), tt.stuck)
+			}
+		})
+	}
+}
+
+// TestKeyringSetCanceled covers a write whose context ends partway. The items it stored are
+// put back even so.
+func TestKeyringSetCanceled(t *testing.T) {
+	t.Parallel()
+
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+
+	os := newFakeKeyring()
+	os.refuse, os.refusals, os.refusal = "b", 1, errFake
+
+	store := keyringWith(cancelingKeyring{fakeKeyring: os, entry: "b", cancel: cancel}, 0)
+	require.ErrorIs(t, store.Set(ctx, map[string]Secret{"a": New("x"), "b": New("y")}), ErrUnavailable)
+	assert.Empty(t, os.entries)
 }
 
 // TestNewKeyring covers the OS keyring store defaulting its timeout.
