@@ -67,7 +67,7 @@ func TestArtistsAlbumOrder(t *testing.T) {
 
 	assert.Equal(t, media.SortYear, lastSort())
 
-	s.deps.Order = func() media.AlbumSort { return media.SortName }
+	s.order = func() media.AlbumSort { return media.SortName }
 
 	pressArtists(t, s, "left", "j")
 	assert.Equal(t, media.SortName, lastSort(), "the next pick asks in the order chosen")

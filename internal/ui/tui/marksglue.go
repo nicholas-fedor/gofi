@@ -9,6 +9,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/artists"
 )
 
 // loadMarks asks the favorites three questions:
@@ -130,6 +131,31 @@ func (vw *view) searchKeys(keys []favorites.Key) []favorites.Key {
 	}
 
 	for track := range vw.search.Tracks() {
+		keys = append(keys, favorites.TrackKey(track.Source, track.Ref))
+	}
+
+	return keys
+}
+
+// artistsFavoriteKeys appends the keys of the Artists view's rows: its artists, the picked
+// artist's albums and the picked album's tracks.
+//
+// Parameters:
+//   - keys: the keys so far.
+//   - state: the Artists view.
+//
+// Returns:
+//   - []favorites.Key: keys with the view's.
+func artistsFavoriteKeys(keys []favorites.Key, state *artists.State) []favorites.Key {
+	for artist := range state.Artists() {
+		keys = append(keys, favorites.ArtistKey(&artist))
+	}
+
+	for album := range state.Albums() {
+		keys = append(keys, favorites.AlbumKey(&album))
+	}
+
+	for track := range state.Tracks() {
 		keys = append(keys, favorites.TrackKey(track.Source, track.Ref))
 	}
 

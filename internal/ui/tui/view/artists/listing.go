@@ -7,21 +7,10 @@ import (
 	"iter"
 	"slices"
 
+	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 )
-
-// Row is the row under the cursor of the column in focus: an artist, an album or a track, as
-// Pane says.
-type Row struct {
-	// Artist is the artist, in the Artists column.
-	Artist media.Artist
-	// Album is the album, in the Albums column.
-	Album media.Album
-	// Track is the track, in the Tracks column.
-	Track media.Track
-	// Pane is the column the row is in.
-	Pane Pane
-}
 
 // Albums returns the albums of the picked artist that have loaded.
 //
@@ -58,23 +47,23 @@ func (s *State) Focus() Pane {
 	return s.focus
 }
 
-// Focused returns the row under the cursor of the column in focus: an artist, an album or a
-// track.
+// Focused returns the row under the cursor of the column in focus as the row the shared keys act
+// on: an artist, an album or a track.
 //
 // Returns:
-//   - Row: the row.
+//   - view.Row: the row.
 //   - bool: whether the cursor is on a loaded row.
-func (s *State) Focused() (Row, bool) {
-	row := Row{Artist: media.Artist{}, Album: media.Album{}, Track: media.Track{}, Pane: s.focus}
-
+func (s *State) Focused() (view.Row, bool) {
 	switch s.focus {
 	case PaneArtists:
+		row := view.RowOf(favorites.KindArtist)
 		artist, ok := s.artists.Focused()
 
 		row.Artist = artist
 
 		return row, ok
 	case PaneAlbums:
+		row := view.RowOf(favorites.KindAlbum)
 		album, ok := s.albums.Focused()
 
 		row.Album = album
@@ -82,15 +71,25 @@ func (s *State) Focused() (Row, bool) {
 		return row, ok
 	case PaneTracks:
 		if s.trackList.Cursor >= len(s.tracks) {
-			return Row{}, false
+			return view.Row{}, false
 		}
+
+		row := view.RowOf(favorites.KindTrack)
 
 		row.Track = s.tracks[s.trackList.Cursor]
 
 		return row, true
 	default:
-		return Row{}, false
+		return view.Row{}, false
 	}
+}
+
+// Menu reports whether the source menu shows.
+//
+// Returns:
+//   - bool: whether the source menu shows.
+func (s *State) Menu() bool {
+	return s.pickers.Menu()
 }
 
 // Source returns the display name of the listed source, such as "Local".

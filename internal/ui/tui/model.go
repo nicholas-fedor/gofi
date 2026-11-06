@@ -23,10 +23,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/toast"
 	tuiview "github.com/nicholas-fedor/gofi/internal/ui/tui/view"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/artists"
 	playlistsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/playlists"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/queue"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/tracks"
 )
 
 // stateMsg delivers a new playback snapshot.
@@ -149,11 +147,7 @@ func newModel(ctx context.Context, ctrl Controls, opts *modelOptions) *Model {
 		started:  false,
 	}
 
-	model.view.queue = queue.New(model.runtime(tabQueue))
-	model.view.register(tabQueue, model.view.queue)
-
-	model.view.tracks = tracks.New(model.runtime(tabTracks))
-	model.view.register(tabTracks, model.view.tracks)
+	model.registerParts()
 
 	model.view.nextList = queue.New(&tuiview.Runtime{
 		Player: ctrl, Lineup: nil, Favorites: nil, Call: model.call, Load: model.loadItems, State: model.snapshot,
@@ -164,7 +158,6 @@ func newModel(ctx context.Context, ctrl Controls, opts *modelOptions) *Model {
 	model.view.radio = newRadioView(model, radioRows(opts))
 	model.view.browse = newBrowseView(ctx, model)
 	model.view.sources = newSourcesView(lineup, opts.Admin, model.run, &model.log)
-	model.view.artists = newArtistsView(model)
 	model.view.albums = newAlbumsView(model)
 	model.view.lists = newPlaylistsView(model, lists)
 	model.view.addTo = playlistsview.NewAddTo(ownLibrary(opts), model.run)
@@ -381,7 +374,7 @@ func (m *Model) resize(width, height int) tea.Cmd {
 
 	return tea.Batch(
 		m.view.resizeParts(area),
-		m.view.albums.Load(), m.view.artists.Resize(artists.Rows(listRows(height))), browsed,
+		m.view.albums.Load(), browsed,
 		m.view.lists.Resize(listRows(height), mainPanelWidth(width, height), panelHeight(height)),
 	)
 }

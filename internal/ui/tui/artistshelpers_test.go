@@ -17,7 +17,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
+	tuiview "github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/artists"
 )
 
@@ -28,7 +30,7 @@ import (
 //
 // Parameters:
 //   - t: the test.
-//   - rows: how many list rows each column shows.
+//   - height: the height of the panel, border included.
 //   - browsers: the browsers of the sources, in display order.
 //
 // Returns:
@@ -36,7 +38,7 @@ import (
 //   - *lineup: the lineup it lists under.
 //   - *mocks.MockControls: the controller mock.
 func newGlueArtists(
-	t *testing.T, rows int, browsers ...source.Browser,
+	t *testing.T, height int, browsers ...source.Browser,
 ) (*artists.State, *lineup, *mocks.MockControls) {
 	t.Helper()
 
@@ -58,11 +60,11 @@ func newGlueArtists(
 	log := zerolog.Nop()
 	run := testRun(t)
 
-	s := artists.New(artists.Deps{
-		Lineup: viewLineup{lineup: set, kind: kindArtists},
-		Ctrl:   ctrl,
-		Order:  func() media.AlbumSort { return media.SortYear },
-		Call:   testCall(t),
+	s := artists.New(&tuiview.Runtime{
+		Player:    ctrl,
+		Lineup:    tabLineup{viewLineup: viewLineup{lineup: set, kind: kindArtists}, log: &log, title: artists.Title},
+		Favorites: nil,
+		Call:      testCall(t),
 		Load: func(
 			key string, gen uint64, items func(ctx context.Context) ([]playback.Item, error),
 			act func(ctx context.Context, items []playback.Item) error,
@@ -76,9 +78,10 @@ func newGlueArtists(
 				return tracksMsg{loadErr: nil, playErr: act(ctx, loaded), key: key, gen: gen, playlist: false}
 			})
 		},
-		Log: &log,
-	})
-	s.Resize(rows)
+		State: nil,
+		Gone:  nil,
+	}, func() media.AlbumSort { return media.SortYear })
+	s.Resize(layout.Rect{Col: 0, Row: 0, Width: layout.FullMinWidth - layout.SidebarWidth, Height: height})
 
 	return s, set, ctrl
 }
@@ -87,17 +90,11 @@ func newGlueArtists(
 //
 // Parameters:
 //   - s: the view.
-//   - set: the lineup it lists under.
 //
 // Returns:
 //   - tea.Cmd: the commands for the first pages.
-func openGlueArtists(s *artists.State, set *lineup) tea.Cmd {
-	src, ok := set.active()
-	if !ok {
-		return s.Open(nil)
-	}
-
-	return s.Open(&artists.Source{Browser: src.Browser, Artists: src.Artists, Key: src.Key, Name: src.Name})
+func openGlueArtists(s *artists.State) tea.Cmd {
+	return s.Open()
 }
 
 // settleGlueArtists runs cmd and every command the messages it delivers start, until no command is
@@ -158,9 +155,9 @@ func artistsBoardState(t *testing.T) (*artists.State, *mocks.MockControls, *desi
 	t.Helper()
 
 	files := designtest.ArtistsBoard()
-	s, set, ctrl := newGlueArtists(t, artists.Rows(listRows(36)), files)
+	s, _, ctrl := newGlueArtists(t, panelHeight(36), files)
 
-	settleGlueArtists(t, s, openGlueArtists(s, set))
+	settleGlueArtists(t, s, openGlueArtists(s))
 
 	keys := make([]string, 0, designtest.ArtistsArtistRow+3)
 	for range designtest.ArtistsArtistRow {
@@ -168,7 +165,7 @@ func artistsBoardState(t *testing.T) (*artists.State, *mocks.MockControls, *desi
 	}
 
 	for _, key := range append(keys, keymap.Right, "j", "j") {
-		cmd, ok := s.Key(key)
+		cmd, ok := s.Key(key, "")
 		require.True(t, ok, "the view takes %s", key)
 
 		settleGlueArtists(t, s, cmd)
@@ -189,7 +186,7 @@ func artistsAddingBoardState(t *testing.T) *artists.State {
 	s, _, _ := artistsBoardState(t)
 
 	for _, key := range []string{keymap.Left, keymap.Add} {
-		cmd, ok := s.Key(key)
+		cmd, ok := s.Key(key, "")
 		require.True(t, ok, "the view takes %s", key)
 
 		if cmd != nil {
@@ -199,26 +196,8 @@ func artistsAddingBoardState(t *testing.T) *artists.State {
 		}
 	}
 
-	_, ok := s.Key(keymap.Right)
+	_, ok := s.Key(keymap.Right, "")
 	require.True(t, ok)
 
 	return s
-}
-
-// keyOf hands a key the Artists view takes to it.
-//
-// Parameters:
-//   - t: the test.
-//   - s: the view.
-//   - key: the key press.
-//
-// Returns:
-//   - tea.Cmd: the command the key starts.
-func keyOf(t *testing.T, s *artists.State, key string) tea.Cmd {
-	t.Helper()
-
-	cmd, ok := s.Key(key)
-	require.True(t, ok, "the view takes %s", key)
-
-	return cmd
 }

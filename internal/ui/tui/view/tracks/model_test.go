@@ -27,7 +27,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/list"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/menu"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
 )
 
@@ -588,20 +587,20 @@ func TestListFavorites(t *testing.T) {
 	state.rt.Favorites = liked
 	lineup := lineupOf(state)
 
-	landTrackPages(t, state, state.choose(menu.Sorts, 1))
+	landTrackPages(t, state, sorts{state: state}.Sort(1))
 	assert.True(t, state.FavoritesOnly())
 	assert.Equal(t, []int{0}, liked.Offsets())
 	assert.Equal(t, "2", state.list.Count())
 	assert.Equal(t, map[string]int{source.LocalKey: 250}, lineup.tallies, "the favorites alone are no count")
-	assert.Nil(t, state.choose(menu.Sorts, 1), "the view lists them already")
+	assert.Nil(t, sorts{state: state}.Sort(1), "the view lists them already")
 
-	landTrackPages(t, state, state.choose(menu.Sorts, 0))
+	landTrackPages(t, state, sorts{state: state}.Sort(0))
 	assert.False(t, state.FavoritesOnly())
 	assert.Equal(t, []int{0, 0}, browser.Offsets())
-	assert.Nil(t, state.choose(menu.Sorts, 0), "the view lists every track already")
+	assert.Nil(t, sorts{state: state}.Sort(0), "the view lists every track already")
 
 	plain, _, _ := shownTracks(t, 3, 3)
-	assert.Nil(t, plain.choose(menu.Sorts, 1), "gofi keeps no favorites")
+	assert.Nil(t, sorts{state: plain}.Sort(1), "gofi keeps no favorites")
 	assert.False(t, plain.FavoritesOnly())
 }
 

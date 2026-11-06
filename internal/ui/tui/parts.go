@@ -6,8 +6,12 @@ package tui
 import (
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	tuiview "github.com/nicholas-fedor/gofi/internal/ui/tui/view"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/artists"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/queue"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/tracks"
 )
 
 // register makes a view the part of a tab.
@@ -21,6 +25,21 @@ func (vw *view) register(t tab, part tuiview.View) {
 			vw.tabs[i].part = part
 		}
 	}
+}
+
+// registerParts builds the tabs' views that are parts, each over its tab's runtime, and makes
+// each its tab's part: the Queue, the Tracks and the Artists views. The Artists view lists one
+// artist's albums in the order the Albums tab keeps for them.
+func (m *Model) registerParts() {
+	m.view.queue = queue.New(m.runtime(tabQueue))
+	m.view.tracks = tracks.New(m.runtime(tabTracks))
+	m.view.artists = artists.New(m.runtime(tabArtists), func() media.AlbumSort {
+		return m.view.albums.ArtistOrder()
+	})
+
+	m.view.register(tabQueue, m.view.queue)
+	m.view.register(tabTracks, m.view.tracks)
+	m.view.register(tabArtists, m.view.artists)
 }
 
 // menuPart returns the open tab's part while it shows a menu and no view shows in the tab's place.

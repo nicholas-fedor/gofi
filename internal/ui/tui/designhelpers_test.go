@@ -174,10 +174,12 @@ func designView(t *testing.T, file string) view {
 		vw.tab = tabArtists
 		vw.artists, _, _ = artistsBoardState(t)
 		vw.lineup = artistsLineup()
+		vw.register(tabArtists, vw.artists)
 	case "artists-120x36-adding":
 		vw.tab = tabArtists
 		vw.artists = artistsAddingBoardState(t)
 		vw.lineup = artistsLineup()
+		vw.register(tabArtists, vw.artists)
 	case "tracks-120x36":
 		vw.tab = tabTracks
 		vw.tracks = boardTrackView(t)

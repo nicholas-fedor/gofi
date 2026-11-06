@@ -5,6 +5,7 @@ package tui
 
 import (
 	"context"
+	"slices"
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
@@ -13,8 +14,10 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/local"
 	sourcemocks "github.com/nicholas-fedor/gofi/internal/source/mocks"
 	"github.com/nicholas-fedor/gofi/internal/ui/caption"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
@@ -23,6 +26,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 	tuiview "github.com/nicholas-fedor/gofi/internal/ui/tui/view"
+	albumsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/albums"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/artists"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/tracks"
 )
 
@@ -331,4 +336,140 @@ func TestFavoritesOnlyTracks(t *testing.T) {
 	r.key(t, keymap.Up)
 	r.key(t, keymap.Enter)
 	assert.False(t, r.m.view.tracks.FavoritesOnly())
+}
+
+// TestArtistsAlbumOrder covers the model's Artists view listing one artist's albums in the Albums
+// tab's order for them, as the active source offers it. The local files keep no play counts, so
+// most played lists as the most recently added.
+func TestArtistsAlbumOrder(t *testing.T) {
+	t.Parallel()
+
+	files := designtest.ArtistsBoard()
+	m, _ := tabsModel(t, layout.FullMinWidth, 36, files)
+
+	m.lineup.list[0].Sorts = local.AlbumSorts()
+	m.view.albums.Show()
+
+	// artistOrder chooses the order of one artist's albums on the Albums tab.
+	artistOrder := func(order media.AlbumSort) {
+		m.view.albums.Filter(albumsview.Artist{Ref: "ar-1", Name: "ar-1"})
+		m.view.albums.SortBy(order)
+		m.view.albums.Filter(albumsview.Artist{Ref: "", Name: ""})
+	}
+
+	artistOrder(media.SortName)
+	pressAndLoad(t, m, keyRune('1'))
+	pressAndLoad(t, m, keyCode(tea.KeyDown))
+	require.NotEmpty(t, files.AlbumQueries)
+	assert.Equal(t, media.SortName, files.AlbumQueries[len(files.AlbumQueries)-1].Sort)
+
+	// A new order starts a new generation, which lists the artists again.
+	artistOrder(media.SortPlays)
+	drain(t, m, m.view.artists.Open())
+	pressAndLoad(t, m, keyCode(tea.KeyDown))
+	assert.Equal(t, media.SortAdded, files.AlbumQueries[len(files.AlbumQueries)-1].Sort,
+		"the local files keep no play counts")
+}
+
+// TestArtistsInModel covers the Artists view in the model:
+//   - 1 opens it on the active source's artists.
+//   - the arrows move between its columns rather than seek.
+//   - enter on a track plays its album from it.
+//   - ], ctrl+r and a source menu choice list the new generation from the top.
+func TestArtistsInModel(t *testing.T) {
+	t.Parallel()
+
+	files, server := designtest.ArtistsBoard(), designtest.ArtistsBoard()
+	m, ctrl := tabsModel(t, layout.FullMinWidth, 36, files, server)
+
+	pressAndLoad(t, m, keyRune('1'))
+	require.Equal(t, tabArtists, m.view.tab)
+
+	assert.Len(t, slices.Collect(m.view.artists.Artists()), paging.DefaultPageSize)
+	assert.Contains(t, plainFrame(m), "╭─ Artists 336")
+
+	// The mock expects no seek, so an arrow that seeks fails the test.
+	pressAndLoad(t, m, keyCode(tea.KeyLeft))
+
+	for range designtest.ArtistsArtistRow {
+		pressAndLoad(t, m, keyCode(tea.KeyDown))
+	}
+
+	assert.Equal(t, []string{titleOf(tabArtists), "Massive Attack"}, crumbsOf(&m.view))
+
+	for _, key := range []tea.KeyPressMsg{keyCode(tea.KeyRight), keyRune('j'), keyRune('j'), keyCode(tea.KeyRight)} {
+		pressAndLoad(t, m, key)
+	}
+
+	require.Equal(t, artists.PaneTracks, m.view.artists.Focus())
+
+	ctrl.EXPECT().Play(mock.Anything, playback.QueueOf(designtest.MezzanineTracks()), 1).Return(nil).Once()
+
+	pressAndLoad(t, m, keyRune('j'))
+	pressAndLoad(t, m, keyCode(tea.KeyEnter))
+
+	// steps lists each source key with the source the view lists after it and its browser.
+	steps := []struct {
+		browser *designtest.ArtistsBrowser
+		keys    []tea.KeyPressMsg
+		name    string
+	}{
+		{keys: []tea.KeyPressMsg{keyRune(']')}, name: "server 1", browser: server},
+		{keys: []tea.KeyPressMsg{ctrlKey('r')}, name: "server 1", browser: server},
+		{keys: []tea.KeyPressMsg{ctrlKey('s'), keyRune('k'), keyCode(tea.KeyEnter)}, name: localName, browser: files},
+	}
+
+	for _, step := range steps {
+		_, before := m.lineup.generation()
+		asked := len(step.browser.ArtistQueries)
+
+		for _, key := range step.keys {
+			pressAndLoad(t, m, key)
+		}
+
+		_, gen := m.lineup.generation()
+
+		assert.Greater(t, gen, before, "the key starts a new generation")
+		assert.Greater(t, len(step.browser.ArtistQueries), asked, "the view lists the new generation")
+		assert.Equal(t, step.name, m.view.artists.Source())
+		assert.Equal(t, artists.PaneArtists, m.view.artists.Focus(), "the view starts from the top")
+		assert.Equal(t, 0, m.view.artists.Cursor(artists.PaneArtists), "the view starts from the top")
+		assert.Len(t, slices.Collect(m.view.artists.Artists()), paging.DefaultPageSize)
+	}
+}
+
+// TestArtistsRowZones covers the columns of the Artists view:
+//   - a click on an artist selects it and lists its albums.
+//   - a click on an album moves the focus there and lists its tracks.
+//   - the wheel moves the cursor of the column under it.
+//   - a double-click on a track plays the album from it.
+func TestArtistsRowZones(t *testing.T) {
+	t.Parallel()
+
+	r := rigOver(t, 120, 36, designtest.ArtistsBoard(), nil)
+	view := r.m.view.artists
+
+	r.clickText(t, "♫ Artists", 0)
+	r.clickText(t, "Massive Attack", 0)
+	assert.Equal(t, designtest.ArtistsArtistRow, view.Cursor(artists.PaneArtists))
+	assert.Equal(t, artists.PaneArtists, view.Focus())
+
+	r.clickText(t, "Mezzanine", 0)
+	assert.Equal(t, designtest.ArtistsAlbumRow, view.Cursor(artists.PaneAlbums))
+	assert.Equal(t, artists.PaneAlbums, view.Focus())
+
+	col, row := r.cellOf(t, "Air", 0)
+	r.wheel(t, col, row, tea.MouseWheelDown)
+	assert.Equal(t, artists.PaneArtists, view.Focus(), "the wheel moves the focus to its column")
+	assert.Equal(t, designtest.ArtistsArtistRow+1, view.Cursor(artists.PaneArtists))
+
+	col, row = r.cellOf(t, "Massive Attack", 0)
+	r.click(t, col, row)
+	r.clickText(t, "Mezzanine", 0)
+
+	r.ctrl.EXPECT().Play(mock.Anything, mock.AnythingOfType("[]playback.Item"), 2).Return(nil).Once()
+
+	col, row = r.cellOf(t, "Teardrop", 0)
+	r.doubleClick(t, col, row)
+	assert.Equal(t, artists.PaneTracks, view.Focus())
 }

@@ -71,6 +71,7 @@ func favoritesBoard(t *testing.T, vw *view, board string) bool {
 		vw.tab = tabArtists
 		vw.artists, _, _ = artistsBoardState(t)
 		vw.lineup = browsedArtistsLineup()
+		vw.register(tabArtists, vw.artists)
 		markArtistsBoard(vw)
 	case "album-detail-120x36-favorites", "album-detail-120x36-add-to-playlist":
 		vw.albums = localBoardAlbums(t, layout.FullMinWidth, 36)

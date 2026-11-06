@@ -13,6 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 )
 
 // loader loads the tracks of what a key acts on, such as an album, as queue items.
@@ -45,10 +46,10 @@ func (s *State) act(key string) tea.Cmd {
 		return s.startAdd()
 	case PaneAlbums:
 		if key == keymap.Enter {
-			return s.withAlbum(playAll(s.deps.Ctrl))
+			return s.withAlbum(playAll(s.rt.Player))
 		}
 
-		return s.withAlbum(addAll(s.deps.Ctrl))
+		return s.withAlbum(addAll(s.rt.Player))
 	case PaneTracks:
 		return s.trackAction(key)
 	default:
@@ -78,16 +79,26 @@ func (s *State) forward() {
 //   - enter opens an artist or plays an album or a track.
 //   - a and A add to the queue.
 //
-// The arrows always switch columns here, so they never seek.
+// The arrows always switch columns here, so they never seek. [ and ] ask the TUI to make the
+// source before or after the active one active, and ctrl+s opens the source menu.
 //
 // Parameters:
 //   - key: the key press, as [tea.KeyPressMsg.String] names it.
 //
 // Returns:
 //   - tea.Cmd: the command the key starts, or nil.
-//   - bool: whether the key is the view's. Other keys are left to the model, such as the tab
-//     keys, [ and ] or the playback keys. So is esc in the Artists column.
-func (s *State) Key(key string) (tea.Cmd, bool) {
+//   - bool: whether the key is the view's. Other keys are left to the TUI, such as the tab keys
+//     or the playback keys. So is esc in the Artists column. While the source menu shows, it
+//     takes every key but the quit keys.
+func (s *State) Key(key, _ string) (tea.Cmd, bool) {
+	if s.pickers.Menu() {
+		return s.pickers.Key(key)
+	}
+
+	if cmd, ok := s.pickers.Key(key); ok {
+		return cmd, true
+	}
+
 	switch key {
 	case keymap.Left:
 		s.focus = max(s.focus-1, PaneArtists)
@@ -128,7 +139,7 @@ func (s *State) Key(key string) (tea.Cmd, bool) {
 func (s *State) load(fn loader, act actFunc) tea.Cmd {
 	browser := s.browser
 
-	return s.deps.Load(s.artists.Key(), s.artists.Gen(), func(ctx context.Context) ([]playback.Item, error) {
+	return s.rt.Load(s.artists.Key(), s.artists.Gen(), func(ctx context.Context) ([]playback.Item, error) {
 		return fn(ctx, browser)
 	}, act)
 }
@@ -175,11 +186,11 @@ func (s *State) trackAction(key string) tea.Cmd {
 		return nil
 	}
 
-	items, ctrl, start := playback.QueueOf(s.tracks), s.deps.Ctrl, s.trackList.Cursor
+	items, ctrl, start := playback.QueueOf(s.tracks), s.rt.Player, s.trackList.Cursor
 
 	switch key {
 	case keymap.Enter:
-		return s.deps.Call(func(ctx context.Context) error {
+		return s.rt.Call(func(ctx context.Context) error {
 			err := ctrl.Play(ctx, items, start)
 			if err != nil {
 				return fmt.Errorf("play: %w", err)
@@ -188,9 +199,9 @@ func (s *State) trackAction(key string) tea.Cmd {
 			return nil
 		})
 	case keymap.Add:
-		return s.deps.Call(func(ctx context.Context) error { return addAll(ctrl)(ctx, items[start:start+1]) })
+		return s.rt.Call(func(ctx context.Context) error { return addAll(ctrl)(ctx, items[start:start+1]) })
 	default:
-		return s.deps.Call(func(ctx context.Context) error { return addAll(ctrl)(ctx, items) })
+		return s.rt.Call(func(ctx context.Context) error { return addAll(ctrl)(ctx, items) })
 	}
 }
 
@@ -236,7 +247,7 @@ func moved(pos paging.Position, length, rows int, key string) paging.Position {
 //
 // Returns:
 //   - actFunc: the act, which reports the controller's refusal.
-func addAll(ctrl Controls) actFunc {
+func addAll(ctrl view.Player) actFunc {
 	return func(ctx context.Context, items []playback.Item) error {
 		err := ctrl.Add(ctx, items)
 		if err != nil {
@@ -254,7 +265,7 @@ func addAll(ctrl Controls) actFunc {
 //
 // Returns:
 //   - actFunc: the act, which reports the controller's refusal.
-func playAll(ctrl Controls) actFunc {
+func playAll(ctrl view.Player) actFunc {
 	return func(ctx context.Context, items []playback.Item) error {
 		err := ctrl.Play(ctx, items, 0)
 		if err != nil {

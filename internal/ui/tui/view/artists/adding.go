@@ -15,6 +15,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/toast"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 )
 
 // adding is an artist's add on its way. Its albums join the queue one at a time, each once its
@@ -40,21 +42,6 @@ type adding struct {
 	added int
 }
 
-// AddEndedMsg tells the TUI that an artist's add stopped before its last album joined the queue,
-// for the toast that says where it stopped. An add that finishes sends none, nor does one
-// stopped before any album joined.
-type AddEndedMsg struct {
-	// Err is why an album could not be added, or nil for an add the user stopped, by a source
-	// switch, a reload or an add of another artist.
-	Err error
-	// Artist is the artist's name.
-	Artist string
-	// Added is how many of the artist's albums joined the queue.
-	Added int
-	// Albums is how many albums the artist has, or 0 when they could not be listed.
-	Albums int
-}
-
 // addListedMsg delivers the albums an artist's add walks, or why they could not be listed.
 type addListedMsg struct {
 	// err is why the albums could not be listed, or nil.
@@ -75,11 +62,22 @@ type addedMsg struct {
 	add *adding
 }
 
+// Copy of the toasts that tell where an artist's add stopped, from the artist add boards.
+const (
+	// stoppedTitle starts the title of an add the user stopped, before the artist's name.
+	stoppedTitle = "Stopped adding "
+	// failedTitle starts the title of an add that failed, before the artist's name.
+	failedTitle = "Could not add "
+	// addedCopy follows how many of the artist's albums joined the queue.
+	addedCopy = " albums added"
+)
+
 // Copy of the artist add's progress, from the Artists adding board.
 const (
 	// addingCopy starts the progress, before the album being added.
 	addingCopy = "adding "
-	// ofCopy parts the album being added from how many the artist has.
+	// ofCopy parts the album being added, or how many joined the queue, from how many albums the
+	// artist has.
 	ofCopy = " of "
 	// albumCopy follows the count of an artist with one album.
 	albumCopy = " album"
@@ -105,9 +103,9 @@ func (s *State) startAdd() tea.Cmd {
 	}
 
 	stopped := s.endAdd(nil)
-	parent, gen := s.deps.Lineup.Generation()
+	parent, gen := s.rt.Lineup.Generation()
 	ctx, cancel := context.WithCancel(parent)
-	order := s.deps.Order()
+	order := s.order()
 
 	add := &adding{
 		ctx: ctx, cancel: cancel, browser: s.browser, albums: nil, ref: artist.Ref, name: artist.Name,
@@ -138,7 +136,7 @@ func (s *State) landListed(msg *addListedMsg) tea.Cmd {
 		return nil
 	}
 
-	s.deps.Lineup.Report(add.gen, add.key, msg.err)
+	s.rt.Lineup.Report(add.gen, add.key, msg.err)
 
 	if msg.err != nil {
 		return s.failAdd(msg.err)
@@ -168,7 +166,7 @@ func (s *State) landAdded(msg *addedMsg) tea.Cmd {
 		return nil
 	}
 
-	s.deps.Lineup.Report(add.gen, add.key, msg.loadErr)
+	s.rt.Lineup.Report(add.gen, add.key, msg.loadErr)
 
 	switch {
 	case msg.loadErr != nil:
@@ -197,7 +195,7 @@ func (s *State) landAdded(msg *addedMsg) tea.Cmd {
 // Returns:
 //   - tea.Cmd: the album's add, which delivers an addedMsg.
 func (s *State) addNext() tea.Cmd {
-	add, ctrl := s.add, s.deps.Ctrl
+	add, ctrl := s.add, s.rt.Player
 	ref := add.albums[add.added].Ref
 
 	return func() tea.Msg {
@@ -220,7 +218,7 @@ func (s *State) addNext() tea.Cmd {
 }
 
 // failAdd ends the add after err. A failure that came from the add's own end, as a source switch
-// cancels it, is a stop. Any other is logged.
+// cancels it, is a stop.
 //
 // Parameters:
 //   - err: why the add could not go on.
@@ -233,8 +231,6 @@ func (s *State) failAdd(err error) tea.Cmd {
 		return s.endAdd(nil)
 	}
 
-	s.deps.Log.Warn().Err(err).Str("source", add.key).Msg("could not add artist")
-
 	return s.endAdd(err)
 }
 
@@ -244,7 +240,7 @@ func (s *State) failAdd(err error) tea.Cmd {
 //   - err: why it ended, or nil for a stop.
 //
 // Returns:
-//   - tea.Cmd: the [AddEndedMsg], or nil when no add runs, or when it was stopped before any
+//   - tea.Cmd: the ask for the toast, or nil when no add runs, or when it was stopped before any
 //     album joined.
 func (s *State) endAdd(err error) tea.Cmd {
 	add := s.add
@@ -260,7 +256,7 @@ func (s *State) endAdd(err error) tea.Cmd {
 		return nil
 	}
 
-	ended := AddEndedMsg{Err: err, Artist: add.name, Added: add.added, Albums: len(add.albums)}
+	ended := endedToast(err, add.name, add.added, len(add.albums))
 
 	return func() tea.Msg { return ended }
 }
@@ -307,4 +303,32 @@ func (s *State) addMenus(area *layout.Rect, menus []style.Segment, pal *style.Pa
 	}
 
 	return menus
+}
+
+// endedToast returns the toast of an add that stopped before its last album joined the queue:
+// where a stop by the user left it, or the failure that ended it, with where it got to once an
+// album joined. The toast of a failure points at the log, where the TUI logs it.
+//
+// Parameters:
+//   - err: why an album could not be added, or nil for an add the user stopped, by a source
+//     switch, a reload or an add of another artist.
+//   - artist: the artist's name.
+//   - added: how many of the artist's albums joined the queue.
+//   - albums: how many albums the artist has, or 0 when they could not be listed.
+//
+// Returns:
+//   - view.ToastMsg: the toast.
+func endedToast(err error, artist string, added, albums int) view.ToastMsg {
+	progress := strconv.Itoa(added) + ofCopy + strconv.Itoa(albums) + addedCopy
+
+	switch {
+	case err == nil:
+		return view.ToastMsg{Err: nil, Title: stoppedTitle + artist, Body: progress, Kind: toast.Info}
+	case added == 0:
+		return view.ToastMsg{Err: err, Title: failedTitle + artist, Body: toast.LogBody, Kind: toast.Error}
+	default:
+		return view.ToastMsg{
+			Err: err, Title: failedTitle + artist, Body: progress + style.Separator + toast.LogBody, Kind: toast.Error,
+		}
+	}
 }

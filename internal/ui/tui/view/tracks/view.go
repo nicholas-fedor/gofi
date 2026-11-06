@@ -14,7 +14,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/list"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/menu"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
 )
 
@@ -59,7 +58,7 @@ func (s *State) Draw(cv *canvas.Canvas, area *layout.Rect, frame *view.Frame, pa
 	var menus []style.Segment
 
 	if s.source != "" {
-		menus = s.bar.Segments(s.source, s.order(), area.Width, pal)
+		menus = s.pickers.Segments(s.source, s.order(), area.Width, pal)
 	}
 
 	visible := area.Height - style.BorderCells - table.HeaderRows
@@ -80,31 +79,7 @@ func (s *State) Draw(cv *canvas.Canvas, area *layout.Rect, frame *view.Frame, pa
 
 	table.Draw(cv, &inside, &tbl, pal)
 	table.MarkRows(cv, &inside, &tbl, pos.Offset, func(index int) any { return RowZone{Index: index} })
-	s.markPickers(cv, area, menus)
-
-	rule := 0
-	if s.rt.Favorites != nil {
-		rule = 1
-	}
-
-	s.bar.Draw(cv, area, menus, s.menuRows(pal), rule, pal)
-}
-
-// markPickers marks the pickers in the panel's top border for a click: both while gofi keeps
-// favorites, and the source picker alone otherwise, since the sort menu then has nothing to offer.
-//
-// Parameters:
-//   - cv: the canvas to mark.
-//   - area: the panel, including its border.
-//   - menus: the pickers as the border shows them.
-func (s *State) markPickers(cv *canvas.Canvas, area *layout.Rect, menus []style.Segment) {
-	if s.rt.Favorites == nil {
-		menu.MarkSourcePicker(cv, area, menus)
-
-		return
-	}
-
-	menu.MarkPickers(cv, area, menus)
+	s.pickers.Draw(cv, area, menus, pal)
 }
 
 // panelOf describes the Tracks panel borders: the count of the listing, the pickers, and the

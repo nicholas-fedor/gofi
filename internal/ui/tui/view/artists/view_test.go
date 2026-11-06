@@ -21,6 +21,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
 )
 
@@ -48,8 +49,8 @@ type favoriteRefs map[string]bool
 
 // Both stand in for the caller's favorites.
 var (
-	_ Favorites = noFavorites{}
-	_ Favorites = favoriteRefs{}
+	_ view.Marks = noFavorites{}
+	_ view.Marks = favoriteRefs{}
 )
 
 // Artists board geometry: the main panel of the full layout at 120x36.
@@ -64,8 +65,6 @@ const (
 	boardHeight = 29
 	// boardRows is how many list rows each column shows on the board.
 	boardRows = 24
-	// compactRows is how many list rows each column shows at 80x24.
-	compactRows = 12
 )
 
 // Album reports no favorite.
@@ -77,6 +76,9 @@ func (noFavorites) Artist(*media.Artist) bool { return false }
 // Track reports no favorite.
 func (noFavorites) Track(*media.Track) bool { return false }
 
+// Queued reports that no queue entry is a favorite.
+func (noFavorites) Queued(*playback.Item) bool { return false }
+
 // Album reports whether the album's Ref is a favorite.
 func (f favoriteRefs) Album(album *media.Album) bool { return f[album.Ref] }
 
@@ -86,8 +88,11 @@ func (f favoriteRefs) Artist(artist *media.Artist) bool { return f[artist.Ref] }
 // Track reports whether the track's Ref is a favorite.
 func (f favoriteRefs) Track(track *media.Track) bool { return f[track.Ref] }
 
-// boardMenus returns the source picker the caller draws in the board's top border: the local
-// files, named in the wide panel.
+// Queued reports whether a queue entry's Ref is a favorite.
+func (f favoriteRefs) Queued(item *playback.Item) bool { return f[item.Ref] }
+
+// boardMenus returns the source picker the board's top border shows: the local files, named in
+// the wide panel.
 //
 // Parameters:
 //   - pal: the styles to draw with.
@@ -119,14 +124,16 @@ func artistsCanvas(t *testing.T, s *State, st *playback.State) *canvas.Canvas {
 
 // artistsCanvasWith draws the Artists panel alone at the canvas origin, at the size of the full
 // layout's main panel at 120x36, with the board's source picker and favs marking the favorites.
-func artistsCanvasWith(t *testing.T, s *State, st *playback.State, favs Favorites) *canvas.Canvas {
+func artistsCanvasWith(t *testing.T, s *State, st *playback.State, favs view.Marks) *canvas.Canvas {
 	t.Helper()
 
 	pal := designtest.Palette(t)
 	area := layout.Rect{Col: 0, Row: 0, Width: boardWidth, Height: boardHeight}
 	cv := canvas.New(area.Width, area.Height, pal.Base)
 
-	Draw(cv, &area, st, s, &Look{Favorites: favs, Menus: boardMenus(pal)}, pal)
+	frame := view.Frame{Playback: st, Marks: favs, Control: nil}
+
+	s.Draw(cv, &area, &frame, pal)
 
 	return cv
 }

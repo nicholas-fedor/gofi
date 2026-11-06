@@ -102,7 +102,7 @@ func TestOtherPickers(t *testing.T) {
 
 	r.clickText(t, "♫ Artists", 0)
 	r.clickText(t, "Local ▾", 0)
-	assert.True(t, r.m.view.menu.open, "the Artists view's picker")
+	assert.True(t, r.m.view.artists.Menu(), "the Artists view's picker")
 
 	tracks := rigOver(t, 120, 36, &designtest.TracksBrowser{
 		Browser: listingBrowser("local", 30, 30), Err: nil, Listing: designtest.BoardTracks(), Queries: nil,

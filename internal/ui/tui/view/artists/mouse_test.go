@@ -13,6 +13,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/menu"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
 )
 
@@ -100,4 +103,41 @@ func TestMarkColumn(t *testing.T) {
 
 	_, ok = cv.Zones().At(70, 1+table.HeaderRows)
 	assert.False(t, ok, "the loading note takes no zone")
+}
+
+// TestArtistsSourceMenu covers the Artists view's source menu. ctrl+s and a click on the source
+// picker open it, and it shows under the picker. While it shows, it takes the keys and the clicks,
+// and the wheel elsewhere does nothing. A source picked asks the TUI to make it active, and a
+// panel with no room or the view opening again closes the menu.
+func TestArtistsSourceMenu(t *testing.T) {
+	t.Parallel()
+
+	s, _ := newArtistsTest(t, boardRows, designtest.ArtistsBoard(), designtest.ArtistsBoard())
+	settleArtists(t, s, openActive(s))
+
+	_, took := s.Click(menu.PickerZone{Menu: menu.Sources})
+	require.True(t, took)
+	require.True(t, s.Menu())
+	assert.Contains(t, artistsCanvas(t, s, &playback.State{}).Plain(), "● server 1")
+
+	_, took = s.Scroll(RowZone{Pane: PaneArtists, Index: 2}, keymap.Down)
+	assert.True(t, took)
+	assert.Zero(t, s.Cursor(PaneArtists), "the wheel outside the menu does nothing")
+
+	cmd, took := s.Key(keymap.Down, "")
+	require.True(t, took)
+	require.Nil(t, cmd)
+
+	cmd, _ = s.Key(keymap.Enter, "")
+	require.NotNil(t, cmd)
+	assert.Equal(t, view.ActivateSourceMsg{Key: "server:1", Step: 0}, cmd())
+	assert.False(t, s.Menu())
+
+	_, _ = s.Key(keymap.SourceMenu, "")
+	assert.Nil(t, s.Resize(layout.Rect{}))
+	assert.False(t, s.Menu())
+
+	_, _ = s.Key(keymap.SourceMenu, "")
+	s.Open()
+	assert.False(t, s.Menu())
 }

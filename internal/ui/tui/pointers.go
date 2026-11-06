@@ -79,20 +79,27 @@ func (p pointerFuncs) Scroll(tag any, key string) (tea.Cmd, bool) {
 }
 
 // pointers returns the views the pointer acts on, in the order a click, a double-click or a step of
-// the wheel is offered to them. The order matters where two views draw zones of one type, such as
-// the cards of the Albums and Playlists views. A view that takes such a zone only while it shows
-// comes after the one that always takes it.
+// the wheel is offered to them. The open tab's part comes first, alone of the parts, since the
+// parts share zone types such as the source picker's. The order matters where two views draw
+// zones of one type, such as the cards of the Albums and Playlists views. A view that takes such
+// a zone only while it shows comes after the one that always takes it.
 //
 // Returns:
 //   - []tuiview.Pointer: the views.
 func (m *Model) pointers() []tuiview.Pointer {
-	return []tuiview.Pointer{
-		m.view.search, m.view.queue, m.view.artists, m.view.tracks, m.view.radio,
+	var part []tuiview.Pointer
+
+	if open := m.view.spec(m.view.tab).part; open != nil {
+		part = append(part, open)
+	}
+
+	return append(part,
+		m.view.search, m.view.radio,
 		pointerFuncs{click: m.browseClick, doubleClick: m.browseDoubleClick, scroll: m.browseScroll},
 		m.view.sources,
 		pointerFuncs{click: m.settingsClick, doubleClick: m.settingsDoubleClick, scroll: m.settingsScroll},
 		m.view.albums,
 		pointerFuncs{click: m.albumDetailClick, doubleClick: m.albumDetailDoubleClick, scroll: m.albumDetailScroll},
 		pointerFuncs{click: m.playlistsClick, doubleClick: m.playlistsDoubleClick, scroll: m.playlistsScroll},
-	}
+	)
 }

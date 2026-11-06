@@ -45,7 +45,7 @@ func (s *State) loadAlbums() tea.Cmd {
 		return nil
 	}
 
-	_, gen := s.deps.Lineup.Generation()
+	_, gen := s.rt.Lineup.Generation()
 
 	return s.albums.Load(s.artist.ctx, gen)
 }
@@ -57,7 +57,7 @@ func (s *State) loadAlbums() tea.Cmd {
 //   - tea.Cmd: one command per missing page. It is nil when the source cannot list its artists
 //     or none is missing, and when the listing is from an older generation.
 func (s *State) loadArtists() tea.Cmd {
-	ctx, gen := s.deps.Lineup.Generation()
+	ctx, gen := s.rt.Lineup.Generation()
 
 	return s.artists.Load(ctx, gen)
 }
@@ -104,7 +104,7 @@ func (s *State) pickArtist() tea.Cmd {
 		return nil
 	}
 
-	ctx, gen := s.deps.Lineup.Generation()
+	ctx, gen := s.rt.Lineup.Generation()
 
 	s.artist.choose(ctx, ref)
 	s.album.drop()
@@ -113,7 +113,7 @@ func (s *State) pickArtist() tea.Cmd {
 	var pager list.Pager[media.Album]
 
 	if ref != "" {
-		pager = albumPager(s.browser, ref, s.deps.Order())
+		pager = albumPager(s.browser, ref, s.order())
 	}
 
 	s.albums.Reset(pickKey(s.artists.Key(), s.artist.seq), gen, pager)

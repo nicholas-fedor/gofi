@@ -7,7 +7,6 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/menu"
 )
 
 // RowZone is a row of the Tracks view. A click selects the track, and a double-click plays it.
@@ -29,24 +28,16 @@ type RowZone struct {
 //     or nil.
 //   - bool: whether the click is the Tracks view's.
 func (s *State) Click(tag any) (tea.Cmd, bool) {
-	if s.Menu() {
-		return s.menuClick(tag), true
+	if cmd, ok := s.pickers.Click(tag); ok {
+		return cmd, true
 	}
 
-	switch zone := tag.(type) {
-	case RowZone:
-		return s.point(zone.Index), true
-	case menu.PickerZone:
-		if zone.Menu == menu.Sources {
-			s.openSources()
-		} else {
-			s.openSorts()
-		}
-
-		return nil, true
-	default:
+	zone, ok := tag.(RowZone)
+	if !ok {
 		return nil, false
 	}
+
+	return s.point(zone.Index), true
 }
 
 // DoubleClick acts on a double-click of a row: it plays the track, as enter does.
@@ -81,12 +72,8 @@ func (s *State) DoubleClick(tag any) (tea.Cmd, bool) {
 //   - tea.Cmd: the commands for the tracks the list may now show, or nil.
 //   - bool: whether the step is the Tracks view's.
 func (s *State) Scroll(tag any, key string) (tea.Cmd, bool) {
-	if s.Menu() {
-		if inMenu(tag) {
-			s.bar.Key(key, s.entries(s.bar.Showing()))
-		}
-
-		return nil, true
+	if cmd, ok := s.pickers.Scroll(tag, key); ok {
+		return cmd, true
 	}
 
 	if _, ok := tag.(RowZone); !ok {
@@ -96,36 +83,6 @@ func (s *State) Scroll(tag any, key string) (tea.Cmd, bool) {
 	cmd, _ := s.Key(key, "")
 
 	return cmd, true
-}
-
-// menuClick acts on a click while a menu shows: one on an entry chooses it, one on the menu's box
-// does nothing, and one anywhere else closes the menu.
-//
-// Parameters:
-//   - tag: the tag of the zone the click hit, or nil for no zone.
-//
-// Returns:
-//   - tea.Cmd: what the entry chosen starts, or nil.
-func (s *State) menuClick(tag any) tea.Cmd {
-	switch zone := tag.(type) {
-	case menu.ItemZone:
-		open := s.bar.Showing()
-
-		s.bar.Point(zone.Index)
-
-		at, _ := s.bar.Key(keymap.Enter, s.entries(open))
-		if at < 0 {
-			return nil
-		}
-
-		return s.choose(open, at)
-	case menu.BoxZone:
-		return nil
-	default:
-		s.bar.Close()
-
-		return nil
-	}
 }
 
 // point puts the cursor on a track a click picked, keeping the rows that show where they are.
@@ -140,20 +97,4 @@ func (s *State) point(index int) tea.Cmd {
 	s.list.Point(index)
 
 	return s.load()
-}
-
-// inMenu reports whether a zone belongs to the open menu: its entries and its box.
-//
-// Parameters:
-//   - tag: the tag of the zone, or nil.
-//
-// Returns:
-//   - bool: true for the menu's box and its entries.
-func inMenu(tag any) bool {
-	switch tag.(type) {
-	case menu.ItemZone, menu.BoxZone:
-		return true
-	default:
-		return false
-	}
 }

@@ -11,7 +11,6 @@ import (
 	"time"
 
 	tea "charm.land/bubbletea/v2"
-	"github.com/rs/zerolog"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -20,9 +19,12 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/artists/mocks"
+	viewmocks "github.com/nicholas-fedor/gofi/internal/ui/tui/view/mocks"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
 )
 
 // fakeLineup is a lineup the Artists view lists from: the first of its sources is active,
@@ -37,7 +39,7 @@ type fakeLineup struct {
 	// tallies holds the artist count each source last reported.
 	tallies map[string]int
 	// list holds the sources, the active one first.
-	list []Source
+	list []source.Connection
 	// gen is the current generation.
 	gen uint64
 }
@@ -51,8 +53,8 @@ type albumsBrowser struct {
 
 // The fakes serve the view.
 var (
-	_ view.CountingLineup = (*fakeLineup)(nil)
-	_ source.Browser      = (*albumsBrowser)(nil)
+	_ view.Catalog   = (*fakeLineup)(nil)
+	_ source.Browser = (*albumsBrowser)(nil)
 )
 
 // errWindowLoad stands in for a source that cannot be reached.
@@ -98,7 +100,7 @@ func (b *albumsBrowser) AlbumTracks(context.Context, string) ([]media.Track, err
 func newFakeLineup(t *testing.T, browsers ...source.Browser) *fakeLineup {
 	t.Helper()
 
-	list := make([]Source, 0, len(browsers))
+	list := make([]source.Connection, 0, len(browsers))
 	for i, browser := range browsers {
 		key, name := source.LocalKey, "Local"
 		if i > 0 {
@@ -106,7 +108,9 @@ func newFakeLineup(t *testing.T, browsers ...source.Browser) *fakeLineup {
 		}
 
 		lister, _ := browser.(source.ArtistBrowser)
-		list = append(list, Source{Browser: browser, Artists: lister, Key: key, Name: name})
+		list = append(list, source.Connection{
+			Browser: browser, Artists: lister, Key: key, Name: name, Status: source.StatusConnected,
+		})
 	}
 
 	ctx, cancel := context.WithCancel(t.Context())
@@ -159,16 +163,32 @@ func (l *fakeLineup) next() {
 	l.gen++
 }
 
-// active returns the first source, which is the active one.
+// Active returns the first source, which is the active one.
 //
 // Returns:
-//   - *Source: the source, or nil when there is none.
-func (l *fakeLineup) active() *Source {
+//   - source.Connection: the source.
+//   - bool: whether there is one.
+func (l *fakeLineup) Active() (source.Connection, bool) {
 	if len(l.list) == 0 {
-		return nil
+		return source.Connection{}, false
 	}
 
-	return &l.list[0]
+	return l.list[0], true
+}
+
+// Choices returns every source, as the source menu offers them, with no count.
+//
+// Returns:
+//   - []view.Choice: the sources, in order.
+func (l *fakeLineup) Choices() []view.Choice {
+	choices := make([]view.Choice, 0, len(l.list))
+	for i := range l.list {
+		choices = append(choices, view.Choice{
+			Key: l.list[i].Key, Name: l.list[i].Name, Host: "", Count: 0, Status: l.list[i].Status, Counted: false,
+		})
+	}
+
+	return choices
 }
 
 // openActive opens a test view on its lineup's active source, as the caller opens it.
@@ -179,7 +199,7 @@ func (l *fakeLineup) active() *Source {
 // Returns:
 //   - tea.Cmd: what Open returns.
 func openActive(s *State) tea.Cmd {
-	return s.Open(lineupOf(s).active())
+	return s.Open()
 }
 
 // lineupOf returns the fake lineup a test view lists from.
@@ -190,7 +210,7 @@ func openActive(s *State) tea.Cmd {
 // Returns:
 //   - *fakeLineup: the lineup.
 func lineupOf(s *State) *fakeLineup {
-	lineup, _ := s.deps.Lineup.(*fakeLineup)
+	lineup, _ := s.rt.Lineup.(*fakeLineup)
 
 	return lineup
 }
@@ -207,18 +227,17 @@ func lineupOf(s *State) *fakeLineup {
 //
 // Returns:
 //   - *State: the view, showing rows rows in each column.
-//   - *mocks.MockControls: the controller mock.
-func newArtistsTest(t *testing.T, rows int, browsers ...source.Browser) (*State, *mocks.MockControls) {
+//   - *viewmocks.MockPlayer: the player mock.
+func newArtistsTest(t *testing.T, rows int, browsers ...source.Browser) (*State, *viewmocks.MockPlayer) {
 	t.Helper()
 
-	ctrl := mocks.NewMockControls(t)
-	log := zerolog.Nop()
+	ctrl := viewmocks.NewMockPlayer(t)
 	ctx := t.Context()
 
-	s := New(Deps{
-		Lineup: newFakeLineup(t, browsers...),
-		Ctrl:   ctrl,
-		Order:  func() media.AlbumSort { return media.SortYear },
+	s := New(&view.Runtime{
+		Player:    ctrl,
+		Lineup:    newFakeLineup(t, browsers...),
+		Favorites: nil,
 		Call: func(fn func(ctx context.Context) error) tea.Cmd {
 			return func() tea.Msg {
 				err := fn(ctx)
@@ -242,17 +261,23 @@ func newArtistsTest(t *testing.T, rows int, browsers ...source.Browser) (*State,
 				return loadedMsg{loadErr: nil, playErr: act(ctx, loaded), key: key, gen: gen}
 			}
 		},
-		Log: &log,
-	})
-	s.Resize(rows)
+		State: nil,
+		Gone:  nil,
+	}, func() media.AlbumSort { return media.SortYear })
+	s.Resize(columnsPanel(rows))
 
 	return s, ctrl
+}
+
+// columnsPanel returns a panel whose columns show rows list rows each.
+func columnsPanel(rows int) layout.Rect {
+	return layout.Rect{Col: 0, Row: 0, Width: 96, Height: rows + style.BorderCells + table.HeaderRows + 1}
 }
 
 // artistsBoardState returns the Artists view as the board shows it: the local files listed, Massive
 // Attack under the artist cursor, and Mezzanine under the album cursor with the Albums column in
 // focus.
-func artistsBoardState(t *testing.T) (*State, *mocks.MockControls, *designtest.ArtistsBrowser) {
+func artistsBoardState(t *testing.T) (*State, *viewmocks.MockPlayer, *designtest.ArtistsBrowser) {
 	t.Helper()
 
 	files := designtest.ArtistsBoard()
@@ -355,15 +380,15 @@ func TestArtistsResize(t *testing.T) {
 
 	s.artists.Point(60)
 	offset := s.artists.Position().Offset
-	settleArtists(t, s, s.Resize(80))
+	settleArtists(t, s, s.Resize(columnsPanel(80)))
 
 	assert.Len(t, files.ArtistQueries, 2, "the taller column reaches the second page")
 	assert.Equal(t, offset, s.artists.Position().Offset, "the cursor stays in view where it was")
 
-	s.Resize(0)
+	s.Resize(layout.Rect{})
 	assert.Equal(t, 60, s.artists.Cursor())
-	assert.Equal(t, boardRows, Rows(boardRows+1), "the board lists artists from row 4 to row 27")
-	assert.Equal(t, compactRows, Rows(compactRows+1))
+	assert.Equal(t, boardRows, rowsIn(boardHeight), "the board lists artists from row 4 to row 27")
+	assert.Equal(t, boardRows, rowsIn(columnsPanel(boardRows).Height))
 }
 
 // TestArtistsPick covers a pick ending its requests when the next one replaces it, and a pick

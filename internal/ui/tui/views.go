@@ -147,8 +147,9 @@ func (m *Model) press(key string) tea.Cmd {
 	return m.key(key)
 }
 
-// viewKey hands a key press to the open view before the global keys, for the views that bind keys
-// they also use. The arrows move between the Artists view's columns and between the cards of the
+// viewKey hands a key press to the open view before the global keys. A tab's part takes the keys
+// it binds and leaves the rest to them. The other views take the keys they bind that the global
+// keys also use. The arrows move between the Artists view's columns and between the cards of the
 // Albums grid rather than seek. n adds a source on the Sources view, whose remove dialog takes
 // every key but ctrl+c. The Radio view takes n to add a station rather than skip the track. It
 // takes ctrl+r to load its stations rather than refresh the active source. It also takes the keys
@@ -167,11 +168,16 @@ func (m *Model) viewKey(key string) (tea.Cmd, bool) {
 		return nil, false
 	}
 
-	if viewKey := m.view.spec(m.view.tab).viewKey; viewKey != nil {
-		return viewKey(m, key)
-	}
+	spec := m.view.spec(m.view.tab)
 
-	return nil, false
+	switch {
+	case spec.part != nil:
+		return spec.part.Key(key, "")
+	case spec.viewKey != nil:
+		return spec.viewKey(m, key)
+	default:
+		return nil, false
+	}
 }
 
 // sourcesChanged takes in a change the Sources view made to the source list. The search asks the
@@ -194,7 +200,8 @@ func (m *Model) sourcesChanged(msg sourcesview.ChangedMsg) tea.Cmd {
 	return tea.Batch(m.view.albums.Load(), m.reopenTab())
 }
 
-// tabKey hands a key press to the open view of the compact and full layouts.
+// tabKey hands a key press the global keys leave to the open view of the compact and full layouts,
+// for the views that are no part.
 //
 // Parameters:
 //   - key: the key press.
@@ -202,14 +209,7 @@ func (m *Model) sourcesChanged(msg sourcesview.ChangedMsg) tea.Cmd {
 // Returns:
 //   - tea.Cmd: the command the key starts, or nil.
 func (m *Model) tabKey(key string) tea.Cmd {
-	spec := m.view.spec(m.view.tab)
-	if spec.part != nil {
-		cmd, _ := spec.part.Key(key, "")
-
-		return cmd
-	}
-
-	if tabKey := spec.key; tabKey != nil {
+	if tabKey := m.view.spec(m.view.tab).key; tabKey != nil {
 		return tabKey(m, key)
 	}
 

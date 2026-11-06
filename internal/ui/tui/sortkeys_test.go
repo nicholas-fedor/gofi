@@ -285,11 +285,11 @@ func TestSortAndSourceMenus(t *testing.T) {
 	m.view.tab = tabArtists
 
 	press(t, m, ctrlKey('o'))
-	assert.False(t, m.view.sort.open, "the Artists tab has no sort picker")
+	assert.False(t, m.view.menuOpen(), "the Artists tab has no sort picker")
 
 	press(t, m, ctrlKey('s'))
 	press(t, m, ctrlKey('o'))
-	assert.True(t, m.view.menu.open)
+	assert.True(t, m.view.artists.Menu(), "the source menu stays open")
 	assert.False(t, m.view.sort.open)
 }
 

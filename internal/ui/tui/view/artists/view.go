@@ -4,13 +4,13 @@
 package artists
 
 import (
-	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/ui/caption"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
 )
 
@@ -22,26 +22,6 @@ type highlight int
 
 // gapKind is why a line of a column holds no row.
 type gapKind int
-
-// Favorites reports which of the rows the Artists view shows are favorites.
-type Favorites interface {
-	// Artist reports whether an artist is a favorite.
-	Artist(artist *media.Artist) bool
-	// Album reports whether an album is a favorite.
-	Album(album *media.Album) bool
-	// Track reports whether a track is a favorite.
-	Track(track *media.Track) bool
-}
-
-// Look is what the Artists panel draws with beside the playback state and its own state: which
-// rows are favorites, and the source picker in the top border.
-type Look struct {
-	// Favorites reports which artists, albums and tracks are favorites.
-	Favorites Favorites
-	// Menus is the source picker and its label in a wide panel, as the caller draws it in the top
-	// border. It is nil before the view lists a source.
-	Menus []style.Segment
-}
 
 // cellPlace is where one value of a row goes in a column of the Artists view, and how it is
 // drawn.
@@ -244,28 +224,26 @@ func (s *State) columnOf(pane Pane, area *layout.Rect, playing *playback.Item) c
 
 // Draw draws the Artists panel. Side by side, it shows the artists of the source, the albums of
 // the artist under the artist cursor and the tracks of the album under the album cursor. The top
-// border holds the source picker the caller gives, after an artist's add's progress while one
-// runs. The column in focus has the accent header
-// and rule and the selection on its cursor row. The columns left of it keep their cursor row on
-// the alternate surface, and the columns right of it show no cursor. It changes nothing in
-// state: drawing only makes sure each cursor row shows. A click on a row selects it in its
-// column, and a double-click acts on it as enter does. The caller marks the source picker and
-// draws the source menu over the panel, from the panel Draw returns.
+// border holds the source picker once the view lists a source, after an artist's add's progress
+// while one runs. The column in focus has the accent header and rule and the selection on its
+// cursor row. The columns left of it keep their cursor row on the alternate surface, and the
+// columns right of it show no cursor. It changes nothing in state: drawing only makes sure each
+// cursor row shows. A click on a row selects it in its column, a double-click acts on it as enter
+// does, and a click on the source picker opens the source menu, which hangs over the panel.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
 //   - area: where the panel goes.
-//   - st: the playback state, which marks the playing track.
-//   - state: the Artists view.
-//   - look: which artists, albums and tracks are favorites, and the source picker.
+//   - frame: the playback state, which marks the playing track, and which rows are favorites.
 //   - pal: the styles to draw with.
-//
-// Returns:
-//   - style.Panel: the panel as drawn, with its title, count and menus.
-func Draw(
-	cv *canvas.Canvas, area *layout.Rect, st *playback.State, state *State, look *Look, pal *style.Palette,
-) style.Panel {
-	spec := panelOf(state, state.addMenus(area, look.Menus, pal))
+func (s *State) Draw(cv *canvas.Canvas, area *layout.Rect, frame *view.Frame, pal *style.Palette) {
+	var menus []style.Segment
+
+	if s.source != "" {
+		menus = s.pickers.Segments(s.source, "", area.Width, pal)
+	}
+
+	spec := panelOf(s, s.addMenus(area, menus, pal))
 	inside := style.DrawPanel(cv, area, &spec, pal)
 	panes := panesOf(&inside)
 	divider := pal.Style(theme.Border, theme.Background, false)
@@ -276,22 +254,22 @@ func Draw(
 		}
 	}
 
-	playing, _ := st.NowPlaying()
+	playing, _ := frame.Playback.NowPlaying()
 
 	for i, pane := range panes {
 		which := PaneArtists + Pane(i)
-		col := state.columnOf(which, &pane, &playing)
-		state.markLines(which, &col, look.Favorites)
+		col := s.columnOf(which, &pane, &playing)
+		s.markLines(which, &col, frame.Marks)
 
 		drawColumn(cv, &col, pal)
 		markColumn(cv, which, &col)
 	}
 
-	return spec
+	s.pickers.Draw(cv, area, spec.Menus, pal)
 }
 
 // panelOf describes the Artists panel borders: the title with the artist count, and the source
-// picker the caller gives. The panel has no toolbar and no position counter.
+// picker. The panel has no toolbar and no position counter.
 //
 // Parameters:
 //   - state: the Artists view.

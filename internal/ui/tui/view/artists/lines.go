@@ -7,6 +7,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/list"
 )
 
@@ -130,7 +131,7 @@ func (s *State) trackLines(first, rows int, numbers []string, playing *playback.
 //
 // Returns:
 //   - bool: whether it is, false for a row not loaded.
-func (s *State) favored(pane Pane, at int, favs Favorites) bool {
+func (s *State) favored(pane Pane, at int, favs view.Marks) bool {
 	switch pane {
 	case PaneArtists:
 		artist, ok := s.artists.Row(at)
@@ -154,7 +155,7 @@ func (s *State) favored(pane Pane, at int, favs Favorites) bool {
 //   - pane: the column.
 //   - col: the column as drawn, whose lines it marks.
 //   - favs: which rows are favorites.
-func (s *State) markLines(pane Pane, col *column, favs Favorites) {
+func (s *State) markLines(pane Pane, col *column, favs view.Marks) {
 	for i := range col.lines {
 		line := &col.lines[i]
 		if line.gap == gapNone && !line.pending {

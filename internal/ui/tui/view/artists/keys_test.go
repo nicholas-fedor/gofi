@@ -57,7 +57,7 @@ func pressArtists(t *testing.T, s *State, keys ...string) []tea.Msg {
 	others := make([]tea.Msg, 0, len(keys))
 
 	for _, key := range keys {
-		cmd, ok := s.Key(key)
+		cmd, ok := s.Key(key, "")
 		require.True(t, ok, "the view takes %s", key)
 
 		others = append(others, settleArtists(t, s, cmd)...)
@@ -66,8 +66,8 @@ func pressArtists(t *testing.T, s *State, keys ...string) []tea.Msg {
 	return others
 }
 
-// TestArtistsKeyClaims covers the view taking the list keys and the arrows, and leaving the
-// global, playback and source keys to the model.
+// TestArtistsKeyClaims covers the view taking the list keys, the arrows and the source keys, and
+// leaving the global and playback keys to the TUI.
 func TestArtistsKeyClaims(t *testing.T) {
 	t.Parallel()
 
@@ -95,8 +95,8 @@ func TestArtistsKeyClaims(t *testing.T) {
 		{"A", true},
 		{"1", false},
 		{"/", false},
-		{"[", false},
-		{"]", false},
+		{"[", true},
+		{"]", true},
 		{"n", false},
 		{"p", false},
 		{"s", false},
@@ -111,7 +111,7 @@ func TestArtistsKeyClaims(t *testing.T) {
 	s, _ := newArtistsTest(t, boardRows, designtest.ArtistsBoard())
 
 	for _, tt := range tests {
-		_, taken := s.Key(tt.key)
+		_, taken := s.Key(tt.key, "")
 		assert.Equal(t, tt.taken, taken, tt.key)
 	}
 }
@@ -148,7 +148,7 @@ func TestArtistsFocusKeys(t *testing.T) {
 	pressArtists(t, s, esc, esc)
 	assert.Equal(t, PaneArtists, s.focus)
 
-	_, taken := s.Key(esc)
+	_, taken := s.Key(esc, "")
 	assert.False(t, taken, "esc in the Artists column is the model's")
 
 	pressArtists(t, s, "k", "j")
@@ -243,12 +243,12 @@ func TestArtistsKeysOnNothing(t *testing.T) {
 		s.focus = pane
 
 		for _, key := range []string{keymap.Enter, keymap.Add, keymap.AddAlbum} {
-			cmd, taken := s.Key(key)
+			cmd, taken := s.Key(key, "")
 			assert.True(t, taken)
 			assert.Nil(t, cmd, "%s in column %d", key, pane)
 		}
 
-		cmd, _ := s.Key("j")
+		cmd, _ := s.Key("j", "")
 		assert.Nil(t, cmd)
 	}
 

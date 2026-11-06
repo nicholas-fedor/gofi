@@ -15,7 +15,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/artists"
 )
 
 // countedBrowser is a browser whose albums, artists and tracks report their sizes, as the local
@@ -305,8 +304,8 @@ func TestArtistListingCounts(t *testing.T) {
 			files := designtest.ArtistsBoard()
 			files.ArtistList, files.Total = files.ArtistList[:tt.artists], tt.total
 
-			s, set, _ := newGlueArtists(t, artists.Rows(listRows(36)), files)
-			first, ok := s.Update(openGlueArtists(s, set)())
+			s, set, _ := newGlueArtists(t, panelHeight(36), files)
+			first, ok := s.Update(openGlueArtists(s)())
 			require.True(t, ok)
 
 			settleGlueArtists(t, s, first)

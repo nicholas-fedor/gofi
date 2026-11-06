@@ -4,6 +4,7 @@
 package tui
 
 import (
+	"slices"
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
@@ -16,6 +17,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/search"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/marks"
 )
 
 // TestLoadMarks covers the marks following what the views hold. The Albums tab's favorite album and
@@ -149,4 +151,31 @@ func TestSearchKeys(t *testing.T) {
 	assert.Contains(t, keys, favorites.AlbumKey(&found.Albums[0]))
 	assert.Contains(t, keys, favorites.TrackKey(found.Tracks[0].Source, found.Tracks[0].Ref))
 	assert.NotContains(t, keys, favorites.Key{Source: source.LocalKey, Ref: found.Artists[0].Ref, Kind: favorites.KindArtist})
+}
+
+// TestArtistsFavoriteKeys covers the keys the Artists view asks the favorites about: its artists,
+// the picked artist's albums and the picked album's tracks. It also covers the marks reading each
+// kind's key.
+func TestArtistsFavoriteKeys(t *testing.T) {
+	t.Parallel()
+
+	s, _, _ := artistsBoardState(t)
+	keys := artistsFavoriteKeys(nil, s)
+
+	listed := slices.Collect(s.Artists())
+	albums := slices.Collect(s.Albums())
+	tracks := slices.Collect(s.Tracks())
+	require.Len(t, keys, len(listed)+len(albums)+len(tracks))
+
+	favs := marks.New()
+	favs.Set(favorites.ArtistKey(&listed[0]), true)
+	favs.Set(favorites.AlbumKey(&albums[1]), true)
+	favs.Set(favorites.TrackKey(tracks[2].Source, tracks[2].Ref), true)
+
+	assert.True(t, favs.Artist(&listed[0]))
+	assert.False(t, favs.Artist(&listed[1]))
+	assert.True(t, favs.Album(&albums[1]))
+	assert.False(t, favs.Album(&albums[0]))
+	assert.True(t, favs.Track(&tracks[2]))
+	assert.False(t, favs.Track(&tracks[0]))
 }

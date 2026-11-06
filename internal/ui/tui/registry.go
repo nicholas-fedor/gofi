@@ -87,12 +87,9 @@ func tabSpecs() []tabSpec {
 func browsingTabs() []tabSpec {
 	return []tabSpec{
 		{
-			part: nil, ready: (*Model).openArtists, reopen: (*Model).openArtists,
-			viewKey: func(m *Model, key string) (tea.Cmd, bool) { return m.view.artists.Key(key) },
-			key:     nil, sourceKey: (*Model).activeSourceKey, sorts: nil, sortNames: nil, sortChosen: nil,
-			row:  func(vw *view) (tuiview.Row, bool) { return artistsRow(vw.artists) },
-			draw: drawArtistsTab, title: artists.Title, icon: style.IconArtists, find: media.KindArtists,
-			count: kindArtists, kind: tabArtists, finds: true, browses: false,
+			part: nil, ready: nil, reopen: nil, viewKey: nil, key: nil, sourceKey: nil, sorts: nil,
+			sortNames: nil, sortChosen: nil, row: nil, draw: nil, title: artists.Title, icon: style.IconArtists,
+			find: media.KindArtists, count: kindArtists, kind: tabArtists, finds: true, browses: true,
 		},
 		{
 			part: nil, ready: nil, reopen: nil, viewKey: (*Model).albumsViewKey, key: albumsTabKey,

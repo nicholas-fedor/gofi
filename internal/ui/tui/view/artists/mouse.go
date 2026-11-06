@@ -22,7 +22,8 @@ type RowZone struct {
 
 // Click acts on a click of one of the Artists view's zones. A row moves the focus to its column
 // and selects it. That lists what the row holds in the next column, as moving the cursor there
-// does.
+// does. A click on the source picker opens the source menu, which takes every click while it
+// shows.
 //
 // Parameters:
 //   - tag: the tag of the zone the click hit.
@@ -31,6 +32,10 @@ type RowZone struct {
 //   - tea.Cmd: the commands for the missing pages and the new pick, or nil.
 //   - bool: whether the zone is the Artists view's.
 func (s *State) Click(tag any) (tea.Cmd, bool) {
+	if cmd, ok := s.pickers.Click(tag); ok {
+		return cmd, true
+	}
+
 	zone, ok := tag.(RowZone)
 	if !ok {
 		return nil, false
@@ -60,7 +65,7 @@ func (s *State) DoubleClick(tag any) (tea.Cmd, bool) {
 }
 
 // Scroll acts on a step of the wheel over a row: it moves the focus to the row's column and its
-// cursor, as the arrow keys do.
+// cursor, as the arrow keys do. While the source menu shows, the wheel moves its cursor instead.
 //
 // Parameters:
 //   - tag: the tag of the zone under the pointer.
@@ -70,6 +75,10 @@ func (s *State) DoubleClick(tag any) (tea.Cmd, bool) {
 //   - tea.Cmd: the commands for the missing pages and the new pick, or nil.
 //   - bool: whether the zone is one the Artists view scrolls.
 func (s *State) Scroll(tag any, key string) (tea.Cmd, bool) {
+	if cmd, ok := s.pickers.Scroll(tag, key); ok {
+		return cmd, true
+	}
+
 	zone, ok := tag.(RowZone)
 	if !ok {
 		return nil, false

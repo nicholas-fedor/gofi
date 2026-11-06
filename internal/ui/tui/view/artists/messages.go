@@ -47,17 +47,15 @@ type tracksMsg struct {
 // Returns:
 //   - tea.Cmd: the commands for the missing pages and the picked album's tracks, or nil.
 func (s *State) landAlbums(msg *albumsMsg) tea.Cmd {
-	if _, gen := s.deps.Lineup.Generation(); !s.albums.Land(&msg.PageMsg, gen) {
+	if _, gen := s.rt.Lineup.Generation(); !s.albums.Land(&msg.PageMsg, gen) {
 		return nil
 	}
 
 	key := s.artists.Key()
 
-	s.deps.Lineup.Report(msg.Gen, key, msg.Err)
+	s.rt.Lineup.Report(msg.Gen, key, msg.Err)
 
 	if msg.Err != nil {
-		s.deps.Log.Warn().Err(msg.Err).Str("source", key).Msg("could not load albums")
-
 		return nil
 	}
 
@@ -75,20 +73,18 @@ func (s *State) landAlbums(msg *albumsMsg) tea.Cmd {
 // Returns:
 //   - tea.Cmd: the commands for the missing pages and the picked artist's albums, or nil.
 func (s *State) landArtists(msg *pageMsg) tea.Cmd {
-	if _, gen := s.deps.Lineup.Generation(); !s.artists.Land(&msg.PageMsg, gen) {
+	if _, gen := s.rt.Lineup.Generation(); !s.artists.Land(&msg.PageMsg, gen) {
 		return nil
 	}
 
-	s.deps.Lineup.Report(msg.Gen, msg.Key, msg.Err)
+	s.rt.Lineup.Report(msg.Gen, msg.Key, msg.Err)
 
 	if msg.Err != nil {
-		s.deps.Log.Warn().Err(msg.Err).Str("source", msg.Key).Msg("could not load artists")
-
 		return nil
 	}
 
 	if length, more := s.artists.Length(); !more {
-		s.deps.Lineup.Tallied(msg.Key, length)
+		s.rt.Lineup.Tallied(msg.Key, length)
 	}
 
 	return tea.Batch(s.loadArtists(), s.pickArtist())
@@ -104,13 +100,11 @@ func (s *State) landTracks(msg *tracksMsg) {
 		return
 	}
 
-	s.deps.Lineup.Report(msg.gen, msg.key, msg.err)
+	s.rt.Lineup.Report(msg.gen, msg.key, msg.err)
 
 	s.tracksDone = true
 
 	if msg.err != nil {
-		s.deps.Log.Warn().Err(msg.err).Str("source", msg.key).Msg("could not load tracks")
-
 		s.tracksErr = msg.err
 
 		return

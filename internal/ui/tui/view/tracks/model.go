@@ -17,7 +17,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/list"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/menu"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
 )
 
@@ -37,9 +36,9 @@ type State struct {
 	list *list.List[media.Track]
 	// source is the display name of the source the view lists, such as "Local".
 	source string
-	// bar is the source and sort pickers in the panel's top border, with the menu one of them
-	// shows.
-	bar menu.Bar
+	// pickers is the source and sort pickers in the panel's top border, with the menu one of
+	// them shows.
+	pickers view.Pickers
 	// favorites reports whether the view lists the source's favorite tracks alone.
 	favorites bool
 }
@@ -56,14 +55,18 @@ var _ view.View = (*State)(nil)
 // Returns:
 //   - *State: the view.
 func New(rt *view.Runtime) *State {
-	return &State{
+	state := &State{
 		rt:        rt,
 		down:      nil,
 		list:      list.New(func(page list.PageMsg[media.Track]) tea.Msg { return pageMsg{PageMsg: page} }),
-		bar:       menu.Bar{},
+		pickers:   view.Pickers{},
 		source:    "",
 		favorites: false,
 	}
+
+	state.pickers = view.NewPickers(view.ActiveSources{Lineup: rt.Lineup}, sorts{state: state})
+
+	return state
 }
 
 // Cursor returns where the cursor is in the listing.
@@ -101,7 +104,7 @@ func (s *State) Focused() (view.Row, bool) {
 // Returns:
 //   - bool: whether the source or the sort menu shows.
 func (s *State) Menu() bool {
-	return s.bar.Showing() != menu.None
+	return s.pickers.Menu()
 }
 
 // Open lists the active source when the Tracks view opens, or after the source changes or is
@@ -111,7 +114,7 @@ func (s *State) Menu() bool {
 // Returns:
 //   - tea.Cmd: the commands for the missing pages, or nil.
 func (s *State) Open() tea.Cmd {
-	s.bar.Close()
+	s.pickers.Close()
 	s.sync()
 
 	return s.load()
@@ -129,7 +132,7 @@ func (s *State) Open() tea.Cmd {
 //   - tea.Cmd: the commands for the missing pages, or nil.
 func (s *State) Resize(area layout.Rect) tea.Cmd {
 	if area.Height == 0 {
-		s.bar.Close()
+		s.pickers.Close()
 	}
 
 	s.list.Resize(max(area.Height-style.BorderCells-table.HeaderRows, 0))

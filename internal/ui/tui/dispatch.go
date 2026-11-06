@@ -53,14 +53,13 @@ func (m *Model) parts() []part {
 		m.landWarm,
 		func(msg tea.Msg) (tea.Cmd, bool) { return m.view.detail.Update(msg) },
 		m.albumsMsg, m.playlistsMsg, m.navigate, m.sourcesAsk,
-		m.artistsMsg,
-		func(msg tea.Msg) (tea.Cmd, bool) { return m.view.artists.Update(msg) },
 		m.settingsMsg, m.radioMsg, m.view.partsMsg, m.artMsg, m.reported, m.liveMsg,
 	}
 }
 
-// navigate takes the views' asks to move elsewhere in the TUI: the way back from the album and
-// playlist details, the artist a search found or a favorite names, and another active source.
+// navigate takes the views' asks of the TUI: the way back from the album and playlist details, the
+// artist a search found or a favorite names, another active source, and a toast, whose failure
+// it logs.
 //
 // Parameters:
 //   - msg: the message.
@@ -78,6 +77,12 @@ func (m *Model) navigate(msg tea.Msg) (tea.Cmd, bool) {
 		return m.openArtist(&msg.Artist), true
 	case tuiview.ActivateSourceMsg:
 		return m.activateSource(msg), true
+	case tuiview.ToastMsg:
+		if msg.Err != nil {
+			m.log.Warn().Err(msg.Err).Str("toast", msg.Title).Msg("view action failed")
+		}
+
+		return m.view.toasts.Push(msg.Kind, msg.Title, msg.Body), true
 	default:
 		return nil, false
 	}

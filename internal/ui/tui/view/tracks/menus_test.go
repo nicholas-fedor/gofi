@@ -35,10 +35,25 @@ func twoSources(t *testing.T) *State {
 	return state
 }
 
-// TestSourceMenu covers the source menu. ctrl+s opens it on the active source, and while it shows
-// it takes every key but the quit keys. Enter on another source asks the TUI to make it active,
-// and esc closes the menu choosing nothing.
-func TestSourceMenu(t *testing.T) {
+// drawn returns the text of the Tracks panel drawn at 120x36, and its zones' tags.
+func drawn(t *testing.T, state *State) (string, map[any]bool) {
+	t.Helper()
+
+	area := layout.Rect{Col: 0, Row: 0, Width: layout.FullMinWidth - layout.SidebarWidth, Height: boardHeight}
+	cv := tracksCanvas(t, area, &playback.State{}, state)
+
+	tags := map[any]bool{}
+	for _, zone := range cv.Zones() {
+		tags[zone.Tag] = true
+	}
+
+	return cv.Plain(), tags
+}
+
+// TestTrackPickers covers the Tracks view's pickers. ctrl+s opens the source menu, which takes
+// every key but the quit keys while it shows and asks the TUI for the source chosen. The panel
+// shows it under the source picker. The listing keeps its cursor meanwhile.
+func TestTrackPickers(t *testing.T) {
 	t.Parallel()
 
 	state := twoSources(t)
@@ -47,205 +62,116 @@ func TestSourceMenu(t *testing.T) {
 	require.True(t, took)
 	require.Nil(t, cmd)
 	require.True(t, state.Menu())
-	assert.Equal(t, menu.Sources, state.bar.Showing())
-	assert.Equal(t, 0, state.bar.Cursor(), "the cursor starts on the active source")
 
-	for _, key := range []string{keymap.Space, keymap.Add, keymap.PrevSource} {
-		cmd, took = press(state, key)
-		assert.True(t, took, "the menu takes %s", key)
-		assert.Nil(t, cmd)
-	}
+	plain, tags := drawn(t, state)
+	assert.Contains(t, plain, "● "+serverName)
+	assert.Contains(t, strings.Split(plain, "\n")[0], "source "+localName+" ▾")
+	assert.True(t, tags[menu.ItemZone{Menu: menu.Sources, Index: 1}])
+
+	_, took = press(state, keymap.Add)
+	assert.True(t, took, "the menu takes the view's keys")
 
 	_, took = press(state, keymap.Close)
 	assert.False(t, took, "the quit keys are the TUI's")
 
 	_, _ = press(state, keymap.Down)
 
-	cmd, took = press(state, keymap.Enter)
-	require.True(t, took)
+	cmd, _ = press(state, keymap.Enter)
 	require.NotNil(t, cmd)
 	assert.Equal(t, view.ActivateSourceMsg{Key: designtest.ServerKey, Step: 0}, cmd())
 	assert.False(t, state.Menu())
-
-	_, _ = press(state, keymap.SourceMenu)
-	cmd, _ = press(state, keymap.Esc)
-	assert.Nil(t, cmd)
-	assert.False(t, state.Menu())
+	assert.Equal(t, 0, state.Cursor())
 }
 
-// TestSortMenu covers the sort menu. ctrl+o opens it while gofi keeps favorites, with the cursor
-// on the order in use, and the two menus' keys switch between them. Without favorites the sort
-// menu stays closed, from the source menu too.
-func TestSortMenu(t *testing.T) {
+// TestTrackSorts covers the Tracks view's sort menu, which offers the one order and Favorites only
+// while gofi keeps favorites. Its picker takes clicks then, and Favorites only lists the favorite
+// tracks alone. Without favorites the menu stays closed and its picker takes no click.
+func TestTrackSorts(t *testing.T) {
 	t.Parallel()
 
 	state := twoSources(t)
 
-	_, _ = press(state, keymap.SortMenu)
+	_, took := press(state, keymap.SortMenu)
+	assert.True(t, took)
 	assert.False(t, state.Menu(), "gofi keeps no favorites")
 
-	_, _ = press(state, keymap.SourceMenu)
-	_, _ = press(state, keymap.SortMenu)
-	assert.Equal(t, menu.Sources, state.bar.Showing(), "the source menu stays open")
+	_, tags := drawn(t, state)
+	assert.False(t, tags[menu.PickerZone{Menu: menu.Sorts}])
 
-	state.rt.Favorites = listingTracks(t, source.LocalKey, 1, 1)
+	liked := listingTracks(t, source.LocalKey, 1, 1)
+	state.rt.Favorites = liked
 
-	_, _ = press(state, keymap.SortMenu)
-	assert.Equal(t, menu.Sorts, state.bar.Showing())
-	assert.Equal(t, []string{sortLabel, caption.FavoritesOnly}, state.sortNames())
+	_, tags = drawn(t, state)
+	assert.True(t, tags[menu.PickerZone{Menu: menu.Sorts}])
 
-	_, _ = press(state, keymap.SourceMenu)
-	assert.Equal(t, menu.Sources, state.bar.Showing())
-
-	state.favorites = true
-	state.openSorts()
-	assert.Equal(t, 1, state.bar.Cursor(), "Favorites only is in use")
-	assert.Equal(t, caption.FavoritesOnly, state.order())
-}
-
-// TestMenuChoices covers the source menu's choices: a choice past the sources asks nothing, and
-// each source shows with its status in the menu's rows.
-func TestMenuChoices(t *testing.T) {
-	t.Parallel()
-
-	state := twoSources(t)
-
-	assert.Nil(t, state.choose(menu.Sources, 2))
-	assert.Nil(t, state.menuRows(designtest.Palette(t)), "no menu shows")
-
-	state.openSources()
-
-	rows := state.menuRows(designtest.Palette(t))
-	require.Len(t, rows, 2)
-	assert.Equal(t, localName, rows[0].Name)
-	assert.Equal(t, "●", rows[0].Mark)
-	assert.Equal(t, serverName, rows[1].Name)
-}
-
-// TestMenuMouse covers the pointer while a menu shows. A click on an entry chooses it, a click on
-// the menu's box does nothing, and a click anywhere else closes the menu. The wheel over the menu
-// moves its cursor and does nothing elsewhere. A click on the source picker opens the source menu,
-// and one on the sort picker opens nothing without favorites.
-func TestMenuMouse(t *testing.T) {
-	t.Parallel()
-
-	state := twoSources(t)
-
-	cmd, took := state.Click(menu.PickerZone{Menu: menu.Sorts})
-	assert.True(t, took)
-	assert.Nil(t, cmd)
-	assert.False(t, state.Menu(), "without favorites the sort menu has nothing to offer")
-
-	_, took = state.Click(menu.PickerZone{Menu: menu.Sources})
+	_, took = state.Click(menu.PickerZone{Menu: menu.Sorts})
 	require.True(t, took)
 	require.True(t, state.Menu())
 
-	cmd, took = state.Scroll(menu.BoxZone{}, keymap.Down)
-	assert.True(t, took)
-	assert.Nil(t, cmd)
-	assert.Equal(t, 1, state.bar.Cursor())
+	plain, _ := drawn(t, state)
+	assert.Contains(t, plain, "│ "+caption.FavoritesOnly+" │")
+	assert.Contains(t, plain, "│────")
 
-	_, took = state.Scroll(RowZone{Index: 0}, keymap.Up)
-	assert.True(t, took)
-	assert.Equal(t, 1, state.bar.Cursor(), "the wheel outside the menu does nothing")
+	_, _ = press(state, keymap.Down)
 
-	cmd, took = state.Click(menu.BoxZone{})
-	assert.True(t, took)
-	assert.Nil(t, cmd)
-	assert.True(t, state.Menu())
+	cmd, _ := press(state, keymap.Enter)
+	landTrackPages(t, state, cmd)
+	assert.True(t, state.FavoritesOnly())
+	assert.Equal(t, []int{0}, liked.Offsets())
+	assert.Equal(t, caption.FavoritesOnly, state.order())
 
-	cmd, took = state.Click(menu.ItemZone{Menu: menu.Sources, Index: 0})
-	require.True(t, took)
-	require.NotNil(t, cmd)
-	assert.Equal(t, view.ActivateSourceMsg{Key: source.LocalKey, Step: 0}, cmd())
-	assert.False(t, state.Menu())
+	_, _ = press(state, keymap.SortMenu)
+	_, _ = press(state, keymap.Up)
 
-	assert.Nil(t, state.menuClick(menu.ItemZone{Menu: menu.Sources, Index: 5}), "no entry there")
-
-	state.openSources()
-
-	_, took = state.Click(RowZone{Index: 2})
-	assert.True(t, took)
-	assert.False(t, state.Menu(), "a click elsewhere closes the menu")
-	assert.Equal(t, 0, state.list.Cursor(), "and does nothing else")
+	cmd, _ = press(state, keymap.Enter)
+	landTrackPages(t, state, cmd)
+	assert.False(t, state.FavoritesOnly())
 }
 
-// TestMenuCloses covers what closes an open menu beside its keys: opening the view again, and a
-// panel with no room, as in a layout without the main panel.
-func TestMenuCloses(t *testing.T) {
+// TestTrackMenuCloses covers what closes an open menu beside its keys: a click elsewhere, which
+// does nothing else, opening the view again, and a panel with no room, as in a layout without the
+// main panel. The wheel elsewhere does nothing while it shows.
+func TestTrackMenuCloses(t *testing.T) {
 	t.Parallel()
 
 	state := twoSources(t)
 
-	state.openSources()
+	_, _ = state.Click(menu.PickerZone{Menu: menu.Sources})
+	require.True(t, state.Menu())
+
+	_, took := state.Scroll(RowZone{Index: 1}, keymap.Down)
+	assert.True(t, took)
+	assert.Equal(t, 0, state.Cursor(), "the wheel outside the menu does nothing")
+
+	_, took = state.Click(RowZone{Index: 2})
+	assert.True(t, took)
+	assert.False(t, state.Menu())
+	assert.Equal(t, 0, state.Cursor(), "the click only closes the menu")
+
+	_, _ = press(state, keymap.SourceMenu)
 	assert.Nil(t, state.Open())
 	assert.False(t, state.Menu())
 
-	state.openSources()
+	_, _ = press(state, keymap.SourceMenu)
 	assert.Nil(t, state.Resize(layout.Rect{}))
 	assert.False(t, state.Menu())
 }
 
-// TestDrawMenus covers the panel with an open menu: the source menu under the source picker with
-// each source and its mark, and the sort menu with Favorites only below a rule. The source picker
-// takes clicks.
-func TestDrawMenus(t *testing.T) {
+// TestTrackSortsSide covers the sort side of the pickers on its own: the entry in use, the rule
+// above Favorites only, and the entries chosen while gofi keeps no favorites, which list nothing
+// new.
+func TestTrackSortsSide(t *testing.T) {
 	t.Parallel()
 
 	state := twoSources(t)
-	area := layout.Rect{Col: 0, Row: 0, Width: layout.FullMinWidth - layout.SidebarWidth, Height: boardHeight}
+	side := sorts{state: state}
 
-	state.openSources()
+	assert.Nil(t, side.Names())
+	assert.Equal(t, 1, side.Rule())
+	assert.Equal(t, 0, side.InUse())
+	assert.Nil(t, side.Sort(1), "gofi keeps no favorites")
+	assert.Nil(t, side.Sort(0), "the view lists every track already")
 
-	cv := tracksCanvas(t, area, &playback.State{}, state)
-	plain := cv.Plain()
-
-	assert.Contains(t, plain, "● "+serverName)
-	assert.Contains(t, strings.Split(plain, "\n")[0], "source "+localName+" ▾")
-
-	tags := map[any]bool{}
-	for _, zone := range cv.Zones() {
-		tags[zone.Tag] = true
-	}
-
-	assert.True(t, tags[menu.PickerZone{Menu: menu.Sources}])
-	assert.True(t, tags[menu.ItemZone{Menu: menu.Sources, Index: 1}])
-
-	state.rt.Favorites = listingTracks(t, source.LocalKey, 1, 1)
-	state.openSorts()
-
-	sorts := tracksCanvas(t, area, &playback.State{}, state).Plain()
-	assert.Contains(t, sorts, "│ "+caption.FavoritesOnly+" │")
-	assert.Contains(t, sorts, "│────")
-}
-
-// TestSortPickerClick covers a click on the sort picker. While gofi keeps favorites, the sort
-// picker takes clicks and opens the sort menu, as ctrl+o does. Without favorites it offers
-// nothing to choose and takes no click.
-func TestSortPickerClick(t *testing.T) {
-	t.Parallel()
-
-	state := twoSources(t)
-	area := layout.Rect{Col: 0, Row: 0, Width: layout.FullMinWidth - layout.SidebarWidth, Height: boardHeight}
-
-	// marked reports whether the drawn panel marks the sort picker.
-	marked := func() bool {
-		for _, zone := range tracksCanvas(t, area, &playback.State{}, state).Zones() {
-			if zone.Tag == (menu.PickerZone{Menu: menu.Sorts}) {
-				return true
-			}
-		}
-
-		return false
-	}
-
-	assert.False(t, marked(), "no favorites, nothing to choose")
-
-	state.rt.Favorites = listingTracks(t, source.LocalKey, 1, 1)
-	assert.True(t, marked())
-
-	cmd, took := state.Click(menu.PickerZone{Menu: menu.Sorts})
-	assert.True(t, took)
-	assert.Nil(t, cmd)
-	assert.Equal(t, menu.Sorts, state.bar.Showing())
+	state.favorites = true
+	assert.Equal(t, 1, side.InUse())
 }

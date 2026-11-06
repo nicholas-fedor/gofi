@@ -7,14 +7,15 @@ import (
 	"context"
 
 	tea "charm.land/bubbletea/v2"
-	"github.com/rs/zerolog"
 
 	"github.com/nicholas-fedor/gofi/internal/media"
-	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/list"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
 )
 
 // Pane is one column of the Artists view.
@@ -36,50 +37,6 @@ type pick struct {
 	seq uint64
 }
 
-// Source is a source the Artists view lists: its key, its display name and its browser.
-type Source struct {
-	// Browser lists the source's albums and their tracks.
-	Browser source.Browser
-	// Artists lists the source's artists, or is nil for a source that cannot.
-	Artists source.ArtistBrowser
-	// Key is the source's key, such as "local".
-	Key string
-	// Name is the source's display name, such as "Local".
-	Name string
-}
-
-// Controls is the part of the playback controller the Artists view's keys drive.
-type Controls interface {
-	// Play replaces the queue with items and plays the one at start.
-	Play(ctx context.Context, items []playback.Item, start int) error
-	// Add appends items to the queue.
-	Add(ctx context.Context, items []playback.Item) error
-}
-
-// Deps is what the Artists view lists from and drives outside itself.
-type Deps struct {
-	// Lineup holds the sources, which one is active, and the generation of its requests.
-	Lineup view.CountingLineup
-	// Ctrl receives the playback commands.
-	Ctrl Controls
-	// Order returns the order of one artist's albums as the Albums tab's sort menu keeps it. The
-	// Albums column lists in that order.
-	Order func() media.AlbumSort
-	// Call turns a controller call into a command that runs outside the update loop and reports
-	// its failure.
-	Call func(fn func(ctx context.Context) error) tea.Cmd
-	// Load turns a load of what a key acts on into a command that runs outside the update loop:
-	// items loads the tracks as queue items, and act hands them to the controller. The command
-	// reports how both went for the source with key in generation gen, so the outcome sets the
-	// source's status.
-	Load func(
-		key string, gen uint64, items func(ctx context.Context) ([]playback.Item, error),
-		act func(ctx context.Context, items []playback.Item) error,
-	) tea.Cmd
-	// Log receives the failures to load.
-	Log *zerolog.Logger
-}
-
 // State is the state of the Artists view: the artists of the active source, the albums of the
 // artist under the artist cursor, and the tracks of the album under the album cursor. The
 // artists load page by page under the lineup's generation. The albums and the tracks follow
@@ -88,8 +45,11 @@ type Deps struct {
 //
 // It holds no lock, so only the update loop may use it.
 type State struct {
-	// deps is what the view lists from and drives.
-	deps Deps
+	// rt is how the view reaches the sources, the player and the TUI.
+	rt *view.Runtime
+	// order returns the order of one artist's albums as the Albums tab's sort menu keeps it. The
+	// Albums column lists in that order.
+	order func() media.AlbumSort
 	// browser is the browser of the listed source, or nil before the view first opens.
 	browser source.Browser
 	// add is the artist's add on its way, or nil while none runs.
@@ -106,6 +66,8 @@ type State struct {
 	artist pick
 	// album is the album whose tracks the Tracks column lists.
 	album pick
+	// pickers is the source picker in the panel's top border, with its menu.
+	pickers view.Pickers
 	// source is the display name of the listed source, such as "Local".
 	source string
 	// tracks holds the tracks of the picked album, in disc and track order.
@@ -130,23 +92,26 @@ const (
 	PaneTracks
 )
 
-// New returns the Artists view with nothing listed. The first open lists the active source.
+// The Artists view is a tab's view.
+var _ view.View = (*State)(nil)
+
+// New returns an Artists view that lists no source until it is opened.
 //
 // Parameters:
-//   - deps: what the view lists from and drives. It holds the sources, which say which one is
-//     active and the generation of its requests. It holds the order of one artist's albums and
-//     the controller the play and add keys drive. It also holds how its calls and loads run and
-//     where the failures to load go.
+//   - rt: the lineup, whose active source the view lists, the player the play and add keys
+//     drive, and how the view's calls and loads run.
+//   - order: the order of one artist's albums, as the Albums tab's sort menu keeps it.
 //
 // Returns:
 //   - *State: the view, with the Artists column in focus.
-func New(deps Deps) *State {
+func New(rt *view.Runtime, order func() media.AlbumSort) *State {
 	return &State{
-		deps: deps, browser: nil, add: nil, tracksErr: nil,
+		rt: rt, order: order, browser: nil, add: nil, tracksErr: nil,
 		artists: list.New(func(page list.PageMsg[media.Artist]) tea.Msg { return pageMsg{PageMsg: page} }),
 		albums:  list.New(func(page list.PageMsg[media.Album]) tea.Msg { return albumsMsg{PageMsg: page} }),
 		artist:  pick{ctx: nil, cancel: nil, ref: "", seq: 0}, album: pick{ctx: nil, cancel: nil, ref: "", seq: 0},
-		source: "", tracks: nil, trackList: paging.Position{Cursor: 0, Offset: 0}, rows: 0, focus: PaneArtists,
+		pickers: view.NewPickers(view.ActiveSources{Lineup: rt.Lineup}, nil),
+		source:  "", tracks: nil, trackList: paging.Position{Cursor: 0, Offset: 0}, rows: 0, focus: PaneArtists,
 		tracksDone: false,
 	}
 }
@@ -165,37 +130,42 @@ func (s *State) Crumbs() []string {
 	return []string{Title, artist.Name}
 }
 
-// Open lists the active source. A listing from another source or an older generation is
-// dropped first, such as one from before a source switch or a refresh. The cursors then go back
-// to the top and the Artists column takes the focus. Otherwise the listing stays as it is.
-//
-// Parameters:
-//   - src: the active source, or nil when there is none, which lists nothing.
+// Open lists the active source, with the source menu closed. A listing from another source or an
+// older generation is dropped first, such as one from before a source switch or a refresh. The
+// cursors then go back to the top and the Artists column takes the focus. Otherwise the listing
+// stays as it is. No active source lists nothing.
 //
 // Returns:
 //   - tea.Cmd: the commands for the pages of artists missing around the cursor, or nil.
-func (s *State) Open(src *Source) tea.Cmd {
-	if src == nil {
+func (s *State) Open() tea.Cmd {
+	s.pickers.Close()
+
+	src, ok := s.rt.Lineup.Active()
+	if !ok {
 		return nil
 	}
 
-	if _, gen := s.deps.Lineup.Generation(); gen != s.artists.Gen() || src.Key != s.artists.Key() {
-		s.reset(src, gen)
+	if _, gen := s.rt.Lineup.Generation(); gen != s.artists.Gen() || src.Key != s.artists.Key() {
+		s.reset(&src, gen)
 	}
 
 	return s.loadArtists()
 }
 
-// Resize takes how many list rows each column shows and keeps the cursors in view. It asks for
-// the pages the taller columns may now show.
+// Resize takes the panel the view draws in and keeps the cursors in view. It asks for the pages
+// the taller columns may now show. An empty panel closes the source menu.
 //
 // Parameters:
-//   - rows: the list rows of each column, as Rows gives them.
+//   - area: the panel, border included.
 //
 // Returns:
 //   - tea.Cmd: the commands for the missing pages, or nil.
-func (s *State) Resize(rows int) tea.Cmd {
-	s.rows = max(rows, 0)
+func (s *State) Resize(area layout.Rect) tea.Cmd {
+	if area.Height == 0 {
+		s.pickers.Close()
+	}
+
+	s.rows = max(rowsIn(area.Height), 0)
 
 	s.artists.Resize(s.rows)
 	s.albums.Resize(s.rows)
@@ -221,7 +191,7 @@ func (s *State) clearTracks() {
 // Returns:
 //   - bool: whether the answer counts.
 func (s *State) live(gen uint64, key string) bool {
-	if _, current := s.deps.Lineup.Generation(); s.artists.Gen() != current {
+	if _, current := s.rt.Lineup.Generation(); s.artists.Gen() != current {
 		return false
 	}
 
@@ -252,7 +222,7 @@ func (s *State) position(pane Pane) paging.Position {
 // Parameters:
 //   - src: the source to list.
 //   - gen: the lineup's generation.
-func (s *State) reset(src *Source, gen uint64) {
+func (s *State) reset(src *source.Connection, gen uint64) {
 	s.artist.drop()
 	s.album.drop()
 	s.artists.Reset(src.Key, gen, artistPager(src.Artists))
@@ -340,14 +310,15 @@ func clamped(pos paging.Position, length, rows int) paging.Position {
 	return pos
 }
 
-// Rows returns how many list rows each column of the Artists view shows in a main panel. The
-// columns leave the panel's last inside row free, as the board does.
+// rowsIn returns how many list rows each column of the Artists view shows in a panel: the rows
+// below the border and the columns' header, less the last inside row, which the columns leave
+// free as the board does.
 //
 // Parameters:
-//   - listRows: how many list rows the main panel shows, below a table's header.
+//   - height: the height of the panel, border included.
 //
 // Returns:
 //   - int: the number of rows.
-func Rows(listRows int) int {
-	return listRows - 1
+func rowsIn(height int) int {
+	return height - style.BorderCells - table.HeaderRows - 1
 }

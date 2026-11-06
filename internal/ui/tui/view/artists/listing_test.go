@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 )
@@ -23,17 +24,19 @@ func TestFocused(t *testing.T) {
 
 	row, ok := s.Focused()
 	require.True(t, ok)
-	assert.Equal(t, PaneAlbums, row.Pane)
+	assert.Equal(t, favorites.KindAlbum, row.Kind)
 	assert.Equal(t, "Mezzanine", row.Album.Title)
 
 	s.focus = PaneArtists
 	row, ok = s.Focused()
 	require.True(t, ok)
+	assert.Equal(t, favorites.KindArtist, row.Kind)
 	assert.Equal(t, "Massive Attack", row.Artist.Name)
 
 	s.focus = PaneTracks
 	row, ok = s.Focused()
 	require.True(t, ok)
+	assert.Equal(t, favorites.KindTrack, row.Kind)
 	assert.Equal(t, "Angel", row.Track.Title)
 
 	s.trackList.Cursor = len(s.tracks)

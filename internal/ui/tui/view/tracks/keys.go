@@ -28,22 +28,26 @@ const playLimit = paging.DefaultPageSize
 //   - a adds the track under the cursor to the queue, and A adds its album.
 //   - the list keys move the cursor.
 //
-// A key press first follows a new active source or generation, and takes the key to start the
-// new listing.
+// A key the view binds first follows a new active source or generation, and is taken to start
+// the new listing. The view leaves every other key to the TUI.
 //
 // Parameters:
 //   - key: the key press.
 //
 // Returns:
 //   - tea.Cmd: the command the key starts, or nil.
-//   - bool: whether the view took the key, which it does for every key but the quit keys.
+//   - bool: whether the view took the key.
 func (s *State) Key(key, _ string) (tea.Cmd, bool) {
 	if s.Menu() {
-		return s.menuKey(key)
+		return s.pickers.Key(key)
 	}
 
-	if cmd, ok := s.pickerKey(key); ok {
+	if cmd, ok := s.pickers.Key(key); ok {
 		return cmd, true
+	}
+
+	if !binds(key) {
+		return nil, false
 	}
 
 	if s.sync() {
@@ -167,4 +171,21 @@ func addAll(ctx context.Context, player view.Player, items []playback.Item) erro
 	}
 
 	return nil
+}
+
+// binds reports whether the Tracks view acts on a key with its listing: enter, the add keys and
+// the list keys.
+//
+// Parameters:
+//   - key: the key press.
+//
+// Returns:
+//   - bool: whether the key is one the listing takes.
+func binds(key string) bool {
+	switch key {
+	case keymap.Enter, keymap.Add, keymap.AddAlbum, keymap.AddAlbumShift:
+		return true
+	default:
+		return paging.Moves(key)
+	}
 }

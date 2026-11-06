@@ -19,7 +19,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/artists/mocks"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/toast"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
+	viewmocks "github.com/nicholas-fedor/gofi/internal/ui/tui/view/mocks"
 )
 
 // boardAlbums is how many albums Massive Attack has on the Artists board.
@@ -30,9 +32,9 @@ const boardAlbums = 5
 //
 // Returns:
 //   - *State: the view.
-//   - *mocks.MockControls: the controller mock.
+//   - *viewmocks.MockPlayer: the controller mock.
 //   - *designtest.ArtistsBrowser: the local files' browser.
-func addingTest(t *testing.T) (*State, *mocks.MockControls, *designtest.ArtistsBrowser) {
+func addingTest(t *testing.T) (*State, *viewmocks.MockPlayer, *designtest.ArtistsBrowser) {
 	t.Helper()
 
 	s, ctrl, files := artistsBoardState(t)
@@ -71,7 +73,7 @@ func albumItems(files *designtest.ArtistsBrowser, album int) []playback.Item {
 func pressKey(t *testing.T, s *State, key string) tea.Cmd {
 	t.Helper()
 
-	cmd, ok := s.Key(key)
+	cmd, ok := s.Key(key, "")
 	require.True(t, ok, "the view takes %s", key)
 
 	return cmd
@@ -188,7 +190,9 @@ func TestArtistAddStops(t *testing.T) {
 		lineupOf(s).next()
 
 		ended := step(t, land(t, s, step(t, next)))
-		assert.Equal(t, AddEndedMsg{Err: nil, Artist: "Massive Attack", Added: 2, Albums: boardAlbums}, ended)
+		assert.Equal(t, view.ToastMsg{
+			Err: nil, Title: "Stopped adding Massive Attack", Body: "2 of 5 albums added", Kind: toast.Info,
+		}, ended)
 		assert.Empty(t, progress(t, s, boardWidth))
 	})
 
@@ -212,7 +216,9 @@ func TestArtistAddStops(t *testing.T) {
 		batch, ok := started().(tea.BatchMsg)
 		require.True(t, ok, "the stop's end and the new listing")
 		require.Len(t, batch, 2)
-		assert.Equal(t, AddEndedMsg{Err: nil, Artist: "Massive Attack", Added: 1, Albums: boardAlbums}, batch[0]())
+		assert.Equal(t, view.ToastMsg{
+			Err: nil, Title: "Stopped adding Massive Attack", Body: "1 of 5 albums added", Kind: toast.Info,
+		}, batch[0]())
 	})
 
 	t.Run("before any album", func(t *testing.T) {
@@ -241,12 +247,12 @@ func TestArtistAddFailures(t *testing.T) {
 
 		files.Err = errWindowLoad
 
-		ended, ok := step(t, land(t, s, step(t, listing))).(AddEndedMsg)
+		ended, ok := step(t, land(t, s, step(t, listing))).(view.ToastMsg)
 		require.True(t, ok)
 		require.ErrorIs(t, ended.Err, errWindowLoad)
-		assert.Equal(t, "Massive Attack", ended.Artist)
-		assert.Zero(t, ended.Added)
-		assert.Zero(t, ended.Albums, "the albums were never listed")
+		assert.Equal(t, "Could not add Massive Attack", ended.Title)
+		assert.Equal(t, toast.LogBody, ended.Body, "no album joined, and the albums were never listed")
+		assert.Equal(t, toast.Error, ended.Kind)
 		assert.ErrorIs(t, lineupOf(s).reports[source.LocalKey], errWindowLoad)
 	})
 
@@ -261,11 +267,10 @@ func TestArtistAddFailures(t *testing.T) {
 		next = land(t, s, step(t, next))
 		files.Err = errWindowLoad
 
-		ended, ok := step(t, land(t, s, step(t, next))).(AddEndedMsg)
+		ended, ok := step(t, land(t, s, step(t, next))).(view.ToastMsg)
 		require.True(t, ok)
 		require.ErrorIs(t, ended.Err, errWindowLoad)
-		assert.Equal(t, 1, ended.Added)
-		assert.Equal(t, boardAlbums, ended.Albums)
+		assert.Equal(t, "1 of 5 albums added · "+toast.LogBody, ended.Body)
 		assert.ErrorIs(t, lineupOf(s).reports[source.LocalKey], errWindowLoad)
 	})
 
@@ -277,10 +282,10 @@ func TestArtistAddFailures(t *testing.T) {
 
 		ctrl.EXPECT().Add(mock.Anything, albumItems(files, 0)).Return(errWindowLoad).Once()
 
-		ended, ok := step(t, land(t, s, step(t, next))).(AddEndedMsg)
+		ended, ok := step(t, land(t, s, step(t, next))).(view.ToastMsg)
 		require.True(t, ok)
 		require.ErrorIs(t, ended.Err, errWindowLoad)
-		assert.Zero(t, ended.Added)
+		assert.Equal(t, toast.LogBody, ended.Body, "no album joined")
 		assert.NoError(t, lineupOf(s).reports[source.LocalKey], "a refusal leaves the source's status")
 	})
 }

@@ -124,8 +124,8 @@ func TestArtistsBackAndForth(t *testing.T) {
 	first, ok := s.Update(page)
 	require.True(t, ok)
 
-	next, _ := s.Key("j")
-	back, _ := s.Key("k")
+	next, _ := s.Key("j", "")
+	back, _ := s.Key("k", "")
 
 	settleArtists(t, s, first)
 	settleArtists(t, s, next)
