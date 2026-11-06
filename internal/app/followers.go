@@ -34,7 +34,6 @@ import (
 // follow starts what follows the controller on wg until ctx is canceled:
 //   - the queue's saver.
 //   - the clicks that tell radio-browser.info of the stations' starts.
-//   - the start at login of gofi's systemd service.
 //   - the scrobbler.
 //   - the ReplayGain watch.
 //   - the podcasts' refresher and progress.
@@ -56,7 +55,6 @@ func follow(
 
 	wg.Go(func() { resume.Follow(ctx, ctrl, sess.Store, log) })
 	wg.Go(func() { stations.SendClicks(ctx, sess.Store, ctrl, srcs.directory, srcs.picks, sess.Settings, log) })
-	wg.Go(func() { autostart.Watch(ctx, sess.Settings, systemd.User{}, log) })
 	wg.Go(scrobble.Start(ctx, ctrl, sess, srcs.creds, srcs.registry, ends, feed, log))
 	wg.Go(func() { replaygain.Watch(ctx, sess.Settings, ctrl, log) })
 	wg.Go(func() { podcasts.RunRefresher(ctx, srcs.pods, sess.Settings, log) })
@@ -64,9 +62,10 @@ func follow(
 }
 
 // followDesktop starts the desktop integrations on wg until ctx is canceled. They are the media
-// controls, the notifications and the Plasma widget's object. For gofi serve, they include the
-// tray icon while desktop.tray is on. Under gofi serve, the desktop's controls raise and quit it.
-// They share one session bus connection, which closes once they have all stopped.
+// controls, the notifications, the Plasma widget's object and the start at login of gofi's
+// systemd service. For gofi serve, they include the tray icon while desktop.tray is on. Under
+// gofi serve, the desktop's controls raise and quit it. They share one session bus connection,
+// which closes once they have all stopped.
 //
 // Parameters:
 //   - ctx: cancellation for every integration.
@@ -86,10 +85,13 @@ func followDesktop(
 	)
 
 	shared := bus.NewSession(bus.Connect)
+	user := systemd.NewUser(shared)
+
+	sharing.Go(func() { autostart.Watch(ctx, sess.Settings, user, log) })
 
 	if stop != nil {
 		finder := terminal.NewFinder(terminal.SystemDirs())
-		opener := launcher.New(sess.Settings, systemd.User{}, finder, launcher.Self(), stop)
+		opener := launcher.New(sess.Settings, user, finder, launcher.Self(), stop)
 		shown := settings.NewBoolGate(sess.Settings, settings.Tray)
 
 		app = opener

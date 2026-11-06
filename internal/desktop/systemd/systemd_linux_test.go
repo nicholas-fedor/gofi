@@ -4,6 +4,7 @@
 package systemd
 
 import (
+	"context"
 	"fmt"
 	"os"
 	"strings"
@@ -14,6 +15,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/desktop/bus"
 	"github.com/nicholas-fedor/gofi/internal/desktop/bus/bustest"
 	"github.com/nicholas-fedor/gofi/internal/dirs/dirstest"
 )
@@ -245,40 +247,55 @@ func TestStartTransient(t *testing.T) {
 	))
 }
 
-// TestUser covers the user service on the bus the environment names, and no reachable bus.
+// TestUser covers the user service on a shared session, whose every call goes over the one
+// connection it dials, and a session that reaches no bus.
 func TestUser(t *testing.T) {
-	fake := &fakeManager{calls: nil, mu: sync.Mutex{}, installed: true, enabled: false}
-	t.Setenv("DBUS_SESSION_BUS_ADDRESS", runManager(t, fake))
+	t.Parallel()
 
-	got, err := User{}.Installed(t.Context())
+	fake := &fakeManager{calls: nil, mu: sync.Mutex{}, installed: true, enabled: false}
+	address := runManager(t, fake)
+	dials := 0
+
+	session := bus.NewSession(func(ctx context.Context) (*dbus.Conn, error) {
+		dials++
+
+		return bus.Dial(ctx, address)
+	})
+	t.Cleanup(func() { _ = session.Close() })
+
+	user := NewUser(session)
+
+	got, err := user.Installed(t.Context())
 	require.NoError(t, err)
 	assert.True(t, got)
-	require.NoError(t, User{}.Start(t.Context()))
+	require.NoError(t, user.Start(t.Context()))
 
-	require.NoError(t, User{}.Enable(t.Context()))
+	require.NoError(t, user.Enable(t.Context()))
 
-	on, err := User{}.Enabled(t.Context())
+	on, err := user.Enabled(t.Context())
 	require.NoError(t, err)
 	assert.True(t, on)
 
-	require.NoError(t, User{}.Disable(t.Context()))
-	require.NoError(t, User{}.StartTransient(t.Context(), "app-gofi-1.service", "gofi", []string{"/bin/true"}))
+	require.NoError(t, user.Disable(t.Context()))
+	require.NoError(t, user.StartTransient(t.Context(), "app-gofi-1.service", "gofi", []string{"/bin/true"}))
 
-	on, err = User{}.Enabled(t.Context())
+	on, err = user.Enabled(t.Context())
 	require.NoError(t, err)
 	assert.False(t, on)
+	assert.Equal(t, 1, dials, "every call shares one connection")
 
-	t.Setenv("DBUS_SESSION_BUS_ADDRESS", "unix:path=/nonexistent/bus")
+	none := NewUser(bus.NewSession(func(context.Context) (*dbus.Conn, error) { return nil, bus.ErrUnreachable }))
 
-	_, err = User{}.Installed(t.Context())
-	require.Error(t, err)
-	require.Error(t, User{}.Start(t.Context()))
-	require.Error(t, User{}.Enable(t.Context()))
-	require.Error(t, User{}.Disable(t.Context()))
-	require.Error(t, User{}.StartTransient(t.Context(), "app-gofi-2.service", "gofi", []string{"/bin/true"}))
+	_, err = none.Installed(t.Context())
+	require.ErrorIs(t, err, bus.ErrUnreachable)
+	require.ErrorIs(t, none.Start(t.Context()), bus.ErrUnreachable)
+	require.ErrorIs(t, none.Enable(t.Context()), bus.ErrUnreachable)
+	require.ErrorIs(t, none.Disable(t.Context()), bus.ErrUnreachable)
+	require.ErrorIs(t, none.StartTransient(t.Context(), "app-gofi-2.service", "gofi", []string{"/bin/true"}),
+		bus.ErrUnreachable)
 
-	_, err = User{}.Enabled(t.Context())
-	require.Error(t, err)
+	_, err = none.Enabled(t.Context())
+	require.ErrorIs(t, err, bus.ErrUnreachable)
 }
 
 // TestWireSignatures covers the D-Bus signatures of the manager's structs, which godbus builds

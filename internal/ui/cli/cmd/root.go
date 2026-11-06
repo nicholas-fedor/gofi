@@ -9,6 +9,7 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"github.com/nicholas-fedor/gofi/internal/desktop/bus"
 	"github.com/nicholas-fedor/gofi/internal/desktop/systemd"
 	"github.com/nicholas-fedor/gofi/internal/logging"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/attach"
@@ -57,9 +58,15 @@ func NewRootCmd(sources source.Deps, play, serve Player) *cobra.Command {
 	}
 
 	// Without a subcommand, gofi opens the TUI of gofi serve when it runs or can be started.
-	// Otherwise it runs a TUI of its own.
+	// Otherwise it runs a TUI of its own. Starting gofi serve reaches systemd on a session bus
+	// connection that closes once the attach ends.
 	rootCmd.RunE = func(cmd *cobra.Command, _ []string) error {
-		opened, err := attach.Open(cmd.Context(), flags.DataDir, systemd.User{}, os.Stdin, os.Stdout)
+		desktop := bus.NewSession(bus.Connect)
+
+		opened, err := attach.Open(cmd.Context(), flags.DataDir, systemd.NewUser(desktop), os.Stdin, os.Stdout)
+
+		_ = desktop.Close()
+
 		if opened || err != nil {
 			return err //nolint:wrapcheck // attach says what failed.
 		}

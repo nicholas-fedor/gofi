@@ -9,8 +9,6 @@ import (
 	"fmt"
 
 	"github.com/godbus/dbus/v5"
-
-	"github.com/nicholas-fedor/gofi/internal/desktop/bus"
 )
 
 // The user's systemd manager on the session bus.
@@ -36,18 +34,16 @@ const (
 // Installed reports whether gofi's user unit is installed, as task install installs it.
 //
 // Parameters:
-//   - ctx: bounds the bus connection and the call.
+//   - ctx: bounds the call, and a dial of the shared connection.
 //
 // Returns:
 //   - bool: whether the unit file is there.
 //   - error: the bus or manager failure.
-func (User) Installed(ctx context.Context) (bool, error) {
-	conn, err := bus.Connect(ctx)
+func (u User) Installed(ctx context.Context) (bool, error) {
+	conn, err := u.conn(ctx)
 	if err != nil {
-		return false, fmt.Errorf("reach systemd: %w", err)
+		return false, err
 	}
-
-	defer func() { _ = conn.Close() }()
 
 	return installed(ctx, conn)
 }
@@ -55,17 +51,15 @@ func (User) Installed(ctx context.Context) (bool, error) {
 // Start starts gofi's user unit. It returns once systemd has the job, before gofi serve answers.
 //
 // Parameters:
-//   - ctx: bounds the bus connection and the call.
+//   - ctx: bounds the call, and a dial of the shared connection.
 //
 // Returns:
 //   - error: the bus or manager failure.
-func (User) Start(ctx context.Context) error {
-	conn, err := bus.Connect(ctx)
+func (u User) Start(ctx context.Context) error {
+	conn, err := u.conn(ctx)
 	if err != nil {
-		return fmt.Errorf("reach systemd: %w", err)
+		return err
 	}
-
-	defer func() { _ = conn.Close() }()
 
 	return start(ctx, conn)
 }
@@ -73,18 +67,16 @@ func (User) Start(ctx context.Context) error {
 // Enabled reports whether gofi's user unit starts with the desktop session.
 //
 // Parameters:
-//   - ctx: bounds the bus connection and the call.
+//   - ctx: bounds the call, and a dial of the shared connection.
 //
 // Returns:
 //   - bool: whether the unit file is enabled.
 //   - error: the bus or manager failure, such as a unit that is not installed.
-func (User) Enabled(ctx context.Context) (bool, error) {
-	conn, err := bus.Connect(ctx)
+func (u User) Enabled(ctx context.Context) (bool, error) {
+	conn, err := u.conn(ctx)
 	if err != nil {
-		return false, fmt.Errorf("reach systemd: %w", err)
+		return false, err
 	}
-
-	defer func() { _ = conn.Close() }()
 
 	state, err := unitFileState(ctx, conn)
 
@@ -94,17 +86,15 @@ func (User) Enabled(ctx context.Context) (bool, error) {
 // Enable makes gofi's user unit start with the desktop session, as systemctl --user enable does.
 //
 // Parameters:
-//   - ctx: bounds the bus connection and the calls.
+//   - ctx: bounds the calls, and a dial of the shared connection.
 //
 // Returns:
 //   - error: the bus or manager failure.
-func (User) Enable(ctx context.Context) error {
-	conn, err := bus.Connect(ctx)
+func (u User) Enable(ctx context.Context) error {
+	conn, err := u.conn(ctx)
 	if err != nil {
-		return fmt.Errorf("reach systemd: %w", err)
+		return err
 	}
-
-	defer func() { _ = conn.Close() }()
 
 	return enable(ctx, conn)
 }
@@ -113,17 +103,15 @@ func (User) Enable(ctx context.Context) error {
 // does. A running gofi serve keeps running.
 //
 // Parameters:
-//   - ctx: bounds the bus connection and the calls.
+//   - ctx: bounds the calls, and a dial of the shared connection.
 //
 // Returns:
 //   - error: the bus or manager failure.
-func (User) Disable(ctx context.Context) error {
-	conn, err := bus.Connect(ctx)
+func (u User) Disable(ctx context.Context) error {
+	conn, err := u.conn(ctx)
 	if err != nil {
-		return fmt.Errorf("reach systemd: %w", err)
+		return err
 	}
-
-	defer func() { _ = conn.Close() }()
 
 	return disable(ctx, conn)
 }
@@ -177,22 +165,37 @@ func enable(ctx context.Context, conn *dbus.Conn) error {
 // gofi. The unit goes once the program ends.
 //
 // Parameters:
-//   - ctx: bounds the bus connection and the call.
+//   - ctx: bounds the call, and a dial of the shared connection.
 //   - name: the unit's name, such as app-gofi-1.service.
 //   - description: what the unit runs, as systemctl shows it.
 //   - argv: the command line, its first word an absolute path.
 //
 // Returns:
 //   - error: the bus or manager failure.
-func (User) StartTransient(ctx context.Context, name, description string, argv []string) error {
-	conn, err := bus.Connect(ctx)
+func (u User) StartTransient(ctx context.Context, name, description string, argv []string) error {
+	conn, err := u.conn(ctx)
 	if err != nil {
-		return fmt.Errorf("reach systemd: %w", err)
+		return err
 	}
 
-	defer func() { _ = conn.Close() }()
-
 	return startTransient(ctx, conn, name, description, argv)
+}
+
+// conn returns the shared session bus connection the manager answers on.
+//
+// Parameters:
+//   - ctx: bounds a dial.
+//
+// Returns:
+//   - *dbus.Conn: the connection.
+//   - error: the session's failure to reach the bus.
+func (u User) conn(ctx context.Context) (*dbus.Conn, error) {
+	conn, err := u.session.Conn(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("reach systemd: %w", err)
+	}
+
+	return conn, nil
 }
 
 // startTransient asks the manager on conn to run argv as the transient unit name.
