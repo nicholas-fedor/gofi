@@ -3,7 +3,10 @@
 
 package changes
 
-import "github.com/nicholas-fedor/gofi/internal/source"
+import (
+	"github.com/nicholas-fedor/gofi/internal/scrobble"
+	"github.com/nicholas-fedor/gofi/internal/source"
+)
 
 // Kind is what changed.
 type Kind int
@@ -12,6 +15,8 @@ type Kind int
 type Change struct {
 	// Key is the source a command put in search or took out, for [KindSearch].
 	Key string
+	// Scrobble is how scrobbling stands, for [KindScrobble].
+	Scrobble scrobble.Report
 	// Watch is how the running gofi keeps the music folders current, for [KindWatch].
 	Watch source.WatchStatus
 	// Kind is what changed.
@@ -46,4 +51,6 @@ const (
 	KindSearch
 	// KindWatch is how the running gofi keeps the music folders current.
 	KindWatch
+	// KindScrobble is how scrobbling stands, as the scrobbler reports it.
+	KindScrobble
 )

@@ -43,13 +43,6 @@ type ServiceReport struct {
 	Refused bool
 }
 
-// Feed hands the scrobbler's reports to one reader. It holds the latest report only: a new
-// report replaces the one the reader has not taken yet, so publishing never waits.
-type Feed struct {
-	// reports holds the latest report the reader has not taken.
-	reports chan Report
-}
-
 // tracker follows how the current play stands with ListenBrainz and Last.fm, for the reports.
 type tracker struct {
 	// at is when the play started.
@@ -79,36 +72,6 @@ const (
 	// PlayRefused is a play the service refused for good.
 	PlayRefused
 )
-
-// NewFeed returns a feed that holds no report yet.
-//
-// Returns:
-//   - *Feed: the feed.
-func NewFeed() *Feed {
-	return &Feed{reports: make(chan Report, 1)}
-}
-
-// Reports returns the channel that holds the latest report. It is never closed.
-//
-// Returns:
-//   - <-chan Report: the reports.
-func (f *Feed) Reports() <-chan Report {
-	return f.reports
-}
-
-// publish replaces the report the reader has not taken with report. Only the dispatcher
-// publishes, so after the drain there is room, and the send never waits.
-//
-// Parameters:
-//   - report: the new report.
-func (f *Feed) publish(report Report) {
-	select {
-	case <-f.reports:
-	default:
-	}
-
-	f.reports <- report
-}
 
 // newTracker returns a tracker that follows no play yet.
 //
@@ -176,14 +139,14 @@ func (t *tracker) settled(service string, done, dropped, later []row) {
 	}
 }
 
-// publish hands the feed a report of the scrobbling services as they stand now. A dispatcher
-// without a feed reports nothing. When the links or the queue cannot be read, nothing is
+// publish hands [Deps.Report] a report of the scrobbling services as they stand now. A dispatcher
+// without it reports nothing. When the links or the queue cannot be read, nothing is
 // reported. The next report tells.
 //
 // Parameters:
 //   - ctx: bounds the reads.
 func (d *dispatcher) publish(ctx context.Context) {
-	if d.deps.Feed == nil {
+	if d.deps.Report == nil {
 		return
 	}
 
@@ -211,5 +174,5 @@ func (d *dispatcher) publish(ctx context.Context) {
 		})
 	}
 
-	d.deps.Feed.publish(report)
+	d.deps.Report(report)
 }

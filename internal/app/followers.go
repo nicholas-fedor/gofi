@@ -9,6 +9,7 @@ import (
 
 	"github.com/rs/zerolog"
 
+	"github.com/nicholas-fedor/gofi/internal/changes"
 	"github.com/nicholas-fedor/gofi/internal/covers"
 	"github.com/nicholas-fedor/gofi/internal/desktop/autostart"
 	"github.com/nicholas-fedor/gofi/internal/desktop/bus"
@@ -45,11 +46,11 @@ import (
 //   - sess: the session with the settings and the store.
 //   - ctrl: the controller they follow.
 //   - srcs: the radio directory, the secrets store and the podcasts.
-//   - feed: carries the scrobbler's reports to the TUI.
+//   - events: carry the scrobbler's reports to the TUI.
 //   - log: receives their failures.
 func follow(
 	ctx context.Context, wg *sync.WaitGroup, sess *session.Session, ctrl *playback.Controller, srcs *playerSources,
-	feed *scrobble.Feed, log *zerolog.Logger,
+	events *changes.Bus, log *zerolog.Logger,
 ) {
 	over := e2eenv.Read()
 	ends := scrobble.DefaultEndpoints().With(over.ListenBrainz, over.Lastfm)
@@ -58,7 +59,7 @@ func follow(
 	wg.Go(func() { stations.SendClicks(ctx, sess.Store, ctrl, srcs.directory, srcs.picks, sess.Settings, log) })
 	wg.Go(scrobble.Start(ctx, ctrl, &scrobble.Deps{
 		Store: sess.Store, Settings: sess.Settings, Secrets: srcs.secrets, HTTP: srcs.http, Players: srcs.registry,
-		Log: log, Feed: feed, Services: scrobble.Builtin(ends),
+		Log: log, Report: events.ScrobbleReport, Services: scrobble.Builtin(ends),
 	}, srcs.terminal))
 	wg.Go(func() { replaygain.Watch(ctx, sess.Settings, ctrl, log) })
 	wg.Go(func() { podcasts.RunRefresher(ctx, srcs.pods, sess.Settings, log) })

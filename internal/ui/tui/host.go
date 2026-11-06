@@ -6,6 +6,7 @@ package tui
 import (
 	"context"
 
+	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/program"
 )
@@ -20,18 +21,18 @@ import (
 //   - ctx: gofi serve's lifetime, which the kept model lives within.
 //   - ctrl: the controller each TUI drives.
 //   - opts: what each TUI works with, with Stop set to stop gofi serve.
-//   - feeds: what each TUI follows while it runs.
+//   - states: streams the playback snapshots each TUI shows, such as the controller.
 //
 // Returns:
 //   - *program.Host: the host, with no TUI running.
-func NewHost(ctx context.Context, ctrl Controls, opts *Options, feeds *Feeds) *program.Host {
+func NewHost(ctx context.Context, ctrl Controls, opts *Options, states playback.Subscriber) *program.Host {
 	build := func(ctx context.Context) (program.Hosted, error) {
 		model, err := New(ctx, ctrl, opts)
 		if err != nil {
 			return nil, err
 		}
 
-		return hostedModel{Model: model, feeds: feeds}, nil
+		return hostedModel{Model: model, states: states}, nil
 	}
 
 	return program.NewHost(ctx, build, func(ctx context.Context) bool { return resumes(ctx, opts) })

@@ -5,6 +5,7 @@ package scrobble
 
 import (
 	"net/http"
+	"sync"
 	"testing"
 	"time"
 
@@ -14,25 +15,45 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/scrobble/lastfm"
 )
 
-// latest takes the report the feed holds, and fails the test when it holds none.
+// reports records the reports a dispatcher hands over.
+type reports struct {
+	// got holds the reports, in order.
+	got []Report
+	// mu guards got.
+	mu sync.Mutex
+}
+
+// add records a report.
+//
+// Parameters:
+//   - report: the report.
+func (r *reports) add(report Report) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+
+	r.got = append(r.got, report)
+}
+
+// latest returns the last report, and fails the test when there is none.
 //
 // Parameters:
 //   - t: the test.
-//   - feed: the feed.
 //
 // Returns:
 //   - Report: the report.
-func latest(t *testing.T, feed *Feed) Report {
+func (r *reports) latest(t *testing.T) Report {
 	t.Helper()
 
-	select {
-	case report := <-feed.Reports():
-		return report
-	default:
-		require.Fail(t, "the feed holds no report")
+	r.mu.Lock()
+	defer r.mu.Unlock()
+
+	if len(r.got) == 0 {
+		require.Fail(t, "no report")
 
 		return Report{Stream: "", Services: nil, Entry: 0}
 	}
+
+	return r.got[len(r.got)-1]
 }
 
 // playsOf returns how the play stands with each service a report names.
@@ -62,51 +83,6 @@ func playsOf(report *Report) map[string]PlayState {
 //   - event: the event.
 func playEvent(kind eventKind, entry uint64, at time.Time) event {
 	return event{at: at, track: angel, stream: "", position: 0, entry: entry, kind: kind}
-}
-
-// TestFeed covers the feed holding the latest report only:
-//   - publishing never waits for the reader.
-//   - a report the reader has not taken gives way to the next one.
-//   - a reader that reads while reports come takes them in order and ends with the last.
-func TestFeed(t *testing.T) {
-	t.Parallel()
-
-	feed := NewFeed()
-
-	for entry := range uint64(3) {
-		feed.publish(Report{Stream: "", Services: nil, Entry: entry + 1})
-	}
-
-	assert.Equal(t, uint64(3), latest(t, feed).Entry, "the latest report")
-
-	select {
-	case <-feed.Reports():
-		assert.Fail(t, "a stale report stayed")
-	default:
-	}
-
-	const reports = 1000
-
-	done := make(chan []uint64, 1)
-
-	go func() {
-		var seen []uint64
-
-		for len(seen) == 0 || seen[len(seen)-1] < reports {
-			seen = append(seen, (<-feed.Reports()).Entry)
-		}
-
-		done <- seen
-	}()
-
-	for entry := range uint64(reports) {
-		feed.publish(Report{Stream: "", Services: nil, Entry: entry + 1})
-	}
-
-	seen := <-done
-
-	assert.IsIncreasing(t, seen, "a reader never takes a report older than one it took")
-	assert.Equal(t, uint64(reports), seen[len(seen)-1])
 }
 
 // TestTracker covers how the tracker follows a play:
@@ -157,24 +133,22 @@ func TestTracker(t *testing.T) {
 //   - one that ListenBrainz fails and queues while Last.fm records it.
 //   - one ListenBrainz refuses.
 //   - a batch in which a play counts and the next starts, which the report follows.
-//
-// A dispatcher publishes whether the feed is read or not.
 func TestDispatcherReports(t *testing.T) {
 	t.Parallel()
 
 	lb, fm := fakes(t)
 	r := newRig(t, lb, fm)
-	feed := NewFeed()
-	r.deps.Feed = feed
+	got := &reports{got: nil, mu: sync.Mutex{}}
+	r.deps.Report = got.add
 	d := newDispatcher(r.deps)
 	ctx := t.Context()
 
 	d.publish(ctx)
 
-	report := latest(t, feed)
+	report := got.latest(t)
 	require.Len(t, report.Services, 2)
 	assert.Equal(t, ServiceReport{
-		Service: ListenBrainz, Queued: 0, Play: PlayNone, Linked: true, On: true, Failing: false,
+		Service: ListenBrainz, Queued: 0, Play: PlayNone, Linked: true, On: true, Failing: false, Refused: false,
 	}, report.Services[0])
 	assert.Equal(t, Lastfm, report.Services[1].Service)
 
@@ -184,30 +158,30 @@ func TestDispatcherReports(t *testing.T) {
 	d.handle(ctx, []event{playEvent(eventCounted, 7, at)})
 	d.handle(ctx, []event{playEvent(eventStopped, 7, at), playEvent(eventStarted, 7, at)})
 
-	report = latest(t, feed)
+	report = got.latest(t)
 	assert.Equal(t, uint64(7), report.Entry)
 	assert.Equal(t, map[string]PlayState{ListenBrainz: PlaySent, Lastfm: PlaySent}, playsOf(&report))
 
 	d.handle(ctx, []event{playEvent(eventStarted, 8, at.Add(time.Minute))})
-	assert.Equal(t, map[string]PlayState{ListenBrainz: PlayPlaying, Lastfm: PlayPlaying}, playsOf(new(latest(t, feed))))
+	assert.Equal(t, map[string]PlayState{ListenBrainz: PlayPlaying, Lastfm: PlayPlaying}, playsOf(new(got.latest(t))))
 
 	lb.Fail(http.StatusServiceUnavailable)
 	d.handle(ctx, []event{playEvent(eventCounted, 8, at.Add(time.Minute))})
 
-	report = latest(t, feed)
+	report = got.latest(t)
 	assert.Equal(t, map[string]PlayState{ListenBrainz: PlayQueued, Lastfm: PlaySent}, playsOf(&report))
 	assert.Equal(t, ServiceReport{
-		Service: ListenBrainz, Queued: 1, Play: PlayQueued, Linked: true, On: true, Failing: true,
+		Service: ListenBrainz, Queued: 1, Play: PlayQueued, Linked: true, On: true, Failing: true, Refused: false,
 	}, report.Services[0])
 
 	lb.Fail(http.StatusBadRequest)
 	fm.Ignore(lastfm.IgnoredTooOld)
 	d.handle(ctx, []event{playEvent(eventCounted, 9, at.Add(2*time.Minute))})
-	assert.Equal(t, map[string]PlayState{ListenBrainz: PlayRefused, Lastfm: PlayRefused}, playsOf(new(latest(t, feed))))
+	assert.Equal(t, map[string]PlayState{ListenBrainz: PlayRefused, Lastfm: PlayRefused}, playsOf(new(got.latest(t))))
 
 	d.handle(ctx, []event{playEvent(eventCounted, 10, at.Add(3*time.Minute)), playEvent(eventStarted, 11, at)})
 
-	report = latest(t, feed)
+	report = got.latest(t)
 	assert.Equal(t, uint64(11), report.Entry, "the play that started last")
 	assert.Equal(t, map[string]PlayState{ListenBrainz: PlayPlaying, Lastfm: PlayPlaying}, playsOf(&report))
 }

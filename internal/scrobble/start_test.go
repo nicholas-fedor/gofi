@@ -39,17 +39,19 @@ func startDeps(t *testing.T) (*Deps, *lockedBuffer) {
 
 	return &Deps{
 		Store: db, Settings: settings.New(db, settings.Builtin()), Secrets: secrets.NewHolder(nil, locked, nil),
-		HTTP: nil, Players: source.NewRegistry(), Log: &log, Feed: NewFeed(), Services: Builtin(DefaultEndpoints()),
+		HTTP: nil, Players: source.NewRegistry(), Log: &log, Report: nil, Services: Builtin(DefaultEndpoints()),
 	}, out
 }
 
-// TestStart covers starting a scrobbler. It runs until the subscription closes and reports to
-// the feed that nothing is linked. A scrobbler whose controller takes no subscribers logs why it
+// TestStart covers starting a scrobbler. It runs until the subscription closes and reports that
+// nothing is linked. A scrobbler whose controller takes no subscribers logs why it
 // stopped.
 func TestStart(t *testing.T) {
 	t.Parallel()
 
 	deps, out := startDeps(t)
+	got := &reports{got: nil, mu: sync.Mutex{}}
+	deps.Report = got.add
 	ctrl := &controller{states: make(chan playback.State), err: nil}
 	never := func(context.Context) (secrets.Store, error) {
 		assert.Fail(t, "nothing linked asks for nothing")
@@ -61,13 +63,9 @@ func TestStart(t *testing.T) {
 	close(ctrl.states)
 	run()
 
-	select {
-	case report := <-deps.Feed.Reports():
-		require.Len(t, report.Services, 2)
-		assert.False(t, report.Services[0].Linked || report.Services[1].Linked, "nothing is linked")
-	default:
-		require.Fail(t, "the scrobbler reported nothing")
-	}
+	report := got.latest(t)
+	require.Len(t, report.Services, 2)
+	assert.False(t, report.Services[0].Linked || report.Services[1].Linked, "nothing is linked")
 
 	assert.Empty(t, out.String())
 

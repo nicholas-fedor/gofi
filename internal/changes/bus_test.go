@@ -10,6 +10,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
@@ -130,8 +131,8 @@ func TestBusFallsBehind(t *testing.T) {
 }
 
 // TestBusHeld covers what a new subscription starts with. That is how far a running scan has
-// come and how the folders are watched, as the folder watcher's first report reaches a TUI that
-// starts after it. A change that only said something changed before the subscription is not
+// come, how the folders are watched and how scrobbling stands, as the folder watcher's first report
+// reaches a TUI that starts after it. A change that only said something changed before the subscription is not
 // handed over.
 func TestBusHeld(t *testing.T) {
 	t.Parallel()
@@ -140,10 +141,14 @@ func TestBusHeld(t *testing.T) {
 		status := source.WatchStatus{Folders: nil, PollEvery: 0, Watching: true}
 		bus := NewBus()
 
+		report := scrobble.Report{Stream: "", Services: nil, Entry: 7}
+
 		bus.StationsChanged()
 		bus.ScanProgress(10, true)
 		bus.WatchStatus(status)
+		bus.ScrobbleReport(scrobble.Report{Stream: "", Services: nil, Entry: 6})
 		bus.ScanProgress(30, true)
+		bus.ScrobbleReport(report)
 
 		progress := change(KindProgress)
 		progress.Percent, progress.Running = 30, true
@@ -151,8 +156,11 @@ func TestBusHeld(t *testing.T) {
 		watched := change(KindWatch)
 		watched.Watch = status
 
-		assert.Equal(t, []Change{progress, watched}, drain(t, bus.Subscribe(t.Context())))
-		assert.Equal(t, []Change{progress, watched}, drain(t, bus.Subscribe(t.Context())),
+		reported := change(KindScrobble)
+		reported.Scrobble = report
+
+		assert.Equal(t, []Change{progress, watched, reported}, drain(t, bus.Subscribe(t.Context())))
+		assert.Equal(t, []Change{progress, watched, reported}, drain(t, bus.Subscribe(t.Context())),
 			"each new subscription starts with what is so now")
 	})
 }

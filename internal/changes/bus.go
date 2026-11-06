@@ -8,6 +8,7 @@ import (
 	"slices"
 	"sync"
 
+	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
@@ -61,8 +62,8 @@ func (b *Bus) PlaylistsChanged() {
 
 // Publish hands a change to each subscription without waiting for any. A subscription that has
 // not taken the last change of the same kind holds this one in its place. For a search change,
-// that is the last change of the same source. Scan progress and watch status are also held for
-// the next subscriptions.
+// that is the last change of the same source. Scan progress, watch status and how scrobbling
+// stands are also held for the next subscriptions.
 //
 // Parameters:
 //   - told: the change.
@@ -70,7 +71,7 @@ func (b *Bus) Publish(told Change) {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 
-	if told.Kind == KindProgress || told.Kind == KindWatch {
+	if told.Kind == KindProgress || told.Kind == KindWatch || told.Kind == KindScrobble {
 		b.held = merge(b.held, told)
 	}
 
@@ -109,6 +110,18 @@ func (b *Bus) Scanned(changed bool) {
 	b.Publish(scanned)
 }
 
+// ScrobbleReport tells how scrobbling stands.
+//
+// Parameters:
+//   - report: the scrobbler's report.
+func (b *Bus) ScrobbleReport(report scrobble.Report) {
+	reported := change(KindScrobble)
+
+	reported.Scrobble = report
+
+	b.Publish(reported)
+}
+
 // SearchChanged tells that a command put a source in search or took it out.
 //
 // Parameters:
@@ -128,7 +141,8 @@ func (b *Bus) StationsChanged() {
 }
 
 // Subscribe follows the bus until ctx ends, then closes the channel. The channel first delivers
-// how far a running scan has come and how the music folders are watched, when the bus was told.
+// how far a running scan has come, how the music folders are watched and how scrobbling stands,
+// when the bus was told.
 // Then it delivers each change published after the call, in order. While the subscriber falls
 // behind, it delivers only the latest change of each kind.
 //
@@ -259,6 +273,7 @@ func merge(pending []Change, newest Change) []Change {
 //   - Change: the change.
 func change(kind Kind) Change {
 	return Change{
-		Watch: source.WatchStatus{}, Key: "", Kind: kind, Percent: 0, Running: false, Changed: false, On: false,
+		Watch: source.WatchStatus{}, Scrobble: scrobble.Report{Stream: "", Services: nil, Entry: 0}, Key: "",
+		Kind: kind, Percent: 0, Running: false, Changed: false, On: false,
 	}
 }

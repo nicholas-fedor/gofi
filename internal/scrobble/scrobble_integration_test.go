@@ -201,7 +201,17 @@ func TestSecretsNeverLeak(t *testing.T) {
 		log := zerolog.New(out)
 		states := make(subscription)
 		done := make(chan error, 1)
-		feed := scrobble.NewFeed()
+		var (
+			reported scrobble.Report
+			mu       sync.Mutex
+		)
+
+		keep := func(report scrobble.Report) {
+			mu.Lock()
+			defer mu.Unlock()
+
+			reported = report
+		}
 		services := scrobble.Builtin(scrobble.Endpoints{ListenBrainz: lb.URL(), Lastfm: fm.URL()})
 
 		go func() {
@@ -209,7 +219,7 @@ func TestSecretsNeverLeak(t *testing.T) {
 				Store: db, Settings: settings.New(db, settings.Builtin()), Log: &log, Players: players,
 				Secrets:  secrets.NewHolder(creds, nil, nil),
 				HTTP:     client,
-				Services: services, Feed: feed,
+				Services: services, Report: keep,
 			})
 		}()
 
@@ -246,7 +256,9 @@ func TestSecretsNeverLeak(t *testing.T) {
 		}
 
 		logged := out.String()
-		report := <-feed.Reports()
+		mu.Lock()
+		report := reported
+		mu.Unlock()
 
 		assert.Contains(t, string(stored), "Teardrop", "the database files hold the queued plays")
 		assert.Contains(t, logged, "scrobbling failed", "the failures were logged")

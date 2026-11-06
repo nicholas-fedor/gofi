@@ -32,17 +32,17 @@
 // refuses for good is dropped and logged once. The queue holds what each service needs to record
 // the play, never a credential.
 //
-// The dispatcher hands a [Feed] a [Report] when it starts and when plays start and count. It
+// The dispatcher hands [Deps.Report] a [Report] when it starts and when plays start and count. It
 // hands one after each submission too. A report says:
-//   - whether ListenBrainz and Last.fm are linked and on.
+//   - whether each scrobbling service is linked and on, and whether it refused the sign-in.
 //   - how the current play stands with each: playing, counted, sent, queued after a failure, or
 //     refused.
 //   - how many plays wait for each.
 //
-// The feed holds the latest report only, so publishing never waits for its reader. The TUI shows
-// the reports without counting plays itself.
+// The running gofi passes the reports to the TUI, which shows them without counting plays itself.
 //
 // The settings scrobble.listenbrainz, scrobble.lastfm and scrobble.servers turn each kind of
 // service on and off, and are read before each submission. A service that is not linked, or
-// whose credentials are missing, is skipped quietly.
+// whose credentials are missing, is skipped quietly. A service that refused the sign-in hears
+// nothing more until the user links it again, and its plays wait for that.
 package scrobble

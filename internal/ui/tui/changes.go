@@ -18,7 +18,7 @@ import (
 // Returns:
 //   - tea.Msg: the message, or nil for a change of no kind the TUI knows.
 //
-//nolint:ireturn // Each change is a message of its own type, as bubbletea takes them.
+//nolint:cyclop,ireturn // One case per change kind, each a message of its own type, as bubbletea takes them.
 func messageOf(change changes.Change) tea.Msg {
 	switch change.Kind {
 	case changes.KindFavorites:
@@ -37,6 +37,8 @@ func messageOf(change changes.Change) tea.Msg {
 		return sourcesview.SearchMsg{Err: nil, Key: change.Key, On: change.On}
 	case changes.KindWatch:
 		return libraryWatchMsg{status: change.Watch}
+	case changes.KindScrobble:
+		return scrobbleStatusMsg(change.Scrobble)
 	default:
 		return nil
 	}

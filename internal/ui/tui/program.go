@@ -9,56 +9,40 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/tty"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/program"
 )
 
-// StateSubscriber streams the playback snapshots the TUI shows, as the playback controller does.
-type StateSubscriber interface {
-	// Subscribe delivers the latest snapshot until ctx is canceled, then closes the channel.
-	Subscribe(ctx context.Context) (<-chan playback.State, error)
-}
-
-// Feeds are what each program that runs the TUI follows from outside it while it runs.
-type Feeds struct {
-	// States are the playback snapshots, such as the controller's.
-	States StateSubscriber
-	// Reports are the scrobbler's reports, such as [scrobble.Feed.Reports] gives them.
-	Reports <-chan scrobble.Report
-}
-
-// hostedModel is the model as a program hosts it, with the feeds it follows while it runs.
+// hostedModel is the model as a program hosts it, with the playback snapshots it follows while it
+// runs.
 type hostedModel struct {
 	*Model
 
-	// feeds are what the model follows while a program runs it.
-	feeds *Feeds
+	// states streams the playback snapshots while a program runs the model, such as the
+	// controller does.
+	states playback.Subscriber
 }
 
-// The controller streams the snapshots, and a program hosts the model.
-var (
-	_ StateSubscriber = (*playback.Controller)(nil)
-	_ program.Hosted  = hostedModel{Model: nil, feeds: nil}
-)
+// A program hosts the model.
+var _ program.Hosted = hostedModel{Model: nil, states: nil}
 
 // Run runs the model in a bubbletea program until the user quits or ctx is canceled, which quits
 // the program as a detachMsg does. The program hears what reaches the TUI from outside it: the
-// playback snapshots, the scrobbler's reports, the settings' changes and the source registry's
-// listings, along with the changes made outside the TUI. It runs on gofi's own terminal or on the
+// playback snapshots, the settings' changes and the source registry's listings, along with the
+// changes made outside the TUI and the scrobbler's reports. It runs on gofi's own terminal or on the
 // terminal of a gofi that attached to gofi serve. It hears the attached terminal's resizes. On the
 // way out it deletes the kitty graphics images the TUI uploaded.
 //
 // Parameters:
 //   - ctx: cancellation for the program and what it follows.
 //   - model: the model, from [New].
-//   - feeds: the snapshots and the reports.
+//   - states: streams the playback snapshots, such as the controller.
 //   - term: the attached terminal, or nil for gofi's own.
 //
 // Returns:
 //   - error: nil for a clean quit, or the program's failure.
-func Run(ctx context.Context, model *Model, feeds *Feeds, term *tty.Terminal) error {
-	hosted := hostedModel{Model: model, feeds: feeds}
+func Run(ctx context.Context, model *Model, states playback.Subscriber, term *tty.Terminal) error {
+	hosted := hostedModel{Model: model, states: states}
 
 	return program.Run(ctx, hosted, term) //nolint:wrapcheck // The program names its failure itself.
 }
@@ -95,7 +79,7 @@ func (h hostedModel) Filter(msg tea.Msg) tea.Msg {
 //   - ctx: cancellation for the forwarding, which ends with the program.
 //   - send: hands a message to the program, or to the router of gofi serve's terminals.
 func (h hostedModel) Follow(ctx context.Context, send func(tea.Msg)) {
-	follow(ctx, h.Model, h.feeds, send)
+	follow(ctx, h.Model, h.states, send)
 }
 
 // Reattach makes the model ready for another terminal. The covers and the sixel pictures forget the

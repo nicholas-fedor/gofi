@@ -37,8 +37,9 @@ type Deps struct {
 	Players Players
 	// Log receives the failures.
 	Log *zerolog.Logger
-	// Feed receives the scrobbler's reports, or is nil for a scrobbler nothing shows.
-	Feed *Feed
+	// Report receives each of the scrobbler's reports without waiting, or is nil for a scrobbler
+	// nothing shows.
+	Report func(Report)
 	// Services are the scrobbling services the user may link, as [Builtin] lists them.
 	Services Services
 }

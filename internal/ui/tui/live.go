@@ -10,7 +10,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/changes"
-	"github.com/nicholas-fedor/gofi/internal/scrobble"
+	"github.com/nicholas-fedor/gofi/internal/playback"
 )
 
 // follow hands a program what reaches the TUI from outside it while the program runs, each as the
@@ -22,13 +22,13 @@ import (
 // Parameters:
 //   - ctx: cancellation for the forwarding, which ends with the program.
 //   - model: the model, with its subscriptions.
-//   - feeds: the snapshots and the reports.
+//   - states: streams the playback snapshots.
 //   - send: hands a message to the program, or to the router of gofi serve's terminals, which
 //     keeps what lands after the program ended for the next one.
-func follow(ctx context.Context, model *Model, feeds *Feeds, send func(tea.Msg)) {
+func follow(ctx context.Context, model *Model, states playback.Subscriber, send func(tea.Msg)) {
 	var wg sync.WaitGroup
 
-	wg.Go(func() { bridge(ctx, feeds.States, feeds.Reports, send) })
+	wg.Go(func() { bridge(ctx, states, send) })
 	wg.Go(func() { forwardSettings(ctx, model.opts.Settings, model.changes, send, &model.log) })
 	wg.Go(func() { forwardListings(ctx, model.listings, send) })
 	wg.Go(func() { forwardChanges(ctx, model.events, send) })
@@ -36,31 +36,21 @@ func follow(ctx context.Context, model *Model, feeds *Feeds, send func(tea.Msg))
 	wg.Wait()
 }
 
-// bridge forwards the latest playback state and the scrobbler's latest report to the program
-// until ctx is canceled or the controller stops.
+// bridge forwards the latest playback state to the program until ctx is canceled or the
+// controller stops.
 //
 // Parameters:
 //   - ctx: cancellation for the subscription.
 //   - states: streams the playback state, such as the controller.
-//   - reports: the scrobbler's reports, such as [scrobble.Feed.Reports] gives them.
 //   - send: hands a message to the program, such as [tea.Program.Send].
-func bridge(ctx context.Context, states StateSubscriber, reports <-chan scrobble.Report, send func(tea.Msg)) {
+func bridge(ctx context.Context, states playback.Subscriber, send func(tea.Msg)) {
 	snapshots, err := states.Subscribe(ctx)
 	if err != nil {
 		return
 	}
 
-	for {
-		select {
-		case st, ok := <-snapshots:
-			if !ok {
-				return
-			}
-
-			send(stateMsg(st))
-		case report := <-reports:
-			send(scrobbleStatusMsg(report))
-		}
+	for st := range snapshots {
+		send(stateMsg(st))
 	}
 }
 

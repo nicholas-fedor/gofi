@@ -18,7 +18,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/tty"
 )
@@ -104,7 +103,7 @@ func TestHostAttach(t *testing.T) {
 
 	_, opts := sessionOptions(t, zerolog.Nop())
 	ctrl, _ := runController(t)
-	host := NewHost(t.Context(), ctrl, opts, &Feeds{States: ctrl, Reports: make(chan scrobble.Report)})
+	host := NewHost(t.Context(), ctrl, opts, ctrl)
 
 	first, firstScreen := ptyTerminal(t)
 	second, secondScreen := ptyTerminal(t)
@@ -154,7 +153,7 @@ func TestHostAttachFails(t *testing.T) {
 	require.NoError(t, sess.Close())
 
 	ctrl, _ := runController(t)
-	host := NewHost(t.Context(), ctrl, opts, &Feeds{States: ctrl, Reports: nil})
+	host := NewHost(t.Context(), ctrl, opts, ctrl)
 	term, _ := ptyTerminal(t)
 
 	require.Error(t, host.Attach(t.Context(), term))

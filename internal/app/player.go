@@ -24,7 +24,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/open"
 	"github.com/nicholas-fedor/gofi/internal/playback/replaygain"
 	"github.com/nicholas-fedor/gofi/internal/playback/resume"
-	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/source/local/watch"
 	"github.com/nicholas-fedor/gofi/internal/tty"
@@ -48,8 +47,6 @@ type player struct {
 	log *zerolog.Logger
 	// ctrl is the running playback controller.
 	ctrl *playback.Controller
-	// feed holds the scrobbler's reports.
-	feed *scrobble.Feed
 	// events tell the frontend of the changes made outside it.
 	events *changes.Bus
 }
@@ -111,7 +108,7 @@ func runPlayer(ctx context.Context, sess *session.Session, art *covers.Cache, lo
 		return err
 	}
 
-	srcs, feed := registerSources(ctx, sess, devices.ffmpeg, log), scrobble.NewFeed()
+	srcs := registerSources(ctx, sess, devices.ffmpeg, log)
 
 	ctrl, err := newController(ctx, sess, srcs, &devices, log)
 	if err != nil {
@@ -138,11 +135,11 @@ func runPlayer(ctx context.Context, sess *session.Session, art *covers.Cache, lo
 	sock := ipc.Bind(ctx, sess.Dirs.Socket(), log)
 
 	followDesktop(ctx, &wg, sess, ctrl, art, srcs.registry, run.stop, log)
-	follow(ctx, &wg, sess, ctrl, srcs, feed, log)
+	follow(ctx, &wg, sess, ctrl, srcs, run.events, log)
 
 	started := &player{
 		sess: sess, srcs: srcs, keep: newKeepers(sess, srcs, ctrl, devices.ffmpeg, run.events, log),
-		devices: &devices, art: art, log: log, ctrl: ctrl, feed: feed, events: run.events,
+		devices: &devices, art: art, log: log, ctrl: ctrl, events: run.events,
 	}
 
 	var attacher tty.Attacher
@@ -179,7 +176,7 @@ func runTUI(ctx context.Context, started *player) error {
 	}
 
 	//nolint:wrapcheck // The TUI wraps the failure of its program itself.
-	return tui.Run(ctx, model, feedsOf(started), nil)
+	return tui.Run(ctx, model, started.ctrl, nil)
 }
 
 // hostOf returns the host of gofi serve's TUIs on the started player, whose quit keys call stop.
@@ -192,18 +189,7 @@ func runTUI(ctx context.Context, started *player) error {
 // Returns:
 //   - *program.Host: the host.
 func hostOf(ctx context.Context, started *player, stop func()) *program.Host {
-	return tui.NewHost(ctx, started.ctrl, tuiOptions(started, stop), feedsOf(started))
-}
-
-// feedsOf returns what the TUI follows from the started player.
-//
-// Parameters:
-//   - started: the started player.
-//
-// Returns:
-//   - *tui.Feeds: the snapshots and the scrobbler's reports.
-func feedsOf(started *player) *tui.Feeds {
-	return &tui.Feeds{States: started.ctrl, Reports: started.feed.Reports()}
+	return tui.NewHost(ctx, started.ctrl, tuiOptions(started, stop), started.ctrl)
 }
 
 // waitForStop keeps the started player running with nothing in front of it until ctx is
