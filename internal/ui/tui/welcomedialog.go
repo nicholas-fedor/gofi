@@ -10,33 +10,12 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/settings"
-	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	accountdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/account"
 	welcomedialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/welcome"
 	settingsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/settings"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
-
-// LibrarySetup keeps the music folders the first run picks, which it counts and scans. Its calls
-// run outside the update loop.
-type LibrarySetup interface {
-	// CountFiles counts the audio files a scan of folders would read.
-	CountFiles(ctx context.Context, folders []string) (source.FileCount, error)
-	// KeepFolders records folders as the music folders.
-	KeepFolders(ctx context.Context, folders []string) error
-	// Scan indexes the music folders.
-	Scan(ctx context.Context) (source.ScanResult, error)
-}
-
-// MusicLibrary keeps the music folders. It reads them for the Sources view. It keeps, counts and
-// scans the folders the first run picks. Its calls run outside the update loop.
-type MusicLibrary interface {
-	LibrarySetup
-
-	// Folders reads the music folders.
-	Folders(ctx context.Context) ([]string, error)
-}
 
 // libraryScannedMsg delivers the outcome of a scan of the music folders: the one the first run
 // starts after keeping them, the one gofi local scan asks for, or a rescan the running gofi

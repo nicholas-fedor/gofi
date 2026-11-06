@@ -33,6 +33,26 @@ import (
 	sourcesview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/sources"
 )
 
+// LibrarySetup keeps the music folders the first run picks, which it counts and scans. Its calls
+// run outside the update loop.
+type LibrarySetup interface {
+	// CountFiles counts the audio files a scan of folders would read.
+	CountFiles(ctx context.Context, folders []string) (source.FileCount, error)
+	// KeepFolders records folders as the music folders.
+	KeepFolders(ctx context.Context, folders []string) error
+	// Scan indexes the music folders.
+	Scan(ctx context.Context) (source.ScanResult, error)
+}
+
+// MusicLibrary keeps the music folders. It reads them for the Sources view. It keeps, counts and
+// scans the folders the first run picks. Its calls run outside the update loop.
+type MusicLibrary interface {
+	LibrarySetup
+
+	// Folders reads the music folders.
+	Folders(ctx context.Context) ([]string, error)
+}
+
 // YouTubeTools checks yt-dlp and finds the browsers yt-dlp reads cookies from, for the YouTube
 // dialogs.
 type YouTubeTools = accountdialog.Tools
