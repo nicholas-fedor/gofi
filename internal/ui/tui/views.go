@@ -10,6 +10,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	albumsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/albums"
 	sourcesview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/sources"
 )
 
@@ -158,7 +159,8 @@ func (m *Model) viewKey(key string) (tea.Cmd, bool) {
 
 // sourcesChanged takes in a change the Sources view made to the source list. The search asks the
 // new list from its next query. When the active source was removed, the album detail of one of its
-// albums closes. The source that took its place is listed.
+// albums closes and its artist filters nothing more. The source that took its place is listed with
+// every album.
 //
 // Parameters:
 //   - msg: the change.
@@ -170,6 +172,7 @@ func (m *Model) sourcesChanged(msg sourcesview.ChangedMsg) tea.Cmd {
 		return nil
 	}
 
+	m.view.albums.Filter(albumsview.Artist{Ref: "", Name: ""})
 	m.view.albums.CloseDetail()
 	m.view.albums.Show()
 

@@ -13,6 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/source"
+	albumsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/albums"
 )
 
 // TestForwardListings covers each listing of the registry reaching the program as a
@@ -48,7 +49,8 @@ func TestForwardListings(t *testing.T) {
 
 // TestNewFollowsRegistry covers a TUI that follows the source registry. A source added through the
 // running gofi, such as by gofi source add, shows without a restart. A removed active source makes
-// the next one active and lists it.
+// the next one active and lists it, with every album: an artist of the removed source filters
+// nothing.
 func TestNewFollowsRegistry(t *testing.T) {
 	t.Parallel()
 
@@ -71,11 +73,13 @@ func TestNewFollowsRegistry(t *testing.T) {
 	_, ok = m.lineup.byKey("subsonic:9")
 	assert.True(t, ok, "a source added elsewhere shows")
 
+	m.view.albums.Filter(albumsview.Artist{Ref: "Air", Name: "Air"})
 	registry.Remove(source.LocalKey)
 
 	cmd, handled := m.liveMsg(sourcesListedMsg{listing: <-m.listings})
 	assert.True(t, handled)
 	assert.NotNil(t, cmd, "the new active source lists")
+	assert.Empty(t, m.view.albums.Artist().Ref, "the removed source's artist filters nothing")
 
 	active, ok := m.lineup.active()
 	require.True(t, ok)
