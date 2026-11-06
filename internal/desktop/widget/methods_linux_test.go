@@ -82,7 +82,8 @@ func assertError(t *testing.T, err error, name string) {
 	assert.Equal(t, name, dbusErr.Name)
 }
 
-// TestMethodFails covers a command that fails, whose failure the caller hears of.
+// TestMethodFails covers a command that fails, whose failure the caller hears of without its
+// detail, which the log keeps.
 func TestMethodFails(t *testing.T) {
 	t.Parallel()
 
@@ -93,6 +94,8 @@ func TestMethodFails(t *testing.T) {
 	failed := calls.Toggle()
 	require.NotNil(t, failed)
 	assert.Equal(t, "org.freedesktop.DBus.Error.Failed", failed.Name)
+	assert.NotContains(t, failed.Error(), errBoom.Error(), "the client hears no detail")
+	assert.Contains(t, buf.String(), errBoom.Error(), "the log keeps it")
 }
 
 // TestPing covers a ping of the object, which a running gofi answers. The widget's Start gofi

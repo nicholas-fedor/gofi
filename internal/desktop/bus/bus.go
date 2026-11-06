@@ -16,6 +16,8 @@ const (
 	logName = "name"
 	// logSignal is the key of a signal, by its interface and member.
 	logSignal = "signal"
+	// logMethod is the key of a method a client called.
+	logMethod = "method"
 )
 
 var (

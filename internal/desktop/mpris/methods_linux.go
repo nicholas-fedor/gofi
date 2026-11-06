@@ -12,13 +12,12 @@ import (
 
 	"github.com/godbus/dbus/v5"
 
+	"github.com/nicholas-fedor/gofi/internal/desktop/bus"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 )
 
 // D-Bus error names.
 const (
-	// errFailed reports a command the controller could not carry out.
-	errFailed = "org.freedesktop.DBus.Error.Failed"
 	// errInvalidArgs reports a value of the wrong type or range.
 	errInvalidArgs = "org.freedesktop.DBus.Error.InvalidArgs"
 	// errNotSupported reports a method gofi does not offer.
@@ -30,9 +29,6 @@ const (
 	// errUnknownProperty reports a property the interface does not have.
 	errUnknownProperty = "org.freedesktop.DBus.Error.UnknownProperty"
 )
-
-// logMethod is the log key that names the method a failure came from.
-const logMethod = "method"
 
 // rootMethods returns the methods of the org.mpris.MediaPlayer2 interface. Under gofi serve,
 // Raise opens the TUI and Quit stops gofi serve. A gofi that runs its own TUI has no window to
@@ -62,9 +58,7 @@ func (s *server) raise(ctx context.Context) *dbus.Error {
 
 	err := s.app.Raise(ctx)
 	if err != nil {
-		s.log.Warn().Err(err).Str(logMethod, "Raise").Msg("media control failed")
-
-		return dbus.NewError(errFailed, []any{err.Error()})
+		return bus.Failed(err, "Raise", s.log)
 	}
 
 	return nil
@@ -138,7 +132,8 @@ func (s *server) propertyMethods(ctx context.Context) map[string]any {
 }
 
 // command runs a controller command for a client. A command with nothing to act on does
-// nothing, as the spec has it. Other failures are logged and reported without their detail.
+// nothing, as the spec has it. Other failures reach the client without their detail, which the
+// log keeps.
 //
 // Parameters:
 //   - ctx: bounds the command.
@@ -153,9 +148,7 @@ func (s *server) command(ctx context.Context, method string, run func(context.Co
 		return nil
 	}
 
-	s.log.Debug().Err(err).Str(logMethod, method).Msg("media control failed")
-
-	return dbus.NewError(errFailed, []any{"gofi could not do that"})
+	return bus.Failed(err, method, s.log)
 }
 
 // props returns the properties of iface.

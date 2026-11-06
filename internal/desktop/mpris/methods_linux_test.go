@@ -15,6 +15,7 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/desktop/bus"
 	"github.com/nicholas-fedor/gofi/internal/desktop/mpris/mocks"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 )
@@ -67,7 +68,7 @@ func TestCommandFailures(t *testing.T) {
 
 	var dbusErr dbus.Error
 	require.ErrorAs(t, err, &dbusErr)
-	assert.Equal(t, errFailed, dbusErr.Name)
+	assert.Equal(t, bus.FailedName, dbusErr.Name)
 	assert.NotContains(t, dbusErr.Error(), "secret")
 }
 
@@ -103,7 +104,8 @@ func TestRootMethodsApp(t *testing.T) {
 
 	var dbusErr dbus.Error
 	require.ErrorAs(t, f.call(t, ifaceRoot+".Raise").Err, &dbusErr)
-	assert.Equal(t, errFailed, dbusErr.Name)
+	assert.Equal(t, bus.FailedName, dbusErr.Name)
+	assert.NotContains(t, dbusErr.Error(), "secret", "the client hears no detail")
 
 	app.EXPECT().Quit().Return().Once()
 	require.NoError(t, f.call(t, ifaceRoot+".Quit").Err)

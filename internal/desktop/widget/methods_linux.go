@@ -10,6 +10,8 @@ import (
 
 	"github.com/godbus/dbus/v5"
 
+	"github.com/nicholas-fedor/gofi/internal/desktop/bus"
+
 	"github.com/nicholas-fedor/gofi/internal/playback"
 )
 
@@ -34,7 +36,7 @@ const (
 // Returns:
 //   - *dbus.Error: the command's failure.
 func (m methods) Next() *dbus.Error {
-	return m.run(m.w.ctrl.Next)
+	return m.run("Next", m.w.ctrl.Next)
 }
 
 // Open opens the TUI of gofi serve in a terminal.
@@ -46,7 +48,7 @@ func (m methods) Open() *dbus.Error {
 		return notServing()
 	}
 
-	return m.run(m.w.app.Raise)
+	return m.run("Open", m.w.app.Raise)
 }
 
 // Previous restarts the current entry or plays the preceding one.
@@ -54,7 +56,7 @@ func (m methods) Open() *dbus.Error {
 // Returns:
 //   - *dbus.Error: the command's failure.
 func (m methods) Previous() *dbus.Error {
-	return m.run(m.w.ctrl.Prev)
+	return m.run("Previous", m.w.ctrl.Prev)
 }
 
 // Quit stops gofi serve.
@@ -81,7 +83,7 @@ func (m methods) Quit() *dbus.Error {
 // Returns:
 //   - *dbus.Error: the command's failure.
 func (m methods) SetPosition(positionMs float64) *dbus.Error {
-	return m.run(func(ctx context.Context) error {
+	return m.run("SetPosition", func(ctx context.Context) error {
 		return m.w.ctrl.Seek(ctx, positionOf(positionMs))
 	})
 }
@@ -96,7 +98,7 @@ func (m methods) SetPosition(positionMs float64) *dbus.Error {
 func (m methods) SetRepeat(mode string) *dbus.Error {
 	for _, each := range []playback.Repeat{playback.RepeatOff, playback.RepeatAll, playback.RepeatOne} {
 		if each.String() == mode {
-			return m.run(func(ctx context.Context) error {
+			return m.run("SetRepeat", func(ctx context.Context) error {
 				return m.w.ctrl.SetRepeat(ctx, each)
 			})
 		}
@@ -113,7 +115,7 @@ func (m methods) SetRepeat(mode string) *dbus.Error {
 // Returns:
 //   - *dbus.Error: the command's failure.
 func (m methods) SetShuffle(on bool) *dbus.Error {
-	return m.run(func(ctx context.Context) error {
+	return m.run("SetShuffle", func(ctx context.Context) error {
 		return m.w.ctrl.SetShuffle(ctx, on)
 	})
 }
@@ -126,7 +128,7 @@ func (m methods) SetShuffle(on bool) *dbus.Error {
 // Returns:
 //   - *dbus.Error: the command's failure.
 func (m methods) SetVolume(volume float64) *dbus.Error {
-	return m.run(func(ctx context.Context) error {
+	return m.run("SetVolume", func(ctx context.Context) error {
 		return m.w.ctrl.SetVolume(ctx, min(max(numberOr0(volume), 0), 1))
 	})
 }
@@ -136,23 +138,25 @@ func (m methods) SetVolume(volume float64) *dbus.Error {
 // Returns:
 //   - *dbus.Error: the command's failure.
 func (m methods) Toggle() *dbus.Error {
-	return m.run(m.w.ctrl.Toggle)
+	return m.run("Toggle", m.w.ctrl.Toggle)
 }
 
-// run runs a command under the object's lifetime, for at most 5 seconds.
+// run runs a command under the object's lifetime, for at most 5 seconds. A failure reaches the
+// caller without its detail, which the log keeps.
 //
 // Parameters:
+//   - method: the method the caller called, for the log.
 //   - command: the command.
 //
 // Returns:
 //   - *dbus.Error: the command's failure, or nil.
-func (m methods) run(command func(ctx context.Context) error) *dbus.Error {
+func (m methods) run(method string, command func(ctx context.Context) error) *dbus.Error {
 	ctx, cancel := context.WithTimeout(m.w.ctx, commandTimeout)
 	defer cancel()
 
 	err := command(ctx)
 	if err != nil {
-		return dbus.MakeFailedError(err)
+		return bus.Failed(err, method, m.w.log)
 	}
 
 	return nil
