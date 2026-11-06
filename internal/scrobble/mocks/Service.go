@@ -8,11 +8,13 @@
 package mocks
 
 import (
+	"context"
 	"net/http"
 
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/settings"
+	"github.com/nicholas-fedor/gofi/internal/signin"
 	mock "github.com/stretchr/testify/mock"
 )
 
@@ -50,6 +52,86 @@ type MockService_Expecter struct {
 
 func (_m *MockService) EXPECT() *MockService_Expecter {
 	return &MockService_Expecter{mock: &_m.Mock}
+}
+
+// Begin provides a mock function for the type MockService
+func (_mock *MockService) Begin(ctx context.Context, method string, in *signin.Inputs, client *http.Client) (signin.Flow, error) {
+	ret := _mock.Called(ctx, method, in, client)
+
+	if len(ret) == 0 {
+		panic("no return value specified for Begin")
+	}
+
+	var r0 signin.Flow
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, *signin.Inputs, *http.Client) (signin.Flow, error)); ok {
+		return returnFunc(ctx, method, in, client)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, *signin.Inputs, *http.Client) signin.Flow); ok {
+		r0 = returnFunc(ctx, method, in, client)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(signin.Flow)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, string, *signin.Inputs, *http.Client) error); ok {
+		r1 = returnFunc(ctx, method, in, client)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockService_Begin_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Begin'
+type MockService_Begin_Call struct {
+	*mock.Call
+}
+
+// Begin is a helper method to define mock.On call
+//   - ctx context.Context
+//   - method string
+//   - in *signin.Inputs
+//   - client *http.Client
+func (_e *MockService_Expecter) Begin(ctx any, method any, in any, client any) *MockService_Begin_Call {
+	return &MockService_Begin_Call{Call: _e.mock.On("Begin", ctx, method, in, client)}
+}
+
+func (_c *MockService_Begin_Call) Run(run func(ctx context.Context, method string, in *signin.Inputs, client *http.Client)) *MockService_Begin_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 string
+		if args[1] != nil {
+			arg1 = args[1].(string)
+		}
+		var arg2 *signin.Inputs
+		if args[2] != nil {
+			arg2 = args[2].(*signin.Inputs)
+		}
+		var arg3 *http.Client
+		if args[3] != nil {
+			arg3 = args[3].(*http.Client)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+			arg3,
+		)
+	})
+	return _c
+}
+
+func (_c *MockService_Begin_Call) Return(flow signin.Flow, err error) *MockService_Begin_Call {
+	_c.Call.Return(flow, err)
+	return _c
+}
+
+func (_c *MockService_Begin_Call) RunAndReturn(run func(ctx context.Context, method string, in *signin.Inputs, client *http.Client) (signin.Flow, error)) *MockService_Begin_Call {
+	_c.Call.Return(run)
+	return _c
 }
 
 // Items provides a mock function for the type MockService
@@ -138,6 +220,52 @@ func (_c *MockService_Label_Call) Return(s string) *MockService_Label_Call {
 }
 
 func (_c *MockService_Label_Call) RunAndReturn(run func() string) *MockService_Label_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// Methods provides a mock function for the type MockService
+func (_mock *MockService) Methods() []signin.Method {
+	ret := _mock.Called()
+
+	if len(ret) == 0 {
+		panic("no return value specified for Methods")
+	}
+
+	var r0 []signin.Method
+	if returnFunc, ok := ret.Get(0).(func() []signin.Method); ok {
+		r0 = returnFunc()
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).([]signin.Method)
+		}
+	}
+	return r0
+}
+
+// MockService_Methods_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Methods'
+type MockService_Methods_Call struct {
+	*mock.Call
+}
+
+// Methods is a helper method to define mock.On call
+func (_e *MockService_Expecter) Methods() *MockService_Methods_Call {
+	return &MockService_Methods_Call{Call: _e.mock.On("Methods")}
+}
+
+func (_c *MockService_Methods_Call) Run(run func()) *MockService_Methods_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		run()
+	})
+	return _c
+}
+
+func (_c *MockService_Methods_Call) Return(methods []signin.Method) *MockService_Methods_Call {
+	_c.Call.Return(methods)
+	return _c
+}
+
+func (_c *MockService_Methods_Call) RunAndReturn(run func() []signin.Method) *MockService_Methods_Call {
 	_c.Call.Return(run)
 	return _c
 }

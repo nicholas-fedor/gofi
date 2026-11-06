@@ -16,6 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/podcasts"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/library/stations/directory"
+	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/source"
@@ -45,6 +46,8 @@ type playerSources struct {
 	kinds map[string]accounts.Kind
 	// http is the HTTP client the sources and the keepers share, with its connections.
 	http *http.Client
+	// scrobbling are the scrobbling services, which the scrobbler sends to and the keepers link.
+	scrobbling scrobble.Services
 }
 
 // registerSources registers every source the player plays from. First come the local files and
@@ -88,5 +91,6 @@ func registerSources(
 		registry: registry, pods: pods,
 		directory: directory.NewDefault(over.RadioBrowser), picks: stations.NewPicks(),
 		kinds: servers, http: client,
+		scrobbling: scrobble.Builtin(scrobble.DefaultEndpoints().With(over.ListenBrainz, over.Lastfm)),
 	}
 }

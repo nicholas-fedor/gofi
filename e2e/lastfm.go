@@ -66,5 +66,5 @@ func LinkLastfm(ctx context.Context, sb *Sandbox, passphrase string) (string, er
 		return "", err
 	}
 
-	return sb.Run(ctx, passphrase+"\n"+LastfmKey+"\n"+LastfmSecret+"\n\n", "scrobble", "lastfm", "login")
+	return sb.Run(ctx, passphrase+"\n"+LastfmKey+"\n"+LastfmSecret+"\n", "scrobble", "lastfm", "login")
 }

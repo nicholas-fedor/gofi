@@ -14,6 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/scrobble/listenbrainz"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/settings"
+	"github.com/nicholas-fedor/gofi/internal/signin"
 )
 
 // listenBrainzService is ListenBrainz, which takes any play with an artist and a title.
@@ -33,10 +34,58 @@ type listenBrainzSender struct {
 // itemListenBrainzToken is the secrets store item of the ListenBrainz user token.
 const itemListenBrainzToken = "scrobble/listenbrainz/token"
 
+// The sign-in method of ListenBrainz and its field.
+const (
+	// MethodToken signs in to ListenBrainz with the user token from listenbrainz.org/settings.
+	MethodToken = "user-token"
+	// FieldToken is the ListenBrainz user token.
+	FieldToken = "token"
+)
+
 var (
 	_ Service = listenBrainzService{root: ""}
 	_ Sender  = listenBrainzSender{client: nil, token: secrets.Secret{}}
 )
+
+// Begin checks the user token with ListenBrainz when the flow's one step is taken.
+//
+// Parameters:
+//   - method: [MethodToken].
+//   - in: the user token.
+//   - client: sends the requests.
+//
+// Returns:
+//   - signin.Flow: the flow, whose step is [signin.Done] with the token's account and the token.
+//     Its failure matches [listenbrainz.ErrBadToken] for a token ListenBrainz refuses.
+//   - error: [signin.ErrUnknownMethod], or the failure to build the client.
+//
+//nolint:ireturn // The flow is the sign-in contract.
+func (s listenBrainzService) Begin(
+	_ context.Context, method string, in *signin.Inputs, client *http.Client,
+) (signin.Flow, error) {
+	if method != MethodToken {
+		return nil, fmt.Errorf("%w: %q", signin.ErrUnknownMethod, method)
+	}
+
+	api, err := listenbrainz.New(s.root, client)
+	if err != nil {
+		return nil, fmt.Errorf("listenbrainz: %w", err)
+	}
+
+	token := in.Secrets[FieldToken]
+
+	return signin.Once(func(ctx context.Context) (signin.Result, error) {
+		user, validateErr := api.Validate(ctx, token)
+		if validateErr != nil {
+			return signin.Result{}, fmt.Errorf("log in to ListenBrainz: %w", validateErr)
+		}
+
+		return signin.Result{
+			Secrets: map[string]secrets.Secret{itemListenBrainzToken: token},
+			Extra:   nil, Name: "", URL: "", User: user, Software: "", Summary: "", Albums: 0,
+		}, nil
+	}), nil
+}
 
 // Items names the item of the user token.
 //
@@ -52,6 +101,16 @@ func (listenBrainzService) Items() []string {
 //   - string: ListenBrainz.
 func (listenBrainzService) Label() string {
 	return "ListenBrainz"
+}
+
+// Methods lists the one way to sign in: the user token.
+//
+// Returns:
+//   - []signin.Method: the method.
+func (listenBrainzService) Methods() []signin.Method {
+	return []signin.Method{{Name: MethodToken, Label: "user token", Fields: []signin.Field{
+		{Name: FieldToken, Label: "user token", Secret: true, Optional: false},
+	}}}
 }
 
 // Name names ListenBrainz as the queue does.

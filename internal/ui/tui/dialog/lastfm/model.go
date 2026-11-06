@@ -8,8 +8,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/nicholas-fedor/gofi/internal/scrobble"
-	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
@@ -18,11 +17,10 @@ import (
 // Its calls run outside the update loop, and the API account and the sign-in go only to the
 // secrets store.
 type Linker interface {
-	// StartLastfm starts a Last.fm sign-in with the user's own API account.
-	StartLastfm(ctx context.Context, key, secret secrets.Secret) (*scrobble.LastfmLink, error)
-	// WaitLastfm waits for the user to allow gofi on Last.fm, then stores the sign-in and
-	// returns the account's name.
-	WaitLastfm(ctx context.Context, link *scrobble.LastfmLink) (string, error)
+	// Begin starts a sign-in to service with method and what the user gave.
+	Begin(ctx context.Context, service, method string, in *signin.Inputs) (signin.Flow, error)
+	// Link waits for the rest of a sign-in to service, stores it and returns the account's name.
+	Link(ctx context.Context, service string, flow signin.Flow) (string, error)
 }
 
 // Deps is what the dialog calls outside itself.
@@ -41,7 +39,7 @@ type phase int
 // Dialog is the Link Last.fm dialog. It asks for the user's own API key and shared secret,
 // masked. Then it shows the page where the user allows gofi while the sign-in waits for it. Last,
 // it shows the account it linked. The API account leaves its fields as the sign-in starts. It
-// stays inside the link until the sign-in is stored or the dialog closes. The wait stops when the
+// stays inside the sign-in's flow until the sign-in is stored or the dialog closes. The wait stops when the
 // dialog closes.
 //
 // A Dialog holds no lock, so only the update loop may use it. Its calls run outside the
@@ -51,8 +49,11 @@ type Dialog struct {
 	deps Deps
 	// cancel stops the wait, or is nil while none runs.
 	cancel context.CancelFunc
-	// link is the sign-in, or nil before Last.fm gave a token.
-	link *scrobble.LastfmLink
+	// flow is the sign-in, or nil before Last.fm gave a token.
+	flow signin.Flow
+	// page is where the user allows gofi, or "" before Last.fm gave a token. It carries the API
+	// key, so it goes only to the screen and the clipboard.
+	page string
 	// user is the account linked, once the sign-in is stored.
 	user string
 	// status is the status line.
@@ -150,7 +151,7 @@ var (
 //   - *Dialog: the dialog.
 func New(deps Deps) *Dialog {
 	return &Dialog{
-		deps: deps, cancel: nil, link: nil, user: "",
+		deps: deps, cancel: nil, flow: nil, page: "", user: "",
 		status: form.Status{Text: "", Tone: form.ToneNone}, apiKey: form.NewMaskedInput(),
 		secret: form.NewMaskedInput(),
 		focus:  form.Focus{At: keyControl, Count: formControls}, gen: 0, phase: formPhase,
@@ -193,9 +194,7 @@ func (d *Dialog) Release() {
 	d.secret.Wipe()
 	d.stopWait()
 
-	if d.link != nil {
-		d.link.Forget()
-	}
+	d.drop()
 }
 
 // Status returns the status line.

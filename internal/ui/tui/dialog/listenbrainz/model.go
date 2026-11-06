@@ -10,8 +10,8 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/scrobble/listenbrainz"
-	"github.com/nicholas-fedor/gofi/internal/secrets"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
+	"github.com/nicholas-fedor/gofi/internal/signin"
+	signindialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/status"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
@@ -20,9 +20,10 @@ import (
 // Linker checks the ListenBrainz user tokens the dialog is given and stores them. Its calls run
 // outside the update loop, and a token goes only to the secrets store.
 type Linker interface {
-	// LinkListenBrainz checks token with ListenBrainz, stores it and returns the account's
-	// name.
-	LinkListenBrainz(ctx context.Context, token secrets.Secret) (string, error)
+	// Begin starts a sign-in to service with method and what the user gave.
+	Begin(ctx context.Context, service, method string, in *signin.Inputs) (signin.Flow, error)
+	// Link finishes a sign-in to service, stores it and returns the account's name.
+	Link(ctx context.Context, service string, flow signin.Flow) (string, error)
 }
 
 // Deps is what the dialog calls outside itself.
@@ -121,7 +122,7 @@ func (d *Dialog) Focus() int {
 //   - msg: the message.
 //
 // Returns:
-//   - tea.Cmd: the command that delivers a [signin.LinkedMsg], or nil.
+//   - tea.Cmd: the command that delivers a [signindialog.LinkedMsg], or nil.
 //   - bool: whether the dialog closed.
 //   - bool: whether the message was the dialog's.
 //
@@ -148,7 +149,7 @@ func (d *Dialog) Land(msg tea.Msg) (cmd tea.Cmd, closed, ok bool) {
 		return nil, false, true
 	}
 
-	return func() tea.Msg { return signin.LinkedMsg{} }, true, true
+	return func() tea.Msg { return signindialog.LinkedMsg{} }, true, true
 }
 
 // Release wipes the token, as the dialog closes.

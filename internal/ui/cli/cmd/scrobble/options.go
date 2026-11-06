@@ -25,8 +25,6 @@ type options struct {
 	ask secrets.Asker
 	// http sends requests to the services.
 	http *http.Client
-	// endpoints names the services' API roots, usually [scrobble.DefaultEndpoints].
-	endpoints scrobble.Endpoints
 	// services are the scrobbling services, on those roots.
 	services scrobble.Services
 }
@@ -50,9 +48,8 @@ func newOptions(cmd *cobra.Command, sess *session.Session) *options {
 		secrets: func(ctx context.Context) (secrets.Store, error) {
 			return secrets.OpenChosen(ctx, sess, sess.Dirs.SecretsFile(), ask)
 		},
-		ask:       ask,
-		http:      httpx.NewClient(),
-		endpoints: ends,
-		services:  scrobble.Builtin(ends),
+		ask:      ask,
+		http:     httpx.NewClient(),
+		services: scrobble.Builtin(ends),
 	}
 }

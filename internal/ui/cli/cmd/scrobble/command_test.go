@@ -41,8 +41,6 @@ type terminal struct {
 const (
 	// lbToken is the ListenBrainz token.
 	lbToken = "lb-token-SECRET-1234"
-	// enterPrompt is the question Last.fm's login waits on.
-	enterPrompt = "Press Enter once gofi is allowed: "
 )
 
 // fmAccount is the Last.fm API account and user.
@@ -115,11 +113,10 @@ func fixture(t *testing.T, term *terminal) *world {
 	return &world{
 		sess: sess, creds: creds, fm: fm,
 		opts: &options{
-			secrets:   func(context.Context) (secrets.Store, error) { return creds, nil },
-			ask:       term.asker(),
-			http:      httpx.NewClient(),
-			endpoints: ends,
-			services:  scrobble.Builtin(ends),
+			secrets:  func(context.Context) (secrets.Store, error) { return creds, nil },
+			ask:      term.asker(),
+			http:     httpx.NewClient(),
+			services: scrobble.Builtin(ends),
 		},
 	}
 }

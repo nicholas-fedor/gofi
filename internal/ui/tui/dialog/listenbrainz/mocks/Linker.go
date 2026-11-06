@@ -10,7 +10,7 @@ package mocks
 import (
 	"context"
 
-	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/signin"
 	mock "github.com/stretchr/testify/mock"
 )
 
@@ -50,68 +50,154 @@ func (_m *MockLinker) EXPECT() *MockLinker_Expecter {
 	return &MockLinker_Expecter{mock: &_m.Mock}
 }
 
-// LinkListenBrainz provides a mock function for the type MockLinker
-func (_mock *MockLinker) LinkListenBrainz(ctx context.Context, token secrets.Secret) (string, error) {
-	ret := _mock.Called(ctx, token)
+// Begin provides a mock function for the type MockLinker
+func (_mock *MockLinker) Begin(ctx context.Context, service string, method string, in *signin.Inputs) (signin.Flow, error) {
+	ret := _mock.Called(ctx, service, method, in)
 
 	if len(ret) == 0 {
-		panic("no return value specified for LinkListenBrainz")
+		panic("no return value specified for Begin")
 	}
 
-	var r0 string
+	var r0 signin.Flow
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, secrets.Secret) (string, error)); ok {
-		return returnFunc(ctx, token)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string, *signin.Inputs) (signin.Flow, error)); ok {
+		return returnFunc(ctx, service, method, in)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, secrets.Secret) string); ok {
-		r0 = returnFunc(ctx, token)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string, *signin.Inputs) signin.Flow); ok {
+		r0 = returnFunc(ctx, service, method, in)
 	} else {
-		r0 = ret.Get(0).(string)
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(signin.Flow)
+		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, secrets.Secret) error); ok {
-		r1 = returnFunc(ctx, token)
+	if returnFunc, ok := ret.Get(1).(func(context.Context, string, string, *signin.Inputs) error); ok {
+		r1 = returnFunc(ctx, service, method, in)
 	} else {
 		r1 = ret.Error(1)
 	}
 	return r0, r1
 }
 
-// MockLinker_LinkListenBrainz_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'LinkListenBrainz'
-type MockLinker_LinkListenBrainz_Call struct {
+// MockLinker_Begin_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Begin'
+type MockLinker_Begin_Call struct {
 	*mock.Call
 }
 
-// LinkListenBrainz is a helper method to define mock.On call
+// Begin is a helper method to define mock.On call
 //   - ctx context.Context
-//   - token secrets.Secret
-func (_e *MockLinker_Expecter) LinkListenBrainz(ctx any, token any) *MockLinker_LinkListenBrainz_Call {
-	return &MockLinker_LinkListenBrainz_Call{Call: _e.mock.On("LinkListenBrainz", ctx, token)}
+//   - service string
+//   - method string
+//   - in *signin.Inputs
+func (_e *MockLinker_Expecter) Begin(ctx any, service any, method any, in any) *MockLinker_Begin_Call {
+	return &MockLinker_Begin_Call{Call: _e.mock.On("Begin", ctx, service, method, in)}
 }
 
-func (_c *MockLinker_LinkListenBrainz_Call) Run(run func(ctx context.Context, token secrets.Secret)) *MockLinker_LinkListenBrainz_Call {
+func (_c *MockLinker_Begin_Call) Run(run func(ctx context.Context, service string, method string, in *signin.Inputs)) *MockLinker_Begin_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
 			arg0 = args[0].(context.Context)
 		}
-		var arg1 secrets.Secret
+		var arg1 string
 		if args[1] != nil {
-			arg1 = args[1].(secrets.Secret)
+			arg1 = args[1].(string)
+		}
+		var arg2 string
+		if args[2] != nil {
+			arg2 = args[2].(string)
+		}
+		var arg3 *signin.Inputs
+		if args[3] != nil {
+			arg3 = args[3].(*signin.Inputs)
 		}
 		run(
 			arg0,
 			arg1,
+			arg2,
+			arg3,
 		)
 	})
 	return _c
 }
 
-func (_c *MockLinker_LinkListenBrainz_Call) Return(s string, err error) *MockLinker_LinkListenBrainz_Call {
+func (_c *MockLinker_Begin_Call) Return(flow signin.Flow, err error) *MockLinker_Begin_Call {
+	_c.Call.Return(flow, err)
+	return _c
+}
+
+func (_c *MockLinker_Begin_Call) RunAndReturn(run func(ctx context.Context, service string, method string, in *signin.Inputs) (signin.Flow, error)) *MockLinker_Begin_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// Link provides a mock function for the type MockLinker
+func (_mock *MockLinker) Link(ctx context.Context, service string, flow signin.Flow) (string, error) {
+	ret := _mock.Called(ctx, service, flow)
+
+	if len(ret) == 0 {
+		panic("no return value specified for Link")
+	}
+
+	var r0 string
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, signin.Flow) (string, error)); ok {
+		return returnFunc(ctx, service, flow)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, signin.Flow) string); ok {
+		r0 = returnFunc(ctx, service, flow)
+	} else {
+		r0 = ret.Get(0).(string)
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, string, signin.Flow) error); ok {
+		r1 = returnFunc(ctx, service, flow)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockLinker_Link_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Link'
+type MockLinker_Link_Call struct {
+	*mock.Call
+}
+
+// Link is a helper method to define mock.On call
+//   - ctx context.Context
+//   - service string
+//   - flow signin.Flow
+func (_e *MockLinker_Expecter) Link(ctx any, service any, flow any) *MockLinker_Link_Call {
+	return &MockLinker_Link_Call{Call: _e.mock.On("Link", ctx, service, flow)}
+}
+
+func (_c *MockLinker_Link_Call) Run(run func(ctx context.Context, service string, flow signin.Flow)) *MockLinker_Link_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 string
+		if args[1] != nil {
+			arg1 = args[1].(string)
+		}
+		var arg2 signin.Flow
+		if args[2] != nil {
+			arg2 = args[2].(signin.Flow)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *MockLinker_Link_Call) Return(s string, err error) *MockLinker_Link_Call {
 	_c.Call.Return(s, err)
 	return _c
 }
 
-func (_c *MockLinker_LinkListenBrainz_Call) RunAndReturn(run func(ctx context.Context, token secrets.Secret) (string, error)) *MockLinker_LinkListenBrainz_Call {
+func (_c *MockLinker_Link_Call) RunAndReturn(run func(ctx context.Context, service string, flow signin.Flow) (string, error)) *MockLinker_Link_Call {
 	_c.Call.Return(run)
 	return _c
 }

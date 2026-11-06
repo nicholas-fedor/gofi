@@ -6,15 +6,30 @@ package lastfm
 import (
 	"context"
 	"errors"
+	"fmt"
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/scrobble/lastfm"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
+	"github.com/nicholas-fedor/gofi/internal/signin"
+	signindialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/status"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
+
+// errNoPage is returned for a Last.fm sign-in whose first step shows no page to allow gofi on.
+var errNoPage = errors.New("the Last.fm sign-in showed no page")
+
+// drop closes the sign-in's flow, which drops the API account, and forgets the page.
+func (d *Dialog) drop() {
+	if d.flow != nil {
+		_ = d.flow.Close()
+	}
+
+	d.flow, d.page = nil, ""
+}
 
 // linked takes in the end of the wait. The account linked shows with Done. A failure says why,
 // unless the dialog stopped the wait itself.
@@ -33,11 +48,9 @@ func (d *Dialog) linked(msg *linkedMsg) tea.Cmd {
 		d.focus = form.Focus{At: 0, Count: 1}
 		d.status = form.Status{Text: linkedAsTitleCopy + msg.user, Tone: form.ToneDone}
 
-		if d.link != nil {
-			d.link.Forget()
-		}
+		d.drop()
 
-		return func() tea.Msg { return signin.LinkedMsg{} }
+		return func() tea.Msg { return signindialog.LinkedMsg{} }
 	case errors.Is(msg.err, context.Canceled):
 		return nil
 	case errors.Is(msg.err, lastfm.ErrNotAllowed), errors.Is(msg.err, context.DeadlineExceeded):
@@ -80,9 +93,28 @@ func (d *Dialog) start() tea.Cmd {
 	linker, gen := d.deps.Linker, d.gen
 
 	return d.deps.Run(func(ctx context.Context) tea.Msg {
-		link, err := linker.StartLastfm(ctx, key, secret)
+		account := map[string]secrets.Secret{scrobble.FieldAPIKey: key, scrobble.FieldSharedSecret: secret}
 
-		return startedMsg{err: err, link: link, owner: d, gen: gen}
+		flow, err := linker.Begin(ctx, scrobble.Lastfm, scrobble.MethodAPIAccount,
+			&signin.Inputs{Text: nil, Secrets: account})
+		if err != nil {
+			return startedMsg{err: err, flow: nil, page: "", owner: d, gen: gen}
+		}
+
+		step, err := flow.Next(ctx)
+
+		prompt, ok := step.(signin.Prompt)
+		if err == nil && !ok {
+			err = fmt.Errorf("%w: %T", errNoPage, step)
+		}
+
+		if err != nil {
+			_ = flow.Close()
+
+			return startedMsg{err: err, flow: nil, page: "", owner: d, gen: gen}
+		}
+
+		return startedMsg{err: nil, flow: flow, page: prompt.URL, owner: d, gen: gen}
 	})
 }
 
@@ -111,14 +143,14 @@ func (d *Dialog) started(msg *startedMsg) tea.Cmd {
 
 	ctx, cancel := context.WithCancel(d.deps.Parent)
 
-	d.link, d.cancel, d.phase = msg.link, cancel, waitingPhase
+	d.flow, d.page, d.cancel, d.phase = msg.flow, msg.page, cancel, waitingPhase
 	d.focus = form.Focus{At: copyControl, Count: waitControls}
-	d.status = form.Status{Text: signin.WaitingCopy, Tone: form.ToneBusy}
+	d.status = form.Status{Text: signindialog.WaitingCopy, Tone: form.ToneBusy}
 
-	linker, link, gen := d.deps.Linker, msg.link, d.gen
+	linker, flow, gen := d.deps.Linker, msg.flow, d.gen
 
 	return func() tea.Msg {
-		user, err := linker.WaitLastfm(ctx, link)
+		user, err := linker.Link(ctx, scrobble.Lastfm, flow)
 
 		return linkedMsg{err: err, owner: d, user: user, gen: gen}
 	}

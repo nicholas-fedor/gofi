@@ -102,7 +102,7 @@ func TestStartSecrets(t *testing.T) {
 			t.Parallel()
 
 			deps, out := startDeps(t)
-			require.NoError(t, LinkListenBrainz(t.Context(), deps.Store, secretstest.NewMemory(), secrets.New(lbToken),
+			require.NoError(t, linkListenBrainz(t.Context(), deps.Store, secretstest.NewMemory(), secrets.New(lbToken),
 				lbUser))
 
 			if tc.held != nil {

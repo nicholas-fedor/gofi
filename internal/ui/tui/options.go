@@ -20,8 +20,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/library/stations/directory"
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
-	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/settings"
+	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
@@ -104,16 +104,14 @@ type ThemeKeeper interface {
 
 // ScrobbleLinker links ListenBrainz and Last.fm for the Settings view, and unlinks them, as the
 // gofi scrobble commands do. Its calls run outside the update loop. Credentials go only to the
-// secrets store, through the scrobble package's own link functions.
+// secrets store, through the scrobble package's own link function.
 type ScrobbleLinker interface {
 	// ScrobbleStatuses reports each service's link, account and queued plays.
 	ScrobbleStatuses(ctx context.Context) ([]scrobble.Status, error)
-	// LinkListenBrainz checks a ListenBrainz user token and stores it.
-	LinkListenBrainz(ctx context.Context, token secrets.Secret) (string, error)
-	// StartLastfm starts a Last.fm sign-in with the user's own API account.
-	StartLastfm(ctx context.Context, key, secret secrets.Secret) (*scrobble.LastfmLink, error)
-	// WaitLastfm waits for the user to allow gofi on Last.fm, then stores the sign-in.
-	WaitLastfm(ctx context.Context, link *scrobble.LastfmLink) (string, error)
+	// Begin starts a sign-in to a service with one of its methods.
+	Begin(ctx context.Context, service, method string, in *signin.Inputs) (signin.Flow, error)
+	// Link waits for the rest of a sign-in to a service, stores it and returns the account.
+	Link(ctx context.Context, service string, flow signin.Flow) (string, error)
 	// UnlinkScrobble removes a service's credentials, its link and its queued plays.
 	UnlinkScrobble(ctx context.Context, service string) error
 }

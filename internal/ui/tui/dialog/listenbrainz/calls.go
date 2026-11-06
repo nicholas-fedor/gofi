@@ -8,7 +8,9 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/status"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
@@ -38,7 +40,12 @@ func (d *Dialog) link() tea.Cmd {
 	linker, gen := d.deps.Linker, d.gen
 
 	return d.deps.Run(func(ctx context.Context) tea.Msg {
-		_, err := linker.LinkListenBrainz(ctx, token)
+		flow, err := linker.Begin(ctx, scrobble.ListenBrainz, scrobble.MethodToken, &signin.Inputs{
+			Text: nil, Secrets: map[string]secrets.Secret{scrobble.FieldToken: token},
+		})
+		if err == nil {
+			_, err = linker.Link(ctx, scrobble.ListenBrainz, flow)
+		}
 
 		return linkedMsg{err: err, owner: d, gen: gen}
 	})

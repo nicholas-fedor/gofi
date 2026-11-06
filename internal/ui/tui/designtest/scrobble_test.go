@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/signin"
 )
 
 // TestLastfm covers the fake starting a sign-in with its link or its failure. It also covers
@@ -20,20 +20,27 @@ func TestLastfm(t *testing.T) {
 
 	linker := NewLastfm()
 
-	link, err := linker.StartLastfm(t.Context(), secrets.New("k"), secrets.New("s"))
+	flow, err := linker.Begin(t.Context(), "lastfm", "api-account", nil)
 	require.NoError(t, err)
-	assert.Nil(t, link)
 
-	user, err := linker.WaitLastfm(t.Context(), nil)
+	step, err := flow.Next(t.Context())
+	require.NoError(t, err)
+
+	prompt, ok := step.(signin.Prompt)
+	require.True(t, ok)
+	assert.Equal(t, BoardPage, prompt.URL)
+	require.NoError(t, flow.Close())
+
+	user, err := linker.Link(t.Context(), "lastfm", flow)
 	require.NoError(t, err)
 	assert.Equal(t, BoardUser, user)
 
 	linker.StartErr, linker.WaitErr = errTest, errTest
 
-	_, err = linker.StartLastfm(t.Context(), secrets.New("k"), secrets.New("s"))
+	_, err = linker.Begin(t.Context(), "lastfm", "api-account", nil)
 	require.ErrorIs(t, err, errTest)
 
-	_, err = linker.WaitLastfm(t.Context(), nil)
+	_, err = linker.Link(t.Context(), "lastfm", flow)
 	require.ErrorIs(t, err, errTest)
 
 	linker.Hold = true
@@ -41,7 +48,7 @@ func TestLastfm(t *testing.T) {
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel()
 
-	_, err = linker.WaitLastfm(ctx, nil)
+	_, err = linker.Link(ctx, "lastfm", flow)
 	require.ErrorIs(t, err, context.Canceled)
 	assert.Equal(t, BoardUser, LastfmAccount().User)
 }

@@ -10,8 +10,7 @@ package mocks
 import (
 	"context"
 
-	"github.com/nicholas-fedor/gofi/internal/scrobble"
-	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/signin"
 	mock "github.com/stretchr/testify/mock"
 )
 
@@ -51,60 +50,138 @@ func (_m *MockLinker) EXPECT() *MockLinker_Expecter {
 	return &MockLinker_Expecter{mock: &_m.Mock}
 }
 
-// StartLastfm provides a mock function for the type MockLinker
-func (_mock *MockLinker) StartLastfm(ctx context.Context, key secrets.Secret, secret secrets.Secret) (*scrobble.LastfmLink, error) {
-	ret := _mock.Called(ctx, key, secret)
+// Begin provides a mock function for the type MockLinker
+func (_mock *MockLinker) Begin(ctx context.Context, service string, method string, in *signin.Inputs) (signin.Flow, error) {
+	ret := _mock.Called(ctx, service, method, in)
 
 	if len(ret) == 0 {
-		panic("no return value specified for StartLastfm")
+		panic("no return value specified for Begin")
 	}
 
-	var r0 *scrobble.LastfmLink
+	var r0 signin.Flow
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, secrets.Secret, secrets.Secret) (*scrobble.LastfmLink, error)); ok {
-		return returnFunc(ctx, key, secret)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string, *signin.Inputs) (signin.Flow, error)); ok {
+		return returnFunc(ctx, service, method, in)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, secrets.Secret, secrets.Secret) *scrobble.LastfmLink); ok {
-		r0 = returnFunc(ctx, key, secret)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string, *signin.Inputs) signin.Flow); ok {
+		r0 = returnFunc(ctx, service, method, in)
 	} else {
 		if ret.Get(0) != nil {
-			r0 = ret.Get(0).(*scrobble.LastfmLink)
+			r0 = ret.Get(0).(signin.Flow)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, secrets.Secret, secrets.Secret) error); ok {
-		r1 = returnFunc(ctx, key, secret)
+	if returnFunc, ok := ret.Get(1).(func(context.Context, string, string, *signin.Inputs) error); ok {
+		r1 = returnFunc(ctx, service, method, in)
 	} else {
 		r1 = ret.Error(1)
 	}
 	return r0, r1
 }
 
-// MockLinker_StartLastfm_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'StartLastfm'
-type MockLinker_StartLastfm_Call struct {
+// MockLinker_Begin_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Begin'
+type MockLinker_Begin_Call struct {
 	*mock.Call
 }
 
-// StartLastfm is a helper method to define mock.On call
+// Begin is a helper method to define mock.On call
 //   - ctx context.Context
-//   - key secrets.Secret
-//   - secret secrets.Secret
-func (_e *MockLinker_Expecter) StartLastfm(ctx any, key any, secret any) *MockLinker_StartLastfm_Call {
-	return &MockLinker_StartLastfm_Call{Call: _e.mock.On("StartLastfm", ctx, key, secret)}
+//   - service string
+//   - method string
+//   - in *signin.Inputs
+func (_e *MockLinker_Expecter) Begin(ctx any, service any, method any, in any) *MockLinker_Begin_Call {
+	return &MockLinker_Begin_Call{Call: _e.mock.On("Begin", ctx, service, method, in)}
 }
 
-func (_c *MockLinker_StartLastfm_Call) Run(run func(ctx context.Context, key secrets.Secret, secret secrets.Secret)) *MockLinker_StartLastfm_Call {
+func (_c *MockLinker_Begin_Call) Run(run func(ctx context.Context, service string, method string, in *signin.Inputs)) *MockLinker_Begin_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
 			arg0 = args[0].(context.Context)
 		}
-		var arg1 secrets.Secret
+		var arg1 string
 		if args[1] != nil {
-			arg1 = args[1].(secrets.Secret)
+			arg1 = args[1].(string)
 		}
-		var arg2 secrets.Secret
+		var arg2 string
 		if args[2] != nil {
-			arg2 = args[2].(secrets.Secret)
+			arg2 = args[2].(string)
+		}
+		var arg3 *signin.Inputs
+		if args[3] != nil {
+			arg3 = args[3].(*signin.Inputs)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+			arg3,
+		)
+	})
+	return _c
+}
+
+func (_c *MockLinker_Begin_Call) Return(flow signin.Flow, err error) *MockLinker_Begin_Call {
+	_c.Call.Return(flow, err)
+	return _c
+}
+
+func (_c *MockLinker_Begin_Call) RunAndReturn(run func(ctx context.Context, service string, method string, in *signin.Inputs) (signin.Flow, error)) *MockLinker_Begin_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// Link provides a mock function for the type MockLinker
+func (_mock *MockLinker) Link(ctx context.Context, service string, flow signin.Flow) (string, error) {
+	ret := _mock.Called(ctx, service, flow)
+
+	if len(ret) == 0 {
+		panic("no return value specified for Link")
+	}
+
+	var r0 string
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, signin.Flow) (string, error)); ok {
+		return returnFunc(ctx, service, flow)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, signin.Flow) string); ok {
+		r0 = returnFunc(ctx, service, flow)
+	} else {
+		r0 = ret.Get(0).(string)
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, string, signin.Flow) error); ok {
+		r1 = returnFunc(ctx, service, flow)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockLinker_Link_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Link'
+type MockLinker_Link_Call struct {
+	*mock.Call
+}
+
+// Link is a helper method to define mock.On call
+//   - ctx context.Context
+//   - service string
+//   - flow signin.Flow
+func (_e *MockLinker_Expecter) Link(ctx any, service any, flow any) *MockLinker_Link_Call {
+	return &MockLinker_Link_Call{Call: _e.mock.On("Link", ctx, service, flow)}
+}
+
+func (_c *MockLinker_Link_Call) Run(run func(ctx context.Context, service string, flow signin.Flow)) *MockLinker_Link_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 string
+		if args[1] != nil {
+			arg1 = args[1].(string)
+		}
+		var arg2 signin.Flow
+		if args[2] != nil {
+			arg2 = args[2].(signin.Flow)
 		}
 		run(
 			arg0,
@@ -115,78 +192,12 @@ func (_c *MockLinker_StartLastfm_Call) Run(run func(ctx context.Context, key sec
 	return _c
 }
 
-func (_c *MockLinker_StartLastfm_Call) Return(lastfmLink *scrobble.LastfmLink, err error) *MockLinker_StartLastfm_Call {
-	_c.Call.Return(lastfmLink, err)
-	return _c
-}
-
-func (_c *MockLinker_StartLastfm_Call) RunAndReturn(run func(ctx context.Context, key secrets.Secret, secret secrets.Secret) (*scrobble.LastfmLink, error)) *MockLinker_StartLastfm_Call {
-	_c.Call.Return(run)
-	return _c
-}
-
-// WaitLastfm provides a mock function for the type MockLinker
-func (_mock *MockLinker) WaitLastfm(ctx context.Context, link *scrobble.LastfmLink) (string, error) {
-	ret := _mock.Called(ctx, link)
-
-	if len(ret) == 0 {
-		panic("no return value specified for WaitLastfm")
-	}
-
-	var r0 string
-	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *scrobble.LastfmLink) (string, error)); ok {
-		return returnFunc(ctx, link)
-	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *scrobble.LastfmLink) string); ok {
-		r0 = returnFunc(ctx, link)
-	} else {
-		r0 = ret.Get(0).(string)
-	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *scrobble.LastfmLink) error); ok {
-		r1 = returnFunc(ctx, link)
-	} else {
-		r1 = ret.Error(1)
-	}
-	return r0, r1
-}
-
-// MockLinker_WaitLastfm_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'WaitLastfm'
-type MockLinker_WaitLastfm_Call struct {
-	*mock.Call
-}
-
-// WaitLastfm is a helper method to define mock.On call
-//   - ctx context.Context
-//   - link *scrobble.LastfmLink
-func (_e *MockLinker_Expecter) WaitLastfm(ctx any, link any) *MockLinker_WaitLastfm_Call {
-	return &MockLinker_WaitLastfm_Call{Call: _e.mock.On("WaitLastfm", ctx, link)}
-}
-
-func (_c *MockLinker_WaitLastfm_Call) Run(run func(ctx context.Context, link *scrobble.LastfmLink)) *MockLinker_WaitLastfm_Call {
-	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 context.Context
-		if args[0] != nil {
-			arg0 = args[0].(context.Context)
-		}
-		var arg1 *scrobble.LastfmLink
-		if args[1] != nil {
-			arg1 = args[1].(*scrobble.LastfmLink)
-		}
-		run(
-			arg0,
-			arg1,
-		)
-	})
-	return _c
-}
-
-func (_c *MockLinker_WaitLastfm_Call) Return(s string, err error) *MockLinker_WaitLastfm_Call {
+func (_c *MockLinker_Link_Call) Return(s string, err error) *MockLinker_Link_Call {
 	_c.Call.Return(s, err)
 	return _c
 }
 
-func (_c *MockLinker_WaitLastfm_Call) RunAndReturn(run func(ctx context.Context, link *scrobble.LastfmLink) (string, error)) *MockLinker_WaitLastfm_Call {
+func (_c *MockLinker_Link_Call) RunAndReturn(run func(ctx context.Context, service string, flow signin.Flow) (string, error)) *MockLinker_Link_Call {
 	_c.Call.Return(run)
 	return _c
 }

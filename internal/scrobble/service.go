@@ -14,6 +14,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/settings"
+	"github.com/nicholas-fedor/gofi/internal/signin"
 )
 
 // Service is a scrobbling service the user links to an account of theirs, such as ListenBrainz
@@ -34,6 +35,11 @@ type Service interface {
 	// Open returns the sender that reports to the service with its credentials, read from its
 	// items in their order.
 	Open(creds []secrets.Secret, client *http.Client) (Sender, error)
+	// Methods lists the ways to sign in to the service, the usual one first.
+	Methods() []signin.Method
+	// Begin starts a sign-in with one of the methods. The flow ends in a [signin.Done] whose
+	// result names the account and holds the credentials by item, as [Link] stores them.
+	Begin(ctx context.Context, method string, in *signin.Inputs, client *http.Client) (signin.Flow, error)
 }
 
 // Services lists the scrobbling services gofi links.
@@ -89,7 +95,9 @@ var (
 // Returns:
 //   - Services: the services.
 func Builtin(ends Endpoints) Services {
-	return Services{listenBrainzService{root: ends.ListenBrainz}, lastfmService{root: ends.Lastfm}}
+	return Services{
+		listenBrainzService{root: ends.ListenBrainz}, lastfmService{root: ends.Lastfm, poll: lastfmPollEvery},
+	}
 }
 
 // Named returns the service with a name.

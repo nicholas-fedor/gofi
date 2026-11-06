@@ -16,7 +16,7 @@ func TestCalls(t *testing.T) {
 
 	d := New(Deps{Parent: t.Context(), Linker: nil, Run: nil})
 
-	owner, gen := startedMsg{err: nil, link: nil, owner: d, gen: 3}.Call()
+	owner, gen := startedMsg{err: nil, flow: nil, page: "", owner: d, gen: 3}.Call()
 	assert.Same(t, d, owner)
 	assert.Equal(t, uint64(3), gen)
 

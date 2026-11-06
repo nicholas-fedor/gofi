@@ -19,7 +19,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/desktop/systemd"
 	"github.com/nicholas-fedor/gofi/internal/desktop/terminal"
 	"github.com/nicholas-fedor/gofi/internal/desktop/tray"
-	"github.com/nicholas-fedor/gofi/internal/e2eenv"
 	"github.com/nicholas-fedor/gofi/internal/library/podcasts"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/playback"
@@ -52,14 +51,11 @@ func follow(
 	ctx context.Context, wg *sync.WaitGroup, sess *session.Session, ctrl *playback.Controller, srcs *playerSources,
 	events *changes.Bus, log *zerolog.Logger,
 ) {
-	over := e2eenv.Read()
-	ends := scrobble.DefaultEndpoints().With(over.ListenBrainz, over.Lastfm)
-
 	wg.Go(func() { resume.Follow(ctx, ctrl, sess.Store, log) })
 	wg.Go(func() { stations.SendClicks(ctx, sess.Store, ctrl, srcs.directory, srcs.picks, sess.Settings, log) })
 	wg.Go(scrobble.Start(ctx, ctrl, &scrobble.Deps{
 		Store: sess.Store, Settings: sess.Settings, Secrets: srcs.secrets, HTTP: srcs.http, Players: srcs.registry,
-		Log: log, Report: events.ScrobbleReport, Services: scrobble.Builtin(ends),
+		Log: log, Report: events.ScrobbleReport, Services: srcs.scrobbling,
 	}, srcs.terminal))
 	wg.Go(func() { replaygain.Watch(ctx, sess.Settings, ctrl, log) })
 	wg.Go(func() { podcasts.RunRefresher(ctx, srcs.pods, sess.Settings, log) })

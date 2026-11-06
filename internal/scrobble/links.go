@@ -13,6 +13,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/settings"
+	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
@@ -94,44 +95,6 @@ func anyLinked(ctx context.Context, db *store.Store) (bool, error) {
 	}
 
 	return links > 0, nil
-}
-
-// LinkListenBrainz stores a ListenBrainz token and records the link.
-//
-// Parameters:
-//   - ctx: bounds the writes.
-//   - db: the database.
-//   - creds: the secrets store.
-//   - token: the user token, already checked.
-//   - user: the token's account.
-//
-// Returns:
-//   - error: the secrets or database failure.
-func LinkListenBrainz(
-	ctx context.Context, db *store.Store, creds secrets.Store, token secrets.Secret, user string,
-) error {
-	return link(ctx, db, creds, ListenBrainz, user, map[string]secrets.Secret{itemListenBrainzToken: token})
-}
-
-// LinkLastfm stores the user's Last.fm API account and session key, and records the link.
-//
-// Parameters:
-//   - ctx: bounds the writes.
-//   - db: the database.
-//   - creds: the secrets store.
-//   - key: the API key.
-//   - secret: the shared secret.
-//   - session: the session key.
-//   - user: the session's account.
-//
-// Returns:
-//   - error: the secrets or database failure.
-func LinkLastfm(
-	ctx context.Context, db *store.Store, creds secrets.Store, key, secret, session secrets.Secret, user string,
-) error {
-	return link(ctx, db, creds, Lastfm, user, map[string]secrets.Secret{
-		itemLastfmKey: key, itemLastfmSecret: secret, itemLastfmSession: session,
-	})
 }
 
 // Statuses reports whether each service is linked and to which account. It counts the plays that
@@ -232,7 +195,7 @@ func Unlink(ctx context.Context, db *store.Store, creds secrets.Store, unlinked 
 	return nil
 }
 
-// link stores a service's credentials and records the link, replacing any earlier one and its
+// Link stores a sign-in's credentials and records the service's link, replacing any earlier one and its
 // refused sign-in. The plays waiting for an earlier link stay, since they are the same user's,
 // and are due at once. When the link cannot be recorded, the secrets store gets back what it
 // held, so an earlier link keeps its credentials and a new one leaves none.
@@ -241,16 +204,15 @@ func Unlink(ctx context.Context, db *store.Store, creds secrets.Store, unlinked 
 //   - ctx: bounds the writes.
 //   - db: the database.
 //   - creds: the secrets store.
-//   - service: the service.
-//   - user: the linked account.
-//   - fields: the credentials by item.
+//   - linked: the service.
+//   - result: the sign-in's result, with the account and the credentials by item.
 //
 // Returns:
 //   - error: the secrets or database failure.
-func link(
-	ctx context.Context, db *store.Store, creds secrets.Store, service, user string, fields map[string]secrets.Secret,
-) error {
-	err := secrets.Replace(ctx, creds, fields, func(ctx context.Context) error {
+func Link(ctx context.Context, db *store.Store, creds secrets.Store, linked Service, result *signin.Result) error {
+	service, user := linked.Name(), result.User
+
+	err := secrets.Replace(ctx, creds, result.Secrets, func(ctx context.Context) error {
 		return db.Write(ctx, func(tx *sql.Tx) error {
 			nowSec := time.Now().Unix()
 

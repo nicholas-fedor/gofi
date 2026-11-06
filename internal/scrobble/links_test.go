@@ -34,9 +34,9 @@ func TestLinks(t *testing.T) {
 	require.NoError(t, err)
 	assert.False(t, linked)
 
-	require.NoError(t, LinkListenBrainz(ctx, db, creds, secrets.New(lbToken), lbUser))
-	require.NoError(t, LinkLastfm(ctx, db, creds, secrets.New("k"), secrets.New("s"), secrets.New("sk"), "fm"))
-	require.NoError(t, LinkListenBrainz(ctx, db, creds, secrets.New(lbToken), "renamed"))
+	require.NoError(t, linkListenBrainz(ctx, db, creds, secrets.New(lbToken), lbUser))
+	require.NoError(t, linkLastfm(ctx, db, creds, secrets.New("k"), secrets.New("s"), secrets.New("sk"), "fm"))
+	require.NoError(t, linkListenBrainz(ctx, db, creds, secrets.New(lbToken), "renamed"))
 	assert.Equal(t, 3, creds.Writes(), "each link writes the store once")
 
 	assert.Equal(t, []string{
@@ -86,10 +86,10 @@ func TestLinkFailures(t *testing.T) {
 	creds := secretstest.NewMemory()
 
 	creds.SetDown(true)
-	require.ErrorIs(t, LinkListenBrainz(ctx, db, creds, secrets.New(lbToken), lbUser), secrets.ErrUnavailable)
+	require.ErrorIs(t, linkListenBrainz(ctx, db, creds, secrets.New(lbToken), lbUser), secrets.ErrUnavailable)
 
 	creds.SetDown(false)
-	require.NoError(t, LinkListenBrainz(ctx, db, creds, secrets.New(lbToken), lbUser))
+	require.NoError(t, linkListenBrainz(ctx, db, creds, secrets.New(lbToken), lbUser))
 
 	creds.SetDown(true)
 	require.ErrorIs(t, Unlink(ctx, db, creds, named(t, ListenBrainz)), secrets.ErrUnavailable)
@@ -101,10 +101,10 @@ func TestLinkFailures(t *testing.T) {
 	assert.True(t, statuses[0].Linked, "a link whose credentials stay keeps its record")
 
 	require.NoError(t, db.Close())
-	require.Error(t, LinkLastfm(ctx, db, creds, secrets.New("k"), secrets.New("s"), secrets.New("sk"), "fm"))
+	require.Error(t, linkLastfm(ctx, db, creds, secrets.New("k"), secrets.New("s"), secrets.New("sk"), "fm"))
 	assert.Equal(t, []string{itemListenBrainzToken}, keys(creds.Items()), "the Last.fm credentials are removed again")
 
-	require.Error(t, LinkListenBrainz(ctx, db, creds, secrets.New("other-token"), "other"))
+	require.Error(t, linkListenBrainz(ctx, db, creds, secrets.New("other-token"), "other"))
 	assert.Equal(t, lbToken, creds.Items()[itemListenBrainzToken].Reveal(), "the earlier link keeps its token")
 
 	require.Error(t, Unlink(ctx, db, creds, named(t, ListenBrainz)))

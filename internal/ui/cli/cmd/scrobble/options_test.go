@@ -25,7 +25,7 @@ func TestNewOptions(t *testing.T) {
 	t.Cleanup(func() { _ = sess.Close() })
 
 	opts := newOptions(&cobra.Command{}, sess)
-	assert.Equal(t, scrobble.DefaultEndpoints(), opts.endpoints)
+	assert.Equal(t, scrobble.Builtin(scrobble.DefaultEndpoints()), opts.services)
 	assert.NotNil(t, opts.http)
 	assert.NotNil(t, opts.ask)
 	assert.NotNil(t, opts.secrets)

@@ -28,89 +28,77 @@ func NewCommand(rootFlags *root.Flags) *cobra.Command {
 		Args:  cobra.NoArgs,
 	}
 
-	cmd.AddCommand(
-		listenBrainzCommand(rootFlags),
-		lastfmCommand(rootFlags),
-		logoutCommand(rootFlags),
-		statusCommand(rootFlags),
-	)
+	for _, service := range scrobble.Builtin(scrobble.DefaultEndpoints()) {
+		cmd.AddCommand(serviceCommand(rootFlags, service))
+	}
+
+	cmd.AddCommand(logoutCommand(rootFlags), statusCommand(rootFlags))
 
 	return cmd
 }
 
-// listenBrainzCommand returns scrobble listenbrainz.
+// serviceCommand returns scrobble <service>, such as scrobble listenbrainz, with its login.
 //
 // Parameters:
 //   - rootFlags: the root flags.
+//   - service: the service.
 //
 // Returns:
 //   - *cobra.Command: the command.
-func listenBrainzCommand(rootFlags *root.Flags) *cobra.Command {
+func serviceCommand(rootFlags *root.Flags, service scrobble.Service) *cobra.Command {
 	cmd := &cobra.Command{
-		Use:   "listenbrainz",
-		Short: "Link ListenBrainz",
+		Use:   service.Name(),
+		Short: "Link " + service.Label(),
 		Args:  cobra.NoArgs,
 	}
 
-	cmd.AddCommand(listenBrainzLoginCommand(rootFlags))
+	cmd.AddCommand(loginCommand(rootFlags, service))
 
 	return cmd
 }
 
-// listenBrainzLoginCommand returns scrobble listenbrainz login, which holds the instance lock
-// while it links the service.
-//
-// Parameters:
-//   - rootFlags: the root flags.
-//
-// Returns:
-//   - *cobra.Command: the command.
-func listenBrainzLoginCommand(rootFlags *root.Flags) *cobra.Command {
-	return &cobra.Command{
-		Use:   "login",
-		Short: "Link ListenBrainz with the user token from listenbrainz.org/settings",
-		Args:  cobra.NoArgs,
-		RunE: owner.Locking(rootFlags, nil, func(cmd *cobra.Command, _ []string, sess *session.Session) error {
-			return loginListenBrainz(cmd.Context(), cmd.OutOrStdout(), sess, newOptions(cmd, sess))
-		}),
-	}
-}
-
-// lastfmCommand returns scrobble lastfm.
-//
-// Parameters:
-//   - rootFlags: the root flags.
-//
-// Returns:
-//   - *cobra.Command: the command.
-func lastfmCommand(rootFlags *root.Flags) *cobra.Command {
-	cmd := &cobra.Command{
-		Use:   "lastfm",
-		Short: "Link Last.fm",
-		Args:  cobra.NoArgs,
-	}
-
-	cmd.AddCommand(lastfmLoginCommand(rootFlags))
-
-	return cmd
-}
-
-// lastfmLoginCommand returns scrobble lastfm login, which holds the instance lock while it links
+// loginCommand returns scrobble <service> login, which holds the instance lock while it links
 // the service.
 //
 // Parameters:
 //   - rootFlags: the root flags.
+//   - service: the service.
 //
 // Returns:
 //   - *cobra.Command: the command.
-func lastfmLoginCommand(rootFlags *root.Flags) *cobra.Command {
+func loginCommand(rootFlags *root.Flags, service scrobble.Service) *cobra.Command {
 	return &cobra.Command{
 		Use:   "login",
-		Short: "Link Last.fm with your own API account from last.fm/api/account/create",
+		Short: loginShort(service),
 		Args:  cobra.NoArgs,
 		RunE: owner.Locking(rootFlags, nil, func(cmd *cobra.Command, _ []string, sess *session.Session) error {
-			return loginLastfm(cmd.Context(), cmd.OutOrStdout(), sess, newOptions(cmd, sess))
+			opts := newOptions(cmd, sess)
+
+			linked, err := opts.services.Named(service.Name())
+			if err != nil {
+				return err //nolint:wrapcheck // The services name the ones there are.
+			}
+
+			return login(cmd.Context(), cmd.OutOrStdout(), sess, linked, opts)
 		}),
+	}
+}
+
+// loginShort returns the help of a service's login, which says where its credentials come from.
+//
+// Parameters:
+//   - service: the service.
+//
+// Returns:
+//   - string: the help.
+func loginShort(service scrobble.Service) string {
+	switch service.Name() {
+	case scrobble.ListenBrainz:
+		return "Link ListenBrainz with the user token from listenbrainz.org/settings"
+	case scrobble.Lastfm:
+		return "Link Last.fm with your own API account from last.fm/api/account/create"
+	default:
+		return "Link " + service.Label()
 	}
 }
 

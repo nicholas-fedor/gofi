@@ -23,6 +23,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
 	"github.com/nicholas-fedor/gofi/internal/settings"
+	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
@@ -111,6 +112,47 @@ func openStore(t *testing.T) *store.Store {
 	return db
 }
 
+// linkListenBrainz links ListenBrainz through [Link] with a token, as a sign-in ListenBrainz took.
+//
+// Parameters:
+//   - ctx: bounds the writes.
+//   - db: the database.
+//   - creds: the secrets store.
+//   - token: the user token.
+//   - user: the token's account.
+//
+// Returns:
+//   - error: the secrets or database failure.
+func linkListenBrainz(ctx context.Context, db *store.Store, creds secrets.Store, token secrets.Secret, user string) error {
+	return Link(ctx, db, creds, listenBrainzService{root: ""}, &signin.Result{
+		Secrets: map[string]secrets.Secret{itemListenBrainzToken: token},
+		Extra:   nil, Name: "", URL: "", User: user, Software: "", Summary: "", Albums: 0,
+	})
+}
+
+// linkLastfm links Last.fm through [Link] with an API account and a session key, as a sign-in
+// Last.fm took.
+//
+// Parameters:
+//   - ctx: bounds the writes.
+//   - db: the database.
+//   - creds: the secrets store.
+//   - key: the API key.
+//   - secret: the shared secret.
+//   - session: the session key.
+//   - user: the session's account.
+//
+// Returns:
+//   - error: the secrets or database failure.
+func linkLastfm(
+	ctx context.Context, db *store.Store, creds secrets.Store, key, secret, session secrets.Secret, user string,
+) error {
+	return Link(ctx, db, creds, lastfmService{root: "", poll: 0}, &signin.Result{
+		Secrets: map[string]secrets.Secret{itemLastfmKey: key, itemLastfmSecret: secret, itemLastfmSession: session},
+		Extra:   nil, Name: "", URL: "", User: user, Software: "", Summary: "", Albums: 0,
+	})
+}
+
 // builtin are the built-in services on their default roots.
 var builtin = Builtin(DefaultEndpoints())
 
@@ -151,8 +193,8 @@ func newRig(t *testing.T, lb *listenbrainztest.Fake, fm *lastfmtest.Fake) *rig {
 	out := &lockedBuffer{buf: bytes.Buffer{}, mu: sync.Mutex{}}
 	log := zerolog.New(out)
 
-	require.NoError(t, LinkListenBrainz(t.Context(), db, creds, secrets.New(lbToken), lbUser))
-	require.NoError(t, LinkLastfm(t.Context(), db, creds, secrets.New(fmAccount.Key), secrets.New(fmAccount.Secret),
+	require.NoError(t, linkListenBrainz(t.Context(), db, creds, secrets.New(lbToken), lbUser))
+	require.NoError(t, linkLastfm(t.Context(), db, creds, secrets.New(fmAccount.Key), secrets.New(fmAccount.Secret),
 		secrets.New(fmAccount.Session), fmAccount.User))
 
 	// The fakes answer in memory, whichever of them a request names.

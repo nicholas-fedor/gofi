@@ -4,7 +4,7 @@
 package lastfm
 
 import (
-	"github.com/nicholas-fedor/gofi/internal/scrobble"
+	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
 )
 
@@ -12,10 +12,12 @@ import (
 type startedMsg struct {
 	// err is the failure, or nil.
 	err error
-	// link is the sign-in.
-	link *scrobble.LastfmLink
+	// flow is the sign-in, past its page, or nil on a failure.
+	flow signin.Flow
 	// owner is the dialog that asked.
 	owner any
+	// page is where the user allows gofi.
+	page string
 	// gen is the call's number.
 	gen uint64
 }

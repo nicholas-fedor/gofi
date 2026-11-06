@@ -97,8 +97,8 @@ func (d *Dialog) press() (tea.Cmd, bool) {
 			return d.start(), false
 		}
 	case waitingPhase:
-		if d.focus.At == copyControl && d.link != nil {
-			return tea.SetClipboard(d.link.Page().Reveal()), false
+		if d.focus.At == copyControl && d.page != "" {
+			return tea.SetClipboard(d.page), false
 		}
 
 		return nil, d.focus.At == waitCancelControl

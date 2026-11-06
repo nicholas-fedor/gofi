@@ -28,6 +28,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
 	"github.com/nicholas-fedor/gofi/internal/settings"
+	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	"github.com/nicholas-fedor/gofi/internal/source/subsonic"
@@ -152,6 +153,44 @@ func play(states subscription, queue []playback.Entry, id uint64, d time.Duratio
 	states <- st
 }
 
+// link links a service through its sign-in, taking each step until the last, such as the page a
+// Last.fm sign-in shows first.
+//
+// Parameters:
+//   - t: the test.
+//   - db: the database.
+//   - creds: the secrets store.
+//   - services: the services.
+//   - client: reaches the fakes.
+//   - name: the service's name.
+//   - method: the sign-in method.
+//   - given: the method's secret fields.
+func link(
+	t *testing.T, db *store.Store, creds secrets.Store, services scrobble.Services, client *http.Client,
+	name, method string, given map[string]secrets.Secret,
+) {
+	t.Helper()
+
+	service, err := services.Named(name)
+	require.NoError(t, err)
+
+	flow, err := service.Begin(t.Context(), method, &signin.Inputs{Text: nil, Secrets: given}, client)
+	require.NoError(t, err)
+
+	defer func() { _ = flow.Close() }()
+
+	for {
+		step, nextErr := flow.Next(t.Context())
+		require.NoError(t, nextErr)
+
+		if done, ok := step.(signin.Done); ok {
+			require.NoError(t, scrobble.Link(t.Context(), db, creds, service, &done.Result))
+
+			return
+		}
+	}
+}
+
 // TestSecretsNeverLeak covers every credential of a run in which each service fails at least
 // once:
 //   - ListenBrainz is busy.
@@ -176,9 +215,15 @@ func TestSecretsNeverLeak(t *testing.T) {
 		t.Cleanup(func() { _ = db.Close() })
 
 		creds := secretstest.NewMemory()
-		require.NoError(t, scrobble.LinkListenBrainz(ctx, db, creds, secrets.New(leakToken), "nick"))
-		require.NoError(t, scrobble.LinkLastfm(ctx, db, creds, secrets.New(leakAccount.Key),
-			secrets.New(leakAccount.Secret), secrets.New(leakAccount.Session), leakAccount.User))
+		client := &http.Client{Transport: routes{host(lb.URL()): lb.Client().Transport, host(fm.URL()): fm.Client().Transport}}
+		services := scrobble.Builtin(scrobble.Endpoints{ListenBrainz: lb.URL(), Lastfm: fm.URL()})
+
+		fm.AllowAll()
+		link(t, db, creds, services, client, scrobble.ListenBrainz, scrobble.MethodToken,
+			map[string]secrets.Secret{scrobble.FieldToken: secrets.New(leakToken)})
+		link(t, db, creds, services, client, scrobble.Lastfm, scrobble.MethodAPIAccount, map[string]secrets.Secret{
+			scrobble.FieldAPIKey: secrets.New(leakAccount.Key), scrobble.FieldSharedSecret: secrets.New(leakAccount.Secret),
+		})
 
 		auth := subsonic.APIKeyAuth(secrets.New(leakServerKey))
 		acct, err := accounts.Add(ctx, db, creds, &accounts.Account{
@@ -189,7 +234,6 @@ func TestSecretsNeverLeak(t *testing.T) {
 
 		// The server connects without a request, as gofi connects its sources at startup. Its
 		// reports then fail against an address that cannot be reached.
-		client := &http.Client{Transport: routes{host(lb.URL()): lb.Client().Transport, host(fm.URL()): fm.Client().Transport}}
 		players := source.NewRegistry()
 		connector := accounts.NewConnector(map[string]accounts.Kind{accounts.KindSubsonic: subsonic.Kind{}})
 		require.NoError(t, connector.Enlist(ctx, creds, &acct, players, client).Err)
@@ -212,7 +256,6 @@ func TestSecretsNeverLeak(t *testing.T) {
 
 			reported = report
 		}
-		services := scrobble.Builtin(scrobble.Endpoints{ListenBrainz: lb.URL(), Lastfm: fm.URL()})
 
 		go func() {
 			done <- scrobble.Run(ctx, states, &scrobble.Deps{

@@ -70,7 +70,7 @@ func TestWriteFailures(t *testing.T) {
 	sess, opts := w.sess, w.opts
 	ctx := t.Context()
 
-	require.ErrorIs(t, loginListenBrainz(ctx, failingWriter{}, sess, opts), errWrite)
+	require.ErrorIs(t, login(ctx, failingWriter{}, sess, service(t, opts, scrobble.ListenBrainz), opts), errWrite)
 	require.ErrorIs(t, showStatus(ctx, failingWriter{}, sess, scrobble.Builtin(scrobble.DefaultEndpoints())), errWrite)
 	require.ErrorIs(t, logout(ctx, failingWriter{}, sess, scrobble.ListenBrainz, opts), errWrite)
 

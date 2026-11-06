@@ -374,7 +374,7 @@ func TestSignInRefused(t *testing.T) {
 	assert.Empty(t, lb.Submissions(), "nothing went to ListenBrainz")
 	assert.Equal(t, 1, strings.Count(r.log.String(), "plays wait for a new sign-in"), "logged once")
 
-	require.NoError(t, LinkListenBrainz(t.Context(), r.deps.Store, r.creds, secrets.New(lbToken), lbUser))
+	require.NoError(t, linkListenBrainz(t.Context(), r.deps.Store, r.creds, secrets.New(lbToken), lbUser))
 
 	statuses, err = Statuses(t.Context(), r.deps.Store, r.deps.Services)
 	require.NoError(t, err)

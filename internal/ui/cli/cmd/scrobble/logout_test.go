@@ -28,7 +28,7 @@ func TestLogout(t *testing.T) {
 	ctx := t.Context()
 
 	var out bytes.Buffer
-	require.NoError(t, loginListenBrainz(ctx, &out, sess, opts))
+	require.NoError(t, login(ctx, &out, sess, service(t, opts, scrobble.ListenBrainz), opts))
 	require.NoError(t, sess.Store.Write(ctx, func(tx *sql.Tx) error {
 		_, err := tx.ExecContext(ctx,
 			`INSERT INTO scrobble_queue (service, played_at, next_try) VALUES ('listenbrainz', 1, 1)`)

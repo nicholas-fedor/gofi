@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/scrobble/lastfm"
@@ -20,6 +21,8 @@ import (
 type lastfmService struct {
 	// root is the Last.fm API root.
 	root string
+	// poll is how often a sign-in asks Last.fm whether the user allowed gofi.
+	poll time.Duration
 }
 
 // lastfmSender reports to Last.fm with the user's API account and session key.
@@ -41,7 +44,7 @@ const (
 )
 
 var (
-	_ Service = lastfmService{root: ""}
+	_ Service = lastfmService{root: "", poll: 0}
 	_ Sender  = lastfmSender{client: nil, session: secrets.Secret{}}
 )
 

@@ -6,7 +6,11 @@ package lastfm
 import (
 	"context"
 	"errors"
+	"sync/atomic"
 	"testing"
+
+	"github.com/nicholas-fedor/gofi/internal/scrobble"
+	"github.com/nicholas-fedor/gofi/internal/signin"
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/stretchr/testify/assert"
@@ -16,7 +20,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/scrobble/lastfm"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/lastfm/mocks"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
+	signindialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
@@ -30,7 +34,7 @@ func TestStartFails(t *testing.T) {
 	t.Parallel()
 
 	linker := mocks.NewMockLinker(t)
-	linker.EXPECT().StartLastfm(mock.Anything, mock.Anything, mock.Anything).
+	linker.EXPECT().Begin(mock.Anything, scrobble.Lastfm, scrobble.MethodAPIAccount, mock.Anything).
 		Return(nil, &lastfm.APIError{Message: "Invalid API key", Code: 10}).Once()
 
 	d := New(deps(t, linker))
@@ -73,7 +77,7 @@ func TestWaitEnds(t *testing.T) {
 		{"not allowed", lastfm.ErrNotAllowed, form.Status{Text: notAllowedCopy, Tone: form.ToneFailed}},
 		{"timed out", context.DeadlineExceeded, form.Status{Text: notAllowedCopy, Tone: form.ToneFailed}},
 		{"failed", errFake, form.Status{Text: "Fake failure", Tone: form.ToneFailed}},
-		{"stopped", context.Canceled, form.Status{Text: signin.WaitingCopy, Tone: form.ToneBusy}},
+		{"stopped", context.Canceled, form.Status{Text: signindialog.WaitingCopy, Tone: form.ToneBusy}},
 	}
 
 	for _, tt := range tests {
@@ -81,13 +85,37 @@ func TestWaitEnds(t *testing.T) {
 			t.Parallel()
 
 			d := New(deps(t, nil))
-			d.started(&startedMsg{err: nil, link: startedLink(t), owner: d, gen: 0})
+			d.started(&startedMsg{err: nil, flow: &heldFlow{closed: atomic.Bool{}}, page: designtest.BoardPage, owner: d, gen: 0})
 
 			assert.Nil(t, d.linked(&linkedMsg{err: tt.err, owner: d, user: "", gen: 0}))
 			assert.Equal(t, tt.want, d.Status())
 			assert.Nil(t, d.cancel, "the wait stopped")
 		})
 	}
+}
+
+// TestStartShowsNoPage covers a sign-in whose first step shows no page, which fails the start
+// and closes the flow.
+func TestStartShowsNoPage(t *testing.T) {
+	t.Parallel()
+
+	account := designtest.LastfmAccount()
+	flow := signin.Once(func(context.Context) (signin.Result, error) { return signin.Result{}, nil })
+	linker := mocks.NewMockLinker(t)
+	linker.EXPECT().Begin(mock.Anything, scrobble.Lastfm, scrobble.MethodAPIAccount, mock.Anything).
+		Return(flow, nil).Once()
+
+	d := New(deps(t, linker))
+	typeAccount(d)
+
+	cmd, _ := d.Key(keymap.Enter, "")
+	require.NotNil(t, cmd)
+
+	msg, ok := cmd().(startedMsg)
+	require.True(t, ok)
+	require.ErrorIs(t, msg.err, errNoPage)
+	assert.Nil(t, msg.flow)
+	assert.NotEmpty(t, account.Key)
 }
 
 // TestStopsTheWait covers closing the dialog stopping the wait it runs.
@@ -98,7 +126,9 @@ func TestStopsTheWait(t *testing.T) {
 	waiting.Hold = true
 
 	d := New(deps(t, waiting))
-	wait := d.started(&startedMsg{err: nil, link: startedLink(t), owner: d, gen: 0})
+	wait := d.started(&startedMsg{
+		err: nil, flow: &heldFlow{closed: atomic.Bool{}}, page: designtest.BoardPage, owner: d, gen: 0,
+	})
 
 	done := make(chan tea.Msg, 1)
 

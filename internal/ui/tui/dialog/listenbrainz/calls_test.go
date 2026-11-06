@@ -11,11 +11,12 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/scrobble/listenbrainz"
-	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/listenbrainz/mocks"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
+	signindialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/status"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
@@ -35,10 +36,13 @@ func deps(t *testing.T, linker Linker) Deps {
 func TestLink(t *testing.T) {
 	t.Parallel()
 
+	flow := signin.Once(nil)
 	linker := mocks.NewMockLinker(t)
-	linker.EXPECT().LinkListenBrainz(mock.Anything, mock.MatchedBy(func(token secrets.Secret) bool {
-		return token.Reveal() == designtest.BoardToken
-	})).Return(designtest.BoardUser, nil).Once()
+	linker.EXPECT().Begin(mock.Anything, scrobble.ListenBrainz, scrobble.MethodToken,
+		mock.MatchedBy(func(in *signin.Inputs) bool {
+			return in.Secrets[scrobble.FieldToken].Reveal() == designtest.BoardToken
+		})).Return(flow, nil).Once()
+	linker.EXPECT().Link(mock.Anything, scrobble.ListenBrainz, flow).Return(designtest.BoardUser, nil).Once()
 
 	d := New(deps(t, linker))
 	for _, r := range designtest.BoardToken {
@@ -58,7 +62,7 @@ func TestLink(t *testing.T) {
 	next, closed, ok := d.Land(cmd())
 	assert.True(t, ok)
 	assert.True(t, closed)
-	assert.Equal(t, signin.LinkedMsg{}, next())
+	assert.Equal(t, signindialog.LinkedMsg{}, next())
 }
 
 // TestLinkFails covers an empty token, which the dialog refuses. It also covers a token
@@ -66,8 +70,11 @@ func TestLink(t *testing.T) {
 func TestLinkFails(t *testing.T) {
 	t.Parallel()
 
+	flow := signin.Once(nil)
 	linker := mocks.NewMockLinker(t)
-	linker.EXPECT().LinkListenBrainz(mock.Anything, mock.Anything).Return("", listenbrainz.ErrBadToken).Once()
+	linker.EXPECT().Begin(mock.Anything, scrobble.ListenBrainz, scrobble.MethodToken, mock.Anything).
+		Return(flow, nil).Once()
+	linker.EXPECT().Link(mock.Anything, scrobble.ListenBrainz, flow).Return("", listenbrainz.ErrBadToken).Once()
 
 	d := New(deps(t, linker))
 

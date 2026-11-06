@@ -5,6 +5,7 @@ package lastfm
 
 import (
 	"strings"
+	"sync/atomic"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -52,7 +53,7 @@ func TestDialogDraw(t *testing.T) {
 		assert.NotContains(t, row, designtest.LastfmAccount().Key)
 	}
 
-	d.started(&startedMsg{err: nil, link: startedLink(t), owner: d, gen: 0})
+	d.started(&startedMsg{err: nil, flow: &heldFlow{closed: atomic.Bool{}}, page: designtest.BoardPage, owner: d, gen: 0})
 
 	rows = drawnLastfm(t, d)
 	assert.Contains(t, rows[10], "╭─ Link Last.fm ─")

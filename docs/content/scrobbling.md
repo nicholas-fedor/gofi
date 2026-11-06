@@ -36,7 +36,7 @@ gofi scrobble lastfm login
 
 1. gofi asks for the account's API key and shared secret, without echoing them.
 2. It prints a last.fm link. Open it and allow gofi to scrobble.
-3. Press `enter` in the terminal. gofi fetches a session key and prints `Linked Last.fm as <user>.`
+3. gofi waits for you there, asking Last.fm every 2 seconds for up to an hour. Once you allow gofi, it fetches a session key and prints `Linked Last.fm as <user>.`
 
 The API key, the shared secret and the session key go to your secrets store. The link carries your API key, as Last.fm's sign-in requires, but never the shared secret. Last.fm does not take radio plays.
 
