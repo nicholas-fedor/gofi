@@ -243,9 +243,9 @@ func (d *dispatcher) run(ctx context.Context, box *mailbox) {
 
 // timer returns a channel that receives when the next queued play is due, or nil when none is
 // queued. The timer is armed right after a flush. A play still due then cannot go yet, because
-// its service is off or the queue could not be written. The wait is never shorter than a minute,
-// the first retry's wait. So such plays are looked at again a minute later rather than at once,
-// over and over.
+// its service is off or the queue could not be written. Such plays are looked at again after a
+// minute, the first retry's wait, rather than at once, over and over. A play due later is looked
+// at when it falls due.
 //
 // Parameters:
 //   - ctx: bounds the query.
@@ -259,7 +259,12 @@ func (d *dispatcher) timer(ctx context.Context) (<-chan time.Time, func()) {
 		return nil, func() {}
 	}
 
-	timer := time.NewTimer(max(time.Until(next), firstRetry))
+	wait := time.Until(next)
+	if wait <= 0 {
+		wait = firstRetry
+	}
+
+	timer := time.NewTimer(wait)
 
 	return timer.C, func() { timer.Stop() }
 }

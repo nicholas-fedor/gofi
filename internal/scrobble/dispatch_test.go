@@ -132,6 +132,34 @@ func TestRetryBackoff(t *testing.T) {
 	})
 }
 
+// TestWakeKeepsDueTime covers events that arrive while a play waits to try again. The play still
+// goes out when its wait ends, rather than a whole minute after the last event.
+func TestWakeKeepsDueTime(t *testing.T) {
+	t.Parallel()
+
+	lb, fm := fakes(t)
+
+	synctest.Test(t, func(t *testing.T) {
+		r := newRig(t, lb, fm)
+		r.set(t, settings.LastfmKey, "false")
+		lb.Fail(http.StatusServiceUnavailable)
+
+		box := startDispatcher(t, r)
+		box.post([]event{counted(angel, time.Now())})
+		synctest.Wait()
+		require.Equal(t, []int{1}, attempts(t, r, ListenBrainz), "the play waits a minute")
+
+		time.Sleep(30 * time.Second)
+		box.post(nil)
+		synctest.Wait()
+
+		time.Sleep(30 * time.Second)
+		synctest.Wait()
+		assert.Empty(t, attempts(t, r, ListenBrainz), "the play went out when its wait ended")
+		assert.Len(t, lb.Submissions(), 1)
+	})
+}
+
 // TestBatches covers a long queue going out to Last.fm in batches of 50, the most it takes.
 func TestBatches(t *testing.T) {
 	t.Parallel()
