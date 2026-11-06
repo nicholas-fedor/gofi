@@ -16,6 +16,10 @@ type OpenArtistMsg struct {
 	Artist media.Artist
 }
 
+// CloseArtistMsg asks the TUI to leave the artist whose albums the Albums view lists, as esc does
+// there: the view lists every album again, or the search the artist was found by shows again.
+type CloseArtistMsg struct{}
+
 // ActivateSourceMsg asks the TUI to make another source the active one, which every tab that
 // lists a source then lists, as a pick in a source menu or the source keys do.
 type ActivateSourceMsg struct {

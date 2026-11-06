@@ -13,9 +13,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/grid"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/list"
@@ -155,18 +153,13 @@ func TestListClock(t *testing.T) {
 
 			reads := 0
 			s, _ := boardState(t)
-			s.deps.Now = func() time.Time {
+			s.rt.Now = func() time.Time {
 				reads++
 
 				return designtest.BoardNow()
 			}
 
-			pal := designtest.Palette(t)
-			cv := canvas.New(tt.width, tt.height, pal.Base)
-			look := boardLook(pal, tt.width)
-			st := designtest.State()
-
-			Draw(cv, &layout.Rect{Col: 0, Row: 0, Width: tt.width, Height: tt.height}, &st, s, &look, pal)
+			cv := listCanvas(t, s, tt.width, tt.height)
 
 			assert.Equal(t, tt.reads, reads)
 

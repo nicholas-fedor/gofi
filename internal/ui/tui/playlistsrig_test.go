@@ -41,7 +41,7 @@ func TestPlaylistDetailInModel(t *testing.T) {
 	pressAndLoad(t, m, keyCode(tea.KeyEnter))
 
 	require.True(t, m.view.lists.Detailed())
-	assert.Nil(t, m.view.detail, "the Albums tab's detail stays closed")
+	assert.False(t, detailShows(&m.view), "the Albums tab's detail stays closed")
 	assert.Equal(t, []string{designtest.LikedRef}, lister.lists)
 	assert.Empty(t, lister.refs, "the detail asks for the playlist's videos, not an album's tracks")
 
@@ -200,9 +200,12 @@ func TestPlaylistSources(t *testing.T) {
 		return all
 	}
 
-	pressAndLoad(t, m, ctrlKey('s'))
-	assert.Equal(t, []string{localName, "Navidrome", "Zeta"}, names(), "the Albums menu lists the sources with albums")
-	pressAndLoad(t, m, keyCode(tea.KeyEscape))
+	albums := make([]string, 0, 3)
+	for _, choice := range m.runtime(tabAlbums).Lineup.Choices() {
+		albums = append(albums, choice.Name)
+	}
+
+	assert.Equal(t, []string{localName, "Navidrome", "Zeta"}, albums, "the Albums menu lists the sources with albums")
 
 	pressAndLoad(t, m, tabPress(tabPlaylists))
 	assert.Equal(t, ownName, m.view.lists.SourceName(), "the view opens on gofi's own playlists")

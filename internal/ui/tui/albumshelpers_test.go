@@ -18,6 +18,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
+	tuiview "github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 	albumsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/albums"
 )
 
@@ -33,7 +34,7 @@ import (
 //
 // Returns:
 //   - *albumsview.State: the view, showing the source.
-func newBoardAlbums(t *testing.T, src *albumsview.Source, width, height int) *albumsview.State {
+func newBoardAlbums(t *testing.T, src *source.Connection, width, height int) *albumsview.State {
 	t.Helper()
 
 	log := zerolog.Nop()
@@ -42,20 +43,35 @@ func newBoardAlbums(t *testing.T, src *albumsview.Source, width, height int) *al
 		Status: source.StatusUnchecked, InSearch: true, Sorts: src.Sorts,
 	})})
 
-	s := albumsview.New(albumsview.Deps{
-		Lineup:    viewLineup{lineup: set, kind: kindAlbums},
-		Ctrl:      mocks.NewMockControls(t),
-		Active:    func() *albumsview.Source { return src },
+	s := albumsview.New(&tuiview.Runtime{
+		Player: mocks.NewMockControls(t),
+		Lineup: albumsBoardLineup{
+			tabLineup: tabLineup{viewLineup: viewLineup{lineup: set, kind: kindAlbums}, log: &log, title: albumsview.Title},
+		},
 		Favorites: boardFavorites(src),
-		Now:       designtest.BoardNow,
+		Call:      testCall(t),
 		Load:      nil,
-		Log:       &log,
+		State:     nil,
+		Gone:      nil,
+		Now:       designtest.BoardNow,
 	})
 
+	// The panel is measured before the source shows, which drops what the measure asked for.
+	s.Resize(layout.Rect{Col: 0, Row: 0, Width: mainPanelWidth(width, height), Height: panelHeight(height)})
 	s.Show()
-	s.Resize(listRows(height), mainPanelWidth(width, height), panelHeight(height))
 
 	return s
+}
+
+// albumsBoardLineup is the lineup of a board's Albums view: the board's one source, whose source menu
+// offers the sources the source menu boards list.
+type albumsBoardLineup struct {
+	tabLineup
+}
+
+// Choices returns the sources the source menu boards list.
+func (albumsBoardLineup) Choices() []tuiview.Choice {
+	return designMenu()
 }
 
 // boardFavorites returns the favorites a board's Favorites only lists: every album src lists when
@@ -65,10 +81,8 @@ func newBoardAlbums(t *testing.T, src *albumsview.Source, width, height int) *al
 //   - src: the source the board lists.
 //
 // Returns:
-//   - albumsview.FavoriteLister: the favorites.
-//
-
-func boardFavorites(src *albumsview.Source) albumsview.FavoriteLister {
+//   - tuiview.FavoriteLister: the favorites.
+func boardFavorites(src *source.Connection) tuiview.FavoriteLister {
 	files, ok := src.Browser.(*designtest.AlbumsBrowser)
 	if !ok {
 		return &designtest.AlbumsBrowser{}
@@ -96,7 +110,7 @@ func boardAlbumsView(
 ) *albumsview.State {
 	t.Helper()
 
-	s := newBoardAlbums(t, &albumsview.Source{Browser: files, Key: key, Name: name, Sorts: sorts}, width, height)
+	s := newBoardAlbums(t, &source.Connection{Browser: files, Key: key, Name: name, Sorts: sorts}, width, height)
 	settleAlbums(t, s, s.Load())
 
 	return s
@@ -189,7 +203,7 @@ func settleAlbums(t *testing.T, s *albumsview.State, cmd tea.Cmd) {
 //
 // Returns:
 //   - *albumsview.State: the view.
-func pageFailedAlbums(t *testing.T, src *albumsview.Source, width, height int) *albumsview.State {
+func pageFailedAlbums(t *testing.T, src *source.Connection, width, height int) *albumsview.State {
 	t.Helper()
 
 	files := &designtest.AlbumsBrowser{
@@ -198,7 +212,7 @@ func pageFailedAlbums(t *testing.T, src *albumsview.Source, width, height int) *
 	s := boardAlbumsView(t, src.Key, src.Name, src.Sorts, files, width, height)
 
 	for range designtest.PageFailedLoaded / paging.DefaultPageSize {
-		cmd, _ := s.Key("G")
+		cmd, _ := s.Key("G", "")
 		settleAlbums(t, s, cmd)
 	}
 

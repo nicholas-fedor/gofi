@@ -7,7 +7,6 @@ import (
 	"context"
 
 	"github.com/nicholas-fedor/gofi/internal/source/search"
-	albumsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/albums"
 	playlistsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/playlists"
 	searchview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/search"
 )
@@ -22,7 +21,6 @@ type viewLineup struct {
 
 // The lineup serves every view that lists from the sources.
 var (
-	_ albumsview.Lineup    = viewLineup{lineup: nil, kind: kindAlbums}
 	_ playlistsview.Lineup = viewLineup{lineup: nil, kind: kindPlaylists}
 	_ searchview.Lineup    = viewLineup{lineup: nil, kind: kindAlbums}
 )

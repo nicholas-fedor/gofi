@@ -13,7 +13,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/player"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/toast"
 	tuiview "github.com/nicholas-fedor/gofi/internal/ui/tui/view"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/albumdetail"
 	albumsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/albums"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/artists"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/nowplaying"
@@ -64,9 +63,6 @@ type view struct {
 	// tracks is the state of the Tracks view: the tracks of the active source, the cursor and the
 	// scroll position.
 	tracks *tracks.State
-	// detail is the album detail, which shows in place of the Albums tab's list while it is open,
-	// or nil while the list shows.
-	detail *albumdetail.State
 	// artwork holds the album covers the art tiles draw, or nil to draw only placeholders.
 	artwork *artwork.Artwork
 	// nextList is the cursor of the Up next panel while it has focus.
@@ -94,8 +90,6 @@ type view struct {
 	marks marks.Marks
 	// menu is the source menu, which opens over the Albums, Artists, Tracks and Playlists panels.
 	menu sourceMenu
-	// sort is the sort menu that opens over the Albums and Tracks panels.
-	sort sortMenu
 	// upNext is how far the wheel has scrolled the Up next panel of wide windows.
 	upNext player.UpNextScroll
 	// tab is the open view of the compact and full layouts. While the Search, Now playing or
@@ -148,12 +142,10 @@ func newView() view {
 		albums:     nil,
 		artists:    nil,
 		tracks:     nil,
-		detail:     nil,
 		help:       help.State{Open: false},
 		warm:       newWarmState(),
 		lineup:     nil,
 		menu:       sourceMenu{entries: nil, cursor: 0, open: false},
-		sort:       newSortMenu(),
 		addTo:      playlistsview.NewAddTo(nil, nil),
 		tab:        tabAlbums,
 		tabs:       tabSpecs(),

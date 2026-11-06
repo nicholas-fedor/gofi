@@ -121,6 +121,11 @@ func newFakeLineup(t *testing.T, browsers ...source.Browser) *fakeLineup {
 	}
 }
 
+// Bump starts a new generation, as a refresh does.
+func (l *fakeLineup) Bump() {
+	l.next()
+}
+
 // Generation returns the current generation.
 //
 // Returns:

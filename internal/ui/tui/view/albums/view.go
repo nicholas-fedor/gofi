@@ -8,70 +8,84 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/ui/caption"
+	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/artwork"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/grid"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
 )
 
-// Favorites reports which of the albums the Albums view shows are favorites.
-type Favorites interface {
-	// Album reports whether an album is a favorite.
-	Album(album *media.Album) bool
+// look is what the Albums panel draws with beside its own state: which albums are favorites, the
+// source and sort pickers in the top border, and the covers of the grid's cards.
+type look struct {
+	// favorites reports which albums are favorites.
+	favorites view.Marks
+	// cover returns the cover of a card's album, or nil while the placeholder shows.
+	cover func(album *media.Album) *artwork.Tile
+	// menus are the source and sort pickers and their labels in a wide panel. The sort picker is
+	// last.
+	menus []style.Segment
 }
 
-// Look is what the Albums panel draws with beside the playback state and its own state: which
-// albums are favorites, the source and sort pickers in the top border, and the covers of the
-// grid's cards.
-type Look struct {
-	// Favorites reports which albums are favorites.
-	Favorites Favorites
-	// Cover returns the cover of a card's album, or nil while the placeholder shows.
-	Cover func(album *media.Album) *artwork.Tile
-	// Menus are the source and sort pickers and their labels in a wide panel, as the caller draws
-	// them in the top border. The sort picker is last.
-	Menus []style.Segment
-}
-
-// Draw draws the Albums panel: the list of albums, or the grid of their covers while it is on.
-// The top border holds the List and Grid buttons and the pickers the caller gives. It changes
+// Draw draws the Albums panel: the album detail while it shows, or else the list of albums, or the
+// grid of their covers while it is on. The top border holds the List and Grid buttons and the
+// source and sort pickers, and the open menu hangs over the panel under its picker. It changes
 // nothing in state: drawing only makes sure the cursor row shows. The panel takes these clicks:
 //   - a click on a row or a card selects it, and a double-click opens it.
 //   - a click on a button shows the list or the grid.
 //   - a click on the title of a column that names an order the source offers lists the albums in
 //     that order.
-//
-// The caller marks the pickers and draws the source and sort menus over the panel, from the
-// panel Draw returns.
+//   - a click on a picker opens its menu.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
 //   - area: where the panel goes, including its border.
-//   - st: the playback state, which marks the playing album.
-//   - state: the Albums view.
-//   - look: which albums are favorites, the pickers and the covers.
+//   - frame: the playback state, which marks the playing album, which albums are favorites, and
+//     the covers.
 //   - pal: the styles to draw with.
-//
-// Returns:
-//   - style.Panel: the panel as drawn, with its title, count, toolbar and menus.
-func Draw(
-	cv *canvas.Canvas, area *layout.Rect, st *playback.State, state *State, look *Look, pal *style.Palette,
-) style.Panel {
-	playing, _ := st.NowPlaying()
+func (s *State) Draw(cv *canvas.Canvas, area *layout.Rect, frame *view.Frame, pal *style.Palette) {
+	if s.detail != nil {
+		s.drawDetail(cv, area, frame, pal)
+
+		return
+	}
+
+	playing, _ := frame.Playback.NowPlaying()
+	bg := pal.Theme.Color(theme.Background)
+	drawn := look{
+		favorites: frame.Marks,
+		cover: func(album *media.Album) *artwork.Tile {
+			return frame.Covers.Cover(album.Source, album.Ref, grid.CardTile(), bg)
+		},
+		menus: s.pickers.Segments(s.source, s.orderName(), area.Width, pal),
+	}
 
 	var spec style.Panel
 
-	if state.grid.On() {
-		spec = drawGrid(cv, area, &playing, state, look, pal)
+	if s.grid.On() {
+		spec = drawGrid(cv, area, &playing, s, &drawn, pal)
 	} else {
-		spec = drawList(cv, area, &playing, state, look, pal)
+		spec = drawList(cv, area, &playing, s, &drawn, pal)
 	}
 
 	style.MarkToolbar(cv, area, &spec, []any{ToggleZone{Grid: false}, ToggleZone{Grid: true}})
+	s.pickers.Draw(cv, area, spec.Menus, pal)
+}
 
-	return spec
+// orderName returns the sort picker's text: the order in use, or Favorites only.
+//
+// Returns:
+//   - string: the text.
+func (s *State) orderName() string {
+	if s.FavoritesOnly() {
+		return caption.FavoritesOnly
+	}
+
+	return caption.SortName(s.Order())
 }
 
 // drawGrid draws the Albums panel with its albums as a grid of cards.
@@ -87,7 +101,7 @@ func Draw(
 // Returns:
 //   - style.Panel: the panel as drawn.
 func drawGrid(
-	cv *canvas.Canvas, area *layout.Rect, playing *playback.Item, state *State, look *Look, pal *style.Palette,
+	cv *canvas.Canvas, area *layout.Rect, playing *playback.Item, state *State, look *look, pal *style.Palette,
 ) style.Panel {
 	first, count := state.grid.Span(area.Width, area.Height, state.albums.Cursor(), state.albums.Bound())
 	spec := grid.Panel(headOf(look, true), state.albums, area.Width, first, count, pal)
@@ -97,7 +111,7 @@ func drawGrid(
 	build := func(album *media.Album) table.Row { return albumRow(album, playing, time.Time{}) }
 
 	grid.DrawCards(cv, area, &inside, &grid.Cards{
-		Rows: state.albums, Cover: look.Cover, Tag: func(index int) any { return CardZone{Index: index} },
+		Rows: state.albums, Cover: look.cover, Tag: func(index int) any { return CardZone{Index: index} },
 		Shown:  grid.Rows(state.albums, first, count, build, state.ends(), pal),
 		First:  first,
 		Cursor: state.albums.Cursor(),
@@ -120,7 +134,7 @@ func drawGrid(
 // Returns:
 //   - style.Panel: the panel as drawn.
 func drawList(
-	cv *canvas.Canvas, area *layout.Rect, playing *playback.Item, state *State, look *Look, pal *style.Palette,
+	cv *canvas.Canvas, area *layout.Rect, playing *playback.Item, state *State, look *look, pal *style.Palette,
 ) style.Panel {
 	visible := area.Height - style.BorderCells - table.HeaderRows
 	pos := state.albums.Visible(visible)
@@ -133,13 +147,13 @@ func drawList(
 
 	// The clock is read once, and only where the added time shows.
 	if len(columns) > cellAdded {
-		now = state.deps.Now()
+		now = state.rt.Now()
 	}
 
 	build := func(album *media.Album) table.Row {
 		row := albumRow(album, playing, now)
 
-		row.Favorite = look.Favorites.Album(album)
+		row.Favorite = look.favorites.Album(album)
 
 		return row
 	}
@@ -176,6 +190,6 @@ func (s *State) ends() *grid.Ends {
 //
 // Returns:
 //   - *grid.Head: the title, the room the count keeps, the pickers and the active button.
-func headOf(look *Look, gridOn bool) *grid.Head {
-	return &grid.Head{Title: Title, Menus: look.Menus, CountCells: countCells, Grid: gridOn}
+func headOf(look *look, gridOn bool) *grid.Head {
+	return &grid.Head{Title: Title, Menus: look.menus, CountCells: countCells, Grid: gridOn}
 }

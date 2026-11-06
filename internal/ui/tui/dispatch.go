@@ -51,8 +51,7 @@ func (m *Model) parts() []part {
 		m.settingsTyping, m.searchMsg,
 		func(msg tea.Msg) (tea.Cmd, bool) { return m.view.sources.Update(msg) },
 		m.landWarm,
-		func(msg tea.Msg) (tea.Cmd, bool) { return m.view.detail.Update(msg) },
-		m.albumsMsg, m.playlistsMsg, m.navigate, m.sourcesAsk,
+		m.playlistsMsg, m.navigate, m.sourcesAsk,
 		m.settingsMsg, m.radioMsg, m.view.partsMsg, m.artMsg, m.reported, m.liveMsg,
 	}
 }
@@ -75,6 +74,8 @@ func (m *Model) navigate(msg tea.Msg) (tea.Cmd, bool) {
 		return nil, true
 	case tuiview.OpenArtistMsg:
 		return m.openArtist(&msg.Artist), true
+	case tuiview.CloseArtistMsg:
+		return m.leaveArtist(), true
 	case tuiview.ActivateSourceMsg:
 		return m.activateSource(msg), true
 	case tuiview.ToastMsg:

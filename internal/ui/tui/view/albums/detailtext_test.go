@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package albumdetail
+package albums
 
 import (
 	"testing"
@@ -15,9 +15,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/detail"
 )
 
-// TestText covers the meta row and the footer for albums whose source reports some, all or
+// TestDetailText covers the meta row and the footer for albums whose source reports some, all or
 // none of the year, the track count and the length.
-func TestText(t *testing.T) {
+func TestDetailText(t *testing.T) {
 	t.Parallel()
 
 	// short is a track shorter than a minute, whose length rounds up to one minute.
@@ -56,8 +56,8 @@ func TestText(t *testing.T) {
 
 			list := detail.List{Tracks: tt.tracks, Loaded: tt.loaded}
 
-			assert.Equal(t, tt.meta, meta(&tt.album, &list))
-			assert.Equal(t, tt.footer, footer(&tt.album, &list))
+			assert.Equal(t, tt.meta, detailMeta(&tt.album, &list))
+			assert.Equal(t, tt.footer, detailFooter(&tt.album, &list))
 		})
 	}
 }

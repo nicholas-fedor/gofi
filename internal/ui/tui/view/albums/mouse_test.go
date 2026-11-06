@@ -68,15 +68,11 @@ func TestDoubleClick(t *testing.T) {
 		require.NotNil(t, cmd)
 		assert.Equal(t, 1, s.Cursor())
 
-		var opened []OpenMsg
+		settle(t, s, cmd)
 
-		for _, msg := range settle(t, s, cmd) {
-			if open, isOpen := msg.(OpenMsg); isOpen {
-				opened = append(opened, open)
-			}
-		}
-
-		assert.Equal(t, []OpenMsg{{Album: designtest.BoardAlbums()[1]}}, opened)
+		album, open := s.Detail()
+		require.True(t, open, "the album detail shows")
+		assert.Equal(t, designtest.BoardAlbums()[1], album)
 	}
 
 	s, _ := boardState(t)

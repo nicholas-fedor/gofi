@@ -107,7 +107,10 @@ func TestSwitchDropsStalePages(t *testing.T) {
 	_, old := m.Update(tea.WindowSizeMsg{Width: 80, Height: 24})
 	require.NotNil(t, old)
 
-	_, fresh := m.Update(keyRune(']'))
+	_, ask := m.Update(keyRune(']'))
+	require.NotNil(t, ask, "] asks the TUI for the next source")
+
+	_, fresh := m.Update(ask())
 	require.NotNil(t, fresh)
 	assert.Equal(t, "server 1", m.view.albums.Source())
 
@@ -123,7 +126,8 @@ func TestSwitchDropsStalePages(t *testing.T) {
 
 	drain(t, m, fresh)
 
-	album, ok := m.view.albums.Focused()
+	row, ok := m.view.albums.Focused()
+	album := row.Album
 	require.True(t, ok)
 	assert.Equal(t, "server:1", album.Source)
 	assert.Equal(t, []error{nil}, server.albumCtxErrs)
@@ -164,7 +168,8 @@ func TestNoSources(t *testing.T) {
 
 	_, cmd := m.Update(tea.WindowSizeMsg{Width: 80, Height: 24})
 	assert.Nil(t, cmd)
-	assert.Nil(t, m.albumsKey(keymap.Enter))
+	cmd, _ = m.view.albums.Key(keymap.Enter, "")
+	assert.Nil(t, cmd)
 	assert.Nil(t, m.switchSource(m.lineup.next))
 }
 
@@ -186,7 +191,8 @@ func TestEndKeyLoadsLastPage(t *testing.T) {
 	assert.Equal(t, 1089, m.view.albums.Cursor())
 	assert.Equal(t, []int{0, 1000}, files.offsets(), "one request, at the last offset")
 
-	album, ok := m.view.albums.Focused()
+	row, ok := m.view.albums.Focused()
+	album := row.Album
 	assert.True(t, ok)
 	assert.Equal(t, "1089", album.Ref)
 }
@@ -242,8 +248,10 @@ func TestAlbumActionsNeedAnAlbum(t *testing.T) {
 
 	m, _ := browsingModel(t, listingBrowser(source.LocalKey, 5, 5))
 
-	assert.Nil(t, m.albumsKey(keymap.Enter))
-	assert.Nil(t, m.albumsKey(keymap.Add))
+	for _, key := range []string{keymap.Enter, keymap.Add} {
+		cmd, _ := m.view.albums.Key(key, "")
+		assert.Nil(t, cmd, key)
+	}
 }
 
 // TestColumnZones covers the column titles that sort. Only the orders the active source offers take

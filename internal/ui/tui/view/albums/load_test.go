@@ -133,7 +133,8 @@ func TestPager(t *testing.T) {
 
 	files := &designtest.AlbumsBrowser{Listing: designtest.AlbumListing(source.LocalKey, 250), Total: 250}
 	s, _ := newState(t, files, nil)
-	pager := s.pager(s.deps.Active())
+	src, _ := lineupOf(s).Active()
+	pager := s.pager(&src)
 
 	page, err := pager(t.Context(), 200, 100)
 	require.NoError(t, err)
@@ -186,7 +187,7 @@ func TestLoad(t *testing.T) {
 
 	assert.Equal(t, []int{100, 200}, offsets, "the cards in view and the rows around them reach two pages")
 
-	s.deps.Active = func() *Source { return nil }
+	lineupOf(s).list = nil
 	assert.Nil(t, s.Load())
 }
 
@@ -220,12 +221,13 @@ func TestLoadReadsOrder(t *testing.T) {
 	t.Parallel()
 
 	files := &designtest.AlbumsBrowser{Listing: designtest.BoardAlbums(), Total: designtest.AlbumsCount}
-	sorts := localSorts()
 	s, _ := newState(t, files, nil)
-	s.deps.Active = func() *Source { return &Source{Browser: files, Key: source.LocalKey, Name: "Local", Sorts: sorts} }
 
-	// asked lists the source again from the top and returns the order its first page was asked in.
-	asked := func() media.AlbumSort {
+	// asked lists the source again from the top, offering offered, and returns the order its
+	// first page was asked in.
+	asked := func(offered []media.AlbumSort) media.AlbumSort {
+		lineupOf(s).list[0].Sorts = offered
+
 		s.Show()
 		settle(t, s, s.Load())
 		require.NotEmpty(t, files.Queries)
@@ -234,11 +236,7 @@ func TestLoadReadsOrder(t *testing.T) {
 	}
 
 	settle(t, s, s.SortBy(media.SortName))
-	assert.Equal(t, media.SortName, asked())
-
-	sorts = []media.AlbumSort{media.SortAdded}
-	assert.Equal(t, media.SortAdded, asked(), "the source offers the chosen order no more")
-
-	sorts = localSorts()
-	assert.Equal(t, media.SortName, asked(), "the order is read at every ask")
+	assert.Equal(t, media.SortName, asked(localSorts()))
+	assert.Equal(t, media.SortAdded, asked([]media.AlbumSort{media.SortAdded}), "the source offers the chosen order no more")
+	assert.Equal(t, media.SortName, asked(localSorts()), "the order is read at every ask")
 }

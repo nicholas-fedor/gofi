@@ -160,7 +160,7 @@ func (s *openPlaylist) sourced() bool {
 //   - open: the detail's state.
 //
 // Returns:
-//   - string: the key line, which ends with [albumdetail.BackHint].
+//   - string: the key line, which ends with [detail.BackHint].
 func detailHint(open *openPlaylist) string {
 	switch {
 	case open.builtin() == library.FavoritesRef:

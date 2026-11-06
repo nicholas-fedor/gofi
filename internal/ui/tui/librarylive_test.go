@@ -45,7 +45,8 @@ func TestRelistLocalKeepsAlbum(t *testing.T) {
 
 	scanned(t, m)
 
-	album, ok := m.view.albums.Focused()
+	row, ok := m.view.albums.Focused()
+	album := row.Album
 	require.True(t, ok)
 	assert.Equal(t, "5", album.Ref, "the cursor stays on its album")
 	assert.Equal(t, 6, m.view.albums.Cursor())

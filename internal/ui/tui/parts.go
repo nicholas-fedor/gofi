@@ -9,6 +9,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	tuiview "github.com/nicholas-fedor/gofi/internal/ui/tui/view"
+	albumsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/albums"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/artists"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/queue"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/tracks"
@@ -28,16 +29,18 @@ func (vw *view) register(t tab, part tuiview.View) {
 }
 
 // registerParts builds the tabs' views that are parts, each over its tab's runtime, and makes
-// each its tab's part: the Queue, the Tracks and the Artists views. The Artists view lists one
+// each its tab's part: the Queue, the Albums, the Tracks and the Artists views. The Artists view lists one
 // artist's albums in the order the Albums tab keeps for them.
 func (m *Model) registerParts() {
 	m.view.queue = queue.New(m.runtime(tabQueue))
+	m.view.albums = albumsview.New(m.runtime(tabAlbums))
 	m.view.tracks = tracks.New(m.runtime(tabTracks))
 	m.view.artists = artists.New(m.runtime(tabArtists), func() media.AlbumSort {
 		return m.view.albums.ArtistOrder()
 	})
 
 	m.view.register(tabQueue, m.view.queue)
+	m.view.register(tabAlbums, m.view.albums)
 	m.view.register(tabTracks, m.view.tracks)
 	m.view.register(tabArtists, m.view.artists)
 }
@@ -123,5 +126,6 @@ func (m *Model) runtime(t tab) *tuiview.Runtime {
 		Load:      m.loadItems,
 		State:     m.snapshot,
 		Gone:      m.unavailable,
+		Now:       m.view.now,
 	}
 }

@@ -13,6 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/ui/caption"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/artwork"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
@@ -21,6 +22,7 @@ import (
 	playlistsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/playlists"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/detail"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/grid"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/menu"
 )
 
 // playlistsChangedMsg reports that a command changed gofi's own playlists, such as gofi playlist
@@ -285,8 +287,11 @@ func drawPlaylistsTab(cv *canvas.Canvas, area *layout.Rect, st *playback.State, 
 		return
 	}
 
-	markPickers(cv, area, &spec)
-	drawListMenus(cv, area, &spec, albumNames(vw.albums), vw, pal)
+	markSourcePicker(cv, area, &spec)
+
+	if vw.menu.open {
+		drawSourceMenu(cv, area, menu.SourceCol(area, spec.Menus), &vw.menu, pal)
+	}
 }
 
 // playlistsMenus returns the pickers in the Playlists panel's top border: the source picker and the
@@ -301,7 +306,7 @@ func drawPlaylistsTab(cv *canvas.Canvas, area *layout.Rect, st *playback.State, 
 // Returns:
 //   - []style.Segment: the pickers.
 func playlistsMenus(vw *view, width int, pal *style.Palette) []style.Segment {
-	return vw.bar().Segments(vw.lists.SourceName(), sortName(media.SortAdded), width, pal)
+	return vw.bar().Segments(vw.lists.SourceName(), caption.SortName(media.SortAdded), width, pal)
 }
 
 // playlistsClick hands a click to the Playlists view when it hit one of the view's zones, or of

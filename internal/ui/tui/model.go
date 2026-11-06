@@ -151,14 +151,13 @@ func newModel(ctx context.Context, ctrl Controls, opts *modelOptions) *Model {
 
 	model.view.nextList = queue.New(&tuiview.Runtime{
 		Player: ctrl, Lineup: nil, Favorites: nil, Call: model.call, Load: model.loadItems, State: model.snapshot,
-		Gone: nil,
+		Gone: nil, Now: nil,
 	})
 	model.view.search = newSearchView(ctx, model)
 
 	model.view.radio = newRadioView(model, radioRows(opts))
 	model.view.browse = newBrowseView(ctx, model)
 	model.view.sources = newSourcesView(lineup, opts.Admin, model.run, &model.log)
-	model.view.albums = newAlbumsView(model)
 	model.view.lists = newPlaylistsView(model, lists)
 	model.view.addTo = playlistsview.NewAddTo(ownLibrary(opts), model.run)
 	model.view.artwork = artwork.New(ctx, opts.Covers, opts.CoverArt, &model.log)
@@ -341,7 +340,6 @@ func (m *Model) handleLists(msg tea.Msg) tea.Cmd {
 //   - tea.Cmd: the commands for the missing pages, or nil.
 func (m *Model) resize(width, height int) tea.Cmd {
 	m.width, m.height = width, height
-	m.view.albums.Resize(listRows(height), mainPanelWidth(width, height), panelHeight(height))
 
 	if !layout.Browses(layout.For(width, height)) {
 		m.view.closeMenus()
@@ -358,10 +356,6 @@ func (m *Model) resize(width, height int) tea.Cmd {
 
 	browsed := m.resizeRadio(panelHeight(height) - style.BorderCells)
 
-	if m.view.detail != nil {
-		m.view.detail.Resize(panelHeight(height))
-	}
-
 	if m.view.settings != nil {
 		m.view.settings.Resize(panelHeight(height))
 	}
@@ -374,7 +368,7 @@ func (m *Model) resize(width, height int) tea.Cmd {
 
 	return tea.Batch(
 		m.view.resizeParts(area),
-		m.view.albums.Load(), browsed,
+		browsed,
 		m.view.lists.Resize(listRows(height), mainPanelWidth(width, height), panelHeight(height)),
 	)
 }

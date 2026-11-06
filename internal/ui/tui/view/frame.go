@@ -4,12 +4,15 @@
 package view
 
 import (
+	"image/color"
+
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/artwork"
 )
 
 // Frame is what the TUI hands each view's draw beside the view's own state: what plays, which rows
-// are favorites, and the zones of the controls the TUI acts on.
+// are favorites, the zones of the controls the TUI acts on, and the album covers.
 type Frame struct {
 	// Playback is the latest playback snapshot.
 	Playback *playback.State
@@ -18,6 +21,15 @@ type Frame struct {
 	// Control returns the zone of a player control, named by its key, such as the repeat key. A
 	// click on it does what the key does.
 	Control func(key string) any
+	// Covers holds the album covers drawn so far.
+	Covers Covers
+}
+
+// Covers holds the album covers the TUI has loaded for the terminal's graphics.
+type Covers interface {
+	// Cover returns the cover of an album at a size on a background, or nil while it has not
+	// loaded and the placeholder shows.
+	Cover(source, album string, size artwork.TileSize, bg color.Color) *artwork.Tile
 }
 
 // Marks tells which of the rows a view shows are favorites, as far as the TUI has asked.

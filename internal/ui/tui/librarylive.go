@@ -107,5 +107,5 @@ func (m *Model) relistLocal() tea.Cmd {
 	m.view.albums.Relist()
 	m.lineup.refresh()
 
-	return tea.Batch(m.view.albums.Load(), m.reloadDetail(), m.reopenTab())
+	return tea.Batch(m.view.albums.Load(), m.reopenTab())
 }

@@ -1,0 +1,26 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package caption
+
+import (
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+
+	"github.com/nicholas-fedor/gofi/internal/media"
+)
+
+// TestSortName covers the name of each order, as the sort menu boards list them, and an order no
+// board names, which shows as the order names itself.
+func TestSortName(t *testing.T) {
+	t.Parallel()
+
+	names := make([]string, 0, len(media.AlbumSorts()))
+	for _, order := range media.AlbumSorts() {
+		names = append(names, SortName(order))
+	}
+
+	assert.Equal(t, []string{"Recently added", "Name", "Artist", "Year", "Most played", "Random"}, names)
+	assert.Equal(t, "AlbumSort(99)", SortName(media.AlbumSort(99)))
+}

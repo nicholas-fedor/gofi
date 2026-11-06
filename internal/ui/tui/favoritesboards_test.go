@@ -75,7 +75,8 @@ func favoritesBoard(t *testing.T, vw *view, board string) bool {
 		markArtistsBoard(vw)
 	case "album-detail-120x36-favorites", "album-detail-120x36-add-to-playlist":
 		vw.albums = localBoardAlbums(t, layout.FullMinWidth, 36)
-		vw.detail = detailBoardState(t)
+		vw.albums = detailBoardState(t)
+		vw.register(tabAlbums, vw.albums)
 		detailFavoritesBoard(vw, board)
 	case "radio-120x36-favorites":
 		st := radioScreenPlayback()
@@ -101,17 +102,17 @@ func detailFavoritesBoard(vw *view, board string) {
 	if board == "album-detail-120x36-add-to-playlist" {
 		vw.addTo = playlistsview.NewAddTo(nil, nil)
 		vw.addTo.Show(&playlistsview.ListedMsg{
-			Err: nil, Request: itemRequest(new(playback.ItemOf(slices.Collect(vw.detail.Tracks())[vw.detail.Cursor()]))),
+			Err: nil, Request: itemRequest(new(playback.ItemOf(vw.albums.DetailTracks()[detailCursor(vw)]))),
 			Names: []string{"Late Night", "Road Trip 2026", "Sunday Morning", "Bristol Sound"},
 		})
 
 		return
 	}
 
-	album := vw.detail.Album()
+	album := openedAlbum(vw)
 
 	vw.marks.Set(favorites.AlbumKey(&album), true)
-	markTracks(vw, slices.Collect(vw.detail.Tracks()), "Angel", "Teardrop", "Group Four")
+	markTracks(vw, vw.albums.DetailTracks(), "Angel", "Teardrop", "Group Four")
 	vw.toasts = boardToast(toastUnfavoredTitle, "Man Next Door · Massive Attack")
 }
 

@@ -56,7 +56,7 @@ func TestToggleFavorite(t *testing.T) {
 	assert.Contains(t, splitFrame(r.m)[fullTop+5], "* "+album.Title)
 
 	r.key(t, keymap.Enter)
-	require.NotNil(t, r.m.view.detail)
+	require.True(t, detailShows(&r.m.view))
 	assert.Contains(t, splitFrame(r.m)[fullTop+2], album.Title+" *", "the detail marks a favorite album")
 
 	r.key(t, "*")
@@ -233,8 +233,8 @@ func TestFavoritesDetailKeys(t *testing.T) {
 	r.key(t, keymap.Up)
 	r.key(t, keymap.Enter)
 	assert.Equal(t, tabAlbums, r.m.view.tab)
-	require.NotNil(t, r.m.view.detail)
-	assert.Equal(t, r.files.listing[1].Title, r.m.view.detail.Album().Title)
+	require.True(t, detailShows(&r.m.view))
+	assert.Equal(t, r.files.listing[1].Title, openedAlbum(&r.m.view).Title)
 
 	r, _ = favoritesRig(t)
 	r.key(t, keymap.Enter)

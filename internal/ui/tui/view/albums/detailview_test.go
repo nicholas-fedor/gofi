@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package albumdetail
+package albums
 
 import (
 	"fmt"
@@ -10,7 +10,6 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
@@ -19,36 +18,19 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/albumdetail/mocks"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
+	viewmocks "github.com/nicholas-fedor/gofi/internal/ui/tui/view/mocks"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/detail"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
 )
 
-// noFavorites marks nothing as a favorite.
-type noFavorites struct{}
-
-// favoriteRefs marks the album and the tracks whose Refs it holds as favorites.
-type favoriteRefs map[string]bool
-
-// Album reports that no album is a favorite.
-func (noFavorites) Album(*media.Album) bool { return false }
-
-// Track reports that no track is a favorite.
-func (noFavorites) Track(*media.Track) bool { return false }
-
-// Album reports whether the album's Ref is marked.
-func (f favoriteRefs) Album(album *media.Album) bool { return f[album.Ref] }
-
-// Track reports whether the track's Ref is marked.
-func (f favoriteRefs) Track(track *media.Track) bool { return f[track.Ref] }
-
-// boardState returns the album detail as the board shows it: the album's tracks loaded and the
+// detailBoard returns the album detail as the board shows it: the album's tracks loaded and the
 // cursor on Man Next Door.
-func boardState(t *testing.T) *State {
+func detailBoard(t *testing.T) *State {
 	t.Helper()
 
-	s := loaded(t, mocks.NewMockControls(t), detail.TrackRows(designtest.DetailPanel().Height))
-	s.list.Pos.Cursor = designtest.DetailCursor
+	s := loadedDetail(t, viewmocks.NewMockPlayer(t), detail.TrackRows(designtest.DetailPanel().Height))
+	s.detail.list.Pos.Cursor = designtest.DetailCursor
 
 	return s
 }
@@ -61,12 +43,14 @@ func detailCanvas(t *testing.T, s *State, st *playback.State, width, height int)
 	cv := canvas.New(width, height, pal.Base)
 	area := layout.Rect{Col: 0, Row: 0, Width: width, Height: height}
 
-	Draw(cv, &area, st, s, &Look{Favorites: noFavorites{}, Cover: nil}, pal)
+	frame := view.Frame{Playback: st, Marks: noMarks{}, Control: nil, Covers: noCovers{}}
+
+	s.Draw(cv, &area, &frame, pal)
 
 	return cv
 }
 
-// TestDrawMatchesBoard covers the album panel reproducing the album detail board, cut from its
+// TestDetailDrawMatchesBoard covers the album panel reproducing the album detail board, cut from its
 // frame:
 //   - the art placeholder.
 //   - the title with the back hint.
@@ -78,13 +62,13 @@ func detailCanvas(t *testing.T, s *State, st *playback.State, width, height int)
 //
 // It draws at the panel's offset in a 120x36 window, where every cell outside the panel stays
 // blank. It also draws at the origin of a canvas the panel's size.
-func TestDrawMatchesBoard(t *testing.T) {
+func TestDetailDrawMatchesBoard(t *testing.T) {
 	t.Parallel()
 
 	panel := designtest.DetailPanel()
 	want := designtest.Region(t, designtest.DetailBoard, &panel)
 	st := designtest.DetailPlayback(source.LocalKey)
-	s := boardState(t)
+	s := detailBoard(t)
 
 	t.Run("at the origin", func(t *testing.T) {
 		t.Parallel()
@@ -101,7 +85,7 @@ func TestDrawMatchesBoard(t *testing.T) {
 		cv := canvas.New(120, 36, pal.Base)
 		area := designtest.DetailPanel()
 
-		Draw(cv, &area, &st, s, &Look{Favorites: noFavorites{}, Cover: nil}, pal)
+		s.Draw(cv, &area, &view.Frame{Playback: &st, Marks: noMarks{}, Control: nil, Covers: noCovers{}}, pal)
 
 		for row, line := range strings.Split(cv.Plain(), "\n") {
 			cells := []rune(line)
@@ -118,16 +102,16 @@ func TestDrawMatchesBoard(t *testing.T) {
 	})
 }
 
-// TestDrawStyles covers the colors the board gives each part of the panel. Each run
+// TestDetailDrawStyles covers the colors the board gives each part of the panel. Each run
 // of text is matched together with the style that starts it, so digits inside the escape
 // sequences never match.
-func TestDrawStyles(t *testing.T) {
+func TestDetailDrawStyles(t *testing.T) {
 	t.Parallel()
 
 	pal := designtest.Palette(t)
 	panel := designtest.DetailPanel()
 	st := designtest.DetailPlayback(source.LocalKey)
-	rows := strings.Split(detailCanvas(t, boardState(t), &st, panel.Width, panel.Height).Render(), "\n")
+	rows := strings.Split(detailCanvas(t, detailBoard(t), &st, panel.Width, panel.Height).Render(), "\n")
 
 	header := pal.Style(theme.TextMuted, theme.Background, true)
 	button := pal.Style(theme.Text, theme.SurfaceAlt, false)
@@ -165,10 +149,10 @@ func TestDrawStyles(t *testing.T) {
 	}
 }
 
-// TestDrawMarksOnlyThePlayingSource covers the playing marker showing only while the
+// TestDetailDrawMarksOnlyThePlayingSource covers the playing marker showing only while the
 // current item plays from the album's own source, even when another source holds a track with
 // the same Ref.
-func TestDrawMarksOnlyThePlayingSource(t *testing.T) {
+func TestDetailDrawMarksOnlyThePlayingSource(t *testing.T) {
 	t.Parallel()
 
 	// tests lists the source the current item plays from and whether the row is marked.
@@ -186,22 +170,22 @@ func TestDrawMarksOnlyThePlayingSource(t *testing.T) {
 			t.Parallel()
 
 			st := designtest.DetailPlayback(tt.source)
-			rows := strings.Split(detailCanvas(t, boardState(t), &st, 96, 29).Plain(), "\n")
+			rows := strings.Split(detailCanvas(t, detailBoard(t), &st, 96, 29).Plain(), "\n")
 
 			assert.Equal(t, tt.marked, strings.HasPrefix(rows[18], style.EdgeVertical+style.GlyphPlaying))
 		})
 	}
 }
 
-// TestDrawNotes covers the row the track table shows while the tracks load and after they
+// TestDetailDrawNotes covers the row the track table shows while the tracks load and after they
 // failed to. The album's own count and length sit in the bottom border until the tracks land.
-func TestDrawNotes(t *testing.T) {
+func TestDetailDrawNotes(t *testing.T) {
 	t.Parallel()
 
-	waiting, _ := newDetail(t, mocks.NewMockControls(t))
+	waiting, _ := newDetail(t, viewmocks.NewMockPlayer(t))
 
-	failed, _ := newDetail(t, mocks.NewMockControls(t))
-	failed.list.Err = errDetailGone
+	failed, _ := newDetail(t, viewmocks.NewMockPlayer(t))
+	failed.detail.list.Err = errDetailGone
 
 	// tests lists each state and the row below the table's rule.
 	tests := []struct {
@@ -229,9 +213,9 @@ func TestDrawNotes(t *testing.T) {
 	}
 }
 
-// TestDrawStaysInside covers the view drawing nothing outside its panel, from panels
+// TestDetailDrawStaysInside covers the view drawing nothing outside its panel, from panels
 // too low for any content to panels with a few tracks.
-func TestDrawStaysInside(t *testing.T) {
+func TestDetailDrawStaysInside(t *testing.T) {
 	t.Parallel()
 
 	sizes := []struct {
@@ -250,7 +234,7 @@ func TestDrawStaysInside(t *testing.T) {
 			cv := canvas.New(size.width+4, size.height+4, pal.Base)
 			area := layout.Rect{Col: 2, Row: 2, Width: size.width, Height: size.height}
 
-			Draw(cv, &area, &st, boardState(t), &Look{Favorites: noFavorites{}, Cover: nil}, pal)
+			detailBoard(t).Draw(cv, &area, &view.Frame{Playback: &st, Marks: noMarks{}, Control: nil, Covers: noCovers{}}, pal)
 
 			for row, line := range strings.Split(cv.Plain(), "\n") {
 				cells := []rune(line)
@@ -273,31 +257,31 @@ func TestDrawStaysInside(t *testing.T) {
 // board: the number, one title cell and the length.
 const narrowestInside = 16
 
-// TestDrawNarrow covers the narrowest panel that shows the album, whose table keeps the number,
+// TestDetailDrawNarrow covers the narrowest panel that shows the album, whose table keeps the number,
 // one title cell and the length. It also covers a panel one cell narrower, which stays empty
 // inside its border.
-func TestDrawNarrow(t *testing.T) {
+func TestDetailDrawNarrow(t *testing.T) {
 	t.Parallel()
 
 	height := designtest.DetailPanel().Height
 	st := designtest.DetailPlayback(source.LocalKey)
 	narrowest := narrowestInside + style.BorderCells
 
-	rows := strings.Split(detailCanvas(t, boardState(t), &st, narrowest, height).Plain(), "\n")
+	rows := strings.Split(detailCanvas(t, detailBoard(t), &st, narrowest, height).Plain(), "\n")
 
 	assert.Equal(t, "│   #  …  Length │", rows[11])
 	assert.Equal(t, "│   1  …    6:18 │", rows[13])
 
-	rows = strings.Split(detailCanvas(t, boardState(t), &st, narrowest-1, height).Plain(), "\n")
+	rows = strings.Split(detailCanvas(t, detailBoard(t), &st, narrowest-1, height).Plain(), "\n")
 
 	for row := 1; row < height-1; row++ {
 		assert.Equal(t, "│"+strings.Repeat(" ", narrowestInside-1)+"│", rows[row], "row %d", row)
 	}
 }
 
-// TestDrawFavorites covers the favorite's mark after the title of a favorite album and in the
+// TestDetailDrawFavorites covers the favorite's mark after the title of a favorite album and in the
 // marker column of each favorite track.
-func TestDrawFavorites(t *testing.T) {
+func TestDetailDrawFavorites(t *testing.T) {
 	t.Parallel()
 
 	pal := designtest.Palette(t)
@@ -307,7 +291,7 @@ func TestDrawFavorites(t *testing.T) {
 	area := layout.Rect{Col: 0, Row: 0, Width: panel.Width, Height: panel.Height}
 	favs := favoriteRefs{"mezzanine": true, "mezzanine/01": true}
 
-	Draw(cv, &area, &st, boardState(t), &Look{Favorites: favs, Cover: nil}, pal)
+	detailBoard(t).Draw(cv, &area, &view.Frame{Playback: &st, Marks: favs, Control: nil, Covers: noCovers{}}, pal)
 
 	rows := strings.Split(cv.Plain(), "\n")
 

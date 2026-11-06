@@ -69,6 +69,9 @@ func (c fakeCatalog) Choices() []Choice {
 	return choices
 }
 
+// Bump does nothing, since the pickers start no generation.
+func (fakeCatalog) Bump() {}
+
 // Generation returns the first generation.
 func (fakeCatalog) Generation() (context.Context, uint64) {
 	return context.TODO(), 1

@@ -263,7 +263,7 @@ func TestFullMenu(t *testing.T) {
 
 	m := fullModel(t)
 	send(m, ctrlKey('s'))
-	require.True(t, m.view.menu.open)
+	require.True(t, m.view.albums.Menu())
 
 	rows := strings.Split(plainFrame(m), "\n")
 	top := []rune(rows[fullTop])
@@ -278,17 +278,17 @@ func TestFullMenu(t *testing.T) {
 
 	rows = strings.Split(plainFrame(m), "\n")
 
-	assert.False(t, m.view.menu.open)
+	assert.False(t, m.view.albums.Menu())
 	assert.Contains(t, rows[fullTop], "source server 1 ▾")
 	assert.True(t, strings.HasPrefix(rows[10], "│  ● Local"))
 	assert.True(t, strings.HasPrefix(rows[11], "│▎ ● server 1"), "the sidebar selects the new source")
 
 	send(m, ctrlKey('s'))
 	drain(t, m, send(m, tea.WindowSizeMsg{Width: 100, Height: 30}))
-	assert.True(t, m.view.menu.open, "the compact layout keeps the menu")
+	assert.True(t, m.view.albums.Menu(), "the compact layout keeps the menu")
 
 	drain(t, m, send(m, tea.WindowSizeMsg{Width: 60, Height: 12}))
-	assert.False(t, m.view.menu.open, "the mini player closes it")
+	assert.False(t, m.view.albums.Menu(), "the mini player closes it")
 }
 
 // TestFullSearch covers the Search view in the full layout. The search key opens it in place of the

@@ -6,19 +6,24 @@ package albums
 import (
 	"context"
 	"errors"
+	"image/color"
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
-	"github.com/rs/zerolog"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/artwork"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/albums/mocks"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
+	viewmocks "github.com/nicholas-fedor/gofi/internal/ui/tui/view/mocks"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
 )
 
 // report is an outcome a lineup was told about.
@@ -40,9 +45,23 @@ type fakeLineup struct {
 	tallies map[string]int
 	// reports records the outcomes, in order.
 	reports []report
+	// list holds the sources, the active one first, or none.
+	list []source.Connection
 	// gen is the current generation.
 	gen uint64
 }
+
+// failedMsg is what the tests' caller delivers for a player call that failed.
+type failedMsg struct {
+	// err is the failure.
+	err error
+}
+
+// noMarks marks no row as a favorite.
+type noMarks struct{}
+
+// noCovers has loaded no cover.
+type noCovers struct{}
 
 // loadedMsg is what the test's load delivers: how loading the items went, and the act's outcome.
 type loadedMsg struct {
@@ -74,6 +93,49 @@ const (
 
 // errRefused is the failure the tests give a source.
 var errRefused = errors.New("refused")
+
+// The fakes serve the view.
+var (
+	_ view.Catalog = (*fakeLineup)(nil)
+	_ view.Marks   = noMarks{}
+	_ view.Covers  = noCovers{}
+)
+
+// Active returns the first source, which is the active one.
+func (l *fakeLineup) Active() (source.Connection, bool) {
+	if len(l.list) == 0 {
+		return source.Connection{}, false
+	}
+
+	return l.list[0], true
+}
+
+// Choices returns every source, as the source menu offers them, with no count.
+func (l *fakeLineup) Choices() []view.Choice {
+	choices := make([]view.Choice, 0, len(l.list))
+	for i := range l.list {
+		choices = append(choices, view.Choice{
+			Key: l.list[i].Key, Name: l.list[i].Name, Host: "", Count: 0, Status: l.list[i].Status, Counted: false,
+		})
+	}
+
+	return choices
+}
+
+// Album reports that no album is a favorite.
+func (noMarks) Album(*media.Album) bool { return false }
+
+// Artist reports that no artist is a favorite.
+func (noMarks) Artist(*media.Artist) bool { return false }
+
+// Track reports that no track is a favorite.
+func (noMarks) Track(*media.Track) bool { return false }
+
+// Queued reports that no queue entry is a favorite.
+func (noMarks) Queued(*playback.Item) bool { return false }
+
+// Cover returns no cover, so the placeholder shows.
+func (noCovers) Cover(string, string, artwork.TileSize, color.Color) *artwork.Tile { return nil }
 
 // Bump starts a new generation.
 func (l *fakeLineup) Bump() {
@@ -113,22 +175,24 @@ func serverSorts() []media.AlbumSort {
 func newState(t *testing.T, files, favs *designtest.AlbumsBrowser) (*State, *fakeLineup) {
 	t.Helper()
 
-	log := zerolog.Nop()
-	lineup := &fakeLineup{ctx: t.Context(), tallies: map[string]int{}, reports: nil, gen: 1}
-	src := &Source{Browser: files, Key: source.LocalKey, Name: "Local", Sorts: localSorts()}
+	src := source.Connection{
+		Browser: files, Key: source.LocalKey, Name: "Local", Sorts: localSorts(), Status: source.StatusConnected,
+	}
+	lineup := &fakeLineup{ctx: t.Context(), tallies: map[string]int{}, reports: nil, list: []source.Connection{src}, gen: 1}
 
-	var liked FavoriteLister
+	var liked view.FavoriteLister
 	if favs != nil {
 		liked = favs
 	}
 
-	s := New(Deps{
-		Lineup: lineup, Ctrl: mocks.NewMockControls(t), Active: func() *Source { return src }, Favorites: liked,
-		Now: designtest.BoardNow, Load: testLoad, Log: &log,
+	s := New(&view.Runtime{
+		Player: viewmocks.NewMockPlayer(t), Lineup: lineup, Favorites: liked, Call: testCall(t), Load: testLoad,
+		State: nil, Gone: nil, Now: designtest.BoardNow,
 	})
 
+	// The panel is measured before the source shows, which drops what the measure asked for.
+	s.Resize(panel(fullWidth, fullHeight))
 	s.Show()
-	s.Resize(fullRows, fullWidth, fullHeight)
 
 	return s, lineup
 }
@@ -145,6 +209,35 @@ func boardState(t *testing.T) (*State, *fakeLineup) {
 	s.albums.Point(designtest.AlbumsCursor)
 
 	return s, lineup
+}
+
+// panel returns a panel of a width and a height at the origin.
+func panel(width, height int) layout.Rect {
+	return layout.Rect{Col: 0, Row: 0, Width: width, Height: height}
+}
+
+// lineupOf returns the fake lineup a test view lists under.
+func lineupOf(s *State) *fakeLineup {
+	lineup, _ := s.rt.Lineup.(*fakeLineup)
+
+	return lineup
+}
+
+// testCall returns a caller that runs each player call at once under the test's context, and
+// delivers its failure as a failedMsg.
+func testCall(t *testing.T) func(fn func(ctx context.Context) error) tea.Cmd {
+	t.Helper()
+
+	return func(fn func(ctx context.Context) error) tea.Cmd {
+		return func() tea.Msg {
+			err := fn(t.Context())
+			if err != nil {
+				return failedMsg{err: err}
+			}
+
+			return nil
+		}
+	}
 }
 
 // testLoad loads the items and acts on them at once, and delivers how both went as a loadedMsg.
@@ -205,9 +298,9 @@ func settle(t *testing.T, s *State, cmd tea.Cmd) []tea.Msg {
 func TestNew(t *testing.T) {
 	t.Parallel()
 
-	log := zerolog.Nop()
-	s := New(Deps{
-		Lineup: nil, Ctrl: nil, Active: func() *Source { return nil }, Favorites: nil, Now: nil, Load: nil, Log: &log,
+	lineup := &fakeLineup{ctx: t.Context(), tallies: map[string]int{}, reports: nil, list: nil, gen: 1}
+	s := New(&view.Runtime{
+		Player: nil, Lineup: lineup, Favorites: nil, Call: nil, Load: nil, State: nil, Gone: nil, Now: nil,
 	})
 
 	assert.Empty(t, s.Source())
@@ -240,7 +333,7 @@ func TestShow(t *testing.T) {
 	assert.Zero(t, length)
 	assert.True(t, more)
 
-	s.deps.Active = func() *Source { return nil }
+	lineupOf(s).list = nil
 	s.Show()
 
 	assert.Empty(t, s.Source())
@@ -294,7 +387,7 @@ func TestResize(t *testing.T) {
 	s, _ := boardState(t)
 	s.albums.Point(40)
 
-	s.Resize(compactRows, compactWidth, compactHeight)
+	s.Resize(panel(compactWidth, compactHeight))
 
 	assert.Equal(t, 40-compactRows+1, s.albums.Position().Offset)
 
@@ -302,7 +395,7 @@ func TestResize(t *testing.T) {
 	assert.Equal(t, 4, cols)
 	assert.Equal(t, 1, rows)
 
-	s.Resize(-3, compactWidth, compactHeight)
+	s.Resize(panel(compactWidth, style.BorderCells+table.HeaderRows))
 	assert.Zero(t, s.albums.Position().Offset, "a list with no room keeps no scroll")
 }
 

@@ -16,6 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 )
 
 // favoritesFake lists the favorites it holds, newest first as they are held, or fails with err.
@@ -59,9 +60,9 @@ var (
 
 // The fakes serve the favorite albums' tests.
 var (
-	_ FavoriteLister = (*favoritesFake)(nil)
-	_ source.Browser = (*tracksFake)(nil)
-	_ source.Browser = (*overlapFake)(nil)
+	_ view.FavoriteLister = (*favoritesFake)(nil)
+	_ source.Browser      = (*tracksFake)(nil)
+	_ source.Browser      = (*overlapFake)(nil)
 )
 
 // From returns the page of the held favorites of a kind from the source with key.

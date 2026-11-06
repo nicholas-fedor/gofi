@@ -17,65 +17,42 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
-// TestMarkPickers covers the pickers' zones. A wide panel's source picker takes its name, and the
-// sort picker takes its own. A narrow panel's zones take the pickers alone. The separator between
-// them takes no click. A panel whose sort picker opens nothing marks the source picker alone. Menus
-// without a separator are the source picker.
-func TestMarkPickers(t *testing.T) {
+// TestMarkSourcePicker covers the source picker's zone in the Playlists panel's top border. A wide
+// panel's picker takes its name, and the sort picker after the separator takes no click, since
+// playlists list in one order. Menus without a separator are the source picker.
+func TestMarkSourcePicker(t *testing.T) {
 	t.Parallel()
 
 	pal := designtest.Palette(t)
 	area := layout.Rect{Col: 0, Row: 0, Width: 100, Height: 4}
 	picker := func(text string) style.Segment { return style.Segment{Style: pal.Text, Text: text} }
 
-	// tests lists each set of menus with whether the sort picker opens the sort menu, and the
-	// tag of the zone at each text of the border.
+	// tests lists each set of menus with the tag of the zone at each text of the border.
 	tests := []struct {
 		at    map[string]any
 		menus []style.Segment
-		sorts bool
 	}{
 		{
 			menus: []style.Segment{
 				picker("source "), picker("Local ▾"), picker(style.Separator), picker("sort "), picker("Year ▾"),
 			},
-			sorts: true,
-			at: map[string]any{
-				"source": sourcePickerZone{}, "Local": sourcePickerZone{}, "·": nil, "sort": sortPickerZone{},
-				"Year": sortPickerZone{},
-			},
-		},
-		{
-			menus: []style.Segment{picker("Local ▾"), picker(style.Separator), picker("Year ▾")},
-			sorts: true,
-			at:    map[string]any{"Local": sourcePickerZone{}, "·": nil, "Year": sortPickerZone{}},
-		},
-		{
-			menus: []style.Segment{picker("Local ▾"), picker(style.Separator), picker("Artist ▾")},
-			sorts: false,
-			at:    map[string]any{"Local": sourcePickerZone{}, "Artist": nil},
+			at: map[string]any{"source": sourcePickerZone{}, "Local": sourcePickerZone{}, "·": nil, "Year": nil},
 		},
 		{
 			menus: []style.Segment{picker("source "), picker("Local ▾")},
-			sorts: false,
 			at:    map[string]any{"source": sourcePickerZone{}, "Local": sourcePickerZone{}},
 		},
 	}
 
 	for _, tt := range tests {
 		spec := style.Panel{
-			Title: "Albums", Count: "", Footer: "", Background: theme.Background, Toolbar: nil, Menus: tt.menus,
+			Title: "Playlists", Count: "", Footer: "", Background: theme.Background, Toolbar: nil, Menus: tt.menus,
 			CountCells: 0, Dashes: 0, Focused: true,
 		}
 
 		cv := canvas.New(100, 4, pal.Base)
 		style.DrawPanel(cv, &area, &spec, pal)
-
-		if tt.sorts {
-			markPickers(cv, &area, &spec)
-		} else {
-			markSourcePicker(cv, &area, &spec)
-		}
+		markSourcePicker(cv, &area, &spec)
 
 		top, _, _ := strings.Cut(cv.Plain(), "\n")
 		zones := cv.Zones()
@@ -87,10 +64,6 @@ func TestMarkPickers(t *testing.T) {
 			assert.Equal(t, want, zone.Tag, "%q in %q", text, top)
 		}
 	}
-
-	cv := canvas.New(100, 4, pal.Base)
-	markPickers(cv, &area, &style.Panel{})
-	assert.Empty(t, cv.Zones(), "no menus mark nothing")
 }
 
 // TestOtherPickers covers the source pickers of the Artists and Tracks views, which open the

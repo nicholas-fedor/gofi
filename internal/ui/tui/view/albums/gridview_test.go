@@ -40,15 +40,9 @@ var gridBoardPanel = layout.Rect{Col: 24, Row: 1, Width: fullWidth, Height: full
 func gridCanvas(t *testing.T, width, height int, s *State) *canvas.Canvas {
 	t.Helper()
 
-	pal := designtest.Palette(t)
-	st := designtest.State()
-	cv := canvas.New(width, height, pal.Base)
-
 	showGrid(s, width, height)
-	look := boardLook(pal, width)
-	Draw(cv, &layout.Rect{Col: 0, Row: 0, Width: width, Height: height}, &st, s, &look, pal)
 
-	return cv
+	return listCanvas(t, s, width, height)
 }
 
 // cardRowHeight is the height of a card with its outline, from the 120x36 grid board.

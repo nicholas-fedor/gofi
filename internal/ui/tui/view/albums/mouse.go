@@ -42,7 +42,8 @@ type ColumnZone struct {
 	Order media.AlbumSort
 }
 
-// Click acts on a click of one of the Albums view's zones:
+// Click acts on a click of one of the Albums view's zones. A picker opens its menu, which takes
+// every click while it shows, and the album detail takes the clicks while it shows. Otherwise:
 //   - a row or a card selects its album.
 //   - a button shows the list or the grid, as the view toggle key does when the other one shows.
 //   - a column's title lists the albums in its order, as choosing it in the sort menu does.
@@ -54,6 +55,14 @@ type ColumnZone struct {
 //   - tea.Cmd: the commands for the albums the view may now show, or nil.
 //   - bool: whether the zone is the Albums view's.
 func (s *State) Click(tag any) (tea.Cmd, bool) {
+	if cmd, ok := s.pickers.Click(tag); ok {
+		return cmd, true
+	}
+
+	if s.detail != nil {
+		return s.detailClick(tag)
+	}
+
 	switch zone := tag.(type) {
 	case RowZone:
 		return s.pointRow(zone.Index), true
@@ -66,9 +75,9 @@ func (s *State) Click(tag any) (tea.Cmd, bool) {
 			return nil, true
 		}
 
-		cmd, _ := s.GridKey(keymap.ViewToggle)
+		s.grid.Key(keymap.ViewToggle, s.albums)
 
-		return cmd, true
+		return s.Load(), true
 	case ColumnZone:
 		return s.SortBy(zone.Order), true
 	default:
@@ -76,8 +85,8 @@ func (s *State) Click(tag any) (tea.Cmd, bool) {
 	}
 }
 
-// DoubleClick acts on a double-click of a row or a card: it selects the album and asks the caller
-// to open its album detail, as enter does.
+// DoubleClick acts on a double-click of a row or a card: it selects the album and opens its album
+// detail, as enter does. In the album detail, a double-click on a track plays the album from it.
 //
 // Parameters:
 //   - tag: the tag of the zone the double-click hit.
@@ -86,18 +95,23 @@ func (s *State) Click(tag any) (tea.Cmd, bool) {
 //   - tea.Cmd: the commands of the selection and the open, or nil.
 //   - bool: whether the zone is one the Albums view opens.
 func (s *State) DoubleClick(tag any) (tea.Cmd, bool) {
+	if s.detail != nil {
+		return s.detailDoubleClick(tag)
+	}
+
 	switch tag.(type) {
 	case RowZone, CardZone:
 		picked, _ := s.Click(tag)
 
-		return tea.Batch(picked, s.open()), true
+		return tea.Batch(picked, s.openFocused()), true
 	default:
 		return nil, false
 	}
 }
 
 // Scroll acts on a step of the wheel over a row or a card. Over a row it moves the cursor as the
-// arrow keys do. Over a card it moves the cursor a card row.
+// arrow keys do. Over a card it moves the cursor a card row. An open menu, and then the album
+// detail, take the steps while they show.
 //
 // Parameters:
 //   - tag: the tag of the zone under the pointer.
@@ -107,13 +121,21 @@ func (s *State) DoubleClick(tag any) (tea.Cmd, bool) {
 //   - tea.Cmd: the commands for the albums the view may now show, or nil.
 //   - bool: whether the zone is one the Albums view scrolls.
 func (s *State) Scroll(tag any, key string) (tea.Cmd, bool) {
+	if cmd, ok := s.pickers.Scroll(tag, key); ok {
+		return cmd, true
+	}
+
+	if s.detail != nil {
+		return s.detailScroll(tag, key)
+	}
+
 	switch tag.(type) {
 	case RowZone:
-		return s.Key(key)
+		return s.listKey(key)
 	case CardZone:
-		cmd, _ := s.GridKey(key)
+		s.grid.Key(key, s.albums)
 
-		return cmd, true
+		return s.Load(), true
 	default:
 		return nil, false
 	}

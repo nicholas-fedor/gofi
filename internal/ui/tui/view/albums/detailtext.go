@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package albumdetail
+package albums
 
 import (
 	"slices"
@@ -14,7 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/detail"
 )
 
-// footer returns the bottom border text of the album detail: the track count and the album
+// detailFooter returns the bottom border text of the album detail: the track count and the album
 // length, such as "11 tracks · 63:23".
 //
 // Parameters:
@@ -23,7 +23,7 @@ import (
 //
 // Returns:
 //   - string: the known parts, or "" when neither is known.
-func footer(album *media.Album, list *detail.List) string {
+func detailFooter(album *media.Album, list *detail.List) string {
 	count, length := detail.Totals(album, list)
 
 	total := ""
@@ -34,7 +34,7 @@ func footer(album *media.Album, list *detail.List) string {
 	return format.Join(trackCount(count), total)
 }
 
-// meta returns the meta row of the album detail: the year, the genre, the track count and the
+// detailMeta returns the meta row of the album detail: the year, the genre, the track count and the
 // length in minutes, each left out when unknown.
 //
 // Parameters:
@@ -43,7 +43,7 @@ func footer(album *media.Album, list *detail.List) string {
 //
 // Returns:
 //   - string: the known parts, joined by MetaSeparator.
-func meta(album *media.Album, list *detail.List) string {
+func detailMeta(album *media.Album, list *detail.List) string {
 	count, length := detail.Totals(album, list)
 	parts := []string{format.Year(album.Year), album.Genre, trackCount(count), minutes(length)}
 

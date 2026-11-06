@@ -107,8 +107,9 @@ func lastQuery(t *testing.T, browser *fakeBrowser) media.AlbumQuery {
 }
 
 // TestSortMenuKeys covers ctrl+o opening the sort menu on the order in use with the local files'
-// four orders. The movement keys move its cursor within them. The open menu takes every other key
-// but the quit keys. Esc and ctrl+o close it without listing anything again.
+// four orders. The movement keys move its cursor within them, and enter lists the order under it.
+// The open menu takes every other key but the quit keys. Esc and ctrl+o close it without listing
+// anything again.
 func TestSortMenuKeys(t *testing.T) {
 	t.Parallel()
 
@@ -118,8 +119,7 @@ func TestSortMenuKeys(t *testing.T) {
 	assert.Equal(t, keymap.SortMenu, ctrlKey('o').String())
 
 	press(t, m, ctrlKey('o'))
-	require.True(t, m.view.sort.open)
-	assert.Equal(t, 0, m.view.sort.cursor, "the cursor starts on the order in use")
+	require.True(t, m.view.albums.Menu())
 	assert.Equal(t, local.AlbumSorts(), m.view.albums.Orders())
 
 	frame := plainFrame(m)
@@ -127,26 +127,18 @@ func TestSortMenuKeys(t *testing.T) {
 	assert.Contains(t, frame, "│ Year           │")
 	assert.NotContains(t, frame, "Most played")
 
-	for i, step := range []struct {
-		key    tea.KeyPressMsg
-		cursor int
-	}{
-		{keyRune('j'), 1},
-		{keyCode(tea.KeyDown), 2},
-		{keyRune('j'), 3},
-		{keyRune('j'), 3},
-		{keyRune('k'), 2},
-		{keyCode(tea.KeyUp), 1},
+	// The cursor goes down to Year, the last order, stays there, and comes back up to Name.
+	for _, key := range []tea.KeyPressMsg{
+		keyRune('j'), keyCode(tea.KeyDown), keyRune('j'), keyRune('j'), keyRune('k'), keyCode(tea.KeyUp),
 	} {
-		press(t, m, step.key)
-		assert.Equal(t, step.cursor, m.view.sort.cursor, "step %d", i)
+		press(t, m, key)
 	}
 
 	for _, key := range []tea.KeyPressMsg{keyRune(']'), keyRune('v'), keyRune('?'), keyRune('3'), keyRune('a'), ctrlKey('r')} {
 		assert.Nil(t, press(t, m, key), key.String())
 	}
 
-	assert.True(t, m.view.sort.open)
+	assert.True(t, m.view.albums.Menu())
 	assert.False(t, m.view.help.Open, "the open menu takes ?")
 	assert.False(t, m.view.albums.GridOn())
 	assert.Equal(t, tabAlbums, m.view.tab)
@@ -154,14 +146,19 @@ func TestSortMenuKeys(t *testing.T) {
 	assert.Equal(t, tea.QuitMsg{}, press(t, m, keyRune('q')))
 
 	press(t, m, keyCode(tea.KeyEscape))
-	assert.False(t, m.view.sort.open, "esc closes the menu")
+	assert.False(t, m.view.albums.Menu(), "esc closes the menu")
 
 	press(t, m, ctrlKey('o'))
 	press(t, m, ctrlKey('o'))
-	assert.False(t, m.view.sort.open, "ctrl+o closes the menu")
+	assert.False(t, m.view.albums.Menu(), "ctrl+o closes the menu")
 
 	_, after := m.lineup.generation()
 	assert.Equal(t, gen, after, "closing lists nothing again")
+
+	press(t, m, ctrlKey('o'))
+	press(t, m, keyRune('j'))
+	pressAndLoad(t, m, keyCode(tea.KeyEnter))
+	assert.Equal(t, media.SortName, lastQuery(t, files).Sort, "enter lists the order under the cursor")
 }
 
 // TestSortChoose covers enter listing the active source again from the top in the order under the
@@ -179,7 +176,7 @@ func TestSortChoose(t *testing.T) {
 	press(t, m, keyRune('j'))
 	pressAndLoad(t, m, keyCode(tea.KeyEnter))
 
-	assert.False(t, m.view.sort.open)
+	assert.False(t, m.view.albums.Menu())
 	assert.Equal(t, 0, m.view.albums.Cursor())
 	assert.Equal(t, media.AlbumQuery{Artist: "", Offset: 0, Limit: paging.DefaultPageSize, Sort: media.SortName},
 		lastQuery(t, files))
@@ -189,12 +186,11 @@ func TestSortChoose(t *testing.T) {
 	assert.Equal(t, gen+1, next)
 
 	press(t, m, ctrlKey('o'))
-	assert.Equal(t, 1, m.view.sort.cursor, "the cursor opens on the new order")
 	assert.Nil(t, send(m, keyCode(tea.KeyEnter)))
-	assert.False(t, m.view.sort.open)
+	assert.False(t, m.view.albums.Menu())
 
 	_, same := m.lineup.generation()
-	assert.Equal(t, next, same, "choosing the order in use keeps the generation")
+	assert.Equal(t, next, same, "the menu opens on the new order, and choosing it keeps the generation")
 }
 
 // TestSortFallback covers a source that lacks the chosen order listing in recently added, with the
@@ -221,7 +217,6 @@ func TestSortFallback(t *testing.T) {
 	assert.Contains(t, plainFrame(m), "Local ▾ · Recently added ▾")
 
 	press(t, m, ctrlKey('o'))
-	assert.Equal(t, 0, m.view.sort.cursor, "the menu opens on the order in use")
 	press(t, m, keyCode(tea.KeyEscape))
 
 	pressAndLoad(t, m, keyRune(']'))
@@ -242,9 +237,8 @@ func TestSortArtist(t *testing.T) {
 	drain(t, m, m.openArtist(&artist))
 	assert.Equal(t, media.SortYear, lastQuery(t, files).Sort)
 
+	// The menu opens on Year, two orders below Name.
 	press(t, m, ctrlKey('o'))
-	assert.Equal(t, 3, m.view.sort.cursor, "the menu opens on Year")
-
 	press(t, m, keyRune('k'))
 	press(t, m, keyRune('k'))
 	pressAndLoad(t, m, keyCode(tea.KeyEnter))
@@ -272,13 +266,13 @@ func TestSortAndSourceMenus(t *testing.T) {
 
 	press(t, m, ctrlKey('o'))
 	press(t, m, ctrlKey('s'))
-	assert.True(t, m.view.menu.open)
-	assert.False(t, m.view.sort.open)
+	assert.True(t, m.view.albums.Menu())
+	assert.Contains(t, plainFrame(m), "server 1", "the source menu shows")
 	assert.NotContains(t, plainFrame(m), "│ Recently added │")
 
 	press(t, m, ctrlKey('o'))
-	assert.False(t, m.view.menu.open)
-	assert.True(t, m.view.sort.open)
+	assert.True(t, m.view.albums.Menu())
+	assert.Contains(t, plainFrame(m), "│ Recently added │", "the sort menu shows")
 
 	press(t, m, keyCode(tea.KeyEscape))
 
@@ -290,7 +284,7 @@ func TestSortAndSourceMenus(t *testing.T) {
 	press(t, m, ctrlKey('s'))
 	press(t, m, ctrlKey('o'))
 	assert.True(t, m.view.artists.Menu(), "the source menu stays open")
-	assert.False(t, m.view.sort.open)
+	assert.NotContains(t, plainFrame(m), "│ Recently added │")
 }
 
 // TestSortMenuViews covers ctrl+o opening the menu over the Albums grid, but not over the album
@@ -304,23 +298,23 @@ func TestSortMenuViews(t *testing.T) {
 	require.True(t, m.view.albums.GridOn())
 
 	press(t, m, ctrlKey('o'))
-	assert.True(t, m.view.sort.open)
+	assert.True(t, m.view.albums.Menu())
 	assert.Contains(t, plainFrame(m), "│ Recently added │", "the grid draws the menu")
 
 	press(t, m, keyCode(tea.KeyEscape))
 	pressAndLoad(t, m, keyRune('v'))
 	pressAndLoad(t, m, keyCode(tea.KeyEnter))
-	require.NotNil(t, m.view.detail)
+	require.True(t, detailShows(&m.view))
 
 	press(t, m, ctrlKey('o'))
-	assert.False(t, m.view.sort.open, "the album detail has no sort picker")
+	assert.False(t, m.view.albums.Menu(), "the album detail has no sort picker")
 
 	pressAndLoad(t, m, keyCode(tea.KeyEscape))
 	press(t, m, ctrlKey('o'))
-	require.True(t, m.view.sort.open)
+	require.True(t, m.view.albums.Menu())
 
 	m.Update(tea.WindowSizeMsg{Width: 37, Height: 12})
-	assert.False(t, m.view.sort.open, "the mini player draws no menu")
+	assert.False(t, m.view.albums.Menu(), "the mini player draws no menu")
 }
 
 // TestRandomSample covers the random order listing one sample, whose size does not become the

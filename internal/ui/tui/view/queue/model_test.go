@@ -142,6 +142,14 @@ func (f *fakeControls) Reshuffle(context.Context) error {
 	return f.err
 }
 
+// SetShuffle changes nothing, since the Queue view's keys leave shuffle alone.
+//
+// Returns:
+//   - error: the set failure.
+func (f *fakeControls) SetShuffle(context.Context, bool) error {
+	return f.err
+}
+
 // newTestState returns a Queue view state driven by a fake controller, whose calls run under
 // the test's context and report failures as the model's call does. The panel is sized to show
 // six entries.

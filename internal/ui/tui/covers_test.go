@@ -375,7 +375,7 @@ func TestArtTilesCompact(t *testing.T) {
 	assertTile(t, m.frame(), panelArtCol, panelArtRow, cover)
 
 	landing(t, m, tea.WindowSizeMsg{Width: 80, Height: 24})
-	require.NotNil(t, m.view.detail, "the album detail stays open")
+	require.True(t, detailShows(&m.view), "the album detail stays open")
 
 	// The compact detail's cover starts inside the panel's border, below the header and tabs.
 	assertPlaceholder(t, m.frame(), detailArtInset+1, compactTop+1+detailArtInset, detail.Tile(), &m.palette)

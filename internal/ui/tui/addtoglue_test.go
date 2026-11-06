@@ -70,7 +70,7 @@ func TestAddToPlaylist(t *testing.T) {
 	assert.Len(t, entryTitles(t, r, "Road Trip 2026"), 11)
 
 	r.key(t, keymap.Enter)
-	require.NotNil(t, r.m.view.detail)
+	require.True(t, detailShows(&r.m.view))
 	r.key(t, keymap.Down)
 
 	r.key(t, "P")

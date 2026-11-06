@@ -5,6 +5,7 @@ package view
 
 import (
 	"context"
+	"time"
 
 	tea "charm.land/bubbletea/v2"
 
@@ -29,6 +30,8 @@ type Player interface {
 	Clear(ctx context.Context) error
 	// Reshuffle shuffles the entries up next once.
 	Reshuffle(ctx context.Context) error
+	// SetShuffle turns shuffle on or off.
+	SetShuffle(ctx context.Context, on bool) error
 }
 
 // FavoriteLister lists the favorites of one source, as the favorites library does. Its calls run
@@ -64,6 +67,8 @@ type Runtime struct {
 	// Gone reports how much of an item its source lets gofi play, or is nil when nothing is known
 	// of any item.
 	Gone func(key, ref string) media.Availability
+	// Now returns the time, which a view's relative times count from.
+	Now func() time.Time
 }
 
 // The playback controller is the views' player.

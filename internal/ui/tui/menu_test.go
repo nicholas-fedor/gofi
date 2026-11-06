@@ -56,35 +56,33 @@ func TestMenuKeys(t *testing.T) {
 	assert.Equal(t, "ctrl+s", ctrlKey('s').String())
 
 	press(t, m, ctrlKey('s'))
-	require.True(t, m.view.menu.open)
-	assert.Equal(t, 0, m.view.menu.cursor, "the cursor starts on the active source")
-	assert.Equal(t, []string{localName, "server 1", "server 2"}, entryNames(m.view.menu.entries))
+	require.True(t, m.view.albums.Menu())
 
-	// steps lists each key with where the menu cursor should be after it.
-	steps := []struct {
-		key    tea.KeyPressMsg
-		cursor int
-	}{
-		{keyRune('j'), 1},
-		{tea.KeyPressMsg{Code: tea.KeyDown}, 2},
-		{keyRune('j'), 2},
-		{keyRune('k'), 1},
-		{tea.KeyPressMsg{Code: tea.KeyUp}, 0},
-		{keyRune('k'), 0},
+	for _, name := range []string{localName, "server 1", "server 2"} {
+		assert.Contains(t, plainFrame(m), name)
 	}
 
-	for _, step := range steps {
-		press(t, m, step.key)
-		assert.Equal(t, step.cursor, m.view.menu.cursor, step.key.String())
+	// The cursor goes down to the last source, stays there, and comes back up past the first.
+	for _, key := range []tea.KeyPressMsg{
+		keyRune('j'), {Code: tea.KeyDown}, keyRune('j'), keyRune('k'), {Code: tea.KeyUp}, keyRune('k'),
+	} {
+		press(t, m, key)
 	}
+
+	drain(t, m, send(m, tea.KeyPressMsg{Code: tea.KeyEnter}))
+
+	_, same := m.lineup.generation()
+	assert.Equal(t, gen, same, "the cursor is back on the active source, which enter keeps")
+
+	press(t, m, ctrlKey('s'))
 
 	press(t, m, tea.KeyPressMsg{Code: tea.KeyEscape})
-	assert.False(t, m.view.menu.open, "esc closes the menu")
+	assert.False(t, m.view.albums.Menu(), "esc closes the menu")
 
 	press(t, m, ctrlKey('s'))
 	press(t, m, keyRune('j'))
 	press(t, m, ctrlKey('s'))
-	assert.False(t, m.view.menu.open, "ctrl+s closes the menu")
+	assert.False(t, m.view.albums.Menu(), "ctrl+s closes the menu")
 
 	_, after := m.lineup.generation()
 	assert.Equal(t, gen, after, "closing switches nothing")
@@ -107,7 +105,7 @@ func TestMenuSelect(t *testing.T) {
 	press(t, m, keyRune('j'))
 	pressAndLoad(t, m, tea.KeyPressMsg{Code: tea.KeyEnter})
 
-	assert.False(t, m.view.menu.open)
+	assert.False(t, m.view.albums.Menu())
 	assert.Equal(t, "server 2", m.view.albums.Source())
 	assert.Equal(t, 0, m.view.albums.Cursor())
 	assert.Empty(t, browsers[1].queries, "the source between is not asked")
@@ -121,14 +119,12 @@ func TestMenuSelect(t *testing.T) {
 	assert.Equal(t, gen+1, next)
 
 	press(t, m, ctrlKey('s'))
-	assert.Equal(t, 2, m.view.menu.cursor, "the cursor opens on the new source")
 
-	_, cmd := m.Update(tea.KeyPressMsg{Code: tea.KeyEnter})
-	assert.Nil(t, cmd)
-	assert.False(t, m.view.menu.open)
+	drain(t, m, send(m, tea.KeyPressMsg{Code: tea.KeyEnter}))
+	assert.False(t, m.view.albums.Menu())
 
 	_, same := m.lineup.generation()
-	assert.Equal(t, next, same, "choosing the active source keeps the generation")
+	assert.Equal(t, next, same, "the cursor opens on the new source, and choosing it keeps the generation")
 }
 
 // TestMenuTakesKeys covers the open menu taking every key press. List, tab, source and playback
@@ -150,7 +146,7 @@ func TestMenuTakesKeys(t *testing.T) {
 		assert.Nil(t, press(t, m, key), key.String())
 	}
 
-	assert.True(t, m.view.menu.open)
+	assert.True(t, m.view.albums.Menu())
 	assert.Equal(t, tabAlbums, m.view.tab)
 	assert.Equal(t, 0, m.view.albums.Cursor())
 	assert.Len(t, browsers[0].queries, 1, "nothing was asked again")
@@ -163,7 +159,7 @@ func TestMenuTakesKeys(t *testing.T) {
 }
 
 // TestMenuOpensOnBrowseTabs covers ctrl+s opening the menu on the Albums, Artists and Tracks tabs,
-// whose panels have a source picker. ctrl+s does nothing on another tab or in the mini player. A
+// whose parts have a source picker. ctrl+s does nothing on another tab or in the mini player. A
 // resize out of the compact layout closes the open menu, which only that layout draws.
 func TestMenuOpensOnBrowseTabs(t *testing.T) {
 	t.Parallel()
@@ -172,7 +168,7 @@ func TestMenuOpensOnBrowseTabs(t *testing.T) {
 
 	press(t, m, tabPress(tabQueue))
 	press(t, m, ctrlKey('s'))
-	assert.False(t, m.view.menu.open, "the Queue tab has no source picker")
+	assert.False(t, m.view.menuOpen(), "the Queue tab has no source picker")
 
 	// The compact layout has no sidebar, so only the open menu names the second server.
 	for _, key := range []rune{'1', '3'} {
@@ -187,13 +183,13 @@ func TestMenuOpensOnBrowseTabs(t *testing.T) {
 
 	press(t, m, keyRune('2'))
 	press(t, m, ctrlKey('s'))
-	require.True(t, m.view.menu.open)
+	require.True(t, m.view.albums.Menu())
 
 	m.Update(tea.WindowSizeMsg{Width: 37, Height: 12})
-	assert.False(t, m.view.menu.open, "the mini player draws no menu")
+	assert.False(t, m.view.albums.Menu(), "the mini player draws no menu")
 
 	press(t, m, ctrlKey('s'))
-	assert.False(t, m.view.menu.open)
+	assert.False(t, m.view.albums.Menu())
 }
 
 // TestMenuLiveUpdates covers the open menu showing statuses and counts as they change: a server
@@ -213,27 +209,29 @@ func TestMenuLiveUpdates(t *testing.T) {
 		pressAndLoad(t, m, tea.KeyPressMsg{Code: tea.KeyEnter})
 		press(t, m, ctrlKey('s'))
 
+		choices := m.runtime(tabAlbums).Lineup.Choices
+
 		want := []tuiview.Choice{
 			{Key: "local", Name: localName, Count: 40, Status: source.StatusConnected, Counted: true},
 			{Key: "server:1", Name: "server 1", Count: 0, Status: source.StatusSignIn, Counted: false},
 			{Key: "server:2", Name: "server 2", Count: 0, Status: source.StatusUnchecked, Counted: false},
 		}
 
-		assert.Equal(t, want, m.view.menu.entries)
+		assert.Equal(t, want, choices())
 		assert.Contains(t, plainFrame(m), "▲ server 1  sign in")
 
 		browsers[1].err = fmt.Errorf("albums: %w", errRefused)
 		drain(t, m, m.refreshSource())
 
 		want[1].Status = source.StatusOffline
-		assert.Equal(t, want, m.view.menu.entries, "a later outcome shows while the menu is open")
+		assert.Equal(t, want, choices(), "a later outcome shows while the menu is open")
 		assert.Contains(t, plainFrame(m), "× server 1  offline")
 
 		browsers[1].err = nil
 		drain(t, m, m.refreshSource())
 
 		want[1].Status, want[1].Count, want[1].Counted = source.StatusConnected, 30, true
-		assert.Equal(t, want, m.view.menu.entries)
+		assert.Equal(t, want, choices())
 		assert.Contains(t, plainFrame(m), "● server 1     30", "a count takes the cells of 1,046")
 	})
 }
@@ -258,16 +256,6 @@ func TestMenuEntries(t *testing.T) {
 	}, menuEntries(set, kindAlbums))
 
 	assert.Empty(t, menuEntries(newLineup(t.Context(), nil), kindAlbums))
-}
-
-// entryNames returns the names of menu entries, in order.
-func entryNames(entries []tuiview.Choice) []string {
-	names := make([]string, 0, len(entries))
-	for _, entry := range entries {
-		names = append(names, entry.Name)
-	}
-
-	return names
 }
 
 // plainFrame draws the model's current frame as plain text.

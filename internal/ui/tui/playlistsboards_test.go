@@ -12,7 +12,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/albumdetail"
+	albumsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/albums"
 	playlistsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/playlists"
 )
 
@@ -51,7 +51,8 @@ func playlistsBoard(t *testing.T, vw *view, board string) bool {
 		vw.active = 2
 	case "album-detail-120x36-discs":
 		vw.albums = localBoardAlbums(t, layout.FullMinWidth, 36)
-		vw.detail = discsDetail(t)
+		vw.albums = discsDetail(t)
+		vw.register(tabAlbums, vw.albums)
 
 		return true
 	default:
@@ -67,7 +68,7 @@ func playlistsBoard(t *testing.T, vw *view, board string) bool {
 // discsDetail returns the detail of OK Computer OKNOTOK 1997 2017 as the two-disc album board shows
 // it. The twelve tracks of its first disc and the eleven of its second are loaded, in FLAC at
 // 16 bits and 44.1 kHz. The cursor is on the first.
-func discsDetail(t *testing.T) *albumdetail.State {
+func discsDetail(t *testing.T) *albumsview.State {
 	t.Helper()
 
 	// discs lists the album's tracks by disc, with their lengths.

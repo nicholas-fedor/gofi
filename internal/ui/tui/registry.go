@@ -41,14 +41,6 @@ type tabSpec struct {
 	// sourceKey takes the keys that change the source the view lists, or is nil for a view that
 	// lists no source.
 	sourceKey func(m *Model, key string) (tea.Cmd, bool)
-	// sorts reports whether the sort menu opens over the view, or is nil for a view without one.
-	sorts func(m *Model) bool
-	// sortNames returns the entries of the view's sort menu, in order, or is nil for a view
-	// without one.
-	sortNames func(m *Model) []string
-	// sortChosen lists the view as the sort menu's entry at a place says, or is nil for a view
-	// without a sort menu.
-	sortChosen func(m *Model, at int) tea.Cmd
 	// row returns the row under the cursor that the shared keys act on, or is nil for a view whose
 	// rows the shared keys find elsewhere.
 	row func(vw *view) (tuiview.Row, bool)
@@ -87,24 +79,19 @@ func tabSpecs() []tabSpec {
 func browsingTabs() []tabSpec {
 	return []tabSpec{
 		{
-			part: nil, ready: nil, reopen: nil, viewKey: nil, key: nil, sourceKey: nil, sorts: nil,
-			sortNames: nil, sortChosen: nil, row: nil, draw: nil, title: artists.Title, icon: style.IconArtists,
+			part: nil, ready: nil, reopen: nil, viewKey: nil, key: nil, sourceKey: nil, row: nil, draw: nil,
+			title: artists.Title, icon: style.IconArtists,
 			find: media.KindArtists, count: kindArtists, kind: tabArtists, finds: true, browses: true,
 		},
 		{
-			part: nil, ready: nil, reopen: nil, viewKey: (*Model).albumsViewKey, key: albumsTabKey,
-			sourceKey:  (*Model).activeSourceKey,
-			sorts:      func(m *Model) bool { return m.view.detail == nil },
-			sortNames:  func(m *Model) []string { return albumNames(m.view.albums) },
-			sortChosen: (*Model).albumSortChosen,
-			row:        albumsActionRow, draw: drawAlbumsTab, title: albumsview.Title, icon: style.IconAlbums,
-			find: media.KindAlbums, count: kindAlbums, kind: tabAlbums, finds: true, browses: false,
+			part: nil, ready: nil, reopen: nil, viewKey: nil, key: nil, sourceKey: nil, row: nil, draw: nil,
+			title: albumsview.Title, icon: style.IconAlbums, find: media.KindAlbums, count: kindAlbums,
+			kind: tabAlbums, finds: true, browses: false,
 		},
 		{
-			part: nil, ready: nil, reopen: nil, viewKey: nil, key: nil, sourceKey: nil,
-			sorts: nil, sortNames: nil, sortChosen: nil, row: nil, draw: nil, title: tracks.Title,
-			icon: style.IconTracks, find: media.KindTracks, count: kindTracks, kind: tabTracks, finds: true,
-			browses: true,
+			part: nil, ready: nil, reopen: nil, viewKey: nil, key: nil, sourceKey: nil, row: nil, draw: nil,
+			title: tracks.Title, icon: style.IconTracks, find: media.KindTracks, count: kindTracks, kind: tabTracks,
+			finds: true, browses: true,
 		},
 		{
 			part: nil, ready: func(m *Model) tea.Cmd { return m.view.lists.Open() },
@@ -115,9 +102,9 @@ func browsingTabs() []tabSpec {
 
 				return cmd
 			},
-			sourceKey: (*Model).playlistSourceKey, sorts: nil, sortNames: nil, sortChosen: nil,
-			row:  func(vw *view) (tuiview.Row, bool) { return listsRow(vw.lists) },
-			draw: drawPlaylistsTab, title: playlistsview.Title, icon: style.IconPlaylists,
+			sourceKey: (*Model).playlistSourceKey,
+			row:       func(vw *view) (tuiview.Row, bool) { return listsRow(vw.lists) },
+			draw:      drawPlaylistsTab, title: playlistsview.Title, icon: style.IconPlaylists,
 			find: media.KindPlaylists, count: kindPlaylists, kind: tabPlaylists, finds: true, browses: false,
 		},
 	}
@@ -132,15 +119,13 @@ func ownTabs() []tabSpec {
 	return []tabSpec{
 		{
 			part: nil, ready: nil, reopen: nil, viewKey: nil, key: nil, sourceKey: nil,
-			sorts: nil, sortNames: nil, sortChosen: nil,
 			row: nil, draw: nil, title: queueTitle, icon: style.IconQueue, find: media.KindAll,
 			count: kindAlbums, kind: tabQueue, finds: false, browses: false,
 		},
 		{
 			part: nil, ready: func(m *Model) tea.Cmd { return m.view.radio.Open() },
 			reopen:  nil,
-			viewKey: (*Model).radioKey, key: nil, sourceKey: nil,
-			sorts: nil, sortNames: nil, sortChosen: nil, row: radioActionRow,
+			viewKey: (*Model).radioKey, key: nil, sourceKey: nil, row: radioActionRow,
 			draw: drawRadioTab, title: radio.Title, icon: style.IconRadio, find: media.KindAll,
 			count: kindAlbums, kind: tabRadio, finds: false, browses: false,
 		},
@@ -148,7 +133,7 @@ func ownTabs() []tabSpec {
 			part: nil, ready: func(m *Model) tea.Cmd { return m.view.sources.Open() },
 			reopen:  nil,
 			viewKey: func(m *Model, key string) (tea.Cmd, bool) { return m.view.sources.Key(key) },
-			key:     nil, sourceKey: nil, sorts: nil, sortNames: nil, sortChosen: nil, row: nil,
+			key:     nil, sourceKey: nil, row: nil,
 			draw: func(cv *canvas.Canvas, area *layout.Rect, _ *playback.State, vw *view, pal *style.Palette) {
 				drawSourcesTab(cv, area, vw, pal)
 			},
@@ -174,25 +159,6 @@ func (vw *view) spec(t tab) tabSpec {
 	}
 
 	return tabSpec{}
-}
-
-// albumsTabKey takes the Albums tab's keys the global keys leave: the album detail's while it
-// shows, the list's or the grid's otherwise.
-//
-// Parameters:
-//   - model: the model.
-//   - key: the key press.
-//
-// Returns:
-//   - tea.Cmd: the command the key starts, or nil.
-func albumsTabKey(model *Model, key string) tea.Cmd {
-	if model.view.detail != nil {
-		cmd, _ := model.view.detail.Key(key)
-
-		return cmd
-	}
-
-	return model.albumsKey(key)
 }
 
 // radioActionRow returns the station under the Radio view's cursor, unless Browse shows.

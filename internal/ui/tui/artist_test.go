@@ -155,12 +155,12 @@ func TestCrumbsOf(t *testing.T) {
 	t.Parallel()
 
 	artist := albumsview.Artist{Ref: "ar-1", Name: designtest.AlbumsArtist}
-	filtered := newBoardAlbums(t, &albumsview.Source{
+	filtered := newBoardAlbums(t, &source.Connection{
 		Browser: listingBrowser(source.LocalKey, 0, 0), Key: source.LocalKey, Name: localName, Sorts: nil,
 	}, 120, 36)
 	filtered.Filter(artist)
 
-	every := newBoardAlbums(t, &albumsview.Source{
+	every := newBoardAlbums(t, &source.Connection{
 		Browser: listingBrowser(source.LocalKey, 0, 0), Key: source.LocalKey, Name: localName, Sorts: nil,
 	}, 120, 36)
 
@@ -232,7 +232,7 @@ func TestSearchOpensArtist(t *testing.T) {
 	assert.Contains(t, frame, "Navidrome ▾ · Year ▾")
 	assert.Contains(t, frame, "1–9 of 9")
 
-	send(m, keyCode(tea.KeyEscape))
+	drain(t, m, send(m, keyCode(tea.KeyEscape)))
 
 	assert.True(t, m.view.search.Showing())
 	assert.False(t, m.view.search.Typing())

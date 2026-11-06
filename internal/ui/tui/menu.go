@@ -14,8 +14,8 @@ import (
 	tuiview "github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 )
 
-// sourceMenu is the state of the source menu, which hangs under the source picker of the open
-// view's panel and lists the sources that view can list, with their status and count.
+// sourceMenu is the state of the Playlists panel's source menu, which hangs under its source
+// picker and lists the sources that keep playlists, with their status and playlist count.
 type sourceMenu struct {
 	// entries are the sources the menu lists, in display order. The model lists them again after
 	// every message while the menu is open, so statuses and counts change as calls come back.
@@ -26,9 +26,9 @@ type sourceMenu struct {
 	open bool
 }
 
-// openMenu opens the source menu over the open view, with the cursor on the source it lists.
+// openMenu opens the Playlists panel's source menu, with the cursor on the source it lists.
 func (m *Model) openMenu() {
-	entries := m.menuSources()
+	entries := playlistEntries(m.lineup)
 	key := m.listedKey()
 
 	cursor := max(slices.IndexFunc(entries, func(entry tuiview.Choice) bool { return entry.Key == key }), 0)
@@ -37,8 +37,8 @@ func (m *Model) openMenu() {
 }
 
 // listSources lists the sources as the lineup holds them now. The sidebar always lists them, with
-// the source the open view lists marked and the counts of the kind the open view counts. The source
-// menu lists them while it is open.
+// the source the open view lists marked and the counts of the kind the open view counts. The
+// Playlists panel's source menu lists the sources that keep playlists while it is open.
 func (m *Model) listSources() {
 	m.view.lineup = menuEntries(m.lineup, m.view.countKind())
 	m.view.active = slices.IndexFunc(m.view.lineup, func(entry tuiview.Choice) bool {
@@ -46,7 +46,7 @@ func (m *Model) listSources() {
 	})
 
 	if m.view.menu.open {
-		m.view.menu.entries = m.menuSources()
+		m.view.menu.entries = playlistEntries(m.lineup)
 	}
 }
 
@@ -66,24 +66,9 @@ func (m *Model) listedKey() string {
 	return src.Key
 }
 
-// menuSources lists the sources the source menu offers on the open view: the sources the
-// Playlists view lists while it is open, and otherwise the sources that list albums, artists and
-// tracks.
-//
-// Returns:
-//   - []tuiview.Choice: one entry per source, in the menu's order.
-func (m *Model) menuSources() []tuiview.Choice {
-	if m.view.tab == tabPlaylists {
-		return playlistEntries(m.lineup)
-	}
-
-	return libraryEntries(m.lineup)
-}
-
 // menuPress handles a key press while the source menu is open. The movement keys move the cursor,
-// and enter makes the source under it the one the open view lists. esc or keymap.SourceMenu closes
-// the menu. keymap.SortMenu opens the sort menu in its place where the open view has a sort picker.
-// The quit keys still quit, and every other key does nothing until the menu closes.
+// and enter makes the source under it the one the Playlists view lists. esc or ctrl+s closes the
+// menu. The quit keys still quit, and every other key does nothing until the menu closes.
 //
 // Parameters:
 //   - key: the key press.
@@ -106,34 +91,14 @@ func (m *Model) menuPress(key string) tea.Cmd {
 			return nil
 		}
 
-		return m.chooseListed(menu.entries[menu.cursor].Key)
+		return m.view.lists.Choose(menu.entries[menu.cursor].Key)
 	case keymap.Esc, keymap.SourceMenu:
 		menu.open = false
-	case keymap.SortMenu:
-		if m.sortAllowed() {
-			m.openSort()
-		}
 	default:
 		// Other keys wait for the menu to close.
 	}
 
 	return nil
-}
-
-// chooseListed makes the source with key the one the open view lists: the Playlists view's
-// source while that view is open, or else the active source.
-//
-// Parameters:
-//   - key: the key of the source.
-//
-// Returns:
-//   - tea.Cmd: the commands for the source's first pages, or nil when nothing changed.
-func (m *Model) chooseListed(key string) tea.Cmd {
-	if m.view.tab == tabPlaylists {
-		return m.view.lists.Choose(key)
-	}
-
-	return m.switchSource(func() bool { return m.lineup.choose(key) })
 }
 
 // menuEntries lists every source of a set as the sidebar shows them, each with its count of the
@@ -154,28 +119,6 @@ func menuEntries(set *lineup, kind countKind) []tuiview.Choice {
 		count, counted := set.sidebarCount(&all[i], kind)
 
 		entries = append(entries, menuEntryOf(&all[i], func(string) (int, bool) { return count, counted }))
-	}
-
-	return entries
-}
-
-// libraryEntries lists the sources the source menu of the Albums, Artists and Tracks views offers,
-// each counting its albums. Those are the sources that list albums, artists and tracks. The sources
-// that keep playlists alone are left out, by their [source.Connection.PlaylistsOnly] flag.
-//
-// Parameters:
-//   - set: the sources.
-//
-// Returns:
-//   - []tuiview.Choice: one entry per source, in display order.
-func libraryEntries(set *lineup) []tuiview.Choice {
-	all := set.all()
-	entries := make([]tuiview.Choice, 0, len(all))
-
-	for i := range all {
-		if !all[i].PlaylistsOnly {
-			entries = append(entries, menuEntryOf(&all[i], set.total))
-		}
 	}
 
 	return entries

@@ -9,6 +9,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	albumsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/albums"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/artists"
 )
 
@@ -49,7 +50,7 @@ func (m *Model) wantedMarks() []favorites.Key {
 		keys = append(keys, favorites.AlbumKey(&album))
 	}
 
-	keys = albumDetailKeys(keys, vw.detail)
+	keys = albumDetailKeys(keys, vw.albums)
 
 	for track := range vw.lists.Tracks() {
 		keys = append(keys, favorites.TrackKey(track.Source, track.Ref))
@@ -156,6 +157,29 @@ func artistsFavoriteKeys(keys []favorites.Key, state *artists.State) []favorites
 	}
 
 	for track := range state.Tracks() {
+		keys = append(keys, favorites.TrackKey(track.Source, track.Ref))
+	}
+
+	return keys
+}
+
+// albumDetailKeys appends the keys of the Albums view's album detail: its album and its tracks.
+//
+// Parameters:
+//   - keys: the keys so far.
+//   - albums: the Albums view.
+//
+// Returns:
+//   - []favorites.Key: keys with the detail's, or keys alone while no detail shows.
+func albumDetailKeys(keys []favorites.Key, albums *albumsview.State) []favorites.Key {
+	album, ok := albums.Detail()
+	if !ok {
+		return keys
+	}
+
+	keys = append(keys, favorites.AlbumKey(&album))
+
+	for _, track := range albums.DetailTracks() {
 		keys = append(keys, favorites.TrackKey(track.Source, track.Ref))
 	}
 

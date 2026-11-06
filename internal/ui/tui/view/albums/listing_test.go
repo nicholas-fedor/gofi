@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 )
@@ -23,9 +24,10 @@ func TestListing(t *testing.T) {
 
 	assert.Len(t, slices.Collect(s.Albums()), 100, "the first page loaded")
 
-	album, ok := s.Focused()
+	row, ok := s.Focused()
 	require.True(t, ok)
-	assert.Equal(t, "Moon Safari", album.Title)
+	assert.Equal(t, favorites.KindAlbum, row.Kind)
+	assert.Equal(t, "Moon Safari", row.Album.Title)
 	assert.Equal(t, designtest.AlbumsCursor, s.Cursor())
 
 	length, more := s.Length()

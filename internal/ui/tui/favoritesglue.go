@@ -305,11 +305,6 @@ func (m *Model) openFavoriteAlbum(fav *favorites.Favorite) tea.Cmd {
 		return nil
 	}
 
-	src, ok := m.lineup.active()
-	if !ok {
-		return nil
-	}
-
 	m.view.tab = tabAlbums
 	m.view.lists.Close()
 	m.view.albums.Filter(albumsview.Artist{Ref: "", Name: ""})
@@ -317,5 +312,5 @@ func (m *Model) openFavoriteAlbum(fav *favorites.Favorite) tea.Cmd {
 
 	album := fav.AsAlbum()
 
-	return tea.Batch(m.openAlbumDetail(&album, &src), m.view.albums.Load())
+	return tea.Batch(m.view.albums.OpenDetail(&album), m.view.albums.Load())
 }

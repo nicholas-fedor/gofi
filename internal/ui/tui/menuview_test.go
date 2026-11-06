@@ -11,14 +11,12 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/source/local"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 	tuiview "github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 )
 
@@ -197,96 +195,19 @@ func TestMenuColors(t *testing.T) {
 	}
 }
 
-// TestPickerAccent covers each picker taking the accent color while its own menu is open, and
-// keeping its muted color while the other menu is open or neither is.
-func TestPickerAccent(t *testing.T) {
-	t.Parallel()
-
-	pal := designtest.Palette(t)
-	muted, accent := pal.Style(theme.TextMuted, theme.Background, false), pal.Style(theme.Accent, theme.Background, false)
-
-	// tests lists which menu is open, with the style of the source picker and the sort picker.
-	tests := []struct {
-		name         string
-		source, sort bool
-		sourceStyle  canvas.Style
-		sortStyle    canvas.Style
-	}{
-		{name: "closed", source: false, sort: false, sourceStyle: muted, sortStyle: muted},
-		{name: "source menu", source: true, sort: false, sourceStyle: accent, sortStyle: muted},
-		{name: "sort menu", source: false, sort: true, sourceStyle: muted, sortStyle: accent},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			t.Parallel()
-
-			vw := designView(t, "compact-albums-80x24.txt")
-			vw.menu.open, vw.sort.open = tt.source, tt.sort
-
-			menus := albumsMenus(&vw, layout.CompactMinWidth, pal)
-			require.Len(t, menus, 3)
-
-			assert.Equal(t, localName+style.MenuArrow, menus[0].Text)
-			assert.Equal(t, tt.sourceStyle, menus[0].Style)
-			assert.Equal(t, "Recently added"+style.MenuArrow, menus[2].Text)
-			assert.Equal(t, tt.sortStyle, menus[2].Style)
-		})
-	}
-}
-
-// orderNames returns the names the sort menu gives orders.
-func orderNames(orders []media.AlbumSort) []string {
-	names := make([]string, 0, len(orders))
-	for _, order := range orders {
-		names = append(names, sortName(order))
-	}
-
-	return names
-}
-
-// TestDrawSortMenu covers the sort menu drawn as the source menu without its marks and labels. The
-// order names sit two cells into the box, under the picker. The box is four cells wider than the
-// longest name. The cursor's order is bold in the selection colors. Where the box goes is
-// [menu.Draw]'s, which TestDrawSourceMenu covers.
-func TestDrawSortMenu(t *testing.T) {
-	t.Parallel()
-
-	pal := designtest.Palette(t)
-	menu := newSortMenu()
-	menu.cursor, menu.open = 1, true
-
-	cv := canvas.New(24, 8, pal.Base)
-	drawSortMenu(cv, &layout.Rect{Col: 0, Row: 0, Width: 24, Height: 8}, 4, orderNames(local.AlbumSorts()), &menu, pal)
-
-	assert.Equal(t, []string{
-		"                        ",
-		"  ╭────────────────╮    ",
-		"  │ Recently added │    ",
-		"  │ Name           │    ",
-		"  │ Artist         │    ",
-		"  │ Year           │    ",
-		"  ╰────────────────╯    ",
-		"                        ",
-	}, strings.Split(cv.Plain(), "\n"))
-
-	rows := strings.Split(cv.Render(), "\n")
-	assert.Equal(t, designtest.StyleCode(t, pal.Style(theme.SelectionFg, theme.SelectionBg, true)), designtest.StyleAt(t, rows[3], "Name"))
-	assert.Equal(t, designtest.StyleCode(t, pal.Style(theme.Text, theme.Surface, false)), designtest.StyleAt(t, rows[4], "Artist"))
-}
-
 // TestSourceMenuFrame covers the open menu at 80x24 drawing over the album rows under it and
 // leaving the rest of the frame as the closed menu draws it.
 func TestSourceMenuFrame(t *testing.T) {
 	t.Parallel()
 
 	st := designtest.State()
-	open := designView(t, "albums-80x24-source-menu.txt")
-	closed := open
-	closed.menu.open = false
+	vw := designView(t, "albums-80x24-source-menu.txt")
+	openRows := strings.Split(render(80, 24, &st, &vw, designtest.Palette(t)).Plain(), "\n")
 
-	openRows := strings.Split(render(80, 24, &st, &open, designtest.Palette(t)).Plain(), "\n")
-	closedRows := strings.Split(render(80, 24, &st, &closed, designtest.Palette(t)).Plain(), "\n")
+	_, ok := vw.albums.Key(keymap.Esc, "")
+	require.True(t, ok)
+
+	closedRows := strings.Split(render(80, 24, &st, &vw, designtest.Palette(t)).Plain(), "\n")
 
 	for row := range openRows {
 		if row >= 3 && row <= 8 {

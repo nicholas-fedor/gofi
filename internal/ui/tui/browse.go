@@ -82,36 +82,6 @@ func (m *Model) sourceKey(key string) (tea.Cmd, bool) {
 	return nil, false
 }
 
-// activeSourceKey handles the keys that change the active source on the Albums and Artists
-// views. [ and ] switch to the source before or after it. The source menu key opens the source
-// menu over the panel's source picker. The album detail, which has no source picker, takes [ and ]
-// but leaves the source menu key.
-//
-// Parameters:
-//   - key: the key press.
-//
-// Returns:
-//   - tea.Cmd: the commands for the new source's first pages, or nil.
-//   - bool: whether the key changes the active source.
-func (m *Model) activeSourceKey(key string) (tea.Cmd, bool) {
-	switch key {
-	case keymap.PrevSource:
-		return m.switchSource(m.lineup.previous), true
-	case keymap.NextSource:
-		return m.switchSource(m.lineup.next), true
-	case keymap.SourceMenu:
-		if m.view.detail != nil {
-			return nil, false
-		}
-
-		m.openMenu()
-
-		return nil, true
-	default:
-		return nil, false
-	}
-}
-
 // playlistSourceKey handles the keys that change the Playlists view's source. [ and ] switch to the
 // source before or after it in its source menu's order. The source menu key opens the menu, but not
 // while a playlist's detail shows.
@@ -212,7 +182,7 @@ func (m *Model) switchSource(step func() bool) tea.Cmd {
 
 	m.view.albums.Filter(albumsview.Artist{Ref: "", Name: ""})
 
-	m.view.detail = nil
+	m.view.albums.CloseDetail()
 	m.view.albums.Show()
 
 	return tea.Batch(m.view.albums.Load(), m.reopenTab())
@@ -256,7 +226,7 @@ func (m *Model) refreshSource() tea.Cmd {
 	m.lineup.refresh()
 	m.view.albums.Show()
 
-	return tea.Batch(m.view.albums.Load(), m.reloadDetail(), m.reopenTab())
+	return tea.Batch(m.view.albums.Load(), m.reopenTab())
 }
 
 // playAll replaces the queue with items and plays the first.

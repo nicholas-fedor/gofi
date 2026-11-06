@@ -10,32 +10,34 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/list"
 )
 
 // Load asks the active source for the pages of albums missing around the cursor. It asks under
 // the current generation, so a source switch cancels them. While the artist filter is set, the
 // pages hold only that artist's albums. While the grid shows, the pages cover its cards rather
-// than the list's rows. The pages come in the order the sort menu puts in use.
+// than the list's rows. The pages come in the order the sort menu puts in use. An open album
+// detail asks for its tracks again in a new generation, such as after a refresh.
 //
 // Returns:
-//   - tea.Cmd: one command per missing page, or nil when there is no source or no page is
-//     missing.
+//   - tea.Cmd: one command per missing page and the album detail's tracks, or nil when there is
+//     no source or nothing is missing.
 func (s *State) Load() tea.Cmd {
-	src := s.deps.Active()
-	if src == nil {
+	src, ok := s.rt.Lineup.Active()
+	if !ok {
 		return nil
 	}
 
-	ctx, gen := s.deps.Lineup.Generation()
+	ctx, gen := s.rt.Lineup.Generation()
 
-	s.albums.Follow(src.Key, gen, s.pager(src))
+	s.albums.Follow(src.Key, gen, s.pager(&src))
 
 	if s.grid.On() {
-		return s.albums.LoadAround(ctx, gen, s.grid.Visible())
+		return tea.Batch(s.albums.LoadAround(ctx, gen, s.grid.Visible()), s.loadDetail())
 	}
 
-	return s.albums.Load(ctx, gen)
+	return tea.Batch(s.albums.Load(ctx, gen), s.loadDetail())
 }
 
 // pager returns what asks a source for a page of albums, in the order in use for the listing.
@@ -47,11 +49,11 @@ func (s *State) Load() tea.Cmd {
 //
 // Returns:
 //   - list.Pager[media.Album]: the pager, which reads nothing of the state when it asks.
-func (s *State) pager(src *Source) list.Pager[media.Album] {
+func (s *State) pager(src *source.Connection) list.Pager[media.Album] {
 	browser, artist, order := src.Browser, s.artist.Ref, s.order.inUse(s.artist)
 
 	if s.listsFavorites() {
-		browser = favoriteAlbums{lister: s.deps.Favorites, browser: browser, key: src.Key}
+		browser = favoriteAlbums{lister: s.rt.Favorites, browser: browser, key: src.Key}
 	}
 
 	return func(ctx context.Context, offset, limit int) (media.Page[media.Album], error) {

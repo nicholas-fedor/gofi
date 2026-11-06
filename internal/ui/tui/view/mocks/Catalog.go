@@ -104,6 +104,39 @@ func (_c *MockCatalog_Active_Call) RunAndReturn(run func() (source.Connection, b
 	return _c
 }
 
+// Bump provides a mock function for the type MockCatalog
+func (_mock *MockCatalog) Bump() {
+	_mock.Called()
+	return
+}
+
+// MockCatalog_Bump_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Bump'
+type MockCatalog_Bump_Call struct {
+	*mock.Call
+}
+
+// Bump is a helper method to define mock.On call
+func (_e *MockCatalog_Expecter) Bump() *MockCatalog_Bump_Call {
+	return &MockCatalog_Bump_Call{Call: _e.mock.On("Bump")}
+}
+
+func (_c *MockCatalog_Bump_Call) Run(run func()) *MockCatalog_Bump_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		run()
+	})
+	return _c
+}
+
+func (_c *MockCatalog_Bump_Call) Return() *MockCatalog_Bump_Call {
+	_c.Call.Return()
+	return _c
+}
+
+func (_c *MockCatalog_Bump_Call) RunAndReturn(run func()) *MockCatalog_Bump_Call {
+	_c.Run(run)
+	return _c
+}
+
 // Choices provides a mock function for the type MockCatalog
 func (_mock *MockCatalog) Choices() []view.Choice {
 	ret := _mock.Called()

@@ -144,7 +144,7 @@ func (s *openPlaylist) addTrack() tea.Cmd {
 //   - key: the key press, as [tea.KeyPressMsg.String] names it.
 //
 // Returns:
-//   - tea.Cmd: the command the key starts, such as the play command or an [albumdetail.BackMsg],
+//   - tea.Cmd: the command the key starts, such as the play command or an [detail.BackMsg],
 //     or nil.
 //   - bool: whether the key was the detail's to handle.
 func (s *openPlaylist) key(key string) (tea.Cmd, bool) {

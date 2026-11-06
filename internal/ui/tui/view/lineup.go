@@ -40,6 +40,9 @@ type Catalog interface {
 
 	// Active returns the active source, which the tabs that list a source list.
 	Active() (source.Connection, bool)
+	// Bump starts a new generation, which cancels the requests of the current one, as a tab's
+	// new order does.
+	Bump()
 	// Choices returns the sources a source menu offers, in the lineup's order, each with how
 	// many albums it holds as far as gofi has counted.
 	Choices() []Choice

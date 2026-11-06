@@ -84,7 +84,7 @@ func TestWantedMarks(t *testing.T) {
 
 	wanted := r.m.wantedMarks()
 	assert.Contains(t, wanted, favorites.AlbumKey(&r.files.listing[0]))
-	opened := r.m.view.detail.Album()
+	opened := openedAlbum(&r.m.view)
 	assert.Contains(t, wanted, favorites.AlbumKey(&opened))
 }
 

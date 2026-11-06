@@ -15,14 +15,8 @@ type pageMsg struct {
 	list.PageMsg[media.Album]
 }
 
-// OpenMsg asks the caller to open the album detail of an album of the active source.
-type OpenMsg struct {
-	// Album is the album.
-	Album media.Album
-}
-
-// Update handles the messages of the Albums view: the pages of albums, which arrive whether the
-// view shows or not.
+// Update handles the messages of the Albums view: the pages of albums and the album detail's
+// tracks, which arrive whether the view shows or not.
 //
 // Parameters:
 //   - msg: the message.
@@ -31,12 +25,16 @@ type OpenMsg struct {
 //   - tea.Cmd: the commands for the pages still missing, or nil.
 //   - bool: whether the message was the Albums view's to handle.
 func (s *State) Update(msg tea.Msg) (tea.Cmd, bool) {
-	page, ok := msg.(pageMsg)
-	if !ok {
+	switch msg := msg.(type) {
+	case pageMsg:
+		return s.land(&msg), true
+	case detailTracksMsg:
+		s.landDetail(&msg)
+
+		return nil, true
+	default:
 		return nil, false
 	}
-
-	return s.land(&page), true
 }
 
 // land takes in a page of albums and asks for the pages still missing. A page asked for in an
@@ -52,16 +50,14 @@ func (s *State) Update(msg tea.Msg) (tea.Cmd, bool) {
 // Returns:
 //   - tea.Cmd: the commands for the pages still missing, or nil.
 func (s *State) land(msg *pageMsg) tea.Cmd {
-	src := s.deps.Active()
-	if _, gen := s.deps.Lineup.Generation(); src == nil || msg.Key != src.Key || !s.albums.Land(&msg.PageMsg, gen) {
+	src, ok := s.rt.Lineup.Active()
+	if _, gen := s.rt.Lineup.Generation(); !ok || msg.Key != src.Key || !s.albums.Land(&msg.PageMsg, gen) {
 		return nil
 	}
 
-	s.deps.Lineup.Report(msg.Gen, msg.Key, msg.Err)
+	s.rt.Lineup.Report(msg.Gen, msg.Key, msg.Err)
 
 	if msg.Err != nil {
-		s.deps.Log.Warn().Err(msg.Err).Str("source", msg.Key).Msg("could not load albums")
-
 		s.held = ""
 
 		return nil
@@ -71,7 +67,7 @@ func (s *State) land(msg *pageMsg) tea.Cmd {
 	counts := s.artist.Ref == "" && s.order.inUse(s.artist) != media.SortRandom && !s.listsFavorites()
 
 	if !more && counts {
-		s.deps.Lineup.Tallied(msg.Key, total)
+		s.rt.Lineup.Tallied(msg.Key, total)
 	}
 
 	s.keep()

@@ -32,7 +32,7 @@ func (m *Model) openArtist(artist *media.Artist) tea.Cmd {
 	m.view.search.Hide()
 
 	m.view.tab = tabAlbums
-	m.view.detail = nil
+	m.view.albums.CloseDetail()
 	m.view.albums.Filter(albumsview.Artist{Ref: artist.Ref, Name: artist.Name})
 	m.view.albums.Show()
 

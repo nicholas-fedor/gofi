@@ -14,21 +14,21 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/toast"
 )
 
-// TestSortMenuZones covers the sort menu's entries: the wheel moves its cursor, and a click on an
-// order lists the albums in it and closes the menu.
+// TestSortMenuZones covers the Albums sort menu's entries: the wheel over the menu moves its
+// cursor, and a click on an order lists the albums in it and closes the menu.
 func TestSortMenuZones(t *testing.T) {
 	t.Parallel()
 
 	r := newMouseRig(t, 120, 36)
 	r.clickText(t, "Recently added", 0)
-	require.True(t, r.m.view.sort.open)
+	require.True(t, r.m.view.albums.Menu())
 
 	col, row := r.cellOf(t, "│ Year", 2)
 	r.wheel(t, col+2, row, tea.MouseWheelDown)
-	assert.Equal(t, 1, r.m.view.sort.cursor)
+	require.True(t, r.m.view.albums.Menu(), "the wheel leaves the menu open")
 
 	r.click(t, col+2, row)
-	assert.False(t, r.m.view.sort.open)
+	assert.False(t, r.m.view.albums.Menu())
 	assert.Equal(t, media.SortYear, r.local.queries[len(r.local.queries)-1].Sort)
 }
 

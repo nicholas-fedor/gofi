@@ -15,6 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 )
 
 // TestPageReports covers the outcome of every page of albums that lands setting the status of its
@@ -126,7 +127,7 @@ func TestPageFailure(t *testing.T) {
 	require.ErrorIs(t, s.albums.Err(), errRefused)
 	assert.Nil(t, s.Load(), "a failed listing asks for nothing more")
 
-	s.deps.Active = func() *Source { return nil }
+	lineupOf(s).list = nil
 	s.Show()
 
 	_, ok := s.Update(pageMsg{
@@ -160,14 +161,13 @@ func TestPageKeepsAlbum(t *testing.T) {
 	assert.Empty(t, s.held, "an album that is not near enough is given up on")
 }
 
-// TestUpdateOthers covers the messages the view leaves to its caller, such as its request to open
-// an album's detail.
+// TestUpdateOthers covers the messages the view leaves to its caller, such as a key press.
 func TestUpdateOthers(t *testing.T) {
 	t.Parallel()
 
 	s, _ := newState(t, &designtest.AlbumsBrowser{}, nil)
 
-	for _, msg := range []tea.Msg{OpenMsg{Album: designtest.BoardAlbums()[0]}, tea.KeyPressMsg{Code: tea.KeyEnter}} {
+	for _, msg := range []tea.Msg{view.ToastMsg{}, tea.KeyPressMsg{Code: tea.KeyEnter}} {
 		cmd, ok := s.Update(msg)
 
 		assert.False(t, ok)

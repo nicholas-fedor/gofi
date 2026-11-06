@@ -114,6 +114,11 @@ func (l *fakeLineup) Choices() []view.Choice {
 	return choices
 }
 
+// Bump starts a new generation, as refresh does.
+func (l *fakeLineup) Bump() {
+	l.refresh()
+}
+
 // Generation returns the current generation.
 //
 // Returns:

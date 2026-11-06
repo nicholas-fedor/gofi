@@ -7,7 +7,11 @@ import (
 	"iter"
 	"slices"
 
+	tea "charm.land/bubbletea/v2"
+
+	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 )
 
 // Albums returns the albums that have loaded.
@@ -51,7 +55,7 @@ func (s *State) Cursor() int {
 // Returns:
 //   - bool: whether it does.
 func (s *State) FavoritesOffered() bool {
-	return s.deps.Favorites != nil && s.artist.Ref == ""
+	return s.rt.Favorites != nil && s.artist.Ref == ""
 }
 
 // FavoritesOnly reports whether the view lists the active source's favorite albums alone.
@@ -62,13 +66,32 @@ func (s *State) FavoritesOnly() bool {
 	return s.listsFavorites()
 }
 
-// Focused returns the album under the cursor.
+// Focused returns the row under the cursor as the row the shared keys act on: the track under
+// the album detail's cursor while it shows, or the album under the list's or the grid's.
 //
 // Returns:
-//   - media.Album: the album.
-//   - bool: whether the cursor is on a loaded album.
-func (s *State) Focused() (media.Album, bool) {
-	return s.albums.Focused()
+//   - view.Row: the row.
+//   - bool: whether the cursor is on a loaded row.
+func (s *State) Focused() (view.Row, bool) {
+	if s.detail != nil {
+		row := view.RowOf(favorites.KindTrack)
+		list := &s.detail.list
+
+		if list.Pos.Cursor >= len(list.Tracks) {
+			return row, false
+		}
+
+		row.Track = list.Tracks[list.Pos.Cursor]
+
+		return row, true
+	}
+
+	row := view.RowOf(favorites.KindAlbum)
+	album, ok := s.albums.Focused()
+
+	row.Album = album
+
+	return row, ok
 }
 
 // GridSize returns how many cards the grid fits across and down the main panel.
@@ -98,6 +121,25 @@ func (s *State) GridOn() bool {
 //   - bool: whether more may follow, while the total is unknown.
 func (s *State) Length() (int, bool) {
 	return s.albums.Length()
+}
+
+// Menu reports whether a menu of the panel's pickers shows.
+//
+// Returns:
+//   - bool: whether the source or the sort menu shows.
+func (s *State) Menu() bool {
+	return s.pickers.Menu()
+}
+
+// Open readies the view as its tab shows, with the menus closed: it asks for the albums missing
+// around the cursor.
+//
+// Returns:
+//   - tea.Cmd: the commands for the missing pages, or nil.
+func (s *State) Open() tea.Cmd {
+	s.pickers.Close()
+
+	return s.Load()
 }
 
 // Order returns the order the listing uses: the order chosen for it when the active source offers

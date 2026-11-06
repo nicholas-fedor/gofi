@@ -4,93 +4,71 @@
 package albums
 
 import (
-	"slices"
 	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/artwork"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/grid"
 )
 
-// noFavorites marks no album as a favorite.
-type noFavorites struct{}
-
-// favoriteRefs marks the albums whose Refs it holds as favorites.
+// favoriteRefs marks the albums and the tracks whose Refs it holds as favorites.
 type favoriteRefs map[string]bool
 
-// Album reports that no album is a favorite.
-func (noFavorites) Album(*media.Album) bool { return false }
+// The fake serves the view's marks.
+var _ view.Marks = favoriteRefs{}
 
-// Album reports whether the album's Ref is marked.
+// Album reports whether the album's Ref is a favorite.
 func (f favoriteRefs) Album(album *media.Album) bool { return f[album.Ref] }
 
-// boardMenus returns the pickers the boards show in the Albums panel's top border: the source and
-// the order. They are in the pickers' muted color, with their labels in a wide panel.
+// Artist reports that no artist is a favorite.
+func (favoriteRefs) Artist(*media.Artist) bool { return false }
+
+// Track reports whether the track's Ref is a favorite.
+func (f favoriteRefs) Track(track *media.Track) bool { return f[track.Ref] }
+
+// Queued reports that no queue entry is a favorite.
+func (favoriteRefs) Queued(*playback.Item) bool { return false }
+
+// drawPanel draws the view into a canvas the size of a panel, with the panel at its top left, the
+// board's playback state, no covers, and marks marking the favorites.
 //
 // Parameters:
-//   - pal: the styles to draw with.
-//   - source: the source picker's name.
-//   - order: the sort picker's name.
-//   - wide: whether the panel names its pickers.
-//
-// Returns:
-//   - []style.Segment: the pickers.
-func boardMenus(pal *style.Palette, source, order string, wide bool) []style.Segment {
-	picker := pal.Style(theme.TextMuted, theme.Background, false)
-	menus := []style.Segment{
-		{Style: picker, Text: source + style.MenuArrow},
-		{Style: picker, Text: style.Separator},
-		{Style: picker, Text: order + style.MenuArrow},
-	}
-
-	if wide {
-		label := pal.Style(theme.TextDim, theme.Background, false)
-
-		menus = slices.Insert(menus, len(menus)-1, style.Segment{Style: label, Text: "sort "})
-		menus = slices.Insert(menus, 0, style.Segment{Style: label, Text: "source "})
-	}
-
-	return menus
-}
-
-// boardLook returns what the Albums boards draw the panel with: no favorites, no covers, and the
-// local files' pickers in recently added order.
-//
-// Parameters:
-//   - pal: the styles to draw with.
+//   - t: the test.
+//   - s: the view.
 //   - width: the width of the panel.
+//   - height: the height of the panel.
+//   - marks: which rows are favorites.
 //
 // Returns:
-//   - Look: the look.
-func boardLook(pal *style.Palette, width int) Look {
-	return Look{
-		Favorites: noFavorites{},
-		Cover:     func(*media.Album) *artwork.Tile { return nil },
-		Menus:     boardMenus(pal, "Local", "Recently added", layout.Wide(width)),
-	}
-}
-
-// listCanvas draws the view's list into a canvas the size of a panel, with the panel at its top
-// left.
-func listCanvas(t *testing.T, s *State, width, height int, look *Look) *canvas.Canvas {
+//   - *canvas.Canvas: the canvas.
+func drawPanel(t *testing.T, s *State, width, height int, marks view.Marks) *canvas.Canvas {
 	t.Helper()
 
 	pal := designtest.Palette(t)
 	st := designtest.State()
 	cv := canvas.New(width, height, pal.Base)
+	frame := view.Frame{Playback: &st, Marks: marks, Control: nil, Covers: noCovers{}}
 
-	Draw(cv, &layout.Rect{Col: 0, Row: 0, Width: width, Height: height}, &st, s, look, pal)
+	s.Draw(cv, &layout.Rect{Col: 0, Row: 0, Width: width, Height: height}, &frame, pal)
 
 	return cv
+}
+
+// listCanvas draws the view's list into a canvas the size of a panel, with the panel at its top
+// left and no favorites.
+func listCanvas(t *testing.T, s *State, width, height int) *canvas.Canvas {
+	t.Helper()
+
+	return drawPanel(t, s, width, height, noMarks{})
 }
 
 // TestDrawMatchesBoard covers the list drawing the Albums panel of the 120x36 board and of the
@@ -101,8 +79,6 @@ func listCanvas(t *testing.T, s *State, width, height int, look *Look) *canvas.C
 //   - the range of the rows in view in the bottom border.
 func TestDrawMatchesBoard(t *testing.T) {
 	t.Parallel()
-
-	pal := designtest.Palette(t)
 
 	// tests lists each board with where its Albums panel sits and the rows its list shows.
 	tests := []struct {
@@ -119,10 +95,9 @@ func TestDrawMatchesBoard(t *testing.T) {
 			t.Parallel()
 
 			s, _ := boardState(t)
-			s.Resize(tt.rows, tt.panel.Width, tt.panel.Height)
+			s.Resize(panel(tt.panel.Width, tt.panel.Height))
 
-			look := boardLook(pal, tt.panel.Width)
-			got := listCanvas(t, s, tt.panel.Width, tt.panel.Height, &look).Plain()
+			got := listCanvas(t, s, tt.panel.Width, tt.panel.Height).Plain()
 
 			assert.Equal(t, strings.Join(designtest.Region(t, tt.board, &tt.panel), "\n"), got)
 		})
@@ -133,12 +108,8 @@ func TestDrawMatchesBoard(t *testing.T) {
 func TestDrawFavorites(t *testing.T) {
 	t.Parallel()
 
-	pal := designtest.Palette(t)
 	s, _ := boardState(t)
-	look := boardLook(pal, fullWidth)
-	look.Favorites = favoriteRefs{"1": true}
-
-	rows := strings.Split(listCanvas(t, s, fullWidth, fullHeight, &look).Plain(), "\n")
+	rows := strings.Split(drawPanel(t, s, fullWidth, fullHeight, favoriteRefs{"1": true}).Plain(), "\n")
 
 	assert.True(t, strings.HasPrefix(rows[4], style.EdgeVertical+style.GlyphFavorite), rows[4])
 	assert.False(t, strings.HasPrefix(rows[5], style.EdgeVertical+style.GlyphFavorite), rows[5])
@@ -152,10 +123,8 @@ func TestDrawFavorites(t *testing.T) {
 func TestDrawZones(t *testing.T) {
 	t.Parallel()
 
-	pal := designtest.Palette(t)
 	s, _ := boardState(t)
-	look := boardLook(pal, 136)
-	cv := listCanvas(t, s, 136, 43, &look)
+	cv := listCanvas(t, s, 136, 43)
 
 	tags := map[any]bool{}
 	for _, zone := range cv.Zones() {
@@ -180,18 +149,14 @@ func TestDrawGrid(t *testing.T) {
 	pal := designtest.Palette(t)
 	s, _ := boardState(t)
 	showGrid(s, fullWidth, fullHeight)
-	look := boardLook(pal, fullWidth)
+	cv := listCanvas(t, s, fullWidth, fullHeight)
+	top := strings.Split(cv.Plain(), "\n")
 
-	spec := func() style.Panel {
-		cv := canvas.New(fullWidth, fullHeight, pal.Base)
-		st := designtest.State()
+	at := canvas.Width(top[0][:strings.Index(top[0], "Grid")])
 
-		return Draw(cv, &layout.Rect{Col: 0, Row: 0, Width: fullWidth, Height: fullHeight}, &st, s, &look, pal)
-	}()
-
-	require.Len(t, spec.Toolbar, 2)
-	assert.Equal(t, pal.Style(theme.AccentFg, theme.Accent, true), spec.Toolbar[1].Style, "the Grid button is active")
-	assert.Equal(t, "1–10 of 1,046", spec.Footer)
+	assert.Contains(t, top[0], "▦ Grid", "the toolbar shows")
+	assert.Contains(t, top[len(top)-1], "1–10 of 1,046")
+	assert.Equal(t, pal.Style(theme.AccentFg, theme.Accent, true), cv.StyleAt(at, 0), "the Grid button is active")
 }
 
 // TestEnds covers the rows of the Albums view's listing that hold no album, which name the source
@@ -202,5 +167,5 @@ func TestEnds(t *testing.T) {
 	s, _ := newState(t, &designtest.AlbumsBrowser{}, nil)
 
 	assert.Equal(t, &grid.Ends{Last: nil, Loading: loadingCopy + "Local", Empty: emptyCopy}, s.ends())
-	assert.Equal(t, &grid.Head{Title: Title, Menus: nil, CountCells: countCells, Grid: true}, headOf(&Look{}, true))
+	assert.Equal(t, &grid.Head{Title: Title, Menus: nil, CountCells: countCells, Grid: true}, headOf(&look{favorites: nil, cover: nil, menus: nil}, true))
 }

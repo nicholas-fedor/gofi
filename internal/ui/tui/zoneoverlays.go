@@ -68,10 +68,6 @@ func (z menuItemZone) click(model *Model) tea.Cmd {
 		model.view.menu.cursor = z.index
 
 		return model.menuPress(keymap.Enter)
-	case model.view.sort.open:
-		model.view.sort.cursor = z.index
-
-		return model.sortPress(keymap.Enter)
 	case model.view.sources.MenuOpen():
 		return model.openAddFlow(model.view.sources.PickKind(z.index))
 	case model.view.addTo.Showing():

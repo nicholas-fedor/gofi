@@ -93,7 +93,7 @@ func drawDetail(
 //   - open: the detail's state.
 //
 // Returns:
-//   - string: the known parts, joined by [albumdetail.MetaSeparator].
+//   - string: the known parts, joined by [detail.MetaSeparator].
 func meta(open *openPlaylist) string {
 	if open.builtin() != "" {
 		return builtinMeta(open)

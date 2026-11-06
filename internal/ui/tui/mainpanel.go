@@ -70,6 +70,7 @@ func drawTabPanel(cv *canvas.Canvas, area *layout.Rect, st *playback.State, vw *
 func (vw *view) frame(st *playback.State) *tuiview.Frame {
 	return &tuiview.Frame{
 		Playback: st, Marks: &vw.marks, Control: func(key string) any { return transportZone{key: key} },
+		Covers: vw.artwork,
 	}
 }
 

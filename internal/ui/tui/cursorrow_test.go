@@ -51,7 +51,7 @@ func TestActionRow(t *testing.T) {
 	assert.Equal(t, favorites.KindTrack, row.Kind)
 	assert.Equal(t, "Angel", row.Track.Title)
 
-	r.m.view.detail = loadedAlbumDetail(t, &r.files.listing[0], nil, panelHeight(36))
+	r.m.view.albums.OpenDetail(&r.files.listing[0])
 	_, ok = r.m.actionRow()
 	assert.False(t, ok, "a detail with no track is on no row")
 

@@ -71,7 +71,6 @@ func designView(t *testing.T, file string) view {
 		queue:  queue.New(&tuiview.Runtime{Player: nil, Call: nil, State: nil, Gone: nil}),
 		lineup: designMenu(),
 		menu:   sourceMenu{entries: nil, cursor: 0, open: false},
-		sort:   newSortMenu(),
 		tab:    tabAlbums,
 		active: 0,
 		cursor: 0,
@@ -81,7 +80,7 @@ func designView(t *testing.T, file string) view {
 
 	board := strings.TrimSuffix(filepath.Base(file), ".txt")
 	width, height := boardSize(board)
-	src := albumsview.Source{
+	src := source.Connection{
 		Browser: &designtest.AlbumsBrowser{}, Key: source.LocalKey, Name: localName, Sorts: local.AlbumSorts(),
 	}
 
@@ -95,14 +94,14 @@ func designView(t *testing.T, file string) view {
 		radioBoard(t, &vw, board) || youtubeBoard(t, &vw, board) || playlistsBoard(t, &vw, board) ||
 		favoritesBoard(t, &vw, board) || ownBoard(t, &vw, board) || themeEditorBoard(t, &vw, board) ||
 		editBoard(t, &vw, board) || soundcloudBoard(t, &vw, board) {
-		return vw
+		return registered(vw)
 	}
 
 	switch board {
 	case "albums-80x24-source-menu", "albums-120x36-source-menu", "albums-200x50-source-menu":
 		// The boards highlight Moon Safari, the third album, and open the menu on Local.
 		vw.albums = localBoardAlbums(t, width, height)
-		vw.menu = sourceMenu{entries: designMenu(), cursor: 0, open: true}
+		openMenu(t, vw.albums, keymap.SourceMenu)
 	case "albums-120x36-playing", "albums-200x50-playing", "help-overlay-120x36", "compact-albums-80x24":
 		// The boards highlight Moon Safari, the third album.
 		vw.albums = localBoardAlbums(t, width, height)
@@ -141,11 +140,12 @@ func designView(t *testing.T, file string) view {
 		vw.marks = queueBoardMarks(&st)
 	case "album-detail-120x36":
 		vw.albums = localBoardAlbums(t, width, height)
-		vw.detail = detailBoardState(t)
+		vw.albums = detailBoardState(t)
+		vw.register(tabAlbums, vw.albums)
 	case "albums-grid-120x36":
 		// The board highlights Moon Safari, the third album.
 		vw.albums = localBoardAlbums(t, width, height)
-		cmd, ok := vw.albums.GridKey(keymap.ViewToggle)
+		cmd, ok := vw.albums.Key(keymap.ViewToggle, "")
 		require.True(t, ok)
 		settleAlbums(t, vw.albums, cmd)
 
@@ -206,7 +206,42 @@ func designView(t *testing.T, file string) view {
 		// The mini player and too small boards show no albums.
 	}
 
+	return registered(vw)
+}
+
+// registered makes a board's Albums, Artists and Tracks views their tabs' parts, as the model does.
+//
+// Parameters:
+//   - vw: the board's TUI state.
+//
+// Returns:
+//   - view: the state with the parts registered.
+func registered(vw view) view {
+	vw.register(tabAlbums, vw.albums)
+
+	if vw.artists != nil {
+		vw.register(tabArtists, vw.artists)
+	}
+
+	if vw.tracks != nil {
+		vw.register(tabTracks, vw.tracks)
+	}
+
 	return vw
+}
+
+// openMenu opens a menu of a part's pickers with its key, as a board shows it open.
+//
+// Parameters:
+//   - t: the test.
+//   - part: the part.
+//   - key: the menu's key, such as ctrl+s for the source menu.
+func openMenu(t *testing.T, part tuiview.View, key string) {
+	t.Helper()
+
+	_, ok := part.Key(key, "")
+	require.True(t, ok)
+	require.True(t, part.Menu())
 }
 
 // sortMenuBoard sets up the TUI state of the sort menu boards, which open the menu on recently
@@ -242,7 +277,7 @@ func sortMenuBoard(t *testing.T, vw *view, board string) bool {
 		return false
 	}
 
-	vw.sort.open = true
+	openMenu(t, vw.albums, keymap.SortMenu)
 
 	return true
 }

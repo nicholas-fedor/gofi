@@ -62,10 +62,10 @@ func TestTabZoneClosesDetail(t *testing.T) {
 	col, row := r.cellOf(t, "Dummy", 0)
 
 	r.doubleClick(t, col, row)
-	require.NotNil(t, r.m.view.detail)
+	require.True(t, detailShows(&r.m.view))
 
 	r.clickText(t, "◉ Albums", 0)
-	assert.Nil(t, r.m.view.detail)
+	assert.False(t, detailShows(&r.m.view))
 }
 
 // TestSettingsZone covers the sidebar's Settings row. It opens the Settings view in place of the

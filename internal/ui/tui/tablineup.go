@@ -36,13 +36,23 @@ func (l tabLineup) Active() (source.Connection, bool) {
 	return l.lineup.active()
 }
 
-// Choices returns the sources a source menu offers: every source but those that list playlists
-// alone, each with how many albums it holds as far as gofi has counted.
+// Choices returns the sources a source menu offers: every source that lists albums, artists and
+// tracks, each with how many albums it holds as far as gofi has counted. The sources that keep
+// playlists alone are left out, by their [source.Connection.PlaylistsOnly] flag.
 //
 // Returns:
 //   - []tuiview.Choice: the sources, in the lineup's order.
 func (l tabLineup) Choices() []tuiview.Choice {
-	return libraryEntries(l.lineup)
+	all := l.lineup.all()
+	entries := make([]tuiview.Choice, 0, len(all))
+
+	for i := range all {
+		if !all[i].PlaylistsOnly {
+			entries = append(entries, menuEntryOf(&all[i], l.lineup.total))
+		}
+	}
+
+	return entries
 }
 
 // Report sets the status of the source with key from the outcome of a call made for it in

@@ -12,47 +12,73 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 )
 
-// GridKey handles a key press the Albums view takes before the global keys. It takes the view
-// toggle key. While the grid shows, it takes the keys that move between its cards, which move
-// the cursor rather than seek.
+// Key acts on a key press. While a menu of the panel's pickers shows, the menu takes every key
+// but the quit keys. While the album detail shows, it takes its keys. Otherwise:
+//   - [ and ] ask the TUI to make the source before or after the active one active.
+//   - ctrl+s opens the source menu, and ctrl+o the sort menu.
+//   - the grid's keys move between its cards and v shows the list or the grid.
+//   - enter opens the album under the cursor in the album detail.
+//   - a and A add the album under the cursor to the queue.
+//   - esc leaves an artist's albums, which the TUI handles.
+//   - the list keys move the cursor.
 //
 // Parameters:
-//   - key: the key press, as [tea.KeyPressMsg.String] names it.
-//
-// Returns:
-//   - tea.Cmd: the commands for the albums the grid shows, or nil.
-//   - bool: whether the grid took the key.
-func (s *State) GridKey(key string) (tea.Cmd, bool) {
-	if !s.grid.Key(key, s.albums) {
-		return nil, false
-	}
-
-	return s.Load(), true
-}
-
-// Key handles a key press of the Albums view's list and grid that the global keys leave:
-//   - enter asks the caller to open the album detail of the album under the cursor.
-//   - a and A add the album to the queue.
-//   - the movement keys move the cursor.
-//
-// A key that moves the cursor puts it where the user wants it, so it does not go back to the
-// album it was on before a scan.
-//
-// Parameters:
-//   - key: the key press, as [tea.KeyPressMsg.String] names it.
+//   - key: the key press.
 //
 // Returns:
 //   - tea.Cmd: the command the key starts, or nil.
-//   - bool: true, since the list is the last to take the keys of the view.
-func (s *State) Key(key string) (tea.Cmd, bool) {
+//   - bool: whether the view took the key. The view leaves the keys it binds none of to the TUI.
+func (s *State) Key(key, _ string) (tea.Cmd, bool) {
+	switch {
+	case s.pickers.Menu():
+		return s.pickers.Key(key)
+	case s.detail != nil:
+		return s.detailKey(key)
+	default:
+		// The pickers, the grid and the list act on the key below.
+	}
+
+	if cmd, ok := s.pickers.Key(key); ok {
+		return cmd, true
+	}
+
+	if s.grid.Key(key, s.albums) {
+		return s.Load(), true
+	}
+
+	return s.listKey(key)
+}
+
+// listKey acts on the list's keys: enter opens the album under the cursor, a and A add it, esc
+// asks the TUI to leave the artist whose albums the view lists, and the list keys move the cursor.
+//
+// Parameters:
+//   - key: the key press.
+//
+// Returns:
+//   - tea.Cmd: the command the key starts, or nil.
+//   - bool: whether the key is one the list takes.
+func (s *State) listKey(key string) (tea.Cmd, bool) {
 	switch key {
 	case keymap.Enter:
-		return s.open(), true
+		return s.openFocused(), true
 	case keymap.Add, keymap.AddAlbum, keymap.AddAlbumShift:
 		return s.add(), true
+	case keymap.Esc:
+		if s.artist.Ref == "" {
+			return nil, false
+		}
+
+		return func() tea.Msg { return view.CloseArtistMsg{} }, true
 	default:
+		if !paging.Moves(key) {
+			return nil, false
+		}
+
 		s.held = ""
 		s.albums.Move(key)
 
@@ -66,8 +92,8 @@ func (s *State) Key(key string) (tea.Cmd, bool) {
 // Returns:
 //   - tea.Cmd: the command, or nil when there is no source or the cursor is on no loaded album.
 func (s *State) add() tea.Cmd {
-	src := s.deps.Active()
-	if src == nil {
+	src, ok := s.rt.Lineup.Active()
+	if !ok {
 		return nil
 	}
 
@@ -76,10 +102,10 @@ func (s *State) add() tea.Cmd {
 		return nil
 	}
 
-	_, gen := s.deps.Lineup.Generation()
-	browser, ref, ctrl := src.Browser, album.Ref, s.deps.Ctrl
+	_, gen := s.rt.Lineup.Generation()
+	browser, ref, ctrl := src.Browser, album.Ref, s.rt.Player
 
-	return s.deps.Load(src.Key, gen, func(ctx context.Context) ([]playback.Item, error) {
+	return s.rt.Load(src.Key, gen, func(ctx context.Context) ([]playback.Item, error) {
 		return source.AlbumItems(ctx, browser, ref)
 	}, func(ctx context.Context, items []playback.Item) error {
 		err := ctrl.Add(ctx, items)
@@ -91,16 +117,16 @@ func (s *State) add() tea.Cmd {
 	})
 }
 
-// open asks the caller to open the album detail of the album under the cursor.
+// openFocused opens the album under the cursor in the album detail.
 //
 // Returns:
-//   - tea.Cmd: the command, which delivers an OpenMsg, or nil when there is no source or the
+//   - tea.Cmd: the command that loads the album's tracks, or nil when there is no source or the
 //     cursor is on no loaded album.
-func (s *State) open() tea.Cmd {
+func (s *State) openFocused() tea.Cmd {
 	album, ok := s.albums.Focused()
-	if s.deps.Active() == nil || !ok {
+	if _, active := s.rt.Lineup.Active(); !active || !ok {
 		return nil
 	}
 
-	return func() tea.Msg { return OpenMsg{Album: album} }
+	return s.OpenDetail(&album)
 }

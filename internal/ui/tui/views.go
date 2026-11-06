@@ -8,6 +8,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	sourcesview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/sources"
@@ -44,7 +45,7 @@ func runUnder(ctx context.Context) runFunc {
 // Returns:
 //   - tea.Cmd: the command the view starts as it opens, or nil.
 func (m *Model) openTab(next tab) tea.Cmd {
-	m.view.detail = nil
+	m.view.albums.CloseDetail()
 	m.view.lists.Close()
 
 	if next == m.view.tab {
@@ -194,7 +195,7 @@ func (m *Model) sourcesChanged(msg sourcesview.ChangedMsg) tea.Cmd {
 		return nil
 	}
 
-	m.view.detail = nil
+	m.view.albums.CloseDetail()
 	m.view.albums.Show()
 
 	return tea.Batch(m.view.albums.Load(), m.reopenTab())
@@ -214,4 +215,26 @@ func (m *Model) tabKey(key string) tea.Cmd {
 	}
 
 	return nil
+}
+
+// closeDetail closes the playlist detail of the Playlists view, as its back hint and esc ask.
+func (vw *view) closeDetail() {
+	vw.lists.Close()
+}
+
+// detailAlbum returns the album the open tab's detail shows: the album detail of the Albums tab,
+// or the album the Playlists view's detail shows as one.
+//
+// Returns:
+//   - media.Album: the album.
+//   - bool: whether a detail shows an album.
+func (vw *view) detailAlbum() (media.Album, bool) {
+	switch {
+	case vw.tab == tabAlbums:
+		return vw.albums.Detail()
+	case vw.tab == tabPlaylists && vw.lists.Detailed():
+		return vw.lists.Opened()
+	default:
+		return media.Album{}, false
+	}
 }

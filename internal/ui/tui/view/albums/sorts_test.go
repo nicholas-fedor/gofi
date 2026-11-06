@@ -11,8 +11,11 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/ui/caption"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 )
 
 // TestSortBy covers choosing an order:
@@ -25,9 +28,7 @@ func TestSortBy(t *testing.T) {
 
 	files := &designtest.AlbumsBrowser{Listing: designtest.BoardAlbums(), Total: designtest.AlbumsCount}
 	s, lineup := boardState(t)
-	s.deps.Active = func() *Source {
-		return &Source{Browser: files, Key: source.LocalKey, Name: "Local", Sorts: localSorts()}
-	}
+	lineupOf(s).list = []source.Connection{{Browser: files, Key: source.LocalKey, Name: "Local", Sorts: localSorts()}}
 
 	settle(t, s, s.SortBy(media.SortName))
 
@@ -74,4 +75,53 @@ func TestListFavorites(t *testing.T) {
 
 	settle(t, s, s.SortBy(media.SortAdded))
 	assert.False(t, s.FavoritesOnly(), "an order lists every album again")
+}
+
+// TestSortsSide covers the sort side of the Albums view's pickers: the orders the source offers
+// and Favorites only below a rule, the entry in use, and the listing each entry chooses. While the
+// album detail shows, the sort menu has nothing to offer.
+func TestSortsSide(t *testing.T) {
+	t.Parallel()
+
+	files := &designtest.AlbumsBrowser{Listing: designtest.BoardAlbums(), Total: designtest.AlbumsCount}
+	s, _ := newState(t, files, files)
+	side := sorts{state: s}
+
+	assert.Equal(t, []string{"Recently added", "Name", "Artist", "Year", caption.FavoritesOnly}, side.Names())
+	assert.Equal(t, 4, side.Rule())
+	assert.Equal(t, 0, side.InUse())
+
+	settle(t, s, side.Sort(3))
+	assert.Equal(t, media.SortYear, s.Order())
+	assert.Equal(t, 3, side.InUse())
+
+	settle(t, s, side.Sort(4))
+	assert.True(t, s.FavoritesOnly())
+	assert.Equal(t, 4, side.InUse())
+	assert.Equal(t, caption.FavoritesOnly, s.orderName())
+
+	s.Filter(Artist{Ref: "ar-1", Name: "Air"})
+	assert.Equal(t, 0, side.Rule(), "one artist's albums offer no Favorites only")
+	assert.Nil(t, side.Sort(9))
+
+	album := designtest.BoardAlbums()[0]
+	s.OpenDetail(&album)
+	assert.Nil(t, side.Names())
+}
+
+// TestKeyLeavesArtist covers esc on an artist's albums asking the TUI to leave the artist, and esc
+// on every album leaving the key to the TUI.
+func TestKeyLeavesArtist(t *testing.T) {
+	t.Parallel()
+
+	s, _ := boardState(t)
+
+	_, ok := s.Key(keymap.Esc, "")
+	assert.False(t, ok)
+
+	s.Filter(Artist{Ref: "ar-1", Name: "Air"})
+
+	cmd, ok := s.Key(keymap.Esc, "")
+	require.True(t, ok)
+	assert.Equal(t, view.CloseArtistMsg{}, cmd())
 }

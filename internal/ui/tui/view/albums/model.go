@@ -4,33 +4,16 @@
 package albums
 
 import (
-	"context"
-	"time"
-
 	tea "charm.land/bubbletea/v2"
-	"github.com/rs/zerolog"
 
 	"github.com/nicholas-fedor/gofi/internal/media"
-	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/grid"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/list"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
 )
-
-// Source is a source the Albums view lists: its key, its display name, its browser and the orders
-// it lists albums in.
-type Source struct {
-	// Browser lists the source's albums and their tracks.
-	Browser source.Browser
-	// Key is the source's key, such as "local".
-	Key string
-	// Name is the source's display name, such as "Local".
-	Name string
-	// Sorts are the orders the source lists albums in, in the sort menu's order, or none for
-	// recently added alone.
-	Sorts []media.AlbumSort
-}
 
 // Artist is the artist whose albums the Albums view lists, on the active source.
 type Artist struct {
@@ -41,48 +24,6 @@ type Artist struct {
 	Name string
 }
 
-// Lineup is the part of the lineup the Albums view lists under. It holds the generation of the
-// active source's requests, and a new one starts when the order changes. It takes the status and
-// the count the outcome of a request gives a source.
-type Lineup interface {
-	view.CountingLineup
-
-	// Bump starts a new generation and cancels the requests of the current one, as a new
-	// listing of the active source does.
-	Bump()
-}
-
-// Controls is the part of the playback controller the Albums view's keys drive.
-type Controls interface {
-	// Add appends items to the queue.
-	Add(ctx context.Context, items []playback.Item) error
-}
-
-// Deps is what the Albums view lists from and drives outside itself.
-type Deps struct {
-	// Lineup holds the generation of the active source's requests.
-	Lineup Lineup
-	// Ctrl receives the add commands.
-	Ctrl Controls
-	// Active returns the active source, or nil when there is none.
-	Active func() *Source
-	// Favorites lists the favorite albums Favorites only lists, or is nil while gofi keeps no
-	// favorites.
-	Favorites FavoriteLister
-	// Now reads the clock, which the added times count from.
-	Now func() time.Time
-	// Load turns a load of what a key acts on into a command that runs outside the update loop:
-	// items loads the tracks as queue items, and act hands them to the controller. The command
-	// reports how both went for the source with key in generation gen, so the outcome sets the
-	// source's status.
-	Load func(
-		key string, gen uint64, items func(ctx context.Context) ([]playback.Item, error),
-		act func(ctx context.Context, items []playback.Item) error,
-	) tea.Cmd
-	// Log receives the failures to load a page.
-	Log *zerolog.Logger
-}
-
 // State is the state of the Albums view: the albums of the active source that have loaded, the
 // cursor and the scroll position, the cover grid, the order of the listing and the artist filter.
 // The pages load under the lineup's generation, so a source switch, a refresh or a new order
@@ -90,8 +31,10 @@ type Deps struct {
 //
 // It holds no lock, so only the update loop may use it.
 type State struct {
-	// deps is what the view lists from and drives.
-	deps Deps
+	// rt is how the view reaches the sources, the player and the TUI.
+	rt *view.Runtime
+	// detail is the album detail that shows in place of the list, or nil.
+	detail *albumDetail
 	// albums lists the albums of the active source in the order in use. Otherwise it lists the
 	// favorite albums alone, or the albums of one artist while the filter is set. It follows the
 	// current generation as it loads and keeps its rows until the view lists again.
@@ -103,32 +46,45 @@ type State struct {
 	// held is the Ref of the album the cursor goes back to once its row loads, after a scan listed
 	// the local files again. It is "" when the cursor stays where it is.
 	held string
+	// pickers is the source and sort pickers in the panel's top border, with their menus.
+	pickers view.Pickers
 	// order is the order of the listing and the orders the active source offers.
 	order order
 	// grid is the cover grid, which shows in place of the list while it is on.
 	grid grid.State
+	// height is the height of the panel, border included, which the album detail fits.
+	height int
 }
+
+// The Albums view is a tab's view.
+var _ view.View = (*State)(nil)
 
 // New returns the Albums view with nothing listed, in the session's default orders: recently
 // added for every album, and year for an artist's albums, as the Albums boards show them.
 //
 // Parameters:
-//   - deps: what the view lists from and drives. It holds the lineup, whose active source the
-//     view lists, and the controller a and A drive. It also holds the favorites Favorites only
-//     lists and the clock. Last, it holds how its loads run and where the failures to load go.
+//   - rt: the lineup, whose active source the view lists, the player a, A and the detail drive,
+//     the favorites Favorites only lists, the clock, and how the view's loads run.
 //
 // Returns:
 //   - *State: the view.
-func New(deps Deps) *State {
-	return &State{
-		deps:   deps,
-		albums: list.New(func(page list.PageMsg[media.Album]) tea.Msg { return pageMsg{PageMsg: page} }),
-		artist: Artist{Ref: "", Name: ""},
-		source: "",
-		held:   "",
-		order:  newOrder(),
-		grid:   grid.New(),
+func New(rt *view.Runtime) *State {
+	state := &State{
+		rt:      rt,
+		detail:  nil,
+		albums:  list.New(func(page list.PageMsg[media.Album]) tea.Msg { return pageMsg{PageMsg: page} }),
+		artist:  Artist{Ref: "", Name: ""},
+		source:  "",
+		held:    "",
+		order:   newOrder(),
+		grid:    grid.New(),
+		pickers: view.Pickers{},
+		height:  0,
 	}
+
+	state.pickers = view.NewPickers(view.ActiveSources{Lineup: rt.Lineup}, sorts{state: state})
+
+	return state
 }
 
 // Filter sets the artist whose albums the view lists, or the zero filter for every album. The
@@ -154,26 +110,36 @@ func (s *State) Relist() {
 	s.held = held
 }
 
-// Resize takes how many rows the list shows and the size of the panel the grid draws in. It
-// keeps the cursor in view. The caller loads the albums the larger list may now show.
+// Resize takes the panel the view draws in: the list's rows, the grid's size and the album
+// detail's height. It keeps the cursor in view and asks for the albums the larger list may now
+// show. An empty panel closes the menus.
 //
 // Parameters:
-//   - rows: how many rows the list shows.
-//   - width: the width of the main panel, including its border.
-//   - height: the height of the main panel, including its border.
-func (s *State) Resize(rows, width, height int) {
-	s.albums.Resize(rows)
-	s.grid.Fit(width, height)
+//   - area: the panel, border included.
+//
+// Returns:
+//   - tea.Cmd: the commands for the missing pages, or nil.
+func (s *State) Resize(area layout.Rect) tea.Cmd {
+	if area.Height == 0 {
+		s.pickers.Close()
+	}
+
+	s.height = area.Height
+	s.albums.Resize(max(area.Height-style.BorderCells-table.HeaderRows, 0))
+	s.grid.Fit(area.Width, area.Height)
+
+	if s.detail != nil {
+		s.detail.list.Resize(area.Height)
+	}
+
+	return s.Load()
 }
 
 // Show lists the active source from its first album. It names the source and offers its album
 // orders in the sort menu. It empties the albums, the cursor and the scroll position. The caller
 // loads.
 func (s *State) Show() {
-	src := s.deps.Active()
-	if src == nil {
-		src = &Source{Browser: nil, Key: "", Name: "", Sorts: nil}
-	}
+	src, _ := s.rt.Lineup.Active()
 
 	s.source = src.Name
 	s.order.offer(src.Sorts)
@@ -205,5 +171,5 @@ func (s *State) keep() {
 // Returns:
 //   - bool: whether it does.
 func (s *State) listsFavorites() bool {
-	return s.order.favoritesOnly(s.artist, s.deps.Favorites != nil)
+	return s.order.favoritesOnly(s.artist, s.rt.Favorites != nil)
 }
