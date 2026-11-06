@@ -4,6 +4,7 @@
 package control
 
 import (
+	"math"
 	"testing"
 	"time"
 
@@ -55,6 +56,8 @@ func TestParseSeek(t *testing.T) {
 		{"-0:15", 75 * time.Second},
 		{"-5m", 0},
 		{"2562047:47:16", 2562047*time.Hour + 47*time.Minute + 16*time.Second},
+		// A step past the longest duration stops there, at the end, rather than wrapping.
+		{"+2562047:47:16", time.Duration(math.MaxInt64)},
 	}
 
 	for _, tt := range valid {

@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"math"
 	"strconv"
 	"strings"
 	"time"
@@ -56,7 +57,7 @@ func seek(ctx context.Context, player Player, arg string) error {
 //   - current: the current position, for relative seeks.
 //
 // Returns:
-//   - [time.Duration]: the target, never below zero.
+//   - [time.Duration]: the target, from zero to the longest duration.
 //   - error: a failure showing the accepted forms when arg does not parse.
 func parseSeek(arg string, current time.Duration) (time.Duration, error) {
 	sign, body := 0, arg
@@ -77,6 +78,11 @@ func parseSeek(arg string, current time.Duration) (time.Duration, error) {
 
 	if sign == 0 {
 		return offset, nil
+	}
+
+	// A step forward past the longest duration stops there, so the player puts it at the end.
+	if sign > 0 && offset > math.MaxInt64-current {
+		return math.MaxInt64, nil
 	}
 
 	return max(current+time.Duration(sign)*offset, 0), nil
