@@ -76,14 +76,3 @@ func (s *State) land(msg *answerMsg) {
 
 	s.answer(msg)
 }
-
-// ask returns the command that hands the caller a message asking it to do something.
-//
-// Parameters:
-//   - msg: the message.
-//
-// Returns:
-//   - tea.Cmd: the command, which delivers msg.
-func ask(msg tea.Msg) tea.Cmd {
-	return func() tea.Msg { return msg }
-}

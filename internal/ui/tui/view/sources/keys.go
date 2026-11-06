@@ -76,17 +76,6 @@ func (s *State) cardKey(key string) (tea.Cmd, bool) {
 	}
 }
 
-// ask returns the command that hands the caller a message asking it for something.
-//
-// Parameters:
-//   - msg: the message.
-//
-// Returns:
-//   - tea.Cmd: the command, which delivers msg.
-func ask(msg tea.Msg) tea.Cmd {
-	return func() tea.Msg { return msg }
-}
-
 // Help returns the group of keys the help overlay names for the Sources view, in the order its
 // key line names them.
 //

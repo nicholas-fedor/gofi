@@ -13,6 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 )
 
 // CreateAskMsg asks the caller to open the New playlist dialog, which creates one of gofi's own
@@ -107,9 +108,9 @@ func (s *State) editKey(key string) (tea.Cmd, bool) {
 
 	switch key {
 	case keymap.Edit:
-		return ask(RenameAskMsg{Name: playlist.Title}), true
+		return view.Ask(RenameAskMsg{Name: playlist.Title}), true
 	case keymap.DeletePlaylist, keymap.DeletePlaylistShift:
-		return ask(DeleteAskMsg{Playlist: playlist}), true
+		return view.Ask(DeleteAskMsg{Playlist: playlist}), true
 	case keymap.Remove:
 		return s.editEntry(func(ctx context.Context, at int) error {
 			_, err := lib.Remove(ctx, playlist.Title, []int{at})
@@ -143,11 +144,11 @@ func (s *State) listKey(key string) (tea.Cmd, bool) {
 
 	switch {
 	case key == keymap.New:
-		return ask(CreateAskMsg{Request: nil}), true
+		return view.Ask(CreateAskMsg{Request: nil}), true
 	case key == keymap.Edit && own:
-		return ask(RenameAskMsg{Name: playlist.Title}), true
+		return view.Ask(RenameAskMsg{Name: playlist.Title}), true
 	case key == keymap.Remove && own:
-		return ask(DeleteAskMsg{Playlist: playlist}), true
+		return view.Ask(DeleteAskMsg{Playlist: playlist}), true
 	case key == keymap.Edit, key == keymap.Remove:
 		// Favorites, Recently played and the row that creates a playlist keep their names.
 		return nil, true
@@ -211,17 +212,6 @@ func (s *State) moveEntry(key string) tea.Cmd {
 	}
 
 	return cmd
-}
-
-// ask returns the command that asks the caller for what msg names.
-//
-// Parameters:
-//   - msg: the ask.
-//
-// Returns:
-//   - tea.Cmd: the command, which delivers msg.
-func ask(msg tea.Msg) tea.Cmd {
-	return func() tea.Msg { return msg }
 }
 
 // wrapped returns an error with what failed before it, or nil for no error.

@@ -4,6 +4,8 @@
 package view
 
 import (
+	tea "charm.land/bubbletea/v2"
+
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/toast"
 )
@@ -49,4 +51,16 @@ type ToastMsg struct {
 	Body string
 	// Kind is how the toast shows, such as an error.
 	Kind toast.Kind
+}
+
+// Ask returns the command that delivers msg, as a view asks the TUI for a request verb or a
+// dialog.
+//
+// Parameters:
+//   - msg: the ask.
+//
+// Returns:
+//   - tea.Cmd: the command.
+func Ask(msg tea.Msg) tea.Cmd {
+	return func() tea.Msg { return msg }
 }

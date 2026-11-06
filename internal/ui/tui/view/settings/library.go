@@ -15,6 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/sourcecard"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
 )
 
@@ -86,12 +87,12 @@ func (s *State) RemoveFolder(folder string) tea.Cmd {
 // Returns:
 //   - string: the status, or "".
 func (s *State) folderStatus(folder string) string {
-	view := s.deps.Sources
-	if view == nil || !s.values.on(settings.LocalWatchKey) {
+	sources := s.deps.Sources
+	if sources == nil || !s.values.on(settings.LocalWatchKey) {
 		return ""
 	}
 
-	local := view.Local()
+	local := sources.Local()
 
 	at := slices.IndexFunc(local.Folders, func(each source.WatchedFolder) bool { return each.Root == folder })
 	if at < 0 {
@@ -123,7 +124,7 @@ func (s *State) libraryLines() []paneLine {
 		pressAct(func(button int) tea.Cmd {
 			switch button {
 			case addFolderButton:
-				return action(ActionAddFolder, "")
+				return view.Ask(view.AddFolderMsg{Keep: s.AddFolder})
 			case rescanButton:
 				return action(ActionRescan, "")
 			default:
@@ -141,7 +142,11 @@ func (s *State) libraryLines() []paneLine {
 		pane.item(format.HomePath(folder), []paneCell{
 			{text: s.folderStatus(folder), at: folderStatusInset, tone: theme.TextMuted},
 		}, cursorButtonValue(dialog.RemoveCopy), pressAct(func(int) tea.Cmd {
-			return action(ActionRemoveFolder, folder)
+			others := slices.ContainsFunc(folders, func(each string) bool { return each != folder })
+
+			return view.Ask(view.RemoveFolderMsg{
+				Remove: func() tea.Cmd { return s.RemoveFolder(folder) }, Folder: folder, Others: others,
+			})
 		}))
 	}
 

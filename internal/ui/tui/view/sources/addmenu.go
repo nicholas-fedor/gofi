@@ -13,6 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/menu"
 )
 
@@ -82,7 +83,7 @@ func (s *State) menuKey(key string) tea.Cmd {
 			return nil
 		}
 
-		return ask(AddMsg{Kind: kinds[max(min(s.adding.cursor, len(kinds)-1), 0)].Name})
+		return view.Ask(AddMsg{Kind: kinds[max(min(s.adding.cursor, len(kinds)-1), 0)].Name})
 	case keymap.Esc, keymap.New:
 		s.adding.open = false
 	default:

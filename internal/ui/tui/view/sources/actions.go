@@ -10,6 +10,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
 )
 
@@ -120,7 +121,7 @@ func (s *State) landRemoval(msg *removedMsg) tea.Cmd {
 	delete(s.testing, msg.key)
 	s.FocusedSource()
 
-	return ask(ChangedMsg{Switched: switched})
+	return view.Ask(ChangedMsg{Switched: switched})
 }
 
 // landSearch takes in the outcome of putting a source in search or leaving it out. A failed
@@ -142,7 +143,7 @@ func (s *State) landSearch(msg *SearchMsg) tea.Cmd {
 
 	s.deps.Lineup.MarkInSearch(msg.Key, msg.On)
 
-	return ask(ChangedMsg{Switched: false})
+	return view.Ask(ChangedMsg{Switched: false})
 }
 
 // landTest takes in the outcome of testing a source and sets its status, as any other call to
@@ -208,11 +209,11 @@ func (s *State) pressButton(label string) tea.Cmd {
 
 	switch {
 	case label == editButtonCopy:
-		return ask(EditAskMsg{Key: key})
+		return view.Ask(EditAskMsg{Key: key})
 	case src.Local:
 		return nil
 	case label == signin.SignInCopy:
-		return ask(signin.AgainMsg{Key: key})
+		return view.Ask(signin.AgainMsg{Key: key})
 	case label == dialog.RemoveCopy:
 		s.ask()
 

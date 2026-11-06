@@ -97,7 +97,7 @@ func (s *State) listingKey(key string) (tea.Cmd, bool) {
 	switch key {
 	case keymap.Enter:
 		if s.creating() {
-			return ask(CreateAskMsg{Request: nil}), true
+			return view.Ask(CreateAskMsg{Request: nil}), true
 		}
 
 		return s.openDetail(), true
@@ -176,7 +176,7 @@ func (s *State) builtinKey(key string) (tea.Cmd, bool) {
 	case !ok:
 		return nil, key == keymap.Remove
 	case key == keymap.Remove && row.Favorite != nil:
-		return ask(view.UnfavorMsg{Favorite: *row.Favorite}), true
+		return view.Ask(view.UnfavorMsg{Favorite: *row.Favorite}), true
 	case key != keymap.Enter:
 		return nil, false
 	default:
@@ -200,9 +200,9 @@ func (s *State) openRow(row *Row) (tea.Cmd, bool) {
 	case row.Kind == favorites.KindStation && row.Play != nil:
 		return s.playStation(row.Play.Ref), true
 	case row.Kind == favorites.KindAlbum:
-		return ask(view.OpenAlbumMsg{Album: row.Favorite.AsAlbum()}), true
+		return view.Ask(view.OpenAlbumMsg{Album: row.Favorite.AsAlbum()}), true
 	case row.Kind == favorites.KindArtist:
-		return ask(view.OpenArtistMsg{Artist: media.Artist{
+		return view.Ask(view.OpenArtistMsg{Artist: media.Artist{
 			Source: row.Favorite.Source, Ref: row.Favorite.Ref, Name: row.Favorite.Title, Albums: 0,
 		}}), true
 	default:

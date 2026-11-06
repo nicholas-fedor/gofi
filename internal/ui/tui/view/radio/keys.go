@@ -10,6 +10,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 )
 
 // Key handles a key press of the Radio view. While Browse's search field has the focus, it takes
@@ -73,16 +74,16 @@ func (s *State) Key(key, text string) (tea.Cmd, bool) {
 func (s *State) askKey(key string) (tea.Cmd, bool) {
 	switch key {
 	case keymap.New:
-		return ask(AddStationAskMsg{}), true
+		return view.Ask(AddStationAskMsg{}), true
 	case keymap.Edit:
 		focused, ok := s.station()
 		if !ok {
 			return nil, true
 		}
 
-		return ask(EditStationAskMsg{Station: focused}), true
+		return view.Ask(EditStationAskMsg{Station: focused}), true
 	case keymap.Import:
-		return ask(ImportAskMsg{Stations: s.Stations()}), true
+		return view.Ask(ImportAskMsg{Stations: s.Stations()}), true
 	case keymap.Browse:
 		if s.browse == nil {
 			return nil, true
@@ -140,15 +141,4 @@ func (s *State) withStation(fn action) tea.Cmd {
 	item, ctrl := itemOf(&s.stations[s.pos.Cursor]), s.rt.Player
 
 	return s.rt.Call(func(ctx context.Context) error { return fn(ctx, ctrl, &item) })
-}
-
-// ask returns the command that hands the caller a message asking it to open something.
-//
-// Parameters:
-//   - msg: the message.
-//
-// Returns:
-//   - tea.Cmd: the command, which delivers msg.
-func ask(msg tea.Msg) tea.Cmd {
-	return func() tea.Msg { return msg }
 }

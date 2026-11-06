@@ -5,6 +5,9 @@ package tui
 
 import (
 	tea "charm.land/bubbletea/v2"
+
+	folderdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/folder"
+	tuiview "github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 )
 
 // dialogSpec opens the dialog a view's message asks for, and reports whether the message was such
@@ -17,9 +20,18 @@ type dialogSpec func(m *Model, msg tea.Msg) (tea.Cmd, bool)
 //   - []dialogSpec: the dialogs.
 func dialogSpecs() []dialogSpec {
 	return []dialogSpec{
-		(*Model).playlistNameAsk, (*Model).stationAsk, (*Model).sourceAsk, (*Model).folderAsk,
+		(*Model).playlistNameAsk, (*Model).stationAsk, (*Model).sourceAsk,
 		(*Model).scrobbleAsk, (*Model).themeAsk,
 	}
+}
+
+// viewDialogs returns the specs of the dialogs whose packages own them, each opened over the
+// views' runtime.
+//
+// Returns:
+//   - []tuiview.DialogSpec: the specs.
+func viewDialogs() []tuiview.DialogSpec {
+	return []tuiview.DialogSpec{folderdialog.Spec}
 }
 
 // dialogAsk opens the dialog a view's message asks for.
@@ -35,6 +47,19 @@ func (m *Model) dialogAsk(msg tea.Msg) (tea.Cmd, bool) {
 		if cmd, ok := spec(m, msg); ok {
 			return cmd, true
 		}
+	}
+
+	for _, spec := range viewDialogs() {
+		opened, cmd, ok := spec(m.viewRuntime(), msg)
+		if !ok {
+			continue
+		}
+
+		if opened == nil || !m.openDialog(opened) {
+			return nil, true
+		}
+
+		return cmd, true
 	}
 
 	return nil, false

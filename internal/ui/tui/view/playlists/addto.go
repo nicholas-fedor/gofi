@@ -13,6 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 )
 
 // AddRequest is what the Add to playlist menu adds: the items it loads, and what its outcome says
@@ -177,7 +178,7 @@ func (a *AddTo) Key(key string) tea.Cmd {
 		if a.cursor >= len(a.names) {
 			request := a.request
 
-			return ask(CreateAskMsg{Request: &request})
+			return view.Ask(CreateAskMsg{Request: &request})
 		}
 
 		return a.Add(a.names[a.cursor], a.request)

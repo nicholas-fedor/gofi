@@ -16,7 +16,7 @@ import (
 func TestAction(t *testing.T) {
 	t.Parallel()
 
-	assert.Equal(t, ActionMsg{Arg: "/music", Act: ActionRemoveFolder}, action(ActionRemoveFolder, "/music")())
+	assert.Equal(t, ActionMsg{Arg: "lastfm", Act: ActionLink}, action(ActionLink, "lastfm")())
 }
 
 // TestThemeAsk covers i, n and e asking for the Import theme dialog and the theme editor, and

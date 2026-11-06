@@ -73,7 +73,7 @@ func (s *State) enter() tea.Cmd {
 	}
 
 	if artist, ok := s.FocusedArtist(); ok {
-		return ask(view.OpenArtistMsg{Artist: artist})
+		return view.Ask(view.OpenArtistMsg{Artist: artist})
 	}
 
 	return nil

@@ -13,6 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 	sourcesview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/sources"
 )
 
@@ -155,7 +156,9 @@ func TestPaneButtons(t *testing.T) {
 	rig.press(t, "g")
 	require.Equal(t, 0, rig.state.stop(), "the cursor is on Music folders")
 
-	assert.Equal(t, []tea.Msg{ActionMsg{Arg: "", Act: ActionAddFolder}}, rig.press(t, "enter"))
+	pressed := rig.press(t, "enter")
+	require.Len(t, pressed, 1)
+	assert.IsType(t, view.AddFolderMsg{}, pressed[0])
 
 	rig.press(t, "right", "right")
 	assert.Equal(t, 1, rig.state.button)

@@ -119,8 +119,6 @@ func TestSettingsMsgsWithoutTheView(t *testing.T) {
 	_, ok := m.settingsMsg(tuiview.ChangedMsg{Kind: changes.KindStations})
 	assert.False(t, ok)
 
-	m.openFolderDialog()
-	m.openRemoveFolder("/a")
 	m.openScrobbleUnlink(scrobble.Lastfm)
 	assert.Nil(t, m.view.dialog, "no dialog opens without the view")
 }

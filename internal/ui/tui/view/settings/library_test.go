@@ -10,17 +10,19 @@ import (
 
 	"github.com/adrg/xdg"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/caption"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/sourcecard"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 )
 
 // TestLibraryLines covers the Library section. The buttons ask the caller for the Add folder
 // dialog and a rescan. Each music folder shows how it is kept current, with a Remove that asks
-// the caller about the folder. Then come the watch's toggle, the checks' stepper with its range
+// the caller about the folder, saying whether other folders stay. Then come the watch's toggle, the checks' stepper with its range
 // from the setting, and the search's toggle.
 func TestLibraryLines(t *testing.T) {
 	t.Parallel()
@@ -30,10 +32,16 @@ func TestLibraryLines(t *testing.T) {
 	music := filepath.Join(xdg.Home, "Music")
 
 	assert.Equal(t, []string{caption.FoldersLabel, "~/Music", designtest.BoardNASFolder, watchCopy, pollCopy, includeCopy}, labels(lines))
-	assert.Equal(t, ActionMsg{Arg: "", Act: ActionAddFolder}, lines[2].act.press(addFolderButton)())
+	added, ok := lines[2].act.press(addFolderButton)().(view.AddFolderMsg)
+	require.True(t, ok)
+	assert.NotNil(t, added.Keep)
 	assert.Equal(t, ActionMsg{Arg: "", Act: ActionRescan}, lines[2].act.press(rescanButton)())
 	assert.Nil(t, lines[2].act.press(2))
-	assert.Equal(t, ActionMsg{Arg: music, Act: ActionRemoveFolder}, lines[6].act.press(0)())
+	removed, ok := lines[6].act.press(0)().(view.RemoveFolderMsg)
+	require.True(t, ok)
+	assert.Equal(t, music, removed.Folder)
+	assert.True(t, removed.Others, "the NAS folder stays to rescan")
+	assert.NotNil(t, removed.Remove)
 	assert.Equal(t, "15 min", lines[13].value.text)
 	assert.Equal(t, "Folders gofi cannot watch, such as shares, from 1 to 1440 min.", lines[14].label)
 }

@@ -110,15 +110,17 @@ func (s *browser) land(msg *pageMsg) tea.Cmd {
 func (s *State) landAdded(msg *addedMsg) tea.Cmd {
 	switch {
 	case errors.Is(msg.Err, stations.ErrExists):
-		return ask(view.ToastMsg{Err: nil, Title: caption.StationKept, Body: msg.Name, Kind: toast.Info})
+		return view.Ask(view.ToastMsg{Err: nil, Title: caption.StationKept, Body: msg.Name, Kind: toast.Info})
 	case msg.Err != nil:
 		title, body, ok := toast.Failure(msg.Err, addFailedTitle)
 		if !ok {
 			return nil
 		}
 
-		return ask(view.ToastMsg{Err: msg.Err, Title: title, Body: body, Kind: toast.Error})
+		return view.Ask(view.ToastMsg{Err: msg.Err, Title: title, Body: body, Kind: toast.Error})
 	default:
-		return tea.Batch(s.list(), ask(view.ToastMsg{Err: nil, Title: addedTitle, Body: msg.Name, Kind: toast.Info}))
+		added := view.ToastMsg{Err: nil, Title: addedTitle, Body: msg.Name, Kind: toast.Info}
+
+		return tea.Batch(s.list(), view.Ask(added))
 	}
 }

@@ -37,10 +37,6 @@ const (
 	ActionOpenSources Action = iota + 1
 	// ActionWelcome shows the first run again.
 	ActionWelcome
-	// ActionAddFolder opens the Add folder dialog.
-	ActionAddFolder
-	// ActionRemoveFolder asks before a music folder is removed.
-	ActionRemoveFolder
 	// ActionRescan scans the music folders.
 	ActionRescan
 	// ActionLink opens a scrobbling service's link dialog.
