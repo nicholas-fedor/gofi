@@ -25,7 +25,7 @@ func drawnSettingsBoard(t *testing.T, state *State) *canvas.Canvas {
 
 	pal := designtest.Palette(t)
 	cv := canvas.New(settingsPanelWidth, settingsPanelHeight, pal.Base)
-	Draw(cv, &layout.Rect{Col: 0, Row: 0, Width: settingsPanelWidth, Height: settingsPanelHeight}, state, boardLook(), pal)
+	state.Draw(cv, &layout.Rect{Col: 0, Row: 0, Width: settingsPanelWidth, Height: settingsPanelHeight}, nil, pal)
 
 	return cv
 }

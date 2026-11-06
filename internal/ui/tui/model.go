@@ -347,10 +347,6 @@ func (m *Model) resize(width, height int) tea.Cmd {
 		}
 	}
 
-	if m.view.settings != nil {
-		m.view.settings.Resize(panelHeight(height))
-	}
-
 	// A layout without the main panel gives the parts no room, which closes their menus.
 	area := layout.Rect{Col: 0, Row: 0, Width: 0, Height: 0}
 	if layout.Browses(layout.For(width, height)) {

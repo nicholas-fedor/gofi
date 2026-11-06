@@ -74,7 +74,7 @@ func (s *State) loadTerminals() tea.Cmd {
 
 	s.terminals.asked = true
 
-	return s.deps.Run(func(context.Context) tea.Msg {
+	return s.rt.Run(func(context.Context) tea.Msg {
 		msg := TerminalsMsg{preferred: "", found: nil}
 
 		preferred, err := finder.Default()

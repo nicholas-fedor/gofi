@@ -15,8 +15,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/toast"
 	settingsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/settings"
 )
@@ -62,7 +60,7 @@ func (m *Model) openSettings() tea.Cmd {
 		Probe: m.opts.Hooks.Desktop, Terminals: m.opts.Hooks.Terminals, Platform: m.opts.Hooks.Platform,
 		Exporter: nil, KeepPick: nil,
 		ServiceName: scrobbleName, Apply: m.applyTheme,
-		Run: m.run, Dirs: m.opts.Hooks.Dirs, LogLevel: m.opts.Log.GetLevel().String(), Output: m.view.nowPlaying.Output,
+		Dirs: m.opts.Hooks.Dirs, LogLevel: m.opts.Log.GetLevel().String(), Output: m.view.nowPlaying.Output,
 		Kept: theme.Pick{Name: m.opts.Theme, Mode: m.opts.Appearance}, Themes: m.opts.Themes, Detected: m.detected,
 	}
 
@@ -78,10 +76,10 @@ func (m *Model) openSettings() tea.Cmd {
 		deps.Exporter = m.opts.ThemeFiles
 	}
 
-	m.view.settings = settingsview.New(&deps)
-	m.view.settings.Resize(panelHeight(m.height))
+	m.view.settings = settingsview.New(m.viewRuntime(), &deps)
+	m.view.settings.Resize(mainPanelRect(m.width, m.height))
 
-	return m.view.settings.Load()
+	return m.view.settings.Open()
 }
 
 // closeSettings closes the Settings view, putting back the theme it previews when the preview
@@ -109,20 +107,6 @@ func (m *Model) keepPick(pick theme.Pick) tea.Cmd {
 	return m.run(func(ctx context.Context) tea.Msg {
 		return settingsSavedMsg{err: savePick(ctx, store, pick)}
 	})
-}
-
-// drawSettingsTab draws the Settings view's panel, whose New theme… and Import… buttons open
-// the model's dialogs.
-//
-// Parameters:
-//   - cv: the canvas to draw on.
-//   - area: where the panel goes, including its border.
-//   - vw: the TUI state, which holds the Settings view.
-//   - pal: the styles to draw with.
-func drawSettingsTab(cv *canvas.Canvas, area *layout.Rect, vw *view, pal *style.Palette) {
-	look := settingsview.Look{Zones: &settingsview.Zones{NewTheme: themeNewZone{}, ImportTheme: themeImportZone{}}}
-
-	settingsview.Draw(cv, area, vw.settings, &look, pal)
 }
 
 // settingsMsg takes in the messages of the Settings view: what its sections ask of the model,
@@ -288,58 +272,6 @@ func (m *Model) landThemeExported(msg *settingsview.ExportedMsg) tea.Cmd {
 	return m.view.toasts.Push(toast.Info, toastExportedTitle+msg.Name, body)
 }
 
-// settingsClick hands a click to the Settings view when it hit one of the view's sections,
-// lines, pills, arrows, buttons, theme rows or appearances.
-//
-// Parameters:
-//   - tag: the tag of the zone the click hit.
-//
-// Returns:
-//   - tea.Cmd: the command the click starts, or nil.
-//   - bool: whether the zone is the Settings view's.
-func (m *Model) settingsClick(tag any) (tea.Cmd, bool) {
-	if m.view.settings == nil {
-		return nil, false
-	}
-
-	return m.view.settings.Click(tag)
-}
-
-// settingsDoubleClick hands a double-click to the Settings view when it hit one of the view's
-// theme rows.
-//
-// Parameters:
-//   - tag: the tag of the zone the double-click hit.
-//
-// Returns:
-//   - tea.Cmd: the command the double-click starts, or nil.
-//   - bool: whether the zone is one the Settings view opens.
-func (m *Model) settingsDoubleClick(tag any) (tea.Cmd, bool) {
-	if m.view.settings == nil {
-		return nil, false
-	}
-
-	return m.view.settings.DoubleClick(tag)
-}
-
-// settingsScroll hands a step of the wheel to the Settings view when it turned over one of the
-// view's lines or theme rows.
-//
-// Parameters:
-//   - tag: the tag of the zone under the pointer.
-//   - key: keymap.Up for a step up, or keymap.Down for a step down.
-//
-// Returns:
-//   - tea.Cmd: the command the step starts, or nil.
-//   - bool: whether the zone is one the Settings view scrolls.
-func (m *Model) settingsScroll(tag any, key string) (tea.Cmd, bool) {
-	if m.view.settings == nil {
-		return nil, false
-	}
-
-	return m.view.settings.Scroll(tag, key)
-}
-
 // savePick writes a pick to the settings.
 //
 // Parameters:
@@ -359,28 +291,4 @@ func savePick(ctx context.Context, store settingsview.Setter, pick theme.Pick) e
 	}
 
 	return nil
-}
-
-// settingsTyping hands the key presses and pastes to the Settings view while one of its text
-// settings is edited in its field, so the keys type into it rather than act. ctrl+c still quits.
-//
-// Parameters:
-//   - msg: the message.
-//
-// Returns:
-//   - tea.Cmd: the write enter starts, or nil.
-//   - bool: whether the field took the message.
-func (m *Model) settingsTyping(msg tea.Msg) (tea.Cmd, bool) {
-	if m.view.settings == nil || !m.view.settings.Typing() {
-		return nil, false
-	}
-
-	switch msg := msg.(type) {
-	case tea.KeyPressMsg:
-		return m.view.settings.Type(msg.String(), msg.Text)
-	case tea.PasteMsg:
-		return nil, m.view.settings.Paste(msg.Content)
-	default:
-		return nil, false
-	}
 }

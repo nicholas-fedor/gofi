@@ -46,7 +46,7 @@ func (m *Model) knowThemes(read []*theme.Theme) {
 
 	if m.view.settings != nil {
 		m.view.settings.Offer(added)
-		m.view.settings.Resize(panelHeight(m.height))
+		m.view.settings.Resize(mainPanelRect(m.width, m.height))
 	}
 }
 

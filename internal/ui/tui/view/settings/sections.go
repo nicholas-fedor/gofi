@@ -161,7 +161,7 @@ func (s *State) checkDesktop() tea.Cmd {
 
 	s.desktop.asked = true
 
-	return s.deps.Run(func(ctx context.Context) tea.Msg {
+	return s.rt.Run(func(ctx context.Context) tea.Msg {
 		return DesktopMsg{check: doctor.CheckDesktop(ctx, probe)}
 	})
 }

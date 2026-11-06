@@ -22,6 +22,7 @@ import (
 	listenbrainzdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/listenbrainz"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/toast"
+	tuiview "github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 	settingsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/settings"
 	sourcesview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
@@ -105,19 +106,19 @@ func settingsBoardState(t *testing.T, board string) (*settingsview.State, *sourc
 
 	sources := boardSettingsSources(t)
 	report := newScrobbleState()
-	state := settingsview.New(&settingsview.Deps{
+	state := settingsview.New(&tuiview.Runtime{Ctx: t.Context(), Run: testRun(t)}, &settingsview.Deps{
 		Store: nil, Lister: &designtest.SettingsLister{Err: nil, Values: designtest.SettingsValues()},
 		Links: &designtest.ScrobbleLinks{Err: nil, Statuses: links}, Sources: sources, Scrobble: &report,
 		Probe: designtest.BoardProbe, Terminals: designtest.BoardTerminals{}, Platform: boardPlatform(board),
 		Exporter: nil, KeepPick: nil, ServiceName: scrobbleName,
-		Apply: func(string, string) {}, Run: testRun(t), Dirs: designtest.BoardDirs(), LogLevel: designtest.BoardLogLevel,
+		Apply: func(string, string) {}, Dirs: designtest.BoardDirs(), LogLevel: designtest.BoardLogLevel,
 		Output: designtest.BoardOutput(), Kept: theme.Pick{Name: "gofi", Mode: theme.ModeAuto},
 		Themes: designtest.SettingsThemes(t), Detected: theme.Dark,
 	})
-	state.Resize(designtest.SettingsPanel().Height)
+	state.Resize(designtest.SettingsPanel())
 
 	for _, cmd := range []tea.Cmd{
-		state.Load(), state.OpenSection(settingsview.SectionScrobbling),
+		state.Open(), state.OpenSection(settingsview.SectionScrobbling),
 		state.OpenSection(settingsview.SectionDesktop), state.OpenSection(at.section),
 	} {
 		for _, msg := range runCmds(cmd) {
@@ -181,16 +182,17 @@ func terminalBoard(t *testing.T, state *settingsview.State, board string) {
 	_, ok := state.Click(settingsview.LineZone{Stop: terminalStop})
 	require.True(t, ok)
 
-	_, ok = state.Key(keymap.Enter)
+	_, ok = state.Key(keymap.Enter, "")
 	require.True(t, ok)
 
 	for _, key := range keys {
-		_, ok = state.Type(key, "")
+		_, ok = state.Key(key, "")
 		require.True(t, ok, key)
 	}
 
 	if board == "settings-desktop-120x36-terminal-custom" {
-		require.True(t, state.Paste("foot --app-id gofi"))
+		_, pasted := state.Update(tea.PasteMsg{Content: "foot --app-id gofi"})
+		require.True(t, pasted)
 	}
 }
 
@@ -212,7 +214,7 @@ func rateBoard(t *testing.T, state *settingsview.State, board string) {
 	require.True(t, ok)
 
 	for range 4 {
-		_, ok = state.Type(keymap.Down, "")
+		_, ok = state.Key(keymap.Down, "")
 		require.True(t, ok)
 	}
 }
@@ -256,16 +258,16 @@ func boardSettingsSources(t *testing.T) *sourcesview.State {
 func boardSettings(t *testing.T) *settingsview.State {
 	t.Helper()
 
-	state := settingsview.New(&settingsview.Deps{
+	state := settingsview.New(&tuiview.Runtime{Ctx: t.Context(), Run: testRun(t)}, &settingsview.Deps{
 		Store: nil, Lister: nil, Links: nil, Sources: nil, Scrobble: nil, Probe: nil, Exporter: nil, KeepPick: nil,
-		ServiceName: scrobbleName, Apply: func(string, string) {}, Run: testRun(t), Dirs: designtest.BoardDirs(),
+		ServiceName: scrobbleName, Apply: func(string, string) {}, Dirs: designtest.BoardDirs(),
 		LogLevel: designtest.BoardLogLevel, Output: designtest.BoardOutput(),
 		Kept: theme.Pick{Name: "gofi", Mode: theme.ModeAuto}, Themes: designtest.SettingsThemes(t), Detected: theme.Dark,
 	})
-	state.Resize(designtest.SettingsPanel().Height)
+	state.Resize(designtest.SettingsPanel())
 
 	for range 3 {
-		state.Key(keymap.Down)
+		state.Key(keymap.Down, "")
 	}
 
 	return state

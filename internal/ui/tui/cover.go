@@ -88,7 +88,7 @@ func (m *Model) playingListKey(key string) (tea.Cmd, bool) {
 //   - tea.Cmd: the command the key starts, such as the write of a kept theme, or nil.
 //   - bool: whether the key goes no further.
 func (m *Model) settingsKey(key string) (tea.Cmd, bool) {
-	if cmd, ok := m.view.settings.Key(key); ok {
+	if cmd, ok := m.view.settings.Key(key, ""); ok {
 		return cmd, true
 	}
 

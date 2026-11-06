@@ -48,7 +48,7 @@ func (m *Model) parts() []part {
 	return []part{
 		m.graphicsMsg, m.mouseMsg, m.flowMsg,
 		func(msg tea.Msg) (tea.Cmd, bool) { return nil, m.helpMsg(msg) },
-		m.typed, m.settingsTyping, m.searchMsg,
+		m.typed, m.searchMsg,
 		m.landWarm,
 		m.favoritesAsk, m.dialogAsk, m.addToMsg, m.navigate,
 		m.settingsMsg, m.view.partsMsg, m.artMsg, m.reported, m.liveMsg,

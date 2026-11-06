@@ -37,7 +37,7 @@ func (s *State) Export() tea.Cmd {
 		return nil
 	}
 
-	return s.deps.Run(func(ctx context.Context) tea.Msg {
+	return s.rt.Run(func(ctx context.Context) tea.Msg {
 		path, err := exporter.ExportTheme(ctx, th)
 
 		return ExportedMsg{Err: err, Name: th.Name, Path: path}

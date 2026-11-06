@@ -144,7 +144,10 @@ func TestThemeEditorOpens(t *testing.T) {
 	assert.Nil(t, rig.model.view.dialog)
 	assert.Same(t, before, rig.model.palette.Theme, "the screen paints as before")
 
-	assert.Nil(t, themeNewZone{}.click(rig.model))
+	asked, ok := pointClick(rig.model, settingsview.NewThemeZone{})
+	require.True(t, ok)
+	require.NotNil(t, asked)
+	rig.send(t, asked())
 	openedEditor(t, rig)
 	editorTitled(t, rig, "New theme")
 	rig.model.closeDialog()
@@ -336,7 +339,7 @@ func TestThemeEditorZones(t *testing.T) {
 	assert.True(t, ok, "the editor's zone is taken while it is closed")
 	assert.Nil(t, cmd)
 
-	_, ok = rig.model.themeEditorClick(themeNewZone{})
+	_, ok = rig.model.themeEditorClick(settingsview.NewThemeZone{})
 	assert.False(t, ok, "another zone is not the editor's")
 }
 

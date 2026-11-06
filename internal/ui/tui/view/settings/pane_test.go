@@ -137,11 +137,11 @@ func TestPaneMoves(t *testing.T) {
 	rig.press(t, "k")
 	assert.Equal(t, 3, rig.state.stop())
 
-	cmd, used := rig.state.Key("space")
+	cmd, used := rig.state.Key("space", "")
 	assert.Nil(t, cmd)
 	assert.False(t, used, "space plays and pauses")
 
-	_, used = rig.state.Key(keymap.Esc)
+	_, used = rig.state.Key(keymap.Esc, "")
 	assert.True(t, used)
 	assert.True(t, rig.state.listFocus)
 }

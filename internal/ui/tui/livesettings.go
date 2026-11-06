@@ -203,7 +203,7 @@ func (m *Model) settingsChanged(msg *settingsChangedMsg) tea.Cmd {
 	}
 
 	if m.view.settings != nil {
-		read = tea.Batch(read, m.view.settings.Load())
+		read = tea.Batch(read, m.view.settings.Open())
 	}
 
 	if m.view.tab == tabSources {

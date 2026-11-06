@@ -60,7 +60,7 @@ func TestOpenEdit(t *testing.T) {
 	require.NotNil(t, rig.model.view.settings)
 	assert.Equal(t, "Library", rig.model.view.settings.Crumb())
 
-	_, used := rig.model.view.settings.Key(keymap.Esc)
+	_, used := rig.model.view.settings.Key(keymap.Esc, "")
 	assert.True(t, used, "the section's controls have focus, so esc goes back to the section list")
 
 	rig.model.closeSettings()

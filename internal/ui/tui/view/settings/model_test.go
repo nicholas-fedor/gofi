@@ -14,6 +14,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/desktop/platform"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
@@ -60,7 +62,7 @@ func newSettingsRig(t *testing.T, themes []*theme.Theme, kept theme.Pick) *setti
 	t.Helper()
 
 	rig := &settingsRig{state: nil, kept: nil, applied: nil}
-	rig.state = New(&Deps{
+	rig.state = New(&view.Runtime{Ctx: t.Context(), Run: designtest.Run(t)}, &Deps{
 		Store: nil, Lister: nil, Links: nil, Sources: nil, Scrobble: nil, Probe: nil, Platform: platform.Features{Integrations: true, Attach: true},
 		Exporter: nil, KeepPick: func(pick theme.Pick) tea.Cmd {
 			rig.kept = append(rig.kept, pick)
@@ -69,7 +71,7 @@ func newSettingsRig(t *testing.T, themes []*theme.Theme, kept theme.Pick) *setti
 		},
 		ServiceName: serviceName,
 		Apply:       func(name, mode string) { rig.applied = append(rig.applied, name+"/"+mode) },
-		Run:         designtest.Run(t), Dirs: designtest.BoardDirs(), LogLevel: "", Output: designtest.BoardOutput(),
+		Dirs:        designtest.BoardDirs(), LogLevel: "", Output: designtest.BoardOutput(),
 		Kept: kept, Themes: themes, Detected: theme.Dark,
 	})
 
@@ -93,7 +95,7 @@ func (r *settingsRig) pressAll(keys ...string) (tea.Cmd, bool) {
 	)
 
 	for _, key := range keys {
-		cmd, handled = r.state.Key(key)
+		cmd, handled = r.state.Key(key, "")
 	}
 
 	return cmd, handled
@@ -118,7 +120,7 @@ func (r *sectionRig) press(t *testing.T, keys ...string) []tea.Msg {
 	others := make([]tea.Msg, 0, len(keys))
 
 	for _, key := range keys {
-		cmd, _ := r.state.Key(key)
+		cmd, _ := r.state.Key(key, "")
 		others = append(others, r.land(t, cmd)...)
 	}
 
@@ -215,7 +217,7 @@ func TestSettingsResize(t *testing.T) {
 
 	last := len(builtin) - 1
 	rig := newSettingsRig(t, builtin, theme.Pick{Name: "gofi", Mode: theme.ModeDark})
-	rig.state.Resize(29)
+	rig.state.Resize(layout.Rect{Col: 0, Row: 0, Width: settingsPanelWidth, Height: 29})
 	require.Equal(t, themeListRows, rig.state.rows, "the list shows at most nine rows, though more fit")
 	require.Less(t, last, 3*themeListRows, "three pages reach the last theme")
 
@@ -223,7 +225,7 @@ func TestSettingsResize(t *testing.T) {
 	assert.Equal(t, last, rig.state.list.Cursor, "three pages from the top end on the last theme")
 	assert.Equal(t, last-themeListRows+1, rig.state.list.Offset)
 
-	rig.state.Resize(17)
+	rig.state.Resize(layout.Rect{Col: 0, Row: 0, Width: settingsPanelWidth, Height: 17})
 	assert.Equal(t, 3, rig.state.rows)
 	assert.Equal(t, last-3+1, rig.state.list.Offset)
 

@@ -17,14 +17,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
-// newZone and importZone are the tags the tests give the New theme… and Import… buttons.
-type (
-	// newZone tags New theme….
-	newZone struct{}
-	// importZone tags Import….
-	importZone struct{}
-)
-
 // settingsPanelWidth is the width of the main panel on the settings boards.
 const settingsPanelWidth = 96
 
@@ -45,16 +37,9 @@ func drawBoardSettings(t *testing.T, rig *settingsRig) *canvas.Canvas {
 	pal := designtest.Palette(t)
 	cv := canvas.New(settingsPanelWidth, settingsPanelHeight, pal.Base)
 
-	Draw(cv, &layout.Rect{Col: 0, Row: 0, Width: settingsPanelWidth, Height: settingsPanelHeight}, rig.state,
-		boardLook(), pal)
+	rig.state.Draw(cv, &layout.Rect{Col: 0, Row: 0, Width: settingsPanelWidth, Height: settingsPanelHeight}, nil, pal)
 
 	return cv
-}
-
-// boardLook returns what the tests add to the Settings panel: their own tags for New theme…
-// and Import….
-func boardLook() *Look {
-	return &Look{Zones: &Zones{NewTheme: newZone{}, ImportTheme: importZone{}}}
 }
 
 // boardCursorRig returns the board's Settings view with the cursor on Catppuccin Mocha.
@@ -62,7 +47,7 @@ func boardCursorRig(t *testing.T) *settingsRig {
 	t.Helper()
 
 	rig := newBoardRig(t)
-	rig.state.Resize(settingsPanelHeight)
+	rig.state.Resize(layout.Rect{Col: 0, Row: 0, Width: settingsPanelWidth, Height: settingsPanelHeight})
 	rig.pressAll("down", "down", "down")
 
 	return rig
@@ -213,11 +198,11 @@ func TestSettingsShortPanel(t *testing.T) {
 
 	pal := designtest.Palette(t)
 	rig := newBoardRig(t)
-	rig.state.Resize(17)
+	rig.state.Resize(layout.Rect{Col: 0, Row: 0, Width: settingsPanelWidth, Height: 17})
 	rig.pressAll("G")
 
 	cv := canvas.New(80, 17, pal.Base)
-	Draw(cv, &layout.Rect{Col: 0, Row: 0, Width: 80, Height: 17}, rig.state, boardLook(), pal)
+	rig.state.Draw(cv, &layout.Rect{Col: 0, Row: 0, Width: 80, Height: 17}, nil, pal)
 
 	lines := strings.Split(cv.Plain(), "\n")
 
@@ -239,8 +224,7 @@ func TestSettingsNoThemes(t *testing.T) {
 	rig := newSettingsRig(t, nil, theme.Pick{Name: "gofi", Mode: theme.ModeAuto})
 
 	cv := canvas.New(settingsPanelWidth, settingsPanelHeight, pal.Base)
-	Draw(cv, &layout.Rect{Col: 0, Row: 0, Width: settingsPanelWidth, Height: settingsPanelHeight}, rig.state,
-		boardLook(), pal)
+	rig.state.Draw(cv, &layout.Rect{Col: 0, Row: 0, Width: settingsPanelWidth, Height: settingsPanelHeight}, nil, pal)
 
 	plain := cv.Plain()
 
@@ -267,14 +251,13 @@ func TestSettingsScroll(t *testing.T) {
 
 	last := len(builtin) - 1
 	rig := newSettingsRig(t, builtin, theme.Pick{Name: "one", Mode: theme.ModeLight})
-	rig.state.Resize(17)
+	rig.state.Resize(layout.Rect{Col: 0, Row: 0, Width: settingsPanelWidth, Height: 17})
 	require.Equal(t, last, rig.state.list.Cursor, "One Light is the last theme")
 	require.Equal(t, last-3+1, rig.state.list.Offset)
 
 	pal := designtest.Palette(t)
 	cv := canvas.New(settingsPanelWidth, settingsPanelHeight, pal.Base)
-	Draw(cv, &layout.Rect{Col: 0, Row: 0, Width: settingsPanelWidth, Height: settingsPanelHeight}, rig.state,
-		boardLook(), pal)
+	rig.state.Draw(cv, &layout.Rect{Col: 0, Row: 0, Width: settingsPanelWidth, Height: settingsPanelHeight}, nil, pal)
 
 	lines := strings.Split(cv.Plain(), "\n")
 

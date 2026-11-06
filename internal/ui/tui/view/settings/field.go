@@ -23,14 +23,14 @@ type fieldEdit struct {
 	input form.Input
 }
 
-// Paste puts pasted text at the cursor of the field being edited.
+// paste puts pasted text at the cursor of the field being edited.
 //
 // Parameters:
 //   - text: the pasted text.
 //
 // Returns:
 //   - bool: whether a field took the text, which it does only while one is edited.
-func (s *State) Paste(text string) bool {
+func (s *State) paste(text string) bool {
 	if s.edit == nil {
 		return false
 	}
@@ -40,7 +40,7 @@ func (s *State) Paste(text string) bool {
 	return true
 }
 
-// Type handles a key press while a text setting is edited in its field. Enter writes the text
+// typeKey handles a key press while a text setting is edited in its field. Enter writes the text
 // unless it is blank or unchanged. Esc puts the field back as it was. The cursor keys move the
 // cursor, and every other key edits the text. ctrl+c is left to the caller, so it still quits.
 //
@@ -52,7 +52,7 @@ func (s *State) Paste(text string) bool {
 //   - tea.Cmd: the write, or nil.
 //   - bool: whether the field took the key, which it does for every key but ctrl+c while it
 //     is edited.
-func (s *State) Type(key, text string) (tea.Cmd, bool) {
+func (s *State) typeKey(key, text string) (tea.Cmd, bool) {
 	if s.menu != nil {
 		return s.menuKey(key)
 	}

@@ -8,24 +8,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
-
-// Look is what the caller adds to the Settings panel.
-type Look struct {
-	// Zones are the tags of the buttons whose clicks the caller handles.
-	Zones *Zones
-}
-
-// Zones are the tags of the Appearance section's buttons that open a dialog, which the caller
-// handles clicks on.
-type Zones struct {
-	// NewTheme tags New theme…, which opens the theme editor with a copy of the theme under the
-	// cursor.
-	NewTheme any
-	// ImportTheme tags Import…, which opens the Import theme dialog.
-	ImportTheme any
-}
 
 // Title names the Settings view, in its panel's border.
 const Title = "Settings"
@@ -88,10 +73,11 @@ const (
 // Parameters:
 //   - cv: the canvas to draw on.
 //   - area: where the panel goes, including its border.
-//   - state: the Settings view.
-//   - look: the tags of the buttons whose clicks the caller handles.
+//   - frame: unused, as the sections show no playback.
 //   - pal: the styles to draw with.
-func Draw(cv *canvas.Canvas, area *layout.Rect, state *State, look *Look, pal *style.Palette) {
+func (s *State) Draw(cv *canvas.Canvas, area *layout.Rect, _ *view.Frame, pal *style.Palette) {
+	state := s
+
 	inside := style.DrawPanel(cv, area, &style.Panel{
 		Title: Title, Count: "", Footer: "", Toolbar: nil, Menus: nil, Background: theme.Background,
 		CountCells: 0, Dashes: 0, Focused: true,
@@ -109,7 +95,7 @@ func Draw(cv *canvas.Canvas, area *layout.Rect, state *State, look *Look, pal *s
 	pane := layout.Rect{Col: paneCol, Row: inside.Row, Width: paneEnd - paneCol, Height: inside.Height}
 
 	if state.section == SectionAppearance {
-		drawAppearance(cv, &pane, state, look.Zones, pal)
+		drawAppearance(cv, &pane, state, pal)
 
 		return
 	}
@@ -188,9 +174,8 @@ func drawSections(cv *canvas.Canvas, inside *layout.Rect, state *State, pal *sty
 //   - cv: the canvas to draw on.
 //   - pane: where the section goes.
 //   - state: the Settings view.
-//   - zones: the tags of the New theme… and Import… buttons.
 //   - pal: the styles to draw with.
-func drawAppearance(cv *canvas.Canvas, pane *layout.Rect, state *State, zones *Zones, pal *style.Palette) {
+func drawAppearance(cv *canvas.Canvas, pane *layout.Rect, state *State, pal *style.Palette) {
 	end := pane.Col + pane.Width
 
 	cv.Text(pane.Col, pane.Row, form.AppearanceCopy, pal.Title, pane.Width)
@@ -211,8 +196,8 @@ func drawAppearance(cv *canvas.Canvas, pane *layout.Rect, state *State, zones *Z
 		{Style: button, Text: themeExportCopy},
 		{Style: pal.AccentBold, Text: keptName},
 	})
-	cv.Mark(cols[0], titleRow, canvas.Width(themeNewCopy), 1, zones.NewTheme)
-	cv.Mark(cols[1], titleRow, canvas.Width(themeImportCopy), 1, zones.ImportTheme)
+	cv.Mark(cols[0], titleRow, canvas.Width(themeNewCopy), 1, NewThemeZone{})
+	cv.Mark(cols[1], titleRow, canvas.Width(themeImportCopy), 1, ImportThemeZone{})
 	cv.Mark(cols[2], titleRow, canvas.Width(themeExportCopy), 1, ExportZone{})
 	cv.Text(pane.Col, titleRow+1, canvas.Fit(themeNote, pane.Width), pal.Dim, -1)
 

@@ -69,7 +69,7 @@ func TestTerminalMenu(t *testing.T) {
 	assert.Len(t, rig.state.menu.rows, 7)
 
 	for _, key := range []string{keymap.Quit, keymap.Close, keymap.QuitGofi} {
-		_, ok := rig.state.Type(key, "")
+		_, ok := rig.state.typeKey(key, "")
 		assert.False(t, ok, key)
 	}
 

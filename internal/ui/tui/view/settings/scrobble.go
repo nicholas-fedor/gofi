@@ -61,7 +61,7 @@ func (s *State) LoadLinks() tea.Cmd {
 		return nil
 	}
 
-	return s.deps.Run(func(ctx context.Context) tea.Msg {
+	return s.rt.Run(func(ctx context.Context) tea.Msg {
 		statuses, err := reader.ScrobbleStatuses(ctx)
 		if err != nil {
 			err = fmt.Errorf("read scrobble links: %w", err)

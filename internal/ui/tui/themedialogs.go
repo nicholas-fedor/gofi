@@ -20,12 +20,6 @@ import (
 	settingsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/settings"
 )
 
-// themeNewZone is the Settings view's New theme… button.
-type themeNewZone struct{}
-
-// themeImportZone is the Settings view's Import… button.
-type themeImportZone struct{}
-
 // Copy of the theme editor's toasts, from the theme toasts legend.
 const (
 	// editorTooSmallTitle says how large a window the editor needs, as in Theme editor needs
@@ -44,23 +38,6 @@ const (
 	// toastSaveFailedTitle reports a theme the editor did not save.
 	toastSaveFailedTitle = "Could not save theme"
 )
-
-// The New theme… and Import… buttons take clicks.
-var (
-	_ clicker = themeNewZone{}
-	_ clicker = themeImportZone{}
-)
-
-// click opens the theme editor with a copy of the theme under the cursor.
-//
-// Parameters:
-//   - model: the model.
-//
-// Returns:
-//   - tea.Cmd: the toast of a window too small for the editor, or nil.
-func (themeNewZone) click(model *Model) tea.Cmd {
-	return model.openNewTheme()
-}
 
 // openNewTheme opens the theme editor with a copy of the theme under the Settings view's cursor.
 //
@@ -194,7 +171,7 @@ func (m *Model) landThemeSaved(msg *themeeditordialog.SavedMsg) tea.Cmd {
 	}
 
 	cmd := m.view.settings.Put(msg.Saved)
-	m.view.settings.Resize(panelHeight(m.height))
+	m.view.settings.Resize(mainPanelRect(m.width, m.height))
 
 	return tea.Batch(cmd, pushed)
 }
@@ -227,19 +204,6 @@ func (m *Model) themeEditorClick(tag any) (tea.Cmd, bool) {
 	return cmd, true
 }
 
-// click opens the Import theme dialog.
-//
-// Parameters:
-//   - model: the model.
-//
-// Returns:
-//   - tea.Cmd: nil.
-func (themeImportZone) click(model *Model) tea.Cmd {
-	model.openThemeImport()
-
-	return nil
-}
-
 // landThemeKept takes in a theme the Import theme dialog kept. The theme joins the themes the model
 // paints with. The Settings view lists it and paints with it. The view keeps it as the theme in
 // use.
@@ -265,7 +229,7 @@ func (m *Model) landThemeKept(msg *themeimportdialog.KeptMsg) tea.Cmd {
 	}
 
 	cmd := m.view.settings.Add(msg.Kept)
-	m.view.settings.Resize(panelHeight(m.height))
+	m.view.settings.Resize(mainPanelRect(m.width, m.height))
 
 	return cmd
 }

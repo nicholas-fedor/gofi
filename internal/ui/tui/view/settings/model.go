@@ -16,8 +16,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/sourcecard"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 )
 
 // Section is a section of the Settings view, by its place in the section list.
@@ -95,8 +97,6 @@ type Deps struct {
 	// Apply paints the whole TUI with a pick at once. The caller sets its theme and appearance
 	// to name and mode and repaints.
 	Apply func(name, mode string)
-	// Run turns work into a command that runs outside the update loop.
-	Run func(fn func(ctx context.Context) tea.Msg) tea.Cmd
 	// Dirs are gofi's directories.
 	Dirs dirs.Dirs
 	// Kept is the pick the settings hold when the view opens.
@@ -121,6 +121,8 @@ type Deps struct {
 // It holds no lock, so only the update loop may use it. Its calls run outside the loop and hand
 // their outcome back as messages for Update.
 type State struct {
+	// rt is how the view's work runs.
+	rt *view.Runtime
 	// values holds the settings the sections show, by key.
 	values settingValues
 	// writes holds the settings with a write in flight, by key.
@@ -225,19 +227,20 @@ var (
 // until they are read.
 //
 // Parameters:
+//   - rt: how the view's work runs.
 //   - deps: what the view reads, writes and drives, the kept pick, the themes and the
 //     terminal's appearance.
 //
 // Returns:
-//   - *State: the view, showing the kept pick, which reads nothing until Load is called.
-func New(deps *Deps) *State {
+//   - *State: the view, showing the kept pick, which reads nothing until Open is called.
+func New(rt *view.Runtime, deps *Deps) *State {
 	choices := make([]themeChoice, 0, len(deps.Themes))
 	for _, each := range deps.Themes {
 		choices = append(choices, themeChoice{theme: each, mode: each.Appearance.String()})
 	}
 
 	state := &State{
-		deps: *deps, values: defaultValues(), writes: map[string]*queuedWrite{},
+		rt: rt, deps: *deps, values: defaultValues(), writes: map[string]*queuedWrite{},
 		kept: deps.Kept, pick: deps.Kept, chosen: deps.Kept.Mode, choices: choices,
 		links: nil, resolver: theme.Resolver{Themes: slices.Clone(deps.Themes), Detected: deps.Detected},
 		desktop: desktopCheck{check: doctor.Check{Err: nil, Name: "", Detail: "", Warn: ""}, asked: false, done: false},
@@ -250,6 +253,23 @@ func New(deps *Deps) *State {
 	state.follow()
 
 	return state
+}
+
+// Focused returns the row the shared keys act on, which no line of the Settings view is.
+//
+// Returns:
+//   - view.Row: the zero row.
+//   - bool: always false.
+func (s *State) Focused() (view.Row, bool) {
+	return view.Row{}, false
+}
+
+// Menu reports whether a picker's menu shows, which then takes the keys and the clicks.
+//
+// Returns:
+//   - bool: whether it does.
+func (s *State) Menu() bool {
+	return s.menu != nil
 }
 
 // OpenSection shows a section and moves the focus to its controls, as enter does on it in the
@@ -272,13 +292,18 @@ func (s *State) OpenSection(section Section) tea.Cmd {
 	return cmd
 }
 
-// Resize fits the theme list to a main panel of height rows.
+// Resize fits the theme list to the main panel.
 //
 // Parameters:
-//   - height: the height of the main panel, border included.
-func (s *State) Resize(height int) {
-	s.rows = themeRows(height, len(s.choices))
+//   - area: the main panel, border included.
+//
+// Returns:
+//   - tea.Cmd: nil, as fitting reads nothing.
+func (s *State) Resize(area layout.Rect) tea.Cmd {
+	s.rows = themeRows(area.Height, len(s.choices))
 	s.list.Offset = s.listOffset(s.rows)
+
+	return nil
 }
 
 // SetOutput takes what the audio output plays through now. The Output row of the Playback section

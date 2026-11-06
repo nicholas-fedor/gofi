@@ -267,13 +267,13 @@ func TestThemeExportNothing(t *testing.T) {
 	closed := newFlowRig(t, false)
 	closed.model.opts.ThemeFiles = keeper
 
-	cmd, ok := closed.model.settingsClick(settingsview.ExportZone{})
+	cmd, ok := pointClick(closed.model, settingsview.ExportZone{})
 	assert.False(t, ok, "the Settings view is closed")
 	assert.Nil(t, cmd)
 
 	none := exportRig(t, nil)
 
-	cmd, ok = none.m.settingsClick(settingsview.ExportZone{})
+	cmd, ok = pointClick(none.m, settingsview.ExportZone{})
 	assert.True(t, ok)
 	assert.Nil(t, cmd, "nothing writes themes")
 	assert.Empty(t, keeper.exported)
@@ -337,15 +337,15 @@ func TestSettingsZonesWithoutTheView(t *testing.T) {
 		settingsview.ButtonZone{Stop: 0, Button: 0},
 		settingsview.ThemeRowZone{Index: 0},
 	} {
-		cmd, ok := m.settingsClick(zone)
+		cmd, ok := pointClick(m, zone)
 		assert.False(t, ok, "%T", zone)
 		assert.Nil(t, cmd, "%T", zone)
 	}
 
-	_, ok := m.settingsDoubleClick(settingsview.ThemeRowZone{Index: 0})
+	_, ok := pointDoubleClick(m, settingsview.ThemeRowZone{Index: 0})
 	assert.False(t, ok)
 
-	_, ok = m.settingsScroll(settingsview.LineZone{Stop: 0}, keymap.Up)
+	_, ok = pointScroll(m, settingsview.LineZone{Stop: 0}, keymap.Up)
 	assert.False(t, ok)
 }
 
@@ -369,10 +369,10 @@ func TestSettingsMouse(t *testing.T) {
 	update(m, tea.MouseClickMsg(at))
 	assert.Equal(t, []string{settingsview.Title, "Advanced"}, crumbsOf(&m.view))
 
-	_, used := m.view.settings.Key(keymap.Esc)
+	_, used := m.view.settings.Key(keymap.Esc, "")
 	assert.True(t, used, "the section's controls have focus, so esc goes back to the section list")
 
-	_, ok := m.settingsScroll(settingsview.LineZone{Stop: 0}, keymap.Down)
+	_, ok := pointScroll(m, settingsview.LineZone{Stop: 0}, keymap.Down)
 	assert.True(t, ok)
 }
 
@@ -433,4 +433,64 @@ func settingsTypingKey(key string) tea.KeyPressMsg {
 
 		return tea.KeyPressMsg{Code: r, Text: key}
 	}
+}
+
+// pointClick offers a click of a zone to the views the pointer acts on, in their order.
+//
+// Parameters:
+//   - m: the model.
+//   - tag: the zone's tag.
+//
+// Returns:
+//   - tea.Cmd: the command the view that took it starts, or nil.
+//   - bool: whether a view took it.
+func pointClick(m *Model, tag any) (tea.Cmd, bool) {
+	for _, each := range m.pointers() {
+		if cmd, ok := each.Click(tag); ok {
+			return cmd, true
+		}
+	}
+
+	return nil, false
+}
+
+// pointDoubleClick offers a double-click of a zone to the views the pointer acts on, in their
+// order.
+//
+// Parameters:
+//   - m: the model.
+//   - tag: the zone's tag.
+//
+// Returns:
+//   - tea.Cmd: the command the view that took it starts, or nil.
+//   - bool: whether a view took it.
+func pointDoubleClick(m *Model, tag any) (tea.Cmd, bool) {
+	for _, each := range m.pointers() {
+		if cmd, ok := each.DoubleClick(tag); ok {
+			return cmd, true
+		}
+	}
+
+	return nil, false
+}
+
+// pointScroll offers a step of the wheel over a zone to the views the pointer acts on, in their
+// order.
+//
+// Parameters:
+//   - m: the model.
+//   - tag: the zone's tag.
+//   - key: keymap.Up for a step up, or keymap.Down for a step down.
+//
+// Returns:
+//   - tea.Cmd: the command the view that took it starts, or nil.
+//   - bool: whether a view took it.
+func pointScroll(m *Model, tag any, key string) (tea.Cmd, bool) {
+	for _, each := range m.pointers() {
+		if cmd, ok := each.Scroll(tag, key); ok {
+			return cmd, true
+		}
+	}
+
+	return nil, false
 }

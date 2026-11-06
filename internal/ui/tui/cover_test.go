@@ -106,7 +106,7 @@ func TestSettingsInModel(t *testing.T) {
 	press(t, m, keyCode(tea.KeyEscape))
 	require.NotNil(t, m.view.settings, "esc with nothing to put back goes back to the section list")
 
-	_, used := m.view.settings.Key(keymap.Esc)
+	_, used := m.view.settings.Key(keymap.Esc, "")
 	assert.False(t, used, "the section list has focus, so the view leaves esc to the model")
 
 	press(t, m, keyCode(tea.KeyEscape))

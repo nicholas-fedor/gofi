@@ -13,17 +13,23 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 )
 
-// Key handles a key press while the Settings view shows: the section list's keys while it has
-// focus, and the shown section's keys otherwise.
+// Key handles a key press while the Settings view shows. While a text setting is edited in its
+// field or a picker's menu is open, the field or the menu takes the key. Otherwise the section
+// list takes its keys while it has focus, and the shown section its keys.
 //
 // Parameters:
 //   - key: the key press, as [tea.KeyPressMsg.String] names it.
+//   - text: the text the key types, which the field takes.
 //
 // Returns:
 //   - tea.Cmd: the command the key starts, or nil.
 //   - bool: whether the view used the key. Esc in the section list, and every key the view has
 //     no use for, are left to the caller.
-func (s *State) Key(key string) (tea.Cmd, bool) {
+func (s *State) Key(key, text string) (tea.Cmd, bool) {
+	if s.Typing() {
+		return s.typeKey(key, text)
+	}
+
 	switch {
 	case s.listFocus:
 		return s.listKey(key)

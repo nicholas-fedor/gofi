@@ -14,6 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	themeimportdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/themeimport"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	settingsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/settings"
 )
 
 // importedTheme returns a theme as an import keeps it, under an ID of its own.
@@ -43,7 +44,10 @@ func TestImportThemeOpens(t *testing.T) {
 	rig.send(t, tea.KeyPressMsg{Code: tea.KeyEscape})
 	require.Nil(t, rig.model.view.dialog)
 
-	assert.Nil(t, themeImportZone{}.click(rig.model))
+	asked, ok := pointClick(rig.model, settingsview.ImportThemeZone{})
+	require.True(t, ok)
+	require.NotNil(t, asked)
+	rig.send(t, asked())
 	require.IsType(t, &themeimportdialog.Dialog{}, rig.model.view.dialog)
 
 	rig.model.closeDialog()

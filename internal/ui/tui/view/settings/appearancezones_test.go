@@ -11,6 +11,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 )
 
 // TestAppearanceZones covers the Appearance section under the mouse. A click on a theme previews
@@ -21,7 +22,7 @@ func TestAppearanceZones(t *testing.T) {
 	t.Parallel()
 
 	rig := newBoardRig(t)
-	rig.state.Resize(settingsPanelHeight)
+	rig.state.Resize(layout.Rect{Col: 0, Row: 0, Width: settingsPanelWidth, Height: settingsPanelHeight})
 	rig.state.focus, rig.state.listFocus = focusAppearance, true
 
 	cmd, ok := rig.state.Click(ThemeRowZone{Index: 4})

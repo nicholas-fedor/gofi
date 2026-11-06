@@ -30,6 +30,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/sourcecard"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 	tuiview "github.com/nicholas-fedor/gofi/internal/ui/tui/view"
@@ -92,7 +93,7 @@ func settingsBoardState(t *testing.T, board string) *State {
 	t.Helper()
 
 	state := newBoardRig(t).state
-	state.Resize(settingsPanelHeight)
+	state.Resize(layout.Rect{Col: 0, Row: 0, Width: settingsPanelWidth, Height: settingsPanelHeight})
 	boardLive(t, state)
 
 	sections := map[string]struct {
@@ -358,7 +359,7 @@ func TestDesktopLinesPerPlatform(t *testing.T) {
 	mac.lines()
 	assert.Equal(t, 1, mac.stop(), "the cursor clamps to the last row")
 
-	mac.Key(keymap.Up)
+	mac.Key(keymap.Up, "")
 	assert.Equal(t, 0, mac.stop())
 
 	_, ok := mac.Click(PillZone{Stop: 1, Pill: 1})
@@ -376,7 +377,7 @@ func TestDesktopLinesPerPlatform(t *testing.T) {
 	assert.Equal(t, noDesktopCopy, lines[len(lines)-1].label)
 
 	for _, key := range []string{keymap.Down, keymap.Up, keymap.Left, keymap.Right, keymap.Enter, "x"} {
-		assert.NotPanics(t, func() { windows.Key(key) }, key)
+		assert.NotPanics(t, func() { windows.Key(key, "") }, key)
 	}
 
 	_, ok = windows.Click(LineZone{Stop: 0})

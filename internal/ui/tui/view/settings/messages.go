@@ -47,7 +47,8 @@ type DesktopMsg struct {
 }
 
 // Update takes in the outcome of one of the view's calls: the settings it read, the outcome of a
-// change, how the scrobbling services are linked, and the desktop check. A failed read keeps
+// change, how the scrobbling services are linked, and the desktop check. It also takes text
+// pasted while a text setting is edited in its field. A failed read keeps
 // what the view shows. A failed change reads the settings again, so the view shows what they
 // hold.
 //
@@ -79,6 +80,8 @@ func (s *State) Update(msg tea.Msg) (tea.Cmd, bool) {
 		s.terminals.preferred, s.terminals.found = msg.preferred, msg.found
 
 		return nil, true
+	case tea.PasteMsg:
+		return nil, s.paste(msg.Content)
 	default:
 		return nil, false
 	}

@@ -66,7 +66,7 @@ func TestSettingsLoad(t *testing.T) {
 
 	rig := newSectionRig(t, "settings-playback-120x36")
 	rig.state.deps.Lister = nil
-	assert.Nil(t, rig.state.Load(), "no lister reads nothing")
+	assert.Nil(t, rig.state.Open(), "no lister reads nothing")
 
 	def, err := settings.Builtin().Lookup(settings.ReplayGainKey)
 	require.NoError(t, err)
@@ -74,14 +74,14 @@ func TestSettingsLoad(t *testing.T) {
 	lister := &designtest.SettingsLister{Err: nil, Values: []settings.Value{{Text: "track", Def: def, Default: false}}}
 	rig.state.deps.Lister = lister
 
-	msg, ok := rig.state.Load()().(ReadMsg)
+	msg, ok := rig.state.Open()().(ReadMsg)
 	require.True(t, ok)
 	require.NoError(t, msg.Err)
 	rig.state.landValues(&msg)
 	assert.Equal(t, "track", rig.state.values.text(settings.ReplayGainKey))
 
 	lister.Err = errFake
-	msg, ok = rig.state.Load()().(ReadMsg)
+	msg, ok = rig.state.Open()().(ReadMsg)
 	require.True(t, ok)
 	require.ErrorIs(t, msg.Err, errFake)
 	assert.Contains(t, msg.Err.Error(), "read settings")

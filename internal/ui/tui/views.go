@@ -113,8 +113,7 @@ func (m *Model) helpAllowed() bool {
 	vw := &m.view
 
 	return layout.Browses(layout.For(m.width, m.height)) && !vw.menuOpen() &&
-		!vw.search.Typing() && vw.typingPart(layout.For(m.width, m.height)) == nil &&
-		(vw.settings == nil || !vw.settings.Typing())
+		!vw.search.Typing() && vw.typingPart(layout.For(m.width, m.height)) == nil
 }
 
 // press handles a key press outside the Search view. The keys of panel focus come first, then

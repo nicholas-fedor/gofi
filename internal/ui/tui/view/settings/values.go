@@ -50,18 +50,18 @@ func defaultValues() settingValues {
 	return values
 }
 
-// Load reads the settings the sections show, outside the update loop. A view without a
-// lister shows the defaults.
+// Open reads the settings the sections show, outside the update loop, as the view opens and again
+// once a change made outside it lands. A view without a lister shows the defaults.
 //
 // Returns:
 //   - tea.Cmd: the read, which delivers a [ReadMsg], or nil.
-func (s *State) Load() tea.Cmd {
+func (s *State) Open() tea.Cmd {
 	lister := s.deps.Lister
 	if lister == nil {
 		return nil
 	}
 
-	return s.deps.Run(func(ctx context.Context) tea.Msg {
+	return s.rt.Run(func(ctx context.Context) tea.Msg {
 		values, err := lister.List(ctx)
 		if err != nil {
 			err = fmt.Errorf("read settings: %w", err)
@@ -221,7 +221,7 @@ func (s *State) landWritten(msg *WrittenMsg) tea.Cmd {
 	delete(s.writes, msg.key)
 
 	if msg.Err != nil {
-		return s.Load()
+		return s.Open()
 	}
 
 	if msg.value.Def.Key == msg.key {
@@ -242,7 +242,7 @@ func (s *State) landWritten(msg *WrittenMsg) tea.Cmd {
 func (s *State) send(key string, args []string) tea.Cmd {
 	store := s.deps.Store
 
-	return s.deps.Run(func(ctx context.Context) tea.Msg {
+	return s.rt.Run(func(ctx context.Context) tea.Msg {
 		stored, err := store.Set(ctx, key, args)
 		if err != nil {
 			err = fmt.Errorf("set %s: %w", key, err)

@@ -141,8 +141,9 @@ func (vw *view) menuPart() tuiview.View { //nolint:ireturn // The parts are view
 	return part
 }
 
-// typingPart returns the open tab's part while a field of it has the focus in a layout that draws
-// the main panel and no view shows in the tab's place.
+// typingPart returns the part a field of which has the focus, in a layout that draws the main
+// panel: the Settings view while it is open, or else the open tab's part while no view shows in
+// the tab's place.
 //
 // Parameters:
 //   - mode: the layout the terminal shows.
@@ -152,8 +153,21 @@ func (vw *view) menuPart() tuiview.View { //nolint:ireturn // The parts are view
 //
 //nolint:ireturn // The parts are views of many types, held as view.View.
 func (vw *view) typingPart(mode layout.Mode) tuiview.View {
-	part := vw.spec(vw.tab).part
-	if part == nil || !layout.Browses(mode) || tabHidden(vw) || !part.Typing() {
+	if !layout.Browses(mode) {
+		return nil
+	}
+
+	var part tuiview.View
+
+	switch {
+	case vw.settings != nil:
+		part = vw.settings
+	case !tabHidden(vw):
+		part = vw.spec(vw.tab).part
+	default:
+	}
+
+	if part == nil || !part.Typing() {
 		return nil
 	}
 
@@ -203,8 +217,8 @@ func (vw *view) partsMsg(msg tea.Msg) (tea.Cmd, bool) {
 	return nil, false
 }
 
-// parts returns the views the TUI runs as parts: each tab's part, then the Search view, which
-// shows over the open tab.
+// parts returns the views the TUI runs as parts: each tab's part, then the Search view and the
+// Settings view while it is open, which show over the open tab.
 //
 // Returns:
 //   - []tuiview.View: the parts.
@@ -219,6 +233,10 @@ func (vw *view) parts() []tuiview.View {
 
 	if vw.search != nil {
 		parts = append(parts, vw.search)
+	}
+
+	if vw.settings != nil {
+		parts = append(parts, vw.settings)
 	}
 
 	return parts

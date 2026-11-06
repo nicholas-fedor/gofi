@@ -32,7 +32,7 @@ func (r *sectionRig) typeKeys(t *testing.T, keys ...string) {
 			text = key
 		}
 
-		cmd, ok := r.state.Type(key, text)
+		cmd, ok := r.state.typeKey(key, text)
 		require.True(t, ok, "the field takes %s", key)
 		r.land(t, cmd)
 	}
@@ -48,11 +48,11 @@ func (r *sectionRig) openCustom(t *testing.T) {
 	require.NotNil(t, r.state.menu, "enter opens the menu")
 
 	for range len(r.state.menu.rows) {
-		_, ok := r.state.Type(keymap.Down, "")
+		_, ok := r.state.typeKey(keymap.Down, "")
 		require.True(t, ok)
 	}
 
-	_, ok := r.state.Type(keymap.Enter, "")
+	_, ok := r.state.typeKey(keymap.Enter, "")
 	require.True(t, ok)
 	require.NotNil(t, r.state.edit, "Custom command edits the field")
 }
@@ -66,7 +66,7 @@ func TestFieldEdit(t *testing.T) {
 	rig := newSectionRig(t, "settings-desktop-120x36")
 	rig.state.moveTo(terminalStop)
 
-	_, ok := rig.state.Type("x", "x")
+	_, ok := rig.state.typeKey("x", "x")
 	assert.False(t, ok, "nothing takes the keys before enter")
 	assert.False(t, rig.state.Typing())
 
@@ -74,9 +74,9 @@ func TestFieldEdit(t *testing.T) {
 	require.True(t, rig.state.Typing())
 
 	rig.typeKeys(t, "k", "o", "n", "s", "o", "l", "e", keymap.Space, "-")
-	assert.True(t, rig.state.Paste("e "))
+	assert.True(t, rig.state.paste("e "))
 
-	_, ok = rig.state.Type(keymap.Quit, "")
+	_, ok = rig.state.typeKey(keymap.Quit, "")
 	assert.False(t, ok, "ctrl+c still quits")
 
 	rig.typeKeys(t, keymap.Home, keymap.Right, keymap.Delete, "O", keymap.Enter)
@@ -98,7 +98,7 @@ func TestFieldEditUnchanged(t *testing.T) {
 		assert.False(t, rig.state.Typing())
 		assert.Empty(t, rig.state.values.text(settings.TerminalKey))
 		assert.Empty(t, rig.store.Writes())
-		assert.False(t, rig.state.Paste("x"), "a paste with nothing edited goes elsewhere")
+		assert.False(t, rig.state.paste("x"), "a paste with nothing edited goes elsewhere")
 	}
 }
 

@@ -95,7 +95,7 @@ func drawCover(cv *canvas.Canvas, area *layout.Rect, st *playback.State, vw *vie
 	case vw.nowPlaying.Open:
 		drawNowPlayingTab(cv, area, st, vw, pal)
 	default:
-		drawSettingsTab(cv, area, vw, pal)
+		vw.settings.Draw(cv, area, vw.frame(st), pal)
 	}
 }
 
