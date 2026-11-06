@@ -192,9 +192,11 @@ func TestPlaylistSources(t *testing.T) {
 	)
 
 	names := func() []string {
-		all := make([]string, 0, len(m.view.menu.entries))
-		for _, entry := range m.view.menu.entries {
-			all = append(all, entry.Name)
+		listed := m.playlistSources()
+		all := make([]string, 0, len(listed))
+
+		for i := range listed {
+			all = append(all, listed[i].Name)
 		}
 
 		return all
@@ -212,6 +214,7 @@ func TestPlaylistSources(t *testing.T) {
 	assert.Equal(t, -1, m.view.active, "the sidebar marks no source for gofi")
 
 	pressAndLoad(t, m, ctrlKey('s'))
+	require.True(t, m.view.lists.Menu())
 	assert.Equal(t, []string{ownName, "Navidrome", "Zeta", youtubekind.Name}, names())
 
 	pressAndLoad(t, m, keyRune('j'))
@@ -381,5 +384,5 @@ func TestPlaylistsChanged(t *testing.T) {
 
 	other, _ := playlistsModel(t, newFakePlaylists())
 	pressAndLoad(t, other, tabPress(tabPlaylists))
-	assert.Nil(t, other.playlistsChanged(), "another source lists nothing again")
+	assert.Nil(t, other.view.lists.Changed(), "another source lists nothing again")
 }

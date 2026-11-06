@@ -11,6 +11,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/caption"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/detail"
 )
 
@@ -89,7 +90,7 @@ func (s *openPlaylist) builtinPlays(at int) bool {
 //
 // Returns:
 //   - bool: whether the track is a favorite to mark.
-func (s *openPlaylist) marked(at int, favs Favorites) bool {
+func (s *openPlaylist) marked(at int, favs view.Marks) bool {
 	return s.builtin() == "" && at < len(s.list.Tracks) && favs.Track(&s.list.Tracks[at])
 }
 

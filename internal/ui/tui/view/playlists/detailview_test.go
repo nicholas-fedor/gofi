@@ -19,19 +19,20 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/detail"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
 )
 
 // detailRows draws a detail in a canvas the size of the full layout's main panel, with no
 // playback, and returns its rows.
-func detailRows(t *testing.T, s *openPlaylist, look *Look) []string {
+func detailRows(t *testing.T, s *openPlaylist, drawn *look) []string {
 	t.Helper()
 
 	pal := designtest.Palette(t)
 	cv := canvas.New(fullWidth, fullHeight, pal.Base)
 
-	drawDetail(cv, &layout.Rect{Col: 0, Row: 0, Width: fullWidth, Height: fullHeight}, s, &playback.State{}, look, pal)
+	drawDetail(cv, &layout.Rect{Col: 0, Row: 0, Width: fullWidth, Height: fullHeight}, s, &playback.State{}, drawn, pal)
 
 	return strings.Split(cv.Plain(), "\n")
 }
@@ -135,7 +136,7 @@ func TestDetailText(t *testing.T) {
 	assert.False(t, detailRow(s, designtest.PlayingVideo, "6", &searched).Playing,
 		"a video played from a search marks no playlist")
 
-	waiting := newDetail(&media.Album{Source: designtest.YouTubeKey, Ref: "PLx", Title: "Mix"}, &Deps{})
+	waiting := newDetail(&media.Album{Source: designtest.YouTubeKey, Ref: "PLx", Title: "Mix"}, &view.Runtime{})
 
 	assert.Empty(t, meta(waiting), "nothing is known before the videos load")
 	assert.Empty(t, footer(waiting, 15))
@@ -161,7 +162,7 @@ func TestDrawDetail(t *testing.T) {
 	assert.Contains(t, rows[28], "1–15 of 412")
 
 	look := boardLook(designtest.Palette(t), "")
-	look.Favorites = favoriteRefs{s.list.Tracks[0].Ref: true}
+	look.favorites = favoriteRefs{s.list.Tracks[0].Ref: true}
 	assert.Contains(t, detailRows(t, s, look)[13], style.GlyphFavorite, "a favorite video is marked")
 }
 

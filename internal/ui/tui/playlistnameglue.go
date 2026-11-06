@@ -109,10 +109,10 @@ func (m *Model) landEdited(msg *playlistsview.EditedMsg) tea.Cmd {
 	if msg.Err != nil {
 		m.log.Warn().Err(msg.Err).Msg("could not change the playlist")
 
-		return tea.Batch(m.view.toasts.Push(toast.Error, toastEditFailedTitle, toast.LogBody), m.playlistsChanged())
+		return tea.Batch(m.view.toasts.Push(toast.Error, toastEditFailedTitle, toast.LogBody), m.view.lists.Changed())
 	}
 
-	return m.playlistsChanged()
+	return m.view.lists.Changed()
 }
 
 // wrapped returns an error with what failed before it, or nil for no error.
@@ -129,4 +129,35 @@ func wrapped(action string, err error) error {
 	}
 
 	return fmt.Errorf("%s: %w", action, err)
+}
+
+// playlistAsks handles the asks of the Playlists view and of the Add to playlist menu: the
+// outcomes of the changes, the view's asks for the dialogs that name, rename and delete a
+// playlist, and what a row of Favorites or Recently played opens.
+//
+// Parameters:
+//   - msg: the message.
+//
+// Returns:
+//   - tea.Cmd: the command the message starts, or nil.
+//   - bool: whether the message was the Playlists view's or the menu's.
+func (m *Model) playlistAsks(msg tea.Msg) (tea.Cmd, bool) {
+	if cmd, ok := m.favoritesAsk(msg); ok {
+		return cmd, true
+	}
+
+	switch msg := msg.(type) {
+	case playlistsview.CreateAskMsg:
+		m.openNewPlaylist(msg.Request)
+	case playlistsview.RenameAskMsg:
+		m.openRename(msg.Name)
+	case playlistsview.DeleteAskMsg:
+		m.openDelete(&msg.Playlist)
+	case playlistsview.EditedMsg:
+		return m.landEdited(&msg), true
+	default:
+		return m.addToMsg(msg)
+	}
+
+	return nil, true
 }

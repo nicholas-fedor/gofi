@@ -19,7 +19,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/detail"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 )
 
 // Refs of the SoundCloud tracks of the tests that do not play in full.
@@ -72,8 +72,7 @@ func soundCloudDetail(t *testing.T) *openPlaylist {
 	t.Helper()
 
 	likes := media.Album{Source: designtest.SoundCloudKey, Ref: "likes", Title: "Likes", Artist: "nick"}
-	deps := Deps{Gone: soundCloudAvailability, Call: testCall(t)}
-	s := newDetail(&likes, &deps)
+	s := newDetail(&likes, &view.Runtime{Gone: soundCloudAvailability, Call: testCall(t)})
 	s.list.Tracks = []media.Track{
 		{
 			Source: designtest.SoundCloudKey, Ref: previewRef, Title: "Teaser", Artist: "label",
@@ -97,7 +96,7 @@ func TestDetailLoads(t *testing.T) {
 	t.Parallel()
 
 	liked := AlbumOf(&designtest.YouTubePlaylistRows()[0])
-	s := newDetail(&liked, &Deps{})
+	s := newDetail(&liked, &view.Runtime{})
 
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel()
@@ -178,9 +177,10 @@ func TestDetailKeys(t *testing.T) {
 		assert.Nil(t, cmd(), key)
 	}
 
-	cmd, ok = open.key(keymap.Esc)
+	cmd, ok = r.s.Key(keymap.Esc, "")
 	require.True(t, ok)
-	assert.Equal(t, detail.BackMsg{}, cmd())
+	assert.Nil(t, cmd)
+	assert.False(t, r.s.Detailed(), "esc closes the detail")
 
 	_, ok = open.key(tea.KeyPressMsg{Code: tea.KeySpace, Text: " "}.String())
 	assert.False(t, ok, "the playback keys are the caller's")
@@ -203,7 +203,7 @@ func TestDetailWaitsForTracks(t *testing.T) {
 	t.Parallel()
 
 	liked := AlbumOf(&designtest.YouTubePlaylistRows()[0])
-	s := newDetail(&liked, &Deps{})
+	s := newDetail(&liked, &view.Runtime{})
 
 	assert.Nil(t, s.play())
 	assert.Nil(t, s.addTrack())

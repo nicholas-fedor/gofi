@@ -9,6 +9,9 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
 )
 
 // Changed lists gofi's own playlists again while the view lists them. It runs after a command or
@@ -78,11 +81,14 @@ func (s *State) Load() tea.Cmd {
 
 // Open readies the view as it opens. The first time it opens, and when the source it listed is
 // gone, it lists the first source of its source menu. That is gofi's own playlists when gofi
-// keeps them. Otherwise it keeps its listing and asks for the pages still missing.
+// keeps them. Otherwise it keeps its listing and asks for the pages still missing. It opens with
+// the source menu closed.
 //
 // Returns:
 //   - tea.Cmd: the commands for the missing pages, or nil.
 func (s *State) Open() tea.Cmd {
+	s.pickers.Close()
+
 	if _, ok := s.sourceOf(s.key); !ok {
 		listed := s.deps.Sources()
 		if len(listed) == 0 {
@@ -107,7 +113,9 @@ func (s *State) Refresh() tea.Cmd {
 		return nil
 	}
 
-	s.deps.Lineup.Refresh(src.Key)
+	if src.Refresh != nil {
+		src.Refresh()
+	}
 
 	open := s.detail
 
@@ -118,18 +126,22 @@ func (s *State) Refresh() tea.Cmd {
 	return tea.Batch(s.Load(), s.reloadDetail())
 }
 
-// Resize fits the view to the window. The grid fits the main panel, and the list keeps its cursor
-// in sight. The detail fits the panel. Once the view lists a source, the pages the taller panel
-// shows load.
+// Resize fits the view to the panel it draws in. The grid fits the panel, and the list keeps its
+// cursor in sight. The detail fits the panel. Once the view lists a source, the pages the taller
+// panel shows load. An empty panel closes the source menu.
 //
 // Parameters:
-//   - rows: how many rows the list shows.
-//   - width: the width of the main panel, including its border.
-//   - height: the height of the main panel, including its border.
+//   - area: the panel, border included.
 //
 // Returns:
 //   - tea.Cmd: the commands for the missing pages, or nil.
-func (s *State) Resize(rows, width, height int) tea.Cmd {
+func (s *State) Resize(area layout.Rect) tea.Cmd {
+	if area.Height == 0 {
+		s.pickers.Close()
+	}
+
+	rows, width, height := max(area.Height-style.BorderCells-table.HeaderRows, 0), area.Width, area.Height
+
 	s.height = height
 	s.grid.Fit(width, height)
 	s.playlists.Resize(rows)
@@ -192,15 +204,13 @@ func (s *State) landPage(msg *pageMsg) tea.Cmd {
 	s.noted(msg.Key, msg.Err)
 
 	if msg.Err != nil {
-		s.deps.Log.Warn().Err(msg.Err).Str("source", msg.Key).Msg("could not load playlists")
-
 		return nil
 	}
 
 	s.keepRow()
 
 	if total, more := s.playlists.Length(); !more {
-		s.deps.Lineup.Tallied(msg.Key, total)
+		s.rt.Lineup.Tallied(msg.Key, total)
 	}
 
 	return s.Load()

@@ -14,6 +14,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
@@ -330,4 +331,31 @@ func commonZones(player int) []boardZone {
 // onTab returns the check that a view is open.
 func onTab(want tab) func(r *mouseRig) bool {
 	return func(r *mouseRig) bool { return r.m.view.tab == want && !tabHidden(&r.m.view) }
+}
+
+// TestOtherPickers covers the source pickers of the Artists and Tracks views, which open the
+// source menu, and the Tracks view's sort, which opens nothing while gofi keeps no favorites.
+func TestOtherPickers(t *testing.T) {
+	t.Parallel()
+
+	r := rigOver(t, 120, 36, designtest.ArtistsBoard(), nil)
+
+	r.clickText(t, "♫ Artists", 0)
+	r.clickText(t, "Local ▾", 0)
+	assert.True(t, r.m.view.artists.Menu(), "the Artists view's picker")
+
+	tracks := rigOver(t, 120, 36, &designtest.TracksBrowser{
+		Browser: listingBrowser("local", 30, 30), Err: nil, Listing: designtest.BoardTracks(), Queries: nil,
+		Total: designtest.TracksTotal,
+	}, nil)
+
+	tracks.clickText(t, "♪ Tracks", 0)
+	require.Equal(t, tabTracks, tracks.m.view.tab)
+
+	col, row := tracks.cellOf(t, "Artist"+style.MenuArrow, 0)
+	tracks.click(t, col, row)
+	assert.False(t, tracks.m.view.tracks.Menu(), "the Tracks view's sort opens nothing")
+
+	tracks.clickText(t, "Local ▾", 0)
+	assert.True(t, tracks.m.view.tracks.Menu(), "the Tracks view's picker")
 }

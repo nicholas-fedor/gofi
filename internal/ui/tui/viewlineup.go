@@ -7,7 +7,6 @@ import (
 	"context"
 
 	"github.com/nicholas-fedor/gofi/internal/source/search"
-	playlistsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/playlists"
 	searchview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/search"
 )
 
@@ -21,8 +20,7 @@ type viewLineup struct {
 
 // The lineup serves every view that lists from the sources.
 var (
-	_ playlistsview.Lineup = viewLineup{lineup: nil, kind: kindPlaylists}
-	_ searchview.Lineup    = viewLineup{lineup: nil, kind: kindAlbums}
+	_ searchview.Lineup = viewLineup{lineup: nil, kind: kindAlbums}
 )
 
 // Bump starts a new generation and cancels the requests of the current one.

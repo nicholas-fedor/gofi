@@ -88,8 +88,6 @@ type view struct {
 	addTo playlistsview.AddTo
 	// marks is which of the rows the views show are favorites, and whether the current item is.
 	marks marks.Marks
-	// menu is the source menu, which opens over the Albums, Artists, Tracks and Playlists panels.
-	menu sourceMenu
 	// upNext is how far the wheel has scrolled the Up next panel of wide windows.
 	upNext player.UpNextScroll
 	// tab is the open view of the compact and full layouts. While the Search, Now playing or
@@ -145,7 +143,6 @@ func newView() view {
 		help:       help.State{Open: false},
 		warm:       newWarmState(),
 		lineup:     nil,
-		menu:       sourceMenu{entries: nil, cursor: 0, open: false},
 		addTo:      playlistsview.NewAddTo(nil, nil),
 		tab:        tabAlbums,
 		tabs:       tabSpecs(),

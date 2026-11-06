@@ -320,7 +320,7 @@ func TestAlbumDetailCloses(t *testing.T) {
 
 	open()
 	pressAndLoad(t, m, ctrlKey('s'))
-	assert.False(t, m.view.menu.open, "the source menu waits for the detail to close")
+	assert.False(t, m.view.albums.Menu(), "the source menu waits for the detail to close")
 
 	_, late := m.Update(keyCode(tea.KeyEnter))
 	require.NotNil(t, late)
@@ -661,4 +661,31 @@ func TestFavoritesOnlyAlbums(t *testing.T) {
 	r.key(t, keymap.Enter)
 	assert.False(t, r.m.view.albums.FavoritesOnly())
 	assert.Contains(t, splitFrame(r.m)[fullTop], "╭─ Albums 1,046 ")
+}
+
+// TestSourceMenuFrame covers the open menu at 80x24 drawing over the album rows under it and
+// leaving the rest of the frame as the closed menu draws it.
+func TestSourceMenuFrame(t *testing.T) {
+	t.Parallel()
+
+	st := designtest.State()
+	vw := designView(t, "albums-80x24-source-menu.txt")
+	openRows := strings.Split(render(80, 24, &st, &vw, designtest.Palette(t)).Plain(), "\n")
+
+	_, ok := vw.albums.Key(keymap.Esc, "")
+	require.True(t, ok)
+
+	closedRows := strings.Split(render(80, 24, &st, &vw, designtest.Palette(t)).Plain(), "\n")
+
+	for row := range openRows {
+		if row >= 3 && row <= 8 {
+			assert.NotEqual(t, closedRows[row], openRows[row], "row %d holds the menu", row)
+
+			continue
+		}
+
+		assert.Equal(t, closedRows[row], openRows[row], "row %d", row)
+	}
+
+	assert.Contains(t, closedRows[5], "Massive Attack                1998")
 }

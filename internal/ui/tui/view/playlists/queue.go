@@ -13,6 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 )
 
 // Act hands the items that play a playlist to the controller, such as playing them or adding
@@ -36,7 +37,7 @@ func (s *State) LoadFrom(src *Source, ref string, act Act) tea.Cmd {
 		return nil
 	}
 
-	_, gen := s.deps.Lineup.Generation()
+	_, gen := s.rt.Lineup.Generation()
 	key, own, warm := src.Key, s.own(src), src.Warm
 
 	return s.deps.Load(key, gen, func(ctx context.Context) ([]playback.Item, error) {
@@ -110,7 +111,7 @@ func (s *State) withPlaylist(act Act) tea.Cmd {
 //
 // Returns:
 //   - error: the controller's refusal.
-func addAll(ctx context.Context, ctrl Controls, items []playback.Item) error {
+func addAll(ctx context.Context, ctrl view.Player, items []playback.Item) error {
 	err := ctrl.Add(ctx, items)
 	if err != nil {
 		return fmt.Errorf("add: %w", err)

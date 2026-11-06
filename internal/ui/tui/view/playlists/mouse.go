@@ -30,11 +30,12 @@ type ToggleZone struct {
 	Grid bool
 }
 
-// Click acts on a click of one of the view's zones. A row or a card selects its playlist. A
+// Click acts on a click of one of the view's zones. A click on the source picker opens the source
+// menu, which takes every click while it shows. A row or a card selects its playlist. A
 // button shows the list or the grid, as the view toggle key does when the other one shows. While
 // the detail shows, a click on its zones acts on it. A row selects its track. Play and Shuffle
 // play the playlist from its first track that can play, and Shuffle turns shuffle on first. Add
-// to queue adds the playlist, as A does. The back hint goes back to the list, as esc does.
+// to queue adds the playlist, as A does. The back hint closes the detail, as esc does.
 //
 // Parameters:
 //   - tag: the tag of the zone the click hit.
@@ -43,6 +44,10 @@ type ToggleZone struct {
 //   - tea.Cmd: the command the click starts, or nil.
 //   - bool: whether the zone is the view's.
 func (s *State) Click(tag any) (tea.Cmd, bool) {
+	if cmd, ok := s.pickers.Click(tag); ok {
+		return cmd, true
+	}
+
 	if s.detail != nil {
 		return s.detailClick(tag)
 	}
@@ -59,7 +64,7 @@ func (s *State) Click(tag any) (tea.Cmd, bool) {
 			return nil, true
 		}
 
-		cmd, _ := s.GridKey(keymap.ViewToggle)
+		cmd, _ := s.gridKey(keymap.ViewToggle)
 
 		return cmd, true
 	default:
@@ -112,6 +117,10 @@ func (s *State) DoubleClick(tag any) (tea.Cmd, bool) {
 //   - tea.Cmd: the commands for the playlists the view may now show, or nil.
 //   - bool: whether the zone is one the view scrolls.
 func (s *State) Scroll(tag any, key string) (tea.Cmd, bool) {
+	if cmd, ok := s.pickers.Scroll(tag, key); ok {
+		return cmd, true
+	}
+
 	if s.detail != nil {
 		if _, ok := tag.(detail.RowZone); !ok {
 			return nil, false
@@ -124,9 +133,9 @@ func (s *State) Scroll(tag any, key string) (tea.Cmd, bool) {
 
 	switch tag.(type) {
 	case RowZone:
-		return s.Key(key)
+		return s.listingKey(key)
 	case CardZone:
-		cmd, _ := s.GridKey(key)
+		cmd, _ := s.gridKey(key)
 
 		return cmd, true
 	default:
@@ -155,11 +164,13 @@ func (s *State) detailClick(tag any) (tea.Cmd, bool) {
 			return nil, true
 		}
 
-		return detail.Play(zone, s.deps.Call, s.deps.Ctrl, open.queue()), true
+		return detail.Play(zone, s.rt.Call, s.rt.Player, open.queue()), true
 	case detail.AddZone:
 		return open.addAlbum(), true
 	case detail.BackZone:
-		return detail.Back, true
+		s.Close()
+
+		return nil, true
 	default:
 		return nil, false
 	}

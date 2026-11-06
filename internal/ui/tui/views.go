@@ -217,11 +217,6 @@ func (m *Model) tabKey(key string) tea.Cmd {
 	return nil
 }
 
-// closeDetail closes the playlist detail of the Playlists view, as its back hint and esc ask.
-func (vw *view) closeDetail() {
-	vw.lists.Close()
-}
-
 // detailAlbum returns the album the open tab's detail shows: the album detail of the Albums tab,
 // or the album the Playlists view's detail shows as one.
 //

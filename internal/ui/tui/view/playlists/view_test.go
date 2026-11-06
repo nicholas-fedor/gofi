@@ -27,13 +27,14 @@ import (
 // boardLook returns what the Playlists boards draw the panel with: no favorites, no covers, and
 // the pickers of a source in recently added order, with their labels, as the 120x36 boards show
 // them.
-func boardLook(pal *style.Palette, source string) *Look {
+func boardLook(pal *style.Palette, source string) *look {
 	picker, label := pal.Style(theme.TextMuted, theme.Background, false), pal.Style(theme.TextDim, theme.Background, false)
 
-	return &Look{
-		Favorites: favoriteRefs{},
-		Cover:     func(*media.Album) *artwork.Tile { return nil },
-		Menus: []style.Segment{
+	return &look{
+		favorites:   favoriteRefs{},
+		cover:       func(*media.Album) *artwork.Tile { return nil },
+		detailCover: nil,
+		menus: []style.Segment{
 			{Style: label, Text: "source "},
 			{Style: picker, Text: source + style.MenuArrow},
 			{Style: picker, Text: style.Separator},
@@ -45,14 +46,14 @@ func boardLook(pal *style.Palette, source string) *Look {
 
 // drawPanel draws the view in a canvas the size of the full layout's main panel, with the panel
 // at its top left. It draws in the playback state of the YouTube boards.
-func drawPanel(t *testing.T, s *State, look *Look) (*canvas.Canvas, style.Panel, bool) {
+func drawPanel(t *testing.T, s *State, drawn *look) (*canvas.Canvas, style.Panel, bool) {
 	t.Helper()
 
 	pal := designtest.Palette(t)
 	st := designtest.YouTubePlayback()
 	cv := canvas.New(fullWidth, fullHeight, pal.Base)
 
-	spec, listed := Draw(cv, &layout.Rect{Col: 0, Row: 0, Width: fullWidth, Height: fullHeight}, &st, s, look, pal)
+	spec, listed := s.panel(cv, &layout.Rect{Col: 0, Row: 0, Width: fullWidth, Height: fullHeight}, &st, drawn, pal)
 
 	return cv, spec, listed
 }
@@ -184,6 +185,6 @@ func TestHead(t *testing.T) {
 
 	look := boardLook(designtest.Palette(t), "YouTube")
 
-	assert.Equal(t, &grid.Head{Title: Title, Menus: look.Menus, CountCells: countCells, Grid: true},
+	assert.Equal(t, &grid.Head{Title: Title, Menus: look.menus, CountCells: countCells, Grid: true},
 		head(look, true))
 }

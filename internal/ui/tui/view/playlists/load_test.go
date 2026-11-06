@@ -14,7 +14,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
 )
 
 // TestOpen covers the view opening on the first source it lists and asking for its first page.
@@ -219,11 +222,11 @@ func TestResize(t *testing.T) {
 	r.open(t)
 	r.s.playlists.Point(13)
 
-	assert.Nil(t, r.s.Resize(5, 80, 17))
+	assert.Nil(t, r.s.Resize(layout.Rect{Col: 0, Row: 0, Width: 80, Height: 5 + style.BorderCells + table.HeaderRows}))
 	assert.Equal(t, 9, r.s.playlists.Position().Offset)
 
 	r.openAt(t, 0)
-	r.s.Resize(fullRows, fullWidth, fullHeight)
+	r.s.Resize(layout.Rect{Col: 0, Row: 0, Width: fullWidth, Height: fullHeight})
 	assert.Equal(t, 15, r.s.detail.list.Rows)
 }
 

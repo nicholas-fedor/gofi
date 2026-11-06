@@ -34,7 +34,7 @@ func (s *State) openDetail() tea.Cmd {
 		return nil
 	}
 
-	s.detail = newDetail(&playlist, &s.deps)
+	s.detail = newDetail(&playlist, s.rt)
 	s.detail.list.Resize(s.height)
 
 	return s.reloadDetail()
@@ -122,8 +122,6 @@ func (s *State) landDetail(msg *tracksMsg) {
 	s.noted(msg.key, msg.err)
 
 	if msg.err != nil {
-		s.deps.Log.Warn().Err(msg.err).Str("source", msg.key).Msg("could not load playlist")
-
 		return
 	}
 

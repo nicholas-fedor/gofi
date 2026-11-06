@@ -74,7 +74,8 @@ func youtubeBoard(t *testing.T, vw *view, board string) bool {
 		vw.lineup = withCounts(vw.lineup, map[string]int{source.LocalKey: menuLocalCount, designtest.ServerKey: menuServerCount})
 	}
 	if board == "playlists-120x36-source-menu" {
-		vw.menu = sourceMenu{entries: boardPlaylistMenu(), cursor: len(boardPlaylistMenu()) - 1, open: true}
+		// The menu opens on YouTube, the source listed, last of the board's sources.
+		openMenu(t, vw.lists, keymap.SourceMenu)
 	}
 
 	return true

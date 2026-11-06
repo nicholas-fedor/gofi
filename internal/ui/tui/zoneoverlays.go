@@ -5,8 +5,6 @@ package tui
 
 import (
 	tea "charm.land/bubbletea/v2"
-
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 )
 
 // menuItemZone is an entry of the open source, sort or add source menu.
@@ -64,10 +62,6 @@ func toastTag(index int) any {
 //   - tea.Cmd: the commands for the first pages of a newly chosen source or order, or nil.
 func (z menuItemZone) click(model *Model) tea.Cmd {
 	switch {
-	case model.view.menu.open:
-		model.view.menu.cursor = z.index
-
-		return model.menuPress(keymap.Enter)
 	case model.view.sources.MenuOpen():
 		return model.openAddFlow(model.view.sources.PickKind(z.index))
 	case model.view.addTo.Showing():

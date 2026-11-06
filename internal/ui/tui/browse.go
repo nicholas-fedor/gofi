@@ -49,10 +49,6 @@ func (m *Model) browse(key string) tea.Cmd {
 		return nil
 	}
 
-	if cmd, ok := m.sourceKey(key); ok {
-		return cmd
-	}
-
 	switch key {
 	case keymap.Favorite:
 		return m.toggleFavorite()
@@ -60,54 +56,6 @@ func (m *Model) browse(key string) tea.Cmd {
 		return m.openAddTo()
 	default:
 		return m.tabKey(key)
-	}
-}
-
-// sourceKey hands the keys that change the source the open view lists to that view's tab. On the
-// Albums and Artists views they change the active source. On the Playlists view they change the
-// view's own source. A tab's part takes them as its own keys, and the other views list no source
-// and take none of them.
-//
-// Parameters:
-//   - key: the key press.
-//
-// Returns:
-//   - tea.Cmd: the commands for the new source's first pages, or nil.
-//   - bool: whether the key changes the source on the open view.
-func (m *Model) sourceKey(key string) (tea.Cmd, bool) {
-	if sourceKey := m.view.spec(m.view.tab).sourceKey; sourceKey != nil {
-		return sourceKey(m, key)
-	}
-
-	return nil, false
-}
-
-// playlistSourceKey handles the keys that change the Playlists view's source. [ and ] switch to the
-// source before or after it in its source menu's order. The source menu key opens the menu, but not
-// while a playlist's detail shows.
-//
-// Parameters:
-//   - key: the key press.
-//
-// Returns:
-//   - tea.Cmd: the commands for the new source's first pages, or nil.
-//   - bool: whether the key changes the source.
-func (m *Model) playlistSourceKey(key string) (tea.Cmd, bool) {
-	switch key {
-	case keymap.PrevSource:
-		return m.view.lists.Step(-1), true
-	case keymap.NextSource:
-		return m.view.lists.Step(1), true
-	case keymap.SourceMenu:
-		if m.view.lists.Detailed() {
-			return nil, false
-		}
-
-		m.openMenu()
-
-		return nil, true
-	default:
-		return nil, false
 	}
 }
 

@@ -104,10 +104,3 @@ func TestPlay(t *testing.T) {
 
 	assert.Nil(t, Play(PlayZone{Shuffle: false}, runCall, player, nil), "nothing plays without items")
 }
-
-// TestBack covers the back hint's message.
-func TestBack(t *testing.T) {
-	t.Parallel()
-
-	assert.Equal(t, BackMsg{}, Back())
-}

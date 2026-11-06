@@ -9,10 +9,12 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source/search"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	playlistsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/playlists"
 	searchview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/search"
 )
 
@@ -183,4 +185,32 @@ func foundAction(action searchview.Action) albumAction {
 	}
 
 	return playAll
+}
+
+// foundPlaylist loads the tracks of a playlist a search found from the playlist's own source and
+// hands them to fn. That source need not be the active one.
+//
+// Parameters:
+//   - key: the key of the playlist's source.
+//   - ref: the Ref of the playlist.
+//   - fn: what to do with the playlist's tracks.
+//
+// Returns:
+//   - tea.Cmd: the command, which delivers a tracksMsg, or nil when no source has key or it
+//     lists no playlists.
+func (m *Model) foundPlaylist(key, ref string, fn albumAction) tea.Cmd {
+	src, ok := m.lineup.byKey(key)
+	if !ok {
+		return nil
+	}
+
+	ctrl := m.ctrl
+	listed := playlistsview.Source{
+		Lists: src.Lists, Warm: src.Warm, Refresh: src.Refresh, Key: src.Key, Name: src.Name, Count: 0,
+		Status: src.Status, Counted: false,
+	}
+
+	return m.view.lists.LoadFrom(&listed, ref, func(ctx context.Context, items []playback.Item) error {
+		return fn(ctx, ctrl, items)
+	})
 }

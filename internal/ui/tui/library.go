@@ -4,8 +4,11 @@
 package tui
 
 import (
+	"context"
+
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/toast"
 )
 
@@ -52,4 +55,30 @@ func (m *Model) landTracks(msg *tracksMsg) tea.Cmd {
 		// The album plays or joins the queue.
 		return nil
 	}
+}
+
+// loadPlaylistItems loads a playlist's tracks with items and hands them to act, outside the update
+// loop, as the tracks of an album load. The outcome comes back as a tracksMsg for the source
+// with key in generation gen, which names the playlist when its tracks do not load.
+//
+// Parameters:
+//   - key: the key of the source the tracks come from.
+//   - gen: the generation the key was pressed in.
+//   - items: loads the tracks as queue items.
+//   - act: hands the items to the controller.
+//
+// Returns:
+//   - tea.Cmd: the command.
+func (m *Model) loadPlaylistItems(
+	key string, gen uint64, items func(ctx context.Context) ([]playback.Item, error),
+	act func(ctx context.Context, items []playback.Item) error,
+) tea.Cmd {
+	return m.run(func(ctx context.Context) tea.Msg {
+		loaded, err := items(ctx)
+		if err != nil {
+			return tracksMsg{loadErr: err, playErr: nil, key: key, gen: gen, playlist: true}
+		}
+
+		return tracksMsg{loadErr: nil, playErr: act(ctx, loaded), key: key, gen: gen, playlist: true}
+	})
 }

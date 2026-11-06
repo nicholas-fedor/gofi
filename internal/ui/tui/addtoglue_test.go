@@ -199,7 +199,7 @@ func TestAddToFails(t *testing.T) {
 	assert.Nil(t, m.openAddTo())
 	assert.Nil(t, m.view.addTo.Add("Late Night", failing))
 
-	r.m.view.menu.open = true
+	r.m.view.sources.OpenMenu()
 	settled(t, r.m, func() tea.Msg { return playlistsview.ListedMsg{Err: nil, Names: []string{"A"}} })
 	assert.False(t, r.m.view.addTo.Showing(), "the menu opens over no other menu")
 }

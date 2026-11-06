@@ -57,7 +57,7 @@ func TestAddFromList(t *testing.T) {
 	r.s.playlists.Point(1)
 
 	for _, key := range []string{keymap.Add, keymap.AddAlbumShift} {
-		cmd, ok := r.s.Key(key)
+		cmd, ok := r.s.Key(key, "")
 		require.True(t, ok)
 		assert.Equal(t, []any{loadedMsg{err: nil, actErr: nil, key: designtest.YouTubeKey, gen: lineupGen}},
 			toAny(settle(t, r.s, cmd)))

@@ -6,11 +6,13 @@ package tui
 import (
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	tuiview "github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 	albumsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/albums"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/artists"
+	playlistsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/playlists"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/queue"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/tracks"
 )
@@ -29,9 +31,25 @@ func (vw *view) register(t tab, part tuiview.View) {
 }
 
 // registerParts builds the tabs' views that are parts, each over its tab's runtime, and makes
-// each its tab's part: the Queue, the Albums, the Tracks and the Artists views. The Artists view lists one
-// artist's albums in the order the Albums tab keeps for them.
-func (m *Model) registerParts() {
+// each its tab's part: the Queue, the Albums, the Tracks, the Artists and the Playlists views. The
+// Artists view lists one artist's albums in the order the Albums tab keeps for them. The Playlists
+// view lists the sources that keep playlists, gofi's own lists first.
+//
+// Parameters:
+//   - lists: gofi's own lists, which the Playlists view lists first, or nil while gofi keeps none.
+func (m *Model) registerParts(lists *library.Lists) {
+	// A nil library must reach the view as no lister at all.
+	var builtins playlistsview.Builtins
+
+	if lists != nil {
+		builtins = lists
+	}
+
+	m.view.lists = playlistsview.New(m.runtime(tabPlaylists), playlistsview.Deps{
+		Parent: m.ctx, Library: ownLibrary(&m.opts), Builtins: builtins, Sources: m.playlistSources, Run: m.run,
+		Load: m.loadPlaylistItems, SourceName: func(key string) string { return sidebarName(m.view.lineup, key) },
+	})
+
 	m.view.queue = queue.New(m.runtime(tabQueue))
 	m.view.albums = albumsview.New(m.runtime(tabAlbums))
 	m.view.tracks = tracks.New(m.runtime(tabTracks))
@@ -43,6 +61,7 @@ func (m *Model) registerParts() {
 	m.view.register(tabAlbums, m.view.albums)
 	m.view.register(tabTracks, m.view.tracks)
 	m.view.register(tabArtists, m.view.artists)
+	m.view.register(tabPlaylists, m.view.lists)
 }
 
 // menuPart returns the open tab's part while it shows a menu and no view shows in the tab's place.

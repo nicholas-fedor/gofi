@@ -12,6 +12,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 )
 
@@ -35,7 +36,7 @@ type AlbumAskMsg struct {
 	Favorite favorites.Favorite
 }
 
-// GridKey hands a key press to the grid: the view toggle key, and while the grid shows, the keys
+// gridKey hands a key press to the grid: the view toggle key, and while the grid shows, the keys
 // that move between its cards. The playlist detail, while it shows, takes the keys instead.
 //
 // Parameters:
@@ -44,7 +45,7 @@ type AlbumAskMsg struct {
 // Returns:
 //   - tea.Cmd: the command that loads the playlists the grid shows, or nil.
 //   - bool: whether the grid took the key.
-func (s *State) GridKey(key string) (tea.Cmd, bool) {
+func (s *State) gridKey(key string) (tea.Cmd, bool) {
 	if s.detail != nil {
 		return nil, false
 	}
@@ -56,22 +57,56 @@ func (s *State) GridKey(key string) (tea.Cmd, bool) {
 	return s.Load(), true
 }
 
-// Key handles a key press of the view's list or of its detail that the global keys leave. On the
-// list, enter opens the detail of the playlist under the cursor. On the row that creates a
-// playlist, enter asks for the New playlist dialog. a and A add the playlist's tracks to the
-// queue, and the list keys move the cursor. The detail takes its own keys.
+// Key acts on a key press. While the source menu shows, it takes every key but the quit keys.
+// Otherwise:
+//   - [ and ] list the source before or after the one listed, and ctrl+s opens the source menu
+//     while the listing shows.
+//   - the keys that edit gofi's own playlists and the detail's own keys, and the grid's keys.
+//   - enter opens the playlist under the cursor, or asks to create one on the create row.
+//   - a and A add the playlist under the cursor to the queue.
+//   - the list keys move the cursor.
+//
+// In the detail, enter plays from the track under the cursor, a and A add, and esc closes it.
 //
 // Parameters:
 //   - key: the key press.
 //
 // Returns:
 //   - tea.Cmd: the command the key starts, or nil.
-//   - bool: whether the key was the view's.
-func (s *State) Key(key string) (tea.Cmd, bool) {
-	if s.detail != nil {
-		return s.detail.key(key)
+//   - bool: whether the view took the key. The view leaves the keys it binds none of to the TUI.
+func (s *State) Key(key, _ string) (tea.Cmd, bool) {
+	if s.pickers.Menu() {
+		return s.pickers.Key(key)
 	}
 
+	if key != keymap.SourceMenu || s.detail == nil {
+		if cmd, ok := s.pickers.Key(key); ok {
+			return cmd, true
+		}
+	}
+
+	if cmd, ok := s.viewKey(key); ok {
+		return cmd, true
+	}
+
+	if s.detail != nil {
+		return s.openKey(key)
+	}
+
+	return s.listingKey(key)
+}
+
+// listingKey acts on the keys of the listing: enter opens the playlist under the cursor, or asks
+// to create one on the create row, a and A add the playlist to the queue, and the list keys move
+// the cursor.
+//
+// Parameters:
+//   - key: the key press.
+//
+// Returns:
+//   - tea.Cmd: the command the key starts, or nil.
+//   - bool: whether the listing took the key.
+func (s *State) listingKey(key string) (tea.Cmd, bool) {
 	switch key {
 	case keymap.Enter:
 		if s.creating() {
@@ -80,19 +115,41 @@ func (s *State) Key(key string) (tea.Cmd, bool) {
 
 		return s.openDetail(), true
 	case keymap.Add, keymap.AddAlbum, keymap.AddAlbumShift:
-		ctrl := s.deps.Ctrl
+		ctrl := s.rt.Player
 
 		return s.withPlaylist(func(ctx context.Context, items []playback.Item) error {
 			return addAll(ctx, ctrl, items)
 		}), true
 	default:
+		if !paging.Moves(key) {
+			return nil, false
+		}
+
 		s.playlists.Move(key)
 
 		return s.Load(), true
 	}
 }
 
-// ViewKey hands a key press to the view before the global keys. First come the keys that edit
+// openKey acts on the keys of the playlist detail: esc closes it, and the detail takes its own.
+//
+// Parameters:
+//   - key: the key press.
+//
+// Returns:
+//   - tea.Cmd: the command the key starts, or nil.
+//   - bool: whether the detail took the key.
+func (s *State) openKey(key string) (tea.Cmd, bool) {
+	if key == keymap.Esc {
+		s.Close()
+
+		return nil, true
+	}
+
+	return s.detail.key(key)
+}
+
+// viewKey hands a key press to the view before the global keys. First come the keys that edit
 // gofi's own lists, on the list or in a detail. Then come the keys of Favorites and Recently
 // played, and then the grid's.
 //
@@ -102,7 +159,7 @@ func (s *State) Key(key string) (tea.Cmd, bool) {
 // Returns:
 //   - tea.Cmd: the command the key starts, or nil.
 //   - bool: whether the view took the key.
-func (s *State) ViewKey(key string) (tea.Cmd, bool) {
+func (s *State) viewKey(key string) (tea.Cmd, bool) {
 	if cmd, ok := s.listKey(key); ok {
 		return cmd, true
 	}
@@ -111,7 +168,7 @@ func (s *State) ViewKey(key string) (tea.Cmd, bool) {
 		return cmd, true
 	}
 
-	return s.GridKey(key)
+	return s.gridKey(key)
 }
 
 // builtinKey handles the keys of Favorites and Recently played that a detail's own keys leave.
@@ -126,7 +183,7 @@ func (s *State) ViewKey(key string) (tea.Cmd, bool) {
 //   - tea.Cmd: the ask, or nil.
 //   - bool: whether the key was one of them.
 func (s *State) builtinKey(key string) (tea.Cmd, bool) {
-	row, ok := s.Focused()
+	row, ok := s.detailRow()
 
 	switch {
 	case !ok:

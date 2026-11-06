@@ -12,6 +12,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/history"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 )
 
 // Row is the row under the cursor of the playlist detail, which the favorite and add to playlist
@@ -48,13 +49,39 @@ func (s *State) Detailed() bool {
 	return s.detail != nil
 }
 
-// Focused returns the row under the cursor of the playlist detail. The listing has no row the
-// keys act on.
+// Focused returns the row under the cursor of the playlist detail as the row the shared keys act
+// on: a favorite, a play, or a track. The listing has no row the keys act on.
+//
+// Returns:
+//   - view.Row: the row.
+//   - bool: whether the cursor is on a loaded row of the detail.
+func (s *State) Focused() (view.Row, bool) {
+	focused, ok := s.detailRow()
+	if !ok {
+		return view.Row{}, false
+	}
+
+	row := view.RowOf(focused.Kind)
+
+	row.Track, row.Favorite, row.Play = focused.Track, focused.Favorite, focused.Play
+
+	return row, true
+}
+
+// Menu reports whether the source menu shows.
+//
+// Returns:
+//   - bool: whether it does.
+func (s *State) Menu() bool {
+	return s.pickers.Menu()
+}
+
+// detailRow returns the row under the cursor of the playlist detail.
 //
 // Returns:
 //   - Row: the row.
 //   - bool: whether the cursor is on a loaded row of the detail.
-func (s *State) Focused() (Row, bool) {
+func (s *State) detailRow() (Row, bool) {
 	none := Row{Favorite: nil, Play: nil, Track: media.Track{}, Kind: favorites.AnyKind}
 
 	if s.detail == nil {

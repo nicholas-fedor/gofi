@@ -48,7 +48,7 @@ func (l tabLineup) Choices() []tuiview.Choice {
 
 	for i := range all {
 		if !all[i].PlaylistsOnly {
-			entries = append(entries, menuEntryOf(&all[i], l.lineup.total))
+			entries = append(entries, choiceOf(&all[i], l.lineup.total))
 		}
 	}
 

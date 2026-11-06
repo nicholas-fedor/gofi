@@ -98,6 +98,5 @@ func (m *Model) pointers() []tuiview.Pointer {
 		pointerFuncs{click: m.browseClick, doubleClick: m.browseDoubleClick, scroll: m.browseScroll},
 		m.view.sources,
 		pointerFuncs{click: m.settingsClick, doubleClick: m.settingsDoubleClick, scroll: m.settingsScroll},
-		pointerFuncs{click: m.playlistsClick, doubleClick: m.playlistsDoubleClick, scroll: m.playlistsScroll},
 	)
 }

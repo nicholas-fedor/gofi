@@ -51,15 +51,15 @@ func TestFavoritesKeys(t *testing.T) {
 
 	r.s.detail.list.Pos.Cursor = 0
 
-	_, ok := r.s.ViewKey(keymap.Enter)
+	_, ok := r.s.viewKey(keymap.Enter)
 	assert.False(t, ok, "enter on a track is the open's own")
 
-	_, ok = r.s.ViewKey(keymap.Edit)
+	_, ok = r.s.viewKey(keymap.Edit)
 	assert.False(t, ok, "Favorites keeps its name")
 
 	r.ctrl.EXPECT().Play(mock.Anything, mock.Anything, 0).Return(nil).Once()
 
-	cmd, ok := r.s.Key(keymap.Enter)
+	cmd, ok := r.s.Key(keymap.Enter, "")
 	require.True(t, ok)
 	assert.Empty(t, settle(t, r.s, cmd))
 
@@ -69,7 +69,7 @@ func TestFavoritesKeys(t *testing.T) {
 	assert.True(t, ok, "x on no row is still Favorites' key")
 	assert.Empty(t, msgs)
 
-	_, ok = r.s.ViewKey(keymap.Enter)
+	_, ok = r.s.viewKey(keymap.Enter)
 	assert.False(t, ok)
 }
 
@@ -85,7 +85,7 @@ func TestRecentKeys(t *testing.T) {
 	assert.True(t, ok)
 	assert.Equal(t, []tea.Msg{StationAskMsg{Ref: designtest.BoardPlays().Plays[2].Ref}}, msgs)
 
-	_, ok = r.s.ViewKey(keymap.Remove)
+	_, ok = r.s.viewKey(keymap.Remove)
 	assert.False(t, ok, "a play is no favorite to unmark")
 }
 
@@ -115,12 +115,12 @@ func TestListKeys(t *testing.T) {
 	r := newRig(t, nil, youtubeSource(youtubeLister()))
 	r.open(t)
 
-	cmd, ok := r.s.Key(keymap.Down)
+	cmd, ok := r.s.Key(keymap.Down, "")
 	assert.True(t, ok)
 	assert.Nil(t, cmd)
 	assert.Equal(t, 1, r.s.playlists.Cursor())
 
-	_, ok = r.s.ViewKey(keymap.Down)
+	_, ok = r.s.viewKey(keymap.Down)
 	assert.False(t, ok, "the list's keys come after the global keys")
 
 	ok, _ = viewKey(t, r, keymap.ViewToggle)
@@ -131,11 +131,11 @@ func TestListKeys(t *testing.T) {
 	assert.True(t, ok)
 	assert.Equal(t, 2, r.s.playlists.Cursor(), "the grid moves between its cards")
 
-	cmd, ok = r.s.Key(keymap.Enter)
+	cmd, ok = r.s.Key(keymap.Enter, "")
 	assert.True(t, ok)
 	settle(t, r.s, cmd)
 	require.True(t, r.s.Detailed())
 
-	_, ok = r.s.GridKey(keymap.ViewToggle)
+	_, ok = r.s.gridKey(keymap.ViewToggle)
 	assert.False(t, ok, "the open takes the keys")
 }

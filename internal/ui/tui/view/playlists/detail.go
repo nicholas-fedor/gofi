@@ -20,6 +20,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/detail"
 )
 
@@ -33,7 +34,7 @@ type tracksLoader func(ctx context.Context, playlist string) ([]media.Track, err
 // a playlist that is no longer open, or one asked for before a refresh, is dropped.
 type openPlaylist struct {
 	// ctrl plays the playlist and adds to the queue.
-	ctrl Controls
+	ctrl view.Player
 	// call runs the controller calls outside the update loop.
 	call func(fn func(ctx context.Context) error) tea.Cmd
 	// now reads the clock, which the Recently played detail's Played column counts from.
@@ -65,25 +66,25 @@ type openPlaylist struct {
 //
 // Parameters:
 //   - playlist: the playlist's row.
-//   - deps: the controller that plays the playlist, how its calls run, the clock and which tracks
+//   - rt: the player that plays the playlist, how its calls run, the clock and which tracks
 //     cannot play.
 //
 // Returns:
 //   - *openPlaylist: the detail's state.
-func newDetail(playlist *media.Album, deps *Deps) *openPlaylist {
+func newDetail(playlist *media.Album, rt *view.Runtime) *openPlaylist {
 	return &openPlaylist{
 		list: detail.List{
 			Err: nil, Tracks: nil, Pos: paging.Position{Cursor: 0, Offset: 0}, Rows: 0, Gen: 0, Loaded: false,
 		},
-		ctrl:      deps.Ctrl,
-		call:      deps.Call,
+		ctrl:      rt.Player,
+		call:      rt.Call,
 		album:     *playlist,
 		entries:   nil,
 		origins:   nil,
 		favorites: nil,
 		plays:     library.Plays{Plays: nil, Found: nil},
-		now:       deps.Now,
-		gone:      deps.Gone,
+		now:       rt.Now,
+		gone:      rt.Gone,
 	}
 }
 
@@ -136,16 +137,14 @@ func (s *openPlaylist) addTrack() tea.Cmd {
 }
 
 // key handles a key press of the playlist detail. Enter plays the playlist from the track under
-// the cursor. a adds that track to the queue, and A adds the whole playlist. Esc goes back to the
-// list of playlists, and the list keys move the cursor. Every other key is the caller's, such as
-// the playback keys and the tab keys.
+// the cursor. a adds that track to the queue, and A adds the whole playlist. The list keys move
+// the cursor. Every other key is the caller's, such as the playback keys and the tab keys.
 //
 // Parameters:
 //   - key: the key press, as [tea.KeyPressMsg.String] names it.
 //
 // Returns:
-//   - tea.Cmd: the command the key starts, such as the play command or an [detail.BackMsg],
-//     or nil.
+//   - tea.Cmd: the command the key starts, such as the play command, or nil.
 //   - bool: whether the key was the detail's to handle.
 func (s *openPlaylist) key(key string) (tea.Cmd, bool) {
 	switch key {
@@ -155,8 +154,6 @@ func (s *openPlaylist) key(key string) (tea.Cmd, bool) {
 		return s.addTrack(), true
 	case keymap.AddAlbum, keymap.AddAlbumShift:
 		return s.addAlbum(), true
-	case keymap.Esc:
-		return detail.Back, true
 	default:
 		return nil, s.list.Move(key)
 	}

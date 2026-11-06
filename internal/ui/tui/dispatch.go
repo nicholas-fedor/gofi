@@ -7,7 +7,6 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	tuiview "github.com/nicholas-fedor/gofi/internal/ui/tui/view"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/detail"
 )
 
 // part takes a message the TUI dispatches, and reports whether it took it.
@@ -51,14 +50,13 @@ func (m *Model) parts() []part {
 		m.settingsTyping, m.searchMsg,
 		func(msg tea.Msg) (tea.Cmd, bool) { return m.view.sources.Update(msg) },
 		m.landWarm,
-		m.playlistsMsg, m.navigate, m.sourcesAsk,
+		m.playlistAsks, m.navigate, m.sourcesAsk,
 		m.settingsMsg, m.radioMsg, m.view.partsMsg, m.artMsg, m.reported, m.liveMsg,
 	}
 }
 
-// navigate takes the views' asks of the TUI: the way back from the album and playlist details, the
-// artist a search found or a favorite names, another active source, and a toast, whose failure
-// it logs.
+// navigate takes the views' asks of the TUI: the artist a search found or a favorite names, the
+// way back from an artist's albums, another active source, and a toast, whose failure it logs.
 //
 // Parameters:
 //   - msg: the message.
@@ -68,10 +66,6 @@ func (m *Model) parts() []part {
 //   - bool: whether the message was such an ask.
 func (m *Model) navigate(msg tea.Msg) (tea.Cmd, bool) {
 	switch msg := msg.(type) {
-	case detail.BackMsg:
-		m.view.closeDetail()
-
-		return nil, true
 	case tuiview.OpenArtistMsg:
 		return m.openArtist(&msg.Artist), true
 	case tuiview.CloseArtistMsg:

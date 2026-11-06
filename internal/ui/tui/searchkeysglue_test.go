@@ -223,7 +223,7 @@ func TestSearchTypingIsolation(t *testing.T) {
 	assert.True(t, m.view.search.Showing())
 	assert.True(t, m.view.search.Typing(), "down has no row to move to")
 	assert.Equal(t, tabAlbums, m.view.tab)
-	assert.False(t, m.view.menu.open)
+	assert.False(t, m.view.menuOpen())
 
 	_, after := m.lineup.generation()
 	assert.Equal(t, gen, after, "ctrl+r refreshed nothing")
@@ -340,7 +340,7 @@ func TestSearchResultsGlobalKeys(t *testing.T) {
 	assert.Nil(t, press(t, m, keyCode(tea.KeySpace)))
 	assert.Nil(t, send(m, ctrlKey('r')))
 	assert.Nil(t, send(m, ctrlKey('s')))
-	assert.False(t, m.view.menu.open)
+	assert.False(t, m.view.menuOpen())
 	assert.True(t, m.view.search.Showing())
 
 	_, after := m.lineup.generation()

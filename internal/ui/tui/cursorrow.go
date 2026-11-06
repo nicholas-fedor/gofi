@@ -7,7 +7,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	tuiview "github.com/nicholas-fedor/gofi/internal/ui/tui/view"
-	playlistsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/playlists"
 	searchview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/search"
 )
 
@@ -67,28 +66,6 @@ func playingRow(st *playback.State) (tuiview.Row, bool) {
 	}
 
 	return tuiview.ItemRow(&item), true
-}
-
-// listsRow returns the row under the cursor of the Playlists view's detail: a favorite, a play,
-// or a track. The list of playlists has no row the keys act on.
-//
-// Parameters:
-//   - lists: the Playlists view.
-//
-// Returns:
-//   - tuiview.Row: the row.
-//   - bool: whether the cursor is on a loaded row of a detail.
-func listsRow(lists *playlistsview.State) (tuiview.Row, bool) {
-	focused, ok := lists.Focused()
-	if !ok {
-		return tuiview.Row{}, false
-	}
-
-	row := tuiview.RowOf(focused.Kind)
-
-	row.Track, row.Favorite, row.Play = focused.Track, focused.Favorite, focused.Play
-
-	return row, true
 }
 
 // searchRow returns the match under the Search view's cursor as the row the favorite and add to

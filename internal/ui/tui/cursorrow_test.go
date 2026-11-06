@@ -102,14 +102,14 @@ func TestListsActionRow(t *testing.T) {
 		}
 
 		for range max(to-from, from-to) {
-			lists.Key(key)
+			lists.Key(key, "")
 		}
 	}
 
 	favs := boardFavoritesLists(t)
 	moveTo(favs, 6, 3)
 
-	row, ok := listsRow(favs)
+	row, ok := favs.Focused()
 	require.True(t, ok)
 	assert.Equal(t, favorites.KindStation, row.Kind)
 	require.NotNil(t, row.Favorite)
@@ -117,16 +117,16 @@ func TestListsActionRow(t *testing.T) {
 	recent := boardRecentLists(t)
 	moveTo(recent, 5, 2)
 
-	row, ok = listsRow(recent)
+	row, ok = recent.Focused()
 	require.True(t, ok)
 	assert.Equal(t, favorites.KindStation, row.Kind)
 	require.NotNil(t, row.Play)
 
 	moveTo(recent, 2, 0)
-	row, _ = listsRow(recent)
+	row, _ = recent.Focused()
 	assert.Equal(t, favorites.KindTrack, row.Kind)
 
-	_, ok = listsRow(ownBoardLists(t, layout.FullMinWidth, 36, 0))
+	_, ok = ownBoardLists(t, layout.FullMinWidth, 36, 0).Focused()
 	assert.False(t, ok, "the list of playlists has no row the keys act on")
 }
 

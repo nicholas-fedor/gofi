@@ -122,10 +122,6 @@ func TestDetailZones(t *testing.T) {
 		assert.Empty(t, settle(t, r.s, cmd))
 	}
 
-	cmd, ok = r.s.Click(detail.BackZone{})
-	require.True(t, ok)
-	assert.Equal(t, detail.BackMsg{}, cmd())
-
 	assert.False(t, second(r.s.Click(RowZone{Index: 0})), "the list's rows are hidden")
 	assert.False(t, second(r.s.DoubleClick(detail.AddZone{})), "a button plays nothing on a double-click")
 	assert.False(t, second(r.s.Scroll(detail.AddZone{}, keymap.Down)))
@@ -135,6 +131,11 @@ func TestDetailZones(t *testing.T) {
 	cmd, ok = r.s.Click(detail.PlayZone{Shuffle: false})
 	assert.True(t, ok)
 	assert.Nil(t, cmd, "nothing plays before the videos load")
+
+	cmd, ok = r.s.Click(detail.BackZone{})
+	require.True(t, ok)
+	assert.Nil(t, cmd)
+	assert.False(t, r.s.Detailed(), "the back hint closes the detail")
 }
 
 // second returns the second of two results, whether a zone was the view's.

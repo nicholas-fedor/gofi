@@ -21,7 +21,7 @@ import (
 func viewKey(t *testing.T, r *rig, key string) (bool, []tea.Msg) {
 	t.Helper()
 
-	cmd, ok := r.s.ViewKey(key)
+	cmd, ok := r.s.viewKey(key)
 
 	return ok, settle(t, r.s, cmd)
 }
@@ -58,7 +58,7 @@ func TestListEditKeys(t *testing.T) {
 	r.s.playlists.Point(designtest.OwnRows)
 	require.True(t, r.s.creating())
 
-	cmd, ok := r.s.Key(keymap.Enter)
+	cmd, ok := r.s.Key(keymap.Enter, "")
 	assert.True(t, ok)
 	assert.Equal(t, []tea.Msg{CreateAskMsg{Request: nil}}, settle(t, r.s, cmd))
 

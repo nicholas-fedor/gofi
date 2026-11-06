@@ -6,57 +6,85 @@ package playlists
 import (
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/ui/caption"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/artwork"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/detail"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/grid"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
 )
 
-// Favorites tells which tracks are favorites, which the playlist detail marks.
-type Favorites interface {
-	// Track reports whether a track is a favorite.
-	Track(track *media.Track) bool
-}
-
-// Look is what the Playlists panel draws with beside the playback state and its own state: which
+// look is what the Playlists panel draws with beside the playback state and its own state: which
 // tracks of the detail are favorites, the source and sort pickers in the top border, the covers
 // of the grid's cards and the cover of the detail's playlist.
-type Look struct {
-	// Favorites tells which tracks of the detail are favorites.
-	Favorites Favorites
-	// Cover returns the cover of a grid's card, or nil while the placeholder shows.
-	Cover func(playlist *media.Album) *artwork.Tile
-	// DetailCover is the cover of the detail's playlist, or nil while the placeholder shows.
-	DetailCover *artwork.Tile
-	// Menus are the source and sort pickers of the listing's top border.
-	Menus []style.Segment
+type look struct {
+	// favorites tells which tracks of the detail are favorites.
+	favorites view.Marks
+	// cover returns the cover of a grid's card, or nil while the placeholder shows.
+	cover func(playlist *media.Album) *artwork.Tile
+	// detailCover is the cover of the detail's playlist, or nil while the placeholder shows.
+	detailCover *artwork.Tile
+	// menus are the source and sort pickers of the listing's top border.
+	menus []style.Segment
 }
 
 // Draw draws the panel of the Playlists view. It draws the playlist detail while it is open.
-// Otherwise it draws the grid while it is on, or the list, with the list and grid toggle in the
-// top border. It changes nothing in the state: the update loop keeps the scroll position, and
-// drawing only makes sure the cursor row shows. A click on a row or a card selects it and a
-// double-click opens it. A click on the toggle shows the list or the grid.
+// Otherwise it draws the grid while it is on, or the list, with the list and grid toggle and the
+// source and sort pickers in the top border, and the open source menu over the panel. It changes
+// nothing in the state: the update loop keeps the scroll position, and drawing only makes sure
+// the cursor row shows. A click on a row or a card selects it and a double-click opens it. A click
+// on the toggle shows the list or the grid, and one on the source picker opens the source menu.
+//
+// Parameters:
+//   - cv: the canvas to draw on.
+//   - area: where the panel goes, including its border.
+//   - frame: the playback state, which marks the playing playlist or track, which tracks are
+//     favorites, and the covers.
+//   - pal: the styles to draw with.
+func (s *State) Draw(cv *canvas.Canvas, area *layout.Rect, frame *view.Frame, pal *style.Palette) {
+	bg := pal.Theme.Color(theme.Background)
+	drawn := look{
+		favorites: frame.Marks,
+		cover: func(album *media.Album) *artwork.Tile {
+			return frame.Covers.Cover(album.Source, album.Ref, grid.CardTile(), bg)
+		},
+		detailCover: nil,
+		menus:       s.pickers.Segments(s.source, caption.SortName(media.SortAdded), area.Width, pal),
+	}
+
+	if s.detail != nil {
+		album := &s.detail.album
+
+		drawn.detailCover = frame.Covers.Cover(album.Source, album.Ref, detail.Tile(), bg)
+	}
+
+	if spec, listed := s.panel(cv, area, frame.Playback, &drawn, pal); listed {
+		s.pickers.Draw(cv, area, spec.Menus, pal)
+	}
+}
+
+// panel draws the playlist detail while it is open, or else the listing as the grid while it is
+// on or the list, with the list and grid toggle in its top border.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
 //   - area: where the panel goes, including its border.
 //   - st: the playback state, which marks the playing playlist or track.
-//   - state: the view.
-//   - look: the favorites, the pickers and the covers.
+//   - drawn: the favorites, the pickers and the covers.
 //   - pal: the styles to draw with.
 //
 // Returns:
 //   - style.Panel: the listing's panel as drawn, whose menus hold the pickers.
 //   - bool: whether the listing shows, rather than the detail.
-func Draw(
-	cv *canvas.Canvas, area *layout.Rect, st *playback.State, state *State, look *Look, pal *style.Palette,
+func (s *State) panel(
+	cv *canvas.Canvas, area *layout.Rect, st *playback.State, drawn *look, pal *style.Palette,
 ) (style.Panel, bool) {
-	if state.detail != nil {
-		drawDetail(cv, area, state.detail, st, look, pal)
+	if s.detail != nil {
+		drawDetail(cv, area, s.detail, st, drawn, pal)
 
 		return style.Panel{
 			Title: "", Count: "", Footer: "", Background: theme.Background, Toolbar: nil, Menus: nil, CountCells: 0,
@@ -68,10 +96,10 @@ func Draw(
 
 	var spec style.Panel
 
-	if state.grid.On() {
-		spec = drawGrid(cv, area, &playing, state, look, pal)
+	if s.grid.On() {
+		spec = drawGrid(cv, area, &playing, s, drawn, pal)
 	} else {
-		spec = drawList(cv, area, &playing, state, look, pal)
+		spec = drawList(cv, area, &playing, s, drawn, pal)
 	}
 
 	style.MarkToolbar(cv, area, &spec, []any{ToggleZone{Grid: false}, ToggleZone{Grid: true}})
@@ -92,7 +120,7 @@ func Draw(
 // Returns:
 //   - style.Panel: the panel as drawn.
 func drawList(
-	cv *canvas.Canvas, area *layout.Rect, playing *playback.Item, state *State, look *Look, pal *style.Palette,
+	cv *canvas.Canvas, area *layout.Rect, playing *playback.Item, state *State, look *look, pal *style.Palette,
 ) style.Panel {
 	visible := area.Height - style.BorderCells - table.HeaderRows
 	pos := state.playlists.Visible(visible)
@@ -129,7 +157,7 @@ func drawList(
 // Returns:
 //   - style.Panel: the panel as drawn.
 func drawGrid(
-	cv *canvas.Canvas, area *layout.Rect, playing *playback.Item, state *State, look *Look, pal *style.Palette,
+	cv *canvas.Canvas, area *layout.Rect, playing *playback.Item, state *State, look *look, pal *style.Palette,
 ) style.Panel {
 	first, count := state.grid.Span(area.Width, area.Height, state.playlists.Cursor(), state.playlists.Bound())
 	spec := grid.Panel(head(look, true), state.playlists, area.Width, first, count, pal)
@@ -138,7 +166,7 @@ func drawGrid(
 
 	grid.DrawCards(cv, area, &inside, &grid.Cards{
 		Rows:   state.playlists,
-		Cover:  look.Cover,
+		Cover:  look.cover,
 		Tag:    func(index int) any { return CardZone{Index: index} },
 		Shown:  grid.Rows(state.playlists, first, count, build, ends(state), pal),
 		First:  first,
@@ -157,8 +185,8 @@ func drawGrid(
 //
 // Returns:
 //   - *grid.Head: the title, the room the count keeps, the pickers and the active button.
-func head(look *Look, gridOn bool) *grid.Head {
-	return &grid.Head{Title: Title, Menus: look.Menus, CountCells: countCells, Grid: gridOn}
+func head(look *look, gridOn bool) *grid.Head {
+	return &grid.Head{Title: Title, Menus: look.menus, CountCells: countCells, Grid: gridOn}
 }
 
 // ends returns the rows the view's listing shows where it holds no playlist. They are the loading

@@ -147,7 +147,7 @@ func newModel(ctx context.Context, ctrl Controls, opts *modelOptions) *Model {
 		started:  false,
 	}
 
-	model.registerParts()
+	model.registerParts(lists)
 
 	model.view.nextList = queue.New(&tuiview.Runtime{
 		Player: ctrl, Lineup: nil, Favorites: nil, Call: model.call, Load: model.loadItems, State: model.snapshot,
@@ -158,7 +158,6 @@ func newModel(ctx context.Context, ctrl Controls, opts *modelOptions) *Model {
 	model.view.radio = newRadioView(model, radioRows(opts))
 	model.view.browse = newBrowseView(ctx, model)
 	model.view.sources = newSourcesView(lineup, opts.Admin, model.run, &model.log)
-	model.view.lists = newPlaylistsView(model, lists)
 	model.view.addTo = playlistsview.NewAddTo(ownLibrary(opts), model.run)
 	model.view.artwork = artwork.New(ctx, opts.Covers, opts.CoverArt, &model.log)
 
@@ -369,7 +368,6 @@ func (m *Model) resize(width, height int) tea.Cmd {
 	return tea.Batch(
 		m.view.resizeParts(area),
 		browsed,
-		m.view.lists.Resize(listRows(height), mainPanelWidth(width, height), panelHeight(height)),
 	)
 }
 

@@ -20,7 +20,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 	viewmocks "github.com/nicholas-fedor/gofi/internal/ui/tui/view/mocks"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/detail"
 )
 
 // detailBrowser is a source that lists no albums and lists the board album's tracks, or fails. It
@@ -256,9 +255,6 @@ func TestDetailUpdateOthers(t *testing.T) {
 	cmd, ok := s.Update(detailTracksMsg{err: nil, key: source.LocalKey, ref: "mezzanine", tracks: nil, gen: 1})
 	assert.True(t, ok, "the tracks of a closed detail are still the view's")
 	assert.Nil(t, cmd)
-
-	_, ok = s.Update(detail.BackMsg{})
-	assert.False(t, ok)
 }
 
 // TestDetailActionsWaitForTracks covers playing and adding doing nothing while the tracks load, so no

@@ -51,7 +51,7 @@ const (
 //   - look: which tracks are favorites, and the playlist's thumbnail.
 //   - pal: the styles to draw with.
 func drawDetail(
-	cv *canvas.Canvas, area *layout.Rect, open *openPlaylist, st *playback.State, look *Look, pal *style.Palette,
+	cv *canvas.Canvas, area *layout.Rect, open *openPlaylist, st *playback.State, look *look, pal *style.Palette,
 ) {
 	numbers := open.numbers()
 	playing, _ := st.CurrentItem()
@@ -62,13 +62,13 @@ func drawDetail(
 	}
 
 	page := detail.Page{
-		Cover:   look.DetailCover,
+		Cover:   look.detailCover,
 		List:    &open.list,
 		Columns: func(part *layout.Rect) table.Table { return trackTable(part, numbers, open) },
 		Row: func(at int) table.Row {
 			row := detailRow(open, at, numbers[at], &playing)
 
-			row.Favorite = open.marked(at, look.Favorites)
+			row.Favorite = open.marked(at, look.favorites)
 
 			return row
 		},

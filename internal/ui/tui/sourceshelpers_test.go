@@ -51,7 +51,7 @@ var _ source.Searcher = (*designtest.TestedServer)(nil)
 // Parameters:
 //   - vw: the TUI state.
 func (b *sourcesBoard) show(vw *view) {
-	vw.tab, vw.sources, vw.lineup = tabSources, b.view, menuEntries(b.set, kindAlbums)
+	vw.tab, vw.sources, vw.lineup = tabSources, b.view, sidebarChoices(b.set, kindAlbums)
 }
 
 // testSources returns the Sources view of list with an admin that answers nothing. Its calls run at

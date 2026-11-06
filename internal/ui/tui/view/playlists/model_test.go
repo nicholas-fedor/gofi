@@ -10,7 +10,6 @@ import (
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
-	"github.com/rs/zerolog"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -20,8 +19,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/playlists/mocks"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
+	viewmocks "github.com/nicholas-fedor/gofi/internal/ui/tui/view/mocks"
 )
 
 // report is an outcome a lineup was told about.
@@ -76,8 +77,8 @@ type rig struct {
 	s *State
 	// lineup is the lineup the view reports to.
 	lineup *fakeLineup
-	// ctrl is the controller mock.
-	ctrl *mocks.MockControls
+	// ctrl is the player mock.
+	ctrl *viewmocks.MockPlayer
 	// listed are the sources the view lists, which the view reads at each call.
 	listed []Source
 }
@@ -88,8 +89,6 @@ const (
 	fullWidth = 96
 	// fullHeight is the height of the full layout's main panel.
 	fullHeight = 29
-	// fullRows is how many rows the list shows in the full layout's main panel.
-	fullRows = 25
 	// lineupGen is the lineup's generation, apart from the view's own.
 	lineupGen = 40
 )
@@ -97,14 +96,30 @@ const (
 // errRefused is the failure the tests give a source or a library.
 var errRefused = errors.New("refused")
 
+// The fakes serve the view.
+var (
+	_ view.Catalog = (*fakeLineup)(nil)
+	_ view.Marks   = favoriteRefs{}
+)
+
+// Active returns no source, since the Playlists view lists its own.
+func (*fakeLineup) Active() (source.Connection, bool) {
+	return source.Connection{}, false
+}
+
+// Bump starts a new generation.
+func (l *fakeLineup) Bump() {
+	l.gen++
+}
+
+// Choices returns no source, since the Playlists view offers its own.
+func (*fakeLineup) Choices() []view.Choice {
+	return nil
+}
+
 // Generation returns the current generation.
 func (l *fakeLineup) Generation() (context.Context, uint64) {
 	return l.ctx, l.gen
-}
-
-// Refresh records the refresh.
-func (l *fakeLineup) Refresh(key string) {
-	l.refreshed = append(l.refreshed, key)
 }
 
 // Report records an outcome.
@@ -117,9 +132,24 @@ func (l *fakeLineup) Tallied(key string, total int) {
 	l.tallies[key] = total
 }
 
+// Album reports whether the album's Ref is marked.
+func (f favoriteRefs) Album(album *media.Album) bool {
+	return f[album.Ref]
+}
+
+// Artist reports that no artist is marked.
+func (favoriteRefs) Artist(*media.Artist) bool {
+	return false
+}
+
 // Track reports whether the track's Ref is marked.
 func (f favoriteRefs) Track(track *media.Track) bool {
 	return f[track.Ref]
+}
+
+// Queued reports whether the item's Ref is marked.
+func (f favoriteRefs) Queued(item *playback.Item) bool {
+	return f[item.Ref]
 }
 
 // newRig returns the Playlists view over the sources listed, fitted to the full layout's main
@@ -128,17 +158,22 @@ func (f favoriteRefs) Track(track *media.Track) bool {
 func newRig(t *testing.T, lib *designtest.PlaylistLibrary, listed ...Source) *rig {
 	t.Helper()
 
-	log := zerolog.Nop()
 	r := &rig{
 		lineup: &fakeLineup{ctx: t.Context(), tallies: map[string]int{}, gen: lineupGen},
-		ctrl:   mocks.NewMockControls(t),
+		ctrl:   viewmocks.NewMockPlayer(t),
 		listed: listed,
 	}
 
+	// Each source records its refreshes with the lineup, as the lineup's sources drop what they
+	// keep.
+	for i := range r.listed {
+		key := r.listed[i].Key
+		r.listed[i].Refresh = func() { r.lineup.refreshed = append(r.lineup.refreshed, key) }
+	}
+
 	deps := Deps{
-		Parent: t.Context(), Lineup: r.lineup, Ctrl: r.ctrl, Sources: func() []Source { return r.listed },
-		Call: testCall(t), Run: designtest.Run(t), Load: testLoad(t), Now: designtest.RecentNow,
-		SourceName: sourceName, Log: &log,
+		Parent: t.Context(), Sources: func() []Source { return r.listed }, Run: designtest.Run(t), Load: testLoad(t),
+		SourceName: sourceName,
 	}
 
 	if lib != nil {
@@ -151,8 +186,11 @@ func newRig(t *testing.T, lib *designtest.PlaylistLibrary, listed ...Source) *ri
 		}
 	}
 
-	r.s = New(deps)
-	r.s.Resize(fullRows, fullWidth, fullHeight)
+	r.s = New(&view.Runtime{
+		Player: r.ctrl, Lineup: r.lineup, Favorites: nil, Call: testCall(t), Load: nil, State: nil, Gone: nil,
+		Now: designtest.RecentNow,
+	}, deps)
+	r.s.Resize(layout.Rect{Col: 0, Row: 0, Width: fullWidth, Height: fullHeight})
 
 	return r
 }
@@ -174,7 +212,7 @@ func (r *rig) openAt(t *testing.T, row int) {
 
 	r.s.playlists.Point(row)
 
-	cmd, ok := r.s.Key(keymap.Enter)
+	cmd, ok := r.s.Key(keymap.Enter, "")
 	require.True(t, ok)
 	settle(t, r.s, cmd)
 	require.True(t, r.s.Detailed())

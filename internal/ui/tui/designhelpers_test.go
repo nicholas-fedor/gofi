@@ -63,14 +63,13 @@ func designView(t *testing.T, file string) view {
 
 	vw := view{
 		tabs: tabSpecs(),
-		lists: playlistsview.New(playlistsview.Deps{
-			Parent: t.Context(), Sources: func() []playlistsview.Source { return nil },
-		}),
+		lists: playlistsview.New(&tuiview.Runtime{
+			Player: nil, Lineup: nil, Favorites: nil, Call: nil, Load: nil, State: nil, Gone: nil, Now: nil,
+		}, playlistsview.Deps{Parent: t.Context(), Sources: func() []playlistsview.Source { return nil }}),
 		now:    designtest.BoardNow,
 		search: nil,
 		queue:  queue.New(&tuiview.Runtime{Player: nil, Call: nil, State: nil, Gone: nil}),
 		lineup: designMenu(),
-		menu:   sourceMenu{entries: nil, cursor: 0, open: false},
 		tab:    tabAlbums,
 		active: 0,
 		cursor: 0,
@@ -209,7 +208,8 @@ func designView(t *testing.T, file string) view {
 	return registered(vw)
 }
 
-// registered makes a board's Albums, Artists and Tracks views their tabs' parts, as the model does.
+// registered makes a board's Albums, Playlists, Artists and Tracks views their tabs' parts, as the
+// model does.
 //
 // Parameters:
 //   - vw: the board's TUI state.
@@ -218,6 +218,7 @@ func designView(t *testing.T, file string) view {
 //   - view: the state with the parts registered.
 func registered(vw view) view {
 	vw.register(tabAlbums, vw.albums)
+	vw.register(tabPlaylists, vw.lists)
 
 	if vw.artists != nil {
 		vw.register(tabArtists, vw.artists)

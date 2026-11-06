@@ -27,7 +27,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
+	tuiview "github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 	playlistsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/playlists"
 )
 
@@ -172,30 +174,6 @@ func playlistServer(key, name string, lister *fakePlaylists) source.Connection {
 	}
 }
 
-// boardPlaylistsLineup is the lineup of the boards' Playlists views, which reports to
-// nobody.
-type boardPlaylistsLineup struct {
-	// ctx is the generation's context.
-	ctx context.Context //nolint:containedctx // The fake hands out the generation's context.
-}
-
-// The boards' lineup serves the Playlists view.
-var _ playlistsview.Lineup = boardPlaylistsLineup{ctx: nil}
-
-// Generation returns the first generation.
-func (l boardPlaylistsLineup) Generation() (context.Context, uint64) {
-	return l.ctx, 1
-}
-
-// Refresh does nothing.
-func (boardPlaylistsLineup) Refresh(string) {}
-
-// Report does nothing.
-func (boardPlaylistsLineup) Report(uint64, string, error) {}
-
-// Tallied does nothing.
-func (boardPlaylistsLineup) Tallied(string, int) {}
-
 // boardPlaylistsView returns the Playlists view of a board of width by height cells, listing one
 // source. The view holds gofi's own playlists from lib. Its first page has landed, and the cursor
 // is on a row. The rows of gofi's own lists name their sources as the Playlists boards' sidebar
@@ -223,14 +201,20 @@ func boardPlaylistsView(
 	}
 
 	log := zerolog.Nop()
-	s := playlistsview.New(playlistsview.Deps{
-		Parent: t.Context(), Lineup: boardPlaylistsLineup{ctx: t.Context()}, Ctrl: mocks.NewMockControls(t), Library: lib,
-		Builtins: builtins, Sources: func() []playlistsview.Source { return []playlistsview.Source{src} },
-		Call: nil, Run: runUnder(t.Context()), Load: nil, Gone: nil, Now: designtest.RecentNow,
-		SourceName: func(key string) string { return sidebarName(playlistsLineup(), key) }, Log: &log,
+	set := newLineup(t.Context(), nil)
+	s := playlistsview.New(&tuiview.Runtime{
+		Player:    mocks.NewMockControls(t),
+		Lineup:    tabLineup{viewLineup: viewLineup{lineup: set, kind: kindPlaylists}, log: &log, title: playlistsview.Title},
+		Favorites: nil, Call: nil, Load: nil, State: nil, Gone: nil, Now: designtest.RecentNow,
+	}, playlistsview.Deps{
+		Parent: t.Context(), Library: lib, Builtins: builtins,
+		Sources: func() []playlistsview.Source { return boardPlaylistSources(src) }, Run: runUnder(t.Context()),
+		Load: nil, SourceName: func(key string) string { return sidebarName(playlistsLineup(), key) },
 	})
 
-	settlePlaylists(t, s, s.Resize(listRows(height), mainPanelWidth(width, height), panelHeight(height)))
+	settlePlaylists(t, s, s.Resize(layout.Rect{
+		Col: 0, Row: 0, Width: mainPanelWidth(width, height), Height: panelHeight(height),
+	}))
 	settlePlaylists(t, s, s.Choose(src.Key))
 
 	if cursor > 0 {
@@ -240,6 +224,39 @@ func boardPlaylistsView(
 	}
 
 	return s
+}
+
+// boardPlaylistSources returns the sources the Playlists boards' source menu lists, with src's
+// playlists at its own key, or src alone after them when the menu does not list it.
+//
+// Parameters:
+//   - src: the source the board's view lists.
+//
+// Returns:
+//   - []playlistsview.Source: the sources, in the menu's order.
+func boardPlaylistSources(src playlistsview.Source) []playlistsview.Source {
+	menu := boardPlaylistMenu()
+	listed := make([]playlistsview.Source, 0, len(menu)+1)
+	found := false
+
+	for _, entry := range menu {
+		item := playlistsview.Source{
+			Lists: nil, Warm: nil, Refresh: nil, Key: entry.Key, Name: entry.Name, Count: entry.Count,
+			Status: entry.Status, Counted: entry.Counted,
+		}
+
+		if entry.Key == src.Key {
+			item.Lists, item.Warm, item.Name, found = src.Lists, src.Warm, src.Name, true
+		}
+
+		listed = append(listed, item)
+	}
+
+	if !found {
+		listed = append(listed, src)
+	}
+
+	return listed
 }
 
 // openBoardPlaylist opens the detail of the playlist under a Playlists view's cursor and lands its
@@ -252,12 +269,12 @@ func boardPlaylistsView(
 func openBoardPlaylist(t *testing.T, s *playlistsview.State, cursor int) {
 	t.Helper()
 
-	cmd, _ := s.Key(keymap.Enter)
+	cmd, _ := s.Key(keymap.Enter, "")
 	settlePlaylists(t, s, cmd)
 	require.True(t, s.Loaded())
 
 	for range cursor {
-		cmd, _ = s.Key(keymap.Down)
+		cmd, _ = s.Key(keymap.Down, "")
 		settlePlaylists(t, s, cmd)
 	}
 }

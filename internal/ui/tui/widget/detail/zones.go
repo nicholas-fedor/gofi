@@ -37,9 +37,6 @@ type AddZone struct{}
 // BackZone is the back hint of a detail, which goes back to the list it opened from.
 type BackZone struct{}
 
-// BackMsg asks the caller to close the detail and show the list it opened from again.
-type BackMsg struct{}
-
 // Play returns the command of a Play or a Shuffle button: it plays items from the first, and the
 // Shuffle button turns shuffle on first.
 //
@@ -75,14 +72,4 @@ func Play[T any](
 
 		return nil
 	})
-}
-
-// Back is the command that asks the caller to close a detail, as esc and the back hint do.
-//
-// Returns:
-//   - tea.Msg: a BackMsg.
-//
-//nolint:ireturn // A command delivers its message as a [tea.Msg].
-func Back() tea.Msg {
-	return BackMsg{}
 }

@@ -10,6 +10,14 @@ import (
 	sourcesview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/sources"
 )
 
+// playlistsChangedMsg reports that a command changed gofi's own playlists, such as gofi playlist
+// add over the socket. The Playlists view then lists them again while it shows them.
+type playlistsChangedMsg struct{}
+
+// historyChangedMsg reports that the history changed, because a play counted or gofi history clear
+// cleared it. An open Recently played detail then lists the plays again.
+type historyChangedMsg struct{}
+
 // messageOf returns the message a change made outside the TUI hands the program.
 //
 // Parameters:

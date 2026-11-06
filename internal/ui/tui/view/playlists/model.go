@@ -5,10 +5,8 @@ package playlists
 
 import (
 	"context"
-	"time"
 
 	tea "charm.land/bubbletea/v2"
-	"github.com/rs/zerolog"
 
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/media"
@@ -26,31 +24,19 @@ type Source struct {
 	// Warm knows which of the source's tracks cannot play, or is nil for a source that never
 	// finds out ahead of playing.
 	Warm source.Warmer
+	// Refresh drops what the source's browser keeps, so its listings are asked for again, or is
+	// nil for a source that keeps nothing.
+	Refresh func()
 	// Key is the source's key, such as "gofi" or "youtube:4".
 	Key string
 	// Name is the source's display name, such as "Navidrome".
 	Name string
-}
-
-// Lineup is the part of the lineup the Playlists view reports to. It holds the generation the
-// source set's calls run under and the status the outcome of a call gives a source. It also holds
-// a source's count of playlists and the refresh of what a source keeps.
-type Lineup interface {
-	view.CountingLineup
-
-	// Refresh drops what the browser of the source with key keeps, so its listings are asked
-	// for again.
-	Refresh(key string)
-}
-
-// Controls is the part of the playback controller the Playlists view's keys and buttons drive.
-type Controls interface {
-	// Play replaces the queue with items and plays the one at start.
-	Play(ctx context.Context, items []playback.Item, start int) error
-	// Add appends items to the queue.
-	Add(ctx context.Context, items []playback.Item) error
-	// SetShuffle turns shuffle on or off.
-	SetShuffle(ctx context.Context, on bool) error
+	// Count is how many playlists the source keeps, once Counted.
+	Count int
+	// Status is what the last call said about the source.
+	Status source.Status
+	// Counted reports whether Count is known.
+	Counted bool
 }
 
 // Library is gofi's own playlists, as the Playlists view, its detail and the Add to playlist menu
@@ -77,10 +63,6 @@ type Deps struct {
 	// Parent is the context every generation's context derives from, such as the TUI's root
 	// context.
 	Parent context.Context //nolint:containedctx // Every generation derives from the TUI's own lifetime.
-	// Lineup takes the outcome of the view's calls and refreshes its sources.
-	Lineup Lineup
-	// Ctrl receives the play and add commands.
-	Ctrl Controls
 	// Library is gofi's own playlists, whose keys edit them, or nil while gofi keeps none.
 	Library Library
 	// Builtins lists the rows of gofi's built-in lists, Favorites and Recently played, which
@@ -88,9 +70,6 @@ type Deps struct {
 	Builtins Builtins
 	// Sources returns the sources the view lists, in its source menu's order.
 	Sources func() []Source
-	// Call turns a controller call into a command that runs outside the update loop and reports
-	// its failure.
-	Call func(fn func(ctx context.Context) error) tea.Cmd
 	// Run turns work into a command that runs outside the update loop.
 	Run func(fn func(ctx context.Context) tea.Msg) tea.Cmd
 	// Load turns a load of a playlist's tracks for a key into a command that runs outside the
@@ -101,14 +80,8 @@ type Deps struct {
 		key string, gen uint64, items func(ctx context.Context) ([]playback.Item, error),
 		act func(ctx context.Context, items []playback.Item) error,
 	) tea.Cmd
-	// Gone reports how much of a track its source lets gofi play, or is nil.
-	Gone func(key, ref string) media.Availability
-	// Now reads the clock, which the Recently played detail's Played column counts from.
-	Now func() time.Time
 	// SourceName names a source as the sidebar lists it, for the rows of gofi's own lists.
 	SourceName func(key string) string
-	// Log receives the failures to load a page or a playlist.
-	Log *zerolog.Logger
 }
 
 // State is the state of the Playlists view. It holds the source it lists, which it chooses apart
@@ -119,10 +92,12 @@ type Deps struct {
 //
 // It holds no lock, so only the update loop may use it.
 type State struct {
-	// deps is what the view lists from and drives.
+	// deps is what the view lists from and drives beside the runtime.
 	deps Deps
 	// ctx bounds the requests of the current generation.
 	ctx context.Context //nolint:containedctx // A generation's requests stop together when the next one starts.
+	// rt is how the view reaches the lineup, the player, the clock and the TUI.
+	rt *view.Runtime
 	// cancel ends ctx.
 	cancel context.CancelFunc
 	// playlists lists the source's playlists, which its rows hold as albums, under the view's
@@ -135,6 +110,8 @@ type State struct {
 	key string
 	// source is the display name of the source the view lists, such as "Navidrome".
 	source string
+	// pickers is the source and sort pickers in the listing's top border, with the source menu.
+	pickers view.Pickers
 	// grid is the cover grid, which shows in place of the list while it is on.
 	grid grid.State
 	// gen counts the generations, starting at 1.
@@ -146,24 +123,31 @@ type State struct {
 	creates bool
 }
 
+// The Playlists view is a tab's view.
+var _ view.View = (*State)(nil)
+
 // New returns the Playlists view with no source chosen yet and its first generation started.
 //
 // Parameters:
-//   - deps: the context the generations derive from, the lineup the view reports to, the
-//     controller its keys drive, gofi's own playlists, the sources it lists, how its calls and
-//     loads run, which tracks cannot play, the clock, the sources' names, and where the failures
-//     to load go.
+//   - rt: the lineup the view reports to, the player its keys drive, how its calls run, which
+//     tracks cannot play, and the clock.
+//   - deps: the context the generations derive from, gofi's own playlists, the sources it lists,
+//     how its work and loads run, and the sources' names.
 //
 // Returns:
 //   - *State: the view.
-func New(deps Deps) *State {
+func New(rt *view.Runtime, deps Deps) *State {
 	ctx, cancel := context.WithCancel(deps.Parent)
 
-	return &State{
-		deps: deps, ctx: ctx, cancel: cancel, key: "", gen: 1, detail: nil,
+	state := &State{
+		rt: rt, deps: deps, ctx: ctx, cancel: cancel, key: "", gen: 1, detail: nil,
 		playlists: list.New(func(page list.PageMsg[media.Album]) tea.Msg { return pageMsg{PageMsg: page} }),
-		source:    "", grid: grid.New(), height: 0, creates: false,
+		source:    "", grid: grid.New(), pickers: view.Pickers{}, height: 0, creates: false,
 	}
+
+	state.pickers = view.NewPickers(sources{state: state}, nil)
+
+	return state
 }
 
 // bump starts a new generation and cancels the requests of the current one.
@@ -208,9 +192,9 @@ func (s *State) name(src *Source) {
 //   - key: the key of the source.
 //   - err: the call's error, or nil.
 func (s *State) noted(key string, err error) {
-	_, gen := s.deps.Lineup.Generation()
+	_, gen := s.rt.Lineup.Generation()
 
-	s.deps.Lineup.Report(gen, key, err)
+	s.rt.Lineup.Report(gen, key, err)
 }
 
 // show lists another source from its first playlist. It names the source and empties the
@@ -243,5 +227,5 @@ func (s *State) sourceOf(key string) (Source, bool) {
 		}
 	}
 
-	return Source{Lists: nil, Warm: nil, Key: "", Name: ""}, false
+	return Source{Lists: nil, Warm: nil, Refresh: nil, Key: "", Name: "", Count: 0, Status: 0, Counted: false}, false
 }

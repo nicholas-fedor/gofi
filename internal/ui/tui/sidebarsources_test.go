@@ -253,9 +253,9 @@ func TestMenuEntries(t *testing.T) {
 		{Key: "s0", Name: "source 0", Host: "", Count: 1046, Status: source.StatusUnchecked, Counted: true},
 		{Key: "s1", Name: "source 1", Host: "", Count: 0, Status: source.StatusOffline, Counted: false},
 		{Key: "s2", Name: "source 2", Host: "music.home.lan", Count: 0, Status: source.StatusUnchecked, Counted: true},
-	}, menuEntries(set, kindAlbums))
+	}, sidebarChoices(set, kindAlbums))
 
-	assert.Empty(t, menuEntries(newLineup(t.Context(), nil), kindAlbums))
+	assert.Empty(t, sidebarChoices(newLineup(t.Context(), nil), kindAlbums))
 }
 
 // plainFrame draws the model's current frame as plain text.

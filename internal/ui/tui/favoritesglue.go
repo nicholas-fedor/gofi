@@ -140,7 +140,7 @@ func (m *Model) landFavorite(msg *favoriteToggledMsg) tea.Cmd {
 func (m *Model) favoritesChanged() tea.Cmd {
 	m.view.marks.Changed()
 
-	return tea.Batch(m.view.radio.Reload(), m.playlistsChanged())
+	return tea.Batch(m.view.radio.Reload(), m.view.lists.Changed())
 }
 
 // favoriteOf returns the favorite a row is, or would be once marked.

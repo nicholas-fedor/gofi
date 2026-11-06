@@ -173,7 +173,7 @@ func TestSidebarCounts(t *testing.T) {
 
 	// shown describes the counts the sidebar shows, -1 where it shows none.
 	shown := func(kind countKind) []int {
-		entries := menuEntries(set, kind)
+		entries := sidebarChoices(set, kind)
 		counts := make([]int, 0, len(entries))
 
 		for _, entry := range entries {

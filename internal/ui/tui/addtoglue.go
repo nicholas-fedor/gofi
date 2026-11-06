@@ -91,7 +91,7 @@ func (m *Model) addToMsg(msg tea.Msg) (tea.Cmd, bool) {
 
 		added := m.view.toasts.Push(toast.Info, toastAddedPrefix+msg.Name, msg.Body)
 
-		return tea.Batch(added, m.playlistsChanged()), true
+		return tea.Batch(added, m.view.lists.Changed()), true
 	default:
 		return nil, false
 	}

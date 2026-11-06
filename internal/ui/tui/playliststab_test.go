@@ -7,8 +7,6 @@ import (
 	"context"
 	"testing"
 
-	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
-
 	tea "charm.land/bubbletea/v2"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
@@ -22,6 +20,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	playlistsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/playlists"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/detail"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/menu"
 )
 
 // TestDrawPlaylistsTab covers the Playlists panel. Its list has a zone per row, with the List and
@@ -38,7 +37,7 @@ func TestDrawPlaylistsTab(t *testing.T) {
 	// draw draws the panel on a canvas of the board's size.
 	draw := func() *canvas.Canvas {
 		cv := canvas.New(layout.FullMinWidth, 36, pal.Base)
-		drawPlaylistsTab(cv, &area, &st, &vw, pal)
+		vw.lists.Draw(cv, &area, vw.frame(&st), pal)
 
 		return cv
 	}
@@ -56,7 +55,7 @@ func TestDrawPlaylistsTab(t *testing.T) {
 	list := tags(draw())
 	assert.True(t, list[playlistsview.RowZone{Index: 0}])
 	assert.True(t, list[playlistsview.ToggleZone{Grid: true}])
-	assert.True(t, list[sourcePickerZone{}])
+	assert.True(t, list[menu.PickerZone{Menu: menu.Sources}])
 
 	settlePlaylists(t, vw.lists, clickPlaylists(t, vw.lists, playlistsview.ToggleZone{Grid: true}))
 
@@ -69,68 +68,54 @@ func TestDrawPlaylistsTab(t *testing.T) {
 
 	page := draw()
 	assert.Contains(t, page.Plain(), detail.BackHint)
-	assert.False(t, tags(page)[sourcePickerZone{}], "the detail shows no pickers")
-}
-
-// TestPlaylistsMenus covers the pickers of the Playlists panel's top border: the source the view
-// lists and the one order playlists list in. A wide panel names both.
-func TestPlaylistsMenus(t *testing.T) {
-	t.Parallel()
-
-	pal := designtest.Palette(t)
-	vw := designView(t, "playlists-120x36.txt")
-
-	menus := playlistsMenus(&vw, layout.FullMinWidth-layout.SidebarWidth, pal)
-
-	require.Len(t, menus, 5)
-	assert.Equal(t, youtubekind.Name+" ▾", menus[1].Text)
-	assert.Equal(t, "Recently added ▾", menus[4].Text)
+	assert.False(t, tags(page)[menu.PickerZone{Menu: menu.Sources}], "the detail shows no pickers")
 }
 
 // TestPlaylistDetailZones covers the clicks on the playlist detail's zones on the Playlists view. A
 // click selects a video, and the wheel moves the cursor. A double-click plays from a video, and the
-// back hint asks to go back. The zones are left alone on another view.
+// back hint closes the detail. The zones are left alone on another view.
 func TestPlaylistDetailZones(t *testing.T) {
 	t.Parallel()
 
 	lister := newFakePlaylists()
 	m, ctrl := playlistsModel(t, lister)
 
-	_, ok := m.playlistsClick(detail.RowZone{Index: 1})
+	_, ok := m.viewClick(detail.RowZone{Index: 1})
 	assert.False(t, ok, "no detail shows on the Albums tab")
 
 	pressAndLoad(t, m, tabPress(tabPlaylists))
 	pressAndLoad(t, m, keyCode(tea.KeyEnter))
 	require.True(t, m.view.lists.Detailed())
 
-	cmd, ok := m.playlistsClick(detail.RowZone{Index: 2})
+	cmd, ok := m.viewClick(detail.RowZone{Index: 2})
 	require.True(t, ok)
 	assert.Nil(t, cmd)
 	assert.Equal(t, lister.videos[2].Ref, focusedTrack(t, m).Ref)
 
-	cmd, ok = m.playlistsScroll(detail.RowZone{Index: 2}, keymap.Down)
+	cmd, ok = m.viewScroll(detail.RowZone{Index: 2}, keymap.Down)
 	require.True(t, ok)
 	assert.Nil(t, cmd)
 	assert.Equal(t, lister.videos[3].Ref, focusedTrack(t, m).Ref)
 
 	ctrl.EXPECT().Play(mock.Anything, mock.AnythingOfType("[]playback.Item"), 1).Return(nil).Once()
 
-	cmd, ok = m.playlistsDoubleClick(detail.RowZone{Index: 1})
+	cmd, ok = m.viewDoubleClick(detail.RowZone{Index: 1})
 	require.True(t, ok)
 	require.NotNil(t, cmd)
 	assert.Nil(t, cmd())
 
-	cmd, ok = m.playlistsClick(detail.BackZone{})
+	cmd, ok = m.viewClick(detail.BackZone{})
 	require.True(t, ok)
-	assert.Equal(t, detail.BackMsg{}, cmd())
+	assert.Nil(t, cmd)
+	assert.False(t, m.view.lists.Detailed(), "the back hint closes the detail")
 
-	_, ok = m.playlistsClick("other")
+	_, ok = m.viewClick("other")
 	assert.False(t, ok)
 
-	_, ok = m.playlistsDoubleClick(detail.AddZone{})
+	_, ok = m.viewDoubleClick(detail.AddZone{})
 	assert.False(t, ok, "a button plays nothing on a double-click")
 
-	_, ok = m.playlistsScroll(detail.AddZone{}, keymap.Down)
+	_, ok = m.viewScroll(detail.AddZone{}, keymap.Down)
 	assert.False(t, ok)
 }
 
@@ -152,7 +137,7 @@ func TestPlaylistDetailButtons(t *testing.T) {
 	pressAndLoad(t, m, keyCode(tea.KeyEnter))
 	require.True(t, m.view.lists.Detailed())
 
-	cmd, ok := m.playlistsClick(detail.PlayZone{Shuffle: false})
+	cmd, ok := m.viewClick(detail.PlayZone{Shuffle: false})
 	require.True(t, ok)
 	require.NotNil(t, cmd)
 	assert.Nil(t, cmd())
@@ -202,7 +187,7 @@ func TestPlaylistZones(t *testing.T) {
 	require.True(t, m.view.lists.Detailed(), "a double-click on the row opens it")
 	assert.Equal(t, 1, m.view.lists.Cursor())
 
-	_, ok := m.playlistsScroll(playlistsview.RowZone{Index: 1}, keymap.Down)
+	_, ok := m.viewScroll(playlistsview.RowZone{Index: 1}, keymap.Down)
 	assert.False(t, ok, "the detail's zones are no rows")
 }
 
@@ -289,10 +274,10 @@ func TestPlaylistsMsgs(t *testing.T) {
 
 	m, _ := playlistsModel(t, newFakePlaylists())
 
-	_, ok := m.playlistsMsg("other")
+	_, ok := m.playlistAsks("other")
 	assert.False(t, ok)
 
-	_, ok = m.playlistsMsg(playlistsview.RenameAskMsg{Name: "Late Night"})
+	_, ok = m.playlistAsks(playlistsview.RenameAskMsg{Name: "Late Night"})
 	assert.True(t, ok)
 	assert.Nil(t, m.view.dialog, "gofi keeps no playlists to rename")
 }
