@@ -16,8 +16,9 @@ import (
 )
 
 // TestDesktopSend covers the Notify call:
-//   - gofi's name.
-//   - no icon, actions or hints.
+//   - gofi's name, icon and desktop file.
+//   - no actions.
+//   - the capabilities asked once for the connection.
 //   - the service's own expiry.
 //   - each notification replacing the one before it.
 func TestDesktopSend(t *testing.T) {
@@ -29,12 +30,13 @@ func TestDesktopSend(t *testing.T) {
 
 	require.NoError(t, out.send(t.Context(), "Track 1 · Artist", "Album · 2001"))
 	assert.Equal(t, notification{
-		hints: map[string]dbus.Variant{}, app: "gofi", icon: "", summary: "Track 1 · Artist",
-		body: "Album · 2001", actions: []string{}, replaces: 0, timeout: -1,
+		hints: map[string]dbus.Variant{"desktop-entry": dbus.MakeVariant("gofi")}, app: "gofi", icon: "gofi",
+		summary: "Track 1 · Artist", body: "Album · 2001", actions: []string{}, replaces: 0, timeout: -1,
 	}, svc.next(t))
 
 	require.NoError(t, out.send(t.Context(), "Track 2 · Artist", ""))
 	assert.Equal(t, uint32(1), svc.next(t).replaces, "the second notification replaces the first")
+	assert.Equal(t, int32(1), svc.asked.Load(), "the capabilities are asked once for the connection")
 }
 
 // TestDesktopMarkup covers the body of a service that reads markup, whose markup characters are

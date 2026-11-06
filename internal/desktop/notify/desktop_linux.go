@@ -22,6 +22,8 @@ import (
 type desktop struct {
 	// conn is the bus connection.
 	conn *dbus.Conn
+	// caps are the service's capabilities, or nil before it answered.
+	caps []string
 	// id is the ID of the notification shown last, or 0 for none.
 	id uint32
 }
@@ -34,6 +36,10 @@ const (
 	servicePath dbus.ObjectPath = "/org/freedesktop/Notifications"
 	// appName names gofi to the service.
 	appName = build.Name
+	// appIcon is gofi's icon, by its name in the icon theme.
+	appIcon = build.Name
+	// hintDesktopEntry names gofi's desktop file to the service, without its .desktop suffix.
+	hintDesktopEntry = "desktop-entry"
 	// bodyMarkup is the capability of a service that reads markup in the body.
 	bodyMarkup = "body-markup"
 	// serverDefault asks the service for its own expiry time.
@@ -52,11 +58,12 @@ var _ sender = (*desktop)(nil)
 // Returns:
 //   - *desktop: the sender.
 func newDesktop(conn *dbus.Conn) *desktop {
-	return &desktop{conn: conn, id: 0}
+	return &desktop{conn: conn, caps: nil, id: 0}
 }
 
-// send shows a notification. Markup characters in the body are escaped for a service that reads
-// markup there.
+// send shows a notification with gofi's icon and desktop file. Markup characters in the body are
+// escaped for a service that reads markup there. The service's capabilities are asked once for the
+// connection, at the first send it answers.
 //
 // Parameters:
 //   - ctx: bounds the calls.
@@ -71,21 +78,27 @@ func (d *desktop) send(ctx context.Context, summary, body string) error {
 
 	obj := d.conn.Object(service, servicePath)
 
-	var caps []string
+	if d.caps == nil {
+		var caps []string
 
-	err := obj.CallWithContext(ctx, service+".GetCapabilities", 0).Store(&caps)
-	if err != nil {
-		return fmt.Errorf("notification capabilities: %w", err)
+		err := obj.CallWithContext(ctx, service+".GetCapabilities", 0).Store(&caps)
+		if err != nil {
+			return fmt.Errorf("notification capabilities: %w", err)
+		}
+
+		d.caps = append([]string{}, caps...)
 	}
 
-	if slices.Contains(caps, bodyMarkup) {
+	if slices.Contains(d.caps, bodyMarkup) {
 		body = strings.NewReplacer("&", "&amp;", "<", "&lt;", ">", "&gt;").Replace(body)
 	}
 
 	var id uint32
 
-	err = obj.CallWithContext(ctx, service+".Notify", 0,
-		appName, d.id, "", summary, body, []string{}, map[string]dbus.Variant{}, serverDefault).Store(&id)
+	hints := map[string]dbus.Variant{hintDesktopEntry: dbus.MakeVariant(build.Name)}
+
+	err := obj.CallWithContext(ctx, service+".Notify", 0,
+		appName, d.id, appIcon, summary, body, []string{}, hints, serverDefault).Store(&id)
 	if err != nil {
 		return fmt.Errorf("notify: %w", err)
 	}

@@ -12,6 +12,7 @@ import (
 	"slices"
 	"strconv"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -46,6 +47,8 @@ type fakeService struct {
 	got chan notification
 	// caps are the capabilities it reports.
 	caps []string
+	// asked counts the calls of GetCapabilities.
+	asked atomic.Int32
 	// mu guards nextID and refuse.
 	mu sync.Mutex
 	// nextID is the ID of the latest notification.
@@ -96,12 +99,14 @@ type syncBuffer struct {
 // errNoDaemon is the failure of a fake sender with no service behind it.
 var errNoDaemon = errors.New("no notification daemon")
 
-// GetCapabilities reports the fake's capabilities.
+// GetCapabilities reports the fake's capabilities, and counts the call.
 //
 // Returns:
 //   - []string: the capabilities.
 //   - *dbus.Error: always nil.
 func (s *fakeService) GetCapabilities() ([]string, *dbus.Error) {
+	s.asked.Add(1)
+
 	return s.caps, nil
 }
 
@@ -241,7 +246,7 @@ func (b *syncBuffer) String() string {
 func startService(t *testing.T, address string, caps ...string) *fakeService {
 	t.Helper()
 
-	svc := &fakeService{got: make(chan notification, 16), caps: caps}
+	svc := &fakeService{got: make(chan notification, 16), caps: caps, asked: atomic.Int32{}}
 	conn := bustest.Dial(t, address)
 
 	require.NoError(t, conn.Export(svc, servicePath, service))
