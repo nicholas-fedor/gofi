@@ -267,17 +267,17 @@ func TestFoundPlaylist(t *testing.T) {
 	assert.Nil(t, m.foundPlaylist(source.LocalKey, "PL1", addAll), "the local files list no playlists")
 }
 
-// TestPlaylistsMsgs covers the view's asks and outcomes the model routes: a message no part of the
-// view knows is left to the others.
+// TestPlaylistsMsgs covers the view's dialog asks the model routes: a message that asks for no
+// dialog is left to the others, and an ask while gofi keeps no playlists opens none.
 func TestPlaylistsMsgs(t *testing.T) {
 	t.Parallel()
 
 	m, _ := playlistsModel(t, newFakePlaylists())
 
-	_, ok := m.playlistAsks("other")
+	_, ok := m.dialogAsk("other")
 	assert.False(t, ok)
 
-	_, ok = m.playlistAsks(playlistsview.RenameAskMsg{Name: "Late Night"})
+	_, ok = m.dialogAsk(playlistsview.RenameAskMsg{Name: "Late Night"})
 	assert.True(t, ok)
 	assert.Nil(t, m.view.dialog, "gofi keeps no playlists to rename")
 }

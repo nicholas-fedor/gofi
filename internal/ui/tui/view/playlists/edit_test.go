@@ -14,6 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 )
 
 // viewKey hands a key press to the view before the global keys, and returns whether it took it
@@ -78,24 +79,22 @@ func TestListEditKeys(t *testing.T) {
 
 // TestDetailEditKeys covers the keys of one of the user's own playlists' detail. J and K move the
 // entry under the cursor down and up with the cursor, unless it is last or first. x removes it at
-// once. e asks to rename the playlist, and X asks before deleting it. Each change reports how it
-// went in an EditedMsg.
+// once. e asks to rename the playlist, and X asks before deleting it. The view lands each change.
 func TestDetailEditKeys(t *testing.T) {
 	t.Parallel()
 
 	r, _, lib := ownRig(t)
 	r.openAt(t, designtest.OwnCursor)
 
-	edited := []tea.Msg{EditedMsg{Err: nil}}
 	late := AlbumOf(&designtest.OwnPlaylistRows()[designtest.OwnCursor])
 
 	ok, msgs := viewKey(t, r, keymap.MoveDown)
 	assert.True(t, ok)
-	assert.Equal(t, edited, msgs)
+	assert.Empty(t, msgs, "the view lands its change")
 	assert.Equal(t, 1, r.s.detail.list.Pos.Cursor, "the cursor moves with the entry")
 
 	_, msgs = viewKey(t, r, keymap.MoveUp)
-	assert.Equal(t, edited, msgs)
+	assert.Empty(t, msgs, "the view lands its change")
 	assert.Equal(t, 0, r.s.detail.list.Pos.Cursor)
 
 	ok, msgs = viewKey(t, r, keymap.MoveUp)
@@ -109,7 +108,7 @@ func TestDetailEditKeys(t *testing.T) {
 
 	r.s.detail.list.Pos.Cursor = 3
 	_, msgs = viewKey(t, r, keymap.Remove)
-	assert.Equal(t, edited, msgs)
+	assert.Empty(t, msgs, "the view lands its change")
 	assert.Equal(t, []string{"Late Night [3]"}, lib.Removed)
 
 	_, msgs = viewKey(t, r, keymap.Edit)
@@ -136,22 +135,23 @@ func TestDelete(t *testing.T) {
 	r, _, lib := ownRig(t)
 	row := AlbumOf(&designtest.OwnPlaylistRows()[designtest.OwnCursor])
 
-	assert.Equal(t, []tea.Msg{EditedMsg{Err: nil}}, settle(t, r.s, r.s.Delete(&row)))
+	assert.Empty(t, settle(t, r.s, r.s.Delete(&row)), "the view lands its change")
 	assert.Equal(t, []int64{designtest.LateNightID}, lib.Deleted)
 
 	lib.Err = errRefused
 	msgs := settle(t, r.s, r.s.Delete(&row))
 	require.Len(t, msgs, 1)
-	msg, ok := msgs[0].(EditedMsg)
-	require.True(t, ok)
+	msg, ok := msgs[0].(view.ToastMsg)
+	require.True(t, ok, "a failed change asks for a toast")
 	require.ErrorIs(t, msg.Err, errRefused)
+	assert.Equal(t, editFailedTitle, msg.Title)
 
 	lib.Err = nil
 	bad := row
 	bad.Ref = "late-night"
 	msgs = settle(t, r.s, r.s.Delete(&bad))
 	require.Len(t, msgs, 1)
-	msg, ok = msgs[0].(EditedMsg)
+	msg, ok = msgs[0].(view.ToastMsg)
 	require.True(t, ok)
 	require.ErrorIs(t, msg.Err, library.ErrBadRef)
 

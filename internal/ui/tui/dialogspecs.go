@@ -14,18 +14,66 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	confirmdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/confirm"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/playlistname"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/toast"
 	playlistsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/playlists"
 )
 
-// Copy of the dialogs and toasts of gofi's own playlists, from the dialog boards.
-const (
-	// deleteCopy starts the delete dialog's title, before the playlist's name, and is its button.
-	deleteCopy = "Delete"
-	// toastEditFailedTitle reports a change to a playlist that did not go through. No board shows
-	// it.
-	toastEditFailedTitle = "Could not change playlist"
-)
+// dialogSpec opens the dialog a view's message asks for, and reports whether the message was such
+// an ask.
+type dialogSpec func(m *Model, msg tea.Msg) (tea.Cmd, bool)
+
+// deleteCopy starts the delete dialog's title, before the playlist's name, and is its button.
+const deleteCopy = "Delete"
+
+// dialogSpecs returns the dialogs the views ask the TUI for, each by the asks it answers.
+//
+// Returns:
+//   - []dialogSpec: the dialogs.
+func dialogSpecs() []dialogSpec {
+	return []dialogSpec{(*Model).playlistNameAsk}
+}
+
+// dialogAsk opens the dialog a view's message asks for.
+//
+// Parameters:
+//   - msg: the message.
+//
+// Returns:
+//   - tea.Cmd: the command the dialog starts as it opens, or nil.
+//   - bool: whether the message asked for a dialog.
+func (m *Model) dialogAsk(msg tea.Msg) (tea.Cmd, bool) {
+	for _, spec := range dialogSpecs() {
+		if cmd, ok := spec(m, msg); ok {
+			return cmd, true
+		}
+	}
+
+	return nil, false
+}
+
+// playlistNameAsk opens the dialogs the Playlists view asks for: the one that names a new
+// playlist, the one that renames one, and the question before one is deleted. They change nothing
+// while gofi keeps no playlists.
+//
+// Parameters:
+//   - msg: the message.
+//
+// Returns:
+//   - tea.Cmd: always nil, since the dialogs start nothing as they open.
+//   - bool: whether the message was such an ask.
+func (m *Model) playlistNameAsk(msg tea.Msg) (tea.Cmd, bool) {
+	switch msg := msg.(type) {
+	case playlistsview.CreateAskMsg:
+		m.openNewPlaylist(msg.Request)
+	case playlistsview.RenameAskMsg:
+		m.openRename(msg.Name)
+	case playlistsview.DeleteAskMsg:
+		m.openDelete(&msg.Playlist)
+	default:
+		return nil, false
+	}
+
+	return nil, true
+}
 
 // openNewPlaylist opens the New playlist dialog, which creates one of gofi's own playlists and
 // then adds to it what a request names, when there is one.
@@ -97,24 +145,6 @@ func (m *Model) openDelete(playlist *media.Album) {
 	}, func() tea.Cmd { return m.view.lists.Delete(&row) })})
 }
 
-// landEdited takes in a change the Playlists view made to gofi's own playlists: the view lists
-// them again, or a toast says the change failed.
-//
-// Parameters:
-//   - msg: how the change went.
-//
-// Returns:
-//   - tea.Cmd: the commands that list the playlists again, or the toast's timer.
-func (m *Model) landEdited(msg *playlistsview.EditedMsg) tea.Cmd {
-	if msg.Err != nil {
-		m.log.Warn().Err(msg.Err).Msg("could not change the playlist")
-
-		return tea.Batch(m.view.toasts.Push(toast.Error, toastEditFailedTitle, toast.LogBody), m.view.lists.Changed())
-	}
-
-	return m.view.lists.Changed()
-}
-
 // wrapped returns an error with what failed before it, or nil for no error.
 //
 // Parameters:
@@ -129,35 +159,4 @@ func wrapped(action string, err error) error {
 	}
 
 	return fmt.Errorf("%s: %w", action, err)
-}
-
-// playlistAsks handles the asks of the Playlists view and of the Add to playlist menu: the
-// outcomes of the changes, the view's asks for the dialogs that name, rename and delete a
-// playlist, and what a row of Favorites or Recently played opens.
-//
-// Parameters:
-//   - msg: the message.
-//
-// Returns:
-//   - tea.Cmd: the command the message starts, or nil.
-//   - bool: whether the message was the Playlists view's or the menu's.
-func (m *Model) playlistAsks(msg tea.Msg) (tea.Cmd, bool) {
-	if cmd, ok := m.favoritesAsk(msg); ok {
-		return cmd, true
-	}
-
-	switch msg := msg.(type) {
-	case playlistsview.CreateAskMsg:
-		m.openNewPlaylist(msg.Request)
-	case playlistsview.RenameAskMsg:
-		m.openRename(msg.Name)
-	case playlistsview.DeleteAskMsg:
-		m.openDelete(&msg.Playlist)
-	case playlistsview.EditedMsg:
-		return m.landEdited(&msg), true
-	default:
-		return m.addToMsg(msg)
-	}
-
-	return nil, true
 }

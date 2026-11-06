@@ -10,6 +10,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/toast"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/list"
 )
 
@@ -40,15 +42,20 @@ type tracksMsg struct {
 	gen uint64
 }
 
-// EditedMsg reports how a change the view made to gofi's own playlists went, which the caller
+// editedMsg reports how a change the view made to gofi's own playlists went, which the view
 // reports and follows by listing them again.
-type EditedMsg struct {
-	// Err is why the playlists did not change, or nil.
-	Err error
+type editedMsg struct {
+	// err is why the playlists did not change, or nil.
+	err error
 }
 
-// Update handles the messages of the Playlists view: the pages of playlists and the tracks of
-// the open detail, which arrive whether the view shows or not.
+// editFailedTitle is the title of the toast of a change to gofi's own playlists that failed.
+const editFailedTitle = "Could not change playlist"
+
+// Update handles the messages of the Playlists view: the pages of playlists, the tracks of the
+// open detail, and how a change to gofi's own playlists went, which arrive whether the view shows
+// or not. A change that failed asks the TUI for a toast that points at the log. Either way the
+// view lists gofi's own playlists again.
 //
 // Parameters:
 //   - msg: the message.
@@ -64,7 +71,27 @@ func (s *State) Update(msg tea.Msg) (tea.Cmd, bool) {
 		s.landDetail(&msg)
 
 		return nil, true
+	case editedMsg:
+		return s.landEdited(&msg), true
 	default:
 		return nil, false
 	}
+}
+
+// landEdited lists gofi's own playlists again after a change, and asks the TUI for a toast that
+// points at the log when the change failed.
+//
+// Parameters:
+//   - msg: how the change went.
+//
+// Returns:
+//   - tea.Cmd: the commands that list the playlists again, with the toast's ask after a failure.
+func (s *State) landEdited(msg *editedMsg) tea.Cmd {
+	if msg.err == nil {
+		return s.Changed()
+	}
+
+	failed := view.ToastMsg{Err: msg.err, Title: editFailedTitle, Body: toast.LogBody, Kind: toast.Error}
+
+	return tea.Batch(func() tea.Msg { return failed }, s.Changed())
 }

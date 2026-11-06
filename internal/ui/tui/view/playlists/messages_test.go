@@ -42,7 +42,6 @@ func TestUpdate(t *testing.T) {
 	assert.True(t, ok)
 	assert.Nil(t, cmd)
 
-	cmd, ok = r.s.Update(EditedMsg{Err: nil})
-	assert.False(t, ok, "the caller reports the edits")
-	assert.Nil(t, cmd)
+	_, ok = r.s.Update(editedMsg{err: nil})
+	assert.True(t, ok, "the view lands its edits")
 }

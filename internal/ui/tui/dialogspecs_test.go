@@ -6,18 +6,18 @@ package tui
 import (
 	"testing"
 
-	tea "charm.land/bubbletea/v2"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	confirmdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/confirm"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/playlistname"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/status"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/toast"
-	playlistsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/playlists"
 )
 
 // ownNames returns the names of gofi's own playlists, in their order.
@@ -177,16 +177,18 @@ func TestEditOwnPlaylist(t *testing.T) {
 	assert.Empty(t, ownNames(t, r))
 }
 
-// TestEditFails covers a change to gofi's own playlists that does not go through, which a toast
-// reports. It also covers wrapped, which leaves no error as none.
+// TestEditFails covers a change to gofi's own playlists that does not go through, which the
+// Playlists view asks the TUI to toast. It also covers wrapped, which leaves no error as none.
 func TestEditFails(t *testing.T) {
 	t.Parallel()
 
 	r := newListsRig(t)
 	r.openOwnLists(t)
 
-	settled(t, r.m, func() tea.Msg { return playlistsview.EditedMsg{Err: playlists.ErrNoPlaylist} })
-	assert.Contains(t, toastTitles(r.m), toastEditFailedTitle+" | "+toast.LogBody)
+	bad := media.Album{Source: source.PlaylistsKey, Ref: "late-night", Title: "Late Night"}
+
+	drain(t, r.m, r.m.view.lists.Delete(&bad))
+	assert.Contains(t, toastTitles(r.m), "Could not change playlist | "+toast.LogBody)
 
 	require.NoError(t, wrapped("rename playlist", nil))
 	require.ErrorIs(t, wrapped("rename playlist", playlists.ErrExists), playlists.ErrExists)

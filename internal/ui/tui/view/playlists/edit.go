@@ -42,7 +42,7 @@ type DeleteAskMsg struct {
 //   - playlist: the playlist's row, as the dialog showed it.
 //
 // Returns:
-//   - tea.Cmd: the change, which delivers an EditedMsg, or nil while gofi keeps no playlists.
+//   - tea.Cmd: the change, which the view lands, or nil while gofi keeps no playlists.
 func (s *State) Delete(playlist *media.Album) tea.Cmd {
 	lib := s.deps.Library
 	if lib == nil {
@@ -67,10 +67,10 @@ func (s *State) Delete(playlist *media.Album) tea.Cmd {
 //   - change: the change.
 //
 // Returns:
-//   - tea.Cmd: the change, which delivers an EditedMsg.
+//   - tea.Cmd: the change, which the view lands.
 func (s *State) edit(change func(ctx context.Context) error) tea.Cmd {
 	return s.deps.Run(func(ctx context.Context) tea.Msg {
-		return EditedMsg{Err: change(ctx)}
+		return editedMsg{err: change(ctx)}
 	})
 }
 

@@ -50,7 +50,7 @@ func (m *Model) parts() []part {
 		m.settingsTyping, m.searchMsg,
 		func(msg tea.Msg) (tea.Cmd, bool) { return m.view.sources.Update(msg) },
 		m.landWarm,
-		m.playlistAsks, m.navigate, m.sourcesAsk,
+		m.favoritesAsk, m.dialogAsk, m.addToMsg, m.navigate, m.sourcesAsk,
 		m.settingsMsg, m.radioMsg, m.view.partsMsg, m.artMsg, m.reported, m.liveMsg,
 	}
 }
