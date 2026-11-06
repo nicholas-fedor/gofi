@@ -11,7 +11,23 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	searchview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/search"
 )
+
+// openSearch shows the Search view over the open tab, with the input in focus.
+func (m *Model) openSearch() {
+	m.view.search.Open()
+}
+
+// closeSearch stops the search and goes back to the tab the Search view showed over.
+//
+// Returns:
+//   - tea.Cmd: the commands for the albums that tab may now show, or nil.
+func (m *Model) closeSearch() tea.Cmd {
+	m.view.search.Close()
+
+	return m.view.albums.Load()
+}
 
 // openFind opens the Search view as a find in the open list, with the input in focus. The Albums,
 // Artists and Tracks views find albums, artists and tracks of the active source alone. The
@@ -35,6 +51,33 @@ func (m *Model) openFind() bool {
 	m.openSearch()
 
 	return true
+}
+
+// searchMsg handles the key presses and the pastes while the Search view shows, and its ask to
+// go back to the tab it showed over, whose albums then load. Its other messages reach it as a
+// part.
+//
+// Parameters:
+//   - msg: the message.
+//
+// Returns:
+//   - tea.Cmd: the command the message starts, or nil.
+//   - bool: whether the message was the Search view's to handle.
+func (m *Model) searchMsg(msg tea.Msg) (tea.Cmd, bool) {
+	switch msg := msg.(type) {
+	case searchview.ClosedMsg:
+		return m.view.albums.Load(), true
+	case tea.PasteMsg:
+		return m.view.search.Update(msg)
+	case tea.KeyPressMsg:
+		if !m.view.search.Showing() {
+			return nil, false
+		}
+
+		return m.searchKey(msg), true
+	default:
+		return nil, false
+	}
 }
 
 // searchKey handles a key press while the Search view shows. Ctrl+c quits from either focus, and

@@ -17,6 +17,7 @@ import (
 	playlistsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/playlists"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/queue"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/radio"
+	searchview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/search"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/tracks"
 )
 
@@ -35,8 +36,9 @@ func (vw *view) register(t tab, part tuiview.View) {
 
 // registerParts builds the tabs' views that are parts, each over its tab's runtime, and makes
 // each its tab's part: the Queue, the Albums, the Tracks, the Artists, the Playlists and the Radio
-// views. The Artists view lists one artist's albums in the order the Albums tab keeps for them.
-// The Playlists view lists the sources that keep playlists, gofi's own lists first.
+// views. It also builds the Search view, which shows over the open tab. The Artists view lists
+// one artist's albums in the order the Albums tab keeps for them. The Playlists view lists the
+// sources that keep playlists, gofi's own lists first.
 //
 // Parameters:
 //   - lists: gofi's own lists, which the Playlists view lists first, or nil while gofi keeps none.
@@ -53,6 +55,11 @@ func (m *Model) registerParts(lists *library.Lists) {
 		SourceName: func(key string) string { return sidebarName(m.view.lineup, key) },
 	})
 	m.view.radio = radio.New(m.runtime(tabRadio), m.radioDeps())
+	m.view.search = searchview.New(m.viewRuntime(), searchview.Deps{
+		Lineup:       tabLineup{lineup: m.lineup, kind: kindAlbums, log: &m.log, title: searchview.Title},
+		Asker:        nil,
+		LoadPlaylist: m.loadPlaylistItems,
+	})
 
 	m.view.queue = queue.New(m.runtime(tabQueue))
 	m.view.albums = albumsview.New(m.runtime(tabAlbums))
@@ -152,7 +159,7 @@ func (m *Model) typed(msg tea.Msg) (tea.Cmd, bool) {
 	}
 }
 
-// partsMsg offers a message to each tab's part in turn, until one takes it.
+// partsMsg offers a message to each part in turn, until one takes it.
 //
 // Parameters:
 //   - msg: the message.
@@ -161,18 +168,37 @@ func (m *Model) typed(msg tea.Msg) (tea.Cmd, bool) {
 //   - tea.Cmd: the command the part that took it starts, or nil.
 //   - bool: whether a part took the message.
 func (vw *view) partsMsg(msg tea.Msg) (tea.Cmd, bool) {
-	for i := range vw.tabs {
-		if part := vw.tabs[i].part; part != nil {
-			if cmd, ok := part.Update(msg); ok {
-				return cmd, true
-			}
+	for _, part := range vw.parts() {
+		if cmd, ok := part.Update(msg); ok {
+			return cmd, true
 		}
 	}
 
 	return nil, false
 }
 
-// partsFollow hands each tab's part a playback snapshot.
+// parts returns the views the TUI runs as parts: each tab's part, then the Search view, which
+// shows over the open tab.
+//
+// Returns:
+//   - []tuiview.View: the parts.
+func (vw *view) parts() []tuiview.View {
+	var parts []tuiview.View
+
+	for i := range vw.tabs {
+		if part := vw.tabs[i].part; part != nil {
+			parts = append(parts, part)
+		}
+	}
+
+	if vw.search != nil {
+		parts = append(parts, vw.search)
+	}
+
+	return parts
+}
+
+// partsFollow hands each part a playback snapshot.
 //
 // Parameters:
 //   - st: the snapshot.
@@ -180,20 +206,19 @@ func (vw *view) partsMsg(msg tea.Msg) (tea.Cmd, bool) {
 // Returns:
 //   - tea.Cmd: the commands the parts start, such as listing the stations again, or nil.
 func (vw *view) partsFollow(st *playback.State) tea.Cmd {
-	var cmds []tea.Cmd
+	parts := vw.parts()
+	cmds := make([]tea.Cmd, 0, len(parts))
 
-	for i := range vw.tabs {
-		if part := vw.tabs[i].part; part != nil {
-			cmd, _ := part.Update(tuiview.PlaybackMsg{State: st})
+	for _, part := range parts {
+		cmd, _ := part.Update(tuiview.PlaybackMsg{State: st})
 
-			cmds = append(cmds, cmd)
-		}
+		cmds = append(cmds, cmd)
 	}
 
 	return tea.Batch(cmds...)
 }
 
-// resizeParts fits each tab's part to the main panel.
+// resizeParts fits each part to the main panel.
 //
 // Parameters:
 //   - area: the main panel, border included.
@@ -201,20 +226,19 @@ func (vw *view) partsFollow(st *playback.State) tea.Cmd {
 // Returns:
 //   - tea.Cmd: the commands the parts start, such as loading pages a larger list shows, or nil.
 func (vw *view) resizeParts(area layout.Rect) tea.Cmd {
-	var cmds []tea.Cmd
+	parts := vw.parts()
+	cmds := make([]tea.Cmd, 0, len(parts))
 
-	for i := range vw.tabs {
-		if part := vw.tabs[i].part; part != nil {
-			cmds = append(cmds, part.Resize(area))
-		}
+	for _, part := range parts {
+		cmds = append(cmds, part.Resize(area))
 	}
 
 	return tea.Batch(cmds...)
 }
 
-// runtime returns what a tab's view reaches outside itself through: the TUI's context, the player,
-// the work, calls and loads, the playback state, the favorites while gofi keeps them, and the lineup, which counts
-// what the tab lists and logs the failures of its calls under the tab's title.
+// runtime returns what a tab's view reaches outside itself through, as [Model.viewRuntime] gives
+// it, with the tab's lineup, which counts what the tab lists and logs the failures of its calls
+// under the tab's title.
 //
 // Parameters:
 //   - t: the tab.
@@ -223,7 +247,20 @@ func (vw *view) resizeParts(area layout.Rect) tea.Cmd {
 //   - *tuiview.Runtime: the runtime.
 func (m *Model) runtime(t tab) *tuiview.Runtime {
 	spec := m.view.spec(t)
+	rt := m.viewRuntime()
 
+	rt.Lineup = tabLineup{lineup: m.lineup, kind: spec.count, log: &m.log, title: spec.title}
+
+	return rt
+}
+
+// viewRuntime returns what a view reaches outside itself through, but for the lineup: the TUI's
+// context, the player, the work, calls and loads, the playback state, the favorites while gofi
+// keeps them, which items cannot play, and the clock.
+//
+// Returns:
+//   - *tuiview.Runtime: the runtime, with no lineup.
+func (m *Model) viewRuntime() *tuiview.Runtime {
 	// A nil library must reach the view as no lister at all.
 	var favs tuiview.FavoriteLister
 
@@ -231,13 +268,11 @@ func (m *Model) runtime(t tab) *tuiview.Runtime {
 		favs = m.opts.Favorites
 	}
 
-	lineup := tabLineup{lineup: m.lineup, kind: spec.count, log: &m.log, title: spec.title}
-
 	return &tuiview.Runtime{
 		Ctx:       m.ctx,
 		Run:       m.run,
 		Player:    m.ctrl,
-		Lineup:    lineup,
+		Lineup:    nil,
 		Favorites: favs,
 		Call:      m.call,
 		Load:      m.loadItems,

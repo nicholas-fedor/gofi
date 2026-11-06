@@ -64,7 +64,7 @@ func youtubeState(t *testing.T, rows int) *State {
 	})
 
 	s := newState(t, members)
-	s.Resize(rows)
+	s.Resize(panelOf(rows))
 	require.NotNil(t, s.setQuery("teardrop"))
 	require.Len(t, s.tick(tickMsg{gen: s.gen}), 4)
 

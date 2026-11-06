@@ -14,11 +14,12 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/search"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/search/mocks"
+	viewmocks "github.com/nicholas-fedor/gofi/internal/ui/tui/view/mocks"
 )
 
 // errRefused is the controller's refusal in the tests.
@@ -34,6 +35,43 @@ func callNow(t *testing.T) func(fn func(ctx context.Context) error) tea.Cmd {
 	}
 }
 
+// loadNow returns a load that loads the items and hands them on at once, under the test's
+// context, and delivers the failure of either as its message.
+func loadNow(t *testing.T) func(
+	key string, gen uint64, items func(ctx context.Context) ([]playback.Item, error),
+	act func(ctx context.Context, items []playback.Item) error,
+) tea.Cmd {
+	t.Helper()
+
+	return func(
+		_ string, _ uint64, items func(ctx context.Context) ([]playback.Item, error),
+		act func(ctx context.Context, items []playback.Item) error,
+	) tea.Cmd {
+		return func() tea.Msg {
+			loaded, err := items(t.Context())
+			if err != nil {
+				return err
+			}
+
+			if err := act(t.Context(), loaded); err != nil {
+				return err
+			}
+
+			return nil
+		}
+	}
+}
+
+// lineupOf returns the view's lineup fake.
+func lineupOf(t *testing.T, s *State) *fakeLineup {
+	t.Helper()
+
+	lineup, ok := s.deps.Lineup.(*fakeLineup)
+	require.True(t, ok)
+
+	return lineup
+}
+
 // run runs a command and returns its message.
 func run(t *testing.T, cmd tea.Cmd) tea.Msg {
 	t.Helper()
@@ -44,11 +82,11 @@ func run(t *testing.T, cmd tea.Cmd) tea.Msg {
 
 // navidromeState returns a search scoped to no source, with the controller ctrl. Navidrome
 // answered it with an artist, an album and two tracks.
-func navidromeState(t *testing.T, ctrl Controls) *State {
+func navidromeState(t *testing.T, ctrl view.Player) *State {
 	t.Helper()
 
-	s := newStateWith(t, designtest.IdleSearchMembers(t), Deps{Ctrl: ctrl, Call: callNow(t)})
-	s.Resize(30)
+	s := newStateWith(t, designtest.IdleSearchMembers(t), &view.Runtime{Player: ctrl, Call: callNow(t), Load: loadNow(t)})
+	s.Resize(panelOf(30))
 	require.NotNil(t, s.setQuery("boards"))
 	require.Len(t, s.tick(tickMsg{gen: s.gen}), 3)
 
@@ -60,12 +98,13 @@ func navidromeState(t *testing.T, ctrl Controls) *State {
 }
 
 // TestEnterAndAdd covers enter and a on each kind of match. A track plays or joins the queue
-// through the controller. An album asks the caller to play or queue it. An artist asks the caller
-// to open the artist's albums on enter and adds nothing. No match does nothing.
+// through the player. An album's tracks load from its own source and play or join the queue. An
+// artist asks the caller to open the artist's albums on enter and adds nothing. No match does
+// nothing, and neither does an album of a source no longer listed.
 func TestEnterAndAdd(t *testing.T) {
 	t.Parallel()
 
-	ctrl := mocks.NewMockControls(t)
+	ctrl := viewmocks.NewMockPlayer(t)
 	s := navidromeState(t, ctrl)
 	found := designtest.NavidromeSearchResults()
 
@@ -73,15 +112,25 @@ func TestEnterAndAdd(t *testing.T) {
 	assert.Nil(t, s.add(), "an artist adds nothing")
 
 	s.cursor = rowKey{key: designtest.SearchNavidromeKey, kind: kindAlbum, index: 0}
-	assert.Equal(t, AlbumAskMsg{Album: found.Albums[0], Action: ActionPlay}, run(t, s.enter()))
-	assert.Equal(t, AlbumAskMsg{Album: found.Albums[0], Action: ActionQueue}, run(t, s.add()))
+	assert.Nil(t, s.enter(), "the album's source is not listed")
+
+	browser := &designtest.AlbumsBrowser{Tracks: found.Tracks[:1]}
+	lineupOf(t, s).conns[designtest.SearchNavidromeKey] = source.Connection{
+		Key: designtest.SearchNavidromeKey, Browser: browser,
+	}
 
 	items := []playback.Item{playback.ItemOf(found.Tracks[1])}
 
 	mock.InOrder(
+		ctrl.EXPECT().Play(mock.Anything, mock.Anything, 0).Return(nil).Once(),
+		ctrl.EXPECT().Add(mock.Anything, mock.Anything).Return(nil).Once(),
 		ctrl.EXPECT().Play(mock.Anything, items, 0).Return(nil).Once(),
 		ctrl.EXPECT().Add(mock.Anything, items).Return(errRefused).Once(),
 	)
+
+	assert.Nil(t, run(t, s.enter()))
+	assert.Nil(t, run(t, s.add()))
+	assert.Equal(t, []string{found.Albums[0].Ref, found.Albums[0].Ref}, browser.Refs, "the album's tracks load")
 
 	s.cursor = rowKey{key: designtest.SearchNavidromeKey, kind: kindTrack, index: 1}
 	assert.Nil(t, run(t, s.enter()))
@@ -96,27 +145,40 @@ func TestEnterAndAdd(t *testing.T) {
 	assert.Nil(t, s.add(), "no match adds nothing")
 }
 
-// TestPlaylistActions covers enter and a on a playlist, which ask the caller to play or queue
-// its tracks.
+// TestPlaylistActions covers enter and a on a playlist, whose tracks load from its own source and
+// play or join the queue. A playlist of a source no longer listed loads nothing.
 func TestPlaylistActions(t *testing.T) {
 	t.Parallel()
 
+	ctrl := viewmocks.NewMockPlayer(t)
 	found := designtest.YouTubeSearchResults()
-	s := newState(t, nil)
+	s := newStateWith(t, nil, &view.Runtime{Player: ctrl, Call: callNow(t)})
+	s.deps.LoadPlaylist = loadNow(t)
 	s.groups = []sourceGroup{{
 		err: nil, source: search.Participant{Searcher: nil, Key: designtest.YouTubeKey, Name: "YouTube", InSearch: true}, results: found, took: 0, status: statusDone,
 	}}
 	s.cursor = rowKey{key: designtest.YouTubeKey, kind: kindPlaylist, index: 2}
 
-	assert.Equal(t, PlaylistAskMsg{Playlist: found.Playlists[2], Action: ActionPlay}, run(t, s.enter()))
-	assert.Equal(t, PlaylistAskMsg{Playlist: found.Playlists[2], Action: ActionQueue}, run(t, s.add()))
+	assert.Nil(t, s.enter(), "the playlist's source is not listed")
+
+	lister := &designtest.PlaylistLister{Tracks: found.Tracks[:1]}
+	lineupOf(t, s).conns[designtest.YouTubeKey] = source.Connection{Key: designtest.YouTubeKey, Lists: lister}
+
+	mock.InOrder(
+		ctrl.EXPECT().Play(mock.Anything, mock.Anything, 0).Return(nil).Once(),
+		ctrl.EXPECT().Add(mock.Anything, mock.Anything).Return(nil).Once(),
+	)
+
+	assert.Nil(t, run(t, s.enter()))
+	assert.Nil(t, run(t, s.add()))
+	assert.Equal(t, []string{found.Playlists[2].Ref, found.Playlists[2].Ref}, lister.Asked)
 }
 
 // TestPlayItemsFailure covers a refused play reporting why, with what it did.
 func TestPlayItemsFailure(t *testing.T) {
 	t.Parallel()
 
-	ctrl := mocks.NewMockControls(t)
+	ctrl := viewmocks.NewMockPlayer(t)
 	ctrl.EXPECT().Play(mock.Anything, mock.Anything, 0).Return(errRefused).Once()
 
 	err := playItems(t.Context(), ctrl, nil)

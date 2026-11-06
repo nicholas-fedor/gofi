@@ -6,6 +6,7 @@ package tui
 import (
 	"context"
 
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/search"
 	searchview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/search"
 )
@@ -26,6 +27,18 @@ var (
 // Bump starts a new generation and cancels the requests of the current one.
 func (l viewLineup) Bump() {
 	l.lineup.bump()
+}
+
+// Connection returns the source with key.
+//
+// Parameters:
+//   - key: the source's key.
+//
+// Returns:
+//   - source.Connection: the source.
+//   - bool: whether the lineup lists it.
+func (l viewLineup) Connection(key string) (source.Connection, bool) {
+	return l.lineup.byKey(key)
 }
 
 // Generation returns the context and number of the current generation.

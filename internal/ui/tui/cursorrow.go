@@ -4,10 +4,8 @@
 package tui
 
 import (
-	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	tuiview "github.com/nicholas-fedor/gofi/internal/ui/tui/view"
-	searchview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/search"
 )
 
 // actionRow returns the row under the cursor of the open view of the compact and full layouts:
@@ -26,7 +24,7 @@ func (m *Model) actionRow() (tuiview.Row, bool) {
 	case vw.settings != nil, vw.welcome != nil:
 		return tuiview.Row{}, false
 	case vw.search.Showing():
-		return searchRow(vw.search)
+		return vw.search.Focused()
 	default:
 		return vw.tabRow()
 	}
@@ -66,41 +64,4 @@ func playingRow(st *playback.State) (tuiview.Row, bool) {
 	}
 
 	return tuiview.ItemRow(&item), true
-}
-
-// searchRow returns the match under the Search view's cursor as the row the favorite and add to
-// playlist keys act on: an artist, an album or a track. A playlist is no such row.
-//
-// Parameters:
-//   - state: the Search view.
-//
-// Returns:
-//   - tuiview.Row: the row.
-//   - bool: whether the cursor is on an artist, an album or a track.
-func searchRow(state *searchview.State) (tuiview.Row, bool) {
-	if artist, ok := state.FocusedArtist(); ok {
-		row := tuiview.RowOf(favorites.KindArtist)
-
-		row.Artist = artist
-
-		return row, true
-	}
-
-	if album, ok := state.FocusedAlbum(); ok {
-		row := tuiview.RowOf(favorites.KindAlbum)
-
-		row.Album = album
-
-		return row, true
-	}
-
-	if track, ok := state.FocusedTrack(); ok {
-		row := tuiview.RowOf(favorites.KindTrack)
-
-		row.Track = track
-
-		return row, true
-	}
-
-	return tuiview.Row{}, false
 }

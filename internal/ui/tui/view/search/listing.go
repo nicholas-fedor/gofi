@@ -6,7 +6,9 @@ package search
 import (
 	"iter"
 
+	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 )
 
 // Albums returns the albums the results hold, group by group.
@@ -86,6 +88,48 @@ func (s *State) FocusedTrack() (media.Track, bool) {
 //   - bool: whether the search has a query.
 func (s *State) Holds() bool {
 	return len(s.groups) > 0
+}
+
+// Focused returns the row the shared keys act on: the artist, the album or the track under the
+// cursor. A playlist found by a search is no such row.
+//
+// Returns:
+//   - view.Row: the row.
+//   - bool: whether the cursor is on such a row.
+func (s *State) Focused() (view.Row, bool) {
+	if artist, ok := s.FocusedArtist(); ok {
+		row := view.RowOf(favorites.KindArtist)
+
+		row.Artist = artist
+
+		return row, true
+	}
+
+	if album, ok := s.FocusedAlbum(); ok {
+		row := view.RowOf(favorites.KindAlbum)
+
+		row.Album = album
+
+		return row, true
+	}
+
+	if track, ok := s.FocusedTrack(); ok {
+		row := view.RowOf(favorites.KindTrack)
+
+		row.Track = track
+
+		return row, true
+	}
+
+	return view.Row{}, false
+}
+
+// Menu reports whether the view shows an open menu, which the Search view never does.
+//
+// Returns:
+//   - bool: always false.
+func (s *State) Menu() bool {
+	return false
 }
 
 // Showing reports whether the view shows in place of the open view. A nil view does not.

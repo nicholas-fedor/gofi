@@ -53,7 +53,7 @@ func (m *Model) leaveArtist() tea.Cmd {
 	m.view.albums.Show()
 
 	if m.view.search.Holds() {
-		m.view.search.Resume(searchRows(m.height))
+		m.view.search.Resume()
 
 		return nil
 	}

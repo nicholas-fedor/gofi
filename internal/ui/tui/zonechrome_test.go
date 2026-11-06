@@ -102,7 +102,7 @@ func TestSearchBoxZone(t *testing.T) {
 	assert.False(t, r.m.view.nowPlaying.Open)
 	require.True(t, r.m.view.search.Showing())
 
-	r.m.view.search.Resume(searchRows(36))
+	r.m.view.search.Resume()
 	r.m.keepZones()
 
 	r.clickText(t, "/", 0)

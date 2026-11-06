@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 )
 
@@ -48,10 +49,10 @@ func TestBox(t *testing.T) {
 	s := boardState(t, 15)
 	assert.Equal(t, closed, s.Box())
 
-	s.Open(15)
+	openAt(s, 15)
 	assert.Equal(t, Box{query: "boards", scope: allSourcesName, kind: "", open: true, typing: true}, s.Box())
 
-	s.Resume(15)
+	resumeAt(s, 15)
 	assert.False(t, s.Box().typing)
 }
 
@@ -90,4 +91,37 @@ func TestFocused(t *testing.T) {
 
 	_, ok = s.focusedPlaylist()
 	assert.False(t, ok)
+}
+
+// TestFocusedRow covers the row the shared keys act on: the artist, the album or the track under
+// the cursor, of its own kind, and none on a playlist or with no results. The view shows no menu.
+func TestFocusedRow(t *testing.T) {
+	t.Parallel()
+
+	s := boardState(t, 0)
+	found := designtest.SearchResults()
+
+	assert.False(t, s.Menu())
+
+	row, ok := s.Focused()
+	require.True(t, ok)
+	assert.Equal(t, favorites.KindArtist, row.Kind)
+	assert.Equal(t, found.Artists[0], row.Artist)
+
+	s.move("down")
+
+	row, ok = s.Focused()
+	require.True(t, ok)
+	assert.Equal(t, favorites.KindAlbum, row.Kind)
+	assert.Equal(t, found.Albums[0], row.Album)
+
+	s.cursor = rowKey{key: "local", kind: kindTrack, index: 1}
+
+	row, ok = s.Focused()
+	require.True(t, ok)
+	assert.Equal(t, favorites.KindTrack, row.Kind)
+	assert.Equal(t, found.Tracks[1], row.Track)
+
+	_, ok = newState(t, nil).Focused()
+	assert.False(t, ok, "no results give no row")
 }

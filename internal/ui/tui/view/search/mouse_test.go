@@ -20,7 +20,7 @@ func TestClick(t *testing.T) {
 	t.Parallel()
 
 	s := navidromeState(t, nil)
-	s.Open(30)
+	openAt(s, 30)
 
 	album := rowKey{key: designtest.SearchNavidromeKey, kind: kindAlbum, index: 0}
 
@@ -54,13 +54,13 @@ func TestDoubleClickAndScroll(t *testing.T) {
 	t.Parallel()
 
 	s := navidromeState(t, nil)
-	s.Open(30)
+	openAt(s, 30)
 
 	album := rowKey{key: designtest.SearchNavidromeKey, kind: kindAlbum, index: 0}
 
 	cmd, ok := s.DoubleClick(RowZone{row: album})
 	require.True(t, ok)
-	assert.IsType(t, AlbumAskMsg{}, run(t, cmd))
+	assert.Nil(t, cmd, "an album of a source no longer listed plays nothing")
 
 	_, ok = s.DoubleClick(GroupZone{Key: designtest.SearchNavidromeKey})
 	assert.False(t, ok, "a header opens nothing")

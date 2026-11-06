@@ -9,32 +9,8 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/source/search"
 )
-
-// Action is what the caller does with the tracks of an album or a playlist a search found.
-type Action int
-
-// AlbumAskMsg asks the caller to load the tracks of an album a search found and play them or add
-// them to the queue. The tracks load from the album's own source, which need not be the active
-// one.
-type AlbumAskMsg struct {
-	// Album is the album, whose Source and Ref load its tracks.
-	Album media.Album
-	// Action is what to do with its tracks.
-	Action Action
-}
-
-// PlaylistAskMsg asks the caller to load the tracks or videos of a playlist a search found and
-// play them or add them to the queue. They load from the playlist's own source, which need not be
-// the active one.
-type PlaylistAskMsg struct {
-	// Playlist is the playlist, whose Source and Ref load its tracks.
-	Playlist media.Playlist
-	// Action is what to do with its tracks.
-	Action Action
-}
 
 // ClosedMsg tells the caller the view closed and ended its search, so the view under it can load
 // what it shows.
@@ -56,16 +32,8 @@ type answerMsg struct {
 	gen uint64
 }
 
-// Actions on the tracks of an album or a playlist.
-const (
-	// ActionPlay replaces the queue with the tracks and plays the first.
-	ActionPlay Action = iota + 1
-	// ActionQueue appends the tracks to the queue.
-	ActionQueue
-)
-
 // Update handles the messages of the Search view: the debounce ticks and the answers, which
-// arrive whether the view shows or not.
+// arrive whether the view shows or not, and text pasted while its input has the focus.
 //
 // Parameters:
 //   - msg: the message.
@@ -81,15 +49,17 @@ func (s *State) Update(msg tea.Msg) (tea.Cmd, bool) {
 		s.land(&msg)
 
 		return nil, true
+	case tea.PasteMsg:
+		return s.Paste(msg.Content)
 	default:
 		return nil, false
 	}
 }
 
 // land takes in one source's answer to the search. An answer to the current query sets the
-// source's status in the lineup, as a page of albums does. Its failure is logged. A canceled
-// search says nothing about the source, and neither does one that ran out of time. A slow source
-// may still be up, so a timeout is logged and the status stays as it was. Answers to an older
+// source's status in the lineup, as a page of albums does. A canceled search says nothing about
+// the source, and neither does one that ran out of time. A slow source may still be up, so after
+// a timeout the status stays as it was. Answers to an older
 // query are dropped.
 //
 // Parameters:
@@ -105,10 +75,6 @@ func (s *State) land(msg *answerMsg) {
 			// The search has its own generations, so the report carries the lineup's.
 			_, gen := s.deps.Lineup.Generation()
 			s.deps.Lineup.Report(gen, msg.key, err)
-		}
-
-		if err != nil {
-			s.deps.Log.Warn().Err(err).Str("source", msg.key).Msg("could not search")
 		}
 	}
 

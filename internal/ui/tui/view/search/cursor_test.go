@@ -139,7 +139,7 @@ func TestSearchCursorFollows(t *testing.T) {
 	album, _ := cut.FocusedAlbum()
 	require.Equal(t, "Trans Canada Highway", album.Title)
 
-	cut.Resize(15)
+	cut.Resize(panelOf(15))
 
 	album, ok = cut.FocusedAlbum()
 	require.True(t, ok)

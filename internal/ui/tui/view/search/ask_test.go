@@ -227,3 +227,22 @@ func TestSearchNotInSearch(t *testing.T) {
 	assert.Equal(t, statusOut, statuses(s)["Plex"])
 	assert.Equal(t, "0 results · 3 of 3 sources", s.counts())
 }
+
+// TestAskWithoutAsker covers a view with no asker, which asks each source's searcher itself
+// within the default timeout.
+func TestAskWithoutAsker(t *testing.T) {
+	t.Parallel()
+
+	src := &designtest.Searcher{Reply: designtest.AnswerWith(0, designtest.NavidromeSearchResults(), nil)}
+	target := search.Participant{Searcher: src, Key: designtest.SearchNavidromeKey, Name: "Navidrome", InSearch: true}
+
+	msg, ok := askSource(t.Context(), nil, target, "boards", media.KindAll, limitAll, 3)().(answerMsg)
+	require.True(t, ok)
+	require.NoError(t, msg.answer.Err)
+	assert.Equal(t, designtest.NavidromeSearchResults(), msg.answer.Results)
+	assert.Equal(t, uint64(3), msg.gen)
+
+	queries, limits := src.Asked()
+	assert.Equal(t, []string{"boards"}, queries)
+	assert.Equal(t, []int{limitAll}, limits)
+}

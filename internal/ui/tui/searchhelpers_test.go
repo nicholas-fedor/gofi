@@ -17,7 +17,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/search"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	tuimocks "github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	tuiview "github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 	searchview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/search"
 )
 
@@ -103,6 +106,37 @@ func (l memberLineup) Participants() []search.Participant {
 // Report drops the outcome of a search, as a fixed lineup keeps no statuses.
 func (memberLineup) Report(uint64, string, error) {}
 
+// Connection returns no source, as a fixed lineup lists none to load from.
+//
+// Returns:
+//   - source.Connection: the zero connection.
+//   - bool: false.
+func (memberLineup) Connection(string) (source.Connection, bool) {
+	return source.Connection{}, false
+}
+
+// searchRows returns how many lines of results fit inside the Search view's panel, which takes
+// the main panel's place.
+//
+// Parameters:
+//   - height: the window height.
+//
+// Returns:
+//   - int: the number of lines.
+func searchRows(height int) int {
+	return panelHeight(height) - style.BorderCells
+}
+
+// openSearchAt opens the Search view in a panel with rows lines inside its border.
+//
+// Parameters:
+//   - s: the view.
+//   - rows: the lines inside the panel's border.
+func openSearchAt(s *searchview.State, rows int) {
+	s.Resize(layout.Rect{Col: 0, Row: 0, Width: 0, Height: rows + style.BorderCells})
+	s.Open()
+}
+
 // boardSearch returns the Search view showing a board's search with the input in focus. It starts
 // the board's find and types the query. It scopes the search to the board's source. Then it lands
 // every answer but the pending ones, after the debounce or at once for a scope.
@@ -122,7 +156,7 @@ func boardSearch(t *testing.T, board *searchBoard) *searchview.State {
 		s.Find(board.findScope, board.findKind)
 	}
 
-	s.Open(board.rows)
+	openSearchAt(s, board.rows)
 
 	start, ok := s.Paste(board.query)
 	require.True(t, ok, "the input takes the query")
@@ -152,12 +186,10 @@ func newBoardSearch(
 ) *searchview.State {
 	t.Helper()
 
-	nop := zerolog.Nop()
-
-	return searchview.New(t.Context(), searchview.Deps{
-		Lineup: memberLineup{ctx: t.Context(), members: members}, Asker: asker, Ctrl: nil, Gone: gone, Call: nil,
-		Log: &nop,
-	})
+	return searchview.New(&tuiview.Runtime{
+		Ctx: t.Context(), Run: nil, Player: nil, Lineup: nil, Favorites: nil, Call: nil, Load: nil, State: nil,
+		Gone: gone, Now: nil,
+	}, searchview.Deps{Lineup: memberLineup{ctx: t.Context(), members: members}, Asker: asker, LoadPlaylist: nil})
 }
 
 // shownSearch returns a Search view that shows with its input in focus, over sources that find
@@ -172,7 +204,7 @@ func shownSearch(t *testing.T) *searchview.State {
 	t.Helper()
 
 	s := newBoardSearch(t, nil, designtest.SearchAsker{}, nil)
-	s.Open(0)
+	openSearchAt(s, 0)
 
 	return s
 }
@@ -270,30 +302,6 @@ func searchModel(t *testing.T) (*Model, *tuimocks.MockControls, searchFakes) {
 	drain(t, m, send(m, tea.WindowSizeMsg{Width: 80, Height: 24}))
 
 	return m, ctrl, fakes
-}
-
-// pressAsk sends a key whose command asks the model for something and hands the model what it asks.
-// Then it runs the command the ask starts.
-//
-// Parameters:
-//   - t: the test.
-//   - m: the model.
-//   - key: the key press.
-//
-// Returns:
-//   - tea.Msg: the message of the command the ask starts, or nil.
-func pressAsk(t *testing.T, m *Model, key tea.KeyPressMsg) tea.Msg {
-	t.Helper()
-
-	asked := press(t, m, key)
-	require.NotNil(t, asked, "the key asks the model")
-
-	cmd := send(m, asked)
-	if cmd == nil {
-		return nil
-	}
-
-	return cmd()
 }
 
 // focusedTitle returns the name or title of the match under the Search view's cursor: an artist,

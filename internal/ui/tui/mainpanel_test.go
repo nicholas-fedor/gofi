@@ -22,7 +22,6 @@ func TestPanelHeight(t *testing.T) {
 	assert.Equal(t, 29, panelHeight(36))
 	assert.Equal(t, 25, listRows(36))
 	assert.Equal(t, 39, listRows(50))
-	assert.Equal(t, 27, searchRows(36))
 }
 
 // TestMainPanelWidth covers the main panel taking the whole window in the compact layout, and

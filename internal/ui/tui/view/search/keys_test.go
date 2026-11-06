@@ -21,7 +21,7 @@ func TestKeyTyping(t *testing.T) {
 	t.Parallel()
 
 	s := newState(t, designtest.IdleSearchMembers(t))
-	s.Open(15)
+	openAt(s, 15)
 
 	for _, key := range []struct{ name, text string }{
 		{"q", "q"}, {keymap.Space, ""}, {"2", "2"}, {"[", "["}, {"a", "a"}, {"ctrl+r", ""}, {keymap.Left, ""},
@@ -54,7 +54,7 @@ func TestKeyResults(t *testing.T) {
 	t.Parallel()
 
 	s := boardState(t, 15)
-	s.Resume(15)
+	resumeAt(s, 15)
 
 	_, ok := s.Key(keymap.Down, "")
 	require.True(t, ok)
@@ -68,7 +68,7 @@ func TestKeyResults(t *testing.T) {
 	require.True(t, ok)
 	assert.True(t, s.Typing(), "up on the first row goes back to the input")
 
-	s.Resume(15)
+	resumeAt(s, 15)
 	_, ok = s.Key(keymap.NextFocus, "")
 	require.True(t, ok)
 	assert.Equal(t, kindArtist, s.cursor.kind, "tab finds no other group with rows")
@@ -77,7 +77,7 @@ func TestKeyResults(t *testing.T) {
 	require.True(t, ok)
 	assert.True(t, s.Typing(), "the search key goes back to the input")
 
-	s.Resume(15)
+	resumeAt(s, 15)
 
 	cmd, ok := s.Key("]", "")
 	require.True(t, ok)
@@ -95,7 +95,7 @@ func TestKeyActs(t *testing.T) {
 	t.Parallel()
 
 	s := navidromeState(t, nil)
-	s.Resume(30)
+	resumeAt(s, 30)
 
 	enter, ok := s.Key(keymap.Enter, "")
 	require.True(t, ok)
@@ -116,14 +116,14 @@ func TestPaste(t *testing.T) {
 	_, ok := s.Paste("boards")
 	assert.False(t, ok, "a closed view takes no paste")
 
-	s.Open(15)
+	openAt(s, 15)
 
 	cmd, ok := s.Paste("boards\nof\tcanada")
 	require.True(t, ok)
 	assert.NotNil(t, cmd, "the paste starts the debounce")
 	assert.Equal(t, "boards of canada", s.query)
 
-	s.Resume(15)
+	resumeAt(s, 15)
 
 	_, ok = s.Paste("x")
 	assert.False(t, ok, "the results take no paste")

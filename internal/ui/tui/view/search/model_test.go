@@ -10,13 +10,16 @@ import (
 	"time"
 
 	tea "charm.land/bubbletea/v2"
-	"github.com/rs/zerolog"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/search"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 )
 
 // fakeLineup is a lineup that holds a fixed list of search participants and records the
@@ -26,6 +29,8 @@ type fakeLineup struct {
 	ctx context.Context //nolint:containedctx // The fake hands out the test's context.
 	// reports holds the reported outcomes, by source key.
 	reports map[string]error
+	// conns holds the sources, by key, whose albums and playlists load.
+	conns map[string]source.Connection
 	// members are the participants.
 	members []search.Participant
 	// gen is the current generation.
@@ -42,6 +47,20 @@ var _ Lineup = (*fakeLineup)(nil)
 //   - uint64: the generation.
 func (l *fakeLineup) Generation() (context.Context, uint64) {
 	return l.ctx, l.gen
+}
+
+// Connection returns the source with key.
+//
+// Parameters:
+//   - key: the source's key.
+//
+// Returns:
+//   - source.Connection: the source.
+//   - bool: whether the lineup holds it.
+func (l *fakeLineup) Connection(key string) (source.Connection, bool) {
+	conn, ok := l.conns[key]
+
+	return conn, ok
 }
 
 // Participants returns the fixed participants.
@@ -68,21 +87,45 @@ func (l *fakeLineup) Report(gen uint64, key string, err error) {
 func newState(t *testing.T, members []search.Participant) *State {
 	t.Helper()
 
-	return newStateWith(t, members, Deps{})
+	return newStateWith(t, members, nil)
 }
 
-// newStateWith returns a closed Search view over fixed sources, with the controller, the check
-// of the tracks that do not play in full and the controller calls deps gives. The view asks the
-// sources itself and logs nowhere.
-func newStateWith(t *testing.T, members []search.Participant, deps Deps) *State {
+// newStateWith returns a closed Search view over fixed sources, with the player, the check of
+// the tracks that do not play in full, the calls and the loads rt gives, or none for a nil rt.
+// The view asks the sources itself.
+func newStateWith(t *testing.T, members []search.Participant, rt *view.Runtime) *State {
 	t.Helper()
 
-	nop := zerolog.Nop()
-	deps.Lineup = &fakeLineup{ctx: t.Context(), reports: map[string]error{}, members: members, gen: 1}
-	deps.Asker = designtest.SearchAsker{}
-	deps.Log = &nop
+	if rt == nil {
+		rt = &view.Runtime{}
+	}
 
-	return New(t.Context(), deps)
+	rt.Ctx = t.Context()
+
+	return New(rt, Deps{
+		Lineup: &fakeLineup{
+			ctx: t.Context(), reports: map[string]error{}, conns: map[string]source.Connection{}, members: members,
+			gen: 1,
+		},
+		Asker: designtest.SearchAsker{}, LoadPlaylist: nil,
+	})
+}
+
+// panelOf returns a Search panel with rows lines inside its border.
+func panelOf(rows int) layout.Rect {
+	return layout.Rect{Col: 0, Row: 0, Width: 80, Height: rows + style.BorderCells}
+}
+
+// openAt opens the view in a panel with rows lines inside its border.
+func openAt(s *State, rows int) {
+	s.Resize(panelOf(rows))
+	s.Open()
+}
+
+// resumeAt shows the view's results again in a panel with rows lines inside its border.
+func resumeAt(s *State, rows int) {
+	s.Resize(panelOf(rows))
+	s.Resume()
 }
 
 // boardState returns the search the 80x24 board shows for "boards". Local answered in 18 ms, and
@@ -92,7 +135,7 @@ func boardState(t *testing.T, rows int) *State {
 	t.Helper()
 
 	s := newState(t, designtest.IdleSearchMembers(t))
-	s.Resize(rows)
+	s.Resize(panelOf(rows))
 	require.NotNil(t, s.setQuery("boards"))
 	require.Len(t, s.tick(tickMsg{gen: s.gen}), 3)
 
@@ -119,7 +162,7 @@ func singleState(t *testing.T, rows int) *State {
 	}
 
 	s := newState(t, designtest.IdleSearchMembers(t))
-	s.Resize(rows)
+	s.Resize(panelOf(rows))
 	require.NotNil(t, s.setQuery("boards"))
 
 	answers := answersOf(t, s.tick(tickOf(t, s.setScope("subsonic:1"))))
@@ -209,14 +252,14 @@ func TestShowAndHide(t *testing.T) {
 	assert.False(t, s.Showing())
 
 	s.Find("subsonic:1", media.KindAlbums)
-	s.Open(10)
+	openAt(s, 10)
 	assert.True(t, s.Showing())
 	assert.True(t, s.Typing())
 	assert.Equal(t, 10, s.rows)
 
 	require.NotNil(t, s.setQuery("boards"))
 
-	s.Resume(12)
+	resumeAt(s, 12)
 	assert.True(t, s.Showing())
 	assert.False(t, s.Typing())
 	assert.Equal(t, 12, s.rows)
@@ -244,7 +287,7 @@ func TestGone(t *testing.T) {
 
 	assert.False(t, newState(t, nil).gone(&track))
 
-	held := newStateWith(t, nil, Deps{Gone: func(_, ref string) media.Availability {
+	held := newStateWith(t, nil, &view.Runtime{Gone: func(_, ref string) media.Availability {
 		if ref == "t1" {
 			return media.PreviewOnly
 		}

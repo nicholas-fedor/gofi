@@ -13,6 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/search"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
@@ -20,7 +21,32 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 )
+
+// fakeMarks calls an album or a track a favorite as its predicates say, and no artist or queue
+// entry.
+type fakeMarks struct {
+	// album tells the favorite albums.
+	album func(album *media.Album) bool
+	// track tells the favorite tracks.
+	track func(track *media.Track) bool
+}
+
+// The fake stands in for the TUI's marks.
+var _ view.Marks = fakeMarks{album: nil, track: nil}
+
+// Album reports what the album predicate says.
+func (f fakeMarks) Album(album *media.Album) bool { return f.album(album) }
+
+// Artist reports that no artist is a favorite.
+func (fakeMarks) Artist(*media.Artist) bool { return false }
+
+// Track reports what the track predicate says.
+func (f fakeMarks) Track(track *media.Track) bool { return f.track(track) }
+
+// Queued reports that no queue entry is a favorite.
+func (fakeMarks) Queued(*playback.Item) bool { return false }
 
 // Expected panels.
 const (
@@ -88,7 +114,7 @@ func drawn(t *testing.T, s *State, width, height int) *canvas.Canvas {
 	cv := canvas.New(width, height, pal.Base)
 	area := layout.Rect{Col: 0, Row: 0, Width: width, Height: height}
 
-	Draw(cv, &area, s, &Look{}, pal)
+	s.Draw(cv, &area, &view.Frame{Playback: nil, Marks: nil, Control: nil, Covers: nil}, pal)
 
 	return cv
 }
@@ -108,7 +134,7 @@ func TestDrawSearchMatchesBoard(t *testing.T) {
 
 	cv := canvas.New(80, 24, pal.Base)
 	area := layout.Rect{Col: 0, Row: 2, Width: 80, Height: 17}
-	Draw(cv, &area, s, &Look{}, pal)
+	s.Draw(cv, &area, &view.Frame{Playback: nil, Marks: nil, Control: nil, Covers: nil}, pal)
 
 	plain := strings.Split(cv.Plain(), "\n")
 	assert.Equal(t, boardPanel, strings.Join(plain[2:19], "\n"))
@@ -188,7 +214,7 @@ func TestDrawSearchNothingFound(t *testing.T) {
 	t.Parallel()
 
 	s := newState(t, designtest.IdleSearchMembers(t))
-	s.Resize(10)
+	s.Resize(panelOf(10))
 	require.NotNil(t, s.setQuery("nothing here"))
 
 	answers := answersOf(t, s.tick(tickMsg{gen: s.gen}))
@@ -287,8 +313,8 @@ func TestStatusSegments(t *testing.T) {
 	}
 }
 
-// TestFavorite covers the marks of the results: an album or a track the look's predicates call a
-// favorite, no mark with no predicate, and never an artist or a playlist.
+// TestFavorite covers the marks of the results: an album or a track the marks call a favorite, no
+// mark without marks, and never an artist or a playlist.
 func TestFavorite(t *testing.T) {
 	t.Parallel()
 
@@ -296,25 +322,22 @@ func TestFavorite(t *testing.T) {
 	group := slices.IndexFunc(s.groups, func(group sourceGroup) bool { return group.source.Key == source.LocalKey })
 	require.GreaterOrEqual(t, group, 0)
 
-	yes := Look{
-		Album: func(*media.Album) bool { return true },
-		Track: func(*media.Track) bool { return true },
-	}
+	yes := fakeMarks{album: func(*media.Album) bool { return true }, track: func(*media.Track) bool { return true }}
 
 	for _, kind := range []resultKind{kindAlbum, kindTrack} {
 		line := resultLine{group: group, index: 0, what: lineItem, kind: kind}
-		assert.True(t, favorite(s, &line, &yes), "kind %d", kind)
-		assert.False(t, favorite(s, &line, &Look{}), "kind %d with no predicate", kind)
+		assert.True(t, favorite(s, &line, yes), "kind %d", kind)
+		assert.False(t, favorite(s, &line, nil), "kind %d with no predicate", kind)
 	}
 
 	for _, kind := range []resultKind{kindArtist, kindPlaylist} {
 		line := resultLine{group: group, index: 0, what: lineItem, kind: kind}
-		assert.False(t, favorite(s, &line, &yes), "kind %d", kind)
+		assert.False(t, favorite(s, &line, yes), "kind %d", kind)
 	}
 }
 
-// TestDrawMarks covers the favorites' marks in the gutter left of their titles, as the look's
-// predicates call them, and none on the rows that are no favorites.
+// TestDrawMarks covers the favorites' marks in the gutter left of their titles, as the marks
+// call them, and none on the rows that are no favorites.
 func TestDrawMarks(t *testing.T) {
 	t.Parallel()
 
@@ -323,10 +346,11 @@ func TestDrawMarks(t *testing.T) {
 	cv := canvas.New(80, 17, pal.Base)
 	area := layout.Rect{Col: 0, Row: 0, Width: 80, Height: 17}
 
-	Draw(cv, &area, s, &Look{
-		Album: func(album *media.Album) bool { return album.Title == "Geogaddi" },
-		Track: func(*media.Track) bool { return false },
-	}, pal)
+	marks := fakeMarks{
+		album: func(album *media.Album) bool { return album.Title == "Geogaddi" },
+		track: func(*media.Track) bool { return false },
+	}
+	s.Draw(cv, &area, &view.Frame{Playback: nil, Marks: marks, Control: nil, Covers: nil}, pal)
 
 	for line := range strings.SplitSeq(cv.Plain(), "\n") {
 		cells := []rune(line)

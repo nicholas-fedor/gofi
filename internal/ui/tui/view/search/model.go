@@ -11,12 +11,13 @@ import (
 	"time"
 
 	tea "charm.land/bubbletea/v2"
-	"github.com/rs/zerolog"
 
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/search"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 )
 
@@ -28,39 +29,32 @@ type Asker interface {
 }
 
 // Lineup is the part of the lineup a search asks and reports to: the sources a search can
-// ask, the generation of the lineup's requests, and the status the outcome of a search gives a
-// source.
+// ask, the generation of the lineup's requests, the status the outcome of a search gives a
+// source, and each source by key, whose albums and playlists the view plays.
 type Lineup interface {
 	view.Lineup
 
 	// Participants returns every source as a search participant, in display order.
 	Participants() []search.Participant
+	// Connection returns the source with key.
+	Connection(key string) (source.Connection, bool)
 }
 
-// Controls is the part of the playback controller the Search view's keys drive.
-type Controls interface {
-	// Play replaces the queue with items and plays the one at start.
-	Play(ctx context.Context, items []playback.Item, start int) error
-	// Add appends items to the queue.
-	Add(ctx context.Context, items []playback.Item) error
-}
-
-// Deps is what the Search view asks and drives outside itself.
+// Deps is what the Search view asks outside its runtime.
 type Deps struct {
 	// Lineup holds the sources a search asks, read at each query.
 	Lineup Lineup
-	// Asker asks each source.
+	// Asker asks each source, or is nil to ask each source's searcher within the default
+	// timeout.
 	Asker Asker
-	// Ctrl receives the play and add commands of a track.
-	Ctrl Controls
-	// Gone reports how much of a track its source lets gofi play, or is nil when every track
-	// plays in full.
-	Gone func(key, ref string) media.Availability
-	// Call turns a controller call into a command that runs outside the update loop and reports
-	// its failure.
-	Call func(fn func(ctx context.Context) error) tea.Cmd
-	// Log receives the failures of the searches.
-	Log *zerolog.Logger
+	// LoadPlaylist turns a load of a playlist's tracks for a key into a command that runs outside
+	// the update loop: items loads them as queue items, and act hands them to the player. The
+	// command reports how both went for the source with key in the lineup's generation gen, and
+	// names the playlist when its tracks do not load.
+	LoadPlaylist func(
+		key string, gen uint64, items func(ctx context.Context) ([]playback.Item, error),
+		act func(ctx context.Context, items []playback.Item) error,
+	) tea.Cmd
 }
 
 // groupStatus is where one source's part of a search stands.
@@ -88,6 +82,9 @@ type sourceGroup struct {
 // It holds no lock, so only the update loop may use it. Its requests run outside the loop and
 // hand their answers back as messages for Update.
 type State struct {
+	// rt is the player a track's keys drive, how its calls and loads run, and which tracks do
+	// not play in full.
+	rt *view.Runtime
 	// derive returns a context for a new generation, derived from the context the state was
 	// made with, and its cancel function.
 	derive func() (context.Context, context.CancelFunc)
@@ -151,19 +148,19 @@ const (
 )
 
 // New returns the Search view closed, with no query and every source in scope. The contexts of
-// its requests derive from ctx, so they end when ctx does.
+// its requests derive from the runtime's, so they end when it does.
 //
 // Parameters:
-//   - ctx: the context every request derives from.
-//   - deps: the sources a search asks and reports to, the asker, the controller a track's keys
-//     drive, the check of the tracks that do not play in full, how controller calls run, and
-//     where the failures of the searches go.
+//   - rt: the context every request derives from, the player a track's keys drive, how its
+//     calls and loads run, and which tracks do not play in full.
+//   - deps: the sources a search asks and reports to, the asker, and how a playlist loads.
 //
 // Returns:
 //   - *State: the view, which asks nothing until a query is typed.
-func New(ctx context.Context, deps Deps) *State {
+func New(rt *view.Runtime, deps Deps) *State {
 	return &State{
-		derive:  func() (context.Context, context.CancelFunc) { return context.WithCancel(ctx) },
+		rt:      rt,
+		derive:  func() (context.Context, context.CancelFunc) { return context.WithCancel(rt.Ctx) },
 		cancel:  nil,
 		deps:    deps,
 		query:   "",
@@ -202,30 +199,34 @@ func (s *State) Hide() {
 
 // Open shows the view with the input in focus.
 //
-// Parameters:
-//   - rows: the inside height of the panel.
-func (s *State) Open(rows int) {
+// Returns:
+//   - tea.Cmd: nil, as opening asks nothing.
+func (s *State) Open() tea.Cmd {
 	s.shown, s.typing = true, true
-	s.Resize(rows)
+	s.follow()
+
+	return nil
 }
 
-// Resize sets how many lines fit inside the panel, which decides how the results are cut and
-// scrolled. The view lays out with the panel it draws, so callers set the same height here.
+// Resize fits the view to the panel, whose lines inside the border decide how the results are
+// cut and scrolled.
 //
 // Parameters:
-//   - rows: the inside height of the panel.
-func (s *State) Resize(rows int) {
-	s.rows = rows
+//   - area: the panel, border included.
+//
+// Returns:
+//   - tea.Cmd: nil, as fitting asks nothing.
+func (s *State) Resize(area layout.Rect) tea.Cmd {
+	s.rows = max(area.Height-style.BorderCells, 0)
 	s.follow()
+
+	return nil
 }
 
 // Resume shows the results the search still holds again, with the results in focus.
-//
-// Parameters:
-//   - rows: the inside height of the panel.
-func (s *State) Resume(rows int) {
+func (s *State) Resume() {
 	s.shown, s.typing = true, false
-	s.Resize(rows)
+	s.follow()
 }
 
 // availability returns how much of a track its source lets gofi play.
@@ -236,11 +237,11 @@ func (s *State) Resume(rows int) {
 // Returns:
 //   - media.Availability: what Gone reports, or [media.Available] with no check.
 func (s *State) availability(track *media.Track) media.Availability {
-	if s.deps.Gone == nil {
+	if s.rt.Gone == nil {
 		return media.Available
 	}
 
-	return s.deps.Gone(track.Source, track.Ref)
+	return s.rt.Gone(track.Source, track.Ref)
 }
 
 // gone reports whether a track does not play in full, so enter and a leave it.

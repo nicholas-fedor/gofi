@@ -153,7 +153,6 @@ func newModel(ctx context.Context, ctrl Controls, opts *modelOptions) *Model {
 		Ctx: ctx, Run: model.run, Player: ctrl, Lineup: nil, Favorites: nil, Call: model.call, Load: model.loadItems,
 		State: model.snapshot, Gone: nil, Now: nil,
 	})
-	model.view.search = newSearchView(ctx, model)
 
 	model.view.sources = newSourcesView(lineup, opts.Admin, model.run, &model.log)
 	model.view.addTo = playlistsview.NewAddTo(ownLibrary(opts), model.run)
@@ -348,8 +347,6 @@ func (m *Model) resize(width, height int) tea.Cmd {
 			m.view.search.Close()
 		}
 	}
-
-	m.view.search.Resize(searchRows(height))
 
 	if m.view.settings != nil {
 		m.view.settings.Resize(panelHeight(height))

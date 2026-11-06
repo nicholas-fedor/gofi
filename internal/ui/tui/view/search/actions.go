@@ -9,19 +9,20 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 )
 
 // trackAction is what a key does with the track under the cursor, such as playing it in place of
 // the queue.
-type trackAction func(ctx context.Context, ctrl Controls, items []playback.Item) error
+type trackAction func(ctx context.Context, ctrl view.Player, items []playback.Item) error
 
 // add appends the track under the cursor to the queue, unless its source found it cannot play.
-// On an album or a playlist, it asks the caller to add the album's tracks or the playlist's
-// videos.
+// On an album or a playlist, it adds the album's tracks or the playlist's videos.
 //
 // Returns:
 //   - tea.Cmd: the command, or nil when the cursor is on none of them.
@@ -31,11 +32,11 @@ func (s *State) add() tea.Cmd {
 	}
 
 	if album, ok := s.FocusedAlbum(); ok {
-		return ask(AlbumAskMsg{Album: album, Action: ActionQueue})
+		return s.withAlbum(&album, addItems)
 	}
 
 	if playlist, ok := s.focusedPlaylist(); ok {
-		return ask(PlaylistAskMsg{Playlist: playlist, Action: ActionQueue})
+		return s.withPlaylist(&playlist, addItems)
 	}
 
 	return nil
@@ -54,8 +55,7 @@ func (s *State) allSources() tea.Cmd {
 }
 
 // enter plays the track under the cursor, unless its source found it cannot play. On an album or
-// a playlist, it asks the caller to play it. On an artist, it asks the caller to open the
-// artist's albums.
+// a playlist, it plays its tracks. On an artist, it asks the caller to open the artist's albums.
 //
 // Returns:
 //   - tea.Cmd: the command, or nil when the cursor is on no result.
@@ -65,11 +65,11 @@ func (s *State) enter() tea.Cmd {
 	}
 
 	if album, ok := s.FocusedAlbum(); ok {
-		return ask(AlbumAskMsg{Album: album, Action: ActionPlay})
+		return s.withAlbum(&album, playItems)
 	}
 
 	if playlist, ok := s.focusedPlaylist(); ok {
-		return ask(PlaylistAskMsg{Playlist: playlist, Action: ActionPlay})
+		return s.withPlaylist(&playlist, playItems)
 	}
 
 	if artist, ok := s.FocusedArtist(); ok {
@@ -118,6 +118,53 @@ func (s *State) seeAll() tea.Cmd {
 	return s.setScope(s.groups[line.group].source.Key)
 }
 
+// withAlbum loads the tracks of an album a source found and hands them to fn, outside the update
+// loop. An album of a source no longer listed loads nothing.
+//
+// Parameters:
+//   - album: the album.
+//   - fn: what to do with its tracks, such as play them.
+//
+// Returns:
+//   - tea.Cmd: the load, or nil.
+func (s *State) withAlbum(album *media.Album, fn trackAction) tea.Cmd {
+	conn, ok := s.deps.Lineup.Connection(album.Source)
+	if !ok || conn.Browser == nil {
+		return nil
+	}
+
+	_, gen := s.deps.Lineup.Generation()
+	browser, ref, ctrl := conn.Browser, album.Ref, s.rt.Player
+
+	return s.rt.Load(conn.Key, gen, func(ctx context.Context) ([]playback.Item, error) {
+		return source.AlbumItems(ctx, browser, ref)
+	}, func(ctx context.Context, items []playback.Item) error { return fn(ctx, ctrl, items) })
+}
+
+// withPlaylist loads the tracks of a playlist a source found and hands them to fn, outside the
+// update loop. A playlist of a source no longer listed, or that lists no playlists, loads nothing.
+//
+// Parameters:
+//   - playlist: the playlist.
+//   - fn: what to do with its tracks, such as play them.
+//
+// Returns:
+//   - tea.Cmd: the load, or nil.
+func (s *State) withPlaylist(playlist *media.Playlist, fn trackAction) tea.Cmd {
+	conn, ok := s.deps.Lineup.Connection(playlist.Source)
+	if !ok || conn.Lists == nil {
+		return nil
+	}
+
+	_, gen := s.deps.Lineup.Generation()
+	lister, warm, ctrl := conn.Lists, conn.Warm, s.rt.Player
+	origin := media.Origin{Source: conn.Key, Ref: playlist.Ref}
+
+	return s.deps.LoadPlaylist(conn.Key, gen, func(ctx context.Context) ([]playback.Item, error) {
+		return library.PlaylistItems(ctx, lister, warm, nil, origin)
+	}, func(ctx context.Context, items []playback.Item) error { return fn(ctx, ctrl, items) })
+}
+
 // withTrack hands a track to fn as a queue item through the controller, outside the update loop.
 // A track its source found cannot play is not handed on.
 //
@@ -133,9 +180,9 @@ func (s *State) withTrack(track *media.Track, fn trackAction) tea.Cmd {
 		return nil
 	}
 
-	items, ctrl := []playback.Item{playback.ItemOf(*track)}, s.deps.Ctrl
+	items, ctrl := []playback.Item{playback.ItemOf(*track)}, s.rt.Player
 
-	return s.deps.Call(func(ctx context.Context) error { return fn(ctx, ctrl, items) })
+	return s.rt.Call(func(ctx context.Context) error { return fn(ctx, ctrl, items) })
 }
 
 // playItems replaces the queue with items and plays the first.
@@ -147,7 +194,7 @@ func (s *State) withTrack(track *media.Track, fn trackAction) tea.Cmd {
 //
 // Returns:
 //   - error: the controller's refusal.
-func playItems(ctx context.Context, ctrl Controls, items []playback.Item) error {
+func playItems(ctx context.Context, ctrl view.Player, items []playback.Item) error {
 	err := ctrl.Play(ctx, items, 0)
 	if err != nil {
 		return fmt.Errorf("play: %w", err)
@@ -165,7 +212,7 @@ func playItems(ctx context.Context, ctrl Controls, items []playback.Item) error 
 //
 // Returns:
 //   - error: the controller's refusal.
-func addItems(ctx context.Context, ctrl Controls, items []playback.Item) error {
+func addItems(ctx context.Context, ctrl view.Player, items []playback.Item) error {
 	err := ctrl.Add(ctx, items)
 	if err != nil {
 		return fmt.Errorf("add: %w", err)

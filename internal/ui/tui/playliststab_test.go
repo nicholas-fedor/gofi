@@ -12,7 +12,9 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
@@ -240,31 +242,41 @@ func TestPlaylistsSourceSet(t *testing.T) {
 	assert.Equal(t, 1, server.refreshed)
 }
 
-// TestFoundPlaylist covers a playlist the search found, which loads from its own source. It names
-// the playlist when its tracks do not load. The test also covers the keys of no source, which load
-// nothing.
+// TestFoundPlaylist covers a playlist the search found, which loads from its own source through
+// the TUI's playlist load. It names the playlist when its tracks do not load. The lineup hands
+// the Search view each source by key, and no source for a key it does not list.
 func TestFoundPlaylist(t *testing.T) {
 	t.Parallel()
 
 	lister := newFakePlaylists()
 	m, ctrl := playlistsModel(t, lister)
-	items := playlistItems(lister.videos, media.Origin{Source: boardYouTubeKey, Ref: "PL1"})
+	set := viewLineup{lineup: m.lineup, kind: kindAlbums}
+	origin := media.Origin{Source: boardYouTubeKey, Ref: "PL1"}
+	items := playlistItems(lister.videos, origin)
+
+	src, ok := set.Connection(boardYouTubeKey)
+	require.True(t, ok)
+
+	_, ok = set.Connection("gone:1")
+	assert.False(t, ok, "no source has the key")
+
+	load := func() tea.Msg {
+		return m.loadPlaylistItems(src.Key, 0, func(ctx context.Context) ([]playback.Item, error) {
+			return library.PlaylistItems(ctx, src.Lists, src.Warm, nil, origin)
+		}, func(ctx context.Context, items []playback.Item) error { return ctrl.Add(ctx, items) })()
+	}
 
 	ctrl.EXPECT().Add(mock.Anything, items).Return(nil).Once()
 
-	msg := m.foundPlaylist(boardYouTubeKey, "PL1", addAll)()
-	loaded, ok := msg.(tracksMsg)
+	loaded, ok := load().(tracksMsg)
 	require.True(t, ok)
 	assert.True(t, loaded.playlist, "a playlist's load names it")
 	require.NoError(t, loaded.playErr)
 
 	lister.listErr = errPlaylists
-	failed, ok := m.foundPlaylist(boardYouTubeKey, "PL1", addAll)().(tracksMsg)
+	failed, ok := load().(tracksMsg)
 	require.True(t, ok)
 	require.ErrorIs(t, failed.loadErr, errPlaylists)
-
-	assert.Nil(t, m.foundPlaylist("gone:1", "PL1", addAll), "no source has the key")
-	assert.Nil(t, m.foundPlaylist(source.LocalKey, "PL1", addAll), "the local files list no playlists")
 }
 
 // TestPlaylistsMsgs covers the view's dialog asks the model routes: a message that asks for no

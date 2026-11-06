@@ -13,7 +13,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/source/search"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/search/mocks"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
+	viewmocks "github.com/nicholas-fedor/gofi/internal/ui/tui/view/mocks"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
 )
 
@@ -37,8 +38,8 @@ func previewGone(_, ref string) media.Availability {
 }
 
 // heldState returns a search of SoundCloud that found the preview and then a track that plays.
-// The tracks are checked with gone, and the controller and its calls are those deps gives.
-func heldState(t *testing.T, gone func(key, ref string) media.Availability, deps Deps) *State {
+// The tracks are checked with gone, and the player and its calls are those rt gives.
+func heldState(t *testing.T, gone func(key, ref string) media.Availability, rt *view.Runtime) *State {
 	t.Helper()
 
 	found := media.Results{Tracks: []media.Track{
@@ -46,12 +47,16 @@ func heldState(t *testing.T, gone func(key, ref string) media.Availability, deps
 		{Source: soundcloudKey, Ref: playsRef, Title: "Night Drive"},
 	}}
 
-	deps.Gone = gone
+	if rt == nil {
+		rt = &view.Runtime{}
+	}
+
+	rt.Gone = gone
 	s := newStateWith(t, []search.Participant{{
 		Searcher: &designtest.Searcher{Reply: designtest.AnswerWith(0, found, nil)}, Key: soundcloudKey,
 		Name: "SoundCloud", InSearch: true,
-	}}, deps)
-	s.Resize(30)
+	}}, rt)
+	s.Resize(panelOf(30))
 	require.NotNil(t, s.setQuery("night"))
 	s.tick(tickMsg{gen: s.gen})
 	s.answer(&answerMsg{key: soundcloudKey, answer: search.Answer{Results: found}, gen: s.gen})
@@ -65,13 +70,13 @@ func heldState(t *testing.T, gone func(key, ref string) media.Availability, deps
 func TestSearchCursorSkipsHeldBack(t *testing.T) {
 	t.Parallel()
 
-	s := heldState(t, previewGone, Deps{})
+	s := heldState(t, previewGone, nil)
 
 	track, ok := s.FocusedTrack()
 	require.True(t, ok)
 	assert.Equal(t, "Night Drive", track.Title, "the cursor starts past the preview")
 
-	s.deps.Gone = func(string, string) media.Availability { return media.Unavailable }
+	s.rt.Gone = func(string, string) media.Availability { return media.Unavailable }
 
 	track, ok = s.FocusedTrack()
 	require.True(t, ok)
@@ -83,10 +88,10 @@ func TestSearchCursorSkipsHeldBack(t *testing.T) {
 func TestSearchEnterHeldBack(t *testing.T) {
 	t.Parallel()
 
-	ctrl := mocks.NewMockControls(t)
+	ctrl := viewmocks.NewMockPlayer(t)
 	ctrl.EXPECT().Play(mock.Anything, mock.Anything, 0).Return(nil).Once()
 
-	s := heldState(t, previewGone, Deps{Ctrl: ctrl, Call: callNow(t)})
+	s := heldState(t, previewGone, &view.Runtime{Player: ctrl, Call: callNow(t)})
 	s.cursor = rowKey{key: soundcloudKey, kind: kindTrack, index: 0}
 
 	assert.Nil(t, s.enter(), "enter on a preview plays nothing")

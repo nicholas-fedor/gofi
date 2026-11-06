@@ -142,6 +142,6 @@ func TestSearchPlaylistRow(t *testing.T) {
 	})
 	s.Key(keymap.Down, "")
 
-	_, ok := searchRow(s)
+	_, ok := s.Focused()
 	assert.False(t, ok)
 }

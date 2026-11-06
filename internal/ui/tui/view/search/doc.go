@@ -4,11 +4,12 @@
 // Package search is the Search view: the query typed into the header's search box, its scope,
 // and the matches every source in scope found. The matches are grouped by source with each
 // group's status. A query asks each source on its own once typing pauses, through the asker its
-// caller gives, so a slow source never holds up the others. Each answer sets its source's status
-// in the source set. A find is a search scoped to one source that asks it for one kind of match.
-// The view's keys and clicks move the cursor and change the scope. They also play a track or add
-// it to the queue through the playback controller. Playing or queueing an album or a playlist,
-// opening an artist's albums, and closing the view ask the caller by message. The caller draws
-// the header around the search box and marks the favorites through the predicates it gives Draw.
-// It also keeps the favorite and add to playlist keys.
+// caller gives or each source's searcher, so a slow source never holds up the others. Each answer
+// sets its source's status in the source set. A find is a search scoped to one source that asks
+// it for one kind of match. The view's keys and clicks move the cursor and change the scope. They also play a track, an
+// album or a playlist, or add it to the queue, through the player, loading an album's or a
+// playlist's tracks from its own source. Opening an artist's albums and closing the view ask the
+// caller by message. The caller draws the header around the search box and marks the favorites
+// through the draw's frame. It also keeps the favorite and add to playlist keys, which act on the
+// view's focused row.
 package search

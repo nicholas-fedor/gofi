@@ -17,9 +17,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/source/search"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
-	searchview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/search"
 )
 
 // TestSearchSourceSet covers the lineup as the Search view sees it: its participants, its
@@ -38,21 +36,6 @@ func TestSearchSourceSet(t *testing.T) {
 
 	set.Report(gen, navidromeKey, designtest.ErrHTTP500)
 	assert.Equal(t, source.StatusOffline, statusOfSource(t, m, navidromeKey))
-}
-
-// TestSearchAsker covers the asker asking a source through [search.Ask].
-func TestSearchAsker(t *testing.T) {
-	t.Parallel()
-
-	src := &designtest.Searcher{Reply: designtest.AnswerWith(0, designtest.NavidromeSearchResults(), nil)}
-
-	answer := searchAsker{}.Ask(t.Context(), search.Participant{Searcher: src, Key: navidromeKey}, "boards", media.KindAll, allLimit)
-	require.NoError(t, answer.Err)
-	assert.Equal(t, designtest.NavidromeSearchResults(), answer.Results)
-
-	queries, limits := src.Asked()
-	assert.Equal(t, []string{"boards"}, queries)
-	assert.Equal(t, []int{allLimit}, limits)
 }
 
 // TestSearchOpenAndClose covers / opening the Search view over the open tab with the input in focus
@@ -244,8 +227,8 @@ func TestSearchPlayAndAdd(t *testing.T) {
 	_, gen := m.lineup.generation()
 	done := tracksMsg{loadErr: nil, playErr: nil, key: navidromeKey, gen: gen}
 
-	assert.Equal(t, done, pressAsk(t, m, keyCode(tea.KeyEnter)))
-	assert.Equal(t, done, pressAsk(t, m, keyRune('a')))
+	assert.Equal(t, done, press(t, m, keyCode(tea.KeyEnter)))
+	assert.Equal(t, done, press(t, m, keyRune('a')))
 	assert.Equal(t, []string{"al-1", "al-1"}, navidrome.refs)
 	assert.Empty(t, fakes.browsers[source.LocalKey].refs)
 
@@ -256,44 +239,6 @@ func TestSearchPlayAndAdd(t *testing.T) {
 	require.True(t, ok)
 	assert.Equal(t, source.LocalKey, src.Key)
 	assert.True(t, m.view.search.Showing())
-}
-
-// TestSearchAskElsewhere covers an album or a playlist found on a source the TUI does not list,
-// which loads nothing.
-func TestSearchAskElsewhere(t *testing.T) {
-	t.Parallel()
-
-	m, _, _ := searchModel(t)
-
-	cmd, ok := m.searchAsk(searchview.AlbumAskMsg{Album: media.Album{Source: "gone:9", Ref: "al-1"}})
-	assert.True(t, ok)
-	assert.Nil(t, cmd)
-
-	cmd, ok = m.searchAsk(searchview.PlaylistAskMsg{
-		Playlist: media.Playlist{Source: "gone:9", Ref: "PL1"}, Action: searchview.ActionQueue,
-	})
-	assert.True(t, ok)
-	assert.Nil(t, cmd)
-
-	_, ok = m.searchAsk(tea.KeyPressMsg{})
-	assert.False(t, ok, "a key is no ask")
-}
-
-// TestFoundAction covers what the tracks of a found album or playlist go to: the queue for
-// [searchview.ActionQueue], and play otherwise.
-func TestFoundAction(t *testing.T) {
-	t.Parallel()
-
-	m, ctrl, _ := searchModel(t)
-	items := []playback.Item{playback.ItemOf(designtest.SearchResults().Tracks[0])}
-
-	mock.InOrder(
-		ctrl.EXPECT().Add(mock.Anything, items).Return(nil).Once(),
-		ctrl.EXPECT().Play(mock.Anything, items, 0).Return(nil).Once(),
-	)
-
-	require.NoError(t, foundAction(searchview.ActionQueue)(t.Context(), m.ctrl, items))
-	require.NoError(t, foundAction(searchview.ActionPlay)(t.Context(), m.ctrl, items))
 }
 
 // TestSearchPlaylists covers a YouTube group in a search of every source. Its tracks show as VIDEOS
@@ -341,8 +286,8 @@ func TestSearchPlaylists(t *testing.T) {
 	_, gen := m.lineup.generation()
 	done := tracksMsg{loadErr: nil, playErr: nil, key: boardYouTubeKey, gen: gen, playlist: true}
 
-	assert.Equal(t, done, pressAsk(t, m, keyCode(tea.KeyEnter)))
-	assert.Equal(t, done, pressAsk(t, m, keyRune('a')))
+	assert.Equal(t, done, press(t, m, keyCode(tea.KeyEnter)))
+	assert.Equal(t, done, press(t, m, keyRune('a')))
 	assert.Equal(t, []string{found.Playlists[2].Ref, found.Playlists[2].Ref}, lister.lists)
 }
 

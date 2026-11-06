@@ -10,6 +10,7 @@ package mocks
 import (
 	"context"
 
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/search"
 	mock "github.com/stretchr/testify/mock"
 )
@@ -48,6 +49,66 @@ type MockLineup_Expecter struct {
 
 func (_m *MockLineup) EXPECT() *MockLineup_Expecter {
 	return &MockLineup_Expecter{mock: &_m.Mock}
+}
+
+// Connection provides a mock function for the type MockLineup
+func (_mock *MockLineup) Connection(key string) (source.Connection, bool) {
+	ret := _mock.Called(key)
+
+	if len(ret) == 0 {
+		panic("no return value specified for Connection")
+	}
+
+	var r0 source.Connection
+	var r1 bool
+	if returnFunc, ok := ret.Get(0).(func(string) (source.Connection, bool)); ok {
+		return returnFunc(key)
+	}
+	if returnFunc, ok := ret.Get(0).(func(string) source.Connection); ok {
+		r0 = returnFunc(key)
+	} else {
+		r0 = ret.Get(0).(source.Connection)
+	}
+	if returnFunc, ok := ret.Get(1).(func(string) bool); ok {
+		r1 = returnFunc(key)
+	} else {
+		r1 = ret.Get(1).(bool)
+	}
+	return r0, r1
+}
+
+// MockLineup_Connection_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Connection'
+type MockLineup_Connection_Call struct {
+	*mock.Call
+}
+
+// Connection is a helper method to define mock.On call
+//   - key string
+func (_e *MockLineup_Expecter) Connection(key any) *MockLineup_Connection_Call {
+	return &MockLineup_Connection_Call{Call: _e.mock.On("Connection", key)}
+}
+
+func (_c *MockLineup_Connection_Call) Run(run func(key string)) *MockLineup_Connection_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 string
+		if args[0] != nil {
+			arg0 = args[0].(string)
+		}
+		run(
+			arg0,
+		)
+	})
+	return _c
+}
+
+func (_c *MockLineup_Connection_Call) Return(connection source.Connection, b bool) *MockLineup_Connection_Call {
+	_c.Call.Return(connection, b)
+	return _c
+}
+
+func (_c *MockLineup_Connection_Call) RunAndReturn(run func(key string) (source.Connection, bool)) *MockLineup_Connection_Call {
+	_c.Call.Return(run)
+	return _c
 }
 
 // Generation provides a mock function for the type MockLineup

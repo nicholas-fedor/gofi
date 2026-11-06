@@ -105,3 +105,20 @@ func TestSearchStatusReports(t *testing.T) {
 		})
 	}
 }
+
+// TestUpdatePaste covers pasted text, which the input takes while it has the focus and the view
+// leaves otherwise.
+func TestUpdatePaste(t *testing.T) {
+	t.Parallel()
+
+	s := newState(t, nil)
+
+	_, ok := s.Update(tea.PasteMsg{Content: "boards"})
+	assert.False(t, ok, "a closed view takes no paste")
+
+	openAt(s, 10)
+
+	_, ok = s.Update(tea.PasteMsg{Content: "boards"})
+	assert.True(t, ok)
+	assert.Equal(t, "boards", s.query)
+}

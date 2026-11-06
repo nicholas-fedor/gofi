@@ -17,7 +17,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/search"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/marks"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // TestLoadMarks covers the marks following what the views hold. The Albums tab's favorite album and
@@ -144,7 +146,8 @@ func TestSearchKeys(t *testing.T) {
 	vw.search.Hide()
 	assert.Empty(t, vw.searchKeys(nil))
 
-	vw.search.Resume(0)
+	vw.search.Resize(layout.Rect{Col: 0, Row: 0, Width: 0, Height: 0 + style.BorderCells})
+	vw.search.Resume()
 	keys := vw.searchKeys(nil)
 
 	assert.Len(t, keys, len(found.Albums)+len(found.Tracks))

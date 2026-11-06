@@ -91,7 +91,7 @@ func drawCover(cv *canvas.Canvas, area *layout.Rect, st *playback.State, vw *vie
 			CountCells: 0, Dashes: 0, Focused: false,
 		}, pal)
 	case vw.search.Showing():
-		drawSearchTab(cv, area, vw, pal)
+		vw.search.Draw(cv, area, vw.frame(st), pal)
 	case vw.nowPlaying.Open:
 		drawNowPlayingTab(cv, area, st, vw, pal)
 	default:
@@ -121,18 +121,6 @@ func panelHeight(height int) int {
 //   - int: the number of visible rows.
 func listRows(height int) int {
 	return panelHeight(height) - style.BorderCells - table.HeaderRows
-}
-
-// searchRows returns how many lines of results fit inside the Search view's panel, which takes
-// the main panel's place.
-//
-// Parameters:
-//   - height: the window height.
-//
-// Returns:
-//   - int: the number of lines.
-func searchRows(height int) int {
-	return panelHeight(height) - style.BorderCells
 }
 
 // mainPanelRect returns where the main panel goes, border included: below the header and the tab

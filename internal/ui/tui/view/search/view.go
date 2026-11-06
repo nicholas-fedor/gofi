@@ -4,13 +4,13 @@
 package search
 
 import (
-	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
 )
 
@@ -26,14 +26,6 @@ type columns struct {
 	firstWidth int
 	// secondWidth is the width of details.
 	secondWidth int
-}
-
-// Look is what the Search panel draws with beside its own state: which matches are favorites.
-type Look struct {
-	// Album reports whether an album is a favorite, or is nil when none is.
-	Album func(album *media.Album) bool
-	// Track reports whether a track is a favorite, or is nil when none is.
-	Track func(track *media.Track) bool
 }
 
 // itemStyles are the styles of one result row.
@@ -80,10 +72,11 @@ const (
 // Parameters:
 //   - cv: the canvas to draw on.
 //   - area: where the panel goes, including its border.
-//   - state: the search to show.
-//   - look: which matches are favorites.
+//   - frame: which matches are favorites.
 //   - pal: the styles to draw with.
-func Draw(cv *canvas.Canvas, area *layout.Rect, state *State, look *Look, pal *style.Palette) {
+func (s *State) Draw(cv *canvas.Canvas, area *layout.Rect, frame *view.Frame, pal *style.Palette) {
+	state, look := s, frame.Marks
+
 	rows := area.Height - style.BorderCells
 	lines, at := state.frame(rows)
 	first := scrollTo(state.offset, at, rows, len(lines))
@@ -147,7 +140,7 @@ func Draw(cv *canvas.Canvas, area *layout.Rect, state *State, look *Look, pal *s
 //   - look: which matches are favorites.
 //   - selected: the styles of the cursor row.
 func drawCursor(cv *canvas.Canvas, inside *layout.Rect, row int, cols *columns, state *State,
-	line *resultLine, look *Look, selected *itemStyles,
+	line *resultLine, look view.Marks, selected *itemStyles,
 ) {
 	table.MarkCursor(cv, cols.first, row)
 	markLine(cv, inside, row, state, line)
@@ -295,7 +288,7 @@ func drawHeader(cv *canvas.Canvas, row int, cols *columns, state *State, group *
 //   - look: which matches are favorites.
 //   - styles: the styles of the row.
 func drawMark(cv *canvas.Canvas, row int, cols *columns, state *State, line *resultLine,
-	look *Look, styles *itemStyles,
+	look view.Marks, styles *itemStyles,
 ) {
 	if favorite(state, line, look) {
 		cv.Text(cols.first-resultInset, row, style.GlyphFavorite, styles.mark, 1)
@@ -365,14 +358,14 @@ func statusSegments(group *sourceGroup, lead string, room int, pal *style.Palett
 //
 // Returns:
 //   - bool: whether the match is a favorite album or track.
-func favorite(state *State, line *resultLine, look *Look) bool {
+func favorite(state *State, line *resultLine, look view.Marks) bool {
 	results := &state.groups[line.group].results
 
 	switch line.kind {
 	case kindAlbum:
-		return look.Album != nil && look.Album(&results.Albums[line.index])
+		return look != nil && look.Album(&results.Albums[line.index])
 	case kindTrack:
-		return look.Track != nil && look.Track(&results.Tracks[line.index])
+		return look != nil && look.Track(&results.Tracks[line.index])
 	case kindArtist, kindPlaylist:
 		return false
 	default:

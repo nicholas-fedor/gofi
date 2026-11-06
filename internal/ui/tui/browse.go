@@ -5,20 +5,14 @@ package tui
 
 import (
 	"context"
-	"fmt"
 
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	tuiview "github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 	albumsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/albums"
 )
-
-// albumAction is what to do with the tracks of an album once they have loaded, such as playing them
-// in place of the queue.
-type albumAction func(ctx context.Context, ctrl Controls, items []playback.Item) error
 
 // browse handles the keys of the compact and full layouts:
 //   - the view keys.
@@ -57,32 +51,6 @@ func (m *Model) browse(key string) tea.Cmd {
 	default:
 		return m.tabKey(key)
 	}
-}
-
-// loadAlbum loads the tracks of an album from its source and hands them to fn, outside the update
-// loop. The work runs under the root context rather than the source's generation, so switching
-// source does not cancel it. The outcome comes back as a tracksMsg carrying the source and the
-// generation the key was pressed in. That way the load sets the source's status.
-//
-// Parameters:
-//   - src: the album's source.
-//   - ref: the Ref of the album.
-//   - fn: what to do with the album's tracks.
-//
-// Returns:
-//   - tea.Cmd: the command.
-func (m *Model) loadAlbum(src *source.Connection, ref string, fn albumAction) tea.Cmd {
-	_, gen := m.lineup.generation()
-	browser, key, ctrl := src.Browser, src.Key, m.ctrl
-
-	return m.run(func(ctx context.Context) tea.Msg {
-		items, err := source.AlbumItems(ctx, browser, ref)
-		if err != nil {
-			return tracksMsg{loadErr: err, playErr: nil, key: key, gen: gen, playlist: false}
-		}
-
-		return tracksMsg{loadErr: nil, playErr: fn(ctx, ctrl, items), key: key, gen: gen, playlist: false}
-	})
 }
 
 // loadItems loads the tracks of what a key acts on with items and hands them to act. It runs
@@ -175,40 +143,4 @@ func (m *Model) refreshSource() tea.Cmd {
 	m.view.albums.Show()
 
 	return tea.Batch(m.view.albums.Load(), m.reopenTab())
-}
-
-// playAll replaces the queue with items and plays the first.
-//
-// Parameters:
-//   - ctx: bounds the controller call.
-//   - ctrl: the controller.
-//   - items: the items to play.
-//
-// Returns:
-//   - error: the controller's refusal.
-func playAll(ctx context.Context, ctrl Controls, items []playback.Item) error {
-	err := ctrl.Play(ctx, items, 0)
-	if err != nil {
-		return fmt.Errorf("play: %w", err)
-	}
-
-	return nil
-}
-
-// addAll appends items to the queue.
-//
-// Parameters:
-//   - ctx: bounds the controller call.
-//   - ctrl: the controller.
-//   - items: the items to add.
-//
-// Returns:
-//   - error: the controller's refusal.
-func addAll(ctx context.Context, ctrl Controls, items []playback.Item) error {
-	err := ctrl.Add(ctx, items)
-	if err != nil {
-		return fmt.Errorf("add: %w", err)
-	}
-
-	return nil
 }

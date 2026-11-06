@@ -128,7 +128,7 @@ func (s *State) tick(msg tickMsg) []tea.Cmd {
 //
 // Parameters:
 //   - ctx: the context of the generation.
-//   - asker: asks the source.
+//   - asker: asks the source, or is nil to ask its searcher within the default timeout.
 //   - target: the source to ask.
 //   - query: the search text.
 //   - kind: the kind of match asked for, or [media.KindAll] for every kind.
@@ -142,6 +142,13 @@ func askSource(
 	gen uint64,
 ) tea.Cmd {
 	return func() tea.Msg {
+		if asker == nil {
+			return answerMsg{
+				key: target.Key, answer: search.Ask(ctx, target.Searcher, query, kind, limit, search.DefaultTimeout),
+				gen: gen,
+			}
+		}
+
 		return answerMsg{key: target.Key, answer: asker.Ask(ctx, target, query, kind, limit), gen: gen}
 	}
 }
