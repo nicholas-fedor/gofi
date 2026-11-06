@@ -214,6 +214,7 @@ func TestGetProperties(t *testing.T) {
 	require.NoError(t, f.call(t, ifaceProps+".GetAll", ifaceRoot).Store(&root))
 	assert.Equal(t, rootProps(nil), root)
 	assert.Equal(t, "gofi", f.get(t, ifaceRoot, "Identity"))
+	assert.Equal(t, "gofi", f.get(t, ifaceRoot, "DesktopEntry"), "the basename of gofi.desktop")
 
 	var dbusErr dbus.Error
 	require.ErrorAs(t, f.call(t, ifaceProps+".Get", ifacePlayer, "Color").Err, &dbusErr)

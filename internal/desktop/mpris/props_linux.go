@@ -51,6 +51,9 @@ const (
 const (
 	// identity is the player's name for people.
 	identity = build.Name
+	// desktopEntry is the basename of gofi's desktop file, gofi.desktop, which MPRIS clients use
+	// to find gofi's icon and name.
+	desktopEntry = build.Name
 	// trackPrefix starts every track ID. The /org/mpris namespace is reserved for the spec.
 	trackPrefix = "/org/gofi/track/"
 	// seekTolerance is how far the position may drift from where playing alone puts it before
@@ -74,6 +77,7 @@ func rootProps(app App) map[string]dbus.Variant {
 		"CanRaise":            dbus.MakeVariant(app != nil),
 		"HasTrackList":        dbus.MakeVariant(false),
 		"Identity":            dbus.MakeVariant(identity),
+		"DesktopEntry":        dbus.MakeVariant(desktopEntry),
 		"SupportedUriSchemes": dbus.MakeVariant([]string{}),
 		"SupportedMimeTypes":  dbus.MakeVariant([]string{}),
 	}
