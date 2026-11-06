@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/desktop/bus"
 	"github.com/nicholas-fedor/gofi/internal/desktop/widget/mocks"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/followers"
@@ -23,7 +24,7 @@ func TestObject(t *testing.T) {
 	t.Setenv("DBUS_SESSION_BUS_ADDRESS", "unix:path="+t.TempDir()+"/bus")
 
 	log := zerolog.Nop()
-	obj := New(mocks.NewMockController(t), nil, nil, &log)
+	obj := New(bus.NewSession(bus.Connect), mocks.NewMockController(t), nil, nil, &log)
 
 	assert.Equal(t, "Plasma widget", obj.Name())
 

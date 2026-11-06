@@ -11,7 +11,6 @@ import (
 	"github.com/godbus/dbus/v5"
 
 	"github.com/nicholas-fedor/gofi/internal/desktop/bus"
-
 	"github.com/nicholas-fedor/gofi/internal/playback"
 )
 

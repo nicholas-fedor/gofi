@@ -14,7 +14,7 @@ import (
 )
 
 // Run shows a desktop notification for each new track of states until it closes or ctx is
-// canceled.
+// canceled, through the shared session bus connection.
 //
 // Parameters:
 //   - ctx: cancellation for the notifications.
@@ -24,12 +24,10 @@ import (
 //   - error: a failure wrapping [bus.ErrUnreachable] when the session has no bus, or
 //     [bus.ErrLost] once its connection closes.
 func (n *Notifier) Run(ctx context.Context, states <-chan playback.State) error {
-	conn, err := bus.Connect(ctx)
+	conn, err := n.session.Conn(ctx)
 	if err != nil {
 		return fmt.Errorf("notifications: %w", err)
 	}
-
-	defer func() { _ = conn.Close() }()
 
 	err = newWatcher(newDesktop(conn), n.cfg, n.log).watch(ctx, states, conn.Context().Done())
 	if err != nil {

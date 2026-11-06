@@ -18,5 +18,5 @@ func TestNotifierName(t *testing.T) {
 
 	log := zerolog.Nop()
 
-	assert.Equal(t, "notifications", New(mocks.NewMockReader(t), &log).Name())
+	assert.Equal(t, "notifications", New(nil, mocks.NewMockReader(t), &log).Name())
 }

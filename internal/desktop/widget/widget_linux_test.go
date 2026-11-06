@@ -326,7 +326,7 @@ func TestNameTaken(t *testing.T) {
 		now: time.Now, log: &log, props: nil, sent: publisher{last: snapshot{}, still: "", published: false},
 	}
 
-	require.ErrorIs(t, w.serve(bustest.Dial(t, address), states), ErrNameTaken)
+	require.ErrorIs(t, w.serve(bustest.Dial(t, address), states), bus.ErrNameTaken)
 }
 
 // newWidget returns an object for ctrl that logs to buf, not on any bus yet.
@@ -393,6 +393,44 @@ func TestServeEnds(t *testing.T) {
 	closed := &fakeCtrl{err: nil, states: make(chan playback.State), calls: nil, mu: sync.Mutex{}}
 	close(closed.states)
 	require.NoError(t, newWidget(t, closed, &buf).serve(conn, closed.states))
+}
+
+// TestServeLeavesConnection covers the end of an object on a connection it shares: the
+// connection stays open, the name is free and the object and the nodes above it are gone.
+func TestServeLeavesConnection(t *testing.T) {
+	t.Parallel()
+
+	address := bustest.Start(t)
+	conn, client := bustest.Dial(t, address), bustest.Dial(t, address)
+
+	var buf bytes.Buffer
+
+	ctrl := &fakeCtrl{err: nil, states: make(chan playback.State, 1), calls: nil, mu: sync.Mutex{}}
+	ctrl.states <- playingAt(0)
+	close(ctrl.states)
+
+	require.NoError(t, newWidget(t, ctrl, &buf).serve(conn, ctrl.states))
+	assert.True(t, conn.Connected(), "the shared connection stays open")
+
+	var owner string
+
+	err := client.BusObject().CallWithContext(t.Context(), "org.freedesktop.DBus.GetNameOwner", 0, BusName).
+		Store(&owner)
+	require.Error(t, err, "the name is free")
+
+	var value dbus.Variant
+
+	err = client.Object(conn.Names()[0], objectPath).
+		CallWithContext(t.Context(), ifaceProperties+".Get", 0, BusName, propSnapshot).Store(&value)
+	require.Error(t, err, "the object is off the connection")
+
+	// godbus describes any path, so the parent's description shows whether the object is gone.
+	var described string
+
+	err = client.Object(conn.Names()[0], "/com/nickfedor").
+		CallWithContext(t.Context(), introspectable+".Introspect", 0).Store(&described)
+	require.NoError(t, err)
+	assert.NotContains(t, described, "Gofi1", "the nodes above it are gone")
 }
 
 // TestPublishMissed covers snapshots that do not go out: one whose volume JSON cannot hold, and

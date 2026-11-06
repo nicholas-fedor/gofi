@@ -82,29 +82,6 @@ type rig struct {
 	address string
 }
 
-// onBus runs an icon on the test's private bus, as [Icon.Run] does on the session bus.
-type onBus struct {
-	// icon is the icon.
-	icon *Icon
-	// address is the private bus's address.
-	address string
-}
-
-// Name names the icon.
-func (b onBus) Name() string { return b.icon.Name() }
-
-// Run connects to the private bus and runs the icon on it until states closes or ctx ends.
-func (b onBus) Run(ctx context.Context, states <-chan playback.State) error {
-	conn, err := dbus.Connect(b.address)
-	if err != nil {
-		return fmt.Errorf("connect: %w", err)
-	}
-
-	defer func() { _ = conn.Close() }()
-
-	return b.icon.serve(ctx, conn, states)
-}
-
 // TestMain runs the tests away from the real home directory and the desktop's session bus.
 func TestMain(m *testing.M) {
 	os.Exit(dirstest.RunIsolated(m))
@@ -261,8 +238,12 @@ func startRig(t *testing.T, first *playback.State) *rig {
 	log := zerolog.Nop()
 	shown := settings.NewBoolGate(r.cfg, settings.Tray)
 
+	// The icon runs on a session of the test's private bus, as every integration shares one.
+	session := bus.NewSession(func(ctx context.Context) (*dbus.Conn, error) { return bus.Dial(ctx, address) })
+	t.Cleanup(func() { _ = session.Close() })
+
 	go func() {
-		followers.Supervise(ctx, r.ctrl, shown, onBus{icon: New(r.ctrl, r.app, &log), address: address}, &log)
+		followers.Supervise(ctx, r.ctrl, shown, New(session, r.ctrl, r.app, &log), &log)
 		close(done)
 	}()
 
@@ -457,7 +438,7 @@ func TestTrayUpdateClosed(t *testing.T) {
 	paused := playingState(playback.StatusPaused)
 
 	assert.NotPanics(t, func() { icon.update(&paused) })
-	assert.Contains(t, buf.String(), "could not signal the tray")
+	assert.Contains(t, buf.String(), "could not send a bus signal")
 }
 
 // TestTrayLostBus covers a connection that closes under the tray, as when the bus daemon stops.
@@ -471,7 +452,7 @@ func TestTrayLostBus(t *testing.T) {
 	first := playingState(playback.StatusPlaying)
 	log := zerolog.Nop()
 	ctrl := &fakeCtrl{latest: first, subs: map[chan playback.State]struct{}{}, calls: nil, mu: sync.Mutex{}}
-	icon := New(ctrl, &fakeApp{calls: nil, mu: sync.Mutex{}}, &log)
+	icon := New(nil, ctrl, &fakeApp{calls: nil, mu: sync.Mutex{}}, &log)
 	states := make(chan playback.State, 1)
 	done := make(chan error, 1)
 

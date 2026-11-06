@@ -8,6 +8,9 @@ import (
 	"fmt"
 
 	"github.com/godbus/dbus/v5"
+	"github.com/rs/zerolog"
+
+	"github.com/nicholas-fedor/gofi/internal/desktop/bus"
 )
 
 // watchOwners asks the bus for the changes of the tray's owner.
@@ -20,10 +23,7 @@ import (
 //   - chan *dbus.Signal: the NameOwnerChanged signals of the tray's name.
 //   - error: the match rule's failure.
 func watchOwners(ctx context.Context, conn *dbus.Conn) (chan *dbus.Signal, error) {
-	err := conn.AddMatchSignalContext(ctx,
-		dbus.WithMatchInterface("org.freedesktop.DBus"), dbus.WithMatchMember("NameOwnerChanged"),
-		dbus.WithMatchArg(0, watcherName),
-	)
+	err := conn.AddMatchSignalContext(ctx, ownerMatch()...)
 	if err != nil {
 		return nil, fmt.Errorf("watch the tray: %w", err)
 	}
@@ -32,6 +32,35 @@ func watchOwners(ctx context.Context, conn *dbus.Conn) (chan *dbus.Signal, error
 	conn.Signal(owners)
 
 	return owners, nil
+}
+
+// unwatchOwners stops watching the tray's owner, so the shared connection carries no watch of a
+// tray icon that stopped. A failure is only logged, since the connection's closing ends the watch
+// too.
+//
+// Parameters:
+//   - ctx: the icon's context, which may have ended.
+//   - conn: the session bus.
+//   - owners: the channel watchOwners returned.
+//   - log: receives a failure.
+func unwatchOwners(ctx context.Context, conn *dbus.Conn, owners chan *dbus.Signal, log *zerolog.Logger) {
+	conn.RemoveSignal(owners)
+
+	err := conn.RemoveMatchSignalContext(context.WithoutCancel(ctx), ownerMatch()...)
+	if err != nil {
+		log.Debug().Err(err).Msg("could not stop watching the tray")
+	}
+}
+
+// ownerMatch returns the match of a change of the tray's owner.
+//
+// Returns:
+//   - []dbus.MatchOption: the match.
+func ownerMatch() []dbus.MatchOption {
+	return []dbus.MatchOption{
+		dbus.WithMatchInterface("org.freedesktop.DBus"), dbus.WithMatchMember("NameOwnerChanged"),
+		dbus.WithMatchArg(0, watcherName),
+	}
 }
 
 // rejoin registers the item again with a tray that started anew, while it shows.
@@ -51,8 +80,8 @@ func (t *tray) rejoin(ctx context.Context, signal *dbus.Signal) {
 //   - ctx: bounds the registration.
 func (t *tray) show(ctx context.Context) {
 	if !t.shown {
-		reply, err := t.conn.RequestName(t.name, dbus.NameFlagDoNotQueue)
-		if err != nil || reply != dbus.RequestNameReplyPrimaryOwner {
+		_, err := bus.Own(ctx, t.conn, t.name)
+		if err != nil {
 			t.log.Warn().Err(err).Str("name", t.name).Msg("could not take the tray icon's name")
 
 			return
@@ -87,8 +116,5 @@ func (t *tray) hide() {
 
 	t.shown = false
 
-	_, err := t.conn.ReleaseName(t.name)
-	if err != nil {
-		t.log.Debug().Err(err).Msg("could not give the tray icon's name back")
-	}
+	bus.Release(t.ctx, t.conn, t.name, t.log)
 }

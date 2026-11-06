@@ -34,7 +34,6 @@ import (
 // follow starts what follows the controller on wg until ctx is canceled:
 //   - the queue's saver.
 //   - the clicks that tell radio-browser.info of the stations' starts.
-//   - the notifications.
 //   - the start at login of gofi's systemd service.
 //   - the scrobbler.
 //   - the ReplayGain watch.
@@ -57,7 +56,6 @@ func follow(
 
 	wg.Go(func() { resume.Follow(ctx, ctrl, sess.Store, log) })
 	wg.Go(func() { stations.SendClicks(ctx, sess.Store, ctrl, srcs.directory, srcs.picks, sess.Settings, log) })
-	wg.Go(func() { followers.Supervise(ctx, ctrl, followers.AlwaysOn, notify.New(sess.Settings, log), log) })
 	wg.Go(func() { autostart.Watch(ctx, sess.Settings, systemd.User{}, log) })
 	wg.Go(scrobble.Start(ctx, ctrl, sess, srcs.creds, srcs.registry, ends, feed, log))
 	wg.Go(func() { replaygain.Watch(ctx, sess.Settings, ctrl, log) })
@@ -66,9 +64,9 @@ func follow(
 }
 
 // followDesktop starts the desktop integrations on wg until ctx is canceled. They are the media
-// controls and the Plasma widget's object. For gofi serve, they include the tray icon while
-// desktop.tray is on. Under gofi serve, the desktop's controls raise and quit it. The media
-// controls share one session bus connection, which closes once they have stopped.
+// controls, the notifications and the Plasma widget's object. For gofi serve, they include the
+// tray icon while desktop.tray is on. Under gofi serve, the desktop's controls raise and quit it.
+// They share one session bus connection, which closes once they have all stopped.
 //
 // Parameters:
 //   - ctx: cancellation for every integration.
@@ -96,16 +94,22 @@ func followDesktop(
 
 		app = opener
 
-		wg.Go(func() { followers.Supervise(ctx, ctrl, shown, tray.New(ctrl, opener, log), log) })
+		icon := tray.New(shared, ctrl, opener, log)
+
+		sharing.Go(func() { followers.Supervise(ctx, ctrl, shown, icon, log) })
 	}
 
-	controls := mpris.New(shared, ctrl, art.Path, app, log)
+	for _, each := range []followers.Follower{
+		mpris.New(shared, ctrl, art.Path, app, log),
+		notify.New(shared, sess.Settings, log),
+		widget.New(shared, ctrl, art.Path, app, log),
+	} {
+		sharing.Go(func() { followers.Supervise(ctx, ctrl, followers.AlwaysOn, each, log) })
+	}
 
-	sharing.Go(func() { followers.Supervise(ctx, ctrl, followers.AlwaysOn, controls, log) })
 	wg.Go(func() {
 		sharing.Wait()
 
 		_ = shared.Close()
 	})
-	wg.Go(func() { followers.Supervise(ctx, ctrl, followers.AlwaysOn, widget.New(ctrl, art.Path, app, log), log) })
 }

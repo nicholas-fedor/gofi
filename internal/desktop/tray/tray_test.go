@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/desktop/bus"
 	"github.com/nicholas-fedor/gofi/internal/desktop/tray/mocks"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/followers"
@@ -23,7 +24,8 @@ func TestIcon(t *testing.T) {
 	t.Setenv("DBUS_SESSION_BUS_ADDRESS", "unix:path="+t.TempDir()+"/bus")
 
 	log := zerolog.Nop()
-	icon := New(mocks.NewMockController(t), mocks.NewMockApp(t), &log)
+	session := bus.NewSession(bus.Connect)
+	icon := New(session, mocks.NewMockController(t), mocks.NewMockApp(t), &log)
 
 	assert.Equal(t, "tray icon", icon.Name())
 

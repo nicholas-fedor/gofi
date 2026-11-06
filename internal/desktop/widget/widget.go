@@ -5,11 +5,11 @@ package widget
 
 import (
 	"context"
-	"errors"
 	"time"
 
 	"github.com/rs/zerolog"
 
+	"github.com/nicholas-fedor/gofi/internal/desktop/bus"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/followers"
 )
@@ -54,6 +54,8 @@ type ArtFinder func(source, album string) (string, bool)
 
 // Object is gofi's object on the session bus for its Plasma widget.
 type Object struct {
+	// session is the session bus connection the integrations share.
+	session *bus.Session
 	// ctrl receives the commands.
 	ctrl Controller
 	// art finds the covers' files, or is nil.
@@ -68,9 +70,6 @@ type Object struct {
 // file and the systemd unit name too.
 const BusName = "com.nickfedor.Gofi1"
 
-// ErrNameTaken is returned when another process owns [BusName].
-var ErrNameTaken = errors.New("another process owns " + BusName)
-
 // The widget's object follows playback and drives the controller.
 var (
 	_ followers.Follower = (*Object)(nil)
@@ -80,6 +79,7 @@ var (
 // New returns the widget's object.
 //
 // Parameters:
+//   - session: the session bus connection the integrations share.
 //   - ctrl: the controller to drive.
 //   - art: finds the file of the current entry's cover, or nil to show none.
 //   - app: opens the TUI and quits gofi serve, or nil for a gofi that runs its own TUI.
@@ -87,8 +87,8 @@ var (
 //
 // Returns:
 //   - *Object: the object, which [followers.Supervise] runs.
-func New(ctrl Controller, art ArtFinder, app App, log *zerolog.Logger) *Object {
-	return &Object{ctrl: ctrl, art: art, app: app, log: log}
+func New(session *bus.Session, ctrl Controller, art ArtFinder, app App, log *zerolog.Logger) *Object {
+	return &Object{session: session, ctrl: ctrl, art: art, app: app, log: log}
 }
 
 // Name names the widget in the log.

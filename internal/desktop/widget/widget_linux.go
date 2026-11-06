@@ -47,6 +47,8 @@ const (
 	propSnapshot = "Snapshot"
 	// introspectable is the standard introspection interface.
 	introspectable = "org.freedesktop.DBus.Introspectable"
+	// ifaceProperties is the standard properties interface, which carries the Snapshot property.
+	ifaceProperties = "org.freedesktop.DBus.Properties"
 	// commandTimeout bounds a command the widget starts.
 	commandTimeout = 5 * time.Second
 )
@@ -61,24 +63,24 @@ var parents = []struct{ path, child string }{
 	{path: "/com/nickfedor", child: "Gofi1"},
 }
 
-// Run puts gofi on the session bus as [BusName] until states closes or ctx is canceled. The
-// object has a Snapshot property that holds what plays in JSON and changes as playback changes.
-// It also has the methods the widget's controls call. It claims the name once the object is
-// exported, so a widget that sees the name finds the object.
+// Run puts gofi on the shared session bus connection as [BusName] until states closes or ctx is
+// canceled. The object has a Snapshot property that holds what plays in JSON and changes as
+// playback changes. It also has the methods the widget's controls call. It claims the name once
+// the object is exported, so a widget that sees the name finds the object. When it stops, it
+// releases the name and takes the object off the connection, which stays open for the other
+// integrations.
 //
 // Parameters:
 //   - ctx: cancellation for the object.
 //   - states: the snapshots, the current one first.
 //
 // Returns:
-//   - error: the bus or export failure, or [ErrNameTaken].
+//   - error: the bus or export failure, or [bus.ErrNameTaken].
 func (o *Object) Run(ctx context.Context, states <-chan playback.State) error {
-	conn, err := bus.Connect(ctx)
+	conn, err := o.session.Conn(ctx)
 	if err != nil {
 		return fmt.Errorf("widget: %w", err)
 	}
-
-	defer func() { _ = conn.Close() }()
 
 	w := &widget{
 		ctx: ctx, ctrl: o.ctrl, app: o.app, art: o.art, now: time.Now, log: o.log, props: nil,
@@ -172,19 +174,19 @@ func (w *widget) serve(conn *dbus.Conn, states <-chan playback.State) error {
 		return err
 	}
 
+	defer unexport(conn)
+
 	err = w.export(conn, &snap)
 	if err != nil {
 		return fmt.Errorf("widget: %w", err)
 	}
 
-	reply, err := conn.RequestName(BusName, dbus.NameFlagDoNotQueue)
+	name, err := bus.Own(w.ctx, conn, BusName)
 	if err != nil {
-		return fmt.Errorf("widget: claim %s: %w", BusName, err)
+		return fmt.Errorf("widget: %w", err)
 	}
 
-	if reply != dbus.RequestNameReplyPrimaryOwner {
-		return ErrNameTaken
-	}
+	defer bus.Release(w.ctx, conn, name, w.log)
 
 	lost := conn.Context().Done()
 
@@ -261,4 +263,16 @@ func exportIntrospection(conn *dbus.Conn, iface *introspect.Interface) error {
 	}
 
 	return nil
+}
+
+// unexport takes the object and the nodes above it off the connection.
+//
+// Parameters:
+//   - conn: the session bus.
+func unexport(conn *dbus.Conn) {
+	bus.Unexport(conn, objectPath, BusName, ifaceProperties, introspectable)
+
+	for _, parent := range parents {
+		bus.Unexport(conn, dbus.ObjectPath(parent.path), introspectable)
+	}
 }

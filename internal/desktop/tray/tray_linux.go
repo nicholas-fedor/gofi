@@ -70,25 +70,29 @@ const (
 	signalBuffer = 4
 	// zeroWidthSpace follows each < of a tooltip, so a host that reads markup finds no tag.
 	zeroWidthSpace = "\u200b"
+	// ifaceProperties is the standard properties interface, which the item and the menu export.
+	ifaceProperties = "org.freedesktop.DBus.Properties"
+	// ifaceIntrospectable is the standard introspection interface.
+	ifaceIntrospectable = "org.freedesktop.DBus.Introspectable"
 )
 
-// Run shows gofi serve in the desktop's system tray until states closes or ctx is canceled. It
-// shows gofi's icon and a tooltip of what plays. Its menu holds the playback controls, shuffle
-// and repeat, Open gofi and Quit gofi. The item registers again with a tray that starts after it.
+// Run shows gofi serve in the desktop's system tray, on the shared session bus connection, until
+// states closes or ctx is canceled. It shows gofi's icon and a tooltip of what plays. Its menu
+// holds the playback controls, shuffle and repeat, Open gofi and Quit gofi. The item registers
+// again with a tray that starts after it. When it stops, it takes its objects, its name and its
+// watch off the connection, which stays open for the other integrations.
 //
 // Parameters:
 //   - ctx: cancellation for the tray.
 //   - states: the snapshots, the current one first.
 //
 // Returns:
-//   - error: the bus or export failure.
+//   - error: the bus or export failure, or [bus.ErrLost] when the connection closed under it.
 func (i *Icon) Run(ctx context.Context, states <-chan playback.State) error {
-	conn, err := bus.Connect(ctx)
+	conn, err := i.session.Conn(ctx)
 	if err != nil {
 		return fmt.Errorf("tray icon: %w", err)
 	}
-
-	defer func() { _ = conn.Close() }()
 
 	return i.serve(ctx, conn, states)
 }
@@ -108,6 +112,9 @@ func (i *Icon) serve(ctx context.Context, conn *dbus.Conn, states <-chan playbac
 		return nil
 	}
 
+	defer bus.Unexport(conn, itemPath, itemInterface, ifaceProperties, ifaceIntrospectable)
+	defer bus.Unexport(conn, menuPath, menuInterface, ifaceProperties, ifaceIntrospectable)
+
 	icon, err := newTray(ctx, conn, i.ctrl, i.app, i.log, &first)
 	if err != nil {
 		return fmt.Errorf("tray icon: %w", err)
@@ -118,7 +125,7 @@ func (i *Icon) serve(ctx context.Context, conn *dbus.Conn, states <-chan playbac
 		return fmt.Errorf("tray icon: %w", err)
 	}
 
-	defer conn.RemoveSignal(owners)
+	defer unwatchOwners(ctx, conn, owners, i.log)
 	defer icon.hide()
 
 	icon.show(ctx)
@@ -165,19 +172,6 @@ func newTray(
 	}
 
 	return icon, nil
-}
-
-// emit sends a signal, logging a failure.
-//
-// Parameters:
-//   - path: the object.
-//   - name: the signal, with its interface.
-//   - values: the signal's values.
-func (t *tray) emit(path dbus.ObjectPath, name string, values ...any) {
-	err := t.conn.Emit(path, name, values...)
-	if err != nil {
-		t.log.Debug().Err(err).Str("signal", name).Msg("could not signal the tray")
-	}
 }
 
 // export puts the item, the menu and their properties and introspection on the bus.
@@ -227,7 +221,7 @@ func (t *tray) export() error {
 			Children: nil,
 		}
 
-		err = t.conn.Export(introspect.NewIntrospectable(node), object.path, "org.freedesktop.DBus.Introspectable")
+		err = t.conn.Export(introspect.NewIntrospectable(node), object.path, ifaceIntrospectable)
 		if err != nil {
 			return fmt.Errorf("export the introspection of %s: %w", object.iface, err)
 		}
@@ -354,11 +348,11 @@ func (t *tray) update(st *playback.State) {
 	t.mu.Unlock()
 
 	if menuChanged {
-		t.emit(menuPath, menuInterface+".LayoutUpdated", revision, rootID)
+		bus.Emit(t.conn, menuPath, menuInterface+".LayoutUpdated", t.log, revision, rootID)
 	}
 
 	if tipChanged {
 		t.props.SetMust(itemInterface, "ToolTip", t.toolTip(tip))
-		t.emit(itemPath, itemInterface+".NewToolTip")
+		bus.Emit(t.conn, itemPath, itemInterface+".NewToolTip", t.log)
 	}
 }

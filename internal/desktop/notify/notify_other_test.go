@@ -22,7 +22,7 @@ func TestRunOther(t *testing.T) {
 
 	log := zerolog.Nop()
 
-	require.NoError(t, New(mocks.NewMockReader(t), &log).Run(t.Context(), make(chan playback.State)))
+	require.NoError(t, New(nil, mocks.NewMockReader(t), &log).Run(t.Context(), make(chan playback.State)))
 
 	_, err := Probe(t.Context())
 	require.ErrorIs(t, err, ErrUnsupported)

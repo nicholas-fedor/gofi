@@ -8,6 +8,7 @@ import (
 
 	"github.com/rs/zerolog"
 
+	"github.com/nicholas-fedor/gofi/internal/desktop/bus"
 	"github.com/nicholas-fedor/gofi/internal/playback/followers"
 	"github.com/nicholas-fedor/gofi/internal/settings"
 )
@@ -15,6 +16,8 @@ import (
 // Notifier shows a desktop notification for each new track, while the notifications.enabled
 // setting is on.
 type Notifier struct {
+	// session is the session bus connection the integrations share.
+	session *bus.Session
 	// cfg holds the notifications.enabled setting, read before each notification.
 	cfg settings.Reader
 	// log receives the failures to show a notification.
@@ -34,13 +37,14 @@ var _ followers.Follower = (*Notifier)(nil)
 // New returns a Notifier.
 //
 // Parameters:
+//   - session: the session bus connection the integrations share.
 //   - cfg: holds the notifications.enabled setting, read before each notification.
 //   - log: receives the failures to show a notification.
 //
 // Returns:
 //   - *Notifier: the notifier, which [followers.Supervise] runs.
-func New(cfg settings.Reader, log *zerolog.Logger) *Notifier {
-	return &Notifier{cfg: cfg, log: log}
+func New(session *bus.Session, cfg settings.Reader, log *zerolog.Logger) *Notifier {
+	return &Notifier{session: session, cfg: cfg, log: log}
 }
 
 // Name names the notifications in the log.

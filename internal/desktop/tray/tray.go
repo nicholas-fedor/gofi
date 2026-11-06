@@ -8,6 +8,7 @@ import (
 
 	"github.com/rs/zerolog"
 
+	"github.com/nicholas-fedor/gofi/internal/desktop/bus"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/followers"
 )
@@ -38,6 +39,8 @@ type App interface {
 
 // Icon shows gofi serve in the desktop's system tray.
 type Icon struct {
+	// session is the session bus connection the integrations share.
+	session *bus.Session
 	// ctrl receives the commands.
 	ctrl Controller
 	// app opens the TUI and quits gofi serve.
@@ -55,14 +58,15 @@ var (
 // New returns the tray icon.
 //
 // Parameters:
+//   - session: the session bus connection the integrations share.
 //   - ctrl: the controller to drive.
 //   - app: opens the TUI and quits gofi serve.
 //   - log: receives the failures.
 //
 // Returns:
 //   - *Icon: the icon, which [followers.Supervise] runs while desktop.tray is on.
-func New(ctrl Controller, app App, log *zerolog.Logger) *Icon {
-	return &Icon{ctrl: ctrl, app: app, log: log}
+func New(session *bus.Session, ctrl Controller, app App, log *zerolog.Logger) *Icon {
+	return &Icon{session: session, ctrl: ctrl, app: app, log: log}
 }
 
 // Name names the tray in the log.

@@ -6,10 +6,12 @@
 package notify
 
 import (
+	"context"
 	"os"
 	"testing"
 	"time"
 
+	"github.com/godbus/dbus/v5"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -26,18 +28,21 @@ func TestMain(m *testing.M) {
 	os.Exit(dirstest.RunIsolated(m))
 }
 
-// TestRun covers notifications on the bus the environment names:
+// TestRun covers notifications on the shared session connection:
 //   - the snapshot at startup shows nothing.
 //   - the next track shows.
-//   - Run returns when the subscription closes.
+//   - Run returns when the subscription closes, and leaves the connection open.
 func TestRun(t *testing.T) {
+	t.Parallel()
+
 	address := bustest.Start(t)
-	t.Setenv("DBUS_SESSION_BUS_ADDRESS", address)
+	session := bus.NewSession(func(ctx context.Context) (*dbus.Conn, error) { return bus.Dial(ctx, address) })
+	t.Cleanup(func() { _ = session.Close() })
 
 	svc := startService(t, address)
 	states := make(chan playback.State, 1)
 	done := make(chan error, 1)
-	notifier := New(notificationsOn(t), nopLog())
+	notifier := New(session, notificationsOn(t), nopLog())
 
 	go func() { done <- notifier.Run(t.Context(), states) }()
 
@@ -54,6 +59,10 @@ func TestRun(t *testing.T) {
 	case <-time.After(5 * time.Second):
 		require.FailNow(t, "Run did not return")
 	}
+
+	conn, err := session.Conn(t.Context())
+	require.NoError(t, err)
+	assert.True(t, conn.Connected(), "the shared connection stays open")
 }
 
 // TestRunWithoutBus covers a session without a bus, which Run reports as unreachable so that
@@ -61,7 +70,7 @@ func TestRun(t *testing.T) {
 func TestRunWithoutBus(t *testing.T) {
 	t.Setenv("DBUS_SESSION_BUS_ADDRESS", "unix:path="+t.TempDir()+"/bus")
 
-	err := New(mocks.NewMockReader(t), nopLog()).Run(t.Context(), make(chan playback.State))
+	err := New(bus.NewSession(bus.Connect), mocks.NewMockReader(t), nopLog()).Run(t.Context(), make(chan playback.State))
 	require.ErrorIs(t, err, bus.ErrUnreachable)
 	require.ErrorIs(t, err, followers.ErrUnavailable)
 }
