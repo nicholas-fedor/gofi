@@ -120,8 +120,8 @@ func (s *State) landTracks(msg *tracksMsg) {
 	s.trackList = clamped(s.trackList, len(s.tracks), s.rows)
 }
 
-// Update handles the messages of the Artists view: the pages of artists and albums and the
-// tracks, which arrive whether the view shows or not.
+// Update handles the messages of the Artists view: the pages of artists and albums, the tracks,
+// and the steps of an artist's add, which arrive whether the view shows or not.
 //
 // Parameters:
 //   - msg: the message.
@@ -139,6 +139,10 @@ func (s *State) Update(msg tea.Msg) (tea.Cmd, bool) {
 		s.landTracks(&msg)
 
 		return nil, true
+	case addListedMsg:
+		return s.landListed(&msg), true
+	case addedMsg:
+		return s.landAdded(&msg), true
 	default:
 		return nil, false
 	}

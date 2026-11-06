@@ -33,8 +33,6 @@ type albumBrowser struct {
 type artistBrowser struct {
 	// albumsErr fails every Albums call when set.
 	albumsErr error
-	// tracksErr fails every AlbumTracks call when set.
-	tracksErr error
 	// albums are the artist's albums.
 	albums []media.Album
 	// queries records the album queries, in order.
@@ -147,19 +145,14 @@ func (b *artistBrowser) Albums(_ context.Context, q media.AlbumQuery) (media.Pag
 //
 // Returns:
 //   - []media.Track: the track.
-//   - error: tracksErr.
+//   - error: always nil.
 func (b *artistBrowser) AlbumTracks(_ context.Context, album string) ([]media.Track, error) {
-	if b.tracksErr != nil {
-		return nil, b.tracksErr
-	}
-
 	return []media.Track{{Source: LocalKey, Ref: album + "/1", Title: album}}, nil
 }
 
-// TestArtistItems covers loading every track of an artist across pages of albums in the order
-// asked for. It covers stopping at a short page or at the total. It also covers failing when the
-// albums or an album's tracks cannot be listed.
-func TestArtistItems(t *testing.T) {
+// TestArtistAlbums covers listing every album of an artist across pages in the order asked for,
+// stopping at a short page or at the total, and failing when the albums cannot be listed.
+func TestArtistAlbums(t *testing.T) {
 	t.Parallel()
 
 	ctx := t.Context()
@@ -171,26 +164,22 @@ func TestArtistItems(t *testing.T) {
 
 	many := &artistBrowser{albums: albums, total: media.TotalUnknown}
 
-	items, err := ArtistItems(ctx, many, "many", media.SortYear)
+	listed, err := ArtistAlbums(ctx, many, "many", media.SortYear)
 	require.NoError(t, err)
-	assert.Len(t, items, albumPage+1)
-	assert.Equal(t, "album-0", items[0].Title)
+	assert.Equal(t, albums, listed)
 	assert.Len(t, many.queries, 2, "a short page ends the listing")
-	assert.Equal(t, media.SortYear, many.queries[1].Sort)
+	assert.Equal(t, media.AlbumQuery{Artist: "many", Offset: albumPage, Limit: albumPage, Sort: media.SortYear},
+		many.queries[1])
 
 	exact := &artistBrowser{albums: albums[:albumPage], total: albumPage}
 
-	items, err = ArtistItems(ctx, exact, "exact", media.SortName)
+	listed, err = ArtistAlbums(ctx, exact, "exact", media.SortName)
 	require.NoError(t, err)
-	assert.Len(t, items, albumPage)
+	assert.Len(t, listed, albumPage)
 	assert.Len(t, exact.queries, 1, "a full last page ends at the total")
 	assert.Equal(t, media.SortName, exact.queries[0].Sort, "the albums list in the order asked for")
 
-	_, err = ArtistItems(ctx, &artistBrowser{albumsErr: errAlbumRefused}, "many", media.SortYear)
+	_, err = ArtistAlbums(ctx, &artistBrowser{albumsErr: errAlbumRefused}, "many", media.SortYear)
 	require.ErrorIs(t, err, errAlbumRefused)
-	require.ErrorContains(t, err, "load albums")
-
-	_, err = ArtistItems(ctx, &artistBrowser{albums: albums, tracksErr: errAlbumRefused}, "many", media.SortYear)
-	require.ErrorIs(t, err, errAlbumRefused)
-	assert.ErrorContains(t, err, "load album")
+	assert.ErrorContains(t, err, "load albums")
 }

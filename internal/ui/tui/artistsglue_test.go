@@ -23,6 +23,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/marks"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/toast"
 	albumsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/albums"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/artists"
 )
@@ -275,4 +276,49 @@ func TestArtistsRowZones(t *testing.T) {
 	col, row = r.cellOf(t, "Teardrop", 0)
 	r.doubleClick(t, col, row)
 	assert.Equal(t, artists.PaneTracks, view.Focus())
+}
+
+// TestArtistsAddEnded covers the toast of an artist's add that stopped partway: an info toast for
+// one the user stopped, an error toast that says how far a failed one got, and one with the log's
+// body alone when no album was added. Another message is left to the other parts.
+func TestArtistsAddEnded(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		ended artists.AddEndedMsg
+		want  toast.Item
+	}{
+		{
+			artists.AddEndedMsg{Err: nil, Artist: "Massive Attack", Added: 2, Albums: 5},
+			toast.Item{Title: "Stopped adding Massive Attack", Body: "2 of 5 albums added", Kind: toast.Info},
+		},
+		{
+			artists.AddEndedMsg{Err: errEditor, Artist: "Massive Attack", Added: 2, Albums: 5},
+			toast.Item{
+				Title: "Could not add Massive Attack", Body: "2 of 5 albums added · Details in gofi.log", Kind: toast.Error,
+			},
+		},
+		{
+			artists.AddEndedMsg{Err: errEditor, Artist: "Massive Attack", Added: 0, Albums: 0},
+			toast.Item{Title: "Could not add Massive Attack", Body: "Details in gofi.log", Kind: toast.Error},
+		},
+	}
+
+	for _, tt := range tests {
+		m, _ := newTestModel(t, "dark")
+
+		_, ok := m.artistsMsg(tt.ended)
+		require.True(t, ok)
+
+		shown := m.view.toasts.Shown()
+		require.Len(t, shown, 1)
+		assert.Equal(t, tt.want.Title, shown[0].Title)
+		assert.Equal(t, tt.want.Body, shown[0].Body)
+		assert.Equal(t, tt.want.Kind, shown[0].Kind)
+	}
+
+	m, _ := newTestModel(t, "dark")
+
+	_, ok := m.artistsMsg(tracksMsg{loadErr: nil, playErr: nil, key: "", gen: 0, playlist: false})
+	assert.False(t, ok)
 }

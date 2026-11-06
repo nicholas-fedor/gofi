@@ -5,6 +5,7 @@ package tui
 
 import (
 	"slices"
+	"strconv"
 
 	tea "charm.land/bubbletea/v2"
 
@@ -16,7 +17,22 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/marks"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/toast"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/artists"
+)
+
+// Copy of the toasts of an artist's add that stopped partway, from the artist add toast legend.
+const (
+	// toastStoppedAddingTitle starts the title of the toast of an add the user stopped, before the
+	// artist's name.
+	toastStoppedAddingTitle = "Stopped adding "
+	// toastCouldNotAddTitle starts the title of the toast of an add that failed, before the
+	// artist's name.
+	toastCouldNotAddTitle = "Could not add "
+	// albumsOfCopy parts the albums added from how many the artist has.
+	albumsOfCopy = " of "
+	// albumsAddedCopy follows how many albums the artist has.
+	albumsAddedCopy = " albums added"
 )
 
 // The lineup and the marks serve the Artists view, and the marks serve the album detail.
@@ -56,6 +72,36 @@ func (m *Model) openArtists() tea.Cmd {
 	return m.view.artists.Open(&artists.Source{
 		Browser: src.Browser, Artists: src.Artists, Key: src.Key, Name: src.Name,
 	})
+}
+
+// artistsMsg takes the end of an artist's add that stopped partway, as a toast that says where
+// it stopped: an info toast for an add the user stopped, and an error toast for one that failed.
+// The view logged the failure.
+//
+// Parameters:
+//   - msg: the message.
+//
+// Returns:
+//   - tea.Cmd: the toast's command, or nil.
+//   - bool: whether the message was the end of an artist's add.
+func (m *Model) artistsMsg(msg tea.Msg) (tea.Cmd, bool) {
+	ended, ok := msg.(artists.AddEndedMsg)
+	if !ok {
+		return nil, false
+	}
+
+	// A stop or failure partway leaves at least one album added of two or more.
+	added := strconv.Itoa(ended.Added) + albumsOfCopy + strconv.Itoa(ended.Albums) + albumsAddedCopy
+
+	switch {
+	case ended.Err == nil:
+		return m.view.toasts.Push(toast.Info, toastStoppedAddingTitle+ended.Artist, added), true
+	case ended.Added == 0:
+		return m.view.toasts.Push(toast.Error, toastCouldNotAddTitle+ended.Artist, toast.LogBody), true
+	default:
+		return m.view.toasts.Push(toast.Error, toastCouldNotAddTitle+ended.Artist,
+			added+style.Separator+toast.LogBody), true
+	}
 }
 
 // drawArtistsTab draws the Artists view's panel with the source picker in its top border, and

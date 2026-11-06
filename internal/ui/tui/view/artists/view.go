@@ -244,7 +244,8 @@ func (s *State) columnOf(pane Pane, area *layout.Rect, playing *playback.Item) c
 
 // Draw draws the Artists panel. Side by side, it shows the artists of the source, the albums of
 // the artist under the artist cursor and the tracks of the album under the album cursor. The top
-// border holds the source picker the caller gives. The column in focus has the accent header
+// border holds the source picker the caller gives, after an artist's add's progress while one
+// runs. The column in focus has the accent header
 // and rule and the selection on its cursor row. The columns left of it keep their cursor row on
 // the alternate surface, and the columns right of it show no cursor. It changes nothing in
 // state: drawing only makes sure each cursor row shows. A click on a row selects it in its
@@ -264,7 +265,7 @@ func (s *State) columnOf(pane Pane, area *layout.Rect, playing *playback.Item) c
 func Draw(
 	cv *canvas.Canvas, area *layout.Rect, st *playback.State, state *State, look *Look, pal *style.Palette,
 ) style.Panel {
-	spec := panelOf(state, look.Menus)
+	spec := panelOf(state, state.addMenus(area, look.Menus, pal))
 	inside := style.DrawPanel(cv, area, &spec, pal)
 	panes := panesOf(&inside)
 	divider := pal.Style(theme.Border, theme.Background, false)

@@ -127,6 +127,8 @@ Below a rule, the menu offers **Favorites only**, which lists the source's favor
 
 Each column marks its favorites with a `*` at its left edge. A source that cannot list its artists shows `no artist list`.
 
+An artist's albums join the queue one at a time, each as soon as its tracks load, and the panel's top border reads `◐ adding 2 of 5 albums` meanwhile. Switching the source, refreshing it, or adding another artist stops the add and keeps the albums already added, and a toast says how many joined. So does an album that fails to load.
+
 ## Tracks
 
 `3` opens Tracks, every track of the source with its **Title**, **Artist**, **Album** and **Length**. Local tracks are listed by artist, then album, disc and track number. A server lists them in its own order. A Subsonic server without OpenSubsonic support lists no tracks, and the view says `no track listing on` and the server's name.

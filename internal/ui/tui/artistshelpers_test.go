@@ -177,6 +177,34 @@ func artistsBoardState(t *testing.T) (*artists.State, *mocks.MockControls, *desi
 	return s, ctrl, files
 }
 
+// artistsAddingBoardState returns the Artists view as its adding board shows it: the Artists
+// board's state, with a on Massive Attack adding its five albums, the first on its way, and the
+// focus back on the Albums column.
+//
+// Returns:
+//   - *artists.State: the view.
+func artistsAddingBoardState(t *testing.T) *artists.State {
+	t.Helper()
+
+	s, _, _ := artistsBoardState(t)
+
+	for _, key := range []string{keymap.Left, keymap.Add} {
+		cmd, ok := s.Key(key)
+		require.True(t, ok, "the view takes %s", key)
+
+		if cmd != nil {
+			// The albums are listed, and the first album's add is left on its way.
+			_, ok = s.Update(cmd())
+			require.True(t, ok)
+		}
+	}
+
+	_, ok := s.Key(keymap.Right)
+	require.True(t, ok)
+
+	return s
+}
+
 // keyOf hands a key the Artists view takes to it.
 //
 // Parameters:

@@ -11,7 +11,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 )
 
-// albumPage is how many of an artist's albums [ArtistItems] asks for at once.
+// albumPage is how many of an artist's albums [ArtistAlbums] asks for at once.
 const albumPage = 100
 
 // AlbumItems loads an album's tracks as queue items, as [playback.QueueOf] makes them. Each item
@@ -34,8 +34,8 @@ func AlbumItems(ctx context.Context, browser Browser, album string) ([]playback.
 	return playback.QueueOf(tracks), nil
 }
 
-// ArtistItems loads every track of an artist as queue items. It lists the artist's albums in the
-// given order, a page of 100 albums at a time. It loads each album's tracks as [AlbumItems] does.
+// ArtistAlbums lists every album of an artist in the given order, a page of 100 albums at a
+// time, as [media.Collect] reads a listing.
 //
 // Parameters:
 //   - ctx: bounds the requests.
@@ -44,33 +44,19 @@ func AlbumItems(ctx context.Context, browser Browser, album string) ([]playback.
 //   - order: the order of the albums, such as the one the Albums column lists them in.
 //
 // Returns:
-//   - []playback.Item: the artist's tracks.
-//   - error: the failure to list the albums or their tracks.
-func ArtistItems(
+//   - []media.Album: the artist's albums, in order.
+//   - error: the failure to list them.
+func ArtistAlbums(
 	ctx context.Context, browser Browser, artist string, order media.AlbumSort,
-) ([]playback.Item, error) {
-	var items []playback.Item
-
-	for offset := 0; ; offset += albumPage {
-		query := media.AlbumQuery{Artist: artist, Offset: offset, Limit: albumPage, Sort: order}
-
-		page, err := browser.Albums(ctx, query)
-		if err != nil {
-			return nil, fmt.Errorf("load albums: %w", err)
-		}
-
-		for i := range page.Items {
-			tracks, err := AlbumItems(ctx, browser, page.Items[i].Ref)
-			if err != nil {
-				return nil, err
-			}
-
-			items = append(items, tracks...)
-		}
-
-		end := offset + len(page.Items)
-		if len(page.Items) < albumPage || (page.Total >= 0 && end >= page.Total) {
-			return items, nil
-		}
+) ([]media.Album, error) {
+	page := func(ctx context.Context, offset int) (media.Page[media.Album], error) {
+		return browser.Albums(ctx, media.AlbumQuery{Artist: artist, Offset: offset, Limit: albumPage, Sort: order})
 	}
+
+	albums, err := media.Collect(ctx, albumPage, page)
+	if err != nil {
+		return nil, fmt.Errorf("load albums: %w", err)
+	}
+
+	return albums, nil
 }

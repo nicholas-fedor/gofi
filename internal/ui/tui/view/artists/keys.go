@@ -25,7 +25,7 @@ type actFunc func(ctx context.Context, items []playback.Item) error
 //   - enter on an artist moves into its albums.
 //   - enter on an album plays it.
 //   - enter on a track plays its album from that track.
-//   - A adds the artist's albums, the album, or the album of the track.
+//   - A adds the artist's albums one at a time, the album, or the album of the track.
 //   - a adds the same, except that on a track it adds just the track.
 //
 // Parameters:
@@ -42,7 +42,7 @@ func (s *State) act(key string) tea.Cmd {
 			return nil
 		}
 
-		return s.withArtist(addAll(s.deps.Ctrl))
+		return s.startAdd()
 	case PaneAlbums:
 		if key == keymap.Enter {
 			return s.withAlbum(playAll(s.deps.Ctrl))
@@ -209,27 +209,6 @@ func (s *State) withAlbum(act actFunc) tea.Cmd {
 
 	return s.load(func(ctx context.Context, browser source.Browser) ([]playback.Item, error) {
 		return source.AlbumItems(ctx, browser, album.Ref)
-	}, act)
-}
-
-// withArtist loads every track of the artist under the artist cursor and hands them to act. Its
-// albums come in the order the Albums column lists them.
-//
-// Parameters:
-//   - act: what to do with the tracks.
-//
-// Returns:
-//   - tea.Cmd: the command, or nil when the cursor is on no loaded artist.
-func (s *State) withArtist(act actFunc) tea.Cmd {
-	artist, ok := s.artists.Focused()
-	if !ok || artist.Ref == "" {
-		return nil
-	}
-
-	order := s.deps.Order()
-
-	return s.load(func(ctx context.Context, browser source.Browser) ([]playback.Item, error) {
-		return source.ArtistItems(ctx, browser, artist.Ref, order)
 	}, act)
 }
 

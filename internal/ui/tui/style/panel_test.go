@@ -123,6 +123,42 @@ func TestPanelMenus(t *testing.T) {
 	assert.True(t, strings.HasSuffix(top, " Local ▾ · Year ▾ ─╮"), top)
 }
 
+// TestMenusFit covers menus fitting the top border after the title and the count, or the
+// toolbar, with a cell of the rule between, and menus a cell too wide for it.
+func TestMenusFit(t *testing.T) {
+	t.Parallel()
+
+	pal := gofiPalette(t)
+	area := layout.Rect{Col: 0, Row: 0, Width: 40, Height: 3}
+	spec := Panel{
+		Title: "Artists", Count: "336", Footer: "", Background: theme.Background, Toolbar: nil, Menus: nil,
+		CountCells: 0, Dashes: 0, Focused: false,
+	}
+
+	// "╭─ Artists 336 " takes 15 cells, a rule cell and a space follow, and the menus end 3 cells
+	// from the right edge, which leaves them 20 cells.
+	spec.Menus = []Segment{{Style: pal.Text, Text: strings.Repeat("x", 20)}}
+	require.True(t, MenusFit(&area, &spec))
+
+	cv := canvas.New(40, 3, pal.Base)
+	DrawPanel(cv, &area, &spec, pal)
+
+	top, _, _ := strings.Cut(cv.Plain(), "\n")
+	assert.Equal(t, "╭─ Artists 336 ─ "+strings.Repeat("x", 20)+" ─╮", top)
+
+	spec.Menus = []Segment{{Style: pal.Text, Text: strings.Repeat("x", 21)}}
+	assert.False(t, MenusFit(&area, &spec), "no cell of the rule is left")
+
+	// The toolbar starts after a space and ends with one, at cell 25, which leaves the menus 10
+	// cells.
+	spec.Toolbar = []Segment{{Style: pal.Text, Text: " ≡ List "}}
+	spec.Menus = []Segment{{Style: pal.Text, Text: strings.Repeat("x", 10)}}
+	assert.True(t, MenusFit(&area, &spec), "the menus fit after the toolbar")
+
+	spec.Menus = []Segment{{Style: pal.Text, Text: strings.Repeat("x", 11)}}
+	assert.False(t, MenusFit(&area, &spec), "the menus would reach the toolbar")
+}
+
 // TestDrawRoundBox covers a box's corners and sides, the rules along its top and bottom, and the
 // fill inside it.
 func TestDrawRoundBox(t *testing.T) {

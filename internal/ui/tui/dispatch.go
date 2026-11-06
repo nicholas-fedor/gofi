@@ -53,6 +53,7 @@ func (m *Model) parts() []part {
 		m.landWarm,
 		func(msg tea.Msg) (tea.Cmd, bool) { return m.view.detail.Update(msg) },
 		m.albumsMsg, m.playlistsMsg, m.navigate, m.sourcesAsk,
+		m.artistsMsg,
 		func(msg tea.Msg) (tea.Cmd, bool) { return m.view.artists.Update(msg) },
 		func(msg tea.Msg) (tea.Cmd, bool) { return m.view.tracks.Update(msg) },
 		m.settingsMsg, m.radioMsg, m.artMsg, m.reported, m.liveMsg,

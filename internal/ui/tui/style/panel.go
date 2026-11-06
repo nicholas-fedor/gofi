@@ -220,6 +220,30 @@ func MenusCol(area *layout.Rect, menus []Segment) int {
 	return area.Col + area.Width - menuInset - MenusWidth(menus)
 }
 
+// MenusFit reports whether a panel's menus fit its top border: after its title, its count, its
+// toolbar and at least one cell of the rule, and before the 3 cells at its right edge.
+//
+// Parameters:
+//   - area: the panel area.
+//   - spec: what the borders show.
+//
+// Returns:
+//   - bool: whether the menus fit.
+func MenusFit(area *layout.Rect, spec *Panel) bool {
+	// The first cell past the title, the count and the space after them.
+	end := area.Col + layout.Margin + canvas.Width(" "+spec.Title) + 1
+	if spec.Count != "" {
+		end += canvas.Width(" " + spec.Count)
+	}
+
+	if len(spec.Toolbar) > 0 {
+		end = ToolbarCol(area, spec) + MenusWidth(spec.Toolbar) + 1
+	}
+
+	// The menus follow a space, which follows at least one cell of the rule.
+	return MenusCol(area, spec.Menus)-1 > end
+}
+
 // DrawRule draws a horizontal line of width cells.
 //
 // Parameters:

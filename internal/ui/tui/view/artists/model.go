@@ -92,6 +92,8 @@ type State struct {
 	deps Deps
 	// browser is the browser of the listed source, or nil before the view first opens.
 	browser source.Browser
+	// add is the artist's add on its way, or nil while none runs.
+	add *adding
 	// tracksErr is why the picked album's tracks could not be loaded, or nil.
 	tracksErr error
 	// artists lists the artists of the listed source, sorted by name, under the lineup's
@@ -140,7 +142,7 @@ const (
 //   - *State: the view, with the Artists column in focus.
 func New(deps Deps) *State {
 	return &State{
-		deps: deps, browser: nil, tracksErr: nil,
+		deps: deps, browser: nil, add: nil, tracksErr: nil,
 		artists: list.New(func(page list.PageMsg[media.Artist]) tea.Msg { return pageMsg{PageMsg: page} }),
 		albums:  list.New(func(page list.PageMsg[media.Album]) tea.Msg { return albumsMsg{PageMsg: page} }),
 		artist:  pick{ctx: nil, cancel: nil, ref: "", seq: 0}, album: pick{ctx: nil, cancel: nil, ref: "", seq: 0},
