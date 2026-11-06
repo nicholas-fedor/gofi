@@ -47,6 +47,20 @@ The unit runs gofi in a sandbox. It sees your home folder and the rest of the sy
 ReadWritePaths=/path/to/data/gofi /path/to/state/gofi
 ```
 
+systemd builds this sandbox for a user service in a user namespace, so it needs unprivileged user namespaces, which some systems turn off, for example with the `kernel.unprivileged_userns_clone=0` sysctl. There the service fails to start, and `journalctl --user -u gofi` says why. To run it without the sandbox's file system and kernel protections, add this drop-in with `systemctl --user edit gofi`. The rest of the hardening, such as the system call filter, stays:
+
+```ini
+[Service]
+ProtectSystem=no
+ProtectHome=no
+ReadWritePaths=
+ProtectKernelTunables=no
+ProtectKernelModules=no
+ProtectKernelLogs=no
+ProtectClock=no
+ProtectHostname=no
+```
+
 ### Opening the TUI
 
 On Linux and macOS, `gofi` opens the TUI on the service when the service runs, and on Linux it starts the service first when it is installed and stopped. The TUI then runs inside the service, on your terminal, as if gofi had started there. `q` closes it and the music plays on, and `Q` or `ctrl+c` quit gofi and stop the service, as [Closing and quitting](/tui/keys/#closing-and-quitting) explains.
