@@ -71,7 +71,7 @@ func TestActionRow(t *testing.T) {
 	assert.False(t, ok, "the Search view acts on no row")
 
 	r.m.view.search.Hide()
-	r.m.view.nowPlaying.Open = true
+	r.m.view.nowPlaying.Show()
 
 	_, ok = r.m.actionRow()
 	assert.False(t, ok, "nothing plays")

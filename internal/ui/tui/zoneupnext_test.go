@@ -72,7 +72,7 @@ func TestNowViewUpNextMouse(t *testing.T) {
 
 	r := newMouseRig(t, 120, 36)
 	drain(t, r.m, send(r.m, keyRune('o')))
-	require.True(t, r.m.view.nowPlaying.Open)
+	require.True(t, r.m.view.nowPlaying.Showing())
 
 	next := r.m.state.UpNext()
 	col, row := r.cellOf(t, "Black Milk", fullTop)

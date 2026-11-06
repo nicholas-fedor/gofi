@@ -4,14 +4,69 @@
 package nowplaying
 
 import (
+	"context"
+	"fmt"
+
+	tea "charm.land/bubbletea/v2"
+
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 )
 
-// Zones are the zones of the parts of the Now playing view whose clicks the caller acts on.
-type Zones struct {
-	// UpNext returns the zone of an entry of the up next list by its ID in the queue. A
-	// double-click plays the entry.
-	UpNext func(id uint64) any
+// UpNextZone is an entry of the up next list. A double-click plays it.
+type UpNextZone struct {
+	// ID is the entry's ID in the queue.
+	ID uint64
+}
+
+// Click acts on a click, which no zone of the Now playing view takes.
+//
+// Parameters:
+//   - tag: unused.
+//
+// Returns:
+//   - tea.Cmd: nil.
+//   - bool: always false.
+func (s *State) Click(any) (tea.Cmd, bool) {
+	return nil, false
+}
+
+// DoubleClick acts on a double-click of an entry of the up next list: it plays the entry.
+//
+// Parameters:
+//   - tag: the tag of the zone the double-click hit.
+//
+// Returns:
+//   - tea.Cmd: the jump to the entry, or nil.
+//   - bool: whether the zone is an entry of the list.
+func (s *State) DoubleClick(tag any) (tea.Cmd, bool) {
+	zone, ok := tag.(UpNextZone)
+	if !ok {
+		return nil, false
+	}
+
+	ctrl := s.rt.Player
+
+	return s.rt.Call(func(ctx context.Context) error {
+		err := ctrl.Jump(ctx, zone.ID)
+		if err != nil {
+			return fmt.Errorf("play next: %w", err)
+		}
+
+		return nil
+	}), true
+}
+
+// Scroll acts on a step of the wheel, which no zone of the Now playing view takes.
+//
+// Parameters:
+//   - tag: unused.
+//   - key: unused.
+//
+// Returns:
+//   - tea.Cmd: nil.
+//   - bool: always false.
+func (s *State) Scroll(any, string) (tea.Cmd, bool) {
+	return nil, false
 }
 
 // markUpNext marks a row of the up next list from col to end with the entry's zone.
@@ -22,9 +77,8 @@ type Zones struct {
 //   - end: the column just right of the row.
 //   - row: the canvas row.
 //   - id: the entry's ID in the queue.
-//   - zones: the zones the caller acts on.
-func markUpNext(cv *canvas.Canvas, col, end, row int, id uint64, zones *Zones) {
+func markUpNext(cv *canvas.Canvas, col, end, row int, id uint64) {
 	if end > col {
-		cv.Mark(col, row, end-col, 1, zones.UpNext(id))
+		cv.Mark(col, row, end-col, 1, UpNextZone{ID: id})
 	}
 }

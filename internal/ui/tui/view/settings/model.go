@@ -306,15 +306,6 @@ func (s *State) Resize(area layout.Rect) tea.Cmd {
 	return nil
 }
 
-// SetOutput takes what the audio output plays through now. The Output row of the Playback section
-// names it, such as the rate an output that follows the tracks' rates switched to.
-//
-// Parameters:
-//   - device: the output.
-func (s *State) SetOutput(device output.Device) {
-	s.deps.Output = device
-}
-
 // lines returns the lines of the shown section's pane, and keeps the section's cursor on one
 // of the lines it stops on.
 //
@@ -367,6 +358,15 @@ func (s *State) paneFocus() appearanceFocus {
 //   - int: the place.
 func (s *State) sectionIndex() int {
 	return max(min(int(s.section), int(sectionCount)-1), 0)
+}
+
+// setOutput takes what the audio output plays through now. The Output row of the Playback section
+// names it, such as the rate an output that follows the tracks' rates switched to.
+//
+// Parameters:
+//   - device: the output.
+func (s *State) setOutput(device output.Device) {
+	s.deps.Output = device
 }
 
 // showSection shows a section at the right. The Scrobbling section reads how the services are

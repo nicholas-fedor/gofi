@@ -15,6 +15,7 @@ import (
 	tuiview "github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 	albumsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/albums"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/artists"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/nowplaying"
 	playlistsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/playlists"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/queue"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/radio"
@@ -63,6 +64,10 @@ func (m *Model) registerParts(lists *library.Lists) {
 	m.view.sources = sourcesview.New(m.runtime(tabSources), sourcesview.Deps{
 		Lineup:   tabLineup{lineup: m.lineup, kind: kindAlbums, log: &m.log, title: sourcesTitle},
 		Accounts: admin, Backend: admin, Folders: admin, Log: &m.log, Kinds: addKinds(),
+	})
+	m.view.nowPlaying = nowplaying.New(m.viewRuntime(), nowplaying.Deps{
+		Reports: &m.view.scrobble, ServiceName: scrobbleName,
+		SourceName: func(key string) string { return sourceTitle(m.view.lineup, key) },
 	})
 	m.view.search = searchview.New(m.viewRuntime(), searchview.Deps{
 		Lineup:       tabLineup{lineup: m.lineup, kind: kindAlbums, log: &m.log, title: searchview.Title},
@@ -217,8 +222,8 @@ func (vw *view) partsMsg(msg tea.Msg) (tea.Cmd, bool) {
 	return nil, false
 }
 
-// parts returns the views the TUI runs as parts: each tab's part, then the Search view and the
-// Settings view while it is open, which show over the open tab.
+// parts returns the views the TUI runs as parts: each tab's part, then the Now playing and the
+// Search views and the Settings view while it is open, which show over the open tab.
 //
 // Returns:
 //   - []tuiview.View: the parts.
@@ -229,6 +234,10 @@ func (vw *view) parts() []tuiview.View {
 		if part := vw.tabs[i].part; part != nil {
 			parts = append(parts, part)
 		}
+	}
+
+	if vw.nowPlaying != nil {
+		parts = append(parts, vw.nowPlaying)
 	}
 
 	if vw.search != nil {

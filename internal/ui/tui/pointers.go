@@ -7,6 +7,7 @@ import (
 	tuiview "github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 	albumsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/albums"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/artists"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/nowplaying"
 	playlistsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/playlists"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/queue"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/radio"
@@ -28,6 +29,7 @@ var (
 	_ tuiview.View = (*sourcesview.State)(nil)
 	_ tuiview.View = (*searchview.State)(nil)
 	_ tuiview.View = (*settingsview.State)(nil)
+	_ tuiview.View = (*nowplaying.State)(nil)
 )
 
 // pointers returns the views the pointer acts on, in the order a click, a double-click or a step of
@@ -43,6 +45,10 @@ func (m *Model) pointers() []tuiview.Pointer {
 
 	if open := m.view.spec(m.view.tab).part; open != nil {
 		part = append(part, open)
+	}
+
+	if m.view.nowPlaying.Showing() {
+		part = append(part, m.view.nowPlaying)
 	}
 
 	part = append(part, m.view.search)

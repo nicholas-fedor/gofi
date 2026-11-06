@@ -46,10 +46,12 @@ func TestKey(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			view := State{Output: output.Device{}, Open: tt.open}
+			view := State{rt: nil, deps: Deps{}, Output: output.Device{}, shown: tt.open}
 
-			assert.Equal(t, tt.taken, view.Key(tt.key), "taken")
-			assert.Equal(t, tt.wantOpen, view.Open, "open")
+			cmd, taken := view.Key(tt.key, "")
+			assert.Nil(t, cmd)
+			assert.Equal(t, tt.taken, taken, "taken")
+			assert.Equal(t, tt.wantOpen, view.Showing(), "open")
 		})
 	}
 }

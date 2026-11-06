@@ -7,6 +7,8 @@ import (
 	"slices"
 
 	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/accounts"
+	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	tuiview "github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 )
 
@@ -72,4 +74,24 @@ func choiceOf(src *source.Connection, total func(key string) (int, bool)) tuivie
 	return tuiview.Choice{
 		Key: src.Key, Name: src.Name, Host: src.Host, Count: count, Status: src.Status, Counted: counted,
 	}
+}
+
+// sourceTitle names a track's source as the sidebar lists it, with a server's host after it,
+// such as Navidrome · music.home.lan. A source the sidebar does not list shows its kind, such as
+// Internet radio for a station.
+//
+// Parameters:
+//   - lineup: the sources as the sidebar lists them.
+//   - key: the key of the source, such as "subsonic:3".
+//
+// Returns:
+//   - string: the source's display name, and its host when it has one.
+func sourceTitle(lineup []tuiview.Choice, key string) string {
+	for i := range lineup {
+		if lineup[i].Key == key {
+			return format.Join(lineup[i].Name, lineup[i].Host)
+		}
+	}
+
+	return accounts.SourceLabel(key)
 }

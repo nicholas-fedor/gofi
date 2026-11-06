@@ -80,7 +80,7 @@ type view struct {
 	scrobble scrobbleState
 	// nowPlaying is the Now playing view, which shows the current track in place of the open tab
 	// while it is open, and the audio output it names.
-	nowPlaying nowplaying.State
+	nowPlaying *nowplaying.State
 	// addTo is the Add to playlist menu, which hangs under the row under the cursor.
 	addTo playlistsview.AddTo
 	// marks is which of the rows the views show are favorites, and whether the current item is.
@@ -132,7 +132,7 @@ func newView() view {
 		marks:      marks.New(),
 		scrobble:   newScrobbleState(),
 		artwork:    nil,
-		nowPlaying: nowplaying.State{},
+		nowPlaying: nil,
 		albums:     nil,
 		artists:    nil,
 		tracks:     nil,

@@ -36,7 +36,7 @@ func TestNowPlayingInModel(t *testing.T) {
 
 	press(t, m, keyRune('1'))
 	press(t, m, keyRune('o'))
-	require.True(t, m.view.nowPlaying.Open)
+	require.True(t, m.view.nowPlaying.Showing())
 
 	frame := strings.Split(plainFrame(m), "\n")
 
@@ -57,20 +57,20 @@ func TestNowPlayingInModel(t *testing.T) {
 	assert.Nil(t, press(t, m, keyRune('a')))
 
 	press(t, m, keyRune(','))
-	assert.False(t, m.view.nowPlaying.Open)
+	assert.False(t, m.view.nowPlaying.Showing())
 	require.NotNil(t, m.view.settings, "the settings key opens Settings in its place")
 
 	press(t, m, keyRune('o'))
 	assert.Nil(t, m.view.settings, "the Now playing key closes Settings")
-	require.True(t, m.view.nowPlaying.Open)
+	require.True(t, m.view.nowPlaying.Showing())
 
 	press(t, m, keyRune('3'))
-	assert.False(t, m.view.nowPlaying.Open)
+	assert.False(t, m.view.nowPlaying.Showing())
 	assert.Equal(t, tabTracks, m.view.tab)
 
 	press(t, m, keyRune('o'))
 	press(t, m, keyCode(tea.KeyEscape))
-	assert.False(t, m.view.nowPlaying.Open, "esc closes it")
+	assert.False(t, m.view.nowPlaying.Showing(), "esc closes it")
 }
 
 // TestSettingsInModel covers the Settings view in the model:
@@ -164,13 +164,13 @@ func TestCoversCloseInTheMiniLayout(t *testing.T) {
 
 	m.Update(tea.WindowSizeMsg{Width: layout.FullMinWidth, Height: 36})
 	press(t, m, keyRune('o'))
-	require.True(t, m.view.nowPlaying.Open)
+	require.True(t, m.view.nowPlaying.Showing())
 
 	m.Update(tea.WindowSizeMsg{Width: 37, Height: 12})
-	assert.False(t, m.view.nowPlaying.Open)
+	assert.False(t, m.view.nowPlaying.Showing())
 
 	press(t, m, keyRune('o'))
-	assert.False(t, m.view.nowPlaying.Open, "the mini layout opens no view")
+	assert.False(t, m.view.nowPlaying.Showing(), "the mini layout opens no view")
 }
 
 // TestCoverKeySets covers the keys that close the Now playing and Settings views, and the keys
@@ -212,7 +212,7 @@ func TestCoversLeaveTheRemoveDialog(t *testing.T) {
 
 	press(t, m, keyRune('o'))
 	press(t, m, keyRune(','))
-	assert.False(t, m.view.nowPlaying.Open)
+	assert.False(t, m.view.nowPlaying.Showing())
 	assert.Nil(t, m.view.settings)
 
 	press(t, m, keyCode(tea.KeyEscape))

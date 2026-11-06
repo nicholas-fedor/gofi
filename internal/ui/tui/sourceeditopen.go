@@ -123,7 +123,7 @@ func (m *Model) openEditFlow(key string) tea.Cmd {
 // Returns:
 //   - tea.Cmd: the read of the settings and what the section reads as it shows.
 func (m *Model) openLibrarySettings() tea.Cmd {
-	m.view.nowPlaying.Open = false
+	m.view.nowPlaying.Close()
 
 	cmd := m.openSettings()
 

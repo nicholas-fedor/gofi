@@ -4,6 +4,8 @@
 package nowplaying
 
 import (
+	tea "charm.land/bubbletea/v2"
+
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 )
 
@@ -13,21 +15,23 @@ import (
 //
 // Parameters:
 //   - key: the key press, as [tea.KeyPressMsg.String] names it.
+//   - text: unused, as the view types nothing.
 //
 // Returns:
+//   - tea.Cmd: nil, as opening and closing start no command.
 //   - bool: whether the key opened or closed the view.
-func (s *State) Key(key string) bool {
-	if !s.Open {
-		s.Open = key == keymap.NowPlaying
+func (s *State) Key(key, _ string) (tea.Cmd, bool) {
+	if !s.shown {
+		s.shown = key == keymap.NowPlaying
 
-		return s.Open
+		return nil, s.shown
 	}
 
 	if key == keymap.NowPlaying || key == keymap.Esc {
-		s.Open = false
+		s.shown = false
 
-		return true
+		return nil, true
 	}
 
-	return false
+	return nil, false
 }

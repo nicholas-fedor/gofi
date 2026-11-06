@@ -8,9 +8,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/nicholas-fedor/gofi/internal/audio/output"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/player"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/nowplaying"
 )
 
 // TestNewView covers the state a model starts with. It has the Albums tab with no view in its
@@ -23,7 +21,7 @@ func TestNewView(t *testing.T) {
 	vw := newView()
 
 	assert.Equal(t, tabAlbums, vw.tab)
-	assert.Equal(t, nowplaying.State{Output: output.Device{}, Open: false}, vw.nowPlaying)
+	assert.Nil(t, vw.nowPlaying, "the Now playing view is built with the parts")
 	assert.Equal(t, player.UpNextScroll{}, vw.upNext)
 	assert.Nil(t, vw.queue)
 	assert.Nil(t, vw.artists)

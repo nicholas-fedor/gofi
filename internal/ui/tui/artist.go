@@ -117,7 +117,7 @@ func coverCrumbs(vw *view) ([]string, bool) {
 		return []string{caption.FirstRunLabel}, true
 	case vw.search.Showing():
 		return []string{searchview.Title}, true
-	case vw.nowPlaying.Open:
+	case vw.nowPlaying.Showing():
 		return []string{nowplaying.Title}, true
 	case vw.settings != nil:
 		return []string{settingsview.Title, vw.settings.Crumb()}, true

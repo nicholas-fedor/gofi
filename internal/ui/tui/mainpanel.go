@@ -92,8 +92,8 @@ func drawCover(cv *canvas.Canvas, area *layout.Rect, st *playback.State, vw *vie
 		}, pal)
 	case vw.search.Showing():
 		vw.search.Draw(cv, area, vw.frame(st), pal)
-	case vw.nowPlaying.Open:
-		drawNowPlayingTab(cv, area, st, vw, pal)
+	case vw.nowPlaying.Showing():
+		vw.nowPlaying.Draw(cv, area, vw.frame(st), pal)
 	default:
 		vw.settings.Draw(cv, area, vw.frame(st), pal)
 	}

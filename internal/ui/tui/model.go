@@ -375,7 +375,6 @@ func (m *Model) setState(st *playback.State) tea.Cmd {
 	}
 
 	m.state = *st
-	m.followOutput(st)
 
 	m.view.cursor = min(m.view.cursor, max(len(m.state.UpNext())-1, 0))
 

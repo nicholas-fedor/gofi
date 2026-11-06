@@ -8,9 +8,11 @@ import (
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	tuiview "github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/nowplaying"
 	searchview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/search"
 )
@@ -50,7 +52,15 @@ func featureBoard(t *testing.T, vw *view, board string) bool {
 		vw.focus, vw.sidebar = focusSidebar, 4
 	case "now-playing-120x36":
 		st := designtest.NowPlayingState()
-		vw.nowPlaying = nowplaying.State{Output: designtest.NowPlayingOutput, Open: true}
+		vw.nowPlaying = nowplaying.New(&tuiview.Runtime{
+			Ctx: nil, Run: nil, Player: nil, Lineup: nil, Favorites: nil, Call: nil, Load: nil,
+			State: func() *playback.State { return &st }, Gone: nil, Now: nil,
+		}, nowplaying.Deps{
+			Reports: &vw.scrobble, ServiceName: scrobbleName,
+			SourceName: func(key string) string { return sourceTitle(vw.lineup, key) },
+		})
+		vw.nowPlaying.Output = designtest.NowPlayingOutput
+		vw.nowPlaying.Show()
 		vw.scrobble.report = *designtest.Scrobbled(&st)
 	default:
 		return false

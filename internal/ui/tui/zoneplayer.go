@@ -91,8 +91,8 @@ func (volumeZone) scroll(model *Model, key string) tea.Cmd {
 // Returns:
 //   - tea.Cmd: the commands of closing the search, or nil.
 func (nowViewZone) click(model *Model) tea.Cmd {
-	if model.view.nowPlaying.Open {
-		model.view.nowPlaying.Open = false
+	if model.view.nowPlaying.Showing() {
+		model.view.nowPlaying.Close()
 
 		return nil
 	}
@@ -101,7 +101,7 @@ func (nowViewZone) click(model *Model) tea.Cmd {
 
 	model.closeSettings()
 
-	model.view.nowPlaying.Open = true
+	model.view.nowPlaying.Show()
 
 	return cmd
 }

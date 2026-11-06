@@ -40,7 +40,7 @@ func (m *Model) coverKey(key string) (tea.Cmd, bool) {
 	}
 
 	if key == keymap.Settings {
-		m.view.nowPlaying.Open = false
+		m.view.nowPlaying.Close()
 
 		return m.openSettings(), true
 	}
@@ -62,7 +62,7 @@ func (m *Model) coverKey(key string) (tea.Cmd, bool) {
 //   - tea.Cmd: the command the key starts, or nil.
 //   - bool: whether the view shows and the key was one of them.
 func (m *Model) playingListKey(key string) (tea.Cmd, bool) {
-	if !m.view.nowPlaying.Open {
+	if !m.view.nowPlaying.Showing() {
 		return nil, false
 	}
 
@@ -109,8 +109,39 @@ func (m *Model) settingsKey(key string) (tea.Cmd, bool) {
 // closeCovers closes the Now playing and Settings views, as a layout without a main panel does,
 // putting back a theme preview that was not kept.
 func (m *Model) closeCovers() {
-	m.view.nowPlaying.Open = false
+	m.view.nowPlaying.Close()
 	m.closeSettings()
+}
+
+// nowPlayingKey handles a key press for the Now playing view. The view key opens the view, and
+// while it shows, the view key and esc close it. Only the global and playback keys reach the
+// model past the open view, so the hidden tab's list keys do nothing. The keys that open another
+// view or the source menu close the view first and then reach the model.
+//
+// Parameters:
+//   - key: the key press, as [tea.KeyPressMsg.String] names it.
+//
+// Returns:
+//   - bool: whether the view took the key, so the model must not handle it.
+func (m *Model) nowPlayingKey(key string) bool {
+	now := m.view.nowPlaying
+	if !now.Showing() {
+		_, used := now.Key(key, "")
+
+		return used
+	}
+
+	if _, used := now.Key(key, ""); used {
+		return true
+	}
+
+	if coverLeaves(key) {
+		now.Close()
+
+		return false
+	}
+
+	return !coverPasses(key)
 }
 
 // applyTheme paints the TUI with a theme setting and an appearance at once, as the Settings view
@@ -152,7 +183,7 @@ func (m *Model) background(msg *tea.BackgroundColorMsg) {
 // Returns:
 //   - bool: whether the open tab is hidden.
 func tabHidden(vw *view) bool {
-	return vw.search.Showing() || vw.nowPlaying.Open || vw.settings != nil || vw.welcome != nil
+	return vw.search.Showing() || vw.nowPlaying.Showing() || vw.settings != nil || vw.welcome != nil
 }
 
 // coverLeaves reports whether a key opens a view that takes the place of the Now playing or the

@@ -33,7 +33,7 @@ func TestNowViewSource(t *testing.T) {
 		t.Run(key, func(t *testing.T) {
 			t.Parallel()
 
-			assert.Equal(t, want, nowViewSource(designMenu(), key))
+			assert.Equal(t, want, sourceTitle(designMenu(), key))
 		})
 	}
 }
@@ -90,16 +90,18 @@ func TestNowPlayingKey(t *testing.T) {
 			t.Parallel()
 
 			m, _ := newTestModel(t, "dark")
-			m.view.nowPlaying.Open = tt.open
+			if tt.open {
+				m.view.nowPlaying.Show()
+			}
 
 			assert.Equal(t, tt.taken, m.nowPlayingKey(tt.key), "taken")
-			assert.Equal(t, tt.wantOpen, m.view.nowPlaying.Open, "open")
+			assert.Equal(t, tt.wantOpen, m.view.nowPlaying.Showing(), "open")
 		})
 	}
 }
 
 // TestFollowOutput covers the device a snapshot names reaching the Output row of the Now playing
-// view, with Settings open. A switch to another rate, as an output that follows the tracks' rates
+// view, as each part follows the snapshots, with Settings open. A switch to another rate, as an output that follows the tracks' rates
 // makes, reaches it too. A snapshot that names no device leaves it as it is.
 func TestFollowOutput(t *testing.T) {
 	t.Parallel()
@@ -108,13 +110,13 @@ func TestFollowOutput(t *testing.T) {
 	m.openSettings()
 
 	device := output.Device{Backend: "PipeWire", Format: "float32", SampleRate: 44_100}
-	m.followOutput(&playback.State{Output: device})
+	m.setState(&playback.State{Output: device})
 	assert.Equal(t, device, m.view.nowPlaying.Output)
 
 	device.SampleRate = 192_000
-	m.followOutput(&playback.State{Output: device})
+	m.setState(&playback.State{Output: device})
 	assert.Equal(t, device, m.view.nowPlaying.Output)
 
-	m.followOutput(&playback.State{})
+	m.setState(&playback.State{})
 	assert.Equal(t, device, m.view.nowPlaying.Output, "a snapshot that names no device changes nothing")
 }

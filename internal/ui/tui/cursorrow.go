@@ -4,7 +4,6 @@
 package tui
 
 import (
-	"github.com/nicholas-fedor/gofi/internal/playback"
 	tuiview "github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 )
 
@@ -19,8 +18,8 @@ func (m *Model) actionRow() (tuiview.Row, bool) {
 	vw := &m.view
 
 	switch {
-	case vw.nowPlaying.Open:
-		return playingRow(&m.state)
+	case vw.nowPlaying.Showing():
+		return vw.nowPlaying.Focused()
 	case vw.settings != nil, vw.welcome != nil:
 		return tuiview.Row{}, false
 	case vw.search.Showing():
@@ -46,22 +45,4 @@ func (vw *view) tabRow() (tuiview.Row, bool) {
 	}
 
 	return tuiview.Row{}, false
-}
-
-// playingRow returns the current item as the row the keys act on: its station for a radio
-// stream, or its track.
-//
-// Parameters:
-//   - st: the playback state.
-//
-// Returns:
-//   - tuiview.Row: the row.
-//   - bool: whether an item is current.
-func playingRow(st *playback.State) (tuiview.Row, bool) {
-	item, _ := st.CurrentItem()
-	if item.Source == "" {
-		return tuiview.Row{}, false
-	}
-
-	return tuiview.ItemRow(&item), true
 }

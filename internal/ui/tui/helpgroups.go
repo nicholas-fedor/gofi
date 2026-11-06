@@ -40,7 +40,7 @@ func helpGroups(vw *view) []help.Group {
 // Returns:
 //   - []help.Group: the group, or none.
 func viewHelp(vw *view) []help.Group {
-	if vw.tab != tabSources || vw.settings != nil || vw.nowPlaying.Open || vw.search.Showing() {
+	if vw.tab != tabSources || vw.settings != nil || vw.nowPlaying.Showing() || vw.search.Showing() {
 		return nil
 	}
 

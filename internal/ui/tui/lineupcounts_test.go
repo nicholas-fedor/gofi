@@ -15,6 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/nowplaying"
 )
 
 // countedBrowser is a browser whose albums, artists and tracks report their sizes, as the local
@@ -132,7 +133,10 @@ func TestCountKind(t *testing.T) {
 		{name: "radio", open: tabRadio, expected: kindAlbums},
 		{name: "sources", open: tabSources, expected: kindAlbums},
 		{name: "search", open: tabArtists, covered: func(vw *view) { vw.search = shownSearch(t) }, expected: kindAlbums},
-		{name: "now playing", open: tabTracks, covered: func(vw *view) { vw.nowPlaying.Open = true }, expected: kindAlbums},
+		{name: "now playing", open: tabTracks, covered: func(vw *view) {
+			vw.nowPlaying = nowplaying.New(nil, nowplaying.Deps{})
+			vw.nowPlaying.Show()
+		}, expected: kindAlbums},
 	}
 
 	for _, tt := range tests {

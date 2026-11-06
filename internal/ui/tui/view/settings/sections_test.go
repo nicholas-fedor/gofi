@@ -229,7 +229,7 @@ func TestPlaybackLines(t *testing.T) {
 	assert.Equal(t, menuAct(settings.SampleRateKey), lines[2].act)
 	assert.Equal(t, "44.1 kHz · float32", lines[5].value.text)
 
-	state.SetOutput(output.Device{Backend: "PipeWire", Format: "float32", SampleRate: 192_000})
+	state.setOutput(output.Device{Backend: "PipeWire", Format: "float32", SampleRate: 192_000})
 	assert.Equal(t, "PipeWire · 192 kHz · float32", state.playbackLines()[5].value.text, "the rate in use now")
 	assert.Equal(t, 2, lines[10].value.chosen, "album")
 	assert.Equal(t, "−6.0 dB", lines[19].value.text)

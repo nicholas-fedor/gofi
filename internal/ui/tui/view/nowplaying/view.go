@@ -16,13 +16,13 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/player"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 )
 
 // Look is what the Now playing view draws beside the playback state and its own state:
 //   - the current track's cover.
 //   - the name of its source.
 //   - how the scrobbler stands with it.
-//   - the zones of the parts whose clicks the caller acts on.
 type Look struct {
 	// Cover is the current track's cover, or nil while the placeholder shows.
 	Cover *artwork.Tile
@@ -30,8 +30,6 @@ type Look struct {
 	Scrobble *scrobble.Report
 	// ServiceName names a scrobbling service, such as Last.fm for [scrobble.Lastfm].
 	ServiceName func(service string) string
-	// Zones are the zones of the parts the caller acts on.
-	Zones *Zones
 	// Source names the current track's source as the sidebar names it, with a server's host
 	// after it, such as Navidrome · music.home.lan.
 	Source string
@@ -84,12 +82,58 @@ const (
 // Parameters:
 //   - cv: the canvas to draw on.
 //   - area: where the panel goes, including its border.
+//   - frame: the playback state to show and the covers drawn so far.
+//   - pal: the styles to draw with.
+func (s *State) Draw(cv *canvas.Canvas, area *layout.Rect, frame *view.Frame, pal *style.Palette) {
+	st := frame.Playback
+	look := s.look(st, frame.Covers, pal)
+
+	draw(cv, area, st, s, &look, pal)
+}
+
+// look returns what the view draws beside the snapshot: the current track's cover, the name of
+// its source and the scrobbler's report.
+//
+// Parameters:
+//   - st: the playback state to show.
+//   - covers: the covers drawn so far, or nil.
+//   - pal: the styles to draw with, whose background the cover sits on.
+//
+// Returns:
+//   - Look: what the view draws.
+func (s *State) look(st *playback.State, covers view.Covers, pal *style.Palette) Look {
+	shown := Look{Cover: nil, Scrobble: nil, ServiceName: s.deps.ServiceName, Source: ""}
+
+	item, ok := st.NowPlaying()
+	if !ok {
+		return shown
+	}
+
+	if covers != nil {
+		shown.Cover = covers.Cover(item.Source, item.AlbumRef, Tile(), pal.Theme.Color(theme.Background))
+	}
+
+	if s.deps.Reports != nil {
+		shown.Scrobble = new(s.deps.Reports.Report())
+	}
+
+	if s.deps.SourceName != nil {
+		shown.Source = s.deps.SourceName(item.Source)
+	}
+
+	return shown
+}
+
+// draw draws the Now playing panel, as Draw describes, with what it draws beside the snapshot.
+//
+// Parameters:
+//   - cv: the canvas to draw on.
+//   - area: where the panel goes, including its border.
 //   - st: the playback state to show.
 //   - state: the view, which names the audio output.
-//   - look: the cover, the source's name, the scrobbler's report and the zones the caller acts
-//     on.
+//   - look: the cover, the source's name and the scrobbler's report.
 //   - pal: the styles to draw with.
-func Draw(cv *canvas.Canvas, area *layout.Rect, st *playback.State, state *State, look *Look, pal *style.Palette) {
+func draw(cv *canvas.Canvas, area *layout.Rect, st *playback.State, state *State, look *Look, pal *style.Palette) {
 	inside := style.DrawPanel(cv, area, &style.Panel{
 		Title: Title, Count: "", Footer: "", Toolbar: nil, Menus: nil, Background: theme.Background,
 		CountCells: 0, Dashes: 0, Focused: true,
@@ -97,7 +141,7 @@ func Draw(cv *canvas.Canvas, area *layout.Rect, st *playback.State, state *State
 
 	drawArt(cv, &inside, st, look.Cover, pal)
 	drawInfo(cv, &inside, st, state.Output, look, pal)
-	drawUpNext(cv, &inside, st.UpNext(), look.Zones, pal)
+	drawUpNext(cv, &inside, st.UpNext(), pal)
 }
 
 // Tile returns the size of the cover in the Now playing view, from its board. A panel too small
@@ -189,9 +233,8 @@ func drawInfo(
 //   - cv: the canvas to draw on.
 //   - inside: the inside of the panel.
 //   - next: the entries that play next.
-//   - zones: the zones the caller acts on, which hold the entries'.
 //   - pal: the styles to draw with.
-func drawUpNext(cv *canvas.Canvas, inside *layout.Rect, next []playback.Entry, zones *Zones, pal *style.Palette) {
+func drawUpNext(cv *canvas.Canvas, inside *layout.Rect, next []playback.Entry, pal *style.Palette) {
 	if len(next) == 0 {
 		return
 	}
@@ -216,7 +259,7 @@ func drawUpNext(cv *canvas.Canvas, inside *layout.Rect, next []playback.Entry, z
 		textAt(cv, inside, titleCol, row, canvas.Fit(item.Title, lengthCol-layout.Margin-titleCol), title)
 		textAt(cv, inside, lengthCol, row, length, pal.Dim)
 
-		markUpNext(cv, col, end, row, next[i].ID, zones)
+		markUpNext(cv, col, end, row, next[i].ID)
 	}
 }
 

@@ -7,12 +7,6 @@ import (
 	tea "charm.land/bubbletea/v2"
 )
 
-// upNextEntryZone is an entry of the Now playing view's up next list.
-type upNextEntryZone struct {
-	// id is the entry's ID in the queue.
-	id uint64
-}
-
 // upNextPanelZone is an entry of the Up next panel of wide windows.
 type upNextPanelZone struct {
 	// id is the entry's ID in the queue.
@@ -21,24 +15,12 @@ type upNextPanelZone struct {
 	rows int
 }
 
-// The up next entries play on a double-click, as the Queue view's rows do, and the Up next
-// panel's entries scroll with the wheel. Neither list has a cursor for a single click to move.
+// The Up next panel's entries play on a double-click, as the Queue view's rows do, and scroll
+// with the wheel. The list has no cursor for a single click to move.
 var (
-	_ opener   = upNextEntryZone{id: 0}
 	_ opener   = upNextPanelZone{id: 0, rows: 0}
 	_ scroller = upNextPanelZone{id: 0, rows: 0}
 )
-
-// open plays the entry, as enter does on it in the Queue view.
-//
-// Parameters:
-//   - model: the model.
-//
-// Returns:
-//   - tea.Cmd: the jump command.
-func (z upNextEntryZone) open(model *Model) tea.Cmd {
-	return model.jumpTo(z.id)
-}
 
 // open plays the entry, as enter does on it in the Queue view.
 //

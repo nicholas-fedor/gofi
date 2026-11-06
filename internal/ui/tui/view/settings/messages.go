@@ -9,6 +9,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/doctor"
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/settings"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 )
 
 // ReadMsg delivers the settings the sections show, read as the view opens and after each change
@@ -48,7 +49,8 @@ type DesktopMsg struct {
 
 // Update takes in the outcome of one of the view's calls: the settings it read, the outcome of a
 // change, how the scrobbling services are linked, and the desktop check. It also takes text
-// pasted while a text setting is edited in its field. A failed read keeps
+// pasted while a text setting is edited in its field, and each playback snapshot, whose audio
+// output the Output row names once an output reports one. A failed read keeps
 // what the view shows. A failed change reads the settings again, so the view shows what they
 // hold.
 //
@@ -59,6 +61,29 @@ type DesktopMsg struct {
 //   - tea.Cmd: the write of a change that waited, the read after a failed change, or nil.
 //   - bool: whether the message was the view's to handle.
 func (s *State) Update(msg tea.Msg) (tea.Cmd, bool) {
+	switch msg := msg.(type) {
+	case tea.PasteMsg:
+		return nil, s.paste(msg.Content)
+	case view.PlaybackMsg:
+		if msg.State.Output.SampleRate > 0 {
+			s.setOutput(msg.State.Output)
+		}
+
+		return nil, true
+	default:
+		return s.land(msg)
+	}
+}
+
+// land takes in the outcome of one of the view's calls, as Update describes.
+//
+// Parameters:
+//   - msg: the message.
+//
+// Returns:
+//   - tea.Cmd: the read a failed change starts, or nil.
+//   - bool: whether the message was such an outcome.
+func (s *State) land(msg tea.Msg) (tea.Cmd, bool) {
 	switch msg := msg.(type) {
 	case ReadMsg:
 		s.landValues(&msg)
@@ -80,8 +105,6 @@ func (s *State) Update(msg tea.Msg) (tea.Cmd, bool) {
 		s.terminals.preferred, s.terminals.found = msg.preferred, msg.found
 
 		return nil, true
-	case tea.PasteMsg:
-		return nil, s.paste(msg.Content)
 	default:
 		return nil, false
 	}

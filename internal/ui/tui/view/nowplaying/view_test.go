@@ -29,12 +29,6 @@ type beside struct {
 	device output.Device
 }
 
-// upNextZone stands in for the caller's zone of an up next entry.
-type upNextZone struct {
-	// id is the entry's ID in the queue.
-	id uint64
-}
-
 // Now playing board geometry: the main panel of the full layout at 120x36.
 const (
 	// nowViewBoardWidth is the width of the board's main panel.
@@ -97,13 +91,10 @@ func nowViewCanvasFrom(t *testing.T, width, height int, st *playback.State, from
 	pal := designtest.Palette(t)
 	cv := canvas.New(width, height, pal.Base)
 	item, _ := st.NowPlaying()
-	view := State{Output: from.device, Open: true}
-	look := Look{
-		Cover: nil, Scrobble: from.report, ServiceName: serviceName, Source: boardSource(item.Source),
-		Zones: &Zones{UpNext: func(id uint64) any { return upNextZone{id: id} }},
-	}
+	view := State{rt: nil, deps: Deps{}, Output: from.device, shown: true}
+	look := Look{Cover: nil, Scrobble: from.report, ServiceName: serviceName, Source: boardSource(item.Source)}
 
-	Draw(cv, &layout.Rect{Col: 0, Row: 0, Width: width, Height: height}, st, &view, &look, pal)
+	draw(cv, &layout.Rect{Col: 0, Row: 0, Width: width, Height: height}, st, &view, &look, pal)
 
 	return cv
 }
