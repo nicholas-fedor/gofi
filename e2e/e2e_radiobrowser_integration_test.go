@@ -87,9 +87,12 @@ func TestRadioBrowser(t *testing.T) {
 	_, err = sb.Run(t.Context(), "", "resume")
 	require.NoError(t, err)
 
-	out, err = sb.Run(t.Context(), "", "status")
-	require.NoError(t, err)
-	assert.True(t, strings.HasPrefix(out, "playing  "), out)
+	// A resume opens the station anew, so the status reads loading until it plays.
+	require.Eventually(t, func() bool {
+		out, err = sb.Run(t.Context(), "", "status")
+
+		return err == nil && strings.HasPrefix(out, "playing  ")
+	}, screenTimeout, clickPoll, "the station plays again")
 
 	assert.Never(t, func() bool { return directory.Clicks(directorytest.GrooveSalad) > 1 }, time.Second, clickPoll,
 		"pausing and resuming start nothing")
