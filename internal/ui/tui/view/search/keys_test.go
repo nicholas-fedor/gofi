@@ -42,7 +42,7 @@ func TestKeyTyping(t *testing.T) {
 
 	closed, ok := s.Key(keymap.Esc, "")
 	require.True(t, ok)
-	assert.Equal(t, ClosedMsg{}, run(t, closed))
+	assert.Nil(t, closed)
 	assert.False(t, s.Showing())
 	assert.Empty(t, s.query, "esc ends the search")
 }

@@ -10,6 +10,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/source"
+	tuiview "github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 )
 
 // scanProgressMsg tells the model how far a whole scan of the music folders has come, which the
@@ -104,8 +105,7 @@ func (m *Model) relistLocal() tea.Cmd {
 		return nil
 	}
 
-	m.view.albums.Relist()
 	m.lineup.refresh()
 
-	return tea.Batch(m.view.albums.Load(), m.reopenTab())
+	return m.relist(tuiview.Rescanned)
 }

@@ -40,9 +40,38 @@ type ChangedMsg struct {
 	Kind changes.Kind
 }
 
+// Relist is why the active source's listing starts over.
+type Relist int
+
+// ListingMsg tells every view that the active source's listing starts over in a new generation,
+// and why, so a view that lists the active source while its tab is hidden lists it again.
+type ListingMsg struct {
+	// Why is why the listing starts over.
+	Why Relist
+}
+
+// TabKeyMsg tells every view that a tab opened by its key, or that the TUI moves to another
+// place. A view that shows a detail closes it, so its tab's key goes back to its listing.
+type TabKeyMsg struct{}
+
 // Covers holds the album covers the TUI has loaded for the terminal's graphics.
 type Covers interface {
 	// Cover returns the cover of an album at a size on a background, or nil while it has not
 	// loaded and the placeholder shows.
 	Cover(source, album string, size artwork.TileSize, bg color.Color) *artwork.Tile
 }
+
+// Why the active source's listing starts over.
+const (
+	// Switched is another source becoming active, as a pick, a step through the sources or the
+	// removal of the active source makes it. What a view kept of the source before it, such as an
+	// artist filter or an album's detail, means nothing to the new one.
+	Switched Relist = iota + 1
+	// Refreshed is the active source dropping what its browser keeps, so its listings are asked
+	// for again from the top.
+	Refreshed
+	// Rescanned is a scan listing the local files again, which keeps the cursor on its album.
+	Rescanned
+	// Unfiltered is the artist filter dropped, as leaving an artist's albums drops it.
+	Unfiltered
+)

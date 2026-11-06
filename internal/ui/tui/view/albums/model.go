@@ -96,20 +96,6 @@ func (s *State) Filter(artist Artist) {
 	s.artist = artist
 }
 
-// Relist lists the active source again with the cursor and the scroll position kept, as after a
-// scan listed the local files again. The cursor goes back to its album once the album's row
-// loads. The caller starts a new generation and loads.
-func (s *State) Relist() {
-	held := ""
-	if album, ok := s.albums.Focused(); ok {
-		held = album.Ref
-	}
-
-	s.albums.Clear()
-
-	s.held = held
-}
-
 // Resize takes the panel the view draws in: the list's rows, the grid's size and the album
 // detail's height. It keeps the cursor in view and asks for the albums the larger list may now
 // show. An empty panel closes the menus.
@@ -172,4 +158,18 @@ func (s *State) keep() {
 //   - bool: whether it does.
 func (s *State) listsFavorites() bool {
 	return s.order.favoritesOnly(s.artist, s.rt.Favorites != nil)
+}
+
+// rescan lists the active source again with the cursor and the scroll position kept, as after a
+// scan listed the local files again. The cursor goes back to its album once the album's row
+// loads. The caller loads in the new generation.
+func (s *State) rescan() {
+	held := ""
+	if album, ok := s.albums.Focused(); ok {
+		held = album.Ref
+	}
+
+	s.albums.Clear()
+
+	s.held = held
 }

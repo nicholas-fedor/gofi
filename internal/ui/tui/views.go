@@ -10,7 +10,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
-	albumsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/albums"
+	tuiview "github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 	sourcesview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/sources"
 )
 
@@ -45,20 +45,20 @@ func runUnder(ctx context.Context) runFunc {
 // Returns:
 //   - tea.Cmd: the command the view starts as it opens, or nil.
 func (m *Model) openTab(next tab) tea.Cmd {
-	m.view.albums.CloseDetail()
-	m.view.lists.Close()
+	closed := m.view.partsAll(tuiview.TabKeyMsg{})
 
 	if next == m.view.tab {
-		return nil
+		return closed
 	}
 
 	m.view.tab = next
 
-	if part := m.view.spec(next).part; part != nil {
-		return part.Open()
+	part := m.view.spec(next).part
+	if part == nil {
+		return closed
 	}
 
-	return nil
+	return tea.Batch(closed, part.Open())
 }
 
 // helpMsg handles the key presses of the help overlay: every key but ctrl+c while it shows, and the
@@ -172,9 +172,5 @@ func (m *Model) sourcesChanged(msg sourcesview.ChangedMsg) tea.Cmd {
 		return nil
 	}
 
-	m.view.albums.Filter(albumsview.Artist{Ref: "", Name: ""})
-	m.view.albums.CloseDetail()
-	m.view.albums.Show()
-
-	return tea.Batch(m.view.albums.Load(), m.reopenTab())
+	return m.relist(tuiview.Switched)
 }

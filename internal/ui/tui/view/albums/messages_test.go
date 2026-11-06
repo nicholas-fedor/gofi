@@ -194,3 +194,80 @@ func TestUpdateOpenAlbum(t *testing.T) {
 	require.True(t, ok)
 	assert.Equal(t, album, opened)
 }
+
+// TestUpdateListing covers the view following a new listing of the active source, whether it shows
+// or not: another source drops the artist filter and the album detail, a refresh keeps them, a
+// scan keeps the cursor's album to go back to, and a dropped filter lists every album. Each loads
+// the first pages.
+func TestUpdateListing(t *testing.T) {
+	t.Parallel()
+
+	artist := Artist{Ref: "ar-1", Name: "Massive Attack"}
+	album := designtest.DetailAlbum()
+
+	// tests lists each reason with the filter and detail it leaves.
+	tests := []struct {
+		name     string
+		why      view.Relist
+		filtered bool
+		detailed bool
+	}{
+		{"another source", view.Switched, false, false},
+		{"a refresh", view.Refreshed, true, true},
+		{"a dropped filter", view.Unfiltered, false, true},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			s, _ := newState(t, &designtest.AlbumsBrowser{}, nil)
+			s.Filter(artist)
+			s.OpenDetail(&album)
+
+			cmd, ok := s.Update(view.ListingMsg{Why: tt.why})
+			require.True(t, ok)
+			assert.NotNil(t, cmd, "the first pages load")
+			assert.Equal(t, tt.filtered, s.Artist().Ref != "")
+
+			_, open := s.Detail()
+			assert.Equal(t, tt.detailed, open)
+		})
+	}
+
+	s, _ := boardState(t)
+	focused, ok := s.albums.Focused()
+	require.True(t, ok)
+
+	_, ok = s.Update(view.ListingMsg{Why: view.Rescanned})
+	require.True(t, ok)
+	assert.Equal(t, focused.Ref, s.held, "a scan goes back to the cursor's album once it lands")
+}
+
+// TestUpdateHandOffs covers what the TUI hands the Albums view alone or every view: a tab's key
+// closes the album detail, and an artist to open lists the artist's albums with the detail closed.
+func TestUpdateHandOffs(t *testing.T) {
+	t.Parallel()
+
+	s, _ := newState(t, &designtest.AlbumsBrowser{}, nil)
+	album := designtest.DetailAlbum()
+
+	s.OpenDetail(&album)
+
+	cmd, ok := s.Update(view.TabKeyMsg{})
+	require.True(t, ok)
+	assert.Nil(t, cmd)
+
+	_, open := s.Detail()
+	assert.False(t, open, "a tab's key closes the detail")
+
+	s.OpenDetail(&album)
+
+	cmd, ok = s.Update(view.OpenArtistMsg{Artist: media.Artist{Source: source.LocalKey, Ref: "ar-1", Name: "Air"}})
+	require.True(t, ok)
+	assert.NotNil(t, cmd, "the artist's first albums load")
+	assert.Equal(t, Artist{Ref: "ar-1", Name: "Air"}, s.Artist())
+
+	_, open = s.Detail()
+	assert.False(t, open)
+}

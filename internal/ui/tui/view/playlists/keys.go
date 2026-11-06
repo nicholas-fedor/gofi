@@ -43,6 +43,7 @@ func (s *State) gridKey(key string) (tea.Cmd, bool) {
 // Otherwise:
 //   - [ and ] list the source before or after the one listed, and ctrl+s opens the source menu
 //     while the listing shows.
+//   - ctrl+r refreshes the view's own source, in place of the active one.
 //   - the keys that edit gofi's own playlists and the detail's own keys, and the grid's keys.
 //   - enter opens the playlist under the cursor, or asks to create one on the create row.
 //   - a and A add the playlist under the cursor to the queue.
@@ -59,6 +60,10 @@ func (s *State) gridKey(key string) (tea.Cmd, bool) {
 func (s *State) Key(key, _ string) (tea.Cmd, bool) {
 	if s.pickers.Menu() {
 		return s.pickers.Key(key)
+	}
+
+	if key == keymap.Refresh {
+		return s.Refresh(), true
 	}
 
 	if key != keymap.SourceMenu || s.detail == nil {

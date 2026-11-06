@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/changes"
 	"github.com/nicholas-fedor/gofi/internal/media"
@@ -63,4 +64,18 @@ func TestUpdateChanged(t *testing.T) {
 
 	_, ok := r.s.Update(view.ChangedMsg{Kind: changes.KindStations})
 	assert.False(t, ok)
+}
+
+// TestUpdateTabKey covers a tab's key closing the playlist detail, so the Playlists key goes back
+// to the listing.
+func TestUpdateTabKey(t *testing.T) {
+	t.Parallel()
+
+	r := builtinRig(t, 0)
+	require.True(t, r.s.Detailed())
+
+	cmd, ok := r.s.Update(view.TabKeyMsg{})
+	require.True(t, ok)
+	assert.Nil(t, cmd)
+	assert.False(t, r.s.Detailed())
 }

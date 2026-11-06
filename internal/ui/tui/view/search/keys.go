@@ -107,13 +107,13 @@ func (s *State) resultKey(key string) (tea.Cmd, bool) {
 //   - text: the text the key types, or "".
 //
 // Returns:
-//   - tea.Cmd: the debounce of a changed query, the message that the view closed, or nil.
+//   - tea.Cmd: the debounce of a changed query, or nil.
 func (s *State) typeKey(key, text string) tea.Cmd {
 	switch key {
 	case keymap.Esc:
 		s.Close()
 
-		return ask(ClosedMsg{})
+		return nil
 	case keymap.Backspace:
 		return s.backspace()
 	case keymap.Down, keymap.NextFocus, keymap.Enter:

@@ -12,10 +12,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/search"
 )
 
-// ClosedMsg tells the caller the view closed and ended its search, so the view under it can load
-// what it shows.
-type ClosedMsg struct{}
-
 // tickMsg starts the search of a generation, once typing has paused.
 type tickMsg struct {
 	// gen is the generation the tick belongs to.

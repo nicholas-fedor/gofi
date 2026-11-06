@@ -8,6 +8,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/changes"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	stationdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/station"
@@ -109,7 +110,7 @@ func (m *Model) landImport(msg *stationimport.ImportedMsg) tea.Cmd {
 	}
 
 	return tea.Batch(
-		m.view.radio.Load(),
+		m.libraryChanged(changes.KindStations),
 		m.view.toasts.Push(toast.Info, toastImportedTitle, format.Plural(msg.Tally.Added, "station")+importedCopy),
 	)
 }
@@ -129,7 +130,7 @@ func (m *Model) landStation(msg *stationdialog.AddedMsg) tea.Cmd {
 		return nil
 	}
 
-	return m.view.radio.Load()
+	return m.libraryChanged(changes.KindStations)
 }
 
 // openAddStation opens the Add station dialog, which adds the station through adder: the first
@@ -198,7 +199,7 @@ func (m *Model) stationOutcome(msg tea.Msg) (tea.Cmd, bool) {
 			return nil, true
 		}
 
-		return m.view.radio.Load(), true
+		return m.libraryChanged(changes.KindStations), true
 	case stationdialog.RemoveAskMsg:
 		if m.opts.Radio.Stations != nil {
 			m.openDialog(stationdialog.NewRemove(m.stationDeps(), &msg.Station))
@@ -209,10 +210,12 @@ func (m *Model) stationOutcome(msg tea.Msg) (tea.Cmd, bool) {
 		if msg.Err != nil {
 			m.log.Warn().Err(msg.Err).Msg("could not remove the station")
 
-			return tea.Batch(m.view.toasts.Fail(msg.Err, toastRemoveTitle), m.view.radio.Load()), true
+			failed := m.view.toasts.Fail(msg.Err, toastRemoveTitle)
+
+			return tea.Batch(failed, m.libraryChanged(changes.KindStations)), true
 		}
 
-		return m.view.radio.Load(), true
+		return m.libraryChanged(changes.KindStations), true
 	case stationimport.ImportedMsg:
 		return m.landImport(&msg), true
 	default:

@@ -11,7 +11,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	tuiview "github.com/nicholas-fedor/gofi/internal/ui/tui/view"
-	albumsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/albums"
 )
 
 // browse handles the keys of the compact and full layouts:
@@ -81,8 +80,8 @@ func (m *Model) loadItems(
 
 // switchSource makes another source active and lists it from its first album. While the Artists or
 // Tracks view shows, it also lists the source from its first artist or track. The switch starts a
-// new generation, which cancels the requests made for the source before it. It drops the artist
-// filter and closes the album detail, whose Refs only mean something to the source before it.
+// new generation, which cancels the requests made for the source before it. The views drop what
+// only means something to the source before it, such as the artist filter and the album detail.
 //
 // Parameters:
 //   - step: the move to the other source, such as the one to the source after the active one. It
@@ -96,12 +95,20 @@ func (m *Model) switchSource(step func() bool) tea.Cmd {
 		return nil
 	}
 
-	m.view.albums.Filter(albumsview.Artist{Ref: "", Name: ""})
+	return m.relist(tuiview.Switched)
+}
 
-	m.view.albums.CloseDetail()
-	m.view.albums.Show()
-
-	return tea.Batch(m.view.albums.Load(), m.reopenTab())
+// relist tells the views that the active source's listing starts over, and why. The Albums tab
+// lists it whether it shows or not. The open tab's part lists it again while it lists the active
+// source.
+//
+// Parameters:
+//   - why: why the listing starts over.
+//
+// Returns:
+//   - tea.Cmd: the commands for the first pages, or nil.
+func (m *Model) relist(why tuiview.Relist) tea.Cmd {
+	return tea.Batch(m.view.partsAll(tuiview.ListingMsg{Why: why}), m.reopenTab())
 }
 
 // activateSource makes another source the active one, as a view asked: the source a menu chose,
@@ -125,22 +132,17 @@ func (m *Model) activateSource(msg tuiview.ActivateSourceMsg) tea.Cmd {
 }
 
 // refreshSource drops what the active source's browser keeps and lists the source again from its
-// first album, with the artist filter kept. While the Playlists view shows, it refreshes that
-// view's source instead. The refresh starts a new generation, which cancels the requests made
-// before it, so their pages never land. It is how a listing that failed to load is asked for again.
-// An open album detail loads its tracks again too. The Artists or Tracks view, while it shows,
-// lists the source again from the top.
+// first album, with the artist filter kept. The Playlists view takes the key for its own source
+// while it shows. The refresh starts a new generation, which cancels the requests made before it,
+// so their pages never land. It is how a listing that failed to load is asked for again. An open
+// album detail loads its tracks again too. The Artists or Tracks view, while it shows, lists the
+// source again from the top.
 //
 // Returns:
 //   - tea.Cmd: the commands for the first pages and the album's tracks, or nil when there is no
 //     source.
 func (m *Model) refreshSource() tea.Cmd {
-	if m.view.tab == tabPlaylists && !tabHidden(&m.view) {
-		return m.view.lists.Refresh()
-	}
-
 	m.lineup.refresh()
-	m.view.albums.Show()
 
-	return tea.Batch(m.view.albums.Load(), m.reopenTab())
+	return m.relist(tuiview.Refreshed)
 }

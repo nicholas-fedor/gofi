@@ -213,3 +213,17 @@ func TestListKeys(t *testing.T) {
 	_, ok = r.s.gridKey(keymap.ViewToggle)
 	assert.False(t, ok, "the open takes the keys")
 }
+
+// TestRefreshKey covers ctrl+r refreshing the view's own source, which drops what its browser keeps
+// and lists it again, in place of the active source the TUI would refresh.
+func TestRefreshKey(t *testing.T) {
+	t.Parallel()
+
+	r := newRig(t, nil, youtubeSource(youtubeLister()))
+	r.open(t)
+
+	cmd, ok := r.s.Key(keymap.Refresh, "")
+	require.True(t, ok)
+	assert.NotNil(t, cmd)
+	assert.Equal(t, []string{designtest.YouTubeKey}, r.lineup.refreshed)
+}

@@ -57,7 +57,7 @@ const editFailedTitle = "Could not change playlist"
 // open detail, and how a change to gofi's own playlists went, which arrive whether the view shows
 // or not. A change that failed asks the TUI for a toast that points at the log. Either way the
 // view lists gofi's own playlists again, as it does after the playlists, the favorites or the plays
-// changed.
+// changed. A tab's key closes the playlist detail.
 //
 // Parameters:
 //   - msg: the message.
@@ -77,6 +77,10 @@ func (s *State) Update(msg tea.Msg) (tea.Cmd, bool) {
 		return s.landEdited(&msg), true
 	case view.ChangedMsg:
 		return s.relist(msg.Kind)
+	case view.TabKeyMsg:
+		s.Close()
+
+		return nil, true
 	default:
 		return nil, false
 	}

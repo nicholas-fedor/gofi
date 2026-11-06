@@ -340,15 +340,15 @@ func TestShow(t *testing.T) {
 	assert.Equal(t, []media.AlbumSort{media.SortAdded}, s.Orders())
 }
 
-// TestRelist covers listing the local files again with the cursor kept. The album under it is
+// TestRescan covers listing the local files again with the cursor kept. The album under it is
 // held, so the cursor goes back to it once its row lands. A cursor on no loaded album holds
 // nothing.
-func TestRelist(t *testing.T) {
+func TestRescan(t *testing.T) {
 	t.Parallel()
 
 	s, _ := boardState(t)
 
-	s.Relist()
+	s.rescan()
 
 	assert.Equal(t, designtest.BoardAlbums()[designtest.AlbumsCursor].Ref, s.held)
 	assert.Equal(t, designtest.AlbumsCursor, s.Cursor(), "the cursor stays")
@@ -356,7 +356,7 @@ func TestRelist(t *testing.T) {
 	length, _ := s.Length()
 	assert.Zero(t, length, "the listing is dropped")
 
-	s.Relist()
+	s.rescan()
 	assert.Empty(t, s.held, "no album is under the cursor")
 }
 

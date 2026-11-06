@@ -272,6 +272,25 @@ func (vw *view) partsAll(msg tea.Msg) tea.Cmd {
 	return tea.Batch(cmds...)
 }
 
+// partMsg hands a tab's part a message, such as an album to open.
+//
+// Parameters:
+//   - t: the tab.
+//   - msg: the message.
+//
+// Returns:
+//   - tea.Cmd: the command the part starts, or nil.
+func (vw *view) partMsg(t tab, msg tea.Msg) tea.Cmd {
+	part := vw.spec(t).part
+	if part == nil {
+		return nil
+	}
+
+	cmd, _ := part.Update(msg)
+
+	return cmd
+}
+
 // resizeParts fits each part to the main panel.
 //
 // Parameters:

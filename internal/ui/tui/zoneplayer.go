@@ -89,7 +89,7 @@ func (volumeZone) scroll(model *Model, key string) tea.Cmd {
 //   - model: the model.
 //
 // Returns:
-//   - tea.Cmd: the commands of closing the search, or nil.
+//   - tea.Cmd: always nil.
 func (nowViewZone) click(model *Model) tea.Cmd {
 	if model.view.nowPlaying.Showing() {
 		model.view.nowPlaying.Close()
@@ -97,13 +97,12 @@ func (nowViewZone) click(model *Model) tea.Cmd {
 		return nil
 	}
 
-	cmd := model.leaveSearch()
-
+	model.leaveSearch()
 	model.closeSettings()
 
 	model.view.nowPlaying.Show()
 
-	return cmd
+	return nil
 }
 
 // click opens the Queue view.
@@ -112,7 +111,7 @@ func (nowViewZone) click(model *Model) tea.Cmd {
 //   - model: the model.
 //
 // Returns:
-//   - tea.Cmd: the commands of closing the search, or nil.
+//   - tea.Cmd: the command the Queue view starts as it opens, or nil.
 func (queueViewZone) click(model *Model) tea.Cmd {
 	return model.goTo(tabQueue)
 }

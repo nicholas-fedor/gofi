@@ -9,12 +9,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/ui/caption"
 	tuiview "github.com/nicholas-fedor/gofi/internal/ui/tui/view"
-	albumsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/albums"
 )
 
-// openArtist shows an artist's albums. It makes the artist's source active and opens the Albums tab
-// filtered to the artist. Then it asks for the first pages. The Search view closes without
-// stopping, so esc can go back to its results.
+// openArtist shows an artist's albums. It makes the artist's source active and opens the Albums tab,
+// whose view lists the artist's albums. The Search view closes without stopping, so esc can go back
+// to its results.
 //
 // Parameters:
 //   - artist: the artist, whose Source names the source to list and whose Ref filters it.
@@ -30,16 +29,13 @@ func (m *Model) openArtist(artist *media.Artist) tea.Cmd {
 	m.view.search.Hide()
 
 	m.view.tab = tabAlbums
-	m.view.albums.CloseDetail()
-	m.view.albums.Filter(albumsview.Artist{Ref: artist.Ref, Name: artist.Name})
-	m.view.albums.Show()
 
-	return m.view.albums.Load()
+	return m.view.partMsg(tabAlbums, tuiview.OpenArtistMsg{Artist: *artist})
 }
 
 // openAlbum opens an album's detail on its source, which becomes the active one. The Albums tab
-// opens under it and lists the source from the top. The Playlists view's detail closes, so its key
-// goes back to its listing.
+// opens under it and lists the source from the top. The tabs' details close, so the Playlists
+// key goes back to its listing.
 //
 // Parameters:
 //   - album: the album, whose Source names the source to list.
@@ -53,32 +49,28 @@ func (m *Model) openAlbum(album *media.Album) tea.Cmd {
 	}
 
 	m.view.tab = tabAlbums
-	m.view.lists.Close()
 
-	cmd, _ := m.view.albums.Update(tuiview.OpenAlbumMsg{Album: *album})
+	closed := m.view.partsAll(tuiview.TabKeyMsg{})
 
-	return cmd
+	return tea.Batch(closed, m.view.partMsg(tabAlbums, tuiview.OpenAlbumMsg{Album: *album}))
 }
 
 // leaveArtist drops the artist filter and lists every album of the active source again, in a
 // new generation. When the search the artist was opened from still holds its results, the
-// Search view shows them again with the results in focus. Otherwise the full album list loads.
+// Search view shows them again with the results in focus, over the albums that load under it.
 //
 // Returns:
-//   - tea.Cmd: the commands for the first pages of the full list, or nil when the Search view
-//     shows.
+//   - tea.Cmd: the commands for the first pages of the full list.
 func (m *Model) leaveArtist() tea.Cmd {
-	m.view.albums.Filter(albumsview.Artist{Ref: "", Name: ""})
 	m.lineup.bump()
-	m.view.albums.Show()
+
+	listed := m.view.partsAll(tuiview.ListingMsg{Why: tuiview.Unfiltered})
 
 	if m.view.search.Holds() {
 		m.view.search.Resume()
-
-		return nil
 	}
 
-	return m.view.albums.Load()
+	return listed
 }
 
 // crumbsOf returns the breadcrumb after the app name: the place of the part the main panel shows,

@@ -54,7 +54,7 @@ func TestWelcomeHidden(t *testing.T) {
 
 // TestWelcomeOpensDialogs covers the Navidrome button opening the Add Navidrome / Subsonic dialog
 // over the first run. A server added through it shows in the sidebar in place of none yet. The
-// Radio button's Add station dialog adds a station, which loads the stations.
+// Radio button's Add station dialog adds a station, which the Radio view lists as it first opens.
 func TestWelcomeOpensDialogs(t *testing.T) {
 	t.Parallel()
 
@@ -84,7 +84,7 @@ func TestWelcomeOpensDialogs(t *testing.T) {
 
 	assert.Nil(t, rig.model.view.dialog)
 	assert.Equal(t, []string{"FIP=https://icecast.radiofrance.fr/fip-hifi.aac"}, rig.stations.Added)
-	assert.True(t, rig.model.view.radio.Loaded(), "the stations were listed again")
+	assert.False(t, rig.model.view.radio.Loaded(), "the Radio view lists the stations as it first opens")
 
 	rig.send(t, stationdialog.AddedMsg{Err: errFake, Owner: nil, Gen: 0})
 	assert.Contains(t, rig.log.String(), "could not add the station")

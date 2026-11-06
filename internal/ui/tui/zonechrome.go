@@ -86,7 +86,7 @@ func (addSourceZone) click(model *Model) tea.Cmd {
 //   - model: the model.
 //
 // Returns:
-//   - tea.Cmd: the commands of closing the search and the read of the settings, or nil.
+//   - tea.Cmd: the read of the settings, or nil.
 func (settingsZone) click(model *Model) tea.Cmd {
 	if model.view.settings != nil {
 		model.closeSettings()
@@ -94,11 +94,10 @@ func (settingsZone) click(model *Model) tea.Cmd {
 		return nil
 	}
 
-	cmd := model.leaveSearch()
-
+	model.leaveSearch()
 	model.view.nowPlaying.Close()
 
-	return tea.Batch(cmd, model.openSettings())
+	return model.openSettings()
 }
 
 // click opens the Search view with the input in focus, or moves the focus back to the input
@@ -183,23 +182,17 @@ func (m *Model) pickSource(index int) tea.Cmd {
 //   - next: the view to open.
 //
 // Returns:
-//   - tea.Cmd: the commands of closing the search and of opening the view, or nil.
+//   - tea.Cmd: the command the view starts as it opens, or nil.
 func (m *Model) goTo(next tab) tea.Cmd {
-	closing := m.leaveSearch()
-
+	m.leaveSearch()
 	m.closeCovers()
 
-	return tea.Batch(closing, m.openTab(next))
+	return m.openTab(next)
 }
 
 // leaveSearch closes the Search view while it shows.
-//
-// Returns:
-//   - tea.Cmd: the commands for the albums the tab under it may now show, or nil.
-func (m *Model) leaveSearch() tea.Cmd {
-	if !m.view.search.Showing() {
-		return nil
+func (m *Model) leaveSearch() {
+	if m.view.search.Showing() {
+		m.view.search.Close()
 	}
-
-	return m.closeSearch()
 }
