@@ -18,6 +18,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	tuiview "github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 )
 
 // sidebarCanvas draws the sidebar alone on a canvas as wide as it. The sidebar starts on the
@@ -115,13 +116,13 @@ func TestSidebarFit(t *testing.T) {
 	t.Parallel()
 
 	vw := designView(t, "albums-120x36-playing.txt")
-	vw.lineup[0].name = "a very long server name"
-	vw.lineup[1].name = "another very long server name"
+	vw.lineup[0].Name = "a very long server name"
+	vw.lineup[1].Name = "another very long server name"
 
 	for i := range 12 {
-		vw.lineup = append(vw.lineup, menuEntry{
-			key: "s" + strconv.Itoa(i), name: "server " + strconv.Itoa(i), count: 0, status: source.StatusUnchecked,
-			counted: false,
+		vw.lineup = append(vw.lineup, tuiview.Choice{
+			Key: "s" + strconv.Itoa(i), Name: "server " + strconv.Itoa(i), Count: 0, Status: source.StatusUnchecked,
+			Counted: false,
 		})
 	}
 

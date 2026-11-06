@@ -63,7 +63,15 @@ var errRefused = errors.New("refused")
 //   - ctx: unused.
 //
 // Returns:
-//   - error: err.
+// Add appends nothing, since the Queue view adds no tracks.
+//
+// Returns:
+//   - error: the set failure.
+func (f *fakeControls) Add(context.Context, []playback.Item) error {
+	return f.err
+}
+
+// - error: err.
 func (f *fakeControls) Clear(context.Context) error {
 	f.clears++
 
@@ -106,7 +114,15 @@ func (f *fakeControls) Move(_ context.Context, id uint64, offset int) error {
 //   - id: the entry ID, which is recorded.
 //
 // Returns:
-//   - error: err.
+// Play plays nothing, since the Queue view starts no new queue.
+//
+// Returns:
+//   - error: the set failure.
+func (f *fakeControls) Play(context.Context, []playback.Item, int) error {
+	return f.err
+}
+
+// - error: err.
 func (f *fakeControls) Remove(_ context.Context, id uint64) error {
 	f.removes = append(f.removes, id)
 

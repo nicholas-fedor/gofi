@@ -77,7 +77,6 @@ func designView(t *testing.T, file string) view {
 		cursor: 0,
 	}
 
-	vw.sort.liked = true
 	vw.register(tabQueue, vw.queue)
 
 	board := strings.TrimSuffix(filepath.Base(file), ".txt")
@@ -150,7 +149,7 @@ func designView(t *testing.T, file string) view {
 		require.True(t, ok)
 		settleAlbums(t, vw.albums, cmd)
 
-		vw.lineup[1].status = source.StatusOffline
+		vw.lineup[1].Status = source.StatusOffline
 	case "notifications-errors-120x36":
 		// The board shows its toasts over the Albums board, with Moon Safari highlighted.
 		vw.albums = localBoardAlbums(t, width, height)
@@ -182,6 +181,7 @@ func designView(t *testing.T, file string) view {
 	case "tracks-120x36":
 		vw.tab = tabTracks
 		vw.tracks = boardTrackView(t)
+		vw.register(tabTracks, vw.tracks)
 		vw.lineup = tracksLineup()
 	case "sources-120x36", "flow-add-navidrome-120x36", "flow-add-navidrome-120x36-api-key",
 		"flow-link-plex-120x36", "flow-jellyfin-quick-connect-120x36", "flow-keyring-unavailable-120x36",
@@ -248,15 +248,15 @@ func sortMenuBoard(t *testing.T, vw *view, board string) bool {
 // designMenu returns the sources the source menu boards list: the local files and Navidrome
 // connected with the counts the boards show, Navidrome at its host, Jellyfin not checked yet,
 // and Plex waiting to be signed in to.
-func designMenu() []menuEntry {
-	return []menuEntry{
-		{key: source.LocalKey, name: localName, count: menuLocalCount, status: source.StatusConnected, counted: true},
-		{key: "jellyfin:1", name: "Jellyfin", count: 0, status: source.StatusUnchecked, counted: false},
+func designMenu() []tuiview.Choice {
+	return []tuiview.Choice{
+		{Key: source.LocalKey, Name: localName, Count: menuLocalCount, Status: source.StatusConnected, Counted: true},
+		{Key: "jellyfin:1", Name: "Jellyfin", Count: 0, Status: source.StatusUnchecked, Counted: false},
 		{
-			key: designtest.ServerKey, name: boardServerName, host: boardServerHost, count: menuServerCount,
-			status: source.StatusConnected, counted: true,
+			Key: designtest.ServerKey, Name: boardServerName, Host: boardServerHost, Count: menuServerCount,
+			Status: source.StatusConnected, Counted: true,
 		},
-		{key: "plex:2", name: "Plex", count: 0, status: source.StatusSignIn, counted: false},
+		{Key: "plex:2", Name: "Plex", Count: 0, Status: source.StatusSignIn, Counted: false},
 	}
 }
 

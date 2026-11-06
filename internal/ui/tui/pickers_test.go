@@ -16,6 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 	albumsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/albums"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/menu"
 )
 
 // menuTexts returns the texts of a panel's pickers.
@@ -60,8 +61,8 @@ func TestSourcePickerCol(t *testing.T) {
 	spec := style.Panel{Menus: albumsMenus(&vw, area.Width, pal)}
 
 	assert.Equal(t, 79, style.MenusCol(&area, spec.Menus))
-	assert.Equal(t, 86, sourcePickerCol(&area, &spec))
-	assert.Equal(t, style.MenusCol(&area, nil), sourcePickerCol(&area, &style.Panel{}), "no picker, no arrow")
+	assert.Equal(t, 86, menu.SourceCol(&area, spec.Menus))
+	assert.Equal(t, style.MenusCol(&area, nil), menu.SourceCol(&area, nil), "no picker, no arrow")
 }
 
 // TestSortPicker covers the sort picker naming the order in use. It names year for an artist's
@@ -77,13 +78,13 @@ func TestSortPicker(t *testing.T) {
 	spec := style.Panel{Menus: albumsMenus(&wide, area.Width, pal)}
 
 	assert.Equal(t, "sort ", spec.Menus[3].Text)
-	assert.Equal(t, 101, sortPickerCol(&area, &spec))
+	assert.Equal(t, 101, menu.SortCol(&area, spec.Menus))
 
 	compact := designView(t, "albums-80x24-sort-menu.txt")
 	narrow := layout.Rect{Col: 0, Row: compactTop, Width: layout.CompactMinWidth, Height: panelHeight(24)}
 	spec = style.Panel{Menus: albumsMenus(&compact, narrow.Width, pal)}
 
-	assert.Equal(t, 61, sortPickerCol(&narrow, &spec))
+	assert.Equal(t, 61, menu.SortCol(&narrow, spec.Menus))
 
 	compact.albums.Filter(albumsview.Artist{Ref: designtest.AlbumsArtist, Name: designtest.AlbumsArtist})
 	assert.Equal(t, "Year ▾", albumsMenus(&compact, narrow.Width, pal)[2].Text)
@@ -94,19 +95,25 @@ func TestSortPicker(t *testing.T) {
 		"the local files offer no random order")
 }
 
-// TestSourcePicker covers the source picker in the pickers' muted color, and in the accent while
-// the source menu is open.
-func TestSourcePicker(t *testing.T) {
+// TestBar covers the TUI's source and sort menus as the bar of pickers they draw as. The picker
+// of the open menu takes the accent, and the rest takes the pickers' muted color.
+func TestBar(t *testing.T) {
 	t.Parallel()
 
 	pal := designtest.Palette(t)
-	menu := sourceMenu{entries: nil, cursor: 0, open: false}
+	muted, accent := pal.Style(theme.TextMuted, theme.Background, false), pal.Style(theme.Accent, theme.Background, false)
 
-	assert.Equal(t, style.Segment{Style: pal.Style(theme.TextMuted, theme.Background, false), Text: "Local ▾"},
-		sourcePicker(localName, &menu, pal))
+	// styles returns the styles of the source and the sort picker of vw's bar.
+	styles := func(vw *view) []canvas.Style {
+		segs := vw.bar().Segments(localName, "Year", layout.CompactMinWidth, pal)
 
-	menu.open = true
-	assert.Equal(t, pal.Style(theme.Accent, theme.Background, false), sourcePicker(localName, &menu, pal).Style)
+		return []canvas.Style{segs[0].Style, segs[2].Style}
+	}
+
+	assert.Equal(t, []canvas.Style{muted, muted}, styles(&view{}))
+	assert.Equal(t, []canvas.Style{accent, muted}, styles(&view{menu: sourceMenu{entries: nil, cursor: 0, open: true}}))
+	assert.Equal(t, []canvas.Style{muted, accent}, styles(&view{sort: sortMenu{cursor: 1, open: true}}))
+	assert.Equal(t, 1, (&view{sort: sortMenu{cursor: 1, open: true}}).bar().Cursor())
 }
 
 // TestDrawListMenus covers the menu open over the Albums or the Playlists panel: the source menu,

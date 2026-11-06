@@ -148,7 +148,7 @@ func TestAddSourceFlow(t *testing.T) {
 	total, ok := rig.model.lineup.total("subsonic:4")
 	assert.True(t, ok)
 	assert.Equal(t, menuServerCount, total)
-	assert.Equal(t, "Navidrome", rig.model.view.lineup[1].name)
+	assert.Equal(t, "Navidrome", rig.model.view.lineup[1].Name)
 	assert.NotContains(t, rig.log.String(), designtest.BoardPassword)
 }
 

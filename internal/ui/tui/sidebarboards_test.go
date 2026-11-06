@@ -6,6 +6,7 @@ package tui
 import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
+	tuiview "github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 )
 
 // The counts the boards' sidebars show beside the album counts of the source menu boards.
@@ -27,12 +28,12 @@ const (
 //   - counts: the counts to show, by source key.
 //
 // Returns:
-//   - []menuEntry: the sources with their counts.
-func withCounts(entries []menuEntry, counts map[string]int) []menuEntry {
-	shown := make([]menuEntry, 0, len(entries))
+//   - []tuiview.Choice: the sources with their counts.
+func withCounts(entries []tuiview.Choice, counts map[string]int) []tuiview.Choice {
+	shown := make([]tuiview.Choice, 0, len(entries))
 
 	for _, entry := range entries {
-		entry.count, entry.counted = counts[entry.key]
+		entry.Count, entry.Counted = counts[entry.Key]
 		shown = append(shown, entry)
 	}
 
@@ -43,8 +44,8 @@ func withCounts(entries []menuEntry, counts map[string]int) []menuEntry {
 // from their index, and no count for Navidrome, whose Artists view was not browsed in this run.
 //
 // Returns:
-//   - []menuEntry: the sources.
-func artistsLineup() []menuEntry {
+//   - []tuiview.Choice: the sources.
+func artistsLineup() []tuiview.Choice {
 	return withCounts(designMenu(), map[string]int{source.LocalKey: designtest.ArtistsCount})
 }
 
@@ -52,8 +53,8 @@ func artistsLineup() []menuEntry {
 // Artists view was browsed too, so it counts Navidrome's artists as well.
 //
 // Returns:
-//   - []menuEntry: the sources.
-func browsedArtistsLineup() []menuEntry {
+//   - []tuiview.Choice: the sources.
+func browsedArtistsLineup() []tuiview.Choice {
 	return withCounts(designMenu(), map[string]int{source.LocalKey: designtest.ArtistsCount, designtest.ServerKey: boardServerArtists})
 }
 
@@ -61,7 +62,7 @@ func browsedArtistsLineup() []menuEntry {
 // Navidrome, whose Tracks view was browsed to its end.
 //
 // Returns:
-//   - []menuEntry: the sources.
-func tracksLineup() []menuEntry {
+//   - []tuiview.Choice: the sources.
+func tracksLineup() []tuiview.Choice {
 	return withCounts(designMenu(), map[string]int{source.LocalKey: boardLocalTracks, designtest.ServerKey: boardServerTracks})
 }

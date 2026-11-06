@@ -8,6 +8,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/toast"
+	tuiview "github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 )
 
 // signInToasts pushes a warning for each server that needs signing in to and did not before, such
@@ -19,10 +20,10 @@ import (
 //
 // Returns:
 //   - tea.Cmd: the timers of the warnings, or nil when none was pushed.
-func (m *Model) signInToasts(before []menuEntry) tea.Cmd {
+func (m *Model) signInToasts(before []tuiview.Choice) tea.Cmd {
 	was := make(map[string]source.Status, len(before))
 	for _, entry := range before {
-		was[entry.key] = entry.status
+		was[entry.Key] = entry.Status
 	}
 
 	all := m.lineup.all()

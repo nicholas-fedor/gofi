@@ -12,14 +12,15 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 )
 
-// menuOpen reports whether the source, sort, add source or Add to playlist menu, or the menu of
-// a picker of the Radio view's Browse, is open. Each takes every key press while it shows, and no two show
-// together.
+// menuOpen reports whether a menu is open: one of the open tab's part, the source, sort, add
+// source or Add to playlist menu, or the menu of a picker of the Radio view's Browse. Each takes
+// every key press while it shows, and no two show together.
 //
 // Returns:
 //   - bool: whether a menu is open.
 func (vw *view) menuOpen() bool {
-	return vw.menu.open || vw.sort.open || vw.sources.MenuOpen() || vw.addTo.Showing() || vw.browse.Picking()
+	return vw.menuPart() != nil || vw.menu.open || vw.sort.open || vw.sources.MenuOpen() ||
+		vw.addTo.Showing() || vw.browse.Picking()
 }
 
 // closeMenus closes the source, sort, add source and Add to playlist menus, and the menu of
@@ -31,8 +32,9 @@ func (vw *view) closeMenus() {
 	vw.browse.ClosePicker()
 }
 
-// menuKey hands a key press to the open menu: the source, sort or add source menu, or the menu
-// of a picker of Browse.
+// menuKey hands a key press to the open menu: one of the open tab's part, the source, sort or add
+// source menu, or the menu of a picker of Browse. A part's menu leaves the quit keys to the
+// global keys.
 //
 // Parameters:
 //   - key: the key press.
@@ -41,6 +43,10 @@ func (vw *view) closeMenus() {
 //   - tea.Cmd: the command the key starts, or nil.
 //   - bool: whether a menu was open to take the key.
 func (m *Model) menuKey(key string) (tea.Cmd, bool) {
+	if part := m.view.menuPart(); part != nil {
+		return part.Key(key, "")
+	}
+
 	switch {
 	case m.view.menu.open:
 		return m.menuPress(key), true
@@ -58,9 +64,7 @@ func (m *Model) menuKey(key string) (tea.Cmd, bool) {
 }
 
 // sortAllowed reports whether the sort menu opens. It opens on the Albums tab in the list and the
-// grid, whose panel has the sort picker, but not in the album detail. It opens on the Tracks view
-// while gofi keeps favorites, since the view's one order is all its menu offers besides Favorites
-// only.
+// grid, whose panel has the sort picker, but not in the album detail.
 //
 // Returns:
 //   - bool: whether the open view has a sort picker with a menu.
@@ -81,10 +85,6 @@ func (m *Model) openSort() {
 	albums := m.view.albums
 
 	switch {
-	case m.view.tab == tabTracks && m.view.tracks.FavoritesOnly():
-		menu.cursor = 1
-	case m.view.tab == tabTracks:
-		menu.cursor = 0
 	case albums.FavoritesOnly():
 		menu.cursor = len(albums.Orders())
 	default:

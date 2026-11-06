@@ -19,6 +19,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	tuiview "github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 )
 
 // menuCanvas draws the source menu in a panel at the top left of a canvas the panel's size, and
@@ -53,9 +54,9 @@ func TestDrawSourceMenu(t *testing.T) {
 	t.Parallel()
 
 	design := designMenu()
-	long := []menuEntry{
-		{name: "A very long server name", count: 12, status: source.StatusConnected, counted: true},
-		{name: "den", count: 0, status: source.StatusOffline, counted: false},
+	long := []tuiview.Choice{
+		{Name: "A very long server name", Count: 12, Status: source.StatusConnected, Counted: true},
+		{Name: "den", Count: 0, Status: source.StatusOffline, Counted: false},
 	}
 
 	// tests lists each panel and menu with the rows of the canvas it should draw.
@@ -63,7 +64,7 @@ func TestDrawSourceMenu(t *testing.T) {
 		// name names the case.
 		name string
 		// entries are the sources the menu lists.
-		entries []menuEntry
+		entries []tuiview.Choice
 		// want are the canvas rows.
 		want []string
 		// panel is the panel the menu hangs in.
@@ -160,7 +161,7 @@ func TestMenuColors(t *testing.T) {
 	t.Parallel()
 
 	pal := designtest.Palette(t)
-	entries := append(designMenu(), menuEntry{name: "den", count: 0, status: source.StatusOffline, counted: false})
+	entries := append(designMenu(), tuiview.Choice{Name: "den", Count: 0, Status: source.StatusOffline, Counted: false})
 	menu := sourceMenu{entries: entries, cursor: 0, open: true}
 	rows := strings.Split(menuCanvas(t, layout.Rect{Col: 0, Row: 0, Width: 30, Height: 9}, 5, &menu).Render(), "\n")
 
@@ -272,68 +273,6 @@ func TestDrawSortMenu(t *testing.T) {
 	rows := strings.Split(cv.Render(), "\n")
 	assert.Equal(t, designtest.StyleCode(t, pal.Style(theme.SelectionFg, theme.SelectionBg, true)), designtest.StyleAt(t, rows[3], "Name"))
 	assert.Equal(t, designtest.StyleCode(t, pal.Style(theme.Text, theme.Surface, false)), designtest.StyleAt(t, rows[4], "Artist"))
-}
-
-// TestMenuLabels covers the mark, label and label color of each status: the count once known
-// for a source that is connected or not checked yet, and the status word in place of the count
-// for one that needs attention.
-func TestMenuLabels(t *testing.T) {
-	t.Parallel()
-
-	// tests lists each entry with how it should show.
-	tests := []struct {
-		// name names the case.
-		name string
-		// mark is the status mark.
-		mark string
-		// label is the text after the name.
-		label string
-		// tone is the color of the mark.
-		tone theme.Token
-		// labelTone is the color of the label.
-		labelTone theme.Token
-		// entry is the source.
-		entry menuEntry
-	}{
-		{
-			name: "connected with a count", entry: menuEntry{name: "Local", count: 1046, status: source.StatusConnected, counted: true},
-			mark: "●", tone: theme.Success, label: "1,046", labelTone: theme.TextDim,
-		},
-		{
-			name: "connected without a count", entry: menuEntry{name: "Local", count: 0, status: source.StatusConnected},
-			mark: "●", tone: theme.Success, label: "", labelTone: theme.TextDim,
-		},
-		{
-			name: "not checked yet", entry: menuEntry{name: "attic", count: 0, status: source.StatusUnchecked},
-			mark: "●", tone: theme.TextDim, label: "", labelTone: theme.TextDim,
-		},
-		{
-			name: "sign in hides the count", entry: menuEntry{name: "plex", count: 9, status: source.StatusSignIn, counted: true},
-			mark: "▲", tone: theme.Warning, label: "sign in", labelTone: theme.Warning,
-		},
-		{
-			name: "offline hides the count", entry: menuEntry{name: "den", count: 9, status: source.StatusOffline, counted: true},
-			mark: "×", tone: theme.Error, label: "offline", labelTone: theme.Error,
-		},
-		{
-			name: "unknown status", entry: menuEntry{name: "den", count: 0, status: source.Status(0)},
-			mark: "●", tone: theme.TextDim, label: "", labelTone: theme.TextDim,
-		},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			t.Parallel()
-
-			look := lookOf(tt.entry.status)
-			label, labelTone := menuLabel(&tt.entry, &look)
-
-			assert.Equal(t, tt.mark, look.mark)
-			assert.Equal(t, tt.tone, look.tone)
-			assert.Equal(t, tt.label, label)
-			assert.Equal(t, tt.labelTone, labelTone)
-		})
-	}
 }
 
 // TestSourceMenuFrame covers the open menu at 80x24 drawing over the album rows under it and

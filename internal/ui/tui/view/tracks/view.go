@@ -12,22 +12,14 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/list"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/menu"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
 )
 
 // Favorite reports whether a track is a favorite.
 type Favorite func(track *media.Track) bool
-
-// Look is what the Tracks panel draws with beside the playback state and its own state: which
-// tracks are favorites, and the pickers in the top border.
-type Look struct {
-	// Favorite reports which tracks are favorites.
-	Favorite Favorite
-	// Menus is the source picker and the sort picker, as the caller draws them in the top border.
-	// A wide panel shows their names. Menus is nil before the view lists a source.
-	Menus []style.Segment
-}
 
 // Title names the Tracks view and its panel, from the 120x36 design board.
 const Title = "Tracks"
@@ -50,37 +42,37 @@ const (
 	noTracksCopy = "No tracks yet"
 )
 
-// Draw draws the Tracks panel and its visible rows, with the pickers the caller gives in its top
-// border. The artist and the album take the body text and only the length is muted, as the
-// 120x36 board shows them. It changes nothing in the state. The update loop keeps the scroll
-// position, and drawing only makes sure the cursor row shows. A click on a row selects it, and a
-// double-click plays it. The caller marks the source picker and draws the source and sort menus
-// over the panel, from the panel Draw returns.
+// Draw draws the Tracks panel and its visible rows, with the source and sort pickers in its top
+// border once the view lists a source. A wide panel names the pickers. The artist and the album
+// take the body text and only the length is muted, as the 120x36 board shows them. The open
+// source or sort menu hangs over the panel under its picker. Drawing changes nothing in the
+// state: the update loop keeps the scroll position, and drawing only makes sure the cursor row
+// shows. A click on a row selects it, a double-click plays it, and a click on the source picker
+// opens the source menu.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
 //   - area: where the panel goes, including its border.
-//   - st: the playback state, which marks the playing track.
-//   - state: the Tracks view.
-//   - look: which tracks are favorites, and the pickers.
+//   - frame: the playback state, which marks the playing track, and which tracks are favorites.
 //   - pal: the styles to draw with.
-//
-// Returns:
-//   - style.Panel: the panel as drawn, with its title, count, menus and footer.
-func Draw(
-	cv *canvas.Canvas, area *layout.Rect, st *playback.State, state *State, look *Look, pal *style.Palette,
-) style.Panel {
-	visible := area.Height - style.BorderCells - table.HeaderRows
-	pos := state.list.Visible(visible)
+func (s *State) Draw(cv *canvas.Canvas, area *layout.Rect, frame *view.Frame, pal *style.Palette) {
+	var menus []style.Segment
 
-	spec := panelOf(state, look.Menus, pos.Offset, visible)
+	if s.source != "" {
+		menus = s.bar.Segments(s.source, s.order(), area.Width, pal)
+	}
+
+	visible := area.Height - style.BorderCells - table.HeaderRows
+	pos := s.list.Visible(visible)
+
+	spec := panelOf(s, menus, pos.Offset, visible)
 	inside := style.DrawPanel(cv, area, &spec, pal)
-	playing, _ := st.NowPlaying()
+	playing, _ := frame.Playback.NowPlaying()
 	cols := columnsOf(&inside)
 
 	tbl := table.Table{
 		Columns:   cols,
-		Rows:      rowsOf(state, pos.Offset, visible, &playing, look.Favorite, pal),
+		Rows:      rowsOf(s, pos.Offset, visible, &playing, frame.Marks.Track, pal),
 		MarkerCol: inside.Col,
 		Cursor:    pos.Cursor - pos.Offset,
 		Others:    len(cols) - 1,
@@ -88,12 +80,18 @@ func Draw(
 
 	table.Draw(cv, &inside, &tbl, pal)
 	table.MarkRows(cv, &inside, &tbl, pos.Offset, func(index int) any { return RowZone{Index: index} })
+	menu.MarkSourcePicker(cv, area, menus)
 
-	return spec
+	rule := 0
+	if s.rt.Favorites != nil {
+		rule = 1
+	}
+
+	s.bar.Draw(cv, area, menus, s.menuRows(pal), rule, pal)
 }
 
-// panelOf describes the Tracks panel borders: the count of the listing, the pickers the caller
-// gives, and the visible range.
+// panelOf describes the Tracks panel borders: the count of the listing, the pickers, and the
+// visible range.
 //
 // Parameters:
 //   - state: the Tracks view.

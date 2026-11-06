@@ -188,11 +188,11 @@ func (m *Model) mouseDown(at tea.Mouse) tea.Cmd {
 
 	zone, _ := m.pointer.zones.At(at.X, at.Y)
 
-	switch {
-	case m.view.menuOpen() && !inMenu(zone.Tag):
-		m.view.closeMenus()
+	if cmd, ok := m.menuClick(zone.Tag); ok {
+		return cmd
+	}
 
-		return nil
+	switch {
 	case m.view.sources.Removing() && !sourcesview.Holds(zone.Tag):
 		return nil
 	case m.view.flowHolds(m.width, m.height) && !m.view.flowTakes(zone.Tag):
@@ -336,6 +336,12 @@ func (m *Model) mouseWheel(at tea.Mouse) tea.Cmd {
 	zone, _ := m.pointer.zones.At(at.X, at.Y)
 	dialogHolds := m.view.sources.Removing() || m.view.flowHolds(m.width, m.height)
 
+	if part := m.view.menuPart(); part != nil {
+		cmd, _ := part.Scroll(zone.Tag, key)
+
+		return cmd
+	}
+
 	if (m.view.menuOpen() && !inMenu(zone.Tag)) || dialogHolds {
 		return nil
 	}
@@ -347,6 +353,31 @@ func (m *Model) mouseWheel(at tea.Mouse) tea.Cmd {
 	cmd, _ := m.viewScroll(zone.Tag, key)
 
 	return cmd
+}
+
+// menuClick hands a click to an open menu. The open tab's part takes every click while it shows
+// a menu. A click outside any other menu closes it.
+//
+// Parameters:
+//   - tag: the tag of the zone the click hit, or nil for no zone.
+//
+// Returns:
+//   - tea.Cmd: the command the click starts, or nil.
+//   - bool: whether a menu took the click, which then goes no further.
+func (m *Model) menuClick(tag any) (tea.Cmd, bool) {
+	if part := m.view.menuPart(); part != nil {
+		cmd, _ := part.Click(tag)
+
+		return cmd, true
+	}
+
+	if m.view.menuOpen() && !inMenu(tag) {
+		m.view.closeMenus()
+
+		return nil, true
+	}
+
+	return nil, false
 }
 
 // inMenu reports whether a zone belongs to the open source, sort or add source menu.

@@ -12,6 +12,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/marks"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/player"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/toast"
+	tuiview "github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/albumdetail"
 	albumsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/albums"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/artists"
@@ -77,7 +78,7 @@ type view struct {
 	toasts toast.Stack
 	// lineup lists every source as the sidebar shows it, in display order, with its status and
 	// its count of the kind the open view counts. The model lists them again after every message.
-	lineup []menuEntry
+	lineup []tuiview.Choice
 	// tabs are the tabs of the strip and the sidebar, with how each opens, keys and draws, built
 	// once.
 	tabs []tabSpec

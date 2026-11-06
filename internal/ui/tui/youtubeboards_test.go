@@ -14,6 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/search"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	tuiview "github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 	playlistsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/playlists"
 	searchview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/search"
 )
@@ -82,9 +83,9 @@ func youtubeBoard(t *testing.T, vw *view, board string) bool {
 // playlistsLineup returns the sources the Playlists boards' sidebar lists. They are the source menu
 // boards' sources with YouTube after them, connected. Each counts its playlists once the Playlists
 // view listed them, as Navidrome's 11 and YouTube's 14 are. The local files keep no playlists.
-func playlistsLineup() []menuEntry {
-	lineup := append(designMenu(), menuEntry{
-		key: boardYouTubeKey, name: youtubekind.Name, count: 0, status: source.StatusConnected, counted: false,
+func playlistsLineup() []tuiview.Choice {
+	lineup := append(designMenu(), tuiview.Choice{
+		Key: boardYouTubeKey, Name: youtubekind.Name, Count: 0, Status: source.StatusConnected, Counted: false,
 	})
 
 	return withCounts(lineup, map[string]int{designtest.ServerKey: boardServerPlaylists, boardYouTubeKey: boardPlaylistCount})
@@ -93,19 +94,19 @@ func playlistsLineup() []menuEntry {
 // boardPlaylistMenu returns the sources the Playlists view's source menu board lists. gofi's own
 // playlists come first, connected and not counted yet. The servers follow, which count their
 // playlists once listed, as Navidrome's 11 are. YouTube comes last with its 14.
-func boardPlaylistMenu() []menuEntry {
+func boardPlaylistMenu() []tuiview.Choice {
 	lineup := playlistsLineup()
-	menu := make([]menuEntry, 0, len(lineup))
-	menu = append(menu, menuEntry{key: source.PlaylistsKey, name: ownName, count: 0, status: source.StatusConnected, counted: false})
+	menu := make([]tuiview.Choice, 0, len(lineup))
+	menu = append(menu, tuiview.Choice{Key: source.PlaylistsKey, Name: ownName, Count: 0, Status: source.StatusConnected, Counted: false})
 
 	for _, entry := range lineup[1:] {
-		entry.count, entry.counted = 0, false
+		entry.Count, entry.Counted = 0, false
 
-		switch entry.key {
+		switch entry.Key {
 		case designtest.ServerKey:
-			entry.count, entry.counted = boardServerPlaylists, true
+			entry.Count, entry.Counted = boardServerPlaylists, true
 		case boardYouTubeKey:
-			entry.count, entry.counted = boardPlaylistCount, true
+			entry.Count, entry.Counted = boardPlaylistCount, true
 		default:
 			// The other servers have not been listed.
 		}

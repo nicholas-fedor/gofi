@@ -37,7 +37,7 @@ func TestMarkPickers(t *testing.T) {
 	}{
 		{
 			menus: []style.Segment{
-				picker(sourcePrefix), picker("Local ▾"), picker(style.Separator), picker(sortPrefix), picker("Year ▾"),
+				picker("source "), picker("Local ▾"), picker(style.Separator), picker("sort "), picker("Year ▾"),
 			},
 			sorts: true,
 			at: map[string]any{
@@ -56,7 +56,7 @@ func TestMarkPickers(t *testing.T) {
 			at:    map[string]any{"Local": sourcePickerZone{}, "Artist": nil},
 		},
 		{
-			menus: []style.Segment{picker(sourcePrefix), picker("Local ▾")},
+			menus: []style.Segment{picker("source "), picker("Local ▾")},
 			sorts: false,
 			at:    map[string]any{"source": sourcePickerZone{}, "Local": sourcePickerZone{}},
 		},
@@ -112,10 +112,10 @@ func TestOtherPickers(t *testing.T) {
 	tracks.clickText(t, "♪ Tracks", 0)
 	require.Equal(t, tabTracks, tracks.m.view.tab)
 
-	col, row := tracks.cellOf(t, trackSortLabel+style.MenuArrow, 0)
+	col, row := tracks.cellOf(t, "Artist"+style.MenuArrow, 0)
 	tracks.click(t, col, row)
-	assert.False(t, tracks.m.view.sort.open, "the Tracks view's sort opens nothing")
+	assert.False(t, tracks.m.view.tracks.Menu(), "the Tracks view's sort opens nothing")
 
 	tracks.clickText(t, "Local ▾", 0)
-	assert.True(t, tracks.m.view.menu.open, "the Tracks view's picker")
+	assert.True(t, tracks.m.view.tracks.Menu(), "the Tracks view's picker")
 }

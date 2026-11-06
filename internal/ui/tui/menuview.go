@@ -4,38 +4,12 @@
 package tui
 
 import (
-	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/ui/format"
-	"github.com/nicholas-fedor/gofi/internal/ui/theme"
+	"github.com/nicholas-fedor/gofi/internal/ui/caption"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/sourcecard"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/menu"
-)
-
-// statusLook is how a source's status shows beside its name.
-type statusLook struct {
-	// mark is the glyph before the name.
-	mark string
-	// word replaces the count after the name, or is "" when the count shows.
-	word string
-	// tone colors the mark and the word.
-	tone theme.Token
-}
-
-// Source menu layout, from the source menu boards.
-const (
-	// menuNameInset is how far the source names start from the menu's left border: the border, a
-	// space, the status mark and a space. The names start 6 cells before the source picker's arrow,
-	// where the picker's text starts for a five-letter source such as Local.
-	menuNameInset = 4
-	// menuChrome is how many cells of a source menu row hold neither the name nor its label: the
-	// two borders, the status mark, the spaces on either side of it and the space after the label.
-	menuChrome = 6
-	// menuCountCells is the least room a source menu's label takes: a count of five characters,
-	// such as 1,046, so a menu of short counts keeps the width the source menu boards give it.
-	menuCountCells = 5
 )
 
 // drawSourceMenu draws the open source menu over the top of a panel, under its source picker,
@@ -50,13 +24,15 @@ const (
 func drawSourceMenu(cv *canvas.Canvas, panel *layout.Rect, picker int, sources *sourceMenu, pal *style.Palette) {
 	rows := make([]menu.Row, 0, len(sources.entries))
 	for i := range sources.entries {
-		rows = append(rows, menuRowOf(&sources.entries[i], pal))
+		entry := &sources.entries[i]
+
+		rows = append(rows, sourcecard.MenuRow(entry.Name, entry.Status, entry.Count, entry.Counted, pal))
 	}
 
 	geometry := menu.Layout{
 		BoxTag: menuBoxZone{}, ItemTag: menuItem,
-		Rows: rows, Cursor: sources.cursor, Inset: menuNameInset, Chrome: menuChrome, End: 0,
-		LabelCells: menuCountCells, Rule: 0,
+		Rows: rows, Cursor: sources.cursor, Inset: menu.MarkInset, Chrome: menu.MarkChrome, End: 0,
+		LabelCells: menu.CountCells, Rule: 0,
 	}
 
 	menu.Draw(cv, panel, picker, &geometry, pal)
@@ -76,17 +52,10 @@ func drawSourceMenu(cv *canvas.Canvas, panel *layout.Rect, picker int, sources *
 func drawSortMenu(
 	cv *canvas.Canvas, panel *layout.Rect, picker int, names []string, sorts *sortMenu, pal *style.Palette,
 ) {
-	plain := pal.Style(theme.Text, theme.Surface, false)
-	rows := make([]menu.Row, 0, len(names))
-
-	for _, name := range names {
-		rows = append(rows, menu.Row{
-			Mark: "", Name: name, Label: "", MarkStyle: plain, NameStyle: plain, LabelStyle: plain,
-		})
-	}
+	rows := menu.SortRows(names, pal)
 
 	rule := 0
-	if len(names) > 1 && names[len(names)-1] == favoritesOnlyCopy {
+	if len(names) > 1 && names[len(names)-1] == caption.FavoritesOnly {
 		rule = len(names) - 1
 	}
 
@@ -97,72 +66,4 @@ func drawSortMenu(
 	}
 
 	menu.Draw(cv, panel, picker, &geometry, pal)
-}
-
-// menuRowOf returns how an entry shows away from the cursor, on the menu's surface.
-//
-// Parameters:
-//   - entry: the source.
-//   - pal: the styles to draw with.
-//
-// Returns:
-//   - menu.Row: the entry's texts and styles.
-func menuRowOf(entry *menuEntry, pal *style.Palette) menu.Row {
-	look := lookOf(entry.status)
-	label, labelTone := menuLabel(entry, &look)
-
-	return menu.Row{
-		Mark:       look.mark,
-		Name:       entry.name,
-		Label:      label,
-		MarkStyle:  pal.Style(look.tone, theme.Surface, false),
-		NameStyle:  pal.Style(theme.Text, theme.Surface, false),
-		LabelStyle: pal.Style(labelTone, theme.Surface, false),
-	}
-}
-
-// menuLabel returns what follows a source's name in the menu: the status word of a server that
-// needs attention, or else the count once it is known.
-//
-// Parameters:
-//   - entry: the source.
-//   - look: how the source's status shows.
-//
-// Returns:
-//   - string: the label, or "" when there is nothing to say.
-//   - theme.Token: the label's color.
-func menuLabel(entry *menuEntry, look *statusLook) (string, theme.Token) {
-	switch {
-	case look.word != "":
-		return look.word, look.tone
-	case entry.counted:
-		return format.Thousands(entry.count), theme.TextDim
-	default:
-		return "", theme.TextDim
-	}
-}
-
-// lookOf returns how a status shows:
-//   - a dot in the success color when connected.
-//   - a dim dot when not checked yet.
-//   - a triangle and sign in in the warning color.
-//   - a cross and offline in the error color.
-//
-// Parameters:
-//   - status: the status.
-//
-// Returns:
-//   - statusLook: the mark, the word and their color.
-func lookOf(status source.Status) statusLook {
-	switch status {
-	case source.StatusConnected:
-		return statusLook{mark: style.GlyphStatus, word: "", tone: theme.Success}
-	case source.StatusSignIn:
-		return statusLook{mark: style.GlyphSignIn, word: sourcecard.SignInCopy, tone: theme.Warning}
-	case source.StatusOffline:
-		return statusLook{mark: style.GlyphFailed, word: sourcecard.OfflineCopy, tone: theme.Error}
-	default:
-		// A server not checked yet gets the dim dot.
-		return statusLook{mark: style.GlyphStatus, word: "", tone: theme.TextDim}
-	}
 }

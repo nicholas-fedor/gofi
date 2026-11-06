@@ -11,6 +11,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
+	tuiview "github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 )
 
 // sourceMenu is the state of the source menu, which hangs under the source picker of the open
@@ -18,29 +19,11 @@ import (
 type sourceMenu struct {
 	// entries are the sources the menu lists, in display order. The model lists them again after
 	// every message while the menu is open, so statuses and counts change as calls come back.
-	entries []menuEntry
+	entries []tuiview.Choice
 	// cursor is the position of the highlighted entry.
 	cursor int
 	// open reports whether the menu shows. While it does, it takes every key press.
 	open bool
-}
-
-// menuEntry is one source as the source menu and the sidebar list it.
-type menuEntry struct {
-	// key is the key of the source, such as "local" or "subsonic:3".
-	key string
-	// name is the display name of the source.
-	name string
-	// host is the host name of a server, such as music.home.lan, or "" for the local files.
-	host string
-	// count is what the entry shows the source lists. In the sidebar, it is how many of the kind the
-	// open view counts. In the source menu, it is how many albums, or how many playlists in the
-	// Playlists view's menu. It is 0 while it is not known.
-	count int
-	// status is what the menu says about the source.
-	status source.Status
-	// counted reports whether count is known.
-	counted bool
 }
 
 // openMenu opens the source menu over the open view, with the cursor on the source it lists.
@@ -48,7 +31,7 @@ func (m *Model) openMenu() {
 	entries := m.menuSources()
 	key := m.listedKey()
 
-	cursor := max(slices.IndexFunc(entries, func(entry menuEntry) bool { return entry.key == key }), 0)
+	cursor := max(slices.IndexFunc(entries, func(entry tuiview.Choice) bool { return entry.Key == key }), 0)
 
 	m.view.menu = sourceMenu{entries: entries, cursor: cursor, open: true}
 }
@@ -58,7 +41,9 @@ func (m *Model) openMenu() {
 // menu lists them while it is open.
 func (m *Model) listSources() {
 	m.view.lineup = menuEntries(m.lineup, m.view.countKind())
-	m.view.active = slices.IndexFunc(m.view.lineup, func(entry menuEntry) bool { return entry.key == m.listedKey() })
+	m.view.active = slices.IndexFunc(m.view.lineup, func(entry tuiview.Choice) bool {
+		return entry.Key == m.listedKey()
+	})
 
 	if m.view.menu.open {
 		m.view.menu.entries = m.menuSources()
@@ -86,8 +71,8 @@ func (m *Model) listedKey() string {
 // tracks.
 //
 // Returns:
-//   - []menuEntry: one entry per source, in the menu's order.
-func (m *Model) menuSources() []menuEntry {
+//   - []tuiview.Choice: one entry per source, in the menu's order.
+func (m *Model) menuSources() []tuiview.Choice {
 	if m.view.tab == tabPlaylists {
 		return playlistEntries(m.lineup)
 	}
@@ -121,7 +106,7 @@ func (m *Model) menuPress(key string) tea.Cmd {
 			return nil
 		}
 
-		return m.chooseListed(menu.entries[menu.cursor].key)
+		return m.chooseListed(menu.entries[menu.cursor].Key)
 	case keymap.Esc, keymap.SourceMenu:
 		menu.open = false
 	case keymap.SortMenu:
@@ -160,10 +145,10 @@ func (m *Model) chooseListed(key string) tea.Cmd {
 //   - kind: what the open view counts.
 //
 // Returns:
-//   - []menuEntry: one entry per source, in display order.
-func menuEntries(set *lineup, kind countKind) []menuEntry {
+//   - []tuiview.Choice: one entry per source, in display order.
+func menuEntries(set *lineup, kind countKind) []tuiview.Choice {
 	all := set.all()
-	entries := make([]menuEntry, 0, len(all))
+	entries := make([]tuiview.Choice, 0, len(all))
 
 	for i := range all {
 		count, counted := set.sidebarCount(&all[i], kind)
@@ -182,10 +167,10 @@ func menuEntries(set *lineup, kind countKind) []menuEntry {
 //   - set: the sources.
 //
 // Returns:
-//   - []menuEntry: one entry per source, in display order.
-func libraryEntries(set *lineup) []menuEntry {
+//   - []tuiview.Choice: one entry per source, in display order.
+func libraryEntries(set *lineup) []tuiview.Choice {
 	all := set.all()
-	entries := make([]menuEntry, 0, len(all))
+	entries := make([]tuiview.Choice, 0, len(all))
 
 	for i := range all {
 		if !all[i].PlaylistsOnly {
@@ -203,10 +188,10 @@ func libraryEntries(set *lineup) []menuEntry {
 //   - set: the sources.
 //
 // Returns:
-//   - []menuEntry: one entry per source.
-func playlistEntries(set *lineup) []menuEntry {
+//   - []tuiview.Choice: one entry per source.
+func playlistEntries(set *lineup) []tuiview.Choice {
 	listed := set.playlistSources()
-	entries := make([]menuEntry, 0, len(listed))
+	entries := make([]tuiview.Choice, 0, len(listed))
 
 	for i := range listed {
 		entries = append(entries, menuEntryOf(&listed[i], set.playlistTotal))
@@ -222,11 +207,11 @@ func playlistEntries(set *lineup) []menuEntry {
 //   - total: reads the count the entry shows, by the source's key.
 //
 // Returns:
-//   - menuEntry: the entry.
-func menuEntryOf(src *source.Connection, total func(key string) (int, bool)) menuEntry {
+//   - tuiview.Choice: the entry.
+func menuEntryOf(src *source.Connection, total func(key string) (int, bool)) tuiview.Choice {
 	count, counted := total(src.Key)
 
-	return menuEntry{
-		key: src.Key, name: src.Name, host: src.Host, count: count, status: src.Status, counted: counted,
+	return tuiview.Choice{
+		Key: src.Key, Name: src.Name, Host: src.Host, Count: count, Status: src.Status, Counted: counted,
 	}
 }

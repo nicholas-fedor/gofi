@@ -14,6 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/artists"
 )
 
@@ -177,11 +178,11 @@ func TestSidebarCounts(t *testing.T) {
 		counts := make([]int, 0, len(entries))
 
 		for _, entry := range entries {
-			if !entry.counted {
-				entry.count = -1
+			if !entry.Counted {
+				entry.Count = -1
 			}
 
-			counts = append(counts, entry.count)
+			counts = append(counts, entry.Count)
 		}
 
 		return counts
@@ -252,11 +253,11 @@ func TestSidebarCountsFollowTheView(t *testing.T) {
 
 	// localCount returns the count the sidebar shows for the local files, or -1 for none.
 	localCount := func() int {
-		if !m.view.lineup[0].counted {
+		if !m.view.lineup[0].Counted {
 			return -1
 		}
 
-		return m.view.lineup[0].count
+		return m.view.lineup[0].Count
 	}
 
 	for _, step := range []struct {
@@ -331,9 +332,9 @@ func TestTrackListingCounts(t *testing.T) {
 
 	browser := listingTracks(t, source.LocalKey, 30, media.TotalUnknown)
 	liked := listingTracks(t, source.LocalKey, 3, 3)
-	state, lineup, _ := newGlueTracks(t, listRows(36), liked, trackSource(source.LocalKey, localName, browser))
+	state, lineup, _ := newPartTracks(t, panelHeight(36), liked, trackSource(source.LocalKey, localName, browser))
 
-	landGlueTrackPages(t, state, state.Open(glueTracksSource(lineup)))
+	landTrackPages(t, state, state.Open())
 
 	count, counted := lineup.tally(source.LocalKey, kindTracks)
 	require.True(t, counted)
@@ -341,7 +342,14 @@ func TestTrackListingCounts(t *testing.T) {
 
 	lineup.forget(source.LocalKey)
 
-	landGlueTrackPages(t, state, state.ListFavorites(glueTracksSource(lineup)))
+	for _, key := range []string{keymap.SortMenu, keymap.Down} {
+		cmd, ok := state.Key(key, "")
+		require.True(t, ok)
+		require.Nil(t, cmd)
+	}
+
+	chosen, _ := state.Key(keymap.Enter, "")
+	landTrackPages(t, state, chosen)
 	require.True(t, state.FavoritesOnly())
 
 	_, counted = lineup.tally(source.LocalKey, kindTracks)

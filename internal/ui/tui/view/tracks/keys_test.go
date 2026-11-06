@@ -4,7 +4,6 @@
 package tracks
 
 import (
-	"bytes"
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
@@ -19,10 +18,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 )
 
 // TestTrackKeys covers the list keys moving the cursor within the listing and asking for the
-// pages around it, and the source keys the view leaves to the caller.
+// pages around it. The source keys leave the listing as it is.
 func TestTrackKeys(t *testing.T) {
 	t.Parallel()
 
@@ -42,9 +42,7 @@ func TestTrackKeys(t *testing.T) {
 		{name: "bottom", keys: []string{"G"}, cursor: 249, handled: true, offsets: []int{100, 200}},
 		{name: "top", keys: []string{"end", "g"}, cursor: 0, handled: true, offsets: []int{100, 200}},
 		{name: "home", keys: []string{"G", "home"}, cursor: 0, handled: true, offsets: []int{100, 200}},
-		{name: "previous source", keys: []string{"["}, cursor: 0, handled: false},
-		{name: "next source", keys: []string{"]"}, cursor: 0, handled: false},
-		{name: "source menu", keys: []string{keymap.SourceMenu}, cursor: 0, handled: false},
+		{name: "source menu", keys: []string{keymap.SourceMenu}, cursor: 0, handled: true},
 	}
 
 	for _, tt := range tests {
@@ -169,12 +167,10 @@ func TestTrackCommandFails(t *testing.T) {
 func TestTrackNothingToPlay(t *testing.T) {
 	t.Parallel()
 
-	loading, _, _ := newTestTracks(t, boardRows, &bytes.Buffer{},
-		trackSource(source.LocalKey, localName, listingTracks(t, source.LocalKey, 250, 250)))
+	loading, _, _ := newTestTracks(t, boardRows, trackSource(source.LocalKey, localName, listingTracks(t, source.LocalKey, 250, 250)))
 	require.NotNil(t, openActive(loading), "the first page is in flight")
 
-	unlisted, _, _ := newTestTracks(t, boardRows, &bytes.Buffer{},
-		trackSource(designtest.ServerKey, serverName, sourcemocks.NewMockBrowser(t)))
+	unlisted, _, _ := newTestTracks(t, boardRows, trackSource(designtest.ServerKey, serverName, sourcemocks.NewMockBrowser(t)))
 	require.Nil(t, openActive(unlisted))
 
 	for _, view := range []*State{loading, unlisted} {
@@ -187,25 +183,30 @@ func TestTrackNothingToPlay(t *testing.T) {
 }
 
 // TestTrackKeyFollowsSource covers a key press after the source changed without the view being
-// opened again. The source keys leave the listing as it is. Enter lists the new source and asks
-// for its first page without playing, which the controller mock would reject.
+// opened again. The source keys ask the TUI for another source and leave the listing as it is.
+// Enter lists the new source and asks for its first page without playing, which the player mock
+// would reject.
 func TestTrackKeyFollowsSource(t *testing.T) {
 	t.Parallel()
 
 	browser := listingTracks(t, source.LocalKey, 250, 250)
 	other := listingTracks(t, designtest.ServerKey, 10, 10)
-	state, lineup, _ := newTestTracks(t, boardRows, &bytes.Buffer{},
-		trackSource(source.LocalKey, localName, browser), trackSource(designtest.ServerKey, serverName, other))
+	state, lineup, _ := newTestTracks(t, boardRows, trackSource(source.LocalKey, localName, browser), trackSource(designtest.ServerKey, serverName, other))
 
 	landTrackPages(t, state, openActive(state))
 	require.True(t, lineup.next())
 
-	cmd, handled := press(state, "]")
-	assert.False(t, handled)
-	assert.Nil(t, cmd)
-	assert.Equal(t, localName, state.source, "the source keys are the caller's")
+	for key, step := range map[string]int{"[": -1, "]": 1} {
+		cmd, handled := press(state, key)
+		require.True(t, handled)
+		require.NotNil(t, cmd)
+		assert.Equal(t, view.ActivateSourceMsg{Key: "", Step: step}, cmd())
+	}
 
-	cmd, handled = press(state, keymap.Enter)
+	assert.Equal(t, localName, state.source, "the TUI makes the other source active")
+
+	cmd, handled := press(state, keymap.Enter)
+
 	require.True(t, handled)
 	landTrackPages(t, state, cmd)
 

@@ -4,7 +4,6 @@
 package tracks
 
 import (
-	"bytes"
 	"fmt"
 	"strings"
 	"testing"
@@ -22,6 +21,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 )
 
 // Board geometry: the main panels of the full layout and of the compact layout.
@@ -35,6 +35,12 @@ const (
 	// compactHeight is the height of the compact layout's main panel at 80x24.
 	compactHeight = 17
 )
+
+// noMarks marks no row as a favorite.
+type noMarks struct{}
+
+// The view reads its marks through view.Marks.
+var _ view.Marks = noMarks{}
 
 // tracksBoardArea is where the Tracks panel sits on the 120x36 board: the full layout's main
 // panel, right of the sidebar and below the header.
@@ -51,7 +57,7 @@ func boardTrackView(t *testing.T) *State {
 		Browser: sourcemocks.NewMockBrowser(t), Err: nil, Listing: designtest.BoardTracks(), Queries: nil,
 		Total: designtest.TracksTotal,
 	}
-	state, _, _ := newTestTracks(t, boardRows, &bytes.Buffer{}, trackSource(source.LocalKey, localName, browser))
+	state, _, _ := newTestTracks(t, boardRows, trackSource(source.LocalKey, localName, browser))
 
 	require.NotNil(t, openActive(state))
 	require.Nil(t, state.land(&pageMsg{Err: nil, Key: source.LocalKey, Page: media.Page[media.Track]{Items: designtest.BoardTracks(), Total: designtest.TracksTotal}, Index: 0, Gen: 1}), "the rows around the cursor have loaded")
@@ -61,51 +67,31 @@ func boardTrackView(t *testing.T) *State {
 	return state
 }
 
-// boardMenus returns the pickers the caller draws in the top border of a Tracks panel of a
-// width: the source and the order, after their names in a panel as wide as the full layout's.
-//
-// Parameters:
-//   - state: the Tracks view, whose source the source picker names.
-//   - width: the width of the panel.
-//   - pal: the styles to draw with.
-//
-// Returns:
-//   - []style.Segment: the pickers, or nil before the view lists a source.
-func boardMenus(state *State, width int, pal *style.Palette) []style.Segment {
-	if state.Source() == "" {
-		return nil
-	}
-
-	picker := pal.Style(theme.TextMuted, theme.Background, false)
-	label := pal.Style(theme.TextDim, theme.Background, false)
-	menus := []style.Segment{
-		{Style: picker, Text: state.Source() + style.MenuArrow},
-		{Style: picker, Text: style.Separator},
-		{Style: picker, Text: "Artist" + style.MenuArrow},
-	}
-
-	if width >= layout.FullMinWidth-sidebarWidth {
-		menus = []style.Segment{
-			{Style: label, Text: "source "}, menus[0], menus[1], {Style: label, Text: "sort "}, menus[2],
-		}
-	}
-
-	return menus
-}
-
 // tracksCanvas draws the Tracks panel alone on a canvas the size of area, with the panel filling
-// it. It draws the pickers the caller draws in its top border.
+// it, while no track is a favorite.
 func tracksCanvas(t *testing.T, area layout.Rect, st *playback.State, state *State) *canvas.Canvas {
 	t.Helper()
 
 	pal := designtest.Palette(t)
 	cv := canvas.New(area.Width, area.Height, pal.Base)
-	look := Look{Favorite: noFavorite, Menus: boardMenus(state, area.Width, pal)}
+	frame := view.Frame{Playback: st, Marks: noMarks{}, Control: nil}
 
-	Draw(cv, &layout.Rect{Col: 0, Row: 0, Width: area.Width, Height: area.Height}, st, state, &look, pal)
+	state.Draw(cv, &layout.Rect{Col: 0, Row: 0, Width: area.Width, Height: area.Height}, &frame, pal)
 
 	return cv
 }
+
+// Album reports that no album is a favorite.
+func (noMarks) Album(*media.Album) bool { return false }
+
+// Artist reports that no artist is a favorite.
+func (noMarks) Artist(*media.Artist) bool { return false }
+
+// Track reports that no track is a favorite.
+func (noMarks) Track(*media.Track) bool { return false }
+
+// Queued reports that no queue entry is a favorite.
+func (noMarks) Queued(*playback.Item) bool { return false }
 
 // emptyTracks returns a browser of a server that lists no tracks yet, for the views whose pages
 // land as a test says.
@@ -251,13 +237,13 @@ func TestTrackColumns(t *testing.T) {
 	}
 }
 
-// TestPanelOf covers the panel borders: the count of the listing, the pickers the caller gives,
-// and the visible range.
+// TestPanelOf covers the panel borders: the count of the listing, the pickers, and the visible
+// range.
 func TestPanelOf(t *testing.T) {
 	t.Parallel()
 
 	state := boardTrackView(t)
-	menus := boardMenus(state, layout.CompactMinWidth, designtest.Palette(t))
+	menus := state.bar.Segments(state.Source(), state.order(), layout.CompactMinWidth, designtest.Palette(t))
 	spec := panelOf(state, menus, 0, compactRows)
 
 	assert.Equal(t, Title, spec.Title)
@@ -349,12 +335,12 @@ func TestTracksNotes(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			var srcs []Source
+			var srcs []source.Connection
 			if tt.browser != nil {
 				srcs = append(srcs, trackSource(designtest.ServerKey, serverName, tt.browser(t)))
 			}
 
-			state, _, _ := newTestTracks(t, compactRows, &bytes.Buffer{}, srcs...)
+			state, _, _ := newTestTracks(t, compactRows, srcs...)
 
 			// The pages the view asks for land only as the case says.
 			_ = openActive(state)

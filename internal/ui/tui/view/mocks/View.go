@@ -355,6 +355,50 @@ func (_c *MockView_Key_Call) RunAndReturn(run func(key string, text string) (tea
 	return _c
 }
 
+// Menu provides a mock function for the type MockView
+func (_mock *MockView) Menu() bool {
+	ret := _mock.Called()
+
+	if len(ret) == 0 {
+		panic("no return value specified for Menu")
+	}
+
+	var r0 bool
+	if returnFunc, ok := ret.Get(0).(func() bool); ok {
+		r0 = returnFunc()
+	} else {
+		r0 = ret.Get(0).(bool)
+	}
+	return r0
+}
+
+// MockView_Menu_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Menu'
+type MockView_Menu_Call struct {
+	*mock.Call
+}
+
+// Menu is a helper method to define mock.On call
+func (_e *MockView_Expecter) Menu() *MockView_Menu_Call {
+	return &MockView_Menu_Call{Call: _e.mock.On("Menu")}
+}
+
+func (_c *MockView_Menu_Call) Run(run func()) *MockView_Menu_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		run()
+	})
+	return _c
+}
+
+func (_c *MockView_Menu_Call) Return(b bool) *MockView_Menu_Call {
+	_c.Call.Return(b)
+	return _c
+}
+
+func (_c *MockView_Menu_Call) RunAndReturn(run func() bool) *MockView_Menu_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // Open provides a mock function for the type MockView
 func (_mock *MockView) Open() tea.Cmd {
 	ret := _mock.Called()

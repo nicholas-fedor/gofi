@@ -51,6 +51,7 @@ func favoritesBoard(t *testing.T, vw *view, board string) bool {
 	case "tracks-120x36-favorites":
 		vw.tab = tabTracks
 		vw.tracks = boardTrackView(t)
+		vw.register(tabTracks, vw.tracks)
 		vw.lineup = tracksLineup()
 		markTracks(vw, slices.Collect(vw.tracks.Tracks()), "Glory Box", "Midnight in a Perfect World", "Reckoner",
 			"Unfinished Sympathy", "Svefn-g-englar", "Only Shallow")

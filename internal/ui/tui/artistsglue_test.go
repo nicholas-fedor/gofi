@@ -38,17 +38,17 @@ func TestArtistsMenus(t *testing.T) {
 	pal := designtest.Palette(t)
 	s, _, _ := artistsBoardState(t)
 
-	wideMenus := artistsMenus(s, &sourceMenu{}, layout.FullMinWidth-layout.SidebarWidth, pal)
+	wideMenus := artistsMenus(&view{artists: s}, layout.FullMinWidth-layout.SidebarWidth, pal)
 	require.Len(t, wideMenus, 2)
-	assert.Equal(t, sourcePrefix, wideMenus[0].Text)
+	assert.Equal(t, "source ", wideMenus[0].Text)
 	assert.Equal(t, "Local ▾", wideMenus[1].Text)
 
-	narrow := artistsMenus(s, &sourceMenu{}, layout.CompactMinWidth, pal)
+	narrow := artistsMenus(&view{artists: s}, layout.CompactMinWidth, pal)
 	require.Len(t, narrow, 1)
 	assert.Equal(t, "Local ▾", narrow[0].Text)
 
 	fresh, _, _ := newGlueArtists(t, artists.Rows(listRows(36)), designtest.ArtistsBoard())
-	assert.Empty(t, artistsMenus(fresh, &sourceMenu{}, layout.CompactMinWidth, pal))
+	assert.Empty(t, artistsMenus(&view{artists: fresh}, layout.CompactMinWidth, pal))
 }
 
 // TestDrawArtistsTab covers the Artists panel reproducing the main panel of the Artists board cell

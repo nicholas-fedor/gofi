@@ -8,12 +8,17 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 )
 
 // Player is the playback controller as the views drive it.
 type Player interface {
+	// Play replaces the queue with items and plays the one at start.
+	Play(ctx context.Context, items []playback.Item, start int) error
+	// Add appends items to the queue.
+	Add(ctx context.Context, items []playback.Item) error
 	// Jump plays the queue entry with id.
 	Jump(ctx context.Context, id uint64) error
 	// Remove deletes the queue entry with id.
@@ -26,12 +31,34 @@ type Player interface {
 	Reshuffle(ctx context.Context) error
 }
 
+// FavoriteLister lists the favorites of one source, as the favorites library does. Its calls run
+// outside the update loop.
+type FavoriteLister interface {
+	// From returns one page of the favorites of a kind from the source with key, newest first.
+	From(ctx context.Context, kind favorites.Kind, key string, query media.ListQuery) (
+		media.Page[favorites.Favorite], error,
+	)
+}
+
 // Runtime is what the TUI hands each view to reach outside itself.
 type Runtime struct {
 	// Player receives the playback commands of the view's keys and clicks.
 	Player Player
+	// Lineup is the sources as the view's tab lists them, or nil for a tab that lists no source.
+	Lineup Catalog
+	// Favorites lists the favorites a tab's Favorites only lists, or is nil while gofi keeps no
+	// favorites.
+	Favorites FavoriteLister
 	// Call turns a call into a command that runs outside the update loop and reports its failure.
 	Call func(fn func(ctx context.Context) error) tea.Cmd
+	// Load turns a load of what a key acts on into a command that runs outside the update loop:
+	// items loads the tracks as queue items, and act hands them to the player. The command
+	// reports how both went for the source with key in generation gen, so the outcome sets the
+	// source's status.
+	Load func(
+		key string, gen uint64, items func(ctx context.Context) ([]playback.Item, error),
+		act func(ctx context.Context, items []playback.Item) error,
+	) tea.Cmd
 	// State returns the latest playback snapshot.
 	State func() *playback.State
 	// Gone reports how much of an item its source lets gofi play, or is nil when nothing is known

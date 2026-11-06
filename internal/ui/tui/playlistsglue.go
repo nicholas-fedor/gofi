@@ -301,11 +301,7 @@ func drawPlaylistsTab(cv *canvas.Canvas, area *layout.Rect, st *playback.State, 
 // Returns:
 //   - []style.Segment: the pickers.
 func playlistsMenus(vw *view, width int, pal *style.Palette) []style.Segment {
-	order := style.Segment{
-		Style: pal.Style(theme.TextMuted, theme.Background, false), Text: sortName(media.SortAdded) + style.MenuArrow,
-	}
-
-	return listMenus(sourcePicker(vw.lists.SourceName(), &vw.menu, pal), order, width, pal)
+	return vw.bar().Segments(vw.lists.SourceName(), sortName(media.SortAdded), width, pal)
 }
 
 // playlistsClick hands a click to the Playlists view when it hit one of the view's zones, or of

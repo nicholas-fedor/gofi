@@ -71,6 +71,14 @@ func (s *State) Focused() (view.Row, bool) {
 	return view.ItemRow(&st.Queue[s.Position(st)].Item), true
 }
 
+// Menu reports whether the view shows an open menu, which the Queue view never does.
+//
+// Returns:
+//   - bool: always false.
+func (s *State) Menu() bool {
+	return false
+}
+
 // Open puts the cursor on the playing entry, or on the first entry when nothing plays. It
 // scrolls so the cursor sits in the middle of the list where the queue allows.
 //

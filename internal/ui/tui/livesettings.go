@@ -232,16 +232,22 @@ func (m *Model) takePick(pick theme.Pick) {
 	}
 }
 
-// reopenTab lists the active source again in the open Artists or Tracks view, after a source
-// switch or a refresh started a new generation. Their listings follow the generation, so the
-// view starts over from the top. The other views list no source of their own.
+// reopenTab lists the active source again in the open Artists view, or opens the open tab's part
+// again when it lists the active source, as the Tracks view does, after a source switch or a
+// refresh started a new generation. Their listings follow the generation, so the view starts over
+// from the top. The other views list no source of their own.
 //
 // Returns:
 //   - tea.Cmd: the commands for the first pages of the open view, or nil.
 func (m *Model) reopenTab() tea.Cmd {
-	if reopen := m.view.spec(m.view.tab).reopen; reopen != nil {
-		return reopen(m)
-	}
+	spec := m.view.spec(m.view.tab)
 
-	return nil
+	switch {
+	case spec.part != nil && spec.browses:
+		return spec.part.Open()
+	case spec.reopen != nil:
+		return spec.reopen(m)
+	default:
+		return nil
+	}
 }

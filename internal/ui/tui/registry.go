@@ -66,6 +66,9 @@ type tabSpec struct {
 	kind tab
 	// finds reports whether the view has a find.
 	finds bool
+	// browses reports whether the tab's part lists the active source, so a new generation opens
+	// it again while it shows.
+	browses bool
 }
 
 // tabSpecs returns every tab, in the order of the strip and the sidebar.
@@ -89,7 +92,7 @@ func browsingTabs() []tabSpec {
 			key:     nil, sourceKey: (*Model).activeSourceKey, sorts: nil, sortNames: nil, sortChosen: nil,
 			row:  func(vw *view) (tuiview.Row, bool) { return artistsRow(vw.artists) },
 			draw: drawArtistsTab, title: artists.Title, icon: style.IconArtists, find: media.KindArtists,
-			count: kindArtists, kind: tabArtists, finds: true,
+			count: kindArtists, kind: tabArtists, finds: true, browses: false,
 		},
 		{
 			part: nil, ready: nil, reopen: nil, viewKey: (*Model).albumsViewKey, key: albumsTabKey,
@@ -98,17 +101,13 @@ func browsingTabs() []tabSpec {
 			sortNames:  func(m *Model) []string { return albumNames(m.view.albums) },
 			sortChosen: (*Model).albumSortChosen,
 			row:        albumsActionRow, draw: drawAlbumsTab, title: albumsview.Title, icon: style.IconAlbums,
-			find: media.KindAlbums, count: kindAlbums, kind: tabAlbums, finds: true,
+			find: media.KindAlbums, count: kindAlbums, kind: tabAlbums, finds: true, browses: false,
 		},
 		{
-			part: nil, ready: (*Model).openTracks, reopen: (*Model).openTracks, viewKey: nil,
-			key:        func(m *Model, key string) tea.Cmd { return m.trackKey(key) },
-			sourceKey:  (*Model).activeSourceKey,
-			sorts:      func(m *Model) bool { return m.view.sort.liked },
-			sortNames:  func(m *Model) []string { return m.view.sort.trackNames() },
-			sortChosen: (*Model).trackSortChosen,
-			row:        tracksActionRow, draw: drawTracksTab, title: tracks.Title, icon: style.IconTracks,
-			find: media.KindTracks, count: kindTracks, kind: tabTracks, finds: true,
+			part: nil, ready: nil, reopen: nil, viewKey: nil, key: nil, sourceKey: nil,
+			sorts: nil, sortNames: nil, sortChosen: nil, row: nil, draw: nil, title: tracks.Title,
+			icon: style.IconTracks, find: media.KindTracks, count: kindTracks, kind: tabTracks, finds: true,
+			browses: true,
 		},
 		{
 			part: nil, ready: func(m *Model) tea.Cmd { return m.view.lists.Open() },
@@ -122,7 +121,7 @@ func browsingTabs() []tabSpec {
 			sourceKey: (*Model).playlistSourceKey, sorts: nil, sortNames: nil, sortChosen: nil,
 			row:  func(vw *view) (tuiview.Row, bool) { return listsRow(vw.lists) },
 			draw: drawPlaylistsTab, title: playlistsview.Title, icon: style.IconPlaylists,
-			find: media.KindPlaylists, count: kindPlaylists, kind: tabPlaylists, finds: true,
+			find: media.KindPlaylists, count: kindPlaylists, kind: tabPlaylists, finds: true, browses: false,
 		},
 	}
 }
@@ -138,7 +137,7 @@ func ownTabs() []tabSpec {
 			part: nil, ready: nil, reopen: nil, viewKey: nil, key: nil, sourceKey: nil,
 			sorts: nil, sortNames: nil, sortChosen: nil,
 			row: nil, draw: nil, title: queueTitle, icon: style.IconQueue, find: media.KindAll,
-			count: kindAlbums, kind: tabQueue, finds: false,
+			count: kindAlbums, kind: tabQueue, finds: false, browses: false,
 		},
 		{
 			part: nil, ready: func(m *Model) tea.Cmd { return m.view.radio.Open() },
@@ -146,7 +145,7 @@ func ownTabs() []tabSpec {
 			viewKey: (*Model).radioKey, key: nil, sourceKey: nil,
 			sorts: nil, sortNames: nil, sortChosen: nil, row: radioActionRow,
 			draw: drawRadioTab, title: radio.Title, icon: style.IconRadio, find: media.KindAll,
-			count: kindAlbums, kind: tabRadio, finds: false,
+			count: kindAlbums, kind: tabRadio, finds: false, browses: false,
 		},
 		{
 			part: nil, ready: func(m *Model) tea.Cmd { return m.view.sources.Open() },
@@ -158,7 +157,7 @@ func ownTabs() []tabSpec {
 			},
 			// The sidebar heads its sources with the Sources view, so it shows no icon.
 			title: sourcesTitle, icon: "", find: media.KindAll, count: kindAlbums, kind: tabSources,
-			finds: false,
+			finds: false, browses: false,
 		},
 	}
 }
@@ -197,23 +196,6 @@ func albumsTabKey(model *Model, key string) tea.Cmd {
 	}
 
 	return model.albumsKey(key)
-}
-
-// tracksActionRow returns the track under the Tracks view's cursor.
-//
-// Parameters:
-//   - vw: the TUI state.
-//
-// Returns:
-//   - tuiview.Row: the row.
-//   - bool: whether the cursor is on a track.
-func tracksActionRow(vw *view) (tuiview.Row, bool) {
-	row := tuiview.RowOf(favorites.KindTrack)
-	track, ok := vw.tracks.Focused()
-
-	row.Track = track
-
-	return row, ok
 }
 
 // radioActionRow returns the station under the Radio view's cursor, unless Browse shows.

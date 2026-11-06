@@ -13,37 +13,40 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 )
 
 // playLimit is the most tracks enter queues: the track under the cursor and the loaded tracks
 // after it, as many as a page holds.
 const playLimit = paging.DefaultPageSize
 
-// Key handles a key press while the Tracks view shows:
-//   - enter plays from the cursor.
-//   - a adds the track under it.
-//   - A adds that track's album.
-//   - the list keys move it.
+// Key acts on a key press. While a menu of the panel's pickers shows, the menu takes every key
+// but the quit keys. Otherwise:
+//   - [ and ] ask the TUI to make the source before or after the active one active.
+//   - ctrl+s opens the source menu, and ctrl+o opens the sort menu while gofi keeps favorites.
+//   - enter plays the tracks from the cursor on, up to a page of them.
+//   - a adds the track under the cursor to the queue, and A adds its album.
+//   - the list keys move the cursor.
 //
-// The keys that change the source and the source menu key are left to the caller. The caller
-// also handles the global and playback keys before the view sees them. When the active source
-// or generation has changed since the view last listed it, the key only lists the new one. So
-// enter never plays from a list not seen yet.
+// A key press first follows a new active source or generation, and takes the key to start the
+// new listing.
 //
 // Parameters:
-//   - key: the key press, as [tea.KeyPressMsg.String] names it.
+//   - key: the key press.
 //
 // Returns:
 //   - tea.Cmd: the command the key starts, or nil.
-//   - bool: whether the key was the view's to handle.
-func (s *State) Key(key string) (tea.Cmd, bool) {
-	if key == keymap.PrevSource || key == keymap.NextSource || key == keymap.SourceMenu {
-		return nil, false
+//   - bool: whether the view took the key, which it does for every key but the quit keys.
+func (s *State) Key(key, _ string) (tea.Cmd, bool) {
+	if s.Menu() {
+		return s.menuKey(key)
 	}
 
-	src := s.deps.Active()
+	if cmd, ok := s.pickerKey(key); ok {
+		return cmd, true
+	}
 
-	if s.sync(src) {
+	if s.sync() {
 		return s.load(), true
 	}
 
@@ -53,7 +56,7 @@ func (s *State) Key(key string) (tea.Cmd, bool) {
 	case keymap.Add:
 		return s.add(), true
 	case keymap.AddAlbum, keymap.AddAlbumShift:
-		return s.addAlbum(src), true
+		return s.addAlbum(), true
 	default:
 		s.list.Move(key)
 
@@ -71,34 +74,33 @@ func (s *State) add() tea.Cmd {
 		return nil
 	}
 
-	ctrl, items := s.deps.Ctrl, []playback.Item{playback.ItemOf(track)}
+	player, items := s.rt.Player, []playback.Item{playback.ItemOf(track)}
 
-	return s.deps.Call(func(ctx context.Context) error { return addAll(ctx, ctrl, items) })
+	return s.rt.Call(func(ctx context.Context) error { return addAll(ctx, player, items) })
 }
 
 // addAlbum appends the album of the track under the cursor to the queue, as A does on a track
 // in the Artists view. The album loads from the listed source, and how that went sets the
 // source's status.
 //
-// Parameters:
-//   - src: the active source, which lists the album, or nil when there is none.
-//
 // Returns:
 //   - tea.Cmd: the command that loads and adds the album, or nil when the cursor is on no loaded
 //     track. It is nil too when the track names no album or no source is active.
-func (s *State) addAlbum(src *Source) tea.Cmd {
+func (s *State) addAlbum() tea.Cmd {
 	track, ok := s.list.Focused()
-	if !ok || track.AlbumRef == "" || src == nil {
+	src, active := s.rt.Lineup.Active()
+
+	if !ok || track.AlbumRef == "" || !active {
 		return nil
 	}
 
-	_, gen := s.deps.Lineup.Generation()
-	browser, ref, ctrl := src.Browser, track.AlbumRef, s.deps.Ctrl
+	_, gen := s.rt.Lineup.Generation()
+	browser, ref, player := src.Browser, track.AlbumRef, s.rt.Player
 
-	return s.deps.Load(src.Key, gen, func(ctx context.Context) ([]playback.Item, error) {
+	return s.rt.Load(src.Key, gen, func(ctx context.Context) ([]playback.Item, error) {
 		return source.AlbumItems(ctx, browser, ref)
 	}, func(ctx context.Context, items []playback.Item) error {
-		return addAll(ctx, ctrl, items)
+		return addAll(ctx, player, items)
 	})
 }
 
@@ -137,10 +139,10 @@ func (s *State) play() tea.Cmd {
 		return nil
 	}
 
-	ctrl := s.deps.Ctrl
+	player := s.rt.Player
 
-	return s.deps.Call(func(ctx context.Context) error {
-		err := ctrl.Play(ctx, items, 0)
+	return s.rt.Call(func(ctx context.Context) error {
+		err := player.Play(ctx, items, 0)
 		if err != nil {
 			return fmt.Errorf("play: %w", err)
 		}
@@ -152,14 +154,14 @@ func (s *State) play() tea.Cmd {
 // addAll appends items to the queue.
 //
 // Parameters:
-//   - ctx: bounds the controller call.
-//   - ctrl: the controller.
+//   - ctx: bounds the player's call.
+//   - player: the player.
 //   - items: the items to add.
 //
 // Returns:
-//   - error: the controller's refusal.
-func addAll(ctx context.Context, ctrl Controls, items []playback.Item) error {
-	err := ctrl.Add(ctx, items)
+//   - error: the player's refusal.
+func addAll(ctx context.Context, player view.Player, items []playback.Item) error {
+	err := player.Add(ctx, items)
 	if err != nil {
 		return fmt.Errorf("add: %w", err)
 	}

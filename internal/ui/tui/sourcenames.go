@@ -6,6 +6,7 @@ package tui
 import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
+	tuiview "github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 )
 
 // unlistedStatus returns the status of a source the sidebar does not list, such as internet
@@ -34,10 +35,10 @@ func unlistedStatus(key string) source.Status {
 //
 // Returns:
 //   - string: the name.
-func sidebarName(lineup []menuEntry, key string) string {
+func sidebarName(lineup []tuiview.Choice, key string) string {
 	for i := range lineup {
-		if lineup[i].key == key {
-			return lineup[i].name
+		if lineup[i].Key == key {
+			return lineup[i].Name
 		}
 	}
 

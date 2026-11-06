@@ -14,6 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/player"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/sourcecard"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
@@ -132,8 +133,8 @@ func drawSourceLine(cv *canvas.Canvas, start, end, row int, st *playback.State, 
 	name, status := accounts.SourceLabel(item.Source), unlistedStatus(item.Source)
 
 	for i := range vw.lineup {
-		if vw.lineup[i].key == item.Source {
-			name, status = vw.lineup[i].name, vw.lineup[i].status
+		if vw.lineup[i].Key == item.Source {
+			name, status = vw.lineup[i].Name, vw.lineup[i].Status
 
 			break
 		}
@@ -141,12 +142,12 @@ func drawSourceLine(cv *canvas.Canvas, start, end, row int, st *playback.State, 
 
 	end = drawFormat(cv, start+1+sourceMarkGap+canvas.Width(name), end, row, st, pal)
 
-	look := lookOf(status)
+	look := sourcecard.Listed(status)
 	text := canvas.Fit(name, end-start-1-sourceMarkGap)
 	col := end - canvas.Width(text)
 
 	cv.Text(col, row, text, pal.Dim, -1)
-	cv.Text(col-sourceMarkGap-1, row, look.mark, pal.Style(look.tone, theme.Surface, false), 1)
+	cv.Text(col-sourceMarkGap-1, row, look.Mark, pal.Style(look.Tone, theme.Surface, false), 1)
 }
 
 // drawFormat draws the current track's format right-aligned to end and dim: its codec, bit depth

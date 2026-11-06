@@ -26,6 +26,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/artists"
 	playlistsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/playlists"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/queue"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/tracks"
 )
 
 // stateMsg delivers a new playback snapshot.
@@ -148,23 +149,25 @@ func newModel(ctx context.Context, ctrl Controls, opts *modelOptions) *Model {
 		started:  false,
 	}
 
-	rt := &tuiview.Runtime{Player: ctrl, Call: model.call, State: model.snapshot, Gone: model.unavailable}
-
-	model.view.queue = queue.New(rt)
+	model.view.queue = queue.New(model.runtime(tabQueue))
 	model.view.register(tabQueue, model.view.queue)
 
-	model.view.nextList = queue.New(&tuiview.Runtime{Player: ctrl, Call: model.call, State: model.snapshot, Gone: nil})
+	model.view.tracks = tracks.New(model.runtime(tabTracks))
+	model.view.register(tabTracks, model.view.tracks)
+
+	model.view.nextList = queue.New(&tuiview.Runtime{
+		Player: ctrl, Lineup: nil, Favorites: nil, Call: model.call, Load: model.loadItems, State: model.snapshot,
+		Gone: nil,
+	})
 	model.view.search = newSearchView(ctx, model)
 
 	model.view.radio = newRadioView(model, radioRows(opts))
 	model.view.browse = newBrowseView(ctx, model)
 	model.view.sources = newSourcesView(lineup, opts.Admin, model.run, &model.log)
 	model.view.artists = newArtistsView(model)
-	model.view.tracks = newTracksView(model)
 	model.view.albums = newAlbumsView(model)
 	model.view.lists = newPlaylistsView(model, lists)
 	model.view.addTo = playlistsview.NewAddTo(ownLibrary(opts), model.run)
-	model.view.sort.liked = opts.Favorites != nil
 	model.view.artwork = artwork.New(ctx, opts.Covers, opts.CoverArt, &model.log)
 
 	model.view.albums.Show()
@@ -370,10 +373,15 @@ func (m *Model) resize(width, height int) tea.Cmd {
 		m.view.settings.Resize(panelHeight(height))
 	}
 
+	// A layout without the main panel gives the parts no room, which closes their menus.
+	area := layout.Rect{Col: 0, Row: 0, Width: 0, Height: 0}
+	if layout.Browses(layout.For(width, height)) {
+		area = mainPanelRect(width, height)
+	}
+
 	return tea.Batch(
-		m.view.resizeParts(mainPanelRect(width, height)),
-		m.view.albums.Load(), m.view.artists.Resize(artists.Rows(listRows(height))),
-		m.view.tracks.Resize(listRows(height)), browsed,
+		m.view.resizeParts(area),
+		m.view.albums.Load(), m.view.artists.Resize(artists.Rows(listRows(height))), browsed,
 		m.view.lists.Resize(listRows(height), mainPanelWidth(width, height), panelHeight(height)),
 	)
 }

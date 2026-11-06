@@ -26,7 +26,9 @@ type Pointer interface {
 // View is a tab's view as the TUI runs it. The TUI opens it as its tab shows, sizes it to the main
 // panel, hands it the key presses and the messages while its tab shows, and draws it. It asks the
 // view for the row under its cursor, which the shared keys act on, such as the favorite key. Each
-// act reports whether the view took it. Only the update loop calls a view.
+// act reports whether the view took it. A view whose panel has no room, as in a layout without
+// the main panel, is resized to an empty area and closes its menus. Only the update loop calls a
+// view.
 //
 //nolint:iface // Declared once here for the TUI, which holds the tab views as it.
 type View interface {
@@ -44,4 +46,8 @@ type View interface {
 	Draw(cv *canvas.Canvas, area *layout.Rect, frame *Frame, pal *style.Palette)
 	// Focused returns the row under the cursor, or false when the view shows none.
 	Focused() (Row, bool)
+	// Menu reports whether the view shows an open menu. While it does, the TUI hands the view
+	// every key press and click ahead of its own keys and zones, and the view leaves only the
+	// quit keys to the TUI.
+	Menu() bool
 }

@@ -12,3 +12,13 @@ type OpenArtistMsg struct {
 	// Artist is the artist, whose Source and Ref list their albums.
 	Artist media.Artist
 }
+
+// ActivateSourceMsg asks the TUI to make another source the active one, which every tab that
+// lists a source then lists, as a pick in a source menu or the source keys do.
+type ActivateSourceMsg struct {
+	// Key is the source to make active, or "" to step through the sources by Step.
+	Key string
+	// Step is how many places to step through the sources that list a catalog, such as 1 for
+	// the next one or -1 for the one before, when Key is "".
+	Step int
+}

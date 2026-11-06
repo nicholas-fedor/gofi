@@ -23,6 +23,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/search"
 	"github.com/nicholas-fedor/gofi/internal/source/soundcloud"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
+	tuiview "github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
 )
 
@@ -173,10 +174,10 @@ func soundcloudFlowBoard(t *testing.T, board string) dialog.Dialog {
 // the Playlists view listed them, as Navidrome's 11 and SoundCloud's 6 are.
 //
 // Returns:
-//   - []menuEntry: the sources.
-func soundcloudLineup() []menuEntry {
-	lineup := append(designMenu(), menuEntry{
-		key: boardSoundCloudKey, name: soundcloudkind.Name, count: 0, status: source.StatusConnected, counted: false,
+//   - []tuiview.Choice: the sources.
+func soundcloudLineup() []tuiview.Choice {
+	lineup := append(designMenu(), tuiview.Choice{
+		Key: boardSoundCloudKey, Name: soundcloudkind.Name, Count: 0, Status: source.StatusConnected, Counted: false,
 	})
 
 	return withCounts(lineup, map[string]int{

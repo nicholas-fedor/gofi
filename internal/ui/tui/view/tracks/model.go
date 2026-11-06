@@ -9,64 +9,17 @@ import (
 	"iter"
 
 	tea "charm.land/bubbletea/v2"
-	"github.com/rs/zerolog"
 
+	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/media"
-	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/list"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/menu"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
 )
-
-// Source is a source the Tracks view lists: its key, its display name, its browser, and why it
-// could not be connected.
-type Source struct {
-	// Browser lists the source's albums.
-	Browser source.Browser
-	// Tracks lists the source's tracks, or is nil for a source that cannot.
-	Tracks source.TrackBrowser
-	// Err is why the source could not be connected, or nil.
-	Err error
-	// Key is the source's key, such as "local".
-	Key string
-	// Name is the source's display name, such as "Local".
-	Name string
-}
-
-// Controls is the part of the playback controller the Tracks view's keys drive.
-type Controls interface {
-	// Play replaces the queue with items and plays the one at start.
-	Play(ctx context.Context, items []playback.Item, start int) error
-	// Add appends items to the queue.
-	Add(ctx context.Context, items []playback.Item) error
-}
-
-// Deps is what the Tracks view lists from and drives outside itself.
-type Deps struct {
-	// Lineup holds the generation of the active source's requests.
-	Lineup view.CountingLineup
-	// Active returns the active source, which a key, a scroll or a double-click acts on, or nil
-	// when there is none.
-	Active func() *Source
-	// Ctrl receives the play and add commands.
-	Ctrl Controls
-	// Favorites lists the favorite tracks Favorites only lists, or is nil while gofi keeps no
-	// favorites.
-	Favorites FavoriteLister
-	// Call turns a controller call into a command that runs outside the update loop and reports
-	// its failure.
-	Call func(fn func(ctx context.Context) error) tea.Cmd
-	// Load turns a load of what a key acts on into a command that runs outside the update loop:
-	// items loads the tracks as queue items, and act hands them to the controller. The command
-	// reports how both went for the source with key in generation gen, so the outcome sets the
-	// source's status.
-	Load func(
-		key string, gen uint64, items func(ctx context.Context) ([]playback.Item, error),
-		act func(ctx context.Context, items []playback.Item) error,
-	) tea.Cmd
-	// Log receives the failures to load a page.
-	Log *zerolog.Logger
-}
 
 // State is the state of the Tracks view: the listing of the active source's tracks, with its
 // cursor and scroll position. It lists one source under one generation of the lineup.
@@ -76,32 +29,38 @@ type Deps struct {
 // It holds no lock, so only the update loop may use it. The pages load outside the loop under
 // the generation's context and come back as pageMsg.
 type State struct {
-	// deps is what the view lists from and drives.
-	deps Deps
 	// down is why the source could not be connected, or nil.
 	down error
+	// rt is how the view reaches the sources, the player and the TUI.
+	rt *view.Runtime
 	// list is the listing of the source's tracks.
 	list *list.List[media.Track]
 	// source is the display name of the source the view lists, such as "Local".
 	source string
+	// bar is the source and sort pickers in the panel's top border, with the menu one of them
+	// shows.
+	bar menu.Bar
 	// favorites reports whether the view lists the source's favorite tracks alone.
 	favorites bool
 }
 
+// The Tracks view is a tab's view.
+var _ view.View = (*State)(nil)
+
 // New returns a Tracks view that lists no source until it is opened.
 //
 // Parameters:
-//   - deps: the lineup, whose active source the view lists, and the controller enter and a
-//     drive. It also holds the favorites Favorites only lists and how its calls and loads run.
-//     The failures to load go to its log.
+//   - rt: the lineup, whose active source the view lists, the player enter and a drive, the
+//     favorites Favorites only lists, and how the view's calls and loads run.
 //
 // Returns:
 //   - *State: the view.
-func New(deps Deps) *State {
+func New(rt *view.Runtime) *State {
 	return &State{
-		deps:      deps,
+		rt:        rt,
 		down:      nil,
 		list:      list.New(func(page list.PageMsg[media.Track]) tea.Msg { return pageMsg{PageMsg: page} }),
+		bar:       menu.Bar{},
 		source:    "",
 		favorites: false,
 	}
@@ -123,79 +82,57 @@ func (s *State) FavoritesOnly() bool {
 	return s.favorites
 }
 
-// Focused returns the track under the cursor.
+// Focused returns the track under the cursor as the row the shared keys act on.
 //
 // Returns:
-//   - media.Track: the track.
+//   - view.Row: the row of the track.
 //   - bool: whether the cursor is on a loaded track.
-func (s *State) Focused() (media.Track, bool) {
-	return s.list.Focused()
+func (s *State) Focused() (view.Row, bool) {
+	row := view.RowOf(favorites.KindTrack)
+	track, ok := s.list.Focused()
+
+	row.Track = track
+
+	return row, ok
 }
 
-// ListEvery lists every track of the source again, from the top, in place of its favorites.
-//
-// Parameters:
-//   - src: the active source, or nil when there is none.
+// Menu reports whether a menu of the panel's pickers shows.
 //
 // Returns:
-//   - tea.Cmd: the commands for the first pages, or nil when the view lists every track already.
-func (s *State) ListEvery(src *Source) tea.Cmd {
-	if !s.favorites {
-		return nil
-	}
-
-	// A listing of no generation is listed again at once, from the source's first track.
-	s.favorites = false
-	s.list.Reset(s.list.Key(), 0, nil)
-
-	return s.Open(src)
-}
-
-// ListFavorites lists the source's favorite tracks alone, from the top.
-//
-// Parameters:
-//   - src: the active source, or nil when there is none.
-//
-// Returns:
-//   - tea.Cmd: the commands for the first pages, or nil when the view lists them already or gofi
-//     keeps no favorites.
-func (s *State) ListFavorites(src *Source) tea.Cmd {
-	if s.favorites || s.deps.Favorites == nil {
-		return nil
-	}
-
-	s.favorites = true
-	s.list.Reset(s.list.Key(), 0, nil)
-
-	return s.Open(src)
+//   - bool: whether the source or the sort menu shows.
+func (s *State) Menu() bool {
+	return s.bar.Showing() != menu.None
 }
 
 // Open lists the active source when the Tracks view opens, or after the source changes or is
-// refreshed while it shows. It asks for the pages the list shows. The source and generation the
-// view lists already keep what has loaded and where the cursor is.
-//
-// Parameters:
-//   - src: the active source, or nil when there is none.
+// refreshed while it shows, with the panel's menus closed. It asks for the pages the list shows.
+// The source and generation the view lists already keep what has loaded and where the cursor is.
 //
 // Returns:
 //   - tea.Cmd: the commands for the missing pages, or nil.
-func (s *State) Open(src *Source) tea.Cmd {
-	s.sync(src)
+func (s *State) Open() tea.Cmd {
+	s.bar.Close()
+	s.sync()
 
 	return s.load()
 }
 
-// Resize takes how many rows the list shows and keeps the cursor in view. It asks for the tracks
+// Resize takes the panel the view draws in and keeps the cursor in view. It asks for the tracks
 // the larger list may now show. It never starts a listing. Before the view opens, it asks for
-// nothing. After the source changes, it asks for nothing until the view opens again.
+// nothing. After the source changes, it asks for nothing until the view opens again. An empty
+// panel closes the menus.
 //
 // Parameters:
-//   - rows: how many rows fit in the panel, below the table's header.
+//   - area: the panel, border included.
 //
 // Returns:
 //   - tea.Cmd: the commands for the missing pages, or nil.
-func (s *State) Resize(rows int) tea.Cmd {
-	s.list.Resize(rows)
+func (s *State) Resize(area layout.Rect) tea.Cmd {
+	if area.Height == 0 {
+		s.bar.Close()
+	}
+
+	s.list.Resize(max(area.Height-style.BorderCells-table.HeaderRows, 0))
 
 	return s.load()
 }
@@ -223,33 +160,31 @@ func (s *State) Tracks() iter.Seq[media.Track] {
 //     tracks. It is nil too when the listing belongs to an older generation, which the next open
 //     or key press replaces.
 func (s *State) load() tea.Cmd {
-	ctx, gen := s.deps.Lineup.Generation()
+	ctx, gen := s.rt.Lineup.Generation()
 
 	return s.list.Load(ctx, gen)
 }
 
 // sync makes the view list the active source under the current generation. A new source or
 // generation empties the list and starts it from the first track. A source that could not be
-// connected shows the failure, and one whose browser is no [source.TrackBrowser] shows the
+// connected shows the failure, and one that lists no tracks shows the
 // note that it lists no tracks. While Favorites only lists them, the favorites list the source's
 // favorite tracks in its place.
-//
-// Parameters:
-//   - src: the active source, or nil when there is none.
 //
 // Returns:
 //   - bool: whether the view lists a new source or generation. The one it lists already, and no
 //     source, change nothing.
-func (s *State) sync(src *Source) bool {
-	_, gen := s.deps.Lineup.Generation()
+func (s *State) sync() bool {
+	_, gen := s.rt.Lineup.Generation()
+	src, ok := s.rt.Lineup.Active()
 
-	if src == nil || (gen == s.list.Gen() && src.Key == s.list.Key()) {
+	if !ok || (gen == s.list.Gen() && src.Key == s.list.Key()) {
 		return false
 	}
 
 	lister, lists := src.Tracks, src.Tracks != nil
-	if s.favorites && s.deps.Favorites != nil {
-		lister, lists = favoriteTracks{lister: s.deps.Favorites, key: src.Key}, true
+	if s.favorites && s.rt.Favorites != nil {
+		lister, lists = favoriteTracks{lister: s.rt.Favorites, key: src.Key}, true
 	}
 
 	s.source, s.down = src.Name, src.Err

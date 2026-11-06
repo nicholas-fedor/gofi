@@ -11,6 +11,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	tuiview "github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/nowplaying"
 )
 
@@ -46,10 +47,10 @@ func drawNowPlayingTab(cv *canvas.Canvas, area *layout.Rect, st *playback.State,
 //
 // Returns:
 //   - string: the source's display name, and its host when it has one.
-func nowViewSource(lineup []menuEntry, key string) string {
+func nowViewSource(lineup []tuiview.Choice, key string) string {
 	for i := range lineup {
-		if lineup[i].key == key {
-			return format.Join(lineup[i].name, lineup[i].host)
+		if lineup[i].Key == key {
+			return format.Join(lineup[i].Name, lineup[i].Host)
 		}
 	}
 

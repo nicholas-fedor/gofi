@@ -11,6 +11,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/ui/caption"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/artwork"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
@@ -189,19 +190,12 @@ func drawAlbumsTab(cv *canvas.Canvas, area *layout.Rect, st *playback.State, vw 
 // Returns:
 //   - []style.Segment: the pickers.
 func albumsMenus(vw *view, width int, pal *style.Palette) []style.Segment {
-	paint := pal.Style(theme.TextMuted, theme.Background, false)
-	if vw.sort.open {
-		paint = pal.Style(theme.Accent, theme.Background, false)
-	}
-
 	name := sortName(vw.albums.Order())
 	if vw.albums.FavoritesOnly() {
-		name = favoritesOnlyCopy
+		name = caption.FavoritesOnly
 	}
 
-	order := style.Segment{Style: paint, Text: name + style.MenuArrow}
-
-	return listMenus(sourcePicker(vw.albums.Source(), &vw.menu, pal), order, width, pal)
+	return vw.bar().Segments(vw.albums.Source(), name, width, pal)
 }
 
 // albumsActionRow returns the row under the cursor of the Albums tab, which the favorite and add

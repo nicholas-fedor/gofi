@@ -13,6 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/source"
+	tuiview "github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 	albumsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/albums"
 )
 
@@ -177,11 +178,11 @@ func TestMenuOpensOnBrowseTabs(t *testing.T) {
 	for _, key := range []rune{'1', '3'} {
 		press(t, m, keyRune(key))
 		press(t, m, ctrlKey('s'))
-		assert.True(t, m.view.menu.open, "tab %c", key)
+		assert.True(t, m.view.menuOpen(), "tab %c", key)
 		assert.Contains(t, plainFrame(m), "server 2", "tab %c draws the menu", key)
 
 		press(t, m, keyCode(tea.KeyEscape))
-		require.False(t, m.view.menu.open)
+		require.False(t, m.view.menuOpen())
 	}
 
 	press(t, m, keyRune('2'))
@@ -212,10 +213,10 @@ func TestMenuLiveUpdates(t *testing.T) {
 		pressAndLoad(t, m, tea.KeyPressMsg{Code: tea.KeyEnter})
 		press(t, m, ctrlKey('s'))
 
-		want := []menuEntry{
-			{key: "local", name: localName, count: 40, status: source.StatusConnected, counted: true},
-			{key: "server:1", name: "server 1", count: 0, status: source.StatusSignIn, counted: false},
-			{key: "server:2", name: "server 2", count: 0, status: source.StatusUnchecked, counted: false},
+		want := []tuiview.Choice{
+			{Key: "local", Name: localName, Count: 40, Status: source.StatusConnected, Counted: true},
+			{Key: "server:1", Name: "server 1", Count: 0, Status: source.StatusSignIn, Counted: false},
+			{Key: "server:2", Name: "server 2", Count: 0, Status: source.StatusUnchecked, Counted: false},
 		}
 
 		assert.Equal(t, want, m.view.menu.entries)
@@ -224,14 +225,14 @@ func TestMenuLiveUpdates(t *testing.T) {
 		browsers[1].err = fmt.Errorf("albums: %w", errRefused)
 		drain(t, m, m.refreshSource())
 
-		want[1].status = source.StatusOffline
+		want[1].Status = source.StatusOffline
 		assert.Equal(t, want, m.view.menu.entries, "a later outcome shows while the menu is open")
 		assert.Contains(t, plainFrame(m), "× server 1  offline")
 
 		browsers[1].err = nil
 		drain(t, m, m.refreshSource())
 
-		want[1].status, want[1].count, want[1].counted = source.StatusConnected, 30, true
+		want[1].Status, want[1].Count, want[1].Counted = source.StatusConnected, 30, true
 		assert.Equal(t, want, m.view.menu.entries)
 		assert.Contains(t, plainFrame(m), "● server 1     30", "a count takes the cells of 1,046")
 	})
@@ -250,20 +251,20 @@ func TestMenuEntries(t *testing.T) {
 	set.tallied("s0", kindAlbums, 1046)
 	set.tallied("s2", kindAlbums, 0)
 
-	assert.Equal(t, []menuEntry{
-		{key: "s0", name: "source 0", host: "", count: 1046, status: source.StatusUnchecked, counted: true},
-		{key: "s1", name: "source 1", host: "", count: 0, status: source.StatusOffline, counted: false},
-		{key: "s2", name: "source 2", host: "music.home.lan", count: 0, status: source.StatusUnchecked, counted: true},
+	assert.Equal(t, []tuiview.Choice{
+		{Key: "s0", Name: "source 0", Host: "", Count: 1046, Status: source.StatusUnchecked, Counted: true},
+		{Key: "s1", Name: "source 1", Host: "", Count: 0, Status: source.StatusOffline, Counted: false},
+		{Key: "s2", Name: "source 2", Host: "music.home.lan", Count: 0, Status: source.StatusUnchecked, Counted: true},
 	}, menuEntries(set, kindAlbums))
 
 	assert.Empty(t, menuEntries(newLineup(t.Context(), nil), kindAlbums))
 }
 
 // entryNames returns the names of menu entries, in order.
-func entryNames(entries []menuEntry) []string {
+func entryNames(entries []tuiview.Choice) []string {
 	names := make([]string, 0, len(entries))
 	for _, entry := range entries {
-		names = append(names, entry.name)
+		names = append(names, entry.Name)
 	}
 
 	return names

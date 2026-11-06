@@ -194,7 +194,7 @@ func TestPlaylistSources(t *testing.T) {
 	names := func() []string {
 		all := make([]string, 0, len(m.view.menu.entries))
 		for _, entry := range m.view.menu.entries {
-			all = append(all, entry.name)
+			all = append(all, entry.Name)
 		}
 
 		return all

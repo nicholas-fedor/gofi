@@ -4,7 +4,6 @@
 package tracks
 
 import (
-	"context"
 	"errors"
 
 	tea "charm.land/bubbletea/v2"
@@ -42,7 +41,7 @@ func (s *State) Update(msg tea.Msg) (tea.Cmd, bool) {
 // source lists is known, it is the source's track count. The favorites alone never set the
 // count. A source that turns out to list no tracks, such as a plain Subsonic server answering
 // [errors.ErrUnsupported], shows the note that says so rather than a failure. Any other failure
-// shows where it happened, and is logged unless the request was canceled.
+// shows where it happened. Every outcome goes to the lineup, which keeps the source's status.
 //
 // Parameters:
 //   - msg: the page, or why it could not be loaded.
@@ -50,12 +49,12 @@ func (s *State) Update(msg tea.Msg) (tea.Cmd, bool) {
 // Returns:
 //   - tea.Cmd: the commands for the pages still missing, or nil.
 func (s *State) land(msg *pageMsg) tea.Cmd {
-	ctx, gen := s.deps.Lineup.Generation()
+	ctx, gen := s.rt.Lineup.Generation()
 	if !s.list.Land(&msg.PageMsg, gen) {
 		return nil
 	}
 
-	s.deps.Lineup.Report(msg.Gen, msg.Key, msg.Err)
+	s.rt.Lineup.Report(msg.Gen, msg.Key, msg.Err)
 
 	switch {
 	case errors.Is(msg.Err, errors.ErrUnsupported):
@@ -63,14 +62,10 @@ func (s *State) land(msg *pageMsg) tea.Cmd {
 
 		return nil
 	case msg.Err != nil:
-		if !errors.Is(msg.Err, context.Canceled) {
-			s.deps.Log.Warn().Err(msg.Err).Str("source", msg.Key).Msg("could not load tracks")
-		}
-
 		return nil
 	default:
 		if total, more := s.list.Length(); !more && !s.favorites {
-			s.deps.Lineup.Tallied(msg.Key, total)
+			s.rt.Lineup.Tallied(msg.Key, total)
 		}
 
 		return s.list.Load(ctx, gen)

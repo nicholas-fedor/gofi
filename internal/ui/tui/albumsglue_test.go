@@ -15,6 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/local"
+	"github.com/nicholas-fedor/gofi/internal/ui/caption"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
@@ -148,7 +149,7 @@ func TestAlbumsMenus(t *testing.T) {
 	assert.Equal(t, pal.Style(theme.Accent, theme.Background, false), albumsMenus(&vw, 80, pal)[2].Style)
 
 	settleAlbums(t, vw.albums, vw.albums.ListFavorites())
-	assert.Equal(t, favoritesOnlyCopy+style.MenuArrow, albumsMenus(&vw, 80, pal)[2].Text)
+	assert.Equal(t, caption.FavoritesOnly+style.MenuArrow, albumsMenus(&vw, 80, pal)[2].Text)
 }
 
 // TestDrawAlbumsTab covers the Albums tab drawing the album detail while it is open, and the list
@@ -304,7 +305,7 @@ func TestDrawAlbumGridSourceMenu(t *testing.T) {
 	plain := render(layout.FullMinWidth, 36, &st, &vw, designtest.Palette(t)).Plain()
 
 	for _, entry := range designMenu() {
-		assert.Contains(t, plain, entry.name)
+		assert.Contains(t, plain, entry.Name)
 	}
 }
 

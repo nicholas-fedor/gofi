@@ -55,13 +55,12 @@ func (m *Model) parts() []part {
 		m.albumsMsg, m.playlistsMsg, m.navigate, m.sourcesAsk,
 		m.artistsMsg,
 		func(msg tea.Msg) (tea.Cmd, bool) { return m.view.artists.Update(msg) },
-		func(msg tea.Msg) (tea.Cmd, bool) { return m.view.tracks.Update(msg) },
 		m.settingsMsg, m.radioMsg, m.view.partsMsg, m.artMsg, m.reported, m.liveMsg,
 	}
 }
 
 // navigate takes the views' asks to move elsewhere in the TUI: the way back from the album and
-// playlist details, and the artist a search found or a favorite names.
+// playlist details, the artist a search found or a favorite names, and another active source.
 //
 // Parameters:
 //   - msg: the message.
@@ -77,6 +76,8 @@ func (m *Model) navigate(msg tea.Msg) (tea.Cmd, bool) {
 		return nil, true
 	case tuiview.OpenArtistMsg:
 		return m.openArtist(&msg.Artist), true
+	case tuiview.ActivateSourceMsg:
+		return m.activateSource(msg), true
 	default:
 		return nil, false
 	}

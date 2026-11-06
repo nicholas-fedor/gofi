@@ -4,7 +4,6 @@
 package tracks
 
 import (
-	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -12,8 +11,10 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/nicholas-fedor/gofi/internal/library/favorites"
+	viewmocks "github.com/nicholas-fedor/gofi/internal/ui/tui/view/mocks"
+
 	tea "charm.land/bubbletea/v2"
-	"github.com/rs/zerolog"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -22,9 +23,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 	sourcemocks "github.com/nicholas-fedor/gofi/internal/source/mocks"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/tracks/mocks"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/list"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/menu"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
 )
 
@@ -40,7 +43,7 @@ type fakeLineup struct {
 	// tallies holds the track count each source last reported.
 	tallies map[string]int
 	// list holds the sources.
-	list []Source
+	list []source.Connection
 	// at is the place of the active source in list.
 	at int
 	// gen is the current generation.
@@ -79,10 +82,38 @@ const (
 )
 
 // The fake lineup serves the view.
-var _ view.CountingLineup = (*fakeLineup)(nil)
+var _ view.Catalog = (*fakeLineup)(nil)
 
 // errTrackLoad is the failure of a page of tracks in the tests.
 var errTrackLoad = errors.New("server unreachable")
+
+// Active returns the active source.
+//
+// Returns:
+//   - source.Connection: the source.
+//   - bool: whether there is one.
+func (l *fakeLineup) Active() (source.Connection, bool) {
+	if len(l.list) == 0 {
+		return source.Connection{}, false
+	}
+
+	return l.list[l.at], true
+}
+
+// Choices returns every source, as the source menu offers them, with no count.
+//
+// Returns:
+//   - []view.Choice: the sources, in order.
+func (l *fakeLineup) Choices() []view.Choice {
+	choices := make([]view.Choice, 0, len(l.list))
+	for i := range l.list {
+		choices = append(choices, view.Choice{
+			Key: l.list[i].Key, Name: l.list[i].Name, Host: "", Count: 0, Status: l.list[i].Status, Counted: false,
+		})
+	}
+
+	return choices
+}
 
 // Generation returns the current generation.
 //
@@ -117,18 +148,6 @@ func (l *fakeLineup) Tallied(key string, total int) {
 	l.tallies[key] = total
 }
 
-// active returns the active source.
-//
-// Returns:
-//   - *Source: the source, or nil when there is none.
-func (l *fakeLineup) active() *Source {
-	if len(l.list) == 0 {
-		return nil
-	}
-
-	return &l.list[l.at]
-}
-
 // next makes the next source active in a new generation, as ] does.
 //
 // Returns:
@@ -155,10 +174,12 @@ func (l *fakeLineup) refresh() {
 
 // trackSource returns a connected source with key and name that browses through browser, and
 // lists its tracks when browser does.
-func trackSource(key, name string, browser source.Browser) Source {
+func trackSource(key, name string, browser source.Browser) source.Connection {
 	lister, _ := browser.(source.TrackBrowser)
 
-	return Source{Browser: browser, Tracks: lister, Err: nil, Key: key, Name: name}
+	return source.Connection{
+		Browser: browser, Tracks: lister, Err: nil, Key: key, Name: name, Status: source.StatusConnected,
+	}
 }
 
 // listingTracks returns a browser that lists n tracks of the source with key and reports total.
@@ -172,28 +193,25 @@ func listingTracks(t *testing.T, key string, n, total int) *designtest.TracksBro
 }
 
 // newTestTracks returns a Tracks view with rows visible rows over a lineup of srcs, with
-// the first active, in generation 1. It logs to logs and drives a controller mock with no
-// expectations. The view has not been opened, so it lists nothing yet.
-func newTestTracks(t *testing.T, rows int, logs *bytes.Buffer, srcs ...Source) (
-	*State, *fakeLineup, *mocks.MockControls,
+// the first active, in generation 1. It drives a player mock with no expectations, and gofi keeps
+// no favorites. The view has not been opened, so it lists nothing yet.
+func newTestTracks(t *testing.T, rows int, srcs ...source.Connection) (
+	*State, *fakeLineup, *viewmocks.MockPlayer,
 ) {
 	t.Helper()
 
 	ctx, cancel := context.WithCancel(t.Context())
 	t.Cleanup(cancel)
 
-	log := zerolog.New(logs)
 	lineup := &fakeLineup{
 		ctx: ctx, cancel: cancel, reports: map[string]error{}, tallies: map[string]int{}, list: srcs, at: 0, gen: 1,
 	}
-	ctrl := mocks.NewMockControls(t)
+	player := viewmocks.NewMockPlayer(t)
 	run := t.Context()
 
-	state := New(Deps{
-		Lineup:    lineup,
-		Active:    lineup.active,
-		Ctrl:      ctrl,
-		Favorites: nil,
+	state := New(&view.Runtime{
+		Player: player,
+		Lineup: lineup,
 		Call: func(fn func(ctx context.Context) error) tea.Cmd {
 			return func() tea.Msg {
 				err := fn(run)
@@ -217,38 +235,49 @@ func newTestTracks(t *testing.T, rows int, logs *bytes.Buffer, srcs ...Source) (
 				return loadedMsg{loadErr: nil, playErr: act(run, loaded), key: key, gen: gen}
 			}
 		},
-		Log: &log,
+		Favorites: nil,
+		State:     nil,
+		Gone:      nil,
 	})
 
-	require.Nil(t, state.Resize(rows), "a view that is not open asks nothing")
+	require.Nil(t, state.Resize(rowsPanel(rows)), "a view that is not open asks nothing")
 
-	return state, lineup, ctrl
+	return state, lineup, player
+}
+
+// rowsPanel returns a panel of the full layout's width that shows rows rows of tracks below the
+// table's header.
+func rowsPanel(rows int) layout.Rect {
+	return layout.Rect{
+		Col: 0, Row: 0, Width: layout.FullMinWidth - layout.SidebarWidth,
+		Height: rows + style.BorderCells + table.HeaderRows,
+	}
 }
 
 // lineupOf returns the fake lineup a test view lists under.
 func lineupOf(state *State) *fakeLineup {
-	lineup, _ := state.deps.Lineup.(*fakeLineup)
+	lineup, _ := state.rt.Lineup.(*fakeLineup)
 
 	return lineup
 }
 
-// openActive opens a test view on its lineup's active source, as the caller does.
+// openActive opens a test view on its lineup's active source, as the TUI does.
 func openActive(state *State) tea.Cmd {
-	return state.Open(lineupOf(state).active())
+	return state.Open()
 }
 
 // press hands a key to a test view, which acts on its lineup's active source.
 func press(state *State, key string) (tea.Cmd, bool) {
-	return state.Key(key)
+	return state.Key(key, "")
 }
 
 // shownTracks returns an open Tracks view with the rows of the 120x36 board that lists the
 // local files from a browser of n tracks reporting total, with every page it asks for landed.
-func shownTracks(t *testing.T, n, total int) (*State, *designtest.TracksBrowser, *mocks.MockControls) {
+func shownTracks(t *testing.T, n, total int) (*State, *designtest.TracksBrowser, *viewmocks.MockPlayer) {
 	t.Helper()
 
 	browser := listingTracks(t, source.LocalKey, n, total)
-	state, _, ctrl := newTestTracks(t, boardRows, &bytes.Buffer{}, trackSource(source.LocalKey, localName, browser))
+	state, _, ctrl := newTestTracks(t, boardRows, trackSource(source.LocalKey, localName, browser))
 
 	landTrackPages(t, state, openActive(state))
 
@@ -319,13 +348,13 @@ func TestTrackOpen(t *testing.T) {
 	// first row.
 	tests := []struct {
 		name    string
-		source  func(t *testing.T) Source
+		source  func(t *testing.T) source.Connection
 		offsets []int
 		want    string
 	}{
 		{
 			name: "lists tracks",
-			source: func(t *testing.T) Source {
+			source: func(t *testing.T) source.Connection {
 				t.Helper()
 
 				return trackSource(source.LocalKey, localName, listingTracks(t, source.LocalKey, 250, 250))
@@ -335,7 +364,7 @@ func TestTrackOpen(t *testing.T) {
 		},
 		{
 			name: "lists no tracks",
-			source: func(t *testing.T) Source {
+			source: func(t *testing.T) source.Connection {
 				t.Helper()
 
 				return trackSource(designtest.ServerKey, serverName, sourcemocks.NewMockBrowser(t))
@@ -344,7 +373,7 @@ func TestTrackOpen(t *testing.T) {
 		},
 		{
 			name: "not connected",
-			source: func(t *testing.T) Source {
+			source: func(t *testing.T) source.Connection {
 				t.Helper()
 
 				src := trackSource(designtest.ServerKey, serverName, sourcemocks.NewMockBrowser(t))
@@ -361,7 +390,7 @@ func TestTrackOpen(t *testing.T) {
 			t.Parallel()
 
 			src := tt.source(t)
-			state, _, _ := newTestTracks(t, boardRows, &bytes.Buffer{}, src)
+			state, _, _ := newTestTracks(t, boardRows, src)
 
 			landTrackPages(t, state, openActive(state))
 
@@ -379,7 +408,7 @@ func TestTrackOpen(t *testing.T) {
 func TestTrackOpenNoSource(t *testing.T) {
 	t.Parallel()
 
-	state, _, _ := newTestTracks(t, boardRows, &bytes.Buffer{})
+	state, _, _ := newTestTracks(t, boardRows)
 
 	assert.Nil(t, openActive(state))
 	assert.Empty(t, rowsOf(state, 0, boardRows, &playback.Item{}, noFavorite, designtest.Palette(t)))
@@ -394,8 +423,7 @@ func TestTrackOpenFollows(t *testing.T) {
 
 	browser := listingTracks(t, source.LocalKey, 250, 250)
 	other := listingTracks(t, designtest.ServerKey, 10, 10)
-	state, lineup, _ := newTestTracks(t, boardRows, &bytes.Buffer{},
-		trackSource(source.LocalKey, localName, browser), trackSource(designtest.ServerKey, serverName, other))
+	state, lineup, _ := newTestTracks(t, boardRows, trackSource(source.LocalKey, localName, browser), trackSource(designtest.ServerKey, serverName, other))
 
 	landTrackPages(t, state, openActive(state))
 
@@ -426,16 +454,15 @@ func TestTrackResizeStartsNothing(t *testing.T) {
 
 	browser := listingTracks(t, source.LocalKey, 250, 250)
 	other := listingTracks(t, designtest.ServerKey, 10, 10)
-	state, lineup, _ := newTestTracks(t, boardRows, &bytes.Buffer{},
-		trackSource(source.LocalKey, localName, browser), trackSource(designtest.ServerKey, serverName, other))
+	state, lineup, _ := newTestTracks(t, boardRows, trackSource(source.LocalKey, localName, browser), trackSource(designtest.ServerKey, serverName, other))
 
-	assert.Nil(t, state.Resize(100))
+	assert.Nil(t, state.Resize(rowsPanel(100)))
 	assert.Empty(t, browser.Queries)
 
 	landTrackPages(t, state, openActive(state))
 	require.True(t, lineup.next())
 
-	assert.Nil(t, state.Resize(boardRows))
+	assert.Nil(t, state.Resize(rowsPanel(boardRows)))
 	assert.Empty(t, other.Queries)
 
 	cmd, handled := press(state, "j")
@@ -446,16 +473,13 @@ func TestTrackResizeStartsNothing(t *testing.T) {
 }
 
 // TestTrackCanceledBySwitch covers a page in flight when the source changes: its request ends
-// with the generation, and the canceled page is dropped without a log line or a failure row.
+// with the generation, and the canceled page is dropped without a failure row.
 func TestTrackCanceledBySwitch(t *testing.T) {
 	t.Parallel()
 
-	var logs bytes.Buffer
-
 	browser := listingTracks(t, source.LocalKey, 250, 250)
 	other := listingTracks(t, designtest.ServerKey, 10, 10)
-	state, lineup, _ := newTestTracks(t, boardRows, &logs,
-		trackSource(source.LocalKey, localName, browser), trackSource(designtest.ServerKey, serverName, other))
+	state, lineup, _ := newTestTracks(t, boardRows, trackSource(source.LocalKey, localName, browser), trackSource(designtest.ServerKey, serverName, other))
 
 	inFlight := openActive(state)
 	require.NotNil(t, inFlight)
@@ -468,15 +492,12 @@ func TestTrackCanceledBySwitch(t *testing.T) {
 
 	require.NotNil(t, openActive(state))
 	assert.Equal(t, "◐ loading tracks from Navidrome…", firstTrackRow(t, state))
-	assert.Zero(t, logs.Len())
 }
 
 // TestTrackLand covers how a page lands:
 //   - pages of an older generation or another source are dropped without a report.
-//   - a source answering [errors.ErrUnsupported] shows the note. It reports it without a log
-//     line, as a source that stays connected.
-//   - any other failure is logged, shows the failure row and is reported, which takes the
-//     source offline.
+//   - a source answering [errors.ErrUnsupported] shows the note and reports it.
+//   - any other failure shows the failure row and is reported.
 func TestTrackLand(t *testing.T) {
 	t.Parallel()
 
@@ -484,14 +505,13 @@ func TestTrackLand(t *testing.T) {
 	unsupported := fmt.Errorf("load tracks: %w", errors.ErrUnsupported)
 
 	// tests lists the page that lands, the first row it leaves, the outcome the lineup hears
-	// of, whether it hears of one, and whether it is logged.
+	// of, and whether it hears of one.
 	tests := []struct {
 		report   error
 		name     string
 		msg      pageMsg
 		want     string
 		reported bool
-		logged   bool
 	}{
 		{
 			name: "lands", msg: pageMsg{PageMsg: list.PageMsg[media.Track]{Err: nil, Key: source.LocalKey, Page: page, Index: 0, Gen: 1}},
@@ -511,7 +531,7 @@ func TestTrackLand(t *testing.T) {
 		},
 		{
 			name: "failed", msg: pageMsg{PageMsg: list.PageMsg[media.Track]{Err: errTrackLoad, Key: source.LocalKey, Page: page, Index: 0, Gen: 1}},
-			want: "× load failed · ctrl+r", reported: true, report: errTrackLoad, logged: true,
+			want: "× load failed · ctrl+r", reported: true, report: errTrackLoad,
 		},
 	}
 
@@ -519,10 +539,8 @@ func TestTrackLand(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			var logs bytes.Buffer
-
 			src := trackSource(source.LocalKey, localName, listingTracks(t, source.LocalKey, 3, 3))
-			state, lineup, _ := newTestTracks(t, boardRows, &logs, src)
+			state, lineup, _ := newTestTracks(t, boardRows, src)
 
 			require.NotNil(t, openActive(state))
 			assert.Nil(t, state.land(&tt.msg))
@@ -531,7 +549,6 @@ func TestTrackLand(t *testing.T) {
 			assert.Equal(t, tt.reported, reported)
 			assert.Equal(t, tt.report, report)
 			assert.Equal(t, tt.want, firstTrackRow(t, state))
-			assert.Equal(t, tt.logged, logs.Len() > 0)
 		})
 	}
 }
@@ -550,10 +567,10 @@ func TestTrackResize(t *testing.T) {
 	require.Equal(t, 100, state.list.Cursor())
 	assert.Equal(t, 76, state.list.Position().Offset)
 
-	landTrackPages(t, state, state.Resize(10))
+	landTrackPages(t, state, state.Resize(rowsPanel(10)))
 	assert.Equal(t, 91, state.list.Position().Offset)
 
-	landTrackPages(t, state, state.Resize(100))
+	landTrackPages(t, state, state.Resize(rowsPanel(100)))
 	assert.Equal(t, []int{0, 100, 200}, browser.Offsets())
 }
 
@@ -562,29 +579,29 @@ func TestTrackResize(t *testing.T) {
 //     tracks.
 //   - it takes no count from them.
 //   - it lists every track again after.
-//   - a view with no favorites to list ignores it.
+//   - a view with no favorites to list lists every track for either entry of the sort menu.
 func TestListFavorites(t *testing.T) {
 	t.Parallel()
 
 	state, browser, _ := shownTracks(t, 250, 250)
 	liked := listingTracks(t, source.LocalKey, 2, 2)
-	state.deps.Favorites = liked
+	state.rt.Favorites = liked
 	lineup := lineupOf(state)
 
-	landTrackPages(t, state, state.ListFavorites(lineup.active()))
+	landTrackPages(t, state, state.choose(menu.Sorts, 1))
 	assert.True(t, state.FavoritesOnly())
 	assert.Equal(t, []int{0}, liked.Offsets())
 	assert.Equal(t, "2", state.list.Count())
 	assert.Equal(t, map[string]int{source.LocalKey: 250}, lineup.tallies, "the favorites alone are no count")
-	assert.Nil(t, state.ListFavorites(lineup.active()), "the view lists them already")
+	assert.Nil(t, state.choose(menu.Sorts, 1), "the view lists them already")
 
-	landTrackPages(t, state, state.ListEvery(lineup.active()))
+	landTrackPages(t, state, state.choose(menu.Sorts, 0))
 	assert.False(t, state.FavoritesOnly())
 	assert.Equal(t, []int{0, 0}, browser.Offsets())
-	assert.Nil(t, state.ListEvery(lineup.active()), "the view lists every track already")
+	assert.Nil(t, state.choose(menu.Sorts, 0), "the view lists every track already")
 
 	plain, _, _ := shownTracks(t, 3, 3)
-	assert.Nil(t, plain.ListFavorites(lineupOf(plain).active()), "gofi keeps no favorites")
+	assert.Nil(t, plain.choose(menu.Sorts, 1), "gofi keeps no favorites")
 	assert.False(t, plain.FavoritesOnly())
 }
 
@@ -600,12 +617,13 @@ func TestListing(t *testing.T) {
 	assert.Equal(t, localName, state.Source())
 	assert.Equal(t, 1, state.Cursor())
 
-	track, ok := state.Focused()
+	row, ok := state.Focused()
 	require.True(t, ok)
-	assert.Equal(t, browser.Listing[1], track)
+	assert.Equal(t, favorites.KindTrack, row.Kind)
+	assert.Equal(t, browser.Listing[1], row.Track)
 	assert.Equal(t, browser.Listing, slices.Collect(state.Tracks()))
 
-	fresh, _, _ := newTestTracks(t, boardRows, &bytes.Buffer{})
+	fresh, _, _ := newTestTracks(t, boardRows)
 	assert.Empty(t, fresh.Source(), "the view lists no source before it opens")
 
 	_, ok = fresh.Focused()

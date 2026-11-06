@@ -4,7 +4,6 @@
 package tracks
 
 import (
-	"bytes"
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
@@ -22,7 +21,7 @@ func TestUpdate(t *testing.T) {
 	t.Parallel()
 
 	browser := listingTracks(t, source.LocalKey, 3, 3)
-	state, lineup, _ := newTestTracks(t, boardRows, &bytes.Buffer{}, trackSource(source.LocalKey, localName, browser))
+	state, lineup, _ := newTestTracks(t, boardRows, trackSource(source.LocalKey, localName, browser))
 
 	require.NotNil(t, openActive(state))
 

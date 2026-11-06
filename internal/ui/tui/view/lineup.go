@@ -3,7 +3,11 @@
 
 package view
 
-import "context"
+import (
+	"context"
+
+	"github.com/nicholas-fedor/gofi/internal/source"
+)
 
 // Lineup is the TUI's sources as a view lists from them: the generation of the requests made
 // for the active source, and the outcome of each call. A source switch or a refresh starts a new
@@ -20,12 +24,41 @@ type Lineup interface {
 
 // CountingLineup is the lineup as a view that counts what it lists uses it, such as the Albums
 // view, whose counts the sidebar shows.
-//
-//nolint:iface // Declared once here for the views below, which take or embed it.
 type CountingLineup interface {
 	Lineup
 
 	// Tallied records how many of what the view lists the source with key holds, once a
 	// listing has told.
 	Tallied(key string, total int)
+}
+
+// Catalog is the lineup as a tab that lists the active source reads it: the active source, the
+// sources its source menu offers, and the generations, outcomes and tallies of its calls. The
+// TUI hands each such tab its own Catalog, which tallies what that tab lists.
+type Catalog interface {
+	CountingLineup
+
+	// Active returns the active source, which the tabs that list a source list.
+	Active() (source.Connection, bool)
+	// Choices returns the sources a source menu offers, in the lineup's order, each with how
+	// many albums it holds as far as gofi has counted.
+	Choices() []Choice
+}
+
+// Choice is one source as the source menu and the sidebar list it.
+type Choice struct {
+	// Key is the key of the source, such as "local" or "subsonic:3".
+	Key string
+	// Name is the display name of the source.
+	Name string
+	// Host is the host name of a server, such as music.home.lan, or "" for the local files.
+	Host string
+	// Count is what the entry shows the source lists. In the sidebar, it is how many of the kind
+	// the open view counts. In the source menu, it is how many albums, or how many playlists in
+	// the Playlists view's menu. It is 0 while it is not known.
+	Count int
+	// Status is what the last call said about the source.
+	Status source.Status
+	// Counted reports whether Count is known.
+	Counted bool
 }

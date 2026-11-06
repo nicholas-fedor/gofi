@@ -23,6 +23,19 @@ func (vw *view) register(t tab, part tuiview.View) {
 	}
 }
 
+// menuPart returns the open tab's part while it shows a menu and no view shows in the tab's place.
+//
+// Returns:
+//   - tuiview.View: the part, or nil when no part shows a menu.
+func (vw *view) menuPart() tuiview.View { //nolint:ireturn // The parts are views of many types, held as view.View.
+	part := vw.spec(vw.tab).part
+	if part == nil || tabHidden(vw) || !part.Menu() {
+		return nil
+	}
+
+	return part
+}
+
 // partsMsg offers a message to each tab's part in turn, until one takes it.
 //
 // Parameters:
@@ -60,4 +73,36 @@ func (vw *view) resizeParts(area layout.Rect) tea.Cmd {
 	}
 
 	return tea.Batch(cmds...)
+}
+
+// runtime returns what a tab's view reaches outside itself through: the player, the calls and
+// loads, the playback state, the favorites while gofi keeps them, and the lineup, which counts
+// what the tab lists and logs the failures of its calls under the tab's title.
+//
+// Parameters:
+//   - t: the tab.
+//
+// Returns:
+//   - *tuiview.Runtime: the runtime.
+func (m *Model) runtime(t tab) *tuiview.Runtime {
+	spec := m.view.spec(t)
+
+	// A nil library must reach the view as no lister at all.
+	var favs tuiview.FavoriteLister
+
+	if m.opts.Favorites != nil {
+		favs = m.opts.Favorites
+	}
+
+	lineup := tabLineup{lineup: m.lineup, kind: spec.count, log: &m.log, title: spec.title}
+
+	return &tuiview.Runtime{
+		Player:    m.ctrl,
+		Lineup:    lineup,
+		Favorites: favs,
+		Call:      m.call,
+		Load:      m.loadItems,
+		State:     m.snapshot,
+		Gone:      m.unavailable,
+	}
 }

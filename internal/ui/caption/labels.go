@@ -25,3 +25,7 @@ const (
 	// section.
 	FirstRunLabel = "Welcome"
 )
+
+// FavoritesOnly is the sort menu's entry, and the sort picker's name, for a listing of the
+// source's favorites alone, which the Albums and the Tracks panels offer.
+const FavoritesOnly = "Favorites only"

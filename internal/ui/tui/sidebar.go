@@ -11,6 +11,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/sourcecard"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 	settingsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/settings"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/menu"
@@ -169,11 +170,11 @@ func drawSources(cv *canvas.Canvas, inside, rows *layout.Rect, vw *view, cursor 
 			return
 		}
 
-		look := lookOf(vw.lineup[i].status)
-		label, tone := menuLabel(&vw.lineup[i], &look)
+		look := sourcecard.Listed(vw.lineup[i].Status)
+		label, tone := sourcecard.Label(&look, vw.lineup[i].Count, vw.lineup[i].Counted)
 		item := sidebarItem{
-			icon: look.mark, name: vw.lineup[i].name, note: "", label: label,
-			iconStyle: surface.Style(look.tone, theme.Surface, false), nameStyle: surface.Text,
+			icon: look.Mark, name: vw.lineup[i].Name, note: "", label: label,
+			iconStyle: surface.Style(look.Tone, theme.Surface, false), nameStyle: surface.Text,
 			noteStyle: surface.Dim, labelStyle: surface.Style(tone, theme.Surface, false),
 		}
 

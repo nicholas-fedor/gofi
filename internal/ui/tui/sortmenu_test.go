@@ -13,9 +13,9 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/media"
-	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/local"
+	"github.com/nicholas-fedor/gofi/internal/ui/caption"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
@@ -72,7 +72,7 @@ func TestDrawSortMenuFavorites(t *testing.T) {
 
 	pal := designtest.Palette(t)
 	menu := newSortMenu()
-	menu.liked, menu.cursor, menu.open = true, 4, true
+	menu.cursor, menu.open = 4, true
 	albums := newBoardAlbums(t, &albumsview.Source{
 		Browser: listingBrowser(source.LocalKey, 0, 0), Key: source.LocalKey, Name: localName, Sorts: local.AlbumSorts(),
 	}, layout.FullMinWidth, 36)
@@ -94,8 +94,7 @@ func TestDrawSortMenuFavorites(t *testing.T) {
 	}, strings.Split(cv.Plain(), "\n"))
 
 	albums.Filter(albumsview.Artist{Ref: "ar-1", Name: "Air"})
-	assert.NotContains(t, albumNames(albums), favoritesOnlyCopy, "one artist's albums list in an order alone")
-	assert.Equal(t, []string{trackSortLabel, favoritesOnlyCopy}, menu.trackNames())
+	assert.NotContains(t, albumNames(albums), caption.FavoritesOnly, "one artist's albums list in an order alone")
 }
 
 // TestFavoritesOnlyAlbums covers Favorites only in the Albums tab's sort menu. Below a rule, it
@@ -109,7 +108,7 @@ func TestFavoritesOnlyAlbums(t *testing.T) {
 
 	r.key(t, keymap.SortMenu)
 	require.True(t, r.m.view.sort.open)
-	assert.Contains(t, plainFrame(r.m), "│ "+favoritesOnlyCopy+" │")
+	assert.Contains(t, plainFrame(r.m), "│ "+caption.FavoritesOnly+" │")
 
 	for range r.m.view.albums.Orders() {
 		r.key(t, keymap.Down)
@@ -119,7 +118,7 @@ func TestFavoritesOnlyAlbums(t *testing.T) {
 
 	rows := splitFrame(r.m)
 	assert.Contains(t, rows[fullTop], "╭─ Albums 1 ")
-	assert.Contains(t, rows[fullTop], "sort "+favoritesOnlyCopy+" ▾")
+	assert.Contains(t, rows[fullTop], "sort "+caption.FavoritesOnly+" ▾")
 	assert.Contains(t, rows[fullTop+3], "* "+r.files.listing[3].Title)
 
 	r.key(t, keymap.SortMenu)
@@ -132,40 +131,4 @@ func TestFavoritesOnlyAlbums(t *testing.T) {
 	r.key(t, keymap.Enter)
 	assert.False(t, r.m.view.albums.FavoritesOnly())
 	assert.Contains(t, splitFrame(r.m)[fullTop], "╭─ Albums 1,046 ")
-}
-
-// TestFavoritesOnlyTracks covers the Tracks view's sort menu, which lists its one order and
-// Favorites only. Favorites only lists the source's favorite tracks alone. The order lists every
-// track again.
-func TestFavoritesOnlyTracks(t *testing.T) {
-	t.Parallel()
-
-	r := newListsRig(t)
-
-	item := playback.ItemOf(localTrack("Angel"))
-	r.favor(t, favoriteTrackOf(t, &item))
-
-	r.key(t, "3")
-	r.key(t, keymap.SortMenu)
-	require.True(t, r.m.view.sort.open)
-	assert.Equal(t, []string{trackSortLabel, favoritesOnlyCopy}, r.m.sortNames())
-
-	r.key(t, keymap.Down)
-	r.key(t, keymap.Enter)
-
-	assert.True(t, r.m.view.tracks.FavoritesOnly())
-	assert.Contains(t, plainFrame(r.m), "Angel")
-	assert.Contains(t, splitFrame(r.m)[fullTop], "sort "+favoritesOnlyCopy+" ▾")
-
-	r.key(t, keymap.SortMenu)
-	assert.Equal(t, 1, r.m.view.sort.cursor)
-	r.key(t, keymap.Up)
-	r.key(t, keymap.Enter)
-	assert.False(t, r.m.view.tracks.FavoritesOnly())
-	assert.Nil(t, r.m.view.tracks.ListEvery(r.m.tracksSource()), "every track lists already")
-
-	r.m.opts.Favorites = nil
-	r.m.view.tracks = newTracksView(r.m)
-	assert.Nil(t, r.m.view.tracks.ListFavorites(r.m.tracksSource()), "gofi keeps no favorites")
-	assert.Nil(t, r.m.sortChosen(len(r.m.view.albums.Orders())+1+len(r.m.view.albums.Orders())))
 }

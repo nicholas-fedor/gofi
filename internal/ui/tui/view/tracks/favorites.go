@@ -10,22 +10,14 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 )
-
-// FavoriteLister lists the favorites of one source, as the favorites library does. Its calls run
-// outside the update loop.
-type FavoriteLister interface {
-	// From returns one page of the favorites of a kind from the source with key, newest first.
-	From(ctx context.Context, kind favorites.Kind, key string, query media.ListQuery) (
-		media.Page[favorites.Favorite], error,
-	)
-}
 
 // favoriteTracks lists the favorite tracks of one source, newest first, as the source lists its
 // own tracks.
 type favoriteTracks struct {
 	// lister lists the favorites.
-	lister FavoriteLister
+	lister view.FavoriteLister
 	// key is the key of the source.
 	key string
 }

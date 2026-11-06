@@ -12,6 +12,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	tuiview "github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 	albumsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/albums"
 )
 
@@ -63,8 +64,9 @@ func (m *Model) browse(key string) tea.Cmd {
 }
 
 // sourceKey hands the keys that change the source the open view lists to that view's tab. On the
-// Albums, Artists and Tracks views they change the active source. On the Playlists view they change
-// the view's own source. The other views list no source and take none of them.
+// Albums and Artists views they change the active source. On the Playlists view they change the
+// view's own source. A tab's part takes them as its own keys, and the other views list no source
+// and take none of them.
 //
 // Parameters:
 //   - key: the key press.
@@ -80,10 +82,10 @@ func (m *Model) sourceKey(key string) (tea.Cmd, bool) {
 	return nil, false
 }
 
-// activeSourceKey handles the keys that change the active source on the Albums, Artists and Tracks
-// views. [ and ] switch to the source before or after it. The source menu key opens the source menu
-// over the panel's source picker. The album detail, which has no source picker, takes [ and ] but
-// leaves the source menu key.
+// activeSourceKey handles the keys that change the active source on the Albums and Artists
+// views. [ and ] switch to the source before or after it. The source menu key opens the source
+// menu over the panel's source picker. The album detail, which has no source picker, takes [ and ]
+// but leaves the source menu key.
 //
 // Parameters:
 //   - key: the key press.
@@ -214,6 +216,26 @@ func (m *Model) switchSource(step func() bool) tea.Cmd {
 	m.view.albums.Show()
 
 	return tea.Batch(m.view.albums.Load(), m.reopenTab())
+}
+
+// activateSource makes another source the active one, as a view asked: the source a menu chose,
+// or the one a step through the sources reaches. A source that is active already, or a step of
+// none, changes nothing.
+//
+// Parameters:
+//   - msg: the ask.
+//
+// Returns:
+//   - tea.Cmd: the commands for the first pages of the new source, or nil.
+func (m *Model) activateSource(msg tuiview.ActivateSourceMsg) tea.Cmd {
+	switch {
+	case msg.Key != "":
+		return m.switchSource(func() bool { return m.lineup.choose(msg.Key) })
+	case msg.Step != 0:
+		return m.switchSource(func() bool { return m.lineup.step(msg.Step) })
+	default:
+		return nil
+	}
 }
 
 // refreshSource drops what the active source's browser keeps and lists the source again from its

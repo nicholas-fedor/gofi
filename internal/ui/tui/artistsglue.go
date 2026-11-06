@@ -4,7 +4,6 @@
 package tui
 
 import (
-	"slices"
 	"strconv"
 
 	tea "charm.land/bubbletea/v2"
@@ -12,7 +11,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/marks"
@@ -20,6 +18,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/toast"
 	tuiview "github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/artists"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/menu"
 )
 
 // Copy of the toasts of an artist's add that stopped partway, from the artist add toast legend.
@@ -116,14 +115,14 @@ func (m *Model) artistsMsg(msg tea.Msg) (tea.Cmd, bool) {
 //   - pal: the styles to draw with.
 func drawArtistsTab(cv *canvas.Canvas, area *layout.Rect, st *playback.State, vw *view, pal *style.Palette) {
 	look := artists.Look{
-		Favorites: &vw.marks, Menus: artistsMenus(vw.artists, &vw.menu, area.Width, pal),
+		Favorites: &vw.marks, Menus: artistsMenus(vw, area.Width, pal),
 	}
 	spec := artists.Draw(cv, area, st, vw.artists, &look, pal)
 
 	markSourcePicker(cv, area, &spec)
 
 	if vw.menu.open {
-		drawSourceMenu(cv, area, sourcePickerCol(area, &spec), &vw.menu, pal)
+		drawSourceMenu(cv, area, menu.SourceCol(area, spec.Menus), &vw.menu, pal)
 	}
 }
 
@@ -131,28 +130,20 @@ func drawArtistsTab(cv *canvas.Canvas, area *layout.Rect, st *playback.State, vw
 // names, or none before the view lists a source.
 //
 // Parameters:
-//   - state: the Artists view.
-//   - menu: the source menu, which colors the picker while it is open.
+//   - vw: the TUI state, which holds the view and the source menu, which colors the picker while
+//     it is open.
 //   - width: the width of the panel, including its border.
 //   - pal: the styles to draw with.
 //
 // Returns:
 //   - []style.Segment: the picker, after its label in a wide panel, or nil.
-func artistsMenus(state *artists.State, menu *sourceMenu, width int, pal *style.Palette) []style.Segment {
-	name := state.Source()
+func artistsMenus(vw *view, width int, pal *style.Palette) []style.Segment {
+	name := vw.artists.Source()
 	if name == "" {
 		return nil
 	}
 
-	menus := []style.Segment{sourcePicker(name, menu, pal)}
-
-	if layout.Wide(width) {
-		label := style.Segment{Style: pal.Style(theme.TextDim, theme.Background, false), Text: sourcePrefix}
-
-		menus = slices.Insert(menus, 0, label)
-	}
-
-	return menus
+	return vw.bar().Segments(name, "", width, pal)
 }
 
 // artistsFavoriteKeys appends the keys of the Artists view's rows: its artists, the picked
