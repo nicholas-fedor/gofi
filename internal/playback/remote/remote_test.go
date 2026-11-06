@@ -6,6 +6,7 @@ package remote
 import (
 	"errors"
 	"fmt"
+	"math"
 	"testing"
 	"time"
 
@@ -58,6 +59,25 @@ func TestClientDrivesTheController(t *testing.T) {
 	require.NoError(t, client.Jump(ctx, 8))
 	require.NoError(t, client.PlayStation(ctx, "Groove Salad"))
 	require.Error(t, client.PlayStation(ctx, "Nope"))
+}
+
+// TestServerSeekBounds covers a seek any client of the socket sends, in milliseconds. One past
+// the longest Duration, about 292 years, reaches the controller as that Duration, and a negative
+// one as 0. Neither wraps into a position on the other side.
+func TestServerSeekBounds(t *testing.T) {
+	t.Parallel()
+
+	r := newRig(t)
+	ctx := t.Context()
+
+	r.ctrl.EXPECT().Seek(mock.Anything, time.Duration(math.MaxInt64)).Return(nil).Once()
+	r.ctrl.EXPECT().Seek(mock.Anything, time.Duration(0)).Return(nil).Once()
+
+	_, err := ipc.Call(ctx, r.remote.Client, methodSeek, seekParams{PositionMs: math.MaxInt64})
+	require.NoError(t, err)
+
+	_, err = ipc.Call(ctx, r.remote.Client, methodSeek, seekParams{PositionMs: math.MinInt64})
+	require.NoError(t, err)
 }
 
 // TestClientPlayAndAdd covers the files and folders a client names being turned into files and

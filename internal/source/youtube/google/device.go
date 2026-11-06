@@ -84,19 +84,10 @@ func (c *Client) StartDevice(ctx context.Context) (*Device, error) {
 		return nil, fmt.Errorf("start the Google sign-in: %w: no code", ErrBadResponse)
 	}
 
-	interval := defaultInterval
-	if answer.Interval > 0 {
-		interval = time.Duration(answer.Interval) * time.Second
-	}
-
-	life := defaultLife
-	if answer.ExpiresIn > 0 {
-		life = time.Duration(answer.ExpiresIn) * time.Second
-	}
-
 	return &Device{
-		Expires: time.Now().Add(life), code: secrets.New(answer.DeviceCode), UserCode: answer.UserCode,
-		URL: firstOf(answer.VerificationURL, youtubekind.DevicePage), interval: interval, step: slowDownStep,
+		Expires: time.Now().Add(oauth.Seconds(answer.ExpiresIn, defaultLife)), code: secrets.New(answer.DeviceCode),
+		UserCode: answer.UserCode, URL: firstOf(answer.VerificationURL, youtubekind.DevicePage),
+		interval: oauth.Seconds(answer.Interval, defaultInterval), step: slowDownStep,
 	}, nil
 }
 

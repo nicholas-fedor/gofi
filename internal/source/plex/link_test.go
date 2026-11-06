@@ -5,6 +5,7 @@ package plex
 
 import (
 	"context"
+	"math"
 	"testing"
 	"time"
 
@@ -53,6 +54,19 @@ func TestServerLink(t *testing.T) {
 
 	_, err = link.Servers(ctx)
 	require.ErrorIs(t, err, ErrNotLinked, "the account token is dropped once forgotten")
+}
+
+// TestOverlongPIN covers a PIN whose lifetime is too long for a Duration. It reads as one
+// plex.tv did not give, so the wait has no deadline, rather than a lifetime that wraps into a
+// deadline already past.
+func TestOverlongPIN(t *testing.T) {
+	t.Parallel()
+
+	var link Link
+
+	link.setPIN(PIN{Code: plextest.LinkCode, ID: 1, ExpiresIn: math.MaxInt})
+	assert.Zero(t, link.ExpiresIn())
+	assert.True(t, link.expires.IsZero())
 }
 
 // TestServerAuth covers a sign-in with the long code, which the link to approve carries. The

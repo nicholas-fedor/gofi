@@ -4,7 +4,9 @@
 package playlists
 
 import (
+	"math"
 	"testing"
+	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/library/availability"
 	"github.com/nicholas-fedor/gofi/internal/playback"
@@ -39,6 +41,32 @@ func TestList(t *testing.T) {
 	assert.Zero(t, all[0].Count)
 	assert.Equal(t, 3, all[1].Count)
 	assert.Equal(t, 2*song("A").Duration, all[1].Duration)
+}
+
+// TestListOverlong covers a playlist whose entries add up past the longest Duration, about 292
+// years, as two entries a server gave such lengths do. Its length is the longest Duration rather
+// than one that wraps.
+func TestListOverlong(t *testing.T) {
+	t.Parallel()
+
+	ctx := t.Context()
+	lib := testLibrary(t)
+
+	_, err := lib.Create(ctx, "endless")
+	require.NoError(t, err)
+
+	long := songs("A", "B")
+	for i := range long {
+		long[i].Duration = math.MaxInt64
+	}
+
+	_, err = lib.Add(ctx, "endless", long)
+	require.NoError(t, err)
+
+	all, err := lib.List(ctx)
+	require.NoError(t, err)
+	require.Len(t, all, 1)
+	assert.Equal(t, time.Duration(math.MaxInt64), all[0].Duration)
 }
 
 // TestFind covers finding a playlist by its name in any case, with its words joined, and by its ID.

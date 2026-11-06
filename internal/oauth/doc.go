@@ -8,5 +8,8 @@
 // a renewal with a new refresh token, a [Keeper] keeps it before the new access token is handed
 // out. SoundCloud answers every renewal that way.
 //
+// [NewToken] reads the tokens of a token endpoint's answer. [Seconds] reads the counts of seconds
+// an answer gives, so no server's number wraps into a time already past.
+//
 // Every token travels as a [secrets.Secret]. An access token lives in memory alone.
 package oauth

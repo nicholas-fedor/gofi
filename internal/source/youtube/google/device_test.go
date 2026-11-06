@@ -6,6 +6,8 @@ package google
 import (
 	"context"
 	"errors"
+	"net/http"
+	"net/http/httptest"
 	"testing"
 	"time"
 
@@ -98,6 +100,39 @@ func TestDeviceFlow(t *testing.T) {
 			}
 		})
 	}
+}
+
+// TestOverlongLifetimes covers answers whose seconds are too long for a Duration. They get the
+// defaults, as an answer that gives none does: 5 seconds between checks and 30 minutes for the
+// codes, as RFC 8628 has it, and an hour for an access token. None wraps into a negative wait or
+// a time in the past.
+func TestOverlongLifetimes(t *testing.T) {
+	t.Parallel()
+
+	const overlong = `9223372036854775807`
+
+	server := httptest.NewServer(http.HandlerFunc(func(resp http.ResponseWriter, req *http.Request) {
+		switch req.URL.Path {
+		case "/token":
+			_, _ = resp.Write([]byte(`{"access_token":"` + googletest.AccessPrefix + `x","expires_in":` + overlong + `}`))
+		default:
+			_, _ = resp.Write([]byte(`{"device_code":"` + googletest.DeviceCode + `","user_code":"ABC",` +
+				`"expires_in":` + overlong + `,"interval":` + overlong + `}`))
+		}
+	}))
+	t.Cleanup(server.Close)
+
+	client := NewClient(server.Client(), "", secrets.New(googletest.ClientID), secrets.New(googletest.ClientSecret))
+	client.device, client.token = server.URL+"/device/code", server.URL+"/token"
+
+	device, err := client.StartDevice(t.Context())
+	require.NoError(t, err)
+	assert.Equal(t, 5*time.Second, device.interval)
+	assert.WithinDuration(t, time.Now().Add(30*time.Minute), device.Expires, time.Minute)
+
+	token, err := client.Refresh(t.Context(), secrets.New(googletest.RefreshToken))
+	require.NoError(t, err)
+	assert.WithinDuration(t, time.Now().Add(time.Hour), token.Expires, time.Minute)
 }
 
 // TestDeviceUnknownClient covers a client ID Google does not know, which also reads as a

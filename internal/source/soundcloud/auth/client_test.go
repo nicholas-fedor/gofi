@@ -5,10 +5,12 @@ package auth
 
 import (
 	"errors"
+	"math"
 	"net/http"
 	"net/url"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -120,6 +122,26 @@ func TestRefreshShapes(t *testing.T) {
 		_, err := fakeClient(fake, fake.Client()).Refresh(t.Context(), secrets.New(fake.Issue()))
 		require.ErrorIs(t, err, ErrSignedOut, "message shape %t", shape)
 		assert.NotContains(t, err.Error(), soundcloudtest.RefreshPrefix)
+	}
+}
+
+// TestTokenLifetime covers how long a renewed access token lasts: the seconds SoundCloud gives,
+// or an hour for a lifetime too long for a Duration, rather than one that wraps into the past.
+func TestTokenLifetime(t *testing.T) {
+	t.Parallel()
+
+	for _, tc := range []struct {
+		expiresIn int
+		life      time.Duration
+	}{
+		{expiresIn: 600, life: 10 * time.Minute},
+		{expiresIn: math.MaxInt, life: time.Hour},
+	} {
+		fake := soundcloudtest.New(t, &soundcloudtest.Options{ExpiresIn: tc.expiresIn})
+
+		token, err := fakeClient(fake, fake.Client()).Refresh(t.Context(), secrets.New(fake.Issue()))
+		require.NoError(t, err)
+		assert.WithinDuration(t, time.Now().Add(tc.life), token.Expires, time.Minute, "expires_in %d", tc.expiresIn)
 	}
 }
 

@@ -5,6 +5,7 @@ package local
 
 import (
 	"context"
+	"math"
 	"testing"
 	"time"
 
@@ -126,6 +127,25 @@ func TestCatalogAlbums(t *testing.T) {
 			}
 		})
 	}
+}
+
+// TestCatalogAlbumOverlong covers an album whose tracks add up past the longest Duration, about
+// 292 years, as two files whose headers claim such lengths do. Its length is the longest
+// Duration rather than one that wraps.
+func TestCatalogAlbumOverlong(t *testing.T) {
+	t.Parallel()
+
+	db := newStore(t)
+	longest := time.Duration(math.MaxInt64).Milliseconds()
+	insertRows(t, db, []indexRow{
+		{path: "/music/Drone/Endless/01 One.flac", title: "One", artist: "Drone", album: "Endless", durationMS: longest},
+		{path: "/music/Drone/Endless/02 Two.flac", title: "Two", artist: "Drone", album: "Endless", durationMS: longest},
+	})
+
+	page, err := NewCatalog(db, testKey).Albums(t.Context(), media.AlbumQuery{Artist: "", Offset: 0, Limit: 10})
+	require.NoError(t, err)
+	require.Len(t, page.Items, 1)
+	assert.Equal(t, time.Duration(math.MaxInt64), page.Items[0].Duration)
 }
 
 // TestCatalogAlbumsBadQuery covers refusing a page that no listing has, before any query runs.

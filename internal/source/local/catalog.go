@@ -199,7 +199,8 @@ func (c *Catalog) collectAlbums(rows *sql.Rows, extra ...any) ([]media.Album, er
 		album.Source = c.key
 		album.Ref = albumRef(album.Artist, album.Title)
 		album.Added = time.Unix(0, mtimeNS)
-		album.Duration = time.Duration(durationMS) * time.Millisecond
+		// The tracks' lengths can add up past the longest Duration, which the length then is.
+		album.Duration, _ = media.FrameTime(durationMS, int(time.Second/time.Millisecond))
 		albums = append(albums, album)
 	}
 

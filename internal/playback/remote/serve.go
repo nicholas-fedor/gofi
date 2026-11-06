@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/ipc"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 )
 
@@ -188,7 +189,8 @@ func (d Deps) resolve(ctx context.Context, paths []string) ([]playback.Item, err
 	return items, nil
 }
 
-// seek moves the position.
+// seek moves the position. A target past the longest Duration, about 292 years, is that
+// Duration, and a negative one is 0, so no client's number wraps.
 //
 // Parameters:
 //   - ctx: cancellation for the call.
@@ -198,7 +200,9 @@ func (d Deps) resolve(ctx context.Context, paths []string) ([]playback.Item, err
 //   - ipc.None: no result.
 //   - error: the controller failure.
 func (d Deps) seek(ctx context.Context, params seekParams) (ipc.None, error) {
-	return ipc.None{}, failed("seek", d.Ctrl.Seek(ctx, time.Duration(params.PositionMs)*time.Millisecond))
+	target, _ := media.FrameTime(params.PositionMs, int(time.Second/time.Millisecond))
+
+	return ipc.None{}, failed("seek", d.Ctrl.Seek(ctx, target))
 }
 
 // shuffle turns shuffle on or off.

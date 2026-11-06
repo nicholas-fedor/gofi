@@ -12,6 +12,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
@@ -123,9 +124,15 @@ func (l *Link) Code() string {
 // ExpiresIn returns how long the PIN stays valid after plex.tv made it.
 //
 // Returns:
-//   - [time.Duration]: the time, or zero when plex.tv did not say.
+//   - [time.Duration]: the time, or zero when plex.tv did not say or gave a negative time or one
+//     too long for a Duration.
 func (l *Link) ExpiresIn() time.Duration {
-	return time.Duration(l.pin.ExpiresIn) * time.Second
+	life, ok := media.FrameTime(int64(l.pin.ExpiresIn), 1)
+	if !ok {
+		return 0
+	}
+
+	return life
 }
 
 // Forget drops the account token.
@@ -251,8 +258,8 @@ func (l *Link) reach(
 //   - pin: the PIN.
 func (l *Link) setPIN(pin PIN) {
 	l.pin = pin
-	if pin.ExpiresIn > 0 {
-		l.expires = time.Now().Add(l.ExpiresIn())
+	if life := l.ExpiresIn(); life > 0 {
+		l.expires = time.Now().Add(life)
 	}
 }
 

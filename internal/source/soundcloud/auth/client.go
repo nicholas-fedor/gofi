@@ -11,7 +11,6 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
-	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/oauth"
@@ -57,9 +56,6 @@ type tokenAnswer struct {
 
 // Talking to the token endpoint.
 const (
-	// defaultExpiry is how long an access token lasts when SoundCloud does not say, as its
-	// tokens do.
-	defaultExpiry = time.Hour
 	// bodyLimit is the most of an answer gofi reads.
 	bodyLimit = 1 << 20
 	// maxCode is the longest error code an error repeats.
@@ -219,15 +215,5 @@ func (c *Client) post(ctx context.Context, form url.Values, grant error) (oauth.
 		return oauth.Token{}, fmt.Errorf("%w: %d bytes without an access token", ErrBadResponse, len(body))
 	}
 
-	expiry := defaultExpiry
-	if answer.ExpiresIn > 0 {
-		expiry = time.Duration(answer.ExpiresIn) * time.Second
-	}
-
-	refresh := secrets.Secret{}
-	if answer.RefreshToken != "" {
-		refresh = secrets.New(answer.RefreshToken)
-	}
-
-	return oauth.Token{Expires: time.Now().Add(expiry), Access: secrets.New(answer.AccessToken), Refresh: refresh}, nil
+	return oauth.NewToken(answer.AccessToken, answer.RefreshToken, answer.ExpiresIn), nil
 }

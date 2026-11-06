@@ -8,7 +8,6 @@ import (
 	"errors"
 	"fmt"
 	"net/url"
-	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/oauth"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
@@ -35,9 +34,6 @@ type tokenAnswer struct {
 	// ExpiresIn is how many seconds the access token lasts.
 	ExpiresIn int `json:"expires_in"`
 }
-
-// defaultExpiry is how long an access token lasts when Google does not say.
-const defaultExpiry = time.Hour
 
 // The OAuth client renews the tokens of its sessions.
 var _ oauth.Refresher = (*Client)(nil)
@@ -107,17 +103,7 @@ func (c *Client) exchange(ctx context.Context, form url.Values, grant error) (oa
 		return oauth.Token{}, fmt.Errorf("%w: no access token", ErrBadResponse)
 	}
 
-	expiry := defaultExpiry
-	if answer.ExpiresIn > 0 {
-		expiry = time.Duration(answer.ExpiresIn) * time.Second
-	}
-
-	refresh := secrets.Secret{}
-	if answer.RefreshToken != "" {
-		refresh = secrets.New(answer.RefreshToken)
-	}
-
-	return oauth.Token{Expires: time.Now().Add(expiry), Access: secrets.New(answer.AccessToken), Refresh: refresh}, nil
+	return oauth.NewToken(answer.AccessToken, answer.RefreshToken, answer.ExpiresIn), nil
 }
 
 // get asks the YouTube Data API for a resource with the session's access token. It renews the

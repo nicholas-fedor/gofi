@@ -36,7 +36,8 @@ func TestSeek(t *testing.T) {
 // TestParseSeek covers these cases:
 //   - absolute and relative positions in every accepted form.
 //   - clamping at the start.
-//   - the forms that are rejected.
+//   - the forms that are rejected, among them clocks past the longest Duration, about 292
+//     years, which would otherwise wrap.
 func TestParseSeek(t *testing.T) {
 	t.Parallel()
 
@@ -53,6 +54,7 @@ func TestParseSeek(t *testing.T) {
 		{"+10s", 100 * time.Second},
 		{"-0:15", 75 * time.Second},
 		{"-5m", 0},
+		{"2562047:47:16", 2562047*time.Hour + 47*time.Minute + 16*time.Second},
 	}
 
 	for _, tt := range valid {
@@ -65,7 +67,9 @@ func TestParseSeek(t *testing.T) {
 		})
 	}
 
-	for _, arg := range []string{"", "+", "soon", "1:75", "1:2:3:4", "-1:-5", "1:x"} {
+	for _, arg := range []string{
+		"", "+", "soon", "1:75", "1:2:3:4", "-1:-5", "1:x", "1:+5", "2562047:47:17", "153722867280912931:00",
+	} {
 		t.Run("rejects "+arg, func(t *testing.T) {
 			t.Parallel()
 
