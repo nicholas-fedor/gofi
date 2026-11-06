@@ -6,6 +6,8 @@ package tui
 import (
 	"testing"
 
+	tea "charm.land/bubbletea/v2"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -18,8 +20,14 @@ import (
 // waiting for it.
 func queuedReport(entry uint64, failing bool, queued int) scrobbleStatusMsg {
 	return scrobbleStatusMsg{Stream: "", Entry: entry, Services: []scrobble.ServiceReport{
-		{Service: scrobble.ListenBrainz, Queued: 0, Play: scrobble.PlaySent, Linked: true, On: true, Failing: false},
-		{Service: scrobble.Lastfm, Queued: queued, Play: scrobble.PlayQueued, Linked: true, On: true, Failing: failing},
+		{
+			Service: scrobble.ListenBrainz, Queued: 0, Play: scrobble.PlaySent, Linked: true, On: true, Failing: false,
+			Refused: false,
+		},
+		{
+			Service: scrobble.Lastfm, Queued: queued, Play: scrobble.PlayQueued, Linked: true, On: true, Failing: failing,
+			Refused: false,
+		},
 	}}
 }
 
@@ -53,6 +61,7 @@ func TestScrobbled(t *testing.T) {
 	quiet := queuedReport(entry, false, 0)
 	quiet.Services[0] = scrobble.ServiceReport{
 		Service: scrobble.ListenBrainz, Queued: 2, Play: scrobble.PlayQueued, Linked: false, On: true, Failing: true,
+		Refused: false,
 	}
 	m.Update(quiet)
 
@@ -66,6 +75,36 @@ func TestScrobbled(t *testing.T) {
 
 	press(t, m, keyRune([]rune(keymap.NowPlaying)[0]))
 	assert.Contains(t, plainFrame(m), "Scrobble    ▲ Last.fm  ✓ ListenBrainz")
+}
+
+// TestScrobbledRefused covers a service that refused the sign-in. Its first report pushes the
+// board's warning toast in place of the queued toast, and reads the links again. Later reports of
+// the refusal push nothing. Once the service is linked again, a new refusal toasts again.
+func TestScrobbledRefused(t *testing.T) {
+	t.Parallel()
+
+	m, _ := fullTestModel(t)
+	entry := m.state.Current
+	refused := queuedReport(entry, false, 0)
+	refused.Services[0].Queued, refused.Services[0].Refused = 3, true
+
+	_, cmd := m.Update(refused)
+	require.NotNil(t, cmd)
+	require.Equal(t, []string{"ListenBrainz refused the sign-in"}, titlesOf(&m.view.toasts))
+	assert.Equal(t, "Open Settings › Scrobbling to sign in again", m.view.toasts.Shown()[0].Body)
+	batch, ok := cmd().(tea.BatchMsg)
+	require.True(t, ok)
+	assert.Equal(t, scrobbleChangedMsg{}, batch[0](), "the links are read again")
+
+	refused.Services[0].Failing = true
+
+	_, cmd = m.Update(refused)
+	assert.Nil(t, cmd, "a refusal toasts once, and never as queued")
+
+	m.Update(queuedReport(entry, false, 0))
+
+	_, cmd = m.Update(refused)
+	assert.NotNil(t, cmd, "a new refusal after a link toasts again")
 }
 
 // TestQueuedTitle covers the title of the toast for one play and for several.

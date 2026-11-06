@@ -79,7 +79,8 @@ func (m *Model) openScrobbleUnlink(service string) {
 		return
 	}
 
-	_, user, queued := state.Link(service)
+	status := state.Link(service)
+	user, queued := status.User, status.Queued
 
 	drops := nothingQueuedCopy
 

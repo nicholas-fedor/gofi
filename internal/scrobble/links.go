@@ -42,9 +42,10 @@ type queued struct {
 	count int
 }
 
-// StatusOf returns how a service stands. Whether it is linked, and its account, come from the
-// links read. The waiting plays come from the scrobbler's latest report. Before the links are
-// read, the status comes from the report alone. With no report, the links count the plays too.
+// StatusOf returns how a service stands. Whether it is linked, whether it refused the sign-in, and
+// its account, come from the links read. The waiting plays come from the scrobbler's latest report.
+// Before the links are read, the status comes from the report alone. With no report, the links
+// count the plays too.
 //
 // Parameters:
 //   - service: the service, such as [ListenBrainz].
@@ -61,7 +62,7 @@ func StatusOf(service string, links []Status, reports []ServiceReport) Status {
 
 	at := slices.IndexFunc(reports, func(each ServiceReport) bool { return each.Service == service })
 	if at >= 0 {
-		status.Linked, status.Queued = reports[at].Linked, reports[at].Queued
+		status.Linked, status.Queued, status.Refused = reports[at].Linked, reports[at].Queued, reports[at].Refused
 	}
 
 	if at := slices.IndexFunc(links, func(each Status) bool { return each.Service == service }); at >= 0 {

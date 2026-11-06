@@ -35,9 +35,13 @@ const (
 	clicksHintCopy = "Counts plays of its stations, as the directory asks."
 	// LinkedAsCopy comes before the account of a linked service, here and in the dialog that
 	// asks before it is unlinked.
-	LinkedAsCopy = "linked as "
+	LinkedAsCopy = linkedCopy + asCopy
 	// linkedCopy says a service is linked to an account the view does not know yet.
 	linkedCopy = "linked"
+	// signInAgainCopy says a service refused the sign-in, so the user signs in again.
+	signInAgainCopy = "sign in again"
+	// asCopy comes between how a link stands and its account.
+	asCopy = " as "
 	// queuedCopy follows the count of a service's queued plays.
 	queuedCopy = " queued"
 	// linkButtonCopy is the button that links a service.
@@ -68,9 +72,10 @@ func (s *State) LoadLinks() tea.Cmd {
 }
 
 // linkValue returns how a service's row shows its link. A linked service shows its account and
-// the plays that wait for it, then Unlink. A service that is not linked says so, then Link…. The
-// plays come from the scrobbler's latest report while it has one. The account comes from the
-// links the view read.
+// the plays that wait for it, then Unlink. One that refused the sign-in asks to sign in again as
+// its account, with the plays that wait, then Link…. A service that is not linked says so, then
+// Link…. The plays come from the scrobbler's latest report while it has one. The account comes
+// from the links the view read.
 //
 // Parameters:
 //   - service: [scrobble.ListenBrainz] or [scrobble.Lastfm].
@@ -78,17 +83,46 @@ func (s *State) LoadLinks() tea.Cmd {
 // Returns:
 //   - paneValue: the value.
 func (s *State) linkValue(service string) paneValue {
-	linked, user, queued := s.Link(service)
-	if !linked {
+	status := s.Link(service)
+
+	switch {
+	case !status.Linked:
 		return statusValue("", theme.Text, sourcecard.NotLinkedCopy, linkButtonCopy)
+	case status.Refused:
+		text := account(signInAgainCopy, status.User) + queuedText(status.Queued)
+
+		return statusValue(style.GlyphSignIn, theme.Warning, text, linkButtonCopy)
+	default:
+		return statusValue(style.GlyphDone, theme.Success, account(linkedCopy, status.User)+queuedText(status.Queued),
+			UnlinkCopy)
+	}
+}
+
+// account returns how a link reads, with its account when known, such as linked as nick.
+//
+// Parameters:
+//   - lead: how the link stands, such as linked.
+//   - user: the account, or "".
+//
+// Returns:
+//   - string: the text.
+func account(lead, user string) string {
+	if user == "" {
+		return lead
 	}
 
-	text := linkedCopy
-	if user != "" {
-		text = LinkedAsCopy + user
-	}
+	return lead + asCopy + user
+}
 
-	return statusValue(style.GlyphDone, theme.Success, text+style.Separator+strconv.Itoa(queued)+queuedCopy, UnlinkCopy)
+// queuedText returns how many plays wait, such as · 3 queued.
+//
+// Parameters:
+//   - queued: the plays that wait.
+//
+// Returns:
+//   - string: the text, with its separator first.
+func queuedText(queued int) string {
+	return style.Separator + strconv.Itoa(queued) + queuedCopy
 }
 
 // scrobbleLines returns the lines of the Scrobbling section. ListenBrainz and Last.fm come first,
@@ -113,7 +147,7 @@ func (s *State) scrobbleLines() []paneLine {
 		}
 
 		pane.add(service.name, service.hint, s.linkValue(service.service), pressAct(func(int) tea.Cmd {
-			if linked, _, _ := s.Link(service.service); linked {
+			if status := s.Link(service.service); status.Linked && !status.Refused {
 				return action(ActionUnlink, service.service)
 			}
 

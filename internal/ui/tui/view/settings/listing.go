@@ -37,24 +37,21 @@ func (s *State) Folders() []string {
 	return s.values.folders()
 }
 
-// Link returns how a service is linked. It reads the links the view read, with the plays the
-// scrobbler's latest report counts. Before the links are read, it reads the report alone.
+// Link returns how a service is linked, as [scrobble.StatusOf] reads it from the links the view
+// read and the scrobbler's latest report.
 //
 // Parameters:
 //   - service: the service.
 //
 // Returns:
-//   - bool: whether the service is linked.
-//   - string: the account, or "" while it is not known.
-//   - int: how many plays wait for the service.
-func (s *State) Link(service string) (bool, string, int) {
+//   - scrobble.Status: whether the service is linked or refused the sign-in, its account, or ""
+//     while it is not known, and how many plays wait for it.
+func (s *State) Link(service string) scrobble.Status {
 	var reports []scrobble.ServiceReport
 
 	if s.deps.Scrobble != nil {
 		reports = s.deps.Scrobble.Report().Services
 	}
 
-	status := scrobble.StatusOf(service, s.links, reports)
-
-	return status.Linked, status.User, status.Queued
+	return scrobble.StatusOf(service, s.links, reports)
 }

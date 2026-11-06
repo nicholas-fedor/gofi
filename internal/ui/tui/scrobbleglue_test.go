@@ -62,10 +62,10 @@ func TestSettingsUnlink(t *testing.T) {
 	linker.EXPECT().ScrobbleStatuses(mock.Anything).Return(linked, nil).Once()
 	update(m, scrobbleChangedMsg{})
 
-	on, user, queued := m.view.settings.Link(scrobble.ListenBrainz)
-	require.True(t, on)
-	require.Equal(t, designtest.BoardUser, user)
-	require.Equal(t, 3, queued)
+	status := m.view.settings.Link(scrobble.ListenBrainz)
+	require.True(t, status.Linked)
+	require.Equal(t, designtest.BoardUser, status.User)
+	require.Equal(t, 3, status.Queued)
 
 	update(m, settingsview.ActionMsg{Arg: scrobble.ListenBrainz, Act: settingsview.ActionUnlink})
 
@@ -84,8 +84,7 @@ func TestSettingsUnlink(t *testing.T) {
 	update(m, keyRune('y'))
 	assert.Nil(t, m.view.dialog)
 
-	on, _, _ = m.view.settings.Link(scrobble.ListenBrainz)
-	assert.False(t, on, "the links are read again")
+	assert.False(t, m.view.settings.Link(scrobble.ListenBrainz).Linked, "the links are read again")
 }
 
 // TestUnlinkDrops covers the line of the unlink dialog that counts the plays it drops.

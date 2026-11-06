@@ -21,13 +21,20 @@ import (
 	lastfmdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/lastfm"
 	listenbrainzdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/listenbrainz"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/toast"
 	settingsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/settings"
 	sourcesview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
 )
 
-// boardAPIKey is a Last.fm API key as long as the one the link board masks.
-const boardAPIKey = "0123456789abcdef0123456789abcdef"
+// The settings boards the setup names.
+const (
+	// boardAPIKey is a Last.fm API key as long as the one the link board masks.
+	boardAPIKey = "0123456789abcdef0123456789abcdef"
+	// boardSignInAgain is the Scrobbling board of a ListenBrainz link that refused the sign-in,
+	// with its warning toast.
+	boardSignInAgain = "settings-scrobbling-120x36-sign-in-again"
+)
 
 // settingsSectionBoard sets up the TUI state of the settings section boards and the Scrobbling link
 // boards. The Settings view shows the board's section over the Navidrome player of the Appearance
@@ -49,6 +56,10 @@ func settingsSectionBoard(t *testing.T, vw *view, board string) bool {
 
 	vw.settings, vw.sources = settingsBoardState(t, board)
 	vw.dialog = settingsBoardDialog(t, board)
+
+	if board == boardSignInAgain {
+		vw.toasts.Push(toast.Warning, scrobbleName(scrobble.ListenBrainz)+toastRefusedAfter, toastSignInAgain)
+	}
 
 	return true
 }
@@ -82,9 +93,14 @@ func settingsBoardState(t *testing.T, board string) (*settingsview.State, *sourc
 	require.True(t, ok, "board %s", board)
 
 	links := designtest.BoardLinks()
-	if board == "settings-scrobbling-120x36-link-listenbrainz" {
+
+	switch board {
+	case "settings-scrobbling-120x36-link-listenbrainz":
 		links[0] = scrobble.Status{Service: scrobble.ListenBrainz, User: "", Queued: 0, Linked: false}
 		at.stop = 0
+	case boardSignInAgain:
+		links[0].Queued, links[0].Refused = 3, true
+	default:
 	}
 
 	sources := boardSettingsSources(t)

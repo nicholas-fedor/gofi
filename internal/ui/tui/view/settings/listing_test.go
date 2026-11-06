@@ -33,11 +33,10 @@ func TestListing(t *testing.T) {
 
 	assert.Equal(t, []string{filepath.Join(xdg.Home, "Music"), designtest.BoardNASFolder}, state.Folders())
 
-	linked, user, queued := state.Link(scrobble.ListenBrainz)
-	assert.True(t, linked)
-	assert.Equal(t, designtest.BoardUser, user)
-	assert.Zero(t, queued)
+	status := state.Link(scrobble.ListenBrainz)
+	assert.True(t, status.Linked)
+	assert.Equal(t, designtest.BoardUser, status.User)
+	assert.Zero(t, status.Queued)
 
-	linked, _, _ = state.Link(scrobble.Lastfm)
-	assert.False(t, linked)
+	assert.False(t, state.Link(scrobble.Lastfm).Linked)
 }
