@@ -10,6 +10,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	accountdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/account"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	tuiview "github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 	albumsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/albums"
@@ -18,6 +19,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/queue"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/radio"
 	searchview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/search"
+	sourcesview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/tracks"
 )
 
@@ -35,8 +37,8 @@ func (vw *view) register(t tab, part tuiview.View) {
 }
 
 // registerParts builds the tabs' views that are parts, each over its tab's runtime, and makes
-// each its tab's part: the Queue, the Albums, the Tracks, the Artists, the Playlists and the Radio
-// views. It also builds the Search view, which shows over the open tab. The Artists view lists
+// each its tab's part: the Queue, the Albums, the Tracks, the Artists, the Playlists, the Radio
+// and the Sources views. It also builds the Search view, which shows over the open tab. The Artists view lists
 // one artist's albums in the order the Albums tab keeps for them. The Playlists view lists the
 // sources that keep playlists, gofi's own lists first.
 //
@@ -55,6 +57,13 @@ func (m *Model) registerParts(lists *library.Lists) {
 		SourceName: func(key string) string { return sidebarName(m.view.lineup, key) },
 	})
 	m.view.radio = radio.New(m.runtime(tabRadio), m.radioDeps())
+
+	admin := m.opts.Admin
+
+	m.view.sources = sourcesview.New(m.runtime(tabSources), sourcesview.Deps{
+		Lineup:   tabLineup{lineup: m.lineup, kind: kindAlbums, log: &m.log, title: sourcesTitle},
+		Accounts: admin, Backend: admin, Folders: admin, Log: &m.log, Kinds: addKinds(),
+	})
 	m.view.search = searchview.New(m.viewRuntime(), searchview.Deps{
 		Lineup:       tabLineup{lineup: m.lineup, kind: kindAlbums, log: &m.log, title: searchview.Title},
 		Asker:        nil,
@@ -74,6 +83,7 @@ func (m *Model) registerParts(lists *library.Lists) {
 	m.view.register(tabArtists, m.view.artists)
 	m.view.register(tabPlaylists, m.view.lists)
 	m.view.register(tabRadio, m.view.radio)
+	m.view.register(tabSources, m.view.sources)
 }
 
 // radioDeps returns what the Radio view lists from and changes: the options' stations, favorites
@@ -100,6 +110,22 @@ func (m *Model) radioDeps() *radio.Deps {
 	}
 
 	return deps
+}
+
+// addKinds returns the kinds the account dialog adds, in its order, as the add source menu lists
+// them.
+//
+// Returns:
+//   - []sourcesview.AddKind: each kind with its label.
+func addKinds() []sourcesview.AddKind {
+	declared := accountdialog.Kinds()
+	kinds := make([]sourcesview.AddKind, 0, len(declared))
+
+	for i := range declared {
+		kinds = append(kinds, sourcesview.AddKind{Name: declared[i].Name, Label: declared[i].Label})
+	}
+
+	return kinds
 }
 
 // menuPart returns the open tab's part while it shows a menu and no view shows in the tab's place.

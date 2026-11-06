@@ -6,6 +6,8 @@ package sources
 import (
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/menu"
+
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 )
 
@@ -25,6 +27,17 @@ type ButtonZone struct {
 	Index int
 }
 
+// AddZone is the Add source button in the Sources panel's top border. A click opens the add
+// source menu, as n does.
+type AddZone struct{}
+
+// KindZone is an entry of the add source menu. A click picks its kind, as enter does with the
+// cursor on it.
+type KindZone struct {
+	// Index is the kind's place in the menu.
+	Index int
+}
+
 // RemoveZone is a button of the remove dialog, which a click presses as y and n do.
 type RemoveZone struct {
 	// Confirm reports whether the button removes the source rather than cancel.
@@ -34,7 +47,11 @@ type RemoveZone struct {
 // Click acts on a click of one of the Sources view's zones:
 //   - a card focuses it.
 //   - a card's button focuses the card and presses the button.
+//   - the Add source button opens the add source menu.
 //   - a button of the remove dialog removes the source or cancels.
+//
+// While the add source menu shows, it takes every click. While the remove dialog shows, the
+// clicks outside it do nothing.
 //
 // Parameters:
 //   - tag: the tag of the zone the click hit.
@@ -43,7 +60,19 @@ type RemoveZone struct {
 //   - tea.Cmd: the test, the removal, the command delivering a sign-in or edit ask, or nil.
 //   - bool: whether the zone is the Sources view's.
 func (s *State) Click(tag any) (tea.Cmd, bool) {
+	switch {
+	case s.MenuOpen():
+		return s.menuClick(tag), true
+	case s.Removing() && !Holds(tag):
+		return nil, true
+	default:
+	}
+
 	switch zone := tag.(type) {
+	case AddZone:
+		s.OpenMenu()
+
+		return nil, true
 	case CardZone:
 		s.cursor = zone.Index
 
@@ -60,7 +89,8 @@ func (s *State) Click(tag any) (tea.Cmd, bool) {
 }
 
 // DoubleClick acts on a double-click of a card as enter does. It focuses the card and tests its
-// server or asks to sign in to it.
+// server or asks to sign in to it. While the add source menu or the remove dialog shows, it does
+// nothing.
 //
 // Parameters:
 //   - tag: the tag of the zone the double-click hit.
@@ -69,6 +99,10 @@ func (s *State) Click(tag any) (tea.Cmd, bool) {
 //   - tea.Cmd: the test, the command delivering a sign-in ask, or nil.
 //   - bool: whether the zone is one the Sources view opens.
 func (s *State) DoubleClick(tag any) (tea.Cmd, bool) {
+	if s.Menu() {
+		return nil, true
+	}
+
 	zone, ok := tag.(CardZone)
 	if !ok {
 		return nil, false
@@ -80,7 +114,8 @@ func (s *State) DoubleClick(tag any) (tea.Cmd, bool) {
 }
 
 // Scroll acts on a step of the wheel over a card: it moves between the cards, as the arrow keys
-// do.
+// do. Over the open add source menu, it moves the menu's cursor. While the menu or the remove
+// dialog shows, a step elsewhere does nothing.
 //
 // Parameters:
 //   - tag: the tag of the zone under the pointer.
@@ -90,13 +125,62 @@ func (s *State) DoubleClick(tag any) (tea.Cmd, bool) {
 //   - tea.Cmd: nil, as the list keys start no command.
 //   - bool: whether the zone is one the Sources view scrolls.
 func (s *State) Scroll(tag any, key string) (tea.Cmd, bool) {
+	switch {
+	case s.MenuOpen():
+		if inMenu(tag) {
+			s.menuKey(key)
+		}
+
+		return nil, true
+	case s.Removing():
+		return nil, true
+	default:
+	}
+
 	if _, ok := tag.(CardZone); !ok {
 		return nil, false
 	}
 
-	cmd, _ := s.Key(key)
+	cmd, _ := s.Key(key, "")
 
 	return cmd, true
+}
+
+// menuClick acts on a click while the add source menu shows. An entry picks its kind, a click in
+// the menu's box does nothing, and a click anywhere else closes the menu.
+//
+// Parameters:
+//   - tag: the tag of the zone the click hit, or nil for no zone.
+//
+// Returns:
+//   - tea.Cmd: the command asking for the picked kind's add flow, or nil.
+func (s *State) menuClick(tag any) tea.Cmd {
+	switch zone := tag.(type) {
+	case KindZone:
+		return s.pick(zone.Index)
+	case menu.BoxZone:
+		return nil
+	default:
+		s.CloseMenu()
+
+		return nil
+	}
+}
+
+// inMenu reports whether a zone belongs to the add source menu: its box or an entry.
+//
+// Parameters:
+//   - tag: the tag of the zone, or nil.
+//
+// Returns:
+//   - bool: whether it does.
+func inMenu(tag any) bool {
+	switch tag.(type) {
+	case KindZone, menu.BoxZone:
+		return true
+	default:
+		return false
+	}
 }
 
 // removeClick takes or cancels the action of the remove dialog, as y and n do. A click while the

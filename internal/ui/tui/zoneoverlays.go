@@ -62,8 +62,6 @@ func toastTag(index int) any {
 //   - tea.Cmd: the commands for the first pages of a newly chosen source or order, or nil.
 func (z menuItemZone) click(model *Model) tea.Cmd {
 	switch {
-	case model.view.sources.MenuOpen():
-		return model.openAddFlow(model.view.sources.PickKind(z.index))
 	case model.view.addTo.Showing():
 		return model.view.addTo.Pick(z.index)
 	default:

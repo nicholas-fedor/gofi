@@ -11,7 +11,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
-	sourcesview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/sources"
 )
 
 // TestTabZoneLeavesCovers covers a click on a view of the sidebar from the views that cover the
@@ -131,7 +130,9 @@ func TestSourceZones(t *testing.T) {
 
 	col, row := r.cellOf(t, "Add source", 0)
 	assert.Equal(t, addSourceZone{}, r.tagAt(col, row))
-	assert.Equal(t, sourcesview.AddAskMsg{}, r.clickMsg(t, col, row))
+	r.click(t, col, row)
+	assert.Equal(t, tabSources, r.m.view.tab, "the sidebar's Add source row opens the Sources view")
+	assert.True(t, r.m.view.sources.MenuOpen(), "with its add source menu")
 }
 
 // TestHelpZoneCompact covers the help hint of the compact layout, which opens the overlay, and

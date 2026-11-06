@@ -44,7 +44,7 @@ func TestSourcesKeyMoves(t *testing.T) {
 			s := testState(t, boardList(&designtest.TestedServer{Err: nil, Tests: 0}))
 
 			for _, key := range tt.keys {
-				cmd, ok := s.Key(key)
+				cmd, ok := s.Key(key, "")
 				require.True(t, ok)
 				assert.Nil(t, cmd)
 			}
@@ -55,21 +55,28 @@ func TestSourcesKeyMoves(t *testing.T) {
 
 	s := testState(t, boardList(&designtest.TestedServer{Err: nil, Tests: 0}))
 
-	cmd, ok := s.Key("q")
+	cmd, ok := s.Key("q", "")
 	assert.False(t, ok, "q is the caller's")
 	assert.Nil(t, cmd)
 }
 
-// TestSourcesKeyAdd covers n asking the caller for the add source menu, from any card.
+// TestSourcesKeyAdd covers n opening the add source menu, from any card, which then takes the
+// keys: enter asks for the add flow of the kind under its cursor.
 func TestSourcesKeyAdd(t *testing.T) {
 	t.Parallel()
 
 	s := testState(t, boardList(&designtest.TestedServer{Err: nil, Tests: 0}))
 
-	cmd, ok := s.Key(keymap.New)
+	cmd, ok := s.Key(keymap.New, "")
+	require.True(t, ok)
+	assert.Nil(t, cmd)
+	require.True(t, s.MenuOpen())
+	assert.True(t, s.Menu())
+
+	cmd, ok = s.Key(keymap.Enter, "")
 	require.True(t, ok)
 	require.NotNil(t, cmd)
-	assert.Equal(t, AddAskMsg{}, cmd())
+	assert.Equal(t, AddMsg{Kind: boardKinds()[0].Name}, cmd())
 }
 
 // TestHelp covers the SOURCES group the help overlay names: the view keys in the order of the

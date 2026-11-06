@@ -112,7 +112,7 @@ func (m *Model) helpMsg(msg tea.Msg) bool {
 func (m *Model) helpAllowed() bool {
 	vw := &m.view
 
-	return layout.Browses(layout.For(m.width, m.height)) && !vw.menuOpen() && !vw.sources.Removing() &&
+	return layout.Browses(layout.For(m.width, m.height)) && !vw.menuOpen() &&
 		!vw.search.Typing() && vw.typingPart(layout.For(m.width, m.height)) == nil &&
 		(vw.settings == nil || !vw.settings.Typing())
 }

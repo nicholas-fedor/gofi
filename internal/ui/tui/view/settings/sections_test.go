@@ -32,6 +32,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/sourcecard"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	tuiview "github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 	sourcesview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/sources"
 )
 
@@ -72,8 +73,11 @@ func (l *listLineup) MarkInSearch(key string, on bool) {
 // Playlists counts nothing.
 func (*listLineup) Playlists(string) (int, bool) { return 0, false }
 
-// Report records nothing.
-func (*listLineup) Report(string, error) {}
+// Noted records nothing.
+func (*listLineup) Noted(string, error) {}
+
+// Sources returns the sources, in display order.
+func (l *listLineup) Sources() []sourcecard.Source { return slices.Clone(l.list) }
 
 // Report returns the latest report.
 func (f *fakeReports) Report() scrobble.Report {
@@ -140,9 +144,9 @@ func boardLive(t *testing.T, state *State) *sourcesview.State {
 
 	log := zerolog.Nop()
 	lineup := &listLineup{list: boardSources()}
-	view := sourcesview.New(sourcesview.Deps{
-		Sources: func() []sourcecard.Source { return slices.Clone(lineup.list) }, Lineup: lineup,
-		Admin: designtest.NewSourceAdmin(), Run: designtest.Run(t), Log: &log,
+	admin := designtest.NewSourceAdmin()
+	view := sourcesview.New(&tuiview.Runtime{Ctx: t.Context(), Run: designtest.Run(t)}, sourcesview.Deps{
+		Lineup: lineup, Accounts: admin, Backend: admin, Folders: admin, Log: &log, Kinds: nil,
 	})
 	view.Watch(&source.WatchStatus{
 		Folders: []source.WatchedFolder{

@@ -11,8 +11,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
-// AddAskMsg asks the caller for the add source menu, over the Sources view.
-type AddAskMsg struct{}
+// AddMsg asks the caller for the add flow of a kind of source, which the add source menu picked.
+type AddMsg struct {
+	// Kind is the kind, as the accounts manager names it, such as jellyfin.
+	Kind string
+}
 
 // EditAskMsg asks the caller for the edit dialog of a source, or for the Settings view's
 // Library section for the local files.
@@ -72,10 +75,10 @@ type removedMsg struct {
 // Returns:
 //   - tea.Cmd: the command that reads them and delivers them to Update.
 func (s *State) Open() tea.Cmd {
-	admin := s.deps.Admin
+	deps := s.deps
 
-	return s.deps.Run(func(ctx context.Context) tea.Msg {
-		read, err := readDetails(ctx, admin)
+	return s.rt.Run(func(ctx context.Context) tea.Msg {
+		read, err := readDetails(ctx, &deps)
 
 		return detailsMsg{err: err, details: read}
 	})

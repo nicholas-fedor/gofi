@@ -87,12 +87,6 @@ const (
 ╰──────────────────────────────────────────────────────────────────────────────────────────────╯`
 )
 
-// testLook is what a caller adds to the Sources panel in the tests: zones that stand for its
-// own.
-func testLook() *Look {
-	return &Look{Zones: &Zones{AddSource: "add source", MenuBox: "menu box", MenuItem: func(index int) any { return index }}}
-}
-
 // panelCanvas draws the Sources view of s in a panel of the given size and returns the canvas.
 func panelCanvas(t *testing.T, s *State, width, height int) *canvas.Canvas {
 	t.Helper()
@@ -101,7 +95,7 @@ func panelCanvas(t *testing.T, s *State, width, height int) *canvas.Canvas {
 	cv := canvas.New(width, height, pal.Base)
 	area := layout.Rect{Col: 0, Row: 0, Width: width, Height: height}
 
-	Draw(cv, &area, s, testLook(), pal)
+	s.Draw(cv, &area, nil, pal)
 
 	return cv
 }
@@ -120,7 +114,7 @@ func TestDrawSourcesMatchesBoard(t *testing.T) {
 	// The board draws the panel at columns 24 to 119 and rows 1 to 29 of the full frame.
 	cv := canvas.New(120, 36, pal.Base)
 	area := layout.Rect{Col: 24, Row: 1, Width: 96, Height: 29}
-	Draw(cv, &area, s, testLook(), pal)
+	s.Draw(cv, &area, nil, pal)
 
 	plain := strings.Split(cv.Plain(), "\n")
 	region := make([]string, 0, area.Height)

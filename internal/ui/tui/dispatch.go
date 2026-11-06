@@ -7,6 +7,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	tuiview "github.com/nicholas-fedor/gofi/internal/ui/tui/view"
+	sourcesview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/sources"
 )
 
 // part takes a message the TUI dispatches, and reports whether it took it.
@@ -48,15 +49,15 @@ func (m *Model) parts() []part {
 		m.graphicsMsg, m.mouseMsg, m.flowMsg,
 		func(msg tea.Msg) (tea.Cmd, bool) { return nil, m.helpMsg(msg) },
 		m.typed, m.settingsTyping, m.searchMsg,
-		func(msg tea.Msg) (tea.Cmd, bool) { return m.view.sources.Update(msg) },
 		m.landWarm,
-		m.favoritesAsk, m.dialogAsk, m.addToMsg, m.navigate, m.sourcesAsk,
+		m.favoritesAsk, m.dialogAsk, m.addToMsg, m.navigate,
 		m.settingsMsg, m.view.partsMsg, m.artMsg, m.reported, m.liveMsg,
 	}
 }
 
 // navigate takes the views' asks of the TUI: the artist a search found or a favorite names, the
-// way back from an artist's albums, another active source, and a toast, whose failure it logs.
+// way back from an artist's albums, another active source, and a toast, whose failure it logs. It
+// also takes the changes the Sources view made to the source list.
 //
 // Parameters:
 //   - msg: the message.
@@ -72,6 +73,8 @@ func (m *Model) navigate(msg tea.Msg) (tea.Cmd, bool) {
 		return m.leaveArtist(), true
 	case tuiview.ActivateSourceMsg:
 		return m.activateSource(msg), true
+	case sourcesview.ChangedMsg:
+		return m.sourcesChanged(msg), true
 	case tuiview.ToastMsg:
 		if msg.Err != nil {
 			m.log.Warn().Err(msg.Err).Str("toast", msg.Title).Msg("view action failed")

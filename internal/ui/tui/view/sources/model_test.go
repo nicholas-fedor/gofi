@@ -19,6 +19,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/sourcecard"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 )
 
 // fakeLineup is a lineup that holds the sources in memory and counts them from maps. It records
@@ -107,13 +108,18 @@ func (f *fakeLineup) Playlists(key string) (int, bool) {
 	return total, ok
 }
 
-// Report records the outcome of a call made for the source with key.
+// Noted records the outcome of a call made for the source with key.
 //
 // Parameters:
 //   - key: the key of the source.
 //   - err: the call's error, or nil.
-func (f *fakeLineup) Report(key string, err error) {
+func (f *fakeLineup) Noted(key string, err error) {
 	f.reported[key] = err
+}
+
+// Sources returns the sources, in display order.
+func (f *fakeLineup) Sources() []sourcecard.Source {
+	return slices.Clone(f.list)
 }
 
 // newFakeLineup returns a lineup of list that counts nothing, with the first source active.
@@ -130,14 +136,21 @@ func newFakeLineup(list []sourcecard.Source) *fakeLineup {
 	return lineup
 }
 
+// admin is what the tests' Sources views change and read through: the accounts, where
+// credentials are kept and the music folders.
+type admin interface {
+	Accounts
+	Backend
+	Folders
+}
+
 // newViewOf returns the Sources view of a fake lineup. Its calls go to admin and run at once
 // under the test's context. Its failures go to log.
-func newViewOf(t *testing.T, lineup *fakeLineup, admin Admin, log *zerolog.Logger) *State {
+func newViewOf(t *testing.T, lineup *fakeLineup, admin admin, log *zerolog.Logger) *State {
 	t.Helper()
 
-	return New(Deps{
-		Sources: func() []sourcecard.Source { return slices.Clone(lineup.list) }, Lineup: lineup, Admin: admin,
-		Run: designtest.Run(t), Log: log, Kinds: boardKinds(),
+	return New(&view.Runtime{Ctx: t.Context(), Run: designtest.Run(t)}, Deps{
+		Lineup: lineup, Accounts: admin, Backend: admin, Folders: admin, Log: log, Kinds: boardKinds(),
 	})
 }
 

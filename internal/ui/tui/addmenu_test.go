@@ -23,7 +23,9 @@ import (
 	keyringdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/keyring"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	sourcesview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/menu"
 )
 
 // addMenuWidth is the width of the add source menu on the board: Navidrome / Subsonic, a space
@@ -83,10 +85,10 @@ func TestAddMenuBoard(t *testing.T) {
 				row := top + 2 + i
 				assert.Equal(t, "│ "+name+strings.Repeat(" ", addMenuWidth-3-len(name))+"│",
 					cells(rows[row], tt.col, addMenuWidth))
-				assert.Equal(t, menuItemZone{index: i}, rig.tagAt(tt.col+2, row))
+				assert.Equal(t, sourcesview.KindZone{Index: i}, rig.tagAt(tt.col+2, row))
 			}
 
-			assert.Equal(t, menuBoxZone{}, rig.tagAt(tt.col, top+1))
+			assert.Equal(t, menu.BoxZone{}, rig.tagAt(tt.col, top+1))
 
 			pal := &rig.m.palette
 			cv := rig.m.frame()
@@ -172,8 +174,8 @@ func TestAddMenuKeys(t *testing.T) {
 				pressAndLoad(t, rig.m, keyRune('j'))
 			}
 
-			// The flow opens as the key lands, before any of its calls run.
-			send(rig.m, keyCode(tea.KeyEnter))
+			// The flow opens as the view's ask lands, before any of its calls run.
+			send(rig.m, press(t, rig.m, keyCode(tea.KeyEnter)))
 			assert.IsType(t, kind.want, rig.m.view.dialog)
 			assert.False(t, rig.m.view.sources.MenuOpen(), "the menu closes as the flow opens")
 		})

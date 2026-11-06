@@ -44,23 +44,24 @@ type Server struct {
 //
 // Parameters:
 //   - ctx: bounds the reads.
-//   - admin: reads the details.
+//   - deps: the music folders, the credentials' backend and the accounts, which hold the
+//     details.
 //
 // Returns:
 //   - details: the details.
 //   - error: the first failed read.
-func readDetails(ctx context.Context, admin Admin) (details, error) {
-	folders, err := admin.Folders(ctx)
+func readDetails(ctx context.Context, deps *Deps) (details, error) {
+	folders, err := deps.Folders.Folders(ctx)
 	if err != nil {
 		return details{}, fmt.Errorf("read music folders: %w", err)
 	}
 
-	backend, err := admin.Backend(ctx)
+	backend, err := deps.Backend.Backend(ctx)
 	if err != nil {
 		return details{}, fmt.Errorf("read secrets backend: %w", err)
 	}
 
-	all, err := admin.Accounts(ctx)
+	all, err := deps.Accounts.Accounts(ctx)
 	if err != nil {
 		return details{}, fmt.Errorf("list sources: %w", err)
 	}

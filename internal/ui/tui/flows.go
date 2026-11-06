@@ -227,7 +227,7 @@ func (m *Model) landRelink(msg *signin.ServerAddedMsg) tea.Cmd {
 func (m *Model) replaceSource(src *source.Connection) tea.Cmd {
 	var refresh tea.Cmd
 
-	focused, _ := m.view.sources.Focused()
+	focused, _ := m.view.sources.FocusedSource()
 
 	if m.lineup.replace(src) {
 		refresh = m.refreshSource()

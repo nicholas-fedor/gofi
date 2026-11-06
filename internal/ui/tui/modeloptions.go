@@ -16,10 +16,34 @@ type modelOptions struct { // betteralign:ignore // The embedded options come fi
 	startState
 
 	// Admin changes the sources the Sources view lists and reads the details its cards show.
-	Admin sourcesview.Admin
+	Admin sourceAdmin
 	// Setup keeps the music folders the first run picks. A model without one shows no first
 	// run.
 	Setup LibrarySetup
+}
+
+// sourceAdmin is what the Sources view changes the sources through and reads the details of its
+// cards from: the accounts, where credentials are kept and the music folders.
+type sourceAdmin interface {
+	sourcesview.Accounts
+	sourcesview.Backend
+	sourcesview.Folders
+}
+
+// sourceAccounts is the Sources view's accounts under a name apart from their Accounts method, so
+// an admin can embed them.
+type sourceAccounts = sourcesview.Accounts
+
+// sourceBackend is the Sources view's reader of where credentials are kept under a name apart
+// from its Backend method, so an admin can embed it.
+type sourceBackend = sourcesview.Backend
+
+// sourcesAdmin is the options' accounts, reader of where credentials are kept and music library,
+// as the Sources view takes them.
+type sourcesAdmin struct {
+	sourceAccounts
+	sourceBackend
+	MusicLibrary
 }
 
 // startState is what [New] reads of the settings and the sources as the TUI starts.
@@ -46,4 +70,16 @@ type startState struct {
 	// QQuits is the ui.q setting as the TUI starts: whether q quits gofi serve rather than
 	// closing the TUI.
 	QQuits bool
+}
+
+// newSourcesAdmin returns the options' accounts, reader of where credentials are kept and music
+// library as the Sources view takes them.
+//
+// Parameters:
+//   - opts: the options.
+//
+// Returns:
+//   - sourcesAdmin: the admin.
+func newSourcesAdmin(opts *Options) sourcesAdmin {
+	return sourcesAdmin{sourceAccounts: opts.Accounts, sourceBackend: opts.Backend, MusicLibrary: opts.Library}
 }

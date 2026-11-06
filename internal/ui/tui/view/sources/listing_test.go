@@ -23,7 +23,7 @@ func TestSourcesFocused(t *testing.T) {
 	s := testState(t, boardList(&designtest.TestedServer{Err: nil, Tests: 0}))
 	s.cursor = 9
 
-	src, ok := s.Focused()
+	src, ok := s.FocusedSource()
 	require.True(t, ok)
 	assert.Equal(t, designtest.PlexKey, src.Key)
 	assert.Equal(t, 3, s.cursor)
@@ -31,12 +31,16 @@ func TestSourcesFocused(t *testing.T) {
 	empty := testState(t, nil)
 	empty.cursor = 2
 
-	_, ok = empty.Focused()
+	_, ok = empty.FocusedSource()
 	assert.False(t, ok)
 	assert.Zero(t, empty.cursor)
 
+	_, ok = s.Focused()
+	assert.False(t, ok, "no card is a row the shared keys act on")
+	assert.False(t, s.Typing())
+
 	for _, key := range []string{keymap.Test, keymap.InSearch, keymap.Remove, "enter"} {
-		cmd, taken := empty.Key(key)
+		cmd, taken := empty.Key(key, "")
 		assert.True(t, taken)
 		assert.Nil(t, cmd, "%s does nothing without sources", key)
 	}

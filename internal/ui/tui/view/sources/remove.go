@@ -42,7 +42,7 @@ func (s *State) Removing() bool {
 // ask opens the remove dialog for the focused card. The local files cannot be removed, so it
 // does not open for them. Nor does it open while a change of the source is in flight.
 func (s *State) ask() {
-	src, ok := s.Focused()
+	src, ok := s.FocusedSource()
 	if !ok || src.Local {
 		return
 	}
@@ -59,13 +59,13 @@ func (s *State) ask() {
 // Returns:
 //   - tea.Cmd: the command that removes it and delivers a removedMsg.
 func (s *State) remove() tea.Cmd {
-	key, admin := s.removing, s.deps.Admin
+	key, accts := s.removing, s.deps.Accounts
 
 	s.removing = ""
 	s.busy[key] = struct{}{}
 
-	return s.deps.Run(func(ctx context.Context) tea.Msg {
-		return removedMsg{err: admin.Remove(ctx, key), key: key}
+	return s.rt.Run(func(ctx context.Context) tea.Msg {
+		return removedMsg{err: accts.Remove(ctx, key), key: key}
 	})
 }
 

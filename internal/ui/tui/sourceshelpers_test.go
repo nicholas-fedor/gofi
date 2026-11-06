@@ -19,6 +19,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/sourcecard"
+	tuiview "github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 	sourcesview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/sources"
 )
 
@@ -52,6 +53,30 @@ var _ source.Searcher = (*designtest.TestedServer)(nil)
 //   - vw: the TUI state.
 func (b *sourcesBoard) show(vw *view) {
 	vw.tab, vw.sources, vw.lineup = tabSources, b.view, sidebarChoices(b.set, kindAlbums)
+	vw.register(tabSources, b.view)
+}
+
+// sourcesViewOf returns the Sources view of a lineup, over admin, as the TUI builds it. Its calls
+// run at once under the test's context, and its failures go to log.
+//
+// Parameters:
+//   - t: the test.
+//   - set: the lineup.
+//   - admin: the accounts, where credentials are kept and the music folders.
+//   - log: where the failures go.
+//
+// Returns:
+//   - *sourcesview.State: the view.
+func sourcesViewOf(t *testing.T, set *lineup, admin sourceAdmin, log *zerolog.Logger) *sourcesview.State {
+	t.Helper()
+
+	return sourcesview.New(&tuiview.Runtime{
+		Ctx: t.Context(), Run: designtest.Run(t), Player: nil, Lineup: nil, Favorites: nil, Call: nil, Load: nil,
+		State: nil, Gone: nil, Now: nil,
+	}, sourcesview.Deps{
+		Lineup: viewLineup{lineup: set, kind: kindAlbums}, Accounts: admin, Backend: admin, Folders: admin, Log: log,
+		Kinds: addKinds(),
+	})
 }
 
 // testSources returns the Sources view of list with an admin that answers nothing. Its calls run at
@@ -61,7 +86,7 @@ func testSources(t *testing.T, list []source.Connection) *sourcesview.State {
 
 	log := zerolog.Nop()
 
-	return newSourcesView(newLineup(t.Context(), list), designtest.NewSourceAdmin(), designtest.Run(t), &log)
+	return sourcesViewOf(t, newLineup(t.Context(), list), designtest.NewSourceAdmin(), &log)
 }
 
 // loggedSources returns the Sources view of list with an admin that answers nothing, whose calls
@@ -79,7 +104,7 @@ func loggedSources(
 	log := zerolog.New(&out)
 	set := newLineup(t.Context(), list)
 
-	return newSourcesView(set, admin, designtest.Run(t), &log), set, admin, &out
+	return sourcesViewOf(t, set, admin, &log), set, admin, &out
 }
 
 // boardLineup returns the sources the Sources board lists. The local files, Jellyfin and Navidrome
@@ -134,7 +159,7 @@ func boardSources(t *testing.T, more ...boardSource) *sourcesBoard {
 	set.tallied(designtest.ServerKey, kindAlbums, designtest.ServerAlbums)
 
 	log := zerolog.Nop()
-	s := newSourcesView(set, admin, designtest.Run(t), &log)
+	s := sourcesViewOf(t, set, admin, &log)
 
 	_, ok := s.Update(s.Open()())
 	require.True(t, ok)

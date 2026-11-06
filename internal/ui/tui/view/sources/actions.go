@@ -43,7 +43,7 @@ func (s *State) Test(key string) tea.Cmd {
 
 	s.testing[key] = struct{}{}
 
-	return s.deps.Run(func(ctx context.Context) tea.Msg {
+	return s.rt.Run(func(ctx context.Context) tea.Msg {
 		if test == nil {
 			return testedMsg{err: built, tested: source.Tested{User: "", Playlists: 0, Counted: false}, key: key}
 		}
@@ -75,10 +75,10 @@ func (s *State) ToggleSearch(key string) tea.Cmd {
 
 	s.busy[src.Key] = struct{}{}
 
-	on, admin := !src.InSearch, s.deps.Admin
+	on, accts := !src.InSearch, s.deps.Accounts
 
-	return s.deps.Run(func(ctx context.Context) tea.Msg {
-		return SearchMsg{Err: admin.SetInSearch(ctx, key, on), Key: key, On: on}
+	return s.rt.Run(func(ctx context.Context) tea.Msg {
+		return SearchMsg{Err: accts.SetInSearch(ctx, key, on), Key: key, On: on}
 	})
 }
 
@@ -118,7 +118,7 @@ func (s *State) landRemoval(msg *removedMsg) tea.Cmd {
 	delete(s.details.servers, msg.key)
 	delete(s.summaries, msg.key)
 	delete(s.testing, msg.key)
-	s.Focused()
+	s.FocusedSource()
 
 	return ask(ChangedMsg{Switched: switched})
 }
@@ -163,7 +163,7 @@ func (s *State) landTest(msg *testedMsg) {
 		s.summaries[msg.key] = msg.tested
 	}
 
-	s.deps.Lineup.Report(msg.key, msg.err)
+	s.deps.Lineup.Noted(msg.key, msg.err)
 }
 
 // press presses the button of the focused card at its right. Test tests the source. Sign in asks
@@ -173,7 +173,7 @@ func (s *State) landTest(msg *testedMsg) {
 // Returns:
 //   - tea.Cmd: the test, the command delivering a [signin.AgainMsg], or nil.
 func (s *State) press() tea.Cmd {
-	src, ok := s.Focused()
+	src, ok := s.FocusedSource()
 	if !ok || src.Local {
 		return nil
 	}
@@ -199,7 +199,7 @@ func (s *State) press() tea.Cmd {
 // Returns:
 //   - tea.Cmd: the test, the command delivering a [signin.AgainMsg] or an [EditAskMsg], or nil.
 func (s *State) pressButton(label string) tea.Cmd {
-	src, ok := s.Focused()
+	src, ok := s.FocusedSource()
 	if !ok {
 		return nil
 	}
@@ -227,7 +227,7 @@ func (s *State) pressButton(label string) tea.Cmd {
 // Returns:
 //   - tea.Cmd: the command that tests the server and delivers a testedMsg, or nil.
 func (s *State) testFocused() tea.Cmd {
-	src, ok := s.Focused()
+	src, ok := s.FocusedSource()
 	if !ok {
 		return nil
 	}
@@ -241,7 +241,7 @@ func (s *State) testFocused() tea.Cmd {
 // Returns:
 //   - tea.Cmd: the command that records the change and delivers a [SearchMsg], or nil.
 func (s *State) toggle() tea.Cmd {
-	src, ok := s.Focused()
+	src, ok := s.FocusedSource()
 	if !ok {
 		return nil
 	}

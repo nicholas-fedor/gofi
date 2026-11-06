@@ -14,8 +14,9 @@ import (
 // helpTitle heads the view's keys in the help overlay.
 const helpTitle = "SOURCES"
 
-// Key handles a key press: moving between the cards, the keys of the focused card, and the keys
-// of the remove dialog while it is open. The dialog takes every key but ctrl+c.
+// Key handles a key press: the keys of the add source menu while it shows, moving between the
+// cards, the keys of the focused card, and the keys of the remove dialog while it is open. n opens
+// the add source menu. The dialog takes every key but ctrl+c.
 //
 // Parameters:
 //   - key: the key press, as [tea.KeyPressMsg.String] names it.
@@ -23,23 +24,41 @@ const helpTitle = "SOURCES"
 // Returns:
 //   - tea.Cmd: the command the key starts, or nil.
 //   - bool: whether the key was the view's to handle. Other keys are left to the caller.
-func (s *State) Key(key string) (tea.Cmd, bool) {
+func (s *State) Key(key, _ string) (tea.Cmd, bool) {
+	if s.MenuOpen() {
+		return s.menuKey(key), true
+	}
+
 	if s.removing != "" {
 		return s.removeKey(key)
 	}
 
 	// The page keys go to the first card and the last.
 	if paging.Moves(key) {
-		count := len(s.deps.Sources())
+		count := len(s.deps.Lineup.Sources())
 
 		s.cursor = paging.Moved(s.cursor, count, count, key)
 
 		return nil, true
 	}
 
+	return s.cardKey(key)
+}
+
+// cardKey handles a key of the focused card, or n, which opens the add source menu.
+//
+// Parameters:
+//   - key: the key press.
+//
+// Returns:
+//   - tea.Cmd: the command the key starts, or nil.
+//   - bool: whether the key was the view's to handle.
+func (s *State) cardKey(key string) (tea.Cmd, bool) {
 	switch key {
 	case keymap.New:
-		return ask(AddAskMsg{}), true
+		s.OpenMenu()
+
+		return nil, true
 	case keymap.Edit:
 		return s.pressButton(editButtonCopy), true
 	case keymap.Test:

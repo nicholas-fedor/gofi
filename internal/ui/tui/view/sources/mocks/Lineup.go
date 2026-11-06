@@ -8,6 +8,7 @@
 package mocks
 
 import (
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/sourcecard"
 	mock "github.com/stretchr/testify/mock"
 )
 
@@ -204,6 +205,52 @@ func (_c *MockLineup_MarkInSearch_Call) RunAndReturn(run func(key string, on boo
 	return _c
 }
 
+// Noted provides a mock function for the type MockLineup
+func (_mock *MockLineup) Noted(key string, err error) {
+	_mock.Called(key, err)
+	return
+}
+
+// MockLineup_Noted_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Noted'
+type MockLineup_Noted_Call struct {
+	*mock.Call
+}
+
+// Noted is a helper method to define mock.On call
+//   - key string
+//   - err error
+func (_e *MockLineup_Expecter) Noted(key any, err any) *MockLineup_Noted_Call {
+	return &MockLineup_Noted_Call{Call: _e.mock.On("Noted", key, err)}
+}
+
+func (_c *MockLineup_Noted_Call) Run(run func(key string, err error)) *MockLineup_Noted_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 string
+		if args[0] != nil {
+			arg0 = args[0].(string)
+		}
+		var arg1 error
+		if args[1] != nil {
+			arg1 = args[1].(error)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockLineup_Noted_Call) Return() *MockLineup_Noted_Call {
+	_c.Call.Return()
+	return _c
+}
+
+func (_c *MockLineup_Noted_Call) RunAndReturn(run func(key string, err error)) *MockLineup_Noted_Call {
+	_c.Run(run)
+	return _c
+}
+
 // Playlists provides a mock function for the type MockLineup
 func (_mock *MockLineup) Playlists(key string) (int, bool) {
 	ret := _mock.Called(key)
@@ -264,48 +311,48 @@ func (_c *MockLineup_Playlists_Call) RunAndReturn(run func(key string) (int, boo
 	return _c
 }
 
-// Report provides a mock function for the type MockLineup
-func (_mock *MockLineup) Report(key string, err error) {
-	_mock.Called(key, err)
-	return
+// Sources provides a mock function for the type MockLineup
+func (_mock *MockLineup) Sources() []sourcecard.Source {
+	ret := _mock.Called()
+
+	if len(ret) == 0 {
+		panic("no return value specified for Sources")
+	}
+
+	var r0 []sourcecard.Source
+	if returnFunc, ok := ret.Get(0).(func() []sourcecard.Source); ok {
+		r0 = returnFunc()
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).([]sourcecard.Source)
+		}
+	}
+	return r0
 }
 
-// MockLineup_Report_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Report'
-type MockLineup_Report_Call struct {
+// MockLineup_Sources_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Sources'
+type MockLineup_Sources_Call struct {
 	*mock.Call
 }
 
-// Report is a helper method to define mock.On call
-//   - key string
-//   - err error
-func (_e *MockLineup_Expecter) Report(key any, err any) *MockLineup_Report_Call {
-	return &MockLineup_Report_Call{Call: _e.mock.On("Report", key, err)}
+// Sources is a helper method to define mock.On call
+func (_e *MockLineup_Expecter) Sources() *MockLineup_Sources_Call {
+	return &MockLineup_Sources_Call{Call: _e.mock.On("Sources")}
 }
 
-func (_c *MockLineup_Report_Call) Run(run func(key string, err error)) *MockLineup_Report_Call {
+func (_c *MockLineup_Sources_Call) Run(run func()) *MockLineup_Sources_Call {
 	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 string
-		if args[0] != nil {
-			arg0 = args[0].(string)
-		}
-		var arg1 error
-		if args[1] != nil {
-			arg1 = args[1].(error)
-		}
-		run(
-			arg0,
-			arg1,
-		)
+		run()
 	})
 	return _c
 }
 
-func (_c *MockLineup_Report_Call) Return() *MockLineup_Report_Call {
-	_c.Call.Return()
+func (_c *MockLineup_Sources_Call) Return(sources []sourcecard.Source) *MockLineup_Sources_Call {
+	_c.Call.Return(sources)
 	return _c
 }
 
-func (_c *MockLineup_Report_Call) RunAndReturn(run func(key string, err error)) *MockLineup_Report_Call {
-	_c.Run(run)
+func (_c *MockLineup_Sources_Call) RunAndReturn(run func() []sourcecard.Source) *MockLineup_Sources_Call {
+	_c.Call.Return(run)
 	return _c
 }

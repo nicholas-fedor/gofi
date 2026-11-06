@@ -14,8 +14,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	confirmdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/confirm"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/playlistname"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	playlistsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/playlists"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/radio"
+	sourcesview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/sources"
 )
 
 // dialogSpec opens the dialog a view's message asks for, and reports whether the message was such
@@ -30,7 +32,7 @@ const deleteCopy = "Delete"
 // Returns:
 //   - []dialogSpec: the dialogs.
 func dialogSpecs() []dialogSpec {
-	return []dialogSpec{(*Model).playlistNameAsk, (*Model).stationAsk}
+	return []dialogSpec{(*Model).playlistNameAsk, (*Model).stationAsk, (*Model).sourceAsk}
 }
 
 // dialogAsk opens the dialog a view's message asks for.
@@ -107,6 +109,28 @@ func (m *Model) stationAsk(msg tea.Msg) (tea.Cmd, bool) {
 	}
 
 	return nil, true
+}
+
+// sourceAsk opens the account dialog the Sources view asks for: the add flow of the kind its add
+// source menu picked, the sign-in flow of a server, or the edit of a source.
+//
+// Parameters:
+//   - msg: the message.
+//
+// Returns:
+//   - tea.Cmd: the command the flow or dialog starts as it opens, or nil.
+//   - bool: whether the message was such an ask.
+func (m *Model) sourceAsk(msg tea.Msg) (tea.Cmd, bool) {
+	switch msg := msg.(type) {
+	case sourcesview.AddMsg:
+		return m.openAddFlow(msg.Kind), true
+	case signin.AgainMsg:
+		return m.withSecrets(signInFlow(msg.Key)), true
+	case sourcesview.EditAskMsg:
+		return m.openEdit(msg.Key), true
+	default:
+		return nil, false
+	}
 }
 
 // openNewPlaylist opens the New playlist dialog, which creates one of gofi's own playlists and

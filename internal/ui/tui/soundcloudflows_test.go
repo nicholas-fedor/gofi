@@ -175,7 +175,7 @@ func TestSoundCloudSignInFromCard(t *testing.T) {
 
 	rig.model.view.sources.Follow(boardSoundCloudKey)
 
-	enter, _ := rig.model.view.sources.Key(keymap.Enter)
+	enter, _ := rig.model.view.sources.Key(keymap.Enter, "")
 	require.NotNil(t, enter)
 	assert.Equal(t, signin.AgainMsg{Key: boardSoundCloudKey}, enter(), "enter on the card signs in")
 }

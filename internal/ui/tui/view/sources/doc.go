@@ -5,7 +5,7 @@
 // status, its details, where its credentials are kept and its buttons. The remove dialog shows
 // over the cards, and the add source menu hangs under the panel's Add source button. Its keys and
 // clicks move between the cards and test a source. They put a source in search or leave it out,
-// and remove it through the caller's admin. They ask the caller, by message, for the add source
-// menu, for a source's sign-in flow and for a source's edit. The menu hands the caller the kind
-// of source it picks.
+// and remove it through the caller's accounts. They open the add source menu, which asks the
+// caller, by message, for the add flow of the kind it picks. They also ask for a source's sign-in
+// flow and for a source's edit.
 package sources

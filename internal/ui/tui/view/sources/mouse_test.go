@@ -12,6 +12,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/menu"
 )
 
 // TestSourcesClick covers clicks on the view's zones:
@@ -56,14 +58,14 @@ func TestSourcesRemoveClick(t *testing.T) {
 	assert.Nil(t, cmd, "no dialog, no removal")
 
 	s.cursor = 2
-	_, _ = s.Key(keymap.Remove)
+	_, _ = s.Key(keymap.Remove, "")
 
 	cmd, ok = s.Click(RemoveZone{Confirm: false})
 	assert.True(t, ok)
 	assert.Nil(t, cmd)
 	assert.False(t, s.Removing(), "Cancel closes the dialog")
 
-	_, _ = s.Key(keymap.Remove)
+	_, _ = s.Key(keymap.Remove, "")
 
 	cmd, _ = s.Click(RemoveZone{Confirm: true})
 	landed(t, s, cmd)
@@ -95,4 +97,79 @@ func TestSourcesDoubleClickAndScroll(t *testing.T) {
 
 	_, ok = s.Scroll(RemoveZone{Confirm: true}, keymap.Up)
 	assert.False(t, ok)
+}
+
+// TestSourcesMenuPointer covers the pointer while the add source menu or the remove dialog shows:
+//   - the Add source button opens the menu.
+//   - a click in the menu's box keeps it open, and the wheel over it moves its cursor.
+//   - the wheel and a double-click elsewhere do nothing, and a click elsewhere closes it.
+//   - a click on an entry asks for its kind's add flow.
+//   - while the remove dialog shows, a click outside it, the wheel and a double-click do nothing.
+func TestSourcesMenuPointer(t *testing.T) {
+	t.Parallel()
+
+	s := testState(t, boardList(&designtest.TestedServer{Err: nil, Tests: 0}))
+
+	_, ok := s.Click(AddZone{})
+	require.True(t, ok)
+	require.True(t, s.MenuOpen())
+
+	cmd, ok := s.Click(menu.BoxZone{})
+	assert.True(t, ok)
+	assert.Nil(t, cmd)
+	assert.True(t, s.MenuOpen(), "a click in the box keeps the menu")
+
+	_, ok = s.Scroll(KindZone{Index: 0}, keymap.Down)
+	assert.True(t, ok)
+	assert.Equal(t, 1, s.adding.cursor)
+
+	_, ok = s.Scroll(CardZone{Index: 0}, keymap.Down)
+	assert.True(t, ok)
+	assert.Equal(t, 1, s.adding.cursor, "the wheel elsewhere leaves the menu alone")
+
+	cmd, ok = s.DoubleClick(CardZone{Index: 0})
+	assert.True(t, ok)
+	assert.Nil(t, cmd)
+
+	_, ok = s.Click(nil)
+	assert.True(t, ok)
+	assert.False(t, s.MenuOpen(), "a click elsewhere closes the menu")
+
+	s.OpenMenu()
+
+	cmd, ok = s.Click(KindZone{Index: 2})
+	require.True(t, ok)
+	require.NotNil(t, cmd)
+	assert.Equal(t, AddMsg{Kind: boardKinds()[2].Name}, cmd())
+	assert.False(t, s.MenuOpen())
+
+	s.cursor = 1
+	s.ask()
+	require.True(t, s.Removing())
+	assert.True(t, s.Menu())
+
+	cmd, ok = s.Click(CardZone{Index: 0})
+	assert.True(t, ok)
+	assert.Nil(t, cmd)
+	assert.Equal(t, 1, s.cursor, "a click outside the dialog does nothing")
+
+	_, ok = s.Scroll(CardZone{Index: 0}, keymap.Down)
+	assert.True(t, ok)
+	assert.Equal(t, 1, s.cursor)
+	assert.True(t, s.Removing())
+}
+
+// TestSourcesResize covers a panel with no room closing the add source menu, and one with room
+// keeping it.
+func TestSourcesResize(t *testing.T) {
+	t.Parallel()
+
+	s := testState(t, boardList(&designtest.TestedServer{Err: nil, Tests: 0}))
+	s.OpenMenu()
+
+	assert.Nil(t, s.Resize(layout.Rect{Col: 0, Row: 0, Width: 96, Height: 29}))
+	assert.True(t, s.MenuOpen())
+
+	assert.Nil(t, s.Resize(layout.Rect{Col: 0, Row: 0, Width: 0, Height: 0}))
+	assert.False(t, s.MenuOpen())
 }

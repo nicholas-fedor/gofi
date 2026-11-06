@@ -6,6 +6,7 @@ package sources
 import (
 	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/sourcecard"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 )
 
 // Cursor returns the place of the focused card in the list.
@@ -16,13 +17,22 @@ func (s *State) Cursor() int {
 	return s.cursor
 }
 
-// Focused returns the source of the focused card, keeping the cursor on the list.
+// Focused returns the row the shared keys act on, which no card of the Sources view is.
 //
 // Returns:
-//   - Source: the source.
+//   - view.Row: the zero row.
+//   - bool: always false.
+func (s *State) Focused() (view.Row, bool) {
+	return view.Row{}, false
+}
+
+// FocusedSource returns the source of the focused card, keeping the cursor on the list.
+//
+// Returns:
+//   - sourcecard.Source: the source.
 //   - bool: false when there is no source.
-func (s *State) Focused() (sourcecard.Source, bool) {
-	list := s.deps.Sources()
+func (s *State) FocusedSource() (sourcecard.Source, bool) {
+	list := s.deps.Lineup.Sources()
 	if len(list) == 0 {
 		s.cursor = 0
 
@@ -32,6 +42,15 @@ func (s *State) Focused() (sourcecard.Source, bool) {
 	s.cursor = max(min(s.cursor, len(list)-1), 0)
 
 	return list[s.cursor], true
+}
+
+// Menu reports whether the add source menu or the remove dialog shows, which takes every key and
+// click while it does.
+//
+// Returns:
+//   - bool: whether either shows.
+func (s *State) Menu() bool {
+	return s.MenuOpen() || s.Removing()
 }
 
 // Server returns the address and user of a server's account, as its card shows them.
@@ -50,7 +69,16 @@ func (s *State) Server(key string) Server {
 // Returns:
 //   - []Source: the sources.
 func (s *State) Sources() []sourcecard.Source {
-	return s.deps.Sources()
+	return s.deps.Lineup.Sources()
+}
+
+// Typing reports whether a field of the view has the focus, which the Sources view never has,
+// since it shows no field.
+//
+// Returns:
+//   - bool: always false.
+func (s *State) Typing() bool {
+	return false
 }
 
 // YouTubeLogin returns how a YouTube source signs in, as its card says. It also returns whether

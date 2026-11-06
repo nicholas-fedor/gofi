@@ -23,31 +23,31 @@ func TestSourcesRemoveDialog(t *testing.T) {
 
 	s, _, admin, _ := newTestState(t, boardList(&designtest.TestedServer{Err: nil, Tests: 0}))
 
-	_, ok := s.Key(keymap.Remove)
+	_, ok := s.Key(keymap.Remove, "")
 	require.True(t, ok)
 	assert.False(t, s.Removing(), "the local files cannot be removed")
 
 	for _, closer := range []string{keymap.Cancel, keymap.Esc} {
 		s.cursor = 2
 
-		_, ok = s.Key(keymap.Remove)
+		_, ok = s.Key(keymap.Remove, "")
 		require.True(t, ok)
 		require.Equal(t, designtest.ServerKey, s.removing)
 		assert.True(t, s.Removing())
 
 		for _, key := range []string{"j", "t", "i", "q"} {
-			cmd, taken := s.Key(key)
+			cmd, taken := s.Key(key, "")
 			assert.True(t, taken, "the dialog takes %s", key)
 			assert.Nil(t, cmd)
 		}
 
 		assert.Equal(t, 2, s.cursor, "the cards wait for the dialog")
 
-		cmd, taken := s.Key(keymap.Quit)
+		cmd, taken := s.Key(keymap.Quit, "")
 		assert.False(t, taken, "ctrl+c still quits")
 		assert.Nil(t, cmd)
 
-		cmd, taken = s.Key(closer)
+		cmd, taken = s.Key(closer, "")
 		assert.True(t, taken)
 		assert.Nil(t, cmd)
 		assert.Empty(t, s.removing)

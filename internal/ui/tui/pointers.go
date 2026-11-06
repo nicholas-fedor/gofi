@@ -94,7 +94,7 @@ func (m *Model) pointers() []tuiview.Pointer {
 	}
 
 	return append(part,
-		m.view.search, m.view.sources,
+		m.view.search,
 		pointerFuncs{click: m.settingsClick, doubleClick: m.settingsDoubleClick, scroll: m.settingsScroll},
 	)
 }

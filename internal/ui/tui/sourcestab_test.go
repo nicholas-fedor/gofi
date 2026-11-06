@@ -46,7 +46,7 @@ func TestCardSources(t *testing.T) {
 	list[1].Status = source.StatusUnchecked
 	list[2].Status = source.StatusOffline
 
-	shown := cardSources(newLineup(t.Context(), list))
+	shown := viewLineup{lineup: newLineup(t.Context(), list), kind: kindAlbums}.Sources()
 
 	require.Len(t, shown, 4)
 	require.NotNil(t, shown[2].Test, "the card tests the server as the source declares")
@@ -79,7 +79,7 @@ func TestSourcesSourceSet(t *testing.T) {
 	set.tallied(designtest.JellyfinKey, kindAlbums, designtest.JellyfinAlbums)
 	set.tallied(boardYouTubeKey, kindPlaylists, boardPlaylistCount)
 
-	lineup := sourcesLineup{lineup: set}
+	lineup := viewLineup{lineup: set, kind: kindAlbums}
 
 	total, ok := lineup.Albums(designtest.JellyfinKey)
 	assert.True(t, ok)
@@ -97,7 +97,7 @@ func TestSourcesSourceSet(t *testing.T) {
 	plex, _ := set.byKey(designtest.PlexKey)
 	assert.True(t, plex.InSearch)
 
-	lineup.Report(designtest.JellyfinKey, fmt.Errorf("log in: %w", source.ErrSignIn))
+	lineup.Noted(designtest.JellyfinKey, fmt.Errorf("log in: %w", source.ErrSignIn))
 
 	jellyfin, _ := set.byKey(designtest.JellyfinKey)
 	assert.Equal(t, source.StatusSignIn, jellyfin.Status)
@@ -185,7 +185,7 @@ func TestSourcesTestBuiltServer(t *testing.T) {
 
 			s, set, _, _ := loggedSources(t, []source.Connection{conn})
 
-			cmd, taken := s.Key("t")
+			cmd, taken := s.Key("t", "")
 			require.True(t, taken)
 			require.NotNil(t, cmd)
 
@@ -268,7 +268,8 @@ func TestSourcesZones(t *testing.T) {
 	assert.Equal(t, 2, r.tested.Tests, "the card's button tests the server")
 
 	col, row := r.cellIn(t, "+ "+signin.AddSourceCopy, 1, layout.SidebarWidth)
-	assert.Equal(t, sourcesview.AddAskMsg{}, r.clickMsg(t, col, row))
+	r.click(t, col, row)
+	assert.True(t, r.m.view.sources.MenuOpen(), "the panel's Add source button opens the add source menu")
 }
 
 // TestRemoveDialogZones covers the remove dialog. It keeps every click outside it from the zones
@@ -333,7 +334,7 @@ func TestYouTubeCardButtons(t *testing.T) {
 	assert.Equal(t, signin.AgainMsg{Key: boardYouTubeKey}, clicked)
 	assert.Equal(t, at, sources.Cursor(), "the click focuses the card")
 
-	enter, handled := sources.Key(keymap.Enter)
+	enter, handled := sources.Key(keymap.Enter, "")
 	require.True(t, handled)
 	require.NotNil(t, enter)
 	assert.Equal(t, signin.AgainMsg{Key: boardYouTubeKey}, enter(), "enter presses Sign in")
@@ -345,7 +346,7 @@ func TestYouTubeCardButtons(t *testing.T) {
 			return cmd
 		},
 		func() tea.Cmd {
-			cmd, _ := sources.Key("t")
+			cmd, _ := sources.Key("t", "")
 
 			return cmd
 		},
@@ -370,6 +371,6 @@ func TestYouTubeCardCountsListedPlaylists(t *testing.T) {
 	cv := canvas.New(120, 36, pal.Base)
 	area := layout.Rect{Col: 0, Row: 0, Width: 120, Height: 36}
 
-	drawSourcesTab(cv, &area, &m.view, pal)
+	m.view.sources.Draw(cv, &area, nil, pal)
 	assert.Contains(t, cv.Plain(), "3 playlists")
 }

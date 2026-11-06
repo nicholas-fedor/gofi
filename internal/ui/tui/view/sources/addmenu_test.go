@@ -22,7 +22,7 @@ import (
 // TestMenuKeys covers the keys of the open add source menu:
 //   - the movement keys move its cursor within the five kinds.
 //   - other keys wait for it.
-//   - enter closes it and picks the kind under it.
+//   - enter closes it and asks for the add flow of the kind under it.
 //   - esc and n close it.
 //   - q quits.
 func TestMenuKeys(t *testing.T) {
@@ -52,34 +52,30 @@ func TestMenuKeys(t *testing.T) {
 		{key: keymap.Up, want: 2},
 		{key: "x", want: 2},
 	} {
-		cmd, kind := s.MenuKey(step.key)
-		assert.Nil(t, cmd)
-		assert.Empty(t, kind)
+		assert.Nil(t, s.menuKey(step.key))
 		assert.Equal(t, step.want, s.adding.cursor, "after %q", step.key)
 		assert.True(t, s.MenuOpen(), "the menu stays open after %q", step.key)
 	}
 
 	assert.False(t, s.Removing(), "x waits for the menu rather than asking to remove a source")
 
-	_, kind := s.MenuKey(keymap.Enter)
-	assert.Equal(t, accounts.KindPlex, kind)
+	assert.Equal(t, AddMsg{Kind: accounts.KindPlex}, s.menuKey(keymap.Enter)())
 	assert.False(t, s.MenuOpen(), "enter closes the menu")
 
 	for _, closer := range []string{keymap.Esc, keymap.New} {
 		s.OpenMenu()
 
-		_, kind = s.MenuKey(closer)
-		assert.Empty(t, kind)
+		assert.Nil(t, s.menuKey(closer))
 		assert.False(t, s.MenuOpen(), "%s closes the menu", closer)
 	}
 
 	s.OpenMenu()
 
-	cmd, _ := s.MenuKey("q")
+	cmd := s.menuKey("q")
 	require.NotNil(t, cmd)
 	assert.Equal(t, tea.QuitMsg{}, cmd(), "q quits from the menu")
 
-	assert.Equal(t, accounts.KindYouTube, s.PickKind(4))
+	assert.Equal(t, AddMsg{Kind: accounts.KindYouTube}, s.pick(4)())
 	assert.False(t, s.MenuOpen())
 
 	s.OpenMenu()
@@ -96,10 +92,10 @@ func TestDrawAddMenuNarrow(t *testing.T) {
 	panel := layout.Rect{Col: 0, Row: 0, Width: 20, Height: 8}
 	cv := canvas.New(panel.Width, panel.Height, pal.Base)
 
-	drawAddMenu(cv, &panel, &addMenu{cursor: 1, open: false}, boardKinds(), testLook().Zones, pal)
+	drawAddMenu(cv, &panel, &addMenu{cursor: 1, open: false}, boardKinds(), pal)
 	assert.Equal(t, strings.Repeat(" ", panel.Width), strings.Split(cv.Plain(), "\n")[1], "a closed menu draws nothing")
 
-	drawAddMenu(cv, &panel, &addMenu{cursor: 1, open: true}, boardKinds(), testLook().Zones, pal)
+	drawAddMenu(cv, &panel, &addMenu{cursor: 1, open: true}, boardKinds(), pal)
 
 	rows := strings.Split(cv.Plain(), "\n")
 	assert.Equal(t, " ╭────────────────╮ ", rows[1])

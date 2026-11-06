@@ -40,44 +40,6 @@ func (s *State) CloseMenu() {
 	}
 }
 
-// MenuKey handles a key press while the add source menu is open:
-//   - the movement keys move the cursor.
-//   - enter closes the menu and picks the kind under it, whose flow the caller opens at once.
-//   - esc or the add source key closes the menu.
-//
-// The quit keys still quit, and every other key does nothing until the menu closes.
-//
-// Parameters:
-//   - key: the key press.
-//
-// Returns:
-//   - tea.Cmd: tea.Quit for a quit key, or nil.
-//   - string: the kind enter picked, such as jellyfin, or "" for any other key.
-func (s *State) MenuKey(key string) (tea.Cmd, string) {
-	kinds := s.deps.Kinds
-
-	switch key {
-	case keymap.Close, keymap.Quit:
-		return tea.Quit, ""
-	case keymap.Up, keymap.ListUp, keymap.Down, keymap.ListDown:
-		s.adding.cursor = paging.Moved(s.adding.cursor, len(kinds), 0, key)
-	case keymap.Enter:
-		s.adding.open = false
-
-		if len(kinds) == 0 {
-			return nil, ""
-		}
-
-		return nil, kinds[max(min(s.adding.cursor, len(kinds)-1), 0)].Name
-	case keymap.Esc, keymap.New:
-		s.adding.open = false
-	default:
-		// Other keys wait for the menu to close.
-	}
-
-	return nil, ""
-}
-
 // MenuOpen reports whether the add source menu shows. A nil view, as a model leaves it before
 // the view is built, shows none.
 //
@@ -92,20 +54,56 @@ func (s *State) OpenMenu() {
 	s.adding = addMenu{cursor: 0, open: true}
 }
 
-// PickKind picks the kind at an index of the add source menu and closes the menu, as enter does
-// with the cursor on it.
+// menuKey handles a key press while the add source menu is open:
+//   - the movement keys move the cursor.
+//   - enter closes the menu and picks the kind under it, whose flow the caller opens at once.
+//   - esc or the add source key closes the menu.
+//
+// The quit keys still quit, and every other key does nothing until the menu closes.
+//
+// Parameters:
+//   - key: the key press.
+//
+// Returns:
+//   - tea.Cmd: the command the key starts, which asks for the add flow of the kind enter picks,
+//     or nil.
+func (s *State) menuKey(key string) tea.Cmd {
+	kinds := s.deps.Kinds
+
+	switch key {
+	case keymap.Close, keymap.Quit:
+		return tea.Quit
+	case keymap.Up, keymap.ListUp, keymap.Down, keymap.ListDown:
+		s.adding.cursor = paging.Moved(s.adding.cursor, len(kinds), 0, key)
+	case keymap.Enter:
+		s.adding.open = false
+
+		if len(kinds) == 0 {
+			return nil
+		}
+
+		return ask(AddMsg{Kind: kinds[max(min(s.adding.cursor, len(kinds)-1), 0)].Name})
+	case keymap.Esc, keymap.New:
+		s.adding.open = false
+	default:
+		// Other keys wait for the menu to close.
+	}
+
+	return nil
+}
+
+// pick picks the kind at an index of the add source menu and closes the menu, as enter does with
+// the cursor on it.
 //
 // Parameters:
 //   - index: the kind's place in the menu.
 //
 // Returns:
-//   - string: the kind, whose flow the caller opens at once.
-func (s *State) PickKind(index int) string {
+//   - tea.Cmd: the command asking for the kind's add flow, or nil.
+func (s *State) pick(index int) tea.Cmd {
 	s.adding.cursor = index
 
-	_, kind := s.MenuKey(keymap.Enter)
-
-	return kind
+	return s.menuKey(keymap.Enter)
 }
 
 // addButton returns the add source button the Sources panel shows at the right of its top
@@ -133,10 +131,9 @@ func addButton(pal *style.Palette) []style.Segment {
 //   - panel: the Sources panel, including its border.
 //   - adding: the menu.
 //   - kinds: the kinds the menu lists.
-//   - zones: the tags of the menu's box and entries.
 //   - pal: the styles to draw with.
 func drawAddMenu(
-	cv *canvas.Canvas, panel *layout.Rect, adding *addMenu, kinds []AddKind, zones *Zones, pal *style.Palette,
+	cv *canvas.Canvas, panel *layout.Rect, adding *addMenu, kinds []AddKind, pal *style.Palette,
 ) {
 	if !adding.open {
 		return
@@ -154,7 +151,7 @@ func drawAddMenu(
 	button := addButton(pal)
 	end := style.MenusCol(panel, button) + style.MenusWidth(button) - 1
 	geometry := menu.Layout{
-		BoxTag: zones.MenuBox, ItemTag: zones.MenuItem,
+		BoxTag: menu.BoxZone{}, ItemTag: func(index int) any { return KindZone{Index: index} },
 		Rows: rows, Cursor: adding.cursor, Inset: menu.PlainInset, Chrome: menu.PlainChrome, End: end, LabelCells: 0,
 		Rule: 0,
 	}

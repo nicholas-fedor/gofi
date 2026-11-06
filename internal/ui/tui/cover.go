@@ -27,7 +27,7 @@ import (
 //   - tea.Cmd: the command the key starts, or nil.
 //   - bool: whether the key goes no further.
 func (m *Model) coverKey(key string) (tea.Cmd, bool) {
-	if m.view.menuOpen() || m.view.sources.Removing() || !layout.Browses(layout.For(m.width, m.height)) {
+	if m.view.menuOpen() || !layout.Browses(layout.For(m.width, m.height)) {
 		return nil, false
 	}
 

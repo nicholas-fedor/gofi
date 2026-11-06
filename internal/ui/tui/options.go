@@ -30,6 +30,7 @@ import (
 	accountdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/account"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/radio"
 	settingsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/settings"
+	sourcesview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/sources"
 )
 
 // YouTubeTools checks yt-dlp and finds the browsers yt-dlp reads cookies from, for the YouTube
@@ -140,9 +141,9 @@ type Options struct {
 	// Radio holds what the Radio view lists and its dialogs and Browse work with.
 	Radio RadioOptions
 	// Accounts lists, removes and puts in search the sources the Sources view lists.
-	Accounts SourceAccounts
+	Accounts sourcesview.Accounts
 	// Backend reads where credentials are kept, which the Sources view names.
-	Backend BackendReader
+	Backend sourcesview.Backend
 	// Library reads the music folders the Sources view names, and keeps, counts and scans the
 	// folders the first run picks.
 	Library MusicLibrary
@@ -199,6 +200,7 @@ var (
 	_ radio.Noter            = (*stations.Picks)(nil)
 	_ radio.StationLister    = (*stations.Library)(nil)
 	_ radio.StationFavorites = (*favorites.Library)(nil)
+	_ sourcesview.Accounts   = (*accounts.Manager)(nil)
 	_ ThemeKeeper            = theme.Keeper{}
 	_ ScrobbleLinker         = (*scrobble.Linker)(nil)
 	_ accountdialog.Accounts = (*accounts.Manager)(nil)

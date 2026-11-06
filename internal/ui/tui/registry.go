@@ -112,13 +112,7 @@ func ownTabs() []tabSpec {
 			finds: false, browses: false,
 		},
 		{
-			part: nil, ready: func(m *Model) tea.Cmd { return m.view.sources.Open() },
-			reopen:  nil,
-			viewKey: func(m *Model, key string) (tea.Cmd, bool) { return m.view.sources.Key(key) },
-			key:     nil, row: nil,
-			draw: func(cv *canvas.Canvas, area *layout.Rect, _ *playback.State, vw *view, pal *style.Palette) {
-				drawSourcesTab(cv, area, vw, pal)
-			},
+			part: nil, ready: nil, reopen: nil, viewKey: nil, key: nil, row: nil, draw: nil,
 			// The sidebar heads its sources with the Sources view, so it shows no icon.
 			title: sourcesTitle, icon: "", find: media.KindAll, count: kindAlbums, kind: tabSources,
 			finds: false, browses: false,

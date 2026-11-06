@@ -14,6 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/sourcecard"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
 )
 
@@ -23,23 +24,6 @@ type cardButton struct {
 	label string
 	// place is where the button shows.
 	place layout.Rect
-}
-
-// Look is what the caller adds to the Sources panel: the tags of the zones it owns.
-type Look struct {
-	// Zones holds the tags of the zones the caller owns.
-	Zones *Zones
-}
-
-// Zones holds the tags of the zones the caller owns that the Sources panel marks.
-type Zones struct {
-	// AddSource is the tag of the panel's Add source button, which asks for the add source menu
-	// as the sidebar's Add source row does.
-	AddSource any
-	// MenuBox is the tag of the add source menu's box.
-	MenuBox any
-	// MenuItem returns the tag of the add source menu's entry at an index.
-	MenuItem func(index int) any
 }
 
 // Card layout, from the Sources board.
@@ -84,10 +68,10 @@ const (
 // Parameters:
 //   - cv: the canvas to draw on.
 //   - area: where the panel goes, including its border.
-//   - state: the view.
-//   - look: the tags of the zones the caller owns.
+//   - frame: unused, as the cards show no playback.
 //   - pal: the styles to draw with.
-func Draw(cv *canvas.Canvas, area *layout.Rect, state *State, look *Look, pal *style.Palette) {
+func (s *State) Draw(cv *canvas.Canvas, area *layout.Rect, _ *view.Frame, pal *style.Palette) {
+	state := s
 	cards := state.cards()
 	count := len(cards)
 	cursor := max(min(state.cursor, count-1), 0)
@@ -106,7 +90,7 @@ func Draw(cv *canvas.Canvas, area *layout.Rect, state *State, look *Look, pal *s
 		Focused: state.removing == "",
 	}, pal)
 
-	cv.Mark(style.MenusCol(area, menus), area.Row, style.MenusWidth(menus), 1, look.Zones.AddSource)
+	cv.Mark(style.MenusCol(area, menus), area.Row, style.MenusWidth(menus), 1, AddZone{})
 	drawKeys(cv, &inside, pal)
 
 	// The focused card is the panel's cursor, which keeps its look while the panel has no focus.
@@ -129,7 +113,7 @@ func Draw(cv *canvas.Canvas, area *layout.Rect, state *State, look *Look, pal *s
 	}
 
 	drawRemove(cv, area, state, cards, pal)
-	drawAddMenu(cv, area, &state.adding, state.deps.Kinds, look.Zones, pal)
+	drawAddMenu(cv, area, &state.adding, state.deps.Kinds, pal)
 }
 
 // drawRemove draws the remove dialog over the cards while it is open, with the source's details
@@ -142,7 +126,9 @@ func Draw(cv *canvas.Canvas, area *layout.Rect, state *State, look *Look, pal *s
 //   - cards: the cards, in display order.
 //   - pal: the styles to draw with.
 func drawRemove(cv *canvas.Canvas, area *layout.Rect, state *State, cards []card, pal *style.Palette) {
-	at := slices.IndexFunc(state.deps.Sources(), func(src sourcecard.Source) bool { return src.Key == state.removing })
+	listed := state.deps.Lineup.Sources()
+	at := slices.IndexFunc(listed, func(src sourcecard.Source) bool { return src.Key == state.removing })
+
 	if state.removing == "" || at < 0 {
 		return
 	}

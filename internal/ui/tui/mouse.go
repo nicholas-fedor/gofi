@@ -11,7 +11,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/graphics"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
-	sourcesview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/sources"
 )
 
 // clicker is a zone that a click of the left button acts on. Every zone tag is a comparable
@@ -193,8 +192,6 @@ func (m *Model) mouseDown(at tea.Mouse) tea.Cmd {
 	}
 
 	switch {
-	case m.view.sources.Removing() && !sourcesview.Holds(zone.Tag):
-		return nil
 	case m.view.flowHolds(m.width, m.height) && !m.view.flowTakes(zone.Tag):
 		return nil
 	default:
@@ -334,7 +331,7 @@ func (m *Model) mouseWheel(at tea.Mouse) tea.Cmd {
 	}
 
 	zone, _ := m.pointer.zones.At(at.X, at.Y)
-	dialogHolds := m.view.sources.Removing() || m.view.flowHolds(m.width, m.height)
+	dialogHolds := m.view.flowHolds(m.width, m.height)
 
 	if part := m.view.menuPart(); part != nil {
 		cmd, _ := part.Scroll(zone.Tag, key)

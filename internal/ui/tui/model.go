@@ -154,7 +154,6 @@ func newModel(ctx context.Context, ctrl Controls, opts *modelOptions) *Model {
 		State: model.snapshot, Gone: nil, Now: nil,
 	})
 
-	model.view.sources = newSourcesView(lineup, opts.Admin, model.run, &model.log)
 	model.view.addTo = playlistsview.NewAddTo(ownLibrary(opts), model.run)
 	model.view.artwork = artwork.New(ctx, opts.Covers, opts.CoverArt, &model.log)
 

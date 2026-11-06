@@ -14,24 +14,35 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/sourcecard"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 )
 
-// Admin changes the sources the Sources view lists, and reads what its cards show beyond the
-// source list. Its calls run outside the update loop. The running gofi holds the instance lock,
-// so it changes the sources in-process rather than through the source commands.
-type Admin interface {
+// Accounts changes the servers the Sources view lists. Its calls run outside the update loop. The
+// running gofi holds the instance lock, so it changes the sources in-process rather than through
+// the source commands.
+type Accounts interface {
 	// Accounts lists the servers the user added.
 	Accounts(ctx context.Context) ([]accounts.Account, error)
-	// Backend reads where credentials are kept: the secrets.backend setting, keyring or file.
-	Backend(ctx context.Context) (string, error)
-	// Folders reads the music folders.
-	Folders(ctx context.Context) ([]string, error)
 	// SetInSearch records whether a search of every source asks the source with key, which is
 	// the local files' key for the music folders.
 	SetInSearch(ctx context.Context, key string, on bool) error
 	// Remove deletes the server with key, its credentials and its songs in the queue.
 	Remove(ctx context.Context, key string) error
+}
+
+// Backend reads where credentials are kept. Its calls run outside the update loop.
+type Backend interface {
+	// Backend reads the secrets.backend setting: keyring or file.
+	Backend(ctx context.Context) (string, error)
+}
+
+// Folders reads the music folders the local files' card shows. Its calls run outside the update
+// loop.
+type Folders interface {
+	// Folders reads the music folders.
+	Folders(ctx context.Context) ([]string, error)
 }
 
 // Lineup is the part of the lineup the Sources view counts from and changes: what the
@@ -47,21 +58,23 @@ type Lineup interface {
 	Drop(key string) bool
 	// MarkInSearch records whether a search of every source asks the source with key.
 	MarkInSearch(key string, on bool)
-	// Report sets the status of the source with key from the outcome of a call made for it.
-	Report(key string, err error)
+	// Noted sets the status of the source with key from the outcome of a call made for it.
+	Noted(key string, err error)
+	// Sources returns every source, in display order.
+	Sources() []sourcecard.Source
 }
 
-// Deps is what the Sources view lists, counts and changes outside itself.
+// Deps is what the Sources view lists, counts and changes outside its runtime.
 type Deps struct {
-	// Sources returns every source, in display order.
-	Sources func() []sourcecard.Source
-	// Lineup counts the sources and takes in their changes.
+	// Lineup lists and counts the sources and takes in their changes.
 	Lineup Lineup
-	// Admin changes the sources and reads their details.
-	Admin Admin
-	// Run turns work into a command that runs outside the update loop.
-	Run func(fn func(ctx context.Context) tea.Msg) tea.Cmd
-	// Log receives the failures of the calls.
+	// Accounts changes the servers.
+	Accounts Accounts
+	// Backend reads where credentials are kept.
+	Backend Backend
+	// Folders reads the music folders.
+	Folders Folders
+	// Log receives the failures of the calls that set no source's status.
 	Log *zerolog.Logger
 	// Kinds are the kinds of source the add source menu lists, in its order.
 	Kinds []AddKind
@@ -73,6 +86,8 @@ type Deps struct {
 // It holds no lock, so only the update loop may use it. Its calls run outside the loop and hand
 // their outcome back as messages for Update.
 type State struct {
+	// rt is how the view's calls run.
+	rt *view.Runtime
 	// deps is what the view lists, counts and changes.
 	deps Deps
 	// testing holds the keys of the sources being tested.
@@ -98,14 +113,15 @@ type State struct {
 // source menu closed.
 //
 // Parameters:
-//   - deps: what the view lists, counts and changes. It holds the sources and how they count
-//     and change. It also holds the admin, how its calls run and where their failures go.
+//   - rt: how the view's calls run.
+//   - deps: the lineup the view lists, counts and changes, the accounts, the credentials'
+//     backend, the music folders, and where the failures go that set no source's status.
 //
 // Returns:
 //   - *State: the view, which reads nothing until Open is called.
-func New(deps Deps) *State {
+func New(rt *view.Runtime, deps Deps) *State {
 	return &State{
-		deps: deps, testing: map[string]struct{}{}, busy: map[string]struct{}{},
+		rt: rt, deps: deps, testing: map[string]struct{}{}, busy: map[string]struct{}{},
 		summaries: map[string]source.Tested{}, removing: "",
 		details: details{
 			servers: map[string]Server{}, logins: map[string]youtubekind.Login{}, googles: nil, backend: "",
@@ -123,10 +139,26 @@ func New(deps Deps) *State {
 // Parameters:
 //   - key: the source's key. A key the sources do not hold leaves the cursor where it is.
 func (s *State) Follow(key string) {
-	index := slices.IndexFunc(s.deps.Sources(), func(src sourcecard.Source) bool { return src.Key == key })
+	index := slices.IndexFunc(s.deps.Lineup.Sources(), func(src sourcecard.Source) bool { return src.Key == key })
 	if index >= 0 {
 		s.cursor = index
 	}
+}
+
+// Resize fits the view to the main panel. A panel with no room closes the add source menu. The
+// cards lay out as they draw.
+//
+// Parameters:
+//   - area: the panel, border included.
+//
+// Returns:
+//   - tea.Cmd: nil, as fitting asks nothing.
+func (s *State) Resize(area layout.Rect) tea.Cmd {
+	if area.Height == 0 {
+		s.CloseMenu()
+	}
+
+	return nil
 }
 
 // byKey returns the source with key.
@@ -138,7 +170,7 @@ func (s *State) Follow(key string) {
 //   - Source: the source.
 //   - bool: false when the sources hold none with key.
 func (s *State) byKey(key string) (sourcecard.Source, bool) {
-	list := s.deps.Sources()
+	list := s.deps.Lineup.Sources()
 
 	index := slices.IndexFunc(list, func(src sourcecard.Source) bool { return src.Key == key })
 	if index < 0 {

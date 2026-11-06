@@ -102,7 +102,7 @@ func (s *State) albums(key string) string {
 // Returns:
 //   - []card: the cards.
 func (s *State) cards() []card {
-	list := s.deps.Sources()
+	list := s.deps.Lineup.Sources()
 	cursor := max(min(s.cursor, len(list)-1), 0)
 	cards := make([]card, 0, len(list))
 
