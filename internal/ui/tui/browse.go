@@ -123,9 +123,9 @@ func (m *Model) relist(why tuiview.Relist) tea.Cmd {
 func (m *Model) activateSource(msg tuiview.ActivateSourceMsg) tea.Cmd {
 	switch {
 	case msg.Key != "":
-		return m.switchSource(func() bool { return m.lineup.choose(msg.Key) })
+		return m.switchSource(func() bool { return m.lineup.Choose(msg.Key) })
 	case msg.Step != 0:
-		return m.switchSource(func() bool { return m.lineup.step(msg.Step) })
+		return m.switchSource(func() bool { return m.lineup.Step(msg.Step) })
 	default:
 		return nil
 	}
@@ -142,7 +142,7 @@ func (m *Model) activateSource(msg tuiview.ActivateSourceMsg) tea.Cmd {
 //   - tea.Cmd: the commands for the first pages and the album's tracks, or nil when there is no
 //     source.
 func (m *Model) refreshSource() tea.Cmd {
-	m.lineup.refresh()
+	m.lineup.Refresh()
 
 	return m.relist(tuiview.Refreshed)
 }

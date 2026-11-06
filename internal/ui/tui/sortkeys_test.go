@@ -114,7 +114,7 @@ func TestSortMenuKeys(t *testing.T) {
 	t.Parallel()
 
 	m, files, _ := sortModel(t)
-	_, gen := m.lineup.generation()
+	_, gen := m.lineup.Generation()
 
 	assert.Equal(t, keymap.SortMenu, ctrlKey('o').String())
 
@@ -152,7 +152,7 @@ func TestSortMenuKeys(t *testing.T) {
 	press(t, m, ctrlKey('o'))
 	assert.False(t, m.view.albums.Menu(), "ctrl+o closes the menu")
 
-	_, after := m.lineup.generation()
+	_, after := m.lineup.Generation()
 	assert.Equal(t, gen, after, "closing lists nothing again")
 
 	press(t, m, ctrlKey('o'))
@@ -168,7 +168,7 @@ func TestSortChoose(t *testing.T) {
 	t.Parallel()
 
 	m, files, _ := sortModel(t)
-	_, gen := m.lineup.generation()
+	_, gen := m.lineup.Generation()
 
 	drain(t, m, clickAlbums(t, m.view.albums, albumsview.RowZone{Index: 7}))
 
@@ -182,14 +182,14 @@ func TestSortChoose(t *testing.T) {
 		lastQuery(t, files))
 	assert.Contains(t, plainFrame(m), "Local ▾ · Name ▾")
 
-	_, next := m.lineup.generation()
+	_, next := m.lineup.Generation()
 	assert.Equal(t, gen+1, next)
 
 	press(t, m, ctrlKey('o'))
 	assert.Nil(t, send(m, keyCode(tea.KeyEnter)))
 	assert.False(t, m.view.albums.Menu())
 
-	_, same := m.lineup.generation()
+	_, same := m.lineup.Generation()
 	assert.Equal(t, next, same, "the menu opens on the new order, and choosing it keeps the generation")
 }
 
@@ -327,7 +327,7 @@ func TestRandomSample(t *testing.T) {
 
 	pressAndLoad(t, m, keyRune(']'))
 
-	count, ok := m.lineup.total("server:1")
+	count, ok := m.lineup.Total("server:1")
 	require.True(t, ok)
 	require.Equal(t, 150, count)
 
@@ -345,10 +345,10 @@ func TestRandomSample(t *testing.T) {
 	assert.Equal(t, paging.DefaultPageSize, length)
 	assert.False(t, more)
 
-	count, _ = m.lineup.total("server:1")
+	count, _ = m.lineup.Total("server:1")
 	assert.Equal(t, 150, count, "a sample does not count the source")
 
-	_, gen := m.lineup.generation()
+	_, gen := m.lineup.Generation()
 	asked := len(server.queries)
 
 	pressAndLoad(t, m, ctrlKey('r'))
@@ -357,6 +357,6 @@ func TestRandomSample(t *testing.T) {
 	assert.Equal(t, media.SortRandom, lastQuery(t, server.fakeBrowser).Sort)
 	assert.Zero(t, lastQuery(t, server.fakeBrowser).Offset)
 
-	_, next := m.lineup.generation()
+	_, next := m.lineup.Generation()
 	assert.Equal(t, gen+1, next)
 }

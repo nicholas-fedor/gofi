@@ -15,6 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/lineup"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 	sourcesview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
@@ -229,7 +230,7 @@ func (m *Model) replaceSource(src *source.Connection) tea.Cmd {
 
 	focused, _ := m.view.sources.FocusedSource()
 
-	if m.lineup.replace(src) {
+	if m.lineup.Replace(src) {
 		refresh = m.refreshSource()
 	}
 
@@ -259,7 +260,7 @@ func (m *Model) landServer(msg *signin.ServerAddedMsg) tea.Cmd {
 
 	src := msg.Conn
 	if msg.Albums >= 0 {
-		m.lineup.tallied(src.Key, kindAlbums, msg.Albums)
+		m.lineup.Tallied(src.Key, lineup.Albums, msg.Albums)
 	}
 
 	return m.joinSource(&src)
@@ -274,7 +275,7 @@ func (m *Model) landServer(msg *signin.ServerAddedMsg) tea.Cmd {
 // Returns:
 //   - tea.Cmd: the commands that test the source and list the sources.
 func (m *Model) joinSource(src *source.Connection) tea.Cmd {
-	m.lineup.add(src)
+	m.lineup.Add(src)
 
 	return tea.Batch(m.sourcesChanged(sourcesview.ChangedMsg{Switched: false}), m.view.sources.Open(),
 		m.view.sources.Test(src.Key))

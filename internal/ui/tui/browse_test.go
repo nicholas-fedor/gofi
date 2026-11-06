@@ -105,11 +105,11 @@ func TestSwitchSource(t *testing.T) {
 	assert.Equal(t, localName, m.view.albums.Source())
 
 	alone, _ := browsingModel(t, listingBrowser(source.LocalKey, 5, 5))
-	_, gen := alone.lineup.generation()
+	_, gen := alone.lineup.Generation()
 
 	assert.Nil(t, alone.browse("]"))
 
-	_, after := alone.lineup.generation()
+	_, after := alone.lineup.Generation()
 	assert.Equal(t, gen, after, "a single source keeps its generation")
 }
 
@@ -122,19 +122,21 @@ func TestRefreshSource(t *testing.T) {
 	files := listingBrowser(source.LocalKey, 40, 40)
 	cached := &refreshingBrowser{fakeBrowser: files, refreshes: 0}
 	m, _ := browsingModel(t, files)
-	m.lineup.list[0].Browser = cached
-	m.lineup.list[0] = withCapabilities(m.lineup.list[0])
+	editSource(m.lineup, 0, func(src *source.Connection) {
+		src.Browser = cached
+		*src = withCapabilities(*src)
+	})
 
 	_, old := m.Update(tea.WindowSizeMsg{Width: 80, Height: 24})
 	require.NotNil(t, old)
 
-	_, gen := m.lineup.generation()
+	_, gen := m.lineup.Generation()
 	clickAlbums(t, m.view.albums, albumsview.RowZone{Index: 5})
 
 	_, fresh := m.Update(tea.KeyPressMsg{Code: 'r', Mod: tea.ModCtrl})
 	require.NotNil(t, fresh)
 
-	_, next := m.lineup.generation()
+	_, next := m.lineup.Generation()
 	assert.Equal(t, gen+1, next, "ctrl+r starts a new generation")
 	assert.Equal(t, 1, cached.refreshes, "ctrl+r empties the source's cache")
 	assert.Equal(t, 0, m.view.albums.Cursor())
@@ -173,7 +175,7 @@ func TestRefreshRetriesFailure(t *testing.T) {
 
 	require.Contains(t, m.View().Content, "load failed")
 
-	src, ok := m.lineup.active()
+	src, ok := m.lineup.Active()
 	require.True(t, ok)
 	require.Equal(t, source.StatusOffline, src.Status)
 
@@ -184,7 +186,7 @@ func TestRefreshRetriesFailure(t *testing.T) {
 	assert.NotContains(t, m.View().Content, "load failed")
 	assert.Len(t, server.queries, 2, "the refresh asks again")
 
-	src, ok = m.lineup.active()
+	src, ok = m.lineup.Active()
 	require.True(t, ok)
 	assert.Equal(t, source.StatusConnected, src.Status)
 }

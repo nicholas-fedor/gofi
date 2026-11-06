@@ -70,7 +70,7 @@ func TestNewFollowsRegistry(t *testing.T) {
 
 	m.liveMsg(sourcesListedMsg{listing: <-m.listings})
 
-	_, ok = m.lineup.byKey("subsonic:9")
+	_, ok = m.lineup.ByKey("subsonic:9")
 	assert.True(t, ok, "a source added elsewhere shows")
 
 	m.view.albums.Filter(albumsview.Artist{Ref: "Air", Name: "Air"})
@@ -81,7 +81,7 @@ func TestNewFollowsRegistry(t *testing.T) {
 	assert.NotNil(t, cmd, "the new active source lists")
 	assert.Empty(t, m.view.albums.Artist().Ref, "the removed source's artist filters nothing")
 
-	active, ok := m.lineup.active()
+	active, ok := m.lineup.Active()
 	require.True(t, ok)
 	assert.Equal(t, "subsonic:9", active.Key)
 }

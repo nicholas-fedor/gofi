@@ -177,7 +177,7 @@ func TestMenuTakesClicks(t *testing.T) {
 
 	r.click(t, entryCol+2, entryRow)
 	assert.False(t, r.m.view.albums.Menu())
-	assert.Equal(t, 1, r.m.lineup.position(), "a click on an entry chooses it")
+	assert.Equal(t, 1, activeIndex(r.m.lineup), "a click on an entry chooses it")
 }
 
 // TestHelpTakesClicks covers the help overlay. The header's hint opens it, and the wheel does
@@ -209,7 +209,7 @@ func TestBoardZonesFull(t *testing.T) {
 		{name: "view nav tracks", text: "♪ Tracks", check: onTab(tabTracks)},
 		{name: "view nav queue", text: "≡ Queue", check: onTab(tabQueue)},
 		{name: "view nav radio", text: "◎ Radio", check: onTab(tabRadio)},
-		{name: "source row", text: "server 1", check: func(r *mouseRig) bool { return r.m.lineup.position() == 1 }},
+		{name: "source row", text: "server 1", check: func(r *mouseRig) bool { return activeIndex(r.m.lineup) == 1 }},
 		{name: "settings", text: "⚙ Settings", check: func(r *mouseRig) bool { return r.m.view.settings != nil }},
 	}...)
 

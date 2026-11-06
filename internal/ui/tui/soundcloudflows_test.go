@@ -114,7 +114,7 @@ func TestAddSoundCloudFlow(t *testing.T) {
 
 	assert.Nil(t, rig.model.view.dialog, "the add closed the dialog")
 
-	added, ok := rig.model.lineup.byKey(boardSoundCloudKey)
+	added, ok := rig.model.lineup.ByKey(boardSoundCloudKey)
 	require.True(t, ok)
 	assert.Equal(t, "SoundCloud", added.Name)
 	assert.Equal(t, 1, tested.Tests, "the new source is tested at once")
@@ -158,7 +158,7 @@ func TestSoundCloudSignInFromCard(t *testing.T) {
 	t.Parallel()
 
 	rig, adder := soundcloudRig(t)
-	rig.model.lineup.add(new(boardSoundCloudSource()))
+	rig.model.lineup.Add(new(boardSoundCloudSource()))
 
 	start := send(rig.model, signin.AgainMsg{Key: boardSoundCloudKey})
 
@@ -189,7 +189,7 @@ func TestSoundCloudRenameFromCard(t *testing.T) {
 	tested := &designtest.TestedServer{Err: nil, Tests: 0}
 	src := boardSoundCloudSource()
 	src.Searcher, src.Test = tested, tested.Test
-	rig.model.lineup.add(&src)
+	rig.model.lineup.Add(&src)
 
 	rig.send(t, sourcesview.EditAskMsg{Key: boardSoundCloudKey})
 
@@ -203,7 +203,7 @@ func TestSoundCloudRenameFromCard(t *testing.T) {
 
 	assert.Nil(t, rig.model.view.dialog)
 
-	renamed, ok := rig.model.lineup.byKey(boardSoundCloudKey)
+	renamed, ok := rig.model.lineup.ByKey(boardSoundCloudKey)
 	require.True(t, ok)
 	assert.Equal(t, "SoundCloud-work", renamed.Name)
 	assert.Same(t, tested, renamed.Searcher, "the source keeps its session")

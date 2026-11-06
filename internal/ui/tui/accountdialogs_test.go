@@ -139,13 +139,13 @@ func TestAddSourceFlow(t *testing.T) {
 	assert.Equal(t, designtest.BoardPassword, rig.adder.Forms[0].Password.Reveal())
 
 	keys := make([]string, 0, 3)
-	for _, src := range rig.model.lineup.all() {
+	for _, src := range rig.model.lineup.All() {
 		keys = append(keys, src.Key)
 	}
 
 	assert.Equal(t, []string{source.LocalKey, "subsonic:4", "zed:9"}, keys)
 
-	total, ok := rig.model.lineup.total("subsonic:4")
+	total, ok := rig.model.lineup.Total("subsonic:4")
 	assert.True(t, ok)
 	assert.Equal(t, menuServerCount, total)
 	assert.Equal(t, "Navidrome", rig.model.view.lineup[1].Name)
@@ -173,7 +173,7 @@ func TestAddSourceFlowFails(t *testing.T) {
 	rig.send(t, tea.PasteMsg{Content: designtest.BoardPassword})
 	rig.send(t, tea.KeyPressMsg{Code: tea.KeyEnter})
 	assert.Equal(t, form.Status{Text: "Wrong username or password", Tone: form.ToneFailed}, d.Status())
-	assert.Len(t, rig.model.lineup.all(), 2)
+	assert.Len(t, rig.model.lineup.All(), 2)
 	assert.Contains(t, rig.log.String(), "could not add the source")
 	assert.NotContains(t, rig.log.String(), designtest.BoardPassword)
 
@@ -181,9 +181,9 @@ func TestAddSourceFlowFails(t *testing.T) {
 	assert.Nil(t, rig.model.view.dialog)
 
 	rig.send(t, signindialog.ServerAddedMsg{Err: nil, Conn: rig.adder.Conn, Albums: subsonic.TotalUnknown, Gen: 1})
-	assert.Len(t, rig.model.lineup.all(), 3)
+	assert.Len(t, rig.model.lineup.All(), 3)
 
-	_, counted := rig.model.lineup.total("subsonic:4")
+	_, counted := rig.model.lineup.Total("subsonic:4")
 	assert.False(t, counted, "a server that counts nothing has no count yet")
 }
 
@@ -366,7 +366,7 @@ func TestReopenAccount(t *testing.T) {
 	t.Parallel()
 
 	rig, adder := youtubeRig(t)
-	rig.model.lineup.add(&source.Connection{Key: boardYouTubeKey, Name: youtubekind.Name, Kind: accounts.KindYouTube})
+	rig.model.lineup.Add(&source.Connection{Key: boardYouTubeKey, Name: youtubekind.Name, Kind: accounts.KindYouTube})
 	landCookiesLogin(t, rig)
 
 	adder.StartErr = fmt.Errorf("open secrets: %w", secrets.ErrLocked)

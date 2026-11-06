@@ -8,8 +8,10 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/toast"
+	playlistsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/playlists"
 )
 
 // tracksMsg reports how loading an album's tracks for play or add went, and how the controller
@@ -36,7 +38,7 @@ type tracksMsg struct {
 // Returns:
 //   - tea.Cmd: nil, since an error toast has no timer.
 func (m *Model) landTracks(msg *tracksMsg) tea.Cmd {
-	m.lineup.report(msg.gen, msg.key, msg.loadErr)
+	m.lineup.Report(msg.gen, msg.key, msg.loadErr)
 
 	switch {
 	case msg.loadErr != nil && msg.playlist:
@@ -81,4 +83,60 @@ func (m *Model) loadPlaylistItems(
 
 		return tracksMsg{loadErr: nil, playErr: act(ctx, loaded), key: key, gen: gen, playlist: true}
 	})
+}
+
+// ownLibrary returns gofi's own playlists as the Playlists view and the Add to playlist menu edit
+// them.
+//
+// Parameters:
+//   - opts: the model's options.
+//
+// Returns:
+//   - playlistsview.Library: the playlists, or nil while gofi keeps none.
+//
+//nolint:ireturn // A missing library must reach the view as a nil interface.
+func ownLibrary(opts *modelOptions) playlistsview.Library {
+	if opts.Playlists == nil {
+		return nil
+	}
+
+	return opts.Playlists
+}
+
+// ownLists returns gofi's own lists: Favorites and Recently played while gofi keeps them, and the
+// user's playlists.
+//
+// Parameters:
+//   - opts: gofi's own playlists, or nil for none, and the favorites and the plays.
+//
+// Returns:
+//   - *library.Lists: the lists, or nil without playlists.
+func ownLists(opts *modelOptions) *library.Lists {
+	if opts.Playlists == nil {
+		return nil
+	}
+
+	return library.NewLists(opts.Playlists, opts.Favorites, opts.History)
+}
+
+// playlistSources returns the sources the Playlists view lists, in the order of its source menu.
+//
+// Returns:
+//   - []playlistsview.Source: the sources.
+func (m *Model) playlistSources() []playlistsview.Source {
+	listed := m.lineup.PlaylistSources()
+	offered := make([]playlistsview.Source, 0, len(listed))
+
+	for i := range listed {
+		src := &listed[i]
+
+		count, counted := m.lineup.PlaylistTotal(src.Key)
+
+		offered = append(offered, playlistsview.Source{
+			Lists: src.Lists, Warm: src.Warm, Refresh: src.Refresh, Key: src.Key, Name: src.Name, Count: count,
+			Status: src.Status, Counted: counted,
+		})
+	}
+
+	return offered
 }

@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package tui
+package lineup
 
 import (
 	"testing"
@@ -43,23 +43,23 @@ func TestLineupDrop(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			set := newLineup(t.Context(), mockSources(t, 4))
-			set.tallied(tt.dropped, kindAlbums, 7)
-			require.True(t, set.activate(tt.active))
+			set := New(t.Context(), mockSources(t, 4))
+			set.Tallied(tt.dropped, Albums, 7)
+			require.True(t, set.Activate(tt.active))
 
-			_, before := set.generation()
+			_, before := set.Generation()
 
-			assert.Equal(t, tt.switched, set.drop(tt.dropped))
+			assert.Equal(t, tt.switched, set.Drop(tt.dropped))
 
-			active, ok := set.active()
+			active, ok := set.Active()
 			require.True(t, ok)
 			assert.Equal(t, tt.want, active.Key)
-			assert.Len(t, set.all(), tt.left)
+			assert.Len(t, set.All(), tt.left)
 
-			_, after := set.generation()
+			_, after := set.Generation()
 			assert.Equal(t, tt.switched, after != before, "only a switch starts a new generation")
 
-			_, counted := set.total(tt.dropped)
+			_, counted := set.Total(tt.dropped)
 			assert.Equal(t, tt.dropped == "s9", counted, "a removed source forgets its count")
 		})
 	}
@@ -75,31 +75,31 @@ func TestLineupAdd(t *testing.T) {
 		return source.Connection{Key: key, Name: name, Kind: "subsonic", Status: source.StatusUnchecked, InSearch: true}
 	}
 
-	set := newLineup(t.Context(), []source.Connection{
+	set := New(t.Context(), []source.Connection{
 		{Key: source.LocalKey, Name: localName, Kind: source.LocalKey}, server("b:1", "beta"), server("d:2", "Delta"),
 	})
-	require.True(t, set.activate("d:2"))
+	require.True(t, set.Activate("d:2"))
 
-	set.add(new(server("a:3", "Alpha")))
-	set.add(new(server("c:4", "charlie")))
-	set.add(new(server("z:5", "Zulu")))
-	set.add(new(server("c:4", "again")))
+	set.Add(new(server("a:3", "Alpha")))
+	set.Add(new(server("c:4", "charlie")))
+	set.Add(new(server("z:5", "Zulu")))
+	set.Add(new(server("c:4", "again")))
 
 	keys := make([]string, 0, 6)
-	for _, src := range set.all() {
+	for _, src := range set.All() {
 		keys = append(keys, src.Key)
 	}
 
 	assert.Equal(t, []string{source.LocalKey, "a:3", "b:1", "c:4", "d:2", "z:5"}, keys)
 
-	active, ok := set.active()
+	active, ok := set.Active()
 	require.True(t, ok)
 	assert.Equal(t, "d:2", active.Key)
 
-	alone := newLineup(t.Context(), nil)
-	alone.add(new(server("a:1", "Alpha")))
+	alone := New(t.Context(), nil)
+	alone.Add(new(server("a:1", "Alpha")))
 
-	only, ok := alone.active()
+	only, ok := alone.Active()
 	require.True(t, ok)
 	assert.Equal(t, "a:1", only.Key)
 }
@@ -110,22 +110,22 @@ func TestLineupAdd(t *testing.T) {
 func TestLineupReplace(t *testing.T) {
 	t.Parallel()
 
-	set := newLineup(t.Context(), mockSources(t, 3))
-	set.tallied("s1", kindAlbums, 7)
-	require.True(t, set.activate("s1"))
+	set := New(t.Context(), mockSources(t, 3))
+	set.Tallied("s1", Albums, 7)
+	require.True(t, set.Activate("s1"))
 
-	assert.True(t, set.replace(&source.Connection{Key: "s1", Name: "again", Status: source.StatusUnchecked}))
+	assert.True(t, set.Replace(&source.Connection{Key: "s1", Name: "again", Status: source.StatusUnchecked}))
 
-	src, ok := set.byKey("s1")
+	src, ok := set.ByKey("s1")
 	require.True(t, ok)
 	assert.Equal(t, "again", src.Name)
 
-	_, counted := set.total("s1")
+	_, counted := set.Total("s1")
 	assert.False(t, counted)
 
-	assert.False(t, set.replace(&source.Connection{Key: "s2", Name: "other"}))
-	assert.False(t, set.replace(&source.Connection{Key: "s9", Name: "nowhere"}))
-	assert.Len(t, set.all(), 3)
+	assert.False(t, set.Replace(&source.Connection{Key: "s2", Name: "other"}))
+	assert.False(t, set.Replace(&source.Connection{Key: "s9", Name: "nowhere"}))
+	assert.Len(t, set.All(), 3)
 }
 
 // TestLineupMarkInSearch covers putting a source in search or leaving it out, which the
@@ -133,13 +133,13 @@ func TestLineupReplace(t *testing.T) {
 func TestLineupMarkInSearch(t *testing.T) {
 	t.Parallel()
 
-	set := newLineup(t.Context(), mockSources(t, 2))
+	set := New(t.Context(), mockSources(t, 2))
 
-	set.markInSearch("s1", false)
-	set.markInSearch("s9", false)
+	set.MarkInSearch("s1", false)
+	set.MarkInSearch("s9", false)
 
 	inSearch := make([]bool, 0, 2)
-	for _, member := range set.participants() {
+	for _, member := range set.Participants() {
 		inSearch = append(inSearch, member.InSearch)
 	}
 
@@ -151,30 +151,30 @@ func TestLineupMarkInSearch(t *testing.T) {
 func TestLineupReplaceRenamed(t *testing.T) {
 	t.Parallel()
 
-	set := newLineup(t.Context(), []source.Connection{
+	set := New(t.Context(), []source.Connection{
 		{Key: source.LocalKey, Name: localName},
 		{Key: "a:1", Name: "Alpha"},
 		{Key: "m:2", Name: "Mid"},
 		{Key: "z:3", Name: "Zulu"},
 	})
-	require.True(t, set.activate("m:2"))
+	require.True(t, set.Activate("m:2"))
 
-	assert.False(t, set.replace(&source.Connection{Key: "a:1", Name: "Yankee"}))
+	assert.False(t, set.Replace(&source.Connection{Key: "a:1", Name: "Yankee"}))
 
 	keys := make([]string, 0, 4)
-	for _, src := range set.all() {
+	for _, src := range set.All() {
 		keys = append(keys, src.Key)
 	}
 
 	assert.Equal(t, []string{source.LocalKey, "m:2", "a:1", "z:3"}, keys)
 
-	active, ok := set.active()
+	active, ok := set.Active()
 	require.True(t, ok)
 	assert.Equal(t, "m:2", active.Key, "the active source stays active")
 
-	assert.True(t, set.replace(&source.Connection{Key: "m:2", Name: "Aardvark"}))
+	assert.True(t, set.Replace(&source.Connection{Key: "m:2", Name: "Aardvark"}))
 
-	active, _ = set.active()
+	active, _ = set.Active()
 	assert.Equal(t, "m:2", active.Key)
 	assert.Equal(t, 1, set.position())
 }
@@ -206,62 +206,62 @@ func TestLineupTake(t *testing.T) {
 	t.Parallel()
 
 	list := mockSources(t, 3)
-	set := newLineup(t.Context(), list)
-	require.True(t, set.activate("s1"))
+	set := New(t.Context(), list)
+	require.True(t, set.Activate("s1"))
 
-	_, gen := set.generation()
-	set.report(gen, "s1", errUnreachable)
-	set.tallied("s1", kindAlbums, 12)
+	_, gen := set.Generation()
+	set.Report(gen, "s1", errUnreachable)
+	set.Tallied("s1", Albums, 12)
 
-	assert.False(t, set.take(&source.Listing{Builds: map[string]uint64{"s0": 1, "s1": 1, "s2": 1}, Sources: list}))
+	assert.False(t, set.Take(&source.Listing{Builds: map[string]uint64{"s0": 1, "s1": 1, "s2": 1}, Sources: list}))
 
-	held, ok := set.byKey("s1")
+	held, ok := set.ByKey("s1")
 	require.True(t, ok)
 	assert.Equal(t, source.StatusOf(errUnreachable), held.Status, "a call's status stays over its first listing")
 
 	added := mockSources(t, 4)[3]
-	set.add(&added)
-	set.tallied(added.Key, kindAlbums, 3)
+	set.Add(&added)
+	set.Tallied(added.Key, Albums, 3)
 
-	assert.False(t, set.take(new(listingOf(1, append(list, added)...))), "the active source stays")
-	assert.Len(t, set.all(), 4)
+	assert.False(t, set.Take(new(listingOf(1, append(list, added)...))), "the active source stays")
+	assert.Len(t, set.All(), 4)
 
-	count, known := set.total(added.Key)
+	count, known := set.Total(added.Key)
 	assert.True(t, known, "a count told before the first listing stays")
 	assert.Equal(t, 3, count)
 
-	held, ok = set.byKey("s1")
+	held, ok = set.ByKey("s1")
 	require.True(t, ok)
 	assert.Equal(t, source.StatusOf(errUnreachable), held.Status, "the same build keeps the status")
 
 	rebuilt := listingOf(1, append(list, added)...)
 	rebuilt.Builds["s1"] = 2
 
-	assert.False(t, set.take(&rebuilt))
+	assert.False(t, set.Take(&rebuilt))
 
-	held, ok = set.byKey("s1")
+	held, ok = set.ByKey("s1")
 	require.True(t, ok)
 	assert.Equal(t, source.StatusUnchecked, held.Status, "a source built again starts over")
 
-	_, known = set.total("s1")
+	_, known = set.Total("s1")
 	assert.False(t, known, "and forgets its counts")
 
-	_, before := set.generation()
+	_, before := set.Generation()
 
-	assert.True(t, set.take(new(listingOf(1, list[0], list[2]))), "the active source left")
+	assert.True(t, set.Take(new(listingOf(1, list[0], list[2]))), "the active source left")
 
-	active, ok := set.active()
+	active, ok := set.Active()
 	require.True(t, ok)
 	assert.Equal(t, "s0", active.Key)
 
-	_, after := set.generation()
+	_, after := set.Generation()
 	assert.Greater(t, after, before, "a new generation")
 
-	_, known = set.total(added.Key)
+	_, known = set.Total(added.Key)
 	assert.False(t, known, "a removed source forgets its counts")
 
-	empty := newLineup(t.Context(), nil)
-	assert.False(t, empty.take(&source.Listing{Builds: nil, Sources: nil}), "nothing to switch from")
+	empty := New(t.Context(), nil)
+	assert.False(t, empty.Take(&source.Listing{Builds: nil, Sources: nil}), "nothing to switch from")
 }
 
 // TestLineupTakeLocalSearch covers the music folders keeping their place in search as the TUI
@@ -270,12 +270,12 @@ func TestLineupTakeLocalSearch(t *testing.T) {
 	t.Parallel()
 
 	local := source.Connection{Key: source.LocalKey, Name: "Local", InSearch: true}
-	set := newLineup(t.Context(), []source.Connection{local})
-	set.markInSearch(source.LocalKey, false)
+	set := New(t.Context(), []source.Connection{local})
+	set.MarkInSearch(source.LocalKey, false)
 
-	set.take(new(listingOf(1, local)))
+	set.Take(new(listingOf(1, local)))
 
-	held, ok := set.byKey(source.LocalKey)
+	held, ok := set.ByKey(source.LocalKey)
 	require.True(t, ok)
 	assert.False(t, held.InSearch)
 }

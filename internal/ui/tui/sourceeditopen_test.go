@@ -42,7 +42,7 @@ func editRig(t *testing.T) *flowRig {
 		{Key: designtest.PlexKey, Name: "Plex", Kind: accounts.KindPlex, Status: source.StatusConnected},
 		{Key: boardYouTubeKey, Name: youtubekind.Name, Kind: accounts.KindYouTube, Status: source.StatusConnected},
 	} {
-		rig.model.lineup.add(&src)
+		rig.model.lineup.Add(&src)
 	}
 
 	return rig
@@ -109,7 +109,7 @@ func TestLandEdit(t *testing.T) {
 	rig.model.view.sources.Click(sourcesview.CardZone{Index: 3})
 	rig.send(t, signin.SourceEditedMsg{Err: nil, Owner: nil, Conn: conn, Gen: 0})
 
-	src, ok := rig.model.lineup.byKey(boardYouTubeKey)
+	src, ok := rig.model.lineup.ByKey(boardYouTubeKey)
 	require.True(t, ok)
 	assert.Equal(t, "Aardvark", src.Name)
 	assert.Equal(t, 1, rig.model.view.sources.Cursor(), "the cursor follows the renamed card")
@@ -124,7 +124,7 @@ func TestOpenYouTubeEdit(t *testing.T) {
 	rig := newFlowRig(t, false)
 	src := source.Connection{Key: boardYouTubeKey, Name: youtubekind.Name, Kind: accounts.KindYouTube}
 
-	rig.model.lineup.add(&src)
+	rig.model.lineup.Add(&src)
 
 	assert.Nil(t, rig.model.openEdit(src.Key))
 	assert.Nil(t, rig.model.view.dialog)

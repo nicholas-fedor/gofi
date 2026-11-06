@@ -25,7 +25,7 @@ func (m *Model) loadArt() tea.Cmd {
 	}
 
 	return covers.Fetch(m.palette.Theme, m.wantedArt(), func(key string) source.ArtFetcher {
-		src, found := m.lineup.byKey(key)
+		src, found := m.lineup.ByKey(key)
 		if !found {
 			return nil
 		}

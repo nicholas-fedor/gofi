@@ -91,7 +91,7 @@ func ownBoardLists(t *testing.T, width, height, cursor int) *playlistsview.State
 		Lists: &designtest.PlaylistLister{
 			Listing: designtest.OwnPlaylistRows(), Favs: designtest.BoardFavorites(), Plays: designtest.BoardPlays(),
 		},
-		Key: source.PlaylistsKey, Name: ownName,
+		Key: source.PlaylistsKey, Name: source.PlaylistsKey,
 	}
 	lib := &designtest.PlaylistLibrary{
 		Rows: map[int64][]playlists.Entry{designtest.LateNightID: designtest.LateNightEntries()},

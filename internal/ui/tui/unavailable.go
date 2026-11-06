@@ -19,7 +19,7 @@ import (
 //
 //nolint:ireturn // The connection holds its warmer as the interface.
 func (m *Model) warmer(key string) (source.Warmer, bool) {
-	src, ok := m.lineup.byKey(key)
+	src, ok := m.lineup.ByKey(key)
 	if !ok || src.Warm == nil {
 		return nil, false
 	}
@@ -38,7 +38,7 @@ func (m *Model) warmer(key string) (source.Warmer, bool) {
 //
 //nolint:ireturn // The connection holds its checker as the interface.
 func (m *Model) checker(key string) (source.AvailabilityChecker, bool) {
-	src, ok := m.lineup.byKey(key)
+	src, ok := m.lineup.ByKey(key)
 	if !ok || src.Avail == nil {
 		return nil, false
 	}

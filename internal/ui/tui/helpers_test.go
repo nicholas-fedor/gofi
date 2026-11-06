@@ -5,6 +5,7 @@ package tui
 
 import (
 	"context"
+	"slices"
 	"strconv"
 	"testing"
 	"time"
@@ -17,6 +18,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 	sourcemocks "github.com/nicholas-fedor/gofi/internal/source/mocks"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/lineup"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
 )
 
@@ -204,4 +206,29 @@ func withCapabilities(conn source.Connection) source.Connection {
 	}
 
 	return conn
+}
+
+// editSource changes the listed source at index, as a sign-in again would replace it.
+//
+// Parameters:
+//   - l: the lineup.
+//   - index: the source's place in display order.
+//   - edit: changes the source.
+func editSource(l *lineup.Lineup, index int, edit func(src *source.Connection)) {
+	src := l.All()[index]
+	edit(&src)
+	l.Replace(&src)
+}
+
+// activeIndex returns where the active source sits in display order.
+//
+// Parameters:
+//   - l: the lineup.
+//
+// Returns:
+//   - int: the position, or -1 when the lineup holds no source.
+func activeIndex(l *lineup.Lineup) int {
+	active, _ := l.Active()
+
+	return slices.IndexFunc(l.All(), func(src source.Connection) bool { return src.Key == active.Key })
 }

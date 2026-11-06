@@ -4,6 +4,7 @@
 package tui
 
 import (
+	"context"
 	"fmt"
 	"testing"
 	"testing/synctest"
@@ -12,7 +13,11 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/lineup"
 	tuiview "github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 	albumsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/albums"
 )
@@ -51,7 +56,7 @@ func TestMenuKeys(t *testing.T) {
 	t.Parallel()
 
 	m, _ := menuModel(t)
-	_, gen := m.lineup.generation()
+	_, gen := m.lineup.Generation()
 
 	assert.Equal(t, "ctrl+s", ctrlKey('s').String())
 
@@ -71,7 +76,7 @@ func TestMenuKeys(t *testing.T) {
 
 	drain(t, m, send(m, tea.KeyPressMsg{Code: tea.KeyEnter}))
 
-	_, same := m.lineup.generation()
+	_, same := m.lineup.Generation()
 	assert.Equal(t, gen, same, "the cursor is back on the active source, which enter keeps")
 
 	press(t, m, ctrlKey('s'))
@@ -84,7 +89,7 @@ func TestMenuKeys(t *testing.T) {
 	press(t, m, ctrlKey('s'))
 	assert.False(t, m.view.albums.Menu(), "ctrl+s closes the menu")
 
-	_, after := m.lineup.generation()
+	_, after := m.lineup.Generation()
 	assert.Equal(t, gen, after, "closing switches nothing")
 	assert.Equal(t, localName, m.view.albums.Source())
 }
@@ -96,7 +101,7 @@ func TestMenuSelect(t *testing.T) {
 	t.Parallel()
 
 	m, browsers := menuModel(t)
-	_, gen := m.lineup.generation()
+	_, gen := m.lineup.Generation()
 
 	drain(t, m, clickAlbums(t, m.view.albums, albumsview.RowZone{Index: 7}))
 
@@ -115,7 +120,7 @@ func TestMenuSelect(t *testing.T) {
 	assert.Equal(t, 20, length)
 	assert.False(t, more)
 
-	_, next := m.lineup.generation()
+	_, next := m.lineup.Generation()
 	assert.Equal(t, gen+1, next)
 
 	press(t, m, ctrlKey('s'))
@@ -123,7 +128,7 @@ func TestMenuSelect(t *testing.T) {
 	drain(t, m, send(m, tea.KeyPressMsg{Code: tea.KeyEnter}))
 	assert.False(t, m.view.albums.Menu())
 
-	_, same := m.lineup.generation()
+	_, same := m.lineup.Generation()
 	assert.Equal(t, next, same, "the cursor opens on the new source, and choosing it keeps the generation")
 }
 
@@ -134,7 +139,7 @@ func TestMenuTakesKeys(t *testing.T) {
 	t.Parallel()
 
 	m, browsers := menuModel(t)
-	_, gen := m.lineup.generation()
+	_, gen := m.lineup.Generation()
 
 	press(t, m, ctrlKey('s'))
 
@@ -151,7 +156,7 @@ func TestMenuTakesKeys(t *testing.T) {
 	assert.Equal(t, 0, m.view.albums.Cursor())
 	assert.Len(t, browsers[0].queries, 1, "nothing was asked again")
 
-	_, after := m.lineup.generation()
+	_, after := m.lineup.Generation()
 	assert.Equal(t, gen, after)
 
 	assert.Equal(t, tea.QuitMsg{}, press(t, m, keyRune('q')))
@@ -245,20 +250,235 @@ func TestMenuEntries(t *testing.T) {
 	list[1].Status = source.StatusOffline
 	list[2].Host = "music.home.lan"
 
-	set := newLineup(t.Context(), list)
-	set.tallied("s0", kindAlbums, 1046)
-	set.tallied("s2", kindAlbums, 0)
+	set := lineup.New(t.Context(), list)
+	set.Tallied("s0", lineup.Albums, 1046)
+	set.Tallied("s2", lineup.Albums, 0)
 
 	assert.Equal(t, []tuiview.Choice{
 		{Key: "s0", Name: "source 0", Host: "", Count: 1046, Status: source.StatusUnchecked, Counted: true},
 		{Key: "s1", Name: "source 1", Host: "", Count: 0, Status: source.StatusOffline, Counted: false},
 		{Key: "s2", Name: "source 2", Host: "music.home.lan", Count: 0, Status: source.StatusUnchecked, Counted: true},
-	}, sidebarChoices(set, kindAlbums))
+	}, set.SidebarChoices(lineup.Albums))
 
-	assert.Empty(t, sidebarChoices(newLineup(t.Context(), nil), kindAlbums))
+	assert.Empty(t, lineup.New(t.Context(), nil).SidebarChoices(lineup.Albums))
 }
 
 // plainFrame draws the model's current frame as plain text.
 func plainFrame(m *Model) string {
 	return render(m.width, m.height, &m.state, &m.view, &m.palette).Plain()
+}
+
+// countedBrowser is a browser whose albums, artists and tracks report their sizes, as the local
+// files' index does. Each page holds blank rows, as many as fit, or fails.
+type countedBrowser struct {
+	// err fails the listing of failing when set.
+	err error
+	// failing is the kind of listing err fails.
+	failing lineup.Kind
+	// albums, artists and tracks are the sizes the listings report.
+	albums, artists, tracks int
+}
+
+// The counted browser lists albums, artists and tracks.
+var (
+	_ source.Browser       = (*countedBrowser)(nil)
+	_ source.ArtistBrowser = (*countedBrowser)(nil)
+	_ source.TrackBrowser  = (*countedBrowser)(nil)
+)
+
+// Albums reports the album count.
+//
+// Parameters:
+//   - q: the page.
+//
+// Returns:
+//   - media.Page[media.Album]: the page's blank albums, with the count as the total.
+//   - error: err while the albums fail.
+func (b *countedBrowser) Albums(_ context.Context, q media.AlbumQuery) (media.Page[media.Album], error) {
+	return media.Page[media.Album]{Items: blankRows[media.Album](b.albums, q.Offset, q.Limit), Total: b.albums},
+		b.fails(lineup.Albums)
+}
+
+// AlbumTracks lists nothing.
+//
+// Returns:
+//   - []media.Track: nil.
+//   - error: nil.
+func (*countedBrowser) AlbumTracks(context.Context, string) ([]media.Track, error) {
+	return nil, nil
+}
+
+// Artists reports the artist count.
+//
+// Parameters:
+//   - q: the page.
+//
+// Returns:
+//   - media.Page[media.Artist]: the page's blank artists, with the count as the total.
+//   - error: err while the artists fail.
+func (b *countedBrowser) Artists(_ context.Context, q media.ListQuery) (media.Page[media.Artist], error) {
+	return media.Page[media.Artist]{Items: blankRows[media.Artist](b.artists, q.Offset, q.Limit), Total: b.artists},
+		b.fails(lineup.Artists)
+}
+
+// Tracks reports the track count.
+//
+// Parameters:
+//   - q: the page.
+//
+// Returns:
+//   - media.Page[media.Track]: the page's blank tracks, with the count as the total.
+//   - error: err while the tracks fail.
+func (b *countedBrowser) Tracks(_ context.Context, q media.ListQuery) (media.Page[media.Track], error) {
+	return media.Page[media.Track]{Items: blankRows[media.Track](b.tracks, q.Offset, q.Limit), Total: b.tracks},
+		b.fails(lineup.Tracks)
+}
+
+// fails returns err for the listing that fails.
+//
+// Parameters:
+//   - kind: the listing asked for.
+//
+// Returns:
+//   - error: err for the failing listing, or nil.
+func (b *countedBrowser) fails(kind lineup.Kind) error {
+	if kind == b.failing {
+		return b.err
+	}
+
+	return nil
+}
+
+// blankRows returns the blank rows of one page of a listing of total rows.
+//
+// Parameters:
+//   - total: how many rows the listing holds.
+//   - offset: how many rows come before the page.
+//   - limit: the most rows the page holds.
+//
+// Returns:
+//   - []T: the page's rows.
+func blankRows[T any](total, offset, limit int) []T {
+	return make([]T, min(max(total-offset, 0), limit))
+}
+
+// TestSidebarCountsFollowTheView covers the sidebar's counts following the open view through the
+// model. The local files are counted from their index at startup. Then the artist, album, track and
+// playlist counts show as the views open, and album counts show again in the Queue view.
+func TestSidebarCountsFollowTheView(t *testing.T) {
+	t.Parallel()
+
+	files := &countedBrowser{err: nil, failing: 0, albums: 1046, artists: 336, tracks: 8412}
+	m, _ := modelOver(t, files, listingBrowser("server:1", 10, 10))
+
+	drain(t, m, m.Init())
+
+	_, counted := m.lineup.Tally(source.LocalKey, lineup.Tracks)
+	require.True(t, counted, "the local files are counted before any view lists them")
+
+	drain(t, m, send(m, tea.WindowSizeMsg{Width: 120, Height: 36}))
+
+	// localCount returns the count the sidebar shows for the local files, or -1 for none.
+	localCount := func() int {
+		if !m.view.lineup[0].Counted {
+			return -1
+		}
+
+		return m.view.lineup[0].Count
+	}
+
+	for _, step := range []struct {
+		key      rune
+		expected int
+	}{
+		{key: '1', expected: 336},
+		{key: '2', expected: 1046},
+		{key: '3', expected: 8412},
+		{key: '4', expected: -1},
+		{key: '5', expected: 1046},
+	} {
+		drain(t, m, send(m, keyRune(step.key)))
+		assert.Equal(t, step.expected, localCount(), "after %c", step.key)
+	}
+
+	server, counted := m.lineup.Tally("server:1", lineup.Artists)
+	assert.False(t, counted, "no server is asked only to count, %d", server)
+}
+
+// TestArtistListingCounts covers the Artists view counting a source's artists once the listing told
+// how many it holds. It counts at once from a reported total, and after the last page of a listing
+// that reports none, but not before it.
+func TestArtistListingCounts(t *testing.T) {
+	t.Parallel()
+
+	// tests lists a listing with the count it leaves after its first page, or -1 for none.
+	tests := []struct {
+		name           string
+		artists, total int
+		expected       int
+	}{
+		{
+			name: "reported total", artists: designtest.ArtistsCount, total: designtest.ArtistsCount,
+			expected: designtest.ArtistsCount,
+		},
+		{name: "short listing", artists: 30, total: media.TotalUnknown, expected: 30},
+		{name: "more to come", artists: designtest.ArtistsCount, total: media.TotalUnknown, expected: -1},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			files := designtest.ArtistsBoard()
+			files.ArtistList, files.Total = files.ArtistList[:tt.artists], tt.total
+
+			s, set, _ := newModelArtists(t, panelHeight(36), files)
+			first, ok := s.Update(openModelArtists(s)())
+			require.True(t, ok)
+
+			settleModelArtists(t, s, first)
+
+			_, albums := set.Total(source.LocalKey)
+			assert.False(t, albums, "the source counts albums, not artists")
+
+			count, counted := set.Tally(source.LocalKey, lineup.Artists)
+			if !counted {
+				count = -1
+			}
+
+			assert.Equal(t, tt.expected, count)
+		})
+	}
+}
+
+// TestTrackListingCounts covers the Tracks view counting a source's tracks once the listing reached
+// its end. Here the listing reports no total, as a Subsonic server's does. The view never counts
+// the favorites alone.
+func TestTrackListingCounts(t *testing.T) {
+	t.Parallel()
+
+	browser := listingTracks(t, source.LocalKey, 30, media.TotalUnknown)
+	liked := listingTracks(t, source.LocalKey, 3, 3)
+	state, set, _ := newPartTracks(t, panelHeight(36), liked, trackSource(source.LocalKey, localName, browser))
+
+	landTrackPages(t, state, state.Open())
+
+	count, counted := set.Tally(source.LocalKey, lineup.Tracks)
+	require.True(t, counted)
+	assert.Equal(t, 30, count)
+
+	set.Forget(source.LocalKey)
+
+	for _, key := range []string{keymap.SortMenu, keymap.Down} {
+		cmd, ok := state.Key(key, "")
+		require.True(t, ok)
+		require.Nil(t, cmd)
+	}
+
+	chosen, _ := state.Key(keymap.Enter, "")
+	landTrackPages(t, state, chosen)
+	require.True(t, state.FavoritesOnly())
+
+	_, counted = set.Tally(source.LocalKey, lineup.Tracks)
+	assert.False(t, counted, "the favorites alone are no track count")
 }

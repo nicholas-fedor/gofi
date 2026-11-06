@@ -98,7 +98,7 @@ func playlistsLineup() []tuiview.Choice {
 func boardPlaylistMenu() []tuiview.Choice {
 	lineup := playlistsLineup()
 	menu := make([]tuiview.Choice, 0, len(lineup))
-	menu = append(menu, tuiview.Choice{Key: source.PlaylistsKey, Name: ownName, Count: 0, Status: source.StatusConnected, Counted: false})
+	menu = append(menu, tuiview.Choice{Key: source.PlaylistsKey, Name: source.PlaylistsKey, Count: 0, Status: source.StatusConnected, Counted: false})
 
 	for _, entry := range lineup[1:] {
 		entry.Count, entry.Counted = 0, false

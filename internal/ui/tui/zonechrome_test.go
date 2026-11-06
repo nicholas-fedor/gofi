@@ -108,7 +108,7 @@ func TestSearchBoxZone(t *testing.T) {
 	assert.True(t, r.m.view.search.Typing())
 
 	r.clickText(t, "all sources", 0)
-	assert.Contains(t, headerRow(r.m), r.m.lineup.all()[0].Name+" ▾", "the scope moves to the first source")
+	assert.Contains(t, headerRow(r.m), r.m.lineup.All()[0].Name+" ▾", "the scope moves to the first source")
 }
 
 // TestSourceZones covers the sources of the sidebar. A click on a source makes it active and lists
@@ -117,14 +117,14 @@ func TestSourceZones(t *testing.T) {
 	t.Parallel()
 
 	r := newMouseRig(t, 120, 36)
-	_, before := r.m.lineup.generation()
+	_, before := r.m.lineup.Generation()
 
 	r.clickText(t, "● Local", 0)
-	_, after := r.m.lineup.generation()
+	_, after := r.m.lineup.Generation()
 	assert.Equal(t, before, after, "the active source stays")
 
 	r.clickText(t, "server 1", 0)
-	assert.Equal(t, 1, r.m.lineup.position())
+	assert.Equal(t, 1, activeIndex(r.m.lineup))
 	assert.Equal(t, "server 1", r.m.view.albums.Source())
 	assert.NotEmpty(t, r.server.queries, "the source is listed")
 

@@ -35,7 +35,7 @@ func signInRig(t *testing.T) (*flowRig, *designtest.Jellyfin, *designtest.Plex) 
 		{Key: designtest.JellyfinKey, Name: "Jellyfin", Kind: accounts.KindJellyfin, Status: source.StatusSignIn},
 		{Key: designtest.ServerKey, Name: boardServerName, Kind: accounts.KindSubsonic, Status: source.StatusSignIn},
 	} {
-		rig.model.lineup.add(&src)
+		rig.model.lineup.Add(&src)
 	}
 
 	rig.admin.Listed = []accounts.Account{designtest.SourcesAccounts()[1]}
@@ -106,18 +106,18 @@ func TestRelinkedServer(t *testing.T) {
 	t.Parallel()
 
 	rig, _, _ := signInRig(t)
-	require.True(t, rig.model.lineup.activate(designtest.PlexKey))
+	require.True(t, rig.model.lineup.Activate(designtest.PlexKey))
 
 	conn := designtest.Served(t, &accounts.Account{ID: 4, Name: "Plex", Kind: accounts.KindPlex}, nil, errFake)
 
 	_, cmd := rig.model.Update(signindialog.ServerAddedMsg{Err: nil, Conn: conn, Owner: nil, Albums: signindialog.NoCount, Gen: 0, Relinked: true})
 	assert.NotNil(t, cmd, "the active source is listed again")
 
-	src, ok := rig.model.lineup.byKey(designtest.PlexKey)
+	src, ok := rig.model.lineup.ByKey(designtest.PlexKey)
 	require.True(t, ok)
 	assert.Equal(t, source.StatusOffline, src.Status, "the new connection replaces the old one")
 
-	active, _ := rig.model.lineup.active()
+	active, _ := rig.model.lineup.Active()
 	assert.Equal(t, designtest.PlexKey, active.Key)
 	assert.Equal(t, style.GlyphLoading, cardBadge(t, rig.model.view.sources, designtest.PlexKey).Mark,
 		"the card tests the server at once")
@@ -152,7 +152,7 @@ func TestYouTubeSignInFlow(t *testing.T) {
 		Key: boardYouTubeKey, Name: youtubekind.Name, Kind: accounts.KindYouTube, Status: source.StatusConnected, InSearch: true,
 		Searcher: first, Test: first.Test,
 	}
-	rig.model.lineup.add(&old)
+	rig.model.lineup.Add(&old)
 
 	renewed := &designtest.TestedServer{Err: nil, Tests: 0}
 	adder.Source = source.Connection{
@@ -170,7 +170,7 @@ func TestYouTubeSignInFlow(t *testing.T) {
 
 	assert.Nil(t, rig.model.view.dialog, "the sign-in closed the dialog")
 
-	src, ok := rig.model.lineup.byKey(boardYouTubeKey)
+	src, ok := rig.model.lineup.ByKey(boardYouTubeKey)
 	require.True(t, ok)
 	assert.Same(t, renewed, src.Searcher, "the source built anew took the old one's place")
 	assert.Equal(t, 1, renewed.Tests)

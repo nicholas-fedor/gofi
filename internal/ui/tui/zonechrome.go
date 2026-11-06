@@ -156,7 +156,7 @@ func (helpCloseZone) click(model *Model) tea.Cmd {
 // Returns:
 //   - tea.Cmd: the commands for the source's first pages, or nil.
 func (m *Model) pickSource(index int) tea.Cmd {
-	all := m.lineup.all()
+	all := m.lineup.All()
 	if index < 0 || index >= len(all) {
 		return nil
 	}
@@ -168,9 +168,9 @@ func (m *Model) pickSource(index int) tea.Cmd {
 	case src.Lists != nil && (src.PlaylistsOnly || shown):
 		return tea.Batch(m.goTo(tabPlaylists), m.view.lists.Choose(src.Key))
 	case shown:
-		return tea.Batch(m.goTo(tabAlbums), m.switchSource(func() bool { return m.lineup.choose(src.Key) }))
+		return tea.Batch(m.goTo(tabAlbums), m.switchSource(func() bool { return m.lineup.Choose(src.Key) }))
 	default:
-		return m.switchSource(func() bool { return m.lineup.choose(src.Key) })
+		return m.switchSource(func() bool { return m.lineup.Choose(src.Key) })
 	}
 }
 

@@ -138,7 +138,7 @@ func (m *Model) addRequest(row *tuiview.Row) (playlistsview.AddRequest, bool) {
 //   - playlistsview.AddRequest: the request.
 //   - bool: whether the TUI lists the album's source.
 func (m *Model) albumRequest(key, ref, title string) (playlistsview.AddRequest, bool) {
-	src, ok := m.lineup.byKey(key)
+	src, ok := m.lineup.ByKey(key)
 	if !ok || src.Browser == nil {
 		return playlistsview.AddRequest{Load: nil, Title: "", Artist: "", Album: false}, false
 	}

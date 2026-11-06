@@ -18,6 +18,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/lineup"
 )
 
 // TestSearchSourceSet covers the lineup as the Search view sees it: its participants, its
@@ -26,12 +27,12 @@ func TestSearchSourceSet(t *testing.T) {
 	t.Parallel()
 
 	m, _, _ := searchModel(t)
-	set := viewLineup{lineup: m.lineup, kind: kindAlbums}
+	set := m.lineup.Tab(lineup.Albums, nil, "")
 
-	assert.Equal(t, m.lineup.participants(), set.Participants())
+	assert.Equal(t, m.lineup.Participants(), set.Participants())
 
 	_, gen := set.Generation()
-	_, want := m.lineup.generation()
+	_, want := m.lineup.Generation()
 	assert.Equal(t, want, gen)
 
 	set.Report(gen, navidromeKey, designtest.ErrHTTP500)
@@ -224,7 +225,7 @@ func TestSearchPlayAndAdd(t *testing.T) {
 	require.True(t, ok)
 	require.Equal(t, "al-1", picked.Ref)
 
-	_, gen := m.lineup.generation()
+	_, gen := m.lineup.Generation()
 	done := tracksMsg{loadErr: nil, playErr: nil, key: navidromeKey, gen: gen}
 
 	assert.Equal(t, done, press(t, m, keyCode(tea.KeyEnter)))
@@ -235,7 +236,7 @@ func TestSearchPlayAndAdd(t *testing.T) {
 	send(m, keyCode(tea.KeyUp))
 	assert.Nil(t, send(m, keyRune('a')), "an artist adds nothing")
 
-	src, ok := m.lineup.active()
+	src, ok := m.lineup.Active()
 	require.True(t, ok)
 	assert.Equal(t, source.LocalKey, src.Key)
 	assert.True(t, m.view.search.Showing())
@@ -252,7 +253,7 @@ func TestSearchPlaylists(t *testing.T) {
 	m, ctrl := playlistsModel(t, lister)
 
 	found := designtest.YouTubeSearchResults()
-	youtube, ok := m.lineup.list[1].Searcher.(*designtest.Searcher)
+	youtube, ok := m.lineup.All()[1].Searcher.(*designtest.Searcher)
 	require.True(t, ok)
 
 	youtube.Reply = designtest.AnswerWith(0, found, nil)
@@ -283,7 +284,7 @@ func TestSearchPlaylists(t *testing.T) {
 	send(m, keyCode(tea.KeyDown))
 	send(m, keyCode(tea.KeyDown))
 
-	_, gen := m.lineup.generation()
+	_, gen := m.lineup.Generation()
 	done := tracksMsg{loadErr: nil, playErr: nil, key: boardYouTubeKey, gen: gen, playlist: true}
 
 	assert.Equal(t, done, press(t, m, keyCode(tea.KeyEnter)))

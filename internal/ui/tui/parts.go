@@ -11,6 +11,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/media"
 	accountdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/account"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/lineup"
 	tuiview "github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 	albumsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/albums"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/artists"
@@ -21,6 +22,12 @@ import (
 	searchview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/search"
 	sourcesview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/tracks"
+)
+
+// The lineup serves the views that list from the sources beside the tabs.
+var (
+	_ searchview.Lineup  = lineup.Tab{}
+	_ sourcesview.Lineup = lineup.Tab{}
 )
 
 // register makes a view the part of a tab.
@@ -62,7 +69,7 @@ func (m *Model) registerParts(lists *library.Lists) {
 	admin := m.opts.Admin
 
 	m.view.sources = sourcesview.New(m.runtime(tabSources), sourcesview.Deps{
-		Lineup:   tabLineup{lineup: m.lineup, kind: kindAlbums, log: &m.log, title: sourcesview.Title},
+		Lineup:   m.lineup.Tab(lineup.Albums, &m.log, sourcesview.Title),
 		Accounts: admin, Backend: admin, Folders: admin, Log: &m.log, Kinds: addKinds(),
 	})
 	m.view.nowPlaying = nowplaying.New(m.viewRuntime(), nowplaying.Deps{
@@ -70,7 +77,7 @@ func (m *Model) registerParts(lists *library.Lists) {
 		SourceName: func(key string) string { return sourceTitle(m.view.lineup, key) },
 	})
 	m.view.search = searchview.New(m.viewRuntime(), searchview.Deps{
-		Lineup:       tabLineup{lineup: m.lineup, kind: kindAlbums, log: &m.log, title: searchview.Title},
+		Lineup:       m.lineup.Tab(lineup.Albums, &m.log, searchview.Title),
 		Asker:        nil,
 		LoadPlaylist: m.loadPlaylistItems,
 	})
@@ -322,7 +329,7 @@ func (m *Model) runtime(t tab) *tuiview.Runtime {
 	spec := m.view.spec(t)
 	rt := m.viewRuntime()
 
-	rt.Lineup = tabLineup{lineup: m.lineup, kind: spec.count, log: &m.log, title: spec.title}
+	rt.Lineup = m.lineup.Tab(spec.count, &m.log, spec.title)
 
 	return rt
 }

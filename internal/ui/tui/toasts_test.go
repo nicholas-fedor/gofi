@@ -239,14 +239,14 @@ func TestSignInToasts(t *testing.T) {
 	m, _ := browsingModel(t, listingBrowser("local", 5, 5), listingBrowser("server:1", 5, 5),
 		listingBrowser("server:2", 5, 5))
 
-	m.lineup.list[1].Status, m.lineup.list[1].Kind = source.StatusSignIn, accounts.KindPlex
-	m.lineup.list[2].Kind = accounts.KindSubsonic
+	editSource(m.lineup, 1, func(src *source.Connection) { src.Status, src.Kind = source.StatusSignIn, accounts.KindPlex })
+	editSource(m.lineup, 2, func(src *source.Connection) { src.Kind = accounts.KindSubsonic })
 	m.listSources()
 
 	require.NotNil(t, m.Init(), "the warnings have timers")
 	assert.Equal(t, []string{toast.PlexTitle}, titlesOf(&m.view.toasts))
 
-	_, gen := m.lineup.generation()
+	_, gen := m.lineup.Generation()
 
 	_, cmd := m.Update(tracksMsg{
 		loadErr: fmt.Errorf("load album: %w", source.ErrSignIn), playErr: nil, key: "server:2", gen: gen,

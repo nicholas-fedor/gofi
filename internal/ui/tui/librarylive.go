@@ -10,6 +10,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/lineup"
 	tuiview "github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 )
 
@@ -35,7 +36,7 @@ type localCountMsg struct {
 	// err is why the local files could not be counted, or nil.
 	err error
 	// counts holds how many of each kind the local files hold, for each kind their index lists.
-	counts map[countKind]int
+	counts map[lineup.Kind]int
 }
 
 // countLocal counts the albums, artists and tracks of the local files from their index. That way
@@ -45,7 +46,7 @@ type localCountMsg struct {
 // Returns:
 //   - tea.Cmd: the count, which delivers a localCountMsg, or nil when there are no local files.
 func (m *Model) countLocal() tea.Cmd {
-	src, ok := m.lineup.byKey(source.LocalKey)
+	src, ok := m.lineup.ByKey(source.LocalKey)
 	if !ok || src.Browser == nil {
 		return nil
 	}
@@ -56,7 +57,7 @@ func (m *Model) countLocal() tea.Cmd {
 			return localCountMsg{err: fmt.Errorf("count local files: %w", err), counts: nil}
 		}
 
-		return localCountMsg{err: nil, counts: countsOf(totals)}
+		return localCountMsg{err: nil, counts: lineup.CountsOf(totals)}
 	})
 }
 
@@ -82,7 +83,7 @@ func (m *Model) landLibrary(msg tea.Msg) bool {
 		}
 
 		for kind, total := range msg.counts {
-			m.lineup.tallied(source.LocalKey, kind, total)
+			m.lineup.Tallied(source.LocalKey, kind, total)
 		}
 	default:
 		return false
@@ -100,12 +101,12 @@ func (m *Model) landLibrary(msg tea.Msg) bool {
 //   - tea.Cmd: the commands for the pages around the cursor and the album's tracks, or nil
 //     while the local files are not the active source.
 func (m *Model) relistLocal() tea.Cmd {
-	src, ok := m.lineup.active()
+	src, ok := m.lineup.Active()
 	if !ok || src.Key != source.LocalKey {
 		return nil
 	}
 
-	m.lineup.refresh()
+	m.lineup.Refresh()
 
 	return m.relist(tuiview.Rescanned)
 }

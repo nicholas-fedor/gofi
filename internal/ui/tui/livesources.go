@@ -54,5 +54,5 @@ func forwardListings(ctx context.Context, listings <-chan source.Listing, send f
 // Returns:
 //   - tea.Cmd: the listing of the new active source, or nil when the active source stays.
 func (m *Model) takeListing(msg *sourcesListedMsg) tea.Cmd {
-	return m.sourcesChanged(sourcesview.ChangedMsg{Switched: m.lineup.take(&msg.listing)})
+	return m.sourcesChanged(sourcesview.ChangedMsg{Switched: m.lineup.Take(&msg.listing)})
 }

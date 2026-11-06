@@ -238,7 +238,7 @@ func (r *listsRig) openOwnLists(t *testing.T) {
 
 	pressAndLoad(t, r.m, tabPress(tabPlaylists))
 	require.Equal(t, tabPlaylists, r.m.view.tab)
-	require.Equal(t, ownName, r.m.view.lists.SourceKey())
+	require.Equal(t, source.PlaylistsKey, r.m.view.lists.SourceKey())
 }
 
 // favoriteTrackOf returns the favorite of an item as a track.

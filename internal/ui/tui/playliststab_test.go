@@ -15,11 +15,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/lineup"
 	playlistsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/playlists"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/detail"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/menu"
@@ -193,53 +193,17 @@ func TestPlaylistZones(t *testing.T) {
 	assert.False(t, ok, "the detail's zones are no rows")
 }
 
-// TestOwnSource covers the source of gofi's own playlists and the library the view edits. There is
-// no source, and no lists, without a library. With one, the source lists gofi's own lists alone,
-// connected, under gofi's name.
-func TestOwnSource(t *testing.T) {
+// TestOwnLists covers gofi's own lists and the library the view edits: no lists and no library
+// without gofi's playlists, and the playlists the view edits with them.
+func TestOwnLists(t *testing.T) {
 	t.Parallel()
 
 	assert.Nil(t, ownLists(&modelOptions{}))
-	assert.Nil(t, ownSource(nil))
 	assert.Nil(t, ownLibrary(&modelOptions{}), "no library reaches the view as no interface at all")
 
 	lib := ownTestLibrary(t)
-	lists := ownLists(&modelOptions{Playlists: lib})
-	src := ownSource(lists)
-	require.NotNil(t, src)
-	assert.Same(t, lists, src.Lists)
-	assert.Equal(t, source.PlaylistsKey, src.Key)
-	assert.True(t, src.PlaylistsOnly)
-	assert.Nil(t, src.Browser)
-	assert.Equal(t, source.StatusConnected, src.Status)
+	assert.NotNil(t, ownLists(&modelOptions{Playlists: lib}))
 	assert.Equal(t, lib, ownLibrary(&modelOptions{Playlists: lib}))
-}
-
-// TestPlaylistsSourceSet covers the lineup as the Playlists view reports to it: its
-// generation, the status a call reports, the count of playlists it tallies and the refresh of a
-// source's cache.
-func TestPlaylistsSourceSet(t *testing.T) {
-	t.Parallel()
-
-	server := &refreshingPlaylists{fakePlaylists: newFakePlaylists()}
-	set := newLineup(t.Context(), []source.Connection{withCapabilities(source.Connection{Browser: server, Lists: server, Key: "subsonic:1", Name: "Zeta"})})
-	lineup := viewLineup{lineup: set, kind: kindPlaylists}
-
-	_, gen := lineup.Generation()
-	_, want := set.generation()
-	assert.Equal(t, want, gen)
-
-	lineup.Report(gen, "subsonic:1", context.DeadlineExceeded)
-	assert.Equal(t, source.StatusOffline, set.list[0].Status)
-
-	lineup.Tallied("subsonic:1", 11)
-
-	count, counted := set.playlistTotal("subsonic:1")
-	assert.True(t, counted)
-	assert.Equal(t, 11, count)
-
-	lineup.Refresh("subsonic:1")
-	assert.Equal(t, 1, server.refreshed)
 }
 
 // TestFoundPlaylist covers a playlist the search found, which loads from its own source through
@@ -250,7 +214,7 @@ func TestFoundPlaylist(t *testing.T) {
 
 	lister := newFakePlaylists()
 	m, ctrl := playlistsModel(t, lister)
-	set := viewLineup{lineup: m.lineup, kind: kindAlbums}
+	set := m.lineup.Tab(lineup.Albums, nil, "")
 	origin := media.Origin{Source: boardYouTubeKey, Ref: "PL1"}
 	items := playlistItems(lister.videos, origin)
 

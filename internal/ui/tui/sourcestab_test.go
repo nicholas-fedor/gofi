@@ -28,6 +28,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/lineup"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/sourcecard"
 	sourcesview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
@@ -46,7 +47,7 @@ func TestCardSources(t *testing.T) {
 	list[1].Status = source.StatusUnchecked
 	list[2].Status = source.StatusOffline
 
-	shown := viewLineup{lineup: newLineup(t.Context(), list), kind: kindAlbums}.Sources()
+	shown := lineup.New(t.Context(), list).Tab(lineup.Albums, nil, "").Sources()
 
 	require.Len(t, shown, 4)
 	require.NotNil(t, shown[2].Test, "the card tests the server as the source declares")
@@ -74,12 +75,12 @@ func TestCardSources(t *testing.T) {
 func TestSourcesSourceSet(t *testing.T) {
 	t.Parallel()
 
-	set := newLineup(t.Context(), boardLineup(&designtest.TestedServer{Err: nil, Tests: 0}))
-	set.add(new(youtubeBoardSource(designtest.YouTubeGoogleAccount()).src))
-	set.tallied(designtest.JellyfinKey, kindAlbums, designtest.JellyfinAlbums)
-	set.tallied(boardYouTubeKey, kindPlaylists, boardPlaylistCount)
+	set := lineup.New(t.Context(), boardLineup(&designtest.TestedServer{Err: nil, Tests: 0}))
+	set.Add(new(youtubeBoardSource(designtest.YouTubeGoogleAccount()).src))
+	set.Tallied(designtest.JellyfinKey, lineup.Albums, designtest.JellyfinAlbums)
+	set.Tallied(boardYouTubeKey, lineup.Playlists, boardPlaylistCount)
 
-	lineup := viewLineup{lineup: set, kind: kindAlbums}
+	lineup := set.Tab(lineup.Albums, nil, "")
 
 	total, ok := lineup.Albums(designtest.JellyfinKey)
 	assert.True(t, ok)
@@ -94,18 +95,18 @@ func TestSourcesSourceSet(t *testing.T) {
 
 	lineup.MarkInSearch(designtest.PlexKey, true)
 
-	plex, _ := set.byKey(designtest.PlexKey)
+	plex, _ := set.ByKey(designtest.PlexKey)
 	assert.True(t, plex.InSearch)
 
 	lineup.Noted(designtest.JellyfinKey, fmt.Errorf("log in: %w", source.ErrSignIn))
 
-	jellyfin, _ := set.byKey(designtest.JellyfinKey)
+	jellyfin, _ := set.ByKey(designtest.JellyfinKey)
 	assert.Equal(t, source.StatusSignIn, jellyfin.Status)
 
-	require.True(t, set.activate(designtest.PlexKey))
+	require.True(t, set.Activate(designtest.PlexKey))
 	assert.True(t, lineup.Drop(designtest.PlexKey), "removing the active source switches it")
 
-	_, ok = set.byKey(designtest.PlexKey)
+	_, ok = set.ByKey(designtest.PlexKey)
 	assert.False(t, ok)
 }
 
@@ -147,7 +148,7 @@ func TestSourcesTestStatus(t *testing.T) {
 			_, ok := s.Update(cmd())
 			require.True(t, ok)
 
-			got, ok := set.byKey(tt.key)
+			got, ok := set.ByKey(tt.key)
 			require.True(t, ok)
 			assert.Equal(t, tt.want, got.Status)
 		})
@@ -192,7 +193,7 @@ func TestSourcesTestBuiltServer(t *testing.T) {
 			_, ok := s.Update(cmd())
 			require.True(t, ok)
 
-			src, ok := set.byKey(conn.Key)
+			src, ok := set.ByKey(conn.Key)
 			require.True(t, ok)
 			assert.Equal(t, tt.want, src.Status)
 		})
@@ -308,7 +309,7 @@ func TestYouTubeCardButtons(t *testing.T) {
 	t.Parallel()
 
 	rig := newMouseRig(t, 120, 36)
-	rig.m.lineup.add(new(youtubeBoardSource(designtest.YouTubeGoogleAccount()).src))
+	rig.m.lineup.Add(new(youtubeBoardSource(designtest.YouTubeGoogleAccount()).src))
 	rig.admin.Listed = []accounts.Account{designtest.YouTubeGoogleAccount()}
 
 	pressAndLoad(t, rig.m, tabPress(tabSources))

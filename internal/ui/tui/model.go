@@ -20,6 +20,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/artwork"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/lineup"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/toast"
 	tuiview "github.com/nicholas-fedor/gofi/internal/ui/tui/view"
@@ -49,7 +50,7 @@ type Model struct {
 	// run turns work into a command that runs outside the update loop.
 	run func(fn func(ctx context.Context) tea.Msg) tea.Cmd
 	// lineup holds the sources, which one is active, and the generation of its requests.
-	lineup *lineup
+	lineup *lineup.Lineup
 	// changes signals each change of the settings, which [Run] forwards. [New] takes it before it
 	// reads the settings. It is nil for a model built without settings.
 	changes <-chan struct{}
@@ -116,15 +117,15 @@ const (
 //   - *Model: the model, painted with the chosen theme, with the first source active and none
 //     of its albums loaded, and an empty search of the sources.
 func newModel(ctx context.Context, ctrl Controls, opts *modelOptions) *Model {
-	lineup, lists := newLineup(ctx, opts.Listed), ownLists(opts)
+	listed, lists := lineup.New(ctx, opts.Listed), ownLists(opts)
 
-	lineup.own = ownSource(lists)
+	listed.Own(lists)
 
 	model := &Model{
 		ctx:      ctx,
 		ctrl:     ctrl,
 		run:      runUnder(ctx),
-		lineup:   lineup,
+		lineup:   listed,
 		changes:  nil,
 		listings: nil,
 		events:   nil,

@@ -126,7 +126,7 @@ func TestPlaylistsView(t *testing.T) {
 	assert.True(t, strings.HasPrefix(rows[fullTop+10], "│▎ ● YouTube"), "the sidebar marks the view's source")
 	assert.Contains(t, rows[fullTop+10], "         3 │", "the sidebar counts the playlists")
 
-	src, _ := m.lineup.active()
+	src, _ := m.lineup.Active()
 	assert.Equal(t, source.LocalKey, src.Key, "the active source stays the local files")
 
 	pressAndLoad(t, m, keyRune('j'))
@@ -142,7 +142,7 @@ func TestPlaylistsView(t *testing.T) {
 	assert.True(t, strings.HasPrefix(splitFrame(m)[fullTop+9], "│▎ ● Local"))
 
 	pressAndLoad(t, m, keyRune(']'))
-	src, _ = m.lineup.active()
+	src, _ = m.lineup.Active()
 	assert.Equal(t, source.LocalKey, src.Key, "] passes over YouTube, which lists no albums")
 }
 
@@ -166,7 +166,7 @@ func TestPlaylistsEmptyAndFailed(t *testing.T) {
 	m, _ = playlistsModel(t, failing)
 	pressAndLoad(t, m, tabPress(tabPlaylists))
 	assert.Contains(t, plainFrame(m), "× load failed · ctrl+r")
-	assert.Equal(t, source.StatusOffline, m.lineup.list[1].Status)
+	assert.Equal(t, source.StatusOffline, m.lineup.All()[1].Status)
 
 	lister := newFakePlaylists()
 
@@ -212,12 +212,12 @@ func TestPlaylistSources(t *testing.T) {
 	assert.Equal(t, []string{localName, "Navidrome", "Zeta"}, albums, "the Albums menu lists the sources with albums")
 
 	pressAndLoad(t, m, tabPress(tabPlaylists))
-	assert.Equal(t, ownName, m.view.lists.SourceName(), "the view opens on gofi's own playlists")
+	assert.Equal(t, source.PlaylistsKey, m.view.lists.SourceName(), "the view opens on gofi's own playlists")
 	assert.Equal(t, -1, m.view.active, "the sidebar marks no source for gofi")
 
 	pressAndLoad(t, m, ctrlKey('s'))
 	require.True(t, m.view.lists.Menu())
-	assert.Equal(t, []string{ownName, "Navidrome", "Zeta", youtubekind.Name}, names())
+	assert.Equal(t, []string{source.PlaylistsKey, "Navidrome", "Zeta", youtubekind.Name}, names())
 
 	pressAndLoad(t, m, keyRune('j'))
 	pressAndLoad(t, m, keyCode(tea.KeyEnter))
@@ -228,7 +228,7 @@ func TestPlaylistSources(t *testing.T) {
 	pressAndLoad(t, m, keyRune('['))
 	assert.Equal(t, boardYouTubeKey, m.view.lists.SourceKey(), "[ wraps around to the last source")
 
-	src, _ := m.lineup.active()
+	src, _ := m.lineup.Active()
 	assert.Equal(t, source.LocalKey, src.Key, "the Albums tab's source stays")
 }
 

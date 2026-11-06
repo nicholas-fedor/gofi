@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package tui
+package lineup
 
 import (
 	"context"
@@ -13,10 +13,10 @@ import (
 	tuiview "github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 )
 
-// tabLineup is the lineup as a tab that lists the active source reads it, counting what that tab
+// Tab is the lineup as a tab that lists the active source reads it, counting what that tab
 // lists. It logs the failures the tab's calls report.
-type tabLineup struct {
-	viewLineup
+type Tab struct {
+	lister
 
 	// log receives the failures of the tab's calls.
 	log *zerolog.Logger
@@ -25,15 +25,35 @@ type tabLineup struct {
 }
 
 // The lineup serves the tabs that list the active source.
-var _ tuiview.Catalog = tabLineup{lineup: nil, kind: kindTracks, log: nil, title: ""}
+var _ tuiview.Catalog = Tab{lineup: nil, kind: Tracks, log: nil, title: ""}
+
+// Tab returns the lineup as a tab or a view reads it, counting kind and logging the failures its
+// calls report under title.
+//
+// Parameters:
+//   - kind: what the tab or view lists, which its tallies count.
+//   - log: receives the failures of its calls, or nil to log none.
+//   - title: names the tab or view in the log, such as Tracks.
+//
+// Returns:
+//   - Tab: the lineup as the tab reads it.
+func (s *Lineup) Tab(kind Kind, log *zerolog.Logger, title string) Tab {
+	if log == nil {
+		nop := zerolog.Nop()
+
+		log = &nop
+	}
+
+	return Tab{lineup: s, kind: kind, log: log, title: title}
+}
 
 // Active returns the active source.
 //
 // Returns:
 //   - source.Connection: the source.
 //   - bool: whether there is one.
-func (l tabLineup) Active() (source.Connection, bool) {
-	return l.lineup.active()
+func (l Tab) Active() (source.Connection, bool) {
+	return l.lineup.Active()
 }
 
 // Choices returns the sources a source menu offers: every source that lists albums, artists and
@@ -42,13 +62,13 @@ func (l tabLineup) Active() (source.Connection, bool) {
 //
 // Returns:
 //   - []tuiview.Choice: the sources, in the lineup's order.
-func (l tabLineup) Choices() []tuiview.Choice {
-	all := l.lineup.all()
+func (l Tab) Choices() []tuiview.Choice {
+	all := l.lineup.All()
 	entries := make([]tuiview.Choice, 0, len(all))
 
 	for i := range all {
 		if !all[i].PlaylistsOnly {
-			entries = append(entries, choiceOf(&all[i], l.lineup.total))
+			entries = append(entries, choiceOf(&all[i], l.lineup.Total))
 		}
 	}
 
@@ -63,12 +83,12 @@ func (l tabLineup) Choices() []tuiview.Choice {
 //   - gen: the generation the call was made in.
 //   - key: the source.
 //   - err: the call's failure, or nil.
-func (l tabLineup) Report(gen uint64, key string, err error) {
-	_, current := l.lineup.generation()
+func (l Tab) Report(gen uint64, key string, err error) {
+	_, current := l.lineup.Generation()
 
 	if err != nil && gen == current && !errors.Is(err, context.Canceled) && !errors.Is(err, errors.ErrUnsupported) {
 		l.log.Warn().Err(err).Str("source", key).Str("tab", l.title).Msg("could not load")
 	}
 
-	l.lineup.report(gen, key, err)
+	l.lineup.Report(gen, key, err)
 }

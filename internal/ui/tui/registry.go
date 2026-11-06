@@ -5,6 +5,7 @@ package tui
 
 import (
 	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/lineup"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 	tuiview "github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 	albumsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/albums"
@@ -28,7 +29,7 @@ type tabSpec struct {
 	// find is the kind of match a find in the view asks for, when finds is true.
 	find media.Kind
 	// count is what the sidebar counts for each source while the view shows.
-	count countKind
+	count lineup.Kind
 	// kind is the tab.
 	kind tab
 	// finds reports whether the view has a find.
@@ -56,21 +57,21 @@ func browsingTabs() []tabSpec {
 		{
 			part:  nil,
 			title: artists.Title, icon: style.IconArtists,
-			find: media.KindArtists, count: kindArtists, kind: tabArtists, finds: true, browses: true,
+			find: media.KindArtists, count: lineup.Artists, kind: tabArtists, finds: true, browses: true,
 		},
 		{
 			part:  nil,
-			title: albumsview.Title, icon: style.IconAlbums, find: media.KindAlbums, count: kindAlbums,
+			title: albumsview.Title, icon: style.IconAlbums, find: media.KindAlbums, count: lineup.Albums,
 			kind: tabAlbums, finds: true, browses: false,
 		},
 		{
 			part:  nil,
-			title: tracks.Title, icon: style.IconTracks, find: media.KindTracks, count: kindTracks, kind: tabTracks,
+			title: tracks.Title, icon: style.IconTracks, find: media.KindTracks, count: lineup.Tracks, kind: tabTracks,
 			finds: true, browses: true,
 		},
 		{
 			part:  nil,
-			title: playlistsview.Title, icon: style.IconPlaylists, find: media.KindPlaylists, count: kindPlaylists,
+			title: playlistsview.Title, icon: style.IconPlaylists, find: media.KindPlaylists, count: lineup.Playlists,
 			kind: tabPlaylists, finds: true, browses: false,
 		},
 	}
@@ -85,17 +86,17 @@ func ownTabs() []tabSpec {
 	return []tabSpec{
 		{
 			part: nil, title: queue.Title, icon: style.IconQueue, find: media.KindAll,
-			count: kindAlbums, kind: tabQueue, finds: false, browses: false,
+			count: lineup.Albums, kind: tabQueue, finds: false, browses: false,
 		},
 		{
 			part:  nil,
-			title: radio.Title, icon: style.IconRadio, find: media.KindAll, count: kindAlbums, kind: tabRadio,
+			title: radio.Title, icon: style.IconRadio, find: media.KindAll, count: lineup.Albums, kind: tabRadio,
 			finds: false, browses: false,
 		},
 		{
 			part: nil,
 			// The sidebar heads its sources with the Sources view, so it shows no icon.
-			title: sourcesview.Title, icon: "", find: media.KindAll, count: kindAlbums, kind: tabSources,
+			title: sourcesview.Title, icon: "", find: media.KindAll, count: lineup.Albums, kind: tabSources,
 			finds: false, browses: false,
 		},
 	}
@@ -116,4 +117,27 @@ func (vw *view) spec(t tab) tabSpec {
 	}
 
 	return tabSpec{}
+}
+
+// countKind returns what the sidebar counts for each source while vw shows:
+//   - the artists in the Artists view.
+//   - the albums in the Albums view and an album's detail.
+//   - the tracks in the Tracks view.
+//   - the playlists in the Playlists view and a playlist's detail.
+//
+// The views that list no one kind count albums. Those are the Queue, Radio and Sources views and
+// the views that show in the open view's place, such as Search, Now playing and Settings.
+//
+// Returns:
+//   - countKind: what to count.
+func (vw *view) countKind() lineup.Kind {
+	if tabHidden(vw) {
+		return lineup.Albums
+	}
+
+	if count := vw.spec(vw.tab).count; count != 0 {
+		return count
+	}
+
+	return lineup.Albums
 }

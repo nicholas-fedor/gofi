@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package tui
+package lineup
 
 import (
 	"bytes"
@@ -15,15 +15,16 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 )
 
 // errTabLoad is the failure of a tab's call in the tests.
 var errTabLoad = errors.New("server unreachable")
 
-// TestTabLineupReport covers a tab's reports. Each sets its source's status, and a failure of the
+// TestTabReport covers a tab's reports. Each sets its source's status, and a failure of the
 // current generation is logged under the tab's title. A canceled call, a source that offers no
 // such listing, and a call of an older generation log nothing.
-func TestTabLineupReport(t *testing.T) {
+func TestTabReport(t *testing.T) {
 	t.Parallel()
 
 	// tests lists the outcome reported, whether it is from an older generation, and whether it is
@@ -48,12 +49,12 @@ func TestTabLineupReport(t *testing.T) {
 			var logs bytes.Buffer
 
 			log := zerolog.New(&logs)
-			set := newLineup(t.Context(), []source.Connection{trackSource(source.LocalKey, localName, nil)})
-			tabs := tabLineup{lineup: set, kind: kindTracks, log: &log, title: "Tracks"}
+			set := New(t.Context(), []source.Connection{trackSource(source.LocalKey, localName, nil)})
+			tabs := Tab{lineup: set, kind: Tracks, log: &log, title: "Tracks"}
 			_, gen := tabs.Generation()
 
 			if tt.stale {
-				set.bump()
+				set.Bump()
 			}
 
 			tabs.Report(gen, source.LocalKey, tt.err)
@@ -62,29 +63,29 @@ func TestTabLineupReport(t *testing.T) {
 
 			if tt.logged {
 				assert.Contains(t, logs.String(), `"tab":"Tracks"`)
-				assert.Equal(t, source.StatusOffline, set.all()[0].Status)
+				assert.Equal(t, source.StatusOffline, set.All()[0].Status)
 			}
 		})
 	}
 }
 
-// TestTabLineupSources covers the active source and the source menu's choices a tab reads. The
+// TestTabSources covers the active source and the source menu's choices a tab reads. The
 // choices leave out the sources that keep playlists alone, and count each source's albums once
 // gofi knows them.
-func TestTabLineupSources(t *testing.T) {
+func TestTabSources(t *testing.T) {
 	t.Parallel()
 
 	lists := trackSource("lists:1", "lists", nil)
 	lists.PlaylistsOnly = true
 
-	set := newLineup(t.Context(), []source.Connection{trackSource(source.LocalKey, localName, nil), lists})
-	tabs := tabLineup{lineup: set, kind: kindTracks, log: nil, title: "Tracks"}
+	set := New(t.Context(), []source.Connection{trackSource(source.LocalKey, localName, nil), lists})
+	tabs := Tab{lineup: set, kind: Tracks, log: nil, title: "Tracks"}
 
 	active, ok := tabs.Active()
 	require.True(t, ok)
 	assert.Equal(t, source.LocalKey, active.Key)
 
-	set.tallied(source.LocalKey, kindAlbums, 12)
+	set.Tallied(source.LocalKey, Albums, 12)
 
 	choices := tabs.Choices()
 	require.Len(t, choices, 1)
@@ -92,6 +93,34 @@ func TestTabLineupSources(t *testing.T) {
 	assert.Equal(t, 12, choices[0].Count)
 	assert.True(t, choices[0].Counted)
 
-	_, ok = tabLineup{lineup: newLineup(t.Context(), nil), kind: kindTracks}.Active()
+	_, ok = Tab{lineup: New(t.Context(), nil), kind: Tracks}.Active()
 	assert.False(t, ok, "no source")
+}
+
+// TestTabPlaylists covers the lineup as the Playlists view reports to it: its generation, the
+// status a call reports, the count of playlists it tallies and the refresh of a source's cache.
+func TestTabPlaylists(t *testing.T) {
+	t.Parallel()
+
+	server := &refreshingPlaylists{PlaylistLister: &designtest.PlaylistLister{}}
+	set := New(t.Context(), []source.Connection{
+		{Browser: &designtest.AlbumsBrowser{}, Lists: server, Refresh: server.Refresh, Key: "subsonic:1", Name: "Zeta"},
+	})
+	tab := set.Tab(Playlists, nil, "")
+
+	_, gen := tab.Generation()
+	_, want := set.Generation()
+	assert.Equal(t, want, gen)
+
+	tab.Report(gen, "subsonic:1", context.DeadlineExceeded)
+	assert.Equal(t, source.StatusOffline, set.list[0].Status)
+
+	tab.Tallied("subsonic:1", 11)
+
+	count, counted := set.PlaylistTotal("subsonic:1")
+	assert.True(t, counted)
+	assert.Equal(t, 11, count)
+
+	tab.Refresh("subsonic:1")
+	assert.Equal(t, 1, server.refreshed)
 }

@@ -36,7 +36,7 @@ func TestNoLoadBeforeResize(t *testing.T) {
 	assert.Equal(t, []media.AlbumQuery{{Artist: "", Offset: 0, Limit: 1, Sort: media.SortAdded}}, files.queries)
 	assert.Empty(t, server.queries)
 
-	count, counted := m.lineup.total(source.LocalKey)
+	count, counted := m.lineup.Total(source.LocalKey)
 	assert.True(t, counted)
 	assert.Equal(t, 10, count, "the local files count their albums from the start")
 
@@ -66,7 +66,7 @@ func TestResizeLoadsFirstPage(t *testing.T) {
 	assert.Equal(t, 40, length)
 	assert.False(t, more)
 
-	src, ok := m.lineup.active()
+	src, ok := m.lineup.Active()
 	require.True(t, ok)
 	assert.Equal(t, source.StatusConnected, src.Status)
 
@@ -151,7 +151,7 @@ func TestLoadFailure(t *testing.T) {
 	drain(t, m, cmd)
 	pressAndLoad(t, m, keyRune(']'))
 
-	src, ok := m.lineup.active()
+	src, ok := m.lineup.Active()
 	require.True(t, ok)
 	assert.Equal(t, source.StatusOffline, src.Status)
 	assert.Contains(t, m.View().Content, "load failed")
@@ -170,7 +170,7 @@ func TestNoSources(t *testing.T) {
 	assert.Nil(t, cmd)
 	cmd, _ = m.view.albums.Key(keymap.Enter, "")
 	assert.Nil(t, cmd)
-	assert.Nil(t, m.switchSource(m.lineup.next))
+	assert.Nil(t, m.switchSource(m.lineup.Next))
 }
 
 // TestEndKeyLoadsLastPage covers G with a known total moving the cursor to the last album and
@@ -215,7 +215,7 @@ func TestAlbumActions(t *testing.T) {
 
 	ctrl.EXPECT().Add(mock.Anything, items).Return(nil).Twice()
 
-	_, gen := m.lineup.generation()
+	_, gen := m.lineup.Generation()
 	_, play := m.Update(keyRune('A'))
 	_, add := m.Update(keyRune('a'))
 

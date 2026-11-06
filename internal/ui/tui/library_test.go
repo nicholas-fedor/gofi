@@ -131,16 +131,16 @@ func TestTrackReports(t *testing.T) {
 
 			m, _ := browsingModel(t, listingBrowser(source.LocalKey, 5, 5))
 
-			_, gen := m.lineup.generation()
+			_, gen := m.lineup.Generation()
 			if tt.stale {
-				m.lineup.bump()
+				m.lineup.Bump()
 			}
 
 			_, cmd := m.Update(tracksMsg{loadErr: tt.loadErr, playErr: tt.playErr, key: source.LocalKey, gen: gen})
 			assert.Equal(t, tt.want == source.StatusSignIn, cmd != nil, "only the warning has a timer")
 			assert.Equal(t, tt.toasts, titlesOf(&m.view.toasts))
 
-			src, ok := m.lineup.active()
+			src, ok := m.lineup.Active()
 			require.True(t, ok)
 			assert.Equal(t, tt.want, src.Status)
 		})

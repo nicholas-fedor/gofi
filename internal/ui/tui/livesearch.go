@@ -72,10 +72,10 @@ func applyLocalSearch(ctx context.Context, listed []source.Connection, cfg setti
 // Parameters:
 //   - msg: whether a search of every source asks the music folders.
 func (m *Model) followLocalSearch(msg *localSearchMsg) {
-	src, ok := m.lineup.byKey(source.LocalKey)
+	src, ok := m.lineup.ByKey(source.LocalKey)
 	if !ok || src.InSearch == msg.on {
 		return
 	}
 
-	m.lineup.markInSearch(source.LocalKey, msg.on)
+	m.lineup.MarkInSearch(source.LocalKey, msg.on)
 }

@@ -71,7 +71,7 @@ func TestPartMenuKeys(t *testing.T) {
 
 	assert.Nil(t, m.view.menuPart())
 
-	active, ok := m.lineup.active()
+	active, ok := m.lineup.Active()
 	require.True(t, ok)
 	assert.Equal(t, "server:1", active.Key)
 	assert.Equal(t, "server 1", m.view.tracks.Source())
@@ -102,7 +102,7 @@ func TestPartMenuPointer(t *testing.T) {
 
 	r.clickText(t, "Local ▾", 0)
 
-	names := r.m.lineup.all()
+	names := r.m.lineup.All()
 	require.Greater(t, len(names), 1)
 
 	col, row = r.cellOf(t, names[1].Name, fullTop)
@@ -111,7 +111,7 @@ func TestPartMenuPointer(t *testing.T) {
 
 	assert.Nil(t, r.m.view.menuPart())
 
-	active, ok := r.m.lineup.active()
+	active, ok := r.m.lineup.Active()
 	require.True(t, ok)
 	assert.Equal(t, names[1].Key, active.Key)
 }
@@ -122,22 +122,22 @@ func TestActivateSource(t *testing.T) {
 	t.Parallel()
 
 	m, _ := menuModel(t)
-	_, gen := m.lineup.generation()
+	_, gen := m.lineup.Generation()
 
 	assert.Nil(t, m.activateSource(tuiview.ActivateSourceMsg{Key: "", Step: 0}))
 	assert.Nil(t, m.activateSource(tuiview.ActivateSourceMsg{Key: source.LocalKey, Step: 0}))
 
-	_, same := m.lineup.generation()
+	_, same := m.lineup.Generation()
 	assert.Equal(t, gen, same)
 
 	drain(t, m, m.activateSource(tuiview.ActivateSourceMsg{Key: "server:2", Step: 0}))
 
-	active, _ := m.lineup.active()
+	active, _ := m.lineup.Active()
 	assert.Equal(t, "server:2", active.Key)
 
 	drain(t, m, m.activateSource(tuiview.ActivateSourceMsg{Key: "", Step: -1}))
 
-	active, _ = m.lineup.active()
+	active, _ = m.lineup.Active()
 	assert.Equal(t, "server:1", active.Key)
 }
 

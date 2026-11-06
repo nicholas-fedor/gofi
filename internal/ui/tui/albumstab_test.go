@@ -24,6 +24,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/lineup"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/marks"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
@@ -40,7 +41,7 @@ func TestAlbumsSourceSet(t *testing.T) {
 	t.Parallel()
 
 	m, _ := browsingModel(t, listingBrowser(source.LocalKey, 3, 3))
-	set := viewLineup{lineup: m.lineup, kind: kindAlbums}
+	set := m.lineup.Tab(lineup.Albums, nil, "")
 
 	_, gen := set.Generation()
 	set.Bump()
@@ -51,11 +52,11 @@ func TestAlbumsSourceSet(t *testing.T) {
 	set.Report(after, source.LocalKey, nil)
 	set.Tallied(source.LocalKey, 3)
 
-	src, ok := m.lineup.active()
+	src, ok := m.lineup.Active()
 	require.True(t, ok)
 	assert.Equal(t, source.StatusConnected, src.Status)
 
-	count, counted := m.lineup.total(source.LocalKey)
+	count, counted := m.lineup.Total(source.LocalKey)
 	assert.True(t, counted)
 	assert.Equal(t, 3, count)
 }
@@ -345,11 +346,11 @@ func TestAlbumDetailRefresh(t *testing.T) {
 	stale := openDetail(t, m)
 	require.NotNil(t, stale)
 
-	_, gen := m.lineup.generation()
+	_, gen := m.lineup.Generation()
 
 	pressAndLoad(t, m, ctrlKey('r'))
 
-	_, after := m.lineup.generation()
+	_, after := m.lineup.Generation()
 	assert.Greater(t, after, gen)
 	assert.Equal(t, []string{"0"}, files.refs, "the refresh loads the album again")
 
@@ -374,7 +375,7 @@ func TestAlbumDetailReports(t *testing.T) {
 
 	pressAndLoad(t, m, keyCode(tea.KeyEnter))
 
-	src, ok := m.lineup.active()
+	src, ok := m.lineup.Active()
 	require.True(t, ok)
 	assert.Equal(t, source.StatusOffline, src.Status)
 	assert.Contains(t, plainFrame(m), style.GlyphFailed+table.FailedCopy)
@@ -627,12 +628,12 @@ func TestFavoritesOnlyAlbums(t *testing.T) {
 	assert.Contains(t, rows[fullTop], "sort "+caption.FavoritesOnly+" ▾")
 	assert.Contains(t, rows[fullTop+3], "* "+r.files.listing[3].Title)
 
-	_, gen := r.m.lineup.generation()
+	_, gen := r.m.lineup.Generation()
 
 	r.key(t, keymap.SortMenu)
 	r.key(t, keymap.Enter)
 
-	_, same := r.m.lineup.generation()
+	_, same := r.m.lineup.Generation()
 	assert.Equal(t, gen, same, "the menu opens on Favorites only, which lists the favorites already")
 
 	r.key(t, keymap.SortMenu)

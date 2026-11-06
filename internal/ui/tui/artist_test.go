@@ -67,7 +67,7 @@ func TestArtistViewPaging(t *testing.T) {
 	assert.Equal(t, 0, m.view.albums.Cursor())
 	assert.Equal(t, []int{0, 1000}, artistOffsets(files), "the first page stays loaded")
 
-	total, ok := m.lineup.total(source.LocalKey)
+	total, ok := m.lineup.Total(source.LocalKey)
 	require.True(t, ok)
 	assert.Equal(t, 40, total, "the artist's total does not count the source")
 }
@@ -89,7 +89,7 @@ func TestArtistViewBack(t *testing.T) {
 	assert.NotEmpty(t, m.view.albums.Artist().Ref, "esc in the search goes back to the artist's albums")
 	assert.Contains(t, headerRow(m), "gofi › Albums › Boards of Canada")
 
-	_, gen := m.lineup.generation()
+	_, gen := m.lineup.Generation()
 	queries := len(files.queries)
 
 	drain(t, m, send(m, keyCode(tea.KeyEscape)))
@@ -97,7 +97,7 @@ func TestArtistViewBack(t *testing.T) {
 	assert.Empty(t, m.view.albums.Artist().Ref)
 	assert.False(t, m.view.search.Showing())
 
-	_, after := m.lineup.generation()
+	_, after := m.lineup.Generation()
 	assert.Equal(t, gen+1, after, "leaving the artist starts a new generation")
 	assert.Equal(t, []media.AlbumQuery{{Artist: "", Offset: 0, Limit: paging.DefaultPageSize}}, files.queries[queries:])
 
@@ -140,13 +140,13 @@ func TestOpenArtistNeedsSource(t *testing.T) {
 	t.Parallel()
 
 	m, _ := browsingModel(t, listingBrowser(source.LocalKey, 5, 5))
-	_, gen := m.lineup.generation()
+	_, gen := m.lineup.Generation()
 
 	assert.Nil(t, m.openArtist(&media.Artist{Source: "gone:9", Ref: "ar-1", Name: designtest.AlbumsArtist, Albums: 0}))
 	assert.Nil(t, m.openArtist(&media.Artist{Source: source.LocalKey, Ref: "", Name: designtest.AlbumsArtist, Albums: 0}))
 	assert.Empty(t, m.view.albums.Artist().Ref)
 
-	_, after := m.lineup.generation()
+	_, after := m.lineup.Generation()
 	assert.Equal(t, gen, after)
 }
 
@@ -189,7 +189,7 @@ func TestSearchOpensArtist(t *testing.T) {
 	searched(t, m, "boards")
 	send(m, keyCode(tea.KeyDown))
 
-	_, before := m.lineup.generation()
+	_, before := m.lineup.Generation()
 
 	drain(t, m, send(m, keyCode(tea.KeyEnter)))
 
@@ -198,17 +198,17 @@ func TestSearchOpensArtist(t *testing.T) {
 	assert.Equal(t, albumsview.Artist{Ref: "ar-1", Name: designtest.AlbumsArtist}, m.view.albums.Artist())
 	assert.True(t, m.view.search.Holds(), "the search keeps its results")
 
-	src, ok := m.lineup.active()
+	src, ok := m.lineup.Active()
 	require.True(t, ok)
 	assert.Equal(t, navidromeKey, src.Key)
 
-	_, gen := m.lineup.generation()
+	_, gen := m.lineup.Generation()
 	assert.Greater(t, gen, before)
 	assert.Equal(t, []media.AlbumQuery{
 		{Artist: "ar-1", Offset: 0, Limit: paging.DefaultPageSize, Sort: media.SortYear},
 	}, navidrome.queries)
 
-	_, counted := m.lineup.total(navidromeKey)
+	_, counted := m.lineup.Total(navidromeKey)
 	assert.False(t, counted, "an artist's albums do not count the source")
 
 	frame := plainFrame(m)

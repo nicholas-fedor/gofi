@@ -39,7 +39,7 @@ func favSearchRig(t *testing.T) (*listsRig, media.Results) {
 	r := newListsRig(t)
 	found := designtest.SearchResults()
 
-	src, ok := r.m.lineup.byKey(source.LocalKey)
+	src, ok := r.m.lineup.ByKey(source.LocalKey)
 	require.True(t, ok)
 
 	searcher, ok := src.Searcher.(*designtest.Searcher)
@@ -220,7 +220,7 @@ func TestSearchMarksLoad(t *testing.T) {
 	r.favor(t, fav)
 	r.favor(t, favorites.FromArtist(&found.Artists[0]))
 
-	src, ok := r.m.lineup.byKey(source.LocalKey)
+	src, ok := r.m.lineup.ByKey(source.LocalKey)
 	require.True(t, ok)
 
 	searcher, ok := src.Searcher.(*designtest.Searcher)

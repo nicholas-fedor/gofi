@@ -29,7 +29,7 @@ import (
 // Returns:
 //   - tea.Cmd: the command the dialog starts as it opens, or nil.
 func (m *Model) openSignIn(key string) tea.Cmd {
-	src, ok := m.lineup.byKey(key)
+	src, ok := m.lineup.ByKey(key)
 	if !ok {
 		return nil
 	}

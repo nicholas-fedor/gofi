@@ -28,7 +28,7 @@ func (m *Model) signInToasts(before []tuiview.Choice) tea.Cmd {
 		was[entry.Key] = entry.Status
 	}
 
-	all := m.lineup.all()
+	all := m.lineup.All()
 	cmds := make([]tea.Cmd, 0, len(all))
 
 	for i := range all {

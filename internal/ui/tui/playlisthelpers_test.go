@@ -28,6 +28,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/lineup"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
 	tuiview "github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 	playlistsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/playlists"
@@ -201,10 +202,10 @@ func boardPlaylistsView(
 	}
 
 	log := zerolog.Nop()
-	set := newLineup(t.Context(), nil)
+	set := lineup.New(t.Context(), nil)
 	s := playlistsview.New(&tuiview.Runtime{
 		Ctx: t.Context(), Run: runUnder(t.Context()), Player: mocks.NewMockControls(t),
-		Lineup:    tabLineup{viewLineup: viewLineup{lineup: set, kind: kindPlaylists}, log: &log, title: playlistsview.Title},
+		Lineup:    set.Tab(lineup.Playlists, &log, playlistsview.Title),
 		Favorites: nil, Call: nil, Load: nil, State: nil, Gone: nil, Now: designtest.RecentNow,
 	}, playlistsview.Deps{
 		Library: lib, Builtins: builtins, Sources: func() []playlistsview.Source { return boardPlaylistSources(src) },

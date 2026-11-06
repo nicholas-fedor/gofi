@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package tui
+package lineup
 
 import (
 	"context"
@@ -29,13 +29,13 @@ import (
 func TestLineupStep(t *testing.T) {
 	t.Parallel()
 
-	next := func(s *lineup) bool { return s.next() }
-	previous := func(s *lineup) bool { return s.previous() }
+	next := func(s *Lineup) bool { return s.Next() }
+	previous := func(s *Lineup) bool { return s.previous() }
 
 	// tests lists the lineup, the move and where the active source should end up.
 	tests := []struct {
 		// move is the switch to make.
-		move func(s *lineup) bool
+		move func(s *Lineup) bool
 		// name names the case.
 		name string
 		// size is how many sources the lineup holds.
@@ -62,15 +62,15 @@ func TestLineupStep(t *testing.T) {
 			t.Parallel()
 
 			list := mockSources(t, tt.size)
-			set := newLineup(t.Context(), list)
+			set := New(t.Context(), list)
 			set.index = tt.start
 
-			before, gen := set.generation()
+			before, gen := set.Generation()
 
 			assert.Equal(t, tt.changed, tt.move(set))
 			assert.Equal(t, tt.want, set.index)
 
-			after, nextGen := set.generation()
+			after, nextGen := set.Generation()
 			if tt.changed {
 				assert.Equal(t, gen+1, nextGen, "a switch starts a new generation")
 				require.ErrorIs(t, before.Err(), context.Canceled, "a switch cancels the old generation")
@@ -81,7 +81,7 @@ func TestLineupStep(t *testing.T) {
 
 			require.NoError(t, after.Err())
 
-			active, ok := set.active()
+			active, ok := set.Active()
 			if tt.size == 0 {
 				assert.False(t, ok, "no source is active in an empty set")
 
@@ -103,14 +103,14 @@ func TestLineupGeneration(t *testing.T) {
 	// tests lists each way to start a new generation.
 	tests := []struct {
 		// bump starts the new generation.
-		bump func(s *lineup)
+		bump func(s *Lineup)
 		// name names the case.
 		name string
 	}{
-		{name: "next", bump: func(s *lineup) { s.next() }},
-		{name: "previous", bump: func(s *lineup) { s.previous() }},
-		{name: "refresh", bump: func(s *lineup) { s.refresh() }},
-		{name: "bump", bump: func(s *lineup) { s.bump() }},
+		{name: "next", bump: func(s *Lineup) { s.Next() }},
+		{name: "previous", bump: func(s *Lineup) { s.previous() }},
+		{name: "refresh", bump: func(s *Lineup) { s.Refresh() }},
+		{name: "bump", bump: func(s *Lineup) { s.Bump() }},
 	}
 
 	for _, tt := range tests {
@@ -120,15 +120,15 @@ func TestLineupGeneration(t *testing.T) {
 			parent, cancel := context.WithCancel(t.Context())
 			defer cancel()
 
-			set := newLineup(parent, mockSources(t, 2))
+			set := New(parent, mockSources(t, 2))
 
-			first, gen := set.generation()
+			first, gen := set.Generation()
 			require.NoError(t, first.Err())
 			assert.Equal(t, uint64(1), gen, "the first generation is 1")
 
 			tt.bump(set)
 
-			second, nextGen := set.generation()
+			second, nextGen := set.Generation()
 			require.ErrorIs(t, first.Err(), context.Canceled)
 			require.NoError(t, second.Err())
 			assert.Equal(t, gen+1, nextGen)
@@ -159,15 +159,15 @@ func TestLineupRefresh(t *testing.T) {
 		server.EXPECT().Source().Return(nil).Once()
 
 		acct := accounts.Account{ID: 3, Name: "attic", Kind: "subsonic", InSearch: true}
-		set := newLineup(t.Context(), []source.Connection{
+		set := New(t.Context(), []source.Connection{
 			local.NewConnection(nil), designtest.Served(t, &acct, server, nil),
 		})
-		require.True(t, set.next(), "the server follows the local files")
+		require.True(t, set.Next(), "the server follows the local files")
 
 		// browse asks the active source for the first page, in the current generation.
 		browse := func() {
-			ctx, _ := set.generation()
-			src, ok := set.active()
+			ctx, _ := set.Generation()
+			src, ok := set.Active()
 			require.True(t, ok)
 
 			got, err := src.Browser.Albums(ctx, query)
@@ -179,7 +179,7 @@ func TestLineupRefresh(t *testing.T) {
 		browse()
 		server.AssertNumberOfCalls(t, "Albums", 1)
 
-		set.refresh()
+		set.Refresh()
 		browse()
 		server.AssertNumberOfCalls(t, "Albums", 2)
 	})
@@ -187,11 +187,11 @@ func TestLineupRefresh(t *testing.T) {
 	t.Run("uncached", func(t *testing.T) {
 		t.Parallel()
 
-		set := newLineup(t.Context(), mockSources(t, 1))
+		set := New(t.Context(), mockSources(t, 1))
 
-		set.refresh()
+		set.Refresh()
 
-		_, gen := set.generation()
+		_, gen := set.Generation()
 		assert.Equal(t, uint64(2), gen)
 	})
 }
@@ -243,17 +243,17 @@ func TestLineupReport(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			set := newLineup(t.Context(), mockSources(t, 2))
+			set := New(t.Context(), mockSources(t, 2))
 
-			_, gen := set.generation()
+			_, gen := set.Generation()
 			if tt.stale {
-				set.bump()
+				set.Bump()
 			}
 
-			set.report(gen, tt.key, tt.err)
+			set.Report(gen, tt.key, tt.err)
 
 			got := make([]source.Status, 0, len(tt.want))
-			for _, src := range set.all() {
+			for _, src := range set.All() {
 				got = append(got, src.Status)
 			}
 
@@ -277,7 +277,7 @@ func TestLineupParticipants(t *testing.T) {
 		Status: source.StatusOffline, InSearch: true,
 	})
 
-	set := newLineup(t.Context(), list)
+	set := New(t.Context(), list)
 
 	want := []search.Participant{
 		{Searcher: list[0].Searcher, Key: "s0", Name: "source 0", InSearch: true},
@@ -285,13 +285,13 @@ func TestLineupParticipants(t *testing.T) {
 		{Searcher: down, Key: "tape:7", Name: "den", InSearch: true},
 	}
 
-	got := set.participants()
+	got := set.Participants()
 	assert.Equal(t, want, got)
 
 	got[0].Name = "changed"
-	assert.Equal(t, want, set.participants(), "the participants are a new slice")
+	assert.Equal(t, want, set.Participants(), "the participants are a new slice")
 
-	assert.Empty(t, newLineup(t.Context(), nil).participants())
+	assert.Empty(t, New(t.Context(), nil).Participants())
 }
 
 // TestLineupCopies covers the lineup keeping its own copy of the sources it is given and
@@ -300,14 +300,14 @@ func TestLineupCopies(t *testing.T) {
 	t.Parallel()
 
 	list := mockSources(t, 2)
-	set := newLineup(t.Context(), list)
+	set := New(t.Context(), list)
 
 	list[0].Name = "changed"
 
-	all := set.all()
+	all := set.All()
 	all[1].Name = "changed"
 
-	assert.Equal(t, []string{"source 0", "source 1"}, []string{set.all()[0].Name, set.all()[1].Name})
+	assert.Equal(t, []string{"source 0", "source 1"}, []string{set.All()[0].Name, set.All()[1].Name})
 }
 
 // TestLineupChoose covers choosing a source by its key. Another source becomes active in a new
@@ -337,15 +337,15 @@ func TestLineupChoose(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			set := newLineup(t.Context(), mockSources(t, 4))
+			set := New(t.Context(), mockSources(t, 4))
 			set.index, set.list[3].PlaylistsOnly = 1, true
 
-			before, gen := set.generation()
+			before, gen := set.Generation()
 
-			assert.Equal(t, tt.changed, set.choose(tt.key))
+			assert.Equal(t, tt.changed, set.Choose(tt.key))
 			assert.Equal(t, tt.want, set.position())
 
-			_, next := set.generation()
+			_, next := set.Generation()
 			if tt.changed {
 				assert.Equal(t, gen+1, next)
 				require.ErrorIs(t, before.Err(), context.Canceled)
@@ -358,7 +358,7 @@ func TestLineupChoose(t *testing.T) {
 		})
 	}
 
-	assert.False(t, newLineup(t.Context(), nil).choose("s0"), "an empty set has nothing to choose")
+	assert.False(t, New(t.Context(), nil).Choose("s0"), "an empty set has nothing to choose")
 }
 
 // TestLineupTotals covers the lineup remembering each source's album count once told. The last
@@ -366,20 +366,20 @@ func TestLineupChoose(t *testing.T) {
 func TestLineupTotals(t *testing.T) {
 	t.Parallel()
 
-	set := newLineup(t.Context(), mockSources(t, 2))
+	set := New(t.Context(), mockSources(t, 2))
 
-	_, ok := set.total("s0")
+	_, ok := set.Total("s0")
 	assert.False(t, ok)
 
-	set.tallied("s0", kindAlbums, 500)
-	set.tallied("s0", kindAlbums, 1046)
-	set.tallied("s1", kindAlbums, 0)
+	set.Tallied("s0", Albums, 500)
+	set.Tallied("s0", Albums, 1046)
+	set.Tallied("s1", Albums, 0)
 
-	n, ok := set.total("s0")
+	n, ok := set.Total("s0")
 	assert.True(t, ok)
 	assert.Equal(t, 1046, n)
 
-	n, ok = set.total("s1")
+	n, ok = set.Total("s1")
 	assert.True(t, ok, "an empty listing counts")
 	assert.Zero(t, n)
 }
@@ -389,17 +389,17 @@ func TestLineupTotals(t *testing.T) {
 func TestLineupByKey(t *testing.T) {
 	t.Parallel()
 
-	set := newLineup(t.Context(), mockSources(t, 3))
-	_, gen := set.generation()
-	src, ok := set.byKey("s2")
+	set := New(t.Context(), mockSources(t, 3))
+	_, gen := set.Generation()
+	src, ok := set.ByKey("s2")
 	assert.Equal(t, "source 2", src.Name)
 	assert.True(t, ok)
-	assert.False(t, set.activate("gone"))
-	assert.True(t, set.activate("s0"), "the active source starts a new generation")
-	assert.True(t, set.activate("s2"))
+	assert.False(t, set.Activate("gone"))
+	assert.True(t, set.Activate("s0"), "the active source starts a new generation")
+	assert.True(t, set.Activate("s2"))
 	assert.Equal(t, 2, set.position())
 
-	_, after := set.generation()
+	_, after := set.Generation()
 	assert.Equal(t, gen+2, after)
 }
 
@@ -407,6 +407,6 @@ func TestLineupByKey(t *testing.T) {
 //
 // Returns:
 //   - int: the position, or 0 when the lineup holds no source.
-func (s *lineup) position() int {
+func (s *Lineup) position() int {
 	return s.index
 }

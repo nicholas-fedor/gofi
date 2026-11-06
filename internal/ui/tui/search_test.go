@@ -175,7 +175,7 @@ func TestFindPlaylists(t *testing.T) {
 
 	m, _ := playlistsModel(t, newFakePlaylists())
 
-	youtube, ok := m.lineup.list[1].Searcher.(*designtest.Searcher)
+	youtube, ok := m.lineup.All()[1].Searcher.(*designtest.Searcher)
 	require.True(t, ok)
 
 	youtube.Reply = designtest.AnswerWith(0, designtest.YouTubeSearchResults(), nil)
@@ -205,7 +205,7 @@ func TestSearchTypingIsolation(t *testing.T) {
 	t.Parallel()
 
 	m, _, _ := searchModel(t)
-	_, gen := m.lineup.generation()
+	_, gen := m.lineup.Generation()
 
 	send(m, keyRune('/'))
 
@@ -225,7 +225,7 @@ func TestSearchTypingIsolation(t *testing.T) {
 	assert.Equal(t, tabAlbums, m.view.tab)
 	assert.False(t, m.view.menuOpen())
 
-	_, after := m.lineup.generation()
+	_, after := m.lineup.Generation()
 	assert.Equal(t, gen, after, "ctrl+r refreshed nothing")
 
 	send(m, keyCode(tea.KeyBackspace))
@@ -333,7 +333,7 @@ func TestSearchResultsGlobalKeys(t *testing.T) {
 	searched(t, m, "boards")
 	send(m, keyCode(tea.KeyDown))
 
-	_, gen := m.lineup.generation()
+	_, gen := m.lineup.Generation()
 
 	ctrl.EXPECT().Toggle(mock.Anything).Return(nil).Once()
 
@@ -343,7 +343,7 @@ func TestSearchResultsGlobalKeys(t *testing.T) {
 	assert.False(t, m.view.menuOpen())
 	assert.True(t, m.view.search.Showing())
 
-	_, after := m.lineup.generation()
+	_, after := m.lineup.Generation()
 	assert.Equal(t, gen, after, "ctrl+r refreshed nothing")
 
 	send(m, keyRune('3'))

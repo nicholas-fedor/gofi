@@ -52,7 +52,7 @@ func (m *Model) landRename(msg *signin.SourceRenamedMsg) tea.Cmd {
 		return nil
 	}
 
-	src, ok := m.lineup.byKey(msg.Key)
+	src, ok := m.lineup.ByKey(msg.Key)
 	if !ok {
 		return nil
 	}
@@ -74,7 +74,7 @@ func (m *Model) landRename(msg *signin.SourceRenamedMsg) tea.Cmd {
 // Returns:
 //   - tea.Cmd: the command the Settings view or the dialog starts as it opens, or nil.
 func (m *Model) openEdit(key string) tea.Cmd {
-	src, ok := m.lineup.byKey(key)
+	src, ok := m.lineup.ByKey(key)
 
 	switch {
 	case !ok:
@@ -104,7 +104,7 @@ func (m *Model) openEdit(key string) tea.Cmd {
 // Returns:
 //   - tea.Cmd: the command the dialog starts as it opens, or nil.
 func (m *Model) openEditFlow(key string) tea.Cmd {
-	src, ok := m.lineup.byKey(key)
+	src, ok := m.lineup.ByKey(key)
 	if !ok {
 		return nil
 	}

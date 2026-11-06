@@ -13,6 +13,7 @@ import (
 	accountdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/account"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/lineup"
 )
 
 // editBoard sets up the TUI state of the boards that edit sources and pick a browser:
@@ -45,7 +46,7 @@ func editBoard(t *testing.T, vw *view, board string) bool {
 		board := boardSources(t)
 		board.show(vw)
 
-		src, ok := board.set.byKey(designtest.ServerKey)
+		src, ok := board.set.ByKey(designtest.ServerKey)
 		require.True(t, ok)
 
 		vw.dialog = accountdialog.NewEdit(accountdialog.Deps{Accounts: nil, Run: testRun(t)},
@@ -65,7 +66,7 @@ func editBoard(t *testing.T, vw *view, board string) bool {
 		vw.dialog = browserMenuBoard(t)
 	case "flow-edit-youtube-120x36":
 		board := boardSources(t, youtubeBoardSource(designtest.YouTubeCookiesAccount()))
-		board.set.tallied(boardYouTubeKey, kindPlaylists, boardPlaylistCount)
+		board.set.Tallied(boardYouTubeKey, lineup.Playlists, boardPlaylistCount)
 		board.show(vw)
 		vw.dialog = editYouTubeBoard(t, board)
 	default:
@@ -110,7 +111,7 @@ func browserMenuBoard(t *testing.T) *accountdialog.Dialog {
 func editYouTubeBoard(t *testing.T, board *sourcesBoard) *accountdialog.Dialog {
 	t.Helper()
 
-	src, ok := board.set.byKey(boardYouTubeKey)
+	src, ok := board.set.ByKey(boardYouTubeKey)
 	require.True(t, ok)
 
 	deps := testYouTubeDeps(t, newFakeYouTube(t), designtest.BoardNow)

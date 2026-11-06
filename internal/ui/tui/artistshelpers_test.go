@@ -18,6 +18,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/lineup"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
 	tuiview "github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/artists"
@@ -39,7 +40,7 @@ import (
 //   - *mocks.MockControls: the controller mock.
 func newModelArtists(
 	t *testing.T, height int, browsers ...source.Browser,
-) (*artists.State, *lineup, *mocks.MockControls) {
+) (*artists.State, *lineup.Lineup, *mocks.MockControls) {
 	t.Helper()
 
 	list := make([]source.Connection, 0, len(browsers))
@@ -55,14 +56,14 @@ func newModelArtists(
 		}))
 	}
 
-	set := newLineup(t.Context(), list)
+	set := lineup.New(t.Context(), list)
 	ctrl := mocks.NewMockControls(t)
 	log := zerolog.Nop()
 	run := testRun(t)
 
 	s := artists.New(&tuiview.Runtime{
 		Player:    ctrl,
-		Lineup:    tabLineup{viewLineup: viewLineup{lineup: set, kind: kindArtists}, log: &log, title: artists.Title},
+		Lineup:    set.Tab(lineup.Artists, &log, artists.Title),
 		Favorites: nil,
 		Call:      testCall(t),
 		Load: func(

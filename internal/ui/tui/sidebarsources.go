@@ -6,7 +6,6 @@ package tui
 import (
 	"slices"
 
-	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	tuiview "github.com/nicholas-fedor/gofi/internal/ui/tui/view"
@@ -15,7 +14,7 @@ import (
 // listSources lists the sources as the lineup holds them now. The sidebar always lists them, with
 // the source the open view lists marked and the counts of the kind the open view counts.
 func (m *Model) listSources() {
-	m.view.lineup = sidebarChoices(m.lineup, m.view.countKind())
+	m.view.lineup = m.lineup.SidebarChoices(m.view.countKind())
 	m.view.active = slices.IndexFunc(m.view.lineup, func(entry tuiview.Choice) bool {
 		return entry.Key == m.listedKey()
 	})
@@ -32,48 +31,9 @@ func (m *Model) listedKey() string {
 		return m.view.lists.SourceKey()
 	}
 
-	src, _ := m.lineup.active()
+	src, _ := m.lineup.Active()
 
 	return src.Key
-}
-
-// sidebarChoices lists every source of a set as the sidebar shows them, each with its count of the
-// kind the open view counts as the sidebar shows it. A source that keeps playlists alone counts
-// nothing but its playlists.
-//
-// Parameters:
-//   - set: the sources.
-//   - kind: what the open view counts.
-//
-// Returns:
-//   - []tuiview.Choice: one entry per source, in display order.
-func sidebarChoices(set *lineup, kind countKind) []tuiview.Choice {
-	all := set.all()
-	entries := make([]tuiview.Choice, 0, len(all))
-
-	for i := range all {
-		count, counted := set.sidebarCount(&all[i], kind)
-
-		entries = append(entries, choiceOf(&all[i], func(string) (int, bool) { return count, counted }))
-	}
-
-	return entries
-}
-
-// choiceOf returns how the sidebar and the source menu list a source.
-//
-// Parameters:
-//   - src: the source.
-//   - total: reads the count the entry shows, by the source's key.
-//
-// Returns:
-//   - tuiview.Choice: the entry.
-func choiceOf(src *source.Connection, total func(key string) (int, bool)) tuiview.Choice {
-	count, counted := total(src.Key)
-
-	return tuiview.Choice{
-		Key: src.Key, Name: src.Name, Host: src.Host, Count: count, Status: src.Status, Counted: counted,
-	}
 }
 
 // sourceTitle names a track's source as the sidebar lists it, with a server's host after it,

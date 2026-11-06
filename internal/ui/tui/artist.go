@@ -22,7 +22,7 @@ import (
 //   - tea.Cmd: the commands for the first pages of the artist's albums, or nil when the artist
 //     has no Ref or comes from a source the TUI does not list.
 func (m *Model) openArtist(artist *media.Artist) tea.Cmd {
-	if artist.Ref == "" || !m.lineup.activate(artist.Source) {
+	if artist.Ref == "" || !m.lineup.Activate(artist.Source) {
 		return nil
 	}
 
@@ -44,7 +44,7 @@ func (m *Model) openArtist(artist *media.Artist) tea.Cmd {
 //   - tea.Cmd: the commands that load the album's tracks and the source's first albums, or nil
 //     when the TUI does not list its source.
 func (m *Model) openAlbum(album *media.Album) tea.Cmd {
-	if !m.lineup.activate(album.Source) {
+	if !m.lineup.Activate(album.Source) {
 		return nil
 	}
 
@@ -62,7 +62,7 @@ func (m *Model) openAlbum(album *media.Album) tea.Cmd {
 // Returns:
 //   - tea.Cmd: the commands for the first pages of the full list.
 func (m *Model) leaveArtist() tea.Cmd {
-	m.lineup.bump()
+	m.lineup.Bump()
 
 	listed := m.view.partsAll(tuiview.ListingMsg{Why: tuiview.Unfiltered})
 

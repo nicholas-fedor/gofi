@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package tui
+package lineup
 
 import (
 	"context"
@@ -9,23 +9,15 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/search"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/sourcecard"
-	searchview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/search"
-	sourcesview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/sources"
 )
 
-// viewLineup is the lineup as one view lists from it, counting what that view lists.
-type viewLineup struct {
+// lister is the lineup as one view lists from it, counting what that view lists.
+type lister struct {
 	// lineup holds the sources and their generations.
-	lineup *lineup
+	lineup *Lineup
 	// kind is what the view lists, which its tallies count.
-	kind countKind
+	kind Kind
 }
-
-// The lineup serves every view that lists from the sources.
-var (
-	_ searchview.Lineup  = viewLineup{lineup: nil, kind: kindAlbums}
-	_ sourcesview.Lineup = viewLineup{lineup: nil, kind: kindAlbums}
-)
 
 // Albums returns how many albums the source with key lists, once a listing has counted them.
 //
@@ -35,13 +27,13 @@ var (
 // Returns:
 //   - int: the count.
 //   - bool: whether a listing has counted them.
-func (l viewLineup) Albums(key string) (int, bool) {
-	return l.lineup.total(key)
+func (l lister) Albums(key string) (int, bool) {
+	return l.lineup.Total(key)
 }
 
 // Bump starts a new generation and cancels the requests of the current one.
-func (l viewLineup) Bump() {
-	l.lineup.bump()
+func (l lister) Bump() {
+	l.lineup.Bump()
 }
 
 // Connection returns the source with key.
@@ -52,8 +44,8 @@ func (l viewLineup) Bump() {
 // Returns:
 //   - source.Connection: the source.
 //   - bool: whether the lineup lists it.
-func (l viewLineup) Connection(key string) (source.Connection, bool) {
-	return l.lineup.byKey(key)
+func (l lister) Connection(key string) (source.Connection, bool) {
+	return l.lineup.ByKey(key)
 }
 
 // Drop removes the source with key, as after its removal.
@@ -63,8 +55,8 @@ func (l viewLineup) Connection(key string) (source.Connection, bool) {
 //
 // Returns:
 //   - bool: whether the active source changed.
-func (l viewLineup) Drop(key string) bool {
-	return l.lineup.drop(key)
+func (l lister) Drop(key string) bool {
+	return l.lineup.Drop(key)
 }
 
 // Generation returns the context and number of the current generation.
@@ -72,8 +64,8 @@ func (l viewLineup) Drop(key string) bool {
 // Returns:
 //   - [context.Context]: the generation's context.
 //   - uint64: the generation.
-func (l viewLineup) Generation() (context.Context, uint64) {
-	return l.lineup.generation()
+func (l lister) Generation() (context.Context, uint64) {
+	return l.lineup.Generation()
 }
 
 // MarkInSearch records whether a search of every source asks the source with key.
@@ -81,8 +73,8 @@ func (l viewLineup) Generation() (context.Context, uint64) {
 // Parameters:
 //   - key: the key of the source.
 //   - on: whether it is in search.
-func (l viewLineup) MarkInSearch(key string, on bool) {
-	l.lineup.markInSearch(key, on)
+func (l lister) MarkInSearch(key string, on bool) {
+	l.lineup.MarkInSearch(key, on)
 }
 
 // Noted sets the status of the source with key from the outcome of a call made for it, such as a
@@ -91,16 +83,16 @@ func (l viewLineup) MarkInSearch(key string, on bool) {
 // Parameters:
 //   - key: the key of the source.
 //   - err: the call's failure, or nil.
-func (l viewLineup) Noted(key string, err error) {
-	l.lineup.noted(key, err)
+func (l lister) Noted(key string, err error) {
+	l.lineup.Noted(key, err)
 }
 
 // Participants returns every source as a search participant, in display order.
 //
 // Returns:
 //   - []search.Participant: the participants.
-func (l viewLineup) Participants() []search.Participant {
-	return l.lineup.participants()
+func (l lister) Participants() []search.Participant {
+	return l.lineup.Participants()
 }
 
 // Playlists returns how many playlists the source with key keeps, as its own listing counts them,
@@ -112,8 +104,8 @@ func (l viewLineup) Participants() []search.Participant {
 // Returns:
 //   - int: the count.
 //   - bool: whether a listing has counted them.
-func (l viewLineup) Playlists(key string) (int, bool) {
-	src, ok := l.lineup.byKey(key)
+func (l lister) Playlists(key string) (int, bool) {
+	src, ok := l.lineup.ByKey(key)
 	if !ok {
 		return 0, false
 	}
@@ -126,7 +118,7 @@ func (l viewLineup) Playlists(key string) (int, bool) {
 //
 // Parameters:
 //   - key: the source's key.
-func (l viewLineup) Refresh(key string) {
+func (l lister) Refresh(key string) {
 	l.lineup.refreshKey(key)
 }
 
@@ -136,15 +128,15 @@ func (l viewLineup) Refresh(key string) {
 //   - gen: the generation the call was made in.
 //   - key: the source's key.
 //   - err: the call's failure, or nil.
-func (l viewLineup) Report(gen uint64, key string, err error) {
-	l.lineup.report(gen, key, err)
+func (l lister) Report(gen uint64, key string, err error) {
+	l.lineup.Report(gen, key, err)
 }
 
 // Sources returns every source as its card shows it, in display order.
 //
 // Returns:
 //   - []sourcecard.Source: the sources.
-func (l viewLineup) Sources() []sourcecard.Source {
+func (l lister) Sources() []sourcecard.Source {
 	listed := l.lineup.list
 	shown := make([]sourcecard.Source, 0, len(listed))
 
@@ -165,6 +157,6 @@ func (l viewLineup) Sources() []sourcecard.Source {
 // Parameters:
 //   - key: the source's key.
 //   - total: how many it holds.
-func (l viewLineup) Tallied(key string, total int) {
-	l.lineup.tallied(key, l.kind, total)
+func (l lister) Tallied(key string, total int) {
+	l.lineup.Tallied(key, l.kind, total)
 }

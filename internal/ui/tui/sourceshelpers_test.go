@@ -18,6 +18,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/lineup"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/sourcecard"
 	tuiview "github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 	sourcesview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/sources"
@@ -27,7 +28,7 @@ import (
 // the admin that read their details.
 type sourcesBoard struct {
 	// set holds the sources.
-	set *lineup
+	set *lineup.Lineup
 	// view is the Sources view.
 	view *sourcesview.State
 	// admin is the admin the view reads its details from.
@@ -52,7 +53,7 @@ var _ source.Searcher = (*designtest.TestedServer)(nil)
 // Parameters:
 //   - vw: the TUI state.
 func (b *sourcesBoard) show(vw *view) {
-	vw.tab, vw.sources, vw.lineup = tabSources, b.view, sidebarChoices(b.set, kindAlbums)
+	vw.tab, vw.sources, vw.lineup = tabSources, b.view, b.set.SidebarChoices(lineup.Albums)
 	vw.register(tabSources, b.view)
 }
 
@@ -67,14 +68,14 @@ func (b *sourcesBoard) show(vw *view) {
 //
 // Returns:
 //   - *sourcesview.State: the view.
-func sourcesViewOf(t *testing.T, set *lineup, admin sourceAdmin, log *zerolog.Logger) *sourcesview.State {
+func sourcesViewOf(t *testing.T, set *lineup.Lineup, admin sourceAdmin, log *zerolog.Logger) *sourcesview.State {
 	t.Helper()
 
 	return sourcesview.New(&tuiview.Runtime{
 		Ctx: t.Context(), Run: designtest.Run(t), Player: nil, Lineup: nil, Favorites: nil, Call: nil, Load: nil,
 		State: nil, Gone: nil, Now: nil,
 	}, sourcesview.Deps{
-		Lineup: viewLineup{lineup: set, kind: kindAlbums}, Accounts: admin, Backend: admin, Folders: admin, Log: log,
+		Lineup: set.Tab(lineup.Albums, nil, ""), Accounts: admin, Backend: admin, Folders: admin, Log: log,
 		Kinds: addKinds(),
 	})
 }
@@ -86,7 +87,7 @@ func testSources(t *testing.T, list []source.Connection) *sourcesview.State {
 
 	log := zerolog.Nop()
 
-	return sourcesViewOf(t, newLineup(t.Context(), list), designtest.NewSourceAdmin(), &log)
+	return sourcesViewOf(t, lineup.New(t.Context(), list), designtest.NewSourceAdmin(), &log)
 }
 
 // loggedSources returns the Sources view of list with an admin that answers nothing, whose calls
@@ -94,7 +95,7 @@ func testSources(t *testing.T, list []source.Connection) *sourcesview.State {
 // the buffer its failures are logged to.
 func loggedSources(
 	t *testing.T, list []source.Connection,
-) (*sourcesview.State, *lineup, *designtest.SourceAdmin, *bytes.Buffer) {
+) (*sourcesview.State, *lineup.Lineup, *designtest.SourceAdmin, *bytes.Buffer) {
 	t.Helper()
 
 	admin := designtest.NewSourceAdmin()
@@ -102,7 +103,7 @@ func loggedSources(
 	var out bytes.Buffer
 
 	log := zerolog.New(&out)
-	set := newLineup(t.Context(), list)
+	set := lineup.New(t.Context(), list)
 
 	return sourcesViewOf(t, set, admin, &log), set, admin, &out
 }
@@ -146,17 +147,17 @@ func boardLineup(server *designtest.TestedServer) []source.Connection {
 func boardSources(t *testing.T, more ...boardSource) *sourcesBoard {
 	t.Helper()
 
-	set := newLineup(t.Context(), boardLineup(&designtest.TestedServer{Err: nil, Tests: 0}))
+	set := lineup.New(t.Context(), boardLineup(&designtest.TestedServer{Err: nil, Tests: 0}))
 	admin := designtest.BoardSourceAdmin()
 
 	for _, each := range more {
-		set.add(&each.src)
+		set.Add(&each.src)
 		admin.Listed = append(admin.Listed, each.acct)
 	}
 
-	set.tallied(source.LocalKey, kindAlbums, designtest.LocalAlbums)
-	set.tallied(designtest.JellyfinKey, kindAlbums, designtest.JellyfinAlbums)
-	set.tallied(designtest.ServerKey, kindAlbums, designtest.ServerAlbums)
+	set.Tallied(source.LocalKey, lineup.Albums, designtest.LocalAlbums)
+	set.Tallied(designtest.JellyfinKey, lineup.Albums, designtest.JellyfinAlbums)
+	set.Tallied(designtest.ServerKey, lineup.Albums, designtest.ServerAlbums)
 
 	log := zerolog.Nop()
 	s := sourcesViewOf(t, set, admin, &log)
@@ -205,7 +206,7 @@ func youtubeSourcesBoard(t *testing.T) *sourcesBoard {
 	t.Helper()
 
 	board := boardSources(t, youtubeBoardSource(designtest.YouTubeGoogleAccount()))
-	board.set.tallied(boardYouTubeKey, kindPlaylists, boardPlaylistCount)
+	board.set.Tallied(boardYouTubeKey, lineup.Playlists, boardPlaylistCount)
 
 	return board
 }

@@ -365,7 +365,7 @@ func searched(t *testing.T, m *Model, query string) {
 func statusOfSource(t *testing.T, m *Model, key string) source.Status {
 	t.Helper()
 
-	src, ok := m.lineup.byKey(key)
+	src, ok := m.lineup.ByKey(key)
 	require.True(t, ok)
 
 	return src.Status

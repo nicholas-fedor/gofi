@@ -131,7 +131,7 @@ func (m *Model) reopenAccount(msg *accountdialog.SecretsMsg) tea.Cmd {
 	var shown *signin.Source
 
 	if msg.Key != "" {
-		src, ok := m.lineup.byKey(msg.Key)
+		src, ok := m.lineup.ByKey(msg.Key)
 		if !ok {
 			return nil
 		}
