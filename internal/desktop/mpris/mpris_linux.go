@@ -13,7 +13,6 @@ import (
 	"sync/atomic"
 
 	"github.com/godbus/dbus/v5"
-	"github.com/godbus/dbus/v5/introspect"
 	"github.com/rs/zerolog"
 
 	"github.com/nicholas-fedor/gofi/internal/desktop/bus"
@@ -22,6 +21,8 @@ import (
 
 // server exports one player on a bus connection.
 type server struct {
+	// ctx bounds the commands clients start. It ends with the player.
+	ctx context.Context //nolint:containedctx // The methods godbus calls take no context of their own.
 	// ctrl receives the commands.
 	ctrl Player
 	// conn is the bus connection.
@@ -89,17 +90,17 @@ func (m *MediaControls) serve(ctx context.Context, conn *dbus.Conn, states <-cha
 	}
 
 	srv := &server{
-		ctrl: m.ctrl, conn: conn, log: m.log, app: m.app, art: m.art,
+		ctx: ctx, ctrl: m.ctrl, conn: conn, log: m.log, app: m.app, art: m.art,
 		latest: atomic.Pointer[playback.State]{},
 	}
 	srv.latest.Store(&first)
 
-	defer bus.Unexport(conn, objectPath, ifaceRoot, ifacePlayer, ifaceProps, ifaceIntrospect)
-
-	err := srv.export(ctx)
+	unexport, err := bus.Export(conn, objectPath, srv.interfaces()...)
 	if err != nil {
 		return fmt.Errorf("media controls: %w", err)
 	}
+
+	defer unexport()
 
 	// A second gofi on the bus takes the instance name the spec allows.
 	name, err := bus.Own(ctx, conn, busName, busName+".instance"+strconv.Itoa(os.Getpid()))
@@ -112,35 +113,6 @@ func (m *MediaControls) serve(ctx context.Context, conn *dbus.Conn, states <-cha
 	err = srv.follow(states, &first)
 	if err != nil {
 		return fmt.Errorf("media controls: %w", err)
-	}
-
-	return nil
-}
-
-// export puts the player's interfaces on the object path.
-//
-// Parameters:
-//   - ctx: bounds the commands the methods run.
-//
-// Returns:
-//   - error: the export failure.
-func (s *server) export(ctx context.Context) error {
-	tables := map[string]map[string]any{
-		ifaceRoot:   s.rootMethods(ctx),
-		ifacePlayer: s.playerMethods(ctx),
-		ifaceProps:  s.propertyMethods(ctx),
-	}
-
-	for iface, methods := range tables {
-		err := s.conn.ExportMethodTable(methods, objectPath, iface)
-		if err != nil {
-			return fmt.Errorf("export %s: %w", iface, err)
-		}
-	}
-
-	err := s.conn.Export(introspect.Introspectable(introspection), objectPath, ifaceIntrospect)
-	if err != nil {
-		return fmt.Errorf("export %s: %w", ifaceIntrospect, err)
 	}
 
 	return nil

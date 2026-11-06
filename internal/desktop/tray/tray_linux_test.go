@@ -338,6 +338,26 @@ func TestTrayItem(t *testing.T) {
 	require.NoError(t, layout.Children[0].Store(&header))
 	assert.Equal(t, "Dissolved Girl", header.Properties["label"].Value())
 	assert.Equal(t, false, header.Properties["enabled"].Value())
+
+	// Each object describes its own interface, with its methods and properties, and the
+	// properties interface.
+	for _, object := range []struct {
+		obj    dbus.BusObject
+		iface  string
+		method string
+		prop   string
+	}{
+		{obj: r.item(), iface: itemInterface, method: "Activate", prop: "ToolTip"},
+		{obj: r.menuObject(), iface: menuInterface, method: "GetLayout", prop: "Version"},
+	} {
+		var described string
+
+		require.NoError(t, object.obj.Call("org.freedesktop.DBus.Introspectable.Introspect", 0).Store(&described))
+		assert.Contains(t, described, `<interface name="`+object.iface+`">`)
+		assert.Contains(t, described, `<method name="`+object.method+`">`)
+		assert.Contains(t, described, `<property name="`+object.prop+`"`)
+		assert.Contains(t, described, `<interface name="org.freedesktop.DBus.Properties">`)
+	}
 }
 
 // TestTrayActions covers what the tray does:

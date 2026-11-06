@@ -5,7 +5,6 @@ package tray
 
 import (
 	"context"
-	"encoding/xml"
 	"fmt"
 	"os"
 	"slices"
@@ -38,6 +37,8 @@ type tray struct {
 	log *zerolog.Logger
 	// props are the item's properties.
 	props *prop.Properties
+	// withdraw takes the item and the menu off the connection.
+	withdraw func()
 	// name is the item's bus name.
 	name string
 	// items is the menu, from the latest snapshot.
@@ -70,10 +71,6 @@ const (
 	signalBuffer = 4
 	// zeroWidthSpace follows each < of a tooltip, so a host that reads markup finds no tag.
 	zeroWidthSpace = "\u200b"
-	// ifaceProperties is the standard properties interface, which the item and the menu export.
-	ifaceProperties = "org.freedesktop.DBus.Properties"
-	// ifaceIntrospectable is the standard introspection interface.
-	ifaceIntrospectable = "org.freedesktop.DBus.Introspectable"
 )
 
 // Run shows gofi serve in the desktop's system tray, on the shared session bus connection, until
@@ -112,13 +109,12 @@ func (i *Icon) serve(ctx context.Context, conn *dbus.Conn, states <-chan playbac
 		return nil
 	}
 
-	defer bus.Unexport(conn, itemPath, itemInterface, ifaceProperties, ifaceIntrospectable)
-	defer bus.Unexport(conn, menuPath, menuInterface, ifaceProperties, ifaceIntrospectable)
-
 	icon, err := newTray(ctx, conn, i.ctrl, i.app, i.log, &first)
 	if err != nil {
 		return fmt.Errorf("tray icon: %w", err)
 	}
+
+	defer icon.withdraw()
 
 	owners, err := watchOwners(ctx, conn)
 	if err != nil {
@@ -160,7 +156,7 @@ func newTray(
 	}
 
 	icon := &tray{
-		ctx: ctx, conn: conn, ctrl: ctrl, app: app, log: log, props: nil,
+		ctx: ctx, conn: conn, ctrl: ctrl, app: app, log: log, props: nil, withdraw: func() {},
 		name:  "org.kde.StatusNotifierItem-" + strconv.Itoa(os.Getpid()) + "-1",
 		items: menuOf(first), tip: tooltipOf(first), pixmaps: pixmaps, volume: first.Volume, revision: 1,
 		shown: false, mu: sync.Mutex{},
@@ -174,57 +170,29 @@ func newTray(
 	return icon, nil
 }
 
-// export puts the item, the menu and their properties and introspection on the bus.
+// export puts the item and the menu on the bus, each with its properties and its description.
+// withdraw then takes them back. A failure leaves nothing on the bus.
 //
 // Returns:
 //   - error: the export failure.
 func (t *tray) export() error {
-	props, err := prop.Export(t.conn, itemPath, prop.Map{
-		itemInterface: itemProperties(t.toolTip(t.tip), t.pixmaps),
-	})
+	props, undoItem, err := exportObject(t.conn, itemPath, itemInterface, item{t: t},
+		itemProperties(t.toolTip(t.tip), t.pixmaps))
 	if err != nil {
-		return fmt.Errorf("export the item's properties: %w", err)
+		return fmt.Errorf("export the item: %w", err)
+	}
+
+	_, undoMenu, err := exportObject(t.conn, menuPath, menuInterface, menu{t: t}, menuObjectProperties())
+	if err != nil {
+		undoItem()
+
+		return fmt.Errorf("export the menu: %w", err)
 	}
 
 	t.props = props
-
-	menuProps, err := prop.Export(t.conn, menuPath, prop.Map{menuInterface: menuObjectProperties()})
-	if err != nil {
-		return fmt.Errorf("export the menu's properties: %w", err)
-	}
-
-	objects := []struct {
-		value any
-		path  dbus.ObjectPath
-		iface string
-		props *prop.Properties
-	}{
-		{value: item{t: t}, path: itemPath, iface: itemInterface, props: props},
-		{value: menu{t: t}, path: menuPath, iface: menuInterface, props: menuProps},
-	}
-
-	for _, object := range objects {
-		err = t.conn.Export(object.value, object.path, object.iface)
-		if err != nil {
-			return fmt.Errorf("export %s: %w", object.iface, err)
-		}
-
-		node := &introspect.Node{
-			XMLName: xml.Name{Space: "", Local: ""}, Name: string(object.path),
-			Interfaces: []introspect.Interface{
-				introspect.IntrospectData, prop.IntrospectData,
-				{
-					Name: object.iface, Methods: introspect.Methods(object.value), Signals: nil,
-					Properties: object.props.Introspection(object.iface), Annotations: nil,
-				},
-			},
-			Children: nil,
-		}
-
-		err = t.conn.Export(introspect.NewIntrospectable(node), object.path, ifaceIntrospectable)
-		if err != nil {
-			return fmt.Errorf("export the introspection of %s: %w", object.iface, err)
-		}
+	t.withdraw = func() {
+		undoMenu()
+		undoItem()
 	}
 
 	return nil
@@ -355,4 +323,41 @@ func (t *tray) update(st *playback.State) {
 		t.props.SetMust(itemInterface, "ToolTip", t.toolTip(tip))
 		bus.Emit(t.conn, itemPath, itemInterface+".NewToolTip", t.log)
 	}
+}
+
+// exportObject puts one object on the bus: its properties, the methods of its value and its
+// description.
+//
+// Parameters:
+//   - conn: the bus connection.
+//   - path: the object's path.
+//   - iface: the object's interface.
+//   - value: serves the interface's methods.
+//   - props: the interface's properties.
+//
+// Returns:
+//   - *prop.Properties: the properties.
+//   - func(): takes the object off the bus.
+//   - error: the export failure, which leaves nothing on the bus.
+func exportObject(
+	conn *dbus.Conn, path dbus.ObjectPath, iface string, value any, props map[string]*prop.Prop,
+) (*prop.Properties, func(), error) {
+	exported, err := prop.Export(conn, path, prop.Map{iface: props})
+	if err != nil {
+		return nil, nil, fmt.Errorf("export the properties: %w", err)
+	}
+
+	undo, err := bus.Export(conn, path,
+		bus.Interface{Value: nil, Renamed: nil, Introspection: prop.IntrospectData},
+		bus.Interface{Value: value, Renamed: nil, Introspection: introspect.Interface{
+			Name: iface, Methods: introspect.Methods(value), Signals: nil,
+			Properties: exported.Introspection(iface), Annotations: nil,
+		}},
+	)
+	if err != nil {
+		// Export took its interfaces back, the properties among them.
+		return nil, nil, fmt.Errorf("export %s: %w", iface, err)
+	}
+
+	return exported, undo, nil
 }

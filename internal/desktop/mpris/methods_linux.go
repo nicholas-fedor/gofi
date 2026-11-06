@@ -30,19 +30,6 @@ const (
 	errUnknownProperty = "org.freedesktop.DBus.Error.UnknownProperty"
 )
 
-// rootMethods returns the methods of the org.mpris.MediaPlayer2 interface. Under gofi serve,
-// Raise opens the TUI and Quit stops gofi serve. A gofi that runs its own TUI has no window to
-// raise and quits only from the TUI. There both do nothing, as CanRaise and CanQuit say.
-//
-// Returns:
-//   - map[string]any: the methods by name.
-func (s *server) rootMethods(ctx context.Context) map[string]any {
-	return map[string]any{
-		"Raise": func() *dbus.Error { return s.raise(ctx) },
-		"Quit":  func() *dbus.Error { return s.quit() },
-	}
-}
-
 // raise opens the TUI of gofi serve. A gofi that runs its own TUI raises nothing, as CanRaise
 // says.
 //
@@ -74,61 +61,6 @@ func (s *server) quit() *dbus.Error {
 	}
 
 	return nil
-}
-
-// playerMethods returns the methods of the org.mpris.MediaPlayer2.Player interface.
-//
-// Parameters:
-//   - ctx: bounds every controller command.
-//
-// Returns:
-//   - map[string]any: the methods by name.
-func (s *server) playerMethods(ctx context.Context) map[string]any {
-	return map[string]any{
-		"Next":      func() *dbus.Error { return s.command(ctx, "Next", s.ctrl.Next) },
-		"Previous":  func() *dbus.Error { return s.command(ctx, "Previous", s.ctrl.Prev) },
-		"Pause":     func() *dbus.Error { return s.command(ctx, "Pause", s.ctrl.Pause) },
-		"PlayPause": func() *dbus.Error { return s.command(ctx, "PlayPause", s.ctrl.Toggle) },
-		"Stop":      func() *dbus.Error { return s.command(ctx, "Stop", s.ctrl.Stop) },
-		"Play":      func() *dbus.Error { return s.command(ctx, "Play", s.ctrl.Resume) },
-		"Seek":      func(offset int64) *dbus.Error { return s.seekBy(ctx, offset) },
-		"SetPosition": func(track dbus.ObjectPath, position int64) *dbus.Error {
-			return s.setPosition(ctx, track, position)
-		},
-		"OpenUri": func(string) *dbus.Error {
-			return dbus.NewError(errNotSupported, []any{"gofi opens no URIs"})
-		},
-	}
-}
-
-// propertyMethods returns the methods of the org.freedesktop.DBus.Properties interface. Reads
-// come from the latest snapshot, and writes are controller commands.
-//
-// Parameters:
-//   - ctx: bounds every controller command.
-//
-// Returns:
-//   - map[string]any: the methods by name.
-func (s *server) propertyMethods(ctx context.Context) map[string]any {
-	return map[string]any{
-		"Get": func(iface, name string) (dbus.Variant, *dbus.Error) {
-			props, err := s.props(iface)
-			if err != nil {
-				return dbus.Variant{}, err
-			}
-
-			value, ok := props[name]
-			if !ok {
-				return dbus.Variant{}, dbus.NewError(errUnknownProperty, []any{name})
-			}
-
-			return value, nil
-		},
-		"GetAll": s.props,
-		"Set": func(iface, name string, value dbus.Variant) *dbus.Error {
-			return s.set(ctx, iface, name, value)
-		},
-	}
 }
 
 // command runs a controller command for a client. A command with nothing to act on does
