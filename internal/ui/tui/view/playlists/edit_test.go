@@ -12,6 +12,8 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
+	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
@@ -45,23 +47,23 @@ func TestListEditKeys(t *testing.T) {
 
 	ok, msgs := viewKey(t, r, keymap.New)
 	assert.True(t, ok)
-	assert.Equal(t, []tea.Msg{CreateAskMsg{Request: nil}}, msgs)
+	assert.Equal(t, []tea.Msg{view.NewPlaylistMsg{Then: nil}}, msgs)
 
 	r.s.playlists.Point(designtest.OwnCursor)
 	late := AlbumOf(&designtest.OwnPlaylistRows()[designtest.OwnCursor])
 
 	_, msgs = viewKey(t, r, keymap.Edit)
-	assert.Equal(t, []tea.Msg{RenameAskMsg{Name: "Late Night"}}, msgs)
+	assert.Equal(t, []tea.Msg{view.RenamePlaylistMsg{Name: "Late Night"}}, msgs)
 
 	_, msgs = viewKey(t, r, keymap.Remove)
-	assert.Equal(t, []tea.Msg{DeleteAskMsg{Playlist: late}}, msgs)
+	assertDeleteAsk(t, msgs, &late)
 
 	r.s.playlists.Point(designtest.OwnRows)
 	require.True(t, r.s.creating())
 
 	cmd, ok := r.s.Key(keymap.Enter, "")
 	assert.True(t, ok)
-	assert.Equal(t, []tea.Msg{CreateAskMsg{Request: nil}}, settle(t, r.s, cmd))
+	assert.Equal(t, []tea.Msg{view.NewPlaylistMsg{Then: nil}}, settle(t, r.s, cmd))
 
 	_, ok = r.s.listKey("q")
 	assert.False(t, ok, "other keys are not the list's edits")
@@ -112,11 +114,11 @@ func TestDetailEditKeys(t *testing.T) {
 	assert.Equal(t, []string{"Late Night [3]"}, lib.Removed)
 
 	_, msgs = viewKey(t, r, keymap.Edit)
-	assert.Equal(t, []tea.Msg{RenameAskMsg{Name: "Late Night"}}, msgs)
+	assert.Equal(t, []tea.Msg{view.RenamePlaylistMsg{Name: "Late Night"}}, msgs)
 
 	for _, key := range []string{keymap.DeletePlaylist, keymap.DeletePlaylistShift} {
 		_, msgs = viewKey(t, r, key)
-		assert.Equal(t, []tea.Msg{DeleteAskMsg{Playlist: late}}, msgs, key)
+		assertDeleteAsk(t, msgs, &late)
 	}
 
 	_, ok = r.s.editKey("q")
@@ -165,4 +167,23 @@ func TestWrapped(t *testing.T) {
 	require.NoError(t, wrapped("rename playlist", nil))
 	require.ErrorIs(t, wrapped("rename playlist", playlists.ErrExists), playlists.ErrExists)
 	assert.Equal(t, "rename playlist: refused", wrapped("rename playlist", errRefused).Error())
+}
+
+// assertDeleteAsk checks that msgs is the one ask before a playlist is deleted, naming the playlist
+// with its track count and length.
+//
+// Parameters:
+//   - t: the test.
+//   - msgs: the messages a key sent.
+//   - playlist: the playlist's row.
+func assertDeleteAsk(t *testing.T, msgs []tea.Msg, playlist *media.Album) {
+	t.Helper()
+
+	require.Len(t, msgs, 1)
+
+	asked, ok := msgs[0].(view.DeletePlaylistMsg)
+	require.True(t, ok)
+	assert.Equal(t, playlist.Title, asked.Title)
+	assert.Equal(t, format.Join(format.Tracks(playlist.Tracks), LengthText(playlist.Duration)), asked.Details)
+	assert.NotNil(t, asked.Delete)
 }

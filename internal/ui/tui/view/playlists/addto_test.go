@@ -15,6 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 )
 
 // addToLibrary returns gofi's own playlists as the Add to playlist menu lists them: Late Night and
@@ -138,7 +139,8 @@ func TestAddToPlaylist(t *testing.T) {
 }
 
 // TestAddToNewPlaylist covers picking the row that creates a playlist, which asks for the New
-// playlist dialog with the request, so the playlist it creates takes the track.
+// playlist dialog with what follows it: the add of the request, so the playlist it creates takes
+// the track.
 func TestAddToNewPlaylist(t *testing.T) {
 	t.Parallel()
 
@@ -147,13 +149,14 @@ func TestAddToNewPlaylist(t *testing.T) {
 	cmd := addTo.Pick(2)
 	require.NotNil(t, cmd)
 
-	msg, ok := cmd().(CreateAskMsg)
+	msg, ok := cmd().(view.NewPlaylistMsg)
 	require.True(t, ok)
-	require.NotNil(t, msg.Request)
-	assert.Equal(t, "Angel", msg.Request.Title)
-	assert.Equal(t, "Massive Attack", msg.Request.Artist)
-	assert.False(t, msg.Request.Album)
+	require.NotNil(t, msg.Then)
 	assert.False(t, addTo.Showing())
+
+	added, ok := msg.Then("Late Night")().(AddedMsg)
+	require.True(t, ok)
+	assert.Equal(t, "Late Night", added.Name, "the new playlist takes the track")
 }
 
 // TestAddFails covers an add that does not go through: the items that do not load, and the

@@ -97,7 +97,7 @@ func (s *State) listingKey(key string) (tea.Cmd, bool) {
 	switch key {
 	case keymap.Enter:
 		if s.creating() {
-			return view.Ask(CreateAskMsg{Request: nil}), true
+			return view.Ask(view.NewPlaylistMsg{Then: nil}), true
 		}
 
 		return s.openDetail(), true

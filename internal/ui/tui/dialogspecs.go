@@ -7,6 +7,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	folderdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/folder"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/playlistname"
 	tuiview "github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 )
 
@@ -20,18 +21,25 @@ type dialogSpec func(m *Model, msg tea.Msg) (tea.Cmd, bool)
 //   - []dialogSpec: the dialogs.
 func dialogSpecs() []dialogSpec {
 	return []dialogSpec{
-		(*Model).playlistNameAsk, (*Model).stationAsk, (*Model).sourceAsk,
+		(*Model).stationAsk, (*Model).sourceAsk,
 		(*Model).scrobbleAsk, (*Model).themeAsk,
 	}
 }
 
 // viewDialogs returns the specs of the dialogs whose packages own them, each opened over the
-// views' runtime.
+// views' runtime: the music folders' and the playlists'.
 //
 // Returns:
 //   - []tuiview.DialogSpec: the specs.
-func viewDialogs() []tuiview.DialogSpec {
-	return []tuiview.DialogSpec{folderdialog.Spec}
+func (m *Model) viewDialogs() []tuiview.DialogSpec {
+	// A nil library must reach the spec as no library at all.
+	var names playlistname.Library
+
+	if m.opts.Playlists != nil {
+		names = m.opts.Playlists
+	}
+
+	return []tuiview.DialogSpec{folderdialog.Spec, playlistname.Spec(names)}
 }
 
 // dialogAsk opens the dialog a view's message asks for.
@@ -49,7 +57,7 @@ func (m *Model) dialogAsk(msg tea.Msg) (tea.Cmd, bool) {
 		}
 	}
 
-	for _, spec := range viewDialogs() {
+	for _, spec := range m.viewDialogs() {
 		opened, cmd, ok := spec(m.viewRuntime(), msg)
 		if !ok {
 			continue

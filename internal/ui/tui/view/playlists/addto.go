@@ -178,7 +178,7 @@ func (a *AddTo) Key(key string) tea.Cmd {
 		if a.cursor >= len(a.names) {
 			request := a.request
 
-			return view.Ask(CreateAskMsg{Request: &request})
+			return view.Ask(view.NewPlaylistMsg{Then: func(name string) tea.Cmd { return a.Add(name, request) }})
 		}
 
 		return a.Add(a.names[a.cursor], a.request)

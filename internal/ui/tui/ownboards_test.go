@@ -148,7 +148,7 @@ func lateNightDialogs(vw *view, board string) {
 		vw.dialog = playlistname.NewRename(playlistname.Deps{Save: nil, Done: nil, Run: nil}, late.Title)
 	case "playlist-detail-120x36-delete":
 		line := format.Join(caption.PlaylistCount(source.PlaylistsKey, late.Tracks), playlistsview.LengthText(late.Duration))
-		vw.dialog = confirmdialog.Panel{Dialog: confirmdialog.New(deleteCopy+" "+late.Title, deleteCopy,
+		vw.dialog = confirmdialog.Panel{Dialog: confirmdialog.New("Delete "+late.Title, "Delete",
 			[]confirmdialog.Line{{Text: line, Tone: theme.TextMuted}}, nil)}
 	default:
 		// The gofi playlist board shows no dialog.

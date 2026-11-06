@@ -12,29 +12,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 )
-
-// CreateAskMsg asks the caller to open the New playlist dialog, which creates one of gofi's own
-// playlists and then adds to it what a request names, when there is one.
-type CreateAskMsg struct {
-	// Request is what to add to the new playlist, or nil.
-	Request *AddRequest
-}
-
-// RenameAskMsg asks the caller to open the Rename playlist dialog of one of gofi's own playlists.
-type RenameAskMsg struct {
-	// Name is the playlist's name.
-	Name string
-}
-
-// DeleteAskMsg asks the caller to open the dialog that asks before one of gofi's own playlists is
-// deleted, which deletes it through [State.Delete].
-type DeleteAskMsg struct {
-	// Playlist is the playlist's row, whose track count and length the dialog names.
-	Playlist media.Album
-}
 
 // Delete deletes one of gofi's own playlists, as the dialog that asks first confirms. The library
 // refuses a playlist whose count changed after the dialog showed it.
@@ -59,6 +40,21 @@ func (s *State) Delete(playlist *media.Album) tea.Cmd {
 		}
 
 		return wrapped("delete playlist", err)
+	})
+}
+
+// askDelete asks before one of gofi's own playlists is deleted. The question names the playlist's
+// track count, 0 tracks for an empty one, and its length.
+//
+// Parameters:
+//   - playlist: the playlist's row.
+//
+// Returns:
+//   - tea.Cmd: the ask.
+func (s *State) askDelete(playlist media.Album) tea.Cmd {
+	return view.Ask(view.DeletePlaylistMsg{
+		Delete: func() tea.Cmd { return s.Delete(&playlist) }, Title: playlist.Title,
+		Details: format.Join(format.Tracks(playlist.Tracks), LengthText(playlist.Duration)),
 	})
 }
 
@@ -108,9 +104,9 @@ func (s *State) editKey(key string) (tea.Cmd, bool) {
 
 	switch key {
 	case keymap.Edit:
-		return view.Ask(RenameAskMsg{Name: playlist.Title}), true
+		return view.Ask(view.RenamePlaylistMsg{Name: playlist.Title}), true
 	case keymap.DeletePlaylist, keymap.DeletePlaylistShift:
-		return view.Ask(DeleteAskMsg{Playlist: playlist}), true
+		return s.askDelete(playlist), true
 	case keymap.Remove:
 		return s.editEntry(func(ctx context.Context, at int) error {
 			_, err := lib.Remove(ctx, playlist.Title, []int{at})
@@ -144,11 +140,11 @@ func (s *State) listKey(key string) (tea.Cmd, bool) {
 
 	switch {
 	case key == keymap.New:
-		return view.Ask(CreateAskMsg{Request: nil}), true
+		return view.Ask(view.NewPlaylistMsg{Then: nil}), true
 	case key == keymap.Edit && own:
-		return view.Ask(RenameAskMsg{Name: playlist.Title}), true
+		return view.Ask(view.RenamePlaylistMsg{Name: playlist.Title}), true
 	case key == keymap.Remove && own:
-		return view.Ask(DeleteAskMsg{Playlist: playlist}), true
+		return s.askDelete(playlist), true
 	case key == keymap.Edit, key == keymap.Remove:
 		// Favorites, Recently played and the row that creates a playlist keep their names.
 		return nil, true
