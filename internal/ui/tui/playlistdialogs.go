@@ -9,11 +9,13 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/changes"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	confirmdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/confirm"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/playlistname"
+	tuiview "github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 	playlistsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/playlists"
 )
 
@@ -53,7 +55,7 @@ func (m *Model) openNewPlaylist(request *playlistsview.AddRequest) {
 		return
 	}
 
-	done := func(string) tea.Cmd { return func() tea.Msg { return playlistsChangedMsg{} } }
+	done := func(string) tea.Cmd { return func() tea.Msg { return tuiview.ChangedMsg{Kind: changes.KindPlaylists} } }
 
 	if request != nil {
 		pending := *request
@@ -88,7 +90,7 @@ func (m *Model) openRename(name string) {
 
 			return wrapped("rename playlist", err)
 		},
-		Done: func(string) tea.Cmd { return func() tea.Msg { return playlistsChangedMsg{} } },
+		Done: func(string) tea.Cmd { return func() tea.Msg { return tuiview.ChangedMsg{Kind: changes.KindPlaylists} } },
 		Run:  m.run,
 	}, name))
 }

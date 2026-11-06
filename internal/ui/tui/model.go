@@ -378,7 +378,7 @@ func (m *Model) setState(st *playback.State) tea.Cmd {
 
 	m.view.cursor = min(m.view.cursor, max(len(m.state.UpNext())-1, 0))
 
-	return tea.Batch(cmd, m.view.partsFollow(&m.state))
+	return tea.Batch(cmd, m.view.partsAll(tuiview.PlaybackMsg{State: &m.state}))
 }
 
 // snapshot returns the latest playback snapshot the model took, which the Queue view and the

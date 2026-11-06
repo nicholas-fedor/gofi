@@ -166,12 +166,6 @@ func (m *Model) liveMsg(msg tea.Msg) (tea.Cmd, bool) {
 		m.landThemes(&msg)
 
 		return nil, true
-	case stationsChangedMsg:
-		return m.view.radio.Reload(), true
-	case playlistsChangedMsg, historyChangedMsg:
-		return m.view.lists.Changed(), true
-	case favoritesChangedMsg:
-		return m.favoritesChanged(), true
 	default:
 		return nil, m.landLibrary(msg)
 	}

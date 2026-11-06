@@ -9,7 +9,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio/ffmpeg"
 	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/media"
-	"github.com/nicholas-fedor/gofi/internal/playback"
 	accountdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/account"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	tuiview "github.com/nicholas-fedor/gofi/internal/ui/tui/view"
@@ -56,6 +55,7 @@ func (m *Model) registerParts(lists *library.Lists) {
 	m.view.lists = playlistsview.New(m.runtime(tabPlaylists), playlistsview.Deps{
 		Library: ownLibrary(&m.opts), Builtins: builtins, Sources: m.playlistSources, Load: m.loadPlaylistItems,
 		SourceName: func(key string) string { return sidebarName(m.view.lineup, key) },
+		Stations:   m.opts.Radio.Stations,
 	})
 	m.view.radio = radio.New(m.runtime(tabRadio), m.radioDeps())
 
@@ -251,19 +251,20 @@ func (vw *view) parts() []tuiview.View {
 	return parts
 }
 
-// partsFollow hands each part a playback snapshot.
+// partsAll hands every part a message that each may follow, such as a playback snapshot or a
+// change to one of gofi's own libraries.
 //
 // Parameters:
-//   - st: the snapshot.
+//   - msg: the message.
 //
 // Returns:
 //   - tea.Cmd: the commands the parts start, such as listing the stations again, or nil.
-func (vw *view) partsFollow(st *playback.State) tea.Cmd {
+func (vw *view) partsAll(msg tea.Msg) tea.Cmd {
 	parts := vw.parts()
 	cmds := make([]tea.Cmd, 0, len(parts))
 
 	for _, part := range parts {
-		cmd, _ := part.Update(tuiview.PlaybackMsg{State: st})
+		cmd, _ := part.Update(msg)
 
 		cmds = append(cmds, cmd)
 	}

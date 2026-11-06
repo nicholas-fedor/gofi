@@ -10,9 +10,11 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/changes"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	tuiview "github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 )
 
 // TestLoadMarks covers the marks following what the views hold. The Albums tab's favorite album and
@@ -44,7 +46,7 @@ func TestLoadMarks(t *testing.T) {
 
 	_, err = r.favs.Remove(t.Context(), favorites.AlbumKey(&album))
 	require.NoError(t, err)
-	drain(t, r.m, send(r.m, favoritesChangedMsg{}))
+	drain(t, r.m, send(r.m, tuiview.ChangedMsg{Kind: changes.KindFavorites}))
 
 	assert.False(t, r.m.view.marks.Is(favorites.AlbumKey(&album)), "a change by a command marks the rows again")
 	assert.NotContains(t, splitFrame(r.m)[fullTop+4], "* "+album.Title)

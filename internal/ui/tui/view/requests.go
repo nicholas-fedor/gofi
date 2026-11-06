@@ -16,6 +16,14 @@ type OpenArtistMsg struct {
 	Artist media.Artist
 }
 
+// OpenAlbumMsg asks the TUI to open an album's detail on the album's own source, which becomes the
+// active one, as enter on a favorite album does. The Albums tab opens with every album of the
+// source under the detail.
+type OpenAlbumMsg struct {
+	// Album is the album, whose Source and Ref load its tracks.
+	Album media.Album
+}
+
 // CloseArtistMsg asks the TUI to leave the artist whose albums the Albums view lists, as esc does
 // there: the view lists every album again, or the search the artist was found by shows again.
 type CloseArtistMsg struct{}

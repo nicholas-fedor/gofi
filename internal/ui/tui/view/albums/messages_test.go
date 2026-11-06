@@ -174,3 +174,23 @@ func TestUpdateOthers(t *testing.T) {
 		assert.Nil(t, cmd)
 	}
 }
+
+// TestUpdateOpenAlbum covers the TUI's hand-off of an album to open: the view drops an artist's
+// filter, shows its listing, and opens the album's detail, loading its tracks and the first albums.
+func TestUpdateOpenAlbum(t *testing.T) {
+	t.Parallel()
+
+	s, _ := newState(t, &designtest.AlbumsBrowser{}, nil)
+	s.Filter(Artist{Ref: "Massive Attack", Name: "Massive Attack"})
+
+	album := designtest.DetailAlbum()
+
+	cmd, ok := s.Update(view.OpenAlbumMsg{Album: album})
+	require.True(t, ok)
+	assert.NotNil(t, cmd)
+	assert.Empty(t, s.Artist().Ref, "every album of the source shows under it")
+
+	opened, ok := s.Detail()
+	require.True(t, ok)
+	assert.Equal(t, album, opened)
+}

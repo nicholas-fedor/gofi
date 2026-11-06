@@ -152,7 +152,7 @@ func TestPartsFollow(t *testing.T) {
 	vw.register(tabRadio, part)
 	part.EXPECT().Update(tuiview.PlaybackMsg{State: &st}).Return(nil, true).Once()
 
-	assert.Nil(t, vw.partsFollow(&st))
+	assert.Nil(t, vw.partsAll(tuiview.PlaybackMsg{State: &st}))
 }
 
 // TestTypingPart covers the part that takes the keys while a field of it has the focus: the open

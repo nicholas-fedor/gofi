@@ -8,6 +8,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/ui/caption"
+	tuiview "github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 	albumsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/albums"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/nowplaying"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/radio"
@@ -38,6 +39,29 @@ func (m *Model) openArtist(artist *media.Artist) tea.Cmd {
 	m.view.albums.Show()
 
 	return m.view.albums.Load()
+}
+
+// openAlbum opens an album's detail on its source, which becomes the active one. The Albums tab
+// opens under it and lists the source from the top. The Playlists view's detail closes, so its key
+// goes back to its listing.
+//
+// Parameters:
+//   - album: the album, whose Source names the source to list.
+//
+// Returns:
+//   - tea.Cmd: the commands that load the album's tracks and the source's first albums, or nil
+//     when the TUI does not list its source.
+func (m *Model) openAlbum(album *media.Album) tea.Cmd {
+	if !m.lineup.activate(album.Source) {
+		return nil
+	}
+
+	m.view.tab = tabAlbums
+	m.view.lists.Close()
+
+	cmd, _ := m.view.albums.Update(tuiview.OpenAlbumMsg{Album: *album})
+
+	return cmd
 }
 
 // leaveArtist drops the artist filter and lists every album of the active source again, in a

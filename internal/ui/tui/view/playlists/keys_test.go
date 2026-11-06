@@ -4,6 +4,7 @@
 package playlists
 
 import (
+	"context"
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
@@ -11,15 +12,48 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 )
 
-// TestFavoritesKeys covers the keys of Favorites' rows. Enter on a station asks to play it. Enter
-// on an album asks to open its detail, and on an artist to open its albums. x asks to unmark the
-// favorite under the cursor. Enter on a track is the detail's own, which plays from it.
+// The station the fake stations hold.
+const (
+	// boardStation is its name.
+	boardStation = "Groove Salad"
+	// boardStationURL is its stream address.
+	boardStationURL = "https://groove.example/stream"
+)
+
+// fakeStations holds one station, under one ID.
+type fakeStations struct {
+	// ref is the ID of the station it holds, or "" for none.
+	ref string
+}
+
+// Find returns the station the fake holds when ref is its ID.
+//
+// Parameters:
+//   - _: unused.
+//   - ref: the station's ID.
+//
+// Returns:
+//   - stations.Station: the station.
+//   - error: [stations.ErrGone] for another ID.
+func (f *fakeStations) Find(_ context.Context, ref string) (stations.Station, error) {
+	if f.ref == "" || ref != f.ref {
+		return stations.Station{}, stations.ErrGone
+	}
+
+	return stations.Station{Name: boardStation, URL: boardStationURL}, nil
+}
+
+// TestFavoritesKeys covers the keys of Favorites' rows. Enter on an album asks to open its detail,
+// and on an artist to open its albums. x asks to unmark the favorite under the cursor. Enter on a
+// track is the detail's own, which plays from it.
 func TestFavoritesKeys(t *testing.T) {
 	t.Parallel()
 
@@ -33,12 +67,11 @@ func TestFavoritesKeys(t *testing.T) {
 		key  string
 		row  int
 	}{
-		{StationAskMsg{Ref: favs[3].Ref}, "a station plays", keymap.Enter, 3},
-		{AlbumAskMsg{Favorite: favs[1]}, "an album opens", keymap.Enter, 1},
+		{view.OpenAlbumMsg{Album: favs[1].AsAlbum()}, "an album opens", keymap.Enter, 1},
 		{view.OpenArtistMsg{Artist: media.Artist{
 			Source: designtest.ServerKey, Ref: favs[4].Ref, Name: "Massive Attack", Albums: 0,
 		}}, "an artist opens", keymap.Enter, 4},
-		{UnfavorAskMsg{Favorite: favs[0]}, "x unmarks", keymap.Remove, 0},
+		{view.UnfavorMsg{Favorite: favs[0]}, "x unmarks", keymap.Remove, 0},
 	}
 
 	for _, tt := range tests {
@@ -73,19 +106,60 @@ func TestFavoritesKeys(t *testing.T) {
 	assert.False(t, ok)
 }
 
-// TestRecentKeys covers enter on a station's play of Recently played, which asks to play the
-// station again, and x, which unmarks nothing there.
+// TestStationKeys covers enter on a station of Favorites and on a station's play of Recently
+// played, each of which plays the station the user added. A station that is gone plays nothing and
+// fails as the runtime's calls report it, and a view that keeps no stations does nothing.
+func TestStationKeys(t *testing.T) {
+	t.Parallel()
+
+	favs := designtest.BoardFavorites()
+	recent := designtest.BoardPlays().Plays
+
+	for _, tt := range []struct {
+		name      string
+		ref       string
+		list, row int
+	}{
+		{"a favorite station", favs[3].Ref, 0, 3},
+		{"a station's play", recent[2].Ref, 1, 2},
+	} {
+		r := builtinRig(t, tt.list)
+		kept := &fakeStations{ref: tt.ref}
+		r.s.deps.Stations = kept
+		r.s.detail.list.Pos.Cursor = tt.row
+
+		r.ctrl.EXPECT().Play(mock.Anything, []playback.Item{stations.Item(boardStation, boardStationURL, "", 0)}, 0).
+			Return(nil).Once()
+
+		ok, msgs := viewKey(t, r, keymap.Enter)
+		assert.True(t, ok, tt.name)
+		assert.Empty(t, msgs, tt.name)
+
+		kept.ref = ""
+
+		ok, msgs = viewKey(t, r, keymap.Enter)
+		assert.True(t, ok, tt.name)
+		require.Len(t, msgs, 1, tt.name)
+		failed, isCall := msgs[0].(calledMsg)
+		require.True(t, isCall, tt.name)
+		require.ErrorIs(t, failed.err, stations.ErrGone, tt.name)
+
+		r.s.deps.Stations = nil
+
+		ok, msgs = viewKey(t, r, keymap.Enter)
+		assert.True(t, ok, tt.name)
+		assert.Empty(t, msgs, "%s: no stations, no play", tt.name)
+	}
+}
+
+// TestRecentKeys covers x on a station's play of Recently played, which unmarks nothing there.
 func TestRecentKeys(t *testing.T) {
 	t.Parallel()
 
 	r := builtinRig(t, 1)
 	r.s.detail.list.Pos.Cursor = 2
 
-	ok, msgs := viewKey(t, r, keymap.Enter)
-	assert.True(t, ok)
-	assert.Equal(t, []tea.Msg{StationAskMsg{Ref: designtest.BoardPlays().Plays[2].Ref}}, msgs)
-
-	_, ok = r.s.viewKey(keymap.Remove)
+	_, ok := r.s.viewKey(keymap.Remove)
 	assert.False(t, ok, "a play is no favorite to unmark")
 }
 

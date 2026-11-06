@@ -9,9 +9,11 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/nicholas-fedor/gofi/internal/changes"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 )
 
 // TestUpdate covers the messages the view handles whether it shows or not. The pages of playlists
@@ -44,4 +46,21 @@ func TestUpdate(t *testing.T) {
 
 	_, ok = r.s.Update(editedMsg{err: nil})
 	assert.True(t, ok, "the view lands its edits")
+}
+
+// TestUpdateChanged covers the view following a change to the playlists, the favorites or the
+// plays while it lists gofi's own lists, and leaving a change to the stations.
+func TestUpdateChanged(t *testing.T) {
+	t.Parallel()
+
+	r, _, _ := ownRig(t)
+
+	for _, kind := range []changes.Kind{changes.KindPlaylists, changes.KindFavorites, changes.KindHistory} {
+		cmd, ok := r.s.Update(view.ChangedMsg{Kind: kind})
+		assert.True(t, ok, "%v", kind)
+		assert.NotNil(t, cmd, "%v lists them again", kind)
+	}
+
+	_, ok := r.s.Update(view.ChangedMsg{Kind: changes.KindStations})
+	assert.False(t, ok)
 }

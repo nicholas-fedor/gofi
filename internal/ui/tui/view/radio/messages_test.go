@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/changes"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
@@ -75,6 +76,25 @@ func TestRadioUpdate(t *testing.T) {
 
 	_, ok = s.Update(failMsg{err: nil})
 	assert.False(t, ok)
+}
+
+// TestRadioChanged covers the view following a change to the stations or the favorites, which list
+// the stations again once the view has listed them, and leaving the other libraries' changes.
+func TestRadioChanged(t *testing.T) {
+	t.Parallel()
+
+	s := radioWith(t, &fakePlayer{}, 27)
+
+	for _, kind := range []changes.Kind{changes.KindStations, changes.KindFavorites} {
+		cmd, ok := s.Update(view.ChangedMsg{Kind: kind})
+		assert.True(t, ok, "%v", kind)
+
+		_, ok = cmd().(stationsMsg)
+		assert.True(t, ok, "%v lists the stations again", kind)
+	}
+
+	_, ok := s.Update(view.ChangedMsg{Kind: changes.KindHistory})
+	assert.False(t, ok, "the plays leave the stations as they are")
 }
 
 // TestRadioUpdateRoutes covers the messages the view takes besides its stations:

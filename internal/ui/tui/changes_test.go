@@ -14,6 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/changes"
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/source"
+	tuiview "github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 	sourcesview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/sources"
 )
 
@@ -60,10 +61,10 @@ func TestForwardChanges(t *testing.T) {
 		<-done
 
 		assert.Equal(t, []tea.Msg{
-			stationsChangedMsg{},
-			playlistsChangedMsg{},
-			favoritesChangedMsg{},
-			historyChangedMsg{},
+			tuiview.ChangedMsg{Kind: changes.KindStations},
+			tuiview.ChangedMsg{Kind: changes.KindPlaylists},
+			tuiview.ChangedMsg{Kind: changes.KindFavorites},
+			tuiview.ChangedMsg{Kind: changes.KindHistory},
 			scanProgressMsg{percent: 40, running: true},
 			libraryScannedMsg{err: nil, changed: true},
 			sourcesview.SearchMsg{Err: nil, Key: source.LocalKey, On: false},

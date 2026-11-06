@@ -8,7 +8,27 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/playback"
 )
+
+// Marks tells which of the rows a view shows are favorites, as far as the TUI has asked.
+type Marks interface {
+	// Album reports whether an album is a favorite.
+	Album(album *media.Album) bool
+	// Artist reports whether an artist is a favorite.
+	Artist(artist *media.Artist) bool
+	// Track reports whether a track is a favorite.
+	Track(track *media.Track) bool
+	// Queued reports whether a queue entry's item is a favorite.
+	Queued(item *playback.Item) bool
+}
+
+// UnfavorMsg asks the TUI to unmark a favorite at once, as x does on a row of Favorites. The
+// favorite's mark follows, and a toast says what changed.
+type UnfavorMsg struct {
+	// Favorite is the favorite.
+	Favorite favorites.Favorite
+}
 
 // AlbumKeys appends the favorites' keys of albums to keys, as [View.Marked] gathers them.
 //

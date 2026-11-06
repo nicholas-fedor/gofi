@@ -6,6 +6,7 @@ package playlists
 import (
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/changes"
 	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
@@ -55,7 +56,8 @@ const editFailedTitle = "Could not change playlist"
 // Update handles the messages of the Playlists view: the pages of playlists, the tracks of the
 // open detail, and how a change to gofi's own playlists went, which arrive whether the view shows
 // or not. A change that failed asks the TUI for a toast that points at the log. Either way the
-// view lists gofi's own playlists again.
+// view lists gofi's own playlists again, as it does after the playlists, the favorites or the plays
+// changed.
 //
 // Parameters:
 //   - msg: the message.
@@ -73,6 +75,26 @@ func (s *State) Update(msg tea.Msg) (tea.Cmd, bool) {
 		return nil, true
 	case editedMsg:
 		return s.landEdited(&msg), true
+	case view.ChangedMsg:
+		return s.relist(msg.Kind)
+	default:
+		return nil, false
+	}
+}
+
+// relist lists gofi's own playlists again after the playlists, the favorites or the plays changed,
+// as [State.Changed] does.
+//
+// Parameters:
+//   - kind: the library that changed.
+//
+// Returns:
+//   - tea.Cmd: the commands that list them again, or nil.
+//   - bool: whether the change was one the view follows.
+func (s *State) relist(kind changes.Kind) (tea.Cmd, bool) {
+	switch kind {
+	case changes.KindPlaylists, changes.KindFavorites, changes.KindHistory:
+		return s.Changed(), true
 	default:
 		return nil, false
 	}

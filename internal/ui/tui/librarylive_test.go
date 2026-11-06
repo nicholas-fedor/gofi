@@ -11,9 +11,11 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/changes"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/sourcecard"
+	tuiview "github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 )
 
 // scanned lands a scan that changed the index in m, with every command it starts.
@@ -133,5 +135,5 @@ func TestLandLibrary(t *testing.T) {
 	},
 		m.view.sources.Local())
 
-	assert.False(t, m.landLibrary(stationsChangedMsg{}))
+	assert.False(t, m.landLibrary(tuiview.ChangedMsg{Kind: changes.KindStations}))
 }

@@ -50,13 +50,13 @@ func (m *Model) parts() []part {
 		func(msg tea.Msg) (tea.Cmd, bool) { return nil, m.helpMsg(msg) },
 		m.typed, m.searchMsg,
 		m.landWarm,
-		m.favoritesAsk, m.dialogAsk, m.addToMsg, m.navigate,
+		m.dialogAsk, m.addToMsg, m.navigate, m.told,
 		m.settingsMsg, m.view.partsMsg, m.artMsg, m.reported, m.liveMsg,
 	}
 }
 
-// navigate takes the views' asks of the TUI: the artist a search found or a favorite names, the
-// way back from an artist's albums, another active source, and a toast, whose failure it logs. It
+// navigate takes the views' asks to show another place: the artist a search found or a favorite
+// names, the way back from an artist's albums, a favorite album, and another active source. It
 // also takes the changes the Sources view made to the source list.
 //
 // Parameters:
@@ -71,16 +71,39 @@ func (m *Model) navigate(msg tea.Msg) (tea.Cmd, bool) {
 		return m.openArtist(&msg.Artist), true
 	case tuiview.CloseArtistMsg:
 		return m.leaveArtist(), true
+	case tuiview.OpenAlbumMsg:
+		return m.openAlbum(&msg.Album), true
 	case tuiview.ActivateSourceMsg:
 		return m.activateSource(msg), true
 	case sourcesview.ChangedMsg:
 		return m.sourcesChanged(msg), true
+	default:
+		return nil, false
+	}
+}
+
+// told takes the views' asks that show no other place: a toast, whose failure it logs, and a
+// favorite to unmark. It also takes the changes to gofi's own libraries, which it tells every part
+// of.
+//
+// Parameters:
+//   - msg: the message.
+//
+// Returns:
+//   - tea.Cmd: the command the ask starts, or nil.
+//   - bool: whether the message was such an ask.
+func (m *Model) told(msg tea.Msg) (tea.Cmd, bool) {
+	switch msg := msg.(type) {
 	case tuiview.ToastMsg:
 		if msg.Err != nil {
 			m.log.Warn().Err(msg.Err).Str("toast", msg.Title).Msg("view action failed")
 		}
 
 		return m.view.toasts.Push(msg.Kind, msg.Title, msg.Body), true
+	case tuiview.UnfavorMsg:
+		return m.removeFavorite(msg.Favorite), true
+	case tuiview.ChangedMsg:
+		return m.libraryChanged(msg.Kind), true
 	default:
 		return nil, false
 	}

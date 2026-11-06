@@ -9,6 +9,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
+	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
@@ -37,6 +38,12 @@ type Source struct {
 	Status source.Status
 	// Counted reports whether Count is known.
 	Counted bool
+}
+
+// StationFinder finds a station the user added, by its ID as a favorite or a play names it.
+type StationFinder interface {
+	// Find returns the station with an ID.
+	Find(ctx context.Context, ref string) (stations.Station, error)
 }
 
 // Library is gofi's own playlists, as the Playlists view, its detail and the Add to playlist menu
@@ -77,6 +84,9 @@ type Deps struct {
 	) tea.Cmd
 	// SourceName names a source as the sidebar lists it, for the rows of gofi's own lists.
 	SourceName func(key string) string
+	// Stations finds the stations of Favorites and Recently played, which enter plays, or is nil
+	// while gofi keeps no stations here.
+	Stations StationFinder
 }
 
 // State is the state of the Playlists view. It holds the source it lists, which it chooses apart

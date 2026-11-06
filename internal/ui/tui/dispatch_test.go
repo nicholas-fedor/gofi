@@ -45,7 +45,7 @@ func TestToastAsk(t *testing.T) {
 			m, _ := newTestModel(t, "dark")
 			m.log = zerolog.New(&logs)
 
-			_, took := m.navigate(tt.ask)
+			_, took := m.told(tt.ask)
 			require.True(t, took)
 
 			shown := m.view.toasts.Shown()

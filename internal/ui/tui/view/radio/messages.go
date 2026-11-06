@@ -9,6 +9,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/changes"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
@@ -42,6 +43,7 @@ type stationsMsg struct {
 // or not:
 //   - the stations, whose failure to list goes to the lineup.
 //   - each playback snapshot, which the view follows.
+//   - a change to the stations or the favorites, after which it lists the stations again.
 //   - the pages, pauses and lists of Browse, and the outcome of its adds.
 //   - pasted text, which goes into Browse's search field while it has the focus.
 //
@@ -65,6 +67,8 @@ func (s *State) Update(msg tea.Msg) (tea.Cmd, bool) {
 		return nil, true
 	case view.PlaybackMsg:
 		return s.observe(msg.State), true
+	case view.ChangedMsg:
+		return s.changed(msg.Kind)
 	case addedMsg:
 		return s.landAdded(&msg), true
 	case tea.PasteMsg:
@@ -79,6 +83,24 @@ func (s *State) Update(msg tea.Msg) (tea.Cmd, bool) {
 		}
 
 		return s.browse.Update(msg)
+	}
+}
+
+// changed lists the stations again after the stations or the favorites changed, since the
+// favorites list first.
+//
+// Parameters:
+//   - kind: the library that changed.
+//
+// Returns:
+//   - tea.Cmd: the command that lists the stations, or nil.
+//   - bool: whether the change was one the view follows.
+func (s *State) changed(kind changes.Kind) (tea.Cmd, bool) {
+	switch kind {
+	case changes.KindStations, changes.KindFavorites:
+		return s.Reload(), true
+	default:
+		return nil, false
 	}
 }
 

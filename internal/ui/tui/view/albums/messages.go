@@ -7,6 +7,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/list"
 )
 
@@ -16,7 +17,9 @@ type pageMsg struct {
 }
 
 // Update handles the messages of the Albums view: the pages of albums and the album detail's
-// tracks, which arrive whether the view shows or not.
+// tracks, which arrive whether the view shows or not. It also takes the TUI's hand-off of an
+// album to open, once the album's source is the active one: the view lists every album of the
+// source with the album's detail open over them.
 //
 // Parameters:
 //   - msg: the message.
@@ -32,6 +35,11 @@ func (s *State) Update(msg tea.Msg) (tea.Cmd, bool) {
 		s.landDetail(&msg)
 
 		return nil, true
+	case view.OpenAlbumMsg:
+		s.Filter(Artist{Ref: "", Name: ""})
+		s.Show()
+
+		return tea.Batch(s.OpenDetail(&msg.Album), s.Load()), true
 	default:
 		return nil, false
 	}

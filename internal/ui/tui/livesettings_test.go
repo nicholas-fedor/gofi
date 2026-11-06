@@ -15,9 +15,11 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/changes"
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/store"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
+	tuiview "github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 )
 
 // failingReader is settings that cannot be read.
@@ -177,12 +179,12 @@ func TestRadioReload(t *testing.T) {
 
 	m, _ := fullTestModel(t)
 
-	_, cmd := m.Update(stationsChangedMsg{})
+	_, cmd := m.Update(tuiview.ChangedMsg{Kind: changes.KindStations})
 	assert.Nil(t, cmd, "a Radio view that never listed its stations lists them when it opens")
 
 	drain(t, m, m.view.radio.Load())
 
-	_, cmd = m.Update(stationsChangedMsg{})
+	_, cmd = m.Update(tuiview.ChangedMsg{Kind: changes.KindStations})
 	require.NotNil(t, cmd)
 
 	_, ok := m.view.radio.Update(cmd())

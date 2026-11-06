@@ -16,6 +16,7 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/changes"
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/source"
@@ -27,6 +28,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/toast"
+	tuiview "github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 	settingsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/settings"
 )
 
@@ -114,7 +116,7 @@ func TestSettingsMsgsWithoutTheView(t *testing.T) {
 
 	assert.Contains(t, logs.String(), errFake.Error())
 
-	_, ok := m.settingsMsg(stationsChangedMsg{})
+	_, ok := m.settingsMsg(tuiview.ChangedMsg{Kind: changes.KindStations})
 	assert.False(t, ok)
 
 	m.openFolderDialog()

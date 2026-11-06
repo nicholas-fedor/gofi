@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/changes"
 	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/library/history"
@@ -291,10 +292,6 @@ func TestRecentDetailKeys(t *testing.T) {
 		Return(nil).Once()
 	r.key(t, keymap.Enter)
 
-	drain(t, r.m, send(r.m, historyChangedMsg{}))
+	drain(t, r.m, send(r.m, tuiview.ChangedMsg{Kind: changes.KindHistory}))
 	assert.Len(t, slices.Collect(r.m.view.lists.Tracks()), 2, "a play that counted lists the plays again")
-
-	failed, ok := r.m.playStation("")().(errMsg)
-	require.True(t, ok)
-	require.ErrorIs(t, failed.err, stations.ErrGone, "a play of no station plays nothing")
 }

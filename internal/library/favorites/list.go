@@ -86,6 +86,7 @@ func (l *Library) Is(ctx context.Context, keys []Key) (map[Key]bool, error) {
 
 		switch {
 		case errors.Is(err, stations.ErrNotAdded):
+			// A stream of no station the user added is no favorite.
 		case err != nil:
 			return nil, fmt.Errorf("find station: %w", err)
 		default:

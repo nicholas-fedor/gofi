@@ -6,7 +6,7 @@ package view
 import (
 	"image/color"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/changes"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/artwork"
 )
@@ -32,21 +32,17 @@ type PlaybackMsg struct {
 	State *playback.State
 }
 
+// ChangedMsg tells every view that one of gofi's own libraries changed, through the TUI or through
+// a command outside it, so a view that lists the library lists it again.
+type ChangedMsg struct {
+	// Kind is the library that changed: [changes.KindFavorites], [changes.KindHistory],
+	// [changes.KindPlaylists] or [changes.KindStations].
+	Kind changes.Kind
+}
+
 // Covers holds the album covers the TUI has loaded for the terminal's graphics.
 type Covers interface {
 	// Cover returns the cover of an album at a size on a background, or nil while it has not
 	// loaded and the placeholder shows.
 	Cover(source, album string, size artwork.TileSize, bg color.Color) *artwork.Tile
-}
-
-// Marks tells which of the rows a view shows are favorites, as far as the TUI has asked.
-type Marks interface {
-	// Album reports whether an album is a favorite.
-	Album(album *media.Album) bool
-	// Artist reports whether an artist is a favorite.
-	Artist(artist *media.Artist) bool
-	// Track reports whether a track is a favorite.
-	Track(track *media.Track) bool
-	// Queued reports whether a queue entry's item is a favorite.
-	Queued(item *playback.Item) bool
 }

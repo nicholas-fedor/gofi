@@ -5,36 +5,18 @@ package playlists
 
 import (
 	"context"
+	"fmt"
 
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
+	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 )
-
-// UnfavorAskMsg asks the caller to unmark a favorite of Favorites, as the favorite key does.
-type UnfavorAskMsg struct {
-	// Favorite is the favorite.
-	Favorite favorites.Favorite
-}
-
-// StationAskMsg asks the caller to play a station of Favorites or Recently played, found by its
-// ID among the stations the user added.
-type StationAskMsg struct {
-	// Ref is the station's ID.
-	Ref string
-}
-
-// AlbumAskMsg asks the caller to open the album detail of a favorite album on its source, which
-// becomes the active one.
-type AlbumAskMsg struct {
-	// Favorite is the album's favorite.
-	Favorite favorites.Favorite
-}
 
 // gridKey hands a key press to the grid: the view toggle key, and while the grid shows, the keys
 // that move between its cards. The playlist detail, while it shows, takes the keys instead.
@@ -172,9 +154,9 @@ func (s *State) viewKey(key string) (tea.Cmd, bool) {
 }
 
 // builtinKey handles the keys of Favorites and Recently played that a detail's own keys leave.
-// Enter on a station asks to play it. On Favorites, enter on an album or an artist asks to open
-// it on its source, and x asks to unmark the favorite under the cursor at once. Enter on a track
-// plays the list's tracks from it, as the detail's own keys do.
+// Enter on a station plays it. On Favorites, enter on an album or an artist asks to open it on its
+// source, and x asks to unmark the favorite under the cursor at once. Enter on a track plays the
+// list's tracks from it, as the detail's own keys do.
 //
 // Parameters:
 //   - key: the key press.
@@ -189,31 +171,31 @@ func (s *State) builtinKey(key string) (tea.Cmd, bool) {
 	case !ok:
 		return nil, key == keymap.Remove
 	case key == keymap.Remove && row.Favorite != nil:
-		return ask(UnfavorAskMsg{Favorite: *row.Favorite}), true
+		return ask(view.UnfavorMsg{Favorite: *row.Favorite}), true
 	case key != keymap.Enter:
 		return nil, false
 	default:
-		return openRow(&row)
+		return s.openRow(&row)
 	}
 }
 
-// openRow asks for what enter on a row of Favorites or Recently played opens: a station plays,
-// and an album or an artist opens on its source. A track is left to the detail's own keys.
+// openRow acts on enter on a row of Favorites or Recently played: a station plays, and an album or
+// an artist asks to open on its source. A track is left to the detail's own keys.
 //
 // Parameters:
 //   - row: the row.
 //
 // Returns:
-//   - tea.Cmd: the ask, or nil.
-//   - bool: whether the row is one enter asks for.
-func openRow(row *Row) (tea.Cmd, bool) {
+//   - tea.Cmd: the play or the ask, or nil.
+//   - bool: whether the row is one enter acts on.
+func (s *State) openRow(row *Row) (tea.Cmd, bool) {
 	switch {
 	case row.Kind == favorites.KindStation && row.Favorite != nil:
-		return ask(StationAskMsg{Ref: row.Favorite.Ref}), true
+		return s.playStation(row.Favorite.Ref), true
 	case row.Kind == favorites.KindStation && row.Play != nil:
-		return ask(StationAskMsg{Ref: row.Play.Ref}), true
+		return s.playStation(row.Play.Ref), true
 	case row.Kind == favorites.KindAlbum:
-		return ask(AlbumAskMsg{Favorite: *row.Favorite}), true
+		return ask(view.OpenAlbumMsg{Album: row.Favorite.AsAlbum()}), true
 	case row.Kind == favorites.KindArtist:
 		return ask(view.OpenArtistMsg{Artist: media.Artist{
 			Source: row.Favorite.Source, Ref: row.Favorite.Ref, Name: row.Favorite.Title, Albums: 0,
@@ -221,6 +203,37 @@ func openRow(row *Row) (tea.Cmd, bool) {
 	default:
 		return nil, false
 	}
+}
+
+// playStation plays the station a row of Favorites or Recently played names, found by its ID
+// among the stations the user added. A failure reaches the TUI as the runtime's calls report it.
+//
+// Parameters:
+//   - ref: the station's ID.
+//
+// Returns:
+//   - tea.Cmd: the play, or nil while gofi keeps no stations here.
+func (s *State) playStation(ref string) tea.Cmd {
+	kept, player := s.deps.Stations, s.rt.Player
+	if kept == nil {
+		return nil
+	}
+
+	return s.rt.Call(func(ctx context.Context) error {
+		station, err := kept.Find(ctx, ref)
+		if err != nil {
+			return fmt.Errorf("find station: %w", err)
+		}
+
+		item := stations.Item(station.Name, station.URL, station.Codec, station.Kbps)
+
+		err = player.Play(ctx, []playback.Item{item}, 0)
+		if err != nil {
+			return fmt.Errorf("play station: %w", err)
+		}
+
+		return nil
+	})
 }
 
 // detailKey handles the keys of a detail of gofi's own lists. On one of the user's playlists, it

@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/changes"
 	"github.com/nicholas-fedor/gofi/internal/library/availability"
 
 	tea "charm.land/bubbletea/v2"
@@ -26,6 +27,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
+	tuiview "github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 )
 
 // listsRig is a model over a database of its own that keeps gofi's own playlists, the favorites
@@ -178,7 +180,7 @@ func (r *listsRig) favor(t *testing.T, fav favorites.Favorite) {
 	_, err := r.favs.Add(t.Context(), &fav)
 	require.NoError(t, err)
 
-	drain(t, r.m, send(r.m, favoritesChangedMsg{}))
+	drain(t, r.m, send(r.m, tuiview.ChangedMsg{Kind: changes.KindFavorites}))
 }
 
 // played records a play of an item that started ago before now.

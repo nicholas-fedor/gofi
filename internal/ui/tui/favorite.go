@@ -10,6 +10,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/changes"
 	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
@@ -19,13 +20,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/toast"
 	tuiview "github.com/nicholas-fedor/gofi/internal/ui/tui/view"
-	albumsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/albums"
-	playlistsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/playlists"
 )
-
-// favoritesChangedMsg reports that the favorites changed, such as through gofi favorite add over
-// the socket. The views then mark their rows again, and an open Favorites detail lists them again.
-type favoritesChangedMsg struct{}
 
 // favoriteToggledMsg reports how a press of the favorite key went.
 type favoriteToggledMsg struct {
@@ -169,19 +164,7 @@ func (m *Model) landFavorite(msg *favoriteToggledMsg) tea.Cmd {
 	}
 
 	return tea.Batch(m.view.toasts.Push(toast.Info, title, format.Join(msg.fav.Title, msg.fav.Artist)),
-		m.favoritesChanged())
-}
-
-// favoritesChanged follows a change to the favorites. The views mark their rows again. The Radio
-// view lists its stations again, favorites first. While the Playlists view lists gofi's own lists,
-// it lists them again, with an open Favorites detail.
-//
-// Returns:
-//   - tea.Cmd: the commands that list them again.
-func (m *Model) favoritesChanged() tea.Cmd {
-	m.view.marks.Changed()
-
-	return tea.Batch(m.view.radio.Reload(), m.view.lists.Changed())
+		m.libraryChanged(changes.KindFavorites))
 }
 
 // favoriteOf returns the favorite a row is, or would be once marked.
@@ -254,29 +237,7 @@ func listedFavorite(row *tuiview.Row) (favorites.Favorite, error) {
 	}
 }
 
-// favoritesAsk handles what the rows of Favorites and Recently played ask for: a favorite
-// unmarked, a station played, and an album or an artist opened on its source.
-//
-// Parameters:
-//   - msg: the message.
-//
-// Returns:
-//   - tea.Cmd: the command the ask starts, or nil.
-//   - bool: whether the message was such an ask.
-func (m *Model) favoritesAsk(msg tea.Msg) (tea.Cmd, bool) {
-	switch msg := msg.(type) {
-	case playlistsview.UnfavorAskMsg:
-		return m.removeFavorite(msg.Favorite), true
-	case playlistsview.StationAskMsg:
-		return m.playStation(msg.Ref), true
-	case playlistsview.AlbumAskMsg:
-		return m.openFavoriteAlbum(&msg.Favorite), true
-	default:
-		return nil, false
-	}
-}
-
-// removeFavorite unmarks a favorite of Favorites, as the favorite key does on a favorite.
+// removeFavorite unmarks a favorite at once, as a view's [tuiview.UnfavorMsg] asks.
 //
 // Parameters:
 //   - fav: the favorite.
@@ -298,60 +259,4 @@ func (m *Model) removeFavorite(fav favorites.Favorite) tea.Cmd {
 
 		return favoriteToggledMsg{err: err, fav: fav, stream: "", added: false}
 	})
-}
-
-// playStation plays the station a row of Favorites or Recently played names, found by its ID
-// among the stations the user added.
-//
-// Parameters:
-//   - ref: the station's ID.
-//
-// Returns:
-//   - tea.Cmd: the play, which delivers an errMsg when it fails.
-func (m *Model) playStation(ref string) tea.Cmd {
-	kept, player := m.opts.Radio.Stations, m.ctrl
-	if kept == nil {
-		return nil
-	}
-
-	return m.run(func(ctx context.Context) tea.Msg {
-		station, err := kept.Find(ctx, ref)
-		if err != nil {
-			return errMsg{err: err}
-		}
-
-		item := stations.Item(station.Name, station.URL, station.Codec, station.Kbps)
-
-		err = player.Play(ctx, []playback.Item{item}, 0)
-		if err != nil {
-			return errMsg{err: fmt.Errorf("play station: %w", err)}
-		}
-
-		return nil
-	})
-}
-
-// openFavoriteAlbum opens the album detail of a favorite album on its source, which becomes the
-// active one. It asks the source for the album's tracks. The Albums tab lists the source from the
-// top under it.
-//
-// Parameters:
-//   - fav: the album's favorite.
-//
-// Returns:
-//   - tea.Cmd: the commands that load the album's tracks and the source's first albums, or nil
-//     when the TUI does not list its source.
-func (m *Model) openFavoriteAlbum(fav *favorites.Favorite) tea.Cmd {
-	if !m.lineup.activate(fav.Source) {
-		return nil
-	}
-
-	m.view.tab = tabAlbums
-	m.view.lists.Close()
-	m.view.albums.Filter(albumsview.Artist{Ref: "", Name: ""})
-	m.view.albums.Show()
-
-	album := fav.AsAlbum()
-
-	return tea.Batch(m.view.albums.OpenDetail(&album), m.view.albums.Load())
 }

@@ -8,6 +8,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/changes"
 	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/media"
@@ -91,7 +92,7 @@ func (m *Model) addToMsg(msg tea.Msg) (tea.Cmd, bool) {
 
 		added := m.view.toasts.Push(toast.Info, toastAddedPrefix+msg.Name, msg.Body)
 
-		return tea.Batch(added, m.view.lists.Changed()), true
+		return tea.Batch(added, m.libraryChanged(changes.KindPlaylists)), true
 	default:
 		return nil, false
 	}
