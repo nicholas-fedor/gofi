@@ -11,10 +11,12 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
 )
 
@@ -140,9 +142,12 @@ func TestRadioAskKeys(t *testing.T) {
 		want tea.Msg
 		key  string
 	}{
-		{AddStationAskMsg{}, keymap.New},
-		{EditStationAskMsg{Station: boardStations()[1]}, keymap.Edit},
-		{ImportAskMsg{Stations: boardStations()}, keymap.Import},
+		{view.AddStationMsg{}, keymap.New},
+		{view.EditStationMsg{
+			Name: boardStations()[1].Name, URL: boardStations()[1].URL, Genre: boardStations()[1].Genre,
+			Country: boardStations()[1].Country,
+		}, keymap.Edit},
+		{view.ImportStationsMsg{Known: knownStations()}, keymap.Import},
 	}
 
 	for _, tt := range tests {
@@ -218,4 +223,19 @@ func TestRadioBrowseKeys(t *testing.T) {
 	_, ok = s.Key(keymap.Down, "")
 	assert.True(t, ok)
 	assert.Equal(t, 1, s.pos.Cursor, "the list takes its keys again")
+}
+
+// knownStations returns the board's stations by name and stream address, as an import knows them.
+//
+// Returns:
+//   - []stations.Entry: the stations.
+func knownStations() []stations.Entry {
+	listed := boardStations()
+	known := make([]stations.Entry, 0, len(listed))
+
+	for i := range listed {
+		known = append(known, stations.Entry{Name: listed[i].Name, URL: listed[i].URL})
+	}
+
+	return known
 }

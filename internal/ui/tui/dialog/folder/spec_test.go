@@ -27,7 +27,7 @@ func TestSpec(t *testing.T) {
 		return func() tea.Msg { return fn(t.Context()) }
 	}}
 
-	opened, cmd, ok := Spec(rt, view.AddFolderMsg{Keep: func(string) tea.Cmd { return nil }})
+	opened, cmd, ok := Spec().Open(rt, view.AddFolderMsg{Keep: func(string) tea.Cmd { return nil }})
 	require.True(t, ok)
 	assert.Nil(t, cmd)
 	assert.IsType(t, &Dialog{}, opened)
@@ -37,7 +37,7 @@ func TestSpec(t *testing.T) {
 		Remove: func() tea.Cmd { removed = true; return nil }, Folder: "/srv/music", Others: true,
 	}
 
-	opened, _, ok = Spec(rt, ask)
+	opened, _, ok = Spec().Open(rt, ask)
 	require.True(t, ok)
 
 	question, isConfirm := opened.(*confirm.Dialog)
@@ -49,13 +49,14 @@ func TestSpec(t *testing.T) {
 	assert.True(t, removed, "yes removes the folder")
 
 	ask.Others = false
-	opened, _, _ = Spec(rt, ask)
+	opened, _, _ = Spec().Open(rt, ask)
 	last, isConfirm := opened.(*confirm.Dialog)
 	require.True(t, isConfirm)
 	assert.Equal(t, keptTracksCopy, last.Lines()[1].Text, "the last folder's tracks stay")
 
-	opened, cmd, ok = Spec(rt, tea.KeyPressMsg{})
+	opened, cmd, ok = Spec().Open(rt, tea.KeyPressMsg{})
 	assert.False(t, ok)
 	assert.Nil(t, opened)
 	assert.Nil(t, cmd)
+	assert.Nil(t, Spec().Land, "the dialogs alone take their outcomes")
 }

@@ -39,17 +39,20 @@ const deleteCopy = "Delete"
 // Returns:
 //   - view.DialogSpec: the spec.
 func Spec(lib Library) view.DialogSpec {
-	return func(rt *view.Runtime, msg tea.Msg) (dialog.Dialog, tea.Cmd, bool) {
-		switch msg := msg.(type) {
-		case view.NewPlaylistMsg, view.RenamePlaylistMsg, view.DeletePlaylistMsg:
-			if lib == nil {
-				return nil, nil, true
-			}
+	return view.DialogSpec{
+		Open: func(rt *view.Runtime, msg tea.Msg) (dialog.Dialog, tea.Cmd, bool) {
+			switch msg := msg.(type) {
+			case view.NewPlaylistMsg, view.RenamePlaylistMsg, view.DeletePlaylistMsg:
+				if lib == nil {
+					return nil, nil, true
+				}
 
-			return open(lib, rt, msg), nil, true
-		default:
-			return nil, nil, false
-		}
+				return open(lib, rt, msg), nil, true
+			default:
+				return nil, nil, false
+			}
+		},
+		Land: nil,
 	}
 }
 

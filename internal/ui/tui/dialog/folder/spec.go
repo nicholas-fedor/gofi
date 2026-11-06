@@ -26,10 +26,15 @@ const (
 	keptTracksCopy = "Its tracks stay in the library."
 )
 
-// The music folders' dialogs answer their asks.
-var _ view.DialogSpec = Spec
+// Spec returns the spec of the music folders' dialogs, whose outcomes the dialogs alone take.
+//
+// Returns:
+//   - view.DialogSpec: the spec.
+func Spec() view.DialogSpec {
+	return view.DialogSpec{Open: open, Land: nil}
+}
 
-// Spec opens the music folders' dialogs a view asks for: the Add folder dialog, which checks a
+// open opens the music folders' dialogs a view asks for: the Add folder dialog, which checks a
 // folder as the music folders setting reads it and hands it to the ask's Keep, and the question
 // before a folder is removed. The question says whether the folder's tracks leave the library,
 // which they do while other folders stay to rescan.
@@ -44,7 +49,7 @@ var _ view.DialogSpec = Spec
 //   - bool: whether the message was such an ask.
 //
 //nolint:ireturn // A spec opens dialogs of many types, held as dialog.Dialog.
-func Spec(rt *view.Runtime, msg tea.Msg) (dialog.Dialog, tea.Cmd, bool) {
+func open(rt *view.Runtime, msg tea.Msg) (dialog.Dialog, tea.Cmd, bool) {
 	switch msg := msg.(type) {
 	case view.AddFolderMsg:
 		return New(Deps{Check: settings.ExpandFolder, Keep: msg.Keep, Run: rt.Run}), nil, true

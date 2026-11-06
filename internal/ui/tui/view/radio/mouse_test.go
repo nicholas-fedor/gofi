@@ -11,6 +11,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/menu"
 )
 
@@ -46,7 +47,7 @@ func TestRadioClicks(t *testing.T) {
 	cmd, ok = s.Click(ButtonZone{Key: keymap.Import})
 	require.True(t, ok)
 	require.NotNil(t, cmd)
-	assert.Equal(t, ImportAskMsg{Stations: boardStations()}, cmd(), "a button does what its key does")
+	assert.Equal(t, view.ImportStationsMsg{Known: knownStations()}, cmd(), "a button does what its key does")
 
 	_, ok = s.DoubleClick(ButtonZone{Key: keymap.Browse})
 	assert.False(t, ok, "a double-click on a button opens nothing more")

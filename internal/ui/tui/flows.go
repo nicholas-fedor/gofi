@@ -124,7 +124,7 @@ func (m *Model) flowOutcome(msg tea.Msg) (tea.Cmd, bool) {
 
 		return nil, true
 	default:
-		if cmd, ok := m.stationOutcome(msg); ok {
+		if cmd, ok := m.dialogLand(msg); ok {
 			return cmd, true
 		}
 

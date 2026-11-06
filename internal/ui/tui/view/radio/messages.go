@@ -15,22 +15,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
-// AddStationAskMsg asks the caller to open the Add station dialog.
-type AddStationAskMsg struct{}
-
-// EditStationAskMsg asks the caller to open the Edit station dialog of a station.
-type EditStationAskMsg struct {
-	// Station is the station to edit.
-	Station Station
-}
-
-// ImportAskMsg asks the caller to open the Import M3U/PLS dialog, which knows the stations the
-// view lists.
-type ImportAskMsg struct {
-	// Stations are the stations the view lists.
-	Stations []Station
-}
-
 // stationsMsg delivers the stations, or why they could not be loaded.
 type stationsMsg struct {
 	// err is why the stations could not be loaded, or nil.

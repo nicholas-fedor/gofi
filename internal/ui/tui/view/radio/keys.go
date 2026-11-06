@@ -8,6 +8,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
@@ -74,16 +75,25 @@ func (s *State) Key(key, text string) (tea.Cmd, bool) {
 func (s *State) askKey(key string) (tea.Cmd, bool) {
 	switch key {
 	case keymap.New:
-		return view.Ask(AddStationAskMsg{}), true
+		return view.Ask(view.AddStationMsg{}), true
 	case keymap.Edit:
 		focused, ok := s.station()
 		if !ok {
 			return nil, true
 		}
 
-		return view.Ask(EditStationAskMsg{Station: focused}), true
+		return view.Ask(view.EditStationMsg{
+			Name: focused.Name, URL: focused.URL, Genre: focused.Genre, Country: focused.Country,
+		}), true
 	case keymap.Import:
-		return view.Ask(ImportAskMsg{Stations: s.Stations()}), true
+		listed := s.Stations()
+		known := make([]stations.Entry, 0, len(listed))
+
+		for i := range listed {
+			known = append(known, stations.Entry{Name: listed[i].Name, URL: listed[i].URL})
+		}
+
+		return view.Ask(view.ImportStationsMsg{Known: known}), true
 	case keymap.Browse:
 		if s.browse == nil {
 			return nil, true

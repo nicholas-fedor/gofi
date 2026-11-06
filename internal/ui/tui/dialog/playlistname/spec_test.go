@@ -58,19 +58,19 @@ func TestSpec(t *testing.T) {
 	rt := &view.Runtime{}
 	spec := Spec(&fakeLibrary{})
 
-	opened, _, ok := spec(rt, view.NewPlaylistMsg{Then: nil})
+	opened, _, ok := spec.Open(rt, view.NewPlaylistMsg{Then: nil})
 	require.True(t, ok)
 	created, isName := opened.(*Dialog)
 	require.True(t, isName)
 	assert.Equal(t, NewTitle, created.Title())
 
-	opened, _, ok = spec(rt, view.RenamePlaylistMsg{Name: "Late Night"})
+	opened, _, ok = spec.Open(rt, view.RenamePlaylistMsg{Name: "Late Night"})
 	require.True(t, ok)
 	renamed, isName := opened.(*Dialog)
 	require.True(t, isName)
 	assert.Equal(t, "Late Night", renamed.Name())
 
-	opened, _, ok = spec(rt, view.DeletePlaylistMsg{Delete: nil, Title: "Late Night", Details: "3 tracks · 9 min"})
+	opened, _, ok = spec.Open(rt, view.DeletePlaylistMsg{Delete: nil, Title: "Late Night", Details: "3 tracks · 9 min"})
 	require.True(t, ok)
 
 	question, isPanel := opened.(confirm.Panel)
@@ -78,11 +78,11 @@ func TestSpec(t *testing.T) {
 	assert.Equal(t, "Delete Late Night", question.Title())
 	assert.Equal(t, "3 tracks · 9 min", question.Lines()[0].Text)
 
-	opened, _, ok = Spec(nil)(rt, view.RenamePlaylistMsg{Name: "Late Night"})
+	opened, _, ok = Spec(nil).Open(rt, view.RenamePlaylistMsg{Name: "Late Night"})
 	assert.True(t, ok, "the ask is taken")
 	assert.Nil(t, opened, "gofi keeps no playlists to rename")
 
-	_, _, ok = spec(rt, tea.KeyPressMsg{})
+	_, _, ok = spec.Open(rt, tea.KeyPressMsg{})
 	assert.False(t, ok)
 }
 

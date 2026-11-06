@@ -14,6 +14,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/settings"
@@ -24,6 +25,8 @@ import (
 	confirmdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/confirm"
 	folderdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/folder"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/playlistname"
+	stationdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/station"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/stationimport"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/status"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/live"
@@ -293,4 +296,33 @@ func TestEditFails(t *testing.T) {
 
 	drain(t, r.m, r.m.view.lists.Delete(&bad))
 	assert.Contains(t, toastTitles(r.m), "Could not change playlist | "+toast.LogBody)
+}
+
+// TestDialogLand covers the outcomes of the dialogs whose packages own them, which the model takes
+// whatever dialog shows: a station removal the editor refused toasts its failure, an import counts
+// what it added in a toast, and a message that is no outcome is left to the other parts.
+func TestDialogLand(t *testing.T) {
+	t.Parallel()
+
+	r := newRadioRig(t)
+
+	drain(t, r.m, send(r.m, stationdialog.RemovedMsg{Err: errEditor, Name: "FIP"}))
+	assert.Contains(t, toastTitles(r.m), "Could not remove station | "+toast.LogBody)
+
+	cmd, ok := r.m.dialogLand(stationimport.ImportedMsg{Err: nil, Owner: nil, Tally: stations.Tally{Added: 4}, Gen: 0})
+	require.True(t, ok)
+
+	batch, isBatch := cmd().(tea.BatchMsg)
+	require.True(t, isBatch)
+
+	for _, ask := range batch {
+		if ask != nil {
+			r.m.Update(ask())
+		}
+	}
+
+	assert.Contains(t, toastTitles(r.m), "Stations imported | 4 stations added")
+
+	_, ok = r.m.dialogLand(live.StateMsg{})
+	assert.False(t, ok)
 }

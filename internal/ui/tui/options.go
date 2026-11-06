@@ -28,11 +28,34 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/artwork"
 	accountdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/account"
+	stationdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/station"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/stationimport"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/live"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/radio"
 	settingsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/settings"
 	sourcesview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/sources"
 )
+
+// StationEditor adds, changes and removes the radio stations the Radio view lists, and reads the
+// playlists its Import dialog names. Its calls run outside the update loop.
+type StationEditor interface {
+	// AddStation adds a station with the details known of it.
+	AddStation(ctx context.Context, name, rawURL string, details stations.Details) (stations.Station, error)
+	// UpdateStation changes the name, the stream URL, the genre and the country of the station
+	// with name.
+	UpdateStation(ctx context.Context, name string, change stations.Change) (stations.Station, error)
+	// RemoveStation removes the station with name.
+	RemoveStation(ctx context.Context, name string) error
+	// ReadPlaylist reads the stations of the M3U or PLS playlist at path, which may start with ~.
+	ReadPlaylist(ctx context.Context, path string) ([]stations.Entry, error)
+	// ImportStations adds the stations of a playlist, leaving out each whose name a station has.
+	ImportStations(ctx context.Context, entries []stations.Entry) (stations.Tally, error)
+	// Find returns the station the user keeps with an ID, as a play or a favorite names it.
+	Find(ctx context.Context, ref string) (stations.Station, error)
+	// Keep returns the station the user added with a stream address, adding it first when the
+	// stations do not hold it.
+	Keep(ctx context.Context, entry *stations.Entry, details stations.Details) (stations.Station, error)
+}
 
 // LibrarySetup keeps the music folders the first run picks, which it counts and scans. Its calls
 // run outside the update loop.
@@ -203,6 +226,15 @@ type Options struct {
 	// Hooks are what the Settings view reaches beyond the settings themselves.
 	Hooks SettingsHooks
 }
+
+// The stations library keeps the stations the Radio view changes. The first run's setup adds the
+// stations of the Add station dialog, and the editor those of Browse and of the station dialogs.
+var (
+	_ StationEditor          = (*stations.Library)(nil)
+	_ stationdialog.Stations = StationEditor(nil)
+	_ stationimport.Importer = StationEditor(nil)
+	_ radio.Adder            = StationEditor(nil)
+)
 
 // These types implement the TUI's interfaces and those of its views:
 //   - the radio-browser.info client finds the stations.

@@ -8,6 +8,8 @@ import (
 
 	folderdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/folder"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/playlistname"
+	stationdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/station"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/stationimport"
 	tuiview "github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 )
 
@@ -21,13 +23,13 @@ type dialogSpec func(m *Model, msg tea.Msg) (tea.Cmd, bool)
 //   - []dialogSpec: the dialogs.
 func dialogSpecs() []dialogSpec {
 	return []dialogSpec{
-		(*Model).stationAsk, (*Model).sourceAsk,
+		(*Model).sourceAsk,
 		(*Model).scrobbleAsk, (*Model).themeAsk,
 	}
 }
 
 // viewDialogs returns the specs of the dialogs whose packages own them, each opened over the
-// views' runtime: the music folders' and the playlists'.
+// views' runtime: the music folders', the playlists' and the stations'.
 //
 // Returns:
 //   - []tuiview.DialogSpec: the specs.
@@ -39,7 +41,41 @@ func (m *Model) viewDialogs() []tuiview.DialogSpec {
 		names = m.opts.Playlists
 	}
 
-	return []tuiview.DialogSpec{folderdialog.Spec, playlistname.Spec(names)}
+	// A nil editor must reach the specs as no stations at all.
+	var kept stationdialog.Stations
+
+	var importer stationimport.Importer
+
+	if editor := m.opts.Radio.Stations; editor != nil {
+		kept, importer = editor, editor
+	}
+
+	return []tuiview.DialogSpec{
+		folderdialog.Spec(), playlistname.Spec(names), stationdialog.Spec(kept), stationimport.Spec(importer),
+	}
+}
+
+// dialogLand takes in an outcome of the dialogs whose packages own them, whether the dialog still
+// shows or not.
+//
+// Parameters:
+//   - msg: the message.
+//
+// Returns:
+//   - tea.Cmd: the command the outcome starts, or nil.
+//   - bool: whether the message was such an outcome.
+func (m *Model) dialogLand(msg tea.Msg) (tea.Cmd, bool) {
+	for _, spec := range m.viewDialogs() {
+		if spec.Land == nil {
+			continue
+		}
+
+		if cmd, ok := spec.Land(msg); ok {
+			return cmd, true
+		}
+	}
+
+	return nil, false
 }
 
 // dialogAsk opens the dialog a view's message asks for.
@@ -58,7 +94,7 @@ func (m *Model) dialogAsk(msg tea.Msg) (tea.Cmd, bool) {
 	}
 
 	for _, spec := range m.viewDialogs() {
-		opened, cmd, ok := spec(m.viewRuntime(), msg)
+		opened, cmd, ok := spec.Open(m.viewRuntime(), msg)
 		if !ok {
 			continue
 		}

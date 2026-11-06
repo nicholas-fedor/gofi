@@ -14,6 +14,7 @@ import (
 	accountdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/account"
 	welcomedialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/welcome"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/live"
+	tuiview "github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 	settingsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/settings"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
@@ -186,7 +187,7 @@ func (m *Model) welcomeAct(cmd tea.Cmd, action welcomedialog.Action) tea.Cmd {
 	case welcomedialog.OpensPlex:
 		return tea.Batch(cmd, m.withSecrets(addFlow(accountdialog.Plex())))
 	case welcomedialog.OpensStation:
-		m.openAddStation(m.opts.Radio.Stations)
+		return tea.Batch(cmd, tuiview.Ask(tuiview.AddStationMsg{}))
 	case welcomedialog.Closes:
 		m.view.welcome = nil
 	case welcomedialog.Stays:

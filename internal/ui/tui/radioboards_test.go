@@ -111,7 +111,7 @@ func editStationBoard(t *testing.T, listed radio.Station) *stationdialog.Dialog 
 	t.Helper()
 
 	listed.URL = "https://stream-relay-geo.ntslive.net/stream"
-	station := editedStation(&listed)
+	station := stationdialog.Station{Name: listed.Name, URL: listed.URL, Genre: listed.Genre, Country: listed.Country}
 	editor := designtest.NewStations()
 
 	return stationdialog.NewEdit(stationdialog.Deps{Adder: nil, Editor: editor, Remover: editor, Run: testRun(t)},
