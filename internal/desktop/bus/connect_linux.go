@@ -15,8 +15,15 @@ import (
 	"github.com/godbus/dbus/v5"
 )
 
-// addressVar names the environment variable that holds the session bus address.
-const addressVar = "DBUS_SESSION_BUS_ADDRESS"
+// The session bus on Linux.
+const (
+	// Supported reports that Linux runs the session bus integrations: the media controls, the
+	// notifications, the tray icon and the Plasma widget, with the systemd service and the
+	// terminal that opens the TUI from the desktop.
+	Supported = true
+	// addressVar names the environment variable that holds the session bus address.
+	addressVar = "DBUS_SESSION_BUS_ADDRESS"
+)
 
 // Connect opens a private connection to the session bus. It never starts a bus.
 //

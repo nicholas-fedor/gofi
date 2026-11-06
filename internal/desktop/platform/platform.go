@@ -3,8 +3,6 @@
 
 package platform
 
-import "github.com/nicholas-fedor/gofi/internal/ipc"
-
 // Features are the desktop features a system supports.
 type Features struct {
 	// Integrations reports whether the session bus integrations run: the media controls, the
@@ -14,12 +12,4 @@ type Features struct {
 	// Attach reports whether a terminal can open the TUI of gofi serve, which takes a Unix
 	// system.
 	Attach bool
-}
-
-// Here returns the features of the running system.
-//
-// Returns:
-//   - Features: its features.
-func Here() Features {
-	return Features{Integrations: integrations, Attach: ipc.CanAttach()}
 }

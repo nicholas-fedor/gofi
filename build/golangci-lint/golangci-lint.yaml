@@ -104,6 +104,13 @@ linters:
           deny:
             - pkg: github.com/nicholas-fedor/gofi
               desc: internal/media is the shared vocabulary and imports nothing of gofi's own
+        platform-leaf:
+          list-mode: lax
+          files:
+            - "**/internal/desktop/platform/*.go"
+          deny:
+            - pkg: github.com/nicholas-fedor/gofi
+              desc: internal/desktop/platform only describes the features, which the composition root fills in
         refusal-leaf:
           list-mode: lax
           files:

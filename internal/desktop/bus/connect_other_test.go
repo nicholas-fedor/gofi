@@ -15,6 +15,8 @@ import (
 func TestConnect(t *testing.T) {
 	t.Parallel()
 
+	require.False(t, Supported)
+
 	_, err := Connect(t.Context())
 	require.ErrorIs(t, err, ErrUnreachable)
 }

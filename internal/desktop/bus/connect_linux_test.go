@@ -122,9 +122,11 @@ func TestDial(t *testing.T) {
 	}
 }
 
-// TestConnect covers finding and dialing the bus from the environment, and the session with no
-// bus that TestMain sets up.
+// TestConnect covers Linux running the session bus integrations, finding and dialing the bus from
+// the environment, and the session with no bus that TestMain sets up.
 func TestConnect(t *testing.T) {
+	assert.True(t, Supported, "Linux runs the session bus integrations")
+
 	t.Setenv(addressVar, bustest.Start(t))
 
 	conn, err := Connect(t.Context())
