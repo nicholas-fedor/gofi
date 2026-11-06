@@ -20,6 +20,7 @@ core.[0-9]*
 /gofi
 /bin/
 /dist/
+/build/plasmoid/
 
 pkg/
 src/

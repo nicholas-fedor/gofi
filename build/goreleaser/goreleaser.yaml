@@ -39,6 +39,12 @@ gomod:
 before:
   hooks:
     - go mod tidy -diff
+    # The plasmoid shows the release's version, which the committed metadata.json cannot know,
+    # so the archives and the package take a copy that carries it.
+    - >-
+      sh -c 'rm -rf build/plasmoid && cp -r plasmoid build/plasmoid &&
+      sed -i "s/\"Version\": \"[^\"]*\"/\"Version\": \"{{ .Version }}\"/" build/plasmoid/metadata.json &&
+      grep -q "\"Version\": \"{{ .Version }}\"" build/plasmoid/metadata.json'
 
 ################################################################################
 # Go Binary Build Configuration
@@ -127,7 +133,7 @@ archives:
         strip_parent: true
       - src: build/package/icons/hicolor
         dst: share/icons/hicolor
-      - src: plasmoid
+      - src: build/plasmoid
         dst: share/plasma/plasmoids/com.nickfedor.gofi
     builds_info:
       mtime: "{{ .CommitDate }}"
@@ -248,7 +254,7 @@ nfpms:
     archlinux: *archlinux
     file_name_template: *package_name
     contents:
-      - src: plasmoid
+      - src: build/plasmoid
         dst: /usr/share/plasma/plasmoids/com.nickfedor.gofi
         type: tree
       - src: LICENSE.md
