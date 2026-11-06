@@ -33,7 +33,7 @@ func TestStatusSettings(t *testing.T) {
 	}))
 
 	var out bytes.Buffer
-	require.NoError(t, showStatus(ctx, &out, sess))
+	require.NoError(t, showStatus(ctx, &out, sess, scrobble.Builtin(scrobble.DefaultEndpoints())))
 	assert.Equal(t, "listenbrainz  not linked                 on   0 queued\n"+
 		"lastfm        not linked                 off  0 queued\n"+
 		"servers       each server's own sign-in  on   1 queued\n", out.String())
@@ -50,11 +50,11 @@ func TestWriteFailures(t *testing.T) {
 	ctx := t.Context()
 
 	require.ErrorIs(t, loginListenBrainz(ctx, failingWriter{}, sess, opts), errWrite)
-	require.ErrorIs(t, showStatus(ctx, failingWriter{}, sess), errWrite)
+	require.ErrorIs(t, showStatus(ctx, failingWriter{}, sess, scrobble.Builtin(scrobble.DefaultEndpoints())), errWrite)
 	require.ErrorIs(t, logout(ctx, failingWriter{}, sess, scrobble.ListenBrainz, opts), errWrite)
 
 	require.NoError(t, sess.Store.Close())
 
 	var out bytes.Buffer
-	require.Error(t, showStatus(ctx, &out, sess))
+	require.Error(t, showStatus(ctx, &out, sess, scrobble.Builtin(scrobble.DefaultEndpoints())))
 }

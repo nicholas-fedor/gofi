@@ -11,8 +11,6 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/nicholas-fedor/gofi/internal/scrobble/lastfm"
-	"github.com/nicholas-fedor/gofi/internal/scrobble/listenbrainz"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 )
@@ -29,7 +27,7 @@ var (
 	// missing. Such a service is skipped quietly.
 	errNotLinked = errors.New("not linked")
 	// errGone is returned for a server whose source was removed, so its plays can never go.
-	errGone = fmt.Errorf("%w: the music server was removed", errRejected)
+	errGone = fmt.Errorf("%w: the music server was removed", ErrRejected)
 	// errNotConnected is returned for a server gofi has not connected, so its plays wait.
 	errNotConnected = errors.New("the music server is not connected")
 )
@@ -89,32 +87,7 @@ func (r *resolver) credentials(ctx context.Context, service string, items ...str
 	return values, nil
 }
 
-// lastfm returns the Last.fm sender.
-//
-// Parameters:
-//   - ctx: bounds the reads.
-//
-// Returns:
-//   - sender: the sender.
-//   - error: a failure that skips the service quietly when it is not linked or misses a
-//     credential, or the secrets failure.
-//
-//nolint:ireturn // Each service has its own sender.
-func (r *resolver) lastfm(ctx context.Context) (sender, error) {
-	values, err := r.credentials(ctx, Lastfm, itemLastfmKey, itemLastfmSecret, itemLastfmSession)
-	if err != nil {
-		return nil, err
-	}
-
-	client, err := lastfm.New(r.deps.Endpoints.Lastfm, values[0], values[1], r.deps.HTTP)
-	if err != nil {
-		return nil, fmt.Errorf("last.fm: %w", err)
-	}
-
-	return lastfmSender{client: client, session: values[2]}, nil
-}
-
-// linked reports whether ListenBrainz or Last.fm is linked.
+// linked reports whether a service is linked.
 //
 // Parameters:
 //   - ctx: bounds the query.
@@ -139,53 +112,31 @@ func (r *resolver) linked(ctx context.Context, service string) (bool, error) {
 	}
 }
 
-// listenBrainz returns the ListenBrainz sender.
+// sender returns the sender of a service: a linked service by its name, or a music server by
+// its source key.
 //
 // Parameters:
 //   - ctx: bounds the reads.
+//   - name: the service's name, or the server's source key.
 //
 // Returns:
-//   - sender: the sender.
-//   - error: a failure that skips the service quietly when it is not linked or misses a
-//     credential, or the secrets failure.
-//
-//nolint:ireturn // Each service has its own sender.
-func (r *resolver) listenBrainz(ctx context.Context) (sender, error) {
-	values, err := r.credentials(ctx, ListenBrainz, itemListenBrainzToken)
-	if err != nil {
-		return nil, err
-	}
-
-	client, err := listenbrainz.New(r.deps.Endpoints.ListenBrainz, r.deps.HTTP)
-	if err != nil {
-		return nil, fmt.Errorf("listenbrainz: %w", err)
-	}
-
-	return listenBrainzSender{client: client, token: values[0]}, nil
-}
-
-// sender returns the sender of a service: ListenBrainz, Last.fm, or a music server by its
-// source key.
-//
-// Parameters:
-//   - ctx: bounds the reads.
-//   - service: the service.
-//
-// Returns:
-//   - sender: the sender.
+//   - Sender: the sender.
 //   - error: a failure that skips the service quietly when it is not linked, a refusal for a
 //     removed music server, whose plays can never go, or the secrets or connection failure.
 //
 //nolint:ireturn // Each service has its own sender.
-func (r *resolver) sender(ctx context.Context, service string) (sender, error) {
-	switch service {
-	case ListenBrainz:
-		return r.listenBrainz(ctx)
-	case Lastfm:
-		return r.lastfm(ctx)
-	default:
-		return r.server(ctx, service)
+func (r *resolver) sender(ctx context.Context, name string) (Sender, error) {
+	service, ok := r.deps.service(name)
+	if !ok {
+		return r.server(ctx, name)
 	}
+
+	values, err := r.credentials(ctx, name, service.Items()...)
+	if err != nil {
+		return nil, err
+	}
+
+	return service.Open(values, r.deps.HTTP) //nolint:wrapcheck // Each service names itself.
 }
 
 // server returns the sender of the music server with a source key: the reporter of the server
@@ -197,24 +148,22 @@ func (r *resolver) sender(ctx context.Context, service string) (sender, error) {
 //   - key: the source key, such as subsonic:3.
 //
 // Returns:
-//   - sender: the sender.
+//   - serverSender: the sender.
 //   - error: a refusal for a removed source, whose plays can never go. A failure that keeps the
 //     plays waiting for a source gofi has not connected. Otherwise the read failure.
-//
-//nolint:ireturn // Each service has its own sender.
-func (r *resolver) server(ctx context.Context, key string) (sender, error) {
+func (r *resolver) server(ctx context.Context, key string) (serverSender, error) {
 	all, err := accounts.List(ctx, r.deps.Store)
 	if err != nil {
-		return nil, err //nolint:wrapcheck // accounts errors already say what failed.
+		return serverSender{server: nil}, err //nolint:wrapcheck // accounts errors already say what failed.
 	}
 
 	if !slices.ContainsFunc(all, func(acct accounts.Account) bool { return acct.Key() == key }) {
-		return nil, fmt.Errorf("%w: %s", errGone, key)
+		return serverSender{server: nil}, fmt.Errorf("%w: %s", errGone, key)
 	}
 
 	player, err := r.deps.Players.Lookup(key)
 	if err != nil || player.Report == nil {
-		return nil, fmt.Errorf("%w: %s", errNotConnected, key)
+		return serverSender{server: nil}, fmt.Errorf("%w: %s", errNotConnected, key)
 	}
 
 	return serverSender{server: player.Report}, nil

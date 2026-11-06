@@ -14,6 +14,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/settings"
 )
 
 // TestLogout covers logging out. The credentials and the waiting plays go, and the status says
@@ -40,9 +41,9 @@ func TestLogout(t *testing.T) {
 	assert.Equal(t, "Logged out of listenbrainz.\n", out.String())
 	assert.Empty(t, creds.Items())
 
-	statuses, err := scrobble.Statuses(ctx, sess.Store)
+	statuses, err := scrobble.Statuses(ctx, sess.Store, scrobble.Builtin(scrobble.DefaultEndpoints()))
 	require.NoError(t, err)
-	assert.Equal(t, scrobble.Status{Service: scrobble.ListenBrainz, User: "", Queued: 0, Linked: false}, statuses[0])
+	assert.Equal(t, scrobble.Status{Setting: settings.ListenBrainz, Service: scrobble.ListenBrainz, User: "", Queued: 0, Linked: false}, statuses[0])
 
 	opts.secrets = func(context.Context) (secrets.Store, error) { return nil, secrets.ErrUnavailable }
 	require.ErrorIs(t, logout(ctx, &out, sess, "spotify", opts), scrobble.ErrUnknownService)

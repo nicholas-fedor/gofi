@@ -263,7 +263,7 @@ func TestNotLinked(t *testing.T) {
 	r := newRig(t, lb, fm)
 	d := newDispatcher(r.deps)
 
-	require.NoError(t, Unlink(t.Context(), r.deps.Store, r.creds, Lastfm))
+	require.NoError(t, Unlink(t.Context(), r.deps.Store, r.creds, named(t, Lastfm)))
 	require.NoError(t, r.creds.Delete(t.Context(), itemListenBrainzToken))
 
 	d.handle(t.Context(), []event{counted(angel, time.Now())})

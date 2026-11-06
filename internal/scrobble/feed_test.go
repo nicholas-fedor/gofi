@@ -121,7 +121,7 @@ func TestTracker(t *testing.T) {
 	track := newTracker()
 	first := playEvent(eventStarted, 1, at)
 
-	track.see(&first)
+	track.see(&first, []string{ListenBrainz, Lastfm})
 	assert.Equal(t, map[string]PlayState{ListenBrainz: PlayPlaying, Lastfm: PlayPlaying}, track.states)
 
 	track.queued(ListenBrainz, 10)
@@ -135,7 +135,7 @@ func TestTracker(t *testing.T) {
 	assert.Equal(t, map[string]PlayState{ListenBrainz: PlaySent, Lastfm: PlayQueued}, track.states)
 
 	again := playEvent(eventStarted, 1, at)
-	track.see(&again)
+	track.see(&again, []string{ListenBrainz, Lastfm})
 	track.settled(Lastfm, nil, []row{{at: at, track: angel, service: Lastfm, id: 11, attempts: 1}}, nil)
 	assert.Equal(t, map[string]PlayState{ListenBrainz: PlaySent, Lastfm: PlayRefused}, track.states,
 		"a play that plays again after a stop")
@@ -144,7 +144,7 @@ func TestTracker(t *testing.T) {
 		Source: "radio", Ref: "https://radio", Artist: "Bonobo", Title: "Kiara", Album: "", Length: 0, Radio: true,
 	}, stream: "Bonobo - Kiara", position: 0, entry: 1, kind: eventStarted}
 
-	track.see(&radio)
+	track.see(&radio, []string{ListenBrainz})
 	assert.Equal(t, map[string]PlayState{ListenBrainz: PlayPlaying}, track.states, "a title on a stream")
 	assert.Equal(t, "Bonobo - Kiara", track.stream)
 	assert.Empty(t, track.rows)

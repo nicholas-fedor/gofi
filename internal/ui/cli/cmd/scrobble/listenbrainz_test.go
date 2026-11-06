@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/scrobble/listenbrainz"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 )
@@ -32,7 +33,7 @@ func TestLoginListenBrainz(t *testing.T) {
 	assert.Equal(t, lbToken, creds.Items()["scrobble/listenbrainz/token"].Reveal())
 
 	out.Reset()
-	require.NoError(t, showStatus(ctx, &out, sess))
+	require.NoError(t, showStatus(ctx, &out, sess, scrobble.Builtin(scrobble.DefaultEndpoints())))
 	assert.Equal(t, "listenbrainz  linked as nick             on  0 queued\n"+
 		"lastfm        not linked                 on  0 queued\n"+
 		"servers       each server's own sign-in  on  0 queued\n", out.String())

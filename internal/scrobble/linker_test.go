@@ -17,6 +17,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/scrobble/listenbrainz/listenbrainztest"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
+	"github.com/nicholas-fedor/gofi/internal/settings"
 )
 
 // testLinker returns the linker of a fresh database whose link flows reach a fake ListenBrainz
@@ -64,7 +65,7 @@ func TestLinkerListenBrainz(t *testing.T) {
 
 	statuses, err := linker.ScrobbleStatuses(t.Context())
 	require.NoError(t, err)
-	assert.Equal(t, Status{Service: ListenBrainz, User: lbUser, Queued: 0, Linked: true},
+	assert.Equal(t, Status{Setting: settings.ListenBrainz, Service: ListenBrainz, User: lbUser, Queued: 0, Linked: true},
 		statuses[0])
 
 	require.NoError(t, linker.UnlinkScrobble(t.Context(), ListenBrainz))
@@ -100,7 +101,7 @@ func TestLinkerLastfm(t *testing.T) {
 
 	statuses, err := linker.ScrobbleStatuses(t.Context())
 	require.NoError(t, err)
-	assert.Equal(t, Status{Service: Lastfm, User: fmAccount.User, Queued: 0, Linked: true}, statuses[1])
+	assert.Equal(t, Status{Setting: settings.Lastfm, Service: Lastfm, User: fmAccount.User, Queued: 0, Linked: true}, statuses[1])
 }
 
 // TestLinkerFailures covers these failures:

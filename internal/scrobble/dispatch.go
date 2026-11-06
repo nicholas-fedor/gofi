@@ -54,7 +54,7 @@ func newDispatcher(deps *Deps) *dispatcher {
 // Returns:
 //   - bool: whether the service is on.
 func (d *dispatcher) enabled(ctx context.Context, service string) bool {
-	on, err := settings.Get(ctx, d.deps.Settings, Setting(service))
+	on, err := settings.Get(ctx, d.deps.Settings, d.deps.setting(service))
 	if err != nil {
 		d.deps.Log.Debug().Err(err).Str(logService, service).Msg("could not read whether scrobbling is on")
 
@@ -64,8 +64,8 @@ func (d *dispatcher) enabled(ctx context.Context, service string) bool {
 	return on
 }
 
-// enqueue queues a play that counts for each service that takes it and is on. ListenBrainz and
-// Last.fm take it only when linked. It then follows the play as it waits there.
+// enqueue queues a play that counts for each service that takes it and is on. A scrobbling
+// service takes it only when linked. It then follows the play as it waits there.
 //
 // Parameters:
 //   - ctx: bounds the reads and writes.
@@ -73,14 +73,14 @@ func (d *dispatcher) enabled(ctx context.Context, service string) bool {
 func (d *dispatcher) enqueue(ctx context.Context, ev *event) {
 	now := time.Now()
 
-	d.current.see(ev)
+	d.current.see(ev, d.deps.taking(&ev.track))
 
-	for _, service := range targets(&ev.track) {
+	for _, service := range d.deps.targets(&ev.track) {
 		if !d.enabled(ctx, service) {
 			continue
 		}
 
-		if service == ListenBrainz || service == Lastfm {
+		if !isServer(service) {
 			linked, err := d.resolve.linked(ctx, service)
 			if err != nil || !linked {
 				continue
@@ -151,7 +151,7 @@ func (d *dispatcher) handle(ctx context.Context, events []event) {
 	for i := range events {
 		switch events[i].kind {
 		case eventStarted:
-			d.current.see(&events[i])
+			d.current.see(&events[i], d.deps.taking(&events[i].track))
 		case eventCounted:
 			d.enqueue(ctx, &events[i])
 		default:
@@ -163,9 +163,9 @@ func (d *dispatcher) handle(ctx context.Context, events []event) {
 	for i := range events {
 		switch events[i].kind {
 		case eventStarted:
-			d.report(ctx, &events[i], sender.playing)
+			d.playing(ctx, &events[i])
 		case eventStopped:
-			d.report(ctx, &events[i], sender.stopped)
+			d.stopped(ctx, &events[i])
 		default:
 		}
 	}
@@ -173,16 +173,17 @@ func (d *dispatcher) handle(ctx context.Context, events []event) {
 	d.flush(ctx)
 }
 
-// report tells each service that takes the play and is on that it started or stopped. Only a
-// music server hears of a stop. Nothing is queued, since what plays now is soon out of date.
+// playing tells each service that takes the play and is on that it started. Nothing is queued,
+// since what plays now is soon out of date.
 //
 // Parameters:
 //   - ctx: bounds the calls.
-//   - ev: the event.
-//   - call: the sender's method for the event.
-func (d *dispatcher) report(ctx context.Context, ev *event, call func(sender, context.Context, *event) error) {
-	for _, service := range targets(&ev.track) {
-		if (ev.kind == eventStopped && !isServer(service)) || !d.enabled(ctx, service) {
+//   - ev: the play's start.
+func (d *dispatcher) playing(ctx context.Context, ev *event) {
+	play := Play{At: ev.at, Track: ev.track}
+
+	for _, service := range d.deps.targets(&ev.track) {
+		if !d.enabled(ctx, service) {
 			continue
 		}
 
@@ -193,7 +194,7 @@ func (d *dispatcher) report(ctx context.Context, ev *event, call func(sender, co
 			continue
 		}
 
-		err = call(send, ctx, ev)
+		err = send.Playing(ctx, &play)
 		if err != nil {
 			d.deps.Log.Debug().Err(err).Str(logService, service).Msg("could not report what plays now")
 		}
@@ -241,6 +242,31 @@ func (d *dispatcher) run(ctx context.Context, box *mailbox) {
 	}
 }
 
+// stopped tells the play's own music server, when it is on, that the play stopped. Only a music
+// server hears of a stop.
+//
+// Parameters:
+//   - ctx: bounds the calls.
+//   - ev: the play's end.
+func (d *dispatcher) stopped(ctx context.Context, ev *event) {
+	key := ev.track.Source
+	if !isServer(key) || ev.track.Ref == "" || !d.enabled(ctx, key) {
+		return
+	}
+
+	send, err := d.resolve.server(ctx, key)
+	if err != nil {
+		d.failed(key, err)
+
+		return
+	}
+
+	err = send.stopped(ctx, &Play{At: ev.at, Track: ev.track}, ev.position)
+	if err != nil {
+		d.deps.Log.Debug().Err(err).Str(logService, key).Msg("could not report what plays now")
+	}
+}
+
 // timer returns a channel that receives when the next queued play is due, or nil when none is
 // queued. The timer is armed right after a flush. A play still due then cannot go yet, because
 // its service is off or the queue could not be written. Such plays are looked at again after a
@@ -267,32 +293,4 @@ func (d *dispatcher) timer(ctx context.Context) (<-chan time.Time, func()) {
 	timer := time.NewTimer(wait)
 
 	return timer.C, func() { timer.Stop() }
-}
-
-// targets returns the services that take a track's plays:
-//   - ListenBrainz, for any track with an artist and a title.
-//   - Last.fm, for those of them that are no radio stream.
-//   - the track's own music server.
-//
-// Parameters:
-//   - track: the track.
-//
-// Returns:
-//   - []string: the services.
-func targets(track *Track) []string {
-	var services []string
-
-	if track.Artist != "" && track.Title != "" {
-		services = append(services, ListenBrainz)
-
-		if !track.Radio {
-			services = append(services, Lastfm)
-		}
-	}
-
-	if isServer(track.Source) && track.Ref != "" {
-		services = append(services, track.Source)
-	}
-
-	return services
 }

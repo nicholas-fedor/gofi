@@ -111,6 +111,26 @@ func openStore(t *testing.T) *store.Store {
 	return db
 }
 
+// builtin are the built-in services on their default roots.
+var builtin = Builtin(DefaultEndpoints())
+
+// named returns the built-in service with a name.
+//
+// Parameters:
+//   - t: the test.
+//   - name: the service's name.
+//
+// Returns:
+//   - Service: the service.
+func named(t *testing.T, name string) Service {
+	t.Helper()
+
+	service, err := builtin.Named(name)
+	require.NoError(t, err)
+
+	return service
+}
+
 // newRig returns a world with both services linked to fakes. In-memory clients reach the fakes,
 // so the rig works in a synctest bubble. It must be made in the bubble. The fakes' servers come
 // from fakes made outside it.
@@ -143,8 +163,8 @@ func newRig(t *testing.T, lb *listenbrainztest.Fake, fm *lastfmtest.Fake) *rig {
 	return &rig{
 		deps: &Deps{
 			Store: db, Settings: cfg, HTTP: client, Log: &log, Players: players,
-			Secrets:   secrets.NewHolder(creds, nil, nil),
-			Endpoints: Endpoints{ListenBrainz: lb.URL(), Lastfm: fm.URL()},
+			Secrets:  secrets.NewHolder(creds, nil, nil),
+			Services: Builtin(Endpoints{ListenBrainz: lb.URL(), Lastfm: fm.URL()}),
 		},
 		players: players, creds: creds, lb: lb, fm: fm, cfg: cfg, log: out,
 	}

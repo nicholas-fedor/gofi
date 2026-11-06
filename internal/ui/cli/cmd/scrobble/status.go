@@ -23,11 +23,12 @@ import (
 //   - ctx: bounds the reads.
 //   - out: where the status goes.
 //   - sess: the session.
+//   - services: the scrobbling services.
 //
 // Returns:
 //   - error: the read or write failure.
-func showStatus(ctx context.Context, out io.Writer, sess *session.Session) error {
-	statuses, err := scrobble.Statuses(ctx, sess.Store)
+func showStatus(ctx context.Context, out io.Writer, sess *session.Session, services scrobble.Services) error {
+	statuses, err := scrobble.Statuses(ctx, sess.Store, services)
 	if err != nil {
 		return err //nolint:wrapcheck // scrobble errors already say what failed.
 	}
@@ -35,7 +36,7 @@ func showStatus(ctx context.Context, out io.Writer, sess *session.Session) error
 	table := output.NewTable(out)
 
 	for _, status := range statuses {
-		on, readErr := settings.Get(ctx, sess.Settings, scrobble.Setting(status.Service))
+		on, readErr := settings.Get(ctx, sess.Settings, status.Setting)
 		if readErr != nil {
 			return fmt.Errorf("read scrobble setting: %w", readErr)
 		}

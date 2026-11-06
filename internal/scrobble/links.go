@@ -12,12 +12,15 @@ import (
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
 // Status is what gofi scrobble status reports of one service.
 type Status struct {
-	// Service names the service: [ListenBrainz], [Lastfm] or [Servers].
+	// Setting is the setting that turns the service on and off.
+	Setting settings.Key[bool]
+	// Service names the service, such as [ListenBrainz], or [Servers] for the music servers.
 	Service string
 	// User is the name of the linked account, or "".
 	User string
@@ -27,20 +30,13 @@ type Status struct {
 	Linked bool
 }
 
-// The secrets store items of the scrobbling services, one per credential field.
-const (
-	// itemListenBrainzToken is the ListenBrainz user token.
-	itemListenBrainzToken = "scrobble/listenbrainz/token"
-	// itemLastfmKey is the user's Last.fm API key.
-	itemLastfmKey = "scrobble/lastfm/api-key"
-	// itemLastfmSecret is the user's Last.fm shared secret.
-	itemLastfmSecret = "scrobble/lastfm/secret"
-	// itemLastfmSession is the Last.fm session key of the user's sign-in.
-	itemLastfmSession = "scrobble/lastfm/session"
-)
-
-// ErrUnknownService is returned for a service gofi cannot link.
-var ErrUnknownService = errors.New("unknown scrobbling service (use listenbrainz or lastfm)")
+// queued counts the plays waiting in one queue.
+type queued struct {
+	// service names the queue's service, or a music server's source key.
+	service string
+	// count counts the plays.
+	count int
+}
 
 // StatusOf returns how a service stands. Whether it is linked, and its account, come from the
 // links read. The waiting plays come from the scrobbler's latest report. Before the links are
@@ -52,9 +48,10 @@ var ErrUnknownService = errors.New("unknown scrobbling service (use listenbrainz
 //   - reports: the services of the scrobbler's latest report, or nil before the first one.
 //
 // Returns:
-//   - Status: the service's status, unlinked and with nothing queued when neither knows it.
+//   - Status: the service's status, unlinked and with nothing queued when neither knows it. Its
+//     setting comes from the links, and is the zero key before they are read.
 func StatusOf(service string, links []Status, reports []ServiceReport) Status {
-	status := Status{Service: service, User: "", Queued: 0, Linked: false}
+	status := Status{Setting: settings.Key[bool]{}, Service: service, User: "", Queued: 0, Linked: false}
 
 	at := slices.IndexFunc(reports, func(each ServiceReport) bool { return each.Service == service })
 	if at >= 0 {
@@ -62,7 +59,7 @@ func StatusOf(service string, links []Status, reports []ServiceReport) Status {
 	}
 
 	if at := slices.IndexFunc(links, func(each Status) bool { return each.Service == service }); at >= 0 {
-		status.Linked, status.User = links[at].Linked, links[at].User
+		status.Setting, status.Linked, status.User = links[at].Setting, links[at].Linked, links[at].User
 
 		if len(reports) == 0 {
 			status.Queued = links[at].Queued
@@ -137,37 +134,50 @@ func LinkLastfm(
 // Parameters:
 //   - ctx: bounds the queries.
 //   - db: the database.
+//   - services: the scrobbling services.
 //
 // Returns:
-//   - []Status: ListenBrainz, Last.fm, then the music servers together.
+//   - []Status: each service in its order, then the music servers together.
 //   - error: the query failure.
-func Statuses(ctx context.Context, db *store.Store) ([]Status, error) {
-	statuses := []Status{
-		{Service: ListenBrainz, User: "", Queued: 0, Linked: false},
-		{Service: Lastfm, User: "", Queued: 0, Linked: false},
-		{Service: Servers, User: "", Queued: 0, Linked: false},
-	}
+func Statuses(ctx context.Context, db *store.Store, services Services) ([]Status, error) {
+	statuses := make([]Status, 0, len(services)+1)
 
-	for i := range statuses[:2] {
+	for _, service := range services {
+		status := Status{Setting: service.Setting(), Service: service.Name(), User: "", Queued: 0, Linked: false}
+
 		err := db.Read().QueryRowContext(ctx, `SELECT username FROM scrobble_links WHERE service = ?`,
-			statuses[i].Service).Scan(&statuses[i].User)
+			status.Service).Scan(&status.User)
 
 		switch {
 		case errors.Is(err, sql.ErrNoRows):
 		case err != nil:
 			return nil, fmt.Errorf("read scrobble links: %w", err)
 		default:
-			statuses[i].Linked = true
+			status.Linked = true
 		}
+
+		statuses = append(statuses, status)
 	}
 
-	err := db.Read().QueryRowContext(ctx, `
-		SELECT count(*) FILTER (WHERE service = ?), count(*) FILTER (WHERE service = ?),
-			count(*) FILTER (WHERE service NOT IN (?, ?))
-		FROM scrobble_queue`, ListenBrainz, Lastfm, ListenBrainz, Lastfm).
-		Scan(&statuses[0].Queued, &statuses[1].Queued, &statuses[2].Queued)
+	statuses = append(statuses, Status{
+		Setting: settings.ScrobbleServers, Service: Servers, User: "", Queued: 0, Linked: false,
+	})
+
+	queued, err := store.Rows(ctx, db.Read(), scanQueued,
+		`SELECT service, count(*) FROM scrobble_queue GROUP BY service`)
 	if err != nil {
 		return nil, fmt.Errorf("read scrobble queue: %w", err)
+	}
+
+	for _, each := range queued {
+		at := slices.IndexFunc(statuses, func(status Status) bool { return status.Service == each.service })
+		if isServer(each.service) {
+			at = len(statuses) - 1
+		}
+
+		if at >= 0 {
+			statuses[at].Queued += each.count
+		}
 	}
 
 	return statuses, nil
@@ -181,17 +191,14 @@ func Statuses(ctx context.Context, db *store.Store) ([]Status, error) {
 //   - ctx: bounds the calls.
 //   - db: the database.
 //   - creds: the secrets store.
-//   - service: [ListenBrainz] or [Lastfm].
+//   - service: the service.
 //
 // Returns:
-//   - error: [ErrUnknownService], or the secrets or database failure.
-func Unlink(ctx context.Context, db *store.Store, creds secrets.Store, service string) error {
-	items, err := itemsOf(service)
-	if err != nil {
-		return err
-	}
+//   - error: the secrets or database failure.
+func Unlink(ctx context.Context, db *store.Store, creds secrets.Store, unlinked Service) error {
+	service := unlinked.Name()
 
-	err = creds.Delete(ctx, items...)
+	err := creds.Delete(ctx, unlinked.Items()...)
 	if err != nil {
 		return fmt.Errorf("remove %s credentials: %w", service, err)
 	}
@@ -214,25 +221,6 @@ func Unlink(ctx context.Context, db *store.Store, creds secrets.Store, service s
 	}
 
 	return nil
-}
-
-// itemsOf returns the secrets store items of a service.
-//
-// Parameters:
-//   - service: [ListenBrainz] or [Lastfm].
-//
-// Returns:
-//   - []string: the items.
-//   - error: [ErrUnknownService].
-func itemsOf(service string) ([]string, error) {
-	switch service {
-	case ListenBrainz:
-		return []string{itemListenBrainzToken}, nil
-	case Lastfm:
-		return []string{itemLastfmKey, itemLastfmSecret, itemLastfmSession}, nil
-	default:
-		return nil, fmt.Errorf("%w: %q", ErrUnknownService, service)
-	}
 }
 
 // link stores a service's credentials and records the link, replacing any earlier one. The
@@ -271,4 +259,23 @@ func link(
 	}
 
 	return nil
+}
+
+// scanQueued reads one queue's count.
+//
+// Parameters:
+//   - rows: the rows, at a row of a service and its count.
+//
+// Returns:
+//   - queued: the count.
+//   - error: the read failure.
+func scanQueued(rows *sql.Rows) (queued, error) {
+	var each queued
+
+	err := rows.Scan(&each.service, &each.count)
+	if err != nil {
+		return queued{}, fmt.Errorf("read queued plays: %w", err)
+	}
+
+	return each, nil
 }

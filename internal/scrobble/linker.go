@@ -26,6 +26,8 @@ type Linker struct {
 	client *http.Client
 	// endpoints names the API roots of ListenBrainz and Last.fm.
 	endpoints Endpoints
+	// services are the scrobbling services, on those roots.
+	services Services
 	// poll is how often the Last.fm link asks whether the user allowed gofi.
 	poll time.Duration
 }
@@ -50,7 +52,9 @@ const (
 // Returns:
 //   - *Linker: the linker.
 func NewLinker(db *store.Store, creds *secrets.Holder, endpoints Endpoints, client *http.Client) *Linker {
-	return &Linker{db: db, creds: creds, client: client, endpoints: endpoints, poll: lastfmPollEvery}
+	return &Linker{
+		db: db, creds: creds, client: client, endpoints: endpoints, services: Builtin(endpoints), poll: lastfmPollEvery,
+	}
 }
 
 // LinkListenBrainz checks a ListenBrainz user token with ListenBrainz and stores it through
@@ -96,10 +100,10 @@ func (l *Linker) LinkListenBrainz(ctx context.Context, token secrets.Secret) (st
 //   - ctx: bounds the queries.
 //
 // Returns:
-//   - []Status: ListenBrainz, Last.fm, then the music servers together.
+//   - []Status: each scrobbling service, then the music servers together.
 //   - error: the query failure.
 func (l *Linker) ScrobbleStatuses(ctx context.Context) ([]Status, error) {
-	return Statuses(ctx, l.db)
+	return Statuses(ctx, l.db, l.services)
 }
 
 // StartLastfm starts a Last.fm sign-in with the user's own API account through
@@ -122,18 +126,23 @@ func (l *Linker) StartLastfm(ctx context.Context, key, secret secrets.Secret) (*
 //
 // Parameters:
 //   - ctx: bounds the calls.
-//   - service: [ListenBrainz] or [Lastfm].
+//   - service: the service's name, such as [ListenBrainz].
 //
 // Returns:
 //   - error: [secrets.ErrNotOpen] or the failure to open the secrets store,
 //     [ErrUnknownService], or the secrets or database failure.
 func (l *Linker) UnlinkScrobble(ctx context.Context, service string) error {
+	unlinked, err := l.services.Named(service)
+	if err != nil {
+		return err
+	}
+
 	creds, err := l.creds.Open(ctx)
 	if err != nil {
 		return err
 	}
 
-	return Unlink(ctx, l.db, creds, service)
+	return Unlink(ctx, l.db, creds, unlinked)
 }
 
 // WaitLastfm waits for the user to allow gofi on Last.fm for up to an hour, as long as a request

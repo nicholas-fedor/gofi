@@ -5,9 +5,7 @@ package scrobble
 
 import (
 	"context"
-	"fmt"
 	"io"
-	"slices"
 
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/session"
@@ -27,8 +25,9 @@ import (
 // Returns:
 //   - error: [scrobble.ErrUnknownService] before the store opens, or the failure.
 func logout(ctx context.Context, out io.Writer, sess *session.Session, service string, opts *options) error {
-	if !slices.Contains([]string{scrobble.ListenBrainz, scrobble.Lastfm}, service) {
-		return fmt.Errorf("%w: %q", scrobble.ErrUnknownService, service)
+	unlinked, err := opts.services.Named(service)
+	if err != nil {
+		return err //nolint:wrapcheck // The services name the ones there are.
 	}
 
 	store, err := opts.secrets(ctx)
@@ -36,7 +35,7 @@ func logout(ctx context.Context, out io.Writer, sess *session.Session, service s
 		return err
 	}
 
-	err = scrobble.Unlink(ctx, sess.Store, store, service)
+	err = scrobble.Unlink(ctx, sess.Store, store, unlinked)
 	if err != nil {
 		return err //nolint:wrapcheck // scrobble errors already say what failed.
 	}

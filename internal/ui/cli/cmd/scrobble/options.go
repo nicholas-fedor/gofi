@@ -27,6 +27,8 @@ type options struct {
 	http *http.Client
 	// endpoints names the services' API roots, usually [scrobble.DefaultEndpoints].
 	endpoints scrobble.Endpoints
+	// services are the scrobbling services, on those roots.
+	services scrobble.Services
 }
 
 // newOptions returns what the scrobble commands reach the secrets store, the terminal and the
@@ -42,12 +44,15 @@ func newOptions(cmd *cobra.Command, sess *session.Session) *options {
 	ask := secrets.TerminalAsker(os.Stdin, cmd.ErrOrStderr())
 	over := e2eenv.Read()
 
+	ends := scrobble.DefaultEndpoints().With(over.ListenBrainz, over.Lastfm)
+
 	return &options{
 		secrets: func(ctx context.Context) (secrets.Store, error) {
 			return secrets.OpenChosen(ctx, sess, sess.Dirs.SecretsFile(), ask)
 		},
 		ask:       ask,
 		http:      httpx.NewClient(),
-		endpoints: scrobble.DefaultEndpoints().With(over.ListenBrainz, over.Lastfm),
+		endpoints: ends,
+		services:  scrobble.Builtin(ends),
 	}
 }

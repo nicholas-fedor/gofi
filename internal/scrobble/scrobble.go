@@ -39,8 +39,8 @@ type Deps struct {
 	Log *zerolog.Logger
 	// Feed receives the scrobbler's reports, or is nil for a scrobbler nothing shows.
 	Feed *Feed
-	// Endpoints names the services' API roots, usually [DefaultEndpoints].
-	Endpoints Endpoints
+	// Services are the scrobbling services the user may link, as [Builtin] lists them.
+	Services Services
 }
 
 // Endpoints names the API roots of the scrobbling services.
@@ -87,20 +87,72 @@ const (
 	logPlays = "plays"
 )
 
-// Setting returns the setting that turns a service's submissions on and off.
+// service returns the scrobbling service with a name.
 //
 // Parameters:
-//   - service: [ListenBrainz], [Lastfm] or [Servers].
+//   - name: the service's name.
 //
 // Returns:
-//   - settings.Key[bool]: the setting, which is the servers' for any other name.
-func Setting(service string) settings.Key[bool] {
-	switch service {
-	case ListenBrainz:
-		return settings.ListenBrainz
-	case Lastfm:
-		return settings.Lastfm
-	default:
+//   - Service: the service.
+//   - bool: whether a service has the name. A music server's source key names none.
+//
+//nolint:ireturn // Each service has its own type.
+func (d *Deps) service(name string) (Service, bool) {
+	service, err := d.Services.Named(name)
+
+	return service, err == nil
+}
+
+// setting returns the setting that turns a service's submissions on and off.
+//
+// Parameters:
+//   - name: the service's name, or a music server's source key.
+//
+// Returns:
+//   - settings.Key[bool]: the service's setting, or the music servers' for a source key.
+func (d *Deps) setting(name string) settings.Key[bool] {
+	service, ok := d.service(name)
+	if !ok {
 		return settings.ScrobbleServers
 	}
+
+	return service.Setting()
+}
+
+// taking returns the names of the scrobbling services that take a track's plays, in the order
+// of [Deps.Services].
+//
+// Parameters:
+//   - track: the track.
+//
+// Returns:
+//   - []string: the services' names.
+func (d *Deps) taking(track *Track) []string {
+	var names []string
+
+	for _, service := range d.Services {
+		if service.Takes(track) {
+			names = append(names, service.Name())
+		}
+	}
+
+	return names
+}
+
+// targets returns the services that take a track's plays: the scrobbling services that take it,
+// then the track's own music server.
+//
+// Parameters:
+//   - track: the track.
+//
+// Returns:
+//   - []string: the services' names and the server's source key.
+func (d *Deps) targets(track *Track) []string {
+	names := d.taking(track)
+
+	if isServer(track.Source) && track.Ref != "" {
+		names = append(names, track.Source)
+	}
+
+	return names
 }

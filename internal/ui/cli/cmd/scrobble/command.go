@@ -4,6 +4,8 @@
 package scrobble
 
 import (
+	"strings"
+
 	"github.com/spf13/cobra"
 
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
@@ -121,11 +123,13 @@ func lastfmLoginCommand(rootFlags *root.Flags) *cobra.Command {
 // Returns:
 //   - *cobra.Command: the command.
 func logoutCommand(rootFlags *root.Flags) *cobra.Command {
+	names := scrobble.Builtin(scrobble.DefaultEndpoints()).Names()
+
 	return &cobra.Command{
-		Use:       "logout listenbrainz|lastfm",
+		Use:       "logout " + strings.Join(names, "|"),
 		Short:     "Unlink a service and drop the plays waiting for it",
 		Args:      cobra.ExactArgs(1),
-		ValidArgs: []string{scrobble.ListenBrainz, scrobble.Lastfm},
+		ValidArgs: names,
 		RunE: owner.Locking(rootFlags, nil, func(cmd *cobra.Command, args []string, sess *session.Session) error {
 			return logout(cmd.Context(), cmd.OutOrStdout(), sess, args[0], newOptions(cmd, sess))
 		}),
@@ -145,7 +149,7 @@ func statusCommand(rootFlags *root.Flags) *cobra.Command {
 		Short: "Show which services are linked and how many plays wait for each",
 		Args:  cobra.NoArgs,
 		RunE: owner.Reading(rootFlags, func(cmd *cobra.Command, _ []string, sess *session.Session) error {
-			return showStatus(cmd.Context(), cmd.OutOrStdout(), sess)
+			return showStatus(cmd.Context(), cmd.OutOrStdout(), sess, newOptions(cmd, sess).services)
 		}),
 	}
 }

@@ -125,11 +125,13 @@ func (t *tracker) queued(service string, id int64) {
 }
 
 // see follows the play of an event. Another play than the one followed starts afresh, playing
-// for each service that takes it. A play that plays again after a stop keeps how it stands.
+// for each scrobbling service that takes it. A play that plays again after a stop keeps how it
+// stands.
 //
 // Parameters:
 //   - ev: the event.
-func (t *tracker) see(ev *event) {
+//   - taking: the names of the scrobbling services that take the play.
+func (t *tracker) see(ev *event, taking []string) {
 	if ev.entry == t.entry && ev.stream == t.stream && ev.at.Equal(t.at) {
 		return
 	}
@@ -137,10 +139,8 @@ func (t *tracker) see(ev *event) {
 	t.at, t.stream, t.entry = ev.at, ev.stream, ev.entry
 	t.states, t.rows = map[string]PlayState{}, map[string]int64{}
 
-	for _, service := range targets(&ev.track) {
-		if !isServer(service) {
-			t.states[service] = PlayPlaying
-		}
+	for _, service := range taking {
+		t.states[service] = PlayPlaying
 	}
 }
 
@@ -173,7 +173,7 @@ func (t *tracker) settled(service string, done, dropped, later []row) {
 	}
 }
 
-// publish hands the feed a report of ListenBrainz and Last.fm as they stand now. A dispatcher
+// publish hands the feed a report of the scrobbling services as they stand now. A dispatcher
 // without a feed reports nothing. When the links or the queue cannot be read, nothing is
 // reported. The next report tells.
 //
@@ -184,7 +184,7 @@ func (d *dispatcher) publish(ctx context.Context) {
 		return
 	}
 
-	statuses, err := Statuses(ctx, d.deps.Store)
+	statuses, err := Statuses(ctx, d.deps.Store, d.deps.Services)
 	if err != nil {
 		d.deps.Log.Debug().Err(err).Msg("could not report how scrobbling stands")
 

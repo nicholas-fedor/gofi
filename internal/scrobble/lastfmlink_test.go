@@ -19,6 +19,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/scrobble/lastfm/lastfmtest"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
+	"github.com/nicholas-fedor/gofi/internal/settings"
 )
 
 // linkPoll is how often the tests' sign-ins ask the fake, short so they wait little.
@@ -62,9 +63,9 @@ func TestLastfmLink(t *testing.T) {
 	db, creds := openStore(t), secretstest.NewMemory()
 	require.NoError(t, link.Keep(t.Context(), db, creds, &session))
 
-	statuses, err := Statuses(t.Context(), db)
+	statuses, err := Statuses(t.Context(), db, builtin)
 	require.NoError(t, err)
-	assert.Equal(t, Status{Service: Lastfm, User: fmAccount.User, Queued: 0, Linked: true}, statuses[1])
+	assert.Equal(t, Status{Setting: settings.Lastfm, Service: Lastfm, User: fmAccount.User, Queued: 0, Linked: true}, statuses[1])
 
 	stored, err := creds.Get(t.Context(), itemLastfmSession)
 	require.NoError(t, err)

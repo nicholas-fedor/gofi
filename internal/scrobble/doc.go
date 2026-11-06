@@ -19,6 +19,11 @@
 // track by its length. A stream title gives no length, so Last.fm never hears of radio. A podcast
 // episode is no music play, so no service hears of it.
 //
+// Each scrobbling service the user links, such as ListenBrainz or Last.fm, is a [Service]. It
+// declares its names, its setting, its credentials and the plays it takes, and opens the
+// [Sender] that reports to it. The music servers are no such service: each hears of its own
+// tracks' plays through the reporter of the source gofi connected.
+//
 // A dispatcher goroutine does the I/O. When a play starts, each service hears of it as playing
 // now. When it counts, it waits in the database's scrobble queue for each service that takes it.
 // Then it goes out at once, in batches of up to 50. A submission that fails waits and tries

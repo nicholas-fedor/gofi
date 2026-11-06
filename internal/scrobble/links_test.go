@@ -14,6 +14,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
+	"github.com/nicholas-fedor/gofi/internal/settings"
 )
 
 // TestLinks covers linking and unlinking:
@@ -47,28 +48,30 @@ func TestLinks(t *testing.T) {
 		mustAdd(t, q, service, &play, time.Now())
 	}
 
-	statuses, err := Statuses(ctx, db)
+	statuses, err := Statuses(ctx, db, builtin)
 	require.NoError(t, err)
 	assert.Equal(t, []Status{
-		{Service: ListenBrainz, User: "renamed", Queued: 2, Linked: true},
-		{Service: Lastfm, User: "fm", Queued: 1, Linked: true},
-		{Service: Servers, User: "", Queued: 2, Linked: false},
+		{Setting: settings.ListenBrainz, Service: ListenBrainz, User: "renamed", Queued: 2, Linked: true},
+		{Setting: settings.Lastfm, Service: Lastfm, User: "fm", Queued: 1, Linked: true},
+		{Setting: settings.ScrobbleServers, Service: Servers, User: "", Queued: 2, Linked: false},
 	}, statuses)
 
-	require.NoError(t, Unlink(ctx, db, creds, ListenBrainz))
-	require.NoError(t, Unlink(ctx, db, creds, Lastfm))
+	require.NoError(t, Unlink(ctx, db, creds, named(t, ListenBrainz)))
+	require.NoError(t, Unlink(ctx, db, creds, named(t, Lastfm)))
 	assert.Equal(t, 5, creds.Writes(), "each unlink writes the store once")
 
-	statuses, err = Statuses(ctx, db)
+	statuses, err = Statuses(ctx, db, builtin)
 	require.NoError(t, err)
-	assert.Equal(t, Status{Service: ListenBrainz, User: "", Queued: 0, Linked: false}, statuses[0])
+	assert.Equal(t, Status{Setting: settings.ListenBrainz, Service: ListenBrainz, User: "", Queued: 0, Linked: false}, statuses[0])
 	assert.Empty(t, creds.Items())
 
 	linked, err = anyLinked(ctx, db)
 	require.NoError(t, err)
 	assert.False(t, linked, "nothing is linked")
 
-	require.ErrorIs(t, Unlink(ctx, db, creds, "spotify"), ErrUnknownService)
+	_, err = builtin.Named("spotify")
+	require.ErrorIs(t, err, ErrUnknownService)
+	assert.ErrorContains(t, err, "use listenbrainz or lastfm")
 }
 
 // TestLinkFailures covers these failures:
@@ -89,11 +92,11 @@ func TestLinkFailures(t *testing.T) {
 	require.NoError(t, LinkListenBrainz(ctx, db, creds, secrets.New(lbToken), lbUser))
 
 	creds.SetDown(true)
-	require.ErrorIs(t, Unlink(ctx, db, creds, ListenBrainz), secrets.ErrUnavailable)
+	require.ErrorIs(t, Unlink(ctx, db, creds, named(t, ListenBrainz)), secrets.ErrUnavailable)
 
 	creds.SetDown(false)
 
-	statuses, err := Statuses(ctx, db)
+	statuses, err := Statuses(ctx, db, builtin)
 	require.NoError(t, err)
 	assert.True(t, statuses[0].Linked, "a link whose credentials stay keeps its record")
 
@@ -104,9 +107,9 @@ func TestLinkFailures(t *testing.T) {
 	require.Error(t, LinkListenBrainz(ctx, db, creds, secrets.New("other-token"), "other"))
 	assert.Equal(t, lbToken, creds.Items()[itemListenBrainzToken].Reveal(), "the earlier link keeps its token")
 
-	require.Error(t, Unlink(ctx, db, creds, ListenBrainz))
+	require.Error(t, Unlink(ctx, db, creds, named(t, ListenBrainz)))
 
-	_, err = Statuses(ctx, db)
+	_, err = Statuses(ctx, db, builtin)
 	require.Error(t, err)
 
 	_, err = anyLinked(ctx, db)

@@ -4,6 +4,9 @@
 package scrobble
 
 import (
+	"context"
+	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -215,4 +218,94 @@ func TestServerNotConnected(t *testing.T) {
 	assert.Equal(t, []int{1}, attempts(t, r, key))
 	assert.Empty(t, fake.scrobbles())
 	assert.Contains(t, r.log.String(), "scrobbling failed")
+}
+
+// reporter is a music server whose play reports fail with the errors it is given, one per
+// report, and that records the refs it was told of.
+type reporter struct {
+	// errs holds the result of each report, in order. A report past the end succeeds.
+	errs []error
+	// refs holds the refs reported, in order.
+	refs []string
+}
+
+// errDown is a server's failure to answer.
+var errDown = errors.New("server down")
+
+// ReportPlayed records a play.
+//
+// Parameters:
+//   - play: the play.
+//
+// Returns:
+//   - error: the next error, or nil.
+func (r *reporter) ReportPlayed(_ context.Context, play *source.Play) error {
+	return r.next(play)
+}
+
+// ReportPlaying records a start.
+//
+// Parameters:
+//   - play: the play.
+//
+// Returns:
+//   - error: the next error, or nil.
+func (r *reporter) ReportPlaying(_ context.Context, play *source.Play) error {
+	return r.next(play)
+}
+
+// ReportStopped records a stop.
+//
+// Parameters:
+//   - play: the play.
+//
+// Returns:
+//   - error: the next error, or nil.
+func (r *reporter) ReportStopped(_ context.Context, play *source.Play) error {
+	return r.next(play)
+}
+
+// next records a report and returns its result.
+//
+// Parameters:
+//   - play: the play.
+//
+// Returns:
+//   - error: the next error, or nil.
+func (r *reporter) next(play *source.Play) error {
+	r.refs = append(r.refs, play.Ref)
+
+	if len(r.errs) == 0 {
+		return nil
+	}
+
+	err := r.errs[0]
+	r.errs = r.errs[1:]
+
+	return err
+}
+
+// TestServerSender covers a batch of plays to a server. A track it does not have is dropped. The
+// first other failure ends the batch and stands for the plays left.
+func TestServerSender(t *testing.T) {
+	t.Parallel()
+
+	server := &reporter{errs: []error{nil, fmt.Errorf("%w: gone", source.ErrUnknownTrack), errDown}, refs: nil}
+	send := serverSender{server: server}
+	plays := make([]Play, 4)
+
+	for i := range plays {
+		plays[i] = Play{At: time.Now(), Track: Track{
+			Source: "subsonic:3", Ref: strconv.Itoa(i), Artist: "", Title: "T",
+			Album: "", Length: 0, Radio: false,
+		}}
+	}
+
+	outcomes, err := send.Submit(t.Context(), plays)
+	require.ErrorIs(t, err, errDown)
+	assert.Equal(t, []Outcome{OutcomeSent, OutcomeDropped}, outcomes)
+	assert.Equal(t, []string{"0", "1", "2"}, server.refs, "the batch ends at the failure")
+
+	require.NoError(t, send.Playing(t.Context(), &plays[0]))
+	require.NoError(t, send.stopped(t.Context(), &plays[0], time.Minute))
 }

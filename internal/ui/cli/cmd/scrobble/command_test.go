@@ -110,6 +110,7 @@ func fixture(t *testing.T, term *terminal) *world {
 	creds := secretstest.NewMemory()
 	lb := listenbrainztest.New(t, lbToken, "nick")
 	fm := lastfmtest.New(t, fmAccount)
+	ends := scrobble.Endpoints{ListenBrainz: lb.URL(), Lastfm: fm.URL()}
 
 	return &world{
 		sess: sess, creds: creds, fm: fm,
@@ -117,7 +118,8 @@ func fixture(t *testing.T, term *terminal) *world {
 			secrets:   func(context.Context) (secrets.Store, error) { return creds, nil },
 			ask:       term.asker(),
 			http:      httpx.NewClient(),
-			endpoints: scrobble.Endpoints{ListenBrainz: lb.URL(), Lastfm: fm.URL()},
+			endpoints: ends,
+			services:  scrobble.Builtin(ends),
 		},
 	}
 }

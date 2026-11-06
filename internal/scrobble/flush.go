@@ -72,7 +72,7 @@ func (d *dispatcher) send(ctx context.Context, service string, now time.Time) {
 			return
 		}
 
-		outcomes, submitErr := send.submit(ctx, plays)
+		outcomes, submitErr := send.Submit(ctx, asPlays(plays))
 		if !d.settle(ctx, service, plays, outcomes, submitErr) {
 			return
 		}
@@ -92,14 +92,14 @@ func (d *dispatcher) send(ctx context.Context, service string, now time.Time) {
 //
 // Returns:
 //   - bool: whether every play was settled for good, so the next batch may go.
-func (d *dispatcher) settle(ctx context.Context, service string, plays []row, outcomes []outcome, err error) bool {
+func (d *dispatcher) settle(ctx context.Context, service string, plays []row, outcomes []Outcome, err error) bool {
 	done, dropped, later := split(plays, outcomes, err)
 	d.current.settled(service, done, dropped, later)
 
 	switch {
 	case err == nil:
 		delete(d.failing, service)
-	case !errors.Is(err, errRejected):
+	case !errors.Is(err, ErrRejected):
 		d.failed(service, err)
 	default:
 	}
@@ -134,12 +134,12 @@ func (d *dispatcher) settle(ctx context.Context, service string, plays []row, ou
 //   - later: the plays to send again later.
 //
 //nolint:nonamedreturns // Same-type returns need names.
-func split(plays []row, outcomes []outcome, err error) (done, dropped, later []row) {
+func split(plays []row, outcomes []Outcome, err error) (done, dropped, later []row) {
 	for i, result := range outcomes {
 		switch result {
-		case outcomeSent:
+		case OutcomeSent:
 			done = append(done, plays[i])
-		case outcomeDropped:
+		case OutcomeDropped:
 			dropped = append(dropped, plays[i])
 		default:
 			later = append(later, plays[i])
@@ -148,9 +148,25 @@ func split(plays []row, outcomes []outcome, err error) (done, dropped, later []r
 
 	rest := plays[len(outcomes):]
 
-	if errors.Is(err, errRejected) {
+	if errors.Is(err, ErrRejected) {
 		return done, append(dropped, rest...), later
 	}
 
 	return done, dropped, append(later, rest...)
+}
+
+// asPlays returns the plays of queue rows, as a sender takes them.
+//
+// Parameters:
+//   - rows: the rows.
+//
+// Returns:
+//   - []Play: the plays, in the order of rows.
+func asPlays(rows []row) []Play {
+	plays := make([]Play, 0, len(rows))
+	for i := range rows {
+		plays = append(plays, Play{At: rows[i].at, Track: rows[i].track})
+	}
+
+	return plays
 }

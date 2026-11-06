@@ -22,17 +22,3 @@ func TestIsServer(t *testing.T) {
 	assert.False(t, isServer("local"))
 	assert.False(t, isServer("radio"))
 }
-
-// TestTargetsYouTube covers where a YouTube video's play goes. It goes to ListenBrainz and
-// Last.fm, as any track with an artist and a title does. It goes to no server, so no play waits
-// for one.
-func TestTargetsYouTube(t *testing.T) {
-	t.Parallel()
-
-	video := Track{
-		Source: "youtube:7", Ref: "nTR4o5Qy9dk", Artist: "The Coastals", Title: "Night Drive", Album: "",
-		Length: 0, Radio: false,
-	}
-
-	assert.Equal(t, []string{ListenBrainz, Lastfm}, targets(&video))
-}

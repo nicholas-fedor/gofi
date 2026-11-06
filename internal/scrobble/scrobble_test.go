@@ -18,13 +18,37 @@ func TestMain(m *testing.M) {
 	os.Exit(dirstest.RunIsolated(m))
 }
 
-// TestSetting covers the setting that turns each service on and off, the servers' for a name
-// of no service.
-func TestSetting(t *testing.T) {
+// TestDepsSetting covers the setting that turns each service on and off: a scrobbling service's
+// own, and the servers' for a music server's source key.
+func TestDepsSetting(t *testing.T) {
 	t.Parallel()
 
-	assert.Equal(t, settings.ListenBrainz, Setting(ListenBrainz))
-	assert.Equal(t, settings.Lastfm, Setting(Lastfm))
-	assert.Equal(t, settings.ScrobbleServers, Setting(Servers))
-	assert.Equal(t, settings.ScrobbleServers, Setting("other"))
+	deps := &Deps{Services: builtin}
+
+	assert.Equal(t, settings.ListenBrainz, deps.setting(ListenBrainz))
+	assert.Equal(t, settings.Lastfm, deps.setting(Lastfm))
+	assert.Equal(t, settings.ScrobbleServers, deps.setting("subsonic:3"))
+}
+
+// TestDepsTargets covers where a play goes. A YouTube video's goes to ListenBrainz and Last.fm, as
+// any track with an artist and a title does, and to no server, so no play waits for one. A
+// server's track goes to its server too. A title on a stream goes to ListenBrainz alone.
+func TestDepsTargets(t *testing.T) {
+	t.Parallel()
+
+	deps := &Deps{Services: builtin}
+	video := Track{
+		Source: "youtube:7", Ref: "nTR4o5Qy9dk", Artist: "The Coastals", Title: "Night Drive", Album: "",
+		Length: 0, Radio: false,
+	}
+	served := Track{Source: "subsonic:3", Ref: "7", Artist: "", Title: "Song", Album: "", Length: 0, Radio: false}
+	stream := Track{
+		Source: "radio", Ref: "https://radio", Artist: "Bonobo", Title: "Kiara", Album: "", Length: 0,
+		Radio: true,
+	}
+
+	assert.Equal(t, []string{ListenBrainz, Lastfm}, deps.targets(&video))
+	assert.Equal(t, []string{"subsonic:3"}, deps.targets(&served), "no artist, so no scrobbling service")
+	assert.Equal(t, []string{ListenBrainz}, deps.targets(&stream))
+	assert.Equal(t, []string{ListenBrainz}, deps.taking(&stream))
 }

@@ -202,13 +202,14 @@ func TestSecretsNeverLeak(t *testing.T) {
 		states := make(subscription)
 		done := make(chan error, 1)
 		feed := scrobble.NewFeed()
+		services := scrobble.Builtin(scrobble.Endpoints{ListenBrainz: lb.URL(), Lastfm: fm.URL()})
 
 		go func() {
 			done <- scrobble.Run(ctx, states, &scrobble.Deps{
 				Store: db, Settings: settings.New(db, settings.Builtin()), Log: &log, Players: players,
-				Secrets:   secrets.NewHolder(creds, nil, nil),
-				HTTP:      client,
-				Endpoints: scrobble.Endpoints{ListenBrainz: lb.URL(), Lastfm: fm.URL()}, Feed: feed,
+				Secrets:  secrets.NewHolder(creds, nil, nil),
+				HTTP:     client,
+				Services: services, Feed: feed,
 			})
 		}()
 
@@ -229,7 +230,7 @@ func TestSecretsNeverLeak(t *testing.T) {
 		close(states)
 		require.NoError(t, <-done)
 
-		statuses, err := scrobble.Statuses(ctx, db)
+		statuses, err := scrobble.Statuses(ctx, db, services)
 		require.NoError(t, err)
 
 		files, err := filepath.Glob(filepath.Join(dir, "gofi.db*"))
