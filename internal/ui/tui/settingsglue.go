@@ -192,9 +192,8 @@ func (m *Model) settingsLanded(msg tea.Msg) (tea.Cmd, bool) {
 	return cmd, true
 }
 
-// settingsAct does what a section asked. It opens the Sources view or shows the first run again. It
-// opens a dialog over the view or scans the music folders. A dialog that keeps credentials or
-// removes them opens once the secrets store is open.
+// settingsAct does what a section asked that opens no dialog: it opens the Sources view, shows
+// the first run again or scans the music folders. The dialog specs open the rest.
 //
 // Parameters:
 //   - msg: the action.
@@ -209,16 +208,8 @@ func (m *Model) settingsAct(msg *settingsview.ActionMsg) tea.Cmd {
 		return m.openTab(tabSources)
 	case settingsview.ActionWelcome:
 		return m.welcomeAgain()
-	case settingsview.ActionAddFolder:
-		m.openFolderDialog()
-	case settingsview.ActionRemoveFolder:
-		m.openRemoveFolder(msg.Arg)
 	case settingsview.ActionRescan:
 		return m.rescanLibrary()
-	case settingsview.ActionLink:
-		return m.withSecrets(linkFlow(msg.Arg))
-	case settingsview.ActionUnlink:
-		return m.withSecrets(unlinkFlow(msg.Arg))
 	default:
 		// Every action is listed above.
 	}

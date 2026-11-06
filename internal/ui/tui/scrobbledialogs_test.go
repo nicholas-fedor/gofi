@@ -6,6 +6,7 @@ package tui
 import (
 	"testing"
 
+	tea "charm.land/bubbletea/v2"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
@@ -118,5 +119,26 @@ func TestUnlinkDrops(t *testing.T) {
 			require.Len(t, dialog.Lines(), 1, "no account to name")
 			assert.Equal(t, tt.want, dialog.Lines()[0].Text)
 		})
+	}
+}
+
+// TestScrobbleAsk covers the scrobbling spec taking the Settings view's asks to link and unlink a
+// service, each through the secrets store, and leaving its other actions and other messages to
+// the rest of the TUI.
+func TestScrobbleAsk(t *testing.T) {
+	t.Parallel()
+
+	m, _ := newTestModel(t, "dark")
+
+	for _, msg := range []tea.Msg{
+		settingsview.ActionMsg{Act: settingsview.ActionRescan, Arg: ""}, tea.KeyPressMsg{},
+	} {
+		_, ok := m.scrobbleAsk(msg)
+		assert.False(t, ok, "%T", msg)
+	}
+
+	for _, act := range []settingsview.Action{settingsview.ActionLink, settingsview.ActionUnlink} {
+		_, ok := m.scrobbleAsk(settingsview.ActionMsg{Act: act, Arg: scrobble.ListenBrainz})
+		assert.True(t, ok, "action %d", act)
 	}
 }

@@ -58,6 +58,39 @@ var (
 	_ radio.Adder            = StationEditor(nil)
 )
 
+// stationAsk opens the station dialog the Radio view asks for: the Add station dialog, the Edit
+// station dialog of a station, or the Import M3U/PLS dialog. A TUI without a station editor opens
+// none of them.
+//
+// Parameters:
+//   - msg: the message.
+//
+// Returns:
+//   - tea.Cmd: nil, as opening starts no command.
+//   - bool: whether the message was such an ask.
+func (m *Model) stationAsk(msg tea.Msg) (tea.Cmd, bool) {
+	editor := m.opts.Radio.Stations
+
+	switch msg := msg.(type) {
+	case radio.AddStationAskMsg:
+		if editor != nil {
+			m.openAddStation(editor)
+		}
+	case radio.EditStationAskMsg:
+		if editor != nil {
+			m.openEditStation(&msg.Station)
+		}
+	case radio.ImportAskMsg:
+		if editor != nil {
+			m.openStationImport(msg.Stations)
+		}
+	default:
+		return nil, false
+	}
+
+	return nil, true
+}
+
 // landImport takes in the outcome of the Import dialog's import: the stations it added show in
 // the Radio view, and a toast counts them. A failure is logged, and the dialog says why.
 //

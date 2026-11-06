@@ -13,6 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	confirmdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/confirm"
 	folderdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/folder"
+	settingsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/settings"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
 )
 
@@ -27,6 +28,33 @@ const (
 	// keptTracksCopy says the tracks stay, as no folder is left to rescan.
 	keptTracksCopy = "Its tracks stay in the library."
 )
+
+// folderAsk opens the dialog of a music folder the Settings view asks for: the one that adds a
+// folder, or the one that asks before a folder is removed.
+//
+// Parameters:
+//   - msg: the message.
+//
+// Returns:
+//   - tea.Cmd: nil, as opening starts no command.
+//   - bool: whether the message was such an ask.
+func (m *Model) folderAsk(msg tea.Msg) (tea.Cmd, bool) {
+	asked, ok := msg.(settingsview.ActionMsg)
+	if !ok {
+		return nil, false
+	}
+
+	switch asked.Act {
+	case settingsview.ActionAddFolder:
+		m.openFolderDialog()
+	case settingsview.ActionRemoveFolder:
+		m.openRemoveFolder(asked.Arg)
+	default:
+		return nil, false
+	}
+
+	return nil, true
+}
 
 // openFolderDialog opens the Add folder dialog over the Settings view, which adds the folder to
 // the music folders it shows once the music folders setting finds it there.

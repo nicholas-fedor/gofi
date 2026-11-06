@@ -84,3 +84,22 @@ func TestSettingsRemoveFolder(t *testing.T) {
 	require.True(t, ok)
 	assert.Equal(t, keptTracksCopy, dialog.Lines()[1].Text, "the last folder's tracks stay")
 }
+
+// TestFolderAsk covers the folder spec taking the Settings view's asks to add and remove a music
+// folder, and leaving its other actions and other messages to the rest of the TUI.
+func TestFolderAsk(t *testing.T) {
+	t.Parallel()
+
+	m, _ := newTestModel(t, "dark")
+
+	for _, msg := range []tea.Msg{
+		settingsview.ActionMsg{Act: settingsview.ActionRescan, Arg: ""}, tea.KeyPressMsg{},
+	} {
+		_, ok := m.folderAsk(msg)
+		assert.False(t, ok, "%T", msg)
+	}
+
+	_, ok := m.folderAsk(settingsview.ActionMsg{Act: settingsview.ActionAddFolder, Arg: ""})
+	assert.True(t, ok, "the ask is taken, though no Settings view shows to add the folder to")
+	assert.Nil(t, m.view.dialog)
+}

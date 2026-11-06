@@ -46,6 +46,31 @@ func scrobbleChanged() tea.Cmd {
 	return func() tea.Msg { return scrobbleChangedMsg{} }
 }
 
+// scrobbleAsk opens the flow of a scrobbling service the Settings view asks for: the one that
+// links it, or the one that asks before it is unlinked. Each opens once the secrets store is open.
+//
+// Parameters:
+//   - msg: the message.
+//
+// Returns:
+//   - tea.Cmd: the check of the secrets store, or nil.
+//   - bool: whether the message was such an ask.
+func (m *Model) scrobbleAsk(msg tea.Msg) (tea.Cmd, bool) {
+	asked, ok := msg.(settingsview.ActionMsg)
+	if !ok {
+		return nil, false
+	}
+
+	switch asked.Act {
+	case settingsview.ActionLink:
+		return m.withSecrets(linkFlow(asked.Arg)), true
+	case settingsview.ActionUnlink:
+		return m.withSecrets(unlinkFlow(asked.Arg)), true
+	default:
+		return nil, false
+	}
+}
+
 // openScrobbleLink opens the link dialog of a scrobbling service, unless the model has nothing
 // to link with.
 //
