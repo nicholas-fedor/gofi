@@ -197,12 +197,12 @@ func TestIs(t *testing.T) {
 	assert.Empty(t, found)
 }
 
-// TestStreams covers which queued radio streams are favorite stations:
-//   - a stream of a favorite station.
+// TestIsStreams covers the keys of queued radio streams, each a favorite while its station is:
+//   - a stream of a favorite station, asked with that station's own key.
 //   - one of a station that is no favorite.
-//   - one of no station the user added, which is left out.
+//   - one of no station the user added, which is no favorite.
 //   - a library that cannot read.
-func TestStreams(t *testing.T) {
+func TestIsStreams(t *testing.T) {
 	t.Parallel()
 
 	ctx := t.Context()
@@ -218,16 +218,15 @@ func TestStreams(t *testing.T) {
 	_, err = lib.Add(ctx, &fav)
 	require.NoError(t, err)
 
-	found, err := lib.Streams(ctx, []string{
-		"https://groove.example/stream", "https://dublab.example/stream", "https://dead.example/air",
+	found, err := lib.Is(ctx, []Key{
+		StreamKey("https://groove.example/stream"), StreamKey("https://dublab.example/stream"),
+		StreamKey("https://dead.example/air"), fav.Key(),
 	})
 	require.NoError(t, err)
-	assert.Equal(t, map[string]bool{
-		"https://groove.example/stream": true, "https://dublab.example/stream": false,
-	}, found)
+	assert.Equal(t, map[Key]bool{StreamKey("https://groove.example/stream"): true, fav.Key(): true}, found)
 
 	require.NoError(t, lib.db.Close())
 
-	_, err = lib.Streams(ctx, []string{"https://groove.example/stream"})
+	_, err = lib.Is(ctx, []Key{StreamKey("https://groove.example/stream")})
 	require.Error(t, err)
 }

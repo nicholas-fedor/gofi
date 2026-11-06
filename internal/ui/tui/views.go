@@ -54,27 +54,8 @@ func (m *Model) openTab(next tab) tea.Cmd {
 
 	m.view.tab = next
 
-	return m.readyTab(next)
-}
-
-// readyTab readies the state of a view that opens. The Artists and Tracks views list the active
-// source, from the top when it changed since they last showed. The Playlists view lists its source.
-// The Queue view puts its cursor on the playing entry. The Radio view loads its stations the first
-// time it opens. The Sources view reads the details its cards show.
-//
-// Parameters:
-//   - next: the view that opens.
-//
-// Returns:
-//   - tea.Cmd: the command the view starts as it opens, or nil.
-func (m *Model) readyTab(next tab) tea.Cmd {
-	spec := m.view.spec(next)
-	if spec.part != nil {
-		return spec.part.Open()
-	}
-
-	if ready := spec.ready; ready != nil {
-		return ready(m)
+	if part := m.view.spec(next).part; part != nil {
+		return part.Open()
 	}
 
 	return nil
@@ -169,16 +150,11 @@ func (m *Model) viewKey(key string) (tea.Cmd, bool) {
 		return nil, false
 	}
 
-	spec := m.view.spec(m.view.tab)
-
-	switch {
-	case spec.part != nil:
-		return spec.part.Key(key, "")
-	case spec.viewKey != nil:
-		return spec.viewKey(m, key)
-	default:
-		return nil, false
+	if part := m.view.spec(m.view.tab).part; part != nil {
+		return part.Key(key, "")
 	}
+
+	return nil, false
 }
 
 // sourcesChanged takes in a change the Sources view made to the source list. The search asks the
@@ -199,22 +175,6 @@ func (m *Model) sourcesChanged(msg sourcesview.ChangedMsg) tea.Cmd {
 	m.view.albums.Show()
 
 	return tea.Batch(m.view.albums.Load(), m.reopenTab())
-}
-
-// tabKey hands a key press the global keys leave to the open view of the compact and full layouts,
-// for the views that are no part.
-//
-// Parameters:
-//   - key: the key press.
-//
-// Returns:
-//   - tea.Cmd: the command the key starts, or nil.
-func (m *Model) tabKey(key string) tea.Cmd {
-	if tabKey := m.view.spec(m.view.tab).key; tabKey != nil {
-		return tabKey(m, key)
-	}
-
-	return nil
 }
 
 // detailAlbum returns the album the open tab's detail shows: the album detail of the Albums tab,

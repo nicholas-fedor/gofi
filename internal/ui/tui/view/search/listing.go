@@ -124,6 +124,17 @@ func (s *State) Focused() (view.Row, bool) {
 	return view.Row{}, false
 }
 
+// Marked appends the keys of the albums and the tracks the results hold.
+//
+// Parameters:
+//   - keys: the keys so far.
+//
+// Returns:
+//   - []favorites.Key: keys with the results'.
+func (s *State) Marked(keys []favorites.Key) []favorites.Key {
+	return view.TrackKeys(view.AlbumKeys(keys, s.Albums()), s.Tracks())
+}
+
 // Menu reports whether the view shows an open menu, which the Search view never does.
 //
 // Returns:

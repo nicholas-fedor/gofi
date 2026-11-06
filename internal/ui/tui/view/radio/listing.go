@@ -81,6 +81,17 @@ func (s *State) Focused() (view.Row, bool) {
 	return row, true
 }
 
+// Marked appends no keys, since the Radio view shows no favorite's mark.
+//
+// Parameters:
+//   - keys: the keys so far.
+//
+// Returns:
+//   - []favorites.Key: keys as they are.
+func (s *State) Marked(keys []favorites.Key) []favorites.Key {
+	return keys
+}
+
 // Loaded reports whether the stations have arrived, or failed to.
 //
 // Returns:

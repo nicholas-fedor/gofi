@@ -55,61 +55,61 @@ func (l *Library) FavoriteStations(ctx context.Context, ids []int64) (map[int64]
 	return marked, nil
 }
 
-// Is reports which of a page of rows are favorites. It makes one query however many there are, so a
-// listing can mark its rows as it shows them. A station's key holds its ID, which no later station
-// takes. So a removed station's favorite stays one until it is unmarked. A radio queue item, whose
-// ref is its stream URL, is first found as [Library.Current] finds it.
+// Is reports which of a page of rows are favorites. It makes one query for the rows however many
+// there are, so a listing can mark its rows as it shows them. A station's key holds its ID, which no
+// later station takes. So a removed station's favorite stays one until it is unmarked. A queued
+// radio stream's key ([StreamKey]) is a favorite while the station the user added with its address
+// is one, found as [Library.Current] finds the current item. A stream of no station the user added
+// is no favorite.
 //
 // Parameters:
-//   - ctx: bounds the query.
+//   - ctx: bounds the lookups and the query.
 //   - keys: the rows' kinds, sources and refs.
 //
 // Returns:
 //   - map[Key]bool: true for each key that is a favorite. A key that is not has no entry.
-//   - error: the query failure.
+//   - error: the lookup or query failure.
 func (l *Library) Is(ctx context.Context, keys []Key) (map[Key]bool, error) {
-	found := make(map[Key]bool, len(keys))
-	if len(keys) == 0 {
-		return found, nil
-	}
+	asked := make([]Key, 0, len(keys))
+	stationOf := make(map[Key]Key)
 
-	// A ref holds raw bytes, such as a file path that is not UTF-8, so each goes as hex.
-	rows := make([][3]string, 0, len(keys))
 	for _, key := range keys {
-		rows = append(rows, [3]string{key.Kind.String(), key.Source, hex.EncodeToString([]byte(key.Ref))})
-	}
+		if !key.stream() {
+			asked = append(asked, key)
 
-	// An array of strings always encodes, so Marshal cannot fail.
-	list, _ := json.Marshal(rows)
-
-	result, err := l.db.Read().QueryContext(ctx, `SELECT kind, source, ref FROM favorites
-		WHERE (kind, source, ref) IN (SELECT value ->> 0, value ->> 1, unhex(value ->> 2) FROM json_each(?))`,
-		string(list))
-	if err != nil {
-		return nil, fmt.Errorf("find favorites: %w", err)
-	}
-
-	defer result.Close()
-
-	for result.Next() {
-		var (
-			kind string
-			key  Key
-			ref  []byte
-		)
-
-		err = result.Scan(&kind, &key.Source, &ref)
-		if err != nil {
-			return nil, fmt.Errorf("find favorites: %w", err)
+			continue
 		}
 
-		key.Kind, key.Ref = kindOf(kind), string(ref)
-		found[key] = true
+		item := stations.Item("", key.Ref, "", 0)
+
+		fav, err := l.Current(ctx, &item, KindStation)
+
+		switch {
+		case errors.Is(err, stations.ErrNotAdded):
+		case err != nil:
+			return nil, fmt.Errorf("find station: %w", err)
+		default:
+			stationOf[key] = fav.Key()
+			asked = append(asked, fav.Key())
+		}
 	}
 
-	err = result.Err()
+	answered, err := l.marked(ctx, asked)
 	if err != nil {
-		return nil, fmt.Errorf("find favorites: %w", err)
+		return nil, err
+	}
+
+	found := make(map[Key]bool, len(answered))
+
+	for _, key := range keys {
+		row, ok := stationOf[key]
+		if !ok {
+			row = key
+		}
+
+		if answered[row] {
+			found[key] = true
+		}
 	}
 
 	return found, nil
@@ -155,46 +155,58 @@ func (l *Library) List(ctx context.Context, kind Kind, query media.ListQuery) (m
 	return l.page(ctx, `WHERE (?1 = 'any' OR kind = ?1)`, query, kind.String())
 }
 
-// Streams finds which of a set of radio streams are favorite stations. Each stream is found among
-// the stations the user added by its address, as [Library.Current] finds the current item. A stream
-// of no station the user added is no favorite.
+// marked reports which of a page of rows are favorites, in one query.
 //
 // Parameters:
-//   - ctx: bounds the lookups.
-//   - urls: the streams' addresses.
+//   - ctx: bounds the query.
+//   - keys: the rows' kinds, sources and refs, none of them a stream's.
 //
 // Returns:
-//   - map[string]bool: true for each stream whose station is a favorite, false for the others of
-//     a station the user added.
-//   - error: the lookup failure.
-func (l *Library) Streams(ctx context.Context, urls []string) (map[string]bool, error) {
-	byStation := make(map[string]Key, len(urls))
-	keys := make([]Key, 0, len(urls))
-
-	for _, rawURL := range urls {
-		item := stations.Item("", rawURL, "", 0)
-
-		fav, err := l.Current(ctx, &item, KindStation)
-
-		switch {
-		case errors.Is(err, stations.ErrNotAdded):
-			continue
-		case err != nil:
-			return nil, fmt.Errorf("find station: %w", err)
-		default:
-			byStation[rawURL] = fav.Key()
-			keys = append(keys, fav.Key())
-		}
+//   - map[Key]bool: true for each key that is a favorite. A key that is not has no entry.
+//   - error: the query failure.
+func (l *Library) marked(ctx context.Context, keys []Key) (map[Key]bool, error) {
+	found := make(map[Key]bool, len(keys))
+	if len(keys) == 0 {
+		return found, nil
 	}
 
-	answered, err := l.Is(ctx, keys)
+	// A ref holds raw bytes, such as a file path that is not UTF-8, so each goes as hex.
+	rows := make([][3]string, 0, len(keys))
+	for _, key := range keys {
+		rows = append(rows, [3]string{key.Kind.String(), key.Source, hex.EncodeToString([]byte(key.Ref))})
+	}
+
+	// An array of strings always encodes, so Marshal cannot fail.
+	list, _ := json.Marshal(rows)
+
+	result, err := l.db.Read().QueryContext(ctx, `SELECT kind, source, ref FROM favorites
+		WHERE (kind, source, ref) IN (SELECT value ->> 0, value ->> 1, unhex(value ->> 2) FROM json_each(?))`,
+		string(list))
 	if err != nil {
 		return nil, fmt.Errorf("find favorites: %w", err)
 	}
 
-	found := make(map[string]bool, len(byStation))
-	for rawURL, station := range byStation {
-		found[rawURL] = answered[station]
+	defer result.Close()
+
+	for result.Next() {
+		var (
+			kind string
+			key  Key
+			ref  []byte
+		)
+
+		err = result.Scan(&kind, &key.Source, &ref)
+		if err != nil {
+			return nil, fmt.Errorf("find favorites: %w", err)
+		}
+
+		key.Kind, key.Ref = kindOf(kind), string(ref)
+		found[key] = true
+	}
+
+	err = result.Err()
+	if err != nil {
+		return nil, fmt.Errorf("find favorites: %w", err)
 	}
 
 	return found, nil

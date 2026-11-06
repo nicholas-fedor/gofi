@@ -56,6 +56,21 @@ func StreamKey(rawURL string) Key {
 	return Key{Source: source.RadioKey, Ref: rawURL, Kind: KindStation}
 }
 
+// stream reports whether a key is a queued radio stream's, as [StreamKey] returns it: a station's
+// key whose ref is no station's ID.
+//
+// Returns:
+//   - bool: whether it is.
+func (k Key) stream() bool {
+	if k.Kind != KindStation || k.Source != source.RadioKey {
+		return false
+	}
+
+	_, err := strconv.ParseInt(k.Ref, 10, 64)
+
+	return err != nil
+}
+
 // StationKey returns the key of a station the user added.
 //
 // Parameters:

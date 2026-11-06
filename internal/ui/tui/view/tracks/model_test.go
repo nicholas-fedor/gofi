@@ -626,6 +626,7 @@ func TestListing(t *testing.T) {
 	assert.Equal(t, favorites.KindTrack, row.Kind)
 	assert.Equal(t, browser.Listing[1], row.Track)
 	assert.Equal(t, browser.Listing, slices.Collect(state.Tracks()))
+	assert.Equal(t, view.TrackKeys(nil, slices.Values(browser.Listing)), state.Marked(nil))
 
 	fresh, _, _ := newTestTracks(t, boardRows)
 	assert.Empty(t, fresh.Source(), "the view lists no source before it opens")

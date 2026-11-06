@@ -94,6 +94,27 @@ func (s *State) Focused() (view.Row, bool) {
 	return row, ok
 }
 
+// Marked appends the keys of the albums the view holds and, while the album detail shows, of its
+// album and its tracks.
+//
+// Parameters:
+//   - keys: the keys so far.
+//
+// Returns:
+//   - []favorites.Key: keys with the view's.
+func (s *State) Marked(keys []favorites.Key) []favorites.Key {
+	keys = view.AlbumKeys(keys, s.Albums())
+
+	album, ok := s.Detail()
+	if !ok {
+		return keys
+	}
+
+	keys = append(keys, favorites.AlbumKey(&album))
+
+	return view.TrackKeys(keys, slices.Values(s.DetailTracks()))
+}
+
 // GridSize returns how many cards the grid fits across and down the main panel.
 //
 // Returns:

@@ -25,9 +25,6 @@ type fakeLookup struct {
 	err error
 	// favs holds the favorite keys.
 	favs map[favorites.Key]bool
-	// streams holds the favorite stations' streams by address. A station that is no favorite
-	// holds false.
-	streams map[string]bool
 	// asked counts the questions.
 	asked int
 }
@@ -77,32 +74,6 @@ func (*fakeLookup) Current(_ context.Context, item *playback.Item, kind favorite
 	}
 
 	return favorites.FromItem(item, kind)
-}
-
-// Streams answers from the streams the fake holds.
-//
-// Parameters:
-//   - _: unused.
-//   - urls: the streams' addresses.
-//
-// Returns:
-//   - map[string]bool: the answers for the streams of stations.
-//   - error: f.err.
-func (f *fakeLookup) Streams(_ context.Context, urls []string) (map[string]bool, error) {
-	f.asked++
-
-	if f.err != nil {
-		return nil, f.err
-	}
-
-	found := map[string]bool{}
-	for _, rawURL := range urls {
-		if favorite, ok := f.streams[rawURL]; ok {
-			found[rawURL] = favorite
-		}
-	}
-
-	return found, nil
 }
 
 // runNow returns a runner whose commands run work under the test's context, as the update loop's
@@ -212,26 +183,4 @@ func TestAskPlaying(t *testing.T) {
 
 	assert.Nil(t, marks.AskPlaying(lib, &playback.State{}, runNow(t)))
 	assert.Empty(t, marks.playing.source, "nothing current clears the mark")
-}
-
-// TestAskStreams covers the question about the queued streams:
-//   - a favorite station's stream is marked.
-//   - another station's stream is not.
-//   - a stream of no station is left unmarked.
-//   - each stream is asked about once a generation.
-func TestAskStreams(t *testing.T) {
-	t.Parallel()
-
-	lib := &fakeLookup{streams: map[string]bool{"https://groove.example": true, "https://dublab.example": false}}
-	marks := New()
-	urls := []string{"https://groove.example", "https://dublab.example", "https://dead.example"}
-
-	cmd := marks.AskStreams(lib, urls, runNow(t))
-	require.NotNil(t, cmd)
-	assert.Nil(t, marks.AskStreams(lib, urls, runNow(t)), "each stream is asked about once")
-
-	marks.Update(cmd())
-	assert.True(t, marks.Is(favorites.StreamKey("https://groove.example")))
-	assert.False(t, marks.Is(favorites.StreamKey("https://dublab.example")))
-	assert.False(t, marks.Is(favorites.StreamKey("https://dead.example")))
 }

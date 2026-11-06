@@ -4,12 +4,7 @@
 package tui
 
 import (
-	tea "charm.land/bubbletea/v2"
-
 	"github.com/nicholas-fedor/gofi/internal/media"
-	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 	tuiview "github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 	albumsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/albums"
@@ -19,26 +14,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/tracks"
 )
 
-// tabSpec is one tab of the strip and the sidebar: what it is called and how the TUI opens,
-// keys and draws it. A tab whose view is a registered part is opened, sized, keyed, drawn and
-// asked for its row through the part. A function left nil means the tab has nothing of that kind.
+// tabSpec is one tab of the strip and the sidebar: what it is called, what the sidebar counts while
+// it shows, and its view, which the TUI opens, sizes, keys, draws and asks for its row.
 type tabSpec struct {
-	// part is the tab's view, or nil for a view the functions below drive.
+	// part is the tab's view, or nil until the TUI registers it.
 	part tuiview.View
-	// ready readies the view as the tab opens, or is nil for a view that keeps its state.
-	ready func(m *Model) tea.Cmd
-	// reopen lists the active source again after a new generation, or is nil for a view that
-	// lists no source of its own.
-	reopen func(m *Model) tea.Cmd
-	// viewKey takes the keys the view binds before the global keys do, or is nil.
-	viewKey func(m *Model, key string) (tea.Cmd, bool)
-	// key takes the keys the global keys leave, or is nil.
-	key func(m *Model, key string) tea.Cmd
-	// row returns the row under the cursor that the shared keys act on, or is nil for a view whose
-	// rows the shared keys find elsewhere.
-	row func(vw *view) (tuiview.Row, bool)
-	// draw draws the view's panel.
-	draw func(cv *canvas.Canvas, area *layout.Rect, st *playback.State, vw *view, pal *style.Palette)
 	// title is the tab's name in the strip, the sidebar and the breadcrumb.
 	title string
 	// icon is the glyph the sidebar shows before the name, or "" for none.
@@ -72,22 +52,22 @@ func tabSpecs() []tabSpec {
 func browsingTabs() []tabSpec {
 	return []tabSpec{
 		{
-			part: nil, ready: nil, reopen: nil, viewKey: nil, key: nil, row: nil, draw: nil,
+			part:  nil,
 			title: artists.Title, icon: style.IconArtists,
 			find: media.KindArtists, count: kindArtists, kind: tabArtists, finds: true, browses: true,
 		},
 		{
-			part: nil, ready: nil, reopen: nil, viewKey: nil, key: nil, row: nil, draw: nil,
+			part:  nil,
 			title: albumsview.Title, icon: style.IconAlbums, find: media.KindAlbums, count: kindAlbums,
 			kind: tabAlbums, finds: true, browses: false,
 		},
 		{
-			part: nil, ready: nil, reopen: nil, viewKey: nil, key: nil, row: nil, draw: nil,
+			part:  nil,
 			title: tracks.Title, icon: style.IconTracks, find: media.KindTracks, count: kindTracks, kind: tabTracks,
 			finds: true, browses: true,
 		},
 		{
-			part: nil, ready: nil, reopen: nil, viewKey: nil, key: nil, row: nil, draw: nil,
+			part:  nil,
 			title: playlistsview.Title, icon: style.IconPlaylists, find: media.KindPlaylists, count: kindPlaylists,
 			kind: tabPlaylists, finds: true, browses: false,
 		},
@@ -102,17 +82,16 @@ func browsingTabs() []tabSpec {
 func ownTabs() []tabSpec {
 	return []tabSpec{
 		{
-			part: nil, ready: nil, reopen: nil, viewKey: nil, key: nil,
-			row: nil, draw: nil, title: queueTitle, icon: style.IconQueue, find: media.KindAll,
+			part: nil, title: queueTitle, icon: style.IconQueue, find: media.KindAll,
 			count: kindAlbums, kind: tabQueue, finds: false, browses: false,
 		},
 		{
-			part: nil, ready: nil, reopen: nil, viewKey: nil, key: nil, row: nil, draw: nil,
+			part:  nil,
 			title: radio.Title, icon: style.IconRadio, find: media.KindAll, count: kindAlbums, kind: tabRadio,
 			finds: false, browses: false,
 		},
 		{
-			part: nil, ready: nil, reopen: nil, viewKey: nil, key: nil, row: nil, draw: nil,
+			part: nil,
 			// The sidebar heads its sources with the Sources view, so it shows no icon.
 			title: sourcesTitle, icon: "", find: media.KindAll, count: kindAlbums, kind: tabSources,
 			finds: false, browses: false,

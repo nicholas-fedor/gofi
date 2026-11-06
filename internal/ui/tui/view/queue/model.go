@@ -8,6 +8,8 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/library/favorites"
+	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
@@ -69,6 +71,30 @@ func (s *State) Focused() (view.Row, bool) {
 	}
 
 	return view.ItemRow(&st.Queue[s.Position(st)].Item), true
+}
+
+// Marked appends the keys of the entries the queue holds: a radio stream's under its address, as
+// [favorites.StreamKey] gives it, and a track's as a track.
+//
+// Parameters:
+//   - keys: the keys so far.
+//
+// Returns:
+//   - []favorites.Key: keys with the queue's.
+func (s *State) Marked(keys []favorites.Key) []favorites.Key {
+	st := s.rt.State()
+
+	for i := range st.Queue {
+		item := &st.Queue[i].Item
+
+		if stations.IsStation(item) {
+			keys = append(keys, favorites.StreamKey(item.Ref))
+		} else {
+			keys = append(keys, favorites.TrackKey(item.Source, item.Ref))
+		}
+	}
+
+	return keys
 }
 
 // Menu reports whether the view shows an open menu, which the Queue view never does.

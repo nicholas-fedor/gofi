@@ -99,6 +99,17 @@ func (s *State) Focused() (view.Row, bool) {
 	return row, ok
 }
 
+// Marked appends the keys of the tracks that have loaded.
+//
+// Parameters:
+//   - keys: the keys so far.
+//
+// Returns:
+//   - []favorites.Key: keys with the view's.
+func (s *State) Marked(keys []favorites.Key) []favorites.Key {
+	return view.TrackKeys(keys, s.Tracks())
+}
+
 // Menu reports whether a menu of the panel's pickers shows.
 //
 // Returns:

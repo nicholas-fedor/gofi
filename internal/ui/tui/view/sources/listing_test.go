@@ -37,6 +37,7 @@ func TestSourcesFocused(t *testing.T) {
 
 	_, ok = s.Focused()
 	assert.False(t, ok, "no card is a row the shared keys act on")
+	assert.Empty(t, s.Marked(nil), "the view shows no favorite's mark")
 	assert.False(t, s.Typing())
 
 	for _, key := range []string{keymap.Test, keymap.InSearch, keymap.Remove, "enter"} {

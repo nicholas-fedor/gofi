@@ -185,8 +185,8 @@ func titleOf(open tab) string {
 }
 
 // TestTabSpecs covers the table of tabs. It holds one entry for each tab, in the order of their
-// numbers, each with a name and, once the model registered its parts, a panel to draw: the part's
-// or the tab's own. The zero entry stands for no tab.
+// numbers, each with a name and, once the model registered its parts, its part. The zero entry
+// stands for no tab.
 func TestTabSpecs(t *testing.T) {
 	t.Parallel()
 
@@ -199,7 +199,7 @@ func TestTabSpecs(t *testing.T) {
 	for i, each := range tabs() {
 		assert.Equal(t, each, specs[i].kind, "the table follows the tabs' numbers")
 		assert.NotEmpty(t, vw.spec(each).title)
-		assert.True(t, vw.spec(each).part != nil || vw.spec(each).draw != nil, "tab %d draws", each)
+		assert.NotNil(t, vw.spec(each).part, "tab %d has its part", each)
 	}
 
 	assert.Equal(t, tab(0), vw.spec(0).kind)

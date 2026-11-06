@@ -67,3 +67,20 @@ func TestListing(t *testing.T) {
 	fresh, _ := newArtistsTest(t, boardRows, designtest.ArtistsBoard())
 	assert.Empty(t, fresh.Source(), "the view lists no source before it first opens")
 }
+
+// TestMarked covers the keys the view asks the favorites about: its artists, the picked artist's
+// albums and the picked album's tracks, each by its kind's key.
+func TestMarked(t *testing.T) {
+	t.Parallel()
+
+	s, _, _ := artistsBoardState(t)
+	listed := slices.Collect(s.Artists())
+	albums := slices.Collect(s.Albums())
+	tracks := slices.Collect(s.Tracks())
+
+	keys := s.Marked(nil)
+	require.Len(t, keys, len(listed)+len(albums)+len(tracks))
+	assert.Equal(t, favorites.ArtistKey(&listed[0]), keys[0])
+	assert.Equal(t, favorites.AlbumKey(&albums[0]), keys[len(listed)])
+	assert.Equal(t, favorites.TrackKey(tracks[0].Source, tracks[0].Ref), keys[len(listed)+len(albums)])
+}

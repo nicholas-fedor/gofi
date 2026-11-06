@@ -9,6 +9,7 @@ package mocks
 
 import (
 	"charm.land/bubbletea/v2"
+	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
@@ -351,6 +352,59 @@ func (_c *MockView_Key_Call) Return(cmd tea.Cmd, b bool) *MockView_Key_Call {
 }
 
 func (_c *MockView_Key_Call) RunAndReturn(run func(key string, text string) (tea.Cmd, bool)) *MockView_Key_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// Marked provides a mock function for the type MockView
+func (_mock *MockView) Marked(keys []favorites.Key) []favorites.Key {
+	ret := _mock.Called(keys)
+
+	if len(ret) == 0 {
+		panic("no return value specified for Marked")
+	}
+
+	var r0 []favorites.Key
+	if returnFunc, ok := ret.Get(0).(func([]favorites.Key) []favorites.Key); ok {
+		r0 = returnFunc(keys)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).([]favorites.Key)
+		}
+	}
+	return r0
+}
+
+// MockView_Marked_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Marked'
+type MockView_Marked_Call struct {
+	*mock.Call
+}
+
+// Marked is a helper method to define mock.On call
+//   - keys []favorites.Key
+func (_e *MockView_Expecter) Marked(keys any) *MockView_Marked_Call {
+	return &MockView_Marked_Call{Call: _e.mock.On("Marked", keys)}
+}
+
+func (_c *MockView_Marked_Call) Run(run func(keys []favorites.Key)) *MockView_Marked_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 []favorites.Key
+		if args[0] != nil {
+			arg0 = args[0].([]favorites.Key)
+		}
+		run(
+			arg0,
+		)
+	})
+	return _c
+}
+
+func (_c *MockView_Marked_Call) Return(keys1 []favorites.Key) *MockView_Marked_Call {
+	_c.Call.Return(keys1)
+	return _c
+}
+
+func (_c *MockView_Marked_Call) RunAndReturn(run func(keys []favorites.Key) []favorites.Key) *MockView_Marked_Call {
 	_c.Call.Return(run)
 	return _c
 }

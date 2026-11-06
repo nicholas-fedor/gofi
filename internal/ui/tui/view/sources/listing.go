@@ -4,6 +4,7 @@
 package sources
 
 import (
+	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/sourcecard"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
@@ -24,6 +25,17 @@ func (s *State) Cursor() int {
 //   - bool: always false.
 func (s *State) Focused() (view.Row, bool) {
 	return view.Row{}, false
+}
+
+// Marked appends no keys, since the Sources view shows no favorite's mark.
+//
+// Parameters:
+//   - keys: the keys so far.
+//
+// Returns:
+//   - []favorites.Key: keys as they are.
+func (s *State) Marked(keys []favorites.Key) []favorites.Key {
+	return keys
 }
 
 // FocusedSource returns the source of the focused card, keeping the cursor on the list.

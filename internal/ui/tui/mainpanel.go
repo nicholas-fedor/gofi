@@ -48,15 +48,8 @@ func drawMainPanel(cv *canvas.Canvas, area *layout.Rect, st *playback.State, vw 
 //   - vw: the TUI state.
 //   - pal: the styles to draw with.
 func drawTabPanel(cv *canvas.Canvas, area *layout.Rect, st *playback.State, vw *view, pal *style.Palette) {
-	spec := vw.spec(vw.tab)
-	if spec.part != nil {
-		spec.part.Draw(cv, area, vw.frame(st), pal)
-
-		return
-	}
-
-	if draw := spec.draw; draw != nil {
-		draw(cv, area, st, vw, pal)
+	if part := vw.spec(vw.tab).part; part != nil {
+		part.Draw(cv, area, vw.frame(st), pal)
 	}
 }
 
@@ -84,19 +77,16 @@ func (vw *view) frame(st *playback.State) *tuiview.Frame {
 //   - vw: the TUI state.
 //   - pal: the styles to draw with.
 func drawCover(cv *canvas.Canvas, area *layout.Rect, st *playback.State, vw *view, pal *style.Palette) {
-	switch {
-	case vw.welcome != nil:
-		style.DrawPanel(cv, area, &style.Panel{
-			Title: sidebarTitle, Count: "", Footer: "", Background: theme.Background, Toolbar: nil, Menus: nil,
-			CountCells: 0, Dashes: 0, Focused: false,
-		}, pal)
-	case vw.search.Showing():
-		vw.search.Draw(cv, area, vw.frame(st), pal)
-	case vw.nowPlaying.Showing():
-		vw.nowPlaying.Draw(cv, area, vw.frame(st), pal)
-	default:
-		vw.settings.Draw(cv, area, vw.frame(st), pal)
+	if part := vw.shownPart(); part != nil {
+		part.Draw(cv, area, vw.frame(st), pal)
+
+		return
 	}
+
+	style.DrawPanel(cv, area, &style.Panel{
+		Title: sidebarTitle, Count: "", Footer: "", Background: theme.Background, Toolbar: nil, Menus: nil,
+		CountCells: 0, Dashes: 0, Focused: false,
+	}, pal)
 }
 
 // panelHeight returns the height of the main panel, border included. The compact layout keeps

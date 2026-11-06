@@ -13,7 +13,9 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
+	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
@@ -430,4 +432,22 @@ func TestFocused(t *testing.T) {
 
 	_, took := state.Update(nil)
 	assert.False(t, took, "the view sends no message of its own")
+}
+
+// TestMarked covers the keys the view asks the favorites about: a track's as a track, and a radio
+// stream's under its address.
+func TestMarked(t *testing.T) {
+	t.Parallel()
+
+	state, _ := newTestState(t)
+	angel := playback.Item{Source: source.LocalKey, Ref: "angel.flac", Title: "Angel"}
+	st := playback.State{Queue: []playback.Entry{
+		{Item: angel, ID: 1}, {Item: stations.Item("Groove Salad", "https://groove.example/stream", "", 0), ID: 2},
+	}}
+
+	openAt(state, &st)
+
+	assert.Equal(t, []favorites.Key{
+		favorites.TrackKey(source.LocalKey, "angel.flac"), favorites.StreamKey("https://groove.example/stream"),
+	}, state.Marked(nil))
 }

@@ -207,6 +207,18 @@ func TestNewSettingsState(t *testing.T) {
 	}
 }
 
+// TestSettingsRows covers the view's rows as the shared keys see them: no row they act on, and no
+// favorite's mark.
+func TestSettingsRows(t *testing.T) {
+	t.Parallel()
+
+	rig := newSettingsRig(t, designtest.SettingsThemes(t), theme.Pick{Name: "gofi", Mode: theme.ModeAuto})
+
+	_, ok := rig.state.Focused()
+	assert.False(t, ok)
+	assert.Empty(t, rig.state.Marked(nil))
+}
+
 // TestSettingsResize covers the theme list fitting the panel, at most nine rows of it. The list
 // pages by the rows that show and scrolls to keep the cursor in view.
 func TestSettingsResize(t *testing.T) {

@@ -84,6 +84,22 @@ func (s *State) Focused() (view.Row, bool) {
 	}
 }
 
+// Marked appends the keys of the view's rows: its artists, the picked artist's albums and the
+// picked album's tracks.
+//
+// Parameters:
+//   - keys: the keys so far.
+//
+// Returns:
+//   - []favorites.Key: keys with the view's.
+func (s *State) Marked(keys []favorites.Key) []favorites.Key {
+	for artist := range s.Artists() {
+		keys = append(keys, favorites.ArtistKey(&artist))
+	}
+
+	return view.TrackKeys(view.AlbumKeys(keys, s.Albums()), s.Tracks())
+}
+
 // Menu reports whether the source menu shows.
 //
 // Returns:

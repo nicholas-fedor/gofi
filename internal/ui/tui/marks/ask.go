@@ -19,8 +19,6 @@ type Lookup interface {
 	Is(ctx context.Context, keys []favorites.Key) (map[favorites.Key]bool, error)
 	// Current returns the favorite of a queue item of a kind.
 	Current(ctx context.Context, item *playback.Item, kind favorites.Kind) (favorites.Favorite, error)
-	// Streams reports which of a set of radio streams, by their addresses, are favorite stations.
-	Streams(ctx context.Context, urls []string) (map[string]bool, error)
 }
 
 // Run turns work into a command that runs outside the update loop.
@@ -53,7 +51,8 @@ type playingMsg struct {
 }
 
 // Ask asks the favorites which of the keys the views hold are favorites, for the keys not asked
-// about in the current generation.
+// about in the current generation. A queued radio stream's key ([favorites.StreamKey]) is answered
+// as its station.
 //
 // Parameters:
 //   - lib: the favorites.
@@ -133,47 +132,6 @@ func (m *Marks) AskPlaying(lib Lookup, st *playback.State, run Run) tea.Cmd {
 		msg.favorite = found[fav.Key()]
 
 		return msg
-	})
-}
-
-// AskStreams asks which of the queued radio streams are favorite stations, for the streams not
-// asked about in the current generation. Each answer lands under [Stream]'s key.
-//
-// Parameters:
-//   - lib: the favorites.
-//   - urls: the addresses of the queued streams.
-//   - run: runs the question outside the update loop.
-//
-// Returns:
-//   - tea.Cmd: the question, which delivers its answer to Update, or nil when nothing is left to
-//     ask.
-func (m *Marks) AskStreams(lib Lookup, urls []string, run Run) tea.Cmd {
-	wanted := make([]favorites.Key, 0, len(urls))
-	for _, rawURL := range urls {
-		wanted = append(wanted, favorites.StreamKey(rawURL))
-	}
-
-	keys := m.unasked(wanted)
-	if len(keys) == 0 {
-		return nil
-	}
-
-	gen := m.gen
-
-	return run(func(ctx context.Context) tea.Msg {
-		asked := make([]string, 0, len(keys))
-		for _, key := range keys {
-			asked = append(asked, key.Ref)
-		}
-
-		byURL, err := lib.Streams(ctx, asked)
-
-		found := make(map[favorites.Key]bool, len(byURL))
-		for rawURL, favorite := range byURL {
-			found[favorites.StreamKey(rawURL)] = favorite
-		}
-
-		return answerMsg{err: err, found: found, keys: keys, gen: gen}
 	})
 }
 

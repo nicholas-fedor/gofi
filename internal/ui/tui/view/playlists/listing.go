@@ -68,6 +68,17 @@ func (s *State) Focused() (view.Row, bool) {
 	return row, true
 }
 
+// Marked appends the keys of the tracks of the playlist detail that have loaded.
+//
+// Parameters:
+//   - keys: the keys so far.
+//
+// Returns:
+//   - []favorites.Key: keys with the detail's, or keys alone while no detail shows.
+func (s *State) Marked(keys []favorites.Key) []favorites.Key {
+	return view.TrackKeys(keys, s.Tracks())
+}
+
 // Menu reports whether the source menu shows.
 //
 // Returns:

@@ -49,7 +49,7 @@ func (m *Model) browse(key string) tea.Cmd {
 	case keymap.AddTo, keymap.AddToShift:
 		return m.openAddTo()
 	default:
-		return m.tabKey(key)
+		return nil
 	}
 }
 

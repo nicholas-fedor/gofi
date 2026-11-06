@@ -13,6 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/desktop/platform"
 	"github.com/nicholas-fedor/gofi/internal/dirs"
 	"github.com/nicholas-fedor/gofi/internal/doctor"
+	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
@@ -262,6 +263,17 @@ func New(rt *view.Runtime, deps *Deps) *State {
 //   - bool: always false.
 func (s *State) Focused() (view.Row, bool) {
 	return view.Row{}, false
+}
+
+// Marked appends no keys, since the Settings view shows no favorite's mark.
+//
+// Parameters:
+//   - keys: the keys so far.
+//
+// Returns:
+//   - []favorites.Key: keys as they are.
+func (s *State) Marked(keys []favorites.Key) []favorites.Key {
+	return keys
 }
 
 // Menu reports whether a picker's menu shows, which then takes the keys and the clicks.

@@ -240,14 +240,9 @@ func (m *Model) takePick(pick theme.Pick) {
 // Returns:
 //   - tea.Cmd: the commands for the first pages of the open view, or nil.
 func (m *Model) reopenTab() tea.Cmd {
-	spec := m.view.spec(m.view.tab)
-
-	switch {
-	case spec.part != nil && spec.browses:
+	if spec := m.view.spec(m.view.tab); spec.part != nil && spec.browses {
 		return spec.part.Open()
-	case spec.reopen != nil:
-		return spec.reopen(m)
-	default:
-		return nil
 	}
+
+	return nil
 }

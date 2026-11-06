@@ -565,27 +565,6 @@ func TestDetailRowZones(t *testing.T) {
 	assert.Equal(t, 1, detailCursor(&r.m.view))
 }
 
-// TestAlbumDetailKeys covers the keys of the album detail the marks ask about: the album's own and
-// its tracks', and none while no detail shows.
-func TestAlbumDetailKeys(t *testing.T) {
-	t.Parallel()
-
-	album := designtest.DetailAlbum()
-	tracks := designtest.DetailTracks()
-	want := make([]favorites.Key, 0, 1+len(tracks))
-	want = append(want, favorites.AlbumKey(&album))
-
-	for i := range tracks {
-		want = append(want, favorites.TrackKey(tracks[i].Source, tracks[i].Ref))
-	}
-
-	s := detailBoardState(t)
-	assert.Equal(t, want, albumDetailKeys(nil, s))
-
-	s.CloseDetail()
-	assert.Nil(t, albumDetailKeys(nil, s))
-}
-
 // splitFrame returns the rows of the model's frame as plain text.
 //
 // Parameters:

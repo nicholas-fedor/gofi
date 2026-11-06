@@ -48,6 +48,24 @@ func TestListingAccessors(t *testing.T) {
 	assert.False(t, r.s.Detailed())
 }
 
+// TestMarked covers the keys the view asks the favorites about: none before a detail opens, then
+// the detail's tracks.
+func TestMarked(t *testing.T) {
+	t.Parallel()
+
+	r := newRig(t, nil, youtubeSource(youtubeLister()))
+	r.open(t)
+	assert.Empty(t, r.s.Marked(nil))
+
+	r.openAt(t, 1)
+
+	keys := r.s.Marked(nil)
+	require.Len(t, keys, designtest.LikedVideos)
+
+	first := slices.Collect(r.s.Tracks())[0]
+	assert.Equal(t, favorites.TrackKey(first.Source, first.Ref), keys[0])
+}
+
 // TestFocused covers the row under the detail's cursor that the favorite and add to playlist keys
 // act on. It is a playlist's track, a favorite of Favorites with its kind, or a play of Recently
 // played. A play is a station's for a station. There is none on the listing or past the loaded

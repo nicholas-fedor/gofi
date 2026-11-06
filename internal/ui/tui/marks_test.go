@@ -4,7 +4,6 @@
 package tui
 
 import (
-	"slices"
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
@@ -14,12 +13,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/source/search"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/marks"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // TestLoadMarks covers the marks following what the views hold. The Albums tab's favorite album and
@@ -84,7 +77,7 @@ func TestWantedMarks(t *testing.T) {
 	r := newListsRig(t)
 	pressAndLoad(t, r.m, keyCode(tea.KeyEnter))
 
-	wanted := r.m.wantedMarks()
+	wanted := r.m.view.marked()
 	assert.Contains(t, wanted, favorites.AlbumKey(&r.files.listing[0]))
 	opened := openedAlbum(&r.m.view)
 	assert.Contains(t, wanted, favorites.AlbumKey(&opened))
@@ -100,85 +93,8 @@ func TestPlaylistDetailMarkKeys(t *testing.T) {
 	pressAndLoad(t, m, tabPress(tabPlaylists))
 
 	video := favorites.TrackKey(lister.videos[0].Source, lister.videos[0].Ref)
-	assert.NotContains(t, m.wantedMarks(), video)
+	assert.NotContains(t, m.view.marked(), video)
 
 	pressAndLoad(t, m, keyCode(tea.KeyEnter))
-	assert.Contains(t, m.wantedMarks(), video)
-}
-
-// TestQueueKeys covers the keys the Queue view asks about while it shows. It asks about its tracks,
-// and about its streams apart, whose stations the marks find. It asks nothing while another view
-// shows.
-func TestQueueKeys(t *testing.T) {
-	t.Parallel()
-
-	angel := playback.ItemOf(localTrack("Angel"))
-	st := playback.State{Queue: []playback.Entry{
-		{Item: angel, ID: 1}, {Item: stations.Item("Groove Salad", "https://groove.example/stream", "", 0), ID: 2},
-	}}
-
-	vw := view{tabs: tabSpecs(), tab: tabAlbums}
-	assert.Empty(t, queueKeys(nil, &vw, &st))
-
-	vw.tab = tabQueue
-	assert.Equal(t, []favorites.Key{favorites.TrackKey(angel.Source, angel.Ref)}, queueKeys(nil, &vw, &st))
-
-	assert.Equal(t, []string{"https://groove.example/stream"}, queuedStreams(&vw, &st))
-
-	vw.tab = tabAlbums
-	assert.Empty(t, queuedStreams(&vw, &st))
-}
-
-// TestSearchKeys covers the keys the Search view asks about while it shows: its albums and
-// tracks, and none while it is closed.
-func TestSearchKeys(t *testing.T) {
-	t.Parallel()
-
-	found := designtest.SearchResults()
-	vw := view{tabs: tabSpecs(), search: boardSearch(t, &searchBoard{
-		members: designtest.IdleSearchMembers(t), query: "boards", rows: 0,
-		asker: designtest.SearchAsker{
-			Answers: map[string]search.Answer{source.LocalKey: {Results: found}},
-			Pending: []string{jellyfinKey, navidromeKey},
-		},
-	})}
-
-	vw.search.Hide()
-	assert.Empty(t, vw.searchKeys(nil))
-
-	vw.search.Resize(layout.Rect{Col: 0, Row: 0, Width: 0, Height: 0 + style.BorderCells})
-	vw.search.Resume()
-	keys := vw.searchKeys(nil)
-
-	assert.Len(t, keys, len(found.Albums)+len(found.Tracks))
-	assert.Contains(t, keys, favorites.AlbumKey(&found.Albums[0]))
-	assert.Contains(t, keys, favorites.TrackKey(found.Tracks[0].Source, found.Tracks[0].Ref))
-	assert.NotContains(t, keys, favorites.Key{Source: source.LocalKey, Ref: found.Artists[0].Ref, Kind: favorites.KindArtist})
-}
-
-// TestArtistsFavoriteKeys covers the keys the Artists view asks the favorites about: its artists,
-// the picked artist's albums and the picked album's tracks. It also covers the marks reading each
-// kind's key.
-func TestArtistsFavoriteKeys(t *testing.T) {
-	t.Parallel()
-
-	s, _, _ := artistsBoardState(t)
-	keys := artistsFavoriteKeys(nil, s)
-
-	listed := slices.Collect(s.Artists())
-	albums := slices.Collect(s.Albums())
-	tracks := slices.Collect(s.Tracks())
-	require.Len(t, keys, len(listed)+len(albums)+len(tracks))
-
-	favs := marks.New()
-	favs.Set(favorites.ArtistKey(&listed[0]), true)
-	favs.Set(favorites.AlbumKey(&albums[1]), true)
-	favs.Set(favorites.TrackKey(tracks[2].Source, tracks[2].Ref), true)
-
-	assert.True(t, favs.Artist(&listed[0]))
-	assert.False(t, favs.Artist(&listed[1]))
-	assert.True(t, favs.Album(&albums[1]))
-	assert.False(t, favs.Album(&albums[0]))
-	assert.True(t, favs.Track(&tracks[2]))
-	assert.False(t, favs.Track(&tracks[0]))
+	assert.Contains(t, m.view.marked(), video)
 }

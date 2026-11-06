@@ -11,6 +11,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	tuiview "github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 )
 
 // coverKey hands a key press to what covers the open tab of the compact and full layouts, before
@@ -184,6 +185,27 @@ func (m *Model) background(msg *tea.BackgroundColorMsg) {
 //   - bool: whether the open tab is hidden.
 func tabHidden(vw *view) bool {
 	return vw.search.Showing() || vw.nowPlaying.Showing() || vw.settings != nil || vw.welcome != nil
+}
+
+// shownPart returns the part the main panel shows: the Search, the Now playing or the Settings
+// view while it shows in the open tab's place, or else the open tab's part. The first run shows
+// none.
+//
+// Returns:
+//   - tuiview.View: the part, or nil while the first run shows.
+func (vw *view) shownPart() tuiview.View { //nolint:ireturn // The parts are views of many types, held as view.View.
+	switch {
+	case vw.welcome != nil:
+		return nil
+	case vw.search.Showing():
+		return vw.search
+	case vw.nowPlaying.Showing():
+		return vw.nowPlaying
+	case vw.settings != nil:
+		return vw.settings
+	default:
+		return vw.spec(vw.tab).part
+	}
 }
 
 // coverLeaves reports whether a key opens a view that takes the place of the Now playing or the

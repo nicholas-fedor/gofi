@@ -7,6 +7,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/audio/output"
+	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
@@ -75,6 +76,17 @@ func (s *State) Focused() (view.Row, bool) {
 	}
 
 	return view.ItemRow(&item), true
+}
+
+// Marked appends no keys, since the Now playing view shows no favorite's mark.
+//
+// Parameters:
+//   - keys: the keys so far.
+//
+// Returns:
+//   - []favorites.Key: keys as they are.
+func (s *State) Marked(keys []favorites.Key) []favorites.Key {
+	return keys
 }
 
 // Menu reports whether the view shows an open menu, which the Now playing view never does.

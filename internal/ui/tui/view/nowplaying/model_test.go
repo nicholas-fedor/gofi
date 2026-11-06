@@ -74,6 +74,8 @@ func TestPart(t *testing.T) {
 	s.Close()
 	assert.False(t, s.Showing())
 
+	assert.Empty(t, s.Marked(nil), "the view shows no favorite's mark")
+
 	row, ok := s.Focused()
 	require.True(t, ok)
 	assert.Equal(t, favorites.KindTrack, row.Kind)

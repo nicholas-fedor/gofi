@@ -14,6 +14,7 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
@@ -155,6 +156,25 @@ func TestDetailFocused(t *testing.T) {
 	assert.Equal(t, "Man Next Door", row.Track.Title)
 	assert.Equal(t, designtest.DetailCursor, s.detail.list.Pos.Cursor)
 	assert.Len(t, s.DetailTracks(), len(designtest.DetailTracks()))
+}
+
+// TestMarked covers the keys the view asks the favorites about: its albums, then while the album
+// detail shows, the detail's album and its tracks.
+func TestMarked(t *testing.T) {
+	t.Parallel()
+
+	s := loadedDetail(t, viewmocks.NewMockPlayer(t), 15)
+	album := designtest.DetailAlbum()
+	tracks := designtest.DetailTracks()
+	listed := len(slices.Collect(s.Albums()))
+
+	keys := s.Marked(nil)
+	require.Len(t, keys, listed+1+len(tracks))
+	assert.Equal(t, favorites.AlbumKey(&album), keys[listed])
+	assert.Equal(t, favorites.TrackKey(tracks[0].Source, tracks[0].Ref), keys[listed+1])
+
+	s.CloseDetail()
+	assert.Len(t, s.Marked(nil), listed, "a closed detail asks about the albums alone")
 }
 
 // TestDetailResize covers resize fitting the track rows to the panel height and scrolling the cursor

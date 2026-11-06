@@ -64,6 +64,7 @@ func TestRadioFocused(t *testing.T) {
 	assert.False(t, ok, "an empty list has no row")
 
 	s, _, _ := browsingRadio(t)
+	assert.Empty(t, s.Marked(nil), "the view shows no favorite's mark")
 
 	row, ok := s.Focused()
 	require.True(t, ok)

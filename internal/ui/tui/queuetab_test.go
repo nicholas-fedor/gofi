@@ -244,8 +244,7 @@ func TestQueueMarksLoad(t *testing.T) {
 	assert.Equal(t, style.GlyphFavorite, queueMark(t, r.m, "Angel"))
 	assert.Equal(t, style.GlyphFavorite, queueMark(t, r.m, "Groove Salad"))
 	assert.Equal(t, " ", queueMark(t, r.m, "Dead Air"))
-	assert.Nil(t, r.m.view.marks.AskStreams(r.favs, queuedStreams(&r.m.view, &r.m.state), r.m.run),
-		"each stream is asked about once")
+	assert.Nil(t, r.m.view.marks.Ask(r.favs, r.m.view.marked(), r.m.run), "each entry is asked about once")
 }
 
 // TestQueueAddTo covers the add to playlist key on the Queue view: a track opens the Add to

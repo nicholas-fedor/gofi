@@ -36,6 +36,20 @@ func TestResultsListed(t *testing.T) {
 	assert.Empty(t, slices.Collect(newState(t, nil).Albums()))
 }
 
+// TestMarked covers the keys the view asks the favorites about: the albums and the tracks the
+// results hold, and no artist.
+func TestMarked(t *testing.T) {
+	t.Parallel()
+
+	found := designtest.SearchResults()
+	keys := boardState(t, 0).Marked(nil)
+
+	assert.Len(t, keys, len(found.Albums)+len(found.Tracks))
+	assert.Contains(t, keys, favorites.AlbumKey(&found.Albums[0]))
+	assert.Contains(t, keys, favorites.TrackKey(found.Tracks[0].Source, found.Tracks[0].Ref))
+	assert.NotContains(t, keys, favorites.ArtistKey(&found.Artists[0]))
+}
+
 // TestBox covers the search box showing the search while the view shows, with the input's focus
 // lighting the caret. Otherwise the box is closed, also for a nil view.
 func TestBox(t *testing.T) {
