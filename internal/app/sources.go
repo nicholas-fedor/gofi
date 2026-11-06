@@ -28,8 +28,11 @@ import (
 // playerSources are what the player plays from and what the radio source reports. They are
 // registered before the TUI takes the terminal.
 type playerSources struct {
-	// creds is the secrets store startup opened, or nil.
-	creds secrets.Store
+	// secrets holds the secrets store of the running gofi, which the sources, the keepers and
+	// the scrobbler share: the one startup opened, or the one a flow opens later.
+	secrets *secrets.Holder
+	// terminal opens the secrets store, asking on the terminal gofi started on.
+	terminal secrets.Opener
 	// registry opens the queue's items from every source.
 	registry *source.Registry
 	// pods are the podcasts.
@@ -69,10 +72,11 @@ func registerSources(
 		Open: radio.NewSource(client), Seek: nil, Warm: nil, Report: nil, Live: true,
 	})
 
-	onTerminal := secrets.Terminal(sess, sess.Dirs.SecretsFile(), os.Stdin, os.Stderr)
+	path := sess.Dirs.SecretsFile()
+	onTerminal, later := secrets.Terminal(sess, path, os.Stdin, os.Stderr), secrets.Locked(sess, path)
 	creds := accounts.NewConnector(servers).Start(ctx, sess.Store, onTerminal, registry, client, log)
 	pods, creds := podcasts.Start(ctx, sess.Store, &podcasts.StartOptions{
-		Creds: creds, OpenNow: onTerminal, OpenLater: secrets.Locked(sess, sess.Dirs.SecretsFile()), HTTP: client,
+		Creds: creds, OpenNow: onTerminal, OpenLater: later, HTTP: client,
 	}, log)
 	episodes := podcast.NewSource(sess.Store, client, pods)
 	registry.Register(source.PodcastKey, source.Player{
@@ -80,7 +84,8 @@ func registerSources(
 	})
 
 	return &playerSources{
-		creds: creds, registry: registry, pods: pods,
+		secrets: secrets.NewHolder(creds, later, secrets.KeepInFile(sess, path)), terminal: onTerminal,
+		registry: registry, pods: pods,
 		directory: directory.NewDefault(over.RadioBrowser), picks: stations.NewPicks(),
 		kinds: servers, http: client,
 	}

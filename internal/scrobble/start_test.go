@@ -16,90 +16,118 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
-	"github.com/nicholas-fedor/gofi/internal/session"
+	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
-// openSession opens a session in a fresh data directory whose secrets live in a file that does
-// not exist, so nothing reaches the OS keyring or asks for a passphrase. It is closed when the
-// test ends.
+// startDeps returns a scrobbler's dependencies over a fresh database with nothing linked, whose
+// secrets holder holds no store and fails to open one with [secrets.ErrLocked].
 //
 // Parameters:
 //   - t: the test.
 //
 // Returns:
-//   - *session.Session: the session.
+//   - *Deps: the dependencies.
 //   - *lockedBuffer: the log.
-//   - *zerolog.Logger: the logger writing to it.
-func openSession(t *testing.T) (*session.Session, *lockedBuffer, *zerolog.Logger) {
+func startDeps(t *testing.T) (*Deps, *lockedBuffer) {
 	t.Helper()
 
-	sess, err := session.Open(t.Context(), t.TempDir())
-	require.NoError(t, err)
-
-	t.Cleanup(func() { _ = sess.Close() })
-
-	_, err = sess.Settings.Set(t.Context(), "secrets.backend", []string{secrets.BackendFile})
-	require.NoError(t, err)
-
+	db := openStore(t)
 	out := &lockedBuffer{buf: bytes.Buffer{}, mu: sync.Mutex{}}
 	log := zerolog.New(out)
+	locked := func(context.Context) (secrets.Store, error) { return nil, secrets.ErrLocked }
 
-	return sess, out, &log
+	return &Deps{
+		Store: db, Settings: settings.New(db, settings.Builtin()), Secrets: secrets.NewHolder(nil, locked, nil),
+		HTTP: nil, Players: source.NewRegistry(), Log: &log, Feed: NewFeed(), Endpoints: DefaultEndpoints(),
+	}, out
 }
 
-// TestStart covers starting a session's scrobbler with the secrets store startup opened. That
-// store serves the scrobbler. The scrobbler runs until the subscription closes and reports to
+// TestStart covers starting a scrobbler. It runs until the subscription closes and reports to
 // the feed that nothing is linked. A scrobbler whose controller takes no subscribers logs why it
 // stopped.
 func TestStart(t *testing.T) {
 	t.Parallel()
 
-	sess, out, log := openSession(t)
-	creds := secretstest.NewMemory()
+	deps, out := startDeps(t)
 	ctrl := &controller{states: make(chan playback.State), err: nil}
-	feed := NewFeed()
+	never := func(context.Context) (secrets.Store, error) {
+		assert.Fail(t, "nothing linked asks for nothing")
 
-	run := Start(t.Context(), ctrl, sess, creds, source.NewRegistry(), DefaultEndpoints(), feed, log)
+		return nil, secrets.ErrNotOpen
+	}
+
+	run := Start(t.Context(), ctrl, deps, never)
 	close(ctrl.states)
 	run()
 
 	select {
-	case report := <-feed.Reports():
+	case report := <-deps.Feed.Reports():
 		require.Len(t, report.Services, 2)
 		assert.False(t, report.Services[0].Linked || report.Services[1].Linked, "nothing is linked")
 	default:
 		require.Fail(t, "the scrobbler reported nothing")
 	}
 
-	opened, err := sessionSecrets(t.Context(), sess, creds, log)(t.Context())
-	require.NoError(t, err)
-	assert.Same(t, creds, opened)
+	assert.Empty(t, out.String())
 
-	Start(t.Context(), &controller{states: nil, err: errSubscribe}, sess, creds, source.NewRegistry(), DefaultEndpoints(), nil, log)()
+	Start(t.Context(), &controller{states: nil, err: errSubscribe}, deps, never)()
 	assert.Contains(t, out.String(), "scrobbling stopped")
 }
 
-// TestStartSecrets covers a session whose startup opened no secrets store. With nothing linked,
-// the store is left for later and nothing is logged. With a service linked, the store is opened
-// at once, so its failure is logged then. Either way, a later open never asks for anything and
-// fails closed.
+// TestStartSecrets covers the secrets store at start with ListenBrainz linked. A store the holder
+// opens without asking is left as it is. Otherwise the store openNow opens is kept in the holder.
+// When that fails too, the scrobbler logs that it waits, and a store the holder takes later serves
+// it.
 func TestStartSecrets(t *testing.T) {
 	t.Parallel()
 
-	ctx := t.Context()
-	sess, out, log := openSession(t)
+	creds := secretstest.NewMemory()
+	opens := func(context.Context) (secrets.Store, error) { return creds, nil }
+	fails := func(context.Context) (secrets.Store, error) { return nil, secrets.ErrNotOpen }
 
-	_, err := sessionSecrets(ctx, sess, nil, log)(ctx)
-	require.ErrorIs(t, err, secrets.ErrNoFile)
-	assert.Empty(t, out.String(), "nothing linked leaves the store alone")
+	for _, tc := range []struct {
+		// name names the case.
+		name string
+		// held is the store the holder holds at start, or nil.
+		held secrets.Store
+		// openNow opens the store when the holder cannot.
+		openNow secrets.Opener
+		// waits reports whether the scrobbler waits for the store.
+		waits bool
+	}{
+		{name: "held", held: creds, openNow: fails, waits: false},
+		{name: "opened now", held: nil, openNow: opens, waits: false},
+		{name: "waits", held: nil, openNow: fails, waits: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 
-	require.NoError(t, LinkListenBrainz(ctx, sess.Store, secretstest.NewMemory(), secrets.New(lbToken), lbUser))
+			deps, out := startDeps(t)
+			require.NoError(t, LinkListenBrainz(t.Context(), deps.Store, secretstest.NewMemory(), secrets.New(lbToken),
+				lbUser))
 
-	later := sessionSecrets(ctx, sess, nil, log)
-	assert.Contains(t, out.String(), "scrobbling to ListenBrainz and Last.fm is off")
-	assert.Contains(t, out.String(), secrets.ErrNoFile.Error())
+			if tc.held != nil {
+				deps.Secrets.Keep(tc.held)
+			}
 
-	_, err = later(context.WithoutCancel(ctx))
-	require.ErrorIs(t, err, secrets.ErrNoFile)
+			unlock(t.Context(), deps, tc.openNow)
+
+			if tc.waits {
+				assert.Contains(t, out.String(), waitsForSecrets)
+				assert.Contains(t, out.String(), secrets.ErrNotOpen.Error())
+
+				_, err := deps.Secrets.Open(t.Context())
+				require.ErrorIs(t, err, secrets.ErrLocked, "nothing asks again")
+
+				deps.Secrets.Keep(creds)
+			} else {
+				assert.Empty(t, out.String())
+			}
+
+			held, err := deps.Secrets.Open(t.Context())
+			require.NoError(t, err)
+			assert.Same(t, creds, held)
+		})
+	}
 }

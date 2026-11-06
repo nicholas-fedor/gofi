@@ -143,7 +143,7 @@ func newRig(t *testing.T, lb *listenbrainztest.Fake, fm *lastfmtest.Fake) *rig {
 	return &rig{
 		deps: &Deps{
 			Store: db, Settings: cfg, HTTP: client, Log: &log, Players: players,
-			Secrets:   func(context.Context) (secrets.Store, error) { return creds, nil },
+			Secrets:   secrets.NewHolder(creds, nil, nil),
 			Endpoints: Endpoints{ListenBrainz: lb.URL(), Lastfm: fm.URL()},
 		},
 		players: players, creds: creds, lb: lb, fm: fm, cfg: cfg, log: out,

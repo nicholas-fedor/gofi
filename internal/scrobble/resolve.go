@@ -17,12 +17,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 )
 
-// resolver finds the sender of each service, with its credentials read afresh each time.
+// resolver finds the sender of each service, with its credentials read afresh each time from
+// the store the secrets holder holds then.
 type resolver struct {
 	// deps reaches the database, the secrets store and the network.
 	deps *Deps
-	// opened is the secrets store once opened, or nil before.
-	opened secrets.Store
 }
 
 var (
@@ -35,7 +34,7 @@ var (
 	errNotConnected = errors.New("the music server is not connected")
 )
 
-// newResolver returns a resolver that has opened nothing yet.
+// newResolver returns a resolver.
 //
 // Parameters:
 //   - deps: the scrobbler's dependencies.
@@ -43,7 +42,7 @@ var (
 // Returns:
 //   - *resolver: the resolver.
 func newResolver(deps *Deps) *resolver {
-	return &resolver{deps: deps, opened: nil}
+	return &resolver{deps: deps}
 }
 
 // credentials reads a linked service's credentials.
@@ -67,9 +66,9 @@ func (r *resolver) credentials(ctx context.Context, service string, items ...str
 		return nil, errNotLinked
 	}
 
-	creds, err := r.creds(ctx)
+	creds, err := r.deps.Secrets.Open(ctx)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("open secrets: %w", err)
 	}
 
 	values := make([]secrets.Secret, 0, len(items))
@@ -88,31 +87,6 @@ func (r *resolver) credentials(ctx context.Context, service string, items ...str
 	}
 
 	return values, nil
-}
-
-// creds returns the secrets store, opened on first use.
-//
-// Parameters:
-//   - ctx: bounds the open.
-//
-// Returns:
-//   - secrets.Store: the store.
-//   - error: the open failure.
-//
-//nolint:ireturn // The backend is chosen at run time.
-func (r *resolver) creds(ctx context.Context) (secrets.Store, error) {
-	if r.opened != nil {
-		return r.opened, nil
-	}
-
-	opened, err := r.deps.Secrets(ctx)
-	if err != nil {
-		return nil, fmt.Errorf("open secrets: %w", err)
-	}
-
-	r.opened = opened
-
-	return opened, nil
 }
 
 // lastfm returns the Last.fm sender.

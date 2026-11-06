@@ -206,7 +206,7 @@ func TestSecretsNeverLeak(t *testing.T) {
 		go func() {
 			done <- scrobble.Run(ctx, states, &scrobble.Deps{
 				Store: db, Settings: settings.New(db, settings.Builtin()), Log: &log, Players: players,
-				Secrets:   func(context.Context) (secrets.Store, error) { return creds, nil },
+				Secrets:   secrets.NewHolder(creds, nil, nil),
 				HTTP:      client,
 				Endpoints: scrobble.Endpoints{ListenBrainz: lb.URL(), Lastfm: fm.URL()}, Feed: feed,
 			})

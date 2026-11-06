@@ -20,6 +20,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/scrobble/lastfm/lastfmtest"
 	"github.com/nicholas-fedor/gofi/internal/scrobble/listenbrainz/listenbrainztest"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
 	"github.com/nicholas-fedor/gofi/internal/settings"
 )
 
@@ -308,7 +309,9 @@ func TestSecretsUnavailable(t *testing.T) {
 
 	lb, fm := fakes(t)
 	r := newRig(t, lb, fm)
-	r.deps.Secrets = func(context.Context) (secrets.Store, error) { return nil, secrets.ErrUnavailable }
+	r.deps.Secrets = secrets.NewHolder(nil, func(context.Context) (secrets.Store, error) {
+		return nil, secrets.ErrUnavailable
+	}, nil)
 	d := newDispatcher(r.deps)
 
 	d.handle(t.Context(), []event{counted(angel, time.Now())})
@@ -318,6 +321,28 @@ func TestSecretsUnavailable(t *testing.T) {
 	assert.Equal(t, []int{1, 1}, attempts(t, r, Lastfm))
 	assert.Equal(t, 2, strings.Count(r.log.String(), "scrobbling failed"), "once for each service")
 	assert.Contains(t, r.log.String(), secrets.ErrUnavailable.Error())
+}
+
+// TestSecretsSwitched covers a secrets holder that takes another store while gofi runs, as the
+// TUI's unlock of the secrets file does. The scrobbler reads the store the holder holds now, so the
+// plays that waited for the credentials go out.
+func TestSecretsSwitched(t *testing.T) {
+	t.Parallel()
+
+	lb, fm := fakes(t)
+	r := newRig(t, lb, fm)
+	holder := secrets.NewHolder(secretstest.NewMemory(), nil, nil)
+	r.deps.Secrets = holder
+	d := newDispatcher(r.deps)
+
+	d.handle(t.Context(), []event{counted(angel, time.Now())})
+	require.Equal(t, 1, r.queued(t, ListenBrainz), "the credentials are not in the store held")
+
+	holder.Keep(r.creds)
+	d.send(t.Context(), ListenBrainz, time.Now().Add(time.Hour))
+
+	assert.Zero(t, r.queued(t, ListenBrainz), "the play went out with the store the holder holds now")
+	assert.Len(t, lb.Submissions(), 1)
 }
 
 // TestSettingUnreadable covers a setting that cannot be read, which counts as off.

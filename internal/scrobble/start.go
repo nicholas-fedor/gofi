@@ -5,92 +5,71 @@ package scrobble
 
 import (
 	"context"
-	"errors"
-	"os"
 
-	"github.com/rs/zerolog"
-
-	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
-	"github.com/nicholas-fedor/gofi/internal/session"
 )
 
-// ErrLocked is returned when the secrets file was not unlocked as gofi started, so the
-// scrobbler cannot read the credentials of ListenBrainz and Last.fm until gofi starts again.
-var ErrLocked = errors.New("the secrets file is locked (restart gofi to enter its passphrase)")
+// waitsForSecrets is the log message for a scrobbler that cannot open the secrets store at start.
+const waitsForSecrets = "scrobbling to ListenBrainz and Last.fm waits for the secrets store"
 
-// Start prepares a scrobbler for a gofi session and returns the function that runs it, for the
-// player's wait group. The scrobbler publishes its reports to feed. Start itself runs before the
-// TUI takes the terminal. When startup opened no secrets store for the music servers and
-// ListenBrainz or Last.fm is linked, Start opens the store the settings name at once. A secrets
-// file then asks for its passphrase on the terminal, as it does for the music servers.
-// Otherwise the scrobbler opens the store without asking once a service needs it. A secrets file
-// refuses that open with [ErrLocked].
+// Start prepares a scrobbler and returns the function that runs it, for the player's wait group.
+// Start itself runs before the TUI takes the terminal. When ListenBrainz or Last.fm is linked and
+// the secrets holder cannot open its store without asking, Start opens the store through openNow,
+// such as on the terminal gofi started on, and the holder keeps it. When that fails too, the
+// scrobbler waits for the store: once the TUI unlocks the secrets file in the same holder, the
+// plays that waited go out.
 //
 // Parameters:
 //   - ctx: bounds the preparation, and cancels the scrobbler.
 //   - ctrl: the controller to watch.
-//   - sess: the session with the database, the settings and the secrets settings.
-//   - creds: the secrets store startup opened, or nil.
-//   - connector: builds the music servers that hear of plays.
-//   - ends: the services' API roots.
-//   - feed: receives the scrobbler's reports.
-//   - log: receives the failures.
+//   - deps: the database, the settings, the secrets holder, the network and the feed.
+//   - openNow: opens the secrets store, asking for what it needs.
 //
 // Returns:
 //   - func(): runs the scrobbler until ctx is canceled, and logs why it stopped if it failed.
-func Start(
-	ctx context.Context, ctrl playback.Subscriber, sess *session.Session, creds secrets.Store,
-	players Players, ends Endpoints, feed *Feed, log *zerolog.Logger,
-) func() {
-	deps := &Deps{
-		Store: sess.Store, Settings: sess.Settings, Secrets: sessionSecrets(ctx, sess, creds, log),
-		HTTP: httpx.NewClient(), Players: players, Log: log, Feed: feed, Endpoints: ends,
-	}
+func Start(ctx context.Context, ctrl playback.Subscriber, deps *Deps, openNow secrets.Opener) func() {
+	unlock(ctx, deps, openNow)
 
 	return func() {
 		err := Run(ctx, ctrl, deps)
 		if err != nil {
-			log.Warn().Err(err).Msg("scrobbling stopped")
+			deps.Log.Warn().Err(err).Msg("scrobbling stopped")
 		}
 	}
 }
 
-// sessionSecrets returns how the scrobbler of a session opens the secrets store, as [Start]
-// describes.
+// unlock opens the secrets store through openNow when ListenBrainz or Last.fm is linked and the
+// holder cannot open it without asking, as [Start] describes. A failure is logged, and the
+// scrobbler then waits for the store.
 //
 // Parameters:
 //   - ctx: bounds the query and the open.
-//   - sess: the session.
-//   - creds: the secrets store startup opened, or nil.
-//   - log: receives the failure to open the store.
-//
-// Returns:
-//   - func(context.Context) (secrets.Store, error): opens the store.
-func sessionSecrets(
-	ctx context.Context, sess *session.Session, creds secrets.Store, log *zerolog.Logger,
-) func(context.Context) (secrets.Store, error) {
-	if creds == nil {
-		linked, err := anyLinked(ctx, sess.Store)
-		if err == nil && linked {
-			creds, err = secrets.Terminal(sess, sess.Dirs.SecretsFile(), os.Stdin, os.Stderr)(ctx)
-		}
+//   - deps: the database, the secrets holder and the log.
+//   - openNow: opens the secrets store, asking for what it needs.
+func unlock(ctx context.Context, deps *Deps, openNow secrets.Opener) {
+	linked, err := anyLinked(ctx, deps.Store)
+	if err != nil {
+		deps.Log.Warn().Err(err).Msg(waitsForSecrets)
 
-		if err != nil {
-			log.Warn().Err(err).Msg("scrobbling to ListenBrainz and Last.fm is off")
-		}
+		return
 	}
 
-	if creds != nil {
-		return func(context.Context) (secrets.Store, error) { return creds, nil }
+	if !linked {
+		return
 	}
 
-	locked := func(string) secrets.Prompter {
-		return func(context.Context) (secrets.Secret, error) { return secrets.Secret{}, ErrLocked }
+	_, err = deps.Secrets.Open(ctx)
+	if err == nil {
+		return
 	}
 
-	return func(ctx context.Context) (secrets.Store, error) {
-		return secrets.OpenChosen(ctx, sess, sess.Dirs.SecretsFile(), locked)
+	store, err := openNow(ctx)
+	if err != nil {
+		deps.Log.Warn().Err(err).Msg(waitsForSecrets)
+
+		return
 	}
+
+	deps.Secrets.Keep(store)
 }

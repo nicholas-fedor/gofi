@@ -4,7 +4,6 @@
 package scrobble
 
 import (
-	"context"
 	"net/http"
 	"time"
 
@@ -28,9 +27,10 @@ type Deps struct {
 	Store *store.Store
 	// Settings holds the scrobble settings, read before each submission.
 	Settings settings.Reader
-	// Secrets opens the credential store. The scrobbler opens it once, when a service first
-	// needs a credential, and reads the credentials from it before each submission.
-	Secrets func(ctx context.Context) (secrets.Store, error)
+	// Secrets holds the credential store of the running gofi. The scrobbler reads the
+	// credentials from the store it holds before each submission, so a store the TUI unlocks
+	// or switches to reaches the scrobbler too.
+	Secrets *secrets.Holder
 	// HTTP sends the requests.
 	HTTP *http.Client
 	// Players holds the player of each source, whose reporter tells its music server of plays.

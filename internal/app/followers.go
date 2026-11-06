@@ -56,7 +56,10 @@ func follow(
 
 	wg.Go(func() { resume.Follow(ctx, ctrl, sess.Store, log) })
 	wg.Go(func() { stations.SendClicks(ctx, sess.Store, ctrl, srcs.directory, srcs.picks, sess.Settings, log) })
-	wg.Go(scrobble.Start(ctx, ctrl, sess, srcs.creds, srcs.registry, ends, feed, log))
+	wg.Go(scrobble.Start(ctx, ctrl, &scrobble.Deps{
+		Store: sess.Store, Settings: sess.Settings, Secrets: srcs.secrets, HTTP: srcs.http, Players: srcs.registry,
+		Log: log, Feed: feed, Endpoints: ends,
+	}, srcs.terminal))
 	wg.Go(func() { replaygain.Watch(ctx, sess.Settings, ctrl, log) })
 	wg.Go(func() { podcasts.RunRefresher(ctx, srcs.pods, sess.Settings, log) })
 	wg.Go(func() { podcasts.FollowProgress(ctx, ctrl, sess.Store, log) })
