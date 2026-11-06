@@ -255,21 +255,36 @@ QtObject {
     }
 
     // The properties exist only while gofi owns its name, so nothing asks a name that would start
-    // gofi. One follows each interface the widget reads.
+    // gofi. One follows each interface the widget reads. A change signal hands the map its values
+    // as D-Bus sent them, so a dictionary such as Metadata arrives undecoded. Each change is
+    // therefore read again with GetAll, which decodes every value, and only that is taken in.
     readonly property Instantiator properties: Instantiator {
         active: gofi.running
         model: [gofi.rootIface, gofi.playerIface, gofi.busName]
         delegate: DBus.Properties {
             id: props
             required property string modelData
+            // Whether a GetAll is under way, whose own change signal asks for nothing more.
+            property bool refreshing: false
             busType: DBus.BusType.Session
             service: gofi.busName
             path: gofi.objectPath
             iface: modelData
-            onPropertiesChanged: gofi.read(modelData, props)
-            onRefreshed: gofi.read(modelData, props)
+            onPropertiesChanged: {
+                if (!refreshing) {
+                    refreshing = true;
+                    updateAll();
+                }
+            }
+            onRefreshed: {
+                refreshing = false;
+                gofi.read(modelData, props);
+            }
+            Component.onCompleted: {
+                refreshing = true;
+                updateAll();
+            }
         }
-        onObjectAdded: (index, object) => (object as DBus.Properties).updateAll()
     }
 
     readonly property Timer ticker: Timer {
