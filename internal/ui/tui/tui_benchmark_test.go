@@ -10,6 +10,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/live"
 )
 
 // benchState returns a playing state with n tracks queued and the middle one current.
@@ -50,7 +51,7 @@ func BenchmarkPlayingTick(b *testing.B) {
 
 			st := benchState(n)
 
-			m.Update(stateMsg(st))
+			m.Update(live.StateMsg(st))
 			m.View()
 
 			b.ReportAllocs()
@@ -58,7 +59,7 @@ func BenchmarkPlayingTick(b *testing.B) {
 			for b.Loop() {
 				st.Position += 250 * time.Millisecond
 
-				m.Update(stateMsg(st))
+				m.Update(live.StateMsg(st))
 				m.View()
 			}
 		})

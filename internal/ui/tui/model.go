@@ -21,15 +21,13 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/lineup"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/live"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/toast"
 	tuiview "github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 	playlistsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/playlists"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/queue"
 )
-
-// stateMsg delivers a new playback snapshot.
-type stateMsg playback.State
 
 // errMsg reports a failed controller call.
 type errMsg struct {
@@ -277,7 +275,7 @@ func (m *Model) handle(msg tea.Msg) tea.Cmd {
 		return m.resize(msg.Width, msg.Height)
 	case tea.BackgroundColorMsg:
 		m.background(&msg)
-	case stateMsg:
+	case live.StateMsg:
 		st := playback.State(msg)
 
 		return m.setState(&st)

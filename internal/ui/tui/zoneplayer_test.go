@@ -14,6 +14,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/live"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
@@ -128,7 +129,7 @@ func TestIdlePlayer(t *testing.T) {
 	t.Parallel()
 
 	r := newMouseRig(t, 120, 36)
-	drain(t, r.m, send(r.m, stateMsg(playback.State{})))
+	drain(t, r.m, send(r.m, live.StateMsg(playback.State{})))
 
 	r.ctrl.EXPECT().Toggle(mock.Anything).Return(nil).Once()
 	r.clickText(t, style.GlyphPlay, 36-nowPlayingRows)

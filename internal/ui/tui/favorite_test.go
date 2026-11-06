@@ -22,6 +22,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/live"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/toast"
 	tuiview "github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 	albumsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/albums"
@@ -91,7 +92,7 @@ func TestToggleFavoritePlaying(t *testing.T) {
 	require.NoError(t, err)
 
 	item := stations.Item(groove.Name, groove.URL, "MP3", 128)
-	drain(t, r.m, send(r.m, stateMsg(playback.State{
+	drain(t, r.m, send(r.m, live.StateMsg(playback.State{
 		Queue: []playback.Entry{{Item: item, ID: 1}}, Current: 1, Status: playback.StatusPlaying, Volume: 1,
 	})))
 

@@ -21,6 +21,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/playlistname"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/live"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/toast"
 	tuiview "github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 	albumsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/albums"
@@ -139,7 +140,7 @@ func TestAddToRows(t *testing.T) {
 	assert.Contains(t, toastTitles(r.m), toastNoStationTitle+" | "+toastNoStationBody)
 
 	angel := playback.ItemOf(localTrack("Angel"))
-	drain(t, r.m, send(r.m, stateMsg(playback.State{
+	drain(t, r.m, send(r.m, live.StateMsg(playback.State{
 		Queue: []playback.Entry{{Item: angel, ID: 1}}, Current: 1, Status: playback.StatusPlaying, Volume: 1,
 	})))
 

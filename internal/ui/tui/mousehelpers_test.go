@@ -17,6 +17,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/live"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
 )
 
@@ -125,7 +126,7 @@ func rigOver(t *testing.T, width, height int, browser source.Browser, files *fak
 	drain(t, m, send(m, tea.WindowSizeMsg{Width: width, Height: height}))
 
 	st := designtest.State()
-	drain(t, m, send(m, stateMsg(st)))
+	drain(t, m, send(m, live.StateMsg(st)))
 
 	return &mouseRig{m: m, ctrl: ctrl, local: files, server: server, tested: tested, admin: admin, clock: clock}
 }

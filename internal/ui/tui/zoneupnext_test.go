@@ -14,6 +14,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/live"
 )
 
 // upNextTitleInset is how far the Up next panel's titles start from the inside of its left
@@ -52,7 +53,7 @@ func TestUpNextPanelMouse(t *testing.T) {
 	r.doubleClick(t, col, row)
 
 	long := longQueue(80, 40)
-	drain(t, r.m, send(r.m, stateMsg(long)))
+	drain(t, r.m, send(r.m, live.StateMsg(long)))
 
 	top := r.rows()[fullTop+1]
 	require.Contains(t, top, "Track 36", "the panel follows the current entry")

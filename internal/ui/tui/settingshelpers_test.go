@@ -16,6 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/store"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/live"
 )
 
 // runCmds runs a command and each command of a batch. It returns the messages they deliver, leaving
@@ -77,7 +78,7 @@ func settingsModel(t *testing.T, opts func(*modelOptions)) (*Model, *settings.Se
 
 	m := newModel(t.Context(), nil, options)
 	m.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
-	m.Update(stateMsg(designtest.State()))
+	m.Update(live.StateMsg(designtest.State()))
 
 	for _, msg := range runCmds(m.openSettings()) {
 		m.Update(msg)

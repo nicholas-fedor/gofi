@@ -10,6 +10,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/artwork"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/live"
 )
 
 // loadArt loads the covers of the art tiles the frame shows, each from its album's source, as
@@ -116,8 +117,8 @@ func (m *Model) graphicsMsg(msg tea.Msg) (tea.Cmd, bool) {
 	}
 
 	switch msg := msg.(type) {
-	case coverArtMsg:
-		return covers.UseMode(msg.mode), true
+	case live.CoverArtMsg:
+		return covers.UseMode(msg.Mode), true
 	case artwork.SixelPaintMsg:
 		return m.sixel.Paint(msg), true
 	default:

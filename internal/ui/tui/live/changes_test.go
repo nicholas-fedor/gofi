@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package tui
+package live
 
 import (
 	"context"
@@ -14,8 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/changes"
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	tuiview "github.com/nicholas-fedor/gofi/internal/ui/tui/view"
-	sourcesview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/sources"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 )
 
 // TestForwardChanges covers the message each change the bus delivers hands the program:
@@ -61,15 +60,15 @@ func TestForwardChanges(t *testing.T) {
 		<-done
 
 		assert.Equal(t, []tea.Msg{
-			tuiview.ChangedMsg{Kind: changes.KindStations},
-			tuiview.ChangedMsg{Kind: changes.KindPlaylists},
-			tuiview.ChangedMsg{Kind: changes.KindFavorites},
-			tuiview.ChangedMsg{Kind: changes.KindHistory},
-			scanProgressMsg{percent: 40, running: true},
-			libraryScannedMsg{err: nil, changed: true},
-			sourcesview.SearchMsg{Err: nil, Key: source.LocalKey, On: false},
-			libraryWatchMsg{status: status},
-			scrobbleStatusMsg(report),
+			view.ChangedMsg{Kind: changes.KindStations},
+			view.ChangedMsg{Kind: changes.KindPlaylists},
+			view.ChangedMsg{Kind: changes.KindFavorites},
+			view.ChangedMsg{Kind: changes.KindHistory},
+			ScanProgressMsg{Percent: 40, Running: true},
+			ScannedMsg{Err: nil, Changed: true},
+			SearchMsg{Key: source.LocalKey, On: false},
+			WatchMsg{Status: status},
+			ScrobbleMsg(report),
 		}, sent)
 
 		forwardChanges(t.Context(), nil, func(tea.Msg) { t.Error("no subscription sends nothing") })

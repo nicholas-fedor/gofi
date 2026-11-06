@@ -1,0 +1,120 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package live
+
+import (
+	"context"
+	"sync"
+	"testing"
+	"time"
+
+	tea "charm.land/bubbletea/v2"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/audio/audiotest"
+	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/open"
+	"github.com/nicholas-fedor/gofi/internal/source"
+)
+
+// forwardRate is the sample rate of the controller the bridge test runs.
+const forwardRate = 48000
+
+// runController starts a playback controller over a fake sink with no sources. It returns the
+// controller with the call that stops it, which the test's end also makes.
+//
+// Parameters:
+//   - t: the test.
+//
+// Returns:
+//   - *playback.Controller: the running controller.
+//   - func(): stops the controller and waits for it.
+func runController(t *testing.T) (*playback.Controller, func()) {
+	t.Helper()
+
+	engine := audio.NewEngine(forwardRate)
+	sink := audiotest.NewSink(engine, forwardRate, 0)
+	ctrl := playback.New(sink, engine, open.New(source.NewRegistry(), nil, nil), playback.Options{Rand: nil, Tick: time.Hour})
+
+	ctx, cancel := context.WithCancel(t.Context())
+
+	var wg sync.WaitGroup
+
+	wg.Go(func() { assert.NoError(t, ctrl.Run(ctx)) })
+
+	stop := sync.OnceFunc(func() {
+		cancel()
+		wg.Wait()
+	})
+	t.Cleanup(stop)
+
+	return ctrl, stop
+}
+
+// TestForwardListings covers each listing of the registry reaching the program as a
+// ListedMsg. The forwarding ends once the registry closes the channel or the context ends. A
+// model without a registry forwards nothing.
+func TestForwardListings(t *testing.T) {
+	t.Parallel()
+
+	listings := make(chan source.Listing, 1)
+	sent := make(chan tea.Msg, 1)
+	done := make(chan struct{})
+
+	go func() {
+		defer close(done)
+
+		forwardListings(t.Context(), listings, func(msg tea.Msg) { sent <- msg })
+	}()
+
+	listing := source.Listing{Builds: map[string]uint64{"s0": 1}, Sources: nil}
+	listings <- listing
+
+	assert.Equal(t, tea.Msg(ListedMsg{Listing: listing}), <-sent)
+
+	close(listings)
+	<-done
+
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+
+	forwardListings(ctx, make(chan source.Listing), func(tea.Msg) { t.Error("an ended forwarding sends nothing") })
+	forwardListings(t.Context(), nil, func(tea.Msg) { t.Error("no registry sends nothing") })
+}
+
+// TestBridge covers the playback state reaching the program as a StateMsg. It covers the
+// forwarding ending with its context. A controller that has stopped forwards nothing.
+func TestBridge(t *testing.T) {
+	t.Parallel()
+
+	ctrl, stop := runController(t)
+	ctx, cancel := context.WithCancel(t.Context())
+	got := make(chan tea.Msg, 1)
+
+	var wg sync.WaitGroup
+
+	wg.Go(func() {
+		bridge(ctx, ctrl, func(msg tea.Msg) {
+			select {
+			case got <- msg:
+			case <-ctx.Done():
+			}
+		})
+	})
+
+	select {
+	case msg := <-got:
+		assert.IsType(t, StateMsg{}, msg)
+	case <-time.After(5 * time.Second):
+		require.Fail(t, "no state reached the program")
+	}
+
+	cancel()
+	wg.Wait()
+
+	stop()
+	bridge(t.Context(), ctrl, func(tea.Msg) { assert.Fail(t, "a stopped controller sends no state") })
+}

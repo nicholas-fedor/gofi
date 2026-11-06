@@ -16,6 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/live"
 	tuiview "github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/queue"
 )
@@ -39,7 +40,7 @@ func focusRig(t *testing.T, width, height int) *mouseRig {
 	t.Helper()
 
 	rig := newMouseRig(t, width, height)
-	drain(t, rig.m, send(rig.m, stateMsg(designtest.HistoryState())))
+	drain(t, rig.m, send(rig.m, live.StateMsg(designtest.HistoryState())))
 
 	return rig
 }
@@ -272,7 +273,7 @@ func TestUpNextFocus(t *testing.T) {
 	}
 
 	small := newMouseRig(t, 200, layout.FullMinHeight)
-	drain(t, small.m, send(small.m, stateMsg(long)))
+	drain(t, small.m, send(small.m, live.StateMsg(long)))
 	pressAndLoad(t, small.m, keyCode(tea.KeyTab))
 	pressAndLoad(t, small.m, keyRune('G'))
 

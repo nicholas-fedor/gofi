@@ -20,6 +20,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/artwork"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/graphics"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/live"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/nowplaying"
@@ -131,7 +132,7 @@ func TestWantedArt(t *testing.T) {
 			m := artModel(t, tt.width, tt.height, nil, "gofi", coverSource(t, coverAlbums(1)))
 
 			if !tt.idle {
-				landing(t, m, stateMsg(playingAlbum(source.LocalKey, coverRef)))
+				landing(t, m, live.StateMsg(playingAlbum(source.LocalKey, coverRef)))
 			}
 
 			for _, key := range tt.keys {
@@ -179,30 +180,30 @@ func TestLoadArt(t *testing.T) {
 	m := artModel(t, 120, 36, covers, "gofi", src)
 	truecolor(t, m)
 
-	_, cmd := m.Update(stateMsg(playingAlbum(source.LocalKey, coverRef)))
+	_, cmd := m.Update(live.StateMsg(playingAlbum(source.LocalKey, coverRef)))
 	require.NotNil(t, cmd)
 
-	_, again := m.Update(stateMsg(playingAlbum(source.LocalKey, coverRef)))
+	_, again := m.Update(live.StateMsg(playingAlbum(source.LocalKey, coverRef)))
 	assert.Nil(t, again, "a cover in flight is not asked for again")
 
 	drain(t, m, cmd)
 	assert.Equal(t, []string{"local/" + coverRef}, covers.loads)
 	assert.Same(t, src.Art, covers.srcs[0], "the cover comes from the album's own source")
 
-	landing(t, m, stateMsg(playingAlbum(source.LocalKey, coverRef)))
-	landing(t, m, stateMsg(playingAlbum(source.LocalKey, bareRef)))
-	landing(t, m, stateMsg(playingAlbum(source.LocalKey, bareRef)))
+	landing(t, m, live.StateMsg(playingAlbum(source.LocalKey, coverRef)))
+	landing(t, m, live.StateMsg(playingAlbum(source.LocalKey, bareRef)))
+	landing(t, m, live.StateMsg(playingAlbum(source.LocalKey, bareRef)))
 	assert.Equal(t, []string{"local/" + coverRef, "local/" + bareRef}, covers.loads,
 		"a drawn cover and an album without one are not loaded again")
 
-	landing(t, m, stateMsg(playingAlbum("subsonic:3", coverRef)))
+	landing(t, m, live.StateMsg(playingAlbum("subsonic:3", coverRef)))
 	assert.Len(t, covers.loads, 2, "a source the TUI does not list has no covers")
 
 	bare := coverSource(t, coverAlbums(0))
 	bare.Art = nil
 	none := artModel(t, 120, 36, covers, "gofi", bare)
 	truecolor(t, none)
-	landing(t, none, stateMsg(playingAlbum(source.LocalKey, coverRef)))
+	landing(t, none, live.StateMsg(playingAlbum(source.LocalKey, coverRef)))
 	assert.Len(t, covers.loads, 2, "a source without covers keeps the placeholder")
 
 	unloaded := artModel(t, 120, 36, nil, "gofi", src)
@@ -256,7 +257,7 @@ func TestArtTilesDrawn(t *testing.T) {
 
 			m := artModel(t, 120, 36, knownCovers(), "gofi", coverSource(t, coverAlbums(3)))
 			truecolor(t, m)
-			landing(t, m, stateMsg(playingAlbum(source.LocalKey, coverRef)))
+			landing(t, m, live.StateMsg(playingAlbum(source.LocalKey, coverRef)))
 
 			for _, key := range tt.keys {
 				landing(t, m, key)
@@ -346,7 +347,7 @@ func TestArtTilesPlaceholder(t *testing.T) {
 			m := artModel(t, 120, 36, loader, tt.theme, coverSource(t, coverAlbums(0)))
 			landing(t, m, tea.ColorProfileMsg{Profile: tt.profile})
 
-			_, cmd := m.Update(stateMsg(playingAlbum(tt.source, tt.album)))
+			_, cmd := m.Update(live.StateMsg(playingAlbum(tt.source, tt.album)))
 			if tt.land {
 				drain(t, m, cmd)
 			}
@@ -392,7 +393,7 @@ func TestArtTiles256(t *testing.T) {
 
 	m := artModel(t, 120, 36, knownCovers(), "gofi", coverSource(t, coverAlbums(0)))
 	landing(t, m, tea.ColorProfileMsg{Profile: colorprofile.ANSI256})
-	landing(t, m, stateMsg(playingAlbum(source.LocalKey, coverRef)))
+	landing(t, m, live.StateMsg(playingAlbum(source.LocalKey, coverRef)))
 
 	surface, ok := m.palette.Theme.RGB(theme.Surface)
 	require.True(t, ok)
@@ -488,7 +489,7 @@ func TestKittyCovers(t *testing.T) {
 
 	m := kittyModel(t, "gofi")
 
-	upload := collect(t, m, stateMsg(playingAlbum(source.LocalKey, coverRef)))
+	upload := collect(t, m, live.StateMsg(playingAlbum(source.LocalKey, coverRef)))
 	require.Contains(t, upload, "a=T")
 	require.NotNil(t, m.view.artwork.Playing(&m.state, playerTile(), m.palette.Theme.Color(theme.Surface)))
 
@@ -497,7 +498,7 @@ func TestKittyCovers(t *testing.T) {
 	assert.Equal(t, graphics.Placeholder(3, 7), textAt(t, cv, playerArtCol+7, playerArtRow+3))
 	assert.Equal(t, m.palette.Theme.Color(theme.ArtPlaceholder), cv.StyleAt(playerArtCol, playerArtRow).BG)
 
-	assert.Empty(t, collect(t, m, stateMsg(playingAlbum(source.LocalKey, coverRef))), "an uploaded cover is not sent again")
+	assert.Empty(t, collect(t, m, live.StateMsg(playingAlbum(source.LocalKey, coverRef))), "an uploaded cover is not sent again")
 
 	again := collect(t, m, tea.WindowSizeMsg{Width: 121, Height: 36})
 	assert.Equal(t, graphics.CellQuery, again, "a resize asks the cell size again")
@@ -525,7 +526,7 @@ func TestModeIconPictures(t *testing.T) {
 	t.Parallel()
 
 	m := kittyModel(t, "gofi")
-	landing(t, m, stateMsg(playingAlbum(source.LocalKey, "")))
+	landing(t, m, live.StateMsg(playingAlbum(source.LocalKey, "")))
 
 	cv := m.frame()
 	for _, col := range []int{shuffleIconCol, repeatIconCol} {
@@ -541,11 +542,11 @@ func TestModeIconsWithoutPictures(t *testing.T) {
 
 	blocks := artModel(t, 120, 36, nil, "gofi", coverSource(t, coverAlbums(0)))
 	truecolor(t, blocks)
-	landing(t, blocks, stateMsg(playingAlbum(source.LocalKey, "")))
+	landing(t, blocks, live.StateMsg(playingAlbum(source.LocalKey, "")))
 	assert.Equal(t, style.GlyphShuffle, textAt(t, blocks.frame(), shuffleIconCol, modeIconRow))
 
 	terminal := kittyModel(t, "terminal")
-	landing(t, terminal, stateMsg(playingAlbum(source.LocalKey, "")))
+	landing(t, terminal, live.StateMsg(playingAlbum(source.LocalKey, "")))
 	assert.Equal(t, style.GlyphShuffle, textAt(t, terminal.frame(), shuffleIconCol, modeIconRow))
 }
 
@@ -557,14 +558,14 @@ func TestCoverArtSetting(t *testing.T) {
 
 	m, _ := newTestModel(t, "dark")
 
-	_, cmd := m.Update(coverArtMsg{mode: "blocks"})
+	_, cmd := m.Update(live.CoverArtMsg{Mode: "blocks"})
 	assert.Nil(t, cmd, "no environment yet")
 
 	_, cmd = m.Update(tea.EnvMsg{"TERM=xterm-ghostty"})
 	assert.Nil(t, cmd)
 	assert.Equal(t, graphics.Blocks, m.view.artwork.Protocol())
 
-	m.Update(coverArtMsg{mode: "sixel"})
+	m.Update(live.CoverArtMsg{Mode: "sixel"})
 	m.Update(uv.PrimaryDeviceAttributesEvent{62})
 	assert.Equal(t, graphics.Sixel, m.view.artwork.Protocol())
 }
@@ -693,7 +694,7 @@ func TestSixelCovers(t *testing.T) {
 
 	m := sixelModel(t, false)
 
-	landing(t, m, stateMsg(playingAlbum(source.LocalKey, coverRef)))
+	landing(t, m, live.StateMsg(playingAlbum(source.LocalKey, coverRef)))
 
 	cv := m.frame()
 	assert.Equal(t, "\u2800", textAt(t, cv, playerArtCol, playerArtRow), "the blank a sixel image is drawn over")
@@ -713,7 +714,7 @@ func TestSixelCovers(t *testing.T) {
 	assert.True(t, strings.HasPrefix(paint, at), "8x4 cells of 10x20, %.40q", paint)
 	assert.True(t, strings.HasSuffix(paint, "\x1b8"))
 
-	m.Update(stateMsg(playingAlbum(source.LocalKey, coverRef)))
+	m.Update(live.StateMsg(playingAlbum(source.LocalKey, coverRef)))
 	assert.Nil(t, m.planSixels(nil), "the same frame plans nothing")
 
 	due := m.sixel.Due()
@@ -728,7 +729,7 @@ func TestSixelStalePaint(t *testing.T) {
 
 	m := sixelModel(t, false)
 
-	landing(t, m, stateMsg(playingAlbum(source.LocalKey, coverRef)))
+	landing(t, m, live.StateMsg(playingAlbum(source.LocalKey, coverRef)))
 	require.NotEmpty(t, m.sixel.Shown())
 
 	stale := m.sixel.Due()

@@ -12,6 +12,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	stationdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/station"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/stationimport"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/live"
 )
 
 // TestStationRemoveFailure covers a removal the editor refuses: the error toast names the failure
@@ -58,6 +59,6 @@ func TestStationOutcome(t *testing.T) {
 	assert.True(t, ok)
 	assert.Nil(t, cmd, "an import that added nothing lists nothing again")
 
-	_, ok = r.m.stationOutcome(stateMsg{})
+	_, ok = r.m.stationOutcome(live.StateMsg{})
 	assert.False(t, ok)
 }

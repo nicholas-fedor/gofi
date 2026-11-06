@@ -14,6 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/live"
 	tuiview "github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 )
 
@@ -33,7 +34,7 @@ func TestLoadMarks(t *testing.T) {
 	require.NoError(t, err)
 	r.favor(t, fav)
 
-	drain(t, r.m, send(r.m, stateMsg(playback.State{
+	drain(t, r.m, send(r.m, live.StateMsg(playback.State{
 		Queue: []playback.Entry{{Item: item, ID: 1}}, Current: 1, Status: playback.StatusPlaying, Volume: 1,
 	})))
 
@@ -64,7 +65,7 @@ func TestLoadMarksWithout(t *testing.T) {
 	r := newListsRig(t)
 	stream := stations.Item("Dead Air", "https://dead.example/air", "MP3", 128)
 
-	drain(t, r.m, send(r.m, stateMsg(playback.State{
+	drain(t, r.m, send(r.m, live.StateMsg(playback.State{
 		Queue: []playback.Entry{{Item: stream, ID: 1}}, Current: 1, Status: playback.StatusPlaying, Volume: 1,
 	})))
 	assert.False(t, r.m.view.marks.PlayingIs(&stream))

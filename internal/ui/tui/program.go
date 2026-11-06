@@ -10,6 +10,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/tty"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/live"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/program"
 )
 
@@ -79,7 +80,12 @@ func (h hostedModel) Filter(msg tea.Msg) tea.Msg {
 //   - ctx: cancellation for the forwarding, which ends with the program.
 //   - send: hands a message to the program, or to the router of gofi serve's terminals.
 func (h hostedModel) Follow(ctx context.Context, send func(tea.Msg)) {
-	follow(ctx, h.Model, h.states, send)
+	m := h.Model
+
+	live.Follow(ctx, &live.Inputs{
+		States: h.states, Settings: m.opts.Settings, Log: &m.log, Changes: m.changes, Listings: m.listings,
+		Events: m.events,
+	}, send)
 }
 
 // Reattach makes the model ready for another terminal. The covers and the sixel pictures forget the

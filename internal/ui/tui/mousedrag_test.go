@@ -18,6 +18,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/live"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
@@ -132,7 +133,7 @@ func TestNoSeekWithoutLength(t *testing.T) {
 
 	for name, st := range map[string]playback.State{"idle": {}, "no length": unknown, "station": station} {
 		r := newMouseRig(t, 120, 36)
-		drain(t, r.m, send(r.m, stateMsg(st)))
+		drain(t, r.m, send(r.m, live.StateMsg(st)))
 
 		for _, zone := range r.m.pointer.zones {
 			_, seeks := zone.Tag.(seekZone)

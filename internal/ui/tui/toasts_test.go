@@ -21,6 +21,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/live"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/toast"
 )
@@ -174,8 +175,8 @@ func TestToastsInModel(t *testing.T) {
 	st := designtest.QueueState()
 	st.Err = fmt.Errorf("play %q: %w", "Angel", decode.ErrNeedsFFmpeg)
 
-	m.Update(stateMsg(st))
-	m.Update(stateMsg(st))
+	m.Update(live.StateMsg(st))
+	m.Update(live.StateMsg(st))
 	assert.Equal(t, []string{toast.PlayTitle, toast.FFmpegTitle}, titlesOf(&m.view.toasts), "one toast per new error")
 
 	timer := m.view.toasts.Push(toast.Info, "3 scrobbles queued", "Sent when Last.fm is reachable")
@@ -198,7 +199,7 @@ func TestPlayFailureToastNamesEntry(t *testing.T) {
 	long := strings.Repeat("Unfinished Sympathy ", 4)
 	st.Err = &playback.PlayError{Err: errRefused, Op: "open", Title: long, ID: 1}
 
-	m.Update(stateMsg(st))
+	m.Update(live.StateMsg(st))
 	require.Equal(t, []string{toast.PlayTitle + " " + long}, titlesOf(&m.view.toasts))
 
 	frame := plainFrame(m)
@@ -219,13 +220,13 @@ func TestPlayFailureToastWhileSkipping(t *testing.T) {
 
 	st := designtest.QueueState()
 	st.Loading, st.Status, st.Err = true, playback.StatusPlaying, first
-	m.Update(stateMsg(st))
+	m.Update(live.StateMsg(st))
 
 	st.Err = errors.Join(first, second)
-	m.Update(stateMsg(st))
+	m.Update(live.StateMsg(st))
 
 	st.Loading, st.Status = false, playback.StatusStopped
-	m.Update(stateMsg(st))
+	m.Update(live.StateMsg(st))
 
 	assert.Equal(t, []string{toast.PlayTitle + " Angel"}, titlesOf(&m.view.toasts))
 }

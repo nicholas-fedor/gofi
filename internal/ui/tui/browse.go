@@ -146,3 +146,18 @@ func (m *Model) refreshSource() tea.Cmd {
 
 	return m.relist(tuiview.Refreshed)
 }
+
+// reopenTab lists the active source again in the open Artists view, or opens the open tab's part
+// again when it lists the active source, as the Tracks view does, after a source switch or a
+// refresh started a new generation. Their listings follow the generation, so the view starts over
+// from the top. The other views list no source of their own.
+//
+// Returns:
+//   - tea.Cmd: the commands for the first pages of the open view, or nil.
+func (m *Model) reopenTab() tea.Cmd {
+	if spec := m.view.spec(m.view.tab); spec.part != nil && spec.browses {
+		return spec.part.Open()
+	}
+
+	return nil
+}

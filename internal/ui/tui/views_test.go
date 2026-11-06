@@ -22,6 +22,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/store"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/live"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
@@ -41,7 +42,7 @@ func fullTestModel(t *testing.T) (*Model, *mocks.MockControls) {
 
 	m, ctrl := newTestModel(t, "dark")
 	m.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
-	m.Update(stateMsg(designtest.QueueState()))
+	m.Update(live.StateMsg(designtest.QueueState()))
 
 	return m, ctrl
 }
@@ -147,7 +148,7 @@ func TestRadioViewInModel(t *testing.T) {
 
 	assert.Nil(t, press(t, m, tea.KeyPressMsg{Code: tea.KeyEnter}))
 
-	m.Update(stateMsg(playback.State{
+	m.Update(live.StateMsg(playback.State{
 		Queue: []playback.Entry{{Item: station, ID: 1}}, Current: 1, StreamTitle: "Le jazz", Volume: 1,
 		Status: playback.StatusPlaying,
 	}))

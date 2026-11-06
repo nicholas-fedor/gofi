@@ -10,11 +10,9 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/live"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/toast"
 )
-
-// scrobbleStatusMsg delivers the scrobbler's latest report.
-type scrobbleStatusMsg scrobble.Report
 
 // scrobbleState is what the TUI keeps of the scrobbler's reports. It keeps the latest one, which
 // the Now playing view's Scrobble row shows. It also keeps the services whose queued plays a toast
@@ -80,7 +78,7 @@ func (s *scrobbleState) Report() scrobble.Report {
 //
 // Returns:
 //   - tea.Cmd: the timers of the toasts and the read of the links, or nil when none is needed.
-func (m *Model) scrobbled(msg *scrobbleStatusMsg) tea.Cmd {
+func (m *Model) scrobbled(msg *live.ScrobbleMsg) tea.Cmd {
 	state := &m.view.scrobble
 
 	state.report = scrobble.Report(*msg)

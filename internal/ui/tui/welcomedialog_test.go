@@ -19,6 +19,7 @@ import (
 	stationdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/station"
 	welcomedialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/welcome"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/live"
 )
 
 // TestWelcomeShows covers the first run showing in place of the open tab. The breadcrumb names it,
@@ -130,10 +131,10 @@ func TestWelcomeStartScans(t *testing.T) {
 	assert.NotEmpty(t, browser.queries, "the local files were listed again")
 	assert.Contains(t, plainFrame(rig.model), "● Local")
 
-	rig.send(t, libraryScannedMsg{err: errFake, changed: false})
+	rig.send(t, live.ScannedMsg{Err: errFake, Changed: false})
 	assert.Contains(t, rig.log.String(), "could not scan the music folders")
 
-	assert.Nil(t, rig.model.landScan(&libraryScannedMsg{err: nil, changed: false}), "a scan that changed nothing")
+	assert.Nil(t, rig.model.landScan(&live.ScannedMsg{Err: nil, Changed: false}), "a scan that changed nothing")
 
 	rig.model.lineup.Choose(source.LocalKey)
 	rig.model.lineup.Add(&source.Connection{Key: "zed:9", Name: "Zed"})
@@ -141,7 +142,7 @@ func TestWelcomeStartScans(t *testing.T) {
 
 	before := len(browser.queries)
 
-	for _, msg := range runBatch(t, rig.model.landScan(&libraryScannedMsg{err: nil, changed: true})) {
+	for _, msg := range runBatch(t, rig.model.landScan(&live.ScannedMsg{Err: nil, Changed: true})) {
 		rig.model.Update(msg)
 	}
 
@@ -217,12 +218,12 @@ func TestWelcomeKeeps(t *testing.T) {
 	assert.Equal(t, theme.ModeLight, appearance.Text)
 
 	scanned := rig.model.keepFolders([]string{"~/Music", "/mnt/nas/music"})()
-	assert.Equal(t, libraryScannedMsg{err: nil, changed: true}, scanned)
+	assert.Equal(t, live.ScannedMsg{Err: nil, Changed: true}, scanned)
 	assert.Equal(t, [][]string{{"~/Music", "/mnt/nas/music"}}, rig.setup.kept)
 	assert.Equal(t, 1, rig.setup.scans)
 
 	rig.setup.keepErr = errFake
-	assert.Equal(t, libraryScannedMsg{err: errFake, changed: false}, rig.model.keepFolders([]string{"~/Music"})())
+	assert.Equal(t, live.ScannedMsg{Err: errFake, Changed: false}, rig.model.keepFolders([]string{"~/Music"})())
 	assert.Equal(t, 1, rig.setup.scans, "folders that cannot be kept are not scanned")
 
 	require.NoError(t, db.Close())

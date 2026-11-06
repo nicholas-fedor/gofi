@@ -55,40 +55,6 @@ func runController(t *testing.T) (*playback.Controller, func()) {
 	return ctrl, stop
 }
 
-// TestBridge covers the playback state reaching the program as a stateMsg. It covers the
-// forwarding ending with its context. A controller that has stopped forwards nothing.
-func TestBridge(t *testing.T) {
-	t.Parallel()
-
-	ctrl, stop := runController(t)
-	ctx, cancel := context.WithCancel(t.Context())
-	got := make(chan tea.Msg, 1)
-
-	var wg sync.WaitGroup
-
-	wg.Go(func() {
-		bridge(ctx, ctrl, func(msg tea.Msg) {
-			select {
-			case got <- msg:
-			case <-ctx.Done():
-			}
-		})
-	})
-
-	select {
-	case msg := <-got:
-		assert.IsType(t, stateMsg{}, msg)
-	case <-time.After(5 * time.Second):
-		require.Fail(t, "no state reached the program")
-	}
-
-	cancel()
-	wg.Wait()
-
-	stop()
-	bridge(t.Context(), ctrl, func(tea.Msg) { assert.Fail(t, "a stopped controller sends no state") })
-}
-
 // TestHostedModel covers the model as a program hosts it. Its detach message quits the TUI. Its
 // filter passes what does not quit. It readies for another terminal.
 func TestHostedModel(t *testing.T) {

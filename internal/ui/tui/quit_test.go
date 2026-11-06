@@ -14,6 +14,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/live"
 )
 
 // TestQuitFilter covers what an attached TUI's quit stops. Q, shift+q and ctrl+c stop gofi serve. q
@@ -92,7 +93,7 @@ func TestCloseQuitsHeld(t *testing.T) {
 	assert.True(t, stopped.Load(), "ui.q was read as the TUI started")
 
 	stopped.Store(false)
-	m.liveMsg(closeActionMsg{quits: false})
+	m.liveMsg(live.QuitsMsg{Quits: false})
 	quitFilter(m, tea.QuitMsg{})
 	assert.False(t, stopped.Load(), "ui.q changed to close")
 }

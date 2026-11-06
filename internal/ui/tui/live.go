@@ -4,80 +4,153 @@
 package tui
 
 import (
-	"context"
-	"sync"
-
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/changes"
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/ui/theme"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/live"
+	tuiview "github.com/nicholas-fedor/gofi/internal/ui/tui/view"
+	sourcesview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/sources"
 )
 
-// follow hands a program what reaches the TUI from outside it while the program runs, each as the
-// model's message. Each program subscribes to the playback snapshots and the scrobbler's reports.
-// For its lifetime, the model follows each change of the settings, each listing of the source
-// registry and each change made outside the TUI. follow returns once ctx ends, with every
-// forwarding stopped.
+// liveMsg handles what changes while the TUI runs without the TUI asking for it:
+//   - the settings after a change.
+//   - the themes directory read again for a theme the TUI did not know.
+//   - the radio stations after a gofi radio command changed them.
+//   - gofi's own playlists after a gofi playlist command changed them.
+//   - the favorites and the plays after a command or a play changed them.
+//   - the scans and the watch of the music folders.
+//   - a source a gofi source command put in search or took out, which the Sources view shows.
 //
 // Parameters:
-//   - ctx: cancellation for the forwarding, which ends with the program.
-//   - model: the model, with its subscriptions.
-//   - states: streams the playback snapshots.
-//   - send: hands a message to the program, or to the router of gofi serve's terminals, which
-//     keeps what lands after the program ended for the next one.
-func follow(ctx context.Context, model *Model, states playback.Subscriber, send func(tea.Msg)) {
-	var wg sync.WaitGroup
+//   - msg: the message.
+//
+// Returns:
+//   - tea.Cmd: the command the change starts, or nil.
+//   - bool: whether the message was one of them.
+func (m *Model) liveMsg(msg tea.Msg) (tea.Cmd, bool) {
+	switch msg := msg.(type) {
+	case live.LocalSearchMsg:
+		m.followLocalSearch(&msg)
 
-	wg.Go(func() { bridge(ctx, states, send) })
-	wg.Go(func() { forwardSettings(ctx, model.opts.Settings, model.changes, send, &model.log) })
-	wg.Go(func() { forwardListings(ctx, model.listings, send) })
-	wg.Go(func() { forwardChanges(ctx, model.events, send) })
+		return nil, true
+	case live.SettingsMsg:
+		return m.settingsChanged(&msg), true
+	case live.QuitsMsg:
+		m.qQuits = msg.Quits
 
-	wg.Wait()
+		return nil, true
+	case live.ListedMsg:
+		return m.takeListing(&msg), true
+	case live.SearchMsg:
+		return m.view.partMsg(tabSources, sourcesview.SearchMsg{Err: nil, Key: msg.Key, On: msg.On}), true
+	case themesReadMsg:
+		m.landThemes(&msg)
+
+		return nil, true
+	default:
+		return nil, m.landLibrary(msg)
+	}
 }
 
-// bridge forwards the latest playback state to the program until ctx is canceled or the
-// controller stops.
+// libraryChanged follows a change to one of gofi's own libraries, made through the TUI or by a
+// command. After a change to the favorites, the views mark their rows again. Every part hears of
+// the change, so the views that list the library list it again.
 //
 // Parameters:
-//   - ctx: cancellation for the subscription.
-//   - states: streams the playback state, such as the controller.
-//   - send: hands a message to the program, such as [tea.Program.Send].
-func bridge(ctx context.Context, states playback.Subscriber, send func(tea.Msg)) {
-	snapshots, err := states.Subscribe(ctx)
-	if err != nil {
+//   - kind: the library that changed.
+//
+// Returns:
+//   - tea.Cmd: the commands that list it again, or nil.
+func (m *Model) libraryChanged(kind changes.Kind) tea.Cmd {
+	if kind == changes.KindFavorites {
+		m.view.marks.Changed()
+	}
+
+	return m.view.partsAll(tuiview.ChangedMsg{Kind: kind})
+}
+
+// settingsChanged takes in the settings after a change. A theme or appearance other than the one
+// the screen shows repaints the whole TUI at once. A theme the TUI does not know, such as one gofi
+// theme import kept while the TUI runs, reads the themes directory again first. The pick is taken
+// in once the themes are read. While the Settings view or the first run previews a theme, the new
+// pick becomes the one it puts back, so the preview stays until the view closes. The Settings view,
+// while it shows, reads the settings its sections show again. The Sources view, while it is the
+// open tab, reads its details again, since they show the music folders.
+//
+// Parameters:
+//   - msg: the settings after the change.
+//
+// Returns:
+//   - tea.Cmd: the read of the themes directory, of the Settings view's settings and of the
+//     Sources view's details, or nil.
+func (m *Model) settingsChanged(msg *live.SettingsMsg) tea.Cmd {
+	m.held = msg.Pick
+
+	var read tea.Cmd
+
+	if m.knowsTheme(msg.Pick.Name) || m.opts.ThemeFiles == nil {
+		m.takePick(msg.Pick)
+	} else {
+		read = m.readThemes(msg.Pick)
+	}
+
+	if m.view.settings != nil {
+		read = tea.Batch(read, m.view.settings.Open())
+	}
+
+	if m.view.tab == tabSources {
+		return tea.Batch(read, m.view.sources.Open())
+	}
+
+	return read
+}
+
+// followLocalSearch puts the music folders in search or leaves them out as search.local says after
+// a change of the settings. The search asks the new members from its next query, as after the
+// Sources view's i, and the Local card shows the change. A lineup that has the music folders that
+// way already stays as it is. That happens after i or gofi source search local, which also deliver
+// the change.
+//
+// Parameters:
+//   - msg: whether a search of every source asks the music folders.
+func (m *Model) followLocalSearch(msg *live.LocalSearchMsg) {
+	src, ok := m.lineup.ByKey(source.LocalKey)
+	if !ok || src.InSearch == msg.On {
 		return
 	}
 
-	for st := range snapshots {
-		send(stateMsg(st))
-	}
+	m.lineup.MarkInSearch(source.LocalKey, msg.On)
 }
 
-// forwardChanges hands each change made outside the TUI to the program as its message, until
-// ctx ends or the subscription closes. A change of no kind the TUI knows hands nothing.
+// takeListing lists the sources as the registry lists them now. A removed active source makes
+// the first one active, and the views list it.
 //
 // Parameters:
-//   - ctx: cancellation for the forwarding.
-//   - events: the model's subscription to the changes, or nil for a model that follows none.
-//   - send: hands a message to the program.
-func forwardChanges(ctx context.Context, events <-chan changes.Change, send func(tea.Msg)) {
-	if events == nil {
-		return
-	}
+//   - msg: the registry's listing.
+//
+// Returns:
+//   - tea.Cmd: the listing of the new active source, or nil when the active source stays.
+func (m *Model) takeListing(msg *live.ListedMsg) tea.Cmd {
+	return m.sourcesChanged(sourcesview.ChangedMsg{Switched: m.lineup.Take(&msg.Listing)})
+}
 
-	for {
-		select {
-		case <-ctx.Done():
-			return
-		case change, ok := <-events:
-			if !ok {
-				return
-			}
-
-			if msg := messageOf(change); msg != nil {
-				send(msg)
-			}
-		}
+// takePick takes in the pick the settings hold. While the Settings view or the first run shows, it
+// puts the pick back when it closes. Otherwise a pick other than the one the screen shows repaints
+// the whole TUI.
+//
+// Parameters:
+//   - pick: the theme and appearance the settings hold.
+func (m *Model) takePick(pick theme.Pick) {
+	switch {
+	case m.view.settings != nil:
+		m.view.settings.Stored(pick)
+	case m.view.welcome != nil:
+		m.view.welcome.Stored(pick)
+	case pick != theme.Pick{Name: m.opts.Theme, Mode: m.opts.Appearance}:
+		m.applyTheme(pick.Name, pick.Mode)
+	default:
+		// The screen shows the pick already.
 	}
 }

@@ -11,24 +11,9 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/lineup"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/live"
 	tuiview "github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 )
-
-// scanProgressMsg tells the model how far a whole scan of the music folders has come, which the
-// Local card shows in place of its status while the scan runs.
-type scanProgressMsg struct {
-	// percent is how far the scan has come, from 0 to 100.
-	percent int
-	// running reports whether the scan runs. The last message of a scan says it ended.
-	running bool
-}
-
-// libraryWatchMsg tells the model how the running gofi keeps the music folders current, which
-// the Local card's details show.
-type libraryWatchMsg struct {
-	// status is how the folders are kept current.
-	status source.WatchStatus
-}
 
 // localCountMsg delivers how many albums, artists and tracks the local files hold, at startup and
 // after a scan changed the index.
@@ -71,10 +56,10 @@ func (m *Model) countLocal() tea.Cmd {
 //   - bool: whether the message was one of them.
 func (m *Model) landLibrary(msg tea.Msg) bool {
 	switch msg := msg.(type) {
-	case scanProgressMsg:
-		m.view.sources.Scan(msg.running, msg.percent)
-	case libraryWatchMsg:
-		m.view.sources.Watch(&msg.status)
+	case live.ScanProgressMsg:
+		m.view.sources.Scan(msg.Running, msg.Percent)
+	case live.WatchMsg:
+		m.view.sources.Watch(&msg.Status)
 	case localCountMsg:
 		if msg.err != nil {
 			m.log.Warn().Err(msg.err).Msg("could not count the local files")

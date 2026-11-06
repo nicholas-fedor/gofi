@@ -18,6 +18,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/live"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
 )
 
@@ -73,7 +74,7 @@ func terminalModel(t *testing.T) *Model {
 	m.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
 
 	st := designtest.State()
-	m.Update(stateMsg(st))
+	m.Update(live.StateMsg(st))
 
 	return m
 }

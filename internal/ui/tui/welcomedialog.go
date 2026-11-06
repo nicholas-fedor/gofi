@@ -13,20 +13,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	accountdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/account"
 	welcomedialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/welcome"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/live"
 	settingsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/settings"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
-
-// libraryScannedMsg delivers the outcome of a scan of the music folders: the one the first run
-// starts after keeping them, the one gofi local scan asks for, or a rescan the running gofi
-// starts itself.
-type libraryScannedMsg struct {
-	// err is the failure, or nil.
-	err error
-	// changed reports whether the scan added, changed or removed a track, which the local
-	// files' listings and count then show.
-	changed bool
-}
 
 // welcomeDismissedMsg delivers the outcome of recording the first run dismissed.
 type welcomeDismissedMsg struct {
@@ -56,14 +46,14 @@ func (m *Model) countWelcome() tea.Cmd {
 //
 // Returns:
 //   - tea.Cmd: the count and the commands for the local files' pages, or nil.
-func (m *Model) landScan(msg *libraryScannedMsg) tea.Cmd {
-	if msg.err != nil {
-		m.log.Warn().Err(msg.err).Msg("could not scan the music folders")
+func (m *Model) landScan(msg *live.ScannedMsg) tea.Cmd {
+	if msg.Err != nil {
+		m.log.Warn().Err(msg.Err).Msg("could not scan the music folders")
 
 		return nil
 	}
 
-	if !msg.changed {
+	if !msg.Changed {
 		return nil
 	}
 
@@ -134,19 +124,19 @@ func (m *Model) dismissWelcome() tea.Cmd {
 //   - folders: the folders.
 //
 // Returns:
-//   - tea.Cmd: the work, which delivers a libraryScannedMsg.
+//   - tea.Cmd: the work, which delivers a live.ScannedMsg.
 func (m *Model) keepFolders(folders []string) tea.Cmd {
 	setup := m.opts.Setup
 
 	return m.run(func(ctx context.Context) tea.Msg {
 		err := setup.KeepFolders(ctx, folders)
 		if err != nil {
-			return libraryScannedMsg{err: err, changed: false}
+			return live.ScannedMsg{Err: err, Changed: false}
 		}
 
 		_, err = setup.Scan(ctx)
 
-		return libraryScannedMsg{err: err, changed: err == nil}
+		return live.ScannedMsg{Err: err, Changed: err == nil}
 	})
 }
 

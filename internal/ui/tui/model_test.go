@@ -23,6 +23,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/live"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
 )
 
@@ -74,7 +75,7 @@ func newTestModel(t *testing.T, appearance string) (*Model, *mocks.MockControls)
 	m.Update(tea.WindowSizeMsg{Width: 37, Height: 12})
 
 	st := designtest.State()
-	m.Update(stateMsg(st))
+	m.Update(live.StateMsg(st))
 
 	return m, ctrl
 }
@@ -196,11 +197,11 @@ func TestCursorAndJump(t *testing.T) {
 	short.Queue = short.Queue[:3]
 
 	m.view.cursor = 5
-	m.Update(stateMsg(short))
+	m.Update(live.StateMsg(short))
 	assert.Equal(t, 1, m.view.cursor, "a shorter queue clamps the cursor")
 
 	empty := playback.State{}
-	m.Update(stateMsg(empty))
+	m.Update(live.StateMsg(empty))
 	assert.Nil(t, press(t, m, tea.KeyPressMsg{Code: tea.KeyEnter}))
 }
 
@@ -235,14 +236,14 @@ func TestViewDrawsTheFrame(t *testing.T) {
 	assert.Contains(t, ansi.Strip(v.Content), "UP NEXT")
 	assert.Equal(t, 12, strings.Count(v.Content, "\n")+1)
 
-	m.Update(stateMsg(playback.State{}))
+	m.Update(live.StateMsg(playback.State{}))
 	assert.Equal(t, "gofi", m.View().WindowTitle)
 
 	hostile := playback.State{
 		Queue:   []playback.Entry{{Item: playback.Item{Title: "Angel\a\x1b]52;c;cm0gLXJm\a"}, ID: 1}},
 		Current: 1, Status: playback.StatusPlaying,
 	}
-	m.Update(stateMsg(hostile))
+	m.Update(live.StateMsg(hostile))
 	assert.Equal(t, "Angel  ]52;c;cm0gLXJm  · gofi", m.View().WindowTitle,
 		"a title that would write the clipboard reaches the terminal as text")
 }

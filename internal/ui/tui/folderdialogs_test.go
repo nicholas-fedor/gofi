@@ -19,6 +19,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	confirmdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/confirm"
 	folderdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/folder"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/live"
 	settingsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/settings"
 )
 
@@ -57,7 +58,7 @@ func TestSettingsRemoveFolder(t *testing.T) {
 
 	_, err := cfg.Set(t.Context(), settings.LocalPathsKey, []string{music, designtest.BoardNASFolder})
 	require.NoError(t, err)
-	update(m, settingsChangedMsg{pick: theme.Pick{Name: m.opts.Theme, Mode: m.opts.Appearance}})
+	update(m, live.SettingsMsg{Pick: theme.Pick{Name: m.opts.Theme, Mode: m.opts.Appearance}})
 	require.Equal(t, []string{music, designtest.BoardNASFolder}, m.view.settings.Folders())
 
 	update(m, settingsview.ActionMsg{Arg: designtest.BoardNASFolder, Act: settingsview.ActionRemoveFolder})

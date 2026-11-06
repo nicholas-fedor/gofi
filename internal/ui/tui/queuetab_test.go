@@ -20,6 +20,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/live"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/marks"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 	tuiview "github.com/nicholas-fedor/gofi/internal/ui/tui/view"
@@ -136,7 +137,7 @@ func queueRig(t *testing.T) (*listsRig, []playback.Item) {
 		queue = append(queue, playback.Entry{Item: items[i], ID: uint64(i + 1)})
 	}
 
-	drain(t, r.m, send(r.m, stateMsg(playback.State{
+	drain(t, r.m, send(r.m, live.StateMsg(playback.State{
 		Queue: queue, Current: 1, Status: playback.StatusPlaying, Volume: 1,
 	})))
 	r.key(t, tabQueue.key())
@@ -234,7 +235,7 @@ func TestQueueMarksLoad(t *testing.T) {
 		queue = append(queue, playback.Entry{Item: items[i], ID: uint64(i + 1)})
 	}
 
-	drain(t, r.m, send(r.m, stateMsg(playback.State{
+	drain(t, r.m, send(r.m, live.StateMsg(playback.State{
 		Queue: queue, Current: 1, Status: playback.StatusPlaying, Volume: 1,
 	})))
 	assert.False(t, r.m.view.marks.Is(favorites.StreamKey(groove.URL)), "the queue is not asked about out of sight")

@@ -16,12 +16,6 @@ import (
 // Nothing else stops with it.
 type detachMsg struct{}
 
-// Settings the quit keys read.
-const (
-	// closeQuits is the ui.q value that makes q quit gofi.
-	closeQuits = "quit"
-)
-
 // quitFilter decides, as the TUI quits, whether gofi serve stops with it. Run hands it to
 // [tea.WithFilter]. Every message but the quit passes untouched.
 //

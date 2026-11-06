@@ -28,6 +28,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/artwork"
 	accountdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/account"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/live"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/radio"
 	settingsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/settings"
 	sourcesview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/sources"
@@ -262,13 +263,13 @@ func New(ctx context.Context, ctrl Controls, opts *Options) (*Model, error) {
 	}
 
 	// A ui.q that cannot be read leaves q closing the TUI.
-	qQuits, err := closeAction(ctx, opts.Settings)
+	qQuits, err := live.ReadQuits(ctx, opts.Settings)
 	if err != nil {
 		opts.Log.Warn().Err(err).Msg("could not read what q does")
 	}
 
 	listed := opts.Sources.All()
-	applyLocalSearch(ctx, listed, opts.Settings, &opts.Log)
+	live.ApplyLocalSearch(ctx, listed, opts.Settings, &opts.Log)
 
 	// The first run shows only while gofi has no servers, the local files alone listed.
 	welcome := false

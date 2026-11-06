@@ -13,13 +13,14 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/live"
 )
 
 // queuedReport returns a report of the play on entry with both services linked and on:
 // ListenBrainz working with nothing waiting, and Last.fm failing or not with queued plays
 // waiting for it.
-func queuedReport(entry uint64, failing bool, queued int) scrobbleStatusMsg {
-	return scrobbleStatusMsg{Stream: "", Entry: entry, Services: []scrobble.ServiceReport{
+func queuedReport(entry uint64, failing bool, queued int) live.ScrobbleMsg {
+	return live.ScrobbleMsg{Stream: "", Entry: entry, Services: []scrobble.ServiceReport{
 		{
 			Service: scrobble.ListenBrainz, Queued: 0, Play: scrobble.PlaySent, Linked: true, On: true, Failing: false,
 			Refused: false,

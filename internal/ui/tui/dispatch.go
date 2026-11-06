@@ -6,6 +6,7 @@ package tui
 import (
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/live"
 	tuiview "github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 	sourcesview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/sources"
 )
@@ -120,7 +121,7 @@ func (m *Model) told(msg tea.Msg) (tea.Cmd, bool) {
 //   - bool: whether the message was such a report.
 func (m *Model) reported(msg tea.Msg) (tea.Cmd, bool) {
 	switch msg := msg.(type) {
-	case scrobbleStatusMsg:
+	case live.ScrobbleMsg:
 		return m.scrobbled(&msg), true
 	case settingsSavedMsg:
 		if msg.err != nil {

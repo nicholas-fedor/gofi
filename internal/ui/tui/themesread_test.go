@@ -14,6 +14,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/live"
 )
 
 // readThemesFor sends the model a change of the settings to a pick, and the themes it reads for
@@ -29,7 +30,7 @@ import (
 func readThemesFor(t *testing.T, m *Model, pick theme.Pick) themesReadMsg {
 	t.Helper()
 
-	_, cmd := m.Update(settingsChangedMsg{pick: pick})
+	_, cmd := m.Update(live.SettingsMsg{Pick: pick})
 	require.NotNil(t, cmd, "an unknown theme reads the themes directory")
 
 	read, ok := cmd().(themesReadMsg)
@@ -63,7 +64,7 @@ func TestSettingsChangedReadsThemes(t *testing.T) {
 	assert.True(t, slices.ContainsFunc(m.opts.Themes, func(th *theme.Theme) bool { return th.ID == "dusk" }))
 	assert.Contains(t, logged.String(), "some imported themes did not load")
 
-	_, cmd = m.Update(settingsChangedMsg{pick: theme.Pick{Name: "dusk", Mode: theme.ModeDark}})
+	_, cmd = m.Update(live.SettingsMsg{Pick: theme.Pick{Name: "dusk", Mode: theme.ModeDark}})
 	assert.Nil(t, cmd, "a theme the TUI knows reads nothing")
 
 	m.Update(readThemesFor(t, m, theme.Pick{Name: "nope", Mode: theme.ModeDark}))
@@ -121,7 +122,7 @@ func TestSettingsChangedReadsThemesStale(t *testing.T) {
 
 	read := readThemesFor(t, m, theme.Pick{Name: "dusk", Mode: theme.ModeDark})
 
-	m.Update(settingsChangedMsg{pick: theme.Pick{Name: "nord", Mode: theme.ModeDark}})
+	m.Update(live.SettingsMsg{Pick: theme.Pick{Name: "nord", Mode: theme.ModeDark}})
 	require.Equal(t, "nord", m.palette.Theme.ID)
 
 	m.Update(read)
@@ -137,7 +138,7 @@ func TestSettingsChangedWithoutThemeFiles(t *testing.T) {
 	m, _ := fullTestModel(t)
 	m.opts.ThemeFiles = nil
 
-	_, cmd := m.Update(settingsChangedMsg{pick: theme.Pick{Name: "dusk", Mode: theme.ModeDark}})
+	_, cmd := m.Update(live.SettingsMsg{Pick: theme.Pick{Name: "dusk", Mode: theme.ModeDark}})
 	assert.Nil(t, cmd)
 	assert.Equal(t, "dusk", m.opts.Theme)
 	assert.Equal(t, "gofi-dark", m.palette.Theme.ID)
