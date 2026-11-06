@@ -290,7 +290,8 @@ func resampleFilter(rate int) string {
 //   - seconds: the seconds, with a fraction.
 //
 // Returns:
-//   - [time.Duration]: the length.
+//   - [time.Duration]: the length, or the longest Duration, about 292 years, for a header that
+//     claims a longer one.
 //   - error: a part that does not parse.
 func clockLength(hours, minutes, seconds []byte) (time.Duration, error) {
 	wholeHours, hourErr := strconv.Atoi(string(hours))
@@ -302,8 +303,11 @@ func clockLength(hours, minutes, seconds []byte) (time.Duration, error) {
 		return 0, fmt.Errorf("read ffmpeg length: %w", err)
 	}
 
-	return time.Duration(wholeHours)*time.Hour + time.Duration(wholeMinutes)*time.Minute +
-		time.Duration(fracSeconds*float64(time.Second)), nil
+	// The parts add up as seconds in a float, which cannot wrap. The pattern holds no sign.
+	length, _ := media.SecondsTime(float64(wholeHours)*time.Hour.Seconds() +
+		float64(wholeMinutes)*time.Minute.Seconds() + fracSeconds)
+
+	return length, nil
 }
 
 // ffmpegEnv returns the variables of an environment that ffmpeg needs to start: where it finds

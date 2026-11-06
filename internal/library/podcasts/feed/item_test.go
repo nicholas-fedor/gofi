@@ -17,7 +17,8 @@ import (
 //   - negative parts.
 //   - fractions before the seconds.
 //   - too many parts.
-//   - lengths past any episode's.
+//   - lengths past any episode's, even past the longest Duration.
+//   - NaN and infinities, which a float parse accepts.
 func TestParseDuration(t *testing.T) {
 	t.Parallel()
 
@@ -38,6 +39,11 @@ func TestParseDuration(t *testing.T) {
 		{raw: "1.5:00", want: 0},
 		{raw: "1:2:3:4", want: 0},
 		{raw: "9999999", want: 0},
+		{raw: "1e30", want: 0},
+		{raw: "9223372036854775808:00", want: 0},
+		{raw: "NaN", want: 0},
+		{raw: "Inf", want: 0},
+		{raw: "NaN:00", want: 0},
 		{raw: "0", want: 0},
 	}
 

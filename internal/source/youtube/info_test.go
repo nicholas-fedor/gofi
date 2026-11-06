@@ -102,12 +102,3 @@ func TestDecodeEntryFails(t *testing.T) {
 	_, err := decodeEntry([]byte("WARNING: not json"))
 	require.ErrorIs(t, err, ErrBadOutput)
 }
-
-// TestSeconds covers turning yt-dlp's lengths into durations.
-func TestSeconds(t *testing.T) {
-	t.Parallel()
-
-	assert.Equal(t, 1500*time.Millisecond, seconds(1.5))
-	assert.Zero(t, seconds(0))
-	assert.Zero(t, seconds(-3))
-}

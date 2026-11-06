@@ -400,13 +400,19 @@ func TestFFmpegEnv(t *testing.T) {
 	assert.Equal(t, []string{"PATH=/usr/bin", "LD_LIBRARY_PATH=/opt/lib", "SystemRoot=C:\\Windows"}, ffmpegEnv(env))
 }
 
-// TestClockLength covers parts of a duration line that do not parse.
+// TestClockLength covers a duration line's parts, and parts that do not parse. A file's header
+// can claim any length, and one past the longest Duration, about 292 years, is that Duration
+// rather than a wrapped number, as a native decoder reads it.
 func TestClockLength(t *testing.T) {
 	t.Parallel()
 
 	length, err := clockLength([]byte("1"), []byte("02"), []byte("03.5"))
 	require.NoError(t, err)
 	assert.Equal(t, time.Hour+2*time.Minute+3500*time.Millisecond, length)
+
+	length, err = clockLength([]byte("9999999999"), []byte("00"), []byte("00"))
+	require.NoError(t, err)
+	assert.Equal(t, time.Duration(math.MaxInt64), length)
 
 	_, err = clockLength([]byte("x"), []byte("02"), []byte("03"))
 	require.Error(t, err)

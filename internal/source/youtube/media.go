@@ -207,9 +207,12 @@ func (s *Source) resolve(ctx context.Context, ref, selector string, args runArgs
 		size = -1
 	}
 
+	// A length yt-dlp leaves out is 0, and one too long for a Duration is the longest.
+	length, _ := media.SecondsTime(chosen.Duration)
+
 	return &resolvedAudio{
 		header: header, url: chosen.URL, formatID: chosen.FormatID, ext: chosen.Ext, protocol: chosen.Protocol,
-		size: size, chunk: chunk, duration: seconds(chosen.Duration), info: downloadInfo(&found, header),
+		size: size, chunk: chunk, duration: length, info: downloadInfo(&found, header),
 		ends: s.ends,
 	}, nil
 }

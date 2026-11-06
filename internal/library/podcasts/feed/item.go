@@ -4,6 +4,7 @@
 package feed
 
 import (
+	"math"
 	"mime"
 	"net/url"
 	"path"
@@ -13,6 +14,8 @@ import (
 	"time"
 
 	"github.com/mmcdole/gofeed"
+
+	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
 // Item is an episode a feed lists with its audio, cleaned.
@@ -236,16 +239,17 @@ func parseDuration(raw string) time.Duration {
 	var seconds float64
 
 	for i, part := range parts {
+		// The comparison refuses NaN too, and only the seconds may have a fraction.
 		value, err := strconv.ParseFloat(strings.TrimSpace(part), 64)
-		if err != nil || value < 0 || (i < len(parts)-1 && value != float64(int64(value))) {
+		if err != nil || !(value >= 0) || (i < len(parts)-1 && value != math.Trunc(value)) {
 			return 0
 		}
 
 		seconds = seconds*clockBase + value
 	}
 
-	duration := time.Duration(seconds * float64(time.Second))
-	if duration <= 0 || duration > maxDuration {
+	duration, ok := media.SecondsTime(seconds)
+	if !ok || duration == 0 || duration > maxDuration {
 		return 0
 	}
 

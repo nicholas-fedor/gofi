@@ -47,6 +47,40 @@ func TestFrameTime(t *testing.T) {
 	}
 }
 
+// TestSecondsTime covers turning seconds with a fraction into a time. A count whose nanoseconds
+// pass the longest Duration gives that Duration, and a negative count or NaN gives 0. Neither fits.
+func TestSecondsTime(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name    string
+		seconds float64
+		want    time.Duration
+		fits    bool
+	}{
+		{name: "a fraction", seconds: 1.5, want: 1500 * time.Millisecond, fits: true},
+		{name: "none", seconds: 0, want: 0, fits: true},
+		{name: "an hour", seconds: 3600, want: time.Hour, fits: true},
+		{name: "just below the longest Duration", seconds: 9_223_372_036, want: 9_223_372_036 * time.Second, fits: true},
+		{name: "past 292 years", seconds: 9_223_372_037, want: math.MaxInt64, fits: false},
+		{name: "past 64 bits", seconds: 1e30, want: math.MaxInt64, fits: false},
+		{name: "infinite", seconds: math.Inf(1), want: math.MaxInt64, fits: false},
+		{name: "negative", seconds: -3, want: 0, fits: false},
+		{name: "negative infinity", seconds: math.Inf(-1), want: 0, fits: false},
+		{name: "NaN", seconds: math.NaN(), want: 0, fits: false},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			got, fits := SecondsTime(tt.seconds)
+			assert.Equal(t, tt.want, got)
+			assert.Equal(t, tt.fits, fits)
+		})
+	}
+}
+
 // TestFrameCount covers turning a time into frames. A span past 53 hours at 48 kHz, whose
 // nanoseconds times the rate pass 64 bits, still gives its frames.
 func TestFrameCount(t *testing.T) {
@@ -76,13 +110,14 @@ func TestFrameCount(t *testing.T) {
 	}
 }
 
-// TestFramesAllocateNothing covers that both conversions allocate nothing, since the audio
+// TestFramesAllocateNothing covers that the conversions allocate nothing, since the audio
 // engine calls them while it streams. It runs alone, since AllocsPerRun counts every goroutine's
 // allocations.
 func TestFramesAllocateNothing(t *testing.T) {
 	allocs := testing.AllocsPerRun(100, func() {
 		_, _ = FrameTime(10_000_000_000, 384_000)
 		_ = FrameCount(60*time.Hour, 48000)
+		_, _ = SecondsTime(3723.5)
 	})
 	assert.Zero(t, allocs)
 }

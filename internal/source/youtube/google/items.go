@@ -11,6 +11,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
 // Item is a video of a playlist, as the YouTube Data API lists it.
@@ -82,8 +84,8 @@ func (s *Session) Items(ctx context.Context, playlist, token string) (ItemPage, 
 //
 // Returns:
 //   - map[string]time.Duration: each video's length by its ID. A video whose length the API
-//     does not give, such as a live stream's, has 0. The videos the API leaves out, such as
-//     deleted and private ones, are missing.
+//     does not give, such as a live stream's, has 0, as does one whose length does not fit a
+//     Duration. The videos the API leaves out, such as deleted and private ones, are missing.
 //   - error: as the call fails.
 func (s *Session) Durations(ctx context.Context, videos []string) (map[string]time.Duration, error) {
 	lengths := make(map[string]time.Duration, len(videos))
@@ -103,12 +105,8 @@ func (s *Session) Durations(ctx context.Context, videos []string) (map[string]ti
 	}
 
 	for i := range answer.Items {
-		length, ok := parseDuration(answer.Items[i].ContentDetails.Duration)
-		if !ok {
-			length = 0
-		}
-
-		lengths[answer.Items[i].ID] = max(length, 0)
+		// A length that does not parse, or is too long for a Duration, is 0 like a live stream's.
+		lengths[answer.Items[i].ID], _ = parseDuration(answer.Items[i].ContentDetails.Duration)
 	}
 
 	return lengths, nil
@@ -120,8 +118,8 @@ func (s *Session) Durations(ctx context.Context, videos []string) (map[string]ti
 //   - text: the length.
 //
 // Returns:
-//   - [time.Duration]: the length.
-//   - bool: whether text is a length.
+//   - [time.Duration]: the length, or 0 when it is none.
+//   - bool: whether text is a length that fits a Duration, about 292 years.
 func parseDuration(text string) (time.Duration, bool) {
 	match := isoDuration.FindStringSubmatch(text)
 	if match == nil {
@@ -130,7 +128,8 @@ func parseDuration(text string) (time.Duration, bool) {
 
 	units := []time.Duration{24 * time.Hour, time.Hour, time.Minute, time.Second}
 
-	var total time.Duration
+	// The parts add up as seconds in a float, which cannot wrap. The sum converts once.
+	var seconds float64
 
 	for i, unit := range units {
 		if match[i+1] == "" {
@@ -142,8 +141,13 @@ func parseDuration(text string) (time.Duration, bool) {
 			return 0, false
 		}
 
-		total += time.Duration(count * float64(unit))
+		seconds += count * unit.Seconds()
 	}
 
-	return total, true
+	length, ok := media.SecondsTime(seconds)
+	if !ok {
+		return 0, false
+	}
+
+	return length, true
 }

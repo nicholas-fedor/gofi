@@ -36,6 +36,34 @@ func FrameTime(frames int64, rate int) (time.Duration, bool) {
 	return time.Duration(quo), true
 }
 
+// SecondsTime returns how long a count of seconds lasts, rounded down to a nanosecond. The count
+// may have a fraction, such as a length of 3723.5 that a feed or a server writes. A float that
+// does not fit an int64 converts to a value the Go spec leaves to the platform. SecondsTime
+// bounds the count first, so it gives the same answer everywhere. It allocates nothing.
+//
+// Parameters:
+//   - seconds: the count of seconds.
+//
+// Returns:
+//   - [time.Duration]: the time, the longest Duration when it does not fit, or 0 for a negative
+//     count or NaN.
+//   - bool: whether the time fits, with the count neither negative nor NaN.
+func SecondsTime(seconds float64) (time.Duration, bool) {
+	nanos := seconds * float64(time.Second)
+
+	switch {
+	case !(nanos >= 0):
+		// The comparison is false for NaN too.
+		return 0, false
+	case nanos >= float64(math.MaxInt64):
+		// The largest int64 rounds up to 2^63 as a float, which no int64 holds. Every float
+		// below 2^63 fits.
+		return math.MaxInt64, false
+	default:
+		return time.Duration(nanos), true
+	}
+}
+
 // FrameCount returns how many whole frames at a rate a span of time holds, rounded down. The
 // product is worked out in 128 bits, so it cannot wrap. FrameCount allocates nothing, so the
 // audio engine can call it while it streams.

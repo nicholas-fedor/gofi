@@ -122,10 +122,6 @@ func FuzzResolveOutput(f *testing.F) {
 
 		header.Del("Cookie")
 
-		if seconds(chosen.Duration) < 0 {
-			t.Fatalf("read the length %v as %v", chosen.Duration, seconds(chosen.Duration))
-		}
-
 		checkInfo(t, downloadInfo(&found, header))
 	})
 }

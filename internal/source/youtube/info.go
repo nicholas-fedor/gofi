@@ -7,9 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"math"
 	"strings"
-	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/media"
 )
@@ -78,8 +76,6 @@ const (
 	topicSuffix = " - Topic"
 	// liveUpcoming marks a live video that has not started.
 	liveUpcoming = "is_upcoming"
-	// maxSeconds is the longest length in seconds a [time.Duration] holds.
-	maxSeconds = float64(math.MaxInt64) / float64(time.Second)
 )
 
 var (
@@ -165,10 +161,13 @@ func (e *entry) track(key string) media.Track {
 	title := firstOf(e.Track, e.Title)
 	artist := firstOf(e.Artist, strings.Join(e.Artists, ", "), owner(e.Channel), owner(e.Uploader))
 
+	// A length yt-dlp leaves out is 0, and one too long for a Duration is the longest.
+	length, _ := media.SecondsTime(e.Duration)
+
 	return media.Track{
 		Source: key, Ref: e.ID, Title: title, Artist: artist, Album: e.Album, AlbumRef: e.ID, Genre: "",
 		Format: media.Format{}, Gain: media.Gain{}, Year: e.ReleaseYear, Disc: 0, Number: 0,
-		Duration: seconds(e.Duration),
+		Duration: length,
 	}
 }
 
@@ -219,25 +218,6 @@ func firstOf(texts ...string) string {
 //   - string: the name.
 func owner(channel string) string {
 	return strings.TrimSuffix(strings.TrimSpace(channel), topicSuffix)
-}
-
-// seconds turns a length in seconds into a duration.
-//
-// Parameters:
-//   - secs: the length, or 0.
-//
-// Returns:
-//   - [time.Duration]: the length, or 0 for none or a negative one, and the longest duration for
-//     one past it.
-func seconds(secs float64) time.Duration {
-	switch {
-	case !(secs > 0):
-		return 0
-	case secs >= maxSeconds:
-		return math.MaxInt64
-	default:
-		return time.Duration(secs * float64(time.Second))
-	}
 }
 
 // containsString reports whether a list holds a text.

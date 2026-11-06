@@ -59,7 +59,9 @@ func TestItems(t *testing.T) {
 	require.ErrorIs(t, err, ErrNotFound)
 }
 
-// TestParseDuration covers the lengths ISO 8601 writes, and text that is none.
+// TestParseDuration covers the lengths ISO 8601 writes, and text that is none. A length past
+// the longest Duration, about 292 years, is none on every platform, rather than a wrapped or
+// saturated number.
 func TestParseDuration(t *testing.T) {
 	t.Parallel()
 
@@ -74,6 +76,10 @@ func TestParseDuration(t *testing.T) {
 		{text: "P1DT2H", want: 26 * time.Hour, ok: true},
 		{text: "PT0.5S", want: 500 * time.Millisecond, ok: true},
 		{text: "P0D", want: 0, ok: true},
+		{text: "PT9999999999999999H", want: 0, ok: false},
+		{text: "PT1000000000000000000000S", want: 0, ok: false},
+		{text: "P106751DT23H47M16S", want: 106751*24*time.Hour + 23*time.Hour + 47*time.Minute + 16*time.Second, ok: true},
+		{text: "P106751DT23H47M17S", want: 0, ok: false},
 		{text: "4:13", want: 0, ok: false},
 		{text: "", want: 0, ok: false},
 	}
