@@ -23,7 +23,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/artists"
 )
 
-// newGlueArtists returns the Artists view over the browsers as the model makes it, before it first
+// newModelArtists returns the Artists view over the browsers as the model makes it, before it first
 // opens. The first browser is the local files, and the others are servers. The view lists under a
 // lineup of its own. Its work runs at once under the test's context, and a mock controller with no
 // expectations drives it.
@@ -37,7 +37,7 @@ import (
 //   - *artists.State: the view.
 //   - *lineup: the lineup it lists under.
 //   - *mocks.MockControls: the controller mock.
-func newGlueArtists(
+func newModelArtists(
 	t *testing.T, height int, browsers ...source.Browser,
 ) (*artists.State, *lineup, *mocks.MockControls) {
 	t.Helper()
@@ -86,18 +86,18 @@ func newGlueArtists(
 	return s, set, ctrl
 }
 
-// openGlueArtists opens an Artists view on its lineup's active source, as the model does.
+// openModelArtists opens an Artists view on its lineup's active source, as the model does.
 //
 // Parameters:
 //   - s: the view.
 //
 // Returns:
 //   - tea.Cmd: the commands for the first pages.
-func openGlueArtists(s *artists.State) tea.Cmd {
+func openModelArtists(s *artists.State) tea.Cmd {
 	return s.Open()
 }
 
-// settleGlueArtists runs cmd and every command the messages it delivers start, until no command is
+// settleModelArtists runs cmd and every command the messages it delivers start, until no command is
 // left. It feeds the Artists view's own messages to s. It unpacks batches, as the program would.
 //
 // Parameters:
@@ -107,7 +107,7 @@ func openGlueArtists(s *artists.State) tea.Cmd {
 //
 // Returns:
 //   - []tea.Msg: the messages that were not the view's, such as a tracksMsg, in order.
-func settleGlueArtists(t *testing.T, s *artists.State, cmd tea.Cmd) []tea.Msg {
+func settleModelArtists(t *testing.T, s *artists.State, cmd tea.Cmd) []tea.Msg {
 	t.Helper()
 
 	pending := []tea.Cmd{cmd}
@@ -155,9 +155,9 @@ func artistsBoardState(t *testing.T) (*artists.State, *mocks.MockControls, *desi
 	t.Helper()
 
 	files := designtest.ArtistsBoard()
-	s, _, ctrl := newGlueArtists(t, panelHeight(36), files)
+	s, _, ctrl := newModelArtists(t, panelHeight(36), files)
 
-	settleGlueArtists(t, s, openGlueArtists(s))
+	settleModelArtists(t, s, openModelArtists(s))
 
 	keys := make([]string, 0, designtest.ArtistsArtistRow+3)
 	for range designtest.ArtistsArtistRow {
@@ -168,7 +168,7 @@ func artistsBoardState(t *testing.T) (*artists.State, *mocks.MockControls, *desi
 		cmd, ok := s.Key(key, "")
 		require.True(t, ok, "the view takes %s", key)
 
-		settleGlueArtists(t, s, cmd)
+		settleModelArtists(t, s, cmd)
 	}
 
 	return s, ctrl, files

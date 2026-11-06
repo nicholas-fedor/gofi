@@ -19,6 +19,9 @@ import (
 	playlistsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/playlists"
 )
 
+// deleteCopy starts the delete dialog's title, before the playlist's name, and is its button.
+const deleteCopy = "Delete"
+
 // playlistNameAsk opens the dialogs the Playlists view asks for: the one that names a new
 // playlist, the one that renames one, and the question before one is deleted. They change nothing
 // while gofi keeps no playlists.

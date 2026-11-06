@@ -308,11 +308,11 @@ func TestArtistListingCounts(t *testing.T) {
 			files := designtest.ArtistsBoard()
 			files.ArtistList, files.Total = files.ArtistList[:tt.artists], tt.total
 
-			s, set, _ := newGlueArtists(t, panelHeight(36), files)
-			first, ok := s.Update(openGlueArtists(s)())
+			s, set, _ := newModelArtists(t, panelHeight(36), files)
+			first, ok := s.Update(openModelArtists(s)())
 			require.True(t, ok)
 
-			settleGlueArtists(t, s, first)
+			settleModelArtists(t, s, first)
 
 			_, albums := set.total(source.LocalKey)
 			assert.False(t, albums, "the source counts albums, not artists")

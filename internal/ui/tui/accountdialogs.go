@@ -9,7 +9,30 @@ import (
 	accountdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/account"
 	keyringdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/keyring"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
+	sourcesview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/sources"
 )
+
+// sourceAsk opens the account dialog the Sources view asks for: the add flow of the kind its add
+// source menu picked, the sign-in flow of a server, or the edit of a source.
+//
+// Parameters:
+//   - msg: the message.
+//
+// Returns:
+//   - tea.Cmd: the command the flow or dialog starts as it opens, or nil.
+//   - bool: whether the message was such an ask.
+func (m *Model) sourceAsk(msg tea.Msg) (tea.Cmd, bool) {
+	switch msg := msg.(type) {
+	case sourcesview.AddMsg:
+		return m.openAddFlow(msg.Kind), true
+	case signin.AgainMsg:
+		return m.withSecrets(signInFlow(msg.Key)), true
+	case sourcesview.EditAskMsg:
+		return m.openEdit(msg.Key), true
+	default:
+		return nil, false
+	}
+}
 
 // openAccountAdd opens the add source flow, the dialog that adds a source of kind. It opens nothing
 // when the model has nothing to add sources of the kind with.
