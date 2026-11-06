@@ -19,7 +19,7 @@ import (
 	"github.com/godbus/dbus/v5/prop"
 	"github.com/rs/zerolog"
 
-	"github.com/nicholas-fedor/gofi/internal/desktop/sessionbus"
+	"github.com/nicholas-fedor/gofi/internal/desktop/bus"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 )
@@ -83,7 +83,7 @@ const (
 // Returns:
 //   - error: the bus or export failure.
 func (i *Icon) Run(ctx context.Context, states <-chan playback.State) error {
-	conn, err := sessionbus.Connect(ctx)
+	conn, err := bus.Connect(ctx)
 	if err != nil {
 		return fmt.Errorf("tray icon: %w", err)
 	}
@@ -280,7 +280,7 @@ func (t *tray) layout() (uint32, []menuItem) {
 //   - owners: the changes of the tray's owner.
 //
 // Returns:
-//   - error: [sessionbus.ErrLost] when the connection closed first.
+//   - error: [bus.ErrLost] when the connection closed first.
 func (t *tray) loop(ctx context.Context, states <-chan playback.State, owners <-chan *dbus.Signal) error {
 	lost := t.conn.Context().Done()
 
@@ -289,7 +289,7 @@ func (t *tray) loop(ctx context.Context, states <-chan playback.State, owners <-
 		case <-ctx.Done():
 			return nil
 		case <-lost:
-			return sessionbus.ErrLost
+			return bus.ErrLost
 		case st, ok := <-states:
 			if !ok {
 				return nil

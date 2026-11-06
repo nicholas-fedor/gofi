@@ -16,7 +16,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/e2e"
-	"github.com/nicholas-fedor/gofi/internal/desktop/sessionbus/sessionbustest"
+	"github.com/nicholas-fedor/gofi/internal/desktop/bus/bustest"
 )
 
 // notifications is a notification service on a private bus that hands on each summary and body
@@ -77,8 +77,8 @@ func (n *notifications) Notify(
 func TestDesktopIntegrations(t *testing.T) {
 	t.Parallel()
 
-	address := sessionbustest.Start(t)
-	client := sessionbustest.Dial(t, address)
+	address := bustest.Start(t)
+	client := bustest.Dial(t, address)
 
 	service := &notifications{shown: make(chan string, 8)}
 	require.NoError(t, client.Export(service, "/org/freedesktop/Notifications", notifyName))

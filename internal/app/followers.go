@@ -11,6 +11,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/covers"
 	"github.com/nicholas-fedor/gofi/internal/desktop/autostart"
+	"github.com/nicholas-fedor/gofi/internal/desktop/bus"
 	"github.com/nicholas-fedor/gofi/internal/desktop/launcher"
 	"github.com/nicholas-fedor/gofi/internal/desktop/mpris"
 	"github.com/nicholas-fedor/gofi/internal/desktop/notify"
@@ -66,7 +67,8 @@ func follow(
 
 // followDesktop starts the desktop integrations on wg until ctx is canceled. They are the media
 // controls and the Plasma widget's object. For gofi serve, they include the tray icon while
-// desktop.tray is on. Under gofi serve, the desktop's controls raise and quit it.
+// desktop.tray is on. Under gofi serve, the desktop's controls raise and quit it. The media
+// controls share one session bus connection, which closes once they have stopped.
 //
 // Parameters:
 //   - ctx: cancellation for every integration.
@@ -80,7 +82,12 @@ func followDesktop(
 	ctx context.Context, wg *sync.WaitGroup, sess *session.Session, ctrl *playback.Controller, art *covers.Cache,
 	stop func(), log *zerolog.Logger,
 ) {
-	var app mpris.App
+	var (
+		app     mpris.App
+		sharing sync.WaitGroup
+	)
+
+	shared := bus.NewSession(bus.Connect)
 
 	if stop != nil {
 		finder := terminal.NewFinder(terminal.SystemDirs())
@@ -92,6 +99,13 @@ func followDesktop(
 		wg.Go(func() { followers.Supervise(ctx, ctrl, shown, tray.New(ctrl, opener, log), log) })
 	}
 
-	wg.Go(func() { followers.Supervise(ctx, ctrl, followers.AlwaysOn, mpris.New(ctrl, art.Path, app, log), log) })
+	controls := mpris.New(shared, ctrl, art.Path, app, log)
+
+	sharing.Go(func() { followers.Supervise(ctx, ctrl, followers.AlwaysOn, controls, log) })
+	wg.Go(func() {
+		sharing.Wait()
+
+		_ = shared.Close()
+	})
 	wg.Go(func() { followers.Supervise(ctx, ctrl, followers.AlwaysOn, widget.New(ctrl, art.Path, app, log), log) })
 }

@@ -13,7 +13,7 @@ import (
 
 	"github.com/rs/zerolog"
 
-	"github.com/nicholas-fedor/gofi/internal/desktop/sessionbus"
+	"github.com/nicholas-fedor/gofi/internal/desktop/bus"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/settings"
 )
@@ -157,7 +157,7 @@ func (w *watcher) wanted(st *playback.State) bool {
 //   - lost: closed once the bus connection closes.
 //
 // Returns:
-//   - error: [sessionbus.ErrLost] when the connection closed first.
+//   - error: [bus.ErrLost] when the connection closed first.
 func (w *watcher) watch(ctx context.Context, states <-chan playback.State, lost <-chan struct{}) error {
 	first, ok := <-states
 	if !ok {
@@ -176,7 +176,7 @@ func (w *watcher) watch(ctx context.Context, states <-chan playback.State, lost 
 		case <-ctx.Done():
 			return nil
 		case <-lost:
-			return sessionbus.ErrLost
+			return bus.ErrLost
 		case st, open := <-states:
 			if !open {
 				return nil

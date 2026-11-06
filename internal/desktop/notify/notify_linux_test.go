@@ -13,8 +13,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/desktop/sessionbus"
-	"github.com/nicholas-fedor/gofi/internal/desktop/sessionbus/sessionbustest"
+	"github.com/nicholas-fedor/gofi/internal/desktop/bus"
+	"github.com/nicholas-fedor/gofi/internal/desktop/bus/bustest"
 	"github.com/nicholas-fedor/gofi/internal/dirs/dirstest"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/followers"
@@ -31,7 +31,7 @@ func TestMain(m *testing.M) {
 //   - the next track shows.
 //   - Run returns when the subscription closes.
 func TestRun(t *testing.T) {
-	address := sessionbustest.Start(t)
+	address := bustest.Start(t)
 	t.Setenv("DBUS_SESSION_BUS_ADDRESS", address)
 
 	svc := startService(t, address)
@@ -62,7 +62,7 @@ func TestRunWithoutBus(t *testing.T) {
 	t.Setenv("DBUS_SESSION_BUS_ADDRESS", "unix:path="+t.TempDir()+"/bus")
 
 	err := New(mocks.NewMockReader(t), nopLog()).Run(t.Context(), make(chan playback.State))
-	require.ErrorIs(t, err, sessionbus.ErrUnreachable)
+	require.ErrorIs(t, err, bus.ErrUnreachable)
 	require.ErrorIs(t, err, followers.ErrUnavailable)
 }
 
@@ -71,7 +71,7 @@ func TestRunWithoutBus(t *testing.T) {
 //   - a bus without one says so.
 //   - a session without a bus says that.
 func TestProbe(t *testing.T) {
-	address := sessionbustest.Start(t)
+	address := bustest.Start(t)
 	t.Setenv("DBUS_SESSION_BUS_ADDRESS", address)
 
 	_, err := Probe(t.Context())
@@ -86,5 +86,5 @@ func TestProbe(t *testing.T) {
 	t.Setenv("DBUS_SESSION_BUS_ADDRESS", "unix:path="+t.TempDir()+"/bus")
 
 	_, err = Probe(t.Context())
-	require.ErrorIs(t, err, sessionbus.ErrUnreachable)
+	require.ErrorIs(t, err, bus.ErrUnreachable)
 }

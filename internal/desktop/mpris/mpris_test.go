@@ -18,5 +18,5 @@ func TestMediaControlsName(t *testing.T) {
 
 	log := zerolog.Nop()
 
-	assert.Equal(t, "media controls", New(mocks.NewMockPlayer(t), nil, nil, &log).Name())
+	assert.Equal(t, "media controls", New(nil, mocks.NewMockPlayer(t), nil, nil, &log).Name())
 }

@@ -92,7 +92,7 @@ linters:
             - "!**/internal/source/youtube/ytdlp/*.go"
             - "!**/internal/source/youtube/ytdlp/ytdlptest/*.go"
             # The test helper runs a private dbus-daemon, so no test reaches the desktop's bus.
-            - "!**/internal/desktop/sessionbus/sessionbustest/*.go"
+            - "!**/internal/desktop/bus/bustest/*.go"
           deny:
             - pkg: os/exec$
               desc: external tools only in internal/audio/ffmpeg and internal/source/youtube/ytdlp

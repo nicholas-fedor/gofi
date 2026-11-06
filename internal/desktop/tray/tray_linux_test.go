@@ -15,14 +15,14 @@ import (
 	"testing"
 	"time"
 
-	"github.com/nicholas-fedor/gofi/internal/desktop/sessionbus"
+	"github.com/nicholas-fedor/gofi/internal/desktop/bus"
 
 	"github.com/godbus/dbus/v5"
 	"github.com/rs/zerolog"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/desktop/sessionbus/sessionbustest"
+	"github.com/nicholas-fedor/gofi/internal/desktop/bus/bustest"
 	"github.com/nicholas-fedor/gofi/internal/dirs/dirstest"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/followers"
@@ -242,11 +242,11 @@ func startRig(t *testing.T, first *playback.State) *rig {
 	require.NoError(t, err)
 	t.Cleanup(func() { assert.NoError(t, st.Close()) })
 
-	address := sessionbustest.Start(t)
+	address := bustest.Start(t)
 	r := &rig{
 		cfg: settings.New(st, settings.Builtin()), watcher: &fakeWatcher{items: nil, mu: sync.Mutex{}},
 		ctrl: &fakeCtrl{latest: *first, subs: map[chan playback.State]struct{}{}, calls: nil, mu: sync.Mutex{}},
-		app:  &fakeApp{calls: nil, mu: sync.Mutex{}}, client: sessionbustest.Dial(t, address),
+		app:  &fakeApp{calls: nil, mu: sync.Mutex{}}, client: bustest.Dial(t, address),
 		watcherConn: nil, signals: make(chan *dbus.Signal, 16), address: address,
 	}
 
@@ -280,7 +280,7 @@ func startRig(t *testing.T, first *playback.State) *rig {
 func (r *rig) startWatcher(t *testing.T) {
 	t.Helper()
 
-	r.watcherConn = sessionbustest.Dial(t, r.address)
+	r.watcherConn = bustest.Dial(t, r.address)
 	require.NoError(t, r.watcherConn.Export(r.watcher, watcherPath, watcherName))
 
 	reply, err := r.watcherConn.RequestName(watcherName, dbus.NameFlagDoNotQueue)
@@ -442,7 +442,7 @@ func TestTrayFollows(t *testing.T) {
 func TestTrayUpdateClosed(t *testing.T) {
 	t.Parallel()
 
-	conn := sessionbustest.Dial(t, sessionbustest.Start(t))
+	conn := bustest.Dial(t, bustest.Start(t))
 	first := playingState(playback.StatusPlaying)
 
 	var buf bytes.Buffer
@@ -465,9 +465,9 @@ func TestTrayUpdateClosed(t *testing.T) {
 func TestTrayLostBus(t *testing.T) {
 	t.Parallel()
 
-	address := sessionbustest.Start(t)
-	conn := sessionbustest.Dial(t, address)
-	client := sessionbustest.Dial(t, address)
+	address := bustest.Start(t)
+	conn := bustest.Dial(t, address)
+	client := bustest.Dial(t, address)
 	first := playingState(playback.StatusPlaying)
 	log := zerolog.Nop()
 	ctrl := &fakeCtrl{latest: first, subs: map[chan playback.State]struct{}{}, calls: nil, mu: sync.Mutex{}}
@@ -493,7 +493,7 @@ func TestTrayLostBus(t *testing.T) {
 
 	select {
 	case err := <-done:
-		require.ErrorIs(t, err, sessionbus.ErrLost)
+		require.ErrorIs(t, err, bus.ErrLost)
 	case <-time.After(waitTimeout):
 		require.FailNow(t, "the tray went on without its bus")
 	}

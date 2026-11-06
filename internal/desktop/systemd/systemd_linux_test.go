@@ -14,7 +14,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/desktop/sessionbus/sessionbustest"
+	"github.com/nicholas-fedor/gofi/internal/desktop/bus/bustest"
 	"github.com/nicholas-fedor/gofi/internal/dirs/dirstest"
 )
 
@@ -155,8 +155,8 @@ func (f *fakeManager) made() []string {
 func runManager(t *testing.T, fake *fakeManager) string {
 	t.Helper()
 
-	address := sessionbustest.Start(t)
-	conn := sessionbustest.Dial(t, address)
+	address := bustest.Start(t)
+	conn := bustest.Dial(t, address)
 
 	require.NoError(t, conn.Export(fake, managerPath, managerInterface))
 
@@ -172,14 +172,14 @@ func TestInstalled(t *testing.T) {
 	t.Parallel()
 
 	for _, want := range []bool{true, false} {
-		conn := sessionbustest.Dial(t, runManager(t, &fakeManager{calls: nil, mu: sync.Mutex{}, installed: want, enabled: false}))
+		conn := bustest.Dial(t, runManager(t, &fakeManager{calls: nil, mu: sync.Mutex{}, installed: want, enabled: false}))
 
 		got, err := installed(t.Context(), conn)
 		require.NoError(t, err)
 		assert.Equal(t, want, got)
 	}
 
-	_, err := installed(t.Context(), sessionbustest.Dial(t, sessionbustest.Start(t)))
+	_, err := installed(t.Context(), bustest.Dial(t, bustest.Start(t)))
 	require.Error(t, err)
 }
 
@@ -189,12 +189,12 @@ func TestStart(t *testing.T) {
 	t.Parallel()
 
 	fake := &fakeManager{calls: nil, mu: sync.Mutex{}, installed: true, enabled: false}
-	conn := sessionbustest.Dial(t, runManager(t, fake))
+	conn := bustest.Dial(t, runManager(t, fake))
 
 	require.NoError(t, start(t.Context(), conn))
 	assert.Equal(t, []string{"StartUnit gofi.service replace"}, fake.made())
 
-	require.Error(t, start(t.Context(), sessionbustest.Dial(t, sessionbustest.Start(t))))
+	require.Error(t, start(t.Context(), bustest.Dial(t, bustest.Start(t))))
 }
 
 // TestEnable covers:
@@ -205,7 +205,7 @@ func TestEnable(t *testing.T) {
 	t.Parallel()
 
 	fake := &fakeManager{calls: nil, mu: sync.Mutex{}, installed: true, enabled: false}
-	conn := sessionbustest.Dial(t, runManager(t, fake))
+	conn := bustest.Dial(t, runManager(t, fake))
 
 	require.NoError(t, enable(t.Context(), conn))
 
@@ -218,7 +218,7 @@ func TestEnable(t *testing.T) {
 		"EnableUnitFiles [gofi.service] false true", "Reload", "DisableUnitFiles [gofi.service] false", "Reload",
 	}, fake.made())
 
-	empty := sessionbustest.Dial(t, sessionbustest.Start(t))
+	empty := bustest.Dial(t, bustest.Start(t))
 	require.Error(t, enable(t.Context(), empty))
 	require.Error(t, disable(t.Context(), empty))
 	require.Error(t, reload(t.Context(), empty))
@@ -230,7 +230,7 @@ func TestStartTransient(t *testing.T) {
 	t.Parallel()
 
 	fake := &fakeManager{calls: nil, mu: sync.Mutex{}, installed: true, enabled: false}
-	conn := sessionbustest.Dial(t, runManager(t, fake))
+	conn := bustest.Dial(t, runManager(t, fake))
 
 	err := startTransient(t.Context(), conn, "app-gofi-1.service", "gofi", []string{"/usr/bin/konsole", "-e", "gofi"})
 	require.NoError(t, err)
@@ -241,7 +241,7 @@ func TestStartTransient(t *testing.T) {
 
 	require.ErrorIs(t, startTransient(t.Context(), conn, "app-gofi-2.service", "gofi", nil), ErrNoCommand)
 	require.Error(t, startTransient(
-		t.Context(), sessionbustest.Dial(t, sessionbustest.Start(t)), "app-gofi-3.service", "gofi", []string{"/bin/true"},
+		t.Context(), bustest.Dial(t, bustest.Start(t)), "app-gofi-3.service", "gofi", []string{"/bin/true"},
 	))
 }
 

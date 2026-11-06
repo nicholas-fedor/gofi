@@ -3,7 +3,7 @@
 
 //go:build linux
 
-package sessionbus
+package bus
 
 import (
 	"context"
@@ -17,7 +17,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/desktop/sessionbus/sessionbustest"
+	"github.com/nicholas-fedor/gofi/internal/desktop/bus/bustest"
 	"github.com/nicholas-fedor/gofi/internal/dirs/dirstest"
 )
 
@@ -84,7 +84,7 @@ func TestLocate(t *testing.T) {
 func TestDial(t *testing.T) {
 	t.Parallel()
 
-	conn, err := Dial(t.Context(), sessionbustest.Start(t))
+	conn, err := Dial(t.Context(), bustest.Start(t))
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = conn.Close() })
 	assert.NotEmpty(t, conn.Names(), "the bus gave the connection a unique name")
@@ -125,7 +125,7 @@ func TestDial(t *testing.T) {
 // TestConnect covers finding and dialing the bus from the environment, and the session with no
 // bus that TestMain sets up.
 func TestConnect(t *testing.T) {
-	t.Setenv(addressVar, sessionbustest.Start(t))
+	t.Setenv(addressVar, bustest.Start(t))
 
 	conn, err := Connect(t.Context())
 	require.NoError(t, err)

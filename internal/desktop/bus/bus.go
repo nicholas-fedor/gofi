@@ -1,13 +1,21 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package sessionbus
+package bus
 
 import (
 	"errors"
 	"fmt"
 
 	"github.com/nicholas-fedor/gofi/internal/playback/followers"
+)
+
+// Log keys.
+const (
+	// logName is the key of a bus name.
+	logName = "name"
+	// logSignal is the key of a signal, by its interface and member.
+	logSignal = "signal"
 )
 
 var (

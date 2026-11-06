@@ -9,7 +9,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/nicholas-fedor/gofi/internal/desktop/sessionbus"
+	"github.com/nicholas-fedor/gofi/internal/desktop/bus"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 )
 
@@ -21,10 +21,10 @@ import (
 //   - states: the snapshots, the current one first.
 //
 // Returns:
-//   - error: a failure wrapping [sessionbus.ErrUnreachable] when the session has no bus, or
-//     [sessionbus.ErrLost] once its connection closes.
+//   - error: a failure wrapping [bus.ErrUnreachable] when the session has no bus, or
+//     [bus.ErrLost] once its connection closes.
 func (n *Notifier) Run(ctx context.Context, states <-chan playback.State) error {
-	conn, err := sessionbus.Connect(ctx)
+	conn, err := bus.Connect(ctx)
 	if err != nil {
 		return fmt.Errorf("notifications: %w", err)
 	}
@@ -46,9 +46,9 @@ func (n *Notifier) Run(ctx context.Context, states <-chan playback.State) error 
 //
 // Returns:
 //   - string: the service's name and version, such as dunst 1.11.0.
-//   - error: a failure wrapping [sessionbus.ErrUnreachable] or [ErrNoService].
+//   - error: a failure wrapping [bus.ErrUnreachable] or [ErrNoService].
 func Probe(ctx context.Context) (string, error) {
-	conn, err := sessionbus.Connect(ctx)
+	conn, err := bus.Connect(ctx)
 	if err != nil {
 		return "", fmt.Errorf("probe notifications: %w", err)
 	}

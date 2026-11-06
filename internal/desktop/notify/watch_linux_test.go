@@ -19,7 +19,7 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/desktop/sessionbus"
+	"github.com/nicholas-fedor/gofi/internal/desktop/bus"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/settings"
@@ -303,7 +303,7 @@ func TestWatchEnds(t *testing.T) {
 
 		synctest.Wait()
 		close(lost)
-		require.ErrorIs(t, <-done, sessionbus.ErrLost)
+		require.ErrorIs(t, <-done, bus.ErrLost)
 
 		assert.Empty(t, out.sends())
 	})

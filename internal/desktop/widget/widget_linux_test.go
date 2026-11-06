@@ -22,8 +22,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/desktop/sessionbus"
-	"github.com/nicholas-fedor/gofi/internal/desktop/sessionbus/sessionbustest"
+	"github.com/nicholas-fedor/gofi/internal/desktop/bus"
+	"github.com/nicholas-fedor/gofi/internal/desktop/bus/bustest"
 	"github.com/nicholas-fedor/gofi/internal/dirs/dirstest"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 )
@@ -152,10 +152,10 @@ func (a *fakeApp) made() []string {
 func startRig(t *testing.T, first *playback.State, serving bool) *rig {
 	t.Helper()
 
-	address := sessionbustest.Start(t)
+	address := bustest.Start(t)
 	r := &rig{
 		ctrl: &fakeCtrl{err: nil, states: make(chan playback.State, 1), calls: nil, mu: sync.Mutex{}}, app: nil,
-		client: sessionbustest.Dial(t, address), signals: make(chan *dbus.Signal, 16), done: make(chan error, 1),
+		client: bustest.Dial(t, address), signals: make(chan *dbus.Signal, 16), done: make(chan error, 1),
 	}
 
 	var app App
@@ -177,7 +177,7 @@ func startRig(t *testing.T, first *playback.State, serving bool) *rig {
 
 	r.ctrl.states <- *first
 
-	go func() { r.done <- w.serve(sessionbustest.Dial(t, address), r.ctrl.states) }()
+	go func() { r.done <- w.serve(bustest.Dial(t, address), r.ctrl.states) }()
 
 	t.Cleanup(func() {
 		cancel()
@@ -187,7 +187,7 @@ func startRig(t *testing.T, first *playback.State, serving bool) *rig {
 		// object ends either with its subscription or with its connection.
 		err := <-r.done
 		if err != nil {
-			assert.ErrorIs(t, err, sessionbus.ErrLost)
+			assert.ErrorIs(t, err, bus.ErrLost)
 		}
 	})
 
@@ -310,8 +310,8 @@ func TestWidgetPublishes(t *testing.T) {
 func TestNameTaken(t *testing.T) {
 	t.Parallel()
 
-	address := sessionbustest.Start(t)
-	owner := sessionbustest.Dial(t, address)
+	address := bustest.Start(t)
+	owner := bustest.Dial(t, address)
 
 	reply, err := owner.RequestName(BusName, dbus.NameFlagDoNotQueue)
 	require.NoError(t, err)
@@ -326,7 +326,7 @@ func TestNameTaken(t *testing.T) {
 		now: time.Now, log: &log, props: nil, sent: publisher{last: snapshot{}, still: "", published: false},
 	}
 
-	require.ErrorIs(t, w.serve(sessionbustest.Dial(t, address), states), ErrNameTaken)
+	require.ErrorIs(t, w.serve(bustest.Dial(t, address), states), ErrNameTaken)
 }
 
 // newWidget returns an object for ctrl that logs to buf, not on any bus yet.
@@ -346,9 +346,9 @@ func newWidget(t *testing.T, ctrl Controller, buf *bytes.Buffer) *widget {
 func TestServeLostBus(t *testing.T) {
 	t.Parallel()
 
-	address := sessionbustest.Start(t)
-	conn := sessionbustest.Dial(t, address)
-	client := sessionbustest.Dial(t, address)
+	address := bustest.Start(t)
+	conn := bustest.Dial(t, address)
+	client := bustest.Dial(t, address)
 	ctrl := &fakeCtrl{err: nil, states: make(chan playback.State, 1), calls: nil, mu: sync.Mutex{}}
 	done := make(chan error, 1)
 
@@ -375,7 +375,7 @@ func TestServeLostBus(t *testing.T) {
 
 	select {
 	case err := <-done:
-		require.ErrorIs(t, err, sessionbus.ErrLost)
+		require.ErrorIs(t, err, bus.ErrLost)
 	case <-time.After(waitTimeout):
 		require.FailNow(t, "the object went on without its bus")
 	}
@@ -386,7 +386,7 @@ func TestServeLostBus(t *testing.T) {
 func TestServeEnds(t *testing.T) {
 	t.Parallel()
 
-	conn := sessionbustest.Dial(t, sessionbustest.Start(t))
+	conn := bustest.Dial(t, bustest.Start(t))
 
 	var buf bytes.Buffer
 
@@ -400,7 +400,7 @@ func TestServeEnds(t *testing.T) {
 func TestPublishMissed(t *testing.T) {
 	t.Parallel()
 
-	conn := sessionbustest.Dial(t, sessionbustest.Start(t))
+	conn := bustest.Dial(t, bustest.Start(t))
 
 	var buf bytes.Buffer
 

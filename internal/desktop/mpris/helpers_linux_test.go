@@ -14,8 +14,8 @@ import (
 	"github.com/rs/zerolog"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/desktop/bus/bustest"
 	"github.com/nicholas-fedor/gofi/internal/desktop/mpris/mocks"
-	"github.com/nicholas-fedor/gofi/internal/desktop/sessionbus/sessionbustest"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 )
@@ -73,13 +73,13 @@ func startPlayer(t *testing.T, first *playback.State) *fixture {
 func startApp(t *testing.T, first *playback.State, app App) *fixture {
 	t.Helper()
 
-	address := sessionbustest.Start(t)
+	address := bustest.Start(t)
 	f, ctx := newFixture(t, address, first)
 	f.app = app
-	conn := sessionbustest.Dial(t, address)
+	conn := bustest.Dial(t, address)
 
 	go func() {
-		f.result = New(f.ctrl, nil, f.app, nopLog()).serve(ctx, conn, f.states)
+		f.result = New(nil, f.ctrl, nil, f.app, nopLog()).serve(ctx, conn, f.states)
 		close(f.done)
 	}()
 
@@ -107,7 +107,7 @@ func newFixture(t *testing.T, address string, first *playback.State) (*fixture, 
 	t.Helper()
 
 	ctx, cancel := context.WithCancel(t.Context())
-	client := sessionbustest.Dial(t, address)
+	client := bustest.Dial(t, address)
 
 	f := &fixture{
 		ctrl:    mocks.NewMockPlayer(t),

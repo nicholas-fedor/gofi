@@ -11,8 +11,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/desktop/bus"
 	"github.com/nicholas-fedor/gofi/internal/desktop/notify"
-	"github.com/nicholas-fedor/gofi/internal/desktop/sessionbus"
 )
 
 // TestCheckDesktop covers the desktop check for each probe result. Only a working bus and
@@ -35,7 +35,7 @@ func TestCheckDesktop(t *testing.T) {
 			wantWarn: "session bus, but no notification service",
 		},
 		{
-			name: "no bus", err: fmt.Errorf("probe: %w", sessionbus.ErrUnreachable),
+			name: "no bus", err: fmt.Errorf("probe: %w", bus.ErrUnreachable),
 			wantWarn: "no session bus, so no media controls or notifications",
 		},
 		{name: "other system", err: notify.ErrUnsupported, wantDetail: "not used on this system"},

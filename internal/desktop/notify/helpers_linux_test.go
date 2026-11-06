@@ -20,7 +20,7 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/desktop/sessionbus/sessionbustest"
+	"github.com/nicholas-fedor/gofi/internal/desktop/bus/bustest"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/settings"
@@ -242,7 +242,7 @@ func startService(t *testing.T, address string, caps ...string) *fakeService {
 	t.Helper()
 
 	svc := &fakeService{got: make(chan notification, 16), caps: caps}
-	conn := sessionbustest.Dial(t, address)
+	conn := bustest.Dial(t, address)
 
 	require.NoError(t, conn.Export(svc, servicePath, service))
 

@@ -12,7 +12,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/desktop/sessionbus/sessionbustest"
+	"github.com/nicholas-fedor/gofi/internal/desktop/bus/bustest"
 )
 
 // TestDesktopSend covers the Notify call:
@@ -23,9 +23,9 @@ import (
 func TestDesktopSend(t *testing.T) {
 	t.Parallel()
 
-	address := sessionbustest.Start(t)
+	address := bustest.Start(t)
 	svc := startService(t, address)
-	out := newDesktop(sessionbustest.Dial(t, address))
+	out := newDesktop(bustest.Dial(t, address))
 
 	require.NoError(t, out.send(t.Context(), "Track 1 · Artist", "Album · 2001"))
 	assert.Equal(t, notification{
@@ -57,9 +57,9 @@ func TestDesktopMarkup(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			address := sessionbustest.Start(t)
+			address := bustest.Start(t)
 			svc := startService(t, address, tt.caps...)
-			out := newDesktop(sessionbustest.Dial(t, address))
+			out := newDesktop(bustest.Dial(t, address))
 
 			require.NoError(t, out.send(t.Context(), "Ain't <It> & Fun", "Rock & Roll <Live> · 1999"))
 
@@ -74,8 +74,8 @@ func TestDesktopMarkup(t *testing.T) {
 func TestDesktopFailures(t *testing.T) {
 	t.Parallel()
 
-	address := sessionbustest.Start(t)
-	out := newDesktop(sessionbustest.Dial(t, address))
+	address := bustest.Start(t)
+	out := newDesktop(bustest.Dial(t, address))
 
 	require.Error(t, out.send(t.Context(), "Track 1", ""))
 
@@ -92,10 +92,10 @@ func TestDesktopFailures(t *testing.T) {
 func TestDesktopServer(t *testing.T) {
 	t.Parallel()
 
-	address := sessionbustest.Start(t)
+	address := bustest.Start(t)
 	startService(t, address)
 
-	name, err := newDesktop(sessionbustest.Dial(t, address)).server(t.Context())
+	name, err := newDesktop(bustest.Dial(t, address)).server(t.Context())
 	require.NoError(t, err)
 	assert.Equal(t, "fake 1.0", name)
 }

@@ -3,7 +3,7 @@
 
 //go:build linux
 
-package sessionbus
+package bus
 
 import (
 	"context"

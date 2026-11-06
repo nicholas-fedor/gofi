@@ -7,7 +7,6 @@ package mpris
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"os"
 	"strconv"
@@ -18,7 +17,7 @@ import (
 	"github.com/godbus/dbus/v5/introspect"
 	"github.com/rs/zerolog"
 
-	"github.com/nicholas-fedor/gofi/internal/desktop/sessionbus"
+	"github.com/nicholas-fedor/gofi/internal/desktop/bus"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 )
 
@@ -54,35 +53,30 @@ const (
 	ifaceProps = "org.freedesktop.DBus.Properties"
 	// ifaceIntrospect is the standard introspection interface.
 	ifaceIntrospect = "org.freedesktop.DBus.Introspectable"
-	// nameTimeout bounds claiming the bus name, and releasing it on the way out.
-	nameTimeout = 2 * time.Second
 )
 
-// ErrNameTaken is returned when other players own both the bus name and the instance name.
-var ErrNameTaken = errors.New("the MPRIS bus name is taken")
-
-// Run puts gofi in the desktop's media controls until states closes or ctx is canceled, then
-// releases the bus name.
+// Run puts gofi in the desktop's media controls on the shared session bus connection until
+// states closes or ctx is canceled. Then it releases the bus name and takes the player off the
+// connection, which stays open for the other integrations.
 //
 // Parameters:
 //   - ctx: cancellation for the player.
 //   - states: the snapshots, the current one first.
 //
 // Returns:
-//   - error: a failure wrapping [sessionbus.ErrUnreachable] when the session has no bus, or the
-//     export failure.
+//   - error: a failure wrapping [bus.ErrUnreachable] when the session has no bus, [bus.ErrLost]
+//     when the connection closed under the player, or the export failure.
 func (m *MediaControls) Run(ctx context.Context, states <-chan playback.State) error {
-	conn, err := sessionbus.Connect(ctx)
+	conn, err := m.session.Conn(ctx)
 	if err != nil {
 		return fmt.Errorf("media controls: %w", err)
 	}
 
-	defer func() { _ = conn.Close() }()
-
 	return m.serve(ctx, conn, states)
 }
 
-// serve exports the player on conn and follows states until it closes or ctx is canceled.
+// serve exports the player on conn and follows states until it closes or ctx is canceled. Then it
+// releases the bus name and takes the player off conn, which it leaves open.
 //
 // Parameters:
 //   - ctx: cancellation for the player.
@@ -103,21 +97,20 @@ func (m *MediaControls) serve(ctx context.Context, conn *dbus.Conn, states <-cha
 	}
 	srv.latest.Store(&first)
 
+	defer bus.Unexport(conn, objectPath, ifaceRoot, ifacePlayer, ifaceProps, ifaceIntrospect)
+
 	err := srv.export(ctx)
 	if err != nil {
 		return fmt.Errorf("media controls: %w", err)
 	}
 
-	// ctx ending does not cut the claim short, so that a name the bus grants is always released.
-	claimCtx, stopClaim := context.WithTimeout(context.WithoutCancel(ctx), nameTimeout)
-	defer stopClaim()
-
-	name, err := claim(claimCtx, conn, os.Getpid())
+	// A second gofi on the bus takes the instance name the spec allows.
+	name, err := bus.Own(ctx, conn, busName, busName+".instance"+strconv.Itoa(os.Getpid()))
 	if err != nil {
 		return fmt.Errorf("media controls: %w", err)
 	}
 
-	defer srv.release(ctx, name)
+	defer bus.Release(ctx, conn, name, m.log)
 
 	err = srv.follow(states, &first)
 	if err != nil {
@@ -125,48 +118,6 @@ func (m *MediaControls) serve(ctx context.Context, conn *dbus.Conn, states <-cha
 	}
 
 	return nil
-}
-
-// claim owns the player's bus name, or the instance name the spec allows when another player
-// already owns it.
-//
-// Parameters:
-//   - ctx: bounds the requests.
-//   - conn: the bus connection.
-//   - pid: the process ID that names the instance.
-//
-// Returns:
-//   - string: the name owned.
-//   - error: the request failure, or [ErrNameTaken].
-func claim(ctx context.Context, conn *dbus.Conn, pid int) (string, error) {
-	for _, name := range []string{busName, busName + ".instance" + strconv.Itoa(pid)} {
-		var reply uint32
-
-		err := conn.BusObject().CallWithContext(ctx, "org.freedesktop.DBus.RequestName", 0,
-			name, uint32(dbus.NameFlagDoNotQueue)).Store(&reply)
-		if err != nil {
-			return "", fmt.Errorf("request %s: %w", name, err)
-		}
-
-		if dbus.RequestNameReply(reply) == dbus.RequestNameReplyPrimaryOwner {
-			return name, nil
-		}
-	}
-
-	return "", ErrNameTaken
-}
-
-// emit sends a signal from the player. A signal that cannot be sent is logged and dropped,
-// because clients read the properties again when they need them.
-//
-// Parameters:
-//   - signal: the interface and member, such as org.mpris.MediaPlayer2.Player.Seeked.
-//   - values: the signal's arguments.
-func (s *server) emit(signal string, values ...any) {
-	err := s.conn.Emit(objectPath, signal, values...)
-	if err != nil {
-		s.log.Debug().Err(err).Str(logMethod, signal).Msg("could not signal the media controls")
-	}
 }
 
 // export puts the player's interfaces on the object path.
@@ -207,7 +158,7 @@ func (s *server) export(ctx context.Context) error {
 //   - first: the snapshot the properties start from.
 //
 // Returns:
-//   - error: [sessionbus.ErrLost] when the connection closed first.
+//   - error: [bus.ErrLost] when the connection closed first.
 func (s *server) follow(states <-chan playback.State, first *playback.State) error {
 	before, beforeAt, props := first, s.now(), s.player(first)
 	lost := s.conn.Context().Done()
@@ -217,7 +168,7 @@ func (s *server) follow(states <-chan playback.State, first *playback.State) err
 
 		select {
 		case <-lost:
-			return sessionbus.ErrLost
+			return bus.ErrLost
 		case got, ok := <-states:
 			if !ok {
 				return nil
@@ -232,29 +183,13 @@ func (s *server) follow(states <-chan playback.State, first *playback.State) err
 
 		changed := changes(props, next)
 		if len(changed) > 0 {
-			s.emit(ifaceProps+".PropertiesChanged", ifacePlayer, changed, []string{})
+			bus.Emit(s.conn, objectPath, ifaceProps+".PropertiesChanged", s.log, ifacePlayer, changed, []string{})
 		}
 
 		if seeked(before, &st, now.Sub(beforeAt)) {
-			s.emit(ifacePlayer+".Seeked", st.Position.Microseconds())
+			bus.Emit(s.conn, objectPath, ifacePlayer+".Seeked", s.log, st.Position.Microseconds())
 		}
 
 		before, beforeAt, props = &st, now, next
-	}
-}
-
-// release gives up the bus name. Closing the connection gives it up too, so a failure is only
-// logged.
-//
-// Parameters:
-//   - ctx: the player's context, which may have ended.
-//   - name: the name owned.
-func (s *server) release(ctx context.Context, name string) {
-	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), nameTimeout)
-	defer cancel()
-
-	err := s.conn.BusObject().CallWithContext(ctx, "org.freedesktop.DBus.ReleaseName", 0, name).Err
-	if err != nil {
-		s.log.Debug().Err(err).Msg("could not release the media controls name")
 	}
 }

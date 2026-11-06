@@ -3,7 +3,7 @@
 
 //go:build linux
 
-package sessionbustest
+package bustest
 
 import (
 	"bufio"

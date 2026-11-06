@@ -10,7 +10,7 @@ import (
 
 	"github.com/godbus/dbus/v5"
 
-	"github.com/nicholas-fedor/gofi/internal/desktop/sessionbus"
+	"github.com/nicholas-fedor/gofi/internal/desktop/bus"
 )
 
 // The user's systemd manager on the session bus.
@@ -42,7 +42,7 @@ const (
 //   - bool: whether the unit file is there.
 //   - error: the bus or manager failure.
 func (User) Installed(ctx context.Context) (bool, error) {
-	conn, err := sessionbus.Connect(ctx)
+	conn, err := bus.Connect(ctx)
 	if err != nil {
 		return false, fmt.Errorf("reach systemd: %w", err)
 	}
@@ -60,7 +60,7 @@ func (User) Installed(ctx context.Context) (bool, error) {
 // Returns:
 //   - error: the bus or manager failure.
 func (User) Start(ctx context.Context) error {
-	conn, err := sessionbus.Connect(ctx)
+	conn, err := bus.Connect(ctx)
 	if err != nil {
 		return fmt.Errorf("reach systemd: %w", err)
 	}
@@ -79,7 +79,7 @@ func (User) Start(ctx context.Context) error {
 //   - bool: whether the unit file is enabled.
 //   - error: the bus or manager failure, such as a unit that is not installed.
 func (User) Enabled(ctx context.Context) (bool, error) {
-	conn, err := sessionbus.Connect(ctx)
+	conn, err := bus.Connect(ctx)
 	if err != nil {
 		return false, fmt.Errorf("reach systemd: %w", err)
 	}
@@ -99,7 +99,7 @@ func (User) Enabled(ctx context.Context) (bool, error) {
 // Returns:
 //   - error: the bus or manager failure.
 func (User) Enable(ctx context.Context) error {
-	conn, err := sessionbus.Connect(ctx)
+	conn, err := bus.Connect(ctx)
 	if err != nil {
 		return fmt.Errorf("reach systemd: %w", err)
 	}
@@ -118,7 +118,7 @@ func (User) Enable(ctx context.Context) error {
 // Returns:
 //   - error: the bus or manager failure.
 func (User) Disable(ctx context.Context) error {
-	conn, err := sessionbus.Connect(ctx)
+	conn, err := bus.Connect(ctx)
 	if err != nil {
 		return fmt.Errorf("reach systemd: %w", err)
 	}
@@ -185,7 +185,7 @@ func enable(ctx context.Context, conn *dbus.Conn) error {
 // Returns:
 //   - error: the bus or manager failure.
 func (User) StartTransient(ctx context.Context, name, description string, argv []string) error {
-	conn, err := sessionbus.Connect(ctx)
+	conn, err := bus.Connect(ctx)
 	if err != nil {
 		return fmt.Errorf("reach systemd: %w", err)
 	}

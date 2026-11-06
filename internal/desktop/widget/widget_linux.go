@@ -15,7 +15,7 @@ import (
 	"github.com/godbus/dbus/v5/prop"
 	"github.com/rs/zerolog"
 
-	"github.com/nicholas-fedor/gofi/internal/desktop/sessionbus"
+	"github.com/nicholas-fedor/gofi/internal/desktop/bus"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 )
 
@@ -73,7 +73,7 @@ var parents = []struct{ path, child string }{
 // Returns:
 //   - error: the bus or export failure, or [ErrNameTaken].
 func (o *Object) Run(ctx context.Context, states <-chan playback.State) error {
-	conn, err := sessionbus.Connect(ctx)
+	conn, err := bus.Connect(ctx)
 	if err != nil {
 		return fmt.Errorf("widget: %w", err)
 	}
@@ -158,7 +158,7 @@ func (w *widget) publish(st *playback.State) {
 //   - states: the snapshots, the current one first.
 //
 // Returns:
-//   - error: the export or name failure, or [sessionbus.ErrLost] once the connection closes.
+//   - error: the export or name failure, or [bus.ErrLost] once the connection closes.
 func (w *widget) serve(conn *dbus.Conn, states <-chan playback.State) error {
 	first, ok := <-states
 	if !ok {
@@ -191,7 +191,7 @@ func (w *widget) serve(conn *dbus.Conn, states <-chan playback.State) error {
 	for {
 		select {
 		case <-lost:
-			return fmt.Errorf("widget: %w", sessionbus.ErrLost)
+			return fmt.Errorf("widget: %w", bus.ErrLost)
 		case st, ok := <-states:
 			if !ok {
 				return nil

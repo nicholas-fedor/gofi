@@ -6,6 +6,7 @@
 package mpris
 
 import (
+	"context"
 	"os"
 	"strconv"
 	"testing"
@@ -15,9 +16,9 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/desktop/bus"
+	"github.com/nicholas-fedor/gofi/internal/desktop/bus/bustest"
 	"github.com/nicholas-fedor/gofi/internal/desktop/mpris/mocks"
-	"github.com/nicholas-fedor/gofi/internal/desktop/sessionbus"
-	"github.com/nicholas-fedor/gofi/internal/desktop/sessionbus/sessionbustest"
 	"github.com/nicholas-fedor/gofi/internal/dirs/dirstest"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
@@ -93,22 +94,22 @@ func TestServeReleasesName(t *testing.T) {
 func TestServeInstanceName(t *testing.T) {
 	t.Parallel()
 
-	address := sessionbustest.Start(t)
+	address := bustest.Start(t)
 	f, ctx := newFixture(t, address, song(playback.StatusPlaying, 0))
 
-	other := sessionbustest.Dial(t, address)
+	other := bustest.Dial(t, address)
 	_, err := other.RequestName(busName, dbus.NameFlagDoNotQueue)
 	require.NoError(t, err)
 
 	done := make(chan error, 1)
 
-	go func() { done <- New(f.ctrl, nil, nil, nopLog()).serve(ctx, sessionbustest.Dial(t, address), f.states) }()
+	go func() { done <- New(nil, f.ctrl, nil, nil, nopLog()).serve(ctx, bustest.Dial(t, address), f.states) }()
 
 	instance := busName + ".instance" + strconv.Itoa(os.Getpid())
 	f.waitOwner(t, instance)
 
-	_, err = claim(t.Context(), other, os.Getpid())
-	require.ErrorIs(t, err, ErrNameTaken, "both names are owned")
+	_, err = bus.Own(t.Context(), other, busName, instance)
+	require.ErrorIs(t, err, bus.ErrNameTaken, "both names are owned")
 
 	f.cancel()
 	require.NoError(t, <-done)
@@ -119,10 +120,10 @@ func TestServeInstanceName(t *testing.T) {
 func TestServeLostBus(t *testing.T) {
 	t.Parallel()
 
-	address := sessionbustest.Start(t)
+	address := bustest.Start(t)
 	f, ctx := newFixture(t, address, song(playback.StatusPlaying, 0))
-	conn := sessionbustest.Dial(t, address)
-	controls := New(f.ctrl, nil, nil, nopLog())
+	conn := bustest.Dial(t, address)
+	controls := New(nil, f.ctrl, nil, nil, nopLog())
 	done := make(chan error, 1)
 
 	go func() { done <- controls.serve(ctx, conn, f.states) }()
@@ -134,7 +135,7 @@ func TestServeLostBus(t *testing.T) {
 
 	select {
 	case err := <-done:
-		require.ErrorIs(t, err, sessionbus.ErrLost)
+		require.ErrorIs(t, err, bus.ErrLost)
 	case <-time.After(waitTimeout):
 		require.FailNow(t, "the player went on without its bus")
 	}
@@ -145,7 +146,7 @@ func TestServeLostBus(t *testing.T) {
 func TestServeFailures(t *testing.T) {
 	t.Parallel()
 
-	address := sessionbustest.Start(t)
+	address := bustest.Start(t)
 
 	t.Run("controller stopped", func(t *testing.T) {
 		t.Parallel()
@@ -153,8 +154,8 @@ func TestServeFailures(t *testing.T) {
 		states := make(chan playback.State)
 		close(states)
 
-		controls := New(mocks.NewMockPlayer(t), nil, nil, nopLog())
-		require.NoError(t, controls.serve(t.Context(), sessionbustest.Dial(t, address), states))
+		controls := New(nil, mocks.NewMockPlayer(t), nil, nil, nopLog())
+		require.NoError(t, controls.serve(t.Context(), bustest.Dial(t, address), states))
 	})
 
 	t.Run("closed connection", func(t *testing.T) {
@@ -162,36 +163,53 @@ func TestServeFailures(t *testing.T) {
 
 		f, ctx := newFixture(t, address, song(playback.StatusPlaying, 0))
 
-		conn := sessionbustest.Dial(t, address)
+		conn := bustest.Dial(t, address)
 		require.NoError(t, conn.Close())
 
-		require.Error(t, New(f.ctrl, nil, nil, nopLog()).serve(ctx, conn, f.states))
+		require.Error(t, New(nil, f.ctrl, nil, nil, nopLog()).serve(ctx, conn, f.states))
 	})
 }
 
-// TestRun covers the whole player on the bus the environment names, which serves until its
-// context ends.
+// TestRun covers the whole player on the shared session connection, which serves until its
+// context ends. The connection stays open after it, with the name released and the player taken
+// off it, so a later run serves on the same connection.
 func TestRun(t *testing.T) {
-	address := sessionbustest.Start(t)
-	t.Setenv("DBUS_SESSION_BUS_ADDRESS", address)
+	t.Parallel()
 
-	f, ctx := newFixture(t, address, song(playback.StatusPlaying, 0))
-	controls := New(f.ctrl, nil, nil, nopLog())
+	address := bustest.Start(t)
+	session := bus.NewSession(func(ctx context.Context) (*dbus.Conn, error) { return bus.Dial(ctx, address) })
+	t.Cleanup(func() { _ = session.Close() })
 
-	done := make(chan error, 1)
+	for run := range 2 {
+		f, ctx := newFixture(t, address, song(playback.StatusPlaying, 0))
+		controls := New(session, f.ctrl, nil, nil, nopLog())
 
-	go func() { done <- controls.Run(ctx, f.states) }()
+		done := make(chan error, 1)
 
-	f.waitOwner(t, busName)
-	assert.Equal(t, "gofi", f.get(t, ifaceRoot, "Identity"))
+		go func() { done <- controls.Run(ctx, f.states) }()
 
-	f.cancel()
+		f.waitOwner(t, busName)
+		assert.Equal(t, "gofi", f.get(t, ifaceRoot, "Identity"), "run %d", run)
 
-	select {
-	case err := <-done:
+		f.cancel()
+
+		select {
+		case err := <-done:
+			require.NoError(t, err)
+		case <-time.After(waitTimeout):
+			require.FailNow(t, "Run did not return")
+		}
+
+		conn, err := session.Conn(t.Context())
 		require.NoError(t, err)
-	case <-time.After(waitTimeout):
-		require.FailNow(t, "Run did not return")
+		assert.True(t, conn.Connected(), "the shared connection stays open")
+		assert.False(t, hasOwner(t, f.client, busName), "the name is released")
+
+		var identity dbus.Variant
+
+		err = conn.Object(conn.Names()[0], objectPath).
+			CallWithContext(t.Context(), ifaceProps+".Get", 0, ifaceRoot, "Identity").Store(&identity)
+		require.Error(t, err, "the player is off the connection")
 	}
 }
 
@@ -200,7 +218,10 @@ func TestRun(t *testing.T) {
 func TestRunNoBus(t *testing.T) {
 	t.Setenv("DBUS_SESSION_BUS_ADDRESS", "unix:path="+t.TempDir()+"/bus")
 
-	err := New(mocks.NewMockPlayer(t), nil, nil, nopLog()).Run(t.Context(), make(chan playback.State))
-	require.ErrorIs(t, err, sessionbus.ErrUnreachable)
+	session := bus.NewSession(bus.Connect)
+	t.Cleanup(func() { _ = session.Close() })
+
+	err := New(session, mocks.NewMockPlayer(t), nil, nil, nopLog()).Run(t.Context(), make(chan playback.State))
+	require.ErrorIs(t, err, bus.ErrUnreachable)
 	require.ErrorIs(t, err, followers.ErrUnavailable)
 }
