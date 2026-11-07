@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/e2e/fake/youtubetest"
 	"github.com/nicholas-fedor/gofi/e2e/fake/ytdlptest"
 )
 
@@ -22,7 +23,7 @@ func TestRangedReaderRenews(t *testing.T) {
 	t.Parallel()
 
 	data := audioFixture(t, "dash.webm")
-	server := newMediaServer(t, data)
+	server := youtubetest.NewMedia(t, data)
 	yt := ytdlptest.New(t, ytdlptest.Rule{Match: "--format 251", Stdout: resolveOutput(t, "webm", len(data))})
 	src := newTestSource(t, yt, server)
 
@@ -33,13 +34,13 @@ func TestRangedReaderRenews(t *testing.T) {
 	_, err := io.ReadFull(reader, got)
 	require.NoError(t, err)
 
-	server.refuse("0", http.StatusGone)
+	server.Refuse("0", http.StatusGone)
 
 	rest, err := io.ReadAll(reader)
 	require.NoError(t, err)
 	assert.True(t, bytes.Equal(data, append(got, rest...)), "every byte once, in order")
 
-	_, sigs := server.requests()
+	_, sigs := server.Requests()
 	assert.Equal(t, []string{"0", "0", "1"}, sigs[:3], "refused, then renewed")
 	assert.Len(t, yt.Runs(t), 1)
 }
@@ -54,8 +55,8 @@ func TestRangedReaderRenewFails(t *testing.T) {
 	t.Run("another file", func(t *testing.T) {
 		t.Parallel()
 
-		server := newMediaServer(t, data)
-		server.refuse("0", http.StatusForbidden)
+		server := youtubetest.NewMedia(t, data)
+		server.Refuse("0", http.StatusForbidden)
 
 		yt := ytdlptest.New(t, ytdlptest.Rule{Match: "--format 251", Stdout: resolveOutput(t, "webm", len(data)+1)})
 		reader := newRangedReader(t.Context(), newTestSource(t, yt, server), "dQw4w9WgXcQ", testMedia(data, "0"), 0)
@@ -68,9 +69,9 @@ func TestRangedReaderRenewFails(t *testing.T) {
 	t.Run("refused again", func(t *testing.T) {
 		t.Parallel()
 
-		server := newMediaServer(t, data)
-		server.refuse("0", http.StatusForbidden)
-		server.refuse("1", http.StatusForbidden)
+		server := youtubetest.NewMedia(t, data)
+		server.Refuse("0", http.StatusForbidden)
+		server.Refuse("1", http.StatusForbidden)
 
 		yt := ytdlptest.New(t, ytdlptest.Rule{Match: "--format 251", Stdout: resolveOutput(t, "webm", len(data))})
 		reader := newRangedReader(t.Context(), newTestSource(t, yt, server), "dQw4w9WgXcQ", testMedia(data, "0"), 0)

@@ -4,7 +4,6 @@
 package youtubetest
 
 import (
-	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -15,7 +14,6 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
-	"sync"
 	"time"
 
 	"github.com/nicholas-fedor/gofi/e2e/fixture"
@@ -27,14 +25,10 @@ import (
 type Fake struct {
 	// server serves the media.
 	server *httptest.Server
+	// media holds the media file and records its requests.
+	media *Media
 	// dir holds the fake yt-dlp.
 	dir string
-	// data is the media file.
-	data []byte
-	// ranges are the Range headers of the media requests, in order.
-	ranges []string
-	// mu guards ranges.
-	mu sync.Mutex
 }
 
 // The fake YouTube's videos.
@@ -177,7 +171,7 @@ func New() (*Fake, error) {
 		return nil, fmt.Errorf("create the fake yt-dlp: %w", err)
 	}
 
-	yt := &Fake{server: nil, dir: dir, data: data, ranges: nil, mu: sync.Mutex{}}
+	yt := &Fake{server: nil, media: mediaFile(data), dir: dir}
 
 	yt.server = httptest.NewServer(http.HandlerFunc(yt.serve))
 
@@ -245,21 +239,9 @@ func (y *Fake) Env() []string {
 // Returns:
 //   - []string: the headers, such as bytes=0-65535.
 func (y *Fake) Ranges() []string {
-	y.mu.Lock()
-	defer y.mu.Unlock()
+	ranges, _ := y.media.Requests()
 
-	return append([]string(nil), y.ranges...)
-}
-
-// record keeps the Range header of a media request.
-//
-// Parameters:
-//   - header: the header, or "" for a request of the whole file.
-func (y *Fake) record(header string) {
-	y.mu.Lock()
-	defer y.mu.Unlock()
-
-	y.ranges = append(y.ranges, header)
+	return ranges
 }
 
 // script returns the fake yt-dlp, whose answers are what the real one prints:
@@ -300,7 +282,7 @@ func (y *Fake) script() (string, error) {
 		},
 		"format": map[string]any{
 			"format_id": "251", infoURL: y.server.URL + "/videoplayback?expire=" + expires + "&sig=fake", "ext": "webm",
-			"acodec": "opus", "container": "webm_dash", "protocol": "http", "filesize": len(y.data),
+			"acodec": "opus", "container": "webm_dash", "protocol": "http", "filesize": len(y.media.data),
 			"duration": youtubeLength, "http_headers": map[string]string{"User-Agent": "gofi-e2e"},
 			"downloader_options": map[string]int{"http_chunk_size": youtubeChunk},
 		},
@@ -343,9 +325,7 @@ func (y *Fake) serve(resp http.ResponseWriter, req *http.Request) {
 		return
 	}
 
-	y.record(req.Header.Get("Range"))
-
-	http.ServeContent(resp, req, "", time.Time{}, bytes.NewReader(y.data))
+	y.media.serve(resp, req)
 }
 
 // playlistAnswers returns the fake's flat listings of playlists. The playlist search finds the

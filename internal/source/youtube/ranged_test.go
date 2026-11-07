@@ -14,6 +14,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/e2e/fake/youtubetest"
 	"github.com/nicholas-fedor/gofi/e2e/fake/ytdlptest"
 )
 
@@ -43,7 +44,7 @@ func TestRangedReader(t *testing.T) {
 	t.Parallel()
 
 	data := audioFixture(t, "dash.webm")
-	server := newMediaServer(t, data)
+	server := youtubetest.NewMedia(t, data)
 	src := newTestSource(t, ytdlptest.New(t), server)
 
 	reader := newRangedReader(t.Context(), src, "dQw4w9WgXcQ", testMedia(data, "0"), 0)
@@ -51,7 +52,7 @@ func TestRangedReader(t *testing.T) {
 
 	require.NoError(t, iotest.TestReader(reader, data))
 
-	ranges, _ := server.requests()
+	ranges, _ := server.Requests()
 	require.NotEmpty(t, ranges)
 	assert.Equal(t, "bytes=0-16383", ranges[0])
 	assert.Equal(t, "bytes=16384-32767", ranges[1])
@@ -63,7 +64,7 @@ func TestRangedReaderFrom(t *testing.T) {
 	t.Parallel()
 
 	data := audioFixture(t, "dash.m4a")
-	server := newMediaServer(t, data)
+	server := youtubetest.NewMedia(t, data)
 	file := testMedia(data, "0")
 	file.size = -1
 
@@ -81,8 +82,8 @@ func TestRangedReaderReconnects(t *testing.T) {
 	t.Parallel()
 
 	data := audioFixture(t, "dash.webm")
-	server := newMediaServer(t, data)
-	server.dropAfter(1000)
+	server := youtubetest.NewMedia(t, data)
+	server.DropAfter(1000)
 
 	reader := newRangedReader(t.Context(), newTestSource(t, ytdlptest.New(t), server), "dQw4w9WgXcQ", testMedia(data, "0"), 0)
 	t.Cleanup(func() { _ = reader.Close() })
@@ -91,7 +92,7 @@ func TestRangedReaderReconnects(t *testing.T) {
 	require.NoError(t, err)
 	assert.True(t, bytes.Equal(data, got))
 
-	ranges, _ := server.requests()
+	ranges, _ := server.Requests()
 	assert.Equal(t, []string{"bytes=0-16383", "bytes=1000-17383"}, ranges[:2])
 }
 
@@ -102,8 +103,8 @@ func TestRangedReaderStalls(t *testing.T) {
 	t.Parallel()
 
 	data := audioFixture(t, "dash.webm")
-	server := newMediaServer(t, data)
-	server.stallAfter(1000)
+	server := youtubetest.NewMedia(t, data)
+	server.StallAfter(1000)
 
 	reader := newRangedReader(t.Context(), newTestSource(t, ytdlptest.New(t), server), "dQw4w9WgXcQ", testMedia(data, "0"), 0)
 	reader.idle = 50 * time.Millisecond
@@ -129,7 +130,7 @@ func TestRangedReaderStalls(t *testing.T) {
 		require.Fail(t, "the stalled connection was never given up")
 	}
 
-	ranges, _ := server.requests()
+	ranges, _ := server.Requests()
 	assert.Equal(t, []string{"bytes=0-16383", "bytes=1000-17383"}, ranges[:2])
 }
 
@@ -138,7 +139,7 @@ func TestRangedReaderClosed(t *testing.T) {
 	t.Parallel()
 
 	data := audioFixture(t, "dash.webm")
-	server := newMediaServer(t, data)
+	server := youtubetest.NewMedia(t, data)
 
 	reader := newRangedReader(t.Context(), newTestSource(t, ytdlptest.New(t), server), "dQw4w9WgXcQ", testMedia(data, "0"), 0)
 	require.NoError(t, reader.Close())

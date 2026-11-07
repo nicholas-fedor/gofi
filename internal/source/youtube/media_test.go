@@ -13,6 +13,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/e2e/fake/youtubetest"
 	"github.com/nicholas-fedor/gofi/e2e/fake/ytdlptest"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp"
@@ -116,10 +117,10 @@ func TestFetchable(t *testing.T) {
 func TestGetRange(t *testing.T) {
 	t.Parallel()
 
-	server := newMediaServer(t, []byte("0123456789"))
-	server.refuse("old", http.StatusForbidden)
-	server.refuse("gone", http.StatusGone)
-	server.refuse("busy", http.StatusTooManyRequests)
+	server := youtubetest.NewMedia(t, []byte("0123456789"))
+	server.Refuse("old", http.StatusForbidden)
+	server.Refuse("gone", http.StatusGone)
+	server.Refuse("busy", http.StatusTooManyRequests)
 
 	src := newTestSource(t, ytdlptest.New(t), server)
 	file := &resolvedAudio{url: "https://rr1---sn-fake.googlevideo.com/videoplayback?sig=ok", header: http.Header{}}
@@ -132,7 +133,7 @@ func TestGetRange(t *testing.T) {
 	require.NoError(t, resp.Body.Close())
 	assert.Equal(t, "234", string(body))
 
-	ranges, _ := server.requests()
+	ranges, _ := server.Requests()
 	assert.Equal(t, []string{"bytes=2-4"}, ranges)
 
 	for sig, isExpired := range map[string]bool{"old": true, "gone": true, "busy": false} {

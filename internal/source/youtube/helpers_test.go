@@ -4,55 +4,20 @@
 package youtube
 
 import (
-	"bytes"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
 	"os"
 	"path/filepath"
-	"strconv"
-	"strings"
-	"sync"
 	"testing"
-	"time"
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/e2e/fake/youtubetest"
 	"github.com/nicholas-fedor/gofi/e2e/fake/ytdlptest"
 )
-
-// mediaServer serves an audio file by byte ranges under any path, as YouTube's media hosts do,
-// and records what each request asked for.
-type mediaServer struct {
-	// server is the HTTP server.
-	server *httptest.Server
-	// refused maps a sig value to the status its requests get.
-	refused map[string]int
-	// data is the file.
-	data []byte
-	// ranges are the Range headers of the requests, in order.
-	ranges []string
-	// sigs are the sig values of the requests, in order.
-	sigs []string
-	// paths are the paths of the requests, in order.
-	paths []string
-	// cookies are the Cookie headers of the requests, in order.
-	cookies []string
-	// mu guards everything the requests change.
-	mu sync.Mutex
-	// cut drops the next response after this many bytes, then is 0.
-	cut int
-	// stall holds the next response after this many bytes until its request ends, then is 0.
-	stall int
-	// served is how many requests are answered before refuseStatus refuses the rest, or 0 for
-	// none refused that way.
-	served int
-	// refuseStatus is the status of the requests after the first served.
-	refuseStatus int
-}
 
 // roundTripFunc sends a request, as an [http.RoundTripper] does.
 type roundTripFunc func(req *http.Request) (*http.Response, error)
@@ -66,170 +31,6 @@ var errNoNetwork = errors.New("the test reaches no network")
 // RoundTrip sends the request.
 func (f roundTripFunc) RoundTrip(req *http.Request) (*http.Response, error) {
 	return f(req)
-}
-
-// newMediaServer serves data until the test ends.
-//
-// Parameters:
-//   - t: the test.
-//   - data: the file.
-//
-// Returns:
-//   - *mediaServer: the server.
-func newMediaServer(t *testing.T, data []byte) *mediaServer {
-	t.Helper()
-
-	media := &mediaServer{refused: map[string]int{}, data: data}
-	media.server = httptest.NewServer(http.HandlerFunc(media.serve))
-
-	t.Cleanup(media.server.Close)
-
-	return media
-}
-
-// refuse answers every request with sig with status.
-//
-// Parameters:
-//   - sig: the sig value.
-//   - status: the status, such as 403.
-func (m *mediaServer) refuse(sig string, status int) {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-
-	m.refused[sig] = status
-}
-
-// refuseAfter answers the first n requests and refuses the rest with status, as YouTube now and
-// then refuses a range of a URL it has just served.
-//
-// Parameters:
-//   - n: how many requests to answer.
-//   - status: the status of the rest.
-func (m *mediaServer) refuseAfter(n, status int) {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-
-	m.served, m.refuseStatus = n, status
-}
-
-// dropAfter drops the next response after n bytes of its body.
-//
-// Parameters:
-//   - n: the bytes sent before the connection drops.
-func (m *mediaServer) dropAfter(n int) {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-
-	m.cut = n
-}
-
-// stallAfter holds the next response after n bytes of its body until its request ends, as a
-// connection that stops sending does.
-//
-// Parameters:
-//   - n: the bytes sent before the response stalls.
-func (m *mediaServer) stallAfter(n int) {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-
-	m.stall = n
-}
-
-// requests returns the Range headers and sig values of the requests so far.
-//
-// Returns:
-//   - []string: the Range headers.
-//   - []string: the sig values.
-func (m *mediaServer) requests() ([]string, []string) {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-
-	return append([]string(nil), m.ranges...), append([]string(nil), m.sigs...)
-}
-
-// cookieHeaders returns the Cookie headers of the requests so far.
-//
-// Returns:
-//   - []string: the headers, "" for a request without one, in order.
-func (m *mediaServer) cookieHeaders() []string {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-
-	return append([]string(nil), m.cookies...)
-}
-
-// requestPaths returns the paths of the requests so far.
-//
-// Returns:
-//   - []string: the paths, in order.
-func (m *mediaServer) requestPaths() []string {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-
-	return append([]string(nil), m.paths...)
-}
-
-// serve answers one request.
-func (m *mediaServer) serve(resp http.ResponseWriter, req *http.Request) {
-	sig := req.URL.Query().Get("sig")
-
-	m.mu.Lock()
-	m.ranges = append(m.ranges, req.Header.Get("Range"))
-	m.sigs = append(m.sigs, sig)
-	m.paths = append(m.paths, req.URL.Path)
-	m.cookies = append(m.cookies, req.Header.Get("Cookie"))
-	status, cut, stall := m.refused[sig], m.cut, m.stall
-	m.cut, m.stall = 0, 0
-
-	if m.served > 0 && len(m.ranges) > m.served {
-		status = m.refuseStatus
-	}
-	m.mu.Unlock()
-
-	if status != 0 {
-		resp.WriteHeader(status)
-
-		return
-	}
-
-	if cut > 0 || stall > 0 {
-		m.serveCut(resp, req, max(cut, stall), stall > 0)
-
-		return
-	}
-
-	http.ServeContent(resp, req, "", time.Time{}, bytes.NewReader(m.data))
-}
-
-// serveCut answers a range request with fewer bytes than it promises. Then it drops the
-// connection, or holds it until the request ends when it stalls.
-func (m *mediaServer) serveCut(resp http.ResponseWriter, req *http.Request, cut int, stall bool) {
-	first, last := 0, len(m.data)-1
-
-	spec := strings.TrimPrefix(req.Header.Get("Range"), "bytes=")
-	if from, to, ok := strings.Cut(spec, "-"); ok {
-		first, _ = strconv.Atoi(from)
-		if to != "" {
-			last, _ = strconv.Atoi(to)
-		}
-	}
-
-	last = min(last, len(m.data)-1)
-
-	resp.Header().Set("Content-Range", fmt.Sprintf("bytes %d-%d/%d", first, last, len(m.data)))
-	resp.Header().Set("Content-Length", strconv.Itoa(last-first+1))
-	resp.WriteHeader(http.StatusPartialContent)
-	_, _ = resp.Write(m.data[first:min(first+cut, last+1)])
-
-	if flusher, ok := resp.(http.Flusher); ok {
-		flusher.Flush()
-	}
-
-	if stall {
-		<-req.Context().Done()
-	}
-
-	panic(http.ErrAbortHandler)
 }
 
 // redirectClient returns a client that sends every request to server, whatever host it
@@ -402,7 +203,7 @@ func resolveLine(t *testing.T, format map[string]any) string {
 //
 // Returns:
 //   - *Source: the source, keyed youtube:1.
-func newTestSource(t *testing.T, yt *ytdlptest.Fake, server *mediaServer) *Source {
+func newTestSource(t *testing.T, yt *ytdlptest.Fake, server *youtubetest.Media) *Source {
 	t.Helper()
 
 	return New(yt.Runner(), testClient(t, server), testKey)
@@ -417,11 +218,11 @@ func newTestSource(t *testing.T, yt *ytdlptest.Fake, server *mediaServer) *Sourc
 //
 // Returns:
 //   - *http.Client: the client.
-func testClient(t *testing.T, server *mediaServer) *http.Client {
+func testClient(t *testing.T, server *youtubetest.Media) *http.Client {
 	t.Helper()
 
 	if server != nil {
-		return redirectClient(t, server.server)
+		return redirectClient(t, server.Server())
 	}
 
 	return &http.Client{Transport: roundTripFunc(func(*http.Request) (*http.Response, error) {

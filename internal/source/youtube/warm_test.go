@@ -15,6 +15,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/e2e/fake/youtubetest"
 	"github.com/nicholas-fedor/gofi/e2e/fake/ytdlptest"
 )
 
@@ -59,7 +60,7 @@ func TestOpenUsesCache(t *testing.T) {
 	t.Parallel()
 
 	data := audioFixture(t, "dash.webm")
-	server := newMediaServer(t, data)
+	server := youtubetest.NewMedia(t, data)
 	yt := ytdlptest.New(t, ytdlptest.Rule{Match: "--print", Stdout: freshOutput(t, len(data), testEpoch)})
 	src := newTestSource(t, yt, server)
 	clock := newTestClock()
@@ -92,7 +93,7 @@ func TestOpenRefusedCache(t *testing.T) {
 	t.Parallel()
 
 	data := audioFixture(t, "dash.webm")
-	server := newMediaServer(t, data)
+	server := youtubetest.NewMedia(t, data)
 	yt := ytdlptest.New(t, ytdlptest.Rule{Match: "--print", Stdout: freshOutput(t, len(data), time.Now())})
 	src := newTestSource(t, yt, server)
 
@@ -100,7 +101,7 @@ func TestOpenRefusedCache(t *testing.T) {
 	require.NoError(t, err)
 	drain(t, stream.Body)
 
-	server.refuse("1", http.StatusForbidden)
+	server.Refuse("1", http.StatusForbidden)
 
 	stream, err = src.Open(t.Context(), testVideo)
 	require.NoError(t, err)
@@ -113,7 +114,7 @@ func TestOpenRefusedCache(t *testing.T) {
 		assert.NotContains(t, run, "--output", "no run downloads")
 	}
 
-	_, sigs := server.requests()
+	_, sigs := server.Requests()
 	assert.Equal(t, "2", sigs[len(sigs)-1], "the fresh URL plays")
 }
 
@@ -123,7 +124,7 @@ func TestWarm(t *testing.T) {
 	t.Parallel()
 
 	data := audioFixture(t, "dash.webm")
-	server := newMediaServer(t, data)
+	server := youtubetest.NewMedia(t, data)
 	yt := ytdlptest.New(t, ytdlptest.Rule{Match: "--print", Stdout: freshOutput(t, len(data), time.Now())})
 	src := newTestSource(t, yt, server)
 
@@ -142,11 +143,11 @@ func TestWarmFetchesNothing(t *testing.T) {
 	t.Parallel()
 
 	data := audioFixture(t, "dash.webm")
-	server := newMediaServer(t, data)
+	server := youtubetest.NewMedia(t, data)
 	yt := ytdlptest.New(t, ytdlptest.Rule{Match: "--print", Stdout: freshOutput(t, len(data), time.Now())})
 
 	require.NoError(t, newTestSource(t, yt, server).Warm(t.Context(), testVideo))
-	assert.Empty(t, server.requestPaths())
+	assert.Empty(t, server.RequestPaths())
 }
 
 // TestWarmSlots covers the cap on warms that resolve. With every slot taken, a warm of a new

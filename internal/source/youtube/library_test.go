@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/e2e/fake/youtubetest"
 	"github.com/nicholas-fedor/gofi/e2e/fake/ytdlptest"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
@@ -42,7 +43,7 @@ func cookieAccount() accounts.Account {
 //
 // Returns:
 //   - *Source: the source.
-func newCookieSource(t *testing.T, yt *ytdlptest.Fake, server *mediaServer) *Source {
+func newCookieSource(t *testing.T, yt *ytdlptest.Fake, server *youtubetest.Media) *Source {
 	t.Helper()
 
 	acct := cookieAccount()
@@ -150,7 +151,7 @@ func TestCookiesEveryRun(t *testing.T) {
 		ytdlptest.Rule{Match: "ytsearch", Cat: fixturePath(t, "search.json")},
 		ytdlptest.Rule{Match: "--flat-playlist", Cat: fixturePath(t, "playlist.json")},
 	)
-	src := newCookieSource(t, yt, newMediaServer(t, data))
+	src := newCookieSource(t, yt, youtubetest.NewMedia(t, data))
 	ctx := t.Context()
 
 	// The media server serves audio rather than an image, so only the lookup's run counts here.

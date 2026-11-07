@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/e2e/fake/youtubetest"
 	"github.com/nicholas-fedor/gofi/e2e/fake/ytdlptest"
 	"github.com/nicholas-fedor/gofi/internal/media"
 )
@@ -75,7 +76,7 @@ func TestCookiePlaylists(t *testing.T) {
 func TestCookieFeedPlaylists(t *testing.T) {
 	t.Parallel()
 
-	server := newMediaServer(t, pixel(t))
+	server := youtubetest.NewMedia(t, pixel(t))
 	yt := ytdlptest.New(t,
 		ytdlptest.Rule{Match: "feed/history", Cat: fixturePath(t, "history.json")},
 		ytdlptest.Rule{Match: "list=WL", Cat: fixturePath(t, "watch-later.json")},
@@ -104,7 +105,7 @@ func TestCookieFeedPlaylists(t *testing.T) {
 	body, _, err := fresh.Art(ctx, History)
 	require.NoError(t, err)
 	require.NoError(t, body.Close())
-	assert.Equal(t, []string{"/vi/nTR4o5Qy9dk/hqdefault.jpg"}, server.requestPaths())
+	assert.Equal(t, []string{"/vi/nTR4o5Qy9dk/hqdefault.jpg"}, server.RequestPaths())
 
 	runs := yt.Runs(t)
 	require.Len(t, runs, 3)

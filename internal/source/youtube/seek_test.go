@@ -19,6 +19,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/e2e/fake/youtubetest"
 	"github.com/nicholas-fedor/gofi/e2e/fake/ytdlptest"
 	"github.com/nicholas-fedor/gofi/internal/audio/decode"
 	"github.com/nicholas-fedor/gofi/internal/audio/ffmpeg"
@@ -43,12 +44,12 @@ const testLength = 45 * time.Second
 // Returns:
 //   - *media.Stream: the stream, closed when the test ends.
 //   - []byte: the fixture.
-//   - *mediaServer: the server.
-func openAt(t *testing.T, name string, offset time.Duration) (*media.Stream, []byte, *mediaServer) {
+//   - *youtubetest.Media: the server.
+func openAt(t *testing.T, name string, offset time.Duration) (*media.Stream, []byte, *youtubetest.Media) {
 	t.Helper()
 
 	data := audioFixture(t, name)
-	server := newMediaServer(t, data)
+	server := youtubetest.NewMedia(t, data)
 	ext := strings.TrimPrefix(filepath.Ext(name), ".")
 	yt := ytdlptest.New(t, ytdlptest.Rule{Match: "--print", Stdout: resolveOutput(t, ext, len(data))})
 
@@ -126,7 +127,7 @@ func TestOpenAtWebM(t *testing.T) {
 	require.NoError(t, err)
 	assert.True(t, bytes.Equal(want, got), "the header, then the file from the cue")
 
-	ranges, _ := server.requests()
+	ranges, _ := server.Requests()
 	assert.Equal(t, "bytes=0-65535", ranges[0])
 	assert.Contains(t, ranges[1], "bytes="+strconv.FormatInt(cut.First, 10)+"-")
 
@@ -164,7 +165,7 @@ func TestOpenAtCuesLast(t *testing.T) {
 	assert.Positive(t, stream.Start)
 	assert.LessOrEqual(t, stream.Start, 12*time.Second)
 
-	ranges, _ := server.requests()
+	ranges, _ := server.Requests()
 	assert.Len(t, ranges, 2, "the head, which holds the Cues, then the stream")
 }
 
@@ -174,7 +175,7 @@ func TestOpenAtNoIndex(t *testing.T) {
 	t.Parallel()
 
 	data := bytes.Repeat([]byte("not an indexed format "), 100)
-	server := newMediaServer(t, data)
+	server := youtubetest.NewMedia(t, data)
 	yt := ytdlptest.New(t, ytdlptest.Rule{Match: "--print", Stdout: resolveOutput(t, "mp4", len(data))})
 
 	stream, err := newTestSource(t, yt, server).OpenAt(t.Context(), "dQw4w9WgXcQ", 10*time.Second)
@@ -200,8 +201,8 @@ func TestOpenAtFallsBack(t *testing.T) {
 			t.Parallel()
 
 			data := audioFixture(t, "dash.webm")
-			server := newMediaServer(t, data)
-			server.refuse("1", http.StatusForbidden)
+			server := youtubetest.NewMedia(t, data)
+			server.Refuse("1", http.StatusForbidden)
 
 			yt := ytdlptest.New(t,
 				ytdlptest.Rule{Match: "--print", Stdout: resolveOutput(t, "webm", len(data))},
@@ -234,8 +235,8 @@ func TestOpenAtRefusedCut(t *testing.T) {
 			t.Parallel()
 
 			data := audioFixture(t, "dash.webm")
-			server := newMediaServer(t, data)
-			server.refuseAfter(1, http.StatusForbidden)
+			server := youtubetest.NewMedia(t, data)
+			server.RefuseAfter(1, http.StatusForbidden)
 
 			yt := ytdlptest.New(t,
 				ytdlptest.Rule{Match: "--print", Stdout: resolveOutput(t, "webm", len(data))},
@@ -248,10 +249,10 @@ func TestOpenAtRefusedCut(t *testing.T) {
 			assert.Zero(t, stream.Start)
 			readAll(t, stream.Body, data)
 
-			ranges, _ := server.requests()
+			ranges, _ := server.Requests()
 			assert.Len(t, ranges, 2, "the head was served and the cut refused")
 
-			for _, header := range server.cookieHeaders() {
+			for _, header := range server.CookieHeaders() {
 				assert.Empty(t, header, "gofi sends no cookie")
 			}
 

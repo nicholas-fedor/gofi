@@ -17,6 +17,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/e2e/fake/googletest"
+	"github.com/nicholas-fedor/gofi/e2e/fake/youtubetest"
 	"github.com/nicholas-fedor/gofi/e2e/fake/ytdlptest"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/media"
@@ -47,7 +48,7 @@ func TestArt(t *testing.T) {
 	t.Parallel()
 
 	img := pixel(t)
-	server := newMediaServer(t, img)
+	server := youtubetest.NewMedia(t, img)
 	yt := ytdlptest.New(t,
 		ytdlptest.Rule{Match: "ytsearch", Cat: fixturePath(t, "search.json")},
 		ytdlptest.Rule{Match: "--print", Cat: fixturePath(t, "video.json")},
@@ -75,7 +76,7 @@ func TestArt(t *testing.T) {
 
 	assert.Equal(t, []string{
 		"/vi/nTR4o5Qy9dk/hq720.jpg", "/fakeCoastlineCover=w544-h544-l90-rj", "/vi/zzzzzzzzzzz/hqdefault.jpg",
-	}, server.requestPaths())
+	}, server.RequestPaths())
 }
 
 // TestArtMissing covers a playlist without a thumbnail, a thumbnail that is gone, and one that
@@ -83,9 +84,9 @@ func TestArt(t *testing.T) {
 func TestArtMissing(t *testing.T) {
 	t.Parallel()
 
-	server := newMediaServer(t, pixel(t))
-	server.refuse("gone", http.StatusNotFound)
-	server.refuse("down", http.StatusServiceUnavailable)
+	server := youtubetest.NewMedia(t, pixel(t))
+	server.Refuse("gone", http.StatusNotFound)
+	server.Refuse("down", http.StatusServiceUnavailable)
 
 	yt := ytdlptest.New(t, ytdlptest.Rule{Match: "--playlist-end 1", Stdout: `{"id": "PLfakeNightDriveMix0000000000000001"}`})
 	src := newTestSource(t, yt, server)
@@ -112,7 +113,7 @@ func TestArtMissing(t *testing.T) {
 func TestArtUnlistedPlaylist(t *testing.T) {
 	t.Parallel()
 
-	server := newMediaServer(t, pixel(t))
+	server := youtubetest.NewMedia(t, pixel(t))
 	yt := ytdlptest.New(t,
 		ytdlptest.Rule{Match: "PLownThumb", Cat: fixturePath(t, "playlist.json")},
 		ytdlptest.Rule{Match: "PLentryThumb", Stdout: `{"id": "PLentryThumb", "entries": [{"_type": "url", ` +
@@ -136,7 +137,7 @@ func TestArtUnlistedPlaylist(t *testing.T) {
 	assert.Equal(t, []string{
 		"/vi/nTR4o5Qy9dk/hqdefault.jpg", "/vi/abcdefghijk/hq720.jpg", "/vi/bcdefghijkl/hqdefault.jpg",
 		"/vi/nTR4o5Qy9dk/hqdefault.jpg",
-	}, server.requestPaths())
+	}, server.RequestPaths())
 
 	runs := yt.Runs(t)
 	require.Len(t, runs, 3, "the playlist looked up before is remembered")
@@ -167,12 +168,12 @@ func TestArtUnlistedPlaylist(t *testing.T) {
 func TestArtUnlistedGoogle(t *testing.T) {
 	t.Parallel()
 
-	media := newMediaServer(t, pixel(t))
+	media := youtubetest.NewMedia(t, pixel(t))
 	api := googletest.New(t, &googletest.Options{Channel: "nick", Playlists: 1})
 	yt := ytdlptest.New(t, ytdlptest.Rule{Match: "--playlist-end 1", Cat: fixturePath(t, "playlist.json")})
 
 	acct := googleAccount()
-	toMedia := redirectClient(t, media.server)
+	toMedia := redirectClient(t, media.Server())
 	split := &http.Client{Transport: roundTripFunc(func(req *http.Request) (*http.Response, error) {
 		if strings.HasSuffix(req.URL.Hostname(), "googleapis.com") {
 			return api.Client().Transport.RoundTrip(req)
@@ -190,7 +191,7 @@ func TestArtUnlistedGoogle(t *testing.T) {
 		require.NoError(t, body.Close())
 	}
 
-	assert.Equal(t, []string{"/vi/LL/480x360.jpg", "/vi/nTR4o5Qy9dk/hqdefault.jpg"}, media.requestPaths())
+	assert.Equal(t, []string{"/vi/LL/480x360.jpg", "/vi/nTR4o5Qy9dk/hqdefault.jpg"}, media.RequestPaths())
 	require.Len(t, yt.Runs(t), 1, "only the mix needs yt-dlp")
 }
 
@@ -263,7 +264,7 @@ func (t *thumbs) get(ref string) string {
 func TestArtHosts(t *testing.T) {
 	t.Parallel()
 
-	server := newMediaServer(t, pixel(t))
+	server := youtubetest.NewMedia(t, pixel(t))
 	src := newTestSource(t, ytdlptest.New(t), server)
 
 	for ref, target := range map[string]string{

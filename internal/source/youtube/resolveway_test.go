@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/e2e/fake/youtubetest"
 	"github.com/nicholas-fedor/gofi/e2e/fake/ytdlptest"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp"
 )
@@ -52,7 +53,7 @@ func TestResolveWithoutCookiesFirst(t *testing.T) {
 	t.Parallel()
 
 	data := audioFixture(t, "dash.webm")
-	server := newMediaServer(t, data)
+	server := youtubetest.NewMedia(t, data)
 	yt := ytdlptest.New(t,
 		ytdlptest.Rule{Match: "--cookies-from-browser", Stdout: resolveOutput(t, "webm", len(data))},
 		ytdlptest.Rule{Match: "--print", Exit: 1, Stderr: ageMessage},

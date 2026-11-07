@@ -16,6 +16,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/e2e/fake/youtubetest"
 	"github.com/nicholas-fedor/gofi/e2e/fake/ytdlptest"
 	"github.com/nicholas-fedor/gofi/internal/stream/readahead"
 )
@@ -31,7 +32,7 @@ import (
 //
 // Returns:
 //   - *Source: the source.
-func fallbackSource(t *testing.T, cookies bool, yt *ytdlptest.Fake, server *mediaServer) *Source {
+func fallbackSource(t *testing.T, cookies bool, yt *ytdlptest.Fake, server *youtubetest.Media) *Source {
 	t.Helper()
 
 	if cookies {
@@ -65,7 +66,7 @@ func TestOpenWithCookies(t *testing.T) {
 	t.Parallel()
 
 	data := audioFixture(t, "dash.webm")
-	server := newMediaServer(t, data)
+	server := youtubetest.NewMedia(t, data)
 	yt := ytdlptest.New(t, ytdlptest.Rule{Match: "--print", Stdout: resolveOutput(t, "webm", len(data))})
 	src := newCookieSource(t, yt, server)
 
@@ -86,7 +87,7 @@ func TestOpenWithCookies(t *testing.T) {
 		assert.NotContains(t, run, "--output", "no run downloads")
 	}
 
-	for _, header := range server.cookieHeaders() {
+	for _, header := range server.CookieHeaders() {
 		assert.Empty(t, header, "gofi sends no cookie")
 	}
 }
@@ -104,8 +105,8 @@ func TestOpenFallsBack(t *testing.T) {
 			t.Parallel()
 
 			data := audioFixture(t, "dash.webm")
-			server := newMediaServer(t, data)
-			server.refuse("1", http.StatusForbidden)
+			server := youtubetest.NewMedia(t, data)
+			server.Refuse("1", http.StatusForbidden)
 
 			yt := ytdlptest.New(t,
 				ytdlptest.Rule{Match: "--print", Stdout: resolveOutput(t, "webm", len(data))},
@@ -141,7 +142,7 @@ func TestOpenLiveStream(t *testing.T) {
 	t.Parallel()
 
 	data := audioFixture(t, "dash.webm")
-	server := newMediaServer(t, data)
+	server := youtubetest.NewMedia(t, data)
 
 	format := resolvedFormat("mp4", 0)
 	format["protocol"], format["cookies"] = "m3u8_native", "SID=fake-session-cookie"
@@ -156,7 +157,7 @@ func TestOpenLiveStream(t *testing.T) {
 	require.NoError(t, err)
 	readAll(t, stream.Body, data)
 
-	paths := server.requestPaths()
+	paths := server.RequestPaths()
 	assert.Empty(t, paths, "gofi requests no media it does not fetch itself")
 
 	input := yt.Input(t)
