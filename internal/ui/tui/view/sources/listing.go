@@ -4,30 +4,17 @@
 package sources
 
 import (
+	"slices"
+	"time"
+
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/artwork"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/sourcecard"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 )
-
-// Cursor returns the place of the focused card in the list.
-//
-// Returns:
-//   - int: the cursor.
-func (s *State) Cursor() int {
-	return s.cursor
-}
-
-// Focused returns the row the shared keys act on, which no card of the Sources view is.
-//
-// Returns:
-//   - view.Row: the zero row.
-//   - bool: always false.
-func (s *State) Focused() (view.Row, bool) {
-	return view.Row{}, false
-}
 
 // Art returns no art tiles, since the Sources view shows no cover.
 //
@@ -48,15 +35,21 @@ func (s *State) Crumbs() []string {
 	return []string{Title}
 }
 
-// Marked appends no keys, since the Sources view shows no favorite's mark.
-//
-// Parameters:
-//   - keys: the keys so far.
+// Cursor returns the place of the focused card in the list.
 //
 // Returns:
-//   - []favorites.Key: keys as they are.
-func (s *State) Marked(keys []favorites.Key) []favorites.Key {
-	return keys
+//   - int: the cursor.
+func (s *State) Cursor() int {
+	return s.cursor
+}
+
+// Focused returns the row the shared keys act on, which no card of the Sources view is.
+//
+// Returns:
+//   - view.Row: the zero row.
+//   - bool: always false.
+func (s *State) Focused() (view.Row, bool) {
+	return view.Row{}, false
 }
 
 // FocusedSource returns the source of the focused card, keeping the cursor on the list.
@@ -77,6 +70,29 @@ func (s *State) FocusedSource() (sourcecard.Source, bool) {
 	return list[s.cursor], true
 }
 
+// Local returns what the local files are doing, as the watch and the scans last reported it.
+//
+// Returns:
+//   - LocalActivity: the activity, whose folders are a copy.
+func (s *State) Local() sourcecard.LocalActivity {
+	activity := s.local
+
+	activity.Folders = slices.Clone(s.local.Folders)
+
+	return activity
+}
+
+// Marked appends no keys, since the Sources view shows no favorite's mark.
+//
+// Parameters:
+//   - keys: the keys so far.
+//
+// Returns:
+//   - []favorites.Key: keys as they are.
+func (s *State) Marked(keys []favorites.Key) []favorites.Key {
+	return keys
+}
+
 // Menu reports whether the add source menu or the remove dialog shows, which takes every key and
 // click while it does.
 //
@@ -84,6 +100,15 @@ func (s *State) FocusedSource() (sourcecard.Source, bool) {
 //   - bool: whether either shows.
 func (s *State) Menu() bool {
 	return s.MenuOpen() || s.Removing()
+}
+
+// Scan takes in how far a whole scan of the music folders has come.
+//
+// Parameters:
+//   - running: whether the scan runs.
+//   - percent: how far it has come, from 0 to 100.
+func (s *State) Scan(running bool, percent int) {
+	s.local.Scanning, s.local.Percent = running, percent
 }
 
 // Server returns the address and user of a server's account, as its card shows them.
@@ -112,6 +137,17 @@ func (s *State) Sources() []sourcecard.Source {
 //   - bool: always false.
 func (s *State) Typing() bool {
 	return false
+}
+
+// Watch takes in how the music folders are kept current, as the watch reports it.
+//
+// Parameters:
+//   - status: the watch's report.
+func (s *State) Watch(status *source.WatchStatus) {
+	s.local.Watching = status.Watching
+	s.local.Poll = int(status.PollEvery / time.Minute)
+	s.local.Missing = status.Missing
+	s.local.Folders = slices.Clone(status.Folders)
 }
 
 // YouTubeLogin returns how a YouTube source signs in, as its card says. It also returns whether
