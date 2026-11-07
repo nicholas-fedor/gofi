@@ -15,9 +15,9 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/e2e"
 	"github.com/nicholas-fedor/gofi/e2e/fake/podcasttest"
 	"github.com/nicholas-fedor/gofi/e2e/harness"
+	"github.com/nicholas-fedor/gofi/e2e/setup"
 	"github.com/nicholas-fedor/gofi/e2e/terminal"
 )
 
@@ -37,7 +37,7 @@ func TestPodcastResumes(t *testing.T) {
 	t.Cleanup(host.Close)
 
 	tui := startFull(t, "", func(ctx context.Context, sb *harness.Sandbox) error {
-		return e2e.AddPodcast(ctx, sb, host)
+		return setup.AddPodcast(ctx, sb, host)
 	})
 	sb := tui.Sandbox()
 

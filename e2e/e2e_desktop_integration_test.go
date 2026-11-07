@@ -15,10 +15,10 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/e2e"
 	"github.com/nicholas-fedor/gofi/e2e/fake/bustest"
 	"github.com/nicholas-fedor/gofi/e2e/fixture"
 	"github.com/nicholas-fedor/gofi/e2e/harness"
+	"github.com/nicholas-fedor/gofi/e2e/setup"
 )
 
 // notifications is a notification service on a private bus that hands on each summary and body
@@ -90,7 +90,7 @@ func TestDesktopIntegrations(t *testing.T) {
 
 	tui := harness.Start(t, harness.Options{
 		Setup: func(ctx context.Context, sb *harness.Sandbox) error {
-			return e2e.SeedLibrary(ctx, sb, fixture.DefaultLibrary())
+			return setup.SeedLibrary(ctx, sb, fixture.DefaultLibrary())
 		},
 		Binary: binary, Passphrase: "", Args: nil, Env: []string{"DBUS_SESSION_BUS_ADDRESS=" + address},
 		Width: fullWidth, Height: fullHeight, Keep: false,

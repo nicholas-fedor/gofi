@@ -12,12 +12,12 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/nicholas-fedor/gofi/e2e"
 	"github.com/nicholas-fedor/gofi/e2e/fake/jellyfintest"
 	"github.com/nicholas-fedor/gofi/e2e/fake/plextest"
 	"github.com/nicholas-fedor/gofi/e2e/fake/subsonictest"
 	"github.com/nicholas-fedor/gofi/e2e/fixture"
 	"github.com/nicholas-fedor/gofi/e2e/harness"
+	"github.com/nicholas-fedor/gofi/e2e/setup"
 	"github.com/nicholas-fedor/gofi/e2e/terminal"
 	"github.com/nicholas-fedor/gofi/internal/e2eenv"
 )
@@ -39,12 +39,12 @@ func TestLinkPlex(t *testing.T) {
 
 	tui := harness.Start(t, harness.Options{
 		Setup: func(ctx context.Context, sb *harness.Sandbox) error {
-			err := e2e.SeedLibrary(ctx, sb, fixture.DefaultLibrary())
+			err := setup.SeedLibrary(ctx, sb, fixture.DefaultLibrary())
 			if err != nil {
 				return err
 			}
 
-			err = e2e.AddPlex(ctx, sb, "Den", passphrase)
+			err = setup.AddPlex(ctx, sb, "Den", passphrase)
 
 			// The server refuses the stored token, and plex.tv the account token that would
 			// renew it. So the server needs a new sign-in, which waits for the test to approve.
@@ -108,7 +108,7 @@ func TestJellyfinQuickConnect(t *testing.T) {
 	var revoked string
 
 	tui := startFull(t, passphrase, func(ctx context.Context, sb *harness.Sandbox) error {
-		err := e2e.AddJellyfin(ctx, sb, "Den", server, passphrase)
+		err := setup.AddJellyfin(ctx, sb, "Den", server, passphrase)
 
 		revoked = server.Token()
 		server.Revoke()
@@ -158,7 +158,7 @@ func TestAddSubsonicAPIKey(t *testing.T) {
 	t.Cleanup(server.Close)
 
 	tui := startFull(t, passphrase, func(ctx context.Context, sb *harness.Sandbox) error {
-		return e2e.AddSubsonicKey(ctx, sb, "Navidrome", server, passphrase)
+		return setup.AddSubsonicKey(ctx, sb, "Navidrome", server, passphrase)
 	})
 
 	tui.Press("]")

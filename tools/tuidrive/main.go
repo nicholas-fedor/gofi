@@ -23,6 +23,7 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e/fake/subsonictest"
 	"github.com/nicholas-fedor/gofi/e2e/fixture"
 	"github.com/nicholas-fedor/gofi/e2e/harness"
+	"github.com/nicholas-fedor/gofi/e2e/setup"
 )
 
 // config holds the command-line flags.
@@ -151,7 +152,7 @@ func drive(ctx context.Context, cfg *config) error {
 		opts.Passphrase = passphrasePrefix + rand.Text()
 	}
 
-	opts.Setup = setup(cfg, server, opts.Passphrase)
+	opts.Setup = seed(cfg, server, opts.Passphrase)
 
 	term, err := harness.Launch(ctx, &opts)
 	if err != nil {
@@ -165,7 +166,7 @@ func drive(ctx context.Context, cfg *config) error {
 	return e2e.Drive(ctx, term, in, os.Stdout) //nolint:wrapcheck // Drive names what failed.
 }
 
-// setup returns the sandbox setup the flags ask for.
+// seed returns the sandbox setup the flags ask for.
 //
 // Parameters:
 //   - cfg: the flags.
@@ -174,17 +175,17 @@ func drive(ctx context.Context, cfg *config) error {
 //
 // Returns:
 //   - func(context.Context, *e2e.Sandbox) error: the setup.
-func setup(cfg *config, server *subsonictest.Fake, passphrase string) func(context.Context, *harness.Sandbox) error {
+func seed(cfg *config, server *subsonictest.Fake, passphrase string) func(context.Context, *harness.Sandbox) error {
 	return func(ctx context.Context, sb *harness.Sandbox) error {
 		if cfg.library {
-			err := e2e.SeedLibrary(ctx, sb, fixture.DefaultLibrary())
+			err := setup.SeedLibrary(ctx, sb, fixture.DefaultLibrary())
 			if err != nil {
 				return err //nolint:wrapcheck // SeedLibrary names what failed.
 			}
 		}
 
 		if server != nil {
-			return e2e.AddSubsonic(ctx, sb, cfg.subsonic, server, passphrase)
+			return setup.AddSubsonic(ctx, sb, cfg.subsonic, server, passphrase)
 		}
 
 		return nil

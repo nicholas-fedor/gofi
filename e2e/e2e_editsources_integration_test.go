@@ -16,10 +16,10 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/e2e"
 	"github.com/nicholas-fedor/gofi/e2e/fake/youtubetest"
 	"github.com/nicholas-fedor/gofi/e2e/fixture"
 	"github.com/nicholas-fedor/gofi/e2e/harness"
+	"github.com/nicholas-fedor/gofi/e2e/setup"
 	"github.com/nicholas-fedor/gofi/e2e/terminal"
 )
 
@@ -57,12 +57,12 @@ func startYouTubeSources(t *testing.T) *harness.TUI {
 				return err
 			}
 
-			err = e2e.SeedLibrary(ctx, sb, fixture.DefaultLibrary())
+			err = setup.SeedLibrary(ctx, sb, fixture.DefaultLibrary())
 			if err != nil {
 				return err
 			}
 
-			return e2e.AddYouTube(ctx, sb)
+			return setup.AddYouTube(ctx, sb)
 		},
 		Binary: binary, Passphrase: "", Args: nil, Env: yt.Env(), Width: fullWidth, Height: fullHeight, Keep: false,
 	})

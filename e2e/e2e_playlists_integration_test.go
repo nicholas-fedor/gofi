@@ -14,10 +14,10 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/e2e"
 	"github.com/nicholas-fedor/gofi/e2e/fake/subsonictest"
 	"github.com/nicholas-fedor/gofi/e2e/fixture"
 	"github.com/nicholas-fedor/gofi/e2e/harness"
+	"github.com/nicholas-fedor/gofi/e2e/setup"
 	"github.com/nicholas-fedor/gofi/e2e/terminal"
 )
 
@@ -38,7 +38,7 @@ func TestServerPlaylists(t *testing.T) {
 	t.Cleanup(server.Close)
 
 	tui := startFull(t, passphrase, func(ctx context.Context, sb *harness.Sandbox) error {
-		return e2e.AddSubsonic(ctx, sb, "Navidrome", server, passphrase)
+		return setup.AddSubsonic(ctx, sb, "Navidrome", server, passphrase)
 	})
 
 	tui.Press(terminal.ViewPlaylists)

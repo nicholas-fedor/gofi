@@ -14,9 +14,9 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/e2e"
 	"github.com/nicholas-fedor/gofi/e2e/fake/stationtest"
 	"github.com/nicholas-fedor/gofi/e2e/harness"
+	"github.com/nicholas-fedor/gofi/e2e/setup"
 	"github.com/nicholas-fedor/gofi/e2e/terminal"
 )
 
@@ -38,7 +38,7 @@ func TestRadioLive(t *testing.T) {
 	t.Cleanup(station.Close)
 
 	tui := startFull(t, "", func(ctx context.Context, sb *harness.Sandbox) error {
-		return e2e.AddStation(ctx, sb, "Groove Salad", station)
+		return setup.AddStation(ctx, sb, "Groove Salad", station)
 	})
 
 	tui.Press(terminal.ViewRadio)
@@ -89,7 +89,7 @@ func TestRadioReconnects(t *testing.T) {
 	t.Cleanup(station.Close)
 
 	tui := startFull(t, "", func(ctx context.Context, sb *harness.Sandbox) error {
-		return e2e.AddStation(ctx, sb, "Groove Salad", station)
+		return setup.AddStation(ctx, sb, "Groove Salad", station)
 	})
 
 	station.DropOnce(3*time.Second, 1)
@@ -117,7 +117,7 @@ func TestRadioPauseReconnects(t *testing.T) {
 	t.Cleanup(station.Close)
 
 	tui := startFull(t, "", func(ctx context.Context, sb *harness.Sandbox) error {
-		return e2e.AddStation(ctx, sb, "Groove Salad", station)
+		return setup.AddStation(ctx, sb, "Groove Salad", station)
 	})
 
 	tui.Press(terminal.ViewRadio)

@@ -15,10 +15,10 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/e2e"
 	"github.com/nicholas-fedor/gofi/e2e/fake/youtubetest"
 	"github.com/nicholas-fedor/gofi/e2e/fixture"
 	"github.com/nicholas-fedor/gofi/e2e/harness"
+	"github.com/nicholas-fedor/gofi/e2e/setup"
 	"github.com/nicholas-fedor/gofi/e2e/terminal"
 )
 
@@ -43,12 +43,12 @@ func TestYouTubeWarm(t *testing.T) {
 
 	tui := harness.Start(t, harness.Options{
 		Setup: func(ctx context.Context, sb *harness.Sandbox) error {
-			seedErr := e2e.SeedLibrary(ctx, sb, fixture.DefaultLibrary())
+			seedErr := setup.SeedLibrary(ctx, sb, fixture.DefaultLibrary())
 			if seedErr != nil {
 				return seedErr
 			}
 
-			return e2e.AddYouTube(ctx, sb, "--cookies-from-browser", "firefox")
+			return setup.AddYouTube(ctx, sb, "--cookies-from-browser", "firefox")
 		},
 		Binary: binary, Passphrase: "", Args: nil, Env: yt.Env(), Width: fullWidth, Height: fullHeight, Keep: false,
 	})

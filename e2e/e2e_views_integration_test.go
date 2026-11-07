@@ -15,10 +15,10 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/e2e"
 	"github.com/nicholas-fedor/gofi/e2e/fake/subsonictest"
 	"github.com/nicholas-fedor/gofi/e2e/fixture"
 	"github.com/nicholas-fedor/gofi/e2e/harness"
+	"github.com/nicholas-fedor/gofi/e2e/setup"
 	"github.com/nicholas-fedor/gofi/e2e/terminal"
 )
 
@@ -32,17 +32,17 @@ const (
 
 // startFull starts gofi at the 120x36 board's size with the default library, after setup. Then
 // it waits for its albums.
-func startFull(t *testing.T, passphrase string, setup func(ctx context.Context, sb *harness.Sandbox) error) *harness.TUI {
+func startFull(t *testing.T, passphrase string, seed func(ctx context.Context, sb *harness.Sandbox) error) *harness.TUI {
 	t.Helper()
 
 	tui := harness.Start(t, harness.Options{
 		Setup: func(ctx context.Context, sb *harness.Sandbox) error {
-			err := e2e.SeedLibrary(ctx, sb, fixture.DefaultLibrary())
-			if err != nil || setup == nil {
+			err := setup.SeedLibrary(ctx, sb, fixture.DefaultLibrary())
+			if err != nil || seed == nil {
 				return err
 			}
 
-			return setup(ctx, sb)
+			return seed(ctx, sb)
 		},
 		Binary: binary, Passphrase: passphrase, Args: nil, Env: nil, Width: fullWidth, Height: fullHeight,
 		Keep: false,
@@ -174,7 +174,7 @@ func TestSourcesView(t *testing.T) {
 	t.Cleanup(server.Close)
 
 	tui := startFull(t, passphrase, func(ctx context.Context, sb *harness.Sandbox) error {
-		return e2e.AddSubsonic(ctx, sb, "Navidrome", server, passphrase)
+		return setup.AddSubsonic(ctx, sb, "Navidrome", server, passphrase)
 	})
 
 	tui.Press(terminal.ViewSources)
@@ -265,7 +265,7 @@ func TestTracksView(t *testing.T) {
 
 	tui := harness.Start(t, harness.Options{
 		Setup: func(ctx context.Context, sb *harness.Sandbox) error {
-			return e2e.SeedLibrary(ctx, sb, longAlbum())
+			return setup.SeedLibrary(ctx, sb, longAlbum())
 		},
 		Binary: binary, Passphrase: "", Args: nil, Env: nil, Width: 80, Height: 24, Keep: false,
 	})
@@ -339,7 +339,7 @@ func TestBrowseSourceKeys(t *testing.T) {
 	t.Cleanup(server.Close)
 
 	tui := startFull(t, passphrase, func(ctx context.Context, sb *harness.Sandbox) error {
-		return e2e.AddSubsonic(ctx, sb, "Navidrome", server, passphrase)
+		return setup.AddSubsonic(ctx, sb, "Navidrome", server, passphrase)
 	})
 
 	tui.Press(terminal.ViewArtists)

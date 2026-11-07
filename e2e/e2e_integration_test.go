@@ -23,6 +23,7 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e/fake/subsonictest"
 	"github.com/nicholas-fedor/gofi/e2e/fixture"
 	"github.com/nicholas-fedor/gofi/e2e/harness"
+	"github.com/nicholas-fedor/gofi/e2e/setup"
 	"github.com/nicholas-fedor/gofi/e2e/terminal"
 )
 
@@ -78,7 +79,7 @@ func startLibrary(t *testing.T, width, height int) *harness.TUI {
 
 	tui := harness.Start(t, harness.Options{
 		Setup: func(ctx context.Context, sb *harness.Sandbox) error {
-			return e2e.SeedLibrary(ctx, sb, fixture.DefaultLibrary())
+			return setup.SeedLibrary(ctx, sb, fixture.DefaultLibrary())
 		},
 		Binary: binary, Passphrase: "", Args: nil, Env: nil, Width: width, Height: height, Keep: false,
 	})
@@ -212,12 +213,12 @@ func TestSubsonicSource(t *testing.T) {
 
 	tui := harness.Start(t, harness.Options{
 		Setup: func(ctx context.Context, sb *harness.Sandbox) error {
-			err := e2e.SeedLibrary(ctx, sb, fixture.DefaultLibrary())
+			err := setup.SeedLibrary(ctx, sb, fixture.DefaultLibrary())
 			if err != nil {
 				return err
 			}
 
-			return e2e.AddSubsonic(ctx, sb, "Navidrome", server, passphrase)
+			return setup.AddSubsonic(ctx, sb, "Navidrome", server, passphrase)
 		},
 		Binary: binary, Passphrase: passphrase, Args: nil, Env: nil, Width: 80, Height: 24, Keep: false,
 	})
@@ -258,7 +259,7 @@ func TestDrive(t *testing.T) {
 
 	term, err := harness.Launch(t.Context(), &harness.Options{
 		Setup: func(ctx context.Context, sb *harness.Sandbox) error {
-			return e2e.SeedLibrary(ctx, sb, fixture.DefaultLibrary())
+			return setup.SeedLibrary(ctx, sb, fixture.DefaultLibrary())
 		},
 		Binary: binary, Passphrase: "", Args: nil, Env: nil, Width: 80, Height: 24, Keep: false,
 	})

@@ -16,11 +16,11 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/e2e"
 	"github.com/nicholas-fedor/gofi/e2e/fake/jellyfintest"
 	"github.com/nicholas-fedor/gofi/e2e/fake/plextest"
 	"github.com/nicholas-fedor/gofi/e2e/fixture"
 	"github.com/nicholas-fedor/gofi/e2e/harness"
+	"github.com/nicholas-fedor/gofi/e2e/setup"
 	"github.com/nicholas-fedor/gofi/e2e/terminal"
 	"github.com/nicholas-fedor/gofi/internal/e2eenv"
 )
@@ -45,17 +45,17 @@ const (
 //
 // Returns:
 //   - *e2e.TUI: gofi, showing the Welcome dialog with its buttons.
-func startFirstRun(t *testing.T, env []string, setup func(ctx context.Context, sb *harness.Sandbox) error) *harness.TUI {
+func startFirstRun(t *testing.T, env []string, seed func(ctx context.Context, sb *harness.Sandbox) error) *harness.TUI {
 	t.Helper()
 
 	tui := harness.Start(t, harness.Options{
 		Setup: func(ctx context.Context, sb *harness.Sandbox) error {
 			err := fixture.WriteLibrary(sb.Music, fixture.DefaultLibrary())
-			if err != nil || setup == nil {
+			if err != nil || seed == nil {
 				return err
 			}
 
-			return setup(ctx, sb)
+			return seed(ctx, sb)
 		},
 		Binary: binary, Passphrase: "", Args: nil, Env: env, Width: fullWidth, Height: fullHeight, Keep: false,
 	})
@@ -201,7 +201,7 @@ func TestDatabaseFilesPrivate(t *testing.T) {
 
 	tui := harness.Start(t, harness.Options{
 		Setup: func(ctx context.Context, sb *harness.Sandbox) error {
-			err := e2e.SeedLibrary(ctx, sb, fixture.DefaultLibrary())
+			err := setup.SeedLibrary(ctx, sb, fixture.DefaultLibrary())
 			if err != nil {
 				return err
 			}

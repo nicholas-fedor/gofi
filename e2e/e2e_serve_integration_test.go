@@ -11,9 +11,9 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/e2e"
 	"github.com/nicholas-fedor/gofi/e2e/fixture"
 	"github.com/nicholas-fedor/gofi/e2e/harness"
+	"github.com/nicholas-fedor/gofi/e2e/setup"
 )
 
 // TestServe covers gofi serve, which runs the player with no terminal:
@@ -27,7 +27,7 @@ func TestServe(t *testing.T) {
 	require.NoError(t, err)
 	t.Cleanup(func() { assert.NoError(t, sb.Remove()) })
 
-	require.NoError(t, e2e.SeedLibrary(t.Context(), sb, fixture.DefaultLibrary()))
+	require.NoError(t, setup.SeedLibrary(t.Context(), sb, fixture.DefaultLibrary()))
 
 	svc, err := sb.Serve(t.Context())
 	require.NoError(t, err)

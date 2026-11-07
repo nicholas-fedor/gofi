@@ -14,10 +14,10 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/e2e"
 	"github.com/nicholas-fedor/gofi/e2e/fake/soundcloudtest"
 	"github.com/nicholas-fedor/gofi/e2e/fixture"
 	"github.com/nicholas-fedor/gofi/e2e/harness"
+	"github.com/nicholas-fedor/gofi/e2e/setup"
 	"github.com/nicholas-fedor/gofi/e2e/terminal"
 	"github.com/nicholas-fedor/gofi/internal/e2eenv"
 )
@@ -41,14 +41,14 @@ func TestSoundCloud(t *testing.T) {
 
 	tui := harness.Start(t, harness.Options{
 		Setup: func(ctx context.Context, sb *harness.Sandbox) error {
-			seedErr := e2e.SeedLibrary(ctx, sb, fixture.DefaultLibrary())
+			seedErr := setup.SeedLibrary(ctx, sb, fixture.DefaultLibrary())
 			if seedErr != nil {
 				return seedErr
 			}
 
 			var addErr error
 
-			added, addErr = e2e.AddSoundCloud(ctx, sb, env, passphrase, soundcloudtest.ClientID,
+			added, addErr = setup.AddSoundCloud(ctx, sb, env, passphrase, soundcloudtest.ClientID,
 				soundcloudtest.ClientSecret)
 
 			return addErr
@@ -130,7 +130,7 @@ func TestSoundCloudAddInTUI(t *testing.T) {
 
 	tui.Press("tab", "enter")
 
-	back, err := e2e.Browse(t.Context(), tui.Clipboard(t, screenTimeout))
+	back, err := setup.Browse(t.Context(), tui.Clipboard(t, screenTimeout))
 	require.NoError(t, err)
 
 	tui.Press("shift+tab")
