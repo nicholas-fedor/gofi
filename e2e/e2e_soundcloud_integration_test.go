@@ -17,8 +17,10 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e"
 	"github.com/nicholas-fedor/gofi/e2e/fake/soundcloudtest"
 	"github.com/nicholas-fedor/gofi/internal/e2eenv"
-	soundcloudkind "github.com/nicholas-fedor/gofi/internal/source/kinds/soundcloud"
 )
+
+// redirectURI is the redirect address gofi asks the user to register with their SoundCloud app.
+const redirectURI = "http://127.0.0.1:8765/callback"
 
 // TestSoundCloud covers SoundCloud added headless with gofi source add soundcloud against a fake
 // SoundCloud that GOFI_E2E_SOUNDCLOUD names. It signs in by pasting the address the browser ended
@@ -52,7 +54,7 @@ func TestSoundCloud(t *testing.T) {
 	})
 	tui.WaitFor(t, "Mezzanine", startTimeout)
 
-	assert.Contains(t, added, "Register this redirect URI in your SoundCloud app:\n\n  "+soundcloudkind.RedirectURI)
+	assert.Contains(t, added, "Register this redirect URI in your SoundCloud app:\n\n  "+redirectURI)
 	assert.Contains(t, added, "Added SoundCloud (SoundCloud · nick)")
 
 	tui.Press("/")
@@ -108,7 +110,7 @@ func TestSoundCloudAddInTUI(t *testing.T) {
 	tui.Press("j", "j", "j", "enter")
 	tui.Answer(t, secretsPrompt, passphrase)
 	tui.WaitForFunc(t, "the Add SoundCloud dialog", containsAll(
-		"╭─ Add SoundCloud ─", "Your own app from soundcloud.com/you/apps.", "Redirect URI "+soundcloudkind.RedirectURI,
+		"╭─ Add SoundCloud ─", "Your own app from soundcloud.com/you/apps.", "Redirect URI "+redirectURI,
 		"Client ID", "Client secret",
 	), screenTimeout)
 

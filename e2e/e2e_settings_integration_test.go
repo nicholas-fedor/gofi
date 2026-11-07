@@ -19,7 +19,6 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e"
 	"github.com/nicholas-fedor/gofi/e2e/fake/lastfmtest"
 	"github.com/nicholas-fedor/gofi/e2e/fake/listenbrainztest"
-	"github.com/nicholas-fedor/gofi/internal/scrobble/lastfm"
 )
 
 // Settings fixtures.
@@ -255,5 +254,5 @@ func TestSettingsLinkLastfm(t *testing.T) {
 	require.NoError(t, err)
 	assert.Regexp(t, `lastfm\s+linked as `+e2e.LastfmUser, out)
 
-	noLeaks(t, tui, e2e.LastfmKey, e2e.LastfmSecret, e2e.LastfmSession, lastfm.AuthURL, passphrase)
+	noLeaks(t, tui, e2e.LastfmKey, e2e.LastfmSecret, e2e.LastfmSession, lastfmAuthPage, passphrase)
 }

@@ -13,8 +13,6 @@ import (
 	"os"
 	"path/filepath"
 	"time"
-
-	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
 // Album is an album of a fixture library.
@@ -219,6 +217,19 @@ func WriteLibrary(dir string, albums []Album) error {
 	return nil
 }
 
+// frameCount returns how many frames play for length at rate. Fixtures last minutes, so the
+// product stays well inside an int64.
+//
+// Parameters:
+//   - length: how long the frames play.
+//   - rate: the frames a second.
+//
+// Returns:
+//   - int: the frames, rounded down.
+func frameCount(length time.Duration, rate int) int {
+	return int(length * time.Duration(rate) / time.Second)
+}
+
 // wavFile returns a silent WAV file for one track of an album, followed by its ID3v1 tag.
 //
 // Parameters:
@@ -228,7 +239,7 @@ func WriteLibrary(dir string, albums []Album) error {
 // Returns:
 //   - []byte: the file.
 func wavFile(album *Album, index int) []byte {
-	samples := uint32(media.FrameCount(album.Tracks[index].Length, wavRate)) //nolint:gosec // Fixtures are short.
+	samples := uint32(frameCount(album.Tracks[index].Length, wavRate)) //nolint:gosec // Fixtures are short.
 	header := wavHeader{
 		RIFF: [4]byte{'R', 'I', 'F', 'F'}, Size: wavHeaderSize - wavChunkHeader + samples,
 		WAVE: [4]byte{'W', 'A', 'V', 'E'}, Fmt: [4]byte{'f', 'm', 't', ' '}, FmtSize: wavFmtSize,

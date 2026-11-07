@@ -18,11 +18,12 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e"
 	"github.com/nicholas-fedor/gofi/e2e/fake/lastfmtest"
 	"github.com/nicholas-fedor/gofi/e2e/fake/listenbrainztest"
-	"github.com/nicholas-fedor/gofi/internal/scrobble/lastfm"
 )
 
 // Scrobbling fixtures.
 const (
+	// lastfmAuthPage is the page where a user allows gofi on Last.fm.
+	lastfmAuthPage = "https://www.last.fm/api/auth/"
 	// scrobbleToken is the ListenBrainz token, distinctive so the test can look for it.
 	scrobbleToken = "lb-e2e-token-SECRET-7f3a"
 	// listenTimeout covers the 30 s a 40 s track plays before it counts, and the submission.
@@ -134,7 +135,7 @@ func TestScrobbleLastfm(t *testing.T) {
 	album := e2e.Album{Title: "Protection", Artist: "Massive Attack", Year: 1994, Plays: 0, Tracks: []e2e.Track{
 		{Title: "Karmacoma", Length: 40 * time.Second},
 	}}
-	secrets := []string{e2e.LastfmKey, e2e.LastfmSecret, e2e.LastfmSession, lastfm.AuthURL, passphrase}
+	secrets := []string{e2e.LastfmKey, e2e.LastfmSecret, e2e.LastfmSession, lastfmAuthPage, passphrase}
 
 	var login string
 
@@ -166,7 +167,7 @@ func TestScrobbleLastfm(t *testing.T) {
 	// The sandbox outlives gofi, for its files to be read after it quits.
 	sb := tui.Sandbox()
 
-	assert.Contains(t, login, lastfm.AuthURL+"?api_key="+e2e.LastfmKey, "the user is shown the page")
+	assert.Contains(t, login, lastfmAuthPage+"?api_key="+e2e.LastfmKey, "the user is shown the page")
 	assert.Contains(t, login, "Linked Last.fm as "+e2e.LastfmUser)
 
 	tui.WaitFor(t, "Protection", startTimeout)
