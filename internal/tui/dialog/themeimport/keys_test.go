@@ -1,0 +1,62 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package themeimport
+
+import (
+	"testing"
+
+	tea "charm.land/bubbletea/v2"
+	"github.com/stretchr/testify/assert"
+
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/tui/widget/form"
+)
+
+// board returns the Import theme dialog as its board shows it. The file is named and read, and
+// the field has focus.
+func board(t *testing.T) *Dialog {
+	t.Helper()
+
+	d := New(deps(t, designtest.NewThemeKeeper(designtest.ThemeImport(t))), designtest.BuiltinThemes(t))
+	d.file = form.NewInput(designtest.BoardThemeFile)
+	d.imported = designtest.ThemeImport(t)
+
+	return d
+}
+
+// deps returns the dialog's dependencies over keeper, with its calls run at once.
+func deps(t *testing.T, keeper Keeper) Deps {
+	t.Helper()
+
+	return Deps{Keeper: keeper, Run: designtest.Run(t)}
+}
+
+// TestDialogKey covers the dialog's other input:
+//   - esc and Cancel close the dialog.
+//   - keys edit nothing while a button has focus, and nor does a paste there.
+//   - messages that are not the dialog's are left alone.
+func TestDialogKey(t *testing.T) {
+	t.Parallel()
+
+	d := board(t)
+
+	_, closed := d.Key(keymap.Esc, "")
+	assert.True(t, closed)
+
+	d.focus.At = CancelControl
+	_, closed = d.Key(keymap.Enter, "")
+	assert.True(t, closed)
+
+	cmd, closed := d.Key("x", "x")
+	assert.Nil(t, cmd)
+	assert.False(t, closed)
+	assert.Nil(t, d.Paste("x"))
+	assert.Equal(t, designtest.BoardThemeFile, d.file.Text())
+
+	_, _, ok := d.Land(tea.KeyPressMsg{})
+	assert.False(t, ok)
+
+	d.Release()
+}

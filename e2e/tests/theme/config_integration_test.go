@@ -14,7 +14,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/e2e/suite"
 	"github.com/nicholas-fedor/gofi/e2e/terminal"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/foundations/theme"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
 
 // themeBackground returns the background color of a built-in theme, as a dark terminal shows it.

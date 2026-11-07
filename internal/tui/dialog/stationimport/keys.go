@@ -1,0 +1,109 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package stationimport
+
+import (
+	tea "charm.land/bubbletea/v2"
+
+	"github.com/nicholas-fedor/gofi/internal/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/tui/paging"
+	"github.com/nicholas-fedor/gofi/internal/tui/widget/form"
+)
+
+// Key handles a key press. Esc closes the dialog, and enter presses the control in focus. In the
+// File field the keys edit the path, and enter reads the playlist. On the stations:
+//   - the list keys move the cursor.
+//   - space checks or unchecks the station under it.
+//   - a checks them all.
+//   - enter imports the checked ones.
+//
+// Tab and shift+tab move between the controls.
+//
+// Parameters:
+//   - key: the key press.
+//   - text: the text the key types, or "".
+//
+// Returns:
+//   - tea.Cmd: the call the key starts, or nil.
+//   - bool: whether the dialog closed.
+func (d *Dialog) Key(key, text string) (tea.Cmd, bool) {
+	switch {
+	case key == keymap.Esc:
+		return nil, true
+	case key == keymap.Enter:
+		return d.press()
+	case d.focus.At == ListControl:
+		d.listKey(key)
+
+		return nil, false
+	case d.focus.Move(key):
+		return nil, false
+	case d.focus.At == FileControl:
+		if !d.path.CursorKey(key) && d.path.Edit(key, text) {
+			d.status = form.Status{Text: "", Tone: form.ToneNone}
+		}
+
+		return nil, false
+	default:
+		return nil, false
+	}
+}
+
+// Paste puts pasted text into the File field while it has focus.
+//
+// Parameters:
+//   - text: the text.
+//
+// Returns:
+//   - tea.Cmd: nil.
+func (d *Dialog) Paste(text string) tea.Cmd {
+	if d.focus.At == FileControl {
+		d.path.Insert(text)
+	}
+
+	return nil
+}
+
+// listKey handles a key press while the stations have focus:
+//   - the list keys move the cursor.
+//   - space checks or unchecks the station under it.
+//   - a checks them all or unchecks them all.
+//   - tab and shift+tab move the focus on.
+//
+// Parameters:
+//   - key: the key press.
+func (d *Dialog) listKey(key string) {
+	switch {
+	case key == keymap.Toggle:
+		d.toggle()
+	case key == keymap.ToggleAll:
+		d.toggleAll()
+	case key == keymap.NextFocus || key == keymap.PrevFocus:
+		d.focus.Move(key)
+	case paging.Moves(key):
+		d.pos.Cursor = paging.Moved(d.pos.Cursor, len(d.entries), listRows, key)
+		d.pos.Offset = paging.Scrolled(d.pos.Offset, d.pos.Cursor, listRows, len(d.entries))
+	default:
+		// Other keys do nothing on the stations.
+	}
+}
+
+// press presses the control in focus. The File field reads the playlist. The stations and Import
+// import the checked ones. Cancel closes the dialog.
+//
+// Returns:
+//   - tea.Cmd: the call the control starts, or nil.
+//   - bool: whether the dialog closed.
+func (d *Dialog) press() (tea.Cmd, bool) {
+	switch d.focus.At {
+	case FileControl:
+		return d.readCmd(), false
+	case ListControl, ImportControl:
+		return d.importCmd(), false
+	case CancelControl:
+		return nil, true
+	default:
+		return nil, false
+	}
+}

@@ -1,0 +1,367 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package search
+
+import (
+	"slices"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/search"
+	"github.com/nicholas-fedor/gofi/internal/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
+	"github.com/nicholas-fedor/gofi/internal/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/tui/style"
+	"github.com/nicholas-fedor/gofi/internal/tui/view"
+)
+
+// fakeMarks calls an album or a track a favorite as its predicates say, and no artist or queue
+// entry.
+type fakeMarks struct {
+	// album tells the favorite albums.
+	album func(album *media.Album) bool
+	// track tells the favorite tracks.
+	track func(track *media.Track) bool
+}
+
+// The fake stands in for the TUI's marks.
+var _ view.Marks = fakeMarks{album: nil, track: nil}
+
+// Album reports what the album predicate says.
+func (f fakeMarks) Album(album *media.Album) bool { return f.album(album) }
+
+// Artist reports that no artist is a favorite.
+func (fakeMarks) Artist(*media.Artist) bool { return false }
+
+// Track reports what the track predicate says.
+func (f fakeMarks) Track(track *media.Track) bool { return f.track(track) }
+
+// Queued reports that no queue entry is a favorite.
+func (fakeMarks) Queued(*playback.Item) bool { return false }
+
+// Expected panels.
+const (
+	// boardPanel is rows 2 to 18 of the 80x24 search board, the Search panel, as
+	// testdata/design/search-80x24.txt holds them.
+	boardPanel = `╭─ Search 43 results · 2 of 3 sources ─────────────────────────────────────────╮
+│ Local 43 ───────────────────────────────────────────────── see all › · 18 ms │
+│ ARTISTS 1                                                                    │
+│ Boards of Canada                  6 albums                                   │
+│ ALBUMS 6                                                                     │
+│ Music Has the Right to Children   Boards of Canada · 1998                    │
+│ Geogaddi                          Boards of Canada · 2002                    │
+│ Tomorrow’s Harvest                Boards of Canada · 2013                    │
+│ TRACKS 36                                                                    │
+│ Roygbiv                           Music Has the Right to Childr…        2:31 │
+│ Dayvan Cowboy                     Trans Canada Highway                  5:00 │
+│ Olson                             Music Has the Right to Childr…        1:31 │
+│                                                                              │
+│ Jellyfin ─────────────────────────────────────────────────── error: HTTP 500 │
+│ Navidrome ─────────────────────────────────────────────────────── searching… │
+│ Plex ───────────────────────────────────────────────────────── not in search │
+╰──────────────────────────────────────────────────────────────────────────────╯`
+
+	// singlePanel is the Search panel at 80x17 with the search scoped to Navidrome, following
+	// the single-source board at 120x36: no see all, blank lines between kinds, and the visible
+	// rows in the bottom border.
+	singlePanel = `╭─ Search 16 results · 1 of 1 source ──────────────────────────────────────────╮
+│ Navidrome 16 ───────────────────────────────────────────────────────── 41 ms │
+│ ARTISTS 1                                                                    │
+│ Boards of Canada                  9 albums                                   │
+│                                                                              │
+│ ALBUMS 3                                                                     │
+│ Music Has the Right to Children   Boards of Canada · 1998                    │
+│ Geogaddi                          Boards of Canada · 2002                    │
+│ Tomorrow’s Harvest                Boards of Canada · 2013                    │
+│                                                                              │
+│ TRACKS 12                                                                    │
+│ Roygbiv                           Music Has the Right to Childr…        2:31 │
+│ Dayvan Cowboy                     Trans Canada Highway                  5:00 │
+│ Olson                             Music Has the Right to Childr…        1:31 │
+│ Reach for the Dead                Tomorrow’s Harvest                    4:48 │
+│ Kid for Today                     In a Beautiful Place Out in t…        6:44 │
+╰────────────────────────────────────────────────────────────────── 1–9 of 16 ─╯`
+)
+
+// styleOf returns the escape sequence of the style run that text is drawn in, on one rendered
+// row.
+func styleOf(t *testing.T, row, text string) string {
+	t.Helper()
+
+	at := strings.Index(row, text)
+	require.GreaterOrEqual(t, at, 0, "the row holds %q", text)
+
+	start := strings.LastIndex(row[:at], "\x1b[")
+	require.GreaterOrEqual(t, start, 0)
+
+	return row[start : start+strings.Index(row[start:], "m")+1]
+}
+
+// drawn draws s in a panel of the given size and returns the canvas.
+func drawn(t *testing.T, s *State, width, height int) *canvas.Canvas {
+	t.Helper()
+
+	pal := designtest.Palette(t)
+	cv := canvas.New(width, height, pal.Base)
+	area := layout.Rect{Col: 0, Row: 0, Width: width, Height: height}
+
+	s.Draw(cv, &area, &view.Frame{Playback: nil, Marks: nil, Control: nil, Covers: nil}, pal)
+
+	return cv
+}
+
+// TestDrawSearchMatchesBoard covers the Search panel reproducing the 80x24 board below its tab
+// strip: the title and counts, the Local group cut to fit with its kinds sharing the rows, the
+// selection bar across both columns, and the headers of the failed, searching and out of
+// search groups, each in its token's color.
+func TestDrawSearchMatchesBoard(t *testing.T) {
+	t.Parallel()
+
+	pal := designtest.Palette(t)
+	s := boardState(t, 15)
+
+	// The board highlights the first album.
+	s.move("down")
+
+	cv := canvas.New(80, 24, pal.Base)
+	area := layout.Rect{Col: 0, Row: 2, Width: 80, Height: 17}
+	s.Draw(cv, &area, &view.Frame{Playback: nil, Marks: nil, Control: nil, Covers: nil}, pal)
+
+	plain := strings.Split(cv.Plain(), "\n")
+	assert.Equal(t, boardPanel, strings.Join(plain[2:19], "\n"))
+
+	rendered := strings.Split(cv.Render(), "\n")
+
+	assert.Contains(t, rendered[7], designtest.SGR(pal.CursorBold)+" Music Has the Right to Children   Boards of Canada · 1998"+
+		strings.Repeat(" ", 19)+designtest.SGR(pal.Base)+" ", "the bar runs to the last inside cell but one")
+
+	// tests lists text on the board and the style it is drawn in.
+	tests := []struct {
+		// text is the text.
+		text string
+		// style is its style.
+		style canvas.Style
+		// row is the canvas row.
+		row int
+	}{
+		{row: 2, text: "Search", style: pal.AccentBold},
+		{row: 2, text: "43 results", style: pal.Dim},
+		{row: 3, text: "Local", style: pal.Title},
+		{row: 3, text: " 43", style: pal.Dim},
+		{row: 3, text: "───", style: pal.Border},
+		{row: 3, text: "see all ›", style: pal.Muted},
+		{row: 3, text: "18 ms", style: pal.Dim},
+		{row: 4, text: "ARTISTS", style: pal.DimBold},
+		{row: 5, text: "Boards of Canada", style: pal.Text},
+		{row: 5, text: "6 albums", style: pal.Dim},
+		{row: 8, text: "Boards of Canada · 2002", style: pal.Muted},
+		{row: 11, text: "Music Has the Right", style: pal.Muted},
+		{row: 11, text: "2:31", style: pal.Dim},
+		{row: 15, text: "Jellyfin", style: pal.Title},
+		{row: 15, text: "error: HTTP 500", style: pal.Style(theme.Error, theme.Background, false)},
+		{row: 16, text: "searching…", style: pal.Dim},
+		{row: 17, text: "Plex", style: pal.Dim},
+		{row: 17, text: "not in search", style: pal.Dim},
+	}
+
+	for _, tt := range tests {
+		assert.Equal(t, designtest.SGR(tt.style), styleOf(t, rendered[tt.row], tt.text), "%q on row %d", tt.text, tt.row)
+	}
+}
+
+// TestDrawSearchSingleSource covers a search scoped to one source. Every kind shows with blank
+// lines between them, and the header offers no see all. The bottom border tells the visible rows,
+// and the results scroll to keep the cursor in view.
+func TestDrawSearchSingleSource(t *testing.T) {
+	t.Parallel()
+
+	s := singleState(t, 15)
+
+	assert.Equal(t, singlePanel, drawn(t, s, 80, 17).Plain())
+
+	s.move("end")
+
+	plain := strings.Split(drawn(t, s, 80, 17).Plain(), "\n")
+	assert.Equal(t, "│ Tomorrow’s Harvest                Boards of Canada · 2013                    │", plain[1])
+	assert.Equal(t, "│ TRACKS 12                                                                    │", plain[3])
+	assert.Equal(t, "│ Track 12                          Music Has the Right to Childr…        4:00 │", plain[15])
+	assert.Equal(t, "╰───────────────────────────────────────────────────────────────── 4–16 of 16 ─╯", plain[16])
+}
+
+// TestDrawSearchEmpty covers the panel before a query: the title alone and no rows.
+func TestDrawSearchEmpty(t *testing.T) {
+	t.Parallel()
+
+	s := newState(t, designtest.IdleSearchMembers(t))
+	plain := strings.Split(drawn(t, s, 80, 5).Plain(), "\n")
+
+	assert.Equal(t, "╭─ Search ─────────────────────────────────────────────────────────────────────╮", plain[0])
+	assert.Equal(t, "│"+strings.Repeat(" ", 78)+"│", plain[1])
+}
+
+// TestDrawSearchNothingFound covers a search every source has answered without a match: one row
+// in text-dim below the groups says so, while a search still waiting on a source shows none.
+func TestDrawSearchNothingFound(t *testing.T) {
+	t.Parallel()
+
+	s := newState(t, designtest.IdleSearchMembers(t))
+	s.Resize(panelOf(10))
+	require.NotNil(t, s.setQuery("nothing here"))
+
+	answers := answersOf(t, s.tick(tickMsg{gen: s.gen}))
+	require.Len(t, answers, 3)
+
+	for i := range answers[:2] {
+		answers[i].answer = search.Answer{Results: media.Results{}, Took: time.Millisecond}
+		s.answer(&answers[i])
+	}
+
+	assert.NotContains(t, drawn(t, s, 80, 12).Plain(), noResultsCopy, "a source is still searching")
+
+	answers[2].answer = search.Answer{Err: designtest.ErrHTTP500, Took: time.Millisecond}
+	s.answer(&answers[2])
+
+	cv := drawn(t, s, 80, 12)
+	plain := strings.Split(cv.Plain(), "\n")
+	row := slices.IndexFunc(plain, func(line string) bool { return strings.Contains(line, noResultsCopy) })
+	require.Positive(t, row, cv.Plain())
+	assert.True(t, strings.HasPrefix(plain[row], "│ "+noResultsCopy+" "), plain[row])
+	assert.Equal(t, designtest.Palette(t).Style(theme.TextDim, theme.Background, false), cv.StyleAt(2, row), "the row is dim")
+	assert.Contains(t, plain[row-1], "not in search", "it sits below the last group")
+}
+
+// TestColumnsFor covers the result columns at the 80x24 board's panel and at the 120x36
+// board's, whose details start at columns 36 and 68.
+func TestColumnsFor(t *testing.T) {
+	t.Parallel()
+
+	assert.Equal(t, columns{first: 2, second: 36, end: 78, firstWidth: 32, secondWidth: 30},
+		columnsFor(&layout.Rect{Col: 1, Row: 3, Width: 78, Height: 15}))
+	assert.Equal(t, columns{first: 26, second: 68, end: 118, firstWidth: 40, secondWidth: 30},
+		columnsFor(&layout.Rect{Col: 25, Row: 2, Width: 94, Height: 27}))
+}
+
+// TestStatusSegments covers the status at the right of each kind of group header, in its
+// token's color, with a long error cut to its room.
+func TestStatusSegments(t *testing.T) {
+	t.Parallel()
+
+	pal := designtest.Palette(t)
+	warning := pal.Style(theme.Warning, theme.Background, false)
+	failure := pal.Style(theme.Error, theme.Background, false)
+
+	// tests lists each group and the status it shows.
+	tests := []struct {
+		// name names the case.
+		name string
+		// lead is the text before a finished search's time.
+		lead string
+		// want is the status.
+		want []style.Segment
+		// group is the group.
+		group sourceGroup
+		// room is the room for an error.
+		room int
+	}{
+		{
+			name: "searching", group: sourceGroup{status: statusSearching}, room: 40,
+			want: []style.Segment{{Style: pal.Dim, Text: "searching…"}},
+		},
+		{
+			name: "done with see all", group: sourceGroup{status: statusDone, took: 18 * time.Millisecond},
+			lead: seeAll, room: 40,
+			want: []style.Segment{{Style: pal.Muted, Text: "see all › · "}, {Style: pal.Dim, Text: "18 ms"}},
+		},
+		{
+			name: "done on its own", group: sourceGroup{status: statusDone, took: 41 * time.Millisecond}, room: 40,
+			want: []style.Segment{{Style: pal.Dim, Text: "41 ms"}},
+		},
+		{
+			name: "timed out", group: sourceGroup{status: statusTimedOut, err: search.ErrTimedOut}, room: 40,
+			want: []style.Segment{{Style: warning, Text: "timed out"}},
+		},
+		{
+			name: "failed", group: sourceGroup{status: statusFailed, err: designtest.ErrHTTP500}, room: 40,
+			want: []style.Segment{{Style: failure, Text: "error: HTTP 500"}},
+		},
+		{
+			name: "failed with little room", group: sourceGroup{status: statusFailed, err: designtest.ErrHTTP500}, room: 10,
+			want: []style.Segment{{Style: failure, Text: "error: HT…"}},
+		},
+		{
+			name: "not in search", group: sourceGroup{status: statusOut}, room: 40,
+			want: []style.Segment{{Style: pal.Dim, Text: "not in search"}},
+		},
+		{name: "unknown", group: sourceGroup{status: 0}, room: 40, want: nil},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			assert.Equal(t, tt.want, statusSegments(&tt.group, tt.lead, tt.room, pal))
+		})
+	}
+}
+
+// TestFavorite covers the marks of the results: an album or a track the marks call a favorite, no
+// mark without marks, and never an artist or a playlist.
+func TestFavorite(t *testing.T) {
+	t.Parallel()
+
+	s := boardState(t, 0)
+	group := slices.IndexFunc(s.groups, func(group sourceGroup) bool { return group.source.Key == source.LocalKey })
+	require.GreaterOrEqual(t, group, 0)
+
+	yes := fakeMarks{album: func(*media.Album) bool { return true }, track: func(*media.Track) bool { return true }}
+
+	for _, kind := range []resultKind{kindAlbum, kindTrack} {
+		line := resultLine{group: group, index: 0, what: lineItem, kind: kind}
+		assert.True(t, favorite(s, &line, yes), "kind %d", kind)
+		assert.False(t, favorite(s, &line, nil), "kind %d with no predicate", kind)
+	}
+
+	for _, kind := range []resultKind{kindArtist, kindPlaylist} {
+		line := resultLine{group: group, index: 0, what: lineItem, kind: kind}
+		assert.False(t, favorite(s, &line, yes), "kind %d", kind)
+	}
+}
+
+// TestDrawMarks covers the favorites' marks in the gutter left of their titles, as the marks
+// call them, and none on the rows that are no favorites.
+func TestDrawMarks(t *testing.T) {
+	t.Parallel()
+
+	s := boardState(t, 15)
+	pal := designtest.Palette(t)
+	cv := canvas.New(80, 17, pal.Base)
+	area := layout.Rect{Col: 0, Row: 0, Width: 80, Height: 17}
+
+	marks := fakeMarks{
+		album: func(album *media.Album) bool { return album.Title == "Geogaddi" },
+		track: func(*media.Track) bool { return false },
+	}
+	s.Draw(cv, &area, &view.Frame{Playback: nil, Marks: marks, Control: nil, Covers: nil}, pal)
+
+	for line := range strings.SplitSeq(cv.Plain(), "\n") {
+		cells := []rune(line)
+		if !strings.HasPrefix(line, "│") {
+			continue
+		}
+
+		if strings.HasPrefix(string(cells[2:]), "Geogaddi") {
+			assert.Equal(t, style.GlyphFavorite, string(cells[1]), "the favorite album is marked")
+		} else {
+			assert.Equal(t, " ", string(cells[1]), line)
+		}
+	}
+}

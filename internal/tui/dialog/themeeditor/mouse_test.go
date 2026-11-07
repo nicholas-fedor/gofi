@@ -1,0 +1,86 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package themeeditor
+
+import (
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	confirmdialog "github.com/nicholas-fedor/gofi/internal/tui/dialog/confirm"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
+	"github.com/nicholas-fedor/gofi/internal/tui/keymap"
+)
+
+// TestThemeEditorPress covers clicks on the editor's controls:
+//   - a token moves the cursor to it.
+//   - an appearance is chosen.
+//   - an arrow nudges its channel.
+//   - a field takes focus.
+//   - Cancel cancels and Save saves.
+//   - the confirm keeps every click from the editor.
+//   - an unknown control does nothing.
+func TestThemeEditorPress(t *testing.T) {
+	t.Parallel()
+
+	keeper := designtest.NewThemeKeeper(nil)
+	keeper.SavePath = "/themes/gofi-dark-copy.toml"
+	editor := newBoardEditor(t, "gofi-dark")
+	editor.deps.Keeper = keeper
+
+	editor.Press(ListControl, designtest.BoardAccentRow)
+	assert.Equal(t, theme.Accent, editor.token())
+	assert.Equal(t, ListControl, editor.focus.At)
+
+	editor.Press(ModeControl, 1)
+	assert.Equal(t, theme.Light, editor.appearance)
+
+	editor.Press(BlueControl, -1)
+	assert.Equal(t, "#61E0ED", editor.values[theme.Accent])
+	assert.Equal(t, BlueControl, editor.focus.At)
+
+	editor.Press(NameControl, 0)
+	assert.Equal(t, NameControl, editor.focus.At)
+
+	cmd, closed := editor.Press(SaveControl, 0)
+	assert.False(t, closed)
+	require.NotNil(t, cmd)
+	assert.IsType(t, SavedMsg{}, cmd())
+	assert.Len(t, keeper.Created, 1)
+
+	asking := editorBoard(t, designtest.BoardAccent)
+	asking.Press(CancelControl, 0)
+	require.NotNil(t, asking.confirm)
+
+	asking.Press(ListControl, 0)
+	assert.Equal(t, designtest.BoardAccentRow, asking.cursor, "the confirm keeps clicks from the editor")
+
+	cmd, closed = newBoardEditor(t, "gofi-dark").Press(Controls, 0)
+	assert.Nil(t, cmd)
+	assert.False(t, closed)
+}
+
+// TestThemeEditorClick covers a click on a button of Discard changes. Cancel goes back to the
+// editor, and Discard closes it. A click with no confirm showing does nothing.
+func TestThemeEditorClick(t *testing.T) {
+	t.Parallel()
+
+	editor := editorBoard(t, designtest.BoardAccent)
+
+	_, closed := editor.Click(confirmdialog.ActionControl)
+	assert.False(t, closed, "no confirm shows")
+
+	editor.Key(keymap.Esc, "")
+	require.NotNil(t, editor.confirm)
+
+	_, closed = editor.Click(confirmdialog.CancelControl)
+	assert.False(t, closed)
+	assert.Nil(t, editor.confirm, "Cancel goes back to the editor")
+
+	editor.Key(keymap.Esc, "")
+	_, closed = editor.Click(confirmdialog.ActionControl)
+	assert.True(t, closed, "Discard closes the editor")
+}

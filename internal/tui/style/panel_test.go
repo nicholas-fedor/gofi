@@ -1,0 +1,189 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package style
+
+import (
+	"strings"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
+	"github.com/nicholas-fedor/gofi/internal/tui/layout"
+)
+
+// TestToolbarCol covers the column the toolbar starts at, which the drawn border agrees with, in:
+//   - a panel whose count keeps free cells.
+//   - one whose count fills them.
+//   - one without a count.
+func TestToolbarCol(t *testing.T) {
+	t.Parallel()
+
+	pal := gofiPalette(t)
+	area := layout.Rect{Col: 3, Row: 0, Width: 90, Height: 4}
+	toolbar := []Segment{{Style: pal.Text, Text: " ≡ List "}, {Style: pal.Text, Text: " ▦ Grid "}}
+
+	for _, count := range []string{"", "12", "1,046", "123,456"} {
+		spec := Panel{
+			Title: "Albums", Count: count, Footer: "", Background: theme.Background, Toolbar: toolbar, Menus: nil,
+			CountCells: 6, Dashes: 2, Focused: true,
+		}
+
+		cv := canvas.New(100, 4, pal.Base)
+		DrawPanel(cv, &area, &spec, pal)
+
+		top := []rune(strings.Split(cv.Plain(), "\n")[0])
+		assert.Equal(t, toolbar[0].Text+toolbar[1].Text,
+			string(top[ToolbarCol(&area, &spec):ToolbarCol(&area, &spec)+16]), "count %q", count)
+	}
+}
+
+// TestMarkToolbar covers each toolbar segment taking the tag given for it, from the column the
+// toolbar starts at. The segments past the tags or with a nil tag take none.
+func TestMarkToolbar(t *testing.T) {
+	t.Parallel()
+
+	pal := gofiPalette(t)
+	area := layout.Rect{Col: 3, Row: 0, Width: 90, Height: 4}
+	spec := Panel{
+		Title: "Albums", Count: "", Footer: "", Background: theme.Background, Menus: nil, CountCells: 6, Dashes: 2,
+		Toolbar: []Segment{
+			{Style: pal.Text, Text: " ≡ List "}, {Style: pal.Text, Text: " ▦ Grid "}, {Style: pal.Text, Text: " more "},
+		},
+		Focused: true,
+	}
+
+	cv := canvas.New(100, 4, pal.Base)
+	MarkToolbar(cv, &area, &spec, []any{"list", nil})
+
+	zones := cv.Zones()
+	require.Len(t, zones, 1)
+	assert.Equal(t, "list", zones[0].Tag)
+	assert.Equal(t, ToolbarCol(&area, &spec), zones[0].Col)
+	assert.Equal(t, canvas.Width(" ≡ List "), zones[0].Width)
+}
+
+// TestDrawPanel covers a drawn panel:
+//   - its rounded border with the title, the count and the footer in it.
+//   - the inside it returns.
+//   - the focus colors, which a blurred palette leaves out.
+func TestDrawPanel(t *testing.T) {
+	t.Parallel()
+
+	pal := gofiPalette(t)
+	area := layout.Rect{Col: 1, Row: 1, Width: 30, Height: 5}
+	spec := Panel{
+		Title: "Queue", Count: "12", Footer: "1–3 of 12", Background: theme.Background, Toolbar: nil, Menus: nil,
+		CountCells: 0, Dashes: 0, Focused: true,
+	}
+
+	cv := canvas.New(32, 7, pal.Base)
+	inside := DrawPanel(cv, &area, &spec, pal)
+
+	assert.Equal(t, layout.Rect{Col: 2, Row: 2, Width: 28, Height: 3}, inside)
+
+	rows := strings.Split(cv.Plain(), "\n")
+	assert.Equal(t, " ╭─ Queue 12 ─────────────────╮", strings.TrimRight(rows[1], " "))
+	assert.Equal(t, " │                            │", strings.TrimRight(rows[3], " "))
+	assert.Equal(t, " ╰──────────────── 1–3 of 12 ─╯", strings.TrimRight(rows[5], " "))
+	assert.Equal(t, pal.Theme.Color(theme.BorderFocus), cv.StyleAt(1, 1).FG, "a focused border")
+	assert.Equal(t, pal.Theme.Color(theme.Accent), cv.StyleAt(5, 1).FG, "a focused title")
+
+	blurred := *pal
+	blurred.Blurred = true
+
+	DrawPanel(cv, &area, &spec, &blurred)
+	assert.Equal(t, pal.Theme.Color(theme.Border), cv.StyleAt(1, 1).FG, "a blurred border")
+	assert.Equal(t, pal.Theme.Color(theme.TextMuted), cv.StyleAt(5, 1).FG, "a blurred title")
+}
+
+// TestPanelMenus covers the menus at the right of the top border, which end three cells from the
+// right edge. It also covers the cells they take.
+func TestPanelMenus(t *testing.T) {
+	t.Parallel()
+
+	pal := gofiPalette(t)
+	area := layout.Rect{Col: 0, Row: 0, Width: 40, Height: 3}
+	menus := []Segment{{Style: pal.Text, Text: "Local ▾"}, {Style: pal.Text, Text: Separator}, {Style: pal.Text, Text: "Year ▾"}}
+	spec := Panel{
+		Title: "Albums", Count: "", Footer: "", Background: theme.Background, Toolbar: nil, Menus: menus,
+		CountCells: 0, Dashes: 0, Focused: false,
+	}
+
+	require.Equal(t, 16, MenusWidth(menus))
+	assert.Equal(t, 40-3-16, MenusCol(&area, menus))
+
+	cv := canvas.New(40, 3, pal.Base)
+	DrawPanel(cv, &area, &spec, pal)
+
+	top, _, _ := strings.Cut(cv.Plain(), "\n")
+	assert.True(t, strings.HasSuffix(top, " Local ▾ · Year ▾ ─╮"), top)
+}
+
+// TestMenusFit covers menus fitting the top border after the title and the count, or the
+// toolbar, with a cell of the rule between, and menus a cell too wide for it.
+func TestMenusFit(t *testing.T) {
+	t.Parallel()
+
+	pal := gofiPalette(t)
+	area := layout.Rect{Col: 0, Row: 0, Width: 40, Height: 3}
+	spec := Panel{
+		Title: "Artists", Count: "336", Footer: "", Background: theme.Background, Toolbar: nil, Menus: nil,
+		CountCells: 0, Dashes: 0, Focused: false,
+	}
+
+	// "╭─ Artists 336 " takes 15 cells, a rule cell and a space follow, and the menus end 3 cells
+	// from the right edge, which leaves them 20 cells.
+	spec.Menus = []Segment{{Style: pal.Text, Text: strings.Repeat("x", 20)}}
+	require.True(t, MenusFit(&area, &spec))
+
+	cv := canvas.New(40, 3, pal.Base)
+	DrawPanel(cv, &area, &spec, pal)
+
+	top, _, _ := strings.Cut(cv.Plain(), "\n")
+	assert.Equal(t, "╭─ Artists 336 ─ "+strings.Repeat("x", 20)+" ─╮", top)
+
+	spec.Menus = []Segment{{Style: pal.Text, Text: strings.Repeat("x", 21)}}
+	assert.False(t, MenusFit(&area, &spec), "no cell of the rule is left")
+
+	// The toolbar starts after a space and ends with one, at cell 25, which leaves the menus 10
+	// cells.
+	spec.Toolbar = []Segment{{Style: pal.Text, Text: " ≡ List "}}
+	spec.Menus = []Segment{{Style: pal.Text, Text: strings.Repeat("x", 10)}}
+	assert.True(t, MenusFit(&area, &spec), "the menus fit after the toolbar")
+
+	spec.Menus = []Segment{{Style: pal.Text, Text: strings.Repeat("x", 11)}}
+	assert.False(t, MenusFit(&area, &spec), "the menus would reach the toolbar")
+}
+
+// TestDrawRoundBox covers a box's corners and sides, the rules along its top and bottom, and the
+// fill inside it.
+func TestDrawRoundBox(t *testing.T) {
+	t.Parallel()
+
+	pal := gofiPalette(t)
+	cv := canvas.New(6, 4, pal.Base)
+	box := layout.Rect{Col: 0, Row: 0, Width: 6, Height: 4}
+
+	DrawRoundBox(cv, &box, pal.Border, pal.Cursor)
+
+	assert.Equal(t, "╭────╮\n│    │\n│    │\n╰────╯", cv.Plain())
+	assert.Equal(t, pal.Cursor, cv.StyleAt(2, 1), "the inside takes the fill")
+	assert.Equal(t, pal.Border, cv.StyleAt(0, 1), "the sides take the edge")
+}
+
+// TestDrawRule covers a rule of the given length, which leaves the cells past it alone.
+func TestDrawRule(t *testing.T) {
+	t.Parallel()
+
+	pal := gofiPalette(t)
+	cv := canvas.New(6, 1, pal.Base)
+
+	DrawRule(cv, 1, 0, 3, pal.Border)
+
+	assert.Equal(t, " ───", strings.TrimRight(cv.Plain(), " "))
+	assert.Equal(t, pal.Border, cv.StyleAt(1, 0))
+}

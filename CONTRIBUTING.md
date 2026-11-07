@@ -123,7 +123,7 @@ gofi follows the Go house style that AGENTS.md describes, with three deliberate 
 - No test reaches the network or your home directory. Use `httptest` servers, `t.TempDir()`, a private `dbus-daemon`, and, in packages that resolve paths, a `TestMain` that calls `dirstest.RunIsolated`, which points `HOME` and the XDG variables at a temporary directory.
 - mockery generates testify mocks for every exported interface under `internal/` into `<pkg>/mocks/`. Hand-written fakes are fine where call expectations would be brittle, such as the fake audio sink and the in-memory secrets store.
 - Race tests cover anything concurrent. Use `testing/synctest` for anything driven by time.
-- The TUI tests compare rendered frames cell for cell with text exports of the design boards in `internal/ui/tui/testdata/design/`, at 80×24, 120×36 and 200×50. The view and dialog packages read them through `internal/ui/tui/designtest`.
+- The TUI tests compare rendered frames cell for cell with text exports of the design boards in `internal/tui/testdata/design/`, at 80×24, 120×36 and 200×50. The view and dialog packages read them through `internal/tui/designtest`.
 - A test that exposes a bug stays in the suite. Fix the bug rather than weaken the test.
 
 ## Design changes

@@ -1,0 +1,138 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package style
+
+import (
+	"github.com/nicholas-fedor/gofi/internal/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
+)
+
+// Palette holds the cell styles the TUI draws with. Every style comes from a semantic token, so
+// a theme change restyles everything.
+type Palette struct {
+	// Theme is the theme the styles come from, which Style takes other token pairs from.
+	Theme *theme.Theme
+	// Base is the window background.
+	Base canvas.Style
+	// Text is body text.
+	Text canvas.Style
+	// Title is the track title.
+	Title canvas.Style
+	// Muted is secondary text.
+	Muted canvas.Style
+	// MutedBold is bold secondary text.
+	MutedBold canvas.Style
+	// Dim is tertiary text.
+	Dim canvas.Style
+	// DimBold is bold tertiary text.
+	DimBold canvas.Style
+	// Accent marks active controls.
+	Accent canvas.Style
+	// AccentBold is the bold accent, used for the app name.
+	AccentBold canvas.Style
+	// Border draws rules.
+	Border canvas.Style
+	// Success marks the source dot.
+	Success canvas.Style
+	// Fill is the played part of the progress bar.
+	Fill canvas.Style
+	// Track is the unplayed part of the progress bar and unlit volume steps.
+	Track canvas.Style
+	// Cursor highlights the cursor row of the queue.
+	Cursor canvas.Style
+	// CursorBold is the title on the cursor row.
+	CursorBold canvas.Style
+	// Art is the cover art placeholder.
+	Art canvas.Style
+	// Blurred draws every panel without its focus colors, for the main panel while another
+	// panel has focus.
+	Blurred bool
+}
+
+// New builds the styles for th on the theme background. Every cell is painted with a
+// theme background, so a light theme stays light on a dark terminal. The colors go into the
+// styles as the theme gives them, so the Terminal theme's ANSI colors and nil defaults reach the
+// canvas. The canvas draws them with the basic SGR codes.
+//
+// Parameters:
+//   - th: the theme to take the colors from.
+//
+// Returns:
+//   - Palette: the styles of th.
+func New(th *theme.Theme) Palette {
+	return On(th, theme.Background)
+}
+
+// On builds the styles for th with every cell on the background color, such as the surface of
+// the player area.
+//
+// Parameters:
+//   - th: the theme to take the colors from.
+//   - background: the background token of every style.
+//
+// Returns:
+//   - Palette: the styles of th on background.
+func On(th *theme.Theme, background theme.Token) Palette {
+	bg := th.Color(background)
+
+	styled := func(tok theme.Token, bold bool) canvas.Style {
+		return canvas.Style{FG: th.Color(tok), BG: bg, Bold: bold, Italic: false, Underline: false}
+	}
+
+	selected := func(bold bool) canvas.Style {
+		return canvas.Style{
+			FG:        th.Color(theme.SelectionFg),
+			BG:        th.Color(theme.SelectionBg),
+			Bold:      bold,
+			Italic:    false,
+			Underline: false,
+		}
+	}
+
+	return Palette{
+		Theme:      th,
+		Base:       styled(theme.Text, false),
+		Text:       styled(theme.Text, false),
+		Title:      styled(theme.Text, true),
+		Muted:      styled(theme.TextMuted, false),
+		MutedBold:  styled(theme.TextMuted, true),
+		Dim:        styled(theme.TextDim, false),
+		DimBold:    styled(theme.TextDim, true),
+		Accent:     styled(theme.Accent, false),
+		AccentBold: styled(theme.Accent, true),
+		Border:     styled(theme.Border, false),
+		Success:    styled(theme.Success, false),
+		Fill:       styled(theme.ProgressFill, false),
+		Track:      styled(theme.ProgressTrack, false),
+		Cursor:     selected(false),
+		CursorBold: selected(true),
+		Art: canvas.Style{
+			FG:        nil,
+			BG:        th.Color(theme.ArtPlaceholder),
+			Bold:      false,
+			Italic:    false,
+			Underline: false,
+		},
+		Blurred: false,
+	}
+}
+
+// Style returns fg text on a bg background from the palette's theme.
+//
+// Parameters:
+//   - fg: the text color token.
+//   - bg: the background color token.
+//   - bold: whether the text is bold.
+//
+// Returns:
+//   - canvas.Style: the cell style.
+func (pal *Palette) Style(fg, bg theme.Token, bold bool) canvas.Style {
+	return canvas.Style{
+		FG:        pal.Theme.Color(fg),
+		BG:        pal.Theme.Color(bg),
+		Bold:      bold,
+		Italic:    false,
+		Underline: false,
+	}
+}

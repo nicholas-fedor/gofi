@@ -27,8 +27,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/source/local/watch"
 	"github.com/nicholas-fedor/gofi/internal/tty"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/program"
+	"github.com/nicholas-fedor/gofi/internal/tui"
+	"github.com/nicholas-fedor/gofi/internal/tui/program"
 )
 
 // player is the started player that a frontend runs in front of.

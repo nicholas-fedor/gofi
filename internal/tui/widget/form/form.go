@@ -1,0 +1,161 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package form
+
+import (
+	"github.com/nicholas-fedor/gofi/internal/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
+	"github.com/nicholas-fedor/gofi/internal/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/tui/style"
+	"github.com/nicholas-fedor/gofi/internal/tui/widget/dialog"
+)
+
+// Field is one labeled field of a flow dialog's form.
+type Field struct {
+	// Tag is the zone a click on the field and its label hits, or nil for none.
+	Tag any
+	// Input is the field, or nil for a field's room left blank.
+	Input *Input
+	// Label is the text above the field.
+	Label string
+	// Focused reports whether the field has focus.
+	Focused bool
+}
+
+// Flow dialog glyphs and layout, from the flow boards.
+const (
+	// TextInset is how far a field's text starts inside its fill.
+	TextInset = 1
+	// Top is the row of a form's first label, below the top border and a blank row.
+	Top = 2
+	// Stride is the rows each field of a form takes: its label, its fill, and the row
+	// below that holds its line while it has focus.
+	Stride = 3
+	// StatusToButtons is how far a form's buttons sit below its status line.
+	StatusToButtons = 3
+	// ButtonsToBottom is how far a form's bottom border sits below its buttons.
+	ButtonsToBottom = 2
+)
+
+// Labels the dialogs' forms share.
+const (
+	// NameCopy labels the field that names a source, a station or a playlist.
+	NameCopy = "Name"
+	// FileCopy labels the field that names a file to import, such as a theme or a playlist of
+	// stations.
+	FileCopy = "File"
+)
+
+// Gaps returns the blank rows of a form dialog with fields fields, as Height lays it out. They
+// come in the order a short area leaves them out: the two between the status line and the
+// buttons, the one below the top border, and the one below the buttons.
+//
+// Parameters:
+//   - fields: the number of fields.
+//
+// Returns:
+//   - []int: the rows, counted from the top border.
+func Gaps(fields int) []int {
+	status := Top + fields*Stride
+	buttons := status + StatusToButtons
+
+	return []int{buttons - 1, 1, status + 1, buttons + 1}
+}
+
+// Height returns the height of a form dialog with fields fields: the top border and a
+// blank row, the fields, the status line and two blank rows, the buttons, a blank row and the
+// bottom border.
+//
+// Parameters:
+//   - fields: the number of fields.
+//
+// Returns:
+//   - int: the height, borders included.
+func Height(fields int) int {
+	return Top + fields*Stride + StatusToButtons + ButtonsToBottom + 1
+}
+
+// Draw draws the inside of a form dialog: each field below its label, then the status line. The
+// buttons sit on the row below, the left ones from the left inset and the right ones ending at
+// the right inset. A field without an input leaves its room blank, so a box sized for more fields
+// than it shows keeps its status line and buttons in place.
+//
+// Parameters:
+//   - cv: the canvas to draw on.
+//   - box: the dialog's box, including its border.
+//   - fields: the fields, top down.
+//   - status: the status line.
+//   - left: the buttons at the left.
+//   - right: the buttons at the right.
+//   - pal: the styles to draw with.
+func Draw(
+	cv *canvas.Canvas, box *layout.Rect, fields []Field, status *Status, left, right []Button,
+	pal *style.Palette,
+) {
+	col, width := box.Col+dialog.Inset, box.Width-dialog.Insets
+	label := pal.Style(theme.TextMuted, theme.Surface, false)
+	row := box.Row + Top
+
+	for i := range fields {
+		if fields[i].Input == nil {
+			row += Stride
+
+			continue
+		}
+
+		cv.Text(col, row, canvas.Fit(fields[i].Label, width), label, width)
+		DrawField(cv, &layout.Rect{Col: col, Row: row + 1, Width: width, Height: 1}, &fields[i], pal)
+
+		if fields[i].Tag != nil {
+			cv.Mark(col, row, width, 1, fields[i].Tag)
+		}
+
+		row += Stride
+	}
+
+	DrawStatus(cv, col, row, width, status, pal)
+	DrawButtonRow(cv, &layout.Rect{Col: col, Row: row + StatusToButtons, Width: width, Height: 1}, left, right, pal)
+}
+
+// DrawField draws a form's field, with the caret and its line while it has focus. A field
+// with a tag takes the clicks on its fill.
+//
+// Parameters:
+//   - cv: the canvas to draw on.
+//   - place: the fill's row, first column and width.
+//   - field: the field and whether it has focus.
+//   - pal: the styles to draw with.
+func DrawField(cv *canvas.Canvas, place *layout.Rect, field *Field, pal *style.Palette) {
+	if field.Tag != nil {
+		cv.Mark(place.Col, place.Row, place.Width, 1, field.Tag)
+	}
+
+	if field.Focused {
+		DrawFocusedInput(cv, place, field.Input, pal)
+
+		return
+	}
+
+	drawInput(cv, place, field.Input, pal)
+}
+
+// DrawLabeledField draws a field of a form with its label on the row above, as Draw draws
+// each field. It draws at any place and width. A field with a tag takes the clicks on its label
+// and its fill.
+//
+// Parameters:
+//   - cv: the canvas to draw on.
+//   - place: the label's row, and the first column and width the label and the field share.
+//   - field: the field, its label and whether it has focus.
+//   - pal: the styles to draw with.
+func DrawLabeledField(cv *canvas.Canvas, place *layout.Rect, field *Field, pal *style.Palette) {
+	label := pal.Style(theme.TextMuted, theme.Surface, false)
+
+	cv.Text(place.Col, place.Row, canvas.Fit(field.Label, place.Width), label, place.Width)
+	DrawField(cv, &layout.Rect{Col: place.Col, Row: place.Row + 1, Width: place.Width, Height: 1}, field, pal)
+
+	if field.Tag != nil {
+		cv.Mark(place.Col, place.Row, place.Width, 1, field.Tag)
+	}
+}

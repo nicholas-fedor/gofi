@@ -1,0 +1,159 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package toast
+
+import (
+	"testing"
+	"time"
+
+	"github.com/stretchr/testify/assert"
+
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
+	"github.com/nicholas-fedor/gofi/internal/tui/keymap"
+)
+
+// pushed is a toast as a test pushes it.
+type pushed struct {
+	// title is the toast's title.
+	title string
+	// body is the toast's body.
+	body string
+	// kind is the toast's kind.
+	kind Kind
+}
+
+// stackOf returns the toasts a stack shows, oldest first, without their deadlines.
+//
+// Parameters:
+//   - state: the stack.
+//
+// Returns:
+//   - []pushed: the kind, title and body of each toast.
+func stackOf(state *Stack) []pushed {
+	out := make([]pushed, 0, len(state.shown))
+	for _, shown := range state.shown {
+		out = append(out, pushed{title: shown.Title, body: shown.Body, kind: shown.Kind})
+	}
+
+	return out
+}
+
+// TestToastKey covers esc clearing every toast, and the keys left for the rest of
+// the TUI: esc over an empty stack and any other key over toasts.
+func TestToastKey(t *testing.T) {
+	t.Parallel()
+
+	// tests lists each key press with whether the stack holds toasts and what the key does.
+	tests := []struct {
+		// name names the case.
+		name string
+		// key is the key press, as [tea.KeyPressMsg.String] names it.
+		key string
+		// toasts says whether the stack holds toasts before the key.
+		toasts bool
+		// handled is whether the key dismisses the toasts.
+		handled bool
+		// left is how many toasts the stack holds after the key.
+		left int
+	}{
+		{name: "esc clears the stack", key: keymap.Esc, toasts: true, handled: true, left: 0},
+		{name: "esc over no toasts", key: keymap.Esc, toasts: false, handled: false, left: 0},
+		{name: "another key", key: "q", toasts: true, handled: false, left: 2},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			var state Stack
+
+			if tt.toasts {
+				state.Push(Error, "Audio device unavailable", "ALSA: device busy")
+				state.Push(Warning, "Plex not linked", "Open Sources to sign in")
+			}
+
+			assert.Equal(t, tt.handled, state.Key(tt.key))
+			assert.Len(t, state.shown, tt.left)
+		})
+	}
+}
+
+// TestStackDismiss covers these cases:
+//   - dismissing one toast by its place, which leaves the others in order.
+//   - a place the stack does not hold, which changes nothing.
+//   - Shown handing out a copy.
+func TestStackDismiss(t *testing.T) {
+	t.Parallel()
+
+	var state Stack
+
+	state.Push(Error, "Audio device unavailable", "ALSA: device busy")
+	state.Push(Error, "ffmpeg not installed", "Install it, then run gofi doctor")
+	state.Push(Error, "Could not play", "Details in gofi.log")
+
+	shown := state.Shown()
+	shown[0].Title = "changed"
+
+	state.Dismiss(1)
+	state.Dismiss(-1)
+	state.Dismiss(5)
+
+	assert.Equal(t, []string{"Audio device unavailable", "Could not play"}, titlesOf(&state))
+}
+
+// TestToastLook covers each kind's mark and color, and its timeout.
+func TestToastLook(t *testing.T) {
+	t.Parallel()
+
+	// tests lists each kind with how it shows.
+	tests := []struct {
+		// name names the case.
+		name string
+		// mark is the mark before the title.
+		mark string
+		// tone is the color of the mark and border.
+		tone theme.Token
+		// kind is the kind.
+		kind Kind
+		// timeout is how long the toast shows.
+		timeout time.Duration
+	}{
+		{name: "info", mark: "i", tone: theme.Accent, kind: Info, timeout: infoTimeout},
+		{name: "warning", mark: "▲", tone: theme.Warning, kind: Warning, timeout: warningTimeout},
+		{name: "error", mark: "×", tone: theme.Error, kind: Error, timeout: 0},
+		{name: "unnamed kind", mark: "i", tone: theme.Accent, kind: 0, timeout: infoTimeout},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			mark, tone := tt.kind.look()
+
+			assert.Equal(t, tt.mark, mark)
+			assert.Equal(t, tt.tone, tone)
+			assert.Equal(t, tt.timeout, tt.kind.timeout())
+		})
+	}
+}
+
+// titlesOf returns the titles of the toasts a stack shows, oldest first.
+//
+// Parameters:
+//   - state: the stack.
+//
+// Returns:
+//   - []string: the titles, or nil for an empty stack.
+func titlesOf(state *Stack) []string {
+	if len(state.shown) == 0 {
+		return nil
+	}
+
+	out := make([]string, 0, len(state.shown))
+	for _, shown := range state.shown {
+		out = append(out, shown.Title)
+	}
+
+	return out
+}

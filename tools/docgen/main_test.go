@@ -13,7 +13,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/ui/cli/flags/root"
+	"github.com/nicholas-fedor/gofi/internal/cli/flags/root"
 )
 
 // TestRun covers the exit codes of a run: success, a generation failure and bad flags.

@@ -1,0 +1,122 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package style
+
+import (
+	"image/color"
+	"testing"
+
+	"github.com/charmbracelet/x/ansi"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
+)
+
+// TestTerminalPaletteKeepsANSIColors covers New passing the Terminal theme's colors into
+// the cell styles as they are: an ANSI color or nil for the terminal's default, never an RGB
+// approximation.
+func TestTerminalPaletteKeepsANSIColors(t *testing.T) {
+	t.Parallel()
+
+	pal := terminalPalette(t)
+
+	// tests lists each palette style with the colors it holds.
+	tests := []struct {
+		// fg is the foreground color.
+		fg color.Color
+		// bg is the background color.
+		bg color.Color
+		// name names the style.
+		name string
+		// style is the palette style.
+		style canvas.Style
+	}{
+		{name: "base", style: pal.Base, fg: nil, bg: nil},
+		{name: "muted", style: pal.Muted, fg: nil, bg: nil},
+		{name: "dim", style: pal.Dim, fg: ansi.BrightBlack, bg: nil},
+		{name: "accent", style: pal.Accent, fg: ansi.Cyan, bg: nil},
+		{name: "border", style: pal.Border, fg: ansi.BrightBlack, bg: nil},
+		{name: "success", style: pal.Success, fg: ansi.Green, bg: nil},
+		{name: "fill", style: pal.Fill, fg: ansi.Cyan, bg: nil},
+		{name: "track", style: pal.Track, fg: ansi.BrightBlack, bg: nil},
+		{name: "cursor", style: pal.CursorBold, fg: ansi.BrightWhite, bg: ansi.BrightBlack},
+		{name: "art", style: pal.Art, fg: nil, bg: ansi.BrightBlack},
+		{name: "button", style: pal.Style(theme.AccentFg, theme.Accent, true), fg: ansi.Black, bg: ansi.Cyan},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			assert.Equal(t, tt.fg, tt.style.FG)
+			assert.Equal(t, tt.bg, tt.style.BG)
+		})
+	}
+}
+
+// TestOn covers every style of a palette taking the background it is built on. The cursor rows
+// and the art placeholder keep their own. It also covers a style for any other token pair.
+func TestOn(t *testing.T) {
+	t.Parallel()
+
+	th := gofiPalette(t).Theme
+	pal := On(th, theme.Surface)
+	surface := th.Color(theme.Surface)
+
+	for _, st := range []canvas.Style{pal.Base, pal.Text, pal.Title, pal.Muted, pal.Dim, pal.Accent, pal.Border, pal.Fill} {
+		assert.Equal(t, surface, st.BG)
+	}
+
+	assert.True(t, pal.Title.Bold)
+	assert.Equal(t, th.Color(theme.SelectionBg), pal.Cursor.BG)
+	assert.Equal(t, th.Color(theme.ArtPlaceholder), pal.Art.BG)
+	assert.False(t, pal.Blurred)
+
+	button := pal.Style(theme.AccentFg, theme.Accent, true)
+	assert.Equal(t, canvas.Style{
+		FG: th.Color(theme.AccentFg), BG: th.Color(theme.Accent), Bold: true, Italic: false, Underline: false,
+	}, button)
+}
+
+// gofiPalette returns the palette of the first built-in theme, the gofi theme.
+//
+// Parameters:
+//   - t: the test.
+//
+// Returns:
+//   - *Palette: the palette.
+func gofiPalette(t *testing.T) *Palette {
+	t.Helper()
+
+	themes, err := theme.Builtin()
+	require.NoError(t, err)
+
+	p := New(themes[0])
+
+	return &p
+}
+
+// terminalPalette returns the palette of the built-in Terminal theme, which draws with the
+// terminal's own colors.
+//
+// Parameters:
+//   - t: the test.
+//
+// Returns:
+//   - *Palette: the palette.
+func terminalPalette(t *testing.T) *Palette {
+	t.Helper()
+
+	themes, err := theme.Builtin()
+	require.NoError(t, err)
+
+	th, err := theme.Resolve(themes, theme.TerminalID, theme.Dark)
+	require.NoError(t, err)
+
+	p := New(th)
+
+	return &p
+}

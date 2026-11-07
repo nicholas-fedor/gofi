@@ -1,0 +1,31 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package tui
+
+import (
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+
+	"github.com/nicholas-fedor/gofi/internal/tui/player"
+)
+
+// TestNewView covers the state a model starts with. It has the Albums tab with no view in its
+// place. The Now playing view names no audio output until the first
+// snapshot names one. The Up next panel follows the current entry. The views that drive the model
+// are left for the model to make.
+func TestNewView(t *testing.T) {
+	t.Parallel()
+
+	vw := newView()
+
+	assert.Equal(t, tabAlbums, vw.tab)
+	assert.Nil(t, vw.nowPlaying, "the Now playing view is built with the parts")
+	assert.Equal(t, player.UpNextScroll{}, vw.upNext)
+	assert.Nil(t, vw.queue)
+	assert.Nil(t, vw.artists)
+	assert.Nil(t, vw.tracks)
+	assert.Nil(t, vw.search)
+	assert.Nil(t, vw.albums)
+}

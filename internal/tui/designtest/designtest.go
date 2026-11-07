@@ -1,0 +1,125 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package designtest
+
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
+	"github.com/nicholas-fedor/gofi/internal/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/tui/style"
+)
+
+// boardsDir is where the board exports sit under the module's root.
+const boardsDir = "internal/tui/testdata/design"
+
+// Dir returns the directory the design boards are exported to, internal/tui/testdata/design
+// under the module's root. It finds the root by walking up from the test's working directory to
+// go.mod. So a test in any package of the module reads the same boards, built with -trimpath or
+// not.
+//
+// Parameters:
+//   - t: the test.
+//
+// Returns:
+//   - string: the directory.
+func Dir(t *testing.T) string {
+	t.Helper()
+
+	dir, err := os.Getwd()
+	require.NoError(t, err)
+
+	for {
+		_, statErr := os.Stat(filepath.Join(dir, "go.mod"))
+		if statErr == nil {
+			return filepath.Join(dir, filepath.FromSlash(boardsDir))
+		}
+
+		parent := filepath.Dir(dir)
+		require.NotEqual(t, dir, parent, "find the module's go.mod")
+
+		dir = parent
+	}
+}
+
+// Frame returns the rows of a design board's frame, one string per row.
+//
+// Parameters:
+//   - t: the test.
+//   - file: the file name of the frame, such as queue-120x36.txt.
+//
+// Returns:
+//   - []string: the rows.
+func Frame(t *testing.T, file string) []string {
+	t.Helper()
+
+	data, err := os.ReadFile(filepath.Join(Dir(t), file))
+	require.NoError(t, err)
+
+	return strings.Split(strings.TrimSuffix(string(data), "\n"), "\n")
+}
+
+// MinSec builds a duration from minutes and seconds, as the boards write lengths.
+//
+// Parameters:
+//   - minutes: the whole minutes.
+//   - seconds: the seconds past them.
+//
+// Returns:
+//   - [time.Duration]: the duration.
+func MinSec(minutes, seconds int) time.Duration {
+	return time.Duration(minutes)*time.Minute + time.Duration(seconds)*time.Second
+}
+
+// Palette returns the palette of the first built-in theme, gofi dark, which the boards are
+// drawn in.
+//
+// Parameters:
+//   - t: the test.
+//
+// Returns:
+//   - *style.Palette: the palette.
+func Palette(t *testing.T) *style.Palette {
+	t.Helper()
+
+	themes, err := theme.Builtin()
+	require.NoError(t, err)
+
+	pal := style.New(themes[0])
+
+	return &pal
+}
+
+// Region returns the cells of a design board's frame that fall in area, one string per row, for
+// the tests that draw one panel of a board alone.
+//
+// Parameters:
+//   - t: the test.
+//   - file: the file name of the frame.
+//   - area: the cells to cut.
+//
+// Returns:
+//   - []string: the rows of the region.
+func Region(t *testing.T, file string, area *layout.Rect) []string {
+	t.Helper()
+
+	lines := Frame(t, file)
+	require.GreaterOrEqual(t, len(lines), area.Row+area.Height)
+
+	region := make([]string, 0, area.Height)
+	for _, line := range lines[area.Row : area.Row+area.Height] {
+		cells := []rune(line)
+		require.GreaterOrEqual(t, len(cells), area.Col+area.Width)
+
+		region = append(region, string(cells[area.Col:area.Col+area.Width]))
+	}
+
+	return region
+}

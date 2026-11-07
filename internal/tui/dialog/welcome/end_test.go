@@ -1,0 +1,118 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package welcome
+
+import (
+	"testing"
+
+	tea "charm.land/bubbletea/v2"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/settings"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
+	"github.com/nicholas-fedor/gofi/internal/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/tui/live"
+	"github.com/nicholas-fedor/gofi/internal/tui/widget/form"
+)
+
+// TestWelcomeSkip covers Skip and esc putting the kept theme back and closing the dialog. They
+// keep nothing it picked and record only that the first run was dismissed.
+func TestWelcomeSkip(t *testing.T) {
+	t.Parallel()
+
+	r := newRig(t)
+	r.focusOn(t, Dark)
+	r.dialog.Key(keymap.Enter, "")
+
+	r.focusOn(t, Skip)
+	cmd, closed := r.dialog.Key(keymap.Enter, "")
+	assert.True(t, closed)
+	assert.Equal(t, []tea.Msg{dismissedMsg{err: nil}}, runBatch(t, cmd))
+
+	cmd, closed = r.dialog.Key(keymap.Esc, "")
+	assert.True(t, closed)
+	assert.Equal(t, []tea.Msg{dismissedMsg{err: nil}}, runBatch(t, cmd))
+
+	assert.Equal(t, []string{"gofi/dark", "gofi/auto", "gofi/auto"}, r.applied)
+	assert.Empty(t, r.kept)
+	assert.Empty(t, r.themes)
+	assert.Equal(t, 2, r.dismissals)
+
+	r.dialog.deps.Settings = nil
+	assert.Nil(t, r.dialog.skip(), "without settings the first run is dismissed for the session only")
+}
+
+// TestWelcomeStart covers Start keeping the folders that hold something and scanning them, and
+// keeping the picked theme and the dismissal of the first run.
+func TestWelcomeStart(t *testing.T) {
+	t.Parallel()
+
+	r := newRig(t)
+	r.focusOn(t, AddFolder)
+	r.dialog.Key(keymap.Enter, "")
+	r.dialog.Paste("/mnt/nas/music")
+	r.focusOn(t, AddFolder)
+	r.dialog.Key(keymap.Enter, "")
+
+	r.focusOn(t, Light)
+	r.dialog.Key(keymap.Enter, "")
+
+	r.focusOn(t, Start)
+	cmd, closed := r.dialog.Key(keymap.Enter, "")
+	require.True(t, closed)
+
+	msgs := runBatch(t, cmd)
+	assert.Contains(t, msgs, live.ScannedMsg{Err: nil, Changed: true})
+	assert.Contains(t, msgs, themeKeptMsg{pick: theme.Pick{Name: theme.FallbackFamily, Mode: theme.ModeLight}})
+	assert.Contains(t, msgs, dismissedMsg{err: nil})
+
+	assert.Equal(t, [][]string{{"~/Music", "/mnt/nas/music"}}, r.kept)
+	assert.Equal(t, 1, r.scans)
+	assert.Equal(t, 1, r.dismissals)
+	assert.Equal(t, []string{"gofi/light"}, r.themes)
+}
+
+// TestWelcomeStartEmpty covers Start with no folder, which keeps none. It also covers Start
+// without settings, which keeps nothing.
+func TestWelcomeStartEmpty(t *testing.T) {
+	t.Parallel()
+
+	empty := newRig(t)
+	empty.dialog.deps.KeepTheme, empty.dialog.deps.Settings = nil, nil
+	empty.dialog.folders = []form.Input{form.NewInput("")}
+	empty.focusOn(t, Start)
+
+	cmd, _ := empty.dialog.Key(keymap.Enter, "")
+	assert.Empty(t, runBatch(t, cmd))
+	assert.Empty(t, empty.kept)
+}
+
+// TestWelcomeStartFails covers Start whose keep of the folders fails, which scans nothing and
+// delivers the failure as the scan's, and whose record of the dismissal fails, which names the
+// setting.
+func TestWelcomeStartFails(t *testing.T) {
+	t.Parallel()
+
+	r := newRig(t)
+	r.keepErr, r.setErr = errFake, errFake
+	r.focusOn(t, Start)
+
+	cmd, _ := r.dialog.Key(keymap.Enter, "")
+	msgs := runBatch(t, cmd)
+
+	assert.Contains(t, msgs, live.ScannedMsg{Err: errFake, Changed: false})
+	assert.Zero(t, r.scans)
+
+	var dismissed dismissedMsg
+
+	for _, msg := range msgs {
+		if each, ok := msg.(dismissedMsg); ok {
+			dismissed = each
+		}
+	}
+
+	require.ErrorIs(t, dismissed.err, errFake)
+	assert.Contains(t, dismissed.err.Error(), settings.FirstRunKey)
+}

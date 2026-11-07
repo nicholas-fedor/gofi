@@ -130,7 +130,7 @@ linters:
             - "!$test"
           deny:
             - pkg: github.com/nicholas-fedor/gofi/internal
-              desc: internal/format lays out counts, times and text and knows no domain, which internal/ui/tui/components/caption reads
+              desc: internal/format lays out counts, times and text and knows no domain, which internal/tui/components/caption reads
         system-below-the-frontends:
           list-mode: lax
           files:
@@ -142,7 +142,9 @@ linters:
             - "**/internal/scrobble/**/*.go"
             - "!$test"
           deny:
-            - pkg: github.com/nicholas-fedor/gofi/internal/ui
+            - pkg: github.com/nicholas-fedor/gofi/internal/cli
+              desc: the doctor, the desktop integrations and the scrobbler sit below the frontends and import none of them
+            - pkg: github.com/nicholas-fedor/gofi/internal/tui
               desc: the doctor, the desktop integrations and the scrobbler sit below the frontends and import none of them
         codecs-leaf:
           list-mode: lax
@@ -227,14 +229,19 @@ linters:
         frontends-above-drivers:
           list-mode: lax
           files:
-            - "**/internal/ui/**/*.go"
+            - "**/internal/cli/*.go"
+            - "**/internal/cli/**/*.go"
+            - "**/internal/tui/*.go"
+            - "**/internal/tui/**/*.go"
             - "!$test"
-            - "!**/internal/ui/**/mocks/*.go"
-            - "!**/internal/ui/tui/designtest/*.go"
-            - "!**/internal/ui/cli/cmd/local/*.go"
-            - "!**/internal/ui/cli/cmd/doctor/command.go"
-            - "!**/internal/ui/cli/cmd/debug/play.go"
-            - "!**/internal/ui/cli/cmd/control/play.go"
+            - "!**/internal/cli/**/mocks/*.go"
+            - "!**/internal/tui/mocks/*.go"
+            - "!**/internal/tui/**/mocks/*.go"
+            - "!**/internal/tui/designtest/*.go"
+            - "!**/internal/cli/cmd/local/*.go"
+            - "!**/internal/cli/cmd/doctor/command.go"
+            - "!**/internal/cli/cmd/debug/play.go"
+            - "!**/internal/cli/cmd/control/play.go"
           deny:
             - pkg: github.com/nicholas-fedor/gofi/internal/source/subsonic
               desc: the frontends reach a source through internal/source and accounts, not its driver
@@ -382,7 +389,9 @@ linters:
               desc: the libraries keep what the user collects and play nothing
             - pkg: github.com/nicholas-fedor/gofi/internal/audio/header
               desc: the libraries keep what the user collects and play nothing
-            - pkg: github.com/nicholas-fedor/gofi/internal/ui
+            - pkg: github.com/nicholas-fedor/gofi/internal/cli
+              desc: the frontends use the libraries, never the other way round
+            - pkg: github.com/nicholas-fedor/gofi/internal/tui
               desc: the frontends use the libraries, never the other way round
             - pkg: github.com/nicholas-fedor/gofi/internal/ipc
               desc: the remote control serves the libraries, never the other way round
@@ -400,88 +409,88 @@ linters:
         widgets-toolkit:
           list-mode: lax
           files:
-            - "**/internal/ui/tui/widget/*.go"
-            - "**/internal/ui/tui/widget/**/*.go"
+            - "**/internal/tui/widget/*.go"
+            - "**/internal/tui/widget/**/*.go"
             - "!$test"
             - "!**/mocks/**"
           allow:
             - github.com/nicholas-fedor/gofi/internal/media$
             - github.com/nicholas-fedor/gofi/internal/format$
-            - github.com/nicholas-fedor/gofi/internal/ui/tui/foundations/theme$
-            - github.com/nicholas-fedor/gofi/internal/ui/tui/artwork$
-            - github.com/nicholas-fedor/gofi/internal/ui/tui/canvas$
-            - github.com/nicholas-fedor/gofi/internal/ui/tui/keymap$
-            - github.com/nicholas-fedor/gofi/internal/ui/tui/layout$
-            - github.com/nicholas-fedor/gofi/internal/ui/tui/paging$
-            - github.com/nicholas-fedor/gofi/internal/ui/tui/style$
-            - github.com/nicholas-fedor/gofi/internal/ui/tui/widget
+            - github.com/nicholas-fedor/gofi/internal/tui/foundations/theme$
+            - github.com/nicholas-fedor/gofi/internal/tui/artwork$
+            - github.com/nicholas-fedor/gofi/internal/tui/canvas$
+            - github.com/nicholas-fedor/gofi/internal/tui/keymap$
+            - github.com/nicholas-fedor/gofi/internal/tui/layout$
+            - github.com/nicholas-fedor/gofi/internal/tui/paging$
+            - github.com/nicholas-fedor/gofi/internal/tui/style$
+            - github.com/nicholas-fedor/gofi/internal/tui/widget
           deny:
             - pkg: github.com/nicholas-fedor/gofi
               desc: the widgets draw the media vocabulary with the TUI toolkit and know no domain, which their callers pass in as values
         screens-apart:
           list-mode: lax
           files:
-            - "**/internal/ui/tui/view/*/*.go"
-            - "**/internal/ui/tui/view/*/**/*.go"
-            - "**/internal/ui/tui/dialog/*/*.go"
-            - "**/internal/ui/tui/dialog/*/**/*.go"
-            - "!**/internal/ui/tui/view/radio/*.go"
-            - "!**/internal/ui/tui/view/albums/*.go"
+            - "**/internal/tui/view/*/*.go"
+            - "**/internal/tui/view/*/**/*.go"
+            - "**/internal/tui/dialog/*/*.go"
+            - "**/internal/tui/dialog/*/**/*.go"
+            - "!**/internal/tui/view/radio/*.go"
+            - "!**/internal/tui/view/albums/*.go"
             - "!$test"
             - "!**/mocks/**"
           allow:
-            - github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/confirm$
-            - github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin$
-            - github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/status$
+            - github.com/nicholas-fedor/gofi/internal/tui/dialog/confirm$
+            - github.com/nicholas-fedor/gofi/internal/tui/dialog/signin$
+            - github.com/nicholas-fedor/gofi/internal/tui/dialog/status$
           deny:
-            - pkg: github.com/nicholas-fedor/gofi/internal/ui/tui/view/
+            - pkg: github.com/nicholas-fedor/gofi/internal/tui/view/
               desc: a screen shares what another draws through a widget, components/caption or the view contract, never by importing it, and only the TUI root composes the screens
-            - pkg: github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/
+            - pkg: github.com/nicholas-fedor/gofi/internal/tui/dialog/
               desc: a screen shares what a dialog draws through dialog/confirm, signin or status, a widget or components/caption, never by importing the dialog, and only the TUI root opens dialogs
         # A screen may import its own sub-screens, as the Albums view shows its album detail in its
         # list's place.
         screens-apart-albums:
           list-mode: lax
           files:
-            - "**/internal/ui/tui/view/albums/*.go"
+            - "**/internal/tui/view/albums/*.go"
             - "!$test"
           allow:
-            - github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/confirm$
-            - github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin$
-            - github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/status$
-            - github.com/nicholas-fedor/gofi/internal/ui/tui/view/albums/detail$
+            - github.com/nicholas-fedor/gofi/internal/tui/dialog/confirm$
+            - github.com/nicholas-fedor/gofi/internal/tui/dialog/signin$
+            - github.com/nicholas-fedor/gofi/internal/tui/dialog/status$
+            - github.com/nicholas-fedor/gofi/internal/tui/view/albums/detail$
           deny:
-            - pkg: github.com/nicholas-fedor/gofi/internal/ui/tui/view/
+            - pkg: github.com/nicholas-fedor/gofi/internal/tui/view/
               desc: a screen imports only its own sub-screens, and shares what another draws through a widget, components/caption or the view contract
-            - pkg: github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/
+            - pkg: github.com/nicholas-fedor/gofi/internal/tui/dialog/
               desc: a screen shares what a dialog draws through dialog/confirm, signin or status, a widget or components/caption, never by importing the dialog, and only the TUI root opens dialogs
         # A screen may import its own sub-screens, as the Radio view shows Browse in its list's place.
         screens-apart-radio:
           list-mode: lax
           files:
-            - "**/internal/ui/tui/view/radio/*.go"
+            - "**/internal/tui/view/radio/*.go"
             - "!$test"
           allow:
-            - github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/confirm$
-            - github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin$
-            - github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/status$
-            - github.com/nicholas-fedor/gofi/internal/ui/tui/view/radio/browse$
+            - github.com/nicholas-fedor/gofi/internal/tui/dialog/confirm$
+            - github.com/nicholas-fedor/gofi/internal/tui/dialog/signin$
+            - github.com/nicholas-fedor/gofi/internal/tui/dialog/status$
+            - github.com/nicholas-fedor/gofi/internal/tui/view/radio/browse$
           deny:
-            - pkg: github.com/nicholas-fedor/gofi/internal/ui/tui/view/
+            - pkg: github.com/nicholas-fedor/gofi/internal/tui/view/
               desc: a screen imports only its own sub-screens, and shares what another draws through a widget, components/caption or the view contract
-            - pkg: github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/
+            - pkg: github.com/nicholas-fedor/gofi/internal/tui/dialog/
               desc: a screen shares what a dialog draws through dialog/confirm, signin or status, a widget or components/caption, never by importing the dialog, and only the TUI root opens dialogs
         screens-in-tui:
           list-mode: lax
           files:
             - "**/internal/**/*.go"
-            - "!**/internal/ui/tui/**"
+            - "!**/internal/tui/**"
             - "!$test"
             - "!**/mocks/**"
           deny:
-            - pkg: github.com/nicholas-fedor/gofi/internal/ui/tui/view/
+            - pkg: github.com/nicholas-fedor/gofi/internal/tui/view/
               desc: only the TUI composes its screens, which the rest of gofi reaches through tui.Options
-            - pkg: github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/
+            - pkg: github.com/nicholas-fedor/gofi/internal/tui/dialog/
               desc: only the TUI opens its dialogs, which the rest of gofi reaches through tui.Options
         # The TUI root composes the screens over the contracts. Its Options still carry the ffmpeg
         # decoder and the desktop platform as their own types until the module constructors of the
@@ -489,7 +498,7 @@ linters:
         shell-root:
           list-mode: lax
           files:
-            - "**/internal/ui/tui/*.go"
+            - "**/internal/tui/*.go"
             - "!$test"
           allow:
             - github.com/nicholas-fedor/gofi/internal/audio/ffmpeg$
@@ -506,18 +515,18 @@ linters:
         themes-data:
           list-mode: lax
           files:
-            - "**/internal/ui/tui/foundations/theme/*.go"
-            - "**/internal/ui/tui/foundations/theme/**/*.go"
+            - "**/internal/tui/foundations/theme/*.go"
+            - "**/internal/tui/foundations/theme/**/*.go"
           deny:
             - pkg: charm.land/bubbletea
               desc: themes are data, which the TUI's programs draw with
         toolkit-below-sources:
           list-mode: lax
           files:
-            - "**/internal/ui/tui/chrome/*.go"
-            - "**/internal/ui/tui/player/*.go"
-            - "**/internal/ui/tui/marks/*.go"
-            - "**/internal/ui/tui/paging/*.go"
+            - "**/internal/tui/chrome/*.go"
+            - "**/internal/tui/player/*.go"
+            - "**/internal/tui/marks/*.go"
+            - "**/internal/tui/paging/*.go"
             - "!$test"
           deny:
             - pkg: github.com/nicholas-fedor/gofi/internal/source
@@ -525,27 +534,27 @@ linters:
         program-hosts-any-model:
           list-mode: lax
           files:
-            - "**/internal/ui/tui/program/*.go"
+            - "**/internal/tui/program/*.go"
           deny:
-            - pkg: github.com/nicholas-fedor/gofi/internal/ui/tui/view
+            - pkg: github.com/nicholas-fedor/gofi/internal/tui/view
               desc: the program package hosts any model, which brings its own views and dialogs
-            - pkg: github.com/nicholas-fedor/gofi/internal/ui/tui/dialog
+            - pkg: github.com/nicholas-fedor/gofi/internal/tui/dialog
               desc: the program package hosts any model, which brings its own views and dialogs
         chrome-draws-values:
           list-mode: lax
           files:
-            - "**/internal/ui/tui/chrome/*.go"
+            - "**/internal/tui/chrome/*.go"
             - "!$test"
           deny:
-            - pkg: github.com/nicholas-fedor/gofi/internal/ui/tui/view
+            - pkg: github.com/nicholas-fedor/gofi/internal/tui/view
               desc: the chrome draws what the TUI hands it as values and marks zones the TUI maps, and draws no screen
-            - pkg: github.com/nicholas-fedor/gofi/internal/ui/tui/dialog
+            - pkg: github.com/nicholas-fedor/gofi/internal/tui/dialog
               desc: the chrome draws what the TUI hands it as values and marks zones the TUI maps, and draws no screen
         tui-transport:
           list-mode: lax
           files:
-            - "**/internal/ui/tui/*.go"
-            - "**/internal/ui/tui/**/*.go"
+            - "**/internal/tui/*.go"
+            - "**/internal/tui/**/*.go"
           deny:
             - pkg: github.com/nicholas-fedor/gofi/internal/ipc$
               desc: the TUI shares the terminal types of internal/tty, not the socket transport
@@ -558,7 +567,7 @@ linters:
             - "!**/e2e/**/*.go"
             - "!**/tools/**/*.go"
             # The in-process TUI test support runs the fakes of the account-backed sources.
-            - "!**/internal/ui/tui/designtest/*.go"
+            - "!**/internal/tui/designtest/*.go"
           deny:
             - pkg: github.com/nicholas-fedor/gofi/e2e
               desc: production code never imports the end-to-end tests, their fakes or their fixtures
@@ -567,7 +576,7 @@ linters:
           files:
             - $all
             - "!**/internal/app/*.go"
-            - "!**/internal/ui/cli/**/*.go"
+            - "!**/internal/cli/**/*.go"
             - "!**/internal/e2eenv/*.go"
             - "!**/e2e/**/*.go"
           deny:
@@ -2112,16 +2121,16 @@ linters:
         # A command's package shares its name with the package of its flags, and often
         # with the domain package it works on. So a flags package that needs an alias
         # takes its command's name and flags.
-        - pkg: github.com/nicholas-fedor/gofi/internal/ui/cli/flags/(\w+)
+        - pkg: github.com/nicholas-fedor/gofi/internal/cli/flags/(\w+)
           alias: ${1}flags
         # A dialog's package shares its name with the source package it adds, so a dialog
         # package that needs an alias takes its name and dialog.
-        - pkg: github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/(\w+)
+        - pkg: github.com/nicholas-fedor/gofi/internal/tui/dialog/(\w+)
           alias: ${1}dialog
         # A view's package can share its name with the domain package it shows, such as the
         # Sources view and the sources. So a view package that needs an alias takes its name and
         # view.
-        - pkg: github.com/nicholas-fedor/gofi/internal/ui/tui/view/(\w+)
+        - pkg: github.com/nicholas-fedor/gofi/internal/tui/view/(\w+)
           alias: ${1}view
         # A kind's leaf shares its name with the kind's driver, so a leaf that needs an alias takes
         # its kind's name and kind.
@@ -2130,11 +2139,11 @@ linters:
         # A command's package can share its name with the domain package it works on, such as
         # gofi source and the sources. So a command package that needs an alias takes its name
         # and cmd.
-        - pkg: github.com/nicholas-fedor/gofi/internal/ui/cli/cmd/(\w+)
+        - pkg: github.com/nicholas-fedor/gofi/internal/cli/cmd/(\w+)
           alias: ${1}cmd
         # The views' contract shares its name with the TUI root's own view type, so the root
         # imports it as tuiview.
-        - pkg: github.com/nicholas-fedor/gofi/internal/ui/tui/view$
+        - pkg: github.com/nicholas-fedor/gofi/internal/tui/view$
           alias: tuiview
 
     inamedparam:
@@ -4283,7 +4292,7 @@ linters:
         - github.com/nicholas-fedor/gofi/internal/media
         # The command output helpers' errors say the result could not be written, which is
         # all a command adds.
-        - github.com/nicholas-fedor/gofi/internal/ui/cli/output
+        - github.com/nicholas-fedor/gofi/internal/cli/output
       # An array of strings that specify regular expressions of interfaces to ignore.
       # Default: []
       # ignore-interface-regexps:

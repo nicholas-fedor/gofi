@@ -9,9 +9,9 @@ import (
 	"io"
 	"os"
 
-	sourcecmd "github.com/nicholas-fedor/gofi/internal/ui/cli/cmd/source"
+	sourcecmd "github.com/nicholas-fedor/gofi/internal/cli/cmd/source"
 
-	"github.com/nicholas-fedor/gofi/internal/ui/cli/cmd"
+	"github.com/nicholas-fedor/gofi/internal/cli/cmd"
 )
 
 // Exit codes.

@@ -1,0 +1,115 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package tracks
+
+import (
+	"context"
+	"errors"
+	"fmt"
+
+	tea "charm.land/bubbletea/v2"
+
+	"github.com/nicholas-fedor/gofi/internal/library/favorites"
+	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/tui/view"
+	"github.com/nicholas-fedor/gofi/internal/tui/widget/list"
+)
+
+// pageMsg delivers one page of a source's tracks, or why it could not be loaded. It is the
+// Tracks view's own message, so no other view takes it.
+type pageMsg struct {
+	list.PageMsg[media.Track]
+}
+
+// favoriteTracks lists the favorite tracks of one source, newest first, as the source lists its
+// own tracks.
+type favoriteTracks struct {
+	// lister lists the favorites.
+	lister view.FavoriteLister
+	// key is the key of the source.
+	key string
+}
+
+// The favorite tracks list as a source lists its own.
+var _ source.TrackBrowser = favoriteTracks{lister: nil, key: ""}
+
+// Update handles the messages of the Tracks view: the pages of tracks, which arrive whether the
+// view shows or not.
+//
+// Parameters:
+//   - msg: the message.
+//
+// Returns:
+//   - tea.Cmd: the commands for the pages still missing, or nil.
+//   - bool: whether the message was the Tracks view's to handle.
+func (s *State) Update(msg tea.Msg) (tea.Cmd, bool) {
+	page, ok := msg.(pageMsg)
+	if !ok {
+		return nil, false
+	}
+
+	return s.land(&page), true
+}
+
+// Tracks returns one page of the source's favorite tracks, newest first.
+//
+// Parameters:
+//   - ctx: bounds the query.
+//   - query: the page to return.
+//
+// Returns:
+//   - media.Page[media.Track]: the tracks, with how many favorite tracks the source has as the
+//     total.
+//   - error: the failure to list the favorites.
+func (b favoriteTracks) Tracks(ctx context.Context, query media.ListQuery) (media.Page[media.Track], error) {
+	favs, err := b.lister.From(ctx, favorites.KindTrack, b.key, query)
+	if err != nil {
+		return media.Page[media.Track]{}, fmt.Errorf("list favorite tracks: %w", err)
+	}
+
+	rows := make([]media.Track, 0, len(favs.Items))
+
+	for i := range favs.Items {
+		rows = append(rows, favs.Items[i].AsTrack())
+	}
+
+	return media.Page[media.Track]{Items: rows, Total: favs.Total}, nil
+}
+
+// land takes in a page of tracks and asks for the pages still missing. A stale page is dropped.
+// The outcome of a page that counts sets the source's status. Once the total of every track the
+// source lists is known, it is the source's track count. The favorites alone never set the
+// count. A source that turns out to list no tracks, such as a plain Subsonic server answering
+// [errors.ErrUnsupported], shows the note that says so rather than a failure. Any other failure
+// shows where it happened. Every outcome goes to the lineup, which keeps the source's status.
+//
+// Parameters:
+//   - msg: the page, or why it could not be loaded.
+//
+// Returns:
+//   - tea.Cmd: the commands for the pages still missing, or nil.
+func (s *State) land(msg *pageMsg) tea.Cmd {
+	ctx, gen := s.rt.Lineup.Generation()
+	if !s.list.Land(&msg.PageMsg, gen) {
+		return nil
+	}
+
+	s.rt.Lineup.Report(msg.Gen, msg.Key, msg.Err)
+
+	switch {
+	case errors.Is(msg.Err, errors.ErrUnsupported):
+		s.list.Reset(msg.Key, msg.Gen, nil)
+
+		return nil
+	case msg.Err != nil:
+		return nil
+	default:
+		if total, more := s.list.Length(); !more && !s.favorites {
+			s.rt.Lineup.Tallied(msg.Key, total)
+		}
+
+		return s.list.Load(ctx, gen)
+	}
+}

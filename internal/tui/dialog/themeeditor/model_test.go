@@ -1,0 +1,135 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package themeeditor
+
+import (
+	"errors"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/dialog/status"
+	themeimportdialog "github.com/nicholas-fedor/gofi/internal/tui/dialog/themeimport"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
+	"github.com/nicholas-fedor/gofi/internal/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/tui/widget/form"
+)
+
+// newBoardEditor returns the editor of a copy of one of the built-in themes, which saves with a
+// fake keeper and paints nothing.
+func newBoardEditor(t *testing.T, id string) *Dialog {
+	t.Helper()
+
+	from, err := theme.Resolve(designtest.BuiltinThemes(t), id, theme.Dark)
+	require.NoError(t, err)
+
+	return New(boardDeps(t), from, designtest.BuiltinThemes(t))
+}
+
+// boardDeps returns what the boards' editors call: a fake keeper and a paint that does nothing.
+// The calls run at once.
+func boardDeps(t *testing.T) Deps {
+	t.Helper()
+
+	return Deps{Keeper: designtest.NewThemeKeeper(nil), Run: designtest.Run(t), Paint: func() {}}
+}
+
+// editorBoard returns the theme editor as the boards show it. It is a copy of gofi Dark with the
+// cursor moved down to the accent. Enter is pressed to edit it, and accent is typed over its
+// color.
+func editorBoard(t *testing.T, accent string) *Dialog {
+	t.Helper()
+
+	editor := newBoardEditor(t, "gofi-dark")
+
+	for range designtest.BoardAccentRow {
+		editor.Key(keymap.Down, "")
+	}
+
+	editor.Key(keymap.Enter, "")
+	editor.Key(keymap.ClearLine, "")
+	editor.Paste(accent)
+	require.Equal(t, accent, editor.values[theme.Accent])
+
+	return editor
+}
+
+// TestNew covers the editors New and NewEdit return:
+//   - the editor of a copy is named after the theme it copies, with the token list in focus on bg
+//     and its color in the hex field.
+//   - the Terminal theme's copy offers Auto too.
+//   - the editor of a theme the user saved keeps its ID and name. It leaves the theme out of the
+//     themes the name must not take.
+func TestNew(t *testing.T) {
+	t.Parallel()
+
+	editor := newBoardEditor(t, "gofi-dark")
+	assert.Equal(t, newThemeTitle, editor.title)
+	assert.Equal(t, "gofi Dark copy", editor.name.Text())
+	assert.Equal(t, "gofi-dark-copy", editor.draft.ID)
+	assert.Equal(t, ListControl, editor.focus.At)
+	assert.Equal(t, theme.Background, editor.token())
+	assert.Equal(t, "#0E1416", editor.hex.Text())
+	assert.Equal(t, []theme.Appearance{theme.Dark, theme.Light}, editor.modes)
+	assert.False(t, editor.Changed())
+
+	terminal := newBoardEditor(t, theme.TerminalID)
+	assert.Equal(t, []theme.Appearance{theme.Auto, theme.Dark, theme.Light}, terminal.modes)
+	assert.Equal(t, "default", terminal.hex.Text())
+
+	own := designtest.UserTheme(t)
+	inPlace := NewEdit(boardDeps(t), own, append(designtest.BuiltinThemes(t), own))
+	assert.Equal(t, editThemeTitle, inPlace.title)
+	assert.Equal(t, "Dusk", inPlace.name.Text())
+	assert.Equal(t, "dusk", inPlace.draft.ID)
+	assert.NotContains(t, inPlace.taken, own)
+}
+
+// TestThemeEditorLand covers the outcome of a save:
+//   - the saved theme closes the editor.
+//   - a name taken meanwhile says so.
+//   - another failure keeps the editor open with its edits.
+//   - a stale outcome is dropped.
+//   - a message of another dialog is left alone.
+func TestThemeEditorLand(t *testing.T) {
+	t.Parallel()
+
+	editor := editorBoard(t, designtest.BoardAccent)
+	editor.busy, editor.gen = true, 2
+
+	_, closed, ok := editor.Land(SavedMsg{Err: nil, Owner: editor, Saved: editor.draft, Path: "", Gen: 1})
+	assert.True(t, ok, "a stale outcome is the editor's, and dropped")
+	assert.False(t, closed)
+	assert.True(t, editor.busy)
+
+	_, closed, ok = editor.Land(SavedMsg{Err: theme.ErrThemeTaken, Owner: editor, Saved: nil, Path: "", Gen: 2})
+	assert.True(t, ok)
+	assert.False(t, closed)
+	assert.False(t, editor.busy)
+	assert.Equal(t, status.NameTakenCopy, editor.status.Text)
+
+	_, closed, _ = editor.Land(SavedMsg{Err: errors.New("disk full"), Owner: editor, Saved: nil, Path: "", Gen: 2})
+	assert.False(t, closed, "a failure keeps the edits")
+	assert.Equal(t, form.ToneNone, editor.status.Tone, "the toast says why")
+
+	_, closed, _ = editor.Land(SavedMsg{Err: nil, Owner: editor, Saved: editor.draft, Path: "", Gen: 2})
+	assert.True(t, closed)
+
+	_, _, ok = editor.Land(themeimportdialog.KeptMsg{Err: nil, Owner: nil, Kept: nil, Gen: 0})
+	assert.False(t, ok)
+}
+
+// TestThemeEditorRelease covers closing the editor repainting the screen.
+func TestThemeEditorRelease(t *testing.T) {
+	t.Parallel()
+
+	paints := 0
+	editor := newBoardEditor(t, "gofi-dark")
+	editor.deps.Paint = func() { paints++ }
+
+	editor.Release()
+	assert.Equal(t, 1, paints)
+}

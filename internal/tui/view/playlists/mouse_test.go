@@ -1,0 +1,144 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package playlists
+
+import (
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
+	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/tui/widget/detail"
+)
+
+// TestListZones covers the rows and the cards of the Playlists view. A click selects a playlist
+// and the wheel moves the cursor. A double-click opens its detail, and the toggle shows the list
+// or the grid. Other zones are not the view's.
+func TestListZones(t *testing.T) {
+	t.Parallel()
+
+	lister := youtubeLister()
+	lister.Listing = lister.Listing[:3]
+	r := newRig(t, nil, youtubeSource(lister))
+	r.open(t)
+
+	// click hands a click to the view and lands what it starts.
+	click := func(tag any) {
+		cmd, ok := r.s.Click(tag)
+		require.True(t, ok)
+		settle(t, r.s, cmd)
+	}
+
+	click(RowZone{Index: 1})
+	assert.Equal(t, 1, r.s.playlists.Cursor())
+
+	cmd, ok := r.s.Scroll(RowZone{Index: 1}, keymap.Down)
+	require.True(t, ok)
+	settle(t, r.s, cmd)
+	assert.Equal(t, 2, r.s.playlists.Cursor())
+
+	click(ToggleZone{Grid: true})
+	require.True(t, r.s.GridOn())
+
+	click(ToggleZone{Grid: true})
+	assert.True(t, r.s.GridOn(), "the grid shows already")
+
+	click(CardZone{Index: 0})
+	assert.Equal(t, 0, r.s.playlists.Cursor())
+
+	cmd, ok = r.s.Scroll(CardZone{Index: 0}, keymap.Down)
+	require.True(t, ok)
+	settle(t, r.s, cmd)
+	assert.Equal(t, 0, r.s.playlists.Cursor(), "the three playlists fill one card row")
+
+	cmd, ok = r.s.DoubleClick(CardZone{Index: 0})
+	require.True(t, ok)
+	settle(t, r.s, cmd)
+	require.True(t, r.s.Detailed())
+	assert.Equal(t, 0, r.s.playlists.Cursor())
+
+	r.s.Close()
+	click(ToggleZone{Grid: false})
+	assert.False(t, r.s.GridOn())
+
+	cmd, ok = r.s.DoubleClick(RowZone{Index: 1})
+	require.True(t, ok)
+	settle(t, r.s, cmd)
+	require.True(t, r.s.Detailed())
+	assert.Equal(t, 1, r.s.playlists.Cursor())
+
+	r.s.Close()
+
+	for _, handled := range []bool{
+		second(r.s.Click("other")), second(r.s.DoubleClick("other")), second(r.s.Scroll("other", keymap.Down)),
+	} {
+		assert.False(t, handled)
+	}
+}
+
+// TestDetailZones covers the zones of the detail. A click selects a video and the wheel moves the
+// cursor. A double-click plays from a video. Play and Shuffle play the playlist from its first
+// video, and Shuffle turns shuffle on. Add to queue adds the playlist, and the back hint asks to
+// go back. The list's zones and the buttons' double-clicks are not the detail's.
+func TestDetailZones(t *testing.T) {
+	t.Parallel()
+
+	r := likedRig(t)
+	items := playback.ListQueue(designtest.LikedTracks(), media.Origin{Source: designtest.YouTubeKey, Ref: designtest.LikedRef})
+
+	mock.InOrder(
+		r.ctrl.EXPECT().Play(mock.Anything, items, 1).Return(nil).Once(),
+		r.ctrl.EXPECT().Play(mock.Anything, items, 0).Return(nil).Once(),
+		r.ctrl.EXPECT().SetShuffle(mock.Anything, true).Return(nil).Once(),
+		r.ctrl.EXPECT().Play(mock.Anything, items, 0).Return(nil).Once(),
+		r.ctrl.EXPECT().Add(mock.Anything, items).Return(nil).Once(),
+	)
+
+	cmd, ok := r.s.Click(detail.RowZone{Index: 2})
+	require.True(t, ok)
+	assert.Nil(t, cmd)
+	assert.Equal(t, 2, r.s.detail.list.Pos.Cursor)
+
+	cmd, ok = r.s.Scroll(detail.RowZone{Index: 2}, keymap.Down)
+	require.True(t, ok)
+	assert.Nil(t, cmd)
+	assert.Equal(t, 3, r.s.detail.list.Pos.Cursor)
+
+	cmd, ok = r.s.DoubleClick(detail.RowZone{Index: 1})
+	require.True(t, ok)
+	assert.Empty(t, settle(t, r.s, cmd))
+
+	buttons := []any{detail.PlayZone{Shuffle: false}, detail.PlayZone{Shuffle: true}, detail.AddZone{}}
+
+	for _, zone := range buttons {
+		cmd, ok = r.s.Click(zone)
+		require.True(t, ok)
+		assert.Empty(t, settle(t, r.s, cmd))
+	}
+
+	assert.False(t, second(r.s.Click(RowZone{Index: 0})), "the list's rows are hidden")
+	assert.False(t, second(r.s.DoubleClick(detail.AddZone{})), "a button plays nothing on a double-click")
+	assert.False(t, second(r.s.Scroll(detail.AddZone{}, keymap.Down)))
+
+	r.s.reloadDetail()
+
+	cmd, ok = r.s.Click(detail.PlayZone{Shuffle: false})
+	assert.True(t, ok)
+	assert.Nil(t, cmd, "nothing plays before the videos load")
+
+	cmd, ok = r.s.Click(detail.BackZone{})
+	require.True(t, ok)
+	assert.Nil(t, cmd)
+	assert.False(t, r.s.Detailed(), "the back hint closes the detail")
+}
+
+// second returns the second of two results, whether a zone was the view's.
+func second[T any](_ T, handled bool) bool {
+	return handled
+}

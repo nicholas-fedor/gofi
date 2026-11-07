@@ -22,7 +22,7 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e/setup"
 	"github.com/nicholas-fedor/gofi/e2e/suite"
 	"github.com/nicholas-fedor/gofi/e2e/terminal"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/foundations/theme"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
 
 // tomorrowNight is the Tomorrow Night base16 scheme.
