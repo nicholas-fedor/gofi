@@ -9,6 +9,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 	accountdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/account"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
+	tuiview "github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 	settingsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/settings"
 )
 
@@ -90,7 +91,7 @@ func (m *Model) openEdit(key string) tea.Cmd {
 		return m.openAccountEdit(kind, signinSource(&src, m.view.sources.Server(key)))
 	}
 
-	return m.withSecrets(editFlow(key))
+	return tuiview.Ask(tuiview.SecretsMsg{Then: accountEditMsg{key: key}, Err: nil})
 }
 
 // openEditFlow opens the Edit dialog of a source by its kind, once the secrets store is open. It is

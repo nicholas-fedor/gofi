@@ -6,7 +6,6 @@ package tui
 import (
 	"context"
 	"errors"
-	"fmt"
 	"sync"
 	"testing"
 
@@ -194,10 +193,4 @@ func drawnDialog(t *testing.T, d dialog.Drawer) string {
 	d.Draw(cv, &area, pal)
 
 	return cv.Plain()
-}
-
-// typeName returns the name of a value's type, such as tea.setClipboardMsg, which tells apart
-// the commands bubbletea keeps unexported.
-func typeName(value any) string {
-	return fmt.Sprintf("%T", value)
 }

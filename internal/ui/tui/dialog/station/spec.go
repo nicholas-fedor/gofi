@@ -83,12 +83,13 @@ func opened(kept Stations, rt *view.Runtime, msg tea.Msg) dialog.Dialog {
 // landed takes in an outcome of the station dialogs, as [Spec] describes.
 //
 // Parameters:
+//   - _: unused, since the outcomes start no call.
 //   - msg: the message.
 //
 // Returns:
 //   - tea.Cmd: the asks the outcome makes of the TUI.
 //   - bool: whether the message was such an outcome.
-func landed(msg tea.Msg) (tea.Cmd, bool) {
+func landed(_ *view.Runtime, msg tea.Msg) (tea.Cmd, bool) {
 	changed := view.Ask(view.ChangedMsg{Kind: changes.KindStations})
 
 	switch msg := msg.(type) {

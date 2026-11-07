@@ -9,6 +9,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 )
 
 // AddMsg asks the caller for the add flow of a kind of source, which the add source menu picked.
@@ -86,7 +87,8 @@ func (s *State) Open() tea.Cmd {
 
 // Update takes in the outcome of one of the view's calls. A failed call is logged and changes
 // nothing. A test sets the source's status. A change of search or a removal changes the source
-// list, and tells the caller so.
+// list, and tells the caller so. Once credentials go to another store, the view reads its details
+// again.
 //
 // Parameters:
 //   - msg: the message.
@@ -106,6 +108,8 @@ func (s *State) Update(msg tea.Msg) (tea.Cmd, bool) {
 		return nil, true
 	case SearchMsg:
 		return s.landSearch(&msg), true
+	case view.StoreChangedMsg:
+		return s.Open(), true
 	case removedMsg:
 		return s.landRemoval(&msg), true
 	default:

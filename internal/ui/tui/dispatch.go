@@ -84,8 +84,8 @@ func (m *Model) navigate(msg tea.Msg) (tea.Cmd, bool) {
 }
 
 // told takes the views' asks that show no other place: a toast, whose failure it logs, a failure
-// to log, and a favorite to unmark. It also takes the changes to gofi's own libraries, which it tells every part
-// of.
+// to log, and a favorite to unmark. It also takes the changes to gofi's own libraries and to where
+// credentials go, which it tells every part of.
 //
 // Parameters:
 //   - msg: the message.
@@ -109,6 +109,8 @@ func (m *Model) told(msg tea.Msg) (tea.Cmd, bool) {
 		return m.removeFavorite(msg.Favorite), true
 	case tuiview.ChangedMsg:
 		return m.libraryChanged(msg.Kind), true
+	case tuiview.StoreChangedMsg:
+		return m.view.partsAll(msg), true
 	default:
 		return nil, false
 	}

@@ -175,7 +175,7 @@ func TestAddMenuKeys(t *testing.T) {
 			}
 
 			// The flow opens as the view's ask lands, before any of its calls run.
-			send(rig.m, press(t, rig.m, keyCode(tea.KeyEnter)))
+			openFlow(t, rig.m, press(t, rig.m, keyCode(tea.KeyEnter)))
 			assert.IsType(t, kind.want, rig.m.view.dialog)
 			assert.False(t, rig.m.view.sources.MenuOpen(), "the menu closes as the flow opens")
 		})
@@ -231,7 +231,7 @@ func TestAddMenuSecretsGate(t *testing.T) {
 	rig.send(t, keyRune('n'))
 	rig.send(t, keyCode(tea.KeyEnter))
 
-	dialog, ok := rig.model.view.dialog.(*keyringdialog.Dialog[serverFlow])
+	dialog, ok := rig.model.view.dialog.(*keyringdialog.Dialog[tea.Msg])
 	require.True(t, ok, "the check opens the keyring dialog in the flow's place")
 	assert.Contains(t, opened(t, dialog.Flow()), accountdialog.Jellyfin().Title)
 }

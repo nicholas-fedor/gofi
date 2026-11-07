@@ -364,8 +364,9 @@ func TestEditorHeldRefusesFlows(t *testing.T) {
 	assert.False(t, rig.model.openDialog(stationdialog.New(stationdialog.Deps{
 		Adder: designtest.NewStations(), Editor: nil, Remover: nil, Run: testRun(t),
 	})))
-	assert.Nil(t, rig.model.withSecrets(addFlow(accountdialog.Subsonic())),
-		"the secrets store is not asked for a flow that cannot open")
+	refused, ok := rig.model.dialogAsk(gated(accountAddMsg{kind: accountdialog.Subsonic()}))
+	assert.True(t, ok)
+	assert.Nil(t, refused, "the secrets store is not asked for a flow that cannot open")
 	assert.Same(t, editor, rig.model.view.dialog)
 
 	send(rig.model, tea.WindowSizeMsg{Width: 120, Height: 36})

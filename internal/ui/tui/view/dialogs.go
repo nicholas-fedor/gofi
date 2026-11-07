@@ -19,7 +19,7 @@ type DialogSpec struct {
 	// Land takes in an outcome of the dialogs, whether the dialog still shows or not, such as a
 	// station added, or is nil for dialogs whose outcomes the dialog alone takes. It reports false
 	// for a message that is no outcome of them.
-	Land func(msg tea.Msg) (tea.Cmd, bool)
+	Land func(rt *Runtime, msg tea.Msg) (tea.Cmd, bool)
 }
 
 // LogMsg asks the TUI to log a failure a dialog shows on its own, such as a station that could

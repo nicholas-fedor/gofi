@@ -44,7 +44,7 @@ func Spec(importer Importer) view.DialogSpec {
 				return New(Deps{Importer: importer, Run: rt.Run}, asked.Known), nil, true
 			}
 		},
-		Land: func(msg tea.Msg) (tea.Cmd, bool) {
+		Land: func(_ *view.Runtime, msg tea.Msg) (tea.Cmd, bool) {
 			done, ok := msg.(ImportedMsg)
 			if !ok {
 				return nil, false

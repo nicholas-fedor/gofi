@@ -61,20 +61,20 @@ func TestSpecLand(t *testing.T) {
 	changed := view.ChangedMsg{Kind: changes.KindStations}
 
 	for _, done := range []tea.Msg{AddedMsg{}, SavedMsg{}, RemovedMsg{}} {
-		cmd, ok := land(done)
+		cmd, ok := land(nil, done)
 		require.True(t, ok, "%T", done)
 		assert.Equal(t, changed, cmd(), "%T", done)
 	}
 
-	cmd, ok := land(AddedMsg{Err: errSpec})
+	cmd, ok := land(nil, AddedMsg{Err: errSpec})
 	require.True(t, ok)
 	assert.Equal(t, view.LogMsg{Err: errSpec, Msg: "could not add the station"}, cmd())
 
-	cmd, ok = land(SavedMsg{Err: errSpec})
+	cmd, ok = land(nil, SavedMsg{Err: errSpec})
 	require.True(t, ok)
 	assert.Equal(t, view.LogMsg{Err: errSpec, Msg: "could not save the station"}, cmd())
 
-	cmd, ok = land(RemovedMsg{Err: errSpec, Name: "FIP"})
+	cmd, ok = land(nil, RemovedMsg{Err: errSpec, Name: "FIP"})
 	require.True(t, ok)
 
 	batch, isBatch := cmd().(tea.BatchMsg)
@@ -86,6 +86,6 @@ func TestSpecLand(t *testing.T) {
 	assert.Equal(t, removeFailedTitle, failed.Title)
 	assert.Equal(t, changed, batch[2]())
 
-	_, ok = land(tea.KeyPressMsg{})
+	_, ok = land(nil, tea.KeyPressMsg{})
 	assert.False(t, ok)
 }

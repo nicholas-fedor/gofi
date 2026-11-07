@@ -38,7 +38,7 @@ func TestSpec(t *testing.T) {
 	_, _, ok = spec.Open(rt, tea.KeyPressMsg{})
 	assert.False(t, ok)
 
-	cmd, ok := spec.Land(ImportedMsg{Err: nil, Owner: nil, Tally: stations.Tally{Added: 4}, Gen: 0})
+	cmd, ok := spec.Land(nil, ImportedMsg{Err: nil, Owner: nil, Tally: stations.Tally{Added: 4}, Gen: 0})
 	require.True(t, ok)
 
 	batch, isBatch := cmd().(tea.BatchMsg)
@@ -59,10 +59,10 @@ func TestSpec(t *testing.T) {
 
 	failed := errors.New("unreadable playlist")
 
-	cmd, ok = spec.Land(ImportedMsg{Err: failed, Owner: nil, Tally: stations.Tally{}, Gen: 0})
+	cmd, ok = spec.Land(nil, ImportedMsg{Err: failed, Owner: nil, Tally: stations.Tally{}, Gen: 0})
 	require.True(t, ok)
 	assert.Equal(t, view.LogMsg{Err: failed, Msg: "could not import the stations"}, cmd())
 
-	_, ok = spec.Land(tea.KeyPressMsg{})
+	_, ok = spec.Land(nil, tea.KeyPressMsg{})
 	assert.False(t, ok)
 }

@@ -127,12 +127,12 @@ func TestAddSoundCloudFlow(t *testing.T) {
 func TestAddSoundCloudGate(t *testing.T) {
 	t.Parallel()
 
-	flow := addFlow(accountdialog.SoundCloud())
+	flow := accountAddMsg{kind: accountdialog.SoundCloud()}
 
 	rig := gateRig(t, nil)
 	rig.accts.SoundCloud = designtest.NewSoundCloud(t, new(boardSoundCloudSource()))
 
-	check := rig.model.withSecrets(flow)
+	_, check := rig.model.Update(gated(flow))
 	assert.Nil(t, rig.model.view.dialog, "nothing opens before the store answers")
 
 	rig.send(t, check())
@@ -140,15 +140,15 @@ func TestAddSoundCloudGate(t *testing.T) {
 
 	locked := gateRig(t, fmt.Errorf("open secrets: %w", secrets.ErrUnavailable))
 	locked.accts.SoundCloud = designtest.NewSoundCloud(t, new(boardSoundCloudSource()))
-	locked.send(t, locked.model.withSecrets(flow)())
+	locked.send(t, gated(flow))
 
-	keyring, ok := locked.model.view.dialog.(*keyringdialog.Dialog[serverFlow])
+	keyring, ok := locked.model.view.dialog.(*keyringdialog.Dialog[tea.Msg])
 	require.True(t, ok, "the keyring dialog opens in the dialog's place")
 	assert.Contains(t, opened(t, keyring.Flow()), accountdialog.SoundCloud().Title)
 
 	none := newFlowRig(t, false)
 	none.model.opts.SignIn = nil
-	none.model.withSecrets(flow)
+	none.send(t, gated(flow))
 	assert.Nil(t, none.model.view.dialog, "a model with nothing to add SoundCloud with opens nothing")
 }
 
@@ -160,7 +160,7 @@ func TestSoundCloudSignInFromCard(t *testing.T) {
 	rig, adder := soundcloudRig(t)
 	rig.model.lineup.Add(new(boardSoundCloudSource()))
 
-	start := send(rig.model, signin.AgainMsg{Key: boardSoundCloudKey})
+	start := openFlow(t, rig.model, signin.AgainMsg{Key: boardSoundCloudKey})
 
 	dialog, ok := rig.model.view.dialog.(*accountdialog.Dialog)
 	require.True(t, ok)

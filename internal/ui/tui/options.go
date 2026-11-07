@@ -28,6 +28,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/artwork"
 	accountdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/account"
+	keyringdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/keyring"
 	stationdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/station"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/stationimport"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/live"
@@ -197,7 +198,7 @@ type Options struct {
 	// YouTube checks yt-dlp and finds the browsers for the YouTube dialogs.
 	YouTube YouTubeTools
 	// Secrets opens the secrets store before a flow that keeps credentials opens.
-	Secrets SecretsKeeper
+	Secrets keyringdialog.Keeper
 	// ThemeFiles reads the theme files the Import theme dialog names and keeps the themes it
 	// imports.
 	ThemeFiles ThemeKeeper

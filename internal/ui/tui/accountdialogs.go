@@ -7,10 +7,35 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	accountdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/account"
-	keyringdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/keyring"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
+	tuiview "github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 	sourcesview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/sources"
 )
+
+// accountAddMsg asks for the dialog that adds a source of a kind, once the secrets store is open.
+type accountAddMsg struct {
+	// kind is the kind.
+	kind accountdialog.Kind
+}
+
+// accountSignInMsg asks for the dialog that signs in to a source again, once the secrets store is
+// open.
+type accountSignInMsg struct {
+	// key is the source's key.
+	key string
+}
+
+// accountEditMsg asks for the Edit dialog of a source whose edit opens the secrets store first.
+type accountEditMsg struct {
+	// key is the source's key.
+	key string
+}
+
+// accountReopenMsg asks for the account dialog that handed over to the secrets store again.
+type accountReopenMsg struct {
+	// ask is the dialog's hand-off.
+	ask accountdialog.SecretsMsg
+}
 
 // sourceAsk opens the account dialog the Sources view asks for: the add flow of the kind its add
 // source menu picked, the sign-in flow of a server, or the edit of a source.
@@ -26,12 +51,32 @@ func (m *Model) sourceAsk(msg tea.Msg) (tea.Cmd, bool) {
 	case sourcesview.AddMsg:
 		return m.openAddFlow(msg.Kind), true
 	case signin.AgainMsg:
-		return m.withSecrets(signInFlow(msg.Key)), true
+		return tuiview.Ask(tuiview.SecretsMsg{Then: accountSignInMsg{key: msg.Key}, Err: nil}), true
 	case sourcesview.EditAskMsg:
 		return m.openEdit(msg.Key), true
+	case accountAddMsg:
+		return m.openAccountAdd(msg.kind), true
+	case accountSignInMsg:
+		return m.openSignIn(msg.key), true
+	case accountEditMsg:
+		return m.openEditFlow(msg.key), true
+	case accountReopenMsg:
+		return m.reopenAccount(&msg.ask), true
 	default:
 		return nil, false
 	}
+}
+
+// addAccount returns the ask that opens the dialog adding a source of a kind once the secrets store
+// is open.
+//
+// Parameters:
+//   - kind: the kind.
+//
+// Returns:
+//   - tea.Cmd: the secrets gate's ask.
+func addAccount(kind accountdialog.Kind) tea.Cmd {
+	return tuiview.Ask(tuiview.SecretsMsg{Then: accountAddMsg{kind: kind}, Err: nil})
 }
 
 // openAccountAdd opens the add source flow, the dialog that adds a source of kind. It opens nothing
@@ -113,9 +158,7 @@ func (m *Model) openAccount(dlg *accountdialog.Dialog) tea.Cmd {
 func (m *Model) landAccountSecrets(msg *accountdialog.SecretsMsg) tea.Cmd {
 	ask := *msg
 
-	flow := serverFlow{open: func(m *Model) tea.Cmd { return m.reopenAccount(&ask) }}
-
-	return m.landSecretsChecked(&secretsCheckedMsg{err: msg.Err, flow: flow, choice: keyringdialog.FileControl})
+	return tuiview.Ask(tuiview.SecretsMsg{Then: accountReopenMsg{ask: ask}, Err: msg.Err})
 }
 
 // reopenAccount opens again the account dialog that handed over to the secrets store, as

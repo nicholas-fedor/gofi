@@ -7,6 +7,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	folderdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/folder"
+	keyringdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/keyring"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/playlistname"
 	stationdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/station"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/stationimport"
@@ -29,7 +30,8 @@ func dialogSpecs() []dialogSpec {
 }
 
 // viewDialogs returns the specs of the dialogs whose packages own them, each opened over the
-// views' runtime: the music folders', the playlists' and the stations'.
+// views' runtime: the secrets gate, and the music folders', the playlists' and the stations'
+// dialogs.
 //
 // Returns:
 //   - []tuiview.DialogSpec: the specs.
@@ -50,8 +52,11 @@ func (m *Model) viewDialogs() []tuiview.DialogSpec {
 		kept, importer = editor, editor
 	}
 
+	gate := keyringdialog.Deps{Keeper: m.opts.Secrets, Refused: m.refuseFlow}
+
 	return []tuiview.DialogSpec{
-		folderdialog.Spec(), playlistname.Spec(names), stationdialog.Spec(kept), stationimport.Spec(importer),
+		keyringdialog.Spec(gate), folderdialog.Spec(), playlistname.Spec(names), stationdialog.Spec(kept),
+		stationimport.Spec(importer),
 	}
 }
 
@@ -70,7 +75,7 @@ func (m *Model) dialogLand(msg tea.Msg) (tea.Cmd, bool) {
 			continue
 		}
 
-		if cmd, ok := spec.Land(msg); ok {
+		if cmd, ok := spec.Land(m.viewRuntime(), msg); ok {
 			return cmd, true
 		}
 	}
@@ -99,7 +104,7 @@ func (m *Model) dialogAsk(msg tea.Msg) (tea.Cmd, bool) {
 			continue
 		}
 
-		if opened == nil || !m.openDialog(opened) {
+		if opened != nil && !m.openDialog(opened) {
 			return nil, true
 		}
 

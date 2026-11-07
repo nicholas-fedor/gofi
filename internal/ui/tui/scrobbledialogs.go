@@ -14,6 +14,7 @@ import (
 	confirmdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/confirm"
 	lastfmdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/lastfm"
 	listenbrainzdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/listenbrainz"
+	tuiview "github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 	settingsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/settings"
 )
 
@@ -21,6 +22,20 @@ import (
 type scrobbleUnlinkedMsg struct {
 	// err is the failure, or nil.
 	err error
+}
+
+// scrobbleLinkMsg asks for the dialog that links a scrobbling service, once the secrets store is
+// open.
+type scrobbleLinkMsg struct {
+	// service is [scrobble.ListenBrainz] or [scrobble.Lastfm].
+	service string
+}
+
+// scrobbleUnlinkMsg asks for the dialog that asks before a scrobbling service is unlinked, once the
+// secrets store is open.
+type scrobbleUnlinkMsg struct {
+	// service is [scrobble.ListenBrainz] or [scrobble.Lastfm].
+	service string
 }
 
 // Copy of the dialog that asks before a scrobbling service is unlinked.
@@ -47,25 +62,34 @@ func scrobbleChanged() tea.Cmd {
 }
 
 // scrobbleAsk opens the flow of a scrobbling service the Settings view asks for: the one that
-// links it, or the one that asks before it is unlinked. Each opens once the secrets store is open.
+// links it, or the one that asks before it is unlinked. Each opens once the secrets store is open,
+// which delivers the ask that opens it.
 //
 // Parameters:
 //   - msg: the message.
 //
 // Returns:
-//   - tea.Cmd: the check of the secrets store, or nil.
+//   - tea.Cmd: the ask of the secrets gate, or nil.
 //   - bool: whether the message was such an ask.
 func (m *Model) scrobbleAsk(msg tea.Msg) (tea.Cmd, bool) {
-	asked, ok := msg.(settingsview.ActionMsg)
-	if !ok {
-		return nil, false
-	}
+	switch msg := msg.(type) {
+	case settingsview.ActionMsg:
+		switch msg.Act {
+		case settingsview.ActionLink:
+			return tuiview.Ask(tuiview.SecretsMsg{Then: scrobbleLinkMsg{service: msg.Arg}, Err: nil}), true
+		case settingsview.ActionUnlink:
+			return tuiview.Ask(tuiview.SecretsMsg{Then: scrobbleUnlinkMsg{service: msg.Arg}, Err: nil}), true
+		default:
+			return nil, false
+		}
+	case scrobbleLinkMsg:
+		m.openScrobbleLink(msg.service)
 
-	switch asked.Act {
-	case settingsview.ActionLink:
-		return m.withSecrets(linkFlow(asked.Arg)), true
-	case settingsview.ActionUnlink:
-		return m.withSecrets(unlinkFlow(asked.Arg)), true
+		return nil, true
+	case scrobbleUnlinkMsg:
+		m.openScrobbleUnlink(msg.service)
+
+		return nil, true
 	default:
 		return nil, false
 	}

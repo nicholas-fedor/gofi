@@ -107,7 +107,7 @@ func TestWelcomeOpensSignIns(t *testing.T) {
 	rig.send(t, tea.KeyPressMsg{Code: tea.KeyEscape})
 	focusWelcome(t, w, welcomedialog.Plex)
 
-	_, cmd := rig.model.Update(tea.KeyPressMsg{Code: tea.KeyEnter})
+	cmd := openFlow(t, rig.model, tea.KeyPressMsg{Code: tea.KeyEnter})
 	require.IsType(t, &accountdialog.Dialog{}, rig.model.view.dialog)
 	require.NotNil(t, cmd)
 	assert.NotNil(t, rig.model.view.welcome, "the dialog shows over the first run")

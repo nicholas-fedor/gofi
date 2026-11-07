@@ -160,7 +160,7 @@ func TestYouTubeSignInFlow(t *testing.T) {
 		InSearch: true, Searcher: renewed, Test: renewed.Test,
 	}
 
-	_, cmd := rig.model.Update(signindialog.AgainMsg{Key: boardYouTubeKey})
+	cmd := openFlow(t, rig.model, signindialog.AgainMsg{Key: boardYouTubeKey})
 
 	again, ok := rig.model.view.dialog.(*accountdialog.Dialog)
 	require.True(t, ok, "Sign in opens the Google sign-in in the account dialog")

@@ -97,6 +97,6 @@ func (m *Model) openAddFlow(kind string) tea.Cmd {
 	case !added.AddOpensStore():
 		return m.openAccountAdd(added)
 	default:
-		return m.withSecrets(addFlow(added))
+		return addAccount(added)
 	}
 }

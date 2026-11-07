@@ -4,7 +4,9 @@
 package tui
 
 import (
+	"context"
 	"fmt"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -32,6 +34,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
+	tuiview "github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 )
 
 // boardKeyLength is how many characters the API key on the Add Navidrome / Subsonic API key board
@@ -343,11 +346,11 @@ func TestYouTubeKeyringFlow(t *testing.T) {
 	rig.send(t, tea.PasteMsg{Content: designtest.BoardClientSecret})
 	rig.send(t, keyCode(tea.KeyEnter))
 
-	keyring, ok := rig.model.view.dialog.(*keyringdialog.Dialog[serverFlow])
+	keyring, ok := rig.model.view.dialog.(*keyringdialog.Dialog[tea.Msg])
 	require.True(t, ok, "the keyring dialog takes the dialog's place")
 	assert.Equal(t, keyringdialog.FileControl, keyring.Choice(), "the secrets file is chosen")
 
-	drain(t, rig.model, rig.model.openServerFlow(keyring.Flow()))
+	rig.send(t, keyring.Flow())
 
 	again, ok := rig.model.view.dialog.(*accountdialog.Dialog)
 	require.True(t, ok)
@@ -415,4 +418,184 @@ func TestReopenAccount(t *testing.T) {
 	assert.Same(t, again, rig.model.view.dialog, "a source the sources do not list opens nothing")
 
 	rig.model.closeDialog()
+}
+
+// fakeKeeper is a secrets store that answers checks with err.
+type fakeKeeper struct {
+	// err is what every check returns.
+	err error
+}
+
+// CheckSecrets returns the fake's error.
+func (f *fakeKeeper) CheckSecrets(context.Context) error {
+	return f.err
+}
+
+// KeepSecretsFile keeps nothing, since the tests never hand the terminal over.
+func (f *fakeKeeper) KeepSecretsFile(context.Context, secrets.Asker) error {
+	return nil
+}
+
+// gateRig returns a flow rig whose model checks the secrets store with a fake that answers with
+// err, and fake sign-ins for Jellyfin and Plex.
+func gateRig(t *testing.T, err error) *flowRig {
+	t.Helper()
+
+	rig := newFlowRig(t, false)
+	rig.model.opts.Secrets = &fakeKeeper{err: err}
+
+	return rig
+}
+
+// opened returns the account dialog an ask opens, as it draws, on a model with nothing to check
+// the secrets store with. A test tells the dialog by its title.
+//
+// Parameters:
+//   - t: the test.
+//   - ask: the ask a flow delivers once the store is open.
+//
+// Returns:
+//   - string: the dialog's text, or "" when the ask opens no account dialog.
+func opened(t *testing.T, ask tea.Msg) string {
+	t.Helper()
+
+	rig := newFlowRig(t, false)
+	rig.send(t, ask)
+
+	dlg, ok := rig.model.view.dialog.(*accountdialog.Dialog)
+	if !ok {
+		return ""
+	}
+
+	return drawnDialog(t, dlg)
+}
+
+// openFlow hands the model msg, then delivers the asks its commands make, such as the secrets
+// gate's, until a dialog shows. The dialog's own calls are left unrun.
+//
+// Parameters:
+//   - t: the test.
+//   - m: the model.
+//   - msg: the message that starts the flow, such as a key press.
+//
+// Returns:
+//   - tea.Cmd: the commands left once the dialog shows, such as the dialog's first call.
+func openFlow(t *testing.T, m *Model, msg tea.Msg) tea.Cmd {
+	t.Helper()
+
+	_, cmd := m.Update(msg)
+	pending := []tea.Cmd{cmd}
+
+	for len(pending) > 0 && m.view.dialog == nil {
+		next := pending[0]
+		pending = pending[1:]
+
+		if next == nil {
+			continue
+		}
+
+		switch delivered := next().(type) {
+		case tea.BatchMsg:
+			pending = append(pending, delivered...)
+		default:
+			_, follow := m.Update(delivered)
+			pending = append(pending, follow)
+		}
+	}
+
+	return tea.Batch(pending...)
+}
+
+// gated returns the ask that delivers then once the secrets store is open.
+//
+// Parameters:
+//   - then: the ask.
+//
+// Returns:
+//   - tuiview.SecretsMsg: the gate's ask.
+func gated(then tea.Msg) tuiview.SecretsMsg {
+	return tuiview.SecretsMsg{Then: then, Err: nil}
+}
+
+// TestWithSecretsOpensFlows covers each flow that keeps credentials opening once the secrets
+// store opened, and at once for a model with nothing to check the store with.
+func TestWithSecretsOpensFlows(t *testing.T) {
+	t.Parallel()
+
+	// tests lists each flow's ask.
+	tests := []struct {
+		// then is the ask the gate delivers.
+		then tea.Msg
+		// name names the case.
+		name string
+	}{
+		{name: "navidrome", then: accountAddMsg{kind: accountdialog.Subsonic()}},
+		{name: "jellyfin", then: accountAddMsg{kind: accountdialog.Jellyfin()}},
+		{name: "plex", then: accountAddMsg{kind: accountdialog.Plex()}},
+		{name: "sign in", then: accountSignInMsg{key: "zed:9"}},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			rig := gateRig(t, nil)
+			openFlow(t, rig.model, gated(tt.then))
+			assert.IsType(t, &accountdialog.Dialog{}, rig.model.view.dialog)
+
+			direct := newFlowRig(t, false)
+			direct.model.opts.Secrets = nil
+			openFlow(t, direct.model, gated(tt.then))
+			assert.IsType(t, &accountdialog.Dialog{}, direct.model.view.dialog, "a model without a keeper opens it at once")
+		})
+	}
+}
+
+// TestWithSecretsFails covers a keyring that cannot be reached opening the No keyring available
+// dialog in the flow's place, for the flow that waits, and any other failure, which is logged and
+// opens the flow to say why. A retry checks the keyring again, and while it stays out of reach the
+// dialog opens again with the retry picked. A skip opens nothing.
+func TestWithSecretsFails(t *testing.T) {
+	t.Parallel()
+
+	jellyfin := accountAddMsg{kind: accountdialog.Jellyfin()}
+
+	rig := gateRig(t, fmt.Errorf("open secrets: %w", secrets.ErrUnavailable))
+	rig.send(t, gated(jellyfin))
+
+	dialog, ok := rig.model.view.dialog.(*keyringdialog.Dialog[tea.Msg])
+	require.True(t, ok)
+	assert.Equal(t, tea.Msg(jellyfin), dialog.Flow())
+	assert.Equal(t, form.Status{Text: keyringdialog.WordsFor(runtime.GOOS).Status, Tone: form.ToneFailed}, dialog.Status())
+
+	rig.send(t, keyringdialog.PickedMsg[tea.Msg]{Flow: jellyfin, Choice: keyringdialog.RetryControl})
+
+	dialog, ok = rig.model.view.dialog.(*keyringdialog.Dialog[tea.Msg])
+	require.True(t, ok)
+	assert.Equal(t, keyringdialog.RetryControl, dialog.Choice())
+
+	rig.model.closeDialog()
+	rig.send(t, keyringdialog.PickedMsg[tea.Msg]{Flow: jellyfin, Choice: keyringdialog.SkipControl})
+	assert.Nil(t, rig.model.view.dialog)
+
+	rig = gateRig(t, errFake)
+	rig.send(t, gated(jellyfin))
+	assert.IsType(t, &accountdialog.Dialog{}, rig.model.view.dialog)
+	assert.Contains(t, rig.log.String(), "the secrets store did not open")
+}
+
+// keyringBoard returns the No keyring available dialog as its board shows it: for adding a
+// Jellyfin server, with the encrypted file chosen.
+func keyringBoard() *keyringdialog.Dialog[tea.Msg] {
+	return keyringdialog.New[tea.Msg](accountAddMsg{kind: accountdialog.Jellyfin()}, keyringdialog.FileControl,
+		keyringdialog.WordsFor("linux"))
+}
+
+// keyringOnContinue returns the board's dialog with the focus on Continue and the encrypted file
+// still chosen, as shift+tab leaves it.
+func keyringOnContinue() *keyringdialog.Dialog[tea.Msg] {
+	d := keyringBoard()
+	d.Key(keymap.PrevFocus, "")
+
+	return d
 }
