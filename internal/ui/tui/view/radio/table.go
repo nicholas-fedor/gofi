@@ -14,6 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
 )
@@ -28,6 +29,40 @@ type rowStyles struct {
 	// decoder styles the decoder label.
 	decoder canvas.Style
 }
+
+// columns are the columns of the station list, left to right.
+type columns struct {
+	// station is the station's name.
+	station table.Column
+	// genre is the station's genre.
+	genre table.Column
+	// codec is the stream's codec.
+	codec table.Column
+	// kbps is the stream's bitrate, right-aligned.
+	kbps table.Column
+	// country is the station's country code.
+	country table.Column
+	// decoder is what decodes the stream.
+	decoder table.Column
+}
+
+// Station list columns, from the 120x36 Radio board. The columns right of the genre keep to the
+// right edge, and the station and genre columns share what they leave as the board does.
+const (
+	// stationShare is the station column's share of the width the station and the genre share.
+	// The board splits 52 cells into 29 and 23.
+	stationShare = 29
+	// genreShare is the genre column's share.
+	genreShare = 23
+	// codecWidth is the width of the codec column, which fits HLS/AAC.
+	codecWidth = 7
+	// kbpsWidth is the width of the bitrate column, which fits ~900.
+	kbpsWidth = 4
+	// countryWidth is the width of the country column, which fits its title.
+	countryWidth = 4
+	// decoderWidth is the width of the decoder column, which fits the longest decoder label.
+	decoderWidth = 14
+)
 
 // cursorStyles returns the styles of the station row under the cursor, which takes the selection
 // colors throughout.
@@ -212,5 +247,37 @@ func decoderToken(decoder ffmpeg.Support) theme.Token {
 		return theme.Error
 	default:
 		return theme.TextMuted
+	}
+}
+
+// layoutColumns places the columns of the station list inside a panel.
+//
+// Parameters:
+//   - inside: the inside of the panel.
+//
+// Returns:
+//   - columns: the columns.
+func layoutColumns(inside *layout.Rect) columns {
+	// The decoder ends one cell before the border, as the rule below the header does.
+	decoderCol := inside.Col + inside.Width - 1 - decoderWidth
+	countryCol := decoderCol - table.StationGap - countryWidth
+	kbpsCol := countryCol - table.StationGap - kbpsWidth
+	codecCol := kbpsCol - table.StationGap - codecWidth
+	stationCol := inside.Col + layout.Margin
+
+	// The station and the genre split what the columns at the right leave, by the board's
+	// shares. So the station stays the wider at every width.
+	shared := max(codecCol-table.StationGap-table.StationGap-stationCol, 0)
+	genreWidth := shared * genreShare / (stationShare + genreShare)
+	stationWidth := shared - genreWidth
+	genreCol := codecCol - table.StationGap - genreWidth
+
+	return columns{
+		station: table.Column{Title: "Station", Col: stationCol, Width: stationWidth, AlignRight: false},
+		genre:   table.Column{Title: "Genre", Col: genreCol, Width: genreWidth, AlignRight: false},
+		codec:   table.Column{Title: "Codec", Col: codecCol, Width: codecWidth, AlignRight: false},
+		kbps:    table.Column{Title: "kbps", Col: kbpsCol, Width: kbpsWidth, AlignRight: true},
+		country: table.Column{Title: "Ctry", Col: countryCol, Width: countryWidth, AlignRight: false},
+		decoder: table.Column{Title: "Decoder", Col: decoderCol, Width: decoderWidth, AlignRight: false},
 	}
 }

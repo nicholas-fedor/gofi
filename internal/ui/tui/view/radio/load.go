@@ -5,12 +5,17 @@ package radio
 
 import (
 	"context"
+	"fmt"
+	"maps"
 	"slices"
 
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/changes"
+	"github.com/nicholas-fedor/gofi/internal/library/stations"
+	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/player"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
@@ -22,6 +27,9 @@ type stationsMsg struct {
 	// stations are the stations, in display order.
 	stations []Station
 }
+
+// action is what a key does with the station under the cursor, such as play.
+type action func(ctx context.Context, ctrl view.Player, item *playback.Item) error
 
 // Update handles the messages of the Radio view and its Browse, which arrive whether they show
 // or not:
@@ -86,6 +94,15 @@ func (s *State) changed(kind changes.Kind) (tea.Cmd, bool) {
 	}
 }
 
+// failedStreams returns the stream addresses of the stations that would not play since gofi
+// started and have not played since, which Browse marks.
+//
+// Returns:
+//   - map[string]bool: true for each such station's stream address.
+func (s *State) failedStreams() map[string]bool {
+	return maps.Clone(s.failed)
+}
+
 // land takes in the stations, or why they could not be loaded. It keeps the cursor on the
 // station it was on, or on a station when that one is gone.
 //
@@ -124,4 +141,71 @@ func (s *State) list() tea.Cmd {
 
 		return stationsMsg{err: err, stations: found}
 	})
+}
+
+// noteFailures marks the stations a snapshot's error names as failing to play, and unmarks the
+// current station once it is heard without redialing. A station that fails while it plays is
+// marked again, since its error names it.
+//
+// Parameters:
+//   - st: the snapshot.
+func (s *State) noteFailures(st *playback.State) {
+	if item, ok := player.Station(st); ok && st.Heard() && !st.Reconnecting {
+		delete(s.failed, item.Ref)
+	}
+
+	streams, _ := stations.Failed(st)
+
+	for _, stream := range streams {
+		s.failed[stream] = true
+	}
+}
+
+// play replaces the queue with a station and plays it, as gofi radio play does.
+//
+// Parameters:
+//   - ctx: bounds the call.
+//   - ctrl: the controller.
+//   - item: the station.
+//
+// Returns:
+//   - error: the controller failure.
+func play(ctx context.Context, ctrl view.Player, item *playback.Item) error {
+	err := ctrl.Play(ctx, []playback.Item{*item}, 0)
+	if err != nil {
+		return fmt.Errorf("play station: %w", err)
+	}
+
+	return nil
+}
+
+// enqueue appends a station to the queue.
+//
+// Parameters:
+//   - ctx: bounds the call.
+//   - ctrl: the controller.
+//   - item: the station.
+//
+// Returns:
+//   - error: the controller failure.
+func enqueue(ctx context.Context, ctrl view.Player, item *playback.Item) error {
+	err := ctrl.Add(ctx, []playback.Item{*item})
+	if err != nil {
+		return fmt.Errorf("add station: %w", err)
+	}
+
+	return nil
+}
+
+// itemOf returns the queue item that plays a station from its stream URL, as the remote
+// control's radio.play builds it.
+//
+// Parameters:
+//   - station: the station.
+//
+// Returns:
+//   - playback.Item: the item, titled with the station's name, with the codec and bitrate known
+//     of its stream.
+func itemOf(station *Station) playback.Item {
+	return stations.Item(station.Name, station.URL, station.Codec, station.Kbps)
 }

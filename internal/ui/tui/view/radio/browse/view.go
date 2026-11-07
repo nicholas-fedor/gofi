@@ -56,8 +56,8 @@ const (
 	loadingCopy = " loading stations from radio-browser.info…"
 	// offlineCopy follows style.GlyphFailed when the directory does not answer.
 	offlineCopy = "radio-browser.info offline"
-	// browseNoStationsCopy is the one row of a query that found no station. No board shows it.
-	browseNoStationsCopy = "No stations found"
+	// noStationsCopy is the one row of a query that found no station. No board shows it.
+	noStationsCopy = "No stations found"
 	// backHint names the key that goes back to the Radio list, as the album detail's back hint
 	// does.
 	backHint = "esc back"
@@ -93,7 +93,7 @@ func (s *Browser) Draw(cv *canvas.Canvas, area *layout.Rect, st *playback.State,
 	offset := state.results.Visible(visible).Offset
 
 	spec := style.Panel{
-		Title: Title, Count: browseStationCount(state), Footer: "", Background: theme.Background, Toolbar: nil,
+		Title: Title, Count: stationCount(state), Footer: "", Background: theme.Background, Toolbar: nil,
 		Menus: sortMenus(state, pal), CountCells: 0, Dashes: 0, Focused: true,
 	}
 
@@ -110,7 +110,7 @@ func (s *Browser) Draw(cv *canvas.Canvas, area *layout.Rect, st *playback.State,
 	places := drawFilters(cv, &inside, state, pal)
 
 	if inside.Height >= head {
-		cols := browseLayoutColumns(&inside)
+		cols := layoutColumns(&inside)
 		header := layout.Rect{
 			Col: inside.Col, Row: inside.Row + tableRow, Width: inside.Width, Height: table.HeaderRows,
 		}
@@ -142,7 +142,7 @@ func (s *Browser) Draw(cv *canvas.Canvas, area *layout.Rect, st *playback.State,
 	}
 }
 
-// browseStationCount returns the panel title's count, such as 250 stations, or 100+ stations while
+// stationCount returns the panel title's count, such as 250 stations, or 100+ stations while
 // more may follow.
 //
 // Parameters:
@@ -150,7 +150,7 @@ func (s *Browser) Draw(cv *canvas.Canvas, area *layout.Rect, st *playback.State,
 //
 // Returns:
 //   - string: the count, or "" while no station has loaded.
-func browseStationCount(state *Browser) string {
+func stationCount(state *Browser) string {
 	length, _ := state.results.Length()
 	if length == 0 {
 		return ""

@@ -159,5 +159,5 @@ func TestBrowseZones(t *testing.T) {
 	}
 
 	assert.NotContains(t, tags, FoundZone{Index: rigRows()})
-	assert.Empty(t, browseStationCount(newBrowseRig(t).bs), "nothing loaded counts nothing")
+	assert.Empty(t, stationCount(newBrowseRig(t).bs), "nothing loaded counts nothing")
 }
