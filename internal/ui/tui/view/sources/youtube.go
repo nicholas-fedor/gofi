@@ -8,10 +8,10 @@ import (
 
 	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
 
+	"github.com/nicholas-fedor/gofi/internal/format"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
-	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/sourcecard"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"

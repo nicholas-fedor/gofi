@@ -10,7 +10,7 @@ import (
 	"strings"
 	"text/tabwriter"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/format"
 )
 
 // Table writes rows whose columns line up, two spaces apart.
@@ -35,7 +35,7 @@ const columnGap = 2
 // Returns:
 //   - error: the write failure.
 func Line(out io.Writer, layout string, args ...any) error {
-	_, err := io.WriteString(out, media.Printable(fmt.Sprintf(layout, args...), "\n\t"))
+	_, err := io.WriteString(out, format.Printable(fmt.Sprintf(layout, args...), "\n\t"))
 	if err != nil {
 		return fmt.Errorf("write result: %w", err)
 	}
@@ -79,7 +79,7 @@ func (t *Table) Row(cells ...string) {
 
 	safe := make([]string, 0, len(cells))
 	for _, cell := range cells {
-		safe = append(safe, media.Printable(cell, ""))
+		safe = append(safe, format.Printable(cell, ""))
 	}
 
 	_, t.err = io.WriteString(t.writer, strings.Join(safe, "\t")+"\n")

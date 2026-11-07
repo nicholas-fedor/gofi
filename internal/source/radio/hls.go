@@ -13,6 +13,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/audio/codecs"
 	"github.com/nicholas-fedor/gofi/internal/build"
+	"github.com/nicholas-fedor/gofi/internal/format"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/stream/readahead"
 
@@ -60,7 +61,7 @@ func (s *Source) connectHLS(
 ) (*connection, error) {
 	opts := hls.Options{
 		Title: func(title string) {
-			if title = media.CleanText(title, maxText); title != "" {
+			if title = format.CleanText(title, maxText); title != "" {
 				feed.SetTitle(title)
 			}
 		},

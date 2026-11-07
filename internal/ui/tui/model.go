@@ -13,7 +13,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/build"
 	"github.com/nicholas-fedor/gofi/internal/changes"
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/format"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
@@ -266,7 +266,7 @@ func (m *Model) View() tea.View {
 	}
 
 	if item, ok := m.state.NowPlaying(); ok {
-		out.WindowTitle = media.Printable(item.Title, "") + style.Separator + appName
+		out.WindowTitle = format.Printable(item.Title, "") + style.Separator + appName
 	}
 
 	return out

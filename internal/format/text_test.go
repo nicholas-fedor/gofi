@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package media
+package format
 
 import (
 	"strings"
@@ -10,6 +10,16 @@ import (
 
 	"github.com/stretchr/testify/assert"
 )
+
+// TestCapitalized covers a first letter put in capitals, including one past ASCII. Empty text
+// is left empty.
+func TestCapitalized(t *testing.T) {
+	t.Parallel()
+
+	for text, want := range map[string]string{"navidrome": "Navidrome", "élan vital": "Élan vital", "": "", "Up": "Up"} {
+		assert.Equal(t, want, Capitalized(text), "%q", text)
+	}
+}
 
 // TestCleanText covers text losing byte order marks and control characters such as a terminal
 // escape. Its runs of spaces join. A value that is not UTF-8 is read as Latin-1. The text is cut

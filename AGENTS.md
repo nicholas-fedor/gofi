@@ -140,7 +140,7 @@ No hardcoded paths. Use `adrg/xdg`: data `$XDG_DATA_HOME/gofi`, config `$XDG_CON
 - The command tree gets the player from `internal/app` as two `cmd.Player` funcs: one the root command calls only when it runs without a subcommand, and one `gofi serve` calls to run it without the TUI. No `cmd` package builds the player itself.
 - Without a subcommand, `gofi` first opens the TUI of `gofi serve` through `internal/ui/cli/attach`, starting the systemd user service over D-Bus (`internal/desktop/systemd`) when it is installed, and runs its own player only when there is nothing to attach to.
 - Each `internal/ui/cli/cmd/<command>` package holds one whole command. Its `command.go` holds only the cobra definitions, and its other files implement the subcommands, one per file, named for the subcommand. Domain logic lives in the domain packages. All flags live in `internal/ui/cli/flags/<command>`.
-- Commands reach the data directory through `internal/ui/cli/owner` (read-only, under the instance lock, or through the running gofi), print through `internal/ui/cli/output`, ask through `internal/ui/cli/confirm`, and format counts and times through `internal/ui/format`. They keep no local copies of these.
+- Commands reach the data directory through `internal/ui/cli/owner` (read-only, under the instance lock, or through the running gofi), print through `internal/ui/cli/output`, ask through `internal/ui/cli/confirm`, and format counts and times through `internal/format`. They keep no local copies of these.
 - `version`, `help` and `config` never open audio or the TUI: `internal/app` builds the player only inside the `cmd.Player` the root command calls.
 
 ### 15. Platforms and Packaging

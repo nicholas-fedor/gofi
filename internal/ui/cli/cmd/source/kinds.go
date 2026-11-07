@@ -11,6 +11,7 @@ import (
 
 	"github.com/spf13/pflag"
 
+	"github.com/nicholas-fedor/gofi/internal/format"
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	jellyfinkind "github.com/nicholas-fedor/gofi/internal/source/kinds/jellyfin"
@@ -18,7 +19,6 @@ import (
 	soundcloudkind "github.com/nicholas-fedor/gofi/internal/source/kinds/soundcloud"
 	subsonickind "github.com/nicholas-fedor/gofi/internal/source/kinds/subsonic"
 	sourceflags "github.com/nicholas-fedor/gofi/internal/ui/cli/flags/source"
-	"github.com/nicholas-fedor/gofi/internal/ui/format"
 )
 
 // addition is how source add adds one kind of source. It holds:

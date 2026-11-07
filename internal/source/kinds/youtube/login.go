@@ -9,7 +9,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/format"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	"github.com/nicholas-fedor/gofi/internal/source/kinds/youtube/browsers"
 )
@@ -206,7 +206,7 @@ func (l Login) Summary() string {
 // Returns:
 //   - error: [ErrBadLogin] naming the account and what it records.
 func badLogin(acct *accounts.Account, mode string) error {
-	return fmt.Errorf("%w: %s records %q", ErrBadLogin, acct.Name, media.Printable(mode, ""))
+	return fmt.Errorf("%w: %s records %q", ErrBadLogin, acct.Name, format.Printable(mode, ""))
 }
 
 // KeepsGoogle reports whether the secrets store keeps a Google account's client ID, client

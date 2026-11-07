@@ -19,7 +19,7 @@ import (
 	"github.com/rs/zerolog"
 
 	"github.com/nicholas-fedor/gofi/internal/desktop/bus"
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/format"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 )
 
@@ -285,7 +285,7 @@ func (t *tray) menu() []menuItem {
 // Returns:
 //   - toolTip: the tooltip.
 func (t *tray) toolTip(text string) toolTip {
-	safe := strings.ReplaceAll(media.Printable(text, "\n"), "<", "<"+zeroWidthSpace)
+	safe := strings.ReplaceAll(format.Printable(text, "\n"), "<", "<"+zeroWidthSpace)
 
 	return toolTip{IconName: iconName, IconPixmap: t.pixmaps, Title: appCopy, Description: safe}
 }

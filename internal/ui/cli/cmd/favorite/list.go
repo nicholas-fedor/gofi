@@ -9,11 +9,11 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/library/availability"
 
+	"github.com/nicholas-fedor/gofi/internal/format"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/output"
-	"github.com/nicholas-fedor/gofi/internal/ui/format"
 )
 
 // unknown stands for a length that is not known.

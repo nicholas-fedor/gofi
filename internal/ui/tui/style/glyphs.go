@@ -3,7 +3,7 @@
 
 package style
 
-import "github.com/nicholas-fedor/gofi/internal/ui/format"
+import "github.com/nicholas-fedor/gofi/internal/format"
 
 // Glyphs of rows and their state, from the design's glyph inventory.
 const (

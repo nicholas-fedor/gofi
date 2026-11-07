@@ -9,11 +9,11 @@ import (
 	"io"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/format"
 	"github.com/nicholas-fedor/gofi/internal/library/podcasts"
 	"github.com/nicholas-fedor/gofi/internal/library/podcasts/feed"
 	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/output"
-	"github.com/nicholas-fedor/gofi/internal/ui/format"
 )
 
 // stdoutPath names standard output as the file to export to.

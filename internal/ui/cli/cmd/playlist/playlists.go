@@ -6,12 +6,12 @@ package playlist
 import (
 	"context"
 
+	"github.com/nicholas-fedor/gofi/internal/format"
 	"github.com/nicholas-fedor/gofi/internal/ipc"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/playback/resume"
 	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/owner"
-	"github.com/nicholas-fedor/gofi/internal/ui/format"
 )
 
 // withPlaylists runs fn with the playlists of a data directory. While gofi runs, they are the

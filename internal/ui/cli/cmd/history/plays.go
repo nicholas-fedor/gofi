@@ -3,7 +3,7 @@
 
 package history
 
-import "github.com/nicholas-fedor/gofi/internal/ui/format"
+import "github.com/nicholas-fedor/gofi/internal/format"
 
 // plays counts plays in words.
 //

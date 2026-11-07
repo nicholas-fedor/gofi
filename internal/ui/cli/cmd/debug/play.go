@@ -18,7 +18,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/audio/ffmpeg"
 	"github.com/nicholas-fedor/gofi/internal/build"
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/format"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/open"
 	"github.com/nicholas-fedor/gofi/internal/settings"
@@ -189,7 +189,7 @@ func (p *player) handle(ctx context.Context, pressed key) {
 // linef prints a full line above the status line, its text from tags and errors made safe to
 // show.
 func (p *player) linef(layout string, args ...any) {
-	_, _ = fmt.Fprint(p.out, "\r\x1b[2K"+media.Printable(fmt.Sprintf(layout, args...), "")+"\r\n")
+	_, _ = fmt.Fprint(p.out, "\r\x1b[2K"+format.Printable(fmt.Sprintf(layout, args...), "")+"\r\n")
 }
 
 // loop plays items and handles state changes and keys until playback ends.
@@ -292,7 +292,7 @@ func (p *player) show(state *playback.State) {
 	}
 
 	// Carriage returns keep the status on one line, and raw mode needs \r before \n.
-	_, _ = fmt.Fprint(p.out, "\r\x1b[2K"+media.Printable(statusLine(state), ""))
+	_, _ = fmt.Fprint(p.out, "\r\x1b[2K"+format.Printable(statusLine(state), ""))
 }
 
 // start plays the queue from its first item. The controller goes on to the items after one that

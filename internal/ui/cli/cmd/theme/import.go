@@ -8,9 +8,9 @@ import (
 	"io"
 	"strings"
 
+	"github.com/nicholas-fedor/gofi/internal/format"
 	themeflags "github.com/nicholas-fedor/gofi/internal/ui/cli/flags/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/output"
-	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 )
 

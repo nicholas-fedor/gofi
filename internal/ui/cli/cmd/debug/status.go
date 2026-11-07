@@ -7,8 +7,8 @@ import (
 	"fmt"
 	"math"
 
+	"github.com/nicholas-fedor/gofi/internal/format"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/ui/format"
 )
 
 // Status line text.

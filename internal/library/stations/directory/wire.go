@@ -10,7 +10,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/format"
 )
 
 // wireStation is a station as radio-browser sends it.
@@ -135,10 +135,10 @@ func (w *wireStation) station() (Station, bool) {
 	}
 
 	return Station{
-		UUID: id, Name: media.CleanText(w.Name, maxText), URL: strings.TrimSpace(w.URL),
+		UUID: id, Name: format.CleanText(w.Name, maxText), URL: strings.TrimSpace(w.URL),
 		ResolvedURL: strings.TrimSpace(w.ResolvedURL), Homepage: strings.TrimSpace(w.Homepage),
-		Favicon: strings.TrimSpace(w.Favicon), CountryCode: strings.ToUpper(media.CleanText(w.CountryCode, maxText)),
-		Codec: media.CleanText(w.Codec, maxText), Tags: splitList(w.Tags), Languages: splitList(w.Language),
+		Favicon: strings.TrimSpace(w.Favicon), CountryCode: strings.ToUpper(format.CleanText(w.CountryCode, maxText)),
+		Codec: format.CleanText(w.Codec, maxText), Tags: splitList(w.Tags), Languages: splitList(w.Language),
 		Bitrate: bitrate, Votes: max(int(w.Votes), 0), ClickCount: max(int(w.ClickCount), 0),
 		HLS: w.HLS != 0, LastCheckOK: w.LastCheckOK != 0,
 	}, true
@@ -150,12 +150,12 @@ func (w *wireStation) station() (Station, bool) {
 // Returns:
 //   - Count: the entry, with its text made safe to show.
 func (w *wireCount) count() Count {
-	code := strings.ToUpper(media.CleanText(w.Country, maxText))
+	code := strings.ToUpper(format.CleanText(w.Country, maxText))
 	if code == "" && w.Language != nil {
-		code = strings.ToLower(media.CleanText(*w.Language, maxText))
+		code = strings.ToLower(format.CleanText(*w.Language, maxText))
 	}
 
-	return Count{Name: media.CleanText(w.Name, maxText), Code: code, Stations: max(int(w.Stations), 0)}
+	return Count{Name: format.CleanText(w.Name, maxText), Code: code, Stations: max(int(w.Stations), 0)}
 }
 
 // stationsOf turns the stations as radio-browser sends them into [Station] values, leaving out
@@ -191,7 +191,7 @@ func splitList(joined string) []string {
 	var items []string
 
 	for raw := range strings.SplitSeq(joined, ",") {
-		item := media.CleanText(raw, maxText)
+		item := format.CleanText(raw, maxText)
 		if item == "" || containsFold(items, item) {
 			continue
 		}

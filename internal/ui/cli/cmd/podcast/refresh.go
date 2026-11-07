@@ -8,9 +8,9 @@ import (
 	"fmt"
 	"io"
 
+	"github.com/nicholas-fedor/gofi/internal/format"
 	"github.com/nicholas-fedor/gofi/internal/library/podcasts"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/output"
-	"github.com/nicholas-fedor/gofi/internal/ui/format"
 )
 
 // refreshPodcasts fetches the feed of a podcast, or of every podcast when name is "". It reports

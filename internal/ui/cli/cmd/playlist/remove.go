@@ -8,9 +8,9 @@ import (
 	"io"
 	"slices"
 
+	"github.com/nicholas-fedor/gofi/internal/format"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/output"
-	"github.com/nicholas-fedor/gofi/internal/ui/format"
 )
 
 // removeFromPlaylist removes entries from a playlist by their positions. A position named twice

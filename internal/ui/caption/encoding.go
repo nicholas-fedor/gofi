@@ -8,8 +8,8 @@ import (
 	"strings"
 
 	"github.com/nicholas-fedor/gofi/internal/audio/output"
+	"github.com/nicholas-fedor/gofi/internal/format"
 	"github.com/nicholas-fedor/gofi/internal/media"
-	"github.com/nicholas-fedor/gofi/internal/ui/format"
 )
 
 // Encoding text, from the album detail, Now playing and Radio boards.

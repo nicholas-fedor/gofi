@@ -6,7 +6,7 @@ package podcast
 import (
 	"errors"
 
-	"github.com/nicholas-fedor/gofi/internal/ui/format"
+	"github.com/nicholas-fedor/gofi/internal/format"
 )
 
 // unknown stands for a date the feed does not give.

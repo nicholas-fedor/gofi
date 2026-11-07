@@ -7,11 +7,11 @@ import (
 	"context"
 	"io"
 
+	"github.com/nicholas-fedor/gofi/internal/format"
 	"github.com/nicholas-fedor/gofi/internal/ipc"
 	"github.com/nicholas-fedor/gofi/internal/library/podcasts"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/output"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/owner"
-	"github.com/nicholas-fedor/gofi/internal/ui/format"
 )
 
 // playEpisode plays an episode in the running gofi, from where it stopped. It plays the one

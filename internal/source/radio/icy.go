@@ -9,7 +9,7 @@ import (
 	"io"
 	"strings"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/format"
 )
 
 // icyReader strips ICY metadata blocks out of a station's stream. After every metaint bytes of
@@ -124,7 +124,7 @@ func (r *icyReader) readMeta() error {
 	return nil
 }
 
-// streamTitle returns the StreamTitle field of metadata text, as [media.CleanText] cleans it. The
+// streamTitle returns the StreamTitle field of metadata text, as [format.CleanText] cleans it. The
 // value ends at the first "';", so titles holding apostrophes survive.
 //
 // Parameters:
@@ -149,5 +149,5 @@ func streamTitle(meta string) string {
 		value = strings.TrimSuffix(value, "'")
 	}
 
-	return media.CleanText(value, maxText)
+	return format.CleanText(value, maxText)
 }

@@ -1,13 +1,30 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package media
+package format
 
 import (
 	"strings"
 	"unicode"
 	"unicode/utf8"
 )
+
+// Capitalized returns text with its first letter in capitals, such as an error's text that
+// starts a status line.
+//
+// Parameters:
+//   - text: the text.
+//
+// Returns:
+//   - string: the text.
+func Capitalized(text string) string {
+	first, size := utf8.DecodeRuneInString(text)
+	if size == 0 {
+		return text
+	}
+
+	return string(unicode.ToUpper(first)) + text[size:]
+}
 
 // CleanText makes text a station or a station directory sends safe to show and store. A value
 // that is not UTF-8 is read as Latin-1, which many stations send. Control characters and byte

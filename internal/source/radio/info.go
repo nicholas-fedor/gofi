@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/nicholas-fedor/gofi/internal/format"
 	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
@@ -32,9 +33,9 @@ const (
 //   - media.Live: the stream's details, each its zero value when the station does not say.
 func streamInfo(header http.Header, codec media.Codec, metaint int) media.Live {
 	return media.Live{
-		Name:        media.CleanText(header.Get("Icy-Name"), maxText),
-		Genre:       media.CleanText(header.Get("Icy-Genre"), maxText),
-		Description: media.CleanText(header.Get("Icy-Description"), maxText),
+		Name:        format.CleanText(header.Get("Icy-Name"), maxText),
+		Genre:       format.CleanText(header.Get("Icy-Genre"), maxText),
+		Description: format.CleanText(header.Get("Icy-Description"), maxText),
 		Format: media.Format{
 			Codec: codec.String(), BitDepth: 0, SampleRate: 0, Bitrate: bitrate(header.Get("Icy-Br")),
 		},

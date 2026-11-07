@@ -6,7 +6,7 @@ package paging
 import (
 	"fmt"
 
-	"github.com/nicholas-fedor/gofi/internal/ui/format"
+	"github.com/nicholas-fedor/gofi/internal/format"
 )
 
 // CountText formats how many rows a listing holds, such as "1,046", or "500+" while more rows

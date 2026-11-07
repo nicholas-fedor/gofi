@@ -14,7 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio/ffmpeg"
 	"github.com/nicholas-fedor/gofi/internal/audio/output"
 	"github.com/nicholas-fedor/gofi/internal/build"
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/format"
 )
 
 // AudioOpener opens an audio sink. [output.Open] is the production implementation.
@@ -153,7 +153,7 @@ func Report(w io.Writer, checks []Check) error {
 			// A pass shows its detail.
 		}
 
-		_, err := fmt.Fprintf(table, "%s\t%s\t%s\n", status, check.Name, media.Printable(detail, ""))
+		_, err := fmt.Fprintf(table, "%s\t%s\t%s\n", status, check.Name, format.Printable(detail, ""))
 		if err != nil {
 			return fmt.Errorf("write report: %w", err)
 		}
