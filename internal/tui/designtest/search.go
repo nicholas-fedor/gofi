@@ -13,9 +13,9 @@ import (
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/search"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/mocks"
-	"github.com/nicholas-fedor/gofi/internal/source/search"
 )
 
 // Searcher is a scripted source that records the searches it is asked.

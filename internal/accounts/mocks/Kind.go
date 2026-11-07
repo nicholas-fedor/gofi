@@ -11,10 +11,10 @@ import (
 	"context"
 	"net/http"
 
+	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	mock "github.com/stretchr/testify/mock"
 )
 

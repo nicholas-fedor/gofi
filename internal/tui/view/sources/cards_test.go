@@ -13,9 +13,9 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	plexkind "github.com/nicholas-fedor/gofi/internal/source/kinds/plex"
 	soundcloudkind "github.com/nicholas-fedor/gofi/internal/source/kinds/soundcloud"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"

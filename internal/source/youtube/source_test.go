@@ -20,11 +20,11 @@ import (
 
 	"github.com/nicholas-fedor/gofi/e2e/fake/youtubetest"
 	"github.com/nicholas-fedor/gofi/e2e/fake/ytdlptest"
+	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/dirs/dirstest"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp"
 )
 

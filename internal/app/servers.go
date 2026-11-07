@@ -6,9 +6,9 @@ package app
 import (
 	"cmp"
 
+	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/audio/ffmpeg"
 	"github.com/nicholas-fedor/gofi/internal/e2eenv"
-	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	"github.com/nicholas-fedor/gofi/internal/source/jellyfin"
 	soundcloudkind "github.com/nicholas-fedor/gofi/internal/source/kinds/soundcloud"
 	"github.com/nicholas-fedor/gofi/internal/source/plex"

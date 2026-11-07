@@ -9,9 +9,9 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/signin"
-	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	subsonickind "github.com/nicholas-fedor/gofi/internal/source/kinds/subsonic"
 )
 

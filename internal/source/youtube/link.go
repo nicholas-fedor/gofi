@@ -14,10 +14,10 @@ import (
 
 	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
 
+	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/oauth"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/signin"
-	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	"github.com/nicholas-fedor/gofi/internal/source/kinds/youtube/browsers"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/google"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp"

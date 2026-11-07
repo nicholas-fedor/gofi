@@ -10,8 +10,8 @@ package mocks
 import (
 	"context"
 
+	"github.com/nicholas-fedor/gofi/internal/search"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/source/search"
 	mock "github.com/stretchr/testify/mock"
 )
 

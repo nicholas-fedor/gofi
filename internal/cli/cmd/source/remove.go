@@ -9,11 +9,11 @@ import (
 	"fmt"
 	"io"
 
+	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/cli/output"
 	"github.com/nicholas-fedor/gofi/internal/playback/resume"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/session"
-	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 )
 
 // ErrRemoveWhileRunning is returned by source remove while gofi runs. Credentials never cross

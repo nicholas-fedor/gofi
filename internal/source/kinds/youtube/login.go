@@ -9,8 +9,8 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/format"
-	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	"github.com/nicholas-fedor/gofi/internal/source/kinds/youtube/browsers"
 )
 

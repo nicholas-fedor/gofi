@@ -9,17 +9,17 @@ import (
 	"strconv"
 	"testing"
 
-	accountsmocks "github.com/nicholas-fedor/gofi/internal/source/accounts/mocks"
+	accountsmocks "github.com/nicholas-fedor/gofi/internal/accounts/mocks"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/ipc/ipctest"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/settings"
-	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 )
 
 // TestSearch covers putting a server or the music folders in search and leaving them out in the

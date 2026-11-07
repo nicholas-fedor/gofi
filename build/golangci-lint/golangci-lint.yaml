@@ -184,10 +184,10 @@ linters:
             - "**/internal/source/radio/*.go"
             - "**/internal/source/podcast/*.go"
             - "**/internal/source/soundcloud/*.go"
-            - "**/internal/source/cache/**/*.go"
-            - "**/internal/source/cache/*.go"
-            - "**/internal/source/search/**/*.go"
-            - "**/internal/source/search/*.go"
+            - "**/internal/accounts/cache/**/*.go"
+            - "**/internal/accounts/cache/*.go"
+            - "**/internal/search/**/*.go"
+            - "**/internal/search/*.go"
             - "!$test"
           deny:
             - pkg: github.com/nicholas-fedor/gofi/internal/playback
@@ -197,6 +197,10 @@ linters:
           files:
             - "**/internal/source/**/*.go"
             - "**/internal/source/*.go"
+            - "**/internal/accounts/**/*.go"
+            - "**/internal/accounts/*.go"
+            - "**/internal/search/**/*.go"
+            - "**/internal/search/*.go"
             - "!**/internal/source/podcast/*.go"
             - "!**/internal/source/podcast/**/*.go"
             - "!$test"
@@ -208,6 +212,10 @@ linters:
           files:
             - "**/internal/source/**/*.go"
             - "**/internal/source/*.go"
+            - "**/internal/accounts/**/*.go"
+            - "**/internal/accounts/*.go"
+            - "**/internal/search/**/*.go"
+            - "**/internal/search/*.go"
             - "!**/internal/source/local/scan/*.go"
             - "!$test"
           deny:
@@ -315,7 +323,7 @@ linters:
           list-mode: lax
           files:
             - "**/internal/source/*.go"
-            - "**/internal/source/accounts/*.go"
+            - "**/internal/accounts/*.go"
             - "!$test"
           deny:
             - pkg: github.com/nicholas-fedor/gofi/internal/source/subsonic

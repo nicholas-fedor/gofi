@@ -4,8 +4,8 @@
 package tui
 
 import (
+	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	tuiview "github.com/nicholas-fedor/gofi/internal/tui/view"
 )
 

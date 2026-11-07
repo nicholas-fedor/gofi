@@ -8,8 +8,8 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/session"
-	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 )
 
 // checkNewName refuses a name no new source may take before anything is asked. It is for the add

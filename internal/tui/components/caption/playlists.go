@@ -4,8 +4,8 @@
 package caption
 
 import (
+	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/format"
-	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 )
 
 // videoNoun counts a playlist's videos, as in 412 videos.

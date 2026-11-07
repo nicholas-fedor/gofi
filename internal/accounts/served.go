@@ -8,10 +8,10 @@ import (
 	"fmt"
 	"net/url"
 
+	"github.com/nicholas-fedor/gofi/internal/accounts/cache"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/source/cache"
 )
 
 // Serve builds the source of a music server account and the player that plays it, as

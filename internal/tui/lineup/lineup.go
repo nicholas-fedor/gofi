@@ -8,8 +8,8 @@ import (
 	"errors"
 	"slices"
 
+	"github.com/nicholas-fedor/gofi/internal/search"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/source/search"
 )
 
 // Lineup holds the sources the TUI lists, as the source registry lists them. It also holds which

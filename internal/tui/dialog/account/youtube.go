@@ -4,7 +4,7 @@
 package account
 
 import (
-	"github.com/nicholas-fedor/gofi/internal/source/accounts"
+	"github.com/nicholas-fedor/gofi/internal/accounts"
 	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
 	"github.com/nicholas-fedor/gofi/internal/source/kinds/youtube/browsers"
 	signindialog "github.com/nicholas-fedor/gofi/internal/tui/dialog/signin"

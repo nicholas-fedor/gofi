@@ -34,7 +34,7 @@ var owners = map[string][]string{
 	"scrobble_links":   {"scrobble"},
 	"scrobble_queue":   {"scrobble"},
 	"settings":         {"settings"},
-	"sources":          {"source/accounts"},
+	"sources":          {"accounts"},
 	"tracks":           {"source/local", "source/local/scan"},
 	"tracks_fts":       {"source/local", "source/local/scan"},
 }

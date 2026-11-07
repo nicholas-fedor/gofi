@@ -9,8 +9,8 @@ import (
 	"os"
 	"testing"
 
-	"github.com/nicholas-fedor/gofi/internal/source/accounts"
-	accountsmocks "github.com/nicholas-fedor/gofi/internal/source/accounts/mocks"
+	"github.com/nicholas-fedor/gofi/internal/accounts"
+	accountsmocks "github.com/nicholas-fedor/gofi/internal/accounts/mocks"
 
 	"github.com/spf13/cobra"
 	"github.com/stretchr/testify/assert"

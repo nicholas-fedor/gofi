@@ -6,7 +6,7 @@ package subsonic
 import (
 	"slices"
 
-	"github.com/nicholas-fedor/gofi/internal/source/accounts"
+	"github.com/nicholas-fedor/gofi/internal/accounts"
 )
 
 // The sign-in methods of a Subsonic server.

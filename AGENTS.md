@@ -116,7 +116,7 @@ The output opens once per process. With `audio.sample_rate` on `auto`, Linux pla
 - The running `gofi`, with the TUI or as `gofi serve` without it, holds a file lock and owns playback, the DB writer and the IPC socket.
 - `gofi serve` runs a TUI of its own (`program.Host`) on each terminal that attaches, one at a time, and a new attach takes over. While `ui.resume` is on, the same model runs on each terminal, and a router hands it the results of its commands and the events that land between terminals. The client passes its terminal's descriptors over the socket (SCM_RIGHTS) with only the variables that say what the terminal draws. Keys, credentials and the rest of the environment never cross the socket.
 - CLI commands that change state are thin IPC clients (NDJSON, JSON-RPC 2.0 shaped, versioned handshake). With no instance running, DB-writing commands take the same lock first.
-- `internal/ipc` is the transport alone and imports nothing of gofi's own but `dirs` and `tty` (depguard). Each domain declares its methods in its own `rpc*.go` files (`settings`, `playback/remote`, the libraries, `source/accounts`, `source/local/scan`), registers them with `Serve`, and ships a `Remote` client, so a command calls the same `Service` with or without a running gofi.
+- `internal/ipc` is the transport alone and imports nothing of gofi's own but `dirs` and `tty` (depguard). Each domain declares its methods in its own `rpc*.go` files (`settings`, `playback/remote`, the libraries, `accounts`, `source/local/scan`), registers them with `Serve`, and ships a `Remote` client, so a command calls the same `Service` with or without a running gofi.
 
 ### 12. XDG Only
 

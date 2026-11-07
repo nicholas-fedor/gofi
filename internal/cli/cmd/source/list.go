@@ -7,9 +7,9 @@ import (
 	"context"
 	"io"
 
+	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/cli/output"
 	"github.com/nicholas-fedor/gofi/internal/session"
-	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 )
 
 // listSources writes one line per source: name, kind, address and user, then "not in search"

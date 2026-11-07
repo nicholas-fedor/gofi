@@ -6,8 +6,8 @@ package search
 import (
 	"slices"
 
+	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/media"
-	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 )
 
 // resultKind is a kind of match.
