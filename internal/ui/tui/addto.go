@@ -22,6 +22,16 @@ import (
 	playlistsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/playlists"
 )
 
+// menuItemZone is an entry of the Add to playlist menu.
+type menuItemZone struct {
+	// index is the entry's place in the menu.
+	index int
+}
+
+// menuBoxZone is the box of the Add to playlist menu, so a click on its border keeps the menu
+// open.
+type menuBoxZone struct{}
+
 // Copy of the Add to playlist menu's toasts, from the playlist toasts legend.
 const (
 	// toastAddedPrefix starts the title of the toast for tracks added to a playlist, before its
@@ -179,4 +189,15 @@ func itemRequest(item *playback.Item) playlistsview.AddRequest {
 //   - pal: the styles to draw with.
 func drawAddTo(cv *canvas.Canvas, panel *layout.Rect, vw *view, pal *style.Palette) {
 	playlistsview.DrawAddTo(cv, panel, &vw.addTo, &playlistsview.MenuZones{Box: menuBoxZone{}, Item: menuItem}, pal)
+}
+
+// menuItem returns the zone of a menu's entry, for the menus to mark their entries with.
+//
+// Parameters:
+//   - index: the entry's place in the menu.
+//
+// Returns:
+//   - any: the entry's menuItemZone.
+func menuItem(index int) any {
+	return menuItemZone{index: index}
 }

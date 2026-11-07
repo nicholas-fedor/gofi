@@ -174,3 +174,55 @@ func (m *Model) sourcesChanged(msg sourcesview.ChangedMsg) tea.Cmd {
 
 	return m.relist(tuiview.Switched)
 }
+
+// pickSource lists a source of the sidebar, as a click on its row does. A source that keeps
+// playlists alone, such as YouTube, opens the Playlists view on it, and so does any source that
+// keeps playlists while that view shows. Any other source becomes the active source, and the
+// Albums tab opens on it in place of the Playlists view.
+//
+// Parameters:
+//   - index: the source's place in the sidebar.
+//
+// Returns:
+//   - tea.Cmd: the commands for the source's first pages, or nil.
+func (m *Model) pickSource(index int) tea.Cmd {
+	all := m.lineup.All()
+	if index < 0 || index >= len(all) {
+		return nil
+	}
+
+	src := &all[index]
+	shown := m.view.tab == tabPlaylists && !tabHidden(&m.view)
+
+	switch {
+	case src.Lists != nil && (src.PlaylistsOnly || shown):
+		return tea.Batch(m.goTo(tabPlaylists), m.view.lists.Choose(src.Key))
+	case shown:
+		return tea.Batch(m.goTo(tabAlbums), m.switchSource(func() bool { return m.lineup.Choose(src.Key) }))
+	default:
+		return m.switchSource(func() bool { return m.lineup.Choose(src.Key) })
+	}
+}
+
+// goTo opens a view of the compact and full layouts from wherever the main panel shows, as the
+// view's number key does. Before the view opens, the search stops. The Now playing and Settings
+// views close, and a theme preview is put back.
+//
+// Parameters:
+//   - next: the view to open.
+//
+// Returns:
+//   - tea.Cmd: the command the view starts as it opens, or nil.
+func (m *Model) goTo(next tab) tea.Cmd {
+	m.leaveSearch()
+	m.closeCovers()
+
+	return m.openTab(next)
+}
+
+// leaveSearch closes the Search view while it shows.
+func (m *Model) leaveSearch() {
+	if m.view.search.Showing() {
+		m.view.search.Close()
+	}
+}

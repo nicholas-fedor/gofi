@@ -7,6 +7,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/chrome"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/player"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
@@ -55,7 +56,7 @@ func drawFull(cv *canvas.Canvas, st *playback.State, vw *view, pal *style.Palett
 			look.Cursor = vw.nextList.Position(st)
 		}
 
-		player.DrawUpNextPanel(cv, &panel, st, &look, playerZones(), pal)
+		player.DrawUpNextPanel(cv, &panel, st, &look, chrome.PlayerZones(), pal)
 	}
 
 	main := mainPanelRect(width, height)

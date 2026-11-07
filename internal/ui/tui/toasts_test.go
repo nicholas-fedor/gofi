@@ -19,6 +19,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/chrome"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/live"
@@ -112,7 +113,7 @@ func TestToastsPanelRegion(t *testing.T) {
 	cv := dotted(panel.Width, panel.Height, pal)
 	stack := boardToasts()
 
-	stack.Draw(cv, &panel, pal, toastTag)
+	stack.Draw(cv, &panel, pal, chrome.ToastTag)
 
 	frame := notificationsFrame(t)
 	rows := strings.Split(cv.Plain(), "\n")

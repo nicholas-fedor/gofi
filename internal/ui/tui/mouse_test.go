@@ -14,6 +14,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/chrome"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
@@ -191,7 +192,7 @@ func TestHelpTakesClicks(t *testing.T) {
 	require.True(t, r.m.view.help.Open)
 
 	col, row := 60, 32
-	assert.Equal(t, helpCloseZone{}, r.tagAt(col, row), "the overlay covers the player too")
+	assert.Equal(t, chrome.HelpCloseZone{}, r.tagAt(col, row), "the overlay covers the player too")
 
 	r.wheel(t, col, row, tea.MouseWheelUp)
 	r.click(t, col, row)

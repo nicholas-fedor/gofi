@@ -14,6 +14,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/chrome"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/live"
@@ -337,8 +338,8 @@ func TestSidebarTargets(t *testing.T) {
 	views := len(tabs())
 
 	assert.Len(t, sidebarTargets(&vw, 0), views+1, "no room leaves the views and Settings")
-	assert.Equal(t, []clicker{sourceZone{index: 0}, sourceZone{index: 1}, settingsZone{}}, sidebarTargets(&vw, 2)[views:])
-	assert.Equal(t, addSourceZone{}, sidebarTargets(&vw, len(vw.lineup)+1)[views+len(vw.lineup)])
+	assert.Equal(t, []any{chrome.SourceZone{Index: 0}, chrome.SourceZone{Index: 1}, chrome.SettingsZone{}}, sidebarTargets(&vw, 2)[views:])
+	assert.Equal(t, chrome.AddSourceZone{}, sidebarTargets(&vw, len(vw.lineup)+1)[views+len(vw.lineup)])
 
 	rig := focusRig(t, 120, 36)
 	targets := rig.m.sidebarRows()

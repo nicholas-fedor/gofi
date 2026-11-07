@@ -13,10 +13,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 )
 
-// seekZone is the progress bar of a player, which a click or a drag seeks along. It shows only
-// for a track with a length, so a radio station has none.
-type seekZone struct{}
-
 // seekDrag is a drag of the progress bar, from the press on the bar to the release.
 type seekDrag struct {
 	// bar is the progress bar's cells, as the press found them.

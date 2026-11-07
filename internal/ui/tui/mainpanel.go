@@ -7,6 +7,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/chrome"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 	tuiview "github.com/nicholas-fedor/gofi/internal/ui/tui/view"
@@ -62,7 +63,7 @@ func drawTabPanel(cv *canvas.Canvas, area *layout.Rect, st *playback.State, vw *
 //   - *tuiview.Frame: the frame, whose player controls do what their keys do.
 func (vw *view) frame(st *playback.State) *tuiview.Frame {
 	return &tuiview.Frame{
-		Playback: st, Marks: &vw.marks, Control: func(key string) any { return transportZone{key: key} },
+		Playback: st, Marks: &vw.marks, Control: func(key string) any { return chrome.TransportZone{Key: key} },
 		Covers: vw.artwork,
 	}
 }

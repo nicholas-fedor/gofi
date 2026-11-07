@@ -8,6 +8,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/chrome"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
@@ -145,7 +146,9 @@ func (m *Model) sidebarKey(key string) (tea.Cmd, bool) {
 
 	switch {
 	case key == keymap.Enter:
-		return targets[min(m.view.sidebar, len(targets)-1)].click(m), true
+		cmd, _ := m.zoneClick(targets[min(m.view.sidebar, len(targets)-1)])
+
+		return cmd, true
 	case paging.Moves(key):
 		m.view.sidebar = paging.Moved(m.view.sidebar, len(targets), len(targets), key)
 
@@ -180,8 +183,8 @@ func (m *Model) upNextPanelKey(key string) (tea.Cmd, bool) {
 // them.
 //
 // Returns:
-//   - []clicker: the zones a click on each row hits, from the top.
-func (m *Model) sidebarRows() []clicker {
+//   - []any: the zones a click on each row hits, from the top.
+func (m *Model) sidebarRows() []any {
 	return sidebarTargets(&m.view, sidebarRoom(panelHeight(m.height)-style.BorderCells))
 }
 
@@ -218,25 +221,25 @@ func focusStep(key string) (int, bool) {
 //   - room: how many rows the sources and the add source row may take.
 //
 // Returns:
-//   - []clicker: the rows' zones.
-func sidebarTargets(vw *view, room int) []clicker {
+//   - []any: the rows' zones.
+func sidebarTargets(vw *view, room int) []any {
 	views := tabs()
 	shown := min(len(vw.lineup), max(room, 0))
-	targets := make([]clicker, 0, len(views)+shown+sidebarEnds)
+	targets := make([]any, 0, len(views)+shown+sidebarEnds)
 
 	for _, each := range views {
-		targets = append(targets, tabZone{tab: each})
+		targets = append(targets, chrome.TabZone{Number: int(each)})
 	}
 
 	for i := range shown {
-		targets = append(targets, sourceZone{index: i})
+		targets = append(targets, chrome.SourceZone{Index: i})
 	}
 
 	if room > shown {
-		targets = append(targets, addSourceZone{})
+		targets = append(targets, chrome.AddSourceZone{})
 	}
 
-	return append(targets, settingsZone{})
+	return append(targets, chrome.SettingsZone{})
 }
 
 // sidebarRoom returns how many rows of the sidebar the sources and the add source row may take:
@@ -260,12 +263,12 @@ func sidebarRoom(inside int) int {
 //
 // Returns:
 //   - int: the row's position in targets.
-func openRow(vw *view, targets []clicker) int {
+func openRow(vw *view, targets []any) int {
 	if vw.settings != nil {
-		return max(slices.Index(targets, clicker(settingsZone{})), 0)
+		return max(slices.Index(targets, any(chrome.SettingsZone{})), 0)
 	}
 
-	return max(slices.Index(targets, clicker(tabZone{tab: vw.tab})), 0)
+	return max(slices.Index(targets, any(chrome.TabZone{Number: int(vw.tab)})), 0)
 }
 
 // sidebarCursor returns the zone of the row under the sidebar's cursor while the sidebar has

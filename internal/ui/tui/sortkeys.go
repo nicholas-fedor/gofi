@@ -23,9 +23,8 @@ func (vw *view) closeMenus() {
 	vw.addTo.Close()
 }
 
-// menuKey hands a key press to the open menu: one of the open tab's part, the source or add source
-// menu, or the menu of a picker of Browse. A part's menu leaves the quit keys to the
-// global keys.
+// menuKey hands a key press to the open menu: one of the open tab's part, or the Add to playlist
+// menu. A part's menu leaves the quit keys to the global keys.
 //
 // Parameters:
 //   - key: the key press.

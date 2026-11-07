@@ -9,47 +9,10 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/chrome"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/graphics"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 )
-
-// clicker is a zone that a click of the left button acts on. Every zone tag is a comparable
-// value, so two clicks on the same thing hit equal tags.
-type clicker interface {
-	// click acts on a click of the zone.
-	//
-	// Parameters:
-	//   - model: the model the click changes.
-	//
-	// Returns:
-	//   - tea.Cmd: the command the click starts, or nil.
-	click(model *Model) tea.Cmd
-}
-
-// opener is a zone that a double-click opens or plays, as enter does on what the cursor is on.
-type opener interface {
-	// open acts on the second click of a double-click, after the first selected the zone.
-	//
-	// Parameters:
-	//   - model: the model the double-click changes.
-	//
-	// Returns:
-	//   - tea.Cmd: the command the double-click starts, or nil.
-	open(model *Model) tea.Cmd
-}
-
-// scroller is a zone that the wheel scrolls, such as a list's rows.
-type scroller interface {
-	// scroll moves for one step of the wheel.
-	//
-	// Parameters:
-	//   - model: the model the wheel changes.
-	//   - key: keymap.Up for a step up, or keymap.Down for a step down.
-	//
-	// Returns:
-	//   - tea.Cmd: the command the step starts, or nil.
-	scroll(model *Model, key string) tea.Cmd
-}
 
 // pointer is the state of the mouse: the zones of the frame on screen, the last click, and the
 // drag of the progress bar.
@@ -198,7 +161,7 @@ func (m *Model) mouseDown(at tea.Mouse) tea.Cmd {
 		// Nothing open keeps the click from the zone.
 	}
 
-	if _, ok := zone.Tag.(seekZone); ok {
+	if _, ok := zone.Tag.(chrome.SeekZone); ok {
 		m.startSeek(&zone, at.X)
 
 		return nil
@@ -220,14 +183,8 @@ func (m *Model) clickTag(tag any) tea.Cmd {
 	now := m.pointer.clock()
 	again := now.Sub(m.pointer.at) <= doubleClick
 
-	if op, ok := tag.(opener); ok && tag == m.pointer.last && again {
-		m.pointer.last = nil
-
-		return op.open(m)
-	}
-
-	if _, root := tag.(clicker); !root && tag != nil && tag == m.pointer.last && again {
-		if cmd, ok := m.viewDoubleClick(tag); ok {
+	if tag != nil && tag == m.pointer.last && again {
+		if cmd, ok := m.doubleClick(tag); ok {
 			m.pointer.last = nil
 
 			return cmd
@@ -236,8 +193,8 @@ func (m *Model) clickTag(tag any) tea.Cmd {
 
 	m.pointer.last, m.pointer.at = tag, now
 
-	if cl, ok := tag.(clicker); ok {
-		return cl.click(m)
+	if cmd, ok := m.zoneClick(tag); ok {
+		return cmd
 	}
 
 	cmd, _ := m.viewClick(tag)
@@ -270,16 +227,20 @@ func (m *Model) viewClick(tag any) (tea.Cmd, bool) {
 	return nil, false
 }
 
-// viewDoubleClick hands a double-click to the view whose zone it hit, among the views that own
-// their zones, when the zone is one a double-click opens.
+// doubleClick opens what a double-click hit, when the zone is one a double-click opens: an entry
+// of the chrome's up next lists, or a zone of a view that owns its zones.
 //
 // Parameters:
 //   - tag: the tag of the zone the double-click hit.
 //
 // Returns:
 //   - tea.Cmd: the command the double-click starts, or nil.
-//   - bool: whether the zone is one a view opens.
-func (m *Model) viewDoubleClick(tag any) (tea.Cmd, bool) {
+//   - bool: whether the zone is one a double-click opens.
+func (m *Model) doubleClick(tag any) (tea.Cmd, bool) {
+	if cmd, ok := m.zoneOpen(tag); ok {
+		return cmd, true
+	}
+
 	for _, part := range m.pointers() {
 		if cmd, ok := part.DoubleClick(tag); ok {
 			return cmd, true
@@ -343,8 +304,8 @@ func (m *Model) mouseWheel(at tea.Mouse) tea.Cmd {
 		return nil
 	}
 
-	if sc, ok := zone.Tag.(scroller); ok {
-		return sc.scroll(m, key)
+	if cmd, ok := m.zoneScroll(zone.Tag, key); ok {
+		return cmd
 	}
 
 	cmd, _ := m.viewScroll(zone.Tag, key)
@@ -377,7 +338,7 @@ func (m *Model) menuClick(tag any) (tea.Cmd, bool) {
 	return nil, false
 }
 
-// inMenu reports whether a zone belongs to the open source, sort or add source menu.
+// inMenu reports whether a zone belongs to the Add to playlist menu.
 //
 // Parameters:
 //   - tag: the tag of the zone, or nil.

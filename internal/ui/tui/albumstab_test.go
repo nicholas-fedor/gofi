@@ -95,11 +95,11 @@ func TestAlbumsPointer(t *testing.T) {
 	assert.True(t, ok)
 	assert.Equal(t, 4, m.view.albums.Cursor())
 
-	_, ok = m.viewDoubleClick(albumsview.RowZone{Index: 1})
+	_, ok = m.doubleClick(albumsview.RowZone{Index: 1})
 	assert.True(t, ok)
 	assert.Equal(t, 1, m.view.albums.Cursor())
 
-	for _, act := range []func(tag any) (tea.Cmd, bool){m.viewClick, m.viewDoubleClick} {
+	for _, act := range []func(tag any) (tea.Cmd, bool){m.viewClick, m.doubleClick} {
 		_, ok = act("other")
 		assert.False(t, ok)
 	}

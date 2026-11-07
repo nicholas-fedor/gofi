@@ -13,6 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/chrome"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	accountdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/account"
 	stationdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/station"
@@ -121,7 +122,7 @@ func TestFlowDialogClicks(t *testing.T) {
 	assert.Equal(t, "Connected · Navidrome 0.58 · 2,104 albums", d.Status().Text)
 
 	active := activeIndex(rig.model.lineup)
-	rig.clickZone(t, sourceZone{index: 1})
+	rig.clickZone(t, chrome.SourceZone{Index: 1})
 	assert.Equal(t, active, activeIndex(rig.model.lineup), "a click outside the dialog is dropped")
 	assert.NotNil(t, rig.model.view.dialog)
 
@@ -191,7 +192,7 @@ func TestWelcomeClicks(t *testing.T) {
 	rig.clickZone(t, w.ZoneOf(welcomedialog.Theme))
 	assert.Equal(t, "catppuccin", rig.model.opts.Theme, "a click on the picker picks the next theme")
 
-	rig.clickZone(t, settingsZone{})
+	rig.clickZone(t, chrome.SettingsZone{})
 	assert.Nil(t, rig.model.view.settings, "a click on the sidebar is dropped")
 
 	col, row := rig.cellOfZone(t, w.ZoneOf(welcomedialog.Start))

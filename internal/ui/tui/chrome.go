@@ -8,6 +8,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/chrome"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 	searchview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/search"
@@ -98,12 +99,12 @@ func drawHeader(cv *canvas.Canvas, crumbs []string, box *searchview.Box, place *
 	crumbsEnd := drawCrumbs(cv, crumbs, boxEnd-narrowest-crumbGap, pal)
 	boxCol := max(place.Col, crumbsEnd+crumbGap)
 
-	cv.Mark(boxCol, 0, boxEnd-boxCol, 1, searchBoxZone{})
+	cv.Mark(boxCol, 0, boxEnd-boxCol, 1, chrome.SearchBoxZone{})
 	searchview.DrawBox(cv, boxCol, boxEnd, box, pal)
 
 	cv.Text(width-helpOffset, 0, "?", pal.Style(theme.TextMuted, theme.Surface, true), 1)
 	cv.Text(width-helpOffset+helpTextGap, 0, helpCopy, pal.Style(theme.TextDim, theme.Surface, false), -1)
-	cv.Mark(width-helpOffset, 0, helpTextGap+canvas.Width(helpCopy), 1, helpZone{})
+	cv.Mark(width-helpOffset, 0, helpTextGap+canvas.Width(helpCopy), 1, chrome.HelpZone{})
 }
 
 // compactBoxPlace returns where the compact layout's search box goes: 20 cells in from each side of
@@ -168,7 +169,7 @@ func drawTabs(cv *canvas.Canvas, row int, specs []tabSpec, active tab, pal *styl
 		col += cv.Text(col, row, " "+each.key()+" ", numberStyle, -1)
 		col += cv.Text(col, row, specs[i].title+" ", nameStyle, -1)
 
-		cv.Mark(start, row, col-start, 1, tabZone{tab: each})
+		cv.Mark(start, row, col-start, 1, chrome.TabZone{Number: int(each)})
 
 		col += tabGap
 	}

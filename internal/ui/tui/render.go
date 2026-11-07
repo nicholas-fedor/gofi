@@ -6,6 +6,7 @@ package tui
 import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/chrome"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/help"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
@@ -46,7 +47,7 @@ func renderOn(cv *canvas.Canvas, st *playback.State, vw *view, pal *style.Palett
 	if layout.Browses(mode) {
 		area := mainPanelRect(width, height)
 
-		vw.toasts.Draw(cv, &area, pal, toastTag)
+		vw.toasts.Draw(cv, &area, pal, chrome.ToastTag)
 		drawDialogs(cv, vw, pal)
 	}
 
@@ -54,7 +55,7 @@ func renderOn(cv *canvas.Canvas, st *playback.State, vw *view, pal *style.Palett
 		area := dialogArea(width, height)
 
 		help.Draw(cv, &area, helpGroups(vw), pal)
-		cv.Mark(0, 0, width, height, helpCloseZone{})
+		cv.Mark(0, 0, width, height, chrome.HelpCloseZone{})
 	}
 }
 

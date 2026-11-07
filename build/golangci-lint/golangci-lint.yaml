@@ -474,6 +474,7 @@ linters:
         toolkit-below-sources:
           list-mode: lax
           files:
+            - "**/internal/ui/tui/chrome/*.go"
             - "**/internal/ui/tui/player/*.go"
             - "**/internal/ui/tui/marks/*.go"
             - "**/internal/ui/tui/paging/*.go"
@@ -490,6 +491,15 @@ linters:
               desc: the program package hosts any model, which brings its own views and dialogs
             - pkg: github.com/nicholas-fedor/gofi/internal/ui/tui/dialog
               desc: the program package hosts any model, which brings its own views and dialogs
+        chrome-draws-values:
+          list-mode: lax
+          files:
+            - "**/internal/ui/tui/chrome/*.go"
+          deny:
+            - pkg: github.com/nicholas-fedor/gofi/internal/ui/tui/view
+              desc: the chrome draws what the TUI hands it as values and marks zones the TUI maps, and draws no screen
+            - pkg: github.com/nicholas-fedor/gofi/internal/ui/tui/dialog
+              desc: the chrome draws what the TUI hands it as values and marks zones the TUI maps, and draws no screen
         tui-transport:
           list-mode: lax
           files:

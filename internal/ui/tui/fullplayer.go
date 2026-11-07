@@ -12,6 +12,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/artwork"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/chrome"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/player"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/sourcecard"
@@ -70,7 +71,7 @@ func drawNowPlaying(cv *canvas.Canvas, row int, st *playback.State, vw *view, pa
 	tr := player.Transport{
 		Center: width/layout.Halves - 1, Row: area.Row + 1, Gap: player.WideModeGap, Boxed: true, Icons: true,
 	}
-	zones := playerZones()
+	zones := chrome.PlayerZones()
 	free := player.DrawBlock(cv, &area, tr, st, vw.marks.Playing(st), vw.artwork.Icons(), zones, &surface)
 
 	cv.Mark(artCol, row+1, artWidth, artRows, zones.NowView)

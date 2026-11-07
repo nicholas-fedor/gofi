@@ -102,7 +102,7 @@ func TestPlaylistDetailZones(t *testing.T) {
 
 	ctrl.EXPECT().Play(mock.Anything, mock.AnythingOfType("[]playback.Item"), 1).Return(nil).Once()
 
-	cmd, ok = m.viewDoubleClick(detail.RowZone{Index: 1})
+	cmd, ok = m.doubleClick(detail.RowZone{Index: 1})
 	require.True(t, ok)
 	require.NotNil(t, cmd)
 	assert.Nil(t, cmd())
@@ -115,7 +115,7 @@ func TestPlaylistDetailZones(t *testing.T) {
 	_, ok = m.viewClick("other")
 	assert.False(t, ok)
 
-	_, ok = m.viewDoubleClick(detail.AddZone{})
+	_, ok = m.doubleClick(detail.AddZone{})
 	assert.False(t, ok, "a button plays nothing on a double-click")
 
 	_, ok = m.viewScroll(detail.AddZone{}, keymap.Down)

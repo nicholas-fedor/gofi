@@ -8,6 +8,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/chrome"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/player"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
@@ -48,7 +49,7 @@ const (
 //   - pal: the styles to draw with.
 func drawMini(cv *canvas.Canvas, st *playback.State, vw *view, pal *style.Palette) {
 	width, height := cv.Width(), cv.Height()
-	zones := playerZones()
+	zones := chrome.PlayerZones()
 
 	switch {
 	case height < queueMinHeight:
@@ -96,7 +97,7 @@ func drawLineMini(cv *canvas.Canvas, st *playback.State, vw *view, pal *style.Pa
 	}
 
 	player.DrawDivider(cv, divider, pal)
-	player.DrawLine(cv, divider+1+1, tr, st, vw.artwork.Icons(), playerZones(), pal)
+	player.DrawLine(cv, divider+1+1, tr, st, vw.artwork.Icons(), chrome.PlayerZones(), pal)
 	drawQueueArea(cv, st, vw, divider, pal)
 }
 
@@ -119,7 +120,7 @@ func drawQueueArea(cv *canvas.Canvas, st *playback.State, vw *view, divider int,
 		cv.Text(end-1, 0, "?", pal.MutedBold, 1)
 	}
 
-	player.DrawQueueArea(cv, st, vw.cursor, divider, playerZones(), pal)
+	player.DrawQueueArea(cv, st, vw.cursor, divider, chrome.PlayerZones(), pal)
 }
 
 // drawTooSmall draws the message shown below the minimum window size.

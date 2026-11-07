@@ -9,6 +9,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/chrome"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/sourcecard"
@@ -101,14 +102,14 @@ func drawSidebar(cv *canvas.Canvas, area *layout.Rect, st *playback.State, vw *v
 		switch {
 		case each == open:
 			item = selectRow(cv, &inside, row, &item, pal)
-		case cursor == tabZone{tab: each}:
+		case cursor == chrome.TabZone{Number: int(each)}:
 			item = cursorRow(cv, &inside, row, &item, pal)
 		default:
 			// Other rows keep their look.
 		}
 
 		drawSidebarItem(cv, &inside, row, &item)
-		cv.Mark(inside.Col, row, inside.Width, 1, tabZone{tab: each})
+		cv.Mark(inside.Col, row, inside.Width, 1, chrome.TabZone{Number: int(each)})
 
 		row++
 	}
@@ -125,14 +126,14 @@ func drawSidebar(cv *canvas.Canvas, area *layout.Rect, st *playback.State, vw *v
 	switch {
 	case vw.settings != nil:
 		gear = selectRow(cv, &inside, settings, &gear, pal)
-	case cursor == settingsZone{}:
+	case cursor == chrome.SettingsZone{}:
 		gear = cursorRow(cv, &inside, settings, &gear, pal)
 	default:
 		// Settings keeps its look.
 	}
 
 	drawSidebarItem(cv, &inside, settings, &gear)
-	cv.Mark(inside.Col, settings, inside.Width, 1, settingsZone{})
+	cv.Mark(inside.Col, settings, inside.Width, 1, chrome.SettingsZone{})
 }
 
 // drawSources draws the sources from the top of rows down, as far as rows reaches. The source the
@@ -181,14 +182,14 @@ func drawSources(cv *canvas.Canvas, inside, rows *layout.Rect, vw *view, cursor 
 		switch {
 		case i == vw.active:
 			item = selectRow(cv, inside, row, &item, pal)
-		case cursor == sourceZone{index: i}:
+		case cursor == chrome.SourceZone{Index: i}:
 			item = cursorRow(cv, inside, row, &item, pal)
 		default:
 			// Other sources keep their look.
 		}
 
 		drawSidebarItem(cv, inside, row, &item)
-		cv.Mark(inside.Col, row, inside.Width, 1, sourceZone{index: i})
+		cv.Mark(inside.Col, row, inside.Width, 1, chrome.SourceZone{Index: i})
 
 		row++
 	}
@@ -214,12 +215,12 @@ func drawAddRow(cv *canvas.Canvas, inside *layout.Rect, row int, cursor any, pal
 		noteStyle: dim, labelStyle: dim,
 	}
 
-	if cursor == (addSourceZone{}) {
+	if cursor == (chrome.AddSourceZone{}) {
 		add = cursorRow(cv, inside, row, &add, pal)
 	}
 
 	drawSidebarItem(cv, inside, row, &add)
-	cv.Mark(inside.Col, row, inside.Width, 1, addSourceZone{})
+	cv.Mark(inside.Col, row, inside.Width, 1, chrome.AddSourceZone{})
 }
 
 // selectRow paints a row of the sidebar selected: the selection colors across the inside of the

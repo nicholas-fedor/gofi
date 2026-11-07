@@ -8,6 +8,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/artwork"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/chrome"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/player"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
@@ -66,7 +67,7 @@ func drawCompact(cv *canvas.Canvas, st *playback.State, vw *view, pal *style.Pal
 func drawCompactPlayer(
 	cv *canvas.Canvas, row int, st *playback.State, mark string, icons *artwork.ModeIcons, pal *style.Palette,
 ) {
-	zones := playerZones()
+	zones := chrome.PlayerZones()
 	width := cv.Width()
 	surface := style.On(pal.Theme, theme.Surface)
 

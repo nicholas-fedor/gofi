@@ -16,6 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/chrome"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/live"
@@ -28,7 +29,7 @@ func seekBar(t *testing.T, r *mouseRig) canvas.Zone {
 	t.Helper()
 
 	for _, zone := range r.m.pointer.zones {
-		if _, ok := zone.Tag.(seekZone); ok {
+		if _, ok := zone.Tag.(chrome.SeekZone); ok {
 			return zone
 		}
 	}
@@ -136,7 +137,7 @@ func TestNoSeekWithoutLength(t *testing.T) {
 		drain(t, r.m, send(r.m, live.StateMsg(st)))
 
 		for _, zone := range r.m.pointer.zones {
-			_, seeks := zone.Tag.(seekZone)
+			_, seeks := zone.Tag.(chrome.SeekZone)
 			assert.False(t, seeks, name)
 		}
 	}
