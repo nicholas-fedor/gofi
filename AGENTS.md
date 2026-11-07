@@ -180,6 +180,15 @@ The table below is gofi's Go style. Where it differs from the Uber and AdGuard g
 | **Channel sizes**                 | 1 or unbuffered. Justify any other size.                                                                                                   |
 | **File size**                     | ≤400 LOC. Split by responsibility.                                                                                                         |
 
+### File sets
+
+Each kind of package keeps one set of files, named for their role, so a reader finds the same part in the same file everywhere. A role file that would pass 400 lines splits into files named for the role and the part, such as `view.go` and `table.go`. Small files for one message or one helper fold into their role's file.
+
+- **View** (`internal/ui/tui/view/<screen>`): `doc.go`, `model.go` (the state, `New` and the contract methods), `keys.go`, `mouse.go`, `view.go` (drawing), `load.go` (commands and the messages they deliver), and `listing.go` where the view lists rows. A sub-screen is a view of its own in a subpackage.
+- **Dialog** (`internal/ui/tui/dialog/<dialog>`): `doc.go`, `model.go`, `keys.go`, `mouse.go`, `view.go`, `calls.go` (the work it runs and the messages that bring the outcomes), and `spec.go` (its `view.DialogSpec`).
+- **Driver** (`internal/source/<kind>`): `doc.go`, `kind.go` (its `accounts.Kind`), `client.go` (the service's API), `browse.go`, `search.go`, `stream.go` (opening and seeking), and `map.go` (the service's values as `media` types).
+- **Library** (`internal/library/<collection>`): `doc.go`, the library's file named for its rows, `rpc.go`, and `rpcremote.go` where `rpc.go` would pass 400 lines.
+
 ---
 
 ## Testing
