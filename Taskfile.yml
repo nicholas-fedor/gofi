@@ -274,7 +274,13 @@ tasks:
     cmds:
       - go vet -tags e2e {{.E2E_PKGS}}
       - golangci-lint run --config {{.LINT_CONFIG}} --build-tags e2e {{.E2E_PKGS}}
-      - go test -tags e2e -race -count=1 {{.E2E_PKGS}}
+      # One build of gofi serves every test package, which suite.Main reads from GOFI_E2E_BINARY.
+      # The packages run one at a time, so no more tests run at once than one package holds.
+      - |
+        dir=$(mktemp -d)
+        trap 'rm -rf "$dir"' EXIT
+        CGO_ENABLED=0 go build -tags e2e -o "$dir/gofi" .
+        GOFI_E2E_BINARY="$dir/gofi" go test -tags e2e -race -count=1 -p 1 {{.E2E_PKGS}}
 
   bench:
     desc: "Run benchmarks"
