@@ -14,7 +14,7 @@ import (
 	"sync"
 	"time"
 
-	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp/toolchain"
 )
 
 // Runner runs yt-dlp with fixed argument lists and reads what it prints. Each run is bound to
@@ -118,11 +118,11 @@ var (
 //
 // Returns:
 //   - *Runner: the runner.
-//   - error: [youtubekind.ErrNoYtdlp] when yt-dlp is not on the PATH.
+//   - error: [toolchain.ErrNoYtdlp] when yt-dlp is not on the PATH.
 func FindRunner() (*Runner, error) {
 	path, err := exec.LookPath(Program)
 	if err != nil {
-		return nil, fmt.Errorf("%w: %w", youtubekind.ErrNoYtdlp, err)
+		return nil, fmt.Errorf("%w: %w", toolchain.ErrNoYtdlp, err)
 	}
 
 	return NewRunner(path, exec.CommandContext), nil
@@ -136,7 +136,7 @@ func FindRunner() (*Runner, error) {
 //
 // Returns:
 //   - string: the version, such as 2026.08.19.
-//   - error: [youtubekind.ErrNoYtdlp] when yt-dlp is not on the PATH, or the run's failure.
+//   - error: [toolchain.ErrNoYtdlp] when yt-dlp is not on the PATH, or the run's failure.
 func InstalledVersion(ctx context.Context) (string, error) {
 	runner, err := FindRunner()
 	if err != nil {

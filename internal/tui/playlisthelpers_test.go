@@ -11,7 +11,6 @@ import (
 	"testing"
 
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
-	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
 
 	"github.com/nicholas-fedor/gofi/internal/library/availability"
 
@@ -155,7 +154,7 @@ func playlistsModelWith(t *testing.T, own *playlists.Library, more ...source.Con
 func youtubeLister(lister *fakePlaylists) source.Connection {
 	return source.Connection{
 		Browser: lister, Lists: lister, Searcher: &library.Searcher{Reply: library.AnswerWith(0, catalog.Results{}, nil)},
-		Key: boardYouTubeKey, Name: youtubekind.Name, Kind: accounts.KindYouTube,
+		Key: boardYouTubeKey, Name: "YouTube", Kind: accounts.KindYouTube,
 		Sorts: []catalog.AlbumSort{catalog.SortAdded}, Status: source.StatusUnchecked, InSearch: true, PlaylistsOnly: true,
 	}
 }

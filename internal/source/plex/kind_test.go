@@ -22,7 +22,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	plexkind "github.com/nicholas-fedor/gofi/internal/source/kinds/plex"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
@@ -87,7 +86,7 @@ func chosen(t *testing.T, flow signin.Flow, err error) signin.Choose {
 	prompt, ok := step.(signin.Prompt)
 	require.True(t, ok)
 	assert.Equal(t, plextest.LinkCode, prompt.Code)
-	assert.Equal(t, plexkind.LinkPage, prompt.URL)
+	assert.Equal(t, LinkPage, prompt.URL)
 
 	step, err = flow.Next(t.Context())
 	require.NoError(t, err)
@@ -173,7 +172,7 @@ func TestKindThroughManager(t *testing.T) {
 
 	added, _, err := accts.Add(ctx, accounts.KindPlex, "", flow)
 	require.NoError(t, err)
-	assert.Equal(t, plexkind.Name, added.Name)
+	assert.Equal(t, name, added.Name)
 	_, err = enlisted.Lookup(added.Key)
 	require.NoError(t, err)
 	assert.Len(t, creds.Items(), 2)

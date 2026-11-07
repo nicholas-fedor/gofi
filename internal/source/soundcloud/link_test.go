@@ -10,12 +10,13 @@ import (
 	"testing"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/source/soundcloud/auth"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/e2e/fake/soundcloudtest"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
-	soundcloudkind "github.com/nicholas-fedor/gofi/internal/source/kinds/soundcloud"
 )
 
 // startLink starts a sign-in to the fake's app on a free loopback port.
@@ -111,10 +112,10 @@ func TestLinkPaste(t *testing.T) {
 
 	back := browse(t, fake, link)
 
-	require.ErrorIs(t, link.Paste(t.Context(), link.Redirect()+"?code=x&state=other"), soundcloudkind.ErrState)
+	require.ErrorIs(t, link.Paste(t.Context(), link.Redirect()+"?code=x&state=other"), auth.ErrState)
 	require.ErrorIs(t, link.Paste(t.Context(), link.Redirect()+"?state="+mustQuery(t, back).Get("state")),
-		soundcloudkind.ErrNoCode)
-	require.ErrorIs(t, link.Paste(t.Context(), "http://127.0.0.1:1/elsewhere"), soundcloudkind.ErrNotRedirect)
+		auth.ErrNoCode)
+	require.ErrorIs(t, link.Paste(t.Context(), "http://127.0.0.1:1/elsewhere"), auth.ErrNotRedirect)
 
 	require.NoError(t, link.Paste(t.Context(), back))
 
@@ -164,7 +165,7 @@ func TestLinkRefusals(t *testing.T) {
 	fake := soundcloudtest.New(t, &soundcloudtest.Options{Deny: true})
 	link := startLink(t, fake)
 
-	require.ErrorIs(t, link.Paste(t.Context(), browse(t, fake, link)), soundcloudkind.ErrDenied)
+	require.ErrorIs(t, link.Paste(t.Context(), browse(t, fake, link)), auth.ErrDenied)
 
 	_, _, err = link.credentials(t.Context())
 	require.ErrorIs(t, err, ErrNotApproved)

@@ -5,7 +5,7 @@ package account
 
 import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
-	"github.com/nicholas-fedor/gofi/internal/source/kinds/youtube/browsers"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/browsers"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
 	signindialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/status"

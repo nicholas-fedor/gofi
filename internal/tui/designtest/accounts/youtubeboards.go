@@ -7,9 +7,10 @@ import (
 	"slices"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp/toolchain"
+
 	"github.com/nicholas-fedor/gofi/e2e/fake/googletest"
-	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
-	"github.com/nicholas-fedor/gofi/internal/source/kinds/youtube/browsers"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/browsers"
 )
 
 // The boards' Google sign-in, yt-dlp and browsers.
@@ -34,13 +35,13 @@ const (
 // 2.9.7.
 //
 // Returns:
-//   - youtubekind.Toolchain: the toolchain.
-func BoardToolchain() youtubekind.Toolchain {
-	deno := youtubekind.Runtime{Err: nil, Name: "deno", Path: "/usr/bin/deno", Version: "2.9.7", Min: "2.3.0", Max: ""}
+//   - toolchain.Toolchain: the toolchain.
+func BoardToolchain() toolchain.Toolchain {
+	deno := toolchain.Runtime{Err: nil, Name: "deno", Path: "/usr/bin/deno", Version: "2.9.7", Min: "2.3.0", Max: ""}
 
-	return youtubekind.Toolchain{
-		Ytdlp: youtubekind.Tool{Err: nil, Path: "/usr/bin/yt-dlp", Version: BoardYtdlpVersion}, EJS: "0.3.1",
-		Runtimes: []youtubekind.Runtime{deno},
+	return toolchain.Toolchain{
+		Ytdlp: toolchain.Tool{Err: nil, Path: "/usr/bin/yt-dlp", Version: BoardYtdlpVersion}, EJS: "0.3.1",
+		Runtimes: []toolchain.Runtime{deno},
 	}
 }
 

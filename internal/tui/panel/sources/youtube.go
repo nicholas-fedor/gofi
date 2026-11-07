@@ -6,7 +6,7 @@ package sources
 import (
 	"errors"
 
-	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
+	youtubelogin "github.com/nicholas-fedor/gofi/internal/source/youtube/login"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/format"
@@ -50,7 +50,8 @@ func (s *State) youtubeCard(src *sourcecard.Source) card {
 		parts = append(parts, loginParts(login, kept)...)
 	}
 
-	if total, counted := s.deps.Lineup.Playlists(src.Key); counted && (!known || login.Mode() != youtubekind.ModeNone) {
+	total, counted := s.deps.Lineup.Playlists(src.Key)
+	if counted && (!known || login.Mode() != youtubelogin.ModeNone) {
 		parts = append(parts, format.Plural(total, playlistWord))
 	}
 
@@ -78,12 +79,12 @@ func (s *State) youtubeCard(src *sourcecard.Source) card {
 // Parameters:
 //   - login: the sign-in.
 //   - kept: whether the source keeps a Google account's client and token, as
-//     [youtubekind.KeepsGoogle] reports.
+//     [youtubelogin.KeepsGoogle] reports.
 //
 // Returns:
 //   - []string: the parts of the card's details, such as cookies from Brave and Google account
 //     off.
-func loginParts(login youtubekind.Login, kept bool) []string {
+func loginParts(login youtubelogin.Login, kept bool) []string {
 	switch {
 	case login.Google || !kept:
 		return []string{login.Summary()}
@@ -123,16 +124,16 @@ func (s *State) signsIn(src *sourcecard.Source) bool {
 //   - all: the accounts.
 //
 // Returns:
-//   - map[string]youtubekind.Login: the sign-ins, by key.
-func readLogins(all []accounts.Account) map[string]youtubekind.Login {
-	logins := map[string]youtubekind.Login{}
+//   - map[string]youtubelogin.Login: the sign-ins, by key.
+func readLogins(all []accounts.Account) map[string]youtubelogin.Login {
+	logins := map[string]youtubelogin.Login{}
 
 	for i := range all {
 		if all[i].Kind != accounts.KindYouTube {
 			continue
 		}
 
-		login, err := youtubekind.LoginOf(&all[i])
+		login, err := youtubelogin.LoginOf(&all[i])
 		if err == nil {
 			logins[all[i].Key()] = login
 		}
@@ -153,7 +154,7 @@ func keptGoogles(all []accounts.Account) map[string]bool {
 	kept := map[string]bool{}
 
 	for i := range all {
-		if all[i].Kind == accounts.KindYouTube && youtubekind.KeepsGoogle(&all[i]) {
+		if all[i].Kind == accounts.KindYouTube && youtubelogin.KeepsGoogle(&all[i]) {
 			kept[all[i].Key()] = true
 		}
 	}

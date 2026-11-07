@@ -17,7 +17,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	soundcloudkind "github.com/nicholas-fedor/gofi/internal/source/kinds/soundcloud"
 )
 
 // testKind is the kind the tests sign in with: it listens on a free loopback port.
@@ -85,11 +84,11 @@ func TestKindAdd(t *testing.T) {
 	assert.Equal(t, 10*time.Minute, prompt.Expires, "the sign-in waits as long as the listener does")
 	require.NoError(t, prompt.Listening)
 	assert.Equal(t, "nick", found.User)
-	assert.Equal(t, soundcloudkind.Home, found.URL)
-	assert.Equal(t, prompt.Redirect, found.Extra[soundcloudkind.ExtraRedirect])
+	assert.Equal(t, home, found.URL)
+	assert.Equal(t, prompt.Redirect, found.Extra[extraRedirect])
 	assert.ElementsMatch(t, []string{signin.FieldClientID, signin.FieldClientSecret, signin.FieldRefreshToken}, keysOf(found.Secrets))
 
-	added, err := accounts.Record(ctx, db, creds, accounts.KindSoundCloud, soundcloudkind.Name, &found)
+	added, err := accounts.Record(ctx, db, creds, accounts.KindSoundCloud, name, &found)
 	require.NoError(t, err)
 	assert.Len(t, creds.Items(), 3)
 
@@ -121,7 +120,7 @@ func TestKindSignInAgain(t *testing.T) {
 
 	_, found := approved(t, fake, flow)
 
-	added, err := accounts.Record(ctx, db, creds, accounts.KindSoundCloud, soundcloudkind.Name, &found)
+	added, err := accounts.Record(ctx, db, creds, accounts.KindSoundCloud, name, &found)
 	require.NoError(t, err)
 
 	none := &signin.Inputs{Text: nil, Secrets: nil}
@@ -130,7 +129,7 @@ func TestKindSignInAgain(t *testing.T) {
 	require.NoError(t, err)
 
 	prompt, again := approved(t, fake, flow)
-	assert.Equal(t, added.Extra[soundcloudkind.ExtraRedirect], prompt.Redirect)
+	assert.Equal(t, added.Extra[extraRedirect], prompt.Redirect)
 
 	relinked, err := accounts.RecordAgain(ctx, db, creds, &added, &again)
 	require.NoError(t, err)

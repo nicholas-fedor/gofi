@@ -8,7 +8,7 @@ import (
 	"errors"
 	"fmt"
 
-	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
+	youtubelogin "github.com/nicholas-fedor/gofi/internal/source/youtube/login"
 
 	"github.com/spf13/pflag"
 
@@ -17,7 +17,7 @@ import (
 	sourceflags "github.com/nicholas-fedor/gofi/internal/cli/flags/source"
 	"github.com/nicholas-fedor/gofi/internal/format"
 	"github.com/nicholas-fedor/gofi/internal/signin"
-	"github.com/nicholas-fedor/gofi/internal/source/kinds/youtube/browsers"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/browsers"
 )
 
 // addition is how source add adds one kind of source. It holds:
@@ -358,7 +358,7 @@ func prepareYouTube(name string, af *sourceflags.AddFlags, values map[string]str
 		return fmt.Errorf("add %s: %w", name, err)
 	}
 
-	values[youtubekind.FieldBrowser], values[youtubekind.FieldProfile] = cookies.Browser, cookies.Profile
+	values[youtubelogin.FieldBrowser], values[youtubelogin.FieldProfile] = cookies.Browser, cookies.Profile
 
 	return nil
 }

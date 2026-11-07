@@ -8,7 +8,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/signin"
-	plexkind "github.com/nicholas-fedor/gofi/internal/source/kinds/plex"
 )
 
 // CheckEdit takes every edit of a Plex server, which changes its name alone.
@@ -26,7 +25,7 @@ func (Kind) CheckEdit(*accounts.Account, *signin.Inputs) error {
 //   - accounts.Declaration: the declaration.
 func (k Kind) Declaration() accounts.Declaration {
 	return accounts.Declaration{
-		Name: accounts.KindPlex, Label: plexkind.Name, Home: "", DefaultName: "", Methods: k.Methods(),
+		Name: accounts.KindPlex, Label: name, Home: "", DefaultName: "", Methods: k.Methods(),
 		EditFields: nil, StoreOnSignIn: false, RenewsOnCheck: false, Renames: true, UserSignsIn: false,
 		Relink: true,
 	}

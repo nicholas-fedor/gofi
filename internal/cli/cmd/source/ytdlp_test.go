@@ -11,6 +11,8 @@ import (
 	"net/http"
 	"testing"
 
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp/toolchain"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -21,8 +23,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/resume"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/signin"
-	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
-	"github.com/nicholas-fedor/gofi/internal/source/kinds/youtube/browsers"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/browsers"
 )
 
 // TestYouTubeLifecycle covers turning YouTube on, which checks yt-dlp and records a source with
@@ -119,7 +120,7 @@ func TestAddYouTubeRefuses(t *testing.T) {
 	var out bytes.Buffer
 
 	err := addYouTube(ctx, &out, sess, "", noAccount(), youTubeOptions(t, nil))
-	require.ErrorIs(t, err, youtubekind.ErrNoYtdlp)
+	require.ErrorIs(t, err, toolchain.ErrNoYtdlp)
 	assert.Contains(t, err.Error(), "install yt-dlp")
 
 	broken := errors.New("exit status 1")
@@ -252,7 +253,7 @@ func youTubeOptions(t *testing.T, ytdlp func(context.Context) (string, error)) *
 
 	found := ytdlp != nil
 	if !found {
-		ytdlp = answering("", youtubekind.ErrNoYtdlp)
+		ytdlp = answering("", toolchain.ErrNoYtdlp)
 	}
 
 	kind := youTubeKind(found, 0)

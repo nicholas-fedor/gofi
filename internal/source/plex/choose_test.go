@@ -8,8 +8,6 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-
-	plexkind "github.com/nicholas-fedor/gofi/internal/source/kinds/plex"
 )
 
 // TestChoose covers picking the server to add:
@@ -43,7 +41,7 @@ func TestChoose(t *testing.T) {
 		{name: "named in any case", servers: []Resource{den, friend}, server: "friend", want: friend},
 		{name: "none", servers: nil, server: "Den", wantErr: ErrNoServer, wantMessage: "the Plex account has no server"},
 		{
-			name: "several", servers: []Resource{den, friend}, wantErr: plexkind.ErrSeveralServers,
+			name: "several", servers: []Resource{den, friend}, wantErr: ErrSeveralServers,
 			wantMessage: "the Plex account has several servers: Den, Friend",
 		},
 		{

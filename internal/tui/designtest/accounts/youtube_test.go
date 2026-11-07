@@ -7,7 +7,7 @@ import (
 	"context"
 	"testing"
 
-	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
+	youtubelogin "github.com/nicholas-fedor/gofi/internal/source/youtube/login"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -27,7 +27,7 @@ import (
 // Returns:
 //   - *signin.Inputs: the inputs.
 func googleInputs(browser string) *signin.Inputs {
-	return &signin.Inputs{Text: map[string]string{youtubekind.FieldBrowser: browser}, Secrets: map[string]secrets.Secret{
+	return &signin.Inputs{Text: map[string]string{youtubelogin.FieldBrowser: browser}, Secrets: map[string]secrets.Secret{
 		signin.FieldClientID: secrets.New("id"), signin.FieldClientSecret: secrets.New("secret"),
 	}}
 }
@@ -66,7 +66,7 @@ func TestYouTube(t *testing.T) {
 	ctx := t.Context()
 	adder := NewYouTube(t, &source.Connection{Name: "source"})
 	kind := accounts.KindYouTube
-	none := &signin.Inputs{Text: map[string]string{youtubekind.FieldBrowser: ""}, Secrets: nil}
+	none := &signin.Inputs{Text: map[string]string{youtubelogin.FieldBrowser: ""}, Secrets: nil}
 
 	assert.Equal(t, BoardYtdlpVersion, adder.Probe(ctx).Ytdlp.Version)
 
@@ -82,7 +82,7 @@ func TestYouTube(t *testing.T) {
 	assert.Equal(t, "source", src.Name)
 
 	flow, err = adder.Begin(ctx, kind, signin.MethodCookies, &signin.Inputs{
-		Text: map[string]string{youtubekind.FieldBrowser: "brave"}, Secrets: nil,
+		Text: map[string]string{youtubelogin.FieldBrowser: "brave"}, Secrets: nil,
 	})
 	require.NoError(t, err)
 
@@ -101,7 +101,7 @@ func TestYouTube(t *testing.T) {
 	require.NoError(t, err)
 
 	_, err = adder.Edit(ctx, "youtube:5", "Mine", signin.MethodNone, &signin.Inputs{
-		Text: map[string]string{youtubekind.FieldGoogle: youtubekind.GoogleOn}, Secrets: nil,
+		Text: map[string]string{youtubelogin.FieldGoogle: youtubelogin.GoogleOn}, Secrets: nil,
 	})
 	require.NoError(t, err)
 

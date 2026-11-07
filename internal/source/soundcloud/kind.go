@@ -8,12 +8,13 @@ import (
 	"fmt"
 	"net/http"
 
+	"github.com/nicholas-fedor/gofi/internal/source/soundcloud/auth"
+
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	soundcloudkind "github.com/nicholas-fedor/gofi/internal/source/kinds/soundcloud"
 )
 
 // Kind signs in to SoundCloud accounts with the user's own app for the accounts manager and the
@@ -21,7 +22,7 @@ import (
 // once, so one session spends the account's refresh tokens.
 type Kind struct {
 	// Listen is the loopback address a new sign-in listens on for the browser, such as
-	// [soundcloudkind.ListenAddress].
+	// [auth.ListenAddress].
 	Listen string
 	// Base is the base URL of a server with SoundCloud's paths, such as the end-to-end tests'
 	// fake, or "" for SoundCloud.
@@ -40,7 +41,18 @@ type linkFlow struct {
 }
 
 // host is what the sidebar names a SoundCloud source's host.
-const host = "soundcloud.com"
+// What a SoundCloud source records, and its name.
+const (
+	// host is what the sidebar names a SoundCloud source's host.
+	host = "soundcloud.com"
+	// extraRedirect is the detail that records the redirect address the account signed in with,
+	// which every grant sends again.
+	extraRedirect = "redirect"
+	// home is the address the account records, as the card shows it.
+	home = "https://soundcloud.com"
+	// name is the name a source gets when the user names none.
+	name = "SoundCloud"
+)
 
 var (
 	// SoundCloud accounts are a kind of source the accounts manager signs in to.
@@ -112,7 +124,7 @@ func (k Kind) Check(
 	}
 
 	return signin.Result{
-		Secrets: nil, Extra: acct.Extra, Name: soundcloudkind.Name, URL: acct.URL, User: acct.User, Software: "",
+		Secrets: nil, Extra: acct.Extra, Name: name, URL: acct.URL, User: acct.User, Software: "",
 		Summary: summary.String(), Albums: signin.UnknownCount,
 	}, nil
 }
@@ -183,8 +195,8 @@ func (k Kind) Connect(
 //   - accounts.Declaration: the declaration.
 func (k Kind) Declaration() accounts.Declaration {
 	return accounts.Declaration{
-		Name: accounts.KindSoundCloud, Label: soundcloudkind.Name, Home: soundcloudkind.Home,
-		DefaultName: soundcloudkind.Name, Methods: k.Methods(), EditFields: []string{signin.MethodApp},
+		Name: accounts.KindSoundCloud, Label: name, Home: home,
+		DefaultName: name, Methods: k.Methods(), EditFields: []string{signin.MethodApp},
 		StoreOnSignIn: false, RenewsOnCheck: true, Renames: true, UserSignsIn: false, Relink: false,
 	}
 }
@@ -215,7 +227,7 @@ func (Kind) MethodOf(*accounts.Account) string {
 func (Kind) Methods() []signin.Method {
 	return []signin.Method{
 		{
-			Name: signin.MethodApp, Label: "Your SoundCloud app", Page: "", Redirect: soundcloudkind.RedirectURI,
+			Name: signin.MethodApp, Label: "Your SoundCloud app", Page: "", Redirect: auth.RedirectURI,
 			Fields: []signin.Field{
 				{
 					Name: signin.FieldClientID, Label: "Client ID", Secret: true, Optional: false,
@@ -283,7 +295,7 @@ func (Kind) Revise(acct *accounts.Account, _ *signin.Inputs) (accounts.Account, 
 //   - string: such as SoundCloud · nick.
 //   - error: nil.
 func (Kind) Summary(acct *accounts.Account) (string, error) {
-	return soundcloudkind.Name + " · " + acct.User, nil
+	return name + " · " + acct.User, nil
 }
 
 // Close stops listening for the browser and drops the refresh token, which only the sign-in holds
@@ -329,7 +341,7 @@ func (f *linkFlow) Next(ctx context.Context) (signin.Step, error) {
 
 		return signin.Prompt{
 			Listening: link.Listening(), Paste: link.Paste, Code: "", URL: link.URL(), Redirect: link.Redirect(),
-			Expires: soundcloudkind.WaitTimeout,
+			Expires: auth.WaitTimeout,
 		}, nil
 	default:
 		err := f.link.Wait(ctx)
@@ -345,9 +357,9 @@ func (f *linkFlow) Next(ctx context.Context) (signin.Step, error) {
 		f.done = true
 
 		return signin.Done{Result: signin.Result{
-			Secrets: values, Extra: map[string]string{soundcloudkind.ExtraRedirect: f.link.Redirect()},
-			Name: soundcloudkind.Name, URL: soundcloudkind.Home, User: user, Software: "",
-			Summary: soundcloudkind.Name + " · " + user, Albums: signin.UnknownCount,
+			Secrets: values, Extra: map[string]string{extraRedirect: f.link.Redirect()},
+			Name: name, URL: home, User: user, Software: "",
+			Summary: name + " · " + user, Albums: signin.UnknownCount,
 		}}, nil
 	}
 }

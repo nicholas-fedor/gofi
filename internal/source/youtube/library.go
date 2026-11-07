@@ -9,7 +9,7 @@ import (
 	"slices"
 	"sync"
 
-	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
+	youtubelogin "github.com/nicholas-fedor/gofi/internal/source/youtube/login"
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 )
@@ -56,7 +56,7 @@ func (s *Source) Playlists(ctx context.Context, query catalog.ListQuery) (catalo
 			query.Offset, query.Limit)
 	}
 
-	if s.login.Mode() == youtubekind.ModeNone {
+	if s.login.Mode() == youtubelogin.ModeNone {
 		return catalog.Page[catalog.Playlist]{Items: nil, Total: 0}, nil
 	}
 

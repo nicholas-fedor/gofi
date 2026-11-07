@@ -9,7 +9,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/desktop/platform"
 	"github.com/nicholas-fedor/gofi/internal/desktop/terminal"
 	"github.com/nicholas-fedor/gofi/internal/ipc"
-	"github.com/nicholas-fedor/gofi/internal/source/kinds/youtube/browsers"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/browsers"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp"
 	"github.com/nicholas-fedor/gofi/internal/tui"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"

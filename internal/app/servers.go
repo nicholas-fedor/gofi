@@ -6,11 +6,12 @@ package app
 import (
 	"cmp"
 
+	"github.com/nicholas-fedor/gofi/internal/source/soundcloud/auth"
+
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/audio/ffmpeg"
 	"github.com/nicholas-fedor/gofi/internal/e2eenv"
 	"github.com/nicholas-fedor/gofi/internal/source/jellyfin"
-	soundcloudkind "github.com/nicholas-fedor/gofi/internal/source/kinds/soundcloud"
 	"github.com/nicholas-fedor/gofi/internal/source/plex"
 	"github.com/nicholas-fedor/gofi/internal/source/soundcloud"
 	"github.com/nicholas-fedor/gofi/internal/source/subsonic"
@@ -32,7 +33,7 @@ func kinds(over *e2eenv.Overrides, ff *ffmpeg.Decoder) map[string]accounts.Kind 
 		accounts.KindSubsonic:   subsonic.Kind{},
 		accounts.KindJellyfin:   jellyfin.Kind{Poll: accounts.SignInPoll, FFmpeg: ff != nil},
 		accounts.KindPlex:       plex.Kind{TV: cmp.Or(over.PlexTV, plex.DefaultTV), Poll: accounts.SignInPoll},
-		accounts.KindSoundCloud: soundcloud.Kind{Listen: soundcloudkind.ListenAddress, Base: over.SoundCloud},
+		accounts.KindSoundCloud: soundcloud.Kind{Listen: auth.ListenAddress, Base: over.SoundCloud},
 		accounts.KindYouTube: youtube.Kind{
 			Find: ytdlp.FindRunner, Poll: 0,
 			Ends: youtube.Endpoints{Google: over.Google, LoopbackMedia: over.LoopbackMedia},

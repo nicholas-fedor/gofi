@@ -6,13 +6,13 @@ package account
 import (
 	"testing"
 
-	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
+	youtubelogin "github.com/nicholas-fedor/gofi/internal/source/youtube/login"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
-	"github.com/nicholas-fedor/gofi/internal/source/kinds/youtube/browsers"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/browsers"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 	signindialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/signin"
@@ -26,7 +26,7 @@ import (
 func TestYouTubeHeld(t *testing.T) {
 	t.Parallel()
 
-	_, f := ytAdd(t, newFakeYouTube(t), youtubekind.ModeBoth)
+	_, f := ytAdd(t, newFakeYouTube(t), youtubelogin.ModeBoth)
 	f.keepCookies(browsers.Cookies{Browser: "vivaldi", Profile: "Work"})
 	f.clientID, f.clientSecret = form.NewInput(accounts.BoardClientID), form.NewInput(accounts.BoardClientSecret)
 
@@ -36,10 +36,10 @@ func TestYouTubeHeld(t *testing.T) {
 		cookies: true, google: true,
 	}, held)
 
-	again, againForm := ytAdd(t, newFakeYouTube(t), youtubekind.ModeNone)
+	again, againForm := ytAdd(t, newFakeYouTube(t), youtubelogin.ModeNone)
 	againForm.Restore(held)
 
-	assert.Equal(t, youtubekind.ModeBoth, againForm.mode())
+	assert.Equal(t, youtubelogin.ModeBoth, againForm.mode())
 	assert.True(t, againForm.picked, "the browsers found later keep the choice")
 	assert.Equal(t, "vivaldi", againForm.browserName())
 	assert.Equal(t, "Work", againForm.profileName())
@@ -61,13 +61,13 @@ func TestYouTubeRestoreUnchecked(t *testing.T) {
 		cookies: false, google: true,
 	}
 
-	_, f := ytAdd(t, newFakeYouTube(t), youtubekind.ModeNone)
+	_, f := ytAdd(t, newFakeYouTube(t), youtubelogin.ModeNone)
 	f.Restore("not YouTube's")
-	assert.Equal(t, youtubekind.ModeNone, f.mode())
+	assert.Equal(t, youtubelogin.ModeNone, f.mode())
 
 	f.Restore(held)
 
-	assert.Equal(t, youtubekind.ModeGoogle, f.mode())
+	assert.Equal(t, youtubelogin.ModeGoogle, f.mode())
 	assert.Equal(t, "brave", f.browserName())
 	assert.Empty(t, f.profileName())
 }
@@ -93,7 +93,7 @@ func TestYouTubeReopen(t *testing.T) {
 
 	addForm, ok := add.own.(*youTubeForm)
 	require.True(t, ok)
-	assert.Equal(t, youtubekind.ModeBoth, addForm.mode())
+	assert.Equal(t, youtubelogin.ModeBoth, addForm.mode())
 	assert.Equal(t, accounts.BoardClientID, addForm.clientID.Text())
 
 	edit := Reopen(dep, &SecretsMsg{Err: nil, held: held, src: nil, Key: accounts.YouTubeKey, kind: YouTube(), mode: modeEdit},
@@ -102,7 +102,7 @@ func TestYouTubeReopen(t *testing.T) {
 
 	editForm, ok := edit.own.(*youTubeForm)
 	require.True(t, ok)
-	assert.Equal(t, youtubekind.ModeBoth, editForm.mode())
+	assert.Equal(t, youtubelogin.ModeBoth, editForm.mode())
 	assert.Equal(t, clientIDControl, editForm.focus)
 	assert.True(t, editForm.clientID.Empty(), "an edit starts again from the source")
 
@@ -113,7 +113,7 @@ func TestYouTubeReopen(t *testing.T) {
 
 	plainForm, ok := plain.own.(*youTubeForm)
 	require.True(t, ok)
-	assert.Equal(t, youtubekind.ModeCookies, plainForm.mode())
+	assert.Equal(t, youtubelogin.ModeCookies, plainForm.mode())
 	assert.Equal(t, nameControl, plainForm.focus)
 
 	again := Reopen(dep, &SecretsMsg{Err: nil, held: nil, src: nil, Key: accounts.YouTubeKey, kind: YouTube(), mode: modeSignIn},

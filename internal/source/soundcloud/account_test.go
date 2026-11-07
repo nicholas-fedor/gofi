@@ -6,6 +6,8 @@ package soundcloud
 import (
 	"testing"
 
+	"github.com/nicholas-fedor/gofi/internal/source/soundcloud/auth"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -13,7 +15,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	soundcloudkind "github.com/nicholas-fedor/gofi/internal/source/kinds/soundcloud"
 )
 
 // TestConnect covers building the source from the stored sign-in, which sends nothing until its
@@ -45,10 +46,10 @@ func TestRedirectOf(t *testing.T) {
 	t.Parallel()
 
 	acct := testAccount()
-	acct.Extra[soundcloudkind.ExtraRedirect] = "http://127.0.0.1:9000/callback"
+	acct.Extra[extraRedirect] = "http://127.0.0.1:9000/callback"
 	assert.Equal(t, "http://127.0.0.1:9000/callback", redirectOf(&acct))
 
 	acct.Extra = nil
-	assert.Equal(t, soundcloudkind.RedirectURI, redirectOf(&acct))
-	assert.Equal(t, "http://127.0.0.1:8765/callback", soundcloudkind.RedirectURI)
+	assert.Equal(t, auth.RedirectURI, redirectOf(&acct))
+	assert.Equal(t, "http://127.0.0.1:8765/callback", auth.RedirectURI)
 }

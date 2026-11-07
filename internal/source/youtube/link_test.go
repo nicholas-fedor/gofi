@@ -11,7 +11,8 @@ import (
 	"testing"
 	"time"
 
-	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/google"
+	youtubelogin "github.com/nicholas-fedor/gofi/internal/source/youtube/login"
 
 	"github.com/rs/zerolog"
 	"github.com/stretchr/testify/assert"
@@ -123,14 +124,14 @@ func TestGoogleAdd(t *testing.T) {
 	conn, found, err := f.manager.Add(ctx, accounts.KindYouTube, "", flow)
 	require.NoError(t, err)
 	require.NoError(t, conn.Err)
-	assert.Equal(t, youtubekind.Name, conn.Name)
+	assert.Equal(t, name, conn.Name)
 	assert.Equal(t, "nick", found.User)
 	assert.True(t, holds(t, f.registry, conn.Key))
 
 	added, err := f.manager.ByKey(ctx, conn.Key)
 	require.NoError(t, err)
 	assert.Equal(t, map[string]string{"mode": "google"}, added.Extra)
-	assert.ElementsMatch(t, youtubekind.GoogleFields(), added.Fields)
+	assert.ElementsMatch(t, youtubelogin.GoogleFields(), added.Fields)
 
 	for field, want := range map[string]string{
 		signin.FieldClientID: googletest.ClientID, signin.FieldClientSecret: googletest.ClientSecret,
@@ -151,7 +152,7 @@ func TestGoogleAdd(t *testing.T) {
 	assert.Equal(t, 3, page.Total)
 
 	in := clientInputs()
-	in.Text[youtubekind.FieldBrowser] = "brave"
+	in.Text[youtubelogin.FieldBrowser] = "brave"
 
 	flow, err = f.manager.Begin(ctx, accounts.KindYouTube, signin.MethodGoogle, in)
 	require.NoError(t, err)
@@ -235,14 +236,14 @@ func TestGoogleEditBoth(t *testing.T) {
 	assert.Len(t, f.creds.Items(), 3)
 
 	_, err = f.manager.Edit(ctx, key, "Both", "", &signin.Inputs{
-		Text: map[string]string{youtubekind.FieldGoogle: youtubekind.GoogleOff}, Secrets: nil,
+		Text: map[string]string{youtubelogin.FieldGoogle: youtubelogin.GoogleOff}, Secrets: nil,
 	})
 	require.NoError(t, err)
 	assert.Equal(t, "cookies from Brave", f.summaryOf(t, key))
 	assert.Len(t, f.creds.Items(), 3, "unchecking the Google account keeps its credentials")
 
 	_, err = f.manager.Edit(ctx, key, "Both", "", &signin.Inputs{
-		Text: map[string]string{youtubekind.FieldGoogle: youtubekind.GoogleOn}, Secrets: nil,
+		Text: map[string]string{youtubelogin.FieldGoogle: youtubelogin.GoogleOn}, Secrets: nil,
 	})
 	require.NoError(t, err, "checking it again needs no sign-in")
 	assert.Equal(t, both, f.summaryOf(t, key))
@@ -295,7 +296,7 @@ func TestGoogleLinkFails(t *testing.T) {
 
 	_, err = startGoogle(t.Context(), desktop.Client(), "", secrets.New(googletest.ClientID),
 		secrets.New(googletest.ClientSecret))
-	require.ErrorIs(t, err, youtubekind.ErrInvalidClient)
+	require.ErrorIs(t, err, google.ErrInvalidClient)
 
 	expiring := googletest.New(t, &googletest.Options{Expire: true})
 
@@ -304,7 +305,7 @@ func TestGoogleLinkFails(t *testing.T) {
 	require.NoError(t, err)
 
 	err = link.Wait(t.Context(), time.Millisecond)
-	require.ErrorIs(t, err, youtubekind.ErrCodeExpired)
+	require.ErrorIs(t, err, google.ErrCodeExpired)
 }
 
 // sourcesQuery returns the first page of a listing.

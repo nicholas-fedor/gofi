@@ -13,7 +13,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
 	"github.com/nicholas-fedor/gofi/internal/signin"
-	soundcloudkind "github.com/nicholas-fedor/gofi/internal/source/kinds/soundcloud"
 )
 
 // storedRefreshOf returns the refresh token the store keeps for an account.
@@ -32,7 +31,7 @@ func TestStartAgain(t *testing.T) {
 	t.Parallel()
 
 	fake, acct := soundcloudtest.New(t, nil), testAccount()
-	acct.Extra[soundcloudkind.ExtraRedirect] = "http://127.0.0.1:0/callback"
+	acct.Extra[extraRedirect] = "http://127.0.0.1:0/callback"
 
 	link, err := StartAgain(t.Context(), fake.Client(), "", signedIn(t, fake), &acct)
 	require.NoError(t, err)

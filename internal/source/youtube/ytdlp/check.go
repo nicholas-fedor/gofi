@@ -12,7 +12,7 @@ import (
 	"strings"
 	"time"
 
-	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp/toolchain"
 )
 
 // lookFunc finds a program on the PATH, as [exec.LookPath] does.
@@ -60,7 +60,7 @@ var (
 //
 // Returns:
 //   - Toolchain: what was found.
-func Probe(ctx context.Context) youtubekind.Toolchain {
+func Probe(ctx context.Context) toolchain.Toolchain {
 	return probeWith(ctx, exec.LookPath, exec.CommandContext)
 }
 
@@ -73,12 +73,12 @@ func Probe(ctx context.Context) youtubekind.Toolchain {
 //
 // Returns:
 //   - Toolchain: what was found.
-func probeWith(ctx context.Context, look lookFunc, command CommandFunc) youtubekind.Toolchain {
-	found := youtubekind.Toolchain{Ytdlp: youtubekind.Tool{Err: nil, Path: "", Version: ""}, EJS: "", Runtimes: nil}
+func probeWith(ctx context.Context, look lookFunc, command CommandFunc) toolchain.Toolchain {
+	found := toolchain.Toolchain{Ytdlp: toolchain.Tool{Err: nil, Path: "", Version: ""}, EJS: "", Runtimes: nil}
 
 	path, err := look(Program)
 	if err != nil {
-		found.Ytdlp.Err = fmt.Errorf("%w: %w", youtubekind.ErrNoYtdlp, err)
+		found.Ytdlp.Err = fmt.Errorf("%w: %w", toolchain.ErrNoYtdlp, err)
 	} else {
 		runner := NewRunner(path, command)
 
@@ -93,7 +93,7 @@ func probeWith(ctx context.Context, look lookFunc, command CommandFunc) youtubek
 			continue
 		}
 
-		rt := youtubekind.Runtime{
+		rt := toolchain.Runtime{
 			Err: nil, Name: spec.name, Path: runtimePath, Version: "", Min: spec.minVersion, Max: spec.maxVersion,
 		}
 

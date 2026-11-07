@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
+	youtubelogin "github.com/nicholas-fedor/gofi/internal/source/youtube/login"
 
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
@@ -17,7 +17,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
-	"github.com/nicholas-fedor/gofi/internal/source/kinds/youtube/browsers"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/browsers"
 	accountstest "github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
@@ -35,7 +35,7 @@ func newFakeYouTube(t *testing.T) *accountstest.YouTube {
 	t.Helper()
 
 	return accountstest.NewYouTube(t, &source.Connection{
-		Key: boardYouTubeKey, Name: youtubekind.Name, Kind: "youtube", Host: youtubeHost, InSearch: true,
+		Key: boardYouTubeKey, Name: "YouTube", Kind: "youtube", Host: youtubeHost, InSearch: true,
 		Status: source.StatusUnchecked,
 	})
 }
@@ -157,11 +157,11 @@ func typeGoogleClient(d *accountdialog.Dialog) {
 //   - d: the dialog.
 //
 // Returns:
-//   - youtubekind.Mode: the ways, [youtubekind.ModeNone] for neither.
-func youTubeMode(t *testing.T, d *accountdialog.Dialog) youtubekind.Mode {
+//   - youtubelogin.Mode: the ways, [youtubelogin.ModeNone] for neither.
+func youTubeMode(t *testing.T, d *accountdialog.Dialog) youtubelogin.Mode {
 	t.Helper()
 
-	var login youtubekind.Login
+	var login youtubelogin.Login
 
 	for line := range strings.SplitSeq(drawnDialog(t, d), "\n") {
 		checked := strings.Contains(line, style.GlyphChecked)

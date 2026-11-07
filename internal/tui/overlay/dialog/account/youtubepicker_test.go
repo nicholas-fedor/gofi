@@ -7,54 +7,15 @@ import (
 	"errors"
 	"testing"
 
-	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
+	youtubelogin "github.com/nicholas-fedor/gofi/internal/source/youtube/login"
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/nicholas-fedor/gofi/internal/source/kinds/youtube/browsers"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/browsers"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 )
-
-// choiceNames returns the browsers of some choices by the names gofi records.
-//
-// Parameters:
-//   - choices: the choices.
-//
-// Returns:
-//   - []string: the names, in order.
-func choiceNames(choices []browserChoice) []string {
-	names := make([]string, 0, len(choices))
-	for _, choice := range choices {
-		names = append(names, choice.name)
-	}
-
-	return names
-}
-
-// TestBrowserChoices covers the browsers the picker offers. The ones found come first, then the
-// rest, each group by name as the copy writes it. Safari shows on macOS alone. Before the browsers
-// on the computer are known, every browser shows as not found and the picker starts on Firefox.
-func TestBrowserChoices(t *testing.T) {
-	t.Parallel()
-
-	linux := browserChoices(accounts.BoardBrowsers(), "linux")
-	assert.Equal(t, []string{
-		"brave", "zen", "chrome", "chromium", "edge", "firefox", "floorp", "librewolf", "opera", "vivaldi",
-		"waterfox", "whale",
-	}, choiceNames(linux))
-	assert.Equal(t, 0, startBrowser(linux), "the first found")
-	assert.Equal(t, []string{accounts.BoardBraveProfile}, linux[0].profiles)
-
-	mac := browserChoices(accounts.BoardBrowsers(), goosMac)
-	assert.Contains(t, choiceNames(mac), "safari")
-
-	none := browserChoices(nil, "linux")
-	assert.False(t, none[startBrowser(none)].found)
-	assert.Equal(t, fallbackBrowser, none[startBrowser(none)].name)
-	assert.Equal(t, 0, startBrowser(nil))
-}
 
 // TestYouTubeLandBrowsers covers the browsers found landing. The picker moves to the first found
 // while the user has not chosen one, and keeps the user's choice. The dialog stays as it is when
@@ -62,11 +23,11 @@ func TestBrowserChoices(t *testing.T) {
 func TestYouTubeLandBrowsers(t *testing.T) {
 	t.Parallel()
 
-	dlg, d := ytAdd(t, newFakeYouTube(t), youtubekind.ModeCookies)
-	assert.Equal(t, fallbackBrowser, d.browserName())
+	dlg, d := ytAdd(t, newFakeYouTube(t), youtubelogin.ModeCookies)
+	assert.Equal(t, browsers.FallbackBrowser, d.browserName())
 
 	d.landBrowsers(&browsersMsg{err: errors.New("canceled"), owner: d, found: nil})
-	assert.Equal(t, fallbackBrowser, d.browserName(), "a failed search changes nothing")
+	assert.Equal(t, browsers.FallbackBrowser, d.browserName(), "a failed search changes nothing")
 
 	d.landBrowsers(&browsersMsg{err: nil, owner: d, found: accounts.BoardBrowsers()})
 	assert.Equal(t, "brave", d.browserName())
@@ -87,7 +48,7 @@ func TestYouTubeLandBrowsers(t *testing.T) {
 	assert.False(t, ok, "another dialog's browsers")
 
 	d.browser = -1
-	assert.Equal(t, fallbackBrowser, d.browserName())
+	assert.Equal(t, browsers.FallbackBrowser, d.browserName())
 	assert.Empty(t, d.profiles())
 	assert.Empty(t, d.profileName())
 }
@@ -170,6 +131,6 @@ func TestYouTubeKeepCookies(t *testing.T) {
 func TestYouTubeEditStartsOnFound(t *testing.T) {
 	t.Parallel()
 
-	_, d := ytEdit(t, newFakeYouTube(t), youtubekind.Login{})
+	_, d := ytEdit(t, newFakeYouTube(t), youtubelogin.Login{})
 	assert.Equal(t, "brave", d.browserName())
 }

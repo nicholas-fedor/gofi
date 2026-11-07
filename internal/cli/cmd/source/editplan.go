@@ -11,7 +11,7 @@ import (
 	"io"
 	"slices"
 
-	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
+	youtubelogin "github.com/nicholas-fedor/gofi/internal/source/youtube/login"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/accounts/manager"
@@ -137,7 +137,7 @@ func planEdit(
 //   - error: as [browsers.ParseCookies] returns.
 func editInputs(acct *accounts.Account, decl *accounts.Declaration, change *edit) (*signin.Inputs, error) {
 	switch {
-	case slices.Contains(decl.EditFields, youtubekind.FieldGoogle):
+	case slices.Contains(decl.EditFields, youtubelogin.FieldGoogle):
 		return youTubeInputs(change)
 	case slices.Contains(decl.EditFields, signin.FieldURL):
 		in := &signin.Inputs{

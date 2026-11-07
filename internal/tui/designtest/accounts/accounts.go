@@ -10,7 +10,6 @@ import (
 	"testing"
 
 	"github.com/nicholas-fedor/gofi/internal/source/jellyfin"
-	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
 	"github.com/nicholas-fedor/gofi/internal/source/plex"
 	"github.com/nicholas-fedor/gofi/internal/source/soundcloud"
 	"github.com/nicholas-fedor/gofi/internal/source/subsonic"
@@ -23,7 +22,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	soundcloudkind "github.com/nicholas-fedor/gofi/internal/source/kinds/soundcloud"
 )
 
 // Accounts is a manager of Subsonic, Jellyfin, Plex, SoundCloud and YouTube sources. It hands each
@@ -54,9 +52,9 @@ func NewAccounts(t *testing.T) *Accounts {
 
 	return &Accounts{
 		Subsonic: NewSubsonic(), Jellyfin: NewJellyfin(t), Plex: NewPlex(t),
-		SoundCloud: NewSoundCloud(t, new(ServerConn(accounts.KindSoundCloud+":7", soundcloudkind.Name,
+		SoundCloud: NewSoundCloud(t, new(ServerConn(accounts.KindSoundCloud+":7", "SoundCloud",
 			accounts.KindSoundCloud))),
-		YouTube: NewYouTube(t, new(ServerConn(YouTubeKey, youtubekind.Name, accounts.KindYouTube))),
+		YouTube: NewYouTube(t, new(ServerConn(YouTubeKey, "YouTube", accounts.KindYouTube))),
 	}
 }
 

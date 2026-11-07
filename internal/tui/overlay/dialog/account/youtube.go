@@ -6,8 +6,8 @@ package account
 import (
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/signin"
-	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
-	"github.com/nicholas-fedor/gofi/internal/source/kinds/youtube/browsers"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/browsers"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp/toolchain"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/sourcecard"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	signindialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/signin"
@@ -56,7 +56,7 @@ func YouTube() Kind {
 		}},
 		Failures: []Failure{
 			{
-				Is: youtubekind.ErrNoYtdlp, Keeps: false,
+				Is: toolchain.ErrNoYtdlp, Keeps: false,
 				Text: noYtdlpCopy + style.Separator + signindialog.SeeDoctorCopy,
 			},
 			{Is: browsers.ErrBadProfile, Text: badProfileCopy, Keeps: false},

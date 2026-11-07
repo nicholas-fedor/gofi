@@ -16,6 +16,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp/toolchain"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -24,7 +26,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/source/jellyfin"
-	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
 	"github.com/nicholas-fedor/gofi/internal/source/plex"
 	"github.com/nicholas-fedor/gofi/internal/source/soundcloud"
 	"github.com/nicholas-fedor/gofi/internal/source/subsonic"
@@ -98,13 +99,13 @@ func (k readyYouTube) Ready(context.Context) error {
 func youTubeKind(found bool, poll time.Duration) readyYouTube {
 	ready := error(nil)
 	if !found {
-		ready = youtubekind.ErrNoYtdlp
+		ready = toolchain.ErrNoYtdlp
 	}
 
 	return readyYouTube{
 		Find: func() (*ytdlp.Runner, error) {
 			if !found {
-				return nil, youtubekind.ErrNoYtdlp
+				return nil, toolchain.ErrNoYtdlp
 			}
 
 			return nil, nil

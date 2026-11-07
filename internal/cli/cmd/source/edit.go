@@ -11,7 +11,7 @@ import (
 	"io"
 	"slices"
 
-	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
+	youtubelogin "github.com/nicholas-fedor/gofi/internal/source/youtube/login"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/accounts/manager"
@@ -202,7 +202,7 @@ func checkEdit(
 //   - bool: whether a flag other than --name asks for a change.
 //   - error: a refusal naming the flag.
 func checkFlags(acct *accounts.Account, decl *accounts.Declaration, change *edit) (bool, error) {
-	browser, google := []string{youtubekind.FieldBrowser}, []string{youtubekind.FieldGoogle}
+	browser, google := []string{youtubelogin.FieldBrowser}, []string{youtubelogin.FieldGoogle}
 	flags := []editFlag{
 		{name: "url", changes: []string{signin.FieldURL}, set: change.URL != ""},
 		{name: "user", changes: []string{signin.FieldUser}, set: change.User != ""},

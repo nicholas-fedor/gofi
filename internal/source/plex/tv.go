@@ -16,6 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/build"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
 // TV talks to plex.tv for one gofi.
@@ -90,6 +91,10 @@ const (
 
 // ErrPending is returned by [TV.Claim] while the user has not approved the PIN yet.
 var ErrPending = errors.New("waiting for the sign-in to be approved on plex.tv")
+
+// ErrSignedOut is returned when plex.tv stops accepting gofi's sign-in, such as after the user
+// removed gofi from the account's authorized devices. It matches [source.ErrSignIn].
+var ErrSignedOut = fmt.Errorf("%w: signed out of plex.tv", source.ErrSignIn)
 
 // NewTV returns a plex.tv client for this gofi.
 //

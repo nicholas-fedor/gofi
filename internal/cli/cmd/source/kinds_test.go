@@ -29,8 +29,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/jellyfin"
-	plexkind "github.com/nicholas-fedor/gofi/internal/source/kinds/plex"
-	soundcloudkind "github.com/nicholas-fedor/gofi/internal/source/kinds/soundcloud"
 	"github.com/nicholas-fedor/gofi/internal/source/plex"
 	"github.com/nicholas-fedor/gofi/internal/source/soundcloud"
 )
@@ -273,7 +271,7 @@ func TestPlexLifecycle(t *testing.T) {
 	fake.Revoke()
 
 	err = testAccount(ctx, &out, sess, "den", opts)
-	require.ErrorIs(t, err, plexkind.ErrSignedOut)
+	require.ErrorIs(t, err, plex.ErrSignedOut)
 	assert.Contains(t, err.Error(),
 		"signed out of plex.tv (run gofi source remove den, then gofi source add plex den)")
 }
@@ -377,14 +375,14 @@ func TestAddSoundCloud(t *testing.T) {
 	assert.Contains(t, out.String(), "Added SoundCloud (SoundCloud · nick). It shows in gofi from its next start.\n")
 	assertNoSoundCloudSecrets(t, out.String())
 
-	acct, err := accounts.Find(t.Context(), sess.Store, soundcloudkind.Name)
+	acct, err := accounts.Find(t.Context(), sess.Store, "SoundCloud")
 	require.NoError(t, err)
 	assert.Equal(t, accounts.KindSoundCloud, acct.Kind)
 	assert.Len(t, store.Items(), 3)
 
 	out.Reset()
 
-	require.NoError(t, testAccount(t.Context(), &out, sess, soundcloudkind.Name, opts))
+	require.NoError(t, testAccount(t.Context(), &out, sess, "SoundCloud", opts))
 	assert.Equal(t, "SoundCloud works (nick, 5 playlists).\n", out.String())
 
 	kept, err := store.Get(t.Context(), secrets.Item(acct.ID, signin.FieldRefreshToken))
@@ -396,14 +394,14 @@ func TestAddSoundCloud(t *testing.T) {
 	user.steps = []func(*soundCloudUser) string{arrive}
 	edit := &edit{SignIn: true}
 
-	err = editSource(t.Context(), &out, sess, soundcloudkind.Name, edit, opts)
+	err = editSource(t.Context(), &out, sess, "SoundCloud", edit, opts)
 	require.NoError(t, err)
 	assert.Contains(t, out.String(), "Updated SoundCloud (SoundCloud · nick).\n")
 
 	fake.Change(func(o *soundcloudtest.Options) { o.Revoked = true })
 	fake.DropAccess()
 
-	err = testAccount(t.Context(), &out, sess, soundcloudkind.Name, opts)
+	err = testAccount(t.Context(), &out, sess, "SoundCloud", opts)
 	require.ErrorIs(t, err, source.ErrSignIn)
 	assert.Contains(t, err.Error(), "gofi source edit SoundCloud --sign-in")
 	assertNoSoundCloudSecrets(t, err.Error())
@@ -445,7 +443,7 @@ func TestAddSoundCloudRefusals(t *testing.T) {
 	require.ErrorIs(t, addSoundCloud(t.Context(), &out, sess, "soundcloud", opts),
 		accounts.ErrExists)
 
-	err = editSource(t.Context(), &out, sess, soundcloudkind.Name, &edit{Google: true}, opts)
+	err = editSource(t.Context(), &out, sess, "SoundCloud", &edit{Google: true}, opts)
 	require.ErrorIs(t, err, errEditFlag)
 
 	store.SetDown(true)

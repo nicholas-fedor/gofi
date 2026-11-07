@@ -41,6 +41,9 @@ type Link struct {
 	mu sync.Mutex
 }
 
+// LinkPage is where the user enters the code of a link PIN.
+const LinkPage = "https://plex.tv/link"
+
 // Plex sign-in failures.
 var (
 	// ErrLinkExpired is returned by [Link.Wait] when the PIN expired before the user

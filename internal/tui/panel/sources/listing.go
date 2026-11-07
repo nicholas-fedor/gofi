@@ -7,9 +7,10 @@ import (
 	"slices"
 	"time"
 
+	youtubelogin "github.com/nicholas-fedor/gofi/internal/source/youtube/login"
+
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/sourcecard"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
@@ -157,8 +158,8 @@ func (s *State) Watch(status *source.WatchStatus) {
 //   - key: the source's key.
 //
 // Returns:
-//   - youtubekind.Login: the sign-in, or no account for a source whose sign-in is not known.
+//   - youtubelogin.Login: the sign-in, or no account for a source whose sign-in is not known.
 //   - bool: whether the source keeps a Google sign-in.
-func (s *State) YouTubeLogin(key string) (youtubekind.Login, bool) {
+func (s *State) YouTubeLogin(key string) (youtubelogin.Login, bool) {
 	return s.details.logins[key], s.details.googles[key]
 }

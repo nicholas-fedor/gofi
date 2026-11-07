@@ -7,7 +7,7 @@ import (
 	"errors"
 	"testing"
 
-	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
+	youtubelogin "github.com/nicholas-fedor/gofi/internal/source/youtube/login"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -82,7 +82,7 @@ func TestAccounts(t *testing.T) {
 	}, accts.Jellyfin.Calls)
 	assert.Len(t, accts.Subsonic.Forms, 5)
 
-	none := &signin.Inputs{Text: map[string]string{youtubekind.FieldBrowser: ""}, Secrets: nil}
+	none := &signin.Inputs{Text: map[string]string{youtubelogin.FieldBrowser: ""}, Secrets: nil}
 
 	flow, err = accts.Begin(ctx, accounts.KindYouTube, signin.MethodNone, none)
 	require.NoError(t, err)

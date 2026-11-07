@@ -7,8 +7,6 @@ import (
 	"testing"
 	"time"
 
-	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
-
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/search"
 	"github.com/nicholas-fedor/gofi/internal/source"
@@ -48,7 +46,7 @@ func youtubeBoard(t *testing.T, vw *view, board string) bool {
 	t.Helper()
 
 	width, height := boardSize(board)
-	youtube := playlistsview.Source{Lists: youtubeBoardLister(), Key: boardYouTubeKey, Name: youtubekind.Name}
+	youtube := playlistsview.Source{Lists: youtubeBoardLister(), Key: boardYouTubeKey, Name: "YouTube"}
 
 	switch board {
 	case "playlists-120x36", "playlists-120x36-loading":
@@ -89,7 +87,7 @@ func youtubeBoard(t *testing.T, vw *view, board string) bool {
 // view listed them, as Navidrome's 11 and YouTube's 14 are. The local files keep no playlists.
 func playlistsLineup() []panel.Choice {
 	lineup := append(designMenu(), panel.Choice{
-		Key: boardYouTubeKey, Name: youtubekind.Name, Count: 0, Status: source.StatusConnected, Counted: false,
+		Key: boardYouTubeKey, Name: "YouTube", Count: 0, Status: source.StatusConnected, Counted: false,
 	})
 
 	return withCounts(lineup, map[string]int{designtest.ServerKey: boardServerPlaylists, boardYouTubeKey: boardPlaylistCount})
@@ -130,7 +128,7 @@ func youtubeSearchState(t *testing.T, rows int) *searchview.State {
 
 	members := append(library.IdleSearchMembers(t), search.Participant{
 		Searcher: &library.Searcher{Reply: library.AnswerWith(0, catalog.Results{}, nil)}, Key: boardYouTubeKey,
-		Name: youtubekind.Name, InSearch: true,
+		Name: "YouTube", InSearch: true,
 	})
 
 	teardrop := catalog.Results{Tracks: []catalog.Track{{

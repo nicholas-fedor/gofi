@@ -7,13 +7,15 @@ import (
 	"context"
 	"strings"
 
+	youtubelogin "github.com/nicholas-fedor/gofi/internal/source/youtube/login"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp/toolchain"
+
 	"github.com/nicholas-fedor/gofi/internal/signin"
-	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
 
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
-	"github.com/nicholas-fedor/gofi/internal/source/kinds/youtube/browsers"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/browsers"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
 	signindialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/status"
@@ -24,7 +26,7 @@ type probedMsg struct {
 	// owner is the form that asked.
 	owner any
 	// tools is what was found.
-	tools youtubekind.Toolchain
+	tools toolchain.Toolchain
 }
 
 // browsersMsg delivers the browsers found on this computer, for the picker.
@@ -121,7 +123,7 @@ func (f *youTubeForm) Submit() *formRequest {
 		method = signin.MethodCookies
 	}
 
-	return &formRequest{in: youtubekind.CookiesInputs(cookies), method: method, name: "", code: false}
+	return &formRequest{in: youtubelogin.CookiesInputs(cookies), method: method, name: "", code: false}
 }
 
 // save asks for an edit's save through the checked rows, unless the name is empty or yt-dlp
@@ -149,11 +151,11 @@ func (f *youTubeForm) save() *formRequest {
 		return f.startGoogle(cookies, name)
 	}
 
-	in := youtubekind.CookiesInputs(cookies)
+	in := youtubelogin.CookiesInputs(cookies)
 
-	in.Text[youtubekind.FieldGoogle] = youtubekind.GoogleOff
+	in.Text[youtubelogin.FieldGoogle] = youtubelogin.GoogleOff
 	if f.google {
-		in.Text[youtubekind.FieldGoogle] = youtubekind.GoogleOn
+		in.Text[youtubelogin.FieldGoogle] = youtubelogin.GoogleOn
 	}
 
 	return &formRequest{in: in, method: signin.MethodNone, name: name, code: false}
@@ -174,7 +176,7 @@ func (f *youTubeForm) startGoogle(cookies *browsers.Cookies, name string) *formR
 		return nil
 	}
 
-	in := youtubekind.CookiesInputs(cookies)
+	in := youtubelogin.CookiesInputs(cookies)
 
 	in.Secrets = map[string]secrets.Secret{signin.FieldClientID: id, signin.FieldClientSecret: secret}
 

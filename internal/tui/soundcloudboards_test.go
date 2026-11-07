@@ -20,7 +20,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/search"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	soundcloudkind "github.com/nicholas-fedor/gofi/internal/source/kinds/soundcloud"
 	"github.com/nicholas-fedor/gofi/internal/source/soundcloud"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	accountstest "github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
@@ -66,7 +65,7 @@ func soundcloudBoard(t *testing.T, vw *view, board string) bool {
 
 	width, height := boardSize(board)
 	listed := playlistsview.Source{
-		Lists: &playlists.PlaylistLister{Listing: soundcloudPlaylistRows()}, Key: boardSoundCloudKey, Name: soundcloudkind.Name,
+		Lists: &playlists.PlaylistLister{Listing: soundcloudPlaylistRows()}, Key: boardSoundCloudKey, Name: "SoundCloud",
 	}
 
 	switch board {
@@ -111,7 +110,7 @@ func boardSoundCloudSource() source.Connection {
 
 	return source.Connection{
 		Browser: nil, Searcher: tested, Test: tested.Test, Err: nil, Key: boardSoundCloudKey,
-		Name: soundcloudkind.Name, Kind: accounts.KindSoundCloud, Host: soundcloudHost, Status: source.StatusConnected,
+		Name: "SoundCloud", Kind: accounts.KindSoundCloud, Host: soundcloudHost, Status: source.StatusConnected,
 		InSearch: true, PlaylistsOnly: true,
 	}
 }
@@ -180,7 +179,7 @@ func soundcloudFlowBoard(t *testing.T, board string) dialog.Dialog {
 //   - []panel.Choice: the sources.
 func soundcloudLineup() []panel.Choice {
 	lineup := append(designMenu(), panel.Choice{
-		Key: boardSoundCloudKey, Name: soundcloudkind.Name, Count: 0, Status: source.StatusConnected, Counted: false,
+		Key: boardSoundCloudKey, Name: "SoundCloud", Count: 0, Status: source.StatusConnected, Counted: false,
 	})
 
 	return withCounts(lineup, map[string]int{
@@ -254,7 +253,7 @@ func soundcloudSearchState(t *testing.T, rows int) *searchview.State {
 
 	members := append(library.IdleSearchMembers(t), search.Participant{
 		Searcher: &library.Searcher{Reply: library.AnswerWith(0, catalog.Results{}, nil)},
-		Key:      boardSoundCloudKey, Name: soundcloudkind.Name, InSearch: true,
+		Key:      boardSoundCloudKey, Name: "SoundCloud", InSearch: true,
 	})
 
 	teardrop := catalog.Results{Tracks: []catalog.Track{{

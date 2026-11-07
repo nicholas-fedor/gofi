@@ -9,6 +9,8 @@ import (
 	"io"
 	"slices"
 
+	youtubelogin "github.com/nicholas-fedor/gofi/internal/source/youtube/login"
+
 	"github.com/spf13/cobra"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
@@ -21,8 +23,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/signin"
-	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
-	"github.com/nicholas-fedor/gofi/internal/source/kinds/youtube/browsers"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/browsers"
 )
 
 // preparer checks and fills what a kind takes beyond its flags, such as the browser a YouTube
@@ -369,7 +370,7 @@ func addedSoundCloud(out io.Writer, added *addedSource) error {
 // Returns:
 //   - error: the source's sign-in gofi cannot read, or the write failure.
 func addedYouTube(out io.Writer, added *addedSource) error {
-	login, err := youtubekind.LoginOf(added.account)
+	login, err := youtubelogin.LoginOf(added.account)
 	if err != nil {
 		return fmt.Errorf("add %s: %w", added.name, err)
 	}

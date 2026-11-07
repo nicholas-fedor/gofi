@@ -10,12 +10,13 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/nicholas-fedor/gofi/internal/source/soundcloud/auth"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	soundcloudkind "github.com/nicholas-fedor/gofi/internal/source/kinds/soundcloud"
 	"github.com/nicholas-fedor/gofi/internal/stream/hls"
 )
 
@@ -27,7 +28,7 @@ func TestAPIAnswer(t *testing.T) {
 	require.ErrorIs(t, apiAnswer(http.StatusUnauthorized, nil), errUnauthorized)
 	require.ErrorIs(t, apiAnswer(http.StatusForbidden, nil), errForbidden)
 	require.ErrorIs(t, apiAnswer(http.StatusNotFound, nil), ErrNotFound)
-	require.ErrorIs(t, apiAnswer(http.StatusTooManyRequests, nil), soundcloudkind.ErrRateLimited)
+	require.ErrorIs(t, apiAnswer(http.StatusTooManyRequests, nil), auth.ErrRateLimited)
 
 	err := apiAnswer(http.StatusBadGateway, []byte(`{"code":502,"message":"`+strings.Repeat("x", 300)+`"}`))
 

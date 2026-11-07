@@ -7,21 +7,10 @@ import (
 	"cmp"
 	"runtime"
 	"slices"
-	"strings"
 
-	"github.com/nicholas-fedor/gofi/internal/source/kinds/youtube/browsers"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/browsers"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 )
-
-// browserChoice is one browser the Add YouTube dialog's picker offers.
-type browserChoice struct {
-	// name is the browser by the name gofi records, such as brave.
-	name string
-	// profiles are the browser's profiles on this computer, the default first.
-	profiles []string
-	// found reports whether the browser keeps a profile on this computer.
-	found bool
-}
 
 // pickerMenu is the menu of the browser or the profile picker, which enter on the picker opens.
 type pickerMenu struct {
@@ -35,82 +24,14 @@ type pickerMenu struct {
 
 // Copy and choices of the pickers.
 const (
-	// goosMac is macOS as [runtime.GOOS] names it, the one system yt-dlp reads Safari on.
-	goosMac = "darwin"
 	// lastUsedCopy is the profile picker's first entry, the profile the browser used last, which
 	// names no profile to yt-dlp.
 	lastUsedCopy = "Last used"
 	// lastUsed is the profile picker's place for its Last used entry.
 	lastUsed = 0
-	// fallbackBrowser is the browser the picker starts on when none is found.
-	fallbackBrowser = "firefox"
-	// safariBrowser is Safari, which only macOS offers.
-	safariBrowser = "safari"
 	// pickerKeysCopy is the dialog's key line while a picker has focus.
 	pickerKeysCopy = "← → change · enter list"
 )
-
-// browserChoices returns the browsers the picker offers: every browser gofi reads cookies from,
-// with Safari on macOS alone. The ones found on this computer come first and then the rest, each
-// group by name.
-//
-// Parameters:
-//   - found: the browsers found, or nil before they are known, which offers every browser as not
-//     found.
-//   - goos: the system, as [runtime.GOOS] names it.
-//
-// Returns:
-//   - []browserChoice: the browsers.
-func browserChoices(found []browsers.Found, goos string) []browserChoice {
-	if found == nil {
-		for _, name := range slices.Concat(browsers.Names(), browsers.Forks()) {
-			found = append(found, browsers.Found{Browser: name, Profiles: nil, Found: false})
-		}
-	}
-
-	choices := make([]browserChoice, 0, len(found))
-
-	for i := range found {
-		if found[i].Browser == safariBrowser && goos != goosMac {
-			continue
-		}
-
-		choices = append(choices, browserChoice{
-			name: found[i].Browser, profiles: slices.Clone(found[i].Profiles), found: found[i].Found,
-		})
-	}
-
-	slices.SortStableFunc(choices, func(first, second browserChoice) int {
-		if first.found != second.found {
-			if first.found {
-				return -1
-			}
-
-			return 1
-		}
-
-		return cmp.Compare(strings.ToLower(browsers.Title(first.name)),
-			strings.ToLower(browsers.Title(second.name)))
-	})
-
-	return choices
-}
-
-// startBrowser returns the browser the picker starts on: the first found, or Firefox when none
-// is.
-//
-// Parameters:
-//   - choices: the browsers, with the ones found on this computer first.
-//
-// Returns:
-//   - int: the browser's place in choices.
-func startBrowser(choices []browserChoice) int {
-	if len(choices) > 0 && choices[0].found {
-		return 0
-	}
-
-	return max(slices.IndexFunc(choices, func(choice browserChoice) bool { return choice.name == fallbackBrowser }), 0)
-}
 
 // browserName returns the chosen browser by the name gofi records.
 //
@@ -118,10 +39,10 @@ func startBrowser(choices []browserChoice) int {
 //   - string: the browser, such as brave.
 func (f *youTubeForm) browserName() string {
 	if f.browser < 0 || f.browser >= len(f.browsers) {
-		return fallbackBrowser
+		return browsers.FallbackBrowser
 	}
 
-	return f.browsers[f.browser].name
+	return f.browsers[f.browser].Name
 }
 
 // keepCookies chooses an edited source's browser and profile, adding them to the picker when it
@@ -130,9 +51,9 @@ func (f *youTubeForm) browserName() string {
 // Parameters:
 //   - cookies: the source's browser and profile.
 func (f *youTubeForm) keepCookies(cookies browsers.Cookies) {
-	at := slices.IndexFunc(f.browsers, func(choice browserChoice) bool { return choice.name == cookies.Browser })
+	at := slices.IndexFunc(f.browsers, func(choice browsers.Choice) bool { return choice.Name == cookies.Browser })
 	if at < 0 {
-		f.browsers = append(f.browsers, browserChoice{name: cookies.Browser, profiles: nil, found: false})
+		f.browsers = append(f.browsers, browsers.Choice{Name: cookies.Browser, Profiles: nil, Found: false})
 		at = len(f.browsers) - 1
 	}
 
@@ -144,10 +65,10 @@ func (f *youTubeForm) keepCookies(cookies browsers.Cookies) {
 
 	choice := &f.browsers[at]
 
-	index := slices.Index(choice.profiles, cookies.Profile)
+	index := slices.Index(choice.Profiles, cookies.Profile)
 	if index < 0 {
-		choice.profiles = append(choice.profiles, cookies.Profile)
-		index = len(choice.profiles) - 1
+		choice.Profiles = append(choice.Profiles, cookies.Profile)
+		index = len(choice.Profiles) - 1
 	}
 
 	f.profile = index + 1
@@ -167,7 +88,7 @@ func (f *youTubeForm) landBrowsers(msg *browsersMsg) {
 
 	kept := browsers.Cookies{Browser: f.browserName(), Profile: f.profileName()}
 
-	f.browsers = browserChoices(msg.found, runtime.GOOS)
+	f.browsers = browsers.Choices(msg.found, runtime.GOOS)
 
 	if f.picked || f.had.Cookies != nil {
 		f.keepCookies(kept)
@@ -175,7 +96,7 @@ func (f *youTubeForm) landBrowsers(msg *browsersMsg) {
 		return
 	}
 
-	f.browser, f.profile = startBrowser(f.browsers), lastUsed
+	f.browser, f.profile = browsers.StartChoice(f.browsers), lastUsed
 }
 
 // menuEntries returns the entries of a picker's menu, with whether each is dimmed: the browsers,
@@ -192,8 +113,8 @@ func (f *youTubeForm) menuEntries(control int) ([]string, []bool) {
 		names, dimmed := make([]string, 0, len(f.browsers)), make([]bool, 0, len(f.browsers))
 
 		for i := range f.browsers {
-			names = append(names, browsers.Title(f.browsers[i].name))
-			dimmed = append(dimmed, !f.browsers[i].found)
+			names = append(names, browsers.Title(f.browsers[i].Name))
+			dimmed = append(dimmed, !f.browsers[i].Found)
 		}
 
 		return names, dimmed
@@ -324,5 +245,5 @@ func (f *youTubeForm) profiles() []string {
 		return nil
 	}
 
-	return f.browsers[f.browser].profiles
+	return f.browsers[f.browser].Profiles
 }

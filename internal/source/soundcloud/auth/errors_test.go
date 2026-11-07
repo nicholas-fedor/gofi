@@ -11,8 +11,6 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-
-	soundcloudkind "github.com/nicholas-fedor/gofi/internal/source/kinds/soundcloud"
 )
 
 // readCloser returns a body that reads text.
@@ -45,14 +43,14 @@ func TestTokenFailure(t *testing.T) {
 		},
 		{
 			name: "client", status: http.StatusUnauthorized, body: `{"code":401,"message":"invalid_client"}`,
-			err: soundcloudkind.ErrInvalidClient,
+			err: ErrInvalidClient,
 		},
 		{
 			name: "unauthorized client", status: http.StatusBadRequest, body: `{"error":"unauthorized_client"}`,
-			err: soundcloudkind.ErrInvalidClient,
+			err: ErrInvalidClient,
 		},
-		{name: "401", status: http.StatusUnauthorized, body: `not json`, err: soundcloudkind.ErrInvalidClient},
-		{name: "429", status: http.StatusTooManyRequests, body: `{"error":"invalid_grant"}`, err: soundcloudkind.ErrRateLimited},
+		{name: "401", status: http.StatusUnauthorized, body: `not json`, err: ErrInvalidClient},
+		{name: "429", status: http.StatusTooManyRequests, body: `{"error":"invalid_grant"}`, err: ErrRateLimited},
 	}
 
 	for _, tt := range tests {

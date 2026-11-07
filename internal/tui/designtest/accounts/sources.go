@@ -16,7 +16,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	soundcloudkind "github.com/nicholas-fedor/gofi/internal/source/kinds/soundcloud"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/settings"
 )
@@ -170,7 +169,7 @@ func YouTubeCookiesAccount() accounts.Account {
 // Returns:
 //   - accounts.Account: the account.
 func SoundCloudAccount() accounts.Account {
-	return boardAccount(boardSoundcloudID, accounts.KindSoundCloud, soundcloudkind.Name, soundcloudkind.Home, "")
+	return boardAccount(boardSoundcloudID, accounts.KindSoundCloud, "SoundCloud", "https://soundcloud.com", "")
 }
 
 // Accounts returns the accounts, or AccountsErr.

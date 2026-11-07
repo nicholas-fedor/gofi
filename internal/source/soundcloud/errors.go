@@ -11,7 +11,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	soundcloudkind "github.com/nicholas-fedor/gofi/internal/source/kinds/soundcloud"
 	"github.com/nicholas-fedor/gofi/internal/source/soundcloud/auth"
 	"github.com/nicholas-fedor/gofi/internal/stream/hls"
 )
@@ -83,7 +82,7 @@ func (e *APIError) Error() string {
 //
 // Returns:
 //   - error: a refused access token for 401, a refused request for 403, [ErrNotFound] for 404,
-//     [soundcloudkind.ErrRateLimited] for 429, or an [*APIError].
+//     [auth.ErrRateLimited] for 429, or an [*APIError].
 func apiAnswer(status int, body []byte) error {
 	switch status {
 	case http.StatusUnauthorized:
@@ -93,7 +92,7 @@ func apiAnswer(status int, body []byte) error {
 	case http.StatusNotFound:
 		return ErrNotFound
 	case http.StatusTooManyRequests:
-		return soundcloudkind.ErrRateLimited
+		return auth.ErrRateLimited
 	default:
 		var answer apiBody
 

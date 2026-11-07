@@ -8,6 +8,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp/toolchain"
+
 	"github.com/spf13/cobra"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -19,8 +21,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
 	"github.com/nicholas-fedor/gofi/internal/session"
-	soundcloudkind "github.com/nicholas-fedor/gofi/internal/source/kinds/soundcloud"
-	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
 )
 
 // TestUnknownSource covers test and remove naming a source that does not exist, and the secrets
@@ -73,7 +73,7 @@ func TestTestSource(t *testing.T) {
 	cmd.SetContext(t.Context())
 	cmd.SetOut(&out)
 
-	err = testSource(cmd, rootFlags, soundcloudkind.Name, optsFor)
+	err = testSource(cmd, rootFlags, "SoundCloud", optsFor)
 	require.ErrorIs(t, err, errTestWhileRunning)
 	assert.Equal(t, errTestWhileRunning.Error(), err.Error(), "the refusal is the whole message")
 
@@ -84,7 +84,7 @@ func TestTestSource(t *testing.T) {
 
 	out.Reset()
 
-	require.NoError(t, testSource(cmd, rootFlags, soundcloudkind.Name, optsFor))
+	require.NoError(t, testSource(cmd, rootFlags, "SoundCloud", optsFor))
 	assert.True(t, strings.HasPrefix(out.String(), "SoundCloud works (nick, "))
 }
 
@@ -100,10 +100,10 @@ func TestTestYouTubeFails(t *testing.T) {
 
 	gone := youTubeOptions(t, nil)
 	gone.Kinds = map[string]accounts.Kind{
-		accounts.KindYouTube: describing(youTubeKind(false, 0), "", youtubekind.ErrNoYtdlp, func(secrets.Store) {}),
+		accounts.KindYouTube: describing(youTubeKind(false, 0), "", toolchain.ErrNoYtdlp, func(secrets.Store) {}),
 	}
 
 	err := testAccount(t.Context(), &out, sess, "YouTube", gone)
-	require.ErrorIs(t, err, youtubekind.ErrNoYtdlp)
+	require.ErrorIs(t, err, toolchain.ErrNoYtdlp)
 	assert.Contains(t, err.Error(), "install yt-dlp")
 }

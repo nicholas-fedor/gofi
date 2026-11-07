@@ -16,7 +16,6 @@ import (
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
-	soundcloudkind "github.com/nicholas-fedor/gofi/internal/source/kinds/soundcloud"
 )
 
 // Listener waits on the loopback redirect address for the browser that finishes a sign-in. It
@@ -40,6 +39,21 @@ type callback struct {
 }
 
 // Waiting for the browser.
+// The redirect address gofi signs in through. SoundCloud matches the redirect address a sign-in
+// sends against the one registered with the app exactly, port included. Its own sign-in script
+// works the same way, with its fixed 127.0.0.1:8765 callback. So gofi always listens on the same
+// address.
+const (
+	// ListenAddress is the loopback address gofi listens on for the browser.
+	ListenAddress = "127.0.0.1:8765"
+	// callbackPath is the path of the redirect address.
+	callbackPath = "/callback"
+	// RedirectURI is the redirect address to register with the SoundCloud app.
+	RedirectURI = "http://" + ListenAddress + callbackPath
+	// WaitTimeout bounds how long a sign-in waits for the browser.
+	WaitTimeout = 10 * time.Minute
+)
+
 const (
 	// headerTimeout bounds reading a request's headers.
 	headerTimeout = 10 * time.Second
@@ -92,7 +106,7 @@ func Listen(ctx context.Context, address string) (*Listener, error) {
 }
 
 // RedirectFor returns the redirect address of a loopback listen address: plain http, the host
-// and port, and [soundcloudkind.CallbackPath].
+// and port, and [callbackPath].
 //
 // Parameters:
 //   - address: the host and port, such as 127.0.0.1:8765.
@@ -101,7 +115,7 @@ func Listen(ctx context.Context, address string) (*Listener, error) {
 //   - *[url.URL]: the redirect address, such as http://127.0.0.1:8765/callback.
 //   - error: [ErrNotLoopback] for an address that does not make one.
 func RedirectFor(address string) (*url.URL, error) {
-	redirect, err := url.Parse(plainScheme + schemeSeparator + address + soundcloudkind.CallbackPath)
+	redirect, err := url.Parse(plainScheme + schemeSeparator + address + callbackPath)
 	if err != nil || redirect.Host != address {
 		return nil, fmt.Errorf("%w: %q", ErrNotLoopback, address)
 	}
@@ -130,7 +144,7 @@ func (l *Listener) Redirect() *url.URL {
 }
 
 // Wait serves the browser until one request reaches the redirect path. It checks that request as
-// [Values] does and answers it, then closes. It waits at most [soundcloudkind.WaitTimeout].
+// [Values] does and answers it, then closes. It waits at most [WaitTimeout].
 //
 // Parameters:
 //   - ctx: bounds the wait.
@@ -140,7 +154,7 @@ func (l *Listener) Redirect() *url.URL {
 //   - secrets.Secret: the code.
 //   - error: as [Values] returns, or the cause of ctx or the timeout.
 func (l *Listener) Wait(ctx context.Context, state string) (secrets.Secret, error) {
-	ctx, cancel := context.WithTimeout(ctx, soundcloudkind.WaitTimeout)
+	ctx, cancel := context.WithTimeout(ctx, WaitTimeout)
 	defer cancel()
 
 	got := make(chan callback, 1)
@@ -217,7 +231,7 @@ func (l *Listener) handler(state string, got chan<- callback) http.Handler {
 
 		parseErr := req.ParseForm()
 		if parseErr != nil {
-			result.err = fmt.Errorf("%w: the browser's request does not parse", soundcloudkind.ErrNoCode)
+			result.err = fmt.Errorf("%w: the browser's request does not parse", ErrNoCode)
 		} else {
 			result.code, result.err = Values(req.Form, state)
 		}
@@ -234,7 +248,7 @@ func (l *Listener) handler(state string, got chan<- callback) http.Handler {
 		//nolint:errcheck // The page is a courtesy to the browser, and the outcome stands without it.
 		_, _ = io.WriteString(resp, page)
 
-		if parseErr == nil && !errors.Is(result.err, soundcloudkind.ErrState) {
+		if parseErr == nil && !errors.Is(result.err, ErrState) {
 			once.Do(func() { got <- result })
 		}
 	})

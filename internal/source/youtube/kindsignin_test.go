@@ -6,7 +6,8 @@ package youtube
 import (
 	"testing"
 
-	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
+	youtubelogin "github.com/nicholas-fedor/gofi/internal/source/youtube/login"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp/toolchain"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -15,7 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/signin"
-	"github.com/nicholas-fedor/gofi/internal/source/kinds/youtube/browsers"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/browsers"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp"
 )
 
@@ -34,12 +35,12 @@ func TestKindDeclaration(t *testing.T) {
 	assert.True(t, decl.StoreOnSignIn)
 	assert.False(t, decl.AddOpensStore())
 	assert.False(t, decl.EditOpensStore())
-	assert.Equal(t, []string{youtubekind.FieldBrowser, youtubekind.FieldGoogle, signin.MethodGoogle}, decl.EditFields)
+	assert.Equal(t, []string{youtubelogin.FieldBrowser, youtubelogin.FieldGoogle, signin.MethodGoogle}, decl.EditFields)
 
 	google, err := signin.MethodNamed(decl.Methods, signin.MethodGoogle)
 	require.NoError(t, err)
 	assert.Equal(t, "https://www.google.com/device", google.Page)
-	assert.Equal(t, []string{"client-id", "client-secret", "refresh-token"}, youtubekind.GoogleFields())
+	assert.Equal(t, []string{"client-id", "client-secret", "refresh-token"}, youtubelogin.GoogleFields())
 }
 
 // TestKindReady covers the check an add makes of yt-dlp: one that answers its version, one that
@@ -52,7 +53,7 @@ func TestKindReady(t *testing.T) {
 	require.NoError(t, ready.Ready(t.Context()))
 
 	missing := Kind{Find: noYtdlp, Ends: Endpoints{}, Poll: 0}
-	require.ErrorIs(t, missing.Ready(t.Context()), youtubekind.ErrNoYtdlp)
+	require.ErrorIs(t, missing.Ready(t.Context()), toolchain.ErrNoYtdlp)
 
 	broken := ytdlptest.New(t, ytdlptest.Rule{Match: "--version", Stderr: "ERROR: broken\n", Exit: 1})
 	failing := Kind{Find: func() (*ytdlp.Runner, error) { return broken.Runner(), nil }, Ends: Endpoints{}, Poll: 0}
@@ -70,13 +71,13 @@ func TestKindPlanEdit(t *testing.T) {
 
 	kept := googleAccount()
 	unkept := accounts.Account{Kind: accounts.KindYouTube, Name: "yt", Extra: map[string]string{}}
-	on := signin.Inputs{Text: map[string]string{youtubekind.FieldGoogle: youtubekind.GoogleOn}, Secrets: nil}
+	on := signin.Inputs{Text: map[string]string{youtubelogin.FieldGoogle: youtubelogin.GoogleOn}, Secrets: nil}
 	client := signin.Inputs{
-		Text:    map[string]string{youtubekind.FieldGoogle: youtubekind.GoogleOn},
+		Text:    map[string]string{youtubelogin.FieldGoogle: youtubelogin.GoogleOn},
 		Secrets: map[string]secrets.Secret{signin.FieldClientID: secrets.New("other")},
 	}
-	forget := signin.Inputs{Text: map[string]string{youtubekind.FieldGoogle: youtubekind.GoogleForget}, Secrets: nil}
-	cookies := signin.Inputs{Text: map[string]string{youtubekind.FieldBrowser: "firefox"}, Secrets: nil}
+	forget := signin.Inputs{Text: map[string]string{youtubelogin.FieldGoogle: youtubelogin.GoogleForget}, Secrets: nil}
+	cookies := signin.Inputs{Text: map[string]string{youtubelogin.FieldBrowser: "firefox"}, Secrets: nil}
 
 	tests := []struct {
 		acct *accounts.Account
@@ -91,7 +92,7 @@ func TestKindPlanEdit(t *testing.T) {
 		{&kept, &cookies, accounts.EditPlan{SignIn: signin.MethodGoogle, Method: signin.MethodNone}, "again", false},
 		{
 			&kept, &forget,
-			accounts.EditPlan{SignIn: "", Method: signin.MethodNone, Forget: youtubekind.GoogleFields()},
+			accounts.EditPlan{SignIn: "", Method: signin.MethodNone, Forget: youtubelogin.GoogleFields()},
 			"forget", true,
 		},
 		{&unkept, &forget, accounts.EditPlan{SignIn: "", Method: signin.MethodNone, Forget: []string{}}, "none", true},
@@ -116,7 +117,7 @@ func TestKindEditChecks(t *testing.T) {
 	t.Parallel()
 
 	acct := googleAccount()
-	odd := signin.Inputs{Text: map[string]string{youtubekind.FieldBrowser: "netscape"}, Secrets: nil}
+	odd := signin.Inputs{Text: map[string]string{youtubelogin.FieldBrowser: "netscape"}, Secrets: nil}
 
 	require.ErrorIs(t, Kind{}.CheckEdit(&acct, &odd), browsers.ErrUnknown)
 	require.NoError(t, Kind{}.CheckEdit(&acct, &signin.Inputs{Text: nil, Secrets: nil}))
@@ -128,9 +129,9 @@ func TestKindEditChecks(t *testing.T) {
 
 	bad := accounts.Account{Kind: accounts.KindYouTube, Name: "yt", Extra: map[string]string{"mode": "odd"}}
 	_, err = Kind{}.Summary(&bad)
-	require.ErrorIs(t, err, youtubekind.ErrBadLogin)
+	require.ErrorIs(t, err, youtubelogin.ErrBadLogin)
 
-	forget := signin.Inputs{Text: map[string]string{youtubekind.FieldGoogle: youtubekind.GoogleForget}, Secrets: nil}
+	forget := signin.Inputs{Text: map[string]string{youtubelogin.FieldGoogle: youtubelogin.GoogleForget}, Secrets: nil}
 	forgotten, err := Kind{}.Revise(&acct, &forget)
 	require.NoError(t, err)
 	assert.Empty(t, forgotten.User)

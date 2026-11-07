@@ -12,7 +12,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
-	plexkind "github.com/nicholas-fedor/gofi/internal/source/kinds/plex"
 )
 
 // TestSignIn covers the whole sign-in: a PIN, the link for the user, the claim waiting until
@@ -63,7 +62,7 @@ func TestLinkPIN(t *testing.T) {
 	pin, err := tv.CreateLinkPIN(t.Context())
 	require.NoError(t, err)
 	assert.Equal(t, PIN{Code: "K7Q4", ID: 43, ExpiresIn: 900}, pin)
-	assert.Equal(t, "https://plex.tv/link", plexkind.LinkPage)
+	assert.Equal(t, "https://plex.tv/link", LinkPage)
 }
 
 // TestNewTVBadBase covers a plex.tv address that does not parse.

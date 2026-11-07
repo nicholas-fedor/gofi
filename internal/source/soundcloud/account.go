@@ -13,7 +13,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/signin/oauth"
-	soundcloudkind "github.com/nicholas-fedor/gofi/internal/source/kinds/soundcloud"
 	"github.com/nicholas-fedor/gofi/internal/source/soundcloud/auth"
 )
 
@@ -73,11 +72,11 @@ func Connect(
 //   - acct: the account.
 //
 // Returns:
-//   - string: the address the account records, or [soundcloudkind.RedirectURI].
+//   - string: the address the account records, or [auth.RedirectURI].
 func redirectOf(acct *accounts.Account) string {
-	if redirect := acct.Extra[soundcloudkind.ExtraRedirect]; redirect != "" {
+	if redirect := acct.Extra[extraRedirect]; redirect != "" {
 		return redirect
 	}
 
-	return soundcloudkind.RedirectURI
+	return auth.RedirectURI
 }

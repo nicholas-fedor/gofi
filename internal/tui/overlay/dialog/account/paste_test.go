@@ -9,13 +9,14 @@ import (
 	"net"
 	"testing"
 
+	"github.com/nicholas-fedor/gofi/internal/source/soundcloud/auth"
+
 	tea "charm.land/bubbletea/v2"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/e2e/fake/soundcloudtest"
 	"github.com/nicholas-fedor/gofi/internal/signin"
-	soundcloudkind "github.com/nicholas-fedor/gofi/internal/source/kinds/soundcloud"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
@@ -270,13 +271,13 @@ func TestFailure(t *testing.T) {
 		want string
 		keep bool
 	}{
-		{err: soundcloudkind.ErrNotRedirect, want: notRedirectCopy, keep: true},
-		{err: soundcloudkind.ErrState, want: otherSignInCopy, keep: true},
-		{err: soundcloudkind.ErrNoCode, want: otherSignInCopy, keep: true},
-		{err: soundcloudkind.ErrDenied, want: deniedCopy, keep: false},
-		{err: fmt.Errorf("trade: %w", soundcloudkind.ErrInvalidClient), want: wrongAppCopy, keep: false},
-		{err: soundcloudkind.ErrCodeRefused, want: codeRefusedCopy, keep: false},
-		{err: soundcloudkind.ErrRateLimited, want: limitedCopy, keep: false},
+		{err: auth.ErrNotRedirect, want: notRedirectCopy, keep: true},
+		{err: auth.ErrState, want: otherSignInCopy, keep: true},
+		{err: auth.ErrNoCode, want: otherSignInCopy, keep: true},
+		{err: auth.ErrDenied, want: deniedCopy, keep: false},
+		{err: fmt.Errorf("trade: %w", auth.ErrInvalidClient), want: wrongAppCopy, keep: false},
+		{err: auth.ErrCodeRefused, want: codeRefusedCopy, keep: false},
+		{err: auth.ErrRateLimited, want: limitedCopy, keep: false},
 		{err: errors.New("network down"), want: "Network down", keep: false},
 	}
 
@@ -285,7 +286,7 @@ func TestFailure(t *testing.T) {
 		assert.Equal(t, tt.keep, d.keeps(tt.err), tt.err.Error())
 	}
 
-	assert.Equal(t, "127.0.0.1:8765", redirectHost(soundcloudkind.RedirectURI))
+	assert.Equal(t, "127.0.0.1:8765", redirectHost(auth.RedirectURI))
 	assert.Equal(t, "::bad", redirectHost("::bad"))
 }
 

@@ -8,14 +8,15 @@ import (
 	"fmt"
 	"testing"
 
-	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/google"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp/toolchain"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/e2e/fake/googletest"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
-	"github.com/nicholas-fedor/gofi/internal/source/kinds/youtube/browsers"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/browsers"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 	signindialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/signin"
@@ -24,7 +25,7 @@ import (
 
 // boardYouTube returns the YouTube source the Sources board lists, to sign in to again.
 func boardYouTube() *signindialog.Source {
-	return &signindialog.Source{Key: accounts.YouTubeKey, Name: youtubekind.Name, URL: "", User: ""}
+	return &signindialog.Source{Key: accounts.YouTubeKey, Name: "YouTube", URL: "", User: ""}
 }
 
 // TestYouTubeSignIn covers signing in to a YouTube source again, in a dialog titled after the
@@ -65,13 +66,13 @@ func TestYouTubeFailures(t *testing.T) {
 		err  error
 		want string
 	}{
-		{err: fmt.Errorf("add YouTube: %w", youtubekind.ErrNoYtdlp), want: "yt-dlp not found · see gofi doctor"},
+		{err: fmt.Errorf("add YouTube: %w", toolchain.ErrNoYtdlp), want: "yt-dlp not found · see gofi doctor"},
 		{err: browsers.ErrBadProfile, want: badProfileCopy},
-		{err: fmt.Errorf("start the Google sign-in: %w", youtubekind.ErrInvalidClient), want: badClientCopy},
-		{err: youtubekind.ErrDenied, want: googleDeniedCopy},
-		{err: youtubekind.ErrCodeExpired, want: status.CodeExpiredCopy},
-		{err: youtubekind.ErrAPIDisabled, want: apiDisabledCopy},
-		{err: youtubekind.ErrQuota, want: quotaCopy},
+		{err: fmt.Errorf("start the Google sign-in: %w", google.ErrInvalidClient), want: badClientCopy},
+		{err: google.ErrDenied, want: googleDeniedCopy},
+		{err: google.ErrCodeExpired, want: status.CodeExpiredCopy},
+		{err: google.ErrAPIDisabled, want: apiDisabledCopy},
+		{err: google.ErrQuota, want: quotaCopy},
 		{err: secrets.ErrUnavailable, want: "No secrets store to keep the credentials in"},
 		{err: errors.New("dial tcp: no route"), want: "Dial tcp: no route"},
 	}

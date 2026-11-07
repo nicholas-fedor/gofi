@@ -8,7 +8,7 @@ import (
 	"slices"
 	"strings"
 
-	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp/toolchain"
 )
 
 // What the YouTube checks say about a missing or limited tool.
@@ -30,7 +30,7 @@ const (
 //
 // Returns:
 //   - []Check: the yt-dlp, yt-dlp-ejs and JavaScript runtime checks.
-func CheckYouTube(tools *youtubekind.Toolchain) []Check {
+func CheckYouTube(tools *toolchain.Toolchain) []Check {
 	checks := []Check{ytdlpCheck(&tools.Ytdlp)}
 
 	if tools.Ytdlp.Path != "" {
@@ -52,7 +52,7 @@ func CheckYouTube(tools *youtubekind.Toolchain) []Check {
 //
 // Returns:
 //   - Check: where yt-dlp is and its version, or a warning when it is missing or does not run.
-func ytdlpCheck(tool *youtubekind.Tool) Check {
+func ytdlpCheck(tool *toolchain.Tool) Check {
 	check := Check{Err: nil, Name: "yt-dlp", Detail: "", Warn: ""}
 
 	switch {
@@ -75,7 +75,7 @@ func ytdlpCheck(tool *youtubekind.Tool) Check {
 //
 // Returns:
 //   - Check: the runtime yt-dlp uses, or a warning when none is installed or supported.
-func runtimeCheck(runtimes []youtubekind.Runtime) Check {
+func runtimeCheck(runtimes []toolchain.Runtime) Check {
 	check := Check{Err: nil, Name: "js runtime", Detail: "", Warn: ""}
 
 	if len(runtimes) == 0 {
@@ -125,7 +125,7 @@ func runtimeCheck(runtimes []youtubekind.Runtime) Check {
 // Returns:
 //   - []string: such as deno 2.9.7, node 20.1.0 (older than 22.0.0) or bun 1.4.2 (newer than
 //     1.3.14).
-func describeAll(runtimes []youtubekind.Runtime) []string {
+func describeAll(runtimes []toolchain.Runtime) []string {
 	described := make([]string, 0, len(runtimes))
 
 	for i := range runtimes {

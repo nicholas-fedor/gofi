@@ -7,7 +7,7 @@ import (
 	"fmt"
 	"testing"
 
-	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
+	youtubelogin "github.com/nicholas-fedor/gofi/internal/source/youtube/login"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -15,7 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/source/kinds/youtube/browsers"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/browsers"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/box"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/sourcecard"
 	accountstest "github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
@@ -39,7 +39,7 @@ func TestYouTubeCards(t *testing.T) {
 	brave := &browsers.Cookies{Browser: "brave", Profile: ""}
 
 	tests := []struct {
-		login   youtubekind.Login
+		login   youtubelogin.Login
 		err     error
 		name    string
 		backend string
@@ -50,44 +50,44 @@ func TestYouTubeCards(t *testing.T) {
 		kept    bool
 	}{
 		{
-			name: "google", known: true, kept: true, login: youtubekind.Login{Channel: "nick", Google: true},
+			name: "google", known: true, kept: true, login: youtubelogin.Login{Channel: "nick", Google: true},
 			details: "youtube.com · Google account · nick · 14 playlists · in search", stored: sourcecard.BackendName(secrets.BackendKeyring),
 			buttons: []string{signin.TestCopy, signin.SignInCopy, editButtonCopy, box.RemoveCopy},
 		},
 		{
-			name: "google without its credentials", known: true, kept: true, login: youtubekind.Login{Google: true},
+			name: "google without its credentials", known: true, kept: true, login: youtubelogin.Login{Google: true},
 			err:     fmt.Errorf("%w: %w", source.ErrSignIn, secrets.ErrNotFound),
 			details: "youtube.com · Google account · 14 playlists · in search", stored: noCredentialsCopy,
 			buttons: []string{signin.TestCopy, signin.SignInCopy, editButtonCopy, box.RemoveCopy},
 		},
 		{
-			name: "both", known: true, kept: true, login: youtubekind.Login{Cookies: brave, Channel: "nick", Google: true},
+			name: "both", known: true, kept: true, login: youtubelogin.Login{Cookies: brave, Channel: "nick", Google: true},
 			details: "youtube.com · cookies from Brave · Google account · nick · 14 playlists · in search",
 			stored:  sourcecard.BackendName(secrets.BackendKeyring), buttons: []string{signin.TestCopy, signin.SignInCopy, editButtonCopy, box.RemoveCopy},
 		},
 		{
-			name: "google kept off with cookies", known: true, kept: true, login: youtubekind.Login{Cookies: brave},
+			name: "google kept off with cookies", known: true, kept: true, login: youtubelogin.Login{Cookies: brave},
 			details: "youtube.com · cookies from Brave · Google account off · 14 playlists · in search",
 			stored:  sourcecard.BackendName(secrets.BackendKeyring), buttons: []string{signin.TestCopy, editButtonCopy, box.RemoveCopy},
 		},
 		{
-			name: "google kept off alone", known: true, kept: true, backend: secrets.BackendFile, login: youtubekind.Login{},
+			name: "google kept off alone", known: true, kept: true, backend: secrets.BackendFile, login: youtubelogin.Login{},
 			details: "youtube.com · Google account off · in search", stored: sourcecard.BackendName(secrets.BackendFile),
 			buttons: []string{signin.TestCopy, editButtonCopy, box.RemoveCopy},
 		},
 		{
-			name: "google forgotten with cookies", known: true, kept: false, login: youtubekind.Login{Cookies: brave},
+			name: "google forgotten with cookies", known: true, kept: false, login: youtubelogin.Login{Cookies: brave},
 			details: "youtube.com · cookies from Brave · 14 playlists · in search", stored: noCredentialsCopy,
 			buttons: []string{signin.TestCopy, editButtonCopy, box.RemoveCopy},
 		},
 		{
 			name: "cookies", known: true,
-			login:   youtubekind.Login{Cookies: &browsers.Cookies{Browser: "chrome", Profile: "Profile 1"}, Google: false},
+			login:   youtubelogin.Login{Cookies: &browsers.Cookies{Browser: "chrome", Profile: "Profile 1"}, Google: false},
 			details: "youtube.com · cookies from Chrome (Profile 1) · 14 playlists · in search", stored: noCredentialsCopy,
 			buttons: []string{signin.TestCopy, editButtonCopy, box.RemoveCopy},
 		},
 		{
-			name: "no account", known: true, login: youtubekind.Login{},
+			name: "no account", known: true, login: youtubelogin.Login{},
 			details: "youtube.com · no account · in search", stored: noCredentialsCopy,
 			buttons: []string{signin.TestCopy, editButtonCopy, box.RemoveCopy},
 		},
@@ -114,7 +114,7 @@ func TestYouTubeCards(t *testing.T) {
 			}
 
 			if tt.known {
-				s.details.logins = map[string]youtubekind.Login{accountstest.YouTubeKey: tt.login}
+				s.details.logins = map[string]youtubelogin.Login{accountstest.YouTubeKey: tt.login}
 			}
 
 			shown := s.cards()[0]

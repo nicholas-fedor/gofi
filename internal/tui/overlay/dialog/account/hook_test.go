@@ -9,7 +9,9 @@ import (
 	"testing"
 	"time"
 
-	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/google"
+	youtubelogin "github.com/nicholas-fedor/gofi/internal/source/youtube/login"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp/toolchain"
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/stretchr/testify/assert"
@@ -18,7 +20,7 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e/fake/googletest"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/signin"
-	"github.com/nicholas-fedor/gofi/internal/source/kinds/youtube/browsers"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/browsers"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
@@ -58,7 +60,7 @@ func TestServes(t *testing.T) {
 	assert.False(t, accts.Serves(&youTube), "no tools to check yt-dlp with")
 
 	accts.Tools = Tools{
-		Probe:    func(context.Context) youtubekind.Toolchain { return accounts.BoardToolchain() },
+		Probe:    func(context.Context) toolchain.Toolchain { return accounts.BoardToolchain() },
 		Browsers: func(context.Context) ([]browsers.Found, error) { return nil, nil },
 	}
 	assert.True(t, accts.Serves(&youTube))
@@ -114,7 +116,7 @@ func TestDrawOverWithoutForm(t *testing.T) {
 	f.cookies, f.menu = true, pickerMenu{control: browserControl, cursor: 0, open: true}
 	code.DrawOver(cv, &area, &area, pal)
 	assert.Equal(t, before, cv.Plain(), "an open menu hides while the code shows")
-	assert.Equal(t, youtubekind.ModeBoth, f.mode())
+	assert.Equal(t, youtubelogin.ModeBoth, f.mode())
 }
 
 // TestYouTubeEditAlone covers an edit's Google code, which shows alone in the edit's dialog. The
@@ -159,15 +161,15 @@ func TestYouTubeGoogleFails(t *testing.T) {
 		want  string
 	}{
 		{
-			name: "client", start: fmt.Errorf("start the Google sign-in: %w", youtubekind.ErrInvalidClient),
+			name: "client", start: fmt.Errorf("start the Google sign-in: %w", google.ErrInvalidClient),
 			want: "Wrong client, or not the TVs and Limited Input type",
 		},
-		{name: "denied", wait: youtubekind.ErrDenied, want: "The Google account denied access"},
+		{name: "denied", wait: google.ErrDenied, want: "The Google account denied access"},
 		{
-			name: "api", wait: fmt.Errorf("read the channel: %w", youtubekind.ErrAPIDisabled),
+			name: "api", wait: fmt.Errorf("read the channel: %w", google.ErrAPIDisabled),
 			want: "Enable the YouTube Data API v3 in the Cloud project",
 		},
-		{name: "quota", wait: youtubekind.ErrQuota, want: "The Cloud project used up its YouTube quota for today"},
+		{name: "quota", wait: google.ErrQuota, want: "The Cloud project used up its YouTube quota for today"},
 	}
 
 	for _, tt := range tests {
@@ -177,7 +179,7 @@ func TestYouTubeGoogleFails(t *testing.T) {
 			adder := newFakeYouTube(t)
 			adder.StartErr, adder.Err = tt.start, tt.wait
 
-			d, f := ytAdd(t, adder, youtubekind.ModeGoogle)
+			d, f := ytAdd(t, adder, youtubelogin.ModeGoogle)
 			f.clientID, f.clientSecret = form.NewInput(accounts.BoardClientID), form.NewInput(accounts.BoardClientSecret)
 
 			wait, _ := land(t, d, ytSubmit(d))
@@ -207,7 +209,7 @@ func TestYouTubeCountdown(t *testing.T) {
 	adder := newFakeYouTube(t)
 	adder.Hold = true
 
-	clocked := ytDeps(t, adder, youtubekind.Login{})
+	clocked := ytDeps(t, adder, youtubelogin.Login{})
 	clocked.Now = func() time.Time { return now }
 
 	d := New(clocked, YouTube())
@@ -258,7 +260,7 @@ func TestYouTubeGoogleNoKeyring(t *testing.T) {
 			adder := newFakeYouTube(t)
 			adder.StartErr = fmt.Errorf("open secrets: %w", cause)
 
-			d, f := ytAdd(t, adder, youtubekind.ModeGoogle)
+			d, f := ytAdd(t, adder, youtubelogin.ModeGoogle)
 			f.clientID, f.clientSecret = form.NewInput(accounts.BoardClientID), form.NewInput(accounts.BoardClientSecret)
 
 			msg := handedOver(t, d)
@@ -285,7 +287,7 @@ func TestYouTubeGoogleNoKeyring(t *testing.T) {
 			assert.True(t, held.google, "the edit opens again on the Google account")
 
 			adder.Err = adder.StartErr
-			off, offForm := ytEdit(t, adder, youtubekind.Login{Cookies: nil, Channel: "nick", Google: true})
+			off, offForm := ytEdit(t, adder, youtubelogin.Login{Cookies: nil, Channel: "nick", Google: true})
 			offForm.toggle(googleControl)
 
 			msg = handedOver(t, off)
@@ -333,8 +335,8 @@ func TestYouTubeCodeKeys(t *testing.T) {
 func TestYouTubeStaleOutcomes(t *testing.T) {
 	t.Parallel()
 
-	d, f := ytAdd(t, newFakeYouTube(t), youtubekind.ModeNone)
-	other, _ := ytAdd(t, newFakeYouTube(t), youtubekind.ModeNone)
+	d, f := ytAdd(t, newFakeYouTube(t), youtubelogin.ModeNone)
+	other, _ := ytAdd(t, newFakeYouTube(t), youtubelogin.ModeNone)
 
 	_, _, ok := d.Land(probedMsg{owner: other.own, tools: accounts.BoardToolchain()})
 	assert.False(t, ok)

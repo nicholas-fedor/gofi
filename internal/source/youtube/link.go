@@ -12,13 +12,13 @@ import (
 	"sync"
 	"time"
 
-	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
+	youtubelogin "github.com/nicholas-fedor/gofi/internal/source/youtube/login"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/signin/oauth"
-	"github.com/nicholas-fedor/gofi/internal/source/kinds/youtube/browsers"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/browsers"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/google"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp"
 )
@@ -81,7 +81,7 @@ var (
 //
 // Returns:
 //   - *googleLink: the sign-in, whose code the user enters on the page Google names.
-//   - error: [ErrNoClient], [youtubekind.ErrInvalidClient], or the call failure.
+//   - error: [ErrNoClient], [google.ErrInvalidClient], or the call failure.
 func startGoogle(
 	ctx context.Context, client *http.Client, base string, id, secret secrets.Secret,
 ) (*googleLink, error) {
@@ -117,7 +117,7 @@ func startGoogle(
 // Returns:
 //   - *googleLink: the sign-in.
 //   - error: [secrets.ErrNotFound] for a client the store does not hold, [ErrNoClient],
-//     [youtubekind.ErrInvalidClient], or the call failure.
+//     [google.ErrInvalidClient], or the call failure.
 func startGoogleAgain(
 	ctx context.Context, client *http.Client, base string, creds secrets.Store, acct *accounts.Account,
 ) (*googleLink, error) {
@@ -167,8 +167,8 @@ func (l *googleLink) Page() string {
 //   - poll: how long to wait between checks, or 0 for as long as Google asks.
 //
 // Returns:
-//   - error: [youtubekind.ErrDenied], [youtubekind.ErrCodeExpired], [youtubekind.ErrInvalidClient],
-//     [youtubekind.ErrAPIDisabled], the cause of ctx, or the call failure.
+//   - error: [google.ErrDenied], [google.ErrCodeExpired], [google.ErrInvalidClient],
+//     [google.ErrAPIDisabled], the cause of ctx, or the call failure.
 func (l *googleLink) Wait(ctx context.Context, poll time.Duration) error {
 	token, err := l.client.Wait(ctx, l.device, poll)
 	if err != nil {
@@ -239,7 +239,7 @@ func (f *googleFlow) Close() error {
 // Returns:
 //   - signin.Step: [signin.Prompt] with the code and the page to enter it on, then
 //     [signin.Done] with the OAuth client, the refresh token and the channel.
-//   - error: [youtubekind.ErrNoYtdlp], [ErrNoClient], the call failure, such as a sign-in the user
+//   - error: [toolchain.ErrNoYtdlp], [ErrNoClient], the call failure, such as a sign-in the user
 //     refused or a code that expired, or [signin.ErrFlowDone] once the result was handed out.
 //
 //nolint:ireturn // A flow hands out the steps of every type.
@@ -278,7 +278,7 @@ func (f *googleFlow) Next(ctx context.Context) (signin.Step, error) {
 		f.done = true
 		f.link.forget()
 
-		login := youtubekind.Login{Cookies: f.cookies, Channel: channel, Google: true}
+		login := youtubelogin.Login{Cookies: f.cookies, Channel: channel, Google: true}
 
 		return signin.Done{Result: result(&login, fields)}, nil
 	}

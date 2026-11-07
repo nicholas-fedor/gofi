@@ -9,8 +9,6 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-
-	soundcloudkind "github.com/nicholas-fedor/gofi/internal/source/kinds/soundcloud"
 )
 
 // TestPasted covers the address a user pastes. One from the sign-in gives its code, with or
@@ -43,18 +41,18 @@ func TestPasted(t *testing.T) {
 		{name: "address", raw: testRedirect + "?code=sc-code-1&state=STATE1", code: "sc-code-1", err: nil},
 		{name: "no scheme", raw: " 127.0.0.1:8765/callback?state=STATE1&code=sc-code-2\n", code: "sc-code-2", err: nil},
 		{name: "slash", raw: "http://127.0.0.1:8765/callback/?code=c&state=STATE1", code: "c", err: nil},
-		{name: "other port", raw: "http://127.0.0.1:9999/callback?code=c&state=STATE1", code: "", err: soundcloudkind.ErrNotRedirect},
+		{name: "other port", raw: "http://127.0.0.1:9999/callback?code=c&state=STATE1", code: "", err: ErrNotRedirect},
 		{
 			name: "other host", raw: "http://evil.example:8765/callback?code=c&state=STATE1", code: "",
-			err: soundcloudkind.ErrNotRedirect,
+			err: ErrNotRedirect,
 		},
-		{name: "other path", raw: "http://127.0.0.1:8765/other?code=c&state=STATE1", code: "", err: soundcloudkind.ErrNotRedirect},
-		{name: "https", raw: "https://127.0.0.1:8765/callback?code=c&state=STATE1", code: "", err: soundcloudkind.ErrNotRedirect},
-		{name: "bad state", raw: testRedirect + "?code=c&state=OTHER", code: "", err: soundcloudkind.ErrState},
-		{name: "no state", raw: testRedirect + "?code=c", code: "", err: soundcloudkind.ErrState},
-		{name: "no code", raw: testRedirect + "?state=STATE1", code: "", err: soundcloudkind.ErrNoCode},
-		{name: "denied", raw: testRedirect + "?error=access_denied&state=STATE1", code: "", err: soundcloudkind.ErrDenied},
-		{name: "not an address", raw: "http://[::1", code: "", err: soundcloudkind.ErrNotRedirect},
+		{name: "other path", raw: "http://127.0.0.1:8765/other?code=c&state=STATE1", code: "", err: ErrNotRedirect},
+		{name: "https", raw: "https://127.0.0.1:8765/callback?code=c&state=STATE1", code: "", err: ErrNotRedirect},
+		{name: "bad state", raw: testRedirect + "?code=c&state=OTHER", code: "", err: ErrState},
+		{name: "no state", raw: testRedirect + "?code=c", code: "", err: ErrState},
+		{name: "no code", raw: testRedirect + "?state=STATE1", code: "", err: ErrNoCode},
+		{name: "denied", raw: testRedirect + "?error=access_denied&state=STATE1", code: "", err: ErrDenied},
+		{name: "not an address", raw: "http://[::1", code: "", err: ErrNotRedirect},
 	}
 
 	for _, tt := range tests {
@@ -83,5 +81,5 @@ func TestPasted(t *testing.T) {
 	assert.Equal(t, "SoundCloud's sign-in answered: server_error", err.Error())
 
 	_, err = Values(url.Values{"state": {""}, "code": {"c"}}, "")
-	require.ErrorIs(t, err, soundcloudkind.ErrState, "an empty state never matches")
+	require.ErrorIs(t, err, ErrState, "an empty state never matches")
 }

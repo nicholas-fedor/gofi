@@ -16,7 +16,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/e2e/fake/googletest"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
-	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
 )
 
 // testPoll is how often the tests check a sign-in.
@@ -50,10 +49,10 @@ func TestDeviceFlow(t *testing.T) {
 	}{
 		{name: "approved after pending", opts: googletest.Options{Pending: 2}, checks: 3},
 		{name: "slow down", opts: googletest.Options{SlowDowns: 2}, checks: 3},
-		{name: "access denied", opts: googletest.Options{Deny: true}, wait: youtubekind.ErrDenied, checks: 1},
-		{name: "expired token", opts: googletest.Options{Expire: true}, wait: youtubekind.ErrCodeExpired, checks: 1},
-		{name: "wrong secret", secret: "wrong", wait: youtubekind.ErrInvalidClient, checks: 1},
-		{name: "desktop client", opts: googletest.Options{Desktop: true}, start: youtubekind.ErrInvalidClient},
+		{name: "access denied", opts: googletest.Options{Deny: true}, wait: ErrDenied, checks: 1},
+		{name: "expired token", opts: googletest.Options{Expire: true}, wait: ErrCodeExpired, checks: 1},
+		{name: "wrong secret", secret: "wrong", wait: ErrInvalidClient, checks: 1},
+		{name: "desktop client", opts: googletest.Options{Desktop: true}, start: ErrInvalidClient},
 	}
 
 	for _, tc := range cases {
@@ -144,7 +143,7 @@ func TestDeviceUnknownClient(t *testing.T) {
 	client := NewClient(fake.Client(), "", secrets.New("typo"), secrets.New(googletest.ClientSecret))
 
 	_, err := client.StartDevice(t.Context())
-	require.ErrorIs(t, err, youtubekind.ErrInvalidClient)
+	require.ErrorIs(t, err, ErrInvalidClient)
 }
 
 // TestWaitEnds covers a wait that ends before the user approves: a code past its expiry, which
@@ -157,11 +156,11 @@ func TestWaitEnds(t *testing.T) {
 
 	expired := &Device{
 		Expires: time.Now().Add(-time.Second), code: secrets.New(googletest.DeviceCode), UserCode: "",
-		URL: youtubekind.DevicePage, interval: testPoll, step: testPoll,
+		URL: DevicePage, interval: testPoll, step: testPoll,
 	}
 
 	_, err := client.Wait(t.Context(), expired, 0)
-	require.ErrorIs(t, err, youtubekind.ErrCodeExpired)
+	require.ErrorIs(t, err, ErrCodeExpired)
 	assert.Empty(t, fake.Calls())
 
 	stop := errors.New("the user closed the dialog")

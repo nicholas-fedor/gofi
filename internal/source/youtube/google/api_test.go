@@ -11,7 +11,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/e2e/fake/googletest"
 	"github.com/nicholas-fedor/gofi/internal/signin/oauth"
-	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
 )
 
 // TestChannel covers the account's channel: its name and its liked videos, and an account with
@@ -99,8 +98,8 @@ func TestAPIFailures(t *testing.T) {
 		opts googletest.Options
 		want error
 	}{
-		{name: "disabled", opts: googletest.Options{Disabled: true}, want: youtubekind.ErrAPIDisabled},
-		{name: "quota", opts: googletest.Options{Quota: true}, want: youtubekind.ErrQuota},
+		{name: "disabled", opts: googletest.Options{Disabled: true}, want: ErrAPIDisabled},
+		{name: "quota", opts: googletest.Options{Quota: true}, want: ErrQuota},
 	}
 
 	for _, tc := range cases {

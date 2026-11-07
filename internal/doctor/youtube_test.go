@@ -8,10 +8,10 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp/toolchain"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-
-	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
 )
 
 // jsRuntime returns a runtime found on the PATH with the limits yt-dlp's guide gives it.
@@ -21,13 +21,13 @@ import (
 //   - version: its version, or "".
 //
 // Returns:
-//   - youtubekind.Runtime: the runtime.
-func jsRuntime(name, version string) youtubekind.Runtime {
+//   - toolchain.Runtime: the runtime.
+func jsRuntime(name, version string) toolchain.Runtime {
 	limits := map[string][2]string{
 		"deno": {"2.3.0", ""}, "node": {"22.0.0", ""}, "quickjs": {"2023.12.9", ""}, "bun": {"1.2.11", "1.3.14"},
 	}[name]
 
-	return youtubekind.Runtime{Err: nil, Name: name, Path: "/usr/bin/" + name, Version: version, Min: limits[0], Max: limits[1]}
+	return toolchain.Runtime{Err: nil, Name: name, Path: "/usr/bin/" + name, Version: version, Min: limits[0], Max: limits[1]}
 }
 
 // TestCheckYouTube covers the YouTube checks: yt-dlp with its version and yt-dlp-ejs, and the
@@ -36,18 +36,18 @@ func jsRuntime(name, version string) youtubekind.Runtime {
 func TestCheckYouTube(t *testing.T) {
 	t.Parallel()
 
-	found := youtubekind.Tool{Err: nil, Path: "/usr/bin/yt-dlp", Version: "2026.08.19"}
+	found := toolchain.Tool{Err: nil, Path: "/usr/bin/yt-dlp", Version: "2026.08.19"}
 
 	// cases lists what was found with the checks it gives.
 	cases := []struct {
 		name  string
-		tools youtubekind.Toolchain
+		tools toolchain.Toolchain
 		want  []Check
 	}{
 		{
 			name: "all there",
-			tools: youtubekind.Toolchain{
-				Ytdlp: found, EJS: "0.8.0", Runtimes: []youtubekind.Runtime{jsRuntime("deno", "2.9.7"), jsRuntime("bun", "1.4.2")},
+			tools: toolchain.Toolchain{
+				Ytdlp: found, EJS: "0.8.0", Runtimes: []toolchain.Runtime{jsRuntime("deno", "2.9.7"), jsRuntime("bun", "1.4.2")},
 			},
 			want: []Check{
 				{Name: "yt-dlp", Detail: "/usr/bin/yt-dlp 2026.08.19"},
@@ -57,8 +57,8 @@ func TestCheckYouTube(t *testing.T) {
 		},
 		{
 			name: "old node before quickjs",
-			tools: youtubekind.Toolchain{
-				Ytdlp: found, EJS: "0.8.0", Runtimes: []youtubekind.Runtime{jsRuntime("node", "20.1.0"), jsRuntime("quickjs", "")},
+			tools: toolchain.Toolchain{
+				Ytdlp: found, EJS: "0.8.0", Runtimes: []toolchain.Runtime{jsRuntime("node", "20.1.0"), jsRuntime("quickjs", "")},
 			},
 			want: []Check{
 				{Name: "yt-dlp", Detail: "/usr/bin/yt-dlp 2026.08.19"},
@@ -68,7 +68,7 @@ func TestCheckYouTube(t *testing.T) {
 		},
 		{
 			name:  "bun too new",
-			tools: youtubekind.Toolchain{Ytdlp: found, EJS: "", Runtimes: []youtubekind.Runtime{jsRuntime("bun", "1.4.2")}},
+			tools: toolchain.Toolchain{Ytdlp: found, EJS: "", Runtimes: []toolchain.Runtime{jsRuntime("bun", "1.4.2")}},
 			want: []Check{
 				{Name: "yt-dlp", Detail: "/usr/bin/yt-dlp 2026.08.19"},
 				{Name: "yt-dlp-ejs", Warn: noEJSWarn},
@@ -80,16 +80,16 @@ func TestCheckYouTube(t *testing.T) {
 		},
 		{
 			name: "nothing",
-			tools: youtubekind.Toolchain{
-				Ytdlp: youtubekind.Tool{Err: youtubekind.ErrNoYtdlp, Path: "", Version: ""}, EJS: "", Runtimes: nil,
+			tools: toolchain.Toolchain{
+				Ytdlp: toolchain.Tool{Err: toolchain.ErrNoYtdlp, Path: "", Version: ""}, EJS: "", Runtimes: nil,
 			},
 			want: []Check{{Name: "yt-dlp", Warn: noYtdlpWarn}, {Name: "js runtime", Warn: noRuntimeWarn}},
 		},
 		{
 			name: "none supported",
-			tools: youtubekind.Toolchain{
-				Ytdlp: youtubekind.Tool{Err: errors.New("exit status 1"), Path: "/usr/bin/yt-dlp", Version: ""}, EJS: "",
-				Runtimes: []youtubekind.Runtime{jsRuntime("node", "18.0.0")},
+			tools: toolchain.Toolchain{
+				Ytdlp: toolchain.Tool{Err: errors.New("exit status 1"), Path: "/usr/bin/yt-dlp", Version: ""}, EJS: "",
+				Runtimes: []toolchain.Runtime{jsRuntime("node", "18.0.0")},
 			},
 			want: []Check{
 				{Name: "yt-dlp", Warn: "/usr/bin/yt-dlp does not run: exit status 1"},
@@ -121,7 +121,7 @@ func TestRuntimeUnknownVersion(t *testing.T) {
 	broken := jsRuntime("deno", "")
 	broken.Err = errors.New("printed no version")
 
-	check := runtimeCheck([]youtubekind.Runtime{broken, jsRuntime("node", "22.1.0")})
+	check := runtimeCheck([]toolchain.Runtime{broken, jsRuntime("node", "22.1.0")})
 	assert.Equal(t, "node 22.1.0, also deno (version unknown)", check.Detail)
 	assert.Empty(t, check.Warn)
 }

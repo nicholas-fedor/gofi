@@ -8,7 +8,8 @@ import (
 	"strings"
 	"testing"
 
-	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/google"
+	youtubelogin "github.com/nicholas-fedor/gofi/internal/source/youtube/login"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -186,7 +187,7 @@ func TestBothLikedMusic(t *testing.T) {
 	assert.Len(t, other.Runs(t), 1)
 
 	_, err = src.PlaylistTracks(ctx, LikedVideos)
-	require.ErrorIs(t, err, youtubekind.ErrAPIDisabled)
+	require.ErrorIs(t, err, google.ErrAPIDisabled)
 }
 
 // TestBothDescribe covers the source test of a source with both ways: yt-dlp's version, both
@@ -201,6 +202,6 @@ func TestBothDescribe(t *testing.T) {
 	described, err := src.Describe(t.Context())
 	require.NoError(t, err)
 	assert.Equal(t, "yt-dlp 2026.08.19, cookies from Firefox (work) · Google account · nick, 7 playlists", described)
-	assert.Equal(t, youtubekind.ModeBoth, src.Login().Mode())
+	assert.Equal(t, youtubelogin.ModeBoth, src.Login().Mode())
 	assert.Nil(t, src.locked(), "the cookies' account judges what plays")
 }

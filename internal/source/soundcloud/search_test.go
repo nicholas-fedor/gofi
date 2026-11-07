@@ -6,12 +6,13 @@ package soundcloud
 import (
 	"testing"
 
+	"github.com/nicholas-fedor/gofi/internal/source/soundcloud/auth"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/e2e/fake/soundcloudtest"
 	"github.com/nicholas-fedor/gofi/internal/catalog"
-	soundcloudkind "github.com/nicholas-fedor/gofi/internal/source/kinds/soundcloud"
 )
 
 // TestSearch covers a search of both kinds within the limit. It finds the tracks SoundCloud lets
@@ -87,8 +88,8 @@ func TestSearchLimited(t *testing.T) {
 	src, _ := connected(t, fake)
 
 	_, err := src.Search(t.Context(), "night", catalog.KindAll, 10)
-	require.ErrorIs(t, err, soundcloudkind.ErrRateLimited)
+	require.ErrorIs(t, err, auth.ErrRateLimited)
 
 	_, err = src.Search(t.Context(), "night", catalog.KindTracks, 10)
-	require.ErrorIs(t, err, soundcloudkind.ErrRateLimited)
+	require.ErrorIs(t, err, auth.ErrRateLimited)
 }

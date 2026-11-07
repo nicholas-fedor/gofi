@@ -9,10 +9,11 @@ import (
 	"net/http"
 	"net/url"
 
+	"github.com/nicholas-fedor/gofi/internal/source/soundcloud/auth"
+
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/signin"
-	soundcloudkind "github.com/nicholas-fedor/gofi/internal/source/kinds/soundcloud"
 )
 
 // StartAgain starts a new sign-in for an account whose sign-in SoundCloud no longer accepts. It
@@ -43,7 +44,7 @@ func StartAgain(
 		return nil, fmt.Errorf("read the app of %s: %w", acct.Name, err)
 	}
 
-	listen := soundcloudkind.ListenAddress
+	listen := auth.ListenAddress
 
 	redirect, parseErr := url.Parse(redirectOf(acct))
 	if parseErr == nil && redirect.Host != "" {

@@ -14,7 +14,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/signin/oauth"
-	soundcloudkind "github.com/nicholas-fedor/gofi/internal/source/kinds/soundcloud"
 	"github.com/nicholas-fedor/gofi/internal/source/soundcloud/auth"
 )
 
@@ -61,7 +60,7 @@ var (
 )
 
 // Start starts a sign-in to a SoundCloud account with the user's app, listening on
-// [soundcloudkind.ListenAddress] for the browser. A redirect address another program holds
+// [auth.ListenAddress] for the browser. A redirect address another program holds
 // leaves the sign-in to a pasted address alone, as [Link.Listening] says. It sends no request.
 //
 // Parameters:
@@ -76,7 +75,7 @@ var (
 //   - *Link: the sign-in, whose link the user opens, and which the caller closes.
 //   - error: [ErrNoClient].
 func Start(ctx context.Context, client *http.Client, base string, id, secret secrets.Secret) (*Link, error) {
-	return StartAt(ctx, client, base, id, secret, soundcloudkind.ListenAddress)
+	return StartAt(ctx, client, base, id, secret, auth.ListenAddress)
 }
 
 // StartAt starts a sign-in as [Start] does, but listens on another loopback address, such as

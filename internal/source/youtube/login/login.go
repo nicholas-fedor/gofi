@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package youtube
+package login
 
 import (
 	"errors"
@@ -11,8 +11,9 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/format"
+	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/signin"
-	"github.com/nicholas-fedor/gofi/internal/source/kinds/youtube/browsers"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/browsers"
 )
 
 // Mode names the ways a YouTube source reaches the user's account, as the dialogs offer them.
@@ -32,6 +33,26 @@ type Login struct {
 	// user's own OAuth client, whose credentials the secrets store keeps.
 	Google bool
 }
+
+// The fields of a YouTube sign-in and edit beyond its credentials, and the values that turn its
+// Google account on and off.
+const (
+	// FieldBrowser is the browser yt-dlp reads cookies from, or "" for none. An edit or a
+	// sign-in again that leaves it out keeps the source's cookies.
+	FieldBrowser = "browser"
+	// FieldProfile is the browser's profile, or "" for its default one.
+	FieldProfile = "profile"
+	// FieldGoogle is on to use the Google account a source keeps, or off to keep it unused. An
+	// edit that leaves it out keeps the source's choice.
+	FieldGoogle = "use-google"
+	// GoogleOn turns the Google account on, as [FieldGoogle]'s value.
+	GoogleOn = "on"
+	// GoogleOff keeps the Google account unused, as [FieldGoogle]'s value.
+	GoogleOff = "off"
+	// GoogleForget leaves the Google account and deletes its client and refresh token, as
+	// [FieldGoogle]'s value.
+	GoogleForget = "forget"
+)
 
 // The ways a YouTube source reaches the user's account.
 const (
@@ -86,6 +107,8 @@ var ErrBadLogin = errors.New("the YouTube source records a sign-in gofi does not
 // Returns:
 //   - Login: the sign-in.
 //   - error: [ErrBadLogin], [browsers.ErrUnknown] or [browsers.ErrBadProfile].
+//
+//nolint:revive // Callers alias the package as youtubelogin, where LoginOf reads as it says.
 func LoginOf(acct *accounts.Account) (Login, error) {
 	login := Login{Cookies: nil, Channel: "", Google: false}
 
@@ -221,4 +244,29 @@ func KeepsGoogle(acct *accounts.Account) bool {
 	}
 
 	return true
+}
+
+// GoogleFields returns the credential fields of a Google account, which the secrets store keeps.
+//
+// Returns:
+//   - []string: the client ID, the client secret and the refresh token.
+func GoogleFields() []string {
+	return []string{signin.FieldClientID, signin.FieldClientSecret, signin.FieldRefreshToken}
+}
+
+// CookiesInputs returns the inputs of a sign-in or an edit, with no credentials yet. The inputs
+// read cookies from the browser and profile cookies names, or read none.
+//
+// Parameters:
+//   - cookies: the browser and profile, or nil for none.
+//
+// Returns:
+//   - *signin.Inputs: the inputs, whose Secrets take a Google account's client.
+func CookiesInputs(cookies *browsers.Cookies) *signin.Inputs {
+	text := map[string]string{FieldBrowser: ""}
+	if cookies != nil {
+		text[FieldBrowser], text[FieldProfile] = cookies.Browser, cookies.Profile
+	}
+
+	return &signin.Inputs{Text: text, Secrets: map[string]secrets.Secret{}}
 }

@@ -10,7 +10,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/changes"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
-	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/stretchr/testify/assert"
@@ -218,7 +217,7 @@ func TestPlaylistSources(t *testing.T) {
 
 	pressAndLoad(t, m, ctrlKey('s'))
 	require.True(t, m.view.lists.Menu())
-	assert.Equal(t, []string{source.PlaylistsKey, "Navidrome", "Zeta", youtubekind.Name}, names())
+	assert.Equal(t, []string{source.PlaylistsKey, "Navidrome", "Zeta", "YouTube"}, names())
 
 	pressAndLoad(t, m, keyRune('j'))
 	pressAndLoad(t, m, keyCode(tea.KeyEnter))

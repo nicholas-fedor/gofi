@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
+	youtubelogin "github.com/nicholas-fedor/gofi/internal/source/youtube/login"
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/stretchr/testify/assert"
@@ -258,7 +258,7 @@ func TestAddMenuYouTubeSkipsGate(t *testing.T) {
 
 	dialog, ok := rig.model.view.dialog.(*accountdialog.Dialog)
 	require.True(t, ok, "the dialog opens in place of the keyring dialog")
-	assert.Equal(t, youtubekind.ModeNone, youTubeMode(t, dialog))
+	assert.Equal(t, youtubelogin.ModeNone, youTubeMode(t, dialog))
 	assert.Equal(t, "probe", adder.Called())
 	assert.Contains(t, drawnDialog(t, dialog), "yt-dlp 2026.08.19 · deno 2.9.7", "the check of yt-dlp landed")
 }
@@ -322,7 +322,7 @@ func TestAddYouTubeFlow(t *testing.T) {
 
 	src, ok := rig.model.lineup.ByKey(boardYouTubeKey)
 	require.True(t, ok, "the source joined the sources")
-	assert.Equal(t, youtubekind.Name, src.Name)
+	assert.Equal(t, "YouTube", src.Name)
 	assert.Equal(t, source.StatusConnected, src.Status, "the test answered")
 	assert.Equal(t, 1, tested.Tests)
 	assert.Equal(t, "probe\nanonymous", adder.Called())

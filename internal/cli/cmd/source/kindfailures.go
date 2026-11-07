@@ -7,7 +7,7 @@ import (
 	"errors"
 	"fmt"
 
-	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp/toolchain"
 
 	"github.com/nicholas-fedor/gofi/internal/cli/cmd/source/steps"
 	"github.com/nicholas-fedor/gofi/internal/signin"
@@ -116,7 +116,7 @@ func plexFailed(name, _ string, err error) error {
 //   - error: the failure, wrapped.
 func youTubeFailed(name, method string, err error) error {
 	switch {
-	case errors.Is(err, youtubekind.ErrNoYtdlp):
+	case errors.Is(err, toolchain.ErrNoYtdlp):
 		return fmt.Errorf("add %s: %w (install yt-dlp, then try again)", name, err)
 	case method != signin.MethodGoogle:
 		return fmt.Errorf("add %s: %w", name, err)

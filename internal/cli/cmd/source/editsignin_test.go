@@ -12,7 +12,6 @@ import (
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/signin"
-	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -196,8 +195,8 @@ func TestAddYouTubeGoogleFails(t *testing.T) {
 		down    bool
 		want    error
 	}{
-		{name: "desktop client", opts: googletest.Options{Desktop: true}, want: youtubekind.ErrInvalidClient},
-		{name: "denied", opts: googletest.Options{Deny: true}, want: youtubekind.ErrDenied},
+		{name: "desktop client", opts: googletest.Options{Desktop: true}, want: google.ErrInvalidClient},
+		{name: "denied", opts: googletest.Options{Deny: true}, want: google.ErrDenied},
 		{name: "expired", opts: googletest.Options{Expire: true}, want: steps.ErrNotApproved},
 		{name: "wait ran out", opts: googletest.Options{Pending: 100000}, wait: 30 * time.Millisecond, want: steps.ErrNotApproved},
 		{name: "no client ID", replies: []string{" ", googletest.ClientSecret}, want: youtube.ErrNoClient},
@@ -227,7 +226,7 @@ func TestAddYouTubeGoogleFails(t *testing.T) {
 			require.ErrorIs(t, err, tc.want)
 			assertNoSecrets(t, out.String()+err.Error())
 
-			if errors.Is(tc.want, youtubekind.ErrInvalidClient) {
+			if errors.Is(tc.want, google.ErrInvalidClient) {
 				assert.Contains(t, err.Error(), "TVs and Limited Input devices")
 			}
 

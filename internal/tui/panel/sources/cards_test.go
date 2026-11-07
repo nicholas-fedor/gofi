@@ -9,6 +9,8 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/nicholas-fedor/gofi/internal/source/plex"
+
 	"github.com/adrg/xdg"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -16,8 +18,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	plexkind "github.com/nicholas-fedor/gofi/internal/source/kinds/plex"
-	soundcloudkind "github.com/nicholas-fedor/gofi/internal/source/kinds/soundcloud"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/box"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/sourcecard"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
@@ -88,7 +88,7 @@ func TestServerCard(t *testing.T) {
 		{
 			// The card says it in its own words, with no word of the error's.
 			name: "plex signed out", kind: accounts.KindPlex, state: source.StatusSignIn,
-			err:     fmt.Errorf("den: %w", plexkind.ErrSignedOut),
+			err:     fmt.Errorf("den: %w", plex.ErrSignedOut),
 			details: "Not linked · in search", stored: sourcecard.BackendName(secrets.BackendKeyring), button: signin.SignInCopy,
 			status: sourcecard.Badge{Mark: style.GlyphSignIn, Word: sourcecard.NotLinkedCopy, Tone: theme.Warning},
 		},
@@ -271,7 +271,7 @@ func TestBadge(t *testing.T) {
 // search. Its tests go to test, and it has no test when test is nil.
 func soundcloudSource(test func(ctx context.Context) (source.Tested, error)) sourcecard.Source {
 	return sourcecard.Source{
-		Test: test, Err: nil, Key: accountstest.SoundCloudKey, Name: soundcloudkind.Name,
+		Test: test, Err: nil, Key: accountstest.SoundCloudKey, Name: "SoundCloud",
 		Kind: accounts.KindSoundCloud, Host: "soundcloud.com", Status: source.StatusConnected, InSearch: true, Local: false,
 	}
 }
@@ -287,7 +287,7 @@ func TestSoundCloudCards(t *testing.T) {
 
 	s, lineup := boardState(t)
 	lineup.list = append(lineup.list, soundcloudSource(nil))
-	s.details.servers[accountstest.SoundCloudKey] = Server{URL: soundcloudkind.Home, User: "nick", Method: ""}
+	s.details.servers[accountstest.SoundCloudKey] = Server{URL: "https://soundcloud.com", User: "nick", Method: ""}
 	s.summaries[accountstest.SoundCloudKey] = source.Tested{User: "nick", Playlists: accountstest.SoundCloudPlaylists, Counted: true}
 
 	src, ok := s.byKey(accountstest.SoundCloudKey)

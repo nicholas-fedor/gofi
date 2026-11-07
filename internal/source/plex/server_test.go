@@ -23,7 +23,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	plexkind "github.com/nicholas-fedor/gofi/internal/source/kinds/plex"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
@@ -243,7 +242,7 @@ func TestServerRevokedSignIn(t *testing.T) {
 
 			call := serverCalls(t.Context(), server)[name]
 			for range 3 {
-				require.ErrorIs(t, call(), plexkind.ErrSignedOut)
+				require.ErrorIs(t, call(), ErrSignedOut)
 			}
 
 			assert.Equal(t, 1, fake.Lookups(), "a revoked sign-in is not looked up again")
@@ -381,7 +380,7 @@ func TestServerSignIn(t *testing.T) {
 		signIn bool
 	}{
 		{
-			name: "Plex revoked sign-in", want: plexkind.ErrSignedOut, signIn: true,
+			name: "Plex revoked sign-in", want: ErrSignedOut, signIn: true,
 			connect: func(t *testing.T) (secrets.Store, accounts.Account, *http.Client) {
 				t.Helper()
 

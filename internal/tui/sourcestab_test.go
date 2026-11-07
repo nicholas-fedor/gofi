@@ -10,8 +10,6 @@ import (
 	"strings"
 	"testing"
 
-	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
-
 	tea "charm.land/bubbletea/v2"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
@@ -216,7 +214,7 @@ func TestOpenYouTubeEditKeptGoogle(t *testing.T) {
 	for key, kept := range map[string]bool{"youtube:5": true, "youtube:6": false} {
 		rig := newFlowRig(t, false)
 		adder := newFakeYouTube(t)
-		src := signindialog.Source{Key: key, Name: youtubekind.Name, URL: "", User: "", Method: ""}
+		src := signindialog.Source{Key: key, Name: "YouTube", URL: "", User: "", Method: ""}
 
 		useYouTube(&rig.model.opts, rig.accts, adder)
 		rig.admin.Listed = []accounts.Account{

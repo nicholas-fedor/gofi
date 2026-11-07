@@ -9,8 +9,9 @@ import (
 	"testing"
 	"time"
 
+	youtubelogin "github.com/nicholas-fedor/gofi/internal/source/youtube/login"
+
 	"github.com/nicholas-fedor/gofi/internal/signin"
-	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -32,7 +33,7 @@ import (
 func googleAccount() accounts.Account {
 	return accounts.Account{
 		ID: 1, Kind: accounts.KindYouTube, Name: "yt", URL: Home, User: "old name",
-		Extra: map[string]string{"mode": "google"}, Fields: slices.Clone(youtubekind.GoogleFields()),
+		Extra: map[string]string{"mode": "google"}, Fields: slices.Clone(youtubelogin.GoogleFields()),
 	}
 }
 
@@ -201,7 +202,7 @@ func TestGoogleSignedOut(t *testing.T) {
 	disabled := googletest.New(t, &googletest.Options{Channel: "nick", Disabled: true})
 
 	_, err = newGoogleSource(t, yt, disabled).Playlists(ctx, catalog.ListQuery{Offset: 0, Limit: 10})
-	require.ErrorIs(t, err, youtubekind.ErrAPIDisabled)
+	require.ErrorIs(t, err, google.ErrAPIDisabled)
 	require.NotErrorIs(t, err, source.ErrSignIn)
 }
 

@@ -10,6 +10,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp/toolchain"
+
 	managermocks "github.com/nicholas-fedor/gofi/internal/accounts/manager/mocks"
 
 	"github.com/stretchr/testify/assert"
@@ -26,12 +28,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/session/instance"
 	"github.com/nicholas-fedor/gofi/internal/source/jellyfin"
-	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
-	"github.com/nicholas-fedor/gofi/internal/source/kinds/youtube/browsers"
 	"github.com/nicholas-fedor/gofi/internal/source/plex"
 	"github.com/nicholas-fedor/gofi/internal/source/soundcloud"
 	"github.com/nicholas-fedor/gofi/internal/source/subsonic"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/browsers"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp"
 	"github.com/nicholas-fedor/gofi/internal/store/storetest"
 )
@@ -269,7 +270,7 @@ func TestSourceAddYouTubeWithoutYtdlp(t *testing.T) {
 	data := t.TempDir()
 
 	_, err := gofi(t, data, "source", "add", "youtube")
-	require.ErrorIs(t, err, youtubekind.ErrNoYtdlp)
+	require.ErrorIs(t, err, toolchain.ErrNoYtdlp)
 
 	out, err := gofi(t, data, "source", "list")
 	require.NoError(t, err)

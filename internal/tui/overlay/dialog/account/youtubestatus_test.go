@@ -7,9 +7,10 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp/toolchain"
+
 	"github.com/stretchr/testify/assert"
 
-	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 )
@@ -20,13 +21,13 @@ import (
 func TestProbeStatus(t *testing.T) {
 	t.Parallel()
 
-	found := youtubekind.Tool{Err: nil, Path: "/usr/bin/yt-dlp", Version: "2026.08.19"}
-	old := youtubekind.Runtime{Name: "node", Path: "/usr/bin/node", Version: "20.1.0", Min: "22.0.0"}
-	broken := youtubekind.Runtime{Err: errors.New("exit 1"), Name: "deno", Path: "/usr/bin/deno", Min: "2.3.0"}
+	found := toolchain.Tool{Err: nil, Path: "/usr/bin/yt-dlp", Version: "2026.08.19"}
+	old := toolchain.Runtime{Name: "node", Path: "/usr/bin/node", Version: "20.1.0", Min: "22.0.0"}
+	broken := toolchain.Runtime{Err: errors.New("exit 1"), Name: "deno", Path: "/usr/bin/deno", Min: "2.3.0"}
 
 	tests := []struct {
 		name  string
-		tools youtubekind.Toolchain
+		tools toolchain.Toolchain
 		want  form.Status
 	}{
 		{
@@ -34,31 +35,31 @@ func TestProbeStatus(t *testing.T) {
 			want: form.Status{Text: "yt-dlp 2026.08.19 · deno 2.9.7", Tone: form.ToneDone},
 		},
 		{
-			name: "after one too old", tools: youtubekind.Toolchain{Ytdlp: found, Runtimes: []youtubekind.Runtime{
+			name: "after one too old", tools: toolchain.Toolchain{Ytdlp: found, Runtimes: []toolchain.Runtime{
 				broken, old, {Name: "quickjs", Path: "/usr/bin/qjs", Min: "2023.12.9"},
 			}},
 			want: form.Status{Text: "yt-dlp 2026.08.19 · quickjs", Tone: form.ToneDone},
 		},
 		{
-			name: "too new", tools: youtubekind.Toolchain{Ytdlp: found, Runtimes: []youtubekind.Runtime{
+			name: "too new", tools: toolchain.Toolchain{Ytdlp: found, Runtimes: []toolchain.Runtime{
 				{Name: "bun", Path: "/usr/bin/bun", Version: "1.4.2", Min: "1.2.11", Max: "1.3.14"},
 			}},
 			want: form.Status{Text: "yt-dlp 2026.08.19 · bun 1.4.2 too new · see gofi doctor", Tone: form.ToneWarn},
 		},
 		{
-			name: "none", tools: youtubekind.Toolchain{Ytdlp: found},
+			name: "none", tools: toolchain.Toolchain{Ytdlp: found},
 			want: form.Status{Text: "yt-dlp 2026.08.19 · no JS runtime · see gofi doctor", Tone: form.ToneWarn},
 		},
 		{
-			name: "none supported", tools: youtubekind.Toolchain{Ytdlp: found, Runtimes: []youtubekind.Runtime{old}},
+			name: "none supported", tools: toolchain.Toolchain{Ytdlp: found, Runtimes: []toolchain.Runtime{old}},
 			want: form.Status{Text: "yt-dlp 2026.08.19 · no JS runtime · see gofi doctor", Tone: form.ToneWarn},
 		},
 		{
-			name: "missing", tools: youtubekind.Toolchain{Ytdlp: youtubekind.Tool{Err: youtubekind.ErrNoYtdlp}},
+			name: "missing", tools: toolchain.Toolchain{Ytdlp: toolchain.Tool{Err: toolchain.ErrNoYtdlp}},
 			want: form.Status{Text: "yt-dlp not found · see gofi doctor", Tone: form.ToneFailed},
 		},
 		{
-			name: "broken", tools: youtubekind.Toolchain{Ytdlp: youtubekind.Tool{Err: errors.New("exit 2"), Path: "/usr/bin/yt-dlp"}},
+			name: "broken", tools: toolchain.Toolchain{Ytdlp: toolchain.Tool{Err: errors.New("exit 2"), Path: "/usr/bin/yt-dlp"}},
 			want: form.Status{Text: "yt-dlp does not run · see gofi doctor", Tone: form.ToneFailed},
 		},
 	}

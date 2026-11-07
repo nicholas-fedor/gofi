@@ -16,7 +16,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	plexkind "github.com/nicholas-fedor/gofi/internal/source/kinds/plex"
 )
 
 // server is a Plex Media Server. When the server refuses its token, it asks plex.tv for the
@@ -135,7 +134,7 @@ func newServer(
 //
 // Returns:
 //   - *MediaServer: the server.
-//   - error: [plexkind.ErrSignedOut] once gofi's sign-in was revoked. The context's end while
+//   - error: [ErrSignedOut] once gofi's sign-in was revoked. The context's end while
 //     waiting for another call's renewal. Otherwise the trade failure, other than an expired
 //     stored token, which Refresh handles.
 func (s *server) Current(ctx context.Context) (*MediaServer, error) {
@@ -146,7 +145,7 @@ func (s *server) Current(ctx context.Context) (*MediaServer, error) {
 
 	defer s.unlock()
 
-	if errors.Is(s.failure, plexkind.ErrSignedOut) {
+	if errors.Is(s.failure, ErrSignedOut) {
 		return nil, s.failure
 	}
 
@@ -205,7 +204,7 @@ func (s *server) Describe(ctx context.Context) (string, error) {
 //
 // Returns:
 //   - *MediaServer: the server with a working token.
-//   - error: [plexkind.ErrSignedOut] when gofi's sign-in was revoked. The last failure again
+//   - error: [ErrSignedOut] when gofi's sign-in was revoked. The last failure again
 //     during the cooldown. The context's end while waiting for another call's renewal.
 //     Otherwise the failure.
 func (s *server) Refresh(ctx context.Context) (*MediaServer, error) {

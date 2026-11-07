@@ -19,7 +19,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
 	"github.com/nicholas-fedor/gofi/internal/signin"
-	soundcloudkind "github.com/nicholas-fedor/gofi/internal/source/kinds/soundcloud"
 	"github.com/nicholas-fedor/gofi/internal/source/soundcloud"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
@@ -77,10 +76,10 @@ func TestNoSecretsLeak(t *testing.T) {
 	signedIn, err := signin.Finish(ctx, flow)
 	require.NoError(t, err)
 
-	acct, err := accounts.Record(ctx, db, creds, accounts.KindSoundCloud, soundcloudkind.Name, &signedIn)
+	acct, err := accounts.Record(ctx, db, creds, accounts.KindSoundCloud, "SoundCloud", &signedIn)
 	require.NoError(t, err)
 
-	found, err := accounts.Find(ctx, db, soundcloudkind.Name)
+	found, err := accounts.Find(ctx, db, "SoundCloud")
 	require.NoError(t, err)
 
 	handed = append(handed, fmt.Sprint(found))

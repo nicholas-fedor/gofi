@@ -12,7 +12,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/signin/oauth"
-	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
 )
 
 // Device is a device sign-in waiting for the user to enter its code at Google's device page.
@@ -69,7 +68,7 @@ const (
 //
 // Returns:
 //   - *Device: the sign-in, with the code to show the user.
-//   - error: [youtubekind.ErrInvalidClient], [ErrBadResponse], or the call failure.
+//   - error: [ErrInvalidClient], [ErrBadResponse], or the call failure.
 func (c *Client) StartDevice(ctx context.Context) (*Device, error) {
 	form := url.Values{"client_id": {c.id.Reveal()}, "scope": {Scope}}
 
@@ -77,7 +76,7 @@ func (c *Client) StartDevice(ctx context.Context) (*Device, error) {
 
 	err := c.postForm(ctx, c.device, form, &answer)
 	if err != nil {
-		return nil, fmt.Errorf("start the Google sign-in: %w", oauthFailure(err, youtubekind.ErrCodeExpired))
+		return nil, fmt.Errorf("start the Google sign-in: %w", oauthFailure(err, ErrCodeExpired))
 	}
 
 	if answer.DeviceCode == "" || answer.UserCode == "" {
@@ -86,7 +85,7 @@ func (c *Client) StartDevice(ctx context.Context) (*Device, error) {
 
 	return &Device{
 		Expires: time.Now().Add(oauth.Seconds(answer.ExpiresIn, defaultLife)), code: secrets.New(answer.DeviceCode),
-		UserCode: answer.UserCode, URL: firstOf(answer.VerificationURL, youtubekind.DevicePage),
+		UserCode: answer.UserCode, URL: firstOf(answer.VerificationURL, DevicePage),
 		interval: oauth.Seconds(answer.Interval, defaultInterval), step: slowDownStep,
 	}, nil
 }
@@ -102,7 +101,7 @@ func (c *Client) StartDevice(ctx context.Context) (*Device, error) {
 //
 // Returns:
 //   - oauth.Token: the tokens, with the refresh token to keep.
-//   - error: [youtubekind.ErrDenied], [youtubekind.ErrCodeExpired], [youtubekind.ErrInvalidClient],
+//   - error: [ErrDenied], [ErrCodeExpired], [ErrInvalidClient],
 //     the cause of ctx, or the call failure.
 func (c *Client) Wait(ctx context.Context, device *Device, poll time.Duration) (oauth.Token, error) {
 	interval := device.interval
@@ -121,7 +120,7 @@ func (c *Client) Wait(ctx context.Context, device *Device, poll time.Duration) (
 		}
 
 		if !time.Now().Before(device.Expires) {
-			return oauth.Token{}, youtubekind.ErrCodeExpired
+			return oauth.Token{}, ErrCodeExpired
 		}
 
 		token, err := c.claim(ctx, device)
@@ -150,7 +149,7 @@ func (c *Client) Wait(ctx context.Context, device *Device, poll time.Duration) (
 // Returns:
 //   - oauth.Token: the tokens.
 //   - error: a sign-in still waiting for approval, a request to check less often,
-//     [youtubekind.ErrDenied], [youtubekind.ErrCodeExpired], [youtubekind.ErrInvalidClient], or
+//     [ErrDenied], [ErrCodeExpired], [ErrInvalidClient], or
 //     the call failure.
 func (c *Client) claim(ctx context.Context, device *Device) (oauth.Token, error) {
 	form := url.Values{
@@ -158,7 +157,7 @@ func (c *Client) claim(ctx context.Context, device *Device) (oauth.Token, error)
 		"grant_type": {grantDevice},
 	}
 
-	token, err := c.exchange(ctx, form, youtubekind.ErrCodeExpired)
+	token, err := c.exchange(ctx, form, ErrCodeExpired)
 	if err != nil {
 		return oauth.Token{}, err
 	}

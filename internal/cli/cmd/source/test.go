@@ -10,7 +10,7 @@ import (
 	"fmt"
 	"io"
 
-	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp/toolchain"
 
 	"github.com/spf13/cobra"
 
@@ -148,13 +148,13 @@ func testedServer(out io.Writer, acct *accounts.Account, found *signin.Result, e
 //   - err: the check's failure, or nil.
 //
 // Returns:
-//   - error: [youtubekind.ErrNoYtdlp] with what to do, a failure matching [source.ErrSignIn] that
+//   - error: [toolchain.ErrNoYtdlp] with what to do, a failure matching [source.ErrSignIn] that
 //     names the commands that sign in again, the check's failure, or the write failure.
 func testedYouTube(out io.Writer, acct *accounts.Account, found *signin.Result, err error) error {
 	switch {
 	case err == nil:
 		return output.Line(out, "%s works (%s).\n", acct.Name, found.Summary)
-	case errors.Is(err, youtubekind.ErrNoYtdlp):
+	case errors.Is(err, toolchain.ErrNoYtdlp):
 		return fmt.Errorf("test %s: %w (install yt-dlp, then try again)", acct.Name, err)
 	case errors.Is(err, source.ErrSignIn):
 		return fmt.Errorf("test %s: %w (sign in again on its card in gofi's Sources view, or run gofi "+

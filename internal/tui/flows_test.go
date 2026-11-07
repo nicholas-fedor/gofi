@@ -12,6 +12,8 @@ import (
 	"testing"
 	"time"
 
+	youtubelogin "github.com/nicholas-fedor/gofi/internal/source/youtube/login"
+
 	tea "charm.land/bubbletea/v2"
 	"github.com/rs/zerolog"
 	"github.com/stretchr/testify/assert"
@@ -22,7 +24,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
 	"github.com/nicholas-fedor/gofi/internal/source/plex"
 	"github.com/nicholas-fedor/gofi/internal/source/subsonic"
 	"github.com/nicholas-fedor/gofi/internal/tui/chrome"
@@ -547,7 +548,7 @@ func TestYouTubeKeyringFlow(t *testing.T) {
 
 	again, ok := rig.model.view.dialog.(*accountdialog.Dialog)
 	require.True(t, ok)
-	assert.Equal(t, youtubekind.ModeBoth, youTubeMode(t, again))
+	assert.Equal(t, youtubelogin.ModeBoth, youTubeMode(t, again))
 
 	shown := drawnDialog(t, again)
 	assert.Contains(t, shown, accountstest.BoardClientID[:20], "the client ID it had")
@@ -562,7 +563,7 @@ func TestReopenAccount(t *testing.T) {
 	t.Parallel()
 
 	rig, adder := youtubeRig(t)
-	rig.model.lineup.Add(&source.Connection{Key: boardYouTubeKey, Name: youtubekind.Name, Kind: accounts.KindYouTube})
+	rig.model.lineup.Add(&source.Connection{Key: boardYouTubeKey, Name: "YouTube", Kind: accounts.KindYouTube})
 	landCookiesLogin(t, rig)
 
 	adder.StartErr = fmt.Errorf("open secrets: %w", secrets.ErrLocked)
@@ -602,7 +603,7 @@ func TestReopenAccount(t *testing.T) {
 	require.True(t, ok)
 	assert.NotSame(t, edit, again)
 	assert.Contains(t, drawnDialog(t, again), "Edit YouTube")
-	assert.Equal(t, youtubekind.ModeBoth, youTubeMode(t, again))
+	assert.Equal(t, youtubelogin.ModeBoth, youTubeMode(t, again))
 
 	gone := msg
 	gone.Key = "youtube:99"
@@ -989,14 +990,14 @@ func TestYouTubeSignInFlow(t *testing.T) {
 	// The source is connected, so no sign-in toast waits out its timer in the drain.
 	first := &accountstest.TestedServer{Err: nil, Tests: 0}
 	old := source.Connection{
-		Key: boardYouTubeKey, Name: youtubekind.Name, Kind: accounts.KindYouTube, Status: source.StatusConnected, InSearch: true,
+		Key: boardYouTubeKey, Name: "YouTube", Kind: accounts.KindYouTube, Status: source.StatusConnected, InSearch: true,
 		Searcher: first, Test: first.Test,
 	}
 	rig.model.lineup.Add(&old)
 
 	renewed := &accountstest.TestedServer{Err: nil, Tests: 0}
 	adder.Source = source.Connection{
-		Key: boardYouTubeKey, Name: youtubekind.Name, Kind: accounts.KindYouTube, Status: source.StatusUnchecked,
+		Key: boardYouTubeKey, Name: "YouTube", Kind: accounts.KindYouTube, Status: source.StatusUnchecked,
 		InSearch: true, Searcher: renewed, Test: renewed.Test,
 	}
 
@@ -1034,7 +1035,7 @@ func editRig(t *testing.T) *flowRig {
 	for _, src := range []source.Connection{
 		{Key: accountstest.JellyfinKey, Name: "Jellyfin", Kind: accounts.KindJellyfin, Status: source.StatusConnected},
 		{Key: accountstest.PlexKey, Name: "Plex", Kind: accounts.KindPlex, Status: source.StatusConnected},
-		{Key: boardYouTubeKey, Name: youtubekind.Name, Kind: accounts.KindYouTube, Status: source.StatusConnected},
+		{Key: boardYouTubeKey, Name: "YouTube", Kind: accounts.KindYouTube, Status: source.StatusConnected},
 	} {
 		rig.model.lineup.Add(&src)
 	}
@@ -1112,7 +1113,7 @@ func TestOpenYouTubeEdit(t *testing.T) {
 	t.Parallel()
 
 	rig := newFlowRig(t, false)
-	src := source.Connection{Key: boardYouTubeKey, Name: youtubekind.Name, Kind: accounts.KindYouTube}
+	src := source.Connection{Key: boardYouTubeKey, Name: "YouTube", Kind: accounts.KindYouTube}
 
 	rig.model.lineup.Add(&src)
 
@@ -1127,7 +1128,7 @@ func TestOpenYouTubeEdit(t *testing.T) {
 	d, ok := rig.model.view.dialog.(*accountdialog.Dialog)
 	require.True(t, ok)
 	assert.Contains(t, drawnDialog(t, d), "Edit YouTube")
-	assert.Equal(t, youtubekind.ModeCookies, youTubeMode(t, d))
+	assert.Equal(t, youtubelogin.ModeCookies, youTubeMode(t, d))
 
 	rig.model.closeDialog()
 }

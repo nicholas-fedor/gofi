@@ -7,8 +7,6 @@ import (
 	"sync"
 	"testing"
 
-	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
-
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -136,7 +134,7 @@ func TestSearchPlaylistRow(t *testing.T) {
 	t.Parallel()
 
 	found := catalog.Results{Playlists: []catalog.Playlist{{Source: boardYouTubeKey, Ref: "PL1", Title: "Bristol"}}}
-	members := []search.Participant{{Searcher: nil, Key: boardYouTubeKey, Name: youtubekind.Name, InSearch: true}}
+	members := []search.Participant{{Searcher: nil, Key: boardYouTubeKey, Name: "YouTube", InSearch: true}}
 
 	s := boardSearch(t, &searchBoard{
 		members: members, query: "bristol", rows: 0,

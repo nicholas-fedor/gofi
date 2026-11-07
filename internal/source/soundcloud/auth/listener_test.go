@@ -17,7 +17,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/e2e/fake/soundcloudtest"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
-	soundcloudkind "github.com/nicholas-fedor/gofi/internal/source/kinds/soundcloud"
 )
 
 // visit sends the browser's request to the listener and returns its status and page.
@@ -95,7 +94,7 @@ func TestListenerWait(t *testing.T) {
 
 	redirect := ln.Redirect()
 	assert.Equal(t, "http", redirect.Scheme)
-	assert.Equal(t, soundcloudkind.CallbackPath, redirect.Path)
+	assert.Equal(t, callbackPath, redirect.Path)
 	assert.Equal(t, address, redirect.Host)
 
 	got := waitFor(t.Context(), ln, "STATE1")

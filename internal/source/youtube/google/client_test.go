@@ -16,7 +16,6 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e/fake/googletest"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/signin/oauth"
-	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
 )
 
 // failingTransport fails every request, which the HTTP client reports as a [*url.Error] that
@@ -93,7 +92,7 @@ func TestBadAnswers(t *testing.T) {
 	require.ErrorIs(t, err, ErrSignedOut)
 
 	device := &Device{
-		Expires: timeFar(), code: secrets.New(googletest.DeviceCode), UserCode: "", URL: youtubekind.DevicePage,
+		Expires: timeFar(), code: secrets.New(googletest.DeviceCode), UserCode: "", URL: DevicePage,
 		interval: testPoll, step: testPoll,
 	}
 

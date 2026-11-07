@@ -7,7 +7,7 @@ import (
 	"context"
 	"slices"
 
-	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
+	youtubelogin "github.com/nicholas-fedor/gofi/internal/source/youtube/login"
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/rs/zerolog"
@@ -136,7 +136,7 @@ func New(rt *panel.Runtime, deps Deps) *State {
 		rt: rt, deps: deps, testing: map[string]struct{}{}, busy: map[string]struct{}{},
 		summaries: map[string]source.Tested{}, removing: "",
 		details: details{
-			servers: map[string]Server{}, logins: map[string]youtubekind.Login{}, googles: nil, backend: "",
+			servers: map[string]Server{}, logins: map[string]youtubelogin.Login{}, googles: nil, backend: "",
 			folders: nil,
 		},
 		local: sourcecard.LocalActivity{

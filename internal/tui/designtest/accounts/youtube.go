@@ -10,15 +10,16 @@ import (
 	"testing"
 	"time"
 
-	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
+	youtubelogin "github.com/nicholas-fedor/gofi/internal/source/youtube/login"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp/toolchain"
 
 	"github.com/nicholas-fedor/gofi/e2e/fake/googletest"
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/source/kinds/youtube/browsers"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/browsers"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp"
 )
 
@@ -36,7 +37,7 @@ type YouTube struct {
 	// calls records each call as its name followed by the browser, the client or the key.
 	calls []string
 	// Tools is what the check of yt-dlp finds.
-	Tools youtubekind.Toolchain
+	Tools toolchain.Toolchain
 	// Source is what the adds and the edits return.
 	Source source.Connection
 	// Hold makes the waits for approval last until their context ends.
@@ -180,7 +181,7 @@ func (f *YouTube) Edit(_ context.Context, key, name, _ string, in *signin.Inputs
 		return source.Connection{}, err //nolint:wrapcheck // The fake hands back the kind's refusal.
 	}
 
-	login, err := youtubekind.LoginOf(&edited)
+	login, err := youtubelogin.LoginOf(&edited)
 	if err != nil {
 		return source.Connection{}, err //nolint:wrapcheck // The fake hands back the kind's refusal.
 	}
@@ -231,8 +232,8 @@ func (f *YouTube) Kept(_ context.Context, key, _ string) (secrets.Secret, error)
 // Probe records the call and returns Tools.
 //
 // Returns:
-//   - youtubekind.Toolchain: Tools.
-func (f *YouTube) Probe(context.Context) youtubekind.Toolchain {
+//   - toolchain.Toolchain: Tools.
+func (f *YouTube) Probe(context.Context) toolchain.Toolchain {
 	f.record("probe")
 
 	return f.Tools
@@ -339,8 +340,8 @@ func (f *YouTube) signIn(ctx context.Context, method string, in *signin.Inputs) 
 
 	cookies := ""
 
-	if browser := in.Text[youtubekind.FieldBrowser]; browser != "" {
-		cookies = " " + browsers.Cookies{Browser: browser, Profile: in.Text[youtubekind.FieldProfile]}.Spec()
+	if browser := in.Text[youtubelogin.FieldBrowser]; browser != "" {
+		cookies = " " + browsers.Cookies{Browser: browser, Profile: in.Text[youtubelogin.FieldProfile]}.Spec()
 	}
 
 	add := map[string]string{

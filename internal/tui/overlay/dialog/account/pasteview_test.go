@@ -7,11 +7,12 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/nicholas-fedor/gofi/internal/source/soundcloud/auth"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/e2e/fake/soundcloudtest"
-	soundcloudkind "github.com/nicholas-fedor/gofi/internal/source/kinds/soundcloud"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/box"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
@@ -55,7 +56,7 @@ func TestDrawHeader(t *testing.T) {
 	assert.Contains(t, rows[rect.Row], "╭─ Add SoundCloud ─")
 	assert.Contains(t, rows[rect.Row+2], appCopy)
 	assert.Equal(t, pal.Style(theme.TextDim, theme.Surface, false), cv.StyleAt(rect.Col+box.Inset, rect.Row+2))
-	assert.Contains(t, rows[rect.Row+3], "Redirect URI "+soundcloudkind.RedirectURI)
+	assert.Contains(t, rows[rect.Row+3], "Redirect URI "+auth.RedirectURI)
 	assert.Contains(t, rows[rect.Row+6], soundcloudtest.ClientID)
 	assert.Contains(t, rows[rect.Row+9], strings.Repeat(style.GlyphMask, len(soundcloudtest.ClientSecret))+style.GlyphCaret)
 	assert.Contains(t, rows[rect.Row+12], "Cancel    Add source")

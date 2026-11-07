@@ -8,6 +8,8 @@ import (
 	"errors"
 	"testing"
 
+	youtubelogin "github.com/nicholas-fedor/gofi/internal/source/youtube/login"
+
 	tea "charm.land/bubbletea/v2"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -16,9 +18,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
-	"github.com/nicholas-fedor/gofi/internal/source/kinds/youtube/browsers"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/browsers"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/sourcecard"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	accountstest "github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
@@ -59,7 +60,7 @@ func TestSourcesOpen(t *testing.T) {
 			"youtube:5":          {URL: youtube.Home, User: "", Method: ""},
 			"youtube:6":          {URL: youtube.Home, User: "", Method: ""},
 		},
-		logins: map[string]youtubekind.Login{
+		logins: map[string]youtubelogin.Login{
 			"youtube:5": {Cookies: &browsers.Cookies{Browser: "firefox", Profile: ""}, Channel: "", Google: false},
 		},
 		googles: map[string]bool{},
@@ -184,7 +185,7 @@ func TestKeptGoogleDetails(t *testing.T) {
 	require.True(t, ok)
 	assert.Equal(t, map[string]bool{"youtube:5": true}, s.details.googles)
 
-	firefox := youtubekind.Login{Cookies: &browsers.Cookies{Browser: "firefox", Profile: ""}, Channel: "", Google: false}
+	firefox := youtubelogin.Login{Cookies: &browsers.Cookies{Browser: "firefox", Profile: ""}, Channel: "", Google: false}
 
 	for key, kept := range map[string]bool{"youtube:5": true, "youtube:6": false} {
 		login, keeps := s.YouTubeLogin(key)

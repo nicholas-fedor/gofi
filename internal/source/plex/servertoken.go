@@ -11,7 +11,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
-	plexkind "github.com/nicholas-fedor/gofi/internal/source/kinds/plex"
 )
 
 // renew asks plex.tv for the server's current token with the account token, and keeps it in
@@ -22,11 +21,11 @@ import (
 //
 // Returns:
 //   - *MediaServer: the server with its current token.
-//   - error: [plexkind.ErrSignedOut] when plex.tv refuses the account token, or the failure.
+//   - error: [ErrSignedOut] when plex.tv refuses the account token, or the failure.
 func (s *server) renew(ctx context.Context) (*MediaServer, error) {
 	token, err := s.serverToken(ctx, s.account)
 	if errors.Is(err, ErrExpired) {
-		return nil, fmt.Errorf("%s: %w", s.acct.Name, plexkind.ErrSignedOut)
+		return nil, fmt.Errorf("%s: %w", s.acct.Name, ErrSignedOut)
 	}
 
 	if err != nil {
@@ -109,7 +108,7 @@ func (s *server) trade(ctx context.Context, server *MediaServer) (*MediaServer, 
 // Returns:
 //   - bool: whether Refresh reports the failure again without asking anyone.
 func (s *server) failing() bool {
-	return errors.Is(s.failure, plexkind.ErrSignedOut) || (s.failure != nil && time.Since(s.failedAt) < refreshCooldown)
+	return errors.Is(s.failure, ErrSignedOut) || (s.failure != nil && time.Since(s.failedAt) < refreshCooldown)
 }
 
 // retrade trades the stored token for a new transient one, as after a server restart ends the

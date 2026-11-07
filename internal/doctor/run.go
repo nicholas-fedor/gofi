@@ -9,11 +9,12 @@ import (
 	"fmt"
 	"io"
 
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp/toolchain"
+
 	"github.com/nicholas-fedor/gofi/internal/audio/output"
 	"github.com/nicholas-fedor/gofi/internal/ipc"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/settings"
-	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
 )
 
 // Settings runs fn with the settings of the data directory the checks follow. The production
@@ -36,7 +37,7 @@ type Probes struct {
 	Running RunningProbe
 	// YouTube finds yt-dlp and the JavaScript runtimes it can use, or is nil to leave the YouTube
 	// checks out.
-	YouTube func(ctx context.Context) youtubekind.Toolchain
+	YouTube func(ctx context.Context) toolchain.Toolchain
 }
 
 // prefs are the settings the checks follow.

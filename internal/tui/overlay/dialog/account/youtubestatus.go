@@ -4,7 +4,7 @@
 package account
 
 import (
-	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp/toolchain"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	signindialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/signin"
@@ -47,12 +47,12 @@ const (
 //
 // Returns:
 //   - form.Status: the status line, such as "yt-dlp 2026.08.19 · deno 2.9.7".
-func probeStatus(tools *youtubekind.Toolchain) form.Status {
+func probeStatus(tools *toolchain.Toolchain) form.Status {
 	switch {
 	case tools.Ytdlp.Path == "":
 		kind := YouTube()
 
-		return kind.Word(youtubekind.ErrNoYtdlp)
+		return kind.Word(toolchain.ErrNoYtdlp)
 	case tools.Ytdlp.Err != nil:
 		return form.Status{
 			Text: brokenYtdlpCopy + style.Separator + signindialog.SeeDoctorCopy, Tone: form.ToneFailed,

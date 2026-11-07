@@ -17,7 +17,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/e2e/fake/soundcloudtest"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
-	soundcloudkind "github.com/nicholas-fedor/gofi/internal/source/kinds/soundcloud"
 )
 
 // approve runs the browser's part of a sign-in against the fake: it opens the sign-in link and
@@ -85,7 +84,7 @@ func TestSignIn(t *testing.T) {
 	assert.Equal(t, fake.Refresh(), token.Refresh.Reveal())
 
 	_, err = app.Exchange(t.Context(), code, pkce.Verifier)
-	require.ErrorIs(t, err, soundcloudkind.ErrCodeRefused, "a code trades once")
+	require.ErrorIs(t, err, ErrCodeRefused, "a code trades once")
 }
 
 // TestExchangeRefusals covers a code traded with another verifier, which proves another sign-in,
@@ -101,13 +100,13 @@ func TestExchangeRefusals(t *testing.T) {
 	code := secrets.New(back.Query().Get("code"))
 
 	_, err := app.Exchange(t.Context(), code, secrets.New("another-verifier"))
-	require.ErrorIs(t, err, soundcloudkind.ErrCodeRefused)
+	require.ErrorIs(t, err, ErrCodeRefused)
 
 	wrong := NewClient(fake.Client(), Endpoints{Authorize: fake.AuthorizeURL(), Token: fake.TokenURL()},
 		secrets.New(soundcloudtest.ClientID), secrets.New("wrong"), testRedirect)
 
 	_, err = wrong.Refresh(t.Context(), secrets.New(fake.Issue()))
-	require.ErrorIs(t, err, soundcloudkind.ErrInvalidClient)
+	require.ErrorIs(t, err, ErrInvalidClient)
 	assert.NotContains(t, err.Error(), "wrong")
 }
 
@@ -167,7 +166,7 @@ func TestPostFailures(t *testing.T) {
 	}
 
 	_, err := client(answer(http.StatusTooManyRequests, "")).Refresh(t.Context(), secrets.New("r"))
-	require.ErrorIs(t, err, soundcloudkind.ErrRateLimited)
+	require.ErrorIs(t, err, ErrRateLimited)
 
 	_, err = client(answer(http.StatusOK, `{"refresh_token":"sc-refresh-x"}`)).Refresh(t.Context(), secrets.New("r"))
 	require.ErrorIs(t, err, ErrBadResponse)

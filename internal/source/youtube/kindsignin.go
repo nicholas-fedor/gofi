@@ -8,7 +8,7 @@ import (
 	"fmt"
 	"slices"
 
-	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
+	youtubelogin "github.com/nicholas-fedor/gofi/internal/source/youtube/login"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/signin"
@@ -37,9 +37,9 @@ func (Kind) CheckEdit(acct *accounts.Account, in *signin.Inputs) error {
 //   - accounts.Declaration: the declaration.
 func (k Kind) Declaration() accounts.Declaration {
 	return accounts.Declaration{
-		Name: accounts.KindYouTube, Label: youtubekind.Name, Home: Home, DefaultName: youtubekind.Name,
+		Name: accounts.KindYouTube, Label: name, Home: Home, DefaultName: name,
 		Methods:       k.Methods(),
-		EditFields:    []string{youtubekind.FieldBrowser, youtubekind.FieldGoogle, signin.MethodGoogle},
+		EditFields:    []string{youtubelogin.FieldBrowser, youtubelogin.FieldGoogle, signin.MethodGoogle},
 		StoreOnSignIn: true, RenewsOnCheck: false, Renames: false, UserSignsIn: false, Relink: false,
 	}
 }
@@ -69,14 +69,14 @@ func (Kind) MethodOf(*accounts.Account) string {
 //   - error: nil.
 func (Kind) PlanEdit(acct *accounts.Account, in *signin.Inputs, kept bool) (accounts.EditPlan, error) {
 	plan := accounts.EditPlan{SignIn: "", Method: signin.MethodNone, Forget: nil}
-	google := in.Text[youtubekind.FieldGoogle]
+	google := in.Text[youtubelogin.FieldGoogle]
 	newClient := !in.Secrets[signin.FieldClientID].Empty() || !in.Secrets[signin.FieldClientSecret].Empty()
 
 	switch {
-	case !kept, google == youtubekind.GoogleOn && (!youtubekind.KeepsGoogle(acct) || newClient):
+	case !kept, google == youtubelogin.GoogleOn && (!youtubelogin.KeepsGoogle(acct) || newClient):
 		plan.SignIn = signin.MethodGoogle
-	case google == youtubekind.GoogleForget:
-		plan.Forget = slices.DeleteFunc(youtubekind.GoogleFields(), func(field string) bool {
+	case google == youtubelogin.GoogleForget:
+		plan.Forget = slices.DeleteFunc(youtubelogin.GoogleFields(), func(field string) bool {
 			return !slices.Contains(acct.Fields, field)
 		})
 	default:
@@ -91,7 +91,7 @@ func (Kind) PlanEdit(acct *accounts.Account, in *signin.Inputs, kept bool) (acco
 //   - ctx: bounds the run.
 //
 // Returns:
-//   - error: [youtubekind.ErrNoYtdlp] when yt-dlp is not installed, or the failure of the run
+//   - error: [toolchain.ErrNoYtdlp] when yt-dlp is not installed, or the failure of the run
 //     that asks it for its version.
 func (k Kind) Ready(ctx context.Context) error {
 	runner, err := k.Find()
@@ -114,9 +114,9 @@ func (k Kind) Ready(ctx context.Context) error {
 //
 // Returns:
 //   - string: such as cookies from Zen (Work), or cookies from Brave · Google account · nick.
-//   - error: as [youtubekind.LoginOf] returns.
+//   - error: as [youtubelogin.LoginOf] returns.
 func (Kind) Summary(acct *accounts.Account) (string, error) {
-	login, err := youtubekind.LoginOf(acct)
+	login, err := youtubelogin.LoginOf(acct)
 	if err != nil {
 		return "", err //nolint:wrapcheck // The error names the source.
 	}

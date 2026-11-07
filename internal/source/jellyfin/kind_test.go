@@ -21,7 +21,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	jellyfinkind "github.com/nicholas-fedor/gofi/internal/source/kinds/jellyfin"
 )
 
 // testPoll is how long the tests' Quick Connect waits sleep between checks.
@@ -125,7 +124,7 @@ func TestKindPassword(t *testing.T) {
 	found, err := signin.Finish(t.Context(), flow)
 	require.NoError(t, err)
 	assert.Equal(t, map[string]secrets.Secret{FieldToken: secrets.New(signInToken)}, found.Secrets)
-	assert.Equal(t, jellyfinkind.Name, found.Name)
+	assert.Equal(t, name, found.Name)
 	assert.Equal(t, "Jellyfin 10.11.0", found.Summary)
 	assert.Equal(t, "nick", found.User)
 	assert.NotEmpty(t, found.Extra[ExtraDevice])
@@ -205,7 +204,7 @@ func TestKindThroughManager(t *testing.T) {
 	first, _, err := accts.Add(ctx, accounts.KindJellyfin, "", flow)
 	require.NoError(t, err)
 	require.NoError(t, first.Err)
-	assert.Equal(t, jellyfinkind.Name, first.Name)
+	assert.Equal(t, name, first.Name)
 
 	flow, err = accts.Begin(ctx, accounts.KindJellyfin, signin.MethodPassword, passwordInputs(server.URL, signInPassword))
 	require.NoError(t, err)

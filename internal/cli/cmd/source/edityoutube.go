@@ -4,11 +4,11 @@
 package source
 
 import (
-	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
+	youtubelogin "github.com/nicholas-fedor/gofi/internal/source/youtube/login"
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/signin"
-	"github.com/nicholas-fedor/gofi/internal/source/kinds/youtube/browsers"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/browsers"
 )
 
 // youTubeEditClashes reports whether a YouTube edit both sets and clears a way to reach the
@@ -51,16 +51,16 @@ func youTubeInputs(change *edit) (*signin.Inputs, error) {
 
 	in := &signin.Inputs{Text: map[string]string{}, Secrets: map[string]secrets.Secret{}}
 	if cookies != nil || change.NoCookies || change.NoAccount {
-		in = youtubekind.CookiesInputs(cookies)
+		in = youtubelogin.CookiesInputs(cookies)
 	}
 
 	switch {
 	case change.Google:
-		in.Text[youtubekind.FieldGoogle] = youtubekind.GoogleOn
+		in.Text[youtubelogin.FieldGoogle] = youtubelogin.GoogleOn
 	case change.ForgetGoogle:
-		in.Text[youtubekind.FieldGoogle] = youtubekind.GoogleForget
+		in.Text[youtubelogin.FieldGoogle] = youtubelogin.GoogleForget
 	case change.NoGoogle || change.NoAccount:
-		in.Text[youtubekind.FieldGoogle] = youtubekind.GoogleOff
+		in.Text[youtubelogin.FieldGoogle] = youtubelogin.GoogleOff
 	default:
 	}
 

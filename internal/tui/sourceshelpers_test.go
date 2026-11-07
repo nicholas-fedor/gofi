@@ -9,8 +9,6 @@ import (
 	"slices"
 	"testing"
 
-	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
-
 	"github.com/rs/zerolog"
 	"github.com/stretchr/testify/require"
 
@@ -187,7 +185,7 @@ func youtubeBoardSource(acct accounts.Account) boardSource {
 	return boardSource{
 		src: source.Connection{
 			Browser: nil, Searcher: tested, Test: tested.Test, Err: nil, Key: boardYouTubeKey,
-			Name: youtubekind.Name, Kind: accounts.KindYouTube, Host: youtubeHost, Status: source.StatusConnected, InSearch: true,
+			Name: "YouTube", Kind: accounts.KindYouTube, Host: youtubeHost, Status: source.StatusConnected, InSearch: true,
 			PlaylistsOnly: true,
 		},
 		acct: acct,

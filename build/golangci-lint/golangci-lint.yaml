@@ -229,8 +229,9 @@ linters:
               desc: a source hands out encoded streams, and playback/open decodes them
         # The root package of each source driver, whose own subpackages may import it.
         # The frontends reach the sources through the contract (internal/source and accounts). They
-        # reach each kind's own facts, such as its method and field names, links and failures,
-        # through its leaf under internal/source/kinds, never through a driver. Each exception names
+        # read each kind's own facts, such as its sign-in methods, pages and edit rules, from the
+        # kind's declaration, and word its failures by the signin categories, never through a
+        # driver. YouTube's login, toolchain and browsers are leaves they may import. Each exception names
         # what it waits for: cmd/local, cmd/doctor and cmd/debug run a driver's own operation (the
         # scan and search of the local files, the yt-dlp probe, the debug player). cmd/control's
         # play tells a YouTube link from a path until the registry's linker recognises links.
@@ -251,6 +252,10 @@ linters:
             - "!**/internal/cli/cmd/doctor/command.go"
             - "!**/internal/cli/cmd/debug/play.go"
             - "!**/internal/cli/cmd/control/play.go"
+          allow:
+            - github.com/nicholas-fedor/gofi/internal/source/youtube/browsers$
+            - github.com/nicholas-fedor/gofi/internal/source/youtube/login$
+            - github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp/toolchain$
           deny:
             - pkg: github.com/nicholas-fedor/gofi/internal/source/subsonic
               desc: the frontends reach a source through internal/source and accounts, not its driver
@@ -268,29 +273,35 @@ linters:
               desc: the frontends reach a source through internal/source and accounts, not its driver
             - pkg: github.com/nicholas-fedor/gofi/internal/source/local
               desc: the frontends reach a source through internal/source and accounts, not its driver
-        # A kind's leaf is what its driver and the frontends share. So it imports no driver, and
-        # the frontends that import it stay apart from the drivers.
-        kinds-below-drivers:
+        # YouTube's leaves are what its driver and the frontends share. So they import no driver,
+        # and the frontends that import them stay apart from the drivers.
+        youtube-leaves-below-drivers:
           list-mode: lax
           files:
-            - "**/internal/source/kinds/**/*.go"
+            - "**/internal/source/youtube/browsers/*.go"
+            - "**/internal/source/youtube/login/*.go"
+            - "**/internal/source/youtube/ytdlp/toolchain/*.go"
           deny:
             - pkg: github.com/nicholas-fedor/gofi/internal/source/subsonic
-              desc: a kind's leaf is shared with the frontends, so it imports no driver
+              desc: a YouTube leaf is shared with the frontends, so it imports no driver
             - pkg: github.com/nicholas-fedor/gofi/internal/source/jellyfin
-              desc: a kind's leaf is shared with the frontends, so it imports no driver
+              desc: a YouTube leaf is shared with the frontends, so it imports no driver
             - pkg: github.com/nicholas-fedor/gofi/internal/source/plex
-              desc: a kind's leaf is shared with the frontends, so it imports no driver
+              desc: a YouTube leaf is shared with the frontends, so it imports no driver
             - pkg: github.com/nicholas-fedor/gofi/internal/source/soundcloud
-              desc: a kind's leaf is shared with the frontends, so it imports no driver
-            - pkg: github.com/nicholas-fedor/gofi/internal/source/youtube
-              desc: a kind's leaf is shared with the frontends, so it imports no driver
+              desc: a YouTube leaf is shared with the frontends, so it imports no driver
+            - pkg: github.com/nicholas-fedor/gofi/internal/source/youtube$
+              desc: a YouTube leaf is shared with the frontends, so it imports no driver
+            - pkg: github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp$
+              desc: a YouTube leaf is shared with the frontends, so it imports no driver
+            - pkg: github.com/nicholas-fedor/gofi/internal/source/youtube/google
+              desc: a YouTube leaf is shared with the frontends, so it imports no driver
             - pkg: github.com/nicholas-fedor/gofi/internal/source/radio
-              desc: a kind's leaf is shared with the frontends, so it imports no driver
+              desc: a YouTube leaf is shared with the frontends, so it imports no driver
             - pkg: github.com/nicholas-fedor/gofi/internal/source/podcast
-              desc: a kind's leaf is shared with the frontends, so it imports no driver
+              desc: a YouTube leaf is shared with the frontends, so it imports no driver
             - pkg: github.com/nicholas-fedor/gofi/internal/source/local
-              desc: a kind's leaf is shared with the frontends, so it imports no driver
+              desc: a YouTube leaf is shared with the frontends, so it imports no driver
         drivers-apart:
           list-mode: lax
           files:
@@ -320,11 +331,14 @@ linters:
               desc: each source driver stands alone, and what drivers share lives in internal/source or its helpers
             - pkg: github.com/nicholas-fedor/gofi/internal/source/local$
               desc: each source driver stands alone, and what drivers share lives in internal/source or its helpers
+            - pkg: github.com/nicholas-fedor/gofi/internal/accounts/manager
+              desc: a driver meets the accounts.Kind contract, and the accounts manager reaches it through the contract
         contract-above-drivers:
           list-mode: lax
           files:
             - "**/internal/source/*.go"
             - "**/internal/accounts/*.go"
+            - "**/internal/accounts/manager/*.go"
             - "!$test"
           deny:
             - pkg: github.com/nicholas-fedor/gofi/internal/source/subsonic
@@ -2156,10 +2170,10 @@ linters:
         # view.
         - pkg: github.com/nicholas-fedor/gofi/internal/tui/panel/(\w+)
           alias: ${1}view
-        # A kind's leaf shares its name with the kind's driver, so a leaf that needs an alias takes
-        # its kind's name and kind.
-        - pkg: github.com/nicholas-fedor/gofi/internal/source/kinds/(\w+)
-          alias: ${1}kind
+        # YouTube's login names a package for a word the code uses for its values, so it takes the
+        # driver's name before its own.
+        - pkg: github.com/nicholas-fedor/gofi/internal/source/youtube/login
+          alias: youtubelogin
         # A command's package can share its name with the domain package it works on, such as
         # gofi source and the sources. So a command package that needs an alias takes its name
         # and cmd.

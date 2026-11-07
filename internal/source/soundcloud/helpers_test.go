@@ -8,6 +8,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/source/soundcloud/auth"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -16,13 +18,12 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
 	"github.com/nicholas-fedor/gofi/internal/signin"
-	soundcloudkind "github.com/nicholas-fedor/gofi/internal/source/kinds/soundcloud"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
 // testAccount is the account the tests' sources belong to.
 func testAccount() accounts.Account {
-	acct := newAccount(soundcloudkind.Name, soundcloudtest.DefaultUser, soundcloudkind.RedirectURI)
+	acct := newAccount(name, soundcloudtest.DefaultUser, auth.RedirectURI)
 	acct.ID = 7
 
 	return acct
@@ -139,7 +140,7 @@ func assertNoSecrets(t *testing.T, text string) {
 //   - accounts.Account: the account, for [accounts.Add] to fill in.
 func newAccount(name, user, redirect string) accounts.Account {
 	return accounts.Account{
-		Added: time.Time{}, Kind: accounts.KindSoundCloud, Name: name, URL: soundcloudkind.Home, User: user, Server: "",
-		Extra: map[string]string{soundcloudkind.ExtraRedirect: redirect}, Fields: nil, ID: 0, InSearch: true,
+		Added: time.Time{}, Kind: accounts.KindSoundCloud, Name: name, URL: home, User: user, Server: "",
+		Extra: map[string]string{extraRedirect: redirect}, Fields: nil, ID: 0, InSearch: true,
 	}
 }

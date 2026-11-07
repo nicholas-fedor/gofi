@@ -16,11 +16,12 @@ import (
 	"testing/iotest"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp/toolchain"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/e2e/fake/ytdlptest"
-	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp"
 )
 
@@ -286,7 +287,7 @@ func TestProbe(t *testing.T) {
 	found := ytdlp.ProbeWith(t.Context(), lookIn("yt-dlp", "deno", "node", "qjs", "bun"), yt.Command())
 
 	require.NoError(t, found.Ytdlp.Err)
-	assert.Equal(t, youtubekind.Tool{Err: nil, Path: "/fake/yt-dlp", Version: "2026.08.19"}, found.Ytdlp)
+	assert.Equal(t, toolchain.Tool{Err: nil, Path: "/fake/yt-dlp", Version: "2026.08.19"}, found.Ytdlp)
 	assert.Equal(t, "0.8.0", found.EJS)
 
 	require.Len(t, found.Runtimes, 4)
@@ -312,7 +313,7 @@ func TestProbeMissing(t *testing.T) {
 
 	found := ytdlp.ProbeWith(t.Context(), lookIn(), exec.CommandContext)
 
-	require.ErrorIs(t, found.Ytdlp.Err, youtubekind.ErrNoYtdlp)
+	require.ErrorIs(t, found.Ytdlp.Err, toolchain.ErrNoYtdlp)
 	assert.Empty(t, found.EJS)
 	assert.Empty(t, found.Runtimes)
 
