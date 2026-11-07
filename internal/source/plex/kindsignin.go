@@ -44,17 +44,14 @@ func (Kind) MethodOf(*accounts.Account) string {
 //
 // Parameters:
 //   - _: the account.
-//   - _: what the edit gives, which a rename does not read.
-//   - kept: whether the edit keeps the server's sign-in.
+//   - in: what the edit gives, and whether the user asks it to sign in again.
 //
 // Returns:
 //   - accounts.EditPlan: the plan.
 //   - error: nil.
-//
-//nolint:revive // kept is what the user asked of the edit, which the plan reads, not a mode of the method.
-func (Kind) PlanEdit(_ *accounts.Account, _ *signin.Inputs, kept bool) (accounts.EditPlan, error) {
+func (Kind) PlanEdit(_ *accounts.Account, in *signin.Inputs) (accounts.EditPlan, error) {
 	plan := accounts.EditPlan{SignIn: "", Method: "", Forget: nil}
-	if !kept {
+	if in.SignInAgain {
 		plan.SignIn = signin.MethodCode
 	}
 

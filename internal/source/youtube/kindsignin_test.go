@@ -78,32 +78,32 @@ func TestKindPlanEdit(t *testing.T) {
 	}
 	forget := signin.Inputs{Text: map[string]string{youtubelogin.FieldGoogle: youtubelogin.GoogleForget}, Secrets: nil}
 	cookies := signin.Inputs{Text: map[string]string{youtubelogin.FieldBrowser: "firefox"}, Secrets: nil}
+	again := signin.Inputs{Text: cookies.Text, Secrets: nil, SignInAgain: true}
 
 	tests := []struct {
 		acct *accounts.Account
 		in   *signin.Inputs
 		want accounts.EditPlan
 		name string
-		kept bool
 	}{
-		{&kept, &on, accounts.EditPlan{SignIn: "", Method: signin.MethodNone}, "kept Google on", true},
-		{&unkept, &on, accounts.EditPlan{SignIn: signin.MethodGoogle, Method: signin.MethodNone}, "none kept", true},
-		{&kept, &client, accounts.EditPlan{SignIn: signin.MethodGoogle, Method: signin.MethodNone}, "new client", true},
-		{&kept, &cookies, accounts.EditPlan{SignIn: signin.MethodGoogle, Method: signin.MethodNone}, "again", false},
+		{&kept, &on, accounts.EditPlan{SignIn: "", Method: signin.MethodNone}, "kept Google on"},
+		{&unkept, &on, accounts.EditPlan{SignIn: signin.MethodGoogle, Method: signin.MethodNone}, "none kept"},
+		{&kept, &client, accounts.EditPlan{SignIn: signin.MethodGoogle, Method: signin.MethodNone}, "new client"},
+		{&kept, &again, accounts.EditPlan{SignIn: signin.MethodGoogle, Method: signin.MethodNone}, "again"},
 		{
 			&kept, &forget,
 			accounts.EditPlan{SignIn: "", Method: signin.MethodNone, Forget: youtubelogin.GoogleFields()},
-			"forget", true,
+			"forget",
 		},
-		{&unkept, &forget, accounts.EditPlan{SignIn: "", Method: signin.MethodNone, Forget: []string{}}, "none", true},
-		{&kept, &cookies, accounts.EditPlan{SignIn: "", Method: signin.MethodNone}, "cookies", true},
+		{&unkept, &forget, accounts.EditPlan{SignIn: "", Method: signin.MethodNone, Forget: []string{}}, "none"},
+		{&kept, &cookies, accounts.EditPlan{SignIn: "", Method: signin.MethodNone}, "cookies"},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			plan, err := Kind{}.PlanEdit(tt.acct, tt.in, tt.kept)
+			plan, err := Kind{}.PlanEdit(tt.acct, tt.in)
 			require.NoError(t, err)
 			assert.Equal(t, tt.want, plan)
 		})

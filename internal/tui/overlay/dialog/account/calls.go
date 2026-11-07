@@ -194,8 +194,9 @@ func (d *Dialog) filled() (*signin.Inputs, bool) {
 
 	fields := d.shown().Fields
 	in := &signin.Inputs{
-		Text:    make(map[string]string, len(fields)),
-		Secrets: make(map[string]secrets.Secret, len(fields)),
+		Text:        make(map[string]string, len(fields)),
+		Secrets:     make(map[string]secrets.Secret, len(fields)),
+		SignInAgain: false,
 	}
 
 	for _, field := range fields {

@@ -549,8 +549,8 @@ func (_c *MockKind_Methods_Call) RunAndReturn(run func() []signin.Method) *MockK
 }
 
 // PlanEdit provides a mock function for the type MockKind
-func (_mock *MockKind) PlanEdit(acct *accounts.Account, in *signin.Inputs, kept bool) (accounts.EditPlan, error) {
-	ret := _mock.Called(acct, in, kept)
+func (_mock *MockKind) PlanEdit(acct *accounts.Account, in *signin.Inputs) (accounts.EditPlan, error) {
+	ret := _mock.Called(acct, in)
 
 	if len(ret) == 0 {
 		panic("no return value specified for PlanEdit")
@@ -558,16 +558,16 @@ func (_mock *MockKind) PlanEdit(acct *accounts.Account, in *signin.Inputs, kept 
 
 	var r0 accounts.EditPlan
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(*accounts.Account, *signin.Inputs, bool) (accounts.EditPlan, error)); ok {
-		return returnFunc(acct, in, kept)
+	if returnFunc, ok := ret.Get(0).(func(*accounts.Account, *signin.Inputs) (accounts.EditPlan, error)); ok {
+		return returnFunc(acct, in)
 	}
-	if returnFunc, ok := ret.Get(0).(func(*accounts.Account, *signin.Inputs, bool) accounts.EditPlan); ok {
-		r0 = returnFunc(acct, in, kept)
+	if returnFunc, ok := ret.Get(0).(func(*accounts.Account, *signin.Inputs) accounts.EditPlan); ok {
+		r0 = returnFunc(acct, in)
 	} else {
 		r0 = ret.Get(0).(accounts.EditPlan)
 	}
-	if returnFunc, ok := ret.Get(1).(func(*accounts.Account, *signin.Inputs, bool) error); ok {
-		r1 = returnFunc(acct, in, kept)
+	if returnFunc, ok := ret.Get(1).(func(*accounts.Account, *signin.Inputs) error); ok {
+		r1 = returnFunc(acct, in)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -582,12 +582,11 @@ type MockKind_PlanEdit_Call struct {
 // PlanEdit is a helper method to define mock.On call
 //   - acct *accounts.Account
 //   - in *signin.Inputs
-//   - kept bool
-func (_e *MockKind_Expecter) PlanEdit(acct any, in any, kept any) *MockKind_PlanEdit_Call {
-	return &MockKind_PlanEdit_Call{Call: _e.mock.On("PlanEdit", acct, in, kept)}
+func (_e *MockKind_Expecter) PlanEdit(acct any, in any) *MockKind_PlanEdit_Call {
+	return &MockKind_PlanEdit_Call{Call: _e.mock.On("PlanEdit", acct, in)}
 }
 
-func (_c *MockKind_PlanEdit_Call) Run(run func(acct *accounts.Account, in *signin.Inputs, kept bool)) *MockKind_PlanEdit_Call {
+func (_c *MockKind_PlanEdit_Call) Run(run func(acct *accounts.Account, in *signin.Inputs)) *MockKind_PlanEdit_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 *accounts.Account
 		if args[0] != nil {
@@ -597,14 +596,9 @@ func (_c *MockKind_PlanEdit_Call) Run(run func(acct *accounts.Account, in *signi
 		if args[1] != nil {
 			arg1 = args[1].(*signin.Inputs)
 		}
-		var arg2 bool
-		if args[2] != nil {
-			arg2 = args[2].(bool)
-		}
 		run(
 			arg0,
 			arg1,
-			arg2,
 		)
 	})
 	return _c
@@ -615,7 +609,7 @@ func (_c *MockKind_PlanEdit_Call) Return(editPlan accounts.EditPlan, err error) 
 	return _c
 }
 
-func (_c *MockKind_PlanEdit_Call) RunAndReturn(run func(acct *accounts.Account, in *signin.Inputs, kept bool) (accounts.EditPlan, error)) *MockKind_PlanEdit_Call {
+func (_c *MockKind_PlanEdit_Call) RunAndReturn(run func(acct *accounts.Account, in *signin.Inputs) (accounts.EditPlan, error)) *MockKind_PlanEdit_Call {
 	_c.Call.Return(run)
 	return _c
 }

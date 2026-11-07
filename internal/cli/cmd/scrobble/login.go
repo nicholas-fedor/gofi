@@ -90,7 +90,7 @@ func login(ctx context.Context, out io.Writer, sess *session.Session, service sc
 func askFields(
 	ctx context.Context, service scrobble.Service, method *signin.Method, ask secrets.Asker,
 ) (*signin.Inputs, error) {
-	in := &signin.Inputs{Text: map[string]string{}, Secrets: map[string]secrets.Secret{}}
+	in := &signin.Inputs{Text: map[string]string{}, Secrets: map[string]secrets.Secret{}, SignInAgain: false}
 
 	for _, field := range method.Fields {
 		answer, err := askCredential(ctx, ask, service.Label()+" "+field.Label+": ")

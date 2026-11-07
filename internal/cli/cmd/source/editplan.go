@@ -46,10 +46,10 @@ func planKind(
 		return nil, accounts.EditPlan{}, err
 	}
 
-	kept := !change.SignIn && !change.QuickConnect
+	in.SignInAgain = change.SignIn || change.QuickConnect
 
 	if !change.Password {
-		plan, planErr := planEdit(ctx, accts, acct, in, kept)
+		plan, planErr := planEdit(ctx, accts, acct, in)
 		if planErr != nil {
 			return nil, accounts.EditPlan{}, planErr
 		}
@@ -72,7 +72,7 @@ func planKind(
 		return nil, accounts.EditPlan{}, err
 	}
 
-	plan, err := planEdit(ctx, accts, acct, in, kept)
+	plan, err := planEdit(ctx, accts, acct, in)
 	if err != nil {
 		return nil, accounts.EditPlan{}, err
 	}
@@ -107,15 +107,14 @@ func warnServer(out io.Writer, acct *accounts.Account, decl *accounts.Declaratio
 //   - accts: the accounts manager.
 //   - acct: the source.
 //   - in: what the edit gives.
-//   - kept: whether the edit keeps the source's sign-in.
 //
 // Returns:
 //   - accounts.EditPlan: the plan.
 //   - error: the kind's refusal, or the query failure.
 func planEdit(
-	ctx context.Context, accts *manager.Manager, acct *accounts.Account, in *signin.Inputs, kept bool,
+	ctx context.Context, accts *manager.Manager, acct *accounts.Account, in *signin.Inputs,
 ) (accounts.EditPlan, error) {
-	plan, err := accts.PlanEdit(ctx, acct.Key(), in, kept)
+	plan, err := accts.PlanEdit(ctx, acct.Key(), in)
 	if errors.Is(err, accounts.ErrNewUserSignsIn) {
 		return accounts.EditPlan{}, fmt.Errorf("%w: pass --password or --quick-connect", err)
 	}
@@ -141,8 +140,9 @@ func editInputs(acct *accounts.Account, decl *accounts.Declaration, change *edit
 		return youTubeInputs(change)
 	case slices.Contains(decl.EditFields, signin.FieldURL):
 		in := &signin.Inputs{
-			Text:    map[string]string{signin.FieldURL: cmp.Or(change.URL, acct.URL)},
-			Secrets: map[string]secrets.Secret{},
+			Text:        map[string]string{signin.FieldURL: cmp.Or(change.URL, acct.URL)},
+			Secrets:     map[string]secrets.Secret{},
+			SignInAgain: false,
 		}
 		// Quick Connect signs in as whoever approves it, so it takes no user.
 		if !change.QuickConnect {
@@ -151,6 +151,6 @@ func editInputs(acct *accounts.Account, decl *accounts.Declaration, change *edit
 
 		return in, nil
 	default:
-		return &signin.Inputs{Text: map[string]string{}, Secrets: map[string]secrets.Secret{}}, nil
+		return &signin.Inputs{Text: map[string]string{}, Secrets: map[string]secrets.Secret{}, SignInAgain: false}, nil
 	}
 }

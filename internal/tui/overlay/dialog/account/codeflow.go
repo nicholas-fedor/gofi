@@ -102,7 +102,7 @@ func (d *Dialog) startStatus() {
 // Returns:
 //   - tea.Cmd: the edit, which delivers a [signindialog.SourceEditedMsg], or nil.
 func (d *Dialog) save() tea.Cmd {
-	in := &signin.Inputs{Text: map[string]string{}, Secrets: nil}
+	in := &signin.Inputs{Text: map[string]string{}, Secrets: nil, SignInAgain: false}
 
 	for _, field := range d.shown().Fields {
 		if !field.Address {
@@ -319,7 +319,7 @@ func (d *Dialog) startInputs() (*signin.Inputs, bool) {
 	case d.shown().Paste == nil:
 		return d.given()
 	case d.key != "":
-		return &signin.Inputs{Text: nil, Secrets: nil}, true
+		return &signin.Inputs{Text: nil, Secrets: nil, SignInAgain: false}, true
 	default:
 		return d.filled()
 	}
@@ -332,7 +332,7 @@ func (d *Dialog) startInputs() (*signin.Inputs, bool) {
 //   - *signin.Inputs: the fields, by their sign-in names.
 //   - bool: whether every field holds something.
 func (d *Dialog) given() (*signin.Inputs, bool) {
-	in := &signin.Inputs{Text: map[string]string{}, Secrets: nil}
+	in := &signin.Inputs{Text: map[string]string{}, Secrets: nil, SignInAgain: false}
 
 	for _, field := range d.shown().Fields {
 		input := d.input(field.Name)

@@ -268,5 +268,5 @@ func CookiesInputs(cookies *browsers.Cookies) *signin.Inputs {
 		text[FieldBrowser], text[FieldProfile] = cookies.Browser, cookies.Profile
 	}
 
-	return &signin.Inputs{Text: text, Secrets: map[string]secrets.Secret{}}
+	return &signin.Inputs{Text: text, Secrets: map[string]secrets.Secret{}, SignInAgain: false}
 }

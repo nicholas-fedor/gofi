@@ -49,7 +49,7 @@ func youTubeInputs(change *edit) (*signin.Inputs, error) {
 		return nil, err
 	}
 
-	in := &signin.Inputs{Text: map[string]string{}, Secrets: map[string]secrets.Secret{}}
+	in := &signin.Inputs{Text: map[string]string{}, Secrets: map[string]secrets.Secret{}, SignInAgain: false}
 	if cookies != nil || change.NoCookies || change.NoAccount {
 		in = youtubelogin.CookiesInputs(cookies)
 	}

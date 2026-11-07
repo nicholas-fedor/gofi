@@ -110,7 +110,7 @@ func beginAgain(
 		return nil, err //nolint:wrapcheck // The question names what it asked.
 	}
 
-	asked := signin.Inputs{Text: in.Text, Secrets: given}
+	asked := signin.Inputs{Text: in.Text, Secrets: given, SignInAgain: in.SignInAgain}
 
 	flow, err := accts.BeginAgain(ctx, acct.Key(), method, &asked)
 	if err != nil {

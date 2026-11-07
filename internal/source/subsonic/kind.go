@@ -227,12 +227,11 @@ func (Kind) Methods() []signin.Method {
 // Parameters:
 //   - acct: the account.
 //   - in: what the edit gives.
-//   - _: whether the edit keeps the sign-in, since a server signs in again only with a password.
 //
 // Returns:
 //   - accounts.EditPlan: the plan, which signs in through no flow.
 //   - error: nil.
-func (k Kind) PlanEdit(acct *accounts.Account, in *signin.Inputs, _ bool) (accounts.EditPlan, error) {
+func (k Kind) PlanEdit(acct *accounts.Account, in *signin.Inputs) (accounts.EditPlan, error) {
 	method := k.MethodOf(acct)
 	if password, ok := in.Secrets[signin.FieldPassword]; ok && !password.Empty() {
 		method = signin.MethodPassword

@@ -61,19 +61,18 @@ func (Kind) MethodOf(*accounts.Account) string {
 //
 // Parameters:
 //   - acct: the account.
-//   - in: what the edit gives.
-//   - kept: whether the edit keeps the source's sign-in.
+//   - in: what the edit gives, and whether the user asks it to sign in again.
 //
 // Returns:
 //   - accounts.EditPlan: the plan.
 //   - error: nil.
-func (Kind) PlanEdit(acct *accounts.Account, in *signin.Inputs, kept bool) (accounts.EditPlan, error) {
+func (Kind) PlanEdit(acct *accounts.Account, in *signin.Inputs) (accounts.EditPlan, error) {
 	plan := accounts.EditPlan{SignIn: "", Method: signin.MethodNone, Forget: nil}
 	google := in.Text[youtubelogin.FieldGoogle]
 	newClient := !in.Secrets[signin.FieldClientID].Empty() || !in.Secrets[signin.FieldClientSecret].Empty()
 
 	switch {
-	case !kept, google == youtubelogin.GoogleOn && (!youtubelogin.KeepsGoogle(acct) || newClient):
+	case in.SignInAgain, google == youtubelogin.GoogleOn && (!youtubelogin.KeepsGoogle(acct) || newClient):
 		plan.SignIn = signin.MethodGoogle
 	case google == youtubelogin.GoogleForget:
 		plan.Forget = slices.DeleteFunc(youtubelogin.GoogleFields(), func(field string) bool {

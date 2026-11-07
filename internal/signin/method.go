@@ -116,7 +116,7 @@ func MethodNamed(methods []Method, name string) (*Method, error) {
 // Returns:
 //   - *Inputs: the inputs.
 func (m *Method) Inputs(values map[string]string, given map[string]secrets.Secret) *Inputs {
-	in := &Inputs{Text: map[string]string{}, Secrets: map[string]secrets.Secret{}}
+	in := &Inputs{Text: map[string]string{}, Secrets: map[string]secrets.Secret{}, SignInAgain: false}
 
 	for _, field := range m.Fields {
 		if !field.Secret {

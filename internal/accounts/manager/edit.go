@@ -53,7 +53,7 @@ func (m *Manager) Edit(ctx context.Context, key, name, method string, in *signin
 		return source.Connection{}, err
 	}
 
-	kind, plan, err := m.plan(&acct, in, true)
+	kind, plan, err := m.plan(&acct, in)
 	if err != nil {
 		return source.Connection{}, err
 	}
@@ -122,21 +122,18 @@ func (m *Manager) Kept(ctx context.Context, key, field string) (secrets.Secret, 
 // Parameters:
 //   - ctx: bounds the query.
 //   - key: the source's key.
-//   - in: what the edit gives.
-//   - kept: whether the edit keeps the source's sign-in, rather than asking to sign in again.
+//   - in: what the edit gives, and whether the user asks it to sign in again.
 //
 // Returns:
 //   - accounts.EditPlan: the plan.
 //   - error: [accounts.ErrNoAccount], [ErrUnknownKind], the kind's refusal, or the query failure.
-func (m *Manager) PlanEdit(
-	ctx context.Context, key string, in *signin.Inputs, kept bool,
-) (accounts.EditPlan, error) {
+func (m *Manager) PlanEdit(ctx context.Context, key string, in *signin.Inputs) (accounts.EditPlan, error) {
 	acct, err := m.ByKey(ctx, key)
 	if err != nil {
 		return accounts.EditPlan{}, err
 	}
 
-	_, plan, err := m.plan(&acct, in, kept)
+	_, plan, err := m.plan(&acct, in)
 
 	return plan, err
 }
@@ -324,7 +321,6 @@ func keep(_ secrets.Store, acct *accounts.Account) (accounts.Account, error) {
 // Parameters:
 //   - acct: the account.
 //   - in: what the edit gives.
-//   - kept: whether the edit keeps the source's sign-in.
 //
 // Returns:
 //   - accounts.Kind: the account's kind.
@@ -332,9 +328,7 @@ func keep(_ secrets.Store, acct *accounts.Account) (accounts.Account, error) {
 //   - error: [ErrUnknownKind], or the kind's refusal.
 //
 //nolint:ireturn // The manager holds each kind by its contract.
-func (m *Manager) plan(
-	acct *accounts.Account, in *signin.Inputs, kept bool,
-) (accounts.Kind, accounts.EditPlan, error) {
+func (m *Manager) plan(acct *accounts.Account, in *signin.Inputs) (accounts.Kind, accounts.EditPlan, error) {
 	kind, err := m.kind(acct.Kind)
 	if err != nil {
 		return nil, accounts.EditPlan{}, err
@@ -345,7 +339,7 @@ func (m *Manager) plan(
 		return nil, accounts.EditPlan{}, err //nolint:wrapcheck // The kind's refusal says what failed.
 	}
 
-	plan, err := kind.PlanEdit(acct, in, kept)
+	plan, err := kind.PlanEdit(acct, in)
 	if err != nil {
 		return nil, accounts.EditPlan{}, err //nolint:wrapcheck // The kind's refusal says what failed.
 	}

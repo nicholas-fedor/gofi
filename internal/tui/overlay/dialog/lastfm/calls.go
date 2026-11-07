@@ -96,7 +96,7 @@ func (d *Dialog) start() tea.Cmd {
 		account := map[string]secrets.Secret{scrobble.FieldAPIKey: key, scrobble.FieldSharedSecret: secret}
 
 		flow, err := linker.Begin(ctx, scrobble.Lastfm, scrobble.MethodAPIAccount,
-			&signin.Inputs{Text: nil, Secrets: account})
+			&signin.Inputs{Text: nil, Secrets: account, SignInAgain: false})
 		if err != nil {
 			return startedMsg{err: err, flow: nil, page: "", owner: d, gen: gen}
 		}

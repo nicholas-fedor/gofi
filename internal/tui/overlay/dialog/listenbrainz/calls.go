@@ -41,7 +41,7 @@ func (d *Dialog) link() tea.Cmd {
 
 	return d.deps.Run(func(ctx context.Context) tea.Msg {
 		flow, err := linker.Begin(ctx, scrobble.ListenBrainz, scrobble.MethodToken, &signin.Inputs{
-			Text: nil, Secrets: map[string]secrets.Secret{scrobble.FieldToken: token},
+			Text: nil, Secrets: map[string]secrets.Secret{scrobble.FieldToken: token}, SignInAgain: false,
 		})
 		if err == nil {
 			_, err = linker.Link(ctx, scrobble.ListenBrainz, flow)

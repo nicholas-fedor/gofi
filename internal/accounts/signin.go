@@ -61,9 +61,8 @@ type Kind interface {
 	// such as a new user without a new sign-in for a server whose credentials belong to its user.
 	CheckEdit(acct *Account, in *signin.Inputs) error
 	// PlanEdit plans an edit of a source: the sign-in it takes again, the method it revises the
-	// source with, and the credentials it forgets. kept reports whether the edit keeps the
-	// sign-in the source has, rather than asking to sign in again.
-	PlanEdit(acct *Account, in *signin.Inputs, kept bool) (EditPlan, error)
+	// source with, and the credentials it forgets.
+	PlanEdit(acct *Account, in *signin.Inputs) (EditPlan, error)
 }
 
 // Timing of the sign-ins.

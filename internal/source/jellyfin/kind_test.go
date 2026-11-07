@@ -455,15 +455,18 @@ func TestKindEdits(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "nick at https://jf.example", summary)
 
-	plan, err := kind.PlanEdit(&acct, &sameUser, false)
+	again, withPasswordAgain := sameUser, withPassword
+	again.SignInAgain, withPasswordAgain.SignInAgain = true, true
+
+	plan, err := kind.PlanEdit(&acct, &again)
 	require.NoError(t, err)
 	assert.Equal(t, signin.MethodQuickConnect, plan.SignIn)
 
-	plan, err = kind.PlanEdit(&acct, &withPassword, false)
+	plan, err = kind.PlanEdit(&acct, &withPasswordAgain)
 	require.NoError(t, err)
 	assert.Equal(t, accounts.EditPlan{SignIn: "", Method: signin.MethodPassword, Forget: nil}, plan)
 
-	plan, err = kind.PlanEdit(&acct, &sameUser, true)
+	plan, err = kind.PlanEdit(&acct, &sameUser)
 	require.NoError(t, err)
 	assert.Empty(t, plan.SignIn)
 }

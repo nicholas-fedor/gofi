@@ -574,12 +574,12 @@ func TestKindEdits(t *testing.T) {
 	assert.Equal(t, "nick at https://music.example", summary)
 	require.NoError(t, kind.CheckEdit(&key, &signin.Inputs{Text: nil, Secrets: nil}))
 
-	plan, err := kind.PlanEdit(&key, &signin.Inputs{Text: nil, Secrets: nil}, true)
+	plan, err := kind.PlanEdit(&key, &signin.Inputs{Text: nil, Secrets: nil})
 	require.NoError(t, err)
 	assert.Equal(t, accounts.EditPlan{SignIn: "", Method: signin.MethodAPIKey, Forget: nil}, plan)
 
 	given := signin.Inputs{Text: nil, Secrets: map[string]secrets.Secret{signin.FieldPassword: secrets.New("pw")}}
-	plan, err = kind.PlanEdit(&key, &given, true)
+	plan, err = kind.PlanEdit(&key, &given)
 	require.NoError(t, err)
 	assert.Equal(t, signin.MethodPassword, plan.Method)
 }

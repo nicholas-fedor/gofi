@@ -18,6 +18,9 @@ type Inputs struct {
 	// Secrets holds the fields kept from view, such as a password. They reach no log, no error
 	// and no store but the secrets store.
 	Secrets map[string]secrets.Secret
+	// SignInAgain reports whether the user asks an edit to sign in again, such as with --sign-in
+	// or --quick-connect, rather than keep the sign-in the source has.
+	SignInAgain bool
 }
 
 // Flow is one sign-in under way. The caller takes its steps with Next until [Done]. It closes the

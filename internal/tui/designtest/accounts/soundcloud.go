@@ -146,7 +146,7 @@ func (f *SoundCloud) BeginAgain(ctx context.Context, key, method string, _ *sign
 	return f.started(ctx, method, &signin.Inputs{Text: nil, Secrets: map[string]secrets.Secret{
 		signin.FieldClientID:     secrets.New(soundcloudtest.ClientID),
 		signin.FieldClientSecret: secrets.New(soundcloudtest.ClientSecret),
-	}})
+	}, SignInAgain: false})
 }
 
 // Called returns the calls so far.

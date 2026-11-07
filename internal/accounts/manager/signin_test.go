@@ -416,18 +416,18 @@ func (k *fakeKind) CheckEdit(*accounts.Account, *signin.Inputs) error {
 	return k.refuse
 }
 
-// PlanEdit plans what the test says, and a sign-in again with a password for an edit that does
-// not keep the sign-in.
+// PlanEdit plans what the test says, and a sign-in again with a password for an edit that asks to
+// sign in again.
 //
 // Parameters:
-//   - kept: whether the edit keeps the sign-in.
+//   - in: what the edit gives, and whether it asks to sign in again.
 //
 // Returns:
 //   - accounts.EditPlan: the plan.
 //   - error: nil.
-func (k *fakeKind) PlanEdit(_ *accounts.Account, _ *signin.Inputs, kept bool) (accounts.EditPlan, error) {
+func (k *fakeKind) PlanEdit(_ *accounts.Account, in *signin.Inputs) (accounts.EditPlan, error) {
 	plan := k.plan
-	if !kept {
+	if in.SignInAgain {
 		plan.SignIn = signin.MethodPassword
 	}
 

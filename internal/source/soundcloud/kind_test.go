@@ -275,11 +275,11 @@ func TestKindEdits(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "SoundCloud · nick", summary)
 
-	plan, err := testKind.PlanEdit(&acct, &none, true)
+	plan, err := testKind.PlanEdit(&acct, &none)
 	require.NoError(t, err)
 	assert.Empty(t, plan.SignIn)
 
-	plan, err = testKind.PlanEdit(&acct, &none, false)
+	plan, err = testKind.PlanEdit(&acct, &signin.Inputs{Text: nil, Secrets: nil, SignInAgain: true})
 	require.NoError(t, err)
 	assert.Equal(t, signin.MethodApp, plan.SignIn)
 }

@@ -301,6 +301,6 @@ func (connectKind) CheckEdit(*accounts.Account, *signin.Inputs) error {
 // Returns:
 //   - accounts.EditPlan: the plan.
 //   - error: nil.
-func (connectKind) PlanEdit(*accounts.Account, *signin.Inputs, bool) (accounts.EditPlan, error) {
+func (connectKind) PlanEdit(*accounts.Account, *signin.Inputs) (accounts.EditPlan, error) {
 	return accounts.EditPlan{}, nil
 }

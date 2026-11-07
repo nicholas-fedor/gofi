@@ -176,20 +176,21 @@ func TestManagerPlanEdit(t *testing.T) {
 	require.NoError(t, err)
 
 	none := signin.Inputs{Text: nil, Secrets: nil}
+	again := signin.Inputs{Text: nil, Secrets: nil, SignInAgain: true}
 
-	plan, err := manager.PlanEdit(ctx, conn.Key, &none, true)
+	plan, err := manager.PlanEdit(ctx, conn.Key, &none)
 	require.NoError(t, err)
 	assert.Equal(t, accounts.EditPlan{SignIn: "", Method: signin.MethodPassword, Forget: nil}, plan)
 
-	plan, err = manager.PlanEdit(ctx, conn.Key, &none, false)
+	plan, err = manager.PlanEdit(ctx, conn.Key, &again)
 	require.NoError(t, err)
 	assert.Equal(t, signin.MethodPassword, plan.SignIn)
 
 	kind.refuse = errRefused
-	_, err = manager.PlanEdit(ctx, conn.Key, &none, true)
+	_, err = manager.PlanEdit(ctx, conn.Key, &none)
 	require.ErrorIs(t, err, errRefused)
 
-	_, err = manager.PlanEdit(ctx, "subsonic:9", &none, true)
+	_, err = manager.PlanEdit(ctx, "subsonic:9", &none)
 	require.ErrorIs(t, err, accounts.ErrNoAccount)
 }
 

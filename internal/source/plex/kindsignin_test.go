@@ -51,11 +51,11 @@ func TestKindEdits(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "nick at https://10.0.0.2:32400", summary)
 
-	plan, err := kind.PlanEdit(&acct, &none, true)
+	plan, err := kind.PlanEdit(&acct, &none)
 	require.NoError(t, err)
 	assert.Equal(t, accounts.EditPlan{SignIn: "", Method: "", Forget: nil}, plan)
 
-	plan, err = kind.PlanEdit(&acct, &none, false)
+	plan, err = kind.PlanEdit(&acct, &signin.Inputs{Text: nil, Secrets: nil, SignInAgain: true})
 	require.NoError(t, err)
 	assert.Equal(t, signin.MethodCode, plan.SignIn)
 }

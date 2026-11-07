@@ -252,17 +252,14 @@ func (Kind) Methods() []signin.Method {
 //
 // Parameters:
 //   - _: the account, whose methods keep the same token.
-//   - in: what the edit gives.
-//   - kept: whether the edit keeps the server's sign-in.
+//   - in: what the edit gives, and whether the user asks it to sign in again.
 //
 // Returns:
 //   - accounts.EditPlan: the plan.
 //   - error: nil.
-//
-//nolint:revive // kept is what the user asked of the edit, which the plan reads, not a mode of the method.
-func (Kind) PlanEdit(_ *accounts.Account, in *signin.Inputs, kept bool) (accounts.EditPlan, error) {
+func (Kind) PlanEdit(_ *accounts.Account, in *signin.Inputs) (accounts.EditPlan, error) {
 	plan := accounts.EditPlan{SignIn: "", Method: signin.MethodPassword, Forget: nil}
-	if !kept && !in.HasSecret() {
+	if in.SignInAgain && !in.HasSecret() {
 		plan.SignIn = signin.MethodQuickConnect
 	}
 

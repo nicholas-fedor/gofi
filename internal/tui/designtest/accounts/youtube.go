@@ -329,7 +329,7 @@ func (f *YouTube) signIn(ctx context.Context, method string, in *signin.Inputs) 
 	given := &signin.Inputs{Text: in.Text, Secrets: map[string]secrets.Secret{
 		signin.FieldClientID:     secrets.New(googletest.ClientID),
 		signin.FieldClientSecret: secrets.New(googletest.ClientSecret),
-	}}
+	}, SignInAgain: false}
 
 	kind := youtube.Kind{Find: anyYtdlp, Ends: youtube.Endpoints{Google: "", LoopbackMedia: false}, Poll: 0}
 

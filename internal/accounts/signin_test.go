@@ -174,7 +174,7 @@ func (*fakeKind) CheckEdit(*Account, *signin.Inputs) error {
 // Returns:
 //   - EditPlan: the plan.
 //   - error: nil.
-func (*fakeKind) PlanEdit(*Account, *signin.Inputs, bool) (EditPlan, error) {
+func (*fakeKind) PlanEdit(*Account, *signin.Inputs) (EditPlan, error) {
 	return EditPlan{}, nil
 }
 
