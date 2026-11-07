@@ -26,6 +26,8 @@ import (
 // Parameters:
 //   - ctx: bounds the credential reads.
 //   - acct: the account.
+//   - label: the label the account's kind declares, such as Jellyfin, which a source named after
+//     its kind shows.
 //   - creds: the secrets store.
 //   - build: builds the server from the stored credential fields, without contacting it.
 //
@@ -33,17 +35,17 @@ import (
 //   - source.Connection: the source with the server's player, or with the zero Player and an Err
 //     that matches [source.ErrSignIn] when signing in again fixes it.
 func Serve(
-	ctx context.Context, acct *Account, creds secrets.Store,
+	ctx context.Context, acct *Account, label string, creds secrets.Store,
 	build func(stored map[string]secrets.Secret) (source.Server, error),
 ) source.Connection {
 	stored, err := Credentials(ctx, creds, acct)
 	if err != nil {
-		return Served(acct, nil, err)
+		return Served(acct, label, nil, err)
 	}
 
 	server, err := build(stored)
 
-	return Served(acct, server, err)
+	return Served(acct, label, server, err)
 }
 
 // Served returns the source of a music server account and the player that plays it, as [Serve]
@@ -51,18 +53,20 @@ func Serve(
 //
 // Parameters:
 //   - acct: the account.
+//   - label: the label the account's kind declares, or "" for a kind no driver declares, as
+//     [Account.DisplayName] takes it.
 //   - server: the server, unused when err is set.
 //   - err: why the server could not be built, or nil.
 //
 // Returns:
 //   - source.Connection: the source with the server's player, or with the zero Player and an Err
 //     that matches [source.ErrSignIn] when signing in again fixes it.
-func Served(acct *Account, server source.Server, err error) source.Connection {
+func Served(acct *Account, label string, server source.Server, err error) source.Connection {
 	conn := source.Connection{
 		Open: nil, Seek: nil, Warm: nil, Report: nil, Live: false,
 		Browser: nil, Lists: nil, Searcher: nil, Link: nil, Art: nil, Artists: nil, Tracks: nil, Avail: nil,
 		Refresh: nil, Test: nil, Err: nil, Sorts: catalog.AlbumSorts(),
-		Key: acct.Key(), Name: acct.DisplayName(), Kind: acct.Kind, Host: serverHost(acct.URL),
+		Key: acct.Key(), Name: acct.DisplayName(label), Kind: acct.Kind, Host: serverHost(acct.URL),
 		Status: source.StatusUnchecked, InSearch: acct.InSearch, PlaylistsOnly: false,
 	}
 

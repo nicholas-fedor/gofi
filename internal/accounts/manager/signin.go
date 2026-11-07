@@ -5,7 +5,6 @@ package manager
 
 import (
 	"context"
-	"fmt"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
@@ -43,7 +42,7 @@ var _ signin.Flow = (*primed)(nil)
 //
 //nolint:ireturn // The kind hands out the flow of its sign-in.
 func (m *Manager) Begin(ctx context.Context, kind, method string, in *signin.Inputs) (signin.Flow, error) {
-	signer, err := m.kind(kind)
+	signer, err := m.connector.Kind(kind)
 	if err != nil {
 		return nil, err
 	}
@@ -89,7 +88,7 @@ func (m *Manager) BeginAgain(ctx context.Context, key, method string, in *signin
 		return nil, err
 	}
 
-	signer, err := m.kind(acct.Kind)
+	signer, err := m.connector.Kind(acct.Kind)
 	if err != nil {
 		return nil, err
 	}
@@ -137,7 +136,7 @@ func (m *Manager) Check(ctx context.Context, key string) (signin.Result, error) 
 		return signin.Result{}, err
 	}
 
-	kind, err := m.kind(acct.Kind)
+	kind, err := m.connector.Kind(acct.Kind)
 	if err != nil {
 		return signin.Result{}, err
 	}
@@ -172,7 +171,7 @@ func (m *Manager) Check(ctx context.Context, key string) (signin.Result, error) 
 //   - signin.Result: what the sign-in found.
 //   - error: [ErrUnknownKind], [signin.ErrNeedsUser], or the sign-in's failure.
 func (m *Manager) Test(ctx context.Context, kind, method string, in *signin.Inputs) (signin.Result, error) {
-	signer, err := m.kind(kind)
+	signer, err := m.connector.Kind(kind)
 	if err != nil {
 		return signin.Result{}, err
 	}
@@ -293,25 +292,6 @@ func (p *primed) Next(ctx context.Context) (signin.Step, error) {
 	}
 
 	return p.Flow.Next(ctx) //nolint:wrapcheck // The flow's failure says what failed.
-}
-
-// kind returns the kind of the sources named kind.
-//
-// Parameters:
-//   - kind: the kind's name, such as [accounts.KindSubsonic].
-//
-// Returns:
-//   - Kind: the kind.
-//   - error: [ErrUnknownKind] for a kind the manager was not given.
-//
-//nolint:ireturn // The manager holds each kind by the Kind contract.
-func (m *Manager) kind(kind string) (accounts.Kind, error) {
-	signer, ok := m.connector.kinds[kind]
-	if !ok {
-		return nil, fmt.Errorf("%w: %q", ErrUnknownKind, kind)
-	}
-
-	return signer, nil
 }
 
 // approved takes the last step of a flow the user was shown the prompts of, such as a wait for

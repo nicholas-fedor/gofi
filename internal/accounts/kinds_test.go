@@ -13,6 +13,34 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
+// declared declares the labels of the kinds the drivers declare, as the accounts manager hands
+// them out, and no other kind.
+type declared map[string]string
+
+// Declaration returns the declaration of kind with its label, or [errRefused] for a kind with
+// none.
+//
+// Parameters:
+//   - kind: the kind.
+//
+// Returns:
+//   - Declaration: the declaration.
+//   - error: [errRefused] for a kind with no label.
+func (d declared) Declaration(kind string) (Declaration, error) {
+	label, ok := d[kind]
+	if !ok {
+		return Declaration{}, errRefused
+	}
+
+	return Declaration{Name: kind, Label: label}, nil
+}
+
+// driverLabels are the labels the drivers declare.
+var driverLabels = declared{
+	KindSubsonic: "Subsonic", KindJellyfin: "Jellyfin", KindPlex: "Plex", KindYouTube: "YouTube",
+	KindSoundCloud: "SoundCloud",
+}
+
 // TestPlaysVideos covers telling a source whose tracks are videos by its key: a YouTube key in
 // any account, and no other source.
 func TestPlaysVideos(t *testing.T) {
@@ -47,7 +75,8 @@ func TestKindOf(t *testing.T) {
 	assert.Empty(t, kindOf(""))
 }
 
-// TestSourceLabel covers naming known, empty and unknown sources by their keys.
+// TestSourceLabel covers naming known, empty and unknown sources by their keys. A kind no driver
+// declares shows capitalized.
 func TestSourceLabel(t *testing.T) {
 	t.Parallel()
 
@@ -56,7 +85,7 @@ func TestSourceLabel(t *testing.T) {
 		"soundcloud:6": "SoundCloud", "": "Unknown", "funkwhale": "Funkwhale", "plex:2": "Plex",
 		"jellyfin:1": "Jellyfin", "subsonic:4": "Subsonic",
 	} {
-		assert.Equal(t, want, SourceLabel(key), key)
+		assert.Equal(t, want, SourceLabel(key, driverLabels), key)
 	}
 }
 
@@ -68,9 +97,10 @@ func TestNames(t *testing.T) {
 	registry := source.NewRegistry()
 	registry.Put(&source.Connection{Key: "subsonic:3", Name: "Navidrome", InSearch: true})
 
-	names := Names{Registry: registry}
+	names := Names{Registry: registry, Kinds: driverLabels}
 	assert.Equal(t, "Navidrome", names.Name("subsonic:3"))
 	assert.Equal(t, "Internet radio", names.Name(source.RadioKey))
+	assert.Equal(t, "SoundCloud", names.Name("soundcloud:6"), "an unlisted source shows its kind's label")
 }
 
 // TestDeclarationOpensStore covers when the secrets store opens before a kind's dialogs: before

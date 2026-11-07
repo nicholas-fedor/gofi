@@ -143,7 +143,7 @@ func (m *Manager) ByKey(ctx context.Context, key string) (accounts.Account, erro
 //   - error: [ErrUnknownKind], the kind's refusal that it is not ready, [accounts.ErrBadName],
 //     [accounts.ErrReservedName], [accounts.ErrExists], or the query failure.
 func (m *Manager) CheckNew(ctx context.Context, kind, name string) (string, error) {
-	signer, err := m.kind(kind)
+	signer, err := m.connector.Kind(kind)
 	if err != nil {
 		return "", err
 	}
@@ -181,12 +181,7 @@ func (m *Manager) DB() *store.Store {
 //   - accounts.Declaration: the declaration.
 //   - error: [ErrUnknownKind] for a kind the manager was not given.
 func (m *Manager) Declaration(kind string) (accounts.Declaration, error) {
-	signer, err := m.kind(kind)
-	if err != nil {
-		return accounts.Declaration{}, err
-	}
-
-	return signer.Declaration(), nil
+	return m.connector.Declaration(kind)
 }
 
 // Enlist builds the source of an account and lists it in the registry with its player, as
@@ -242,7 +237,7 @@ func (m *Manager) FreeName(ctx context.Context, base string) (string, error) {
 //   - string: the method, or "" for a kind that does not tell its methods apart or that the
 //     manager was not given.
 func (m *Manager) MethodOf(acct *accounts.Account) string {
-	signer, err := m.kind(acct.Kind)
+	signer, err := m.connector.Kind(acct.Kind)
 	if err != nil {
 		return ""
 	}

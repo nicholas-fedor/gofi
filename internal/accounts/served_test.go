@@ -47,19 +47,20 @@ func TestServerHost(t *testing.T) {
 // and fetches covers on it directly. It covers a server that could not be connected, which fails
 // every call with its connect error, its artist and track listings among them, and fetches no
 // covers. Both are in search as their account says. Both offer every server's orders and name the
-// host of their address.
+// host of their address. A source named after its kind shows the label its kind declares.
 func TestServe(t *testing.T) {
 	t.Parallel()
 
 	t.Run("connected", func(t *testing.T) {
 		t.Parallel()
 
-		acct := Account{ID: 3, Name: "parlor", Kind: KindSubsonic, URL: "https://music.home.lan:4533/navidrome", InSearch: true}
+		acct := Account{ID: 3, Name: "subsonic", Kind: KindSubsonic, URL: "https://music.home.lan:4533/navidrome", InSearch: true}
 		server := sourcemocks.NewMockServer(t)
 		server.EXPECT().Source().Return(sourcemocks.NewMockSeekable(t)).Once()
-		src := Served(&acct, server, nil)
+		src := Served(&acct, "Subsonic", server, nil)
 
 		require.NoError(t, src.Err)
+		assert.Equal(t, "Subsonic", src.Name)
 		assert.Equal(t, "music.home.lan", src.Host)
 		assert.Equal(t, source.StatusUnchecked, src.Status)
 		assert.True(t, src.InSearch)
@@ -75,7 +76,7 @@ func TestServe(t *testing.T) {
 
 		refused := fmt.Errorf("log in: %w: %w", source.ErrSignIn, errRefused)
 		acct := Account{ID: 3, Name: "parlor", Kind: KindSubsonic, URL: "http://192.168.1.10:4533", InSearch: false}
-		src := Served(&acct, nil, refused)
+		src := Served(&acct, "Subsonic", nil, refused)
 
 		require.ErrorIs(t, src.Err, refused)
 		assert.Equal(t, "192.168.1.10", src.Host)

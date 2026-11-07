@@ -23,8 +23,8 @@ type Registrar interface {
 	Put(conn *source.Connection)
 }
 
-// Connector builds the servers of accounts with the [accounts.Kind] of each. The zero Connector knows no
-// kind.
+// Connector builds the servers of accounts with the [accounts.Kind] of each, and hands out what
+// each kind declares. The zero Connector knows no kind.
 type Connector struct {
 	// kinds are the kinds, by account kind.
 	kinds map[string]accounts.Kind
@@ -59,9 +59,9 @@ func NewConnector(kinds map[string]accounts.Kind) Connector {
 func (c Connector) Check(
 	ctx context.Context, creds secrets.Store, acct *accounts.Account, client *http.Client,
 ) (signin.Result, error) {
-	kind, ok := c.kinds[acct.Kind]
-	if !ok {
-		return signin.Result{}, fmt.Errorf("%w: %q", ErrUnknownKind, acct.Kind)
+	kind, err := c.Kind(acct.Kind)
+	if err != nil {
+		return signin.Result{}, err
 	}
 
 	return accounts.Check(ctx, creds, kind, acct, client) //nolint:wrapcheck // accounts errors already say what failed.
@@ -84,12 +84,30 @@ func (c Connector) Check(
 func (c Connector) Connect(
 	ctx context.Context, creds secrets.Store, acct *accounts.Account, client *http.Client,
 ) source.Connection {
-	kind, ok := c.kinds[acct.Kind]
-	if !ok {
-		return accounts.Served(acct, nil, fmt.Errorf("%w: %q", ErrUnknownKind, acct.Kind))
+	kind, err := c.Kind(acct.Kind)
+	if err != nil {
+		return accounts.Served(acct, "", nil, err)
 	}
 
 	return kind.Connect(ctx, acct, creds, client)
+}
+
+// Declaration returns what a kind of source declares of itself to the frontends, as
+// [accounts.Kind.Declaration] does.
+//
+// Parameters:
+//   - kind: the account kind, such as [accounts.KindSubsonic].
+//
+// Returns:
+//   - accounts.Declaration: the declaration.
+//   - error: [ErrUnknownKind] for a kind the connector was not given.
+func (c Connector) Declaration(kind string) (accounts.Declaration, error) {
+	signer, err := c.Kind(kind)
+	if err != nil {
+		return accounts.Declaration{}, err
+	}
+
+	return signer.Declaration(), nil
 }
 
 // Enlist builds the source of one account and lists it in registrar with its player. Startup

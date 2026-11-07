@@ -91,9 +91,11 @@ func (connectKind) Revise(acct *accounts.Account, _ *signin.Inputs) (accounts.Ac
 func (k connectKind) Connect(
 	ctx context.Context, acct *accounts.Account, creds secrets.Store, client *http.Client,
 ) source.Connection {
-	return accounts.Serve(ctx, acct, creds, func(stored map[string]secrets.Secret) (source.Server, error) {
+	build := func(stored map[string]secrets.Secret) (source.Server, error) {
 		return k(acct, stored, creds, client)
-	})
+	}
+
+	return accounts.Serve(ctx, acct, k.Declaration().Label, creds, build)
 }
 
 // stubOpener returns a kind that hands out a server with its own playback source, and records
@@ -249,6 +251,22 @@ func TestConnectorKind(t *testing.T) {
 	assert.Same(t, given, kind)
 
 	_, err = connector.Kind(accounts.KindPlex)
+	require.ErrorIs(t, err, ErrUnknownKind)
+}
+
+// TestConnectorDeclaration covers what a connector hands out of a kind it was given, as that kind
+// declares it, and the refusal of a kind it was not given.
+func TestConnectorDeclaration(t *testing.T) {
+	t.Parallel()
+
+	given := &fakeKind{}
+	connector := NewConnector(map[string]accounts.Kind{accounts.KindSubsonic: given})
+
+	decl, err := connector.Declaration(accounts.KindSubsonic)
+	require.NoError(t, err)
+	assert.Equal(t, given.Declaration(), decl)
+
+	_, err = connector.Declaration(accounts.KindPlex)
 	require.ErrorIs(t, err, ErrUnknownKind)
 }
 

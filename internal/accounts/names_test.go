@@ -63,20 +63,21 @@ func TestKey(t *testing.T) {
 }
 
 // TestDisplayName covers a source named after its kind in any case showing as the kind's label,
-// and any other name showing as it is.
+// or as the kind capitalized for a kind no driver declares, and any other name showing as it is.
 func TestDisplayName(t *testing.T) {
 	t.Parallel()
 
 	for _, tt := range []struct {
-		kind, name, want string
+		kind, label, name, want string
 	}{
-		{kind: KindSoundCloud, name: "soundcloud", want: "SoundCloud"},
-		{kind: KindYouTube, name: "YOUTUBE", want: "YouTube"},
-		{kind: KindPlex, name: "plex", want: "Plex"},
-		{kind: KindSoundCloud, name: "den", want: "den"},
-		{kind: KindSubsonic, name: "navidrome", want: "navidrome"},
+		{kind: KindSoundCloud, label: "SoundCloud", name: "soundcloud", want: "SoundCloud"},
+		{kind: KindYouTube, label: "YouTube", name: "YOUTUBE", want: "YouTube"},
+		{kind: KindPlex, label: "Plex", name: "plex", want: "Plex"},
+		{kind: "funkwhale", label: "", name: "funkwhale", want: "Funkwhale"},
+		{kind: KindSoundCloud, label: "SoundCloud", name: "den", want: "den"},
+		{kind: KindSubsonic, label: "Subsonic", name: "navidrome", want: "navidrome"},
 	} {
 		acct := Account{Kind: tt.kind, Name: tt.name}
-		assert.Equal(t, tt.want, acct.DisplayName(), tt.name)
+		assert.Equal(t, tt.want, acct.DisplayName(tt.label), tt.name)
 	}
 }

@@ -12,6 +12,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	accountstest "github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 )
 
@@ -33,7 +34,7 @@ func TestNowViewSource(t *testing.T) {
 		t.Run(key, func(t *testing.T) {
 			t.Parallel()
 
-			assert.Equal(t, want, sourceTitle(designMenu(), key))
+			assert.Equal(t, want, sourceTitle(designMenu(), (*accountstest.Accounts)(nil), key))
 		})
 	}
 }

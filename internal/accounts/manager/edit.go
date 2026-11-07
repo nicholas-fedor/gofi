@@ -159,7 +159,7 @@ func (m *Manager) TestEdit(ctx context.Context, key, method string, in *signin.I
 		return signin.Result{}, err
 	}
 
-	kind, err := m.kind(acct.Kind)
+	kind, err := m.connector.Kind(acct.Kind)
 	if err != nil {
 		return signin.Result{}, err
 	}
@@ -229,7 +229,15 @@ func (m *Manager) Rename(ctx context.Context, key, name string) (accounts.Accoun
 		return accounts.Account{}, err
 	}
 
-	m.registry.Rename(key, renamed.DisplayName())
+	// A source of a kind no driver declares shows its kind capitalized.
+	label := ""
+
+	decl, err := m.connector.Declaration(renamed.Kind)
+	if err == nil {
+		label = decl.Label
+	}
+
+	m.registry.Rename(key, renamed.DisplayName(label))
 
 	return renamed, nil
 }
@@ -329,7 +337,7 @@ func keep(_ secrets.Store, acct *accounts.Account) (accounts.Account, error) {
 //
 //nolint:ireturn // The manager holds each kind by its contract.
 func (m *Manager) plan(acct *accounts.Account, in *signin.Inputs) (accounts.Kind, accounts.EditPlan, error) {
-	kind, err := m.kind(acct.Kind)
+	kind, err := m.connector.Kind(acct.Kind)
 	if err != nil {
 		return nil, accounts.EditPlan{}, err
 	}

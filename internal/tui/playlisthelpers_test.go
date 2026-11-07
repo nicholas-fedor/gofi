@@ -24,6 +24,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/store"
 	"github.com/nicholas-fedor/gofi/internal/tui/chrome"
+	accountstest "github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	playliststest "github.com/nicholas-fedor/gofi/internal/tui/designtest/playlists"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
@@ -210,7 +211,7 @@ func boardPlaylistsView(
 		Favorites: nil, Call: nil, Load: nil, State: nil, Gone: nil, Now: playliststest.RecentNow,
 	}, playlistsview.Deps{
 		Library: lib, Builtins: builtins, Sources: func() []playlistsview.Source { return boardPlaylistSources(src) },
-		Load: nil, SourceName: func(key string) string { return sidebarName(playlistsLineup(), key) },
+		Load: nil, SourceName: func(key string) string { return sidebarName(playlistsLineup(), (*accountstest.Accounts)(nil), key) },
 	})
 
 	settlePlaylists(t, s, s.Resize(layout.Rect{

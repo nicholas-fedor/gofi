@@ -18,7 +18,7 @@ import (
 func TestNewView(t *testing.T) {
 	t.Parallel()
 
-	vw := newView()
+	vw := newView(nil)
 
 	assert.Equal(t, tabAlbums, vw.tab)
 	assert.Nil(t, vw.nowPlaying, "the Now playing view is built with the parts")

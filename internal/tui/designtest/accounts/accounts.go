@@ -9,6 +9,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/stretchr/testify/require"
+
 	"github.com/nicholas-fedor/gofi/internal/source/jellyfin"
 	"github.com/nicholas-fedor/gofi/internal/source/plex"
 	"github.com/nicholas-fedor/gofi/internal/source/soundcloud"
@@ -366,7 +368,7 @@ func ServerConn(key, name, kind string) source.Connection {
 //
 // Parameters:
 //   - t: the test.
-//   - acct: the account, whose fields are none.
+//   - acct: the account, whose fields are none, of a kind a driver declares.
 //   - server: the server, unused when err is set. It is asked for its playback source.
 //   - err: why the server could not be built, or nil.
 //
@@ -375,7 +377,10 @@ func ServerConn(key, name, kind string) source.Connection {
 func Served(t *testing.T, acct *accounts.Account, server source.Server, err error) source.Connection {
 	t.Helper()
 
-	return accounts.Serve(t.Context(), acct, nil, func(map[string]secrets.Secret) (source.Server, error) {
+	decl, declErr := (*Accounts)(nil).Declaration(acct.Kind)
+	require.NoError(t, declErr)
+
+	return accounts.Serve(t.Context(), acct, decl.Label, nil, func(map[string]secrets.Secret) (source.Server, error) {
 		if err != nil {
 			return nil, err
 		}

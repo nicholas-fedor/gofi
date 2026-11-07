@@ -11,6 +11,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/format"
 	"github.com/nicholas-fedor/gofi/internal/source"
+	accountstest "github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 )
 
@@ -39,6 +40,9 @@ func TestSidebarName(t *testing.T) {
 
 	lineup := []panel.Choice{{Key: "subsonic:3", Name: "Home server", Status: source.StatusConnected}}
 
-	assert.Equal(t, "Home server", sidebarName(lineup, "subsonic:3"))
-	assert.Equal(t, "Podcast", sidebarName(lineup, source.PodcastKey))
+	kinds := (*accountstest.Accounts)(nil)
+
+	assert.Equal(t, "Home server", sidebarName(lineup, kinds, "subsonic:3"))
+	assert.Equal(t, "Podcast", sidebarName(lineup, kinds, source.PodcastKey))
+	assert.Equal(t, "SoundCloud", sidebarName(lineup, kinds, "soundcloud:7"), "an unlisted source shows its kind's label")
 }

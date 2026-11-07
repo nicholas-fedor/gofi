@@ -45,18 +45,19 @@ func (m *Model) listedKey() string {
 //
 // Parameters:
 //   - lineup: the sources as the sidebar lists them.
+//   - kinds: declares the label of each kind of source.
 //   - key: the key of the source, such as "subsonic:3".
 //
 // Returns:
 //   - string: the source's display name, and its host when it has one.
-func sourceTitle(lineup []panel.Choice, key string) string {
+func sourceTitle(lineup []panel.Choice, kinds accounts.Declarer, key string) string {
 	for i := range lineup {
 		if lineup[i].Key == key {
 			return format.Join(lineup[i].Name, lineup[i].Host)
 		}
 	}
 
-	return accounts.SourceLabel(key)
+	return accounts.SourceLabel(key, kinds)
 }
 
 // openAddMenu opens the add source menu over the Sources view, with the cursor on its first kind.

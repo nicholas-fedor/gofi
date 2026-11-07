@@ -34,14 +34,18 @@ func (vw *view) playing(st *playback.State, surface color.Color) chrome.Playing 
 		return shown
 	}
 
-	name, status := accounts.SourceLabel(item.Source), unlistedStatus(item.Source)
+	name, status, listed := "", unlistedStatus(item.Source), false
 
 	for i := range vw.lineup {
 		if vw.lineup[i].Key == item.Source {
-			name, status = vw.lineup[i].Name, vw.lineup[i].Status
+			name, status, listed = vw.lineup[i].Name, vw.lineup[i].Status, true
 
 			break
 		}
+	}
+
+	if !listed {
+		name = accounts.SourceLabel(item.Source, vw.kinds)
 	}
 
 	look := sourcecard.Listed(status)

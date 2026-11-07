@@ -13,7 +13,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/e2e/fake/soundcloudtest"
-	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	accountstest "github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
@@ -219,12 +218,12 @@ func TestSoundCloudOutcomes(t *testing.T) {
 	rig, adder := soundcloudRig(t)
 
 	assert.Nil(t, send(rig.model, signin.SourceRenamedMsg{
-		Err: errors.New("taken"), Owner: nil, Key: boardSoundCloudKey, Account: accounts.Account{}, Gen: 0,
+		Err: errors.New("taken"), Owner: nil, Key: boardSoundCloudKey, Name: "", Gen: 0,
 	}))
 	assert.Contains(t, rig.log.String(), "could not rename the source")
 
 	assert.Nil(t, send(rig.model, signin.SourceRenamedMsg{
-		Err: nil, Owner: nil, Key: boardSoundCloudKey, Account: accounts.Account{}, Gen: 0,
+		Err: nil, Owner: nil, Key: boardSoundCloudKey, Name: "", Gen: 0,
 	}), "a source the model no longer lists keeps nothing to rename")
 
 	closedDialog := accountdialog.NewSignIn(accountdialog.Deps{

@@ -142,12 +142,14 @@ func (Kind) CheckEdit(*accounts.Account, *signin.Inputs) error {
 // Returns:
 //   - source.Connection: the server's source. When it could not be built, the source fails
 //     with missing credentials or a bad URL.
-func (Kind) Connect(
+func (k Kind) Connect(
 	ctx context.Context, acct *accounts.Account, creds secrets.Store, client *http.Client,
 ) source.Connection {
-	return accounts.Serve(ctx, acct, creds, func(stored map[string]secrets.Secret) (source.Server, error) {
+	build := func(stored map[string]secrets.Secret) (source.Server, error) {
 		return newServer(acct, stored, client)
-	})
+	}
+
+	return accounts.Serve(ctx, acct, k.Declaration().Label, creds, build)
 }
 
 // Declaration tells the frontends of Subsonic servers: a server is named by the user, signs in

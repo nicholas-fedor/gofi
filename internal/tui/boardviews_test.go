@@ -12,6 +12,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	accountstest "github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel"
@@ -59,7 +60,7 @@ func featureBoard(t *testing.T, vw *view, board string) bool {
 			State: func() *playback.State { return &st }, Gone: nil, Now: nil,
 		}, nowplaying.Deps{
 			Reports: &vw.scrobble, ServiceName: scrobble.LabelOf,
-			SourceName: func(key string) string { return sourceTitle(vw.lineup, key) },
+			SourceName: func(key string) string { return sourceTitle(vw.lineup, (*accountstest.Accounts)(nil), key) },
 		})
 		vw.nowPlaying.Output = designtest.NowPlayingOutput
 		vw.nowPlaying.Show()

@@ -29,7 +29,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/settings"
-	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
 // follow starts what follows the controller on wg until ctx is canceled:
@@ -74,12 +73,12 @@ func follow(
 //   - sess: the session with the settings.
 //   - ctrl: the controller they follow and drive.
 //   - art: the art cache, whose covers the media controls show.
-//   - registry: the sources, which the media controls name.
+//   - names: names the sources, as the media controls show them.
 //   - stop: stops gofi serve, or nil when gofi runs its own TUI.
 //   - log: receives their failures.
 func followDesktop(
 	ctx context.Context, wg *sync.WaitGroup, sess *session.Session, ctrl *playback.Controller, art *covers.Cache,
-	registry *source.Registry, stop func(), log *zerolog.Logger,
+	names accounts.Names, stop func(), log *zerolog.Logger,
 ) {
 	var (
 		app     mpris.App
@@ -104,7 +103,7 @@ func followDesktop(
 	}
 
 	for _, each := range []followers.Follower{
-		mpris.New(shared, ctrl, art, accounts.Names{Registry: registry}, app, log),
+		mpris.New(shared, ctrl, art, names, app, log),
 		notify.New(shared, sess.Settings, log),
 	} {
 		sharing.Go(func() { followers.Supervise(ctx, ctrl, followers.AlwaysOn, each, log) })

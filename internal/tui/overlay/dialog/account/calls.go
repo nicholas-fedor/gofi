@@ -91,12 +91,15 @@ func (d *Dialog) rename() (tea.Cmd, bool) {
 	d.busy, d.gen = true, d.gen+1
 	d.status = form.Status{Text: status.SavingCopy, Tone: form.ToneBusy}
 
-	accts, gen, key := d.deps.Accounts, d.gen, d.key
+	accts, gen, key, label := d.deps.Accounts, d.gen, d.key, d.kind.Decl.Label
 
 	return d.deps.Run(func(ctx context.Context) tea.Msg {
 		acct, err := accts.Rename(ctx, key, name)
+		if err != nil {
+			return signindialog.SourceRenamedMsg{Err: err, Owner: d, Key: key, Name: "", Gen: gen}
+		}
 
-		return signindialog.SourceRenamedMsg{Err: err, Owner: d, Key: key, Account: acct, Gen: gen}
+		return signindialog.SourceRenamedMsg{Err: nil, Owner: d, Key: key, Name: acct.DisplayName(label), Gen: gen}
 	}), false
 }
 

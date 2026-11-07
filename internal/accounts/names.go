@@ -54,11 +54,15 @@ func CheckName(name string) error {
 // in any case, as gofi source add youtube names it, shows the label of its kind, such as YouTube.
 // Any other source shows the name the user chose.
 //
+// Parameters:
+//   - label: the label the account's kind declares, such as YouTube, or "" for a kind no driver
+//     declares, whose source shows the kind capitalized.
+//
 // Returns:
 //   - string: the display name.
-func (a *Account) DisplayName() string {
+func (a *Account) DisplayName(label string) string {
 	if strings.EqualFold(a.Name, a.Kind) {
-		return serverLabel(a.Kind)
+		return labelOf(a.Kind, label)
 	}
 
 	return a.Name

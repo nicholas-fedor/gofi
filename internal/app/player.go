@@ -10,6 +10,8 @@ import (
 
 	"github.com/rs/zerolog"
 
+	"github.com/nicholas-fedor/gofi/internal/accounts"
+	"github.com/nicholas-fedor/gofi/internal/accounts/manager"
 	"github.com/nicholas-fedor/gofi/internal/audio/engine"
 	"github.com/nicholas-fedor/gofi/internal/audio/ffmpeg"
 	"github.com/nicholas-fedor/gofi/internal/audio/output"
@@ -134,7 +136,8 @@ func runPlayer(ctx context.Context, sess *session.Session, art *covers.Cache, lo
 	// answered rather than finding no gofi.
 	sock := ipc.Bind(ctx, sess.Dirs.Socket(), log)
 
-	followDesktop(ctx, &wg, sess, ctrl, art, srcs.registry, run.stop, log)
+	names := accounts.Names{Registry: srcs.registry, Kinds: manager.NewConnector(srcs.kinds)}
+	followDesktop(ctx, &wg, sess, ctrl, art, names, run.stop, log)
 	follow(ctx, &wg, sess, ctrl, srcs, run.events, log)
 
 	started := &player{

@@ -64,12 +64,21 @@ type EditPlan struct {
 	Forget []string
 }
 
+// Declarer hands out what each kind of source declares of itself, as the accounts manager does.
+type Declarer interface {
+	// Declaration returns what kind declares of itself, or fails for a kind no driver declares.
+	Declaration(kind string) (Declaration, error)
+}
+
 // Names names sources as gofi shows them outside the TUI, such as on the desktop: a listed
 // source by its own name, such as Navidrome, and any other by [SourceLabel], such as Internet
 // radio.
 type Names struct {
 	// Registry lists the sources.
 	Registry *source.Registry
+	// Kinds declares the label of each kind of source, which names a source the registry does
+	// not list.
+	Kinds Declarer
 }
 
 // PlaysVideos reports whether a source's tracks are videos, as a YouTube source's are. It tells
@@ -100,15 +109,16 @@ func UserPosted(key string) bool {
 }
 
 // SourceLabel returns the display name of a source by its key: Local, Internet radio, or the
-// name of the server software or service its key starts with, such as Navidrome for
-// subsonic:3.
+// label the kind its key starts with declares, such as Subsonic for subsonic:3.
 //
 // Parameters:
 //   - key: the source's key.
+//   - kinds: declares the label of each kind of source, or nil to declare none.
 //
 // Returns:
-//   - string: the display name, Unknown for no key, or the kind capitalized when it is not known.
-func SourceLabel(key string) string {
+//   - string: the display name, Unknown for no key, or the kind capitalized when no driver
+//     declares it.
+func SourceLabel(key string, kinds Declarer) string {
 	switch kind := kindOf(key); kind {
 	case source.LocalKey:
 		return "Local"
@@ -117,7 +127,16 @@ func SourceLabel(key string) string {
 	case "":
 		return "Unknown"
 	default:
-		return serverLabel(kind)
+		if kinds == nil {
+			return labelOf(kind, "")
+		}
+
+		decl, err := kinds.Declaration(kind)
+		if err != nil {
+			return labelOf(kind, "")
+		}
+
+		return labelOf(kind, decl.Label)
 	}
 }
 
@@ -133,7 +152,7 @@ func (n Names) Name(key string) string {
 		return name
 	}
 
-	return SourceLabel(key)
+	return SourceLabel(key, n.Kinds)
 }
 
 // AddOpensStore reports whether the secrets store opens before the kind's add does, so the user
@@ -183,27 +202,19 @@ func kindOf(key string) string {
 	return kind
 }
 
-// serverLabel is the display name of a kind of server or service, such as SoundCloud, whose
-// capitals the kind's key does not hold.
+// labelOf returns the label a source of kind shows: the label its kind declares, or the kind
+// capitalized for a kind no driver declares.
 //
 // Parameters:
-//   - kind: the kind, such as navidrome or soundcloud.
+//   - kind: the kind, such as soundcloud.
+//   - label: the label the kind declares, such as SoundCloud, or "".
 //
 // Returns:
-//   - string: the display name, or the kind capitalized when it is not known.
-func serverLabel(kind string) string {
-	switch kind {
-	case KindSubsonic:
-		return "Subsonic"
-	case KindJellyfin:
-		return "Jellyfin"
-	case KindPlex:
-		return "Plex"
-	case KindYouTube:
-		return "YouTube"
-	case KindSoundCloud:
-		return "SoundCloud"
-	default:
-		return strings.ToUpper(kind[:1]) + kind[1:]
+//   - string: the label.
+func labelOf(kind, label string) string {
+	if label != "" {
+		return label
 	}
+
+	return strings.ToUpper(kind[:1]) + kind[1:]
 }

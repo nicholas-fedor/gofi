@@ -4,7 +4,6 @@
 package signin
 
 import (
-	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
 )
@@ -48,8 +47,8 @@ type SourceRenamedMsg struct {
 	Owner any
 	// Key is the source's key.
 	Key string
-	// Account is the source's account under its new name.
-	Account accounts.Account
+	// Name is the source's name as the sidebar shows it under its new name.
+	Name string
 	// Gen is the call's number in its dialog.
 	Gen uint64
 }

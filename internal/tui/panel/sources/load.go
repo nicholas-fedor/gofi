@@ -258,7 +258,7 @@ func (s *State) renamed(msg *signin.SourceRenamedMsg) tea.Cmd {
 		return nil
 	}
 
-	src.Name = msg.Account.DisplayName()
+	src.Name = msg.Name
 
 	return s.replace(&src)
 }

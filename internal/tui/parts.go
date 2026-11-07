@@ -62,7 +62,7 @@ func (m *Model) registerParts(lists *library.Lists) {
 
 	m.view.lists = playlistsview.New(m.runtime(tabPlaylists), playlistsview.Deps{
 		Library: ownLibrary(&m.opts), Builtins: builtins, Sources: m.playlistSources, Load: m.loadPlaylistItems,
-		SourceName: func(key string) string { return sidebarName(m.view.lineup, key) },
+		SourceName: func(key string) string { return sidebarName(m.view.lineup, m.view.kinds, key) },
 		Stations:   m.opts.Radio.Stations,
 	})
 	m.view.radio = radio.New(m.runtime(tabRadio), m.radioDeps())
@@ -75,7 +75,7 @@ func (m *Model) registerParts(lists *library.Lists) {
 	})
 	m.view.nowPlaying = nowplaying.New(m.viewRuntime(), nowplaying.Deps{
 		Reports: &m.view.scrobble, ServiceName: scrobble.LabelOf,
-		SourceName: func(key string) string { return sourceTitle(m.view.lineup, key) },
+		SourceName: func(key string) string { return sourceTitle(m.view.lineup, m.view.kinds, key) },
 	})
 	m.view.search = searchview.New(m.viewRuntime(), searchview.Deps{
 		Lineup:       m.lineup.Tab(lineup.Albums, &m.log, searchview.Title),

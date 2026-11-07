@@ -182,9 +182,11 @@ func (k Kind) Connect(
 		containers = ffmpegContainers
 	}
 
-	return accounts.Serve(ctx, acct, creds, func(stored map[string]secrets.Secret) (source.Server, error) {
+	build := func(stored map[string]secrets.Secret) (source.Server, error) {
 		return newServer(acct, stored, client, containers)
-	})
+	}
+
+	return accounts.Serve(ctx, acct, k.Declaration().Label, creds, build)
 }
 
 // Declaration tells the frontends of Jellyfin servers: a server is named by the user, signs in

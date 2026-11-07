@@ -183,12 +183,14 @@ func (Kind) Check(
 // Returns:
 //   - source.Connection: the server's source, failing with [accounts.ErrMissingDetails], a bad
 //     address or a token the store does not hold when it could not be built.
-func (Kind) Connect(
+func (k Kind) Connect(
 	ctx context.Context, acct *accounts.Account, creds secrets.Store, client *http.Client,
 ) source.Connection {
-	return accounts.Serve(ctx, acct, creds, func(stored map[string]secrets.Secret) (source.Server, error) {
+	build := func(stored map[string]secrets.Secret) (source.Server, error) {
 		return newServer(acct, stored, creds, client)
-	})
+	}
+
+	return accounts.Serve(ctx, acct, k.Declaration().Label, creds, build)
 }
 
 // Keeps reports that every sign-in keeps credentials in the secrets store.

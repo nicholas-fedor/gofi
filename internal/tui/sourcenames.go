@@ -31,16 +31,17 @@ func unlistedStatus(key string) source.Status {
 //
 // Parameters:
 //   - lineup: the sources as the sidebar lists them.
+//   - kinds: declares the label of each kind of source.
 //   - key: the key of the source.
 //
 // Returns:
 //   - string: the name.
-func sidebarName(lineup []panel.Choice, key string) string {
+func sidebarName(lineup []panel.Choice, kinds accounts.Declarer, key string) string {
 	for i := range lineup {
 		if lineup[i].Key == key {
 			return lineup[i].Name
 		}
 	}
 
-	return accounts.SourceLabel(key)
+	return accounts.SourceLabel(key, kinds)
 }

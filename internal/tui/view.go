@@ -6,6 +6,7 @@ package tui
 import (
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/marks"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
@@ -72,6 +73,9 @@ type view struct {
 	// lineup lists every source as the sidebar shows it, in display order, with its status and
 	// its count of the kind the open view counts. The model lists them again after every message.
 	lineup []panel.Choice
+	// kinds declares the label of each kind of source, which names a source the sidebar does not
+	// list, such as one removed while its tracks stay queued. It is nil to declare none.
+	kinds accounts.Declarer
 	// tabs are the tabs of the strip and the sidebar, with how each opens, keys and draws, built
 	// once.
 	tabs []tabSpec
@@ -115,9 +119,12 @@ type view struct {
 // too, since they log through the model. The model makes them as it is built. The Add to playlist
 // menu edits no playlists. The Now playing view names no audio output until a snapshot names one.
 //
+// Parameters:
+//   - kinds: declares the label of each kind of source, or nil to declare none.
+//
 // Returns:
 //   - view: the state.
-func newView() view {
+func newView(kinds accounts.Declarer) view {
 	return view{
 		lists:      nil,
 		now:        time.Now,
@@ -139,6 +146,7 @@ func newView() view {
 		help:       help.State{Open: false},
 		warm:       nil,
 		lineup:     nil,
+		kinds:      kinds,
 		addTo:      playlistsview.NewAddTo(nil, nil),
 		tab:        tabAlbums,
 		tabs:       tabSpecs(),

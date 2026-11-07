@@ -120,7 +120,7 @@ func TestLandAccount(t *testing.T) {
 	require.True(t, ok)
 	assert.Contains(t, delivered(cmd), tea.Msg(panel.RefreshMsg{}), "the active source is listed again")
 
-	_, ok = s.Update(signindialog.SourceRenamedMsg{Err: nil, Key: designtest.ServerKey, Account: accounts.Account{Name: "Attic"}})
+	_, ok = s.Update(signindialog.SourceRenamedMsg{Err: nil, Key: designtest.ServerKey, Name: "Attic"})
 	require.True(t, ok)
 
 	renamed, _ := lineup.Connection(designtest.ServerKey)

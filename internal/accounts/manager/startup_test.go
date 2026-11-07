@@ -130,7 +130,7 @@ func TestStartLocked(t *testing.T) {
 	ctx := t.Context()
 
 	_, err := accounts.Add(ctx, f.db, f.creds, &accounts.Account{
-		Kind: accounts.KindYouTube, Name: "YouTube", URL: "https://www.youtube.com", Extra: map[string]string{"mode": "google"},
+		Kind: accounts.KindYouTube, Name: "yt", URL: "https://www.youtube.com", Extra: map[string]string{"mode": "google"},
 	}, map[string]secrets.Secret{"client_id": secrets.New("id")})
 	require.NoError(t, err)
 
@@ -152,7 +152,7 @@ func TestStartLocked(t *testing.T) {
 	creds := connector.Start(ctx, f.db, locked, registry, nil, &f.log)
 	conns := registry.All()
 	require.Len(t, conns, 3)
-	assert.Equal(t, []string{"den", "tube", "YouTube"}, []string{conns[0].Name, conns[1].Name, conns[2].Name})
+	assert.Equal(t, []string{"den", "tube", "yt"}, []string{conns[0].Name, conns[1].Name, conns[2].Name})
 	require.ErrorIs(t, conns[0].Err, secrets.ErrNoFile)
 	require.NoError(t, conns[1].Err, "a source that keeps no credentials plays")
 	require.ErrorIs(t, conns[2].Err, secrets.ErrNoFile)

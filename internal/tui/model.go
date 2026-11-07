@@ -136,7 +136,7 @@ func newModel(ctx context.Context, ctrl Controls, opts *modelOptions) *Model {
 		opts:     *opts,
 		palette:  style.Palette{},
 		state:    playback.State{},
-		view:     newView(),
+		view:     newView(opts.SignIn),
 		detected: theme.Dark,
 		pointer:  newPointer(time.Now),
 		drawn:    nil,
