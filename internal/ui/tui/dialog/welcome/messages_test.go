@@ -16,7 +16,8 @@ func TestWelcomeLandOthers(t *testing.T) {
 
 	r := newRig(t)
 
-	cmd, ok := r.dialog.Land(tea.FocusMsg{})
+	cmd, closed, ok := r.dialog.Land(tea.FocusMsg{})
 	assert.False(t, ok)
+	assert.False(t, closed)
 	assert.Nil(t, cmd)
 }

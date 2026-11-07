@@ -99,7 +99,7 @@ func TestSettingsWrite(t *testing.T) {
 	rig := newSectionRig(t, "settings-library-120x36")
 	music := filepath.Join(xdg.Home, "Music")
 
-	cmd := rig.state.Write(settings.LocalPathsKey, music)
+	cmd := rig.state.write(settings.LocalPathsKey, music)
 	assert.Equal(t, []string{music}, rig.state.values.folders(), "the change shows at once")
 	require.NotNil(t, cmd)
 
@@ -116,17 +116,17 @@ func TestSettingsWrite(t *testing.T) {
 	rig.store.Err = errFake
 	rig.state.deps.Lister = &designtest.SettingsLister{Err: nil, Values: nil}
 
-	msg, ok = rig.state.Write(settings.ReplayGainKey, "off")().(WrittenMsg)
+	msg, ok = rig.state.write(settings.ReplayGainKey, "off")().(WrittenMsg)
 	require.True(t, ok)
 	require.ErrorIs(t, msg.Err, errFake)
 	assert.Contains(t, msg.Err.Error(), "set "+settings.ReplayGainKey)
 	assert.NotNil(t, rig.state.landWritten(&msg), "a failed write reads the settings again")
 
 	rig.state.deps.Store = nil
-	assert.Nil(t, rig.state.Write(settings.ReplayGainKey, "track"), "without a store nothing is written")
+	assert.Nil(t, rig.state.write(settings.ReplayGainKey, "track"), "without a store nothing is written")
 	assert.Equal(t, "track", rig.state.values.text(settings.ReplayGainKey))
 
-	assert.Nil(t, rig.state.Write(settings.ReplayGainKey, "loud"))
+	assert.Nil(t, rig.state.write(settings.ReplayGainKey, "loud"))
 	assert.Equal(t, "track", rig.state.values.text(settings.ReplayGainKey), "a value the setting refuses shows nothing new")
 }
 
@@ -139,10 +139,10 @@ func TestSettingsWritesInOrder(t *testing.T) {
 
 	rig := newSectionRig(t, "settings-playback-120x36")
 
-	first := rig.state.Write(settings.ReplayGainPreampKey, "0.5")
+	first := rig.state.write(settings.ReplayGainPreampKey, "0.5")
 	require.NotNil(t, first)
-	assert.Nil(t, rig.state.Write(settings.ReplayGainPreampKey, "1"), "the second change waits")
-	assert.Nil(t, rig.state.Write(settings.ReplayGainPreampKey, "1.5"), "and the third takes its place")
+	assert.Nil(t, rig.state.write(settings.ReplayGainPreampKey, "1"), "the second change waits")
+	assert.Nil(t, rig.state.write(settings.ReplayGainPreampKey, "1.5"), "and the third takes its place")
 	assert.InDelta(t, 1.5, rig.state.values.number(settings.ReplayGainPreampKey), 1e-9, "the view shows the last change")
 
 	def, err := settings.Builtin().Lookup(settings.ReplayGainPreampKey)
@@ -164,5 +164,5 @@ func TestSettingsWritesInOrder(t *testing.T) {
 	assert.Equal(t, "1.5", rig.state.values.text(settings.ReplayGainPreampKey))
 	assert.Empty(t, rig.state.writes)
 
-	assert.NotNil(t, rig.state.Write(settings.ReplayGainPreampKey, "2"), "with nothing in flight, a change goes at once")
+	assert.NotNil(t, rig.state.write(settings.ReplayGainPreampKey, "2"), "with nothing in flight, a change goes at once")
 }

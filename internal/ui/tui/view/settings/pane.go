@@ -291,7 +291,7 @@ func (s *State) press(lines []paneLine, stops []int) tea.Cmd {
 
 	switch act.kind {
 	case actChoice:
-		return s.Write(act.key, act.choices[(s.chosenOf(act)+1)%len(act.choices)])
+		return s.write(act.key, act.choices[(s.chosenOf(act)+1)%len(act.choices)])
 	case actPress, actFlip:
 		return act.press(s.button)
 	case actEdit:
@@ -325,7 +325,7 @@ func (s *State) stepChoice(act *paneAct, by int) tea.Cmd {
 		return nil
 	}
 
-	return s.Write(act.key, act.choices[next])
+	return s.write(act.key, act.choices[next])
 }
 
 // stepBy steps a stepper's setting by one step, within its range.
@@ -344,7 +344,7 @@ func (s *State) stepBy(act *paneAct, by int) tea.Cmd {
 		return nil
 	}
 
-	return s.Write(act.key, strconv.FormatFloat(next, 'f', -1, 64))
+	return s.write(act.key, strconv.FormatFloat(next, 'f', -1, 64))
 }
 
 // stop returns the cursor's place among the lines of the shown section it stops on.

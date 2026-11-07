@@ -7,6 +7,12 @@ import (
 	tea "charm.land/bubbletea/v2"
 )
 
+// dismissedMsg delivers the outcome of recording the first run dismissed.
+type dismissedMsg struct {
+	// err is the failure, or nil.
+	err error
+}
+
 // tickMsg ends the pause after a folder changed, when the count starts unless the folders
 // changed again.
 type tickMsg struct {
@@ -26,27 +32,30 @@ type countedMsg struct {
 	missing bool
 }
 
-// Land takes in the outcome of a count, or the pause before one.
+// Land takes in the outcome of a count, or the pause before one. Neither closes the dialog.
 //
 // Parameters:
 //   - msg: the message.
 //
 // Returns:
-//   - tea.Cmd: the count the pause starts, or nil.
-//   - bool: whether the message was the dialog's.
-func (d *Dialog) Land(msg tea.Msg) (tea.Cmd, bool) {
+//   - cmd: the count the pause starts, or nil.
+//   - closed: always false.
+//   - ok: whether the message was the dialog's.
+//
+//nolint:nonamedreturns // Same-type returns need names.
+func (d *Dialog) Land(msg tea.Msg) (cmd tea.Cmd, closed, ok bool) {
 	switch msg := msg.(type) {
 	case tickMsg:
 		if msg.gen != d.gen {
-			return nil, true
+			return nil, false, true
 		}
 
-		return d.Count(), true
+		return d.Count(), false, true
 	case countedMsg:
 		d.landCount(&msg)
 
-		return nil, true
+		return nil, false, true
 	default:
-		return nil, false
+		return nil, false, false
 	}
 }

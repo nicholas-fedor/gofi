@@ -29,7 +29,7 @@ func (noTerminals) Terminals() []terminal.Entry { return nil }
 func hold(t *testing.T, rig *sectionRig, choice string) {
 	t.Helper()
 
-	rig.land(t, rig.state.Write(settings.TerminalKey, choice))
+	rig.land(t, rig.state.write(settings.TerminalKey, choice))
 }
 
 // TestPickerText covers what the closed picker reads: System default and the preferred terminal,

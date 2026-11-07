@@ -6,25 +6,32 @@ package welcome
 import (
 	"testing"
 
+	tea "charm.land/bubbletea/v2"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 )
 
-// TestWelcomeServerButtons covers the server buttons and Radio asking the caller for their
-// dialogs.
+// TestWelcomeServerButtons covers the server buttons and Radio asking for their dialogs, which
+// open over the first run.
 func TestWelcomeServerButtons(t *testing.T) {
 	t.Parallel()
 
 	r := newRig(t)
 
-	for control, want := range map[Control]Action{
-		Navidrome: OpensNavidrome, Radio: OpensStation, Jellyfin: OpensJellyfin, Plex: OpensPlex,
+	for control, want := range map[Control]tea.Msg{
+		Navidrome: view.AddSourceMsg{Kind: accounts.KindSubsonic}, Radio: view.AddStationMsg{},
+		Jellyfin: view.AddSourceMsg{Kind: accounts.KindJellyfin}, Plex: view.AddSourceMsg{Kind: accounts.KindPlex},
 	} {
 		r.focusOn(t, control)
 
-		_, action := r.dialog.Key(keymap.Enter, "")
-		assert.Equal(t, want, action, "control %d", control)
+		cmd, closed := r.dialog.Key(keymap.Enter, "")
+		assert.False(t, closed, "control %d", control)
+		require.NotNil(t, cmd, "control %d", control)
+		assert.Equal(t, want, cmd(), "control %d", control)
 	}
 }
 

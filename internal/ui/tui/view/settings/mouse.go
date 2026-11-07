@@ -177,7 +177,7 @@ func (s *State) clickPill(zone PillZone) tea.Cmd {
 		return nil
 	}
 
-	return s.Write(act.key, act.choices[zone.Pill])
+	return s.write(act.key, act.choices[zone.Pill])
 }
 
 // clickStep moves the cursor to the stepper and steps it, as the arrow keys do.

@@ -193,7 +193,7 @@ func (s *State) pickEntry(index int) tea.Cmd {
 		return nil
 	}
 
-	return s.Write(key, row.value)
+	return s.write(key, row.value)
 }
 
 // drawPicker draws a picker ending before a column: its text and arrow on the input fill, in the

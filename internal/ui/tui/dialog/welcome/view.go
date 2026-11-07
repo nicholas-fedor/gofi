@@ -95,7 +95,7 @@ func (d *Dialog) Draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) 
 	for i := range d.folders {
 		place := layout.Rect{Col: col, Row: row + 1 + i*folderStride, Width: folderWidth, Height: 1}
 		form.DrawField(cv, &place, &form.Field{
-			Tag: Zone{Index: i}, Input: &d.folders[i], Label: "", Focused: d.focus.At == i,
+			Tag: dialog.BeneathZone{Index: i}, Input: &d.folders[i], Label: "", Focused: d.focus.At == i,
 		}, pal)
 	}
 
@@ -171,9 +171,9 @@ func (d *Dialog) Gaps() []int {
 //   - control: the control.
 //
 // Returns:
-//   - Zone: the zone, at the control's place in the focus order.
-func (d *Dialog) ZoneOf(control Control) Zone {
-	return Zone{Index: slices.Index(d.controls(), control)}
+//   - dialog.BeneathZone: the zone, at the control's place in the focus order.
+func (d *Dialog) ZoneOf(control Control) dialog.BeneathZone {
+	return dialog.BeneathZone{Index: slices.Index(d.controls(), control)}
 }
 
 // drawTheme draws the theme row: the picked theme's name with the menu arrow, then Auto, Dark
@@ -200,18 +200,18 @@ func (d *Dialog) drawTheme(cv *canvas.Canvas, col, row int, focus Control, pal *
 
 	col += picker + pickerGap
 
-	segments := make([]form.Button, 0, len(d.deps.Appearances))
+	segments := make([]form.Button, 0, len(d.appearances))
 
-	for i, each := range d.deps.Appearances {
+	for i, each := range d.appearances {
 		kind := form.ButtonSecondary
-		if each.Mode == d.pick.Mode {
+		if each.mode == d.pick.Mode {
 			kind = form.ButtonPrimary
 		}
 
 		control := Auto + Control(i)
 
 		segments = append(segments, form.Button{
-			Tag: d.ZoneOf(control), Label: each.Label, Kind: kind, Focused: focus == control,
+			Tag: d.ZoneOf(control), Label: each.label, Kind: kind, Focused: focus == control,
 		})
 	}
 

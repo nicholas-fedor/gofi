@@ -185,7 +185,7 @@ func TestFittedDialogTakesClicks(t *testing.T) {
 	rig.send(t, tea.WindowSizeMsg{Width: 80, Height: 24})
 	rig.model.keepZones()
 
-	w := rig.model.view.welcome
+	w := welcomeOf(t, rig.model)
 	require.NotNil(t, w)
 
 	inside := dialogArea(80, 24)

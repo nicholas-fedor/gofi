@@ -63,6 +63,9 @@ type Model struct {
 	drawn *canvas.Canvas
 	// canvas is what every frame is drawn on, kept from one frame to the next.
 	canvas *canvas.Canvas
+	// opening is what the dialogs the model opened with start, such as the first run's count of
+	// its folder, which the first Init hands the program.
+	opening tea.Cmd
 	// held is the theme and appearance the settings hold, as their latest change reported them.
 	held theme.Pick
 	// lastKey is the last key press, which tells a quit from a close.
@@ -136,6 +139,7 @@ func newModel(ctx context.Context, ctrl Controls, opts *modelOptions) *Model {
 		pointer:  newPointer(time.Now),
 		drawn:    nil,
 		canvas:   nil,
+		opening:  nil,
 		held:     theme.Pick{Name: opts.Theme, Mode: opts.Appearance},
 		unmuted:  0,
 		width:    0,
@@ -159,7 +163,10 @@ func newModel(ctx context.Context, ctrl Controls, opts *modelOptions) *Model {
 	model.view.albums.Show()
 	model.listSources()
 	model.repaint()
-	model.openWelcome(ctx)
+
+	if opts.Welcome {
+		model.opening, _ = model.dialogAsk(tuiview.WelcomeMsg{}) //nolint:contextcheck // The runtime carries ctx.
+	}
 
 	return model
 }
@@ -180,7 +187,7 @@ func (m *Model) Init() tea.Cmd {
 
 	if !m.started {
 		m.started = true
-		warnings = tea.Batch(m.signInToasts(nil), m.countWelcome(), m.countLocal())
+		warnings = tea.Batch(m.signInToasts(nil), m.opening, m.countLocal())
 	}
 
 	if m.opts.Appearance == theme.ModeAuto {

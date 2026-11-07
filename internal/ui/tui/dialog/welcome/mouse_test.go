@@ -7,6 +7,10 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/source/accounts"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 )
 
 // TestWelcomeClick covers three clicks:
@@ -19,17 +23,18 @@ func TestWelcomeClick(t *testing.T) {
 	r := newRig(t)
 	d := r.dialog
 
-	cmd, action := d.Click(len(d.controls()))
+	cmd, closed := d.Click(len(d.controls()))
 	assert.Nil(t, cmd)
-	assert.Equal(t, Stays, action)
+	assert.False(t, closed)
 
-	cmd, action = d.Click(3)
-	assert.Nil(t, cmd)
-	assert.Equal(t, OpensNavidrome, action)
+	cmd, closed = d.Click(3)
+	require.NotNil(t, cmd)
+	assert.False(t, closed)
+	assert.Equal(t, view.AddSourceMsg{Kind: accounts.KindSubsonic}, cmd())
 	assert.Equal(t, Navidrome, d.Focused())
 
-	cmd, action = d.Click(0)
+	cmd, closed = d.Click(0)
 	assert.Nil(t, cmd)
-	assert.Equal(t, Stays, action, "a click on a folder focuses it")
+	assert.False(t, closed, "a click on a folder focuses it")
 	assert.Equal(t, Folder, d.Focused())
 }

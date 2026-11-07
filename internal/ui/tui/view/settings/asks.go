@@ -24,8 +24,6 @@ type ActionMsg struct {
 const (
 	// ActionOpenSources opens the Sources view.
 	ActionOpenSources Action = iota + 1
-	// ActionWelcome shows the first run again.
-	ActionWelcome
 	// ActionRescan scans the music folders.
 	ActionRescan
 )

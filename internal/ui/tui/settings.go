@@ -186,8 +186,6 @@ func (m *Model) settingsAct(msg *settingsview.ActionMsg) tea.Cmd {
 		m.closeSettings()
 
 		return m.openTab(tabSources)
-	case settingsview.ActionWelcome:
-		return m.welcomeAgain()
 	case settingsview.ActionRescan:
 		return m.rescanLibrary()
 	default:
@@ -225,26 +223,6 @@ func (m *Model) warn(err error, what string) {
 	if err != nil {
 		m.log.Warn().Err(err).Msg(what)
 	}
-}
-
-// welcomeAgain turns ui.first_run back on and opens the first run's Welcome dialog in place of
-// the Settings view.
-//
-// Returns:
-//   - tea.Cmd: the write and the count of the dialog's folder, or nil.
-func (m *Model) welcomeAgain() tea.Cmd {
-	var write tea.Cmd
-
-	if m.view.settings != nil {
-		write = m.view.settings.Write(settings.FirstRunKey, "true")
-	}
-
-	m.closeSettings()
-
-	m.opts.Welcome = true
-	m.openWelcome(m.ctx)
-
-	return tea.Batch(write, m.countWelcome())
 }
 
 // landThemeExported reports an export in a toast. An info toast shows the file's path, with the

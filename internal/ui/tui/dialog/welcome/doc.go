@@ -4,7 +4,7 @@
 // Package welcome holds the Welcome dialog of the first run. It shows over an empty Library panel
 // when gofi has no music folders and no servers. It asks for the music folders and shows how many
 // audio files they hold. It offers the servers to add. It picks the theme and previews it as it
-// is picked. Its count of the folders runs outside the update loop through the function the TUI
-// hands it. What it keeps goes through the TUI's own commands: the folders and their scan, the
-// theme and the dismissal of the first run. Its server buttons ask the TUI for their dialogs.
+// is picked. It counts, keeps and scans the folders through the setup the TUI hands it, and records
+// in the settings that the first run was dismissed. The theme it picks is kept through the TUI's
+// command. Its server buttons ask for their dialogs, which open over it.
 package welcome

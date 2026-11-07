@@ -4,31 +4,69 @@
 package welcome
 
 import (
+	"context"
+	"fmt"
+
 	tea "charm.land/bubbletea/v2"
+
+	"github.com/nicholas-fedor/gofi/internal/settings"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/live"
 )
 
-// dismiss records that the first run was dismissed, so it shows at no later start until the
-// setting is reset.
+// dismiss records in ui.first_run that the first run was dismissed, so it shows at no later start
+// until the setting is reset.
 //
 // Returns:
-//   - tea.Cmd: the caller's record of the dismissal, or nil when it dismisses for the session
-//     only.
+//   - tea.Cmd: the write, which delivers a dismissedMsg, or nil when the dialog dismisses for the
+//     session only.
 func (d *Dialog) dismiss() tea.Cmd {
-	if d.deps.Dismiss == nil {
+	store := d.deps.Settings
+	if store == nil {
 		return nil
 	}
 
-	return d.deps.Dismiss()
+	return d.rt.Run(func(ctx context.Context) tea.Msg {
+		_, err := store.Set(ctx, settings.FirstRunKey, []string{"false"})
+		if err != nil {
+			err = fmt.Errorf("set %s: %w", settings.FirstRunKey, err)
+		}
+
+		return dismissedMsg{err: err}
+	})
 }
 
-// skip closes the dialog and keeps nothing it picked. The screen goes back to the theme it
-// showed, and the count in flight stops. The first run shows no more.
+// keep keeps folders as the music folders and scans them.
+//
+// Parameters:
+//   - folders: the folders.
+//
+// Returns:
+//   - tea.Cmd: the work, which delivers a live.ScannedMsg.
+func (d *Dialog) keep(folders []string) tea.Cmd {
+	setup := d.deps.Setup
+
+	return d.rt.Run(func(ctx context.Context) tea.Msg {
+		err := setup.KeepFolders(ctx, folders)
+		if err != nil {
+			return live.ScannedMsg{Err: err, Changed: false}
+		}
+
+		_, err = setup.Scan(ctx)
+
+		return live.ScannedMsg{Err: err, Changed: err == nil}
+	})
+}
+
+// skip closes the dialog and keeps nothing it picked. The screen goes back to the theme the
+// settings hold, and the count in flight stops. The first run shows no more.
 //
 // Returns:
 //   - tea.Cmd: the command that records the first run dismissed, or nil.
 func (d *Dialog) skip() tea.Cmd {
 	d.stopCount()
-	d.deps.Apply(d.kept.Name, d.kept.Mode)
+
+	kept := d.deps.Kept()
+	d.deps.Apply(kept.Name, kept.Mode)
 
 	return d.dismiss()
 }
@@ -46,7 +84,7 @@ func (d *Dialog) start() tea.Cmd {
 	cmds := []tea.Cmd{d.dismiss()}
 
 	if len(folders) > 0 {
-		cmds = append(cmds, d.deps.Keep(folders))
+		cmds = append(cmds, d.keep(folders))
 	}
 
 	if d.deps.KeepTheme != nil {

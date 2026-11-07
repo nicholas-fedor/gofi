@@ -7,7 +7,6 @@ import (
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/artwork"
-	welcomedialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/welcome"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/help"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/marks"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/player"
@@ -48,9 +47,9 @@ type view struct {
 	// settings is the Settings view, which shows in place of the open tab, or nil while it is
 	// closed.
 	settings *settingsview.State
-	// welcome is the Welcome dialog of the first run, which shows in place of the open tab, or
-	// nil once it closed.
-	welcome *welcomedialog.Dialog
+	// welcome is the dialog beneath the others, the first run's Welcome dialog, which shows in
+	// place of the open tab, or nil once it closed.
+	welcome dialog.Dialog
 	// albums is the state of the Albums view: its listing, its cover grid, its order and its
 	// artist filter.
 	albums *albumsview.State

@@ -5,6 +5,8 @@ package welcome
 
 import (
 	"context"
+	"errors"
+	"slices"
 	"sync"
 	"testing"
 
@@ -12,19 +14,28 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 )
 
-// rig is a Welcome dialog wired to fakes that record what it counts, previews and keeps.
+// rig is a Welcome dialog wired to fakes that record what it counts, previews and keeps. The rig
+// is the dialog's setup of the folders and its settings.
 type rig struct {
 	// countErr fails the counts when set.
 	countErr error
+	// keepErr fails the keep of the folders when set.
+	keepErr error
+	// setErr fails the record of the dismissal when set.
+	setErr error
 	// dialog is the dialog.
 	dialog *Dialog
 	// found is what the counts find.
 	found source.FileCount
+	// held is the pick the settings hold.
+	held theme.Pick
 	// counted records the folders each count asked for, in order.
 	counted [][]string
 	// kept records the folders each keep asked for, in order.
@@ -35,14 +46,10 @@ type rig struct {
 	applied []string
 	// dismissals counts the records of the first run dismissed.
 	dismissals int
+	// scans counts the scans of the music folders.
+	scans int
 	// mu guards counted, which the counts write outside the update loop.
 	mu sync.Mutex
-}
-
-// keptMsg is what the rig's keep of the folders delivers.
-type keptMsg struct {
-	// folders are the folders kept.
-	folders []string
 }
 
 // themeKeptMsg is what the rig's keep of the theme delivers.
@@ -51,8 +58,14 @@ type themeKeptMsg struct {
 	pick theme.Pick
 }
 
-// dismissedMsg is what the rig's record of the dismissal delivers.
-type dismissedMsg struct{}
+// The rig counts, keeps and scans the folders and records the dismissal.
+var (
+	_ Setup  = (*rig)(nil)
+	_ Setter = (*rig)(nil)
+)
+
+// errFake is the failure the rig's calls return when a test asks them to fail.
+var errFake = errors.New("fake failure")
 
 // Board values.
 const (
@@ -61,50 +74,67 @@ const (
 )
 
 // newRig returns the Welcome dialog over ~/Music, with gofi's theme following a dark terminal.
-// Its counts find 8,412 audio files, and it keeps the theme and the dismissal.
+// Its counts find 8,412 audio files, and it keeps the theme and the dismissal. Its calls run at
+// once.
 func newRig(t *testing.T) *rig {
 	t.Helper()
 
 	themes, err := theme.Builtin()
 	require.NoError(t, err)
 
-	r := &rig{found: source.FileCount{Missing: nil, Files: boardFiles}}
-	r.dialog = New(&Deps{
-		Parent: t.Context(), Count: r.count,
+	r := &rig{
+		found: source.FileCount{Missing: nil, Files: boardFiles},
+		held:  theme.Pick{Name: theme.FallbackFamily, Mode: theme.ModeAuto},
+	}
+	rt := &view.Runtime{Ctx: t.Context(), Run: func(fn func(ctx context.Context) tea.Msg) tea.Cmd {
+		return func() tea.Msg { return fn(t.Context()) }
+	}}
+	r.dialog = New(rt, &Deps{
+		Setup: r, Settings: r,
 		Apply:   func(name, mode string) { r.applied = append(r.applied, name+"/"+mode) },
 		Resolve: func(pick theme.Pick) (*theme.Theme, bool) { return resolve(themes, pick) },
-		Keep: func(folders []string) tea.Cmd {
-			r.kept = append(r.kept, folders)
-
-			return func() tea.Msg { return keptMsg{folders: folders} }
-		},
 		KeepTheme: func(pick theme.Pick) tea.Cmd {
 			r.themes = append(r.themes, pick.Name+"/"+pick.Mode)
 
 			return func() tea.Msg { return themeKeptMsg{pick: pick} }
 		},
-		Dismiss: func() tea.Cmd {
-			r.dismissals++
-
-			return func() tea.Msg { return dismissedMsg{} }
-		},
-		Folder: "~/Music", Kept: theme.Pick{Name: theme.FallbackFamily, Mode: theme.ModeAuto},
-		Appearances: []Appearance{
-			{Mode: theme.ModeAuto, Label: "Auto"}, {Mode: theme.ModeDark, Label: "Dark"}, {Mode: theme.ModeLight, Label: "Light"},
-		},
+		Kept: func() theme.Pick { return r.held }, Folder: "~/Music",
 	})
 
 	return r
 }
 
-// count records the folders and answers with what the rig finds.
-func (r *rig) count(_ context.Context, folders []string) (source.FileCount, error) {
+// CountFiles records the folders and answers with what the rig finds.
+func (r *rig) CountFiles(_ context.Context, folders []string) (source.FileCount, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 
 	r.counted = append(r.counted, folders)
 
 	return r.found, r.countErr
+}
+
+// KeepFolders records the folders kept.
+func (r *rig) KeepFolders(_ context.Context, folders []string) error {
+	r.kept = append(r.kept, folders)
+
+	return r.keepErr
+}
+
+// Scan counts the scan.
+func (r *rig) Scan(context.Context) (source.ScanResult, error) {
+	r.scans++
+
+	return source.ScanResult{}, nil
+}
+
+// Set counts a record of the first run dismissed.
+func (r *rig) Set(_ context.Context, key string, args []string) (settings.Value, error) {
+	if key == settings.FirstRunKey && slices.Equal(args, []string{"false"}) {
+		r.dismissals++
+	}
+
+	return settings.Value{}, r.setErr
 }
 
 // focusOn moves the focus to the first control of a kind.
@@ -170,8 +200,8 @@ func TestWelcomeControls(t *testing.T) {
 	}, d.controls())
 	assert.Equal(t, Folder, d.Focused())
 
-	_, action := d.Key(keymap.Enter, "")
-	assert.Equal(t, Stays, action)
+	_, closed := d.Key(keymap.Enter, "")
+	assert.False(t, closed)
 	assert.Equal(t, AddFolder, d.Focused())
 
 	d.Key(keymap.Enter, "")
@@ -184,15 +214,31 @@ func TestWelcomeControls(t *testing.T) {
 	assert.Equal(t, Start, d.Focused(), "the focus goes round to Start")
 }
 
-// TestWelcomeStored covers a pick the settings hold after a change made elsewhere becoming the
-// theme Skip puts back.
-func TestWelcomeStored(t *testing.T) {
+// TestWelcomeKept covers the dialog opening on the pick the settings hold, and Skip putting back
+// the pick they hold by then, which a change made elsewhere can have changed.
+func TestWelcomeKept(t *testing.T) {
 	t.Parallel()
 
 	r := newRig(t)
-	r.dialog.Stored(theme.Pick{Name: "nord", Mode: theme.ModeDark})
+	assert.Equal(t, theme.Pick{Name: theme.FallbackFamily, Mode: theme.ModeAuto}, r.dialog.pick)
 
-	_, action := r.dialog.Key(keymap.Esc, "")
-	assert.Equal(t, Closes, action)
+	r.held = theme.Pick{Name: "nord", Mode: theme.ModeDark}
+
+	_, closed := r.dialog.Key(keymap.Esc, "")
+	assert.True(t, closed)
 	assert.Equal(t, []string{"nord/dark"}, r.applied)
+}
+
+// TestWelcomeRelease covers the dialog stopping the count in flight as it is dropped.
+func TestWelcomeRelease(t *testing.T) {
+	t.Parallel()
+
+	d := newRig(t).dialog
+	d.Beneath()
+
+	require.NotNil(t, d.Count())
+	require.NotNil(t, d.cancel)
+
+	d.Release()
+	assert.Nil(t, d.cancel)
 }

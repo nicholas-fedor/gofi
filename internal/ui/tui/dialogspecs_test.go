@@ -20,17 +20,21 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/ui/caption"
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
+	accountdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/account"
 	confirmdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/confirm"
 	folderdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/folder"
 	lastfmdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/lastfm"
 	listenbrainzdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/listenbrainz"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/playlistname"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	stationdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/station"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/stationimport"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/status"
+	welcomedialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/welcome"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/live"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
@@ -375,4 +379,254 @@ func TestConfirmAsk(t *testing.T) {
 
 	update(m, keyRune('y'))
 	assert.True(t, done)
+}
+
+// TestWelcomeShows covers the first run showing in place of the open tab. The breadcrumb names it,
+// and the sidebar lists no source. Init counts its folder's audio files.
+func TestWelcomeShows(t *testing.T) {
+	t.Parallel()
+
+	rig := newFlowRig(t, true)
+	require.NotNil(t, rig.model.view.welcome)
+
+	drain(t, rig.model, rig.model.Init())
+
+	frame := plainFrame(rig.model)
+	assert.Contains(t, frame, caption.FirstRunLabel)
+	assert.Contains(t, frame, noSourcesCopy)
+	assert.Contains(t, frame, "8,412 audio files found")
+	assert.Equal(t, []string{caption.FirstRunLabel}, crumbsOf(&rig.model.view))
+}
+
+// TestWelcomeHidden covers the first run not showing when the options do not ask for it, or when
+// the model has nothing to keep what it picks with. Init then counts nothing.
+func TestWelcomeHidden(t *testing.T) {
+	t.Parallel()
+
+	rig := newFlowRig(t, false)
+	assert.Nil(t, rig.model.view.welcome)
+	assert.Nil(t, rig.model.opening)
+
+	rig.model.opts.Setup = nil
+	cmd, asked := rig.model.dialogAsk(tuiview.WelcomeMsg{})
+	assert.True(t, asked)
+	assert.Nil(t, cmd)
+	assert.Nil(t, rig.model.view.welcome)
+}
+
+// TestWelcomeOpensDialogs covers the Navidrome button opening the Add Navidrome / Subsonic dialog
+// over the first run. A server added through it shows in the sidebar in place of none yet. The
+// Radio button's Add station dialog adds a station, which the Radio view lists as it first opens.
+func TestWelcomeOpensDialogs(t *testing.T) {
+	t.Parallel()
+
+	rig := newFlowRig(t, true)
+	w := welcomeOf(t, rig.model)
+
+	focusWelcome(t, w, welcomedialog.Navidrome)
+	rig.send(t, tea.KeyPressMsg{Code: tea.KeyEnter})
+	require.IsType(t, &accountdialog.Dialog{}, rig.model.view.dialog)
+
+	rig.send(t, tea.KeyPressMsg{Code: tea.KeyEscape})
+	assert.Nil(t, rig.model.view.dialog)
+	require.NotNil(t, rig.model.view.welcome, "esc closed the dialog over the first run")
+
+	rig.send(t, signin.ServerAddedMsg{Err: nil, Conn: rig.adder.Conn, Albums: menuServerCount, Gen: 0})
+	assert.NotContains(t, plainFrame(rig.model), noSourcesCopy)
+	assert.Contains(t, plainFrame(rig.model), "Navidrome   2,104")
+
+	focusWelcome(t, w, welcomedialog.Radio)
+	rig.send(t, tea.KeyPressMsg{Code: tea.KeyEnter})
+	require.IsType(t, &stationdialog.Dialog{}, rig.model.view.dialog)
+
+	rig.send(t, tea.PasteMsg{Content: "FIP"})
+	rig.send(t, tea.KeyPressMsg{Code: tea.KeyEnter})
+	rig.send(t, tea.PasteMsg{Content: "https://icecast.radiofrance.fr/fip-hifi.aac"})
+	rig.send(t, tea.KeyPressMsg{Code: tea.KeyEnter})
+
+	assert.Nil(t, rig.model.view.dialog)
+	assert.Equal(t, []string{"FIP=https://icecast.radiofrance.fr/fip-hifi.aac"}, rig.stations.Added)
+	assert.False(t, rig.model.view.radio.Loaded(), "the Radio view lists the stations as it first opens")
+
+	rig.send(t, stationdialog.AddedMsg{Err: errFake, Owner: nil, Gen: 0})
+	assert.Contains(t, rig.log.String(), "could not add the station")
+}
+
+// TestWelcomeOpensSignIns covers the Jellyfin button opening the Add Jellyfin dialog over the
+// first run, and the Plex button the Link Plex dialog, which asks plex.tv for a code as it
+// opens.
+func TestWelcomeOpensSignIns(t *testing.T) {
+	t.Parallel()
+
+	rig := newFlowRig(t, true)
+	w := welcomeOf(t, rig.model)
+
+	focusWelcome(t, w, welcomedialog.Jellyfin)
+	rig.send(t, tea.KeyPressMsg{Code: tea.KeyEnter})
+	require.IsType(t, &accountdialog.Dialog{}, rig.model.view.dialog)
+
+	rig.send(t, tea.KeyPressMsg{Code: tea.KeyEscape})
+	focusWelcome(t, w, welcomedialog.Plex)
+
+	cmd := openFlow(t, rig.model, tea.KeyPressMsg{Code: tea.KeyEnter})
+	require.IsType(t, &accountdialog.Dialog{}, rig.model.view.dialog)
+	require.NotNil(t, cmd)
+	assert.NotNil(t, rig.model.view.welcome, "the dialog shows over the first run")
+}
+
+// TestWelcomeStartScans covers Start closing the first run, keeping its folder and scanning it. The
+// local files, which are active, list again with what the scan found. A failed scan is logged.
+func TestWelcomeStartScans(t *testing.T) {
+	t.Parallel()
+
+	rig := newFlowRig(t, true)
+	browser := listingBrowser(source.LocalKey, 3, 3)
+	editSource(rig.model.lineup, 0, func(src *source.Connection) { src.Browser = browser })
+
+	focusWelcome(t, welcomeOf(t, rig.model), welcomedialog.Start)
+	rig.send(t, tea.KeyPressMsg{Code: tea.KeyEnter})
+
+	assert.Nil(t, rig.model.view.welcome)
+	assert.Equal(t, [][]string{{"~/Music"}}, rig.setup.kept)
+	assert.Equal(t, 1, rig.setup.scans)
+	assert.NotEmpty(t, browser.queries, "the local files were listed again")
+	assert.Contains(t, plainFrame(rig.model), "● Local")
+
+	rig.send(t, live.ScannedMsg{Err: errFake, Changed: false})
+	assert.Contains(t, rig.log.String(), "could not scan the music folders")
+
+	assert.Nil(t, rig.model.landScan(&live.ScannedMsg{Err: nil, Changed: false}), "a scan that changed nothing")
+
+	rig.model.lineup.Choose(source.LocalKey)
+	rig.model.lineup.Add(&source.Connection{Key: "zed:9", Name: "Zed"})
+	rig.model.lineup.Choose("zed:9")
+
+	before := len(browser.queries)
+
+	for _, msg := range runBatch(t, rig.model.landScan(&live.ScannedMsg{Err: nil, Changed: true})) {
+		rig.model.Update(msg)
+	}
+
+	assert.Len(t, browser.queries, before+1, "a server that is active lists nothing, and the files are counted")
+
+	total, ok := rig.model.lineup.Total(source.LocalKey)
+	require.True(t, ok)
+	assert.Equal(t, 3, total, "the sidebar counts the local files")
+}
+
+// TestWelcomeSkipKey covers esc on the first run closing it, which leaves the sidebar listing
+// the local files.
+func TestWelcomeSkipKey(t *testing.T) {
+	t.Parallel()
+
+	rig := newFlowRig(t, true)
+	rig.send(t, tea.KeyPressMsg{Code: tea.KeyEscape})
+
+	assert.Nil(t, rig.model.view.welcome)
+	assert.Empty(t, rig.setup.kept)
+	assert.Contains(t, plainFrame(rig.model), "● Local")
+}
+
+// TestWelcomeDismissedLogged covers a dismissal that could not be kept being logged.
+func TestWelcomeDismissedLogged(t *testing.T) {
+	t.Parallel()
+
+	rig := newFlowRig(t, true)
+	db, cfg := settingsDB(t)
+	rig.model.opts.Settings = cfg
+	rig.send(t, tuiview.WelcomeMsg{})
+	require.NoError(t, db.Close())
+
+	rig.send(t, tea.KeyPressMsg{Code: tea.KeyEscape})
+	assert.Nil(t, rig.model.view.welcome)
+	assert.Contains(t, rig.log.String(), "could not keep the first run dismissed")
+}
+
+// focusWelcome moves the Welcome dialog's focus to the first control of a kind, a step at a time
+// as tab does.
+func focusWelcome(t *testing.T, w *welcomedialog.Dialog, control welcomedialog.Control) {
+	t.Helper()
+
+	for range w.ZoneOf(welcomedialog.Start).Index + 1 {
+		if w.Focused() == control {
+			return
+		}
+
+		w.Key(keymap.NextFocus, "")
+	}
+
+	require.Failf(t, "no such control", "%d", control)
+}
+
+// TestWelcomeKeeps covers what Start keeps through the model's settings and setup: the dismissal
+// in ui.first_run, the picked appearance, and the folder, which is then scanned.
+func TestWelcomeKeeps(t *testing.T) {
+	t.Parallel()
+
+	rig := newFlowRig(t, true)
+	_, cfg := settingsDB(t)
+	rig.model.opts.Settings = cfg
+	rig.send(t, tuiview.WelcomeMsg{})
+
+	w := welcomeOf(t, rig.model)
+	focusWelcome(t, w, welcomedialog.Light)
+	rig.send(t, tea.KeyPressMsg{Code: tea.KeyEnter})
+	focusWelcome(t, w, welcomedialog.Start)
+	rig.send(t, tea.KeyPressMsg{Code: tea.KeyEnter})
+
+	on, err := settings.Get(t.Context(), cfg, settings.FirstRun)
+	require.NoError(t, err)
+	assert.False(t, on)
+
+	appearance, err := cfg.Get(t.Context(), settings.AppearanceKey)
+	require.NoError(t, err)
+	assert.Equal(t, theme.ModeLight, appearance.Text)
+
+	assert.Equal(t, [][]string{{"~/Music"}}, rig.setup.kept)
+	assert.Equal(t, 1, rig.setup.scans)
+}
+
+// welcomeOf returns the first run's Welcome dialog, which the model shows beneath the others.
+//
+// Parameters:
+//   - t: the test.
+//   - m: the model.
+//
+// Returns:
+//   - *welcomedialog.Dialog: the dialog.
+func welcomeOf(t *testing.T, m *Model) *welcomedialog.Dialog {
+	t.Helper()
+
+	w, ok := m.view.welcome.(*welcomedialog.Dialog)
+	require.True(t, ok, "the first run shows")
+
+	return w
+}
+
+// runBatch runs a command and the commands of the batches it returns. It returns what they deliver.
+func runBatch(t *testing.T, cmd tea.Cmd) []tea.Msg {
+	t.Helper()
+
+	var msgs []tea.Msg
+
+	queue := []tea.Cmd{cmd}
+	for len(queue) > 0 {
+		next := queue[0]
+		queue = queue[1:]
+
+		if next == nil {
+			continue
+		}
+
+		switch msg := next().(type) {
+		case nil:
+			// The command delivered nothing.
+		case tea.BatchMsg:
+			queue = append(queue, msg...)
+		default:
+			msgs = append(msgs, msg)
+		}
+	}
+
+	return msgs
 }

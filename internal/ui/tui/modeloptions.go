@@ -6,6 +6,7 @@ package tui
 import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
+	welcomedialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/welcome"
 	sourcesview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/sources"
 )
 
@@ -19,7 +20,7 @@ type modelOptions struct { // betteralign:ignore // The embedded options come fi
 	Admin sourceAdmin
 	// Setup keeps the music folders the first run picks. A model without one shows no first
 	// run.
-	Setup LibrarySetup
+	Setup welcomedialog.Setup
 }
 
 // sourceAdmin is what the Sources view changes the sources through and reads the details of its

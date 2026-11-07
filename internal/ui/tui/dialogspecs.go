@@ -20,11 +20,20 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/stationimport"
 	themeeditordialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/themeeditor"
 	themeimportdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/themeimport"
+	welcomedialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/welcome"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/toast"
 	tuiview "github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
 )
+
+// beneath is a dialog that shows in place of the open tab and the Settings view, beneath the other
+// dialogs, such as the first run's Welcome dialog. The other dialogs open over it and close back
+// to it.
+type beneath interface {
+	// Beneath marks the dialog.
+	Beneath()
+}
 
 // Copy of the toast of a dialog the window is too small for, from the theme toasts legend.
 const (
@@ -36,7 +45,8 @@ const (
 
 // viewDialogs returns the specs of the dialogs whose packages own them, each opened over the
 // views' runtime: the secrets gate and the confirmation, then the dialogs of the themes, the
-// sources, the scrobbling services, the music folders, the playlists and the stations.
+// sources, the scrobbling services, the music folders, the playlists and the stations, and the
+// first run's Welcome dialog.
 //
 // Returns:
 //   - []tuiview.DialogSpec: the specs.
@@ -78,7 +88,27 @@ func (m *Model) viewDialogs() []tuiview.DialogSpec {
 		themeeditordialog.Spec(m.opts.ThemeFiles, m.repaint, themes), themeimportdialog.Spec(m.opts.ThemeFiles, themes),
 		accountdialog.Spec(accounts), lastfmdialog.Spec(linker), listenbrainzdialog.Spec(linker),
 		folderdialog.Spec(), playlistname.Spec(names), stationdialog.Spec(kept), stationimport.Spec(importer),
+		welcomedialog.Spec(m.firstRun()),
 	}
+}
+
+// firstRun returns what the first run's Welcome dialog counts, previews and keeps with. It keeps
+// the dismissal and the theme for the session only while the model has no settings.
+//
+// Returns:
+//   - *welcomedialog.Deps: the dialog's deps.
+func (m *Model) firstRun() *welcomedialog.Deps {
+	resolver := &theme.Resolver{Themes: m.opts.Themes, Detected: m.detected}
+	deps := &welcomedialog.Deps{
+		Setup: m.opts.Setup, Settings: nil, Apply: m.applyTheme, Resolve: resolver.Resolve, KeepTheme: nil,
+		Kept: func() theme.Pick { return m.held }, Folder: m.opts.Folder,
+	}
+
+	if m.opts.Settings != nil {
+		deps.Settings, deps.KeepTheme = m.opts.Settings, m.keepPick
+	}
+
+	return deps
 }
 
 // dialogLand takes in an outcome of the dialogs whose packages own them, whether the dialog still
@@ -104,7 +134,9 @@ func (m *Model) dialogLand(msg tea.Msg) (tea.Cmd, bool) {
 	return nil, false
 }
 
-// dialogAsk opens the dialog a view's message asks for.
+// dialogAsk opens the dialog a view's message asks for. A dialog beneath the others shows in
+// place of the open tab and the Settings view, which it closes. A dialog that shows only in the
+// full layout opens in no smaller window, and a warning toast says how large the window must be.
 //
 // Parameters:
 //   - msg: the message.
@@ -120,6 +152,15 @@ func (m *Model) dialogAsk(msg tea.Msg) (tea.Cmd, bool) {
 		}
 
 		if opened == nil {
+			return cmd, true
+		}
+
+		if _, under := opened.(beneath); under {
+			m.closeSettings()
+			m.closeWelcome()
+
+			m.view.welcome = opened
+
 			return cmd, true
 		}
 

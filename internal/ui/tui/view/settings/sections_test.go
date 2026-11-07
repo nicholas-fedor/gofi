@@ -322,7 +322,7 @@ func TestCheckDesktop(t *testing.T) {
 
 // TestAdvancedLines covers the Advanced section: the mouse, how covers draw, the welcome's
 // button, where credentials are kept, the directories from the home directory and the log level.
-// The welcome's button asks the caller to show the first run again.
+// The welcome's button turns the first run back on and asks for it again.
 func TestAdvancedLines(t *testing.T) {
 	t.Parallel()
 
@@ -336,7 +336,11 @@ func TestAdvancedLines(t *testing.T) {
 	assert.Equal(t, sourcecard.BackendName(secrets.BackendKeyring), lines[8].value.text)
 	assert.Equal(t, "~/.config/gofi", lines[17].value.text)
 	assert.Equal(t, "info", lines[21].value.text)
-	assert.Equal(t, ActionMsg{Act: ActionWelcome}, lines[11].act.press(0)())
+	asked := lines[11].act.press(0)
+	require.NotNil(t, asked)
+
+	assert.Equal(t, tuiview.WelcomeMsg{}, asked(), "a view without a store writes nothing")
+	assert.Equal(t, "true", state.values[settings.FirstRunKey].Text)
 
 	file := state.values[settings.SecretsBackendKey]
 	file.Text = secrets.BackendFile

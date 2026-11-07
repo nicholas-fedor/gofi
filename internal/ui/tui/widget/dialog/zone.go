@@ -12,3 +12,11 @@ type ControlZone struct {
 	// Index is the control's place in the dialog's focus order.
 	Index int
 }
+
+// BeneathZone is a control of the dialog that shows beneath the others, such as a button of the
+// first run's Welcome dialog. A click on it reaches that dialog's [Dialog.Click] while no other
+// dialog shows over it.
+type BeneathZone struct {
+	// Index is the control's place in the dialog's focus order.
+	Index int
+}

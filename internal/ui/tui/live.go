@@ -137,7 +137,7 @@ func (m *Model) takeListing(msg *live.ListedMsg) tea.Cmd {
 }
 
 // takePick takes in the pick the settings hold. While the Settings view or the first run shows, it
-// puts the pick back when it closes. Otherwise a pick other than the one the screen shows repaints
+// puts that pick back when it closes. Otherwise a pick other than the one the screen shows repaints
 // the whole TUI.
 //
 // Parameters:
@@ -147,10 +147,34 @@ func (m *Model) takePick(pick theme.Pick) {
 	case m.view.settings != nil:
 		m.view.settings.Stored(pick)
 	case m.view.welcome != nil:
-		m.view.welcome.Stored(pick)
+		// The first run reads the pick the settings hold as it skips.
 	case pick != theme.Pick{Name: m.opts.Theme, Mode: m.opts.Appearance}:
 		m.applyTheme(pick.Name, pick.Mode)
 	default:
 		// The screen shows the pick already.
 	}
+}
+
+// landScan takes in a scan of the music folders: the first run's, the one gofi local scan asked
+// for, or a rescan gofi started itself. A failed scan is logged. A scan that changed the index
+// counts the local files again for the sidebar and their card. While they are the active source, it
+// lists them again, with the cursor kept on its album where it can be.
+//
+// Parameters:
+//   - msg: the outcome.
+//
+// Returns:
+//   - tea.Cmd: the count and the commands for the local files' pages, or nil.
+func (m *Model) landScan(msg *live.ScannedMsg) tea.Cmd {
+	if msg.Err != nil {
+		m.log.Warn().Err(msg.Err).Msg("could not scan the music folders")
+
+		return nil
+	}
+
+	if !msg.Changed {
+		return nil
+	}
+
+	return tea.Batch(m.countLocal(), m.relistLocal())
 }

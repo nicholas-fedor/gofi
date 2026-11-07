@@ -72,7 +72,7 @@ func (s *State) typeKey(key, text string) (tea.Cmd, bool) {
 			return nil, true
 		}
 
-		return s.Write(edit.key, value), true
+		return s.write(edit.key, value), true
 	case keymap.Esc:
 		s.edit = nil
 

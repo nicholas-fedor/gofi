@@ -6,8 +6,10 @@ package welcome
 import (
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
@@ -24,17 +26,17 @@ import (
 //
 // Returns:
 //   - tea.Cmd: the command the key starts, or nil.
-//   - Action: what the key asks of the caller.
-func (d *Dialog) Key(key, text string) (tea.Cmd, Action) {
+//   - bool: whether the dialog closed.
+func (d *Dialog) Key(key, text string) (tea.Cmd, bool) {
 	switch {
 	case key == keymap.Esc:
-		return d.skip(), Closes
+		return d.skip(), true
 	case key == keymap.Enter:
 		return d.press()
 	case d.focus.Move(key):
-		return nil, Stays
+		return nil, false
 	default:
-		return d.edit(key, text), Stays
+		return d.edit(key, text), false
 	}
 }
 
@@ -86,17 +88,17 @@ func (d *Dialog) edit(key, text string) tea.Cmd {
 //   - add folder adds an empty folder below the last and focuses it.
 //   - the theme picker picks the next theme.
 //   - an appearance picks itself.
-//   - the server, Skip and Start buttons ask the caller for their dialog or to close.
+//   - the server buttons ask for their dialogs over this one.
+//   - Skip and Start close the dialog.
 //
 // Returns:
 //   - tea.Cmd: the command the press starts, or nil.
-//   - Action: what the press asks of the caller.
-func (d *Dialog) press() (tea.Cmd, Action) {
+//   - bool: whether the dialog closed.
+func (d *Dialog) press() (tea.Cmd, bool) {
 	control := d.Focused()
 
-	action, ok := serverDialog(control)
-	if ok {
-		return nil, action
+	if ask, ok := serverAsk(control); ok {
+		return ask, false
 	}
 
 	switch control {
@@ -110,35 +112,36 @@ func (d *Dialog) press() (tea.Cmd, Action) {
 	case Auto, Dark, Light:
 		d.repaint(theme.Pick{Name: d.pick.Name, Mode: d.appearanceOf(control)})
 	case Skip:
-		return d.skip(), Closes
+		return d.skip(), true
 	case Start:
-		return d.start(), Closes
+		return d.start(), true
 	default:
 		// The server buttons ask for their dialogs above.
 	}
 
-	return nil, Stays
+	return nil, false
 }
 
-// serverDialog returns the dialog a server button of the first run asks the caller for.
+// serverAsk returns the ask for the dialog a server button of the first run opens over it: Add
+// Jellyfin, Add Navidrome / Subsonic, Link Plex or Add station.
 //
 // Parameters:
 //   - control: the control.
 //
 // Returns:
-//   - Action: the dialog to open, or Stays for a control that is no server button.
+//   - tea.Cmd: the ask, or nil for a control that is no server button.
 //   - bool: whether the control is a server button.
-func serverDialog(control Control) (Action, bool) {
+func serverAsk(control Control) (tea.Cmd, bool) {
 	switch control {
 	case Jellyfin:
-		return OpensJellyfin, true
+		return view.Ask(view.AddSourceMsg{Kind: accounts.KindJellyfin}), true
 	case Navidrome:
-		return OpensNavidrome, true
+		return view.Ask(view.AddSourceMsg{Kind: accounts.KindSubsonic}), true
 	case Plex:
-		return OpensPlex, true
+		return view.Ask(view.AddSourceMsg{Kind: accounts.KindPlex}), true
 	case Radio:
-		return OpensStation, true
+		return view.Ask(view.AddStationMsg{}), true
 	default:
-		return Stays, false
+		return nil, false
 	}
 }

@@ -46,23 +46,16 @@ func TestSettingsOpenSources(t *testing.T) {
 	assert.Equal(t, tabSources, m.view.tab)
 }
 
-// TestSettingsWelcomeAgain covers Show the welcome again: ui.first_run is on again and the
-// Welcome dialog shows in place of the Settings view.
+// TestSettingsWelcomeAgain covers the ask of Show the welcome again, whose Welcome dialog shows in
+// place of the Settings view, which it closes.
 func TestSettingsWelcomeAgain(t *testing.T) {
 	t.Parallel()
 
-	m, cfg := settingsModel(t, func(opts *modelOptions) { opts.Setup = newFakeSetup() })
+	m, _ := settingsModel(t, func(opts *modelOptions) { opts.Setup = newFakeSetup() })
 
-	_, err := cfg.Set(t.Context(), settings.FirstRunKey, []string{"false"})
-	require.NoError(t, err)
-
-	update(m, settingsview.ActionMsg{Act: settingsview.ActionWelcome})
+	update(m, tuiview.WelcomeMsg{})
 	assert.Nil(t, m.view.settings)
 	require.NotNil(t, m.view.welcome)
-
-	on, err := settings.Get(t.Context(), cfg, settings.FirstRun)
-	require.NoError(t, err)
-	assert.True(t, on)
 	assert.Equal(t, []string{caption.FirstRunLabel}, crumbsOf(&m.view))
 }
 

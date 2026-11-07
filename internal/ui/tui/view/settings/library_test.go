@@ -52,7 +52,7 @@ func TestLibraryNoFolders(t *testing.T) {
 	t.Parallel()
 
 	state := settingsBoardState(t, "settings-library-120x36")
-	state.Write(settings.LocalPathsKey)
+	state.write(settings.LocalPathsKey)
 
 	lines := state.libraryLines()
 	assert.Equal(t, noFoldersCopy, lines[6].label)
@@ -88,7 +88,7 @@ func TestFolderStatus(t *testing.T) {
 	rewatch(source.FolderPolled, 0)
 	assert.Equal(t, "checking every 1 min", state.folderStatus(designtest.BoardNASFolder), "at least a minute")
 
-	state.Write(settings.LocalWatchKey, textFalse)
+	state.write(settings.LocalWatchKey, textFalse)
 	assert.Empty(t, state.folderStatus(music), "watching is off")
 
 	state.deps.Sources = nil

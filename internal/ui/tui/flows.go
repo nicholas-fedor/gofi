@@ -29,8 +29,8 @@ func (m *Model) closeDialog() {
 	open.Release()
 }
 
-// flowKey hands a key press to the open flow dialog, or to the Welcome dialog when no flow
-// dialog shows over it. Neither takes ctrl+c.
+// flowKey hands a key press to the open flow dialog, or to the dialog beneath it, the first run's
+// Welcome dialog, when no flow dialog shows over it. Neither takes ctrl+c.
 //
 // Parameters:
 //   - key: the key press.
@@ -51,7 +51,12 @@ func (m *Model) flowKey(key, text string) (tea.Cmd, bool) {
 
 		return cmd, true
 	case m.view.welcome != nil:
-		return m.welcomeKey(key, text), true
+		cmd, closed := m.view.welcome.Key(key, text)
+		if closed {
+			m.closeWelcome()
+		}
+
+		return cmd, true
 	default:
 		return nil, false
 	}
@@ -94,8 +99,8 @@ func (m *Model) flowMsg(msg tea.Msg) (tea.Cmd, bool) {
 }
 
 // flowOutcome takes in the outcomes that change the model whether their dialog still shows or
-// not: an added server or station, the scan the first run started, and the first run's
-// dismissal, whose failure is logged.
+// not: the sources' changes, the scan the first run started, and the outcomes the dialogs' specs
+// and the theme dialogs land.
 //
 // Parameters:
 //   - msg: the message.
@@ -111,12 +116,6 @@ func (m *Model) flowOutcome(msg tea.Msg) (tea.Cmd, bool) {
 	switch msg := msg.(type) {
 	case live.ScannedMsg:
 		return m.landScan(&msg), true
-	case welcomeDismissedMsg:
-		if msg.err != nil {
-			m.log.Warn().Err(msg.err).Msg("could not keep the first run dismissed")
-		}
-
-		return nil, true
 	default:
 		if cmd, ok := m.dialogLand(msg); ok {
 			return cmd, true
@@ -168,8 +167,12 @@ func (m *Model) flowReply(msg tea.Msg) (tea.Cmd, bool) {
 	}
 
 	if m.view.welcome != nil {
-		if cmd, ok := m.view.welcome.Land(msg); ok {
-			return cmd, true
+		if cmd, closed, ok := m.view.welcome.Land(msg); ok {
+			if closed {
+				m.closeWelcome()
+			}
+
+			return tea.Batch(landed, cmd), true
 		}
 	}
 
@@ -198,6 +201,19 @@ func (m *Model) openDialog(opened dialog.Dialog) bool {
 	m.repaint()
 
 	return true
+}
+
+// closeWelcome closes the dialog beneath the others, the first run's Welcome dialog, dropping what
+// it holds.
+func (m *Model) closeWelcome() {
+	beneath := m.view.welcome
+	if beneath == nil {
+		return
+	}
+
+	m.view.welcome = nil
+
+	beneath.Release()
 }
 
 // drawDialogs draws the Welcome dialog of the first run and the open flow dialog over it, in the

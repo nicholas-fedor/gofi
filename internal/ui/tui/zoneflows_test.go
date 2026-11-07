@@ -180,12 +180,12 @@ func TestWelcomeClicks(t *testing.T) {
 	t.Parallel()
 
 	rig := mouseFlowRig(t, true)
-	w := rig.model.view.welcome
+	w := welcomeOf(t, rig.model)
 
 	rig.clickZone(t, w.ZoneOf(welcomedialog.Dark))
 	assert.Equal(t, theme.ModeDark, rig.model.opts.Appearance)
 
-	rig.clickZone(t, welcomedialog.Zone{Index: 0})
+	rig.clickZone(t, dialog.BeneathZone{Index: 0})
 	assert.Equal(t, welcomedialog.Folder, w.Focused())
 
 	rig.clickZone(t, w.ZoneOf(welcomedialog.Theme))
@@ -207,11 +207,11 @@ func TestWelcomeClicks(t *testing.T) {
 	rig.clickZone(t, w.ZoneOf(welcomedialog.Skip))
 	assert.Nil(t, rig.model.view.welcome)
 
-	cmd, action := w.Click(w.ZoneOf(welcomedialog.Start).Index + 1)
+	cmd, closed := w.Click(w.ZoneOf(welcomedialog.Start).Index + 1)
 	assert.Nil(t, cmd)
-	assert.Equal(t, welcomedialog.Stays, action)
+	assert.False(t, closed)
 
-	cmd, ok := rig.model.welcomeClick(welcomedialog.Zone{Index: 0})
+	cmd, ok := rig.model.beneathClick(dialog.BeneathZone{Index: 0})
 	assert.True(t, ok)
 	assert.Nil(t, cmd, "with no first run a click does nothing")
 }
@@ -227,12 +227,12 @@ func TestFlowHolds(t *testing.T) {
 	vw.welcome = &welcomedialog.Dialog{}
 	assert.True(t, vw.flowHolds(120, 36))
 	assert.False(t, vw.flowHolds(37, 12), "the mini layout draws no dialog")
-	assert.True(t, vw.flowTakes(welcomedialog.Zone{Index: 0}))
+	assert.True(t, vw.flowTakes(dialog.BeneathZone{Index: 0}))
 	assert.False(t, vw.flowTakes(dialog.ControlZone{Index: 0}))
 	assert.True(t, vw.flowTakes(dialog.BoxZone{}))
 	assert.False(t, vw.flowTakes(nil))
 
 	vw.dialog = &stationdialog.Dialog{}
-	assert.False(t, vw.flowTakes(welcomedialog.Zone{Index: 0}))
+	assert.False(t, vw.flowTakes(dialog.BeneathZone{Index: 0}))
 	assert.True(t, vw.flowTakes(dialog.ControlZone{Index: 0}))
 }

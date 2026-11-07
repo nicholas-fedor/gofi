@@ -65,14 +65,14 @@ func (d *Dialog) Count() tea.Cmd {
 		return nil
 	}
 
-	ctx, cancel := context.WithCancel(d.deps.Parent)
-	count, gen := d.deps.Count, d.gen
+	ctx, cancel := context.WithCancel(d.rt.Ctx)
+	setup, gen := d.deps.Setup, d.gen
 
 	d.cancel = cancel
 	d.count = folderCount{files: 0, state: countRunning}
 
 	return func() tea.Msg {
-		found, err := count(ctx, folders)
+		found, err := setup.CountFiles(ctx, folders)
 
 		return countedMsg{err: err, files: found.Files, gen: gen, missing: len(found.Missing) == len(folders)}
 	}

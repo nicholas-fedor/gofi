@@ -255,7 +255,7 @@ func (m *Model) clickTag(tag any) tea.Cmd {
 //   - tea.Cmd: the command the click starts, or nil.
 //   - bool: whether the zone is a view's.
 func (m *Model) viewClick(tag any) (tea.Cmd, bool) {
-	for _, click := range []func(tag any) (tea.Cmd, bool){m.dialogClick, m.themeEditorClick, m.welcomeClick} {
+	for _, click := range []func(tag any) (tea.Cmd, bool){m.dialogClick, m.themeEditorClick, m.beneathClick} {
 		if cmd, ok := click(tag); ok {
 			return cmd, true
 		}

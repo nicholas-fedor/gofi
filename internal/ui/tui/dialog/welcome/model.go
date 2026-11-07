@@ -9,8 +9,10 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
@@ -18,41 +20,49 @@ import (
 // Control is a control of the Welcome dialog that takes focus.
 type Control int
 
-// Action is what a key press or a click on the Welcome dialog asks of the caller.
-type Action int
-
-// Appearance is one choice of the appearance row: a ui.appearance value and how the row names
+// appearance is one choice of the appearance row: a ui.appearance value and how the row names
 // it.
-type Appearance struct {
-	// Mode is the ui.appearance value, such as dark.
-	Mode string
-	// Label names it, such as Dark.
-	Label string
+type appearance struct {
+	// mode is the ui.appearance value, such as dark.
+	mode string
+	// label names it, such as Dark.
+	label string
+}
+
+// Setup keeps the music folders the first run picks, which it counts and scans. Its calls run
+// outside the update loop.
+type Setup interface {
+	// CountFiles counts the audio files a scan of folders would read.
+	CountFiles(ctx context.Context, folders []string) (source.FileCount, error)
+	// KeepFolders records folders as the music folders.
+	KeepFolders(ctx context.Context, folders []string) error
+	// Scan indexes the music folders.
+	Scan(ctx context.Context) (source.ScanResult, error)
+}
+
+// Setter writes a setting, such as ui.first_run once the first run is dismissed.
+type Setter interface {
+	// Set validates args for key and stores the result.
+	Set(ctx context.Context, key string, args []string) (settings.Value, error)
 }
 
 // Deps is what the Welcome dialog counts, previews and keeps with outside itself.
 type Deps struct {
-	// Parent is the context the counts derive from.
-	Parent context.Context //nolint:containedctx // The dialog's counts derive from the caller's lifetime.
-	// Count counts the audio files a scan of folders would read. It runs outside the update loop.
-	Count func(ctx context.Context, folders []string) (source.FileCount, error)
+	// Setup counts, keeps and scans the music folders. Without one, no first run shows.
+	Setup Setup
+	// Settings records that the first run was dismissed, or is nil to dismiss it for the session
+	// only.
+	Settings Setter
 	// Apply paints the screen with a theme and an appearance.
 	Apply func(name, mode string)
 	// Resolve finds the theme a pick paints with.
 	Resolve func(pick theme.Pick) (*theme.Theme, bool)
-	// Keep keeps folders as the music folders and scans them.
-	Keep func(folders []string) tea.Cmd
 	// KeepTheme keeps a pick in the settings, or is nil to keep it for the session only.
 	KeepTheme func(pick theme.Pick) tea.Cmd
-	// Dismiss records that the first run was dismissed, or is nil to dismiss it for the session
-	// only.
-	Dismiss func() tea.Cmd
+	// Kept returns the pick the settings hold, which the dialog opens on and Skip puts back.
+	Kept func() theme.Pick
 	// Folder is the folder the first field holds, such as ~/Music, or "".
 	Folder string
-	// Kept is the theme the screen shows, which Skip puts back.
-	Kept theme.Pick
-	// Appearances are the choices of the appearance row, Auto, Dark and Light in that order.
-	Appearances []Appearance
 }
 
 // Dialog is the Welcome dialog of the first run: the music folders and how many audio files they
@@ -61,12 +71,14 @@ type Deps struct {
 // A Dialog holds no lock, so only the update loop may use it. Its counts run outside the loop
 // and hand their outcome back as messages for Land.
 type Dialog struct {
+	// rt is the runtime the dialog's counts and writes run under.
+	rt *view.Runtime
 	// deps counts, previews and keeps.
 	deps Deps
 	// cancel stops the count in flight, or is nil.
 	cancel context.CancelFunc
-	// kept is the theme the screen showed when the dialog opened, which Skip puts back.
-	kept theme.Pick
+	// appearances are the choices of the appearance row, Auto, Dark and Light in that order.
+	appearances []appearance
 	// pick is the theme picked.
 	pick theme.Pick
 	// folders are the Music folders fields.
@@ -107,43 +119,36 @@ const (
 	Start
 )
 
-// What a key press or a click on the Welcome dialog asks of the caller.
-const (
-	// Stays asks nothing.
-	Stays Action = iota
-	// OpensJellyfin asks for the Add Jellyfin dialog over it.
-	OpensJellyfin
-	// OpensNavidrome asks for the Add Navidrome / Subsonic dialog over it.
-	OpensNavidrome
-	// OpensPlex asks for the Link Plex dialog over it.
-	OpensPlex
-	// OpensStation asks for the Add station dialog over it.
-	OpensStation
-	// Closes asks the caller to close it.
-	Closes
+// The Welcome dialog is a dialog that names its blank rows, so a short area leaves those out first.
+var (
+	_ dialog.Dialog    = (*Dialog)(nil)
+	_ dialog.GapLister = (*Dialog)(nil)
 )
 
-// The Welcome dialog names its blank rows, so a short area leaves those out first.
-var _ dialog.GapLister = (*Dialog)(nil)
-
-// New returns the Welcome dialog with the focus on the first folder and the kept theme picked.
-// The first folder holds the folder deps names.
+// New returns the Welcome dialog with the focus on the first folder and the theme the settings
+// hold picked. The first folder holds the folder deps names.
 //
 // Parameters:
-//   - deps: the folder, the theme, and what counts, previews and keeps.
+//   - rt: the runtime the counts derive from and the writes run under.
+//   - deps: the folders' setup, the theme, and what previews and keeps.
 //
 // Returns:
 //   - *Dialog: the dialog.
-func New(deps *Deps) *Dialog {
+func New(rt *view.Runtime, deps *Deps) *Dialog {
 	opened := &Dialog{
-		deps: *deps, cancel: nil, kept: deps.Kept, pick: deps.Kept, folders: []form.Input{form.NewInput(deps.Folder)},
-		count: folderCount{files: 0, state: countNone}, focus: form.Focus{At: 0, Count: 0}, gen: 0,
+		rt: rt, deps: *deps, cancel: nil, appearances: appearances(), pick: deps.Kept(),
+		folders: []form.Input{form.NewInput(deps.Folder)}, count: folderCount{files: 0, state: countNone},
+		focus: form.Focus{At: 0, Count: 0}, gen: 0,
 	}
 
 	opened.focus.Count = len(opened.controls())
 
 	return opened
 }
+
+// Beneath marks the Welcome dialog as one that shows in place of the open tab, beneath the other
+// dialogs, which open over it and close back to it. Its controls mark [dialog.BeneathZone] zones.
+func (*Dialog) Beneath() {}
 
 // Focused returns the control in focus.
 //
@@ -155,13 +160,9 @@ func (d *Dialog) Focused() Control {
 	return controls[min(max(d.focus.At, 0), len(controls)-1)]
 }
 
-// Stored takes the pick the settings hold after a change made elsewhere as the one Skip puts
-// back. A change made elsewhere comes through gofi config set, for example.
-//
-// Parameters:
-//   - pick: the pick the settings hold.
-func (d *Dialog) Stored(pick theme.Pick) {
-	d.kept = pick
+// Release stops the count in flight, if any.
+func (d *Dialog) Release() {
+	d.stopCount()
 }
 
 // controls returns the controls in focus order: each folder, then add folder, the servers, the
@@ -201,4 +202,20 @@ func (d *Dialog) folderTexts() []string {
 	}
 
 	return texts
+}
+
+// appearances returns the choices of the appearance row, as the Settings view's appearance choice
+// names them.
+//
+// Returns:
+//   - []appearance: Auto, Dark and Light.
+func appearances() []appearance {
+	modes := theme.Modes()
+	choices := make([]appearance, 0, len(modes))
+
+	for _, mode := range modes {
+		choices = append(choices, appearance{mode: mode, label: form.AppearanceLabel(mode)})
+	}
+
+	return choices
 }

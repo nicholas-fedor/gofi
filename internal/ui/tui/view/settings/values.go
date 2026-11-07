@@ -71,7 +71,7 @@ func (s *State) Open() tea.Cmd {
 	})
 }
 
-// Write stores a setting the view changed and shows the new text at once. The writes of one
+// write stores a setting the view changed and shows the new text at once. The writes of one
 // setting go to the store one at a time. A change made while one is in flight waits for it, in
 // place of any change that waited before it. So the store ends on the last change. A view
 // without a store changes the setting it shows alone.
@@ -83,7 +83,7 @@ func (s *State) Open() tea.Cmd {
 // Returns:
 //   - tea.Cmd: the write, which delivers a [WrittenMsg], or nil while one is in flight or
 //     there is no store.
-func (s *State) Write(key string, args ...string) tea.Cmd {
+func (s *State) write(key string, args ...string) tea.Cmd {
 	value := s.values[key]
 
 	text, err := value.Def.Parse(args)

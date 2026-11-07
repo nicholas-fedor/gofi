@@ -11,6 +11,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/source"
 	accountdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/account"
+	tuiview "github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 
 	"github.com/stretchr/testify/require"
 
@@ -56,7 +57,7 @@ const (
 // The fakes stand in for the admins.
 var (
 	_ accountdialog.Accounts = (*designtest.Accounts)(nil)
-	_ LibrarySetup           = (*fakeSetup)(nil)
+	_ welcomedialog.Setup    = (*fakeSetup)(nil)
 )
 
 // errFake is a failure the fakes return.
@@ -154,11 +155,11 @@ func welcomeBoard(t *testing.T) *welcomedialog.Dialog {
 	themes, err := theme.Builtin()
 	require.NoError(t, err)
 
-	w := welcomedialog.New(&welcomedialog.Deps{
-		Parent: t.Context(), Count: newFakeSetup().CountFiles, Apply: func(string, string) {},
-		Resolve: (&theme.Resolver{Themes: themes, Detected: theme.Dark}).Resolve, Keep: nil, KeepTheme: nil,
-		Dismiss: nil, Folder: "~/Music",
-		Kept: theme.Pick{Name: theme.FallbackFamily, Mode: theme.ModeAuto}, Appearances: welcomeAppearances(),
+	w := welcomedialog.New(&tuiview.Runtime{Ctx: t.Context(), Run: designtest.Run(t)}, &welcomedialog.Deps{
+		Setup: newFakeSetup(), Settings: nil, Apply: func(string, string) {},
+		Resolve: (&theme.Resolver{Themes: themes, Detected: theme.Dark}).Resolve, KeepTheme: nil,
+		Kept:   func() theme.Pick { return theme.Pick{Name: theme.FallbackFamily, Mode: theme.ModeAuto} },
+		Folder: "~/Music",
 	})
 	w.Land(w.Count()())
 

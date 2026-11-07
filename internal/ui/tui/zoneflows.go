@@ -7,7 +7,6 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	themeeditordialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/themeeditor"
-	welcomedialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/welcome"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
 )
@@ -40,7 +39,7 @@ func (vw *view) flowTakes(tag any) bool {
 		return true
 	case dialog.ControlZone, themeeditordialog.Zone:
 		return vw.dialog != nil
-	case welcomedialog.Zone:
+	case dialog.BeneathZone:
 		return vw.dialog == nil
 	default:
 		return false
@@ -69,6 +68,34 @@ func (m *Model) dialogClick(tag any) (tea.Cmd, bool) {
 	cmd, closed := m.view.dialog.Click(control.Index)
 	if closed {
 		m.closeDialog()
+	}
+
+	return cmd, true
+}
+
+// beneathClick hands a click to the dialog beneath the others when it hit one of that dialog's
+// controls, which focuses the control. The click presses the control when it is not a field, as
+// enter does.
+//
+// Parameters:
+//   - tag: the tag of the zone the click hit.
+//
+// Returns:
+//   - tea.Cmd: the command the press starts, or nil.
+//   - bool: whether the zone is a control of the dialog beneath the others.
+func (m *Model) beneathClick(tag any) (tea.Cmd, bool) {
+	zone, ok := tag.(dialog.BeneathZone)
+	if !ok {
+		return nil, false
+	}
+
+	if m.view.welcome == nil {
+		return nil, true
+	}
+
+	cmd, closed := m.view.welcome.Click(zone.Index)
+	if closed {
+		m.closeWelcome()
 	}
 
 	return cmd, true

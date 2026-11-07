@@ -19,11 +19,11 @@ import (
 //   - string: the value, or the picked one for a control the appearance row does not hold.
 func (d *Dialog) appearanceOf(control Control) string {
 	at := int(control - Auto)
-	if at < 0 || at >= len(d.deps.Appearances) {
+	if at < 0 || at >= len(d.appearances) {
 		return d.pick.Mode
 	}
 
-	return d.deps.Appearances[at].Mode
+	return d.appearances[at].mode
 }
 
 // cycleTheme picks the theme family after the picked one for right, or the one before for left.

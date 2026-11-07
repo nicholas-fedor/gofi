@@ -38,18 +38,18 @@ func TestWelcomeCount(t *testing.T) {
 	require.NotNil(t, tick)
 	assert.Nil(t, d.cancel, "an edit stops the count in flight")
 
-	_, ok := d.Land(first())
+	_, _, ok := d.Land(first())
 	require.True(t, ok)
 	assert.Equal(t, countRunning, d.count.state, "the stopped count's outcome is dropped")
 
 	stale := tickMsg{gen: d.gen}
 	d.Key(keymap.Backspace, "")
 
-	cmd, ok := d.Land(stale)
+	cmd, _, ok := d.Land(stale)
 	require.True(t, ok)
 	assert.Nil(t, cmd, "the pause of an older edit starts no count")
 
-	cmd, _ = d.Land(tickMsg{gen: d.gen})
+	cmd, _, _ = d.Land(tickMsg{gen: d.gen})
 	require.NotNil(t, cmd)
 
 	d.Land(cmd())
