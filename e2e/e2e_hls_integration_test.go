@@ -15,6 +15,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/e2e"
 	"github.com/nicholas-fedor/gofi/e2e/fake/stationtest"
+	"github.com/nicholas-fedor/gofi/e2e/terminal"
 )
 
 // TestHLSRadio covers a station that streams over HLS, added by its master playlist's address.
@@ -34,7 +35,7 @@ func TestHLSRadio(t *testing.T) {
 		return err
 	})
 
-	tui.Press(e2e.ViewRadio)
+	tui.Press(terminal.ViewRadio)
 	tui.WaitForFunc(t, "the station", containsAll("gofi › Radio", "BBC Test"), screenTimeout)
 
 	tui.Press("enter")
@@ -42,7 +43,7 @@ func TestHLSRadio(t *testing.T) {
 		"Boards of Canada - Roygbiv", liveBadge, "listening", "● Internet radio", "MP3 · 128 kbps",
 	), screenTimeout)
 
-	assert.False(t, e2e.Contains(tui.Screen(), "MP3 · 128 kbps · ICY"), "an HLS station sends no ICY metadata")
+	assert.False(t, terminal.Contains(tui.Screen(), "MP3 · 128 kbps · ICY"), "an HLS station sends no ICY metadata")
 
 	tui.WaitForFunc(t, "the station's details", func(screen []string) bool {
 		row := rowWith(screen, "▶ BBC Test")
@@ -69,7 +70,7 @@ func TestHLSRadioReconnects(t *testing.T) {
 		return err
 	})
 
-	tui.Press(e2e.ViewRadio)
+	tui.Press(terminal.ViewRadio)
 	tui.WaitForFunc(t, "the station", containsAll("gofi › Radio", "BBC Test"), screenTimeout)
 
 	station.DropOnce(3*time.Second, 1)
@@ -81,6 +82,6 @@ func TestHLSRadioReconnects(t *testing.T) {
 		2*screenTimeout)
 	tui.WaitForFunc(t, "the station back", func(screen []string) bool {
 		return containsAll("Boards of Canada - Roygbiv", liveBadge, "listening")(screen) &&
-			!e2e.Contains(screen, "reconnecting")
+			!terminal.Contains(screen, "reconnecting")
 	}, screenTimeout)
 }

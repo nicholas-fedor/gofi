@@ -18,6 +18,7 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e"
 	"github.com/nicholas-fedor/gofi/e2e/fake/youtubetest"
 	"github.com/nicholas-fedor/gofi/e2e/fixture"
+	"github.com/nicholas-fedor/gofi/e2e/terminal"
 )
 
 // warmTimeout bounds waiting for the warm of the row under the cursor, which starts once the row
@@ -52,7 +53,7 @@ func TestYouTubeWarm(t *testing.T) {
 	})
 	tui.WaitFor(t, "Mezzanine", startTimeout)
 
-	tui.Press(e2e.ViewPlaylists)
+	tui.Press(terminal.ViewPlaylists)
 	tui.WaitForFunc(t, "gofi's own playlists", containsAll("gofi › Playlists", "source gofi ▾"), screenTimeout)
 
 	tui.Press("]")

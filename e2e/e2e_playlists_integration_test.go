@@ -17,6 +17,7 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e"
 	"github.com/nicholas-fedor/gofi/e2e/fake/subsonictest"
 	"github.com/nicholas-fedor/gofi/e2e/fixture"
+	"github.com/nicholas-fedor/gofi/e2e/terminal"
 )
 
 // nowPlayingRows is how many rows the Now playing panel of the full layout takes at the bottom of
@@ -39,7 +40,7 @@ func TestServerPlaylists(t *testing.T) {
 		return e2e.AddSubsonic(ctx, sb, "Navidrome", server, passphrase)
 	})
 
-	tui.Press(e2e.ViewPlaylists)
+	tui.Press(terminal.ViewPlaylists)
 	tui.WaitForFunc(t, "gofi's own playlists", containsAll("gofi › Playlists", "source gofi ▾"), screenTimeout)
 
 	tui.Press("]")
@@ -73,7 +74,7 @@ func TestOwnPlaylistsWhileRunning(t *testing.T) {
 
 	playMezzanine(t, tui)
 
-	tui.Press(e2e.ViewPlaylists)
+	tui.Press(terminal.ViewPlaylists)
 	tui.WaitForFunc(t, "gofi's built-in lists alone",
 		containsAll("source gofi ▾", "Playlists 2", "Favorites", "Recently played", "+ New playlist"), screenTimeout)
 

@@ -22,6 +22,7 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e"
 	"github.com/nicholas-fedor/gofi/e2e/fake/subsonictest"
 	"github.com/nicholas-fedor/gofi/e2e/fixture"
+	"github.com/nicholas-fedor/gofi/e2e/terminal"
 )
 
 // Timeouts of the screens the tests wait for.
@@ -89,7 +90,7 @@ func startLibrary(t *testing.T, width, height int) *e2e.TUI {
 func containsAll(texts ...string) func(screen []string) bool {
 	return func(screen []string) bool {
 		for _, text := range texts {
-			if !e2e.Contains(screen, text) {
+			if !terminal.Contains(screen, text) {
 				return false
 			}
 		}
@@ -145,12 +146,12 @@ func TestTabs(t *testing.T) {
 		key   string
 		title string
 	}{
-		{key: e2e.ViewArtists, title: "Artists"},
-		{key: e2e.ViewTracks, title: "Tracks"},
-		{key: e2e.ViewQueue, title: "Queue"},
-		{key: e2e.ViewRadio, title: "Radio"},
-		{key: e2e.ViewSources, title: "Sources"},
-		{key: e2e.ViewAlbums, title: "Albums"},
+		{key: terminal.ViewArtists, title: "Artists"},
+		{key: terminal.ViewTracks, title: "Tracks"},
+		{key: terminal.ViewQueue, title: "Queue"},
+		{key: terminal.ViewRadio, title: "Radio"},
+		{key: terminal.ViewSources, title: "Sources"},
+		{key: terminal.ViewAlbums, title: "Albums"},
 	}
 
 	for _, tab := range tabs {
@@ -301,7 +302,7 @@ func TestCloseReportsExit(t *testing.T) {
 	require.NoError(t, err)
 
 	err = term.Close()
-	require.ErrorIs(t, err, e2e.ErrExited)
+	require.ErrorIs(t, err, terminal.ErrExited)
 	require.ErrorContains(t, err, "exit status 1")
 	require.ErrorContains(t, err, "no-such-command")
 }

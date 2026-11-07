@@ -19,6 +19,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/e2e"
 	"github.com/nicholas-fedor/gofi/e2e/fixture"
+	"github.com/nicholas-fedor/gofi/e2e/terminal"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 )
 
@@ -142,8 +143,8 @@ func TestImportThemeDialog(t *testing.T) {
 
 	tui.Press("tab", "tab", "tab", "enter")
 	tui.WaitForFunc(t, "the theme listed", func(screen []string) bool {
-		return !e2e.Contains(screen, "Import theme") && e2e.Contains(screen, "Rose Pine Moon 2") &&
-			e2e.Contains(screen, "Tomorrow Night")
+		return !terminal.Contains(screen, "Import theme") && terminal.Contains(screen, "Rose Pine Moon 2") &&
+			terminal.Contains(screen, "Tomorrow Night")
 	}, screenTimeout)
 	tui.WaitForFunc(t, "the theme's background", func([]string) bool {
 		return isRGB(backgroundAt(t, tui, panelBlankCol, panelBlankRow), 0x23, 0x21, 0x36)

@@ -40,7 +40,7 @@ var (
 // output pauses, it writes the screen to out. A failed command prints its error and the
 // screen, and the driver carries on. The commands are:
 //
-//	keys NAME...       press keys, named as [Term.Press] names them, such as keys / down enter
+//	keys NAME...       press keys, named as [terminal.Term.Press] names them, such as keys / down enter
 //	type TEXT          type the rest of the line
 //	click X Y          click the left button at a cell, counted from 0
 //	dclick X Y         double-click a cell
@@ -63,8 +63,8 @@ var (
 //   - out: where the screens go.
 //
 // Returns:
-//   - error: the [Term.Close] failure, or the read or write failure.
-func Drive(ctx context.Context, term *Term, in io.Reader, out io.Writer) error {
+//   - error: the [terminal.Term.Close] failure, or the read or write failure.
+func Drive(ctx context.Context, term *Process, in io.Reader, out io.Writer) error {
 	lines := bufio.NewScanner(in)
 
 	err := printScreen(ctx, out, term, "start", nil)
@@ -94,7 +94,7 @@ func Drive(ctx context.Context, term *Term, in io.Reader, out io.Writer) error {
 // describeExit describes how gofi ended.
 //
 // Parameters:
-//   - err: the [Term.Close] result.
+//   - err: the [terminal.Term.Close] result.
 //
 // Returns:
 //   - string: "clean", or the error.
@@ -118,7 +118,7 @@ func describeExit(err error) string {
 //
 // Returns:
 //   - error: the write failure.
-func printScreen(ctx context.Context, out io.Writer, term *Term, line string, cmdErr error) error {
+func printScreen(ctx context.Context, out io.Writer, term *Process, line string, cmdErr error) error {
 	ctx, cancel := context.WithTimeout(ctx, settleTimeout)
 	defer cancel()
 
@@ -157,7 +157,7 @@ func printScreen(ctx context.Context, out io.Writer, term *Term, line string, cm
 // Returns:
 //   - error: a failure that ends the driver loop for quit, [ErrUnknownCommand],
 //     [ErrBadArguments], or the failure.
-func run(ctx context.Context, term *Term, line string, out io.Writer) error {
+func run(ctx context.Context, term *Process, line string, out io.Writer) error {
 	name, rest, _ := strings.Cut(line, " ")
 	args := strings.Fields(rest)
 
@@ -190,7 +190,7 @@ func run(ctx context.Context, term *Term, line string, out io.Writer) error {
 //
 // Returns:
 //   - error: [ErrUnknownCommand], [ErrBadArguments], or the failure.
-func inspect(ctx context.Context, term *Term, name, rest string, out io.Writer) error {
+func inspect(ctx context.Context, term *Process, name, rest string, out io.Writer) error {
 	args := strings.Fields(rest)
 
 	switch name {

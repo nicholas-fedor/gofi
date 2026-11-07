@@ -18,6 +18,7 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e/fake/directorytest"
 	"github.com/nicholas-fedor/gofi/e2e/fake/stationtest"
 	"github.com/nicholas-fedor/gofi/e2e/fixture"
+	"github.com/nicholas-fedor/gofi/e2e/terminal"
 	"github.com/nicholas-fedor/gofi/internal/e2eenv"
 )
 
@@ -61,7 +62,7 @@ func TestRadioBrowser(t *testing.T) {
 	require.NoError(t, err)
 	assert.Regexp(t, `SomaFM Groove Salad +MP3 +128 kbps +US +ambient, chillout, downtempo +960e57c5\n`, out)
 
-	tui.Press(e2e.ViewRadio)
+	tui.Press(terminal.ViewRadio)
 	tui.WaitFor(t, "gofi › Radio", screenTimeout)
 
 	out, err = sb.Run(t.Context(), "", "radio", "add", "--from-browser", "960e57c5", "Groove Salad")

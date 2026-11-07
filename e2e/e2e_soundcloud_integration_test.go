@@ -17,6 +17,7 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e"
 	"github.com/nicholas-fedor/gofi/e2e/fake/soundcloudtest"
 	"github.com/nicholas-fedor/gofi/e2e/fixture"
+	"github.com/nicholas-fedor/gofi/e2e/terminal"
 	"github.com/nicholas-fedor/gofi/internal/e2eenv"
 )
 
@@ -106,7 +107,7 @@ func TestSoundCloudAddInTUI(t *testing.T) {
 	fake := soundcloudtest.New(t, &soundcloudtest.Options{Direct: true})
 	tui := startSecrets(t, e2eenv.SoundCloudEnv+"="+fake.URL())
 
-	tui.Press(e2e.ViewSources, "n")
+	tui.Press(terminal.ViewSources, "n")
 	tui.WaitFor(t, "│ SoundCloud ", screenTimeout)
 	tui.Press("j", "j", "j", "enter")
 	tui.Answer(t, secretsPrompt, passphrase)
@@ -121,8 +122,8 @@ func TestSoundCloudAddInTUI(t *testing.T) {
 	tui.Press("enter")
 	tui.WaitForFunc(t, "the wait for approval", func(screen []string) bool {
 		// The CLI test may hold the redirect address, which leaves the sign-in to the paste.
-		return e2e.Contains(screen, "Open secure.soundcloud.com/authorize and allow gofi.") &&
-			(e2e.Contains(screen, "◐ Waiting for approval") || e2e.Contains(screen, "▲ Cannot listen on"))
+		return terminal.Contains(screen, "Open secure.soundcloud.com/authorize and allow gofi.") &&
+			(terminal.Contains(screen, "◐ Waiting for approval") || terminal.Contains(screen, "▲ Cannot listen on"))
 	}, screenTimeout)
 	tui.Snapshot("soundcloud-authorize")
 
@@ -135,11 +136,11 @@ func TestSoundCloudAddInTUI(t *testing.T) {
 	tui.Type(back)
 	tui.Press("enter")
 	tui.WaitForFunc(t, "the source added and tested", func(screen []string) bool {
-		return !e2e.Contains(screen, "╭─ Add SoundCloud ─") && e2e.Contains(screen, "SoundCloud ─ SoundCloud") &&
-			e2e.Contains(screen, "soundcloud.com · nick · 5 playlists · in search")
+		return !terminal.Contains(screen, "╭─ Add SoundCloud ─") && terminal.Contains(screen, "SoundCloud ─ SoundCloud") &&
+			terminal.Contains(screen, "soundcloud.com · nick · 5 playlists · in search")
 	}, screenTimeout)
 
-	tui.Press(e2e.ViewPlaylists)
+	tui.Press(terminal.ViewPlaylists)
 	tui.WaitFor(t, "source gofi ▾", screenTimeout)
 	tui.Press("]")
 	tui.WaitForFunc(t, "the account's playlists", containsAll(

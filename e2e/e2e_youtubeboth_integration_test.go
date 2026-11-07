@@ -19,6 +19,7 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e/fake/googletest"
 	"github.com/nicholas-fedor/gofi/e2e/fake/youtubetest"
 	"github.com/nicholas-fedor/gofi/e2e/fixture"
+	"github.com/nicholas-fedor/gofi/e2e/terminal"
 	"github.com/nicholas-fedor/gofi/internal/e2eenv"
 )
 
@@ -58,7 +59,7 @@ func TestYouTubeBoth(t *testing.T) {
 	})
 	tui.WaitFor(t, "Mezzanine", startTimeout)
 
-	tui.Press(e2e.ViewPlaylists)
+	tui.Press(terminal.ViewPlaylists)
 	tui.WaitForFunc(t, "gofi's own playlists", containsAll("gofi › Playlists", "source gofi ▾"), screenTimeout)
 
 	tui.Press("]")
@@ -150,7 +151,7 @@ func TestEditYouTubeGoogleOn(t *testing.T) {
 	})
 	tui.WaitFor(t, "Mezzanine", startTimeout)
 
-	tui.Press(e2e.ViewSources)
+	tui.Press(terminal.ViewSources)
 	tui.WaitForFunc(t, "the YouTube card", containsAll("Sources 2 configured", "╭─ YouTube ─ YouTube",
 		"youtube.com · cookies from Firefox · in search"), screenTimeout)
 
@@ -170,9 +171,9 @@ func TestEditYouTubeGoogleOn(t *testing.T) {
 
 	typeClient(t, tui)
 	tui.WaitForFunc(t, "the source with both ways", func(screen []string) bool {
-		return !e2e.Contains(screen, "Edit YouTube") &&
-			e2e.Contains(screen, "youtube.com · cookies from Firefox · Google account · nick") &&
-			e2e.Contains(screen, "Test    Sign in    Edit    Remove")
+		return !terminal.Contains(screen, "Edit YouTube") &&
+			terminal.Contains(screen, "youtube.com · cookies from Firefox · Google account · nick") &&
+			terminal.Contains(screen, "Test    Sign in    Edit    Remove")
 	}, startTimeout)
 	tui.Snapshot("edit-youtube-both")
 

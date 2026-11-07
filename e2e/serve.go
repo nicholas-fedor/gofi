@@ -30,6 +30,8 @@ type Service struct {
 const (
 	// servePoll is how often [Sandbox.Serve] asks whether gofi serve answers yet.
 	servePoll = 100 * time.Millisecond
+	// killDelay is how long gofi serve has to exit before SIGKILL.
+	killDelay = 5 * time.Second
 )
 
 // Errors of a gofi serve that does not run as asked.

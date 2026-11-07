@@ -20,6 +20,7 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e/fake/lastfmtest"
 	"github.com/nicholas-fedor/gofi/e2e/fake/listenbrainztest"
 	"github.com/nicholas-fedor/gofi/e2e/fixture"
+	"github.com/nicholas-fedor/gofi/e2e/terminal"
 	"github.com/nicholas-fedor/gofi/internal/e2eenv"
 )
 
@@ -144,7 +145,7 @@ func TestSettingsMusicFolders(t *testing.T) {
 	tui.Type(shown)
 	tui.Press("enter")
 	tui.WaitForFunc(t, "the new folder", func(screen []string) bool {
-		return !e2e.Contains(screen, "╭─ Add folder ─") && e2e.Contains(screen, "   "+shown+" ")
+		return !terminal.Contains(screen, "╭─ Add folder ─") && terminal.Contains(screen, "   "+shown+" ")
 	}, screenTimeout)
 	settingIs(t, sb, "local.paths", sb.Music+"\n"+more)
 
@@ -156,14 +157,14 @@ func TestSettingsMusicFolders(t *testing.T) {
 
 	tui.Press("n")
 	tui.WaitForFunc(t, "the dialog closed", func(screen []string) bool {
-		return !e2e.Contains(screen, "╭─ Remove ") && e2e.Contains(screen, "   "+shown+" ")
+		return !terminal.Contains(screen, "╭─ Remove ") && terminal.Contains(screen, "   "+shown+" ")
 	}, screenTimeout)
 
 	tui.Press("enter")
 	tui.WaitFor(t, "╭─ Remove "+shown+" ─", screenTimeout)
 	tui.Press("y")
 	tui.WaitForFunc(t, "the folder removed", func(screen []string) bool {
-		return !e2e.Contains(screen, "╭─ Remove ") && !e2e.Contains(screen, "   "+shown+" ")
+		return !terminal.Contains(screen, "╭─ Remove ") && !terminal.Contains(screen, "   "+shown+" ")
 	}, screenTimeout)
 	settingIs(t, sb, "local.paths", sb.Music)
 }
@@ -196,7 +197,7 @@ func TestSettingsLinkListenBrainz(t *testing.T) {
 	tui.WaitFor(t, strings.Repeat("•", len(settingsToken))+"▏", screenTimeout)
 	tui.Press("enter")
 	tui.WaitForFunc(t, "ListenBrainz linked", func(screen []string) bool {
-		return !e2e.Contains(screen, "╭─ Link ListenBrainz ─") && e2e.Contains(screen, "✓ linked as nick · 0 queued")
+		return !terminal.Contains(screen, "╭─ Link ListenBrainz ─") && terminal.Contains(screen, "✓ linked as nick · 0 queued")
 	}, screenTimeout)
 	tui.Snapshot("settings-listenbrainz-linked")
 
@@ -248,8 +249,8 @@ func TestSettingsLinkLastfm(t *testing.T) {
 	tui.WaitFor(t, "✓ Linked as "+lastfmtest.User, screenTimeout)
 	tui.Press("enter")
 	tui.WaitForFunc(t, "Last.fm linked", func(screen []string) bool {
-		return !e2e.Contains(screen, "╭─ Link Last.fm ─") &&
-			e2e.Contains(screen, "✓ linked as "+lastfmtest.User+" · 0 queued   Unlink")
+		return !terminal.Contains(screen, "╭─ Link Last.fm ─") &&
+			terminal.Contains(screen, "✓ linked as "+lastfmtest.User+" · 0 queued   Unlink")
 	}, screenTimeout)
 
 	out, err := tui.Sandbox().Run(t.Context(), "", "scrobble", "status")

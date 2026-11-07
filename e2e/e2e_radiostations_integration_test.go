@@ -20,6 +20,7 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e/fake/directorytest"
 	"github.com/nicholas-fedor/gofi/e2e/fake/stationtest"
 	"github.com/nicholas-fedor/gofi/e2e/fixture"
+	"github.com/nicholas-fedor/gofi/e2e/terminal"
 	"github.com/nicholas-fedor/gofi/internal/e2eenv"
 )
 
@@ -35,7 +36,7 @@ func TestRadioStationDialogs(t *testing.T) {
 
 	tui := startFull(t, "", nil)
 
-	tui.Press(e2e.ViewRadio)
+	tui.Press(terminal.ViewRadio)
 	tui.WaitForFunc(t, "the empty list", containsAll("gofi › Radio", "No stations yet"), screenTimeout)
 
 	tui.Press("n")
@@ -53,7 +54,7 @@ func TestRadioStationDialogs(t *testing.T) {
 	tui.WaitForFunc(t, "the station added", func(screen []string) bool {
 		row := rowWith(screen, "Test FM")
 
-		return !e2e.Contains(screen, "╭─ Add station ─") && strings.Contains(row, "Ambient") &&
+		return !terminal.Contains(screen, "╭─ Add station ─") && strings.Contains(row, "Ambient") &&
 			strings.Contains(row, "US") && containsAll("Radio 1 station")(screen)
 	}, screenTimeout)
 	tui.Snapshot("radio-station-added")
@@ -66,8 +67,8 @@ func TestRadioStationDialogs(t *testing.T) {
 	tui.Press("tab", "tab", "tab", "tab", "tab", "tab", "enter")
 
 	tui.WaitForFunc(t, "the station saved", func(screen []string) bool {
-		return !e2e.Contains(screen, "╭─ Edit station ─") && strings.Contains(rowWith(screen, "Groove FM"), "Ambient") &&
-			!e2e.Contains(screen, "Test FM")
+		return !terminal.Contains(screen, "╭─ Edit station ─") && strings.Contains(rowWith(screen, "Groove FM"), "Ambient") &&
+			!terminal.Contains(screen, "Test FM")
 	}, screenTimeout)
 
 	tui.Press("e")
@@ -78,7 +79,7 @@ func TestRadioStationDialogs(t *testing.T) {
 
 	tui.Press("y")
 	tui.WaitForFunc(t, "the station removed", func(screen []string) bool {
-		return containsAll("No stations yet")(screen) && !e2e.Contains(screen, "Groove FM")
+		return containsAll("No stations yet")(screen) && !terminal.Contains(screen, "Groove FM")
 	}, screenTimeout)
 }
 
@@ -107,7 +108,7 @@ func TestRadioImport(t *testing.T) {
 		return e2e.AddStation(ctx, sb, "Groove Salad", station)
 	})
 
-	tui.Press(e2e.ViewRadio)
+	tui.Press(terminal.ViewRadio)
 	tui.WaitForFunc(t, "the station", containsAll("gofi › Radio", "Radio 1 station"), screenTimeout)
 
 	tui.Press("i")
@@ -123,8 +124,8 @@ func TestRadioImport(t *testing.T) {
 	tui.Press("enter")
 
 	tui.WaitForFunc(t, "the station imported", func(screen []string) bool {
-		return !e2e.Contains(screen, "╭─ Import M3U/PLS ─") && containsAll("Radio 2 stations", "KEXP 90.3")(screen) &&
-			!e2e.Contains(screen, "FIP")
+		return !terminal.Contains(screen, "╭─ Import M3U/PLS ─") && containsAll("Radio 2 stations", "KEXP 90.3")(screen) &&
+			!terminal.Contains(screen, "FIP")
 	}, screenTimeout)
 }
 
@@ -154,7 +155,7 @@ func TestRadioBrowse(t *testing.T) {
 	})
 	tui.WaitFor(t, "Mezzanine", startTimeout)
 
-	tui.Press(e2e.ViewRadio)
+	tui.Press(terminal.ViewRadio)
 	tui.WaitFor(t, "gofi › Radio", screenTimeout)
 	assert.Empty(t, directory.Requests(), "nothing reaches radio-browser before Browse opens")
 
@@ -167,7 +168,7 @@ func TestRadioBrowse(t *testing.T) {
 	tui.Type("groove")
 	tui.WaitForFunc(t, "the search", func(screen []string) bool {
 		return containsAll("/ groove▏", "Browse 1 station", "SomaFM Groove Salad")(screen) &&
-			!e2e.Contains(screen, "Radio Paradise FLAC")
+			!terminal.Contains(screen, "Radio Paradise FLAC")
 	}, screenTimeout)
 
 	tui.Press("enter")
@@ -185,7 +186,7 @@ func TestRadioBrowse(t *testing.T) {
 	// The first esc clears the toast, and the second goes back to the Radio list.
 	tui.Press("esc")
 	tui.WaitForFunc(t, "the toast cleared", func(screen []string) bool {
-		return !e2e.Contains(screen, "Added to stations")
+		return !terminal.Contains(screen, "Added to stations")
 	}, screenTimeout)
 	tui.Press("esc")
 	tui.WaitForFunc(t, "the Radio list", func(screen []string) bool {

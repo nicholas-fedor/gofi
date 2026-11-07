@@ -17,6 +17,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/e2e"
 	"github.com/nicholas-fedor/gofi/e2e/fixture"
+	"github.com/nicholas-fedor/gofi/e2e/terminal"
 )
 
 // watchTimeout covers the watch's debounce, the rescan and the frame that lists its albums.
@@ -68,10 +69,10 @@ func TestLibraryWatch(t *testing.T) {
 	require.NoError(t, os.RemoveAll(filepath.Join(sb.Music, album.Artist)))
 
 	tui.WaitForFunc(t, "the deleted album gone", func(screen []string) bool {
-		return e2e.Contains(screen, "╭─ Albums 3 ") && !e2e.Contains(screen, "Dummy")
+		return terminal.Contains(screen, "╭─ Albums 3 ") && !terminal.Contains(screen, "Dummy")
 	}, watchTimeout)
 
-	tui.Press(e2e.ViewSources)
+	tui.Press(terminal.ViewSources)
 	tui.WaitForFunc(t, "the Local card", containsAll("╭─ Local ─ files", "3 albums", "watching for changes", "ready"),
 		screenTimeout)
 }
@@ -96,7 +97,7 @@ func TestLibraryMissingFolder(t *testing.T) {
 
 	waitLog(t, sb, "rescanned the music folders", watchTimeout)
 
-	tui.Press(e2e.ViewSources)
+	tui.Press(terminal.ViewSources)
 	tui.WaitForFunc(t, "the missing folder", containsAll("╭─ Local ─ files", "3 albums", "folder missing · tracks kept"),
 		screenTimeout)
 }

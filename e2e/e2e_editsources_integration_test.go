@@ -19,6 +19,7 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e"
 	"github.com/nicholas-fedor/gofi/e2e/fake/youtubetest"
 	"github.com/nicholas-fedor/gofi/e2e/fixture"
+	"github.com/nicholas-fedor/gofi/e2e/terminal"
 )
 
 // startYouTubeSources starts gofi over the default library and a YouTube source with no account,
@@ -66,7 +67,7 @@ func startYouTubeSources(t *testing.T) *e2e.TUI {
 	})
 	tui.WaitFor(t, "Mezzanine", startTimeout)
 
-	tui.Press(e2e.ViewSources)
+	tui.Press(terminal.ViewSources)
 	tui.WaitForFunc(t, "the YouTube card",
 		containsAll("Sources 2 configured", "╭─ YouTube ─ YouTube", "n add · e edit · t test · i in search · x remove"),
 		screenTimeout)
@@ -102,7 +103,7 @@ func TestEditYouTubeCookies(t *testing.T) {
 
 	tui.Press("enter", "tab", "tab", "tab", "tab", "enter")
 	tui.WaitForFunc(t, "the card with the cookies", func(screen []string) bool {
-		return !e2e.Contains(screen, "Edit YouTube") && e2e.Contains(screen, "cookies from Brave")
+		return !terminal.Contains(screen, "Edit YouTube") && terminal.Contains(screen, "cookies from Brave")
 	}, screenTimeout)
 
 	tui.Press("/")
@@ -139,8 +140,8 @@ func TestRenameSource(t *testing.T) {
 
 	tui.Press("shift+tab", "enter")
 	tui.WaitForFunc(t, "the renamed source", func(screen []string) bool {
-		return !e2e.Contains(screen, "Edit YouTube") && e2e.Contains(screen, "╭─ Tubes ─ YouTube") &&
-			e2e.Contains(screen, "● Tubes")
+		return !terminal.Contains(screen, "Edit YouTube") && terminal.Contains(screen, "╭─ Tubes ─ YouTube") &&
+			terminal.Contains(screen, "● Tubes")
 	}, screenTimeout)
 
 	out, err := tui.Sandbox().Run(t.Context(), "", "source", "list")
@@ -162,6 +163,6 @@ func TestRemoveSourceButton(t *testing.T) {
 
 	tui.Press("y")
 	tui.WaitForFunc(t, "the source removed", func(screen []string) bool {
-		return e2e.Contains(screen, "Sources 1 configured") && !e2e.Contains(screen, "╭─ YouTube ─")
+		return terminal.Contains(screen, "Sources 1 configured") && !terminal.Contains(screen, "╭─ YouTube ─")
 	}, screenTimeout)
 }

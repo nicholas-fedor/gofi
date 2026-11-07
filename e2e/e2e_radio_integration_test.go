@@ -16,6 +16,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/e2e"
 	"github.com/nicholas-fedor/gofi/e2e/fake/stationtest"
+	"github.com/nicholas-fedor/gofi/e2e/terminal"
 )
 
 // liveBadge is the LIVE badge's text, without the blank cells of its background.
@@ -39,7 +40,7 @@ func TestRadioLive(t *testing.T) {
 		return e2e.AddStation(ctx, sb, "Groove Salad", station)
 	})
 
-	tui.Press(e2e.ViewRadio)
+	tui.Press(terminal.ViewRadio)
 	tui.WaitForFunc(t, "the station", containsAll("gofi › Radio", "Radio 1 station", "Groove Salad"), screenTimeout)
 
 	tui.Press("enter")
@@ -92,7 +93,7 @@ func TestRadioReconnects(t *testing.T) {
 
 	station.DropOnce(3*time.Second, 1)
 
-	tui.Press(e2e.ViewRadio)
+	tui.Press(terminal.ViewRadio)
 	tui.WaitForFunc(t, "the station", containsAll("gofi › Radio", "Groove Salad"), screenTimeout)
 
 	tui.Press("enter")
@@ -100,7 +101,7 @@ func TestRadioReconnects(t *testing.T) {
 	tui.WaitForFunc(t, "the reconnecting mark", containsAll("Bonobo - Kerala", liveBadge, "◐ reconnecting"),
 		screenTimeout)
 	tui.WaitForFunc(t, "the station back", func(screen []string) bool {
-		return containsAll("Bonobo - Kerala", liveBadge, "listening")(screen) && !e2e.Contains(screen, "reconnecting")
+		return containsAll("Bonobo - Kerala", liveBadge, "listening")(screen) && !terminal.Contains(screen, "reconnecting")
 	}, screenTimeout)
 
 	assert.GreaterOrEqual(t, station.Connections(), 3, "the station dropped, refused and answered again")
@@ -118,7 +119,7 @@ func TestRadioPauseReconnects(t *testing.T) {
 		return e2e.AddStation(ctx, sb, "Groove Salad", station)
 	})
 
-	tui.Press(e2e.ViewRadio)
+	tui.Press(terminal.ViewRadio)
 	tui.WaitForFunc(t, "the station", containsAll("gofi › Radio", "Groove Salad"), screenTimeout)
 
 	tui.Press("enter")
@@ -129,7 +130,7 @@ func TestRadioPauseReconnects(t *testing.T) {
 	require.Eventually(t, func() bool { return station.Listeners() == 0 }, screenTimeout, 10*time.Millisecond,
 		"pausing hangs up on the station")
 	assert.Equal(t, 1, station.Connections(), "a paused station is not dialed again")
-	assert.True(t, e2e.Contains(tui.Screen(), "Bonobo - Kerala"), "the title stays while paused")
+	assert.True(t, terminal.Contains(tui.Screen(), "Bonobo - Kerala"), "the title stays while paused")
 
 	tui.Press("space")
 	require.Eventually(t, func() bool { return station.Listeners() == 1 && station.Connections() == 2 },

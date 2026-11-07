@@ -16,6 +16,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/e2e"
+	"github.com/nicholas-fedor/gofi/e2e/terminal"
 )
 
 // Cells of the full layout the cover tests read.
@@ -90,7 +91,7 @@ func TestSettingsView(t *testing.T) {
 
 	tui.Press("esc", "esc")
 	tui.WaitForFunc(t, "the albums", func(screen []string) bool {
-		return e2e.Contains(screen, "╭─ Albums 3 ") && !e2e.Contains(screen, "Settings › Appearance")
+		return terminal.Contains(screen, "╭─ Albums 3 ") && !terminal.Contains(screen, "Settings › Appearance")
 	}, screenTimeout)
 }
 
@@ -119,7 +120,7 @@ func TestPlayFailureToast(t *testing.T) {
 
 	tui.Press("esc")
 	tui.WaitForFunc(t, "the toast dismissed", func(screen []string) bool {
-		return !e2e.Contains(screen, "Could not play") && e2e.Contains(screen, "gofi › Albums › Mezzanine")
+		return !terminal.Contains(screen, "Could not play") && terminal.Contains(screen, "gofi › Albums › Mezzanine")
 	}, screenTimeout)
 
 	tui.Press("esc")

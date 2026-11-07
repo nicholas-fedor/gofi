@@ -3,7 +3,7 @@
 
 //go:build e2e
 
-package e2e
+package terminal
 
 import (
 	"context"
@@ -20,27 +20,20 @@ import (
 	"github.com/creack/pty"
 )
 
-// Options configures a gofi run in a terminal.
-type Options struct {
-	// Setup prepares the sandbox before gofi starts, such as with [SeedLibrary], or is nil.
-	Setup func(ctx context.Context, sb *Sandbox) error
-	// Binary is the gofi binary from [Build].
+// Spec says what a [Term] runs and how large its terminal is.
+type Spec struct {
+	// Binary is the program to run.
 	Binary string
-	// Passphrase answers the secrets passphrase prompt gofi shows at start. gofi shows it when a
-	// music server was added or a scrobbling service linked with the file backend. Empty means
-	// gofi asks nothing.
-	Passphrase string
-	// Args are the arguments after gofi.
+	// Dir is the program's working directory.
+	Dir string
+	// Args are the arguments after the program.
 	Args []string
-	// Env holds KEY=value variables that override the sandbox defaults.
+	// Env is the program's whole environment, as KEY=value entries.
 	Env []string
 	// Width is the terminal width in cells. Zero means 80.
 	Width int
 	// Height is the terminal height in cells. Zero means 24.
 	Height int
-	// Keep leaves the sandbox on disk after Close, so its files can be read once gofi quits.
-	// [Start] removes it when the test ends, after gofi closes.
-	Keep bool
 }
 
 // Term is gofi running in a pseudo-terminal, whose output feeds an in-memory terminal emulator
@@ -55,8 +48,6 @@ type Term struct {
 	pty *os.File
 	// emu is the terminal emulator, guarded by mu.
 	emu *vt.Emulator
-	// sandbox is gofi's isolated home.
-	sandbox *Sandbox
 	// cancel stops gofi with SIGTERM, then SIGKILL.
 	cancel context.CancelFunc
 	// changed receives a value when output arrives, without blocking the pump.
@@ -77,11 +68,6 @@ type Term struct {
 	mu sync.Mutex
 	// writeMu keeps key presses and query answers from interleaving.
 	writeMu sync.Mutex
-	// passphrase is the secrets file's passphrase, which Close looks for in the sandbox's files
-	// with the fakes' credentials.
-	passphrase string
-	// keep leaves the sandbox on disk after Close.
-	keep bool
 }
 
 // Terminal defaults and limits.
@@ -100,17 +86,14 @@ const (
 	killDelay = 5 * time.Second
 	// drainTimeout is how long Close waits for the last output after gofi exits.
 	drainTimeout = 2 * time.Second
-	// promptTimeout is how long Launch waits for the passphrase prompt, and how long Answer waits for
-	// its prompt and types.
+	// promptTimeout is how long Answer waits for its prompt and types.
 	promptTimeout = 30 * time.Second
 	// promptSettle is how long Answer waits after a prompt shows before it types. A prompt the TUI
 	// asks on the terminal it hands over can show before the TUI's own input reader has let go of
 	// the terminal, and that reader would take the first keys typed.
 	promptSettle = 200 * time.Millisecond
-	// readyTimeout is how long Launch waits for the TUI to show.
+	// readyTimeout is how long Ready waits for the TUI to show.
 	readyTimeout = 30 * time.Second
-	// passphrasePrompt is what gofi asks before it unlocks the secrets file.
-	passphrasePrompt = "Secrets passphrase:"
 )
 
 var (
@@ -122,100 +105,50 @@ var (
 	ErrExited = errors.New("gofi exited")
 )
 
-// Launch creates a sandbox and runs opts.Setup in it. Then it starts gofi in a terminal of the
-// given size. It returns once gofi shows its TUI in the alternate screen or once gofi exits
-// first. In the alternate screen, key presses reach gofi as keys rather than signals. gofi runs
-// until [Term.Close], whatever happens to ctx.
-//
-// Parameters:
-//   - ctx: bounds the setup, the passphrase prompt and the wait for the TUI.
-//   - opts: the binary, the setup and the terminal.
+// Close quits gofi with ctrl+c, which quits from every view. It stops gofi with SIGTERM and then
+// SIGKILL when ctrl+c does not work. Close is safe to call more than once.
 //
 // Returns:
-//   - *Term: the running gofi, which the caller closes.
-//   - error: the sandbox, setup or start failure, or a TUI that never showed.
-func Launch(ctx context.Context, opts *Options) (*Term, error) {
-	sb, err := NewSandbox(opts.Binary, opts.Env)
-	if err != nil {
-		return nil, err
-	}
-
-	if opts.Setup != nil {
-		err = opts.Setup(ctx, sb)
-		if err != nil {
-			return nil, errors.Join(fmt.Errorf("set up: %w", err), sb.Remove())
-		}
-	}
-
-	term, err := spawn(ctx, sb, opts)
-	if err != nil {
-		return nil, errors.Join(err, sb.Remove())
-	}
-
-	if opts.Passphrase != "" {
-		_, err = term.Answer(ctx, passphrasePrompt, opts.Passphrase)
-		if err != nil {
-			return nil, errors.Join(err, term.Close())
-		}
-	}
-
-	err = term.ready(ctx)
-	if err != nil {
-		return nil, errors.Join(err, term.Close())
-	}
-
-	return term, nil
-}
-
-// LaunchIn runs gofi in a new pseudo-terminal in a sandbox the caller owns, such as one where
-// gofi serve runs. It waits until the TUI shows. Close leaves the sandbox as it is.
-//
-// Parameters:
-//   - ctx: bounds the start, and is the parent of gofi's context.
-//   - sb: the sandbox.
-//   - opts: the arguments and the terminal size. Setup, Binary and Keep are not used.
-//
-// Returns:
-//   - *Term: the running gofi, which the caller closes.
-//   - error: the start failure, or a TUI that never showed.
-func LaunchIn(ctx context.Context, sb *Sandbox, opts *Options) (*Term, error) {
-	kept := *opts
-
-	kept.Keep = true
-
-	term, err := spawn(ctx, sb, &kept)
-	if err != nil {
-		return nil, err
-	}
-
-	err = term.ready(ctx)
-	if err != nil {
-		return nil, errors.Join(err, term.Close())
-	}
-
-	return term, nil
-}
-
-// Close quits gofi with ctrl+c, which quits from every view. Then it removes the sandbox unless
-// [Options.Keep] is set. It stops gofi with SIGTERM and then SIGKILL when ctrl+c does not
-// work. Before the sandbox goes, Close looks in every file of it for the credentials of the
-// fakes and for the secrets file's passphrase. Close is safe to call more than once.
-//
-// Returns:
-//   - error: [ErrNoQuit], the exit error or [ErrPanic], each with the end of the output. A leak
-//     gives [ErrLeak].
+//   - error: [ErrNoQuit], the exit error or [ErrPanic], each with the end of the output.
 func (t *Term) Close() error {
 	t.closeOnce.Do(func() { t.closeErr = t.shutdown() })
 
 	return t.closeErr
 }
 
-// Sandbox returns gofi's isolated home.
+// Ready waits until gofi shows its TUI in the alternate screen, or exits first.
+//
+// Parameters:
+//   - ctx: bounds the wait, within 30 seconds.
 //
 // Returns:
-//   - *Sandbox: the sandbox.
-func (t *Term) Sandbox() *Sandbox {
-	return t.sandbox
+//   - error: ctx's error when the TUI never shows.
+func (t *Term) Ready(ctx context.Context) error {
+	ctx, cancel := context.WithTimeout(ctx, readyTimeout)
+	defer cancel()
+
+	ticker := time.NewTicker(pollInterval)
+	defer ticker.Stop()
+
+	for {
+		t.mu.Lock()
+
+		alt := t.emu.IsAltScreen()
+		t.mu.Unlock()
+
+		if alt {
+			return nil
+		}
+
+		select {
+		case <-ctx.Done():
+			return fmt.Errorf("wait for the TUI: %w\n%s", ctx.Err(), t.Output())
+		case <-t.exited:
+			return nil
+		case <-t.changed:
+		case <-ticker.C:
+		}
+	}
 }
 
 // WaitExit waits for gofi to exit on its own, such as after q.
@@ -259,41 +192,6 @@ func (t *Term) quit() bool {
 		return true
 	case <-time.After(quitTimeout):
 		return false
-	}
-}
-
-// ready waits until gofi shows its TUI in the alternate screen, or exits first.
-//
-// Parameters:
-//   - ctx: bounds the wait, within 30 seconds.
-//
-// Returns:
-//   - error: ctx's error when the TUI never shows.
-func (t *Term) ready(ctx context.Context) error {
-	ctx, cancel := context.WithTimeout(ctx, readyTimeout)
-	defer cancel()
-
-	ticker := time.NewTicker(pollInterval)
-	defer ticker.Stop()
-
-	for {
-		t.mu.Lock()
-
-		alt := t.emu.IsAltScreen()
-		t.mu.Unlock()
-
-		if alt {
-			return nil
-		}
-
-		select {
-		case <-ctx.Done():
-			return fmt.Errorf("wait for the TUI: %w\n%s", ctx.Err(), t.Output())
-		case <-t.exited:
-			return nil
-		case <-t.changed:
-		case <-ticker.C:
-		}
 	}
 }
 
@@ -348,32 +246,20 @@ func (t *Term) shutdown() error {
 
 	t.pumps.Wait()
 
-	err := t.result(clean)
-	if err != nil {
-		err = fmt.Errorf("%w%s", err, t.sandbox.logReport())
-	}
-
-	err = errors.Join(err, closeErr, t.sandbox.checkLeaks(t.passphrase))
-
-	if !t.keep {
-		err = errors.Join(err, t.sandbox.Remove())
-	}
-
-	return err
+	return errors.Join(t.result(clean), closeErr)
 }
 
-// spawn starts gofi in a new terminal and the goroutines that serve it.
+// Spawn starts a program in a new terminal and the goroutines that serve it.
 //
 // Parameters:
-//   - ctx: the parent of gofi's context, whose cancellation gofi does not see.
-//   - sb: the sandbox.
-//   - opts: the arguments and the terminal size.
+//   - ctx: the parent of the program's context, whose cancellation the program does not see.
+//   - spec: the program, its environment and the terminal size.
 //
 // Returns:
-//   - *Term: the running gofi.
+//   - *Term: the running program.
 //   - error: the start failure.
-func spawn(ctx context.Context, sb *Sandbox, opts *Options) (*Term, error) {
-	width, height := opts.Width, opts.Height
+func Spawn(ctx context.Context, spec *Spec) (*Term, error) {
+	width, height := spec.Width, spec.Height
 	if width <= 0 {
 		width = defaultWidth
 	}
@@ -384,10 +270,10 @@ func spawn(ctx context.Context, sb *Sandbox, opts *Options) (*Term, error) {
 
 	runCtx, cancel := context.WithCancel(context.WithoutCancel(ctx))
 
-	cmd := exec.CommandContext(runCtx, sb.Binary, opts.Args...) //nolint:gosec // The binary under test.
+	cmd := exec.CommandContext(runCtx, spec.Binary, spec.Args...) //nolint:gosec // The binary under test.
 
-	cmd.Dir = sb.Home
-	cmd.Env = sb.Env()
+	cmd.Dir = spec.Dir
+	cmd.Env = spec.Env
 	cmd.Cancel = func() error { return cmd.Process.Signal(syscall.SIGTERM) }
 	cmd.WaitDelay = killDelay
 
@@ -399,10 +285,10 @@ func spawn(ctx context.Context, sb *Sandbox, opts *Options) (*Term, error) {
 	}
 
 	term := &Term{
-		waitErr: nil, cmd: cmd, pty: ptmx, emu: vt.NewEmulator(width, height), sandbox: sb,
+		waitErr: nil, cmd: cmd, pty: ptmx, emu: vt.NewEmulator(width, height),
 		cancel: cancel, changed: make(chan struct{}, 1), exited: make(chan struct{}),
 		pumped: make(chan struct{}), output: nil, pumps: sync.WaitGroup{}, closeOnce: sync.Once{},
-		closeErr: nil, mu: sync.Mutex{}, writeMu: sync.Mutex{}, passphrase: opts.Passphrase, keep: opts.Keep,
+		closeErr: nil, mu: sync.Mutex{}, writeMu: sync.Mutex{},
 	}
 
 	term.pumps.Go(term.pumpOutput)

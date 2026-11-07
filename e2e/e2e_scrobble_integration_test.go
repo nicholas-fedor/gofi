@@ -20,6 +20,7 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e/fake/listenbrainztest"
 	"github.com/nicholas-fedor/gofi/e2e/fake/subsonictest"
 	"github.com/nicholas-fedor/gofi/e2e/fixture"
+	"github.com/nicholas-fedor/gofi/e2e/terminal"
 	"github.com/nicholas-fedor/gofi/internal/e2eenv"
 )
 
@@ -96,7 +97,7 @@ func TestScrobbleListenBrainz(t *testing.T) {
 	tui.Press("o")
 	tui.WaitForFunc(t, "the listen marked sent", containsAll("gofi › Now playing", "Scrobble    ✓ ListenBrainz"),
 		screenTimeout)
-	assert.False(t, e2e.Contains(tui.Screen(), "Last.fm"), "Last.fm is not linked")
+	assert.False(t, terminal.Contains(tui.Screen(), "Last.fm"), "Last.fm is not linked")
 
 	tui.Close()
 

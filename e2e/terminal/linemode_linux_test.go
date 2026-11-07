@@ -3,7 +3,7 @@
 
 //go:build e2e && linux
 
-package e2e
+package terminal
 
 import (
 	"os"

@@ -27,7 +27,7 @@ const channelShift = 8
 //
 // Returns:
 //   - error: [ErrBadArguments], or the write failure.
-func cell(term *Term, args []string, out io.Writer) error {
+func cell(term *Process, args []string, out io.Writer) error {
 	col, row, err := pair(args)
 	if err != nil {
 		return err
@@ -100,7 +100,7 @@ func pair(args []string) (first, second int, err error) {
 //
 // Returns:
 //   - error: [ErrBadArguments], or the write failure.
-func point(term *Term, name string, args []string) error {
+func point(term *Process, name string, args []string) error {
 	if name != "wheel" {
 		col, row, err := pair(args)
 		if err != nil {
@@ -141,7 +141,7 @@ func point(term *Term, name string, args []string) error {
 //
 // Returns:
 //   - error: [ErrBadArguments], or the resize failure.
-func resize(term *Term, args []string) error {
+func resize(term *Process, args []string) error {
 	width, height, err := pair(args)
 	if err != nil {
 		return err
@@ -184,8 +184,8 @@ func sleep(ctx context.Context, args []string) error {
 //   - args: the words of the text, then the timeout if any.
 //
 // Returns:
-//   - error: [ErrBadArguments], or the [Term.WaitFor] failure.
-func wait(ctx context.Context, term *Term, args []string) error {
+//   - error: [ErrBadArguments], or the [terminal.Term.WaitFor] failure.
+func wait(ctx context.Context, term *Process, args []string) error {
 	timeout := waitTimeout
 
 	if len(args) > 1 {

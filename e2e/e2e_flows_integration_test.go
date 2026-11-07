@@ -17,6 +17,7 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e/fake/stationtest"
 	"github.com/nicholas-fedor/gofi/e2e/fake/subsonictest"
 	"github.com/nicholas-fedor/gofi/e2e/fixture"
+	"github.com/nicholas-fedor/gofi/e2e/terminal"
 )
 
 // TestAddSubsonicDialog covers adding a Subsonic server through the Sources view's Add Navidrome
@@ -40,7 +41,7 @@ func TestAddSubsonicDialog(t *testing.T) {
 		return e2e.AddSubsonic(ctx, sb, "Navidrome", first, passphrase)
 	})
 
-	tui.Press(e2e.ViewSources)
+	tui.Press(terminal.ViewSources)
 	tui.WaitFor(t, "Sources 2 configured", screenTimeout)
 
 	tui.Press("n")
@@ -72,7 +73,7 @@ func TestAddSubsonicDialog(t *testing.T) {
 	assert.NotContains(t, tui.Text(), "Add Navidrome / Subsonic", "the add closed the dialog")
 	assert.NotContains(t, tui.Text(), second.Password)
 
-	tui.Press(e2e.ViewAlbums, "]")
+	tui.Press(terminal.ViewAlbums, "]")
 	tui.WaitForFunc(t, "the new server's albums", containsAll("E2e ▾", "Geogaddi", "Heligoland"), screenTimeout)
 	tui.Snapshot("add-subsonic-albums")
 
@@ -117,7 +118,7 @@ func TestFirstRun(t *testing.T) {
 	tui.Type(station.URL())
 	tui.Press("enter")
 	tui.WaitForFunc(t, "the Welcome dialog again", func(screen []string) bool {
-		return e2e.Contains(screen, "Welcome to gofi") && !e2e.Contains(screen, "Add station")
+		return terminal.Contains(screen, "Welcome to gofi") && !terminal.Contains(screen, "Add station")
 	}, screenTimeout)
 
 	tui.ClickText("⚙ Settings")
@@ -126,9 +127,9 @@ func TestFirstRun(t *testing.T) {
 	tui.WaitForFunc(t, "the scanned albums", containsAll("gofi › Albums", "Albums 3", "Mezzanine"), startTimeout)
 	assert.NotContains(t, tui.Text(), "gofi › Settings", "the click on the sidebar was dropped")
 
-	tui.Press(e2e.ViewRadio)
+	tui.Press(terminal.ViewRadio)
 	tui.WaitForFunc(t, "the station", containsAll("Radio 1 station", "Test FM"), screenTimeout)
 
-	tui.Press(e2e.ViewSources)
+	tui.Press(terminal.ViewSources)
 	tui.WaitForFunc(t, "the kept folder", containsAll("╭─ Local ─ files", tui.Sandbox().Music), screenTimeout)
 }

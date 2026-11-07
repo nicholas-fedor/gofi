@@ -14,6 +14,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/e2e"
+	"github.com/nicholas-fedor/gofi/e2e/terminal"
 )
 
 // The accent the theme editor tests give the copy of gofi Dark, as the boards do.
@@ -73,9 +74,9 @@ func TestThemeEditorSaves(t *testing.T) {
 
 	tui.Press("ctrl+s")
 	tui.WaitForFunc(t, "the theme saved", func(screen []string) bool {
-		return !e2e.Contains(screen, "╭─ New theme ─") && e2e.Contains(screen, "Saved theme gofi Dark copy") &&
-			e2e.Contains(screen, "gofi/themes/gofi-dark-copy.toml") &&
-			e2e.Contains(screen, "● gofi Dark copy") && e2e.Contains(screen, "gofi Dark copy ▾")
+		return !terminal.Contains(screen, "╭─ New theme ─") && terminal.Contains(screen, "Saved theme gofi Dark copy") &&
+			terminal.Contains(screen, "gofi/themes/gofi-dark-copy.toml") &&
+			terminal.Contains(screen, "● gofi Dark copy") && terminal.Contains(screen, "gofi Dark copy ▾")
 	}, screenTimeout)
 	tui.Snapshot("theme-saved")
 
@@ -102,14 +103,14 @@ func TestThemeEditorDiscards(t *testing.T) {
 
 	tui.Press("n")
 	tui.WaitForFunc(t, "the editor again", func(screen []string) bool {
-		return !e2e.Contains(screen, "Discard changes") && e2e.Contains(screen, editorAccent+"▏")
+		return !terminal.Contains(screen, "Discard changes") && terminal.Contains(screen, editorAccent+"▏")
 	}, screenTimeout)
 
 	tui.Press("esc")
 	tui.WaitFor(t, "╭─ Discard changes ─", screenTimeout)
 	tui.Press("enter")
 	tui.WaitForFunc(t, "the editor closed", func(screen []string) bool {
-		return !e2e.Contains(screen, "New theme ─") && e2e.Contains(screen, "gofi › Settings › Appearance")
+		return !terminal.Contains(screen, "New theme ─") && terminal.Contains(screen, "gofi › Settings › Appearance")
 	}, screenTimeout)
 
 	_, err := os.Stat(filepath.Join(tui.Sandbox().Root, "config", "gofi", "themes", "gofi-dark-copy.toml"))

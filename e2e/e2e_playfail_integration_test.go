@@ -19,6 +19,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/e2e"
 	"github.com/nicholas-fedor/gofi/e2e/fake/stationtest"
+	"github.com/nicholas-fedor/gofi/e2e/terminal"
 )
 
 // TestFailedPlay covers playing what does not open while something plays:
@@ -44,7 +45,7 @@ func TestFailedPlay(t *testing.T) {
 			return e2e.AddStation(ctx, sb, "Groove Salad", station)
 		})
 
-		tui.Press(e2e.ViewRadio)
+		tui.Press(terminal.ViewRadio)
 		tui.WaitForFunc(t, "the stations", containsAll("Radio 2 stations", "Dead Air", "Groove Salad"), screenTimeout)
 
 		tui.Press("end", "enter")
@@ -52,7 +53,7 @@ func TestFailedPlay(t *testing.T) {
 
 		tui.Press("home", "enter")
 		tui.WaitForFunc(t, "the failure", func(screen []string) bool {
-			return e2e.Contains(screen, "Could not play Dead Air") && !e2e.Contains(screen, "Bonobo - Kerala")
+			return terminal.Contains(screen, "Could not play Dead Air") && !terminal.Contains(screen, "Bonobo - Kerala")
 		}, screenTimeout)
 
 		status := statusOf(t, tui)
@@ -60,7 +61,7 @@ func TestFailedPlay(t *testing.T) {
 		assert.Contains(t, status, `error  open "Dead Air"`)
 		assert.Contains(t, status, "HTTP 503")
 
-		tui.Press(e2e.ViewQueue)
+		tui.Press(terminal.ViewQueue)
 		tui.WaitForFunc(t, "the queue", containsAll("Queue 1 station", "played 0 · up next 0", "live"),
 			screenTimeout)
 	})
@@ -87,7 +88,7 @@ func TestFailedPlay(t *testing.T) {
 		// The next track shows while it opens, so the wait lasts until it has opened.
 		tui.WaitForFunc(t, "the next track", func(screen []string) bool {
 			return containsAll("Could not play Safe from Harm", "Unfinished Sympathy")(screen) &&
-				!e2e.Contains(screen, "Angel") && !e2e.Contains(screen, "◐ loading")
+				!terminal.Contains(screen, "Angel") && !terminal.Contains(screen, "◐ loading")
 		}, screenTimeout)
 
 		status := statusOf(t, tui)

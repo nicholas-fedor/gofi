@@ -3,7 +3,7 @@
 
 //go:build e2e
 
-package e2e
+package terminal
 
 import (
 	"context"
@@ -38,8 +38,13 @@ type Cell struct {
 	Underline bool
 }
 
-// pollInterval is how often Wait checks the screen when no output arrives.
-const pollInterval = 50 * time.Millisecond
+// Screen reads.
+const (
+	// pollInterval is how often Wait checks the screen when no output arrives.
+	pollInterval = 50 * time.Millisecond
+	// fileMode is the mode of a screen snapshot.
+	fileMode = 0o600
+)
 
 // Cell returns the cell at a column and row, counted from 0.
 //

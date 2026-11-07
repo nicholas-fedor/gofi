@@ -19,6 +19,7 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e"
 	"github.com/nicholas-fedor/gofi/e2e/fake/youtubetest"
 	"github.com/nicholas-fedor/gofi/e2e/fixture"
+	"github.com/nicholas-fedor/gofi/e2e/terminal"
 )
 
 // TestYouTube covers YouTube turned on headless with gofi source add youtube. It runs through a
@@ -122,7 +123,7 @@ func TestYouTubePlaylists(t *testing.T) {
 	tui.Press("]")
 	tui.WaitForFunc(t, "the local files kept", containsAll("source Local ▾", "Mezzanine"), screenTimeout)
 
-	tui.Press(e2e.ViewPlaylists)
+	tui.Press(terminal.ViewPlaylists)
 	tui.WaitForFunc(t, "gofi's own playlists",
 		containsAll("gofi › Playlists", "source gofi ▾", "Favorites", "Recently played", "+ New playlist"), screenTimeout)
 
@@ -184,7 +185,7 @@ func TestYouTubeCookies(t *testing.T) {
 	tui.Press("enter", "enter")
 	tui.WaitForFunc(t, "the video playing", elapsedAtLeast(time.Second, 5*time.Second), screenTimeout)
 
-	tui.Press("esc", "esc", e2e.ViewPlaylists)
+	tui.Press("esc", "esc", terminal.ViewPlaylists)
 	tui.WaitForFunc(t, "gofi's own playlists", containsAll("gofi › Playlists", "source gofi ▾"), screenTimeout)
 
 	tui.Press("]")

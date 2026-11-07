@@ -17,6 +17,7 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e/fake/plextest"
 	"github.com/nicholas-fedor/gofi/e2e/fake/subsonictest"
 	"github.com/nicholas-fedor/gofi/e2e/fixture"
+	"github.com/nicholas-fedor/gofi/e2e/terminal"
 	"github.com/nicholas-fedor/gofi/internal/e2eenv"
 )
 
@@ -57,7 +58,7 @@ func TestLinkPlex(t *testing.T) {
 	})
 	tui.WaitFor(t, "Mezzanine", startTimeout)
 
-	tui.Press(e2e.ViewSources)
+	tui.Press(terminal.ViewSources)
 	tui.WaitForFunc(t, "the card", containsAll("Sources 2 configured", "╭─ Den ─ Plex", "Test"), screenTimeout)
 
 	tui.Press("down", "enter")
@@ -71,12 +72,12 @@ func TestLinkPlex(t *testing.T) {
 
 	fake.Hold(0)
 	tui.WaitForFunc(t, "the linked server", func(screen []string) bool {
-		return !e2e.Contains(screen, "Link Plex") && !e2e.Contains(screen, "not linked") &&
-			e2e.Contains(screen, "╭─ Den ─ Plex") && e2e.Contains(screen, "● connected")
+		return !terminal.Contains(screen, "Link Plex") && !terminal.Contains(screen, "not linked") &&
+			terminal.Contains(screen, "╭─ Den ─ Plex") && terminal.Contains(screen, "● connected")
 	}, screenTimeout)
 	tui.Snapshot("link-plex-linked")
 
-	tui.Press(e2e.ViewAlbums, "]")
+	tui.Press(terminal.ViewAlbums, "]")
 	tui.WaitForFunc(t, "the server's albums", containsAll("Den ▾", "Album 3-0", "Album 3-1"), screenTimeout)
 	tui.Snapshot("link-plex-albums")
 
@@ -114,7 +115,7 @@ func TestJellyfinQuickConnect(t *testing.T) {
 		return err
 	})
 
-	tui.Press(e2e.ViewSources)
+	tui.Press(terminal.ViewSources)
 	tui.WaitForFunc(t, "the card", containsAll("Sources 2 configured", "╭─ Den ─ Jellyfin", "Test"),
 		screenTimeout)
 
@@ -132,12 +133,12 @@ func TestJellyfinQuickConnect(t *testing.T) {
 
 	server.Approve()
 	tui.WaitForFunc(t, "the signed-in server", func(screen []string) bool {
-		return !e2e.Contains(screen, "Sign in to Den") && !e2e.Contains(screen, "▲ sign in") &&
-			e2e.Contains(screen, "╭─ Den ─ Jellyfin") && e2e.Contains(screen, "● connected")
+		return !terminal.Contains(screen, "Sign in to Den") && !terminal.Contains(screen, "▲ sign in") &&
+			terminal.Contains(screen, "╭─ Den ─ Jellyfin") && terminal.Contains(screen, "● connected")
 	}, screenTimeout)
 	tui.Snapshot("jellyfin-signed-in")
 
-	tui.Press(e2e.ViewAlbums, "]")
+	tui.Press(terminal.ViewAlbums, "]")
 	tui.WaitForFunc(t, "the server's albums", containsAll("Den ▾", "Geogaddi", "Heligoland"), screenTimeout)
 	tui.Snapshot("jellyfin-quick-connect-albums")
 

@@ -14,6 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e"
 	"github.com/nicholas-fedor/gofi/e2e/fake/subsonictest"
 	"github.com/nicholas-fedor/gofi/e2e/fixture"
+	"github.com/nicholas-fedor/gofi/e2e/terminal"
 )
 
 // The sort menu's rows, as its box draws them at every size. Each order's name is padded to the
@@ -83,19 +84,19 @@ func TestLocalSortMenu(t *testing.T) {
 	tui.Press("ctrl+o")
 	tui.WaitForFunc(t, "the local orders", func(screen []string) bool {
 		return containsAll(sortAdded, sortName, sortArtist, sortYear)(screen) &&
-			!e2e.Contains(screen, "Most played") && !e2e.Contains(screen, "Random")
+			!terminal.Contains(screen, "Most played") && !terminal.Contains(screen, "Random")
 	}, screenTimeout)
 
 	tui.Press("esc")
 	tui.WaitForFunc(t, "the menu closed", func(screen []string) bool {
-		return !e2e.Contains(screen, sortAdded) && e2e.Contains(screen, "sort Recently added ▾")
+		return !terminal.Contains(screen, sortAdded) && terminal.Contains(screen, "sort Recently added ▾")
 	}, screenTimeout)
 
 	tui.Press("ctrl+o")
 	tui.WaitFor(t, sortName, screenTimeout)
 	tui.Press("j", "enter")
 	tui.WaitForFunc(t, "the albums by name", func(screen []string) bool {
-		return e2e.Contains(screen, "sort Name ▾") && !e2e.Contains(screen, sortName) &&
+		return terminal.Contains(screen, "sort Name ▾") && !terminal.Contains(screen, sortName) &&
 			inOrder("Blue Lines", "Homogenic", "Mezzanine")(screen)
 	}, screenTimeout)
 }
@@ -118,7 +119,7 @@ func TestServerSortMenu(t *testing.T) {
 
 	tui.Press("]")
 	tui.WaitForFunc(t, "the server's newest album first", func(screen []string) bool {
-		return e2e.Contains(screen, "source Navidrome ▾") && inOrder("Heligoland", "Geogaddi")(screen)
+		return terminal.Contains(screen, "source Navidrome ▾") && inOrder("Heligoland", "Geogaddi")(screen)
 	}, screenTimeout)
 
 	tui.Press("ctrl+o")
@@ -127,7 +128,7 @@ func TestServerSortMenu(t *testing.T) {
 
 	tui.Press("j", "j", "j", "enter")
 	tui.WaitForFunc(t, "the albums by year", func(screen []string) bool {
-		return e2e.Contains(screen, "sort Year ▾") && !e2e.Contains(screen, sortYear) &&
+		return terminal.Contains(screen, "sort Year ▾") && !terminal.Contains(screen, sortYear) &&
 			inOrder("Geogaddi", "Heligoland")(screen)
 	}, screenTimeout)
 }

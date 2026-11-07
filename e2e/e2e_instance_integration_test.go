@@ -16,6 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e/fake/stationtest"
 	"github.com/nicholas-fedor/gofi/e2e/fake/subsonictest"
 	"github.com/nicholas-fedor/gofi/e2e/fixture"
+	"github.com/nicholas-fedor/gofi/e2e/terminal"
 )
 
 // TestCommandsWhileRunning covers the commands that change the database from a second process
@@ -47,7 +48,7 @@ func TestCommandsWhileRunning(t *testing.T) {
 	})
 	sb := tui.Sandbox()
 
-	tui.Press(e2e.ViewSources)
+	tui.Press(terminal.ViewSources)
 	tui.WaitForFunc(t, "the source cards", containsAll("Sources 2 configured", "Navidrome ─ Subsonic", "in search"),
 		screenTimeout)
 
@@ -74,7 +75,7 @@ func TestCommandsWhileRunning(t *testing.T) {
 	tui.WaitForFunc(t, "the local matches alone", containsAll("1 of 1 source", "Local 8"), screenTimeout)
 	tui.Press("esc")
 
-	tui.Press(e2e.ViewRadio)
+	tui.Press(terminal.ViewRadio)
 	tui.WaitFor(t, "gofi › Radio", screenTimeout)
 
 	out, err = sb.Run(t.Context(), "", "radio", "add", "Groove Salad", station.URL())

@@ -11,12 +11,14 @@ import (
 	"strconv"
 	"testing"
 	"time"
+
+	"github.com/nicholas-fedor/gofi/e2e/terminal"
 )
 
-// TUI is a [Term] bound to a test, which it fails instead of returning errors.
+// TUI is a [terminal.Term] bound to a test, which it fails instead of returning errors.
 type TUI struct {
 	// term is the running gofi.
-	term *Term
+	term *Process
 	// tb is the test that started gofi.
 	tb testing.TB
 }
@@ -101,7 +103,7 @@ func (u *TUI) Answer(tb testing.TB, prompt, answer string) {
 	tb.Logf("answered %q while the terminal took input %s", prompt, mode)
 }
 
-// Cell returns the cell at a column and row, counted from 0, as [Term.Cell] does.
+// Cell returns the cell at a column and row, counted from 0, as [terminal.Term.Cell] does.
 //
 // Parameters:
 //   - x: the column.
@@ -110,11 +112,11 @@ func (u *TUI) Answer(tb testing.TB, prompt, answer string) {
 // Returns:
 //   - Cell: the cell.
 //   - bool: false when the position is off the screen.
-func (u *TUI) Cell(x, y int) (Cell, bool) {
+func (u *TUI) Cell(x, y int) (terminal.Cell, bool) {
 	return u.term.Cell(x, y)
 }
 
-// Click clicks a cell as [Term.Click] does, failing the test on an error.
+// Click clicks a cell as [terminal.Term.Click] does, failing the test on an error.
 //
 // Parameters:
 //   - col: the column.
@@ -151,7 +153,7 @@ func (u *TUI) Close() {
 	}
 }
 
-// DoubleClick double-clicks a cell as [Term.DoubleClick] does, failing the test on an error.
+// DoubleClick double-clicks a cell as [terminal.Term.DoubleClick] does, failing the test on an error.
 //
 // Parameters:
 //   - col: the column.
@@ -165,7 +167,7 @@ func (u *TUI) DoubleClick(col, row int) {
 	}
 }
 
-// Locate returns the cell where text first shows on the screen, as [Locate] finds it. It fails
+// Locate returns the cell where text first shows on the screen, as [terminal.Locate] finds it. It fails
 // the test with the screen when the text shows nowhere.
 //
 // Parameters:
@@ -179,7 +181,7 @@ func (u *TUI) DoubleClick(col, row int) {
 func (u *TUI) Locate(text string) (col, row int) {
 	u.tb.Helper()
 
-	col, row, ok := Locate(u.term.Screen(), text)
+	col, row, ok := terminal.Locate(u.term.Screen(), text)
 	if !ok {
 		u.tb.Fatalf("locate %q: not on the screen\n%s", text, u.term.Text())
 	}
@@ -187,7 +189,7 @@ func (u *TUI) Locate(text string) (col, row int) {
 	return col, row
 }
 
-// Press sends key presses as [Term.Press] names them, failing the test on an error.
+// Press sends key presses as [terminal.Term.Press] names them, failing the test on an error.
 //
 // Parameters:
 //   - keys: the key names.
@@ -222,7 +224,7 @@ func (u *TUI) Sandbox() *Sandbox {
 	return u.term.Sandbox()
 }
 
-// Screen returns the rows of the screen as [Term.Screen] does.
+// Screen returns the rows of the screen as [terminal.Term.Screen] does.
 //
 // Returns:
 //   - []string: one string per row.
@@ -256,12 +258,12 @@ func (u *TUI) Snapshot(name string) string {
 // Term returns the terminal under the test, for calls that return errors.
 //
 // Returns:
-//   - *Term: the terminal.
-func (u *TUI) Term() *Term {
+//   - *Process: the terminal.
+func (u *TUI) Term() *Process {
 	return u.term
 }
 
-// Text returns the screen as [Term.Text] does.
+// Text returns the screen as [terminal.Term.Text] does.
 //
 // Returns:
 //   - string: the screen.
@@ -310,7 +312,7 @@ func (u *TUI) WaitExit(tb testing.TB, timeout time.Duration) {
 func (u *TUI) WaitFor(tb testing.TB, text string, timeout time.Duration) {
 	tb.Helper()
 
-	u.WaitForFunc(tb, strconv.Quote(text), func(screen []string) bool { return Contains(screen, text) }, timeout)
+	u.WaitForFunc(tb, strconv.Quote(text), func(screen []string) bool { return terminal.Contains(screen, text) }, timeout)
 }
 
 // WaitForFunc waits until cond accepts the screen, failing tb with the screen and the end of

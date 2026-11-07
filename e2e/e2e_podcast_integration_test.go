@@ -17,6 +17,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/e2e"
 	"github.com/nicholas-fedor/gofi/e2e/fake/podcasttest"
+	"github.com/nicholas-fedor/gofi/e2e/terminal"
 )
 
 // resumedAt finds where gofi podcast play says an episode resumed.
@@ -49,7 +50,7 @@ func TestPodcastResumes(t *testing.T) {
 	assert.Equal(t, "Playing Owls at Dusk from Night Sounds.\n", out)
 
 	tui.WaitForFunc(t, "the episode playing", func(screen []string) bool {
-		return e2e.Contains(screen, "Owls at Dusk") && elapsedAtLeast(4*time.Second, time.Minute)(screen)
+		return terminal.Contains(screen, "Owls at Dusk") && elapsedAtLeast(4*time.Second, time.Minute)(screen)
 	}, screenTimeout)
 
 	_, err = sb.Run(t.Context(), "", "pause")
@@ -80,7 +81,7 @@ func TestPodcastResumes(t *testing.T) {
 	assert.Positive(t, resumed)
 
 	tui.WaitForFunc(t, "the episode playing on from where it stopped", func(screen []string) bool {
-		return e2e.Contains(screen, "Owls at Dusk") && elapsedAtLeast(resumed, resumed+20*time.Second)(screen)
+		return terminal.Contains(screen, "Owls at Dusk") && elapsedAtLeast(resumed, resumed+20*time.Second)(screen)
 	}, screenTimeout)
 
 	assert.Positive(t, host.Ranges(), "the resume asked for part of the file")

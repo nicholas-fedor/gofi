@@ -18,6 +18,7 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e"
 	"github.com/nicholas-fedor/gofi/e2e/fake/subsonictest"
 	"github.com/nicholas-fedor/gofi/e2e/fixture"
+	"github.com/nicholas-fedor/gofi/e2e/terminal"
 )
 
 // Sizes of the full layout the view tests run at.
@@ -73,13 +74,13 @@ func TestFullViewKeys(t *testing.T) {
 		crumb string
 		panel string
 	}{
-		{key: e2e.ViewArtists, crumb: "gofi › Artists", panel: "╭─ Artists "},
-		{key: e2e.ViewTracks, crumb: "gofi › Tracks", panel: "╭─ Tracks "},
-		{key: e2e.ViewPlaylists, crumb: "gofi › Playlists", panel: "╭─ Playlists 2 "},
-		{key: e2e.ViewQueue, crumb: "gofi › Queue", panel: "╭─ Queue "},
-		{key: e2e.ViewRadio, crumb: "gofi › Radio", panel: "╭─ Radio "},
-		{key: e2e.ViewSources, crumb: "gofi › Sources", panel: "╭─ Sources 1 configured"},
-		{key: e2e.ViewAlbums, crumb: "gofi › Albums", panel: "╭─ Albums 3 "},
+		{key: terminal.ViewArtists, crumb: "gofi › Artists", panel: "╭─ Artists "},
+		{key: terminal.ViewTracks, crumb: "gofi › Tracks", panel: "╭─ Tracks "},
+		{key: terminal.ViewPlaylists, crumb: "gofi › Playlists", panel: "╭─ Playlists 2 "},
+		{key: terminal.ViewQueue, crumb: "gofi › Queue", panel: "╭─ Queue "},
+		{key: terminal.ViewRadio, crumb: "gofi › Radio", panel: "╭─ Radio "},
+		{key: terminal.ViewSources, crumb: "gofi › Sources", panel: "╭─ Sources 1 configured"},
+		{key: terminal.ViewAlbums, crumb: "gofi › Albums", panel: "╭─ Albums 3 "},
 	}
 
 	for _, view := range views {
@@ -93,7 +94,7 @@ func TestFullViewKeys(t *testing.T) {
 
 	tui.Press("esc")
 	tui.WaitForFunc(t, "the help overlay closed", func(screen []string) bool {
-		return !e2e.Contains(screen, "Keyboard shortcuts") && e2e.Contains(screen, "╭─ Albums 3 ")
+		return !terminal.Contains(screen, "Keyboard shortcuts") && terminal.Contains(screen, "╭─ Albums 3 ")
 	}, screenTimeout)
 }
 
@@ -107,7 +108,7 @@ func TestQueueView(t *testing.T) {
 	tui := startFull(t, "", nil)
 	playMezzanine(t, tui)
 
-	tui.Press(e2e.ViewQueue)
+	tui.Press(terminal.ViewQueue)
 	tui.WaitForFunc(t, "the queue",
 		containsAll("Queue 3 tracks", "▶  1  Angel", "   2  Risingson", "   3  Teardrop", "up next 2"), screenTimeout)
 
@@ -117,7 +118,7 @@ func TestQueueView(t *testing.T) {
 	tui.Press("c")
 	tui.WaitForFunc(t, "the queue cleared", containsAll("Queue 1 track ", "▶  1  Angel", "up next 0"), screenTimeout)
 
-	assert.False(t, e2e.Contains(tui.Screen(), "Risingson"), "the cleared entries are gone")
+	assert.False(t, terminal.Contains(tui.Screen(), "Risingson"), "the cleared entries are gone")
 }
 
 // TestAlbumDetailView covers the album detail:
@@ -154,7 +155,7 @@ func TestRadioView(t *testing.T) {
 	})
 	playMezzanine(t, tui)
 
-	tui.Press(e2e.ViewRadio)
+	tui.Press(terminal.ViewRadio)
 	tui.WaitForFunc(t, "the station", containsAll("gofi › Radio", "Radio 1 station", "Station", "FIP"), screenTimeout)
 
 	// Had n skipped the track, Risingson would play and no row would name Angel.
@@ -175,7 +176,7 @@ func TestSourcesView(t *testing.T) {
 		return e2e.AddSubsonic(ctx, sb, "Navidrome", server, passphrase)
 	})
 
-	tui.Press(e2e.ViewSources)
+	tui.Press(terminal.ViewSources)
 	tui.WaitForFunc(t, "the source cards",
 		containsAll("Sources 2 configured", "╭─ Local ─ files", "Navidrome ─ Subsonic", "in search"), screenTimeout)
 
@@ -232,7 +233,7 @@ func TestArtistsView(t *testing.T) {
 
 	tui := startFull(t, "", nil)
 
-	tui.Press(e2e.ViewArtists)
+	tui.Press(terminal.ViewArtists)
 	tui.WaitForFunc(t, "the local artists",
 		containsAll("gofi › Artists › Björk", "╭─ Artists 2 ", "Björk", "Massive Attack", "Hunter", "Jóga"),
 		screenTimeout)
@@ -247,7 +248,7 @@ func TestArtistsView(t *testing.T) {
 	tui.WaitForFunc(t, "Safe from Harm playing",
 		containsAll("▶ 1  Safe from Harm", "Next", "Unfinished Sympathy", "0:01"), screenTimeout)
 
-	tui.Press("left", "left", "A", e2e.ViewQueue)
+	tui.Press("left", "left", "A", terminal.ViewQueue)
 	tui.WaitForFunc(t, "the artist's albums queued by year", containsAll(
 		"Queue 7 tracks", "   3  Safe from Harm", "   4  Unfinished Sympathy", "   5  Angel", "   7  Teardrop",
 	), screenTimeout)
@@ -269,7 +270,7 @@ func TestTracksView(t *testing.T) {
 	})
 	tui.WaitFor(t, "Long Player", startTimeout)
 
-	tui.Press(e2e.ViewTracks)
+	tui.Press(terminal.ViewTracks)
 	tui.WaitForFunc(t, "the first tracks", containsAll("gofi › Tracks", "Tracks 120", "Song 001", "1–13 of 120"),
 		screenTimeout)
 
@@ -299,7 +300,7 @@ func TestAlbumGridView(t *testing.T) {
 	// The list's header names the Length column, which the cards leave out.
 	tui.Press("v")
 	tui.WaitForFunc(t, "the album cards", func(screen []string) bool {
-		return containsAll("╭────────────────╮", "Blue Lines", "Homogenic")(screen) && !e2e.Contains(screen, "Length")
+		return containsAll("╭────────────────╮", "Blue Lines", "Homogenic")(screen) && !terminal.Contains(screen, "Length")
 	}, screenTimeout)
 
 	tui.Press("enter")
@@ -314,7 +315,7 @@ func TestAlbumGridView(t *testing.T) {
 
 	tui.Press("esc")
 	tui.WaitForFunc(t, "the cards again", func(screen []string) bool {
-		return containsAll("▶ Mezzanine", "Homogenic")(screen) && !e2e.Contains(screen, "› Mezzanine")
+		return containsAll("▶ Mezzanine", "Homogenic")(screen) && !terminal.Contains(screen, "› Mezzanine")
 	}, screenTimeout)
 
 	tui.Press("right", "enter")
@@ -340,27 +341,27 @@ func TestBrowseSourceKeys(t *testing.T) {
 		return e2e.AddSubsonic(ctx, sb, "Navidrome", server, passphrase)
 	})
 
-	tui.Press(e2e.ViewArtists)
+	tui.Press(terminal.ViewArtists)
 	tui.WaitForFunc(t, "the local artists", containsAll("source Local ▾", "Björk"), screenTimeout)
 
 	tui.Press("down", "]")
 	tui.WaitForFunc(t, "the server's artists", func(screen []string) bool {
 		return containsAll("source Navidrome ▾", "gofi › Artists › Boards of Canada", "Massive Attack", "Geogaddi")(
 			screen,
-		) && !e2e.Contains(screen, "Björk")
+		) && !terminal.Contains(screen, "Björk")
 	}, screenTimeout)
 
 	tui.Press("[")
 	tui.WaitForFunc(t, "the local artists from the top", containsAll("gofi › Artists › Björk", "source Local ▾"),
 		screenTimeout)
 
-	tui.Press(e2e.ViewTracks)
+	tui.Press(terminal.ViewTracks)
 	tui.WaitForFunc(t, "the local tracks", containsAll("Tracks 7", "source Local ▾"), screenTimeout)
 
 	tui.Press("ctrl+s", "j", "enter")
 	tui.WaitForFunc(t, "the server's tracks", func(screen []string) bool {
 		return containsAll("source Navidrome ▾", "Music Is Math", "Dawn Chorus", "Paradise Circus")(screen) &&
-			!e2e.Contains(screen, "Teardrop")
+			!terminal.Contains(screen, "Teardrop")
 	}, screenTimeout)
 }
 

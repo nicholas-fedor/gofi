@@ -36,7 +36,7 @@ var fakeCredentials = []string{
 
 // Errors of the leak scan.
 var (
-	// ErrLeak is returned by [Term.Close] when a credential reached a file in the sandbox.
+	// ErrLeak is returned by [terminal.Term.Close] when a credential reached a file in the sandbox.
 	ErrLeak = errors.New("a credential reached a file in the sandbox")
 	// ErrAmbiguousCredential is returned by [Sandbox.Leaks] for a credential the scan cannot tell
 	// apart from text that is no credential. That is one shorter than 10 bytes, or one the

@@ -15,6 +15,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/e2e"
+	"github.com/nicholas-fedor/gofi/e2e/terminal"
 )
 
 // Mouse test timing and texts.
@@ -83,7 +84,7 @@ func TestMouseWheelAndSeek(t *testing.T) {
 	playMezzanine(t, tui)
 
 	y := lastRow(t, tui.Screen(), "%")
-	x, _, ok := e2e.Locate([]string{tui.Screen()[y]}, "♪ ")
+	x, _, ok := terminal.Locate([]string{tui.Screen()[y]}, "♪ ")
 	require.True(t, ok, "the volume shows on the player's middle row")
 
 	_, after, _ := strings.Cut(tui.Screen()[y], "♪ ")
@@ -94,10 +95,10 @@ func TestMouseWheelAndSeek(t *testing.T) {
 	tui.WaitFor(t, "♪ "+strconv.Itoa(level-volumeStep)+"%", screenTimeout)
 
 	row := lastRow(t, tui.Screen(), angelLength)
-	knob, _, ok := e2e.Locate([]string{tui.Screen()[row]}, "●")
+	knob, _, ok := terminal.Locate([]string{tui.Screen()[row]}, "●")
 	require.True(t, ok, "the knob shows on the progress row")
 
-	end, _, _ := e2e.Locate([]string{tui.Screen()[row]}, angelLength)
+	end, _, _ := terminal.Locate([]string{tui.Screen()[row]}, angelLength)
 
 	require.NoError(t, tui.Term().Drag(knob, row, (knob+end)/2, row))
 	tui.WaitForFunc(t, "the seek to the middle of Angel", func(screen []string) bool {

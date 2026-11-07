@@ -16,6 +16,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/e2e"
 	"github.com/nicholas-fedor/gofi/e2e/fixture"
+	"github.com/nicholas-fedor/gofi/e2e/terminal"
 )
 
 // Cells of the 120x36 layout the cover test reads.
@@ -90,7 +91,7 @@ func TestCoverArt(t *testing.T) {
 
 	tui.Press("enter")
 	tui.WaitForFunc(t, "the album detail's cover", func(screen []string) bool {
-		return e2e.Contains(screen, "gofi › Albums › Mezzanine") &&
+		return terminal.Contains(screen, "gofi › Albums › Mezzanine") &&
 			sameColor(backgroundAt(t, tui, detailArtCol, detailArtRow), coverColor)
 	}, screenTimeout)
 

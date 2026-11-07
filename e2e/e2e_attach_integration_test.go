@@ -14,6 +14,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/e2e"
 	"github.com/nicholas-fedor/gofi/e2e/fixture"
+	"github.com/nicholas-fedor/gofi/e2e/terminal"
 )
 
 // TestAttach covers gofi opening the TUI of gofi serve:
@@ -37,7 +38,7 @@ func TestAttach(t *testing.T) {
 
 	first := e2e.StartIn(t, sb, e2e.Options{Binary: binary, Width: 120, Height: 36})
 	first.WaitFor(t, "Mezzanine", startTimeout)
-	first.Press(e2e.ViewTracks)
+	first.Press(terminal.ViewTracks)
 	first.WaitFor(t, "gofi › Tracks", screenTimeout)
 	first.Press("q")
 	first.WaitExit(t, startTimeout)
@@ -48,7 +49,7 @@ func TestAttach(t *testing.T) {
 	second, err := e2e.LaunchIn(t.Context(), sb, &e2e.Options{Width: 100, Height: 30})
 	require.NoError(t, err)
 	require.NoError(t, second.Wait(t.Context(), func(screen []string) bool {
-		return e2e.Contains(screen, "gofi › Tracks")
+		return terminal.Contains(screen, "gofi › Tracks")
 	}), "the TUI opens as it was left")
 
 	_, err = sb.Run(t.Context(), "", "config", "set", "ui.resume", "false")
@@ -56,7 +57,7 @@ func TestAttach(t *testing.T) {
 
 	third := e2e.StartIn(t, sb, e2e.Options{Binary: binary, Width: 80, Height: 24})
 	third.WaitFor(t, "Mezzanine", startTimeout)
-	assert.False(t, e2e.Contains(third.Screen(), "gofi › Tracks"), "the TUI opens afresh with ui.resume off")
+	assert.False(t, terminal.Contains(third.Screen(), "gofi › Tracks"), "the TUI opens afresh with ui.resume off")
 
 	ctx, cancel := context.WithTimeout(t.Context(), startTimeout)
 	defer cancel()

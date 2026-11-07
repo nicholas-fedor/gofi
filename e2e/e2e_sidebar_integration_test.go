@@ -11,7 +11,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/nicholas-fedor/gofi/e2e"
+	"github.com/nicholas-fedor/gofi/e2e/terminal"
 )
 
 // TestSidebarCountsFollowView covers the sidebar's count of the local files following the open
@@ -27,16 +27,16 @@ func TestSidebarCountsFollowView(t *testing.T) {
 	views := []struct {
 		key, panel, count string
 	}{
-		{key: e2e.ViewArtists, panel: "╭─ Artists 2 ", count: "2"},
-		{key: e2e.ViewAlbums, panel: "╭─ Albums 3 ", count: "3"},
-		{key: e2e.ViewTracks, panel: "╭─ Tracks 7 ", count: "7"},
-		{key: e2e.ViewAlbums, panel: "╭─ Albums 3 ", count: "3"},
+		{key: terminal.ViewArtists, panel: "╭─ Artists 2 ", count: "2"},
+		{key: terminal.ViewAlbums, panel: "╭─ Albums 3 ", count: "3"},
+		{key: terminal.ViewTracks, panel: "╭─ Tracks 7 ", count: "7"},
+		{key: terminal.ViewAlbums, panel: "╭─ Albums 3 ", count: "3"},
 	}
 
 	for _, view := range views {
 		tui.Press(view.key)
 		tui.WaitForFunc(t, view.panel+"with Local counting "+view.count, func(screen []string) bool {
-			return e2e.Contains(screen, view.panel) && localCount(screen) == view.count
+			return terminal.Contains(screen, view.panel) && localCount(screen) == view.count
 		}, screenTimeout)
 	}
 
