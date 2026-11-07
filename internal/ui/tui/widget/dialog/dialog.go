@@ -39,11 +39,13 @@ type Dialog interface {
 }
 
 // FullOnly is a dialog too wide for the compact layout, such as the theme editor, which shows
-// only in the full layout. In a smaller window it is kept with what it holds but draws nothing
-// and takes no key. It shows again once the window grows back.
+// only in the full layout. A smaller window does not open it, and a toast says how large the
+// window must be. A window that shrinks while it shows keeps it with what it holds, drawing
+// nothing and taking no key, until the window grows back.
 type FullOnly interface {
-	// FullOnly marks the dialog.
-	FullOnly()
+	// FullOnly names the dialog for the toast that says how large the window must be, such as
+	// Theme editor.
+	FullOnly() string
 }
 
 // OverPanel is a dialog that shows over the main panel of the full layout rather than over the

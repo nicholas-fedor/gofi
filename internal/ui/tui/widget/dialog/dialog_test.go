@@ -87,8 +87,8 @@ type fullDialog struct {
 	fakeDialog
 }
 
-// FullOnly marks the dialog.
-func (fullDialog) FullOnly() {}
+// FullOnly names the dialog.
+func (fullDialog) FullOnly() string { return "Wide dialog" }
 
 // panelDialog is a fakeDialog that shows over the main panel.
 type panelDialog struct {

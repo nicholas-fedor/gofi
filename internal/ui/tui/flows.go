@@ -195,6 +195,7 @@ func (m *Model) openDialog(opened dialog.Dialog) bool {
 	m.closeDialog()
 
 	m.view.dialog = opened
+	m.repaint()
 
 	return true
 }

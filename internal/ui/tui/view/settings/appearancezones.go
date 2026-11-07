@@ -5,6 +5,8 @@ package settings
 
 import (
 	tea "charm.land/bubbletea/v2"
+
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 )
 
 // ThemeRowZone is a row of the theme list.
@@ -54,9 +56,9 @@ func (s *State) clickAppearance(tag any) (tea.Cmd, bool) {
 	case ExportZone:
 		return s.Export(), true
 	case NewThemeZone:
-		return func() tea.Msg { return NewThemeAskMsg{} }, true
+		return s.editAsk(false), true
 	case ImportThemeZone:
-		return func() tea.Msg { return ImportAskMsg{} }, true
+		return view.Ask(view.ImportThemeMsg{}), true
 	default:
 		return nil, false
 	}

@@ -48,9 +48,20 @@ func (_m *MockFullOnly) EXPECT() *MockFullOnly_Expecter {
 }
 
 // FullOnly provides a mock function for the type MockFullOnly
-func (_mock *MockFullOnly) FullOnly() {
-	_mock.Called()
-	return
+func (_mock *MockFullOnly) FullOnly() string {
+	ret := _mock.Called()
+
+	if len(ret) == 0 {
+		panic("no return value specified for FullOnly")
+	}
+
+	var r0 string
+	if returnFunc, ok := ret.Get(0).(func() string); ok {
+		r0 = returnFunc()
+	} else {
+		r0 = ret.Get(0).(string)
+	}
+	return r0
 }
 
 // MockFullOnly_FullOnly_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'FullOnly'
@@ -70,12 +81,12 @@ func (_c *MockFullOnly_FullOnly_Call) Run(run func()) *MockFullOnly_FullOnly_Cal
 	return _c
 }
 
-func (_c *MockFullOnly_FullOnly_Call) Return() *MockFullOnly_FullOnly_Call {
-	_c.Call.Return()
+func (_c *MockFullOnly_FullOnly_Call) Return(s string) *MockFullOnly_FullOnly_Call {
+	_c.Call.Return(s)
 	return _c
 }
 
-func (_c *MockFullOnly_FullOnly_Call) RunAndReturn(run func()) *MockFullOnly_FullOnly_Call {
-	_c.Run(run)
+func (_c *MockFullOnly_FullOnly_Call) RunAndReturn(run func() string) *MockFullOnly_FullOnly_Call {
+	_c.Call.Return(run)
 	return _c
 }

@@ -4,8 +4,8 @@
 package tui
 
 import (
+	"context"
 	"errors"
-	"fmt"
 	"slices"
 
 	tea "charm.land/bubbletea/v2"
@@ -15,18 +15,23 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	themeeditordialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/themeeditor"
 	themeimportdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/themeimport"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/toast"
 	settingsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/settings"
 )
 
+// themesReadMsg delivers the themes the themes directory keeps, read again for a pick whose
+// theme the TUI did not know.
+type themesReadMsg struct {
+	// err is why some themes did not load, or nil.
+	err error
+	// pick is the pick the themes were read for.
+	pick theme.Pick
+	// themes are the themes read.
+	themes []*theme.Theme
+}
+
 // Copy of the theme editor's toasts, from the theme toasts legend.
 const (
-	// editorTooSmallTitle says how large a window the editor needs, as in Theme editor needs
-	// 120×28.
-	editorTooSmallTitle = "Theme editor needs %d×%d"
-	// windowSizeBody says how large the window is, as in This window is 80×24.
-	windowSizeBody = "This window is %d×%d"
 	// editorHeldTitle says the theme editor's edits come first, in the warning toast of a flow
 	// dialog refused while the editor holds edits out of sight. No board shows it.
 	editorHeldTitle = "Finish the theme first"
@@ -38,62 +43,6 @@ const (
 	// toastSaveFailedTitle reports a theme the editor did not save.
 	toastSaveFailedTitle = "Could not save theme"
 )
-
-// openNewTheme opens the theme editor with a copy of the theme under the Settings view's cursor.
-//
-// Returns:
-//   - tea.Cmd: the toast of a window too small for the editor, or nil.
-func (m *Model) openNewTheme() tea.Cmd {
-	return m.openEditor(func(*theme.Theme) bool { return false })
-}
-
-// openEditTheme opens the theme editor on the theme under the Settings view's cursor. For a theme
-// the user saved, the editor opens on the theme itself, so a save writes over its file. For a
-// built-in theme, it opens on a copy, since gofi never writes over a built-in theme.
-//
-// Returns:
-//   - tea.Cmd: the toast of a window too small for the editor, or nil.
-func (m *Model) openEditTheme() tea.Cmd {
-	return m.openEditor(func(th *theme.Theme) bool { return !theme.IsBuiltin(th.ID) })
-}
-
-// openEditor opens the theme editor on the theme under the Settings view's cursor, unless the
-// Settings view is closed or the model has nothing to keep themes with. A window smaller than
-// the full layout cannot show the editor, so a warning toast says how large it must be.
-//
-// Parameters:
-//   - inPlace: reports whether the editor changes the theme itself rather than a copy.
-//
-// Returns:
-//   - tea.Cmd: the toast's timer, or nil.
-func (m *Model) openEditor(inPlace func(th *theme.Theme) bool) tea.Cmd {
-	if m.view.settings == nil || m.opts.ThemeFiles == nil {
-		return nil
-	}
-
-	if layout.For(m.width, m.height) != layout.Full {
-		title := fmt.Sprintf(editorTooSmallTitle, layout.FullMinWidth, layout.FullMinHeight)
-
-		return m.view.toasts.Push(toast.Warning, title, fmt.Sprintf(windowSizeBody, m.width, m.height))
-	}
-
-	chosen, ok := m.view.settings.Current()
-	if !ok {
-		return nil
-	}
-
-	deps := themeeditordialog.Deps{Keeper: m.opts.ThemeFiles, Run: m.run, Paint: m.repaint}
-
-	editor := themeeditordialog.New(deps, chosen, m.opts.Themes)
-	if inPlace(chosen) {
-		editor = themeeditordialog.NewEdit(deps, chosen, m.opts.Themes)
-	}
-
-	m.openDialog(editor)
-	m.repaint()
-
-	return nil
-}
 
 // editorHeld reports whether the theme editor holds edits it has not saved while it is open in a
 // window smaller than the full layout. There it neither shows nor takes keys.
@@ -234,44 +183,8 @@ func (m *Model) landThemeKept(msg *themeimportdialog.KeptMsg) tea.Cmd {
 	return cmd
 }
 
-// openThemeImport opens the Import theme dialog over the screen, unless the model has nothing to
-// import themes with.
-func (m *Model) openThemeImport() {
-	if m.opts.ThemeFiles == nil {
-		return
-	}
-
-	m.openDialog(themeimportdialog.New(themeimportdialog.Deps{Keeper: m.opts.ThemeFiles, Run: m.run},
-		slices.Clone(m.opts.Themes)))
-}
-
-// themeAsk opens the theme dialog the Settings view asks for: the Import theme dialog, or the
-// theme editor on a new theme or on the theme in use.
-//
-// Parameters:
-//   - msg: the message.
-//
-// Returns:
-//   - tea.Cmd: the toast that says the window is too small for the editor, or nil.
-//   - bool: whether the message was such an ask.
-func (m *Model) themeAsk(msg tea.Msg) (tea.Cmd, bool) {
-	switch msg.(type) {
-	case settingsview.ImportAskMsg:
-		m.openThemeImport()
-
-		return nil, true
-	case settingsview.NewThemeAskMsg:
-		return m.openNewTheme(), true
-	case settingsview.EditThemeAskMsg:
-		return m.openEditTheme(), true
-	default:
-		return nil, false
-	}
-}
-
-// themeOutcome takes in the messages of the Import theme flow, of the export and of the theme
-// editor that change the model whatever shows: the dialog or the editor asked for, the theme
-// kept, the theme exported, and the theme the editor saved.
+// themeOutcome takes in the outcomes of the theme dialogs and of the export that change the model
+// whatever shows: the theme imported and kept, the theme exported, and the theme the editor saved.
 //
 // Parameters:
 //   - msg: the message.
@@ -290,4 +203,81 @@ func (m *Model) themeOutcome(msg tea.Msg) (tea.Cmd, bool) {
 	default:
 		return nil, false
 	}
+}
+
+// knowThemes adds the themes the TUI does not have yet, by ID, to the themes it paints with and
+// to the Settings view's list while it shows.
+//
+// Parameters:
+//   - read: the themes the themes directory keeps.
+func (m *Model) knowThemes(read []*theme.Theme) {
+	var added []*theme.Theme
+
+	for _, th := range read {
+		known := slices.ContainsFunc(m.opts.Themes, func(have *theme.Theme) bool { return have.ID == th.ID })
+		if !known {
+			added = append(added, th)
+		}
+	}
+
+	if len(added) == 0 {
+		return
+	}
+
+	m.opts.Themes = append(slices.Clone(m.opts.Themes), added...)
+
+	if m.view.settings != nil {
+		m.view.settings.Offer(added)
+		m.view.settings.Resize(mainPanelRect(m.width, m.height))
+	}
+}
+
+// knowsTheme reports whether a ui.theme value names a theme or a family the TUI has.
+//
+// Parameters:
+//   - name: the ui.theme value.
+//
+// Returns:
+//   - bool: whether the value resolves to a theme.
+func (m *Model) knowsTheme(name string) bool {
+	_, err := theme.Resolve(m.opts.Themes, name, theme.Dark)
+
+	return err == nil
+}
+
+// landThemes takes in the themes the themes directory keeps, read again for a pick. The TUI paints
+// with the new ones, and the Settings view lists them. The pick is taken in unless the settings
+// changed again meanwhile. A pick whose theme is still unknown paints with the gofi theme, as at
+// start. A theme that did not load is logged.
+//
+// Parameters:
+//   - msg: the themes.
+func (m *Model) landThemes(msg *themesReadMsg) {
+	if msg.err != nil {
+		m.log.Warn().Err(msg.err).Msg("some imported themes did not load")
+	}
+
+	m.knowThemes(msg.themes)
+
+	if msg.pick == m.held {
+		m.takePick(msg.pick)
+	}
+}
+
+// readThemes reads the themes directory again, outside the update loop, for a pick whose theme
+// the TUI does not know.
+//
+// Parameters:
+//   - pick: the pick the settings hold.
+//
+// Returns:
+//   - tea.Cmd: the read, which delivers a themesReadMsg.
+func (m *Model) readThemes(pick theme.Pick) tea.Cmd {
+	files := m.opts.ThemeFiles
+
+	return m.run(func(ctx context.Context) tea.Msg {
+		read, err := files.LoadThemes(ctx)
+
+		return themesReadMsg{err: err, themes: read, pick: pick}
+	})
 }

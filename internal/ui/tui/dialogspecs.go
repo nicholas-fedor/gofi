@@ -4,8 +4,11 @@
 package tui
 
 import (
+	"fmt"
+
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	accountdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/account"
 	confirmdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/confirm"
 	folderdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/folder"
@@ -15,26 +18,25 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/playlistname"
 	stationdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/station"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/stationimport"
+	themeeditordialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/themeeditor"
+	themeimportdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/themeimport"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/toast"
 	tuiview "github.com/nicholas-fedor/gofi/internal/ui/tui/view"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
 )
 
-// dialogSpec opens the dialog a view's message asks for, and reports whether the message was such
-// an ask.
-type dialogSpec func(m *Model, msg tea.Msg) (tea.Cmd, bool)
-
-// dialogSpecs returns the dialogs the views ask the TUI for, each by the asks it answers.
-//
-// Returns:
-//   - []dialogSpec: the dialogs.
-func dialogSpecs() []dialogSpec {
-	return []dialogSpec{
-		(*Model).themeAsk,
-	}
-}
+// Copy of the toast of a dialog the window is too small for, from the theme toasts legend.
+const (
+	// tooSmallTitle says how large a window a dialog needs, as in Theme editor needs 120×28.
+	tooSmallTitle = "%s needs %d×%d"
+	// windowSizeBody says how large the window is, as in This window is 80×24.
+	windowSizeBody = "This window is %d×%d"
+)
 
 // viewDialogs returns the specs of the dialogs whose packages own them, each opened over the
-// views' runtime: the secrets gate, the confirmation, and the sources', the scrobbling services',
-// the music folders', the playlists' and the stations' dialogs.
+// views' runtime: the secrets gate and the confirmation, then the dialogs of the themes, the
+// sources, the scrobbling services, the music folders, the playlists and the stations.
 //
 // Returns:
 //   - []tuiview.DialogSpec: the specs.
@@ -69,11 +71,13 @@ func (m *Model) viewDialogs() []tuiview.DialogSpec {
 		Run: nil, Now: nil,
 	}
 
+	themes := func() []*theme.Theme { return m.opts.Themes }
+
 	return []tuiview.DialogSpec{
-		keyringdialog.Spec(gate), accountdialog.Spec(accounts), confirmdialog.Spec(), lastfmdialog.Spec(linker),
-		listenbrainzdialog.Spec(linker),
-		folderdialog.Spec(), playlistname.Spec(names), stationdialog.Spec(kept),
-		stationimport.Spec(importer),
+		keyringdialog.Spec(gate), confirmdialog.Spec(),
+		themeeditordialog.Spec(m.opts.ThemeFiles, m.repaint, themes), themeimportdialog.Spec(m.opts.ThemeFiles, themes),
+		accountdialog.Spec(accounts), lastfmdialog.Spec(linker), listenbrainzdialog.Spec(linker),
+		folderdialog.Spec(), playlistname.Spec(names), stationdialog.Spec(kept), stationimport.Spec(importer),
 	}
 }
 
@@ -109,19 +113,25 @@ func (m *Model) dialogLand(msg tea.Msg) (tea.Cmd, bool) {
 //   - tea.Cmd: the command the dialog starts as it opens, or nil.
 //   - bool: whether the message asked for a dialog.
 func (m *Model) dialogAsk(msg tea.Msg) (tea.Cmd, bool) {
-	for _, spec := range dialogSpecs() {
-		if cmd, ok := spec(m, msg); ok {
-			return cmd, true
-		}
-	}
-
 	for _, spec := range m.viewDialogs() {
 		opened, cmd, ok := spec.Open(m.viewRuntime(), msg)
 		if !ok {
 			continue
 		}
 
-		if opened != nil && !m.openDialog(opened) {
+		if opened == nil {
+			return cmd, true
+		}
+
+		if full, ok := opened.(dialog.FullOnly); ok && layout.For(m.width, m.height) != layout.Full {
+			opened.Release()
+
+			title := fmt.Sprintf(tooSmallTitle, full.FullOnly(), layout.FullMinWidth, layout.FullMinHeight)
+
+			return m.view.toasts.Push(toast.Warning, title, fmt.Sprintf(windowSizeBody, m.width, m.height)), true
+		}
+
+		if !m.openDialog(opened) {
 			return nil, true
 		}
 

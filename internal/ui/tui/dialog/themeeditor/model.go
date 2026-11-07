@@ -93,6 +93,9 @@ type Dialog struct {
 	discarded bool
 }
 
+// editorName names the editor in the toast that says how large the window must be.
+const editorName = "Theme editor"
+
 // Controls of the theme editor, in focus order, which [Dialog.Press] and the editor's [Zone]
 // tags count in.
 const (
@@ -203,8 +206,13 @@ func (d *Dialog) Draft() *theme.Theme {
 	return d.draft
 }
 
-// FullOnly marks the editor as a dialog that shows only in the full layout.
-func (d *Dialog) FullOnly() {}
+// FullOnly marks the editor as a dialog that shows only in the full layout, and names it.
+//
+// Returns:
+//   - string: the editor's name, Theme editor.
+func (d *Dialog) FullOnly() string {
+	return editorName
+}
 
 // Land takes in the outcome of the save the editor waits for:
 //   - a saved theme closes the editor.

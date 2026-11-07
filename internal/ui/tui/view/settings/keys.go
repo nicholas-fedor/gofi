@@ -93,7 +93,7 @@ func (s *State) appearancePaneKey(key string) (tea.Cmd, bool) {
 
 		return nil, true
 	default:
-		if ask, ok := themeAsk(key); ok {
+		if ask, ok := s.themeAsk(key); ok {
 			return ask, true
 		}
 

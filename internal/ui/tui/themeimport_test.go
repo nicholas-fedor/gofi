@@ -28,7 +28,7 @@ func importedTheme(t *testing.T) *theme.Theme {
 }
 
 // TestImportThemeOpens covers i in the Settings view and a click on Import… opening the Import
-// theme dialog, and a model with nothing to import themes with opening none.
+// theme dialog.
 func TestImportThemeOpens(t *testing.T) {
 	t.Parallel()
 
@@ -49,11 +49,6 @@ func TestImportThemeOpens(t *testing.T) {
 	require.NotNil(t, asked)
 	rig.send(t, asked())
 	require.IsType(t, &themeimportdialog.Dialog{}, rig.model.view.dialog)
-
-	rig.model.closeDialog()
-	rig.model.opts.ThemeFiles = nil
-	rig.model.openThemeImport()
-	assert.Nil(t, rig.model.view.dialog)
 }
 
 // TestThemeKept covers a kept theme joining the model's themes and the Settings view's list. The
