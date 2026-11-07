@@ -317,14 +317,9 @@ func (m *Model) handleLists(msg tea.Msg) tea.Cmd {
 		return nil
 	}
 
-	switch msg := msg.(type) {
-	case favoriteToggledMsg:
-		return m.landFavorite(&msg)
-	default:
-		// Other messages change nothing.
-	}
+	cmd, _ := m.favorites().Land(msg)
 
-	return nil
+	return cmd
 }
 
 // resize takes the new window size. It keeps the album cursor in view and the search results fitted

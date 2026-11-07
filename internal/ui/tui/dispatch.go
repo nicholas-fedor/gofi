@@ -111,7 +111,7 @@ func (m *Model) told(msg tea.Msg) (tea.Cmd, bool) {
 
 		return nil, true
 	case tuiview.UnfavorMsg:
-		return m.removeFavorite(msg.Favorite), true
+		return m.favorites().Remove(msg.Favorite), true
 	case tuiview.ChangedMsg:
 		return m.libraryChanged(msg.Kind), true
 	case tuiview.StoreChangedMsg:

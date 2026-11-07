@@ -7,6 +7,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/marks"
 )
 
 // loadMarks asks the favorites two questions:
@@ -22,9 +23,9 @@ func (m *Model) loadMarks() tea.Cmd {
 		return nil
 	}
 
-	marks := &m.view.marks
+	shown := &m.view.marks
 
-	return tea.Batch(marks.Ask(lib, m.view.marked(), m.run), marks.AskPlaying(lib, &m.state, m.run))
+	return tea.Batch(shown.Ask(lib, m.view.marked(), m.run), shown.AskPlaying(lib, &m.state, m.run))
 }
 
 // marked returns the keys of the rows the part the main panel shows holds that show a favorite's
@@ -39,4 +40,41 @@ func (vw *view) marked() []favorites.Key {
 	}
 
 	return part.Marked(nil)
+}
+
+// favorites returns the favorites the favorite key and the views' unmark asks change, over the
+// model's favorites and stations.
+//
+// Returns:
+//   - *marks.Favorites: the favorites.
+func (m *Model) favorites() *marks.Favorites {
+	// A model without favorites or stations hands the component none at all.
+	var (
+		lib  marks.Library
+		kept marks.Stations
+	)
+
+	if m.opts.Favorites != nil {
+		lib = m.opts.Favorites
+	}
+
+	if m.opts.Radio.Stations != nil {
+		kept = m.opts.Radio.Stations
+	}
+
+	return marks.NewFavorites(lib, kept, &m.view.marks, m.run)
+}
+
+// toggleFavorite marks the row under the cursor as a favorite, or unmarks it when it is one, as
+// the favorite key does.
+//
+// Returns:
+//   - tea.Cmd: the change, or nil while gofi keeps no favorites or the cursor is on no row.
+func (m *Model) toggleFavorite() tea.Cmd {
+	row, ok := m.actionRow()
+	if !ok {
+		return nil
+	}
+
+	return m.favorites().Toggle(&row)
 }
