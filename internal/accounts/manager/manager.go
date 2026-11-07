@@ -5,6 +5,7 @@ package manager
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/http"
 	"strconv"
@@ -125,6 +126,51 @@ func (m *Manager) ByKey(ctx context.Context, key string) (accounts.Account, erro
 	return accounts.Account{}, fmt.Errorf("%w: %s", accounts.ErrNoAccount, key)
 }
 
+// CheckNewName returns the name a new source of kind takes, before anything is asked. A name the
+// user typed is refused when no source may take it or another source has it in any case. With
+// no name typed, the source takes the kind's own name, or a free variant of it, such as
+// YouTube-2, once a source has it.
+//
+// Parameters:
+//   - ctx: bounds the query.
+//   - name: the name the user typed, or "".
+//   - kind: the source's kind, such as [accounts.KindYouTube].
+//
+// Returns:
+//   - string: the name.
+//   - error: [ErrUnknownKind], [accounts.ErrBadName] for a name outside the allowed form or for
+//     no name given to a kind with no name of its own, [accounts.ErrReservedName],
+//     [accounts.ErrExists], or the query failure.
+func (m *Manager) CheckNewName(ctx context.Context, name, kind string) (string, error) {
+	signer, err := m.kind(kind)
+	if err != nil {
+		return "", err
+	}
+
+	if name == "" {
+		name, err = m.FreeName(ctx, signer.Declaration().DefaultName)
+		if err != nil {
+			return "", err
+		}
+	}
+
+	err = accounts.CheckName(name)
+	if err != nil {
+		return "", err //nolint:wrapcheck // accounts errors already say what failed.
+	}
+
+	_, err = accounts.Find(ctx, m.db, name)
+
+	switch {
+	case err == nil:
+		return "", fmt.Errorf("%w: %s", accounts.ErrExists, name)
+	case errors.Is(err, accounts.ErrNoAccount):
+		return name, nil
+	default:
+		return "", err //nolint:wrapcheck // accounts errors already say what failed.
+	}
+}
+
 // Client returns the HTTP client the sources added or edited send their requests through.
 //
 // Returns:
@@ -139,6 +185,23 @@ func (m *Manager) Client() *http.Client {
 //   - *store.Store: the store.
 func (m *Manager) DB() *store.Store {
 	return m.db
+}
+
+// Declaration returns what a kind of source tells the frontends of itself.
+//
+// Parameters:
+//   - kind: the kind, such as [accounts.KindSubsonic].
+//
+// Returns:
+//   - accounts.Declaration: the declaration.
+//   - error: [ErrUnknownKind] for a kind the manager was not given.
+func (m *Manager) Declaration(kind string) (accounts.Declaration, error) {
+	signer, err := m.kind(kind)
+	if err != nil {
+		return accounts.Declaration{}, err
+	}
+
+	return signer.Declaration(), nil
 }
 
 // Enlist builds the source of an account and lists it in the registry with its player, as

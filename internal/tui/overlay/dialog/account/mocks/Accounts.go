@@ -54,8 +54,8 @@ func (_m *MockAccounts) EXPECT() *MockAccounts_Expecter {
 }
 
 // Add provides a mock function for the type MockAccounts
-func (_mock *MockAccounts) Add(ctx context.Context, kind string, flow signin.Flow) (source.Connection, signin.Result, error) {
-	ret := _mock.Called(ctx, kind, flow)
+func (_mock *MockAccounts) Add(ctx context.Context, kind string, name string, flow signin.Flow) (source.Connection, signin.Result, error) {
+	ret := _mock.Called(ctx, kind, name, flow)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Add")
@@ -64,21 +64,21 @@ func (_mock *MockAccounts) Add(ctx context.Context, kind string, flow signin.Flo
 	var r0 source.Connection
 	var r1 signin.Result
 	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string, signin.Flow) (source.Connection, signin.Result, error)); ok {
-		return returnFunc(ctx, kind, flow)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string, signin.Flow) (source.Connection, signin.Result, error)); ok {
+		return returnFunc(ctx, kind, name, flow)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string, signin.Flow) source.Connection); ok {
-		r0 = returnFunc(ctx, kind, flow)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string, signin.Flow) source.Connection); ok {
+		r0 = returnFunc(ctx, kind, name, flow)
 	} else {
 		r0 = ret.Get(0).(source.Connection)
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, string, signin.Flow) signin.Result); ok {
-		r1 = returnFunc(ctx, kind, flow)
+	if returnFunc, ok := ret.Get(1).(func(context.Context, string, string, signin.Flow) signin.Result); ok {
+		r1 = returnFunc(ctx, kind, name, flow)
 	} else {
 		r1 = ret.Get(1).(signin.Result)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, string, signin.Flow) error); ok {
-		r2 = returnFunc(ctx, kind, flow)
+	if returnFunc, ok := ret.Get(2).(func(context.Context, string, string, signin.Flow) error); ok {
+		r2 = returnFunc(ctx, kind, name, flow)
 	} else {
 		r2 = ret.Error(2)
 	}
@@ -93,12 +93,13 @@ type MockAccounts_Add_Call struct {
 // Add is a helper method to define mock.On call
 //   - ctx context.Context
 //   - kind string
+//   - name string
 //   - flow signin.Flow
-func (_e *MockAccounts_Expecter) Add(ctx any, kind any, flow any) *MockAccounts_Add_Call {
-	return &MockAccounts_Add_Call{Call: _e.mock.On("Add", ctx, kind, flow)}
+func (_e *MockAccounts_Expecter) Add(ctx any, kind any, name any, flow any) *MockAccounts_Add_Call {
+	return &MockAccounts_Add_Call{Call: _e.mock.On("Add", ctx, kind, name, flow)}
 }
 
-func (_c *MockAccounts_Add_Call) Run(run func(ctx context.Context, kind string, flow signin.Flow)) *MockAccounts_Add_Call {
+func (_c *MockAccounts_Add_Call) Run(run func(ctx context.Context, kind string, name string, flow signin.Flow)) *MockAccounts_Add_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -108,14 +109,19 @@ func (_c *MockAccounts_Add_Call) Run(run func(ctx context.Context, kind string, 
 		if args[1] != nil {
 			arg1 = args[1].(string)
 		}
-		var arg2 signin.Flow
+		var arg2 string
 		if args[2] != nil {
-			arg2 = args[2].(signin.Flow)
+			arg2 = args[2].(string)
+		}
+		var arg3 signin.Flow
+		if args[3] != nil {
+			arg3 = args[3].(signin.Flow)
 		}
 		run(
 			arg0,
 			arg1,
 			arg2,
+			arg3,
 		)
 	})
 	return _c
@@ -126,7 +132,7 @@ func (_c *MockAccounts_Add_Call) Return(connection source.Connection, result sig
 	return _c
 }
 
-func (_c *MockAccounts_Add_Call) RunAndReturn(run func(ctx context.Context, kind string, flow signin.Flow) (source.Connection, signin.Result, error)) *MockAccounts_Add_Call {
+func (_c *MockAccounts_Add_Call) RunAndReturn(run func(ctx context.Context, kind string, name string, flow signin.Flow) (source.Connection, signin.Result, error)) *MockAccounts_Add_Call {
 	_c.Call.Return(run)
 	return _c
 }

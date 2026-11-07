@@ -56,6 +56,19 @@ func (h *Holder) CheckSecrets(ctx context.Context) error {
 	return err
 }
 
+// Held returns the store the holder holds, without opening one.
+//
+// Returns:
+//   - Store: the open store, or nil when none is open yet.
+//
+//nolint:ireturn // The secrets backend is chosen at run time.
+func (h *Holder) Held() Store {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+
+	return h.store
+}
+
 // Keep holds store from now on, in place of the store open opens.
 //
 // Parameters:

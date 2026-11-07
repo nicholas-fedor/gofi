@@ -22,8 +22,24 @@ type refusing struct {
 	err error
 }
 
-// A refusing store stands in for the one that could not be opened.
-var _ secrets.Store = refusing{err: nil}
+// readOnlySecrets lends a check the stored credentials without letting it change them. So
+// the check writes nothing, alongside a running gofi or not. A credential the server's sign-in
+// renews, such as the Plex server token plex.tv hands out again, serves the check from memory. It
+// is not stored, and gofi renews it again the next time it signs in. A delete is refused.
+type readOnlySecrets struct {
+	// store holds the credentials.
+	store secrets.Store
+}
+
+// errChangesNoCredential is returned by a delete through the credentials a check reads.
+var errChangesNoCredential = errors.New("source test changes no credential")
+
+// A refusing store stands in for the one that could not be opened, and a read-only one lends a
+// check the credentials it reads.
+var (
+	_ secrets.Store = refusing{err: nil}
+	_ secrets.Store = readOnlySecrets{store: nil}
+)
 
 // Start lists the source of every account the user added in registrar, with its player. It opens
 // the secrets store through openSecrets only when some source keeps credentials. It runs before
@@ -118,4 +134,52 @@ func (r refusing) Get(context.Context, string) (secrets.Secret, error) {
 //   - error: the reason.
 func (r refusing) Set(context.Context, map[string]secrets.Secret) error {
 	return r.err
+}
+
+// Check reports whether the store can be used now.
+//
+// Parameters:
+//   - ctx: bounds the check.
+//
+// Returns:
+//   - error: [secrets.ErrUnavailable], or the store's failure.
+func (r readOnlySecrets) Check(ctx context.Context) error {
+	return r.store.Check(ctx) //nolint:wrapcheck // The store's errors say what failed.
+}
+
+// Delete refuses, because a check changes no credential.
+//
+// Parameters:
+//   - _: the context, which a refusal does not need.
+//   - _: the items, which stay.
+//
+// Returns:
+//   - error: a refusal saying a check changes no credential.
+func (readOnlySecrets) Delete(_ context.Context, _ ...string) error {
+	return errChangesNoCredential
+}
+
+// Get returns a stored credential.
+//
+// Parameters:
+//   - ctx: bounds the read.
+//   - item: the item name.
+//
+// Returns:
+//   - secrets.Secret: the value.
+//   - error: [secrets.ErrNotFound], or the store's failure.
+func (r readOnlySecrets) Get(ctx context.Context, item string) (secrets.Secret, error) {
+	return r.store.Get(ctx, item) //nolint:wrapcheck // The store's errors say what failed.
+}
+
+// Set keeps nothing, so a credential the sign-in renews during the check serves the check alone.
+//
+// Parameters:
+//   - _: the context, which keeping nothing does not need.
+//   - _: the renewed values by item, which keep their stored values.
+//
+// Returns:
+//   - error: always nil.
+func (readOnlySecrets) Set(_ context.Context, _ map[string]secrets.Secret) error {
+	return nil
 }

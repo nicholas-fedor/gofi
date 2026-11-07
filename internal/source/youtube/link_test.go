@@ -120,7 +120,7 @@ func TestGoogleAdd(t *testing.T) {
 	assert.Equal(t, "www.google.com/device", prompt.URL)
 	assert.InDelta(t, 30*time.Minute, prompt.Expires, float64(time.Minute))
 
-	conn, found, err := f.manager.Add(ctx, accounts.KindYouTube, flow)
+	conn, found, err := f.manager.Add(ctx, accounts.KindYouTube, "", flow)
 	require.NoError(t, err)
 	require.NoError(t, conn.Err)
 	assert.Equal(t, youtubekind.Name, conn.Name)
@@ -158,7 +158,7 @@ func TestGoogleAdd(t *testing.T) {
 
 	prompted(t, flow)
 
-	both, _, err := f.manager.Add(ctx, accounts.KindYouTube, flow)
+	both, _, err := f.manager.Add(ctx, accounts.KindYouTube, "", flow)
 	require.NoError(t, err)
 	assert.Equal(t, "YouTube-2", both.Name)
 	assert.Equal(t, "cookies from Brave · Google account · nick", f.summaryOf(t, both.Key))
@@ -207,10 +207,7 @@ func TestGoogleSignInAgain(t *testing.T) {
 
 	cookies := f.add(t, signin.MethodCookies, cookieInputs("firefox", "")).Key
 
-	flow, err := f.manager.BeginAgain(ctx, cookies, signin.MethodGoogle, &signin.Inputs{Text: nil, Secrets: nil})
-	require.NoError(t, err)
-
-	_, err = flow.Next(ctx)
+	_, err = f.manager.BeginAgain(ctx, cookies, signin.MethodGoogle, &signin.Inputs{Text: nil, Secrets: nil})
 	require.ErrorIs(t, err, secrets.ErrNotFound, "an account without a client cannot sign in again")
 }
 
@@ -269,7 +266,7 @@ func TestGoogleNoStore(t *testing.T) {
 	key := f.add(t, signin.MethodNone, cookieInputs("", "")).Key
 	f.manager = f.with(secrets.NewHolder(nil, func(context.Context) (secrets.Store, error) {
 		return nil, secrets.ErrUnavailable
-	}, nil), anyYtdlp)
+	}, nil), readyYtdlp(t))
 
 	_, err := f.manager.Begin(ctx, accounts.KindYouTube, signin.MethodGoogle, clientInputs())
 	require.ErrorIs(t, err, secrets.ErrUnavailable)

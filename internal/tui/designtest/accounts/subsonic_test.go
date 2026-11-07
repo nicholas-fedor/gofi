@@ -39,7 +39,7 @@ func TestSubsonic(t *testing.T) {
 	flow, err := adder.Begin(t.Context(), accounts.KindSubsonic, signin.MethodPassword, in)
 	require.NoError(t, err)
 
-	_, found, err = adder.Add(t.Context(), accounts.KindSubsonic, flow)
+	_, found, err = adder.Add(t.Context(), accounts.KindSubsonic, "", flow)
 	require.ErrorIs(t, err, errTest)
 	assert.Equal(t, boardAlbums, found.Albums)
 

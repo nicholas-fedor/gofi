@@ -95,7 +95,9 @@ func NewSoundCloud(t *testing.T, src *source.Connection) *SoundCloud {
 //   - source.Connection: Source.
 //   - signin.Result: what the sign-in found.
 //   - error: the wait's failure, or AddErr.
-func (f *SoundCloud) Add(ctx context.Context, _ string, flow signin.Flow) (source.Connection, signin.Result, error) {
+func (f *SoundCloud) Add(
+	ctx context.Context, _, _ string, flow signin.Flow,
+) (source.Connection, signin.Result, error) {
 	found, err := signin.Finish(ctx, flow)
 	if err != nil {
 		//nolint:wrapcheck // The fake hands back the wait's failure, as the manager does.

@@ -255,7 +255,7 @@ func TestConnectorKind(t *testing.T) {
 // Declaration declares nothing beyond the kind's name.
 //
 // Returns:
-//   - Declaration: the declaration.
+//   - accounts.Declaration: the declaration.
 func (connectKind) Declaration() accounts.Declaration {
 	return accounts.Declaration{Name: "connect"}
 }
@@ -299,7 +299,7 @@ func (connectKind) CheckEdit(*accounts.Account, *signin.Inputs) error {
 // PlanEdit plans an edit that revises the account with no sign-in.
 //
 // Returns:
-//   - EditPlan: the plan.
+//   - accounts.EditPlan: the plan.
 //   - error: nil.
 func (connectKind) PlanEdit(*accounts.Account, *signin.Inputs, bool) (accounts.EditPlan, error) {
 	return accounts.EditPlan{}, nil

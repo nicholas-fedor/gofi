@@ -56,6 +56,27 @@ func TestHolderOpen(t *testing.T) {
 	require.ErrorIs(t, err, ErrNotOpen)
 }
 
+// TestHolderHeld covers reading the held store without opening one: none before the store opens,
+// and the open store after.
+func TestHolderHeld(t *testing.T) {
+	t.Parallel()
+
+	creds := NewKeyring(time.Second)
+	opens := 0
+	holder := NewHolder(nil, func(context.Context) (Store, error) {
+		opens++
+
+		return creds, nil
+	}, nil)
+
+	assert.Nil(t, holder.Held())
+	assert.Zero(t, opens, "reading the held store opens none")
+
+	_, err := holder.Open(t.Context())
+	require.NoError(t, err)
+	assert.Same(t, creds, holder.Held())
+}
+
 // TestHolderCheckSecrets covers the check opening the store once and keeping it, and a holder
 // with no way to open the store.
 func TestHolderCheckSecrets(t *testing.T) {

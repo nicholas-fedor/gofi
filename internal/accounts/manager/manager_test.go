@@ -18,6 +18,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
 	"github.com/nicholas-fedor/gofi/internal/settings"
+	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
@@ -372,4 +373,68 @@ func TestManagerRemoveFails(t *testing.T) {
 			assert.Equal(t, tt.kept, err == nil)
 		})
 	}
+}
+
+// TestManagerCheckNewName covers the name rule of an add, checked before anything is asked. A name
+// the user typed is refused when another source has it in any case, or when no source may take it.
+// A kind's own name is the default, and a free variant of it once a source has it. A kind with no
+// name of its own needs one typed.
+func TestManagerCheckNewName(t *testing.T) {
+	t.Parallel()
+
+	kind := &fakeKind{err: nil, users: nil, checked: nil, found: signin.Result{
+		Name: "YouTube", URL: "https://www.youtube.com", Secrets: map[string]secrets.Secret{"token": secrets.New("t")},
+	}, decl: accounts.Declaration{Name: accounts.KindSubsonic, DefaultName: "YouTube"}}
+	manager, _, _ := signInFixture(t, kind)
+	ctx := t.Context()
+
+	name, err := manager.CheckNewName(ctx, "", accounts.KindSubsonic)
+	require.NoError(t, err)
+	assert.Equal(t, "YouTube", name)
+
+	_, _, err = addThrough(t, manager, signin.MethodPassword, passwordIn("nick"))
+	require.NoError(t, err)
+
+	name, err = manager.CheckNewName(ctx, "", accounts.KindSubsonic)
+	require.NoError(t, err)
+	assert.Equal(t, "YouTube-2", name, "a default name a source has gets a free variant")
+
+	_, err = manager.CheckNewName(ctx, "youtube", accounts.KindSubsonic)
+	require.ErrorIs(t, err, accounts.ErrExists, "a typed name a source has is refused")
+
+	name, err = manager.CheckNewName(ctx, "den", accounts.KindSubsonic)
+	require.NoError(t, err)
+	assert.Equal(t, "den", name)
+
+	_, err = manager.CheckNewName(ctx, "Local", accounts.KindSubsonic)
+	require.ErrorIs(t, err, accounts.ErrReservedName)
+
+	_, err = manager.CheckNewName(ctx, "bad name", accounts.KindSubsonic)
+	require.ErrorIs(t, err, accounts.ErrBadName)
+
+	kind.decl.DefaultName = ""
+	_, err = manager.CheckNewName(ctx, "", accounts.KindSubsonic)
+	require.ErrorIs(t, err, accounts.ErrBadName, "a kind with no name of its own needs one typed")
+
+	_, err = manager.CheckNewName(ctx, "den", "nothing")
+	require.ErrorIs(t, err, ErrUnknownKind)
+}
+
+// TestManagerDeclaration covers reading a kind's declaration, and a kind the manager was not
+// given.
+func TestManagerDeclaration(t *testing.T) {
+	t.Parallel()
+
+	kind := &fakeKind{
+		err: nil, users: nil, checked: nil, found: signin.Result{},
+		decl: accounts.Declaration{Name: accounts.KindSubsonic, Label: "Subsonic"},
+	}
+	manager, _, _ := signInFixture(t, kind)
+
+	decl, err := manager.Declaration(accounts.KindSubsonic)
+	require.NoError(t, err)
+	assert.Equal(t, "Subsonic", decl.Label)
+
+	_, err = manager.Declaration("nothing")
+	require.ErrorIs(t, err, ErrUnknownKind)
 }

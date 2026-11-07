@@ -91,7 +91,9 @@ func PlexConn() source.Connection {
 //   - source.Connection: Conn.
 //   - signin.Result: an empty result.
 //   - error: the flow's failure.
-func (f *Plex) Add(ctx context.Context, _ string, flow signin.Flow) (source.Connection, signin.Result, error) {
+func (f *Plex) Add(
+	ctx context.Context, _, _ string, flow signin.Flow,
+) (source.Connection, signin.Result, error) {
 	_, err := signin.Finish(ctx, flow)
 	if err != nil {
 		return source.Connection{}, signin.Result{}, err //nolint:wrapcheck // The fake hands back the flow's failure.

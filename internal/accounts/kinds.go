@@ -58,7 +58,9 @@ type EditPlan struct {
 	// Method is the sign-in method an edit that gives a secret signs in again with, and the one
 	// the edit revises the source with otherwise.
 	Method string
-	// Forget are the credential fields the edit deletes from the secrets store, or nil.
+	// Forget are the credential fields the edit deletes from the secrets store, when the edit
+	// leaves a sign-in, such as a Google account. It is empty for one that leaves a sign-in with no
+	// credentials kept, and nil for an edit that leaves none.
 	Forget []string
 }
 

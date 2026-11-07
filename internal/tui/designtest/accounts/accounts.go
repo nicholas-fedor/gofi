@@ -58,26 +58,29 @@ func NewAccounts(t *testing.T) *Accounts {
 // Parameters:
 //   - ctx: bounds the sign-in.
 //   - kind: the server's kind.
+//   - name: the source's name, or "" for one the sign-in names.
 //   - flow: the sign-in.
 //
 // Returns:
 //   - source.Connection: the fake's connection.
 //   - signin.Result: what the fake found.
 //   - error: the fake's failure.
-func (a *Accounts) Add(ctx context.Context, kind string, flow signin.Flow) (source.Connection, signin.Result, error) {
+func (a *Accounts) Add(
+	ctx context.Context, kind, name string, flow signin.Flow,
+) (source.Connection, signin.Result, error) {
 	switch kind {
 	case accounts.KindJellyfin:
-		return a.Jellyfin.Add(ctx, kind, flow)
+		return a.Jellyfin.Add(ctx, kind, name, flow)
 	case accounts.KindPlex:
-		return a.Plex.Add(ctx, kind, flow)
+		return a.Plex.Add(ctx, kind, name, flow)
 	case accounts.KindSoundCloud:
-		return a.SoundCloud.Add(ctx, kind, flow)
+		return a.SoundCloud.Add(ctx, kind, name, flow)
 	case accounts.KindYouTube:
-		return a.YouTube.Add(ctx, kind, flow)
+		return a.YouTube.Add(ctx, kind, name, flow)
 	default:
 	}
 
-	return a.Subsonic.Add(ctx, kind, flow)
+	return a.Subsonic.Add(ctx, kind, name, flow)
 }
 
 // Begin hands the start to the fake of kind.

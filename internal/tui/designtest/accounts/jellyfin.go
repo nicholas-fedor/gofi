@@ -80,7 +80,9 @@ func JellyfinConn() source.Connection {
 //   - source.Connection: Conn.
 //   - signin.Result: an empty result.
 //   - error: Err, or the end of a held wait.
-func (f *Jellyfin) Add(ctx context.Context, _ string, flow signin.Flow) (source.Connection, signin.Result, error) {
+func (f *Jellyfin) Add(
+	ctx context.Context, _, _ string, flow signin.Flow,
+) (source.Connection, signin.Result, error) {
 	conn, err := f.finish(ctx, "add", flow)
 
 	return conn, signin.Result{}, err

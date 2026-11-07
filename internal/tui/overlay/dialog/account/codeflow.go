@@ -245,7 +245,7 @@ func (d *Dialog) finish(ctx context.Context, flow signin.Flow) tea.Cmd {
 				Err: err, Conn: conn, Owner: d, Albums: signindialog.NoCount, Gen: gen, Relinked: true,
 			}
 		default:
-			conn, found, err := accts.Add(ctx, kind, flow)
+			conn, found, err := accts.Add(ctx, kind, "", flow)
 
 			return signindialog.ServerAddedMsg{
 				Err: err, Conn: conn, Owner: d, Albums: found.Albums, Gen: gen, Relinked: false,

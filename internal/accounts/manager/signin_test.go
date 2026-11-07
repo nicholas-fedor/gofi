@@ -5,6 +5,7 @@ package manager
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"testing"
 
@@ -32,6 +33,18 @@ type fakeKind struct {
 	checked []accounts.Account
 	// connect builds the servers, or is nil for none.
 	connect connectKind
+	// ready is what Ready returns.
+	ready error
+	// decl is what Declaration returns beyond the kind's name.
+	decl accounts.Declaration
+	// plan is what PlanEdit returns.
+	plan accounts.EditPlan
+	// renew is the token each check stores in place of the one it spent, or empty for none.
+	renew secrets.Secret
+	// refuse is what CheckEdit returns.
+	refuse error
+	// readied counts the calls to Ready.
+	readied int
 }
 
 // The fake is a kind the manager signs in to.
@@ -58,18 +71,28 @@ func (k *fakeKind) Begin(
 	return signin.Once(func(context.Context) (signin.Result, error) { return k.found, k.err }), nil
 }
 
-// Check records the account and finds what the test says.
+// Check records the account, stores the renewed token the test gives, and finds what the test
+// says.
 //
 // Parameters:
+//   - ctx: bounds the write.
 //   - acct: the account.
+//   - creds: the store the renewed token goes to.
 //
 // Returns:
 //   - signin.Result: found.
-//   - error: err.
+//   - error: err, or the store's refusal.
 func (k *fakeKind) Check(
-	_ context.Context, acct *accounts.Account, _ map[string]secrets.Secret, _ secrets.Store, _ *http.Client,
+	ctx context.Context, acct *accounts.Account, _ map[string]secrets.Secret, creds secrets.Store, _ *http.Client,
 ) (signin.Result, error) {
 	k.checked = append(k.checked, *acct)
+
+	if !k.renew.Empty() {
+		err := creds.Set(ctx, map[string]secrets.Secret{secrets.Item(acct.ID, "token"): k.renew})
+		if err != nil {
+			return signin.Result{}, err
+		}
+	}
 
 	return k.found, k.err
 }
@@ -182,7 +205,7 @@ func addThrough(t *testing.T, manager *Manager, method string, in *signin.Inputs
 		return source.Connection{}, signin.Result{}, err
 	}
 
-	return manager.Add(t.Context(), accounts.KindSubsonic, flow)
+	return manager.Add(t.Context(), accounts.KindSubsonic, "", flow)
 }
 
 // signInAgainThrough signs in to the source with key again through manager, as the sign-in
@@ -342,20 +365,27 @@ func TestManagerTestEdit(t *testing.T) {
 	assert.Len(t, kind.checked, 1, "only the first edit that keeps the credentials was checked")
 }
 
-// Declaration declares nothing beyond the kind's name.
+// Declaration declares what the test gives, named fake when the test names it nothing.
 //
 // Returns:
-//   - Declaration: the declaration.
-func (*fakeKind) Declaration() accounts.Declaration {
-	return accounts.Declaration{Name: "fake"}
+//   - accounts.Declaration: the declaration.
+func (k *fakeKind) Declaration() accounts.Declaration {
+	decl := k.decl
+	if decl.Name == "" {
+		decl.Name = "fake"
+	}
+
+	return decl
 }
 
-// Ready reports the kind ready.
+// Ready counts the call and fails as the test says.
 //
 // Returns:
-//   - error: nil.
-func (*fakeKind) Ready(context.Context) error {
-	return nil
+//   - error: the test's failure, or nil.
+func (k *fakeKind) Ready(context.Context) error {
+	k.readied++
+
+	return k.ready
 }
 
 // MethodOf tells no methods apart.
@@ -378,21 +408,30 @@ func (*fakeKind) Summary(acct *accounts.Account) (string, error) {
 	return acct.Summary(), nil
 }
 
-// CheckEdit takes every edit.
+// CheckEdit refuses as the test says.
 //
 // Returns:
-//   - error: nil.
-func (*fakeKind) CheckEdit(*accounts.Account, *signin.Inputs) error {
-	return nil
+//   - error: the test's refusal, or nil.
+func (k *fakeKind) CheckEdit(*accounts.Account, *signin.Inputs) error {
+	return k.refuse
 }
 
-// PlanEdit plans an edit that revises the account with no sign-in.
+// PlanEdit plans what the test says, and a sign-in again with a password for an edit that does
+// not keep the sign-in.
+//
+// Parameters:
+//   - kept: whether the edit keeps the sign-in.
 //
 // Returns:
-//   - EditPlan: the plan.
+//   - accounts.EditPlan: the plan.
 //   - error: nil.
-func (*fakeKind) PlanEdit(*accounts.Account, *signin.Inputs, bool) (accounts.EditPlan, error) {
-	return accounts.EditPlan{}, nil
+func (k *fakeKind) PlanEdit(_ *accounts.Account, _ *signin.Inputs, kept bool) (accounts.EditPlan, error) {
+	plan := k.plan
+	if !kept {
+		plan.SignIn = signin.MethodPassword
+	}
+
+	return plan, nil
 }
 
 // TestApproved covers the step after a sign-in's approval: its result comes with a context that
@@ -418,4 +457,107 @@ func TestApproved(t *testing.T) {
 	require.ErrorIs(t, err, errRefused)
 	assert.Nil(t, finishing)
 	assert.Nil(t, release)
+}
+
+// TestManagerBeginReady covers the readiness rule of an add: a kind that is not ready refuses the
+// add before the secrets store opens or the sign-in starts. A sign-in to a source again never asks,
+// so a user can still repair a source.
+func TestManagerBeginReady(t *testing.T) {
+	t.Parallel()
+
+	errNoTool := errors.New("the tool is not installed")
+	kind := &fakeKind{err: nil, users: nil, checked: nil, found: signin.Result{
+		Name: "Navidrome", URL: "https://music.example", Secrets: map[string]secrets.Secret{"token": secrets.New("t")},
+	}, ready: errNoTool}
+	manager, creds, _ := signInFixture(t, kind)
+	ctx := t.Context()
+
+	_, err := manager.Begin(ctx, accounts.KindSubsonic, signin.MethodPassword, passwordIn("nick"))
+	require.ErrorIs(t, err, errNoTool)
+	assert.Empty(t, kind.users, "nothing signs in before the kind is ready")
+	assert.Equal(t, 1, kind.readied)
+
+	kind.ready = nil
+	_, _, err = addThrough(t, manager, signin.MethodPassword, passwordIn("nick"))
+	require.NoError(t, err)
+
+	all, err := manager.Accounts(ctx)
+	require.NoError(t, err)
+	require.Len(t, all, 1)
+
+	kind.ready = errNoTool
+	flow, err := manager.BeginAgain(ctx, all[0].Key(), signin.MethodPassword, passwordIn("nick"))
+	require.NoError(t, err, "a sign-in again repairs a source the kind is not ready for")
+	require.NoError(t, flow.Close())
+	assert.Equal(t, 2, kind.readied)
+	assert.NotEmpty(t, creds.Items())
+}
+
+// TestManagerAddNamed covers the name an add gives a source: the one the user typed, or a free one
+// built from what the sign-in found when the user named none.
+func TestManagerAddNamed(t *testing.T) {
+	t.Parallel()
+
+	kind := &fakeKind{err: nil, users: nil, checked: nil, found: signin.Result{
+		Name: "Navidrome", URL: "https://music.example", Secrets: map[string]secrets.Secret{"token": secrets.New("t")},
+	}}
+	manager, _, _ := signInFixture(t, kind)
+	ctx := t.Context()
+
+	for _, name := range []string{"den", "", ""} {
+		flow, err := manager.Begin(ctx, accounts.KindSubsonic, signin.MethodPassword, passwordIn("nick"))
+		require.NoError(t, err)
+
+		_, _, err = manager.Add(ctx, accounts.KindSubsonic, name, flow)
+		require.NoError(t, err)
+	}
+
+	all, err := manager.Accounts(ctx)
+	require.NoError(t, err)
+
+	names := make([]string, 0, len(all))
+	for i := range all {
+		names = append(names, all[i].Name)
+	}
+
+	assert.ElementsMatch(t, []string{"den", "Navidrome", "Navidrome-2"}, names)
+
+	flow, err := manager.Begin(ctx, accounts.KindSubsonic, signin.MethodPassword, passwordIn("nick"))
+	require.NoError(t, err)
+
+	_, _, err = manager.Add(ctx, accounts.KindSubsonic, "DEN", flow)
+	require.ErrorIs(t, err, accounts.ErrExists)
+}
+
+// TestManagerCheck covers checking a source with its stored credentials: a check of a kind that
+// spends no credential reads the store without changing it, and one that renews its sign-in
+// stores what replaces the credential it spent.
+func TestManagerCheck(t *testing.T) {
+	t.Parallel()
+
+	kind := &fakeKind{err: nil, users: nil, checked: nil, found: signin.Result{
+		Name: "Navidrome", URL: "https://music.example", Summary: "Navidrome 0.58",
+		Secrets: map[string]secrets.Secret{"token": secrets.New("t")},
+	}}
+	manager, creds, _ := signInFixture(t, kind)
+	ctx := t.Context()
+
+	conn, _, err := addThrough(t, manager, signin.MethodPassword, passwordIn("nick"))
+	require.NoError(t, err)
+
+	kind.renew = secrets.New("renewed")
+
+	found, err := manager.Check(ctx, conn.Key)
+	require.NoError(t, err)
+	assert.Equal(t, "Navidrome 0.58", found.Summary)
+	assert.Equal(t, "t", creds.Items()["source/1/token"].Reveal(), "a check that spends nothing writes nothing")
+
+	kind.decl.RenewsOnCheck = true
+
+	_, err = manager.Check(ctx, conn.Key)
+	require.NoError(t, err)
+	assert.Equal(t, "renewed", creds.Items()["source/1/token"].Reveal(), "a renewing check keeps what it renewed")
+
+	_, err = manager.Check(ctx, "subsonic:9")
+	require.ErrorIs(t, err, accounts.ErrNoAccount)
 }

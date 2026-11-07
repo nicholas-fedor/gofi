@@ -151,7 +151,7 @@ func addThrough(
 	flow, err := accts.Begin(t.Context(), accounts.KindSubsonic, signin.MethodPassword, in)
 	require.NoError(t, err)
 
-	return accts.Add(t.Context(), accounts.KindSubsonic, flow)
+	return accts.Add(t.Context(), accounts.KindSubsonic, "", flow)
 }
 
 // signInAgainThrough signs in to the server with key again through the manager, as the sign-in
@@ -170,7 +170,9 @@ func signInAgainThrough(t *testing.T, accts *manager.Manager, key string, in *si
 	t.Helper()
 
 	flow, err := accts.BeginAgain(t.Context(), key, signin.MethodPassword, in)
-	require.NoError(t, err)
+	if err != nil {
+		return source.Connection{}, err
+	}
 
 	return accts.SignInAgain(t.Context(), key, flow)
 }

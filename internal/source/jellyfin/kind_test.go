@@ -202,7 +202,7 @@ func TestKindThroughManager(t *testing.T) {
 	flow, err := accts.Begin(ctx, accounts.KindJellyfin, signin.MethodQuickConnect, urlInputs(server.URL))
 	flow = prompted(t, flow, err)
 
-	first, _, err := accts.Add(ctx, accounts.KindJellyfin, flow)
+	first, _, err := accts.Add(ctx, accounts.KindJellyfin, "", flow)
 	require.NoError(t, err)
 	require.NoError(t, first.Err)
 	assert.Equal(t, jellyfinkind.Name, first.Name)
@@ -210,7 +210,7 @@ func TestKindThroughManager(t *testing.T) {
 	flow, err = accts.Begin(ctx, accounts.KindJellyfin, signin.MethodPassword, passwordInputs(server.URL, signInPassword))
 	require.NoError(t, err)
 
-	second, _, err := accts.Add(ctx, accounts.KindJellyfin, flow)
+	second, _, err := accts.Add(ctx, accounts.KindJellyfin, "", flow)
 	require.NoError(t, err)
 	assert.Equal(t, "Jellyfin-2", second.Name)
 	assert.Len(t, enlisted.All(), 2)
@@ -237,11 +237,8 @@ func TestKindThroughManager(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, device, stored.Extra[ExtraDevice], "the server keeps one device for gofi")
 
-	flow, err = accts.BeginAgain(ctx, key, signin.MethodPassword, passwordInputs(server.URL, "wrong"))
-	require.NoError(t, err)
-
-	_, err = accts.SignInAgain(ctx, key, flow)
-	require.ErrorIs(t, err, ErrBadCredentials)
+	_, err = accts.BeginAgain(ctx, key, signin.MethodPassword, passwordInputs(server.URL, "wrong"))
+	require.ErrorIs(t, err, ErrBadCredentials, "a sign-in again takes its first step as it starts")
 
 	_, err = accts.BeginAgain(ctx, "jellyfin:99", signin.MethodPassword, passwordInputs(server.URL, signInPassword))
 	require.ErrorIs(t, err, accounts.ErrNoAccount)
@@ -265,7 +262,7 @@ func TestKindEdit(t *testing.T) {
 	flow, err := accts.Begin(ctx, accounts.KindJellyfin, signin.MethodPassword, passwordInputs(server.URL, signInPassword))
 	require.NoError(t, err)
 
-	added, _, err := accts.Add(ctx, accounts.KindJellyfin, flow)
+	added, _, err := accts.Add(ctx, accounts.KindJellyfin, "", flow)
 	require.NoError(t, err)
 
 	key := added.Key

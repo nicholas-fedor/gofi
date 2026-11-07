@@ -77,7 +77,7 @@ func TestYouTube(t *testing.T) {
 	flow, err := adder.Begin(ctx, kind, signin.MethodNone, none)
 	require.NoError(t, err)
 
-	src, _, err := adder.Add(ctx, kind, flow)
+	src, _, err := adder.Add(ctx, kind, "", flow)
 	require.NoError(t, err)
 	assert.Equal(t, "source", src.Name)
 
@@ -86,12 +86,12 @@ func TestYouTube(t *testing.T) {
 	})
 	require.NoError(t, err)
 
-	_, _, err = adder.Add(ctx, kind, flow)
+	_, _, err = adder.Add(ctx, kind, "", flow)
 	require.NoError(t, err)
 
 	flow, err = adder.Begin(ctx, kind, signin.MethodGoogle, googleInputs("zen"))
 
-	_, signed, err := adder.Add(ctx, kind, started(t, flow, err))
+	_, signed, err := adder.Add(ctx, kind, "", started(t, flow, err))
 	require.NoError(t, err)
 	assert.Equal(t, "nick", signed.User)
 

@@ -34,7 +34,7 @@ func TestAccounts(t *testing.T) {
 	_, err = flow.Next(ctx)
 	require.NoError(t, err)
 
-	_, _, err = accts.Add(ctx, accounts.KindJellyfin, flow)
+	_, _, err = accts.Add(ctx, accounts.KindJellyfin, "", flow)
 	require.NoError(t, err)
 
 	flow, err = accts.BeginAgain(ctx, JellyfinKey, signin.MethodPassword, in)
@@ -49,7 +49,7 @@ func TestAccounts(t *testing.T) {
 	flow, err = accts.Begin(ctx, accounts.KindSubsonic, signin.MethodPassword, in)
 	require.NoError(t, err)
 
-	_, _, err = accts.Add(ctx, accounts.KindSubsonic, flow)
+	_, _, err = accts.Add(ctx, accounts.KindSubsonic, "", flow)
 	require.NoError(t, err)
 
 	flow, err = accts.BeginAgain(ctx, designtest.ServerKey, signin.MethodPassword, in)
@@ -87,7 +87,7 @@ func TestAccounts(t *testing.T) {
 	flow, err = accts.Begin(ctx, accounts.KindYouTube, signin.MethodNone, none)
 	require.NoError(t, err)
 
-	_, _, err = accts.Add(ctx, accounts.KindYouTube, flow)
+	_, _, err = accts.Add(ctx, accounts.KindYouTube, "", flow)
 	require.NoError(t, err)
 
 	_, err = accts.Edit(ctx, YouTubeKey, "Tubes", signin.MethodNone, none)

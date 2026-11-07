@@ -83,7 +83,9 @@ func NewYouTube(t *testing.T, src *source.Connection) *YouTube {
 //   - source.Connection: Source.
 //   - signin.Result: what the sign-in found.
 //   - error: Err, the wait's failure, or the end of a held wait.
-func (f *YouTube) Add(ctx context.Context, _ string, flow signin.Flow) (source.Connection, signin.Result, error) {
+func (f *YouTube) Add(
+	ctx context.Context, _, _ string, flow signin.Flow,
+) (source.Connection, signin.Result, error) {
 	return f.finish(ctx, flow, func(started *youtubeFlow) string { return started.add })
 }
 

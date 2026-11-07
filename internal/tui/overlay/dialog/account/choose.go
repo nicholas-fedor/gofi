@@ -117,7 +117,7 @@ func (d *Dialog) choose(choice int) tea.Cmd {
 		if key != "" {
 			conn, err = accts.SignInAgain(ctx, key, flow)
 		} else {
-			conn, _, err = accts.Add(ctx, kind, flow)
+			conn, _, err = accts.Add(ctx, kind, "", flow)
 		}
 
 		return signindialog.ServerAddedMsg{

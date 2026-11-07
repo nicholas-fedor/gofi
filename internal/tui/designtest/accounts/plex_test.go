@@ -42,7 +42,7 @@ func TestPlex(t *testing.T) {
 	require.ErrorIs(t, choose.Pick(1), signin.ErrNoChoice)
 	require.NoError(t, choose.Pick(0))
 
-	conn, _, err := linker.Add(ctx, accounts.KindPlex, flow)
+	conn, _, err := linker.Add(ctx, accounts.KindPlex, "", flow)
 	require.NoError(t, err)
 	assert.Equal(t, accounts.KindPlex, conn.Kind)
 

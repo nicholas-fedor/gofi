@@ -171,7 +171,7 @@ func TestKindThroughManager(t *testing.T) {
 	flow, err := accts.Begin(ctx, accounts.KindPlex, signin.MethodCode, noInputs())
 	chosen(t, flow, err)
 
-	added, _, err := accts.Add(ctx, accounts.KindPlex, flow)
+	added, _, err := accts.Add(ctx, accounts.KindPlex, "", flow)
 	require.NoError(t, err)
 	assert.Equal(t, plexkind.Name, added.Name)
 	_, err = enlisted.Lookup(added.Key)
@@ -225,7 +225,7 @@ func TestKindCheck(t *testing.T) {
 	flow, err := accts.Begin(ctx, accounts.KindPlex, signin.MethodCode, noInputs())
 	chosen(t, flow, err)
 
-	added, _, err := accts.Add(ctx, accounts.KindPlex, flow)
+	added, _, err := accts.Add(ctx, accounts.KindPlex, "", flow)
 	require.NoError(t, err)
 
 	acct, err := accts.ByKey(ctx, added.Key)

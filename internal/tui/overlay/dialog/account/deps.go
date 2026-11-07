@@ -28,9 +28,9 @@ type Accounts interface {
 	Begin(ctx context.Context, kind, method string, in *signin.Inputs) (signin.Flow, error)
 	// BeginAgain starts signing in to the source with key again.
 	BeginAgain(ctx context.Context, key, method string, in *signin.Inputs) (signin.Flow, error)
-	// Add finishes a sign-in Begin started and adds the source under a name no source has. It
-	// registers the source's player.
-	Add(ctx context.Context, kind string, flow signin.Flow) (source.Connection, signin.Result, error)
+	// Add finishes a sign-in Begin started and adds the source under name, or under a name no
+	// source has for "". It registers the source's player.
+	Add(ctx context.Context, kind, name string, flow signin.Flow) (source.Connection, signin.Result, error)
 	// SignInAgain finishes a sign-in BeginAgain started and stores the new credentials for the
 	// source with key.
 	SignInAgain(ctx context.Context, key string, flow signin.Flow) (source.Connection, error)

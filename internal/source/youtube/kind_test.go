@@ -60,7 +60,7 @@ func newManagerFixture(t *testing.T, opts *googletest.Options) *managerFixture {
 		manager: nil, api: googletest.New(t, opts), creds: secretstest.NewMemory(), registry: source.NewRegistry(),
 		db: openDB(t),
 	}
-	f.manager = f.with(secrets.NewHolder(f.creds, nil, nil), anyYtdlp)
+	f.manager = f.with(secrets.NewHolder(f.creds, nil, nil), readyYtdlp(t))
 
 	return f
 }
@@ -99,7 +99,7 @@ func (f *managerFixture) add(t *testing.T, method string, in *signin.Inputs) sou
 	flow, err := f.manager.Begin(t.Context(), accounts.KindYouTube, method, in)
 	require.NoError(t, err)
 
-	conn, _, err := f.manager.Add(t.Context(), accounts.KindYouTube, flow)
+	conn, _, err := f.manager.Add(t.Context(), accounts.KindYouTube, "", flow)
 	require.NoError(t, err)
 	require.NoError(t, conn.Err)
 
@@ -144,6 +144,22 @@ func anyYtdlp() (*ytdlp.Runner, error) {
 	return nil, nil //nolint:nilnil // A source built on no runner runs nothing, which these tests need.
 }
 
+// readyYtdlp finds a yt-dlp that answers its version alone, as an add checks it, and that the
+// tests ask nothing more of.
+//
+// Parameters:
+//   - t: the test.
+//
+// Returns:
+//   - func() (*ytdlp.Runner, error): finds the fake.
+func readyYtdlp(t *testing.T) func() (*ytdlp.Runner, error) {
+	t.Helper()
+
+	yt := ytdlptest.New(t, ytdlptest.Rule{Match: "--version", Stdout: "2026.08.19\n"})
+
+	return func() (*ytdlp.Runner, error) { return yt.Runner(), nil }
+}
+
 // cookieInputs returns the inputs that name a browser and its profile.
 //
 // Parameters:
@@ -181,7 +197,7 @@ func TestKindAdd(t *testing.T) {
 
 	f := newManagerFixture(t, &googletest.Options{})
 	ctx := t.Context()
-	f.manager = f.with(secrets.NewHolder(nil, nil, nil), anyYtdlp)
+	f.manager = f.with(secrets.NewHolder(nil, nil, nil), readyYtdlp(t))
 
 	_, err := accounts.Add(ctx, f.db, nil, &accounts.Account{
 		Kind: accounts.KindYouTube, Name: "youtube", URL: Home, InSearch: true,
@@ -237,9 +253,9 @@ func TestKindBeginRefusals(t *testing.T) {
 	}
 }
 
-// TestKindWithoutYtdlp covers every add failing before it records anything or calls Google when
-// yt-dlp is not installed. It also covers a source of an account whose yt-dlp is missing. That
-// source fails with the reason, plays nothing and reads no links.
+// TestKindWithoutYtdlp covers every add being refused before it signs in, records anything or
+// calls Google when yt-dlp is not installed. It also covers a source of an account whose yt-dlp is
+// missing. That source fails with the reason, plays nothing and reads no links.
 func TestKindWithoutYtdlp(t *testing.T) {
 	t.Parallel()
 
@@ -247,20 +263,10 @@ func TestKindWithoutYtdlp(t *testing.T) {
 	manager := f.with(secrets.NewHolder(f.creds, nil, nil), noYtdlp)
 	ctx := t.Context()
 
-	for _, method := range []string{signin.MethodNone, signin.MethodCookies} {
-		flow, err := manager.Begin(ctx, accounts.KindYouTube, method, cookieInputs("firefox", ""))
-		require.NoError(t, err)
-
-		_, _, err = manager.Add(ctx, accounts.KindYouTube, flow)
+	for _, method := range []string{signin.MethodNone, signin.MethodCookies, signin.MethodGoogle} {
+		_, err := manager.Begin(ctx, accounts.KindYouTube, method, clientInputs())
 		require.ErrorIs(t, err, youtubekind.ErrNoYtdlp, method)
 	}
-
-	flow, err := manager.Begin(ctx, accounts.KindYouTube, signin.MethodGoogle, clientInputs())
-	require.NoError(t, err)
-
-	_, err = flow.Next(ctx)
-	require.ErrorIs(t, err, youtubekind.ErrNoYtdlp)
-	require.NoError(t, flow.Close())
 
 	all, err := accounts.List(ctx, f.db)
 	require.NoError(t, err)

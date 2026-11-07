@@ -13,10 +13,23 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
-// Begin starts signing in to a new source of kind with method. For a method that keeps
-// credentials, it first opens the secrets store, so the user approves nothing that cannot be
-// kept. The caller shows the user each [signin.Prompt] the flow hands out. Then it hands the flow
-// to [Manager.Add] or closes it.
+// primed is a flow whose first step was taken already, such as one a sign-in again started to
+// learn whether the source's kept credentials serve. Its steps go on from that step.
+type primed struct {
+	signin.Flow
+
+	// first is the step taken already, until Next hands it out.
+	first signin.Step
+}
+
+// The primed flow is a flow.
+var _ signin.Flow = (*primed)(nil)
+
+// Begin starts signing in to a new source of kind with method. It first refuses a kind that is
+// not ready to add, such as YouTube without yt-dlp. For a method that keeps credentials, it then
+// opens the secrets store, so the user approves nothing that cannot be kept. The caller shows the
+// user each [signin.Prompt] the flow hands out. Then it hands the flow to [Manager.Add] or closes
+// it.
 //
 // Parameters:
 //   - ctx: bounds the calls.
@@ -26,14 +39,19 @@ import (
 //
 // Returns:
 //   - signin.Flow: the sign-in.
-//   - error: the secrets store failure, [ErrUnknownKind], or the kind's failure, such as
-//     [signin.ErrUnknownMethod].
+//   - error: [ErrUnknownKind], the kind's refusal that it is not ready, the secrets store
+//     failure, or the kind's failure, such as [signin.ErrUnknownMethod].
 //
 //nolint:ireturn // The kind hands out the flow of its sign-in.
 func (m *Manager) Begin(ctx context.Context, kind, method string, in *signin.Inputs) (signin.Flow, error) {
 	signer, err := m.kind(kind)
 	if err != nil {
 		return nil, err
+	}
+
+	err = signer.Ready(ctx)
+	if err != nil {
+		return nil, err //nolint:wrapcheck // The kind's refusal says what is missing.
 	}
 
 	if signer.Keeps(method) {
@@ -52,9 +70,12 @@ func (m *Manager) Begin(ctx context.Context, kind, method string, in *signin.Inp
 }
 
 // BeginAgain starts signing in to the source with key again, as [Manager.Begin] does, and also
-// opens the secrets store for a source that keeps credentials. The kind starts from the source's
-// account and its stored credentials, such as the device its tokens are tied to. The caller hands
-// the flow to [Manager.SignInAgain] or [Manager.EditSignIn], or closes it.
+// opens the secrets store for a source that keeps credentials. It asks no readiness of the kind,
+// so a sign-in again can repair a source. The kind starts from the source's account and its
+// stored credentials, such as the device its tokens are tied to. BeginAgain takes the sign-in's
+// first step, so credentials the source keeps that do not serve fail before the user is shown
+// anything. The flow hands out that step first. The caller hands the flow to
+// [Manager.SignInAgain] or [Manager.EditSignIn], or closes it.
 //
 // Parameters:
 //   - ctx: bounds the calls.
@@ -63,8 +84,9 @@ func (m *Manager) Begin(ctx context.Context, kind, method string, in *signin.Inp
 //   - in: what the user gave.
 //
 // Returns:
-//   - signin.Flow: the sign-in.
-//   - error: the secrets store failure, [accounts.ErrNoAccount], [ErrUnknownKind], or the kind's failure.
+//   - signin.Flow: the sign-in, past its first step.
+//   - error: the secrets store failure, [accounts.ErrNoAccount], [ErrUnknownKind], or the
+//     failure of the kind's start or of the first step.
 //
 //nolint:ireturn // The kind hands out the flow of its sign-in.
 func (m *Manager) BeginAgain(ctx context.Context, key, method string, in *signin.Inputs) (signin.Flow, error) {
@@ -92,7 +114,55 @@ func (m *Manager) BeginAgain(ctx context.Context, key, method string, in *signin
 		return nil, err //nolint:wrapcheck // The kind's failure says what failed.
 	}
 
-	return flow, nil
+	first, err := flow.Next(ctx)
+	if err != nil {
+		_ = flow.Close()
+
+		return nil, err //nolint:wrapcheck // The sign-in's failure says what failed.
+	}
+
+	return &primed{Flow: flow, first: first}, nil
+}
+
+// Check signs in to the source with key with its stored credentials and stores nothing, so it
+// works beside a running gofi. A credential the sign-in renews serves the check alone, unless the
+// kind's check spends the credential it signs in with. Then the check stores the one that
+// replaces it, and the caller holds the instance lock.
+//
+// Parameters:
+//   - ctx: bounds the reads and the sign-in.
+//   - key: the source's key.
+//
+// Returns:
+//   - signin.Result: what the sign-in found, such as the software the service runs.
+//   - error: [accounts.ErrNoAccount], [ErrUnknownKind], the secrets store failure, or the
+//     sign-in's failure.
+func (m *Manager) Check(ctx context.Context, key string) (signin.Result, error) {
+	acct, err := m.ByKey(ctx, key)
+	if err != nil {
+		return signin.Result{}, err
+	}
+
+	kind, err := m.kind(acct.Kind)
+	if err != nil {
+		return signin.Result{}, err
+	}
+
+	var creds secrets.Store
+
+	if len(acct.Fields) > 0 {
+		creds, err = m.OpenSecrets(ctx)
+		if err != nil {
+			return signin.Result{}, err
+		}
+
+		if !kind.Declaration().RenewsOnCheck {
+			creds = readOnlySecrets{store: creds}
+		}
+	}
+
+	//nolint:wrapcheck // accounts errors already say what failed.
+	return accounts.Check(ctx, creds, kind, &acct, m.http)
 }
 
 // Test signs in to a source of kind as adding it would, and stores nothing. The method asks
@@ -117,24 +187,27 @@ func (m *Manager) Test(ctx context.Context, kind, method string, in *signin.Inpu
 	return accounts.SignIn(ctx, signer, method, in, nil, nil, m.http)
 }
 
-// Add takes the last step of a sign-in [Manager.Begin] started. It stores the source under a
-// name no source has, built from the name the sign-in found. Then it builds the source's server
-// and registers its player, as startup does. A cancel stops the step, such as a wait for the
-// user's approval, but not the add that follows it. The secrets store opens only for a sign-in
-// that found credentials.
+// Add takes the last step of a sign-in [Manager.Begin] started. It stores the source under name,
+// or with no name given, under one no source has, built from the name the sign-in found. Then it
+// builds the source's server and registers its player, as startup does. A cancel stops the step,
+// such as a wait for the user's approval, but not the add that follows it. The secrets store
+// opens only for a sign-in that found credentials.
 //
 // Parameters:
 //   - ctx: bounds the step.
 //   - kind: the source's kind, the one the sign-in began with.
+//   - name: the name [Manager.CheckNewName] gave, or "" for a name built from the sign-in.
 //   - flow: the sign-in, whose prompts the user was shown. Add closes it.
 //
 // Returns:
 //   - source.Connection: the source's connection, whose Err says why its server could not be built
 //     when that failed after the add.
 //   - signin.Result: what the sign-in found.
-//   - error: the secrets store failure, the sign-in's failure, or the database or secrets
-//     failure. Nothing is stored then.
-func (m *Manager) Add(ctx context.Context, kind string, flow signin.Flow) (source.Connection, signin.Result, error) {
+//   - error: the secrets store failure, the sign-in's failure, a name [accounts.Add] refuses, or
+//     the database or secrets failure. Nothing is stored then.
+func (m *Manager) Add(
+	ctx context.Context, kind, name string, flow signin.Flow,
+) (source.Connection, signin.Result, error) {
 	found, ctx, cancel, err := approved(ctx, flow)
 	if err != nil {
 		return source.Connection{}, signin.Result{}, err
@@ -151,9 +224,11 @@ func (m *Manager) Add(ctx context.Context, kind string, flow signin.Flow) (sourc
 		}
 	}
 
-	name, err := m.FreeName(ctx, found.Name)
-	if err != nil {
-		return source.Connection{}, signin.Result{}, err
+	if name == "" {
+		name, err = m.FreeName(ctx, found.Name)
+		if err != nil {
+			return source.Connection{}, signin.Result{}, err
+		}
 	}
 
 	added, err := accounts.Record(ctx, m.db, creds, kind, name, &found)
@@ -202,6 +277,28 @@ func (m *Manager) SignInAgain(ctx context.Context, key string, flow signin.Flow)
 	}
 
 	return m.Enlist(ctx, creds, &relinked), nil
+}
+
+// Next hands out the step taken already, then the flow's own.
+//
+// Parameters:
+//   - ctx: bounds the flow's own step.
+//
+// Returns:
+//   - signin.Step: the step.
+//   - error: the flow's failure.
+//
+//nolint:ireturn // A flow hands out the steps of every type.
+func (p *primed) Next(ctx context.Context) (signin.Step, error) {
+	if p.first != nil {
+		step := p.first
+
+		p.first = nil
+
+		return step, nil
+	}
+
+	return p.Flow.Next(ctx) //nolint:wrapcheck // The flow's failure says what failed.
 }
 
 // kind returns the kind of the sources named kind.

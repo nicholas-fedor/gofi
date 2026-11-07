@@ -237,7 +237,7 @@ func add(
 		return source.Connection{}, signin.Result{}, err //nolint:wrapcheck // The status line says what failed.
 	}
 
-	return accts.Add(ctx, kind, flow) //nolint:wrapcheck // The status line says what failed.
+	return accts.Add(ctx, kind, "", flow) //nolint:wrapcheck // The status line says what failed.
 }
 
 // signInAgain signs in to the source with key again.

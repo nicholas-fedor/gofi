@@ -74,7 +74,9 @@ func NewSubsonic() *Subsonic {
 //   - source.Connection: Conn.
 //   - signin.Result: Found.
 //   - error: the flow's failure, or AddErr.
-func (f *Subsonic) Add(ctx context.Context, _ string, flow signin.Flow) (source.Connection, signin.Result, error) {
+func (f *Subsonic) Add(
+	ctx context.Context, _, _ string, flow signin.Flow,
+) (source.Connection, signin.Result, error) {
 	_, err := signin.Finish(ctx, flow)
 	if err != nil {
 		return source.Connection{}, signin.Result{}, err //nolint:wrapcheck // The fake hands back the flow's failure.

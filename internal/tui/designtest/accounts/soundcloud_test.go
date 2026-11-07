@@ -42,7 +42,7 @@ func TestSoundCloud(t *testing.T) {
 	assert.Contains(t, adder.Fake.Approve(t, prompt.URL), "code=")
 
 	added := ApprovedWait(t, adder.Fake, prompt.URL, func() tea.Msg {
-		src, _, addErr := adder.Add(ctx, accounts.KindSoundCloud, flow)
+		src, _, addErr := adder.Add(ctx, accounts.KindSoundCloud, "", flow)
 		require.NoError(t, addErr)
 
 		return src

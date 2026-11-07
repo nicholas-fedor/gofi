@@ -159,3 +159,63 @@ func TestManagerSignInAgain(t *testing.T) {
 	_, err = f.manager.SignInAgain(ctx, f.navidrome, fresh())
 	require.ErrorIs(t, err, secrets.ErrNotOpen)
 }
+
+// TestManagerPlanEdit covers planning an edit through the source's kind: the kind refuses what it
+// cannot take, an edit that keeps the sign-in revises, and one that asks to sign in again names
+// the method. A source no one has is refused.
+func TestManagerPlanEdit(t *testing.T) {
+	t.Parallel()
+
+	kind := &fakeKind{err: nil, users: nil, checked: nil, found: signin.Result{
+		Name: "Navidrome", URL: "https://music.example", Secrets: map[string]secrets.Secret{"token": secrets.New("t")},
+	}, plan: accounts.EditPlan{SignIn: "", Method: signin.MethodPassword, Forget: nil}}
+	manager, _, _ := signInFixture(t, kind)
+	ctx := t.Context()
+
+	conn, _, err := addThrough(t, manager, signin.MethodPassword, passwordIn("nick"))
+	require.NoError(t, err)
+
+	none := signin.Inputs{Text: nil, Secrets: nil}
+
+	plan, err := manager.PlanEdit(ctx, conn.Key, &none, true)
+	require.NoError(t, err)
+	assert.Equal(t, accounts.EditPlan{SignIn: "", Method: signin.MethodPassword, Forget: nil}, plan)
+
+	plan, err = manager.PlanEdit(ctx, conn.Key, &none, false)
+	require.NoError(t, err)
+	assert.Equal(t, signin.MethodPassword, plan.SignIn)
+
+	kind.refuse = errRefused
+	_, err = manager.PlanEdit(ctx, conn.Key, &none, true)
+	require.ErrorIs(t, err, errRefused)
+
+	_, err = manager.PlanEdit(ctx, "subsonic:9", &none, true)
+	require.ErrorIs(t, err, accounts.ErrNoAccount)
+}
+
+// TestManagerEditForgets covers an edit whose plan forgets credentials: the fields leave the
+// secrets store and the record, and the source keeps the rest of what it stores.
+func TestManagerEditForgets(t *testing.T) {
+	t.Parallel()
+
+	kind := &fakeKind{err: nil, users: nil, checked: nil, found: signin.Result{
+		Name: "Navidrome", URL: "https://music.example",
+		Secrets: map[string]secrets.Secret{"token": secrets.New("t"), "salt": secrets.New("s")},
+	}}
+	manager, creds, _ := signInFixture(t, kind)
+	ctx := t.Context()
+
+	conn, _, err := addThrough(t, manager, signin.MethodPassword, passwordIn("nick"))
+	require.NoError(t, err)
+
+	kind.plan = accounts.EditPlan{SignIn: "", Method: signin.MethodPassword, Forget: []string{"token"}}
+
+	_, err = manager.Edit(ctx, conn.Key, "Navidrome", signin.MethodPassword, &signin.Inputs{Text: nil, Secrets: nil})
+	require.NoError(t, err)
+
+	acct, err := manager.ByKey(ctx, conn.Key)
+	require.NoError(t, err)
+	assert.Equal(t, []string{"salt"}, acct.Fields)
+	assert.NotContains(t, creds.Items(), "source/1/token")
+	assert.Equal(t, "s", creds.Items()["source/1/salt"].Reveal())
+}

@@ -11,10 +11,12 @@ import (
 
 	"github.com/rs/zerolog"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/secrets/mocks"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/store"
@@ -56,8 +58,6 @@ func newStartFixture(t *testing.T) *startFixture {
 // Returns:
 //   - secrets.Store: the store.
 //   - error: nil.
-//
-
 func (f *startFixture) open(context.Context) (secrets.Store, error) {
 	f.opens++
 
@@ -177,4 +177,28 @@ func TestStartListFails(t *testing.T) {
 	assert.Empty(t, registry.All())
 	assert.Nil(t, creds)
 	assert.Contains(t, f.logged.String(), "music servers are off")
+}
+
+// TestReadOnlySecrets covers the credentials a check reads. A check and a read reach the
+// store. A renewed credential is dropped without reaching it, and a delete is refused without
+// reaching it. The mock expects only the check and the read, so a write that got through fails
+// the test.
+func TestReadOnlySecrets(t *testing.T) {
+	t.Parallel()
+
+	ctx := t.Context()
+	store := mocks.NewMockStore(t)
+	store.EXPECT().Check(mock.Anything).Return(secrets.ErrUnavailable).Once()
+	store.EXPECT().Get(mock.Anything, "source.1.token").Return(secrets.New("stored"), nil).Once()
+
+	lent := readOnlySecrets{store: store}
+
+	require.ErrorIs(t, lent.Check(ctx), secrets.ErrUnavailable)
+
+	value, err := lent.Get(ctx, "source.1.token")
+	require.NoError(t, err)
+	assert.Equal(t, "stored", value.Reveal())
+
+	require.NoError(t, lent.Set(ctx, map[string]secrets.Secret{"source.1.token": secrets.New("renewed")}), "a renewal still works")
+	require.ErrorIs(t, lent.Delete(ctx, "source.1.token"), errChangesNoCredential)
 }
