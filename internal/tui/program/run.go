@@ -14,7 +14,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/nicholas-fedor/gofi/internal/tty"
+	"github.com/nicholas-fedor/gofi/internal/ipc/tty"
 )
 
 // Program settings.

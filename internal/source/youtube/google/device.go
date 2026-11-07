@@ -10,8 +10,8 @@ import (
 	"net/url"
 	"time"
 
-	"github.com/nicholas-fedor/gofi/internal/oauth"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/signin/oauth"
 	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
 )
 

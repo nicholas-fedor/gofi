@@ -410,10 +410,10 @@ linters:
             - "!$test"
           allow:
             - github.com/nicholas-fedor/gofi/internal/dirs$
-            - github.com/nicholas-fedor/gofi/internal/tty$
+            - github.com/nicholas-fedor/gofi/internal/ipc/tty$
           deny:
             - pkg: github.com/nicholas-fedor/gofi
-              desc: the domains register their methods with the transport, which imports nothing of gofi's own but internal/dirs and internal/tty
+              desc: the domains register their methods with the transport, which imports nothing of gofi's own but internal/dirs and internal/ipc/tty
         widgets-toolkit:
           list-mode: lax
           files:
@@ -565,7 +565,7 @@ linters:
             - "**/internal/tui/**/*.go"
           deny:
             - pkg: github.com/nicholas-fedor/gofi/internal/ipc$
-              desc: the TUI shares the terminal types of internal/tty, not the socket transport
+              desc: the TUI shares the terminal types of internal/ipc/tty, not the socket transport
         production-above-e2e:
           list-mode: lax
           files:

@@ -15,7 +15,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/cli/owner"
 	"github.com/nicholas-fedor/gofi/internal/ipc"
-	"github.com/nicholas-fedor/gofi/internal/tty"
+	"github.com/nicholas-fedor/gofi/internal/ipc/tty"
 )
 
 // Service is gofi's background service, as systemd runs it.

@@ -13,7 +13,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/nicholas-fedor/gofi/internal/tty"
+	"github.com/nicholas-fedor/gofi/internal/ipc/tty"
 )
 
 // errNotUnix is returned when an attach is tried over a connection that is not a Unix socket.

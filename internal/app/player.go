@@ -18,6 +18,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/covers"
 	"github.com/nicholas-fedor/gofi/internal/e2eenv"
 	"github.com/nicholas-fedor/gofi/internal/ipc"
+	"github.com/nicholas-fedor/gofi/internal/ipc/tty"
 	"github.com/nicholas-fedor/gofi/internal/library/history"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/playback"
@@ -26,7 +27,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/resume"
 	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/source/local/watch"
-	"github.com/nicholas-fedor/gofi/internal/tty"
 	"github.com/nicholas-fedor/gofi/internal/tui"
 	"github.com/nicholas-fedor/gofi/internal/tui/program"
 )

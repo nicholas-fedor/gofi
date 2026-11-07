@@ -18,7 +18,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/dirs"
 	"github.com/nicholas-fedor/gofi/internal/dirs/dirstest"
 	"github.com/nicholas-fedor/gofi/internal/ipc"
-	"github.com/nicholas-fedor/gofi/internal/tty"
+	"github.com/nicholas-fedor/gofi/internal/ipc/tty"
 )
 
 // errBusy is the failure of the fake service.

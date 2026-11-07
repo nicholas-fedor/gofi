@@ -7,8 +7,8 @@ import (
 	"context"
 	"errors"
 
-	"github.com/nicholas-fedor/gofi/internal/instance"
 	"github.com/nicholas-fedor/gofi/internal/session"
+	"github.com/nicholas-fedor/gofi/internal/session/instance"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 

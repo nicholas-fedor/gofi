@@ -10,8 +10,8 @@ package mocks
 import (
 	"context"
 
-	"github.com/nicholas-fedor/gofi/internal/oauth"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/signin/oauth"
 	mock "github.com/stretchr/testify/mock"
 )
 

@@ -6,7 +6,7 @@ package ipc
 import (
 	"github.com/rs/zerolog"
 
-	"github.com/nicholas-fedor/gofi/internal/tty"
+	"github.com/nicholas-fedor/gofi/internal/ipc/tty"
 )
 
 // ServerOptions is what [NewServer] builds a server with.
