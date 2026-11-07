@@ -12,7 +12,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/audio"
 )
 
 // Item is a video of a playlist, as the YouTube Data API lists it.
@@ -144,7 +144,7 @@ func parseDuration(text string) (time.Duration, bool) {
 		seconds += count * unit.Seconds()
 	}
 
-	length, ok := media.SecondsTime(seconds)
+	length, ok := audio.SecondsTime(seconds)
 	if !ok {
 		return 0, false
 	}

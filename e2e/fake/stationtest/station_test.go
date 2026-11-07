@@ -15,9 +15,9 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/e2e/fixture"
+	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/audio/decode"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
-	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/source/radio"
 )
 
@@ -55,7 +55,7 @@ func TestSilentFrames(t *testing.T) {
 
 	frames := bytes.Repeat(fixture.SilentFrame(), 40)
 
-	decoded, err := decode.Decode(t.Context(), io.NopCloser(bytes.NewReader(frames)), media.CodecMP3)
+	decoded, err := decode.Decode(t.Context(), io.NopCloser(bytes.NewReader(frames)), audio.CodecMP3)
 	require.NoError(t, err)
 
 	t.Cleanup(func() { _ = decoded.Stream.Close() })
@@ -113,16 +113,16 @@ func TestStationThroughRadioSource(t *testing.T) {
 
 	t.Cleanup(func() { _ = opened.Body.Close() })
 
-	assert.Equal(t, media.CodecMP3, opened.Codec)
+	assert.Equal(t, audio.CodecMP3, opened.Codec)
 
 	require.NotNil(t, opened.Live)
-	assert.Equal(t, media.Live{
+	assert.Equal(t, audio.Live{
 		Name: "Groove Salad", Genre: "Ambient", Description: "Ambient beats & grooves",
-		Format:   media.Format{Codec: "MP3", BitDepth: 0, SampleRate: 0, Bitrate: 128},
+		Format:   audio.Format{Codec: "MP3", BitDepth: 0, SampleRate: 0, Bitrate: 128},
 		Variable: false, ICY: true,
 	}, opened.Live.Info)
 
-	decoded, err := decode.Decode(t.Context(), opened.Body, media.CodecMP3)
+	decoded, err := decode.Decode(t.Context(), opened.Body, audio.CodecMP3)
 	require.NoError(t, err)
 
 	samples := make([][2]float64, 2*stationMetaint)

@@ -9,7 +9,7 @@ import (
 	"fmt"
 	"io"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/audio"
 )
 
 // Input is an encoded stream to decode.
@@ -19,7 +19,7 @@ type Input struct {
 	// Path is the local file Body reads, for a decoder that reads a file by its path, or "".
 	Path string
 	// Codec is the format the bytes arrive in.
-	Codec media.Codec
+	Codec audio.Codec
 	// Rate is the stream's sample rate when its source says, or 0. A decoder of each file's own
 	// rate decodes the stream at it.
 	Rate int
@@ -53,7 +53,7 @@ func Open(ctx context.Context, in Input, external Decoder) (*Decoded, error) {
 	codec, body := in.Codec, in.Body
 
 	// An Ogg stream's type says only that it is Ogg, so its first page names the codec.
-	if codec == media.CodecOgg {
+	if codec == audio.CodecOgg {
 		var err error
 
 		body, codec, err = oggCodec(body)
@@ -66,7 +66,7 @@ func Open(ctx context.Context, in Input, external Decoder) (*Decoded, error) {
 
 	// The WAV decoder reads frames with one Read and drops a frame cut short. So a stream that
 	// reads ahead and returns what it holds is read in whole frames. A file reads whole already.
-	if _, seeks := body.(io.Seeker); codec == media.CodecWAV && !seeks {
+	if _, seeks := body.(io.Seeker); codec == audio.CodecWAV && !seeks {
 		body = wholeReader{ReadCloser: body}
 	}
 
@@ -75,7 +75,7 @@ func Open(ctx context.Context, in Input, external Decoder) (*Decoded, error) {
 		err     error
 	)
 
-	if codec != media.CodecUnknown && !Native(codec) && external != nil {
+	if codec != audio.CodecUnknown && !Native(codec) && external != nil {
 		decoded, err = external.Decode(ctx, Input{Body: body, Path: in.Path, Codec: codec, Rate: in.Rate})
 	} else {
 		decoded, err = Decode(ctx, body, codec)

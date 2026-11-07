@@ -10,7 +10,7 @@ package mocks
 import (
 	"context"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/audio"
 	mock "github.com/stretchr/testify/mock"
 )
 
@@ -51,23 +51,23 @@ func (_m *MockSource) EXPECT() *MockSource_Expecter {
 }
 
 // Open provides a mock function for the type MockSource
-func (_mock *MockSource) Open(ctx context.Context, ref string) (*media.Stream, error) {
+func (_mock *MockSource) Open(ctx context.Context, ref string) (*audio.Stream, error) {
 	ret := _mock.Called(ctx, ref)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Open")
 	}
 
-	var r0 *media.Stream
+	var r0 *audio.Stream
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string) (*media.Stream, error)); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string) (*audio.Stream, error)); ok {
 		return returnFunc(ctx, ref)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string) *media.Stream); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string) *audio.Stream); ok {
 		r0 = returnFunc(ctx, ref)
 	} else {
 		if ret.Get(0) != nil {
-			r0 = ret.Get(0).(*media.Stream)
+			r0 = ret.Get(0).(*audio.Stream)
 		}
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, string) error); ok {
@@ -108,12 +108,12 @@ func (_c *MockSource_Open_Call) Run(run func(ctx context.Context, ref string)) *
 	return _c
 }
 
-func (_c *MockSource_Open_Call) Return(stream *media.Stream, err error) *MockSource_Open_Call {
+func (_c *MockSource_Open_Call) Return(stream *audio.Stream, err error) *MockSource_Open_Call {
 	_c.Call.Return(stream, err)
 	return _c
 }
 
-func (_c *MockSource_Open_Call) RunAndReturn(run func(ctx context.Context, ref string) (*media.Stream, error)) *MockSource_Open_Call {
+func (_c *MockSource_Open_Call) RunAndReturn(run func(ctx context.Context, ref string) (*audio.Stream, error)) *MockSource_Open_Call {
 	_c.Call.Return(run)
 	return _c
 }

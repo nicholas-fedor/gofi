@@ -10,11 +10,11 @@ import (
 	"testing"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/library/availability"
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
@@ -84,8 +84,8 @@ func testLibrary(t *testing.T) *Library {
 func song(title string) playback.Item {
 	return playback.Item{
 		Source: "subsonic:3", Ref: "tr-" + title, Title: title, Artist: "Massive Attack", Album: "Mezzanine",
-		AlbumRef: "al-1", Format: media.Format{Codec: "FLAC", BitDepth: 24, SampleRate: 96000, Bitrate: 2300},
-		Gain: media.NewGain(new(-6.5), new(0.98), new(-7.25), nil),
+		AlbumRef: "al-1", Format: audio.Format{Codec: "FLAC", BitDepth: 24, SampleRate: 96000, Bitrate: 2300},
+		Gain: audio.NewGain(new(-6.5), new(0.98), new(-7.25), nil),
 		Year: 1998, Disc: 2, Number: 3, TrackCount: 11, Duration: 5*time.Minute + 29*time.Second,
 	}
 }
@@ -97,7 +97,7 @@ func song(title string) playback.Item {
 func station() playback.Item {
 	return playback.Item{
 		Source: "radio", Ref: "https://ice.example/fip.mp3", Title: "FIP", Artist: "", Album: "", AlbumRef: "",
-		Format: media.Format{Codec: "", BitDepth: 0, SampleRate: 0, Bitrate: 0}, Gain: media.Gain{}, Year: 0,
+		Format: audio.Format{Codec: "", BitDepth: 0, SampleRate: 0, Bitrate: 0}, Gain: audio.Gain{}, Year: 0,
 		Disc: 0, Number: 0, TrackCount: 0, Duration: 0,
 	}
 }

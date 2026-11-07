@@ -7,7 +7,7 @@ import (
 	"context"
 	"time"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 )
 
@@ -74,7 +74,7 @@ func NewToken(access, refresh string, expiresIn int) Token {
 // Returns:
 //   - [time.Duration]: the time.
 func Seconds(count int, fallback time.Duration) time.Duration {
-	span, ok := media.FrameTime(int64(count), 1)
+	span, ok := audio.FrameTime(int64(count), 1)
 	if !ok || span == 0 {
 		return fallback
 	}

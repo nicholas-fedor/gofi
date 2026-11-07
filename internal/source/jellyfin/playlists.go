@@ -11,6 +11,7 @@ import (
 	"slices"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
@@ -96,7 +97,7 @@ func (c *Client) PlaylistTracks(ctx context.Context, userID, playlistID string) 
 // Returns:
 //   - [time.Duration]: the length, or 0 when unknown, negative or too long for a duration.
 func (it *Item) PlaylistLength() time.Duration {
-	length, ok := media.FrameTime(cmp.Or(it.CumulativeRunTimeTicks, it.RunTimeTicks), ticksPerSecond)
+	length, ok := audio.FrameTime(cmp.Or(it.CumulativeRunTimeTicks, it.RunTimeTicks), ticksPerSecond)
 	if !ok {
 		return 0
 	}

@@ -9,9 +9,9 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/audio/decode"
 	"github.com/nicholas-fedor/gofi/internal/audio/engine"
-	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
 // collect closes the tracks the engine finished with on a worker. It records the failures of
@@ -256,7 +256,7 @@ func (c *Controller) countedSeek(ctx context.Context, pos time.Duration, reply c
 //   - reply: receives the result of a reopen, or nil when nobody waits for it.
 //
 // Returns:
-//   - error: the seek failure, [media.ErrNotSeekable], or a failure that tells the command loop
+//   - error: the seek failure, [audio.ErrNotSeekable], or a failure that tells the command loop
 //     not to reply when reply will get the result of a reopen.
 func (c *Controller) seekHeard(ctx context.Context, pos time.Duration, reply chan error) error {
 	if c.loading != nil {
@@ -268,7 +268,7 @@ func (c *Controller) seekHeard(ctx context.Context, pos time.Duration, reply cha
 	heard := c.engine.Position(c.sink.Buffered()).Track
 	if heard == nil {
 		if c.released() {
-			return media.ErrNotSeekable
+			return audio.ErrNotSeekable
 		}
 
 		return ErrNothingPlaying
@@ -318,10 +318,10 @@ func (c *Controller) stopPlayback() {
 // seekDecoded moves a decoder that is not yet playing to offset.
 func seekDecoded(dec *decode.Decoded, offset time.Duration) error {
 	if !dec.Seekable {
-		return media.ErrNotSeekable
+		return audio.ErrNotSeekable
 	}
 
-	frame := min(media.FrameCount(offset, int(dec.Format.SampleRate)), dec.Frames)
+	frame := min(audio.FrameCount(offset, int(dec.Format.SampleRate)), dec.Frames)
 
 	err := dec.Stream.Seek(frame)
 	if err != nil {

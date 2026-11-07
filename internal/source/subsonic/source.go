@@ -10,8 +10,7 @@ import (
 	"net/http"
 	"sync"
 
-	"github.com/nicholas-fedor/gofi/internal/audio/codecs"
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/stream/readahead"
 
 	"github.com/nicholas-fedor/gofi/internal/source"
@@ -49,16 +48,16 @@ func NewSource(client *Client) *Source {
 //   - ref: the song ID.
 //
 // Returns:
-//   - *media.Stream: the stream, read ahead, named so its extension gives the codec.
+//   - *audio.Stream: the stream, read ahead, named so its extension gives the codec.
 //   - error: [ErrUnknownFormat], or the stream failure.
-func (s *Source) Open(ctx context.Context, ref string) (*media.Stream, error) {
+func (s *Source) Open(ctx context.Context, ref string) (*audio.Stream, error) {
 	stream, err := s.client.Stream(ctx, ref)
 	if err != nil {
 		return nil, err
 	}
 
-	codec := codecs.ForMIME(stream.ContentType)
-	if codec == media.CodecUnknown {
+	codec := audio.CodecForMIME(stream.ContentType)
+	if codec == audio.CodecUnknown {
 		_ = stream.Body.Close()
 
 		return nil, fmt.Errorf("%w: %q", ErrUnknownFormat, stream.ContentType)
@@ -70,5 +69,5 @@ func (s *Source) Open(ctx context.Context, ref string) (*media.Stream, error) {
 	resume := readahead.Resume{Refetch: refetch, Start: 0}
 	body := readahead.Open(ctx, stream.Body, resume, readahead.LimitFor(codec))
 
-	return &media.Stream{Body: body, Redial: nil, Live: nil, Codec: codec, Path: "", Start: 0, Length: 0}, nil
+	return &audio.Stream{Body: body, Redial: nil, Live: nil, Codec: codec, Path: "", Start: 0, Length: 0}, nil
 }

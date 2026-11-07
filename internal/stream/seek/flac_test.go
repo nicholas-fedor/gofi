@@ -14,7 +14,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/audio"
 )
 
 // The test FLAC files: stereo 16-bit at 8 kHz, in blocks of 1,024 samples, with a seek point
@@ -188,14 +188,14 @@ func TestFLAC(t *testing.T) {
 			stream, err := Open(t.Context(), fake, tt.offset)
 			require.NoError(t, err)
 
-			assert.Equal(t, media.CodecFLAC, stream.Codec)
+			assert.Equal(t, audio.CodecFLAC, stream.Codec)
 			assert.Equal(t, time.Duration(tt.block*flacBlock)*time.Second/flacRate, stream.Start)
 			assert.Equal(t, time.Duration(tt.opts.blocks*flacBlock)*time.Second/flacRate, stream.Length)
 
 			asked := fake.requests()
 			assert.Equal(t, dataStart+int64(offsets[tt.block]), asked[len(asked)-1])
 
-			frames, dec := decodeAll(t, stream, media.CodecFLAC)
+			frames, dec := decodeAll(t, stream, audio.CodecFLAC)
 			require.Len(t, frames, (tt.opts.blocks-tt.block)*flacBlock)
 			assert.InDelta(t, float64(tt.block*flacBlock%30000)/32768, frames[0][0], 1e-9)
 			assert.Equal(t, tt.opts.blocks*flacBlock, dec.Frames, "the header keeps the track's length")

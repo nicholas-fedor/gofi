@@ -8,6 +8,7 @@ import (
 	"regexp"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
@@ -42,7 +43,7 @@ var (
 //   - media.Track: the track, whose ref and album ref are its URN, with no length when the API
 //     writes a negative one or one too long for a duration.
 func (s *Source) trackOf(item *track) media.Track {
-	length, ok := media.FrameTime(item.Duration, int(time.Second/time.Millisecond))
+	length, ok := audio.FrameTime(item.Duration, int(time.Second/time.Millisecond))
 	if !ok {
 		length = 0
 	}
@@ -56,7 +57,7 @@ func (s *Source) trackOf(item *track) media.Track {
 
 	return media.Track{
 		Source: s.key, Ref: item.URN, Title: item.Title, Artist: item.User.Username, Album: "", AlbumRef: item.URN,
-		Genre: item.Genre, Format: media.Format{}, Gain: media.Gain{}, Year: item.ReleaseYear, Disc: 0,
+		Genre: item.Genre, Format: audio.Format{}, Gain: audio.Gain{}, Year: item.ReleaseYear, Disc: 0,
 		Number: 0, Duration: length,
 	}
 }
@@ -91,7 +92,7 @@ func (s *Source) tracksOf(items []track) []media.Track {
 func (s *Source) playlistOf(item *playlist) media.Playlist {
 	s.known.keep(item.URN, note{artwork: item.ArtworkURL, access: media.Available})
 
-	length, ok := media.FrameTime(item.Duration, int(time.Second/time.Millisecond))
+	length, ok := audio.FrameTime(item.Duration, int(time.Second/time.Millisecond))
 	if !ok {
 		length = 0
 	}

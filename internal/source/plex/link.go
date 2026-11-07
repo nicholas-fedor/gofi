@@ -13,7 +13,7 @@ import (
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/signin"
 )
@@ -127,7 +127,7 @@ func (l *Link) Code() string {
 //   - [time.Duration]: the time, or zero when plex.tv did not say or gave a negative time or one
 //     too long for a Duration.
 func (l *Link) ExpiresIn() time.Duration {
-	life, ok := media.FrameTime(int64(l.pin.ExpiresIn), 1)
+	life, ok := audio.FrameTime(int64(l.pin.ExpiresIn), 1)
 	if !ok {
 		return 0
 	}

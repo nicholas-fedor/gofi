@@ -9,8 +9,8 @@ import (
 	"fmt"
 	"io"
 
+	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/audio/header"
-	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
 // checkedOgg reads an Ogg stream page by page and checks the Vorbis setup header of each
@@ -268,7 +268,7 @@ func (h *oggHeaders) finish() error {
 
 	switch h.seen {
 	case 1:
-		h.vorbis = header.OggCodec(packet) == media.CodecVorbis
+		h.vorbis = header.OggCodec(packet) == audio.CodecVorbis
 	case oggSetupPacket:
 		return checkVorbisSetup(packet)
 	default:

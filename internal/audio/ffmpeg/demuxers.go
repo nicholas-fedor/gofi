@@ -8,7 +8,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/audio"
 )
 
 // demuxers are the ffmpeg demuxers that read each codec gofi may hand ffmpeg, the formats gofi
@@ -16,13 +16,13 @@ import (
 // covers MP4 and its kin, and matroska covers WebM. AAC arrives as ADTS or, from an HLS station,
 // in an MPEG transport stream. An unknown codec names no demuxer. The exhaustive linter fails on a
 // codec missing here, and the test fails on one without a demuxer.
-var demuxers = map[media.Codec][]string{
-	media.CodecUnknown: nil, media.CodecMP3: {"mp3"}, media.CodecFLAC: {"flac"}, media.CodecWAV: {"wav"},
-	media.CodecOgg: {"ogg"}, media.CodecVorbis: {"ogg"}, media.CodecOpus: {"ogg"}, media.CodecOggFLAC: {"ogg"},
-	media.CodecAAC: {"aac", "mpegts"}, media.CodecALAC: {"mov"}, media.CodecM4A: {"mov"},
-	media.CodecM4B: {"mov"}, media.CodecMP4: {"mov"}, media.CodecWebM: {"matroska"},
-	media.CodecMKA: {"matroska"}, media.CodecWMA: {"asf"}, media.CodecAIF: {"aiff"},
-	media.CodecAIFF: {"aiff"}, media.CodecAPE: {"ape"}, media.CodecWavPack: {"wv"},
+var demuxers = map[audio.Codec][]string{
+	audio.CodecUnknown: nil, audio.CodecMP3: {"mp3"}, audio.CodecFLAC: {"flac"}, audio.CodecWAV: {"wav"},
+	audio.CodecOgg: {"ogg"}, audio.CodecVorbis: {"ogg"}, audio.CodecOpus: {"ogg"}, audio.CodecOggFLAC: {"ogg"},
+	audio.CodecAAC: {"aac", "mpegts"}, audio.CodecALAC: {"mov"}, audio.CodecM4A: {"mov"},
+	audio.CodecM4B: {"mov"}, audio.CodecMP4: {"mov"}, audio.CodecWebM: {"matroska"},
+	audio.CodecMKA: {"matroska"}, audio.CodecWMA: {"asf"}, audio.CodecAIF: {"aiff"},
+	audio.CodecAIFF: {"aiff"}, audio.CodecAPE: {"ape"}, audio.CodecWavPack: {"wv"},
 }
 
 // formatWhitelist is the -format_whitelist every ffmpeg run gets: the demuxers of every codec,
@@ -37,7 +37,7 @@ var formatWhitelist = whitelist(demuxers)
 //
 // Returns:
 //   - string: the demuxers' names, each once, in order, separated by commas.
-func whitelist(byCodec map[media.Codec][]string) string {
+func whitelist(byCodec map[audio.Codec][]string) string {
 	var names []string
 
 	for codecNames := range maps.Values(byCodec) {

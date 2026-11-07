@@ -9,9 +9,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/nicholas-fedor/gofi/internal/audio/codecs"
+	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/audio/ffmpeg"
-	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
 // TestStreamInfo covers reading every header a station sends, and a station that sends none of
@@ -25,21 +24,21 @@ func TestStreamInfo(t *testing.T) {
 	header.Set("Icy-Description", "A nicely chilled plate of ambient beats and grooves.")
 	header.Set("Icy-Br", "128")
 
-	assert.Equal(t, media.Live{
+	assert.Equal(t, audio.Live{
 		Name:        "SomaFM: Groove Salad",
 		Genre:       "Ambient Chill",
 		Description: "A nicely chilled plate of ambient beats and grooves.",
-		Format:      media.Format{Codec: "MP3", BitDepth: 0, SampleRate: 0, Bitrate: 128},
+		Format:      audio.Format{Codec: "MP3", BitDepth: 0, SampleRate: 0, Bitrate: 128},
 		Variable:    false,
 		ICY:         true,
-	}, streamInfo(header, media.CodecMP3, 16000))
+	}, streamInfo(header, audio.CodecMP3, 16000))
 
-	assert.Equal(t, media.Live{
+	assert.Equal(t, audio.Live{
 		Name: "", Genre: "", Description: "",
-		Format:   media.Format{Codec: "FLAC", BitDepth: 0, SampleRate: 0, Bitrate: 0},
+		Format:   audio.Format{Codec: "FLAC", BitDepth: 0, SampleRate: 0, Bitrate: 0},
 		Variable: true,
 		ICY:      false,
-	}, streamInfo(http.Header{}, media.CodecFLAC, 0))
+	}, streamInfo(http.Header{}, audio.CodecFLAC, 0))
 }
 
 // TestStreamInfoCodecs covers the codec label of every media type a station may send, each
@@ -59,7 +58,7 @@ func TestStreamInfoCodecs(t *testing.T) {
 	}
 
 	for contentType, want := range tests {
-		codec := streamInfo(http.Header{}, codecs.ForMIME(contentType), 0).Format.Codec
+		codec := streamInfo(http.Header{}, audio.CodecForMIME(contentType), 0).Format.Codec
 		assert.Equal(t, want, codec, contentType)
 		assert.NotEqual(t, ffmpeg.SupportUnknown, ffmpeg.SupportFor(codec, nil), contentType)
 	}

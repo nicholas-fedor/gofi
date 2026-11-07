@@ -9,7 +9,7 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/source/local"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
@@ -310,7 +310,7 @@ func saveRefreshedFile(ctx context.Context, formats, gains *sql.Stmt, file *outc
 //
 // Returns:
 //   - []any: a [sql.NullFloat64] for each column, NULL for a value not given.
-func gainArgs(gain *media.Gain) []any {
+func gainArgs(gain *audio.Gain) []any {
 	return []any{
 		sql.NullFloat64{Float64: gain.TrackGain, Valid: gain.TrackGainKnown},
 		sql.NullFloat64{Float64: gain.TrackPeak, Valid: gain.TrackPeakKnown},

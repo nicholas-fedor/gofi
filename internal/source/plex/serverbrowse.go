@@ -8,6 +8,7 @@ import (
 	"context"
 	"strings"
 
+	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/media"
 )
@@ -179,17 +180,17 @@ func (s *server) track(track *Metadata) (media.Track, bool) {
 //   - track: the track.
 //
 // Returns:
-//   - media.Gain: the gain data, with every value missing for a track without an analyzed
+//   - audio.Gain: the gain data, with every value missing for a track without an analyzed
 //     audio stream.
-func plexGain(track *Metadata) media.Gain {
+func plexGain(track *Metadata) audio.Gain {
 	part, ok := track.File()
 	if !ok {
-		return media.Gain{}
+		return audio.Gain{}
 	}
 
 	stream := part.AudioStream()
 
-	return media.NewGain(stream.Gain.Get(), stream.Peak.Get(), stream.AlbumGain.Get(), stream.AlbumPeak.Get())
+	return audio.NewGain(stream.Gain.Get(), stream.Peak.Get(), stream.AlbumGain.Get(), stream.AlbumPeak.Get())
 }
 
 // plexFormat returns how a track's first file is encoded. The codec is the one its encoding
@@ -202,17 +203,17 @@ func plexGain(track *Metadata) media.Gain {
 //   - track: the track.
 //
 // Returns:
-//   - media.Format: the format, or the zero format for a track without a file.
-func plexFormat(track *Metadata) media.Format {
+//   - audio.Format: the format, or the zero format for a track without a file.
+func plexFormat(track *Metadata) audio.Format {
 	file, ok := track.FileMedia()
 	if !ok {
-		return media.Format{Codec: "", BitDepth: 0, SampleRate: 0, Bitrate: 0}
+		return audio.Format{Codec: "", BitDepth: 0, SampleRate: 0, Bitrate: 0}
 	}
 
 	part := file.Part[0]
 	stream := part.AudioStream()
 
-	return media.Format{
+	return audio.Format{
 		Codec:    strings.ToUpper(cmp.Or(file.AudioCodec, stream.Codec, part.Container)),
 		BitDepth: stream.BitDepth, SampleRate: stream.SamplingRate,
 		Bitrate: max(cmp.Or(file.Bitrate, stream.Bitrate), 0),

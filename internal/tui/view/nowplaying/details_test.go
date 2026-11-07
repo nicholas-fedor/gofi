@@ -9,7 +9,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
@@ -186,7 +186,7 @@ func TestNowPlayingViewScrobble(t *testing.T) {
 	st := designtest.NowPlayingState()
 
 	bare := designtest.NowPlayingState()
-	bare.Queue[5].Item.Format = media.Format{Codec: "", BitDepth: 0, SampleRate: 0, Bitrate: 0}
+	bare.Queue[5].Item.Format = audio.Format{Codec: "", BitDepth: 0, SampleRate: 0, Bitrate: 0}
 
 	// tests lists a panel width, a state and a report, with the words the view should draw from
 	// the info column, keyed by row.

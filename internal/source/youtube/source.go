@@ -13,6 +13,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
 
@@ -232,10 +233,10 @@ func (s *Source) Login() youtubekind.Login {
 //   - ref: the video ID.
 //
 // Returns:
-//   - *media.Stream: the audio, read ahead, named by its format so ffmpeg decodes it.
+//   - *audio.Stream: the audio, read ahead, named by its format so ffmpeg decodes it.
 //   - error: [ErrBadRef], [ytdlp.ErrUnavailable], or the resolve or start failure.
-func (s *Source) Open(ctx context.Context, ref string) (*media.Stream, error) {
-	return s.play(ctx, ref, func(file *resolvedAudio) (*media.Stream, error) {
+func (s *Source) Open(ctx context.Context, ref string) (*audio.Stream, error) {
+	return s.play(ctx, ref, func(file *resolvedAudio) (*audio.Stream, error) {
 		body := newRangedReader(ctx, s, ref, file, 0)
 
 		err := body.request()
@@ -247,7 +248,7 @@ func (s *Source) Open(ctx context.Context, ref string) (*media.Stream, error) {
 
 		// The ranged reader asks again for a range that sends nothing, so the read-ahead needs no
 		// stall guard of its own.
-		return &media.Stream{
+		return &audio.Stream{
 			Body: readahead.New(body, 0), Redial: nil, Live: nil, Codec: file.codec(), Path: "", Start: 0,
 			Length: file.duration,
 		}, nil

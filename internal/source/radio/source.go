@@ -13,9 +13,8 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/nicholas-fedor/gofi/internal/audio/codecs"
+	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/build"
-	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/stream/readahead"
 
 	"github.com/nicholas-fedor/gofi/internal/httpx"
@@ -23,7 +22,7 @@ import (
 )
 
 // Source plays stations by their stream URL. Each stream is read ahead on its own goroutine,
-// which also strips the ICY metadata and sets the stream's titles in its [media.LiveFeed]. A
+// which also strips the ICY metadata and sets the stream's titles in its [audio.LiveFeed]. A
 // station that answers with an HLS playlist plays its segments in order, read ahead the same
 // way. What a station says about its stream in its response headers, or its playlist, is the
 // feed's Info. A station whose connection drops is redialed with backoff while it plays
@@ -38,11 +37,11 @@ type Source struct {
 // connection is one connection to a station.
 type connection struct {
 	// stream is the connection's audio.
-	stream *media.Stream
+	stream *audio.Stream
 	// ahead reads the audio ahead.
 	ahead *readahead.Reader
 	// info is what the station says about its stream.
-	info media.Live
+	info audio.Live
 }
 
 // stream is a station's audio with its metadata stripped, closed through the response body.
@@ -99,12 +98,12 @@ func NewSource(client *http.Client) *Source {
 //   - ref: the station's stream URL.
 //
 // Returns:
-//   - *media.Stream: the audio, read ahead, with its codec and its live feed.
+//   - *audio.Stream: the audio, read ahead, with its codec and its live feed.
 //   - error: [ErrBadURL], [ErrStation], [ErrUnknownFormat], [ErrNoAnswer], a failure for a
 //     station that sends no audio, the HLS reader's refusal, such as [hls.ErrEncrypted], or the
 //     redacted request failure.
-func (s *Source) Open(ctx context.Context, ref string) (*media.Stream, error) {
-	feed := new(media.LiveFeed)
+func (s *Source) Open(ctx context.Context, ref string) (*audio.Stream, error) {
+	feed := new(audio.LiveFeed)
 
 	conn, err := s.answer(ctx, ref, feed)
 	if err != nil {
@@ -128,7 +127,7 @@ func (s *Source) Open(ctx context.Context, ref string) (*media.Stream, error) {
 // Returns:
 //   - *connection: the connection, whose audio redials when the connection drops.
 //   - error: [ErrBadURL], [ErrStation], [ErrUnknownFormat], or the redacted request failure.
-func (s *Source) connect(ctx context.Context, ref string, feed *media.LiveFeed) (*connection, error) {
+func (s *Source) connect(ctx context.Context, ref string, feed *audio.LiveFeed) (*connection, error) {
 	resp, err := s.request(ctx, ref)
 	if err != nil {
 		return nil, err
@@ -138,8 +137,8 @@ func (s *Source) connect(ctx context.Context, ref string, feed *media.LiveFeed) 
 		return s.connectHLS(ctx, ref, resp, feed)
 	}
 
-	codec := codecs.ForMIME(resp.Header.Get("Content-Type"))
-	if codec == media.CodecUnknown {
+	codec := audio.CodecForMIME(resp.Header.Get("Content-Type"))
+	if codec == audio.CodecUnknown {
 		_ = resp.Body.Close()
 
 		return nil, fmt.Errorf("%w: %q", ErrUnknownFormat, resp.Header.Get("Content-Type"))
@@ -154,12 +153,12 @@ func (s *Source) connect(ctx context.Context, ref string, feed *media.LiveFeed) 
 	// A station that keeps the connection open but stops sending is ended, so it redials.
 	guarded := readahead.NewStallGuard(resp.Body, readahead.StreamIdle)
 
-	audio := newICYReader(guarded, metaint, feed.SetTitle)
+	icy := newICYReader(guarded, metaint, feed.SetTitle)
 
-	ahead := readahead.New(stream{Reader: audio, Closer: guarded}, 0)
-	opened := &media.Stream{
+	ahead := readahead.New(stream{Reader: icy, Closer: guarded}, 0)
+	opened := &audio.Stream{
 		Body: ahead, Codec: codec, Path: "", Start: 0, Length: 0,
-		Redial: func(ctx context.Context) (*media.Stream, error) { return s.redial(ctx, ref, feed) }, Live: feed,
+		Redial: func(ctx context.Context) (*audio.Stream, error) { return s.redial(ctx, ref, feed) }, Live: feed,
 	}
 
 	return &connection{stream: opened, ahead: ahead, info: streamInfo(resp.Header, codec, metaint)}, nil

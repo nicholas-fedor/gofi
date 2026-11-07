@@ -16,6 +16,7 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/library/availability"
 
 	"github.com/stretchr/testify/assert"
@@ -90,7 +91,7 @@ func TestPrivateEpisodeStoresNoAddress(t *testing.T) {
 	addressed.Source, addressed.Ref = "youtube:4", host.URL+"/audio/1.mp3?sig="+token
 	radio := playback.Item{
 		Source: "radio", Ref: host.URL + "/live?token=" + token, Title: "Live", Artist: "", Album: "", AlbumRef: "",
-		Format: media.Format{Codec: "", BitDepth: 0, SampleRate: 0, Bitrate: 0}, Gain: media.Gain{}, Year: 0,
+		Format: audio.Format{Codec: "", BitDepth: 0, SampleRate: 0, Bitrate: 0}, Gain: audio.Gain{}, Year: 0,
 		Disc: 0, Number: 0, TrackCount: 0, Duration: 0,
 	}
 

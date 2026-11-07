@@ -14,10 +14,10 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/e2e/fake/soundcloudtest"
+	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/audio/decode"
 	"github.com/nicholas-fedor/gofi/internal/audio/ffmpeg"
 	"github.com/nicholas-fedor/gofi/internal/audio/output"
-	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/open"
 	"github.com/nicholas-fedor/gofi/internal/source"
@@ -71,7 +71,7 @@ func played(t *testing.T, dec *decode.Decoded) time.Duration {
 
 	require.NoError(t, dec.Stream.Err())
 
-	length, _ := media.FrameTime(int64(frames), int(dec.Format.SampleRate))
+	length, _ := audio.FrameTime(int64(frames), int(dec.Format.SampleRate))
 
 	return length
 }
@@ -166,7 +166,7 @@ func TestOpenAAC(t *testing.T) {
 	for _, id := range []int{soundcloudtest.OnlyAAC, soundcloudtest.LowAAC} {
 		stream, openErr := src.Open(t.Context(), soundcloudtest.TrackURN(id))
 		require.NoError(t, openErr)
-		assert.Equal(t, media.CodecM4A, stream.Codec)
+		assert.Equal(t, audio.CodecM4A, stream.Codec)
 
 		head := make([]byte, len(init))
 		_, openErr = io.ReadFull(stream.Body, head)

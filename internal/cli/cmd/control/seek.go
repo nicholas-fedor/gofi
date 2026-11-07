@@ -12,7 +12,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/audio"
 )
 
 // Clock positions.
@@ -141,7 +141,7 @@ func parseClock(body string) (time.Duration, error) {
 		total = total*clockBase + value
 	}
 
-	position, ok := media.FrameTime(int64(total), 1)
+	position, ok := audio.FrameTime(int64(total), 1)
 	if !ok {
 		return 0, errBadPosition
 	}

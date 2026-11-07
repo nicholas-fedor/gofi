@@ -13,7 +13,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/audio/codecs"
+	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
@@ -63,7 +63,7 @@ func TestOpen(t *testing.T) {
 
 			defer stream.Body.Close()
 
-			assert.Equal(t, codecs.ForName(file), stream.Codec)
+			assert.Equal(t, audio.CodecForName(file), stream.Codec)
 
 			_, seekable := stream.Body.(io.Seeker)
 			assert.True(t, seekable, "local files can seek")

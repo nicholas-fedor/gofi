@@ -9,7 +9,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
@@ -130,12 +130,12 @@ func TestNowPlayingFormat(t *testing.T) {
 	long.Queue[5].Item.Format.Codec = strings.Repeat("X", 100)
 
 	server, station, live := designtest.ServerState(), designtest.HistoryState(), flacState()
-	server.Queue[5].Item.Format = media.Format{Codec: "MP3", BitDepth: 0, SampleRate: 44100, Bitrate: 320}
+	server.Queue[5].Item.Format = audio.Format{Codec: "MP3", BitDepth: 0, SampleRate: 44100, Bitrate: 320}
 	station.Queue[5].Item.Source = source.RadioKey
-	station.Queue[5].Item.Format = media.Format{Codec: "MP3", BitDepth: 0, SampleRate: 44100, Bitrate: 128}
-	live.Stream = media.Live{
+	station.Queue[5].Item.Format = audio.Format{Codec: "MP3", BitDepth: 0, SampleRate: 44100, Bitrate: 128}
+	live.Stream = audio.Live{
 		Name: "SomaFM", Genre: "", Description: "", Variable: false, ICY: true,
-		Format: media.Format{Codec: "MP3", BitDepth: 0, SampleRate: 0, Bitrate: 128},
+		Format: audio.Format{Codec: "MP3", BitDepth: 0, SampleRate: 0, Bitrate: 128},
 	}
 
 	// tests lists a window size and a state with how the source line should end.

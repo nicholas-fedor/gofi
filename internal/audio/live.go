@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package media
+package audio
 
 // Live is what a live stream says about itself when it opens, such as an internet radio
 // station's. Each field is its zero value when the stream does not say.

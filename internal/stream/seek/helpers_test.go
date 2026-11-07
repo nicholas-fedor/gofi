@@ -16,8 +16,8 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/audio/decode"
-	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
 // errUnsatisfiable is what fakeFile fails with for a range past the end of the file.
@@ -77,7 +77,7 @@ func (f *fakeFile) requests() []int64 {
 }
 
 // decodeAll decodes a spliced stream with codec and returns its frames.
-func decodeAll(t *testing.T, stream *media.Stream, codec media.Codec) ([][2]float64, *decode.Decoded) {
+func decodeAll(t *testing.T, stream *audio.Stream, codec audio.Codec) ([][2]float64, *decode.Decoded) {
 	t.Helper()
 
 	dec, err := decode.Decode(t.Context(), stream.Body, codec)

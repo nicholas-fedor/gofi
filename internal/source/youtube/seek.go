@@ -10,8 +10,8 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
-	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/stream/readahead"
 	"github.com/nicholas-fedor/gofi/internal/stream/seek"
 )
@@ -35,7 +35,7 @@ var _ seek.Fetcher = formatFetcher{src: nil, file: nil}
 // OpenAt starts a video's audio partway through. yt-dlp's format details carry no index, so
 // gofi reads the start of the file itself, through [seek.Find]. A WebM file's Cues, or a
 // fragmented MP4 file's sidx, name the Cluster or fragment a decoder can start at. The stream is
-// the file's header followed by the file from there, with [media.Stream.Start] at that point's
+// the file's header followed by the file from there, with [audio.Stream.Start] at that point's
 // time. The [source.Registry] decodes and drops the rest of the way to offset. A file without an
 // index reads from its start. So does the yt-dlp download a stream falls back to for a live
 // stream, or when YouTube refuses its head or the cut. Both are decoded and dropped up to offset.
@@ -49,10 +49,10 @@ var _ seek.Fetcher = formatFetcher{src: nil, file: nil}
 //   - offset: where to start.
 //
 // Returns:
-//   - *media.Stream: the audio, read ahead, starting at or before offset.
+//   - *audio.Stream: the audio, read ahead, starting at or before offset.
 //   - error: [ErrBadRef], [ytdlp.ErrUnavailable], or the resolve or start failure.
-func (s *Source) OpenAt(ctx context.Context, ref string, offset time.Duration) (*media.Stream, error) {
-	return s.play(ctx, ref, func(file *resolvedAudio) (*media.Stream, error) {
+func (s *Source) OpenAt(ctx context.Context, ref string, offset time.Duration) (*audio.Stream, error) {
+	return s.play(ctx, ref, func(file *resolvedAudio) (*audio.Stream, error) {
 		cut, err := seek.Find(ctx, formatFetcher{src: s, file: file}, offset)
 
 		var (
@@ -94,7 +94,7 @@ func (s *Source) OpenAt(ctx context.Context, ref string, offset time.Duration) (
 
 		// The ranged reader asks again for a range that sends nothing, so the read-ahead needs no
 		// stall guard of its own.
-		return &media.Stream{
+		return &audio.Stream{
 			Body: readahead.New(stream, 0), Redial: nil, Live: nil, Codec: file.codec(), Path: "", Start: start,
 			Length: file.duration,
 		}, nil

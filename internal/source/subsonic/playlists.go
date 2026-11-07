@@ -9,7 +9,7 @@ import (
 	"net/url"
 	"time"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/audio"
 )
 
 // Playlist is one playlist on the server, as getPlaylists and getPlaylist describe it.
@@ -50,7 +50,7 @@ type playlistWithSongs struct {
 // Returns:
 //   - [time.Duration]: the length, or 0 when unknown, negative or too long for a duration.
 func (p *Playlist) Length() time.Duration {
-	length, ok := media.FrameTime(int64(p.Duration), 1)
+	length, ok := audio.FrameTime(int64(p.Duration), 1)
 	if !ok {
 		return 0
 	}

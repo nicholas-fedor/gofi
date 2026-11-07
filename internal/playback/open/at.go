@@ -9,8 +9,8 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/audio/decode"
-	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 )
 
@@ -27,7 +27,7 @@ type redialer struct {
 	// redial connects to the stream again by the latest connection's rule, or is nil once a
 	// connection said it ends the stream. Only the live stream's decode goroutine redials, so it
 	// needs no lock.
-	redial func(ctx context.Context) (*media.Stream, error)
+	redial func(ctx context.Context) (*audio.Stream, error)
 	// external decodes the formats gofi has no native decoder for, or is nil.
 	external decode.Decoder
 }
@@ -64,7 +64,7 @@ var _ decode.Redialer = (*redialer)(nil)
 // Returns:
 //   - *decode.Decoded: the decoder, whose length is the whole track's when the stream says it.
 //   - [time.Duration]: where the decoder starts in the track.
-//   - error: an error wrapping [media.ErrNotSeekable] for a source or item that cannot open
+//   - error: an error wrapping [audio.ErrNotSeekable] for a source or item that cannot open
 //     partway through, or the open failure.
 func (o *Opener) OpenAt(
 	ctx context.Context, item *playback.Item, offset time.Duration,
@@ -75,7 +75,7 @@ func (o *Opener) OpenAt(
 	}
 
 	if player.Seek == nil {
-		return nil, 0, fmt.Errorf("%s source: %w", item.Source, media.ErrNotSeekable)
+		return nil, 0, fmt.Errorf("%s source: %w", item.Source, audio.ErrNotSeekable)
 	}
 
 	if offset <= 0 {
@@ -106,7 +106,7 @@ func (o *Opener) OpenAt(
 		return nil, 0, err
 	}
 
-	dec.Frames = media.FrameCount(stream.Length, int(dec.Format.SampleRate))
+	dec.Frames = audio.FrameCount(stream.Length, int(dec.Format.SampleRate))
 
 	if body, ok := stream.Body.(prefiller); ok {
 		err = body.Prime(ctx, primeBytes)

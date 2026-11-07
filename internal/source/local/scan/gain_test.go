@@ -13,6 +13,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
@@ -21,7 +22,7 @@ import (
 )
 
 // gainTagged is the gain data of every fixture that carries ReplayGain tags.
-var gainTagged = media.Gain{
+var gainTagged = audio.Gain{
 	TrackGain: -7.10, TrackPeak: 0.988831, AlbumGain: -6.50, AlbumPeak: 0.999969,
 	TrackGainKnown: true, TrackPeakKnown: true, AlbumGainKnown: true, AlbumPeakKnown: true,
 }
@@ -33,8 +34,8 @@ var gainTagged = media.Gain{
 //   - name: the fixture's file name.
 //
 // Returns:
-//   - media.Gain: the ReplayGain data the scanner reads from the fixture's tags.
-func readFixtureGain(t *testing.T, name string) media.Gain {
+//   - audio.Gain: the ReplayGain data the scanner reads from the fixture's tags.
+func readFixtureGain(t *testing.T, name string) audio.Gain {
 	t.Helper()
 
 	file, err := os.Open(filepath.Join("testdata", "gain", name))
@@ -57,21 +58,21 @@ func readFixtureGain(t *testing.T, name string) media.Gain {
 func TestReadGainFixtures(t *testing.T) {
 	t.Parallel()
 
-	r128 := media.Gain{
+	r128 := audio.Gain{
 		TrackGain: -1234.0/256 + 5, AlbumGain: -5, TrackGainKnown: true, AlbumGainKnown: true,
 	}
 
 	// tests lists each fixture and the gain data its tags hold.
 	tests := []struct {
 		name string
-		want media.Gain
+		want audio.Gain
 	}{
 		{name: "track.flac", want: gainTagged},
 		{name: "track.mp3", want: gainTagged},
 		{name: "track.ogg", want: gainTagged},
 		{name: "track.m4a", want: gainTagged},
 		{name: "track.opus", want: r128},
-		{name: "plain.flac", want: media.Gain{}},
+		{name: "plain.flac", want: audio.Gain{}},
 	}
 
 	for _, test := range tests {
@@ -108,17 +109,17 @@ func TestReadGainShapes(t *testing.T) {
 	tests := []struct {
 		raw  map[string]any
 		name string
-		want media.Gain
+		want audio.Gain
 	}{
 		{
 			name: "r128 wins",
 			raw:  map[string]any{"replaygain_track_gain": "-3 dB", "r128_track_gain": "0"},
-			want: media.Gain{TrackGain: 5, TrackGainKnown: true},
+			want: audio.Gain{TrackGain: 5, TrackGainKnown: true},
 		},
 		{
 			name: "id3v2.2",
 			raw:  map[string]any{"TXX": &tag.Comm{Description: "REPLAYGAIN_ALBUM_PEAK", Text: "0.5"}},
-			want: media.Gain{AlbumPeak: 0.5, AlbumPeakKnown: true},
+			want: audio.Gain{AlbumPeak: 0.5, AlbumPeakKnown: true},
 		},
 		{
 			name: "comment frame",
@@ -127,12 +128,12 @@ func TestReadGainShapes(t *testing.T) {
 		{
 			name: "mp4 locale",
 			raw:  map[string]any{"REPLAYGAIN_TRACK_GAIN": "\x00\x00\x00\x00+2.5 dB"},
-			want: media.Gain{TrackGain: 2.5, TrackGainKnown: true},
+			want: audio.Gain{TrackGain: 2.5, TrackGainKnown: true},
 		},
 		{
 			name: "decimal comma",
 			raw:  map[string]any{"replaygain_track_gain": "-7,25 dB", "replaygain_track_peak": "0,75"},
-			want: media.Gain{TrackGain: -7.25, TrackPeak: 0.75, TrackGainKnown: true, TrackPeakKnown: true},
+			want: audio.Gain{TrackGain: -7.25, TrackPeak: 0.75, TrackGainKnown: true, TrackPeakKnown: true},
 		},
 		{
 			name: "broken",
@@ -255,7 +256,7 @@ func TestScanReadsGain(t *testing.T) {
 	res := scan(t, db, root)
 	assert.Equal(t, 6, res.Added)
 	assert.Equal(t, gainTagged, byTitle(t, db, "Gain").Gain)
-	assert.Equal(t, media.Gain{}, byTitle(t, db, "Plain").Gain)
+	assert.Equal(t, audio.Gain{}, byTitle(t, db, "Plain").Gain)
 	assert.Zero(t, unreadGains(t, db), "every read file has its loudness tags read")
 
 	found, err := local.NewCatalog(db, testKey).Search(t.Context(), "Gain", media.KindAll, 10)
@@ -284,7 +285,7 @@ func TestRescanBackfillsGain(t *testing.T) {
 	res := scan(t, db, root)
 	assert.Equal(t, source.ScanResult{Unchanged: 6, Failed: 1, Errors: res.Errors}, res, "only the broken file fails")
 	assert.Equal(t, gainTagged, byTitle(t, db, "Gain (edited)").Gain, "the other tags are not read again")
-	assert.Equal(t, media.Gain{}, byTitle(t, db, "Plain").Gain)
+	assert.Equal(t, audio.Gain{}, byTitle(t, db, "Plain").Gain)
 	assert.Zero(t, unreadGains(t, db), "a file without loudness tags counts as read too")
 
 	forgetGain(t, db)

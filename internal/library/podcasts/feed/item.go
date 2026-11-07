@@ -15,7 +15,7 @@ import (
 
 	"github.com/mmcdole/gofeed"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/audio"
 )
 
 // Item is an episode a feed lists with its audio, cleaned.
@@ -248,7 +248,7 @@ func parseDuration(raw string) time.Duration {
 		seconds = seconds*clockBase + value
 	}
 
-	duration, ok := media.SecondsTime(seconds)
+	duration, ok := audio.SecondsTime(seconds)
 	if !ok || duration == 0 || duration > maxDuration {
 		return 0
 	}

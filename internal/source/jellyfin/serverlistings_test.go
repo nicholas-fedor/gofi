@@ -13,6 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/e2e/fake/jellyfintest"
+	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
@@ -113,7 +114,7 @@ func TestServerListingsCarryKey(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, []media.Track{{
 		Source: serverKey, Ref: "t0-1", Title: "Song 0-1", Artist: "Artist 0", Album: "Album 0", Genre: "Trip Hop",
-		AlbumRef: "j0", Format: media.Format{Codec: "FLAC", BitDepth: 0, SampleRate: 0, Bitrate: 0}, Gain: fakeGain,
+		AlbumRef: "j0", Format: audio.Format{Codec: "FLAC", BitDepth: 0, SampleRate: 0, Bitrate: 0}, Gain: fakeGain,
 		Year: 2001, Disc: 1, Number: 1, Duration: time.Minute,
 	}}, tracks.Items)
 }

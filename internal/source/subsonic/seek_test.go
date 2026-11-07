@@ -16,8 +16,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
-	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/stream/readahead"
 )
@@ -198,7 +198,7 @@ func TestSourceOpenAtTranscodes(t *testing.T) {
 		require.NoError(t, stream.Body.Close())
 
 		assert.Equal(t, 3*time.Second, stream.Start)
-		assert.Equal(t, media.CodecMP3, stream.Codec)
+		assert.Equal(t, audio.CodecMP3, stream.Codec)
 	}
 
 	assert.Equal(t, []string{"mp3@320@3", "mp3@320@3"}, fake.offsets)
@@ -240,7 +240,7 @@ func TestSourceOpenAtRefuses(t *testing.T) {
 			fake.whole = tt.whole
 
 			_, err := source.OpenAt(t.Context(), tt.id, 2*time.Second)
-			require.ErrorIs(t, err, media.ErrNotSeekable)
+			require.ErrorIs(t, err, audio.ErrNotSeekable)
 			assert.Empty(t, fake.offsets)
 		})
 	}

@@ -6,6 +6,7 @@ package detail
 import (
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
@@ -54,15 +55,15 @@ func Totals(album *media.Album, list *List) (int, time.Duration) {
 //   - tracks: the tracks.
 //
 // Returns:
-//   - media.Format: the shared format without a bitrate, or the zero format when there are
+//   - audio.Format: the shared format without a bitrate, or the zero format when there are
 //     no tracks.
-func SharedFormat(tracks []media.Track) media.Format {
+func SharedFormat(tracks []media.Track) audio.Format {
 	if len(tracks) == 0 {
-		return media.Format{}
+		return audio.Format{}
 	}
 
 	first := &tracks[0].Format
-	shared := media.Format{Codec: first.Codec, BitDepth: first.BitDepth, SampleRate: first.SampleRate, Bitrate: 0}
+	shared := audio.Format{Codec: first.Codec, BitDepth: first.BitDepth, SampleRate: first.SampleRate, Bitrate: 0}
 
 	for i := range tracks[1:] {
 		encoding := &tracks[i+1].Format

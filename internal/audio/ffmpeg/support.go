@@ -6,9 +6,8 @@ package ffmpeg
 import (
 	"fmt"
 
-	"github.com/nicholas-fedor/gofi/internal/audio/codecs"
+	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/audio/decode"
-	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
 // Support names what decodes a codec: gofi itself, ffmpeg, or nothing until ffmpeg is installed.
@@ -49,16 +48,16 @@ func (d Support) String() string {
 // track's format.
 //
 // Parameters:
-//   - label: the label, as [codecs.ForLabel] reads it.
+//   - label: the label, as [audio.CodecForLabel] reads it.
 //   - ff: ffmpeg, or nil when it is not used.
 //
 // Returns:
 //   - Support: what decodes the codec.
 func SupportFor(label string, ff *Decoder) Support {
-	codec := codecs.ForLabel(label)
+	codec := audio.CodecForLabel(label)
 
 	switch {
-	case codec == media.CodecUnknown:
+	case codec == audio.CodecUnknown:
 		return SupportUnknown
 	case decode.Native(codec):
 		return SupportNative

@@ -11,10 +11,10 @@ import (
 
 	"github.com/gopxl/beep/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/audio/decode"
 	"github.com/nicholas-fedor/gofi/internal/audio/output"
 	"github.com/nicholas-fedor/gofi/internal/audio/resample"
-	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
 // Track is an open track handed to the [Engine]. Its identity is the pointer.
@@ -199,7 +199,7 @@ func (e *Engine) Position(buffered int) Position {
 
 	// The sink can briefly report more buffered frames than were played since the segment
 	// started, so elapsed never goes below the segment offset.
-	heard, _ := media.FrameTime(max(played-seg.start, 0), seg.rate)
+	heard, _ := audio.FrameTime(max(played-seg.start, 0), seg.rate)
 
 	return Position{Track: seg.track, Elapsed: seg.offset + heard}
 }
@@ -214,10 +214,10 @@ func (e *Engine) Seek(track *Track, pos time.Duration) error {
 	}
 
 	if !track.dec.Seekable {
-		return media.ErrNotSeekable
+		return audio.ErrNotSeekable
 	}
 
-	frame := min(media.FrameCount(pos, int(track.dec.Format.SampleRate)), track.dec.Frames)
+	frame := min(audio.FrameCount(pos, int(track.dec.Format.SampleRate)), track.dec.Frames)
 
 	err := decode.SeekGuarded(track.dec.Stream, frame)
 	if err != nil {
@@ -226,7 +226,7 @@ func (e *Engine) Seek(track *Track, pos time.Duration) error {
 
 	e.prepare(track)
 
-	offset, _ := media.FrameTime(int64(frame), int(track.dec.Format.SampleRate))
+	offset, _ := audio.FrameTime(int64(frame), int(track.dec.Format.SampleRate))
 
 	e.segments = []segment{{track: track, start: e.cursorLocked(), offset: offset, rate: track.rate}}
 

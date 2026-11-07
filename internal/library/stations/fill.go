@@ -10,7 +10,7 @@ import (
 
 	"github.com/rs/zerolog"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/store"
@@ -36,7 +36,7 @@ type Recorder struct {
 //
 // Returns:
 //   - error: the write failure.
-func Fill(ctx context.Context, db *store.Store, rawURL string, stream media.Live) error {
+func Fill(ctx context.Context, db *store.Store, rawURL string, stream audio.Live) error {
 	// Whether the bitrate varies follows from the codec, so it is known only with the codec.
 	var variable any
 
@@ -90,7 +90,7 @@ func NewRecorder(db *store.Store, log *zerolog.Logger) *Recorder {
 //   - ctx: bounds the fill.
 //   - item: the item whose stream opened.
 //   - live: what the stream said about itself.
-func (r *Recorder) Record(ctx context.Context, item *playback.Item, live media.Live) {
+func (r *Recorder) Record(ctx context.Context, item *playback.Item, live audio.Live) {
 	if item.Source != source.RadioKey {
 		return
 	}

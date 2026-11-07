@@ -9,8 +9,8 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/audio/decode"
-	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
 // opening is an entry opening on a goroutine of its own, so the controller keeps answering
@@ -177,7 +177,7 @@ func (j *openJob) openAt(ctx context.Context, offset time.Duration) (*decode.Dec
 	switch {
 	case err == nil:
 		return dec, offset, nil
-	case errors.Is(err, media.ErrNotSeekable):
+	case errors.Is(err, audio.ErrNotSeekable):
 		// The decoder never moved, so it plays from its start.
 		return dec, 0, nil
 	default:
@@ -230,7 +230,7 @@ func (j *openJob) run(ctx context.Context) (dec *decode.Decoded, start time.Dura
 	switch {
 	case err == nil:
 		return dec, start, nil
-	case errors.Is(err, media.ErrNotSeekable):
+	case errors.Is(err, audio.ErrNotSeekable):
 		return j.openAt(ctx, 0)
 	default:
 		return nil, 0, openError(&j.entry, err)

@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
@@ -31,13 +32,13 @@ func TestTrackRoundTrip(t *testing.T) {
 
 	db := openTemp(t)
 	ctx := t.Context()
-	tagged := media.NewGain(new(-7.0), new(0.5), nil, new(0.8))
+	tagged := audio.NewGain(new(-7.0), new(0.5), nil, new(0.8))
 	tracks := []media.Track{
 		{
 			Source: "subsonic:3", Ref: "tr-\x00\xff", Title: "Teardrop", Artist: "Massive Attack",
 			Album: "Mezzanine", AlbumRef: "al-7", Year: 1998, Disc: 2, Number: 4,
 			Duration: 5*time.Minute + 29*time.Second, Gain: tagged,
-			Format: media.Format{Codec: "FLAC", BitDepth: 24, SampleRate: 96000, Bitrate: 2304},
+			Format: audio.Format{Codec: "FLAC", BitDepth: 24, SampleRate: 96000, Bitrate: 2304},
 		},
 		{Source: "local", Ref: "/music/a.mp3", Title: "Angel"},
 	}
@@ -74,7 +75,7 @@ func TestTrackRoundTrip(t *testing.T) {
 }
 
 // TestGainOf covers the four gain columns becoming ReplayGain data. A NULL column is not given, and
-// neither is a value media.NewGain refuses.
+// neither is a value audio.NewGain refuses.
 func TestGainOf(t *testing.T) {
 	t.Parallel()
 
@@ -82,6 +83,6 @@ func TestGainOf(t *testing.T) {
 		{Float64: -7, Valid: true}, {Float64: 0, Valid: false}, {Float64: 99, Valid: true}, {Float64: 0.8, Valid: true},
 	}
 
-	assert.Equal(t, media.NewGain(new(-7.0), nil, nil, new(0.8)), GainOf(columns))
-	assert.Equal(t, media.Gain{}, GainOf([4]sql.NullFloat64{}))
+	assert.Equal(t, audio.NewGain(new(-7.0), nil, nil, new(0.8)), GainOf(columns))
+	assert.Equal(t, audio.Gain{}, GainOf([4]sql.NullFloat64{}))
 }

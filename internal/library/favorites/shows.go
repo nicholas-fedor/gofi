@@ -4,6 +4,7 @@
 package favorites
 
 import (
+	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
@@ -26,7 +27,7 @@ func (f *Favorite) AsAlbum() media.Album {
 func (f *Favorite) AsTrack() media.Track {
 	return media.Track{
 		Source: f.Source, Ref: f.Ref, Title: f.Title, Artist: f.Artist, Album: f.Album, AlbumRef: f.AlbumRef,
-		Genre: "", Format: media.Format{}, Gain: media.Gain{}, Year: f.Year, Disc: 0, Number: 0,
+		Genre: "", Format: audio.Format{}, Gain: audio.Gain{}, Year: f.Year, Disc: 0, Number: 0,
 		Duration: f.Duration,
 	}
 }

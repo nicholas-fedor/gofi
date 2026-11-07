@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package media
+package audio
 
 // Codec is the format a stream arrives in, which says how to decode it. Each file format gofi
 // tells apart by its extension has its own codec, so its label survives. The zero value is

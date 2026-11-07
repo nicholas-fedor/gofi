@@ -16,8 +16,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
-	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/stream/readahead"
 )
@@ -185,7 +185,7 @@ func TestSourceOpenAtTranscodes(t *testing.T) {
 	require.NoError(t, stream.Body.Close())
 
 	assert.Equal(t, 3700*time.Millisecond, stream.Start)
-	assert.Equal(t, media.CodecMP3, stream.Codec)
+	assert.Equal(t, audio.CodecMP3, stream.Codec)
 	require.Len(t, fake.universal, 1)
 
 	query := fake.universal[0]
@@ -203,7 +203,7 @@ func TestSourceOpenAtNoRanges(t *testing.T) {
 	fake.whole = true
 
 	_, err := source.OpenAt(t.Context(), "wav", 2*time.Second)
-	require.ErrorIs(t, err, media.ErrNotSeekable)
+	require.ErrorIs(t, err, audio.ErrNotSeekable)
 	assert.Empty(t, fake.universal)
 }
 

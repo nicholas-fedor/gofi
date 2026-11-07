@@ -14,8 +14,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/nicholas-fedor/gofi/internal/audio/codecs"
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/stream/readahead"
 
 	"github.com/nicholas-fedor/gofi/internal/httpx"
@@ -133,10 +132,10 @@ func (c *Client) StreamAt(ctx context.Context, id string, seconds, first int64) 
 //   - offset: where to start.
 //
 // Returns:
-//   - *media.Stream: the stream, read ahead, with where it starts.
-//   - error: an error wrapping [media.ErrNotSeekable] for a song the server cannot start
+//   - *audio.Stream: the stream, read ahead, with where it starts.
+//   - error: an error wrapping [audio.ErrNotSeekable] for a song the server cannot start
 //     partway through, or the request failure.
-func (s *Source) OpenAt(ctx context.Context, ref string, offset time.Duration) (*media.Stream, error) {
+func (s *Source) OpenAt(ctx context.Context, ref string, offset time.Duration) (*audio.Stream, error) {
 	stream, err := seek.Open(ctx, songFile{client: s.client, id: ref}, offset)
 
 	switch {
@@ -145,7 +144,7 @@ func (s *Source) OpenAt(ctx context.Context, ref string, offset time.Duration) (
 	case errors.Is(err, seek.ErrUnspliceable):
 		return s.transcodeAt(ctx, ref, offset)
 	case errors.Is(err, httpx.ErrNoRanges):
-		return nil, fmt.Errorf("%w: %w", media.ErrNotSeekable, err)
+		return nil, fmt.Errorf("%w: %w", audio.ErrNotSeekable, err)
 	default:
 		return nil, fmt.Errorf("open at %s: %w", offset, err)
 	}
@@ -246,17 +245,17 @@ func (c *Client) streamRange(ctx context.Context, params url.Values, first, last
 //   - offset: where to start.
 //
 // Returns:
-//   - *media.Stream: the stream, read ahead.
-//   - error: an error wrapping [media.ErrNotSeekable] for a server that cannot,
+//   - *audio.Stream: the stream, read ahead.
+//   - error: an error wrapping [audio.ErrNotSeekable] for a server that cannot,
 //     [ErrUnknownFormat], or the request failure.
-func (s *Source) transcodeAt(ctx context.Context, ref string, offset time.Duration) (*media.Stream, error) {
+func (s *Source) transcodeAt(ctx context.Context, ref string, offset time.Duration) (*audio.Stream, error) {
 	ok, err := s.startsTranscodes(ctx)
 	if err != nil {
 		return nil, err
 	}
 
 	if !ok {
-		return nil, fmt.Errorf("%w: the server cannot start this song partway through", media.ErrNotSeekable)
+		return nil, fmt.Errorf("%w: the server cannot start this song partway through", audio.ErrNotSeekable)
 	}
 
 	seconds := int64(offset / time.Second)
@@ -268,8 +267,8 @@ func (s *Source) transcodeAt(ctx context.Context, ref string, offset time.Durati
 
 	contentType := resp.Header.Get("Content-Type")
 
-	codec := codecs.ForMIME(contentType)
-	if codec == media.CodecUnknown {
+	codec := audio.CodecForMIME(contentType)
+	if codec == audio.CodecUnknown {
 		_ = resp.Body.Close()
 
 		return nil, fmt.Errorf("%w: %q", ErrUnknownFormat, contentType)
@@ -280,7 +279,7 @@ func (s *Source) transcodeAt(ctx context.Context, ref string, offset time.Durati
 	}
 	body := readahead.Open(ctx, resp.Body, readahead.Resume{Refetch: refetch, Start: 0}, readahead.LimitFor(codec))
 
-	return &media.Stream{
+	return &audio.Stream{
 		Body: body, Redial: nil, Live: nil, Codec: codec, Path: "",
 		Start: time.Duration(seconds) * time.Second, Length: 0,
 	}, nil

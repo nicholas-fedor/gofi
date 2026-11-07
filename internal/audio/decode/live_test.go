@@ -14,7 +14,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/audio"
 )
 
 // errGaveUp is the error fakeRedialer returns once it gives up.
@@ -283,7 +283,7 @@ func TestLiveFixedAnswers(t *testing.T) {
 
 		assert.Zero(t, live.Len())
 		assert.Zero(t, live.Position())
-		require.ErrorIs(t, live.Seek(10), media.ErrNotSeekable)
+		require.ErrorIs(t, live.Seek(10), audio.ErrNotSeekable)
 		require.NoError(t, live.Close())
 	})
 }

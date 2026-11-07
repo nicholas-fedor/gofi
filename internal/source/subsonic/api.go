@@ -12,7 +12,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/audio"
 )
 
 // Software describes the server software a ping reached.
@@ -121,7 +121,7 @@ func (s *Song) Codec() string {
 // Returns:
 //   - [time.Duration]: the length, or 0 when unknown, negative or too long for a duration.
 func (s *Song) Length() time.Duration {
-	length, ok := media.FrameTime(int64(s.Duration), 1)
+	length, ok := audio.FrameTime(int64(s.Duration), 1)
 	if !ok {
 		return 0
 	}

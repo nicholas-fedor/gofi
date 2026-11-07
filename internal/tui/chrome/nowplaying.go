@@ -4,8 +4,8 @@
 package chrome
 
 import (
+	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
-	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/tui/artwork"
 	"github.com/nicholas-fedor/gofi/internal/tui/canvas"
@@ -216,7 +216,7 @@ func drawFormat(cv *canvas.Canvas, least, end, row int, st *playback.State, pal 
 //     known.
 func trackFormat(st *playback.State) string {
 	item, ok := st.NowPlaying()
-	if !ok || stations.IsStation(&item) || st.Stream != (media.Live{}) {
+	if !ok || stations.IsStation(&item) || st.Stream != (audio.Live{}) {
 		return ""
 	}
 

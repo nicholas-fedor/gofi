@@ -13,8 +13,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/nicholas-fedor/gofi/internal/audio/codecs"
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/stream/readahead"
 
 	"github.com/nicholas-fedor/gofi/internal/httpx"
@@ -79,10 +78,10 @@ func NewSource(conn Connector) *Source {
 //   - ref: the track's rating key, or its file's part key.
 //
 // Returns:
-//   - *media.Stream: the audio, read ahead, named for the codec of its file's extension.
+//   - *audio.Stream: the audio, read ahead, named for the codec of its file's extension.
 //   - error: the lookup or stream failure, which wraps [ErrNotFound] for a track or file the
 //     server no longer has.
-func (s *Source) Open(ctx context.Context, ref string) (*media.Stream, error) {
+func (s *Source) Open(ctx context.Context, ref string) (*audio.Stream, error) {
 	part, err := s.part(ctx, ref)
 	if err != nil {
 		return nil, err
@@ -103,9 +102,9 @@ func (s *Source) Open(ctx context.Context, ref string) (*media.Stream, error) {
 		})
 	}
 
-	codec := codecs.ForName(part)
+	codec := audio.CodecForName(part)
 
-	return &media.Stream{
+	return &audio.Stream{
 		Body:   readahead.Open(ctx, body, readahead.Resume{Refetch: refetch, Start: 0}, readahead.LimitFor(codec)),
 		Redial: nil, Live: nil, Codec: codec, Path: "", Start: 0, Length: 0,
 	}, nil
@@ -121,16 +120,16 @@ func (s *Source) Open(ctx context.Context, ref string) (*media.Stream, error) {
 //   - offset: where to start.
 //
 // Returns:
-//   - *media.Stream: the stream, read ahead, with where it starts.
-//   - error: an error wrapping [media.ErrNotSeekable] for a format or server that cannot, or
+//   - *audio.Stream: the stream, read ahead, with where it starts.
+//   - error: an error wrapping [audio.ErrNotSeekable] for a format or server that cannot, or
 //     the request failure.
-func (s *Source) OpenAt(ctx context.Context, ref string, offset time.Duration) (*media.Stream, error) {
+func (s *Source) OpenAt(ctx context.Context, ref string, offset time.Duration) (*audio.Stream, error) {
 	part, err := s.part(ctx, ref)
 	if err != nil {
 		return nil, err
 	}
 
-	stream, err := WithRefresh(ctx, s.conn, func(server *MediaServer) (*media.Stream, error) {
+	stream, err := WithRefresh(ctx, s.conn, func(server *MediaServer) (*audio.Stream, error) {
 		return seek.Open(ctx, partFile{server: server, key: part}, offset)
 	})
 
@@ -140,7 +139,7 @@ func (s *Source) OpenAt(ctx context.Context, ref string, offset time.Duration) (
 	case err == nil:
 		return stream, nil
 	case errors.Is(err, seek.ErrUnspliceable), errors.Is(err, httpx.ErrNoRanges):
-		return nil, fmt.Errorf("%w: %w", media.ErrNotSeekable, err)
+		return nil, fmt.Errorf("%w: %w", audio.ErrNotSeekable, err)
 	default:
 		return nil, err
 	}

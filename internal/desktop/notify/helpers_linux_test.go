@@ -22,7 +22,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/e2e/fake/bustest"
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/settings/mocks"
@@ -281,13 +281,13 @@ func queue(status playback.Status, current uint64) *playback.State {
 	for id := range uint64(5) {
 		entries = append(entries, playback.Entry{ID: id + 1, Item: playback.Item{
 			Source: "local", Ref: "/music/track.flac", Title: "Track " + string(rune('1'+id)), Artist: "Artist",
-			Album: "Album", Format: media.Format{Codec: "", BitDepth: 0, SampleRate: 0, Bitrate: 0},
+			Album: "Album", Format: audio.Format{Codec: "", BitDepth: 0, SampleRate: 0, Bitrate: 0},
 			Year: 2001, Duration: time.Minute,
 		}})
 	}
 
 	return &playback.State{
-		Err: nil, StreamTitle: "", Queue: entries, Stream: media.Live{}, Version: 1, Current: current,
+		Err: nil, StreamTitle: "", Queue: entries, Stream: audio.Live{}, Version: 1, Current: current,
 		Position: 0, Duration: time.Minute, Volume: 1, Status: status, Repeat: playback.RepeatOff, Shuffle: false,
 	}
 }

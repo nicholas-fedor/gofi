@@ -13,8 +13,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/audio/decode"
-	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
 // TestFLACFile covers the FLAC fixture through gofi's own decoder: it declares its length and
@@ -27,7 +27,7 @@ func TestFLACFile(t *testing.T) {
 		t.Run(length.String(), func(t *testing.T) {
 			t.Parallel()
 
-			decoded, err := decode.Decode(t.Context(), io.NopCloser(bytes.NewReader(FLACFile(length))), media.CodecFLAC)
+			decoded, err := decode.Decode(t.Context(), io.NopCloser(bytes.NewReader(FLACFile(length))), audio.CodecFLAC)
 			require.NoError(t, err)
 
 			t.Cleanup(func() { _ = decoded.Stream.Close() })

@@ -9,6 +9,7 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/library/availability"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/media"
@@ -194,7 +195,7 @@ func TrackListing(key string, n int) []media.Track {
 	for i := range n {
 		tracks = append(tracks, media.Track{
 			Source: key, Ref: "track:" + strconv.Itoa(i), Title: "Track " + strconv.Itoa(i), Artist: "Artist",
-			Album: "Album", AlbumRef: "", Genre: "", Format: media.Format{}, Gain: media.Gain{}, Year: 0,
+			Album: "Album", AlbumRef: "", Genre: "", Format: audio.Format{}, Gain: audio.Gain{}, Year: 0,
 			Disc: 0, Number: 0, Duration: MinSec(3, 0),
 		})
 	}

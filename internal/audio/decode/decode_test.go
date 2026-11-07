@@ -15,8 +15,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/audio/codecs"
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/audio"
 )
 
 // trackingCloser is a seekable source that records whether it was closed.
@@ -86,28 +85,28 @@ func TestDecodeFixtures(t *testing.T) {
 	// Tolerance allows for codecs that pad or trim frames.
 	tests := []struct {
 		file      string
-		codec     media.Codec
+		codec     audio.Codec
 		warnings  []Warning
 		rate      int
 		frames    int
 		tolerance int
 		precision int
 	}{
-		{file: "s16-44k-stereo.flac", codec: media.CodecFLAC, rate: 44100, frames: 22050, precision: 2},
-		{file: "s16-44k-mono.flac", codec: media.CodecFLAC, rate: 44100, frames: 22050, precision: 2},
-		{file: "s24-96k-stereo.flac", codec: media.CodecFLAC, rate: 96000, frames: 48000, precision: 3},
+		{file: "s16-44k-stereo.flac", codec: audio.CodecFLAC, rate: 44100, frames: 22050, precision: 2},
+		{file: "s16-44k-mono.flac", codec: audio.CodecFLAC, rate: 44100, frames: 22050, precision: 2},
+		{file: "s24-96k-stereo.flac", codec: audio.CodecFLAC, rate: 96000, frames: 48000, precision: 3},
 		{
 			file:      "s16-48k-5ch1.flac",
-			codec:     media.CodecFLAC,
+			codec:     audio.CodecFLAC,
 			rate:      48000,
 			frames:    24000,
 			precision: 2,
 			warnings:  []Warning{WarnFrontChannelsOnly},
 		},
-		{file: "no-seektable.flac", codec: media.CodecFLAC, rate: 44100, frames: 22050, precision: 2},
+		{file: "no-seektable.flac", codec: audio.CodecFLAC, rate: 44100, frames: 22050, precision: 2},
 		{
 			file:   "vbr-art.mp3",
-			codec:  media.CodecMP3,
+			codec:  audio.CodecMP3,
 			rate:   44100,
 			frames: 22050,
 			// go-mp3 keeps the encoder delay and padding, so MP3 is not gapless.
@@ -116,21 +115,21 @@ func TestDecodeFixtures(t *testing.T) {
 		},
 		{
 			file:      "vorbis-44k.ogg",
-			codec:     media.CodecOgg,
+			codec:     audio.CodecOgg,
 			rate:      44100,
 			frames:    22050,
 			tolerance: 1,
 			precision: 2,
 		},
-		{file: "s16-44k.wav", codec: media.CodecWAV, rate: 44100, frames: 22050, precision: 2},
-		{file: "s24-44k.wav", codec: media.CodecWAV, rate: 44100, frames: 22050, precision: 3},
+		{file: "s16-44k.wav", codec: audio.CodecWAV, rate: 44100, frames: 22050, precision: 2},
+		{file: "s24-44k.wav", codec: audio.CodecWAV, rate: 44100, frames: 22050, precision: 3},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.file, func(t *testing.T) {
 			t.Parallel()
 
-			require.Equal(t, tt.codec, codecs.ForName(tt.file))
+			require.Equal(t, tt.codec, audio.CodecForName(tt.file))
 
 			src := &trackingCloser{Reader: bytes.NewReader(fixture(t, tt.file))}
 
@@ -172,7 +171,7 @@ func TestDecodeSeek(t *testing.T) {
 
 			src := &trackingCloser{Reader: bytes.NewReader(fixture(t, file))}
 
-			dec, err := Decode(t.Context(), src, codecs.ForName(file))
+			dec, err := Decode(t.Context(), src, audio.CodecForName(file))
 			require.NoError(t, err)
 
 			defer dec.Stream.Close()
@@ -193,7 +192,7 @@ func TestDecodeNonSeekableSource(t *testing.T) {
 
 	src := streamOnly{Reader: bytes.NewReader(fixture(t, "s16-44k-stereo.flac"))}
 
-	dec, err := Decode(t.Context(), src, media.CodecFLAC)
+	dec, err := Decode(t.Context(), src, audio.CodecFLAC)
 	require.NoError(t, err)
 
 	defer dec.Stream.Close()
@@ -215,22 +214,22 @@ func TestDecodeErrors(t *testing.T) {
 		wantErr error
 		name    string
 		file    string
-		codec   media.Codec
+		codec   audio.Codec
 	}{
-		{name: "float wav", file: "f32-44k.wav", codec: media.CodecWAV},
-		{name: "truncated flac", file: "truncated.flac", codec: media.CodecFLAC},
-		{name: "not audio", file: "not-audio.mp3", codec: media.CodecMP3},
-		{name: "wrong codec", file: "s16-44k.wav", codec: media.CodecOgg},
+		{name: "float wav", file: "f32-44k.wav", codec: audio.CodecWAV},
+		{name: "truncated flac", file: "truncated.flac", codec: audio.CodecFLAC},
+		{name: "not audio", file: "not-audio.mp3", codec: audio.CodecMP3},
+		{name: "wrong codec", file: "s16-44k.wav", codec: audio.CodecOgg},
 		{
 			name:    "unknown codec",
 			file:    "s16-44k.wav",
-			codec:   media.CodecUnknown,
+			codec:   audio.CodecUnknown,
 			wantErr: ErrUnsupportedCodec,
 		},
 		{
 			name:    "canceled context",
 			file:    "s16-44k.wav",
-			codec:   media.CodecWAV,
+			codec:   audio.CodecWAV,
 			ctx:     canceled,
 			wantErr: context.Canceled,
 		},

@@ -11,10 +11,10 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/audio/ffmpeg"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
-	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/store"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/layout"
@@ -128,13 +128,13 @@ func TestStationRows(t *testing.T) {
 	paradise, err := lib.AddStation(t.Context(), "Radio Paradise", "https://rp.example/flac", stations.Details{})
 	require.NoError(t, err)
 
-	require.NoError(t, stations.Fill(t.Context(), db, "https://kexp.example/stream", media.Live{
+	require.NoError(t, stations.Fill(t.Context(), db, "https://kexp.example/stream", audio.Live{
 		Name: "KEXP", Genre: "Eclectic", Description: "Where the music matters",
-		Format: media.Format{Codec: "AAC", BitDepth: 0, SampleRate: 0, Bitrate: 160}, Variable: false, ICY: true,
+		Format: audio.Format{Codec: "AAC", BitDepth: 0, SampleRate: 0, Bitrate: 160}, Variable: false, ICY: true,
 	}))
-	require.NoError(t, stations.Fill(t.Context(), db, "https://rp.example/flac", media.Live{
+	require.NoError(t, stations.Fill(t.Context(), db, "https://rp.example/flac", audio.Live{
 		Name: "", Genre: "", Description: "",
-		Format: media.Format{Codec: "FLAC", BitDepth: 0, SampleRate: 0, Bitrate: 900}, Variable: true, ICY: false,
+		Format: audio.Format{Codec: "FLAC", BitDepth: 0, SampleRate: 0, Bitrate: 900}, Variable: true, ICY: false,
 	}))
 
 	rows, err := stationRows(t.Context(), deps)

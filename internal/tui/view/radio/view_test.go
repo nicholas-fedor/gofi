@@ -9,8 +9,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/audio/ffmpeg"
-	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
@@ -205,9 +205,9 @@ func TestDrawRadioStreamReport(t *testing.T) {
 	s := boardView(t, &st)
 	panel := designtest.RadioPanel()
 
-	st.Stream = media.Live{
+	st.Stream = audio.Live{
 		Name: "", Genre: "", Description: "",
-		Format:   media.Format{Codec: "VORBIS", BitDepth: 0, SampleRate: 0, Bitrate: 1411},
+		Format:   audio.Format{Codec: "VORBIS", BitDepth: 0, SampleRate: 0, Bitrate: 1411},
 		Variable: true, ICY: true,
 	}
 

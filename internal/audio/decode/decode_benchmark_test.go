@@ -10,7 +10,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/audio"
 )
 
 // BenchmarkDecode measures decoding each codec gofi decodes itself. It decodes the whole of a
@@ -20,13 +20,13 @@ func BenchmarkDecode(b *testing.B) {
 		// file is the fixture.
 		file string
 		// codec is its codec.
-		codec media.Codec
+		codec audio.Codec
 	}{
-		{file: "s16-44k-stereo.flac", codec: media.CodecFLAC},
-		{file: "s24-96k-stereo.flac", codec: media.CodecFLAC},
-		{file: "vbr-art.mp3", codec: media.CodecMP3},
-		{file: "vorbis-44k.ogg", codec: media.CodecOgg},
-		{file: "s16-44k.wav", codec: media.CodecWAV},
+		{file: "s16-44k-stereo.flac", codec: audio.CodecFLAC},
+		{file: "s24-96k-stereo.flac", codec: audio.CodecFLAC},
+		{file: "vbr-art.mp3", codec: audio.CodecMP3},
+		{file: "vorbis-44k.ogg", codec: audio.CodecOgg},
+		{file: "s16-44k.wav", codec: audio.CodecWAV},
 	} {
 		b.Run(tc.file, func(b *testing.B) {
 			path := filepath.Join("..", "testdata", tc.file)

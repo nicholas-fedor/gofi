@@ -15,9 +15,9 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/build"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
-	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
 // describedStation serves an MP3 stream whose response says everything a station can say about
@@ -25,11 +25,11 @@ import (
 //
 // Parameters:
 //   - t: the test.
-//   - audio: the audio bytes.
+//   - mp3: the audio bytes.
 //
 // Returns:
 //   - *httptest.Server: the station.
-func describedStation(t *testing.T, audio []byte) *httptest.Server {
+func describedStation(t *testing.T, mp3 []byte) *httptest.Server {
 	t.Helper()
 
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
@@ -38,8 +38,8 @@ func describedStation(t *testing.T, audio []byte) *httptest.Server {
 		w.Header().Set("Icy-Genre", "Ambient Chill")
 		w.Header().Set("Icy-Description", "Ambient beats & grooves")
 		w.Header().Set("Icy-Br", "128")
-		w.Header().Set("Icy-Metaint", strconv.Itoa(len(audio)))
-		_, _ = w.Write(icyStream(audio, len(audio), nil))
+		w.Header().Set("Icy-Metaint", strconv.Itoa(len(mp3)))
+		_, _ = w.Write(icyStream(mp3, len(mp3), nil))
 	}))
 
 	t.Cleanup(server.Close)
@@ -51,16 +51,16 @@ func describedStation(t *testing.T, audio []byte) *httptest.Server {
 //
 // Parameters:
 //   - t: the test.
-//   - audio: the audio bytes.
+//   - mp3: the audio bytes.
 //
 // Returns:
 //   - *httptest.Server: the station.
-func silentStation(t *testing.T, audio []byte) *httptest.Server {
+func silentStation(t *testing.T, mp3 []byte) *httptest.Server {
 	t.Helper()
 
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "audio/mpeg")
-		_, _ = w.Write(audio)
+		_, _ = w.Write(mp3)
 	}))
 
 	t.Cleanup(server.Close)
@@ -72,11 +72,11 @@ func silentStation(t *testing.T, audio []byte) *httptest.Server {
 //
 // Parameters:
 //   - t: the test.
-//   - audio: the audio bytes.
+//   - mp3: the audio bytes.
 //
 // Returns:
 //   - *httptest.Server: the station.
-func station(t *testing.T, audio []byte) *httptest.Server {
+func station(t *testing.T, mp3 []byte) *httptest.Server {
 	t.Helper()
 
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -92,13 +92,13 @@ func station(t *testing.T, audio []byte) *httptest.Server {
 		}
 
 		if r.Header.Get("Icy-Metadata") != "1" {
-			_, _ = w.Write(audio)
+			_, _ = w.Write(mp3)
 
 			return
 		}
 
-		w.Header().Set("Icy-Metaint", strconv.Itoa(len(audio)/2))
-		_, _ = w.Write(icyStream(audio, len(audio)/2, []string{"StreamTitle='Air - La femme d'argent';"}))
+		w.Header().Set("Icy-Metaint", strconv.Itoa(len(mp3)/2))
+		_, _ = w.Write(icyStream(mp3, len(mp3)/2, []string{"StreamTitle='Air - La femme d'argent';"}))
 	}))
 
 	t.Cleanup(server.Close)
@@ -111,16 +111,16 @@ func station(t *testing.T, audio []byte) *httptest.Server {
 func TestOpen(t *testing.T) {
 	t.Parallel()
 
-	audio := bytes.Repeat([]byte("mp3!"), 100)
-	server := station(t, audio)
+	mp3 := bytes.Repeat([]byte("mp3!"), 100)
+	server := station(t, mp3)
 	stream, err := NewSource(httpx.NewClient()).Open(t.Context(), server.URL+"/live")
 	require.NoError(t, err)
 
 	got, err := io.ReadAll(stream.Body)
 	require.NoError(t, err)
 	require.NoError(t, stream.Body.Close())
-	assert.Equal(t, audio, got)
-	assert.Equal(t, media.CodecMP3, stream.Codec)
+	assert.Equal(t, mp3, got)
+	assert.Equal(t, audio.CodecMP3, stream.Codec)
 
 	waitTitle(t, stream.Live, "Air - La femme d'argent")
 }
@@ -131,7 +131,7 @@ func TestOpen(t *testing.T) {
 //   - t: the test.
 //   - feed: the stream's feed.
 //   - want: the title.
-func waitTitle(t *testing.T, feed *media.LiveFeed, want string) {
+func waitTitle(t *testing.T, feed *audio.LiveFeed, want string) {
 	t.Helper()
 
 	require.NotNil(t, feed, "a station's stream has a feed")
@@ -179,7 +179,7 @@ func TestOpenRefusals(t *testing.T) {
 func TestOpenReportsStream(t *testing.T) {
 	t.Parallel()
 
-	audio := bytes.Repeat([]byte("mp3!"), 100)
+	mp3 := bytes.Repeat([]byte("mp3!"), 100)
 
 	tests := []struct {
 		// name names the case.
@@ -187,23 +187,23 @@ func TestOpenReportsStream(t *testing.T) {
 		// server is the station.
 		server *httptest.Server
 		// want is the report.
-		want media.Live
+		want audio.Live
 	}{
 		{
 			name:   "every header",
-			server: describedStation(t, audio),
-			want: media.Live{
+			server: describedStation(t, mp3),
+			want: audio.Live{
 				Name: "SomaFM: Groove Salad", Genre: "Ambient Chill", Description: "Ambient beats & grooves",
-				Format:   media.Format{Codec: "MP3", BitDepth: 0, SampleRate: 0, Bitrate: 128},
+				Format:   audio.Format{Codec: "MP3", BitDepth: 0, SampleRate: 0, Bitrate: 128},
 				Variable: false, ICY: true,
 			},
 		},
 		{
 			name:   "no headers",
-			server: silentStation(t, audio),
-			want: media.Live{
+			server: silentStation(t, mp3),
+			want: audio.Live{
 				Name: "", Genre: "", Description: "",
-				Format:   media.Format{Codec: "MP3", BitDepth: 0, SampleRate: 0, Bitrate: 0},
+				Format:   audio.Format{Codec: "MP3", BitDepth: 0, SampleRate: 0, Bitrate: 0},
 				Variable: false, ICY: false,
 			},
 		},
@@ -219,7 +219,7 @@ func TestOpenReportsStream(t *testing.T) {
 			got, err := io.ReadAll(stream.Body)
 			require.NoError(t, err)
 			require.NoError(t, stream.Body.Close())
-			assert.Equal(t, audio, got)
+			assert.Equal(t, mp3, got)
 
 			require.NotNil(t, stream.Live)
 			assert.Equal(t, tt.want, stream.Live.Info)

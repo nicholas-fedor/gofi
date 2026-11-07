@@ -9,6 +9,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
@@ -33,12 +34,12 @@ func TestItemOf(t *testing.T) {
 			name: "server track with full metadata",
 			track: media.Track{
 				Source: "subsonic:3", Ref: "tr-1", Title: "Blue in Green", Artist: "Miles Davis",
-				Album: "Kind of Blue", AlbumRef: "al-7", Genre: "Jazz", Format: media.Format{Codec: "FLAC", BitDepth: 16, SampleRate: 44100},
+				Album: "Kind of Blue", AlbumRef: "al-7", Genre: "Jazz", Format: audio.Format{Codec: "FLAC", BitDepth: 16, SampleRate: 44100},
 				Year: 1959, Disc: 1, Number: 3, Duration: 5*time.Minute + 37*time.Second,
 			},
 			want: Item{
 				Source: "subsonic:3", Ref: "tr-1", Title: "Blue in Green", Artist: "Miles Davis",
-				Album: "Kind of Blue", AlbumRef: "al-7", Format: media.Format{Codec: "FLAC", BitDepth: 16, SampleRate: 44100},
+				Album: "Kind of Blue", AlbumRef: "al-7", Format: audio.Format{Codec: "FLAC", BitDepth: 16, SampleRate: 44100},
 				Year: 1959, Number: 3, Duration: 5*time.Minute + 37*time.Second,
 			},
 		},

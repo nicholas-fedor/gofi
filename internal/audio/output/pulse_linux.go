@@ -15,7 +15,7 @@ import (
 	"github.com/jfreymuth/pulse"
 	"github.com/jfreymuth/pulse/proto"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/audio"
 )
 
 // pulseStream is a stream of the output device at one rate over the PulseAudio protocol, which
@@ -131,7 +131,7 @@ func (p *pulseStream) Err() error {
 // Returns:
 //   - [time.Duration]: the time.
 func (p *pulseStream) Latency() time.Duration {
-	latency, _ := media.FrameTime(int64(p.stream.BufferSize()), p.stream.SampleRate())
+	latency, _ := audio.FrameTime(int64(p.stream.BufferSize()), p.stream.SampleRate())
 
 	return latency
 }

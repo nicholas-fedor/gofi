@@ -9,6 +9,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
@@ -372,19 +373,19 @@ func TestCatalogSearchFormats(t *testing.T) {
 		// ref is the first track found.
 		ref string
 		// want is its format.
-		want media.Format
+		want audio.Format
 	}{
 		{
 			query: "black milk", ref: "/music/Massive Attack/Mezzanine/1-02 Black Milk.flac",
-			want: media.Format{Codec: "FLAC", BitDepth: 24, SampleRate: 96_000},
+			want: audio.Format{Codec: "FLAC", BitDepth: 24, SampleRate: 96_000},
 		},
 		{
 			query: "joga", ref: "/music/Björk/Homogenic/02 Jóga.ogg",
-			want: media.Format{Codec: "VORBIS", BitDepth: 0, SampleRate: 44_100},
+			want: audio.Format{Codec: "VORBIS", BitDepth: 0, SampleRate: 44_100},
 		},
 		{
 			query: "jam", ref: "/music/Loose/jam.flac",
-			want: media.Format{Codec: "FLAC", BitDepth: 0, SampleRate: 0},
+			want: audio.Format{Codec: "FLAC", BitDepth: 0, SampleRate: 0},
 		},
 	}
 

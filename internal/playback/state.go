@@ -7,6 +7,7 @@ import (
 	"slices"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/audio/output"
 	"github.com/nicholas-fedor/gofi/internal/media"
 )
@@ -56,7 +57,7 @@ type State struct {
 	Queue []Entry
 	// Stream is what the current entry's live stream said about itself when it opened, or the
 	// zero Live when the current entry is not a live stream or its stream has not said.
-	Stream media.Live
+	Stream audio.Live
 	// Gain is the ReplayGain applied to the entry being heard, or no gain when nothing plays.
 	// While the entry opens, it is the gain the entry plays at once it opens.
 	Gain AppliedGain

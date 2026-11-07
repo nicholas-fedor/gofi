@@ -6,8 +6,8 @@ package playback
 import (
 	"maps"
 
+	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/audio/decode"
-	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
 // isLive reports whether a queue entry plays a live stream.
@@ -90,6 +90,6 @@ func (c *Controller) dropUnqueued() {
 		queued[streamKey(c.queue.entries[i].Item.Source, c.queue.entries[i].Item.Ref)] = true
 	}
 
-	maps.DeleteFunc(c.streams, func(key string, _ media.Live) bool { return !queued[key] })
+	maps.DeleteFunc(c.streams, func(key string, _ audio.Live) bool { return !queued[key] })
 	maps.DeleteFunc(c.titles, func(key, _ string) bool { return !queued[key] })
 }

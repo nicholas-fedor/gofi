@@ -18,7 +18,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/e2e/fake/lastfmtest"
 	"github.com/nicholas-fedor/gofi/e2e/fake/listenbrainztest"
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
@@ -314,7 +314,7 @@ var angel = Track{
 func entry(id uint64, title string, length time.Duration) playback.Entry {
 	return playback.Entry{ID: id, Item: playback.Item{
 		Source: "local", Ref: "/music/" + title + ".flac", Title: title, Artist: "Massive Attack",
-		Album: "Mezzanine", Format: media.Format{Codec: "", BitDepth: 0, SampleRate: 0, Bitrate: 0},
+		Album: "Mezzanine", Format: audio.Format{Codec: "", BitDepth: 0, SampleRate: 0, Bitrate: 0},
 		Year: 1998, Duration: length,
 	}}
 }
@@ -329,7 +329,7 @@ func entry(id uint64, title string, length time.Duration) playback.Entry {
 func station(id uint64) playback.Entry {
 	return playback.Entry{ID: id, Item: playback.Item{
 		Source: "radio", Ref: "https://radio.example/stream", Title: "Groove Salad", Artist: "", Album: "",
-		Format: media.Format{Codec: "", BitDepth: 0, SampleRate: 0, Bitrate: 0}, Year: 0, Duration: 0,
+		Format: audio.Format{Codec: "", BitDepth: 0, SampleRate: 0, Bitrate: 0}, Year: 0, Duration: 0,
 	}}
 }
 

@@ -14,8 +14,8 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
-	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
 // Options configures a [Stream].
@@ -178,17 +178,17 @@ func (s *Stream) Codec() string {
 //   - AAC for AAC and MPEG-TS, which ffmpeg decodes.
 //
 // Returns:
-//   - media.Codec: the codec.
-func (s *Stream) Encoding() media.Codec {
+//   - audio.Codec: the codec.
+func (s *Stream) Encoding() audio.Codec {
 	switch s.kind {
 	case containerMP3:
-		return media.CodecMP3
+		return audio.CodecMP3
 	case containerMP4:
-		return media.CodecM4A
+		return audio.CodecM4A
 	case containerTS, containerADTS:
-		return media.CodecAAC
+		return audio.CodecAAC
 	default:
-		return media.CodecAAC
+		return audio.CodecAAC
 	}
 }
 

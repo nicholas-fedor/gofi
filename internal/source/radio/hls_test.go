@@ -20,12 +20,12 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/audio/decode"
 	"github.com/nicholas-fedor/gofi/internal/audio/ffmpeg"
 	"github.com/nicholas-fedor/gofi/internal/audio/output"
 	"github.com/nicholas-fedor/gofi/internal/build"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
-	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/open"
 	"github.com/nicholas-fedor/gofi/internal/source"
@@ -162,7 +162,7 @@ func TestOpenHLS(t *testing.T) {
 
 	t.Cleanup(func() { _ = stream.Body.Close() })
 
-	assert.Equal(t, media.CodecMP3, stream.Codec)
+	assert.Equal(t, audio.CodecMP3, stream.Codec)
 	assert.NotNil(t, stream.Redial)
 
 	got, err := io.ReadAll(stream.Body)
@@ -170,8 +170,8 @@ func TestOpenHLS(t *testing.T) {
 	assert.Equal(t, silentFrames(2*hlsFrames), got)
 
 	waitTitle(t, stream.Live, "Song 1")
-	assert.Equal(t, media.Live{
-		Format: media.Format{Codec: "MP3", BitDepth: 0, SampleRate: 0, Bitrate: 128}, ICY: false,
+	assert.Equal(t, audio.Live{
+		Format: audio.Format{Codec: "MP3", BitDepth: 0, SampleRate: 0, Bitrate: 128}, ICY: false,
 	}, stream.Live.Info)
 
 	_, err = stream.Redial(t.Context())

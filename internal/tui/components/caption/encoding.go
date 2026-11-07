@@ -7,9 +7,9 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/audio/output"
 	"github.com/nicholas-fedor/gofi/internal/format"
-	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
 // Encoding text, from the album detail, Now playing and Radio boards.
@@ -27,7 +27,7 @@ const (
 //
 // Returns:
 //   - string: the known parts joined by [format.Separator], or "" when none is known.
-func Encoding(encoding media.Format) string {
+func Encoding(encoding audio.Format) string {
 	return strings.Join(formatParts(encoding, ""), format.Separator)
 }
 
@@ -53,7 +53,7 @@ func Output(device output.Device) string {
 // Returns:
 //   - string: the known parts joined by [format.Separator] with ICY last when the stream sends
 //     ICY metadata, or "" when none is known.
-func StreamEncoding(stream *media.Live) string {
+func StreamEncoding(stream *audio.Live) string {
 	mark := ""
 	if stream.Variable {
 		mark = format.VariableMark
@@ -76,7 +76,7 @@ func StreamEncoding(stream *media.Live) string {
 //
 // Returns:
 //   - []string: the parts.
-func formatParts(encoding media.Format, mark string) []string {
+func formatParts(encoding audio.Format, mark string) []string {
 	var parts []string
 
 	if encoding.Codec != "" {

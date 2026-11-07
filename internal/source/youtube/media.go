@@ -13,9 +13,8 @@ import (
 	"net/url"
 	"time"
 
-	"github.com/nicholas-fedor/gofi/internal/audio/codecs"
+	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
-	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
 // resolvedAudio is a video's chosen audio format as yt-dlp resolved it. Its URL is signed, so it
@@ -119,14 +118,14 @@ var (
 // codec returns the format the audio arrives in, which ffmpeg decodes.
 //
 // Returns:
-//   - media.Codec: such as WebM, or the default format's when yt-dlp named none.
-func (m *resolvedAudio) codec() media.Codec {
+//   - audio.Codec: such as WebM, or the default format's when yt-dlp named none.
+func (m *resolvedAudio) codec() audio.Codec {
 	ext := m.ext
 	if ext == "" {
 		ext = defaultExt
 	}
 
-	return codecs.ForExtension("." + ext)
+	return audio.CodecForExtension("." + ext)
 }
 
 // fetchable reports whether gofi fetches the media itself: a plain HTTP or HTTPS file at an https
@@ -208,7 +207,7 @@ func (s *Source) resolve(ctx context.Context, ref, selector string, args runArgs
 	}
 
 	// A length yt-dlp leaves out is 0, and one too long for a Duration is the longest.
-	length, _ := media.SecondsTime(chosen.Duration)
+	length, _ := audio.SecondsTime(chosen.Duration)
 
 	return &resolvedAudio{
 		header: header, url: chosen.URL, formatID: chosen.FormatID, ext: chosen.Ext, protocol: chosen.Protocol,

@@ -9,7 +9,7 @@ import (
 	"fmt"
 	"path/filepath"
 
-	"github.com/nicholas-fedor/gofi/internal/audio/codecs"
+	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
@@ -37,8 +37,8 @@ func Item(path string) playback.Item {
 		Album:    "",
 		AlbumRef: "", Genre: "",
 		From:       media.Origin{Source: "", Ref: ""},
-		Format:     media.Format{Codec: "", BitDepth: 0, SampleRate: 0, Bitrate: 0},
-		Gain:       media.Gain{},
+		Format:     audio.Format{Codec: "", BitDepth: 0, SampleRate: 0, Bitrate: 0},
+		Gain:       audio.Gain{},
 		Year:       0,
 		Disc:       0,
 		Number:     0,
@@ -48,7 +48,7 @@ func Item(path string) playback.Item {
 }
 
 // Open opens the file at ref.
-func (*Source) Open(ctx context.Context, ref string) (*media.Stream, error) {
+func (*Source) Open(ctx context.Context, ref string) (*audio.Stream, error) {
 	err := ctx.Err()
 	if err != nil {
 		return nil, fmt.Errorf("open file: %w", err)
@@ -63,7 +63,7 @@ func (*Source) Open(ctx context.Context, ref string) (*media.Stream, error) {
 		return nil, fmt.Errorf("open file: %w", err)
 	}
 
-	return &media.Stream{
-		Body: file, Redial: nil, Live: nil, Codec: codecs.ForName(ref), Path: ref, Start: 0, Length: 0,
+	return &audio.Stream{
+		Body: file, Redial: nil, Live: nil, Codec: audio.CodecForName(ref), Path: ref, Start: 0, Length: 0,
 	}, nil
 }

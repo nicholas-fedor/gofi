@@ -11,9 +11,9 @@ import (
 	"io"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/audio/header"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
-	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
 // Splicing an MP3 file: an optional ID3v2 tag, then MPEG audio frames, the first of which may
@@ -64,10 +64,10 @@ func (f *file) mp3(ctx context.Context, start int64, offset time.Duration) (*Pla
 		byteAt = min(byteAt, f.size-1)
 	}
 
-	frameTime, _ := media.FrameTime(int64(first.Samples), first.SampleRate)
+	frameTime, _ := audio.FrameTime(int64(first.Samples), first.SampleRate)
 
 	return &Plan{
-		align: mp3Align(first), Codec: media.CodecMP3, prefix: nil, First: byteAt, Last: -1,
+		align: mp3Align(first), Codec: audio.CodecMP3, prefix: nil, First: byteAt, Last: -1,
 		Start: max(offset-frameTime, 0), Length: 0,
 	}, nil
 }
@@ -88,7 +88,7 @@ func (f *file) mp3(ctx context.Context, start int64, offset time.Duration) (*Pla
 func (f *file) mp3Offset(frame []byte, first header.MPEGFrame, stream int64, offset time.Duration) int64 {
 	info, ok := first.Xing(frame)
 	if ok && info.TOC != nil && info.Frames > 0 {
-		total, fits := media.FrameTime(int64(info.Frames)*int64(first.Samples), first.SampleRate)
+		total, fits := audio.FrameTime(int64(info.Frames)*int64(first.Samples), first.SampleRate)
 
 		size := int64(info.Size)
 		if size == 0 && f.size > 0 {

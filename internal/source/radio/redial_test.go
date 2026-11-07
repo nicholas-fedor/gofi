@@ -21,9 +21,9 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/audio/decode"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
-	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/open"
 	"github.com/nicholas-fedor/gofi/internal/source"
@@ -90,8 +90,8 @@ func (f *flakyStation) serve(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Icy-Metaint", "1000")
 
 		// More audio than a live stream buffers, so the drop waits until the listener plays it.
-		audio := append(silentFrames(100), silentFrames(1)[:200]...)
-		_, _ = w.Write(icyStream(audio, 1000, []string{"StreamTitle='First';"}))
+		mp3 := append(silentFrames(100), silentFrames(1)[:200]...)
+		_, _ = w.Write(icyStream(mp3, 1000, []string{"StreamTitle='First';"}))
 
 		_ = http.NewResponseController(w).Flush()
 
@@ -147,7 +147,7 @@ func TestRedialBackoff(t *testing.T) {
 			return nil, errRefused
 		}}
 
-		_, err := scripted(transport).redial(t.Context(), testStation, new(media.LiveFeed))
+		_, err := scripted(transport).redial(t.Context(), testStation, new(audio.LiveFeed))
 		require.ErrorIs(t, err, ErrDropped)
 		require.ErrorIs(t, err, errRefused)
 
@@ -168,23 +168,23 @@ func TestRedialRecovers(t *testing.T) {
 	t.Parallel()
 
 	synctest.Test(t, func(t *testing.T) {
-		audio := silentFrames(20)
+		mp3 := silentFrames(20)
 		transport := &scriptedTransport{start: time.Now(), answer: func(n int) (*http.Response, error) {
 			if n < 2 {
 				return &http.Response{StatusCode: http.StatusServiceUnavailable, Header: http.Header{}, Body: http.NoBody}, nil
 			}
 
-			return audioResponse(io.NopCloser(bytes.NewReader(audio))), nil
+			return audioResponse(io.NopCloser(bytes.NewReader(mp3))), nil
 		}}
 
-		stream, err := scripted(transport).redial(t.Context(), testStation, new(media.LiveFeed))
+		stream, err := scripted(transport).redial(t.Context(), testStation, new(audio.LiveFeed))
 		require.NoError(t, err)
 
 		got, err := io.ReadAll(stream.Body)
 		require.NoError(t, err)
 		require.NoError(t, stream.Body.Close())
 
-		assert.Equal(t, audio, got)
+		assert.Equal(t, mp3, got)
 		assert.Equal(t, []time.Duration{time.Second, 3 * time.Second, 7 * time.Second}, transport.times())
 		assert.NotNil(t, stream.Redial, "the new connection redials in turn")
 	})
@@ -208,7 +208,7 @@ func TestRedialLogsOnce(t *testing.T) {
 
 		log := zerolog.New(&logged).Level(zerolog.DebugLevel)
 
-		stream, err := scripted(transport).redial(log.WithContext(t.Context()), testStation, new(media.LiveFeed))
+		stream, err := scripted(transport).redial(log.WithContext(t.Context()), testStation, new(audio.LiveFeed))
 		require.NoError(t, err)
 		require.NoError(t, stream.Body.Close())
 
@@ -256,7 +256,7 @@ func TestRedialNeedsAudio(t *testing.T) {
 					return audioResponse(tt.body()), nil
 				}}
 
-				_, err := scripted(transport).redial(t.Context(), testStation, new(media.LiveFeed))
+				_, err := scripted(transport).redial(t.Context(), testStation, new(audio.LiveFeed))
 				require.ErrorIs(t, err, ErrDropped)
 				require.ErrorIs(t, err, errSilent)
 			})
@@ -277,7 +277,7 @@ func TestRedialCanceled(t *testing.T) {
 		ctx, cancel := context.WithTimeout(t.Context(), 2*time.Second)
 		defer cancel()
 
-		_, err := scripted(transport).redial(ctx, testStation, new(media.LiveFeed))
+		_, err := scripted(transport).redial(ctx, testStation, new(audio.LiveFeed))
 		require.ErrorIs(t, err, context.DeadlineExceeded)
 		require.NotErrorIs(t, err, ErrDropped)
 		assert.Len(t, transport.times(), 1)

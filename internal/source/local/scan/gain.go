@@ -9,7 +9,7 @@ import (
 
 	"github.com/dhowden/tag"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/audio"
 )
 
 // The names of the loudness tags, in lower case. ReplayGain tags are Vorbis comments in FLAC,
@@ -47,8 +47,8 @@ const (
 //   - meta: the file's tags.
 //
 // Returns:
-//   - media.Gain: the gain data, with every value missing for a file without loudness tags.
-func readGain(meta tag.Metadata) media.Gain {
+//   - audio.Gain: the gain data, with every value missing for a file without loudness tags.
+func readGain(meta tag.Metadata) audio.Gain {
 	fields := gainFields(meta.Raw())
 
 	trackGain, albumGain := parseDB(fields[tagTrackGain]), parseDB(fields[tagAlbumGain])
@@ -61,7 +61,7 @@ func readGain(meta tag.Metadata) media.Gain {
 		albumGain = &r128
 	}
 
-	return media.NewGain(trackGain, parsePeak(fields[tagTrackPeak]), albumGain, parsePeak(fields[tagAlbumPeak]))
+	return audio.NewGain(trackGain, parsePeak(fields[tagTrackPeak]), albumGain, parsePeak(fields[tagAlbumPeak]))
 }
 
 // gainFields collects the loudness tags of a file's raw tags, by their lower-case names. Vorbis

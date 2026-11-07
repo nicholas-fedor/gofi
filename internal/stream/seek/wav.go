@@ -13,7 +13,7 @@ import (
 
 	"github.com/gopxl/beep/v2"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/audio"
 )
 
 // The RIFF WAVE layout: a 12-byte RIFF header, then chunks of an 8-byte header and a body padded
@@ -144,7 +144,7 @@ func (f *file) wavPlan(
 	first := dataStart + frame*align
 
 	return &Plan{
-		align: nil, Codec: media.CodecWAV, prefix: prefix, First: first, Last: first + left - 1,
+		align: nil, Codec: audio.CodecWAV, prefix: prefix, First: first, Last: first + left - 1,
 		Start: rate.D(int(frame)), Length: rate.D(int(frames)),
 	}, nil
 }

@@ -13,8 +13,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/audio/decode"
-	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
 // TestSeeksCount covers the state's count of moves other than playing. A seek and a restart each
@@ -137,7 +137,7 @@ func TestOpenSeekErrors(t *testing.T) {
 		Format: beep.Format{SampleRate: testRate, NumChannels: 2, Precision: 2},
 		Frames: 10,
 	}
-	require.ErrorIs(t, seekDecoded(dec, 0), media.ErrNotSeekable)
+	require.ErrorIs(t, seekDecoded(dec, 0), audio.ErrNotSeekable)
 }
 
 // TestUnknownLengthUsesMetadata covers a stream that reports no length, such as a remote MP3,

@@ -15,7 +15,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/audio"
 )
 
 // errFake is the failure the fake bodies inject.
@@ -191,11 +191,11 @@ func TestReaderPrime(t *testing.T) {
 func TestLimitFor(t *testing.T) {
 	t.Parallel()
 
-	for codec, want := range map[media.Codec]int{
-		media.CodecFLAC: LosslessLimit, media.CodecWAV: LosslessLimit, media.CodecAIF: LosslessLimit,
-		media.CodecAIFF: LosslessLimit, media.CodecWavPack: LosslessLimit, media.CodecAPE: LosslessLimit,
-		media.CodecM4A: LosslessLimit, media.CodecMP3: DefaultLimit, media.CodecOgg: DefaultLimit,
-		media.CodecOpus: DefaultLimit, media.CodecM4B: DefaultLimit, media.CodecUnknown: DefaultLimit,
+	for codec, want := range map[audio.Codec]int{
+		audio.CodecFLAC: LosslessLimit, audio.CodecWAV: LosslessLimit, audio.CodecAIF: LosslessLimit,
+		audio.CodecAIFF: LosslessLimit, audio.CodecWavPack: LosslessLimit, audio.CodecAPE: LosslessLimit,
+		audio.CodecM4A: LosslessLimit, audio.CodecMP3: DefaultLimit, audio.CodecOgg: DefaultLimit,
+		audio.CodecOpus: DefaultLimit, audio.CodecM4B: DefaultLimit, audio.CodecUnknown: DefaultLimit,
 	} {
 		assert.Equal(t, want, LimitFor(codec), codec.String())
 	}

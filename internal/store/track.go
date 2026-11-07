@@ -7,6 +7,7 @@ import (
 	"database/sql"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
@@ -64,14 +65,14 @@ func ScanTrack(track *media.Track) *TrackScan {
 }
 
 // GainOf returns the ReplayGain data of the four nullable gain columns a track row keeps, as
-// [media.NewGain] checks them.
+// [audio.NewGain] checks them.
 //
 // Parameters:
 //   - columns: the track gain, track peak, album gain and album peak columns.
 //
 // Returns:
-//   - media.Gain: the gain data, with a NULL column not given.
-func GainOf(columns [4]sql.NullFloat64) media.Gain {
+//   - audio.Gain: the gain data, with a NULL column not given.
+func GainOf(columns [4]sql.NullFloat64) audio.Gain {
 	value := func(column sql.NullFloat64) *float64 {
 		if !column.Valid {
 			return nil
@@ -80,7 +81,7 @@ func GainOf(columns [4]sql.NullFloat64) media.Gain {
 		return &column.Float64
 	}
 
-	return media.NewGain(value(columns[0]), value(columns[1]), value(columns[2]), value(columns[3]))
+	return audio.NewGain(value(columns[0]), value(columns[1]), value(columns[2]), value(columns[3]))
 }
 
 // Dest returns the scan destinations of the [TrackColumns], in column order.

@@ -7,10 +7,10 @@ import (
 	"context"
 	"errors"
 
+	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/audio/decode"
 	"github.com/nicholas-fedor/gofi/internal/audio/engine"
 	"github.com/nicholas-fedor/gofi/internal/audio/output"
-	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
 // Trouble is what kind of failure a playback call or an entry met, so a frontend can word it.
@@ -47,7 +47,7 @@ const (
 //     names none.
 func Describe(err error) (Trouble, *PlayError) {
 	switch {
-	case err == nil, errors.Is(err, ErrNothingPlaying), errors.Is(err, media.ErrNotSeekable),
+	case err == nil, errors.Is(err, ErrNothingPlaying), errors.Is(err, audio.ErrNotSeekable),
 		errors.Is(err, engine.ErrNotCurrent), errors.Is(err, ErrNotFound), errors.Is(err, ErrClosed),
 		errors.Is(err, context.Canceled):
 		return TroubleNone, nil

@@ -12,6 +12,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/store"
@@ -200,7 +201,7 @@ func (c *Catalog) collectAlbums(rows *sql.Rows, extra ...any) ([]media.Album, er
 		album.Ref = albumRef(album.Artist, album.Title)
 		album.Added = time.Unix(0, mtimeNS)
 		// The tracks' lengths can add up past the longest Duration, which the length then is.
-		album.Duration, _ = media.FrameTime(durationMS, int(time.Second/time.Millisecond))
+		album.Duration, _ = audio.FrameTime(durationMS, int(time.Second/time.Millisecond))
 		albums = append(albums, album)
 	}
 

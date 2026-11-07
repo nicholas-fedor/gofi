@@ -4,8 +4,8 @@
 package designtest
 
 import (
+	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/audio/output"
-	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
 )
@@ -46,7 +46,7 @@ func NowPlayingState() playback.State {
 	st := ServerState()
 	item := &st.Queue[st.Index()].Item
 
-	item.Format = media.Format{
+	item.Format = audio.Format{
 		Codec: nowPlayingCodec, BitDepth: nowPlayingBits, SampleRate: nowPlayingRate, Bitrate: nowPlayingKbps,
 	}
 	item.Number, item.TrackCount = nowPlayingNumber, nowPlayingCount

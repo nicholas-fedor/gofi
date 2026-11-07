@@ -15,8 +15,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
-	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
 // stalledBody is a response body that blocks until it is closed, as a server that stops
@@ -212,7 +212,7 @@ func TestFragments(t *testing.T) {
 			got, err := io.ReadAll(stream)
 			require.NoError(t, err)
 			assert.Equal(t, tt.want, string(got))
-			assert.Equal(t, media.CodecM4A, stream.Encoding())
+			assert.Equal(t, audio.CodecM4A, stream.Encoding())
 			assert.Equal(t, 8*time.Second, stream.Length())
 		})
 	}

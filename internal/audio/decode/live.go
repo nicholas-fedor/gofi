@@ -15,8 +15,8 @@ import (
 	"github.com/gopxl/beep/v2"
 	"github.com/rs/zerolog"
 
+	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/audio/resample"
-	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
 // Feed is one connection of a live stream: its decoder, and what stops the decoder's reads.
@@ -96,7 +96,7 @@ var _ beep.StreamSeekCloser = (*Live)(nil)
 func NewLive(ctx context.Context, feed Feed, redialer Redialer) *Decoded {
 	ctx, cancel := context.WithCancel(ctx)
 	format := feed.Decoded.Format
-	frames := max(media.FrameCount(liveBuffer, int(format.SampleRate)), chunkFrames)
+	frames := max(audio.FrameCount(liveBuffer, int(format.SampleRate)), chunkFrames)
 
 	live := &Live{
 		redialer: redialer, err: nil, stop: feed.Stop, cancel: cancel, space: make(chan struct{}, 1),
@@ -175,9 +175,9 @@ func (l *Live) Reconnecting() bool {
 // Seek refuses, because a live stream cannot seek.
 //
 // Returns:
-//   - error: [media.ErrNotSeekable].
+//   - error: [audio.ErrNotSeekable].
 func (l *Live) Seek(int) error {
-	return media.ErrNotSeekable
+	return audio.ErrNotSeekable
 }
 
 // Stream fills samples from the buffer, with silence for what the buffer lacks. So the audio

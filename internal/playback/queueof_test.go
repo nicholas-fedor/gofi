@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
@@ -44,7 +45,7 @@ func detailTracks() []media.Track {
 	for i, row := range rows {
 		tracks = append(tracks, media.Track{
 			Source: "local", Ref: fmt.Sprintf("mezzanine/%02d", i+1), Title: row.title, Artist: "Massive Attack",
-			Album: "Mezzanine", Genre: "Trip hop", Format: media.Format{Codec: "FLAC", BitDepth: 16, SampleRate: 44100},
+			Album: "Mezzanine", Genre: "Trip hop", Format: audio.Format{Codec: "FLAC", BitDepth: 16, SampleRate: 44100},
 			Year: 1998, Disc: 1, Number: i + 1, Duration: row.length,
 		})
 	}
@@ -72,7 +73,7 @@ func TestQueueOf(t *testing.T) {
 
 	assert.Equal(t, Item{
 		Source: "local", Ref: "mezzanine/06", Title: "Dissolved Girl", Artist: "Massive Attack",
-		Album: "Mezzanine", Format: media.Format{Codec: "FLAC", BitDepth: 16, SampleRate: 44100}, Year: 1998,
+		Album: "Mezzanine", Format: audio.Format{Codec: "FLAC", BitDepth: 16, SampleRate: 44100}, Year: 1998,
 		Number: 6, TrackCount: 11, Duration: minSec(6, 5),
 	}, items[5])
 }

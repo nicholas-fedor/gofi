@@ -9,9 +9,9 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/audio/decode"
 	"github.com/nicholas-fedor/gofi/internal/audio/engine"
-	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
 // reopen is a seek waiting for its track to open at the new position on a goroutine of its own.
@@ -87,7 +87,7 @@ func (c *Controller) finishReopen(ctx context.Context, res *reopenResult) {
 
 		// Nobody waits for a restart's answer, so a failure other than a stream that cannot seek
 		// shows in the state.
-		if pending.reply == nil && !errors.Is(res.err, media.ErrNotSeekable) {
+		if pending.reply == nil && !errors.Is(res.err, audio.ErrNotSeekable) {
 			c.state.Err = err
 		}
 
@@ -159,7 +159,7 @@ func (c *Controller) newTrack(id uint64, dec *decode.Decoded, cancel context.Can
 //
 // Returns:
 //   - error: a failure that tells the command loop not to reply when reply will get the result,
-//     nil when nobody waits, or [media.ErrNotSeekable] and [ErrNotFound] at once.
+//     nil when nobody waits, or [audio.ErrNotSeekable] and [ErrNotFound] at once.
 func (c *Controller) startReopen(ctx context.Context, heard *engine.Track, pos time.Duration, reply chan error) error {
 	id := c.loaded[heard]
 
@@ -169,7 +169,7 @@ func (c *Controller) startReopen(ctx context.Context, heard *engine.Track, pos t
 	}
 
 	if !c.opener.CanOpenAt(&entry.Item) {
-		return media.ErrNotSeekable
+		return audio.ErrNotSeekable
 	}
 
 	c.cancelReopen(nil)

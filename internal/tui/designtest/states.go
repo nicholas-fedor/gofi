@@ -6,6 +6,7 @@ package designtest
 import (
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/audio/output"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
@@ -133,7 +134,7 @@ func ServerState() playback.State {
 func localItem(track *boardTrack) playback.Item {
 	return playback.Item{
 		Source: source.LocalKey, Ref: "", Title: track.title, Artist: boardArtist, Album: boardAlbum, AlbumRef: "",
-		Genre: "", From: media.Origin{}, Format: media.Format{}, Gain: media.Gain{}, Year: boardYear, Disc: 0,
+		Genre: "", From: media.Origin{}, Format: audio.Format{}, Gain: audio.Gain{}, Year: boardYear, Disc: 0,
 		Number: 0, TrackCount: 0, Duration: track.length,
 	}
 }
@@ -152,7 +153,7 @@ func localItem(track *boardTrack) playback.Item {
 //nolint:mnd // The position and the length are the boards' data.
 func playing(queue []playback.Entry, current uint64) playback.State {
 	return playback.State{
-		Err: nil, StreamTitle: "", Queue: queue, Stream: media.Live{}, Gain: playback.AppliedGain{},
+		Err: nil, StreamTitle: "", Queue: queue, Stream: audio.Live{}, Gain: playback.AppliedGain{},
 		Version: 0, QueueVersion: 0, Seeks: 0, Current: current, Position: MinSec(2, 7),
 		Duration: MinSec(6, 5), Volume: boardVolume, Status: playback.StatusPlaying, Repeat: playback.RepeatAll,
 		Shuffle:      false,

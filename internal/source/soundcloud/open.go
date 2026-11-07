@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/stream/readahead"
 
@@ -22,14 +23,14 @@ import (
 //   - ref: the track's URN.
 //
 // Returns:
-//   - *media.Stream: the audio.
+//   - *audio.Stream: the audio.
 //   - error: as [Source.OpenAt] returns.
-func (s *Source) Open(ctx context.Context, ref string) (*media.Stream, error) {
+func (s *Source) Open(ctx context.Context, ref string) (*audio.Stream, error) {
 	return s.OpenAt(ctx, ref, 0)
 }
 
 // OpenAt starts a track's stream partway through, at the HLS segment that holds offset, with
-// [media.Stream.Start] saying where.
+// [audio.Stream.Start] saying where.
 //
 // Parameters:
 //   - ctx: bounds the stream for as long as it plays.
@@ -37,11 +38,11 @@ func (s *Source) Open(ctx context.Context, ref string) (*media.Stream, error) {
 //   - offset: where to start.
 //
 // Returns:
-//   - *media.Stream: the audio, read ahead.
+//   - *audio.Stream: the audio, read ahead.
 //   - error: [ErrBadRef], [ErrPreviewOnly] for a track SoundCloud serves the account as a
 //     preview alone, [ErrUnavailable] for one it does not stream, [ErrDRM], an HLS refusal such
 //     as [hls.ErrEncrypted], or as the API calls return.
-func (s *Source) OpenAt(ctx context.Context, ref string, offset time.Duration) (*media.Stream, error) {
+func (s *Source) OpenAt(ctx context.Context, ref string, offset time.Duration) (*audio.Stream, error) {
 	err := checkTrack(ref)
 	if err != nil {
 		return nil, err
@@ -75,9 +76,9 @@ func (s *Source) OpenAt(ctx context.Context, ref string, offset time.Duration) (
 //   - offset: where to start.
 //
 // Returns:
-//   - *media.Stream: the audio, read ahead, named by its segments' format.
+//   - *audio.Stream: the audio, read ahead, named by its segments' format.
 //   - error: [ErrDRM], the HLS reader's refusal, or the link's failure.
-func (s *Source) openHLS(ctx context.Context, link string, offset time.Duration) (*media.Stream, error) {
+func (s *Source) openHLS(ctx context.Context, link string, offset time.Duration) (*audio.Stream, error) {
 	target, err := s.api.media(ctx, link)
 	if err != nil {
 		return nil, fmt.Errorf("open the SoundCloud stream: %w", err)
@@ -92,7 +93,7 @@ func (s *Source) openHLS(ctx context.Context, link string, offset time.Duration)
 
 	// Each segment must arrive within its deadline of 30 seconds to 2 minutes, so a server that
 	// stops sending ends the read without a stall guard.
-	return &media.Stream{
+	return &audio.Stream{
 		Body: readahead.New(stream, 0), Redial: nil, Live: nil, Codec: stream.Encoding(), Path: "",
 		Start: stream.Start(), Length: stream.Length(),
 	}, nil
@@ -107,10 +108,10 @@ func (s *Source) openHLS(ctx context.Context, link string, offset time.Duration)
 //   - offset: where to start.
 //
 // Returns:
-//   - *media.Stream: the audio, read ahead.
+//   - *audio.Stream: the audio, read ahead.
 //   - error: [ErrPreviewOnly] for a track with a preview alone, [ErrUnavailable] for one with no
 //     stream, or the stream's failure.
-func (s *Source) openStream(ctx context.Context, links *streamLinks, offset time.Duration) (*media.Stream, error) {
+func (s *Source) openStream(ctx context.Context, links *streamLinks, offset time.Duration) (*audio.Stream, error) {
 	switch {
 	case links.AAC != "":
 		return s.openHLS(ctx, links.AAC, offset)

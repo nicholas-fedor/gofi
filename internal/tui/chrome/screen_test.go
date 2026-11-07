@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/tui/artwork"
 	"github.com/nicholas-fedor/gofi/internal/tui/canvas"
@@ -82,7 +82,7 @@ func TestDrawFull(t *testing.T) {
 
 	st := designtest.HistoryState()
 	for i := range st.Queue {
-		st.Queue[i].Item.Format = media.Format{Codec: "FLAC", BitDepth: 16, SampleRate: 44100, Bitrate: 900}
+		st.Queue[i].Item.Format = audio.Format{Codec: "FLAC", BitDepth: 16, SampleRate: 44100, Bitrate: 900}
 	}
 
 	screen := screenOf(&st, 0)
@@ -177,11 +177,11 @@ func TestTrackFormat(t *testing.T) {
 	t.Parallel()
 
 	st := designtest.State()
-	st.Queue[0].Item.Format = media.Format{Codec: "FLAC", BitDepth: 24, SampleRate: 96000, Bitrate: 2400}
+	st.Queue[0].Item.Format = audio.Format{Codec: "FLAC", BitDepth: 24, SampleRate: 96000, Bitrate: 2400}
 	assert.Equal(t, "FLAC · 24-bit · 96 kHz", trackFormat(&st))
 
 	live := st
-	live.Stream = media.Live{Name: "FIP", Genre: "", Description: "", Format: media.Format{Codec: "AAC", BitDepth: 0, SampleRate: 48000, Bitrate: 128}, Variable: false}
+	live.Stream = audio.Live{Name: "FIP", Genre: "", Description: "", Format: audio.Format{Codec: "AAC", BitDepth: 0, SampleRate: 48000, Bitrate: 128}, Variable: false}
 	assert.Empty(t, trackFormat(&live))
 
 	assert.Empty(t, trackFormat(&playback.State{}))

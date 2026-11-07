@@ -11,6 +11,7 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
@@ -90,7 +91,7 @@ func (a Album) Added() time.Time {
 // Returns:
 //   - [time.Duration]: the length, or 0 when unknown, negative or too long for a duration.
 func (a Album) Length() time.Duration {
-	length, ok := media.FrameTime(int64(a.Duration), 1)
+	length, ok := audio.FrameTime(int64(a.Duration), 1)
 	if !ok {
 		return 0
 	}

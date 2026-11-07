@@ -7,13 +7,13 @@ import (
 	"context"
 	"errors"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/audio"
 )
 
 // Source opens items by reference.
 type Source interface {
 	// Open returns the stream for ref. The caller closes it.
-	Open(ctx context.Context, ref string) (*media.Stream, error)
+	Open(ctx context.Context, ref string) (*audio.Stream, error)
 }
 
 // ErrUnknownSource is returned for an item of a source that does not play, such as one that is

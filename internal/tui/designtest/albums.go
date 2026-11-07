@@ -11,6 +11,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/source"
@@ -226,7 +227,7 @@ func (b *AlbumsBrowser) counted(ref string) []media.Track {
 	for i := range album.Tracks {
 		tracks = append(tracks, media.Track{
 			Source: album.Source, Ref: ref + "/" + strconv.Itoa(i+1), Title: strconv.Itoa(i + 1), Artist: album.Artist,
-			Album: album.Title, AlbumRef: ref, Genre: "", Format: media.Format{}, Gain: media.Gain{}, Year: album.Year,
+			Album: album.Title, AlbumRef: ref, Genre: "", Format: audio.Format{}, Gain: audio.Gain{}, Year: album.Year,
 			Disc: 0, Number: i + 1, Duration: album.Duration / time.Duration(album.Tracks),
 		})
 	}

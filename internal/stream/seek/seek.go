@@ -12,10 +12,9 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/stream/readahead"
 
-	"github.com/nicholas-fedor/gofi/internal/audio/codecs"
 	"github.com/nicholas-fedor/gofi/internal/audio/header"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 )
@@ -51,7 +50,7 @@ type Plan struct {
 	// prefix is the header that goes in front of the range.
 	prefix []byte
 	// Codec is the format of the spliced stream.
-	Codec media.Codec
+	Codec audio.Codec
 	// First is the range's first byte in the file.
 	First int64
 	// Last is the range's last byte, or -1 for the end of the file.
@@ -94,10 +93,10 @@ var (
 //   - offset: where to start in the track.
 //
 // Returns:
-//   - *media.Stream: the stream, read ahead, with where it starts and the track's length.
+//   - *audio.Stream: the stream, read ahead, with where it starts and the track's length.
 //   - error: [ErrUnspliceable], [httpx.ErrNoRanges] for a server that does not send ranges, or
 //     the fetch failure.
-func Open(ctx context.Context, fetcher Fetcher, offset time.Duration) (*media.Stream, error) {
+func Open(ctx context.Context, fetcher Fetcher, offset time.Duration) (*audio.Stream, error) {
 	cut, err := Find(ctx, fetcher, offset)
 	if err != nil {
 		return nil, err
@@ -201,9 +200,9 @@ func (f *file) fetch(ctx context.Context, off int64, count int) ([]byte, error) 
 //   - cut: the plan.
 //
 // Returns:
-//   - *media.Stream: the stream, read ahead.
+//   - *audio.Stream: the stream, read ahead.
 //   - error: [httpx.ErrNoRanges], or the fetch or alignment failure.
-func openPlan(ctx context.Context, fetcher Fetcher, cut *Plan) (*media.Stream, error) {
+func openPlan(ctx context.Context, fetcher Fetcher, cut *Plan) (*audio.Stream, error) {
 	resp, err := fetcher.Fetch(ctx, cut.First, cut.Last)
 	if err != nil {
 		return nil, fmt.Errorf("fetch audio: %w", err)
@@ -226,7 +225,7 @@ func openPlan(ctx context.Context, fetcher Fetcher, cut *Plan) (*media.Stream, e
 		return nil, err //nolint:wrapcheck // The splice's own alignment failure says what failed.
 	}
 
-	return &media.Stream{
+	return &audio.Stream{
 		Body: body, Redial: nil, Live: nil, Codec: cut.Codec, Path: "", Start: cut.Start, Length: cut.Length,
 	}, nil
 }
@@ -262,7 +261,7 @@ func (f *file) plan(ctx context.Context, offset time.Duration) (*Plan, error) {
 	}
 
 	_, frame := header.ParseMPEGFrame(magic)
-	if frame || codecs.ForMIME(f.contentType) == media.CodecMP3 {
+	if frame || audio.CodecForMIME(f.contentType) == audio.CodecMP3 {
 		return f.mp3(ctx, start, offset)
 	}
 

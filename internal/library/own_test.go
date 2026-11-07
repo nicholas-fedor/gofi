@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/library/availability"
 
 	"github.com/stretchr/testify/assert"
@@ -58,8 +59,8 @@ func (g goneTitles) Check(_ context.Context, items []playback.Item) ([]availabil
 func songItem(title string) playback.Item {
 	return playback.Item{
 		Source: "subsonic:3", Ref: "tr-" + title, Title: title, Artist: "Portishead", Album: "Dummy",
-		AlbumRef: "al-9", Format: media.Format{Codec: "MP3", BitDepth: 0, SampleRate: 44100, Bitrate: 320},
-		Gain: media.NewGain(new(-4.0), nil, nil, nil), Year: 1994, Disc: 2, Number: 4, TrackCount: 11,
+		AlbumRef: "al-9", Format: audio.Format{Codec: "MP3", BitDepth: 0, SampleRate: 44100, Bitrate: 320},
+		Gain: audio.NewGain(new(-4.0), nil, nil, nil), Year: 1994, Disc: 2, Number: 4, TrackCount: 11,
 		Duration: 4 * time.Minute,
 	}
 }

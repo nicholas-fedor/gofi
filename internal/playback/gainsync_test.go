@@ -12,7 +12,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/audio"
 )
 
 // onAlbum returns a queue item of the test source on an album, with gain data.
@@ -24,7 +24,7 @@ import (
 //
 // Returns:
 //   - Item: the item.
-func onAlbum(ref, album string, gain media.Gain) Item {
+func onAlbum(ref, album string, gain audio.Gain) Item {
 	return Item{Source: "test", Ref: ref, Title: ref, AlbumRef: album, Gain: gain}
 }
 
@@ -36,8 +36,8 @@ func onAlbum(ref, album string, gain media.Gain) Item {
 //
 // Returns:
 //   - Gain: the gain data.
-func dbGain(track, album float64) media.Gain {
-	return media.Gain{TrackGain: track, AlbumGain: album, TrackGainKnown: true, AlbumGainKnown: true}
+func dbGain(track, album float64) audio.Gain {
+	return audio.Gain{TrackGain: track, AlbumGain: album, TrackGainKnown: true, AlbumGainKnown: true}
 }
 
 // factor returns the sample multiplier of a gain in dB.
@@ -60,7 +60,7 @@ func TestBesideAlbum(t *testing.T) {
 
 	q := newQueue(rand.New(rand.NewPCG(1, 2)))
 	q.add([]Item{
-		onAlbum("a1", "A", media.Gain{}), onAlbum("a2", "A", media.Gain{}), onAlbum("b1", "B", media.Gain{}),
+		onAlbum("a1", "A", audio.Gain{}), onAlbum("a2", "A", audio.Gain{}), onAlbum("b1", "B", audio.Gain{}),
 		{Source: "other", Ref: "x1", AlbumRef: "B"},
 		{Source: "test", Ref: "t1", Album: "Mezzanine"},
 		{Source: "test", Ref: "t2", Album: "Mezzanine"},
@@ -138,7 +138,7 @@ func TestReplayGainSamples(t *testing.T) {
 	ctx := t.Context()
 
 	require.NoError(t, h.c.SetReplayGain(ctx, GainSettings{Mode: GainTrack, Preamp: 0, Fallback: -12, Clip: false}))
-	require.NoError(t, h.c.Play(ctx, []Item{onAlbum("a", "", dbGain(-6, 0)), onAlbum("b", "", media.Gain{})}, 0))
+	require.NoError(t, h.c.Play(ctx, []Item{onAlbum("a", "", dbGain(-6, 0)), onAlbum("b", "", audio.Gain{})}, 0))
 	h.settle(t)
 
 	out := h.sink.Advance(150)

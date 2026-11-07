@@ -18,6 +18,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/e2e/fake/subsonictest"
 	"github.com/nicholas-fedor/gofi/internal/accounts"
+	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
@@ -32,9 +33,9 @@ var (
 	fakeAdded = time.Date(2024, time.May, 1, 10, 0, 0, 0, time.UTC)
 	// fakeFormat is the format of every song on the fake server, a 16-bit FLAC at 44.1 kHz
 	// and 1,011 kbps.
-	fakeFormat = media.Format{Codec: "FLAC", BitDepth: 16, SampleRate: 44100, Bitrate: 1011}
+	fakeFormat = audio.Format{Codec: "FLAC", BitDepth: 16, SampleRate: 44100, Bitrate: 1011}
 	// fakeGain is the gain data of every song on the fake server, from its replayGain.
-	fakeGain = media.Gain{
+	fakeGain = audio.Gain{
 		TrackGain: -7.1, TrackPeak: 0.98, AlbumGain: -6.5, AlbumPeak: 1,
 		TrackGainKnown: true, TrackPeakKnown: true, AlbumGainKnown: true, AlbumPeakKnown: true,
 	}

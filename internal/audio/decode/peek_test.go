@@ -15,7 +15,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/audio"
 )
 
 // errOggDown is the failure of a stream that drops while its codec is read.
@@ -37,7 +37,7 @@ func TestOggCodecBodies(t *testing.T) {
 
 	body, codec, err := oggCodec(file)
 	require.NoError(t, err)
-	assert.Equal(t, media.CodecOpus, codec)
+	assert.Equal(t, audio.CodecOpus, codec)
 
 	got, err := io.ReadAll(body)
 	require.NoError(t, err)
@@ -46,7 +46,7 @@ func TestOggCodecBodies(t *testing.T) {
 
 	body, codec, err = oggCodec(io.NopCloser(bytes.NewReader(data)))
 	require.NoError(t, err)
-	assert.Equal(t, media.CodecOpus, codec)
+	assert.Equal(t, audio.CodecOpus, codec)
 
 	got, err = io.ReadAll(body)
 	require.NoError(t, err)
@@ -69,13 +69,13 @@ func TestOggCodecNames(t *testing.T) {
 
 	tests := map[string]struct {
 		head []byte
-		want media.Codec
+		want audio.Codec
 	}{
-		"opus file":    {head: opus, want: media.CodecOpus},
-		"flac in ogg":  {head: flac, want: media.CodecOggFLAC},
-		"short":        {head: []byte("OggS"), want: media.CodecVorbis},
-		"not ogg":      {head: []byte("ID3 and then some more bytes than a page header"), want: media.CodecVorbis},
-		"cut segments": {head: flac[:oggPageHeader], want: media.CodecVorbis},
+		"opus file":    {head: opus, want: audio.CodecOpus},
+		"flac in ogg":  {head: flac, want: audio.CodecOggFLAC},
+		"short":        {head: []byte("OggS"), want: audio.CodecVorbis},
+		"not ogg":      {head: []byte("ID3 and then some more bytes than a page header"), want: audio.CodecVorbis},
+		"cut segments": {head: flac[:oggPageHeader], want: audio.CodecVorbis},
 	}
 
 	for name, tt := range tests {
@@ -97,6 +97,6 @@ func TestOpenOpusInOgg(t *testing.T) {
 	data, err := os.ReadFile(filepath.Join("..", "testdata", "opus-44k.opus"))
 	require.NoError(t, err)
 
-	_, err = Open(t.Context(), Input{Body: io.NopCloser(bytes.NewReader(data)), Codec: media.CodecOgg}, nil)
+	_, err = Open(t.Context(), Input{Body: io.NopCloser(bytes.NewReader(data)), Codec: audio.CodecOgg}, nil)
 	require.ErrorIs(t, err, ErrNeedsFFmpeg)
 }

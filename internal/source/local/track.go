@@ -7,7 +7,7 @@ import (
 	"cmp"
 	"time"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 )
 
@@ -52,7 +52,7 @@ type Track struct {
 	// SampleRate is the number of samples per second the header declares, or 0 when unknown.
 	SampleRate int
 	// Gain is the ReplayGain data the tags give, with the values they do not give flagged.
-	Gain media.Gain
+	Gain audio.Gain
 }
 
 // What the index's codec column keeps beside the names of the codecs gofi decodes itself.
@@ -81,14 +81,14 @@ func (t *Track) AlbumRef() string {
 // header declares, or a name from its decoder or extension when the header was not recognized.
 //
 // Returns:
-//   - media.Format: the format, with the bit depth and sample rate at 0 when unknown.
-func (t *Track) Format() media.Format {
+//   - audio.Format: the format, with the bit depth and sample rate at 0 when unknown.
+func (t *Track) Format() audio.Format {
 	codec := t.StreamCodec
 	if codec == "" {
 		codec = codecName(t)
 	}
 
-	return media.Format{Codec: codec, BitDepth: t.BitDepth, SampleRate: t.SampleRate, Bitrate: 0}
+	return audio.Format{Codec: codec, BitDepth: t.BitDepth, SampleRate: t.SampleRate, Bitrate: 0}
 }
 
 // Item returns the queue item that plays the track's file from its path, with the track's

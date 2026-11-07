@@ -16,6 +16,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/e2e/fake/subsonictest"
 	"github.com/nicholas-fedor/gofi/internal/accounts"
+	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
@@ -200,7 +201,7 @@ func TestServerServerTrack(t *testing.T) {
 	assert.True(t, ok)
 	assert.Equal(t, "s1", track.Ref)
 	assert.Equal(t, "al7", track.AlbumRef)
-	assert.Equal(t, media.Gain{TrackGain: -3.5, AlbumPeak: 0.9, TrackGainKnown: true, AlbumPeakKnown: true}, track.Gain)
+	assert.Equal(t, audio.Gain{TrackGain: -3.5, AlbumPeak: 0.9, TrackGainKnown: true, AlbumPeakKnown: true}, track.Gain)
 	assert.Equal(t, track.Gain, playback.ItemOf(track).Gain, "the queue item carries the gain data")
 
 	_, ok = server.track(&Song{ID: "", Title: "Teardrop"})

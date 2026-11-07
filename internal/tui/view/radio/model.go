@@ -9,9 +9,9 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/audio/ffmpeg"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
-	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/paging"
@@ -31,7 +31,7 @@ type Station struct {
 	URL string
 	// Genre is the station's genre, or "".
 	Genre string
-	// Codec labels the stream's codec as [media.Codec.String] does, such as MP3 or VORBIS, or "".
+	// Codec labels the stream's codec as [audio.Codec.String] does, such as MP3 or VORBIS, or "".
 	Codec string
 	// Country is the station's country code, such as US, or "".
 	Country string
@@ -103,7 +103,7 @@ type State struct {
 	failed map[string]bool
 	// stream is what the current station's stream last said about itself. The stations load
 	// again when it changes, because the report fills the station's unknown details.
-	stream media.Live
+	stream audio.Live
 	// pos is the cursor and the first visible row.
 	pos paging.Position
 	// rows is how many rows fit inside the panel, or 0 when not known yet.
@@ -147,7 +147,7 @@ func New(rt *view.Runtime, deps *Deps) *State {
 	return &State{
 		rt: rt, deps: *deps, err: nil, since: time.Time{}, seen: time.Time{},
 		browse: browse.New(rt, &browse.Deps{Directory: deps.Directory, Noter: deps.Noter, Adder: deps.Adder}),
-		title:  streamKey{title: "", entry: 0}, stream: media.Live{}, stations: nil, failed: map[string]bool{},
+		title:  streamKey{title: "", entry: 0}, stream: audio.Live{}, stations: nil, failed: map[string]bool{},
 		pos: paging.Position{Cursor: 0, Offset: 0}, rows: 0, loaded: false, streaming: false,
 	}
 }
@@ -254,7 +254,7 @@ func (s *State) observe(st *playback.State) tea.Cmd {
 	if st.Stream != s.stream {
 		s.stream = st.Stream
 
-		if s.loaded && st.Stream != (media.Live{}) {
+		if s.loaded && st.Stream != (audio.Live{}) {
 			reload = s.list()
 		}
 	}

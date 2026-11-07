@@ -14,7 +14,7 @@ import (
 
 	"github.com/gopxl/beep/v2"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/audio"
 )
 
 // seekPoint is a SEEKTABLE entry: the first sample of a frame and where the frame starts,
@@ -138,7 +138,7 @@ func (f *file) flac(ctx context.Context, blocks int64, offset time.Duration) (*P
 	length := rate.D(int(total))             //nolint:gosec // See above.
 
 	return &Plan{
-		align: flacFrame, Codec: media.CodecFLAC, prefix: prefix, First: first, Last: -1, Start: start, Length: length,
+		align: flacFrame, Codec: audio.CodecFLAC, prefix: prefix, First: first, Last: -1, Start: start, Length: length,
 	}, nil
 }
 

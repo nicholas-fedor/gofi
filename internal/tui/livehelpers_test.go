@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 )
@@ -27,11 +27,11 @@ const (
 // radioScreenStream returns what the board's station says about its stream.
 //
 // Returns:
-//   - media.Live: SomaFM Groove Salad's MP3 stream at 128 kbps with ICY metadata.
-func radioScreenStream() media.Live {
-	return media.Live{
+//   - audio.Live: SomaFM Groove Salad's MP3 stream at 128 kbps with ICY metadata.
+func radioScreenStream() audio.Live {
+	return audio.Live{
 		Name: "SomaFM: Groove Salad", Genre: "Ambient", Description: "Ambient beats & grooves",
-		Format:   media.Format{Codec: "MP3", BitDepth: 0, SampleRate: 0, Bitrate: 128},
+		Format:   audio.Format{Codec: "MP3", BitDepth: 0, SampleRate: 0, Bitrate: 128},
 		Variable: false, ICY: true,
 	}
 }

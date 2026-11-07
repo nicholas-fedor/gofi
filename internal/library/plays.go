@@ -7,6 +7,7 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/library/availability"
 
 	"github.com/nicholas-fedor/gofi/internal/library/history"
@@ -61,8 +62,8 @@ func (l *Lists) Recent(ctx context.Context) (Plays, error) {
 func PlayItem(play *history.Play) playback.Item {
 	return playback.Item{
 		Source: play.Source, Ref: play.Ref, Title: play.Title, Artist: play.Artist, Album: play.Album,
-		AlbumRef: play.AlbumRef, Genre: "", From: media.Origin{Source: "", Ref: ""}, Format: media.Format{},
-		Gain: media.Gain{}, Year: play.Year, Disc: 0, Number: 0, TrackCount: 0, Duration: play.Duration,
+		AlbumRef: play.AlbumRef, Genre: "", From: media.Origin{Source: "", Ref: ""}, Format: audio.Format{},
+		Gain: audio.Gain{}, Year: play.Year, Disc: 0, Number: 0, TrackCount: 0, Duration: play.Duration,
 	}
 }
 
@@ -83,7 +84,7 @@ func PlayTrack(play *history.Play) media.Track {
 
 	return media.Track{
 		Source: play.Source, Ref: play.Ref, Title: title, Artist: artist, Album: play.Album, AlbumRef: play.AlbumRef,
-		Genre: "", Format: media.Format{}, Gain: media.Gain{}, Year: play.Year, Disc: 0, Number: 0,
+		Genre: "", Format: audio.Format{}, Gain: audio.Gain{}, Year: play.Year, Disc: 0, Number: 0,
 		Duration: play.Duration,
 	}
 }

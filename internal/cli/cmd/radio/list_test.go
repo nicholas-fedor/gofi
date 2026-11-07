@@ -11,9 +11,9 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/audio"
 	radioflags "github.com/nicholas-fedor/gofi/internal/cli/flags/radio"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
-	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
 // TestListStations covers an empty list, and the stations listed by name. Each shows the details
@@ -35,13 +35,13 @@ func TestListStations(t *testing.T) {
 		&radioflags.AddFlags{}))
 
 	sess := openSession(t, data)
-	require.NoError(t, stations.Fill(ctx, sess.Store, "https://ice.somafm.com/groovesalad-128-mp3", media.Live{
+	require.NoError(t, stations.Fill(ctx, sess.Store, "https://ice.somafm.com/groovesalad-128-mp3", audio.Live{
 		Name: "", Genre: "Chill", Description: "", Variable: false, ICY: true,
-		Format: media.Format{Codec: "MP3", BitDepth: 0, SampleRate: 0, Bitrate: 128},
+		Format: audio.Format{Codec: "MP3", BitDepth: 0, SampleRate: 0, Bitrate: 128},
 	}))
-	require.NoError(t, stations.Fill(ctx, sess.Store, "https://radio.example/flac", media.Live{
+	require.NoError(t, stations.Fill(ctx, sess.Store, "https://radio.example/flac", audio.Live{
 		Name: "", Genre: "", Description: "", Variable: true, ICY: false,
-		Format: media.Format{Codec: "FLAC", BitDepth: 0, SampleRate: 0, Bitrate: 900},
+		Format: audio.Format{Codec: "FLAC", BitDepth: 0, SampleRate: 0, Bitrate: 900},
 	}))
 	require.NoError(t, sess.Close())
 

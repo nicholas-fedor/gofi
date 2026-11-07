@@ -13,8 +13,7 @@ import (
 
 	"github.com/fsnotify/fsnotify"
 
-	"github.com/nicholas-fedor/gofi/internal/audio/codecs"
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/audio"
 )
 
 // created takes in a path that appeared in a watched folder. A new folder is watched at once,
@@ -50,7 +49,7 @@ func (l *loop) created(ctx context.Context, root, path string) {
 //   - root: the music folder.
 //   - path: the file.
 func (l *loop) changedFile(root, path string) {
-	if codecs.ForName(path) == media.CodecUnknown {
+	if audio.CodecForName(path) == audio.CodecUnknown {
 		return
 	}
 

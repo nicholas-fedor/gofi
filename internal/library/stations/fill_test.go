@@ -12,7 +12,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/open"
 	"github.com/nicholas-fedor/gofi/internal/source"
@@ -25,11 +25,11 @@ var _ open.Recorder = (*Recorder)(nil)
 const grooveURL = "https://ice.somafm.com/groovesalad-128-mp3"
 
 // grooveReport is what the Groove Salad stream says about itself.
-var grooveReport = media.Live{
+var grooveReport = audio.Live{
 	Name:        "SomaFM: Groove Salad",
 	Genre:       "Ambient Chill",
 	Description: "Ambient beats & grooves",
-	Format:      media.Format{Codec: "MP3", BitDepth: 0, SampleRate: 0, Bitrate: 128},
+	Format:      audio.Format{Codec: "MP3", BitDepth: 0, SampleRate: 0, Bitrate: 128},
 	Variable:    false,
 	ICY:         true,
 }
@@ -85,9 +85,9 @@ func TestFillUnknownStaysUnknown(t *testing.T) {
 	_, err := NewLibrary(db).AddStation(ctx, "Paradise", "https://radio.example/flac", Details{})
 	require.NoError(t, err)
 
-	silent := media.Live{
+	silent := audio.Live{
 		Name: "", Genre: "", Description: "", Variable: true, ICY: false,
-		Format: media.Format{Codec: "", BitDepth: 0, SampleRate: 0, Bitrate: -5},
+		Format: audio.Format{Codec: "", BitDepth: 0, SampleRate: 0, Bitrate: -5},
 	}
 	require.NoError(t, Fill(ctx, db, "https://radio.example/flac", silent))
 

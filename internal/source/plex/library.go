@@ -13,7 +13,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/audio"
 )
 
 // Metadata is one item of a music library: an artist, an album, a track or a playlist. Each
@@ -218,7 +218,7 @@ func (m *Metadata) Genre() string {
 // Returns:
 //   - [time.Duration]: the length, or 0 when unknown, negative or too long for a duration.
 func (m *Metadata) Length() time.Duration {
-	length, ok := media.FrameTime(m.Duration, int(time.Second/time.Millisecond))
+	length, ok := audio.FrameTime(m.Duration, int(time.Second/time.Millisecond))
 	if !ok {
 		return 0
 	}

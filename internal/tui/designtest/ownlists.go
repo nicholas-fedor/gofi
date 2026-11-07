@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/library/availability"
 
 	"github.com/nicholas-fedor/gofi/internal/library"
@@ -112,7 +113,7 @@ func LateNightEntries() []playlists.Entry {
 		each := shown[i%len(shown)]
 		item := playback.Item{
 			Source: each.source, Ref: fmt.Sprintf("late-%02d", i), Title: each.title, Artist: each.artist, Album: "",
-			AlbumRef: "", Genre: "", From: playlists.Origin(LateNightID), Format: media.Format{}, Gain: media.Gain{},
+			AlbumRef: "", Genre: "", From: playlists.Origin(LateNightID), Format: audio.Format{}, Gain: audio.Gain{},
 			Year: 0, Disc: 0, Number: 0, TrackCount: 0, Duration: each.length,
 		}
 

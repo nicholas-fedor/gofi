@@ -11,17 +11,17 @@ import (
 	"sync"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/audio/decode"
 	"github.com/nicholas-fedor/gofi/internal/audio/engine"
 	"github.com/nicholas-fedor/gofi/internal/audio/output"
-	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/refusal"
 )
 
 // Opener opens queue items for decoding, as the controller's one port to the sources.
 type Opener interface {
 	// Open returns a decoder for item. The controller closes it when done. A live stream's
-	// decoder carries the stream's [media.LiveFeed] in Live.
+	// decoder carries the stream's [audio.LiveFeed] in Live.
 	Open(ctx context.Context, item *Item) (*decode.Decoded, error)
 	// OpenAt opens item partway through, for seeking in a track that cannot seek in place, such
 	// as a song a media server streams. It returns a decoder that starts at offset, or as near
@@ -94,7 +94,7 @@ type Controller struct {
 	unsubs   chan *subscriber
 	// streams holds what each live stream said about itself when it opened. It is keyed by the
 	// stream's source and ref, and holds only the streams that queue entries still play.
-	streams map[string]media.Live
+	streams map[string]audio.Live
 	// titles holds the latest title each live stream reported. It is keyed by the stream's source
 	// and ref, and holds only the streams that queue entries still play.
 	titles map[string]string
@@ -187,7 +187,7 @@ func New(sink output.DeviceSink, eng *engine.Engine, opener Opener, opts Options
 		failures:  make(map[uint64]error),
 		ended:     nil,
 		subs:      nil,
-		streams:   make(map[string]media.Live),
+		streams:   make(map[string]audio.Live),
 		titles:    make(map[string]string),
 		cancels:   make(map[*engine.Track]context.CancelFunc),
 		state:     startState(),
@@ -427,7 +427,7 @@ func (c *Controller) snapshot() State {
 	st.Shuffle = c.queue.shuffle
 	st.Output = c.sink.Device()
 	st.StreamTitle = ""
-	st.Stream = media.Live{}
+	st.Stream = audio.Live{}
 
 	if entry, ok := c.queue.entry(st.Current); ok {
 		key := streamKey(entry.Item.Source, entry.Item.Ref)
@@ -453,7 +453,7 @@ func startState() State {
 	return State{
 		Err:          nil,
 		StreamTitle:  "",
-		Stream:       media.Live{},
+		Stream:       audio.Live{},
 		Gain:         AppliedGain{DB: 0, Peak: 0, Source: GainNone, Limited: false},
 		Queue:        nil,
 		Version:      0,

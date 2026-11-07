@@ -10,8 +10,8 @@ import (
 	"os"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/library/availability"
-	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/refusal"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
@@ -266,7 +266,7 @@ func scanPlaylist(rows *sql.Rows) (Playlist, error) {
 	playlist.Created, playlist.Updated = time.Unix(created, 0), time.Unix(updated, 0)
 	playlist.Count = int(count)
 	// The entries' lengths can add up past the longest Duration, which the length then is.
-	playlist.Duration, _ = media.FrameTime(durationMS, int(time.Second/time.Millisecond))
+	playlist.Duration, _ = audio.FrameTime(durationMS, int(time.Second/time.Millisecond))
 
 	return playlist, nil
 }

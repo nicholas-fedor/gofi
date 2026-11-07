@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
@@ -162,11 +163,11 @@ func (e *entry) track(key string) media.Track {
 	artist := firstOf(e.Artist, strings.Join(e.Artists, ", "), owner(e.Channel), owner(e.Uploader))
 
 	// A length yt-dlp leaves out is 0, and one too long for a Duration is the longest.
-	length, _ := media.SecondsTime(e.Duration)
+	length, _ := audio.SecondsTime(e.Duration)
 
 	return media.Track{
 		Source: key, Ref: e.ID, Title: title, Artist: artist, Album: e.Album, AlbumRef: e.ID, Genre: "",
-		Format: media.Format{}, Gain: media.Gain{}, Year: e.ReleaseYear, Disc: 0, Number: 0,
+		Format: audio.Format{}, Gain: audio.Gain{}, Year: e.ReleaseYear, Disc: 0, Number: 0,
 		Duration: length,
 	}
 }

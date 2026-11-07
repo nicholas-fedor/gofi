@@ -10,12 +10,12 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/audio"
 )
 
 // tagged is gain data with every value given: a track gain of -7 dB at a peak of 0.5, and an
 // album gain of -5 dB at a peak of 0.8.
-var tagged = media.Gain{
+var tagged = audio.Gain{
 	TrackGain: -7, TrackPeak: 0.5, AlbumGain: -5, AlbumPeak: 0.8,
 	TrackGainKnown: true, TrackPeakKnown: true, AlbumGainKnown: true, AlbumPeakKnown: true,
 }
@@ -80,9 +80,9 @@ func TestMultiplier(t *testing.T) {
 func TestApplied(t *testing.T) {
 	t.Parallel()
 
-	trackOnly := media.Gain{TrackGain: -3, TrackGainKnown: true}
-	albumOnly := media.Gain{AlbumGain: -4, AlbumPeak: 0.9, AlbumGainKnown: true, AlbumPeakKnown: true}
-	trackPeakOnly := media.Gain{AlbumGain: -2, TrackPeak: 0.5, AlbumGainKnown: true, TrackPeakKnown: true}
+	trackOnly := audio.Gain{TrackGain: -3, TrackGainKnown: true}
+	albumOnly := audio.Gain{AlbumGain: -4, AlbumPeak: 0.9, AlbumGainKnown: true, AlbumPeakKnown: true}
+	trackPeakOnly := audio.Gain{AlbumGain: -2, TrackPeak: 0.5, AlbumGainKnown: true, TrackPeakKnown: true}
 
 	// tests lists the settings, the gain data and the gain the track plays at.
 	tests := []struct {
@@ -91,7 +91,7 @@ func TestApplied(t *testing.T) {
 		// settings are the ReplayGain settings.
 		settings GainSettings
 		// gain is the track's gain data.
-		gain media.Gain
+		gain audio.Gain
 		// prefer is the gain the mode prefers for the track.
 		prefer GainMode
 		// want is the applied gain.
@@ -113,7 +113,7 @@ func TestApplied(t *testing.T) {
 			want: AppliedGain{DB: -4, Peak: 0.9, Source: GainFromAlbum},
 		},
 		{
-			name: "fallback", settings: GainSettings{Preamp: 6, Fallback: -8}, gain: media.Gain{}, prefer: GainTrack,
+			name: "fallback", settings: GainSettings{Preamp: 6, Fallback: -8}, gain: audio.Gain{}, prefer: GainTrack,
 			want: AppliedGain{DB: -8, Source: GainFromFallback},
 		},
 		{
@@ -134,7 +134,7 @@ func TestApplied(t *testing.T) {
 		},
 		{
 			name: "clip limit on the fallback", settings: GainSettings{Fallback: 9, Clip: true},
-			gain: media.Gain{TrackPeak: 0.5, TrackPeakKnown: true}, prefer: GainTrack,
+			gain: audio.Gain{TrackPeak: 0.5, TrackPeakKnown: true}, prefer: GainTrack,
 			want: AppliedGain{DB: limitFor(0.5), Peak: 0.5, Source: GainFromFallback, Limited: true},
 		},
 		{

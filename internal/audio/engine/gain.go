@@ -6,7 +6,7 @@ package engine
 import (
 	"time"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/audio"
 )
 
 // level is a track's gain stage: the factor its samples are multiplied by, which ramps to a new
@@ -53,7 +53,7 @@ func (e *Engine) SetGain(track *Track, gain float64) {
 // Returns:
 //   - int: the frames in 50 ms at the output rate, and at least 1.
 func (e *Engine) rampFrames() int {
-	return max(media.FrameCount(gainRamp, e.rate), 1)
+	return max(audio.FrameCount(gainRamp, e.rate), 1)
 }
 
 // apply multiplies frames by the gain, stepping a running ramp once per frame. A steady gain of

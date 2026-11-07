@@ -11,7 +11,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/audio"
 )
 
 // TestSlowNextKeepsPlaying covers the entry to follow the current one taking long to open for
@@ -207,7 +207,7 @@ func TestLiveEntryFailsToOpenAfterTrack(t *testing.T) {
 
 	opener := &fakeOpener{
 		frames: map[string]int{"song": testRate},
-		feeds:  map[string]*media.LiveFeed{"gone": new(media.LiveFeed)},
+		feeds:  map[string]*audio.LiveFeed{"gone": new(audio.LiveFeed)},
 	}
 	h := newHarnessFor(t, opener, opener)
 

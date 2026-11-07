@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/audio"
 )
 
 // oggPage returns a first Ogg page of the given stream structure version holding packet.
@@ -178,13 +178,13 @@ func TestOggCodec(t *testing.T) {
 
 	tests := map[string]struct {
 		packet []byte
-		want   media.Codec
+		want   audio.Codec
 	}{
-		"vorbis":  {packet: vorbisPacket(0, 44_100), want: media.CodecVorbis},
-		"opus":    {packet: opusPacket(1, 48_000), want: media.CodecOpus},
-		"flac":    {packet: []byte("\x7fFLAC\x01\x00"), want: media.CodecOggFLAC},
-		"speex":   {packet: []byte("Speex   1.2"), want: media.CodecUnknown},
-		"nothing": {packet: nil, want: media.CodecUnknown},
+		"vorbis":  {packet: vorbisPacket(0, 44_100), want: audio.CodecVorbis},
+		"opus":    {packet: opusPacket(1, 48_000), want: audio.CodecOpus},
+		"flac":    {packet: []byte("\x7fFLAC\x01\x00"), want: audio.CodecOggFLAC},
+		"speex":   {packet: []byte("Speex   1.2"), want: audio.CodecUnknown},
+		"nothing": {packet: nil, want: audio.CodecUnknown},
 	}
 
 	for name, tt := range tests {

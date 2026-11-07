@@ -19,9 +19,9 @@ import (
 
 	"github.com/gopxl/beep/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/audio/decode"
 	"github.com/nicholas-fedor/gofi/internal/audio/output"
-	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
 // Decoder decodes the formats gofi has no native decoder for by running ffmpeg. It has ffmpeg
@@ -136,7 +136,7 @@ func (f *Decoder) Decode(ctx context.Context, in decode.Input) (*decode.Decoded,
 		}
 
 		if err == nil {
-			stream.frames = media.FrameCount(length, stream.rate)
+			stream.frames = audio.FrameCount(length, stream.rate)
 		}
 	}
 
@@ -304,7 +304,7 @@ func clockLength(hours, minutes, seconds []byte) (time.Duration, error) {
 	}
 
 	// The parts add up as seconds in a float, which cannot wrap. The pattern holds no sign.
-	length, _ := media.SecondsTime(float64(wholeHours)*time.Hour.Seconds() +
+	length, _ := audio.SecondsTime(float64(wholeHours)*time.Hour.Seconds() +
 		float64(wholeMinutes)*time.Minute.Seconds() + fracSeconds)
 
 	return length, nil

@@ -106,9 +106,18 @@ linters:
           list-mode: lax
           files:
             - "**/internal/media/*.go"
+          allow:
+            - github.com/nicholas-fedor/gofi/internal/audio$
           deny:
             - pkg: github.com/nicholas-fedor/gofi
-              desc: internal/media is the shared vocabulary and imports nothing of gofi's own
+              desc: internal/media is the shared vocabulary and imports nothing of gofi's own but internal/audio
+        audio-leaf:
+          list-mode: lax
+          files:
+            - "**/internal/audio/*.go"
+          deny:
+            - pkg: github.com/nicholas-fedor/gofi
+              desc: internal/audio is the audio vocabulary and imports nothing of gofi's own
         platform-leaf:
           list-mode: lax
           files:
@@ -146,15 +155,6 @@ linters:
               desc: the doctor, the desktop integrations and the scrobbler sit below the frontends and import none of them
             - pkg: github.com/nicholas-fedor/gofi/internal/tui
               desc: the doctor, the desktop integrations and the scrobbler sit below the frontends and import none of them
-        codecs-leaf:
-          list-mode: lax
-          files:
-            - "**/internal/audio/codecs/*.go"
-          allow:
-            - github.com/nicholas-fedor/gofi/internal/media$
-          deny:
-            - pkg: github.com/nicholas-fedor/gofi
-              desc: internal/audio/codecs is the codec table and imports nothing of gofi's own but internal/media
         stream-readers:
           list-mode: lax
           files:
@@ -422,6 +422,7 @@ linters:
             - "!$test"
             - "!**/mocks/**"
           allow:
+            - github.com/nicholas-fedor/gofi/internal/audio$
             - github.com/nicholas-fedor/gofi/internal/media$
             - github.com/nicholas-fedor/gofi/internal/format$
             - github.com/nicholas-fedor/gofi/internal/tui/foundations/theme$
@@ -823,7 +824,7 @@ linters:
         # beep works out a sample count's time and a time's sample count in 64 bits, which wrap
         # after 53 hours at 48 kHz.
         - pattern: \bSampleRate(\(.*\))?\.(D|N)$
-          msg: Use media.FrameTime or media.FrameCount, which work in 128 bits.
+          msg: Use audio.FrameTime or audio.FrameCount, which work in 128 bits.
         # The package name might be ambiguous.
         # The full import path can be used as additional criteria.
         # Depends on analyze-types below.

@@ -14,6 +14,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/e2e/fake/jellyfintest"
 	"github.com/nicholas-fedor/gofi/internal/accounts"
+	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
@@ -34,7 +35,7 @@ func TestServerTrack(t *testing.T) {
 	require.True(t, ok)
 	assert.Equal(t, media.Track{
 		Source: serverKey, Ref: "j1", Title: "Teardrop", Artist: "Massive Attack, Elizabeth Fraser",
-		Album: "Mezzanine", AlbumRef: "j7", Format: media.Format{Codec: "MP3", BitDepth: 0, SampleRate: 0},
+		Album: "Mezzanine", AlbumRef: "j7", Format: audio.Format{Codec: "MP3", BitDepth: 0, SampleRate: 0},
 		Year: 1998, Disc: 1,
 		Number: 3, Duration: 329 * time.Second,
 	}, track)
@@ -45,7 +46,7 @@ func TestServerTrack(t *testing.T) {
 
 	item.NormalizationGain = new(-4.25)
 	track, _ = server.track(&item)
-	assert.Equal(t, media.Gain{TrackGain: -4.25, TrackGainKnown: true}, track.Gain,
+	assert.Equal(t, audio.Gain{TrackGain: -4.25, TrackGainKnown: true}, track.Gain,
 		"a server without album gains gives the track gain alone")
 
 	item.ID = ""

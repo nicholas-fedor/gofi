@@ -12,6 +12,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
 
@@ -54,7 +55,7 @@ func TestOpen(t *testing.T) {
 
 	t.Cleanup(func() { _ = stream.Body.Close() })
 
-	assert.Equal(t, media.CodecWebM, stream.Codec)
+	assert.Equal(t, audio.CodecWebM, stream.Codec)
 	assert.Zero(t, stream.Start)
 	assert.Equal(t, testLength, stream.Length)
 	assert.Nil(t, stream.Redial)

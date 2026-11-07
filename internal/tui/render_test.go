@@ -14,7 +14,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
@@ -99,7 +99,7 @@ func flacState() playback.State {
 	st := designtest.HistoryState()
 
 	for i := range st.Queue {
-		st.Queue[i].Item.Format = media.Format{Codec: "FLAC", BitDepth: 16, SampleRate: 44100, Bitrate: 0}
+		st.Queue[i].Item.Format = audio.Format{Codec: "FLAC", BitDepth: 16, SampleRate: 44100, Bitrate: 0}
 	}
 
 	return st

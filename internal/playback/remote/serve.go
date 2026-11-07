@@ -8,8 +8,8 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/ipc"
-	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 )
 
@@ -200,7 +200,7 @@ func (d Deps) resolve(ctx context.Context, paths []string) ([]playback.Item, err
 //   - ipc.None: no result.
 //   - error: the controller failure.
 func (d Deps) seek(ctx context.Context, params seekParams) (ipc.None, error) {
-	target, _ := media.FrameTime(params.PositionMs, int(time.Second/time.Millisecond))
+	target, _ := audio.FrameTime(params.PositionMs, int(time.Second/time.Millisecond))
 
 	return ipc.None{}, failed("seek", d.Ctrl.Seek(ctx, target))
 }

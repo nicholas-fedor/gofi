@@ -12,7 +12,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/canvas"
@@ -23,11 +23,11 @@ import (
 // stream at 128 kbps with ICY metadata.
 //
 // Returns:
-//   - media.Live: the stream.
-func stationStream() media.Live {
-	return media.Live{
+//   - audio.Live: the stream.
+func stationStream() audio.Live {
+	return audio.Live{
 		Name: "SomaFM: Groove Salad", Genre: "Ambient", Description: "Ambient beats & grooves",
-		Format:   media.Format{Codec: "MP3", BitDepth: 0, SampleRate: 0, Bitrate: 128},
+		Format:   audio.Format{Codec: "MP3", BitDepth: 0, SampleRate: 0, Bitrate: 128},
 		Variable: false, ICY: true,
 	}
 }
@@ -82,19 +82,19 @@ func TestLiveStream(t *testing.T) {
 	assert.Equal(t, stationStream(), stream)
 
 	quiet := stationState()
-	quiet.Stream = media.Live{Description: "Ambient beats & grooves"}
-	quiet.Queue[len(quiet.Queue)-1].Item.Format = media.Format{Codec: "AAC", Bitrate: 64}
+	quiet.Stream = audio.Live{Description: "Ambient beats & grooves"}
+	quiet.Queue[len(quiet.Queue)-1].Item.Format = audio.Format{Codec: "AAC", Bitrate: 64}
 
 	stream, ok = liveStream(&quiet)
 	require.True(t, ok)
-	assert.Equal(t, media.Format{Codec: "AAC", Bitrate: 64}, stream.Format, "the item's format stands in")
+	assert.Equal(t, audio.Format{Codec: "AAC", Bitrate: 64}, stream.Format, "the item's format stands in")
 	assert.Equal(t, "Ambient beats & grooves", stream.Description)
 
 	track := designState()
 
 	stream, ok = liveStream(&track)
 	assert.False(t, ok)
-	assert.Equal(t, media.Live{}, stream)
+	assert.Equal(t, audio.Live{}, stream)
 }
 
 // TestDrawLiveRow covers the live row in narrower spans:

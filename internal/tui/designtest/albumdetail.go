@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/audio/output"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
@@ -71,7 +72,7 @@ func DetailTracks() []media.Track {
 	for i := range tracks {
 		tracks[i].Ref = fmt.Sprintf("mezzanine/%02d", i+1)
 		tracks[i].Genre = detailGenre
-		tracks[i].Format = media.Format{Codec: "FLAC", BitDepth: 16, SampleRate: 44100, Bitrate: 0}
+		tracks[i].Format = audio.Format{Codec: "FLAC", BitDepth: 16, SampleRate: 44100, Bitrate: 0}
 	}
 
 	return tracks
@@ -93,7 +94,7 @@ func DetailPlayback(key string) playback.State {
 	item.Source = key
 
 	return playback.State{
-		Err: nil, StreamTitle: "", Queue: []playback.Entry{{ID: 1, Item: item}}, Stream: media.Live{},
+		Err: nil, StreamTitle: "", Queue: []playback.Entry{{ID: 1, Item: item}}, Stream: audio.Live{},
 		Gain: playback.AppliedGain{}, Version: 0, QueueVersion: 0, Seeks: 0, Current: 1, Position: MinSec(2, 7),
 		Duration: MinSec(6, 5), Volume: 0.72, Status: playback.StatusPlaying, Repeat: playback.RepeatAll,
 		Shuffle: false, Reconnecting: false, Loading: false,

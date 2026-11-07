@@ -11,8 +11,8 @@ import (
 	"io"
 	"sync"
 
+	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
-	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
 // Reader reads a body on its own goroutine into a bounded buffer, so whoever reads it, such
@@ -88,10 +88,10 @@ func New(body io.ReadCloser, limit int) *Reader {
 //
 // Returns:
 //   - int: [LosslessLimit] for lossless audio, or [DefaultLimit].
-func LimitFor(codec media.Codec) int {
+func LimitFor(codec audio.Codec) int {
 	switch codec {
-	case media.CodecFLAC, media.CodecWAV, media.CodecAIF, media.CodecAIFF, media.CodecAPE, media.CodecWavPack,
-		media.CodecM4A:
+	case audio.CodecFLAC, audio.CodecWAV, audio.CodecAIF, audio.CodecAIFF, audio.CodecAPE, audio.CodecWavPack,
+		audio.CodecM4A:
 		return LosslessLimit
 	default:
 		return DefaultLimit

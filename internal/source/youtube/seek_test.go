@@ -21,10 +21,10 @@ import (
 
 	"github.com/nicholas-fedor/gofi/e2e/fake/youtubetest"
 	"github.com/nicholas-fedor/gofi/e2e/fake/ytdlptest"
+	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/audio/decode"
 	"github.com/nicholas-fedor/gofi/internal/audio/ffmpeg"
 	"github.com/nicholas-fedor/gofi/internal/audio/output"
-	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/stream/seek"
 )
 
@@ -42,10 +42,10 @@ const testLength = 45 * time.Second
 //   - offset: where to start.
 //
 // Returns:
-//   - *media.Stream: the stream, closed when the test ends.
+//   - *audio.Stream: the stream, closed when the test ends.
 //   - []byte: the fixture.
 //   - *youtubetest.Media: the server.
-func openAt(t *testing.T, name string, offset time.Duration) (*media.Stream, []byte, *youtubetest.Media) {
+func openAt(t *testing.T, name string, offset time.Duration) (*audio.Stream, []byte, *youtubetest.Media) {
 	t.Helper()
 
 	data := audioFixture(t, name)
@@ -121,7 +121,7 @@ func TestOpenAtWebM(t *testing.T) {
 	require.Positive(t, cut.First)
 	assert.Equal(t, cut.Start, stream.Start)
 	assert.Equal(t, testLength, stream.Length)
-	assert.Equal(t, media.CodecWebM, stream.Codec)
+	assert.Equal(t, audio.CodecWebM, stream.Codec)
 
 	got, err := io.ReadAll(stream.Body)
 	require.NoError(t, err)
@@ -279,7 +279,7 @@ func TestOpenAtDecodes(t *testing.T) {
 
 			stream, _, _ := openAt(t, name, 20*time.Second)
 
-			dec, err := ff.Decode(t.Context(), decode.Input{Body: stream.Body, Path: "", Codec: media.CodecUnknown, Rate: 0})
+			dec, err := ff.Decode(t.Context(), decode.Input{Body: stream.Body, Path: "", Codec: audio.CodecUnknown, Rate: 0})
 			require.NoError(t, err)
 
 			t.Cleanup(func() { _ = dec.Stream.Close() })
@@ -296,7 +296,7 @@ func TestOpenAtDecodes(t *testing.T) {
 
 			require.NoError(t, dec.Stream.Err())
 
-			decoded, _ := media.FrameTime(int64(frames), int(dec.Format.SampleRate))
+			decoded, _ := audio.FrameTime(int64(frames), int(dec.Format.SampleRate))
 			assert.InDelta(t, (testLength - stream.Start).Seconds(), decoded.Seconds(), 0.5)
 		})
 	}

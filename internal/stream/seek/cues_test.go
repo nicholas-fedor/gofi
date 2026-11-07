@@ -14,7 +14,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/audio"
 )
 
 // headBytes is how much of a fixture's start the tests read the index from, as much as the
@@ -115,7 +115,7 @@ func TestFindIndexed(t *testing.T) {
 
 	cut, err := Find(t.Context(), &fakeFile{contentType: "audio/webm", data: webm}, 22*time.Second)
 	require.NoError(t, err)
-	assert.Equal(t, media.CodecWebM, cut.Codec)
+	assert.Equal(t, audio.CodecWebM, cut.Codec)
 	assert.Positive(t, cut.First)
 	assert.Positive(t, cut.Start)
 	assert.LessOrEqual(t, cut.Start, 22*time.Second)
@@ -129,7 +129,7 @@ func TestFindIndexed(t *testing.T) {
 
 	cut, err = Find(t.Context(), &fakeFile{contentType: "audio/mp4", data: fixture(t, "dash.m4a")}, 30*time.Second)
 	require.NoError(t, err)
-	assert.Equal(t, media.CodecM4A, cut.Codec)
+	assert.Equal(t, audio.CodecM4A, cut.Codec)
 	assert.Positive(t, cut.First)
 
 	cut, err = Find(t.Context(), &fakeFile{contentType: "audio/webm", data: webm}, 0)

@@ -7,10 +7,10 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/audio/ffmpeg"
 	"github.com/nicholas-fedor/gofi/internal/format"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
-	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
@@ -142,7 +142,7 @@ func decoderText(decoder ffmpeg.Support) string {
 // Returns:
 //   - string: the codec and the bitrate, either one alone when the other is not known, or ""
 //     when neither is.
-func streamFormat(stream *media.Live) string {
+func streamFormat(stream *audio.Live) string {
 	var parts []string
 
 	if stream.Format.Codec != "" {
@@ -168,11 +168,11 @@ func streamFormat(stream *media.Live) string {
 //   - station: the station.
 //
 // Returns:
-//   - media.Live: the station's genre, codec, bitrate and whether its bitrate varies.
-func stationStream(station *Station) media.Live {
-	return media.Live{
+//   - audio.Live: the station's genre, codec, bitrate and whether its bitrate varies.
+func stationStream(station *Station) audio.Live {
+	return audio.Live{
 		Name: station.Name, Genre: station.Genre, Description: "",
-		Format:   media.Format{Codec: station.Codec, BitDepth: 0, SampleRate: 0, Bitrate: station.Kbps},
+		Format:   audio.Format{Codec: station.Codec, BitDepth: 0, SampleRate: 0, Bitrate: station.Kbps},
 		Variable: station.Variable, ICY: false,
 	}
 }

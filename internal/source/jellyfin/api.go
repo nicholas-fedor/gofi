@@ -12,7 +12,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 )
 
@@ -362,7 +362,7 @@ func (it *Item) Kbps() int {
 // Returns:
 //   - [time.Duration]: the length, or 0 when unknown, negative or too long for a duration.
 func (it *Item) Length() time.Duration {
-	length, ok := media.FrameTime(it.RunTimeTicks, ticksPerSecond)
+	length, ok := audio.FrameTime(it.RunTimeTicks, ticksPerSecond)
 	if !ok {
 		return 0
 	}

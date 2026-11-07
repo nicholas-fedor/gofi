@@ -7,7 +7,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/stream/readahead"
 )
 
@@ -26,9 +26,9 @@ import (
 //   - file: the resolved format, whose ID the download keeps to.
 //
 // Returns:
-//   - *media.Stream: the audio, read ahead.
+//   - *audio.Stream: the audio, read ahead.
 //   - error: [ErrBadRef], or the start failure.
-func (s *Source) openPipe(ctx context.Context, ref string, file *resolvedAudio) (*media.Stream, error) {
+func (s *Source) openPipe(ctx context.Context, ref string, file *resolvedAudio) (*audio.Stream, error) {
 	page, err := videoPage(ref)
 	if err != nil {
 		return nil, err
@@ -56,7 +56,7 @@ func (s *Source) openPipe(ctx context.Context, ref string, file *resolvedAudio) 
 
 	// yt-dlp's output cannot be asked for again from a byte, so a download that sends nothing
 	// ends the read rather than resuming.
-	return &media.Stream{
+	return &audio.Stream{
 		Body: readahead.New(readahead.NewStallGuard(body, s.idle), 0), Redial: nil, Live: nil, Codec: file.codec(),
 		Path: "", Start: 0, Length: file.duration,
 	}, nil

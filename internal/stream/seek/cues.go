@@ -8,7 +8,7 @@ import (
 	"context"
 	"time"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/audio"
 )
 
 // cuePoint is a point a decoder can start at: a time and the byte of the file it starts at.
@@ -160,9 +160,9 @@ func (f *file) indexed(ctx context.Context, offset time.Duration) (*Plan, bool) 
 		}
 	}
 
-	codec := media.CodecM4A
+	codec := audio.CodecM4A
 	if index.webm != nil {
-		codec = media.CodecWebM
+		codec = audio.CodecWebM
 	}
 
 	start := index.startAt(offset, f.size)

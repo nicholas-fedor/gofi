@@ -16,8 +16,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/audio/header"
-	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
 // bitWriter writes bits least significant first, as a Vorbis setup header holds them.
@@ -320,7 +320,7 @@ func TestDecodeMalformedVorbis(t *testing.T) {
 
 	stream := vorbisStream(1, setupPacket(codebook{dimensions: 1, entries: 0, lookup: 0, ordered: false, stalls: false}, 0))
 
-	_, err := Decode(t.Context(), streamBody{Reader: bytes.NewReader(stream)}, media.CodecOgg)
+	_, err := Decode(t.Context(), streamBody{Reader: bytes.NewReader(stream)}, audio.CodecOgg)
 	require.ErrorIs(t, err, errBadOgg)
 }
 

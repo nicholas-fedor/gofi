@@ -7,6 +7,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/audio/ffmpeg"
 	"github.com/nicholas-fedor/gofi/internal/audio/output"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
@@ -146,11 +147,11 @@ func RadioPlayback() playback.State {
 		Err: nil, StreamTitle: RadioOnAir,
 		Queue: []playback.Entry{{Item: playback.Item{
 			Source: source.RadioKey, Ref: RadioStream, Title: "SomaFM · Groove Salad", Artist: "", Album: "",
-			AlbumRef: "", Genre: "", From: media.Origin{Source: "", Ref: ""}, Format: media.Format{},
-			Gain: media.Gain{},
+			AlbumRef: "", Genre: "", From: media.Origin{Source: "", Ref: ""}, Format: audio.Format{},
+			Gain: audio.Gain{},
 			Year: 0, Disc: 0, Number: 0, TrackCount: 0, Duration: 0,
 		}, ID: RadioEntry}},
-		Stream: media.Live{}, Gain: playback.AppliedGain{}, Version: 1, QueueVersion: 0, Seeks: 0, Current: RadioEntry,
+		Stream: audio.Live{}, Gain: playback.AppliedGain{}, Version: 1, QueueVersion: 0, Seeks: 0, Current: RadioEntry,
 		Position: 0, Duration: 0, Volume: boardVolume, Status: playback.StatusPlaying, Repeat: playback.RepeatOff,
 		Shuffle: false, Loading: false, Reconnecting: false,
 		Output: output.Device{Backend: "", Format: "", SampleRate: 0},

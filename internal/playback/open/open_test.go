@@ -11,7 +11,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
@@ -84,11 +84,11 @@ type recorder struct {
 	// refs are the refs of the items recorded, in order.
 	refs []string
 	// lives are what their streams said, in order.
-	lives []media.Live
+	lives []audio.Live
 }
 
 // Record keeps the record.
-func (r *recorder) Record(_ context.Context, item *playback.Item, live media.Live) {
+func (r *recorder) Record(_ context.Context, item *playback.Item, live audio.Live) {
 	r.refs = append(r.refs, item.Ref)
 	r.lives = append(r.lives, live)
 }
@@ -115,7 +115,7 @@ func TestOpenerRecordsLive(t *testing.T) {
 	t.Parallel()
 
 	synctest.Test(t, func(t *testing.T) {
-		feed := &media.LiveFeed{Info: media.Live{Name: "SomaFM: Groove Salad"}}
+		feed := &audio.LiveFeed{Info: audio.Live{Name: "SomaFM: Groove Salad"}}
 		reg := source.NewRegistry()
 		reg.Register("radio", source.Player{Open: &liveSource{redials: make(chan []byte), first: wavFrom(0, 50), feed: feed}})
 		reg.Register("plain", source.Player{Open: plainSource{}})
@@ -130,7 +130,7 @@ func TestOpenerRecordsLive(t *testing.T) {
 
 		assert.Same(t, feed, dec.Live)
 		assert.Equal(t, []string{"station"}, rec.refs)
-		assert.Equal(t, []media.Live{feed.Info}, rec.lives)
+		assert.Equal(t, []audio.Live{feed.Info}, rec.lives)
 
 		plain, err := opener.Open(t.Context(), &playback.Item{Source: "plain", Ref: "song"})
 		require.NoError(t, err)

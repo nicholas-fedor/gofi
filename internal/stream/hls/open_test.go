@@ -13,7 +13,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/audio"
 )
 
 // TestOpenMaster covers a master playlist:
@@ -46,7 +46,7 @@ func TestOpenMaster(t *testing.T) {
 	assert.Equal(t, []string{"Song 0", "Song 2"}, titles.all(), "a title that repeats is reported once")
 	assert.Equal(t, "MP3", stream.Codec())
 	assert.Equal(t, int64(128000), stream.Bandwidth())
-	assert.Equal(t, media.CodecMP3, stream.Encoding())
+	assert.Equal(t, audio.CodecMP3, stream.Encoding())
 	assert.True(t, stream.Ended())
 	assert.Zero(t, fake.requests("/low/index.m3u8"))
 }
@@ -82,7 +82,7 @@ func TestOpenFormats(t *testing.T) {
 			stream, err := openFake(t, fake, "/index.m3u8", nil)
 			require.NoError(t, err)
 
-			assert.Equal(t, media.CodecAAC, stream.Encoding())
+			assert.Equal(t, audio.CodecAAC, stream.Encoding())
 			assert.Equal(t, tt.codec, stream.Codec())
 		})
 	}

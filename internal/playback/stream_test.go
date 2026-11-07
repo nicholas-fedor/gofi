@@ -12,24 +12,24 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/audio/audiotest"
 	"github.com/nicholas-fedor/gofi/internal/audio/engine"
-	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
 // grooveSalad is what a station's stream says about itself.
-var grooveSalad = media.Live{
+var grooveSalad = audio.Live{
 	Name:        "SomaFM: Groove Salad",
 	Genre:       "Ambient",
 	Description: "Ambient beats & grooves",
-	Format:      media.Format{Codec: "MP3", BitDepth: 0, SampleRate: 0, Bitrate: 128},
+	Format:      audio.Format{Codec: "MP3", BitDepth: 0, SampleRate: 0, Bitrate: 128},
 	Variable:    false,
 	ICY:         true,
 }
 
 // lossless is what a lossless station's stream says about itself.
-var lossless = media.Live{
-	Name: "", Genre: "", Description: "", Format: media.Format{Codec: "FLAC", BitDepth: 0, SampleRate: 0, Bitrate: 0},
+var lossless = audio.Live{
+	Name: "", Genre: "", Description: "", Format: audio.Format{Codec: "FLAC", BitDepth: 0, SampleRate: 0, Bitrate: 0},
 	Variable: true, ICY: false,
 }
 
@@ -70,7 +70,7 @@ func streamKeys(t *testing.T, h *harness) []string {
 //
 // Returns:
 //   - *harness: the harness.
-func liveHarness(t *testing.T, feeds map[string]*media.LiveFeed, refs ...string) *harness {
+func liveHarness(t *testing.T, feeds map[string]*audio.LiveFeed, refs ...string) *harness {
 	t.Helper()
 
 	opener := &fakeOpener{frames: uniform(testRate*4, refs...), feeds: feeds}
@@ -83,7 +83,7 @@ func liveHarness(t *testing.T, feeds map[string]*media.LiveFeed, refs ...string)
 func TestRecordLive(t *testing.T) {
 	t.Parallel()
 
-	feeds := map[string]*media.LiveFeed{"station": {Info: grooveSalad}, "next": {Info: lossless}}
+	feeds := map[string]*audio.LiveFeed{"station": {Info: grooveSalad}, "next": {Info: lossless}}
 	h := liveHarness(t, feeds, "station", "next")
 	ctx := t.Context()
 
@@ -109,8 +109,8 @@ func TestRecordLive(t *testing.T) {
 func TestTakeTitles(t *testing.T) {
 	t.Parallel()
 
-	station, next := new(media.LiveFeed), new(media.LiveFeed)
-	h := liveHarness(t, map[string]*media.LiveFeed{"station": station, "next": next}, "station", "next")
+	station, next := new(audio.LiveFeed), new(audio.LiveFeed)
+	h := liveHarness(t, map[string]*audio.LiveFeed{"station": station, "next": next}, "station", "next")
 	ctx := t.Context()
 
 	require.NoError(t, h.c.Play(ctx, items("station", "next"), 0))
@@ -142,8 +142,8 @@ func TestTakeTitles(t *testing.T) {
 func TestLivePrunes(t *testing.T) {
 	t.Parallel()
 
-	other := &media.LiveFeed{Info: lossless}
-	feeds := map[string]*media.LiveFeed{"station": {Info: grooveSalad}, "other": other}
+	other := &audio.LiveFeed{Info: lossless}
+	feeds := map[string]*audio.LiveFeed{"station": {Info: grooveSalad}, "other": other}
 	h := liveHarness(t, feeds, "station", "song", "other")
 	ctx := t.Context()
 
@@ -153,7 +153,7 @@ func TestLivePrunes(t *testing.T) {
 	require.NoError(t, h.c.Next(ctx))
 
 	st := h.settle(t)
-	assert.Equal(t, media.Live{}, st.Stream, "an entry that is not a live stream shows none")
+	assert.Equal(t, audio.Live{}, st.Stream, "an entry that is not a live stream shows none")
 
 	require.NoError(t, h.c.Remove(ctx, st.Queue[0].ID))
 	require.NoError(t, h.c.Next(ctx))
@@ -169,8 +169,8 @@ func TestLivePrunes(t *testing.T) {
 func TestTickTakesTitles(t *testing.T) {
 	t.Parallel()
 
-	feed := new(media.LiveFeed)
-	opener := &fakeOpener{frames: uniform(testRate*4, "station"), feeds: map[string]*media.LiveFeed{"station": feed}}
+	feed := new(audio.LiveFeed)
+	opener := &fakeOpener{frames: uniform(testRate*4, "station"), feeds: map[string]*audio.LiveFeed{"station": feed}}
 	eng := engine.NewEngine(testRate)
 	ctrl := New(audiotest.NewSink(eng, testRate, testAhead), eng, opener, Options{Rand: nil, Tick: time.Millisecond})
 
@@ -220,7 +220,7 @@ func stationHarness(t *testing.T) *harness {
 
 	opener := &fakeOpener{
 		frames: map[string]int{"station": testRate * 4, "song": testRate},
-		feeds:  map[string]*media.LiveFeed{"station": {Info: grooveSalad}},
+		feeds:  map[string]*audio.LiveFeed{"station": {Info: grooveSalad}},
 	}
 
 	return newHarnessFor(t, opener, opener)
@@ -414,6 +414,6 @@ func TestSeekReleasedLiveStream(t *testing.T) {
 	h.settle(t)
 	require.NoError(t, h.c.Pause(ctx))
 
-	require.ErrorIs(t, h.c.Seek(ctx, time.Second), media.ErrNotSeekable)
-	require.ErrorIs(t, h.c.Prev(ctx), media.ErrNotSeekable)
+	require.ErrorIs(t, h.c.Seek(ctx, time.Second), audio.ErrNotSeekable)
+	require.ErrorIs(t, h.c.Prev(ctx), audio.ErrNotSeekable)
 }

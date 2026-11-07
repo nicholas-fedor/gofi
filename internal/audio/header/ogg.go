@@ -8,7 +8,7 @@ import (
 	"fmt"
 	"iter"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/audio"
 )
 
 // OggPage is the start of one page of an Ogg stream, as RFC 3533 lays it out, cut to the bytes
@@ -128,18 +128,18 @@ func ParseOggPage(buf []byte) (OggPage, bool) {
 //   - packet: the start of the packet.
 //
 // Returns:
-//   - media.Codec: [media.CodecVorbis], [media.CodecOpus], [media.CodecOggFLAC], or
-//     [media.CodecUnknown] for another codec.
-func OggCodec(packet []byte) media.Codec {
+//   - audio.Codec: [audio.CodecVorbis], [audio.CodecOpus], [audio.CodecOggFLAC], or
+//     [audio.CodecUnknown] for another codec.
+func OggCodec(packet []byte) audio.Codec {
 	switch {
 	case has(packet, 0, vorbisMagic):
-		return media.CodecVorbis
+		return audio.CodecVorbis
 	case has(packet, 0, opusMagic):
-		return media.CodecOpus
+		return audio.CodecOpus
 	case has(packet, 0, oggFLACMagic):
-		return media.CodecOggFLAC
+		return audio.CodecOggFLAC
 	default:
-		return media.CodecUnknown
+		return audio.CodecUnknown
 	}
 }
 
@@ -227,9 +227,9 @@ func (s *source) ogg(off int64) (Info, error) {
 	packet := page.FirstPacket()
 
 	switch OggCodec(packet) {
-	case media.CodecVorbis:
+	case audio.CodecVorbis:
 		return vorbisIdent(packet)
-	case media.CodecOpus:
+	case audio.CodecOpus:
 		return opusHead(packet)
 	default:
 		return Info{}, fmt.Errorf("%w: Ogg stream is neither Vorbis nor Opus", ErrUnrecognized)

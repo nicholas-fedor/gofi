@@ -13,7 +13,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/audio"
 )
 
 // TestFailedPlayStopsHeardTrack covers playing an entry that fails to open while another track
@@ -240,7 +240,7 @@ func TestResumeAtOffsetItCannotReach(t *testing.T) {
 			name: "a server that cannot open partway through",
 			open: func(frames map[string]int) (Opener, *fakeOpener) {
 				remote := newRemote(frames)
-				remote.err = fmt.Errorf("open at offset: %w", media.ErrNotSeekable)
+				remote.err = fmt.Errorf("open at offset: %w", audio.ErrNotSeekable)
 
 				return remote, remote.fakeOpener
 			},

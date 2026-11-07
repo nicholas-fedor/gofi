@@ -16,11 +16,10 @@ import (
 
 	"github.com/dhowden/tag"
 
-	"github.com/nicholas-fedor/gofi/internal/audio/codecs"
+	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/audio/decode"
 	"github.com/nicholas-fedor/gofi/internal/audio/ffmpeg"
 	"github.com/nicholas-fedor/gofi/internal/audio/header"
-	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/source/local"
 )
 
@@ -50,7 +49,7 @@ func readTrack(
 		return local.Track{}, readError(path, err)
 	}
 
-	codec := codecs.ForName(path)
+	codec := audio.CodecForName(path)
 	track := local.Track{
 		ModTime:     info.ModTime(),
 		Path:        path,
@@ -70,7 +69,7 @@ func readTrack(
 		Year:        0,
 		BitDepth:    format.BitDepth,
 		SampleRate:  format.SampleRate,
-		Gain:        media.Gain{},
+		Gain:        audio.Gain{},
 	}
 
 	// Missing or unreadable tags only lose the tags. Tag parsers reject some valid audio.
@@ -98,10 +97,10 @@ func readTrack(
 func readLength(
 	ctx context.Context, file *os.File, track *local.Track, format header.Info, ff *ffmpeg.Decoder,
 ) (local.Track, error) {
-	codec, path := codecs.ForName(track.Path), track.Path
+	codec, path := audio.CodecForName(track.Path), track.Path
 
 	// ffmpeg reports the length from the file's header, so nothing is decoded.
-	if codec != media.CodecUnknown && !decode.Native(codec) {
+	if codec != audio.CodecUnknown && !decode.Native(codec) {
 		return ffmpegLength(ctx, file, track, ff)
 	}
 
@@ -152,13 +151,13 @@ func readLength(
 // Returns:
 //   - [time.Duration]: the length.
 //   - bool: whether the header gave one.
-func headerLength(codec media.Codec, format header.Info) (time.Duration, bool) {
-	counted := codec == media.CodecMP3 || codec == media.CodecFLAC
+func headerLength(codec audio.Codec, format header.Info) (time.Duration, bool) {
+	counted := codec == audio.CodecMP3 || codec == audio.CodecFLAC
 	if !counted || !strings.EqualFold(format.Codec, codec.String()) || format.Samples <= 0 || format.SampleRate <= 0 {
 		return 0, false
 	}
 
-	length, _ := media.FrameTime(format.Samples, format.SampleRate)
+	length, _ := audio.FrameTime(format.Samples, format.SampleRate)
 
 	return length, true
 }
@@ -272,9 +271,9 @@ func readError(path string, err error) error {
 //
 // Returns:
 //   - string: such as flac or vorbis, [local.IndexFFmpeg] or [local.IndexUnknown].
-func indexCodec(codec media.Codec) string {
+func indexCodec(codec audio.Codec) string {
 	switch {
-	case codec == media.CodecUnknown:
+	case codec == audio.CodecUnknown:
 		return local.IndexUnknown
 	case decode.Native(codec):
 		return strings.ToLower(codec.String())

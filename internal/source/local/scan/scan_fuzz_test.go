@@ -17,8 +17,7 @@ import (
 
 	"github.com/dhowden/tag"
 
-	"github.com/nicholas-fedor/gofi/internal/audio/codecs"
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/source/local"
 )
 
@@ -43,7 +42,7 @@ var errTagPanicked = errors.New("the tag reader panicked")
 // handling of the tags fails the run.
 //
 // A track keeps a title, its file name when the tags name none. Every text field it takes from
-// the tags is trimmed. Gain data passes only values [media.NewGain] keeps: gains within
+// the tags is trimmed. Gain data passes only values [audio.NewGain] keeps: gains within
 // 50 dB and peaks above 0 and up to 10.
 //
 // The seed corpus holds the first 16 KiB of each tagged fixture, which covers ID3v2, Vorbis
@@ -114,7 +113,7 @@ func addTagFixtures(f *testing.F) {
 	f.Helper()
 
 	err := filepath.WalkDir("testdata", func(path string, entry fs.DirEntry, err error) error {
-		if err != nil || entry.IsDir() || codecs.ForName(path) == media.CodecUnknown {
+		if err != nil || entry.IsDir() || audio.CodecForName(path) == audio.CodecUnknown {
 			return err
 		}
 
@@ -208,12 +207,12 @@ func checkTagged(t *testing.T, track *local.Track) {
 	}
 }
 
-// checkGain fails the run for gain data that holds a value [media.NewGain] does not keep.
+// checkGain fails the run for gain data that holds a value [audio.NewGain] does not keep.
 //
 // Parameters:
 //   - t: the fuzz run.
 //   - gain: the gain data.
-func checkGain(t *testing.T, gain media.Gain) {
+func checkGain(t *testing.T, gain audio.Gain) {
 	t.Helper()
 
 	const (

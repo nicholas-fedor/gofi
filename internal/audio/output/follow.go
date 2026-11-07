@@ -12,7 +12,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/audio"
 )
 
 // deviceStream is one stream of the output device at one rate, which a [Following] plays
@@ -121,7 +121,7 @@ func newFollowingOutput(
 
 	out := &Following{
 		stream: nil, src: src, follower: follower, failure: nil, open: open, release: release,
-		ring:    newFrameRing(media.FrameCount(buffer, maxFollowRate)),
+		ring:    newFrameRing(audio.FrameCount(buffer, maxFollowRate)),
 		wake:    make(chan struct{}, 1),
 		backend: backend, pulled: make([][2]float64, followChunk), buffer: buffer,
 		rate: atomic.Int64{}, volume: atomic.Uint64{}, mu: sync.Mutex{}, errMu: sync.Mutex{}, playing: atomic.Bool{},
@@ -184,7 +184,7 @@ func (s *Following) Flush(fn func()) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
-	s.ring.reset(media.FrameCount(s.buffer, s.SampleRate()))
+	s.ring.reset(audio.FrameCount(s.buffer, s.SampleRate()))
 	fn()
 	s.poke()
 }
@@ -411,7 +411,7 @@ func (s *Following) switchRate(ctx context.Context, tick <-chan time.Time) {
 func (s *Following) use(stream deviceStream) {
 	s.stream = stream
 	s.rate.Store(int64(stream.Rate()))
-	s.ring.reset(media.FrameCount(s.buffer, stream.Rate()))
+	s.ring.reset(audio.FrameCount(s.buffer, stream.Rate()))
 
 	if s.follower != nil {
 		s.follower.SetRate(stream.Rate())

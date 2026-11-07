@@ -7,9 +7,9 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/audio/decode"
 	"github.com/nicholas-fedor/gofi/internal/audio/ffmpeg"
-	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
@@ -25,7 +25,7 @@ type Sources interface {
 type Recorder interface {
 	// Record keeps what the stream of item said about itself. It logs its own failures, since the
 	// stream plays whether they are kept or not.
-	Record(ctx context.Context, item *playback.Item, live media.Live)
+	Record(ctx context.Context, item *playback.Item, live audio.Live)
 }
 
 // Opener opens the controller's items through their sources and decodes them, as the

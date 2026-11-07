@@ -13,8 +13,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/audio/audiotest"
-	"github.com/nicholas-fedor/gofi/internal/audio/codecs"
 	"github.com/nicholas-fedor/gofi/internal/audio/decode"
 	"github.com/nicholas-fedor/gofi/internal/audio/engine"
 )
@@ -36,7 +36,7 @@ func openTrack(t *testing.T, name string) *engine.Track {
 	f, err := os.Open(filepath.Join("..", "testdata", name))
 	require.NoError(t, err)
 
-	dec, err := decode.Decode(t.Context(), f, codecs.ForName(name))
+	dec, err := decode.Decode(t.Context(), f, audio.CodecForName(name))
 	require.NoError(t, err)
 
 	return engine.NewTrack(dec, 1)

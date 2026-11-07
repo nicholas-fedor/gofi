@@ -9,6 +9,7 @@ import (
 	"strconv"
 	"testing"
 
+	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/library/availability"
 
 	"github.com/stretchr/testify/assert"
@@ -73,7 +74,7 @@ func TestItemsRoundTrip(t *testing.T) {
 
 	file := song("File")
 	file.Source, file.Ref = "local", "/music/caf\xe9.flac"
-	file.Gain = media.Gain{}
+	file.Gain = audio.Gain{}
 
 	want := []playback.Item{song("Full"), file}
 

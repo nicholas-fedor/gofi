@@ -15,10 +15,10 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/audio/audiotest"
 	"github.com/nicholas-fedor/gofi/internal/audio/decode"
 	"github.com/nicholas-fedor/gofi/internal/audio/engine"
-	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
 // Timing of the fake device.
@@ -60,7 +60,7 @@ type fakeOpener struct {
 	// closing, when set, receives the ref of each stuck decoder as its Close starts.
 	closing chan string
 	// feeds names refs that play as live streams, with the feed each one's decoder carries.
-	feeds  map[string]*media.LiveFeed
+	feeds  map[string]*audio.LiveFeed
 	opened int
 	closed int
 	// late counts the held opens whose context had ended by the time they were let go.
@@ -188,9 +188,9 @@ func (f *fakeOpener) Open(ctx context.Context, item *Item) (*decode.Decoded, err
 // Returns:
 //   - *decode.Decoded: nil.
 //   - time.Duration: 0.
-//   - error: [media.ErrNotSeekable].
+//   - error: [audio.ErrNotSeekable].
 func (*fakeOpener) OpenAt(context.Context, *Item, time.Duration) (*decode.Decoded, time.Duration, error) {
-	return nil, 0, media.ErrNotSeekable
+	return nil, 0, audio.ErrNotSeekable
 }
 
 // CanOpenAt reports that the fake opens nothing partway through.

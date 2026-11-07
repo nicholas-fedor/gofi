@@ -8,7 +8,7 @@ import (
 	"fmt"
 	"math"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/audio"
 )
 
 // GainMode is the ReplayGain mode: which gain plays, if any.
@@ -166,7 +166,7 @@ func (s GainSource) String() string {
 //
 // Returns:
 //   - AppliedGain: the gain, with no gain at all for [GainOff].
-func (s *GainSettings) applied(gain *media.Gain, prefer GainMode) AppliedGain {
+func (s *GainSettings) applied(gain *audio.Gain, prefer GainMode) AppliedGain {
 	if prefer == GainOff {
 		return AppliedGain{DB: 0, Peak: 0, Source: GainNone, Limited: false}
 	}
@@ -226,7 +226,7 @@ func (s *GainSettings) limited(gain AppliedGain) AppliedGain {
 //   - second: the other gain.
 //
 //nolint:nonamedreturns // Same-type returns need names.
-func candidates(gain *media.Gain, prefer GainMode) (first, second candidate) {
+func candidates(gain *audio.Gain, prefer GainMode) (first, second candidate) {
 	track := candidate{
 		db: gain.TrackGain, peak: gain.TrackPeak, source: GainFromTrack,
 		gainKnown: gain.TrackGainKnown, peakKnown: gain.TrackPeakKnown,

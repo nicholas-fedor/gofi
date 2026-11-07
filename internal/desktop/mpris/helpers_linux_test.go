@@ -15,8 +15,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/e2e/fake/bustest"
+	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/desktop/mpris/mocks"
-	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 )
 
@@ -314,10 +314,10 @@ func song(status playback.Status, pos time.Duration) *playback.State {
 		StreamTitle: "",
 		Queue: []playback.Entry{{ID: 7, Item: playback.Item{
 			Source: "local", Ref: "/music/So What.flac", Title: "So What", Artist: "Miles Davis",
-			Album: "Kind of Blue", Format: media.Format{Codec: "", BitDepth: 0, SampleRate: 0, Bitrate: 0},
+			Album: "Kind of Blue", Format: audio.Format{Codec: "", BitDepth: 0, SampleRate: 0, Bitrate: 0},
 			Year: 1959, Duration: 0,
 		}}},
-		Stream:   media.Live{},
+		Stream:   audio.Live{},
 		Version:  1,
 		Current:  7,
 		Position: pos,

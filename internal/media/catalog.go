@@ -5,6 +5,8 @@ package media
 
 import (
 	"time"
+
+	"github.com/nicholas-fedor/gofi/internal/audio"
 )
 
 // Artist is an artist a source lists.
@@ -63,10 +65,10 @@ type Track struct {
 	// Genre is the track's genre, or "" when unknown.
 	Genre string
 	// Format is how the track's file is encoded, with unknown fields at their zero values.
-	Format Format
+	Format audio.Format
 	// Gain is the track's ReplayGain data as its tags or its server give it. The values they do
 	// not give are flagged.
-	Gain Gain
+	Gain audio.Gain
 	// Year is the release year, or 0 when unknown.
 	Year int
 	// Disc is the disc number, or 0 when unknown.

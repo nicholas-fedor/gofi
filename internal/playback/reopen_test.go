@@ -12,9 +12,9 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/audio/decode"
 	"github.com/nicholas-fedor/gofi/internal/audio/engine"
-	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
 // eventually is how long a test waits for the controller to act, such as on a reopen's result.
@@ -211,7 +211,7 @@ func TestSeekReopenFails(t *testing.T) {
 		// err is the failure.
 		err error
 	}{
-		{name: "server cannot seek", err: media.ErrNotSeekable},
+		{name: "server cannot seek", err: audio.ErrNotSeekable},
 		{name: "request failed", err: errMissing},
 	}
 
@@ -241,7 +241,7 @@ func TestSeekNotReopenable(t *testing.T) {
 	remote.refuse = true
 	h := startRemote(t, remote)
 
-	require.ErrorIs(t, h.c.Seek(t.Context(), 2*time.Second), media.ErrNotSeekable)
+	require.ErrorIs(t, h.c.Seek(t.Context(), 2*time.Second), audio.ErrNotSeekable)
 	assert.Empty(t, remote.started)
 }
 

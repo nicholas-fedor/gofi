@@ -18,10 +18,10 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/e2e/fake/bustest"
+	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/desktop/bus"
 	"github.com/nicholas-fedor/gofi/internal/desktop/mpris/mocks"
 	"github.com/nicholas-fedor/gofi/internal/dirs/dirstest"
-	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/followers"
 )
@@ -66,7 +66,7 @@ func TestFollowSignals(t *testing.T) {
 	f.signal(t)
 
 	f.push(&playback.State{
-		Err: nil, StreamTitle: "", Queue: paused.Queue, Stream: media.Live{}, Version: 4, Current: 7,
+		Err: nil, StreamTitle: "", Queue: paused.Queue, Stream: audio.Live{}, Version: 4, Current: 7,
 		Position: 10 * time.Second, Duration: paused.Duration, Volume: 0.75, Status: playback.StatusPaused,
 		Repeat: playback.RepeatOne, Shuffle: true,
 	})

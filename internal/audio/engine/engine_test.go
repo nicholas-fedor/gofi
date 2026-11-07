@@ -14,8 +14,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/audio/decode"
-	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
 // TestEngineIdleIsSilent covers that an engine with no track writes silence and reports no
@@ -224,7 +224,7 @@ func TestEngineSeek(t *testing.T) {
 		trackA.dec.Seekable = false
 
 		e.Load(trackA, 0)
-		require.ErrorIs(t, e.Seek(trackA, 0), media.ErrNotSeekable)
+		require.ErrorIs(t, e.Seek(trackA, 0), audio.ErrNotSeekable)
 	})
 }
 

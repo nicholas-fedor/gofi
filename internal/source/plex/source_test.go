@@ -16,7 +16,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
@@ -84,7 +84,7 @@ func TestSourceRefreshes(t *testing.T) {
 		require.NoError(t, err)
 		require.NoError(t, stream.Body.Close())
 		assert.Equal(t, "fLaC", string(body))
-		assert.Equal(t, media.CodecFLAC, stream.Codec)
+		assert.Equal(t, audio.CodecFLAC, stream.Codec)
 	}
 
 	assert.Equal(t, 1, conn.refreshes)
@@ -153,7 +153,7 @@ func TestSourceOpenAt(t *testing.T) {
 	assert.Equal(t, []string{"bytes=0-65535", "bytes=1544-5043"}, ranges)
 
 	_, err = source.OpenAt(t.Context(), "/library/parts/9/1/file.ogg", time.Second)
-	require.ErrorIs(t, err, media.ErrNotSeekable)
+	require.ErrorIs(t, err, audio.ErrNotSeekable)
 }
 
 // TestSourceOpensMovedTrack covers a track listed before its file moved. Its Ref still opens,
@@ -178,7 +178,7 @@ func TestSourceOpensMovedTrack(t *testing.T) {
 	require.NoError(t, err)
 	require.NoError(t, stream.Body.Close())
 	assert.Equal(t, "fLaC", string(body))
-	assert.Equal(t, media.CodecFLAC, stream.Codec)
+	assert.Equal(t, audio.CodecFLAC, stream.Codec)
 
 	play := &source.Play{At: reportedAt, Ref: tracks[0].Ref, Title: tracks[0].Title, Position: 0, Length: time.Minute}
 	require.NoError(t, server.ReportPlayed(ctx, play))
@@ -197,7 +197,7 @@ func TestSourceOpensPartKey(t *testing.T) {
 	stream, err := server.Source().Open(ctx, ref)
 	require.NoError(t, err)
 	require.NoError(t, stream.Body.Close())
-	assert.Equal(t, media.CodecFLAC, stream.Codec)
+	assert.Equal(t, audio.CodecFLAC, stream.Codec)
 
 	play := &source.Play{At: reportedAt, Ref: ref, Title: "Track 3-0-1", Position: 0, Length: time.Minute}
 	require.NoError(t, server.ReportPlayed(ctx, play))

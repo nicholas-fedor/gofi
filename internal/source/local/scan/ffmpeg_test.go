@@ -12,10 +12,10 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/audio/decode"
 	"github.com/nicholas-fedor/gofi/internal/audio/ffmpeg"
 	"github.com/nicholas-fedor/gofi/internal/audio/output"
-	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/source/local"
 )
 
@@ -51,7 +51,7 @@ func TestScanFFmpegFormats(t *testing.T) {
 	tracks := indexedTracks(t, db)
 	require.Len(t, tracks, 1)
 	assert.Equal(t, "ffmpeg", tracks[0].Codec)
-	assert.Equal(t, media.Format{Codec: "AAC", BitDepth: 0, SampleRate: 44_100}, tracks[0].Format())
+	assert.Equal(t, audio.Format{Codec: "AAC", BitDepth: 0, SampleRate: 44_100}, tracks[0].Format())
 	assert.InDelta(t, (500 * time.Millisecond).Seconds(), tracks[0].Duration.Seconds(), 0.1)
 }
 

@@ -20,10 +20,9 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/audio/codecs"
+	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/audio/decode"
 	"github.com/nicholas-fedor/gofi/internal/audio/output"
-	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
 // testFFmpegRate is the rate the tests decode at.
@@ -111,7 +110,7 @@ func TestFFmpegRootFile(t *testing.T) {
 	file, err := root.Open(filepath.Base(path))
 	require.NoError(t, err)
 
-	dec, err := ff.Decode(t.Context(), decode.Input{Body: file, Path: path, Codec: media.CodecUnknown, Rate: 0})
+	dec, err := ff.Decode(t.Context(), decode.Input{Body: file, Path: path, Codec: audio.CodecUnknown, Rate: 0})
 	require.NoError(t, err)
 
 	t.Cleanup(func() { _ = dec.Stream.Close() })
@@ -135,7 +134,7 @@ func TestFFmpegFile(t *testing.T) {
 	file, err := os.Open(path)
 	require.NoError(t, err)
 
-	dec, err := ff.Decode(t.Context(), decode.Input{Body: file, Path: file.Name(), Codec: media.CodecUnknown, Rate: 0})
+	dec, err := ff.Decode(t.Context(), decode.Input{Body: file, Path: file.Name(), Codec: audio.CodecUnknown, Rate: 0})
 	require.NoError(t, err)
 	assert.True(t, dec.Seekable)
 	assert.InDelta(t, testFFmpegRate, dec.Frames, testFFmpegRate/10)
@@ -170,7 +169,7 @@ func TestFFmpegPipe(t *testing.T) {
 	raw, err := os.ReadFile(makeAudio(t, ff, "tone.aac"))
 	require.NoError(t, err)
 
-	dec, err := ff.Decode(t.Context(), decode.Input{Body: io.NopCloser(bytes.NewReader(raw)), Path: "", Codec: media.CodecUnknown, Rate: 0})
+	dec, err := ff.Decode(t.Context(), decode.Input{Body: io.NopCloser(bytes.NewReader(raw)), Path: "", Codec: audio.CodecUnknown, Rate: 0})
 	require.NoError(t, err)
 	assert.False(t, dec.Seekable)
 	assert.Zero(t, dec.Frames)
@@ -178,7 +177,7 @@ func TestFFmpegPipe(t *testing.T) {
 	frames, peak := drainPeak(dec)
 	assert.InDelta(t, testFFmpegRate, frames, testFFmpegRate/5)
 	assert.Greater(t, peak, 0.05)
-	require.ErrorIs(t, dec.Stream.Seek(10), media.ErrNotSeekable)
+	require.ErrorIs(t, dec.Stream.Seek(10), audio.ErrNotSeekable)
 	require.NoError(t, dec.Stream.Close())
 }
 
@@ -215,7 +214,7 @@ func TestFFmpegOpensNothingElse(t *testing.T) {
 	}{{src: file, path: path}, {src: io.NopCloser(bytes.NewReader(playlist)), path: ""}}
 
 	for _, in := range inputs {
-		dec, err := ff.Decode(t.Context(), decode.Input{Body: in.src, Path: in.path, Codec: media.CodecUnknown, Rate: 0})
+		dec, err := ff.Decode(t.Context(), decode.Input{Body: in.src, Path: in.path, Codec: audio.CodecUnknown, Rate: 0})
 		require.NoError(t, err)
 
 		frames, _ := drainPeak(dec)
@@ -241,7 +240,7 @@ func TestFFmpegFailures(t *testing.T) {
 	file, err := os.Open(junk)
 	require.NoError(t, err)
 
-	dec, err := ff.Decode(t.Context(), decode.Input{Body: file, Path: file.Name(), Codec: media.CodecUnknown, Rate: 0})
+	dec, err := ff.Decode(t.Context(), decode.Input{Body: file, Path: file.Name(), Codec: audio.CodecUnknown, Rate: 0})
 	require.NoError(t, err)
 	assert.False(t, dec.Seekable, "no length, no seeking")
 
@@ -306,7 +305,7 @@ func TestFFmpegResamples(t *testing.T) {
 		file, err := os.Open(path)
 		require.NoError(t, err)
 
-		dec, err := ff.Decode(t.Context(), decode.Input{Body: file, Path: file.Name(), Codec: media.CodecUnknown, Rate: 0})
+		dec, err := ff.Decode(t.Context(), decode.Input{Body: file, Path: file.Name(), Codec: audio.CodecUnknown, Rate: 0})
 		require.NoError(t, err)
 
 		frames, peak := drainPeak(dec)
@@ -339,7 +338,7 @@ func TestFFmpegOwnRate(t *testing.T) {
 	file, err := os.Open(path)
 	require.NoError(t, err)
 
-	dec, err := ff.Decode(t.Context(), decode.Input{Body: file, Path: file.Name(), Codec: media.CodecUnknown, Rate: 0})
+	dec, err := ff.Decode(t.Context(), decode.Input{Body: file, Path: file.Name(), Codec: audio.CodecUnknown, Rate: 0})
 	require.NoError(t, err)
 	assert.Equal(t, 96_000, int(dec.Format.SampleRate))
 	assert.InDelta(t, 96_000, dec.Frames, 96_000/10)
@@ -351,7 +350,7 @@ func TestFFmpegOwnRate(t *testing.T) {
 	raw, err := os.ReadFile(path)
 	require.NoError(t, err)
 
-	piped, err := ff.Decode(t.Context(), decode.Input{Body: io.NopCloser(bytes.NewReader(raw)), Path: "", Codec: media.CodecUnknown, Rate: 0})
+	piped, err := ff.Decode(t.Context(), decode.Input{Body: io.NopCloser(bytes.NewReader(raw)), Path: "", Codec: audio.CodecUnknown, Rate: 0})
 	require.NoError(t, err)
 	assert.Equal(t, output.DefaultSampleRate, int(piped.Format.SampleRate))
 	require.NoError(t, piped.Stream.Close())
@@ -376,7 +375,7 @@ func TestFFmpegStreamAtItsRate(t *testing.T) {
 	require.NoError(t, err)
 
 	for hint, want := range map[int]int{96_000: 96_000, 0: output.DefaultSampleRate} {
-		dec, err := ff.Decode(t.Context(), decode.Input{Body: io.NopCloser(bytes.NewReader(raw)), Path: "", Codec: media.CodecUnknown, Rate: hint})
+		dec, err := ff.Decode(t.Context(), decode.Input{Body: io.NopCloser(bytes.NewReader(raw)), Path: "", Codec: audio.CodecUnknown, Rate: hint})
 		require.NoError(t, err)
 		assert.Equal(t, want, int(dec.Format.SampleRate), "hint %d", hint)
 
@@ -423,9 +422,9 @@ func TestFFmpegCodecs(t *testing.T) {
 	t.Parallel()
 
 	for _, name := range []string{"a.m4a", "b.OPUS", "c.aac", "d.webm", "e.wma"} {
-		assert.False(t, decode.Native(codecs.ForName(name)), name)
+		assert.False(t, decode.Native(audio.CodecForName(name)), name)
 	}
 
-	_, err := decode.Decode(t.Context(), io.NopCloser(bytes.NewReader(nil)), media.CodecM4A)
+	_, err := decode.Decode(t.Context(), io.NopCloser(bytes.NewReader(nil)), audio.CodecM4A)
 	require.ErrorIs(t, err, decode.ErrNeedsFFmpeg)
 }

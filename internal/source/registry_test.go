@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
@@ -26,9 +27,9 @@ var errNoStream = errors.New("no stream")
 // Open opens nothing.
 //
 // Returns:
-//   - *media.Stream: nil.
+//   - *audio.Stream: nil.
 //   - error: always the failure of a source that opens nothing.
-func (silent) Open(context.Context, string) (*media.Stream, error) {
+func (silent) Open(context.Context, string) (*audio.Stream, error) {
 	return nil, errNoStream
 }
 

@@ -9,8 +9,8 @@ import (
 	"fmt"
 	"io"
 
+	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/audio/header"
-	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
 // peekedBody is a stream's body with the bytes read to name its codec put back in front.
@@ -30,22 +30,22 @@ type peekedBody struct {
 //
 // Returns:
 //   - [io.ReadCloser]: the body, from its start.
-//   - media.Codec: [media.CodecVorbis], [media.CodecOpus] or [media.CodecOggFLAC].
+//   - audio.Codec: [audio.CodecVorbis], [audio.CodecOpus] or [audio.CodecOggFLAC].
 //   - error: the read or seek failure.
-func oggCodec(body io.ReadCloser) (io.ReadCloser, media.Codec, error) {
+func oggCodec(body io.ReadCloser) (io.ReadCloser, audio.Codec, error) {
 	head := make([]byte, 0, header.OggHeadSize)
 
 	read, err := io.ReadFull(body, head[:cap(head)])
 	if err != nil && !errors.Is(err, io.ErrUnexpectedEOF) && !errors.Is(err, io.EOF) {
-		return nil, media.CodecUnknown, fmt.Errorf("read Ogg stream: %w", err)
+		return nil, audio.CodecUnknown, fmt.Errorf("read Ogg stream: %w", err)
 	}
 
 	head = head[:read]
 
-	codec := media.CodecVorbis
+	codec := audio.CodecVorbis
 
 	if page, ok := header.ParseOggPage(head); ok {
-		if named := header.OggCodec(page.FirstPacket()); named != media.CodecUnknown {
+		if named := header.OggCodec(page.FirstPacket()); named != audio.CodecUnknown {
 			codec = named
 		}
 	}
@@ -53,7 +53,7 @@ func oggCodec(body io.ReadCloser) (io.ReadCloser, media.Codec, error) {
 	if seeker, seeks := body.(io.Seeker); seeks {
 		_, err = seeker.Seek(0, io.SeekStart)
 		if err != nil {
-			return nil, media.CodecUnknown, fmt.Errorf("rewind Ogg stream: %w", err)
+			return nil, audio.CodecUnknown, fmt.Errorf("rewind Ogg stream: %w", err)
 		}
 
 		return body, codec, nil

@@ -10,7 +10,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/audio"
 )
 
 // TestDemuxers covers every codec gofi may hand ffmpeg having a demuxer that reads it, so a new
@@ -19,7 +19,7 @@ import (
 func TestDemuxers(t *testing.T) {
 	t.Parallel()
 
-	for codec := media.CodecUnknown + 1; codec.String() != ""; codec++ {
+	for codec := audio.CodecUnknown + 1; codec.String() != ""; codec++ {
 		assert.NotEmpty(t, demuxers[codec], "codec %s has no demuxer", codec)
 	}
 

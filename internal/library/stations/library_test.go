@@ -16,7 +16,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
@@ -39,9 +39,9 @@ func TestLibraryStations(t *testing.T) {
 	_, err = NewLibrary(db).AddStation(t.Context(), "FIP", "https://fip.example/stream.mp3", Details{})
 	require.NoError(t, err)
 
-	require.NoError(t, Fill(t.Context(), db, "https://kexp.example/stream", media.Live{
+	require.NoError(t, Fill(t.Context(), db, "https://kexp.example/stream", audio.Live{
 		Name: "KEXP", Genre: "Eclectic", Description: "Where the music matters",
-		Format: media.Format{Codec: "AAC", BitDepth: 0, SampleRate: 0, Bitrate: 160}, Variable: false, ICY: true,
+		Format: audio.Format{Codec: "AAC", BitDepth: 0, SampleRate: 0, Bitrate: 160}, Variable: false, ICY: true,
 	}))
 
 	rows, err := lib.Stations(t.Context())
@@ -231,11 +231,11 @@ func TestLibraryStation(t *testing.T) {
 	assert.Equal(t, source.RadioKey, item.Source)
 	assert.Equal(t, groove, item.Ref)
 	assert.Equal(t, "Groove Salad", item.Title)
-	assert.Equal(t, media.Format{}, item.Format, "nothing is known of the stream before it plays")
+	assert.Equal(t, audio.Format{}, item.Format, "nothing is known of the stream before it plays")
 
-	require.NoError(t, Fill(t.Context(), db, groove, media.Live{
+	require.NoError(t, Fill(t.Context(), db, groove, audio.Live{
 		Name: "", Genre: "", Description: "",
-		Format: media.Format{Codec: "MP3", BitDepth: 0, SampleRate: 0, Bitrate: 128}, Variable: false, ICY: true,
+		Format: audio.Format{Codec: "MP3", BitDepth: 0, SampleRate: 0, Bitrate: 128}, Variable: false, ICY: true,
 	}))
 
 	item, err = lib.Station(t.Context(), "Groove Salad")

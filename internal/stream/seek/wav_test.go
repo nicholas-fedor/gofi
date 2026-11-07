@@ -12,7 +12,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/audio"
 )
 
 // wavRate is the sample rate of the test WAV files.
@@ -89,12 +89,12 @@ func TestWAV(t *testing.T) {
 			stream, err := Open(t.Context(), fake, tt.offset)
 			require.NoError(t, err)
 
-			assert.Equal(t, media.CodecWAV, stream.Codec)
+			assert.Equal(t, audio.CodecWAV, stream.Codec)
 			assert.Equal(t, time.Duration(tt.frame)*time.Second/wavRate, stream.Start)
 			assert.Equal(t, 4*time.Second, stream.Length)
 			assert.Equal(t, []int64{0, dataStart + int64(tt.frame)*4}, fake.requests())
 
-			frames, _ := decodeAll(t, stream, media.CodecWAV)
+			frames, _ := decodeAll(t, stream, audio.CodecWAV)
 			require.Len(t, frames, 4*wavRate-tt.frame, "the stream ends with the data")
 			assert.InDelta(t, float64(tt.frame%30000)/32768, frames[0][0], 1e-9)
 			assert.InDelta(t, -float64(tt.frame%30000)/32768, frames[0][1], 1e-9)

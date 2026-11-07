@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io/fs"
 
+	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/library/availability"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
@@ -104,7 +105,7 @@ func (c *StoreChecker) checkTracks(ctx context.Context, favs []Favorite, found [
 			items = append(items, playback.Item{
 				Source: favs[i].Source, Ref: favs[i].Ref, Title: favs[i].Title, Artist: favs[i].Artist,
 				Album: favs[i].Album, AlbumRef: favs[i].AlbumRef, Genre: "", From: media.Origin{Source: "", Ref: ""},
-				Format: media.Format{}, Gain: media.Gain{},
+				Format: audio.Format{}, Gain: audio.Gain{},
 				Year: favs[i].Year, Disc: 0, Number: 0, TrackCount: 0, Duration: favs[i].Duration,
 			})
 			places = append(places, i)

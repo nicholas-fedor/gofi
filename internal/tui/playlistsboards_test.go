@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/chrome"
@@ -106,7 +107,7 @@ func discsDetail(t *testing.T) *albumsview.State {
 		},
 	}
 
-	encoding := media.Format{Codec: "FLAC", BitDepth: 16, SampleRate: 44100, Bitrate: 0}
+	encoding := audio.Format{Codec: "FLAC", BitDepth: 16, SampleRate: 44100, Bitrate: 0}
 
 	var (
 		tracks []media.Track

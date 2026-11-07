@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
+	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
@@ -206,10 +207,10 @@ func (s *server) track(item *Item) (media.Track, bool) {
 	return media.Track{
 		Source: s.key, Ref: item.ID, Title: item.Name, Artist: fakeArtist(item), Album: item.Album,
 		AlbumRef: item.AlbumID, Genre: item.Genre(),
-		Format: media.Format{
+		Format: audio.Format{
 			Codec: item.Codec(), BitDepth: stream.BitDepth, SampleRate: stream.SampleRate, Bitrate: item.Kbps(),
 		},
-		Gain: media.NewGain(item.NormalizationGain, nil, item.AlbumNormalizationGain, nil),
+		Gain: audio.NewGain(item.NormalizationGain, nil, item.AlbumNormalizationGain, nil),
 		Year: item.ProductionYear, Disc: item.ParentIndexNumber, Number: item.IndexNumber,
 		Duration: item.Length(),
 	}, item.ID != ""

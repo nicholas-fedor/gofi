@@ -15,8 +15,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
-	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 )
 
@@ -96,7 +96,7 @@ func TestSourceOpen(t *testing.T) {
 	require.NoError(t, err)
 	require.NoError(t, stream.Body.Close())
 	assert.Equal(t, "fLaC", string(body))
-	assert.Equal(t, media.CodecFLAC, stream.Codec)
+	assert.Equal(t, audio.CodecFLAC, stream.Codec)
 
 	_, err = source.Open(t.Context(), "s2")
 	require.ErrorIs(t, err, ErrUnknownFormat)
@@ -132,7 +132,7 @@ func TestSourceFFmpegFormats(t *testing.T) {
 		stream, err := src.Open(t.Context(), "s1")
 		require.NoError(t, err)
 		require.NoError(t, stream.Body.Close())
-		assert.Equal(t, media.CodecWavPack, stream.Codec)
+		assert.Equal(t, audio.CodecWavPack, stream.Codec)
 	}
 
 	mu.Lock()

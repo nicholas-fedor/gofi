@@ -12,9 +12,8 @@ import (
 	"net/url"
 	"time"
 
-	"github.com/nicholas-fedor/gofi/internal/audio/codecs"
+	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/build"
-	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/stream/readahead"
 
 	"github.com/nicholas-fedor/gofi/internal/httpx"
@@ -97,11 +96,11 @@ func NewSource(db *store.Store, client *http.Client, locate Locator) *Source {
 //   - ref: the episode's ID.
 //
 // Returns:
-//   - *media.Stream: the audio, named so its extension gives the codec, with the episode's
+//   - *audio.Stream: the audio, named so its extension gives the codec, with the episode's
 //     length when the feed gives it.
 //   - error: [podcasts.ErrBadRef], [podcasts.ErrNoEpisode], [podcasts.ErrNotInFeed],
 //     [ErrRefused], [ErrUnknownFormat], or the redacted request failure.
-func (s *Source) Open(ctx context.Context, ref string) (*media.Stream, error) {
+func (s *Source) Open(ctx context.Context, ref string) (*audio.Stream, error) {
 	episode, err := s.episode(ctx, ref)
 	if err != nil {
 		return nil, err
@@ -118,7 +117,7 @@ func (s *Source) Open(ctx context.Context, ref string) (*media.Stream, error) {
 	}
 
 	codec := codecOf(resp.Header.Get("Content-Type"), &episode, file.address)
-	if codec == media.CodecUnknown {
+	if codec == audio.CodecUnknown {
 		_ = resp.Body.Close()
 
 		return nil, fmt.Errorf("%w: %q", ErrUnknownFormat, episode.EnclosureType)
@@ -129,7 +128,7 @@ func (s *Source) Open(ctx context.Context, ref string) (*media.Stream, error) {
 	}
 	body := readahead.Open(ctx, resp.Body, readahead.Resume{Refetch: refetch, Start: 0}, readahead.LimitFor(codec))
 
-	return &media.Stream{
+	return &audio.Stream{
 		Body: body, Redial: nil, Live: nil, Codec: codec, Path: "", Start: 0, Length: episode.Duration,
 	}, nil
 }
@@ -144,10 +143,10 @@ func (s *Source) Open(ctx context.Context, ref string) (*media.Stream, error) {
 //   - offset: where to start.
 //
 // Returns:
-//   - *media.Stream: the stream, read ahead, with where it starts.
-//   - error: an error wrapping [media.ErrNotSeekable] for an episode that cannot start partway
+//   - *audio.Stream: the stream, read ahead, with where it starts.
+//   - error: an error wrapping [audio.ErrNotSeekable] for an episode that cannot start partway
 //     through, or the lookup or request failure.
-func (s *Source) OpenAt(ctx context.Context, ref string, offset time.Duration) (*media.Stream, error) {
+func (s *Source) OpenAt(ctx context.Context, ref string, offset time.Duration) (*audio.Stream, error) {
 	episode, err := s.episode(ctx, ref)
 	if err != nil {
 		return nil, err
@@ -164,7 +163,7 @@ func (s *Source) OpenAt(ctx context.Context, ref string, offset time.Duration) (
 	case err == nil:
 		return stream, nil
 	case errors.Is(err, seek.ErrUnspliceable), errors.Is(err, httpx.ErrNoRanges):
-		return nil, fmt.Errorf("%w: %w", media.ErrNotSeekable, err)
+		return nil, fmt.Errorf("%w: %w", audio.ErrNotSeekable, err)
 	default:
 		return nil, fmt.Errorf("open at %s: %w", offset, err)
 	}
@@ -299,20 +298,20 @@ func (e enclosure) get(ctx context.Context, header http.Header) (*http.Response,
 //   - address: the audio's address.
 //
 // Returns:
-//   - media.Codec: the codec, or [media.CodecUnknown] for a format gofi does not decode.
-func codecOf(contentType string, episode *podcasts.Episode, address string) media.Codec {
-	if codec := codecs.ForMIME(contentType); codec != media.CodecUnknown {
+//   - audio.Codec: the codec, or [audio.CodecUnknown] for a format gofi does not decode.
+func codecOf(contentType string, episode *podcasts.Episode, address string) audio.Codec {
+	if codec := audio.CodecForMIME(contentType); codec != audio.CodecUnknown {
 		return codec
 	}
 
-	if codec := codecs.ForMIME(episode.EnclosureType); codec != media.CodecUnknown {
+	if codec := audio.CodecForMIME(episode.EnclosureType); codec != audio.CodecUnknown {
 		return codec
 	}
 
 	parsed, err := url.Parse(address)
 	if err != nil {
-		return media.CodecUnknown
+		return audio.CodecUnknown
 	}
 
-	return codecs.ForName(parsed.Path)
+	return audio.CodecForName(parsed.Path)
 }

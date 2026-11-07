@@ -11,10 +11,9 @@ import (
 	"path"
 	"strings"
 
-	"github.com/nicholas-fedor/gofi/internal/audio/codecs"
+	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/build"
 	"github.com/nicholas-fedor/gofi/internal/format"
-	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/stream/readahead"
 
 	"github.com/nicholas-fedor/gofi/internal/httpx"
@@ -57,7 +56,7 @@ var (
 //   - error: [ErrUnknownFormat] for a playlist that is not HLS, or the HLS reader's refusal,
 //     such as [hls.ErrEncrypted].
 func (s *Source) connectHLS(
-	ctx context.Context, ref string, resp *http.Response, feed *media.LiveFeed,
+	ctx context.Context, ref string, resp *http.Response, feed *audio.LiveFeed,
 ) (*connection, error) {
 	opts := hls.Options{
 		Title: func(title string) {
@@ -85,9 +84,9 @@ func (s *Source) connectHLS(
 	// stops sending ends the read, and the stream redials, without a stall guard. A guard of its
 	// own would cut off a live playlist that waits longer than 20 seconds for its next segment.
 	ahead := readahead.New(stream, 0)
-	opened := &media.Stream{
+	opened := &audio.Stream{
 		Body: ahead, Codec: stream.Encoding(), Path: "", Start: 0, Length: 0,
-		Redial: func(ctx context.Context) (*media.Stream, error) {
+		Redial: func(ctx context.Context) (*audio.Stream, error) {
 			if stream.Ended() {
 				return nil, ErrEnded
 			}
@@ -96,9 +95,9 @@ func (s *Source) connectHLS(
 		}, Live: feed,
 	}
 
-	info := media.Live{
+	info := audio.Live{
 		Name: "", Genre: "", Description: "",
-		Format: media.Format{
+		Format: audio.Format{
 			Codec: stream.Codec(), BitDepth: 0, SampleRate: 0, Bitrate: hlsKbps(stream.Bandwidth()),
 		},
 		Variable: false, ICY: false,
@@ -121,7 +120,7 @@ func playlistResponse(resp *http.Response) bool {
 		return true
 	}
 
-	if codecs.ForMIME(contentType) != media.CodecUnknown || resp.Request == nil || resp.Request.URL == nil {
+	if audio.CodecForMIME(contentType) != audio.CodecUnknown || resp.Request == nil || resp.Request.URL == nil {
 		return false
 	}
 

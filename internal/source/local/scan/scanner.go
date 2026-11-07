@@ -11,10 +11,9 @@ import (
 	"runtime"
 	"time"
 
-	"github.com/nicholas-fedor/gofi/internal/audio/codecs"
+	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/audio/decode"
 	"github.com/nicholas-fedor/gofi/internal/audio/ffmpeg"
-	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/local"
 	"github.com/nicholas-fedor/gofi/internal/store"
@@ -196,10 +195,10 @@ func (s *Scanner) collect(ctx context.Context, outcomes <-chan outcome, res *sou
 
 // playable reports whether the scanner can read a file, judged by its name.
 func (s *Scanner) playable(name string) bool {
-	codec := codecs.ForName(name)
+	codec := audio.CodecForName(name)
 
 	switch {
-	case codec == media.CodecUnknown:
+	case codec == audio.CodecUnknown:
 		return false
 	case !decode.Native(codec):
 		return s.ffmpeg != nil

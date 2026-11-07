@@ -13,7 +13,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/audio"
 )
 
 // wavRate is the rate of the WAV stream the tests build.
@@ -56,7 +56,7 @@ func TestOpenWAVShortReads(t *testing.T) {
 		_ = binary.Write(&out, binary.LittleEndian, -int16(i))
 	}
 
-	in := Input{Body: io.NopCloser(iotest.HalfReader(bytes.NewReader(out.Bytes()))), Path: "", Codec: media.CodecWAV, Rate: 0}
+	in := Input{Body: io.NopCloser(iotest.HalfReader(bytes.NewReader(out.Bytes()))), Path: "", Codec: audio.CodecWAV, Rate: 0}
 
 	dec, err := Open(t.Context(), in, nil)
 	require.NoError(t, err)
