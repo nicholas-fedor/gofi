@@ -10,45 +10,18 @@ import (
 
 	"github.com/spf13/cobra"
 	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/e2e/fake/soundcloudtest"
 	"github.com/nicholas-fedor/gofi/internal/accounts"
-	"github.com/nicholas-fedor/gofi/internal/accounts/manager"
 	"github.com/nicholas-fedor/gofi/internal/cli/flags/root"
 	sourceflags "github.com/nicholas-fedor/gofi/internal/cli/flags/source"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
-	"github.com/nicholas-fedor/gofi/internal/secrets/mocks"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
 	"github.com/nicholas-fedor/gofi/internal/session"
 	soundcloudkind "github.com/nicholas-fedor/gofi/internal/source/kinds/soundcloud"
 	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
 )
-
-// TestReadOnlySecrets covers the credentials source test reads. A check and a read reach the
-// store. A renewed credential is dropped without reaching it, and a delete is refused without
-// reaching it. The mock expects only the check and the read, so a write that got through fails
-// the test.
-func TestReadOnlySecrets(t *testing.T) {
-	t.Parallel()
-
-	ctx := t.Context()
-	store := mocks.NewMockStore(t)
-	store.EXPECT().Check(mock.Anything).Return(secrets.ErrUnavailable).Once()
-	store.EXPECT().Get(mock.Anything, "source.1.token").Return(secrets.New("stored"), nil).Once()
-
-	lent := readOnlySecrets{store: store}
-
-	require.ErrorIs(t, lent.Check(ctx), secrets.ErrUnavailable)
-
-	value, err := lent.Get(ctx, "source.1.token")
-	require.NoError(t, err)
-	assert.Equal(t, "stored", value.Reveal())
-
-	require.NoError(t, lent.Set(ctx, map[string]secrets.Secret{"source.1.token": secrets.New("renewed")}), "a renewal still works")
-	require.ErrorIs(t, lent.Delete(ctx, "source.1.token"), errChangesNoCredential)
-}
 
 // TestUnknownSource covers test and remove naming a source that does not exist, and the secrets
 // store being down for an existing one.
@@ -126,11 +99,11 @@ func TestTestYouTubeFails(t *testing.T) {
 	require.NoError(t, addYouTube(t.Context(), &out, sess, "", noAccount(), youTubeOptions(t, answering("1", nil))))
 
 	gone := youTubeOptions(t, nil)
-	gone.Connector = manager.NewConnector(map[string]accounts.Kind{
+	gone.Kinds = map[string]accounts.Kind{
 		accounts.KindYouTube: describing(youTubeKind(false, 0), "", youtubekind.ErrNoYtdlp, func(secrets.Store) {}),
-	})
+	}
 
-	err := testAccount(t.Context(), &out, sess, youTubeName, gone)
+	err := testAccount(t.Context(), &out, sess, "YouTube", gone)
 	require.ErrorIs(t, err, youtubekind.ErrNoYtdlp)
 	assert.Contains(t, err.Error(), "install yt-dlp")
 }

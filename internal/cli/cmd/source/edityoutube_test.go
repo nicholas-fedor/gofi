@@ -18,6 +18,8 @@ import (
 //   - cookies and a new browser, which never open the secrets store.
 //   - a Google account beside them, signed in again with the client it keeps.
 //   - cookies off and on again while the Google account stays.
+//   - --google on a source that uses its Google account, which does nothing, and --sign-in,
+//     which signs in again with the kept client.
 //   - the Google account off and no account, which keep its client and refresh token. Then
 //     --google turns the kept sign-in on again with no device step. None of these opens the
 //     store.
@@ -36,14 +38,14 @@ func TestEditYouTube(t *testing.T) {
 
 	require.NoError(t, addYouTube(ctx, &out, sess, "", noAccount(), unopened))
 
-	added, err := accounts.Find(ctx, sess.Store, youTubeName)
+	added, err := accounts.Find(ctx, sess.Store, "YouTube")
 	require.NoError(t, err)
 
 	apply := func(change *edit, opts *options, want string) {
 		t.Helper()
 
 		out.Reset()
-		require.NoError(t, editSource(ctx, &out, sess, youTubeName, change, opts))
+		require.NoError(t, editSource(ctx, &out, sess, "YouTube", change, opts))
 		assert.Contains(t, out.String(), "Updated YouTube ("+want+").\n")
 		assertNoSecrets(t, out.String())
 	}
@@ -60,6 +62,11 @@ func TestEditYouTube(t *testing.T) {
 	assert.Len(t, store.Items(), 3)
 
 	apply(google, googleOptions(t, fake, store), "cookies from Brave · Google account · nick")
+	assert.NotContains(t, out.String(), "GQVQ-JKEC", "--google on a source that uses its Google account does nothing")
+
+	apply(&edit{SignIn: true}, googleOptions(t, fake, store), "cookies from Brave · Google account · nick")
+	assert.Contains(t, out.String(), "GQVQ-JKEC", "--sign-in signs in again with the kept client")
+	assert.Len(t, store.Items(), 3)
 
 	apply(&edit{NoCookies: true}, unopened, "Google account · nick")
 	apply(&edit{Cookies: "zen"}, unopened, "cookies from Zen · Google account · nick")
@@ -85,7 +92,7 @@ func TestEditYouTube(t *testing.T) {
 	apply(&edit{NoAccount: true, ForgetGoogle: true}, googleOptions(t, fake, store), "no account")
 	assert.Empty(t, store.Items(), "the client and the refresh token are deleted")
 
-	found, err := accounts.Find(ctx, sess.Store, youTubeName)
+	found, err := accounts.Find(ctx, sess.Store, "YouTube")
 	require.NoError(t, err)
 	assert.Equal(t, added.ID, found.ID)
 	assert.Equal(t, added.Key(), found.Key())

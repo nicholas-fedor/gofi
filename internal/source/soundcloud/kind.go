@@ -302,8 +302,9 @@ func (f *linkFlow) Close() error {
 }
 
 // Next takes the sign-in's next step. The first step starts the sign-in and hands out the page to
-// open, with the paste that may approve it. The second step waits for the browser or a paste.
-// Then it hands out the app, the refresh token and the username.
+// open, with the paste that may approve it, and how long the listener waits for the browser. The
+// second step waits for the browser or a paste. Then it hands out the app, the refresh token and
+// the username.
 //
 // Parameters:
 //   - ctx: bounds the start, or the wait.
@@ -328,7 +329,7 @@ func (f *linkFlow) Next(ctx context.Context) (signin.Step, error) {
 
 		return signin.Prompt{
 			Listening: link.Listening(), Paste: link.Paste, Code: "", URL: link.URL(), Redirect: link.Redirect(),
-			Expires: 0,
+			Expires: soundcloudkind.WaitTimeout,
 		}, nil
 	default:
 		err := f.link.Wait(ctx)

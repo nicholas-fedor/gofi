@@ -17,7 +17,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
-	"github.com/nicholas-fedor/gofi/internal/accounts/manager"
 	"github.com/nicholas-fedor/gofi/internal/cli/cmd"
 	"github.com/nicholas-fedor/gofi/internal/cli/cmd/source"
 	"github.com/nicholas-fedor/gofi/internal/dirs"
@@ -26,15 +25,19 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
 	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/session/instance"
+	"github.com/nicholas-fedor/gofi/internal/source/jellyfin"
 	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
 	"github.com/nicholas-fedor/gofi/internal/source/kinds/youtube/browsers"
+	"github.com/nicholas-fedor/gofi/internal/source/plex"
+	"github.com/nicholas-fedor/gofi/internal/source/soundcloud"
+	"github.com/nicholas-fedor/gofi/internal/source/subsonic"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp"
 	"github.com/nicholas-fedor/gofi/internal/store/storetest"
 )
 
-// gofi runs the root command with args against a data directory. It signs YouTube sources in
-// with a kind that finds no yt-dlp, and checks the yt-dlp on the PATH.
+// gofi runs the root command with args against a data directory, with every kind of source. It
+// signs YouTube sources in with a kind that looks for yt-dlp on the PATH, as gofi does.
 //
 // Parameters:
 //   - t: the test.
@@ -50,8 +53,16 @@ func gofi(t *testing.T, data string, args ...string) (string, error) {
 	var out bytes.Buffer
 
 	root := cmd.NewRootCmd(source.Deps{
-		Connector: manager.NewConnector(map[string]accounts.Kind{accounts.KindYouTube: youtube.Kind{}}),
-		Ytdlp:     ytdlp.InstalledVersion,
+		Kinds: map[string]accounts.Kind{
+			accounts.KindSubsonic:   subsonic.Kind{},
+			accounts.KindJellyfin:   jellyfin.Kind{Poll: 0, FFmpeg: false},
+			accounts.KindPlex:       plex.Kind{TV: "", Poll: 0},
+			accounts.KindSoundCloud: soundcloud.Kind{Listen: "", Base: ""},
+			accounts.KindYouTube: youtube.Kind{
+				Find: ytdlp.FindRunner, Ends: youtube.Endpoints{Google: "", LoopbackMedia: false}, Poll: 0,
+			},
+		},
+		Ytdlp: ytdlp.InstalledVersion,
 	}, nil, nil)
 	root.SetArgs(append([]string{"--data-dir", data}, args...))
 	root.SetOut(&out)

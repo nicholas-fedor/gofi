@@ -5,9 +5,11 @@ package source
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"regexp"
 	"strconv"
 	"strings"
 	"testing"
@@ -17,14 +19,20 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/e2e/fake/plextest"
+	"github.com/nicholas-fedor/gofi/e2e/fake/soundcloudtest"
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/accounts/manager"
+	"github.com/nicholas-fedor/gofi/internal/cli/cmd/source/steps"
 	sourceflags "github.com/nicholas-fedor/gofi/internal/cli/flags/source"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
 	"github.com/nicholas-fedor/gofi/internal/signin"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/jellyfin"
 	plexkind "github.com/nicholas-fedor/gofi/internal/source/kinds/plex"
+	soundcloudkind "github.com/nicholas-fedor/gofi/internal/source/kinds/soundcloud"
 	"github.com/nicholas-fedor/gofi/internal/source/plex"
+	"github.com/nicholas-fedor/gofi/internal/source/soundcloud"
 )
 
 // jellyfinToken is the token the fake Jellyfin hands out.
@@ -191,7 +199,7 @@ func TestAddJellyfinQuickConnect(t *testing.T) {
 	}
 
 	opts.Wait = 20 * time.Millisecond
-	require.ErrorIs(t, addJellyfin(ctx, &out, sess, "slow", fakeJellyfin(t, false).URL, login, opts), errNotApproved)
+	require.ErrorIs(t, addJellyfin(ctx, &out, sess, "slow", fakeJellyfin(t, false).URL, login, opts), steps.ErrNotApproved)
 
 	_, err := accounts.Find(ctx, sess.Store, "slow")
 	require.ErrorIs(t, err, accounts.ErrNoAccount)
@@ -287,7 +295,7 @@ func TestAddPlexRefusals(t *testing.T) {
 	slow := plextest.New(t, 1000, [2]int{1, 0})
 	login := fastPlex(opts, slow, "")
 	opts.Wait = 20 * time.Millisecond
-	require.ErrorIs(t, addPlex(ctx, &out, sess, "slow", login, opts), errNotApproved)
+	require.ErrorIs(t, addPlex(ctx, &out, sess, "slow", login, opts), steps.ErrNotApproved)
 
 	store.SetDown(true)
 	require.ErrorIs(t, addPlex(ctx, &out, sess, "down", fastPlex(opts, fake, ""), opts), secrets.ErrUnavailable)
@@ -341,5 +349,214 @@ func TestAdditions(t *testing.T) {
 				assert.True(t, taken[field], "a method takes %s", field)
 			}
 		})
+	}
+}
+
+// TestAddSoundCloud covers adding a SoundCloud account with a pasted address. The command prints
+// the redirect URI to register and the link. A pasted address from elsewhere is reported, and
+// another is asked for. The right one finishes the sign-in, and the secrets store keeps the app
+// and the refresh token. Then source test renews the sign-in and stores the new refresh token. It
+// names the account and its playlists. Then source edit --sign-in signs in again through the
+// loopback listener. Last, a sign-in SoundCloud no longer takes names the command that fixes it.
+func TestAddSoundCloud(t *testing.T) {
+	t.Parallel()
+
+	fake := soundcloudtest.New(t, nil)
+	sess, store, _ := fixture(t)
+
+	var out bytes.Buffer
+
+	user := &soundCloudUser{t: t, fake: fake, out: &out, steps: []func(*soundCloudUser) string{
+		func(*soundCloudUser) string { return "http://127.0.0.1:1/elsewhere?code=x&state=y" }, paste,
+	}}
+	opts := soundCloudOptions(fake, store, user)
+
+	require.NoError(t, addSoundCloud(t.Context(), &out, sess, "", opts))
+	assert.Contains(t, out.String(), "Register this redirect URI in your SoundCloud app:\n\n  http://127.0.0.1:")
+	assert.Contains(t, out.String(), "That address does not finish the sign-in")
+	assert.Contains(t, out.String(), "Added SoundCloud (SoundCloud · nick). It shows in gofi from its next start.\n")
+	assertNoSoundCloudSecrets(t, out.String())
+
+	acct, err := accounts.Find(t.Context(), sess.Store, soundcloudkind.Name)
+	require.NoError(t, err)
+	assert.Equal(t, accounts.KindSoundCloud, acct.Kind)
+	assert.Len(t, store.Items(), 3)
+
+	out.Reset()
+
+	require.NoError(t, testAccount(t.Context(), &out, sess, soundcloudkind.Name, opts))
+	assert.Equal(t, "SoundCloud works (nick, 5 playlists).\n", out.String())
+
+	kept, err := store.Get(t.Context(), secrets.Item(acct.ID, signin.FieldRefreshToken))
+	require.NoError(t, err)
+	assert.Equal(t, fake.Refresh(), kept.Reveal(), "the test stores the rotated refresh token")
+
+	out.Reset()
+
+	user.steps = []func(*soundCloudUser) string{arrive}
+	edit := &edit{SignIn: true}
+
+	err = editSource(t.Context(), &out, sess, soundcloudkind.Name, edit, opts)
+	require.NoError(t, err)
+	assert.Contains(t, out.String(), "Updated SoundCloud (SoundCloud · nick).\n")
+
+	fake.Change(func(o *soundcloudtest.Options) { o.Revoked = true })
+	fake.DropAccess()
+
+	err = testAccount(t.Context(), &out, sess, soundcloudkind.Name, opts)
+	require.ErrorIs(t, err, source.ErrSignIn)
+	assert.Contains(t, err.Error(), "gofi source edit SoundCloud --sign-in")
+	assertNoSoundCloudSecrets(t, err.Error())
+}
+
+// TestAddSoundCloudRefusals covers what source add soundcloud refuses:
+//   - a name already taken, before anything is asked.
+//   - an empty client.
+//   - input that ends before the sign-in is approved.
+//
+// It also covers source edit flags that are not SoundCloud's.
+func TestAddSoundCloudRefusals(t *testing.T) {
+	t.Parallel()
+
+	fake := soundcloudtest.New(t, nil)
+	sess, store, _ := fixture(t)
+
+	var out bytes.Buffer
+
+	user := &soundCloudUser{t: t, fake: fake, out: &out, steps: nil}
+	opts := soundCloudOptions(fake, store, user)
+
+	require.ErrorIs(t, addSoundCloud(t.Context(), &out, sess, "local", opts),
+		accounts.ErrReservedName)
+
+	short := *opts
+	short.Wait = 100 * time.Millisecond
+
+	err := addSoundCloud(t.Context(), &out, sess, "", &short)
+	require.ErrorIs(t, err, steps.ErrNotApproved)
+	assert.Empty(t, store.Items())
+
+	empty := *opts
+	empty.Ask = answers("", "")
+	require.ErrorIs(t, addSoundCloud(t.Context(), &out, sess, "", &empty), soundcloud.ErrNoClient)
+
+	user.steps = []func(*soundCloudUser) string{paste}
+	require.NoError(t, addSoundCloud(t.Context(), &out, sess, "", opts))
+	require.ErrorIs(t, addSoundCloud(t.Context(), &out, sess, "soundcloud", opts),
+		accounts.ErrExists)
+
+	err = editSource(t.Context(), &out, sess, soundcloudkind.Name, &edit{Google: true}, opts)
+	require.ErrorIs(t, err, errEditFlag)
+
+	store.SetDown(true)
+	require.ErrorIs(t, addSoundCloud(t.Context(), &out, sess, "other", opts), secrets.ErrUnavailable)
+}
+
+// signInLink finds the sign-in link the command printed.
+var signInLink = regexp.MustCompile(`(?m)^  (https://secure\.soundcloud\.com/authorize\?\S+)$`)
+
+// soundCloudUser plays the user of a SoundCloud sign-in on the terminal. It gives the app's
+// client ID and secret. At each address prompt, it gives the answer the next step gives.
+type soundCloudUser struct {
+	// t is the test.
+	t *testing.T
+	// fake is the fake SoundCloud.
+	fake *soundcloudtest.Fake
+	// out is where the command prints the link.
+	out *bytes.Buffer
+	// steps answer the address prompts in turn.
+	steps []func(user *soundCloudUser) string
+}
+
+// asker returns the asker that plays the user.
+func (u *soundCloudUser) asker() secrets.Asker {
+	return func(label string) secrets.Prompter {
+		return func(context.Context) (secrets.Secret, error) {
+			switch label {
+			case "Client ID: ":
+				return secrets.New(soundcloudtest.ClientID), nil
+			case "Client secret: ":
+				return secrets.New(soundcloudtest.ClientSecret), nil
+			default:
+				if len(u.steps) == 0 {
+					return secrets.Secret{}, errNoAnswer
+				}
+
+				step := u.steps[0]
+				u.steps = u.steps[1:]
+
+				return secrets.New(step(u)), nil
+			}
+		}
+	}
+}
+
+// approved opens the printed link in the browser and returns the address the browser ends on.
+func (u *soundCloudUser) approved() string {
+	u.t.Helper()
+
+	all := signInLink.FindAllStringSubmatch(u.out.String(), -1)
+	require.NotEmpty(u.t, all, "the link was printed: %s", u.out.String())
+
+	// The last link printed is the sign-in that waits.
+	found := all[len(all)-1]
+
+	browser := u.fake.Client()
+	browser.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
+
+	req, err := http.NewRequestWithContext(u.t.Context(), http.MethodGet, found[1], http.NoBody)
+	require.NoError(u.t, err)
+
+	resp, err := browser.Do(req)
+	require.NoError(u.t, err)
+	require.NoError(u.t, resp.Body.Close())
+
+	return resp.Header.Get("Location")
+}
+
+// paste is a step that pastes the address the browser ends on.
+func paste(user *soundCloudUser) string {
+	return user.approved()
+}
+
+// arrive is a step that lets the browser reach the loopback listener, then presses enter.
+func arrive(user *soundCloudUser) string {
+	req, err := http.NewRequestWithContext(user.t.Context(), http.MethodGet, user.approved(), http.NoBody)
+	require.NoError(user.t, err)
+
+	resp, err := http.DefaultClient.Do(req)
+	require.NoError(user.t, err)
+	require.NoError(user.t, resp.Body.Close())
+
+	return ""
+}
+
+// soundCloudOptions returns options that sign in to fake as user, with store.
+func soundCloudOptions(fake *soundcloudtest.Fake, store *secretstest.Memory, user *soundCloudUser) *options {
+	return &options{
+		Secrets: func(ctx context.Context) (secrets.Store, error) {
+			err := store.Check(ctx)
+			if err != nil {
+				return nil, err
+			}
+
+			return store, nil
+		},
+		Ask: user.asker(), HTTP: fake.Client(), Ytdlp: nil,
+		Kinds: map[string]accounts.Kind{
+			accounts.KindSoundCloud: soundcloud.Kind{Listen: "127.0.0.1:0", Base: ""},
+		},
+	}
+}
+
+// assertNoSoundCloudSecrets checks that a text holds none of the fake's secrets.
+func assertNoSoundCloudSecrets(t *testing.T, text string) {
+	t.Helper()
+
+	for _, secret := range []string{
+		soundcloudtest.ClientSecret, soundcloudtest.AccessPrefix, soundcloudtest.RefreshPrefix,
+		soundcloudtest.CodePrefix, soundcloudtest.Signature,
+	} {
+		assert.NotContains(t, text, secret)
 	}
 }

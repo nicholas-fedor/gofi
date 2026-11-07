@@ -9,7 +9,13 @@ import (
 	"io"
 	"os"
 
+	"github.com/nicholas-fedor/gofi/internal/accounts"
 	sourcecmd "github.com/nicholas-fedor/gofi/internal/cli/cmd/source"
+	"github.com/nicholas-fedor/gofi/internal/source/jellyfin"
+	"github.com/nicholas-fedor/gofi/internal/source/plex"
+	"github.com/nicholas-fedor/gofi/internal/source/soundcloud"
+	"github.com/nicholas-fedor/gofi/internal/source/subsonic"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube"
 
 	"github.com/nicholas-fedor/gofi/internal/cli/cmd"
 )
@@ -70,8 +76,21 @@ func run(args []string, stderr io.Writer) int {
 // Returns:
 //   - error: the failure to write a page.
 func document(out string) error {
-	// The reference documents the commands without running them, so no player is built.
-	tree := cmd.NewRootCmd(sourcecmd.Deps{}, nil, nil)
+	// The reference documents the commands without running them, so no player is built. The kinds
+	// declare what the source commands' help names, such as SoundCloud's redirect address, and
+	// sign in to nothing here.
+	tree := cmd.NewRootCmd(sourcecmd.Deps{
+		Kinds: map[string]accounts.Kind{
+			accounts.KindSubsonic:   subsonic.Kind{},
+			accounts.KindJellyfin:   jellyfin.Kind{Poll: 0, FFmpeg: false},
+			accounts.KindPlex:       plex.Kind{TV: "", Poll: 0},
+			accounts.KindSoundCloud: soundcloud.Kind{Listen: "", Base: ""},
+			accounts.KindYouTube: youtube.Kind{
+				Find: nil, Ends: youtube.Endpoints{Google: "", LoopbackMedia: false}, Poll: 0,
+			},
+		},
+		Ytdlp: nil,
+	}, nil, nil)
 	tree.InitDefaultCompletionCmd()
 
 	return generate(tree, out)

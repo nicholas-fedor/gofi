@@ -7,6 +7,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"fmt"
 	"net/http"
 	"testing"
 
@@ -14,15 +15,14 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
-	"github.com/nicholas-fedor/gofi/internal/accounts/manager"
 	sourceflags "github.com/nicholas-fedor/gofi/internal/cli/flags/source"
+	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/playback/resume"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
 	"github.com/nicholas-fedor/gofi/internal/source/kinds/youtube/browsers"
-	"github.com/nicholas-fedor/gofi/internal/source/youtube"
 )
 
 // TestYouTubeLifecycle covers turning YouTube on, which checks yt-dlp and records a source with
@@ -41,7 +41,7 @@ func TestYouTubeLifecycle(t *testing.T) {
 	assert.Equal(t, "Added YouTube, which plays YouTube through yt-dlp 2026.08.19. It shows in gofi from its next "+
 		"start.\n", out.String())
 
-	acct, err := accounts.Find(ctx, sess.Store, youTubeName)
+	acct, err := accounts.Find(ctx, sess.Store, "YouTube")
 	require.NoError(t, err)
 	assert.Equal(t, accounts.KindYouTube, acct.Kind)
 	assert.Empty(t, acct.Fields)
@@ -52,7 +52,7 @@ func TestYouTubeLifecycle(t *testing.T) {
 	assert.Regexp(t, `^YouTube +youtube +https://www\.youtube\.com`, out.String())
 
 	out.Reset()
-	require.NoError(t, testAccount(ctx, &out, sess, youTubeName, opts))
+	require.NoError(t, testAccount(ctx, &out, sess, "YouTube", opts))
 	assert.Equal(t, "YouTube works (yt-dlp 2026.08.19).\n", out.String())
 
 	local := queue.Item{Source: "local", Ref: "/music/a.flac", Title: "a"}
@@ -65,14 +65,14 @@ func TestYouTubeLifecycle(t *testing.T) {
 	require.NoError(t, resume.Save(ctx, sess.Store, &queued))
 
 	out.Reset()
-	require.NoError(t, removeSource(ctx, &out, sess, youTubeName, opts))
+	require.NoError(t, removeSource(ctx, &out, sess, "YouTube", opts))
 	assert.Equal(t, "Removed YouTube.\n", out.String())
 
 	loaded, err := resume.Load(ctx, sess.Store)
 	require.NoError(t, err)
 	assert.Equal(t, []queue.Item{local}, loaded.Items)
 
-	_, err = accounts.Find(ctx, sess.Store, youTubeName)
+	_, err = accounts.Find(ctx, sess.Store, "YouTube")
 	require.ErrorIs(t, err, accounts.ErrNoAccount)
 }
 
@@ -150,6 +150,26 @@ func TestAddYouTubeRefuses(t *testing.T) {
 	require.ErrorIs(t, addYouTube(ctx, &out, sess, "yt", noAccount(), unchecked), accounts.ErrExists)
 }
 
+// TestAddYouTubeDefaultName covers the name a YouTube source gets when the user names none: the
+// kind's own, then a free variant of it once a source has it, so turning YouTube on twice adds a
+// second source.
+func TestAddYouTubeDefaultName(t *testing.T) {
+	t.Parallel()
+
+	sess, _, _ := fixture(t)
+	opts := youTubeOptions(t, answering("2026.08.19", nil))
+	ctx := t.Context()
+
+	var out bytes.Buffer
+
+	require.NoError(t, addYouTube(ctx, &out, sess, "", noAccount(), opts))
+	require.NoError(t, addYouTube(ctx, &out, sess, "", noAccount(), opts))
+	assert.Contains(t, out.String(), "Added YouTube-2, which plays YouTube through yt-dlp 2026.08.19.")
+
+	_, err := accounts.Find(ctx, sess.Store, "YouTube-2")
+	require.NoError(t, err)
+}
+
 // errSecretsOpened is what the tests' secrets store returns, since no YouTube command without a
 // Google account opens it.
 var errSecretsOpened = errors.New("the secrets store was opened")
@@ -157,7 +177,7 @@ var errSecretsOpened = errors.New("the secrets store was opened")
 // checkedKind is the YouTube kind with its check replaced, so a test checks a source without
 // running yt-dlp.
 type checkedKind struct {
-	youtube.Kind
+	accounts.Kind
 
 	// check replaces the kind's check, with the secrets store the check is given.
 	check func(creds secrets.Store) (signin.Result, error)
@@ -204,9 +224,7 @@ func answering(version string, err error) func(context.Context) (string, error) 
 //
 // Returns:
 //   - accounts.Kind: the kind.
-//
-
-func describing(base youtube.Kind, summary string, err error, check func(creds secrets.Store)) accounts.Kind {
+func describing(base accounts.Kind, summary string, err error, check func(creds secrets.Store)) accounts.Kind {
 	return checkedKind{Kind: base, check: func(creds secrets.Store) (signin.Result, error) {
 		check(creds)
 
@@ -218,9 +236,10 @@ func describing(base youtube.Kind, summary string, err error, check func(creds s
 	}}
 }
 
-// youTubeOptions returns options whose yt-dlp check is ytdlp. Their YouTube sources check as
-// yt-dlp 2026.08.19. Their secrets store fails the test that opens it. Without a yt-dlp check,
-// the add and its sign-in find no yt-dlp.
+// youTubeOptions returns options whose yt-dlp check is ytdlp, which also tells whether the YouTube
+// kind is ready to add a source. Their YouTube sources check as yt-dlp 2026.08.19. Their secrets
+// store fails the test that opens it. Without a yt-dlp check, the add and its sign-in find no
+// yt-dlp.
 //
 // Parameters:
 //   - t: the test.
@@ -236,17 +255,24 @@ func youTubeOptions(t *testing.T, ytdlp func(context.Context) (string, error)) *
 		ytdlp = answering("", youtubekind.ErrNoYtdlp)
 	}
 
+	kind := youTubeKind(found, 0)
+
+	_, err := ytdlp(t.Context())
+	if found && err != nil {
+		kind.ready = fmt.Errorf("check yt-dlp: %w", err)
+	}
+
 	return &options{
 		Secrets: func(context.Context) (secrets.Store, error) { return nil, errSecretsOpened },
 		Ask:     answers(),
-		HTTP:    nil,
+		HTTP:    httpx.NewClient(),
 		Ytdlp:   ytdlp,
-		Connector: manager.NewConnector(map[string]accounts.Kind{
-			accounts.KindYouTube: describing(youTubeKind(found, 0), "yt-dlp 2026.08.19", nil,
+		Kinds: map[string]accounts.Kind{
+			accounts.KindYouTube: describing(kind, "yt-dlp 2026.08.19", nil,
 				func(creds secrets.Store) {
 					assert.Nil(t, creds, "a source without a Google account gets no secrets store")
 				}),
-		}),
+		},
 	}
 }
 

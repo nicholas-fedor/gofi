@@ -176,7 +176,7 @@ When a server refuses its stored credentials, such as after you change your pass
 - **Plex** links again on plex.tv.
 - **YouTube** of a Google account shows a new Google code, as [The seven-day sign-in](/sources/youtube/#the-seven-day-sign-in) explains. Its card offers **Sign in** beside **Test** whenever the Google account is on.
 
-The server keeps its place, its name and its songs in the queue. A server's [Edit dialog](#editing-sources) signs in again too: with a new password for Navidrome and Subsonic, with Quick Connect or a password for Jellyfin, and with **Link again** for Plex. From the shell, with gofi closed, [`gofi source edit`](#editing-a-source) signs in again: `--password` for Navidrome and Subsonic, `--password` or `--quick-connect` for Jellyfin, `--google` for YouTube, and [`--sign-in` for SoundCloud](/sources/soundcloud/#signing-in-again). Plex links again from the Sources view alone.
+The server keeps its place, its name and its songs in the queue. A server's [Edit dialog](#editing-sources) signs in again too: with a new password for Navidrome and Subsonic, with Quick Connect or a password for Jellyfin, and with **Link again** for Plex. From the shell, with gofi closed, [`gofi source edit`](#editing-a-source) signs in again: `--password` for Navidrome and Subsonic, `--password` or `--quick-connect` for Jellyfin, and `--sign-in` for [YouTube](/sources/youtube/#the-seven-day-sign-in) and [SoundCloud](/sources/soundcloud/#signing-in-again). Plex links again from the Sources view alone.
 
 ## Listing and testing from the shell
 

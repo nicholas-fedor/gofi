@@ -63,8 +63,8 @@ func editCommand(rootFlags *root.Flags, deps Deps) *cobra.Command {
 			"--google turn a way on, --no-cookies and --no-google turn it off, and a way no flag names stays " +
 			"as it is. --no-account turns both off. A Google account turned off keeps its client and refresh " +
 			"token in the secrets store, and --google turns it on again with them, without signing in. " +
-			"--google on a source that uses its Google account, or keeps none, signs in again. " +
-			"--forget-google turns it off and deletes its client and refresh token.\n\n" +
+			"--google on a source that keeps no Google sign-in signs in, and --sign-in signs in to Google again " +
+			"with the client it keeps. --forget-google turns it off and deletes its client and refresh token.\n\n" +
 			"A SoundCloud source signs in again with --sign-in, with the app it keeps, as gofi source add " +
 			"soundcloud signs in.",
 		Example: "  gofi source edit home --name den\n" +
@@ -74,6 +74,7 @@ func editCommand(rootFlags *root.Flags, deps Deps) *cobra.Command {
 			"  gofi source edit YouTube --no-google\n" +
 			"  gofi source edit YouTube --forget-google\n" +
 			"  gofi source edit YouTube --no-account\n" +
+			"  gofi source edit YouTube --sign-in\n" +
 			"  gofi source edit SoundCloud --sign-in",
 		Args: cobra.ExactArgs(1),
 		RunE: owner.Locking(rootFlags, ErrEditWhileRunning,

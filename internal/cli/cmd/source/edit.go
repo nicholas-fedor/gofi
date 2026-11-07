@@ -11,9 +11,13 @@ import (
 	"io"
 	"slices"
 
+	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
+
 	"github.com/nicholas-fedor/gofi/internal/accounts"
+	"github.com/nicholas-fedor/gofi/internal/accounts/manager"
 	"github.com/nicholas-fedor/gofi/internal/cli/output"
 	"github.com/nicholas-fedor/gofi/internal/session"
+	"github.com/nicholas-fedor/gofi/internal/signin"
 )
 
 // edit is what source edit changes. Every field left empty or false keeps what the source has.
@@ -47,19 +51,15 @@ type edit struct {
 	SignIn bool
 }
 
-// editing is how source edit changes one kind of source: the flags beside --name that apply to
-// it, what it cannot take together, and the change of its own.
-type editing struct {
-	// check refuses what the kind cannot take together, or is nil.
-	check func(change *edit) error
-	// apply makes the change, and returns what the source signs in with now, or "" when the edit
-	// changes only the name. It is nil for a kind that takes a new name alone.
-	apply func(
-		ctx context.Context, out io.Writer, sess *session.Session, acct *accounts.Account, change *edit,
-		opts *options,
-	) (string, error)
-	// flags are the flags beside --name the kind takes.
-	flags []string
+// editFlag is one flag of source edit beside --name: whether it is set, and the names of the
+// kind's edit fields it changes, any of which the kind must declare.
+type editFlag struct {
+	// name is the flag's name.
+	name string
+	// changes are the edit fields it changes, by name.
+	changes []string
+	// set reports whether the flag is set.
+	set bool
 }
 
 var (
@@ -70,36 +70,22 @@ var (
 	ErrNothingToEdit = errors.New("nothing to change: pass --name, or a flag for what the source signs in with")
 	// errEditFlag is returned for a flag that does not apply to the source's kind.
 	errEditFlag = errors.New("the flag does not apply to the source")
-	// errNewUserSignsIn is returned for a new Jellyfin user without a new sign-in, since the
-	// token belongs to the user it signed in as.
-	errNewUserSignsIn = errors.New("a new user signs in again: pass --password or --quick-connect")
+	// errYouTubeEditModes is returned when source edit is asked to both set and clear a way to
+	// reach a YouTube account, or for --no-account with another way.
+	errYouTubeEditModes = errors.New("choose --cookies-from-browser or --no-cookies, --google or --no-google " +
+		"or --forget-google, and --no-account alone or with --forget-google")
 )
 
-// editings are how source edit changes each kind of source, by kind. A Plex server, and any
-// kind not listed, takes a new name alone.
-var editings = map[string]editing{
-	accounts.KindSubsonic: {check: nil, apply: editSubsonic, flags: []string{"url", "user", "password"}},
-	accounts.KindJellyfin: {
-		check: checkJellyfinEdit, apply: editJellyfin, flags: []string{"url", "user", "password", "quick-connect"},
-	},
-	accounts.KindYouTube: {
-		check: checkYouTubeEdit, apply: editYouTube,
-		flags: []string{"cookies-from-browser", "google", "no-google", "forget-google", "no-cookies", "no-account"},
-	},
-	accounts.KindSoundCloud: {check: nil, apply: editSoundCloud, flags: []string{"sign-in"}},
-}
-
-// editSource changes a source in place, keeping its ID, so its songs in the queue and its
-// playlist entries stay its own. A new name passes the checks of an add, and a new address gets
-// the warning an add gives for plain http. A Subsonic server's new password becomes a new
-// salted token, and with none its stored token logs in at the new address. A Jellyfin server
-// keeps its token for a new address, and a new password or Quick Connect sign-in replaces it.
-// A Plex server takes a new name alone, and signs in again from the Sources view. A YouTube
-// source turns a browser's cookies and a Google account on or off, each on its own. Turning a
-// Google account off keeps its client and refresh token for when it turns on again, and
-// forgetting it deletes them. A SoundCloud source signs in again with --sign-in, with the app it
-// keeps. Nothing is stored unless every check and sign-in passes, and the secrets store opens
-// only when a change reads or writes credentials.
+// editSource changes a source in place through the accounts manager, keeping its ID, so its songs
+// in the queue and its playlist entries stay its own. A new name passes the checks of an add, and
+// a new address gets the warning an add gives for plain http. The source's kind plans the rest of
+// the edit: a Subsonic server's new password signs in again, and with none its stored token logs
+// in at the new address. A Jellyfin server keeps its token for a new address, and a new password
+// or Quick Connect sign-in replaces it. A YouTube source turns a browser's cookies and a Google
+// account on or off, each on its own, and signs in to Google only for an account it keeps no
+// sign-in for, or with --sign-in. Forgetting a Google account deletes its client and refresh
+// token. A SoundCloud source signs in again with --sign-in, with the app it keeps. A Plex server
+// takes a new name alone. Nothing is stored unless every check and sign-in passes.
 //
 // Parameters:
 //   - ctx: bounds the checks, the sign-ins and the writes.
@@ -122,120 +108,115 @@ func editSource(
 		return err //nolint:wrapcheck // accounts errors already say what failed.
 	}
 
-	err = checkEdit(ctx, sess, &acct, change)
+	decl := declarationOf(opts.Kinds, acct.Kind)
+
+	changes, err := checkEdit(ctx, sess, &acct, &decl, change)
 	if err != nil {
 		return err
 	}
 
-	summary, err := editKind(ctx, out, sess, &acct, change, opts)
+	accts := opts.managerFor(sess)
+	newName := cmp.Or(change.Name, acct.Name)
+
+	if !changes {
+		_, err = accts.Rename(ctx, acct.Key(), newName)
+		if err != nil {
+			return err
+		}
+
+		return output.Line(out, "Renamed %s to %s.\n", acct.Name, newName)
+	}
+
+	summary, err := editKind(ctx, out, accts, &acct, &decl, newName, change, opts)
 	if err != nil {
 		return fmt.Errorf("edit %s: %w", acct.Name, err)
 	}
 
-	if change.Name != "" && change.Name != acct.Name {
-		_, err = accounts.Rename(ctx, sess.Store, &acct, change.Name)
-		if err != nil {
-			return err //nolint:wrapcheck // accounts errors already say what failed.
-		}
-
-		err = output.Line(out, "Renamed %s to %s.\n", acct.Name, change.Name)
+	if newName != acct.Name {
+		err = output.Line(out, "Renamed %s to %s.\n", acct.Name, newName)
 		if err != nil {
 			return err
 		}
 	}
 
-	if summary == "" {
-		return nil
-	}
-
-	return output.Line(out, "Updated %s (%s).\n", cmp.Or(change.Name, acct.Name), summary)
+	return output.Line(out, "Updated %s (%s).\n", newName, summary)
 }
 
 // checkEdit refuses an edit before anything is asked. It refuses:
 //   - an edit that changes nothing.
 //   - a flag that does not apply to the source's kind.
-//   - a new Jellyfin user without a new sign-in.
-//   - a way to reach a YouTube account both set and cleared.
+//   - a way to reach a YouTube account both set and cleared, or a browser gofi does not read.
 //   - a new name another source has.
 //
 // Parameters:
 //   - ctx: bounds the name's check.
 //   - sess: the session.
 //   - acct: the source.
+//   - decl: the source's kind's declaration.
 //   - change: what changes.
 //
 // Returns:
+//   - bool: whether a flag other than --name asks for a change.
 //   - error: [ErrNothingToEdit], a refusal naming a flag that does not apply, a refusal of the
-//     new Jellyfin user or of the YouTube ways and browser, the failure of [accounts.CheckRename]
-//     for the new name, or the query failure.
-func checkEdit(ctx context.Context, sess *session.Session, acct *accounts.Account, change *edit) error {
-	changes, err := checkFlags(acct, change)
+//     YouTube ways and browser, the failure of [accounts.CheckRename] for the new name, or the
+//     query failure.
+func checkEdit(
+	ctx context.Context, sess *session.Session, acct *accounts.Account, decl *accounts.Declaration, change *edit,
+) (bool, error) {
+	changes, err := checkFlags(acct, decl, change)
 	if err != nil {
-		return err
+		return false, err
 	}
 
 	rename := change.Name != "" && change.Name != acct.Name
 	if !changes && !rename {
-		return ErrNothingToEdit
+		return false, ErrNothingToEdit
 	}
 
-	if check := editings[acct.Kind].check; check != nil {
-		err = check(change)
-		if err != nil {
-			return err
-		}
+	if youTubeEditClashes(change) {
+		return false, errYouTubeEditModes
+	}
+
+	_, err = editedCookies(change)
+	if err != nil {
+		return false, err
 	}
 
 	if !rename {
-		return nil
+		return changes, nil
 	}
 
-	return accounts.CheckRename(ctx, sess.Store, acct, change.Name) //nolint:wrapcheck // It says what failed.
+	//nolint:wrapcheck // accounts errors already say what failed.
+	return changes, accounts.CheckRename(ctx, sess.Store, acct, change.Name)
 }
 
-// checkJellyfinEdit refuses a new Jellyfin user without a new sign-in.
-//
-// Parameters:
-//   - change: what changes.
-//
-// Returns:
-//   - error: a refusal that asks the new user to sign in again, or nil.
-func checkJellyfinEdit(change *edit) error {
-	if change.User != "" && !change.Password && !change.QuickConnect {
-		return errNewUserSignsIn
-	}
-
-	return nil
-}
-
-// checkFlags refuses a flag that does not apply to the source's kind.
+// checkFlags refuses a flag that does not apply to the source's kind: one none of whose edit
+// fields the kind's declaration names.
 //
 // Parameters:
 //   - acct: the source.
+//   - decl: the source's kind's declaration.
 //   - change: what changes.
 //
 // Returns:
 //   - bool: whether a flag other than --name asks for a change.
 //   - error: a refusal naming the flag.
-func checkFlags(acct *accounts.Account, change *edit) (bool, error) {
-	flags := []struct {
-		name string
-		set  bool
-	}{
-		{name: "url", set: change.URL != ""},
-		{name: "user", set: change.User != ""},
-		{name: "password", set: change.Password},
-		{name: "quick-connect", set: change.QuickConnect},
-		{name: "cookies-from-browser", set: change.Cookies != ""},
-		{name: "google", set: change.Google},
-		{name: "no-google", set: change.NoGoogle},
-		{name: "forget-google", set: change.ForgetGoogle},
-		{name: "no-cookies", set: change.NoCookies},
-		{name: "no-account", set: change.NoAccount},
-		{name: "sign-in", set: change.SignIn},
+func checkFlags(acct *accounts.Account, decl *accounts.Declaration, change *edit) (bool, error) {
+	browser, google := []string{youtubekind.FieldBrowser}, []string{youtubekind.FieldGoogle}
+	flags := []editFlag{
+		{name: "url", changes: []string{signin.FieldURL}, set: change.URL != ""},
+		{name: "user", changes: []string{signin.FieldUser}, set: change.User != ""},
+		{name: "password", changes: []string{signin.FieldPassword}, set: change.Password},
+		{name: "quick-connect", changes: []string{signin.MethodQuickConnect}, set: change.QuickConnect},
+		{name: "cookies-from-browser", changes: browser, set: change.Cookies != ""},
+		{name: "google", changes: google, set: change.Google},
+		{name: "no-google", changes: google, set: change.NoGoogle},
+		{name: "forget-google", changes: google, set: change.ForgetGoogle},
+		{name: "no-cookies", changes: browser, set: change.NoCookies},
+		{name: "no-account", changes: browser, set: change.NoAccount},
+		{name: "sign-in", changes: []string{signin.MethodApp, signin.MethodGoogle}, set: change.SignIn},
 	}
 
-	applies := editings[acct.Kind].flags
 	changes := false
 
 	for _, flag := range flags {
@@ -243,7 +224,8 @@ func checkFlags(acct *accounts.Account, change *edit) (bool, error) {
 			continue
 		}
 
-		if !slices.Contains(applies, flag.name) {
+		takes := func(field string) bool { return slices.Contains(decl.EditFields, field) }
+		if !slices.ContainsFunc(flag.changes, takes) {
 			return false, fmt.Errorf("%w: --%s for the %s source %s", errEditFlag, flag.name, acct.Kind, acct.Name)
 		}
 
@@ -253,27 +235,50 @@ func checkFlags(acct *accounts.Account, change *edit) (bool, error) {
 	return changes, nil
 }
 
-// editKind applies the changes of the source's own kind, as its editing makes them.
+// editKind makes the change the flags ask of the source beside its name, as the kind plans it,
+// and gives the source its new name with it. An edit that signs in again shows the sign-in's
+// steps.
 //
 // Parameters:
 //   - ctx: bounds the sign-ins and the writes.
 //   - out: where codes and warnings are reported.
-//   - sess: the session.
+//   - accts: the accounts manager.
 //   - acct: the source.
+//   - decl: the source's kind's declaration.
+//   - name: the source's new name, or its own.
 //   - change: what changes.
-//   - opts: opens the secrets store, asks for passwords and signs in.
+//   - opts: asks for passwords and signs in.
 //
 // Returns:
-//   - string: what the source signs in with now, for the result, or "" when the edit changes
-//     only the name.
-//   - error: the sign-in, database or secrets failure.
+//   - string: what the source signs in with now, for the result.
+//   - error: the kind's refusal, the prompt's failure, a sign-in failure, or the database or
+//     secrets failure.
 func editKind(
-	ctx context.Context, out io.Writer, sess *session.Session, acct *accounts.Account, change *edit, opts *options,
+	ctx context.Context, out io.Writer, accts *manager.Manager, acct *accounts.Account, decl *accounts.Declaration,
+	name string, change *edit, opts *options,
 ) (string, error) {
-	apply := editings[acct.Kind].apply
-	if apply == nil {
-		return "", nil
+	in, plan, err := planKind(ctx, out, accts, acct, decl, change, opts)
+	if err != nil {
+		return "", err
 	}
 
-	return apply(ctx, out, sess, acct, change, opts)
+	if plan.SignIn != "" {
+		err = signInAgain(ctx, out, accts, acct, name, plan.SignIn, in, opts)
+	} else {
+		_, err = accts.Edit(ctx, acct.Key(), name, plan.Method, in)
+		if err != nil && in.HasSecret() {
+			err = additionOf(acct.Kind).again(err)
+		}
+	}
+
+	if err != nil {
+		return "", err
+	}
+
+	edited, err := accts.ByKey(ctx, acct.Key())
+	if err != nil {
+		return "", err
+	}
+
+	return opts.Kinds[acct.Kind].Summary(&edited) //nolint:wrapcheck // The caller names the source.
 }

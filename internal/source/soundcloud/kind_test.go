@@ -5,6 +5,7 @@ package soundcloud
 
 import (
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -81,6 +82,7 @@ func TestKindAdd(t *testing.T) {
 
 	prompt, found := approved(t, fake, flow)
 	assert.NotEmpty(t, prompt.URL)
+	assert.Equal(t, 10*time.Minute, prompt.Expires, "the sign-in waits as long as the listener does")
 	require.NoError(t, prompt.Listening)
 	assert.Equal(t, "nick", found.User)
 	assert.Equal(t, soundcloudkind.Home, found.URL)

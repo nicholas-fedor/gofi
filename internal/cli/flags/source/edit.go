@@ -35,7 +35,8 @@ type EditFlags struct {
 	NoCookies bool
 	// NoAccount has a YouTube source read YouTube as an anonymous viewer.
 	NoAccount bool
-	// SignIn signs a SoundCloud source in again.
+	// SignIn signs a YouTube source in to its Google account again, or a SoundCloud source in
+	// again.
 	SignIn bool
 }
 
@@ -60,7 +61,7 @@ const (
 	ForgetGoogleFlag = "forget-google"
 	// NoCookiesFlag names the flag that has a YouTube source stop reading a browser's cookies.
 	NoCookiesFlag = "no-cookies"
-	// SignInFlag names the flag that signs a SoundCloud source in again.
+	// SignInFlag names the flag that signs a YouTube or SoundCloud source in again.
 	SignInFlag = "sign-in"
 )
 
@@ -82,7 +83,7 @@ func (ef *EditFlags) Bind(flags *pflag.FlagSet) {
 		"Have a YouTube source stop reading a browser's cookies, keeping its Google account")
 	flags.BoolVarP(&ef.Google, GoogleFlag, "", false,
 		"Have a YouTube source list your playlists through a Google account, keeping its cookies, "+
-			"with the sign-in it kept or a new one")
+			"with the sign-in it kept or a new one when it keeps none")
 	flags.BoolVarP(&ef.NoGoogle, NoGoogleFlag, "", false,
 		"Have a YouTube source stop using its Google account, keeping its client and refresh token for --google")
 	flags.BoolVarP(&ef.ForgetGoogle, ForgetGoogleFlag, "", false,
@@ -90,5 +91,5 @@ func (ef *EditFlags) Bind(flags *pflag.FlagSet) {
 	flags.BoolVarP(&ef.NoAccount, NoAccountFlag, "", false,
 		"Have a YouTube source read YouTube as an anonymous viewer, keeping a Google sign-in unless --forget-google")
 	flags.BoolVarP(&ef.SignIn, SignInFlag, "", false,
-		"Sign a SoundCloud source in again, with the app it keeps")
+		"Sign a YouTube source in to Google again, or a SoundCloud source in again, with the client or app it keeps")
 }

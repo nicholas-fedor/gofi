@@ -9,7 +9,6 @@ import (
 	"os/signal"
 	"syscall"
 
-	"github.com/nicholas-fedor/gofi/internal/accounts/manager"
 	"github.com/nicholas-fedor/gofi/internal/cli/cmd"
 	sourcecmd "github.com/nicholas-fedor/gofi/internal/cli/cmd/source"
 	"github.com/nicholas-fedor/gofi/internal/cli/output"
@@ -35,7 +34,7 @@ func Run() int {
 
 	// The commands sign in to servers and test them but never play from them, so they need no ffmpeg.
 	sources := sourcecmd.Deps{
-		Connector: manager.NewConnector(kinds(new(e2eenv.Read()), nil)), Ytdlp: ytdlp.InstalledVersion,
+		Kinds: kinds(new(e2eenv.Read()), nil), Ytdlp: ytdlp.InstalledVersion,
 	}
 
 	err := cmd.NewRootCmd(sources, play, serve).ExecuteContext(ctx)

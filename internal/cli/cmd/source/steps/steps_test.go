@@ -1,13 +1,14 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package source
+package steps
 
 import (
 	"bytes"
 	"context"
 	"errors"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/stretchr/testify/assert"
@@ -42,8 +43,6 @@ var _ signin.Flow = (*scriptedFlow)(nil)
 // Returns:
 //   - signin.Step: the step.
 //   - error: the failure, or the cause of ctx.
-//
-
 func (f *scriptedFlow) Next(ctx context.Context) (signin.Step, error) {
 	if len(f.steps) > 0 {
 		step := f.steps[0]
@@ -78,7 +77,7 @@ func (f *scriptedFlow) Close() error {
 //   - a code that expired and a wait that ran out read as not approved.
 //   - a failure passes through.
 //
-// The flow is closed each time.
+// The flow is closed each time, and the result goes on as a flow of its own.
 func TestStepperTake(t *testing.T) {
 	t.Parallel()
 
@@ -87,38 +86,75 @@ func TestStepperTake(t *testing.T) {
 	one := signin.Choose{Pick: func(index int) error { picked = index; return nil }, Options: []string{"Den"}}
 	two := signin.Choose{Pick: func(int) error { return nil }, Options: []string{"Den", "Attic"}}
 	errSeveral := errors.New("several")
-	steps := stepper{
-		prompt: func(prompt signin.Prompt) string { return "enter " + prompt.Code + "\n" }, several: errSeveral,
-		wait: time.Minute,
+	steps := Stepper{
+		Prompt: func(prompt signin.Prompt) string { return "enter " + prompt.Code + "\n" }, Several: errSeveral,
 	}
-	opts := &options{Wait: 0}
+	opts := &Options{Ask: nil, Wait: 0}
 
 	var out bytes.Buffer
 
 	flow := &scriptedFlow{steps: []signin.Step{signin.Prompt{Code: "4821"}, one, done}}
-	found, err := steps.take(t.Context(), &out, flow, opts)
+	taken, err := steps.Take(t.Context(), &out, flow, opts)
 	require.NoError(t, err)
-	assert.Equal(t, "Done", found.Summary)
+
+	found, err := signin.Finish(t.Context(), taken)
+	require.NoError(t, err)
+	assert.Equal(t, "Done", found.Summary, "the result goes on to the accounts manager")
 	assert.Equal(t, "enter 4821\n", out.String())
 	assert.Zero(t, picked)
 	assert.True(t, flow.closed)
 
 	flow = &scriptedFlow{steps: []signin.Step{two}}
-	_, err = steps.take(t.Context(), &out, flow, opts)
+	_, err = steps.Take(t.Context(), &out, flow, opts)
 	require.ErrorIs(t, err, errSeveral)
 	require.ErrorContains(t, err, "Den, Attic")
 
-	_, err = steps.take(t.Context(), &out, &scriptedFlow{err: errExpired}, opts)
-	require.ErrorIs(t, err, errNotApproved)
+	_, err = steps.Take(t.Context(), &out, &scriptedFlow{err: errExpired}, opts)
+	require.ErrorIs(t, err, ErrNotApproved)
 
-	_, err = steps.take(t.Context(), &out, &scriptedFlow{}, &options{Wait: time.Millisecond})
-	require.ErrorIs(t, err, errNotApproved)
+	_, err = steps.Take(t.Context(), &out, &scriptedFlow{}, &Options{Ask: nil, Wait: time.Millisecond})
+	require.ErrorIs(t, err, ErrNotApproved)
 
 	errRefused := errors.New("refused")
-	_, err = steps.take(t.Context(), &out, &scriptedFlow{err: errRefused}, opts)
+	_, err = steps.Take(t.Context(), &out, &scriptedFlow{err: errRefused}, opts)
 	require.ErrorIs(t, err, errRefused)
 
-	unasked := stepper{prompt: nil, several: nil, wait: 0}
-	_, err = unasked.take(t.Context(), &out, &scriptedFlow{steps: []signin.Step{two}}, opts)
+	unasked := Stepper{Prompt: nil, Several: nil}
+	_, err = unasked.Take(t.Context(), &out, &scriptedFlow{steps: []signin.Step{two}}, opts)
 	require.ErrorIs(t, err, signin.ErrNeedsUser)
+}
+
+// TestStepperTakeWaits covers how long the wait after a prompt lasts: as long as the prompt's code
+// stays valid, or five minutes for a prompt whose service names no expiry, as Jellyfin's Quick
+// Connect does. Either wait that runs out reads as not approved.
+func TestStepperTakeWaits(t *testing.T) {
+	t.Parallel()
+
+	steps := Stepper{Prompt: func(signin.Prompt) string { return "" }, Several: nil}
+	opts := &Options{Ask: nil, Wait: 0}
+
+	tests := []struct {
+		name   string
+		prompt signin.Prompt
+		want   time.Duration
+	}{
+		{"expiry", signin.Prompt{Code: "4821", Expires: 15 * time.Minute}, 15 * time.Minute},
+		{"default", signin.Prompt{Code: "4821", Expires: 0}, signin.DefaultWait},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			synctest.Test(t, func(t *testing.T) {
+				var out bytes.Buffer
+
+				start := time.Now()
+
+				_, err := steps.Take(t.Context(), &out, &scriptedFlow{steps: []signin.Step{tt.prompt}}, opts)
+				require.ErrorIs(t, err, ErrNotApproved)
+				assert.Equal(t, tt.want, time.Since(start))
+			})
+		})
+	}
 }

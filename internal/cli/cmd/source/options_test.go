@@ -10,7 +10,6 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/accounts/manager"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
@@ -71,9 +70,9 @@ func fixture(t *testing.T, replies ...string) (*session.Session, *secretstest.Me
 
 			return store, nil
 		},
-		Ask:       answers(replies...),
-		HTTP:      httpx.NewClient(),
-		Connector: manager.NewConnector(testKinds()),
+		Ask:   answers(replies...),
+		HTTP:  httpx.NewClient(),
+		Kinds: testKinds(),
 	}
 
 	return sess, store, opts

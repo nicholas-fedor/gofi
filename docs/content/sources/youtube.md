@@ -116,7 +116,7 @@ With gofi closed:
 gofi source add youtube
 ```
 
-It checks that yt-dlp runs, adds a source called `YouTube`, unless you name it, and prints `Added YouTube, which plays YouTube through yt-dlp 2026.08.19. It shows in gofi from its next start.` While gofi runs it prints `gofi: already running: add YouTube from its Sources view, or quit it first`. Names match in any case, so on a gofi with a `youtube` source it refuses to add `YouTube` beside it. `gofi source remove YouTube` turns it off and drops its videos from the queue, as `x` on its card does.
+It checks that yt-dlp runs, adds a source called `YouTube`, unless you name it, and prints `Added YouTube, which plays YouTube through yt-dlp 2026.08.19. It shows in gofi from its next start.` While gofi runs it prints `gofi: already running: add YouTube from its Sources view, or quit it first`. A name you give is refused when another source has it, in any case. With no name given, a second YouTube source is called `YouTube-2`. `gofi source remove YouTube` turns it off and drops its videos from the queue, as `x` on its card does.
 
 With no flag, gofi reads YouTube as an anonymous viewer: search, links and public playlists, and nothing of your own. Two flags reach your account, alone or together, and the next sections cover them:
 
@@ -286,7 +286,7 @@ While the app is in the **Testing** state, Google's sign-ins expire after a week
 To sign in again in the TUI, press **Sign in** on the card, or `enter` on it, in the [Sources view](#in-the-sources-view). The dialog, titled `Sign in to YouTube`, shows a new code at once, asked for with the client the secrets store keeps, and the source keeps its name, its place and its videos in the queue. From the shell, with gofi closed, `gofi source test` names the command that signs in again, which keeps the client the secrets store holds:
 
 ```bash
-gofi source edit YouTube --google
+gofi source edit YouTube --sign-in
 ```
 
 To keep the sign-in, publish the app: in **Google Auth Platform**, open **Audience** and choose **Publish app**, so its status reads **In production**. Since `youtube.readonly` is a sensitive scope and the app is not verified, Google then shows its [unverified app screen](https://support.google.com/cloud/answer/7454865) before the consent screen when you sign in, which you, as the app's developer and only user, can go past. An unverified app is limited to 100 new users, which a client of your own never nears. A refresh token then lasts until you revoke it in your [Google account](https://myaccount.google.com/connections), or until it goes six months unused.
@@ -353,12 +353,13 @@ Each way turns on and off on its own, and a way no flag names stays as it is:
 |--------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `--cookies-from-browser BROWSER[:PROFILE]` | Reads that browser's cookies, or changes the browser or the profile                                                                                                                               |
 | `--no-cookies`                             | Stops reading a browser's cookies                                                                                                                                                                 |
-| `--google`                                 | Turns a kept Google sign-in back on with no new sign-in, or signs in through the device flow, with the client the source keeps when it uses its Google account already, or asks for one otherwise |
+| `--google`                                 | Turns a kept Google sign-in back on with no new sign-in, and does nothing for a source that uses it already, or signs in through the device flow with a client it asks for when the source keeps none |
+| `--sign-in`                                | Signs in to Google again through the device flow, with the client the source keeps, or asks for one when the secrets store holds none                                                             |
 | `--no-google`                              | Stops using the Google account, and keeps its client and refresh token in the secrets store for `--google`                                                                                        |
 | `--forget-google`                          | Leaves the Google account, and deletes its client and refresh token from the secrets store                                                                                                        |
 | `--no-account`                             | Leaves both, for no account, keeping a Google sign-in unless `--forget-google` goes with it                                                                                                       |
 
-A flag and its `--no-` form never go together, `--google` never goes with `--forget-google`, and `--no-account` goes alone or with `--forget-google`. Only `--google` that signs in, and `--forget-google`, open the secrets store. Turning cookies on or off beside a Google account keeps its client and refresh token as they are. It prints `Updated YouTube (cookies from Zen (Work) · Google account · nick).`
+A flag and its `--no-` form never go together, `--google` never goes with `--forget-google`, and `--no-account` goes alone or with `--forget-google`. Only `--google` that signs in, `--sign-in` and `--forget-google` open the secrets store. Turning cookies on or off beside a Google account keeps its client and refresh token as they are. It prints `Updated YouTube (cookies from Zen (Work) · Google account · nick).`
 
 ## In the Sources view
 

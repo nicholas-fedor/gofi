@@ -6,245 +6,164 @@ package source
 import (
 	"context"
 	"errors"
-	"fmt"
 	"io"
-	"maps"
-
-	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
+	"slices"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
+	"github.com/nicholas-fedor/gofi/internal/accounts/manager"
+	"github.com/nicholas-fedor/gofi/internal/cli/cmd/source/steps"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
-	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/signin"
 )
 
-// editSoundCloud signs a SoundCloud source in again, as source add soundcloud signs in. It uses
-// the app the source keeps, or one asked for on the terminal when the store does not hold it. It
-// stores the new sign-in in place.
+// signInAgain signs the source in again with method, as source add signs in, and gives it its new
+// name. It opens the secrets store first. It uses the credentials the source keeps for the method,
+// or ones asked for on the terminal when the source keeps none or the store does not hold them.
+// Then it shows the sign-in's steps.
 //
 // Parameters:
 //   - ctx: bounds the sign-in and the writes.
-//   - out: where the link is reported.
-//   - sess: the session.
+//   - out: where the steps show.
+//   - accts: the accounts manager.
 //   - acct: the source.
-//   - change: whether the source signs in again.
-//   - opts: the kinds, the secrets store, the prompt and the HTTP client.
+//   - name: the source's new name, or its own.
+//   - method: the sign-in method.
+//   - in: what the edit gives beside the credentials.
+//   - opts: asks for the credentials and takes the steps.
 //
 // Returns:
-//   - string: what the source signs in as, for the result, or "" when only the name changes.
-//   - error: the sign-in, database or secrets failure.
-func editSoundCloud(
-	ctx context.Context, out io.Writer, sess *session.Session, acct *accounts.Account, change *edit, opts *options,
-) (string, error) {
-	if !change.SignIn {
-		return "", nil
-	}
-
-	store, err := opts.Secrets(ctx)
+//   - error: the store's or the prompt's failure, or the sign-in's failure as the kind's addition
+//     words it.
+func signInAgain(
+	ctx context.Context, out io.Writer, accts *manager.Manager, acct *accounts.Account, name, method string,
+	in *signin.Inputs, opts *options,
+) error {
+	_, err := accts.OpenSecrets(ctx)
 	if err != nil {
-		return "", err
+		return err
 	}
 
-	add := additionOf(accounts.KindSoundCloud)
-	kept := signin.Inputs{Text: nil, Secrets: nil}
+	add := additionOf(acct.Kind)
 
-	flow, err := startAgain(ctx, add.kind, signin.MethodApp, &kept, acct, store, opts)
+	flow, err := beginAgain(ctx, accts, acct, add, method, in, opts)
 	if err != nil {
-		asked, askErr := askAgain(ctx, add, signin.MethodApp, opts)
-		if askErr != nil {
-			return "", askErr
-		}
-
-		flow, err = startAgain(ctx, add.kind, signin.MethodApp, asked, acct, store, opts)
-		if err != nil {
-			return "", fmt.Errorf("sign in to SoundCloud: %w", err)
-		}
+		return err
 	}
 
-	found, err := add.steps.take(ctx, out, flow, opts)
+	flow, err = add.steps.Take(ctx, out, flow, opts.stepOptions())
 	if err != nil {
-		return "", err
+		return add.failed(acct.Name, method, err)
 	}
 
-	stored, err := accounts.RecordAgain(ctx, sess.Store, store, acct, &found)
-	if err != nil {
-		return "", err //nolint:wrapcheck // The accounts package says what failed.
-	}
+	_, err = accts.EditSignIn(ctx, acct.Key(), name, flow)
 
-	return "SoundCloud · " + stored.User, nil
+	return err
 }
 
-// editGoogle signs a YouTube source in to a Google account through the device flow, as source add
-// youtube signs in. It uses the client a Google account keeps, or one asked for on the terminal.
-// Then it stores the client and the refresh token for it, with the browser cookies it is to read.
+// beginAgain starts signing the source in again with method. It starts with the credentials the
+// source keeps when it keeps every secret the method takes. When it keeps none, or the store does
+// not hold them, it asks for them on the terminal, as source add asks for them.
 //
 // Parameters:
-//   - ctx: bounds the sign-in and the writes.
-//   - out: where the code is reported.
-//   - sess: the session.
+//   - ctx: bounds the start and the questions.
+//   - accts: the accounts manager.
 //   - acct: the source.
-//   - in: the browser and profile the source is to read cookies from.
-//   - opts: the kinds, the secrets store, the prompt and the HTTP client.
+//   - add: the kind's addition, whose questions word the credentials.
+//   - method: the sign-in method.
+//   - in: what the edit gives beside the credentials.
+//   - opts: asks for the credentials.
 //
 // Returns:
-//   - string: how the source reaches the account now.
-//   - error: the failure of a sign-in not approved in time, a sign-in failure, or the database or
-//     secrets failure.
-func editGoogle(
-	ctx context.Context, out io.Writer, sess *session.Session, acct *accounts.Account, in *signin.Inputs,
-	opts *options,
-) (string, error) {
-	store, err := opts.Secrets(ctx)
-	if err != nil {
-		return "", err
-	}
-
-	add := additionOf(accounts.KindYouTube)
-
-	flow, err := beginGoogleAgain(ctx, add, in, store, acct, opts)
-	if err != nil {
-		return "", err
-	}
-
-	found, err := add.steps.take(ctx, out, flow, opts)
-	if err != nil {
-		return "", youTubeFailed(acct.Name, signin.MethodGoogle, err)
-	}
-
-	relinked, err := accounts.RecordAgain(ctx, sess.Store, store, acct, &found)
-	if err != nil {
-		return "", err //nolint:wrapcheck // The caller names the source.
-	}
-
-	return youTubeSummary(&relinked)
-}
-
-// beginGoogleAgain starts signing a YouTube source in to a Google account again and takes the
-// sign-in's first step. It uses the OAuth client the source keeps. For a source in another mode
-// or a client the store does not hold, it uses one asked for on the terminal.
+//   - signin.Flow: the sign-in, past its first step.
+//   - error: the declaration's or the prompt's failure, or the start's failure as the kind's
+//     addition words it.
 //
-// Parameters:
-//   - ctx: bounds the reads, the questions and the call.
-//   - add: YouTube's addition, whose questions ask for the client.
-//   - in: the browser and profile the source is to read cookies from.
-//   - creds: the secrets store.
-//   - acct: the account.
-//   - opts: the kinds, the prompt and the HTTP client.
-//
-// Returns:
-//   - signin.Flow: the sign-in, past its first step, which the caller takes on.
-//   - error: the read, prompt or sign-in failure.
-//
-//nolint:ireturn // A kind hands out the flow of its sign-in.
-func beginGoogleAgain(
-	ctx context.Context, add *addition, in *signin.Inputs, creds secrets.Store, acct *accounts.Account,
-	opts *options,
+//nolint:ireturn // The manager hands out the flow of a sign-in.
+func beginAgain(
+	ctx context.Context, accts *manager.Manager, acct *accounts.Account, add *addition, method string,
+	in *signin.Inputs, opts *options,
 ) (signin.Flow, error) {
-	login, err := youtubekind.LoginOf(acct)
-	if err == nil && login.Google {
-		flow, startErr := startAgain(ctx, add.kind, signin.MethodGoogle, in, acct, creds, opts)
+	decl, err := accts.Declaration(acct.Kind)
+	if err != nil {
+		return nil, err
+	}
+
+	declared, err := signin.MethodNamed(decl.Methods, method)
+	if err != nil {
+		return nil, err //nolint:wrapcheck // signin names the method it does not know.
+	}
+
+	if keepsSecrets(acct, declared) {
+		flow, startErr := accts.BeginAgain(ctx, acct.Key(), method, in)
 
 		switch {
 		case startErr == nil:
 			return flow, nil
 		case !errors.Is(startErr, secrets.ErrNotFound):
-			return nil, fmt.Errorf("sign in to Google: %w", startErr)
+			return nil, add.again(startErr)
 		default:
 		}
 	}
 
-	asked, err := askAgain(ctx, add, signin.MethodGoogle, opts)
+	given, err := steps.AskSecrets(ctx, declared, add.questions, "", opts.stepOptions())
 	if err != nil {
-		return nil, err
+		return nil, err //nolint:wrapcheck // The question names what it asked.
 	}
 
-	maps.Copy(asked.Text, in.Text)
+	asked := signin.Inputs{Text: in.Text, Secrets: given}
 
-	flow, err := startAgain(ctx, add.kind, signin.MethodGoogle, asked, acct, creds, opts)
+	flow, err := accts.BeginAgain(ctx, acct.Key(), method, &asked)
 	if err != nil {
-		return nil, fmt.Errorf("sign in to Google: %w", err)
+		return nil, add.again(err)
 	}
 
 	return flow, nil
 }
 
-// askAgain asks on the terminal for the secrets a sign-in method declares, as source add asks for
-// them. It is for a source signing in again whose kept credentials do not serve.
+// keepsSecrets reports whether a source keeps every secret a sign-in method takes, such as the
+// client of the app it signed in with.
 //
 // Parameters:
-//   - ctx: bounds the questions.
-//   - add: the kind's addition, whose questions word them.
+//   - acct: the source.
 //   - method: the sign-in method.
-//   - opts: the kinds and the prompt.
 //
 // Returns:
-//   - *signin.Inputs: the inputs, with the secrets asked for.
-//   - error: the kind's or the prompt's failure.
-func askAgain(ctx context.Context, add *addition, method string, opts *options) (*signin.Inputs, error) {
-	kind, err := opts.Connector.Kind(add.kind)
-	if err != nil {
-		return nil, err //nolint:wrapcheck // The accounts package says what failed.
+//   - bool: whether the source's credential fields hold each of the method's secret fields.
+func keepsSecrets(acct *accounts.Account, method *signin.Method) bool {
+	for _, field := range method.Fields {
+		if field.Secret && !slices.Contains(acct.Fields, field.Name) {
+			return false
+		}
 	}
 
-	declared, err := signin.MethodNamed(kind.Methods(), method)
-	if err != nil {
-		return nil, err //nolint:wrapcheck // signin names the method it does not know.
-	}
-
-	given, err := askSecrets(ctx, declared, add.questions, "", opts)
-	if err != nil {
-		return nil, err
-	}
-
-	return &signin.Inputs{Text: map[string]string{}, Secrets: given}, nil
+	return true
 }
 
-// startAgain starts signing a source in again and takes the sign-in's first step. That step must
-// ask the user to act outside gofi. So a sign-in whose kept credentials do not serve fails before
-// anything shows.
+// askPassword asks for a server's password on the terminal, as source add asks for it, once the
+// secrets store is open.
 //
 // Parameters:
-//   - ctx: bounds the start.
-//   - kind: the source's kind, such as [accounts.KindSoundCloud].
-//   - method: the sign-in method.
-//   - in: what the user gave, or none to use what the source keeps.
-//   - acct: the source.
-//   - creds: the secrets store with what the source keeps.
-//   - opts: the kinds and the HTTP client.
+//   - ctx: bounds the store and the question.
+//   - accts: opens the secrets store.
+//   - kind: the server's kind, whose addition words the question.
+//   - user: the user the password is for.
+//   - opts: the prompt.
 //
 // Returns:
-//   - signin.Flow: the sign-in, past its first step, which the caller takes on, or nil on a
-//     failure.
-//   - error: the start's failure, such as credentials the store does not hold, or
-//     [signin.ErrNeedsUser] for a first step that is no prompt.
-//
-//nolint:ireturn // A kind hands out the flow of its sign-in.
-func startAgain(
-	ctx context.Context, kind, method string, in *signin.Inputs, acct *accounts.Account, creds secrets.Store,
-	opts *options,
-) (signin.Flow, error) {
-	signer, err := opts.Connector.Kind(kind)
+//   - map[string]secrets.Secret: the password, under [signin.FieldPassword].
+//   - error: the store's or the prompt's failure.
+func askPassword(
+	ctx context.Context, accts *manager.Manager, kind, user string, opts *options,
+) (map[string]secrets.Secret, error) {
+	_, err := accts.OpenSecrets(ctx)
 	if err != nil {
-		return nil, err //nolint:wrapcheck // The accounts package says what failed.
-	}
-
-	flow, err := signer.Begin(ctx, method, in, acct, creds, opts.HTTP)
-	if err != nil {
-		return nil, err //nolint:wrapcheck // The caller names the sign-in.
-	}
-
-	step, err := flow.Next(ctx)
-
-	prompt, ok := step.(signin.Prompt)
-	if err == nil && !ok {
-		err = signin.ErrNeedsUser
-	}
-
-	if err != nil {
-		_ = flow.Close()
-
 		return nil, err
 	}
 
-	return &primed{Flow: flow, first: prompt}, nil
+	password := signin.Method{Name: "", Label: "", Page: "", Redirect: "", Fields: []signin.Field{{
+		Name: signin.FieldPassword, Label: "Password", Secret: true, Optional: false, EditRequired: false, Kept: false,
+	}}}
+
+	//nolint:wrapcheck // The question names what it asked.
+	return steps.AskSecrets(ctx, &password, additionOf(kind).questions, user, opts.stepOptions())
 }

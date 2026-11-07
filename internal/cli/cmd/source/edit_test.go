@@ -31,6 +31,7 @@ func TestEditRefusals(t *testing.T) {
 	unused := &options{
 		Secrets: func(context.Context) (secrets.Store, error) { return nil, errSecretsOpened },
 		Ask:     answers(),
+		Kinds:   testKinds(),
 	}
 
 	for _, acct := range []accounts.Account{
@@ -58,7 +59,7 @@ func TestEditRefusals(t *testing.T) {
 		{name: "cookies for jellyfin", source: "den", edit: edit{Cookies: "zen"}, want: errEditFlag},
 		{name: "url for plex", source: "plex", edit: edit{URL: "https://x.example"}, want: errEditFlag},
 		{name: "password for youtube", source: "yt", edit: edit{Password: true}, want: errEditFlag},
-		{name: "new jellyfin user", source: "den", edit: edit{User: "other"}, want: errNewUserSignsIn},
+		{name: "new jellyfin user", source: "den", edit: edit{User: "other"}, want: accounts.ErrNewUserSignsIn},
 		{name: "cookies and no account", source: "yt", edit: edit{Cookies: "zen", NoAccount: true}, want: errYouTubeEditModes},
 		{name: "cookies on and off", source: "yt", edit: edit{Cookies: "zen", NoCookies: true}, want: errYouTubeEditModes},
 		{name: "google on and off", source: "yt", edit: edit{Google: true, NoGoogle: true}, want: errYouTubeEditModes},
