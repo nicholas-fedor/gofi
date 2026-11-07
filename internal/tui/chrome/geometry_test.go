@@ -8,7 +8,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/nicholas-fedor/gofi/internal/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 )
 
 // TestPanelHeight covers the main panel taking the same rows in both layouts that draw it: 17 rows

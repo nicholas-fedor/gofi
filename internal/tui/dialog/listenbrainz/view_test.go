@@ -9,10 +9,10 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/nicholas-fedor/gofi/internal/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/dialog/signin"
-	"github.com/nicholas-fedor/gofi/internal/tui/style"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 )
 
 // TestDialogDraw covers the dialog drawn as its board shows it. It shows the title and the line

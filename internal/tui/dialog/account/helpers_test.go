@@ -16,7 +16,7 @@ import (
 	subsonickind "github.com/nicholas-fedor/gofi/internal/source/kinds/subsonic"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	signindialog "github.com/nicholas-fedor/gofi/internal/tui/dialog/signin"
-	"github.com/nicholas-fedor/gofi/internal/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 )
 
 // boardServerName is what the Sources board calls its Navidrome server.

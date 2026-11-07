@@ -18,8 +18,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/dirs"
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/settings"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
-	"github.com/nicholas-fedor/gofi/internal/tui/layout"
 )
 
 // SettingsStore is a settings store that keeps nothing: it records each write and answers with

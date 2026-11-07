@@ -10,9 +10,9 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
-	"github.com/nicholas-fedor/gofi/internal/tui/layout"
 )
 
 // TestFieldMenuBox covers where a field's menu goes, always one cell left of the fill and inside

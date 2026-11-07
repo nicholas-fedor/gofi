@@ -9,7 +9,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 )
 
 // escapeStart starts an escape sequence of a rendered canvas.

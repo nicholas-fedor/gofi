@@ -11,7 +11,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/desktop/terminal"
 	"github.com/nicholas-fedor/gofi/internal/settings"
-	"github.com/nicholas-fedor/gofi/internal/tui/style"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 )
 
 // TerminalFinder finds the terminals the Terminal picker offers.

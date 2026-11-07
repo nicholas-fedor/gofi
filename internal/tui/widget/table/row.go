@@ -4,10 +4,10 @@
 package table
 
 import (
-	"github.com/nicholas-fedor/gofi/internal/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
-	"github.com/nicholas-fedor/gofi/internal/tui/keymap"
-	"github.com/nicholas-fedor/gofi/internal/tui/style"
 )
 
 // Row is one row of a table.

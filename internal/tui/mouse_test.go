@@ -16,8 +16,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/tui/chrome"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/mocks"
-	"github.com/nicholas-fedor/gofi/internal/tui/style"
 )
 
 // gesture is what a board test does with the mouse over a zone.

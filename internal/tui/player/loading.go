@@ -5,8 +5,8 @@ package player
 
 import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/tui/canvas"
-	"github.com/nicholas-fedor/gofi/internal/tui/style"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 )
 
 // Loading copy, from the loading boards. It follows the reconnecting mark of the live player.

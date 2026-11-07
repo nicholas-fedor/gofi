@@ -16,7 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
-	"github.com/nicholas-fedor/gofi/internal/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	tuiview "github.com/nicholas-fedor/gofi/internal/tui/view"
 	viewmocks "github.com/nicholas-fedor/gofi/internal/tui/view/mocks"
 )

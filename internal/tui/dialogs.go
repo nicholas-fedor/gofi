@@ -4,7 +4,7 @@
 package tui
 
 import (
-	"github.com/nicholas-fedor/gofi/internal/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/widget/dialog"
 )
 

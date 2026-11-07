@@ -18,7 +18,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
-	"github.com/nicholas-fedor/gofi/internal/tui/style"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 )
 
 // Builtins lists the rows of gofi's built-in lists, as [library.Lists] does, which the details of

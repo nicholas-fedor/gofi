@@ -11,8 +11,8 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	confirmdialog "github.com/nicholas-fedor/gofi/internal/tui/dialog/confirm"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
-	"github.com/nicholas-fedor/gofi/internal/tui/keymap"
 )
 
 // TestThemeEditorCancel covers esc closing an editor with no changes at once. Once a color

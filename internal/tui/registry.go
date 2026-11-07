@@ -7,8 +7,8 @@ import (
 	"strconv"
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/lineup"
-	"github.com/nicholas-fedor/gofi/internal/tui/style"
 	tuiview "github.com/nicholas-fedor/gofi/internal/tui/view"
 	albumsview "github.com/nicholas-fedor/gofi/internal/tui/view/albums"
 	"github.com/nicholas-fedor/gofi/internal/tui/view/artists"

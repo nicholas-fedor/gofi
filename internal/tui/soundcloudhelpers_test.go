@@ -13,7 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/e2e/fake/soundcloudtest"
-	"github.com/nicholas-fedor/gofi/internal/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 )
 
 // soundcloudDialog returns the Add SoundCloud dialog over adder, released as the test ends.

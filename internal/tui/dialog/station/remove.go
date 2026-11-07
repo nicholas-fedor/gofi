@@ -8,7 +8,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/nicholas-fedor/gofi/internal/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 )
 
 // RemoveDialog asks before a station is removed. It is drawn as the Sources view's remove dialog

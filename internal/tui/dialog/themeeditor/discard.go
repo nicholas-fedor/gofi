@@ -8,8 +8,8 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/format"
 	confirmdialog "github.com/nicholas-fedor/gofi/internal/tui/dialog/confirm"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
-	"github.com/nicholas-fedor/gofi/internal/tui/style"
 )
 
 // cancel closes the editor, or asks first with Discard changes when anything changed.

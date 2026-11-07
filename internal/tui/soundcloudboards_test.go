@@ -10,7 +10,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
-	"github.com/nicholas-fedor/gofi/internal/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	playlistsview "github.com/nicholas-fedor/gofi/internal/tui/view/playlists"
 	searchview "github.com/nicholas-fedor/gofi/internal/tui/view/search"
 

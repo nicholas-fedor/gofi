@@ -20,9 +20,9 @@ import (
 	soundcloudkind "github.com/nicholas-fedor/gofi/internal/source/kinds/soundcloud"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/dialog/signin"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/sourcecard"
-	"github.com/nicholas-fedor/gofi/internal/tui/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/widget/dialog"
 )
 

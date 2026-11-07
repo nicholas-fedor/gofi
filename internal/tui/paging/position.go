@@ -3,7 +3,7 @@
 
 package paging
 
-import "github.com/nicholas-fedor/gofi/internal/tui/keymap"
+import "github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 
 // Position is the cursor and scroll position of one list.
 type Position struct {

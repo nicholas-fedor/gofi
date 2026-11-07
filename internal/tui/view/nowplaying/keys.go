@@ -6,7 +6,7 @@ package nowplaying
 import (
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/nicholas-fedor/gofi/internal/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 )
 
 // Key handles the keys that open and close the Now playing view: the view key opens it while it

@@ -6,11 +6,11 @@ package menu
 import (
 	"strings"
 
-	"github.com/nicholas-fedor/gofi/internal/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
-	"github.com/nicholas-fedor/gofi/internal/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/paging"
-	"github.com/nicholas-fedor/gofi/internal/tui/style"
 )
 
 // Row is one entry of a menu as it is drawn: its texts and their styles.

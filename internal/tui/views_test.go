@@ -23,10 +23,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/store"
 	"github.com/nicholas-fedor/gofi/internal/tui/chrome"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/live"
 	"github.com/nicholas-fedor/gofi/internal/tui/mocks"
-	"github.com/nicholas-fedor/gofi/internal/tui/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/widget/table"
 )
 

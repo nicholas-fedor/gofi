@@ -5,8 +5,8 @@ package tui
 
 import (
 	themeeditordialog "github.com/nicholas-fedor/gofi/internal/tui/dialog/themeeditor"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
-	"github.com/nicholas-fedor/gofi/internal/tui/style"
 )
 
 // repaint picks the theme for the setting and appearance. While the theme editor is open, the

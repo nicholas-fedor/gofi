@@ -12,8 +12,8 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	themeimportdialog "github.com/nicholas-fedor/gofi/internal/tui/dialog/themeimport"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
-	"github.com/nicholas-fedor/gofi/internal/tui/keymap"
 	settingsview "github.com/nicholas-fedor/gofi/internal/tui/view/settings"
 )
 

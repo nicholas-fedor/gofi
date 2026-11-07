@@ -6,7 +6,7 @@ package tracks
 import (
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/nicholas-fedor/gofi/internal/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 )
 
 // RowZone is a row of the Tracks view. A click selects the track, and a double-click plays it.

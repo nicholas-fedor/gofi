@@ -4,9 +4,9 @@
 package dialog
 
 import (
-	"github.com/nicholas-fedor/gofi/internal/tui/canvas"
-	"github.com/nicholas-fedor/gofi/internal/tui/layout"
-	"github.com/nicholas-fedor/gofi/internal/tui/style"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 )
 
 // GapLister is a dialog that names the rows of it that a short area may leave out.

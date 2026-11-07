@@ -7,7 +7,7 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/nicholas-fedor/gofi/internal/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 )
 
 // State is the state of the help overlay, which lists the keys over whatever shows under it.

@@ -7,9 +7,9 @@ import (
 	"fmt"
 
 	"github.com/nicholas-fedor/gofi/internal/build"
-	"github.com/nicholas-fedor/gofi/internal/tui/canvas"
-	"github.com/nicholas-fedor/gofi/internal/tui/layout"
-	"github.com/nicholas-fedor/gofi/internal/tui/style"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 )
 
 // HelpCloseZone covers the window while the help overlay shows, so any click closes it.

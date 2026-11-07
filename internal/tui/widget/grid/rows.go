@@ -5,8 +5,8 @@ package grid
 
 import (
 	"github.com/nicholas-fedor/gofi/internal/catalog"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
-	"github.com/nicholas-fedor/gofi/internal/tui/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/widget/list"
 	"github.com/nicholas-fedor/gofi/internal/tui/widget/table"
 )

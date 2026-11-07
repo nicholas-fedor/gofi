@@ -7,7 +7,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	themeeditordialog "github.com/nicholas-fedor/gofi/internal/tui/dialog/themeeditor"
-	"github.com/nicholas-fedor/gofi/internal/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/widget/dialog"
 )
 

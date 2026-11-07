@@ -3,7 +3,7 @@
 
 package style
 
-import "github.com/nicholas-fedor/gofi/internal/tui/canvas"
+import "github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 
 // FirstFit returns the first of texts narrower than room, or the last of them when none is.
 //

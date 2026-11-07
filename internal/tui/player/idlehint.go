@@ -6,8 +6,8 @@ package player
 import (
 	"strings"
 
-	"github.com/nicholas-fedor/gofi/internal/tui/canvas"
-	"github.com/nicholas-fedor/gofi/internal/tui/style"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 )
 
 // drawIdleHint draws the idle hint on the album's row of an info block. Where that row is too

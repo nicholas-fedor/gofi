@@ -6,7 +6,7 @@ package detail
 import (
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/nicholas-fedor/gofi/internal/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 )
 
 // Key acts on a key press of the album detail: enter plays the album from the track under the

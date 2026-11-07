@@ -10,7 +10,7 @@ import (
 	"strings"
 
 	"github.com/nicholas-fedor/gofi/internal/source/kinds/youtube/browsers"
-	"github.com/nicholas-fedor/gofi/internal/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 )
 
 // browserChoice is one browser the Add YouTube dialog's picker offers.

@@ -6,8 +6,8 @@ package welcome
 import (
 	"slices"
 
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
-	"github.com/nicholas-fedor/gofi/internal/tui/keymap"
 )
 
 // appearanceOf returns the ui.appearance value an appearance control picks.

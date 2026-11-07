@@ -4,9 +4,9 @@
 package chrome
 
 import (
-	"github.com/nicholas-fedor/gofi/internal/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/player"
-	"github.com/nicholas-fedor/gofi/internal/tui/style"
 )
 
 // Frame geometry, from the 80x24, 120x36 and 200x50 design boards.

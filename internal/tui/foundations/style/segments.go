@@ -3,7 +3,7 @@
 
 package style
 
-import "github.com/nicholas-fedor/gofi/internal/tui/canvas"
+import "github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 
 // Widths of the choices and swatches the Settings view and the theme editor draw, from their
 // boards.

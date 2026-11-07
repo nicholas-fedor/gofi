@@ -18,8 +18,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	stationdialog "github.com/nicholas-fedor/gofi/internal/tui/dialog/station"
 	"github.com/nicholas-fedor/gofi/internal/tui/dialog/stationimport"
-	"github.com/nicholas-fedor/gofi/internal/tui/keymap"
-	"github.com/nicholas-fedor/gofi/internal/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/toast"
 	"github.com/nicholas-fedor/gofi/internal/tui/view/radio"
 

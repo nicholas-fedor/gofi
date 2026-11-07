@@ -13,7 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/search"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
-	"github.com/nicholas-fedor/gofi/internal/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	tuiview "github.com/nicholas-fedor/gofi/internal/tui/view"
 	playlistsview "github.com/nicholas-fedor/gofi/internal/tui/view/playlists"
 	searchview "github.com/nicholas-fedor/gofi/internal/tui/view/search"

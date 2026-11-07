@@ -4,7 +4,7 @@
 package form
 
 import (
-	"github.com/nicholas-fedor/gofi/internal/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 )
 
 // Focus is the order the controls of a form take focus in, and the control that has it.

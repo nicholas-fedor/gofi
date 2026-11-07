@@ -11,7 +11,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	accountdialog "github.com/nicholas-fedor/gofi/internal/tui/dialog/account"
-	"github.com/nicholas-fedor/gofi/internal/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/lineup"
 	tuiview "github.com/nicholas-fedor/gofi/internal/tui/view"
 	albumsview "github.com/nicholas-fedor/gofi/internal/tui/view/albums"

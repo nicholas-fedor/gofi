@@ -4,9 +4,9 @@
 package artwork
 
 import (
-	"github.com/nicholas-fedor/gofi/internal/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/graphics"
-	"github.com/nicholas-fedor/gofi/internal/tui/layout"
 )
 
 // sixelBlank is the text of a cell a sixel image is drawn over: the blank braille pattern. Like a

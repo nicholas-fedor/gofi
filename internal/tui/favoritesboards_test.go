@@ -14,7 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/local"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
-	"github.com/nicholas-fedor/gofi/internal/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/marks"
 	"github.com/nicholas-fedor/gofi/internal/tui/toast"
 	albumsview "github.com/nicholas-fedor/gofi/internal/tui/view/albums"

@@ -20,7 +20,7 @@ import (
 	accountdialog "github.com/nicholas-fedor/gofi/internal/tui/dialog/account"
 	keyringdialog "github.com/nicholas-fedor/gofi/internal/tui/dialog/keyring"
 	"github.com/nicholas-fedor/gofi/internal/tui/dialog/signin"
-	"github.com/nicholas-fedor/gofi/internal/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	tuiview "github.com/nicholas-fedor/gofi/internal/tui/view"
 )
 

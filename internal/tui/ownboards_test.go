@@ -14,8 +14,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	confirmdialog "github.com/nicholas-fedor/gofi/internal/tui/dialog/confirm"
 	"github.com/nicholas-fedor/gofi/internal/tui/dialog/playlistname"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
-	"github.com/nicholas-fedor/gofi/internal/tui/layout"
 	playlistsview "github.com/nicholas-fedor/gofi/internal/tui/view/playlists"
 )
 
