@@ -10,7 +10,7 @@ package mocks
 import (
 	"context"
 
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	mock "github.com/stretchr/testify/mock"
 )
 
@@ -51,7 +51,7 @@ func (_m *MockPlayer) EXPECT() *MockPlayer_Expecter {
 }
 
 // Add provides a mock function for the type MockPlayer
-func (_mock *MockPlayer) Add(ctx context.Context, items []playback.Item) error {
+func (_mock *MockPlayer) Add(ctx context.Context, items []queue.Item) error {
 	ret := _mock.Called(ctx, items)
 
 	if len(ret) == 0 {
@@ -59,7 +59,7 @@ func (_mock *MockPlayer) Add(ctx context.Context, items []playback.Item) error {
 	}
 
 	var r0 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, []playback.Item) error); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, []queue.Item) error); ok {
 		r0 = returnFunc(ctx, items)
 	} else {
 		r0 = ret.Error(0)
@@ -74,20 +74,20 @@ type MockPlayer_Add_Call struct {
 
 // Add is a helper method to define mock.On call
 //   - ctx context.Context
-//   - items []playback.Item
+//   - items []queue.Item
 func (_e *MockPlayer_Expecter) Add(ctx any, items any) *MockPlayer_Add_Call {
 	return &MockPlayer_Add_Call{Call: _e.mock.On("Add", ctx, items)}
 }
 
-func (_c *MockPlayer_Add_Call) Run(run func(ctx context.Context, items []playback.Item)) *MockPlayer_Add_Call {
+func (_c *MockPlayer_Add_Call) Run(run func(ctx context.Context, items []queue.Item)) *MockPlayer_Add_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
 			arg0 = args[0].(context.Context)
 		}
-		var arg1 []playback.Item
+		var arg1 []queue.Item
 		if args[1] != nil {
-			arg1 = args[1].([]playback.Item)
+			arg1 = args[1].([]queue.Item)
 		}
 		run(
 			arg0,
@@ -102,7 +102,7 @@ func (_c *MockPlayer_Add_Call) Return(err error) *MockPlayer_Add_Call {
 	return _c
 }
 
-func (_c *MockPlayer_Add_Call) RunAndReturn(run func(ctx context.Context, items []playback.Item) error) *MockPlayer_Add_Call {
+func (_c *MockPlayer_Add_Call) RunAndReturn(run func(ctx context.Context, items []queue.Item) error) *MockPlayer_Add_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -279,7 +279,7 @@ func (_c *MockPlayer_Move_Call) RunAndReturn(run func(ctx context.Context, id ui
 }
 
 // Play provides a mock function for the type MockPlayer
-func (_mock *MockPlayer) Play(ctx context.Context, items []playback.Item, start int) error {
+func (_mock *MockPlayer) Play(ctx context.Context, items []queue.Item, start int) error {
 	ret := _mock.Called(ctx, items, start)
 
 	if len(ret) == 0 {
@@ -287,7 +287,7 @@ func (_mock *MockPlayer) Play(ctx context.Context, items []playback.Item, start 
 	}
 
 	var r0 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, []playback.Item, int) error); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, []queue.Item, int) error); ok {
 		r0 = returnFunc(ctx, items, start)
 	} else {
 		r0 = ret.Error(0)
@@ -302,21 +302,21 @@ type MockPlayer_Play_Call struct {
 
 // Play is a helper method to define mock.On call
 //   - ctx context.Context
-//   - items []playback.Item
+//   - items []queue.Item
 //   - start int
 func (_e *MockPlayer_Expecter) Play(ctx any, items any, start any) *MockPlayer_Play_Call {
 	return &MockPlayer_Play_Call{Call: _e.mock.On("Play", ctx, items, start)}
 }
 
-func (_c *MockPlayer_Play_Call) Run(run func(ctx context.Context, items []playback.Item, start int)) *MockPlayer_Play_Call {
+func (_c *MockPlayer_Play_Call) Run(run func(ctx context.Context, items []queue.Item, start int)) *MockPlayer_Play_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
 			arg0 = args[0].(context.Context)
 		}
-		var arg1 []playback.Item
+		var arg1 []queue.Item
 		if args[1] != nil {
-			arg1 = args[1].([]playback.Item)
+			arg1 = args[1].([]queue.Item)
 		}
 		var arg2 int
 		if args[2] != nil {
@@ -336,7 +336,7 @@ func (_c *MockPlayer_Play_Call) Return(err error) *MockPlayer_Play_Call {
 	return _c
 }
 
-func (_c *MockPlayer_Play_Call) RunAndReturn(run func(ctx context.Context, items []playback.Item, start int) error) *MockPlayer_Play_Call {
+func (_c *MockPlayer_Play_Call) RunAndReturn(run func(ctx context.Context, items []queue.Item, start int) error) *MockPlayer_Play_Call {
 	_c.Call.Return(run)
 	return _c
 }

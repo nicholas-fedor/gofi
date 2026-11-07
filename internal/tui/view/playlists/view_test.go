@@ -12,7 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/tui/artwork"
 	"github.com/nicholas-fedor/gofi/internal/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
@@ -152,7 +152,7 @@ func TestEnds(t *testing.T) {
 	pal := designtest.Palette(t)
 	r := newRig(t, nil)
 	r.s.source = "YouTube"
-	build := func(playlist *catalog.Album) table.Row { return cardRow(playlist, &playback.Item{}) }
+	build := func(playlist *catalog.Album) table.Row { return cardRow(playlist, &queue.Item{}) }
 
 	listing := ends(r.s)
 	assert.Nil(t, listing.Last)

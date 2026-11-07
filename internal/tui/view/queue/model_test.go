@@ -15,6 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/layout"
@@ -69,7 +70,7 @@ var errRefused = errors.New("refused")
 //
 // Returns:
 //   - error: the set failure.
-func (f *fakeControls) Add(context.Context, []playback.Item) error {
+func (f *fakeControls) Add(context.Context, []queue.Item) error {
 	return f.err
 }
 
@@ -120,7 +121,7 @@ func (f *fakeControls) Move(_ context.Context, id uint64, offset int) error {
 //
 // Returns:
 //   - error: the set failure.
-func (f *fakeControls) Play(context.Context, []playback.Item, int) error {
+func (f *fakeControls) Play(context.Context, []queue.Item, int) error {
 	return f.err
 }
 
@@ -345,7 +346,7 @@ func TestCursorFollowsEntry(t *testing.T) {
 
 	// A shuffle moves Black Milk to the top, and the cursor goes with it.
 	shuffled := st
-	shuffled.Queue = append([]playback.Entry{st.Queue[designtest.QueueCursor]}, st.Queue[:designtest.QueueCursor]...)
+	shuffled.Queue = append([]queue.Entry{st.Queue[designtest.QueueCursor]}, st.Queue[:designtest.QueueCursor]...)
 	shuffled.Queue = append(shuffled.Queue, st.Queue[designtest.QueueCursor+1:]...)
 
 	assert.Equal(t, 0, state.Position(&shuffled))
@@ -440,8 +441,8 @@ func TestMarked(t *testing.T) {
 	t.Parallel()
 
 	state, _ := newTestState(t)
-	angel := playback.Item{Source: source.LocalKey, Ref: "angel.flac", Title: "Angel"}
-	st := playback.State{Queue: []playback.Entry{
+	angel := queue.Item{Source: source.LocalKey, Ref: "angel.flac", Title: "Angel"}
+	st := playback.State{Queue: []queue.Entry{
 		{Item: angel, ID: 1}, {Item: stations.Item("Groove Salad", "https://groove.example/stream", "", 0), ID: 2},
 	}}
 

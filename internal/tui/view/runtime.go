@@ -12,14 +12,15 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 )
 
 // Player is the playback controller as the views drive it.
 type Player interface {
 	// Play replaces the queue with items and plays the one at start.
-	Play(ctx context.Context, items []playback.Item, start int) error
+	Play(ctx context.Context, items []queue.Item, start int) error
 	// Add appends items to the queue.
-	Add(ctx context.Context, items []playback.Item) error
+	Add(ctx context.Context, items []queue.Item) error
 	// Jump plays the queue entry with id.
 	Jump(ctx context.Context, id uint64) error
 	// Remove deletes the queue entry with id.
@@ -63,8 +64,8 @@ type Runtime struct {
 	// reports how both went for the source with key in generation gen, so the outcome sets the
 	// source's status.
 	Load func(
-		key string, gen uint64, items func(ctx context.Context) ([]playback.Item, error),
-		act func(ctx context.Context, items []playback.Item) error,
+		key string, gen uint64, items func(ctx context.Context) ([]queue.Item, error),
+		act func(ctx context.Context, items []queue.Item) error,
 	) tea.Cmd
 	// State returns the latest playback snapshot.
 	State func() *playback.State

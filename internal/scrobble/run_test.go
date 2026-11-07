@@ -15,6 +15,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	playqueue "github.com/nicholas-fedor/gofi/internal/playback/queue"
 )
 
 // controller is a playback controller whose snapshots the test sends.
@@ -69,7 +70,7 @@ func TestRun(t *testing.T) {
 
 		started := time.Now()
 		st := playback.State{
-			Queue: []playback.Entry{entry(1, "Teardrop", 40*time.Second)}, Current: 1,
+			Queue: []playqueue.Entry{entry(1, "Teardrop", 40*time.Second)}, Current: 1,
 			Status: playback.StatusPlaying, Volume: 1,
 		}
 

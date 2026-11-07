@@ -11,7 +11,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/view"
 	"github.com/nicholas-fedor/gofi/internal/tui/widget/grid"
@@ -54,9 +54,9 @@ type Library interface {
 	// Entries returns one page of a playlist's entries, each with whether it can still play.
 	Entries(ctx context.Context, id int64, query catalog.ListQuery) (catalog.Page[playlists.Entry], error)
 	// Items returns the queue items that play the entries of a playlist that can still play.
-	Items(ctx context.Context, id int64) ([]playback.Item, int, error)
+	Items(ctx context.Context, id int64) ([]queue.Item, int, error)
 	// Add appends items to a playlist.
-	Add(ctx context.Context, name string, items []playback.Item) (playlists.Added, error)
+	Add(ctx context.Context, name string, items []queue.Item) (playlists.Added, error)
 	// Remove removes the entries at positions from a playlist.
 	Remove(ctx context.Context, name string, positions []int) (playlists.Playlist, error)
 	// Move moves the entry at from to to in a playlist.
@@ -79,8 +79,8 @@ type Deps struct {
 	// command reports how both went for the source with key in the lineup's generation gen. It names
 	// the playlist when its tracks do not load.
 	Load func(
-		key string, gen uint64, items func(ctx context.Context) ([]playback.Item, error),
-		act func(ctx context.Context, items []playback.Item) error,
+		key string, gen uint64, items func(ctx context.Context) ([]queue.Item, error),
+		act func(ctx context.Context, items []queue.Item) error,
 	) tea.Cmd
 	// SourceName names a source as the sidebar lists it, for the rows of gofi's own lists.
 	SourceName func(key string) string

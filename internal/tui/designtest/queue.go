@@ -10,6 +10,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 )
 
 // queueTrack is a queue entry as the Queue board lists it.
@@ -73,14 +74,14 @@ func QueueState() playback.State {
 		{"All I Need", boardAir, boardMoonSafari, MinSec(4, 28)},
 	}
 
-	queue := make([]playback.Entry, 0, len(tracks))
+	queued := make([]queue.Entry, 0, len(tracks))
 	for i, track := range tracks {
-		queue = append(queue, playback.Entry{ID: uint64(QueueFirstID + i), Item: playback.Item{
+		queued = append(queued, queue.Entry{ID: uint64(QueueFirstID + i), Item: queue.Item{
 			Source: ServerKey, Ref: "song-" + strconv.Itoa(i+1), Title: track.title, Artist: track.artist,
 			Album: track.album, AlbumRef: "", Genre: "", From: catalog.Origin{}, Format: audio.Format{},
 			Gain: audio.Gain{}, Year: boardYear, Disc: 0, Number: 0, TrackCount: 0, Duration: track.length,
 		}})
 	}
 
-	return playing(queue, uint64(QueueFirstID+QueuePlaying))
+	return playing(queued, uint64(QueueFirstID+QueuePlaying))
 }

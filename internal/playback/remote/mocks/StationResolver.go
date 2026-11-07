@@ -10,7 +10,7 @@ package mocks
 import (
 	"context"
 
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	mock "github.com/stretchr/testify/mock"
 )
 
@@ -51,22 +51,22 @@ func (_m *MockStationResolver) EXPECT() *MockStationResolver_Expecter {
 }
 
 // Station provides a mock function for the type MockStationResolver
-func (_mock *MockStationResolver) Station(ctx context.Context, name string) (playback.Item, error) {
+func (_mock *MockStationResolver) Station(ctx context.Context, name string) (queue.Item, error) {
 	ret := _mock.Called(ctx, name)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Station")
 	}
 
-	var r0 playback.Item
+	var r0 queue.Item
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string) (playback.Item, error)); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string) (queue.Item, error)); ok {
 		return returnFunc(ctx, name)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string) playback.Item); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string) queue.Item); ok {
 		r0 = returnFunc(ctx, name)
 	} else {
-		r0 = ret.Get(0).(playback.Item)
+		r0 = ret.Get(0).(queue.Item)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, string) error); ok {
 		r1 = returnFunc(ctx, name)
@@ -106,12 +106,12 @@ func (_c *MockStationResolver_Station_Call) Run(run func(ctx context.Context, na
 	return _c
 }
 
-func (_c *MockStationResolver_Station_Call) Return(item playback.Item, err error) *MockStationResolver_Station_Call {
+func (_c *MockStationResolver_Station_Call) Return(item queue.Item, err error) *MockStationResolver_Station_Call {
 	_c.Call.Return(item, err)
 	return _c
 }
 
-func (_c *MockStationResolver_Station_Call) RunAndReturn(run func(ctx context.Context, name string) (playback.Item, error)) *MockStationResolver_Station_Call {
+func (_c *MockStationResolver_Station_Call) RunAndReturn(run func(ctx context.Context, name string) (queue.Item, error)) *MockStationResolver_Station_Call {
 	_c.Call.Return(run)
 	return _c
 }

@@ -7,7 +7,7 @@ import (
 	"context"
 	"time"
 
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	tuiview "github.com/nicholas-fedor/gofi/internal/tui/view"
 )
 
@@ -16,13 +16,13 @@ import (
 type Controls interface {
 	tuiview.Player
 
-	Play(ctx context.Context, items []playback.Item, start int) error
-	Add(ctx context.Context, items []playback.Item) error
+	Play(ctx context.Context, items []queue.Item, start int) error
+	Add(ctx context.Context, items []queue.Item) error
 	Toggle(ctx context.Context) error
 	Next(ctx context.Context) error
 	Prev(ctx context.Context) error
 	Seek(ctx context.Context, pos time.Duration) error
 	SetVolume(ctx context.Context, volume float64) error
-	SetRepeat(ctx context.Context, mode playback.Repeat) error
+	SetRepeat(ctx context.Context, mode queue.Repeat) error
 	SetShuffle(ctx context.Context, on bool) error
 }

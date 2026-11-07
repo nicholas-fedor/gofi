@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 )
 
 // TestStatusLine covers the status line for these tracks:
@@ -28,7 +29,7 @@ func TestStatusLine(t *testing.T) {
 	assert.Equal(t, "playing 1:23 / 4:56  vol 70%", statusLine(&st))
 
 	st.Status = playback.StatusPaused
-	st.Repeat = playback.RepeatOne
+	st.Repeat = queue.RepeatOne
 	st.Shuffle = true
 	st.Duration = 2*time.Hour + 5*time.Second
 	assert.Equal(t, "paused  1:23 / 2:00:05  vol 70%  repeat one  shuffle", statusLine(&st))
@@ -42,8 +43,8 @@ func TestStatusLine(t *testing.T) {
 func TestNextRepeat(t *testing.T) {
 	t.Parallel()
 
-	assert.Equal(t, playback.RepeatAll, nextRepeat(playback.RepeatOff))
-	assert.Equal(t, playback.RepeatOne, nextRepeat(playback.RepeatAll))
-	assert.Equal(t, playback.RepeatOff, nextRepeat(playback.RepeatOne))
-	assert.Equal(t, playback.RepeatOff, nextRepeat(playback.Repeat(9)))
+	assert.Equal(t, queue.RepeatAll, nextRepeat(queue.RepeatOff))
+	assert.Equal(t, queue.RepeatOne, nextRepeat(queue.RepeatAll))
+	assert.Equal(t, queue.RepeatOff, nextRepeat(queue.RepeatOne))
+	assert.Equal(t, queue.RepeatOff, nextRepeat(queue.Repeat(9)))
 }

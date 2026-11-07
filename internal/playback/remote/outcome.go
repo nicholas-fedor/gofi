@@ -8,6 +8,7 @@ import (
 	"fmt"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 )
 
 // Play replaces the queue with items and plays the one at start. It waits until the entry opens
@@ -23,7 +24,7 @@ import (
 //   - playback.State: the state the open ended in, which shows where the entry opened.
 //   - error: the controller failure, or the failures of the entries that would not open when
 //     none did.
-func (d Deps) Play(ctx context.Context, items []playback.Item, start int) (playback.State, error) {
+func (d Deps) Play(ctx context.Context, items []queue.Item, start int) (playback.State, error) {
 	watch, cancel := context.WithCancel(ctx)
 	defer cancel()
 

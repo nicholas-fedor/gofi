@@ -15,6 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/audio/decode"
 	"github.com/nicholas-fedor/gofi/internal/audio/engine"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 )
 
 // eventually is how long a test waits for the controller to act, such as on a reopen's result.
@@ -57,10 +58,10 @@ func newRemote(frames map[string]int) *remoteOpener {
 }
 
 // CanOpenAt reports whether the opener can open items partway through.
-func (r *remoteOpener) CanOpenAt(*Item) bool { return !r.refuse }
+func (r *remoteOpener) CanOpenAt(*queue.Item) bool { return !r.refuse }
 
 // OpenAt opens item with its stream moved to offset, after the gate when there is one.
-func (r *remoteOpener) OpenAt(ctx context.Context, item *Item, offset time.Duration) (*decode.Decoded, time.Duration, error) {
+func (r *remoteOpener) OpenAt(ctx context.Context, item *queue.Item, offset time.Duration) (*decode.Decoded, time.Duration, error) {
 	r.started <- offset
 
 	if r.gate != nil {
@@ -308,7 +309,7 @@ func TestResumeRemoteAtSavedPosition(t *testing.T) {
 	remote := newRemote(map[string]int{"a": 5000})
 	h := newHarnessFor(t, remote, remote.fakeOpener)
 
-	saved := &Saved{Items: items("a"), Order: []int{0}, Current: 0, Position: 2 * time.Second, Volume: 1}
+	saved := &queue.Saved{Items: items("a"), Order: []int{0}, Current: 0, Position: 2 * time.Second, Volume: 1}
 	require.NoError(t, h.c.Restore(t.Context(), saved))
 	require.NoError(t, h.c.Resume(t.Context()))
 	assert.Equal(t, 2*time.Second, <-remote.started)
@@ -329,7 +330,7 @@ func TestResumeRemoteSlowly(t *testing.T) {
 	remote.gate = make(chan struct{})
 	h := newHarnessFor(t, remote, remote.fakeOpener)
 
-	saved := &Saved{Items: items("a"), Order: []int{0}, Current: 0, Position: 2 * time.Second, Volume: 1}
+	saved := &queue.Saved{Items: items("a"), Order: []int{0}, Current: 0, Position: 2 * time.Second, Volume: 1}
 	require.NoError(t, h.c.Restore(t.Context(), saved))
 	require.NoError(t, h.c.Resume(t.Context()))
 	assert.Equal(t, 2*time.Second, <-remote.started)
@@ -365,7 +366,7 @@ type panicReopener struct {
 //
 // Returns:
 //   - bool: always true.
-func (*panicReopener) CanOpenAt(*Item) bool { return true }
+func (*panicReopener) CanOpenAt(*queue.Item) bool { return true }
 
 // OpenAt panics.
 //
@@ -373,7 +374,7 @@ func (*panicReopener) CanOpenAt(*Item) bool { return true }
 //   - *decode.Decoded: never.
 //   - [time.Duration]: never.
 //   - error: never.
-func (*panicReopener) OpenAt(context.Context, *Item, time.Duration) (*decode.Decoded, time.Duration, error) {
+func (*panicReopener) OpenAt(context.Context, *queue.Item, time.Duration) (*decode.Decoded, time.Duration, error) {
 	panic("negative chunk size")
 }
 
@@ -382,7 +383,7 @@ func (*panicReopener) OpenAt(context.Context, *Item, time.Duration) (*decode.Dec
 func TestReopenGuarded(t *testing.T) {
 	t.Parallel()
 
-	item := Item{Source: "local", Ref: "a"}
+	item := queue.Item{Source: "local", Ref: "a"}
 
 	dec, start, err := reopenGuarded(t.Context(), &panicReopener{}, &item, time.Second)
 	require.ErrorIs(t, err, ErrOpenPanic)

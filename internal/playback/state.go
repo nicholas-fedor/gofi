@@ -9,42 +9,17 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/audio/output"
-	"github.com/nicholas-fedor/gofi/internal/catalog"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 )
 
 // Status is the transport status.
 type Status int
 
-// Repeat is the repeat mode.
-type Repeat int
-
-// Item is a track as the queue holds it. Its Source and Ref are opaque to playback and
-// interpreted by the [Opener]. The rest is display metadata, with the list it was queued from and
-// its place on its disc.
-type Item struct { // betteralign:ignore // The embedded track comes first, as embeddedstructfieldcheck asks.
-	catalog.Track
-
-	// From names the list the item was queued from, such as a playlist, so that list's views can
-	// mark the item while it plays. It is the zero Origin for an item queued from anything else.
-	From catalog.Origin
-	// TrackCount is how many tracks the item's disc holds, which on an album of one disc is the
-	// album's track count, or 0 when unknown. The queue works it out from the album the item was
-	// queued with, so the track itself does not carry it.
-	TrackCount int
-}
-
-// Entry is an item in the queue. Its ID is unique for the controller's lifetime, so it stays
-// valid when the queue is reordered or items are removed.
-type Entry struct {
-	Item Item
-	ID   uint64
-}
-
 // State is an immutable snapshot of playback.
 type State struct {
 	// Err is why playback fell short since the current entry changed last: the entries that
 	// failed to open on the way to it, a stream that failed while it played, or why nothing
-	// opened. A [*PlayError] names each entry that failed. Err clears whenever the current entry
+	// opened. A [*queue.PlayError] names each entry that failed. Err clears whenever the current entry
 	// changes, unless the change itself skipped a failure.
 	Err error
 	// StreamTitle is what a live stream, such as a radio station, says is on air now, or "".
@@ -54,7 +29,7 @@ type State struct {
 	Output output.Device
 	// Queue lists the entries in play order. Snapshots share it until the queue changes, so
 	// callers must not modify it.
-	Queue []Entry
+	Queue []queue.Entry
 	// Stream is what the current entry's live stream said about itself when it opened, or the
 	// zero Live when the current entry is not a live stream or its stream has not said.
 	Stream audio.Live
@@ -87,7 +62,7 @@ type State struct {
 	// once it opens: [StatusPlaying] or [StatusPaused].
 	Status Status
 	// Repeat is the repeat mode.
-	Repeat Repeat
+	Repeat queue.Repeat
 	// Shuffle reports whether shuffle mode is on.
 	Shuffle bool
 	// Reconnecting reports whether the current entry's live stream lost its connection and is
@@ -104,13 +79,6 @@ const (
 	StatusStopped Status = iota
 	StatusPlaying
 	StatusPaused
-)
-
-// Repeat modes. RepeatOff is the zero value.
-const (
-	RepeatOff Repeat = iota
-	RepeatAll
-	RepeatOne
 )
 
 // unknownName is what a String method returns for a value that names nothing it knows.
@@ -130,30 +98,16 @@ func (s Status) String() string {
 	}
 }
 
-// String returns the repeat mode name.
-func (r Repeat) String() string {
-	switch r {
-	case RepeatOff:
-		return "off"
-	case RepeatAll:
-		return "all"
-	case RepeatOne:
-		return "one"
-	default:
-		return unknownName
-	}
-}
-
 // CurrentItem returns the current entry's item as the queue holds it, with a station's name in
 // its title rather than what its stream says is on air.
 //
 // Returns:
 //   - Item: the item, or the zero Item while nothing is current.
 //   - bool: whether an entry is current.
-func (s *State) CurrentItem() (Item, bool) {
+func (s *State) CurrentItem() (queue.Item, bool) {
 	idx := s.Index()
 	if idx < 0 {
-		return Item{}, false
+		return queue.Item{}, false
 	}
 
 	return s.Queue[idx].Item, true
@@ -170,7 +124,7 @@ func (s *State) Heard() bool {
 
 // Index returns the queue position of the current entry, or -1 when none.
 func (s *State) Index() int {
-	return slices.IndexFunc(s.Queue, func(e Entry) bool { return e.ID == s.Current })
+	return slices.IndexFunc(s.Queue, func(e queue.Entry) bool { return e.ID == s.Current })
 }
 
 // Next returns the item of the entry that plays after the current one.
@@ -178,10 +132,10 @@ func (s *State) Index() int {
 // Returns:
 //   - Item: the next item, or the zero Item.
 //   - bool: whether an entry is current and another one follows it.
-func (s *State) Next() (Item, bool) {
+func (s *State) Next() (queue.Item, bool) {
 	idx := s.Index()
 	if idx < 0 || idx+1 >= len(s.Queue) {
-		return Item{}, false
+		return queue.Item{}, false
 	}
 
 	return s.Queue[idx+1].Item, true
@@ -193,10 +147,10 @@ func (s *State) Next() (Item, bool) {
 // Returns:
 //   - Item: the item, or the zero Item while nothing is current.
 //   - bool: whether an entry is current.
-func (s *State) NowPlaying() (Item, bool) {
+func (s *State) NowPlaying() (queue.Item, bool) {
 	item, ok := s.CurrentItem()
 	if !ok {
-		return Item{}, false
+		return queue.Item{}, false
 	}
 
 	if s.StreamTitle != "" {
@@ -210,7 +164,7 @@ func (s *State) NowPlaying() (Item, bool) {
 //
 // Returns:
 //   - []Entry: the entries, sharing the queue's backing array, which callers must not modify.
-func (s *State) UpNext() []Entry {
+func (s *State) UpNext() []queue.Entry {
 	idx := s.Index()
 	if idx < 0 {
 		return s.Queue

@@ -15,7 +15,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/catalog"
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/local"
 	"github.com/nicholas-fedor/gofi/internal/store"
@@ -262,7 +262,7 @@ func TestScanReadsGain(t *testing.T) {
 	found, err := local.NewCatalog(db, testKey).Search(t.Context(), "Gain", catalog.KindAll, 10)
 	require.NoError(t, err)
 	require.Len(t, found.Tracks, 1)
-	assert.Equal(t, gainTagged, playback.ItemOf(found.Tracks[0]).Gain)
+	assert.Equal(t, gainTagged, queue.ItemOf(found.Tracks[0]).Gain)
 }
 
 // TestRescanBackfillsGain covers the first scan of tracks indexed before gain data was recorded.

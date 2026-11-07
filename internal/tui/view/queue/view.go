@@ -5,6 +5,7 @@ package queue
 
 import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/keymap"
@@ -154,7 +155,7 @@ func drawHeader(cv *canvas.Canvas, inside *layout.Rect, cols *columns, pal *styl
 //     shows.
 //   - pal: the styles to draw with.
 func drawList(
-	cv *canvas.Canvas, inside *layout.Rect, st *playback.State, state *State, favorite func(*playback.Item) bool,
+	cv *canvas.Canvas, inside *layout.Rect, st *playback.State, state *State, favorite func(*queue.Item) bool,
 	pal *style.Palette,
 ) {
 	entries, playing := st.Queue, st.Index()

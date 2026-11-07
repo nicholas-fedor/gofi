@@ -12,7 +12,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	sourceflags "github.com/nicholas-fedor/gofi/internal/cli/flags/source"
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/playback/resume"
 )
 
@@ -46,9 +46,9 @@ func TestSourceLifecycle(t *testing.T) {
 	acct, err := accounts.Find(ctx, sess.Store, "home")
 	require.NoError(t, err)
 
-	local := playback.Item{Source: "local", Ref: "/music/a.flac", Title: "a"}
-	queued := playback.Saved{
-		Items:   []playback.Item{{Source: acct.Key(), Ref: "s1", Title: "b"}, local},
+	local := queue.Item{Source: "local", Ref: "/music/a.flac", Title: "a"}
+	queued := queue.Saved{
+		Items:   []queue.Item{{Source: acct.Key(), Ref: "s1", Title: "b"}, local},
 		Order:   []int{0, 1},
 		Current: 1,
 		Volume:  1,
@@ -62,7 +62,7 @@ func TestSourceLifecycle(t *testing.T) {
 
 	loaded, err := resume.Load(ctx, sess.Store)
 	require.NoError(t, err)
-	assert.Equal(t, []playback.Item{local}, loaded.Items, "only the removed server's songs leave the queue")
+	assert.Equal(t, []queue.Item{local}, loaded.Items, "only the removed server's songs leave the queue")
 	assert.Equal(t, 0, loaded.Current)
 
 	out.Reset()

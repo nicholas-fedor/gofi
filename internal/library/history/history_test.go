@@ -13,7 +13,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 )
 
 // testStart is when the tests' first play starts.
@@ -27,7 +27,7 @@ var testStart = time.Date(2026, time.October, 13, 9, 0, 0, 0, time.UTC)
 //   - plays: the log.
 //   - item: the item.
 //   - n: the minutes after the first play starts.
-func record(t *testing.T, plays *Log, item playback.Item, n int) {
+func record(t *testing.T, plays *Log, item queue.Item, n int) {
 	t.Helper()
 
 	require.NoError(t, plays.Record(t.Context(), &Heard{
@@ -86,10 +86,10 @@ func TestRecordStation(t *testing.T) {
 
 	require.NoError(t, plays.Record(ctx, &Heard{
 		Started: testStart, StreamTitle: "Air - Alone in Kyoto", Heard: 30 * time.Second,
-		Item: playback.Item{Source: "radio", Ref: "https://ice.somafm.com/groovesalad", Title: "SomaFM: Groove Salad"},
+		Item: queue.Item{Source: "radio", Ref: "https://ice.somafm.com/groovesalad", Title: "SomaFM: Groove Salad"},
 	}))
-	record(t, plays, playback.Item{Source: "radio", Ref: "https://radio.example/live?token=secret", Title: "Live"}, 1)
-	record(t, plays, playback.Item{
+	record(t, plays, queue.Item{Source: "radio", Ref: "https://radio.example/live?token=secret", Title: "Live"}, 1)
+	record(t, plays, queue.Item{
 		Source: "youtube:2", Ref: "https://youtu.be/x?si=secret", Title: "Video", AlbumRef: "https://a.example/1",
 	}, 2)
 
@@ -134,7 +134,7 @@ func TestLogFails(t *testing.T) {
 	require.NoError(t, db.Close())
 
 	require.Error(t, plays.Record(ctx, &Heard{Started: testStart, Item: entry(1, "Angel", 0).Item}))
-	require.Error(t, plays.Record(ctx, &Heard{Started: testStart, Item: playback.Item{Source: "radio", Ref: "x"}}))
+	require.Error(t, plays.Record(ctx, &Heard{Started: testStart, Item: queue.Item{Source: "radio", Ref: "x"}}))
 
 	_, err := plays.Clear(ctx)
 	require.Error(t, err)

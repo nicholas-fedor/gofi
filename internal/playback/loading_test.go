@@ -10,6 +10,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 )
 
 // TestSlowOpenAnswers covers a source that takes long to open the entry to play. Every command
@@ -176,7 +178,7 @@ func TestSkipForwardWhileOpening(t *testing.T) {
 	assert.True(t, st.Loading)
 	assert.Equal(t, StatusPlaying, st.Status)
 
-	var failure *PlayError
+	var failure *queue.PlayError
 	require.ErrorAs(t, st.Err, &failure, "the failure shows while the next entry opens")
 	assert.Equal(t, "gone1", failure.Title)
 

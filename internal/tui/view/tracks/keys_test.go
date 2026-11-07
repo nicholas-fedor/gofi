@@ -14,6 +14,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	sourcemocks "github.com/nicholas-fedor/gofi/internal/source/mocks"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
@@ -113,9 +114,9 @@ func TestTrackPlay(t *testing.T) {
 				landTrackPages(t, state, cmd)
 			}
 
-			items := make([]playback.Item, 0, tt.last-tt.first+1)
+			items := make([]queue.Item, 0, tt.last-tt.first+1)
 			for _, track := range browser.Listing[tt.first : tt.last+1] {
-				items = append(items, playback.ItemOf(track))
+				items = append(items, queue.ItemOf(track))
 			}
 
 			ctrl.EXPECT().Play(mock.Anything, items, 0).Return(nil).Once()
@@ -137,7 +138,7 @@ func TestTrackAdd(t *testing.T) {
 	cmd, _ := press(state, "j")
 	require.Nil(t, cmd)
 
-	ctrl.EXPECT().Add(mock.Anything, []playback.Item{playback.ItemOf(browser.Listing[1])}).Return(nil).Once()
+	ctrl.EXPECT().Add(mock.Anything, []queue.Item{queue.ItemOf(browser.Listing[1])}).Return(nil).Once()
 
 	cmd, handled := press(state, "a")
 	require.True(t, handled)

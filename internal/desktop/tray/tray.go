@@ -11,6 +11,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/desktop/bus"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/followers"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 )
 
 // Controller is the part of the playback controller the tray drives.
@@ -24,7 +25,7 @@ type Controller interface {
 	// SetShuffle turns shuffle mode on or off.
 	SetShuffle(ctx context.Context, on bool) error
 	// SetRepeat sets the repeat mode.
-	SetRepeat(ctx context.Context, mode playback.Repeat) error
+	SetRepeat(ctx context.Context, mode queue.Repeat) error
 	// SetVolume sets the output gain from 0 to 1.
 	SetVolume(ctx context.Context, volume float64) error
 }

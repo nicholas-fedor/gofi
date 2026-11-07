@@ -14,6 +14,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/format"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/chrome"
@@ -123,7 +124,7 @@ func TestNoSeekWithoutLength(t *testing.T) {
 	t.Parallel()
 
 	station := playback.State{
-		Queue: []playback.Entry{{ID: 1, Item: playback.Item{
+		Queue: []queue.Entry{{ID: 1, Item: queue.Item{
 			Source: source.RadioKey, Ref: "http://radio.example/stream", Title: "Groove Salad", Artist: "", Album: "",
 			Year: 0, Duration: 0,
 		}}},

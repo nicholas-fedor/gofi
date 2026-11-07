@@ -18,7 +18,7 @@ import (
 //   - error: the controller has stopped or ctx ended.
 func (c *Controller) Clear(ctx context.Context) error {
 	return c.do(ctx, func(ctx context.Context) error {
-		c.queue.keep(c.state.Current)
+		c.queue.Keep(c.state.Current)
 		c.syncNext(ctx)
 
 		return nil
@@ -40,7 +40,7 @@ func (c *Controller) Clear(ctx context.Context) error {
 //   - error: [ErrNotFound] for an unknown entry, or the controller has stopped or ctx ended.
 func (c *Controller) Move(ctx context.Context, id uint64, offset int) error {
 	return c.do(ctx, func(ctx context.Context) error {
-		if !c.queue.move(id, offset) {
+		if !c.queue.Move(id, offset) {
 			return ErrNotFound
 		}
 
@@ -63,9 +63,9 @@ func (c *Controller) Move(ctx context.Context, id uint64, offset int) error {
 //   - error: the controller has stopped or ctx ended.
 func (c *Controller) RemoveSource(ctx context.Context, key string) error {
 	return c.do(ctx, func(ctx context.Context) error {
-		current, playing := c.queue.entry(c.state.Current)
+		current, playing := c.queue.Entry(c.state.Current)
 
-		c.queue.removeSource(key, c.state.Current)
+		c.queue.RemoveSource(key, c.state.Current)
 
 		if playing && current.Item.Source == key {
 			return c.removeCurrent(ctx)
@@ -88,7 +88,7 @@ func (c *Controller) RemoveSource(ctx context.Context, key string) error {
 //   - error: the controller has stopped or ctx ended.
 func (c *Controller) Reshuffle(ctx context.Context) error {
 	return c.do(ctx, func(ctx context.Context) error {
-		c.queue.shuffleAfter(c.state.Current)
+		c.queue.ShuffleAfter(c.state.Current)
 		c.syncNext(ctx)
 
 		return nil
@@ -105,8 +105,8 @@ func (c *Controller) Reshuffle(ctx context.Context) error {
 //   - error: the open failure.
 func (c *Controller) removeCurrent(ctx context.Context) error {
 	id := c.state.Current
-	next := c.queue.following(id, c.state.Repeat, false)
-	c.queue.remove(id)
+	next := c.queue.Following(id, c.state.Repeat, false)
+	c.queue.Remove(id)
 
 	if next == 0 || next == id {
 		c.stopPlayback()

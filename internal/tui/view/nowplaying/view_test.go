@@ -12,6 +12,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/audio/output"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
@@ -229,7 +230,7 @@ func TestNowPlayingViewStates(t *testing.T) {
 	queued.Current, queued.Status = 0, playback.StatusStopped
 
 	radio := playback.State{
-		Queue:       []playback.Entry{{ID: 1, Item: playback.Item{Source: "radio", Title: "Groove Salad"}}},
+		Queue:       []queue.Entry{{ID: 1, Item: queue.Item{Source: "radio", Title: "Groove Salad"}}},
 		Current:     1,
 		StreamTitle: "Boards of Canada - Roygbiv",
 		Volume:      1,
@@ -467,15 +468,15 @@ func TestTrackPlace(t *testing.T) {
 	tests := []struct {
 		name string
 		want string
-		item playback.Item
+		item queue.Item
 	}{
-		{name: "number and count", item: playback.Item{Number: 6, TrackCount: 11}, want: "track 6 of 11"},
-		{name: "number alone", item: playback.Item{Number: 6}, want: "track 6"},
-		{name: "several discs", item: playback.Item{Disc: 2, Number: 3, TrackCount: 9}, want: "disc 2 · track 3 of 9"},
-		{name: "first of several discs", item: playback.Item{Disc: 1, Number: 3, TrackCount: 9}, want: "disc 1 · track 3 of 9"},
-		{name: "a disc without a number", item: playback.Item{Disc: 2, TrackCount: 9}, want: "disc 2"},
-		{name: "a count without a number", item: playback.Item{TrackCount: 9}, want: ""},
-		{name: "nothing known", item: playback.Item{}, want: ""},
+		{name: "number and count", item: queue.Item{Number: 6, TrackCount: 11}, want: "track 6 of 11"},
+		{name: "number alone", item: queue.Item{Number: 6}, want: "track 6"},
+		{name: "several discs", item: queue.Item{Disc: 2, Number: 3, TrackCount: 9}, want: "disc 2 · track 3 of 9"},
+		{name: "first of several discs", item: queue.Item{Disc: 1, Number: 3, TrackCount: 9}, want: "disc 1 · track 3 of 9"},
+		{name: "a disc without a number", item: queue.Item{Disc: 2, TrackCount: 9}, want: "disc 2"},
+		{name: "a count without a number", item: queue.Item{TrackCount: 9}, want: ""},
+		{name: "nothing known", item: queue.Item{}, want: ""},
 	}
 
 	for _, tt := range tests {

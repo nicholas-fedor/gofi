@@ -12,9 +12,9 @@ import (
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/library/availability"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
-	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
@@ -90,16 +90,16 @@ func Origin(id int64) catalog.Origin {
 //   - id: the playlist's ID.
 //
 // Returns:
-//   - []playback.Item: the items, which may be none.
+//   - []queue.Item: the items, which may be none.
 //   - int: how many entries were left out.
 //   - error: [ErrNoPlaylist], or the query or check failure.
-func (l *Library) Items(ctx context.Context, id int64) ([]playback.Item, int, error) {
+func (l *Library) Items(ctx context.Context, id int64) ([]queue.Item, int, error) {
 	page, err := l.Entries(ctx, id, catalog.ListQuery{Offset: 0, Limit: 0})
 	if err != nil {
 		return nil, 0, err
 	}
 
-	items := make([]playback.Item, 0, len(page.Items))
+	items := make([]queue.Item, 0, len(page.Items))
 
 	for i := range page.Items {
 		if page.Items[i].Availability == availability.Available {
@@ -123,7 +123,7 @@ func (l *Library) mark(ctx context.Context, entries []Entry) error {
 		return nil
 	}
 
-	items := make([]playback.Item, 0, len(entries))
+	items := make([]queue.Item, 0, len(entries))
 	for i := range entries {
 		items = append(items, entries[i].Item)
 	}
@@ -175,7 +175,7 @@ func (l *Library) read(ctx context.Context, where string, args ...any) ([]Entry,
 //
 // Returns:
 //   - error: the write failure.
-func insertEntry(ctx context.Context, tx *sql.Tx, id int64, pos int, item *playback.Item, addedSec int64) error {
+func insertEntry(ctx context.Context, tx *sql.Tx, id int64, pos int, item *queue.Item, addedSec int64) error {
 	args := append(append([]any{id, pos}, store.TrackArgs(&item.Track)...), item.TrackCount, addedSec)
 
 	_, err := tx.ExecContext(ctx, entryInsert, args...)

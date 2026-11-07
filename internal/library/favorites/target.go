@@ -7,7 +7,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 )
 
 // Target is what a favorite command names: the current item as a track, its album or its
@@ -45,7 +45,7 @@ var _ Service = (*Library)(nil)
 // Returns:
 //   - Favorite: the favorite.
 //   - bool: whether it was not a favorite before.
-//   - error: [playback.ErrNothingPlaying] with no current item, the errors [Library.Current],
+//   - error: [queue.ErrNothingPlaying] with no current item, the errors [Library.Current],
 //     [Library.Station] and [Library.Add] return, or the failure to read the queue.
 func (l *Library) Mark(ctx context.Context, target Target) (Favorite, bool, error) {
 	fav, err := l.resolve(ctx, target)
@@ -91,7 +91,7 @@ func (l *Library) Unmark(ctx context.Context, target Target) (Favorite, bool, er
 //
 // Parameters:
 //   - saved: reads the queue.
-func (l *Library) UseQueue(saved func(ctx context.Context) (playback.Saved, error)) {
+func (l *Library) UseQueue(saved func(ctx context.Context) (queue.Saved, error)) {
 	l.saved = saved
 }
 
@@ -104,19 +104,19 @@ func (l *Library) UseQueue(saved func(ctx context.Context) (playback.Saved, erro
 //
 // Returns:
 //   - Favorite: the favorite.
-//   - error: [playback.ErrNothingPlaying] with no current item, the errors [Library.Current] and
+//   - error: [queue.ErrNothingPlaying] with no current item, the errors [Library.Current] and
 //     [Library.Station] return, or the failure to read the queue.
 func (l *Library) resolve(ctx context.Context, target Target) (Favorite, error) {
 	if target.Station != "" {
 		return l.Station(ctx, target.Station)
 	}
 
-	queue, err := l.saved(ctx)
+	queued, err := l.saved(ctx)
 	if err != nil {
 		return Favorite{}, err
 	}
 
-	items, err := queue.Take(playback.PickCurrent)
+	items, err := queued.Take(queue.PickCurrent)
 	if err != nil {
 		return Favorite{}, fmt.Errorf("find the current item: %w", err)
 	}
@@ -130,10 +130,10 @@ func (l *Library) resolve(ctx context.Context, target Target) (Favorite, error) 
 //   - _: unused.
 //
 // Returns:
-//   - playback.Saved: a queue with no items and no current entry.
+//   - queue.Saved: a queue with no items and no current entry.
 //   - error: always nil.
-func noQueue(context.Context) (playback.Saved, error) {
-	return playback.Saved{
-		Items: nil, Order: nil, Current: -1, Position: 0, Volume: 0, Repeat: playback.RepeatOff, Shuffle: false,
+func noQueue(context.Context) (queue.Saved, error) {
+	return queue.Saved{
+		Items: nil, Order: nil, Current: -1, Position: 0, Volume: 0, Repeat: queue.RepeatOff, Shuffle: false,
 	}, nil
 }

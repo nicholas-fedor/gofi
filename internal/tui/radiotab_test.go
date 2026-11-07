@@ -14,7 +14,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	stationdialog "github.com/nicholas-fedor/gofi/internal/tui/dialog/station"
 	"github.com/nicholas-fedor/gofi/internal/tui/dialog/stationimport"
@@ -269,7 +269,7 @@ func TestRadioZones(t *testing.T) {
 	r.wheel(t, col, row, tea.MouseWheelUp)
 	assert.Equal(t, 1, r.m.view.radio.Cursor())
 
-	r.ctrl.EXPECT().Play(mock.Anything, mock.MatchedBy(func(items []playback.Item) bool {
+	r.ctrl.EXPECT().Play(mock.Anything, mock.MatchedBy(func(items []queue.Item) bool {
 		return len(items) == 1 && items[0].Title == "SomaFM · Groove Salad"
 	}), 0).Return(nil).Once()
 
@@ -301,15 +301,15 @@ func TestPlayToast(t *testing.T) {
 	st := radioScreenPlayback()
 
 	station := st
-	entry := playback.Entry{Item: stations.Item("Talk Radio Europe", "https://example.com/tre", "", 0), ID: 900}
+	entry := queue.Entry{Item: stations.Item("Talk Radio Europe", "https://example.com/tre", "", 0), ID: 900}
 	station.Queue = append(slices.Clone(st.Queue), entry)
-	station.Err = &playback.PlayError{Err: errEditor, Op: "open", Title: entry.Item.Title, ID: entry.ID}
+	station.Err = &queue.PlayError{Err: errEditor, Op: "open", Title: entry.Item.Title, ID: entry.ID}
 
 	m.setState(&station)
 	assert.NotNil(t, m.playToast(&station), "a station's error toast has a timer")
 
 	track := st
-	track.Err = &playback.PlayError{Err: errEditor, Op: "open", Title: st.Queue[0].Item.Title, ID: st.Queue[0].ID}
+	track.Err = &queue.PlayError{Err: errEditor, Op: "open", Title: st.Queue[0].Item.Title, ID: st.Queue[0].ID}
 	assert.Nil(t, m.playToast(&track), "a track's error toast stays")
 
 	shown := m.view.toasts.Shown()

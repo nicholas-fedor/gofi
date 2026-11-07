@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package playback
+package queue
 
 import "github.com/nicholas-fedor/gofi/internal/catalog"
 
@@ -41,8 +41,8 @@ func (i *Item) IsFrom(origin catalog.Origin) bool {
 	return i.From.Ref != "" && i.From == origin
 }
 
-// QueueFrom returns the queue that plays a list from one of its rows. The queue holds the items
-// of the rows that can play, in order. QueueFrom also returns where the row at from lands among
+// From returns the queue that plays a list from one of its rows. The queue holds the items
+// of the rows that can play, in order. From also returns where the row at from lands among
 // them. When that row cannot play, the first row after it that can play lands there instead.
 //
 // Parameters:
@@ -54,7 +54,7 @@ func (i *Item) IsFrom(origin catalog.Origin) bool {
 //   - []Item: the items that can play.
 //   - int: the index of the item to play first, len of the items when no row from from on can
 //     play.
-func QueueFrom(count int, item func(at int) (Item, bool), from int) ([]Item, int) {
+func From(count int, item func(at int) (Item, bool), from int) ([]Item, int) {
 	items := make([]Item, 0, count)
 	start := -1
 

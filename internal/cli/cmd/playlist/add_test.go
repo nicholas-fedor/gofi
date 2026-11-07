@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 )
 
 // TestAddRefusals covers the adds refused without a running gofi:
@@ -27,6 +27,6 @@ func TestAddRefusals(t *testing.T) {
 	saveQueue(t, data, -1, fip())
 
 	require.NoError(t, createPlaylist(ctx, &out, data, "Mix"))
-	require.ErrorIs(t, addToPlaylist(ctx, &out, data, "Mix", playback.PickCurrent), playback.ErrNothingPlaying)
-	require.ErrorIs(t, addToPlaylist(ctx, &out, data, "Mix", playback.PickQueue), playlists.ErrNotKept)
+	require.ErrorIs(t, addToPlaylist(ctx, &out, data, "Mix", queue.PickCurrent), queue.ErrNothingPlaying)
+	require.ErrorIs(t, addToPlaylist(ctx, &out, data, "Mix", queue.PickQueue), playlists.ErrNotKept)
 }

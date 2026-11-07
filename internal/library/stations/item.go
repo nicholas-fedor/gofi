@@ -6,7 +6,7 @@ package stations
 import (
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/catalog"
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
@@ -20,9 +20,9 @@ import (
 //   - kbps: the stream's bitrate in kilobits per second, or 0.
 //
 // Returns:
-//   - playback.Item: the item, with the codec and bitrate known of its stream.
-func Item(name, rawURL, codec string, kbps int) playback.Item {
-	return playback.Item{
+//   - queue.Item: the item, with the codec and bitrate known of its stream.
+func Item(name, rawURL, codec string, kbps int) queue.Item {
+	return queue.Item{
 		Source: source.RadioKey, Ref: rawURL, Title: name, Artist: "", Album: "", AlbumRef: "", Genre: "",
 		From:   catalog.Origin{Source: "", Ref: ""},
 		Format: audio.Format{Codec: codec, BitDepth: 0, SampleRate: 0, Bitrate: kbps}, Gain: audio.Gain{},

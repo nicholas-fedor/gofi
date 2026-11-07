@@ -8,7 +8,7 @@ import (
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/ipc"
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 )
 
 // Remote is the running gofi's playback and queue over the socket, as the commands drive them.
@@ -237,7 +237,7 @@ func (r Remote) Seek(ctx context.Context, pos time.Duration) error {
 //
 // Returns:
 //   - error: the call failure.
-func (r Remote) SetRepeat(ctx context.Context, mode playback.Repeat) error {
+func (r Remote) SetRepeat(ctx context.Context, mode queue.Repeat) error {
 	_, err := ipc.Call(ctx, r.Client, methodRepeat, repeatParams{Mode: mode.String()})
 
 	return err //nolint:wrapcheck // The call says what failed.

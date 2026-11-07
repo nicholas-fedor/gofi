@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/library/availability"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -18,7 +19,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/library/history"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
-	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
@@ -84,7 +84,7 @@ func newListsRig(t *testing.T) *listsRig {
 //   - t: the test.
 //   - item: the item.
 //   - kind: what of it to mark.
-func (r *listsRig) favor(t *testing.T, item playback.Item, kind favorites.Kind) {
+func (r *listsRig) favor(t *testing.T, item queue.Item, kind favorites.Kind) {
 	t.Helper()
 
 	fav, err := favorites.FromItem(&item, kind)
@@ -100,7 +100,7 @@ func (r *listsRig) favor(t *testing.T, item playback.Item, kind favorites.Kind) 
 //   - t: the test.
 //   - item: what played.
 //   - ago: how long ago the play started.
-func (r *listsRig) played(t *testing.T, item playback.Item, ago time.Duration) {
+func (r *listsRig) played(t *testing.T, item queue.Item, ago time.Duration) {
 	t.Helper()
 
 	require.NoError(t, r.plays.Record(t.Context(), &history.Heard{
@@ -127,7 +127,7 @@ func TestListsRows(t *testing.T) {
 
 	_, err := r.own.Create(ctx, "Late Night")
 	require.NoError(t, err)
-	_, err = r.own.Add(ctx, "Late Night", []playback.Item{songItem("A"), songItem("B")})
+	_, err = r.own.Add(ctx, "Late Night", []queue.Item{songItem("A"), songItem("B")})
 	require.NoError(t, err)
 
 	lists := NewLists(r.own, r.favs, r.plays)

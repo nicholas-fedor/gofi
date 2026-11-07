@@ -11,7 +11,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/audio/decode"
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 )
 
 // prefiller is a stream body that can wait until it has read ahead, as [readahead.Reader] can.
@@ -67,7 +67,7 @@ var _ decode.Redialer = (*redialer)(nil)
 //   - error: an error wrapping [audio.ErrNotSeekable] for a source or item that cannot open
 //     partway through, or the open failure.
 func (o *Opener) OpenAt(
-	ctx context.Context, item *playback.Item, offset time.Duration,
+	ctx context.Context, item *queue.Item, offset time.Duration,
 ) (*decode.Decoded, time.Duration, error) {
 	player, err := o.sources.Lookup(item.Source)
 	if err != nil {

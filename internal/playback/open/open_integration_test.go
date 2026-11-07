@@ -16,8 +16,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio/decode"
 	"github.com/nicholas-fedor/gofi/internal/audio/ffmpeg"
 	"github.com/nicholas-fedor/gofi/internal/audio/output"
-	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/open"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/local"
 )
@@ -68,14 +68,14 @@ func TestOpenerOpen(t *testing.T) {
 	t.Run("unknown source", func(t *testing.T) {
 		t.Parallel()
 
-		_, err := open.New(reg, nil, nil).Open(t.Context(), &playback.Item{Source: "nowhere", Ref: "x"})
+		_, err := open.New(reg, nil, nil).Open(t.Context(), &queue.Item{Source: "nowhere", Ref: "x"})
 		require.ErrorIs(t, err, source.ErrUnknownSource)
 	})
 
 	t.Run("source error", func(t *testing.T) {
 		t.Parallel()
 
-		_, err := open.New(reg, nil, nil).Open(t.Context(), &playback.Item{Source: "remote", Ref: "x"})
+		_, err := open.New(reg, nil, nil).Open(t.Context(), &queue.Item{Source: "remote", Ref: "x"})
 		require.ErrorIs(t, err, errOffline)
 	})
 
@@ -107,7 +107,7 @@ func TestOpenerRegisterWhileOpening(t *testing.T) {
 		defer close(done)
 
 		for range 100 {
-			_, _ = open.New(reg, nil, nil).Open(t.Context(), &playback.Item{Source: "remote", Ref: "x"})
+			_, _ = open.New(reg, nil, nil).Open(t.Context(), &queue.Item{Source: "remote", Ref: "x"})
 		}
 	}()
 
@@ -117,7 +117,7 @@ func TestOpenerRegisterWhileOpening(t *testing.T) {
 
 	<-done
 
-	_, err := open.New(reg, nil, nil).Open(t.Context(), &playback.Item{Source: "remote", Ref: "x"})
+	_, err := open.New(reg, nil, nil).Open(t.Context(), &queue.Item{Source: "remote", Ref: "x"})
 	require.ErrorIs(t, err, errOffline)
 }
 

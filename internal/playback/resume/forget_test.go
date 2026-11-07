@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 )
 
 // forgotten is the source key the Forget tests drop.
@@ -23,18 +23,18 @@ const forgotten = "plex:3"
 //   - title: the item's title, which is also its ref.
 //
 // Returns:
-//   - playback.Item: the item.
-func queued(source, title string) playback.Item {
-	return playback.Item{Source: source, Ref: title, Title: title, Artist: "", Album: "", Year: 0, Duration: 0}
+//   - queue.Item: the item.
+func queued(source, title string) queue.Item {
+	return queue.Item{Source: source, Ref: title, Title: title, Artist: "", Album: "", Year: 0, Duration: 0}
 }
 
 // fiveQueued returns a queue of five items in added order: a, then b and c from plex:3, the
 // source the Forget tests drop, then d and e.
 //
 // Returns:
-//   - []playback.Item: the items.
-func fiveQueued() []playback.Item {
-	return []playback.Item{
+//   - []queue.Item: the items.
+func fiveQueued() []queue.Item {
+	return []queue.Item{
 		queued("local", "a"), queued(forgotten, "b"), queued(forgotten, "c"), queued("local", "d"),
 		queued("subsonic:1", "e"),
 	}
@@ -47,7 +47,7 @@ func fiveQueued() []playback.Item {
 //
 // Returns:
 //   - []string: the titles, empty for no items.
-func titles(items []playback.Item) []string {
+func titles(items []queue.Item) []string {
 	out := make([]string, 0, len(items))
 
 	for i := range items {
@@ -71,7 +71,7 @@ func TestWithout(t *testing.T) {
 		// name names the case.
 		name string
 		// items are the saved entries, in added order.
-		items []playback.Item
+		items []queue.Item
 		// wantItems are the titles of the kept entries, in added order.
 		wantItems []string
 		// order is the saved play order.
@@ -85,46 +85,46 @@ func TestWithout(t *testing.T) {
 		// wantPosition is the kept position, from a saved position of one minute.
 		wantPosition time.Duration
 		// repeat is the saved repeat mode.
-		repeat playback.Repeat
+		repeat queue.Repeat
 	}{
 		{
 			name: "current before the dropped entries", items: fiveQueued(), order: []int{0, 1, 2, 3, 4},
-			current: 0, repeat: playback.RepeatOff,
+			current: 0, repeat: queue.RepeatOff,
 			wantItems: []string{"a", "d", "e"}, wantOrder: []int{0, 1, 2}, wantCurrent: 0, wantPosition: time.Minute,
 		},
 		{
 			name: "current at a dropped entry", items: fiveQueued(), order: []int{0, 1, 2, 3, 4},
-			current: 1, repeat: playback.RepeatOff,
+			current: 1, repeat: queue.RepeatOff,
 			wantItems: []string{"a", "d", "e"}, wantOrder: []int{0, 1, 2}, wantCurrent: 1, wantPosition: 0,
 		},
 		{
 			name: "current after the dropped entries", items: fiveQueued(), order: []int{0, 1, 2, 3, 4},
-			current: 4, repeat: playback.RepeatOff,
+			current: 4, repeat: queue.RepeatOff,
 			wantItems: []string{"a", "d", "e"}, wantOrder: []int{0, 1, 2}, wantCurrent: 2, wantPosition: time.Minute,
 		},
 		{
 			name: "shuffled, current dropped", items: fiveQueued(), order: []int{4, 2, 0, 3, 1},
-			current: 2, repeat: playback.RepeatOff,
+			current: 2, repeat: queue.RepeatOff,
 			wantItems: []string{"a", "d", "e"}, wantOrder: []int{2, 0, 1}, wantCurrent: 0, wantPosition: 0,
 		},
 		{
 			name: "last entry dropped", items: fiveQueued()[:3], order: []int{0, 1, 2},
-			current: 2, repeat: playback.RepeatOff,
+			current: 2, repeat: queue.RepeatOff,
 			wantItems: []string{"a"}, wantOrder: []int{0}, wantCurrent: -1, wantPosition: 0,
 		},
 		{
 			name: "last entry dropped while repeating", items: fiveQueued()[:3], order: []int{0, 1, 2},
-			current: 2, repeat: playback.RepeatAll,
+			current: 2, repeat: queue.RepeatAll,
 			wantItems: []string{"a"}, wantOrder: []int{0}, wantCurrent: 0, wantPosition: 0,
 		},
 		{
 			name: "no current entry", items: fiveQueued(), order: []int{0, 1, 2, 3, 4},
-			current: -1, repeat: playback.RepeatAll,
+			current: -1, repeat: queue.RepeatAll,
 			wantItems: []string{"a", "d", "e"}, wantOrder: []int{0, 1, 2}, wantCurrent: -1, wantPosition: 0,
 		},
 		{
 			name: "every entry dropped", items: fiveQueued()[1:3], order: []int{1, 0},
-			current: 0, repeat: playback.RepeatAll,
+			current: 0, repeat: queue.RepeatAll,
 			wantItems: []string{}, wantOrder: []int{}, wantCurrent: -1, wantPosition: 0,
 		},
 	}
@@ -133,7 +133,7 @@ func TestWithout(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			saved := playback.Saved{
+			saved := queue.Saved{
 				Items: tt.items, Order: tt.order, Current: tt.current, Position: time.Minute, Volume: 0.5,
 				Repeat: tt.repeat, Shuffle: true,
 			}
@@ -156,9 +156,9 @@ func TestWithout(t *testing.T) {
 func TestWithoutNothingToDrop(t *testing.T) {
 	t.Parallel()
 
-	saved := playback.Saved{
+	saved := queue.Saved{
 		Items: fiveQueued(), Order: []int{4, 3, 2, 1, 0}, Current: 1, Position: time.Minute, Volume: 1,
-		Repeat: playback.RepeatOff, Shuffle: true,
+		Repeat: queue.RepeatOff, Shuffle: true,
 	}
 
 	kept, ok := without(&saved, "jellyfin:5")
@@ -180,9 +180,9 @@ func TestForget(t *testing.T) {
 	require.NoError(t, db.Read().QueryRowContext(ctx, "SELECT count(*) FROM player_state").Scan(&states))
 	assert.Zero(t, states, "a queue without the source is not saved again")
 
-	saved := playback.Saved{
+	saved := queue.Saved{
 		Items: fiveQueued(), Order: []int{0, 1, 2, 3, 4}, Current: 3, Position: time.Minute, Volume: 0.4,
-		Repeat: playback.RepeatOne, Shuffle: false,
+		Repeat: queue.RepeatOne, Shuffle: false,
 	}
 	require.NoError(t, Save(ctx, db, &saved))
 
@@ -190,10 +190,10 @@ func TestForget(t *testing.T) {
 
 	loaded, err := Load(ctx, db)
 	require.NoError(t, err)
-	assert.Equal(t, playback.Saved{
-		Items:   []playback.Item{queued("local", "a"), queued("local", "d"), queued("subsonic:1", "e")},
+	assert.Equal(t, queue.Saved{
+		Items:   []queue.Item{queued("local", "a"), queued("local", "d"), queued("subsonic:1", "e")},
 		Order:   []int{0, 1, 2},
-		Current: 1, Position: time.Minute, Volume: 0.4, Repeat: playback.RepeatOne, Shuffle: false,
+		Current: 1, Position: time.Minute, Volume: 0.4, Repeat: queue.RepeatOne, Shuffle: false,
 	}, loaded)
 
 	require.NoError(t, db.Close())

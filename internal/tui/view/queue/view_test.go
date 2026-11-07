@@ -13,6 +13,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/layout"
@@ -32,7 +33,7 @@ func boardArea() layout.Rect {
 //
 // Returns:
 //   - bool: whether the board marks it.
-func boardFavorite(item *playback.Item) bool {
+func boardFavorite(item *queue.Item) bool {
 	return slices.Contains(designtest.QueueFavorites, item.Title)
 }
 
@@ -76,7 +77,7 @@ func (boardMarks) Track(*catalog.Track) bool { return false }
 //
 // Returns:
 //   - bool: whether the board marks it.
-func (boardMarks) Queued(item *playback.Item) bool { return boardFavorite(item) }
+func (boardMarks) Queued(item *queue.Item) bool { return boardFavorite(item) }
 
 // repeatZone stands in for the caller's zone of the repeat button.
 type repeatZone struct{}
@@ -237,25 +238,25 @@ func TestDrawToolbar(t *testing.T) {
 	cases := []struct {
 		name   string
 		want   string
-		repeat playback.Repeat
+		repeat queue.Repeat
 		width  int
 	}{
 		{
 			name:   "repeat off",
 			want:   "╭─ Queue 18 tracks · 1 h 38 min ──────  ⇄ Shuffle ─ ↻ Repeat off ─ Clear  ─────╮",
-			repeat: playback.RepeatOff,
+			repeat: queue.RepeatOff,
 			width:  80,
 		},
 		{
 			name:   "repeat one",
 			want:   "╭─ Queue 18 tracks · 1 h 38 min ──────  ⇄ Shuffle ─ ↻ Repeat one ─ Clear  ─────╮",
-			repeat: playback.RepeatOne,
+			repeat: queue.RepeatOne,
 			width:  80,
 		},
 		{
 			name:   "too narrow",
 			want:   "╭─ Queue 18 tracks · 1 h 38 min ─────────────────────────────────╮",
-			repeat: playback.RepeatAll,
+			repeat: queue.RepeatAll,
 			width:  66,
 		},
 	}

@@ -12,7 +12,7 @@ import (
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/audio/decode"
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	mock "github.com/stretchr/testify/mock"
 )
 
@@ -53,7 +53,7 @@ func (_m *MockOpener) EXPECT() *MockOpener_Expecter {
 }
 
 // CanOpenAt provides a mock function for the type MockOpener
-func (_mock *MockOpener) CanOpenAt(item *playback.Item) bool {
+func (_mock *MockOpener) CanOpenAt(item *queue.Item) bool {
 	ret := _mock.Called(item)
 
 	if len(ret) == 0 {
@@ -61,7 +61,7 @@ func (_mock *MockOpener) CanOpenAt(item *playback.Item) bool {
 	}
 
 	var r0 bool
-	if returnFunc, ok := ret.Get(0).(func(*playback.Item) bool); ok {
+	if returnFunc, ok := ret.Get(0).(func(*queue.Item) bool); ok {
 		r0 = returnFunc(item)
 	} else {
 		r0 = ret.Get(0).(bool)
@@ -75,16 +75,16 @@ type MockOpener_CanOpenAt_Call struct {
 }
 
 // CanOpenAt is a helper method to define mock.On call
-//   - item *playback.Item
+//   - item *queue.Item
 func (_e *MockOpener_Expecter) CanOpenAt(item any) *MockOpener_CanOpenAt_Call {
 	return &MockOpener_CanOpenAt_Call{Call: _e.mock.On("CanOpenAt", item)}
 }
 
-func (_c *MockOpener_CanOpenAt_Call) Run(run func(item *playback.Item)) *MockOpener_CanOpenAt_Call {
+func (_c *MockOpener_CanOpenAt_Call) Run(run func(item *queue.Item)) *MockOpener_CanOpenAt_Call {
 	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 *playback.Item
+		var arg0 *queue.Item
 		if args[0] != nil {
-			arg0 = args[0].(*playback.Item)
+			arg0 = args[0].(*queue.Item)
 		}
 		run(
 			arg0,
@@ -98,13 +98,13 @@ func (_c *MockOpener_CanOpenAt_Call) Return(b bool) *MockOpener_CanOpenAt_Call {
 	return _c
 }
 
-func (_c *MockOpener_CanOpenAt_Call) RunAndReturn(run func(item *playback.Item) bool) *MockOpener_CanOpenAt_Call {
+func (_c *MockOpener_CanOpenAt_Call) RunAndReturn(run func(item *queue.Item) bool) *MockOpener_CanOpenAt_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // Live provides a mock function for the type MockOpener
-func (_mock *MockOpener) Live(item *playback.Item) bool {
+func (_mock *MockOpener) Live(item *queue.Item) bool {
 	ret := _mock.Called(item)
 
 	if len(ret) == 0 {
@@ -112,7 +112,7 @@ func (_mock *MockOpener) Live(item *playback.Item) bool {
 	}
 
 	var r0 bool
-	if returnFunc, ok := ret.Get(0).(func(*playback.Item) bool); ok {
+	if returnFunc, ok := ret.Get(0).(func(*queue.Item) bool); ok {
 		r0 = returnFunc(item)
 	} else {
 		r0 = ret.Get(0).(bool)
@@ -126,16 +126,16 @@ type MockOpener_Live_Call struct {
 }
 
 // Live is a helper method to define mock.On call
-//   - item *playback.Item
+//   - item *queue.Item
 func (_e *MockOpener_Expecter) Live(item any) *MockOpener_Live_Call {
 	return &MockOpener_Live_Call{Call: _e.mock.On("Live", item)}
 }
 
-func (_c *MockOpener_Live_Call) Run(run func(item *playback.Item)) *MockOpener_Live_Call {
+func (_c *MockOpener_Live_Call) Run(run func(item *queue.Item)) *MockOpener_Live_Call {
 	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 *playback.Item
+		var arg0 *queue.Item
 		if args[0] != nil {
-			arg0 = args[0].(*playback.Item)
+			arg0 = args[0].(*queue.Item)
 		}
 		run(
 			arg0,
@@ -149,13 +149,13 @@ func (_c *MockOpener_Live_Call) Return(b bool) *MockOpener_Live_Call {
 	return _c
 }
 
-func (_c *MockOpener_Live_Call) RunAndReturn(run func(item *playback.Item) bool) *MockOpener_Live_Call {
+func (_c *MockOpener_Live_Call) RunAndReturn(run func(item *queue.Item) bool) *MockOpener_Live_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // Open provides a mock function for the type MockOpener
-func (_mock *MockOpener) Open(ctx context.Context, item *playback.Item) (*decode.Decoded, error) {
+func (_mock *MockOpener) Open(ctx context.Context, item *queue.Item) (*decode.Decoded, error) {
 	ret := _mock.Called(ctx, item)
 
 	if len(ret) == 0 {
@@ -164,17 +164,17 @@ func (_mock *MockOpener) Open(ctx context.Context, item *playback.Item) (*decode
 
 	var r0 *decode.Decoded
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *playback.Item) (*decode.Decoded, error)); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *queue.Item) (*decode.Decoded, error)); ok {
 		return returnFunc(ctx, item)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *playback.Item) *decode.Decoded); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *queue.Item) *decode.Decoded); ok {
 		r0 = returnFunc(ctx, item)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).(*decode.Decoded)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *playback.Item) error); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *queue.Item) error); ok {
 		r1 = returnFunc(ctx, item)
 	} else {
 		r1 = ret.Error(1)
@@ -189,20 +189,20 @@ type MockOpener_Open_Call struct {
 
 // Open is a helper method to define mock.On call
 //   - ctx context.Context
-//   - item *playback.Item
+//   - item *queue.Item
 func (_e *MockOpener_Expecter) Open(ctx any, item any) *MockOpener_Open_Call {
 	return &MockOpener_Open_Call{Call: _e.mock.On("Open", ctx, item)}
 }
 
-func (_c *MockOpener_Open_Call) Run(run func(ctx context.Context, item *playback.Item)) *MockOpener_Open_Call {
+func (_c *MockOpener_Open_Call) Run(run func(ctx context.Context, item *queue.Item)) *MockOpener_Open_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
 			arg0 = args[0].(context.Context)
 		}
-		var arg1 *playback.Item
+		var arg1 *queue.Item
 		if args[1] != nil {
-			arg1 = args[1].(*playback.Item)
+			arg1 = args[1].(*queue.Item)
 		}
 		run(
 			arg0,
@@ -217,13 +217,13 @@ func (_c *MockOpener_Open_Call) Return(decoded *decode.Decoded, err error) *Mock
 	return _c
 }
 
-func (_c *MockOpener_Open_Call) RunAndReturn(run func(ctx context.Context, item *playback.Item) (*decode.Decoded, error)) *MockOpener_Open_Call {
+func (_c *MockOpener_Open_Call) RunAndReturn(run func(ctx context.Context, item *queue.Item) (*decode.Decoded, error)) *MockOpener_Open_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // OpenAt provides a mock function for the type MockOpener
-func (_mock *MockOpener) OpenAt(ctx context.Context, item *playback.Item, offset time.Duration) (*decode.Decoded, time.Duration, error) {
+func (_mock *MockOpener) OpenAt(ctx context.Context, item *queue.Item, offset time.Duration) (*decode.Decoded, time.Duration, error) {
 	ret := _mock.Called(ctx, item, offset)
 
 	if len(ret) == 0 {
@@ -233,22 +233,22 @@ func (_mock *MockOpener) OpenAt(ctx context.Context, item *playback.Item, offset
 	var r0 *decode.Decoded
 	var r1 time.Duration
 	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *playback.Item, time.Duration) (*decode.Decoded, time.Duration, error)); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *queue.Item, time.Duration) (*decode.Decoded, time.Duration, error)); ok {
 		return returnFunc(ctx, item, offset)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *playback.Item, time.Duration) *decode.Decoded); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *queue.Item, time.Duration) *decode.Decoded); ok {
 		r0 = returnFunc(ctx, item, offset)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).(*decode.Decoded)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *playback.Item, time.Duration) time.Duration); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *queue.Item, time.Duration) time.Duration); ok {
 		r1 = returnFunc(ctx, item, offset)
 	} else {
 		r1 = ret.Get(1).(time.Duration)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *playback.Item, time.Duration) error); ok {
+	if returnFunc, ok := ret.Get(2).(func(context.Context, *queue.Item, time.Duration) error); ok {
 		r2 = returnFunc(ctx, item, offset)
 	} else {
 		r2 = ret.Error(2)
@@ -263,21 +263,21 @@ type MockOpener_OpenAt_Call struct {
 
 // OpenAt is a helper method to define mock.On call
 //   - ctx context.Context
-//   - item *playback.Item
+//   - item *queue.Item
 //   - offset time.Duration
 func (_e *MockOpener_Expecter) OpenAt(ctx any, item any, offset any) *MockOpener_OpenAt_Call {
 	return &MockOpener_OpenAt_Call{Call: _e.mock.On("OpenAt", ctx, item, offset)}
 }
 
-func (_c *MockOpener_OpenAt_Call) Run(run func(ctx context.Context, item *playback.Item, offset time.Duration)) *MockOpener_OpenAt_Call {
+func (_c *MockOpener_OpenAt_Call) Run(run func(ctx context.Context, item *queue.Item, offset time.Duration)) *MockOpener_OpenAt_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
 			arg0 = args[0].(context.Context)
 		}
-		var arg1 *playback.Item
+		var arg1 *queue.Item
 		if args[1] != nil {
-			arg1 = args[1].(*playback.Item)
+			arg1 = args[1].(*queue.Item)
 		}
 		var arg2 time.Duration
 		if args[2] != nil {
@@ -297,13 +297,13 @@ func (_c *MockOpener_OpenAt_Call) Return(decoded *decode.Decoded, duration time.
 	return _c
 }
 
-func (_c *MockOpener_OpenAt_Call) RunAndReturn(run func(ctx context.Context, item *playback.Item, offset time.Duration) (*decode.Decoded, time.Duration, error)) *MockOpener_OpenAt_Call {
+func (_c *MockOpener_OpenAt_Call) RunAndReturn(run func(ctx context.Context, item *queue.Item, offset time.Duration) (*decode.Decoded, time.Duration, error)) *MockOpener_OpenAt_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // Unavailable provides a mock function for the type MockOpener
-func (_mock *MockOpener) Unavailable(item *playback.Item) bool {
+func (_mock *MockOpener) Unavailable(item *queue.Item) bool {
 	ret := _mock.Called(item)
 
 	if len(ret) == 0 {
@@ -311,7 +311,7 @@ func (_mock *MockOpener) Unavailable(item *playback.Item) bool {
 	}
 
 	var r0 bool
-	if returnFunc, ok := ret.Get(0).(func(*playback.Item) bool); ok {
+	if returnFunc, ok := ret.Get(0).(func(*queue.Item) bool); ok {
 		r0 = returnFunc(item)
 	} else {
 		r0 = ret.Get(0).(bool)
@@ -325,16 +325,16 @@ type MockOpener_Unavailable_Call struct {
 }
 
 // Unavailable is a helper method to define mock.On call
-//   - item *playback.Item
+//   - item *queue.Item
 func (_e *MockOpener_Expecter) Unavailable(item any) *MockOpener_Unavailable_Call {
 	return &MockOpener_Unavailable_Call{Call: _e.mock.On("Unavailable", item)}
 }
 
-func (_c *MockOpener_Unavailable_Call) Run(run func(item *playback.Item)) *MockOpener_Unavailable_Call {
+func (_c *MockOpener_Unavailable_Call) Run(run func(item *queue.Item)) *MockOpener_Unavailable_Call {
 	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 *playback.Item
+		var arg0 *queue.Item
 		if args[0] != nil {
-			arg0 = args[0].(*playback.Item)
+			arg0 = args[0].(*queue.Item)
 		}
 		run(
 			arg0,
@@ -348,7 +348,7 @@ func (_c *MockOpener_Unavailable_Call) Return(b bool) *MockOpener_Unavailable_Ca
 	return _c
 }
 
-func (_c *MockOpener_Unavailable_Call) RunAndReturn(run func(item *playback.Item) bool) *MockOpener_Unavailable_Call {
+func (_c *MockOpener_Unavailable_Call) RunAndReturn(run func(item *queue.Item) bool) *MockOpener_Unavailable_Call {
 	_c.Call.Return(run)
 	return _c
 }

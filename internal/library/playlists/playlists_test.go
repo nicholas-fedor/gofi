@@ -9,7 +9,7 @@ import (
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/library/availability"
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -147,7 +147,7 @@ func TestOnChange(t *testing.T) {
 
 	_, err := k.Create(ctx, "Focus")
 	require.NoError(t, err)
-	_, err = k.Add(ctx, "Focus", []playback.Item{song("Angel"), song("Teardrop")})
+	_, err = k.Add(ctx, "Focus", []queue.Item{song("Angel"), song("Teardrop")})
 	require.NoError(t, err)
 	_, err = k.Move(ctx, "Focus", 0, 1)
 	require.NoError(t, err)

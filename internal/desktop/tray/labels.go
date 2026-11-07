@@ -8,6 +8,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/build"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 )
 
 // action is what a menu item does when chosen.
@@ -135,9 +136,9 @@ func menuOf(st *playback.State) []menuItem {
 	repeat := command(idRepeat, "Repeat", actNone, true)
 
 	repeat.children = []menuItem{
-		radio(idRepeatOff, "Off", actRepeatOff, st.Repeat == playback.RepeatOff),
-		radio(idRepeatAll, "All", actRepeatAll, st.Repeat == playback.RepeatAll),
-		radio(idRepeatOne, "One", actRepeatOne, st.Repeat == playback.RepeatOne),
+		radio(idRepeatOff, "Off", actRepeatOff, st.Repeat == queue.RepeatOff),
+		radio(idRepeatAll, "All", actRepeatAll, st.Repeat == queue.RepeatAll),
+		radio(idRepeatOne, "One", actRepeatOne, st.Repeat == queue.RepeatOne),
 	}
 
 	shuffle := command(idShuffle, "Shuffle", actShuffle, true)

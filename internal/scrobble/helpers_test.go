@@ -20,6 +20,7 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e/fake/listenbrainztest"
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	playqueue "github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
 	"github.com/nicholas-fedor/gofi/internal/settings"
@@ -310,9 +311,9 @@ var angel = Track{
 //   - length: the track's length, or 0 when unknown.
 //
 // Returns:
-//   - playback.Entry: the entry.
-func entry(id uint64, title string, length time.Duration) playback.Entry {
-	return playback.Entry{ID: id, Item: playback.Item{
+//   - playqueue.Entry: the entry.
+func entry(id uint64, title string, length time.Duration) playqueue.Entry {
+	return playqueue.Entry{ID: id, Item: playqueue.Item{
 		Source: "local", Ref: "/music/" + title + ".flac", Title: title, Artist: "Massive Attack",
 		Album: "Mezzanine", Format: audio.Format{Codec: "", BitDepth: 0, SampleRate: 0, Bitrate: 0},
 		Year: 1998, Duration: length,
@@ -325,9 +326,9 @@ func entry(id uint64, title string, length time.Duration) playback.Entry {
 //   - id: the entry ID.
 //
 // Returns:
-//   - playback.Entry: the entry.
-func station(id uint64) playback.Entry {
-	return playback.Entry{ID: id, Item: playback.Item{
+//   - playqueue.Entry: the entry.
+func station(id uint64) playqueue.Entry {
+	return playqueue.Entry{ID: id, Item: playqueue.Item{
 		Source: "radio", Ref: "https://radio.example/stream", Title: "Groove Salad", Artist: "", Album: "",
 		Format: audio.Format{Codec: "", BitDepth: 0, SampleRate: 0, Bitrate: 0}, Year: 0, Duration: 0,
 	}}
@@ -351,14 +352,14 @@ const second = time.Second
 //
 // Parameters:
 //   - t: the test, in a synctest bubble.
-//   - queue: the queue.
+//   - queued: the queue.
 //
 // Returns:
 //   - *player: the player, with nothing current.
-func newPlayer(t *testing.T, queue ...playback.Entry) *player {
+func newPlayer(t *testing.T, queued ...playqueue.Entry) *player {
 	t.Helper()
 
-	p := &player{states: make(chan playback.State), box: newMailbox(), st: playback.State{Queue: queue, Volume: 1}}
+	p := &player{states: make(chan playback.State), box: newMailbox(), st: playback.State{Queue: queued, Volume: 1}}
 
 	ctx, cancel := context.WithCancel(t.Context())
 	done := make(chan struct{})

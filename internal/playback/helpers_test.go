@@ -19,6 +19,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio/audiotest"
 	"github.com/nicholas-fedor/gofi/internal/audio/decode"
 	"github.com/nicholas-fedor/gofi/internal/audio/engine"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 )
 
 // Timing of the fake device.
@@ -129,7 +130,7 @@ func (s *seqStream) Close() error {
 
 // Open returns a seekable seqStream for the item's ref, or a missing failure for an unknown ref.
 // A held ref answers once the test lets it go.
-func (f *fakeOpener) Open(ctx context.Context, item *Item) (*decode.Decoded, error) {
+func (f *fakeOpener) Open(ctx context.Context, item *queue.Item) (*decode.Decoded, error) {
 	f.mu.Lock()
 	gate, starts := f.held[item.Ref], f.starts
 	f.mu.Unlock()
@@ -189,7 +190,7 @@ func (f *fakeOpener) Open(ctx context.Context, item *Item) (*decode.Decoded, err
 //   - *decode.Decoded: nil.
 //   - time.Duration: 0.
 //   - error: [audio.ErrNotSeekable].
-func (*fakeOpener) OpenAt(context.Context, *Item, time.Duration) (*decode.Decoded, time.Duration, error) {
+func (*fakeOpener) OpenAt(context.Context, *queue.Item, time.Duration) (*decode.Decoded, time.Duration, error) {
 	return nil, 0, audio.ErrNotSeekable
 }
 
@@ -197,19 +198,19 @@ func (*fakeOpener) OpenAt(context.Context, *Item, time.Duration) (*decode.Decode
 //
 // Returns:
 //   - bool: false.
-func (*fakeOpener) CanOpenAt(*Item) bool { return false }
+func (*fakeOpener) CanOpenAt(*queue.Item) bool { return false }
 
 // Unavailable reports that every item may play.
 //
 // Returns:
 //   - bool: false.
-func (*fakeOpener) Unavailable(*Item) bool { return false }
+func (*fakeOpener) Unavailable(*queue.Item) bool { return false }
 
 // Live reports whether the item's ref has a feed.
 //
 // Returns:
 //   - bool: whether the ref plays as a live stream.
-func (f *fakeOpener) Live(item *Item) bool {
+func (f *fakeOpener) Live(item *queue.Item) bool {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 
@@ -261,7 +262,7 @@ func newHarnessFor(t *testing.T, opener Opener, fake *fakeOpener) *harness {
 // newHarnessWith starts a controller on a fake sink that opens items through opener, which wraps
 // fake. On cleanup it checks that every track fake opened was closed. The controller asks
 // resumer, when not nil, where items resume.
-func newHarnessWith(t *testing.T, opener Opener, fake *fakeOpener, resumer Resumer) *harness {
+func newHarnessWith(t *testing.T, opener Opener, fake *fakeOpener, resumer queue.Resumer) *harness {
 	t.Helper()
 
 	eng := engine.NewEngine(testRate)
@@ -398,10 +399,10 @@ func (h *harness) settle(t *testing.T) State {
 }
 
 // items returns queue items from the test source for the given refs.
-func items(refs ...string) []Item {
-	out := make([]Item, 0, len(refs))
+func items(refs ...string) []queue.Item {
+	out := make([]queue.Item, 0, len(refs))
 	for _, ref := range refs {
-		out = append(out, Item{Source: "test", Ref: ref, Title: ref})
+		out = append(out, queue.Item{Source: "test", Ref: ref, Title: ref})
 	}
 
 	return out

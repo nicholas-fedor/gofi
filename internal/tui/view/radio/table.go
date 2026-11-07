@@ -11,7 +11,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio/ffmpeg"
 	"github.com/nicholas-fedor/gofi/internal/format"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/layout"
@@ -188,7 +188,7 @@ func stationStream(station *Station) audio.Live {
 //
 // Returns:
 //   - rowStyles: the row's styles.
-func plainStyles(station *Station, playing *playback.Item, pal *style.Palette) rowStyles {
+func plainStyles(station *Station, playing *queue.Item, pal *style.Palette) rowStyles {
 	plain := table.PlainStyles(&table.Row{
 		Cells: nil, Note: nil, Playing: stations.PlaysStream(playing, station.URL), Pending: false,
 		Favorite: station.Favorite, Failed: false,
@@ -214,7 +214,7 @@ func plainStyles(station *Station, playing *playback.Item, pal *style.Palette) r
 //   - table.Row: what the marker cell marks.
 //   - rowStyles: the row's styles.
 func rowLook(
-	station *Station, playing *playback.Item, failed map[string]bool, pal *style.Palette,
+	station *Station, playing *queue.Item, failed map[string]bool, pal *style.Palette,
 ) (table.Row, rowStyles) {
 	plays := stations.PlaysStream(playing, station.URL)
 	marks := table.Row{

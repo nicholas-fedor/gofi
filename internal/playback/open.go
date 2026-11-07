@@ -11,6 +11,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/audio/decode"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 )
 
 // opening is an entry opening on a goroutine of its own, so the controller keeps answering
@@ -22,7 +23,7 @@ type opening struct {
 	// failures are why the entries tried in a row before this one failed to open, first first.
 	failures []error
 	// entry is the entry, as it was queued when the open started.
-	entry Entry
+	entry queue.Entry
 	// gen tells this open's result from those of the opens before it.
 	gen uint64
 	// chosen is the entry playback was asked to start, which stays current when nothing opens.
@@ -40,9 +41,9 @@ type openJob struct {
 	// opener opens the item.
 	opener Opener
 	// resumer says where the item resumes, or is nil when the job starts it at offset.
-	resumer Resumer
+	resumer queue.Resumer
 	// entry is the entry, whose item is opened.
-	entry Entry
+	entry queue.Entry
 	// offset is where to start, unless resumer says where the item resumes.
 	offset time.Duration
 	// partway reports whether the opener can open the item partway through.
@@ -53,7 +54,7 @@ type openJob struct {
 type openResult struct {
 	// dec is the decoder, or nil on failure.
 	dec *decode.Decoded
-	// err is the failure, a [*PlayError].
+	// err is the failure, a [*queue.PlayError].
 	err error
 	// gen names the open the result is for.
 	gen uint64
@@ -114,13 +115,15 @@ func (c *Controller) finishOpen(ctx context.Context, res *openResult) {
 //   - ctx: the controller's context, which bounds the open and the stream it opens.
 //   - entry: the entry.
 //   - offset: where to start, or -1 for where its item resumes, which the goroutine
-//     asks the controller's [Resumer]. A track that cannot seek in place opens partway through
+//     asks the controller's [queue.Resumer]. A track that cannot seek in place opens partway through
 //     when its source can open it there, such as a remote song resumed after a restore.
 //   - failures: why the entries tried in a row before this one failed to open.
 //
 // Returns:
 //   - *opening: the open, which the caller keeps as c.loading or c.ahead.
-func (c *Controller) startOpen(ctx context.Context, entry *Entry, offset time.Duration, failures []error) *opening {
+func (c *Controller) startOpen(ctx context.Context, entry *queue.Entry, offset time.Duration,
+	failures []error,
+) *opening {
 	openCtx, cancel := context.WithCancel(ctx)
 
 	job := openJob{opener: c.opener, resumer: nil, entry: *entry, offset: max(offset, 0), partway: false}
@@ -161,7 +164,7 @@ func (c *Controller) startOpen(ctx context.Context, entry *Entry, offset time.Du
 // Returns:
 //   - *decode.Decoded: the decoder, or nil on failure.
 //   - [time.Duration]: where the decoder starts, offset or 0.
-//   - error: the open failure as a [*PlayError].
+//   - error: the open failure as a [*queue.PlayError].
 func (j *openJob) openAt(ctx context.Context, offset time.Duration) (*decode.Decoded, time.Duration, error) {
 	dec, err := j.opener.Open(ctx, &j.entry.Item)
 	if err != nil {
@@ -203,7 +206,7 @@ func (j *openJob) openAt(ctx context.Context, offset time.Duration) (*decode.Dec
 //   - [time.Duration]: where the decoder starts: the offset, where its stream starts when
 //     that lies too far from the offset to decode up to it, or 0 when the entry cannot start
 //     there.
-//   - error: the open failure as a [*PlayError].
+//   - error: the open failure as a [*queue.PlayError].
 //
 //nolint:nonamedreturns // The deferred recover sets them.
 func (j *openJob) run(ctx context.Context) (dec *decode.Decoded, start time.Duration, err error) {

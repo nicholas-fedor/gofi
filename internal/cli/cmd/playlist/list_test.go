@@ -11,7 +11,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 )
 
 // TestList covers these listings:
@@ -31,7 +31,7 @@ func TestList(t *testing.T) {
 
 	saveQueue(t, data, 0, song("Angel"), song("Teardrop"))
 	require.NoError(t, createPlaylist(ctx, &out, data, "Mix"))
-	require.NoError(t, addToPlaylist(ctx, &out, data, "Mix", playback.PickQueue))
+	require.NoError(t, addToPlaylist(ctx, &out, data, "Mix", queue.PickQueue))
 
 	out.Reset()
 

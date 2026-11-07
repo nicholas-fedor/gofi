@@ -10,6 +10,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
 
 	"github.com/nicholas-fedor/gofi/internal/library/availability"
@@ -21,7 +22,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
-	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/store"
 	"github.com/nicholas-fedor/gofi/internal/tui/chrome"
@@ -321,7 +321,7 @@ type refChecker struct{}
 var _ playlists.Checker = refChecker{}
 
 // Check returns each item's availability by its ref.
-func (refChecker) Check(_ context.Context, items []playback.Item) ([]availability.Availability, error) {
+func (refChecker) Check(_ context.Context, items []queue.Item) ([]availability.Availability, error) {
 	found := make([]availability.Availability, 0, len(items))
 
 	for i := range items {
@@ -355,13 +355,13 @@ func ownTestLibrary(t *testing.T) *playlists.Library {
 
 // ownEntries returns the entries of the gofi playlist of the tests: a local track, one whose
 // server is gone, one whose file is missing, and another local track.
-func ownEntries() []playback.Item {
+func ownEntries() []queue.Item {
 	// entry builds an entry's item.
-	entry := func(key, ref, title string) playback.Item {
-		return playback.Item{Source: key, Ref: ref, Title: title, Artist: "Massive Attack", Album: "Mezzanine"}
+	entry := func(key, ref, title string) queue.Item {
+		return queue.Item{Source: key, Ref: ref, Title: title, Artist: "Massive Attack", Album: "Mezzanine"}
 	}
 
-	return []playback.Item{
+	return []queue.Item{
 		entry(source.LocalKey, "/music/angel.flac", "Angel"),
 		entry("subsonic:9", "gone-1", "Risingson"),
 		entry(source.LocalKey, "missing-1", "Teardrop"),
@@ -377,12 +377,12 @@ func ownEntries() []playback.Item {
 //   - from: the playlist.
 //
 // Returns:
-//   - []playback.Item: one item per track.
-func playlistItems(tracks []catalog.Track, from catalog.Origin) []playback.Item {
-	items := make([]playback.Item, 0, len(tracks))
+//   - []queue.Item: one item per track.
+func playlistItems(tracks []catalog.Track, from catalog.Origin) []queue.Item {
+	items := make([]queue.Item, 0, len(tracks))
 
 	for i := range tracks {
-		item := playback.ItemOf(tracks[i])
+		item := queue.ItemOf(tracks[i])
 
 		item.From = from
 

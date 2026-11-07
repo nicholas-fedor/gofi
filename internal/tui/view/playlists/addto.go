@@ -10,7 +10,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/format"
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/paging"
 	"github.com/nicholas-fedor/gofi/internal/tui/view"
@@ -20,7 +20,7 @@ import (
 // of them.
 type AddRequest struct {
 	// Load returns the items, such as an album's tracks once they load.
-	Load func(ctx context.Context) ([]playback.Item, error)
+	Load func(ctx context.Context) ([]queue.Item, error)
 	// Title is the track's title, or the album's.
 	Title string
 	// Artist is the track's artist, or "".

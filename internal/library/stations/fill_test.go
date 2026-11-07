@@ -13,8 +13,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
-	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/open"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
@@ -147,19 +147,19 @@ func TestRecorderRecord(t *testing.T) {
 	log := zerolog.New(&logged)
 	recorder := NewRecorder(db, &log)
 
-	recorder.Record(ctx, &playback.Item{Source: "local", Ref: grooveURL}, grooveReport)
+	recorder.Record(ctx, &queue.Item{Source: "local", Ref: grooveURL}, grooveReport)
 
 	station, err := Find(ctx, db, "Groove Salad")
 	require.NoError(t, err)
 	assert.Empty(t, station.Codec, "a stream of another source fills no station")
 
-	recorder.Record(ctx, &playback.Item{Source: source.RadioKey, Ref: grooveURL}, grooveReport)
+	recorder.Record(ctx, &queue.Item{Source: source.RadioKey, Ref: grooveURL}, grooveReport)
 
 	station, err = Find(ctx, db, "Groove Salad")
 	require.NoError(t, err)
 	assert.Equal(t, "MP3", station.Codec)
 
 	require.NoError(t, db.Close())
-	recorder.Record(ctx, &playback.Item{Source: source.RadioKey, Ref: grooveURL}, grooveReport)
+	recorder.Record(ctx, &queue.Item{Source: source.RadioKey, Ref: grooveURL}, grooveReport)
 	assert.Contains(t, logged.String(), "could not record what the station's stream reported")
 }

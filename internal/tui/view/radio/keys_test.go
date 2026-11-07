@@ -13,7 +13,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/keymap"
@@ -82,15 +82,15 @@ func TestRadioKeysPlayAndAdd(t *testing.T) {
 	require.NotNil(t, cmd)
 	assert.Nil(t, cmd())
 
-	want := playback.Item{
+	want := queue.Item{
 		Source: source.RadioKey, Ref: boardStations()[1].URL, Title: "Radio Paradise · Main Mix", Artist: "",
 		Album: "", Format: audio.Format{Codec: "FLAC", BitDepth: 0, SampleRate: 0, Bitrate: 900}, Year: 0,
 		Duration: 0,
 	}
 
-	assert.Equal(t, [][]playback.Item{{want}}, player.played)
+	assert.Equal(t, [][]queue.Item{{want}}, player.played)
 	assert.Equal(t, []int{0}, player.starts)
-	assert.Equal(t, [][]playback.Item{{want}}, player.added)
+	assert.Equal(t, [][]queue.Item{{want}}, player.added)
 
 	player.err = errRadio
 

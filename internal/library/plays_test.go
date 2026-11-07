@@ -10,13 +10,13 @@ import (
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/library/availability"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/library/history"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
-	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
@@ -41,7 +41,7 @@ var _ playlists.Checker = (*countingChecker)(nil)
 // Returns:
 //   - []availability.Availability: one per item.
 //   - error: c.err.
-func (c *countingChecker) Check(ctx context.Context, items []playback.Item) ([]availability.Availability, error) {
+func (c *countingChecker) Check(ctx context.Context, items []queue.Item) ([]availability.Availability, error) {
 	if c.err != nil {
 		return nil, c.err
 	}

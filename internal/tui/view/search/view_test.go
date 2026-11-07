@@ -13,7 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/search"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/canvas"
@@ -46,7 +46,7 @@ func (fakeMarks) Artist(*catalog.Artist) bool { return false }
 func (f fakeMarks) Track(track *catalog.Track) bool { return f.track(track) }
 
 // Queued reports that no queue entry is a favorite.
-func (fakeMarks) Queued(*playback.Item) bool { return false }
+func (fakeMarks) Queued(*queue.Item) bool { return false }
 
 // Expected panels.
 const (

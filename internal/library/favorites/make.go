@@ -11,10 +11,10 @@ import (
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/library/availability"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
-	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
@@ -34,7 +34,7 @@ const addressMark = "://"
 //   - Favorite: the favorite.
 //   - error: [stations.ErrNotAdded] for a station the user did not add, the errors [FromItem]
 //     returns, or the lookup failure.
-func (l *Library) Current(ctx context.Context, item *playback.Item, kind Kind) (Favorite, error) {
+func (l *Library) Current(ctx context.Context, item *queue.Item, kind Kind) (Favorite, error) {
 	if item.Source != source.RadioKey {
 		return FromItem(item, kind)
 	}
@@ -82,7 +82,7 @@ func (l *Library) Station(ctx context.Context, name string) (Favorite, error) {
 //   - error: [ErrNoAlbum] or [ErrNoArtist] for an item that names none. [ErrNotKept] for a radio
 //     stream, which is a station. [ErrNotKept] also for the album or artist of a podcast episode
 //     and for a station kind. [ErrBadKind] for any other kind.
-func FromItem(item *playback.Item, kind Kind) (Favorite, error) {
+func FromItem(item *queue.Item, kind Kind) (Favorite, error) {
 	fav := Favorite{
 		Added: time.Time{}, Source: item.Source, Ref: item.Ref, Title: item.Title,
 		Artist: item.Artist, Album: item.Album, AlbumRef: item.AlbumRef, Year: item.Year, Duration: item.Duration,

@@ -44,13 +44,13 @@ func (c *Controller) SetReplayGain(ctx context.Context, settings GainSettings) e
 // Returns:
 //   - AppliedGain: the gain, or the fallback gain for an entry that is not queued.
 func (c *Controller) gainFor(id uint64) AppliedGain {
-	entry, _ := c.queue.entry(id)
+	entry, _ := c.queue.Entry(id)
 
 	prefer := c.gain.Mode
 	if prefer == GainAuto {
 		prefer = GainTrack
 
-		if c.queue.besideAlbum(id) {
+		if c.queue.BesideAlbum(id) {
 			prefer = GainAlbum
 		}
 	}
@@ -83,7 +83,7 @@ func (c *Controller) syncGain() {
 		}
 
 		id := c.loaded[track]
-		if _, ok := c.queue.entry(id); !ok {
+		if _, ok := c.queue.Entry(id); !ok {
 			continue
 		}
 
@@ -114,52 +114,4 @@ func (s *GainSettings) sanitized() GainSettings {
 	}
 
 	return out
-}
-
-// besideAlbum reports whether the entry before or after id in the play order is on the same
-// album as id, so that the queue plays the album's tracks in a row.
-//
-// Parameters:
-//   - id: the entry.
-//
-// Returns:
-//   - bool: whether a neighbor shares the entry's album, and false for an entry without an
-//     album or one that is not queued.
-func (q *queue) besideAlbum(id uint64) bool {
-	pos := q.position(id)
-	if pos < 0 {
-		return false
-	}
-
-	key := albumKey(&q.entries[q.order[pos]].Item)
-	if key == "" {
-		return false
-	}
-
-	for _, near := range []int{pos - 1, pos + 1} {
-		if near >= 0 && near < len(q.order) && albumKey(&q.entries[q.order[near]].Item) == key {
-			return true
-		}
-	}
-
-	return false
-}
-
-// albumKey names the album of an item within its source: its album ref, or else its album
-// title, which is all that entries queued without an album ref have.
-//
-// Parameters:
-//   - item: the item.
-//
-// Returns:
-//   - string: the key, or "" for an item without an album.
-func albumKey(item *Item) string {
-	switch {
-	case item.AlbumRef != "":
-		return item.Source + "\x00ref\x00" + item.AlbumRef
-	case item.Album != "":
-		return item.Source + "\x00title\x00" + item.Album
-	default:
-		return ""
-	}
 }

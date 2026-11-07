@@ -10,7 +10,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/catalog"
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
@@ -25,8 +25,8 @@ var ErrBadRef = errors.New("not an episode reference")
 //   - episode: the episode.
 //
 // Returns:
-//   - playback.Item: the item.
-func Item(podcast *Podcast, episode *Episode) playback.Item {
+//   - queue.Item: the item.
+func Item(podcast *Podcast, episode *Episode) queue.Item {
 	codec := audio.CodecForMIME(episode.EnclosureType).String()
 
 	year := 0
@@ -34,7 +34,7 @@ func Item(podcast *Podcast, episode *Episode) playback.Item {
 		year = episode.Published.Year()
 	}
 
-	return playback.Item{
+	return queue.Item{
 		Source: source.PodcastKey, Ref: Ref(episode.ID), Title: episode.Title, Artist: podcast.Author,
 		Album: podcast.Title, AlbumRef: Ref(podcast.ID), Genre: "", From: catalog.Origin{Source: "", Ref: ""},
 		Format: audio.Format{Codec: codec, BitDepth: 0, SampleRate: 0, Bitrate: 0},

@@ -21,7 +21,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/history"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/library/stations/directory"
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/store"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
@@ -53,7 +53,7 @@ var (
 var errFake = errors.New("fake failure")
 
 // Current returns the favorite of a queue item, a queued stream's being a station's.
-func (*fakeLibrary) Current(_ context.Context, item *playback.Item, kind favorites.Kind) (favorites.Favorite, error) {
+func (*fakeLibrary) Current(_ context.Context, item *queue.Item, kind favorites.Kind) (favorites.Favorite, error) {
 	if item.Source == source.RadioKey {
 		return favorites.FromStation(&stations.Station{ID: 9, Name: item.Title}), nil
 	}
@@ -148,7 +148,7 @@ func TestFavoritesToggle(t *testing.T) {
 	assert.Equal(t, unfavoredTitle, asks(cmd)[0].(view.ToastMsg).Title) //nolint:forcetypeassert // The first ask is the toast.
 
 	stream := view.RowOf(favorites.KindTrack)
-	stream.Item = &playback.Item{Source: source.RadioKey, Ref: "https://fip.example/hifi", Title: "FIP"}
+	stream.Item = &queue.Item{Source: source.RadioKey, Ref: "https://fip.example/hifi", Title: "FIP"}
 
 	f.Land(f.Toggle(&stream)())
 	assert.True(t, marks.Is(favorites.StreamKey("https://fip.example/hifi")))

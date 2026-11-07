@@ -44,7 +44,7 @@ func (c *Controller) finishAhead(ctx context.Context, res *openResult) {
 
 		c.failures[at] = res.err
 
-		c.openAhead(ctx, c.queue.following(at, c.state.Repeat, false), append(slices.Clip(pending.failures), res.err))
+		c.openAhead(ctx, c.queue.Following(at, c.state.Repeat, false), append(slices.Clip(pending.failures), res.err))
 
 		return
 	}
@@ -60,7 +60,7 @@ func (c *Controller) finishAhead(ctx context.Context, res *openResult) {
 // Returns:
 //   - bool: whether the entry that plays next is live.
 func (c *Controller) liveFollows() bool {
-	return c.isLive(c.upcoming(c.queue.following(c.state.Current, c.state.Repeat, true)))
+	return c.isLive(c.upcoming(c.queue.Following(c.state.Current, c.state.Repeat, true)))
 }
 
 // liveWaits reports whether a queue entry is a live stream that may not open yet, because it would
@@ -110,7 +110,7 @@ func (c *Controller) openAhead(ctx context.Context, want uint64, failures []erro
 		c.cancelAhead()
 		c.dropNext()
 	default:
-		entry, _ := c.queue.entry(want)
+		entry, _ := c.queue.Entry(want)
 
 		c.cancelAhead()
 		c.dropNext()
@@ -141,5 +141,5 @@ func (c *Controller) syncNext(ctx context.Context) {
 		return
 	}
 
-	c.openAhead(ctx, c.queue.following(from, c.state.Repeat, true), nil)
+	c.openAhead(ctx, c.queue.Following(from, c.state.Repeat, true), nil)
 }

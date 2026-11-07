@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package playback
+package queue
 
 import (
 	"fmt"
@@ -60,7 +60,7 @@ func TestQueueOf(t *testing.T) {
 	t.Parallel()
 
 	tracks := detailTracks()
-	items := QueueOf(tracks)
+	items := Of(tracks)
 
 	require.Len(t, items, len(tracks))
 
@@ -136,7 +136,7 @@ func TestQueueOfPlaces(t *testing.T) {
 			}
 
 			got := make([]place, 0, len(tracks))
-			for _, item := range QueueOf(tracks) {
+			for _, item := range Of(tracks) {
 				got = append(got, place{disc: item.Disc, number: item.Number, count: item.TrackCount})
 			}
 
@@ -156,12 +156,12 @@ func TestListQueue(t *testing.T) {
 		{Source: "youtube:5", Ref: "v2", AlbumRef: "a2"},
 	}
 
-	items := ListQueue(tracks, from)
+	items := OfList(tracks, from)
 
 	assert.Len(t, items, 2)
 	assert.Equal(t, "v2", items[1].Ref)
 	assert.Equal(t, "a2", items[1].AlbumRef)
 	assert.Equal(t, from, items[1].From)
 	assert.Zero(t, items[0].TrackCount, "no item counts its disc")
-	assert.Empty(t, ListQueue(nil, from))
+	assert.Empty(t, OfList(nil, from))
 }

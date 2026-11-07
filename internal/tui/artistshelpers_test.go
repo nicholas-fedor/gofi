@@ -13,7 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/chrome"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
@@ -68,8 +68,8 @@ func newModelArtists(
 		Favorites: nil,
 		Call:      testCall(t),
 		Load: func(
-			key string, gen uint64, items func(ctx context.Context) ([]playback.Item, error),
-			act func(ctx context.Context, items []playback.Item) error,
+			key string, gen uint64, items func(ctx context.Context) ([]queue.Item, error),
+			act func(ctx context.Context, items []queue.Item) error,
 		) tea.Cmd {
 			return run(func(ctx context.Context) tea.Msg {
 				loaded, err := items(ctx)

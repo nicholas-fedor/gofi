@@ -13,6 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/audio/decode"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 )
 
 // atOnce bounds a call that must answer while an open is under way, far below how long the
@@ -239,7 +240,7 @@ type seekFailOpener struct {
 }
 
 // Open returns a seekable stream whose seeks fail.
-func (s *seekFailOpener) Open(ctx context.Context, item *Item) (*decode.Decoded, error) {
+func (s *seekFailOpener) Open(ctx context.Context, item *queue.Item) (*decode.Decoded, error) {
 	dec, err := s.fakeOpener.Open(ctx, item)
 	if err != nil {
 		return nil, err
@@ -264,7 +265,7 @@ func (s *seekFailOpener) Open(ctx context.Context, item *Item) (*decode.Decoded,
 func TestOpenJobOffsets(t *testing.T) {
 	t.Parallel()
 
-	entry := Entry{Item: Item{Source: "test", Ref: "a", Title: "Angel"}, ID: 3}
+	entry := queue.Entry{Item: queue.Item{Source: "test", Ref: "a", Title: "Angel"}, ID: 3}
 
 	// tests lists each opener with where the decoder starts and how many opens it takes.
 	tests := []struct {
@@ -309,7 +310,7 @@ func TestOpenJobOffsets(t *testing.T) {
 	_, _, err := job.run(t.Context())
 	require.ErrorIs(t, err, errMissing)
 
-	var failure *PlayError
+	var failure *queue.PlayError
 	require.ErrorAs(t, err, &failure)
 	assert.Equal(t, "Angel", failure.Title)
 }

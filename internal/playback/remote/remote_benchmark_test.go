@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 )
 
 // benchQueues are the queue lengths the benchmarks use: an album, a long playlist and a whole
@@ -23,10 +24,10 @@ var benchQueues = []int{10, 1_000, 20_000}
 // Returns:
 //   - playback.State: the state.
 func benchState(n int) playback.State {
-	queue := make([]playback.Entry, 0, n)
+	queued := make([]queue.Entry, 0, n)
 
 	for i := range n {
-		queue = append(queue, playback.Entry{ID: uint64(i + 1), Item: playback.Item{
+		queued = append(queued, queue.Entry{ID: uint64(i + 1), Item: queue.Item{
 			Source:   "local",
 			Title:    fmt.Sprintf("A Fairly Typical Track Title %d", i),
 			Artist:   fmt.Sprintf("Artist Name %d", i/100),
@@ -36,7 +37,7 @@ func benchState(n int) playback.State {
 	}
 
 	return playback.State{
-		Queue: queue, QueueVersion: 1, Current: uint64(n/2 + 1), Position: time.Second, Volume: 1,
+		Queue: queued, QueueVersion: 1, Current: uint64(n/2 + 1), Position: time.Second, Volume: 1,
 		Status: playback.StatusPlaying,
 	}
 }

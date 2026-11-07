@@ -4,7 +4,7 @@
 package artists
 
 import (
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
@@ -164,7 +164,7 @@ const (
 //
 // Returns:
 //   - column: the column.
-func (s *State) columnOf(pane Pane, area *layout.Rect, playing *playback.Item) column {
+func (s *State) columnOf(pane Pane, area *layout.Rect, playing *queue.Item) column {
 	visible := area.Height - table.HeaderRows
 	inner, end := area.Col+inset, area.Col+area.Width-inset
 	pos := s.visible(pane, visible)

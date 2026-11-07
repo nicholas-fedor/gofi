@@ -11,7 +11,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/paging"
 )
@@ -164,7 +164,7 @@ func (s *Browser) play() tea.Cmd {
 			noter.Note(item.Ref, id)
 		}
 
-		err := ctrl.Play(ctx, []playback.Item{item}, 0)
+		err := ctrl.Play(ctx, []queue.Item{item}, 0)
 		if err != nil {
 			return fmt.Errorf("play station: %w", err)
 		}

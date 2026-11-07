@@ -15,6 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio/decode"
 	"github.com/nicholas-fedor/gofi/internal/audio/engine"
 	"github.com/nicholas-fedor/gofi/internal/audio/output"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 )
 
 // TestDescribe covers the trouble each failure is. The failures the user causes or sees, and
@@ -25,7 +26,7 @@ func TestDescribe(t *testing.T) {
 	t.Parallel()
 
 	refused := errors.New("refused")
-	first := &PlayError{Err: refused, Op: "open", Title: "Dead Air", ID: 3}
+	first := &queue.PlayError{Err: refused, Op: "open", Title: "Dead Air", ID: 3}
 
 	// tests lists each failure with its trouble and the entry it names.
 	tests := []struct {
@@ -34,12 +35,12 @@ func TestDescribe(t *testing.T) {
 		// err is the failure.
 		err error
 		// entry is the entry that would not play, or nil.
-		entry *PlayError
+		entry *queue.PlayError
 		// want is the trouble.
 		want Trouble
 	}{
 		{name: "no failure", err: nil, entry: nil, want: TroubleNone},
-		{name: "nothing playing", err: fmt.Errorf("seek: %w", ErrNothingPlaying), entry: nil, want: TroubleNone},
+		{name: "nothing playing", err: fmt.Errorf("seek: %w", queue.ErrNothingPlaying), entry: nil, want: TroubleNone},
 		{name: "not seekable", err: fmt.Errorf("seek: %w", audio.ErrNotSeekable), entry: nil, want: TroubleNone},
 		{name: "not current", err: fmt.Errorf("seek: %w", engine.ErrNotCurrent), entry: nil, want: TroubleNone},
 		{name: "entry gone", err: fmt.Errorf("remove: %w", ErrNotFound), entry: nil, want: TroubleNone},
@@ -50,7 +51,7 @@ func TestDescribe(t *testing.T) {
 		{name: "anything else", err: refused, entry: nil, want: TroubleOther},
 		{
 			name:  "entries that would not play",
-			err:   errors.Join(first, &PlayError{Err: refused, Op: "open", Title: "Groove Salad", ID: 4}),
+			err:   errors.Join(first, &queue.PlayError{Err: refused, Op: "open", Title: "Groove Salad", ID: 4}),
 			entry: first, want: TroubleOther,
 		},
 	}

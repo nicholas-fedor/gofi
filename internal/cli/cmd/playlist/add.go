@@ -10,7 +10,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/cli/output"
 	"github.com/nicholas-fedor/gofi/internal/format"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 )
 
 // addToPlaylist adds the playing item, or every queued item, to the end of a playlist. While
@@ -25,9 +25,9 @@ import (
 //   - pick: which of the queue's items to add.
 //
 // Returns:
-//   - error: a playlists error such as [playback.ErrNothingPlaying] or
+//   - error: a playlists error such as [queue.ErrNothingPlaying] or
 //     [playlists.ErrNotKept], or the connect, read or write failure.
-func addToPlaylist(ctx context.Context, out io.Writer, dataDir, name string, pick playback.Pick) error {
+func addToPlaylist(ctx context.Context, out io.Writer, dataDir, name string, pick queue.Pick) error {
 	return withPlaylists(ctx, dataDir, func(ctx context.Context, svc playlists.Service) error {
 		added, err := svc.AddPicked(ctx, name, pick)
 		if err != nil {

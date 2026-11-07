@@ -13,7 +13,7 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/search"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
@@ -38,14 +38,14 @@ func callNow(t *testing.T) func(fn func(ctx context.Context) error) tea.Cmd {
 // loadNow returns a load that loads the items and hands them on at once, under the test's
 // context, and delivers the failure of either as its message.
 func loadNow(t *testing.T) func(
-	key string, gen uint64, items func(ctx context.Context) ([]playback.Item, error),
-	act func(ctx context.Context, items []playback.Item) error,
+	key string, gen uint64, items func(ctx context.Context) ([]queue.Item, error),
+	act func(ctx context.Context, items []queue.Item) error,
 ) tea.Cmd {
 	t.Helper()
 
 	return func(
-		_ string, _ uint64, items func(ctx context.Context) ([]playback.Item, error),
-		act func(ctx context.Context, items []playback.Item) error,
+		_ string, _ uint64, items func(ctx context.Context) ([]queue.Item, error),
+		act func(ctx context.Context, items []queue.Item) error,
 	) tea.Cmd {
 		return func() tea.Msg {
 			loaded, err := items(t.Context())
@@ -119,7 +119,7 @@ func TestEnterAndAdd(t *testing.T) {
 		Key: designtest.SearchNavidromeKey, Browser: browser,
 	}
 
-	items := []playback.Item{playback.ItemOf(found.Tracks[1])}
+	items := []queue.Item{queue.ItemOf(found.Tracks[1])}
 
 	mock.InOrder(
 		ctrl.EXPECT().Play(mock.Anything, mock.Anything, 0).Return(nil).Once(),

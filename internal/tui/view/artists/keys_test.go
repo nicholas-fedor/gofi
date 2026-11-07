@@ -12,7 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/keymap"
 )
@@ -38,8 +38,8 @@ type failMsg struct {
 
 // artistsMezzanineItems returns the queue items of the tracks of Mezzanine, in order, each
 // knowing where it sits on the album.
-func artistsMezzanineItems() []playback.Item {
-	return playback.QueueOf(designtest.MezzanineTracks())
+func artistsMezzanineItems() []queue.Item {
+	return queue.Of(designtest.MezzanineTracks())
 }
 
 // pressArtists sends key presses to the view and settles what each starts.

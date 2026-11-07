@@ -8,7 +8,7 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
@@ -56,10 +56,10 @@ func Forget(ctx context.Context, db *store.Store, key string) error {
 //   - key: the source key whose entries to drop.
 //
 // Returns:
-//   - playback.Saved: the state without those entries, with the play order and the current
+//   - queue.Saved: the state without those entries, with the play order and the current
 //     entry remapped to the kept ones.
 //   - bool: whether any entry was dropped.
-func without(saved *playback.Saved, key string) (playback.Saved, bool) {
+func without(saved *queue.Saved, key string) (queue.Saved, bool) {
 	index, items := keep(saved.Items, key)
 	if len(items) == len(saved.Items) {
 		return *saved, false
@@ -88,10 +88,10 @@ func without(saved *playback.Saved, key string) (playback.Saved, bool) {
 //
 // Returns:
 //   - []int: each entry's index among the kept entries, or -1 for a dropped one.
-//   - []playback.Item: the kept entries, in added order.
-func keep(items []playback.Item, key string) ([]int, []playback.Item) {
+//   - []queue.Item: the kept entries, in added order.
+func keep(items []queue.Item, key string) ([]int, []queue.Item) {
 	index := make([]int, 0, len(items))
-	kept := make([]playback.Item, 0, len(items))
+	kept := make([]queue.Item, 0, len(items))
 
 	for i := range items {
 		if items[i].Source == key {
@@ -136,14 +136,14 @@ func remap(entries, index []int) []int {
 //
 // Returns:
 //   - int: the new current entry, or -1 for none.
-func following(saved *playback.Saved, index []int) int {
+func following(saved *queue.Saved, index []int) int {
 	pos := slices.Index(saved.Order, saved.Current)
 	if pos < 0 {
 		return -1
 	}
 
 	after := saved.Order[pos+1:]
-	if saved.Repeat != playback.RepeatOff {
+	if saved.Repeat != queue.RepeatOff {
 		after = append(slices.Clone(after), saved.Order[:pos]...)
 	}
 

@@ -10,7 +10,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 )
 
 // tracksMsg delivers the tracks of the album the detail asked for, or why they could not
@@ -90,7 +90,7 @@ func (d *Detail) Update(msg tea.Msg) bool {
 //
 // Returns:
 //   - tea.Cmd: the add command.
-func (d *Detail) add(items []playback.Item) tea.Cmd {
+func (d *Detail) add(items []queue.Item) tea.Cmd {
 	player := d.rt.Player
 
 	return d.rt.Call(func(ctx context.Context) error {
@@ -112,7 +112,7 @@ func (d *Detail) addAlbum() tea.Cmd {
 		return nil
 	}
 
-	return d.add(playback.QueueOf(d.list.Tracks))
+	return d.add(queue.Of(d.list.Tracks))
 }
 
 // addTrack appends the track under the cursor to the queue.
@@ -126,7 +126,7 @@ func (d *Detail) addTrack() tea.Cmd {
 
 	at := d.list.Pos.Cursor
 
-	return d.add(playback.QueueOf(d.list.Tracks)[at : at+1])
+	return d.add(queue.Of(d.list.Tracks)[at : at+1])
 }
 
 // play replaces the queue with the album and plays it from the track under the cursor.
@@ -138,7 +138,7 @@ func (d *Detail) play() tea.Cmd {
 		return nil
 	}
 
-	items, start, player := playback.QueueOf(d.list.Tracks), d.list.Pos.Cursor, d.rt.Player
+	items, start, player := queue.Of(d.list.Tracks), d.list.Pos.Cursor, d.rt.Player
 
 	return d.rt.Call(func(ctx context.Context) error {
 		err := player.Play(ctx, items, start)

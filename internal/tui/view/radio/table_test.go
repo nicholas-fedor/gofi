@@ -9,7 +9,7 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/nicholas-fedor/gofi/internal/audio/ffmpeg"
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
@@ -78,10 +78,10 @@ func TestRadioStyles(t *testing.T) {
 
 	pal := designtest.Palette(t)
 	station := boardStations()[0]
-	playing := playback.Item{
+	playing := queue.Item{
 		Source: source.RadioKey, Ref: station.URL, Title: station.Name, Artist: "", Album: "", Year: 0, Duration: 0,
 	}
-	none := playback.Item{}
+	none := queue.Item{}
 
 	heard := plainStyles(&station, &playing, pal)
 	assert.Equal(t, pal.Style(theme.Playing, theme.Background, true), heard.Primary)

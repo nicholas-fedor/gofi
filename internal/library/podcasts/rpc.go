@@ -10,6 +10,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ipc"
 	"github.com/nicholas-fedor/gofi/internal/library/podcasts/feed"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
@@ -37,7 +38,7 @@ type Service interface {
 type Player interface {
 	// Play replaces the queue with items and plays them from start. It waits until the entry
 	// opens.
-	Play(ctx context.Context, items []playback.Item, start int) (playback.State, error)
+	Play(ctx context.Context, items []queue.Item, start int) (playback.State, error)
 }
 
 // Played is the episode a play through the running gofi started.
@@ -280,7 +281,7 @@ func playEpisode(ctx context.Context, lib *Library, player Player, params playPa
 		return playedResult{}, ipc.Fail("find episode", err)
 	}
 
-	st, err := player.Play(ctx, []playback.Item{Item(&podcast, &episode)}, 0)
+	st, err := player.Play(ctx, []queue.Item{Item(&podcast, &episode)}, 0)
 	if err != nil {
 		return playedResult{}, err //nolint:wrapcheck // The player says what failed.
 	}

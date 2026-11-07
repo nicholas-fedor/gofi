@@ -12,7 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 )
 
 // errQueue is the failure of a queue that cannot be read.
@@ -21,13 +21,13 @@ var errQueue = errors.New("queue unreadable")
 // queueOf returns a queue reader that reads queue, or fails with err when it is set.
 //
 // Parameters:
-//   - queue: the queue.
+//   - queued: the queue.
 //   - err: the read's failure, or nil.
 //
 // Returns:
-//   - func(context.Context) (playback.Saved, error): the reader.
-func queueOf(queue playback.Saved, err error) func(context.Context) (playback.Saved, error) {
-	return func(context.Context) (playback.Saved, error) { return queue, err }
+//   - func(context.Context) (queue.Saved, error): the reader.
+func queueOf(queued queue.Saved, err error) func(context.Context) (queue.Saved, error) {
+	return func(context.Context) (queue.Saved, error) { return queued, err }
 }
 
 // TestMark covers what a target marks and unmarks:
@@ -51,10 +51,10 @@ func TestMark(t *testing.T) {
 	assert.Equal(t, "Groove Salad", fav.Title)
 
 	_, _, err = lib.Mark(ctx, Target{Station: "", Kind: KindTrack})
-	require.ErrorIs(t, err, playback.ErrNothingPlaying, "a library given no queue has no current item")
+	require.ErrorIs(t, err, queue.ErrNothingPlaying, "a library given no queue has no current item")
 
-	lib.UseQueue(queueOf(playback.Saved{
-		Items: []playback.Item{song("Angel"), song("Teardrop")}, Order: []int{0, 1}, Current: 1,
+	lib.UseQueue(queueOf(queue.Saved{
+		Items: []queue.Item{song("Angel"), song("Teardrop")}, Order: []int{0, 1}, Current: 1,
 	}, nil))
 
 	fav, added, err = lib.Mark(ctx, Target{Station: "", Kind: KindTrack})
@@ -76,12 +76,12 @@ func TestMark(t *testing.T) {
 	require.NoError(t, err)
 	assert.False(t, removed)
 
-	lib.UseQueue(queueOf(playback.Saved{Current: -1}, nil))
+	lib.UseQueue(queueOf(queue.Saved{Current: -1}, nil))
 
 	_, _, err = lib.Unmark(ctx, Target{Station: "", Kind: KindTrack})
-	require.ErrorIs(t, err, playback.ErrNothingPlaying)
+	require.ErrorIs(t, err, queue.ErrNothingPlaying)
 
-	lib.UseQueue(queueOf(playback.Saved{}, errQueue))
+	lib.UseQueue(queueOf(queue.Saved{}, errQueue))
 
 	_, _, err = lib.Mark(ctx, Target{Station: "", Kind: KindTrack})
 	require.ErrorIs(t, err, errQueue)

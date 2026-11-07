@@ -23,6 +23,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/open"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/local"
 	"github.com/nicholas-fedor/gofi/internal/store"
@@ -75,10 +76,10 @@ func newPlayer(t *testing.T) *player {
 }
 
 // fixtures returns local queue items for the named files in the audio package testdata.
-func fixtures(t *testing.T, names ...string) []playback.Item {
+func fixtures(t *testing.T, names ...string) []queue.Item {
 	t.Helper()
 
-	items := make([]playback.Item, 0, len(names))
+	items := make([]queue.Item, 0, len(names))
 
 	for _, name := range names {
 		path, err := filepath.Abs(filepath.Join("..", "..", "audio", "testdata", name))
@@ -124,8 +125,8 @@ func TestSaveLoadRoundTrip(t *testing.T) {
 	t.Parallel()
 
 	db := openStore(t)
-	saved := playback.Saved{
-		Items: []playback.Item{
+	saved := queue.Saved{
+		Items: []queue.Item{
 			{
 				Source:   "local",
 				Ref:      "/music/a.flac",
@@ -153,7 +154,7 @@ func TestSaveLoadRoundTrip(t *testing.T) {
 		Current:  1,
 		Position: 83 * time.Second,
 		Volume:   0.4,
-		Repeat:   playback.RepeatAll,
+		Repeat:   queue.RepeatAll,
 		Shuffle:  true,
 	}
 
@@ -178,7 +179,7 @@ func TestLoadEmpty(t *testing.T) {
 
 	loaded, err := Load(t.Context(), openStore(t))
 	require.NoError(t, err)
-	assert.Equal(t, playback.Saved{Current: -1, Volume: 1, Order: []int{}}, loaded)
+	assert.Equal(t, queue.Saved{Current: -1, Volume: 1, Order: []int{}}, loaded)
 }
 
 // TestLoadFrom covers the reader LoadFrom returns, which reads the saved state as Load does.
@@ -208,7 +209,7 @@ func TestRestoreContinuesWhereSaved(t *testing.T) {
 	first := newPlayer(t)
 	require.NoError(t, first.ctrl.Play(ctx, items, 1))
 	require.NoError(t, first.ctrl.SetShuffle(ctx, true))
-	require.NoError(t, first.ctrl.SetRepeat(ctx, playback.RepeatOne))
+	require.NoError(t, first.ctrl.SetRepeat(ctx, queue.RepeatOne))
 	require.NoError(t, first.ctrl.SetVolume(ctx, 0.3))
 	require.NoError(t, first.ctrl.Seek(ctx, 200*time.Millisecond))
 
@@ -231,7 +232,7 @@ func TestRestoreContinuesWhereSaved(t *testing.T) {
 	assert.Equal(t, 200*time.Millisecond, after.Position)
 	assert.Equal(t, playback.StatusStopped, after.Status, "a restored queue waits for resume")
 	assert.True(t, after.Shuffle)
-	assert.Equal(t, playback.RepeatOne, after.Repeat)
+	assert.Equal(t, queue.RepeatOne, after.Repeat)
 	assert.InDelta(t, 0.3, second.sink.Volume(), 0)
 
 	require.NoError(t, second.ctrl.Resume(ctx))
@@ -294,13 +295,13 @@ func TestRestoreKeepsArrangedOrder(t *testing.T) {
 func TestChanged(t *testing.T) {
 	t.Parallel()
 
-	queue := []playback.Entry{
-		{ID: 1, Item: playback.Item{Source: "local", Ref: "a"}},
-		{ID: 2, Item: playback.Item{Source: "local", Ref: "b"}},
-		{ID: 3, Item: playback.Item{Source: "local", Ref: "c"}},
+	queued := []queue.Entry{
+		{ID: 1, Item: queue.Item{Source: "local", Ref: "a"}},
+		{ID: 2, Item: queue.Item{Source: "local", Ref: "b"}},
+		{ID: 3, Item: queue.Item{Source: "local", Ref: "c"}},
 	}
 	base := playback.State{
-		Queue:        queue,
+		Queue:        queued,
 		QueueVersion: 1,
 		Current:      1,
 		Position:     time.Second,
@@ -315,11 +316,11 @@ func TestChanged(t *testing.T) {
 		want bool
 	}{
 		{name: "position", edit: func(st *playback.State) { st.Position, st.Version = time.Minute, 9 }},
-		{name: "queue", edit: func(st *playback.State) { st.Queue, st.QueueVersion = queue[:1], 2 }, want: true},
+		{name: "queue", edit: func(st *playback.State) { st.Queue, st.QueueVersion = queued[:1], 2 }, want: true},
 		{name: "current", edit: func(st *playback.State) { st.Current = 2 }, want: true},
 		{name: "status", edit: func(st *playback.State) { st.Status = playback.StatusPaused }, want: true},
 		{name: "volume", edit: func(st *playback.State) { st.Volume = 0.5 }, want: true},
-		{name: "repeat", edit: func(st *playback.State) { st.Repeat = playback.RepeatAll }, want: true},
+		{name: "repeat", edit: func(st *playback.State) { st.Repeat = queue.RepeatAll }, want: true},
 		{name: "shuffle", edit: func(st *playback.State) { st.Shuffle = true }, want: true},
 	}
 
@@ -346,9 +347,9 @@ func TestSaverSavesPositionAlone(t *testing.T) {
 	follower := saver{db: db}
 
 	state := playback.State{
-		Queue: []playback.Entry{
-			{ID: 1, Item: playback.Item{Source: "local", Ref: "/a.flac", Title: "A"}},
-			{ID: 2, Item: playback.Item{Source: "local", Ref: "/b.flac", Title: "B"}},
+		Queue: []queue.Entry{
+			{ID: 1, Item: queue.Item{Source: "local", Ref: "/a.flac", Title: "A"}},
+			{ID: 2, Item: queue.Item{Source: "local", Ref: "/b.flac", Title: "B"}},
 		},
 		QueueVersion: 1, Current: 2, Position: time.Second, Volume: 1, Status: playback.StatusPlaying,
 	}
@@ -378,7 +379,7 @@ func TestSaverSavesPositionAlone(t *testing.T) {
 	assert.Equal(t, "marked", loaded.Items[0].Title, "the queue is not written again")
 
 	turned := moved
-	turned.Current, turned.Volume, turned.Repeat = 1, 0.5, playback.RepeatAll
+	turned.Current, turned.Volume, turned.Repeat = 1, 0.5, queue.RepeatAll
 	require.NoError(t, follower.save(ctx, &turned))
 	follower.last = turned
 
@@ -386,11 +387,11 @@ func TestSaverSavesPositionAlone(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, 0, loaded.Current)
 	assert.InDelta(t, 0.5, loaded.Volume, 0)
-	assert.Equal(t, playback.RepeatAll, loaded.Repeat)
+	assert.Equal(t, queue.RepeatAll, loaded.Repeat)
 	assert.Equal(t, "marked", loaded.Items[0].Title, "a new track or volume does not write the queue again")
 
 	added := turned
-	added.Queue = append(slices.Clone(moved.Queue), playback.Entry{ID: 3, Item: playback.Item{Ref: "/c.flac"}})
+	added.Queue = append(slices.Clone(moved.Queue), queue.Entry{ID: 3, Item: queue.Item{Ref: "/c.flac"}})
 	added.QueueVersion = 2
 	require.NoError(t, follower.save(ctx, &added))
 
@@ -405,7 +406,7 @@ func TestSaverSavesPositionAlone(t *testing.T) {
 func TestAddedIndex(t *testing.T) {
 	t.Parallel()
 
-	state := playback.State{Queue: []playback.Entry{{ID: 7}, {ID: 2}, {ID: 9}, {ID: 4}}}
+	state := playback.State{Queue: []queue.Entry{{ID: 7}, {ID: 2}, {ID: 9}, {ID: 4}}}
 
 	for _, current := range []uint64{7, 2, 9, 4, 0, 5} {
 		state.Current = current
@@ -422,7 +423,7 @@ func TestRestoreRejectsBadOrder(t *testing.T) {
 
 	ctx := t.Context()
 	p := newPlayer(t)
-	saved := playback.Saved{
+	saved := queue.Saved{
 		Items:   fixtures(t, "s16-44k.wav", "vorbis-44k.ogg"),
 		Order:   []int{1, 1},
 		Current: 5,

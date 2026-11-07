@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/tui/artwork"
 	"github.com/nicholas-fedor/gofi/internal/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
@@ -119,7 +119,7 @@ func (s *State) orderName() string {
 // Returns:
 //   - style.Panel: the panel as drawn.
 func drawGrid(
-	cv *canvas.Canvas, area *layout.Rect, playing *playback.Item, state *State, look *look, pal *style.Palette,
+	cv *canvas.Canvas, area *layout.Rect, playing *queue.Item, state *State, look *look, pal *style.Palette,
 ) style.Panel {
 	first, count := state.grid.Span(area.Width, area.Height, state.albums.Cursor(), state.albums.Bound())
 	spec := grid.Panel(headOf(look, true), state.albums, area.Width, first, count, pal)
@@ -152,7 +152,7 @@ func drawGrid(
 // Returns:
 //   - style.Panel: the panel as drawn.
 func drawList(
-	cv *canvas.Canvas, area *layout.Rect, playing *playback.Item, state *State, look *look, pal *style.Palette,
+	cv *canvas.Canvas, area *layout.Rect, playing *queue.Item, state *State, look *look, pal *style.Palette,
 ) style.Panel {
 	visible := area.Height - style.BorderCells - table.HeaderRows
 	pos := state.albums.Visible(visible)

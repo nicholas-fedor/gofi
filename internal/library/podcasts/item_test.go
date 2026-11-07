@@ -11,7 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
@@ -31,7 +31,7 @@ func TestItem(t *testing.T) {
 
 	item := Item(&podcast, &episode)
 
-	assert.Equal(t, playback.Item{
+	assert.Equal(t, queue.Item{
 		Source: source.PodcastKey, Ref: "17", Title: "Bonobo - Kerala", Artist: "Hrishikesh Hirway", Album: "Song Exploder",
 		AlbumRef: "4", Format: audio.Format{Codec: "MP3"}, Year: 2026, Duration: 18 * time.Minute,
 	}, item)

@@ -11,6 +11,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 )
 
 // Lookup is the part of the favorites the marks ask.
@@ -18,7 +19,7 @@ type Lookup interface {
 	// Is reports which of a set of keys are favorites.
 	Is(ctx context.Context, keys []favorites.Key) (map[favorites.Key]bool, error)
 	// Current returns the favorite of a queue item of a kind.
-	Current(ctx context.Context, item *playback.Item, kind favorites.Kind) (favorites.Favorite, error)
+	Current(ctx context.Context, item *queue.Item, kind favorites.Kind) (favorites.Favorite, error)
 }
 
 // Run turns work into a command that runs outside the update loop.

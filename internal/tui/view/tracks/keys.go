@@ -9,7 +9,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/keymap"
@@ -141,7 +141,7 @@ func (s *State) add() tea.Cmd {
 		return nil
 	}
 
-	player, items := s.rt.Player, []playback.Item{playback.ItemOf(track)}
+	player, items := s.rt.Player, []queue.Item{queue.ItemOf(track)}
 
 	return s.rt.Call(func(ctx context.Context) error { return addAll(ctx, player, items) })
 }
@@ -164,9 +164,9 @@ func (s *State) addAlbum() tea.Cmd {
 	_, gen := s.rt.Lineup.Generation()
 	browser, ref, player := src.Browser, track.AlbumRef, s.rt.Player
 
-	return s.rt.Load(src.Key, gen, func(ctx context.Context) ([]playback.Item, error) {
+	return s.rt.Load(src.Key, gen, func(ctx context.Context) ([]queue.Item, error) {
 		return source.AlbumItems(ctx, browser, ref)
-	}, func(ctx context.Context, items []playback.Item) error {
+	}, func(ctx context.Context, items []queue.Item) error {
 		return addAll(ctx, player, items)
 	})
 }
@@ -179,9 +179,9 @@ func (s *State) addAlbum() tea.Cmd {
 //   - limit: the most items to return.
 //
 // Returns:
-//   - []playback.Item: the items in listing order, or nil when the first row is not loaded.
-func (s *State) from(first, limit int) []playback.Item {
-	var items []playback.Item
+//   - []queue.Item: the items in listing order, or nil when the first row is not loaded.
+func (s *State) from(first, limit int) []queue.Item {
+	var items []queue.Item
 
 	for i := first; i < first+limit; i++ {
 		track, ok := s.list.Row(i)
@@ -189,7 +189,7 @@ func (s *State) from(first, limit int) []playback.Item {
 			break
 		}
 
-		items = append(items, playback.ItemOf(track))
+		items = append(items, queue.ItemOf(track))
 	}
 
 	return items
@@ -271,7 +271,7 @@ func (s *State) play() tea.Cmd {
 //
 // Returns:
 //   - error: the player's refusal.
-func addAll(ctx context.Context, player view.Player, items []playback.Item) error {
+func addAll(ctx context.Context, player view.Player, items []queue.Item) error {
 	err := player.Add(ctx, items)
 	if err != nil {
 		return fmt.Errorf("add: %w", err)

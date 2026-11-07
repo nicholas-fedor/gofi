@@ -23,6 +23,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/podcasts/feed"
 	"github.com/nicholas-fedor/gofi/internal/library/podcasts/mocks"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
@@ -247,7 +248,7 @@ func TestServePlay(t *testing.T) {
 
 	item := Item(&podcast, &episodes[0])
 
-	rig.player.EXPECT().Play(mock.Anything, []playback.Item{item}, 0).Return(openedAt(&item, 0), nil).Once()
+	rig.player.EXPECT().Play(mock.Anything, []queue.Item{item}, 0).Return(openedAt(&item, 0), nil).Once()
 
 	played, err := rig.remote.Play(ctx, "exploder", "")
 	require.NoError(t, err)
@@ -295,9 +296,9 @@ func TestRemoteFails(t *testing.T) {
 //
 // Returns:
 //   - playback.State: the state.
-func openedAt(item *playback.Item, position time.Duration) playback.State {
+func openedAt(item *queue.Item, position time.Duration) playback.State {
 	return playback.State{
-		Queue: []playback.Entry{{Item: *item, ID: 1}}, Current: 1, Position: position, Status: playback.StatusPlaying,
+		Queue: []queue.Entry{{Item: *item, ID: 1}}, Current: 1, Position: position, Status: playback.StatusPlaying,
 	}
 }
 
@@ -311,7 +312,7 @@ func TestResumedAt(t *testing.T) {
 	t.Parallel()
 
 	podcast := Podcast{ID: 3, Title: "Song Exploder"}
-	other := playback.Item{Source: source.LocalKey, Ref: "/music/a.flac", Title: "Angel"}
+	other := queue.Item{Source: source.LocalKey, Ref: "/music/a.flac", Title: "Angel"}
 
 	tests := []struct {
 		// name names the case.
@@ -319,7 +320,7 @@ func TestResumedAt(t *testing.T) {
 		// episode is the episode played.
 		episode Episode
 		// playing is what the open ended playing, or nil for the episode.
-		playing *playback.Item
+		playing *queue.Item
 		// position is where the open ended.
 		position time.Duration
 		// want is where the play reports it resumed.

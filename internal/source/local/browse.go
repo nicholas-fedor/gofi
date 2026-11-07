@@ -8,7 +8,7 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
@@ -52,10 +52,10 @@ func TrackAt(ctx context.Context, db *store.Store, path string) (Track, error) {
 //   - paths: the file paths.
 //
 // Returns:
-//   - []playback.Item: the items, in the order of paths.
+//   - []queue.Item: the items, in the order of paths.
 //   - error: a lookup failure other than a file missing from the index.
-func (c *Catalog) Items(ctx context.Context, paths []string) ([]playback.Item, error) {
-	items := make([]playback.Item, 0, len(paths))
+func (c *Catalog) Items(ctx context.Context, paths []string) ([]queue.Item, error) {
+	items := make([]queue.Item, 0, len(paths))
 
 	for _, path := range paths {
 		track, err := TrackAt(ctx, c.db, path)

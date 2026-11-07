@@ -24,6 +24,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ipc/ipctest"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	remotemocks "github.com/nicholas-fedor/gofi/internal/playback/remote/mocks"
 	"github.com/nicholas-fedor/gofi/internal/playback/resume"
 	"github.com/nicholas-fedor/gofi/internal/session"
@@ -63,17 +64,17 @@ func gofi(t *testing.T, data string, args ...string) (string, error) {
 //   - names: the files' titles.
 //
 // Returns:
-//   - []playback.Item: the items, in order.
-func localFiles(t *testing.T, names ...string) []playback.Item {
+//   - []queue.Item: the items, in order.
+func localFiles(t *testing.T, names ...string) []queue.Item {
 	t.Helper()
 
 	dir := t.TempDir()
-	items := make([]playback.Item, 0, len(names))
+	items := make([]queue.Item, 0, len(names))
 
 	for _, name := range names {
 		path := filepath.Join(dir, name+".flac")
 		require.NoError(t, os.WriteFile(path, []byte("fLaC"), 0o600))
-		items = append(items, playback.Item{Source: "local", Ref: path, Title: name})
+		items = append(items, queue.Item{Source: "local", Ref: path, Title: name})
 	}
 
 	return items
@@ -95,8 +96,8 @@ func TestPlaylistCommands(t *testing.T) {
 
 	sess, err := session.Open(t.Context(), data)
 	require.NoError(t, err)
-	require.NoError(t, resume.Save(t.Context(), sess.Store, &playback.Saved{
-		Items: items, Order: []int{0, 1, 2}, Current: 0, Volume: 1, Repeat: playback.RepeatOff,
+	require.NoError(t, resume.Save(t.Context(), sess.Store, &queue.Saved{
+		Items: items, Order: []int{0, 1, 2}, Current: 0, Volume: 1, Repeat: queue.RepeatOff,
 	}))
 	require.NoError(t, sess.Close())
 
@@ -179,7 +180,7 @@ func TestPlaylistCommandsRunning(t *testing.T) {
 	ipctest.ServePlaylists(t, data, ctrl)
 
 	ctrl.EXPECT().State(mock.Anything).Return(playback.State{
-		Queue: []playback.Entry{{Item: items[0], ID: 1}, {Item: items[1], ID: 2}}, Current: 2,
+		Queue: []queue.Entry{{Item: items[0], ID: 1}, {Item: items[1], ID: 2}}, Current: 2,
 		Status: playback.StatusPlaying,
 	}, nil).Once()
 
@@ -193,7 +194,7 @@ func TestPlaylistCommandsRunning(t *testing.T) {
 	// gofi made.
 	queued := items[1]
 	queued.From = playlists.Origin(1)
-	ctrl.EXPECT().Play(mock.Anything, []playback.Item{queued}, 0).Return(nil).Once()
+	ctrl.EXPECT().Play(mock.Anything, []queue.Item{queued}, 0).Return(nil).Once()
 
 	for _, args := range [][]string{
 		{"playlist", "create", "Mix"},

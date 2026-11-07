@@ -11,7 +11,7 @@ import (
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/library/availability"
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/refusal"
 
 	"github.com/nicholas-fedor/gofi/internal/store"
@@ -68,7 +68,7 @@ type Library struct {
 	// changed hears of each change the library makes.
 	changed func()
 	// saved reads the queue whose current item a target names.
-	saved func(ctx context.Context) (playback.Saved, error)
+	saved func(ctx context.Context) (queue.Saved, error)
 }
 
 var (

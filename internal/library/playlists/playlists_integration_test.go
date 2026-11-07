@@ -18,6 +18,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/library/availability"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -26,7 +27,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/library/podcasts"
-	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
 	"github.com/nicholas-fedor/gofi/internal/source"
@@ -89,13 +89,13 @@ func TestPrivateEpisodeStoresNoAddress(t *testing.T) {
 
 	addressed := podcasts.Item(&picked, &episode)
 	addressed.Source, addressed.Ref = "youtube:4", host.URL+"/audio/1.mp3?sig="+token
-	radio := playback.Item{
+	radio := queue.Item{
 		Source: "radio", Ref: host.URL + "/live?token=" + token, Title: "Live", Artist: "", Album: "", AlbumRef: "",
 		Format: audio.Format{Codec: "", BitDepth: 0, SampleRate: 0, Bitrate: 0}, Gain: audio.Gain{}, Year: 0,
 		Disc: 0, Number: 0, TrackCount: 0, Duration: 0,
 	}
 
-	added, err := lib.Add(ctx, "Members", []playback.Item{podcasts.Item(&picked, &episode), addressed, radio})
+	added, err := lib.Add(ctx, "Members", []queue.Item{podcasts.Item(&picked, &episode), addressed, radio})
 	require.NoError(t, err)
 	assert.Equal(t, 1, added.Added)
 	assert.Equal(t, 2, added.Skipped)
@@ -140,7 +140,7 @@ func TestRemovedPodcastLeavesEntries(t *testing.T) {
 	_, err = lib.Create(ctx, "Talk")
 	require.NoError(t, err)
 
-	added, err := lib.Add(ctx, "Talk", []playback.Item{podcasts.Item(&picked, &episode)})
+	added, err := lib.Add(ctx, "Talk", []queue.Item{podcasts.Item(&picked, &episode)})
 	require.NoError(t, err)
 
 	_, err = pods.Remove(ctx, podcast.Title)

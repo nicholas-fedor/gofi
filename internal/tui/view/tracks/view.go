@@ -6,7 +6,7 @@ package tracks
 import (
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/format"
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/layout"
@@ -153,7 +153,7 @@ func columnsOf(area *layout.Rect) []table.Column {
 //   - []table.Row: the rows, from the first visible one down, or nil before the view lists a
 //     source.
 func rowsOf(
-	state *State, first, visible int, playing *playback.Item, favorite Favorite, pal *style.Palette,
+	state *State, first, visible int, playing *queue.Item, favorite Favorite, pal *style.Palette,
 ) []table.Row {
 	switch {
 	case state.list.Gen() == 0:
@@ -187,7 +187,7 @@ func rowsOf(
 // Returns:
 //   - table.Row: the row, marked when the current item is the track from the same source. The
 //     same song in another source's list is not marked.
-func trackRow(track *catalog.Track, playing *playback.Item) table.Row {
+func trackRow(track *catalog.Track, playing *queue.Item) table.Row {
 	return table.Row{
 		Cells:    []string{track.Title, track.Artist, track.Album, format.Length(track.Duration)},
 		Note:     nil,

@@ -15,38 +15,38 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio/decode"
 	"github.com/nicholas-fedor/gofi/internal/audio/engine"
 	"github.com/nicholas-fedor/gofi/internal/audio/output"
-	"github.com/nicholas-fedor/gofi/internal/refusal"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 )
 
 // Opener opens queue items for decoding, as the controller's one port to the sources.
 type Opener interface {
 	// Open returns a decoder for item. The controller closes it when done. A live stream's
 	// decoder carries the stream's [audio.LiveFeed] in Live.
-	Open(ctx context.Context, item *Item) (*decode.Decoded, error)
+	Open(ctx context.Context, item *queue.Item) (*decode.Decoded, error)
 	// OpenAt opens item partway through, for seeking in a track that cannot seek in place, such
 	// as a song a media server streams. It returns a decoder that starts at offset, or as near
 	// it as the stream allows, with its read-ahead filled. It also returns the position in the
 	// track the decoder starts at. The controller closes the decoder when done.
-	OpenAt(ctx context.Context, item *Item, offset time.Duration) (*decode.Decoded, time.Duration, error)
+	OpenAt(ctx context.Context, item *queue.Item, offset time.Duration) (*decode.Decoded, time.Duration, error)
 	// CanOpenAt reports whether item's source can open it partway through at all. It must answer
 	// at once, without I/O.
-	CanOpenAt(item *Item) bool
+	CanOpenAt(item *queue.Item) bool
 	// Unavailable reports whether item is known to be unable to play, such as a video its source
 	// found removed or private. Playback passes over such an item as it moves forward. It does
 	// not open the item or count it toward the failures in a row that end playback. It must
 	// answer at once and without I/O, since the controller asks on its own goroutine.
-	Unavailable(item *Item) bool
+	Unavailable(item *queue.Item) bool
 	// Live reports whether item is a live stream, such as an internet radio station's. The
 	// controller holds such a stream open only while it is about to be heard, since what it holds
 	// goes stale while nobody listens. It must answer at once, without I/O.
-	Live(item *Item) bool
+	Live(item *queue.Item) bool
 }
 
 // Options configures a [Controller].
 type Options struct {
 	// Resumer says where items resume when playback starts them without an offset of its own,
 	// such as podcast episodes. Nil means every item starts from its start.
-	Resumer Resumer
+	Resumer queue.Resumer
 	// Rand shuffles the queue. Nil means a randomly seeded source.
 	Rand *rand.Rand
 	// Gain configures ReplayGain until [Controller.SetReplayGain] changes it. The zero value
@@ -79,9 +79,9 @@ type Controller struct {
 	sink   output.DeviceSink
 	opener Opener
 	// resumer says where items resume, or is nil.
-	resumer Resumer
+	resumer queue.Resumer
 	engine  *engine.Engine
-	queue   *queue
+	queue   *queue.Queue
 	cmds    chan command
 	done    chan struct{}
 	loaded  map[*engine.Track]uint64
@@ -142,9 +142,6 @@ const (
 var (
 	// ErrClosed is returned by controller methods after [Controller.Run] has returned.
 	ErrClosed = errors.New("playback controller closed")
-	// ErrNothingPlaying is returned by operations that need a current track. It is the caller's
-	// mistake.
-	ErrNothingPlaying = refusal.New("nothing is playing")
 	// ErrNotFound is returned for a queue entry that does not exist.
 	ErrNotFound = errors.New("queue entry not found")
 	// ErrOpenPanic is wrapped by the failure of an entry whose source or decoder panicked while
@@ -177,7 +174,7 @@ func New(sink output.DeviceSink, eng *engine.Engine, opener Opener, opts Options
 		sink:      sink,
 		opener:    opener,
 		engine:    eng,
-		queue:     newQueue(rng),
+		queue:     queue.New(rng),
 		cmds:      make(chan command),
 		unsubs:    make(chan *subscriber),
 		done:      make(chan struct{}),
@@ -256,10 +253,10 @@ func (c *Controller) Run(ctx context.Context) error {
 // Returns:
 //   - Saved: the saved queue.
 //   - error: [ErrClosed], or the cause of ctx.
-func (c *Controller) Saved(ctx context.Context) (Saved, error) {
+func (c *Controller) Saved(ctx context.Context) (queue.Saved, error) {
 	st, err := c.State(ctx)
 	if err != nil {
-		return Saved{}, err
+		return queue.Saved{}, err
 	}
 
 	return st.Saved(), nil
@@ -422,14 +419,14 @@ func (c *Controller) shutdown() {
 func (c *Controller) snapshot() State {
 	st := c.state
 
-	st.Queue = c.queue.ordered()
-	st.QueueVersion = c.queue.version
-	st.Shuffle = c.queue.shuffle
+	st.Queue = c.queue.Ordered()
+	st.QueueVersion = c.queue.Version
+	st.Shuffle = c.queue.Shuffle
 	st.Output = c.sink.Device()
 	st.StreamTitle = ""
 	st.Stream = audio.Live{}
 
-	if entry, ok := c.queue.entry(st.Current); ok {
+	if entry, ok := c.queue.Entry(st.Current); ok {
 		key := streamKey(entry.Item.Source, entry.Item.Ref)
 
 		st.StreamTitle = c.titles[key]
@@ -465,7 +462,7 @@ func startState() State {
 		Volume:       1,
 		Output:       output.Device{Backend: "", Format: "", SampleRate: 0},
 		Status:       StatusStopped,
-		Repeat:       RepeatOff,
+		Repeat:       queue.RepeatOff,
 		Shuffle:      false,
 		Reconnecting: false,
 		Loading:      false,

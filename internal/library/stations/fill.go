@@ -11,7 +11,7 @@ import (
 	"github.com/rs/zerolog"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
@@ -90,7 +90,7 @@ func NewRecorder(db *store.Store, log *zerolog.Logger) *Recorder {
 //   - ctx: bounds the fill.
 //   - item: the item whose stream opened.
 //   - live: what the stream said about itself.
-func (r *Recorder) Record(ctx context.Context, item *playback.Item, live audio.Live) {
+func (r *Recorder) Record(ctx context.Context, item *queue.Item, live audio.Live) {
 	if item.Source != source.RadioKey {
 		return
 	}

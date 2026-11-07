@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 )
 
 // TestSlowNextKeepsPlaying covers the entry to follow the current one taking long to open for
@@ -118,7 +119,7 @@ func TestSlowNextFails(t *testing.T) {
 	assert.True(t, st.Heard())
 	require.ErrorIs(t, st.Err, errMissing)
 
-	var failure *PlayError
+	var failure *queue.PlayError
 	require.ErrorAs(t, st.Err, &failure)
 	assert.Equal(t, "gone", failure.Title)
 }
@@ -223,7 +224,7 @@ func TestLiveEntryFailsToOpenAfterTrack(t *testing.T) {
 func TestLiveEntryDoesNotFollowItself(t *testing.T) {
 	t.Parallel()
 
-	for _, mode := range []Repeat{RepeatAll, RepeatOne} {
+	for _, mode := range []queue.Repeat{queue.RepeatAll, queue.RepeatOne} {
 		t.Run(mode.String(), func(t *testing.T) {
 			t.Parallel()
 

@@ -7,15 +7,17 @@ import (
 	"context"
 	"math"
 	"time"
+
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 )
 
 // restartThreshold is how far into a track Prev restarts it instead of going back.
 const restartThreshold = 3 * time.Second
 
 // Add appends items to the queue.
-func (c *Controller) Add(ctx context.Context, items []Item) error {
+func (c *Controller) Add(ctx context.Context, items []queue.Item) error {
 	return c.do(ctx, func(ctx context.Context) error {
-		c.queue.add(items)
+		c.queue.Add(items)
 		c.syncNext(ctx)
 
 		return nil
@@ -33,7 +35,7 @@ func (c *Controller) Jump(ctx context.Context, id uint64) error {
 // unavailable, or stops at the end of the queue.
 func (c *Controller) Next(ctx context.Context) error {
 	return c.do(ctx, func(ctx context.Context) error {
-		next := c.playable(c.queue.following(c.state.Current, c.state.Repeat, false), 0)
+		next := c.playable(c.queue.Following(c.state.Current, c.state.Repeat, false), 0)
 		if next == 0 {
 			c.stopPlayback()
 
@@ -50,9 +52,9 @@ func (c *Controller) Pause(ctx context.Context) error {
 }
 
 // Play replaces the queue with items and plays the item at start where it resumes.
-func (c *Controller) Play(ctx context.Context, items []Item, start int) error {
+func (c *Controller) Play(ctx context.Context, items []queue.Item, start int) error {
 	return c.do(ctx, func(ctx context.Context) error {
-		id := c.queue.replace(items, start)
+		id := c.queue.Replace(items, start)
 		c.forgetFailures()
 
 		if id == 0 {
@@ -69,10 +71,10 @@ func (c *Controller) Play(ctx context.Context, items []Item, start int) error {
 // entry precedes it. Otherwise it plays the preceding entry where its item resumes.
 func (c *Controller) Prev(ctx context.Context) error {
 	return c.do(ctx, func(ctx context.Context) error {
-		prev := c.queue.preceding(c.state.Current, c.state.Repeat)
+		prev := c.queue.Preceding(c.state.Current, c.state.Repeat)
 		if c.state.Position > restartThreshold || prev == 0 {
 			if c.state.Current == 0 {
-				return ErrNothingPlaying
+				return queue.ErrNothingPlaying
 			}
 
 			return c.countedSeek(ctx, 0, nil)
@@ -90,7 +92,7 @@ func (c *Controller) Remove(ctx context.Context, id uint64) error {
 			return c.removeCurrent(ctx)
 		}
 
-		if !c.queue.remove(id) {
+		if !c.queue.Remove(id) {
 			return ErrNotFound
 		}
 
@@ -103,11 +105,11 @@ func (c *Controller) Remove(ctx context.Context, id uint64) error {
 // Restore replaces playback with saved state, stopped, and clears the state's error. Resume then
 // continues the current entry from the saved position, or where its item resumes when the saved
 // position is its start, as it is after a stop.
-func (c *Controller) Restore(ctx context.Context, saved *Saved) error {
+func (c *Controller) Restore(ctx context.Context, saved *queue.Saved) error {
 	return c.do(ctx, func(context.Context) error {
 		c.stopPlayback()
 
-		ids := c.queue.restore(saved.Items, saved.Order, saved.Shuffle)
+		ids := c.queue.Restore(saved.Items, saved.Order, saved.Shuffle)
 		c.forgetFailures()
 
 		c.ended = nil
@@ -155,7 +157,7 @@ func (c *Controller) Seek(ctx context.Context, pos time.Duration) error {
 }
 
 // SetRepeat sets the repeat mode.
-func (c *Controller) SetRepeat(ctx context.Context, mode Repeat) error {
+func (c *Controller) SetRepeat(ctx context.Context, mode queue.Repeat) error {
 	return c.do(ctx, func(ctx context.Context) error {
 		c.state.Repeat = mode
 		c.syncNext(ctx)
@@ -169,7 +171,7 @@ func (c *Controller) SetRepeat(ctx context.Context, mode Repeat) error {
 // entry keeps playing. Setting the mode that is already set leaves the queue as it is.
 func (c *Controller) SetShuffle(ctx context.Context, on bool) error {
 	return c.do(ctx, func(ctx context.Context) error {
-		c.queue.setShuffle(on, c.state.Current)
+		c.queue.SetShuffle(on, c.state.Current)
 		c.syncNext(ctx)
 
 		return nil

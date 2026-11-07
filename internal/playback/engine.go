@@ -12,6 +12,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/audio/decode"
 	"github.com/nicholas-fedor/gofi/internal/audio/engine"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 )
 
 // collect closes the tracks the engine finished with on a worker. It records the failures of
@@ -20,8 +21,8 @@ import (
 func (c *Controller) collect() {
 	for _, done := range c.engine.TakeFinished() {
 		if done.Err != nil {
-			entry, _ := c.queue.entry(c.loaded[done.Track])
-			err := &PlayError{Err: done.Err, Op: "play", Title: entry.Item.Title, ID: entry.ID}
+			entry, _ := c.queue.Entry(c.loaded[done.Track])
+			err := &queue.PlayError{Err: done.Err, Op: "play", Title: entry.Item.Title, ID: entry.ID}
 
 			c.ended = append(c.ended, err)
 			c.state.Err = err
@@ -111,7 +112,7 @@ func (c *Controller) length(id uint64, track *engine.Track) time.Duration {
 		return decoded
 	}
 
-	entry, ok := c.queue.entry(id)
+	entry, ok := c.queue.Entry(id)
 	if !ok {
 		return 0
 	}
@@ -213,12 +214,12 @@ func (c *Controller) resumePlayback(ctx context.Context) error {
 		return nil
 	case StatusStopped:
 		id, offset := c.state.Current, c.resumeAt
-		if _, ok := c.queue.entry(id); !ok {
-			id, offset = c.queue.following(0, RepeatOff, false), atResume
+		if _, ok := c.queue.Entry(id); !ok {
+			id, offset = c.queue.Following(0, queue.RepeatOff, false), atResume
 		}
 
 		if id == 0 {
-			return ErrNothingPlaying
+			return queue.ErrNothingPlaying
 		}
 
 		return c.startPlaying(ctx, id, offset)
@@ -271,7 +272,7 @@ func (c *Controller) seekHeard(ctx context.Context, pos time.Duration, reply cha
 			return audio.ErrNotSeekable
 		}
 
-		return ErrNothingPlaying
+		return queue.ErrNothingPlaying
 	}
 
 	if !heard.Decoded().Seekable {

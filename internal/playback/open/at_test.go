@@ -18,7 +18,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
@@ -173,7 +173,7 @@ func TestOpenerOpenAt(t *testing.T) {
 	server := &seekingSource{lead: 300 * time.Millisecond, length: 3 * time.Second}
 	reg.Register("server", source.Player{Open: server, Seek: server})
 
-	item := &playback.Item{Source: "server", Ref: "song"}
+	item := &queue.Item{Source: "server", Ref: "song"}
 	require.True(t, New(reg, nil, nil).CanOpenAt(item))
 
 	dec, start, err := New(reg, nil, nil).OpenAt(t.Context(), item, 1500*time.Millisecond)
@@ -213,7 +213,7 @@ func TestOpenerOpenAtBetweenFrames(t *testing.T) {
 
 	offset := 1500*time.Millisecond + 400*time.Microsecond
 
-	dec, start, err := New(reg, nil, nil).OpenAt(t.Context(), &playback.Item{Source: "server", Ref: "song"}, offset)
+	dec, start, err := New(reg, nil, nil).OpenAt(t.Context(), &queue.Item{Source: "server", Ref: "song"}, offset)
 	require.NoError(t, err)
 
 	t.Cleanup(func() { _ = dec.Stream.Close() })
@@ -231,7 +231,7 @@ func TestOpenerOpenAtPrimes(t *testing.T) {
 	server := primingSource{primed: primed}
 	reg.Register("server", source.Player{Open: server, Seek: server})
 
-	dec, _, err := New(reg, nil, nil).OpenAt(t.Context(), &playback.Item{Source: "server", Ref: "song"}, time.Second)
+	dec, _, err := New(reg, nil, nil).OpenAt(t.Context(), &queue.Item{Source: "server", Ref: "song"}, time.Second)
 	require.NoError(t, err)
 
 	t.Cleanup(func() { _ = dec.Stream.Close() })
@@ -265,13 +265,13 @@ func TestOpenerOpenAtRefuses(t *testing.T) {
 	reg := source.NewRegistry()
 	reg.Register("plain", source.Player{Open: plainSource{}})
 
-	plain := &playback.Item{Source: "plain", Ref: "x"}
+	plain := &queue.Item{Source: "plain", Ref: "x"}
 	assert.False(t, New(reg, nil, nil).CanOpenAt(plain))
 
 	_, _, err := New(reg, nil, nil).OpenAt(t.Context(), plain, time.Second)
 	require.ErrorIs(t, err, audio.ErrNotSeekable)
 
-	unknown := &playback.Item{Source: "nowhere", Ref: "x"}
+	unknown := &queue.Item{Source: "nowhere", Ref: "x"}
 	assert.False(t, New(reg, nil, nil).CanOpenAt(unknown))
 
 	_, _, err = New(reg, nil, nil).OpenAt(t.Context(), unknown, time.Second)
@@ -290,7 +290,7 @@ func TestOpenerOpenLive(t *testing.T) {
 		reg := source.NewRegistry()
 		reg.Register("radio", source.Player{Open: src})
 
-		dec, err := New(reg, nil, nil).Open(t.Context(), &playback.Item{Source: "radio", Ref: "station"})
+		dec, err := New(reg, nil, nil).Open(t.Context(), &queue.Item{Source: "radio", Ref: "station"})
 		require.NoError(t, err)
 
 		synctest.Wait()
@@ -322,7 +322,7 @@ func TestOpenerOpenLiveRedialsByLatest(t *testing.T) {
 		reg := source.NewRegistry()
 		reg.Register("radio", source.Player{Open: src})
 
-		dec, err := New(reg, nil, nil).Open(t.Context(), &playback.Item{Source: "radio", Ref: "event"})
+		dec, err := New(reg, nil, nil).Open(t.Context(), &queue.Item{Source: "radio", Ref: "event"})
 		require.NoError(t, err)
 
 		synctest.Wait()
@@ -356,7 +356,7 @@ func TestOpenerOpenLiveRedialsUndecodable(t *testing.T) {
 		reg := source.NewRegistry()
 		reg.Register("radio", source.Player{Open: src})
 
-		dec, err := New(reg, nil, nil).Open(t.Context(), &playback.Item{Source: "radio", Ref: "station"})
+		dec, err := New(reg, nil, nil).Open(t.Context(), &queue.Item{Source: "radio", Ref: "station"})
 		require.NoError(t, err)
 
 		synctest.Wait()

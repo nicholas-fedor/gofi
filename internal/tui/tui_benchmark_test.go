@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/live"
 )
@@ -21,10 +22,10 @@ import (
 // Returns:
 //   - playback.State: the state.
 func benchState(n int) playback.State {
-	queue := make([]playback.Entry, 0, n)
+	queued := make([]queue.Entry, 0, n)
 
 	for i := range n {
-		queue = append(queue, playback.Entry{ID: uint64(i + 1), Item: playback.Item{
+		queued = append(queued, queue.Entry{ID: uint64(i + 1), Item: queue.Item{
 			Source:   source.LocalKey,
 			Ref:      fmt.Sprintf("/music/%d.flac", i),
 			Title:    fmt.Sprintf("A Fairly Typical Track Title %d", i),
@@ -35,7 +36,7 @@ func benchState(n int) playback.State {
 	}
 
 	return playback.State{
-		Queue: queue, QueueVersion: 1, Current: uint64(n/2 + 1), Position: time.Second,
+		Queue: queued, QueueVersion: 1, Current: uint64(n/2 + 1), Position: time.Second,
 		Duration: 4 * time.Minute, Volume: 1, Status: playback.StatusPlaying,
 	}
 }

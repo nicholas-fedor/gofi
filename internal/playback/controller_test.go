@@ -16,6 +16,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/audio/decode"
 	"github.com/nicholas-fedor/gofi/internal/audio/output"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 )
 
 // TestClosedController covers that a stopped controller closes subscriptions and stops the
@@ -62,7 +63,7 @@ type delayOpener struct {
 }
 
 // Open opens item after the delay.
-func (d *delayOpener) Open(ctx context.Context, item *Item) (*decode.Decoded, error) {
+func (d *delayOpener) Open(ctx context.Context, item *queue.Item) (*decode.Decoded, error) {
 	select {
 	case <-time.After(d.delay):
 	case <-ctx.Done():
@@ -108,13 +109,13 @@ func TestRapidSkipsAreRaceFree(t *testing.T) {
 
 				err := h.c.Seek(ctx, time.Duration(i)*50*time.Millisecond)
 				if err != nil {
-					require.ErrorIs(t, err, ErrNothingPlaying)
+					require.ErrorIs(t, err, queue.ErrNothingPlaying)
 				}
 
 				// The device goroutine can play through the whole queue, so there may be nothing left.
 				err = h.c.Prev(ctx)
 				if err != nil {
-					require.ErrorIs(t, err, ErrNothingPlaying)
+					require.ErrorIs(t, err, queue.ErrNothingPlaying)
 				}
 
 				if i%4 == 0 {
@@ -141,7 +142,7 @@ func TestQueueEditsAreRaceFree(t *testing.T) {
 	ctx := t.Context()
 	queued := []string{"a", "b", "c", "d", "e", "f", "g", "h"}
 	h := newHarness(t, uniform(500, queued...))
-	require.NoError(t, h.c.SetRepeat(ctx, RepeatAll))
+	require.NoError(t, h.c.SetRepeat(ctx, queue.RepeatAll))
 	require.NoError(t, h.c.Play(ctx, items(queued...), 0))
 
 	stop := make(chan struct{})
@@ -160,12 +161,12 @@ func TestQueueEditsAreRaceFree(t *testing.T) {
 	})
 
 	// edits lists what each editor goroutine does with an entry it picked.
-	edits := []func(ctx context.Context, entry Entry) error{
-		func(ctx context.Context, entry Entry) error { return h.c.Move(ctx, entry.ID, 2) },
-		func(ctx context.Context, entry Entry) error { return h.c.Move(ctx, entry.ID, -3) },
-		func(ctx context.Context, entry Entry) error { return h.c.Jump(ctx, entry.ID) },
-		func(ctx context.Context, entry Entry) error {
-			return errors.Join(h.c.Remove(ctx, entry.ID), h.c.Add(ctx, []Item{entry.Item}))
+	edits := []func(ctx context.Context, entry queue.Entry) error{
+		func(ctx context.Context, entry queue.Entry) error { return h.c.Move(ctx, entry.ID, 2) },
+		func(ctx context.Context, entry queue.Entry) error { return h.c.Move(ctx, entry.ID, -3) },
+		func(ctx context.Context, entry queue.Entry) error { return h.c.Jump(ctx, entry.ID) },
+		func(ctx context.Context, entry queue.Entry) error {
+			return errors.Join(h.c.Remove(ctx, entry.ID), h.c.Add(ctx, []queue.Item{entry.Item}))
 		},
 	}
 

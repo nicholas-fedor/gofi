@@ -8,6 +8,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/tui/style"
 )
 
@@ -117,7 +118,7 @@ func (m *Marks) Playing(st *playback.State) string {
 //
 // Returns:
 //   - bool: whether the item was last found to be a favorite.
-func (m *Marks) PlayingIs(item *playback.Item) bool {
+func (m *Marks) PlayingIs(item *queue.Item) bool {
 	return m.playing.favorite && m.playing.source == item.Source && m.playing.ref == item.Ref
 }
 
@@ -129,7 +130,7 @@ func (m *Marks) PlayingIs(item *playback.Item) bool {
 //
 // Returns:
 //   - bool: whether it is.
-func (m *Marks) Queued(item *playback.Item) bool {
+func (m *Marks) Queued(item *queue.Item) bool {
 	if stations.IsStation(item) {
 		return m.Is(favorites.StreamKey(item.Ref))
 	}

@@ -11,7 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 )
 
 // TestShow covers showing a playlist's entries with their positions from 1 and their lengths. It
@@ -26,11 +26,11 @@ func TestShow(t *testing.T) {
 
 	var out bytes.Buffer
 
-	moved := playback.Item{Source: "local", Ref: "/nowhere/gone.flac", Title: "Gone", Duration: 0}
+	moved := queue.Item{Source: "local", Ref: "/nowhere/gone.flac", Title: "Gone", Duration: 0}
 	saveQueue(t, data, 0, song("Angel"), moved)
 
 	require.NoError(t, createPlaylist(ctx, &out, data, "Mix"))
-	require.NoError(t, addToPlaylist(ctx, &out, data, "Mix", playback.PickQueue))
+	require.NoError(t, addToPlaylist(ctx, &out, data, "Mix", queue.PickQueue))
 
 	out.Reset()
 

@@ -14,7 +14,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/artwork"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
@@ -152,7 +152,7 @@ func (noMarks) Album(*catalog.Album) bool { return false }
 func (noMarks) Artist(*catalog.Artist) bool { return false }
 
 // Queued reports that no queue entry is a favorite.
-func (noMarks) Queued(*playback.Item) bool { return false }
+func (noMarks) Queued(*queue.Item) bool { return false }
 
 // Track reports that no track is a favorite.
 func (noMarks) Track(*catalog.Track) bool { return false }
@@ -242,8 +242,8 @@ func testCall(t *testing.T) func(fn func(ctx context.Context) error) tea.Cmd {
 
 // testLoad loads the items and acts on them at once, and delivers how both went as a loadedMsg.
 func testLoad(
-	key string, gen uint64, items func(ctx context.Context) ([]playback.Item, error),
-	act func(ctx context.Context, items []playback.Item) error,
+	key string, gen uint64, items func(ctx context.Context) ([]queue.Item, error),
+	act func(ctx context.Context, items []queue.Item) error,
 ) tea.Cmd {
 	return func() tea.Msg {
 		loaded, err := items(context.Background())

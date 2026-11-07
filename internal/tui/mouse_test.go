@@ -13,7 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/tui/chrome"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/mocks"
@@ -318,7 +318,7 @@ func commonZones(player int) []boardZone {
 			ctrl.EXPECT().Next(mock.Anything).Return(nil).Once()
 		}},
 		{name: "repeat", text: style.GlyphRepeat, from: player, expect: func(ctrl *mocks.MockControls) {
-			ctrl.EXPECT().SetRepeat(mock.Anything, playback.RepeatOne).Return(nil).Once()
+			ctrl.EXPECT().SetRepeat(mock.Anything, queue.RepeatOne).Return(nil).Once()
 		}},
 		{name: "volume", text: "♪ 72%", from: player, how: wheelUp, expect: func(ctrl *mocks.MockControls) {
 			ctrl.EXPECT().SetVolume(mock.Anything, volumeNear(0.77)).Return(nil).Once()

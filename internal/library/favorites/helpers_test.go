@@ -10,10 +10,10 @@ import (
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/library/availability"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
@@ -85,9 +85,9 @@ func testLibrary(t *testing.T) *Library {
 //   - title: the track's title, which also names its file.
 //
 // Returns:
-//   - playback.Item: the item.
-func song(title string) playback.Item {
-	return playback.Item{
+//   - queue.Item: the item.
+func song(title string) queue.Item {
+	return queue.Item{
 		Source: "local", Ref: "/music/" + title + ".flac", Title: title, Artist: "Massive Attack",
 		Album: "Mezzanine", AlbumRef: "Massive Attack\x1fMezzanine", Year: 1998, Duration: 6 * time.Minute,
 	}
@@ -103,7 +103,7 @@ func song(title string) playback.Item {
 //
 // Returns:
 //   - Favorite: the favorite.
-func added(t *testing.T, lib *Library, item playback.Item, kind Kind) Favorite {
+func added(t *testing.T, lib *Library, item queue.Item, kind Kind) Favorite {
 	t.Helper()
 
 	fav, err := FromItem(&item, kind)

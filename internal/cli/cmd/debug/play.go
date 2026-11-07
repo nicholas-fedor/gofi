@@ -21,6 +21,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/format"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/open"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/local"
@@ -193,7 +194,7 @@ func (p *player) linef(layout string, args ...any) {
 }
 
 // loop plays items and handles state changes and keys until playback ends.
-func (p *player) loop(ctx context.Context, items []playback.Item) error {
+func (p *player) loop(ctx context.Context, items []queue.Item) error {
 	states, err := p.ctrl.Subscribe(ctx)
 	if err != nil {
 		return fmt.Errorf("debug play: %w", err)
@@ -297,7 +298,7 @@ func (p *player) show(state *playback.State) {
 
 // start plays the queue from its first item. The controller goes on to the items after one that
 // does not open, and the state reports each that does not.
-func (p *player) start(ctx context.Context, items []playback.Item) error {
+func (p *player) start(ctx context.Context, items []queue.Item) error {
 	err := p.ctrl.Play(ctx, items, 0)
 	if err != nil {
 		return fmt.Errorf("debug play: %w", err)
@@ -384,10 +385,10 @@ func withFD(f *os.File, apply func(fd int) (*term.State, error)) (*term.State, e
 //   - paths: the files to play, in order.
 //
 // Returns:
-//   - []playback.Item: one local item per path.
+//   - []queue.Item: one local item per path.
 //   - error: a failure to make a path absolute.
-func resolveItems(paths []string) ([]playback.Item, error) {
-	items := make([]playback.Item, 0, len(paths))
+func resolveItems(paths []string) ([]queue.Item, error) {
+	items := make([]queue.Item, 0, len(paths))
 
 	for _, path := range paths {
 		abs, err := filepath.Abs(path)

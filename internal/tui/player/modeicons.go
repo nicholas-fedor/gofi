@@ -7,6 +7,7 @@ import (
 	"image/color"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/tui/artwork"
 	"github.com/nicholas-fedor/gofi/internal/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/icon"
@@ -100,10 +101,10 @@ func modeStyles(tr Transport, st *playback.State, pal *style.Palette) modeStyle 
 //   - shuffle: the color of the shuffle glyph.
 //   - repeat: the color of the repeat glyph.
 func drawModeIcons(
-	cv *canvas.Canvas, tr Transport, mode playback.Repeat, icons *artwork.ModeIcons, shuffle, repeat color.Color,
+	cv *canvas.Canvas, tr Transport, mode queue.Repeat, icons *artwork.ModeIcons, shuffle, repeat color.Color,
 ) {
 	shape := icon.Repeat
-	if mode == playback.RepeatOne {
+	if mode == queue.RepeatOne {
 		shape = icon.RepeatOne
 	}
 

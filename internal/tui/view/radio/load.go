@@ -14,6 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/changes"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/player"
 	"github.com/nicholas-fedor/gofi/internal/tui/view"
@@ -29,7 +30,7 @@ type stationsMsg struct {
 }
 
 // action is what a key does with the station under the cursor, such as play.
-type action func(ctx context.Context, ctrl view.Player, item *playback.Item) error
+type action func(ctx context.Context, ctrl view.Player, item *queue.Item) error
 
 // Update handles the messages of the Radio view and its Browse, which arrive whether they show
 // or not:
@@ -170,8 +171,8 @@ func (s *State) noteFailures(st *playback.State) {
 //
 // Returns:
 //   - error: the controller failure.
-func play(ctx context.Context, ctrl view.Player, item *playback.Item) error {
-	err := ctrl.Play(ctx, []playback.Item{*item}, 0)
+func play(ctx context.Context, ctrl view.Player, item *queue.Item) error {
+	err := ctrl.Play(ctx, []queue.Item{*item}, 0)
 	if err != nil {
 		return fmt.Errorf("play station: %w", err)
 	}
@@ -188,8 +189,8 @@ func play(ctx context.Context, ctrl view.Player, item *playback.Item) error {
 //
 // Returns:
 //   - error: the controller failure.
-func enqueue(ctx context.Context, ctrl view.Player, item *playback.Item) error {
-	err := ctrl.Add(ctx, []playback.Item{*item})
+func enqueue(ctx context.Context, ctrl view.Player, item *queue.Item) error {
+	err := ctrl.Add(ctx, []queue.Item{*item})
 	if err != nil {
 		return fmt.Errorf("add station: %w", err)
 	}
@@ -204,8 +205,8 @@ func enqueue(ctx context.Context, ctrl view.Player, item *playback.Item) error {
 //   - station: the station.
 //
 // Returns:
-//   - playback.Item: the item, titled with the station's name, with the codec and bitrate known
+//   - queue.Item: the item, titled with the station's name, with the codec and bitrate known
 //     of its stream.
-func itemOf(station *Station) playback.Item {
+func itemOf(station *Station) queue.Item {
 	return stations.Item(station.Name, station.URL, station.Codec, station.Kbps)
 }

@@ -12,6 +12,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/style"
@@ -44,7 +45,7 @@ func TestArtistsWithoutArtists(t *testing.T) {
 	assert.Equal(t, "0", albums)
 	assert.Empty(t, albumRows)
 
-	tracks, trackRows := s.trackLines(0, 10, nil, &playback.Item{})
+	tracks, trackRows := s.trackLines(0, 10, nil, &queue.Item{})
 	assert.Equal(t, "0", tracks)
 	assert.Empty(t, trackRows)
 }
@@ -88,7 +89,7 @@ func TestMarkLines(t *testing.T) {
 
 	pal := designtest.Palette(t)
 	st := playback.State{
-		Queue: []playback.Entry{{Item: playback.ItemOf(s.tracks[5]), ID: 1}}, Current: 1, Status: playback.StatusPlaying,
+		Queue: []queue.Entry{{Item: queue.ItemOf(s.tracks[5]), ID: 1}}, Current: 1, Status: playback.StatusPlaying,
 	}
 
 	cv := artistsCanvasWith(t, s, &st, favs)

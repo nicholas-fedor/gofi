@@ -18,6 +18,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/desktop/bus"
 	"github.com/nicholas-fedor/gofi/internal/desktop/mpris/mocks"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 )
 
 // errBroken is a controller failure whose text no client may see.
@@ -59,7 +60,7 @@ func TestCommandFailures(t *testing.T) {
 	t.Parallel()
 
 	f := startPlayer(t, song(playback.StatusPlaying, 0))
-	f.ctrl.EXPECT().Next(mock.Anything).Return(playback.ErrNothingPlaying).Once()
+	f.ctrl.EXPECT().Next(mock.Anything).Return(queue.ErrNothingPlaying).Once()
 	f.ctrl.EXPECT().Next(mock.Anything).Return(errBroken).Once()
 
 	require.NoError(t, f.call(t, ifacePlayer+".Next").Err)
@@ -252,19 +253,19 @@ func TestSetProperties(t *testing.T) {
 		{
 			name: "loop track", iface: ifacePlayer, prop: "LoopStatus", value: "Track",
 			expect: func(e *mocks.MockPlayer_Expecter) {
-				e.SetRepeat(mock.Anything, playback.RepeatOne).Return(nil)
+				e.SetRepeat(mock.Anything, queue.RepeatOne).Return(nil)
 			},
 		},
 		{
 			name: "loop playlist", iface: ifacePlayer, prop: "LoopStatus", value: "Playlist",
 			expect: func(e *mocks.MockPlayer_Expecter) {
-				e.SetRepeat(mock.Anything, playback.RepeatAll).Return(nil)
+				e.SetRepeat(mock.Anything, queue.RepeatAll).Return(nil)
 			},
 		},
 		{
 			name: "loop none", iface: ifacePlayer, prop: "LoopStatus", value: "None",
 			expect: func(e *mocks.MockPlayer_Expecter) {
-				e.SetRepeat(mock.Anything, playback.RepeatOff).Return(nil)
+				e.SetRepeat(mock.Anything, queue.RepeatOff).Return(nil)
 			},
 		},
 		{

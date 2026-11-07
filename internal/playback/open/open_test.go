@@ -12,7 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
@@ -61,13 +61,13 @@ func TestOpenerUnavailable(t *testing.T) {
 	// cases pairs an item with whether it is unavailable.
 	cases := []struct {
 		name string
-		item playback.Item
+		item queue.Item
 		want bool
 	}{
-		{name: "known unavailable", item: playback.Item{Source: "youtube", Ref: "removed"}, want: true},
-		{name: "playable", item: playback.Item{Source: "youtube", Ref: "kept"}, want: false},
-		{name: "a source that does not warm", item: playback.Item{Source: "local", Ref: "removed"}, want: false},
-		{name: "no source", item: playback.Item{Source: "gone", Ref: "removed"}, want: false},
+		{name: "known unavailable", item: queue.Item{Source: "youtube", Ref: "removed"}, want: true},
+		{name: "playable", item: queue.Item{Source: "youtube", Ref: "kept"}, want: false},
+		{name: "a source that does not warm", item: queue.Item{Source: "local", Ref: "removed"}, want: false},
+		{name: "no source", item: queue.Item{Source: "gone", Ref: "removed"}, want: false},
 	}
 
 	for _, tc := range cases {
@@ -88,7 +88,7 @@ type recorder struct {
 }
 
 // Record keeps the record.
-func (r *recorder) Record(_ context.Context, item *playback.Item, live audio.Live) {
+func (r *recorder) Record(_ context.Context, item *queue.Item, live audio.Live) {
 	r.refs = append(r.refs, item.Ref)
 	r.lives = append(r.lives, live)
 }
@@ -104,9 +104,9 @@ func TestOpenerLive(t *testing.T) {
 
 	opener := New(reg, nil, nil)
 
-	assert.True(t, opener.Live(&playback.Item{Source: "radio", Ref: "station"}))
-	assert.False(t, opener.Live(&playback.Item{Source: "plain", Ref: "song"}))
-	assert.False(t, opener.Live(&playback.Item{Source: "nowhere", Ref: "song"}))
+	assert.True(t, opener.Live(&queue.Item{Source: "radio", Ref: "station"}))
+	assert.False(t, opener.Live(&queue.Item{Source: "plain", Ref: "song"}))
+	assert.False(t, opener.Live(&queue.Item{Source: "nowhere", Ref: "song"}))
 }
 
 // TestOpenerRecordsLive covers a live stream's info recorded as it opens, with its feed carried
@@ -123,7 +123,7 @@ func TestOpenerRecordsLive(t *testing.T) {
 		rec := &recorder{refs: nil, lives: nil}
 		opener := New(reg, nil, rec)
 
-		dec, err := opener.Open(t.Context(), &playback.Item{Source: "radio", Ref: "station"})
+		dec, err := opener.Open(t.Context(), &queue.Item{Source: "radio", Ref: "station"})
 		require.NoError(t, err)
 
 		defer func() { _ = dec.Stream.Close() }()
@@ -132,7 +132,7 @@ func TestOpenerRecordsLive(t *testing.T) {
 		assert.Equal(t, []string{"station"}, rec.refs)
 		assert.Equal(t, []audio.Live{feed.Info}, rec.lives)
 
-		plain, err := opener.Open(t.Context(), &playback.Item{Source: "plain", Ref: "song"})
+		plain, err := opener.Open(t.Context(), &queue.Item{Source: "plain", Ref: "song"})
 		require.NoError(t, err)
 
 		defer func() { _ = plain.Stream.Close() }()

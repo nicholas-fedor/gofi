@@ -7,7 +7,7 @@ import (
 	"context"
 
 	"github.com/nicholas-fedor/gofi/internal/library/availability"
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 )
 
 // Checker tells which playlist entries can still play, as [availability.Checker] does.
@@ -21,7 +21,7 @@ type Checker interface {
 	// Returns:
 	//   - []availability.Availability: one per item.
 	//   - error: the check failure.
-	Check(ctx context.Context, items []playback.Item) ([]availability.Availability, error)
+	Check(ctx context.Context, items []queue.Item) ([]availability.Availability, error)
 }
 
 // The library's own check reads what the database records and the local files.

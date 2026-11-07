@@ -18,6 +18,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ipc/ipctest"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	remotemocks "github.com/nicholas-fedor/gofi/internal/playback/remote/mocks"
 )
 
@@ -45,11 +46,11 @@ func TestPlayRunning(t *testing.T) {
 	file := filepath.Join(t.TempDir(), "here.flac")
 	require.NoError(t, os.WriteFile(file, []byte("fLaC"), 0o600))
 
-	moved := playback.Item{Source: "local", Ref: "/nowhere/gone.flac", Title: "Gone"}
-	here := playback.Item{Source: "local", Ref: file, Title: "Here"}
+	moved := queue.Item{Source: "local", Ref: "/nowhere/gone.flac", Title: "Gone"}
+	here := queue.Item{Source: "local", Ref: file, Title: "Here"}
 	saveQueue(t, data, 0, moved, here)
 	require.NoError(t, createPlaylist(ctx, &out, data, "Mix"))
-	require.NoError(t, addToPlaylist(ctx, &out, data, "Mix", playback.PickQueue))
+	require.NoError(t, addToPlaylist(ctx, &out, data, "Mix", queue.PickQueue))
 	require.NoError(t, createPlaylist(ctx, &out, data, "Empty"))
 
 	ctrl := remotemocks.NewMockController(t)
@@ -62,7 +63,7 @@ func TestPlayRunning(t *testing.T) {
 	ctrl.EXPECT().State(mock.Anything).Return(playback.State{}, nil).Twice()
 	queued := here
 	queued.From = playlists.Origin(1)
-	ctrl.EXPECT().Play(mock.Anything, []playback.Item{queued}, 0).Return(nil).Twice()
+	ctrl.EXPECT().Play(mock.Anything, []queue.Item{queued}, 0).Return(nil).Twice()
 	ctrl.EXPECT().SetShuffle(mock.Anything, true).Return(nil).Once()
 
 	out.Reset()

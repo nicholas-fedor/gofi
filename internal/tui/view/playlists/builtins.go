@@ -15,7 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/availability"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/style"
@@ -52,14 +52,14 @@ func (s *openPlaylist) builtin() string {
 //   - at: the row's place.
 //
 // Returns:
-//   - playback.Item: the item.
+//   - queue.Item: the item.
 //   - bool: whether the row is a track that can play.
-func (s *openPlaylist) builtinItem(at int) (playback.Item, bool) {
+func (s *openPlaylist) builtinItem(at int) (queue.Item, bool) {
 	if !s.builtinPlays(at) {
-		return playback.Item{}, false
+		return queue.Item{}, false
 	}
 
-	item := playback.ItemOf(s.list.Tracks[at])
+	item := queue.ItemOf(s.list.Tracks[at])
 
 	item.From = originOf(&s.album)
 
@@ -218,7 +218,7 @@ func loadBuiltin(ctx context.Context, gen uint64, lists Builtins, playlist *cata
 //
 // Returns:
 //   - table.Row: the row.
-func builtinRow(open *openPlaylist, at int, number string, raw *playback.Item) table.Row {
+func builtinRow(open *openPlaylist, at int, number string, raw *queue.Item) table.Row {
 	track := &open.list.Tracks[at]
 	row := table.Row{
 		Cells:   []string{number, track.Title, track.Artist, detailOrigin(open, at), ""},

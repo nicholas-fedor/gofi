@@ -16,7 +16,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/artwork"
 	"github.com/nicholas-fedor/gofi/internal/tui/canvas"
@@ -153,7 +153,7 @@ func (favoriteRefs) Artist(*catalog.Artist) bool {
 }
 
 // Queued reports whether the item's Ref is marked.
-func (f favoriteRefs) Queued(item *playback.Item) bool {
+func (f favoriteRefs) Queued(item *queue.Item) bool {
 	return f[item.Ref]
 }
 
@@ -313,14 +313,14 @@ func testCall(t *testing.T) func(fn func(ctx context.Context) error) tea.Cmd {
 // testLoad loads the items and acts on them at once under the test's context. It delivers how
 // both went as a loadedMsg.
 func testLoad(t *testing.T) func(
-	key string, gen uint64, items func(ctx context.Context) ([]playback.Item, error),
-	act func(ctx context.Context, items []playback.Item) error,
+	key string, gen uint64, items func(ctx context.Context) ([]queue.Item, error),
+	act func(ctx context.Context, items []queue.Item) error,
 ) tea.Cmd {
 	t.Helper()
 
 	return func(
-		key string, gen uint64, items func(ctx context.Context) ([]playback.Item, error),
-		act func(ctx context.Context, items []playback.Item) error,
+		key string, gen uint64, items func(ctx context.Context) ([]queue.Item, error),
+		act func(ctx context.Context, items []queue.Item) error,
 	) tea.Cmd {
 		return func() tea.Msg {
 			loaded, err := items(t.Context())

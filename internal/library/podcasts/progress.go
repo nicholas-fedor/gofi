@@ -11,6 +11,7 @@ import (
 	"github.com/rs/zerolog"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
@@ -214,7 +215,7 @@ func (p *progress) ranOut(state *playback.State) bool {
 		return false
 	}
 
-	return slices.ContainsFunc(state.Queue, func(entry playback.Entry) bool { return entry.ID == p.entry })
+	return slices.ContainsFunc(state.Queue, func(entry queue.Entry) bool { return entry.ID == p.entry })
 }
 
 // save records the position of the episode followed, unless it has not moved since the last
@@ -246,7 +247,7 @@ func (p *progress) save(ctx context.Context) {
 //   - id: the episode's ID.
 //   - state: the snapshot.
 //   - item: the current entry's item.
-func (p *progress) track(id int64, state *playback.State, item *playback.Item) {
+func (p *progress) track(id int64, state *playback.State, item *queue.Item) {
 	if p.episode == 0 {
 		p.episode, p.entry, p.saved, p.savedAt, p.finished = id, state.Current, -1, time.Now(), false
 	}
@@ -266,9 +267,9 @@ func (p *progress) track(id int64, state *playback.State, item *playback.Item) {
 // Returns:
 //   - int64: the episode's ID. It is 0 for an entry that is no episode, and when playback
 //     stopped or the entry still opens.
-//   - *playback.Item: the entry's item, or nil.
+//   - *queue.Item: the entry's item, or nil.
 //   - bool: whether the episode plays, rather than being paused.
-func currentEpisode(state *playback.State) (int64, *playback.Item, bool) {
+func currentEpisode(state *playback.State) (int64, *queue.Item, bool) {
 	idx := state.Index()
 	if idx < 0 || state.Status == playback.StatusStopped || state.Loading {
 		return 0, nil, false

@@ -18,6 +18,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ipc/ipctest"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	remotemocks "github.com/nicholas-fedor/gofi/internal/playback/remote/mocks"
 	"github.com/nicholas-fedor/gofi/internal/playback/resume"
 	"github.com/nicholas-fedor/gofi/internal/session"
@@ -44,9 +45,9 @@ func (failingWriter) Write([]byte) (int, error) {
 //   - title: the title, which the ref follows.
 //
 // Returns:
-//   - playback.Item: the item.
-func song(title string) playback.Item {
-	return playback.Item{
+//   - queue.Item: the item.
+func song(title string) queue.Item {
+	return queue.Item{
 		Source: "subsonic:3", Ref: "tr-" + title, Title: title, Artist: "Massive Attack", Album: "Mezzanine",
 		AlbumRef: "al-1", Format: audio.Format{Codec: "FLAC", BitDepth: 16, SampleRate: 44100, Bitrate: 0},
 		Gain: audio.Gain{}, Year: 1998, Disc: 0, Number: 1, TrackCount: 0, Duration: 3*time.Minute + 5*time.Second,
@@ -56,9 +57,9 @@ func song(title string) playback.Item {
 // fip returns a radio station's queue item.
 //
 // Returns:
-//   - playback.Item: the item.
-func fip() playback.Item {
-	return playback.Item{
+//   - queue.Item: the item.
+func fip() queue.Item {
+	return queue.Item{
 		Source: "radio", Ref: "https://ice.example/fip.mp3", Title: "FIP", Artist: "", Album: "", AlbumRef: "",
 		Format: audio.Format{Codec: "", BitDepth: 0, SampleRate: 0, Bitrate: 0}, Gain: audio.Gain{}, Year: 0,
 		Disc: 0, Number: 0, TrackCount: 0, Duration: 0,
@@ -73,7 +74,7 @@ func fip() playback.Item {
 //   - data: the data directory.
 //   - current: the index of the current item, or -1 for none.
 //   - items: the items, in added order, which is also their play order.
-func saveQueue(t *testing.T, data string, current int, items ...playback.Item) {
+func saveQueue(t *testing.T, data string, current int, items ...queue.Item) {
 	t.Helper()
 
 	sess, err := session.Open(t.Context(), data)
@@ -84,8 +85,8 @@ func saveQueue(t *testing.T, data string, current int, items ...playback.Item) {
 		order = append(order, i)
 	}
 
-	saved := playback.Saved{
-		Items: items, Order: order, Current: current, Position: 0, Volume: 1, Repeat: playback.RepeatOff,
+	saved := queue.Saved{
+		Items: items, Order: order, Current: current, Position: 0, Volume: 1, Repeat: queue.RepeatOff,
 		Shuffle: false,
 	}
 
@@ -129,8 +130,8 @@ func TestEditAlone(t *testing.T) {
 	saveQueue(t, data, 1, song("A"), song("B"), fip(), song("C"))
 
 	require.NoError(t, createPlaylist(ctx, &out, data, "Road  Trip"))
-	require.NoError(t, addToPlaylist(ctx, &out, data, "road trip", playback.PickCurrent))
-	require.NoError(t, addToPlaylist(ctx, &out, data, "Road Trip", playback.PickQueue))
+	require.NoError(t, addToPlaylist(ctx, &out, data, "road trip", queue.PickCurrent))
+	require.NoError(t, addToPlaylist(ctx, &out, data, "Road Trip", queue.PickQueue))
 	require.NoError(t, removeFromPlaylist(ctx, &out, data, "Road Trip", []int{1, 1}))
 	require.NoError(t, moveInPlaylist(ctx, &out, data, "Road Trip", 3, 1))
 	require.NoError(t, renamePlaylist(ctx, &out, data, "road trip", "Night Drive"))
@@ -172,14 +173,14 @@ func TestEditRunning(t *testing.T) {
 	var out bytes.Buffer
 
 	st := playback.State{
-		Queue: []playback.Entry{{Item: song("A"), ID: 1}, {Item: song("B"), ID: 2}}, Current: 2,
+		Queue: []queue.Entry{{Item: song("A"), ID: 1}, {Item: song("B"), ID: 2}}, Current: 2,
 		Status: playback.StatusPlaying,
 	}
 	ctrl.EXPECT().State(mock.Anything).Return(st, nil).Twice()
 
 	require.NoError(t, createPlaylist(ctx, &out, data, "Mix"))
-	require.NoError(t, addToPlaylist(ctx, &out, data, "Mix", playback.PickCurrent))
-	require.NoError(t, addToPlaylist(ctx, &out, data, "Mix", playback.PickQueue))
+	require.NoError(t, addToPlaylist(ctx, &out, data, "Mix", queue.PickCurrent))
+	require.NoError(t, addToPlaylist(ctx, &out, data, "Mix", queue.PickQueue))
 	require.NoError(t, moveInPlaylist(ctx, &out, data, "Mix", 1, 3))
 	require.NoError(t, removeFromPlaylist(ctx, &out, data, "Mix", []int{1, 2}))
 	require.NoError(t, renamePlaylist(ctx, &out, data, "Mix", "Mix 2"))

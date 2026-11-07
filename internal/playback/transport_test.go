@@ -10,6 +10,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 )
 
 // TestPlayAdvancesThroughQueue covers that Play starts the chosen entry and that playback moves
@@ -78,13 +80,13 @@ func TestRepeat(t *testing.T) {
 
 		ctx := t.Context()
 		h := newHarness(t, map[string]int{"a": 100, "b": 100})
-		require.NoError(t, h.c.SetRepeat(ctx, RepeatOne))
+		require.NoError(t, h.c.SetRepeat(ctx, queue.RepeatOne))
 		require.NoError(t, h.c.Play(ctx, items("a", "b"), 0))
 
 		st := h.play(t, 250)
 		assert.Equal(t, "a", current(&st))
 		assert.Equal(t, 50*time.Millisecond, st.Position)
-		assert.Equal(t, RepeatOne, st.Repeat)
+		assert.Equal(t, queue.RepeatOne, st.Repeat)
 
 		require.NoError(t, h.c.Next(ctx))
 		assert.Equal(t, "b", current(new(h.settle(t))))
@@ -96,7 +98,7 @@ func TestRepeat(t *testing.T) {
 		ctx := t.Context()
 		h := newHarness(t, map[string]int{"a": 100, "b": 100})
 		require.NoError(t, h.c.Play(ctx, items("a", "b"), 0))
-		require.NoError(t, h.c.SetRepeat(ctx, RepeatAll))
+		require.NoError(t, h.c.SetRepeat(ctx, queue.RepeatAll))
 
 		st := h.play(t, 250)
 		assert.Equal(t, "a", current(&st))
@@ -108,9 +110,9 @@ func TestRepeat(t *testing.T) {
 
 		ctx := t.Context()
 		h := newHarness(t, map[string]int{"a": 100})
-		require.NoError(t, h.c.SetRepeat(ctx, RepeatOne))
+		require.NoError(t, h.c.SetRepeat(ctx, queue.RepeatOne))
 		require.NoError(t, h.c.Play(ctx, items("a"), 0))
-		require.NoError(t, h.c.SetRepeat(ctx, RepeatOff))
+		require.NoError(t, h.c.SetRepeat(ctx, queue.RepeatOff))
 
 		assert.Equal(t, StatusStopped, h.play(t, 200).Status)
 	})
@@ -231,7 +233,7 @@ func TestSeek(t *testing.T) {
 	ctx := t.Context()
 	h := newHarness(t, map[string]int{"a": 10000})
 
-	require.ErrorIs(t, h.c.Seek(ctx, time.Second), ErrNothingPlaying)
+	require.ErrorIs(t, h.c.Seek(ctx, time.Second), queue.ErrNothingPlaying)
 
 	require.NoError(t, h.c.Play(ctx, items("a"), 0))
 	h.play(t, 100)
@@ -317,7 +319,7 @@ func TestRestoredQueueKeepsItsOffset(t *testing.T) {
 
 				h, resumer := newResuming(t, kind, map[string]int{"b": 5000})
 
-				saved := &Saved{Items: items("b"), Order: []int{0}, Current: 0, Position: tt.saved, Volume: 1}
+				saved := &queue.Saved{Items: items("b"), Order: []int{0}, Current: 0, Position: tt.saved, Volume: 1}
 				require.NoError(t, h.c.Restore(t.Context(), saved))
 				require.NoError(t, h.c.Resume(t.Context()))
 
@@ -349,7 +351,7 @@ func TestRestoreVolume(t *testing.T) {
 			t.Parallel()
 
 			h := newHarness(t, map[string]int{"a": 1000})
-			saved := &Saved{Items: items("a"), Order: []int{0}, Current: 0, Position: 0, Volume: tt.saved}
+			saved := &queue.Saved{Items: items("a"), Order: []int{0}, Current: 0, Position: 0, Volume: tt.saved}
 
 			require.NoError(t, h.c.Restore(t.Context(), saved))
 			assert.InDelta(t, tt.want, h.settle(t).Volume, 0)

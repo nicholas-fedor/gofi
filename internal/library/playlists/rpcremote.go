@@ -8,7 +8,7 @@ import (
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/ipc"
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 )
 
 // Remote changes and plays the playlists of the running gofi over its socket. A call's failure is
@@ -43,7 +43,7 @@ var _ Service = Remote{Client: nil}
 // Returns:
 //   - Added: the playlist after the add, and how many items were added and left out.
 //   - error: the call failure.
-func (r Remote) AddPicked(ctx context.Context, name string, pick playback.Pick) (Added, error) {
+func (r Remote) AddPicked(ctx context.Context, name string, pick queue.Pick) (Added, error) {
 	result, err := ipc.Call(ctx, r.Client, addMethod, addParams{Name: name, Pick: pick.String()})
 	if err != nil {
 		return Added{}, err //nolint:wrapcheck // The running gofi says what failed.

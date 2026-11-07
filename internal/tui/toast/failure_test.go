@@ -19,6 +19,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio/engine"
 	"github.com/nicholas-fedor/gofi/internal/audio/output"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 )
 
 // errRefused stands in for a failure no toast names, such as a refused controller call.
@@ -43,7 +44,7 @@ func TestFailure(t *testing.T) {
 		body string
 	}{
 		{name: "no failure", err: nil},
-		{name: "nothing playing", err: fmt.Errorf("seek: %w", playback.ErrNothingPlaying)},
+		{name: "nothing playing", err: fmt.Errorf("seek: %w", queue.ErrNothingPlaying)},
 		{name: "not seekable", err: fmt.Errorf("seek: %w", audio.ErrNotSeekable)},
 		{name: "not current", err: fmt.Errorf("seek: %w", engine.ErrNotCurrent)},
 		{name: "entry gone", err: fmt.Errorf("remove: %w", playback.ErrNotFound)},
@@ -61,8 +62,8 @@ func TestFailure(t *testing.T) {
 		{
 			name: "an entry that would not play",
 			err: errors.Join(
-				&playback.PlayError{Err: errRefused, Op: "open", Title: "Dead Air", ID: 3},
-				&playback.PlayError{Err: errRefused, Op: "open", Title: "Groove Salad", ID: 4},
+				&queue.PlayError{Err: errRefused, Op: "open", Title: "Dead Air", ID: 3},
+				&queue.PlayError{Err: errRefused, Op: "open", Title: "Groove Salad", ID: 4},
 			),
 			title: PlayTitle + " Dead Air", body: LogBody,
 		},
@@ -88,7 +89,7 @@ func TestFail(t *testing.T) {
 
 	var stack Stack
 
-	assert.Nil(t, stack.Fail(fmt.Errorf("seek: %w", playback.ErrNothingPlaying), PlayTitle))
+	assert.Nil(t, stack.Fail(fmt.Errorf("seek: %w", queue.ErrNothingPlaying), PlayTitle))
 	assert.Empty(t, stack.Shown())
 
 	assert.Nil(t, stack.Fail(fmt.Errorf("audio output: %w: busy", output.ErrDevice), PlayTitle))
@@ -108,7 +109,7 @@ func TestFailBrief(t *testing.T) {
 		assert.Empty(t, stack.Shown())
 
 		start := time.Now()
-		failed := &playback.PlayError{Err: errRefused, Op: "open", Title: "Talk Radio Europe", ID: 1}
+		failed := &queue.PlayError{Err: errRefused, Op: "open", Title: "Talk Radio Europe", ID: 1}
 		timer := stack.FailBrief(failed, PlayTitle)
 		assert.Equal(t, []Item{{
 			Expires: start.Add(warningTimeout), Title: "Could not play Talk Radio Europe", Body: LogBody, Kind: Error,

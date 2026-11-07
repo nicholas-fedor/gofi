@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/keymap"
 	viewmocks "github.com/nicholas-fedor/gofi/internal/tui/view/mocks"
@@ -27,7 +27,7 @@ import (
 func TestDetailClick(t *testing.T) {
 	t.Parallel()
 
-	items := playback.QueueOf(designtest.DetailTracks())
+	items := queue.Of(designtest.DetailTracks())
 	ctrl := viewmocks.NewMockPlayer(t)
 	s := loadedDetail(t, ctrl, 15)
 
@@ -82,7 +82,7 @@ func TestDetailDoubleClick(t *testing.T) {
 	t.Parallel()
 
 	ctrl := viewmocks.NewMockPlayer(t)
-	ctrl.EXPECT().Play(mock.Anything, mock.AnythingOfType("[]playback.Item"), 1).Return(nil).Once()
+	ctrl.EXPECT().Play(mock.Anything, mock.AnythingOfType("[]queue.Item"), 1).Return(nil).Once()
 
 	s := loadedDetail(t, ctrl, 15)
 
@@ -119,7 +119,7 @@ func TestDetailScroll(t *testing.T) {
 func TestDetailPlayZonePlay(t *testing.T) {
 	t.Parallel()
 
-	items := playback.QueueOf(designtest.DetailTracks())
+	items := queue.Of(designtest.DetailTracks())
 	ctrl := viewmocks.NewMockPlayer(t)
 
 	mock.InOrder(
@@ -141,5 +141,5 @@ func TestDetailPlayZonePlay(t *testing.T) {
 	require.True(t, ok)
 	require.ErrorIs(t, msg.err, errDetailGone)
 
-	assert.Nil(t, widget.Play(widget.PlayZone{Shuffle: true}, testCall(t), ctrl, []playback.Item(nil)), "nothing plays without items")
+	assert.Nil(t, widget.Play(widget.PlayZone{Shuffle: true}, testCall(t), ctrl, []queue.Item(nil)), "nothing plays without items")
 }

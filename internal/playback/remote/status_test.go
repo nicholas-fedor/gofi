@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 )
 
 // TestStatusOf covers the wire form carrying the current entry's display metadata, the queue's
@@ -21,10 +22,10 @@ func TestStatusOf(t *testing.T) {
 
 	st := playback.State{
 		Err: errRefused,
-		Queue: []playback.Entry{
-			{Item: playback.Item{Source: "local", Ref: "/a.flac", Title: "Before"}, ID: 2},
+		Queue: []queue.Entry{
+			{Item: queue.Item{Source: "local", Ref: "/a.flac", Title: "Before"}, ID: 2},
 			{
-				Item: playback.Item{
+				Item: queue.Item{
 					Source: "subsonic", Ref: "secret-ref", Title: "Teardrop", Artist: "Massive Attack",
 					Album: "Mezzanine", Year: 1998, Duration: 329 * time.Second,
 				},
@@ -32,7 +33,7 @@ func TestStatusOf(t *testing.T) {
 			},
 		},
 		Version: 2, QueueVersion: 7, Current: 3, Position: 1500 * time.Millisecond, Duration: 329 * time.Second,
-		Volume: 0.25, Status: playback.StatusPaused, Repeat: playback.RepeatOff, Shuffle: false,
+		Volume: 0.25, Status: playback.StatusPaused, Repeat: queue.RepeatOff, Shuffle: false,
 	}
 
 	assert.Equal(t, Status{
@@ -59,7 +60,7 @@ func TestStatusOf(t *testing.T) {
 func TestParseRepeat(t *testing.T) {
 	t.Parallel()
 
-	for _, mode := range []playback.Repeat{playback.RepeatOff, playback.RepeatAll, playback.RepeatOne} {
+	for _, mode := range []queue.Repeat{queue.RepeatOff, queue.RepeatAll, queue.RepeatOne} {
 		got, err := ParseRepeat(mode.String())
 		require.NoError(t, err)
 		assert.Equal(t, mode, got)

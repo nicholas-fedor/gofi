@@ -13,7 +13,7 @@ import (
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
@@ -55,7 +55,7 @@ type Heard struct {
 	// StreamTitle is what a station's stream said was on air when the play counted, or "".
 	StreamTitle string
 	// Item is the queue entry's item, whose ref is a station's stream address for a station.
-	Item playback.Item
+	Item queue.Item
 	// Heard is how long the entry had been heard when the play counted.
 	Heard time.Duration
 }

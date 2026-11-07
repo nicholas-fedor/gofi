@@ -18,7 +18,7 @@ import (
 // Returns:
 //   - bool: whether the entry is queued and its item is live.
 func (c *Controller) isLive(id uint64) bool {
-	entry, ok := c.queue.entry(id)
+	entry, ok := c.queue.Entry(id)
 
 	return ok && c.opener.Live(&entry.Item)
 }
@@ -33,7 +33,7 @@ func (c *Controller) isLive(id uint64) bool {
 //   - id: the entry the track plays.
 //   - dec: the track's decoder.
 func (c *Controller) recordLive(id uint64, dec *decode.Decoded) {
-	entry, ok := c.queue.entry(id)
+	entry, ok := c.queue.Entry(id)
 	if !ok || dec.Live == nil {
 		return
 	}
@@ -68,7 +68,7 @@ func (c *Controller) takeTitles() bool {
 		}
 
 		title, fresh := feed.Title()
-		entry, ok := c.queue.entry(id)
+		entry, ok := c.queue.Entry(id)
 
 		if fresh && ok {
 			c.titles[streamKey(entry.Item.Source, entry.Item.Ref)] = title
@@ -85,9 +85,9 @@ func (c *Controller) takeTitles() bool {
 
 // dropUnqueued drops the details and titles of the streams no queue entry plays.
 func (c *Controller) dropUnqueued() {
-	queued := make(map[string]bool, len(c.queue.entries))
-	for i := range c.queue.entries {
-		queued[streamKey(c.queue.entries[i].Item.Source, c.queue.entries[i].Item.Ref)] = true
+	queued := make(map[string]bool, len(c.queue.Entries))
+	for i := range c.queue.Entries {
+		queued[streamKey(c.queue.Entries[i].Item.Source, c.queue.Entries[i].Item.Ref)] = true
 	}
 
 	maps.DeleteFunc(c.streams, func(key string, _ audio.Live) bool { return !queued[key] })

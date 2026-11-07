@@ -17,7 +17,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/paging"
 	"github.com/nicholas-fedor/gofi/internal/tui/view"
@@ -130,7 +130,7 @@ func (s *openPlaylist) addTrack() tea.Cmd {
 			return nil
 		}
 
-		items = []playback.Item{item}
+		items = []queue.Item{item}
 	}
 
 	return s.call(func(ctx context.Context) error { return addAll(ctx, ctrl, items) })
@@ -230,43 +230,43 @@ func (s *openPlaylist) play() tea.Cmd {
 }
 
 // queue returns the queue items that play the detail's tracks. For a playlist, they are the
-// tracks its source does not know to be unavailable, as [playback.ListQueue] makes them. For one
+// tracks its source does not know to be unavailable, as [queue.OfList] makes them. For one
 // of gofi's own playlists, they are the entries that can still play, as they are. For Favorites
 // or Recently played, they are the tracks that can play.
 //
 // Returns:
-//   - []playback.Item: the items, in order.
-func (s *openPlaylist) queue() []playback.Item {
+//   - []queue.Item: the items, in order.
+func (s *openPlaylist) queue() []queue.Item {
 	items, _ := s.queueFrom(0)
 
 	return items
 }
 
 // queueFrom returns the queue that plays the detail's rows from one of them, as
-// [playback.QueueFrom] makes it. For one of gofi's own playlists, it holds the entries that can
+// [queue.From] makes it. For one of gofi's own playlists, it holds the entries that can
 // still play, as they are. For Favorites or Recently played, it holds the tracks that can play.
 // For another playlist, it holds the tracks its source does not know to be unavailable, as
-// [playback.ListQueue] makes them.
+// [queue.OfList] makes them.
 //
 // Parameters:
 //   - from: the row to play from.
 //
 // Returns:
-//   - []playback.Item: the items that can play.
+//   - []queue.Item: the items that can play.
 //   - int: the index of the item to play first, len of the items when no row from from on can
 //     play.
-func (s *openPlaylist) queueFrom(from int) ([]playback.Item, int) {
+func (s *openPlaylist) queueFrom(from int) ([]queue.Item, int) {
 	switch {
 	case s.builtin() != "":
-		return playback.QueueFrom(len(s.list.Tracks), s.builtinItem, from)
+		return queue.From(len(s.list.Tracks), s.builtinItem, from)
 	case s.entries != nil:
-		return playback.QueueFrom(len(s.entries), func(at int) (playback.Item, bool) {
+		return queue.From(len(s.entries), func(at int) (queue.Item, bool) {
 			return s.entries[at].Item, s.entries[at].Availability == availability.Available
 		}, from)
 	default:
 		items := s.trackQueue()
 
-		return playback.QueueFrom(len(items), func(at int) (playback.Item, bool) {
+		return queue.From(len(items), func(at int) (queue.Item, bool) {
 			return items[at], at >= len(s.list.Tracks) || !isGone(s.gone, &s.list.Tracks[at])
 		}, from)
 	}
@@ -285,17 +285,17 @@ func (s *openPlaylist) start(gen uint64) {
 }
 
 // trackQueue returns one queue item per track of the detail, in order, whether it can play or
-// not. A playlist's items are as [playback.ListQueue] makes them. An entry of one of gofi's own
+// not. A playlist's items are as [queue.OfList] makes them. An entry of one of gofi's own
 // playlists is its own item, as it is.
 //
 // Returns:
-//   - []playback.Item: one item per track.
-func (s *openPlaylist) trackQueue() []playback.Item {
+//   - []queue.Item: one item per track.
+func (s *openPlaylist) trackQueue() []queue.Item {
 	if s.entries == nil {
-		return playback.ListQueue(s.list.Tracks, originOf(&s.album))
+		return queue.OfList(s.list.Tracks, originOf(&s.album))
 	}
 
-	items := make([]playback.Item, 0, len(s.entries))
+	items := make([]queue.Item, 0, len(s.entries))
 	for i := range s.entries {
 		items = append(items, s.entries[i].Item)
 	}

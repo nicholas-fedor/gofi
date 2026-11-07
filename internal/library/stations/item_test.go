@@ -10,7 +10,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/catalog"
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
@@ -23,7 +23,7 @@ func TestItem(t *testing.T) {
 
 	item := Item("FIP", "https://fip.example/fip.aac", "AAC", 192)
 
-	assert.Equal(t, playback.Item{
+	assert.Equal(t, queue.Item{
 		Source: source.RadioKey, Ref: "https://fip.example/fip.aac", Title: "FIP", Artist: "", Album: "",
 		AlbumRef: "", Genre: "", From: catalog.Origin{Source: "", Ref: ""},
 		Format: audio.Format{Codec: "AAC", BitDepth: 0, SampleRate: 0, Bitrate: 192}, Gain: audio.Gain{},

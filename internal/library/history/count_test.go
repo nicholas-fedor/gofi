@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 )
 
 // TestCountThirtySeconds covers a long track. Heard for 29 seconds it does not count, and heard for
@@ -101,7 +102,7 @@ func TestCountLoading(t *testing.T) {
 	t.Parallel()
 
 	synctest.Test(t, func(t *testing.T) {
-		episode := playback.Entry{ID: 1, Item: playback.Item{
+		episode := queue.Entry{ID: 1, Item: queue.Item{
 			Source: "podcast", Ref: "7", Title: "Bonus", Artist: "Gofi Radio", Album: "Members Only",
 			Duration: time.Hour,
 		}}
@@ -134,7 +135,7 @@ func TestCountStation(t *testing.T) {
 	t.Parallel()
 
 	synctest.Test(t, func(t *testing.T) {
-		station := playback.Entry{ID: 1, Item: playback.Item{
+		station := queue.Entry{ID: 1, Item: queue.Item{
 			Source: "radio", Ref: "https://ice.somafm.com/groovesalad", Title: "Groove Salad",
 		}}
 		p := newPlayer(t, station)
@@ -192,7 +193,7 @@ func TestCountReconnecting(t *testing.T) {
 	t.Parallel()
 
 	synctest.Test(t, func(t *testing.T) {
-		station := playback.Entry{ID: 1, Item: playback.Item{
+		station := queue.Entry{ID: 1, Item: queue.Item{
 			Source: "radio", Ref: "https://radio.example/live",
 			Title: "Live",
 		}}

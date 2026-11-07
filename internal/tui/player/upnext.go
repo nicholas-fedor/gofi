@@ -11,6 +11,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/format"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/style"
@@ -81,7 +82,7 @@ func DrawQueueArea(cv *canvas.Canvas, st *playback.State, cursor, divider int, z
 //   - zones: the zones the rows take clicks with.
 //   - pal: the styles to draw with.
 func drawQueueRows(
-	cv *canvas.Canvas, area *layout.Rect, entries []playback.Entry, cursor int, zones *Zones, pal *style.Palette,
+	cv *canvas.Canvas, area *layout.Rect, entries []queue.Entry, cursor int, zones *Zones, pal *style.Palette,
 ) {
 	// Wide windows add an artist column between the title and the length.
 	width, end := cv.Width(), area.Col+area.Width
@@ -159,7 +160,7 @@ func DrawNextLabel(cv *canvas.Canvas, row int, zones *Zones, pal *style.Palette)
 //
 // Returns:
 //   - string: the entry count and total length in minutes.
-func QueueSummary(entries []playback.Entry) string {
+func QueueSummary(entries []queue.Entry) string {
 	var total time.Duration
 
 	timed := 0
@@ -192,7 +193,7 @@ func QueueSummary(entries []playback.Entry) string {
 //
 // Returns:
 //   - string: LiveLength, or the length, such as "6:05".
-func EntryLength(item *playback.Item) string {
+func EntryLength(item *queue.Item) string {
 	if stations.IsStation(item) {
 		return LiveLength
 	}

@@ -9,6 +9,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/format"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/keymap"
@@ -218,7 +219,7 @@ func drawButtons(cv *canvas.Canvas, area *layout.Rect, spec *style.Panel, pal *s
 //
 // Returns:
 //   - int: how many rows it drew.
-func drawStations(cv *canvas.Canvas, rows *layout.Rect, state *State, playing *playback.Item, pal *style.Palette) int {
+func drawStations(cv *canvas.Canvas, rows *layout.Rect, state *State, playing *queue.Item, pal *style.Palette) int {
 	cols := layoutColumns(rows)
 
 	if state.err != nil {

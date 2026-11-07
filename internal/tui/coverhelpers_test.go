@@ -20,6 +20,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	sourcemocks "github.com/nicholas-fedor/gofi/internal/source/mocks"
 	"github.com/nicholas-fedor/gofi/internal/tui/artwork"
@@ -234,7 +235,7 @@ func truecolor(t *testing.T, m *Model) {
 //   - playback.State: the state.
 func playingAlbum(key, album string) playback.State {
 	return playback.State{
-		Queue: []playback.Entry{{ID: 1, Item: playback.Item{
+		Queue: []queue.Entry{{ID: 1, Item: queue.Item{
 			Source: key, Ref: "/music/Massive Attack/Mezzanine/01 Angel.flac", Title: "Angel",
 			Artist: "Massive Attack", Album: "Mezzanine", AlbumRef: album, Year: 1998, Duration: designtest.MinSec(6, 19),
 		}}},

@@ -11,7 +11,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/library/availability"
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
@@ -96,13 +96,13 @@ func (c *StoreChecker) Check(ctx context.Context, favs []Favorite) ([]availabili
 //   - error: the check failure.
 func (c *StoreChecker) checkTracks(ctx context.Context, favs []Favorite, found []availability.Availability) error {
 	var (
-		items  []playback.Item
+		items  []queue.Item
 		places []int
 	)
 
 	for i := range favs {
 		if favs[i].Kind == KindTrack {
-			items = append(items, playback.Item{
+			items = append(items, queue.Item{
 				Source: favs[i].Source, Ref: favs[i].Ref, Title: favs[i].Title, Artist: favs[i].Artist,
 				Album: favs[i].Album, AlbumRef: favs[i].AlbumRef, Genre: "", From: catalog.Origin{Source: "", Ref: ""},
 				Format: audio.Format{}, Gain: audio.Gain{},

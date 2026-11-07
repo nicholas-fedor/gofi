@@ -9,7 +9,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 )
 
 // TestCreate covers creating playlists:
@@ -120,14 +120,14 @@ func TestDelete(t *testing.T) {
 	for _, name := range []string{"A", "B"} {
 		_, err := lib.Create(ctx, name)
 		require.NoError(t, err)
-		_, err = lib.Add(ctx, name, []playback.Item{song("One"), song("Two")})
+		_, err = lib.Add(ctx, name, []queue.Item{song("One"), song("Two")})
 		require.NoError(t, err)
 	}
 
 	asked, err := lib.Find(ctx, "a")
 	require.NoError(t, err)
 
-	_, err = lib.Add(ctx, "A", []playback.Item{song("Three")})
+	_, err = lib.Add(ctx, "A", []queue.Item{song("Three")})
 	require.NoError(t, err)
 
 	_, err = lib.Delete(ctx, asked.ID, asked.Count)

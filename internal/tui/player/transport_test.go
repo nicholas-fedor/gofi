@@ -8,7 +8,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/style"
 )
@@ -43,8 +43,8 @@ func TestTransportColumns(t *testing.T) {
 				tt.tr.buttonEnd(), tt.tr.nextCol(), tt.tr.repeatCol(),
 			}
 			assert.Equal(t, []int{tt.shuffle, tt.prev, tt.start, tt.stop, tt.next, tt.again}, got)
-			assert.Equal(t, tt.again+1, tt.tr.end(playback.RepeatAll))
-			assert.Equal(t, tt.again+2, tt.tr.end(playback.RepeatOne), "repeat one is two cells wide")
+			assert.Equal(t, tt.again+1, tt.tr.end(queue.RepeatAll))
+			assert.Equal(t, tt.again+2, tt.tr.end(queue.RepeatOne), "repeat one is two cells wide")
 			assert.Equal(t, tt.again+2, tt.tr.slotEnd(), "the slot fits repeat one in every mode")
 			assert.Equal(t, tt.again+1+ModeGap, tt.tr.followCol(), "what follows sits a gap after the plain glyph")
 		})
@@ -56,7 +56,7 @@ func TestTransportColumns(t *testing.T) {
 func TestRepeatSlotFitsEveryGlyph(t *testing.T) {
 	t.Parallel()
 
-	for _, mode := range []playback.Repeat{playback.RepeatOff, playback.RepeatAll, playback.RepeatOne} {
+	for _, mode := range []queue.Repeat{queue.RepeatOff, queue.RepeatAll, queue.RepeatOne} {
 		assert.LessOrEqual(t, canvas.Width(repeatGlyph(mode)), repeatSlot, mode.String())
 	}
 
@@ -67,9 +67,9 @@ func TestRepeatSlotFitsEveryGlyph(t *testing.T) {
 func TestRepeatGlyph(t *testing.T) {
 	t.Parallel()
 
-	assert.Equal(t, style.GlyphRepeat, repeatGlyph(playback.Repeat(9)))
-	assert.Equal(t, style.GlyphRepeatOne, repeatGlyph(playback.RepeatOne))
-	assert.False(t, repeatOn(playback.Repeat(9)))
+	assert.Equal(t, style.GlyphRepeat, repeatGlyph(queue.Repeat(9)))
+	assert.Equal(t, style.GlyphRepeatOne, repeatGlyph(queue.RepeatOne))
+	assert.False(t, repeatOn(queue.Repeat(9)))
 }
 
 // TestVolumeText covers the volume rounding to a whole percentage after the note glyph.

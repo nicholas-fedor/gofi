@@ -9,7 +9,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/history"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/library/stations/directory"
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 )
 
 // Row is the row under a view's cursor, which the TUI's shared keys act on, such as the favorite
@@ -20,7 +20,7 @@ type Row struct {
 	// Play is the row's play, for a row of Recently played.
 	Play *history.Play
 	// Item is the row's queue item, for a queue entry or what plays.
-	Item *playback.Item
+	Item *queue.Item
 	// Station is the row's station, for a station the user added.
 	Station *stations.Station
 	// Found is the row's station, for a station the radio directory lists, which gofi keeps once
@@ -57,7 +57,7 @@ func RowOf(kind favorites.Kind) Row {
 //
 // Returns:
 //   - Row: the row.
-func ItemRow(item *playback.Item) Row {
+func ItemRow(item *queue.Item) Row {
 	kind := favorites.KindTrack
 	if stations.IsStation(item) {
 		kind = favorites.KindStation

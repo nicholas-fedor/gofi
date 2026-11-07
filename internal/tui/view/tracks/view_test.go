@@ -13,6 +13,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	sourcemocks "github.com/nicholas-fedor/gofi/internal/source/mocks"
 	"github.com/nicholas-fedor/gofi/internal/tui/canvas"
@@ -91,7 +92,7 @@ func (noMarks) Artist(*catalog.Artist) bool { return false }
 func (noMarks) Track(*catalog.Track) bool { return false }
 
 // Queued reports that no queue entry is a favorite.
-func (noMarks) Queued(*playback.Item) bool { return false }
+func (noMarks) Queued(*queue.Item) bool { return false }
 
 // emptyTracks returns a browser of a server that lists no tracks yet, for the views whose pages
 // land as a test says.

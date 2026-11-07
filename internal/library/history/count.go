@@ -8,6 +8,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/plays"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 )
 
 // play follows one start of a queue entry from snapshot to snapshot. It keeps only what the rule
@@ -18,7 +19,7 @@ type play struct {
 	// stream is the stream title at the last snapshot.
 	stream string
 	// item is the entry's item.
-	item playback.Item
+	item queue.Item
 	// entry is the queue entry's ID.
 	entry uint64
 	// position is the position at the last snapshot.

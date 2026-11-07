@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
@@ -20,9 +20,9 @@ import (
 //   - names: the titles.
 //
 // Returns:
-//   - []playback.Item: the items.
-func songs(names ...string) []playback.Item {
-	items := make([]playback.Item, 0, len(names))
+//   - []queue.Item: the items.
+func songs(names ...string) []queue.Item {
+	items := make([]queue.Item, 0, len(names))
 	for _, name := range names {
 		items = append(items, song(name))
 	}
@@ -70,7 +70,7 @@ func TestAdd(t *testing.T) {
 	linked := song("Linked")
 	linked.Source, linked.Ref = "youtube:4", "https://www.youtube.com/watch?v=abc"
 
-	added, err := lib.Add(ctx, "mix", []playback.Item{song("B"), station(), linked, song("C")})
+	added, err := lib.Add(ctx, "mix", []queue.Item{song("B"), station(), linked, song("C")})
 	require.NoError(t, err)
 	assert.Equal(t, 2, added.Added)
 	assert.Equal(t, 2, added.Skipped)
@@ -83,7 +83,7 @@ func TestAdd(t *testing.T) {
 	_, err = lib.Add(ctx, "Mix", nil)
 	require.ErrorIs(t, err, ErrNothingToAdd)
 
-	_, err = lib.Add(ctx, "Mix", []playback.Item{station()})
+	_, err = lib.Add(ctx, "Mix", []queue.Item{station()})
 	require.ErrorIs(t, err, ErrNotKept)
 
 	_, err = lib.Add(ctx, "Nothing", songs("D"))
@@ -282,11 +282,11 @@ func TestKeeps(t *testing.T) {
 	addressed := song("Addressed")
 	addressed.Ref = "http://cdn.example/a.mp3"
 
-	for _, item := range []playback.Item{local, episode, song("Remote")} {
+	for _, item := range []queue.Item{local, episode, song("Remote")} {
 		assert.True(t, keeps(&item), item.Title)
 	}
 
-	for _, item := range []playback.Item{station(), nested, empty, addressed} {
+	for _, item := range []queue.Item{station(), nested, empty, addressed} {
 		assert.False(t, keeps(&item), item.Title)
 	}
 }

@@ -16,6 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/history"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
@@ -116,7 +117,7 @@ func TestDetailText(t *testing.T) {
 
 	s := likedRig(t).s.detail
 	from := catalog.Origin{Source: designtest.YouTubeKey, Ref: designtest.LikedRef}
-	playing := playback.ListQueue(s.list.Tracks, from)[designtest.PlayingVideo]
+	playing := queue.OfList(s.list.Tracks, from)[designtest.PlayingVideo]
 
 	row := detailRow(s, designtest.PlayingVideo, "6", &playing)
 	assert.Equal(t, []string{"6", "Dissolved Girl", "Massive Attack", "6:05"}, row.Cells)
@@ -136,7 +137,7 @@ func TestDetailText(t *testing.T) {
 	assert.Equal(t, originOf(&s.album), items[0].From)
 	assert.Equal(t, s.list.Tracks[0].AlbumRef, items[0].AlbumRef, "a video keeps its own album")
 
-	searched := playback.ItemOf(s.list.Tracks[designtest.PlayingVideo])
+	searched := queue.ItemOf(s.list.Tracks[designtest.PlayingVideo])
 	assert.False(t, detailRow(s, designtest.PlayingVideo, "6", &searched).Playing,
 		"a video played from a search marks no playlist")
 
@@ -201,22 +202,22 @@ func TestDetailRows(t *testing.T) {
 	pal := designtest.Palette(t)
 	late := builtinRig(t, designtest.OwnCursor).s.detail
 
-	gone := detailRow(late, 4, "5", &playback.Item{})
+	gone := detailRow(late, 4, "5", &queue.Item{})
 	assert.Equal(t, []string{"5", "Glory Box", "Portishead", "source removed", "5:06"}, gone.Cells)
 	assert.Equal(t, table.Styles{
 		Primary: pal.Dim, Secondary: pal.Dim, Other: pal.Dim, Marker: pal.Dim,
 		Favorite: pal.Style(theme.Accent, theme.Background, false), Failed: pal.Dim,
 	}, detail.TrackStyles(&gone, pal), "an entry that cannot play is dim")
-	assert.False(t, detailRow(late, 0, "1", &playback.Item{}).Pending)
+	assert.False(t, detailRow(late, 0, "1", &queue.Item{}).Pending)
 	assert.Empty(t, detailOrigin(late, designtest.LateNightTracks), "a row past the names has none")
 
 	sc := soundCloudDetail(t)
 
-	preview := detailRow(sc, 0, "1", &playback.Item{})
+	preview := detailRow(sc, 0, "1", &queue.Item{})
 	assert.True(t, preview.Pending, "the preview dims")
 	assert.Equal(t, []string{"1", "Teaser", "preview only", "0:30"}, preview.Cells)
 
-	blocked := detailRow(sc, 1, "2", &playback.Item{})
+	blocked := detailRow(sc, 1, "2", &queue.Item{})
 	assert.True(t, blocked.Pending)
 	assert.Equal(t, "unavailable", blocked.Cells[2])
 }
@@ -260,7 +261,7 @@ func TestTrackQueueFrom(t *testing.T) {
 
 			kept, start := soundCloudDetail(t).queueFrom(tt.cursor)
 
-			assert.Equal(t, []playback.Item{items[2]}, kept)
+			assert.Equal(t, []queue.Item{items[2]}, kept)
 			assert.Equal(t, tt.start, start)
 		})
 	}

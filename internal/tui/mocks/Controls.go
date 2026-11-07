@@ -11,7 +11,7 @@ import (
 	"context"
 	"time"
 
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	mock "github.com/stretchr/testify/mock"
 )
 
@@ -52,7 +52,7 @@ func (_m *MockControls) EXPECT() *MockControls_Expecter {
 }
 
 // Add provides a mock function for the type MockControls
-func (_mock *MockControls) Add(ctx context.Context, items []playback.Item) error {
+func (_mock *MockControls) Add(ctx context.Context, items []queue.Item) error {
 	ret := _mock.Called(ctx, items)
 
 	if len(ret) == 0 {
@@ -60,7 +60,7 @@ func (_mock *MockControls) Add(ctx context.Context, items []playback.Item) error
 	}
 
 	var r0 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, []playback.Item) error); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, []queue.Item) error); ok {
 		r0 = returnFunc(ctx, items)
 	} else {
 		r0 = ret.Error(0)
@@ -75,20 +75,20 @@ type MockControls_Add_Call struct {
 
 // Add is a helper method to define mock.On call
 //   - ctx context.Context
-//   - items []playback.Item
+//   - items []queue.Item
 func (_e *MockControls_Expecter) Add(ctx any, items any) *MockControls_Add_Call {
 	return &MockControls_Add_Call{Call: _e.mock.On("Add", ctx, items)}
 }
 
-func (_c *MockControls_Add_Call) Run(run func(ctx context.Context, items []playback.Item)) *MockControls_Add_Call {
+func (_c *MockControls_Add_Call) Run(run func(ctx context.Context, items []queue.Item)) *MockControls_Add_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
 			arg0 = args[0].(context.Context)
 		}
-		var arg1 []playback.Item
+		var arg1 []queue.Item
 		if args[1] != nil {
-			arg1 = args[1].([]playback.Item)
+			arg1 = args[1].([]queue.Item)
 		}
 		run(
 			arg0,
@@ -103,7 +103,7 @@ func (_c *MockControls_Add_Call) Return(err error) *MockControls_Add_Call {
 	return _c
 }
 
-func (_c *MockControls_Add_Call) RunAndReturn(run func(ctx context.Context, items []playback.Item) error) *MockControls_Add_Call {
+func (_c *MockControls_Add_Call) RunAndReturn(run func(ctx context.Context, items []queue.Item) error) *MockControls_Add_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -331,7 +331,7 @@ func (_c *MockControls_Next_Call) RunAndReturn(run func(ctx context.Context) err
 }
 
 // Play provides a mock function for the type MockControls
-func (_mock *MockControls) Play(ctx context.Context, items []playback.Item, start int) error {
+func (_mock *MockControls) Play(ctx context.Context, items []queue.Item, start int) error {
 	ret := _mock.Called(ctx, items, start)
 
 	if len(ret) == 0 {
@@ -339,7 +339,7 @@ func (_mock *MockControls) Play(ctx context.Context, items []playback.Item, star
 	}
 
 	var r0 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, []playback.Item, int) error); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, []queue.Item, int) error); ok {
 		r0 = returnFunc(ctx, items, start)
 	} else {
 		r0 = ret.Error(0)
@@ -354,21 +354,21 @@ type MockControls_Play_Call struct {
 
 // Play is a helper method to define mock.On call
 //   - ctx context.Context
-//   - items []playback.Item
+//   - items []queue.Item
 //   - start int
 func (_e *MockControls_Expecter) Play(ctx any, items any, start any) *MockControls_Play_Call {
 	return &MockControls_Play_Call{Call: _e.mock.On("Play", ctx, items, start)}
 }
 
-func (_c *MockControls_Play_Call) Run(run func(ctx context.Context, items []playback.Item, start int)) *MockControls_Play_Call {
+func (_c *MockControls_Play_Call) Run(run func(ctx context.Context, items []queue.Item, start int)) *MockControls_Play_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
 			arg0 = args[0].(context.Context)
 		}
-		var arg1 []playback.Item
+		var arg1 []queue.Item
 		if args[1] != nil {
-			arg1 = args[1].([]playback.Item)
+			arg1 = args[1].([]queue.Item)
 		}
 		var arg2 int
 		if args[2] != nil {
@@ -388,7 +388,7 @@ func (_c *MockControls_Play_Call) Return(err error) *MockControls_Play_Call {
 	return _c
 }
 
-func (_c *MockControls_Play_Call) RunAndReturn(run func(ctx context.Context, items []playback.Item, start int) error) *MockControls_Play_Call {
+func (_c *MockControls_Play_Call) RunAndReturn(run func(ctx context.Context, items []queue.Item, start int) error) *MockControls_Play_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -610,7 +610,7 @@ func (_c *MockControls_Seek_Call) RunAndReturn(run func(ctx context.Context, pos
 }
 
 // SetRepeat provides a mock function for the type MockControls
-func (_mock *MockControls) SetRepeat(ctx context.Context, mode playback.Repeat) error {
+func (_mock *MockControls) SetRepeat(ctx context.Context, mode queue.Repeat) error {
 	ret := _mock.Called(ctx, mode)
 
 	if len(ret) == 0 {
@@ -618,7 +618,7 @@ func (_mock *MockControls) SetRepeat(ctx context.Context, mode playback.Repeat) 
 	}
 
 	var r0 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, playback.Repeat) error); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, queue.Repeat) error); ok {
 		r0 = returnFunc(ctx, mode)
 	} else {
 		r0 = ret.Error(0)
@@ -633,20 +633,20 @@ type MockControls_SetRepeat_Call struct {
 
 // SetRepeat is a helper method to define mock.On call
 //   - ctx context.Context
-//   - mode playback.Repeat
+//   - mode queue.Repeat
 func (_e *MockControls_Expecter) SetRepeat(ctx any, mode any) *MockControls_SetRepeat_Call {
 	return &MockControls_SetRepeat_Call{Call: _e.mock.On("SetRepeat", ctx, mode)}
 }
 
-func (_c *MockControls_SetRepeat_Call) Run(run func(ctx context.Context, mode playback.Repeat)) *MockControls_SetRepeat_Call {
+func (_c *MockControls_SetRepeat_Call) Run(run func(ctx context.Context, mode queue.Repeat)) *MockControls_SetRepeat_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
 			arg0 = args[0].(context.Context)
 		}
-		var arg1 playback.Repeat
+		var arg1 queue.Repeat
 		if args[1] != nil {
-			arg1 = args[1].(playback.Repeat)
+			arg1 = args[1].(queue.Repeat)
 		}
 		run(
 			arg0,
@@ -661,7 +661,7 @@ func (_c *MockControls_SetRepeat_Call) Return(err error) *MockControls_SetRepeat
 	return _c
 }
 
-func (_c *MockControls_SetRepeat_Call) RunAndReturn(run func(ctx context.Context, mode playback.Repeat) error) *MockControls_SetRepeat_Call {
+func (_c *MockControls_SetRepeat_Call) RunAndReturn(run func(ctx context.Context, mode queue.Repeat) error) *MockControls_SetRepeat_Call {
 	_c.Call.Return(run)
 	return _c
 }

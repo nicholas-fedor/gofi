@@ -17,7 +17,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/tui/style"
 )
 
@@ -279,7 +279,7 @@ func favoriteOrigins(favs []favorites.Favorite, name func(key string) string) []
 //
 // Returns:
 //   - bool: whether the item plays the favorite.
-func favoritePlays(fav *favorites.Favorite, raw *playback.Item) bool {
+func favoritePlays(fav *favorites.Favorite, raw *queue.Item) bool {
 	switch fav.Kind {
 	case favorites.KindTrack:
 		track := fav.AsTrack()

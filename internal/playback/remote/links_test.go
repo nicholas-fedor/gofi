@@ -13,7 +13,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/ipc"
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 )
 
 // TestClientPlayLinks covers links being read on the server, which plays what they name from the
@@ -27,7 +27,7 @@ func TestClientPlayLinks(t *testing.T) {
 	ctx := t.Context()
 	links := []string{"https://www.youtube.com/watch?v=Hw7-lights0&list=RDHw7-lights0"}
 	read := []catalog.Track{{Source: "youtube:2", Ref: "nTR4o5Qy9dk"}, {Source: "youtube:2", Ref: "Hw7-lights0"}}
-	resolved := []playback.Item{playback.ItemOf(read[0]), playback.ItemOf(read[1])}
+	resolved := []queue.Item{queue.ItemOf(read[0]), queue.ItemOf(read[1])}
 
 	r.links.EXPECT().Links(mock.Anything, links).Return(read, 1, nil).Once()
 	ctrl.EXPECT().Play(mock.Anything, resolved, 1).Return(nil).Once()

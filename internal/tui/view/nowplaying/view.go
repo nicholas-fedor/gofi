@@ -9,6 +9,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio/output"
 	"github.com/nicholas-fedor/gofi/internal/format"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/tui/artwork"
 	"github.com/nicholas-fedor/gofi/internal/tui/canvas"
@@ -259,7 +260,7 @@ func drawInfo(
 //   - inside: the inside of the panel.
 //   - next: the entries that play next.
 //   - pal: the styles to draw with.
-func drawUpNext(cv *canvas.Canvas, inside *layout.Rect, next []playback.Entry, pal *style.Palette) {
+func drawUpNext(cv *canvas.Canvas, inside *layout.Rect, next []queue.Entry, pal *style.Palette) {
 	if len(next) == 0 {
 		return
 	}
@@ -327,7 +328,7 @@ func textAt(cv *canvas.Canvas, inside *layout.Rect, col, row int, text string, p
 //
 // Returns:
 //   - string: the place, or "" when neither the disc nor the number is known.
-func trackPlace(item *playback.Item) string {
+func trackPlace(item *queue.Item) string {
 	disc, track := "", ""
 
 	if item.Disc > 0 {

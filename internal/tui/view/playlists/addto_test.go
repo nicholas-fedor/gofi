@@ -12,7 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/view"
@@ -25,9 +25,9 @@ func addToLibrary() *designtest.PlaylistLibrary {
 }
 
 // itemsRequest returns the request that adds items, under a title and an artist.
-func itemsRequest(title, artist string, album bool, items ...playback.Item) AddRequest {
+func itemsRequest(title, artist string, album bool, items ...queue.Item) AddRequest {
 	return AddRequest{
-		Load:  func(context.Context) ([]playback.Item, error) { return items, nil },
+		Load:  func(context.Context) ([]queue.Item, error) { return items, nil },
 		Title: title, Artist: artist, Album: album,
 	}
 }
@@ -120,7 +120,7 @@ func TestAddToPlaylist(t *testing.T) {
 	t.Parallel()
 
 	lib := addToLibrary()
-	angel := playback.Item{Source: "local", Ref: "/music/Angel.flac", Title: "Angel"}
+	angel := queue.Item{Source: "local", Ref: "/music/Angel.flac", Title: "Angel"}
 	addTo := shownMenu(t, lib, itemsRequest("Angel", "Massive Attack", false, angel))
 
 	assert.Nil(t, addTo.Key(keymap.Down))
@@ -129,9 +129,9 @@ func TestAddToPlaylist(t *testing.T) {
 	require.True(t, ok)
 	assert.Equal(t, AddedMsg{Err: nil, Name: "Road Trip 2026", Body: "Angel · Massive Attack"}, msg)
 	assert.False(t, addTo.Showing())
-	assert.Equal(t, map[string][]playback.Item{"Road Trip 2026": {angel}}, lib.Added)
+	assert.Equal(t, map[string][]queue.Item{"Road Trip 2026": {angel}}, lib.Added)
 
-	album := itemsRequest("Dummy", "Portishead", true, make([]playback.Item, 11)...)
+	album := itemsRequest("Dummy", "Portishead", true, make([]queue.Item, 11)...)
 
 	msg, ok = addTo.Add("Late Night", album)().(AddedMsg)
 	require.True(t, ok)
@@ -167,7 +167,7 @@ func TestAddFails(t *testing.T) {
 	lib := addToLibrary()
 	addTo := NewAddTo(lib, designtest.Run(t))
 	failing := AddRequest{
-		Load:  func(context.Context) ([]playback.Item, error) { return nil, errRefused },
+		Load:  func(context.Context) ([]queue.Item, error) { return nil, errRefused },
 		Title: "Mezzanine", Artist: "", Album: true,
 	}
 

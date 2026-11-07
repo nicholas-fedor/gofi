@@ -14,7 +14,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 )
 
 // albumBrowser lists one album's tracks from memory and records the albums it is asked for. It
@@ -105,7 +105,7 @@ func TestAlbumItems(t *testing.T) {
 
 	items, err := AlbumItems(t.Context(), browser, "al-1")
 	require.NoError(t, err)
-	assert.Equal(t, playback.QueueOf(browser.tracks), items)
+	assert.Equal(t, queue.Of(browser.tracks), items)
 	assert.Equal(t, 2, items[1].TrackCount, "each item knows how many tracks the album holds")
 	assert.Equal(t, []string{"al-1"}, browser.refs)
 

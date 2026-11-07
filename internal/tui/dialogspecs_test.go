@@ -17,7 +17,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/format"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/source"
@@ -217,7 +217,7 @@ func TestRenameDeletePlaylist(t *testing.T) {
 	t.Parallel()
 
 	r := newListsRig(t)
-	r.playlist(t, "Late Night", playback.ItemOf(localTrack("Angel")))
+	r.playlist(t, "Late Night", queue.ItemOf(localTrack("Angel")))
 	r.openOwnLists(t)
 
 	r.key(t, "e")
@@ -257,8 +257,8 @@ func TestEditOwnPlaylist(t *testing.T) {
 	t.Parallel()
 
 	r := newListsRig(t)
-	r.playlist(t, "Late Night", playback.ItemOf(localTrack("Angel")), playback.ItemOf(localTrack("Teardrop")),
-		playback.ItemOf(localTrack("Exchange")))
+	r.playlist(t, "Late Night", queue.ItemOf(localTrack("Angel")), queue.ItemOf(localTrack("Teardrop")),
+		queue.ItemOf(localTrack("Exchange")))
 	r.openOwnLists(t)
 	r.key(t, keymap.Down)
 	r.key(t, keymap.Down)
@@ -609,10 +609,10 @@ func runBatch(t *testing.T, cmd tea.Cmd) []tea.Msg {
 
 	var msgs []tea.Msg
 
-	queue := []tea.Cmd{cmd}
-	for len(queue) > 0 {
-		next := queue[0]
-		queue = queue[1:]
+	queued := []tea.Cmd{cmd}
+	for len(queued) > 0 {
+		next := queued[0]
+		queued = queued[1:]
 
 		if next == nil {
 			continue
@@ -622,7 +622,7 @@ func runBatch(t *testing.T, cmd tea.Cmd) []tea.Msg {
 		case nil:
 			// The command delivered nothing.
 		case tea.BatchMsg:
-			queue = append(queue, msg...)
+			queued = append(queued, msg...)
 		default:
 			msgs = append(msgs, msg)
 		}

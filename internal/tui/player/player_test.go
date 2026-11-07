@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
@@ -104,16 +105,16 @@ func designState() playback.State {
 		{"All I Need", mmss(4, 28)},
 	}
 
-	queue := make([]playback.Entry, 0, len(tracks))
+	queued := make([]queue.Entry, 0, len(tracks))
 	for i, t := range tracks {
-		queue = append(queue, playback.Entry{ID: uint64(i + 1), Item: playback.Item{
+		queued = append(queued, queue.Entry{ID: uint64(i + 1), Item: queue.Item{
 			Source: source.LocalKey, Title: t.title, Artist: "Massive Attack", Album: "Mezzanine", Year: 1998,
 			Duration: t.length,
 		}})
 	}
 
 	return playback.State{
-		Queue: queue, Current: 1, Position: mmss(2, 7), Duration: mmss(6, 5), Volume: 0.72,
+		Queue: queued, Current: 1, Position: mmss(2, 7), Duration: mmss(6, 5), Volume: 0.72,
 		Status: playback.StatusPlaying,
 	}
 }
@@ -134,21 +135,21 @@ func historyState() playback.State {
 	}
 
 	st := designState()
-	queue := make([]playback.Entry, 0, len(played)+len(st.Queue))
+	queued := make([]queue.Entry, 0, len(played)+len(st.Queue))
 
 	for _, track := range played {
-		queue = append(queue, playback.Entry{Item: playback.Item{
+		queued = append(queued, queue.Entry{Item: queue.Item{
 			Source: source.LocalKey, Title: track.title, Artist: "Massive Attack", Album: "Mezzanine", Year: 1998,
 			Duration: track.length,
 		}})
 	}
 
-	queue = append(queue, st.Queue...)
-	for i := range queue {
-		queue[i].ID = uint64(i + 1)
+	queued = append(queued, st.Queue...)
+	for i := range queued {
+		queued[i].ID = uint64(i + 1)
 	}
 
-	st.Queue = queue
+	st.Queue = queued
 	st.Current = uint64(len(played) + 1)
 
 	return st

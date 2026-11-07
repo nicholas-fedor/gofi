@@ -15,6 +15,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/ipc"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/playback/remote/mocks"
 )
 
@@ -42,9 +43,9 @@ func expectOpened(ctrl *mocks.MockController, plays, taken int) {
 func TestPlayWaitsForOpen(t *testing.T) {
 	t.Parallel()
 
-	failure := &playback.PlayError{Err: errRefused, Op: "open", Title: "Dead Air", ID: 4}
-	queue := []playback.Entry{{Item: playback.Item{Source: "radio", Ref: "dead", Title: "Dead Air"}, ID: 4}}
-	loading := playback.State{Queue: queue, Current: 4, Status: playback.StatusPlaying, Loading: true, Version: 5}
+	failure := &queue.PlayError{Err: errRefused, Op: "open", Title: "Dead Air", ID: 4}
+	queued := []queue.Entry{{Item: queue.Item{Source: "radio", Ref: "dead", Title: "Dead Air"}, ID: 4}}
+	loading := playback.State{Queue: queued, Current: 4, Status: playback.StatusPlaying, Loading: true, Version: 5}
 	playing := loading
 	playing.Loading, playing.Version = false, 7
 	failed := loading
@@ -71,7 +72,7 @@ func TestPlayWaitsForOpen(t *testing.T) {
 			client, ctrl := r.remote, r.ctrl
 			states := make(chan playback.State, 1)
 
-			played := []playback.Item{queue[0].Item}
+			played := []queue.Item{queued[0].Item}
 
 			r.folders.EXPECT().Expand(mock.Anything, []string{"/dead"}).Return([]string{"/dead"}, nil).Once()
 			r.paths.EXPECT().Items(mock.Anything, []string{"/dead"}).Return(played, nil).Once()
@@ -106,8 +107,8 @@ func TestPlayWaitsForOpen(t *testing.T) {
 func TestAwaitOpenEnds(t *testing.T) {
 	t.Parallel()
 
-	queue := []playback.Entry{{Item: playback.Item{Title: "Angel"}, ID: 4}}
-	after := playback.State{Queue: queue, Current: 4, Status: playback.StatusPlaying, Loading: true, Version: 5}
+	queued := []queue.Entry{{Item: queue.Item{Title: "Angel"}, ID: 4}}
+	after := playback.State{Queue: queued, Current: 4, Status: playback.StatusPlaying, Loading: true, Version: 5}
 
 	t.Run("something else plays", func(t *testing.T) {
 		t.Parallel()

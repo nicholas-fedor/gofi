@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/tui/artwork"
 	"github.com/nicholas-fedor/gofi/internal/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/keymap"
@@ -69,7 +70,7 @@ func TestModeIconColumns(t *testing.T) {
 			assert.Equal(t, tt.tr.nextCol()+skipWidth+skipGap, tt.repeat, "two cells part next from the icon")
 			assert.Equal(t, tt.follow, tt.tr.followCol())
 
-			for _, mode := range []playback.Repeat{playback.RepeatOff, playback.RepeatAll, playback.RepeatOne} {
+			for _, mode := range []queue.Repeat{queue.RepeatOff, queue.RepeatAll, queue.RepeatOne} {
 				assert.Equal(t, tt.end, tt.tr.end(mode), "every repeat mode shares one icon width")
 			}
 
@@ -101,24 +102,24 @@ func TestModeIconGlyphs(t *testing.T) {
 		cells     string
 		style     canvas.Style
 		shuffle   bool
-		repeat    playback.Repeat
+		repeat    queue.Repeat
 		repeatBox bool
 	}{
 		{name: "shuffle off", st: &playing, cells: style.GlyphShuffle + " ", style: pal.Dim},
 		{name: "shuffle on", st: &playing, shuffle: true, cells: style.GlyphShuffle + " ", style: pal.Accent},
 		{name: "repeat off", st: &playing, repeatBox: true, cells: style.GlyphRepeat + " ", style: pal.Dim},
 		{
-			name: "repeat all", st: &playing, repeat: playback.RepeatAll, repeatBox: true, cells: style.GlyphRepeat + " ",
+			name: "repeat all", st: &playing, repeat: queue.RepeatAll, repeatBox: true, cells: style.GlyphRepeat + " ",
 			style: pal.Accent,
 		},
 		{
-			name: "repeat one", st: &playing, repeat: playback.RepeatOne, repeatBox: true, cells: style.GlyphRepeatOne,
+			name: "repeat one", st: &playing, repeat: queue.RepeatOne, repeatBox: true, cells: style.GlyphRepeatOne,
 			style: pal.Accent,
 		},
 		{name: "idle shuffle off", st: &idle, cells: style.GlyphShuffle + " ", style: pal.Border},
 		{name: "idle repeat off", st: &idle, repeatBox: true, cells: style.GlyphRepeat + " ", style: pal.Border},
 		{
-			name: "idle repeat one", st: &idle, repeat: playback.RepeatOne, repeatBox: true, cells: style.GlyphRepeatOne,
+			name: "idle repeat one", st: &idle, repeat: queue.RepeatOne, repeatBox: true, cells: style.GlyphRepeatOne,
 			style: pal.Accent,
 		},
 	}

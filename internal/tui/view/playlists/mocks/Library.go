@@ -12,7 +12,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	mock "github.com/stretchr/testify/mock"
 )
 
@@ -53,7 +53,7 @@ func (_m *MockLibrary) EXPECT() *MockLibrary_Expecter {
 }
 
 // Add provides a mock function for the type MockLibrary
-func (_mock *MockLibrary) Add(ctx context.Context, name string, items []playback.Item) (playlists.Added, error) {
+func (_mock *MockLibrary) Add(ctx context.Context, name string, items []queue.Item) (playlists.Added, error) {
 	ret := _mock.Called(ctx, name, items)
 
 	if len(ret) == 0 {
@@ -62,15 +62,15 @@ func (_mock *MockLibrary) Add(ctx context.Context, name string, items []playback
 
 	var r0 playlists.Added
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string, []playback.Item) (playlists.Added, error)); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, []queue.Item) (playlists.Added, error)); ok {
 		return returnFunc(ctx, name, items)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string, []playback.Item) playlists.Added); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, []queue.Item) playlists.Added); ok {
 		r0 = returnFunc(ctx, name, items)
 	} else {
 		r0 = ret.Get(0).(playlists.Added)
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, string, []playback.Item) error); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, string, []queue.Item) error); ok {
 		r1 = returnFunc(ctx, name, items)
 	} else {
 		r1 = ret.Error(1)
@@ -86,12 +86,12 @@ type MockLibrary_Add_Call struct {
 // Add is a helper method to define mock.On call
 //   - ctx context.Context
 //   - name string
-//   - items []playback.Item
+//   - items []queue.Item
 func (_e *MockLibrary_Expecter) Add(ctx any, name any, items any) *MockLibrary_Add_Call {
 	return &MockLibrary_Add_Call{Call: _e.mock.On("Add", ctx, name, items)}
 }
 
-func (_c *MockLibrary_Add_Call) Run(run func(ctx context.Context, name string, items []playback.Item)) *MockLibrary_Add_Call {
+func (_c *MockLibrary_Add_Call) Run(run func(ctx context.Context, name string, items []queue.Item)) *MockLibrary_Add_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -101,9 +101,9 @@ func (_c *MockLibrary_Add_Call) Run(run func(ctx context.Context, name string, i
 		if args[1] != nil {
 			arg1 = args[1].(string)
 		}
-		var arg2 []playback.Item
+		var arg2 []queue.Item
 		if args[2] != nil {
-			arg2 = args[2].([]playback.Item)
+			arg2 = args[2].([]queue.Item)
 		}
 		run(
 			arg0,
@@ -119,7 +119,7 @@ func (_c *MockLibrary_Add_Call) Return(added playlists.Added, err error) *MockLi
 	return _c
 }
 
-func (_c *MockLibrary_Add_Call) RunAndReturn(run func(ctx context.Context, name string, items []playback.Item) (playlists.Added, error)) *MockLibrary_Add_Call {
+func (_c *MockLibrary_Add_Call) RunAndReturn(run func(ctx context.Context, name string, items []queue.Item) (playlists.Added, error)) *MockLibrary_Add_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -269,24 +269,24 @@ func (_c *MockLibrary_Entries_Call) RunAndReturn(run func(ctx context.Context, i
 }
 
 // Items provides a mock function for the type MockLibrary
-func (_mock *MockLibrary) Items(ctx context.Context, id int64) ([]playback.Item, int, error) {
+func (_mock *MockLibrary) Items(ctx context.Context, id int64) ([]queue.Item, int, error) {
 	ret := _mock.Called(ctx, id)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Items")
 	}
 
-	var r0 []playback.Item
+	var r0 []queue.Item
 	var r1 int
 	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, int64) ([]playback.Item, int, error)); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, int64) ([]queue.Item, int, error)); ok {
 		return returnFunc(ctx, id)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, int64) []playback.Item); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, int64) []queue.Item); ok {
 		r0 = returnFunc(ctx, id)
 	} else {
 		if ret.Get(0) != nil {
-			r0 = ret.Get(0).([]playback.Item)
+			r0 = ret.Get(0).([]queue.Item)
 		}
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, int64) int); ok {
@@ -332,12 +332,12 @@ func (_c *MockLibrary_Items_Call) Run(run func(ctx context.Context, id int64)) *
 	return _c
 }
 
-func (_c *MockLibrary_Items_Call) Return(items []playback.Item, n int, err error) *MockLibrary_Items_Call {
+func (_c *MockLibrary_Items_Call) Return(items []queue.Item, n int, err error) *MockLibrary_Items_Call {
 	_c.Call.Return(items, n, err)
 	return _c
 }
 
-func (_c *MockLibrary_Items_Call) RunAndReturn(run func(ctx context.Context, id int64) ([]playback.Item, int, error)) *MockLibrary_Items_Call {
+func (_c *MockLibrary_Items_Call) RunAndReturn(run func(ctx context.Context, id int64) ([]queue.Item, int, error)) *MockLibrary_Items_Call {
 	_c.Call.Return(run)
 	return _c
 }

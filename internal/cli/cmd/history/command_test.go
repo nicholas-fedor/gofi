@@ -13,7 +13,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/dirs/dirstest"
 	"github.com/nicholas-fedor/gofi/internal/library/history"
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/session"
 )
 
@@ -52,7 +52,7 @@ func played(t *testing.T, data string, n int) {
 	for i := range n {
 		require.NoError(t, history.NewLog(sess.Store).Record(t.Context(), &history.Heard{
 			Started: time.Unix(int64(i)*60, 0), StreamTitle: "", Heard: 30 * time.Second,
-			Item: playback.Item{Source: "podcast", Ref: "7", Title: "Bonus", Artist: "Gofi Radio", Duration: time.Hour},
+			Item: queue.Item{Source: "podcast", Ref: "7", Title: "Bonus", Artist: "Gofi Radio", Duration: time.Hour},
 		}))
 	}
 

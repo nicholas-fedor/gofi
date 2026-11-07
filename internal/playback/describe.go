@@ -11,6 +11,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio/decode"
 	"github.com/nicholas-fedor/gofi/internal/audio/engine"
 	"github.com/nicholas-fedor/gofi/internal/audio/output"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 )
 
 // Trouble is what kind of failure a playback call or an entry met, so a frontend can word it.
@@ -45,9 +46,9 @@ const (
 //   - Trouble: what kind of failure it is.
 //   - *PlayError: the first entry that would not play, for [TroubleOther], or nil when err
 //     names none.
-func Describe(err error) (Trouble, *PlayError) {
+func Describe(err error) (Trouble, *queue.PlayError) {
 	switch {
-	case err == nil, errors.Is(err, ErrNothingPlaying), errors.Is(err, audio.ErrNotSeekable),
+	case err == nil, errors.Is(err, queue.ErrNothingPlaying), errors.Is(err, audio.ErrNotSeekable),
 		errors.Is(err, engine.ErrNotCurrent), errors.Is(err, ErrNotFound), errors.Is(err, ErrClosed),
 		errors.Is(err, context.Canceled):
 		return TroubleNone, nil
@@ -56,7 +57,7 @@ func Describe(err error) (Trouble, *PlayError) {
 	case errors.Is(err, decode.ErrNeedsFFmpeg):
 		return TroubleFFmpeg, nil
 	default:
-		failed, _ := errors.AsType[*PlayError](err)
+		failed, _ := errors.AsType[*queue.PlayError](err)
 
 		return TroubleOther, failed
 	}

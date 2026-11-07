@@ -11,7 +11,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/keymap"
@@ -201,9 +201,9 @@ func (s *State) add() tea.Cmd {
 	_, gen := s.rt.Lineup.Generation()
 	browser, ref, ctrl := src.Browser, album.Ref, s.rt.Player
 
-	return s.rt.Load(src.Key, gen, func(ctx context.Context) ([]playback.Item, error) {
+	return s.rt.Load(src.Key, gen, func(ctx context.Context) ([]queue.Item, error) {
 		return source.AlbumItems(ctx, browser, ref)
-	}, func(ctx context.Context, items []playback.Item) error {
+	}, func(ctx context.Context, items []queue.Item) error {
 		err := ctrl.Add(ctx, items)
 		if err != nil {
 			return fmt.Errorf("add: %w", err)

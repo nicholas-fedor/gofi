@@ -9,7 +9,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/paging"
@@ -17,10 +17,10 @@ import (
 )
 
 // loader loads the tracks of what a key acts on, such as an album, as queue items.
-type loader func(ctx context.Context, browser source.Browser) ([]playback.Item, error)
+type loader func(ctx context.Context, browser source.Browser) ([]queue.Item, error)
 
 // actFunc hands the items a key loaded to the controller, such as to play them.
-type actFunc func(ctx context.Context, items []playback.Item) error
+type actFunc func(ctx context.Context, items []queue.Item) error
 
 // act handles enter, a and A in the column in focus:
 //   - enter on an artist moves into its albums.
@@ -139,7 +139,7 @@ func (s *State) Key(key, _ string) (tea.Cmd, bool) {
 func (s *State) load(fn loader, act actFunc) tea.Cmd {
 	browser := s.browser
 
-	return s.rt.Load(s.artists.Key(), s.artists.Gen(), func(ctx context.Context) ([]playback.Item, error) {
+	return s.rt.Load(s.artists.Key(), s.artists.Gen(), func(ctx context.Context) ([]queue.Item, error) {
 		return fn(ctx, browser)
 	}, act)
 }
@@ -186,7 +186,7 @@ func (s *State) trackAction(key string) tea.Cmd {
 		return nil
 	}
 
-	items, ctrl, start := playback.QueueOf(s.tracks), s.rt.Player, s.trackList.Cursor
+	items, ctrl, start := queue.Of(s.tracks), s.rt.Player, s.trackList.Cursor
 
 	switch key {
 	case keymap.Enter:
@@ -218,7 +218,7 @@ func (s *State) withAlbum(act actFunc) tea.Cmd {
 		return nil
 	}
 
-	return s.load(func(ctx context.Context, browser source.Browser) ([]playback.Item, error) {
+	return s.load(func(ctx context.Context, browser source.Browser) ([]queue.Item, error) {
 		return source.AlbumItems(ctx, browser, album.Ref)
 	}, act)
 }
@@ -248,7 +248,7 @@ func moved(pos paging.Position, length, rows int, key string) paging.Position {
 // Returns:
 //   - actFunc: the act, which reports the controller's refusal.
 func addAll(ctrl view.Player) actFunc {
-	return func(ctx context.Context, items []playback.Item) error {
+	return func(ctx context.Context, items []queue.Item) error {
 		err := ctrl.Add(ctx, items)
 		if err != nil {
 			return fmt.Errorf("add: %w", err)
@@ -266,7 +266,7 @@ func addAll(ctrl view.Player) actFunc {
 // Returns:
 //   - actFunc: the act, which reports the controller's refusal.
 func playAll(ctrl view.Player) actFunc {
-	return func(ctx context.Context, items []playback.Item) error {
+	return func(ctx context.Context, items []queue.Item) error {
 		err := ctrl.Play(ctx, items, 0)
 		if err != nil {
 			return fmt.Errorf("play: %w", err)

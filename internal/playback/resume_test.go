@@ -11,6 +11,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 )
 
 // fakeResumer resumes the refs it holds where it holds them, as the podcasts library resumes the
@@ -28,7 +30,7 @@ type fakeResumer struct {
 }
 
 // ResumeAt returns where the ref resumes, after the gate when there is one.
-func (f *fakeResumer) ResumeAt(ctx context.Context, item *Item) (time.Duration, bool) {
+func (f *fakeResumer) ResumeAt(ctx context.Context, item *queue.Item) (time.Duration, bool) {
 	f.mu.Lock()
 	gate, starts := f.gate, f.starts
 
@@ -285,7 +287,7 @@ func TestRestartsFromStart(t *testing.T) {
 			t.Parallel()
 
 			h, resumer := newResuming(t, kind, map[string]int{"b": 3000})
-			require.NoError(t, h.c.SetRepeat(t.Context(), RepeatOne))
+			require.NoError(t, h.c.SetRepeat(t.Context(), queue.RepeatOne))
 			require.NoError(t, h.c.Play(t.Context(), items("b"), 0))
 			require.Equal(t, 2*time.Second, h.settle(t).Position)
 

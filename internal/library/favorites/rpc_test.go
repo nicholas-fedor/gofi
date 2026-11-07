@@ -16,7 +16,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/ipc"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 )
 
 // rpcRig is a running gofi's favorite methods over a real socket: the library they keep and the
@@ -31,7 +31,7 @@ type rpcRig struct {
 	// client is the connection remote calls over.
 	client *ipc.Client
 	// queue is the running gofi's queue.
-	queue playback.Saved
+	queue queue.Saved
 	// mu guards queue and queueErr.
 	mu sync.Mutex
 }
@@ -47,7 +47,7 @@ type rpcRig struct {
 func newRPCRig(t *testing.T) *rpcRig {
 	t.Helper()
 
-	rig := &rpcRig{lib: testLibrary(t), queue: playback.Saved{Current: -1}}
+	rig := &rpcRig{lib: testLibrary(t), queue: queue.Saved{Current: -1}}
 	rig.lib.UseQueue(rig.saved)
 
 	path := filepath.Join(t.TempDir(), "s")
@@ -84,9 +84,9 @@ func newRPCRig(t *testing.T) *rpcRig {
 //   - _: unused.
 //
 // Returns:
-//   - playback.Saved: the queue.
+//   - queue.Saved: the queue.
 //   - error: queueErr.
-func (r *rpcRig) saved(context.Context) (playback.Saved, error) {
+func (r *rpcRig) saved(context.Context) (queue.Saved, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 
@@ -97,7 +97,7 @@ func (r *rpcRig) saved(context.Context) (playback.Saved, error) {
 //
 // Parameters:
 //   - items: the items.
-func (r *rpcRig) play(items ...playback.Item) {
+func (r *rpcRig) play(items ...queue.Item) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 
@@ -106,7 +106,7 @@ func (r *rpcRig) play(items ...playback.Item) {
 		order[i] = i
 	}
 
-	r.queue = playback.Saved{Items: items, Order: order, Current: len(items) - 1}
+	r.queue = queue.Saved{Items: items, Order: order, Current: len(items) - 1}
 }
 
 // TestRPCMark covers marking and unmarking over the socket: the running gofi's current item and a
@@ -163,7 +163,7 @@ func TestRPCErrors(t *testing.T) {
 		// want is the refusal it gets.
 		want error
 	}{
-		{target: Target{Station: "", Kind: KindTrack}, want: playback.ErrNothingPlaying},
+		{target: Target{Station: "", Kind: KindTrack}, want: queue.ErrNothingPlaying},
 		{target: Target{Station: "nope", Kind: KindStation}, want: stations.ErrNoStation},
 		{target: Target{Station: "", Kind: AnyKind}, want: ErrBadKind},
 	} {

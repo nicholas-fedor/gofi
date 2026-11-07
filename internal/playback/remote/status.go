@@ -8,6 +8,7 @@ import (
 	"fmt"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 )
 
 // Status is the playback state as the protocol carries it.
@@ -123,13 +124,13 @@ func statusOf(st *playback.State) Status {
 //
 // Returns:
 //   - []Entry: the wire form.
-func queueOf(entries []playback.Entry) []Entry {
-	queue := make([]Entry, 0, len(entries))
+func queueOf(entries []queue.Entry) []Entry {
+	queued := make([]Entry, 0, len(entries))
 	for i := range entries {
-		queue = append(queue, entryOf(&entries[i]))
+		queued = append(queued, entryOf(&entries[i]))
 	}
 
-	return queue
+	return queued
 }
 
 // entryOf converts a queue entry to its wire form.
@@ -139,7 +140,7 @@ func queueOf(entries []playback.Entry) []Entry {
 //
 // Returns:
 //   - Entry: the wire form.
-func entryOf(entry *playback.Entry) Entry {
+func entryOf(entry *queue.Entry) Entry {
 	return Entry{
 		Source:     entry.Item.Source,
 		Title:      entry.Item.Title,
@@ -157,14 +158,14 @@ func entryOf(entry *playback.Entry) Entry {
 //   - name: off, all or one.
 //
 // Returns:
-//   - playback.Repeat: the mode.
+//   - queue.Repeat: the mode.
 //   - error: [ErrUnknownRepeat] for any other name.
-func ParseRepeat(name string) (playback.Repeat, error) {
-	for _, mode := range []playback.Repeat{playback.RepeatOff, playback.RepeatAll, playback.RepeatOne} {
+func ParseRepeat(name string) (queue.Repeat, error) {
+	for _, mode := range []queue.Repeat{queue.RepeatOff, queue.RepeatAll, queue.RepeatOne} {
 		if mode.String() == name {
 			return mode, nil
 		}
 	}
 
-	return playback.RepeatOff, fmt.Errorf("%w: %q", ErrUnknownRepeat, name)
+	return queue.RepeatOff, fmt.Errorf("%w: %q", ErrUnknownRepeat, name)
 }

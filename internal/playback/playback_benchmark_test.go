@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 )
 
 // benchQueues are the queue lengths the benchmarks use: an album, a long playlist and a whole
@@ -23,13 +24,13 @@ var benchQueues = []int{10, 1_000, 20_000}
 //
 // Returns:
 //   - []Item: the tracks.
-func benchItems(n int) []Item {
-	out := make([]Item, 0, n)
+func benchItems(n int) []queue.Item {
+	out := make([]queue.Item, 0, n)
 
 	for i := range n {
 		album := fmt.Sprintf("Album Title Number %d", i/10)
 
-		out = append(out, Item{
+		out = append(out, queue.Item{
 			Source:   "local",
 			Ref:      fmt.Sprintf("/home/user/Music/Artist Name %d/%s/%02d Track.flac", i/100, album, i%10+1),
 			Title:    fmt.Sprintf("A Fairly Typical Track Title %d", i),
@@ -57,12 +58,12 @@ func benchItems(n int) []Item {
 //   - *Controller: the controller.
 func benchController(n int) *Controller {
 	c := &Controller{
-		queue:   newQueue(rand.New(rand.NewPCG(1, 2))),
+		queue:   queue.New(rand.New(rand.NewPCG(1, 2))),
 		streams: make(map[string]audio.Live),
 		state:   startState(),
 	}
 
-	ids := c.queue.add(benchItems(n))
+	ids := c.queue.Add(benchItems(n))
 	c.state.Current = ids[n/2]
 	c.state.Status = StatusPlaying
 

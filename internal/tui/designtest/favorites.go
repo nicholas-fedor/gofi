@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/library/availability"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/playback"
@@ -49,7 +50,7 @@ func FavoritesOf(st *playback.State) Favorites {
 // Returns:
 //   - favorites.Favorite: the favorite.
 //   - error: always nil.
-func (Favorites) Current(_ context.Context, item *playback.Item, _ favorites.Kind) (favorites.Favorite, error) {
+func (Favorites) Current(_ context.Context, item *queue.Item, _ favorites.Kind) (favorites.Favorite, error) {
 	return favorites.Favorite{
 		Added: time.Time{}, Source: item.Source, Ref: item.Ref, Title: item.Title,
 		Artist: "", Album: "", AlbumRef: "", Year: 0, Duration: 0, Kind: favorites.KindTrack,

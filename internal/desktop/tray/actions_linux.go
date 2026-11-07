@@ -9,7 +9,7 @@ import (
 
 	"github.com/godbus/dbus/v5"
 
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 )
 
 // run does what a menu item or a click asks, logging a failure.
@@ -113,17 +113,17 @@ func (t *tray) checked(id int32) bool {
 //   - act: the item's action.
 //
 // Returns:
-//   - playback.Repeat: the mode.
-func repeatOf(act action) playback.Repeat {
+//   - queue.Repeat: the mode.
+func repeatOf(act action) queue.Repeat {
 	switch act {
 	case actRepeatAll:
-		return playback.RepeatAll
+		return queue.RepeatAll
 	case actRepeatOne:
-		return playback.RepeatOne
+		return queue.RepeatOne
 	case actNone, actToggle, actPrev, actNext, actShuffle, actRepeatOff, actOpen, actQuit:
-		return playback.RepeatOff
+		return queue.RepeatOff
 	default:
-		return playback.RepeatOff
+		return queue.RepeatOff
 	}
 }
 

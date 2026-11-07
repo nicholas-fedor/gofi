@@ -13,7 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
@@ -55,9 +55,9 @@ func addingTest(t *testing.T) (*State, *viewmocks.MockPlayer, *designtest.Artist
 //   - album: the album's place among the artist's.
 //
 // Returns:
-//   - []playback.Item: the items.
-func albumItems(files *designtest.ArtistsBrowser, album int) []playback.Item {
-	return playback.QueueOf(files.TrackLists["album-"+strconv.Itoa(album)])
+//   - []queue.Item: the items.
+func albumItems(files *designtest.ArtistsBrowser, album int) []queue.Item {
+	return queue.Of(files.TrackLists["album-"+strconv.Itoa(album)])
 }
 
 // pressKey sends one key press to the view, which must take it, and returns what it starts

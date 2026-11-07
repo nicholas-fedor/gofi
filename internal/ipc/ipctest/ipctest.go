@@ -20,7 +20,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/library/podcasts"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/playback/remote"
 	"github.com/nicholas-fedor/gofi/internal/playback/remote/mocks"
 	"github.com/nicholas-fedor/gofi/internal/session"
@@ -124,10 +124,10 @@ func ServePlaylists(t *testing.T, dataDir string, ctrl remote.Controller) *sessi
 
 	serve := func(reg ipc.Registrar, sess *session.Session, playing remote.Deps) {
 		lib := playlists.NewLibrary(sess.Store)
-		lib.UseQueue(func(ctx context.Context) (playback.Saved, error) {
+		lib.UseQueue(func(ctx context.Context) (queue.Saved, error) {
 			st, err := ctrl.State(ctx)
 			if err != nil {
-				return playback.Saved{}, err //nolint:wrapcheck // The mock's failure is the test's own.
+				return queue.Saved{}, err //nolint:wrapcheck // The mock's failure is the test's own.
 			}
 
 			return st.Saved(), nil
@@ -174,10 +174,10 @@ func ServeFavorites(t *testing.T, dataDir string, ctrl remote.Controller) *sessi
 
 	serve := func(reg ipc.Registrar, sess *session.Session, _ remote.Deps) {
 		favs := favorites.NewLibrary(sess.Store)
-		favs.UseQueue(func(ctx context.Context) (playback.Saved, error) {
+		favs.UseQueue(func(ctx context.Context) (queue.Saved, error) {
 			st, err := ctrl.State(ctx)
 			if err != nil {
-				return playback.Saved{}, err //nolint:wrapcheck // The mock's failure is the test's own.
+				return queue.Saved{}, err //nolint:wrapcheck // The mock's failure is the test's own.
 			}
 
 			return st.Saved(), nil

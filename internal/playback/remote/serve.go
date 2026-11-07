@@ -10,7 +10,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/ipc"
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 )
 
 // Serve gives reg the playback and queue methods and the state subscription, which drive and
@@ -125,7 +125,7 @@ func (d Deps) playStation(ctx context.Context, params stationParams) (ipc.None, 
 		return ipc.None{}, fmt.Errorf("find station: %w", err)
 	}
 
-	_, err = d.Play(ctx, []playback.Item{item}, 0)
+	_, err = d.Play(ctx, []queue.Item{item}, 0)
 
 	return ipc.None{}, err
 }
@@ -169,9 +169,9 @@ func (d Deps) repeat(ctx context.Context, params repeatParams) (ipc.None, error)
 //   - paths: the absolute paths of files and folders, at least one.
 //
 // Returns:
-//   - []playback.Item: the items.
+//   - []queue.Item: the items.
 //   - error: an invalid params error for no paths, or the expand or resolve failure.
-func (d Deps) resolve(ctx context.Context, paths []string) ([]playback.Item, error) {
+func (d Deps) resolve(ctx context.Context, paths []string) ([]queue.Item, error) {
 	if len(paths) == 0 {
 		return nil, &ipc.Error{Message: "no paths", Code: ipc.CodeInvalidParams}
 	}

@@ -14,6 +14,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
@@ -49,10 +50,10 @@ func (f *fakeSubscriber) Subscribe(context.Context) (<-chan playback.State, erro
 // Returns:
 //   - playback.State: the snapshot.
 func snapshot(
-	entry uint64, item playback.Item, position, duration time.Duration, status playback.Status,
+	entry uint64, item queue.Item, position, duration time.Duration, status playback.Status,
 ) playback.State {
 	return playback.State{
-		Queue: []playback.Entry{{Item: item, ID: entry}}, Current: entry, Position: position, Duration: duration,
+		Queue: []queue.Entry{{Item: item, ID: entry}}, Current: entry, Position: position, Duration: duration,
 		Status: status,
 	}
 }
@@ -64,9 +65,9 @@ func snapshot(
 //   - db: the database.
 //
 // Returns:
-//   - playback.Item: the episode's item.
+//   - queue.Item: the episode's item.
 //   - int64: the episode's ID.
-func oneEpisode(t *testing.T, db *store.Store) (playback.Item, int64) {
+func oneEpisode(t *testing.T, db *store.Store) (queue.Item, int64) {
 	t.Helper()
 
 	_, podcast := addFeed(t, db, newFeedServer(t, rssWith("Show", "One=g1")))
@@ -206,7 +207,7 @@ func TestProgressLeaves(t *testing.T) {
 	follow.saved = 3 * time.Minute
 	follow.observe(ctx, new(snapshot(1, item, 4*time.Minute, time.Hour, playback.StatusPlaying)))
 
-	song := playback.Item{Source: "local", Ref: "/music/a.flac", Title: "Angel"}
+	song := queue.Item{Source: "local", Ref: "/music/a.flac", Title: "Angel"}
 	follow.observe(ctx, new(snapshot(2, song, time.Second, time.Minute, playback.StatusPlaying)))
 	assert.Equal(t, 4*time.Minute, episodeAt(t, db, id).Position)
 	assert.Zero(t, follow.episode)
@@ -240,11 +241,11 @@ func TestProgressRanOut(t *testing.T) {
 		finished bool
 	}{
 		{name: "ran out", end: playback.State{
-			Queue: []playback.Entry{{Item: item, ID: 1}}, Current: 0, Status: playback.StatusStopped,
+			Queue: []queue.Entry{{Item: item, ID: 1}}, Current: 0, Status: playback.StatusStopped,
 		}, finished: true},
 		{name: "removed", end: playback.State{Queue: nil, Current: 0, Status: playback.StatusStopped}, finished: false},
 		{name: "failed", end: playback.State{
-			Err: errNoController, Queue: []playback.Entry{{Item: item, ID: 1}}, Current: 0, Status: playback.StatusStopped,
+			Err: errNoController, Queue: []queue.Entry{{Item: item, ID: 1}}, Current: 0, Status: playback.StatusStopped,
 		}, finished: false},
 	} {
 		follow := newProgress(db)

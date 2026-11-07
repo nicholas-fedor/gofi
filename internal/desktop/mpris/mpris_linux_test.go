@@ -24,6 +24,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/dirs/dirstest"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/followers"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 )
 
 // TestMain runs the tests away from the real home directory and the desktop's session bus.
@@ -42,7 +43,7 @@ func TestFollowSignals(t *testing.T) {
 	f := startPlayer(t, song(playback.StatusPaused, 10*time.Second))
 
 	playing := song(playback.StatusPlaying, 10*time.Second)
-	playing.Volume, playing.Shuffle, playing.Repeat = 0.75, true, playback.RepeatOne
+	playing.Volume, playing.Shuffle, playing.Repeat = 0.75, true, queue.RepeatOne
 	f.push(playing)
 
 	sig := f.signal(t)
@@ -61,14 +62,14 @@ func TestFollowSignals(t *testing.T) {
 	assert.Equal(t, "Playing", f.get(t, ifacePlayer, "PlaybackStatus"), "reads follow the snapshots")
 
 	paused := song(playback.StatusPaused, 10*time.Second)
-	paused.Volume, paused.Shuffle, paused.Repeat = 0.75, true, playback.RepeatOne
+	paused.Volume, paused.Shuffle, paused.Repeat = 0.75, true, queue.RepeatOne
 	f.push(paused)
 	f.signal(t)
 
 	f.push(&playback.State{
 		Err: nil, StreamTitle: "", Queue: paused.Queue, Stream: audio.Live{}, Version: 4, Current: 7,
 		Position: 10 * time.Second, Duration: paused.Duration, Volume: 0.75, Status: playback.StatusPaused,
-		Repeat: playback.RepeatOne, Shuffle: true,
+		Repeat: queue.RepeatOne, Shuffle: true,
 	})
 
 	jumped := *paused

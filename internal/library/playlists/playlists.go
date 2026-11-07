@@ -12,9 +12,9 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/library/availability"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/refusal"
 
-	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
@@ -39,7 +39,7 @@ type Entry struct {
 	// Added is when the entry was added.
 	Added time.Time
 	// Item is the entry as the queue plays it, under its own source and ref.
-	Item playback.Item
+	Item queue.Item
 	// Position is the entry's place in the playlist, from 0.
 	Position int
 	// Availability tells whether the entry can still play.
@@ -58,7 +58,7 @@ type Library struct {
 	// changed hears of each change the library makes.
 	changed func()
 	// saved reads the queue an add of the current item or the queue takes from.
-	saved func(ctx context.Context) (playback.Saved, error)
+	saved func(ctx context.Context) (queue.Saved, error)
 	// most is the most entries a playlist holds.
 	most int
 }
@@ -120,7 +120,7 @@ func NewLibrary(db *store.Store) *Library {
 // Returns:
 //   - []availability.Availability: one per item.
 //   - error: the check failure.
-func (l *Library) Check(ctx context.Context, items []playback.Item) ([]availability.Availability, error) {
+func (l *Library) Check(ctx context.Context, items []queue.Item) ([]availability.Availability, error) {
 	found, err := l.checker.Check(ctx, items)
 	if err != nil {
 		return nil, fmt.Errorf("check items: %w", err)

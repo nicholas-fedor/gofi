@@ -11,7 +11,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/catalog"
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
@@ -28,8 +28,8 @@ var (
 var _ source.Source = (*Source)(nil)
 
 // Item returns a queue item for the file at path, which must be absolute.
-func Item(path string) playback.Item {
-	return playback.Item{
+func Item(path string) queue.Item {
+	return queue.Item{
 		Source:   source.LocalKey,
 		Ref:      path,
 		Title:    filepath.Base(path),

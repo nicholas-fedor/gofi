@@ -22,6 +22,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/desktop/bus"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/settings/mocks"
 )
@@ -70,20 +71,20 @@ func TestWatchRateLimit(t *testing.T) {
 		states, done := watching(t, out, nil, nopLog())
 		start := time.Now()
 
-		states <- *queue(playback.StatusPlaying, 1)
-		states <- *queue(playback.StatusPlaying, 1)
+		states <- *snapshot(playback.StatusPlaying, 1)
+		states <- *snapshot(playback.StatusPlaying, 1)
 		synctest.Wait()
 		assert.Empty(t, out.sends(), "nothing shows at startup")
 
-		states <- *queue(playback.StatusPlaying, 2)
+		states <- *snapshot(playback.StatusPlaying, 2)
 		synctest.Wait()
 		require.Len(t, out.sends(), 1)
 		assert.Equal(t, sent{at: start, summary: "Track 2 · Artist", body: "Album · 2001"}, out.sends()[0])
 
 		time.Sleep(500 * time.Millisecond)
 
-		states <- *queue(playback.StatusPlaying, 3)
-		states <- *queue(playback.StatusPlaying, 4)
+		states <- *snapshot(playback.StatusPlaying, 3)
+		states <- *snapshot(playback.StatusPlaying, 4)
 		synctest.Wait()
 		assert.Len(t, out.sends(), 1, "the gap holds both back")
 
@@ -95,8 +96,8 @@ func TestWatchRateLimit(t *testing.T) {
 
 		time.Sleep(time.Minute)
 
-		states <- *queue(playback.StatusPaused, 4)
-		states <- *queue(playback.StatusPlaying, 4)
+		states <- *snapshot(playback.StatusPaused, 4)
+		states <- *snapshot(playback.StatusPlaying, 4)
 		synctest.Wait()
 		assert.Len(t, out.sends(), 2, "pausing and resuming the same track shows nothing")
 
@@ -114,16 +115,16 @@ func TestWatchPausedInGap(t *testing.T) {
 		out := &fakeSender{err: nil, list: nil}
 		states, done := watching(t, out, nil, nopLog())
 
-		states <- *queue(playback.StatusStopped, 0)
-		states <- *queue(playback.StatusPlaying, 1)
-		states <- *queue(playback.StatusPlaying, 2)
-		states <- *queue(playback.StatusPaused, 2)
+		states <- *snapshot(playback.StatusStopped, 0)
+		states <- *snapshot(playback.StatusPlaying, 1)
+		states <- *snapshot(playback.StatusPlaying, 2)
+		states <- *snapshot(playback.StatusPaused, 2)
 
 		time.Sleep(3 * time.Second)
 		synctest.Wait()
 		assert.Len(t, out.sends(), 1)
 
-		states <- *queue(playback.StatusPlaying, 2)
+		states <- *snapshot(playback.StatusPlaying, 2)
 		synctest.Wait()
 		require.Len(t, out.sends(), 2)
 		assert.Equal(t, "Track 2 · Artist", out.sends()[1].summary)
@@ -142,17 +143,17 @@ func TestWatchLoading(t *testing.T) {
 		out := &fakeSender{err: nil, list: nil}
 		states, done := watching(t, out, nil, nopLog())
 
-		opening := queue(playback.StatusPlaying, 1)
+		opening := snapshot(playback.StatusPlaying, 1)
 		opening.Loading = true
 
-		states <- *queue(playback.StatusStopped, 0)
+		states <- *snapshot(playback.StatusStopped, 0)
 		states <- *opening
 
 		time.Sleep(10 * time.Second)
 		synctest.Wait()
 		assert.Empty(t, out.sends(), "a track that opens is not playing yet")
 
-		states <- *queue(playback.StatusPlaying, 1)
+		states <- *snapshot(playback.StatusPlaying, 1)
 		synctest.Wait()
 		require.Len(t, out.sends(), 1)
 		assert.Equal(t, "Track 1 · Artist", out.sends()[0].summary)
@@ -172,8 +173,8 @@ func TestWatchRadioTitles(t *testing.T) {
 		out := &fakeSender{err: nil, list: nil}
 		states, done := watching(t, out, nil, nopLog())
 
-		station := queue(playback.StatusPlaying, 1)
-		station.Queue[0].Item = playback.Item{
+		station := snapshot(playback.StatusPlaying, 1)
+		station.Queue[0].Item = queue.Item{
 			Source: "radio", Ref: "groove", Title: "Groove Salad", Artist: "", Album: "",
 			Format: audio.Format{Codec: "", BitDepth: 0, SampleRate: 0, Bitrate: 0}, Year: 0, Duration: 0,
 		}
@@ -222,10 +223,10 @@ func TestWatchSetting(t *testing.T) {
 		out := &fakeSender{err: nil, list: nil}
 		states, done := watching(t, out, cfg, nopLog())
 
-		states <- *queue(playback.StatusPlaying, 1)
+		states <- *snapshot(playback.StatusPlaying, 1)
 
 		for _, id := range []uint64{2, 2, 2, 3, 3, 4} {
-			ticked := queue(playback.StatusPlaying, id)
+			ticked := snapshot(playback.StatusPlaying, id)
 			ticked.Position = time.Second
 			states <- *ticked
 		}
@@ -251,12 +252,12 @@ func TestWatchSendFailure(t *testing.T) {
 		out := &fakeSender{err: errNoDaemon, list: nil}
 		states, done := watching(t, out, nil, &log)
 
-		states <- *queue(playback.StatusPlaying, 1)
-		states <- *queue(playback.StatusPlaying, 2)
+		states <- *snapshot(playback.StatusPlaying, 1)
+		states <- *snapshot(playback.StatusPlaying, 2)
 
 		time.Sleep(time.Minute)
 
-		states <- *queue(playback.StatusPlaying, 3)
+		states <- *snapshot(playback.StatusPlaying, 3)
 		synctest.Wait()
 
 		assert.Len(t, out.sends(), 2)
@@ -286,7 +287,7 @@ func TestWatchEnds(t *testing.T) {
 
 		ctx, cancel := context.WithCancel(t.Context())
 		states := make(chan playback.State, 1)
-		states <- *queue(playback.StatusPlaying, 1)
+		states <- *snapshot(playback.StatusPlaying, 1)
 
 		done := make(chan error, 1)
 
@@ -297,7 +298,7 @@ func TestWatchEnds(t *testing.T) {
 		require.NoError(t, <-done)
 
 		lost := make(chan struct{})
-		states <- *queue(playback.StatusPlaying, 1)
+		states <- *snapshot(playback.StatusPlaying, 1)
 
 		go func() { done <- w.watch(t.Context(), states, lost) }()
 
@@ -315,15 +316,15 @@ func TestWatchEnds(t *testing.T) {
 func TestMessage(t *testing.T) {
 	t.Parallel()
 
-	full := queue(playback.StatusPlaying, 1)
+	full := snapshot(playback.StatusPlaying, 1)
 
-	bare := queue(playback.StatusPlaying, 1)
+	bare := snapshot(playback.StatusPlaying, 1)
 	bare.Queue[0].Item.Artist, bare.Queue[0].Item.Album, bare.Queue[0].Item.Year = "", "", 0
 
-	yearOnly := queue(playback.StatusPlaying, 1)
+	yearOnly := snapshot(playback.StatusPlaying, 1)
 	yearOnly.Queue[0].Item.Album = ""
 
-	radio := queue(playback.StatusPlaying, 1)
+	radio := snapshot(playback.StatusPlaying, 1)
 	radio.Queue[0].Item.Title, radio.Queue[0].Item.Artist = "Groove Salad", ""
 	radio.Queue[0].Item.Album, radio.Queue[0].Item.Year = "", 0
 	radio.StreamTitle = "Boards of Canada - Dayvan Cowboy"

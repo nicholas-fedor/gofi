@@ -9,6 +9,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/format"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 )
 
 // Status line text.
@@ -35,7 +36,7 @@ func statusLine(state *playback.State) string {
 		int(math.Round(state.Volume*percent)),
 	)
 
-	if state.Repeat != playback.RepeatOff {
+	if state.Repeat != queue.RepeatOff {
 		line += fmt.Sprintf("  repeat %s", state.Repeat)
 	}
 
@@ -47,15 +48,15 @@ func statusLine(state *playback.State) string {
 }
 
 // nextRepeat cycles off, all, one.
-func nextRepeat(r playback.Repeat) playback.Repeat {
+func nextRepeat(r queue.Repeat) queue.Repeat {
 	switch r {
-	case playback.RepeatOff:
-		return playback.RepeatAll
-	case playback.RepeatAll:
-		return playback.RepeatOne
-	case playback.RepeatOne:
-		return playback.RepeatOff
+	case queue.RepeatOff:
+		return queue.RepeatAll
+	case queue.RepeatAll:
+		return queue.RepeatOne
+	case queue.RepeatOne:
+		return queue.RepeatOff
 	default:
-		return playback.RepeatOff
+		return queue.RepeatOff
 	}
 }

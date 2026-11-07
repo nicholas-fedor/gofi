@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/audio/decode"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 )
 
 // failLoad records why the current entry failed to open. Then it opens the entry after it in
@@ -21,7 +22,7 @@ import (
 // Parameters:
 //   - ctx: the controller's context, which bounds the next open.
 //   - pending: the open that failed.
-//   - err: the failure, a [*PlayError].
+//   - err: the failure, a [*queue.PlayError].
 func (c *Controller) failLoad(ctx context.Context, pending *opening, err error) {
 	at := pending.entry.ID
 	failures := append(slices.Clip(pending.failures), err)
@@ -29,7 +30,7 @@ func (c *Controller) failLoad(ctx context.Context, pending *opening, err error) 
 	c.failures[at] = err
 	c.state.Err = joined(failures)
 
-	next := c.playable(c.queue.following(at, c.state.Repeat, false), pending.chosen)
+	next := c.playable(c.queue.Following(at, c.state.Repeat, false), pending.chosen)
 	if next == 0 || next == pending.chosen || len(failures) >= maxFailures {
 		c.resumeAt = atResume
 		c.state.Status = StatusStopped
@@ -38,14 +39,14 @@ func (c *Controller) failLoad(ctx context.Context, pending *opening, err error) 
 		c.state.Gain = AppliedGain{DB: 0, Peak: 0, Source: GainNone, Limited: false}
 		c.state.Current, c.state.Duration = 0, 0
 
-		if chosen, ok := c.queue.entry(pending.chosen); ok {
+		if chosen, ok := c.queue.Entry(pending.chosen); ok {
 			c.state.Current, c.state.Duration = chosen.ID, chosen.Item.Duration
 		}
 
 		return
 	}
 
-	entry, _ := c.queue.entry(next)
+	entry, _ := c.queue.Entry(next)
 
 	c.openCurrent(ctx, &entry, atResume, failures, pending.chosen)
 
@@ -116,7 +117,7 @@ func (c *Controller) finishLoad(ctx context.Context, pending *opening, dec *deco
 //   - failures: why the entries tried in a row before this one failed to open.
 //   - chosen: the entry playback was asked to start.
 func (c *Controller) openCurrent(
-	ctx context.Context, entry *Entry, offset time.Duration, failures []error, chosen uint64,
+	ctx context.Context, entry *queue.Entry, offset time.Duration, failures []error, chosen uint64,
 ) {
 	if c.state.Status == StatusPaused && c.opener.Live(&entry.Item) {
 		c.state.Loading = false

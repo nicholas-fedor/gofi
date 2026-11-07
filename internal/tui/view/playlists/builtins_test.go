@@ -11,7 +11,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/library"
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/view"
@@ -63,7 +63,7 @@ func TestBuiltinRows(t *testing.T) {
 
 	favs := builtinRig(t, 0).s.detail
 	numbers := favs.numbers()
-	playing := playback.Item{
+	playing := queue.Item{
 		Source: designtest.YouTubeKey, Ref: designtest.LikedTracks()[designtest.PlayingVideo].Ref, Title: "Dissolved Girl",
 	}
 
@@ -72,7 +72,7 @@ func TestBuiltinRows(t *testing.T) {
 	assert.True(t, builtinRow(favs, 2, numbers[2], &playing).Playing)
 	assert.True(t, builtinRow(favs, 5, numbers[5], &playing).Pending, "a favorite whose source is gone is dim")
 
-	station := playback.Item{Source: source.RadioKey, Ref: "https://groove.example", Title: "SomaFM · Groove Salad"}
+	station := queue.Item{Source: source.RadioKey, Ref: "https://groove.example", Title: "SomaFM · Groove Salad"}
 	assert.True(t, builtinRow(favs, 3, numbers[3], &station).Playing, "the station that plays is marked")
 	assert.Equal(t, "Internet radio", builtinRow(favs, 3, numbers[3], &station).Cells[3])
 

@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package playback
+package queue
 
 import (
 	"testing"
@@ -88,7 +88,7 @@ func TestQueueFrom(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			items, start := QueueFrom(len(refs), item, tt.from)
+			items, start := From(len(refs), item, tt.from)
 
 			got := make([]string, 0, len(items))
 			for i := range items {
@@ -100,7 +100,7 @@ func TestQueueFrom(t *testing.T) {
 		})
 	}
 
-	items, start := QueueFrom(0, item, 0)
+	items, start := From(0, item, 0)
 	assert.Empty(t, items)
 	assert.Zero(t, start)
 }

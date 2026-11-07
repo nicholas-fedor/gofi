@@ -8,7 +8,7 @@ import (
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 )
 
 // Track is an indexed local file.
@@ -95,8 +95,8 @@ func (t *Track) Format() audio.Format {
 // display metadata, the ref of its album and its ReplayGain data.
 //
 // Returns:
-//   - playback.Item: the item.
-func (t *Track) Item() playback.Item {
+//   - queue.Item: the item.
+func (t *Track) Item() queue.Item {
 	item := Item(t.Path)
 
 	item.Title = t.Title

@@ -11,7 +11,7 @@ import (
 	"context"
 
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	mock "github.com/stretchr/testify/mock"
 )
 
@@ -52,7 +52,7 @@ func (_m *MockLibrary) EXPECT() *MockLibrary_Expecter {
 }
 
 // Current provides a mock function for the type MockLibrary
-func (_mock *MockLibrary) Current(ctx context.Context, item *playback.Item, kind favorites.Kind) (favorites.Favorite, error) {
+func (_mock *MockLibrary) Current(ctx context.Context, item *queue.Item, kind favorites.Kind) (favorites.Favorite, error) {
 	ret := _mock.Called(ctx, item, kind)
 
 	if len(ret) == 0 {
@@ -61,15 +61,15 @@ func (_mock *MockLibrary) Current(ctx context.Context, item *playback.Item, kind
 
 	var r0 favorites.Favorite
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *playback.Item, favorites.Kind) (favorites.Favorite, error)); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *queue.Item, favorites.Kind) (favorites.Favorite, error)); ok {
 		return returnFunc(ctx, item, kind)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *playback.Item, favorites.Kind) favorites.Favorite); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *queue.Item, favorites.Kind) favorites.Favorite); ok {
 		r0 = returnFunc(ctx, item, kind)
 	} else {
 		r0 = ret.Get(0).(favorites.Favorite)
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *playback.Item, favorites.Kind) error); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *queue.Item, favorites.Kind) error); ok {
 		r1 = returnFunc(ctx, item, kind)
 	} else {
 		r1 = ret.Error(1)
@@ -84,21 +84,21 @@ type MockLibrary_Current_Call struct {
 
 // Current is a helper method to define mock.On call
 //   - ctx context.Context
-//   - item *playback.Item
+//   - item *queue.Item
 //   - kind favorites.Kind
 func (_e *MockLibrary_Expecter) Current(ctx any, item any, kind any) *MockLibrary_Current_Call {
 	return &MockLibrary_Current_Call{Call: _e.mock.On("Current", ctx, item, kind)}
 }
 
-func (_c *MockLibrary_Current_Call) Run(run func(ctx context.Context, item *playback.Item, kind favorites.Kind)) *MockLibrary_Current_Call {
+func (_c *MockLibrary_Current_Call) Run(run func(ctx context.Context, item *queue.Item, kind favorites.Kind)) *MockLibrary_Current_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
 			arg0 = args[0].(context.Context)
 		}
-		var arg1 *playback.Item
+		var arg1 *queue.Item
 		if args[1] != nil {
-			arg1 = args[1].(*playback.Item)
+			arg1 = args[1].(*queue.Item)
 		}
 		var arg2 favorites.Kind
 		if args[2] != nil {
@@ -118,7 +118,7 @@ func (_c *MockLibrary_Current_Call) Return(favorite favorites.Favorite, err erro
 	return _c
 }
 
-func (_c *MockLibrary_Current_Call) RunAndReturn(run func(ctx context.Context, item *playback.Item, kind favorites.Kind) (favorites.Favorite, error)) *MockLibrary_Current_Call {
+func (_c *MockLibrary_Current_Call) RunAndReturn(run func(ctx context.Context, item *queue.Item, kind favorites.Kind) (favorites.Favorite, error)) *MockLibrary_Current_Call {
 	_c.Call.Return(run)
 	return _c
 }

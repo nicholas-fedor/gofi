@@ -10,6 +10,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/ipc"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 )
 
 // Shuffler turns the running gofi's shuffle on or off, as the playback controller does.
@@ -22,7 +23,7 @@ type Shuffler interface {
 type Player interface {
 	// Play replaces the queue with items and plays the one at start. It waits until the entry opens or
 	// nothing does, and returns the state the open ended in.
-	Play(ctx context.Context, items []playback.Item, start int) (playback.State, error)
+	Play(ctx context.Context, items []queue.Item, start int) (playback.State, error)
 }
 
 // nameParams names a playlist.
@@ -174,7 +175,7 @@ func Serve(reg ipc.Registrar, lib *Library, shuffler Shuffler, player Player) {
 //   - error: a refusal for a bad pick, nothing playing, an empty queue or a name nothing has, or
 //     the read or write failure.
 func addPicked(ctx context.Context, lib *Library, params addParams) (addedResult, error) {
-	pick, err := playback.ParsePick(params.Pick)
+	pick, err := queue.ParsePick(params.Pick)
 	if err != nil {
 		return addedResult{}, ipc.Fail("add to playlist", err)
 	}

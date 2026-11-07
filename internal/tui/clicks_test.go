@@ -15,6 +15,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/tui/chrome"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
@@ -318,7 +319,7 @@ func TestModeIconClicks(t *testing.T) {
 		from := size[1] - nowPlayingRows
 
 		r.ctrl.EXPECT().SetShuffle(mock.Anything, true).Return(nil).Once()
-		r.ctrl.EXPECT().SetRepeat(mock.Anything, playback.RepeatOne).Return(nil).Once()
+		r.ctrl.EXPECT().SetRepeat(mock.Anything, queue.RepeatOne).Return(nil).Once()
 
 		col, row := r.cellOf(t, style.GlyphShuffle, from)
 		r.click(t, col+1, row)
@@ -336,7 +337,7 @@ const upNextTitleInset = 3
 func longQueue(n, current int) playback.State {
 	st := playback.State{Volume: 1, Status: playback.StatusPlaying}
 	for i := range n {
-		st.Queue = append(st.Queue, playback.Entry{ID: uint64(i + 1), Item: playback.Item{
+		st.Queue = append(st.Queue, queue.Entry{ID: uint64(i + 1), Item: queue.Item{
 			Title: "Track " + strconv.Itoa(i+1), Duration: designtest.MinSec(3, 0),
 		}})
 	}

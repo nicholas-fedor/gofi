@@ -14,7 +14,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/library/stations/directory"
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
@@ -37,7 +37,7 @@ import (
 // Returns:
 //   - *canvas.Canvas: the canvas.
 //   - []string: its plain rows.
-func drawnBrowseRows(t *testing.T, bs *Browser, playing *playback.Item) (*canvas.Canvas, []string) {
+func drawnBrowseRows(t *testing.T, bs *Browser, playing *queue.Item) (*canvas.Canvas, []string) {
 	t.Helper()
 
 	return drawnRowsFrom(t, bs, playing, 0, rigRows())
@@ -57,7 +57,7 @@ func drawnBrowseRows(t *testing.T, bs *Browser, playing *playback.Item) (*canvas
 //   - *canvas.Canvas: the canvas.
 //   - []string: its rows as plain text.
 func drawnRowsFrom(
-	t *testing.T, bs *Browser, playing *playback.Item, first, height int,
+	t *testing.T, bs *Browser, playing *queue.Item, first, height int,
 ) (*canvas.Canvas, []string) {
 	t.Helper()
 
@@ -81,7 +81,7 @@ func TestBrowseRowNotes(t *testing.T) {
 	t.Parallel()
 
 	r := newBrowseRig(t)
-	none := playback.Item{}
+	none := queue.Item{}
 
 	asking(t, r.bs)
 	_, rows := drawnBrowseRows(t, r.bs, &none)
@@ -123,7 +123,7 @@ func TestBrowseRowLooks(t *testing.T) {
 	deliver(r.bs, 0, catalog.Page[directory.Station]{Items: found[:3], Total: 3})
 	r.bs.results.Point(1)
 
-	playing := playback.Item{Ref: found[0].StreamURL()}
+	playing := queue.Item{Ref: found[0].StreamURL()}
 	cv, rows := drawnBrowseRows(t, r.bs, &playing)
 
 	cols := layoutColumns(&layout.Rect{Col: 1, Row: 0, Width: designtest.RadioPanel().Width - style.BorderCells, Height: 1})
@@ -151,7 +151,7 @@ func TestBrowseRowFailed(t *testing.T) {
 	deliver(r.bs, 0, catalog.Page[directory.Station]{Items: found[:3], Total: 3})
 	r.bs.results.Point(2)
 
-	playing := playback.Item{Ref: found[0].StreamURL()}
+	playing := queue.Item{Ref: found[0].StreamURL()}
 	failed := map[string]bool{found[0].StreamURL(): true, found[1].StreamURL(): true}
 
 	width := designtest.RadioPanel().Width

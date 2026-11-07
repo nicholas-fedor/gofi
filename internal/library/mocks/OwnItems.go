@@ -10,7 +10,7 @@ package mocks
 import (
 	"context"
 
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	mock "github.com/stretchr/testify/mock"
 )
 
@@ -51,24 +51,24 @@ func (_m *MockOwnItems) EXPECT() *MockOwnItems_Expecter {
 }
 
 // Items provides a mock function for the type MockOwnItems
-func (_mock *MockOwnItems) Items(ctx context.Context, id int64) ([]playback.Item, int, error) {
+func (_mock *MockOwnItems) Items(ctx context.Context, id int64) ([]queue.Item, int, error) {
 	ret := _mock.Called(ctx, id)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Items")
 	}
 
-	var r0 []playback.Item
+	var r0 []queue.Item
 	var r1 int
 	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, int64) ([]playback.Item, int, error)); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, int64) ([]queue.Item, int, error)); ok {
 		return returnFunc(ctx, id)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, int64) []playback.Item); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, int64) []queue.Item); ok {
 		r0 = returnFunc(ctx, id)
 	} else {
 		if ret.Get(0) != nil {
-			r0 = ret.Get(0).([]playback.Item)
+			r0 = ret.Get(0).([]queue.Item)
 		}
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, int64) int); ok {
@@ -114,12 +114,12 @@ func (_c *MockOwnItems_Items_Call) Run(run func(ctx context.Context, id int64)) 
 	return _c
 }
 
-func (_c *MockOwnItems_Items_Call) Return(items []playback.Item, n int, err error) *MockOwnItems_Items_Call {
+func (_c *MockOwnItems_Items_Call) Return(items []queue.Item, n int, err error) *MockOwnItems_Items_Call {
 	_c.Call.Return(items, n, err)
 	return _c
 }
 
-func (_c *MockOwnItems_Items_Call) RunAndReturn(run func(ctx context.Context, id int64) ([]playback.Item, int, error)) *MockOwnItems_Items_Call {
+func (_c *MockOwnItems_Items_Call) RunAndReturn(run func(ctx context.Context, id int64) ([]queue.Item, int, error)) *MockOwnItems_Items_Call {
 	_c.Call.Return(run)
 	return _c
 }

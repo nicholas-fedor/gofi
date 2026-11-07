@@ -12,7 +12,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
@@ -214,7 +214,7 @@ func TestSearchMarksLoad(t *testing.T) {
 
 	r.favor(t, favorites.FromAlbum(&found.Albums[2]))
 
-	item := playback.ItemOf(found.Tracks[0])
+	item := queue.ItemOf(found.Tracks[0])
 	fav, err := favorites.FromItem(&item, favorites.KindTrack)
 	require.NoError(t, err)
 	r.favor(t, fav)

@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
@@ -31,8 +31,8 @@ func TestRowOf(t *testing.T) {
 func TestItemRow(t *testing.T) {
 	t.Parallel()
 
-	track := playback.Item{Source: source.LocalKey, Ref: "/music/angel.flac", Title: "Angel"}
-	stream := playback.Item{Source: source.RadioKey, Ref: "https://radio", Title: "Groove Salad"}
+	track := queue.Item{Source: source.LocalKey, Ref: "/music/angel.flac", Title: "Angel"}
+	stream := queue.Item{Source: source.RadioKey, Ref: "https://radio", Title: "Groove Salad"}
 
 	row := ItemRow(&track)
 	assert.Equal(t, favorites.KindTrack, row.Kind)

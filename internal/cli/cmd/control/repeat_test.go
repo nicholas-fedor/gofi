@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/cli/cmd/control/mocks"
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/playback/remote"
 )
 
@@ -23,8 +23,8 @@ func TestSetRepeat(t *testing.T) {
 
 	ctx := t.Context()
 	player := mocks.NewMockPlayer(t)
-	player.EXPECT().SetRepeat(mock.Anything, playback.RepeatOne).Return(nil).Once()
-	player.EXPECT().SetRepeat(mock.Anything, playback.RepeatAll).Return(errWrite).Once()
+	player.EXPECT().SetRepeat(mock.Anything, queue.RepeatOne).Return(nil).Once()
+	player.EXPECT().SetRepeat(mock.Anything, queue.RepeatAll).Return(errWrite).Once()
 
 	require.NoError(t, setRepeat(ctx, player, "one"))
 	require.ErrorIs(t, setRepeat(ctx, player, "twice"), remote.ErrUnknownRepeat)

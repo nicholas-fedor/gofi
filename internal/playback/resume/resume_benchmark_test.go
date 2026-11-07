@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
@@ -27,10 +28,10 @@ var benchQueues = []int{10, 1_000, 20_000}
 // Returns:
 //   - playback.State: the state.
 func benchState(n int) playback.State {
-	queue := make([]playback.Entry, 0, n)
+	queued := make([]queue.Entry, 0, n)
 
 	for i := range n {
-		queue = append(queue, playback.Entry{ID: uint64(i + 1), Item: playback.Item{
+		queued = append(queued, queue.Entry{ID: uint64(i + 1), Item: queue.Item{
 			Source:   "local",
 			Ref:      fmt.Sprintf("/home/user/Music/Artist Name %d/Album %d/%02d Track.flac", i/100, i/10, i%10+1),
 			Title:    fmt.Sprintf("A Fairly Typical Track Title %d", i),
@@ -41,7 +42,7 @@ func benchState(n int) playback.State {
 	}
 
 	return playback.State{
-		Queue: queue, QueueVersion: 1, Current: uint64(n/2 + 1), Position: time.Second, Volume: 1,
+		Queue: queued, QueueVersion: 1, Current: uint64(n/2 + 1), Position: time.Second, Volume: 1,
 		Status: playback.StatusPlaying,
 	}
 }

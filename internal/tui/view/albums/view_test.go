@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
@@ -45,7 +45,7 @@ func (f favoriteRefs) Album(album *catalog.Album) bool { return f[album.Ref] }
 func (favoriteRefs) Artist(*catalog.Artist) bool { return false }
 
 // Queued reports that no queue entry is a favorite.
-func (favoriteRefs) Queued(*playback.Item) bool { return false }
+func (favoriteRefs) Queued(*queue.Item) bool { return false }
 
 // Track reports whether the track's Ref is a favorite.
 func (f favoriteRefs) Track(track *catalog.Track) bool { return f[track.Ref] }

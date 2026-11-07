@@ -12,7 +12,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/changes"
 	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/layout"
@@ -124,13 +124,13 @@ func (m *Model) addRequest(row *tuiview.Row) (playlistsview.AddRequest, bool) {
 	case row.Play != nil:
 		return itemRequest(new(library.PlayItem(row.Play))), true
 	case row.Favorite != nil && row.Kind == favorites.KindTrack:
-		return itemRequest(new(playback.ItemOf(row.Favorite.AsTrack()))), true
+		return itemRequest(new(queue.ItemOf(row.Favorite.AsTrack()))), true
 	case row.Favorite != nil && row.Kind == favorites.KindAlbum:
 		return m.albumRequest(row.Favorite.Source, row.Favorite.Ref, row.Favorite.Title)
 	case row.Kind == favorites.KindAlbum:
 		return m.albumRequest(row.Album.Source, row.Album.Ref, row.Album.Title)
 	case row.Kind == favorites.KindTrack:
-		return itemRequest(new(playback.ItemOf(row.Track))), true
+		return itemRequest(new(queue.ItemOf(row.Track))), true
 	default:
 		return playlistsview.AddRequest{Load: nil, Title: "", Artist: "", Album: false}, false
 	}
@@ -156,7 +156,7 @@ func (m *Model) albumRequest(key, ref, title string) (playlistsview.AddRequest, 
 	browser := src.Browser
 
 	return playlistsview.AddRequest{
-		Load:  func(ctx context.Context) ([]playback.Item, error) { return source.AlbumItems(ctx, browser, ref) },
+		Load:  func(ctx context.Context) ([]queue.Item, error) { return source.AlbumItems(ctx, browser, ref) },
 		Title: title, Artist: "", Album: true,
 	}, true
 }
@@ -168,13 +168,13 @@ func (m *Model) albumRequest(key, ref, title string) (playlistsview.AddRequest, 
 //
 // Returns:
 //   - playlistsview.AddRequest: the request.
-func itemRequest(item *playback.Item) playlistsview.AddRequest {
+func itemRequest(item *queue.Item) playlistsview.AddRequest {
 	added := *item
 
 	added.From = catalog.Origin{Source: "", Ref: ""}
 
 	return playlistsview.AddRequest{
-		Load:  func(context.Context) ([]playback.Item, error) { return []playback.Item{added}, nil },
+		Load:  func(context.Context) ([]queue.Item, error) { return []queue.Item{added}, nil },
 		Title: item.Title, Artist: item.Artist, Album: false,
 	}
 }

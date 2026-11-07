@@ -10,7 +10,7 @@ package mocks
 import (
 	"context"
 
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	mock "github.com/stretchr/testify/mock"
 )
 
@@ -51,23 +51,23 @@ func (_m *MockPathResolver) EXPECT() *MockPathResolver_Expecter {
 }
 
 // Items provides a mock function for the type MockPathResolver
-func (_mock *MockPathResolver) Items(ctx context.Context, paths []string) ([]playback.Item, error) {
+func (_mock *MockPathResolver) Items(ctx context.Context, paths []string) ([]queue.Item, error) {
 	ret := _mock.Called(ctx, paths)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Items")
 	}
 
-	var r0 []playback.Item
+	var r0 []queue.Item
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, []string) ([]playback.Item, error)); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, []string) ([]queue.Item, error)); ok {
 		return returnFunc(ctx, paths)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, []string) []playback.Item); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, []string) []queue.Item); ok {
 		r0 = returnFunc(ctx, paths)
 	} else {
 		if ret.Get(0) != nil {
-			r0 = ret.Get(0).([]playback.Item)
+			r0 = ret.Get(0).([]queue.Item)
 		}
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, []string) error); ok {
@@ -108,12 +108,12 @@ func (_c *MockPathResolver_Items_Call) Run(run func(ctx context.Context, paths [
 	return _c
 }
 
-func (_c *MockPathResolver_Items_Call) Return(items []playback.Item, err error) *MockPathResolver_Items_Call {
+func (_c *MockPathResolver_Items_Call) Return(items []queue.Item, err error) *MockPathResolver_Items_Call {
 	_c.Call.Return(items, err)
 	return _c
 }
 
-func (_c *MockPathResolver_Items_Call) RunAndReturn(run func(ctx context.Context, paths []string) ([]playback.Item, error)) *MockPathResolver_Items_Call {
+func (_c *MockPathResolver_Items_Call) RunAndReturn(run func(ctx context.Context, paths []string) ([]queue.Item, error)) *MockPathResolver_Items_Call {
 	_c.Call.Return(run)
 	return _c
 }

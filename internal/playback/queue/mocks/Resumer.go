@@ -11,7 +11,7 @@ import (
 	"context"
 	"time"
 
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	mock "github.com/stretchr/testify/mock"
 )
 
@@ -52,7 +52,7 @@ func (_m *MockResumer) EXPECT() *MockResumer_Expecter {
 }
 
 // ResumeAt provides a mock function for the type MockResumer
-func (_mock *MockResumer) ResumeAt(ctx context.Context, item *playback.Item) (time.Duration, bool) {
+func (_mock *MockResumer) ResumeAt(ctx context.Context, item *queue.Item) (time.Duration, bool) {
 	ret := _mock.Called(ctx, item)
 
 	if len(ret) == 0 {
@@ -61,15 +61,15 @@ func (_mock *MockResumer) ResumeAt(ctx context.Context, item *playback.Item) (ti
 
 	var r0 time.Duration
 	var r1 bool
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *playback.Item) (time.Duration, bool)); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *queue.Item) (time.Duration, bool)); ok {
 		return returnFunc(ctx, item)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *playback.Item) time.Duration); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *queue.Item) time.Duration); ok {
 		r0 = returnFunc(ctx, item)
 	} else {
 		r0 = ret.Get(0).(time.Duration)
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *playback.Item) bool); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *queue.Item) bool); ok {
 		r1 = returnFunc(ctx, item)
 	} else {
 		r1 = ret.Get(1).(bool)
@@ -84,20 +84,20 @@ type MockResumer_ResumeAt_Call struct {
 
 // ResumeAt is a helper method to define mock.On call
 //   - ctx context.Context
-//   - item *playback.Item
+//   - item *queue.Item
 func (_e *MockResumer_Expecter) ResumeAt(ctx any, item any) *MockResumer_ResumeAt_Call {
 	return &MockResumer_ResumeAt_Call{Call: _e.mock.On("ResumeAt", ctx, item)}
 }
 
-func (_c *MockResumer_ResumeAt_Call) Run(run func(ctx context.Context, item *playback.Item)) *MockResumer_ResumeAt_Call {
+func (_c *MockResumer_ResumeAt_Call) Run(run func(ctx context.Context, item *queue.Item)) *MockResumer_ResumeAt_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
 			arg0 = args[0].(context.Context)
 		}
-		var arg1 *playback.Item
+		var arg1 *queue.Item
 		if args[1] != nil {
-			arg1 = args[1].(*playback.Item)
+			arg1 = args[1].(*queue.Item)
 		}
 		run(
 			arg0,
@@ -112,7 +112,7 @@ func (_c *MockResumer_ResumeAt_Call) Return(duration time.Duration, b bool) *Moc
 	return _c
 }
 
-func (_c *MockResumer_ResumeAt_Call) RunAndReturn(run func(ctx context.Context, item *playback.Item) (time.Duration, bool)) *MockResumer_ResumeAt_Call {
+func (_c *MockResumer_ResumeAt_Call) RunAndReturn(run func(ctx context.Context, item *queue.Item) (time.Duration, bool)) *MockResumer_ResumeAt_Call {
 	_c.Call.Return(run)
 	return _c
 }

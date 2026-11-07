@@ -26,8 +26,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio/output"
 	"github.com/nicholas-fedor/gofi/internal/build"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
-	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/open"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/stream/hls"
 )
@@ -248,7 +248,7 @@ func TestHLSStationReconnects(t *testing.T) {
 	registry := source.NewRegistry()
 	registry.Register(source.RadioKey, source.Player{Open: src})
 
-	dec, err := open.New(registry, nil, nil).Open(t.Context(), &playback.Item{Source: source.RadioKey, Ref: server.URL + "/live"})
+	dec, err := open.New(registry, nil, nil).Open(t.Context(), &queue.Item{Source: source.RadioKey, Ref: server.URL + "/live"})
 	require.NoError(t, err)
 
 	t.Cleanup(func() { _ = dec.Stream.Close() })
@@ -304,7 +304,7 @@ func TestHLSThroughFFmpeg(t *testing.T) {
 			registry := source.NewRegistry()
 			registry.Register(source.RadioKey, source.Player{Open: NewSource(httpx.NewClient())})
 
-			dec, err := open.New(registry, ff, nil).Open(t.Context(), &playback.Item{Source: source.RadioKey, Ref: server.URL + "/live"})
+			dec, err := open.New(registry, ff, nil).Open(t.Context(), &queue.Item{Source: source.RadioKey, Ref: server.URL + "/live"})
 			require.NoError(t, err)
 
 			t.Cleanup(func() { _ = dec.Stream.Close() })

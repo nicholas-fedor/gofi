@@ -11,7 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source/soundcloud"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/layout"
@@ -82,7 +82,7 @@ func TestPlaylistRows(t *testing.T) {
 	t.Parallel()
 
 	liked := AlbumOf(&designtest.YouTubePlaylistRows()[1])
-	playing := playback.Item{Source: designtest.YouTubeKey, Ref: "v1", From: originOf(&liked)}
+	playing := queue.Item{Source: designtest.YouTubeKey, Ref: "v1", From: originOf(&liked)}
 
 	row := playlistRow(&liked, &playing)
 	assert.Equal(t, []string{"Liked Videos", "nick", "1,287", "96:14:37"}, row.Cells)
@@ -92,13 +92,13 @@ func TestPlaylistRows(t *testing.T) {
 	assert.Equal(t, []string{"Mix", "", "", ""}, playlistRow(&unknown, &playing).Cells)
 	assert.False(t, playlistRow(&unknown, &playing).Playing)
 
-	card := cardRow(&liked, &playback.Item{})
+	card := cardRow(&liked, &queue.Item{})
 	assert.Equal(t, []string{"Liked Videos", "nick", "1,287 videos"}, card.Cells)
 	assert.False(t, card.Playing)
 	assert.True(t, cardRow(&liked, &playing).Playing)
 
 	server := catalog.Album{Source: designtest.ServerKey, Ref: "pl-1", Title: "Focus", Artist: "nick", Tracks: 64}
-	assert.Equal(t, "64 tracks", cardRow(&server, &playback.Item{}).Cells[2], "a server's playlist counts tracks")
+	assert.Equal(t, "64 tracks", cardRow(&server, &queue.Item{}).Cells[2], "a server's playlist counts tracks")
 }
 
 // TestCountsAndLengths covers the counts and lengths no board shows: an unknown count, the count
@@ -130,12 +130,12 @@ func TestSoundCloudRepostsRow(t *testing.T) {
 	reposts := AlbumOf(&catalog.Playlist{
 		Source: designtest.SoundCloudKey, Ref: soundcloud.RepostsRef, Title: "Reposts", Owner: "nick",
 	})
-	assert.Equal(t, []string{"Reposts", "nick", "", ""}, playlistRow(&reposts, &playback.Item{}).Cells)
+	assert.Equal(t, []string{"Reposts", "nick", "", ""}, playlistRow(&reposts, &queue.Item{}).Cells)
 
 	likes := AlbumOf(&catalog.Playlist{
 		Source: designtest.SoundCloudKey, Ref: soundcloud.LikesRef, Title: "Likes", Owner: "nick", Count: 286,
 	})
-	assert.Equal(t, []string{"Likes", "nick", "286", ""}, playlistRow(&likes, &playback.Item{}).Cells)
+	assert.Equal(t, []string{"Likes", "nick", "286", ""}, playlistRow(&likes, &queue.Item{}).Cells)
 }
 
 // TestNewPlaylistRow covers the row that ends the list of gofi's own playlists, in text-dim.

@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 )
 
 // TestAddPicked covers adding from the queue the library reads:
@@ -23,26 +23,26 @@ func TestAddPicked(t *testing.T) {
 	ctx := t.Context()
 	lib := withPlaylist(t)
 
-	_, err := lib.AddPicked(ctx, "Mix", playback.PickCurrent)
-	require.ErrorIs(t, err, playback.ErrNothingPlaying)
+	_, err := lib.AddPicked(ctx, "Mix", queue.PickCurrent)
+	require.ErrorIs(t, err, queue.ErrNothingPlaying)
 
-	_, err = lib.AddPicked(ctx, "Mix", playback.PickQueue)
-	require.ErrorIs(t, err, playback.ErrQueueEmpty)
+	_, err = lib.AddPicked(ctx, "Mix", queue.PickQueue)
+	require.ErrorIs(t, err, queue.ErrQueueEmpty)
 
-	queue := playback.Saved{Items: songs("A", "B", "C"), Order: []int{2, 0, 1}, Current: 0}
-	lib.UseQueue(func(context.Context) (playback.Saved, error) { return queue, nil })
+	queued := queue.Saved{Items: songs("A", "B", "C"), Order: []int{2, 0, 1}, Current: 0}
+	lib.UseQueue(func(context.Context) (queue.Saved, error) { return queued, nil })
 
-	added, err := lib.AddPicked(ctx, "Mix", playback.PickCurrent)
+	added, err := lib.AddPicked(ctx, "Mix", queue.PickCurrent)
 	require.NoError(t, err)
 	assert.Equal(t, 1, added.Added)
 
-	added, err = lib.AddPicked(ctx, "Mix", playback.PickQueue)
+	added, err = lib.AddPicked(ctx, "Mix", queue.PickQueue)
 	require.NoError(t, err)
 	assert.Equal(t, 3, added.Added)
 	assert.Equal(t, []string{"A", "C", "A", "B"}, titles(t, lib, "Mix"))
 
-	lib.UseQueue(func(context.Context) (playback.Saved, error) { return playback.Saved{}, errRefused })
+	lib.UseQueue(func(context.Context) (queue.Saved, error) { return queue.Saved{}, errRefused })
 
-	_, err = lib.AddPicked(ctx, "Mix", playback.PickCurrent)
+	_, err = lib.AddPicked(ctx, "Mix", queue.PickCurrent)
 	require.ErrorIs(t, err, errRefused)
 }

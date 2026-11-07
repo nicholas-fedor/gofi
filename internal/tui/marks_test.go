@@ -19,6 +19,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/keymap"
@@ -49,13 +50,13 @@ func TestLoadMarks(t *testing.T) {
 	r.favor(t, favorites.FromAlbum(&album))
 
 	angel := localTrack("Angel")
-	item := playback.ItemOf(angel)
+	item := queue.ItemOf(angel)
 	fav, err := favorites.FromItem(&item, favorites.KindTrack)
 	require.NoError(t, err)
 	r.favor(t, fav)
 
 	drain(t, r.m, send(r.m, live.StateMsg(playback.State{
-		Queue: []playback.Entry{{Item: item, ID: 1}}, Current: 1, Status: playback.StatusPlaying, Volume: 1,
+		Queue: []queue.Entry{{Item: item, ID: 1}}, Current: 1, Status: playback.StatusPlaying, Volume: 1,
 	})))
 
 	assert.True(t, r.m.view.marks.Is(favorites.AlbumKey(&album)))
@@ -86,7 +87,7 @@ func TestLoadMarksWithout(t *testing.T) {
 	stream := stations.Item("Dead Air", "https://dead.example/air", "MP3", 128)
 
 	drain(t, r.m, send(r.m, live.StateMsg(playback.State{
-		Queue: []playback.Entry{{Item: stream, ID: 1}}, Current: 1, Status: playback.StatusPlaying, Volume: 1,
+		Queue: []queue.Entry{{Item: stream, ID: 1}}, Current: 1, Status: playback.StatusPlaying, Volume: 1,
 	})))
 	assert.False(t, r.m.view.marks.PlayingIs(&stream))
 	assert.Nil(t, r.m.view.marks.AskPlaying(r.favs, &r.m.state, r.m.run), "the item is asked about once")
@@ -186,7 +187,7 @@ func TestToggleFavoritePlaying(t *testing.T) {
 
 	item := stations.Item(groove.Name, groove.URL, "MP3", 128)
 	drain(t, r.m, send(r.m, live.StateMsg(playback.State{
-		Queue: []playback.Entry{{Item: item, ID: 1}}, Current: 1, Status: playback.StatusPlaying, Volume: 1,
+		Queue: []queue.Entry{{Item: item, ID: 1}}, Current: 1, Status: playback.StatusPlaying, Volume: 1,
 	})))
 
 	r.key(t, "o")
@@ -241,7 +242,7 @@ func favoritesRig(t *testing.T) (*listsRig, stations.Station) {
 	station, err := stations.NewLibrary(r.db).AddStation(t.Context(), "Groove Salad", "https://groove.example/stream", stations.Details{})
 	require.NoError(t, err)
 
-	item := playback.ItemOf(localTrack("Angel"))
+	item := queue.ItemOf(localTrack("Angel"))
 	track, err := favorites.FromItem(&item, favorites.KindTrack)
 	require.NoError(t, err)
 
@@ -270,7 +271,7 @@ func TestFavoritesDetailKeys(t *testing.T) {
 	assert.Contains(t, frame, "1 track  ·  1 album  ·  1 artist  ·  1 station")
 	assert.Contains(t, frame, "x remove · esc back")
 
-	r.ctrl.EXPECT().Play(mock.Anything, []playback.Item{stations.Item(station.Name, station.URL, "", 0)}, 0).
+	r.ctrl.EXPECT().Play(mock.Anything, []queue.Item{stations.Item(station.Name, station.URL, "", 0)}, 0).
 		Return(nil).Once()
 
 	r.key(t, keymap.Down)
@@ -321,7 +322,7 @@ func TestRecentDetailKeys(t *testing.T) {
 	station, err := stations.NewLibrary(r.db).AddStation(t.Context(), "NTS Radio 1", "https://nts.example/1", stations.Details{})
 	require.NoError(t, err)
 
-	r.played(t, new(playback.ItemOf(localTrack("Angel"))), time.Hour)
+	r.played(t, new(queue.ItemOf(localTrack("Angel"))), time.Hour)
 	r.played(t, new(stations.Item(station.Name, station.URL, "", 0)), time.Minute)
 
 	r.openOwnLists(t)
@@ -333,7 +334,7 @@ func TestRecentDetailKeys(t *testing.T) {
 	assert.Contains(t, plainFrame(r.m), "2 plays")
 	assert.Contains(t, plainFrame(r.m), "Internet radio")
 
-	r.ctrl.EXPECT().Play(mock.Anything, []playback.Item{stations.Item(station.Name, station.URL, "", 0)}, 0).
+	r.ctrl.EXPECT().Play(mock.Anything, []queue.Item{stations.Item(station.Name, station.URL, "", 0)}, 0).
 		Return(nil).Once()
 	r.key(t, keymap.Enter)
 

@@ -11,7 +11,7 @@ import (
 	"context"
 
 	"github.com/nicholas-fedor/gofi/internal/library/availability"
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	mock "github.com/stretchr/testify/mock"
 )
 
@@ -52,7 +52,7 @@ func (_m *MockChecker) EXPECT() *MockChecker_Expecter {
 }
 
 // Check provides a mock function for the type MockChecker
-func (_mock *MockChecker) Check(ctx context.Context, items []playback.Item) ([]availability.Availability, error) {
+func (_mock *MockChecker) Check(ctx context.Context, items []queue.Item) ([]availability.Availability, error) {
 	ret := _mock.Called(ctx, items)
 
 	if len(ret) == 0 {
@@ -61,17 +61,17 @@ func (_mock *MockChecker) Check(ctx context.Context, items []playback.Item) ([]a
 
 	var r0 []availability.Availability
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, []playback.Item) ([]availability.Availability, error)); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, []queue.Item) ([]availability.Availability, error)); ok {
 		return returnFunc(ctx, items)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, []playback.Item) []availability.Availability); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, []queue.Item) []availability.Availability); ok {
 		r0 = returnFunc(ctx, items)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).([]availability.Availability)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, []playback.Item) error); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, []queue.Item) error); ok {
 		r1 = returnFunc(ctx, items)
 	} else {
 		r1 = ret.Error(1)
@@ -86,20 +86,20 @@ type MockChecker_Check_Call struct {
 
 // Check is a helper method to define mock.On call
 //   - ctx context.Context
-//   - items []playback.Item
+//   - items []queue.Item
 func (_e *MockChecker_Expecter) Check(ctx any, items any) *MockChecker_Check_Call {
 	return &MockChecker_Check_Call{Call: _e.mock.On("Check", ctx, items)}
 }
 
-func (_c *MockChecker_Check_Call) Run(run func(ctx context.Context, items []playback.Item)) *MockChecker_Check_Call {
+func (_c *MockChecker_Check_Call) Run(run func(ctx context.Context, items []queue.Item)) *MockChecker_Check_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
 			arg0 = args[0].(context.Context)
 		}
-		var arg1 []playback.Item
+		var arg1 []queue.Item
 		if args[1] != nil {
-			arg1 = args[1].([]playback.Item)
+			arg1 = args[1].([]queue.Item)
 		}
 		run(
 			arg0,
@@ -114,7 +114,7 @@ func (_c *MockChecker_Check_Call) Return(availabilitys []availability.Availabili
 	return _c
 }
 
-func (_c *MockChecker_Check_Call) RunAndReturn(run func(ctx context.Context, items []playback.Item) ([]availability.Availability, error)) *MockChecker_Check_Call {
+func (_c *MockChecker_Check_Call) RunAndReturn(run func(ctx context.Context, items []queue.Item) ([]availability.Availability, error)) *MockChecker_Check_Call {
 	_c.Call.Return(run)
 	return _c
 }

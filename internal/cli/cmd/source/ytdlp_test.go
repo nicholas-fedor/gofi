@@ -15,7 +15,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	sourceflags "github.com/nicholas-fedor/gofi/internal/cli/flags/source"
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/playback/resume"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/signin"
@@ -54,9 +54,9 @@ func TestYouTubeLifecycle(t *testing.T) {
 	require.NoError(t, testAccount(ctx, &out, sess, youTubeName, opts))
 	assert.Equal(t, "YouTube works (yt-dlp 2026.08.19).\n", out.String())
 
-	local := playback.Item{Source: "local", Ref: "/music/a.flac", Title: "a"}
-	queued := playback.Saved{
-		Items:   []playback.Item{{Source: acct.Key(), Ref: "dQw4w9WgXcQ", Title: "b"}, local},
+	local := queue.Item{Source: "local", Ref: "/music/a.flac", Title: "a"}
+	queued := queue.Saved{
+		Items:   []queue.Item{{Source: acct.Key(), Ref: "dQw4w9WgXcQ", Title: "b"}, local},
 		Order:   []int{0, 1},
 		Current: 1,
 		Volume:  1,
@@ -69,7 +69,7 @@ func TestYouTubeLifecycle(t *testing.T) {
 
 	loaded, err := resume.Load(ctx, sess.Store)
 	require.NoError(t, err)
-	assert.Equal(t, []playback.Item{local}, loaded.Items)
+	assert.Equal(t, []queue.Item{local}, loaded.Items)
 
 	_, err = accounts.Find(ctx, sess.Store, youTubeName)
 	require.ErrorIs(t, err, accounts.ErrNoAccount)

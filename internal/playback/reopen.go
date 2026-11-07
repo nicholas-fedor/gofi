@@ -12,6 +12,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/audio/decode"
 	"github.com/nicholas-fedor/gofi/internal/audio/engine"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 )
 
 // reopen is a seek waiting for its track to open at the new position on a goroutine of its own.
@@ -163,7 +164,7 @@ func (c *Controller) newTrack(id uint64, dec *decode.Decoded, cancel context.Can
 func (c *Controller) startReopen(ctx context.Context, heard *engine.Track, pos time.Duration, reply chan error) error {
 	id := c.loaded[heard]
 
-	entry, ok := c.queue.entry(id)
+	entry, ok := c.queue.Entry(id)
 	if !ok {
 		return ErrNotFound
 	}
@@ -238,7 +239,7 @@ func closeDecoded(dec *decode.Decoded) {
 //
 //nolint:nonamedreturns // The deferred recover sets them.
 func reopenGuarded(
-	ctx context.Context, opener Opener, item *Item, pos time.Duration,
+	ctx context.Context, opener Opener, item *queue.Item, pos time.Duration,
 ) (dec *decode.Decoded, start time.Duration, err error) {
 	defer func() {
 		failure := openPanic(recover())

@@ -26,6 +26,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/dirs/dirstest"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/followers"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
@@ -157,7 +158,7 @@ func (c *fakeCtrl) SetShuffle(_ context.Context, on bool) error {
 }
 
 // SetRepeat records the call.
-func (c *fakeCtrl) SetRepeat(_ context.Context, mode playback.Repeat) error {
+func (c *fakeCtrl) SetRepeat(_ context.Context, mode queue.Repeat) error {
 	return c.record(fmt.Sprintf("SetRepeat %d", mode))
 }
 

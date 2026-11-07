@@ -17,6 +17,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/audio/decode"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/chrome"
@@ -198,7 +199,7 @@ func TestPlayFailureToastNamesEntry(t *testing.T) {
 	m, _ := fullTestModel(t)
 	st := designtest.QueueState()
 	long := strings.Repeat("Unfinished Sympathy ", 4)
-	st.Err = &playback.PlayError{Err: errRefused, Op: "open", Title: long, ID: 1}
+	st.Err = &queue.PlayError{Err: errRefused, Op: "open", Title: long, ID: 1}
 
 	m.Update(live.StateMsg(st))
 	require.Equal(t, []string{toast.PlayTitle + " " + long}, titlesOf(&m.view.toasts))
@@ -216,8 +217,8 @@ func TestPlayFailureToastWhileSkipping(t *testing.T) {
 	t.Parallel()
 
 	m, _ := fullTestModel(t)
-	first := &playback.PlayError{Err: errRefused, Op: "open", Title: "Angel", ID: 1}
-	second := &playback.PlayError{Err: errRefused, Op: "open", Title: "Risingson", ID: 2}
+	first := &queue.PlayError{Err: errRefused, Op: "open", Title: "Angel", ID: 1}
+	second := &queue.PlayError{Err: errRefused, Op: "open", Title: "Risingson", ID: 2}
 
 	st := designtest.QueueState()
 	st.Loading, st.Status, st.Err = true, playback.StatusPlaying, first

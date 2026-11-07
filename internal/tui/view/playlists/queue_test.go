@@ -14,7 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/keymap"
@@ -49,7 +49,7 @@ func TestAddFromList(t *testing.T) {
 	lister := youtubeLister()
 	r := newRig(t, nil, youtubeSource(lister))
 	row := designtest.YouTubePlaylistRows()[1]
-	items := playback.ListQueue(lister.Tracks, catalog.Origin{Source: row.Source, Ref: row.Ref})
+	items := queue.OfList(lister.Tracks, catalog.Origin{Source: row.Source, Ref: row.Ref})
 
 	r.ctrl.EXPECT().Add(mock.Anything, items).Return(nil).Twice()
 
@@ -81,9 +81,9 @@ func TestLoadFrom(t *testing.T) {
 	lister, lib := ownLister(), ownLibrary()
 	r := newRig(t, lib, ownSource(lister))
 
-	var acted []playback.Item
+	var acted []queue.Item
 
-	act := func(_ context.Context, items []playback.Item) error {
+	act := func(_ context.Context, items []queue.Item) error {
 		acted = items
 
 		return nil
@@ -102,7 +102,7 @@ func TestLoadFrom(t *testing.T) {
 	lister.Tracks = designtest.LikedTracks()[:2]
 	settle(t, r.s, r.s.LoadFrom(&src, library.FavoritesRef, act))
 	assert.Equal(t, []string{library.FavoritesRef}, lister.Asked)
-	assert.Equal(t, playback.ListQueue(lister.Tracks, catalog.Origin{Source: source.PlaylistsKey, Ref: library.FavoritesRef}), acted)
+	assert.Equal(t, queue.OfList(lister.Tracks, catalog.Origin{Source: source.PlaylistsKey, Ref: library.FavoritesRef}), acted)
 }
 
 // TestOwn covers gofi's own playlists found for their source alone, and none while gofi keeps
@@ -124,10 +124,10 @@ func TestAddAll(t *testing.T) {
 	t.Parallel()
 
 	r := newRig(t, nil)
-	items := playback.ListQueue(designtest.LikedTracks()[:1], catalog.Origin{Source: designtest.YouTubeKey, Ref: "PL1"})
+	items := queue.OfList(designtest.LikedTracks()[:1], catalog.Origin{Source: designtest.YouTubeKey, Ref: "PL1"})
 
 	r.ctrl.EXPECT().Add(mock.Anything, items).Return(nil).Once()
-	r.ctrl.EXPECT().Add(mock.Anything, []playback.Item(nil)).Return(errRefused).Once()
+	r.ctrl.EXPECT().Add(mock.Anything, []queue.Item(nil)).Return(errRefused).Once()
 
 	require.NoError(t, addAll(t.Context(), r.ctrl, items))
 	require.ErrorIs(t, addAll(t.Context(), r.ctrl, nil), errRefused)
@@ -144,7 +144,7 @@ func TestPlaylistOrigin(t *testing.T) {
 	})
 
 	videos := designtest.LikedTracks()[:2]
-	items := playback.ListQueue(videos, originOf(&row))
+	items := queue.OfList(videos, originOf(&row))
 	require.Len(t, items, 2)
 	assert.Equal(t, videos[1].Ref, items[1].Ref)
 	assert.Equal(t, catalog.Origin{Source: designtest.YouTubeKey, Ref: "PL1"}, items[1].From)
@@ -154,7 +154,7 @@ func TestPlaylistOrigin(t *testing.T) {
 	other := items[0]
 	other.From.Source = "youtube:6"
 	assert.False(t, other.IsFrom(originOf(&row)), "another account's playlist is not the one playing")
-	assert.False(t, (&playback.Item{}).IsFrom(originOf(&catalog.Album{})), "nothing plays from no playlist")
+	assert.False(t, (&queue.Item{}).IsFrom(originOf(&catalog.Album{})), "nothing plays from no playlist")
 	assert.Equal(t, playlists.Origin(3), originOf(&catalog.Album{Source: source.PlaylistsKey, Ref: library.Ref(3)}))
 }
 

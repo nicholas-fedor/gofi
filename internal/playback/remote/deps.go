@@ -9,6 +9,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 )
 
 // Controller is the part of the playback controller the methods drive.
@@ -37,7 +38,7 @@ type Player interface {
 	// SetVolume sets the gain from 0 to 1.
 	SetVolume(ctx context.Context, volume float64) error
 	// SetRepeat sets the repeat mode.
-	SetRepeat(ctx context.Context, mode playback.Repeat) error
+	SetRepeat(ctx context.Context, mode queue.Repeat) error
 	// SetShuffle turns shuffle on or off.
 	SetShuffle(ctx context.Context, on bool) error
 }
@@ -48,9 +49,9 @@ type Queuer interface {
 	// State returns the playback state.
 	State(ctx context.Context) (playback.State, error)
 	// Play replaces the queue with items and plays the one at start.
-	Play(ctx context.Context, items []playback.Item, start int) error
+	Play(ctx context.Context, items []queue.Item, start int) error
 	// Add appends items to the queue.
-	Add(ctx context.Context, items []playback.Item) error
+	Add(ctx context.Context, items []queue.Item) error
 	// Remove deletes a queue entry.
 	Remove(ctx context.Context, id uint64) error
 	// Jump plays a queue entry.
@@ -78,13 +79,13 @@ type FolderExpander interface {
 // PathResolver turns the file paths clients name into queue items.
 type PathResolver interface {
 	// Items returns an item for each path, in order.
-	Items(ctx context.Context, paths []string) ([]playback.Item, error)
+	Items(ctx context.Context, paths []string) ([]queue.Item, error)
 }
 
 // StationResolver turns the radio station a client names into its queue item.
 type StationResolver interface {
 	// Station returns the item for the radio station with name.
-	Station(ctx context.Context, name string) (playback.Item, error)
+	Station(ctx context.Context, name string) (queue.Item, error)
 }
 
 // LinkResolver reads what the links clients name hold, as the source registry does.

@@ -21,6 +21,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/dirs/dirstest"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/live"
@@ -118,7 +119,7 @@ func TestKeysDriveTheController(t *testing.T) {
 		ctrl.EXPECT().SetVolume(mock.Anything, volumeNear(0.77)).Return(nil).Once(),
 		ctrl.EXPECT().SetVolume(mock.Anything, volumeNear(0.67)).Return(nil).Once(),
 		ctrl.EXPECT().SetShuffle(mock.Anything, true).Return(nil).Once(),
-		ctrl.EXPECT().SetRepeat(mock.Anything, playback.RepeatOne).Return(nil).Once(),
+		ctrl.EXPECT().SetRepeat(mock.Anything, queue.RepeatOne).Return(nil).Once(),
 	)
 
 	keys := []tea.KeyPressMsg{
@@ -240,7 +241,7 @@ func TestViewDrawsTheFrame(t *testing.T) {
 	assert.Equal(t, "gofi", m.View().WindowTitle)
 
 	hostile := playback.State{
-		Queue:   []playback.Entry{{Item: playback.Item{Title: "Angel\a\x1b]52;c;cm0gLXJm\a"}, ID: 1}},
+		Queue:   []queue.Entry{{Item: queue.Item{Title: "Angel\a\x1b]52;c;cm0gLXJm\a"}, ID: 1}},
 		Current: 1, Status: playback.StatusPlaying,
 	}
 	m.Update(live.StateMsg(hostile))
@@ -299,8 +300,8 @@ func TestStateReloadsStations(t *testing.T) {
 func TestNextRepeat(t *testing.T) {
 	t.Parallel()
 
-	assert.Equal(t, playback.RepeatAll, nextRepeat(playback.RepeatOff))
-	assert.Equal(t, playback.RepeatOne, nextRepeat(playback.RepeatAll))
-	assert.Equal(t, playback.RepeatOff, nextRepeat(playback.RepeatOne))
-	assert.Equal(t, playback.RepeatOff, nextRepeat(playback.Repeat(9)))
+	assert.Equal(t, queue.RepeatAll, nextRepeat(queue.RepeatOff))
+	assert.Equal(t, queue.RepeatOne, nextRepeat(queue.RepeatAll))
+	assert.Equal(t, queue.RepeatOff, nextRepeat(queue.RepeatOne))
+	assert.Equal(t, queue.RepeatOff, nextRepeat(queue.Repeat(9)))
 }

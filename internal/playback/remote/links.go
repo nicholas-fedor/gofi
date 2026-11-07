@@ -8,7 +8,7 @@ import (
 	"fmt"
 
 	"github.com/nicholas-fedor/gofi/internal/ipc"
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 )
 
 // playLinks replaces the queue with what the links name and plays it from the track the first
@@ -32,9 +32,9 @@ func (d Deps) playLinks(ctx context.Context, params linksParams) (ipc.None, erro
 		return ipc.None{}, fmt.Errorf("read links: %w", err)
 	}
 
-	items := make([]playback.Item, 0, len(tracks))
+	items := make([]queue.Item, 0, len(tracks))
 	for i := range tracks {
-		items = append(items, playback.ItemOf(tracks[i]))
+		items = append(items, queue.ItemOf(tracks[i]))
 	}
 
 	if len(items) == 0 {

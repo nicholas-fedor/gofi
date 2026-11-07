@@ -21,6 +21,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
@@ -160,7 +161,7 @@ func quadrants() *image.RGBA {
 //   - playback.State: the state.
 func playingAlbum(key, album string) playback.State {
 	return playback.State{
-		Queue: []playback.Entry{{ID: 1, Item: playback.Item{
+		Queue: []queue.Entry{{ID: 1, Item: queue.Item{
 			Source: key, Ref: "/music/Massive Attack/Mezzanine/01 Angel.flac", Title: "Angel",
 			Artist: "Massive Attack", Album: "Mezzanine", AlbumRef: album, Year: 1998, Duration: 6*time.Minute + 19*time.Second,
 		}}},

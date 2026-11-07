@@ -15,7 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/paging"
@@ -157,7 +157,7 @@ func TestDetailKeys(t *testing.T) {
 
 	r := likedRig(t)
 	open := r.s.detail
-	items := playback.ListQueue(open.list.Tracks, catalog.Origin{Source: designtest.YouTubeKey, Ref: designtest.LikedRef})
+	items := queue.OfList(open.list.Tracks, catalog.Origin{Source: designtest.YouTubeKey, Ref: designtest.LikedRef})
 
 	mock.InOrder(
 		r.ctrl.EXPECT().Play(mock.Anything, items, 1).Return(nil).Once(),
@@ -225,7 +225,7 @@ func TestOwnPlaylistPlay(t *testing.T) {
 	mock.InOrder(
 		r.ctrl.EXPECT().Play(mock.Anything, playable, 0).Return(nil).Once(),
 		r.ctrl.EXPECT().Play(mock.Anything, playable, 4).Return(nil).Once(),
-		r.ctrl.EXPECT().Add(mock.Anything, []playback.Item{entries[5].Item}).Return(nil).Once(),
+		r.ctrl.EXPECT().Add(mock.Anything, []queue.Item{entries[5].Item}).Return(nil).Once(),
 		r.ctrl.EXPECT().Add(mock.Anything, playable).Return(nil).Once(),
 	)
 
@@ -261,7 +261,7 @@ func TestFavoritesPlay(t *testing.T) {
 
 	mock.InOrder(
 		r.ctrl.EXPECT().Play(mock.Anything, queued, 0).Return(nil).Once(),
-		r.ctrl.EXPECT().Add(mock.Anything, []playback.Item{first}).Return(nil).Once(),
+		r.ctrl.EXPECT().Add(mock.Anything, []queue.Item{first}).Return(nil).Once(),
 		r.ctrl.EXPECT().Add(mock.Anything, queued).Return(nil).Once(),
 	)
 

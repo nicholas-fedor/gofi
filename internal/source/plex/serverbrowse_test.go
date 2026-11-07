@@ -14,7 +14,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/catalog"
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 )
 
 // TestServerBrowseFailures covers a call failing partway through. A library that cannot be
@@ -124,7 +124,7 @@ func TestServerAlbumTracks(t *testing.T) {
 	assert.Equal(t, 1, count.calls("/library/metadata/321/children"))
 	assert.Equal(t, 1, count.calls("/library/metadata/332,333"), "one lookup fills in every track's streams")
 
-	item := playback.ItemOf(tracks[0])
+	item := queue.ItemOf(tracks[0])
 
 	stream, err := server.Source().Open(ctx, item.Ref)
 	require.NoError(t, err)

@@ -16,6 +16,7 @@ import (
 	"golang.org/x/term"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 )
 
 // TestOnState covers when a session ends:
@@ -26,11 +27,11 @@ import (
 func TestOnState(t *testing.T) {
 	t.Parallel()
 
-	queue := []playback.Entry{{Item: playback.Item{Title: "Angel"}, ID: 1}}
-	opening := playback.State{Queue: queue, Current: 1, Status: playback.StatusPlaying, Loading: true}
-	heard := playback.State{Queue: queue, Current: 1, Status: playback.StatusPlaying}
-	failed := playback.State{Queue: queue, Current: 1, Status: playback.StatusStopped, Err: errors.New("gone")}
-	ended := playback.State{Queue: queue, Status: playback.StatusStopped}
+	queued := []queue.Entry{{Item: queue.Item{Title: "Angel"}, ID: 1}}
+	opening := playback.State{Queue: queued, Current: 1, Status: playback.StatusPlaying, Loading: true}
+	heard := playback.State{Queue: queued, Current: 1, Status: playback.StatusPlaying}
+	failed := playback.State{Queue: queued, Current: 1, Status: playback.StatusStopped, Err: errors.New("gone")}
+	ended := playback.State{Queue: queued, Status: playback.StatusStopped}
 
 	// tests lists the states in turn with whether the last one ends the session and how.
 	tests := []struct {

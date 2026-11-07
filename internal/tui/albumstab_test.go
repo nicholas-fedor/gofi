@@ -16,6 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
@@ -266,7 +267,7 @@ func TestAlbumDetailInModel(t *testing.T) {
 	t.Parallel()
 
 	m, ctrl, files := detailModel(t)
-	items := playback.QueueOf(designtest.DetailTracks())
+	items := queue.Of(designtest.DetailTracks())
 
 	mock.InOrder(
 		ctrl.EXPECT().Play(mock.Anything, items, 1).Return(nil).Once(),
@@ -509,7 +510,7 @@ func TestDetailButtons(t *testing.T) {
 	require.True(t, detailShows(&r.m.view))
 	r.clickText(t, "Teardrop", 0)
 
-	album := mock.MatchedBy(func(items []playback.Item) bool { return len(items) == len(designtest.DetailTracks()) })
+	album := mock.MatchedBy(func(items []queue.Item) bool { return len(items) == len(designtest.DetailTracks()) })
 
 	mock.InOrder(
 		r.ctrl.EXPECT().Play(mock.Anything, album, 0).Return(nil).Once(),
@@ -562,7 +563,7 @@ func TestDetailRowZones(t *testing.T) {
 	r.wheel(t, col, row, tea.MouseWheelDown)
 	assert.Equal(t, designtest.DetailTracks()[3].Title, detailTrack(&r.m.view).Title)
 
-	r.ctrl.EXPECT().Play(mock.Anything, mock.AnythingOfType("[]playback.Item"), 1).Return(nil).Once()
+	r.ctrl.EXPECT().Play(mock.Anything, mock.AnythingOfType("[]queue.Item"), 1).Return(nil).Once()
 
 	col, row = r.cellOf(t, "Risingson", 0)
 	r.doubleClick(t, col, row)

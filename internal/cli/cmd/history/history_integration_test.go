@@ -19,7 +19,7 @@ import (
 	historycmd "github.com/nicholas-fedor/gofi/internal/cli/cmd/history"
 	"github.com/nicholas-fedor/gofi/internal/ipc/ipctest"
 	"github.com/nicholas-fedor/gofi/internal/library/history"
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	remotemocks "github.com/nicholas-fedor/gofi/internal/playback/remote/mocks"
 	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/store"
@@ -65,14 +65,14 @@ func recordPlays(t *testing.T, db *store.Store) {
 	plays := history.NewLog(db)
 
 	require.NoError(t, plays.Record(t.Context(), &history.Heard{
-		Started: started, StreamTitle: "", Heard: 30 * time.Second, Item: playback.Item{
+		Started: started, StreamTitle: "", Heard: 30 * time.Second, Item: queue.Item{
 			Source: "local", Ref: "/music/Angel.flac", Title: "Angel", Artist: "Massive Attack", Album: "Mezzanine",
 			Duration: 6*time.Minute + 19*time.Second,
 		},
 	}))
 	require.NoError(t, plays.Record(t.Context(), &history.Heard{
 		Started: started.Add(time.Minute), StreamTitle: "Air - Alone in Kyoto", Heard: 30 * time.Second,
-		Item: playback.Item{Source: "radio", Ref: "https://ice.somafm.com/groovesalad", Title: "Groove Salad"},
+		Item: queue.Item{Source: "radio", Ref: "https://ice.somafm.com/groovesalad", Title: "Groove Salad"},
 	}))
 }
 

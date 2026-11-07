@@ -19,6 +19,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/stations/mocks"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	playbackmocks "github.com/nicholas-fedor/gofi/internal/playback/mocks"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	settingsmocks "github.com/nicholas-fedor/gofi/internal/settings/mocks"
 	"github.com/nicholas-fedor/gofi/internal/source"
@@ -46,10 +47,10 @@ var errClick = errors.New("no radio-browser server answered")
 //   - playback.State: the snapshot.
 func playing(current uint64, status playback.Status) playback.State {
 	return playback.State{
-		Queue: []playback.Entry{
-			{ID: 1, Item: playback.Item{Source: "local", Ref: fipURL, Title: "Track"}},
-			{ID: 2, Item: playback.Item{Source: source.RadioKey, Ref: fipURL, Title: "FIP"}},
-			{ID: 3, Item: playback.Item{Source: source.RadioKey, Ref: plainURL, Title: "Plain"}},
+		Queue: []queue.Entry{
+			{ID: 1, Item: queue.Item{Source: "local", Ref: fipURL, Title: "Track"}},
+			{ID: 2, Item: queue.Item{Source: source.RadioKey, Ref: fipURL, Title: "FIP"}},
+			{ID: 3, Item: queue.Item{Source: source.RadioKey, Ref: plainURL, Title: "Plain"}},
 		},
 		Current: current, Status: status,
 	}

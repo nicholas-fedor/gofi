@@ -11,7 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/search"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 )
@@ -52,7 +52,7 @@ func TestSearchMove(t *testing.T) {
 	track, ok := s.FocusedTrack()
 	require.True(t, ok, "the sixth album is not shown, so the cursor reaches the tracks")
 	assert.Equal(t, "Roygbiv", track.Title)
-	assert.Equal(t, "local", playback.ItemOf(track).Source)
+	assert.Equal(t, "local", queue.ItemOf(track).Source)
 
 	s.move("end")
 

@@ -7,7 +7,7 @@ import (
 	"context"
 	"time"
 
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 )
 
 // Covers are the album covers the art cache keeps, as the media controls show them.
@@ -53,7 +53,7 @@ type Player interface {
 	// SetVolume sets the output gain from 0 to 1.
 	SetVolume(ctx context.Context, volume float64) error
 	// SetRepeat sets the repeat mode.
-	SetRepeat(ctx context.Context, mode playback.Repeat) error
+	SetRepeat(ctx context.Context, mode queue.Repeat) error
 	// SetShuffle turns shuffle mode on or off.
 	SetShuffle(ctx context.Context, on bool) error
 }

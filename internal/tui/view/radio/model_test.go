@@ -18,6 +18,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/library/stations/directory"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/keymap"
@@ -48,9 +49,9 @@ type fakePlayer struct {
 	// err fails every call when set.
 	err error
 	// played records the items of each Play call.
-	played [][]playback.Item
+	played [][]queue.Item
 	// added records the items of each Add call.
-	added [][]playback.Item
+	added [][]queue.Item
 	// starts records the start of each Play call.
 	starts []int
 }
@@ -161,7 +162,7 @@ func (f *fakeLineup) Report(_ uint64, key string, err error) {
 //
 // Returns:
 //   - error: err.
-func (f *fakePlayer) Play(_ context.Context, items []playback.Item, start int) error {
+func (f *fakePlayer) Play(_ context.Context, items []queue.Item, start int) error {
 	f.played = append(f.played, items)
 	f.starts = append(f.starts, start)
 
@@ -175,7 +176,7 @@ func (f *fakePlayer) Play(_ context.Context, items []playback.Item, start int) e
 //
 // Returns:
 //   - error: err.
-func (f *fakePlayer) Add(_ context.Context, items []playback.Item) error {
+func (f *fakePlayer) Add(_ context.Context, items []queue.Item) error {
 	f.added = append(f.added, items)
 
 	return f.err
@@ -345,11 +346,11 @@ func settleView(t *testing.T, s *State, cmd tea.Cmd) []tea.Msg {
 
 	var left []tea.Msg
 
-	queue := []tea.Cmd{cmd}
+	queued := []tea.Cmd{cmd}
 
-	for len(queue) > 0 {
-		next := queue[0]
-		queue = queue[1:]
+	for len(queued) > 0 {
+		next := queued[0]
+		queued = queued[1:]
 
 		if next == nil {
 			continue
@@ -357,7 +358,7 @@ func settleView(t *testing.T, s *State, cmd tea.Cmd) []tea.Msg {
 
 		switch msg := next().(type) {
 		case tea.BatchMsg:
-			queue = append(queue, msg...)
+			queued = append(queued, msg...)
 		case nil:
 			// The command delivered nothing.
 		default:
@@ -368,7 +369,7 @@ func settleView(t *testing.T, s *State, cmd tea.Cmd) []tea.Msg {
 				continue
 			}
 
-			queue = append(queue, follow)
+			queued = append(queued, follow)
 		}
 	}
 
@@ -536,7 +537,7 @@ func TestRadioObserve(t *testing.T) {
 	s.observe(&st)
 	assert.Equal(t, start.Add(3*time.Minute), s.since, "the same title on another entry restarts the age")
 
-	st.Queue[0].Item = playback.Item{
+	st.Queue[0].Item = queue.Item{
 		Source: source.LocalKey, Ref: "/music/a.flac", Title: "A", Artist: "", Album: "", Year: 0, Duration: 0,
 	}
 	s.observe(&st)

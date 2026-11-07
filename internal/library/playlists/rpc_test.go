@@ -19,6 +19,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/availability"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists/mocks"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 )
 
 // rpcRig is a running gofi's playlist methods over a real socket: the library they keep, the
@@ -33,7 +34,7 @@ type rpcRig struct {
 	// player plays a playlist's entries.
 	player *mocks.MockPlayer
 	// queue is what an add takes from.
-	queue playback.Saved
+	queue queue.Saved
 	// queueErr fails the read of the queue when set.
 	queueErr error
 	// mu guards queue and queueErr.
@@ -55,7 +56,7 @@ var errRefused = errors.New("refused")
 // Returns:
 //   - []availability.Availability: one per item.
 //   - error: always nil.
-func (firstMissing) Check(_ context.Context, items []playback.Item) ([]availability.Availability, error) {
+func (firstMissing) Check(_ context.Context, items []queue.Item) ([]availability.Availability, error) {
 	found := make([]availability.Availability, len(items))
 	if len(found) > 0 {
 		found[0] = availability.Missing
@@ -77,7 +78,7 @@ func newRPCRig(t *testing.T) *rpcRig {
 
 	rig := &rpcRig{
 		lib: testLibrary(t), shuffler: mocks.NewMockShuffler(t), player: mocks.NewMockPlayer(t),
-		queue: playback.Saved{Current: -1},
+		queue: queue.Saved{Current: -1},
 	}
 	rig.lib.UseQueue(rig.saved)
 
@@ -115,9 +116,9 @@ func newRPCRig(t *testing.T) *rpcRig {
 //   - _: unused.
 //
 // Returns:
-//   - playback.Saved: the queue.
+//   - queue.Saved: the queue.
 //   - error: queueErr.
-func (r *rpcRig) saved(context.Context) (playback.Saved, error) {
+func (r *rpcRig) saved(context.Context) (queue.Saved, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 
@@ -139,7 +140,7 @@ func (r *rpcRig) setQueue(current int, names ...string) {
 		order = append(order, len(names)-1-i)
 	}
 
-	r.queue = playback.Saved{Items: songs(names...), Order: order, Current: current}
+	r.queue = queue.Saved{Items: songs(names...), Order: order, Current: current}
 }
 
 // shown returns what the socket gives back of a playlist: its name, count and length.
@@ -241,7 +242,7 @@ func TestRemoteAddPicked(t *testing.T) {
 
 	rig.setQueue(1, "A", "B", "C")
 
-	added, err := rig.remote.AddPicked(ctx, "Mix", playback.PickCurrent)
+	added, err := rig.remote.AddPicked(ctx, "Mix", queue.PickCurrent)
 	require.NoError(t, err)
 	assert.Equal(t, 1, added.Added)
 	assert.Equal(t, 1, added.Playlist.Count)
@@ -249,7 +250,7 @@ func TestRemoteAddPicked(t *testing.T) {
 	rig.queue.Items = append(rig.queue.Items, station())
 	rig.queue.Order = append(rig.queue.Order, 3)
 
-	added, err = rig.remote.AddPicked(ctx, "Mix", playback.PickQueue)
+	added, err = rig.remote.AddPicked(ctx, "Mix", queue.PickQueue)
 	require.NoError(t, err)
 	assert.Equal(t, 3, added.Added)
 	assert.Equal(t, 1, added.Skipped, "the station is left out")
@@ -269,15 +270,15 @@ func TestRemoteAddPickedFails(t *testing.T) {
 	_, err := rig.lib.Create(ctx, "Mix")
 	require.NoError(t, err)
 
-	_, err = rig.remote.AddPicked(ctx, "Mix", playback.PickCurrent)
+	_, err = rig.remote.AddPicked(ctx, "Mix", queue.PickCurrent)
 	assert.Equal(t, &ipc.Error{Message: "nothing is playing", Code: ipc.CodeInvalidParams}, err)
 
-	_, err = rig.remote.AddPicked(ctx, "Mix", playback.Pick(0))
-	assert.Equal(t, &ipc.Error{Message: playback.ErrBadPick.Error(), Code: ipc.CodeInvalidParams}, err)
+	_, err = rig.remote.AddPicked(ctx, "Mix", queue.Pick(0))
+	assert.Equal(t, &ipc.Error{Message: queue.ErrBadPick.Error(), Code: ipc.CodeInvalidParams}, err)
 
-	rig.queue = playback.Saved{Items: []playback.Item{station()}, Order: []int{0}, Current: 0}
+	rig.queue = queue.Saved{Items: []queue.Item{station()}, Order: []int{0}, Current: 0}
 
-	_, err = rig.remote.AddPicked(ctx, "Mix", playback.PickQueue)
+	_, err = rig.remote.AddPicked(ctx, "Mix", queue.PickQueue)
 
 	var rpcErr *ipc.Error
 
@@ -287,7 +288,7 @@ func TestRemoteAddPickedFails(t *testing.T) {
 
 	rig.queueErr = errRefused
 
-	_, err = rig.remote.AddPicked(ctx, "Mix", playback.PickQueue)
+	_, err = rig.remote.AddPicked(ctx, "Mix", queue.PickQueue)
 	assert.Equal(t, &ipc.Error{Message: "add to playlist: refused", Code: ipc.CodeFailed}, err)
 }
 
@@ -307,7 +308,7 @@ func TestRemotePlay(t *testing.T) {
 	_, err = rig.lib.Add(ctx, "Mix", songs("Gone", "A", "B"))
 	require.NoError(t, err)
 
-	playing := mock.MatchedBy(func(items []playback.Item) bool {
+	playing := mock.MatchedBy(func(items []queue.Item) bool {
 		return len(items) == 2 && items[0].Title == "A" && items[1].Title == "B"
 	})
 

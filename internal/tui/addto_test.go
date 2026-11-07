@@ -17,6 +17,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/dialog/playlistname"
@@ -139,9 +140,9 @@ func TestAddToRows(t *testing.T) {
 	assert.False(t, r.m.view.addTo.Showing())
 	assert.Contains(t, toastTitles(r.m), toastNoStationTitle+" | "+toastNoStationBody)
 
-	angel := playback.ItemOf(localTrack("Angel"))
+	angel := queue.ItemOf(localTrack("Angel"))
 	drain(t, r.m, send(r.m, live.StateMsg(playback.State{
-		Queue: []playback.Entry{{Item: angel, ID: 1}}, Current: 1, Status: playback.StatusPlaying, Volume: 1,
+		Queue: []queue.Entry{{Item: angel, ID: 1}}, Current: 1, Status: playback.StatusPlaying, Volume: 1,
 	})))
 
 	r.key(t, "o")
@@ -185,12 +186,12 @@ func TestAddToFails(t *testing.T) {
 	assert.Contains(t, toastTitles(r.m), toastAddFailedTitle+" | "+toast.LogBody)
 
 	failing := playlistsview.AddRequest{
-		Load:  func(context.Context) ([]playback.Item, error) { return nil, errors.New("gone") },
+		Load:  func(context.Context) ([]queue.Item, error) { return nil, errors.New("gone") },
 		Title: "Mezzanine", Artist: "", Album: true,
 	}
 	settled(t, r.m, r.m.view.addTo.Add("Late Night", failing))
 
-	settled(t, r.m, r.m.view.addTo.Add("Nowhere", itemRequest(new(playback.ItemOf(localTrack("Angel"))))))
+	settled(t, r.m, r.m.view.addTo.Add("Nowhere", itemRequest(new(queue.ItemOf(localTrack("Angel"))))))
 	assert.Contains(t, toastTitles(r.m), toastAddFailedTitle+" | "+toast.LogBody)
 
 	_, err := r.own.Find(t.Context(), "Nowhere")

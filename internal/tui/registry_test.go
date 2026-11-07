@@ -15,7 +15,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/local"
 	sourcemocks "github.com/nicholas-fedor/gofi/internal/source/mocks"
@@ -86,8 +86,8 @@ func newPartTracks(t *testing.T, height int, liked *designtest.TracksBrowser, sr
 		Lineup: set.Tab(lineup.Tracks, &log, tracks.Title),
 		Call:   testCall(t),
 		Load: func(
-			string, uint64, func(ctx context.Context) ([]playback.Item, error),
-			func(ctx context.Context, items []playback.Item) error,
+			string, uint64, func(ctx context.Context) ([]queue.Item, error),
+			func(ctx context.Context, items []queue.Item) error,
 		) tea.Cmd {
 			require.Fail(t, "the test loads no album")
 
@@ -235,9 +235,9 @@ func TestTracksInModel(t *testing.T) {
 	assert.Equal(t, total-1, m.view.tracks.Cursor())
 	assert.Equal(t, []int{0, paging.DefaultPageSize}, files.Offsets(), "the end key loads the last page")
 
-	last := playback.ItemOf(files.Listing[total-1])
+	last := queue.ItemOf(files.Listing[total-1])
 
-	ctrl.EXPECT().Play(mock.Anything, []playback.Item{last}, 0).Return(nil).Once()
+	ctrl.EXPECT().Play(mock.Anything, []queue.Item{last}, 0).Return(nil).Once()
 	ctrl.EXPECT().Toggle(mock.Anything).Return(nil).Once()
 
 	pressAndLoad(t, m, keyCode(tea.KeyEnter))
@@ -274,7 +274,7 @@ func TestTracksAddAlbum(t *testing.T) {
 	_, cmd := m.Update(keyRune('A'))
 	assert.Nil(t, cmd, "the first track names no album")
 
-	want := playback.QueueOf(albums.tracks)
+	want := queue.Of(albums.tracks)
 	require.Equal(t, 2, want[1].TrackCount)
 
 	ctrl.EXPECT().Add(mock.Anything, want).Return(nil).Once()
@@ -304,7 +304,7 @@ func TestTrackRowZones(t *testing.T) {
 	r.wheel(t, col, row, tea.MouseWheelUp)
 	assert.Equal(t, 3, r.m.view.tracks.Cursor())
 
-	r.ctrl.EXPECT().Play(mock.Anything, mock.MatchedBy(func(items []playback.Item) bool {
+	r.ctrl.EXPECT().Play(mock.Anything, mock.MatchedBy(func(items []queue.Item) bool {
 		return len(items) > 0 && items[0].Title == "Glory Box"
 	}), 0).Return(nil).Once()
 
@@ -320,7 +320,7 @@ func TestFavoritesOnlyTracks(t *testing.T) {
 
 	r := newListsRig(t)
 
-	item := playback.ItemOf(localTrack("Angel"))
+	item := queue.ItemOf(localTrack("Angel"))
 	r.favor(t, favoriteTrackOf(t, &item))
 
 	r.key(t, "3")
@@ -406,7 +406,7 @@ func TestArtistsInModel(t *testing.T) {
 
 	require.Equal(t, artists.PaneTracks, m.view.artists.Focus())
 
-	ctrl.EXPECT().Play(mock.Anything, playback.QueueOf(designtest.MezzanineTracks()), 1).Return(nil).Once()
+	ctrl.EXPECT().Play(mock.Anything, queue.Of(designtest.MezzanineTracks()), 1).Return(nil).Once()
 
 	pressAndLoad(t, m, keyRune('j'))
 	pressAndLoad(t, m, keyCode(tea.KeyEnter))
@@ -470,7 +470,7 @@ func TestArtistsRowZones(t *testing.T) {
 	r.click(t, col, row)
 	r.clickText(t, "Mezzanine", 0)
 
-	r.ctrl.EXPECT().Play(mock.Anything, mock.AnythingOfType("[]playback.Item"), 2).Return(nil).Once()
+	r.ctrl.EXPECT().Play(mock.Anything, mock.AnythingOfType("[]queue.Item"), 2).Return(nil).Once()
 
 	col, row = r.cellOf(t, "Teardrop", 0)
 	r.doubleClick(t, col, row)

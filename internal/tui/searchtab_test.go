@@ -15,7 +15,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/lineup"
@@ -196,8 +196,8 @@ func TestSearchPlayAndAdd(t *testing.T) {
 	searched(t, m, "boards")
 	send(m, keyCode(tea.KeyDown))
 
-	track := []playback.Item{playback.ItemOf(designtest.SearchResults().Tracks[0])}
-	album := playback.QueueOf(navidrome.tracks)
+	track := []queue.Item{queue.ItemOf(designtest.SearchResults().Tracks[0])}
+	album := queue.Of(navidrome.tracks)
 
 	mock.InOrder(
 		ctrl.EXPECT().Play(mock.Anything, track, 0).Return(nil).Once(),
@@ -325,7 +325,7 @@ func TestSearchZones(t *testing.T) {
 	r.wheel(t, col, row, tea.MouseWheelDown)
 	assert.Equal(t, "Music Is Math", focusedTitle(r.m.view.search))
 
-	r.ctrl.EXPECT().Play(mock.Anything, mock.MatchedBy(func(items []playback.Item) bool {
+	r.ctrl.EXPECT().Play(mock.Anything, mock.MatchedBy(func(items []queue.Item) bool {
 		return len(items) == 1 && items[0].Title == "Dawn Chorus"
 	}), 0).Return(nil).Once()
 

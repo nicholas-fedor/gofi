@@ -16,6 +16,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
@@ -93,17 +94,17 @@ func (m *memory) Record(_ context.Context, heard *Heard) error {
 //
 // Parameters:
 //   - t: the test, in a synctest bubble.
-//   - queue: the queue.
+//   - queued: the queue.
 //
 // Returns:
 //   - *player: the player, with nothing current.
-func newPlayer(t *testing.T, queue ...playback.Entry) *player {
+func newPlayer(t *testing.T, queued ...queue.Entry) *player {
 	t.Helper()
 
 	p := &player{
 		ctrl: &fakeController{states: make(chan playback.State), err: nil},
 		rec:  &memory{err: nil, plays: nil, mu: sync.Mutex{}},
-		st:   playback.State{Queue: queue, Volume: 1},
+		st:   playback.State{Queue: queued, Volume: 1},
 	}
 
 	log := zerolog.Nop()
@@ -130,9 +131,9 @@ func newPlayer(t *testing.T, queue ...playback.Entry) *player {
 //   - length: the track's length, or 0 when unknown.
 //
 // Returns:
-//   - playback.Entry: the entry.
-func entry(id uint64, title string, length time.Duration) playback.Entry {
-	return playback.Entry{ID: id, Item: playback.Item{
+//   - queue.Entry: the entry.
+func entry(id uint64, title string, length time.Duration) queue.Entry {
+	return queue.Entry{ID: id, Item: queue.Item{
 		Source: "local", Ref: "/music/" + title + ".flac", Title: title, Artist: "Massive Attack",
 		Album: "Mezzanine", Duration: length,
 	}}

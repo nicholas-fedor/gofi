@@ -15,6 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/library/stations/directory"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	stationdialog "github.com/nicholas-fedor/gofi/internal/tui/dialog/station"
 	"github.com/nicholas-fedor/gofi/internal/tui/dialog/stationimport"
@@ -252,9 +253,9 @@ func failBrowseStation(rv *radio.State, st *playback.State, name string) {
 	found := designtest.BrowseStations()[at]
 
 	failed := *st
-	entry := playback.Entry{Item: stations.Item(found.Name, found.StreamURL(), "", 0), ID: browseFailedID}
+	entry := queue.Entry{Item: stations.Item(found.Name, found.StreamURL(), "", 0), ID: browseFailedID}
 	failed.Queue = append(slices.Clone(st.Queue), entry)
-	failed.Err = &playback.PlayError{Err: errBrowseBoard, Op: "open", Title: found.Name, ID: entry.ID}
+	failed.Err = &queue.PlayError{Err: errBrowseBoard, Op: "open", Title: found.Name, ID: entry.ID}
 
 	observeRadio(rv, &failed)
 	observeRadio(rv, st)

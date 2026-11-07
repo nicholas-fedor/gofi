@@ -10,6 +10,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/format"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/tui/artwork"
 	"github.com/nicholas-fedor/gofi/internal/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/style"
@@ -81,7 +82,7 @@ func (tr Transport) buttonStart() int {
 //
 // Returns:
 //   - int: the column after the controls.
-func (tr Transport) end(mode playback.Repeat) int {
+func (tr Transport) end(mode queue.Repeat) int {
 	if tr.Icons {
 		return tr.iconsEnd()
 	}
@@ -298,8 +299,8 @@ func drawRightOf(cv *canvas.Canvas, limit, end, row int, texts []string, paint c
 //
 // Returns:
 //   - string: the glyph, with a 1 after it for repeat one.
-func repeatGlyph(mode playback.Repeat) string {
-	if mode == playback.RepeatOne {
+func repeatGlyph(mode queue.Repeat) string {
+	if mode == queue.RepeatOne {
 		return style.GlyphRepeatOne
 	}
 
@@ -313,11 +314,11 @@ func repeatGlyph(mode playback.Repeat) string {
 //
 // Returns:
 //   - bool: true for repeat all and repeat one, and false for off and unknown modes.
-func repeatOn(mode playback.Repeat) bool {
+func repeatOn(mode queue.Repeat) bool {
 	switch mode {
-	case playback.RepeatAll, playback.RepeatOne:
+	case queue.RepeatAll, queue.RepeatOne:
 		return true
-	case playback.RepeatOff:
+	case queue.RepeatOff:
 		return false
 	default:
 		// Unknown modes draw like off.

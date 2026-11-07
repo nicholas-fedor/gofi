@@ -15,7 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/cli/confirm"
 	"github.com/nicholas-fedor/gofi/internal/ipc/ipctest"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	remotemocks "github.com/nicholas-fedor/gofi/internal/playback/remote/mocks"
 )
 
@@ -51,7 +51,7 @@ func TestDelete(t *testing.T) {
 
 	saveQueue(t, data, 0, song("A"))
 	require.NoError(t, createPlaylist(ctx, &out, data, "Mix"))
-	require.NoError(t, addToPlaylist(ctx, &out, data, "Mix", playback.PickCurrent))
+	require.NoError(t, addToPlaylist(ctx, &out, data, "Mix", queue.PickCurrent))
 	require.NoError(t, createPlaylist(ctx, &out, data, "Other"))
 
 	out.Reset()
@@ -60,7 +60,7 @@ func TestDelete(t *testing.T) {
 	assert.Equal(t, "Kept Mix.\n", out.String())
 
 	changing := func(string) (bool, error) {
-		return true, addToPlaylist(ctx, &out, data, "Mix", playback.PickCurrent)
+		return true, addToPlaylist(ctx, &out, data, "Mix", queue.PickCurrent)
 	}
 	require.ErrorIs(t, deletePlaylist(ctx, &out, data, "mix", changing), playlists.ErrChanged)
 

@@ -17,6 +17,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/store"
@@ -122,12 +123,12 @@ func TestRadioViewInModel(t *testing.T) {
 	t.Parallel()
 
 	m, ctrl, db := radioModel(t)
-	station := playback.Item{
+	station := queue.Item{
 		Source: source.RadioKey, Ref: "https://fip.example/stream.mp3", Title: "FIP", Artist: "", Album: "",
 		Format: audio.Format{}, Year: 0, Duration: 0,
 	}
 
-	ctrl.EXPECT().Play(mock.Anything, []playback.Item{station}, 0).Return(nil).Once()
+	ctrl.EXPECT().Play(mock.Anything, []queue.Item{station}, 0).Return(nil).Once()
 
 	pressAndLoad(t, m, tabPress(tabRadio))
 	assert.Contains(t, plainFrame(m), "Radio 1 station")
@@ -150,7 +151,7 @@ func TestRadioViewInModel(t *testing.T) {
 	assert.Nil(t, press(t, m, tea.KeyPressMsg{Code: tea.KeyEnter}))
 
 	m.Update(live.StateMsg(playback.State{
-		Queue: []playback.Entry{{Item: station, ID: 1}}, Current: 1, StreamTitle: "Le jazz", Volume: 1,
+		Queue: []queue.Entry{{Item: station, ID: 1}}, Current: 1, StreamTitle: "Le jazz", Volume: 1,
 		Status: playback.StatusPlaying,
 	}))
 	assert.Contains(t, plainFrame(m), "NOW STREAMING")

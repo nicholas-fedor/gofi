@@ -11,6 +11,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/audio/audiotest"
 	"github.com/nicholas-fedor/gofi/internal/audio/engine"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 )
 
 // skippingOpener is the fake opener of a source that knows some of its items cannot play, as the
@@ -32,7 +33,7 @@ var _ Opener = (*skippingOpener)(nil)
 //
 // Returns:
 //   - bool: whether gone names its ref.
-func (s *skippingOpener) Unavailable(item *Item) bool {
+func (s *skippingOpener) Unavailable(item *queue.Item) bool {
 	return s.gone[item.Ref]
 }
 
@@ -96,7 +97,7 @@ func TestUnavailablePassedOver(t *testing.T) {
 		assert.Equal(t, StatusPlaying, st.Status)
 		assert.Equal(t, "b", current(&st))
 
-		var failure *PlayError
+		var failure *queue.PlayError
 		require.ErrorAs(t, st.Err, &failure)
 		assert.Equal(t, "missing", failure.Title, "only the failed open is a failure")
 
@@ -158,7 +159,7 @@ func TestUnavailableToTheEnd(t *testing.T) {
 	assert.Zero(t, h.opener.tries("u1"))
 	assert.Zero(t, h.opener.tries("u2"))
 
-	require.NoError(t, h.c.SetRepeat(t.Context(), RepeatAll))
+	require.NoError(t, h.c.SetRepeat(t.Context(), queue.RepeatAll))
 	require.NoError(t, h.c.Jump(t.Context(), st.Queue[0].ID))
 	h.settle(t)
 	require.NoError(t, h.c.Next(t.Context()))

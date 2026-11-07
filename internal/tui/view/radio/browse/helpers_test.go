@@ -11,7 +11,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/view"
 )
@@ -24,9 +24,9 @@ type fakePlayer struct {
 	// err fails every call when set.
 	err error
 	// played records the items of each Play call.
-	played [][]playback.Item
+	played [][]queue.Item
 	// added records the items of each Add call.
-	added [][]playback.Item
+	added [][]queue.Item
 	// starts records the start of each Play call.
 	starts []int
 }
@@ -60,7 +60,7 @@ var (
 )
 
 // Play records the call.
-func (f *fakePlayer) Play(_ context.Context, items []playback.Item, start int) error {
+func (f *fakePlayer) Play(_ context.Context, items []queue.Item, start int) error {
 	f.played = append(f.played, items)
 	f.starts = append(f.starts, start)
 
@@ -68,7 +68,7 @@ func (f *fakePlayer) Play(_ context.Context, items []playback.Item, start int) e
 }
 
 // Add records the call.
-func (f *fakePlayer) Add(_ context.Context, items []playback.Item) error {
+func (f *fakePlayer) Add(_ context.Context, items []queue.Item) error {
 	f.added = append(f.added, items)
 
 	return f.err

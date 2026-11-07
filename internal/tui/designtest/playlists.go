@@ -10,12 +10,12 @@ import (
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/library/availability"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
-	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
@@ -50,7 +50,7 @@ type PlaylistLibrary struct {
 	// Rows holds the entries of each playlist, by its ID.
 	Rows map[int64][]playlists.Entry
 	// Added records the items added to each playlist, by its name.
-	Added map[string][]playback.Item
+	Added map[string][]queue.Item
 	// Listed holds the playlists, as List lists them.
 	Listed []playlists.Playlist
 	// Removed records the positions removed in order, each with its playlist's name before it.
@@ -176,13 +176,13 @@ func (l *PlaylistLister) failure(ctx context.Context) error {
 // Returns:
 //   - playlists.Added: the playlist, by its name, and how many items were added.
 //   - error: Err.
-func (l *PlaylistLibrary) Add(_ context.Context, name string, items []playback.Item) (playlists.Added, error) {
+func (l *PlaylistLibrary) Add(_ context.Context, name string, items []queue.Item) (playlists.Added, error) {
 	if l.Err != nil {
 		return playlists.Added{Playlist: named(""), Added: 0, Skipped: 0}, l.Err
 	}
 
 	if l.Added == nil {
-		l.Added = map[string][]playback.Item{}
+		l.Added = map[string][]queue.Item{}
 	}
 
 	l.Added[name] = append(l.Added[name], items...)
@@ -242,16 +242,16 @@ func (l *PlaylistLibrary) Entries(
 //   - id: the playlist's ID.
 //
 // Returns:
-//   - []playback.Item: the items.
+//   - []queue.Item: the items.
 //   - int: how many entries were left out.
 //   - error: Err, or [playlists.ErrNoPlaylist] for an ID it holds no entries of.
-func (l *PlaylistLibrary) Items(_ context.Context, id int64) ([]playback.Item, int, error) {
+func (l *PlaylistLibrary) Items(_ context.Context, id int64) ([]queue.Item, int, error) {
 	rows, err := l.rows(id)
 	if err != nil {
 		return nil, 0, err
 	}
 
-	items := make([]playback.Item, 0, len(rows))
+	items := make([]queue.Item, 0, len(rows))
 
 	for i := range rows {
 		if rows[i].Availability == availability.Available {

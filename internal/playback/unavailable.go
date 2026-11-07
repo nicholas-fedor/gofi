@@ -11,7 +11,7 @@ package playback
 // Returns:
 //   - bool: whether the opener reports its item unavailable.
 func (c *Controller) unavailable(id uint64) bool {
-	entry, ok := c.queue.entry(id)
+	entry, ok := c.queue.Entry(id)
 
 	return ok && c.opener.Unavailable(&entry.Item)
 }
@@ -41,12 +41,12 @@ func (c *Controller) passed(id uint64) bool {
 // Returns:
 //   - uint64: the entry, stop, or 0 when every entry left is unavailable or playback ends.
 func (c *Controller) playable(want, stop uint64) uint64 {
-	for range len(c.queue.entries) {
+	for range len(c.queue.Entries) {
 		if want == 0 || want == stop || !c.unavailable(want) {
 			return want
 		}
 
-		want = c.queue.following(want, c.state.Repeat, false)
+		want = c.queue.Following(want, c.state.Repeat, false)
 	}
 
 	return 0
@@ -61,12 +61,12 @@ func (c *Controller) playable(want, stop uint64) uint64 {
 // Returns:
 //   - uint64: the entry, or 0 when every entry left is passed over or playback ends.
 func (c *Controller) upcoming(want uint64) uint64 {
-	for range len(c.queue.entries) {
+	for range len(c.queue.Entries) {
 		if want == 0 || !c.passed(want) {
 			return want
 		}
 
-		want = c.queue.following(want, c.state.Repeat, false)
+		want = c.queue.Following(want, c.state.Repeat, false)
 	}
 
 	return 0

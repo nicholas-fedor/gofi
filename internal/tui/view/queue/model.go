@@ -12,6 +12,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/tui/artwork"
 	"github.com/nicholas-fedor/gofi/internal/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/paging"
@@ -150,7 +151,7 @@ func (s *State) Open() tea.Cmd {
 // Returns:
 //   - int: the cursor position, or 0 when the queue is empty.
 func (s *State) Position(st *playback.State) int {
-	at := slices.IndexFunc(st.Queue, func(e playback.Entry) bool { return e.ID == s.cursor })
+	at := slices.IndexFunc(st.Queue, func(e queue.Entry) bool { return e.ID == s.cursor })
 	if at >= 0 {
 		return at
 	}
@@ -231,6 +232,6 @@ func (s *State) top(st *playback.State, visible int) int {
 //
 // Returns:
 //   - bool: whether the entry is known to be unavailable.
-func (s *State) unavailable(item *playback.Item) bool {
+func (s *State) unavailable(item *queue.Item) bool {
 	return s.rt.Gone != nil && s.rt.Gone(item.Source, item.Ref) != catalog.Available
 }

@@ -15,6 +15,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
@@ -28,16 +29,16 @@ import (
 // artistsPlaying returns the playback state of the Artists board: Dissolved Girl playing from
 // the local files.
 func artistsPlaying() playback.State {
-	item := playback.ItemOf(designtest.MezzanineTracks()[5])
+	item := queue.ItemOf(designtest.MezzanineTracks()[5])
 
 	return playback.State{
-		Queue:    []playback.Entry{{ID: 1, Item: item}},
+		Queue:    []queue.Entry{{ID: 1, Item: item}},
 		Current:  1,
 		Position: designtest.MinSec(2, 7),
 		Duration: item.Duration,
 		Volume:   0.72,
 		Status:   playback.StatusPlaying,
-		Repeat:   playback.RepeatAll,
+		Repeat:   queue.RepeatAll,
 	}
 }
 
@@ -77,7 +78,7 @@ func (noFavorites) Artist(*catalog.Artist) bool { return false }
 func (noFavorites) Track(*catalog.Track) bool { return false }
 
 // Queued reports that no queue entry is a favorite.
-func (noFavorites) Queued(*playback.Item) bool { return false }
+func (noFavorites) Queued(*queue.Item) bool { return false }
 
 // Album reports whether the album's Ref is a favorite.
 func (f favoriteRefs) Album(album *catalog.Album) bool { return f[album.Ref] }
@@ -89,7 +90,7 @@ func (f favoriteRefs) Artist(artist *catalog.Artist) bool { return f[artist.Ref]
 func (f favoriteRefs) Track(track *catalog.Track) bool { return f[track.Ref] }
 
 // Queued reports whether a queue entry's Ref is a favorite.
-func (f favoriteRefs) Queued(item *playback.Item) bool { return f[item.Ref] }
+func (f favoriteRefs) Queued(item *queue.Item) bool { return f[item.Ref] }
 
 // boardMenus returns the source picker the board's top border shows: the local files, named in
 // the wide panel.
@@ -354,16 +355,16 @@ func TestArtistsTrackLine(t *testing.T) {
 	t.Parallel()
 
 	track := designtest.MezzanineTracks()[5]
-	playing := playback.ItemOf(track)
+	playing := queue.ItemOf(track)
 
 	line := trackLine("6", &track, &playing)
 	assert.Equal(t, []string{"6", "Dissolved Girl", "6:05"}, line.cells)
 	assert.True(t, line.playing)
 
-	other := playback.Item{Source: "server:1", Ref: track.Ref}
+	other := queue.Item{Source: "server:1", Ref: track.Ref}
 	assert.False(t, trackLine("6", &track, &other).playing, "the same Ref on another source")
 
-	untagged := playback.Item{Source: source.LocalKey, Ref: ""}
+	untagged := queue.Item{Source: source.LocalKey, Ref: ""}
 	track.Duration, track.Ref = 0, ""
 
 	line = trackLine("6", &track, &untagged)
@@ -392,7 +393,7 @@ func TestArtistsTracksDiscNumbers(t *testing.T) {
 	s.tracks, s.tracksDone = tracks, true
 
 	area := layout.Rect{Col: 0, Row: 0, Width: 36, Height: 10}
-	col := s.columnOf(PaneTracks, &area, &playback.Item{})
+	col := s.columnOf(PaneTracks, &area, &queue.Item{})
 
 	numbers := make([]string, 0, len(col.lines))
 	for _, line := range col.lines {

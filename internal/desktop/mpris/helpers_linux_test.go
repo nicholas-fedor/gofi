@@ -18,6 +18,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/desktop/mpris/mocks"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 )
 
 // fixture is a player served on a private bus for a mock controller, with a client to call it.
@@ -312,7 +313,7 @@ func song(status playback.Status, pos time.Duration) *playback.State {
 	return &playback.State{
 		Err:         nil,
 		StreamTitle: "",
-		Queue: []playback.Entry{{ID: 7, Item: playback.Item{
+		Queue: []queue.Entry{{ID: 7, Item: queue.Item{
 			Source: "local", Ref: "/music/So What.flac", Title: "So What", Artist: "Miles Davis",
 			Album: "Kind of Blue", Format: audio.Format{Codec: "", BitDepth: 0, SampleRate: 0, Bitrate: 0},
 			Year: 1959, Duration: 0,
@@ -324,7 +325,7 @@ func song(status playback.Status, pos time.Duration) *playback.State {
 		Duration: 9 * time.Minute,
 		Volume:   0.5,
 		Status:   status,
-		Repeat:   playback.RepeatOff,
+		Repeat:   queue.RepeatOff,
 		Shuffle:  false,
 	}
 }

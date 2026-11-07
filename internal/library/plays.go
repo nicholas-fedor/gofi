@@ -9,11 +9,11 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/library/availability"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/library/history"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
-	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
@@ -58,9 +58,9 @@ func (l *Lists) Recent(ctx context.Context) (Plays, error) {
 //   - play: the play.
 //
 // Returns:
-//   - playback.Item: the item.
-func PlayItem(play *history.Play) playback.Item {
-	return playback.Item{
+//   - queue.Item: the item.
+func PlayItem(play *history.Play) queue.Item {
+	return queue.Item{
 		Source: play.Source, Ref: play.Ref, Title: play.Title, Artist: play.Artist, Album: play.Album,
 		AlbumRef: play.AlbumRef, Genre: "", From: catalog.Origin{Source: "", Ref: ""}, Format: audio.Format{},
 		Gain: audio.Gain{}, Year: play.Year, Disc: 0, Number: 0, TrackCount: 0, Duration: play.Duration,
@@ -126,12 +126,12 @@ func playsAvailable(
 //   - plays: the plays.
 //
 // Returns:
-//   - []playback.Item: the tracks and stations, in the order they first show.
+//   - []queue.Item: the tracks and stations, in the order they first show.
 //   - map[history.Key]int: the place of each among them, by its source and ref.
-func playedTracks(plays []history.Play) ([]playback.Item, map[history.Key]int) {
+func playedTracks(plays []history.Play) ([]queue.Item, map[history.Key]int) {
 	places := map[history.Key]int{}
 
-	var items []playback.Item
+	var items []queue.Item
 
 	for i := range plays {
 		key := history.Key{Source: plays[i].Source, Ref: plays[i].Ref}
@@ -159,7 +159,7 @@ func playedTracks(plays []history.Play) ([]playback.Item, map[history.Key]int) {
 //     playable.
 //   - error: the check failure.
 func checkTracks(
-	ctx context.Context, checker playlists.Checker, items []playback.Item,
+	ctx context.Context, checker playlists.Checker, items []queue.Item,
 ) ([]availability.Availability, error) {
 	var answer []availability.Availability
 

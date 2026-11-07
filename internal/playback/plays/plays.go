@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 )
 
 // Step is what one snapshot shows of the entry playing, measured against the snapshot before.
@@ -28,7 +29,7 @@ type Snapshot struct {
 	// StreamTitle is the title a live stream has on air, or "".
 	StreamTitle string
 	// Item is the current entry's item, or the zero Item when none is current.
-	Item playback.Item
+	Item queue.Item
 	// Entry is the current entry's ID, or 0.
 	Entry uint64
 	// Position is the position in the current entry.
@@ -104,7 +105,7 @@ func (s *Snapshot) Audible() bool {
 //   - Snapshot: the snapshot.
 func snapshotOf(st *playback.State) Snapshot {
 	snap := Snapshot{
-		Item: playback.Item{}, StreamTitle: st.StreamTitle, Entry: st.Current, Position: st.Position, Length: 0,
+		Item: queue.Item{}, StreamTitle: st.StreamTitle, Entry: st.Current, Position: st.Position, Length: 0,
 		Index: st.Index(), Heard: st.Heard(), Reconnecting: st.Reconnecting,
 		Stopped: st.Status == playback.StatusStopped,
 	}
@@ -126,7 +127,7 @@ func snapshotOf(st *playback.State) Snapshot {
 //
 // Returns:
 //   - [time.Duration]: the length, or 0 when neither knows it.
-func lengthOf(st *playback.State, item *playback.Item) time.Duration {
+func lengthOf(st *playback.State, item *queue.Item) time.Duration {
 	if st.Duration > 0 {
 		return st.Duration
 	}

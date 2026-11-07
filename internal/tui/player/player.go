@@ -10,6 +10,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/format"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/tui/artwork"
 	"github.com/nicholas-fedor/gofi/internal/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/layout"
@@ -207,7 +208,7 @@ func DrawNextBlock(cv *canvas.Canvas, starts [BlockRows]int, end, row int, lines
 //
 // Returns:
 //   - [BlockRows]style.Segment: the bold title, the muted artist and the dim "Album · Year".
-func TrackLines(item *playback.Item, pal *style.Palette) [BlockRows]style.Segment {
+func TrackLines(item *queue.Item, pal *style.Palette) [BlockRows]style.Segment {
 	var parts []string
 
 	if item.Album != "" {

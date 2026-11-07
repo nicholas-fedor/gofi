@@ -13,6 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/library/availability"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
@@ -209,7 +210,7 @@ func trackTable(area *layout.Rect, numbers []string, open *openPlaylist) table.T
 //
 // Returns:
 //   - table.Row: the row, marked when the item plays the track.
-func detailRow(open *openPlaylist, at int, number string, playing *playback.Item) table.Row {
+func detailRow(open *openPlaylist, at int, number string, playing *queue.Item) table.Row {
 	if open.builtin() != "" {
 		return builtinRow(open, at, number, playing)
 	}

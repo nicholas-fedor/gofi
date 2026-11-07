@@ -11,6 +11,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 )
 
 // stateAt returns a playing snapshot of the entry with id at a position.
@@ -25,7 +26,7 @@ func stateAt(id uint64, pos time.Duration) playback.State {
 	st := playback.State{Status: playback.StatusPlaying, Current: id, Position: pos}
 
 	if id != 0 {
-		st.Queue = []playback.Entry{{ID: id, Item: playback.Item{Track: catalog.Track{Ref: "a", Duration: time.Minute}}}}
+		st.Queue = []queue.Entry{{ID: id, Item: queue.Item{Track: catalog.Track{Ref: "a", Duration: time.Minute}}}}
 	}
 
 	return st
@@ -100,7 +101,7 @@ func TestSnapshotAudible(t *testing.T) {
 func TestLengthOf(t *testing.T) {
 	t.Parallel()
 
-	item := playback.Item{Duration: time.Minute}
+	item := queue.Item{Duration: time.Minute}
 
 	assert.Equal(t, time.Minute, lengthOf(&playback.State{}, &item))
 	assert.Equal(t, 2*time.Minute, lengthOf(&playback.State{Duration: 2 * time.Minute}, &item))

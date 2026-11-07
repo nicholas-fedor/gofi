@@ -10,7 +10,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/format"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/library/stations/directory"
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/keymap"
@@ -23,7 +23,7 @@ import (
 // not play, and the favorites.
 type marks struct {
 	// playing is the current station's item, or the zero item.
-	playing *playback.Item
+	playing *queue.Item
 	// streams are the favorite stations' stream addresses.
 	streams map[string]bool
 	// failed are the stream addresses of the stations that would not play.
@@ -207,7 +207,7 @@ func offline(pal *style.Palette) []style.Segment {
 //
 // Returns:
 //   - rowStyles: the row's styles.
-func plainStyles(found *directory.Station, playing *playback.Item, pal *style.Palette) rowStyles {
+func plainStyles(found *directory.Station, playing *queue.Item, pal *style.Palette) rowStyles {
 	plain := table.PlainStyles(&table.Row{
 		Cells: nil, Note: nil, Playing: stations.PlaysStream(playing, found.StreamURL()), Pending: false,
 		Favorite: false, Failed: false,

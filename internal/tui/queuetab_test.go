@@ -17,6 +17,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/tui/chrome"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/keymap"
@@ -25,7 +26,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/marks"
 	"github.com/nicholas-fedor/gofi/internal/tui/style"
 	tuiview "github.com/nicholas-fedor/gofi/internal/tui/view"
-	"github.com/nicholas-fedor/gofi/internal/tui/view/queue"
+	queueview "github.com/nicholas-fedor/gofi/internal/tui/view/queue"
 	"github.com/nicholas-fedor/gofi/internal/tui/widget/table"
 )
 
@@ -38,11 +39,11 @@ import (
 //   - height: the panel height, border included.
 //
 // Returns:
-//   - *queue.State: the state.
-func boardQueueState(t *testing.T, st *playback.State, height int) *queue.State {
+//   - *queueview.State: the state.
+func boardQueueState(t *testing.T, st *playback.State, height int) *queueview.State {
 	t.Helper()
 
-	state := queue.New(&tuiview.Runtime{
+	state := queueview.New(&tuiview.Runtime{
 		Player: nil, Call: nil, State: func() *playback.State { return st }, Gone: nil,
 	})
 	state.Resize(layout.Rect{Col: 0, Row: 0, Width: 0, Height: height})
@@ -96,7 +97,7 @@ func TestQueueZones(t *testing.T) {
 	mock.InOrder(
 		r.ctrl.EXPECT().Jump(mock.Anything, uint64(5)).Return(nil).Once(),
 		r.ctrl.EXPECT().Reshuffle(mock.Anything).Return(nil).Once(),
-		r.ctrl.EXPECT().SetRepeat(mock.Anything, playback.RepeatOne).Return(nil).Once(),
+		r.ctrl.EXPECT().SetRepeat(mock.Anything, queue.RepeatOne).Return(nil).Once(),
 		r.ctrl.EXPECT().Clear(mock.Anything).Return(nil).Once(),
 	)
 
@@ -120,8 +121,8 @@ const queueMarkCol = 25
 //
 // Returns:
 //   - *listsRig: the rig.
-//   - []playback.Item: the queue's items, in play order.
-func queueRig(t *testing.T) (*listsRig, []playback.Item) {
+//   - []queue.Item: the queue's items, in play order.
+func queueRig(t *testing.T) (*listsRig, []queue.Item) {
 	t.Helper()
 
 	r := newListsRig(t)
@@ -129,17 +130,17 @@ func queueRig(t *testing.T) (*listsRig, []playback.Item) {
 	groove, err := stations.NewLibrary(r.db).AddStation(t.Context(), "Groove Salad", "https://groove.example/stream", stations.Details{})
 	require.NoError(t, err)
 
-	items := []playback.Item{
-		playback.ItemOf(localTrack("Angel")), playback.ItemOf(localTrack("Teardrop")), stations.Item(groove.Name, groove.URL, "MP3", 128),
+	items := []queue.Item{
+		queue.ItemOf(localTrack("Angel")), queue.ItemOf(localTrack("Teardrop")), stations.Item(groove.Name, groove.URL, "MP3", 128),
 	}
 
-	queue := make([]playback.Entry, 0, len(items))
+	queued := make([]queue.Entry, 0, len(items))
 	for i := range items {
-		queue = append(queue, playback.Entry{Item: items[i], ID: uint64(i + 1)})
+		queued = append(queued, queue.Entry{Item: items[i], ID: uint64(i + 1)})
 	}
 
 	drain(t, r.m, send(r.m, live.StateMsg(playback.State{
-		Queue: queue, Current: 1, Status: playback.StatusPlaying, Volume: 1,
+		Queue: queued, Current: 1, Status: playback.StatusPlaying, Volume: 1,
 	})))
 	r.key(t, tabQueue.key())
 	require.Equal(t, tabQueue, r.m.view.tab)
@@ -220,24 +221,24 @@ func TestQueueMarksLoad(t *testing.T) {
 	groove, err := stations.NewLibrary(r.db).AddStation(t.Context(), "Groove Salad", "https://groove.example/stream", stations.Details{})
 	require.NoError(t, err)
 
-	angel := playback.ItemOf(localTrack("Angel"))
+	angel := queue.ItemOf(localTrack("Angel"))
 	fav, err := favorites.FromItem(&angel, favorites.KindTrack)
 	require.NoError(t, err)
 	r.favor(t, fav)
 	r.favor(t, favorites.FromStation(&groove))
 
-	items := []playback.Item{
-		playback.ItemOf(localTrack("Teardrop")), angel, stations.Item(groove.Name, groove.URL, "MP3", 128),
+	items := []queue.Item{
+		queue.ItemOf(localTrack("Teardrop")), angel, stations.Item(groove.Name, groove.URL, "MP3", 128),
 		stations.Item("Dead Air", "https://dead.example/air", "MP3", 128),
 	}
 
-	queue := make([]playback.Entry, 0, len(items))
+	queued := make([]queue.Entry, 0, len(items))
 	for i := range items {
-		queue = append(queue, playback.Entry{Item: items[i], ID: uint64(i + 1)})
+		queued = append(queued, queue.Entry{Item: items[i], ID: uint64(i + 1)})
 	}
 
 	drain(t, r.m, send(r.m, live.StateMsg(playback.State{
-		Queue: queue, Current: 1, Status: playback.StatusPlaying, Volume: 1,
+		Queue: queued, Current: 1, Status: playback.StatusPlaying, Volume: 1,
 	})))
 	assert.False(t, r.m.view.marks.Is(favorites.StreamKey(groove.URL)), "the queue is not asked about out of sight")
 
@@ -280,7 +281,7 @@ func TestQueueUnavailable(t *testing.T) {
 	t.Parallel()
 
 	r, items := queueRig(t)
-	r.m.view.queue = queue.New(&tuiview.Runtime{
+	r.m.view.queue = queueview.New(&tuiview.Runtime{
 		Player: r.m.ctrl, Call: r.m.call, State: r.m.snapshot,
 		Gone: func(key, ref string) catalog.Availability {
 			return heldIf(key == items[1].Source && ref == items[1].Ref)

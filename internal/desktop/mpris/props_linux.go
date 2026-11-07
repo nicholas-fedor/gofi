@@ -17,6 +17,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/build"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
@@ -210,7 +211,7 @@ func seeked(before, after *playback.State) bool {
 // Returns:
 //   - bool: whether Next has an entry to play.
 func canGoNext(st *playback.State, idx int) bool {
-	return len(st.Queue) > 0 && (idx < 0 || idx+1 < len(st.Queue) || st.Repeat != playback.RepeatOff)
+	return len(st.Queue) > 0 && (idx < 0 || idx+1 < len(st.Queue) || st.Repeat != queue.RepeatOff)
 }
 
 // canSeek reports whether the current entry can move. It can when it is loaded and its length
@@ -234,7 +235,7 @@ func canSeek(st *playback.State, idx int) bool {
 // Returns:
 //   - string: the file URL.
 //   - bool: whether the item is a local file. Remote items have no URL to show.
-func fileURL(item *playback.Item) (string, bool) {
+func fileURL(item *queue.Item) (string, bool) {
 	if item.Source != source.LocalKey || !filepath.IsAbs(item.Ref) {
 		return "", false
 	}
@@ -287,13 +288,13 @@ func fromMicros(us int64) time.Duration {
 //
 // Returns:
 //   - string: the loop status.
-func loopName(mode playback.Repeat) string {
+func loopName(mode queue.Repeat) string {
 	switch mode {
-	case playback.RepeatOne:
+	case queue.RepeatOne:
 		return loopTrack
-	case playback.RepeatAll:
+	case queue.RepeatAll:
 		return loopPlaylist
-	case playback.RepeatOff:
+	case queue.RepeatOff:
 		return loopNone
 	default:
 		return loopNone
@@ -306,23 +307,23 @@ func loopName(mode playback.Repeat) string {
 //   - value: the loop status.
 //
 // Returns:
-//   - playback.Repeat: the repeat mode.
+//   - queue.Repeat: the repeat mode.
 //   - bool: whether value is a loop status.
-func repeatMode(value any) (playback.Repeat, bool) {
+func repeatMode(value any) (queue.Repeat, bool) {
 	status, ok := value.(string)
 	if !ok {
-		return playback.RepeatOff, false
+		return queue.RepeatOff, false
 	}
 
 	switch status {
 	case loopNone:
-		return playback.RepeatOff, true
+		return queue.RepeatOff, true
 	case loopTrack:
-		return playback.RepeatOne, true
+		return queue.RepeatOne, true
 	case loopPlaylist:
-		return playback.RepeatAll, true
+		return queue.RepeatAll, true
 	default:
-		return playback.RepeatOff, false
+		return queue.RepeatOff, false
 	}
 }
 

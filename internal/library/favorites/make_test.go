@@ -13,7 +13,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 )
 
 // TestFromItem covers the favorites of a queue item: the track with its snapshot, its album by
@@ -51,7 +51,7 @@ func TestFromItem(t *testing.T) {
 		// name names the case.
 		name string
 		// item is the item.
-		item playback.Item
+		item queue.Item
 		// kind is what of it to mark.
 		kind Kind
 		// want is the error.
@@ -64,11 +64,11 @@ func TestFromItem(t *testing.T) {
 		{name: "past the kinds", item: item, kind: 9, want: ErrBadKind},
 		{
 			name: "podcast album",
-			item: playback.Item{Source: "podcast", Ref: "3", Title: "E", Album: "P", AlbumRef: "1"}, kind: KindAlbum,
+			item: queue.Item{Source: "podcast", Ref: "3", Title: "E", Album: "P", AlbumRef: "1"}, kind: KindAlbum,
 			want: ErrNotKept,
 		},
 		{
-			name: "radio", item: playback.Item{Source: "radio", Ref: "https://radio.example/live", Title: "Live"},
+			name: "radio", item: queue.Item{Source: "radio", Ref: "https://radio.example/live", Title: "Live"},
 			kind: KindTrack, want: ErrAddress,
 		},
 	}
@@ -124,7 +124,7 @@ func TestCurrent(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, KindArtist, fav.Kind)
 
-	stream := playback.Item{Source: "radio", Ref: "https://ice.somafm.com/groovesalad", Title: "Groove Salad"}
+	stream := queue.Item{Source: "radio", Ref: "https://ice.somafm.com/groovesalad", Title: "Groove Salad"}
 
 	for _, kind := range []Kind{KindTrack, KindStation} {
 		fav, err = lib.Current(ctx, &stream, kind)
@@ -136,7 +136,7 @@ func TestCurrent(t *testing.T) {
 	_, err = lib.Current(ctx, &stream, KindAlbum)
 	require.ErrorIs(t, err, ErrNotKept)
 
-	browsed := playback.Item{Source: "radio", Ref: "https://radio.example/live?token=secret", Title: "Live"}
+	browsed := queue.Item{Source: "radio", Ref: "https://radio.example/live?token=secret", Title: "Live"}
 
 	_, err = lib.Current(ctx, &browsed, KindTrack)
 	require.ErrorIs(t, err, stations.ErrNotAdded)

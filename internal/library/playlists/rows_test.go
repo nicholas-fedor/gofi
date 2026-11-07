@@ -11,12 +11,12 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/library/availability"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
-	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
@@ -42,7 +42,7 @@ var errCheck = errors.New("check failed")
 // Returns:
 //   - []availability.Availability: one per item, or one fewer when short.
 //   - error: g.err.
-func (g gone) Check(_ context.Context, items []playback.Item) ([]availability.Availability, error) {
+func (g gone) Check(_ context.Context, items []queue.Item) ([]availability.Availability, error) {
 	if g.err != nil {
 		return nil, g.err
 	}
@@ -76,7 +76,7 @@ func TestItemsRoundTrip(t *testing.T) {
 	file.Source, file.Ref = "local", "/music/caf\xe9.flac"
 	file.Gain = audio.Gain{}
 
-	want := []playback.Item{song("Full"), file}
+	want := []queue.Item{song("Full"), file}
 
 	_, err := lib.Add(ctx, "Mix", want)
 	require.NoError(t, err)

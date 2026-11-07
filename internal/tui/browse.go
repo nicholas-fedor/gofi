@@ -8,7 +8,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/tui/keymap"
 	tuiview "github.com/nicholas-fedor/gofi/internal/tui/view"
 )
@@ -65,8 +65,8 @@ func (m *Model) browse(key string) tea.Cmd {
 // Returns:
 //   - tea.Cmd: the command.
 func (m *Model) loadItems(
-	key string, gen uint64, items func(ctx context.Context) ([]playback.Item, error),
-	act func(ctx context.Context, items []playback.Item) error,
+	key string, gen uint64, items func(ctx context.Context) ([]queue.Item, error),
+	act func(ctx context.Context, items []queue.Item) error,
 ) tea.Cmd {
 	return m.run(func(ctx context.Context) tea.Msg {
 		loaded, err := items(ctx)

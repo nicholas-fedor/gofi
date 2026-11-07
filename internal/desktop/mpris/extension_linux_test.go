@@ -14,6 +14,7 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 )
 
 // names names sources by key, as accounts.Names does.
@@ -40,7 +41,7 @@ func TestExtension(t *testing.T) {
 
 	for i := range 4 {
 		n := strconv.Itoa(i + 1)
-		st.Queue = append(st.Queue, playback.Entry{ID: uint64(10 + i), Item: playback.Item{
+		st.Queue = append(st.Queue, queue.Entry{ID: uint64(10 + i), Item: queue.Item{
 			Title: "Next " + n, Artist: "Artist " + n,
 		}})
 	}

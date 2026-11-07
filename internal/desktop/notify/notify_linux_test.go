@@ -46,8 +46,8 @@ func TestRun(t *testing.T) {
 
 	go func() { done <- notifier.Run(t.Context(), states) }()
 
-	states <- *queue(playback.StatusPlaying, 1)
-	states <- *queue(playback.StatusPlaying, 2)
+	states <- *snapshot(playback.StatusPlaying, 1)
+	states <- *snapshot(playback.StatusPlaying, 2)
 
 	assert.Equal(t, "Track 2 · Artist", svc.next(t).summary)
 

@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package playback
+package queue
 
 import (
 	"slices"
@@ -9,7 +9,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 )
 
-// QueueOf returns the queue items that play an album's tracks, in album order. Each item knows
+// Of returns the queue items that play an album's tracks, in album order. Each item knows
 // where it sits on the album, which the Now playing view shows. It knows its number and how many
 // tracks its disc holds. On an album of several discs, it also knows its disc. The album detail
 // numbers such a track 2-3, and the item counts discs from 1 as the detail does. A disc's count
@@ -21,7 +21,7 @@ import (
 //
 // Returns:
 //   - []Item: one item per track.
-func QueueOf(tracks []catalog.Track) []Item {
+func Of(tracks []catalog.Track) []Item {
 	discs := slices.ContainsFunc(tracks, func(track catalog.Track) bool { return track.Disc > 1 })
 	counts := make(map[int]int)
 	listed := make(map[int]int)
@@ -50,7 +50,7 @@ func QueueOf(tracks []catalog.Track) []Item {
 	return items
 }
 
-// ListQueue returns the queue items that play a list's tracks, such as a playlist's, in list
+// OfList returns the queue items that play a list's tracks, such as a playlist's, in list
 // order. Each item keeps its own album and names the list as where it was queued from. So the
 // list's views mark the list and the entry the current item plays from. A list's tracks come
 // from many albums, so no item counts the tracks of its disc.
@@ -61,7 +61,7 @@ func QueueOf(tracks []catalog.Track) []Item {
 //
 // Returns:
 //   - []Item: one item per track.
-func ListQueue(tracks []catalog.Track, from catalog.Origin) []Item {
+func OfList(tracks []catalog.Track, from catalog.Origin) []Item {
 	items := make([]Item, 0, len(tracks))
 
 	for i := range tracks {

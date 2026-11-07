@@ -14,7 +14,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/view"
@@ -128,7 +128,7 @@ func TestStationKeys(t *testing.T) {
 		r.s.deps.Stations = kept
 		r.s.detail.list.Pos.Cursor = tt.row
 
-		r.ctrl.EXPECT().Play(mock.Anything, []playback.Item{stations.Item(boardStation, boardStationURL, "", 0)}, 0).
+		r.ctrl.EXPECT().Play(mock.Anything, []queue.Item{stations.Item(boardStation, boardStationURL, "", 0)}, 0).
 			Return(nil).Once()
 
 		ok, msgs := viewKey(t, r, keymap.Enter)

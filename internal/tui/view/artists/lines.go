@@ -6,7 +6,7 @@ package artists
 import (
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/format"
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/tui/view"
 	"github.com/nicholas-fedor/gofi/internal/tui/widget/list"
 )
@@ -101,7 +101,7 @@ func (s *State) emptyCount() string {
 // Returns:
 //   - string: the count of the album's tracks, "0" for a source without artists, or "".
 //   - []columnLine: the lines.
-func (s *State) trackLines(first, rows int, numbers []string, playing *playback.Item) (string, []columnLine) {
+func (s *State) trackLines(first, rows int, numbers []string, playing *queue.Item) (string, []columnLine) {
 	switch {
 	case s.album.ref == "":
 		return s.emptyCount(), nil

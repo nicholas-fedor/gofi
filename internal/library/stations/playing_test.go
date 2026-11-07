@@ -11,6 +11,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
@@ -22,7 +23,7 @@ func TestIsStation(t *testing.T) {
 	t.Parallel()
 
 	station := Item("FIP", "https://fip.example/stream", "", 0)
-	track := playback.Item{Source: source.LocalKey, Ref: "/m/a.flac"}
+	track := queue.Item{Source: source.LocalKey, Ref: "/m/a.flac"}
 
 	assert.True(t, IsStation(&station))
 	assert.False(t, IsStation(&track))
@@ -38,7 +39,7 @@ func TestPlaysStream(t *testing.T) {
 	assert.True(t, PlaysStream(&item, "https://fip.example/stream"))
 	assert.False(t, PlaysStream(&item, "https://nts.example/stream"))
 
-	var none playback.Item
+	var none queue.Item
 
 	assert.False(t, PlaysStream(&none, ""), "the zero item plays no station")
 }
@@ -49,7 +50,7 @@ func TestPlaysNamed(t *testing.T) {
 	t.Parallel()
 
 	item := Item("FIP", "https://fip.example/stream", "", 0)
-	track := playback.Item{Source: "local", Ref: "/m/fip.flac", Title: "FIP"}
+	track := queue.Item{Source: "local", Ref: "/m/fip.flac", Title: "FIP"}
 
 	assert.True(t, PlaysNamed(&item, "FIP"))
 	assert.False(t, PlaysNamed(&item, "NTS 1"))
@@ -64,19 +65,19 @@ func TestPlaysNamed(t *testing.T) {
 func TestFailed(t *testing.T) {
 	t.Parallel()
 
-	queued := playback.Entry{Item: Item("Talk Radio Europe", "https://example.com/tre", "", 0), ID: 900}
-	angel := playback.Entry{
-		Item: playback.Item{Track: catalog.Track{Source: "local", Ref: "a.flac", Title: "Angel"}}, ID: 901,
+	queued := queue.Entry{Item: Item("Talk Radio Europe", "https://example.com/tre", "", 0), ID: 900}
+	angel := queue.Entry{
+		Item: queue.Item{Track: catalog.Track{Source: "local", Ref: "a.flac", Title: "Angel"}}, ID: 901,
 	}
-	failure := &playback.PlayError{Err: errUnreachable, Op: "open", Title: "Talk Radio Europe", ID: queued.ID}
+	failure := &queue.PlayError{Err: errUnreachable, Op: "open", Title: "Talk Radio Europe", ID: queued.ID}
 
-	station := playback.State{Queue: []playback.Entry{queued}, Err: failure}
+	station := playback.State{Queue: []queue.Entry{queued}, Err: failure}
 	track := playback.State{
-		Queue: []playback.Entry{queued, angel},
-		Err:   errors.Join(failure, &playback.PlayError{Err: errUnreachable, Op: "open", Title: "Angel", ID: angel.ID}),
+		Queue: []queue.Entry{queued, angel},
+		Err:   errors.Join(failure, &queue.PlayError{Err: errUnreachable, Op: "open", Title: "Angel", ID: angel.ID}),
 	}
 	gone := playback.State{Queue: nil, Err: failure}
-	none := playback.State{Queue: []playback.Entry{queued}, Err: nil}
+	none := playback.State{Queue: []queue.Entry{queued}, Err: nil}
 
 	for name, tc := range map[string]struct {
 		// st is the snapshot.

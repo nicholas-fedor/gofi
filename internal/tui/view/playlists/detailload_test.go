@@ -14,7 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/availability"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 )
@@ -221,7 +221,7 @@ func TestEntryOrigins(t *testing.T) {
 
 	// entry builds an entry of a source with an availability.
 	entry := func(key string, found availability.Availability) playlists.Entry {
-		return playlists.Entry{Item: playback.Item{Source: key}, Availability: found}
+		return playlists.Entry{Item: queue.Item{Source: key}, Availability: found}
 	}
 
 	origins := entryOrigins([]playlists.Entry{
@@ -274,11 +274,11 @@ func TestFavoritePlays(t *testing.T) {
 	album := favorites.Favorite{Source: source.LocalKey, Ref: "al", Kind: favorites.KindAlbum}
 	station := favorites.Favorite{Source: source.RadioKey, Title: "NTS Radio 1", Kind: favorites.KindStation}
 
-	assert.True(t, favoritePlays(&track, &playback.Item{Source: source.LocalKey, Ref: "/a.flac"}))
-	assert.False(t, favoritePlays(&track, &playback.Item{}), "nothing plays")
-	assert.True(t, favoritePlays(&station, &playback.Item{Source: source.RadioKey, Title: "NTS Radio 1"}))
-	assert.False(t, favoritePlays(&album, &playback.Item{Source: source.LocalKey, Ref: "al"}))
-	assert.False(t, favoritePlays(&favorites.Favorite{Kind: favorites.Kind(9)}, &playback.Item{}))
+	assert.True(t, favoritePlays(&track, &queue.Item{Source: source.LocalKey, Ref: "/a.flac"}))
+	assert.False(t, favoritePlays(&track, &queue.Item{}), "nothing plays")
+	assert.True(t, favoritePlays(&station, &queue.Item{Source: source.RadioKey, Title: "NTS Radio 1"}))
+	assert.False(t, favoritePlays(&album, &queue.Item{Source: source.LocalKey, Ref: "al"}))
+	assert.False(t, favoritePlays(&favorites.Favorite{Kind: favorites.Kind(9)}, &queue.Item{}))
 }
 
 // TestKindIcon covers the icon of each kind of favorite, as the sidebar shows the view of that

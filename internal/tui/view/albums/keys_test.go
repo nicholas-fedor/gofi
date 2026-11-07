@@ -11,7 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
@@ -118,7 +118,7 @@ func TestKeyAdds(t *testing.T) {
 
 	ctrl := viewmocks.NewMockPlayer(t)
 	s.rt.Player = ctrl
-	items := playback.QueueOf(designtest.DetailTracks())
+	items := queue.Of(designtest.DetailTracks())
 
 	ctrl.EXPECT().Add(mock.Anything, items).Return(nil).Twice()
 	ctrl.EXPECT().Add(mock.Anything, items).Return(errRefused).Once()

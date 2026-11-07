@@ -7,12 +7,12 @@ import (
 	"context"
 	"time"
 
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
 // The library tells the playback controller where episodes resume.
-var _ playback.Resumer = (*Library)(nil)
+var _ queue.Resumer = (*Library)(nil)
 
 // ResumeAt returns where an episode resumes: where the user stopped it, as [FollowProgress]
 // recorded it. These start from their start:
@@ -31,7 +31,7 @@ var _ playback.Resumer = (*Library)(nil)
 // Returns:
 //   - [time.Duration]: where the episode resumes.
 //   - bool: whether it resumes partway through.
-func (l *Library) ResumeAt(ctx context.Context, item *playback.Item) (time.Duration, bool) {
+func (l *Library) ResumeAt(ctx context.Context, item *queue.Item) (time.Duration, bool) {
 	if item.Source != source.PodcastKey {
 		return 0, false
 	}

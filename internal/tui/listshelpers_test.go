@@ -11,6 +11,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/changes"
 	"github.com/nicholas-fedor/gofi/internal/library/availability"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/rs/zerolog"
@@ -21,7 +22,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/history"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
-	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/store"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
@@ -89,11 +89,11 @@ const settleWait = 500 * time.Millisecond
 func settled(t *testing.T, m *Model, cmd tea.Cmd) {
 	t.Helper()
 
-	queue := []tea.Cmd{cmd}
+	queued := []tea.Cmd{cmd}
 
-	for len(queue) > 0 {
-		next := queue[0]
-		queue = queue[1:]
+	for len(queued) > 0 {
+		next := queued[0]
+		queued = queued[1:]
 
 		if next == nil {
 			continue
@@ -106,14 +106,14 @@ func settled(t *testing.T, m *Model, cmd tea.Cmd) {
 		select {
 		case msg := <-answer:
 			if batch, ok := msg.(tea.BatchMsg); ok {
-				queue = append(queue, batch...)
+				queued = append(queued, batch...)
 
 				continue
 			}
 
 			if msg != nil {
 				_, follow := m.Update(msg)
-				queue = append(queue, follow)
+				queued = append(queued, follow)
 			}
 		case <-time.After(settleWait):
 			// A timer, such as a toast's, is left to run out on its own.
@@ -189,7 +189,7 @@ func (r *listsRig) favor(t *testing.T, fav favorites.Favorite) {
 //   - t: the test.
 //   - item: what played.
 //   - ago: how long ago the play started.
-func (r *listsRig) played(t *testing.T, item *playback.Item, ago time.Duration) {
+func (r *listsRig) played(t *testing.T, item *queue.Item, ago time.Duration) {
 	t.Helper()
 
 	require.NoError(t, r.plays.Record(t.Context(), &history.Heard{
@@ -203,7 +203,7 @@ func (r *listsRig) played(t *testing.T, item *playback.Item, ago time.Duration) 
 //   - t: the test.
 //   - name: the playlist's name.
 //   - items: its entries.
-func (r *listsRig) playlist(t *testing.T, name string, items ...playback.Item) {
+func (r *listsRig) playlist(t *testing.T, name string, items ...queue.Item) {
 	t.Helper()
 
 	_, err := r.own.Create(t.Context(), name)
@@ -242,7 +242,7 @@ func (r *listsRig) openOwnLists(t *testing.T) {
 }
 
 // favoriteTrackOf returns the favorite of an item as a track.
-func favoriteTrackOf(t *testing.T, item *playback.Item) favorites.Favorite {
+func favoriteTrackOf(t *testing.T, item *queue.Item) favorites.Favorite {
 	t.Helper()
 
 	fav, err := favorites.FromItem(item, favorites.KindTrack)

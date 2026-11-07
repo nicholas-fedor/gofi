@@ -14,6 +14,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/desktop/bus"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 )
 
 // D-Bus error names.
@@ -76,7 +77,7 @@ func (s *server) quit() *dbus.Error {
 //   - *dbus.Error: the failure for the client, or nil.
 func (s *server) command(ctx context.Context, method string, run func(context.Context) error) *dbus.Error {
 	err := run(ctx)
-	if err == nil || errors.Is(err, playback.ErrNothingPlaying) || errors.Is(err, playback.ErrNotFound) {
+	if err == nil || errors.Is(err, queue.ErrNothingPlaying) || errors.Is(err, playback.ErrNotFound) {
 		return nil
 	}
 
@@ -209,7 +210,7 @@ func (s *server) setter(name string, value any) (func(context.Context) error, *d
 	case propShuffle:
 		run, valid = bind(value, s.ctrl.SetShuffle)
 	case propLoop:
-		var mode playback.Repeat
+		var mode queue.Repeat
 
 		mode, valid = repeatMode(value)
 		run = func(ctx context.Context) error { return s.ctrl.SetRepeat(ctx, mode) }

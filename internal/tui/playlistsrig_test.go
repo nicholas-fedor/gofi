@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/nicholas-fedor/gofi/internal/changes"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
 
 	tea "charm.land/bubbletea/v2"
@@ -18,7 +19,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
-	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/mocks"
@@ -259,7 +259,7 @@ func ownModel(t *testing.T) (*Model, *mocks.MockControls, *playlists.Library) {
 
 // queuedEntries returns the entries of the tests' gofi playlist as gofi's own playlist with an ID
 // queues them: each names the playlist as where it was queued from.
-func queuedEntries(id int64) []playback.Item {
+func queuedEntries(id int64) []queue.Item {
 	items := ownEntries()
 	for i := range items {
 		items[i].From = playlists.Origin(id)
@@ -321,7 +321,7 @@ func TestOwnPlaylistPlay(t *testing.T) {
 
 	m, ctrl, _ := ownModel(t)
 	entries := queuedEntries(1)
-	playable := []playback.Item{entries[0], entries[3]}
+	playable := []queue.Item{entries[0], entries[3]}
 
 	pressAndLoad(t, m, keyCode(tea.KeyEnter))
 
@@ -349,7 +349,7 @@ func TestOwnPlaylistAdd(t *testing.T) {
 	m, ctrl, _ := ownModel(t)
 	entries := queuedEntries(1)
 
-	ctrl.EXPECT().Add(mock.Anything, []playback.Item{entries[0], entries[3]}).Return(nil).Once()
+	ctrl.EXPECT().Add(mock.Anything, []queue.Item{entries[0], entries[3]}).Return(nil).Once()
 	pressAndLoad(t, m, keyRune('a'))
 }
 

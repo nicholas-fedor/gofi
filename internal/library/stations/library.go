@@ -11,7 +11,7 @@ import (
 	"os"
 	"strings"
 
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
@@ -155,13 +155,13 @@ func (l *Library) ReadPlaylist(ctx context.Context, path string) ([]Entry, error
 //   - name: the station name.
 //
 // Returns:
-//   - playback.Item: the station, played from its stream URL, with the codec and bitrate known
+//   - queue.Item: the station, played from its stream URL, with the codec and bitrate known
 //     of its stream, as the Radio view plays it.
 //   - error: [ErrNoStation], or the query failure.
-func (l *Library) Station(ctx context.Context, name string) (playback.Item, error) {
+func (l *Library) Station(ctx context.Context, name string) (queue.Item, error) {
 	station, err := Find(ctx, l.db, name)
 	if err != nil {
-		return playback.Item{}, err
+		return queue.Item{}, err
 	}
 
 	return Item(station.Name, station.URL, station.Codec, station.Kbps), nil

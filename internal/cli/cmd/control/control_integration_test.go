@@ -25,6 +25,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/dirs"
 	"github.com/nicholas-fedor/gofi/internal/ipc"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/playback/remote"
 	remotemocks "github.com/nicholas-fedor/gofi/internal/playback/remote/mocks"
 )
@@ -131,14 +132,14 @@ func TestCommands(t *testing.T) {
 	track := filepath.Join(t.TempDir(), "a.flac")
 	require.NoError(t, os.WriteFile(track, nil, 0o600))
 
-	item := playback.Item{
+	item := queue.Item{
 		Source: "local", Ref: track, Title: "Angel", Artist: "Massive Attack",
 		Album: "Mezzanine", Year: 1998, Duration: 379 * time.Second,
 	}
 	st := playback.State{
-		Err: nil, Queue: []playback.Entry{{Item: item, ID: 1}}, Version: 3, Current: 1,
+		Err: nil, Queue: []queue.Entry{{Item: item, ID: 1}}, Version: 3, Current: 1,
 		Position: 30 * time.Second, Duration: item.Duration, Volume: 0.5,
-		Status: playback.StatusPlaying, Repeat: playback.RepeatOff, Shuffle: false,
+		Status: playback.StatusPlaying, Repeat: queue.RepeatOff, Shuffle: false,
 	}
 
 	ctrl.EXPECT().State(mock.Anything).Return(st, nil)
@@ -147,14 +148,14 @@ func TestCommands(t *testing.T) {
 		return make(chan playback.State, 1), nil
 	}).Twice()
 	items.folders.EXPECT().Expand(mock.Anything, []string{track}).Return([]string{track}, nil).Twice()
-	items.paths.EXPECT().Items(mock.Anything, []string{track}).Return([]playback.Item{item}, nil).Twice()
-	ctrl.EXPECT().Play(mock.Anything, []playback.Item{item}, 0).Return(nil).Once()
-	ctrl.EXPECT().Add(mock.Anything, []playback.Item{item}).Return(nil).Once()
+	items.paths.EXPECT().Items(mock.Anything, []string{track}).Return([]queue.Item{item}, nil).Twice()
+	ctrl.EXPECT().Play(mock.Anything, []queue.Item{item}, 0).Return(nil).Once()
+	ctrl.EXPECT().Add(mock.Anything, []queue.Item{item}).Return(nil).Once()
 
 	video := catalog.Track{Source: "youtube:2", Ref: "dQw4w9WgXcQ", Title: "Night Drive"}
 	items.links.EXPECT().Links(mock.Anything, []string{"https://youtu.be/dQw4w9WgXcQ"}).
 		Return([]catalog.Track{video}, 0, nil).Once()
-	ctrl.EXPECT().Play(mock.Anything, []playback.Item{playback.ItemOf(video)}, 0).Return(nil).Once()
+	ctrl.EXPECT().Play(mock.Anything, []queue.Item{queue.ItemOf(video)}, 0).Return(nil).Once()
 
 	for _, name := range []string{"Pause", "Resume", "Toggle", "Stop", "Next", "Prev"} {
 		ctrl.On(name, mock.Anything).Return(nil).Once()
@@ -162,7 +163,7 @@ func TestCommands(t *testing.T) {
 
 	ctrl.EXPECT().Seek(mock.Anything, 20*time.Second).Return(nil).Once()
 	ctrl.EXPECT().SetVolume(mock.Anything, mock.Anything).Return(nil).Once()
-	ctrl.EXPECT().SetRepeat(mock.Anything, playback.RepeatAll).Return(nil).Once()
+	ctrl.EXPECT().SetRepeat(mock.Anything, queue.RepeatAll).Return(nil).Once()
 	ctrl.EXPECT().SetShuffle(mock.Anything, true).Return(nil).Once()
 	ctrl.EXPECT().Jump(mock.Anything, uint64(1)).Return(nil).Once()
 	ctrl.EXPECT().Remove(mock.Anything, uint64(1)).Return(nil).Once()

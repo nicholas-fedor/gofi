@@ -29,6 +29,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ipc/ipctest"
 	"github.com/nicholas-fedor/gofi/internal/library/podcasts"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	remotemocks "github.com/nicholas-fedor/gofi/internal/playback/remote/mocks"
 )
 
@@ -222,17 +223,17 @@ func TestPodcastCommandsWhileRunning(t *testing.T) {
 		return make(chan playback.State, 1), nil
 	}).Times(3)
 	ctrl.EXPECT().State(mock.Anything).Return(playback.State{
-		Queue: []playback.Entry{{Item: resumed, ID: 1}}, Current: 1, Position: 95 * time.Second,
+		Queue: []queue.Entry{{Item: resumed, ID: 1}}, Current: 1, Position: 95 * time.Second,
 		Status: playback.StatusPlaying,
 	}, nil).Once()
 	ctrl.EXPECT().State(mock.Anything).Return(playback.State{}, nil).Twice()
-	ctrl.EXPECT().Play(mock.Anything, []playback.Item{resumed}, 0).Return(nil).Once()
+	ctrl.EXPECT().Play(mock.Anything, []queue.Item{resumed}, 0).Return(nil).Once()
 
 	out, err = gofi(t, data, "podcast", "play", "Song", "Exploder")
 	require.NoError(t, err)
 	assert.Equal(t, "Playing Kerala from Song Exploder at 1:35.\n", out)
 
-	ctrl.EXPECT().Play(mock.Anything, []playback.Item{podcasts.Item(&found, &episodes[1])}, 0).Return(nil).Twice()
+	ctrl.EXPECT().Play(mock.Anything, []queue.Item{podcasts.Item(&found, &episodes[1])}, 0).Return(nil).Twice()
 
 	out, err = gofi(t, data, "podcast", "play", "Song", "Exploder", "--episode", "2")
 	require.NoError(t, err)

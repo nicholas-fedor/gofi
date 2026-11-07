@@ -14,7 +14,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/library"
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/chrome"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
@@ -101,7 +101,7 @@ func TestPlaylistDetailZones(t *testing.T) {
 	assert.Nil(t, cmd)
 	assert.Equal(t, lister.videos[3].Ref, focusedTrack(t, m).Ref)
 
-	ctrl.EXPECT().Play(mock.Anything, mock.AnythingOfType("[]playback.Item"), 1).Return(nil).Once()
+	ctrl.EXPECT().Play(mock.Anything, mock.AnythingOfType("[]queue.Item"), 1).Return(nil).Once()
 
 	cmd, ok = m.doubleClick(detail.RowZone{Index: 1})
 	require.True(t, ok)
@@ -227,9 +227,9 @@ func TestFoundPlaylist(t *testing.T) {
 	assert.False(t, ok, "no source has the key")
 
 	load := func() tea.Msg {
-		return m.loadPlaylistItems(src.Key, 0, func(ctx context.Context) ([]playback.Item, error) {
+		return m.loadPlaylistItems(src.Key, 0, func(ctx context.Context) ([]queue.Item, error) {
 			return library.PlaylistItems(ctx, src.Lists, src.Warm, nil, origin)
-		}, func(ctx context.Context, items []playback.Item) error { return ctrl.Add(ctx, items) })()
+		}, func(ctx context.Context, items []queue.Item) error { return ctrl.Add(ctx, items) })()
 	}
 
 	ctrl.EXPECT().Add(mock.Anything, items).Return(nil).Once()

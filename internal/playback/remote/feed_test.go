@@ -14,6 +14,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/playback/remote/mocks"
 )
 
@@ -133,7 +134,7 @@ func TestStateFilter(t *testing.T) {
 
 	start := time.Now()
 	st := playback.State{
-		Queue:        []playback.Entry{{ID: 1, Item: playback.Item{Title: "One"}}},
+		Queue:        []queue.Entry{{ID: 1, Item: queue.Item{Title: "One"}}},
 		QueueVersion: 1, Current: 1, Volume: 1, Status: playback.StatusPlaying,
 	}
 
@@ -160,7 +161,7 @@ func TestStateFilter(t *testing.T) {
 	_, send = filter.next(&st, start.Add(positionInterval))
 	assert.True(t, send, "another change is sent at once")
 
-	st.Queue = append(slices.Clone(st.Queue), playback.Entry{ID: 2, Item: playback.Item{Title: "Two"}})
+	st.Queue = append(slices.Clone(st.Queue), queue.Entry{ID: 2, Item: queue.Item{Title: "Two"}})
 	st.QueueVersion = 2
 	added, send := filter.next(&st, start.Add(positionInterval))
 	require.True(t, send, "a new queue is sent at once")

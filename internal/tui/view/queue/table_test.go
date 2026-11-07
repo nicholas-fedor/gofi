@@ -8,7 +8,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
@@ -172,9 +172,9 @@ func TestText(t *testing.T) {
 	t.Parallel()
 
 	board := designtest.QueueState()
-	station := playback.Item{Source: source.RadioKey, Ref: "http://radio.example/groove", Title: "Groove Salad"}
-	stations := []playback.Entry{{Item: station, ID: 1}, {Item: station, ID: 2}}
-	mixed := []playback.Entry{board.Queue[0], {Item: station, ID: 99}, board.Queue[1]}
+	station := queue.Item{Source: source.RadioKey, Ref: "http://radio.example/groove", Title: "Groove Salad"}
+	stations := []queue.Entry{{Item: station, ID: 1}, {Item: station, ID: 2}}
+	mixed := []queue.Entry{board.Queue[0], {Item: station, ID: 99}, board.Queue[1]}
 
 	// cases pairs each formatter's call with the text it gives.
 	cases := []struct {
@@ -191,12 +191,12 @@ func TestText(t *testing.T) {
 		{name: "nothing plays", got: footerText(18, -1), want: "played 0 · up next 18"},
 		{name: "last plays", got: footerText(18, 17), want: "played 17 · up next 0"},
 		{name: "empty footer", got: footerText(0, -1), want: ""},
-		{name: "length", got: lengthText(&playback.Item{Duration: designtest.MinSec(6, 5)}), want: "6:05"},
-		{name: "hour-long", got: lengthText(&playback.Item{Duration: designtest.MinSec(61, 2)}), want: "1:01:02"},
-		{name: "unknown length", got: lengthText(&playback.Item{}), want: ""},
+		{name: "length", got: lengthText(&queue.Item{Duration: designtest.MinSec(6, 5)}), want: "6:05"},
+		{name: "hour-long", got: lengthText(&queue.Item{Duration: designtest.MinSec(61, 2)}), want: "1:01:02"},
+		{name: "unknown length", got: lengthText(&queue.Item{}), want: ""},
 		{name: "live length", got: lengthText(&station), want: player.LiveLength},
 		{name: "live up next", got: player.EntryLength(&station), want: player.LiveLength},
-		{name: "unknown up next", got: player.EntryLength(&playback.Item{}), want: "0:00"},
+		{name: "unknown up next", got: player.EntryLength(&queue.Item{}), want: "0:00"},
 		{name: "one station", got: countText(stations[:1]), want: "1 station"},
 		{name: "stations", got: countText(stations), want: "2 stations"},
 		{name: "tracks and a station", got: countText(mixed), want: "2 tracks · 11 min · 1 station"},

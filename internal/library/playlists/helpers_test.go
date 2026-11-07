@@ -12,10 +12,10 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/library/availability"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
@@ -34,7 +34,7 @@ var testNow = time.Date(2026, time.October, 13, 9, 30, 0, 0, time.UTC)
 // Returns:
 //   - []availability.Availability: [availability.Available] for each.
 //   - error: always nil.
-func (everything) Check(_ context.Context, items []playback.Item) ([]availability.Availability, error) {
+func (everything) Check(_ context.Context, items []queue.Item) ([]availability.Availability, error) {
 	return make([]availability.Availability, len(items)), nil
 }
 
@@ -80,9 +80,9 @@ func testLibrary(t *testing.T) *Library {
 //   - title: the title, which the ref follows.
 //
 // Returns:
-//   - playback.Item: the item.
-func song(title string) playback.Item {
-	return playback.Item{
+//   - queue.Item: the item.
+func song(title string) queue.Item {
+	return queue.Item{
 		Source: "subsonic:3", Ref: "tr-" + title, Title: title, Artist: "Massive Attack", Album: "Mezzanine",
 		AlbumRef: "al-1", Format: audio.Format{Codec: "FLAC", BitDepth: 24, SampleRate: 96000, Bitrate: 2300},
 		Gain: audio.NewGain(new(-6.5), new(0.98), new(-7.25), nil),
@@ -93,9 +93,9 @@ func song(title string) playback.Item {
 // station returns a radio station's queue item, whose ref is its stream's address.
 //
 // Returns:
-//   - playback.Item: the item.
-func station() playback.Item {
-	return playback.Item{
+//   - queue.Item: the item.
+func station() queue.Item {
+	return queue.Item{
 		Source: "radio", Ref: "https://ice.example/fip.mp3", Title: "FIP", Artist: "", Album: "", AlbumRef: "",
 		Format: audio.Format{Codec: "", BitDepth: 0, SampleRate: 0, Bitrate: 0}, Gain: audio.Gain{}, Year: 0,
 		Disc: 0, Number: 0, TrackCount: 0, Duration: 0,

@@ -6,7 +6,7 @@ package detail
 import (
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/tui/widget/detail"
 )
 
@@ -35,7 +35,7 @@ func (d *Detail) Click(tag any) (tea.Cmd, bool) {
 			return nil, true
 		}
 
-		return detail.Play(zone, d.rt.Call, d.rt.Player, playback.QueueOf(list.Tracks)), true
+		return detail.Play(zone, d.rt.Call, d.rt.Player, queue.Of(list.Tracks)), true
 	case detail.AddZone:
 		return d.addAlbum(), true
 	case detail.BackZone:

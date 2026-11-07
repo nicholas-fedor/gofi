@@ -18,8 +18,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio/decode"
 	"github.com/nicholas-fedor/gofi/internal/audio/ffmpeg"
 	"github.com/nicholas-fedor/gofi/internal/audio/output"
-	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/open"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/stream/hls"
 )
@@ -36,12 +36,12 @@ const trackLength = 4 * time.Second
 //
 // Returns:
 //   - *source.Registry: the registry.
-//   - *playback.Item: the item.
-func registered(src *Source, id int) (*source.Registry, *playback.Item) {
+//   - *queue.Item: the item.
+func registered(src *Source, id int) (*source.Registry, *queue.Item) {
 	reg := source.NewRegistry()
 	reg.Register(src.key, source.Player{Open: src, Seek: src})
 
-	return reg, &playback.Item{Source: src.key, Ref: soundcloudtest.TrackURN(id)}
+	return reg, &queue.Item{Source: src.key, Ref: soundcloudtest.TrackURN(id)}
 }
 
 // played decodes a stream to its end.

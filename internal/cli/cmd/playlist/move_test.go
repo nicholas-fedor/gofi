@@ -11,7 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 )
 
 // TestMove covers moving an entry, reported by the positions as given. It also covers a name
@@ -26,7 +26,7 @@ func TestMove(t *testing.T) {
 
 	saveQueue(t, data, 0, song("A"), song("B"))
 	require.NoError(t, createPlaylist(ctx, &out, data, "Mix"))
-	require.NoError(t, addToPlaylist(ctx, &out, data, "Mix", playback.PickQueue))
+	require.NoError(t, addToPlaylist(ctx, &out, data, "Mix", queue.PickQueue))
 
 	out.Reset()
 	require.NoError(t, moveInPlaylist(ctx, &out, data, "mix", 2, 1))

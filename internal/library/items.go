@@ -9,7 +9,7 @@ import (
 	"slices"
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
@@ -18,12 +18,12 @@ import (
 type OwnItems interface {
 	// Items returns the items of the playlist's entries that can play, in playlist order. Each
 	// item plays under its own source. Items also returns how many entries were left out.
-	Items(ctx context.Context, id int64) ([]playback.Item, int, error)
+	Items(ctx context.Context, id int64) ([]queue.Item, int, error)
 }
 
 // PlaylistItems loads the queue items that play a playlist. For one of gofi's own playlists, the
 // items are its entries that can play, as own gives them, each under its own source. For another
-// source's playlist, they are its tracks as [playback.ListQueue] queues them. The tracks its
+// source's playlist, they are its tracks as [queue.OfList] queues them. The tracks its
 // source found cannot play are left out.
 //
 // Parameters:
@@ -34,12 +34,12 @@ type OwnItems interface {
 //   - from: the playlist, as its source's key and its ref.
 //
 // Returns:
-//   - []playback.Item: the items, in playlist order.
+//   - []queue.Item: the items, in playlist order.
 //   - error: the failure to load them, such as [ErrBadRef] for a ref no playlist of gofi's own
 //     has.
 func PlaylistItems(
 	ctx context.Context, lister source.PlaylistBrowser, warm source.Warmer, own OwnItems, from catalog.Origin,
-) ([]playback.Item, error) {
+) ([]queue.Item, error) {
 	if own != nil && !BuiltIn(from.Ref) {
 		id, err := ParseRef(from.Ref)
 		if err != nil {
@@ -63,5 +63,5 @@ func PlaylistItems(
 		tracks = slices.DeleteFunc(tracks, func(track catalog.Track) bool { return warm.Unavailable(track.Ref) })
 	}
 
-	return playback.ListQueue(tracks, from), nil
+	return queue.OfList(tracks, from), nil
 }

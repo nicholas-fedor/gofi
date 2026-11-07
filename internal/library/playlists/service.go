@@ -6,7 +6,7 @@ package playlists
 import (
 	"context"
 
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 )
 
 // Service changes gofi's own playlists as the commands ask: the local [Library] of a command that
@@ -22,7 +22,7 @@ type Service interface {
 	// Delete deletes a playlist with its entries, by its ID and the count its question showed.
 	Delete(ctx context.Context, id int64, count int) (Playlist, error)
 	// AddPicked adds the queue's current item, or every item it holds, to the end of a playlist.
-	AddPicked(ctx context.Context, name string, pick playback.Pick) (Added, error)
+	AddPicked(ctx context.Context, name string, pick queue.Pick) (Added, error)
 	// Remove removes the entries at positions, from 0.
 	Remove(ctx context.Context, name string, positions []int) (Playlist, error)
 	// Move moves an entry from one position to another, from 0.
@@ -42,9 +42,9 @@ var _ Service = (*Library)(nil)
 //
 // Returns:
 //   - Added: the playlist after the add, and how many items were added and left out.
-//   - error: [playback.ErrNothingPlaying], [playback.ErrQueueEmpty], [playback.ErrBadPick], the
+//   - error: [queue.ErrNothingPlaying], [queue.ErrQueueEmpty], [queue.ErrBadPick], the
 //     errors [Library.Add] returns, or the failure to read the queue.
-func (l *Library) AddPicked(ctx context.Context, name string, pick playback.Pick) (Added, error) {
+func (l *Library) AddPicked(ctx context.Context, name string, pick queue.Pick) (Added, error) {
 	saved, err := l.saved(ctx)
 	if err != nil {
 		return Added{}, err
@@ -64,7 +64,7 @@ func (l *Library) AddPicked(ctx context.Context, name string, pick playback.Pick
 //
 // Parameters:
 //   - saved: reads the queue.
-func (l *Library) UseQueue(saved func(ctx context.Context) (playback.Saved, error)) {
+func (l *Library) UseQueue(saved func(ctx context.Context) (queue.Saved, error)) {
 	l.saved = saved
 }
 
@@ -74,10 +74,10 @@ func (l *Library) UseQueue(saved func(ctx context.Context) (playback.Saved, erro
 //   - _: unused.
 //
 // Returns:
-//   - playback.Saved: a queue with no items and no current entry.
+//   - queue.Saved: a queue with no items and no current entry.
 //   - error: always nil.
-func noQueue(context.Context) (playback.Saved, error) {
-	return playback.Saved{
-		Items: nil, Order: nil, Current: -1, Position: 0, Volume: 0, Repeat: playback.RepeatOff, Shuffle: false,
+func noQueue(context.Context) (queue.Saved, error) {
+	return queue.Saved{
+		Items: nil, Order: nil, Current: -1, Position: 0, Volume: 0, Repeat: queue.RepeatOff, Shuffle: false,
 	}, nil
 }

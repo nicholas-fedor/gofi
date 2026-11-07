@@ -10,7 +10,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
@@ -40,7 +40,7 @@ const atEnd = -1
 //   - Added: the playlist after the add, and how many items were added and left out.
 //   - error: [ErrNothingToAdd], [ErrNotKept] when every item was left out, [ErrNoPlaylist],
 //     [ErrFull], or the write failure.
-func (l *Library) Add(ctx context.Context, name string, items []playback.Item) (Added, error) {
+func (l *Library) Add(ctx context.Context, name string, items []queue.Item) (Added, error) {
 	return l.insertAt(ctx, name, atEnd, items)
 }
 
@@ -58,7 +58,7 @@ func (l *Library) Add(ctx context.Context, name string, items []playback.Item) (
 //   - Added: the playlist after the add, and how many items were added and left out.
 //   - error: [ErrNoEntry] for a position outside the playlist, the errors [Library.Add]
 //     returns, or the write failure.
-func (l *Library) Insert(ctx context.Context, name string, at int, items []playback.Item) (Added, error) {
+func (l *Library) Insert(ctx context.Context, name string, at int, items []queue.Item) (Added, error) {
 	if at < 0 {
 		return Added{}, fmt.Errorf("add to playlist: %w: %d", ErrNoEntry, at)
 	}
@@ -160,12 +160,12 @@ func (l *Library) Remove(ctx context.Context, name string, positions []int) (Pla
 // Returns:
 //   - Added: the playlist after the add, and how many items were added and left out.
 //   - error: as [Library.Insert] returns.
-func (l *Library) insertAt(ctx context.Context, name string, at int, items []playback.Item) (Added, error) {
+func (l *Library) insertAt(ctx context.Context, name string, at int, items []queue.Item) (Added, error) {
 	if len(items) == 0 {
 		return Added{}, fmt.Errorf("add to playlist: %w", ErrNothingToAdd)
 	}
 
-	kept := slices.DeleteFunc(slices.Clone(items), func(item playback.Item) bool { return !keeps(&item) })
+	kept := slices.DeleteFunc(slices.Clone(items), func(item queue.Item) bool { return !keeps(&item) })
 	if len(kept) == 0 {
 		return Added{}, fmt.Errorf("add to playlist: %w", ErrNotKept)
 	}
@@ -238,7 +238,7 @@ func (l *Library) room(at, count, adding int) (int, error) {
 //
 // Returns:
 //   - bool: whether the item is kept.
-func keeps(item *playback.Item) bool {
+func keeps(item *queue.Item) bool {
 	switch item.Source {
 	case "", source.RadioKey, source.PlaylistsKey:
 		return false

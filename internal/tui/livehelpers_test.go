@@ -10,6 +10,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 )
 
@@ -45,15 +46,15 @@ func radioScreenStream() audio.Live {
 func radioScreenPlayback() playback.State {
 	st := designtest.RadioPlayback()
 	tracks := designtest.State().Queue
-	queue := make([]playback.Entry, 0, radioScreenQueue)
+	queued := make([]queue.Entry, 0, radioScreenQueue)
 
 	for i := range radioScreenQueue - 1 {
 		entry := tracks[i%len(tracks)]
 		entry.ID = uint64(radioScreenFirstID + i)
-		queue = append(queue, entry)
+		queued = append(queued, entry)
 	}
 
-	st.Queue = append(queue, st.Queue...)
+	st.Queue = append(queued, st.Queue...)
 	st.Position = radioScreenListening
 	st.Stream = radioScreenStream()
 

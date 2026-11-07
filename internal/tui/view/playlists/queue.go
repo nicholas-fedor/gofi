@@ -11,14 +11,14 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/library"
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/view"
 )
 
 // Act hands the items that play a playlist to the controller, such as playing them or adding
 // them to the queue.
-type Act func(ctx context.Context, items []playback.Item) error
+type Act func(ctx context.Context, items []queue.Item) error
 
 // LoadFrom loads the tracks of a playlist from its source and hands them to act. It runs outside
 // the update loop, under the lineup's generation. The outcome comes back as the caller's own
@@ -40,7 +40,7 @@ func (s *State) LoadFrom(src *Source, ref string, act Act) tea.Cmd {
 	_, gen := s.rt.Lineup.Generation()
 	key, own, warm := src.Key, s.own(src), src.Warm
 
-	return s.deps.Load(key, gen, func(ctx context.Context) ([]playback.Item, error) {
+	return s.deps.Load(key, gen, func(ctx context.Context) ([]queue.Item, error) {
 		return library.PlaylistItems(ctx, lister, warm, own, catalog.Origin{Source: key, Ref: ref})
 	}, act)
 }
@@ -111,7 +111,7 @@ func (s *State) withPlaylist(act Act) tea.Cmd {
 //
 // Returns:
 //   - error: the controller's refusal.
-func addAll(ctx context.Context, ctrl view.Player, items []playback.Item) error {
+func addAll(ctx context.Context, ctrl view.Player, items []queue.Item) error {
 	err := ctrl.Add(ctx, items)
 	if err != nil {
 		return fmt.Errorf("add: %w", err)

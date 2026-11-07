@@ -11,7 +11,7 @@ import (
 	"context"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	mock "github.com/stretchr/testify/mock"
 )
 
@@ -52,7 +52,7 @@ func (_m *MockRecorder) EXPECT() *MockRecorder_Expecter {
 }
 
 // Record provides a mock function for the type MockRecorder
-func (_mock *MockRecorder) Record(ctx context.Context, item *playback.Item, live audio.Live) {
+func (_mock *MockRecorder) Record(ctx context.Context, item *queue.Item, live audio.Live) {
 	_mock.Called(ctx, item, live)
 	return
 }
@@ -64,21 +64,21 @@ type MockRecorder_Record_Call struct {
 
 // Record is a helper method to define mock.On call
 //   - ctx context.Context
-//   - item *playback.Item
+//   - item *queue.Item
 //   - live audio.Live
 func (_e *MockRecorder_Expecter) Record(ctx any, item any, live any) *MockRecorder_Record_Call {
 	return &MockRecorder_Record_Call{Call: _e.mock.On("Record", ctx, item, live)}
 }
 
-func (_c *MockRecorder_Record_Call) Run(run func(ctx context.Context, item *playback.Item, live audio.Live)) *MockRecorder_Record_Call {
+func (_c *MockRecorder_Record_Call) Run(run func(ctx context.Context, item *queue.Item, live audio.Live)) *MockRecorder_Record_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
 			arg0 = args[0].(context.Context)
 		}
-		var arg1 *playback.Item
+		var arg1 *queue.Item
 		if args[1] != nil {
-			arg1 = args[1].(*playback.Item)
+			arg1 = args[1].(*queue.Item)
 		}
 		var arg2 audio.Live
 		if args[2] != nil {
@@ -98,7 +98,7 @@ func (_c *MockRecorder_Record_Call) Return() *MockRecorder_Record_Call {
 	return _c
 }
 
-func (_c *MockRecorder_Record_Call) RunAndReturn(run func(ctx context.Context, item *playback.Item, live audio.Live)) *MockRecorder_Record_Call {
+func (_c *MockRecorder_Record_Call) RunAndReturn(run func(ctx context.Context, item *queue.Item, live audio.Live)) *MockRecorder_Record_Call {
 	_c.Run(run)
 	return _c
 }

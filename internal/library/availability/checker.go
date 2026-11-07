@@ -13,7 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/library/podcasts"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
@@ -53,7 +53,7 @@ func New(db *store.Store, stat func(name string) (fs.FileInfo, error)) *Checker 
 // Returns:
 //   - []Availability: one per item.
 //   - error: the query failure.
-func (c *Checker) Check(ctx context.Context, items []playback.Item) ([]Availability, error) {
+func (c *Checker) Check(ctx context.Context, items []queue.Item) ([]Availability, error) {
 	keys, err := c.accountKeys(ctx)
 	if err != nil {
 		return nil, err
@@ -154,7 +154,7 @@ func (c *Checker) accountKeys(ctx context.Context) (map[string]bool, error) {
 // Returns:
 //   - map[string]bool: the refs of the episodes kept.
 //   - error: the query failure.
-func (c *Checker) episodes(ctx context.Context, items []playback.Item) (map[string]bool, error) {
+func (c *Checker) episodes(ctx context.Context, items []queue.Item) (map[string]bool, error) {
 	refs := make([]string, 0, len(items))
 
 	for i := range items {
@@ -200,7 +200,7 @@ func (c *Checker) file(path string) Availability {
 //
 // Returns:
 //   - Availability: whether it can still play.
-func (c *Checker) of(item *playback.Item, keys map[string]bool, refs map[string]map[string]bool) Availability {
+func (c *Checker) of(item *queue.Item, keys map[string]bool, refs map[string]map[string]bool) Availability {
 	held, byRef := refs[item.Source]
 
 	switch {

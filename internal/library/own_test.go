@@ -11,13 +11,13 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/library/availability"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
-	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
@@ -35,7 +35,7 @@ type goneTitles map[string]bool
 // Returns:
 //   - []availability.Availability: one per item.
 //   - error: always nil.
-func (g goneTitles) Check(_ context.Context, items []playback.Item) ([]availability.Availability, error) {
+func (g goneTitles) Check(_ context.Context, items []queue.Item) ([]availability.Availability, error) {
 	found := make([]availability.Availability, 0, len(items))
 
 	for i := range items {
@@ -55,9 +55,9 @@ func (g goneTitles) Check(_ context.Context, items []playback.Item) ([]availabil
 //   - title: the title, which the ref follows.
 //
 // Returns:
-//   - playback.Item: the item.
-func songItem(title string) playback.Item {
-	return playback.Item{
+//   - queue.Item: the item.
+func songItem(title string) queue.Item {
+	return queue.Item{
 		Source: "subsonic:3", Ref: "tr-" + title, Title: title, Artist: "Portishead", Album: "Dummy",
 		AlbumRef: "al-9", Format: audio.Format{Codec: "MP3", BitDepth: 0, SampleRate: 44100, Bitrate: 320},
 		Gain: audio.NewGain(new(-4.0), nil, nil, nil), Year: 1994, Disc: 2, Number: 4, TrackCount: 11,
@@ -90,7 +90,7 @@ func sourceOf(t *testing.T, names ...string) (*ownPlaylists, *playlists.Library)
 	for _, name := range names {
 		_, err = lib.Create(ctx, name)
 		require.NoError(t, err)
-		_, err = lib.Add(ctx, name, []playback.Item{songItem("A"), songItem("B"), songItem("C")})
+		_, err = lib.Add(ctx, name, []queue.Item{songItem("A"), songItem("B"), songItem("C")})
 		require.NoError(t, err)
 	}
 
@@ -151,7 +151,7 @@ func TestPlaylistTracks(t *testing.T) {
 	assert.Equal(t, want.Source, tracks[0].Source, "the track plays under its own source")
 	assert.Equal(t, want.Ref, tracks[0].Ref)
 	assert.Equal(t, want.Gain, tracks[0].Gain)
-	assert.Equal(t, want.Disc, playback.ItemOf(tracks[0]).Disc)
+	assert.Equal(t, want.Disc, queue.ItemOf(tracks[0]).Disc)
 
 	_, err = src.PlaylistTracks(ctx, "nope")
 	require.ErrorIs(t, err, ErrBadRef)

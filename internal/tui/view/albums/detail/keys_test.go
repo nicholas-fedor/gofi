@@ -11,7 +11,7 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/paging"
@@ -35,7 +35,7 @@ func shiftA() tea.KeyPressMsg {
 func TestDetailKeyActs(t *testing.T) {
 	t.Parallel()
 
-	items := playback.QueueOf(designtest.DetailTracks())
+	items := queue.Of(designtest.DetailTracks())
 
 	// tests lists each acting key and the controller call it makes with the cursor on track 7.
 	tests := []struct {

@@ -52,7 +52,7 @@ func TestDoubleClick(t *testing.T) {
 
 	s, ctrl, _ := artistsBoardState(t)
 
-	ctrl.EXPECT().Play(mock.Anything, mock.AnythingOfType("[]playback.Item"), 2).Return(nil).Once()
+	ctrl.EXPECT().Play(mock.Anything, mock.AnythingOfType("[]queue.Item"), 2).Return(nil).Once()
 
 	cmd, ok := s.DoubleClick(RowZone{Pane: PaneTracks, Index: 2})
 	require.True(t, ok)

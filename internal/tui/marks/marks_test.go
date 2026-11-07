@@ -11,6 +11,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/style"
 )
@@ -27,7 +28,7 @@ func TestMarks(t *testing.T) {
 	album := catalog.Album{Source: source.LocalKey, Ref: "al", Title: "Mezzanine"}
 	artist := catalog.Artist{Source: source.LocalKey, Ref: "Massive Attack", Name: "Massive Attack"}
 	track := catalog.Track{Source: source.LocalKey, Ref: "/music/Angel.flac", Title: "Angel"}
-	stream := playback.Item{Source: source.RadioKey, Ref: "https://groove.example/stream", Title: "Groove Salad"}
+	stream := queue.Item{Source: source.RadioKey, Ref: "https://groove.example/stream", Title: "Groove Salad"}
 
 	assert.False(t, marks.Album(&album))
 	assert.False(t, marks.Is(favorites.AlbumKey(&album)))
@@ -40,7 +41,7 @@ func TestMarks(t *testing.T) {
 	assert.True(t, marks.Album(&album))
 	assert.True(t, marks.Artist(&artist))
 	assert.True(t, marks.Track(&track))
-	assert.True(t, marks.Queued(new(playback.ItemOf(track))))
+	assert.True(t, marks.Queued(new(queue.ItemOf(track))))
 	assert.True(t, marks.Queued(&stream))
 
 	marks.Set(favorites.TrackKey(track.Source, track.Ref), false)
@@ -53,8 +54,8 @@ func TestPlaying(t *testing.T) {
 	t.Parallel()
 
 	marks := New()
-	item := playback.Item{Source: source.LocalKey, Ref: "/music/Angel.flac", Title: "Angel"}
-	st := playback.State{Queue: []playback.Entry{{Item: item, ID: 1}}, Current: 1}
+	item := queue.Item{Source: source.LocalKey, Ref: "/music/Angel.flac", Title: "Angel"}
+	st := playback.State{Queue: []queue.Entry{{Item: item, ID: 1}}, Current: 1}
 
 	assert.Empty(t, marks.Playing(&playback.State{}))
 	assert.Empty(t, marks.Playing(&st))

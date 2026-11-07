@@ -11,7 +11,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/format"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/layout"
@@ -108,7 +108,7 @@ const (
 //   - item: the entry's item.
 //   - length: what the length column reads, such as 6:05.
 //   - styles: the styles of the row.
-func (c *columns) drawEntry(cv *canvas.Canvas, row, at int, item *playback.Item, length string, styles *cellStyles) {
+func (c *columns) drawEntry(cv *canvas.Canvas, row, at int, item *queue.Item, length string, styles *cellStyles) {
 	num := strconv.Itoa(at + 1)
 	albumWidth := max(min(c.albumWidth, c.lengthEnd-canvas.Width(length)-layout.Margin-c.album), 0)
 
@@ -254,7 +254,7 @@ func cursorStyles(pal *style.Palette) cellStyles {
 //
 // Returns:
 //   - string: the counts and total time, or "" when the queue is empty.
-func countText(entries []playback.Entry) string {
+func countText(entries []queue.Entry) string {
 	var (
 		total        time.Duration
 		tracks, live int
@@ -334,7 +334,7 @@ func footerText(count, playing int) string {
 //
 // Returns:
 //   - string: player.LiveLength, "", or the length, such as "6:05".
-func lengthText(item *playback.Item) string {
+func lengthText(item *queue.Item) string {
 	switch {
 	case stations.IsStation(item):
 		return player.LiveLength

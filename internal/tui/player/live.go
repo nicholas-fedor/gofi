@@ -8,6 +8,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/format"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
@@ -184,12 +185,12 @@ func liveBadgeStyle(pal *style.Palette) canvas.Style {
 //   - st: the playback state.
 //
 // Returns:
-//   - playback.Item: the station's item, or the zero item.
+//   - queue.Item: the station's item, or the zero item.
 //   - bool: whether a radio station is current.
-func Station(st *playback.State) (playback.Item, bool) {
+func Station(st *playback.State) (queue.Item, bool) {
 	item, ok := st.CurrentItem()
 	if !ok || !stations.IsStation(&item) {
-		return playback.Item{}, false
+		return queue.Item{}, false
 	}
 
 	return item, true

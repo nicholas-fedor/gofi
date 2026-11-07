@@ -17,6 +17,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 )
 
 // errSubscribe is a subscription that fails.
@@ -52,7 +53,7 @@ func TestFollowRecordFails(t *testing.T) {
 			close(done)
 		}()
 
-		p := &player{ctrl: ctrl, rec: rec, st: playback.State{Queue: []playback.Entry{entry(1, "Angel", 0)}}}
+		p := &player{ctrl: ctrl, rec: rec, st: playback.State{Queue: []queue.Entry{entry(1, "Angel", 0)}}}
 		p.open(1, 0, 0)
 		p.play(31 * time.Second)
 
@@ -80,7 +81,7 @@ func TestFollowLog(t *testing.T) {
 	}()
 
 	st := playback.State{
-		Queue: []playback.Entry{entry(1, "Angel", 6*time.Minute)}, Current: 1, Status: playback.StatusPlaying,
+		Queue: []queue.Entry{entry(1, "Angel", 6*time.Minute)}, Current: 1, Status: playback.StatusPlaying,
 	}
 
 	// Each snapshot claims up to a second more than the wall time between them, within the seek

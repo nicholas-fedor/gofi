@@ -18,7 +18,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/library/stations/directory"
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/store"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
@@ -292,7 +292,7 @@ func TestBrowseClicks(t *testing.T) {
 	drain(t, r.m, send(r.m, tea.MouseWheelMsg{X: col, Y: row, Button: tea.MouseWheelDown}))
 	assert.Equal(t, found[4].Name, browseCursor(t, r.m))
 
-	r.ctrl.EXPECT().Play(mock.Anything, mock.MatchedBy(func(items []playback.Item) bool {
+	r.ctrl.EXPECT().Play(mock.Anything, mock.MatchedBy(func(items []queue.Item) bool {
 		return len(items) == 1 && items[0].Title == "Ellinikos 93.2"
 	}), 0).Return(nil).Once()
 

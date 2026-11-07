@@ -8,7 +8,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 )
 
 // Marks tells which of the rows a view shows are favorites, as far as the TUI has asked.
@@ -20,7 +20,7 @@ type Marks interface {
 	// Track reports whether a track is a favorite.
 	Track(track *catalog.Track) bool
 	// Queued reports whether a queue entry's item is a favorite.
-	Queued(item *playback.Item) bool
+	Queued(item *queue.Item) bool
 }
 
 // UnfavorMsg asks the TUI to unmark a favorite at once, as x does on a row of Favorites. The

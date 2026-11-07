@@ -11,6 +11,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio/decode"
 	"github.com/nicholas-fedor/gofi/internal/audio/ffmpeg"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
@@ -25,7 +26,7 @@ type Sources interface {
 type Recorder interface {
 	// Record keeps what the stream of item said about itself. It logs its own failures, since the
 	// stream plays whether they are kept or not.
-	Record(ctx context.Context, item *playback.Item, live audio.Live)
+	Record(ctx context.Context, item *queue.Item, live audio.Live)
 }
 
 // Opener opens the controller's items through their sources and decodes them, as the
@@ -67,7 +68,7 @@ func New(srcs Sources, ff *ffmpeg.Decoder, rec Recorder) *Opener {
 //
 // Returns:
 //   - bool: whether the source's player can seek.
-func (o *Opener) CanOpenAt(item *playback.Item) bool {
+func (o *Opener) CanOpenAt(item *queue.Item) bool {
 	player, err := o.sources.Lookup(item.Source)
 
 	return err == nil && player.Seek != nil
@@ -80,7 +81,7 @@ func (o *Opener) CanOpenAt(item *playback.Item) bool {
 //
 // Returns:
 //   - bool: whether the source's player says its items are live.
-func (o *Opener) Live(item *playback.Item) bool {
+func (o *Opener) Live(item *queue.Item) bool {
 	player, err := o.sources.Lookup(item.Source)
 
 	return err == nil && player.Live
@@ -90,7 +91,7 @@ func (o *Opener) Live(item *playback.Item) bool {
 // station's, redials when its connection ends and plays silence meanwhile. What a live stream
 // says about itself is recorded before the decoder is returned, so the snapshot that shows it
 // comes after the record. The decoder carries the stream's feed.
-func (o *Opener) Open(ctx context.Context, item *playback.Item) (*decode.Decoded, error) {
+func (o *Opener) Open(ctx context.Context, item *queue.Item) (*decode.Decoded, error) {
 	player, err := o.sources.Lookup(item.Source)
 	if err != nil {
 		return nil, err //nolint:wrapcheck // The registry's failure names the unknown source.
@@ -132,7 +133,7 @@ func (o *Opener) Open(ctx context.Context, item *playback.Item) (*decode.Decoded
 //
 // Returns:
 //   - bool: whether the item's source has a warmer that knows the item is unavailable.
-func (o *Opener) Unavailable(item *playback.Item) bool {
+func (o *Opener) Unavailable(item *queue.Item) bool {
 	player, err := o.sources.Lookup(item.Source)
 
 	return err == nil && player.Warm != nil && player.Warm.Unavailable(item.Ref)

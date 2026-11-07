@@ -7,6 +7,8 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 )
 
 // TestStrings covers the String methods of Status and Repeat, including unknown values.
@@ -17,20 +19,20 @@ func TestStrings(t *testing.T) {
 	assert.Equal(t, "paused", StatusPaused.String())
 	assert.Equal(t, "stopped", StatusStopped.String())
 	assert.Equal(t, "unknown", Status(9).String())
-	assert.Equal(t, "all", RepeatAll.String())
-	assert.Equal(t, "one", RepeatOne.String())
-	assert.Equal(t, "off", RepeatOff.String())
-	assert.Equal(t, "unknown", Repeat(9).String())
+	assert.Equal(t, "all", queue.RepeatAll.String())
+	assert.Equal(t, "one", queue.RepeatOne.String())
+	assert.Equal(t, "off", queue.RepeatOff.String())
+	assert.Equal(t, "unknown", queue.Repeat(9).String())
 }
 
 // snapshot returns a state of three entries, the second of them current, whose live stream
 // names what is on air.
 func snapshot() State {
 	return State{
-		Queue: []Entry{
-			{Item: Item{Title: "One", Artist: "A"}, ID: 1},
-			{Item: Item{Title: "Station", Artist: ""}, ID: 2},
-			{Item: Item{Title: "Three", Artist: "C"}, ID: 3},
+		Queue: []queue.Entry{
+			{Item: queue.Item{Title: "One", Artist: "A"}, ID: 1},
+			{Item: queue.Item{Title: "Station", Artist: ""}, ID: 2},
+			{Item: queue.Item{Title: "Three", Artist: "C"}, ID: 3},
 		},
 		Current:     2,
 		StreamTitle: "On Air",
@@ -46,11 +48,11 @@ func TestCurrentItem(t *testing.T) {
 
 	item, ok := st.CurrentItem()
 	assert.True(t, ok)
-	assert.Equal(t, Item{Title: "Station", Artist: ""}, item)
+	assert.Equal(t, queue.Item{Title: "Station", Artist: ""}, item)
 
 	item, ok = (&State{Queue: st.Queue}).CurrentItem()
 	assert.False(t, ok)
-	assert.Equal(t, Item{}, item)
+	assert.Equal(t, queue.Item{}, item)
 }
 
 // TestNowPlaying covers the item a player shows. What a live stream says is on air shows in the
@@ -63,13 +65,13 @@ func TestNowPlaying(t *testing.T) {
 
 	item, ok := st.NowPlaying()
 	assert.True(t, ok)
-	assert.Equal(t, Item{Title: "On Air", Artist: "Station"}, item)
+	assert.Equal(t, queue.Item{Title: "On Air", Artist: "Station"}, item)
 
 	st.StreamTitle = ""
 
 	item, ok = st.NowPlaying()
 	assert.True(t, ok)
-	assert.Equal(t, Item{Title: "Station", Artist: ""}, item)
+	assert.Equal(t, queue.Item{Title: "Station", Artist: ""}, item)
 
 	_, ok = (&State{Queue: st.Queue}).NowPlaying()
 	assert.False(t, ok)

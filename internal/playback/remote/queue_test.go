@@ -16,6 +16,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/ipc"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/playback/remote/mocks"
 )
 
@@ -29,15 +30,15 @@ import (
 // Returns:
 //   - playback.State: the state.
 func queuedState(n int, version uint64) playback.State {
-	queue := make([]playback.Entry, 0, n)
+	queued := make([]queue.Entry, 0, n)
 	for i := range n {
-		queue = append(queue, playback.Entry{
-			Item: playback.Item{Source: "local", Ref: fmt.Sprintf("/m/%d.flac", i), Title: strconv.Itoa(i)},
+		queued = append(queued, queue.Entry{
+			Item: queue.Item{Source: "local", Ref: fmt.Sprintf("/m/%d.flac", i), Title: strconv.Itoa(i)},
 			ID:   uint64(i + 1),
 		})
 	}
 
-	return playback.State{Queue: queue, QueueVersion: version, Current: 1, Status: playback.StatusPlaying}
+	return playback.State{Queue: queued, QueueVersion: version, Current: 1, Status: playback.StatusPlaying}
 }
 
 // TestClientQueue covers reading a queue longer than a page, page by page. A queue that changes

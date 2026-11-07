@@ -24,6 +24,7 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e/fake/bustest"
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/settings/mocks"
 )
@@ -268,7 +269,7 @@ func nopLog() *zerolog.Logger {
 	return &log
 }
 
-// queue returns a snapshot of a queue of five tracks with entry current, in state status.
+// snapshot returns a snapshot of a queue of five tracks with entry current, in state status.
 //
 // Parameters:
 //   - status: the transport status.
@@ -276,10 +277,10 @@ func nopLog() *zerolog.Logger {
 //
 // Returns:
 //   - *playback.State: the snapshot.
-func queue(status playback.Status, current uint64) *playback.State {
-	entries := make([]playback.Entry, 0, 5)
+func snapshot(status playback.Status, current uint64) *playback.State {
+	entries := make([]queue.Entry, 0, 5)
 	for id := range uint64(5) {
-		entries = append(entries, playback.Entry{ID: id + 1, Item: playback.Item{
+		entries = append(entries, queue.Entry{ID: id + 1, Item: queue.Item{
 			Source: "local", Ref: "/music/track.flac", Title: "Track " + string(rune('1'+id)), Artist: "Artist",
 			Album: "Album", Format: audio.Format{Codec: "", BitDepth: 0, SampleRate: 0, Bitrate: 0},
 			Year: 2001, Duration: time.Minute,
@@ -288,7 +289,7 @@ func queue(status playback.Status, current uint64) *playback.State {
 
 	return &playback.State{
 		Err: nil, StreamTitle: "", Queue: entries, Stream: audio.Live{}, Version: 1, Current: current,
-		Position: 0, Duration: time.Minute, Volume: 1, Status: status, Repeat: playback.RepeatOff, Shuffle: false,
+		Position: 0, Duration: time.Minute, Volume: 1, Status: status, Repeat: queue.RepeatOff, Shuffle: false,
 	}
 }
 

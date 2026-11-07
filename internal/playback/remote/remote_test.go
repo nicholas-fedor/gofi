@@ -16,6 +16,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/ipc"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 )
 
 // TestClientDrivesTheController covers every client call reaching the controller with the
@@ -26,7 +27,7 @@ func TestClientDrivesTheController(t *testing.T) {
 	r := newRig(t)
 	client, ctrl := r.remote, r.ctrl
 	ctx := t.Context()
-	station := playback.Item{Source: "radio", Ref: "https://radio.example/live", Title: "Groove Salad"}
+	station := queue.Item{Source: "radio", Ref: "https://radio.example/live", Title: "Groove Salad"}
 
 	ctrl.EXPECT().Toggle(mock.Anything).Return(nil).Once()
 	ctrl.EXPECT().Pause(mock.Anything).Return(nil).Once()
@@ -36,12 +37,12 @@ func TestClientDrivesTheController(t *testing.T) {
 	ctrl.EXPECT().Prev(mock.Anything).Return(nil).Once()
 	ctrl.EXPECT().Seek(mock.Anything, 90*time.Second).Return(nil).Once()
 	ctrl.EXPECT().SetVolume(mock.Anything, 0.5).Return(nil).Once()
-	ctrl.EXPECT().SetRepeat(mock.Anything, playback.RepeatOne).Return(nil).Once()
+	ctrl.EXPECT().SetRepeat(mock.Anything, queue.RepeatOne).Return(nil).Once()
 	ctrl.EXPECT().SetShuffle(mock.Anything, true).Return(nil).Once()
 	ctrl.EXPECT().Remove(mock.Anything, uint64(7)).Return(nil).Once()
 	r.stations.EXPECT().Station(mock.Anything, "Groove Salad").Return(station, nil).Once()
-	r.stations.EXPECT().Station(mock.Anything, "Nope").Return(playback.Item{}, errRefused).Once()
-	ctrl.EXPECT().Play(mock.Anything, []playback.Item{station}, 0).Return(nil).Once()
+	r.stations.EXPECT().Station(mock.Anything, "Nope").Return(queue.Item{}, errRefused).Once()
+	ctrl.EXPECT().Play(mock.Anything, []queue.Item{station}, 0).Return(nil).Once()
 	expectOpened(ctrl, 1, 1)
 	ctrl.EXPECT().Jump(mock.Anything, uint64(8)).Return(nil).Once()
 
@@ -53,7 +54,7 @@ func TestClientDrivesTheController(t *testing.T) {
 	require.NoError(t, client.Prev(ctx))
 	require.NoError(t, client.Seek(ctx, 90*time.Second))
 	require.NoError(t, client.SetVolume(ctx, 0.5))
-	require.NoError(t, client.SetRepeat(ctx, playback.RepeatOne))
+	require.NoError(t, client.SetRepeat(ctx, queue.RepeatOne))
 	require.NoError(t, client.SetShuffle(ctx, true))
 	require.NoError(t, client.Remove(ctx, 7))
 	require.NoError(t, client.Jump(ctx, 8))
@@ -91,7 +92,7 @@ func TestClientPlayAndAdd(t *testing.T) {
 	ctx := t.Context()
 	named := []string{"/m"}
 	paths := []string{"/m/a.flac", "/m/b.flac"}
-	resolved := []playback.Item{{Source: "local", Ref: "/m/a.flac"}, {Source: "local", Ref: "/m/b.flac"}}
+	resolved := []queue.Item{{Source: "local", Ref: "/m/a.flac"}, {Source: "local", Ref: "/m/b.flac"}}
 
 	r.folders.EXPECT().Expand(mock.Anything, named).Return(paths, nil).Twice()
 	r.paths.EXPECT().Items(mock.Anything, paths).Return(resolved, nil).Twice()
@@ -135,7 +136,7 @@ func TestClientAddLibrary(t *testing.T) {
 		paths = append(paths, fmt.Sprintf("/home/user/Music/Some Artist Name/Some Album Title/%05d Track Title.flac", i))
 	}
 
-	resolved := []playback.Item{{Source: "local", Ref: paths[0]}}
+	resolved := []queue.Item{{Source: "local", Ref: paths[0]}}
 
 	r.folders.EXPECT().Expand(mock.Anything, paths).Return(paths, nil).Once()
 	r.paths.EXPECT().Items(mock.Anything, paths).Return(resolved, nil).Once()
@@ -154,15 +155,15 @@ func TestClientStatus(t *testing.T) {
 
 	st := playback.State{
 		Err: nil,
-		Queue: []playback.Entry{{
-			Item: playback.Item{
+		Queue: []queue.Entry{{
+			Item: queue.Item{
 				Source: "local", Ref: "/m/a.flac", Title: "Teardrop", Artist: "Massive Attack",
 				Album: "Mezzanine", Year: 1998, Duration: 5*time.Minute + 29*time.Second,
 			},
 			ID: 3,
 		}},
 		Version: 12, Current: 3, Position: 61500 * time.Millisecond, Duration: 329 * time.Second,
-		Volume: 0.7, Status: playback.StatusPlaying, Repeat: playback.RepeatAll, Shuffle: true,
+		Volume: 0.7, Status: playback.StatusPlaying, Repeat: queue.RepeatAll, Shuffle: true,
 	}
 
 	ctrl.EXPECT().State(mock.Anything).Return(st, nil).Once()

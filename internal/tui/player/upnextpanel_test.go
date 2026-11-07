@@ -13,6 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/keymap"
@@ -74,7 +75,7 @@ func TestUpNextPanel(t *testing.T) {
 func longQueue(n, current int) playback.State {
 	st := playback.State{Volume: 1, Status: playback.StatusPlaying}
 	for i := range n {
-		st.Queue = append(st.Queue, playback.Entry{ID: uint64(i + 1), Item: playback.Item{
+		st.Queue = append(st.Queue, queue.Entry{ID: uint64(i + 1), Item: queue.Item{
 			Title: "Track " + strconv.Itoa(i+1), Duration: mmss(3, 0),
 		}})
 	}

@@ -11,16 +11,17 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 )
 
 // playingState returns a snapshot of Dissolved Girl by Massive Attack from Mezzanine, in the
 // given status.
 func playingState(status playback.Status) playback.State {
-	item := playback.Item{Title: "Dissolved Girl", Artist: "Massive Attack", Album: "Mezzanine"}
+	item := queue.Item{Title: "Dissolved Girl", Artist: "Massive Attack", Album: "Mezzanine"}
 
 	return playback.State{
-		Queue: []playback.Entry{{Item: item, ID: 1}}, Current: 1, Status: status, Volume: 0.5,
-		Repeat: playback.RepeatAll, Shuffle: true,
+		Queue: []queue.Entry{{Item: item, ID: 1}}, Current: 1, Status: status, Volume: 0.5,
+		Repeat: queue.RepeatAll, Shuffle: true,
 	}
 }
 
@@ -99,7 +100,7 @@ func TestMenuOfStates(t *testing.T) {
 	assert.Equal(t, "Play", menuOf(&paused)[3].label)
 
 	stream := playingState(playback.StatusPlaying)
-	stream.Queue[0].Item = playback.Item{Title: "Groove Salad", Artist: "", Album: ""}
+	stream.Queue[0].Item = queue.Item{Title: "Groove Salad", Artist: "", Album: ""}
 	stream.StreamTitle = "Boards of Canada - Roygbiv"
 	assert.Equal(t, []string{"Boards of Canada - Roygbiv", "Groove Salad"}, labels(menuOf(&stream))[:2])
 

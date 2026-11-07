@@ -16,6 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/search"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
@@ -78,7 +79,7 @@ func TestActionRow(t *testing.T) {
 	assert.False(t, ok, "nothing plays")
 
 	stream := stations.Item("FIP", "https://fip.example", "", 0)
-	r.m.state = playback.State{Queue: []playback.Entry{{Item: stream, ID: 1}}, Current: 1}
+	r.m.state = playback.State{Queue: []queue.Entry{{Item: stream, ID: 1}}, Current: 1}
 
 	row, ok = r.m.actionRow()
 	require.True(t, ok)

@@ -9,7 +9,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/paging"
@@ -196,16 +196,16 @@ func (m *Model) volume(key string) tea.Cmd {
 //   - mode: the current repeat mode.
 //
 // Returns:
-//   - playback.Repeat: the mode after mode.
-func nextRepeat(mode playback.Repeat) playback.Repeat {
+//   - queue.Repeat: the mode after mode.
+func nextRepeat(mode queue.Repeat) queue.Repeat {
 	switch mode {
-	case playback.RepeatOff:
-		return playback.RepeatAll
-	case playback.RepeatAll:
-		return playback.RepeatOne
-	case playback.RepeatOne:
-		return playback.RepeatOff
+	case queue.RepeatOff:
+		return queue.RepeatAll
+	case queue.RepeatAll:
+		return queue.RepeatOne
+	case queue.RepeatOne:
+		return queue.RepeatOff
 	default:
-		return playback.RepeatOff
+		return queue.RepeatOff
 	}
 }

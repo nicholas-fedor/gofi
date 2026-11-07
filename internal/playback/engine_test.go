@@ -15,6 +15,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/audio/decode"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 )
 
 // TestSeeksCount covers the state's count of moves other than playing. A seek and a restart each
@@ -25,7 +26,7 @@ func TestSeeksCount(t *testing.T) {
 	ctx := t.Context()
 	h := newHarness(t, map[string]int{"a": 10000})
 
-	require.ErrorIs(t, h.c.Seek(ctx, time.Second), ErrNothingPlaying)
+	require.ErrorIs(t, h.c.Seek(ctx, time.Second), queue.ErrNothingPlaying)
 
 	require.NoError(t, h.c.Play(ctx, items("a"), 0))
 	assert.Zero(t, h.play(t, 100).Seeks, "playing on is no seek")
@@ -95,8 +96,8 @@ func TestOpenErrors(t *testing.T) {
 
 		h := newHarness(t, map[string]int{})
 		require.ErrorIs(t, h.c.Play(t.Context(), nil, 0), ErrNotFound)
-		require.ErrorIs(t, h.c.Resume(t.Context()), ErrNothingPlaying)
-		require.ErrorIs(t, h.c.Prev(t.Context()), ErrNothingPlaying)
+		require.ErrorIs(t, h.c.Resume(t.Context()), queue.ErrNothingPlaying)
+		require.ErrorIs(t, h.c.Prev(t.Context()), queue.ErrNothingPlaying)
 	})
 }
 
@@ -123,7 +124,7 @@ func TestOpenSeekErrors(t *testing.T) {
 	ctrl := h.c
 
 	err := ctrl.view(t.Context(), func(ctx context.Context) error {
-		ctrl.queue.replace(items("a"), 0)
+		ctrl.queue.Replace(items("a"), 0)
 
 		require.ErrorIs(t, ctrl.begin(ctx, 999, 0, StatusPlaying), ErrNotFound)
 		assert.Nil(t, ctrl.loading, "nothing opens")
@@ -179,7 +180,7 @@ type waitingRedialer struct{}
 type failingRedialer struct{}
 
 // Open returns a live stream whose first connection holds no frames.
-func (l *liveOpener) Open(ctx context.Context, _ *Item) (*decode.Decoded, error) {
+func (l *liveOpener) Open(ctx context.Context, _ *queue.Item) (*decode.Decoded, error) {
 	l.mu.Lock()
 	l.opened++
 	l.mu.Unlock()

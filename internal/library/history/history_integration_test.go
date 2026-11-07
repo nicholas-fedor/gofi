@@ -26,7 +26,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/history"
 	"github.com/nicholas-fedor/gofi/internal/library/podcasts"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
 	"github.com/nicholas-fedor/gofi/internal/store"
@@ -65,13 +65,13 @@ func TestNoAddressStored(t *testing.T) {
 	_, err = stations.NewLibrary(db).AddStation(ctx, "Members Radio", stream, stations.Details{})
 	require.NoError(t, err)
 
-	station := playback.Item{Source: "radio", Ref: stream, Title: "Members Radio"}
+	station := queue.Item{Source: "radio", Ref: stream, Title: "Members Radio"}
 	mark(t, favs, &station)
 	require.NoError(t, plays.Record(ctx, &history.Heard{
 		Started: time.Now(), StreamTitle: "Air - Alone in Kyoto", Item: station, Heard: 30 * time.Second,
 	}))
 
-	browsed := playback.Item{Source: "radio", Ref: "https://dir.example/s?token=" + browsedToken, Title: "Browsed"}
+	browsed := queue.Item{Source: "radio", Ref: "https://dir.example/s?token=" + browsedToken, Title: "Browsed"}
 	require.NoError(t, plays.Record(ctx, &history.Heard{
 		Started: time.Now(), StreamTitle: "", Item: browsed, Heard: 30 * time.Second,
 	}))
@@ -104,7 +104,7 @@ func TestNoAddressStored(t *testing.T) {
 //   - t: the test.
 //   - favs: the favorites.
 //   - item: the item.
-func mark(t *testing.T, favs *favorites.Library, item *playback.Item) {
+func mark(t *testing.T, favs *favorites.Library, item *queue.Item) {
 	t.Helper()
 
 	fav, err := favs.Current(t.Context(), item, favorites.KindTrack)
@@ -124,8 +124,8 @@ func mark(t *testing.T, favs *favorites.Library, item *playback.Item) {
 //   - token: the feed's token.
 //
 // Returns:
-//   - playback.Item: the episode's item, whose ref is its ID.
-func privateEpisode(t *testing.T, db *store.Store, token string) playback.Item {
+//   - queue.Item: the episode's item, whose ref is its ID.
+func privateEpisode(t *testing.T, db *store.Store, token string) queue.Item {
 	t.Helper()
 
 	host := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

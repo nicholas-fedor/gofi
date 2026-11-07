@@ -25,6 +25,7 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e/fake/listenbrainztest"
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
@@ -136,11 +137,11 @@ func host(address string) string {
 //
 // Parameters:
 //   - states: the subscription.
-//   - queue: the queue.
+//   - queued: the queue.
 //   - id: the entry ID.
 //   - d: how long it plays.
-func play(states subscription, queue []playback.Entry, id uint64, d time.Duration) {
-	st := playback.State{Queue: queue, Current: id, Status: playback.StatusPlaying, Volume: 1}
+func play(states subscription, queued []queue.Entry, id uint64, d time.Duration) {
+	st := playback.State{Queue: queued, Current: id, Status: playback.StatusPlaying, Volume: 1}
 
 	for range d / time.Second {
 		states <- st
@@ -266,19 +267,19 @@ func TestSecretsNeverLeak(t *testing.T) {
 			})
 		}()
 
-		queue := []playback.Entry{
-			{ID: 1, Item: playback.Item{
+		queued := []queue.Entry{
+			{ID: 1, Item: queue.Item{
 				Source: acct.Key(), Ref: "song-1", Title: "Angel", Artist: "Massive Attack",
 				Album: "Mezzanine", Duration: 40 * time.Second,
 			}},
-			{ID: 2, Item: playback.Item{
+			{ID: 2, Item: queue.Item{
 				Source: "local", Ref: "/music/teardrop.flac", Title: "Teardrop",
 				Artist: "Massive Attack", Album: "Mezzanine", Duration: 40 * time.Second,
 			}},
 		}
 
-		play(states, queue, 1, 35*time.Second)
-		play(states, queue, 2, 35*time.Second)
+		play(states, queued, 1, 35*time.Second)
+		play(states, queued, 2, 35*time.Second)
 		synctest.Wait()
 		close(states)
 		require.NoError(t, <-done)

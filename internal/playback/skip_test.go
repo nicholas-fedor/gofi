@@ -14,6 +14,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 )
 
 // TestFailedPlayStopsHeardTrack covers playing an entry that fails to open while another track
@@ -32,7 +33,7 @@ func TestFailedPlayStopsHeardTrack(t *testing.T) {
 	st := h.settle(t)
 	require.ErrorIs(t, st.Err, errMissing)
 
-	var failure *PlayError
+	var failure *queue.PlayError
 	require.ErrorAs(t, st.Err, &failure)
 	assert.Equal(t, "gone", failure.Title)
 
@@ -71,7 +72,7 @@ func TestFailedPlayTriesNext(t *testing.T) {
 		assert.Equal(t, StatusPlaying, st.Status)
 		assert.Equal(t, "b", current(&st))
 
-		var failure *PlayError
+		var failure *queue.PlayError
 		require.ErrorAs(t, st.Err, &failure, "the skipped entry's failure shows while the next one plays")
 		assert.Equal(t, "gone", failure.Title)
 	})
@@ -97,20 +98,20 @@ func TestFailedPlayTriesNext(t *testing.T) {
 		name   string
 		queue  []string
 		tried  map[string]int
-		repeat Repeat
+		repeat queue.Repeat
 		start  int
 	}{
 		{
-			name: "end of the queue", queue: []string{"b", "gone1", "gone2"}, start: 1, repeat: RepeatOff,
+			name: "end of the queue", queue: []string{"b", "gone1", "gone2"}, start: 1, repeat: queue.RepeatOff,
 			tried: map[string]int{"gone1": 1, "gone2": 1, "b": 0},
 		},
 		{
-			name: "back at the start", queue: []string{"gone1", "gone2"}, start: 0, repeat: RepeatAll,
+			name: "back at the start", queue: []string{"gone1", "gone2"}, start: 0, repeat: queue.RepeatAll,
 			tried: map[string]int{"gone1": 1, "gone2": 1},
 		},
 		{
 			name: "too many in a row", queue: []string{"g1", "g2", "g3", "g4", "g5", "g6", "b"}, start: 0,
-			repeat: RepeatOff, tried: map[string]int{"g1": 1, "g5": 1, "g6": 0, "b": 0},
+			repeat: queue.RepeatOff, tried: map[string]int{"g1": 1, "g5": 1, "g6": 0, "b": 0},
 		},
 	}
 
@@ -127,7 +128,7 @@ func TestFailedPlayTriesNext(t *testing.T) {
 			st := h.settle(t)
 			require.ErrorIs(t, st.Err, errMissing)
 
-			var failure *PlayError
+			var failure *queue.PlayError
 			require.ErrorAs(t, st.Err, &failure)
 			assert.Equal(t, tt.queue[tt.start], failure.Title, "the failure names the chosen entry first")
 
@@ -255,7 +256,7 @@ func TestResumeAtOffsetItCannotReach(t *testing.T) {
 				opener, fake := kind.open(map[string]int{"a": 5000, "b": 1000})
 				h := newHarnessFor(t, opener, fake)
 
-				saved := &Saved{
+				saved := &queue.Saved{
 					Items: items(queued...), Order: []int{0, 1}[:len(queued)], Current: 0,
 					Position: 2 * time.Second, Volume: 1,
 				}
@@ -300,32 +301,6 @@ func TestResumeRetriesFailedEntry(t *testing.T) {
 	assert.Equal(t, 2, h.opener.tries("gone"))
 }
 
-// TestFailed covers reading the failed entries out of a state's error: one failure, several
-// joined in order, a failure wrapped once more, and errors that name no entry.
-func TestFailed(t *testing.T) {
-	t.Parallel()
-
-	first := &PlayError{Err: errMissing, Op: "open", Title: "gone", ID: 3}
-	second := &PlayError{Err: errMissing, Op: "play", Title: "lost", ID: 7}
-
-	for name, tc := range map[string]struct {
-		err  error
-		want []uint64
-	}{
-		"none":    {err: nil, want: nil},
-		"other":   {err: errMissing, want: nil},
-		"one":     {err: first, want: []uint64{3}},
-		"joined":  {err: joined([]error{first, errMissing, second}), want: []uint64{3, 7}},
-		"wrapped": {err: fmt.Errorf("play: %w", second), want: []uint64{7}},
-	} {
-		t.Run(name, func(t *testing.T) {
-			t.Parallel()
-
-			assert.Equal(t, tc.want, Failed(tc.err))
-		})
-	}
-}
-
 // TestOpenPanicFailsEntry covers an entry whose open panics, as a decoder of a malformed file
 // may. The entry fails as any open does and is named in the state's error. The entry after it
 // plays.
@@ -341,7 +316,7 @@ func TestOpenPanicFailsEntry(t *testing.T) {
 	assert.Equal(t, "a", current(&st))
 	require.ErrorIs(t, st.Err, ErrOpenPanic)
 
-	failure, ok := errors.AsType[*PlayError](st.Err)
+	failure, ok := errors.AsType[*queue.PlayError](st.Err)
 	require.True(t, ok)
 	assert.Equal(t, "boom", failure.Title)
 }

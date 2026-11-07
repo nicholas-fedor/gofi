@@ -12,7 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/artwork"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
@@ -93,7 +93,7 @@ func (noMarks) Artist(*catalog.Artist) bool { return false }
 func (noMarks) Track(*catalog.Track) bool { return false }
 
 // Queued reports that no queue entry is a favorite.
-func (noMarks) Queued(*playback.Item) bool { return false }
+func (noMarks) Queued(*queue.Item) bool { return false }
 
 // Cover returns no cover, so the placeholder shows.
 func (noCovers) Cover(string, string, artwork.TileSize, color.Color) *artwork.Tile { return nil }
@@ -179,4 +179,4 @@ func (favoriteRefs) Artist(*catalog.Artist) bool { return false }
 func (f favoriteRefs) Track(track *catalog.Track) bool { return f[track.Ref] }
 
 // Queued reports that no queue entry is a favorite.
-func (favoriteRefs) Queued(*playback.Item) bool { return false }
+func (favoriteRefs) Queued(*queue.Item) bool { return false }

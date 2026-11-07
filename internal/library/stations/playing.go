@@ -7,6 +7,7 @@ import (
 	"slices"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
@@ -18,7 +19,7 @@ import (
 //
 // Returns:
 //   - bool: whether the item comes from internet radio.
-func IsStation(item *playback.Item) bool {
+func IsStation(item *queue.Item) bool {
 	return item.Source == source.RadioKey
 }
 
@@ -31,7 +32,7 @@ func IsStation(item *playback.Item) bool {
 //
 // Returns:
 //   - bool: whether the item streams the address.
-func PlaysStream(item *playback.Item, rawURL string) bool {
+func PlaysStream(item *queue.Item, rawURL string) bool {
 	return item.Ref != "" && item.Ref == rawURL
 }
 
@@ -45,7 +46,7 @@ func PlaysStream(item *playback.Item, rawURL string) bool {
 //
 // Returns:
 //   - bool: whether the item plays the station.
-func PlaysNamed(item *playback.Item, name string) bool {
+func PlaysNamed(item *queue.Item, name string) bool {
 	return IsStation(item) && item.Title == name
 }
 
@@ -59,11 +60,11 @@ func PlaysNamed(item *playback.Item, name string) bool {
 //   - bool: whether the error names an entry, and every entry it names is a station still in the
 //     queue.
 func Failed(st *playback.State) ([]string, bool) {
-	ids := playback.Failed(st.Err)
+	ids := queue.Failed(st.Err)
 	streams := make([]string, 0, len(ids))
 
 	for _, id := range ids {
-		at := slices.IndexFunc(st.Queue, func(entry playback.Entry) bool { return entry.ID == id })
+		at := slices.IndexFunc(st.Queue, func(entry queue.Entry) bool { return entry.ID == id })
 		if at >= 0 && st.Queue[at].Item.Source == source.RadioKey {
 			streams = append(streams, st.Queue[at].Item.Ref)
 		}

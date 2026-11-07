@@ -18,6 +18,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/changes"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/keymap"
@@ -160,9 +161,9 @@ func TestRadioActions(t *testing.T) {
 
 	require.NoError(t, play(t.Context(), player, &item))
 	require.NoError(t, enqueue(t.Context(), player, &item))
-	assert.Equal(t, [][]playback.Item{{item}}, player.played)
+	assert.Equal(t, [][]queue.Item{{item}}, player.played)
 	assert.Equal(t, []int{0}, player.starts)
-	assert.Equal(t, [][]playback.Item{{item}}, player.added)
+	assert.Equal(t, [][]queue.Item{{item}}, player.added)
 
 	player.err = errRadio
 
@@ -187,9 +188,9 @@ func TestRadioActions(t *testing.T) {
 //   - playback.State: the snapshot.
 func failedPlayback(st *playback.State, name, stream string) playback.State {
 	failed := *st
-	entry := playback.Entry{Item: stations.Item(name, stream, "", 0), ID: failedEntry}
+	entry := queue.Entry{Item: stations.Item(name, stream, "", 0), ID: failedEntry}
 	failed.Queue = append(slices.Clone(st.Queue), entry)
-	failed.Err = &playback.PlayError{Err: errUnreachable, Op: "open", Title: name, ID: entry.ID}
+	failed.Err = &queue.PlayError{Err: errUnreachable, Op: "open", Title: name, ID: entry.ID}
 
 	return failed
 }

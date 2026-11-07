@@ -12,7 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
 )
 
@@ -75,7 +75,7 @@ func TestCheck(t *testing.T) {
 		{source: "radio", ref: "", want: Missing},
 	}
 
-	items := make([]playback.Item, 0, len(cases))
+	items := make([]queue.Item, 0, len(cases))
 	want := make([]Availability, 0, len(cases))
 
 	for _, c := range cases {
@@ -103,7 +103,7 @@ func TestCheckFails(t *testing.T) {
 
 	checker := New(db, os.Stat)
 
-	_, err := checker.Check(t.Context(), []playback.Item{song("A")})
+	_, err := checker.Check(t.Context(), []queue.Item{song("A")})
 	require.Error(t, err)
 
 	_, err = checker.Sources(t.Context())

@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
@@ -24,7 +25,7 @@ type saver struct {
 	db *store.Store
 	// saved is the player state the last whole save wrote, without its queue, which a save of
 	// the player state alone updates.
-	saved playback.Saved
+	saved queue.Saved
 	// last is the latest state received.
 	last playback.State
 	// interval is the least time between saves of the position alone.
@@ -50,7 +51,7 @@ const queueInsert = `
 	VALUES (?, ?, ` + store.TrackValues + `, ?, ?, ?)`
 
 // Save writes saved to the store, replacing what was there.
-func Save(ctx context.Context, db *store.Store, saved *playback.Saved) error {
+func Save(ctx context.Context, db *store.Store, saved *queue.Saved) error {
 	err := db.Write(ctx, func(tx *sql.Tx) error {
 		err := writeQueue(ctx, tx, saved)
 		if err != nil {
@@ -76,7 +77,7 @@ func Save(ctx context.Context, db *store.Store, saved *playback.Saved) error {
 //
 // Returns:
 //   - error: the write failure.
-func savePlayer(ctx context.Context, db *store.Store, saved *playback.Saved) error {
+func savePlayer(ctx context.Context, db *store.Store, saved *queue.Saved) error {
 	err := db.Write(ctx, func(tx *sql.Tx) error { return writePlayer(ctx, tx, saved) })
 	if err != nil {
 		return fmt.Errorf("save resume state: %w", err)
@@ -95,7 +96,7 @@ func savePlayer(ctx context.Context, db *store.Store, saved *playback.Saved) err
 //
 // Returns:
 //   - error: the write failure.
-func writeQueue(ctx context.Context, tx *sql.Tx, saved *playback.Saved) error {
+func writeQueue(ctx context.Context, tx *sql.Tx, saved *queue.Saved) error {
 	_, err := tx.ExecContext(ctx, "DELETE FROM queue")
 	if err != nil {
 		return fmt.Errorf("save queue: %w", err)
@@ -138,7 +139,7 @@ func writeQueue(ctx context.Context, tx *sql.Tx, saved *playback.Saved) error {
 //
 // Returns:
 //   - error: the write failure.
-func writePlayer(ctx context.Context, tx *sql.Tx, saved *playback.Saved) error {
+func writePlayer(ctx context.Context, tx *sql.Tx, saved *queue.Saved) error {
 	_, err := tx.ExecContext(ctx, `
 		INSERT INTO player_state (id, current_seq, position_ms, volume, repeat_mode, shuffle)
 		VALUES (1, ?, ?, ?, ?, ?)
@@ -161,22 +162,22 @@ func writePlayer(ctx context.Context, tx *sql.Tx, saved *playback.Saved) error {
 //   - db: the database.
 //
 // Returns:
-//   - func(context.Context) (playback.Saved, error): reads the saved state.
-func LoadFrom(db *store.Store) func(ctx context.Context) (playback.Saved, error) {
-	return func(ctx context.Context) (playback.Saved, error) {
+//   - func(context.Context) (queue.Saved, error): reads the saved state.
+func LoadFrom(db *store.Store) func(ctx context.Context) (queue.Saved, error) {
+	return func(ctx context.Context) (queue.Saved, error) {
 		return Load(ctx, db)
 	}
 }
 
 // Load reads the saved state. With nothing saved it returns an empty queue at full volume.
-func Load(ctx context.Context, db *store.Store) (playback.Saved, error) {
-	saved := playback.Saved{
+func Load(ctx context.Context, db *store.Store) (queue.Saved, error) {
+	saved := queue.Saved{
 		Items:    nil,
 		Order:    nil,
 		Current:  -1,
 		Position: 0,
 		Volume:   1,
-		Repeat:   playback.RepeatOff,
+		Repeat:   queue.RepeatOff,
 		Shuffle:  false,
 	}
 
@@ -184,7 +185,7 @@ func Load(ctx context.Context, db *store.Store) (playback.Saved, error) {
 		`SELECT play_pos, `+store.TrackColumns+`, track_count, from_source, from_ref
 		 FROM queue ORDER BY seq`)
 	if err != nil {
-		return playback.Saved{}, fmt.Errorf("load queue: %w", err)
+		return queue.Saved{}, fmt.Errorf("load queue: %w", err)
 	}
 
 	defer rows.Close()
@@ -193,7 +194,7 @@ func Load(ctx context.Context, db *store.Store) (playback.Saved, error) {
 
 	for rows.Next() {
 		var (
-			item playback.Item
+			item queue.Item
 			pos  int
 		)
 
@@ -202,7 +203,7 @@ func Load(ctx context.Context, db *store.Store) (playback.Saved, error) {
 		err = rows.Scan(append(append([]any{&pos}, track.Dest()...),
 			&item.TrackCount, &item.From.Source, &item.From.Ref)...)
 		if err != nil {
-			return playback.Saved{}, fmt.Errorf("load queue: %w", err)
+			return queue.Saved{}, fmt.Errorf("load queue: %w", err)
 		}
 
 		track.Finish()
@@ -213,14 +214,14 @@ func Load(ctx context.Context, db *store.Store) (playback.Saved, error) {
 
 	err = rows.Err()
 	if err != nil {
-		return playback.Saved{}, fmt.Errorf("load queue: %w", err)
+		return queue.Saved{}, fmt.Errorf("load queue: %w", err)
 	}
 
 	saved.Order = playOrder(playPos)
 
 	err = loadPlayerState(ctx, db, &saved)
 	if err != nil {
-		return playback.Saved{}, err
+		return queue.Saved{}, err
 	}
 
 	return saved, nil
@@ -236,7 +237,7 @@ func Load(ctx context.Context, db *store.Store) (playback.Saved, error) {
 //
 // Returns:
 //   - error: a failed query.
-func loadPlayerState(ctx context.Context, db *store.Store, saved *playback.Saved) error {
+func loadPlayerState(ctx context.Context, db *store.Store, saved *queue.Saved) error {
 	var (
 		current, positionMS, repeat int64
 		shuffle                     bool
@@ -257,7 +258,7 @@ func loadPlayerState(ctx context.Context, db *store.Store, saved *playback.Saved
 
 	saved.Current = int(current) - 1
 	saved.Position = time.Duration(positionMS) * time.Millisecond
-	saved.Repeat = playback.Repeat(repeat)
+	saved.Repeat = queue.Repeat(repeat)
 	saved.Shuffle = shuffle
 
 	return nil
@@ -292,8 +293,8 @@ func Run(ctx context.Context, ctrl *playback.Controller, db *store.Store, interv
 
 	follower := saver{
 		last: playback.State{},
-		saved: playback.Saved{
-			Items: nil, Order: nil, Current: -1, Position: 0, Volume: 0, Repeat: playback.RepeatOff, Shuffle: false,
+		saved: queue.Saved{
+			Items: nil, Order: nil, Current: -1, Position: 0, Volume: 0, Repeat: queue.RepeatOff, Shuffle: false,
 		},
 		lastSaved:    time.Time{},
 		db:           db,

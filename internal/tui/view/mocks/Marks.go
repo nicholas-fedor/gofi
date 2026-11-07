@@ -9,7 +9,7 @@ package mocks
 
 import (
 	"github.com/nicholas-fedor/gofi/internal/catalog"
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	mock "github.com/stretchr/testify/mock"
 )
 
@@ -152,7 +152,7 @@ func (_c *MockMarks_Artist_Call) RunAndReturn(run func(artist *catalog.Artist) b
 }
 
 // Queued provides a mock function for the type MockMarks
-func (_mock *MockMarks) Queued(item *playback.Item) bool {
+func (_mock *MockMarks) Queued(item *queue.Item) bool {
 	ret := _mock.Called(item)
 
 	if len(ret) == 0 {
@@ -160,7 +160,7 @@ func (_mock *MockMarks) Queued(item *playback.Item) bool {
 	}
 
 	var r0 bool
-	if returnFunc, ok := ret.Get(0).(func(*playback.Item) bool); ok {
+	if returnFunc, ok := ret.Get(0).(func(*queue.Item) bool); ok {
 		r0 = returnFunc(item)
 	} else {
 		r0 = ret.Get(0).(bool)
@@ -174,16 +174,16 @@ type MockMarks_Queued_Call struct {
 }
 
 // Queued is a helper method to define mock.On call
-//   - item *playback.Item
+//   - item *queue.Item
 func (_e *MockMarks_Expecter) Queued(item any) *MockMarks_Queued_Call {
 	return &MockMarks_Queued_Call{Call: _e.mock.On("Queued", item)}
 }
 
-func (_c *MockMarks_Queued_Call) Run(run func(item *playback.Item)) *MockMarks_Queued_Call {
+func (_c *MockMarks_Queued_Call) Run(run func(item *queue.Item)) *MockMarks_Queued_Call {
 	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 *playback.Item
+		var arg0 *queue.Item
 		if args[0] != nil {
-			arg0 = args[0].(*playback.Item)
+			arg0 = args[0].(*queue.Item)
 		}
 		run(
 			arg0,
@@ -197,7 +197,7 @@ func (_c *MockMarks_Queued_Call) Return(b bool) *MockMarks_Queued_Call {
 	return _c
 }
 
-func (_c *MockMarks_Queued_Call) RunAndReturn(run func(item *playback.Item) bool) *MockMarks_Queued_Call {
+func (_c *MockMarks_Queued_Call) RunAndReturn(run func(item *queue.Item) bool) *MockMarks_Queued_Call {
 	_c.Call.Return(run)
 	return _c
 }

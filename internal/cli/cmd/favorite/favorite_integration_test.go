@@ -23,6 +23,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	remotemocks "github.com/nicholas-fedor/gofi/internal/playback/remote/mocks"
 	"github.com/nicholas-fedor/gofi/internal/playback/resume"
 	"github.com/nicholas-fedor/gofi/internal/session"
@@ -57,9 +58,9 @@ func gofi(t *testing.T, data string, args ...string) (string, error) {
 // angel returns the queue item of a server's song.
 //
 // Returns:
-//   - playback.Item: the item.
-func angel() playback.Item {
-	return playback.Item{
+//   - queue.Item: the item.
+func angel() queue.Item {
+	return queue.Item{
 		Source: "subsonic:3", Ref: "tr-1", Title: "Angel", Artist: "Massive Attack", Album: "Mezzanine",
 		AlbumRef: "al-1", Year: 1998, Duration: 6*time.Minute + 19*time.Second,
 	}
@@ -77,8 +78,8 @@ func TestFavoriteCommands(t *testing.T) {
 
 	sess, err := session.Open(t.Context(), data)
 	require.NoError(t, err)
-	require.NoError(t, resume.Save(t.Context(), sess.Store, &playback.Saved{
-		Items: []playback.Item{angel()}, Order: []int{0}, Current: 0, Volume: 1, Repeat: playback.RepeatOff,
+	require.NoError(t, resume.Save(t.Context(), sess.Store, &queue.Saved{
+		Items: []queue.Item{angel()}, Order: []int{0}, Current: 0, Volume: 1, Repeat: queue.RepeatOff,
 	}))
 	_, err = stations.NewLibrary(sess.Store).AddStation(t.Context(), "Groove Salad", "https://ice.somafm.com/groovesalad", stations.Details{})
 	require.NoError(t, err)
@@ -151,7 +152,7 @@ func TestFavoriteCommands(t *testing.T) {
 	assert.Equal(t, "No favorites yet. Mark one with gofi favorite add.\n", out)
 
 	_, err = gofi(t, empty, "favorite", "add", "--current")
-	require.ErrorIs(t, err, playback.ErrNothingPlaying)
+	require.ErrorIs(t, err, queue.ErrNothingPlaying)
 }
 
 // TestFavoriteArgs covers the command lines the favorite commands refuse:
@@ -202,7 +203,7 @@ func TestFavoriteCommandsRunning(t *testing.T) {
 	require.NoError(t, err)
 
 	ctrl.EXPECT().State(mock.Anything).Return(playback.State{
-		Queue: []playback.Entry{{Item: angel(), ID: 4}}, Current: 4, Status: playback.StatusPlaying,
+		Queue: []queue.Entry{{Item: angel(), ID: 4}}, Current: 4, Status: playback.StatusPlaying,
 	}, nil).Twice()
 
 	for _, args := range [][]string{

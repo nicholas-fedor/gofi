@@ -16,7 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/library/stations/directory"
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/toast"
 	"github.com/nicholas-fedor/gofi/internal/tui/view"
@@ -25,7 +25,7 @@ import (
 // Library is the part of the favorites the favorite key changes.
 type Library interface {
 	// Current returns the favorite of a queue item of a kind.
-	Current(ctx context.Context, item *playback.Item, kind favorites.Kind) (favorites.Favorite, error)
+	Current(ctx context.Context, item *queue.Item, kind favorites.Kind) (favorites.Favorite, error)
 	// Toggle marks a favorite, or unmarks it when it is one, and reports whether it marked it.
 	Toggle(ctx context.Context, fav *favorites.Favorite) (bool, error)
 	// Remove unmarks the favorite with a key and reports whether it was one.
@@ -306,7 +306,7 @@ func listedFavorite(row *view.Row) (favorites.Favorite, error) {
 	case favorites.KindStation:
 		return favorites.FromStation(row.Station), nil
 	case favorites.KindTrack, favorites.AnyKind:
-		item := playback.ItemOf(row.Track)
+		item := queue.ItemOf(row.Track)
 
 		return favorites.FromItem(&item, favorites.KindTrack) //nolint:wrapcheck // The kinds' errors say what failed.
 	default:

@@ -14,6 +14,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
@@ -47,7 +48,7 @@ func TestPlayerStates(t *testing.T) {
 	paused.Status = playback.StatusPaused
 
 	modes := designtest.State()
-	modes.Repeat = playback.RepeatOne
+	modes.Repeat = queue.RepeatOne
 	modes.Shuffle = true
 	modes.Volume = 1
 
@@ -130,7 +131,7 @@ func TestNarrowControls(t *testing.T) {
 func TestVolumeKeepsItsPlace(t *testing.T) {
 	t.Parallel()
 
-	modes := []playback.Repeat{playback.RepeatOff, playback.RepeatAll, playback.RepeatOne}
+	modes := []queue.Repeat{queue.RepeatOff, queue.RepeatAll, queue.RepeatOne}
 	volumes := []float64{0.72, 1}
 
 	for _, size := range [][2]int{{120, 36}, {80, 24}, {60, 12}, {44, 30}, {37, 7}, {37, 5}} {
@@ -248,8 +249,8 @@ func TestLiveEntryLength(t *testing.T) {
 	t.Parallel()
 
 	st := designtest.State()
-	station := playback.Entry{
-		Item: playback.Item{Source: source.RadioKey, Ref: "http://radio.example", Title: "Dead Air"}, ID: 99,
+	station := queue.Entry{
+		Item: queue.Item{Source: source.RadioKey, Ref: "http://radio.example", Title: "Dead Air"}, ID: 99,
 	}
 	st.Queue = append(st.Queue[:st.Index()+1:st.Index()+1], station)
 	pal := designtest.Palette(t)

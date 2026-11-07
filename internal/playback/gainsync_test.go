@@ -6,13 +6,13 @@ package playback
 import (
 	"context"
 	"math"
-	"math/rand/v2"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 )
 
 // onAlbum returns a queue item of the test source on an album, with gain data.
@@ -24,8 +24,8 @@ import (
 //
 // Returns:
 //   - Item: the item.
-func onAlbum(ref, album string, gain audio.Gain) Item {
-	return Item{Source: "test", Ref: ref, Title: ref, AlbumRef: album, Gain: gain}
+func onAlbum(ref, album string, gain audio.Gain) queue.Item {
+	return queue.Item{Source: "test", Ref: ref, Title: ref, AlbumRef: album, Gain: gain}
 }
 
 // dbGain returns gain data with a track gain and an album gain in dB and no peaks.
@@ -51,37 +51,6 @@ func factor(db float64) float64 {
 	return math.Pow(10, db/20)
 }
 
-// TestBesideAlbum covers the auto mode's album test. An entry plays beside its album when the
-// entry before or after it in the play order is on the same album. Albums match by album ref
-// within one source, or by album title for entries queued without a ref. Entries without an
-// album, entries of another source, and entries the play order moved apart are not.
-func TestBesideAlbum(t *testing.T) {
-	t.Parallel()
-
-	q := newQueue(rand.New(rand.NewPCG(1, 2)))
-	q.add([]Item{
-		onAlbum("a1", "A", audio.Gain{}), onAlbum("a2", "A", audio.Gain{}), onAlbum("b1", "B", audio.Gain{}),
-		{Source: "other", Ref: "x1", AlbumRef: "B"},
-		{Source: "test", Ref: "t1", Album: "Mezzanine"},
-		{Source: "test", Ref: "t2", Album: "Mezzanine"},
-		{Source: "test", Ref: "n1"},
-		{Source: "test", Ref: "n2"},
-	})
-
-	got := map[string]bool{}
-	for _, entry := range q.ordered() {
-		got[entry.Item.Ref] = q.besideAlbum(entry.ID)
-	}
-
-	assert.Equal(t, map[string]bool{
-		"a1": true, "a2": true, "b1": false, "x1": false, "t1": true, "t2": true, "n1": false, "n2": false,
-	}, got)
-
-	require.True(t, q.move(2, 2), "a2 moves after b1")
-	assert.False(t, q.besideAlbum(1), "a1 no longer plays beside a2")
-	assert.False(t, q.besideAlbum(99), "an entry that is not queued")
-}
-
 // TestReplayGainAuto covers auto mode across album boundaries as the queue plays. Album gain
 // applies while two tracks of one album play in a row. Track gain applies to a single track
 // between albums. The snapshot reports the gain each track plays at, and the stopped player
@@ -93,7 +62,7 @@ func TestReplayGainAuto(t *testing.T) {
 	ctx := t.Context()
 
 	require.NoError(t, h.c.SetReplayGain(ctx, GainSettings{Mode: GainAuto, Preamp: 1, Fallback: 0, Clip: false}))
-	require.NoError(t, h.c.Play(ctx, []Item{
+	require.NoError(t, h.c.Play(ctx, []queue.Item{
 		onAlbum("x1", "X", dbGain(-7, -6)), onAlbum("x2", "X", dbGain(-5, -6)), onAlbum("y1", "Y", dbGain(-3, -2)),
 		onAlbum("z1", "Z", dbGain(-9, -8)), onAlbum("z2", "Z", dbGain(-4, -8)),
 	}, 0))
@@ -138,7 +107,7 @@ func TestReplayGainSamples(t *testing.T) {
 	ctx := t.Context()
 
 	require.NoError(t, h.c.SetReplayGain(ctx, GainSettings{Mode: GainTrack, Preamp: 0, Fallback: -12, Clip: false}))
-	require.NoError(t, h.c.Play(ctx, []Item{onAlbum("a", "", dbGain(-6, 0)), onAlbum("b", "", audio.Gain{})}, 0))
+	require.NoError(t, h.c.Play(ctx, []queue.Item{onAlbum("a", "", dbGain(-6, 0)), onAlbum("b", "", audio.Gain{})}, 0))
 	h.settle(t)
 
 	out := h.sink.Advance(150)
@@ -164,7 +133,7 @@ func TestSetReplayGainLive(t *testing.T) {
 	h := newHarness(t, uniform(400, "a", "b"))
 	ctx := t.Context()
 
-	require.NoError(t, h.c.Play(ctx, []Item{onAlbum("a", "", dbGain(-6, -3)), onAlbum("b", "", dbGain(-9, -3))}, 0))
+	require.NoError(t, h.c.Play(ctx, []queue.Item{onAlbum("a", "", dbGain(-6, -3)), onAlbum("b", "", dbGain(-9, -3))}, 0))
 	h.settle(t)
 
 	before := h.sink.Advance(100)
@@ -215,7 +184,7 @@ func TestQueueEditsKeepPlayingGain(t *testing.T) {
 	auto := GainSettings{Mode: GainAuto, Preamp: 0, Fallback: 0, Clip: false}
 
 	require.NoError(t, h.c.SetReplayGain(ctx, auto))
-	require.NoError(t, h.c.Play(ctx, []Item{
+	require.NoError(t, h.c.Play(ctx, []queue.Item{
 		onAlbum("x1", "X", dbGain(-7, -6)), onAlbum("x2", "X", dbGain(-5, -6)), onAlbum("y1", "Y", dbGain(-3, -2)),
 	}, 0))
 
@@ -260,7 +229,7 @@ func TestSetReplayGainIgnoresRemoved(t *testing.T) {
 	ctx := t.Context()
 
 	require.NoError(t, h.c.SetReplayGain(ctx, GainSettings{Mode: GainTrack, Preamp: 0, Fallback: 0, Clip: false}))
-	require.NoError(t, h.c.Play(ctx, []Item{onAlbum("a", "", dbGain(-6, -3))}, 0))
+	require.NoError(t, h.c.Play(ctx, []queue.Item{onAlbum("a", "", dbGain(-6, -3))}, 0))
 	h.settle(t)
 
 	// Clearing keeps the current entry, so the queue holds a and its gain still follows it.
@@ -272,7 +241,7 @@ func TestSetReplayGainIgnoresRemoved(t *testing.T) {
 
 	err := h.c.do(ctx, func(context.Context) error {
 		cur, _ := h.c.engine.Tracks()
-		h.c.queue.keep(0)
+		h.c.queue.Keep(0)
 		h.c.gain = GainSettings{Mode: GainTrack}
 		h.c.syncGain()
 

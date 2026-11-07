@@ -11,7 +11,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/library"
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/view"
@@ -19,7 +19,7 @@ import (
 
 // trackAction is what a key does with the track under the cursor, such as playing it in place of
 // the queue.
-type trackAction func(ctx context.Context, ctrl view.Player, items []playback.Item) error
+type trackAction func(ctx context.Context, ctrl view.Player, items []queue.Item) error
 
 // add appends the track under the cursor to the queue, unless its source found it cannot play.
 // On an album or a playlist, it adds the album's tracks or the playlist's videos.
@@ -136,9 +136,9 @@ func (s *State) withAlbum(album *catalog.Album, fn trackAction) tea.Cmd {
 	_, gen := s.deps.Lineup.Generation()
 	browser, ref, ctrl := conn.Browser, album.Ref, s.rt.Player
 
-	return s.rt.Load(conn.Key, gen, func(ctx context.Context) ([]playback.Item, error) {
+	return s.rt.Load(conn.Key, gen, func(ctx context.Context) ([]queue.Item, error) {
 		return source.AlbumItems(ctx, browser, ref)
-	}, func(ctx context.Context, items []playback.Item) error { return fn(ctx, ctrl, items) })
+	}, func(ctx context.Context, items []queue.Item) error { return fn(ctx, ctrl, items) })
 }
 
 // withPlaylist loads the tracks of a playlist a source found and hands them to fn, outside the
@@ -160,9 +160,9 @@ func (s *State) withPlaylist(playlist *catalog.Playlist, fn trackAction) tea.Cmd
 	lister, warm, ctrl := conn.Lists, conn.Warm, s.rt.Player
 	origin := catalog.Origin{Source: conn.Key, Ref: playlist.Ref}
 
-	return s.deps.LoadPlaylist(conn.Key, gen, func(ctx context.Context) ([]playback.Item, error) {
+	return s.deps.LoadPlaylist(conn.Key, gen, func(ctx context.Context) ([]queue.Item, error) {
 		return library.PlaylistItems(ctx, lister, warm, nil, origin)
-	}, func(ctx context.Context, items []playback.Item) error { return fn(ctx, ctrl, items) })
+	}, func(ctx context.Context, items []queue.Item) error { return fn(ctx, ctrl, items) })
 }
 
 // withTrack hands a track to fn as a queue item through the controller, outside the update loop.
@@ -180,7 +180,7 @@ func (s *State) withTrack(track *catalog.Track, fn trackAction) tea.Cmd {
 		return nil
 	}
 
-	items, ctrl := []playback.Item{playback.ItemOf(*track)}, s.rt.Player
+	items, ctrl := []queue.Item{queue.ItemOf(*track)}, s.rt.Player
 
 	return s.rt.Call(func(ctx context.Context) error { return fn(ctx, ctrl, items) })
 }
@@ -194,7 +194,7 @@ func (s *State) withTrack(track *catalog.Track, fn trackAction) tea.Cmd {
 //
 // Returns:
 //   - error: the controller's refusal.
-func playItems(ctx context.Context, ctrl view.Player, items []playback.Item) error {
+func playItems(ctx context.Context, ctrl view.Player, items []queue.Item) error {
 	err := ctrl.Play(ctx, items, 0)
 	if err != nil {
 		return fmt.Errorf("play: %w", err)
@@ -212,7 +212,7 @@ func playItems(ctx context.Context, ctrl view.Player, items []playback.Item) err
 //
 // Returns:
 //   - error: the controller's refusal.
-func addItems(ctx context.Context, ctrl view.Player, items []playback.Item) error {
+func addItems(ctx context.Context, ctrl view.Player, items []queue.Item) error {
 	err := ctrl.Add(ctx, items)
 	if err != nil {
 		return fmt.Errorf("add: %w", err)

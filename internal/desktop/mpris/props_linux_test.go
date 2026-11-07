@@ -16,6 +16,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 )
 
 // TestRootProps covers the fixed root properties: a player with no window, no track list and no
@@ -40,11 +41,11 @@ func TestPlayerProps(t *testing.T) {
 	t.Parallel()
 
 	two := song(playback.StatusPlaying, 90*time.Second)
-	two.Queue = append(two.Queue, playback.Entry{ID: 8, Item: two.Queue[0].Item})
+	two.Queue = append(two.Queue, queue.Entry{ID: 8, Item: two.Queue[0].Item})
 
 	last := song(playback.StatusPaused, 0)
 	repeating := song(playback.StatusPlaying, 0)
-	repeating.Repeat = playback.RepeatAll
+	repeating.Repeat = queue.RepeatAll
 
 	radio := song(playback.StatusPlaying, time.Minute)
 	radio.Duration = 0
@@ -122,7 +123,7 @@ func TestMetadata(t *testing.T) {
 	remote.Duration, remote.Queue[0].Item.Duration = 0, 3*time.Minute
 
 	radio := song(playback.StatusPlaying, 0)
-	radio.Queue[0].Item = playback.Item{
+	radio.Queue[0].Item = queue.Item{
 		Source: "radio", Ref: "groove", Title: "Groove Salad", Artist: "", Album: "",
 		Format: audio.Format{Codec: "", BitDepth: 0, SampleRate: 0, Bitrate: 0}, Year: 0, Duration: 0,
 	}
@@ -288,13 +289,13 @@ func TestFromMicros(t *testing.T) {
 func TestLoopStatus(t *testing.T) {
 	t.Parallel()
 
-	for _, mode := range []playback.Repeat{playback.RepeatOff, playback.RepeatAll, playback.RepeatOne} {
+	for _, mode := range []queue.Repeat{queue.RepeatOff, queue.RepeatAll, queue.RepeatOne} {
 		got, ok := repeatMode(loopName(mode))
 		require.True(t, ok)
 		assert.Equal(t, mode, got)
 	}
 
-	assert.Equal(t, "None", loopName(playback.Repeat(99)))
+	assert.Equal(t, "None", loopName(queue.Repeat(99)))
 
 	_, ok := repeatMode("Sometimes")
 	assert.False(t, ok)

@@ -6,71 +6,15 @@ package playback
 import (
 	"context"
 	"errors"
-	"strconv"
 	"time"
-)
 
-// PlayError reports a queue entry that would not play: it failed to open, or its stream failed
-// while it played. Title is the entry's display title from its queue item, never error text,
-// so a caller can name the entry to the listener.
-type PlayError struct {
-	// Err is the failure.
-	Err error
-	// Op is what failed: open or play.
-	Op string
-	// Title is the entry's display title.
-	Title string
-	// ID is the entry.
-	ID uint64
-}
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
+)
 
 // maxFailures is how many entries in a row may fail to open before playback gives up, so a
 // queue of entries that all fail, such as the songs of a server that went away, stops rather
 // than trying every one.
 const maxFailures = 5
-
-// Error describes the failure, such as open "Angel": permission denied.
-//
-// Returns:
-//   - string: the description.
-func (e *PlayError) Error() string {
-	return e.Op + " " + strconv.Quote(e.Title) + ": " + e.Err.Error()
-}
-
-// Unwrap returns the failure.
-//
-// Returns:
-//   - error: the failure.
-func (e *PlayError) Unwrap() error {
-	return e.Err
-}
-
-// Failed returns the entries an error names as failing to open or play, such as [State.Err],
-// which names each entry that failed on the way to the current one.
-//
-// Parameters:
-//   - err: the error, or nil.
-//
-// Returns:
-//   - []uint64: the ID of each entry a [*PlayError] names, in the error's order, or nil for none.
-func Failed(err error) []uint64 {
-	if multi, ok := err.(interface{ Unwrap() []error }); ok {
-		failures := multi.Unwrap()
-		ids := make([]uint64, 0, len(failures))
-
-		for _, each := range failures {
-			ids = append(ids, Failed(each)...)
-		}
-
-		return ids
-	}
-
-	if failure, ok := errors.AsType[*PlayError](err); ok {
-		return []uint64{failure.ID}
-	}
-
-	return nil
-}
 
 // begin starts opening entry id at offset, to make it the only loaded track with the transport
 // set to status, playing or paused. The track playing stops at once, so it never plays on out of
@@ -92,7 +36,7 @@ func Failed(err error) []uint64 {
 // Returns:
 //   - error: [ErrNotFound] for an entry that is not queued.
 func (c *Controller) begin(ctx context.Context, id uint64, offset time.Duration, status Status) error {
-	entry, ok := c.queue.entry(id)
+	entry, ok := c.queue.Entry(id)
 	if !ok {
 		return ErrNotFound
 	}
@@ -115,7 +59,7 @@ func (c *Controller) begin(ctx context.Context, id uint64, offset time.Duration,
 // forgetFailures forgets the failures of entries that left the queue.
 func (c *Controller) forgetFailures() {
 	for id := range c.failures {
-		if _, ok := c.queue.entry(id); !ok {
+		if _, ok := c.queue.Entry(id); !ok {
 			delete(c.failures, id)
 		}
 	}
@@ -137,10 +81,10 @@ func (c *Controller) moved(from, to uint64) []error {
 
 	c.ended = nil
 
-	if _, ok := c.queue.entry(from); ok && len(c.failures) > 0 {
-		at := c.queue.following(from, c.state.Repeat, true)
+	if _, ok := c.queue.Entry(from); ok && len(c.failures) > 0 {
+		at := c.queue.Following(from, c.state.Repeat, true)
 
-		for range len(c.queue.order) {
+		for range len(c.queue.Order) {
 			if at == 0 || at == to {
 				break
 			}
@@ -149,7 +93,7 @@ func (c *Controller) moved(from, to uint64) []error {
 				failures = append(failures, err)
 			}
 
-			at = c.queue.following(at, c.state.Repeat, false)
+			at = c.queue.Following(at, c.state.Repeat, false)
 		}
 	}
 
@@ -204,7 +148,7 @@ func (c *Controller) startPlaying(ctx context.Context, id uint64, offset time.Du
 	return c.begin(ctx, id, offset, StatusPlaying)
 }
 
-// openError wraps an entry's open failure as a [PlayError].
+// openError wraps an entry's open failure as a [queue.PlayError].
 //
 // Parameters:
 //   - entry: the entry.
@@ -212,8 +156,8 @@ func (c *Controller) startPlaying(ctx context.Context, id uint64, offset time.Du
 //
 // Returns:
 //   - error: the *PlayError.
-func openError(entry *Entry, err error) error {
-	return &PlayError{Err: err, Op: "open", Title: entry.Item.Title, ID: entry.ID}
+func openError(entry *queue.Entry, err error) error {
+	return &queue.PlayError{Err: err, Op: "open", Title: entry.Item.Title, ID: entry.ID}
 }
 
 // joined returns failures as one error: nil for none, the failure itself for one, and their

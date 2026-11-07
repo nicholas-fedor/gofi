@@ -13,7 +13,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 )
 
 // TestPlaylistLister covers the fake playlists: pages of the listing, the tracks of a playlist by
@@ -97,7 +97,7 @@ func TestPlaylistLibrary(t *testing.T) {
 	require.NoError(t, err)
 	assert.Len(t, listed, 1)
 
-	added, err := lib.Add(t.Context(), "Late Night", []playback.Item{{Title: "Angel"}})
+	added, err := lib.Add(t.Context(), "Late Night", []queue.Item{{Title: "Angel"}})
 	require.NoError(t, err)
 	assert.Equal(t, "Late Night", added.Playlist.Name)
 

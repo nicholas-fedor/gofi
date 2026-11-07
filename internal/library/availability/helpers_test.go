@@ -13,7 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
@@ -44,9 +44,9 @@ func newStore(t *testing.T) *store.Store {
 //   - title: the title, which the ref follows.
 //
 // Returns:
-//   - playback.Item: the item.
-func song(title string) playback.Item {
-	return playback.Item{
+//   - queue.Item: the item.
+func song(title string) queue.Item {
+	return queue.Item{
 		Source: "subsonic:3", Ref: "tr-" + title, Title: title, Artist: "Massive Attack", Album: "Mezzanine",
 		AlbumRef: "al-1", Format: audio.Format{Codec: "FLAC", BitDepth: 24, SampleRate: 96000, Bitrate: 2300},
 		Gain: audio.NewGain(new(-6.5), new(0.98), new(-7.25), nil),

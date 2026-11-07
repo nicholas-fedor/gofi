@@ -12,6 +12,7 @@ import (
 	"testing"
 
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	viewmocks "github.com/nicholas-fedor/gofi/internal/tui/view/mocks"
 
 	tea "charm.land/bubbletea/v2"
@@ -19,7 +20,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
-	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	sourcemocks "github.com/nicholas-fedor/gofi/internal/source/mocks"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
@@ -227,8 +227,8 @@ func newTestTracks(t *testing.T, rows int, srcs ...source.Connection) (
 			}
 		},
 		Load: func(
-			key string, gen uint64, items func(ctx context.Context) ([]playback.Item, error),
-			act func(ctx context.Context, items []playback.Item) error,
+			key string, gen uint64, items func(ctx context.Context) ([]queue.Item, error),
+			act func(ctx context.Context, items []queue.Item) error,
 		) tea.Cmd {
 			return func() tea.Msg {
 				loaded, err := items(run)
@@ -320,7 +320,7 @@ func noFavorite(*catalog.Track) bool { return false }
 func firstTrackRow(t *testing.T, state *State) string {
 	t.Helper()
 
-	rows := rowsOf(state, 0, boardRows, &playback.Item{}, noFavorite, designtest.Palette(t))
+	rows := rowsOf(state, 0, boardRows, &queue.Item{}, noFavorite, designtest.Palette(t))
 	require.NotEmpty(t, rows)
 
 	return rowText(&rows[0])
@@ -415,7 +415,7 @@ func TestTrackOpenNoSource(t *testing.T) {
 	state, _, _ := newTestTracks(t, boardRows)
 
 	assert.Nil(t, openActive(state))
-	assert.Empty(t, rowsOf(state, 0, boardRows, &playback.Item{}, noFavorite, designtest.Palette(t)))
+	assert.Empty(t, rowsOf(state, 0, boardRows, &queue.Item{}, noFavorite, designtest.Palette(t)))
 }
 
 // TestTrackOpenFollows covers opening the view again:
