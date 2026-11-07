@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/e2e/fixture"
 	"github.com/nicholas-fedor/gofi/internal/source/subsonic"
 )
 
@@ -21,7 +22,7 @@ import (
 func TestSubsonicScrobbles(t *testing.T) {
 	t.Parallel()
 
-	server := NewSubsonic(RemoteLibrary())
+	server := NewSubsonic(fixture.RemoteLibrary())
 	t.Cleanup(server.Close)
 
 	client := fakeClient(t, server)

@@ -48,10 +48,10 @@
 //
 // # Fixtures
 //
-// [SeedLibrary] writes albums such as [DefaultLibrary] as silent WAV files with ID3v1 tags,
+// [SeedLibrary] writes albums such as [fixture.DefaultLibrary] as silent WAV files with ID3v1 tags,
 // minutes long. It indexes them with gofi local scan. [SeedCoverLibrary] writes albums as silent
 // MP3 files whose ID3v2 tags hold a front cover in one color. [NewSubsonic] serves albums such as
-// [RemoteLibrary] as a fake Subsonic server. [AddSubsonic] adds it with gofi auth init and gofi
+// [fixture.RemoteLibrary] as a fake Subsonic server. [AddSubsonic] adds it with gofi auth init and gofi
 // source add and keeps the credentials in an encrypted secrets file. gofi then asks for the
 // file's passphrase on the terminal at start, which [Options.Passphrase] answers. [TUI.Answer]
 // answers the prompts gofi asks later, while the TUI hands the terminal over.

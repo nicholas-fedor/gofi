@@ -17,6 +17,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/e2e"
+	"github.com/nicholas-fedor/gofi/e2e/fixture"
 )
 
 // hiResFixture is a FLAC file at 176.4 kHz, tagged as Down by 311 from 311. Each of its frames
@@ -31,7 +32,7 @@ const flacWarning = "parseHeader"
 func TestLibraryWarningsStayOffScreen(t *testing.T) {
 	t.Parallel()
 
-	root, err := e2e.ModuleRoot()
+	root, err := fixture.ModuleRoot()
 	require.NoError(t, err)
 
 	data, err := os.ReadFile(filepath.Join(root, hiResFixture))

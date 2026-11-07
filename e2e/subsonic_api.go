@@ -16,6 +16,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/nicholas-fedor/gofi/e2e/fixture"
 )
 
 // subsonicAlbumSongs is an album with its songs, as getAlbum describes it.
@@ -343,14 +345,14 @@ func (s *Subsonic) song(index, track int) subsonicSong {
 	suffix, kind := "wav", wavType
 
 	if s.servesFLAC() {
-		suffix, kind = "flac", flacType
+		suffix, kind = "flac", fixture.FLACType
 	}
 
 	return subsonicSong{
 		ID: fmt.Sprintf("%s%d-%d", songPrefix, index, track), Title: album.Tracks[track].Title,
 		Album: album.Title, Artist: album.Artist, Suffix: suffix, ContentType: kind,
 		Duration: int(album.Tracks[track].Length / time.Second), Track: track + 1, Year: album.Year,
-		BitRate: wavKbps,
+		BitRate: fixture.WAVKbps,
 	}
 }
 

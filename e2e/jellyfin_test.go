@@ -12,13 +12,14 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/e2e/fixture"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/source/jellyfin"
 )
 
-// jellyfinClient starts a fake Jellyfin server with [RemoteLibrary], closed when the test ends.
+// jellyfinClient starts a fake Jellyfin server with [fixture.RemoteLibrary], closed when the test ends.
 // It returns the fake with gofi's own Jellyfin client for it, signed out.
 //
 // Parameters:
@@ -30,7 +31,7 @@ import (
 func jellyfinClient(t *testing.T) (*Jellyfin, *jellyfin.Client) {
 	t.Helper()
 
-	server := NewJellyfin(RemoteLibrary())
+	server := NewJellyfin(fixture.RemoteLibrary())
 	t.Cleanup(server.Close)
 
 	client, err := jellyfin.New(server.URL(), "e2e-device", secrets.Secret{}, httpx.NewClient())

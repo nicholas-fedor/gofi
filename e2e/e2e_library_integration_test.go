@@ -16,6 +16,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/e2e"
+	"github.com/nicholas-fedor/gofi/e2e/fixture"
 )
 
 // watchTimeout covers the watch's debounce, the rescan and the frame that lists its albums.
@@ -52,14 +53,14 @@ func TestLibraryWatch(t *testing.T) {
 	tui.WaitFor(t, "╭─ Albums 3 ", screenTimeout)
 	waitLog(t, sb, "rescanned the music folders", watchTimeout)
 
-	album := e2e.Album{Title: "Dummy", Artist: "Portishead", Year: 1994, Plays: 0, Tracks: []e2e.Track{
+	album := fixture.Album{Title: "Dummy", Artist: "Portishead", Year: 1994, Plays: 0, Tracks: []fixture.Track{
 		{Title: "Mysterons", Length: 5*time.Minute + 2*time.Second},
 		{Title: "Sour Times", Length: 4*time.Minute + 11*time.Second},
 	}}
 
 	// The album is written outside the music folder and copied in, as a user copies an album.
 	staging := t.TempDir()
-	require.NoError(t, e2e.WriteLibrary(staging, []e2e.Album{album}))
+	require.NoError(t, fixture.WriteLibrary(staging, []fixture.Album{album}))
 	require.NoError(t, os.CopyFS(filepath.Join(sb.Music, album.Artist), os.DirFS(filepath.Join(staging, album.Artist))))
 
 	tui.WaitForFunc(t, "the copied album", containsAll("╭─ Albums 4 ", "Dummy", "Portishead"), watchTimeout)

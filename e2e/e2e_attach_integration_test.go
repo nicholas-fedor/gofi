@@ -13,6 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/e2e"
+	"github.com/nicholas-fedor/gofi/e2e/fixture"
 )
 
 // TestAttach covers gofi opening the TUI of gofi serve:
@@ -28,7 +29,7 @@ func TestAttach(t *testing.T) {
 	require.NoError(t, err)
 	t.Cleanup(func() { assert.NoError(t, sb.Remove()) })
 
-	require.NoError(t, e2e.SeedLibrary(t.Context(), sb, e2e.DefaultLibrary()))
+	require.NoError(t, e2e.SeedLibrary(t.Context(), sb, fixture.DefaultLibrary()))
 
 	svc, err := sb.Serve(t.Context())
 	require.NoError(t, err)

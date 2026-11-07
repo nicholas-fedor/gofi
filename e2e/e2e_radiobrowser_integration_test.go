@@ -16,6 +16,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/e2e"
 	"github.com/nicholas-fedor/gofi/e2e/fake/directorytest"
+	"github.com/nicholas-fedor/gofi/e2e/fixture"
 )
 
 // clickPoll is how often the test looks for the click at the fake directory.
@@ -41,7 +42,7 @@ func TestRadioBrowser(t *testing.T) {
 
 	tui := e2e.Start(t, e2e.Options{
 		Setup: func(ctx context.Context, sb *e2e.Sandbox) error {
-			return e2e.SeedLibrary(ctx, sb, e2e.DefaultLibrary())
+			return e2e.SeedLibrary(ctx, sb, fixture.DefaultLibrary())
 		},
 		Binary: binary, Passphrase: "", Args: nil, Env: []string{e2e.RadioBrowserEnv(directory.URL())},
 		Width: fullWidth, Height: fullHeight, Keep: false,

@@ -20,6 +20,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/nicholas-fedor/gofi/e2e/fixture"
 )
 
 // YouTube is a fake of what gofi's YouTube source reaches: a yt-dlp on the sandbox's PATH that
@@ -156,16 +158,16 @@ esac
 //
 // Returns:
 //   - *YouTube: the fake.
-//   - error: [ErrNoFFmpeg], [ErrNoModule], or the fixture or file failure.
+//   - error: [fixture.ErrNoFFmpeg], [fixture.ErrNoModule], or the fixture or file failure.
 func NewYouTube() (*YouTube, error) {
-	err := NeedFFmpeg()
+	err := fixture.NeedFFmpeg()
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("start the fake YouTube: %w", err)
 	}
 
-	root, err := ModuleRoot()
+	root, err := fixture.ModuleRoot()
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("start the fake YouTube: %w", err)
 	}
 
 	data, err := os.ReadFile(filepath.Join(root, youtubeMedia))

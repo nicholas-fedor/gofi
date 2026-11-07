@@ -15,6 +15,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/e2e"
+	"github.com/nicholas-fedor/gofi/e2e/fixture"
 )
 
 // Cells of the 120x36 layout the cover test reads.
@@ -67,9 +68,9 @@ func TestCoverArt(t *testing.T) {
 
 	tui := e2e.Start(t, e2e.Options{
 		Setup: func(ctx context.Context, sb *e2e.Sandbox) error {
-			return e2e.SeedCoverLibrary(ctx, sb, []e2e.Album{{
+			return e2e.SeedCoverLibrary(ctx, sb, []fixture.Album{{
 				Title: "Mezzanine", Artist: "Massive Attack", Year: 1998, Plays: 0,
-				Tracks: []e2e.Track{{Title: "Angel", Length: time.Minute}},
+				Tracks: []fixture.Track{{Title: "Angel", Length: time.Minute}},
 			}}, coverColor)
 		},
 		Binary: binary, Passphrase: "", Args: nil, Env: nil, Width: fullWidth, Height: fullHeight, Keep: false,

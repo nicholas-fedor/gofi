@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/e2e/fixture"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/source/subsonic"
@@ -24,7 +25,7 @@ import (
 func TestSubsonicPlaylists(t *testing.T) {
 	t.Parallel()
 
-	server := NewSubsonic(RemoteLibrary())
+	server := NewSubsonic(fixture.RemoteLibrary())
 	t.Cleanup(server.Close)
 
 	auth, err := subsonic.TokenAuth(server.User, secrets.New(server.Password))

@@ -16,6 +16,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/e2e"
 	"github.com/nicholas-fedor/gofi/e2e/fake/soundcloudtest"
+	"github.com/nicholas-fedor/gofi/e2e/fixture"
 	"github.com/nicholas-fedor/gofi/internal/e2eenv"
 )
 
@@ -38,7 +39,7 @@ func TestSoundCloud(t *testing.T) {
 
 	tui := e2e.Start(t, e2e.Options{
 		Setup: func(ctx context.Context, sb *e2e.Sandbox) error {
-			seedErr := e2e.SeedLibrary(ctx, sb, e2e.DefaultLibrary())
+			seedErr := e2e.SeedLibrary(ctx, sb, fixture.DefaultLibrary())
 			if seedErr != nil {
 				return seedErr
 			}
@@ -73,7 +74,7 @@ func TestSoundCloud(t *testing.T) {
 		}
 	})
 
-	if errors.Is(e2e.NeedFFmpeg(), e2e.ErrNoFFmpeg) {
+	if errors.Is(fixture.NeedFFmpeg(), fixture.ErrNoFFmpeg) {
 		t.Skip("ffmpeg is not installed, so the track does not play")
 	}
 
@@ -164,7 +165,7 @@ func TestSoundCloudAddInTUI(t *testing.T) {
 		}
 	})
 
-	if errors.Is(e2e.NeedFFmpeg(), e2e.ErrNoFFmpeg) {
+	if errors.Is(fixture.NeedFFmpeg(), fixture.ErrNoFFmpeg) {
 		t.Skip("ffmpeg is not installed, so the track does not play")
 	}
 

@@ -18,6 +18,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/e2e"
 	"github.com/nicholas-fedor/gofi/e2e/fake/directorytest"
+	"github.com/nicholas-fedor/gofi/e2e/fixture"
 )
 
 // TestRadioStationDialogs covers the Radio view's dialogs on an empty list:
@@ -144,7 +145,7 @@ func TestRadioBrowse(t *testing.T) {
 
 	tui := e2e.Start(t, e2e.Options{
 		Setup: func(ctx context.Context, sb *e2e.Sandbox) error {
-			return e2e.SeedLibrary(ctx, sb, e2e.DefaultLibrary())
+			return e2e.SeedLibrary(ctx, sb, fixture.DefaultLibrary())
 		},
 		Binary: binary, Passphrase: "", Args: nil, Env: []string{e2e.RadioBrowserEnv(directory.URL())},
 		Width: fullWidth, Height: fullHeight, Keep: false,

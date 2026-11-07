@@ -16,6 +16,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/e2e/fixture"
 	"github.com/nicholas-fedor/gofi/internal/audio/decode"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/media"
@@ -54,7 +55,7 @@ func (w *cappedWriter) Write(p []byte) (int, error) {
 func TestSilentFrames(t *testing.T) {
 	t.Parallel()
 
-	frames := bytes.Repeat(silentFrame(), 40)
+	frames := bytes.Repeat(fixture.SilentFrame(), 40)
 
 	decoded, err := decode.Decode(t.Context(), io.NopCloser(bytes.NewReader(frames)), media.CodecMP3)
 	require.NoError(t, err)
@@ -89,13 +90,13 @@ func TestPlayMetadata(t *testing.T) {
 
 	got := out.buf.Bytes()
 	require.Len(t, got, 2*metaint+len(meta)+1)
-	assert.Equal(t, silentFrame()[:4], got[:4], "the audio starts on a frame")
+	assert.Equal(t, fixture.SilentFrame()[:4], got[:4], "the audio starts on a frame")
 	assert.Equal(t, meta, got[metaint:metaint+len(meta)])
 	assert.Equal(t, byte(0), got[len(got)-1], "a later block is empty")
 
-	plain := &cappedWriter{buf: bytes.Buffer{}, limit: 3 * frameSize}
+	plain := &cappedWriter{buf: bytes.Buffer{}, limit: 3 * fixture.FrameSize}
 	play(t.Context(), plain, 0, "Bonobo - Kerala")
-	assert.Equal(t, bytes.Repeat(silentFrame(), 3), plain.buf.Bytes())
+	assert.Equal(t, bytes.Repeat(fixture.SilentFrame(), 3), plain.buf.Bytes())
 }
 
 // TestStationThroughRadioSource covers the fake station through gofi's own radio source:
@@ -172,7 +173,7 @@ func TestStationDropOnce(t *testing.T) {
 	again, err := http.Get(station.URL()) //nolint:noctx // See above.
 	require.NoError(t, err)
 
-	got := make([]byte, frameSize)
+	got := make([]byte, fixture.FrameSize)
 	_, err = io.ReadFull(again.Body, got)
 	require.NoError(t, err)
 	require.NoError(t, again.Body.Close())

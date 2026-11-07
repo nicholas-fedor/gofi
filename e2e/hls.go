@@ -14,6 +14,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/nicholas-fedor/gofi/e2e/fixture"
 )
 
 // HLSStation is a fake internet radio station that streams over HLS, as the BBC's stations do.
@@ -198,9 +200,9 @@ func (s *HLSStation) segment(resp http.ResponseWriter, _ *http.Request) {
 	}
 
 	artist, title, _ := strings.Cut(s.Title, " - ")
-	body := append(nowOnAir(artist, title), bytes.Repeat(silentFrame(), hlsFrames)...)
+	body := append(nowOnAir(artist, title), bytes.Repeat(fixture.SilentFrame(), hlsFrames)...)
 
-	resp.Header().Set("Content-Type", mpegType)
+	resp.Header().Set("Content-Type", fixture.MPEGType)
 
 	_, _ = resp.Write(body) //nolint:errcheck // A listener that hung up needs nothing more.
 }
@@ -215,8 +217,11 @@ func (s *HLSStation) segment(resp http.ResponseWriter, _ *http.Request) {
 // Returns:
 //   - []byte: the tag, header included.
 func nowOnAir(artist, title string) []byte {
-	frames := append(id3Frame("TPE1", utf16Text(artist)), id3Frame("TIT2", utf16Text(title))...)
-	tag := append([]byte("ID3"), id3Version, 0, 0)
+	frames := append(
+		fixture.ID3Frame("TPE1", fixture.UTF16Text(artist)),
+		fixture.ID3Frame("TIT2", fixture.UTF16Text(title))...,
+	)
+	tag := append([]byte("ID3"), fixture.ID3Version, 0, 0)
 
-	return append(append(tag, syncsafe(len(frames))...), frames...)
+	return append(append(tag, fixture.Syncsafe(len(frames))...), frames...)
 }

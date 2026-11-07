@@ -14,6 +14,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/e2e/fixture"
 )
 
 // TestSubsonicTranscode covers the fake's transcodes from a time offset through gofi's own
@@ -25,7 +27,7 @@ import (
 func TestSubsonicTranscode(t *testing.T) {
 	t.Parallel()
 
-	server := NewSubsonic(RemoteLibrary())
+	server := NewSubsonic(fixture.RemoteLibrary())
 	t.Cleanup(server.Close)
 
 	client := fakeClient(t, server)
@@ -44,14 +46,14 @@ func TestSubsonicTranscode(t *testing.T) {
 	kind, body := readStream(t, func(ctx context.Context) (*http.Response, error) {
 		return client.FileRange(ctx, "so-0-0", 0, -1)
 	})
-	assert.Equal(t, flacType, kind)
-	assert.Equal(t, flacFile(5*time.Minute+21*time.Second), body)
+	assert.Equal(t, fixture.FLACType, kind)
+	assert.Equal(t, fixture.FLACFile(5*time.Minute+21*time.Second), body)
 
 	kind, body = readStream(t, func(ctx context.Context) (*http.Response, error) {
 		return client.StreamAt(ctx, "so-0-0", 300, 0)
 	})
-	assert.Equal(t, mpegType, kind)
-	assert.Equal(t, silence(21*time.Second), body)
+	assert.Equal(t, fixture.MPEGType, kind)
+	assert.Equal(t, fixture.Silence(21*time.Second), body)
 	assert.Equal(t, []int{300}, server.Transcodes())
 }
 

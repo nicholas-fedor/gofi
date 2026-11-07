@@ -10,6 +10,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/e2e/fixture"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/source/subsonic"
@@ -40,7 +41,7 @@ func fakeClient(t *testing.T, server *Subsonic) *subsonic.Client {
 func TestSubsonicLogins(t *testing.T) {
 	t.Parallel()
 
-	server := NewSubsonic(RemoteLibrary())
+	server := NewSubsonic(fixture.RemoteLibrary())
 	t.Cleanup(server.Close)
 
 	_, err := fakeClient(t, server).Ping(t.Context())

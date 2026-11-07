@@ -14,6 +14,7 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/nicholas-fedor/gofi/e2e"
+	"github.com/nicholas-fedor/gofi/e2e/fixture"
 )
 
 // TestAddSubsonicDialog covers adding a Subsonic server through the Sources view's Add Navidrome
@@ -29,7 +30,7 @@ import (
 func TestAddSubsonicDialog(t *testing.T) {
 	t.Parallel()
 
-	first, second := e2e.NewSubsonic(e2e.RemoteLibrary()), e2e.NewSubsonic(e2e.RemoteLibrary())
+	first, second := e2e.NewSubsonic(fixture.RemoteLibrary()), e2e.NewSubsonic(fixture.RemoteLibrary())
 	t.Cleanup(first.Close)
 	t.Cleanup(second.Close)
 
@@ -90,13 +91,13 @@ func TestFirstRun(t *testing.T) {
 	t.Cleanup(station.Close)
 
 	tracks := 0
-	for _, album := range e2e.DefaultLibrary() {
+	for _, album := range fixture.DefaultLibrary() {
 		tracks += len(album.Tracks)
 	}
 
 	tui := e2e.Start(t, e2e.Options{
 		Setup: func(_ context.Context, sb *e2e.Sandbox) error {
-			return e2e.WriteLibrary(sb.Music, e2e.DefaultLibrary())
+			return fixture.WriteLibrary(sb.Music, fixture.DefaultLibrary())
 		},
 		Binary: binary, Passphrase: "", Args: nil, Env: nil, Width: fullWidth, Height: fullHeight, Keep: false,
 	})

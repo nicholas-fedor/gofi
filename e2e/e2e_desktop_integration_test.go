@@ -17,6 +17,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/e2e"
 	"github.com/nicholas-fedor/gofi/e2e/fake/bustest"
+	"github.com/nicholas-fedor/gofi/e2e/fixture"
 )
 
 // notifications is a notification service on a private bus that hands on each summary and body
@@ -88,7 +89,7 @@ func TestDesktopIntegrations(t *testing.T) {
 
 	tui := e2e.Start(t, e2e.Options{
 		Setup: func(ctx context.Context, sb *e2e.Sandbox) error {
-			return e2e.SeedLibrary(ctx, sb, e2e.DefaultLibrary())
+			return e2e.SeedLibrary(ctx, sb, fixture.DefaultLibrary())
 		},
 		Binary: binary, Passphrase: "", Args: nil, Env: []string{"DBUS_SESSION_BUS_ADDRESS=" + address},
 		Width: fullWidth, Height: fullHeight, Keep: false,

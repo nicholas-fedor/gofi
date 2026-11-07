@@ -17,6 +17,8 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+
+	"github.com/nicholas-fedor/gofi/e2e/fixture"
 )
 
 // Subsonic is a fake Subsonic server, such as Navidrome, that serves fixture albums: their
@@ -33,7 +35,7 @@ type Subsonic struct {
 	// APIKey is the OpenSubsonic API key the server accepts.
 	APIKey string
 	// albums are the albums the server holds, newest first.
-	albums []Album
+	albums []fixture.Album
 	// ranges lists the Range headers of the stream calls that asked for part of a song.
 	ranges []string
 	// transcodes lists the time offsets, in seconds, of the stream calls that asked for a
@@ -125,11 +127,11 @@ const (
 // it.
 //
 // Parameters:
-//   - albums: the albums, such as [DefaultLibrary].
+//   - albums: the albums, such as [fixture.DefaultLibrary].
 //
 // Returns:
 //   - *Subsonic: the running server.
-func NewSubsonic(albums []Album) *Subsonic {
+func NewSubsonic(albums []fixture.Album) *Subsonic {
 	fake := &Subsonic{
 		server: nil, User: fakeUser, Password: subsonicPassword, APIKey: subsonicAPIKey, albums: albums, ranges: nil,
 		transcodes: nil, scrobbles: nil, mu: sync.Mutex{}, flac: false,

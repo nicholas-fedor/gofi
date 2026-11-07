@@ -10,6 +10,8 @@ import (
 	"slices"
 	"strconv"
 	"time"
+
+	"github.com/nicholas-fedor/gofi/e2e/fixture"
 )
 
 // Transcodes from a time offset.
@@ -61,14 +63,14 @@ func (s *Subsonic) songFile(index, track int, query url.Values) ([]byte, string)
 		s.transcodes = append(s.transcodes, offset)
 		s.mu.Unlock()
 
-		return silence(max(length-time.Duration(offset)*time.Second, 0)), mpegType
+		return fixture.Silence(max(length-time.Duration(offset)*time.Second, 0)), fixture.MPEGType
 	}
 
 	if s.servesFLAC() {
-		return flacFile(length), flacType
+		return fixture.FLACFile(length), fixture.FLACType
 	}
 
-	return wavFile(&s.albums[index], track), wavType
+	return fixture.WAVFile(&s.albums[index], track), wavType
 }
 
 // servesFLAC reports whether every song is a FLAC file.

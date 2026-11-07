@@ -1,9 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//go:build e2e
-
-package e2e
+package fixture
 
 import (
 	"bytes"
@@ -29,7 +27,7 @@ func TestFLACFile(t *testing.T) {
 		t.Run(length.String(), func(t *testing.T) {
 			t.Parallel()
 
-			decoded, err := decode.Decode(t.Context(), io.NopCloser(bytes.NewReader(flacFile(length))), media.CodecFLAC)
+			decoded, err := decode.Decode(t.Context(), io.NopCloser(bytes.NewReader(FLACFile(length))), media.CodecFLAC)
 			require.NoError(t, err)
 
 			t.Cleanup(func() { _ = decoded.Stream.Close() })

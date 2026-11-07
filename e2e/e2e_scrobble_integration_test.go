@@ -18,6 +18,7 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e"
 	"github.com/nicholas-fedor/gofi/e2e/fake/lastfmtest"
 	"github.com/nicholas-fedor/gofi/e2e/fake/listenbrainztest"
+	"github.com/nicholas-fedor/gofi/e2e/fixture"
 )
 
 // Scrobbling fixtures.
@@ -44,13 +45,13 @@ func TestScrobbleListenBrainz(t *testing.T) {
 	t.Parallel()
 
 	fake := listenbrainztest.New(t, scrobbleToken, "nick")
-	album := e2e.Album{Title: "Protection", Artist: "Massive Attack", Year: 1994, Plays: 0, Tracks: []e2e.Track{
+	album := fixture.Album{Title: "Protection", Artist: "Massive Attack", Year: 1994, Plays: 0, Tracks: []fixture.Track{
 		{Title: "Karmacoma", Length: 40 * time.Second},
 	}}
 
 	tui := e2e.Start(t, e2e.Options{
 		Setup: func(ctx context.Context, sb *e2e.Sandbox) error {
-			err := e2e.SeedLibrary(ctx, sb, []e2e.Album{album})
+			err := e2e.SeedLibrary(ctx, sb, []fixture.Album{album})
 			if err != nil {
 				return err
 			}
@@ -132,7 +133,7 @@ func TestScrobbleLastfm(t *testing.T) {
 	fake := lastfmtest.New(t, e2e.LastfmAccount())
 	fake.AllowAll()
 
-	album := e2e.Album{Title: "Protection", Artist: "Massive Attack", Year: 1994, Plays: 0, Tracks: []e2e.Track{
+	album := fixture.Album{Title: "Protection", Artist: "Massive Attack", Year: 1994, Plays: 0, Tracks: []fixture.Track{
 		{Title: "Karmacoma", Length: 40 * time.Second},
 	}}
 	secrets := []string{e2e.LastfmKey, e2e.LastfmSecret, e2e.LastfmSession, lastfmAuthPage, passphrase}
@@ -141,7 +142,7 @@ func TestScrobbleLastfm(t *testing.T) {
 
 	tui := e2e.Start(t, e2e.Options{
 		Setup: func(ctx context.Context, sb *e2e.Sandbox) error {
-			err := e2e.SeedLibrary(ctx, sb, []e2e.Album{album})
+			err := e2e.SeedLibrary(ctx, sb, []fixture.Album{album})
 			if err != nil {
 				return err
 			}
@@ -193,9 +194,9 @@ func TestScrobbleLastfm(t *testing.T) {
 func TestScrobbleServer(t *testing.T) {
 	t.Parallel()
 
-	server := e2e.NewSubsonic([]e2e.Album{{
+	server := e2e.NewSubsonic([]fixture.Album{{
 		Title: "Protection", Artist: "Massive Attack", Year: 1994, Plays: 0,
-		Tracks: []e2e.Track{{Title: "Karmacoma", Length: 40 * time.Second}},
+		Tracks: []fixture.Track{{Title: "Karmacoma", Length: 40 * time.Second}},
 	}})
 	t.Cleanup(server.Close)
 

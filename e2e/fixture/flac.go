@@ -1,9 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//go:build e2e
-
-package e2e
+package fixture
 
 import (
 	"encoding/binary"
@@ -43,11 +41,11 @@ const (
 	flacCRC8Poly = 0x07
 	// flacCRC16Poly is the polynomial of the frame's CRC-16, x^16 + x^15 + x^2 + 1.
 	flacCRC16Poly = 0x8005
-	// flacType is the media type of a FLAC file.
-	flacType = "audio/flac"
+	// FLACType is the media type of a FLAC file.
+	FLACType = "audio/flac"
 )
 
-// flacFile returns a FLAC file of silence that plays for length, with no seek table, so a
+// FLACFile returns a FLAC file of silence that plays for length, with no seek table, so a
 // server's song in it cannot be opened partway through by byte ranges.
 //
 // Parameters:
@@ -55,7 +53,7 @@ const (
 //
 // Returns:
 //   - []byte: the file.
-func flacFile(length time.Duration) []byte {
+func FLACFile(length time.Duration) []byte {
 	samples := frameCount(length, flacRate)
 
 	var file []byte

@@ -18,6 +18,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/e2e"
 	"github.com/nicholas-fedor/gofi/e2e/fake/plextest"
+	"github.com/nicholas-fedor/gofi/e2e/fixture"
 	"github.com/nicholas-fedor/gofi/internal/e2eenv"
 )
 
@@ -46,7 +47,7 @@ func startFirstRun(t *testing.T, env []string, setup func(ctx context.Context, s
 
 	tui := e2e.Start(t, e2e.Options{
 		Setup: func(ctx context.Context, sb *e2e.Sandbox) error {
-			err := e2e.WriteLibrary(sb.Music, e2e.DefaultLibrary())
+			err := fixture.WriteLibrary(sb.Music, fixture.DefaultLibrary())
 			if err != nil || setup == nil {
 				return err
 			}
@@ -73,7 +74,7 @@ func startFirstRun(t *testing.T, env []string, setup func(ctx context.Context, s
 func TestFirstRunNoKeyring(t *testing.T) {
 	t.Parallel()
 
-	server := e2e.NewJellyfin(e2e.RemoteLibrary())
+	server := e2e.NewJellyfin(fixture.RemoteLibrary())
 	t.Cleanup(server.Close)
 
 	tui := startFirstRun(t, []string{e2eenv.PlexTVEnv + "=http://127.0.0.1:1"}, nil)
@@ -112,7 +113,7 @@ func TestFirstRunNoKeyring(t *testing.T) {
 func TestFirstRunKeepsFile(t *testing.T) {
 	t.Parallel()
 
-	server := e2e.NewJellyfin(e2e.RemoteLibrary())
+	server := e2e.NewJellyfin(fixture.RemoteLibrary())
 	t.Cleanup(server.Close)
 
 	tui := startFirstRun(t, nil, nil)
@@ -197,7 +198,7 @@ func TestDatabaseFilesPrivate(t *testing.T) {
 
 	tui := e2e.Start(t, e2e.Options{
 		Setup: func(ctx context.Context, sb *e2e.Sandbox) error {
-			err := e2e.SeedLibrary(ctx, sb, e2e.DefaultLibrary())
+			err := e2e.SeedLibrary(ctx, sb, fixture.DefaultLibrary())
 			if err != nil {
 				return err
 			}

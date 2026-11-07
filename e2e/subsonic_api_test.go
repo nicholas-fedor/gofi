@@ -13,6 +13,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/e2e/fixture"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
@@ -24,10 +25,10 @@ import (
 //
 // Returns:
 //   - []Album: the albums.
-func sortFixture() []Album {
-	track := []Track{{Title: "One", Length: time.Minute}}
+func sortFixture() []fixture.Album {
+	track := []fixture.Track{{Title: "One", Length: time.Minute}}
 
-	return []Album{
+	return []fixture.Album{
 		{Title: "Mezzanine", Artist: "Massive Attack", Year: 1998, Plays: 9, Tracks: track},
 		{Title: "blue Lines", Artist: "Massive Attack", Year: 1991, Plays: 0, Tracks: track},
 		{Title: "Geogaddi", Artist: "Boards of Canada", Year: 2002, Plays: 3, Tracks: track},

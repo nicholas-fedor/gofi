@@ -13,6 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/e2e"
+	"github.com/nicholas-fedor/gofi/e2e/fixture"
 )
 
 // TestCommandsWhileRunning covers the commands that change the database from a second process
@@ -33,7 +34,7 @@ import (
 func TestCommandsWhileRunning(t *testing.T) {
 	t.Parallel()
 
-	server := e2e.NewSubsonic(e2e.RemoteLibrary())
+	server := e2e.NewSubsonic(fixture.RemoteLibrary())
 	t.Cleanup(server.Close)
 
 	station := e2e.NewStation()

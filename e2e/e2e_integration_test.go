@@ -20,6 +20,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/e2e"
+	"github.com/nicholas-fedor/gofi/e2e/fixture"
 )
 
 // Timeouts of the screens the tests wait for.
@@ -74,7 +75,7 @@ func startLibrary(t *testing.T, width, height int) *e2e.TUI {
 
 	tui := e2e.Start(t, e2e.Options{
 		Setup: func(ctx context.Context, sb *e2e.Sandbox) error {
-			return e2e.SeedLibrary(ctx, sb, e2e.DefaultLibrary())
+			return e2e.SeedLibrary(ctx, sb, fixture.DefaultLibrary())
 		},
 		Binary: binary, Passphrase: "", Args: nil, Env: nil, Width: width, Height: height, Keep: false,
 	})
@@ -203,12 +204,12 @@ func TestQuit(t *testing.T) {
 func TestSubsonicSource(t *testing.T) {
 	t.Parallel()
 
-	server := e2e.NewSubsonic(e2e.RemoteLibrary())
+	server := e2e.NewSubsonic(fixture.RemoteLibrary())
 	t.Cleanup(server.Close)
 
 	tui := e2e.Start(t, e2e.Options{
 		Setup: func(ctx context.Context, sb *e2e.Sandbox) error {
-			err := e2e.SeedLibrary(ctx, sb, e2e.DefaultLibrary())
+			err := e2e.SeedLibrary(ctx, sb, fixture.DefaultLibrary())
 			if err != nil {
 				return err
 			}
@@ -254,7 +255,7 @@ func TestDrive(t *testing.T) {
 
 	term, err := e2e.Launch(t.Context(), &e2e.Options{
 		Setup: func(ctx context.Context, sb *e2e.Sandbox) error {
-			return e2e.SeedLibrary(ctx, sb, e2e.DefaultLibrary())
+			return e2e.SeedLibrary(ctx, sb, fixture.DefaultLibrary())
 		},
 		Binary: binary, Passphrase: "", Args: nil, Env: nil, Width: 80, Height: 24, Keep: false,
 	})

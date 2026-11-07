@@ -14,6 +14,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/nicholas-fedor/gofi/e2e/fixture"
 )
 
 // Jellyfin is a fake Jellyfin server that serves fixture albums to [Jellyfin.User], who signs in
@@ -34,7 +36,7 @@ type Jellyfin struct {
 	// token is the token the server accepts, or "" for none.
 	token string
 	// albums are the albums the server holds, newest first.
-	albums []Album
+	albums []fixture.Album
 	// issued counts the tokens handed out.
 	issued int
 	// mu guards token, issued and approved.
@@ -63,11 +65,11 @@ const (
 // it.
 //
 // Parameters:
-//   - albums: the albums, such as [RemoteLibrary].
+//   - albums: the albums, such as [fixture.RemoteLibrary].
 //
 // Returns:
 //   - *Jellyfin: the running server.
-func NewJellyfin(albums []Album) *Jellyfin {
+func NewJellyfin(albums []fixture.Album) *Jellyfin {
 	fake := &Jellyfin{
 		server: nil, User: fakeUser, Password: jellyfinPassword, Code: jellyfinCode, Secret: jellyfinSecret,
 		token: "", albums: albums, issued: 0, mu: sync.Mutex{}, approved: false,

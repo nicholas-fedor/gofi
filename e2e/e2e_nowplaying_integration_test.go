@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/nicholas-fedor/gofi/e2e"
+	"github.com/nicholas-fedor/gofi/e2e/fixture"
 )
 
 // TestNowPlayingDetails covers the details of the Now playing view on a seeded album, with
@@ -41,7 +42,7 @@ func TestNowPlayingDetails(t *testing.T) {
 func TestNowPlayingServerHost(t *testing.T) {
 	t.Parallel()
 
-	server := e2e.NewSubsonic(e2e.RemoteLibrary())
+	server := e2e.NewSubsonic(fixture.RemoteLibrary())
 	t.Cleanup(server.Close)
 
 	tui := startFull(t, passphrase, func(ctx context.Context, sb *e2e.Sandbox) error {

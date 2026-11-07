@@ -19,6 +19,7 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e"
 	"github.com/nicholas-fedor/gofi/e2e/fake/lastfmtest"
 	"github.com/nicholas-fedor/gofi/e2e/fake/listenbrainztest"
+	"github.com/nicholas-fedor/gofi/e2e/fixture"
 )
 
 // Settings fixtures.
@@ -66,7 +67,7 @@ func startSecrets(t *testing.T, env ...string) *e2e.TUI {
 
 	tui := e2e.Start(t, e2e.Options{
 		Setup: func(ctx context.Context, sb *e2e.Sandbox) error {
-			err := e2e.SeedLibrary(ctx, sb, e2e.DefaultLibrary())
+			err := e2e.SeedLibrary(ctx, sb, fixture.DefaultLibrary())
 			if err != nil {
 				return err
 			}

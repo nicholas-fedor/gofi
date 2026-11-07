@@ -16,6 +16,8 @@ import (
 	"strconv"
 	"sync"
 	"time"
+
+	"github.com/nicholas-fedor/gofi/e2e/fixture"
 )
 
 // Station is a fake internet radio station, such as SomaFM, that streams silent MP3 audio until
@@ -78,26 +80,14 @@ const (
 	stationKbps = 128
 	// stationMetaint is how many bytes of audio come between two ICY metadata blocks.
 	stationMetaint = 8192
-	// frameSize is the size of one frame: 144 * 128,000 / 44,100 bytes, without padding.
-	frameSize = 417
-	// frameSync is the first byte of a frame header, which starts the sync word.
-	frameSync = 0xFF
-	// frameVersion ends the sync word and names MPEG-1 Layer III without CRC.
-	frameVersion = 0xFB
-	// frameRate names 128 kbps at 44.1 kHz without padding.
-	frameRate = 0x90
-	// frameMode names mono.
-	frameMode = 0xC0
 	// icyBlock is the unit of an ICY metadata block's length.
 	icyBlock = 16
-	// mpegType is the media type of the stream.
-	mpegType = "audio/mpeg"
 	// stationBytesPerSecond is the stream's bitrate in bytes.
 	stationBytesPerSecond = stationKbps * 1000 / 8
 	// stationBurst is how much a paced stream sends at once when a listener connects.
 	stationBurst = stationBytesPerSecond
 	// cutAt is how much of a frame a cut-off listener gets.
-	cutAt = frameSize / 2
+	cutAt = fixture.FrameSize / 2
 )
 
 // errCut is what a pacer fails with once its listener is to be cut off.
@@ -199,7 +189,7 @@ func (s *Station) URL() string {
 func (s *Station) serve(resp http.ResponseWriter, req *http.Request) {
 	header := resp.Header()
 
-	header.Set("Content-Type", mpegType)
+	header.Set("Content-Type", fixture.MPEGType)
 	header.Set("Icy-Name", s.Name)
 	header.Set("Icy-Genre", s.Genre)
 	header.Set("Icy-Description", s.Description)
@@ -244,7 +234,7 @@ func (s *Station) serve(resp http.ResponseWriter, req *http.Request) {
 		play(req.Context(), cut, metaint, s.Title)
 
 		// The listener gets part of one more frame. Then the connection ends, as a drop ends it.
-		_, _ = resp.Write(silentFrame()[:cutAt]) //nolint:errcheck // The listener is cut off next anyway.
+		_, _ = resp.Write(fixture.SilentFrame()[:cutAt]) //nolint:errcheck // The listener is cut off next anyway.
 		_ = http.NewResponseController(resp).Flush()
 
 		panic(http.ErrAbortHandler)
@@ -307,7 +297,7 @@ func (p *pacer) Write(chunk []byte) (int, error) {
 //   - metaint: the bytes of audio between two metadata blocks, or 0 for no metadata.
 //   - title: what is on air.
 func play(ctx context.Context, listener io.Writer, metaint int, title string) {
-	frame := silentFrame()
+	frame := fixture.SilentFrame()
 	meta := icyMetadata(title)
 	audio := 0
 
@@ -335,20 +325,6 @@ func play(ctx context.Context, listener io.Writer, metaint int, title string) {
 			}
 		}
 	}
-}
-
-// silentFrame returns one MPEG-1 Layer III frame of silence: a header for 128 kbps at 44.1 kHz
-// in mono without CRC or padding, then side information and main data of zeros, which decode to
-// silence.
-//
-// Returns:
-//   - []byte: the frame.
-func silentFrame() []byte {
-	frame := make([]byte, 0, frameSize)
-
-	frame = append(frame, frameSync, frameVersion, frameRate, frameMode)
-
-	return append(frame, make([]byte, frameSize-len(frame))...)
 }
 
 // icyMetadata returns the ICY metadata block that names what is on air: its length in 16-byte

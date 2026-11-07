@@ -17,6 +17,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/e2e"
+	"github.com/nicholas-fedor/gofi/e2e/fixture"
 )
 
 // startYouTubeSources starts gofi over the default library and a YouTube source with no account,
@@ -32,7 +33,7 @@ func startYouTubeSources(t *testing.T) *e2e.TUI {
 	t.Helper()
 
 	yt, err := e2e.NewYouTube()
-	if errors.Is(err, e2e.ErrNoFFmpeg) {
+	if errors.Is(err, fixture.ErrNoFFmpeg) {
 		t.Skip("ffmpeg is not installed")
 	}
 
@@ -53,7 +54,7 @@ func startYouTubeSources(t *testing.T) *e2e.TUI {
 				return err
 			}
 
-			err = e2e.SeedLibrary(ctx, sb, e2e.DefaultLibrary())
+			err = e2e.SeedLibrary(ctx, sb, fixture.DefaultLibrary())
 			if err != nil {
 				return err
 			}

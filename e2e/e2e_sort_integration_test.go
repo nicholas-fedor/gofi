@@ -12,6 +12,7 @@ import (
 	"testing"
 
 	"github.com/nicholas-fedor/gofi/e2e"
+	"github.com/nicholas-fedor/gofi/e2e/fixture"
 )
 
 // The sort menu's rows, as its box draws them at every size. Each order's name is padded to the
@@ -104,7 +105,7 @@ func TestServerSortMenu(t *testing.T) {
 	t.Parallel()
 
 	// The server's newest album is its latest release, so the year order turns the listing over.
-	albums := e2e.RemoteLibrary()
+	albums := fixture.RemoteLibrary()
 	slices.Reverse(albums)
 
 	server := e2e.NewSubsonic(albums)

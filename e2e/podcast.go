@@ -13,6 +13,8 @@ import (
 	"net/http/httptest"
 	"sync"
 	"time"
+
+	"github.com/nicholas-fedor/gofi/e2e/fixture"
 )
 
 // PodcastHost is a fake podcast host. Its feed lists two episodes, each a minute of silent MP3
@@ -51,7 +53,9 @@ const (
 // Returns:
 //   - *PodcastHost: the running host.
 func NewPodcastHost() *PodcastHost {
-	host := &PodcastHost{server: nil, audio: bytes.Repeat(silentFrame(), episodeFrames), ranges: 0, mu: sync.Mutex{}}
+	host := &PodcastHost{
+		server: nil, audio: bytes.Repeat(fixture.SilentFrame(), episodeFrames), ranges: 0, mu: sync.Mutex{},
+	}
 	modified := time.Date(2026, time.October, 1, 0, 0, 0, 0, time.UTC)
 
 	mux := http.NewServeMux()
@@ -68,7 +72,7 @@ func NewPodcastHost() *PodcastHost {
 			host.mu.Unlock()
 		}
 
-		resp.Header().Set("Content-Type", mpegType)
+		resp.Header().Set("Content-Type", fixture.MPEGType)
 		http.ServeContent(resp, req, req.PathValue("file"), modified, bytes.NewReader(host.audio))
 	})
 

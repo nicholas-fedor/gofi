@@ -15,6 +15,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/e2e"
+	"github.com/nicholas-fedor/gofi/e2e/fixture"
 )
 
 // nowPlayingRows is how many rows the Now playing panel of the full layout takes at the bottom of
@@ -30,7 +31,7 @@ const nowPlayingRows = 6
 func TestServerPlaylists(t *testing.T) {
 	t.Parallel()
 
-	server := e2e.NewSubsonic(e2e.RemoteLibrary())
+	server := e2e.NewSubsonic(fixture.RemoteLibrary())
 	t.Cleanup(server.Close)
 
 	tui := startFull(t, passphrase, func(ctx context.Context, sb *e2e.Sandbox) error {

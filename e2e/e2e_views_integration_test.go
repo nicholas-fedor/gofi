@@ -16,6 +16,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/e2e"
+	"github.com/nicholas-fedor/gofi/e2e/fixture"
 )
 
 // Sizes of the full layout the view tests run at.
@@ -33,7 +34,7 @@ func startFull(t *testing.T, passphrase string, setup func(ctx context.Context, 
 
 	tui := e2e.Start(t, e2e.Options{
 		Setup: func(ctx context.Context, sb *e2e.Sandbox) error {
-			err := e2e.SeedLibrary(ctx, sb, e2e.DefaultLibrary())
+			err := e2e.SeedLibrary(ctx, sb, fixture.DefaultLibrary())
 			if err != nil || setup == nil {
 				return err
 			}
@@ -166,7 +167,7 @@ func TestRadioView(t *testing.T) {
 func TestSourcesView(t *testing.T) {
 	t.Parallel()
 
-	server := e2e.NewSubsonic(e2e.RemoteLibrary())
+	server := e2e.NewSubsonic(fixture.RemoteLibrary())
 	t.Cleanup(server.Close)
 
 	tui := startFull(t, passphrase, func(ctx context.Context, sb *e2e.Sandbox) error {
@@ -194,13 +195,13 @@ const (
 )
 
 // longAlbum returns one album of 120 tracks from Song 001 on, more than a page of tracks.
-func longAlbum() []e2e.Album {
-	tracks := make([]e2e.Track, 0, longTracks)
+func longAlbum() []fixture.Album {
+	tracks := make([]fixture.Track, 0, longTracks)
 	for i := range longTracks {
-		tracks = append(tracks, e2e.Track{Title: fmt.Sprintf("Song %03d", i+1), Length: longTrackLength})
+		tracks = append(tracks, fixture.Track{Title: fmt.Sprintf("Song %03d", i+1), Length: longTrackLength})
 	}
 
-	return []e2e.Album{{Title: "Long Player", Artist: "Test Artist", Tracks: tracks, Year: 2020}}
+	return []fixture.Album{{Title: "Long Player", Artist: "Test Artist", Tracks: tracks, Year: 2020}}
 }
 
 // progressRow returns the row of the Now playing panel's progress bar, which holds the position.
@@ -331,7 +332,7 @@ func TestAlbumGridView(t *testing.T) {
 func TestBrowseSourceKeys(t *testing.T) {
 	t.Parallel()
 
-	server := e2e.NewSubsonic(e2e.RemoteLibrary())
+	server := e2e.NewSubsonic(fixture.RemoteLibrary())
 	t.Cleanup(server.Close)
 
 	tui := startFull(t, passphrase, func(ctx context.Context, sb *e2e.Sandbox) error {

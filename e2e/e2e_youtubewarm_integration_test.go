@@ -16,6 +16,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/e2e"
+	"github.com/nicholas-fedor/gofi/e2e/fixture"
 )
 
 // warmTimeout bounds waiting for the warm of the row under the cursor, which starts once the row
@@ -30,7 +31,7 @@ func TestYouTubeWarm(t *testing.T) {
 	t.Parallel()
 
 	yt, err := e2e.NewYouTube()
-	if errors.Is(err, e2e.ErrNoFFmpeg) {
+	if errors.Is(err, fixture.ErrNoFFmpeg) {
 		t.Skip("ffmpeg is not installed")
 	}
 
@@ -39,7 +40,7 @@ func TestYouTubeWarm(t *testing.T) {
 
 	tui := e2e.Start(t, e2e.Options{
 		Setup: func(ctx context.Context, sb *e2e.Sandbox) error {
-			seedErr := e2e.SeedLibrary(ctx, sb, e2e.DefaultLibrary())
+			seedErr := e2e.SeedLibrary(ctx, sb, fixture.DefaultLibrary())
 			if seedErr != nil {
 				return seedErr
 			}

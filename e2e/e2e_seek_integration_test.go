@@ -16,6 +16,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/e2e"
+	"github.com/nicholas-fedor/gofi/e2e/fixture"
 )
 
 // progressTime finds the elapsed time at the start of the player's progress row, before the
@@ -68,7 +69,7 @@ func elapsedAtLeast(from, to time.Duration) func(screen []string) bool {
 func TestSeekRemote(t *testing.T) {
 	t.Parallel()
 
-	server := e2e.NewSubsonic(e2e.RemoteLibrary())
+	server := e2e.NewSubsonic(fixture.RemoteLibrary())
 	t.Cleanup(server.Close)
 
 	tui := startFull(t, passphrase, func(ctx context.Context, sb *e2e.Sandbox) error {
@@ -101,7 +102,7 @@ func TestSeekRemote(t *testing.T) {
 func TestSeekRemoteTranscode(t *testing.T) {
 	t.Parallel()
 
-	server := e2e.NewSubsonic(e2e.RemoteLibrary())
+	server := e2e.NewSubsonic(fixture.RemoteLibrary())
 	t.Cleanup(server.Close)
 	server.ServeFLAC()
 
