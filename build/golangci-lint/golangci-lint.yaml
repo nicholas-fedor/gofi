@@ -551,7 +551,7 @@ linters:
             - "!**/internal/app/*.go"
             - "!**/internal/ui/cli/**/*.go"
             - "!**/internal/e2eenv/*.go"
-            - "!**/e2e/*.go"
+            - "!**/e2e/**/*.go"
           deny:
             - pkg: github.com/nicholas-fedor/gofi/internal/e2eenv$
               desc: only the composition root and the commands read the end-to-end overrides and hand them on

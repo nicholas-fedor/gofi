@@ -237,7 +237,7 @@ tasks:
       - |
         for f in internal/desktop/mpris/mpris.go plasmoid/contents/ui/PlayerModel.qml \
                  build/package/dbus/{{.BUS_NAME}}.service \
-                 e2e/e2e_desktop_integration_test.go; do
+                 e2e/tests/instance/desktop_integration_test.go; do
           grep -q '{{.BUS_NAME}}' "$f" || { echo "policy-check: bus name mismatch in $f" >&2; exit 1; }
         done
       - |
