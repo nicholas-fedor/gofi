@@ -39,10 +39,13 @@ type Lister interface {
 	List(ctx context.Context) ([]settings.Value, error)
 }
 
-// LinkReader reads how the scrobbling services are linked, as the Scrobbling section shows them.
-type LinkReader interface {
+// Linker reads how the scrobbling services are linked, as the Scrobbling section shows them, and
+// unlinks them.
+type Linker interface {
 	// ScrobbleStatuses reports each service's link, account and queued plays.
 	ScrobbleStatuses(ctx context.Context) ([]scrobble.Status, error)
+	// UnlinkScrobble removes a service's credentials, its link and its queued plays.
+	UnlinkScrobble(ctx context.Context, service string) error
 }
 
 // Sources is the Sources view as the Library and Sources sections read it. It holds the sources it
@@ -79,8 +82,8 @@ type Deps struct {
 	Store Setter
 	// Lister reads the settings the sections show, or is nil to show the defaults.
 	Lister Lister
-	// Links reads how the scrobbling services are linked.
-	Links LinkReader
+	// Links reads how the scrobbling services are linked and unlinks them.
+	Links Linker
 	// Sources is the Sources view, whose sources, music folders and activity the sections
 	// show.
 	Sources Sources

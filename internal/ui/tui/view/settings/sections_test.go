@@ -324,7 +324,7 @@ func TestAdvancedLines(t *testing.T) {
 	assert.Equal(t, sourcecard.BackendName(secrets.BackendKeyring), lines[8].value.text)
 	assert.Equal(t, "~/.config/gofi", lines[17].value.text)
 	assert.Equal(t, "info", lines[21].value.text)
-	assert.Equal(t, ActionMsg{Arg: "", Act: ActionWelcome}, lines[11].act.press(0)())
+	assert.Equal(t, ActionMsg{Act: ActionWelcome}, lines[11].act.press(0)())
 
 	file := state.values[settings.SecretsBackendKey]
 	file.Text = secrets.BackendFile

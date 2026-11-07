@@ -7,6 +7,7 @@ import (
 	"slices"
 	"testing"
 
+	tea "charm.land/bubbletea/v2"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -16,6 +17,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/sourcecard"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 )
 
 // TestScrobbleLines covers the Scrobbling section. ListenBrainz and Last.fm come first, each with
@@ -37,8 +39,15 @@ func TestScrobbleLines(t *testing.T) {
 	require.NotNil(t, lines[at].act)
 	assert.Equal(t, settings.ReportClicksKey, lines[at].act.key)
 	assert.Equal(t, 0, lines[at].value.chosen, "On is chosen by default")
-	assert.Equal(t, ActionMsg{Arg: scrobble.ListenBrainz, Act: ActionUnlink}, lines[2].act.press(0)())
-	assert.Equal(t, ActionMsg{Arg: scrobble.Lastfm, Act: ActionLink}, lines[9].act.press(0)())
+	unlink, ok := lines[2].act.press(0)().(view.SecretsMsg)
+	require.True(t, ok, "an unlink waits for the secrets store")
+
+	question, ok := unlink.Then.(view.ConfirmMsg)
+	require.True(t, ok)
+	assert.Equal(t, "Unlink ListenBrainz", question.Title)
+	assert.Equal(t, UnlinkCopy, question.Button)
+
+	assert.Equal(t, view.SecretsMsg{Then: view.LinkScrobbleMsg{Service: scrobble.Lastfm}, Err: nil}, lines[9].act.press(0)())
 	assert.Equal(t, settings.ListenBrainzKey, lines[5].act.key)
 }
 
@@ -93,6 +102,68 @@ func TestLoadLinks(t *testing.T) {
 	msg, ok = state.LoadLinks()().(LinksMsg)
 	require.True(t, ok)
 	require.ErrorIs(t, msg.Err, errFake)
+}
+
+// TestUnlinkQuestion covers the question before a service is unlinked: it names the account, and
+// its line counts the queued plays the unlink drops. A link with no account names none.
+func TestUnlinkQuestion(t *testing.T) {
+	t.Parallel()
+
+	// tests lists queued plays and the line that counts them.
+	tests := []struct {
+		user   string
+		want   []view.ConfirmLine
+		queued int
+	}{
+		{"", []view.ConfirmLine{{Text: nothingQueuedCopy, Tone: theme.TextDim}}, 0},
+		{"", []view.ConfirmLine{{Text: "Drops 1 queued play", Tone: theme.TextDim}}, 1},
+		{designtest.BoardUser, []view.ConfirmLine{
+			{Text: "linked as " + designtest.BoardUser, Tone: theme.TextMuted},
+			{Text: "Drops 1,500 queued plays", Tone: theme.TextDim},
+		}, 1500},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.want[len(tt.want)-1].Text, func(t *testing.T) {
+			t.Parallel()
+
+			state := settingsBoardState(t, "settings-scrobbling-120x36")
+			state.links = []scrobble.Status{{Service: scrobble.Lastfm, User: tt.user, Queued: tt.queued, Linked: true}}
+
+			question := state.unlinkQuestion(scrobble.Lastfm)
+			assert.Equal(t, "Unlink Last.fm", question.Title)
+			assert.Equal(t, UnlinkCopy, question.Button)
+			assert.Equal(t, tt.want, question.Lines)
+		})
+	}
+}
+
+// TestUnlink covers the question's yes, which unlinks the service and reads the links again, and
+// a failed unlink, which also asks for its log. Nothing unlinks without the links.
+func TestUnlink(t *testing.T) {
+	t.Parallel()
+
+	state := settingsBoardState(t, "settings-scrobbling-120x36")
+	assert.Nil(t, state.unlink(scrobble.Lastfm), "nothing to unlink with")
+
+	links := &designtest.ScrobbleLinks{Statuses: nil, Err: nil}
+	state.deps.Links = links
+
+	cmd, ok := state.Update(state.unlinkQuestion(scrobble.Lastfm).Yes()())
+	require.True(t, ok)
+	assert.Equal(t, []string{scrobble.Lastfm}, links.Unlinked)
+
+	_, read := cmd().(LinksMsg)
+	assert.True(t, read, "the links are read again")
+
+	links.UnlinkErr = errFake
+
+	cmd, ok = state.Update(state.unlink(scrobble.Lastfm)())
+	require.True(t, ok)
+
+	batch, isBatch := cmd().(tea.BatchMsg)
+	require.True(t, isBatch)
+	assert.Equal(t, view.LogMsg{Err: errFake, Msg: "could not unlink the scrobbling service"}, batch[0]())
 }
 
 // TestScrobbleReportClicks covers radio-browser.info's toggle under the cursor: right writes Off

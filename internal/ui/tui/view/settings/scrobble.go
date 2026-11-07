@@ -12,9 +12,11 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/settings"
+	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/sourcecard"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 )
 
 // Settings and copy of the Scrobbling section, from its board.
@@ -48,6 +50,16 @@ const (
 	linkButtonCopy = "Link…"
 	// UnlinkCopy is the button that unlinks a service, and the action of its confirm dialog.
 	UnlinkCopy = "Unlink"
+	// unlinkTitleCopy starts the unlink question's title, before the service's name.
+	unlinkTitleCopy = "Unlink "
+	// dropsCopy starts the line that counts the queued plays the unlink drops.
+	dropsCopy = "Drops "
+	// queuedPlayCopy follows a count of one queued play.
+	queuedPlayCopy = " queued play"
+	// queuedPlaysCopy follows a count of queued plays.
+	queuedPlaysCopy = " queued plays"
+	// nothingQueuedCopy says no play waits for the service.
+	nothingQueuedCopy = "No plays are queued for it"
 )
 
 // LoadLinks reads how the scrobbling services are linked, outside the update loop.
@@ -68,6 +80,59 @@ func (s *State) LoadLinks() tea.Cmd {
 		}
 
 		return LinksMsg{Err: err, statuses: statuses}
+	})
+}
+
+// unlinkQuestion returns the ask for the question before a scrobbling service is unlinked. It
+// names the account and warns of the queued plays the unlink drops. Its yes unlinks the service
+// outside the update loop.
+//
+// Parameters:
+//   - service: [scrobble.ListenBrainz] or [scrobble.Lastfm].
+//
+// Returns:
+//   - view.ConfirmMsg: the ask.
+func (s *State) unlinkQuestion(service string) view.ConfirmMsg {
+	status := s.Link(service)
+
+	drops := nothingQueuedCopy
+
+	switch {
+	case status.Queued == 1:
+		drops = dropsCopy + "1" + queuedPlayCopy
+	case status.Queued > 1:
+		drops = dropsCopy + format.Thousands(status.Queued) + queuedPlaysCopy
+	default:
+		// No play waits.
+	}
+
+	lines := []view.ConfirmLine{{Text: drops, Tone: theme.TextDim}}
+	if status.User != "" {
+		lines = append([]view.ConfirmLine{{Text: LinkedAsCopy + status.User, Tone: theme.TextMuted}}, lines...)
+	}
+
+	return view.ConfirmMsg{
+		Yes: func() tea.Cmd { return s.unlink(service) }, Title: unlinkTitleCopy + s.deps.ServiceName(service),
+		Button: UnlinkCopy, Lines: lines,
+	}
+}
+
+// unlink unlinks a scrobbling service outside the update loop.
+//
+// Parameters:
+//   - service: the service.
+//
+// Returns:
+//   - tea.Cmd: the unlink, which delivers an unlinkedMsg, or nil when the view has nothing to
+//     unlink with.
+func (s *State) unlink(service string) tea.Cmd {
+	links := s.deps.Links
+	if links == nil {
+		return nil
+	}
+
+	return s.rt.Run(func(ctx context.Context) tea.Msg {
+		return unlinkedMsg{err: links.UnlinkScrobble(ctx, service)}
 	})
 }
 
@@ -148,10 +213,10 @@ func (s *State) scrobbleLines() []paneLine {
 
 		pane.add(service.name, service.hint, s.linkValue(service.service), pressAct(func(int) tea.Cmd {
 			if status := s.Link(service.service); status.Linked && !status.Refused {
-				return action(ActionUnlink, service.service)
+				return view.Ask(view.SecretsMsg{Then: s.unlinkQuestion(service.service), Err: nil})
 			}
 
-			return action(ActionLink, service.service)
+			return view.Ask(view.SecretsMsg{Then: view.LinkScrobbleMsg{Service: service.service}, Err: nil})
 		}))
 		pane.toggle(sendPlaysCopy, "", service.send, s.values)
 	}

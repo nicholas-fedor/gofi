@@ -76,7 +76,7 @@ func TestSettingsZoneClicks(t *testing.T) {
 	assert.False(t, rig.state.listFocus)
 
 	msgs := rig.click(t, ButtonZone{Stop: 0, Button: rescanButton})
-	assert.Equal(t, []tea.Msg{ActionMsg{Arg: "", Act: ActionRescan}}, msgs)
+	assert.Equal(t, []tea.Msg{ActionMsg{Act: ActionRescan}}, msgs)
 	assert.Equal(t, rescanButton, rig.state.button)
 
 	cmd, ok := rig.state.Click(struct{}{})

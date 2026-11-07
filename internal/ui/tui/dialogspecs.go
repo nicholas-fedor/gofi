@@ -6,8 +6,11 @@ package tui
 import (
 	tea "charm.land/bubbletea/v2"
 
+	confirmdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/confirm"
 	folderdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/folder"
 	keyringdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/keyring"
+	lastfmdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/lastfm"
+	listenbrainzdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/listenbrainz"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/playlistname"
 	stationdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/station"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/stationimport"
@@ -24,14 +27,13 @@ type dialogSpec func(m *Model, msg tea.Msg) (tea.Cmd, bool)
 //   - []dialogSpec: the dialogs.
 func dialogSpecs() []dialogSpec {
 	return []dialogSpec{
-		(*Model).sourceAsk,
-		(*Model).scrobbleAsk, (*Model).themeAsk,
+		(*Model).sourceAsk, (*Model).themeAsk,
 	}
 }
 
 // viewDialogs returns the specs of the dialogs whose packages own them, each opened over the
-// views' runtime: the secrets gate, and the music folders', the playlists' and the stations'
-// dialogs.
+// views' runtime: the secrets gate, the confirmation, and the scrobbling services', the music
+// folders', the playlists' and the stations' dialogs.
 //
 // Returns:
 //   - []tuiview.DialogSpec: the specs.
@@ -54,8 +56,11 @@ func (m *Model) viewDialogs() []tuiview.DialogSpec {
 
 	gate := keyringdialog.Deps{Keeper: m.opts.Secrets, Refused: m.refuseFlow}
 
+	linker := m.opts.Hooks.Scrobble
+
 	return []tuiview.DialogSpec{
-		keyringdialog.Spec(gate), folderdialog.Spec(), playlistname.Spec(names), stationdialog.Spec(kept),
+		keyringdialog.Spec(gate), confirmdialog.Spec(), lastfmdialog.Spec(linker), listenbrainzdialog.Spec(linker),
+		folderdialog.Spec(), playlistname.Spec(names), stationdialog.Spec(kept),
 		stationimport.Spec(importer),
 	}
 }

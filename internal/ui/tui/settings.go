@@ -110,7 +110,7 @@ func (m *Model) keepPick(pick theme.Pick) tea.Cmd {
 }
 
 // settingsMsg takes in the messages of the Settings view: what its sections ask of the model,
-// the outcomes of the unlink and the rescan they asked for, and the view's own reads and writes.
+// the outcome of the rescan they asked for, and the view's own reads and writes.
 //
 // Parameters:
 //   - msg: the message.
@@ -122,10 +122,6 @@ func (m *Model) settingsMsg(msg tea.Msg) (tea.Cmd, bool) {
 	switch msg := msg.(type) {
 	case settingsview.ActionMsg:
 		return m.settingsAct(&msg), true
-	case scrobbleUnlinkedMsg:
-		m.warn(msg.err, "could not unlink the scrobbling service")
-
-		return scrobbleChanged(), true
 	case libraryRescannedMsg:
 		if msg.err != nil && !errors.Is(msg.err, context.Canceled) {
 			m.log.Warn().Err(msg.err).Msg("could not scan the music folders")

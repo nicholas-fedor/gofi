@@ -45,8 +45,12 @@ type SettingsLister struct {
 type ScrobbleLinks struct {
 	// Err fails every read when set.
 	Err error
+	// UnlinkErr fails every unlink when set.
+	UnlinkErr error
 	// Statuses are what ScrobbleStatuses returns.
 	Statuses []scrobble.Status
+	// Unlinked records the services unlinked, in order.
+	Unlinked []string
 }
 
 // BoardTerminals finds the terminals the Desktop section's boards show: Konsole as the system
@@ -214,6 +218,24 @@ func (f *SettingsLister) List(context.Context) ([]settings.Value, error) {
 //   - error: Err.
 func (f *ScrobbleLinks) ScrobbleStatuses(context.Context) ([]scrobble.Status, error) {
 	return f.Statuses, f.Err
+}
+
+// UnlinkScrobble records the service, or returns UnlinkErr.
+//
+// Parameters:
+//   - _: unused.
+//   - service: the service.
+//
+// Returns:
+//   - error: UnlinkErr.
+func (f *ScrobbleLinks) UnlinkScrobble(_ context.Context, service string) error {
+	if f.UnlinkErr != nil {
+		return f.UnlinkErr
+	}
+
+	f.Unlinked = append(f.Unlinked, service)
+
+	return nil
 }
 
 // Set records the write and parses it as the built-in settings do.

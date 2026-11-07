@@ -127,7 +127,7 @@ func (s *State) advancedLines() []paneLine {
 		textValue("", theme.Text, sourcecard.BackendName(s.values.text(settings.SecretsBackendKey)),
 			theme.TextMuted), nil)
 	pane.add(caption.FirstRunLabel, welcomeHintCopy, buttonsValue(welcomeAgainCopy), pressAct(func(int) tea.Cmd {
-		return action(ActionWelcome, "")
+		return action(ActionWelcome)
 	}))
 	pane.group()
 

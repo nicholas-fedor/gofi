@@ -26,7 +26,7 @@ func TestSourcesLines(t *testing.T) {
 	lines := rig.state.sourcesLines()
 
 	assert.Equal(t, []string{"Sources", localName, "Jellyfin", boardServerName, "Plex"}, labels(lines))
-	assert.Equal(t, ActionMsg{Arg: "", Act: ActionOpenSources}, lines[0].act.press(0)())
+	assert.Equal(t, ActionMsg{Act: ActionOpenSources}, lines[0].act.press(0)())
 
 	plex := lines[9]
 	assert.Equal(t, []paneCell{

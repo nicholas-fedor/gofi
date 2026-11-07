@@ -169,3 +169,12 @@ func (m *Model) refusal(service string) []tea.Cmd {
 		m.view.toasts.Push(toast.Warning, scrobbleName(service)+toastRefusedAfter, toastSignInAgain),
 	}
 }
+
+// scrobbleChanged returns the command that tells the Settings view a service was linked or
+// unlinked.
+//
+// Returns:
+//   - tea.Cmd: the command, which delivers a scrobbleChangedMsg.
+func scrobbleChanged() tea.Cmd {
+	return func() tea.Msg { return scrobbleChangedMsg{} }
+}

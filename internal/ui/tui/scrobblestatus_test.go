@@ -118,3 +118,11 @@ func TestQueuedTitle(t *testing.T) {
 	assert.Equal(t, "ListenBrainz", scrobbleName(scrobble.ListenBrainz))
 	assert.Equal(t, "servers", scrobbleName(scrobble.Servers), "a service the scrobbler does not report")
 }
+
+// TestScrobbleChanged covers the command that tells the Settings view a service was linked or
+// unlinked.
+func TestScrobbleChanged(t *testing.T) {
+	t.Parallel()
+
+	assert.Equal(t, scrobbleChangedMsg{}, scrobbleChanged()())
+}

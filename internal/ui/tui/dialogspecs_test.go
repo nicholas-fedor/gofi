@@ -17,6 +17,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
@@ -24,12 +25,15 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	confirmdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/confirm"
 	folderdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/folder"
+	lastfmdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/lastfm"
+	listenbrainzdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/listenbrainz"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/playlistname"
 	stationdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/station"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/stationimport"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/status"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/live"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/toast"
 	tuiview "github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 )
@@ -325,4 +329,50 @@ func TestDialogLand(t *testing.T) {
 
 	_, ok = r.m.dialogLand(live.StateMsg{})
 	assert.False(t, ok)
+}
+
+// TestScrobbleLinkDialogs covers the ask to link a scrobbling service opening the service's link
+// dialog once the secrets store is open, nothing for a model with nothing to link with, and
+// nothing for a service that does not link.
+func TestScrobbleLinkDialogs(t *testing.T) {
+	t.Parallel()
+
+	m, _ := settingsModel(t, nil)
+
+	update(m, gated(tuiview.LinkScrobbleMsg{Service: scrobble.ListenBrainz}))
+	assert.Nil(t, m.view.dialog, "nothing to link with")
+
+	m.opts.Hooks.Scrobble = mocks.NewMockScrobbleLinker(t)
+
+	update(m, gated(tuiview.LinkScrobbleMsg{Service: scrobble.ListenBrainz}))
+	assert.IsType(t, &listenbrainzdialog.Dialog{}, m.view.dialog)
+
+	update(m, gated(tuiview.LinkScrobbleMsg{Service: scrobble.Lastfm}))
+	assert.IsType(t, &lastfmdialog.Dialog{}, m.view.dialog)
+
+	m.closeDialog()
+	update(m, gated(tuiview.LinkScrobbleMsg{Service: "spotify"}))
+	assert.Nil(t, m.view.dialog, "no other service links")
+}
+
+// TestConfirmAsk covers a view's ask before something is done opening the confirmation, whose
+// yes does it.
+func TestConfirmAsk(t *testing.T) {
+	t.Parallel()
+
+	m, _ := fullTestModel(t)
+	done := false
+
+	update(m, tuiview.ConfirmMsg{
+		Yes: func() tea.Cmd { done = true; return nil }, Title: "Unlink Last.fm", Button: "Unlink",
+		Lines: []tuiview.ConfirmLine{{Text: "Drops 3 queued plays", Tone: theme.TextDim}},
+	})
+
+	dialog, ok := m.view.dialog.(*confirmdialog.Dialog)
+	require.True(t, ok)
+	assert.Equal(t, "Unlink Last.fm", dialog.Title())
+	assert.Equal(t, "Drops 3 queued plays", dialog.Lines()[0].Text)
+
+	update(m, keyRune('y'))
+	assert.True(t, done)
 }

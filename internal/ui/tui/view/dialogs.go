@@ -6,6 +6,8 @@ package view
 import (
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/ui/theme"
+
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
 )
 
@@ -31,18 +33,29 @@ type LogMsg struct {
 	Msg string
 }
 
-// AddFolderMsg asks for the Add folder dialog, which hands the folder it adds to Keep.
-type AddFolderMsg struct {
-	// Keep adds a folder to the music folders.
-	Keep func(root string) tea.Cmd
+// ConfirmMsg asks for a dialog that asks before something is done, such as before a scrobbling
+// service is unlinked.
+type ConfirmMsg struct {
+	// Yes does it, once the dialog's button is pressed.
+	Yes func() tea.Cmd
+	// Title is the dialog's title.
+	Title string
+	// Button is the button that does it, such as Unlink.
+	Button string
+	// Lines are the dialog's rows, which say what it does.
+	Lines []ConfirmLine
 }
 
-// RemoveFolderMsg asks before a music folder is removed.
-type RemoveFolderMsg struct {
-	// Remove removes the folder from the music folders.
-	Remove func() tea.Cmd
-	// Folder is the folder.
-	Folder string
-	// Others reports whether other music folders stay, whose rescan drops the folder's tracks.
-	Others bool
+// ConfirmLine is one row of a [ConfirmMsg]'s dialog.
+type ConfirmLine struct {
+	// Text is the row.
+	Text string
+	// Tone colors it, on the dialog's surface.
+	Tone theme.Token
+}
+
+// LinkScrobbleMsg asks for the dialog that links a scrobbling service.
+type LinkScrobbleMsg struct {
+	// Service is the service, such as [scrobble.Lastfm].
+	Service string
 }

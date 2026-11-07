@@ -17,7 +17,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/changes"
-	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/local/scan"
@@ -42,7 +41,7 @@ func TestSettingsOpenSources(t *testing.T) {
 
 	m, _ := settingsModel(t, nil)
 
-	update(m, settingsview.ActionMsg{Arg: "", Act: settingsview.ActionOpenSources})
+	update(m, settingsview.ActionMsg{Act: settingsview.ActionOpenSources})
 	assert.Nil(t, m.view.settings)
 	assert.Equal(t, tabSources, m.view.tab)
 }
@@ -57,7 +56,7 @@ func TestSettingsWelcomeAgain(t *testing.T) {
 	_, err := cfg.Set(t.Context(), settings.FirstRunKey, []string{"false"})
 	require.NoError(t, err)
 
-	update(m, settingsview.ActionMsg{Arg: "", Act: settingsview.ActionWelcome})
+	update(m, settingsview.ActionMsg{Act: settingsview.ActionWelcome})
 	assert.Nil(t, m.view.settings)
 	require.NotNil(t, m.view.welcome)
 
@@ -82,7 +81,7 @@ func TestSettingsRescan(t *testing.T) {
 
 	m.opts.Hooks.Scanner, m.log = scanner, zerolog.New(&logs)
 
-	update(m, settingsview.ActionMsg{Arg: "", Act: settingsview.ActionRescan})
+	update(m, settingsview.ActionMsg{Act: settingsview.ActionRescan})
 	assert.Contains(t, logs.String(), scan.ErrScanning.Error())
 
 	logs.Reset()
@@ -119,7 +118,6 @@ func TestSettingsMsgsWithoutTheView(t *testing.T) {
 	_, ok := m.settingsMsg(tuiview.ChangedMsg{Kind: changes.KindStations})
 	assert.False(t, ok)
 
-	m.openScrobbleUnlink(scrobble.Lastfm)
 	assert.Nil(t, m.view.dialog, "no dialog opens without the view")
 }
 

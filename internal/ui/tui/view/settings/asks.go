@@ -14,8 +14,6 @@ type Action int
 
 // ActionMsg asks the caller to do what a section's button or row stands for.
 type ActionMsg struct {
-	// Arg is the folder or the service the action is for, or "".
-	Arg string
 	// Act is the action.
 	Act Action
 }
@@ -39,22 +37,17 @@ const (
 	ActionWelcome
 	// ActionRescan scans the music folders.
 	ActionRescan
-	// ActionLink opens a scrobbling service's link dialog.
-	ActionLink
-	// ActionUnlink asks before a scrobbling service is unlinked.
-	ActionUnlink
 )
 
 // action returns the command that asks the caller for an action.
 //
 // Parameters:
 //   - act: the action.
-//   - arg: the folder or the service the action is for, or "".
 //
 // Returns:
 //   - tea.Cmd: the command, which delivers an [ActionMsg].
-func action(act Action, arg string) tea.Cmd {
-	return func() tea.Msg { return ActionMsg{Arg: arg, Act: act} }
+func action(act Action) tea.Cmd {
+	return func() tea.Msg { return ActionMsg{Act: act} }
 }
 
 // themeAsk returns the command that asks the caller for a dialog of the Appearance section's

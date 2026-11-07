@@ -35,7 +35,7 @@ func TestLibraryLines(t *testing.T) {
 	added, ok := lines[2].act.press(addFolderButton)().(view.AddFolderMsg)
 	require.True(t, ok)
 	assert.NotNil(t, added.Keep)
-	assert.Equal(t, ActionMsg{Arg: "", Act: ActionRescan}, lines[2].act.press(rescanButton)())
+	assert.Equal(t, ActionMsg{Act: ActionRescan}, lines[2].act.press(rescanButton)())
 	assert.Nil(t, lines[2].act.press(2))
 	removed, ok := lines[6].act.press(0)().(view.RemoveFolderMsg)
 	require.True(t, ok)

@@ -162,7 +162,7 @@ func TestPaneButtons(t *testing.T) {
 
 	rig.press(t, "right", "right")
 	assert.Equal(t, 1, rig.state.button)
-	assert.Equal(t, []tea.Msg{ActionMsg{Arg: "", Act: ActionRescan}}, rig.press(t, "enter"))
+	assert.Equal(t, []tea.Msg{ActionMsg{Act: ActionRescan}}, rig.press(t, "enter"))
 
 	rig.press(t, "left")
 	assert.Equal(t, 0, rig.state.button)

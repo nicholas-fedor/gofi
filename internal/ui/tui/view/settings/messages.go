@@ -12,6 +12,12 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 )
 
+// unlinkedMsg delivers the outcome of unlinking a scrobbling service.
+type unlinkedMsg struct {
+	// err is the failure, or nil.
+	err error
+}
+
 // ReadMsg delivers the settings the sections show, read as the view opens and after each change
 // of the settings. The caller logs Err whether the view still shows or not.
 type ReadMsg struct {
@@ -97,6 +103,14 @@ func (s *State) land(msg tea.Msg) (tea.Cmd, bool) {
 		}
 
 		return nil, true
+	case unlinkedMsg:
+		if msg.err != nil {
+			failed := view.LogMsg{Err: msg.err, Msg: "could not unlink the scrobbling service"}
+
+			return tea.Batch(view.Ask(failed), s.LoadLinks()), true
+		}
+
+		return s.LoadLinks(), true
 	case DesktopMsg:
 		s.desktop.check, s.desktop.done = msg.check, true
 

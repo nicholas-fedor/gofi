@@ -126,7 +126,7 @@ func (s *State) libraryLines() []paneLine {
 			case addFolderButton:
 				return view.Ask(view.AddFolderMsg{Keep: s.AddFolder})
 			case rescanButton:
-				return action(ActionRescan, "")
+				return action(ActionRescan)
 			default:
 				return nil
 			}

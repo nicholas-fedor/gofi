@@ -33,7 +33,7 @@ const (
 //   - []paneLine: the lines.
 func (s *State) sourcesLines() []paneLine {
 	pane := newPaneRows(sectionNames()[SectionSources], openSourcesCopy, func(int) tea.Cmd {
-		return action(ActionOpenSources, "")
+		return action(ActionOpenSources)
 	})
 
 	pane.add(inSearchLabelCopy, inSearchHintCopy, noValue(), nil)
