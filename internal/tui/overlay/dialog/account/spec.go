@@ -109,7 +109,7 @@ func (d *Deps) asked(name string, src *signindialog.Source, mode mode) (dialog.D
 		return nil, nil, true
 	}
 
-	kind = d.declared(kind)
+	kind = withDeclaration(d.Accounts, kind)
 
 	opens := opensMsg{src: src, kind: kind, mode: mode}
 

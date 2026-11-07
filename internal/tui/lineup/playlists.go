@@ -109,7 +109,8 @@ func ownSource(lists *library.Lists) *source.Connection {
 		Artists: nil,
 		Tracks:  nil, Open: nil, Seek: nil, Warm: nil, Report: nil, Live: false, Avail: nil, Refresh: nil, Test: nil,
 		Err: nil,
-		Key: source.PlaylistsKey, Name: ownName, Kind: source.PlaylistsKey, Host: "", Sorts: nil,
+		Key: source.PlaylistsKey, Name: ownName, Kind: source.PlaylistsKey, Label: "", Host: "",
+		Sorts:  nil,
 		Status: source.StatusConnected, InSearch: false, PlaylistsOnly: true,
 	}
 }

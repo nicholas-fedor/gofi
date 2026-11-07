@@ -8,9 +8,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
-// displayName is what the sidebar calls the local files.
-const displayName = "Local"
-
 // NewConnection returns the source of the local files, listed under [source.LocalKey]. One
 // catalog of the index browses and searches it. The catalog lists its albums in the orders the
 // index supports and fetches the covers the files hold. The files open from their paths. It is
@@ -28,7 +25,7 @@ func NewConnection(db *store.Store) source.Connection {
 		Open: &Source{}, Seek: nil, Warm: nil, Report: nil, Live: false,
 		Browser: catalog, Lists: nil, Searcher: catalog, Link: nil, Art: catalog, Artists: catalog, Tracks: catalog,
 		Avail: nil, Refresh: nil, Test: nil, Err: nil, Sorts: AlbumSorts(),
-		Key: source.LocalKey, Name: displayName, Kind: source.LocalKey, Host: "",
+		Key: source.LocalKey, Name: source.LocalLabel, Kind: source.LocalKey, Label: source.LocalLabel, Host: "",
 		Status: source.StatusConnected, InSearch: true, PlaylistsOnly: false,
 	}
 }

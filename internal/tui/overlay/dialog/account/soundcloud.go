@@ -6,7 +6,6 @@ package account
 import (
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/signin"
-	"github.com/nicholas-fedor/gofi/internal/tui/components/sourcecard"
 	signindialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/signin"
 )
 
@@ -53,7 +52,7 @@ const soundCloudWidth = 64
 //   - Kind: the declaration.
 func SoundCloud() Kind {
 	return Kind{
-		Name: accounts.KindSoundCloud, Label: sourcecard.KindLabel(accounts.KindSoundCloud),
+		Name: accounts.KindSoundCloud, Label: "",
 		Title: soundCloudTitle, Relink: "", Width: soundCloudWidth, Rows: 0,
 		TitlesSignIn: false, Decl: undeclared(accounts.KindSoundCloud), newForm: nil,
 		Header: &Header{Note: appCopy, Label: redirectLabelCopy, Value: ""},

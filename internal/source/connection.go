@@ -60,6 +60,9 @@ type Connection struct {
 	Name string
 	// Kind is the kind of source, such as "local" or "subsonic".
 	Kind string
+	// Label names the source's kind, such as Jellyfin, as its driver declares it, or as gofi
+	// names its built-in sources, such as [LocalLabel]. It is "" for a kind no driver declares.
+	Label string
 	// Host is the host name of a server, such as music.home.lan, without its scheme, port, path,
 	// user or query. It is "" for the local files and a server whose address names none.
 	Host string

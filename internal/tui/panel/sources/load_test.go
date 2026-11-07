@@ -105,16 +105,16 @@ func TestLandAccount(t *testing.T) {
 
 	s, lineup, _, logs := newTestState(t, boardList(&accountstest.TestedServer{Err: nil, Tests: 0}))
 
-	added := source.Connection{Key: "subsonic:8", Name: "Den", Kind: "subsonic"}
+	added := source.Connection{Key: "subsonic:8", Name: "Den", Kind: "subsonic", Label: "Subsonic"}
 
 	cmd, ok := s.Update(signindialog.ServerAddedMsg{Err: nil, Owner: nil, Conn: added, Albums: 12, Gen: 0, Relinked: false})
 	require.True(t, ok)
 	assert.NotNil(t, cmd)
 	assert.Equal(t, 12, lineup.albums["subsonic:8"])
-	assert.Contains(t, s.Sources(), sourcecard.Source{Key: "subsonic:8", Name: "Den", Kind: "subsonic"})
+	assert.Contains(t, s.Sources(), sourcecard.Source{Key: "subsonic:8", Name: "Den", Kind: "subsonic", Label: "Subsonic"})
 
 	lineup.active = designtest.ServerKey
-	again := source.Connection{Key: designtest.ServerKey, Name: "Zed", Kind: "subsonic"}
+	again := source.Connection{Key: designtest.ServerKey, Name: "Zed", Kind: "subsonic", Label: "Subsonic"}
 
 	cmd, ok = s.Update(signindialog.ServerAddedMsg{Err: nil, Owner: nil, Conn: again, Albums: signindialog.NoCount, Gen: 0, Relinked: true})
 	require.True(t, ok)

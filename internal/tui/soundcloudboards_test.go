@@ -110,7 +110,7 @@ func boardSoundCloudSource() source.Connection {
 
 	return source.Connection{
 		Browser: nil, Searcher: tested, Test: tested.Test, Err: nil, Key: boardSoundCloudKey,
-		Name: "SoundCloud", Kind: accounts.KindSoundCloud, Host: soundcloudHost, Status: source.StatusConnected,
+		Name: "SoundCloud", Kind: accounts.KindSoundCloud, Label: "SoundCloud", Host: soundcloudHost, Status: source.StatusConnected,
 		InSearch: true, PlaylistsOnly: true,
 	}
 }

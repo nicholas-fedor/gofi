@@ -189,16 +189,16 @@ func boardSources() []sourcecard.Source {
 			Status: source.StatusConnected, InSearch: true, Local: true,
 		},
 		{
-			Test: nil, Err: nil, Key: accountstest.JellyfinKey, Name: "Jellyfin", Kind: accounts.KindJellyfin,
+			Test: nil, Err: nil, Key: accountstest.JellyfinKey, Name: "Jellyfin", Kind: accounts.KindJellyfin, Label: "Jellyfin",
 			Host: "", Status: source.StatusUnchecked, InSearch: true, Local: false,
 		},
 		{
-			Test: nil, Err: nil, Key: designtest.ServerKey, Name: boardServerName, Kind: accounts.KindSubsonic,
+			Test: nil, Err: nil, Key: designtest.ServerKey, Name: boardServerName, Kind: accounts.KindSubsonic, Label: "Subsonic",
 			Host: "", Status: source.StatusConnected, InSearch: true, Local: false,
 		},
 		{
 			Test: nil, Err: fmt.Errorf("connect Plex: %w: %w", source.ErrSignIn, secrets.ErrNotFound),
-			Key: accountstest.PlexKey, Name: "Plex", Kind: accounts.KindPlex, Host: "", Status: source.StatusSignIn,
+			Key: accountstest.PlexKey, Name: "Plex", Kind: accounts.KindPlex, Label: "Plex", Host: "", Status: source.StatusSignIn,
 			InSearch: false, Local: false,
 		},
 	}

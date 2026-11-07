@@ -85,7 +85,7 @@ func newFlowRig(t *testing.T, welcome bool) *flowRig {
 		},
 		{
 			Browser: listingBrowser("zed:9", 0, 0), Searcher: nil, Err: nil, Key: "zed:9", Name: "Zed",
-			Kind: accounts.KindSubsonic, Status: source.StatusConnected, InSearch: true,
+			Kind: accounts.KindSubsonic, Label: "Subsonic", Status: source.StatusConnected, InSearch: true,
 		},
 	}
 
@@ -563,7 +563,7 @@ func TestReopenAccount(t *testing.T) {
 	t.Parallel()
 
 	rig, adder := youtubeRig(t)
-	rig.model.lineup.Add(&source.Connection{Key: boardYouTubeKey, Name: "YouTube", Kind: accounts.KindYouTube})
+	rig.model.lineup.Add(&source.Connection{Key: boardYouTubeKey, Name: "YouTube", Kind: accounts.KindYouTube, Label: "YouTube"})
 	landCookiesLogin(t, rig)
 
 	adder.StartErr = fmt.Errorf("open secrets: %w", secrets.ErrLocked)
@@ -872,9 +872,9 @@ func signInRig(t *testing.T) (*flowRig, *accountstest.Jellyfin, *accountstest.Pl
 	jellyfinAdder, plexLinker := rig.accts.Jellyfin, rig.accts.Plex
 
 	for _, src := range []source.Connection{
-		{Key: accountstest.PlexKey, Name: "Plex", Kind: accounts.KindPlex, Status: source.StatusSignIn},
-		{Key: accountstest.JellyfinKey, Name: "Jellyfin", Kind: accounts.KindJellyfin, Status: source.StatusSignIn},
-		{Key: designtest.ServerKey, Name: boardServerName, Kind: accounts.KindSubsonic, Status: source.StatusSignIn},
+		{Key: accountstest.PlexKey, Name: "Plex", Kind: accounts.KindPlex, Label: "Plex", Status: source.StatusSignIn},
+		{Key: accountstest.JellyfinKey, Name: "Jellyfin", Kind: accounts.KindJellyfin, Label: "Jellyfin", Status: source.StatusSignIn},
+		{Key: designtest.ServerKey, Name: boardServerName, Kind: accounts.KindSubsonic, Label: "Subsonic", Status: source.StatusSignIn},
 	} {
 		rig.model.lineup.Add(&src)
 	}
@@ -990,14 +990,14 @@ func TestYouTubeSignInFlow(t *testing.T) {
 	// The source is connected, so no sign-in toast waits out its timer in the drain.
 	first := &accountstest.TestedServer{Err: nil, Tests: 0}
 	old := source.Connection{
-		Key: boardYouTubeKey, Name: "YouTube", Kind: accounts.KindYouTube, Status: source.StatusConnected, InSearch: true,
+		Key: boardYouTubeKey, Name: "YouTube", Kind: accounts.KindYouTube, Label: "YouTube", Status: source.StatusConnected, InSearch: true,
 		Searcher: first, Test: first.Test,
 	}
 	rig.model.lineup.Add(&old)
 
 	renewed := &accountstest.TestedServer{Err: nil, Tests: 0}
 	adder.Source = source.Connection{
-		Key: boardYouTubeKey, Name: "YouTube", Kind: accounts.KindYouTube, Status: source.StatusUnchecked,
+		Key: boardYouTubeKey, Name: "YouTube", Kind: accounts.KindYouTube, Label: "YouTube", Status: source.StatusUnchecked,
 		InSearch: true, Searcher: renewed, Test: renewed.Test,
 	}
 
@@ -1033,9 +1033,9 @@ func editRig(t *testing.T) *flowRig {
 	useYouTube(&rig.model.opts, rig.accts, newFakeYouTube(t))
 
 	for _, src := range []source.Connection{
-		{Key: accountstest.JellyfinKey, Name: "Jellyfin", Kind: accounts.KindJellyfin, Status: source.StatusConnected},
-		{Key: accountstest.PlexKey, Name: "Plex", Kind: accounts.KindPlex, Status: source.StatusConnected},
-		{Key: boardYouTubeKey, Name: "YouTube", Kind: accounts.KindYouTube, Status: source.StatusConnected},
+		{Key: accountstest.JellyfinKey, Name: "Jellyfin", Kind: accounts.KindJellyfin, Label: "Jellyfin", Status: source.StatusConnected},
+		{Key: accountstest.PlexKey, Name: "Plex", Kind: accounts.KindPlex, Label: "Plex", Status: source.StatusConnected},
+		{Key: boardYouTubeKey, Name: "YouTube", Kind: accounts.KindYouTube, Label: "YouTube", Status: source.StatusConnected},
 	} {
 		rig.model.lineup.Add(&src)
 	}
@@ -1113,7 +1113,7 @@ func TestOpenYouTubeEdit(t *testing.T) {
 	t.Parallel()
 
 	rig := newFlowRig(t, false)
-	src := source.Connection{Key: boardYouTubeKey, Name: "YouTube", Kind: accounts.KindYouTube}
+	src := source.Connection{Key: boardYouTubeKey, Name: "YouTube", Kind: accounts.KindYouTube, Label: "YouTube"}
 
 	rig.model.lineup.Add(&src)
 

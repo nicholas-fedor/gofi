@@ -106,14 +106,19 @@ func TestServerCard(t *testing.T) {
 		},
 	}
 
+	// The labels the drivers declare, as each source's connection carries its own.
+	kindLabels := map[string]string{
+		accounts.KindSubsonic: "Subsonic", accounts.KindJellyfin: "Jellyfin", accounts.KindPlex: "Plex",
+	}
+
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
 			s, _ := boardState(t)
 			src := sourcecard.Source{
-				Test: nil, Err: tt.err, Key: designtest.ServerKey, Name: boardServerName, Kind: tt.kind, Host: "",
-				Status: tt.state, InSearch: true, Local: false,
+				Test: nil, Err: tt.err, Key: designtest.ServerKey, Name: boardServerName, Kind: tt.kind,
+				Label: kindLabels[tt.kind], Host: "", Status: tt.state, InSearch: true, Local: false,
 			}
 
 			if tt.testing {
@@ -121,7 +126,7 @@ func TestServerCard(t *testing.T) {
 			}
 
 			assert.Equal(t, card{
-				status: tt.status, name: boardServerName, kind: sourcecard.KindLabel(tt.kind), details: tt.details,
+				status: tt.status, name: boardServerName, kind: kindLabels[tt.kind], details: tt.details,
 				stored: tt.stored, buttons: []string{tt.button, editButtonCopy, box.RemoveCopy}, focused: false,
 			}, s.serverCard(&src))
 		})
@@ -239,11 +244,11 @@ func TestLocalCardStates(t *testing.T) {
 func TestCardCopy(t *testing.T) {
 	t.Parallel()
 
-	local := boardList(nil)[0]
+	board := boardList(nil)
+	spotify := sourcecard.Source{Kind: "spotify", Label: ""}
 
-	assert.Equal(t, []string{sourcecard.FilesCopy, "Subsonic", "Jellyfin", "Plex", "spotify"}, []string{
-		local.KindName(), sourcecard.KindLabel(accounts.KindSubsonic), sourcecard.KindLabel(accounts.KindJellyfin), sourcecard.KindLabel(accounts.KindPlex),
-		sourcecard.KindLabel("spotify"),
+	assert.Equal(t, []string{sourcecard.FilesCopy, "Jellyfin", "Subsonic", "Plex", "spotify"}, []string{
+		board[0].KindName(), board[1].KindName(), board[2].KindName(), board[3].KindName(), spotify.KindName(),
 	})
 	assert.Equal(t, []string{sourcecard.BackendName(secrets.BackendKeyring), sourcecard.BackendName(secrets.BackendFile), "vault", ""}, []string{
 		sourcecard.BackendName(secrets.BackendKeyring), sourcecard.BackendName(secrets.BackendFile), sourcecard.BackendName("vault"), sourcecard.BackendName(""),
@@ -272,7 +277,7 @@ func TestBadge(t *testing.T) {
 func soundcloudSource(test func(ctx context.Context) (source.Tested, error)) sourcecard.Source {
 	return sourcecard.Source{
 		Test: test, Err: nil, Key: accountstest.SoundCloudKey, Name: "SoundCloud",
-		Kind: accounts.KindSoundCloud, Host: "soundcloud.com", Status: source.StatusConnected, InSearch: true, Local: false,
+		Kind: accounts.KindSoundCloud, Label: "SoundCloud", Host: "soundcloud.com", Status: source.StatusConnected, InSearch: true, Local: false,
 	}
 }
 

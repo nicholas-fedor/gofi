@@ -145,7 +145,7 @@ func (f *fakeLineup) Connection(key string) (source.Connection, bool) {
 // Parameters:
 //   - src: the source.
 func (f *fakeLineup) Add(src *source.Connection) {
-	f.list = append(f.list, sourcecard.Source{Key: src.Key, Name: src.Name, Kind: src.Kind})
+	f.list = append(f.list, sourcecard.Source{Key: src.Key, Name: src.Name, Kind: src.Kind, Label: src.Label})
 }
 
 // Replace renames the source with src's key, and reports whether it is the active one.
@@ -250,20 +250,21 @@ func testState(t *testing.T, list []sourcecard.Source) *State {
 func boardList(server *accountstest.TestedServer) []sourcecard.Source {
 	return []sourcecard.Source{
 		{
-			Test: nil, Err: nil, Key: source.LocalKey, Name: localName, Kind: source.LocalKey, Host: "",
+			Test: nil, Err: nil, Key: source.LocalKey, Name: localName, Kind: source.LocalKey,
+			Label: source.LocalLabel, Host: "",
 			Status: source.StatusConnected, InSearch: true, Local: true,
 		},
 		{
 			Test: server.Test, Err: nil, Key: accountstest.JellyfinKey, Name: "Jellyfin", Kind: accounts.KindJellyfin,
-			Host: "jellyfin.home.lan", Status: source.StatusConnected, InSearch: true, Local: false,
+			Label: "Jellyfin", Host: "jellyfin.home.lan", Status: source.StatusConnected, InSearch: true, Local: false,
 		},
 		{
 			Test: server.Test, Err: nil, Key: designtest.ServerKey, Name: boardServerName, Kind: accounts.KindSubsonic,
-			Host: "music.home.lan", Status: source.StatusConnected, InSearch: true, Local: false,
+			Label: "Subsonic", Host: "music.home.lan", Status: source.StatusConnected, InSearch: true, Local: false,
 		},
 		{
 			Test: nil, Err: fmt.Errorf("connect Plex: %w: %w", source.ErrSignIn, secrets.ErrNotFound),
-			Key: accountstest.PlexKey, Name: "Plex", Kind: accounts.KindPlex, Host: "plex.home.lan", Status: source.StatusSignIn,
+			Key: accountstest.PlexKey, Name: "Plex", Kind: accounts.KindPlex, Label: "Plex", Host: "plex.home.lan", Status: source.StatusSignIn,
 			InSearch: false, Local: false,
 		},
 	}
@@ -300,7 +301,7 @@ func numbered(n int) []sourcecard.Source {
 	for i := range n {
 		list = append(list, sourcecard.Source{
 			Test: nil, Err: nil, Key: "navidrome:" + strconv.Itoa(i), Name: "source " + strconv.Itoa(i),
-			Kind: accounts.KindSubsonic, Host: "", Status: source.StatusUnchecked, InSearch: true, Local: false,
+			Kind: accounts.KindSubsonic, Label: "Subsonic", Host: "", Status: source.StatusUnchecked, InSearch: true, Local: false,
 		})
 	}
 

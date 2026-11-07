@@ -4,10 +4,10 @@
 package sourcecard
 
 import (
+	"cmp"
 	"context"
 	"strconv"
 
-	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
@@ -27,6 +27,9 @@ type Source struct {
 	Name string
 	// Kind is the kind of source, such as "local" or "subsonic".
 	Kind string
+	// Label names the source's kind as its connection does, such as Jellyfin, or is "" for a kind
+	// no driver declares.
+	Label string
 	// Host is the host name a YouTube or SoundCloud card starts its details with, such as
 	// youtube.com.
 	Host string
@@ -141,39 +144,14 @@ func Polling(minutes int) string {
 // KindName names the kind of a source as the Sources cards and the Settings view do.
 //
 // Returns:
-//   - string: the name, such as files or Subsonic, or the kind as it is for a kind the cards do
-//     not know.
+//   - string: the name, such as files or Subsonic, or the kind as it is for a kind no driver
+//     declares.
 func (src *Source) KindName() string {
 	if src.Local {
 		return FilesCopy
 	}
 
-	return KindLabel(src.Kind)
-}
-
-// KindLabel names a kind of server or account as the Sources cards and the add menu do.
-//
-// Parameters:
-//   - kind: the kind, such as subsonic.
-//
-// Returns:
-//   - string: the name, such as Subsonic, or the kind as it is for a kind the cards do not
-//     know.
-func KindLabel(kind string) string {
-	switch kind {
-	case accounts.KindSubsonic:
-		return "Subsonic"
-	case accounts.KindJellyfin:
-		return "Jellyfin"
-	case accounts.KindPlex:
-		return "Plex"
-	case accounts.KindYouTube:
-		return "YouTube"
-	case accounts.KindSoundCloud:
-		return "SoundCloud"
-	default:
-		return kind
-	}
+	return cmp.Or(src.Label, src.Kind)
 }
 
 // SearchWord says whether a search of every source asks the source.

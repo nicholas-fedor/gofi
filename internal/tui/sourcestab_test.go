@@ -60,7 +60,7 @@ func TestCardSources(t *testing.T) {
 
 	shown[2].Test = nil
 	assert.Equal(t, sourcecard.Source{
-		Test: nil, Err: nil, Key: designtest.ServerKey, Name: boardServerName, Kind: accounts.KindSubsonic,
+		Test: nil, Err: nil, Key: designtest.ServerKey, Name: boardServerName, Kind: accounts.KindSubsonic, Label: "Subsonic",
 		Host: "", Status: source.StatusOffline, InSearch: true, Local: false,
 	}, shown[2])
 	assert.Nil(t, shown[0].Test, "the local files have nothing to test")

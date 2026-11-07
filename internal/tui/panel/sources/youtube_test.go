@@ -102,7 +102,7 @@ func TestYouTubeCards(t *testing.T) {
 			t.Parallel()
 
 			s, lineup, _, _ := newTestState(t, []sourcecard.Source{{
-				Test: nil, Err: tt.err, Key: accountstest.YouTubeKey, Name: "YouTube", Kind: accounts.KindYouTube,
+				Test: nil, Err: tt.err, Key: accountstest.YouTubeKey, Name: "YouTube", Kind: accounts.KindYouTube, Label: "YouTube",
 				Host: "youtube.com", Status: source.StatusConnected, InSearch: true, Local: false,
 			}})
 			lineup.playlists[accountstest.YouTubeKey] = accountstest.YouTubePlaylists

@@ -101,24 +101,3 @@ type Deps struct {
 func (d *Deps) Serves(kind *Kind) bool {
 	return d.Accounts != nil && (kind.newForm == nil || (d.Tools.Probe != nil && d.Tools.Browsers != nil))
 }
-
-// declared returns kind with what it declares of itself, as the accounts hand it out. A kind the
-// accounts do not declare, or a dialog with no accounts, keeps the kind as it is.
-//
-// Parameters:
-//   - kind: the kind.
-//
-// Returns:
-//   - Kind: the kind, declared.
-func (d *Deps) declared(kind Kind) Kind {
-	if d.Accounts == nil {
-		return kind
-	}
-
-	decl, err := d.Accounts.Declaration(kind.Name)
-	if err == nil {
-		kind.declare(&decl)
-	}
-
-	return kind
-}

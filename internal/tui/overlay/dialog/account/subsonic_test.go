@@ -39,7 +39,7 @@ func TestSubsonic(t *testing.T) {
 	assert.True(t, key.Fields[1].Secret)
 
 	deps := Deps{Accounts: accountstest.NewAccounts(t)}
-	declared, err := signin.MethodNamed(deps.declared(kind).Decl.Methods, signin.MethodAPIKey)
+	declared, err := signin.MethodNamed(withDeclaration(deps.Accounts, kind).Decl.Methods, signin.MethodAPIKey)
 	require.NoError(t, err)
 	assert.True(t, declared.Fields[1].Kept)
 }

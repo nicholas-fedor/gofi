@@ -8,7 +8,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/browsers"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp/toolchain"
-	"github.com/nicholas-fedor/gofi/internal/tui/components/sourcecard"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	signindialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/status"
@@ -42,7 +41,7 @@ const (
 //   - Kind: the declaration.
 func YouTube() Kind {
 	return Kind{
-		Name: accounts.KindYouTube, Label: sourcecard.KindLabel(accounts.KindYouTube),
+		Name: accounts.KindYouTube, Label: "",
 		Title: youTubeTitle, Relink: "", Width: signindialog.CodeWidth, Rows: 0,
 		TitlesSignIn: true, Header: nil, Decl: undeclared(accounts.KindYouTube),
 		newForm: func(host *formHost) formHook { return newYouTubeForm(host) },

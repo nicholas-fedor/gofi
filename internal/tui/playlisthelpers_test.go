@@ -155,7 +155,7 @@ func playlistsModelWith(t *testing.T, own *playlists.Library, more ...source.Con
 func youtubeLister(lister *fakePlaylists) source.Connection {
 	return source.Connection{
 		Browser: lister, Lists: lister, Searcher: &library.Searcher{Reply: library.AnswerWith(0, catalog.Results{}, nil)},
-		Key: boardYouTubeKey, Name: "YouTube", Kind: accounts.KindYouTube,
+		Key: boardYouTubeKey, Name: "YouTube", Kind: accounts.KindYouTube, Label: "YouTube",
 		Sorts: []catalog.AlbumSort{catalog.SortAdded}, Status: source.StatusUnchecked, InSearch: true, PlaylistsOnly: true,
 	}
 }
@@ -173,7 +173,7 @@ func youtubeLister(lister *fakePlaylists) source.Connection {
 func playlistServer(key, name string, lister *fakePlaylists) source.Connection {
 	return source.Connection{
 		Browser: lister, Lists: lister, Searcher: &library.Searcher{Reply: library.AnswerWith(0, catalog.Results{}, nil)},
-		Key: key, Name: name, Kind: "subsonic", Status: source.StatusConnected, InSearch: true,
+		Key: key, Name: name, Kind: "subsonic", Label: "Subsonic", Status: source.StatusConnected, InSearch: true,
 	}
 }
 

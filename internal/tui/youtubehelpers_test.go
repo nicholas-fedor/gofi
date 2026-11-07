@@ -35,7 +35,7 @@ func newFakeYouTube(t *testing.T) *accountstest.YouTube {
 	t.Helper()
 
 	return accountstest.NewYouTube(t, &source.Connection{
-		Key: boardYouTubeKey, Name: "YouTube", Kind: "youtube", Host: youtubeHost, InSearch: true,
+		Key: boardYouTubeKey, Name: "YouTube", Kind: "youtube", Label: "YouTube", Host: youtubeHost, InSearch: true,
 		Status: source.StatusUnchecked,
 	})
 }

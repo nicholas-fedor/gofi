@@ -235,7 +235,7 @@ func NewSignIn(deps Deps, kind Kind, src *signindialog.Source) *Dialog {
 // Returns:
 //   - *Dialog: the dialog.
 func newDialog(deps Deps, kind Kind) *Dialog {
-	kind = deps.declared(kind)
+	kind = withDeclaration(deps.Accounts, kind)
 
 	fields := kind.fields()
 	names := make([]string, 0, len(fields))

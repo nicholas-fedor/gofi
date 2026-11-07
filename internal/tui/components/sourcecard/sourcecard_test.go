@@ -31,18 +31,15 @@ func TestPolling(t *testing.T) {
 
 // TestKindName covers the kind a source shows:
 //   - files for the local files.
-//   - the name of a known kind of server or account.
-//   - an unknown kind as it is.
+//   - the label its connection gives a kind of server or account.
+//   - a kind with no label as it is.
 func TestKindName(t *testing.T) {
 	t.Parallel()
 
-	assert.Equal(t, FilesCopy, (&Source{Local: true}).KindName())
-	assert.Equal(t, "Subsonic", (&Source{Kind: accounts.KindSubsonic}).KindName())
-	assert.Equal(t, "Jellyfin", KindLabel(accounts.KindJellyfin))
-	assert.Equal(t, "Plex", KindLabel(accounts.KindPlex))
-	assert.Equal(t, "YouTube", KindLabel(accounts.KindYouTube))
-	assert.Equal(t, "SoundCloud", KindLabel(accounts.KindSoundCloud))
-	assert.Equal(t, "mystery", KindLabel("mystery"))
+	assert.Equal(t, FilesCopy, (&Source{Local: true, Label: "Local"}).KindName())
+	assert.Equal(t, "Subsonic", (&Source{Kind: accounts.KindSubsonic, Label: "Subsonic"}).KindName())
+	assert.Equal(t, "SoundCloud", (&Source{Kind: accounts.KindSoundCloud, Label: "SoundCloud"}).KindName())
+	assert.Equal(t, "mystery", (&Source{Kind: "mystery", Label: ""}).KindName())
 }
 
 // TestSearchWord covers a source's place in a search of every source.

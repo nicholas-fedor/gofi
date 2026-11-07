@@ -18,3 +18,11 @@ const (
 	// their entries.
 	PlaylistsKey = "gofi"
 )
+
+// The labels of gofi's built-in sources, as gofi names their kinds.
+const (
+	// LocalLabel names the local music folders.
+	LocalLabel = "Local"
+	// RadioLabel names internet radio.
+	RadioLabel = "Internet radio"
+)

@@ -4,13 +4,13 @@
 package account
 
 import (
+	"cmp"
 	"errors"
 	"slices"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
-	"github.com/nicholas-fedor/gofi/internal/tui/components/sourcecard"
 	signindialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/status"
 )
@@ -30,7 +30,9 @@ type Kind struct {
 	Decl *accounts.Declaration
 	// Name is the kind, as the accounts manager names it, such as subsonic.
 	Name string
-	// Label names the kind in the add source menu, such as Navidrome / Subsonic.
+	// Label names the kind in the add source menu. A kind whose board words it apart from the
+	// label it declares keeps the dialog's own copy, such as Navidrome / Subsonic. Any other kind
+	// takes the label it declares, such as Jellyfin, once it is declared.
 	Label string
 	// Title is the title of the dialog that adds a source of the kind.
 	Title string
@@ -163,7 +165,7 @@ const (
 //   - Kind: the declaration.
 func Jellyfin() Kind {
 	return Kind{
-		Name: accounts.KindJellyfin, Label: sourcecard.KindLabel(accounts.KindJellyfin),
+		Name: accounts.KindJellyfin, Label: "",
 		Title: jellyfinTitle, Relink: "", Width: jellyfinWidth, Rows: jellyfinRows,
 		Header: nil, Failures: nil, TitlesSignIn: false, Decl: undeclared(accounts.KindJellyfin), newForm: nil,
 		Methods: []Method{
@@ -192,7 +194,7 @@ func Jellyfin() Kind {
 //   - Kind: the declaration.
 func Plex() Kind {
 	return Kind{
-		Name: accounts.KindPlex, Label: sourcecard.KindLabel(accounts.KindPlex),
+		Name: accounts.KindPlex, Label: "",
 		Title: plexTitle, Relink: linkAgainCopy, Width: signindialog.CodeWidth, Rows: 0,
 		Header: nil, Failures: nil, TitlesSignIn: false, Decl: undeclared(accounts.KindPlex), newForm: nil,
 		Methods: []Method{{
@@ -213,6 +215,24 @@ func Plex() Kind {
 //   - []Kind: the declarations: Jellyfin, Navidrome / Subsonic, Plex, SoundCloud and YouTube.
 func Kinds() []Kind {
 	return []Kind{Jellyfin(), Subsonic(), Plex(), SoundCloud(), YouTube()}
+}
+
+// Declared returns every kind the account dialog serves, as [Kinds] lists them, each with what
+// accts declares of it, such as its label. A kind accts do not declare, or every kind with no
+// accts, stays as [Kinds] lists it.
+//
+// Parameters:
+//   - accts: hands out what each kind declares, or nil.
+//
+// Returns:
+//   - []Kind: the kinds, declared.
+func Declared(accts Accounts) []Kind {
+	kinds := Kinds()
+	for i := range kinds {
+		kinds[i] = withDeclaration(accts, kinds[i])
+	}
+
+	return kinds
 }
 
 // Named returns the declaration of the kind the accounts manager names name, from [Kinds].
@@ -251,13 +271,15 @@ func (k *Kind) Word(err error) form.Status {
 	return status.Failed(err)
 }
 
-// declare gives the kind what it declares of itself: the declaration, the page each of its codes
-// shows alone on, and the redirect address its header names.
+// declare gives the kind what it declares of itself: the declaration, its label where the dialog
+// has no copy of its own, the page each of its codes shows alone on, and the redirect address its
+// header names.
 //
 // Parameters:
 //   - decl: the kind's declaration, as the accounts hand it out.
 func (k *Kind) declare(decl *accounts.Declaration) {
 	k.Decl = decl
+	k.Label = cmp.Or(k.Label, decl.Label)
 	k.Methods = slices.Clone(k.Methods)
 
 	for i := range k.Methods {
@@ -357,6 +379,28 @@ func fieldPassword() Field {
 		Name: signin.FieldPassword, Label: signindialog.PasswordCopy, What: "password", Secret: true, Visible: false,
 		Address: false,
 	}
+}
+
+// withDeclaration returns kind with what it declares of itself, as accts hand it out. A kind accts
+// do not declare, or a dialog with no accts, keeps the kind as it is.
+//
+// Parameters:
+//   - accts: hands out what each kind declares, or nil.
+//   - kind: the kind.
+//
+// Returns:
+//   - Kind: the kind, declared.
+func withDeclaration(accts Accounts, kind Kind) Kind {
+	if accts == nil {
+		return kind
+	}
+
+	decl, err := accts.Declaration(kind.Name)
+	if err == nil {
+		kind.declare(&decl)
+	}
+
+	return kind
 }
 
 // undeclared returns the declaration of a kind before the accounts hand out its own: its name, with

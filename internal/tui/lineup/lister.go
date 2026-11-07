@@ -164,8 +164,8 @@ func (l lister) Sources() []sourcecard.Source {
 		src := &listed[i]
 
 		shown = append(shown, sourcecard.Source{
-			Test: src.Test, Err: src.Err, Key: src.Key, Name: src.Name, Kind: src.Kind, Host: src.Host,
-			Status: src.Status, InSearch: src.InSearch, Local: src.Key == source.LocalKey,
+			Test: src.Test, Err: src.Err, Key: src.Key, Name: src.Name, Kind: src.Kind, Label: src.Label,
+			Host: src.Host, Status: src.Status, InSearch: src.InSearch, Local: src.Key == source.LocalKey,
 		})
 	}
 

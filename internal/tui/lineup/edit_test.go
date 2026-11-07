@@ -72,7 +72,7 @@ func TestLineupAdd(t *testing.T) {
 	t.Parallel()
 
 	server := func(key, name string) source.Connection {
-		return source.Connection{Key: key, Name: name, Kind: "subsonic", Status: source.StatusUnchecked, InSearch: true}
+		return source.Connection{Key: key, Name: name, Kind: "subsonic", Label: "Subsonic", Status: source.StatusUnchecked, InSearch: true}
 	}
 
 	set := New(t.Context(), []source.Connection{

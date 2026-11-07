@@ -84,8 +84,9 @@ func newMouseRig(t *testing.T, width, height int) *mouseRig {
 }
 
 // rigOver builds a model with the mouse on over two sources: the local files, listed by browser,
-// and a server that holds thirty albums. It sizes the model to a window and lands the pages the
-// first frame asks for. Then it plays the design state.
+// and a server that holds thirty albums. Its sign-ins go to the design fakes of each kind, which
+// declare the labels the add source menu shows. It sizes the model to a window and lands the
+// pages the first frame asks for. Then it plays the design state.
 //
 // Parameters:
 //   - t: the test.
@@ -114,11 +115,12 @@ func rigOver(t *testing.T, width, height int, browser source.Browser, files *fak
 				Sorts: local.AlbumSorts(), Status: source.StatusConnected, InSearch: true,
 			}),
 			withCapabilities(source.Connection{
-				Browser: server, Searcher: tested, Test: tested.Test, Err: nil, Key: "server:1", Name: "server 1", Kind: "subsonic",
+				Browser: server, Searcher: tested, Test: tested.Test, Err: nil, Key: "server:1", Name: "server 1", Kind: "subsonic", Label: "Subsonic",
 				Sorts: nil, Status: source.StatusConnected, InSearch: true,
 			}),
 		},
 		Themes: themes, Theme: "gofi", Appearance: "dark", Log: zerolog.Nop(), Admin: admin, Mouse: true,
+		SignIn: accounts.NewAccounts(t),
 	})
 
 	clock := &testClock{now: time.Date(2026, time.October, 9, 12, 0, 0, 0, time.UTC)}

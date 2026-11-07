@@ -75,7 +75,7 @@ func sourcesViewOf(t *testing.T, set *lineup.Lineup, admin sourceAdmin, log *zer
 		State: nil, Gone: nil, Now: nil,
 	}, sourcesview.Deps{
 		Lineup: set.Tab(lineup.Albums, nil, ""), Accounts: admin, Backend: admin, Folders: admin, Log: log,
-		Kinds: addKinds(),
+		Kinds: addKinds(accountstest.NewAccounts(t)),
 	})
 }
 
@@ -118,16 +118,16 @@ func boardLineup(server *accountstest.TestedServer) []source.Connection {
 		},
 		{
 			Browser: nil, Searcher: server, Test: server.Test, Err: nil, Key: accountstest.JellyfinKey, Name: "Jellyfin",
-			Kind: accounts.KindJellyfin, Status: source.StatusConnected, InSearch: true,
+			Kind: accounts.KindJellyfin, Label: "Jellyfin", Status: source.StatusConnected, InSearch: true,
 		},
 		{
 			Browser: nil, Searcher: server, Test: server.Test, Err: nil, Key: designtest.ServerKey, Name: boardServerName,
-			Kind: accounts.KindSubsonic, Status: source.StatusConnected, InSearch: true,
+			Kind: accounts.KindSubsonic, Label: "Subsonic", Status: source.StatusConnected, InSearch: true,
 		},
 		{
 			Browser: source.Unreachable{Err: nil}, Searcher: source.Unreachable{Err: nil},
 			Err: fmt.Errorf("connect Plex: %w: %w", source.ErrSignIn, secrets.ErrNotFound), Key: accountstest.PlexKey,
-			Name: "Plex", Kind: accounts.KindPlex, Status: source.StatusSignIn, InSearch: false,
+			Name: "Plex", Kind: accounts.KindPlex, Label: "Plex", Status: source.StatusSignIn, InSearch: false,
 		},
 	}
 }
@@ -185,7 +185,7 @@ func youtubeBoardSource(acct accounts.Account) boardSource {
 	return boardSource{
 		src: source.Connection{
 			Browser: nil, Searcher: tested, Test: tested.Test, Err: nil, Key: boardYouTubeKey,
-			Name: "YouTube", Kind: accounts.KindYouTube, Host: youtubeHost, Status: source.StatusConnected, InSearch: true,
+			Name: "YouTube", Kind: accounts.KindYouTube, Label: "YouTube", Host: youtubeHost, Status: source.StatusConnected, InSearch: true,
 			PlaylistsOnly: true,
 		},
 		acct: acct,

@@ -152,7 +152,7 @@ func TestNewFollowsRegistry(t *testing.T) {
 	<-m.listings
 
 	registry.Put(&source.Connection{
-		Key: "subsonic:9", Name: "Den", Kind: "subsonic", Status: source.StatusUnchecked, InSearch: true,
+		Key: "subsonic:9", Name: "Den", Kind: "subsonic", Label: "Subsonic", Status: source.StatusUnchecked, InSearch: true,
 	})
 
 	m.liveMsg(live.ListedMsg{Listing: <-m.listings})

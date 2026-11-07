@@ -188,7 +188,7 @@ func sourcesModel(t *testing.T) (*Model, *accountstest.SourceAdmin) {
 		{
 			Browser: listingBrowser(designtest.ServerKey, 3, 3), Searcher: tested, Test: tested.Test, Err: nil,
 			Key:  designtest.ServerKey,
-			Name: boardServerName, Kind: accounts.KindSubsonic, Status: source.StatusUnchecked, InSearch: true,
+			Name: boardServerName, Kind: accounts.KindSubsonic, Label: "Subsonic", Status: source.StatusUnchecked, InSearch: true,
 		},
 	}
 

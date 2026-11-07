@@ -86,7 +86,7 @@ func sortModel(t *testing.T) (*Model, *fakeBrowser, *sampleBrowser) {
 				Status: source.StatusConnected, InSearch: true,
 			}),
 			withCapabilities(source.Connection{
-				Browser: server, Sorts: catalog.AlbumSorts(), Key: "server:1", Name: "server 1", Kind: "subsonic",
+				Browser: server, Sorts: catalog.AlbumSorts(), Key: "server:1", Name: "server 1", Kind: "subsonic", Label: "Subsonic",
 				Status: source.StatusUnchecked, InSearch: true,
 			}),
 		},

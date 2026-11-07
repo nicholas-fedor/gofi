@@ -55,7 +55,7 @@ func mockSources(t *testing.T, n int) []source.Connection {
 	for i := range n {
 		list = append(list, source.Connection{
 			Browser: sourcemocks.NewMockBrowser(t), Searcher: sourcemocks.NewMockSearcher(t), Err: nil,
-			Key: "s" + strconv.Itoa(i), Name: "source " + strconv.Itoa(i), Kind: "subsonic",
+			Key: "s" + strconv.Itoa(i), Name: "source " + strconv.Itoa(i), Kind: "subsonic", Label: "Subsonic",
 			Status: source.StatusUnchecked, InSearch: true,
 		})
 	}

@@ -292,7 +292,7 @@ func searchModel(t *testing.T) (*Model, *tuimocks.MockControls, searchFakes) {
 		fakes.browsers[entry.key], fakes.searchers[entry.key] = browser, searcher
 		lineup = append(lineup, source.Connection{
 			Browser: browser, Searcher: searcher, Err: nil, Sorts: catalog.AlbumSorts(), Key: entry.key,
-			Name: entry.name, Kind: "subsonic", Status: source.StatusUnchecked, InSearch: entry.inSearch,
+			Name: entry.name, Kind: "subsonic", Label: "Subsonic", Status: source.StatusUnchecked, InSearch: entry.inSearch,
 		})
 	}
 

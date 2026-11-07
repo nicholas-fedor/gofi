@@ -71,7 +71,7 @@ func (m *Model) registerParts(lists *library.Lists) {
 
 	m.view.sources = sourcesview.New(m.runtime(tabSources), sourcesview.Deps{
 		Lineup:   m.lineup.Tab(lineup.Albums, &m.log, sourcesview.Title),
-		Accounts: admin, Backend: admin, Folders: admin, Log: &m.log, Kinds: addKinds(),
+		Accounts: admin, Backend: admin, Folders: admin, Log: &m.log, Kinds: addKinds(m.opts.SignIn),
 	})
 	m.view.nowPlaying = nowplaying.New(m.viewRuntime(), nowplaying.Deps{
 		Reports: &m.view.scrobble, ServiceName: scrobble.LabelOf,
@@ -126,12 +126,15 @@ func (m *Model) radioDeps() *radio.Deps {
 }
 
 // addKinds returns the kinds the account dialog adds, in its order, as the add source menu lists
-// them.
+// them, each with the label accts declare of it.
+//
+// Parameters:
+//   - accts: hands out what each kind declares, or nil.
 //
 // Returns:
 //   - []sourcesview.AddKind: each kind with its label.
-func addKinds() []sourcesview.AddKind {
-	declared := accountdialog.Kinds()
+func addKinds(accts accountdialog.Accounts) []sourcesview.AddKind {
+	declared := accountdialog.Declared(accts)
 	kinds := make([]sourcesview.AddKind, 0, len(declared))
 
 	for i := range declared {

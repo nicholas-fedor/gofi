@@ -121,9 +121,9 @@ func UserPosted(key string) bool {
 func SourceLabel(key string, kinds Declarer) string {
 	switch kind := kindOf(key); kind {
 	case source.LocalKey:
-		return "Local"
+		return source.LocalLabel
 	case source.RadioKey:
-		return "Internet radio"
+		return source.RadioLabel
 	case "":
 		return "Unknown"
 	default:
