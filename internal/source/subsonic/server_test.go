@@ -14,6 +14,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/e2e/fake/subsonictest"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
@@ -26,7 +27,7 @@ import (
 func TestServerAlbumTracks(t *testing.T) {
 	t.Parallel()
 
-	server, count := connected(t, fakeCatalog{albums: 3, total: true})
+	server, count := connected(t, subsonictest.Catalog{Albums: 3, Total: true})
 
 	tracks, err := server.AlbumTracks(t.Context(), "al1")
 	require.NoError(t, err)
@@ -104,7 +105,7 @@ func TestServerSearch(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			server, count := connected(t, fakeCatalog{albums: 3, total: true})
+			server, count := connected(t, subsonictest.Catalog{Albums: 3, Total: true})
 
 			results, err := server.Search(t.Context(), tt.query, media.KindAll, tt.limit)
 			require.NoError(t, err)
@@ -146,7 +147,7 @@ func TestServerSearchKind(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			server, count := connected(t, fakeCatalog{albums: 3, total: true})
+			server, count := connected(t, subsonictest.Catalog{Albums: 3, Total: true})
 
 			results, err := server.Search(t.Context(), "1", tt.kind, 2)
 			require.NoError(t, err)
@@ -168,7 +169,7 @@ func TestServerSearchKind(t *testing.T) {
 func TestServerSearchFailure(t *testing.T) {
 	t.Parallel()
 
-	fake := httptest.NewServer(http.HandlerFunc(fakeCatalog{albums: 1, total: true}.serve))
+	fake := httptest.NewServer(http.HandlerFunc(subsonictest.Catalog{Albums: 1, Total: true}.Serve))
 	t.Cleanup(fake.Close)
 
 	acct := accounts.Account{Kind: accounts.KindSubsonic, Name: "attic", URL: fake.URL, ID: 3}

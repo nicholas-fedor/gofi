@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/e2e/fake/jellyfintest"
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
@@ -18,10 +19,10 @@ import (
 func TestServerArt(t *testing.T) {
 	t.Parallel()
 
-	server, count := connected(t, fakeCatalog{albums: 2}, serverToken)
+	server, count := connected(t, jellyfintest.Catalog{Albums: 2}, jellyfintest.CatalogToken)
 
 	checkArt(t, server, []artCase{
-		{album: "j1", want: fakeCover("j1"), wantType: "image/jpeg"},
+		{album: "j1", want: jellyfintest.CatalogCover("j1"), wantType: "image/jpeg"},
 		{album: "j5", wantErr: ErrNotFound, noArt: true},
 		{album: "", wantErr: ErrNotFound, noArt: true},
 	})
@@ -35,7 +36,7 @@ func TestServerArt(t *testing.T) {
 func TestServerReports(t *testing.T) {
 	t.Parallel()
 
-	server, count := connected(t, fakeCatalog{albums: 1}, serverToken)
+	server, count := connected(t, jellyfintest.Catalog{Albums: 1}, jellyfintest.CatalogToken)
 	ctx := t.Context()
 	play := &source.Play{At: reportedAt, Ref: "t0-1", Title: "Song 0-1", Position: 0, Length: time.Minute}
 
@@ -48,7 +49,7 @@ func TestServerReports(t *testing.T) {
 	assert.Equal(t, 1, count.calls("/Sessions/Playing/Progress"))
 	assert.Equal(t, 1, count.calls("/Sessions/Playing/Stopped"))
 	assert.Zero(t, count.calls("/Sessions/Playing"), "a start report counts a play at once")
-	assert.Equal(t, []string{"datePlayed=2026-10-10T12%3A00%3A00Z&userId=" + serverUserID},
+	assert.Equal(t, []string{"datePlayed=2026-10-10T12%3A00%3A00Z&userId=" + jellyfintest.CatalogUserID},
 		count.sent("/UserPlayedItems/t0-1"))
 
 	missing := &source.Play{At: reportedAt, Ref: "t5-1", Title: "", Position: 0, Length: 0}

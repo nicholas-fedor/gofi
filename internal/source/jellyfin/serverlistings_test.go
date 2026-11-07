@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/e2e/fake/jellyfintest"
 	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
@@ -72,7 +73,7 @@ func TestServerListings(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			server, count := connected(t, fakeCatalog{albums: 3}, serverToken)
+			server, count := connected(t, jellyfintest.Catalog{Albums: 3}, jellyfintest.CatalogToken)
 
 			got, total, err := tt.list(t, server, tt.query)
 			if tt.wantErr != nil {
@@ -102,7 +103,7 @@ func TestServerListings(t *testing.T) {
 func TestServerListingsCarryKey(t *testing.T) {
 	t.Parallel()
 
-	server, _ := connected(t, fakeCatalog{albums: 1}, serverToken)
+	server, _ := connected(t, jellyfintest.Catalog{Albums: 1}, jellyfintest.CatalogToken)
 
 	artists, err := server.Artists(t.Context(), media.ListQuery{Offset: 0, Limit: 5})
 	require.NoError(t, err)

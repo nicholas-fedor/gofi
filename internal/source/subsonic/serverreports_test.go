@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/e2e/fake/subsonictest"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
@@ -22,10 +23,10 @@ import (
 func TestServerArt(t *testing.T) {
 	t.Parallel()
 
-	server, count := connected(t, fakeCatalog{albums: 2})
+	server, count := connected(t, subsonictest.Catalog{Albums: 2})
 
 	checkArt(t, server, []artCase{
-		{album: "al1", want: fakeCover("al1"), wantType: "image/png"},
+		{album: "al1", want: subsonictest.CatalogCover("al1"), wantType: "image/png"},
 		{album: "al9", wantErr: ErrNotFound, noArt: true},
 		{album: "empty", wantErr: httpx.ErrEmptyImage, noArt: true},
 	})
@@ -38,7 +39,7 @@ func TestServerArt(t *testing.T) {
 func TestServerReports(t *testing.T) {
 	t.Parallel()
 
-	server, count := connected(t, fakeCatalog{albums: 2})
+	server, count := connected(t, subsonictest.Catalog{Albums: 2})
 	ctx := t.Context()
 	play := &source.Play{At: reportedAt, Ref: "s1-2", Title: "Song 1-2", Position: time.Minute, Length: time.Minute}
 
@@ -73,7 +74,7 @@ func TestReportsSignIn(t *testing.T) {
 	ctx := t.Context()
 	play := &source.Play{At: reportedAt, Ref: "s0-1", Title: "Song 0-1", Position: 0, Length: 0}
 
-	refused, _ := connectedWithKey(t, fakeCatalog{albums: 1}, "wrong")
+	refused, _ := connectedWithKey(t, subsonictest.Catalog{Albums: 1}, "wrong")
 
 	for name, report := range map[string]func() error{
 		"playing": func() error { return refused.ReportPlaying(ctx, play) },
@@ -84,7 +85,7 @@ func TestReportsSignIn(t *testing.T) {
 
 	require.NoError(t, refused.ReportStopped(ctx, play))
 
-	working, _ := connected(t, fakeCatalog{albums: 1})
+	working, _ := connected(t, subsonictest.Catalog{Albums: 1})
 
 	err := working.ReportPlayed(ctx, &source.Play{
 		At: reportedAt, Ref: "s4-1", Title: "", Position: 0,

@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/e2e/fake/jellyfintest"
 	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
@@ -20,7 +21,7 @@ import (
 func TestServerSearch(t *testing.T) {
 	t.Parallel()
 
-	server, count := connected(t, fakeCatalog{albums: 3}, serverToken)
+	server, count := connected(t, jellyfintest.Catalog{Albums: 3}, jellyfintest.CatalogToken)
 	ctx := t.Context()
 
 	results, err := server.Search(ctx, "1", media.KindAll, 2)
@@ -51,7 +52,7 @@ func TestServerSearch(t *testing.T) {
 	assert.Empty(t, results.Tracks)
 	assert.Equal(t, 3, count.total(), "a blank query sends no request")
 
-	refused, _ := connected(t, fakeCatalog{albums: 3}, "wrong")
+	refused, _ := connected(t, jellyfintest.Catalog{Albums: 3}, "wrong")
 
 	_, err = refused.Search(ctx, "1", media.KindAll, 2)
 	require.ErrorIs(t, err, ErrBadCredentials)
@@ -93,7 +94,7 @@ func TestServerSearchKind(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			server, count := connected(t, fakeCatalog{albums: 3}, serverToken)
+			server, count := connected(t, jellyfintest.Catalog{Albums: 3}, jellyfintest.CatalogToken)
 
 			results, err := server.Search(t.Context(), "1", tt.kind, 2)
 			require.NoError(t, err)

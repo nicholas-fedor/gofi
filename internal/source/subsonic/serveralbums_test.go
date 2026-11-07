@@ -13,6 +13,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/e2e/fake/subsonictest"
 	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
@@ -28,7 +29,7 @@ func TestServerAlbums(t *testing.T) {
 		// name names the case.
 		name string
 		// catalog is what the server holds.
-		catalog fakeCatalog
+		catalog subsonictest.Catalog
 		// query is the page asked for.
 		query media.AlbumQuery
 		// wantErr is the error the page should fail with, or nil.
@@ -43,55 +44,55 @@ func TestServerAlbums(t *testing.T) {
 		artists int
 	}{
 		{
-			name: "first page", catalog: fakeCatalog{albums: 5, total: true},
+			name: "first page", catalog: subsonictest.Catalog{Albums: 5, Total: true},
 			query: media.AlbumQuery{Artist: "", Offset: 0, Limit: 2}, want: []string{"al0", "al1"}, total: 5, lists: 1,
 		},
 		{
-			name: "short last page", catalog: fakeCatalog{albums: 5, total: true},
+			name: "short last page", catalog: subsonictest.Catalog{Albums: 5, Total: true},
 			query: media.AlbumQuery{Artist: "", Offset: 4, Limit: 2}, want: []string{"al4"}, total: 5, lists: 1,
 		},
 		{
-			name: "past the end", catalog: fakeCatalog{albums: 5, total: true},
+			name: "past the end", catalog: subsonictest.Catalog{Albums: 5, Total: true},
 			query: media.AlbumQuery{Artist: "", Offset: 9, Limit: 2}, want: []string{}, total: 5, lists: 1,
 		},
 		{
-			name: "no total from the server", catalog: fakeCatalog{albums: 5, total: false},
+			name: "no total from the server", catalog: subsonictest.Catalog{Albums: 5, Total: false},
 			query: media.AlbumQuery{Artist: "", Offset: 0, Limit: 2}, want: []string{"al0", "al1"},
 			total: media.TotalUnknown, lists: 1,
 		},
 		{
-			name: "page larger than one call", catalog: fakeCatalog{albums: 700, total: true},
+			name: "page larger than one call", catalog: subsonictest.Catalog{Albums: 700, Total: true},
 			query: media.AlbumQuery{Artist: "", Offset: 100, Limit: 600}, want: numbered("al", 100, 700), total: 700,
 			lists: 2,
 		},
 		{
-			name: "large page that ends early", catalog: fakeCatalog{albums: 520, total: true},
+			name: "large page that ends early", catalog: subsonictest.Catalog{Albums: 520, Total: true},
 			query: media.AlbumQuery{Artist: "", Offset: 0, Limit: 600}, want: numbered("al", 0, 520), total: 520,
 			lists: 2,
 		},
 		{
-			name: "artist's albums", catalog: fakeCatalog{albums: 5, total: true},
+			name: "artist's albums", catalog: subsonictest.Catalog{Albums: 5, Total: true},
 			query: media.AlbumQuery{Artist: "ar1", Offset: 0, Limit: 10}, want: []string{"al2", "al3"}, total: 2,
 			artists: 1,
 		},
 		{
-			name: "page of an artist's albums", catalog: fakeCatalog{albums: 5, total: true},
+			name: "page of an artist's albums", catalog: subsonictest.Catalog{Albums: 5, Total: true},
 			query: media.AlbumQuery{Artist: "ar1", Offset: 1, Limit: 1}, want: []string{"al3"}, total: 2, artists: 1,
 		},
 		{
-			name: "past an artist's albums", catalog: fakeCatalog{albums: 5, total: true},
+			name: "past an artist's albums", catalog: subsonictest.Catalog{Albums: 5, Total: true},
 			query: media.AlbumQuery{Artist: "ar2", Offset: 1, Limit: 1}, want: []string{}, total: 1, artists: 1,
 		},
 		{
-			name: "unknown artist", catalog: fakeCatalog{albums: 5, total: true},
+			name: "unknown artist", catalog: subsonictest.Catalog{Albums: 5, Total: true},
 			query: media.AlbumQuery{Artist: "ar9", Offset: 0, Limit: 1}, wantErr: ErrNotFound, artists: 1,
 		},
 		{
-			name: "negative offset", catalog: fakeCatalog{albums: 5, total: true},
+			name: "negative offset", catalog: subsonictest.Catalog{Albums: 5, Total: true},
 			query: media.AlbumQuery{Artist: "", Offset: -1, Limit: 2}, wantErr: media.ErrBadAlbumQuery,
 		},
 		{
-			name: "empty page", catalog: fakeCatalog{albums: 5, total: true},
+			name: "empty page", catalog: subsonictest.Catalog{Albums: 5, Total: true},
 			query: media.AlbumQuery{Artist: "ar1", Offset: 0, Limit: 0}, wantErr: media.ErrBadAlbumQuery,
 		},
 	}
@@ -125,7 +126,7 @@ func TestServerAlbums(t *testing.T) {
 func TestServerAlbumsSplitsLargePages(t *testing.T) {
 	t.Parallel()
 
-	server, count := connected(t, fakeCatalog{albums: 700, total: true})
+	server, count := connected(t, subsonictest.Catalog{Albums: 700, Total: true})
 
 	page, err := server.Albums(t.Context(), media.AlbumQuery{Artist: "", Offset: 100, Limit: 600})
 	require.NoError(t, err)
@@ -192,7 +193,7 @@ func TestServerAlbumsSorted(t *testing.T) {
 		t.Run(tt.sort.String(), func(t *testing.T) {
 			t.Parallel()
 
-			server, count := connected(t, fakeCatalog{list: fakeDiscography(), albums: 0, total: true})
+			server, count := connected(t, subsonictest.Catalog{List: subsonictest.CatalogDiscography(), Albums: 0, Total: true})
 
 			page, err := server.Albums(t.Context(), media.AlbumQuery{Artist: "", Offset: 0, Limit: 10, Sort: tt.sort})
 			require.NoError(t, err)
@@ -255,7 +256,7 @@ func TestServerArtistAlbumsSorted(t *testing.T) {
 		t.Run(tt.query.Sort.String()+"/"+strconv.Itoa(tt.query.Offset), func(t *testing.T) {
 			t.Parallel()
 
-			server, count := connected(t, fakeCatalog{list: fakeDiscography(), albums: 0, total: true})
+			server, count := connected(t, subsonictest.Catalog{List: subsonictest.CatalogDiscography(), Albums: 0, Total: true})
 
 			page, err := server.Albums(t.Context(), tt.query)
 			require.NoError(t, err)
@@ -269,7 +270,7 @@ func TestServerArtistAlbumsSorted(t *testing.T) {
 	t.Run("random", func(t *testing.T) {
 		t.Parallel()
 
-		server, count := connected(t, fakeCatalog{list: fakeDiscography(), albums: 0, total: true})
+		server, count := connected(t, subsonictest.Catalog{List: subsonictest.CatalogDiscography(), Albums: 0, Total: true})
 
 		page, err := server.Albums(t.Context(), media.AlbumQuery{Artist: "ar1", Offset: 0, Limit: 2, Sort: media.SortRandom})
 		require.NoError(t, err)
@@ -290,7 +291,7 @@ func TestServerAlbumsRandom(t *testing.T) {
 	t.Run("sample", func(t *testing.T) {
 		t.Parallel()
 
-		server, count := connected(t, fakeCatalog{list: fakeDiscography(), albums: 0, total: true})
+		server, count := connected(t, subsonictest.Catalog{List: subsonictest.CatalogDiscography(), Albums: 0, Total: true})
 
 		page, err := server.Albums(t.Context(), media.AlbumQuery{Artist: "", Offset: 0, Limit: 4, Sort: media.SortRandom})
 		require.NoError(t, err)
@@ -309,7 +310,7 @@ func TestServerAlbumsRandom(t *testing.T) {
 	t.Run("large sample", func(t *testing.T) {
 		t.Parallel()
 
-		server, count := connected(t, fakeCatalog{list: nil, albums: 700, total: true})
+		server, count := connected(t, subsonictest.Catalog{List: nil, Albums: 700, Total: true})
 
 		page, err := server.Albums(t.Context(), media.AlbumQuery{Artist: "", Offset: 0, Limit: 600, Sort: media.SortRandom})
 		require.NoError(t, err)
@@ -323,7 +324,7 @@ func TestServerAlbumsRandom(t *testing.T) {
 		t.Run("past the sample/"+artist, func(t *testing.T) {
 			t.Parallel()
 
-			server, count := connected(t, fakeCatalog{list: fakeDiscography(), albums: 0, total: true})
+			server, count := connected(t, subsonictest.Catalog{List: subsonictest.CatalogDiscography(), Albums: 0, Total: true})
 
 			page, err := server.Albums(t.Context(), media.AlbumQuery{
 				Artist: artist, Offset: 4, Limit: 4, Sort: media.SortRandom,
@@ -342,7 +343,7 @@ func TestServerAlbumsUnknownSort(t *testing.T) {
 	t.Parallel()
 
 	for _, artist := range []string{"", "ar1"} {
-		server, count := connected(t, fakeCatalog{list: fakeDiscography(), albums: 0, total: true})
+		server, count := connected(t, subsonictest.Catalog{List: subsonictest.CatalogDiscography(), Albums: 0, Total: true})
 
 		_, err := server.Albums(t.Context(), media.AlbumQuery{
 			Artist: artist, Offset: 0, Limit: 4, Sort: media.AlbumSort(99),

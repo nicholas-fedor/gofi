@@ -14,6 +14,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/e2e/fake/jellyfintest"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/source"
@@ -32,15 +33,15 @@ import (
 // Returns:
 //   - *server: the connected server, keyed jellyfin:7.
 //   - *counter: the requests sent.
-func connectedPlaylists(t *testing.T, lists []Item) (*server, *counter) {
+func connectedPlaylists(t *testing.T, lists []jellyfintest.Item) (*server, *counter) {
 	t.Helper()
 
-	catalog := fakeCatalog{albums: 2}
+	catalog := jellyfintest.Catalog{Albums: 2}
 
 	fake := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		query := r.URL.Query()
-		authorized := strings.Contains(r.Header.Get("Authorization"), `Token="`+serverToken+`"`) &&
-			query.Get("userId") == serverUserID
+		authorized := strings.Contains(r.Header.Get("Authorization"), `Token="`+jellyfintest.CatalogToken+`"`) &&
+			query.Get("userId") == jellyfintest.CatalogUserID
 
 		switch {
 		case authorized && r.URL.Path == "/Items" && query.Get("IncludeItemTypes") == "Playlist":
@@ -50,19 +51,19 @@ func connectedPlaylists(t *testing.T, lists []Item) (*server, *counter) {
 				return
 			}
 
-			catalog.page(w, query, "SortName", slices.Clone(lists))
+			catalog.Page(w, query, "SortName", slices.Clone(lists))
 		case authorized && r.URL.Path == "/Playlists/jp0/Items":
-			entries := slices.Concat(asAudio(catalog.trackItems(1)), []Item{{ID: "v1", Name: "Video", Type: "MusicVideo"}},
-				asAudio(catalog.trackItems(0)))
+			entries := slices.Concat(asAudio(catalog.TrackItems(1)), []jellyfintest.Item{{ID: "v1", Name: "Video", Type: "MusicVideo"}},
+				asAudio(catalog.TrackItems(0)))
 
-			catalog.reply(w, query, entries, len(entries))
+			catalog.Reply(w, query, entries, len(entries))
 		case authorized && r.URL.Path == "/Playlists/jp1/Items":
-			catalog.reply(w, query, nil, 0)
+			catalog.Reply(w, query, nil, 0)
 		case r.URL.Path == "/Items/jp0/Images/Primary":
 			w.Header().Set("Content-Type", "image/jpeg")
-			_, _ = w.Write(fakeCover("jp0"))
+			_, _ = w.Write(jellyfintest.CatalogCover("jp0"))
 		default:
-			catalog.serve(w, r)
+			catalog.Serve(w, r)
 		}
 	}))
 	t.Cleanup(fake.Close)
@@ -70,10 +71,10 @@ func connectedPlaylists(t *testing.T, lists []Item) (*server, *counter) {
 	client, count := countingClient()
 	acct := accounts.Account{
 		Kind: accounts.KindJellyfin, Name: "den", URL: fake.URL, ID: 7,
-		Extra: map[string]string{ExtraUser: serverUserID, ExtraDevice: "device-1"},
+		Extra: map[string]string{ExtraUser: jellyfintest.CatalogUserID, ExtraDevice: "device-1"},
 	}
 
-	server, err := newServer(&acct, map[string]secrets.Secret{FieldToken: secrets.New(serverToken)},
+	server, err := newServer(&acct, map[string]secrets.Secret{FieldToken: secrets.New(jellyfintest.CatalogToken)},
 		client, streamContainers)
 	require.NoError(t, err)
 
@@ -86,8 +87,8 @@ func connectedPlaylists(t *testing.T, lists []Item) (*server, *counter) {
 //   - items: the items, which are changed.
 //
 // Returns:
-//   - []Item: the items.
-func asAudio(items []Item) []Item {
+//   - []jellyfintest.Item: the items.
+func asAudio(items []jellyfintest.Item) []jellyfintest.Item {
 	for i := range items {
 		items[i].Type = "Audio"
 	}
@@ -98,9 +99,9 @@ func asAudio(items []Item) []Item {
 // fakeLists returns the playlists the fake Jellyfin server lists in the usual case.
 //
 // Returns:
-//   - []Item: the playlists jp0 and jp1.
-func fakeLists() []Item {
-	return []Item{
+//   - []jellyfintest.Item: the playlists jp0 and jp1.
+func fakeLists() []jellyfintest.Item {
+	return []jellyfintest.Item{
 		{ID: "jp0", Name: "Night", Type: "Playlist", ChildCount: 5, CumulativeRunTimeTicks: int64(4 * time.Minute / 100)},
 		{ID: "jp1", Name: "Quiet", Type: "Playlist"},
 	}
@@ -147,9 +148,9 @@ func TestServerPlaylistTracks(t *testing.T) {
 
 	server, _ := connectedPlaylists(t, fakeLists())
 
-	second, err := server.AlbumTracks(t.Context(), fakeAlbumID(1))
+	second, err := server.AlbumTracks(t.Context(), jellyfintest.CatalogAlbumID(1))
 	require.NoError(t, err)
-	first, err := server.AlbumTracks(t.Context(), fakeAlbumID(0))
+	first, err := server.AlbumTracks(t.Context(), jellyfintest.CatalogAlbumID(0))
 	require.NoError(t, err)
 
 	tracks, err := server.PlaylistTracks(t.Context(), "jp0")
@@ -175,7 +176,7 @@ func TestServerPlaylistArt(t *testing.T) {
 	server, _ := connectedPlaylists(t, fakeLists())
 
 	checkArt(t, server, []artCase{
-		{album: "jp0", wantType: "image/jpeg", want: fakeCover("jp0")},
+		{album: "jp0", wantType: "image/jpeg", want: jellyfintest.CatalogCover("jp0")},
 		{album: "jp1", wantErr: source.ErrNoArt, noArt: true},
 	})
 }

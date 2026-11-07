@@ -14,6 +14,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/e2e/fake/subsonictest"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
@@ -420,14 +421,14 @@ func TestKindEdit(t *testing.T) {
 func TestKindConnect(t *testing.T) {
 	t.Parallel()
 
-	fake := httptest.NewServer(http.HandlerFunc(fakeCatalog{albums: 1, total: true}.serve))
+	fake := httptest.NewServer(http.HandlerFunc(subsonictest.Catalog{Albums: 1, Total: true}.Serve))
 	t.Cleanup(fake.Close)
 
 	ctx := t.Context()
 	client, count := countingClient()
 	query := media.AlbumQuery{Artist: "", Offset: 0, Limit: 10}
 	acct := accounts.Account{Kind: accounts.KindSubsonic, Name: "attic", URL: fake.URL, Server: "navidrome", ID: 3}
-	keyed := map[string]secrets.Secret{"apikey": secrets.New(testKey)}
+	keyed := map[string]secrets.Secret{"apikey": secrets.New(subsonictest.CatalogKey)}
 
 	conn := Kind{}.Connect(ctx, &acct, storedFor(t, &acct, keyed), client)
 	require.NoError(t, conn.Err)

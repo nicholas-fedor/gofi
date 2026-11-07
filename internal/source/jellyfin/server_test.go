@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/e2e/fake/jellyfintest"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 )
@@ -22,7 +23,7 @@ import (
 func TestServerTrack(t *testing.T) {
 	t.Parallel()
 
-	server := &server{client: nil, userID: serverUserID, key: serverKey}
+	server := &server{client: nil, userID: jellyfintest.CatalogUserID, key: serverKey}
 	item := Item{
 		ID: "j1", Name: "Teardrop", Album: "Mezzanine", AlbumID: "j7", AlbumArtist: "Massive Attack", Container: "mp3",
 		Artists: []string{"Massive Attack", "Elizabeth Fraser"}, RunTimeTicks: 3290000000, IndexNumber: 3,
@@ -57,14 +58,14 @@ func TestServerTrack(t *testing.T) {
 func TestServerDescribe(t *testing.T) {
 	t.Parallel()
 
-	server, _ := connected(t, fakeCatalog{albums: 2}, serverToken)
+	server, _ := connected(t, jellyfintest.Catalog{Albums: 2}, jellyfintest.CatalogToken)
 	ctx := t.Context()
 
 	software, err := server.Describe(ctx)
 	require.NoError(t, err)
 	assert.Equal(t, accounts.KindJellyfin, software)
 
-	refused, _ := connected(t, fakeCatalog{albums: 2}, "wrong")
+	refused, _ := connected(t, jellyfintest.Catalog{Albums: 2}, "wrong")
 
 	_, err = refused.Describe(ctx)
 	require.ErrorIs(t, err, ErrBadCredentials)
@@ -124,7 +125,7 @@ func TestServerAlbums(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			server, count := connected(t, fakeCatalog{albums: 5}, serverToken)
+			server, count := connected(t, jellyfintest.Catalog{Albums: 5}, jellyfintest.CatalogToken)
 
 			page, err := server.Albums(t.Context(), tt.query)
 			assert.Equal(t, tt.calls, count.total())
@@ -148,7 +149,7 @@ func TestServerAlbums(t *testing.T) {
 func TestServerAlbumsCarryKey(t *testing.T) {
 	t.Parallel()
 
-	server, _ := connected(t, fakeCatalog{albums: 1}, serverToken)
+	server, _ := connected(t, jellyfintest.Catalog{Albums: 1}, jellyfintest.CatalogToken)
 
 	page, err := server.Albums(t.Context(), media.AlbumQuery{Artist: "", Offset: 0, Limit: 1})
 	require.NoError(t, err)
@@ -160,7 +161,7 @@ func TestServerAlbumsCarryKey(t *testing.T) {
 	album := server.album(&Item{ID: "j9", Name: "Collab", Artists: []string{"A", "B"}})
 	assert.Equal(t, "A, B", album.Artist)
 
-	refused, _ := connected(t, fakeCatalog{albums: 1}, "wrong")
+	refused, _ := connected(t, jellyfintest.Catalog{Albums: 1}, "wrong")
 
 	_, err = refused.Albums(t.Context(), media.AlbumQuery{Artist: "", Offset: 0, Limit: 1})
 	require.ErrorIs(t, err, ErrBadCredentials)
@@ -225,7 +226,7 @@ func TestServerAlbumsSorted(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			server, count := connected(t, fakeCatalog{albums: 22}, serverToken)
+			server, count := connected(t, jellyfintest.Catalog{Albums: 22}, jellyfintest.CatalogToken)
 
 			page, err := server.Albums(t.Context(), tt.query)
 			require.NoError(t, err)
@@ -246,7 +247,7 @@ func TestServerAlbumsSorted(t *testing.T) {
 	t.Run("random", func(t *testing.T) {
 		t.Parallel()
 
-		server, count := connected(t, fakeCatalog{albums: 22}, serverToken)
+		server, count := connected(t, jellyfintest.Catalog{Albums: 22}, jellyfintest.CatalogToken)
 
 		page, err := server.Albums(t.Context(), media.AlbumQuery{Artist: "", Offset: 0, Limit: 5, Sort: media.SortRandom})
 		require.NoError(t, err)
@@ -262,7 +263,7 @@ func TestServerAlbumsSorted(t *testing.T) {
 		t.Run("no request/"+sort.String(), func(t *testing.T) {
 			t.Parallel()
 
-			server, count := connected(t, fakeCatalog{albums: 22}, serverToken)
+			server, count := connected(t, jellyfintest.Catalog{Albums: 22}, jellyfintest.CatalogToken)
 
 			page, err := server.Albums(t.Context(), media.AlbumQuery{Artist: "", Offset: 5, Limit: 5, Sort: sort})
 			assert.Zero(t, count.total())
@@ -288,7 +289,7 @@ func TestServerAlbumsSorted(t *testing.T) {
 func TestServerAlbumTracks(t *testing.T) {
 	t.Parallel()
 
-	server, count := connected(t, fakeCatalog{albums: 3}, serverToken)
+	server, count := connected(t, jellyfintest.Catalog{Albums: 3}, jellyfintest.CatalogToken)
 	ctx := t.Context()
 
 	tracks, err := server.AlbumTracks(ctx, "j1")
@@ -320,7 +321,7 @@ func TestServerAlbumTracks(t *testing.T) {
 func TestServerArtist(t *testing.T) {
 	t.Parallel()
 
-	server := &server{client: nil, userID: serverUserID, key: serverKey}
+	server := &server{client: nil, userID: jellyfintest.CatalogUserID, key: serverKey}
 
 	assert.Equal(t, media.Artist{Source: serverKey, Ref: "r1", Name: "Portishead", Albums: 3},
 		server.artist(&Item{ID: "r1", Name: "Portishead", AlbumCount: 3}))

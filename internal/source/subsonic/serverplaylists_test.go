@@ -14,6 +14,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/e2e/fake/subsonictest"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/source"
@@ -40,18 +41,18 @@ const playlistCover = "pl-pl0_65f0"
 func connectedPlaylists(t *testing.T, none bool) (*server, *counter) {
 	t.Helper()
 
-	catalog := fakeCatalog{list: nil, albums: 2, total: false, openSubsonic: false}
+	catalog := subsonictest.Catalog{List: nil, Albums: 2, Total: false, OpenSubsonic: false}
 
 	fake := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		query := r.URL.Query()
 
 		switch {
-		case query.Get("apiKey") != testKey:
-			catalog.serve(w, r)
+		case query.Get("apiKey") != subsonictest.CatalogKey:
+			catalog.Serve(w, r)
 		case r.URL.Path == "/rest/getPlaylists" && none:
-			writeReply(w, "playlists", map[string]any{})
+			subsonictest.WriteReply(w, "playlists", map[string]any{})
 		case r.URL.Path == "/rest/getPlaylists":
-			writeReply(w, "playlists", map[string]any{"playlist": []Playlist{
+			subsonictest.WriteReply(w, "playlists", map[string]any{"playlist": []Playlist{
 				{ID: "pl0", Name: "Night", Owner: "nick", CoverArt: playlistCover, SongCount: 5, Duration: 240},
 				{ID: "pl1", Name: "Empty", Owner: "ann"},
 			}})
@@ -59,9 +60,9 @@ func connectedPlaylists(t *testing.T, none bool) (*server, *counter) {
 			servePlaylist(w, query)
 		case r.URL.Path == "/rest/getCoverArt" && query.Get("id") == playlistCover:
 			w.Header().Set("Content-Type", "image/png")
-			_, _ = w.Write(fakeCover("pl0"))
+			_, _ = w.Write(subsonictest.CatalogCover("pl0"))
 		default:
-			catalog.serve(w, r)
+			catalog.Serve(w, r)
 		}
 	}))
 	t.Cleanup(fake.Close)
@@ -69,7 +70,7 @@ func connectedPlaylists(t *testing.T, none bool) (*server, *counter) {
 	client, count := countingClient()
 	acct := accounts.Account{Kind: accounts.KindSubsonic, Name: "attic", URL: fake.URL, Server: "navidrome", ID: 3}
 
-	server, err := newServer(&acct, map[string]secrets.Secret{"apikey": secrets.New(testKey)}, client)
+	server, err := newServer(&acct, map[string]secrets.Secret{"apikey": secrets.New(subsonictest.CatalogKey)}, client)
 	require.NoError(t, err)
 
 	return server, count
@@ -84,13 +85,13 @@ func connectedPlaylists(t *testing.T, none bool) (*server, *counter) {
 func servePlaylist(w http.ResponseWriter, query url.Values) {
 	switch query.Get("id") {
 	case "pl0":
-		songs := slices.Concat(fakeSongs(1), fakeSongs(0), []Song{{Title: "Gone"}})
+		songs := slices.Concat(subsonictest.CatalogSongs(1), subsonictest.CatalogSongs(0), []subsonictest.Song{{Title: "Gone"}})
 
-		writeReply(w, "playlist", map[string]any{"id": "pl0", "name": "Night", "entry": songs})
+		subsonictest.WriteReply(w, "playlist", map[string]any{"id": "pl0", "name": "Night", "entry": songs})
 	case "pl1":
-		writeReply(w, "playlist", map[string]any{"id": "pl1", "name": "Empty"})
+		subsonictest.WriteReply(w, "playlist", map[string]any{"id": "pl1", "name": "Empty"})
 	default:
-		writeReply(w, "error", map[string]any{"code": 70, "message": "Playlist not found"})
+		subsonictest.WriteReply(w, "error", map[string]any{"code": 70, "message": "Playlist not found"})
 	}
 }
 
@@ -137,9 +138,9 @@ func TestServerPlaylistTracks(t *testing.T) {
 
 	server, _ := connectedPlaylists(t, false)
 
-	second, err := server.AlbumTracks(t.Context(), fakeAlbumID(1))
+	second, err := server.AlbumTracks(t.Context(), subsonictest.CatalogAlbumID(1))
 	require.NoError(t, err)
-	first, err := server.AlbumTracks(t.Context(), fakeAlbumID(0))
+	first, err := server.AlbumTracks(t.Context(), subsonictest.CatalogAlbumID(0))
 	require.NoError(t, err)
 
 	tracks, err := server.PlaylistTracks(t.Context(), "pl0")
@@ -171,11 +172,11 @@ func TestServerPlaylistArt(t *testing.T) {
 	require.NoError(t, err)
 
 	checkArt(t, server, []artCase{
-		{album: "pl0", wantType: "image/png", want: fakeCover("pl0")},
+		{album: "pl0", wantType: "image/png", want: subsonictest.CatalogCover("pl0")},
 		{album: "pl1", wantErr: source.ErrNoArt, noArt: true},
-		{album: fakeAlbumID(1), wantType: "image/png", want: fakeCover(fakeAlbumID(1))},
+		{album: subsonictest.CatalogAlbumID(1), wantType: "image/png", want: subsonictest.CatalogCover(subsonictest.CatalogAlbumID(1))},
 	})
-	assert.Equal(t, []string{"pl0", playlistCover, "pl1", fakeAlbumID(1)},
+	assert.Equal(t, []string{"pl0", playlistCover, "pl1", subsonictest.CatalogAlbumID(1)},
 		sentIDs(t, count.sent("/rest/getCoverArt")))
 }
 

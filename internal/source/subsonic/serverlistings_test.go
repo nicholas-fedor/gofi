@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/e2e/fake/subsonictest"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
@@ -51,7 +52,7 @@ func TestServerArtists(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			server, count := connected(t, fakeCatalog{albums: 5, total: true, openSubsonic: true})
+			server, count := connected(t, subsonictest.Catalog{Albums: 5, Total: true, OpenSubsonic: true})
 
 			page, err := server.Artists(t.Context(), tt.query)
 			assert.Equal(t, tt.calls, count.calls("/rest/getArtists"))
@@ -75,7 +76,7 @@ func TestServerArtists(t *testing.T) {
 func TestServerArtistsCarryKey(t *testing.T) {
 	t.Parallel()
 
-	server, _ := connected(t, fakeCatalog{albums: 5, total: true, openSubsonic: false})
+	server, _ := connected(t, subsonictest.Catalog{Albums: 5, Total: true, OpenSubsonic: false})
 
 	page, err := server.Artists(t.Context(), media.ListQuery{Offset: 1, Limit: 5})
 	require.NoError(t, err)
@@ -136,7 +137,7 @@ func TestServerTracks(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			server, count := connected(t, fakeCatalog{albums: tt.albums, total: true, openSubsonic: true})
+			server, count := connected(t, subsonictest.Catalog{Albums: tt.albums, Total: true, OpenSubsonic: true})
 
 			page, err := server.Tracks(t.Context(), tt.query)
 			assert.Equal(t, tt.calls, count.calls("/rest/search3"))
@@ -166,7 +167,7 @@ func TestServerTracks(t *testing.T) {
 func TestServerTracksSplitsLargePages(t *testing.T) {
 	t.Parallel()
 
-	server, count := connected(t, fakeCatalog{albums: 400, total: true, openSubsonic: true})
+	server, count := connected(t, subsonictest.Catalog{Albums: 400, Total: true, OpenSubsonic: true})
 
 	page, err := server.Tracks(t.Context(), media.ListQuery{Offset: 100, Limit: 600})
 	require.NoError(t, err)
@@ -202,7 +203,7 @@ func TestServerTracksNeedOpenSubsonic(t *testing.T) {
 	t.Run("plain Subsonic server", func(t *testing.T) {
 		t.Parallel()
 
-		server, count := connected(t, fakeCatalog{albums: 3, total: true, openSubsonic: false})
+		server, count := connected(t, subsonictest.Catalog{Albums: 3, Total: true, OpenSubsonic: false})
 
 		for range 2 {
 			_, err := server.Tracks(t.Context(), page)
@@ -218,7 +219,7 @@ func TestServerTracksNeedOpenSubsonic(t *testing.T) {
 	t.Run("after Describe", func(t *testing.T) {
 		t.Parallel()
 
-		server, count := connected(t, fakeCatalog{albums: 3, total: true, openSubsonic: true})
+		server, count := connected(t, subsonictest.Catalog{Albums: 3, Total: true, OpenSubsonic: true})
 
 		software, err := server.Describe(t.Context())
 		require.NoError(t, err)
@@ -233,7 +234,7 @@ func TestServerTracksNeedOpenSubsonic(t *testing.T) {
 	t.Run("failed ping", func(t *testing.T) {
 		t.Parallel()
 
-		server, count := connectedWithKey(t, fakeCatalog{albums: 3, total: true, openSubsonic: true}, "wrong")
+		server, count := connectedWithKey(t, subsonictest.Catalog{Albums: 3, Total: true, OpenSubsonic: true}, "wrong")
 
 		for range 2 {
 			_, err := server.Tracks(t.Context(), page)
@@ -251,7 +252,7 @@ func TestServerTracksNeedOpenSubsonic(t *testing.T) {
 func TestServerListingFailures(t *testing.T) {
 	t.Parallel()
 
-	server, count := connected(t, fakeCatalog{albums: 3, total: true, openSubsonic: true})
+	server, count := connected(t, subsonictest.Catalog{Albums: 3, Total: true, OpenSubsonic: true})
 	count.refuse("/rest/search3")
 	count.refuse("/rest/getArtists")
 
