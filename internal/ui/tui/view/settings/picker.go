@@ -11,8 +11,8 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/format"
 	"github.com/nicholas-fedor/gofi/internal/settings"
-	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"

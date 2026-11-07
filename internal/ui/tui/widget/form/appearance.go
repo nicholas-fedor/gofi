@@ -3,7 +3,7 @@
 
 package form
 
-import "github.com/nicholas-fedor/gofi/internal/ui/theme"
+import "github.com/nicholas-fedor/gofi/internal/ui/tui/foundations/theme"
 
 // AppearanceCopy labels the Auto, Dark and Light choice of the Settings view, the first run and
 // the theme editor.

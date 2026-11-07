@@ -4,8 +4,8 @@
 package tui
 
 import (
-	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	themeeditordialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/themeeditor"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 

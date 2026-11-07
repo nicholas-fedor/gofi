@@ -13,7 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	themeflags "github.com/nicholas-fedor/gofi/internal/ui/cli/flags/theme"
-	"github.com/nicholas-fedor/gofi/internal/ui/theme"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/foundations/theme"
 )
 
 // tomorrowNight is the Tomorrow Night base16 scheme, whose comment gray falls short of the dim

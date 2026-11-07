@@ -6,7 +6,7 @@ package settings
 import (
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/nicholas-fedor/gofi/internal/ui/theme"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/foundations/theme"
 )
 
 // paneRows builds the lines of a section's pane in the grammar of the section boards. Each row is

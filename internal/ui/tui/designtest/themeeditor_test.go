@@ -8,7 +8,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/nicholas-fedor/gofi/internal/ui/theme"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/foundations/theme"
 )
 
 // TestUserTheme covers the user's theme taking its own ID and name with gofi Dark's colors.

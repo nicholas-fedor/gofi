@@ -4,8 +4,8 @@
 package style
 
 import (
-	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/foundations/theme"
 )
 
 // Palette holds the cell styles the TUI draws with. Every style comes from a semantic token, so

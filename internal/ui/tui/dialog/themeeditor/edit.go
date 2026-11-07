@@ -6,7 +6,7 @@ package themeeditor
 import (
 	"image/color"
 
-	"github.com/nicholas-fedor/gofi/internal/ui/theme"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 

@@ -407,7 +407,7 @@ linters:
           allow:
             - github.com/nicholas-fedor/gofi/internal/media$
             - github.com/nicholas-fedor/gofi/internal/format$
-            - github.com/nicholas-fedor/gofi/internal/ui/theme$
+            - github.com/nicholas-fedor/gofi/internal/ui/tui/foundations/theme$
             - github.com/nicholas-fedor/gofi/internal/ui/tui/artwork$
             - github.com/nicholas-fedor/gofi/internal/ui/tui/canvas$
             - github.com/nicholas-fedor/gofi/internal/ui/tui/keymap$
@@ -506,8 +506,8 @@ linters:
         themes-data:
           list-mode: lax
           files:
-            - "**/internal/ui/theme/*.go"
-            - "**/internal/ui/theme/**/*.go"
+            - "**/internal/ui/tui/foundations/theme/*.go"
+            - "**/internal/ui/tui/foundations/theme/**/*.go"
           deny:
             - pkg: charm.land/bubbletea
               desc: themes are data, which the TUI's programs draw with
