@@ -181,7 +181,7 @@ func Revise(
 	in *signin.Inputs, client *http.Client,
 ) (Account, error) {
 	if in.HasSecret() {
-		found, err := signIn(ctx, kind, method, in, acct, creds, client)
+		found, err := SignIn(ctx, kind, method, in, acct, creds, client)
 		if err != nil {
 			return Account{}, err
 		}
@@ -200,7 +200,7 @@ func Revise(
 	}
 
 	if moved {
-		_, err = check(ctx, creds, kind, &edited, client)
+		_, err = Check(ctx, creds, kind, &edited, client)
 		if err != nil {
 			return Account{}, err
 		}
@@ -209,7 +209,7 @@ func Revise(
 	return Update(ctx, db, &edited)
 }
 
-// check signs in with an account's stored credentials, at its address and as its user.
+// Check signs in with an account's stored credentials, at its address and as its user.
 //
 // Parameters:
 //   - ctx: bounds the reads and the sign-in.
@@ -221,7 +221,7 @@ func Revise(
 // Returns:
 //   - signin.Result: what the sign-in found.
 //   - error: the secrets failure, or the sign-in's failure.
-func check(
+func Check(
 	ctx context.Context, creds secrets.Store, kind Kind, acct *Account, client *http.Client,
 ) (signin.Result, error) {
 	stored, err := Credentials(ctx, creds, acct)

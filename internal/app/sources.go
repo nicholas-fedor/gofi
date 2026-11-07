@@ -11,6 +11,7 @@ import (
 	"github.com/rs/zerolog"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
+	"github.com/nicholas-fedor/gofi/internal/accounts/manager"
 	"github.com/nicholas-fedor/gofi/internal/audio/ffmpeg"
 	"github.com/nicholas-fedor/gofi/internal/e2eenv"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
@@ -77,7 +78,7 @@ func registerSources(
 
 	path := sess.Dirs.SecretsFile()
 	onTerminal, later := secrets.Terminal(sess, path, os.Stdin, os.Stderr), secrets.Locked(sess, path)
-	creds := accounts.NewConnector(servers).Start(ctx, sess.Store, onTerminal, registry, client, log)
+	creds := manager.NewConnector(servers).Start(ctx, sess.Store, onTerminal, registry, client, log)
 	pods, creds := podcasts.Start(ctx, sess.Store, &podcasts.StartOptions{
 		Creds: creds, OpenNow: onTerminal, OpenLater: later, HTTP: client,
 	}, log)

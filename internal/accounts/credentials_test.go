@@ -4,6 +4,7 @@
 package accounts
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -48,4 +49,18 @@ func TestCredentials(t *testing.T) {
 
 	require.NoError(t, storeCredentials(ctx, nil, acct.ID, nil), "no fields reach no store")
 	require.NoError(t, deleteCredentials(ctx, nil, acct.ID, nil), "no fields reach no store")
+}
+
+// TestNewDeviceID covers device IDs naming gofi and differing each time.
+func TestNewDeviceID(t *testing.T) {
+	t.Parallel()
+
+	first, err := NewDeviceID()
+	require.NoError(t, err)
+
+	second, err := NewDeviceID()
+	require.NoError(t, err)
+
+	assert.True(t, strings.HasPrefix(first, "gofi-"))
+	assert.NotEqual(t, first, second)
 }

@@ -38,15 +38,15 @@ func Serve(
 ) source.Connection {
 	stored, err := Credentials(ctx, creds, acct)
 	if err != nil {
-		return served(acct, nil, err)
+		return Served(acct, nil, err)
 	}
 
 	server, err := build(stored)
 
-	return served(acct, server, err)
+	return Served(acct, server, err)
 }
 
-// served returns the source of a music server account and the player that plays it, as [Serve]
+// Served returns the source of a music server account and the player that plays it, as [Serve]
 // describes them.
 //
 // Parameters:
@@ -57,7 +57,7 @@ func Serve(
 // Returns:
 //   - source.Connection: the source with the server's player, or with the zero Player and an Err
 //     that matches [source.ErrSignIn] when signing in again fixes it.
-func served(acct *Account, server source.Server, err error) source.Connection {
+func Served(acct *Account, server source.Server, err error) source.Connection {
 	conn := source.Connection{
 		Open: nil, Seek: nil, Warm: nil, Report: nil, Live: false,
 		Browser: nil, Lists: nil, Searcher: nil, Link: nil, Art: nil, Artists: nil, Tracks: nil, Avail: nil,

@@ -4299,7 +4299,7 @@ linters:
         - secrets.Holder).Open(
         # accounts.Manager hands back the accounts and secrets errors, which say what failed. It
         # also hands back the errors of the kind's own calls it makes.
-        - accounts.Manager).
+        - manager.Manager).
         # source.UnknownTrack marks a server's own report failure, which already says what failed.
         - source.UnknownTrack(
       # An array of strings that specify regular expressions of signatures to ignore.

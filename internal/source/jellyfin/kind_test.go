@@ -14,6 +14,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
+	"github.com/nicholas-fedor/gofi/internal/accounts/manager"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
@@ -34,14 +35,14 @@ const testPoll = time.Millisecond
 //   - open: opens the secrets store, or nil for none.
 //
 // Returns:
-//   - *accounts.Manager: the manager.
+//   - *manager.Manager: the manager.
 //   - *source.Registry: the registry the servers join.
-func openManager(t *testing.T, open func(ctx context.Context) (secrets.Store, error)) (*accounts.Manager, *source.Registry) {
+func openManager(t *testing.T, open func(ctx context.Context) (secrets.Store, error)) (*manager.Manager, *source.Registry) {
 	t.Helper()
 
 	db := openStore(t)
 	enlisted := source.NewRegistry()
-	accts := accounts.NewManager(&accounts.ManagerOptions{
+	accts := manager.New(&manager.Options{
 		Registry: enlisted, Removed: nil, Creds: secrets.NewHolder(nil, open, nil), HTTP: httpx.NewClient(),
 		DB: db, Settings: settings.New(db, settings.Builtin()),
 		Kinds: map[string]accounts.Kind{accounts.KindJellyfin: Kind{Poll: testPoll}},

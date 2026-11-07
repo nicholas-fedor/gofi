@@ -19,6 +19,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/e2e/fake/googletest"
 	"github.com/nicholas-fedor/gofi/internal/accounts"
+	"github.com/nicholas-fedor/gofi/internal/accounts/manager"
 	sourceflags "github.com/nicholas-fedor/gofi/internal/cli/flags/source"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
@@ -53,7 +54,7 @@ func googleOptions(t *testing.T, fake *googletest.Fake, store *secretstest.Memor
 		Ask:   answers(replies...),
 		HTTP:  fake.Client(),
 		Ytdlp: answering("2026.08.19", nil),
-		Connector: accounts.NewConnector(map[string]accounts.Kind{
+		Connector: manager.NewConnector(map[string]accounts.Kind{
 			accounts.KindYouTube: describing(youTubeKind(true, time.Millisecond), "", errors.New("unused"),
 				func(secrets.Store) { t.Error("the add checks no source") }),
 		}),
@@ -116,7 +117,7 @@ func TestAddYouTubeGoogle(t *testing.T) {
 
 	out.Reset()
 
-	opts.Connector = accounts.NewConnector(map[string]accounts.Kind{
+	opts.Connector = manager.NewConnector(map[string]accounts.Kind{
 		accounts.KindYouTube: describing(youTubeKind(true, 0), "yt-dlp 2026.08.19, Google account · nick, 14 playlists",
 			nil, func(creds secrets.Store) {
 				refresh, getErr := creds.Get(ctx, secrets.Item(acct.ID, signin.FieldRefreshToken))
@@ -133,7 +134,7 @@ func TestAddYouTubeGoogle(t *testing.T) {
 	assert.Equal(t, googletest.RefreshToken, kept.Reveal(), "the test changes no credential")
 
 	signedOut := fmt.Errorf("%w: %w", source.ErrSignIn, google.ErrSignedOut)
-	opts.Connector = accounts.NewConnector(map[string]accounts.Kind{
+	opts.Connector = manager.NewConnector(map[string]accounts.Kind{
 		accounts.KindYouTube: describing(youTubeKind(true, 0), "", signedOut, func(secrets.Store) {}),
 	})
 

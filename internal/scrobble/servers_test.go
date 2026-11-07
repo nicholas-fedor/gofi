@@ -21,6 +21,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
+	"github.com/nicholas-fedor/gofi/internal/accounts/manager"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/settings"
@@ -122,7 +123,7 @@ func addNavidrome(t *testing.T, r *rig, fake *navidrome) (accounts.Account, stri
 	}, auth.Fields())
 	require.NoError(t, err)
 
-	connector := accounts.NewConnector(map[string]accounts.Kind{accounts.KindSubsonic: subsonic.Kind{}})
+	connector := manager.NewConnector(map[string]accounts.Kind{accounts.KindSubsonic: subsonic.Kind{}})
 	conn := connector.Enlist(t.Context(), r.creds, &acct, r.players, r.deps.HTTP)
 	require.NoError(t, conn.Err)
 

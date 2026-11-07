@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package accounts
+package manager
 
 import (
 	"context"
@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
 	"github.com/nicholas-fedor/gofi/internal/signin"
@@ -24,7 +25,7 @@ var errRefused = errors.New("refused")
 
 // connectKind is a kind that only builds servers, with its function.
 type connectKind func(
-	acct *Account, fields map[string]secrets.Secret, creds secrets.Store, client *http.Client,
+	acct *accounts.Account, fields map[string]secrets.Secret, creds secrets.Store, client *http.Client,
 ) (source.Server, error)
 
 // Begin refuses every sign-in.
@@ -33,7 +34,7 @@ type connectKind func(
 //   - signin.Flow: nil.
 //   - error: [signin.ErrUnknownMethod].
 func (connectKind) Begin(
-	context.Context, string, *signin.Inputs, *Account, secrets.Store, *http.Client,
+	context.Context, string, *signin.Inputs, *accounts.Account, secrets.Store, *http.Client,
 ) (signin.Flow, error) {
 	return nil, signin.ErrUnknownMethod
 }
@@ -44,7 +45,7 @@ func (connectKind) Begin(
 //   - signin.Result: nothing.
 //   - error: the refusal.
 func (connectKind) Check(
-	context.Context, *Account, map[string]secrets.Secret, secrets.Store, *http.Client,
+	context.Context, *accounts.Account, map[string]secrets.Secret, secrets.Store, *http.Client,
 ) (signin.Result, error) {
 	return signin.Result{}, errRefused
 }
@@ -73,11 +74,11 @@ func (connectKind) Methods() []signin.Method {
 // Returns:
 //   - Account: the account.
 //   - error: nil.
-func (connectKind) Revise(acct *Account, _ *signin.Inputs) (Account, error) {
+func (connectKind) Revise(acct *accounts.Account, _ *signin.Inputs) (accounts.Account, error) {
 	return *acct, nil
 }
 
-// Connect builds the server with the kind's function, as [Serve] lists it.
+// Connect builds the server with the kind's function, as [accounts.Serve] lists it.
 //
 // Parameters:
 //   - ctx: bounds the credential reads.
@@ -88,9 +89,9 @@ func (connectKind) Revise(acct *Account, _ *signin.Inputs) (Account, error) {
 // Returns:
 //   - source.Connection: the source.
 func (k connectKind) Connect(
-	ctx context.Context, acct *Account, creds secrets.Store, client *http.Client,
+	ctx context.Context, acct *accounts.Account, creds secrets.Store, client *http.Client,
 ) source.Connection {
-	return Serve(ctx, acct, creds, func(stored map[string]secrets.Secret) (source.Server, error) {
+	return accounts.Serve(ctx, acct, creds, func(stored map[string]secrets.Secret) (source.Server, error) {
 		return k(acct, stored, creds, client)
 	})
 }
@@ -107,7 +108,7 @@ func (k connectKind) Connect(
 func stubOpener(t *testing.T, got *[]string) connectKind {
 	t.Helper()
 
-	return func(acct *Account, fields map[string]secrets.Secret, _ secrets.Store, _ *http.Client) (source.Server, error) {
+	return func(acct *accounts.Account, fields map[string]secrets.Secret, _ secrets.Store, _ *http.Client) (source.Server, error) {
 		*got = append(*got, acct.Name+"="+fields["token"].Reveal())
 
 		server := sourcemocks.NewMockServer(t)
@@ -122,7 +123,7 @@ func stubOpener(t *testing.T, got *[]string) connectKind {
 // Returns:
 //   - source.Server: nil.
 //   - error: the refusal.
-func refusingOpener(*Account, map[string]secrets.Secret, secrets.Store, *http.Client) (source.Server, error) {
+func refusingOpener(*accounts.Account, map[string]secrets.Secret, secrets.Store, *http.Client) (source.Server, error) {
 	return nil, errRefused
 }
 
@@ -139,15 +140,15 @@ func TestConnect(t *testing.T) {
 	ctx := t.Context()
 	db, creds := openStore(t), secretstest.NewMemory()
 
-	acct, err := Add(ctx, db, creds, &Account{Kind: KindJellyfin, Name: "den", URL: "https://jf.example"},
+	acct, err := accounts.Add(ctx, db, creds, &accounts.Account{Kind: accounts.KindJellyfin, Name: "den", URL: "https://jf.example"},
 		map[string]secrets.Secret{"token": secrets.New("tok")})
 	require.NoError(t, err)
 
 	var opened []string
 
-	openers := map[string]Kind{KindJellyfin: stubOpener(t, &opened)}
+	openers := map[string]accounts.Kind{accounts.KindJellyfin: stubOpener(t, &opened)}
 	connector := NewConnector(openers)
-	openers[KindJellyfin] = connectKind(refusingOpener)
+	openers[accounts.KindJellyfin] = connectKind(refusingOpener)
 
 	conn := connector.Connect(ctx, creds, &acct, http.DefaultClient)
 	require.NoError(t, conn.Err)
@@ -158,7 +159,7 @@ func TestConnect(t *testing.T) {
 	conn = Connector{kinds: nil}.Connect(ctx, creds, &acct, http.DefaultClient)
 	require.ErrorIs(t, conn.Err, ErrUnknownKind, "the zero connector knows no kind")
 
-	refusing := NewConnector(map[string]Kind{KindJellyfin: connectKind(refusingOpener)})
+	refusing := NewConnector(map[string]accounts.Kind{accounts.KindJellyfin: connectKind(refusingOpener)})
 	conn = refusing.Connect(ctx, creds, &acct, http.DefaultClient)
 	require.ErrorIs(t, conn.Err, errRefused)
 	assert.Nil(t, conn.Open)
@@ -180,20 +181,20 @@ func TestEnlist(t *testing.T) {
 	ctx := t.Context()
 	db, creds := openStore(t), secretstest.NewMemory()
 
-	acct, err := Add(ctx, db, creds, &Account{Kind: KindSubsonic, Name: "home", URL: "https://music.example"},
+	acct, err := accounts.Add(ctx, db, creds, &accounts.Account{Kind: accounts.KindSubsonic, Name: "home", URL: "https://music.example"},
 		map[string]secrets.Secret{"token": secrets.New("key")})
 	require.NoError(t, err)
 
 	var opened []string
 
 	registry := source.NewRegistry()
-	conn := NewConnector(map[string]Kind{KindSubsonic: stubOpener(t, &opened)}).
+	conn := NewConnector(map[string]accounts.Kind{accounts.KindSubsonic: stubOpener(t, &opened)}).
 		Enlist(ctx, creds, &acct, registry, http.DefaultClient)
 	require.NoError(t, conn.Err)
 	assert.Equal(t, acct.Key(), conn.Key)
 	assert.True(t, plays(registry, acct.Key()))
 
-	conn = NewConnector(map[string]Kind{KindSubsonic: connectKind(refusingOpener)}).
+	conn = NewConnector(map[string]accounts.Kind{accounts.KindSubsonic: connectKind(refusingOpener)}).
 		Enlist(ctx, creds, &acct, registry, http.DefaultClient)
 	require.ErrorIs(t, conn.Err, errRefused)
 	require.ErrorContains(t, conn.Err, "connect home")
@@ -241,13 +242,13 @@ func TestConnectorKind(t *testing.T) {
 	t.Parallel()
 
 	given := &fakeKind{}
-	connector := NewConnector(map[string]Kind{KindSubsonic: given})
+	connector := NewConnector(map[string]accounts.Kind{accounts.KindSubsonic: given})
 
-	kind, err := connector.Kind(KindSubsonic)
+	kind, err := connector.Kind(accounts.KindSubsonic)
 	require.NoError(t, err)
 	assert.Same(t, given, kind)
 
-	_, err = connector.Kind(KindPlex)
+	_, err = connector.Kind(accounts.KindPlex)
 	require.ErrorIs(t, err, ErrUnknownKind)
 }
 
@@ -255,8 +256,8 @@ func TestConnectorKind(t *testing.T) {
 //
 // Returns:
 //   - Declaration: the declaration.
-func (connectKind) Declaration() Declaration {
-	return Declaration{Name: "connect"}
+func (connectKind) Declaration() accounts.Declaration {
+	return accounts.Declaration{Name: "connect"}
 }
 
 // Ready reports the kind ready.
@@ -271,7 +272,7 @@ func (connectKind) Ready(context.Context) error {
 //
 // Returns:
 //   - string: "".
-func (connectKind) MethodOf(*Account) string {
+func (connectKind) MethodOf(*accounts.Account) string {
 	return ""
 }
 
@@ -283,7 +284,7 @@ func (connectKind) MethodOf(*Account) string {
 // Returns:
 //   - string: the summary.
 //   - error: nil.
-func (connectKind) Summary(acct *Account) (string, error) {
+func (connectKind) Summary(acct *accounts.Account) (string, error) {
 	return acct.Summary(), nil
 }
 
@@ -291,7 +292,7 @@ func (connectKind) Summary(acct *Account) (string, error) {
 //
 // Returns:
 //   - error: nil.
-func (connectKind) CheckEdit(*Account, *signin.Inputs) error {
+func (connectKind) CheckEdit(*accounts.Account, *signin.Inputs) error {
 	return nil
 }
 
@@ -300,6 +301,6 @@ func (connectKind) CheckEdit(*Account, *signin.Inputs) error {
 // Returns:
 //   - EditPlan: the plan.
 //   - error: nil.
-func (connectKind) PlanEdit(*Account, *signin.Inputs, bool) (EditPlan, error) {
-	return EditPlan{}, nil
+func (connectKind) PlanEdit(*accounts.Account, *signin.Inputs, bool) (accounts.EditPlan, error) {
+	return accounts.EditPlan{}, nil
 }

@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package accounts
+package manager
 
 import (
 	"context"
@@ -15,6 +15,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/ipc"
 )
 
@@ -106,7 +107,7 @@ func TestRPCSearch(t *testing.T) {
 	ctx := t.Context()
 	picker := &fakePicker{
 		shown: map[string]string{"Local": "local"},
-		fail:  map[string]error{"plex": fmt.Errorf("%w: plex", ErrNoAccount), "den": errPickerDown},
+		fail:  map[string]error{"plex": fmt.Errorf("%w: plex", accounts.ErrNoAccount), "den": errPickerDown},
 		asked: nil, mu: sync.Mutex{},
 	}
 	remote := Remote{Client: startSearchServer(t, picker)}

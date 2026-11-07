@@ -16,6 +16,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/e2e/fake/subsonictest"
 	"github.com/nicholas-fedor/gofi/internal/accounts"
+	"github.com/nicholas-fedor/gofi/internal/accounts/manager"
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
@@ -30,7 +31,7 @@ import (
 // through.
 type managed struct {
 	// accts signs in to the servers, adds them and edits them.
-	accts *accounts.Manager
+	accts *manager.Manager
 	// db is the database.
 	db *store.Store
 	// enlisted is the registry the servers join.
@@ -111,7 +112,7 @@ func openManager(t *testing.T, open func(ctx context.Context) (secrets.Store, er
 
 	db := openStore(t)
 	enlisted := source.NewRegistry()
-	accts := accounts.NewManager(&accounts.ManagerOptions{
+	accts := manager.New(&manager.Options{
 		Registry: enlisted, Removed: nil, Creds: secrets.NewHolder(nil, open, nil), HTTP: httpx.NewClient(),
 		DB: db, Settings: settings.New(db, settings.Builtin()),
 		Kinds: map[string]accounts.Kind{accounts.KindSubsonic: Kind{}},
@@ -143,7 +144,7 @@ func memoryOpener(creds secrets.Store) func(context.Context) (secrets.Store, err
 //   - signin.Result: what the sign-in found.
 //   - error: the add's failure.
 func addThrough(
-	t *testing.T, accts *accounts.Manager, in *signin.Inputs,
+	t *testing.T, accts *manager.Manager, in *signin.Inputs,
 ) (source.Connection, signin.Result, error) {
 	t.Helper()
 
@@ -165,7 +166,7 @@ func addThrough(
 // Returns:
 //   - source.Connection: the server's new connection.
 //   - error: the sign-in's failure.
-func signInAgainThrough(t *testing.T, accts *accounts.Manager, key string, in *signin.Inputs) (source.Connection, error) {
+func signInAgainThrough(t *testing.T, accts *manager.Manager, key string, in *signin.Inputs) (source.Connection, error) {
 	t.Helper()
 
 	flow, err := accts.BeginAgain(t.Context(), key, signin.MethodPassword, in)

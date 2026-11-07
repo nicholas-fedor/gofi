@@ -13,7 +13,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/accounts"
+	"github.com/nicholas-fedor/gofi/internal/accounts/manager"
 	"github.com/nicholas-fedor/gofi/internal/ipc"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/library/history"
@@ -54,11 +54,11 @@ func Serve(t *testing.T, dataDir string) *session.Session {
 //
 // Returns:
 //   - *session.Session: the instance's session, whose database the test reads.
-func ServeSearch(t *testing.T, dataDir string, picker accounts.Picker) *session.Session {
+func ServeSearch(t *testing.T, dataDir string, picker manager.Picker) *session.Session {
 	t.Helper()
 
 	serve := func(reg ipc.Registrar, _ *session.Session, _ remote.Deps) {
-		accounts.ServeSearch(reg, picker)
+		manager.ServeSearch(reg, picker)
 	}
 
 	return serveSession(t, dataDir, mocks.NewMockController(t), serve)

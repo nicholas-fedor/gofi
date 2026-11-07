@@ -8,8 +8,8 @@ import (
 	"os"
 	"testing"
 
-	"github.com/nicholas-fedor/gofi/internal/accounts"
-	accountsmocks "github.com/nicholas-fedor/gofi/internal/accounts/mocks"
+	"github.com/nicholas-fedor/gofi/internal/accounts/manager"
+	managermocks "github.com/nicholas-fedor/gofi/internal/accounts/manager/mocks"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
@@ -35,7 +35,7 @@ func TestServe(t *testing.T) {
 	t.Parallel()
 
 	data := t.TempDir()
-	picker := accountsmocks.NewMockPicker(t)
+	picker := managermocks.NewMockPicker(t)
 	picker.EXPECT().SetInSearch(mock.Anything, "local", false).Return("local", nil).Once()
 
 	sess := ServeSearch(t, data, picker)
@@ -47,7 +47,7 @@ func TestServe(t *testing.T) {
 	require.NoError(t, err)
 	t.Cleanup(func() { assert.NoError(t, client.Close()) })
 
-	shown, err := accounts.Remote{Client: client}.SetInSearch(t.Context(), "local", false)
+	shown, err := manager.Remote{Client: client}.SetInSearch(t.Context(), "local", false)
 	require.NoError(t, err)
 	assert.Equal(t, "local", shown)
 }

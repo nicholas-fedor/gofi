@@ -16,6 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e/fake/googletest"
 	"github.com/nicholas-fedor/gofi/e2e/fake/ytdlptest"
 	"github.com/nicholas-fedor/gofi/internal/accounts"
+	"github.com/nicholas-fedor/gofi/internal/accounts/manager"
 	"github.com/nicholas-fedor/gofi/internal/playback/open"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
@@ -31,7 +32,7 @@ import (
 // managerFixture holds an accounts manager of YouTube sources and what it reaches.
 type managerFixture struct {
 	// manager is the manager.
-	manager *accounts.Manager
+	manager *manager.Manager
 	// api is the fake Google.
 	api *googletest.Fake
 	// creds is the secrets store.
@@ -72,9 +73,9 @@ func newManagerFixture(t *testing.T, opts *googletest.Options) *managerFixture {
 //   - find: looks for yt-dlp.
 //
 // Returns:
-//   - *accounts.Manager: the manager.
-func (f *managerFixture) with(creds *secrets.Holder, find func() (*ytdlp.Runner, error)) *accounts.Manager {
-	return accounts.NewManager(&accounts.ManagerOptions{
+//   - *manager.Manager: the manager.
+func (f *managerFixture) with(creds *secrets.Holder, find func() (*ytdlp.Runner, error)) *manager.Manager {
+	return manager.New(&manager.Options{
 		Registry: f.registry, Removed: nil, Creds: creds, HTTP: f.api.Client(),
 		DB: f.db, Settings: settings.New(f.db, settings.Builtin()),
 		Kinds: map[string]accounts.Kind{

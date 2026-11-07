@@ -18,6 +18,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/e2e/fake/plextest"
 	"github.com/nicholas-fedor/gofi/internal/accounts"
+	"github.com/nicholas-fedor/gofi/internal/accounts/manager"
 	sourceflags "github.com/nicholas-fedor/gofi/internal/cli/flags/source"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/signin"
@@ -302,7 +303,7 @@ func TestAddPlexRefusals(t *testing.T) {
 func TestAdditions(t *testing.T) {
 	t.Parallel()
 
-	connector := accounts.NewConnector(testKinds())
+	connector := manager.NewConnector(testKinds())
 	flags := []sourceflags.AddFlags{
 		{User: "nick"}, {APIKey: true}, {QuickConnect: true}, {Cookies: "firefox"}, {Google: true}, {},
 	}

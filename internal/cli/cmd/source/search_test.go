@@ -9,13 +9,14 @@ import (
 	"strconv"
 	"testing"
 
-	accountsmocks "github.com/nicholas-fedor/gofi/internal/accounts/mocks"
+	managermocks "github.com/nicholas-fedor/gofi/internal/accounts/manager/mocks"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
+	"github.com/nicholas-fedor/gofi/internal/accounts/manager"
 	"github.com/nicholas-fedor/gofi/internal/ipc/ipctest"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/session"
@@ -103,7 +104,7 @@ func TestSearch(t *testing.T) {
 
 			on, err := parseOnOff(tt.value)
 			if err == nil {
-				shown, err = accounts.NewStorePicker(sess.Store, sess.Settings).SetInSearch(ctx, tt.source, on)
+				shown, err = manager.NewStorePicker(sess.Store, sess.Settings).SetInSearch(ctx, tt.source, on)
 			}
 
 			if tt.wantErr != nil {
@@ -133,7 +134,7 @@ func TestSearchWithInstance(t *testing.T) {
 	t.Parallel()
 
 	data := t.TempDir()
-	picker := accountsmocks.NewMockPicker(t)
+	picker := managermocks.NewMockPicker(t)
 	picker.EXPECT().SetInSearch(mock.Anything, "Local", false).Return("local", nil).Once()
 	picker.EXPECT().SetInSearch(mock.Anything, "attic", true).Return("attic", nil).Once()
 	picker.EXPECT().SetInSearch(mock.Anything, "nope", true).

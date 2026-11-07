@@ -11,7 +11,7 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/nicholas-fedor/gofi/internal/accounts"
+	"github.com/nicholas-fedor/gofi/internal/accounts/manager"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/session"
@@ -22,7 +22,7 @@ import (
 type Deps struct {
 	// Connector holds the kinds the commands sign in with, and builds the sources source test
 	// logs in to.
-	Connector accounts.Connector
+	Connector manager.Connector
 	// Ytdlp looks for yt-dlp on the PATH and asks it for its version. It fails with the YouTube
 	// kind's ErrNoYtdlp when yt-dlp is not there.
 	Ytdlp func(ctx context.Context) (string, error)
@@ -38,7 +38,7 @@ type options struct {
 	HTTP *http.Client
 	// Connector holds the kinds the commands sign in with, and builds the sources source test
 	// logs in to.
-	Connector accounts.Connector
+	Connector manager.Connector
 	// Ytdlp looks for yt-dlp on the PATH and asks it for its version, as [Deps] gives it.
 	Ytdlp func(ctx context.Context) (string, error)
 	// Wait is how long a sign-in waits for the user's approval, or 0 for the time each sign-in

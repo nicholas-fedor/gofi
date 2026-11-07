@@ -6,7 +6,7 @@ package app
 import (
 	"github.com/rs/zerolog"
 
-	"github.com/nicholas-fedor/gofi/internal/accounts"
+	"github.com/nicholas-fedor/gofi/internal/accounts/manager"
 	"github.com/nicholas-fedor/gofi/internal/audio/ffmpeg"
 	"github.com/nicholas-fedor/gofi/internal/changes"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
@@ -24,7 +24,7 @@ import (
 // TUI's views and flows and the commands over its socket alike.
 type keepers struct {
 	// accounts lists, adds and removes the sources. It also puts them in search.
-	accounts *accounts.Manager
+	accounts *manager.Manager
 	// secrets holds the secrets store the flows keep credentials in.
 	secrets *secrets.Holder
 	// scrobble links and unlinks ListenBrainz and Last.fm.
@@ -62,7 +62,7 @@ func newKeepers(
 	creds, client := srcs.secrets, srcs.http
 	favs := favorites.NewLibrary(sess.Store)
 	keep := &keepers{
-		accounts: accounts.NewManager(&accounts.ManagerOptions{
+		accounts: manager.New(&manager.Options{
 			Registry: srcs.registry, Removed: ctrl.RemoveSource, Creds: creds, HTTP: client, DB: sess.Store,
 			Settings: sess.Settings, Kinds: srcs.kinds,
 		}),

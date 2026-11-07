@@ -9,7 +9,7 @@ import (
 
 	"github.com/rs/zerolog"
 
-	"github.com/nicholas-fedor/gofi/internal/accounts"
+	"github.com/nicholas-fedor/gofi/internal/accounts/manager"
 	"github.com/nicholas-fedor/gofi/internal/audio/ffmpeg"
 	"github.com/nicholas-fedor/gofi/internal/changes"
 	"github.com/nicholas-fedor/gofi/internal/desktop/platform"
@@ -245,10 +245,10 @@ var (
 	_ browse.Noter           = (*stations.Picks)(nil)
 	_ radio.StationLister    = (*stations.Library)(nil)
 	_ radio.StationFavorites = (*favorites.Library)(nil)
-	_ sourcesview.Accounts   = (*accounts.Manager)(nil)
+	_ sourcesview.Accounts   = (*manager.Manager)(nil)
 	_ ThemeKeeper            = theme.Keeper{}
 	_ ScrobbleLinker         = (*scrobble.Linker)(nil)
-	_ accountdialog.Accounts = (*accounts.Manager)(nil)
+	_ accountdialog.Accounts = (*manager.Manager)(nil)
 	_ ChangeSubscriber       = (*changes.Bus)(nil)
 )
 

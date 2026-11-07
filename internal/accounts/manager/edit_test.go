@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package accounts
+package manager
 
 import (
 	"context"
@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/signin"
 )
@@ -25,11 +26,11 @@ func TestManagerApply(t *testing.T) {
 
 	f := newManagerFixture(t)
 	ctx := t.Context()
-	moved := func(_ secrets.Store, acct *Account) (Account, error) {
+	moved := func(_ secrets.Store, acct *accounts.Account) (accounts.Account, error) {
 		moved := *acct
 		moved.URL = "https://moved.home.lan"
 
-		return Update(ctx, f.db, &moved)
+		return accounts.Update(ctx, f.db, &moved)
 	}
 
 	edited, err := f.manager.apply(ctx, f.navidrome, "Home", nil, moved)
@@ -43,18 +44,18 @@ func TestManagerApply(t *testing.T) {
 	assert.Equal(t, "Home", same.Name)
 
 	_, err = f.manager.apply(ctx, f.navidrome, "Jellyfin", nil, keep)
-	require.ErrorIs(t, err, ErrExists)
+	require.ErrorIs(t, err, accounts.ErrExists)
 
-	_, err = f.manager.apply(ctx, f.navidrome, LocalName, nil, keep)
-	require.ErrorIs(t, err, ErrReservedName)
+	_, err = f.manager.apply(ctx, f.navidrome, accounts.LocalName, nil, keep)
+	require.ErrorIs(t, err, accounts.ErrReservedName)
 
-	_, err = f.manager.apply(ctx, f.navidrome, "Other", nil, func(secrets.Store, *Account) (Account, error) {
-		return Account{}, errRefused
+	_, err = f.manager.apply(ctx, f.navidrome, "Other", nil, func(secrets.Store, *accounts.Account) (accounts.Account, error) {
+		return accounts.Account{}, errRefused
 	})
 	require.ErrorIs(t, err, errRefused)
 
 	_, err = f.manager.apply(ctx, "plex:9", "Other", nil, keep)
-	require.ErrorIs(t, err, ErrNoAccount)
+	require.ErrorIs(t, err, accounts.ErrNoAccount)
 
 	acct, err := f.manager.ByKey(ctx, f.navidrome)
 	require.NoError(t, err)
@@ -83,7 +84,7 @@ func TestManagerRebuild(t *testing.T) {
 	assert.Equal(t, []string{"Den=t", "Attic=t"}, f.opened)
 
 	_, err = f.manager.rebuild(ctx, f.jellyfin, "no spaces", keep)
-	require.ErrorIs(t, err, ErrBadName)
+	require.ErrorIs(t, err, accounts.ErrBadName)
 
 	f.manager.creds = secrets.NewHolder(nil, nil, nil)
 
@@ -117,7 +118,7 @@ func TestManagerRename(t *testing.T) {
 	assert.Equal(t, before, after, "the source plays on as it was")
 
 	_, err = f.manager.Rename(ctx, f.navidrome, "Jellyfin")
-	require.ErrorIs(t, err, ErrExists)
+	require.ErrorIs(t, err, accounts.ErrExists)
 }
 
 // TestManagerSignInAgain covers storing what a sign-in again found for a server, which keeps its
@@ -151,7 +152,7 @@ func TestManagerSignInAgain(t *testing.T) {
 	require.ErrorIs(t, err, errRefused)
 
 	_, err = f.manager.SignInAgain(ctx, "plex:9", fresh())
-	require.ErrorIs(t, err, ErrNoAccount)
+	require.ErrorIs(t, err, accounts.ErrNoAccount)
 
 	f.manager.creds = secrets.NewHolder(nil, nil, nil)
 

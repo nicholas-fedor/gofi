@@ -1,18 +1,20 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package accounts
+package manager
 
 import (
 	"context"
 	"errors"
 	"net/http"
+	"path/filepath"
 	"slices"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
 	"github.com/nicholas-fedor/gofi/internal/settings"
@@ -53,6 +55,35 @@ type managerFixture struct {
 // errController is a controller that stopped taking commands.
 var errController = errors.New("controller stopped")
 
+// navidrome returns a source to add.
+//
+// Returns:
+//   - *accounts.Account: the source.
+func navidrome() *accounts.Account {
+	return &accounts.Account{
+		Kind: "subsonic", Name: "home", URL: "https://music.example", User: "nick", Server: "navidrome",
+		Extra: map[string]string{"userId": "u1"}, InSearch: true,
+	}
+}
+
+// openStore opens a fresh database, closed when the test ends.
+//
+// Parameters:
+//   - t: the test.
+//
+// Returns:
+//   - *store.Store: the database.
+func openStore(t *testing.T) *store.Store {
+	t.Helper()
+
+	db, err := store.Open(t.Context(), filepath.Join(t.TempDir(), "gofi.db"), store.Options{Migrations: nil})
+	require.NoError(t, err)
+
+	t.Cleanup(func() { _ = db.Close() })
+
+	return db
+}
+
 // tell records key and returns err.
 //
 // Parameters:
@@ -83,11 +114,11 @@ func newManagerFixture(t *testing.T) *managerFixture {
 	creds := secretstest.NewMemory()
 	keys := make([]string, 0, 2)
 
-	for _, acct := range []Account{
-		{Kind: KindSubsonic, Name: "Navidrome", URL: "https://music.home.lan", User: "nick", Server: "navidrome"},
-		{Kind: KindJellyfin, Name: "Jellyfin", URL: "https://jellyfin.home.lan", User: "", Server: ""},
+	for _, acct := range []accounts.Account{
+		{Kind: accounts.KindSubsonic, Name: "Navidrome", URL: "https://music.home.lan", User: "nick", Server: "navidrome"},
+		{Kind: accounts.KindJellyfin, Name: "Jellyfin", URL: "https://jellyfin.home.lan", User: "", Server: ""},
 	} {
-		added, err := Add(ctx, db, creds, &acct, map[string]secrets.Secret{"token": secrets.New("t")})
+		added, err := accounts.Add(ctx, db, creds, &acct, map[string]secrets.Secret{"token": secrets.New("t")})
 		require.NoError(t, err)
 
 		keys = append(keys, added.Key())
@@ -100,9 +131,9 @@ func newManagerFixture(t *testing.T) *managerFixture {
 	}
 
 	opener := stubOpener(t, &f.opened)
-	f.manager = NewManager(&ManagerOptions{
+	f.manager = New(&Options{
 		Registry: f.registry, Removed: f.removed.tell, Creds: secrets.NewHolder(creds, nil, nil), HTTP: http.DefaultClient,
-		DB: db, Settings: f.cfg, Kinds: map[string]Kind{KindSubsonic: opener, KindJellyfin: opener},
+		DB: db, Settings: f.cfg, Kinds: map[string]accounts.Kind{accounts.KindSubsonic: opener, accounts.KindJellyfin: opener},
 	})
 
 	return f
@@ -131,7 +162,7 @@ func TestManagerAccounts(t *testing.T) {
 	assert.Equal(t, "Navidrome", acct.Name)
 
 	_, err = f.manager.ByKey(ctx, "plex:9")
-	require.ErrorIs(t, err, ErrNoAccount)
+	require.ErrorIs(t, err, accounts.ErrNoAccount)
 
 	assert.Same(t, http.DefaultClient, f.manager.Client())
 	assert.Same(t, f.db, f.manager.DB())
@@ -151,7 +182,7 @@ func TestManagerFreeName(t *testing.T) {
 		assert.Equal(t, want, name, base)
 	}
 
-	_, err := Add(ctx, f.db, f.creds, &Account{Kind: KindJellyfin, Name: "Jellyfin-2", URL: "https://jf.example"},
+	_, err := accounts.Add(ctx, f.db, f.creds, &accounts.Account{Kind: accounts.KindJellyfin, Name: "Jellyfin-2", URL: "https://jf.example"},
 		map[string]secrets.Secret{"token": secrets.New("t")})
 	require.NoError(t, err)
 
@@ -196,7 +227,7 @@ func TestManagerSetInSearch(t *testing.T) {
 
 	require.NoError(t, f.manager.SetInSearch(ctx, f.jellyfin, true))
 
-	acct, err := Find(ctx, f.db, "Jellyfin")
+	acct, err := accounts.Find(ctx, f.db, "Jellyfin")
 	require.NoError(t, err)
 	assert.True(t, acct.InSearch)
 	assert.True(t, listed(t, f.registry, f.jellyfin).InSearch)
@@ -204,7 +235,7 @@ func TestManagerSetInSearch(t *testing.T) {
 	require.NoError(t, f.manager.SetInSearch(ctx, f.jellyfin, false))
 	assert.False(t, listed(t, f.registry, f.jellyfin).InSearch, "the registry follows the change")
 
-	require.ErrorIs(t, f.manager.SetInSearch(ctx, "plex:9", true), ErrNoAccount)
+	require.ErrorIs(t, f.manager.SetInSearch(ctx, "plex:9", true), accounts.ErrNoAccount)
 }
 
 // TestManagerRemove covers removing a server. Its credentials and record go, and it lists and
@@ -219,10 +250,10 @@ func TestManagerRemove(t *testing.T) {
 
 	require.NoError(t, f.manager.Remove(ctx, f.navidrome))
 
-	_, err := Find(ctx, f.db, "Navidrome")
-	require.ErrorIs(t, err, ErrNoAccount)
+	_, err := accounts.Find(ctx, f.db, "Navidrome")
+	require.ErrorIs(t, err, accounts.ErrNoAccount)
 
-	_, err = Find(ctx, f.db, "Jellyfin")
+	_, err = accounts.Find(ctx, f.db, "Jellyfin")
 	require.NoError(t, err)
 	assert.Len(t, f.creds.Items(), 1, "only the other server's credentials stay")
 	assert.Equal(t, []string{f.navidrome}, f.removed.keys)
@@ -277,14 +308,14 @@ func TestManagerRemoveYouTube(t *testing.T) {
 	f := newManagerFixture(t)
 	f.manager.creds = secrets.NewHolder(nil, nil, nil)
 
-	acct := Account{Kind: KindYouTube, Name: "youtube", URL: "https://www.youtube.com", InSearch: true}
-	added, err := Add(t.Context(), f.db, secretstest.NewMemory(), &acct, nil)
+	acct := accounts.Account{Kind: accounts.KindYouTube, Name: "youtube", URL: "https://www.youtube.com", InSearch: true}
+	added, err := accounts.Add(t.Context(), f.db, secretstest.NewMemory(), &acct, nil)
 	require.NoError(t, err)
 
 	require.NoError(t, f.manager.Remove(t.Context(), added.Key()))
 
-	_, err = Find(t.Context(), f.db, "youtube")
-	require.ErrorIs(t, err, ErrNoAccount)
+	_, err = accounts.Find(t.Context(), f.db, "youtube")
+	require.ErrorIs(t, err, accounts.ErrNoAccount)
 }
 
 // TestManagerRemoveFails covers the removals that fail:
@@ -311,7 +342,7 @@ func TestManagerRemoveFails(t *testing.T) {
 			name: "no secrets store", want: secrets.ErrNotOpen, kept: true,
 			setup: func(f *managerFixture) { f.manager.creds = secrets.NewHolder(nil, nil, nil) },
 		},
-		{name: "unknown", key: "plex:9", want: ErrNoAccount, kept: true, setup: func(*managerFixture) {}},
+		{name: "unknown", key: "plex:9", want: accounts.ErrNoAccount, kept: true, setup: func(*managerFixture) {}},
 		{
 			name: "secrets down", want: secrets.ErrUnavailable, kept: true,
 			setup: func(f *managerFixture) { f.creds.SetDown(true) },
@@ -337,7 +368,7 @@ func TestManagerRemoveFails(t *testing.T) {
 
 			require.ErrorIs(t, f.manager.Remove(ctx, key), tt.want)
 
-			_, err := Find(ctx, f.db, "Navidrome")
+			_, err := accounts.Find(ctx, f.db, "Navidrome")
 			assert.Equal(t, tt.kept, err == nil)
 		})
 	}

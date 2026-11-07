@@ -5,12 +5,17 @@ package accounts
 
 import (
 	"context"
+	"crypto/rand"
+	"encoding/hex"
 	"errors"
 	"fmt"
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
+
+// deviceIDBytes is the size of a new device ID before hex encoding.
+const deviceIDBytes = 16
 
 // Credentials reads a source's credential fields from the secrets store. A field the store does
 // not hold is one a new sign-in stores again, so its failure also matches [source.ErrSignIn].
@@ -41,6 +46,23 @@ func Credentials(ctx context.Context, creds secrets.Store, acct *Account) (map[s
 	}
 
 	return values, nil
+}
+
+// NewDeviceID returns a random device ID, which a Jellyfin server ties its tokens to and plex.tv
+// names gofi by among an account's devices.
+//
+// Returns:
+//   - string: the ID.
+//   - error: the random source failure.
+func NewDeviceID() (string, error) {
+	var raw [deviceIDBytes]byte
+
+	_, err := rand.Read(raw[:])
+	if err != nil {
+		return "", fmt.Errorf("make device ID: %w", err)
+	}
+
+	return "gofi-" + hex.EncodeToString(raw[:]), nil
 }
 
 // storeCredentials stores a source's credential values in one write, so the secrets file seals

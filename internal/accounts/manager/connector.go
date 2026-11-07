@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package accounts
+package manager
 
 import (
 	"context"
@@ -10,6 +10,7 @@ import (
 	"maps"
 	"net/http"
 
+	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source"
@@ -22,11 +23,11 @@ type Registrar interface {
 	Put(conn *source.Connection)
 }
 
-// Connector builds the servers of accounts with the [Kind] of each. The zero Connector knows no
+// Connector builds the servers of accounts with the [accounts.Kind] of each. The zero Connector knows no
 // kind.
 type Connector struct {
 	// kinds are the kinds, by account kind.
-	kinds map[string]Kind
+	kinds map[string]accounts.Kind
 }
 
 // ErrUnknownKind is returned for an account kind the connector and the manager were not given.
@@ -35,11 +36,11 @@ var ErrUnknownKind = errors.New("unknown source kind")
 // NewConnector returns a connector that builds the servers of each kind with that kind.
 //
 // Parameters:
-//   - kinds: the kinds, by account kind, such as [KindSubsonic].
+//   - kinds: the kinds, by account kind, such as [accounts.KindSubsonic].
 //
 // Returns:
 //   - Connector: the connector.
-func NewConnector(kinds map[string]Kind) Connector {
+func NewConnector(kinds map[string]accounts.Kind) Connector {
 	return Connector{kinds: maps.Clone(kinds)}
 }
 
@@ -56,19 +57,19 @@ func NewConnector(kinds map[string]Kind) Connector {
 //   - signin.Result: what the sign-in found, such as the software the service runs.
 //   - error: [ErrUnknownKind], the secrets failure, or the sign-in's failure.
 func (c Connector) Check(
-	ctx context.Context, creds secrets.Store, acct *Account, client *http.Client,
+	ctx context.Context, creds secrets.Store, acct *accounts.Account, client *http.Client,
 ) (signin.Result, error) {
 	kind, ok := c.kinds[acct.Kind]
 	if !ok {
 		return signin.Result{}, fmt.Errorf("%w: %q", ErrUnknownKind, acct.Kind)
 	}
 
-	return check(ctx, creds, kind, acct, client)
+	return accounts.Check(ctx, creds, kind, acct, client) //nolint:wrapcheck // accounts errors already say what failed.
 }
 
 // Connect builds the source of an account and the player that plays it with the account's kind,
 // from its stored credentials. It sends the service no request. An account of a kind the
-// connector does not know comes back failing with [ErrUnknownKind], as [Serve] returns it.
+// connector does not know comes back failing with [ErrUnknownKind], as [accounts.Serve] returns it.
 //
 // Parameters:
 //   - ctx: bounds the credential reads.
@@ -81,11 +82,11 @@ func (c Connector) Check(
 //     zero Player and an Err that says why. The Err matches [source.ErrSignIn] when signing in
 //     again fixes it.
 func (c Connector) Connect(
-	ctx context.Context, creds secrets.Store, acct *Account, client *http.Client,
+	ctx context.Context, creds secrets.Store, acct *accounts.Account, client *http.Client,
 ) source.Connection {
 	kind, ok := c.kinds[acct.Kind]
 	if !ok {
-		return served(acct, nil, fmt.Errorf("%w: %q", ErrUnknownKind, acct.Kind))
+		return accounts.Served(acct, nil, fmt.Errorf("%w: %q", ErrUnknownKind, acct.Kind))
 	}
 
 	return kind.Connect(ctx, acct, creds, client)
@@ -106,7 +107,7 @@ func (c Connector) Connect(
 //   - source.Connection: the account's source, whose Err says why it could not be built and
 //     matches [source.ErrSignIn] when signing in again fixes it. It plays nothing then.
 func (c Connector) Enlist(
-	ctx context.Context, creds secrets.Store, acct *Account, registrar Registrar, client *http.Client,
+	ctx context.Context, creds secrets.Store, acct *accounts.Account, registrar Registrar, client *http.Client,
 ) source.Connection {
 	conn := c.Connect(ctx, creds, acct, client)
 	registrar.Put(&conn)
@@ -118,14 +119,14 @@ func (c Connector) Enlist(
 // signs in to one, such as a command that adds a source.
 //
 // Parameters:
-//   - name: the account kind, such as [KindSubsonic].
+//   - name: the account kind, such as [accounts.KindSubsonic].
 //
 // Returns:
 //   - Kind: the kind.
 //   - error: [ErrUnknownKind] for a kind the connector was not given.
 //
 //nolint:ireturn // Each kind is its own type behind the contract.
-func (c Connector) Kind(name string) (Kind, error) {
+func (c Connector) Kind(name string) (accounts.Kind, error) {
 	kind, ok := c.kinds[name]
 	if !ok {
 		return nil, fmt.Errorf("%w: %q", ErrUnknownKind, name)
@@ -146,7 +147,7 @@ func (c Connector) Kind(name string) (Kind, error) {
 // Returns:
 //   - []source.Connection: the sources, in the order of all.
 func (c Connector) enlistAll(
-	ctx context.Context, all []Account, creds secrets.Store, registrar Registrar, client *http.Client,
+	ctx context.Context, all []accounts.Account, creds secrets.Store, registrar Registrar, client *http.Client,
 ) []source.Connection {
 	conns := make([]source.Connection, 0, len(all))
 	for i := range all {

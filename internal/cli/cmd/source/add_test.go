@@ -18,6 +18,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
+	"github.com/nicholas-fedor/gofi/internal/accounts/manager"
 	sourceflags "github.com/nicholas-fedor/gofi/internal/cli/flags/source"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/session"
@@ -65,7 +66,7 @@ func testKinds() map[string]accounts.Kind {
 func withKind(opts *options, kind string, signer accounts.Kind) {
 	kinds := testKinds()
 	kinds[kind] = signer
-	opts.Connector = accounts.NewConnector(kinds)
+	opts.Connector = manager.NewConnector(kinds)
 }
 
 // youTubeKind returns a YouTube kind that finds yt-dlp, or does not, without running it.

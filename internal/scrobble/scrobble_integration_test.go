@@ -24,6 +24,7 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e/fake/lastfmtest"
 	"github.com/nicholas-fedor/gofi/e2e/fake/listenbrainztest"
 	"github.com/nicholas-fedor/gofi/internal/accounts"
+	"github.com/nicholas-fedor/gofi/internal/accounts/manager"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
@@ -236,7 +237,7 @@ func TestSecretsNeverLeak(t *testing.T) {
 		// The server connects without a request, as gofi connects its sources at startup. Its
 		// reports then fail against an address that cannot be reached.
 		players := source.NewRegistry()
-		connector := accounts.NewConnector(map[string]accounts.Kind{accounts.KindSubsonic: subsonic.Kind{}})
+		connector := manager.NewConnector(map[string]accounts.Kind{accounts.KindSubsonic: subsonic.Kind{}})
 		require.NoError(t, connector.Enlist(ctx, creds, &acct, players, client).Err)
 
 		lb.Fail(http.StatusServiceUnavailable)

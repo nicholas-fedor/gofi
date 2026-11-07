@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package accounts
+package manager
 
 import (
 	"context"
@@ -11,6 +11,7 @@ import (
 
 	"github.com/rs/zerolog"
 
+	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
@@ -48,7 +49,7 @@ func (c Connector) Start(
 	ctx context.Context, db *store.Store, openSecrets func(ctx context.Context) (secrets.Store, error),
 	registrar Registrar, client *http.Client, log *zerolog.Logger,
 ) secrets.Store {
-	all, err := List(ctx, db)
+	all, err := accounts.List(ctx, db)
 	if err != nil {
 		log.Warn().Err(err).Msg("music servers are off")
 
@@ -57,7 +58,7 @@ func (c Connector) Start(
 
 	var opened, creds secrets.Store
 
-	if slices.ContainsFunc(all, func(acct Account) bool { return len(acct.Fields) > 0 }) {
+	if slices.ContainsFunc(all, func(acct accounts.Account) bool { return len(acct.Fields) > 0 }) {
 		opened, err = openSecrets(ctx)
 		if err != nil {
 			log.Warn().Err(err).Msg("sources with credentials are off")

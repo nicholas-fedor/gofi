@@ -4,7 +4,7 @@
 package app
 
 import (
-	"github.com/nicholas-fedor/gofi/internal/accounts"
+	"github.com/nicholas-fedor/gofi/internal/accounts/manager"
 	"github.com/nicholas-fedor/gofi/internal/doctor"
 	"github.com/nicholas-fedor/gofi/internal/ipc"
 	"github.com/nicholas-fedor/gofi/internal/ipc/tty"
@@ -51,7 +51,7 @@ func newServer(started *player, attacher tty.Attacher, quit func()) *ipc.Server 
 	history.Serve(srv, keep.history)
 	stations.Serve(srv, keep.stations)
 	podcasts.Serve(srv, srcs.pods, playing)
-	accounts.ServeSearch(srv, accounts.NewSearchPicker(keep.accounts, started.events.SearchChanged))
+	manager.ServeSearch(srv, manager.NewSearchPicker(keep.accounts, started.events.SearchChanged))
 	scan.Serve(srv, keep.library)
 	doctor.Serve(srv, started.ctrl, started.devices.ffmpeg)
 

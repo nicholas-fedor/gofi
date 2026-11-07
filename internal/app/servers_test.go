@@ -16,6 +16,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
+	"github.com/nicholas-fedor/gofi/internal/accounts/manager"
 	"github.com/nicholas-fedor/gofi/internal/e2eenv"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
@@ -91,7 +92,7 @@ func TestServers(t *testing.T) {
 	open := func(context.Context) (secrets.Store, error) { return creds, nil }
 	log := zerolog.Nop()
 
-	accounts.NewConnector(kinds(new(e2eenv.Read()), nil)).Start(ctx, db, open, registry, client, &log)
+	manager.NewConnector(kinds(new(e2eenv.Read()), nil)).Start(ctx, db, open, registry, client, &log)
 
 	conns := registry.All()
 	require.Len(t, conns, 3)

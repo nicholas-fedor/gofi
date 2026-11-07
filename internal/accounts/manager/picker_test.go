@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package accounts
+package manager
 
 import (
 	"testing"
@@ -9,6 +9,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
@@ -35,7 +36,7 @@ func TestSearchPicker(t *testing.T) {
 
 	shown, err := picker.SetInSearch(ctx, "LOCAL", false)
 	require.NoError(t, err)
-	assert.Equal(t, LocalName, shown)
+	assert.Equal(t, accounts.LocalName, shown)
 
 	on, err := settings.Get(ctx, f.cfg, settings.SearchLocal)
 	require.NoError(t, err)
@@ -45,12 +46,12 @@ func TestSearchPicker(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "Navidrome", shown)
 
-	acct, err := Find(ctx, f.db, "Navidrome")
+	acct, err := accounts.Find(ctx, f.db, "Navidrome")
 	require.NoError(t, err)
 	assert.False(t, acct.InSearch)
 
 	_, err = picker.SetInSearch(ctx, "plex", true)
-	require.ErrorIs(t, err, ErrNoAccount)
+	require.ErrorIs(t, err, accounts.ErrNoAccount)
 
 	assert.Equal(t, []string{source.LocalKey + " out", f.navidrome + " out"}, told)
 }
@@ -67,7 +68,7 @@ func TestStorePicker(t *testing.T) {
 
 	shown, err := picker.SetInSearch(ctx, "Local", false)
 	require.NoError(t, err)
-	assert.Equal(t, LocalName, shown)
+	assert.Equal(t, accounts.LocalName, shown)
 
 	on, err := settings.Get(ctx, f.cfg, settings.SearchLocal)
 	require.NoError(t, err)
@@ -77,10 +78,10 @@ func TestStorePicker(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "Navidrome", shown)
 
-	acct, err := Find(ctx, f.db, "Navidrome")
+	acct, err := accounts.Find(ctx, f.db, "Navidrome")
 	require.NoError(t, err)
 	assert.False(t, acct.InSearch)
 
 	_, err = picker.SetInSearch(ctx, "plex", true)
-	require.ErrorIs(t, err, ErrNoAccount)
+	require.ErrorIs(t, err, accounts.ErrNoAccount)
 }

@@ -9,8 +9,8 @@ import (
 	"os"
 	"testing"
 
-	"github.com/nicholas-fedor/gofi/internal/accounts"
-	accountsmocks "github.com/nicholas-fedor/gofi/internal/accounts/mocks"
+	"github.com/nicholas-fedor/gofi/internal/accounts/manager"
+	managermocks "github.com/nicholas-fedor/gofi/internal/accounts/manager/mocks"
 
 	"github.com/spf13/cobra"
 	"github.com/stretchr/testify/assert"
@@ -130,11 +130,11 @@ func TestThrough(t *testing.T) {
 	t.Parallel()
 
 	ctx := t.Context()
-	remote := func(client *ipc.Client) accounts.Picker { return accounts.Remote{Client: client} }
-	local := func(_ context.Context, sess *session.Session) accounts.Picker {
-		return accounts.NewStorePicker(sess.Store, sess.Settings)
+	remote := func(client *ipc.Client) manager.Picker { return manager.Remote{Client: client} }
+	local := func(_ context.Context, sess *session.Session) manager.Picker {
+		return manager.NewStorePicker(sess.Store, sess.Settings)
 	}
-	leave := func(ctx context.Context, picker accounts.Picker) error {
+	leave := func(ctx context.Context, picker manager.Picker) error {
 		_, err := picker.SetInSearch(ctx, "local", false)
 
 		return err
@@ -155,18 +155,18 @@ func TestThrough(t *testing.T) {
 	require.NoError(t, sess.Close())
 
 	running := t.TempDir()
-	picker := accountsmocks.NewMockPicker(t)
+	picker := managermocks.NewMockPicker(t)
 	picker.EXPECT().SetInSearch(mock.Anything, "local", true).Return("local", nil).Once()
 
 	ipctest.ServeSearch(t, running, picker)
 
 	err = Through(ctx, running, remote,
-		func(context.Context, *session.Session) accounts.Picker {
+		func(context.Context, *session.Session) manager.Picker {
 			t.Error("the running gofi owns the directory")
 
 			return nil
 		},
-		func(ctx context.Context, picker accounts.Picker) error {
+		func(ctx context.Context, picker manager.Picker) error {
 			_, callErr := picker.SetInSearch(ctx, "local", true)
 
 			return callErr
@@ -189,13 +189,13 @@ func TestRunning(t *testing.T) {
 	require.ErrorIs(t, err, ipc.ErrNotRunning)
 
 	running := t.TempDir()
-	picker := accountsmocks.NewMockPicker(t)
+	picker := managermocks.NewMockPicker(t)
 	picker.EXPECT().SetInSearch(mock.Anything, "local", false).Return("local", nil).Once()
 
 	ipctest.ServeSearch(t, running, picker)
 
 	require.NoError(t, Running(ctx, running, func(ctx context.Context, client *ipc.Client) error {
-		_, callErr := accounts.Remote{Client: client}.SetInSearch(ctx, "local", false)
+		_, callErr := manager.Remote{Client: client}.SetInSearch(ctx, "local", false)
 
 		return callErr
 	}))

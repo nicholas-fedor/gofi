@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package accounts
+package manager
 
 import (
 	"context"
@@ -10,6 +10,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/source"
@@ -49,8 +50,8 @@ type Manager struct {
 	connector Connector
 }
 
-// ManagerOptions is what [NewManager] builds the manager from.
-type ManagerOptions struct {
+// Options is what [New] builds the manager from.
+type Options struct {
 	// Registry lists each source added or edited, with its player, and drops each one removed.
 	Registry Registry
 	// Removed is told the key of each source removed, after the registry drops it, or is nil. The
@@ -66,14 +67,14 @@ type ManagerOptions struct {
 	// Settings are the settings.
 	Settings *settings.Settings
 	// Kinds sign in to the sources of each kind and build their servers, by kind, such as
-	// [KindSubsonic].
-	Kinds map[string]Kind
+	// [accounts.KindSubsonic].
+	Kinds map[string]accounts.Kind
 }
 
 // nameSuffixStart is the number the second source of a name ends in.
 const nameSuffixStart = 2
 
-// NewManager returns the manager of the running gofi's sources.
+// New returns the manager of the running gofi's sources.
 //
 // Parameters:
 //   - opts: the registry, what is told of each removal, the secrets store, the HTTP client, the
@@ -81,7 +82,7 @@ const nameSuffixStart = 2
 //
 // Returns:
 //   - *Manager: the manager.
-func NewManager(opts *ManagerOptions) *Manager {
+func New(opts *Options) *Manager {
 	return &Manager{
 		registry: opts.Registry, removed: opts.Removed, creds: opts.Creds, http: opts.HTTP,
 		db: opts.DB, cfg: opts.Settings, connector: NewConnector(opts.Kinds),
@@ -96,8 +97,8 @@ func NewManager(opts *ManagerOptions) *Manager {
 // Returns:
 //   - []Account: the sources, by name.
 //   - error: the query failure.
-func (m *Manager) Accounts(ctx context.Context) ([]Account, error) {
-	return List(ctx, m.db)
+func (m *Manager) Accounts(ctx context.Context) ([]accounts.Account, error) {
+	return accounts.List(ctx, m.db) //nolint:wrapcheck // accounts errors already say what failed.
 }
 
 // ByKey returns the account of the source with key.
@@ -108,11 +109,11 @@ func (m *Manager) Accounts(ctx context.Context) ([]Account, error) {
 //
 // Returns:
 //   - Account: the account.
-//   - error: [ErrNoAccount], or the query failure.
-func (m *Manager) ByKey(ctx context.Context, key string) (Account, error) {
-	all, err := List(ctx, m.db)
+//   - error: [accounts.ErrNoAccount], or the query failure.
+func (m *Manager) ByKey(ctx context.Context, key string) (accounts.Account, error) {
+	all, err := accounts.List(ctx, m.db)
 	if err != nil {
-		return Account{}, err
+		return accounts.Account{}, err //nolint:wrapcheck // accounts errors already say what failed.
 	}
 
 	for i := range all {
@@ -121,7 +122,7 @@ func (m *Manager) ByKey(ctx context.Context, key string) (Account, error) {
 		}
 	}
 
-	return Account{}, fmt.Errorf("%w: %s", ErrNoAccount, key)
+	return accounts.Account{}, fmt.Errorf("%w: %s", accounts.ErrNoAccount, key)
 }
 
 // Client returns the HTTP client the sources added or edited send their requests through.
@@ -150,7 +151,7 @@ func (m *Manager) DB() *store.Store {
 //
 // Returns:
 //   - source.Connection: the account's connection, which carries why its server could not be built.
-func (m *Manager) Enlist(ctx context.Context, creds secrets.Store, acct *Account) source.Connection {
+func (m *Manager) Enlist(ctx context.Context, creds secrets.Store, acct *accounts.Account) source.Connection {
 	return m.connector.Enlist(ctx, creds, acct, m.registry, m.http)
 }
 
@@ -165,9 +166,9 @@ func (m *Manager) Enlist(ctx context.Context, creds secrets.Store, acct *Account
 //   - string: a name no source has, ignoring case.
 //   - error: the query failure.
 func (m *Manager) FreeName(ctx context.Context, base string) (string, error) {
-	all, err := List(ctx, m.db)
+	all, err := accounts.List(ctx, m.db)
 	if err != nil {
-		return "", err
+		return "", err //nolint:wrapcheck // accounts errors already say what failed.
 	}
 
 	taken := make(map[string]bool, len(all))
@@ -207,7 +208,7 @@ func (m *Manager) OpenSecrets(ctx context.Context) (secrets.Store, error) {
 //   - key: the source's key.
 //
 // Returns:
-//   - error: [secrets.ErrNotOpen] or the failure to open the secrets store, [ErrNoAccount], or the
+//   - error: [secrets.ErrNotOpen] or the failure to open the secrets store, [accounts.ErrNoAccount], or the
 //     secrets, database or removal hook's failure.
 func (m *Manager) Remove(ctx context.Context, key string) error {
 	acct, err := m.ByKey(ctx, key)
@@ -226,9 +227,9 @@ func (m *Manager) Remove(ctx context.Context, key string) error {
 		}
 	}
 
-	err = Remove(ctx, m.db, creds, &acct)
+	err = accounts.Remove(ctx, m.db, creds, &acct)
 	if err != nil {
-		return err
+		return err //nolint:wrapcheck // accounts errors already say what failed.
 	}
 
 	m.registry.Remove(key)
@@ -255,7 +256,7 @@ func (m *Manager) Remove(ctx context.Context, key string) error {
 //   - on: whether the source is in search.
 //
 // Returns:
-//   - error: [ErrNoAccount], or the settings or database failure.
+//   - error: [accounts.ErrNoAccount], or the settings or database failure.
 func (m *Manager) SetInSearch(ctx context.Context, key string, on bool) error {
 	if key == source.LocalKey {
 		return setLocalInSearch(ctx, m.cfg, on)
@@ -266,9 +267,9 @@ func (m *Manager) SetInSearch(ctx context.Context, key string, on bool) error {
 		return err
 	}
 
-	err = SetInSearch(ctx, m.db, acct.ID, on)
+	err = accounts.SetInSearch(ctx, m.db, acct.ID, on)
 	if err != nil {
-		return err
+		return err //nolint:wrapcheck // accounts errors already say what failed.
 	}
 
 	m.registry.SetInSearch(key, on)

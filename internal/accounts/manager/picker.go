@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package accounts
+package manager
 
 import (
 	"context"
@@ -9,6 +9,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/store"
@@ -61,14 +62,14 @@ func NewSearchPicker(manager *Manager, changed func(key string, on bool)) *Searc
 //
 // Returns:
 //   - string: local, or the source's name.
-//   - error: [ErrNoAccount], or the settings or database failure.
+//   - error: [accounts.ErrNoAccount], or the settings or database failure.
 func (p *SearchPicker) SetInSearch(ctx context.Context, name string, on bool) (string, error) {
 	acct, local, err := searchTarget(ctx, p.manager.db, name)
 	if err != nil {
 		return "", err
 	}
 
-	key, shown := source.LocalKey, LocalName
+	key, shown := source.LocalKey, accounts.LocalName
 	if !local {
 		key, shown = acct.Key(), acct.Name
 	}
@@ -105,7 +106,7 @@ func NewStorePicker(db *store.Store, cfg *settings.Settings) StorePicker {
 //
 // Returns:
 //   - string: local, or the source's name.
-//   - error: [ErrNoAccount], or the settings or database failure.
+//   - error: [accounts.ErrNoAccount], or the settings or database failure.
 func (p StorePicker) SetInSearch(ctx context.Context, name string, on bool) (string, error) {
 	acct, local, err := searchTarget(ctx, p.db, name)
 	if err != nil {
@@ -113,12 +114,12 @@ func (p StorePicker) SetInSearch(ctx context.Context, name string, on bool) (str
 	}
 
 	if local {
-		return LocalName, setLocalInSearch(ctx, p.cfg, on)
+		return accounts.LocalName, setLocalInSearch(ctx, p.cfg, on)
 	}
 
-	err = SetInSearch(ctx, p.db, acct.ID, on)
+	err = accounts.SetInSearch(ctx, p.db, acct.ID, on)
 	if err != nil {
-		return "", err
+		return "", err //nolint:wrapcheck // accounts errors already say what failed.
 	}
 
 	return acct.Name, nil
@@ -135,15 +136,15 @@ func (p StorePicker) SetInSearch(ctx context.Context, name string, on bool) (str
 // Returns:
 //   - Account: the source, or the zero Account for the music folders.
 //   - bool: whether name means the music folders.
-//   - error: [ErrNoAccount], or the lookup failure.
-func searchTarget(ctx context.Context, db *store.Store, name string) (Account, bool, error) {
-	if strings.EqualFold(name, LocalName) {
-		return Account{}, true, nil
+//   - error: [accounts.ErrNoAccount], or the lookup failure.
+func searchTarget(ctx context.Context, db *store.Store, name string) (accounts.Account, bool, error) {
+	if strings.EqualFold(name, accounts.LocalName) {
+		return accounts.Account{}, true, nil
 	}
 
-	acct, err := Find(ctx, db, name)
+	acct, err := accounts.Find(ctx, db, name)
 	if err != nil {
-		return Account{}, false, err
+		return accounts.Account{}, false, err //nolint:wrapcheck // accounts errors already say what failed.
 	}
 
 	return acct, false, nil

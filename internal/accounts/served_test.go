@@ -57,7 +57,7 @@ func TestServe(t *testing.T) {
 		acct := Account{ID: 3, Name: "parlor", Kind: KindSubsonic, URL: "https://music.home.lan:4533/navidrome", InSearch: true}
 		server := sourcemocks.NewMockServer(t)
 		server.EXPECT().Source().Return(sourcemocks.NewMockSeekable(t)).Once()
-		src := served(&acct, server, nil)
+		src := Served(&acct, server, nil)
 
 		require.NoError(t, src.Err)
 		assert.Equal(t, "music.home.lan", src.Host)
@@ -75,7 +75,7 @@ func TestServe(t *testing.T) {
 
 		refused := fmt.Errorf("log in: %w: %w", source.ErrSignIn, errRefused)
 		acct := Account{ID: 3, Name: "parlor", Kind: KindSubsonic, URL: "http://192.168.1.10:4533", InSearch: false}
-		src := served(&acct, nil, refused)
+		src := Served(&acct, nil, refused)
 
 		require.ErrorIs(t, src.Err, refused)
 		assert.Equal(t, "192.168.1.10", src.Host)

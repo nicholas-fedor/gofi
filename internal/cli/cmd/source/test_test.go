@@ -15,6 +15,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/e2e/fake/soundcloudtest"
 	"github.com/nicholas-fedor/gofi/internal/accounts"
+	"github.com/nicholas-fedor/gofi/internal/accounts/manager"
 	"github.com/nicholas-fedor/gofi/internal/cli/flags/root"
 	sourceflags "github.com/nicholas-fedor/gofi/internal/cli/flags/source"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
@@ -125,7 +126,7 @@ func TestTestYouTubeFails(t *testing.T) {
 	require.NoError(t, addYouTube(t.Context(), &out, sess, "", noAccount(), youTubeOptions(t, answering("1", nil))))
 
 	gone := youTubeOptions(t, nil)
-	gone.Connector = accounts.NewConnector(map[string]accounts.Kind{
+	gone.Connector = manager.NewConnector(map[string]accounts.Kind{
 		accounts.KindYouTube: describing(youTubeKind(false, 0), "", youtubekind.ErrNoYtdlp, func(secrets.Store) {}),
 	})
 

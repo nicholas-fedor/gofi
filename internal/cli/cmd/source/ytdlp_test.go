@@ -14,6 +14,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
+	"github.com/nicholas-fedor/gofi/internal/accounts/manager"
 	sourceflags "github.com/nicholas-fedor/gofi/internal/cli/flags/source"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/playback/resume"
@@ -240,7 +241,7 @@ func youTubeOptions(t *testing.T, ytdlp func(context.Context) (string, error)) *
 		Ask:     answers(),
 		HTTP:    nil,
 		Ytdlp:   ytdlp,
-		Connector: accounts.NewConnector(map[string]accounts.Kind{
+		Connector: manager.NewConnector(map[string]accounts.Kind{
 			accounts.KindYouTube: describing(youTubeKind(found, 0), "yt-dlp 2026.08.19", nil,
 				func(creds secrets.Store) {
 					assert.Nil(t, creds, "a source without a Google account gets no secrets store")

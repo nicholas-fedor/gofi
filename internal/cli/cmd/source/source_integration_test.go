@@ -10,13 +10,14 @@ import (
 	"strings"
 	"testing"
 
-	accountsmocks "github.com/nicholas-fedor/gofi/internal/accounts/mocks"
+	managermocks "github.com/nicholas-fedor/gofi/internal/accounts/manager/mocks"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
+	"github.com/nicholas-fedor/gofi/internal/accounts/manager"
 	"github.com/nicholas-fedor/gofi/internal/cli/cmd"
 	"github.com/nicholas-fedor/gofi/internal/cli/cmd/source"
 	"github.com/nicholas-fedor/gofi/internal/dirs"
@@ -49,7 +50,7 @@ func gofi(t *testing.T, data string, args ...string) (string, error) {
 	var out bytes.Buffer
 
 	root := cmd.NewRootCmd(source.Deps{
-		Connector: accounts.NewConnector(map[string]accounts.Kind{accounts.KindYouTube: youtube.Kind{}}),
+		Connector: manager.NewConnector(map[string]accounts.Kind{accounts.KindYouTube: youtube.Kind{}}),
 		Ytdlp:     ytdlp.InstalledVersion,
 	}, nil, nil)
 	root.SetArgs(append([]string{"--data-dir", data}, args...))
@@ -159,7 +160,7 @@ func TestSourceCommandsWhileRunning(t *testing.T) {
 	t.Parallel()
 
 	data := t.TempDir()
-	picker := accountsmocks.NewMockPicker(t)
+	picker := managermocks.NewMockPicker(t)
 	picker.EXPECT().SetInSearch(mock.Anything, "local", false).Return("local", nil).Once()
 
 	running := ipctest.ServeSearch(t, data, picker)

@@ -10,7 +10,7 @@ import (
 	"io"
 	"strings"
 
-	"github.com/nicholas-fedor/gofi/internal/accounts"
+	"github.com/nicholas-fedor/gofi/internal/accounts/manager"
 	"github.com/nicholas-fedor/gofi/internal/cli/output"
 	"github.com/nicholas-fedor/gofi/internal/cli/owner"
 	"github.com/nicholas-fedor/gofi/internal/ipc"
@@ -51,7 +51,7 @@ func setSearch(ctx context.Context, out io.Writer, dataDir, name, value string) 
 
 	var shown string
 
-	pick := func(ctx context.Context, picker accounts.Picker) error {
+	pick := func(ctx context.Context, picker manager.Picker) error {
 		var setErr error
 
 		shown, setErr = picker.SetInSearch(ctx, name, on)
@@ -60,9 +60,9 @@ func setSearch(ctx context.Context, out io.Writer, dataDir, name, value string) 
 	}
 
 	err = owner.Through(ctx, dataDir,
-		func(client *ipc.Client) accounts.Picker { return accounts.Remote{Client: client} },
-		func(_ context.Context, sess *session.Session) accounts.Picker {
-			return accounts.NewStorePicker(sess.Store, sess.Settings)
+		func(client *ipc.Client) manager.Picker { return manager.Remote{Client: client} },
+		func(_ context.Context, sess *session.Session) manager.Picker {
+			return manager.NewStorePicker(sess.Store, sess.Settings)
 		},
 		pick,
 	)

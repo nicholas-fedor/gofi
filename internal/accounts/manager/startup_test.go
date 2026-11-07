@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package accounts
+package manager
 
 import (
 	"bytes"
@@ -13,6 +13,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
 	"github.com/nicholas-fedor/gofi/internal/source"
@@ -71,18 +72,18 @@ func TestStartServers(t *testing.T) {
 	f := newStartFixture(t)
 	ctx := t.Context()
 
-	for _, acct := range []Account{
-		{Kind: KindJellyfin, Name: "den", URL: "https://jf.example"},
-		{Kind: KindPlex, Name: "attic", URL: "https://plex.example"},
+	for _, acct := range []accounts.Account{
+		{Kind: accounts.KindJellyfin, Name: "den", URL: "https://jf.example"},
+		{Kind: accounts.KindPlex, Name: "attic", URL: "https://plex.example"},
 	} {
-		_, err := Add(ctx, f.db, f.creds, &acct, map[string]secrets.Secret{"token": secrets.New("tok")})
+		_, err := accounts.Add(ctx, f.db, f.creds, &acct, map[string]secrets.Secret{"token": secrets.New("tok")})
 		require.NoError(t, err)
 	}
 
 	var opened []string
 
 	registry := source.NewRegistry()
-	connector := NewConnector(map[string]Kind{KindJellyfin: stubOpener(t, &opened)})
+	connector := NewConnector(map[string]accounts.Kind{accounts.KindJellyfin: stubOpener(t, &opened)})
 
 	creds := connector.Start(ctx, f.db, f.open, registry, http.DefaultClient, &f.log)
 	conns := registry.All()
@@ -103,13 +104,13 @@ func TestStartWithoutCredentials(t *testing.T) {
 
 	f := newStartFixture(t)
 
-	_, err := Add(t.Context(), f.db, nil, &Account{Kind: KindYouTube, Name: "youtube", URL: "https://www.youtube.com"}, nil)
+	_, err := accounts.Add(t.Context(), f.db, nil, &accounts.Account{Kind: accounts.KindYouTube, Name: "youtube", URL: "https://www.youtube.com"}, nil)
 	require.NoError(t, err)
 
 	var opened []string
 
 	registry := source.NewRegistry()
-	connector := NewConnector(map[string]Kind{KindYouTube: stubOpener(t, &opened)})
+	connector := NewConnector(map[string]accounts.Kind{accounts.KindYouTube: stubOpener(t, &opened)})
 
 	creds := connector.Start(t.Context(), f.db, f.open, registry, nil, &f.log)
 	conns := registry.All()
@@ -128,16 +129,16 @@ func TestStartLocked(t *testing.T) {
 	f := newStartFixture(t)
 	ctx := t.Context()
 
-	_, err := Add(ctx, f.db, f.creds, &Account{
-		Kind: KindYouTube, Name: "YouTube", URL: "https://www.youtube.com", Extra: map[string]string{"mode": "google"},
+	_, err := accounts.Add(ctx, f.db, f.creds, &accounts.Account{
+		Kind: accounts.KindYouTube, Name: "YouTube", URL: "https://www.youtube.com", Extra: map[string]string{"mode": "google"},
 	}, map[string]secrets.Secret{"client_id": secrets.New("id")})
 	require.NoError(t, err)
 
-	_, err = Add(ctx, f.db, f.creds, &Account{Kind: KindJellyfin, Name: "den", URL: "https://jf.example"},
+	_, err = accounts.Add(ctx, f.db, f.creds, &accounts.Account{Kind: accounts.KindJellyfin, Name: "den", URL: "https://jf.example"},
 		map[string]secrets.Secret{"token": secrets.New("tok")})
 	require.NoError(t, err)
 
-	_, err = Add(ctx, f.db, nil, &Account{Kind: KindYouTube, Name: "tube", URL: "https://www.youtube.com"}, nil)
+	_, err = accounts.Add(ctx, f.db, nil, &accounts.Account{Kind: accounts.KindYouTube, Name: "tube", URL: "https://www.youtube.com"}, nil)
 	require.NoError(t, err)
 
 	locked := func(context.Context) (secrets.Store, error) { return nil, secrets.ErrNoFile }
@@ -146,7 +147,7 @@ func TestStartLocked(t *testing.T) {
 
 	registry := source.NewRegistry()
 	stub := stubOpener(t, &opened)
-	connector := NewConnector(map[string]Kind{KindJellyfin: stub, KindYouTube: stub})
+	connector := NewConnector(map[string]accounts.Kind{accounts.KindJellyfin: stub, accounts.KindYouTube: stub})
 
 	creds := connector.Start(ctx, f.db, locked, registry, nil, &f.log)
 	conns := registry.All()
