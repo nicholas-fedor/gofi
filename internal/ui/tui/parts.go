@@ -9,6 +9,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio/ffmpeg"
 	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	accountdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/account"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/lineup"
@@ -73,7 +74,7 @@ func (m *Model) registerParts(lists *library.Lists) {
 		Accounts: admin, Backend: admin, Folders: admin, Log: &m.log, Kinds: addKinds(),
 	})
 	m.view.nowPlaying = nowplaying.New(m.viewRuntime(), nowplaying.Deps{
-		Reports: &m.view.scrobble, ServiceName: scrobbleName,
+		Reports: &m.view.scrobble, ServiceName: scrobble.LabelOf,
 		SourceName: func(key string) string { return sourceTitle(m.view.lineup, key) },
 	})
 	m.view.search = searchview.New(m.viewRuntime(), searchview.Deps{

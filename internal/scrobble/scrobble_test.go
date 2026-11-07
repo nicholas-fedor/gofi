@@ -52,3 +52,14 @@ func TestDepsTargets(t *testing.T) {
 	assert.Equal(t, []string{ListenBrainz}, deps.targets(&stream))
 	assert.Equal(t, []string{ListenBrainz}, deps.taking(&stream))
 }
+
+// TestLabelOf covers the services' labels, which their own Label gives too, and a name gofi does
+// not know, which names itself.
+func TestLabelOf(t *testing.T) {
+	t.Parallel()
+
+	assert.Equal(t, "Last.fm", LabelOf(Lastfm))
+	assert.Equal(t, listenBrainzService{}.Label(), LabelOf(ListenBrainz))
+	assert.Equal(t, lastfmService{}.Label(), LabelOf(Lastfm))
+	assert.Equal(t, "servers", LabelOf(Servers))
+}

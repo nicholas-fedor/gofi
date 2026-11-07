@@ -80,6 +80,14 @@ const (
 	Servers = "servers"
 )
 
+// Service labels, as the user reads them.
+const (
+	// listenBrainzLabel labels ListenBrainz.
+	listenBrainzLabel = "ListenBrainz"
+	// lastfmLabel labels Last.fm.
+	lastfmLabel = "Last.fm"
+)
+
 // Log keys.
 const (
 	// logService names the service a log line is about.
@@ -156,4 +164,22 @@ func (d *Deps) targets(track *Track) []string {
 	}
 
 	return names
+}
+
+// LabelOf names a scrobbling service as the user reads it, as the service's own Label does.
+//
+// Parameters:
+//   - name: the service's name, such as [Lastfm].
+//
+// Returns:
+//   - string: the label, such as Last.fm, or the name itself for a service gofi does not know.
+func LabelOf(name string) string {
+	switch name {
+	case ListenBrainz:
+		return listenBrainzLabel
+	case Lastfm:
+		return lastfmLabel
+	default:
+		return name
+	}
 }

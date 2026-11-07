@@ -59,7 +59,7 @@ func settingsSectionBoard(t *testing.T, vw *view, board string) bool {
 	vw.dialog = settingsBoardDialog(t, board)
 
 	if board == boardSignInAgain {
-		vw.toasts.Push(toast.Warning, scrobbleName(scrobble.ListenBrainz)+toastRefusedAfter, toastSignInAgain)
+		vw.toasts.Push(toast.Warning, scrobble.LabelOf(scrobble.ListenBrainz)+toastRefusedAfter, toastSignInAgain)
 	}
 
 	return true
@@ -110,7 +110,7 @@ func settingsBoardState(t *testing.T, board string) (*settingsview.State, *sourc
 		Store: nil, Lister: &designtest.SettingsLister{Err: nil, Values: designtest.SettingsValues()},
 		Links: &designtest.ScrobbleLinks{Err: nil, Statuses: links}, Sources: sources, Scrobble: &report,
 		Probe: designtest.BoardProbe, Terminals: designtest.BoardTerminals{}, Platform: boardPlatform(board),
-		Exporter: nil, KeepPick: nil, ServiceName: scrobbleName,
+		Exporter: nil, KeepPick: nil, ServiceName: scrobble.LabelOf,
 		Apply: func(string, string) {}, Dirs: designtest.BoardDirs(), LogLevel: designtest.BoardLogLevel,
 		Output: designtest.BoardOutput(), Kept: theme.Pick{Name: "gofi", Mode: theme.ModeAuto},
 		Themes: designtest.SettingsThemes(t), Detected: theme.Dark,
@@ -260,7 +260,7 @@ func boardSettings(t *testing.T) *settingsview.State {
 
 	state := settingsview.New(&tuiview.Runtime{Ctx: t.Context(), Run: testRun(t)}, &settingsview.Deps{
 		Store: nil, Lister: nil, Links: nil, Sources: nil, Scrobble: nil, Probe: nil, Exporter: nil, KeepPick: nil,
-		ServiceName: scrobbleName, Apply: func(string, string) {}, Dirs: designtest.BoardDirs(),
+		ServiceName: scrobble.LabelOf, Apply: func(string, string) {}, Dirs: designtest.BoardDirs(),
 		LogLevel: designtest.BoardLogLevel, Output: designtest.BoardOutput(),
 		Kept: theme.Pick{Name: "gofi", Mode: theme.ModeAuto}, Themes: designtest.SettingsThemes(t), Detected: theme.Dark,
 	})

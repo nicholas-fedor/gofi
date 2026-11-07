@@ -100,7 +100,7 @@ func (listenBrainzService) Items() []string {
 // Returns:
 //   - string: ListenBrainz.
 func (listenBrainzService) Label() string {
-	return "ListenBrainz"
+	return listenBrainzLabel
 }
 
 // Methods lists the one way to sign in: the user token.

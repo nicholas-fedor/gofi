@@ -61,7 +61,7 @@ func (lastfmService) Items() []string {
 // Returns:
 //   - string: Last.fm.
 func (lastfmService) Label() string {
-	return "Last.fm"
+	return lastfmLabel
 }
 
 // Name names Last.fm as the queue does.

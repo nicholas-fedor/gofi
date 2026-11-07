@@ -14,24 +14,17 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/toast"
 )
 
-// scrobbleState is what the TUI keeps of the scrobbler's reports. It keeps the latest one, which
-// the Now playing view's Scrobble row shows. It also keeps the services whose queued plays a toast
-// reported in the stretch they fail, and the services that refused the sign-in.
+// scrobbleState is what the TUI keeps of the scrobbler's reports: the latest one, which the Now
+// playing view's Scrobble row shows, and what the reports told the user of so far.
 type scrobbleState struct {
-	// toasted holds the services whose queued plays a toast reported since they began to fail.
-	toasted map[string]bool
-	// refused holds the services that refused the sign-in, whose warning toast was pushed.
-	refused map[string]bool
+	// notices tells which changes of the reports the user hears of.
+	notices scrobble.Notices
 	// report is the scrobbler's latest report, or the zero report before the first one.
 	report scrobble.Report
 }
 
 // Scrobbling copy, from the notifications and now playing boards.
 const (
-	// lastfmName names Last.fm.
-	lastfmName = "Last.fm"
-	// listenBrainzName names ListenBrainz.
-	listenBrainzName = "ListenBrainz"
 	// toastQueuedOne is the title of the toast for one queued play.
 	toastQueuedOne = "1 scrobble queued"
 	// toastQueuedMany follows the count in the title of the toast for several queued plays, as
@@ -47,15 +40,13 @@ const (
 	toastSignInAgain = "Open Settings › Scrobbling to sign in again"
 )
 
-// newScrobbleState returns the state before the first report: no service linked, and no toast.
+// newScrobbleState returns the state before the first report: no service linked, and nothing
+// told.
 //
 // Returns:
 //   - scrobbleState: the state.
 func newScrobbleState() scrobbleState {
-	return scrobbleState{
-		toasted: map[string]bool{}, refused: map[string]bool{},
-		report: scrobble.Report{Stream: "", Services: nil, Entry: 0},
-	}
+	return scrobbleState{notices: scrobble.NewNotices(), report: scrobble.Report{Stream: "", Services: nil, Entry: 0}}
 }
 
 // Report returns the scrobbler's latest report, which the Settings view's Scrobbling section
@@ -67,11 +58,10 @@ func (s *scrobbleState) Report() scrobble.Report {
 	return s.report
 }
 
-// scrobbled keeps the scrobbler's latest report. It pushes the info toast of each service that
-// fails while plays wait for it, once in each stretch it fails. A service that works again toasts
-// again the next time it fails with plays waiting. The count is the scrobbler's. A service that
-// refuses the sign-in pushes a warning toast instead, once until it is linked again, and the
-// Settings view reads the links again.
+// scrobbled keeps the scrobbler's latest report, and toasts what it tells the user of, as
+// [scrobble.Notices] picks it: an info toast with the count of the plays waiting for a failing
+// service, and a warning toast for a service that refused the sign-in, after which the Settings
+// view reads the links again.
 //
 // Parameters:
 //   - msg: the report.
@@ -84,30 +74,21 @@ func (m *Model) scrobbled(msg *live.ScrobbleMsg) tea.Cmd {
 	state.report = scrobble.Report(*msg)
 	state.report.Services = slices.Clone(msg.Services)
 
-	cmds := make([]tea.Cmd, 0, len(state.report.Services))
+	told := state.notices.Take(&state.report)
+	cmds := make([]tea.Cmd, 0, len(told)+1)
 
-	for i := range state.report.Services {
-		service := &state.report.Services[i]
+	for _, notice := range told {
+		name := scrobble.LabelOf(notice.Service)
 
-		if service.Refused {
-			cmds = append(cmds, m.refusal(service.Service)...)
+		if notice.Refused {
+			cmds = append(cmds, scrobbleChanged(),
+				m.view.toasts.Push(toast.Warning, name+toastRefusedAfter, toastSignInAgain))
 
 			continue
 		}
 
-		delete(state.refused, service.Service)
-
-		switch {
-		case !service.Failing:
-			delete(state.toasted, service.Service)
-		case service.Queued > 0 && service.Linked && service.On && !state.toasted[service.Service]:
-			state.toasted[service.Service] = true
-
-			cmds = append(cmds, m.view.toasts.Push(toast.Info, queuedTitle(service.Queued),
-				toastSentBefore+scrobbleName(service.Service)+toastSentAfter))
-		default:
-			// A failing service already toasted, or one with nothing waiting, toasts nothing.
-		}
+		cmds = append(cmds, m.view.toasts.Push(toast.Info, queuedTitle(notice.Queued),
+			toastSentBefore+name+toastSentAfter))
 	}
 
 	return tea.Batch(cmds...)
@@ -126,48 +107,6 @@ func queuedTitle(queued int) string {
 	}
 
 	return strconv.Itoa(queued) + toastQueuedMany
-}
-
-// scrobbleName names a scrobbling service as the boards do.
-//
-// Parameters:
-//   - service: the service, such as [scrobble.Lastfm].
-//
-// Returns:
-//   - string: the name, such as Last.fm.
-func scrobbleName(service string) string {
-	switch service {
-	case scrobble.Lastfm:
-		return lastfmName
-	case scrobble.ListenBrainz:
-		return listenBrainzName
-	default:
-		// The scrobbler reports no other service.
-		return service
-	}
-}
-
-// refusal pushes the warning toast of a service that refused the sign-in and has the Settings view
-// read the links again, once until the service is linked again.
-//
-// Parameters:
-//   - service: the service's name.
-//
-// Returns:
-//   - []tea.Cmd: the read of the links and the toast's timer, or nothing for a refusal already
-//     told.
-func (m *Model) refusal(service string) []tea.Cmd {
-	state := &m.view.scrobble
-	if state.refused[service] {
-		return nil
-	}
-
-	state.refused[service] = true
-
-	return []tea.Cmd{
-		scrobbleChanged(),
-		m.view.toasts.Push(toast.Warning, scrobbleName(service)+toastRefusedAfter, toastSignInAgain),
-	}
 }
 
 // scrobbleChanged returns the command that tells the Settings view a service was linked or

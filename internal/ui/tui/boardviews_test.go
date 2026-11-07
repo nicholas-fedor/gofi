@@ -9,6 +9,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
@@ -56,7 +57,7 @@ func featureBoard(t *testing.T, vw *view, board string) bool {
 			Ctx: nil, Run: nil, Player: nil, Lineup: nil, Favorites: nil, Call: nil, Load: nil,
 			State: func() *playback.State { return &st }, Gone: nil, Now: nil,
 		}, nowplaying.Deps{
-			Reports: &vw.scrobble, ServiceName: scrobbleName,
+			Reports: &vw.scrobble, ServiceName: scrobble.LabelOf,
 			SourceName: func(key string) string { return sourceTitle(vw.lineup, key) },
 		})
 		vw.nowPlaying.Output = designtest.NowPlayingOutput

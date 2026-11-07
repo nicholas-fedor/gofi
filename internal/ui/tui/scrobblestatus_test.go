@@ -114,9 +114,9 @@ func TestQueuedTitle(t *testing.T) {
 
 	assert.Equal(t, "1 scrobble queued", queuedTitle(1))
 	assert.Equal(t, "3 scrobbles queued", queuedTitle(3))
-	assert.Equal(t, "Last.fm", scrobbleName(scrobble.Lastfm))
-	assert.Equal(t, "ListenBrainz", scrobbleName(scrobble.ListenBrainz))
-	assert.Equal(t, "servers", scrobbleName(scrobble.Servers), "a service the scrobbler does not report")
+	assert.Equal(t, "Last.fm", scrobble.LabelOf(scrobble.Lastfm))
+	assert.Equal(t, "ListenBrainz", scrobble.LabelOf(scrobble.ListenBrainz))
+	assert.Equal(t, "servers", scrobble.LabelOf(scrobble.Servers), "a service the scrobbler does not report")
 }
 
 // TestScrobbleChanged covers the command that tells the Settings view a service was linked or
