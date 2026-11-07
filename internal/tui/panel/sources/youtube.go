@@ -133,7 +133,7 @@ func readLogins(all []accounts.Account) map[string]youtubelogin.Login {
 			continue
 		}
 
-		login, err := youtubelogin.LoginOf(&all[i])
+		login, err := youtubelogin.Of(&all[i])
 		if err == nil {
 			logins[all[i].Key()] = login
 		}

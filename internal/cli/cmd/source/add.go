@@ -379,7 +379,7 @@ func addedSoundCloud(out io.Writer, added *addedSource) error {
 // Returns:
 //   - error: the source's sign-in gofi cannot read, or the write failure.
 func addedYouTube(out io.Writer, added *addedSource) error {
-	login, err := youtubelogin.LoginOf(added.account)
+	login, err := youtubelogin.Of(added.account)
 	if err != nil {
 		return fmt.Errorf("add %s: %w", added.name, err)
 	}

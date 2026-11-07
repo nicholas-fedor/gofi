@@ -126,7 +126,7 @@ func Connect(
 	ctx context.Context, creds secrets.Store, acct *accounts.Account, runner *ytdlp.Runner, client *http.Client,
 	ends Endpoints,
 ) (*Source, error) {
-	login, err := youtubelogin.LoginOf(acct)
+	login, err := youtubelogin.Of(acct)
 	if err != nil {
 		return nil, err //nolint:wrapcheck // The error says what of the sign-in gofi cannot read.
 	}

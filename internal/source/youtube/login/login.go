@@ -97,7 +97,7 @@ const (
 // ErrBadLogin is returned for an account whose recorded sign-in gofi does not know.
 var ErrBadLogin = errors.New("the YouTube source records a sign-in gofi does not know")
 
-// LoginOf reads how a YouTube account signs in from what the database records of it. The mode
+// Of reads how a YouTube account signs in from what the database records of it. The mode
 // detail holds cookies, google, or both joined by a plus sign, so an account that records one
 // way reads as it always has.
 //
@@ -107,9 +107,7 @@ var ErrBadLogin = errors.New("the YouTube source records a sign-in gofi does not
 // Returns:
 //   - Login: the sign-in.
 //   - error: [ErrBadLogin], [browsers.ErrUnknown] or [browsers.ErrBadProfile].
-//
-//nolint:revive // Callers alias the package as youtubelogin, where LoginOf reads as it says.
-func LoginOf(acct *accounts.Account) (Login, error) {
+func Of(acct *accounts.Account) (Login, error) {
 	login := Login{Cookies: nil, Channel: "", Google: false}
 
 	mode := acct.Extra[extraMode]

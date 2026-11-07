@@ -63,7 +63,7 @@ func TestSourceAccounts(t *testing.T) {
 	assert.Equal(t, YouTubeKey, google.Key())
 	assert.True(t, youtubelogin.KeepsGoogle(&google))
 
-	login, err := youtubelogin.LoginOf(&google)
+	login, err := youtubelogin.Of(&google)
 	require.NoError(t, err)
 	assert.True(t, login.Google)
 	assert.Equal(t, "nick", login.Channel)
@@ -76,7 +76,7 @@ func TestSourceAccounts(t *testing.T) {
 	cookies := YouTubeCookiesAccount()
 	assert.False(t, youtubelogin.KeepsGoogle(&cookies))
 
-	login, err = youtubelogin.LoginOf(&cookies)
+	login, err = youtubelogin.Of(&cookies)
 	require.NoError(t, err)
 	assert.False(t, login.Google)
 

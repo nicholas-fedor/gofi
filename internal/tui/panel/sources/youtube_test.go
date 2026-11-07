@@ -25,7 +25,7 @@ import (
 // TestYouTubeCards covers the cards of YouTube sources in each way of reaching the account. A
 // card shows:
 //   - the host.
-//   - the way, as LoginOf reads it.
+//   - the way, as youtubelogin.Of reads it.
 //   - a Google account turned off whose client and token the source keeps.
 //   - the playlists once counted, for a source with an account.
 //   - whether the source is in search.

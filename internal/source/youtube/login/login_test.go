@@ -62,7 +62,7 @@ func TestLoginOf(t *testing.T) {
 
 			acct := accounts.Account{Kind: accounts.KindYouTube, Name: "yt", User: tc.user, Extra: tc.extra}
 
-			login, err := LoginOf(&acct)
+			login, err := Of(&acct)
 			require.NoError(t, err)
 			assert.Equal(t, tc.mode, login.Mode())
 			assert.Equal(t, tc.summary, login.Summary())
@@ -80,7 +80,7 @@ func TestLoginOf(t *testing.T) {
 		Extra: map[string]string{"mode": "google+cookies", "browser": "zen"},
 	}
 
-	login, err := LoginOf(&reversed)
+	login, err := Of(&reversed)
 	require.NoError(t, err)
 	assert.Equal(t, ModeBoth, login.Mode())
 	assert.Equal(t, "cookies+google", login.Extra()["mode"], "the ways are written in one order")
@@ -96,7 +96,7 @@ func TestLoginOfRefuses(t *testing.T) {
 			Kind: accounts.KindYouTube, Name: "yt", Extra: map[string]string{"mode": mode, "browser": "firefox"},
 		}
 
-		_, err := LoginOf(&acct)
+		_, err := Of(&acct)
 		require.ErrorIs(t, err, ErrBadLogin, mode)
 	}
 
@@ -105,7 +105,7 @@ func TestLoginOfRefuses(t *testing.T) {
 			Kind: accounts.KindYouTube, Name: "yt", Extra: map[string]string{"mode": mode, "browser": "lynx"},
 		}
 
-		_, err := LoginOf(&tampered)
+		_, err := Of(&tampered)
 		require.ErrorIs(t, err, browsers.ErrUnknown, mode)
 	}
 

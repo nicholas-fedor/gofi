@@ -121,7 +121,7 @@ func (f *managerFixture) summaryOf(t *testing.T, key string) string {
 	acct, err := f.manager.ByKey(t.Context(), key)
 	require.NoError(t, err)
 
-	login, err := youtubelogin.LoginOf(&acct)
+	login, err := youtubelogin.Of(&acct)
 	require.NoError(t, err)
 
 	return login.Summary()
@@ -527,7 +527,7 @@ func TestReviseForgottenGoogle(t *testing.T) {
 func assertLogin(t *testing.T, acct *accounts.Account, summary string) {
 	t.Helper()
 
-	login, err := youtubelogin.LoginOf(acct)
+	login, err := youtubelogin.Of(acct)
 	require.NoError(t, err)
 	assert.Equal(t, summary, login.Summary())
 }

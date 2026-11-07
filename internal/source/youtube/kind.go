@@ -273,7 +273,7 @@ func (Kind) Methods() []signin.Method {
 //   - error: [ErrGoogleLink] to turn on a Google account the source keeps no sign-in for, or
 //     [browsers.ErrUnknown] or [browsers.ErrBadProfile] for cookies gofi cannot read.
 func (Kind) Revise(acct *accounts.Account, in *signin.Inputs) (accounts.Account, error) {
-	was, err := youtubelogin.LoginOf(acct)
+	was, err := youtubelogin.Of(acct)
 	if err != nil {
 		was = youtubelogin.Login{Cookies: nil, Channel: "", Google: false}
 	}
@@ -364,7 +364,7 @@ func keptCookies(acct *accounts.Account) *browsers.Cookies {
 		return nil
 	}
 
-	login, err := youtubelogin.LoginOf(acct)
+	login, err := youtubelogin.Of(acct)
 	if err != nil {
 		return nil
 	}

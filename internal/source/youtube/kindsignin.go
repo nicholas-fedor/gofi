@@ -113,9 +113,9 @@ func (k Kind) Ready(ctx context.Context) error {
 //
 // Returns:
 //   - string: such as cookies from Zen (Work), or cookies from Brave · Google account · nick.
-//   - error: as [youtubelogin.LoginOf] returns.
+//   - error: as [youtubelogin.Of] returns.
 func (Kind) Summary(acct *accounts.Account) (string, error) {
-	login, err := youtubelogin.LoginOf(acct)
+	login, err := youtubelogin.Of(acct)
 	if err != nil {
 		return "", err //nolint:wrapcheck // The error names the source.
 	}

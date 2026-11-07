@@ -181,7 +181,7 @@ func (f *YouTube) Edit(_ context.Context, key, name, _ string, in *signin.Inputs
 		return source.Connection{}, err //nolint:wrapcheck // The fake hands back the kind's refusal.
 	}
 
-	login, err := youtubelogin.LoginOf(&edited)
+	login, err := youtubelogin.Of(&edited)
 	if err != nil {
 		return source.Connection{}, err //nolint:wrapcheck // The fake hands back the kind's refusal.
 	}
