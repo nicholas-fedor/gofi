@@ -9,7 +9,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/audio/output"
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 )
 
 // Status is the transport status.
@@ -22,11 +22,11 @@ type Repeat int
 // interpreted by the [Opener]. The rest is display metadata, with the list it was queued from and
 // its place on its disc.
 type Item struct { // betteralign:ignore // The embedded track comes first, as embeddedstructfieldcheck asks.
-	media.Track
+	catalog.Track
 
 	// From names the list the item was queued from, such as a playlist, so that list's views can
 	// mark the item while it plays. It is the zero Origin for an item queued from anything else.
-	From media.Origin
+	From catalog.Origin
 	// TrackCount is how many tracks the item's disc holds, which on an album of one disc is the
 	// album's track count, or 0 when unknown. The queue works it out from the album the item was
 	// queued with, so the track itself does not carry it.

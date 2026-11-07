@@ -15,7 +15,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
@@ -121,7 +121,7 @@ func TestAlbumList(t *testing.T) {
 				writeJSON(w, tt.body)
 			})
 
-			albums, total, err := newClient(t, server, testPassword).AlbumList(t.Context(), media.SortAdded, tt.offset, tt.size)
+			albums, total, err := newClient(t, server, testPassword).AlbumList(t.Context(), catalog.SortAdded, tt.offset, tt.size)
 			require.NoError(t, err)
 			assert.Equal(t, tt.want, albums)
 			assert.Equal(t, tt.wantTotal, total)
@@ -304,7 +304,7 @@ func TestBrowseErrors(t *testing.T) {
 	// calls runs each browse call and reports whether its results are empty.
 	calls := map[string]func(ctx context.Context, client *Client) (bool, error){
 		"AlbumList": func(ctx context.Context, client *Client) (bool, error) {
-			albums, total, err := client.AlbumList(ctx, media.SortAdded, 0, 10)
+			albums, total, err := client.AlbumList(ctx, catalog.SortAdded, 0, 10)
 
 			return albums == nil && total == 0, err
 		},
@@ -384,7 +384,7 @@ func TestAlbumListServerMessage(t *testing.T) {
 		writeJSON(w, `{"subsonic-response":{"status":"failed","error":{"code":0,"message":"type 'random' not implemented"}}}`)
 	})
 
-	_, _, err := newClient(t, server, testPassword).AlbumList(t.Context(), media.SortRandom, 0, 10)
+	_, _, err := newClient(t, server, testPassword).AlbumList(t.Context(), catalog.SortRandom, 0, 10)
 
 	var apiErr *APIError
 	require.ErrorAs(t, err, &apiErr)

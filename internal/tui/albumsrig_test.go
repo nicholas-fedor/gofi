@@ -13,7 +13,7 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
@@ -33,7 +33,7 @@ func TestNoLoadBeforeResize(t *testing.T) {
 	m, _ := browsingModel(t, files, server)
 
 	drain(t, m, m.Init())
-	assert.Equal(t, []media.AlbumQuery{{Artist: "", Offset: 0, Limit: 1, Sort: media.SortAdded}}, files.queries)
+	assert.Equal(t, []catalog.AlbumQuery{{Artist: "", Offset: 0, Limit: 1, Sort: catalog.SortAdded}}, files.queries)
 	assert.Empty(t, server.queries)
 
 	count, counted := m.lineup.Total(source.LocalKey)
@@ -58,7 +58,7 @@ func TestResizeLoadsFirstPage(t *testing.T) {
 	_, cmd := m.Update(tea.WindowSizeMsg{Width: 80, Height: 24})
 	drain(t, m, cmd)
 
-	assert.Equal(t, []media.AlbumQuery{{Artist: "", Offset: 0, Limit: paging.DefaultPageSize}}, files.queries)
+	assert.Equal(t, []catalog.AlbumQuery{{Artist: "", Offset: 0, Limit: paging.DefaultPageSize}}, files.queries)
 	assert.Equal(t, []error{nil}, files.albumCtxErrs)
 	assert.Empty(t, server.queries, "no server is asked until it is chosen")
 
@@ -205,7 +205,7 @@ func TestAlbumActions(t *testing.T) {
 	t.Parallel()
 
 	m, ctrl, files := newCompactModel(t)
-	files.tracks = []media.Track{{
+	files.tracks = []catalog.Track{{
 		Source: source.LocalKey, Ref: "/m/1.flac", Title: "La femme d'argent", Artist: "Air", Album: "Moon Safari",
 		Year: 1998, Duration: designtest.MinSec(7, 11),
 	}}
@@ -273,7 +273,7 @@ func TestColumnZones(t *testing.T) {
 	_, header = wide.cellOf(t, "Added", 0)
 
 	col, _ := wide.cellIn(t, "Added", header, layout.SidebarWidth)
-	assert.Equal(t, albumsview.ColumnZone{Order: media.SortAdded}, wide.tagAt(col, header))
+	assert.Equal(t, albumsview.ColumnZone{Order: catalog.SortAdded}, wide.tagAt(col, header))
 
 	asked := len(wide.local.queries)
 	wide.click(t, col, header)

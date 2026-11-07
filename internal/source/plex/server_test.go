@@ -18,8 +18,8 @@ import (
 
 	"github.com/nicholas-fedor/gofi/e2e/fake/plextest"
 	"github.com/nicholas-fedor/gofi/internal/accounts"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
-	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
 	"github.com/nicholas-fedor/gofi/internal/source"
@@ -72,12 +72,12 @@ func fixture(t *testing.T, fake *plextest.Fake) (*store.Store, *secretstest.Memo
 func serverCalls(ctx context.Context, server source.Server) map[string]func() error {
 	return map[string]func() error{
 		"albums": func() error {
-			_, err := server.Albums(ctx, media.AlbumQuery{Artist: "", Offset: 0, Limit: 2})
+			_, err := server.Albums(ctx, catalog.AlbumQuery{Artist: "", Offset: 0, Limit: 2})
 
 			return err
 		},
 		"artist's albums": func() error {
-			_, err := server.Albums(ctx, media.AlbumQuery{Artist: "310", Offset: 0, Limit: 2})
+			_, err := server.Albums(ctx, catalog.AlbumQuery{Artist: "310", Offset: 0, Limit: 2})
 
 			return err
 		},
@@ -87,22 +87,22 @@ func serverCalls(ctx context.Context, server source.Server) map[string]func() er
 			return err
 		},
 		"search": func() error {
-			_, err := server.Search(ctx, "3-0", media.KindAll, 5)
+			_, err := server.Search(ctx, "3-0", catalog.KindAll, 5)
 
 			return err
 		},
 		"artists": func() error {
-			_, err := listArtists(ctx, server, media.ListQuery{Offset: 0, Limit: 2})
+			_, err := listArtists(ctx, server, catalog.ListQuery{Offset: 0, Limit: 2})
 
 			return err
 		},
 		"tracks": func() error {
-			_, err := listTracks(ctx, server, media.ListQuery{Offset: 0, Limit: 2})
+			_, err := listTracks(ctx, server, catalog.ListQuery{Offset: 0, Limit: 2})
 
 			return err
 		},
 		"playlists": func() error {
-			_, err := listPlaylists(ctx, server, media.ListQuery{Offset: 0, Limit: 2})
+			_, err := listPlaylists(ctx, server, catalog.ListQuery{Offset: 0, Limit: 2})
 
 			return err
 		},
@@ -131,7 +131,7 @@ func TestServerTransientEndsWithRestart(t *testing.T) {
 
 	fake.Restart()
 
-	page, err := server.Albums(ctx, media.AlbumQuery{Artist: "", Offset: 0, Limit: 2})
+	page, err := server.Albums(ctx, catalog.AlbumQuery{Artist: "", Offset: 0, Limit: 2})
 	require.NoError(t, err)
 	assert.Len(t, page.Items, 2)
 	assert.Zero(t, fake.Lookups(), "a new transient token needs no trip to plex.tv")
@@ -156,7 +156,7 @@ func TestServerWithoutTransientTokens(t *testing.T) {
 		require.NoError(t, call(), name)
 	}
 
-	page, err := server.Albums(ctx, media.AlbumQuery{Artist: "", Offset: 2, Limit: 2})
+	page, err := server.Albums(ctx, catalog.AlbumQuery{Artist: "", Offset: 2, Limit: 2})
 	require.NoError(t, err)
 	assert.Equal(t, []string{"322", "420"}, refs(page.Items))
 	assert.Equal(t, 1, fake.TradeAttempts(), "a refusal is not asked again")
@@ -184,7 +184,7 @@ func TestServerRenewsServerTokenOnce(t *testing.T) {
 	calls := make([]func() error, 0, 10)
 	for offset := range 4 {
 		calls = append(calls, func() error {
-			_, pageErr := server.Albums(ctx, media.AlbumQuery{Artist: "", Offset: offset, Limit: 2})
+			_, pageErr := server.Albums(ctx, catalog.AlbumQuery{Artist: "", Offset: offset, Limit: 2})
 
 			return pageErr
 		})

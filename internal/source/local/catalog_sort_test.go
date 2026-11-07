@@ -9,7 +9,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 )
 
 // TestAlbumSorts covers the orders the local catalog offers, in menu order, and each call
@@ -18,12 +18,12 @@ func TestAlbumSorts(t *testing.T) {
 	t.Parallel()
 
 	sorts := AlbumSorts()
-	assert.Equal(t, []media.AlbumSort{
-		media.SortAdded, media.SortName, media.SortArtist, media.SortYear,
+	assert.Equal(t, []catalog.AlbumSort{
+		catalog.SortAdded, catalog.SortName, catalog.SortArtist, catalog.SortYear,
 	}, sorts)
 
-	sorts[0] = media.SortRandom
-	assert.Equal(t, media.SortAdded, AlbumSorts()[0])
+	sorts[0] = catalog.SortRandom
+	assert.Equal(t, catalog.SortAdded, AlbumSorts()[0])
 }
 
 // TestCatalogAlbumsSorted covers every order the catalog supports over the whole listing, one
@@ -33,14 +33,14 @@ func TestAlbumSorts(t *testing.T) {
 func TestCatalogAlbumsSorted(t *testing.T) {
 	t.Parallel()
 
-	catalog := fixtureCatalog(t)
+	lib := fixtureCatalog(t)
 
 	// tests lists each query, the titles of the page it should return and the listing's total.
 	tests := []struct {
 		// name names the case.
 		name string
 		// query is the page to ask for.
-		query media.AlbumQuery
+		query catalog.AlbumQuery
 		// want lists the titles of the page, in order.
 		want []string
 		// total is the size of the whole listing.
@@ -48,7 +48,7 @@ func TestCatalogAlbumsSorted(t *testing.T) {
 	}{
 		{
 			name:  "added",
-			query: media.AlbumQuery{Artist: "", Offset: 0, Limit: 100, Sort: media.SortAdded},
+			query: catalog.AlbumQuery{Artist: "", Offset: 0, Limit: 100, Sort: catalog.SortAdded},
 			want: []string{
 				"Mezzanine", "Blue Lines", "Protection", "THE BOOK", "First Love", "Homogenic", "Demos",
 			},
@@ -56,7 +56,7 @@ func TestCatalogAlbumsSorted(t *testing.T) {
 		},
 		{
 			name:  "name",
-			query: media.AlbumQuery{Artist: "", Offset: 0, Limit: 100, Sort: media.SortName},
+			query: catalog.AlbumQuery{Artist: "", Offset: 0, Limit: 100, Sort: catalog.SortName},
 			want: []string{
 				"Blue Lines", "Demos", "First Love", "Homogenic", "Mezzanine", "Protection", "THE BOOK",
 			},
@@ -64,7 +64,7 @@ func TestCatalogAlbumsSorted(t *testing.T) {
 		},
 		{
 			name:  "artist",
-			query: media.AlbumQuery{Artist: "", Offset: 0, Limit: 100, Sort: media.SortArtist},
+			query: catalog.AlbumQuery{Artist: "", Offset: 0, Limit: 100, Sort: catalog.SortArtist},
 			want: []string{
 				"Demos", "Homogenic", "Blue Lines", "Mezzanine", "Protection", "THE BOOK", "First Love",
 			},
@@ -72,7 +72,7 @@ func TestCatalogAlbumsSorted(t *testing.T) {
 		},
 		{
 			name:  "year",
-			query: media.AlbumQuery{Artist: "", Offset: 0, Limit: 100, Sort: media.SortYear},
+			query: catalog.AlbumQuery{Artist: "", Offset: 0, Limit: 100, Sort: catalog.SortYear},
 			want: []string{
 				"Demos", "Blue Lines", "Protection", "Homogenic", "First Love", "Mezzanine", "THE BOOK",
 			},
@@ -80,43 +80,43 @@ func TestCatalogAlbumsSorted(t *testing.T) {
 		},
 		{
 			name:  "name page",
-			query: media.AlbumQuery{Artist: "", Offset: 2, Limit: 3, Sort: media.SortName},
+			query: catalog.AlbumQuery{Artist: "", Offset: 2, Limit: 3, Sort: catalog.SortName},
 			want:  []string{"First Love", "Homogenic", "Mezzanine"},
 			total: 7,
 		},
 		{
 			name:  "year past the end",
-			query: media.AlbumQuery{Artist: "", Offset: 7, Limit: 3, Sort: media.SortYear},
+			query: catalog.AlbumQuery{Artist: "", Offset: 7, Limit: 3, Sort: catalog.SortYear},
 			want:  nil,
 			total: 7,
 		},
 		{
 			name:  "artist added",
-			query: media.AlbumQuery{Artist: "Massive Attack", Offset: 0, Limit: 10, Sort: media.SortAdded},
+			query: catalog.AlbumQuery{Artist: "Massive Attack", Offset: 0, Limit: 10, Sort: catalog.SortAdded},
 			want:  []string{"Mezzanine", "Blue Lines", "Protection"},
 			total: 3,
 		},
 		{
 			name:  "artist name",
-			query: media.AlbumQuery{Artist: "Massive Attack", Offset: 0, Limit: 10, Sort: media.SortName},
+			query: catalog.AlbumQuery{Artist: "Massive Attack", Offset: 0, Limit: 10, Sort: catalog.SortName},
 			want:  []string{"Blue Lines", "Mezzanine", "Protection"},
 			total: 3,
 		},
 		{
 			name:  "artist artist",
-			query: media.AlbumQuery{Artist: "Massive Attack", Offset: 0, Limit: 10, Sort: media.SortArtist},
+			query: catalog.AlbumQuery{Artist: "Massive Attack", Offset: 0, Limit: 10, Sort: catalog.SortArtist},
 			want:  []string{"Blue Lines", "Mezzanine", "Protection"},
 			total: 3,
 		},
 		{
 			name:  "artist year",
-			query: media.AlbumQuery{Artist: "Massive Attack", Offset: 0, Limit: 10, Sort: media.SortYear},
+			query: catalog.AlbumQuery{Artist: "Massive Attack", Offset: 0, Limit: 10, Sort: catalog.SortYear},
 			want:  []string{"Blue Lines", "Protection", "Mezzanine"},
 			total: 3,
 		},
 		{
 			name:  "artist year page",
-			query: media.AlbumQuery{Artist: "Massive Attack", Offset: 1, Limit: 1, Sort: media.SortYear},
+			query: catalog.AlbumQuery{Artist: "Massive Attack", Offset: 1, Limit: 1, Sort: catalog.SortYear},
 			want:  []string{"Protection"},
 			total: 3,
 		},
@@ -126,7 +126,7 @@ func TestCatalogAlbumsSorted(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			page, err := catalog.Albums(t.Context(), tt.query)
+			page, err := lib.Albums(t.Context(), tt.query)
 			require.NoError(t, err)
 			assert.Equal(t, tt.want, albumTitles(page.Items))
 			assert.Equal(t, tt.total, page.Total)
@@ -145,17 +145,17 @@ func TestCatalogAlbumsSorted(t *testing.T) {
 func TestCatalogAlbumsUnsupportedSort(t *testing.T) {
 	t.Parallel()
 
-	catalog := fixtureCatalog(t)
+	lib := fixtureCatalog(t)
 
-	for _, sort := range []media.AlbumSort{media.SortPlays, media.SortRandom, media.AlbumSort(99)} {
+	for _, sort := range []catalog.AlbumSort{catalog.SortPlays, catalog.SortRandom, catalog.AlbumSort(99)} {
 		for _, artist := range []string{"", "Massive Attack"} {
 			t.Run(sort.String()+"/"+artist, func(t *testing.T) {
 				t.Parallel()
 
-				page, err := catalog.Albums(t.Context(), media.AlbumQuery{
+				page, err := lib.Albums(t.Context(), catalog.AlbumQuery{
 					Artist: artist, Offset: 0, Limit: 10, Sort: sort,
 				})
-				require.ErrorIs(t, err, media.ErrUnsupportedSort)
+				require.ErrorIs(t, err, catalog.ErrUnsupportedSort)
 				assert.Empty(t, page.Items)
 			})
 		}
@@ -173,7 +173,7 @@ func TestAlbumOrderBy(t *testing.T) {
 		assert.Contains(t, order, artistOrder, sort.String())
 	}
 
-	_, err := albumOrderBy(media.SortPlays)
-	require.ErrorIs(t, err, media.ErrUnsupportedSort)
+	_, err := albumOrderBy(catalog.SortPlays)
+	require.ErrorIs(t, err, catalog.ErrUnsupportedSort)
 	assert.ErrorContains(t, err, "plays")
 }

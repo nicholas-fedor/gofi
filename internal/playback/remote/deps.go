@@ -7,7 +7,7 @@ import (
 	"context"
 	"time"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 )
 
@@ -91,7 +91,7 @@ type StationResolver interface {
 type LinkResolver interface {
 	// Links returns the tracks the links name, such as a YouTube video or the videos of a
 	// playlist, in order, and the index of the one to play first.
-	Links(ctx context.Context, links []string) ([]media.Track, int, error)
+	Links(ctx context.Context, links []string) ([]catalog.Track, int, error)
 }
 
 // Deps is what the methods serve: the controller they drive and what turns the files, folders,

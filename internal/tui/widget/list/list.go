@@ -9,7 +9,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/tui/paging"
 )
 
@@ -21,9 +21,9 @@ import (
 //   - limit: the most rows the page holds.
 //
 // Returns:
-//   - media.Page[T]: the page.
+//   - catalog.Page[T]: the page.
 //   - error: why the page could not be loaded.
-type Pager[T any] func(ctx context.Context, offset, limit int) (media.Page[T], error)
+type Pager[T any] func(ctx context.Context, offset, limit int) (catalog.Page[T], error)
 
 // PageMsg delivers one page of a listing, or why it could not be loaded.
 type PageMsg[T any] struct {
@@ -32,7 +32,7 @@ type PageMsg[T any] struct {
 	// Key is the key of the source the page was asked of.
 	Key string
 	// Page is the page the source returned.
-	Page media.Page[T]
+	Page catalog.Page[T]
 	// Index is the index of the page in the listing.
 	Index int
 	// Gen is the generation of the source set the page was asked for in.

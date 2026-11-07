@@ -13,7 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 )
 
 // TestTrackValues covers the INSERT placeholders matching the track columns one for one.
@@ -21,7 +21,7 @@ func TestTrackValues(t *testing.T) {
 	t.Parallel()
 
 	assert.Equal(t, strings.Count(TrackColumns, ",")+1, strings.Count(TrackValues, "?"))
-	assert.Len(t, TrackArgs(&media.Track{}), strings.Count(TrackValues, "?"))
+	assert.Len(t, TrackArgs(&catalog.Track{}), strings.Count(TrackValues, "?"))
 }
 
 // TestTrackRoundTrip covers a track written with its values and read back through a scan beside
@@ -33,7 +33,7 @@ func TestTrackRoundTrip(t *testing.T) {
 	db := openTemp(t)
 	ctx := t.Context()
 	tagged := audio.NewGain(new(-7.0), new(0.5), nil, new(0.8))
-	tracks := []media.Track{
+	tracks := []catalog.Track{
 		{
 			Source: "subsonic:3", Ref: "tr-\x00\xff", Title: "Teardrop", Artist: "Massive Attack",
 			Album: "Mezzanine", AlbumRef: "al-7", Year: 1998, Disc: 2, Number: 4,
@@ -57,9 +57,9 @@ func TestTrackRoundTrip(t *testing.T) {
 		return nil
 	}))
 
-	got, err := Rows(ctx, db.Read(), func(rows *sql.Rows) (media.Track, error) {
+	got, err := Rows(ctx, db.Read(), func(rows *sql.Rows) (catalog.Track, error) {
 		var (
-			track media.Track
+			track catalog.Track
 			pos   int
 		)
 

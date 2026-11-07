@@ -11,8 +11,8 @@ import (
 	"strconv"
 	"sync"
 
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
-	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/signin/oauth"
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
@@ -46,7 +46,7 @@ type note struct {
 	// artwork is the artwork's address at the API's default size, or "".
 	artwork string
 	// access is how much of the track the source plays.
-	access media.Availability
+	access catalog.Availability
 }
 
 // notes remembers what the listings said, by ref, up to 20,000 refs.
@@ -77,9 +77,9 @@ var (
 //   - album: the playlist's ref.
 //
 // Returns:
-//   - []media.Track: the tracks.
+//   - []catalog.Track: the tracks.
 //   - error: as [Source.PlaylistTracks] returns.
-func (s *Source) AlbumTracks(ctx context.Context, album string) ([]media.Track, error) {
+func (s *Source) AlbumTracks(ctx context.Context, album string) ([]catalog.Track, error) {
 	return s.PlaylistTracks(ctx, album)
 }
 
@@ -90,14 +90,14 @@ func (s *Source) AlbumTracks(ctx context.Context, album string) ([]media.Track, 
 //   - query: the page.
 //
 // Returns:
-//   - media.Page[media.Album]: an empty page.
-//   - error: [media.ErrUnsupportedSort] for any order but [media.SortAdded].
-func (s *Source) Albums(_ context.Context, query media.AlbumQuery) (media.Page[media.Album], error) {
-	if query.Sort != media.SortAdded {
-		return media.Page[media.Album]{}, fmt.Errorf("%w: %s", media.ErrUnsupportedSort, query.Sort)
+//   - catalog.Page[catalog.Album]: an empty page.
+//   - error: [catalog.ErrUnsupportedSort] for any order but [catalog.SortAdded].
+func (s *Source) Albums(_ context.Context, query catalog.AlbumQuery) (catalog.Page[catalog.Album], error) {
+	if query.Sort != catalog.SortAdded {
+		return catalog.Page[catalog.Album]{}, fmt.Errorf("%w: %s", catalog.ErrUnsupportedSort, query.Sort)
 	}
 
-	return media.Page[media.Album]{Items: nil, Total: 0}, nil
+	return catalog.Page[catalog.Album]{Items: nil, Total: 0}, nil
 }
 
 // Availability returns how much of a track the source plays, as its listings last said.
@@ -106,9 +106,9 @@ func (s *Source) Albums(_ context.Context, query media.AlbumQuery) (media.Page[m
 //   - ref: the track's URN.
 //
 // Returns:
-//   - media.Availability: [media.PreviewOnly] or [media.Unavailable] for a track
-//     SoundCloud serves as a preview or blocks, or [media.Available].
-func (s *Source) Availability(ref string) media.Availability {
+//   - catalog.Availability: [catalog.PreviewOnly] or [catalog.Unavailable] for a track
+//     SoundCloud serves as a preview or blocks, or [catalog.Available].
+func (s *Source) Availability(ref string) catalog.Availability {
 	found, _ := s.known.get(ref)
 
 	return found.access

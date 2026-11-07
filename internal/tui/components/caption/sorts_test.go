@@ -8,7 +8,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 )
 
 // TestSortName covers the name of each order, as the sort menu boards list them, and an order no
@@ -16,11 +16,11 @@ import (
 func TestSortName(t *testing.T) {
 	t.Parallel()
 
-	names := make([]string, 0, len(media.AlbumSorts()))
-	for _, order := range media.AlbumSorts() {
+	names := make([]string, 0, len(catalog.AlbumSorts()))
+	for _, order := range catalog.AlbumSorts() {
 		names = append(names, SortName(order))
 	}
 
 	assert.Equal(t, []string{"Recently added", "Name", "Artist", "Year", "Most played", "Random"}, names)
-	assert.Equal(t, "AlbumSort(99)", SortName(media.AlbumSort(99)))
+	assert.Equal(t, "AlbumSort(99)", SortName(catalog.AlbumSort(99)))
 }

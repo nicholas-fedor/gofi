@@ -10,10 +10,10 @@ import (
 	"slices"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/library/history"
-	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/artwork"
 	"github.com/nicholas-fedor/gofi/internal/tui/layout"
@@ -31,7 +31,7 @@ type Row struct {
 	// Play is the row of Recently played, or nil.
 	Play *history.Play
 	// Track is the row's track.
-	Track media.Track
+	Track catalog.Track
 	// Kind is what the row is.
 	Kind favorites.Kind
 }
@@ -146,11 +146,11 @@ func (s *State) Menu() bool {
 // Opened returns the playlist the detail shows, as the listing gives its row.
 //
 // Returns:
-//   - media.Album: the playlist's row.
+//   - catalog.Album: the playlist's row.
 //   - bool: whether a detail shows.
-func (s *State) Opened() (media.Album, bool) {
+func (s *State) Opened() (catalog.Album, bool) {
 	if s.detail == nil {
-		return media.Album{}, false
+		return catalog.Album{}, false
 	}
 
 	return s.detail.album, true
@@ -164,10 +164,10 @@ func (s *State) Opened() (media.Album, bool) {
 //   - height: the height of the panel, including its border.
 //
 // Returns:
-//   - []media.Album: the loaded playlists in view.
-func (s *State) Shown(width, height int) []media.Album {
+//   - []catalog.Album: the loaded playlists in view.
+func (s *State) Shown(width, height int) []catalog.Album {
 	first, cards := s.grid.Span(width, height, s.playlists.Cursor(), s.playlists.Bound())
-	shown := make([]media.Album, 0, cards)
+	shown := make([]catalog.Album, 0, cards)
 
 	for i := first; i < first+cards; i++ {
 		if playlist, ok := s.playlists.Row(i); ok {
@@ -197,10 +197,10 @@ func (s *State) SourceName() string {
 // Tracks returns the tracks of the playlist detail that have loaded.
 //
 // Returns:
-//   - [iter.Seq][media.Track]: the tracks, in playlist order, or none while no detail shows.
-func (s *State) Tracks() iter.Seq[media.Track] {
+//   - [iter.Seq][catalog.Track]: the tracks, in playlist order, or none while no detail shows.
+func (s *State) Tracks() iter.Seq[catalog.Track] {
 	if s.detail == nil {
-		return slices.Values([]media.Track(nil))
+		return slices.Values([]catalog.Track(nil))
 	}
 
 	return slices.Values(s.detail.list.Tracks)
@@ -221,7 +221,7 @@ func (s *State) Typing() bool {
 //   - Row: the row.
 //   - bool: whether the cursor is on a loaded row of the detail.
 func (s *State) detailRow() (Row, bool) {
-	none := Row{Favorite: nil, Play: nil, Track: media.Track{}, Kind: favorites.AnyKind}
+	none := Row{Favorite: nil, Play: nil, Track: catalog.Track{}, Kind: favorites.AnyKind}
 
 	if s.detail == nil {
 		return none, false
@@ -263,7 +263,7 @@ func (s *State) keepRow() {
 		return
 	}
 
-	at, ok := s.playlists.Find(func(row *media.Album) bool { return row.Ref == open.album.Ref })
+	at, ok := s.playlists.Find(func(row *catalog.Album) bool { return row.Ref == open.album.Ref })
 	if !ok {
 		return
 	}
@@ -280,9 +280,9 @@ func (s *State) keepRow() {
 //   - playlist: the playlist.
 //
 // Returns:
-//   - media.Album: the row, whose Source and Ref are the playlist's.
-func AlbumOf(playlist *media.Playlist) media.Album {
-	return media.Album{
+//   - catalog.Album: the row, whose Source and Ref are the playlist's.
+func AlbumOf(playlist *catalog.Playlist) catalog.Album {
+	return catalog.Album{
 		Added: time.Time{}, Source: playlist.Source, Ref: playlist.Ref, Title: playlist.Title, Artist: playlist.Owner,
 		Genre: "", Year: 0, Tracks: playlist.Count, Duration: playlist.Duration,
 	}
@@ -295,23 +295,23 @@ func AlbumOf(playlist *media.Playlist) media.Album {
 //   - lister: the source's playlists, or nil for a source that lists none.
 //
 // Returns:
-//   - list.Pager[media.Album]: the pager, or nil for a source that lists none.
-func playlistPager(lister source.PlaylistBrowser) list.Pager[media.Album] {
+//   - list.Pager[catalog.Album]: the pager, or nil for a source that lists none.
+func playlistPager(lister source.PlaylistBrowser) list.Pager[catalog.Album] {
 	if lister == nil {
 		return nil
 	}
 
-	return func(ctx context.Context, offset, limit int) (media.Page[media.Album], error) {
-		page, err := lister.Playlists(ctx, media.ListQuery{Offset: offset, Limit: limit})
+	return func(ctx context.Context, offset, limit int) (catalog.Page[catalog.Album], error) {
+		page, err := lister.Playlists(ctx, catalog.ListQuery{Offset: offset, Limit: limit})
 		if err != nil {
-			return media.Page[media.Album]{}, fmt.Errorf("load playlists: %w", err)
+			return catalog.Page[catalog.Album]{}, fmt.Errorf("load playlists: %w", err)
 		}
 
-		rows := make([]media.Album, 0, len(page.Items))
+		rows := make([]catalog.Album, 0, len(page.Items))
 		for i := range page.Items {
 			rows = append(rows, AlbumOf(&page.Items[i]))
 		}
 
-		return media.Page[media.Album]{Items: rows, Total: page.Total}, nil
+		return catalog.Page[catalog.Album]{Items: rows, Total: page.Total}, nil
 	}
 }

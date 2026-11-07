@@ -12,7 +12,7 @@ import (
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 )
 
 // Playlist listings.
@@ -76,13 +76,13 @@ func (c *Client) PlaylistTracks(ctx context.Context, userID, playlistID string) 
 
 	path := "/Playlists/" + url.PathEscape(playlistID) + "/Items"
 
-	entries, err := media.Collect(ctx, entryPage, func(ctx context.Context, offset int) (media.Page[Item], error) {
+	entries, err := catalog.Collect(ctx, entryPage, func(ctx context.Context, offset int) (catalog.Page[Item], error) {
 		query := userQuery(userID)
 		query.Set("Fields", trackFields)
 
 		items, total, pageErr := c.page(ctx, path, query, offset, entryPage)
 
-		return media.Page[Item]{Items: items, Total: total}, pageErr
+		return catalog.Page[Item]{Items: items, Total: total}, pageErr
 	})
 	if err != nil {
 		return nil, fmt.Errorf("playlist tracks: %w", err)

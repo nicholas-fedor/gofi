@@ -11,10 +11,10 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/library/availability"
 
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/library/history"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
-	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
@@ -75,7 +75,7 @@ func (l *Lists) Favorites(ctx context.Context) ([]favorites.Favorite, error) {
 		return nil, nil
 	}
 
-	page, err := l.favs.List(ctx, favorites.AnyKind, media.ListQuery{Offset: 0, Limit: 0})
+	page, err := l.favs.List(ctx, favorites.AnyKind, catalog.ListQuery{Offset: 0, Limit: 0})
 	if err != nil {
 		return nil, fmt.Errorf("list favorites: %w", err)
 	}
@@ -93,9 +93,9 @@ func (l *Lists) Favorites(ctx context.Context) ([]favorites.Favorite, error) {
 //   - playlist: the Ref of the list.
 //
 // Returns:
-//   - []media.Track: the tracks.
+//   - []catalog.Track: the tracks.
 //   - error: the failure to list them.
-func (l *Lists) PlaylistTracks(ctx context.Context, playlist string) ([]media.Track, error) {
+func (l *Lists) PlaylistTracks(ctx context.Context, playlist string) ([]catalog.Track, error) {
 	switch playlist {
 	case FavoritesRef:
 		favs, err := l.Favorites(ctx)
@@ -130,17 +130,17 @@ func (l *Lists) PlaylistTracks(ctx context.Context, playlist string) ([]media.Tr
 //   - query: the page to return. A limit of 0 or less returns every list from the offset.
 //
 // Returns:
-//   - media.Page[media.Playlist]: the lists, with how many there are as the total.
+//   - catalog.Page[catalog.Playlist]: the lists, with how many there are as the total.
 //   - error: the failure to count or list them.
-func (l *Lists) Playlists(ctx context.Context, query media.ListQuery) (media.Page[media.Playlist], error) {
+func (l *Lists) Playlists(ctx context.Context, query catalog.ListQuery) (catalog.Page[catalog.Playlist], error) {
 	built, err := l.builtIns(ctx)
 	if err != nil {
-		return media.Page[media.Playlist]{}, err
+		return catalog.Page[catalog.Playlist]{}, err
 	}
 
-	mine, err := l.lists.Playlists(ctx, media.ListQuery{Offset: 0, Limit: 0})
+	mine, err := l.lists.Playlists(ctx, catalog.ListQuery{Offset: 0, Limit: 0})
 	if err != nil {
-		return media.Page[media.Playlist]{}, fmt.Errorf("list playlists: %w", err)
+		return catalog.Page[catalog.Playlist]{}, fmt.Errorf("list playlists: %w", err)
 	}
 
 	all := slices.Concat(built, mine.Items)
@@ -151,7 +151,7 @@ func (l *Lists) Playlists(ctx context.Context, query media.ListQuery) (media.Pag
 		end = min(start+query.Limit, end)
 	}
 
-	return media.Page[media.Playlist]{Items: all[start:end], Total: len(all)}, nil
+	return catalog.Page[catalog.Playlist]{Items: all[start:end], Total: len(all)}, nil
 }
 
 // builtIns returns the rows of Favorites and Recently played, for the lists gofi keeps.
@@ -160,13 +160,13 @@ func (l *Lists) Playlists(ctx context.Context, query media.ListQuery) (media.Pag
 //   - ctx: bounds the counts.
 //
 // Returns:
-//   - []media.Playlist: the rows.
+//   - []catalog.Playlist: the rows.
 //   - error: the failure to count them.
-func (l *Lists) builtIns(ctx context.Context) ([]media.Playlist, error) {
-	var rows []media.Playlist
+func (l *Lists) builtIns(ctx context.Context) ([]catalog.Playlist, error) {
+	var rows []catalog.Playlist
 
 	if l.favs != nil {
-		page, err := l.favs.List(ctx, favorites.KindTrack, media.ListQuery{Offset: 0, Limit: 0})
+		page, err := l.favs.List(ctx, favorites.KindTrack, catalog.ListQuery{Offset: 0, Limit: 0})
 		if err != nil {
 			return nil, fmt.Errorf("list favorites: %w", err)
 		}
@@ -181,7 +181,7 @@ func (l *Lists) builtIns(ctx context.Context) ([]media.Playlist, error) {
 	}
 
 	if l.plays != nil {
-		page, err := l.plays.List(ctx, media.ListQuery{Offset: 0, Limit: 1})
+		page, err := l.plays.List(ctx, catalog.ListQuery{Offset: 0, Limit: 1})
 		if err != nil {
 			return nil, fmt.Errorf("list plays: %w", err)
 		}
@@ -212,9 +212,9 @@ func BuiltIn(ref string) bool {
 //   - length: the length of its tracks, or 0 for none shown.
 //
 // Returns:
-//   - media.Playlist: the row, owned by gofi.
-func builtInList(ref, title string, count int, length time.Duration) media.Playlist {
-	return media.Playlist{
+//   - catalog.Playlist: the row, owned by gofi.
+func builtInList(ref, title string, count int, length time.Duration) catalog.Playlist {
+	return catalog.Playlist{
 		Source: source.PlaylistsKey, Ref: ref, Title: title, Owner: Owner, Count: count, Duration: length,
 	}
 }
@@ -225,9 +225,9 @@ func builtInList(ref, title string, count int, length time.Duration) media.Playl
 //   - favs: the favorites, of every kind.
 //
 // Returns:
-//   - []media.Track: the tracks.
-func playableFavorites(favs []favorites.Favorite) []media.Track {
-	tracks := make([]media.Track, 0, len(favs))
+//   - []catalog.Track: the tracks.
+func playableFavorites(favs []favorites.Favorite) []catalog.Track {
+	tracks := make([]catalog.Track, 0, len(favs))
 
 	for i := range favs {
 		if favs[i].Kind == favorites.KindTrack && favs[i].Availability == availability.Available {

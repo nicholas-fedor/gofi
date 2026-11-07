@@ -16,7 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e/fake/googletest"
 	"github.com/nicholas-fedor/gofi/e2e/fake/ytdlptest"
 	"github.com/nicholas-fedor/gofi/internal/accounts"
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 )
 
 // bothAccount returns a YouTube account that reads the cookies of Firefox's work profile and
@@ -88,7 +88,7 @@ func TestBothPlaylists(t *testing.T) {
 	src := newBothSource(t, yt, api)
 	ctx := t.Context()
 
-	page, err := src.Playlists(ctx, media.ListQuery{Offset: 0, Limit: 50})
+	page, err := src.Playlists(ctx, catalog.ListQuery{Offset: 0, Limit: 50})
 	require.NoError(t, err)
 	assert.Equal(t, []string{
 		LikedMusic, LikedVideos, WatchLater, History, googletest.PlaylistID(0), googletest.PlaylistID(1),
@@ -96,7 +96,7 @@ func TestBothPlaylists(t *testing.T) {
 	assert.Equal(t, 6, page.Total)
 	assert.Equal(t, 3, page.Items[0].Count, "Liked Music's count comes from the API")
 	assert.Equal(t, 3, page.Items[4].Count, "the user's playlists come with their counts")
-	assert.Equal(t, media.Playlist{
+	assert.Equal(t, catalog.Playlist{
 		Source: testKey, Ref: WatchLater, Title: "Watch later", Owner: "nick", Count: 0, Duration: 0,
 	}, page.Items[2])
 	assert.Empty(t, yt.Runs(t), "the listing runs no yt-dlp")
@@ -132,7 +132,7 @@ func TestBothPlaylists(t *testing.T) {
 	assert.Equal(t, Home+"/feed/history", runs[1][len(runs[1])-1])
 	assert.Contains(t, runs[2], "--playlist-end")
 
-	_, err = src.Search(ctx, "night drive", media.KindAll, 5)
+	_, err = src.Search(ctx, "night drive", catalog.KindAll, 5)
 	require.NoError(t, err)
 
 	for _, run := range yt.Runs(t) {
@@ -153,7 +153,7 @@ func TestBothLikedMusic(t *testing.T) {
 	yt := ytdlptest.New(t, bothRules(t)...)
 	src := newBothSource(t, yt, unlisted)
 
-	page, err := src.Playlists(ctx, media.ListQuery{Offset: 0, Limit: 50})
+	page, err := src.Playlists(ctx, catalog.ListQuery{Offset: 0, Limit: 50})
 	require.NoError(t, err)
 	assert.Equal(t, []string{LikedMusic, LikedVideos, WatchLater, History, googletest.PlaylistID(0)},
 		refsOf(page.Items), "Liked Music still leads the listing")
@@ -175,7 +175,7 @@ func TestBothLikedMusic(t *testing.T) {
 	other := ytdlptest.New(t, bothRules(t)...)
 	src = newBothSource(t, other, failing)
 
-	_, err = src.Playlists(ctx, media.ListQuery{Offset: 0, Limit: 50})
+	_, err = src.Playlists(ctx, catalog.ListQuery{Offset: 0, Limit: 50})
 	require.NoError(t, err)
 
 	failing.Change(func(opts *googletest.Options) { opts.Disabled = true })

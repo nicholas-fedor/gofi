@@ -16,11 +16,11 @@ import (
 	"github.com/rs/zerolog"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/library/history"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
-	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/store"
@@ -157,7 +157,7 @@ func newListsRig(t *testing.T) *listsRig {
 	kept := stations.NewLibrary(db)
 	m := newModel(t.Context(), ctrl, &modelOptions{
 		Listed: []source.Connection{{
-			Browser: files, Searcher: &designtest.Searcher{Reply: designtest.AnswerWith(0, media.Results{}, nil)}, Key: source.LocalKey,
+			Browser: files, Searcher: &designtest.Searcher{Reply: designtest.AnswerWith(0, catalog.Results{}, nil)}, Key: source.LocalKey,
 			Name: localName, Kind: source.LocalKey, Status: source.StatusConnected, InSearch: true,
 		}},
 		Playlists: own, Favorites: favs, History: plays, Themes: themes, Theme: "gofi",
@@ -221,9 +221,9 @@ func (r *listsRig) playlist(t *testing.T, name string, items ...playback.Item) {
 //   - title: the track's title.
 //
 // Returns:
-//   - media.Track: the track.
-func localTrack(title string) media.Track {
-	return media.Track{
+//   - catalog.Track: the track.
+func localTrack(title string) catalog.Track {
+	return catalog.Track{
 		Source: source.LocalKey, Ref: "/music/" + title + ".flac", Title: title, Artist: "Massive Attack",
 		Album: "Mezzanine", AlbumRef: "Massive Attack\x1fMezzanine", Duration: designtest.MinSec(5, 0),
 	}

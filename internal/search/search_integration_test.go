@@ -14,7 +14,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/search"
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
@@ -22,7 +22,7 @@ import (
 // timedSource is a source that answers every search after a set delay, or never when it hangs.
 type timedSource struct {
 	// found is the answer to every search.
-	found media.Results
+	found catalog.Results
 	// delay is how long the source takes to answer.
 	delay time.Duration
 	// asked counts the searches.
@@ -74,7 +74,7 @@ func TestSearchEverySource(t *testing.T) {
 		assert.Equal(t, "subsonic:3", got[1].key)
 		assert.Equal(t, search.DefaultTimeout, got[1].at)
 		require.ErrorIs(t, got[1].answer.Err, search.ErrTimedOut)
-		assert.Equal(t, media.Results{}, got[1].answer.Results)
+		assert.Equal(t, catalog.Results{}, got[1].answer.Results)
 		assert.Equal(t, search.DefaultTimeout, got[1].answer.Took)
 
 		assert.Zero(t, plex.asked.Load())
@@ -103,9 +103,9 @@ func TestSearchEverySource(t *testing.T) {
 //   - _: unused.
 //
 // Returns:
-//   - media.Results: the source's matches, or none on an error.
+//   - catalog.Results: the source's matches, or none on an error.
 //   - error: the context's error, or nil.
-func (s *timedSource) Search(ctx context.Context, _ string, _ media.Kind, _ int) (media.Results, error) {
+func (s *timedSource) Search(ctx context.Context, _ string, _ catalog.Kind, _ int) (catalog.Results, error) {
 	s.asked.Add(1)
 
 	var answered <-chan time.Time
@@ -117,7 +117,7 @@ func (s *timedSource) Search(ctx context.Context, _ string, _ media.Kind, _ int)
 	case <-answered:
 		return s.found, nil
 	case <-ctx.Done():
-		return media.Results{}, ctx.Err()
+		return catalog.Results{}, ctx.Err()
 	}
 }
 
@@ -140,7 +140,7 @@ func askAll(ctx context.Context, targets []search.Participant, query string, lim
 
 	for _, target := range targets {
 		wg.Go(func() {
-			answer := search.Ask(ctx, target.Searcher, query, media.KindAll, limit, search.DefaultTimeout)
+			answer := search.Ask(ctx, target.Searcher, query, catalog.KindAll, limit, search.DefaultTimeout)
 			replies <- reply{key: target.Key, answer: answer, at: time.Since(start)}
 		})
 	}
@@ -161,15 +161,15 @@ func askAll(ctx context.Context, targets []search.Participant, query string, lim
 //   - key: the source's key.
 //
 // Returns:
-//   - media.Results: the matches.
-func kindOfBlue(key string) media.Results {
-	return media.Results{
-		Artists: []media.Artist{{Source: key, Ref: "ar-1", Name: "Miles Davis", Albums: 4}},
-		Albums: []media.Album{{
+//   - catalog.Results: the matches.
+func kindOfBlue(key string) catalog.Results {
+	return catalog.Results{
+		Artists: []catalog.Artist{{Source: key, Ref: "ar-1", Name: "Miles Davis", Albums: 4}},
+		Albums: []catalog.Album{{
 			Source: key, Ref: "al-1", Title: "Kind of Blue", Artist: "Miles Davis", Year: 1959, Tracks: 5,
 			Duration: 45*time.Minute + 44*time.Second,
 		}},
-		Tracks: []media.Track{{
+		Tracks: []catalog.Track{{
 			Source: key, Ref: "tr-1", Title: "Blue in Green", Artist: "Miles Davis", Album: "Kind of Blue",
 			Year: 1959, Duration: 5*time.Minute + 37*time.Second,
 		}},

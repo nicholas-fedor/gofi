@@ -14,7 +14,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/search"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/mocks"
@@ -154,7 +154,7 @@ func TestSearchDebounce(t *testing.T) {
 	t.Parallel()
 
 	synctest.Test(t, func(t *testing.T) {
-		src := &designtest.Searcher{Reply: designtest.AnswerWith(18*time.Millisecond, media.Results{}, nil)}
+		src := &designtest.Searcher{Reply: designtest.AnswerWith(18*time.Millisecond, catalog.Results{}, nil)}
 		s := newState(t, []search.Participant{
 			{Searcher: src, Key: "local", Name: "Local", InSearch: true},
 		})
@@ -202,11 +202,11 @@ func TestSearchAnswers(t *testing.T) {
 		// name names the case.
 		name string
 		// reply scripts the source.
-		reply func(ctx context.Context) (media.Results, error)
+		reply func(ctx context.Context) (catalog.Results, error)
 		// err is an error the group's error should wrap, or nil for none.
 		err error
 		// results are the matches the group should hold.
-		results media.Results
+		results catalog.Results
 		// status is the group's status.
 		status groupStatus
 		// took is how long the group should say the source took.
@@ -221,7 +221,7 @@ func TestSearchAnswers(t *testing.T) {
 		},
 		{
 			name:   "server error",
-			reply:  designtest.AnswerWith(40*time.Millisecond, media.Results{}, designtest.ErrHTTP500),
+			reply:  designtest.AnswerWith(40*time.Millisecond, catalog.Results{}, designtest.ErrHTTP500),
 			err:    designtest.ErrHTTP500,
 			status: statusFailed,
 			took:   40 * time.Millisecond,
@@ -278,8 +278,8 @@ func TestSearchDropsStale(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		members := designtest.SearchMembers(
 			&designtest.Searcher{Reply: designtest.AnswerWith(10*time.Millisecond, designtest.SearchResults(), nil)},
-			&designtest.Searcher{Reply: designtest.AnswerWith(10*time.Millisecond, media.Results{}, nil)},
-			&designtest.Searcher{Reply: designtest.AnswerWith(10*time.Millisecond, media.Results{}, nil)},
+			&designtest.Searcher{Reply: designtest.AnswerWith(10*time.Millisecond, catalog.Results{}, nil)},
+			&designtest.Searcher{Reply: designtest.AnswerWith(10*time.Millisecond, catalog.Results{}, nil)},
 			mocks.NewMockSearcher(t),
 		)
 		s := newState(t, members)
@@ -345,7 +345,7 @@ func TestAskWithoutAsker(t *testing.T) {
 	src := &designtest.Searcher{Reply: designtest.AnswerWith(0, designtest.NavidromeSearchResults(), nil)}
 	target := search.Participant{Searcher: src, Key: designtest.SearchNavidromeKey, Name: "Navidrome", InSearch: true}
 
-	msg, ok := askSource(t.Context(), nil, target, "boards", media.KindAll, limitAll, 3)().(answerMsg)
+	msg, ok := askSource(t.Context(), nil, target, "boards", catalog.KindAll, limitAll, 3)().(answerMsg)
 	require.True(t, ok)
 	require.NoError(t, msg.answer.Err)
 	assert.Equal(t, designtest.NavidromeSearchResults(), msg.answer.Results)
@@ -365,14 +365,14 @@ func TestFindOverFind(t *testing.T) {
 	s := newState(t, designtest.IdleSearchMembers(t))
 	s.setScope(designtest.SearchNavidromeKey)
 
-	s.Find(source.LocalKey, media.KindAlbums)
-	s.Find(source.LocalKey, media.KindTracks)
+	s.Find(source.LocalKey, catalog.KindAlbums)
+	s.Find(source.LocalKey, catalog.KindTracks)
 	assert.Equal(t, "Local", s.scopeName())
 	assert.Equal(t, "tracks", s.kindName())
 
 	s.endFind()
 	assert.Equal(t, designtest.SearchNavidromeKey, s.scope)
-	assert.Equal(t, media.KindAll, s.kind)
+	assert.Equal(t, catalog.KindAll, s.kind)
 
 	s.endFind()
 	assert.Equal(t, designtest.SearchNavidromeKey, s.scope, "a search that is no find stays")

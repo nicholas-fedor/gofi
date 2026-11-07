@@ -8,7 +8,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 )
 
 // TestCountText covers the count of a listing:
@@ -26,7 +26,7 @@ func TestCountText(t *testing.T) {
 	}{
 		{name: "nothing loaded", win: NewWindow[int](DefaultPageSize), want: ""},
 		{name: "known total", win: loadedWindow(1046, 1046, 0), want: "1,046"},
-		{name: "unknown total", win: loadedWindow(800, media.TotalUnknown, 0, 1, 2, 3, 4), want: "500+"},
+		{name: "unknown total", win: loadedWindow(800, catalog.TotalUnknown, 0, 1, 2, 3, 4), want: "500+"},
 		{name: "empty listing", win: loadedWindow(0, 0, 0), want: "0"},
 	}
 

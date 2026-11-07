@@ -9,8 +9,8 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
-	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 )
 
@@ -38,8 +38,8 @@ type Player interface {
 // outside the update loop.
 type FavoriteLister interface {
 	// From returns one page of the favorites of a kind from the source with key, newest first.
-	From(ctx context.Context, kind favorites.Kind, key string, query media.ListQuery) (
-		media.Page[favorites.Favorite], error,
+	From(ctx context.Context, kind favorites.Kind, key string, query catalog.ListQuery) (
+		catalog.Page[favorites.Favorite], error,
 	)
 }
 
@@ -70,7 +70,7 @@ type Runtime struct {
 	State func() *playback.State
 	// Gone reports how much of an item its source lets gofi play, or is nil when nothing is known
 	// of any item.
-	Gone func(key, ref string) media.Availability
+	Gone func(key, ref string) catalog.Availability
 	// Now returns the time, which a view's relative times count from.
 	Now func() time.Time
 }

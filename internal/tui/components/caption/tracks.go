@@ -8,7 +8,7 @@ import (
 	"slices"
 	"strconv"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 )
 
 // discSeparator joins a track's disc and number on an album of several discs, such as 2-6.
@@ -26,8 +26,8 @@ const discSeparator = "-"
 //
 // Returns:
 //   - []string: one number per track.
-func TrackNumbers(tracks []media.Track) []string {
-	discs := slices.ContainsFunc(tracks, func(track media.Track) bool { return track.Disc > 1 })
+func TrackNumbers(tracks []catalog.Track) []string {
+	discs := slices.ContainsFunc(tracks, func(track catalog.Track) bool { return track.Disc > 1 })
 	digits := 1
 
 	if discs {
@@ -62,7 +62,7 @@ func TrackNumbers(tracks []media.Track) []string {
 //
 // Returns:
 //   - int: the digits, at least 1.
-func numberDigits(tracks []media.Track) int {
+func numberDigits(tracks []catalog.Track) int {
 	widest := 0
 	for i := range tracks {
 		widest = max(widest, tracks[i].Number)

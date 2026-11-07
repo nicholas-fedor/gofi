@@ -8,10 +8,10 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/changes"
 	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
-	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/canvas"
@@ -171,7 +171,7 @@ func (m *Model) albumRequest(key, ref, title string) (playlistsview.AddRequest, 
 func itemRequest(item *playback.Item) playlistsview.AddRequest {
 	added := *item
 
-	added.From = media.Origin{Source: "", Ref: ""}
+	added.From = catalog.Origin{Source: "", Ref: ""}
 
 	return playlistsview.AddRequest{
 		Load:  func(context.Context) ([]playback.Item, error) { return []playback.Item{added}, nil },

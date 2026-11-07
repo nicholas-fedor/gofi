@@ -12,8 +12,8 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
-	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
@@ -83,9 +83,9 @@ func newServer(
 //   - album: the album ID.
 //
 // Returns:
-//   - []media.Track: the songs as tracks.
+//   - []catalog.Track: the songs as tracks.
 //   - error: [ErrNotFound] for an album the server does not have, or the call failure.
-func (s *server) AlbumTracks(ctx context.Context, album string) ([]media.Track, error) {
+func (s *server) AlbumTracks(ctx context.Context, album string) ([]catalog.Track, error) {
 	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
 	defer cancel()
 
@@ -94,7 +94,7 @@ func (s *server) AlbumTracks(ctx context.Context, album string) ([]media.Track, 
 		return nil, err
 	}
 
-	return media.Playable(songs, s.track), nil
+	return catalog.Playable(songs, s.track), nil
 }
 
 // Describe pings the server, and records whether it reports the OpenSubsonic extensions.
@@ -124,23 +124,23 @@ func (s *server) Describe(ctx context.Context) (string, error) {
 // Parameters:
 //   - ctx: bounds the call, within the API timeout.
 //   - query: the words to match. A blank query sends no request.
-//   - kind: the kind of match asked for, or [media.KindAll] for every kind.
+//   - kind: the kind of match asked for, or [catalog.KindAll] for every kind.
 //   - limit: the most artists, albums and songs to return, at most 500 of each.
 //
 // Returns:
-//   - media.Results: the matches, in the server's order.
+//   - catalog.Results: the matches, in the server's order.
 //   - error: the call failure.
-func (s *server) Search(ctx context.Context, query string, kind media.Kind, limit int) (media.Results, error) {
+func (s *server) Search(ctx context.Context, query string, kind catalog.Kind, limit int) (catalog.Results, error) {
 	switch kind {
-	case media.KindArtists:
+	case catalog.KindArtists:
 		return s.searchCounts(ctx, query, limit, 0, 0)
-	case media.KindAlbums:
+	case catalog.KindAlbums:
 		return s.searchCounts(ctx, query, 0, limit, 0)
-	case media.KindTracks:
+	case catalog.KindTracks:
 		return s.searchCounts(ctx, query, 0, 0, limit)
-	case media.KindPlaylists:
-		return media.Results{}, nil
-	case media.KindAll:
+	case catalog.KindPlaylists:
+		return catalog.Results{}, nil
+	case catalog.KindAll:
 		return s.searchCounts(ctx, query, limit, limit, limit)
 	default:
 		return s.searchCounts(ctx, query, limit, limit, limit)
@@ -161,9 +161,9 @@ func (s *server) Source() source.Seekable { //nolint:ireturn // The source.Serve
 //   - album: the album as the server describes it.
 //
 // Returns:
-//   - media.Album: the album, whose Ref is its ID.
-func (s *server) album(album *Album) media.Album {
-	return media.Album{
+//   - catalog.Album: the album, whose Ref is its ID.
+func (s *server) album(album *Album) catalog.Album {
+	return catalog.Album{
 		Source: s.key, Ref: album.ID, Title: album.Name, Artist: album.Artist, Genre: album.Genre,
 		Added: album.Added(), Year: album.Year, Tracks: album.SongCount, Duration: album.Length(),
 	}
@@ -175,9 +175,9 @@ func (s *server) album(album *Album) media.Album {
 //   - artist: the artist as the server describes it.
 //
 // Returns:
-//   - media.Artist: the artist, whose Ref is its ID.
-func (s *server) artist(artist *Artist) media.Artist {
-	return media.Artist{Source: s.key, Ref: artist.ID, Name: artist.Name, Albums: artist.AlbumCount}
+//   - catalog.Artist: the artist, whose Ref is its ID.
+func (s *server) artist(artist *Artist) catalog.Artist {
+	return catalog.Artist{Source: s.key, Ref: artist.ID, Name: artist.Name, Albums: artist.AlbumCount}
 }
 
 // ping pings the server and records whether it reports the OpenSubsonic extensions. A failed
@@ -211,23 +211,23 @@ func (s *server) ping(ctx context.Context) (Software, error) {
 //   - songs: the most songs to return.
 //
 // Returns:
-//   - media.Results: the matches, in the server's order.
+//   - catalog.Results: the matches, in the server's order.
 //   - error: the call failure.
 func (s *server) searchCounts(
 	ctx context.Context, query string, artists, albums, songs int,
-) (media.Results, error) {
+) (catalog.Results, error) {
 	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
 	defer cancel()
 
 	found, err := s.client.Search(ctx, query, artists, albums, songs)
 	if err != nil {
-		return media.Results{}, err
+		return catalog.Results{}, err
 	}
 
-	return media.Results{
-		Artists:   media.Convert(found.Artists, s.artist),
-		Albums:    media.Convert(found.Albums, s.album),
-		Tracks:    media.Playable(found.Songs, s.track),
+	return catalog.Results{
+		Artists:   catalog.Convert(found.Artists, s.artist),
+		Albums:    catalog.Convert(found.Albums, s.album),
+		Tracks:    catalog.Playable(found.Songs, s.track),
 		Playlists: nil,
 	}, nil
 }
@@ -238,10 +238,10 @@ func (s *server) searchCounts(
 //   - song: the song.
 //
 // Returns:
-//   - media.Track: the track, whose Ref is the song ID and whose AlbumRef is its album's ID.
+//   - catalog.Track: the track, whose Ref is the song ID and whose AlbumRef is its album's ID.
 //   - bool: whether the song can be played, which takes an ID.
-func (s *server) track(song *Song) (media.Track, bool) {
-	return media.Track{
+func (s *server) track(song *Song) (catalog.Track, bool) {
+	return catalog.Track{
 		Source: s.key, Ref: song.ID, Title: song.Title, Artist: song.Artist, Album: song.Album,
 		AlbumRef: song.AlbumID, Genre: song.Genre,
 		Format: audio.Format{

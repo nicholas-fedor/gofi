@@ -12,9 +12,9 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
-	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/store"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
@@ -67,7 +67,7 @@ func TestPlaylistSourceSet(t *testing.T) {
 	set.refreshKey("gone:1")
 	assert.Equal(t, 1, server.refreshed, "only the source asked for drops what it keeps")
 
-	assert.Equal(t, []media.ListQuery(nil), server.Pages, "nothing was listed")
+	assert.Equal(t, []catalog.ListQuery(nil), server.Pages, "nothing was listed")
 }
 
 // TestOwnSource covers the source of gofi's own lists: none without them, and with them a source

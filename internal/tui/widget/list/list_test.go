@@ -14,7 +14,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 )
 
 // testMsg is a view's own message of a page of numbers.
@@ -34,7 +34,7 @@ var errPage = errors.New("page failed")
 // Returns:
 //   - Pager[int]: the pager.
 func numbers(total int, asked *[]int) Pager[int] {
-	return func(_ context.Context, offset, limit int) (media.Page[int], error) {
+	return func(_ context.Context, offset, limit int) (catalog.Page[int], error) {
 		*asked = append(*asked, offset)
 
 		items := make([]int, 0, limit)
@@ -42,7 +42,7 @@ func numbers(total int, asked *[]int) Pager[int] {
 			items = append(items, i)
 		}
 
-		return media.Page[int]{Items: items, Total: total}, nil
+		return catalog.Page[int]{Items: items, Total: total}, nil
 	}
 }
 
@@ -107,7 +107,7 @@ func TestNew(t *testing.T) {
 	assert.Zero(t, l.Gen())
 	assert.Empty(t, l.Key())
 	assert.Nil(t, l.Load(t.Context(), 0))
-	assert.False(t, l.Land(&PageMsg[int]{Err: nil, Key: "", Page: media.Page[int]{}, Index: 0, Gen: 0}, 0))
+	assert.False(t, l.Land(&PageMsg[int]{Err: nil, Key: "", Page: catalog.Page[int]{}, Index: 0, Gen: 0}, 0))
 
 	_, ok := l.Focused()
 	assert.False(t, ok)
@@ -155,7 +155,7 @@ func TestLand(t *testing.T) {
 		{name: "older generation", msg: PageMsg[int]{Key: "a", Gen: 1}, gen: 2, want: false},
 		{name: "page of another listing", msg: PageMsg[int]{Key: "a", Gen: 0}, gen: 0, want: false},
 		{name: "failed", msg: PageMsg[int]{Err: errPage, Key: "a", Gen: 1}, gen: 1, want: true},
-		{name: "loaded", msg: PageMsg[int]{Key: "a", Page: media.Page[int]{Items: []int{7}, Total: 1}, Gen: 1}, gen: 1, want: true},
+		{name: "loaded", msg: PageMsg[int]{Key: "a", Page: catalog.Page[int]{Items: []int{7}, Total: 1}, Gen: 1}, gen: 1, want: true},
 	}
 
 	for _, tt := range tests {
@@ -223,7 +223,7 @@ func TestFollow(t *testing.T) {
 	assert.Equal(t, 42, index)
 
 	assert.Nil(t, stale, "nothing was missing in the old generation")
-	assert.False(t, l.Land(&PageMsg[int]{Err: nil, Key: "a", Page: media.Page[int]{}, Index: 1, Gen: 1}, 2),
+	assert.False(t, l.Land(&PageMsg[int]{Err: nil, Key: "a", Page: catalog.Page[int]{}, Index: 1, Gen: 1}, 2),
 		"a page of the old generation is dropped")
 
 	l.Clear()
@@ -238,6 +238,6 @@ func TestFollow(t *testing.T) {
 	assert.False(t, l.Idle(), "the page asked for is in flight")
 	assert.Equal(t, math.MaxInt, l.Bound(), "no bound while the total is unknown")
 
-	l.Land(&PageMsg[int]{Err: errPage, Key: "a", Page: media.Page[int]{}, Index: 0, Gen: 2}, 2)
+	l.Land(&PageMsg[int]{Err: errPage, Key: "a", Page: catalog.Page[int]{}, Index: 0, Gen: 2}, 2)
 	require.ErrorIs(t, l.Err(), errPage)
 }

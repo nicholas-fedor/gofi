@@ -15,8 +15,8 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/library/availability"
 
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
-	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
@@ -127,10 +127,10 @@ func (l *Library) Is(ctx context.Context, keys []Key) (map[Key]bool, error) {
 //   - query: the page to return. A limit of 0 or less returns every favorite from the offset.
 //
 // Returns:
-//   - media.Page[Favorite]: the favorites, with how many of the kind the source has as the total.
+//   - catalog.Page[Favorite]: the favorites, with how many of the kind the source has as the total.
 //   - error: the query or check failure.
-func (l *Library) From(ctx context.Context, kind Kind, key string, query media.ListQuery) (
-	media.Page[Favorite], error,
+func (l *Library) From(ctx context.Context, kind Kind, key string, query catalog.ListQuery) (
+	catalog.Page[Favorite], error,
 ) {
 	return l.page(ctx, `WHERE kind = ?1 AND source = ?2`, query, kind.String(), key)
 }
@@ -145,11 +145,11 @@ func (l *Library) From(ctx context.Context, kind Kind, key string, query media.L
 //   - query: the page to return. A limit of 0 or less returns every favorite from the offset.
 //
 // Returns:
-//   - media.Page[Favorite]: the favorites, with how many of the kind there are as the total.
+//   - catalog.Page[Favorite]: the favorites, with how many of the kind there are as the total.
 //   - error: [ErrBadKind], or the query or check failure.
-func (l *Library) List(ctx context.Context, kind Kind, query media.ListQuery) (media.Page[Favorite], error) {
+func (l *Library) List(ctx context.Context, kind Kind, query catalog.ListQuery) (catalog.Page[Favorite], error) {
 	if kind < AnyKind || kind > KindStation {
-		return media.Page[Favorite]{}, ErrBadKind
+		return catalog.Page[Favorite]{}, ErrBadKind
 	}
 
 	// AnyKind matches every row, as ?1 = 'any' holds for each.
@@ -251,16 +251,16 @@ func (l *Library) markAvailability(ctx context.Context, found []Favorite) error 
 //   - args: the filter's arguments.
 //
 // Returns:
-//   - media.Page[Favorite]: the page, with the count as its total.
+//   - catalog.Page[Favorite]: the page, with the count as its total.
 //   - error: the query or check failure.
-func (l *Library) page(ctx context.Context, filter string, query media.ListQuery, args ...any) (
-	media.Page[Favorite], error,
+func (l *Library) page(ctx context.Context, filter string, query catalog.ListQuery, args ...any) (
+	catalog.Page[Favorite], error,
 ) {
 	var total int
 
 	err := l.db.Read().QueryRowContext(ctx, `SELECT count(*) FROM favorites `+filter, args...).Scan(&total)
 	if err != nil {
-		return media.Page[Favorite]{}, fmt.Errorf("count favorites: %w", err)
+		return catalog.Page[Favorite]{}, fmt.Errorf("count favorites: %w", err)
 	}
 
 	limit := query.Limit
@@ -272,15 +272,15 @@ func (l *Library) page(ctx context.Context, filter string, query media.ListQuery
 	found, err := l.read(ctx, filter+` ORDER BY added DESC, id DESC LIMIT ? OFFSET ?`,
 		append(args, limit, max(query.Offset, 0))...)
 	if err != nil {
-		return media.Page[Favorite]{}, err
+		return catalog.Page[Favorite]{}, err
 	}
 
 	err = l.markAvailability(ctx, found)
 	if err != nil {
-		return media.Page[Favorite]{}, err
+		return catalog.Page[Favorite]{}, err
 	}
 
-	return media.Page[Favorite]{Items: found, Total: total}, nil
+	return catalog.Page[Favorite]{Items: found, Total: total}, nil
 }
 
 // read returns the favorites a filter selects.

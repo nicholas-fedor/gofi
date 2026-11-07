@@ -12,8 +12,8 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
-	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/search"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/local"
@@ -118,7 +118,7 @@ func designView(t *testing.T, file string) view {
 		clickAlbums(t, vw.albums, albumsview.RowZone{Index: 96})
 	case "albums-80x24-artist":
 		files := &designtest.AlbumsBrowser{
-			ByArtist: map[string][]media.Album{designtest.AlbumsArtist: designtest.ArtistAlbums()},
+			ByArtist: map[string][]catalog.Album{designtest.AlbumsArtist: designtest.ArtistAlbums()},
 		}
 
 		src.Browser, src.Key, src.Name = files, source.LocalKey, localName
@@ -200,7 +200,7 @@ func designView(t *testing.T, file string) view {
 		vw.radio = radioBoardView(t, &st)
 		vw.register(tabRadio, vw.radio)
 	case "albums-80x24-load-failed":
-		files := &designtest.AlbumsBrowser{Err: errWindowLoad, Total: media.TotalUnknown}
+		files := &designtest.AlbumsBrowser{Err: errWindowLoad, Total: catalog.TotalUnknown}
 		vw.albums = boardAlbumsView(t, src.Key, src.Name, src.Sorts, files, width, height)
 	case "albums-80x24-page-failed":
 		vw.albums = pageFailedAlbums(t, &src, width, height)
@@ -273,7 +273,7 @@ func sortMenuBoard(t *testing.T, vw *view, board string) bool {
 		}
 
 		files := &designtest.AlbumsBrowser{Listing: albums, Total: menuServerCount}
-		vw.albums = boardAlbumsView(t, designtest.ServerKey, boardServerName, media.AlbumSorts(), files, 120, 36)
+		vw.albums = boardAlbumsView(t, designtest.ServerKey, boardServerName, catalog.AlbumSorts(), files, 120, 36)
 		vw.active = 2
 
 		settleAlbums(t, vw.albums, clickAlbums(t, vw.albums, albumsview.RowZone{Index: designtest.AlbumsCursor}))
@@ -381,20 +381,20 @@ func scopedBoardState(t *testing.T, rows int) *searchview.State {
 	t.Helper()
 
 	board := designtest.SearchResults()
-	found := media.Results{
-		Artists: []media.Artist{{Source: "subsonic:1", Ref: "ar-1", Name: "Boards of Canada", Albums: 9}},
+	found := catalog.Results{
+		Artists: []catalog.Artist{{Source: "subsonic:1", Ref: "ar-1", Name: "Boards of Canada", Albums: 9}},
 		Albums:  slices.Clone(board.Albums),
 		Tracks:  slices.Clone(board.Tracks[:10]),
 	}
 
-	for _, album := range []media.Album{
+	for _, album := range []catalog.Album{
 		{Title: "Twoism", Year: 1995}, {Title: "Hi Scores", Year: 1996}, {Title: "Peel Session", Year: 1999},
 	} {
 		album.Source, album.Ref, album.Artist = "subsonic:1", album.Title, "Boards of Canada"
 		found.Albums = append(found.Albums, album)
 	}
 
-	found.Tracks = append(found.Tracks, media.Track{
+	found.Tracks = append(found.Tracks, catalog.Track{
 		Source: "subsonic:1", Ref: "tr-11", Title: "Turquoise Hexagon Sun", Artist: "Boards of Canada",
 		Album: "Hi Scores", Duration: designtest.MinSec(5, 7),
 	})

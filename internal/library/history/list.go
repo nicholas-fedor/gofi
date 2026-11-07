@@ -10,7 +10,7 @@ import (
 	"math"
 	"time"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
@@ -26,14 +26,14 @@ const playColumns = `id, source, ref, title, artist, album, album_ref, year, dur
 //   - query: the page to return. A limit of 0 or less returns every play from the offset.
 //
 // Returns:
-//   - media.Page[Play]: the plays, with how many there are as the total.
+//   - catalog.Page[Play]: the plays, with how many there are as the total.
 //   - error: the query failure.
-func (l *Log) List(ctx context.Context, query media.ListQuery) (media.Page[Play], error) {
+func (l *Log) List(ctx context.Context, query catalog.ListQuery) (catalog.Page[Play], error) {
 	var total int
 
 	err := l.db.Read().QueryRowContext(ctx, `SELECT count(*) FROM plays`).Scan(&total)
 	if err != nil {
-		return media.Page[Play]{}, fmt.Errorf("count plays: %w", err)
+		return catalog.Page[Play]{}, fmt.Errorf("count plays: %w", err)
 	}
 
 	limit := query.Limit
@@ -44,10 +44,10 @@ func (l *Log) List(ctx context.Context, query media.ListQuery) (media.Page[Play]
 	plays, err := store.Rows(ctx, l.db.Read(), scanPlay,
 		`SELECT `+playColumns+` FROM plays ORDER BY id DESC LIMIT ? OFFSET ?`, limit, max(query.Offset, 0))
 	if err != nil {
-		return media.Page[Play]{}, fmt.Errorf("list plays: %w", err)
+		return catalog.Page[Play]{}, fmt.Errorf("list plays: %w", err)
 	}
 
-	return media.Page[Play]{Items: plays, Total: total}, nil
+	return catalog.Page[Play]{Items: plays, Total: total}, nil
 }
 
 // scanPlay reads one play row.

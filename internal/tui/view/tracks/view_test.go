@@ -11,7 +11,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	sourcemocks "github.com/nicholas-fedor/gofi/internal/source/mocks"
@@ -60,7 +60,7 @@ func boardTrackView(t *testing.T) *State {
 	state, _, _ := newTestTracks(t, boardRows, trackSource(source.LocalKey, localName, browser))
 
 	require.NotNil(t, openActive(state))
-	require.Nil(t, state.land(&pageMsg{Err: nil, Key: source.LocalKey, Page: media.Page[media.Track]{Items: designtest.BoardTracks(), Total: designtest.TracksTotal}, Index: 0, Gen: 1}), "the rows around the cursor have loaded")
+	require.Nil(t, state.land(&pageMsg{Err: nil, Key: source.LocalKey, Page: catalog.Page[catalog.Track]{Items: designtest.BoardTracks(), Total: designtest.TracksTotal}, Index: 0, Gen: 1}), "the rows around the cursor have loaded")
 
 	state.list.Point(designtest.TracksCursor)
 
@@ -82,13 +82,13 @@ func tracksCanvas(t *testing.T, area layout.Rect, st *playback.State, state *Sta
 }
 
 // Album reports that no album is a favorite.
-func (noMarks) Album(*media.Album) bool { return false }
+func (noMarks) Album(*catalog.Album) bool { return false }
 
 // Artist reports that no artist is a favorite.
-func (noMarks) Artist(*media.Artist) bool { return false }
+func (noMarks) Artist(*catalog.Artist) bool { return false }
 
 // Track reports that no track is a favorite.
-func (noMarks) Track(*media.Track) bool { return false }
+func (noMarks) Track(*catalog.Track) bool { return false }
 
 // Queued reports that no queue entry is a favorite.
 func (noMarks) Queued(*playback.Item) bool { return false }
@@ -261,7 +261,7 @@ func TestPanelOf(t *testing.T) {
 func TestTracksNotes(t *testing.T) {
 	t.Parallel()
 
-	page := media.Page[media.Track]{Items: designtest.TrackListing(designtest.ServerKey, paging.DefaultPageSize), Total: media.TotalUnknown}
+	page := catalog.Page[catalog.Track]{Items: designtest.TrackListing(designtest.ServerKey, paging.DefaultPageSize), Total: catalog.TotalUnknown}
 
 	// tests lists the browser of the Navidrome server the view lists, or none for a lineup
 	// that holds no source. Each case also gives the page that lands and the cursor. It gives
@@ -309,7 +309,7 @@ func TestTracksNotes(t *testing.T) {
 		{
 			name:    "no tracks",
 			browser: emptyTracks,
-			land:    &pageMsg{Err: nil, Key: designtest.ServerKey, Page: media.Page[media.Track]{Items: nil, Total: 0}, Index: 0, Gen: 1},
+			land:    &pageMsg{Err: nil, Key: designtest.ServerKey, Page: catalog.Page[catalog.Track]{Items: nil, Total: 0}, Index: 0, Gen: 1},
 			want: map[int]string{
 				0: "╭─ Tracks 0 ────────────────────────────────────────── Navidrome ▾ · Artist ▾ ─╮",
 				3: "│  No tracks yet                                                               │",

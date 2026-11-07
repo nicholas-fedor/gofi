@@ -9,7 +9,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
@@ -39,16 +39,16 @@ var _ view.Marks = favoriteRefs{}
 var gridBoardPanel = layout.Rect{Col: 24, Row: 1, Width: fullWidth, Height: fullHeight}
 
 // Album reports whether the album's Ref is a favorite.
-func (f favoriteRefs) Album(album *media.Album) bool { return f[album.Ref] }
+func (f favoriteRefs) Album(album *catalog.Album) bool { return f[album.Ref] }
 
 // Artist reports that no artist is a favorite.
-func (favoriteRefs) Artist(*media.Artist) bool { return false }
+func (favoriteRefs) Artist(*catalog.Artist) bool { return false }
 
 // Queued reports that no queue entry is a favorite.
 func (favoriteRefs) Queued(*playback.Item) bool { return false }
 
 // Track reports whether the track's Ref is a favorite.
-func (f favoriteRefs) Track(track *media.Track) bool { return f[track.Ref] }
+func (f favoriteRefs) Track(track *catalog.Track) bool { return f[track.Ref] }
 
 // drawPanel draws the view into a canvas the size of a panel, with the panel at its top left, the
 // board's playback state, no covers, and marks marking the favorites.
@@ -147,11 +147,11 @@ func TestDrawZones(t *testing.T) {
 	assert.True(t, tags[ToggleZone{Grid: false}])
 	assert.True(t, tags[ToggleZone{Grid: true}])
 
-	for _, order := range []media.AlbumSort{media.SortName, media.SortArtist, media.SortYear, media.SortAdded} {
+	for _, order := range []catalog.AlbumSort{catalog.SortName, catalog.SortArtist, catalog.SortYear, catalog.SortAdded} {
 		assert.True(t, tags[ColumnZone{Order: order}], order.String())
 	}
 
-	assert.False(t, tags[ColumnZone{Order: media.SortPlays}], "the local files offer no play counts")
+	assert.False(t, tags[ColumnZone{Order: catalog.SortPlays}], "the local files offer no play counts")
 }
 
 // TestDrawGrid covers Draw showing the grid while it is on, with its toggle active.
@@ -242,7 +242,7 @@ func scrollGrid(s *State, width, height, top int) {
 //
 // Returns:
 //   - *State: the view.
-func smallState(t *testing.T, albums *list.List[media.Album], cursor int) *State {
+func smallState(t *testing.T, albums *list.List[catalog.Album], cursor int) *State {
 	t.Helper()
 
 	s, _ := newState(t, &designtest.AlbumsBrowser{}, nil)
@@ -332,7 +332,7 @@ func TestDrawAlbumGridStates(t *testing.T) {
 	_ = loading.Load(t.Context(), testGen)
 
 	// failed has its first page loaded and its second page failed.
-	failed := listOf(pagerOf(albums, media.TotalUnknown, 1))
+	failed := listOf(pagerOf(albums, catalog.TotalUnknown, 1))
 	landAll(t, failed, failed.Load(t.Context(), testGen))
 	failed.Point(paging.DefaultPageSize - 1)
 	landAll(t, failed, failed.LoadAround(t.Context(), testGen, 1))
@@ -342,7 +342,7 @@ func TestDrawAlbumGridStates(t *testing.T) {
 		// name names the case.
 		name string
 		// albums is the listing.
-		albums *list.List[media.Album]
+		albums *list.List[catalog.Album]
 		// want maps a panel row to the cells expected from a column on.
 		want map[int]map[int]string
 		// cursor is the album under the cursor.
@@ -405,7 +405,7 @@ func TestDrawAlbumGridNoteCut(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			failed := listOf(pagerOf(designtest.BoardAlbums(), media.TotalUnknown, 1))
+			failed := listOf(pagerOf(designtest.BoardAlbums(), catalog.TotalUnknown, 1))
 			landAll(t, failed, failed.Load(t.Context(), testGen))
 			failed.Point(paging.DefaultPageSize - 1)
 			landAll(t, failed, failed.LoadAround(t.Context(), testGen, 1))

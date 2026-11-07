@@ -9,9 +9,9 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/format"
 	"github.com/nicholas-fedor/gofi/internal/library"
-	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/view"
@@ -25,7 +25,7 @@ import (
 //
 // Returns:
 //   - tea.Cmd: the change, which the view lands, or nil while gofi keeps no playlists.
-func (s *State) Delete(playlist *media.Album) tea.Cmd {
+func (s *State) Delete(playlist *catalog.Album) tea.Cmd {
 	lib := s.deps.Library
 	if lib == nil {
 		return nil
@@ -51,7 +51,7 @@ func (s *State) Delete(playlist *media.Album) tea.Cmd {
 //
 // Returns:
 //   - tea.Cmd: the ask.
-func (s *State) askDelete(playlist media.Album) tea.Cmd {
+func (s *State) askDelete(playlist catalog.Album) tea.Cmd {
 	return view.Ask(view.DeletePlaylistMsg{
 		Delete: func() tea.Cmd { return s.Delete(&playlist) }, Title: playlist.Title,
 		Details: format.Join(format.Tracks(playlist.Tracks), LengthText(playlist.Duration)),
@@ -165,10 +165,10 @@ func (s *State) editsList() bool {
 // ownRow returns the playlist of the user's under the cursor of the list of gofi's own lists.
 //
 // Returns:
-//   - media.Album: the playlist's row.
+//   - catalog.Album: the playlist's row.
 //   - bool: whether the cursor is on one of the user's playlists, rather than on Favorites,
 //     Recently played or the row that creates a playlist.
-func (s *State) ownRow() (media.Album, bool) {
+func (s *State) ownRow() (catalog.Album, bool) {
 	playlist, ok := s.playlists.Focused()
 
 	return playlist, ok && !library.BuiltIn(playlist.Ref)

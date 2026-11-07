@@ -14,7 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e/fake/youtubetest"
 	"github.com/nicholas-fedor/gofi/e2e/fake/ytdlptest"
 	"github.com/nicholas-fedor/gofi/internal/accounts"
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp"
 )
 
@@ -93,11 +93,11 @@ func TestCookieViewer(t *testing.T) {
 	signedIn := newCookieSource(t, ytdlptest.New(t, rules...), nil)
 	ctx := t.Context()
 
-	found, err := anonymous.Search(ctx, "night drive", media.KindAll, 10)
+	found, err := anonymous.Search(ctx, "night drive", catalog.KindAll, 10)
 	require.NoError(t, err)
 	assert.Len(t, found.Tracks, 3)
 
-	found, err = signedIn.Search(ctx, "night drive", media.KindAll, 10)
+	found, err = signedIn.Search(ctx, "night drive", catalog.KindAll, 10)
 	require.NoError(t, err)
 	require.Len(t, found.Tracks, 4)
 	assert.Equal(t, "memb3rsOnly", found.Tracks[3].Ref)
@@ -121,7 +121,7 @@ func TestCookieViewer(t *testing.T) {
 //
 // Returns:
 //   - []string: their refs, in order.
-func trackRefs(tracks []media.Track) []string {
+func trackRefs(tracks []catalog.Track) []string {
 	refs := make([]string, 0, len(tracks))
 	for i := range tracks {
 		refs = append(refs, tracks[i].Ref)
@@ -157,7 +157,7 @@ func TestCookiesEveryRun(t *testing.T) {
 	// The media server serves audio rather than an image, so only the lookup's run counts here.
 	_, _, _ = src.Art(ctx, "PLfakeUnlistedPlaylist01") //nolint:dogsled // The run is what the test checks.
 
-	_, err := src.Search(ctx, "night drive", media.KindAll, 5)
+	_, err := src.Search(ctx, "night drive", catalog.KindAll, 5)
 	require.NoError(t, err)
 
 	_, _, err = src.Link(ctx, "https://youtu.be/dQw4w9WgXcQ")
@@ -217,7 +217,7 @@ func TestCookiesEveryRun(t *testing.T) {
 //
 // Returns:
 //   - []string: their refs, in order.
-func refsOf(playlists []media.Playlist) []string {
+func refsOf(playlists []catalog.Playlist) []string {
 	refs := make([]string, 0, len(playlists))
 	for i := range playlists {
 		refs = append(refs, playlists[i].Ref)

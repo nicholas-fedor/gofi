@@ -12,9 +12,9 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/library/availability"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
-	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
@@ -31,7 +31,7 @@ type countingChecker struct {
 //
 // Returns:
 //   - []string: the titles.
-func titles(page media.Page[Favorite]) []string {
+func titles(page catalog.Page[Favorite]) []string {
 	found := make([]string, 0, len(page.Items))
 	for i := range page.Items {
 		found = append(found, page.Items[i].Kind.String()+" "+page.Items[i].Title)
@@ -69,19 +69,19 @@ func TestFrom(t *testing.T) {
 	lib.UseChecker(checker)
 
 	for _, title := range []string{"Mezzanine", "Protection", "Blue Lines", "Heligoland"} {
-		fav := FromAlbum(&media.Album{Source: source.LocalKey, Ref: title, Title: title, Duration: time.Hour})
+		fav := FromAlbum(&catalog.Album{Source: source.LocalKey, Ref: title, Title: title, Duration: time.Hour})
 
 		_, err := lib.Add(ctx, &fav)
 		require.NoError(t, err)
 	}
 
-	other := FromAlbum(&media.Album{Source: "subsonic:3", Ref: "al-9", Title: "Elsewhere"})
+	other := FromAlbum(&catalog.Album{Source: "subsonic:3", Ref: "al-9", Title: "Elsewhere"})
 	_, err := lib.Add(ctx, &other)
 	require.NoError(t, err)
 
 	added(t, lib, song("Angel"), KindTrack)
 
-	page, err := lib.From(ctx, KindAlbum, source.LocalKey, media.ListQuery{Offset: 1, Limit: 2})
+	page, err := lib.From(ctx, KindAlbum, source.LocalKey, catalog.ListQuery{Offset: 1, Limit: 2})
 	require.NoError(t, err)
 	assert.Equal(t, 4, page.Total)
 	assert.Equal(t, []string{"album Blue Lines", "album Protection"}, titles(page), "newest first")
@@ -89,7 +89,7 @@ func TestFrom(t *testing.T) {
 
 	require.NoError(t, lib.db.Close())
 
-	_, err = lib.From(ctx, KindAlbum, source.LocalKey, media.ListQuery{})
+	_, err = lib.From(ctx, KindAlbum, source.LocalKey, catalog.ListQuery{})
 	require.Error(t, err)
 }
 
@@ -109,33 +109,33 @@ func TestList(t *testing.T) {
 	added(t, lib, song("Angel"), KindArtist)
 	added(t, lib, song("Inertia Creeps"), KindTrack)
 
-	all, err := lib.List(ctx, AnyKind, media.ListQuery{Offset: 0, Limit: 0})
+	all, err := lib.List(ctx, AnyKind, catalog.ListQuery{Offset: 0, Limit: 0})
 	require.NoError(t, err)
 	assert.Equal(t, 5, all.Total)
 	assert.Equal(t, []string{
 		"track Inertia Creeps", "artist Massive Attack", "track Teardrop", "album Mezzanine", "track Angel",
 	}, titles(all))
 
-	first, err := lib.List(ctx, KindTrack, media.ListQuery{Offset: 0, Limit: 2})
+	first, err := lib.List(ctx, KindTrack, catalog.ListQuery{Offset: 0, Limit: 2})
 	require.NoError(t, err)
 	assert.Equal(t, 3, first.Total)
 	assert.Equal(t, []string{"track Inertia Creeps", "track Teardrop"}, titles(first))
 
-	rest, err := lib.List(ctx, KindTrack, media.ListQuery{Offset: 2, Limit: 2})
+	rest, err := lib.List(ctx, KindTrack, catalog.ListQuery{Offset: 2, Limit: 2})
 	require.NoError(t, err)
 	assert.Equal(t, []string{"track Angel"}, titles(rest), "a short page ends the listing")
 	assert.Equal(t, availability.Available, rest.Items[0].Availability)
 
-	past, err := lib.List(ctx, KindTrack, media.ListQuery{Offset: 9, Limit: 2})
+	past, err := lib.List(ctx, KindTrack, catalog.ListQuery{Offset: 9, Limit: 2})
 	require.NoError(t, err)
 	assert.Empty(t, past.Items)
 
-	none, err := lib.List(ctx, KindStation, media.ListQuery{Offset: -1, Limit: 0})
+	none, err := lib.List(ctx, KindStation, catalog.ListQuery{Offset: -1, Limit: 0})
 	require.NoError(t, err)
 	assert.Empty(t, none.Items)
 	assert.Zero(t, none.Total)
 
-	_, err = lib.List(ctx, Kind(9), media.ListQuery{Offset: 0, Limit: 0})
+	_, err = lib.List(ctx, Kind(9), catalog.ListQuery{Offset: 0, Limit: 0})
 	require.ErrorIs(t, err, ErrBadKind)
 }
 

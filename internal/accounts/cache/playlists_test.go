@@ -12,7 +12,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
@@ -44,15 +44,15 @@ func newFakePlaylists() *fakePlaylists {
 //   - playlist: the Ref of the playlist.
 //
 // Returns:
-//   - []media.Track: the tracks.
+//   - []catalog.Track: the tracks.
 //   - error: the injected failure.
-func (f *fakePlaylists) PlaylistTracks(_ context.Context, playlist string) ([]media.Track, error) {
+func (f *fakePlaylists) PlaylistTracks(_ context.Context, playlist string) ([]catalog.Track, error) {
 	err := f.called(playlistTracksReq(playlist))
 	if err != nil {
 		return nil, err
 	}
 
-	return []media.Track{
+	return []catalog.Track{
 		{Source: "fake", Ref: playlist + "/1", Title: "Opener"}, {Source: "fake", Ref: playlist + "/2", Title: "Closer"},
 	}, nil
 }
@@ -64,18 +64,18 @@ func (f *fakePlaylists) PlaylistTracks(_ context.Context, playlist string) ([]me
 //   - q: the page to return.
 //
 // Returns:
-//   - media.Page[media.Playlist]: the page.
+//   - catalog.Page[catalog.Playlist]: the page.
 //   - error: the injected failure.
-func (f *fakePlaylists) Playlists(_ context.Context, q media.ListQuery) (media.Page[media.Playlist], error) {
+func (f *fakePlaylists) Playlists(_ context.Context, q catalog.ListQuery) (catalog.Page[catalog.Playlist], error) {
 	req := playlistsReq(q.Offset, q.Limit)
 
 	err := f.called(req)
 	if err != nil {
-		return media.Page[media.Playlist]{}, err
+		return catalog.Page[catalog.Playlist]{}, err
 	}
 
-	return fakePage(req, func(n int) media.Playlist {
-		return media.Playlist{Source: "fake", Ref: "pl-" + strconv.Itoa(n), Title: "Playlist " + strconv.Itoa(n), Count: n}
+	return fakePage(req, func(n int) catalog.Playlist {
+		return catalog.Playlist{Source: "fake", Ref: "pl-" + strconv.Itoa(n), Title: "Playlist " + strconv.Itoa(n), Count: n}
 	}), nil
 }
 
@@ -118,7 +118,7 @@ func (f *fakePlaylists) count(req request) int {
 // Returns:
 //   - request: the request.
 func playlistsReq(offset, limit int) request {
-	return request{ref: "", offset: offset, limit: limit, sort: media.SortAdded, kind: kindPlaylists}
+	return request{ref: "", offset: offset, limit: limit, sort: catalog.SortAdded, kind: kindPlaylists}
 }
 
 // playlistTracksReq returns the request for the tracks of a playlist.
@@ -129,7 +129,7 @@ func playlistsReq(offset, limit int) request {
 // Returns:
 //   - request: the request.
 func playlistTracksReq(playlist string) request {
-	return request{ref: playlist, offset: 0, limit: 0, sort: media.SortAdded, kind: kindPlaylistTracks}
+	return request{ref: playlist, offset: 0, limit: 0, sort: catalog.SortAdded, kind: kindPlaylistTracks}
 }
 
 // TestWrapPlaylists covers the connection Wrap returns keeping the playlist listing exactly
@@ -198,7 +198,7 @@ func TestWrapPlaylists(t *testing.T) {
 
 			if tt.playlists {
 				for range 2 {
-					_, err := cached.Lists.Playlists(t.Context(), media.ListQuery{Offset: 0, Limit: 10})
+					_, err := cached.Lists.Playlists(t.Context(), catalog.ListQuery{Offset: 0, Limit: 10})
 					require.NoError(t, err)
 				}
 
@@ -218,8 +218,8 @@ func TestWrapPlaylistHitsAndRefresh(t *testing.T) {
 	cached := Wrap(&source.Connection{Browser: next, Lists: lists}, DefaultTTL, DefaultSize)
 	lister := cached.Lists
 
-	first := media.ListQuery{Offset: 0, Limit: 2}
-	second := media.ListQuery{Offset: 2, Limit: 2}
+	first := catalog.ListQuery{Offset: 0, Limit: 2}
+	second := catalog.ListQuery{Offset: 2, Limit: 2}
 
 	page, err := lister.Playlists(t.Context(), first)
 	require.NoError(t, err)
@@ -263,7 +263,7 @@ func TestWrapPlaylistHitsAndRefresh(t *testing.T) {
 	lists.mu.Unlock()
 
 	for range 2 {
-		_, err = lister.Playlists(t.Context(), media.ListQuery{Offset: 4, Limit: 2})
+		_, err = lister.Playlists(t.Context(), catalog.ListQuery{Offset: 4, Limit: 2})
 		require.ErrorIs(t, err, errDown)
 
 		_, err = lister.PlaylistTracks(t.Context(), "pl-9")

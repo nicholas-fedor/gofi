@@ -16,8 +16,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
-	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/paging"
@@ -39,7 +39,7 @@ type tracksFake struct {
 	// err fails every call when set.
 	err error
 	// tracks are the tracks of every album.
-	tracks []media.Track
+	tracks []catalog.Track
 }
 
 // overlapFake is a source's browser whose AlbumTracks calls each wait until want of them run at
@@ -83,13 +83,13 @@ var (
 //   - query: the page.
 //
 // Returns:
-//   - media.Page[favorites.Favorite]: the page, with every match counted as its total.
+//   - catalog.Page[favorites.Favorite]: the page, with every match counted as its total.
 //   - error: f.err.
 func (f *favoritesFake) From(
-	_ context.Context, kind favorites.Kind, key string, query media.ListQuery,
-) (media.Page[favorites.Favorite], error) {
+	_ context.Context, kind favorites.Kind, key string, query catalog.ListQuery,
+) (catalog.Page[favorites.Favorite], error) {
 	if f.err != nil {
-		return media.Page[favorites.Favorite]{}, f.err
+		return catalog.Page[favorites.Favorite]{}, f.err
 	}
 
 	var found []favorites.Favorite
@@ -105,7 +105,7 @@ func (f *favoritesFake) From(
 		page = page[:min(query.Limit, len(page))]
 	}
 
-	return media.Page[favorites.Favorite]{Items: page, Total: len(found)}, nil
+	return catalog.Page[favorites.Favorite]{Items: page, Total: len(found)}, nil
 }
 
 // AlbumTracks waits until want calls run, then returns the tracks.
@@ -115,9 +115,9 @@ func (f *favoritesFake) From(
 //   - _: unused.
 //
 // Returns:
-//   - []media.Track: the tracks.
+//   - []catalog.Track: the tracks.
 //   - error: the failure of a call that ran alone for a second, or the cause of ctx.
-func (f *overlapFake) AlbumTracks(ctx context.Context, _ string) ([]media.Track, error) {
+func (f *overlapFake) AlbumTracks(ctx context.Context, _ string) ([]catalog.Track, error) {
 	if f.calls.Add(1) == f.want {
 		close(f.all)
 	}
@@ -139,9 +139,9 @@ func (f *overlapFake) AlbumTracks(ctx context.Context, _ string) ([]media.Track,
 //   - _: unused.
 //
 // Returns:
-//   - []media.Track: the tracks.
+//   - []catalog.Track: the tracks.
 //   - error: f.err.
-func (f *tracksFake) AlbumTracks(context.Context, string) ([]media.Track, error) {
+func (f *tracksFake) AlbumTracks(context.Context, string) ([]catalog.Track, error) {
 	return f.tracks, f.err
 }
 
@@ -152,10 +152,10 @@ func (f *tracksFake) AlbumTracks(context.Context, string) ([]media.Track, error)
 //   - _: unused.
 //
 // Returns:
-//   - media.Page[media.Album]: an empty page.
+//   - catalog.Page[catalog.Album]: an empty page.
 //   - error: always nil.
-func (*tracksFake) Albums(context.Context, media.AlbumQuery) (media.Page[media.Album], error) {
-	return media.Page[media.Album]{Items: nil, Total: 0}, nil
+func (*tracksFake) Albums(context.Context, catalog.AlbumQuery) (catalog.Page[catalog.Album], error) {
+	return catalog.Page[catalog.Album]{Items: nil, Total: 0}, nil
 }
 
 // pagerOf returns a pager that serves the pages of a listing of albums as a source with pages of
@@ -167,12 +167,12 @@ func (*tracksFake) Albums(context.Context, media.AlbumQuery) (media.Page[media.A
 //   - failed: the pages that fail.
 //
 // Returns:
-//   - list.Pager[media.Album]: the pager.
-func pagerOf(albums []media.Album, total int, failed ...int) list.Pager[media.Album] {
-	return func(_ context.Context, offset, _ int) (media.Page[media.Album], error) {
+//   - list.Pager[catalog.Album]: the pager.
+func pagerOf(albums []catalog.Album, total int, failed ...int) list.Pager[catalog.Album] {
+	return func(_ context.Context, offset, _ int) (catalog.Page[catalog.Album], error) {
 		index := offset / paging.DefaultPageSize
 		if slices.Contains(failed, index) {
-			return media.Page[media.Album]{}, errRefused
+			return catalog.Page[catalog.Album]{}, errRefused
 		}
 
 		return listingPage(albums, index, total), nil
@@ -186,9 +186,9 @@ func pagerOf(albums []media.Album, total int, failed ...int) list.Pager[media.Al
 //   - pager: the pager.
 //
 // Returns:
-//   - *list.List[media.Album]: the list.
-func listOf(pager list.Pager[media.Album]) *list.List[media.Album] {
-	l := list.New(func(page list.PageMsg[media.Album]) tea.Msg { return pageMsg{PageMsg: page} })
+//   - *list.List[catalog.Album]: the list.
+func listOf(pager list.Pager[catalog.Album]) *list.List[catalog.Album] {
+	l := list.New(func(page list.PageMsg[catalog.Album]) tea.Msg { return pageMsg{PageMsg: page} })
 	l.Reset(source.LocalKey, testGen, pager)
 
 	return l
@@ -200,7 +200,7 @@ func listOf(pager list.Pager[media.Album]) *list.List[media.Album] {
 //   - t: the test.
 //   - l: the list.
 //   - cmd: the commands.
-func landAll(t *testing.T, l *list.List[media.Album], cmd tea.Cmd) {
+func landAll(t *testing.T, l *list.List[catalog.Album], cmd tea.Cmd) {
 	t.Helper()
 
 	for _, msg := range run(cmd) {
@@ -238,11 +238,11 @@ func run(cmd tea.Cmd) []pageMsg {
 
 // listingPage returns one page of a listing as a source with pages of [paging.DefaultPageSize]
 // albums returns it.
-func listingPage(albums []media.Album, index, total int) media.Page[media.Album] {
+func listingPage(albums []catalog.Album, index, total int) catalog.Page[catalog.Album] {
 	first := min(index*paging.DefaultPageSize, len(albums))
 	last := min(first+paging.DefaultPageSize, len(albums))
 
-	return media.Page[media.Album]{Items: albums[first:last], Total: total}
+	return catalog.Page[catalog.Album]{Items: albums[first:last], Total: total}
 }
 
 // boardList returns the design albums with the first page loaded and the total known, as the
@@ -252,8 +252,8 @@ func listingPage(albums []media.Album, index, total int) media.Page[media.Album]
 //   - t: the test.
 //
 // Returns:
-//   - *list.List[media.Album]: the list.
-func boardList(t *testing.T) *list.List[media.Album] {
+//   - *list.List[catalog.Album]: the list.
+func boardList(t *testing.T) *list.List[catalog.Album] {
 	t.Helper()
 
 	l := listOf(pagerOf(designtest.BoardAlbums(), designtest.AlbumsCount))
@@ -275,7 +275,7 @@ func TestPager(t *testing.T) {
 	page, err := pager(t.Context(), 200, 100)
 	require.NoError(t, err)
 	assert.Len(t, page.Items, 50, "the last page is short")
-	assert.Equal(t, []media.AlbumQuery{{Artist: "", Offset: 200, Limit: 100, Sort: media.SortAdded}}, files.Queries)
+	assert.Equal(t, []catalog.AlbumQuery{{Artist: "", Offset: 200, Limit: 100, Sort: catalog.SortAdded}}, files.Queries)
 
 	files.Err = errRefused
 
@@ -301,7 +301,7 @@ func TestLoad(t *testing.T) {
 	settle(t, s, s.Load())
 
 	require.Len(t, files.Queries, 1)
-	assert.Equal(t, media.AlbumQuery{Artist: "", Offset: 0, Limit: paging.DefaultPageSize, Sort: media.SortAdded},
+	assert.Equal(t, catalog.AlbumQuery{Artist: "", Offset: 0, Limit: paging.DefaultPageSize, Sort: catalog.SortAdded},
 		files.Queries[0])
 	require.ErrorIs(t, lineup.reports[0].err, context.Canceled, "the request runs under the generation's context")
 
@@ -346,7 +346,7 @@ func TestLoadFavorites(t *testing.T) {
 
 	require.Len(t, files.Queries, 1, "one artist's albums list in an order alone")
 	assert.Equal(t, "ar-1", files.Queries[0].Artist)
-	assert.Equal(t, media.SortYear, files.Queries[0].Sort)
+	assert.Equal(t, catalog.SortYear, files.Queries[0].Sort)
 }
 
 // TestLoadReadsOrder covers the order in use read at every ask:
@@ -361,7 +361,7 @@ func TestLoadReadsOrder(t *testing.T) {
 
 	// asked lists the source again from the top, offering offered, and returns the order its
 	// first page was asked in.
-	asked := func(offered []media.AlbumSort) media.AlbumSort {
+	asked := func(offered []catalog.AlbumSort) catalog.AlbumSort {
 		lineupOf(s).list[0].Sorts = offered
 
 		s.Show()
@@ -371,10 +371,10 @@ func TestLoadReadsOrder(t *testing.T) {
 		return files.Queries[len(files.Queries)-1].Sort
 	}
 
-	settle(t, s, s.SortBy(media.SortName))
-	assert.Equal(t, media.SortName, asked(localSorts()))
-	assert.Equal(t, media.SortAdded, asked([]media.AlbumSort{media.SortAdded}), "the source offers the chosen order no more")
-	assert.Equal(t, media.SortName, asked(localSorts()), "the order is read at every ask")
+	settle(t, s, s.SortBy(catalog.SortName))
+	assert.Equal(t, catalog.SortName, asked(localSorts()))
+	assert.Equal(t, catalog.SortAdded, asked([]catalog.AlbumSort{catalog.SortAdded}), "the source offers the chosen order no more")
+	assert.Equal(t, catalog.SortName, asked(localSorts()), "the order is read at every ask")
 }
 
 // TestPageReports covers the outcome of every page of albums that lands setting the status of its
@@ -397,7 +397,7 @@ func TestPageReports(t *testing.T) {
 		counted bool
 	}{
 		{name: "success with a total", key: source.LocalKey, total: 30, lands: true, counted: true},
-		{name: "success without a total", key: source.LocalKey, total: media.TotalUnknown, lands: true},
+		{name: "success without a total", key: source.LocalKey, total: catalog.TotalUnknown, lands: true},
 		{name: "failure", key: source.LocalKey, err: refused, lands: true},
 		{name: "canceled", key: source.LocalKey, err: canceled, lands: true},
 		{name: "old generation", key: source.LocalKey, total: 30, stale: true},
@@ -448,7 +448,7 @@ func TestPageCounts(t *testing.T) {
 		{name: "an artist's albums", ready: func(s *State) { s.Filter(Artist{Ref: "ar-1", Name: "Air"}) }},
 		{name: "a random sample", ready: func(s *State) {
 			s.order.offer(serverSorts())
-			s.order.all = media.SortRandom
+			s.order.all = catalog.SortRandom
 		}},
 		{name: "the favorites", ready: func(s *State) { s.order.favorites = true }},
 	}
@@ -458,7 +458,7 @@ func TestPageCounts(t *testing.T) {
 			t.Parallel()
 
 			listing := designtest.AlbumListing(source.LocalKey, 30)
-			files := &designtest.AlbumsBrowser{Listing: listing, ByArtist: map[string][]media.Album{"ar-1": listing}, Total: 30}
+			files := &designtest.AlbumsBrowser{Listing: listing, ByArtist: map[string][]catalog.Album{"ar-1": listing}, Total: 30}
 			s, lineup := newState(t, files, files)
 			tt.ready(s)
 
@@ -622,7 +622,7 @@ func TestUpdateHandOffs(t *testing.T) {
 
 	s.detail.Open(&album)
 
-	cmd, ok = s.Update(view.OpenArtistMsg{Artist: media.Artist{Source: source.LocalKey, Ref: "ar-1", Name: "Air"}})
+	cmd, ok = s.Update(view.OpenArtistMsg{Artist: catalog.Artist{Source: source.LocalKey, Ref: "ar-1", Name: "Air"}})
 	require.True(t, ok)
 	assert.NotNil(t, cmd, "the artist's first albums load")
 	assert.Equal(t, Artist{Ref: "ar-1", Name: "Air"}, s.Artist())
@@ -639,7 +639,7 @@ func TestUpdateHandOffs(t *testing.T) {
 // Returns:
 //   - favorites.Favorite: the favorite.
 func favoriteAlbum(title string) favorites.Favorite {
-	return favorites.FromAlbum(&media.Album{
+	return favorites.FromAlbum(&catalog.Album{
 		Source: source.LocalKey, Ref: title, Title: title, Artist: "", Genre: "", Year: 0,
 		Added: time.Time{}, Tracks: 0, Duration: time.Hour,
 	})
@@ -655,17 +655,17 @@ func TestFavoriteBrowser(t *testing.T) {
 	t.Parallel()
 
 	ctx := t.Context()
-	other := favorites.FromAlbum(&media.Album{Source: "subsonic:3", Ref: "al-9", Title: "Elsewhere"})
+	other := favorites.FromAlbum(&catalog.Album{Source: "subsonic:3", Ref: "al-9", Title: "Elsewhere"})
 	lister := &favoritesFake{err: nil, held: []favorites.Favorite{
 		favoriteAlbum("Blue Lines"), other, favoriteAlbum("Protection"), favoriteAlbum("Mezzanine"),
 	}}
-	files := &tracksFake{err: nil, tracks: []media.Track{
+	files := &tracksFake{err: nil, tracks: []catalog.Track{
 		{Title: "Angel", Duration: 6 * time.Minute}, {Title: "Teardrop", Duration: 5 * time.Minute},
 	}}
 
 	listing := favoriteAlbums{lister: lister, browser: files, key: source.LocalKey}
 
-	page, err := listing.Albums(ctx, media.AlbumQuery{Artist: "", Offset: 1, Limit: 1})
+	page, err := listing.Albums(ctx, catalog.AlbumQuery{Artist: "", Offset: 1, Limit: 1})
 	require.NoError(t, err)
 	assert.Equal(t, 3, page.Total, "another source's favorite is left out")
 	require.Len(t, page.Items, 1)
@@ -679,7 +679,7 @@ func TestFavoriteBrowser(t *testing.T) {
 
 	files.err = errOffline
 
-	page, err = listing.Albums(ctx, media.AlbumQuery{Artist: "", Offset: 0, Limit: 0})
+	page, err = listing.Albums(ctx, catalog.AlbumQuery{Artist: "", Offset: 0, Limit: 0})
 	require.NoError(t, err)
 	assert.Equal(t, time.Hour, page.Items[0].Duration, "an album whose tracks do not load keeps its own")
 	assert.Zero(t, page.Items[0].Tracks)
@@ -689,7 +689,7 @@ func TestFavoriteBrowser(t *testing.T) {
 
 	lister.err = errOffline
 
-	_, err = listing.Albums(ctx, media.AlbumQuery{})
+	_, err = listing.Albums(ctx, catalog.AlbumQuery{})
 	require.ErrorIs(t, err, errOffline)
 }
 
@@ -702,12 +702,12 @@ func TestFavoriteBrowserLookups(t *testing.T) {
 		favoriteAlbum("Heligoland"), favoriteAlbum("Blue Lines"), favoriteAlbum("Protection"),
 	}}
 	files := &overlapFake{
-		err: nil, tracks: []media.Track{{Title: "Angel", Duration: 6 * time.Minute}},
+		err: nil, tracks: []catalog.Track{{Title: "Angel", Duration: 6 * time.Minute}},
 		all: make(chan struct{}), calls: atomic.Int64{}, want: 3,
 	}
 
 	page, err := favoriteAlbums{lister: lister, browser: files, key: source.LocalKey}.Albums(t.Context(),
-		media.AlbumQuery{Artist: "", Offset: 0, Limit: 3})
+		catalog.AlbumQuery{Artist: "", Offset: 0, Limit: 3})
 	require.NoError(t, err)
 	require.Len(t, page.Items, 3)
 

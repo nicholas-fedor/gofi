@@ -3,7 +3,7 @@
 
 package caption
 
-import "github.com/nicholas-fedor/gofi/internal/media"
+import "github.com/nicholas-fedor/gofi/internal/catalog"
 
 // SortName returns the name the sort picker and the sort menu give an album order, as the
 // Albums and Playlists panels show it.
@@ -13,19 +13,19 @@ import "github.com/nicholas-fedor/gofi/internal/media"
 //
 // Returns:
 //   - string: the name, such as Recently added or Most played.
-func SortName(order media.AlbumSort) string {
+func SortName(order catalog.AlbumSort) string {
 	switch order {
-	case media.SortAdded:
+	case catalog.SortAdded:
 		return "Recently added"
-	case media.SortName:
+	case catalog.SortName:
 		return "Name"
-	case media.SortArtist:
+	case catalog.SortArtist:
 		return "Artist"
-	case media.SortYear:
+	case catalog.SortYear:
 		return "Year"
-	case media.SortPlays:
+	case catalog.SortPlays:
 		return "Most played"
-	case media.SortRandom:
+	case catalog.SortRandom:
 		return "Random"
 	default:
 		return order.String()

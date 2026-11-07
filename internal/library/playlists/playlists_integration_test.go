@@ -22,10 +22,10 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/library/podcasts"
-	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
@@ -100,7 +100,7 @@ func TestPrivateEpisodeStoresNoAddress(t *testing.T) {
 	assert.Equal(t, 1, added.Added)
 	assert.Equal(t, 2, added.Skipped)
 
-	page, err := lib.Entries(ctx, added.Playlist.ID, media.ListQuery{Offset: 0, Limit: 0})
+	page, err := lib.Entries(ctx, added.Playlist.ID, catalog.ListQuery{Offset: 0, Limit: 0})
 	require.NoError(t, err)
 	require.Len(t, page.Items, 1)
 	assert.Equal(t, source.PodcastKey, page.Items[0].Item.Source)
@@ -146,7 +146,7 @@ func TestRemovedPodcastLeavesEntries(t *testing.T) {
 	_, err = pods.Remove(ctx, podcast.Title)
 	require.NoError(t, err)
 
-	page, err := lib.Entries(ctx, added.Playlist.ID, media.ListQuery{Offset: 0, Limit: 0})
+	page, err := lib.Entries(ctx, added.Playlist.ID, catalog.ListQuery{Offset: 0, Limit: 0})
 	require.NoError(t, err)
 	require.Len(t, page.Items, 1, "the entry stays")
 	assert.Equal(t, availability.Missing, page.Items[0].Availability)

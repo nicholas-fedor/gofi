@@ -9,9 +9,9 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
-	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/paging"
@@ -202,7 +202,7 @@ func (s *State) openRow(row *Row) (tea.Cmd, bool) {
 	case row.Kind == favorites.KindAlbum:
 		return view.Ask(view.OpenAlbumMsg{Album: row.Favorite.AsAlbum()}), true
 	case row.Kind == favorites.KindArtist:
-		return view.Ask(view.OpenArtistMsg{Artist: media.Artist{
+		return view.Ask(view.OpenArtistMsg{Artist: catalog.Artist{
 			Source: row.Favorite.Source, Ref: row.Favorite.Ref, Name: row.Favorite.Title, Albums: 0,
 		}}), true
 	default:

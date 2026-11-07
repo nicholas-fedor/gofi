@@ -21,8 +21,8 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e/fake/plextest"
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
-	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
 	"github.com/nicholas-fedor/gofi/internal/source"
@@ -251,13 +251,13 @@ func countingClient() (*http.Client, *counter) {
 //   - query: the page.
 //
 // Returns:
-//   - media.Page[media.Artist]: the artists.
+//   - catalog.Page[catalog.Artist]: the artists.
 //   - error: a failure that says the server does not offer the listing, when it does not list its
 //     artists, or the listing's failure.
-func listArtists(ctx context.Context, server source.Server, query media.ListQuery) (media.Page[media.Artist], error) {
+func listArtists(ctx context.Context, server source.Server, query catalog.ListQuery) (catalog.Page[catalog.Artist], error) {
 	artists, ok := server.(source.ArtistBrowser)
 	if !ok {
-		return media.Page[media.Artist]{}, errNotListed
+		return catalog.Page[catalog.Artist]{}, errNotListed
 	}
 
 	return artists.Artists(ctx, query)
@@ -274,13 +274,13 @@ var errNotListed = errors.New("the server does not offer the listing")
 //   - query: the page.
 //
 // Returns:
-//   - media.Page[media.Track]: the tracks.
+//   - catalog.Page[catalog.Track]: the tracks.
 //   - error: a failure that says the server does not offer the listing, when it does not list its
 //     tracks, or the listing's failure.
-func listTracks(ctx context.Context, server source.Server, query media.ListQuery) (media.Page[media.Track], error) {
+func listTracks(ctx context.Context, server source.Server, query catalog.ListQuery) (catalog.Page[catalog.Track], error) {
 	tracks, ok := server.(source.TrackBrowser)
 	if !ok {
-		return media.Page[media.Track]{}, errNotListed
+		return catalog.Page[catalog.Track]{}, errNotListed
 	}
 
 	return tracks.Tracks(ctx, query)
@@ -294,15 +294,15 @@ func listTracks(ctx context.Context, server source.Server, query media.ListQuery
 //   - query: the page.
 //
 // Returns:
-//   - media.Page[media.Playlist]: the playlists.
+//   - catalog.Page[catalog.Playlist]: the playlists.
 //   - error: a failure that says the server does not offer the listing, when it does not list its
 //     playlists, or the listing's failure.
 func listPlaylists(
-	ctx context.Context, server source.Server, query media.ListQuery,
-) (media.Page[media.Playlist], error) {
+	ctx context.Context, server source.Server, query catalog.ListQuery,
+) (catalog.Page[catalog.Playlist], error) {
 	lists, ok := server.(source.PlaylistBrowser)
 	if !ok {
-		return media.Page[media.Playlist]{}, errNotListed
+		return catalog.Page[catalog.Playlist]{}, errNotListed
 	}
 
 	return lists.Playlists(ctx, query)
@@ -316,10 +316,10 @@ func listPlaylists(
 //   - playlist: the playlist's Ref.
 //
 // Returns:
-//   - []media.Track: the tracks.
+//   - []catalog.Track: the tracks.
 //   - error: a failure that says the server does not offer the listing, when it does not list its
 //     playlists, or the listing's failure.
-func playlistTracks(ctx context.Context, server source.Server, playlist string) ([]media.Track, error) {
+func playlistTracks(ctx context.Context, server source.Server, playlist string) ([]catalog.Track, error) {
 	lists, ok := server.(source.PlaylistBrowser)
 	if !ok {
 		return nil, errNotListed
@@ -356,7 +356,7 @@ func connect(ctx context.Context, creds secrets.Store, acct *accounts.Account, c
 //
 // Returns:
 //   - []string: the refs, empty when there are no albums.
-func refs(albums []media.Album) []string {
+func refs(albums []catalog.Album) []string {
 	out := make([]string, 0, len(albums))
 
 	for i := range albums {
@@ -373,7 +373,7 @@ func refs(albums []media.Album) []string {
 //
 // Returns:
 //   - []string: the refs, empty when there are no artists.
-func artistRefs(artists []media.Artist) []string {
+func artistRefs(artists []catalog.Artist) []string {
 	out := make([]string, 0, len(artists))
 
 	for i := range artists {
@@ -390,7 +390,7 @@ func artistRefs(artists []media.Artist) []string {
 //
 // Returns:
 //   - []string: the refs, empty when there are no tracks.
-func trackRefs(tracks []media.Track) []string {
+func trackRefs(tracks []catalog.Track) []string {
 	out := make([]string, 0, len(tracks))
 
 	for i := range tracks {

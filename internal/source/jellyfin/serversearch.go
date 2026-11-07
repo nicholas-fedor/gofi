@@ -6,8 +6,8 @@ package jellyfin
 import (
 	"context"
 
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
-	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
 // Search finds the user's album artists, albums and tracks whose names match query. The client
@@ -17,23 +17,23 @@ import (
 // Parameters:
 //   - ctx: bounds the calls, within the API timeout.
 //   - query: the words to match. A blank query sends no request.
-//   - kind: the kind of match asked for, or [media.KindAll] for every kind.
+//   - kind: the kind of match asked for, or [catalog.KindAll] for every kind.
 //   - limit: the most artists, albums and tracks to return. Below 1 sends no request.
 //
 // Returns:
-//   - media.Results: the matches, in the server's order of relevance.
+//   - catalog.Results: the matches, in the server's order of relevance.
 //   - error: the first call failure.
-func (s *server) Search(ctx context.Context, query string, kind media.Kind, limit int) (media.Results, error) {
+func (s *server) Search(ctx context.Context, query string, kind catalog.Kind, limit int) (catalog.Results, error) {
 	switch kind {
-	case media.KindArtists:
+	case catalog.KindArtists:
 		return s.searchWithin(ctx, query, Limits{Artists: limit, Albums: 0, Tracks: 0})
-	case media.KindAlbums:
+	case catalog.KindAlbums:
 		return s.searchWithin(ctx, query, Limits{Artists: 0, Albums: limit, Tracks: 0})
-	case media.KindTracks:
+	case catalog.KindTracks:
 		return s.searchWithin(ctx, query, Limits{Artists: 0, Albums: 0, Tracks: limit})
-	case media.KindPlaylists:
-		return media.Results{}, nil
-	case media.KindAll:
+	case catalog.KindPlaylists:
+		return catalog.Results{}, nil
+	case catalog.KindAll:
 		return s.searchWithin(ctx, query, Limits{Artists: limit, Albums: limit, Tracks: limit})
 	default:
 		return s.searchWithin(ctx, query, Limits{Artists: limit, Albums: limit, Tracks: limit})
@@ -49,23 +49,23 @@ func (s *server) Search(ctx context.Context, query string, kind media.Kind, limi
 //   - limits: the most matches of each kind, where 0 asks for none.
 //
 // Returns:
-//   - media.Results: the matches, in the server's order of relevance.
+//   - catalog.Results: the matches, in the server's order of relevance.
 //   - error: the first call failure.
 func (s *server) searchWithin(
 	ctx context.Context, query string, limits Limits,
-) (media.Results, error) {
+) (catalog.Results, error) {
 	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
 	defer cancel()
 
 	artists, albums, tracks, err := s.client.SearchWithin(ctx, s.userID, query, limits)
 	if err != nil {
-		return media.Results{}, err
+		return catalog.Results{}, err
 	}
 
-	return media.Results{
-		Artists:   media.Convert(artists, s.artist),
-		Albums:    media.Convert(albums, s.album),
-		Tracks:    media.Playable(tracks, s.track),
+	return catalog.Results{
+		Artists:   catalog.Convert(artists, s.artist),
+		Albums:    catalog.Convert(albums, s.album),
+		Tracks:    catalog.Playable(tracks, s.track),
 		Playlists: nil,
 	}, nil
 }

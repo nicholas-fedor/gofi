@@ -14,7 +14,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/local"
@@ -139,8 +139,8 @@ func TestIndexerKeepAndScan(t *testing.T) {
 	assert.Empty(t, heard.progress)
 	assert.Empty(t, heard.scanned)
 
-	page, err := local.NewCatalog(db, source.LocalKey).Albums(ctx, media.AlbumQuery{
-		Sort: media.SortAdded, Artist: "", Offset: 0, Limit: 10,
+	page, err := local.NewCatalog(db, source.LocalKey).Albums(ctx, catalog.AlbumQuery{
+		Sort: catalog.SortAdded, Artist: "", Offset: 0, Limit: 10,
 	})
 	require.NoError(t, err)
 	assert.NotEmpty(t, page.Items)

@@ -4,7 +4,7 @@
 package grid
 
 import (
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/paging"
@@ -58,7 +58,7 @@ const (
 // Returns:
 //   - style.Panel: the panel's title, count, toolbar, menus and footer.
 func Panel(
-	head *Head, rows *list.List[media.Album], width, first, visible int, pal *style.Palette,
+	head *Head, rows *list.List[catalog.Album], width, first, visible int, pal *style.Palette,
 ) style.Panel {
 	length, _ := rows.Length()
 	count := rows.Count()

@@ -3,7 +3,7 @@
 
 package source
 
-import "github.com/nicholas-fedor/gofi/internal/media"
+import "github.com/nicholas-fedor/gofi/internal/catalog"
 
 // AvailabilityChecker is a source whose listings keep the tracks it cannot play in full, so the
 // TUI can show them dimmed. SoundCloud's listings, for example, keep a track it serves only as a
@@ -17,7 +17,7 @@ type AvailabilityChecker interface {
 	//   - ref: the track's Ref.
 	//
 	// Returns:
-	//   - media.Availability: [media.Available] for a track the source plays, or one it has not
+	//   - catalog.Availability: [catalog.Available] for a track the source plays, or one it has not
 	//     listed.
-	Availability(ref string) media.Availability
+	Availability(ref string) catalog.Availability
 }

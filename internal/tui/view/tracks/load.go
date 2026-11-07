@@ -10,8 +10,8 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
-	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/view"
 	"github.com/nicholas-fedor/gofi/internal/tui/widget/list"
@@ -20,7 +20,7 @@ import (
 // pageMsg delivers one page of a source's tracks, or why it could not be loaded. It is the
 // Tracks view's own message, so no other view takes it.
 type pageMsg struct {
-	list.PageMsg[media.Track]
+	list.PageMsg[catalog.Track]
 }
 
 // favoriteTracks lists the favorite tracks of one source, newest first, as the source lists its
@@ -60,22 +60,22 @@ func (s *State) Update(msg tea.Msg) (tea.Cmd, bool) {
 //   - query: the page to return.
 //
 // Returns:
-//   - media.Page[media.Track]: the tracks, with how many favorite tracks the source has as the
+//   - catalog.Page[catalog.Track]: the tracks, with how many favorite tracks the source has as the
 //     total.
 //   - error: the failure to list the favorites.
-func (b favoriteTracks) Tracks(ctx context.Context, query media.ListQuery) (media.Page[media.Track], error) {
+func (b favoriteTracks) Tracks(ctx context.Context, query catalog.ListQuery) (catalog.Page[catalog.Track], error) {
 	favs, err := b.lister.From(ctx, favorites.KindTrack, b.key, query)
 	if err != nil {
-		return media.Page[media.Track]{}, fmt.Errorf("list favorite tracks: %w", err)
+		return catalog.Page[catalog.Track]{}, fmt.Errorf("list favorite tracks: %w", err)
 	}
 
-	rows := make([]media.Track, 0, len(favs.Items))
+	rows := make([]catalog.Track, 0, len(favs.Items))
 
 	for i := range favs.Items {
 		rows = append(rows, favs.Items[i].AsTrack())
 	}
 
-	return media.Page[media.Track]{Items: rows, Total: favs.Total}, nil
+	return catalog.Page[catalog.Track]{Items: rows, Total: favs.Total}, nil
 }
 
 // land takes in a page of tracks and asks for the pages still missing. A stale page is dropped.

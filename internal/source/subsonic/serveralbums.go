@@ -6,15 +6,15 @@ package subsonic
 import (
 	"context"
 
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
-	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
 // Albums returns one page of the server's albums in the order query.Sort names, one of
 // [AlbumSorts]. It reads the getAlbumList2 list of that order. When query.Artist is set, the
 // page holds that artist's albums. One getArtist call returns them whole and in the server's
 // own order, so gofi sorts them itself. A random listing holds one sample of up to 500 albums,
-// as [media.SortRandom] describes. That is the most one getAlbumList2 call returns. Navidrome
+// as [catalog.SortRandom] describes. That is the most one getAlbumList2 call returns. Navidrome
 // leaves the albums never played out of the most played list.
 //
 // Parameters:
@@ -22,19 +22,19 @@ import (
 //   - query: the page, whose Artist is an artist ID, or "" for every album.
 //
 // Returns:
-//   - media.Page[media.Album]: the albums, with the total Navidrome sends or
-//     [media.TotalUnknown]. For an artist's albums the total is the artist's album count. For
+//   - catalog.Page[catalog.Album]: the albums, with the total Navidrome sends or
+//     [catalog.TotalUnknown]. For an artist's albums the total is the artist's album count. For
 //     a random sample it is the sample's size.
-//   - error: [media.ErrBadAlbumQuery] or [media.ErrUnsupportedSort] before any call,
+//   - error: [catalog.ErrBadAlbumQuery] or [catalog.ErrUnsupportedSort] before any call,
 //     [ErrNotFound] for an artist the server does not have, or the call failure.
-func (s *server) Albums(ctx context.Context, query media.AlbumQuery) (media.Page[media.Album], error) {
-	err := media.CheckAlbumQuery(query)
+func (s *server) Albums(ctx context.Context, query catalog.AlbumQuery) (catalog.Page[catalog.Album], error) {
+	err := catalog.CheckAlbumQuery(query)
 	if err != nil {
-		return media.Page[media.Album]{}, err
+		return catalog.Page[catalog.Album]{}, err
 	}
 
-	if media.PastSample(query) {
-		return media.AfterSample(), nil
+	if catalog.PastSample(query) {
+		return catalog.AfterSample(), nil
 	}
 
 	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
@@ -43,7 +43,7 @@ func (s *server) Albums(ctx context.Context, query media.AlbumQuery) (media.Page
 	switch {
 	case query.Artist != "":
 		return s.artistAlbums(ctx, query)
-	case query.Sort == media.SortRandom:
+	case query.Sort == catalog.SortRandom:
 		return s.sample(ctx, query.Limit)
 	default:
 		return s.albumList(ctx, query)
@@ -58,21 +58,21 @@ func (s *server) Albums(ctx context.Context, query media.AlbumQuery) (media.Page
 //   - query: the page, already checked, in an order other than the random one.
 //
 // Returns:
-//   - media.Page[media.Album]: the albums, with the total the last call reported.
+//   - catalog.Page[catalog.Album]: the albums, with the total the last call reported.
 //   - error: the call failure.
-func (s *server) albumList(ctx context.Context, query media.AlbumQuery) (media.Page[media.Album], error) {
-	page := media.Page[media.Album]{Items: nil, Total: media.TotalUnknown}
+func (s *server) albumList(ctx context.Context, query catalog.AlbumQuery) (catalog.Page[catalog.Album], error) {
+	page := catalog.Page[catalog.Album]{Items: nil, Total: catalog.TotalUnknown}
 
 	for len(page.Items) < query.Limit {
 		want := min(query.Limit-len(page.Items), subsonicPage)
 
 		albums, total, err := s.client.AlbumList(ctx, query.Sort, query.Offset+len(page.Items), want)
 		if err != nil {
-			return media.Page[media.Album]{}, err
+			return catalog.Page[catalog.Album]{}, err
 		}
 
 		// The client reports an unknown total as TotalUnknown, which has the same value.
-		page.Items, page.Total = append(page.Items, media.Convert(albums, s.album)...), total
+		page.Items, page.Total = append(page.Items, catalog.Convert(albums, s.album)...), total
 
 		if len(albums) < want {
 			break
@@ -90,18 +90,18 @@ func (s *server) albumList(ctx context.Context, query media.AlbumQuery) (media.P
 //   - query: the page, already checked, whose Artist is the artist ID.
 //
 // Returns:
-//   - media.Page[media.Album]: the albums, and how many the artist has, or how many a
+//   - catalog.Page[catalog.Album]: the albums, and how many the artist has, or how many a
 //     random sample holds.
 //   - error: [ErrNotFound], or the call failure.
 func (s *server) artistAlbums(
-	ctx context.Context, query media.AlbumQuery,
-) (media.Page[media.Album], error) {
+	ctx context.Context, query catalog.AlbumQuery,
+) (catalog.Page[catalog.Album], error) {
 	albums, err := s.client.Artist(ctx, query.Artist)
 	if err != nil {
-		return media.Page[media.Album]{}, err
+		return catalog.Page[catalog.Album]{}, err
 	}
 
-	return media.SortedPage(media.Convert(albums, s.played), query)
+	return catalog.SortedPage(catalog.Convert(albums, s.played), query)
 }
 
 // played turns an album into a listed album with its play count, for the orders gofi applies
@@ -111,9 +111,9 @@ func (s *server) artistAlbums(
 //   - album: the album as the server describes it.
 //
 // Returns:
-//   - media.PlayedAlbum: the album, whose Ref is its ID.
-func (s *server) played(album *Album) media.PlayedAlbum {
-	return media.PlayedAlbum{Album: s.album(album), Plays: album.PlayCount}
+//   - catalog.PlayedAlbum: the album, whose Ref is its ID.
+func (s *server) played(album *Album) catalog.PlayedAlbum {
+	return catalog.PlayedAlbum{Album: s.album(album), Plays: album.PlayCount}
 }
 
 // sample returns a random sample of the server's albums through one getAlbumList2 call, which
@@ -125,13 +125,13 @@ func (s *server) played(album *Album) media.PlayedAlbum {
 //   - limit: the most albums the sample holds.
 //
 // Returns:
-//   - media.Page[media.Album]: the sample, whose total is its size.
+//   - catalog.Page[catalog.Album]: the sample, whose total is its size.
 //   - error: the call failure.
-func (s *server) sample(ctx context.Context, limit int) (media.Page[media.Album], error) {
-	albums, _, err := s.client.AlbumList(ctx, media.SortRandom, 0, min(limit, subsonicPage))
+func (s *server) sample(ctx context.Context, limit int) (catalog.Page[catalog.Album], error) {
+	albums, _, err := s.client.AlbumList(ctx, catalog.SortRandom, 0, min(limit, subsonicPage))
 	if err != nil {
-		return media.Page[media.Album]{}, err
+		return catalog.Page[catalog.Album]{}, err
 	}
 
-	return media.Sample(media.Convert(albums, s.album)), nil
+	return catalog.Sample(catalog.Convert(albums, s.album)), nil
 }

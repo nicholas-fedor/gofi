@@ -13,7 +13,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/search"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
@@ -155,8 +155,8 @@ func singleState(t *testing.T, rows int) *State {
 	t.Helper()
 
 	board := designtest.SearchResults()
-	found := media.Results{
-		Artists: []media.Artist{{Source: "subsonic:1", Ref: "ar-1", Name: "Boards of Canada", Albums: 9}},
+	found := catalog.Results{
+		Artists: []catalog.Artist{{Source: "subsonic:1", Ref: "ar-1", Name: "Boards of Canada", Albums: 9}},
 		Albums:  slices.Clone(board.Albums[:3]),
 		Tracks:  slices.Clone(board.Tracks[:12]),
 	}
@@ -251,7 +251,7 @@ func TestShowAndHide(t *testing.T) {
 	s := newState(t, designtest.IdleSearchMembers(t))
 	assert.False(t, s.Showing())
 
-	s.Find("subsonic:1", media.KindAlbums)
+	s.Find("subsonic:1", catalog.KindAlbums)
 	openAt(s, 10)
 	assert.True(t, s.Showing())
 	assert.True(t, s.Typing())
@@ -275,7 +275,7 @@ func TestShowAndHide(t *testing.T) {
 	s.Close()
 	assert.False(t, s.Holds(), "closing ends the search")
 	assert.Empty(t, s.scope, "closing ends the find")
-	assert.Equal(t, media.KindAll, s.kind)
+	assert.Equal(t, catalog.KindAll, s.kind)
 }
 
 // TestGone covers the check of the tracks that do not play in full: none without a check, and
@@ -283,18 +283,18 @@ func TestShowAndHide(t *testing.T) {
 func TestGone(t *testing.T) {
 	t.Parallel()
 
-	track := media.Track{Source: "soundcloud:6", Ref: "t1"}
+	track := catalog.Track{Source: "soundcloud:6", Ref: "t1"}
 
 	assert.False(t, newState(t, nil).gone(&track))
 
-	held := newStateWith(t, nil, &view.Runtime{Gone: func(_, ref string) media.Availability {
+	held := newStateWith(t, nil, &view.Runtime{Gone: func(_, ref string) catalog.Availability {
 		if ref == "t1" {
-			return media.PreviewOnly
+			return catalog.PreviewOnly
 		}
 
-		return media.Available
+		return catalog.Available
 	}})
 
 	assert.True(t, held.gone(&track))
-	assert.Equal(t, media.PreviewOnly, held.availability(&track))
+	assert.Equal(t, catalog.PreviewOnly, held.availability(&track))
 }

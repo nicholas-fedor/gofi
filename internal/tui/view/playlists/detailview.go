@@ -8,10 +8,10 @@ import (
 	"strings"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/format"
 	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/library/availability"
-	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/canvas"
@@ -293,10 +293,10 @@ func loadingText(open *openPlaylist) string {
 //   - track: the track.
 //
 // Returns:
-//   - media.Availability: [media.Available] without a check.
-func availabilityOf(gone func(key, ref string) media.Availability, track *media.Track) media.Availability {
+//   - catalog.Availability: [catalog.Available] without a check.
+func availabilityOf(gone func(key, ref string) catalog.Availability, track *catalog.Track) catalog.Availability {
 	if gone == nil {
-		return media.Available
+		return catalog.Available
 	}
 
 	return gone(track.Source, track.Ref)
@@ -310,8 +310,8 @@ func availabilityOf(gone func(key, ref string) media.Availability, track *media.
 //
 // Returns:
 //   - bool: whether it is held back.
-func isGone(gone func(key, ref string) media.Availability, track *media.Track) bool {
-	return availabilityOf(gone, track) != media.Available
+func isGone(gone func(key, ref string) catalog.Availability, track *catalog.Track) bool {
+	return availabilityOf(gone, track) != catalog.Available
 }
 
 // playOrigins names the source of each play as the Recently played detail shows it: the source's

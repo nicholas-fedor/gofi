@@ -10,9 +10,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/library/availability"
 
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/library/history"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
-	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
@@ -39,7 +39,7 @@ func (l *Lists) Recent(ctx context.Context) (Plays, error) {
 		return Plays{Plays: nil, Found: nil}, nil
 	}
 
-	page, err := l.plays.List(ctx, media.ListQuery{Offset: 0, Limit: 0})
+	page, err := l.plays.List(ctx, catalog.ListQuery{Offset: 0, Limit: 0})
 	if err != nil {
 		return Plays{Plays: nil, Found: nil}, fmt.Errorf("list plays: %w", err)
 	}
@@ -62,7 +62,7 @@ func (l *Lists) Recent(ctx context.Context) (Plays, error) {
 func PlayItem(play *history.Play) playback.Item {
 	return playback.Item{
 		Source: play.Source, Ref: play.Ref, Title: play.Title, Artist: play.Artist, Album: play.Album,
-		AlbumRef: play.AlbumRef, Genre: "", From: media.Origin{Source: "", Ref: ""}, Format: audio.Format{},
+		AlbumRef: play.AlbumRef, Genre: "", From: catalog.Origin{Source: "", Ref: ""}, Format: audio.Format{},
 		Gain: audio.Gain{}, Year: play.Year, Disc: 0, Number: 0, TrackCount: 0, Duration: play.Duration,
 	}
 }
@@ -75,14 +75,14 @@ func PlayItem(play *history.Play) playback.Item {
 //   - play: the play.
 //
 // Returns:
-//   - media.Track: the track, under the play's source and ref.
-func PlayTrack(play *history.Play) media.Track {
+//   - catalog.Track: the track, under the play's source and ref.
+func PlayTrack(play *history.Play) catalog.Track {
 	title, artist := play.Title, play.Artist
 	if play.Source == source.RadioKey && play.StreamTitle != "" {
 		title, artist = play.StreamTitle, play.Title
 	}
 
-	return media.Track{
+	return catalog.Track{
 		Source: play.Source, Ref: play.Ref, Title: title, Artist: artist, Album: play.Album, AlbumRef: play.AlbumRef,
 		Genre: "", Format: audio.Format{}, Gain: audio.Gain{}, Year: play.Year, Disc: 0, Number: 0,
 		Duration: play.Duration,
@@ -193,9 +193,9 @@ func checkTracks(
 //   - found: whether each play can still play.
 //
 // Returns:
-//   - []media.Track: the tracks.
-func playTracks(plays []history.Play, found []availability.Availability) []media.Track {
-	tracks := make([]media.Track, 0, len(plays))
+//   - []catalog.Track: the tracks.
+func playTracks(plays []history.Play, found []availability.Availability) []catalog.Track {
+	tracks := make([]catalog.Track, 0, len(plays))
 
 	for i := range plays {
 		if plays[i].Source != source.RadioKey && i < len(found) && found[i] == availability.Available {

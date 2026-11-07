@@ -6,8 +6,8 @@ package jellyfin
 import (
 	"context"
 
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
-	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
@@ -23,15 +23,15 @@ var _ source.PlaylistBrowser = (*server)(nil)
 //   - query: the page.
 //
 // Returns:
-//   - media.Page[media.Playlist]: the playlists, each with its entry count and length, and
+//   - catalog.Page[catalog.Playlist]: the playlists, each with its entry count and length, and
 //     how many the listing holds. The count covers every entry, videos included.
-//   - error: [media.ErrBadListQuery], or the call failure.
+//   - error: [catalog.ErrBadListQuery], or the call failure.
 func (s *server) Playlists(
-	ctx context.Context, query media.ListQuery,
-) (media.Page[media.Playlist], error) {
-	err := media.CheckListQuery(query)
+	ctx context.Context, query catalog.ListQuery,
+) (catalog.Page[catalog.Playlist], error) {
+	err := catalog.CheckListQuery(query)
 	if err != nil {
-		return media.Page[media.Playlist]{}, err
+		return catalog.Page[catalog.Playlist]{}, err
 	}
 
 	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
@@ -39,10 +39,10 @@ func (s *server) Playlists(
 
 	items, total, err := s.client.Playlists(ctx, s.userID, query.Offset, query.Limit)
 	if err != nil {
-		return media.Page[media.Playlist]{}, err
+		return catalog.Page[catalog.Playlist]{}, err
 	}
 
-	return media.Page[media.Playlist]{Items: media.Convert(items, s.playlist), Total: total}, nil
+	return catalog.Page[catalog.Playlist]{Items: catalog.Convert(items, s.playlist), Total: total}, nil
 }
 
 // PlaylistTracks returns a playlist's audio entries in playlist order, with the streams an
@@ -54,10 +54,10 @@ func (s *server) Playlists(
 //   - playlist: the playlist's item ID.
 //
 // Returns:
-//   - []media.Track: the playable tracks.
+//   - []catalog.Track: the playable tracks.
 //   - error: [ErrNotFound] for a playlist the server does not have, or for an empty ID
 //     without a request. Otherwise the call failure.
-func (s *server) PlaylistTracks(ctx context.Context, playlist string) ([]media.Track, error) {
+func (s *server) PlaylistTracks(ctx context.Context, playlist string) ([]catalog.Track, error) {
 	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
 	defer cancel()
 
@@ -66,7 +66,7 @@ func (s *server) PlaylistTracks(ctx context.Context, playlist string) ([]media.T
 		return nil, err
 	}
 
-	return media.Playable(items, s.track), nil
+	return catalog.Playable(items, s.track), nil
 }
 
 // playlist turns a playlist item into a listed playlist.
@@ -75,9 +75,9 @@ func (s *server) PlaylistTracks(ctx context.Context, playlist string) ([]media.T
 //   - item: the playlist item.
 //
 // Returns:
-//   - media.Playlist: the playlist, whose Ref is its item ID.
-func (s *server) playlist(item *Item) media.Playlist {
-	return media.Playlist{
+//   - catalog.Playlist: the playlist, whose Ref is its item ID.
+func (s *server) playlist(item *Item) catalog.Playlist {
+	return catalog.Playlist{
 		Source: s.key, Ref: item.ID, Title: item.Name, Owner: "", Count: item.ChildCount,
 		Duration: item.PlaylistLength(),
 	}

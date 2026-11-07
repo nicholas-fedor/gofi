@@ -13,9 +13,9 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
-	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/tui/chrome"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
@@ -282,7 +282,7 @@ func TestQueueUnavailable(t *testing.T) {
 	r, items := queueRig(t)
 	r.m.view.queue = queue.New(&tuiview.Runtime{
 		Player: r.m.ctrl, Call: r.m.call, State: r.m.snapshot,
-		Gone: func(key, ref string) media.Availability {
+		Gone: func(key, ref string) catalog.Availability {
 			return heldIf(key == items[1].Source && ref == items[1].Ref)
 		},
 	})

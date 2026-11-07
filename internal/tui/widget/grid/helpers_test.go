@@ -11,7 +11,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/paging"
@@ -20,7 +20,7 @@ import (
 
 // pageMsg is the message the test lists wrap their pages in.
 type pageMsg struct {
-	list.PageMsg[media.Album]
+	list.PageMsg[catalog.Album]
 }
 
 // testGen is the generation the test listings belong to.
@@ -50,18 +50,18 @@ var errRefused = errors.New("refused")
 //   - failed: the pages that fail.
 //
 // Returns:
-//   - list.Pager[media.Album]: the pager.
-func pagerOf(albums []media.Album, total int, failed ...int) list.Pager[media.Album] {
-	return func(_ context.Context, offset, _ int) (media.Page[media.Album], error) {
+//   - list.Pager[catalog.Album]: the pager.
+func pagerOf(albums []catalog.Album, total int, failed ...int) list.Pager[catalog.Album] {
+	return func(_ context.Context, offset, _ int) (catalog.Page[catalog.Album], error) {
 		index := offset / paging.DefaultPageSize
 		if slices.Contains(failed, index) {
-			return media.Page[media.Album]{}, errRefused
+			return catalog.Page[catalog.Album]{}, errRefused
 		}
 
 		first := min(index*paging.DefaultPageSize, len(albums))
 		last := min(first+paging.DefaultPageSize, len(albums))
 
-		return media.Page[media.Album]{Items: albums[first:last], Total: total}, nil
+		return catalog.Page[catalog.Album]{Items: albums[first:last], Total: total}, nil
 	}
 }
 
@@ -72,9 +72,9 @@ func pagerOf(albums []media.Album, total int, failed ...int) list.Pager[media.Al
 //   - pager: the pager.
 //
 // Returns:
-//   - *list.List[media.Album]: the list.
-func listOf(pager list.Pager[media.Album]) *list.List[media.Album] {
-	l := list.New(func(page list.PageMsg[media.Album]) tea.Msg { return pageMsg{PageMsg: page} })
+//   - *list.List[catalog.Album]: the list.
+func listOf(pager list.Pager[catalog.Album]) *list.List[catalog.Album] {
+	l := list.New(func(page list.PageMsg[catalog.Album]) tea.Msg { return pageMsg{PageMsg: page} })
 	l.Reset(source.LocalKey, testGen, pager)
 
 	return l
@@ -136,8 +136,8 @@ func asked(cmd tea.Cmd) []int {
 //   - t: the test.
 //
 // Returns:
-//   - *list.List[media.Album]: the list.
-func boardList(t *testing.T) *list.List[media.Album] {
+//   - *list.List[catalog.Album]: the list.
+func boardList(t *testing.T) *list.List[catalog.Album] {
 	t.Helper()
 
 	l := listOf(pagerOf(designtest.BoardAlbums(), designtest.AlbumsCount))

@@ -102,15 +102,15 @@ linters:
             - pkg: os/exec$
               desc: external tools only in internal/audio/ffmpeg and internal/source/youtube/ytdlp
         # The layering of internal/, one rule per boundary.
-        media-leaf:
+        catalog-leaf:
           list-mode: lax
           files:
-            - "**/internal/media/*.go"
+            - "**/internal/catalog/*.go"
           allow:
             - github.com/nicholas-fedor/gofi/internal/audio$
           deny:
             - pkg: github.com/nicholas-fedor/gofi
-              desc: internal/media is the shared vocabulary and imports nothing of gofi's own but internal/audio
+              desc: internal/catalog is the shared vocabulary and imports nothing of gofi's own but internal/audio
         audio-leaf:
           list-mode: lax
           files:
@@ -191,7 +191,7 @@ linters:
             - "!$test"
           deny:
             - pkg: github.com/nicholas-fedor/gofi/internal/playback
-              desc: a source driver speaks in internal/media types and knows nothing of the queue
+              desc: a source driver speaks in internal/catalog types and knows nothing of the queue
         sources-below-libraries:
           list-mode: lax
           files:
@@ -423,7 +423,7 @@ linters:
             - "!**/mocks/**"
           allow:
             - github.com/nicholas-fedor/gofi/internal/audio$
-            - github.com/nicholas-fedor/gofi/internal/media$
+            - github.com/nicholas-fedor/gofi/internal/catalog$
             - github.com/nicholas-fedor/gofi/internal/format$
             - github.com/nicholas-fedor/gofi/internal/tui/foundations/theme$
             - github.com/nicholas-fedor/gofi/internal/tui/artwork$
@@ -435,7 +435,7 @@ linters:
             - github.com/nicholas-fedor/gofi/internal/tui/widget
           deny:
             - pkg: github.com/nicholas-fedor/gofi
-              desc: the widgets draw the media vocabulary with the TUI toolkit and know no domain, which their callers pass in as values
+              desc: the widgets draw the catalog vocabulary with the TUI toolkit and know no domain, which their callers pass in as values
         screens-apart:
           list-mode: lax
           files:
@@ -4296,9 +4296,9 @@ linters:
       #     - encoding/*
       #     - github.com/pkg/*
       ignore-package-globs:
-        # The paging checks of internal/media name the query they refuse, and the servers return
+        # The paging checks of internal/catalog name the query they refuse, and the servers return
         # them as their own.
-        - github.com/nicholas-fedor/gofi/internal/media
+        - github.com/nicholas-fedor/gofi/internal/catalog
         # The command output helpers' errors say the result could not be written, which is
         # all a command adds.
         - github.com/nicholas-fedor/gofi/internal/cli/output

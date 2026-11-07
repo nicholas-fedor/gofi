@@ -9,7 +9,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 )
 
@@ -25,7 +25,7 @@ func stateAt(id uint64, pos time.Duration) playback.State {
 	st := playback.State{Status: playback.StatusPlaying, Current: id, Position: pos}
 
 	if id != 0 {
-		st.Queue = []playback.Entry{{ID: id, Item: playback.Item{Track: media.Track{Ref: "a", Duration: time.Minute}}}}
+		st.Queue = []playback.Entry{{ID: id, Item: playback.Item{Track: catalog.Track{Ref: "a", Duration: time.Minute}}}}
 	}
 
 	return st

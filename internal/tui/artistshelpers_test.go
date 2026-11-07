@@ -12,7 +12,7 @@ import (
 	"github.com/rs/zerolog"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/chrome"
@@ -82,7 +82,7 @@ func newModelArtists(
 		},
 		State: nil,
 		Gone:  nil,
-	}, func() media.AlbumSort { return media.SortYear })
+	}, func() catalog.AlbumSort { return catalog.SortYear })
 	s.Resize(layout.Rect{Col: 0, Row: 0, Width: layout.FullMinWidth - layout.SidebarWidth, Height: height})
 
 	return s, set, ctrl

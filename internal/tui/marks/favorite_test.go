@@ -14,13 +14,13 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/changes"
 	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/library/history"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/library/stations/directory"
-	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/store"
@@ -131,7 +131,7 @@ func TestFavoritesToggle(t *testing.T) {
 	f := NewFavorites(lib, fakeStations{}, &marks, now(t))
 
 	row := view.RowOf(favorites.KindAlbum)
-	row.Album = media.Album{Source: source.LocalKey, Ref: "mezzanine", Title: "Mezzanine", Artist: "Massive Attack"}
+	row.Album = catalog.Album{Source: source.LocalKey, Ref: "mezzanine", Title: "Mezzanine", Artist: "Massive Attack"}
 	fav := favorites.FromAlbum(&row.Album)
 	key := fav.Key()
 
@@ -187,7 +187,7 @@ func TestFavoritesFails(t *testing.T) {
 	f := NewFavorites(lib, fakeStations{}, &marks, now(t))
 
 	row := view.RowOf(favorites.KindArtist)
-	row.Artist = media.Artist{Source: source.LocalKey, Ref: "Air", Name: "Air"}
+	row.Artist = catalog.Artist{Source: source.LocalKey, Ref: "Air", Name: "Air"}
 
 	cmd, ok := f.Land(f.Toggle(&row)())
 	require.True(t, ok)
@@ -251,7 +251,7 @@ func TestFavoriteOf(t *testing.T) {
 	assert.Equal(t, station.Name, fav.Title)
 
 	artist := view.RowOf(favorites.KindArtist)
-	artist.Artist = media.Artist{Source: source.LocalKey, Ref: "Air", Name: "Air"}
+	artist.Artist = catalog.Artist{Source: source.LocalKey, Ref: "Air", Name: "Air"}
 
 	fav, err = listedFavorite(&artist)
 	require.NoError(t, err)

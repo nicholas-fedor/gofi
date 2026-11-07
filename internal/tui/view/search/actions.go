@@ -9,8 +9,8 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/library"
-	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/keymap"
@@ -127,7 +127,7 @@ func (s *State) seeAll() tea.Cmd {
 //
 // Returns:
 //   - tea.Cmd: the load, or nil.
-func (s *State) withAlbum(album *media.Album, fn trackAction) tea.Cmd {
+func (s *State) withAlbum(album *catalog.Album, fn trackAction) tea.Cmd {
 	conn, ok := s.deps.Lineup.Connection(album.Source)
 	if !ok || conn.Browser == nil {
 		return nil
@@ -150,7 +150,7 @@ func (s *State) withAlbum(album *media.Album, fn trackAction) tea.Cmd {
 //
 // Returns:
 //   - tea.Cmd: the load, or nil.
-func (s *State) withPlaylist(playlist *media.Playlist, fn trackAction) tea.Cmd {
+func (s *State) withPlaylist(playlist *catalog.Playlist, fn trackAction) tea.Cmd {
 	conn, ok := s.deps.Lineup.Connection(playlist.Source)
 	if !ok || conn.Lists == nil {
 		return nil
@@ -158,7 +158,7 @@ func (s *State) withPlaylist(playlist *media.Playlist, fn trackAction) tea.Cmd {
 
 	_, gen := s.deps.Lineup.Generation()
 	lister, warm, ctrl := conn.Lists, conn.Warm, s.rt.Player
-	origin := media.Origin{Source: conn.Key, Ref: playlist.Ref}
+	origin := catalog.Origin{Source: conn.Key, Ref: playlist.Ref}
 
 	return s.deps.LoadPlaylist(conn.Key, gen, func(ctx context.Context) ([]playback.Item, error) {
 		return library.PlaylistItems(ctx, lister, warm, nil, origin)
@@ -175,7 +175,7 @@ func (s *State) withPlaylist(playlist *media.Playlist, fn trackAction) tea.Cmd {
 // Returns:
 //   - tea.Cmd: the command, which reports fn's failure, or nil for a track that does not play in
 //     full.
-func (s *State) withTrack(track *media.Track, fn trackAction) tea.Cmd {
+func (s *State) withTrack(track *catalog.Track, fn trackAction) tea.Cmd {
 	if s.gone(track) {
 		return nil
 	}

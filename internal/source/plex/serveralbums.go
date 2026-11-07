@@ -5,8 +5,9 @@ package plex
 
 import (
 	"context"
+	"math/rand/v2"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 )
 
 // Albums returns one page of the albums of every music library, in the order query.Sort
@@ -22,33 +23,33 @@ import (
 //   - query: the page, whose Artist is an artist's rating key, or "" for every album.
 //
 // Returns:
-//   - media.Page[media.Album]: the albums, and how many the libraries hold together, how
+//   - catalog.Page[catalog.Album]: the albums, and how many the libraries hold together, how
 //     many the artist has, or how many a random sample holds.
-//   - error: [media.ErrBadAlbumQuery] or [media.ErrUnsupportedSort] before any call,
+//   - error: [catalog.ErrBadAlbumQuery] or [catalog.ErrUnsupportedSort] before any call,
 //     [ErrBadKey] for an artist that is not a rating key, [ErrNotFound] for an artist
 //     the server does not have, or the call failure.
-func (s *server) Albums(ctx context.Context, query media.AlbumQuery) (media.Page[media.Album], error) {
-	err := media.CheckAlbumQuery(query)
+func (s *server) Albums(ctx context.Context, query catalog.AlbumQuery) (catalog.Page[catalog.Album], error) {
+	err := catalog.CheckAlbumQuery(query)
 	if err != nil {
-		return media.Page[media.Album]{}, err
+		return catalog.Page[catalog.Album]{}, err
 	}
 
 	switch {
-	case media.PastSample(query):
-		return media.AfterSample(), nil
+	case catalog.PastSample(query):
+		return catalog.AfterSample(), nil
 	case query.Artist != "":
 		return s.artistAlbums(ctx, query)
-	case query.Sort == media.SortRandom:
+	case query.Sort == catalog.SortRandom:
 		return s.sample(ctx, query.Limit)
 	default:
-		listed, walkErr := s.walk(ctx, "albums", albumLister(query.Sort), media.ListQuery{
+		listed, walkErr := s.walk(ctx, "albums", albumLister(query.Sort), catalog.ListQuery{
 			Offset: query.Offset, Limit: query.Limit,
 		})
 		if walkErr != nil {
-			return media.Page[media.Album]{}, walkErr
+			return catalog.Page[catalog.Album]{}, walkErr
 		}
 
-		return media.Page[media.Album]{Items: media.Convert(listed.Items, s.album), Total: listed.Total}, nil
+		return catalog.Page[catalog.Album]{Items: catalog.Convert(listed.Items, s.album), Total: listed.Total}, nil
 	}
 }
 
@@ -60,18 +61,18 @@ func (s *server) Albums(ctx context.Context, query media.AlbumQuery) (media.Page
 //   - query: the page, already checked, whose Artist is the artist's rating key.
 //
 // Returns:
-//   - media.Page[media.Album]: the albums, and how many the artist has, or how many a
+//   - catalog.Page[catalog.Album]: the albums, and how many the artist has, or how many a
 //     random sample holds.
 //   - error: [ErrBadKey], [ErrNotFound], or the call failure.
 func (s *server) artistAlbums(
-	ctx context.Context, query media.AlbumQuery,
-) (media.Page[media.Album], error) {
+	ctx context.Context, query catalog.AlbumQuery,
+) (catalog.Page[catalog.Album], error) {
 	albums, err := s.children(ctx, query.Artist)
 	if err != nil {
-		return media.Page[media.Album]{}, err
+		return catalog.Page[catalog.Album]{}, err
 	}
 
-	return media.SortedPage(media.Convert(albums, s.played), query)
+	return catalog.SortedPage(catalog.Convert(albums, s.played), query)
 }
 
 // played turns an album into a listed album with its play count, for the orders gofi applies
@@ -81,9 +82,9 @@ func (s *server) artistAlbums(
 //   - album: the album.
 //
 // Returns:
-//   - media.PlayedAlbum: the album, whose Ref is its rating key.
-func (s *server) played(album *Metadata) media.PlayedAlbum {
-	return media.PlayedAlbum{Album: s.album(album), Plays: album.ViewCount}
+//   - catalog.PlayedAlbum: the album, whose Ref is its rating key.
+func (s *server) played(album *Metadata) catalog.PlayedAlbum {
+	return catalog.PlayedAlbum{Album: s.album(album), Plays: album.ViewCount}
 }
 
 // sample returns a random sample of the albums of every music library. It asks each library
@@ -96,30 +97,31 @@ func (s *server) played(album *Metadata) media.PlayedAlbum {
 //   - limit: the most albums the sample holds.
 //
 // Returns:
-//   - media.Page[media.Album]: the sample, whose total is its size.
+//   - catalog.Page[catalog.Album]: the sample, whose total is its size.
 //   - error: the call failure.
-func (s *server) sample(ctx context.Context, limit int) (media.Page[media.Album], error) {
+func (s *server) sample(ctx context.Context, limit int) (catalog.Page[catalog.Album], error) {
 	sections, err := s.musicSections(ctx)
 	if err != nil {
-		return media.Page[media.Album]{}, err
+		return catalog.Page[catalog.Album]{}, err
 	}
 
 	var drawn []Metadata
 
 	for _, section := range sections {
-		listed, listErr := s.sectionPage(ctx, "albums", albumLister(media.SortRandom), section.Key, media.ListQuery{
+		listed, listErr := s.sectionPage(ctx, "albums", albumLister(catalog.SortRandom), section.Key, catalog.ListQuery{
 			Offset: 0, Limit: limit,
 		})
 		if listErr != nil {
-			return media.Page[media.Album]{}, listErr
+			return catalog.Page[catalog.Album]{}, listErr
 		}
 
 		drawn = append(drawn, listed.Items...)
 	}
 
-	media.Shuffle(drawn)
+	//nolint:gosec // A random album order needs no cryptographic randomness.
+	rand.Shuffle(len(drawn), func(i, j int) { drawn[i], drawn[j] = drawn[j], drawn[i] })
 
-	return media.Sample(media.Convert(media.Window(drawn, 0, limit), s.album)), nil
+	return catalog.Sample(catalog.Convert(catalog.Window(drawn, 0, limit), s.album)), nil
 }
 
 // albumLister returns the lister of a music library's albums in an order, for the walk across
@@ -130,7 +132,7 @@ func (s *server) sample(ctx context.Context, limit int) (media.Page[media.Album]
 //
 // Returns:
 //   - sectionLister: the lister.
-func albumLister(sort media.AlbumSort) sectionLister {
+func albumLister(sort catalog.AlbumSort) sectionLister {
 	return func(
 		server *MediaServer, ctx context.Context, sectionKey string, start, size int,
 	) ([]Metadata, int, error) {

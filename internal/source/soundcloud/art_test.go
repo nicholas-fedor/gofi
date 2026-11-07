@@ -12,8 +12,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/e2e/fake/soundcloudtest"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
-	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
@@ -69,7 +69,7 @@ func TestArtHosts(t *testing.T) {
 		"soundcloud:tracks:902": "https://i1.sndcdn.com.example/artworks-1-large.jpg",
 		"soundcloud:tracks:903": "http://i1.sndcdn.com/artworks-1-large.jpg",
 	} {
-		src.known.keep(ref, note{artwork: artwork, access: media.Available})
+		src.known.keep(ref, note{artwork: artwork, access: catalog.Available})
 
 		_, _, err := src.Art(t.Context(), ref)
 		require.ErrorIs(t, err, source.ErrNoArt, artwork)

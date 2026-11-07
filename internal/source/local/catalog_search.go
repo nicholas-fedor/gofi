@@ -8,7 +8,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 )
 
 // finder holds the queries that find the local matches of one search, one for each kind of
@@ -84,30 +84,30 @@ const (
 //   - limit: the most results of each kind.
 //
 // Returns:
-//   - media.Results: the matches, or none for a blank query or a limit below 1.
+//   - catalog.Results: the matches, or none for a blank query or a limit below 1.
 //   - error: the query failure.
-func (c *Catalog) searchAll(ctx context.Context, query string, limit int) (media.Results, error) {
+func (c *Catalog) searchAll(ctx context.Context, query string, limit int) (catalog.Results, error) {
 	find, ok := finderFor(query, limit)
 	if !ok {
-		return media.Results{}, nil
+		return catalog.Results{}, nil
 	}
 
 	artists, err := c.searchArtists(ctx, &find)
 	if err != nil {
-		return media.Results{}, err
+		return catalog.Results{}, err
 	}
 
 	albums, err := c.searchAlbums(ctx, &find)
 	if err != nil {
-		return media.Results{}, err
+		return catalog.Results{}, err
 	}
 
 	tracks, err := c.searchTracks(ctx, &find)
 	if err != nil {
-		return media.Results{}, err
+		return catalog.Results{}, err
 	}
 
-	return media.Results{Artists: artists, Albums: albums, Tracks: tracks, Playlists: nil}, nil
+	return catalog.Results{Artists: artists, Albums: albums, Tracks: tracks, Playlists: nil}, nil
 }
 
 // Search returns up to limit of the local matches of each kind for query. A search of one kind
@@ -117,38 +117,38 @@ func (c *Catalog) searchAll(ctx context.Context, query string, limit int) (media
 // Parameters:
 //   - ctx: bounds the query.
 //   - query: the words to match.
-//   - kind: the kind of match to return, or [media.KindAll] for every kind.
+//   - kind: the kind of match to return, or [catalog.KindAll] for every kind.
 //   - limit: the most results of each kind.
 //
 // Returns:
-//   - media.Results: the matches of kind, or none for a blank query or a limit below 1.
+//   - catalog.Results: the matches of kind, or none for a blank query or a limit below 1.
 //   - error: the query failure.
-func (c *Catalog) Search(ctx context.Context, query string, kind media.Kind, limit int) (media.Results, error) {
+func (c *Catalog) Search(ctx context.Context, query string, kind catalog.Kind, limit int) (catalog.Results, error) {
 	find, ok := finderFor(query, limit)
 	if !ok {
-		return media.Results{}, nil
+		return catalog.Results{}, nil
 	}
 
 	var (
-		found media.Results
+		found catalog.Results
 		err   error
 	)
 
 	switch kind {
-	case media.KindArtists:
+	case catalog.KindArtists:
 		found.Artists, err = c.searchArtists(ctx, &find)
-	case media.KindAlbums:
+	case catalog.KindAlbums:
 		found.Albums, err = c.searchAlbums(ctx, &find)
-	case media.KindTracks:
+	case catalog.KindTracks:
 		found.Tracks, err = c.searchTracks(ctx, &find)
-	case media.KindAll:
+	case catalog.KindAll:
 		return c.searchAll(ctx, query, limit)
 	default:
 		return c.searchAll(ctx, query, limit)
 	}
 
 	if err != nil {
-		return media.Results{}, err
+		return catalog.Results{}, err
 	}
 
 	return found, nil
@@ -162,9 +162,9 @@ func (c *Catalog) Search(ctx context.Context, query string, kind media.Kind, lim
 //   - find: the search.
 //
 // Returns:
-//   - []media.Album: the albums.
+//   - []catalog.Album: the albums.
 //   - error: the query failure.
-func (c *Catalog) searchAlbums(ctx context.Context, find *finder) ([]media.Album, error) {
+func (c *Catalog) searchAlbums(ctx context.Context, find *finder) ([]catalog.Album, error) {
 	// The join tests the artist with an IN test, as an album's track listing does, so it reads
 	// each album through the album index.
 	rows, err := c.db.Read().QueryContext(ctx, `
@@ -194,9 +194,9 @@ func (c *Catalog) searchAlbums(ctx context.Context, find *finder) ([]media.Album
 //   - find: the search.
 //
 // Returns:
-//   - []media.Artist: the artists, each with its album count.
+//   - []catalog.Artist: the artists, each with its album count.
 //   - error: the query failure.
-func (c *Catalog) searchArtists(ctx context.Context, find *finder) ([]media.Artist, error) {
+func (c *Catalog) searchArtists(ctx context.Context, find *finder) ([]catalog.Artist, error) {
 	rows, err := c.db.Read().QueryContext(ctx, `
 		SELECT who, COUNT(DISTINCT NULLIF(album, '')) AS albums
 		FROM (`+find.artists+`)
@@ -223,9 +223,9 @@ func (c *Catalog) searchArtists(ctx context.Context, find *finder) ([]media.Arti
 //   - find: the search.
 //
 // Returns:
-//   - []media.Track: the tracks.
+//   - []catalog.Track: the tracks.
 //   - error: the query failure.
-func (c *Catalog) searchTracks(ctx context.Context, find *finder) ([]media.Track, error) {
+func (c *Catalog) searchTracks(ctx context.Context, find *finder) ([]catalog.Track, error) {
 	rows, err := c.db.Read().QueryContext(ctx, find.tracks, find.trackArgs...)
 	if err != nil {
 		return nil, fmt.Errorf("search tracks: %w", err)

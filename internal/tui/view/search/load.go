@@ -11,7 +11,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/search"
 )
 
@@ -38,8 +38,8 @@ type answerMsg struct {
 // Parameters:
 //   - scope: the Key of the source to search.
 //   - kind: the kind of match to ask for.
-func (s *State) Find(scope string, kind media.Kind) {
-	if s.kind == media.KindAll {
+func (s *State) Find(scope string, kind catalog.Kind) {
+	if s.kind == catalog.KindAll {
 		s.before = s.scope
 	}
 
@@ -99,11 +99,11 @@ func (s *State) answer(msg *answerMsg) {
 // endFind ends a find: the search asks for every kind again, in the scope it had before the
 // find. A search that is no find stays as it is.
 func (s *State) endFind() {
-	if s.kind == media.KindAll {
+	if s.kind == catalog.KindAll {
 		return
 	}
 
-	s.scope, s.kind, s.before = s.before, media.KindAll, ""
+	s.scope, s.kind, s.before = s.before, catalog.KindAll, ""
 }
 
 // halt ends the requests of the generation in flight, if any.
@@ -171,7 +171,7 @@ func (s *State) restart() {
 		}
 
 		s.groups = append(s.groups, sourceGroup{
-			err: nil, source: member, results: media.Results{}, took: 0, status: status,
+			err: nil, source: member, results: catalog.Results{}, took: 0, status: status,
 		})
 	}
 }
@@ -222,14 +222,14 @@ func (s *State) tick(msg tickMsg) []tea.Cmd {
 //   - asker: asks the source, or is nil to ask its searcher within the default timeout.
 //   - target: the source to ask.
 //   - query: the search text.
-//   - kind: the kind of match asked for, or [media.KindAll] for every kind.
+//   - kind: the kind of match asked for, or [catalog.KindAll] for every kind.
 //   - limit: the most matches of each kind.
 //   - gen: the generation the answer belongs to.
 //
 // Returns:
 //   - tea.Cmd: the command, which delivers an answerMsg.
 func askSource(
-	ctx context.Context, asker Asker, target search.Participant, query string, kind media.Kind, limit int,
+	ctx context.Context, asker Asker, target search.Participant, query string, kind catalog.Kind, limit int,
 	gen uint64,
 ) tea.Cmd {
 	return func() tea.Msg {
@@ -253,12 +253,12 @@ func askSource(
 // Returns:
 //   - sourceGroup: the group, holding a copy of the matches.
 func answered(source search.Participant, answer *search.Answer) sourceGroup {
-	group := sourceGroup{err: answer.Err, source: source, results: media.Results{}, took: answer.Took, status: 0}
+	group := sourceGroup{err: answer.Err, source: source, results: catalog.Results{}, took: answer.Took, status: 0}
 
 	switch {
 	case answer.Err == nil:
 		group.status = statusDone
-		group.results = media.Results{
+		group.results = catalog.Results{
 			Artists:   slices.Clone(answer.Results.Artists),
 			Albums:    slices.Clone(answer.Results.Albums),
 			Tracks:    slices.Clone(answer.Results.Tracks),

@@ -6,7 +6,7 @@ package tui
 import (
 	"strconv"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/tui/lineup"
 	"github.com/nicholas-fedor/gofi/internal/tui/style"
 	tuiview "github.com/nicholas-fedor/gofi/internal/tui/view"
@@ -32,7 +32,7 @@ type tabSpec struct {
 	// icon is the glyph the sidebar shows before the name, or "" for none.
 	icon string
 	// find is the kind of match a find in the view asks for, when finds is true.
-	find media.Kind
+	find catalog.Kind
 	// count is what the sidebar counts for each source while the view shows.
 	count lineup.Kind
 	// kind is the tab.
@@ -80,21 +80,21 @@ func browsingTabs() []tabSpec {
 		{
 			part:  nil,
 			title: artists.Title, icon: style.IconArtists,
-			find: media.KindArtists, count: lineup.Artists, kind: tabArtists, finds: true, browses: true,
+			find: catalog.KindArtists, count: lineup.Artists, kind: tabArtists, finds: true, browses: true,
 		},
 		{
 			part:  nil,
-			title: albumsview.Title, icon: style.IconAlbums, find: media.KindAlbums, count: lineup.Albums,
+			title: albumsview.Title, icon: style.IconAlbums, find: catalog.KindAlbums, count: lineup.Albums,
 			kind: tabAlbums, finds: true, browses: false,
 		},
 		{
 			part:  nil,
-			title: tracks.Title, icon: style.IconTracks, find: media.KindTracks, count: lineup.Tracks, kind: tabTracks,
-			finds: true, browses: true,
+			title: tracks.Title, icon: style.IconTracks, find: catalog.KindTracks, count: lineup.Tracks,
+			kind: tabTracks, finds: true, browses: true,
 		},
 		{
 			part:  nil,
-			title: playlistsview.Title, icon: style.IconPlaylists, find: media.KindPlaylists, count: lineup.Playlists,
+			title: playlistsview.Title, icon: style.IconPlaylists, find: catalog.KindPlaylists, count: lineup.Playlists,
 			kind: tabPlaylists, finds: true, browses: false,
 		},
 	}
@@ -108,18 +108,18 @@ func browsingTabs() []tabSpec {
 func ownTabs() []tabSpec {
 	return []tabSpec{
 		{
-			part: nil, title: queue.Title, icon: style.IconQueue, find: media.KindAll,
+			part: nil, title: queue.Title, icon: style.IconQueue, find: catalog.KindAll,
 			count: lineup.Albums, kind: tabQueue, finds: false, browses: false,
 		},
 		{
 			part:  nil,
-			title: radio.Title, icon: style.IconRadio, find: media.KindAll, count: lineup.Albums, kind: tabRadio,
+			title: radio.Title, icon: style.IconRadio, find: catalog.KindAll, count: lineup.Albums, kind: tabRadio,
 			finds: false, browses: false,
 		},
 		{
 			part: nil,
 			// The sidebar heads its sources with the Sources view, so it shows no icon.
-			title: sourcesview.Title, icon: "", find: media.KindAll, count: lineup.Albums, kind: tabSources,
+			title: sourcesview.Title, icon: "", find: catalog.KindAll, count: lineup.Albums, kind: tabSources,
 			finds: false, browses: false,
 		},
 	}

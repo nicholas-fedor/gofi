@@ -10,7 +10,7 @@ package mocks
 import (
 	"context"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	mock "github.com/stretchr/testify/mock"
 )
 
@@ -51,24 +51,24 @@ func (_m *MockSearcher) EXPECT() *MockSearcher_Expecter {
 }
 
 // Search provides a mock function for the type MockSearcher
-func (_mock *MockSearcher) Search(ctx context.Context, query string, kind media.Kind, limit int) (media.Results, error) {
+func (_mock *MockSearcher) Search(ctx context.Context, query string, kind catalog.Kind, limit int) (catalog.Results, error) {
 	ret := _mock.Called(ctx, query, kind, limit)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Search")
 	}
 
-	var r0 media.Results
+	var r0 catalog.Results
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string, media.Kind, int) (media.Results, error)); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, catalog.Kind, int) (catalog.Results, error)); ok {
 		return returnFunc(ctx, query, kind, limit)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string, media.Kind, int) media.Results); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, catalog.Kind, int) catalog.Results); ok {
 		r0 = returnFunc(ctx, query, kind, limit)
 	} else {
-		r0 = ret.Get(0).(media.Results)
+		r0 = ret.Get(0).(catalog.Results)
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, string, media.Kind, int) error); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, string, catalog.Kind, int) error); ok {
 		r1 = returnFunc(ctx, query, kind, limit)
 	} else {
 		r1 = ret.Error(1)
@@ -84,13 +84,13 @@ type MockSearcher_Search_Call struct {
 // Search is a helper method to define mock.On call
 //   - ctx context.Context
 //   - query string
-//   - kind media.Kind
+//   - kind catalog.Kind
 //   - limit int
 func (_e *MockSearcher_Expecter) Search(ctx any, query any, kind any, limit any) *MockSearcher_Search_Call {
 	return &MockSearcher_Search_Call{Call: _e.mock.On("Search", ctx, query, kind, limit)}
 }
 
-func (_c *MockSearcher_Search_Call) Run(run func(ctx context.Context, query string, kind media.Kind, limit int)) *MockSearcher_Search_Call {
+func (_c *MockSearcher_Search_Call) Run(run func(ctx context.Context, query string, kind catalog.Kind, limit int)) *MockSearcher_Search_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -100,9 +100,9 @@ func (_c *MockSearcher_Search_Call) Run(run func(ctx context.Context, query stri
 		if args[1] != nil {
 			arg1 = args[1].(string)
 		}
-		var arg2 media.Kind
+		var arg2 catalog.Kind
 		if args[2] != nil {
-			arg2 = args[2].(media.Kind)
+			arg2 = args[2].(catalog.Kind)
 		}
 		var arg3 int
 		if args[3] != nil {
@@ -118,12 +118,12 @@ func (_c *MockSearcher_Search_Call) Run(run func(ctx context.Context, query stri
 	return _c
 }
 
-func (_c *MockSearcher_Search_Call) Return(results media.Results, err error) *MockSearcher_Search_Call {
+func (_c *MockSearcher_Search_Call) Return(results catalog.Results, err error) *MockSearcher_Search_Call {
 	_c.Call.Return(results, err)
 	return _c
 }
 
-func (_c *MockSearcher_Search_Call) RunAndReturn(run func(ctx context.Context, query string, kind media.Kind, limit int) (media.Results, error)) *MockSearcher_Search_Call {
+func (_c *MockSearcher_Search_Call) RunAndReturn(run func(ctx context.Context, query string, kind catalog.Kind, limit int) (catalog.Results, error)) *MockSearcher_Search_Call {
 	_c.Call.Return(run)
 	return _c
 }

@@ -12,7 +12,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
@@ -178,9 +178,9 @@ func catalogRows() []indexRow {
 // them.
 //
 // Returns:
-//   - map[string]media.Album: the albums by title.
-func catalogAlbums() map[string]media.Album {
-	return map[string]media.Album{
+//   - map[string]catalog.Album: the albums by title.
+func catalogAlbums() map[string]catalog.Album {
+	return map[string]catalog.Album{
 		"Mezzanine": {
 			Source: testKey, Ref: "Massive Attack\x1fMezzanine", Title: "Mezzanine",
 			Artist: "Massive Attack", Genre: "Trip Hop", Added: time.Unix(0, 400), Year: 2019, Tracks: 4,
@@ -236,7 +236,7 @@ func fixtureCatalog(t *testing.T) *Catalog {
 //
 // Returns:
 //   - []string: the titles.
-func albumTitles(albums []media.Album) []string {
+func albumTitles(albums []catalog.Album) []string {
 	if len(albums) == 0 {
 		return nil
 	}
@@ -256,7 +256,7 @@ func albumTitles(albums []media.Album) []string {
 //
 // Returns:
 //   - []string: the refs.
-func trackRefs(tracks []media.Track) []string {
+func trackRefs(tracks []catalog.Track) []string {
 	if len(tracks) == 0 {
 		return nil
 	}

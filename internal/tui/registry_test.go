@@ -14,7 +14,7 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/local"
@@ -354,23 +354,23 @@ func TestArtistsAlbumOrder(t *testing.T) {
 	m.view.albums.Show()
 
 	// artistOrder chooses the order of one artist's albums on the Albums tab.
-	artistOrder := func(order media.AlbumSort) {
+	artistOrder := func(order catalog.AlbumSort) {
 		m.view.albums.Filter(albumsview.Artist{Ref: "ar-1", Name: "ar-1"})
 		m.view.albums.SortBy(order)
 		m.view.albums.Filter(albumsview.Artist{Ref: "", Name: ""})
 	}
 
-	artistOrder(media.SortName)
+	artistOrder(catalog.SortName)
 	pressAndLoad(t, m, keyRune('1'))
 	pressAndLoad(t, m, keyCode(tea.KeyDown))
 	require.NotEmpty(t, files.AlbumQueries)
-	assert.Equal(t, media.SortName, files.AlbumQueries[len(files.AlbumQueries)-1].Sort)
+	assert.Equal(t, catalog.SortName, files.AlbumQueries[len(files.AlbumQueries)-1].Sort)
 
 	// A new order starts a new generation, which lists the artists again.
-	artistOrder(media.SortPlays)
+	artistOrder(catalog.SortPlays)
 	drain(t, m, m.view.artists.Open())
 	pressAndLoad(t, m, keyCode(tea.KeyDown))
-	assert.Equal(t, media.SortAdded, files.AlbumQueries[len(files.AlbumQueries)-1].Sort,
+	assert.Equal(t, catalog.SortAdded, files.AlbumQueries[len(files.AlbumQueries)-1].Sort,
 		"the local files keep no play counts")
 }
 

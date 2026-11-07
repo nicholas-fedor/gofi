@@ -10,7 +10,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp"
 )
 
@@ -35,12 +35,12 @@ const (
 //   - limit: the most videos and the most playlists to return, at most 50.
 //
 // Returns:
-//   - media.Results: the videos as tracks, and the playlists.
+//   - catalog.Results: the videos as tracks, and the playlists.
 //   - error: the video search's failure.
-func (s *Source) searchAll(ctx context.Context, query string, limit int) (media.Results, error) {
+func (s *Source) searchAll(ctx context.Context, query string, limit int) (catalog.Results, error) {
 	query = cleanQuery(query)
 	if query == "" || limit < 1 {
-		return media.Results{}, nil
+		return catalog.Results{}, nil
 	}
 
 	limit = min(limit, searchLimit)
@@ -50,7 +50,7 @@ func (s *Source) searchAll(ctx context.Context, query string, limit int) (media.
 
 	var (
 		wg        sync.WaitGroup
-		playlists []media.Playlist
+		playlists []catalog.Playlist
 	)
 
 	wg.Go(func() {
@@ -68,10 +68,10 @@ func (s *Source) searchAll(ctx context.Context, query string, limit int) (media.
 	wg.Wait()
 
 	if err != nil {
-		return media.Results{}, err
+		return catalog.Results{}, err
 	}
 
-	return media.Results{Artists: nil, Albums: nil, Tracks: tracks, Playlists: playlists}, nil
+	return catalog.Results{Artists: nil, Albums: nil, Tracks: tracks, Playlists: playlists}, nil
 }
 
 // Search finds the videos and the playlists that match query, or the matches of one kind alone,
@@ -82,41 +82,41 @@ func (s *Source) searchAll(ctx context.Context, query string, limit int) (media.
 // Parameters:
 //   - ctx: bounds the run.
 //   - query: the words to match, as the user typed them.
-//   - kind: the kind of match to return, or [media.KindAll] for every kind.
+//   - kind: the kind of match to return, or [catalog.KindAll] for every kind.
 //   - limit: the most matches to return, at most 50.
 //
 // Returns:
-//   - media.Results: the matches of kind, with the other kinds empty.
+//   - catalog.Results: the matches of kind, with the other kinds empty.
 //   - error: the search's failure.
-func (s *Source) Search(ctx context.Context, query string, kind media.Kind, limit int) (media.Results, error) {
+func (s *Source) Search(ctx context.Context, query string, kind catalog.Kind, limit int) (catalog.Results, error) {
 	query = cleanQuery(query)
 	if query == "" || limit < 1 {
-		return media.Results{}, nil
+		return catalog.Results{}, nil
 	}
 
 	limit = min(limit, searchLimit)
 
 	switch kind {
-	case media.KindPlaylists:
+	case catalog.KindPlaylists:
 		playlists, err := s.searchPlaylists(ctx, query, limit)
 		if err != nil {
-			return media.Results{}, err
+			return catalog.Results{}, err
 		}
 
-		return media.Results{Artists: nil, Albums: nil, Tracks: nil, Playlists: playlists}, nil
-	case media.KindTracks:
+		return catalog.Results{Artists: nil, Albums: nil, Tracks: nil, Playlists: playlists}, nil
+	case catalog.KindTracks:
 		tracks, err := s.searchVideos(ctx, query, limit)
 		if err != nil {
-			return media.Results{}, err
+			return catalog.Results{}, err
 		}
 
-		return media.Results{Artists: nil, Albums: nil, Tracks: tracks, Playlists: nil}, nil
-	case media.KindAll:
+		return catalog.Results{Artists: nil, Albums: nil, Tracks: tracks, Playlists: nil}, nil
+	case catalog.KindAll:
 		return s.searchAll(ctx, query, limit)
-	case media.KindArtists, media.KindAlbums:
-		return media.Results{}, nil
+	case catalog.KindArtists, catalog.KindAlbums:
+		return catalog.Results{}, nil
 	default:
-		return media.Results{}, nil
+		return catalog.Results{}, nil
 	}
 }
 
@@ -129,10 +129,10 @@ func (s *Source) Search(ctx context.Context, query string, kind media.Kind, limi
 //     https://music.youtube.com/playlist?list=OLAK5uy_example.
 //
 // Returns:
-//   - []media.Track: the playable videos the link names, in order.
+//   - []catalog.Track: the playable videos the link names, in order.
 //   - int: the index of the track to play first: the linked video in a playlist, or 0.
 //   - error: [ErrNotYouTube], or the run's failure.
-func (s *Source) Link(ctx context.Context, raw string) ([]media.Track, int, error) {
+func (s *Source) Link(ctx context.Context, raw string) ([]catalog.Track, int, error) {
 	found, err := parseLink(raw)
 	if err != nil {
 		return nil, 0, err
@@ -144,7 +144,7 @@ func (s *Source) Link(ctx context.Context, raw string) ([]media.Track, int, erro
 			return nil, 0, videoErr
 		}
 
-		return []media.Track{track}, 0, nil
+		return []catalog.Track{track}, 0, nil
 	}
 
 	args, err := s.args()
@@ -158,7 +158,7 @@ func (s *Source) Link(ctx context.Context, raw string) ([]media.Track, int, erro
 	}
 
 	tracks := listing.tracks(s.key, s.locked())
-	start := max(slices.IndexFunc(tracks, func(track media.Track) bool { return track.Ref == found.video }), 0)
+	start := max(slices.IndexFunc(tracks, func(track catalog.Track) bool { return track.Ref == found.video }), 0)
 
 	return tracks, start, nil
 }
@@ -170,27 +170,27 @@ func (s *Source) Link(ctx context.Context, raw string) ([]media.Track, int, erro
 //   - found: the link's target, a video.
 //
 // Returns:
-//   - media.Track: the video as a track.
+//   - catalog.Track: the video as a track.
 //   - error: [ytdlp.ErrUnavailable] for a video that cannot play, [ErrBadOutput], or the run's
 //     failure.
-func (s *Source) video(ctx context.Context, found target) (media.Track, error) {
+func (s *Source) video(ctx context.Context, found target) (catalog.Track, error) {
 	args, err := s.args()
 	if err != nil {
-		return media.Track{}, err
+		return catalog.Track{}, err
 	}
 
 	out, err := s.runner.Output(ctx, args.video(found.page()))
 	if err != nil {
-		return media.Track{}, fmt.Errorf("read link: %w", err)
+		return catalog.Track{}, fmt.Errorf("read link: %w", err)
 	}
 
 	video, err := decodeEntry(lastLine(out))
 	if err != nil {
-		return media.Track{}, fmt.Errorf("read link: %w", err)
+		return catalog.Track{}, fmt.Errorf("read link: %w", err)
 	}
 
 	if !video.isVideo(s.locked()) {
-		return media.Track{}, fmt.Errorf("read link: %w: %s", ytdlp.ErrUnavailable, found.video)
+		return catalog.Track{}, fmt.Errorf("read link: %w: %s", ytdlp.ErrUnavailable, found.video)
 	}
 
 	s.thumbs.keep(video.ID, video.Thumbnails)
@@ -204,9 +204,9 @@ func (s *Source) video(ctx context.Context, found target) (media.Track, error) {
 //   - key: the key of the source that lists them.
 //
 // Returns:
-//   - []media.Playlist: the playlists.
-func (e *entry) playlists(key string) []media.Playlist {
-	found := make([]media.Playlist, 0, len(e.Entries))
+//   - []catalog.Playlist: the playlists.
+func (e *entry) playlists(key string) []catalog.Playlist {
+	found := make([]catalog.Playlist, 0, len(e.Entries))
 
 	for i := range e.Entries {
 		if e.Entries[i].isPlaylist() {
@@ -225,9 +225,9 @@ func (e *entry) playlists(key string) []media.Playlist {
 //   - limit: the most playlists.
 //
 // Returns:
-//   - []media.Playlist: the playlists, in YouTube's order.
+//   - []catalog.Playlist: the playlists, in YouTube's order.
 //   - error: the run's failure.
-func (s *Source) searchPlaylists(ctx context.Context, query string, limit int) ([]media.Playlist, error) {
+func (s *Source) searchPlaylists(ctx context.Context, query string, limit int) ([]catalog.Playlist, error) {
 	args, err := s.args()
 	if err != nil {
 		return nil, err
@@ -249,9 +249,9 @@ func (s *Source) searchPlaylists(ctx context.Context, query string, limit int) (
 //   - limit: the most videos.
 //
 // Returns:
-//   - []media.Track: the playable videos, in YouTube's order.
+//   - []catalog.Track: the playable videos, in YouTube's order.
 //   - error: the run's failure.
-func (s *Source) searchVideos(ctx context.Context, query string, limit int) ([]media.Track, error) {
+func (s *Source) searchVideos(ctx context.Context, query string, limit int) ([]catalog.Track, error) {
 	args, err := s.args()
 	if err != nil {
 		return nil, err

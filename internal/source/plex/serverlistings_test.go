@@ -11,7 +11,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 )
 
 // TestServerListings covers the walk of the artist and track listings across two music
@@ -28,7 +28,7 @@ func TestServerListings(t *testing.T) {
 	// artists and six tracks in the first, one artist and four tracks in the second.
 	tests := []struct {
 		// list asks the server for the page and returns the Refs on it and the listing's total.
-		list func(t *testing.T, server *server, query media.ListQuery) ([]string, int, error)
+		list func(t *testing.T, server *server, query catalog.ListQuery) ([]string, int, error)
 		// wantErr is the error the page should fail with, or nil.
 		wantErr error
 		// name names the case.
@@ -42,49 +42,49 @@ func TestServerListings(t *testing.T) {
 		// second is the start and size of each listing of the second library.
 		second [][2]string
 		// query is the page asked for.
-		query media.ListQuery
+		query catalog.ListQuery
 		// total is how many entries the listing holds.
 		total int
 	}{
 		{
 			name: "first page of artists", list: plexArtistRefs, itemType: "8",
-			query: media.ListQuery{Offset: 0, Limit: 2}, want: []string{"310", "311"}, total: 3,
+			query: catalog.ListQuery{Offset: 0, Limit: 2}, want: []string{"310", "311"}, total: 3,
 			first: [][2]string{{"0", "2"}}, second: [][2]string{{"0", "1"}},
 		},
 		{
 			name: "artists across the libraries", list: plexArtistRefs, itemType: "8",
-			query: media.ListQuery{Offset: 1, Limit: 2}, want: []string{"311", "410"}, total: 3,
+			query: catalog.ListQuery{Offset: 1, Limit: 2}, want: []string{"311", "410"}, total: 3,
 			first: [][2]string{{"1", "2"}}, second: [][2]string{{"0", "1"}},
 		},
 		{
 			name: "artists in the second library", list: plexArtistRefs, itemType: "8",
-			query: media.ListQuery{Offset: 2, Limit: 5}, want: []string{"410"}, total: 3,
+			query: catalog.ListQuery{Offset: 2, Limit: 5}, want: []string{"410"}, total: 3,
 			first: [][2]string{{"2", "5"}}, second: [][2]string{{"0", "5"}},
 		},
 		{
 			name: "past the artists", list: plexArtistRefs, itemType: "8",
-			query: media.ListQuery{Offset: 9, Limit: 2}, want: []string{}, total: 3,
+			query: catalog.ListQuery{Offset: 9, Limit: 2}, want: []string{}, total: 3,
 			first: [][2]string{{"9", "2"}}, second: [][2]string{{"7", "2"}},
 		},
 		{
 			name: "tracks across the libraries", list: plexTrackRefs, itemType: "10",
-			query: media.ListQuery{Offset: 4, Limit: 4},
+			query: catalog.ListQuery{Offset: 4, Limit: 4},
 			want:  []string{"334", "335", "430", "431"},
 			total: 10, first: [][2]string{{"4", "4"}}, second: [][2]string{{"0", "2"}},
 		},
 		{
 			name: "last tracks", list: plexTrackRefs, itemType: "10",
-			query: media.ListQuery{Offset: 9, Limit: 4}, want: []string{"433"},
+			query: catalog.ListQuery{Offset: 9, Limit: 4}, want: []string{"433"},
 			total: 10, first: [][2]string{{"9", "4"}}, second: [][2]string{{"3", "4"}},
 		},
 		{
 			name: "artists with a negative offset", list: plexArtistRefs,
-			query: media.ListQuery{Offset: -1, Limit: 2}, wantErr: media.ErrBadListQuery,
+			query: catalog.ListQuery{Offset: -1, Limit: 2}, wantErr: catalog.ErrBadListQuery,
 			first: [][2]string{}, second: [][2]string{},
 		},
 		{
 			name: "empty page of tracks", list: plexTrackRefs,
-			query: media.ListQuery{Offset: 0, Limit: 0}, wantErr: media.ErrBadListQuery,
+			query: catalog.ListQuery{Offset: 0, Limit: 0}, wantErr: catalog.ErrBadListQuery,
 			first: [][2]string{}, second: [][2]string{},
 		},
 	}
@@ -131,17 +131,17 @@ func TestServerListingsCarryKey(t *testing.T) {
 	server, _, _ := countedServer(t, [2]int{0, 1})
 	ctx := t.Context()
 
-	artists, err := server.Artists(ctx, media.ListQuery{Offset: 0, Limit: 5})
+	artists, err := server.Artists(ctx, catalog.ListQuery{Offset: 0, Limit: 5})
 	require.NoError(t, err)
-	assert.Equal(t, []media.Artist{{Source: plexKey, Ref: "410", Name: "Artist 4-0", Albums: 0}}, artists.Items)
+	assert.Equal(t, []catalog.Artist{{Source: plexKey, Ref: "410", Name: "Artist 4-0", Albums: 0}}, artists.Items)
 
-	albums, err := server.Albums(ctx, media.AlbumQuery{Artist: artists.Items[0].Ref, Offset: 0, Limit: 5})
+	albums, err := server.Albums(ctx, catalog.AlbumQuery{Artist: artists.Items[0].Ref, Offset: 0, Limit: 5})
 	require.NoError(t, err)
 	assert.Equal(t, []string{"420"}, refs(albums.Items))
 
-	tracks, err := server.Tracks(ctx, media.ListQuery{Offset: 1, Limit: 5})
+	tracks, err := server.Tracks(ctx, catalog.ListQuery{Offset: 1, Limit: 5})
 	require.NoError(t, err)
-	assert.Equal(t, []media.Track{{
+	assert.Equal(t, []catalog.Track{{
 		Source: plexKey, Ref: "431", Title: "Track 4-0-2", Artist: "Artist 4-0",
 		Album: "Album 4-0", AlbumRef: "420", Format: plexListed, Year: 1998, Disc: 1, Number: 2,
 		Duration: time.Minute,
@@ -157,10 +157,10 @@ func TestServerListingFailures(t *testing.T) {
 	server, count, _ := countedServer(t, [2]int{3, 2})
 	count.refuse(plexSecond)
 
-	_, err := server.Artists(t.Context(), media.ListQuery{Offset: 0, Limit: 5})
+	_, err := server.Artists(t.Context(), catalog.ListQuery{Offset: 0, Limit: 5})
 	require.ErrorContains(t, err, "list artists")
 
-	_, err = server.Tracks(t.Context(), media.ListQuery{Offset: 0, Limit: 5})
+	_, err = server.Tracks(t.Context(), catalog.ListQuery{Offset: 0, Limit: 5})
 	require.ErrorContains(t, err, "list tracks")
 }
 
@@ -175,7 +175,7 @@ func TestServerListingFailures(t *testing.T) {
 //   - []string: the Refs of the artists on the page.
 //   - int: the listing's total.
 //   - error: the listing's failure.
-func plexArtistRefs(t *testing.T, server *server, query media.ListQuery) ([]string, int, error) {
+func plexArtistRefs(t *testing.T, server *server, query catalog.ListQuery) ([]string, int, error) {
 	t.Helper()
 
 	page, err := server.Artists(t.Context(), query)
@@ -194,7 +194,7 @@ func plexArtistRefs(t *testing.T, server *server, query media.ListQuery) ([]stri
 //   - []string: the Refs of the tracks on the page.
 //   - int: the listing's total.
 //   - error: the listing's failure.
-func plexTrackRefs(t *testing.T, server *server, query media.ListQuery) ([]string, int, error) {
+func plexTrackRefs(t *testing.T, server *server, query catalog.ListQuery) ([]string, int, error) {
 	t.Helper()
 
 	page, err := server.Tracks(t.Context(), query)

@@ -16,7 +16,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/e2e/fake/subsonictest"
 	"github.com/nicholas-fedor/gofi/internal/accounts"
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
@@ -41,14 +41,14 @@ const playlistCover = "pl-pl0_65f0"
 func connectedPlaylists(t *testing.T, none bool) (*server, *counter) {
 	t.Helper()
 
-	catalog := subsonictest.Catalog{List: nil, Albums: 2, Total: false, OpenSubsonic: false}
+	served := subsonictest.Catalog{List: nil, Albums: 2, Total: false, OpenSubsonic: false}
 
 	fake := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		query := r.URL.Query()
 
 		switch {
 		case query.Get("apiKey") != subsonictest.CatalogKey:
-			catalog.Serve(w, r)
+			served.Serve(w, r)
 		case r.URL.Path == "/rest/getPlaylists" && none:
 			subsonictest.WriteReply(w, "playlists", map[string]any{})
 		case r.URL.Path == "/rest/getPlaylists":
@@ -62,7 +62,7 @@ func connectedPlaylists(t *testing.T, none bool) (*server, *counter) {
 			w.Header().Set("Content-Type", "image/png")
 			_, _ = w.Write(subsonictest.CatalogCover("pl0"))
 		default:
-			catalog.Serve(w, r)
+			served.Serve(w, r)
 		}
 	}))
 	t.Cleanup(fake.Close)
@@ -103,31 +103,31 @@ func TestServerPlaylists(t *testing.T) {
 
 	server, count := connectedPlaylists(t, false)
 
-	page, err := server.Playlists(t.Context(), media.ListQuery{Offset: 0, Limit: 1})
+	page, err := server.Playlists(t.Context(), catalog.ListQuery{Offset: 0, Limit: 1})
 	require.NoError(t, err)
-	assert.Equal(t, media.Page[media.Playlist]{Items: []media.Playlist{{
+	assert.Equal(t, catalog.Page[catalog.Playlist]{Items: []catalog.Playlist{{
 		Source: serverKey, Ref: "pl0", Title: "Night", Owner: "nick", Count: 5, Duration: 4 * time.Minute,
 	}}, Total: 2}, page)
 
-	page, err = server.Playlists(t.Context(), media.ListQuery{Offset: 1, Limit: 5})
+	page, err = server.Playlists(t.Context(), catalog.ListQuery{Offset: 1, Limit: 5})
 	require.NoError(t, err)
-	assert.Equal(t, []media.Playlist{{Source: serverKey, Ref: "pl1", Title: "Empty", Owner: "ann"}}, page.Items)
+	assert.Equal(t, []catalog.Playlist{{Source: serverKey, Ref: "pl1", Title: "Empty", Owner: "ann"}}, page.Items)
 
-	page, err = server.Playlists(t.Context(), media.ListQuery{Offset: 5, Limit: 5})
+	page, err = server.Playlists(t.Context(), catalog.ListQuery{Offset: 5, Limit: 5})
 	require.NoError(t, err)
 	assert.Equal(t, 2, page.Total)
 	assert.Empty(t, page.Items)
 	assert.Equal(t, 3, count.calls("/rest/getPlaylists"))
 
-	_, err = server.Playlists(t.Context(), media.ListQuery{Offset: 0, Limit: 0})
-	require.ErrorIs(t, err, media.ErrBadListQuery)
+	_, err = server.Playlists(t.Context(), catalog.ListQuery{Offset: 0, Limit: 0})
+	require.ErrorIs(t, err, catalog.ErrBadListQuery)
 	assert.Equal(t, 3, count.total())
 
 	empty, _ := connectedPlaylists(t, true)
 
-	page, err = empty.Playlists(t.Context(), media.ListQuery{Offset: 0, Limit: 5})
+	page, err = empty.Playlists(t.Context(), catalog.ListQuery{Offset: 0, Limit: 5})
 	require.NoError(t, err)
-	assert.Equal(t, media.Page[media.Playlist]{Items: []media.Playlist{}, Total: 0}, page)
+	assert.Equal(t, catalog.Page[catalog.Playlist]{Items: []catalog.Playlist{}, Total: 0}, page)
 }
 
 // TestServerPlaylistTracks covers a playlist's songs in playlist order. They carry the same
@@ -168,7 +168,7 @@ func TestServerPlaylistArt(t *testing.T) {
 	checkArt(t, server, []artCase{{album: "pl0", wantErr: source.ErrNoArt, noArt: true}})
 	assert.Equal(t, "pl0", sentID(t, count.sent("/rest/getCoverArt")[0]))
 
-	_, err := server.Playlists(t.Context(), media.ListQuery{Offset: 0, Limit: 5})
+	_, err := server.Playlists(t.Context(), catalog.ListQuery{Offset: 0, Limit: 5})
 	require.NoError(t, err)
 
 	checkArt(t, server, []artCase{

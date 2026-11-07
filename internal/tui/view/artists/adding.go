@@ -10,7 +10,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/layout"
@@ -35,7 +35,7 @@ type adding struct {
 	// key is the key of the artist's source.
 	key string
 	// albums are the artist's albums, in the order they join the queue, or nil until listed.
-	albums []media.Album
+	albums []catalog.Album
 	// gen is the generation of the lineup the add started in.
 	gen uint64
 	// added is how many albums have joined the queue.
@@ -49,7 +49,7 @@ type addListedMsg struct {
 	// add is the add they were listed for.
 	add *adding
 	// albums are the artist's albums, in order.
-	albums []media.Album
+	albums []catalog.Album
 }
 
 // addedMsg delivers how one album's add went.

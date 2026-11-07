@@ -9,8 +9,8 @@ import (
 	"fmt"
 	"strconv"
 
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
-	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
@@ -49,9 +49,9 @@ func newOwnPlaylists(lib *playlists.Library) *ownPlaylists {
 //   - playlist: the playlist's ref.
 //
 // Returns:
-//   - []media.Track: the tracks.
+//   - []catalog.Track: the tracks.
 //   - error: [ErrBadRef], [playlists.ErrNoPlaylist], or the query failure.
-func (s *ownPlaylists) PlaylistTracks(ctx context.Context, playlist string) ([]media.Track, error) {
+func (s *ownPlaylists) PlaylistTracks(ctx context.Context, playlist string) ([]catalog.Track, error) {
 	id, err := ParseRef(playlist)
 	if err != nil {
 		return nil, err
@@ -62,7 +62,7 @@ func (s *ownPlaylists) PlaylistTracks(ctx context.Context, playlist string) ([]m
 		return nil, fmt.Errorf("list playlist: %w", err)
 	}
 
-	tracks := make([]media.Track, 0, len(items))
+	tracks := make([]catalog.Track, 0, len(items))
 	for i := range items {
 		tracks = append(tracks, Track(&items[i]))
 	}
@@ -78,13 +78,13 @@ func (s *ownPlaylists) PlaylistTracks(ctx context.Context, playlist string) ([]m
 //   - query: the page to return. A limit of 0 or less returns every playlist from the offset.
 //
 // Returns:
-//   - media.Page[media.Playlist]: the playlists, with the count of every playlist as the
+//   - catalog.Page[catalog.Playlist]: the playlists, with the count of every playlist as the
 //     total.
 //   - error: the query failure.
-func (s *ownPlaylists) Playlists(ctx context.Context, query media.ListQuery) (media.Page[media.Playlist], error) {
+func (s *ownPlaylists) Playlists(ctx context.Context, query catalog.ListQuery) (catalog.Page[catalog.Playlist], error) {
 	all, err := s.lib.List(ctx)
 	if err != nil {
-		return media.Page[media.Playlist]{}, fmt.Errorf("list playlists: %w", err)
+		return catalog.Page[catalog.Playlist]{}, fmt.Errorf("list playlists: %w", err)
 	}
 
 	start := min(max(query.Offset, 0), len(all))
@@ -94,12 +94,12 @@ func (s *ownPlaylists) Playlists(ctx context.Context, query media.ListQuery) (me
 		end = min(start+query.Limit, end)
 	}
 
-	page := make([]media.Playlist, 0, end-start)
+	page := make([]catalog.Playlist, 0, end-start)
 	for i := start; i < end; i++ {
 		page = append(page, playlistOf(&all[i]))
 	}
 
-	return media.Page[media.Playlist]{Items: page, Total: len(all)}, nil
+	return catalog.Page[catalog.Playlist]{Items: page, Total: len(all)}, nil
 }
 
 // ParseRef reads the ID in a playlist's ref.
@@ -136,9 +136,9 @@ func Ref(id int64) string {
 //   - playlist: the playlist.
 //
 // Returns:
-//   - media.Playlist: the listing.
-func playlistOf(playlist *playlists.Playlist) media.Playlist {
-	return media.Playlist{
+//   - catalog.Playlist: the listing.
+func playlistOf(playlist *playlists.Playlist) catalog.Playlist {
+	return catalog.Playlist{
 		Source: source.PlaylistsKey, Ref: Ref(playlist.ID), Title: playlist.Name, Owner: Owner, Count: playlist.Count,
 		Duration: playlist.Duration,
 	}
@@ -150,9 +150,9 @@ func playlistOf(playlist *playlists.Playlist) media.Playlist {
 //   - item: the item.
 //
 // Returns:
-//   - media.Track: the track.
-func Track(item *playback.Item) media.Track {
-	return media.Track{
+//   - catalog.Track: the track.
+func Track(item *playback.Item) catalog.Track {
+	return catalog.Track{
 		Source: item.Source, Ref: item.Ref, Title: item.Title, Artist: item.Artist, Album: item.Album,
 		AlbumRef: item.AlbumRef, Genre: "", Format: item.Format, Gain: item.Gain, Year: item.Year, Disc: item.Disc,
 		Number: item.Number, Duration: item.Duration,

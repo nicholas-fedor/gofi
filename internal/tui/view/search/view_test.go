@@ -12,7 +12,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/search"
 	"github.com/nicholas-fedor/gofi/internal/source"
@@ -28,22 +28,22 @@ import (
 // entry.
 type fakeMarks struct {
 	// album tells the favorite albums.
-	album func(album *media.Album) bool
+	album func(album *catalog.Album) bool
 	// track tells the favorite tracks.
-	track func(track *media.Track) bool
+	track func(track *catalog.Track) bool
 }
 
 // The fake stands in for the TUI's marks.
 var _ view.Marks = fakeMarks{album: nil, track: nil}
 
 // Album reports what the album predicate says.
-func (f fakeMarks) Album(album *media.Album) bool { return f.album(album) }
+func (f fakeMarks) Album(album *catalog.Album) bool { return f.album(album) }
 
 // Artist reports that no artist is a favorite.
-func (fakeMarks) Artist(*media.Artist) bool { return false }
+func (fakeMarks) Artist(*catalog.Artist) bool { return false }
 
 // Track reports what the track predicate says.
-func (f fakeMarks) Track(track *media.Track) bool { return f.track(track) }
+func (f fakeMarks) Track(track *catalog.Track) bool { return f.track(track) }
 
 // Queued reports that no queue entry is a favorite.
 func (fakeMarks) Queued(*playback.Item) bool { return false }
@@ -221,7 +221,7 @@ func TestDrawSearchNothingFound(t *testing.T) {
 	require.Len(t, answers, 3)
 
 	for i := range answers[:2] {
-		answers[i].answer = search.Answer{Results: media.Results{}, Took: time.Millisecond}
+		answers[i].answer = search.Answer{Results: catalog.Results{}, Took: time.Millisecond}
 		s.answer(&answers[i])
 	}
 
@@ -322,7 +322,7 @@ func TestFavorite(t *testing.T) {
 	group := slices.IndexFunc(s.groups, func(group sourceGroup) bool { return group.source.Key == source.LocalKey })
 	require.GreaterOrEqual(t, group, 0)
 
-	yes := fakeMarks{album: func(*media.Album) bool { return true }, track: func(*media.Track) bool { return true }}
+	yes := fakeMarks{album: func(*catalog.Album) bool { return true }, track: func(*catalog.Track) bool { return true }}
 
 	for _, kind := range []resultKind{kindAlbum, kindTrack} {
 		line := resultLine{group: group, index: 0, what: lineItem, kind: kind}
@@ -347,8 +347,8 @@ func TestDrawMarks(t *testing.T) {
 	area := layout.Rect{Col: 0, Row: 0, Width: 80, Height: 17}
 
 	marks := fakeMarks{
-		album: func(album *media.Album) bool { return album.Title == "Geogaddi" },
-		track: func(*media.Track) bool { return false },
+		album: func(album *catalog.Album) bool { return album.Title == "Geogaddi" },
+		track: func(*catalog.Track) bool { return false },
 	}
 	s.Draw(cv, &area, &view.Frame{Playback: nil, Marks: marks, Control: nil, Covers: nil}, pal)
 

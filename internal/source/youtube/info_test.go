@@ -11,7 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 )
 
 // TestSearchTracks covers the videos of a flat search. Each plays by its ID and is by its
@@ -26,7 +26,7 @@ func TestSearchTracks(t *testing.T) {
 	tracks := listing.tracks(testKey, lockedAvailability)
 	require.Len(t, tracks, 3)
 
-	assert.Equal(t, media.Track{
+	assert.Equal(t, catalog.Track{
 		Source: testKey, Ref: "nTR4o5Qy9dk", Title: "Night Drive (Official Video)", Artist: "The Coastals", Album: "",
 		AlbumRef: "nTR4o5Qy9dk", Genre: "", Format: audio.Format{}, Gain: audio.Gain{}, Year: 0, Disc: 0,
 		Number: 0, Duration: 213 * time.Second,
@@ -43,7 +43,7 @@ func TestSearchPlaylists(t *testing.T) {
 	listing, err := decodeEntry(fixture(t, "playlist-search.json"))
 	require.NoError(t, err)
 
-	assert.Equal(t, []media.Playlist{
+	assert.Equal(t, []catalog.Playlist{
 		{
 			Source: testKey, Ref: "PLfakeNightDriveMix0000000000000001", Title: "Night Drive Essentials",
 			Owner: "Night Curator", Count: 0, Duration: 0,
@@ -63,7 +63,7 @@ func TestPlaylistListing(t *testing.T) {
 	listing, err := decodeEntry(fixture(t, "playlist.json"))
 	require.NoError(t, err)
 
-	assert.Equal(t, media.Playlist{
+	assert.Equal(t, catalog.Playlist{
 		Source: testKey, Ref: "PLfakeNightDriveMix0000000000000001", Title: "Night Drive Essentials",
 		Owner: "Night Curator", Count: 3, Duration: 0,
 	}, listing.playlist(testKey))

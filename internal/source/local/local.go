@@ -10,7 +10,7 @@ import (
 	"path/filepath"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
@@ -36,7 +36,7 @@ func Item(path string) playback.Item {
 		Artist:   "",
 		Album:    "",
 		AlbumRef: "", Genre: "",
-		From:       media.Origin{Source: "", Ref: ""},
+		From:       catalog.Origin{Source: "", Ref: ""},
 		Format:     audio.Format{Codec: "", BitDepth: 0, SampleRate: 0, Bitrate: 0},
 		Gain:       audio.Gain{},
 		Year:       0,

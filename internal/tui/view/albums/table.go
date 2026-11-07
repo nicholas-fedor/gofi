@@ -7,8 +7,8 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/format"
-	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/style"
@@ -152,7 +152,7 @@ func genreColumns(area *layout.Rect, right int) ([]table.Column, bool) {
 //
 // Returns:
 //   - table.Row: the row, marked when the current item plays from the album.
-func albumRow(album *media.Album, playing *playback.Item, now time.Time) table.Row {
+func albumRow(album *catalog.Album, playing *playback.Item, now time.Time) table.Row {
 	return table.Row{
 		Cells: []string{
 			album.Title, album.Artist, format.Year(album.Year), format.AlbumLength(album.Duration),

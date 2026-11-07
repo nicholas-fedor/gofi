@@ -10,7 +10,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
@@ -61,8 +61,8 @@ type request struct {
 	// limit is the most entries the page of a listing holds, or 0 for AlbumTracks and
 	// PlaylistTracks.
 	limit int
-	// sort is the order of an Albums call, or [media.SortAdded] for the other methods.
-	sort media.AlbumSort
+	// sort is the order of an Albums call, or [catalog.SortAdded] for the other methods.
+	sort catalog.AlbumSort
 	// kind is the method called.
 	kind kind
 }
@@ -84,15 +84,15 @@ type entry struct {
 // to, so readers copy them without holding the lock.
 type answer struct {
 	// tracks are the tracks an AlbumTracks or a PlaylistTracks call returned.
-	tracks []media.Track
+	tracks []catalog.Track
 	// playlists is the page a Playlists call returned.
-	playlists media.Page[media.Playlist]
+	playlists catalog.Page[catalog.Playlist]
 	// albums is the page an Albums call returned.
-	albums media.Page[media.Album]
+	albums catalog.Page[catalog.Album]
 	// artists is the page an Artists call returned.
-	artists media.Page[media.Artist]
+	artists catalog.Page[catalog.Artist]
 	// trackPage is the page a Tracks call returned.
-	trackPage media.Page[media.Track]
+	trackPage catalog.Page[catalog.Track]
 }
 
 // The methods a request can call.
@@ -154,10 +154,10 @@ func New(next source.Browser, ttl time.Duration, size int) *Browser {
 //   - album: the Ref of the album.
 //
 // Returns:
-//   - []media.Track: the tracks, which the caller may change.
+//   - []catalog.Track: the tracks, which the caller may change.
 //   - error: the failure next returned.
-func (b *Browser) AlbumTracks(ctx context.Context, album string) ([]media.Track, error) {
-	req := request{ref: album, offset: 0, limit: 0, sort: media.SortAdded, kind: kindAlbumTracks}
+func (b *Browser) AlbumTracks(ctx context.Context, album string) ([]catalog.Track, error) {
+	req := request{ref: album, offset: 0, limit: 0, sort: catalog.SortAdded, kind: kindAlbumTracks}
 
 	held, gen, ok := b.lookup(req)
 	if ok {
@@ -170,15 +170,15 @@ func (b *Browser) AlbumTracks(ctx context.Context, album string) ([]media.Track,
 	}
 
 	b.keep(ctx, req, gen, answer{
-		albums: media.Page[media.Album]{}, artists: media.Page[media.Artist]{},
-		trackPage: media.Page[media.Track]{}, playlists: media.Page[media.Playlist]{}, tracks: tracks,
+		albums: catalog.Page[catalog.Album]{}, artists: catalog.Page[catalog.Artist]{},
+		trackPage: catalog.Page[catalog.Track]{}, playlists: catalog.Page[catalog.Playlist]{}, tracks: tracks,
 	})
 
 	return tracks, nil
 }
 
 // Albums returns one page of albums. It answers from the cache when it holds a fresh answer to
-// the same query in the same order. Otherwise it asks next. A [media.SortRandom] page is kept
+// the same query in the same order. Otherwise it asks next. A [catalog.SortRandom] page is kept
 // like any other, so the same sample comes back until it goes stale or Refresh drops it.
 //
 // Parameters:
@@ -186,9 +186,9 @@ func (b *Browser) AlbumTracks(ctx context.Context, album string) ([]media.Track,
 //   - query: the page to return.
 //
 // Returns:
-//   - media.Page[media.Album]: the page, whose albums the caller may change.
+//   - catalog.Page[catalog.Album]: the page, whose albums the caller may change.
 //   - error: the failure next returned.
-func (b *Browser) Albums(ctx context.Context, query media.AlbumQuery) (media.Page[media.Album], error) {
+func (b *Browser) Albums(ctx context.Context, query catalog.AlbumQuery) (catalog.Page[catalog.Album], error) {
 	req := request{ref: query.Artist, offset: query.Offset, limit: query.Limit, sort: query.Sort, kind: kindAlbums}
 
 	held, gen, ok := b.lookup(req)
@@ -198,12 +198,12 @@ func (b *Browser) Albums(ctx context.Context, query media.AlbumQuery) (media.Pag
 
 	page, err := b.next.Albums(ctx, query)
 	if err != nil {
-		return media.Page[media.Album]{}, err //nolint:wrapcheck // The cache passes next's error through unchanged.
+		return catalog.Page[catalog.Album]{}, err //nolint:wrapcheck // The cache passes next's error through unchanged.
 	}
 
 	b.keep(ctx, req, gen, answer{
-		albums: page, artists: media.Page[media.Artist]{}, trackPage: media.Page[media.Track]{},
-		playlists: media.Page[media.Playlist]{}, tracks: nil,
+		albums: page, artists: catalog.Page[catalog.Artist]{}, trackPage: catalog.Page[catalog.Track]{},
+		playlists: catalog.Page[catalog.Playlist]{}, tracks: nil,
 	})
 
 	return page, nil
@@ -317,7 +317,7 @@ func (a answer) clone() answer {
 //   - page: the page.
 //
 // Returns:
-//   - media.Page[T]: the copy.
-func clonePage[T any](page media.Page[T]) media.Page[T] {
-	return media.Page[T]{Items: slices.Clone(page.Items), Total: page.Total}
+//   - catalog.Page[T]: the copy.
+func clonePage[T any](page catalog.Page[T]) catalog.Page[T] {
+	return catalog.Page[T]{Items: slices.Clone(page.Items), Total: page.Total}
 }

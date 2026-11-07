@@ -8,11 +8,11 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/changes"
 	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
-	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/style"
@@ -25,7 +25,7 @@ import (
 // pageMsg delivers one page of a source's playlists, one row per playlist, or why it could not
 // be loaded.
 type pageMsg struct {
-	list.PageMsg[media.Album]
+	list.PageMsg[catalog.Album]
 }
 
 // tracksMsg delivers the tracks of the playlist the detail asked for, or why they could not be
@@ -38,7 +38,7 @@ type tracksMsg struct {
 	// ref is the Ref of the playlist.
 	ref string
 	// tracks are the playlist's tracks.
-	tracks []media.Track
+	tracks []catalog.Track
 	// entries are the entries of one of gofi's own playlists, one per track, or nil.
 	entries []playlists.Entry
 	// favorites are the favorites of the Favorites detail, one per track, or nil.

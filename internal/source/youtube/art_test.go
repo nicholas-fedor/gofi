@@ -19,8 +19,8 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e/fake/googletest"
 	"github.com/nicholas-fedor/gofi/e2e/fake/youtubetest"
 	"github.com/nicholas-fedor/gofi/e2e/fake/ytdlptest"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
-	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
@@ -56,7 +56,7 @@ func TestArt(t *testing.T) {
 	)
 	src := newTestSource(t, yt, server)
 
-	_, err := src.Search(t.Context(), "night drive", media.KindAll, 5)
+	_, err := src.Search(t.Context(), "night drive", catalog.KindAll, 5)
 	require.NoError(t, err)
 
 	_, _, err = src.Link(t.Context(), "https://music.youtube.com/watch?v=Xb1-3_zQ0aA")

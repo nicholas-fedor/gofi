@@ -13,7 +13,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/artwork"
@@ -146,26 +146,26 @@ func (l *fakeLineup) Tallied(key string, total int) {
 func (noCovers) Cover(string, string, artwork.TileSize, color.Color) *artwork.Tile { return nil }
 
 // Album reports that no album is a favorite.
-func (noMarks) Album(*media.Album) bool { return false }
+func (noMarks) Album(*catalog.Album) bool { return false }
 
 // Artist reports that no artist is a favorite.
-func (noMarks) Artist(*media.Artist) bool { return false }
+func (noMarks) Artist(*catalog.Artist) bool { return false }
 
 // Queued reports that no queue entry is a favorite.
 func (noMarks) Queued(*playback.Item) bool { return false }
 
 // Track reports that no track is a favorite.
-func (noMarks) Track(*media.Track) bool { return false }
+func (noMarks) Track(*catalog.Track) bool { return false }
 
 // localSorts returns the orders the local files list albums in.
-func localSorts() []media.AlbumSort {
-	return []media.AlbumSort{media.SortAdded, media.SortName, media.SortArtist, media.SortYear}
+func localSorts() []catalog.AlbumSort {
+	return []catalog.AlbumSort{catalog.SortAdded, catalog.SortName, catalog.SortArtist, catalog.SortYear}
 }
 
 // serverSorts returns the orders a server lists albums in.
-func serverSorts() []media.AlbumSort {
-	return []media.AlbumSort{
-		media.SortAdded, media.SortName, media.SortArtist, media.SortYear, media.SortPlays, media.SortRandom,
+func serverSorts() []catalog.AlbumSort {
+	return []catalog.AlbumSort{
+		catalog.SortAdded, catalog.SortName, catalog.SortArtist, catalog.SortYear, catalog.SortPlays, catalog.SortRandom,
 	}
 }
 
@@ -305,8 +305,8 @@ func TestNew(t *testing.T) {
 
 	assert.Empty(t, s.Source())
 	assert.Equal(t, Artist{Ref: "", Name: ""}, s.Artist())
-	assert.Equal(t, media.SortYear, s.order.artist)
-	assert.Equal(t, media.SortAdded, s.order.all)
+	assert.Equal(t, catalog.SortYear, s.order.artist)
+	assert.Equal(t, catalog.SortAdded, s.order.all)
 	assert.Equal(t, 1, s.grid.Visible())
 	assert.Nil(t, s.Load(), "there is no source to list")
 }
@@ -337,7 +337,7 @@ func TestShow(t *testing.T) {
 	s.Show()
 
 	assert.Empty(t, s.Source())
-	assert.Equal(t, []media.AlbumSort{media.SortAdded}, s.Orders())
+	assert.Equal(t, []catalog.AlbumSort{catalog.SortAdded}, s.Orders())
 }
 
 // TestRescan covers listing the local files again with the cursor kept. The album under it is
@@ -421,32 +421,32 @@ func TestFilter(t *testing.T) {
 func TestOrders(t *testing.T) {
 	t.Parallel()
 
-	added := []media.AlbumSort{media.SortAdded}
+	added := []catalog.AlbumSort{catalog.SortAdded}
 	every, one := Artist{Ref: "", Name: ""}, Artist{Ref: "ar-1", Name: designtest.AlbumsArtist}
 
 	// tests lists the orders offered and chosen, with the orders the menu lists and uses.
 	tests := []struct {
 		name                  string
-		offered, want         []media.AlbumSort
-		all, artist           media.AlbumSort
-		wantAll, wantArtist   media.AlbumSort
+		offered, want         []catalog.AlbumSort
+		all, artist           catalog.AlbumSort
+		wantAll, wantArtist   catalog.AlbumSort
 		samplesAll, sampleArt bool
 	}{
 		{
-			name: "defaults", offered: localSorts(), want: localSorts(), all: media.SortAdded,
-			artist: media.SortYear, wantAll: media.SortAdded, wantArtist: media.SortYear,
+			name: "defaults", offered: localSorts(), want: localSorts(), all: catalog.SortAdded,
+			artist: catalog.SortYear, wantAll: catalog.SortAdded, wantArtist: catalog.SortYear,
 		},
 		{
-			name: "offered", offered: serverSorts(), want: serverSorts(), all: media.SortRandom,
-			artist: media.SortPlays, wantAll: media.SortRandom, wantArtist: media.SortPlays, samplesAll: true,
+			name: "offered", offered: serverSorts(), want: serverSorts(), all: catalog.SortRandom,
+			artist: catalog.SortPlays, wantAll: catalog.SortRandom, wantArtist: catalog.SortPlays, samplesAll: true,
 		},
 		{
-			name: "not offered", offered: localSorts(), want: localSorts(), all: media.SortRandom,
-			artist: media.SortPlays, wantAll: media.SortAdded, wantArtist: media.SortAdded,
+			name: "not offered", offered: localSorts(), want: localSorts(), all: catalog.SortRandom,
+			artist: catalog.SortPlays, wantAll: catalog.SortAdded, wantArtist: catalog.SortAdded,
 		},
 		{
-			name: "none named", offered: nil, want: added, all: media.SortName, artist: media.SortYear,
-			wantAll: media.SortAdded, wantArtist: media.SortAdded,
+			name: "none named", offered: nil, want: added, all: catalog.SortName, artist: catalog.SortYear,
+			wantAll: catalog.SortAdded, wantArtist: catalog.SortAdded,
 		},
 	}
 
@@ -462,12 +462,12 @@ func TestOrders(t *testing.T) {
 			assert.Equal(t, tt.wantAll, o.inUse(every))
 			assert.Equal(t, tt.wantArtist, o.inUse(one))
 			assert.Equal(t, tt.wantArtist, o.supported(o.artist))
-			assert.Equal(t, tt.samplesAll, o.inUse(every) == media.SortRandom)
-			assert.Equal(t, tt.sampleArt, o.inUse(one) == media.SortRandom)
+			assert.Equal(t, tt.samplesAll, o.inUse(every) == catalog.SortRandom)
+			assert.Equal(t, tt.sampleArt, o.inUse(one) == catalog.SortRandom)
 
 			if len(tt.offered) > 0 {
-				tt.offered[0] = media.SortRandom
-				assert.Equal(t, media.SortAdded, o.offered[0], "the orders are a copy")
+				tt.offered[0] = catalog.SortRandom
+				assert.Equal(t, catalog.SortAdded, o.offered[0], "the orders are a copy")
 			}
 		})
 	}
@@ -484,5 +484,5 @@ func TestFavoritesOnlyOrder(t *testing.T) {
 	assert.True(t, o.favoritesOnly(Artist{Ref: "", Name: ""}, true))
 	assert.False(t, o.favoritesOnly(Artist{Ref: "", Name: ""}, false), "gofi keeps no favorites")
 	assert.False(t, o.favoritesOnly(Artist{Ref: "ar-1", Name: "Air"}, true), "one artist's albums list in an order alone")
-	assert.Equal(t, media.SortYear, o.chosen(Artist{Ref: "ar-1", Name: "Air"}))
+	assert.Equal(t, catalog.SortYear, o.chosen(Artist{Ref: "ar-1", Name: "Air"}))
 }

@@ -6,19 +6,19 @@ package view
 import (
 	"iter"
 
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
-	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 )
 
 // Marks tells which of the rows a view shows are favorites, as far as the TUI has asked.
 type Marks interface {
 	// Album reports whether an album is a favorite.
-	Album(album *media.Album) bool
+	Album(album *catalog.Album) bool
 	// Artist reports whether an artist is a favorite.
-	Artist(artist *media.Artist) bool
+	Artist(artist *catalog.Artist) bool
 	// Track reports whether a track is a favorite.
-	Track(track *media.Track) bool
+	Track(track *catalog.Track) bool
 	// Queued reports whether a queue entry's item is a favorite.
 	Queued(item *playback.Item) bool
 }
@@ -38,7 +38,7 @@ type UnfavorMsg struct {
 //
 // Returns:
 //   - []favorites.Key: keys with the albums'.
-func AlbumKeys(keys []favorites.Key, albums iter.Seq[media.Album]) []favorites.Key {
+func AlbumKeys(keys []favorites.Key, albums iter.Seq[catalog.Album]) []favorites.Key {
 	for album := range albums {
 		keys = append(keys, favorites.AlbumKey(&album))
 	}
@@ -54,7 +54,7 @@ func AlbumKeys(keys []favorites.Key, albums iter.Seq[media.Album]) []favorites.K
 //
 // Returns:
 //   - []favorites.Key: keys with the tracks'.
-func TrackKeys(keys []favorites.Key, tracks iter.Seq[media.Track]) []favorites.Key {
+func TrackKeys(keys []favorites.Key, tracks iter.Seq[catalog.Track]) []favorites.Key {
 	for track := range tracks {
 		keys = append(keys, favorites.TrackKey(track.Source, track.Ref))
 	}

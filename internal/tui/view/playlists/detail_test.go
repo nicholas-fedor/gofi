@@ -12,9 +12,9 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
-	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/keymap"
@@ -55,14 +55,14 @@ func builtinRig(t *testing.T, row int) *rig {
 
 // soundCloudAvailability reports the preview and the blocked track, as the SoundCloud source's
 // listings say of them.
-func soundCloudAvailability(_, ref string) media.Availability {
+func soundCloudAvailability(_, ref string) catalog.Availability {
 	switch ref {
 	case previewRef:
-		return media.PreviewOnly
+		return catalog.PreviewOnly
 	case blockedRef:
-		return media.Unavailable
+		return catalog.Unavailable
 	default:
-		return media.Available
+		return catalog.Available
 	}
 }
 
@@ -71,9 +71,9 @@ func soundCloudAvailability(_, ref string) media.Availability {
 func soundCloudDetail(t *testing.T) *openPlaylist {
 	t.Helper()
 
-	likes := media.Album{Source: designtest.SoundCloudKey, Ref: "likes", Title: "Likes", Artist: "nick"}
+	likes := catalog.Album{Source: designtest.SoundCloudKey, Ref: "likes", Title: "Likes", Artist: "nick"}
 	s := newDetail(&likes, &view.Runtime{Gone: soundCloudAvailability, Call: testCall(t)})
-	s.list.Tracks = []media.Track{
+	s.list.Tracks = []catalog.Track{
 		{
 			Source: designtest.SoundCloudKey, Ref: previewRef, Title: "Teaser", Artist: "label",
 			Duration: designtest.MinSec(0, 30),
@@ -103,7 +103,7 @@ func TestDetailLoads(t *testing.T) {
 
 	var asked string
 
-	cmd := s.load(ctx, 2, func(ctx context.Context, ref string) ([]media.Track, error) {
+	cmd := s.load(ctx, 2, func(ctx context.Context, ref string) ([]catalog.Track, error) {
 		asked = ref
 
 		return designtest.LikedTracks(), ctx.Err()
@@ -157,7 +157,7 @@ func TestDetailKeys(t *testing.T) {
 
 	r := likedRig(t)
 	open := r.s.detail
-	items := playback.ListQueue(open.list.Tracks, media.Origin{Source: designtest.YouTubeKey, Ref: designtest.LikedRef})
+	items := playback.ListQueue(open.list.Tracks, catalog.Origin{Source: designtest.YouTubeKey, Ref: designtest.LikedRef})
 
 	mock.InOrder(
 		r.ctrl.EXPECT().Play(mock.Anything, items, 1).Return(nil).Once(),

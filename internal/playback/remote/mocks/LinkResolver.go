@@ -10,7 +10,7 @@ package mocks
 import (
 	"context"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	mock "github.com/stretchr/testify/mock"
 )
 
@@ -51,24 +51,24 @@ func (_m *MockLinkResolver) EXPECT() *MockLinkResolver_Expecter {
 }
 
 // Links provides a mock function for the type MockLinkResolver
-func (_mock *MockLinkResolver) Links(ctx context.Context, links []string) ([]media.Track, int, error) {
+func (_mock *MockLinkResolver) Links(ctx context.Context, links []string) ([]catalog.Track, int, error) {
 	ret := _mock.Called(ctx, links)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Links")
 	}
 
-	var r0 []media.Track
+	var r0 []catalog.Track
 	var r1 int
 	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, []string) ([]media.Track, int, error)); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, []string) ([]catalog.Track, int, error)); ok {
 		return returnFunc(ctx, links)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, []string) []media.Track); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, []string) []catalog.Track); ok {
 		r0 = returnFunc(ctx, links)
 	} else {
 		if ret.Get(0) != nil {
-			r0 = ret.Get(0).([]media.Track)
+			r0 = ret.Get(0).([]catalog.Track)
 		}
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, []string) int); ok {
@@ -114,12 +114,12 @@ func (_c *MockLinkResolver_Links_Call) Run(run func(ctx context.Context, links [
 	return _c
 }
 
-func (_c *MockLinkResolver_Links_Call) Return(tracks []media.Track, n int, err error) *MockLinkResolver_Links_Call {
+func (_c *MockLinkResolver_Links_Call) Return(tracks []catalog.Track, n int, err error) *MockLinkResolver_Links_Call {
 	_c.Call.Return(tracks, n, err)
 	return _c
 }
 
-func (_c *MockLinkResolver_Links_Call) RunAndReturn(run func(ctx context.Context, links []string) ([]media.Track, int, error)) *MockLinkResolver_Links_Call {
+func (_c *MockLinkResolver_Links_Call) RunAndReturn(run func(ctx context.Context, links []string) ([]catalog.Track, int, error)) *MockLinkResolver_Links_Call {
 	_c.Call.Return(run)
 	return _c
 }

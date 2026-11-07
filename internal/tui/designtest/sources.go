@@ -14,7 +14,7 @@ import (
 	"github.com/adrg/xdg"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	soundcloudkind "github.com/nicholas-fedor/gofi/internal/source/kinds/soundcloud"
@@ -230,10 +230,10 @@ func (f *SourceAdmin) SetInSearch(_ context.Context, key string, on bool) error 
 // Search finds nothing.
 //
 // Returns:
-//   - media.Results: no matches.
+//   - catalog.Results: no matches.
 //   - error: nil.
-func (s *TestedServer) Search(context.Context, string, media.Kind, int) (media.Results, error) {
-	return media.Results{Artists: nil, Albums: nil, Tracks: nil, Playlists: nil}, nil
+func (s *TestedServer) Search(context.Context, string, catalog.Kind, int) (catalog.Results, error) {
+	return catalog.Results{Artists: nil, Albums: nil, Tracks: nil, Playlists: nil}, nil
 }
 
 // Test counts the test and returns Err, as a server's test reads nothing of the account.

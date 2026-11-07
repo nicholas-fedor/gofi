@@ -11,8 +11,8 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
-	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/view"
 	"github.com/nicholas-fedor/gofi/internal/tui/widget/list"
@@ -20,7 +20,7 @@ import (
 
 // pageMsg delivers one page of a source's albums, or why it could not be loaded.
 type pageMsg struct {
-	list.PageMsg[media.Album]
+	list.PageMsg[catalog.Album]
 }
 
 // favoriteAlbums lists the favorite albums of one source, newest first, as the source lists its
@@ -98,9 +98,9 @@ func (s *State) Update(msg tea.Msg) (tea.Cmd, bool) {
 //   - album: the Ref of the album.
 //
 // Returns:
-//   - []media.Track: the tracks.
+//   - []catalog.Track: the tracks.
 //   - error: the source's failure.
-func (b favoriteAlbums) AlbumTracks(ctx context.Context, album string) ([]media.Track, error) {
+func (b favoriteAlbums) AlbumTracks(ctx context.Context, album string) ([]catalog.Track, error) {
 	tracks, err := b.browser.AlbumTracks(ctx, album)
 	if err != nil {
 		return nil, fmt.Errorf("list album: %w", err)
@@ -119,17 +119,17 @@ func (b favoriteAlbums) AlbumTracks(ctx context.Context, album string) ([]media.
 //   - query: the page to return.
 //
 // Returns:
-//   - media.Page[media.Album]: the albums, with how many favorite albums the source has as the
+//   - catalog.Page[catalog.Album]: the albums, with how many favorite albums the source has as the
 //     total.
 //   - error: the failure to list the favorites.
-func (b favoriteAlbums) Albums(ctx context.Context, query media.AlbumQuery) (media.Page[media.Album], error) {
+func (b favoriteAlbums) Albums(ctx context.Context, query catalog.AlbumQuery) (catalog.Page[catalog.Album], error) {
 	favs, err := b.lister.From(ctx, favorites.KindAlbum, b.key,
-		media.ListQuery{Offset: query.Offset, Limit: query.Limit})
+		catalog.ListQuery{Offset: query.Offset, Limit: query.Limit})
 	if err != nil {
-		return media.Page[media.Album]{}, fmt.Errorf("list favorite albums: %w", err)
+		return catalog.Page[catalog.Album]{}, fmt.Errorf("list favorite albums: %w", err)
 	}
 
-	rows := make([]media.Album, 0, len(favs.Items))
+	rows := make([]catalog.Album, 0, len(favs.Items))
 
 	for i := range favs.Items {
 		rows = append(rows, favs.Items[i].AsAlbum())
@@ -151,7 +151,7 @@ func (b favoriteAlbums) Albums(ctx context.Context, query media.AlbumQuery) (med
 
 	lookups.Wait()
 
-	return media.Page[media.Album]{Items: rows, Total: favs.Total}, nil
+	return catalog.Page[catalog.Album]{Items: rows, Total: favs.Total}, nil
 }
 
 // follow takes what the TUI hands the views, which the Albums view follows whether it shows or not:
@@ -222,7 +222,7 @@ func (s *State) land(msg *pageMsg) tea.Cmd {
 	}
 
 	total, more := s.albums.Length()
-	counts := s.artist.Ref == "" && s.order.inUse(s.artist) != media.SortRandom && !s.listsFavorites()
+	counts := s.artist.Ref == "" && s.order.inUse(s.artist) != catalog.SortRandom && !s.listsFavorites()
 
 	if !more && counts {
 		s.rt.Lineup.Tallied(msg.Key, total)
@@ -249,18 +249,18 @@ func (s *State) land(msg *pageMsg) tea.Cmd {
 //   - src: the active source.
 //
 // Returns:
-//   - list.Pager[media.Album]: the pager, which reads nothing of the state when it asks.
-func (s *State) pager(src *source.Connection) list.Pager[media.Album] {
+//   - list.Pager[catalog.Album]: the pager, which reads nothing of the state when it asks.
+func (s *State) pager(src *source.Connection) list.Pager[catalog.Album] {
 	browser, artist, order := src.Browser, s.artist.Ref, s.order.inUse(s.artist)
 
 	if s.listsFavorites() {
 		browser = favoriteAlbums{lister: s.rt.Favorites, browser: browser, key: src.Key}
 	}
 
-	return func(ctx context.Context, offset, limit int) (media.Page[media.Album], error) {
-		page, err := browser.Albums(ctx, media.AlbumQuery{Artist: artist, Offset: offset, Limit: limit, Sort: order})
+	return func(ctx context.Context, offset, limit int) (catalog.Page[catalog.Album], error) {
+		page, err := browser.Albums(ctx, catalog.AlbumQuery{Artist: artist, Offset: offset, Limit: limit, Sort: order})
 		if err != nil {
-			return media.Page[media.Album]{}, fmt.Errorf("load albums: %w", err)
+			return catalog.Page[catalog.Album]{}, fmt.Errorf("load albums: %w", err)
 		}
 
 		return page, nil
@@ -295,7 +295,7 @@ func (s *State) startOver(why view.Relist) {
 // Parameters:
 //   - ctx: bounds the request.
 //   - album: the album.
-func (b favoriteAlbums) tally(ctx context.Context, album *media.Album) {
+func (b favoriteAlbums) tally(ctx context.Context, album *catalog.Album) {
 	tracks, err := b.browser.AlbumTracks(ctx, album.Ref)
 	if err != nil || len(tracks) == 0 {
 		return

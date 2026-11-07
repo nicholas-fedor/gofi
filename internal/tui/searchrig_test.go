@@ -10,8 +10,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
-	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/canvas"
@@ -32,8 +32,8 @@ const searchMarkCol = 25
 //
 // Returns:
 //   - *listsRig: the rig.
-//   - media.Results: what the local files found.
-func favSearchRig(t *testing.T) (*listsRig, media.Results) {
+//   - catalog.Results: what the local files found.
+func favSearchRig(t *testing.T) (*listsRig, catalog.Results) {
 	t.Helper()
 
 	r := newListsRig(t)

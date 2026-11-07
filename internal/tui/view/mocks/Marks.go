@@ -8,7 +8,7 @@
 package mocks
 
 import (
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	mock "github.com/stretchr/testify/mock"
 )
@@ -50,7 +50,7 @@ func (_m *MockMarks) EXPECT() *MockMarks_Expecter {
 }
 
 // Album provides a mock function for the type MockMarks
-func (_mock *MockMarks) Album(album *media.Album) bool {
+func (_mock *MockMarks) Album(album *catalog.Album) bool {
 	ret := _mock.Called(album)
 
 	if len(ret) == 0 {
@@ -58,7 +58,7 @@ func (_mock *MockMarks) Album(album *media.Album) bool {
 	}
 
 	var r0 bool
-	if returnFunc, ok := ret.Get(0).(func(*media.Album) bool); ok {
+	if returnFunc, ok := ret.Get(0).(func(*catalog.Album) bool); ok {
 		r0 = returnFunc(album)
 	} else {
 		r0 = ret.Get(0).(bool)
@@ -72,16 +72,16 @@ type MockMarks_Album_Call struct {
 }
 
 // Album is a helper method to define mock.On call
-//   - album *media.Album
+//   - album *catalog.Album
 func (_e *MockMarks_Expecter) Album(album any) *MockMarks_Album_Call {
 	return &MockMarks_Album_Call{Call: _e.mock.On("Album", album)}
 }
 
-func (_c *MockMarks_Album_Call) Run(run func(album *media.Album)) *MockMarks_Album_Call {
+func (_c *MockMarks_Album_Call) Run(run func(album *catalog.Album)) *MockMarks_Album_Call {
 	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 *media.Album
+		var arg0 *catalog.Album
 		if args[0] != nil {
-			arg0 = args[0].(*media.Album)
+			arg0 = args[0].(*catalog.Album)
 		}
 		run(
 			arg0,
@@ -95,13 +95,13 @@ func (_c *MockMarks_Album_Call) Return(b bool) *MockMarks_Album_Call {
 	return _c
 }
 
-func (_c *MockMarks_Album_Call) RunAndReturn(run func(album *media.Album) bool) *MockMarks_Album_Call {
+func (_c *MockMarks_Album_Call) RunAndReturn(run func(album *catalog.Album) bool) *MockMarks_Album_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // Artist provides a mock function for the type MockMarks
-func (_mock *MockMarks) Artist(artist *media.Artist) bool {
+func (_mock *MockMarks) Artist(artist *catalog.Artist) bool {
 	ret := _mock.Called(artist)
 
 	if len(ret) == 0 {
@@ -109,7 +109,7 @@ func (_mock *MockMarks) Artist(artist *media.Artist) bool {
 	}
 
 	var r0 bool
-	if returnFunc, ok := ret.Get(0).(func(*media.Artist) bool); ok {
+	if returnFunc, ok := ret.Get(0).(func(*catalog.Artist) bool); ok {
 		r0 = returnFunc(artist)
 	} else {
 		r0 = ret.Get(0).(bool)
@@ -123,16 +123,16 @@ type MockMarks_Artist_Call struct {
 }
 
 // Artist is a helper method to define mock.On call
-//   - artist *media.Artist
+//   - artist *catalog.Artist
 func (_e *MockMarks_Expecter) Artist(artist any) *MockMarks_Artist_Call {
 	return &MockMarks_Artist_Call{Call: _e.mock.On("Artist", artist)}
 }
 
-func (_c *MockMarks_Artist_Call) Run(run func(artist *media.Artist)) *MockMarks_Artist_Call {
+func (_c *MockMarks_Artist_Call) Run(run func(artist *catalog.Artist)) *MockMarks_Artist_Call {
 	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 *media.Artist
+		var arg0 *catalog.Artist
 		if args[0] != nil {
-			arg0 = args[0].(*media.Artist)
+			arg0 = args[0].(*catalog.Artist)
 		}
 		run(
 			arg0,
@@ -146,7 +146,7 @@ func (_c *MockMarks_Artist_Call) Return(b bool) *MockMarks_Artist_Call {
 	return _c
 }
 
-func (_c *MockMarks_Artist_Call) RunAndReturn(run func(artist *media.Artist) bool) *MockMarks_Artist_Call {
+func (_c *MockMarks_Artist_Call) RunAndReturn(run func(artist *catalog.Artist) bool) *MockMarks_Artist_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -203,7 +203,7 @@ func (_c *MockMarks_Queued_Call) RunAndReturn(run func(item *playback.Item) bool
 }
 
 // Track provides a mock function for the type MockMarks
-func (_mock *MockMarks) Track(track *media.Track) bool {
+func (_mock *MockMarks) Track(track *catalog.Track) bool {
 	ret := _mock.Called(track)
 
 	if len(ret) == 0 {
@@ -211,7 +211,7 @@ func (_mock *MockMarks) Track(track *media.Track) bool {
 	}
 
 	var r0 bool
-	if returnFunc, ok := ret.Get(0).(func(*media.Track) bool); ok {
+	if returnFunc, ok := ret.Get(0).(func(*catalog.Track) bool); ok {
 		r0 = returnFunc(track)
 	} else {
 		r0 = ret.Get(0).(bool)
@@ -225,16 +225,16 @@ type MockMarks_Track_Call struct {
 }
 
 // Track is a helper method to define mock.On call
-//   - track *media.Track
+//   - track *catalog.Track
 func (_e *MockMarks_Expecter) Track(track any) *MockMarks_Track_Call {
 	return &MockMarks_Track_Call{Call: _e.mock.On("Track", track)}
 }
 
-func (_c *MockMarks_Track_Call) Run(run func(track *media.Track)) *MockMarks_Track_Call {
+func (_c *MockMarks_Track_Call) Run(run func(track *catalog.Track)) *MockMarks_Track_Call {
 	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 *media.Track
+		var arg0 *catalog.Track
 		if args[0] != nil {
-			arg0 = args[0].(*media.Track)
+			arg0 = args[0].(*catalog.Track)
 		}
 		run(
 			arg0,
@@ -248,7 +248,7 @@ func (_c *MockMarks_Track_Call) Return(b bool) *MockMarks_Track_Call {
 	return _c
 }
 
-func (_c *MockMarks_Track_Call) RunAndReturn(run func(track *media.Track) bool) *MockMarks_Track_Call {
+func (_c *MockMarks_Track_Call) RunAndReturn(run func(track *catalog.Track) bool) *MockMarks_Track_Call {
 	_c.Call.Return(run)
 	return _c
 }

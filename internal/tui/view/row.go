@@ -4,11 +4,11 @@
 package view
 
 import (
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/library/history"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/library/stations/directory"
-	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 )
 
@@ -27,11 +27,11 @@ type Row struct {
 	// the favorite key marks it.
 	Found *directory.Station
 	// Artist is the row's artist.
-	Artist media.Artist
+	Artist catalog.Artist
 	// Album is the row's album.
-	Album media.Album
+	Album catalog.Album
 	// Track is the row's track.
-	Track media.Track
+	Track catalog.Track
 	// Kind is what the row is.
 	Kind favorites.Kind
 }
@@ -45,8 +45,8 @@ type Row struct {
 //   - Row: the row.
 func RowOf(kind favorites.Kind) Row {
 	return Row{
-		Favorite: nil, Play: nil, Item: nil, Station: nil, Found: nil, Artist: media.Artist{}, Album: media.Album{},
-		Track: media.Track{}, Kind: kind,
+		Favorite: nil, Play: nil, Item: nil, Station: nil, Found: nil, Artist: catalog.Artist{}, Album: catalog.Album{},
+		Track: catalog.Track{}, Kind: kind,
 	}
 }
 

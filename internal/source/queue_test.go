@@ -13,7 +13,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 )
 
@@ -23,7 +23,7 @@ type albumBrowser struct {
 	// err fails every call when set.
 	err error
 	// tracks are the album's tracks.
-	tracks []media.Track
+	tracks []catalog.Track
 	// refs records the albums AlbumTracks was asked for, in order.
 	refs []string
 }
@@ -34,9 +34,9 @@ type artistBrowser struct {
 	// albumsErr fails every Albums call when set.
 	albumsErr error
 	// albums are the artist's albums.
-	albums []media.Album
+	albums []catalog.Album
 	// queries records the album queries, in order.
-	queries []media.AlbumQuery
+	queries []catalog.AlbumQuery
 	// total is the total each page reports.
 	total int
 }
@@ -59,8 +59,8 @@ var errAlbumRefused = errors.New("refused")
 // Returns:
 //   - Page[Album]: an empty page.
 //   - error: err.
-func (b *albumBrowser) Albums(context.Context, media.AlbumQuery) (media.Page[media.Album], error) {
-	return media.Page[media.Album]{Items: nil, Total: 0}, b.err
+func (b *albumBrowser) Albums(context.Context, catalog.AlbumQuery) (catalog.Page[catalog.Album], error) {
+	return catalog.Page[catalog.Album]{Items: nil, Total: 0}, b.err
 }
 
 // AlbumTracks records album and returns the tracks.
@@ -72,7 +72,7 @@ func (b *albumBrowser) Albums(context.Context, media.AlbumQuery) (media.Page[med
 // Returns:
 //   - []Track: the tracks.
 //   - error: err.
-func (b *albumBrowser) AlbumTracks(_ context.Context, album string) ([]media.Track, error) {
+func (b *albumBrowser) AlbumTracks(_ context.Context, album string) ([]catalog.Track, error) {
 	b.refs = append(b.refs, album)
 
 	if b.err != nil {
@@ -92,7 +92,7 @@ func minSec(minutes, seconds int) time.Duration {
 func TestAlbumItems(t *testing.T) {
 	t.Parallel()
 
-	browser := &albumBrowser{err: nil, refs: nil, tracks: []media.Track{
+	browser := &albumBrowser{err: nil, refs: nil, tracks: []catalog.Track{
 		{
 			Source: "subsonic:3", Ref: "t1", Title: "Angel", Artist: "Massive Attack", Album: "Mezzanine", Year: 1998,
 			Duration: minSec(6, 19),
@@ -122,19 +122,19 @@ func TestAlbumItems(t *testing.T) {
 //   - q: the page asked for.
 //
 // Returns:
-//   - media.Page[media.Album]: the page, with the browser's total.
+//   - catalog.Page[catalog.Album]: the page, with the browser's total.
 //   - error: albumsErr.
-func (b *artistBrowser) Albums(_ context.Context, q media.AlbumQuery) (media.Page[media.Album], error) {
+func (b *artistBrowser) Albums(_ context.Context, q catalog.AlbumQuery) (catalog.Page[catalog.Album], error) {
 	b.queries = append(b.queries, q)
 
 	if b.albumsErr != nil {
-		return media.Page[media.Album]{}, b.albumsErr
+		return catalog.Page[catalog.Album]{}, b.albumsErr
 	}
 
 	start := min(q.Offset, len(b.albums))
 	end := min(start+q.Limit, len(b.albums))
 
-	return media.Page[media.Album]{Items: b.albums[start:end], Total: b.total}, nil
+	return catalog.Page[catalog.Album]{Items: b.albums[start:end], Total: b.total}, nil
 }
 
 // AlbumTracks returns one track titled after the album.
@@ -144,10 +144,10 @@ func (b *artistBrowser) Albums(_ context.Context, q media.AlbumQuery) (media.Pag
 //   - album: the album's Ref.
 //
 // Returns:
-//   - []media.Track: the track.
+//   - []catalog.Track: the track.
 //   - error: always nil.
-func (b *artistBrowser) AlbumTracks(_ context.Context, album string) ([]media.Track, error) {
-	return []media.Track{{Source: LocalKey, Ref: album + "/1", Title: album}}, nil
+func (b *artistBrowser) AlbumTracks(_ context.Context, album string) ([]catalog.Track, error) {
+	return []catalog.Track{{Source: LocalKey, Ref: album + "/1", Title: album}}, nil
 }
 
 // TestArtistAlbums covers listing every album of an artist across pages in the order asked for,
@@ -156,30 +156,30 @@ func TestArtistAlbums(t *testing.T) {
 	t.Parallel()
 
 	ctx := t.Context()
-	albums := make([]media.Album, 0, albumPage+1)
+	albums := make([]catalog.Album, 0, albumPage+1)
 
 	for i := range albumPage + 1 {
-		albums = append(albums, media.Album{Source: LocalKey, Ref: "album-" + strconv.Itoa(i)})
+		albums = append(albums, catalog.Album{Source: LocalKey, Ref: "album-" + strconv.Itoa(i)})
 	}
 
-	many := &artistBrowser{albums: albums, total: media.TotalUnknown}
+	many := &artistBrowser{albums: albums, total: catalog.TotalUnknown}
 
-	listed, err := ArtistAlbums(ctx, many, "many", media.SortYear)
+	listed, err := ArtistAlbums(ctx, many, "many", catalog.SortYear)
 	require.NoError(t, err)
 	assert.Equal(t, albums, listed)
 	assert.Len(t, many.queries, 2, "a short page ends the listing")
-	assert.Equal(t, media.AlbumQuery{Artist: "many", Offset: albumPage, Limit: albumPage, Sort: media.SortYear},
+	assert.Equal(t, catalog.AlbumQuery{Artist: "many", Offset: albumPage, Limit: albumPage, Sort: catalog.SortYear},
 		many.queries[1])
 
 	exact := &artistBrowser{albums: albums[:albumPage], total: albumPage}
 
-	listed, err = ArtistAlbums(ctx, exact, "exact", media.SortName)
+	listed, err = ArtistAlbums(ctx, exact, "exact", catalog.SortName)
 	require.NoError(t, err)
 	assert.Len(t, listed, albumPage)
 	assert.Len(t, exact.queries, 1, "a full last page ends at the total")
-	assert.Equal(t, media.SortName, exact.queries[0].Sort, "the albums list in the order asked for")
+	assert.Equal(t, catalog.SortName, exact.queries[0].Sort, "the albums list in the order asked for")
 
-	_, err = ArtistAlbums(ctx, &artistBrowser{albumsErr: errAlbumRefused}, "many", media.SortYear)
+	_, err = ArtistAlbums(ctx, &artistBrowser{albumsErr: errAlbumRefused}, "many", catalog.SortYear)
 	require.ErrorIs(t, err, errAlbumRefused)
 	assert.ErrorContains(t, err, "load albums")
 }

@@ -11,7 +11,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
@@ -55,19 +55,19 @@ func boardFrame(st *playback.State) *view.Frame {
 //
 // Returns:
 //   - bool: always false.
-func (boardMarks) Album(*media.Album) bool { return false }
+func (boardMarks) Album(*catalog.Album) bool { return false }
 
 // Artist marks no artist.
 //
 // Returns:
 //   - bool: always false.
-func (boardMarks) Artist(*media.Artist) bool { return false }
+func (boardMarks) Artist(*catalog.Artist) bool { return false }
 
 // Track marks no track.
 //
 // Returns:
 //   - bool: always false.
-func (boardMarks) Track(*media.Track) bool { return false }
+func (boardMarks) Track(*catalog.Track) bool { return false }
 
 // Queued marks the board's favorite entries.
 //

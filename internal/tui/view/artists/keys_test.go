@@ -11,7 +11,7 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/keymap"
@@ -254,7 +254,7 @@ func TestArtistsKeysOnNothing(t *testing.T) {
 
 	files := designtest.ArtistsBoard()
 	files.ArtistList[0].Ref = ""
-	files.AlbumLists[""] = []media.Album{{Title: "Untitled"}}
+	files.AlbumLists[""] = []catalog.Album{{Title: "Untitled"}}
 
 	s, _ = newArtistsTest(t, boardRows, files)
 	settleArtists(t, s, openActive(s))

@@ -4,7 +4,7 @@
 package grid
 
 import (
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/paging"
 	"github.com/nicholas-fedor/gofi/internal/tui/style"
@@ -90,7 +90,7 @@ func (g *State) Fit(width, height int) {
 // Returns:
 //   - bool: whether the grid handled the key. The caller then loads the rows the grid or the list
 //     may now show.
-func (g *State) Key(key string, rows *list.List[media.Album]) bool {
+func (g *State) Key(key string, rows *list.List[catalog.Album]) bool {
 	if key == keymap.ViewToggle {
 		g.Toggle(rows)
 
@@ -127,7 +127,7 @@ func (g *State) On() bool {
 // Parameters:
 //   - rows: the rows the grid shows, whose cursor the list and the grid share.
 //   - index: the card.
-func (g *State) Point(rows *list.List[media.Album], index int) {
+func (g *State) Point(rows *list.List[catalog.Album], index int) {
 	cardRows := paging.CardRows(rows.Bound(), g.size.cols)
 
 	// The grid scrolls from the rows it drew, which kept the cursor in view.
@@ -179,7 +179,7 @@ func (g *State) Span(width, height, cursor, bound int) (first, cards int) {
 //
 // Parameters:
 //   - rows: the rows the list and the grid show, whose cursor the list and the grid share.
-func (g *State) Toggle(rows *list.List[media.Album]) {
+func (g *State) Toggle(rows *list.List[catalog.Album]) {
 	g.on = !g.on
 	if !g.on {
 		return

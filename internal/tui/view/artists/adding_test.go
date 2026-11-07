@@ -12,7 +12,7 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
@@ -42,7 +42,7 @@ func addingTest(t *testing.T) (*State, *viewmocks.MockPlayer, *designtest.Artist
 
 	for i := range boardAlbums {
 		ref := "album-" + strconv.Itoa(i)
-		files.TrackLists[ref] = []media.Track{{Source: source.LocalKey, Ref: ref + "/1", Title: ref}}
+		files.TrackLists[ref] = []catalog.Track{{Source: source.LocalKey, Ref: ref + "/1", Title: ref}}
 	}
 
 	return s, ctrl, files
@@ -165,7 +165,7 @@ func TestArtistAddSteps(t *testing.T) {
 
 	assert.Nil(t, next, "the last album ends the add quietly")
 	assert.Empty(t, progress(t, s, boardWidth))
-	assert.Equal(t, media.SortYear, files.AlbumQueries[len(files.AlbumQueries)-1].Sort)
+	assert.Equal(t, catalog.SortYear, files.AlbumQueries[len(files.AlbumQueries)-1].Sort)
 	assert.NoError(t, lineupOf(s).reports[source.LocalKey])
 }
 

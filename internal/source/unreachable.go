@@ -6,7 +6,7 @@ package source
 import (
 	"context"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 )
 
 // Unreachable is the browser and searcher of a server that could not be connected. Every call
@@ -29,62 +29,62 @@ var (
 // AlbumTracks fails with the reason the server could not be connected.
 //
 // Returns:
-//   - []media.Track: nil.
+//   - []catalog.Track: nil.
 //   - error: the reason.
-func (u Unreachable) AlbumTracks(context.Context, string) ([]media.Track, error) {
+func (u Unreachable) AlbumTracks(context.Context, string) ([]catalog.Track, error) {
 	return nil, u.Err
 }
 
 // Albums fails with the reason the server could not be connected.
 //
 // Returns:
-//   - media.Page[media.Album]: an empty page.
+//   - catalog.Page[catalog.Album]: an empty page.
 //   - error: the reason.
-func (u Unreachable) Albums(context.Context, media.AlbumQuery) (media.Page[media.Album], error) {
-	return media.Page[media.Album]{Items: nil, Total: 0}, u.Err
+func (u Unreachable) Albums(context.Context, catalog.AlbumQuery) (catalog.Page[catalog.Album], error) {
+	return catalog.Page[catalog.Album]{Items: nil, Total: 0}, u.Err
 }
 
 // Artists fails with the reason the server could not be connected.
 //
 // Returns:
-//   - media.Page[media.Artist]: an empty page.
+//   - catalog.Page[catalog.Artist]: an empty page.
 //   - error: the reason.
-func (u Unreachable) Artists(context.Context, media.ListQuery) (media.Page[media.Artist], error) {
-	return media.Page[media.Artist]{Items: nil, Total: 0}, u.Err
+func (u Unreachable) Artists(context.Context, catalog.ListQuery) (catalog.Page[catalog.Artist], error) {
+	return catalog.Page[catalog.Artist]{Items: nil, Total: 0}, u.Err
 }
 
 // PlaylistTracks fails with the reason the server could not be connected.
 //
 // Returns:
-//   - []media.Track: nil.
+//   - []catalog.Track: nil.
 //   - error: the reason.
-func (u Unreachable) PlaylistTracks(context.Context, string) ([]media.Track, error) {
+func (u Unreachable) PlaylistTracks(context.Context, string) ([]catalog.Track, error) {
 	return nil, u.Err
 }
 
 // Playlists fails with the reason the server could not be connected.
 //
 // Returns:
-//   - media.Page[media.Playlist]: an empty page.
+//   - catalog.Page[catalog.Playlist]: an empty page.
 //   - error: the reason.
-func (u Unreachable) Playlists(context.Context, media.ListQuery) (media.Page[media.Playlist], error) {
-	return media.Page[media.Playlist]{Items: nil, Total: 0}, u.Err
+func (u Unreachable) Playlists(context.Context, catalog.ListQuery) (catalog.Page[catalog.Playlist], error) {
+	return catalog.Page[catalog.Playlist]{Items: nil, Total: 0}, u.Err
 }
 
 // Search fails with the reason the server could not be connected.
 //
 // Returns:
-//   - media.Results: no matches.
+//   - catalog.Results: no matches.
 //   - error: the reason.
-func (u Unreachable) Search(context.Context, string, media.Kind, int) (media.Results, error) {
-	return media.Results{Artists: nil, Albums: nil, Tracks: nil, Playlists: nil}, u.Err
+func (u Unreachable) Search(context.Context, string, catalog.Kind, int) (catalog.Results, error) {
+	return catalog.Results{Artists: nil, Albums: nil, Tracks: nil, Playlists: nil}, u.Err
 }
 
 // Tracks fails with the reason the server could not be connected.
 //
 // Returns:
-//   - media.Page[media.Track]: an empty page.
+//   - catalog.Page[catalog.Track]: an empty page.
 //   - error: the reason.
-func (u Unreachable) Tracks(context.Context, media.ListQuery) (media.Page[media.Track], error) {
-	return media.Page[media.Track]{Items: nil, Total: 0}, u.Err
+func (u Unreachable) Tracks(context.Context, catalog.ListQuery) (catalog.Page[catalog.Track], error) {
+	return catalog.Page[catalog.Track]{Items: nil, Total: 0}, u.Err
 }

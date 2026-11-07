@@ -9,7 +9,7 @@ import (
 	"net/url"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts/cache"
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
@@ -61,7 +61,7 @@ func served(acct *Account, server source.Server, err error) source.Connection {
 	conn := source.Connection{
 		Open: nil, Seek: nil, Warm: nil, Report: nil, Live: false,
 		Browser: nil, Lists: nil, Searcher: nil, Link: nil, Art: nil, Artists: nil, Tracks: nil, Avail: nil,
-		Refresh: nil, Test: nil, Err: nil, Sorts: media.AlbumSorts(),
+		Refresh: nil, Test: nil, Err: nil, Sorts: catalog.AlbumSorts(),
 		Key: acct.Key(), Name: acct.DisplayName(), Kind: acct.Kind, Host: serverHost(acct.URL),
 		Status: source.StatusUnchecked, InSearch: acct.InSearch, PlaylistsOnly: false,
 	}

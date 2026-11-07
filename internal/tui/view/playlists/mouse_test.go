@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/keymap"
@@ -90,7 +90,7 @@ func TestDetailZones(t *testing.T) {
 	t.Parallel()
 
 	r := likedRig(t)
-	items := playback.ListQueue(designtest.LikedTracks(), media.Origin{Source: designtest.YouTubeKey, Ref: designtest.LikedRef})
+	items := playback.ListQueue(designtest.LikedTracks(), catalog.Origin{Source: designtest.YouTubeKey, Ref: designtest.LikedRef})
 
 	mock.InOrder(
 		r.ctrl.EXPECT().Play(mock.Anything, items, 1).Return(nil).Once(),

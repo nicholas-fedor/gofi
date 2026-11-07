@@ -9,7 +9,7 @@ import (
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/chrome"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
@@ -110,13 +110,13 @@ func discsDetail(t *testing.T) *albumsview.State {
 	encoding := audio.Format{Codec: "FLAC", BitDepth: 16, SampleRate: 44100, Bitrate: 0}
 
 	var (
-		tracks []media.Track
+		tracks []catalog.Track
 		length time.Duration
 	)
 
 	for disc, songs := range discs {
 		for i, song := range songs {
-			tracks = append(tracks, media.Track{
+			tracks = append(tracks, catalog.Track{
 				Source: source.LocalKey, Ref: fmt.Sprintf("/music/oknotok/%d-%02d.flac", disc+1, i+1), Title: song.title,
 				Artist: "Radiohead", Album: "OK Computer OKNOTOK 1997 2017", AlbumRef: boardDiscsRef, Format: encoding,
 				Year: 2017, Disc: disc + 1, Number: i + 1, Duration: song.length,
@@ -125,7 +125,7 @@ func discsDetail(t *testing.T) *albumsview.State {
 		}
 	}
 
-	album := media.Album{
+	album := catalog.Album{
 		Source: source.LocalKey, Ref: boardDiscsRef, Title: "OK Computer OKNOTOK 1997 2017", Artist: "Radiohead",
 		Genre: "Art rock", Year: 2017, Tracks: len(tracks), Duration: length,
 	}

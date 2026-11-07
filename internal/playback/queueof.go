@@ -6,7 +6,7 @@ package playback
 import (
 	"slices"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 )
 
 // QueueOf returns the queue items that play an album's tracks, in album order. Each item knows
@@ -21,8 +21,8 @@ import (
 //
 // Returns:
 //   - []Item: one item per track.
-func QueueOf(tracks []media.Track) []Item {
-	discs := slices.ContainsFunc(tracks, func(track media.Track) bool { return track.Disc > 1 })
+func QueueOf(tracks []catalog.Track) []Item {
+	discs := slices.ContainsFunc(tracks, func(track catalog.Track) bool { return track.Disc > 1 })
 	counts := make(map[int]int)
 	listed := make(map[int]int)
 
@@ -61,7 +61,7 @@ func QueueOf(tracks []media.Track) []Item {
 //
 // Returns:
 //   - []Item: one item per track.
-func ListQueue(tracks []media.Track, from media.Origin) []Item {
+func ListQueue(tracks []catalog.Track, from catalog.Origin) []Item {
 	items := make([]Item, 0, len(tracks))
 
 	for i := range tracks {

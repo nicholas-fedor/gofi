@@ -4,7 +4,7 @@
 package lineup
 
 import (
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
@@ -36,19 +36,19 @@ func (s *Lineup) Warmer(key string) (source.Warmer, bool) {
 //   - ref: the track.
 //
 // Returns:
-//   - media.Availability: [media.Available] for a track not known to be held back.
-func (s *Lineup) Availability(key, ref string) media.Availability {
+//   - catalog.Availability: [catalog.Available] for a track not known to be held back.
+func (s *Lineup) Availability(key, ref string) catalog.Availability {
 	src, ok := s.ByKey(key)
 
 	switch {
 	case !ok:
-		return media.Available
+		return catalog.Available
 	case src.Warm != nil && src.Warm.Unavailable(ref):
-		return media.Unavailable
+		return catalog.Unavailable
 	case src.Avail != nil:
 		return src.Avail.Availability(ref)
 	default:
-		return media.Available
+		return catalog.Available
 	}
 }
 

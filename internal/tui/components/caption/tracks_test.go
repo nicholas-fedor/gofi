@@ -9,7 +9,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 )
 
 // TestTrackNumbers covers the numbers of an album's tracks: each track's number on its disc,
@@ -19,13 +19,13 @@ func TestTrackNumbers(t *testing.T) {
 	t.Parallel()
 
 	// track builds a track on a disc with a number.
-	track := func(disc, number int) media.Track {
-		return media.Track{Disc: disc, Number: number}
+	track := func(disc, number int) catalog.Track {
+		return catalog.Track{Disc: disc, Number: number}
 	}
 
 	// discs builds an album of discs holding counts tracks each, numbered from 1 on each disc.
-	discs := func(counts ...int) []media.Track {
-		var tracks []media.Track
+	discs := func(counts ...int) []catalog.Track {
+		var tracks []catalog.Track
 
 		for disc, count := range counts {
 			for number := 1; number <= count; number++ {
@@ -54,18 +54,18 @@ func TestTrackNumbers(t *testing.T) {
 	// discs, which are never padded.
 	tests := []struct {
 		name   string
-		tracks []media.Track
+		tracks []catalog.Track
 		want   []string
 	}{
-		{"one disc", []media.Track{track(1, 1), track(1, 2), track(1, 12)}, []string{"1", "2", "12"}},
+		{"one disc", []catalog.Track{track(1, 1), track(1, 2), track(1, 12)}, []string{"1", "2", "12"}},
 		{"one disc of ten", discs(10), []string{"1", "2", "3", "4", "5", "6", "7", "8", "9", "10"}},
 		{"discs of nine", discs(9, 3), numbered(1, 9, 3)},
 		{"a disc of ten", discs(10, 2), numbered(2, 10, 2)},
 		{"a second disc of ten", discs(3, 10), numbered(2, 3, 10)},
 		{"a disc of twelve", discs(12, 11), numbered(2, 12, 11)},
-		{"no disc", []media.Track{track(0, 3), track(0, 4)}, []string{"3", "4"}},
-		{"two discs", []media.Track{track(1, 9), track(2, 1), track(0, 2)}, []string{"1-9", "2-1", "1-2"}},
-		{"unknown numbers", []media.Track{track(0, 0), track(1, 0)}, []string{"1", "2"}},
+		{"no disc", []catalog.Track{track(0, 3), track(0, 4)}, []string{"3", "4"}},
+		{"two discs", []catalog.Track{track(1, 9), track(2, 1), track(0, 2)}, []string{"1-9", "2-1", "1-2"}},
+		{"unknown numbers", []catalog.Track{track(0, 0), track(1, 0)}, []string{"1", "2"}},
 		{"no tracks", nil, []string{}},
 	}
 

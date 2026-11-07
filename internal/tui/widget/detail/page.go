@@ -4,7 +4,7 @@
 package detail
 
 import (
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/tui/artwork"
 	"github.com/nicholas-fedor/gofi/internal/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
@@ -206,7 +206,7 @@ func drawTitle(cv *canvas.Canvas, col, row, width int, page *Page, pal *style.Pa
 //
 // Returns:
 //   - artwork.Want: the tile.
-func Art(album *media.Album) artwork.Want {
+func Art(album *catalog.Album) artwork.Want {
 	return artwork.Want{Source: album.Source, Album: album.Ref, BG: theme.Background, Size: Tile()}
 }
 

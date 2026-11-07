@@ -12,7 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 )
 
 // silent is a source that opens nothing.
@@ -128,15 +128,15 @@ type pasted struct {
 //   - raw: the link.
 //
 // Returns:
-//   - []media.Track: the track.
+//   - []catalog.Track: the track.
 //   - int: 0, the track to play first.
 //   - error: the failure of a source that opens nothing, for a link that reads "bad".
-func (p pasted) Link(_ context.Context, raw string) ([]media.Track, int, error) {
+func (p pasted) Link(_ context.Context, raw string) ([]catalog.Track, int, error) {
 	if raw == "bad" {
 		return nil, 0, errNoStream
 	}
 
-	return []media.Track{{Source: p.name, Ref: raw}}, 0, nil
+	return []catalog.Track{{Source: p.name, Ref: raw}}, 0, nil
 }
 
 // TestRegistryLinks covers reading links through the first listed source that reads them:
@@ -161,7 +161,7 @@ func TestRegistryLinks(t *testing.T) {
 	tracks, start, err := registry.Links(t.Context(), []string{"a", "b"})
 	require.NoError(t, err)
 	assert.Zero(t, start)
-	assert.Equal(t, []media.Track{{Source: "first", Ref: "a"}, {Source: "first", Ref: "b"}}, tracks,
+	assert.Equal(t, []catalog.Track{{Source: "first", Ref: "a"}, {Source: "first", Ref: "b"}}, tracks,
 		"the first listed source that plays reads every link")
 
 	registry.Put(&Connection{Link: pasted{name: "again"}, Key: "youtube:1", Name: "Alpha"})

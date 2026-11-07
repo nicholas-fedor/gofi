@@ -8,7 +8,7 @@ import (
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 )
 
@@ -70,10 +70,10 @@ func HMS(h, m, s int) time.Duration {
 // order: Liked Music first, then the account's other playlists and the ones it saved.
 //
 // Returns:
-//   - []media.Playlist: the playlists.
+//   - []catalog.Playlist: the playlists.
 //
 //nolint:mnd // The counts and lengths are the boards' data.
-func YouTubePlaylistRows() []media.Playlist {
+func YouTubePlaylistRows() []catalog.Playlist {
 	// listed lists the board's rows with their video counts and lengths.
 	listed := []struct {
 		title, owner string
@@ -96,7 +96,7 @@ func YouTubePlaylistRows() []media.Playlist {
 		{"Tiny Desk Concerts", "NPR Music", HMS(51, 9, 37), 186},
 	}
 
-	rows := make([]media.Playlist, 0, len(listed))
+	rows := make([]catalog.Playlist, 0, len(listed))
 
 	for i, each := range listed {
 		ref := fmt.Sprintf("PLboard%02d", i)
@@ -104,7 +104,7 @@ func YouTubePlaylistRows() []media.Playlist {
 			ref = LikedRef
 		}
 
-		rows = append(rows, media.Playlist{
+		rows = append(rows, catalog.Playlist{
 			Source: YouTubeKey, Ref: ref, Title: each.title, Owner: each.owner, Count: each.videos,
 			Duration: each.length,
 		})
@@ -117,10 +117,10 @@ func YouTubePlaylistRows() []media.Playlist {
 // their channels. More of the same fill the rest of the playlist.
 //
 // Returns:
-//   - []media.Track: the videos, in playlist order.
+//   - []catalog.Track: the videos, in playlist order.
 //
 //nolint:mnd // The counts and lengths are the boards' data.
-func LikedTracks() []media.Track {
+func LikedTracks() []catalog.Track {
 	// shown lists the videos the board shows, in playlist order.
 	shown := []struct {
 		title, channel string
@@ -143,13 +143,13 @@ func LikedTracks() []media.Track {
 		{"Breathe Me", "Sia", MinSec(4, 31)},
 	}
 
-	videos := make([]media.Track, 0, LikedVideos)
+	videos := make([]catalog.Track, 0, LikedVideos)
 
 	for i := range LikedVideos {
 		each := shown[i%len(shown)]
 		ref := fmt.Sprintf("v%010d", i)
 
-		videos = append(videos, media.Track{
+		videos = append(videos, catalog.Track{
 			Source: YouTubeKey, Ref: ref, Title: each.title, Artist: each.channel, Album: "", AlbumRef: ref, Genre: "",
 			Format: audio.Format{}, Gain: audio.Gain{}, Year: 0, Disc: 0, Number: 0, Duration: each.length,
 		})
@@ -169,7 +169,7 @@ func YouTubePlayback() playback.State {
 
 	for i := range st.Queue {
 		st.Queue[i].Item.Source = YouTubeKey
-		st.Queue[i].Item.From = media.Origin{Source: YouTubeKey, Ref: LikedRef}
+		st.Queue[i].Item.From = catalog.Origin{Source: YouTubeKey, Ref: LikedRef}
 
 		if st.Queue[i].ID == st.Current {
 			st.Queue[i].Item.Ref = LikedTracks()[PlayingVideo].Ref
@@ -183,10 +183,10 @@ func YouTubePlayback() playback.State {
 // order. They are nick's and sarah's.
 //
 // Returns:
-//   - []media.Playlist: the playlists.
+//   - []catalog.Playlist: the playlists.
 //
 //nolint:mnd // The counts and lengths are the boards' data.
-func ServerPlaylistRows() []media.Playlist {
+func ServerPlaylistRows() []catalog.Playlist {
 	// listed lists the board's rows with their track counts and lengths.
 	listed := []struct {
 		title, owner string
@@ -206,7 +206,7 @@ func ServerPlaylistRows() []media.Playlist {
 		{"Starred Jazz", BoardUser, HMS(2, 9, 47), 19},
 	}
 
-	rows := make([]media.Playlist, 0, len(listed))
+	rows := make([]catalog.Playlist, 0, len(listed))
 
 	for i, each := range listed {
 		ref := fmt.Sprintf("pl-%02d", i)
@@ -214,7 +214,7 @@ func ServerPlaylistRows() []media.Playlist {
 			ref = TripHopRef
 		}
 
-		rows = append(rows, media.Playlist{
+		rows = append(rows, catalog.Playlist{
 			Source: ServerKey, Ref: ref, Title: each.title, Owner: each.owner, Count: each.tracks,
 			Duration: each.length,
 		})
@@ -232,7 +232,7 @@ func ServerPlaylistPlayback() playback.State {
 	st := ServerState()
 
 	for i := range st.Queue {
-		st.Queue[i].Item.From = media.Origin{Source: ServerKey, Ref: TripHopRef}
+		st.Queue[i].Item.From = catalog.Origin{Source: ServerKey, Ref: TripHopRef}
 	}
 
 	return st

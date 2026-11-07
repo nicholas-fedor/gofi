@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/search"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
@@ -23,7 +23,7 @@ func TestSearchMove(t *testing.T) {
 	t.Parallel()
 
 	s := boardState(t, 0)
-	navidrome := media.Results{Tracks: []media.Track{
+	navidrome := catalog.Results{Tracks: []catalog.Track{
 		{Source: "subsonic:1", Ref: "tr-1", Title: "Roygbiv", Album: "Music Has the Right to Children"},
 		{Source: "subsonic:1", Ref: "tr-2", Title: "Olson", Album: "Music Has the Right to Children"},
 	}}
@@ -40,7 +40,7 @@ func TestSearchMove(t *testing.T) {
 
 	album, ok := s.FocusedAlbum()
 	require.True(t, ok)
-	assert.Equal(t, media.Album{
+	assert.Equal(t, catalog.Album{
 		Source: "local", Ref: "Boards of Canada\x1fMusic Has the Right to Children",
 		Title: "Music Has the Right to Children", Artist: "Boards of Canada", Year: 1998,
 	}, album)
@@ -83,8 +83,8 @@ func TestSearchNextGroup(t *testing.T) {
 	_, ok := s.FocusedArtist()
 	assert.True(t, ok, "with one group of rows, tab stays on it")
 
-	s.answer(&answerMsg{key: "subsonic:1", answer: search.Answer{Results: media.Results{
-		Albums: []media.Album{{Source: "subsonic:1", Ref: "al-1", Title: "Geogaddi"}},
+	s.answer(&answerMsg{key: "subsonic:1", answer: search.Answer{Results: catalog.Results{
+		Albums: []catalog.Album{{Source: "subsonic:1", Ref: "al-1", Title: "Geogaddi"}},
 	}}, gen: s.gen})
 
 	s.move("down")

@@ -6,7 +6,7 @@ package view
 import (
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/tui/toast"
 )
 
@@ -15,7 +15,7 @@ import (
 // so the TUI can show it again.
 type OpenArtistMsg struct {
 	// Artist is the artist, whose Source and Ref list their albums.
-	Artist media.Artist
+	Artist catalog.Artist
 }
 
 // OpenAlbumMsg asks the TUI to open an album's detail on the album's own source, which becomes the
@@ -23,7 +23,7 @@ type OpenArtistMsg struct {
 // source under the detail.
 type OpenAlbumMsg struct {
 	// Album is the album, whose Source and Ref load its tracks.
-	Album media.Album
+	Album catalog.Album
 }
 
 // CloseArtistMsg asks the TUI to leave the artist whose albums the Albums view lists, as esc does

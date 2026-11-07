@@ -10,9 +10,9 @@ import (
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/library/availability"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
-	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/paging"
@@ -27,10 +27,10 @@ type TracksBrowser struct {
 	// Err fails every Tracks call when set.
 	Err error
 	// Listing holds the tracks, in listing order.
-	Listing []media.Track
+	Listing []catalog.Track
 	// Queries records the track queries, in order.
-	Queries []media.ListQuery
-	// Total is the total Tracks reports, or [media.TotalUnknown].
+	Queries []catalog.ListQuery
+	// Total is the total Tracks reports, or [catalog.TotalUnknown].
 	Total int
 }
 
@@ -67,14 +67,14 @@ var _ source.TrackBrowser = (*TracksBrowser)(nil)
 //   - query: the page.
 //
 // Returns:
-//   - media.Page[favorites.Favorite]: the page, with Total as its total.
+//   - catalog.Page[favorites.Favorite]: the page, with Total as its total.
 //   - error: the failure Tracks gives.
 func (b *TracksBrowser) From(
-	ctx context.Context, _ favorites.Kind, _ string, query media.ListQuery,
-) (media.Page[favorites.Favorite], error) {
+	ctx context.Context, _ favorites.Kind, _ string, query catalog.ListQuery,
+) (catalog.Page[favorites.Favorite], error) {
 	page, err := b.Tracks(ctx, query)
 	if err != nil {
-		return media.Page[favorites.Favorite]{Items: nil, Total: 0}, err
+		return catalog.Page[favorites.Favorite]{Items: nil, Total: 0}, err
 	}
 
 	favs := make([]favorites.Favorite, 0, len(page.Items))
@@ -89,7 +89,7 @@ func (b *TracksBrowser) From(
 		})
 	}
 
-	return media.Page[favorites.Favorite]{Items: favs, Total: page.Total}, nil
+	return catalog.Page[favorites.Favorite]{Items: favs, Total: page.Total}, nil
 }
 
 // Offsets returns the offsets of the track queries, in order.
@@ -112,23 +112,23 @@ func (b *TracksBrowser) Offsets() []int {
 //   - query: the page, which is recorded.
 //
 // Returns:
-//   - media.Page[media.Track]: the page, with Total as its total.
+//   - catalog.Page[catalog.Track]: the page, with Total as its total.
 //   - error: the context's error, or Err.
-func (b *TracksBrowser) Tracks(ctx context.Context, query media.ListQuery) (media.Page[media.Track], error) {
+func (b *TracksBrowser) Tracks(ctx context.Context, query catalog.ListQuery) (catalog.Page[catalog.Track], error) {
 	b.Queries = append(b.Queries, query)
 
 	if ctx.Err() != nil {
-		return media.Page[media.Track]{Items: nil, Total: 0}, fmt.Errorf("list tracks: %w", ctx.Err())
+		return catalog.Page[catalog.Track]{Items: nil, Total: 0}, fmt.Errorf("list tracks: %w", ctx.Err())
 	}
 
 	if b.Err != nil {
-		return media.Page[media.Track]{Items: nil, Total: 0}, b.Err
+		return catalog.Page[catalog.Track]{Items: nil, Total: 0}, b.Err
 	}
 
 	first := min(query.Offset, len(b.Listing))
 	last := min(first+query.Limit, len(b.Listing))
 
-	return media.Page[media.Track]{Items: b.Listing[first:last], Total: b.Total}, nil
+	return catalog.Page[catalog.Track]{Items: b.Listing[first:last], Total: b.Total}, nil
 }
 
 // BoardTracks returns the tracks the Tracks board lists from the local files. Untitled tracks pad
@@ -136,10 +136,10 @@ func (b *TracksBrowser) Tracks(ctx context.Context, query media.ListQuery) (medi
 // its row.
 //
 // Returns:
-//   - []media.Track: the tracks.
+//   - []catalog.Track: the tracks.
 //
 //nolint:mnd // The lengths are the board's data.
-func BoardTracks() []media.Track {
+func BoardTracks() []catalog.Track {
 	named := []listedTrack{
 		{"Dissolved Girl", boardArtist, boardAlbum, MinSec(6, 5)},
 		{"Glory Box", boardPortishead, "Dummy", MinSec(5, 6)},
@@ -187,13 +187,13 @@ func BoardTracks() []media.Track {
 //   - n: how many tracks.
 //
 // Returns:
-//   - []media.Track: the tracks, three minutes each.
+//   - []catalog.Track: the tracks, three minutes each.
 //
 //nolint:mnd // The length is the listing's data.
-func TrackListing(key string, n int) []media.Track {
-	tracks := make([]media.Track, 0, n)
+func TrackListing(key string, n int) []catalog.Track {
+	tracks := make([]catalog.Track, 0, n)
 	for i := range n {
-		tracks = append(tracks, media.Track{
+		tracks = append(tracks, catalog.Track{
 			Source: key, Ref: "track:" + strconv.Itoa(i), Title: "Track " + strconv.Itoa(i), Artist: "Artist",
 			Album: "Album", AlbumRef: "", Genre: "", Format: audio.Format{}, Gain: audio.Gain{}, Year: 0,
 			Disc: 0, Number: 0, Duration: MinSec(3, 0),

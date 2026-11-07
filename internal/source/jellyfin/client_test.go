@@ -15,9 +15,9 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/build"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/httpx/httpxtest"
-	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source"
@@ -77,7 +77,7 @@ func TestStatusErrors(t *testing.T) {
 	_, err = client.Info(ctx)
 	require.ErrorIs(t, err, ErrBadResponse)
 
-	_, _, err = client.Albums(ctx, testUserID, media.AlbumQuery{Artist: "", Offset: 0, Limit: 10, Sort: media.SortAdded})
+	_, _, err = client.Albums(ctx, testUserID, catalog.AlbumQuery{Artist: "", Offset: 0, Limit: 10, Sort: catalog.SortAdded})
 	require.ErrorIs(t, err, ErrNotFound)
 
 	_, err = client.Stream(ctx, testUserID, "s1", streamContainers)

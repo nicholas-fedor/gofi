@@ -15,8 +15,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
-	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/store"
@@ -106,24 +106,24 @@ func TestPlaylists(t *testing.T) {
 	ctx := t.Context()
 	src, lib := sourceOf(t, "Gym", "chill", "Road Trip")
 
-	all, err := src.Playlists(ctx, media.ListQuery{Offset: 0, Limit: 0})
+	all, err := src.Playlists(ctx, catalog.ListQuery{Offset: 0, Limit: 0})
 	require.NoError(t, err)
 	assert.Equal(t, 3, all.Total)
 	require.Len(t, all.Items, 3)
 
 	chill, err := lib.Find(ctx, "chill")
 	require.NoError(t, err)
-	assert.Equal(t, media.Playlist{
+	assert.Equal(t, catalog.Playlist{
 		Source: source.PlaylistsKey, Ref: Ref(chill.ID), Title: "chill", Owner: Owner, Count: 3, Duration: 12 * time.Minute,
 	}, all.Items[0])
 
-	page, err := src.Playlists(ctx, media.ListQuery{Offset: 1, Limit: 1})
+	page, err := src.Playlists(ctx, catalog.ListQuery{Offset: 1, Limit: 1})
 	require.NoError(t, err)
 	assert.Equal(t, 3, page.Total)
 	require.Len(t, page.Items, 1)
 	assert.Equal(t, "Gym", page.Items[0].Title)
 
-	past, err := src.Playlists(ctx, media.ListQuery{Offset: 5, Limit: 2})
+	past, err := src.Playlists(ctx, catalog.ListQuery{Offset: 5, Limit: 2})
 	require.NoError(t, err)
 	assert.Empty(t, past.Items)
 }
@@ -183,6 +183,6 @@ func TestPlaylistsFail(t *testing.T) {
 	require.NoError(t, err)
 	require.NoError(t, db.Close())
 
-	_, err = newOwnPlaylists(playlists.NewLibrary(db)).Playlists(t.Context(), media.ListQuery{Offset: 0, Limit: 1})
+	_, err = newOwnPlaylists(playlists.NewLibrary(db)).Playlists(t.Context(), catalog.ListQuery{Offset: 0, Limit: 1})
 	require.Error(t, err)
 }

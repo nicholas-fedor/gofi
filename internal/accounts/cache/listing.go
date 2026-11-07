@@ -7,7 +7,7 @@ import (
 	"context"
 	"time"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
@@ -57,10 +57,10 @@ func Wrap(conn *source.Connection, ttl time.Duration, size int) source.Connectio
 //   - query: the page to return.
 //
 // Returns:
-//   - media.Page[media.Artist]: the page, whose artists the caller may change.
+//   - catalog.Page[catalog.Artist]: the page, whose artists the caller may change.
 //   - error: the failure the listing behind the cache returned.
-func (b *Browser) Artists(ctx context.Context, query media.ListQuery) (media.Page[media.Artist], error) {
-	req := request{ref: "", offset: query.Offset, limit: query.Limit, sort: media.SortAdded, kind: kindArtists}
+func (b *Browser) Artists(ctx context.Context, query catalog.ListQuery) (catalog.Page[catalog.Artist], error) {
+	req := request{ref: "", offset: query.Offset, limit: query.Limit, sort: catalog.SortAdded, kind: kindArtists}
 
 	held, gen, ok := b.lookup(req)
 	if ok {
@@ -69,12 +69,12 @@ func (b *Browser) Artists(ctx context.Context, query media.ListQuery) (media.Pag
 
 	page, err := b.artists.Artists(ctx, query)
 	if err != nil {
-		return media.Page[media.Artist]{}, err //nolint:wrapcheck // The cache passes the error through.
+		return catalog.Page[catalog.Artist]{}, err //nolint:wrapcheck // The cache passes the error through.
 	}
 
 	b.keep(ctx, req, gen, answer{
-		albums: media.Page[media.Album]{}, artists: page, trackPage: media.Page[media.Track]{},
-		playlists: media.Page[media.Playlist]{}, tracks: nil,
+		albums: catalog.Page[catalog.Album]{}, artists: page, trackPage: catalog.Page[catalog.Track]{},
+		playlists: catalog.Page[catalog.Playlist]{}, tracks: nil,
 	})
 
 	return page, nil
@@ -89,10 +89,10 @@ func (b *Browser) Artists(ctx context.Context, query media.ListQuery) (media.Pag
 //   - query: the page to return.
 //
 // Returns:
-//   - media.Page[media.Track]: the page, whose tracks the caller may change.
+//   - catalog.Page[catalog.Track]: the page, whose tracks the caller may change.
 //   - error: the failure the listing behind the cache returned.
-func (b *Browser) Tracks(ctx context.Context, query media.ListQuery) (media.Page[media.Track], error) {
-	req := request{ref: "", offset: query.Offset, limit: query.Limit, sort: media.SortAdded, kind: kindTracks}
+func (b *Browser) Tracks(ctx context.Context, query catalog.ListQuery) (catalog.Page[catalog.Track], error) {
+	req := request{ref: "", offset: query.Offset, limit: query.Limit, sort: catalog.SortAdded, kind: kindTracks}
 
 	held, gen, ok := b.lookup(req)
 	if ok {
@@ -101,12 +101,12 @@ func (b *Browser) Tracks(ctx context.Context, query media.ListQuery) (media.Page
 
 	page, err := b.tracks.Tracks(ctx, query)
 	if err != nil {
-		return media.Page[media.Track]{}, err //nolint:wrapcheck // The cache passes the error through.
+		return catalog.Page[catalog.Track]{}, err //nolint:wrapcheck // The cache passes the error through.
 	}
 
 	b.keep(ctx, req, gen, answer{
-		albums: media.Page[media.Album]{}, artists: media.Page[media.Artist]{}, trackPage: page,
-		playlists: media.Page[media.Playlist]{}, tracks: nil,
+		albums: catalog.Page[catalog.Album]{}, artists: catalog.Page[catalog.Artist]{}, trackPage: page,
+		playlists: catalog.Page[catalog.Playlist]{}, tracks: nil,
 	})
 
 	return page, nil

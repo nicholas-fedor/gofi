@@ -11,7 +11,7 @@ import (
 
 	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 )
 
 // library remembers the account's last listing of playlists, read for its first page, so the
@@ -23,7 +23,7 @@ type library struct {
 	// channel is the channel name a Google account's last listing read, or "".
 	channel string
 	// listed is the last listing, or nil before one.
-	listed []media.Playlist
+	listed []catalog.Playlist
 	// mu guards every field.
 	mu sync.Mutex
 	// read reports whether a Google account's listing read the channel.
@@ -47,17 +47,17 @@ var hiddenTitles = []string{"Private video", "Deleted video"}
 //   - query: the page.
 //
 // Returns:
-//   - media.Page[media.Playlist]: the playlists, with the listing's full count.
-//   - error: [media.ErrBadListQuery], or the listing's failure, which matches [source.ErrSignIn] when
+//   - catalog.Page[catalog.Playlist]: the playlists, with the listing's full count.
+//   - error: [catalog.ErrBadListQuery], or the listing's failure, which matches [source.ErrSignIn] when
 //     signing in again fixes it.
-func (s *Source) Playlists(ctx context.Context, query media.ListQuery) (media.Page[media.Playlist], error) {
+func (s *Source) Playlists(ctx context.Context, query catalog.ListQuery) (catalog.Page[catalog.Playlist], error) {
 	if query.Offset < 0 || query.Limit < 1 {
-		return media.Page[media.Playlist]{}, fmt.Errorf("%w: offset %d, limit %d", media.ErrBadListQuery,
+		return catalog.Page[catalog.Playlist]{}, fmt.Errorf("%w: offset %d, limit %d", catalog.ErrBadListQuery,
 			query.Offset, query.Limit)
 	}
 
 	if s.login.Mode() == youtubekind.ModeNone {
-		return media.Page[media.Playlist]{Items: nil, Total: 0}, nil
+		return catalog.Page[catalog.Playlist]{Items: nil, Total: 0}, nil
 	}
 
 	listed := s.keptListing
@@ -67,13 +67,13 @@ func (s *Source) Playlists(ctx context.Context, query media.ListQuery) (media.Pa
 
 	all, err := listed(ctx)
 	if err != nil {
-		return media.Page[media.Playlist]{}, err
+		return catalog.Page[catalog.Playlist]{}, err
 	}
 
 	from := min(query.Offset, len(all))
 	to := min(from+query.Limit, len(all))
 
-	return media.Page[media.Playlist]{Items: slices.Clone(all[from:to]), Total: len(all)}, nil
+	return catalog.Page[catalog.Playlist]{Items: slices.Clone(all[from:to]), Total: len(all)}, nil
 }
 
 // PlaylistTracks lists the videos of a playlist, a mix, a YouTube Music album or the watch
@@ -87,10 +87,10 @@ func (s *Source) Playlists(ctx context.Context, query media.ListQuery) (media.Pa
 //   - playlist: the playlist ID, or [History].
 //
 // Returns:
-//   - []media.Track: the playable videos, in playlist order.
+//   - []catalog.Track: the playable videos, in playlist order.
 //   - error: [ErrBadRef], or the listing's failure, which matches [source.ErrSignIn] when
 //     signing in again fixes it.
-func (s *Source) PlaylistTracks(ctx context.Context, playlist string) ([]media.Track, error) {
+func (s *Source) PlaylistTracks(ctx context.Context, playlist string) ([]catalog.Track, error) {
 	if !s.viaAPI(playlist) {
 		return s.feedTracks(ctx, playlist)
 	}
@@ -111,9 +111,9 @@ func (s *Source) PlaylistTracks(ctx context.Context, playlist string) ([]media.T
 //   - playlist: the playlist ID, or [History].
 //
 // Returns:
-//   - []media.Track: the playable videos, in playlist order.
+//   - []catalog.Track: the playable videos, in playlist order.
 //   - error: [ErrBadRef], or the run's failure.
-func (s *Source) feedTracks(ctx context.Context, playlist string) ([]media.Track, error) {
+func (s *Source) feedTracks(ctx context.Context, playlist string) ([]catalog.Track, error) {
 	page, err := playlistPage(playlist)
 	if err != nil {
 		return nil, err
@@ -139,10 +139,10 @@ func (s *Source) feedTracks(ctx context.Context, playlist string) ([]media.Track
 //   - ctx: bounds the run or the calls of a new listing.
 //
 // Returns:
-//   - []media.Playlist: the listing, which the caller does not change.
+//   - []catalog.Playlist: the listing, which the caller does not change.
 //   - error: the listing's failure, which matches [source.ErrSignIn] when signing in again fixes
 //     it.
-func (s *Source) keptListing(ctx context.Context) ([]media.Playlist, error) {
+func (s *Source) keptListing(ctx context.Context) ([]catalog.Playlist, error) {
 	if kept, ok := s.library.kept(); ok {
 		return kept, nil
 	}
@@ -157,12 +157,12 @@ func (s *Source) keptListing(ctx context.Context) ([]media.Playlist, error) {
 //   - ctx: bounds the run or the calls.
 //
 // Returns:
-//   - []media.Playlist: the listing, which the caller does not change.
+//   - []catalog.Playlist: the listing, which the caller does not change.
 //   - error: the listing's failure, which matches [source.ErrSignIn] when signing in again fixes
 //     it.
-func (s *Source) listing(ctx context.Context) ([]media.Playlist, error) {
+func (s *Source) listing(ctx context.Context) ([]catalog.Playlist, error) {
 	var (
-		all []media.Playlist
+		all []catalog.Playlist
 		err error
 	)
 
@@ -227,7 +227,7 @@ func (l *library) channelName() (string, bool) {
 //   - all: the listing.
 //   - api: the refs of the playlists whose videos the Data API reads, empty for a listing that
 //     came from yt-dlp.
-func (l *library) keep(all []media.Playlist, api map[string]bool) {
+func (l *library) keep(all []catalog.Playlist, api map[string]bool) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 
@@ -237,9 +237,9 @@ func (l *library) keep(all []media.Playlist, api map[string]bool) {
 // kept returns the listing read last.
 //
 // Returns:
-//   - []media.Playlist: the listing.
+//   - []catalog.Playlist: the listing.
 //   - bool: whether one was read.
-func (l *library) kept() ([]media.Playlist, bool) {
+func (l *library) kept() ([]catalog.Playlist, bool) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 

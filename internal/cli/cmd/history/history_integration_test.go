@@ -14,11 +14,11 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/cli/cmd"
 	historycmd "github.com/nicholas-fedor/gofi/internal/cli/cmd/history"
 	"github.com/nicholas-fedor/gofi/internal/ipc/ipctest"
 	"github.com/nicholas-fedor/gofi/internal/library/history"
-	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	remotemocks "github.com/nicholas-fedor/gofi/internal/playback/remote/mocks"
 	"github.com/nicholas-fedor/gofi/internal/session"
@@ -147,7 +147,7 @@ func TestHistoryCommandsRunning(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "Cleared 2 plays.\n", out)
 
-	page, err := history.NewLog(sess.Store).List(t.Context(), media.ListQuery{Offset: 0, Limit: 0})
+	page, err := history.NewLog(sess.Store).List(t.Context(), catalog.ListQuery{Offset: 0, Limit: 0})
 	require.NoError(t, err)
 	assert.Zero(t, page.Total, "the running gofi cleared the plays")
 }

@@ -4,8 +4,8 @@
 package detail
 
 import (
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/format"
-	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/layout"
@@ -23,7 +23,7 @@ import (
 //
 // Returns:
 //   - table.Row: the row, marked when the track plays.
-func TrackRow(number string, track *media.Track, playing bool) table.Row {
+func TrackRow(number string, track *catalog.Track, playing bool) table.Row {
 	return table.Row{
 		Cells:    []string{number, track.Title, format.Length(track.Duration)},
 		Note:     nil,

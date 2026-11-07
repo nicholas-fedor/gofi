@@ -9,7 +9,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
@@ -32,12 +32,12 @@ func (goneWarmer) Warm(context.Context, string) error { return nil }
 func (goneWarmer) Unavailable(ref string) bool { return ref == "gone" }
 
 // Availability says the item preview plays a preview.
-func (heldChecker) Availability(ref string) media.Availability {
+func (heldChecker) Availability(ref string) catalog.Availability {
 	if ref == "preview" {
-		return media.PreviewOnly
+		return catalog.PreviewOnly
 	}
 
-	return media.Available
+	return catalog.Available
 }
 
 // TestAvailability covers what the lineup says of a track: unavailable when its source found it
@@ -56,11 +56,11 @@ func TestAvailability(t *testing.T) {
 
 	listed := New(t.Context(), []source.Connection{local, tube, cloud})
 
-	assert.Equal(t, media.Unavailable, listed.Availability("tube:1", "gone"))
-	assert.Equal(t, media.Available, listed.Availability("tube:1", "here"))
-	assert.Equal(t, media.PreviewOnly, listed.Availability("cloud:1", "preview"))
-	assert.Equal(t, media.Available, listed.Availability(source.LocalKey, "a.flac"))
-	assert.Equal(t, media.Available, listed.Availability("nowhere:1", "gone"))
+	assert.Equal(t, catalog.Unavailable, listed.Availability("tube:1", "gone"))
+	assert.Equal(t, catalog.Available, listed.Availability("tube:1", "here"))
+	assert.Equal(t, catalog.PreviewOnly, listed.Availability("cloud:1", "preview"))
+	assert.Equal(t, catalog.Available, listed.Availability(source.LocalKey, "a.flac"))
+	assert.Equal(t, catalog.Available, listed.Availability("nowhere:1", "gone"))
 
 	_, ok := listed.Warmer("tube:1")
 	assert.True(t, ok)

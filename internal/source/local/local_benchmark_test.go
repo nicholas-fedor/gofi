@@ -9,7 +9,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 )
 
 // benchTracks is how many local tracks the benchmark index holds: 2,000 albums of 10 tracks, by
@@ -63,25 +63,25 @@ func newBenchCatalog(b *testing.B) *Catalog {
 // tracks, which the TUI does for each page it shows. Every page groups the tracks it lists
 // from: all of them for the first and last pages, and one artist's for an artist's albums.
 func BenchmarkCatalogAlbums(b *testing.B) {
-	catalog := newBenchCatalog(b)
+	lib := newBenchCatalog(b)
 
 	// benchmarks lists each page to load.
 	benchmarks := []struct {
 		// name names the case.
 		name string
 		// query is the page.
-		query media.AlbumQuery
+		query catalog.AlbumQuery
 	}{
-		{name: "first page", query: media.AlbumQuery{Artist: "", Offset: 0, Limit: 100}},
-		{name: "last page", query: media.AlbumQuery{Artist: "", Offset: 1_900, Limit: 100}},
-		{name: "past the end", query: media.AlbumQuery{Artist: "", Offset: 2_000, Limit: 100}},
-		{name: "artist", query: media.AlbumQuery{Artist: "Artist 042", Offset: 0, Limit: 100}},
+		{name: "first page", query: catalog.AlbumQuery{Artist: "", Offset: 0, Limit: 100}},
+		{name: "last page", query: catalog.AlbumQuery{Artist: "", Offset: 1_900, Limit: 100}},
+		{name: "past the end", query: catalog.AlbumQuery{Artist: "", Offset: 2_000, Limit: 100}},
+		{name: "artist", query: catalog.AlbumQuery{Artist: "Artist 042", Offset: 0, Limit: 100}},
 	}
 
 	for _, bm := range benchmarks {
 		b.Run(bm.name, func(b *testing.B) {
 			for b.Loop() {
-				page, err := catalog.Albums(b.Context(), bm.query)
+				page, err := lib.Albums(b.Context(), bm.query)
 				require.NoError(b, err)
 				require.Positive(b, page.Total)
 			}
@@ -93,7 +93,7 @@ func BenchmarkCatalogAlbums(b *testing.B) {
 // TUI runs as the user types. It searches for a word that matches every track and for one that
 // matches a few. It also searches for CJK text that matches none through a scan of every row.
 func BenchmarkCatalogSearch(b *testing.B) {
-	catalog := newBenchCatalog(b)
+	lib := newBenchCatalog(b)
 
 	// benchmarks lists each query to search for.
 	benchmarks := []struct {
@@ -110,7 +110,7 @@ func BenchmarkCatalogSearch(b *testing.B) {
 	for _, bm := range benchmarks {
 		b.Run(bm.name, func(b *testing.B) {
 			for b.Loop() {
-				_, err := catalog.Search(b.Context(), bm.query, media.KindAll, 10)
+				_, err := lib.Search(b.Context(), bm.query, catalog.KindAll, 10)
 				require.NoError(b, err)
 			}
 		})
@@ -120,24 +120,24 @@ func BenchmarkCatalogSearch(b *testing.B) {
 // BenchmarkCatalogArtists measures loading one page of artists from an index of 20,000 local
 // tracks, which the TUI does for each page of its Artists view. Every page groups every track.
 func BenchmarkCatalogArtists(b *testing.B) {
-	catalog := newBenchCatalog(b)
+	lib := newBenchCatalog(b)
 
 	// benchmarks lists each page to load.
 	benchmarks := []struct {
 		// name names the case.
 		name string
 		// query is the page.
-		query media.ListQuery
+		query catalog.ListQuery
 	}{
-		{name: "first page", query: media.ListQuery{Offset: 0, Limit: 100}},
-		{name: "last page", query: media.ListQuery{Offset: 100, Limit: 100}},
-		{name: "past the end", query: media.ListQuery{Offset: 200, Limit: 100}},
+		{name: "first page", query: catalog.ListQuery{Offset: 0, Limit: 100}},
+		{name: "last page", query: catalog.ListQuery{Offset: 100, Limit: 100}},
+		{name: "past the end", query: catalog.ListQuery{Offset: 200, Limit: 100}},
 	}
 
 	for _, bm := range benchmarks {
 		b.Run(bm.name, func(b *testing.B) {
 			for b.Loop() {
-				page, err := catalog.Artists(b.Context(), bm.query)
+				page, err := lib.Artists(b.Context(), bm.query)
 				require.NoError(b, err)
 				require.Positive(b, page.Total)
 			}
@@ -149,24 +149,24 @@ func BenchmarkCatalogArtists(b *testing.B) {
 // tracks, which the TUI does for each page of its Tracks view. Every page sorts every track and
 // keeps the rows up to the end of the page. So later pages cost more.
 func BenchmarkCatalogTracks(b *testing.B) {
-	catalog := newBenchCatalog(b)
+	lib := newBenchCatalog(b)
 
 	// benchmarks lists each page to load.
 	benchmarks := []struct {
 		// name names the case.
 		name string
 		// query is the page.
-		query media.ListQuery
+		query catalog.ListQuery
 	}{
-		{name: "first page", query: media.ListQuery{Offset: 0, Limit: 100}},
-		{name: "last page", query: media.ListQuery{Offset: benchTracks - 100, Limit: 100}},
-		{name: "past the end", query: media.ListQuery{Offset: benchTracks, Limit: 100}},
+		{name: "first page", query: catalog.ListQuery{Offset: 0, Limit: 100}},
+		{name: "last page", query: catalog.ListQuery{Offset: benchTracks - 100, Limit: 100}},
+		{name: "past the end", query: catalog.ListQuery{Offset: benchTracks, Limit: 100}},
 	}
 
 	for _, bm := range benchmarks {
 		b.Run(bm.name, func(b *testing.B) {
 			for b.Loop() {
-				page, err := catalog.Tracks(b.Context(), bm.query)
+				page, err := lib.Tracks(b.Context(), bm.query)
 				require.NoError(b, err)
 				require.Equal(b, benchTracks, page.Total)
 			}

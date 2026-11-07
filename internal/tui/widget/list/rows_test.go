@@ -9,7 +9,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/tui/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/widget/table"
 )
@@ -62,7 +62,7 @@ func TestRows(t *testing.T) {
 		// name names the case.
 		name string
 		// pages are the pages that land, by index.
-		pages map[int]media.Page[int]
+		pages map[int]catalog.Page[int]
 		// fail is the page that fails, or -1.
 		fail int
 		// first is the first visible row.
@@ -74,21 +74,21 @@ func TestRows(t *testing.T) {
 	}{
 		{name: "loading", pages: nil, fail: -1, first: 0, visible: 3, want: []string{"loading"}},
 		{
-			name: "empty", pages: map[int]media.Page[int]{0: {Items: nil, Total: 0}}, fail: -1, first: 0, visible: 3,
+			name: "empty", pages: map[int]catalog.Page[int]{0: {Items: nil, Total: 0}}, fail: -1, first: 0, visible: 3,
 			want: []string{"empty"},
 		},
 		{
-			name: "past the end", pages: map[int]media.Page[int]{0: {Items: []int{0, 1}, Total: 2}}, fail: -1,
+			name: "past the end", pages: map[int]catalog.Page[int]{0: {Items: []int{0, 1}, Total: 2}}, fail: -1,
 			first: 0, visible: 4, want: []string{"0", "1"},
 		},
 		{
 			name:  "still loading",
-			pages: map[int]media.Page[int]{0: {Items: rowsUpTo(100), Total: media.TotalUnknown}}, fail: -1,
+			pages: map[int]catalog.Page[int]{0: {Items: rowsUpTo(100), Total: catalog.TotalUnknown}}, fail: -1,
 			first: 98, visible: 4, want: []string{"98", "99", style.GlyphPending, style.GlyphPending},
 		},
 		{
 			name:  "failed",
-			pages: map[int]media.Page[int]{0: {Items: rowsUpTo(100), Total: media.TotalUnknown}}, fail: 1,
+			pages: map[int]catalog.Page[int]{0: {Items: rowsUpTo(100), Total: catalog.TotalUnknown}}, fail: 1,
 			first: 99, visible: 3, want: []string{"99", "failed"},
 		},
 	}
@@ -107,7 +107,7 @@ func TestRows(t *testing.T) {
 			}
 
 			if tt.fail >= 0 {
-				l.Land(&PageMsg[int]{Err: errPage, Key: "a", Page: media.Page[int]{}, Index: tt.fail, Gen: 1}, 1)
+				l.Land(&PageMsg[int]{Err: errPage, Key: "a", Page: catalog.Page[int]{}, Index: tt.fail, Gen: 1}, 1)
 			}
 
 			assert.Equal(t, tt.want, cells(l.Rows(tt.first, tt.visible, numberRow, &testEnds)))

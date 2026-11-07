@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
@@ -24,7 +24,7 @@ func TestArtistsWithoutArtists(t *testing.T) {
 	t.Parallel()
 
 	empty := &designtest.ArtistsBrowser{
-		Err: nil, ArtistList: nil, AlbumLists: map[string][]media.Album{}, TrackLists: map[string][]media.Track{},
+		Err: nil, ArtistList: nil, AlbumLists: map[string][]catalog.Album{}, TrackLists: map[string][]catalog.Track{},
 		ArtistQueries: nil, AlbumQueries: nil, TrackRefs: nil, Total: 0,
 	}
 	s, _ := newArtistsTest(t, boardRows, empty)

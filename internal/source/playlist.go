@@ -6,7 +6,7 @@ package source
 import (
 	"context"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 )
 
 // PlaylistBrowser lists a source's playlists and their tracks live, read-only. A source that
@@ -26,7 +26,7 @@ type PlaylistBrowser interface {
 	// Returns:
 	//   - Page[Playlist]: the playlists, with the full count of the listing or [TotalUnknown].
 	//   - error: the failure to list the playlists.
-	Playlists(ctx context.Context, q media.ListQuery) (media.Page[media.Playlist], error)
+	Playlists(ctx context.Context, q catalog.ListQuery) (catalog.Page[catalog.Playlist], error)
 	// PlaylistTracks returns the playable tracks of the playlist whose Ref is playlist, in
 	// playlist order. Tracks the source cannot open are left out. An [AvailabilityChecker] keeps
 	// them and says how much of each it plays.
@@ -38,5 +38,5 @@ type PlaylistBrowser interface {
 	// Returns:
 	//   - []Track: the tracks.
 	//   - error: the failure to list the tracks.
-	PlaylistTracks(ctx context.Context, playlist string) ([]media.Track, error)
+	PlaylistTracks(ctx context.Context, playlist string) ([]catalog.Track, error)
 }

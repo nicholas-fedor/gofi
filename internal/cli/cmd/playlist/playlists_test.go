@@ -14,9 +14,9 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/ipc/ipctest"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
-	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	remotemocks "github.com/nicholas-fedor/gofi/internal/playback/remote/mocks"
 	"github.com/nicholas-fedor/gofi/internal/playback/resume"
@@ -147,7 +147,7 @@ func TestEditAlone(t *testing.T) {
 	playlist, err := lib.Find(ctx, "Night Drive")
 	require.NoError(t, err)
 
-	page, err := lib.Entries(ctx, playlist.ID, media.ListQuery{Offset: 0, Limit: 0})
+	page, err := lib.Entries(ctx, playlist.ID, catalog.ListQuery{Offset: 0, Limit: 0})
 	require.NoError(t, err)
 
 	got := make([]string, 0, len(page.Items))

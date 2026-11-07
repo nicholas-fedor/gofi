@@ -7,8 +7,8 @@ import (
 	"iter"
 	"slices"
 
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
-	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/tui/artwork"
 	"github.com/nicholas-fedor/gofi/internal/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/view"
@@ -17,16 +17,16 @@ import (
 // Albums returns the albums of the picked artist that have loaded.
 //
 // Returns:
-//   - [iter.Seq][media.Album]: the albums, in the Albums column's order.
-func (s *State) Albums() iter.Seq[media.Album] {
+//   - [iter.Seq][catalog.Album]: the albums, in the Albums column's order.
+func (s *State) Albums() iter.Seq[catalog.Album] {
 	return s.albums.All()
 }
 
 // Artists returns the artists of the listed source that have loaded.
 //
 // Returns:
-//   - [iter.Seq][media.Artist]: the artists, sorted by name.
-func (s *State) Artists() iter.Seq[media.Artist] {
+//   - [iter.Seq][catalog.Artist]: the artists, sorted by name.
+func (s *State) Artists() iter.Seq[catalog.Artist] {
 	return s.artists.All()
 }
 
@@ -141,7 +141,7 @@ func (s *State) Source() string {
 // Tracks returns the tracks of the picked album.
 //
 // Returns:
-//   - [iter.Seq][media.Track]: the tracks, in disc and track order.
-func (s *State) Tracks() iter.Seq[media.Track] {
+//   - [iter.Seq][catalog.Track]: the tracks, in disc and track order.
+func (s *State) Tracks() iter.Seq[catalog.Track] {
 	return slices.Values(s.tracks)
 }

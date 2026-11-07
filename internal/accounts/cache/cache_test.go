@@ -15,7 +15,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
@@ -296,13 +296,13 @@ func TestAnswerClone(t *testing.T) {
 		{
 			name: "nil slices stay nil",
 			in: func() answer {
-				return answer{albums: media.Page[media.Album]{Items: nil, Total: media.TotalUnknown}, tracks: nil}
+				return answer{albums: catalog.Page[catalog.Album]{Items: nil, Total: catalog.TotalUnknown}, tracks: nil}
 			},
 		},
 		{
 			name: "empty slices stay empty",
 			in: func() answer {
-				return answer{albums: media.Page[media.Album]{Items: []media.Album{}, Total: 0}, tracks: []media.Track{}}
+				return answer{albums: catalog.Page[catalog.Album]{Items: []catalog.Album{}, Total: 0}, tracks: []catalog.Track{}}
 			},
 		},
 		{

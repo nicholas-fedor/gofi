@@ -9,7 +9,7 @@ import (
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 )
 
 // The access levels SoundCloud gives a track.
@@ -40,9 +40,9 @@ var (
 //   - item: the track.
 //
 // Returns:
-//   - media.Track: the track, whose ref and album ref are its URN, with no length when the API
+//   - catalog.Track: the track, whose ref and album ref are its URN, with no length when the API
 //     writes a negative one or one too long for a duration.
-func (s *Source) trackOf(item *track) media.Track {
+func (s *Source) trackOf(item *track) catalog.Track {
 	length, ok := audio.FrameTime(item.Duration, int(time.Second/time.Millisecond))
 	if !ok {
 		length = 0
@@ -55,7 +55,7 @@ func (s *Source) trackOf(item *track) media.Track {
 
 	s.known.keep(item.URN, note{artwork: artwork, access: availabilityOf(item.Access)})
 
-	return media.Track{
+	return catalog.Track{
 		Source: s.key, Ref: item.URN, Title: item.Title, Artist: item.User.Username, Album: "", AlbumRef: item.URN,
 		Genre: item.Genre, Format: audio.Format{}, Gain: audio.Gain{}, Year: item.ReleaseYear, Disc: 0,
 		Number: 0, Duration: length,
@@ -68,9 +68,9 @@ func (s *Source) trackOf(item *track) media.Track {
 //   - items: the tracks.
 //
 // Returns:
-//   - []media.Track: the tracks, in order, without those that have no URN.
-func (s *Source) tracksOf(items []track) []media.Track {
-	tracks := make([]media.Track, 0, len(items))
+//   - []catalog.Track: the tracks, in order, without those that have no URN.
+func (s *Source) tracksOf(items []track) []catalog.Track {
+	tracks := make([]catalog.Track, 0, len(items))
 
 	for i := range items {
 		if trackURN.MatchString(items[i].URN) {
@@ -87,17 +87,17 @@ func (s *Source) tracksOf(items []track) []media.Track {
 //   - item: the playlist.
 //
 // Returns:
-//   - media.Playlist: the playlist, whose ref is its URN, with no length when the API writes a
+//   - catalog.Playlist: the playlist, whose ref is its URN, with no length when the API writes a
 //     negative one or one too long for a duration.
-func (s *Source) playlistOf(item *playlist) media.Playlist {
-	s.known.keep(item.URN, note{artwork: item.ArtworkURL, access: media.Available})
+func (s *Source) playlistOf(item *playlist) catalog.Playlist {
+	s.known.keep(item.URN, note{artwork: item.ArtworkURL, access: catalog.Available})
 
 	length, ok := audio.FrameTime(item.Duration, int(time.Second/time.Millisecond))
 	if !ok {
 		length = 0
 	}
 
-	return media.Playlist{
+	return catalog.Playlist{
 		Source: s.key, Ref: item.URN, Title: item.Title, Owner: item.User.Username, Count: item.TrackCount,
 		Duration: length,
 	}
@@ -109,16 +109,16 @@ func (s *Source) playlistOf(item *playlist) media.Playlist {
 //   - access: the level the API gives, such as playable.
 //
 // Returns:
-//   - media.Availability: [media.PreviewOnly], [media.Unavailable], or
-//     [media.Available] for playable or a level SoundCloud does not name.
-func availabilityOf(access string) media.Availability {
+//   - catalog.Availability: [catalog.PreviewOnly], [catalog.Unavailable], or
+//     [catalog.Available] for playable or a level SoundCloud does not name.
+func availabilityOf(access string) catalog.Availability {
 	switch access {
 	case accessPreview:
-		return media.PreviewOnly
+		return catalog.PreviewOnly
 	case accessBlocked:
-		return media.Unavailable
+		return catalog.Unavailable
 	default:
-		return media.Available
+		return catalog.Available
 	}
 }
 

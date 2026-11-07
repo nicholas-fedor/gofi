@@ -7,8 +7,8 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/audio/ffmpeg"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/library"
-	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	accountdialog "github.com/nicholas-fedor/gofi/internal/tui/dialog/account"
 	"github.com/nicholas-fedor/gofi/internal/tui/layout"
@@ -86,7 +86,7 @@ func (m *Model) registerParts(lists *library.Lists) {
 	m.view.queue = queue.New(m.runtime(tabQueue))
 	m.view.albums = albumsview.New(m.runtime(tabAlbums))
 	m.view.tracks = tracks.New(m.runtime(tabTracks))
-	m.view.artists = artists.New(m.runtime(tabArtists), func() media.AlbumSort {
+	m.view.artists = artists.New(m.runtime(tabArtists), func() catalog.AlbumSort {
 		return m.view.albums.ArtistOrder()
 	})
 

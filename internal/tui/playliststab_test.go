@@ -12,8 +12,8 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/library"
-	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/chrome"
@@ -130,7 +130,7 @@ func TestPlaylistDetailButtons(t *testing.T) {
 
 	lister := newFakePlaylists()
 	m, ctrl := playlistsModel(t, lister)
-	items := playlistItems(lister.videos, media.Origin{Source: boardYouTubeKey, Ref: designtest.LikedRef})
+	items := playlistItems(lister.videos, catalog.Origin{Source: boardYouTubeKey, Ref: designtest.LikedRef})
 
 	mock.InOrder(
 		ctrl.EXPECT().Play(mock.Anything, items, 0).Return(nil).Once(),
@@ -217,7 +217,7 @@ func TestFoundPlaylist(t *testing.T) {
 	lister := newFakePlaylists()
 	m, ctrl := playlistsModel(t, lister)
 	set := m.lineup.Tab(lineup.Albums, nil, "")
-	origin := media.Origin{Source: boardYouTubeKey, Ref: "PL1"}
+	origin := catalog.Origin{Source: boardYouTubeKey, Ref: "PL1"}
 	items := playlistItems(lister.videos, origin)
 
 	src, ok := set.Connection(boardYouTubeKey)
@@ -286,8 +286,8 @@ func clickPlaylists(t *testing.T, s *playlistsview.State, tag any) tea.Cmd {
 //   - m: the model.
 //
 // Returns:
-//   - media.Track: the track.
-func focusedTrack(t *testing.T, m *Model) media.Track {
+//   - catalog.Track: the track.
+func focusedTrack(t *testing.T, m *Model) catalog.Track {
 	t.Helper()
 
 	row, ok := m.view.lists.Focused()

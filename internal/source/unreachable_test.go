@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 )
 
 // TestUnreachable covers every listing and search of a server that could not be connected
@@ -20,7 +20,7 @@ func TestUnreachable(t *testing.T) {
 
 	down, ctx := Unreachable{Err: errors.New("refused")}, t.Context()
 
-	albums, err := down.Albums(ctx, media.AlbumQuery{Artist: "", Offset: 0, Limit: 10})
+	albums, err := down.Albums(ctx, catalog.AlbumQuery{Artist: "", Offset: 0, Limit: 10})
 	require.ErrorIs(t, err, down.Err)
 	assert.Empty(t, albums.Items)
 
@@ -28,7 +28,7 @@ func TestUnreachable(t *testing.T) {
 	require.ErrorIs(t, err, down.Err)
 	assert.Empty(t, tracks)
 
-	lists, err := down.Playlists(ctx, media.ListQuery{Offset: 0, Limit: 10})
+	lists, err := down.Playlists(ctx, catalog.ListQuery{Offset: 0, Limit: 10})
 	require.ErrorIs(t, err, down.Err)
 	assert.Empty(t, lists.Items)
 
@@ -36,15 +36,15 @@ func TestUnreachable(t *testing.T) {
 	require.ErrorIs(t, err, down.Err)
 	assert.Empty(t, tracks)
 
-	artists, err := down.Artists(ctx, media.ListQuery{Offset: 0, Limit: 10})
+	artists, err := down.Artists(ctx, catalog.ListQuery{Offset: 0, Limit: 10})
 	require.ErrorIs(t, err, down.Err)
 	assert.Empty(t, artists.Items)
 
-	all, err := down.Tracks(ctx, media.ListQuery{Offset: 0, Limit: 10})
+	all, err := down.Tracks(ctx, catalog.ListQuery{Offset: 0, Limit: 10})
 	require.ErrorIs(t, err, down.Err)
 	assert.Empty(t, all.Items)
 
-	results, err := down.Search(ctx, "mezzanine", media.KindAll, 5)
+	results, err := down.Search(ctx, "mezzanine", catalog.KindAll, 5)
 	require.ErrorIs(t, err, down.Err)
-	assert.Equal(t, media.Results{}, results)
+	assert.Equal(t, catalog.Results{}, results)
 }

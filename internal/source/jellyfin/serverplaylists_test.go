@@ -16,7 +16,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/e2e/fake/jellyfintest"
 	"github.com/nicholas-fedor/gofi/internal/accounts"
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
@@ -36,7 +36,7 @@ import (
 func connectedPlaylists(t *testing.T, lists []jellyfintest.Item) (*server, *counter) {
 	t.Helper()
 
-	catalog := jellyfintest.Catalog{Albums: 2}
+	served := jellyfintest.Catalog{Albums: 2}
 
 	fake := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		query := r.URL.Query()
@@ -51,19 +51,19 @@ func connectedPlaylists(t *testing.T, lists []jellyfintest.Item) (*server, *coun
 				return
 			}
 
-			catalog.Page(w, query, "SortName", slices.Clone(lists))
+			served.Page(w, query, "SortName", slices.Clone(lists))
 		case authorized && r.URL.Path == "/Playlists/jp0/Items":
-			entries := slices.Concat(asAudio(catalog.TrackItems(1)), []jellyfintest.Item{{ID: "v1", Name: "Video", Type: "MusicVideo"}},
-				asAudio(catalog.TrackItems(0)))
+			entries := slices.Concat(asAudio(served.TrackItems(1)), []jellyfintest.Item{{ID: "v1", Name: "Video", Type: "MusicVideo"}},
+				asAudio(served.TrackItems(0)))
 
-			catalog.Reply(w, query, entries, len(entries))
+			served.Reply(w, query, entries, len(entries))
 		case authorized && r.URL.Path == "/Playlists/jp1/Items":
-			catalog.Reply(w, query, nil, 0)
+			served.Reply(w, query, nil, 0)
 		case r.URL.Path == "/Items/jp0/Images/Primary":
 			w.Header().Set("Content-Type", "image/jpeg")
 			_, _ = w.Write(jellyfintest.CatalogCover("jp0"))
 		default:
-			catalog.Serve(w, r)
+			served.Serve(w, r)
 		}
 	}))
 	t.Cleanup(fake.Close)
@@ -115,29 +115,29 @@ func TestServerPlaylists(t *testing.T) {
 
 	server, count := connectedPlaylists(t, fakeLists())
 
-	page, err := server.Playlists(t.Context(), media.ListQuery{Offset: 0, Limit: 1})
+	page, err := server.Playlists(t.Context(), catalog.ListQuery{Offset: 0, Limit: 1})
 	require.NoError(t, err)
-	assert.Equal(t, media.Page[media.Playlist]{Items: []media.Playlist{{
+	assert.Equal(t, catalog.Page[catalog.Playlist]{Items: []catalog.Playlist{{
 		Source: serverKey, Ref: "jp0", Title: "Night", Owner: "", Count: 5, Duration: 4 * time.Minute,
 	}}, Total: 2}, page)
 
-	page, err = server.Playlists(t.Context(), media.ListQuery{Offset: 1, Limit: 5})
+	page, err = server.Playlists(t.Context(), catalog.ListQuery{Offset: 1, Limit: 5})
 	require.NoError(t, err)
-	assert.Equal(t, []media.Playlist{{Source: serverKey, Ref: "jp1", Title: "Quiet"}}, page.Items)
+	assert.Equal(t, []catalog.Playlist{{Source: serverKey, Ref: "jp1", Title: "Quiet"}}, page.Items)
 
-	page, err = server.Playlists(t.Context(), media.ListQuery{Offset: 5, Limit: 5})
+	page, err = server.Playlists(t.Context(), catalog.ListQuery{Offset: 5, Limit: 5})
 	require.NoError(t, err)
-	assert.Equal(t, media.Page[media.Playlist]{Items: []media.Playlist{}, Total: 2}, page)
+	assert.Equal(t, catalog.Page[catalog.Playlist]{Items: []catalog.Playlist{}, Total: 2}, page)
 
-	_, err = server.Playlists(t.Context(), media.ListQuery{Offset: -1, Limit: 5})
-	require.ErrorIs(t, err, media.ErrBadListQuery)
+	_, err = server.Playlists(t.Context(), catalog.ListQuery{Offset: -1, Limit: 5})
+	require.ErrorIs(t, err, catalog.ErrBadListQuery)
 	assert.Equal(t, 3, count.total())
 
 	empty, _ := connectedPlaylists(t, nil)
 
-	page, err = empty.Playlists(t.Context(), media.ListQuery{Offset: 0, Limit: 5})
+	page, err = empty.Playlists(t.Context(), catalog.ListQuery{Offset: 0, Limit: 5})
 	require.NoError(t, err)
-	assert.Equal(t, media.Page[media.Playlist]{Items: []media.Playlist{}, Total: 0}, page)
+	assert.Equal(t, catalog.Page[catalog.Playlist]{Items: []catalog.Playlist{}, Total: 0}, page)
 }
 
 // TestServerPlaylistTracks covers a playlist's audio entries in playlist order. They carry the

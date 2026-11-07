@@ -14,7 +14,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
@@ -48,7 +48,7 @@ type fakeLineup struct {
 // is asked.
 type albumsBrowser struct {
 	// queries records the album queries, in order.
-	queries []media.AlbumQuery
+	queries []catalog.AlbumQuery
 }
 
 // The fakes serve the view.
@@ -67,12 +67,12 @@ var errWindowLoad = errors.New("connection refused")
 //   - q: the page, which is recorded.
 //
 // Returns:
-//   - media.Page[media.Album]: an empty page.
+//   - catalog.Page[catalog.Album]: an empty page.
 //   - error: nil.
-func (b *albumsBrowser) Albums(_ context.Context, q media.AlbumQuery) (media.Page[media.Album], error) {
+func (b *albumsBrowser) Albums(_ context.Context, q catalog.AlbumQuery) (catalog.Page[catalog.Album], error) {
 	b.queries = append(b.queries, q)
 
-	return media.Page[media.Album]{Items: nil, Total: 0}, nil
+	return catalog.Page[catalog.Album]{Items: nil, Total: 0}, nil
 }
 
 // AlbumTracks returns no tracks.
@@ -82,9 +82,9 @@ func (b *albumsBrowser) Albums(_ context.Context, q media.AlbumQuery) (media.Pag
 //   - album: unused.
 //
 // Returns:
-//   - []media.Track: nil.
+//   - []catalog.Track: nil.
 //   - error: nil.
-func (b *albumsBrowser) AlbumTracks(context.Context, string) ([]media.Track, error) {
+func (b *albumsBrowser) AlbumTracks(context.Context, string) ([]catalog.Track, error) {
 	return nil, nil
 }
 
@@ -268,7 +268,7 @@ func newArtistsTest(t *testing.T, rows int, browsers ...source.Browser) (*State,
 		},
 		State: nil,
 		Gone:  nil,
-	}, func() media.AlbumSort { return media.SortYear })
+	}, func() catalog.AlbumSort { return catalog.SortYear })
 	s.Resize(columnsPanel(rows))
 
 	return s, ctrl
@@ -307,7 +307,7 @@ func TestArtistsOpen(t *testing.T) {
 
 	s, _, files := artistsBoardState(t)
 
-	assert.Equal(t, []media.ListQuery{{Offset: 0, Limit: paging.DefaultPageSize}}, files.ArtistQueries)
+	assert.Equal(t, []catalog.ListQuery{{Offset: 0, Limit: paging.DefaultPageSize}}, files.ArtistQueries)
 
 	length, more := s.artists.Length()
 	assert.Equal(t, designtest.ArtistsCount, length)
@@ -377,7 +377,7 @@ func TestArtistsResize(t *testing.T) {
 
 	files := designtest.ArtistsBoard()
 	files.ArtistList = files.ArtistList[:paging.DefaultPageSize*3]
-	files.Total = media.TotalUnknown
+	files.Total = catalog.TotalUnknown
 	s, _ := newArtistsTest(t, 10, files)
 
 	settleArtists(t, s, openActive(s))

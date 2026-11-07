@@ -6,7 +6,7 @@ package local
 import (
 	"fmt"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 )
 
 // The ORDER BY terms of the album orders, over the albums table. Each ends with the artist
@@ -26,13 +26,13 @@ const (
 )
 
 // AlbumSorts returns the album orders [Catalog.Albums] supports, in menu order: recently
-// added, name, artist and year. The index keeps no play counts, so [media.SortPlays] is not
-// among them. Neither is [media.SortRandom].
+// added, name, artist and year. The index keeps no play counts, so [catalog.SortPlays] is not
+// among them. Neither is [catalog.SortRandom].
 //
 // Returns:
-//   - []media.AlbumSort: the orders, in a new slice.
-func AlbumSorts() []media.AlbumSort {
-	return []media.AlbumSort{media.SortAdded, media.SortName, media.SortArtist, media.SortYear}
+//   - []catalog.AlbumSort: the orders, in a new slice.
+func AlbumSorts() []catalog.AlbumSort {
+	return []catalog.AlbumSort{catalog.SortAdded, catalog.SortName, catalog.SortArtist, catalog.SortYear}
 }
 
 // albumOrderBy returns the ORDER BY terms that list albums in sort, grouped by the artist they
@@ -43,18 +43,18 @@ func AlbumSorts() []media.AlbumSort {
 //
 // Returns:
 //   - string: the terms.
-//   - error: [media.ErrUnsupportedSort] for an order the catalog does not support.
-func albumOrderBy(sort media.AlbumSort) (string, error) {
+//   - error: [catalog.ErrUnsupportedSort] for an order the catalog does not support.
+func albumOrderBy(sort catalog.AlbumSort) (string, error) {
 	switch sort {
-	case media.SortAdded:
+	case catalog.SortAdded:
 		return addedOrder, nil
-	case media.SortName:
+	case catalog.SortName:
 		return nameOrder, nil
-	case media.SortArtist:
+	case catalog.SortArtist:
 		return artistOrder, nil
-	case media.SortYear:
+	case catalog.SortYear:
 		return yearOrder, nil
 	default:
-		return "", fmt.Errorf("%w: local files have no %s order", media.ErrUnsupportedSort, sort)
+		return "", fmt.Errorf("%w: local files have no %s order", catalog.ErrUnsupportedSort, sort)
 	}
 }

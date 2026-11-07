@@ -12,8 +12,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
-	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
@@ -100,7 +100,7 @@ func runNow(t *testing.T) Run {
 func TestAsk(t *testing.T) {
 	t.Parallel()
 
-	track := media.Track{Source: source.LocalKey, Ref: "/music/Angel.flac", Title: "Angel"}
+	track := catalog.Track{Source: source.LocalKey, Ref: "/music/Angel.flac", Title: "Angel"}
 	key := favorites.TrackKey(track.Source, track.Ref)
 	lib := &fakeLookup{favs: map[favorites.Key]bool{key: true}}
 	marks := New()

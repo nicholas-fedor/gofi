@@ -12,7 +12,7 @@ import (
 	"github.com/rs/zerolog"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/search"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/chrome"
@@ -46,7 +46,7 @@ type memberLineup struct {
 // still searching, the find or the one source it is scoped to, and its query.
 type searchBoard struct {
 	// gone reports the tracks that do not play in full, or is nil.
-	gone func(key, ref string) media.Availability
+	gone func(key, ref string) catalog.Availability
 	// asker scripts the answers. Every source the search asks has a scripted answer or time, or
 	// is pending.
 	asker designtest.SearchAsker
@@ -63,7 +63,7 @@ type searchBoard struct {
 	// rows is how many lines fit inside the panel.
 	rows int
 	// findKind is the kind of match the find asks for.
-	findKind media.Kind
+	findKind catalog.Kind
 }
 
 // Keys of the servers the search model lists, as the search boards name them.
@@ -183,7 +183,7 @@ func boardSearch(t *testing.T, board *searchBoard) *searchview.State {
 // Returns:
 //   - *searchview.State: the view.
 func newBoardSearch(
-	t *testing.T, members []search.Participant, asker designtest.SearchAsker, gone func(key, ref string) media.Availability,
+	t *testing.T, members []search.Participant, asker designtest.SearchAsker, gone func(key, ref string) catalog.Availability,
 ) *searchview.State {
 	t.Helper()
 
@@ -286,11 +286,11 @@ func searchModel(t *testing.T) (*Model, *tuimocks.MockControls, searchFakes) {
 
 	for _, entry := range entries {
 		browser := listingBrowser(entry.key, 30, 30)
-		searcher := &designtest.Searcher{Reply: designtest.AnswerWith(0, media.Results{}, nil)}
+		searcher := &designtest.Searcher{Reply: designtest.AnswerWith(0, catalog.Results{}, nil)}
 
 		fakes.browsers[entry.key], fakes.searchers[entry.key] = browser, searcher
 		lineup = append(lineup, source.Connection{
-			Browser: browser, Searcher: searcher, Err: nil, Sorts: media.AlbumSorts(), Key: entry.key,
+			Browser: browser, Searcher: searcher, Err: nil, Sorts: catalog.AlbumSorts(), Key: entry.key,
 			Name: entry.name, Kind: "subsonic", Status: source.StatusUnchecked, InSearch: entry.inSearch,
 		})
 	}

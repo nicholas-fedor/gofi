@@ -13,7 +13,7 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/tui/chrome"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
@@ -408,7 +408,7 @@ func TestSortMenuZones(t *testing.T) {
 
 	r.click(t, col+2, row)
 	assert.False(t, r.m.view.albums.Menu())
-	assert.Equal(t, media.SortYear, r.local.queries[len(r.local.queries)-1].Sort)
+	assert.Equal(t, catalog.SortYear, r.local.queries[len(r.local.queries)-1].Sort)
 }
 
 // TestToastZones covers the toasts: a click dismisses the toast under it and leaves the others,

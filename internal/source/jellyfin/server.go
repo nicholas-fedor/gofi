@@ -12,8 +12,8 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
-	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
@@ -83,10 +83,10 @@ func newServer(
 //   - album: the album's item ID.
 //
 // Returns:
-//   - []media.Track: the tracks.
+//   - []catalog.Track: the tracks.
 //   - error: [ErrNotFound] for an empty album ID, which sends no request. Otherwise the call
 //     failure.
-func (s *server) AlbumTracks(ctx context.Context, album string) ([]media.Track, error) {
+func (s *server) AlbumTracks(ctx context.Context, album string) ([]catalog.Track, error) {
 	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
 	defer cancel()
 
@@ -95,31 +95,31 @@ func (s *server) AlbumTracks(ctx context.Context, album string) ([]media.Track, 
 		return nil, err
 	}
 
-	return media.Playable(items, s.track), nil
+	return catalog.Playable(items, s.track), nil
 }
 
 // Albums returns one page of the user's albums in the order query.Sort names, one of
 // [AlbumSorts]. When query.Artist is set, the page holds only that album artist's albums, which
 // the server sorts in the same order. A random listing holds one sample, as
-// [media.SortRandom] describes. The most played order reads each album's own play count.
+// [catalog.SortRandom] describes. The most played order reads each album's own play count.
 //
 // Parameters:
 //   - ctx: bounds the call, within the API timeout.
 //   - query: the page, whose Artist is an artist's item ID, or "" for every album.
 //
 // Returns:
-//   - media.Page[media.Album]: the albums, and how many the listing or a random sample
+//   - catalog.Page[catalog.Album]: the albums, and how many the listing or a random sample
 //     holds.
-//   - error: [media.ErrBadAlbumQuery] or [media.ErrUnsupportedSort] before any call, or the call
+//   - error: [catalog.ErrBadAlbumQuery] or [catalog.ErrUnsupportedSort] before any call, or the call
 //     failure.
-func (s *server) Albums(ctx context.Context, query media.AlbumQuery) (media.Page[media.Album], error) {
-	err := media.CheckAlbumQuery(query)
+func (s *server) Albums(ctx context.Context, query catalog.AlbumQuery) (catalog.Page[catalog.Album], error) {
+	err := catalog.CheckAlbumQuery(query)
 	if err != nil {
-		return media.Page[media.Album]{}, err
+		return catalog.Page[catalog.Album]{}, err
 	}
 
-	if media.PastSample(query) {
-		return media.AfterSample(), nil
+	if catalog.PastSample(query) {
+		return catalog.AfterSample(), nil
 	}
 
 	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
@@ -127,14 +127,14 @@ func (s *server) Albums(ctx context.Context, query media.AlbumQuery) (media.Page
 
 	items, total, err := s.client.Albums(ctx, s.userID, query)
 	if err != nil {
-		return media.Page[media.Album]{}, err
+		return catalog.Page[catalog.Album]{}, err
 	}
 
-	if query.Sort == media.SortRandom {
-		return media.Sample(media.Convert(items, s.album)), nil
+	if query.Sort == catalog.SortRandom {
+		return catalog.Sample(catalog.Convert(items, s.album)), nil
 	}
 
-	return media.Page[media.Album]{Items: media.Convert(items, s.album), Total: total}, nil
+	return catalog.Page[catalog.Album]{Items: catalog.Convert(items, s.album), Total: total}, nil
 }
 
 // Describe checks the server and the token.
@@ -172,9 +172,9 @@ func (s *server) Source() source.Seekable { //nolint:ireturn // The source.Serve
 //   - item: the album item.
 //
 // Returns:
-//   - media.Album: the album, whose Ref is its item ID.
-func (s *server) album(item *Item) media.Album {
-	return media.Album{
+//   - catalog.Album: the album, whose Ref is its item ID.
+func (s *server) album(item *Item) catalog.Album {
+	return catalog.Album{
 		Source: s.key, Ref: item.ID, Title: item.Name,
 		Artist: cmp.Or(item.AlbumArtist, strings.Join(item.Artists, ", ")),
 		Genre:  item.Genre(), Added: item.Added(), Year: item.ProductionYear, Tracks: 0, Duration: item.Length(),
@@ -188,9 +188,9 @@ func (s *server) album(item *Item) media.Album {
 //   - item: the artist item.
 //
 // Returns:
-//   - media.Artist: the artist, whose Ref is its item ID.
-func (s *server) artist(item *Item) media.Artist {
-	return media.Artist{Source: s.key, Ref: item.ID, Name: item.Name, Albums: item.AlbumCount}
+//   - catalog.Artist: the artist, whose Ref is its item ID.
+func (s *server) artist(item *Item) catalog.Artist {
+	return catalog.Artist{Source: s.key, Ref: item.ID, Name: item.Name, Albums: item.AlbumCount}
 }
 
 // track turns an audio item into a listed track.
@@ -199,12 +199,12 @@ func (s *server) artist(item *Item) media.Artist {
 //   - item: the audio item.
 //
 // Returns:
-//   - media.Track: the track, whose Ref is its item ID and whose AlbumRef is its album's.
+//   - catalog.Track: the track, whose Ref is its item ID and whose AlbumRef is its album's.
 //   - bool: whether the item can be played, which takes an ID.
-func (s *server) track(item *Item) (media.Track, bool) {
+func (s *server) track(item *Item) (catalog.Track, bool) {
 	stream := item.AudioStream()
 
-	return media.Track{
+	return catalog.Track{
 		Source: s.key, Ref: item.ID, Title: item.Name, Artist: fakeArtist(item), Album: item.Album,
 		AlbumRef: item.AlbumID, Genre: item.Genre(),
 		Format: audio.Format{

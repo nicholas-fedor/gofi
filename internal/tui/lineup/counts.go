@@ -4,7 +4,7 @@
 package lineup
 
 import (
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	tuiview "github.com/nicholas-fedor/gofi/internal/tui/view"
 )
@@ -156,9 +156,9 @@ func CountsOf(totals source.Totals) map[Kind]int {
 // Parameters:
 //   - counts: the counts to add to.
 //   - kind: what the listing lists.
-//   - total: the size it reported, or [media.TotalUnknown].
+//   - total: the size it reported, or [catalog.TotalUnknown].
 func keepTotal(counts map[Kind]int, kind Kind, total int) {
-	if total != media.TotalUnknown {
+	if total != catalog.TotalUnknown {
 		counts[kind] = total
 	}
 }

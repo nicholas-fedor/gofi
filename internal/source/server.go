@@ -6,7 +6,7 @@ package source
 import (
 	"context"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 )
 
 // Server is a library server gofi browses, searches and plays from live. It may be of any kind,
@@ -33,13 +33,13 @@ type Server interface {
 	// Parameters:
 	//   - ctx: bounds the requests.
 	//   - query: the words to match, as the user typed them.
-	//   - kind: the kind of match asked for, or [media.KindAll] for every kind.
+	//   - kind: the kind of match asked for, or [catalog.KindAll] for every kind.
 	//   - limit: the most artists, the most albums and the most tracks to return.
 	//
 	// Returns:
 	//   - Results: the matches by kind, leaving out tracks the server cannot play.
 	//   - error: the failure to search.
-	Search(ctx context.Context, query string, kind media.Kind, limit int) (media.Results, error)
+	Search(ctx context.Context, query string, kind catalog.Kind, limit int) (catalog.Results, error)
 	// Source returns the playback source for the server's songs.
 	Source() Seekable
 }

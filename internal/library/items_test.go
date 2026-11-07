@@ -12,7 +12,7 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	sourcemocks "github.com/nicholas-fedor/gofi/internal/source/mocks"
@@ -57,23 +57,23 @@ func TestPlaylistItems(t *testing.T) {
 	ctx := t.Context()
 	entry := playback.Item{Source: source.LocalKey, Ref: "/m/a.flac"}
 	own := ownItems{err: nil, items: []playback.Item{entry}}
-	mine := media.Origin{Source: source.PlaylistsKey, Ref: Ref(7)}
+	mine := catalog.Origin{Source: source.PlaylistsKey, Ref: Ref(7)}
 
 	items, err := PlaylistItems(ctx, nil, nil, own, mine)
 	require.NoError(t, err)
 	assert.Equal(t, []playback.Item{entry}, items)
 
-	_, err = PlaylistItems(ctx, nil, nil, own, media.Origin{Source: source.PlaylistsKey, Ref: "nope"})
+	_, err = PlaylistItems(ctx, nil, nil, own, catalog.Origin{Source: source.PlaylistsKey, Ref: "nope"})
 	require.ErrorIs(t, err, ErrBadRef)
 
 	_, err = PlaylistItems(ctx, nil, nil, ownItems{err: errRefused, items: nil}, mine)
 	require.ErrorIs(t, err, errRefused)
 
-	tracks := []media.Track{
+	tracks := []catalog.Track{
 		{Source: "youtube:5", Ref: "v1"}, {Source: "youtube:5", Ref: "v2"}, {Source: "youtube:5", Ref: "v3"},
 	}
-	liked := media.Origin{Source: "youtube:5", Ref: "LL"}
-	want := playback.ListQueue([]media.Track{tracks[0], tracks[2]}, liked)
+	liked := catalog.Origin{Source: "youtube:5", Ref: "LL"}
+	want := playback.ListQueue([]catalog.Track{tracks[0], tracks[2]}, liked)
 
 	lister := sourcemocks.NewMockPlaylistBrowser(t)
 	lister.EXPECT().PlaylistTracks(mock.Anything, "LL").Return(tracks, nil).Once()

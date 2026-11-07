@@ -13,8 +13,8 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
-	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/canvas"
@@ -416,7 +416,7 @@ func openedTitle(vw *view) string {
 }
 
 // detailTrack returns the track under the album detail's cursor.
-func detailTrack(vw *view) media.Track {
+func detailTrack(vw *view) catalog.Track {
 	row, _ := vw.albums.Focused()
 
 	return row.Track
@@ -453,7 +453,7 @@ func detailBoardState(t *testing.T) *albumsview.State {
 //
 // Returns:
 //   - *albumsview.State: the view.
-func loadedAlbumDetail(t *testing.T, album *media.Album, tracks []media.Track, height int) *albumsview.State {
+func loadedAlbumDetail(t *testing.T, album *catalog.Album, tracks []catalog.Track, height int) *albumsview.State {
 	t.Helper()
 
 	files := &designtest.AlbumsBrowser{Tracks: tracks}
@@ -591,9 +591,9 @@ func TestRandomSampleTotal(t *testing.T) {
 			t.Parallel()
 
 			win := paging.NewWindow[int](paging.DefaultPageSize)
-			pages := map[int]media.Page[int]{
+			pages := map[int]catalog.Page[int]{
 				0: sourcePage(0, paging.DefaultPageSize, paging.DefaultPageSize),
-				1: {Items: []int{}, Total: media.TotalUnknown},
+				1: {Items: []int{}, Total: catalog.TotalUnknown},
 			}
 
 			for _, index := range order {

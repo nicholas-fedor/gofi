@@ -7,7 +7,7 @@ import (
 	"slices"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 )
 
 // resultKind is a kind of match.
@@ -137,7 +137,7 @@ func fixedLines(want []shares) int {
 //
 // Returns:
 //   - int: the number of matches.
-func kindCount(results *media.Results, kind resultKind) int {
+func kindCount(results *catalog.Results, kind resultKind) int {
 	switch kind {
 	case kindArtist:
 		return len(results.Artists)

@@ -12,7 +12,7 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	searchview "github.com/nicholas-fedor/gofi/internal/tui/view/search"
@@ -26,15 +26,15 @@ func TestFindKind(t *testing.T) {
 	// tests lists each view with its kind, and whether it has a find.
 	tests := []struct {
 		open tab
-		kind media.Kind
+		kind catalog.Kind
 		ok   bool
 	}{
-		{open: tabAlbums, kind: media.KindAlbums, ok: true},
-		{open: tabArtists, kind: media.KindArtists, ok: true},
-		{open: tabTracks, kind: media.KindTracks, ok: true},
-		{open: tabQueue, kind: media.KindAll, ok: false},
-		{open: tabRadio, kind: media.KindAll, ok: false},
-		{open: tabSources, kind: media.KindAll, ok: false},
+		{open: tabAlbums, kind: catalog.KindAlbums, ok: true},
+		{open: tabArtists, kind: catalog.KindArtists, ok: true},
+		{open: tabTracks, kind: catalog.KindTracks, ok: true},
+		{open: tabQueue, kind: catalog.KindAll, ok: false},
+		{open: tabRadio, kind: catalog.KindAll, ok: false},
+		{open: tabSources, kind: catalog.KindAll, ok: false},
 	}
 
 	for _, tt := range tests {
@@ -62,11 +62,11 @@ func TestFind(t *testing.T) {
 		scope, heading, count string
 		key                   rune
 		open                  tab
-		kind                  media.Kind
+		kind                  catalog.Kind
 	}{
-		{key: '2', open: tabAlbums, kind: media.KindAlbums, scope: "Local · albums ▾", heading: "ALBUMS", count: "6"},
-		{key: '1', open: tabArtists, kind: media.KindArtists, scope: "Local · artists ▾", heading: "ARTISTS", count: "1"},
-		{key: '3', open: tabTracks, kind: media.KindTracks, scope: "Local · tracks ▾", heading: "TRACKS", count: "36"},
+		{key: '2', open: tabAlbums, kind: catalog.KindAlbums, scope: "Local · albums ▾", heading: "ALBUMS", count: "6"},
+		{key: '1', open: tabArtists, kind: catalog.KindArtists, scope: "Local · artists ▾", heading: "ARTISTS", count: "1"},
+		{key: '3', open: tabTracks, kind: catalog.KindTracks, scope: "Local · tracks ▾", heading: "TRACKS", count: "36"},
 	}
 
 	headings := []string{"ARTISTS", "ALBUMS", "TRACKS"}

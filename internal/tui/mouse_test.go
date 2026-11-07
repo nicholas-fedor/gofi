@@ -12,7 +12,7 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/tui/chrome"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
@@ -238,8 +238,8 @@ func TestColumnSortZones(t *testing.T) {
 	for _, size := range [][2]int{{120, 36}, {80, 24}} {
 		for _, each := range []struct {
 			title string
-			order media.AlbumSort
-		}{{"Album", media.SortName}, {"Artist", media.SortArtist}, {"Year", media.SortYear}} {
+			order catalog.AlbumSort
+		}{{"Album", catalog.SortName}, {"Artist", catalog.SortArtist}, {"Year", catalog.SortYear}} {
 			r := newMouseRig(t, size[0], size[1])
 			_, header := r.cellOf(t, "Length", 0)
 			col, row := r.cellIn(t, each.title, header, chrome.MainPanel(size[0], size[1]).Col)

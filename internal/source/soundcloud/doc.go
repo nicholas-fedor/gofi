@@ -16,7 +16,7 @@
 // The Playlists view lists Likes, Reposts, then the account's playlists. Each is read in cursor
 // pages. Search reads /tracks and /playlists. A track's ref is its URN, such as
 // soundcloud:tracks:123, and a playlist's is its URN or likes or reposts. Tracks SoundCloud
-// serves only as a preview, or blocks, are listed with their [media.Availability] and not
+// serves only as a preview, or blocks, are listed with their [catalog.Availability] and not
 // played.
 //
 // A track plays from GET /tracks/{urn}/streams as AAC over HLS in fragmented MP4, which ffmpeg

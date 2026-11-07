@@ -10,7 +10,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/search"
 	"github.com/nicholas-fedor/gofi/internal/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/widget/form"
@@ -117,7 +117,7 @@ func (s *State) insert(text string) tea.Cmd {
 // Returns:
 //   - string: the kind, such as albums, or "" for a search of every kind.
 func (s *State) kindName() string {
-	if s.kind == media.KindAll {
+	if s.kind == catalog.KindAll {
 		return ""
 	}
 

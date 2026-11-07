@@ -13,8 +13,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
-	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
 // TestAddRemove covers marking and unmarking a favorite. Marking reports it fresh once and keeps
@@ -33,7 +33,7 @@ func TestAddRemove(t *testing.T) {
 	require.NoError(t, err)
 	assert.False(t, fresh, "a favorite marked again is no fresh one")
 
-	page, err := lib.List(ctx, KindTrack, media.ListQuery{Offset: 0, Limit: 0})
+	page, err := lib.List(ctx, KindTrack, catalog.ListQuery{Offset: 0, Limit: 0})
 	require.NoError(t, err)
 	require.Len(t, page.Items, 1)
 	assert.Equal(t, "Angel", page.Items[0].Title, "the first snapshot stays")
@@ -108,7 +108,7 @@ func TestAddKeepsNoAlbumAddress(t *testing.T) {
 	item.AlbumRef = "https://music.example/album/1?token=secret"
 	added(t, lib, item, KindTrack)
 
-	page, err := lib.List(ctx, AnyKind, media.ListQuery{Offset: 0, Limit: 0})
+	page, err := lib.List(ctx, AnyKind, catalog.ListQuery{Offset: 0, Limit: 0})
 	require.NoError(t, err)
 	require.Len(t, page.Items, 1)
 	assert.Empty(t, page.Items[0].AlbumRef)
@@ -131,7 +131,7 @@ func TestWritesFail(t *testing.T) {
 	_, err = lib.Remove(ctx, fav.Key())
 	require.Error(t, err)
 
-	_, err = lib.List(ctx, AnyKind, media.ListQuery{Offset: 0, Limit: 0})
+	_, err = lib.List(ctx, AnyKind, catalog.ListQuery{Offset: 0, Limit: 0})
 	require.Error(t, err)
 
 	_, err = lib.Is(ctx, []Key{fav.Key()})
@@ -172,7 +172,7 @@ func TestStationNewID(t *testing.T) {
 	require.NoError(t, err)
 	assert.True(t, fresh)
 
-	page, err := lib.List(ctx, KindStation, media.ListQuery{Offset: 0, Limit: 0})
+	page, err := lib.List(ctx, KindStation, catalog.ListQuery{Offset: 0, Limit: 0})
 	require.NoError(t, err)
 	require.Len(t, page.Items, 2)
 

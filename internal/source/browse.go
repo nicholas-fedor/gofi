@@ -6,7 +6,7 @@ package source
 import (
 	"context"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 )
 
 // Browser lists a source's albums and their tracks live, one page at a time. Every source that
@@ -28,7 +28,7 @@ type Browser interface {
 	//   - Page[Album]: the albums, with the full count of the listing or [TotalUnknown].
 	//   - error: [ErrUnsupportedSort] for an order the source does not support, or the failure
 	//     to list the albums.
-	Albums(ctx context.Context, q media.AlbumQuery) (media.Page[media.Album], error)
+	Albums(ctx context.Context, q catalog.AlbumQuery) (catalog.Page[catalog.Album], error)
 	// AlbumTracks returns the playable tracks of the album whose Ref is album, in disc and track
 	// order. Tracks the source cannot open are left out. An [AvailabilityChecker] keeps them
 	// and says how much of each it plays.
@@ -40,5 +40,5 @@ type Browser interface {
 	// Returns:
 	//   - []Track: the tracks.
 	//   - error: the failure to list the tracks.
-	AlbumTracks(ctx context.Context, album string) ([]media.Track, error)
+	AlbumTracks(ctx context.Context, album string) ([]catalog.Track, error)
 }

@@ -9,8 +9,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/library"
-	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
@@ -169,7 +169,7 @@ func TestBuiltinQueue(t *testing.T) {
 	item, ok := favs.builtinItem(0)
 	require.True(t, ok)
 	assert.Equal(t, "Reckoner", item.Title)
-	assert.Equal(t, media.Origin{Source: source.PlaylistsKey, Ref: library.FavoritesRef}, item.From)
+	assert.Equal(t, catalog.Origin{Source: source.PlaylistsKey, Ref: library.FavoritesRef}, item.From)
 
 	for _, at := range []int{1, 3, 5, -1, len(favs.list.Tracks)} {
 		_, ok = favs.builtinItem(at)

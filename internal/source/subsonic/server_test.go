@@ -17,7 +17,7 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e/fake/subsonictest"
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/audio"
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 )
@@ -32,7 +32,7 @@ func TestServerAlbumTracks(t *testing.T) {
 
 	tracks, err := server.AlbumTracks(t.Context(), "al1")
 	require.NoError(t, err)
-	assert.Equal(t, []media.Track{
+	assert.Equal(t, []catalog.Track{
 		{
 			Source: serverKey, Ref: "s1-1", Title: "Song 1-1", Artist: "Artist 0", Album: "Album 1",
 			AlbumRef: "al1", Genre: "Trip Hop", Format: fakeFormat, Gain: fakeGain, Year: 2000, Disc: 1, Number: 1, Duration: time.Minute,
@@ -60,7 +60,7 @@ func TestServerSearch(t *testing.T) {
 		// query is the search text.
 		query string
 		// want are the matches.
-		want media.Results
+		want catalog.Results
 		// limit is the most matches of each kind.
 		limit int
 		// calls is how many search3 calls the search should cost.
@@ -68,13 +68,13 @@ func TestServerSearch(t *testing.T) {
 	}{
 		{
 			name: "every kind", query: "1", limit: 2, calls: 1,
-			want: media.Results{
-				Artists: []media.Artist{{Source: serverKey, Ref: "ar1", Name: "Artist 1", Albums: 2}},
-				Albums: []media.Album{{
+			want: catalog.Results{
+				Artists: []catalog.Artist{{Source: serverKey, Ref: "ar1", Name: "Artist 1", Albums: 2}},
+				Albums: []catalog.Album{{
 					Source: serverKey, Ref: "al1", Title: "Album 1", Artist: "Artist 0", Genre: "Trip Hop",
 					Added: fakeAdded, Year: 2000, Tracks: 2, Duration: 2 * time.Minute,
 				}},
-				Tracks: []media.Track{
+				Tracks: []catalog.Track{
 					{
 						Source: serverKey, Ref: "s0-1", Title: "Song 0-1", Artist: "Artist 0", Album: "Album 0",
 						AlbumRef: "al0", Genre: "Trip Hop", Format: fakeFormat, Gain: fakeGain, Year: 2000, Disc: 1, Number: 1,
@@ -90,15 +90,15 @@ func TestServerSearch(t *testing.T) {
 		},
 		{
 			name: "no match", query: "zebra", limit: 5, calls: 1,
-			want: media.Results{Artists: []media.Artist{}, Albums: []media.Album{}, Tracks: []media.Track{}},
+			want: catalog.Results{Artists: []catalog.Artist{}, Albums: []catalog.Album{}, Tracks: []catalog.Track{}},
 		},
 		{
 			name: "blank query", query: "  ", limit: 5, calls: 0,
-			want: media.Results{Artists: []media.Artist{}, Albums: []media.Album{}, Tracks: []media.Track{}},
+			want: catalog.Results{Artists: []catalog.Artist{}, Albums: []catalog.Album{}, Tracks: []catalog.Track{}},
 		},
 		{
 			name: "no limit", query: "1", limit: 0, calls: 0,
-			want: media.Results{Artists: []media.Artist{}, Albums: []media.Album{}, Tracks: []media.Track{}},
+			want: catalog.Results{Artists: []catalog.Artist{}, Albums: []catalog.Album{}, Tracks: []catalog.Track{}},
 		},
 	}
 
@@ -108,7 +108,7 @@ func TestServerSearch(t *testing.T) {
 
 			server, count := connected(t, subsonictest.Catalog{Albums: 3, Total: true})
 
-			results, err := server.Search(t.Context(), tt.query, media.KindAll, tt.limit)
+			results, err := server.Search(t.Context(), tt.query, catalog.KindAll, tt.limit)
 			require.NoError(t, err)
 			assert.Equal(t, tt.want, results)
 			assert.Equal(t, tt.calls, count.calls("/rest/search3"))
@@ -134,14 +134,14 @@ func TestServerSearchKind(t *testing.T) {
 	// songCount. It also lists how many artists, albums and tracks the search finds.
 	tests := []struct {
 		name   string
-		kind   media.Kind
+		kind   catalog.Kind
 		counts []string
 		found  []int
 	}{
-		{name: "artists", kind: media.KindArtists, counts: []string{"2", "0", "0"}, found: []int{1, 0, 0}},
-		{name: "albums", kind: media.KindAlbums, counts: []string{"0", "2", "0"}, found: []int{0, 1, 0}},
-		{name: "tracks", kind: media.KindTracks, counts: []string{"0", "0", "2"}, found: []int{0, 0, 2}},
-		{name: "every kind", kind: media.KindAll, counts: []string{"2", "2", "2"}, found: []int{1, 1, 2}},
+		{name: "artists", kind: catalog.KindArtists, counts: []string{"2", "0", "0"}, found: []int{1, 0, 0}},
+		{name: "albums", kind: catalog.KindAlbums, counts: []string{"0", "2", "0"}, found: []int{0, 1, 0}},
+		{name: "tracks", kind: catalog.KindTracks, counts: []string{"0", "0", "2"}, found: []int{0, 0, 2}},
+		{name: "every kind", kind: catalog.KindAll, counts: []string{"2", "2", "2"}, found: []int{1, 1, 2}},
 	}
 
 	for _, tt := range tests {
@@ -179,10 +179,10 @@ func TestServerSearchFailure(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "subsonic:3", server.key, "a server that has not said what it runs is keyed by its kind")
 
-	_, err = server.Search(t.Context(), "album", media.KindAll, 5)
+	_, err = server.Search(t.Context(), "album", catalog.KindAll, 5)
 	require.ErrorIs(t, err, ErrBadCredentials)
 
-	_, err = server.Albums(t.Context(), media.AlbumQuery{Artist: "", Offset: 0, Limit: 5})
+	_, err = server.Albums(t.Context(), catalog.AlbumQuery{Artist: "", Offset: 0, Limit: 5})
 	require.ErrorIs(t, err, ErrBadCredentials)
 }
 

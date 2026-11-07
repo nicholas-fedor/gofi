@@ -13,7 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 )
 
 // TestCatalogAlbums covers paging through the local albums:
@@ -24,14 +24,14 @@ import (
 func TestCatalogAlbums(t *testing.T) {
 	t.Parallel()
 
-	catalog := fixtureCatalog(t)
+	lib := fixtureCatalog(t)
 
 	// tests lists each query, the titles of the page it should return and the listing's total.
 	tests := []struct {
 		// name names the case.
 		name string
 		// query is the page to ask for.
-		query media.AlbumQuery
+		query catalog.AlbumQuery
 		// want lists the titles of the page, in order.
 		want []string
 		// total is the size of the whole listing.
@@ -39,7 +39,7 @@ func TestCatalogAlbums(t *testing.T) {
 	}{
 		{
 			name:  "whole listing",
-			query: media.AlbumQuery{Artist: "", Offset: 0, Limit: 100},
+			query: catalog.AlbumQuery{Artist: "", Offset: 0, Limit: 100},
 			want: []string{
 				"Mezzanine", "Blue Lines", "Protection", "THE BOOK", "First Love", "Homogenic", "Demos",
 			},
@@ -47,67 +47,67 @@ func TestCatalogAlbums(t *testing.T) {
 		},
 		{
 			name:  "first page",
-			query: media.AlbumQuery{Artist: "", Offset: 0, Limit: 3},
+			query: catalog.AlbumQuery{Artist: "", Offset: 0, Limit: 3},
 			want:  []string{"Mezzanine", "Blue Lines", "Protection"},
 			total: 7,
 		},
 		{
 			name:  "middle page",
-			query: media.AlbumQuery{Artist: "", Offset: 3, Limit: 3},
+			query: catalog.AlbumQuery{Artist: "", Offset: 3, Limit: 3},
 			want:  []string{"THE BOOK", "First Love", "Homogenic"},
 			total: 7,
 		},
 		{
 			name:  "short last page",
-			query: media.AlbumQuery{Artist: "", Offset: 6, Limit: 3},
+			query: catalog.AlbumQuery{Artist: "", Offset: 6, Limit: 3},
 			want:  []string{"Demos"},
 			total: 7,
 		},
 		{
 			name:  "offset at the end",
-			query: media.AlbumQuery{Artist: "", Offset: 7, Limit: 3},
+			query: catalog.AlbumQuery{Artist: "", Offset: 7, Limit: 3},
 			want:  nil,
 			total: 7,
 		},
 		{
 			name:  "offset past the end",
-			query: media.AlbumQuery{Artist: "", Offset: 50, Limit: 3},
+			query: catalog.AlbumQuery{Artist: "", Offset: 50, Limit: 3},
 			want:  nil,
 			total: 7,
 		},
 		{
 			name:  "artist",
-			query: media.AlbumQuery{Artist: "Massive Attack", Offset: 0, Limit: 100},
+			query: catalog.AlbumQuery{Artist: "Massive Attack", Offset: 0, Limit: 100},
 			want:  []string{"Mezzanine", "Blue Lines", "Protection"},
 			total: 3,
 		},
 		{
 			name:  "artist page",
-			query: media.AlbumQuery{Artist: "Massive Attack", Offset: 1, Limit: 1},
+			query: catalog.AlbumQuery{Artist: "Massive Attack", Offset: 1, Limit: 1},
 			want:  []string{"Blue Lines"},
 			total: 3,
 		},
 		{
 			name:  "artist past the end",
-			query: media.AlbumQuery{Artist: "Massive Attack", Offset: 5, Limit: 1},
+			query: catalog.AlbumQuery{Artist: "Massive Attack", Offset: 5, Limit: 1},
 			want:  nil,
 			total: 3,
 		},
 		{
 			name:  "artist named only by track artists",
-			query: media.AlbumQuery{Artist: "Björk", Offset: 0, Limit: 10},
+			query: catalog.AlbumQuery{Artist: "Björk", Offset: 0, Limit: 10},
 			want:  []string{"Homogenic"},
 			total: 1,
 		},
 		{
 			name:  "guest artist has no albums of its own",
-			query: media.AlbumQuery{Artist: "Massive Attack feat. Elizabeth Fraser", Offset: 0, Limit: 10},
+			query: catalog.AlbumQuery{Artist: "Massive Attack feat. Elizabeth Fraser", Offset: 0, Limit: 10},
 			want:  nil,
 			total: 0,
 		},
 		{
 			name:  "artist without albums",
-			query: media.AlbumQuery{Artist: "Session Band", Offset: 0, Limit: 10},
+			query: catalog.AlbumQuery{Artist: "Session Band", Offset: 0, Limit: 10},
 			want:  nil,
 			total: 0,
 		},
@@ -117,7 +117,7 @@ func TestCatalogAlbums(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			page, err := catalog.Albums(t.Context(), tt.query)
+			page, err := lib.Albums(t.Context(), tt.query)
 			require.NoError(t, err)
 			assert.Equal(t, tt.want, albumTitles(page.Items))
 			assert.Equal(t, tt.total, page.Total)
@@ -143,7 +143,7 @@ func TestCatalogAlbumOverlong(t *testing.T) {
 		{path: "/music/Drone/Endless/02 Two.flac", title: "Two", artist: "Drone", album: "Endless", durationMS: longest},
 	})
 
-	page, err := NewCatalog(db, testKey).Albums(t.Context(), media.AlbumQuery{Artist: "", Offset: 0, Limit: 10})
+	page, err := NewCatalog(db, testKey).Albums(t.Context(), catalog.AlbumQuery{Artist: "", Offset: 0, Limit: 10})
 	require.NoError(t, err)
 	require.Len(t, page.Items, 1)
 	assert.Equal(t, time.Duration(math.MaxInt64), page.Items[0].Duration)
@@ -153,25 +153,25 @@ func TestCatalogAlbumOverlong(t *testing.T) {
 func TestCatalogAlbumsBadQuery(t *testing.T) {
 	t.Parallel()
 
-	catalog := fixtureCatalog(t)
+	lib := fixtureCatalog(t)
 
 	// tests lists each query that should be refused.
 	tests := []struct {
 		// name names the case.
 		name string
 		// query is the page to ask for.
-		query media.AlbumQuery
+		query catalog.AlbumQuery
 	}{
-		{name: "negative offset", query: media.AlbumQuery{Artist: "", Offset: -1, Limit: 10}},
-		{name: "zero limit", query: media.AlbumQuery{Artist: "", Offset: 0, Limit: 0}},
-		{name: "negative limit", query: media.AlbumQuery{Artist: "Björk", Offset: 0, Limit: -1}},
+		{name: "negative offset", query: catalog.AlbumQuery{Artist: "", Offset: -1, Limit: 10}},
+		{name: "zero limit", query: catalog.AlbumQuery{Artist: "", Offset: 0, Limit: 0}},
+		{name: "negative limit", query: catalog.AlbumQuery{Artist: "Björk", Offset: 0, Limit: -1}},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			page, err := catalog.Albums(t.Context(), tt.query)
+			page, err := lib.Albums(t.Context(), tt.query)
 			require.ErrorIs(t, err, ErrBadAlbumQuery)
 			assert.Empty(t, page.Items)
 		})
@@ -184,7 +184,7 @@ func TestCatalogAlbumsBadQuery(t *testing.T) {
 func TestCatalogAlbumTracks(t *testing.T) {
 	t.Parallel()
 
-	catalog := fixtureCatalog(t)
+	lib := fixtureCatalog(t)
 
 	// tests lists each album ref and the refs of the tracks it should list.
 	tests := []struct {
@@ -227,7 +227,7 @@ func TestCatalogAlbumTracks(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			tracks, err := catalog.AlbumTracks(t.Context(), tt.ref)
+			tracks, err := lib.AlbumTracks(t.Context(), tt.ref)
 			require.NoError(t, err)
 			assert.Equal(t, tt.want, trackRefs(tracks))
 		})
@@ -247,7 +247,7 @@ func TestCatalogAlbumTracksFields(t *testing.T) {
 	tracks, err := fixtureCatalog(t).AlbumTracks(t.Context(), "Massive Attack\x1fMezzanine")
 	require.NoError(t, err)
 	require.Len(t, tracks, 4)
-	assert.Equal(t, media.Track{
+	assert.Equal(t, catalog.Track{
 		Source:   testKey,
 		Ref:      "/music/Massive Attack/Mezzanine/1-02 Black Milk.flac",
 		Title:    "Black Milk",
@@ -268,7 +268,7 @@ func TestCatalogAlbumTracksFields(t *testing.T) {
 func TestCatalogAlbumTracksBadRef(t *testing.T) {
 	t.Parallel()
 
-	catalog := fixtureCatalog(t)
+	lib := fixtureCatalog(t)
 
 	// tests lists each malformed ref.
 	tests := []struct {
@@ -287,7 +287,7 @@ func TestCatalogAlbumTracksBadRef(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			tracks, err := catalog.AlbumTracks(t.Context(), tt.ref)
+			tracks, err := lib.AlbumTracks(t.Context(), tt.ref)
 			require.ErrorIs(t, err, ErrBadAlbumRef)
 			assert.Empty(t, tracks)
 		})
@@ -300,7 +300,7 @@ func TestCatalogClosedStore(t *testing.T) {
 	t.Parallel()
 
 	db := newStore(t)
-	catalog := NewCatalog(db, testKey)
+	lib := NewCatalog(db, testKey)
 	require.NoError(t, db.Close())
 
 	// tests lists each call, made against the closed store.
@@ -313,7 +313,7 @@ func TestCatalogClosedStore(t *testing.T) {
 		{
 			name: "albums",
 			call: func(ctx context.Context) error {
-				_, err := catalog.Albums(ctx, media.AlbumQuery{Artist: "", Offset: 0, Limit: 10})
+				_, err := lib.Albums(ctx, catalog.AlbumQuery{Artist: "", Offset: 0, Limit: 10})
 
 				return err
 			},
@@ -321,7 +321,7 @@ func TestCatalogClosedStore(t *testing.T) {
 		{
 			name: "album tracks",
 			call: func(ctx context.Context) error {
-				_, err := catalog.AlbumTracks(ctx, "Massive Attack\x1fMezzanine")
+				_, err := lib.AlbumTracks(ctx, "Massive Attack\x1fMezzanine")
 
 				return err
 			},
@@ -329,7 +329,7 @@ func TestCatalogClosedStore(t *testing.T) {
 		{
 			name: "search",
 			call: func(ctx context.Context) error {
-				_, err := catalog.Search(ctx, "mass", media.KindAll, 10)
+				_, err := lib.Search(ctx, "mass", catalog.KindAll, 10)
 
 				return err
 			},
@@ -337,7 +337,7 @@ func TestCatalogClosedStore(t *testing.T) {
 		{
 			name: "search CJK",
 			call: func(ctx context.Context) error {
-				_, err := catalog.Search(ctx, "夜に", media.KindAll, 10)
+				_, err := lib.Search(ctx, "夜に", catalog.KindAll, 10)
 
 				return err
 			},
@@ -346,7 +346,7 @@ func TestCatalogClosedStore(t *testing.T) {
 			name: "count albums",
 			call: func(ctx context.Context) error {
 				filter, args := albumFilter("Björk")
-				_, err := catalog.countAlbums(ctx, filter, args)
+				_, err := lib.countAlbums(ctx, filter, args)
 
 				return err
 			},
@@ -355,7 +355,7 @@ func TestCatalogClosedStore(t *testing.T) {
 			name: "search albums",
 			call: func(ctx context.Context) error {
 				find := ftsFinder([]string{"mass"}, 10)
-				_, err := catalog.searchAlbums(ctx, &find)
+				_, err := lib.searchAlbums(ctx, &find)
 
 				return err
 			},
@@ -364,7 +364,7 @@ func TestCatalogClosedStore(t *testing.T) {
 			name: "search tracks",
 			call: func(ctx context.Context) error {
 				find := likeFinder([]string{"夜に"}, 10)
-				_, err := catalog.searchTracks(ctx, &find)
+				_, err := lib.searchTracks(ctx, &find)
 
 				return err
 			},

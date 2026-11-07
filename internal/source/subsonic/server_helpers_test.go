@@ -19,8 +19,8 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e/fake/subsonictest"
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
-	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
@@ -46,15 +46,15 @@ var (
 //
 // Parameters:
 //   - t: the test.
-//   - catalog: what the server holds.
+//   - served: what the server holds.
 //
 // Returns:
 //   - *server: the connected server, keyed subsonic:3.
 //   - *counter: the requests sent.
-func connected(t *testing.T, catalog subsonictest.Catalog) (*server, *counter) {
+func connected(t *testing.T, served subsonictest.Catalog) (*server, *counter) {
 	t.Helper()
 
-	return connectedWithKey(t, catalog, subsonictest.CatalogKey)
+	return connectedWithKey(t, served, subsonictest.CatalogKey)
 }
 
 // connectedWithKey starts a fake server holding catalog and connects to it with key,
@@ -62,16 +62,16 @@ func connected(t *testing.T, catalog subsonictest.Catalog) (*server, *counter) {
 //
 // Parameters:
 //   - t: the test.
-//   - catalog: what the server holds.
+//   - served: what the server holds.
 //   - key: the API key to connect with.
 //
 // Returns:
 //   - *server: the connected server, keyed subsonic:3.
 //   - *counter: the requests sent.
-func connectedWithKey(t *testing.T, catalog subsonictest.Catalog, key string) (*server, *counter) {
+func connectedWithKey(t *testing.T, served subsonictest.Catalog, key string) (*server, *counter) {
 	t.Helper()
 
-	fake := httptest.NewServer(http.HandlerFunc(catalog.Serve))
+	fake := httptest.NewServer(http.HandlerFunc(served.Serve))
 	t.Cleanup(fake.Close)
 
 	client, count := countingClient()
@@ -223,7 +223,7 @@ func numbered(prefix string, first, end int) []string {
 //
 // Returns:
 //   - []string: the refs, empty when there are no albums.
-func refs(albums []media.Album) []string {
+func refs(albums []catalog.Album) []string {
 	out := make([]string, 0, len(albums))
 
 	for i := range albums {
@@ -240,7 +240,7 @@ func refs(albums []media.Album) []string {
 //
 // Returns:
 //   - []string: the refs, empty when there are no artists.
-func artistRefs(artists []media.Artist) []string {
+func artistRefs(artists []catalog.Artist) []string {
 	out := make([]string, 0, len(artists))
 
 	for i := range artists {
@@ -257,7 +257,7 @@ func artistRefs(artists []media.Artist) []string {
 //
 // Returns:
 //   - []string: the refs, empty when there are no tracks.
-func trackRefs(tracks []media.Track) []string {
+func trackRefs(tracks []catalog.Track) []string {
 	out := make([]string, 0, len(tracks))
 
 	for i := range tracks {

@@ -16,8 +16,8 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
-	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
@@ -35,7 +35,7 @@ func TestPlaylistDetailInModel(t *testing.T) {
 
 	lister := newFakePlaylists()
 	m, ctrl := playlistsModel(t, lister)
-	items := playlistItems(lister.videos, media.Origin{Source: boardYouTubeKey, Ref: designtest.LikedRef})
+	items := playlistItems(lister.videos, catalog.Origin{Source: boardYouTubeKey, Ref: designtest.LikedRef})
 
 	ctrl.EXPECT().Play(mock.Anything, items, 1).Return(nil).Once()
 
@@ -105,13 +105,13 @@ func TestPlaylistsView(t *testing.T) {
 	lister := newFakePlaylists()
 	m, ctrl := playlistsModel(t, lister)
 
-	ctrl.EXPECT().Add(mock.Anything, playlistItems(lister.videos, media.Origin{Source: lister.playlists[1].Source, Ref: lister.playlists[1].Ref})).Return(nil).Once()
+	ctrl.EXPECT().Add(mock.Anything, playlistItems(lister.videos, catalog.Origin{Source: lister.playlists[1].Source, Ref: lister.playlists[1].Ref})).Return(nil).Once()
 
 	pressAndLoad(t, m, tabPress(tabPlaylists))
 
 	assert.Equal(t, tabPlaylists, m.view.tab)
 	assert.Empty(t, lister.queries, "the Playlists view asks for no albums")
-	assert.Equal(t, []media.ListQuery{{Offset: 0, Limit: paging.DefaultPageSize}}, lister.pages)
+	assert.Equal(t, []catalog.ListQuery{{Offset: 0, Limit: paging.DefaultPageSize}}, lister.pages)
 
 	frame := plainFrame(m)
 	rows := splitFrame(m)

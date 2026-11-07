@@ -8,7 +8,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/paging"
@@ -49,7 +49,7 @@ type State struct {
 	rt *view.Runtime
 	// order returns the order of one artist's albums as the Albums tab's sort menu keeps it. The
 	// Albums column lists in that order.
-	order func() media.AlbumSort
+	order func() catalog.AlbumSort
 	// browser is the browser of the listed source, or nil before the view first opens.
 	browser source.Browser
 	// add is the artist's add on its way, or nil while none runs.
@@ -59,9 +59,9 @@ type State struct {
 	// artists lists the artists of the listed source, sorted by name, under the lineup's
 	// generation. Its key and generation are the listed source's, or "" and 0 before the view
 	// first opens.
-	artists *list.List[media.Artist]
+	artists *list.List[catalog.Artist]
 	// albums lists the albums of the picked artist, under the artist pick, whose key it carries.
-	albums *list.List[media.Album]
+	albums *list.List[catalog.Album]
 	// artist is the artist whose albums the Albums column lists.
 	artist pick
 	// album is the album whose tracks the Tracks column lists.
@@ -71,7 +71,7 @@ type State struct {
 	// source is the display name of the listed source, such as "Local".
 	source string
 	// tracks holds the tracks of the picked album, in disc and track order.
-	tracks []media.Track
+	tracks []catalog.Track
 	// trackList is the cursor and scroll position of the Tracks column.
 	trackList paging.Position
 	// rows is how many list rows each column shows.
@@ -104,11 +104,11 @@ var _ view.View = (*State)(nil)
 //
 // Returns:
 //   - *State: the view, with the Artists column in focus.
-func New(rt *view.Runtime, order func() media.AlbumSort) *State {
+func New(rt *view.Runtime, order func() catalog.AlbumSort) *State {
 	return &State{
 		rt: rt, order: order, browser: nil, add: nil, tracksErr: nil,
-		artists: list.New(func(page list.PageMsg[media.Artist]) tea.Msg { return pageMsg{PageMsg: page} }),
-		albums:  list.New(func(page list.PageMsg[media.Album]) tea.Msg { return albumsMsg{PageMsg: page} }),
+		artists: list.New(func(page list.PageMsg[catalog.Artist]) tea.Msg { return pageMsg{PageMsg: page} }),
+		albums:  list.New(func(page list.PageMsg[catalog.Album]) tea.Msg { return albumsMsg{PageMsg: page} }),
 		artist:  pick{ctx: nil, cancel: nil, ref: "", seq: 0}, album: pick{ctx: nil, cancel: nil, ref: "", seq: 0},
 		pickers: view.NewPickers(view.ActiveSources{Lineup: rt.Lineup}, nil),
 		source:  "", tracks: nil, trackList: paging.Position{Cursor: 0, Offset: 0}, rows: 0, focus: PaneArtists,

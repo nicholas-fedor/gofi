@@ -14,7 +14,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/e2e/fake/jellyfintest"
 	"github.com/nicholas-fedor/gofi/internal/audio"
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 )
 
 // TestServerListings covers pages of the album artists and of every track. Each page is one
@@ -26,7 +26,7 @@ func TestServerListings(t *testing.T) {
 	// tests lists each page asked of a server holding three albums by two album artists.
 	tests := []struct {
 		// list asks the server for the page and returns the Refs on it and the listing's total.
-		list func(t *testing.T, server *server, query media.ListQuery) ([]string, int, error)
+		list func(t *testing.T, server *server, query catalog.ListQuery) ([]string, int, error)
 		// wantErr is the error the page should fail with, or nil.
 		wantErr error
 		// name names the case.
@@ -36,37 +36,37 @@ func TestServerListings(t *testing.T) {
 		// want are the Refs on the page.
 		want []string
 		// query is the page asked for.
-		query media.ListQuery
+		query catalog.ListQuery
 		// total is how many entries the listing holds.
 		total int
 	}{
 		{
 			name: "first page of artists", list: listArtists, path: "/Artists/AlbumArtists",
-			query: media.ListQuery{Offset: 0, Limit: 1}, want: []string{"r0"}, total: 2,
+			query: catalog.ListQuery{Offset: 0, Limit: 1}, want: []string{"r0"}, total: 2,
 		},
 		{
 			name: "short last page of artists", list: listArtists, path: "/Artists/AlbumArtists",
-			query: media.ListQuery{Offset: 1, Limit: 5}, want: []string{"r1"}, total: 2,
+			query: catalog.ListQuery{Offset: 1, Limit: 5}, want: []string{"r1"}, total: 2,
 		},
 		{
 			name: "past the artists", list: listArtists, path: "/Artists/AlbumArtists",
-			query: media.ListQuery{Offset: 4, Limit: 5}, want: []string{}, total: 2,
+			query: catalog.ListQuery{Offset: 4, Limit: 5}, want: []string{}, total: 2,
 		},
 		{
 			name: "page of tracks", list: listTracks, path: "/Items",
-			query: media.ListQuery{Offset: 1, Limit: 3}, want: []string{"t0-2", "t1-1", "t1-2"}, total: 6,
+			query: catalog.ListQuery{Offset: 1, Limit: 3}, want: []string{"t0-2", "t1-1", "t1-2"}, total: 6,
 		},
 		{
 			name: "short last page of tracks", list: listTracks, path: "/Items",
-			query: media.ListQuery{Offset: 5, Limit: 3}, want: []string{"t2-2"}, total: 6,
+			query: catalog.ListQuery{Offset: 5, Limit: 3}, want: []string{"t2-2"}, total: 6,
 		},
 		{
 			name: "artists with a negative offset", list: listArtists,
-			query: media.ListQuery{Offset: -1, Limit: 3}, wantErr: media.ErrBadListQuery,
+			query: catalog.ListQuery{Offset: -1, Limit: 3}, wantErr: catalog.ErrBadListQuery,
 		},
 		{
 			name: "empty page of tracks", list: listTracks,
-			query: media.ListQuery{Offset: 0, Limit: 0}, wantErr: media.ErrBadListQuery,
+			query: catalog.ListQuery{Offset: 0, Limit: 0}, wantErr: catalog.ErrBadListQuery,
 		},
 	}
 
@@ -106,13 +106,13 @@ func TestServerListingsCarryKey(t *testing.T) {
 
 	server, _ := connected(t, jellyfintest.Catalog{Albums: 1}, jellyfintest.CatalogToken)
 
-	artists, err := server.Artists(t.Context(), media.ListQuery{Offset: 0, Limit: 5})
+	artists, err := server.Artists(t.Context(), catalog.ListQuery{Offset: 0, Limit: 5})
 	require.NoError(t, err)
-	assert.Equal(t, []media.Artist{{Source: serverKey, Ref: "r0", Name: "Artist 0", Albums: 0}}, artists.Items)
+	assert.Equal(t, []catalog.Artist{{Source: serverKey, Ref: "r0", Name: "Artist 0", Albums: 0}}, artists.Items)
 
-	tracks, err := server.Tracks(t.Context(), media.ListQuery{Offset: 0, Limit: 1})
+	tracks, err := server.Tracks(t.Context(), catalog.ListQuery{Offset: 0, Limit: 1})
 	require.NoError(t, err)
-	assert.Equal(t, []media.Track{{
+	assert.Equal(t, []catalog.Track{{
 		Source: serverKey, Ref: "t0-1", Title: "Song 0-1", Artist: "Artist 0", Album: "Album 0", Genre: "Trip Hop",
 		AlbumRef: "j0", Format: audio.Format{Codec: "FLAC", BitDepth: 0, SampleRate: 0, Bitrate: 0}, Gain: fakeGain,
 		Year: 2001, Disc: 1, Number: 1, Duration: time.Minute,
@@ -130,7 +130,7 @@ func TestServerListingsCarryKey(t *testing.T) {
 //   - []string: the Refs of the artists on the page.
 //   - int: the listing's total.
 //   - error: the listing's failure.
-func listArtists(t *testing.T, server *server, query media.ListQuery) ([]string, int, error) {
+func listArtists(t *testing.T, server *server, query catalog.ListQuery) ([]string, int, error) {
 	t.Helper()
 
 	page, err := server.Artists(t.Context(), query)
@@ -149,7 +149,7 @@ func listArtists(t *testing.T, server *server, query media.ListQuery) ([]string,
 //   - []string: the Refs of the tracks on the page.
 //   - int: the listing's total.
 //   - error: the listing's failure.
-func listTracks(t *testing.T, server *server, query media.ListQuery) ([]string, int, error) {
+func listTracks(t *testing.T, server *server, query catalog.ListQuery) ([]string, int, error) {
 	t.Helper()
 
 	page, err := server.Tracks(t.Context(), query)

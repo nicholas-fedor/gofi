@@ -16,7 +16,7 @@ import (
 
 	"github.com/stretchr/testify/mock"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
@@ -192,7 +192,7 @@ func TestUnavailableRows(t *testing.T) {
 	send(m, keyRune('j'))
 
 	kept := slices.Concat(videos[:1], videos[3:])
-	items := playlistItems(kept, media.Origin{Source: boardYouTubeKey, Ref: playlist.Ref})
+	items := playlistItems(kept, catalog.Origin{Source: boardYouTubeKey, Ref: playlist.Ref})
 
 	ctrl.EXPECT().Play(mock.Anything, items, 1).Return(nil).Once()
 
@@ -209,13 +209,13 @@ func TestUnavailableRows(t *testing.T) {
 //   - held: whether the track is held back.
 //
 // Returns:
-//   - media.Availability: [media.Unavailable] or [media.Available].
-func heldIf(held bool) media.Availability {
+//   - catalog.Availability: [catalog.Unavailable] or [catalog.Available].
+func heldIf(held bool) catalog.Availability {
 	if held {
-		return media.Unavailable
+		return catalog.Unavailable
 	}
 
-	return media.Available
+	return catalog.Available
 }
 
 // heldSearcher is a SoundCloud source that searches as [designtest.Searcher] does, and whose
@@ -233,8 +233,8 @@ var _ source.AvailabilityChecker = (*heldSearcher)(nil)
 //   - ref: the track.
 //
 // Returns:
-//   - media.Availability: the track's availability, as the SoundCloud source's listings say of it.
-func (*heldSearcher) Availability(ref string) media.Availability {
+//   - catalog.Availability: the track's availability, as the SoundCloud source's listings say of it.
+func (*heldSearcher) Availability(ref string) catalog.Availability {
 	return boardAvailability(boardSoundCloudKey, ref)
 }
 
@@ -308,7 +308,7 @@ func TestSearchHeldBack(t *testing.T) {
 
 	m, _, _ := searchModel(t)
 
-	found := media.Results{Tracks: []media.Track{
+	found := catalog.Results{Tracks: []catalog.Track{
 		{Source: boardSoundCloudKey, Ref: boardPreviewRef, Title: "Teaser"},
 		{Source: boardSoundCloudKey, Ref: "soundcloud:tracks:1", Title: "Night Drive"},
 	}}
@@ -316,9 +316,9 @@ func TestSearchHeldBack(t *testing.T) {
 	held := &heldSearcher{Reply: designtest.AnswerWith(0, found, nil)}
 	m.lineup.Add(&source.Connection{Searcher: held, Key: boardSoundCloudKey, Name: "SoundCloud", Status: source.StatusConnected, InSearch: true, Avail: held})
 
-	assert.Equal(t, media.PreviewOnly, m.lineup.Availability(boardSoundCloudKey, boardPreviewRef))
-	assert.Equal(t, media.Available, m.lineup.Availability(boardSoundCloudKey, "soundcloud:tracks:1"))
-	assert.Equal(t, media.Available, m.lineup.Availability("nowhere:1", boardPreviewRef))
+	assert.Equal(t, catalog.PreviewOnly, m.lineup.Availability(boardSoundCloudKey, boardPreviewRef))
+	assert.Equal(t, catalog.Available, m.lineup.Availability(boardSoundCloudKey, "soundcloud:tracks:1"))
+	assert.Equal(t, catalog.Available, m.lineup.Availability("nowhere:1", boardPreviewRef))
 
 	drain(t, m, send(m, tea.WindowSizeMsg{Width: 120, Height: 36}))
 	searched(t, m, "t")

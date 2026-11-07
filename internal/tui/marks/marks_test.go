@@ -8,8 +8,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
-	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/style"
@@ -24,9 +24,9 @@ func TestMarks(t *testing.T) {
 
 	marks := New()
 
-	album := media.Album{Source: source.LocalKey, Ref: "al", Title: "Mezzanine"}
-	artist := media.Artist{Source: source.LocalKey, Ref: "Massive Attack", Name: "Massive Attack"}
-	track := media.Track{Source: source.LocalKey, Ref: "/music/Angel.flac", Title: "Angel"}
+	album := catalog.Album{Source: source.LocalKey, Ref: "al", Title: "Mezzanine"}
+	artist := catalog.Artist{Source: source.LocalKey, Ref: "Massive Attack", Name: "Massive Attack"}
+	track := catalog.Track{Source: source.LocalKey, Ref: "/music/Angel.flac", Title: "Angel"}
 	stream := playback.Item{Source: source.RadioKey, Ref: "https://groove.example/stream", Title: "Groove Salad"}
 
 	assert.False(t, marks.Album(&album))

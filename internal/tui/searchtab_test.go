@@ -14,7 +14,7 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
@@ -105,7 +105,7 @@ func TestModelSearchDebounce(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		m, _, fakes := searchModel(t)
 		fakes.searchers[source.LocalKey].Reply = designtest.AnswerWith(18*time.Millisecond, designtest.SearchResults(), nil)
-		fakes.searchers[jellyfinKey].Reply = designtest.AnswerWith(30*time.Millisecond, media.Results{}, designtest.ErrHTTP500)
+		fakes.searchers[jellyfinKey].Reply = designtest.AnswerWith(30*time.Millisecond, catalog.Results{}, designtest.ErrHTTP500)
 		fakes.searchers[navidromeKey].Reply = designtest.AnswerWith(41*time.Millisecond, designtest.NavidromeSearchResults(), nil)
 
 		send(m, keyRune('/'))
@@ -186,7 +186,7 @@ func TestSearchPlayAndAdd(t *testing.T) {
 	m, ctrl, fakes := searchModel(t)
 
 	// Local finds two tracks only, so every kind of Navidrome's matches fits the panel.
-	found := media.Results{Artists: nil, Albums: nil, Tracks: designtest.SearchResults().Tracks[:2]}
+	found := catalog.Results{Artists: nil, Albums: nil, Tracks: designtest.SearchResults().Tracks[:2]}
 	fakes.searchers[source.LocalKey].Reply = designtest.AnswerWith(0, found, nil)
 	fakes.searchers[navidromeKey].Reply = designtest.AnswerWith(0, designtest.NavidromeSearchResults(), nil)
 
@@ -269,7 +269,7 @@ func TestSearchPlaylists(t *testing.T) {
 	assert.Contains(t, frame, "Chill Nation · 50 videos")
 	assert.NotContains(t, frame, "Trip Hop Essentials", "a search of every source shows five playlists")
 
-	items := playlistItems(lister.videos, media.Origin{Source: boardYouTubeKey, Ref: found.Playlists[2].Ref})
+	items := playlistItems(lister.videos, catalog.Origin{Source: boardYouTubeKey, Ref: found.Playlists[2].Ref})
 
 	mock.InOrder(
 		ctrl.EXPECT().Play(mock.Anything, items, 0).Return(nil).Once(),

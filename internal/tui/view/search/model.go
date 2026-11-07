@@ -12,7 +12,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/search"
 	"github.com/nicholas-fedor/gofi/internal/source"
@@ -25,7 +25,7 @@ import (
 // run outside the update loop.
 type Asker interface {
 	// Ask asks target for up to limit matches of query of each kind, or of kind alone.
-	Ask(ctx context.Context, target search.Participant, query string, kind media.Kind, limit int) search.Answer
+	Ask(ctx context.Context, target search.Participant, query string, kind catalog.Kind, limit int) search.Answer
 }
 
 // Lineup is the part of the lineup a search asks and reports to: the sources a search can
@@ -67,7 +67,7 @@ type sourceGroup struct {
 	// source is the source the group shows.
 	source search.Participant
 	// results are the source's matches, once it answered.
-	results media.Results
+	results catalog.Results
 	// took is how long the source took to answer, once it answered.
 	took time.Duration
 	// status is where the source's part of the search stands.
@@ -111,9 +111,9 @@ type State struct {
 	pending int
 	// gen is the current generation.
 	gen uint64
-	// kind is the one kind of match a find asks for, or [media.KindAll] for a search of every
+	// kind is the one kind of match a find asks for, or [catalog.KindAll] for a search of every
 	// kind.
-	kind media.Kind
+	kind catalog.Kind
 	// shown reports whether the Search view shows in place of the open view.
 	shown bool
 	// typing reports whether the search input has focus, rather than the results.
@@ -166,7 +166,7 @@ func New(rt *view.Runtime, deps Deps) *State {
 		query:   "",
 		scope:   "",
 		before:  "",
-		kind:    media.KindAll,
+		kind:    catalog.KindAll,
 		cursor:  rowKey{key: "", kind: 0, index: 0},
 		groups:  nil,
 		offset:  0,
@@ -235,10 +235,10 @@ func (s *State) Resume() {
 //   - track: the track.
 //
 // Returns:
-//   - media.Availability: what Gone reports, or [media.Available] with no check.
-func (s *State) availability(track *media.Track) media.Availability {
+//   - catalog.Availability: what Gone reports, or [catalog.Available] with no check.
+func (s *State) availability(track *catalog.Track) catalog.Availability {
 	if s.rt.Gone == nil {
-		return media.Available
+		return catalog.Available
 	}
 
 	return s.rt.Gone(track.Source, track.Ref)
@@ -251,8 +251,8 @@ func (s *State) availability(track *media.Track) media.Availability {
 //
 // Returns:
 //   - bool: whether its source holds it back.
-func (s *State) gone(track *media.Track) bool {
-	return s.availability(track) != media.Available
+func (s *State) gone(track *catalog.Track) bool {
+	return s.availability(track) != catalog.Available
 }
 
 // members returns the sources a search can ask, as the lineup holds them now: Local first,

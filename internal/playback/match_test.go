@@ -8,7 +8,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 )
 
 // TestIsTrack covers an item being a track: the same ref from the same source. It is never the
@@ -18,13 +18,13 @@ func TestIsTrack(t *testing.T) {
 
 	item := Item{Source: "local", Ref: "/m/a.flac"}
 
-	assert.True(t, item.IsTrack(&media.Track{Source: "local", Ref: "/m/a.flac"}))
-	assert.False(t, item.IsTrack(&media.Track{Source: "subsonic:3", Ref: "/m/a.flac"}), "another source's")
-	assert.False(t, item.IsTrack(&media.Track{Source: "local", Ref: "/m/b.flac"}))
+	assert.True(t, item.IsTrack(&catalog.Track{Source: "local", Ref: "/m/a.flac"}))
+	assert.False(t, item.IsTrack(&catalog.Track{Source: "subsonic:3", Ref: "/m/a.flac"}), "another source's")
+	assert.False(t, item.IsTrack(&catalog.Track{Source: "local", Ref: "/m/b.flac"}))
 
 	var none Item
 
-	assert.False(t, none.IsTrack(&media.Track{}), "the zero item is no track")
+	assert.False(t, none.IsTrack(&catalog.Track{}), "the zero item is no track")
 }
 
 // TestIsOfAlbum covers an item coming from an album by its source, title and artist.
@@ -33,25 +33,25 @@ func TestIsOfAlbum(t *testing.T) {
 
 	item := Item{Source: "local", Album: "Mezzanine", Artist: "Massive Attack"}
 
-	assert.True(t, item.IsOfAlbum(&media.Album{Source: "local", Title: "Mezzanine", Artist: "Massive Attack"}))
-	assert.False(t, item.IsOfAlbum(&media.Album{Source: "plex:1", Title: "Mezzanine", Artist: "Massive Attack"}))
-	assert.False(t, item.IsOfAlbum(&media.Album{Source: "local", Title: "Protection", Artist: "Massive Attack"}))
-	assert.False(t, item.IsOfAlbum(&media.Album{Source: "local", Title: "Mezzanine", Artist: "Tricky"}))
+	assert.True(t, item.IsOfAlbum(&catalog.Album{Source: "local", Title: "Mezzanine", Artist: "Massive Attack"}))
+	assert.False(t, item.IsOfAlbum(&catalog.Album{Source: "plex:1", Title: "Mezzanine", Artist: "Massive Attack"}))
+	assert.False(t, item.IsOfAlbum(&catalog.Album{Source: "local", Title: "Protection", Artist: "Massive Attack"}))
+	assert.False(t, item.IsOfAlbum(&catalog.Album{Source: "local", Title: "Mezzanine", Artist: "Tricky"}))
 }
 
 // TestIsFrom covers an item queued from a list, and one queued from none, which is from no list.
 func TestIsFrom(t *testing.T) {
 	t.Parallel()
 
-	mix := media.Origin{Source: "playlists", Ref: "7"}
+	mix := catalog.Origin{Source: "playlists", Ref: "7"}
 	item := Item{From: mix}
 
 	assert.True(t, item.IsFrom(mix))
-	assert.False(t, item.IsFrom(media.Origin{Source: "playlists", Ref: "8"}))
+	assert.False(t, item.IsFrom(catalog.Origin{Source: "playlists", Ref: "8"}))
 
 	var none Item
 
-	assert.False(t, none.IsFrom(media.Origin{Source: "", Ref: ""}), "an item from no list is from none")
+	assert.False(t, none.IsFrom(catalog.Origin{Source: "", Ref: ""}), "an item from no list is from none")
 }
 
 // TestQueueFrom covers the queue that plays a list from a row:

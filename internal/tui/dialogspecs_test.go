@@ -14,9 +14,9 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/format"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
-	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/settings"
@@ -300,7 +300,7 @@ func TestEditFails(t *testing.T) {
 	r := newListsRig(t)
 	r.openOwnLists(t)
 
-	bad := media.Album{Source: source.PlaylistsKey, Ref: "late-night", Title: "Late Night"}
+	bad := catalog.Album{Source: source.PlaylistsKey, Ref: "late-night", Title: "Late Night"}
 
 	drain(t, r.m, r.m.view.lists.Delete(&bad))
 	assert.Contains(t, toastTitles(r.m), "Could not change playlist | "+toast.LogBody)

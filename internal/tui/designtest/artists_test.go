@@ -11,7 +11,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 )
 
 // errBoard is the failure a test sets on a board's browser.
@@ -24,12 +24,12 @@ func TestArtistsBoard(t *testing.T) {
 
 	files := ArtistsBoard()
 
-	page, err := files.Artists(t.Context(), media.ListQuery{Offset: ArtistsArtistRow, Limit: 1})
+	page, err := files.Artists(t.Context(), catalog.ListQuery{Offset: ArtistsArtistRow, Limit: 1})
 	require.NoError(t, err)
 	assert.Equal(t, "Massive Attack", page.Items[0].Name)
 	assert.Equal(t, ArtistsCount, page.Total)
 
-	albums, err := files.Albums(t.Context(), media.AlbumQuery{Artist: page.Items[0].Ref, Offset: 0, Limit: 10})
+	albums, err := files.Albums(t.Context(), catalog.AlbumQuery{Artist: page.Items[0].Ref, Offset: 0, Limit: 10})
 	require.NoError(t, err)
 	require.Len(t, albums.Items, 5)
 	assert.Equal(t, "Mezzanine", albums.Items[ArtistsAlbumRow].Title)
@@ -56,9 +56,9 @@ func TestArtistsBrowserFails(t *testing.T) {
 	files := ArtistsBoard()
 	files.Err = errBoard
 
-	_, err := files.Artists(t.Context(), media.ListQuery{Offset: 0, Limit: 1})
+	_, err := files.Artists(t.Context(), catalog.ListQuery{Offset: 0, Limit: 1})
 	require.ErrorIs(t, err, errBoard)
-	_, err = files.Albums(t.Context(), media.AlbumQuery{})
+	_, err = files.Albums(t.Context(), catalog.AlbumQuery{})
 	require.ErrorIs(t, err, errBoard)
 	_, err = files.AlbumTracks(t.Context(), "album-2")
 	require.ErrorIs(t, err, errBoard)
@@ -66,9 +66,9 @@ func TestArtistsBrowserFails(t *testing.T) {
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel()
 
-	_, err = files.Artists(ctx, media.ListQuery{Offset: 0, Limit: 1})
+	_, err = files.Artists(ctx, catalog.ListQuery{Offset: 0, Limit: 1})
 	require.ErrorIs(t, err, context.Canceled)
-	_, err = files.Albums(ctx, media.AlbumQuery{})
+	_, err = files.Albums(ctx, catalog.AlbumQuery{})
 	require.ErrorIs(t, err, context.Canceled)
 	_, err = files.AlbumTracks(ctx, "album-2")
 	require.ErrorIs(t, err, context.Canceled)

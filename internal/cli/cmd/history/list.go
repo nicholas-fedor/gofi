@@ -8,10 +8,10 @@ import (
 	"io"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/cli/output"
 	"github.com/nicholas-fedor/gofi/internal/format"
 	"github.com/nicholas-fedor/gofi/internal/library/history"
-	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/session"
 )
 
@@ -36,7 +36,7 @@ const (
 // Returns:
 //   - error: the query or write failure.
 func listPlays(ctx context.Context, out io.Writer, sess *session.Session, limit int) error {
-	page, err := history.NewLog(sess.Store).List(ctx, media.ListQuery{Offset: 0, Limit: max(limit, 0)})
+	page, err := history.NewLog(sess.Store).List(ctx, catalog.ListQuery{Offset: 0, Limit: max(limit, 0)})
 	if err != nil {
 		return err //nolint:wrapcheck // history errors already say what failed.
 	}

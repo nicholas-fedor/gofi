@@ -10,12 +10,12 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 )
 
 // searchAll finds the tracks and playlists that match query, asking SoundCloud for both at once.
 // The tracks are those SoundCloud lets the account play or preview, as its search does by
-// default. Each track's [media.Availability] is remembered.
+// default. Each track's [catalog.Availability] is remembered.
 //
 // Parameters:
 //   - ctx: bounds the calls.
@@ -23,16 +23,16 @@ import (
 //   - limit: the most tracks and the most playlists to return.
 //
 // Returns:
-//   - media.Results: the tracks and playlists, in SoundCloud's order.
+//   - catalog.Results: the tracks and playlists, in SoundCloud's order.
 //   - error: as the API calls return, the first failure when both fail.
-func (s *Source) searchAll(ctx context.Context, query string, limit int) (media.Results, error) {
+func (s *Source) searchAll(ctx context.Context, query string, limit int) (catalog.Results, error) {
 	if strings.TrimSpace(query) == "" || limit < 1 {
-		return media.Results{Artists: nil, Albums: nil, Tracks: nil, Playlists: nil}, nil
+		return catalog.Results{Artists: nil, Albums: nil, Tracks: nil, Playlists: nil}, nil
 	}
 
 	var (
-		tracks          []media.Track
-		lists           []media.Playlist
+		tracks          []catalog.Track
+		lists           []catalog.Playlist
 		trackErr, lsErr error
 		wg              sync.WaitGroup
 	)
@@ -42,11 +42,11 @@ func (s *Source) searchAll(ctx context.Context, query string, limit int) (media.
 	wg.Wait()
 
 	if trackErr != nil && lsErr != nil {
-		return media.Results{}, errors.Join(trackErr, lsErr)
+		return catalog.Results{}, errors.Join(trackErr, lsErr)
 	}
 
 	// One kind that answered still shows, as a search of one kind would.
-	return media.Results{Artists: nil, Albums: nil, Tracks: tracks, Playlists: lists}, nil
+	return catalog.Results{Artists: nil, Albums: nil, Tracks: tracks, Playlists: lists}, nil
 }
 
 // Search finds the tracks and playlists that match query, or the matches of one kind alone:
@@ -55,35 +55,35 @@ func (s *Source) searchAll(ctx context.Context, query string, limit int) (media.
 // Parameters:
 //   - ctx: bounds the call.
 //   - query: the words to match.
-//   - kind: the kind of match, or [media.KindAll] for every kind.
+//   - kind: the kind of match, or [catalog.KindAll] for every kind.
 //   - limit: the most matches to return.
 //
 // Returns:
-//   - media.Results: the matches of kind.
+//   - catalog.Results: the matches of kind.
 //   - error: as the API call returns.
-func (s *Source) Search(ctx context.Context, query string, kind media.Kind, limit int) (media.Results, error) {
-	empty := media.Results{Artists: nil, Albums: nil, Tracks: nil, Playlists: nil}
+func (s *Source) Search(ctx context.Context, query string, kind catalog.Kind, limit int) (catalog.Results, error) {
+	empty := catalog.Results{Artists: nil, Albums: nil, Tracks: nil, Playlists: nil}
 
 	if strings.TrimSpace(query) == "" || limit < 1 {
 		return empty, nil
 	}
 
 	switch kind {
-	case media.KindTracks:
+	case catalog.KindTracks:
 		tracks, err := s.searchTracks(ctx, query, limit)
 
 		empty.Tracks = tracks
 
 		return empty, err
-	case media.KindPlaylists:
+	case catalog.KindPlaylists:
 		lists, err := s.searchPlaylists(ctx, query, limit)
 
 		empty.Playlists = lists
 
 		return empty, err
-	case media.KindAll:
+	case catalog.KindAll:
 		return s.searchAll(ctx, query, limit)
-	case media.KindArtists, media.KindAlbums:
+	case catalog.KindArtists, catalog.KindAlbums:
 		return empty, nil
 	default:
 		return empty, nil
@@ -98,11 +98,11 @@ func (s *Source) Search(ctx context.Context, query string, kind media.Kind, limi
 //   - limit: the most tracks.
 //
 // Returns:
-//   - []media.Track: the tracks.
+//   - []catalog.Track: the tracks.
 //   - error: [ErrForeignLink], [ErrSignedOut] wrapped with [source.ErrSignIn],
 //     [soundcloudkind.ErrRateLimited], [ErrNotFound], an [*APIError], [ErrBadResponse], or the
 //     request failure with its URL redacted.
-func (s *Source) searchTracks(ctx context.Context, query string, limit int) ([]media.Track, error) {
+func (s *Source) searchTracks(ctx context.Context, query string, limit int) ([]catalog.Track, error) {
 	var found page[track]
 
 	err := s.api.get(ctx, s.api.path(listQuery(limit, "q", query), "tracks"), &found)
@@ -122,11 +122,11 @@ func (s *Source) searchTracks(ctx context.Context, query string, limit int) ([]m
 //   - limit: the most playlists.
 //
 // Returns:
-//   - []media.Playlist: the playlists.
+//   - []catalog.Playlist: the playlists.
 //   - error: [ErrForeignLink], [ErrSignedOut] wrapped with [source.ErrSignIn],
 //     [soundcloudkind.ErrRateLimited], [ErrNotFound], an [*APIError], [ErrBadResponse], or the
 //     request failure with its URL redacted.
-func (s *Source) searchPlaylists(ctx context.Context, query string, limit int) ([]media.Playlist, error) {
+func (s *Source) searchPlaylists(ctx context.Context, query string, limit int) ([]catalog.Playlist, error) {
 	var found page[playlist]
 
 	err := s.api.get(ctx, s.api.path(listQuery(limit, "q", query, "show_tracks", "false"), "playlists"), &found)
@@ -134,7 +134,7 @@ func (s *Source) searchPlaylists(ctx context.Context, query string, limit int) (
 		return nil, fmt.Errorf("search SoundCloud's playlists: %w", err)
 	}
 
-	lists := make([]media.Playlist, 0, len(found.Collection))
+	lists := make([]catalog.Playlist, 0, len(found.Collection))
 
 	for i := range found.Collection[:min(len(found.Collection), limit)] {
 		if playlistURN.MatchString(found.Collection[i].URN) {

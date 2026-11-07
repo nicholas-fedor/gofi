@@ -3,7 +3,7 @@
 
 package playback
 
-import "github.com/nicholas-fedor/gofi/internal/media"
+import "github.com/nicholas-fedor/gofi/internal/catalog"
 
 // IsTrack reports whether the item is a track: the same ref from the same source. A track two
 // sources hold is the item only in the source it plays from. The zero item is no track.
@@ -13,7 +13,7 @@ import "github.com/nicholas-fedor/gofi/internal/media"
 //
 // Returns:
 //   - bool: whether the item plays the track.
-func (i *Item) IsTrack(track *media.Track) bool {
+func (i *Item) IsTrack(track *catalog.Track) bool {
 	return i.Ref != "" && i.Source == track.Source && i.Ref == track.Ref
 }
 
@@ -25,7 +25,7 @@ func (i *Item) IsTrack(track *media.Track) bool {
 //
 // Returns:
 //   - bool: whether the item plays from the album.
-func (i *Item) IsOfAlbum(album *media.Album) bool {
+func (i *Item) IsOfAlbum(album *catalog.Album) bool {
 	return i.Source == album.Source && i.Album == album.Title && i.Artist == album.Artist
 }
 
@@ -37,7 +37,7 @@ func (i *Item) IsOfAlbum(album *media.Album) bool {
 //
 // Returns:
 //   - bool: whether the item names the list as where it was queued from.
-func (i *Item) IsFrom(origin media.Origin) bool {
+func (i *Item) IsFrom(origin catalog.Origin) bool {
 	return i.From.Ref != "" && i.From == origin
 }
 

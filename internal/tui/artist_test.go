@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
@@ -25,12 +25,12 @@ func artistModel(t *testing.T, count int) (*Model, *fakeBrowser, *fakeBrowser) {
 	t.Helper()
 
 	files, server := listingBrowser(source.LocalKey, 40, 40), listingBrowser("server:1", 30, 30)
-	files.byArtist = map[string][]media.Album{designtest.AlbumsArtist: boardListing(source.LocalKey, count, 0, nil)}
+	files.byArtist = map[string][]catalog.Album{designtest.AlbumsArtist: boardListing(source.LocalKey, count, 0, nil)}
 
 	m, _ := browsingModel(t, files, server)
 
 	drain(t, m, send(m, tea.WindowSizeMsg{Width: 80, Height: 24}))
-	drain(t, m, m.openArtist(&media.Artist{Source: source.LocalKey, Ref: designtest.AlbumsArtist, Name: designtest.AlbumsArtist, Albums: count}))
+	drain(t, m, m.openArtist(&catalog.Artist{Source: source.LocalKey, Ref: designtest.AlbumsArtist, Name: designtest.AlbumsArtist, Albums: count}))
 
 	return m, files, server
 }
@@ -99,7 +99,7 @@ func TestArtistViewBack(t *testing.T) {
 
 	_, after := m.lineup.Generation()
 	assert.Equal(t, gen+1, after, "leaving the artist starts a new generation")
-	assert.Equal(t, []media.AlbumQuery{{Artist: "", Offset: 0, Limit: paging.DefaultPageSize}}, files.queries[queries:])
+	assert.Equal(t, []catalog.AlbumQuery{{Artist: "", Offset: 0, Limit: paging.DefaultPageSize}}, files.queries[queries:])
 
 	frame := plainFrame(m)
 	assert.Contains(t, frame, "gofi › Albums      / Search artists")
@@ -122,7 +122,7 @@ func TestArtistViewSourceKeys(t *testing.T) {
 
 	pressAndLoad(t, m, keyRune(']'))
 	assert.Empty(t, m.view.albums.Artist().Ref)
-	assert.Equal(t, []media.AlbumQuery{{Artist: "", Offset: 0, Limit: paging.DefaultPageSize}}, server.queries)
+	assert.Equal(t, []catalog.AlbumQuery{{Artist: "", Offset: 0, Limit: paging.DefaultPageSize}}, server.queries)
 
 	chosen, _, menuServer := artistModel(t, 6)
 
@@ -131,7 +131,7 @@ func TestArtistViewSourceKeys(t *testing.T) {
 	pressAndLoad(t, chosen, keyCode(tea.KeyEnter))
 
 	assert.Empty(t, chosen.view.albums.Artist().Ref)
-	assert.Equal(t, []media.AlbumQuery{{Artist: "", Offset: 0, Limit: paging.DefaultPageSize}}, menuServer.queries)
+	assert.Equal(t, []catalog.AlbumQuery{{Artist: "", Offset: 0, Limit: paging.DefaultPageSize}}, menuServer.queries)
 }
 
 // TestOpenArtistNeedsSource covers an artist with no Ref, or from a source the TUI does not
@@ -142,8 +142,8 @@ func TestOpenArtistNeedsSource(t *testing.T) {
 	m, _ := browsingModel(t, listingBrowser(source.LocalKey, 5, 5))
 	_, gen := m.lineup.Generation()
 
-	assert.Nil(t, m.openArtist(&media.Artist{Source: "gone:9", Ref: "ar-1", Name: designtest.AlbumsArtist, Albums: 0}))
-	assert.Nil(t, m.openArtist(&media.Artist{Source: source.LocalKey, Ref: "", Name: designtest.AlbumsArtist, Albums: 0}))
+	assert.Nil(t, m.openArtist(&catalog.Artist{Source: "gone:9", Ref: "ar-1", Name: designtest.AlbumsArtist, Albums: 0}))
+	assert.Nil(t, m.openArtist(&catalog.Artist{Source: source.LocalKey, Ref: "", Name: designtest.AlbumsArtist, Albums: 0}))
 	assert.Empty(t, m.view.albums.Artist().Ref)
 
 	_, after := m.lineup.Generation()
@@ -184,7 +184,7 @@ func TestSearchOpensArtist(t *testing.T) {
 	fakes.searchers[navidromeKey].Reply = designtest.AnswerWith(0, designtest.NavidromeSearchResults(), nil)
 
 	navidrome := fakes.browsers[navidromeKey]
-	navidrome.byArtist = map[string][]media.Album{"ar-1": boardListing(navidromeKey, 9, 0, nil)}
+	navidrome.byArtist = map[string][]catalog.Album{"ar-1": boardListing(navidromeKey, 9, 0, nil)}
 
 	searched(t, m, "boards")
 	send(m, keyCode(tea.KeyDown))
@@ -204,8 +204,8 @@ func TestSearchOpensArtist(t *testing.T) {
 
 	_, gen := m.lineup.Generation()
 	assert.Greater(t, gen, before)
-	assert.Equal(t, []media.AlbumQuery{
-		{Artist: "ar-1", Offset: 0, Limit: paging.DefaultPageSize, Sort: media.SortYear},
+	assert.Equal(t, []catalog.AlbumQuery{
+		{Artist: "ar-1", Offset: 0, Limit: paging.DefaultPageSize, Sort: catalog.SortYear},
 	}, navidrome.queries)
 
 	_, counted := m.lineup.Total(navidromeKey)
@@ -230,6 +230,6 @@ func TestSearchOpensArtist(t *testing.T) {
 	drain(t, m, send(m, keyCode(tea.KeyEscape)))
 
 	assert.False(t, m.view.search.Showing())
-	assert.Equal(t, media.AlbumQuery{Artist: "", Offset: 0, Limit: paging.DefaultPageSize}, navidrome.queries[1])
+	assert.Equal(t, catalog.AlbumQuery{Artist: "", Offset: 0, Limit: paging.DefaultPageSize}, navidrome.queries[1])
 	assert.Contains(t, plainFrame(m), "Navidrome ▾ · Recently added ▾")
 }

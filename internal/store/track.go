@@ -8,13 +8,13 @@ import (
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 )
 
 // TrackScan reads the [TrackColumns] of a row into a track, beside the row's other columns.
 type TrackScan struct {
 	// track is where the columns go.
-	track *media.Track
+	track *catalog.Track
 	// ref is the ref column, which keeps any bytes.
 	ref []byte
 	// gain holds the four nullable ReplayGain columns.
@@ -38,7 +38,7 @@ const TrackValues = `?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?`
 //
 // Returns:
 //   - []any: the values, in column order.
-func TrackArgs(track *media.Track) []any {
+func TrackArgs(track *catalog.Track) []any {
 	gain := &track.Gain
 
 	return []any{
@@ -60,7 +60,7 @@ func TrackArgs(track *media.Track) []any {
 //
 // Returns:
 //   - *TrackScan: the scan.
-func ScanTrack(track *media.Track) *TrackScan {
+func ScanTrack(track *catalog.Track) *TrackScan {
 	return &TrackScan{track: track, ref: nil, gain: [4]sql.NullFloat64{}, durationMS: 0}
 }
 

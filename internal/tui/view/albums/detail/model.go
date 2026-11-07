@@ -8,8 +8,8 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
-	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/tui/artwork"
 	"github.com/nicholas-fedor/gofi/internal/tui/paging"
 	"github.com/nicholas-fedor/gofi/internal/tui/view"
@@ -25,7 +25,7 @@ type Detail struct {
 	// rt is what the detail reaches outside itself through.
 	rt *view.Runtime
 	// album is the album.
-	album media.Album
+	album catalog.Album
 	// list holds the album's tracks, the cursor and the scroll position.
 	list detail.List
 	// height is the main panel's height, border included.
@@ -44,7 +44,7 @@ type Detail struct {
 //   - *Detail: the widget.
 func New(rt *view.Runtime) *Detail {
 	return &Detail{
-		rt: rt, album: media.Album{}, height: 0, shown: false,
+		rt: rt, album: catalog.Album{}, height: 0, shown: false,
 		list: detail.List{
 			Err: nil, Tracks: nil, Pos: paging.Position{Cursor: 0, Offset: 0}, Rows: 0, Gen: 0, Loaded: false,
 		},
@@ -54,11 +54,11 @@ func New(rt *view.Runtime) *Detail {
 // Album returns the album the detail shows.
 //
 // Returns:
-//   - media.Album: the album.
+//   - catalog.Album: the album.
 //   - bool: whether the detail shows.
-func (d *Detail) Album() (media.Album, bool) {
+func (d *Detail) Album() (catalog.Album, bool) {
 	if !d.shown {
-		return media.Album{}, false
+		return catalog.Album{}, false
 	}
 
 	return d.album, true
@@ -115,7 +115,7 @@ func (d *Detail) Marked(keys []favorites.Key) []favorites.Key {
 //
 // Returns:
 //   - tea.Cmd: the command that loads the tracks, or nil when there is no active source.
-func (d *Detail) Open(album *media.Album) tea.Cmd {
+func (d *Detail) Open(album *catalog.Album) tea.Cmd {
 	d.album, d.shown = *album, true
 	d.list = detail.List{
 		Err: nil, Tracks: nil, Pos: paging.Position{Cursor: 0, Offset: 0}, Rows: 0, Gen: 0, Loaded: false,
@@ -149,8 +149,8 @@ func (d *Detail) Showing() bool {
 // Tracks returns the tracks of the album the detail shows that have loaded.
 //
 // Returns:
-//   - []media.Track: the tracks, in order, or nil while no detail shows.
-func (d *Detail) Tracks() []media.Track {
+//   - []catalog.Track: the tracks, in order, or nil while no detail shows.
+func (d *Detail) Tracks() []catalog.Track {
 	if !d.shown {
 		return nil
 	}

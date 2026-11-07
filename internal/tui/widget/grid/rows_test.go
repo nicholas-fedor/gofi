@@ -9,7 +9,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/style"
@@ -23,7 +23,7 @@ import (
 //
 // Returns:
 //   - table.Row: the row.
-func titleRow(album *media.Album) table.Row {
+func titleRow(album *catalog.Album) table.Row {
 	return table.Row{
 		Cells: []string{album.Title}, Note: nil, Playing: false, Pending: false, Favorite: false, Failed: false,
 	}

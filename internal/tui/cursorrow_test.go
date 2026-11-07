@@ -12,9 +12,9 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
-	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/search"
 	"github.com/nicholas-fedor/gofi/internal/source"
@@ -134,7 +134,7 @@ func TestListsActionRow(t *testing.T) {
 func TestSearchPlaylistRow(t *testing.T) {
 	t.Parallel()
 
-	found := media.Results{Playlists: []media.Playlist{{Source: boardYouTubeKey, Ref: "PL1", Title: "Bristol"}}}
+	found := catalog.Results{Playlists: []catalog.Playlist{{Source: boardYouTubeKey, Ref: "PL1", Title: "Bristol"}}}
 	members := []search.Participant{{Searcher: nil, Key: boardYouTubeKey, Name: youtubekind.Name, InSearch: true}}
 
 	s := boardSearch(t, &searchBoard{

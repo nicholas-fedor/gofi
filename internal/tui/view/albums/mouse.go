@@ -8,7 +8,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/widget/grid"
@@ -39,7 +39,7 @@ type ToggleZone struct {
 // lists the albums in.
 type ColumnZone struct {
 	// Order is the order the column names.
-	Order media.AlbumSort
+	Order catalog.AlbumSort
 }
 
 // Click acts on a click of one of the Albums view's zones. A picker opens its menu, which takes
@@ -163,7 +163,7 @@ func (s *State) pointRow(index int) tea.Cmd {
 //   - row: the header row.
 //   - columns: the table's columns, in the order of a row's cells.
 //   - offered: the orders the active source lists in.
-func markColumns(cv *canvas.Canvas, row int, columns []table.Column, offered []media.AlbumSort) {
+func markColumns(cv *canvas.Canvas, row int, columns []table.Column, offered []catalog.AlbumSort) {
 	for i, col := range columns {
 		named, ok := columnOrder(i)
 		if !ok || !slices.Contains(offered, named) {
@@ -180,19 +180,19 @@ func markColumns(cv *canvas.Canvas, row int, columns []table.Column, offered []m
 //   - cell: the column's place in a row's cells.
 //
 // Returns:
-//   - media.AlbumSort: the order.
+//   - catalog.AlbumSort: the order.
 //   - bool: false for a column that names no order, such as the length.
-func columnOrder(cell int) (media.AlbumSort, bool) {
+func columnOrder(cell int) (catalog.AlbumSort, bool) {
 	switch cell {
 	case grid.CellTitle:
-		return media.SortName, true
+		return catalog.SortName, true
 	case grid.CellArtist:
-		return media.SortArtist, true
+		return catalog.SortArtist, true
 	case grid.CellYear:
-		return media.SortYear, true
+		return catalog.SortYear, true
 	case cellAdded:
-		return media.SortAdded, true
+		return catalog.SortAdded, true
 	default:
-		return media.SortAdded, false
+		return catalog.SortAdded, false
 	}
 }

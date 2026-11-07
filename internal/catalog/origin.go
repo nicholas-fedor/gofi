@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package media
+package catalog
 
 // Origin names a list items are queued from, such as a server's playlist or one of gofi's own.
 type Origin struct {

@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
@@ -43,7 +43,7 @@ func TestNewConnection(t *testing.T) {
 	assert.Empty(t, src.Host, "the local files have no host")
 	assert.IsType(t, &Source{}, src.Open, "the files open from their paths")
 
-	page, err := src.Browser.Albums(t.Context(), media.AlbumQuery{Artist: "", Offset: 0, Limit: 10})
+	page, err := src.Browser.Albums(t.Context(), catalog.AlbumQuery{Artist: "", Offset: 0, Limit: 10})
 	require.NoError(t, err, "the catalog reads the store it was given")
 	assert.Empty(t, page.Items)
 }

@@ -8,9 +8,9 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
-	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/view"
@@ -52,7 +52,7 @@ type Library interface {
 	// List returns every playlist, by name without case.
 	List(ctx context.Context) ([]playlists.Playlist, error)
 	// Entries returns one page of a playlist's entries, each with whether it can still play.
-	Entries(ctx context.Context, id int64, query media.ListQuery) (media.Page[playlists.Entry], error)
+	Entries(ctx context.Context, id int64, query catalog.ListQuery) (catalog.Page[playlists.Entry], error)
 	// Items returns the queue items that play the entries of a playlist that can still play.
 	Items(ctx context.Context, id int64) ([]playback.Item, int, error)
 	// Add appends items to a playlist.
@@ -107,7 +107,7 @@ type State struct {
 	cancel context.CancelFunc
 	// playlists lists the source's playlists, which its rows hold as albums, under the view's
 	// own generation.
-	playlists *list.List[media.Album]
+	playlists *list.List[catalog.Album]
 	// detail is the playlist detail, which shows in place of the listing while it is open, or nil
 	// while the listing shows.
 	detail *openPlaylist
@@ -157,7 +157,7 @@ func New(rt *view.Runtime, deps Deps) *State {
 
 	state := &State{
 		rt: rt, deps: deps, ctx: ctx, cancel: cancel, key: "", gen: 1, detail: nil,
-		playlists: list.New(func(page list.PageMsg[media.Album]) tea.Msg { return pageMsg{PageMsg: page} }),
+		playlists: list.New(func(page list.PageMsg[catalog.Album]) tea.Msg { return pageMsg{PageMsg: page} }),
 		source:    "", grid: grid.New(), pickers: view.Pickers{}, height: 0, creates: false,
 	}
 

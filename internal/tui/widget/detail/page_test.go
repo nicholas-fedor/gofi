@@ -10,7 +10,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/tui/artwork"
 	"github.com/nicholas-fedor/gofi/internal/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
@@ -95,7 +95,7 @@ func TestTile(t *testing.T) {
 func TestArt(t *testing.T) {
 	t.Parallel()
 
-	album := media.Album{Source: "local", Ref: "mezzanine", Title: "Mezzanine"}
+	album := catalog.Album{Source: "local", Ref: "mezzanine", Title: "Mezzanine"}
 
 	assert.Equal(t, artwork.Want{Source: "local", Album: "mezzanine", BG: theme.Background, Size: Tile()}, Art(&album))
 }
@@ -107,7 +107,7 @@ func TestArt(t *testing.T) {
 //
 // Returns:
 //   - Page: the page.
-func tracksPage(tracks []media.Track) Page {
+func tracksPage(tracks []catalog.Track) Page {
 	numbers := make([]string, len(tracks))
 	for i := range numbers {
 		numbers[i] = strconv.Itoa(i + 1)

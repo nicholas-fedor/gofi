@@ -9,7 +9,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/widget/grid"
@@ -44,10 +44,10 @@ func TestClick(t *testing.T) {
 	settle(t, s, cmd)
 	assert.Equal(t, 8, s.Cursor())
 
-	cmd, ok = s.Click(ColumnZone{Order: media.SortName})
+	cmd, ok = s.Click(ColumnZone{Order: catalog.SortName})
 	require.True(t, ok)
 	settle(t, s, cmd)
-	assert.Equal(t, media.SortName, s.Order())
+	assert.Equal(t, catalog.SortName, s.Order())
 	assert.Equal(t, uint64(2), lineup.gen)
 
 	cmd, ok = s.Click("other")
@@ -101,7 +101,7 @@ func TestScroll(t *testing.T) {
 	cols, _ := s.grid.Size()
 	assert.Equal(t, designtest.AlbumsCursor+1+cols, s.Cursor())
 
-	_, ok = s.Scroll(ColumnZone{Order: media.SortName}, keymap.Down)
+	_, ok = s.Scroll(ColumnZone{Order: catalog.SortName}, keymap.Down)
 	assert.False(t, ok)
 }
 
@@ -109,8 +109,8 @@ func TestScroll(t *testing.T) {
 func TestColumnOrder(t *testing.T) {
 	t.Parallel()
 
-	for cell, want := range map[int]media.AlbumSort{
-		grid.CellTitle: media.SortName, grid.CellArtist: media.SortArtist, grid.CellYear: media.SortYear, cellAdded: media.SortAdded,
+	for cell, want := range map[int]catalog.AlbumSort{
+		grid.CellTitle: catalog.SortName, grid.CellArtist: catalog.SortArtist, grid.CellYear: catalog.SortYear, cellAdded: catalog.SortAdded,
 	} {
 		order, ok := columnOrder(cell)
 

@@ -5,7 +5,7 @@ package stations
 
 import (
 	"github.com/nicholas-fedor/gofi/internal/audio"
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
@@ -24,7 +24,7 @@ import (
 func Item(name, rawURL, codec string, kbps int) playback.Item {
 	return playback.Item{
 		Source: source.RadioKey, Ref: rawURL, Title: name, Artist: "", Album: "", AlbumRef: "", Genre: "",
-		From:   media.Origin{Source: "", Ref: ""},
+		From:   catalog.Origin{Source: "", Ref: ""},
 		Format: audio.Format{Codec: codec, BitDepth: 0, SampleRate: 0, Bitrate: kbps}, Gain: audio.Gain{},
 		Year: 0, Disc: 0, Number: 0, TrackCount: 0, Duration: 0,
 	}

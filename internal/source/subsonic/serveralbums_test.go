@@ -14,7 +14,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/e2e/fake/subsonictest"
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 )
 
 // TestServerAlbums covers pages of the newest albums with and without the total Navidrome
@@ -31,7 +31,7 @@ func TestServerAlbums(t *testing.T) {
 		// catalog is what the server holds.
 		catalog subsonictest.Catalog
 		// query is the page asked for.
-		query media.AlbumQuery
+		query catalog.AlbumQuery
 		// wantErr is the error the page should fail with, or nil.
 		wantErr error
 		// want are the Refs of the albums on the page.
@@ -45,55 +45,55 @@ func TestServerAlbums(t *testing.T) {
 	}{
 		{
 			name: "first page", catalog: subsonictest.Catalog{Albums: 5, Total: true},
-			query: media.AlbumQuery{Artist: "", Offset: 0, Limit: 2}, want: []string{"al0", "al1"}, total: 5, lists: 1,
+			query: catalog.AlbumQuery{Artist: "", Offset: 0, Limit: 2}, want: []string{"al0", "al1"}, total: 5, lists: 1,
 		},
 		{
 			name: "short last page", catalog: subsonictest.Catalog{Albums: 5, Total: true},
-			query: media.AlbumQuery{Artist: "", Offset: 4, Limit: 2}, want: []string{"al4"}, total: 5, lists: 1,
+			query: catalog.AlbumQuery{Artist: "", Offset: 4, Limit: 2}, want: []string{"al4"}, total: 5, lists: 1,
 		},
 		{
 			name: "past the end", catalog: subsonictest.Catalog{Albums: 5, Total: true},
-			query: media.AlbumQuery{Artist: "", Offset: 9, Limit: 2}, want: []string{}, total: 5, lists: 1,
+			query: catalog.AlbumQuery{Artist: "", Offset: 9, Limit: 2}, want: []string{}, total: 5, lists: 1,
 		},
 		{
 			name: "no total from the server", catalog: subsonictest.Catalog{Albums: 5, Total: false},
-			query: media.AlbumQuery{Artist: "", Offset: 0, Limit: 2}, want: []string{"al0", "al1"},
-			total: media.TotalUnknown, lists: 1,
+			query: catalog.AlbumQuery{Artist: "", Offset: 0, Limit: 2}, want: []string{"al0", "al1"},
+			total: catalog.TotalUnknown, lists: 1,
 		},
 		{
 			name: "page larger than one call", catalog: subsonictest.Catalog{Albums: 700, Total: true},
-			query: media.AlbumQuery{Artist: "", Offset: 100, Limit: 600}, want: numbered("al", 100, 700), total: 700,
+			query: catalog.AlbumQuery{Artist: "", Offset: 100, Limit: 600}, want: numbered("al", 100, 700), total: 700,
 			lists: 2,
 		},
 		{
 			name: "large page that ends early", catalog: subsonictest.Catalog{Albums: 520, Total: true},
-			query: media.AlbumQuery{Artist: "", Offset: 0, Limit: 600}, want: numbered("al", 0, 520), total: 520,
+			query: catalog.AlbumQuery{Artist: "", Offset: 0, Limit: 600}, want: numbered("al", 0, 520), total: 520,
 			lists: 2,
 		},
 		{
 			name: "artist's albums", catalog: subsonictest.Catalog{Albums: 5, Total: true},
-			query: media.AlbumQuery{Artist: "ar1", Offset: 0, Limit: 10}, want: []string{"al2", "al3"}, total: 2,
+			query: catalog.AlbumQuery{Artist: "ar1", Offset: 0, Limit: 10}, want: []string{"al2", "al3"}, total: 2,
 			artists: 1,
 		},
 		{
 			name: "page of an artist's albums", catalog: subsonictest.Catalog{Albums: 5, Total: true},
-			query: media.AlbumQuery{Artist: "ar1", Offset: 1, Limit: 1}, want: []string{"al3"}, total: 2, artists: 1,
+			query: catalog.AlbumQuery{Artist: "ar1", Offset: 1, Limit: 1}, want: []string{"al3"}, total: 2, artists: 1,
 		},
 		{
 			name: "past an artist's albums", catalog: subsonictest.Catalog{Albums: 5, Total: true},
-			query: media.AlbumQuery{Artist: "ar2", Offset: 1, Limit: 1}, want: []string{}, total: 1, artists: 1,
+			query: catalog.AlbumQuery{Artist: "ar2", Offset: 1, Limit: 1}, want: []string{}, total: 1, artists: 1,
 		},
 		{
 			name: "unknown artist", catalog: subsonictest.Catalog{Albums: 5, Total: true},
-			query: media.AlbumQuery{Artist: "ar9", Offset: 0, Limit: 1}, wantErr: ErrNotFound, artists: 1,
+			query: catalog.AlbumQuery{Artist: "ar9", Offset: 0, Limit: 1}, wantErr: ErrNotFound, artists: 1,
 		},
 		{
 			name: "negative offset", catalog: subsonictest.Catalog{Albums: 5, Total: true},
-			query: media.AlbumQuery{Artist: "", Offset: -1, Limit: 2}, wantErr: media.ErrBadAlbumQuery,
+			query: catalog.AlbumQuery{Artist: "", Offset: -1, Limit: 2}, wantErr: catalog.ErrBadAlbumQuery,
 		},
 		{
 			name: "empty page", catalog: subsonictest.Catalog{Albums: 5, Total: true},
-			query: media.AlbumQuery{Artist: "ar1", Offset: 0, Limit: 0}, wantErr: media.ErrBadAlbumQuery,
+			query: catalog.AlbumQuery{Artist: "ar1", Offset: 0, Limit: 0}, wantErr: catalog.ErrBadAlbumQuery,
 		},
 	}
 
@@ -128,7 +128,7 @@ func TestServerAlbumsSplitsLargePages(t *testing.T) {
 
 	server, count := connected(t, subsonictest.Catalog{Albums: 700, Total: true})
 
-	page, err := server.Albums(t.Context(), media.AlbumQuery{Artist: "", Offset: 100, Limit: 600})
+	page, err := server.Albums(t.Context(), catalog.AlbumQuery{Artist: "", Offset: 100, Limit: 600})
 	require.NoError(t, err)
 	require.Len(t, page.Items, 600)
 
@@ -143,7 +143,7 @@ func TestServerAlbumsSplitsLargePages(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, []string{"600", "100"}, []string{second.Get("offset"), second.Get("size")})
 
-	assert.Equal(t, media.Album{
+	assert.Equal(t, catalog.Album{
 		Source: serverKey, Ref: "al100", Title: "Album 100", Artist: "Artist 50", Genre: "Trip Hop",
 		Added: fakeAdded, Year: 2000, Tracks: 2, Duration: 2 * time.Minute,
 	}, page.Items[0])
@@ -165,26 +165,26 @@ func TestServerAlbumsSorted(t *testing.T) {
 		// total is the listing's total the page should report.
 		total int
 		// sort is the order asked for.
-		sort media.AlbumSort
+		sort catalog.AlbumSort
 	}{
 		{
-			sort: media.SortAdded, list: []string{"newest", "", ""},
+			sort: catalog.SortAdded, list: []string{"newest", "", ""},
 			want: []string{"al6", "al3", "al4", "al1", "al5", "al2"}, total: 6,
 		},
 		{
-			sort: media.SortName, list: []string{"alphabeticalByName", "", ""},
+			sort: catalog.SortName, list: []string{"alphabeticalByName", "", ""},
 			want: []string{"al2", "al6", "al4", "al3", "al5", "al1"}, total: 6,
 		},
 		{
-			sort: media.SortArtist, list: []string{"alphabeticalByArtist", "", ""},
+			sort: catalog.SortArtist, list: []string{"alphabeticalByArtist", "", ""},
 			want: []string{"al6", "al5", "al2", "al3", "al1", "al4"}, total: 6,
 		},
 		{
-			sort: media.SortYear, list: []string{"byYear", "0", "9999"},
+			sort: catalog.SortYear, list: []string{"byYear", "0", "9999"},
 			want: []string{"al6", "al2", "al4", "al5", "al1", "al3"}, total: 6,
 		},
 		{
-			sort: media.SortPlays, list: []string{"frequent", "", ""},
+			sort: catalog.SortPlays, list: []string{"frequent", "", ""},
 			want: []string{"al4", "al1", "al3", "al6"}, total: 4,
 		},
 	}
@@ -195,7 +195,7 @@ func TestServerAlbumsSorted(t *testing.T) {
 
 			server, count := connected(t, subsonictest.Catalog{List: subsonictest.CatalogDiscography(), Albums: 0, Total: true})
 
-			page, err := server.Albums(t.Context(), media.AlbumQuery{Artist: "", Offset: 0, Limit: 10, Sort: tt.sort})
+			page, err := server.Albums(t.Context(), catalog.AlbumQuery{Artist: "", Offset: 0, Limit: 10, Sort: tt.sort})
 			require.NoError(t, err)
 			assert.Equal(t, tt.want, refs(page.Items))
 			assert.Equal(t, tt.total, page.Total)
@@ -224,30 +224,30 @@ func TestServerArtistAlbumsSorted(t *testing.T) {
 		// want are the Refs of the albums on the page.
 		want []string
 		// query is the page asked for.
-		query media.AlbumQuery
+		query catalog.AlbumQuery
 	}{
 		{
-			query: media.AlbumQuery{Artist: "ar1", Offset: 0, Limit: 10, Sort: media.SortAdded},
+			query: catalog.AlbumQuery{Artist: "ar1", Offset: 0, Limit: 10, Sort: catalog.SortAdded},
 			want:  []string{"al3", "al1", "al2"},
 		},
 		{
-			query: media.AlbumQuery{Artist: "ar1", Offset: 0, Limit: 10, Sort: media.SortName},
+			query: catalog.AlbumQuery{Artist: "ar1", Offset: 0, Limit: 10, Sort: catalog.SortName},
 			want:  []string{"al2", "al3", "al1"},
 		},
 		{
-			query: media.AlbumQuery{Artist: "ar1", Offset: 0, Limit: 10, Sort: media.SortArtist},
+			query: catalog.AlbumQuery{Artist: "ar1", Offset: 0, Limit: 10, Sort: catalog.SortArtist},
 			want:  []string{"al2", "al3", "al1"},
 		},
 		{
-			query: media.AlbumQuery{Artist: "ar1", Offset: 0, Limit: 10, Sort: media.SortYear},
+			query: catalog.AlbumQuery{Artist: "ar1", Offset: 0, Limit: 10, Sort: catalog.SortYear},
 			want:  []string{"al2", "al1", "al3"},
 		},
 		{
-			query: media.AlbumQuery{Artist: "ar1", Offset: 1, Limit: 1, Sort: media.SortYear},
+			query: catalog.AlbumQuery{Artist: "ar1", Offset: 1, Limit: 1, Sort: catalog.SortYear},
 			want:  []string{"al1"},
 		},
 		{
-			query: media.AlbumQuery{Artist: "ar1", Offset: 0, Limit: 10, Sort: media.SortPlays},
+			query: catalog.AlbumQuery{Artist: "ar1", Offset: 0, Limit: 10, Sort: catalog.SortPlays},
 			want:  []string{"al1", "al3", "al2"},
 		},
 	}
@@ -272,7 +272,7 @@ func TestServerArtistAlbumsSorted(t *testing.T) {
 
 		server, count := connected(t, subsonictest.Catalog{List: subsonictest.CatalogDiscography(), Albums: 0, Total: true})
 
-		page, err := server.Albums(t.Context(), media.AlbumQuery{Artist: "ar1", Offset: 0, Limit: 2, Sort: media.SortRandom})
+		page, err := server.Albums(t.Context(), catalog.AlbumQuery{Artist: "ar1", Offset: 0, Limit: 2, Sort: catalog.SortRandom})
 		require.NoError(t, err)
 		require.Len(t, page.Items, 2)
 		assert.Subset(t, []string{"al1", "al2", "al3"}, refs(page.Items))
@@ -293,7 +293,7 @@ func TestServerAlbumsRandom(t *testing.T) {
 
 		server, count := connected(t, subsonictest.Catalog{List: subsonictest.CatalogDiscography(), Albums: 0, Total: true})
 
-		page, err := server.Albums(t.Context(), media.AlbumQuery{Artist: "", Offset: 0, Limit: 4, Sort: media.SortRandom})
+		page, err := server.Albums(t.Context(), catalog.AlbumQuery{Artist: "", Offset: 0, Limit: 4, Sort: catalog.SortRandom})
 		require.NoError(t, err)
 		require.Len(t, page.Items, 4)
 		assert.Equal(t, 4, page.Total, "the sample counts itself, not the server's 6")
@@ -312,7 +312,7 @@ func TestServerAlbumsRandom(t *testing.T) {
 
 		server, count := connected(t, subsonictest.Catalog{List: nil, Albums: 700, Total: true})
 
-		page, err := server.Albums(t.Context(), media.AlbumQuery{Artist: "", Offset: 0, Limit: 600, Sort: media.SortRandom})
+		page, err := server.Albums(t.Context(), catalog.AlbumQuery{Artist: "", Offset: 0, Limit: 600, Sort: catalog.SortRandom})
 		require.NoError(t, err)
 		assert.Len(t, page.Items, 500)
 		assert.Equal(t, 500, page.Total)
@@ -326,12 +326,12 @@ func TestServerAlbumsRandom(t *testing.T) {
 
 			server, count := connected(t, subsonictest.Catalog{List: subsonictest.CatalogDiscography(), Albums: 0, Total: true})
 
-			page, err := server.Albums(t.Context(), media.AlbumQuery{
-				Artist: artist, Offset: 4, Limit: 4, Sort: media.SortRandom,
+			page, err := server.Albums(t.Context(), catalog.AlbumQuery{
+				Artist: artist, Offset: 4, Limit: 4, Sort: catalog.SortRandom,
 			})
 			require.NoError(t, err)
 			assert.Empty(t, page.Items)
-			assert.Equal(t, media.TotalUnknown, page.Total)
+			assert.Equal(t, catalog.TotalUnknown, page.Total)
 			assert.Zero(t, count.total())
 		})
 	}
@@ -345,10 +345,10 @@ func TestServerAlbumsUnknownSort(t *testing.T) {
 	for _, artist := range []string{"", "ar1"} {
 		server, count := connected(t, subsonictest.Catalog{List: subsonictest.CatalogDiscography(), Albums: 0, Total: true})
 
-		_, err := server.Albums(t.Context(), media.AlbumQuery{
-			Artist: artist, Offset: 0, Limit: 4, Sort: media.AlbumSort(99),
+		_, err := server.Albums(t.Context(), catalog.AlbumQuery{
+			Artist: artist, Offset: 0, Limit: 4, Sort: catalog.AlbumSort(99),
 		})
-		require.ErrorIs(t, err, media.ErrUnsupportedSort)
+		require.ErrorIs(t, err, catalog.ErrUnsupportedSort)
 		assert.Zero(t, count.total())
 	}
 }

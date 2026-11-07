@@ -12,8 +12,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/e2e/fixture"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
-	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/source/subsonic"
 )
@@ -76,13 +76,13 @@ func TestSubsonicAlbumList(t *testing.T) {
 		// want are the names on the list, in order.
 		want []string
 		// sort is the order asked for.
-		sort media.AlbumSort
+		sort catalog.AlbumSort
 	}{
-		{sort: media.SortAdded, want: []string{"Mezzanine", "blue Lines", "Geogaddi", "Homogenic"}},
-		{sort: media.SortName, want: []string{"blue Lines", "Geogaddi", "Homogenic", "Mezzanine"}},
-		{sort: media.SortArtist, want: []string{"Homogenic", "Geogaddi", "blue Lines", "Mezzanine"}},
-		{sort: media.SortYear, want: []string{"blue Lines", "Homogenic", "Mezzanine", "Geogaddi"}},
-		{sort: media.SortPlays, want: []string{"Mezzanine", "Geogaddi"}},
+		{sort: catalog.SortAdded, want: []string{"Mezzanine", "blue Lines", "Geogaddi", "Homogenic"}},
+		{sort: catalog.SortName, want: []string{"blue Lines", "Geogaddi", "Homogenic", "Mezzanine"}},
+		{sort: catalog.SortArtist, want: []string{"Homogenic", "Geogaddi", "blue Lines", "Mezzanine"}},
+		{sort: catalog.SortYear, want: []string{"blue Lines", "Homogenic", "Mezzanine", "Geogaddi"}},
+		{sort: catalog.SortPlays, want: []string{"Mezzanine", "Geogaddi"}},
 	}
 
 	for _, tt := range tests {
@@ -99,7 +99,7 @@ func TestSubsonicAlbumList(t *testing.T) {
 	t.Run("play counts", func(t *testing.T) {
 		t.Parallel()
 
-		albums, _, err := client.AlbumList(t.Context(), media.SortPlays, 0, 10)
+		albums, _, err := client.AlbumList(t.Context(), catalog.SortPlays, 0, 10)
 		require.NoError(t, err)
 		require.Len(t, albums, 2)
 		assert.Equal(t, []int{9, 3}, []int{albums[0].PlayCount, albums[1].PlayCount})
@@ -108,7 +108,7 @@ func TestSubsonicAlbumList(t *testing.T) {
 	t.Run("random", func(t *testing.T) {
 		t.Parallel()
 
-		albums, total, err := client.AlbumList(t.Context(), media.SortRandom, 0, 10)
+		albums, total, err := client.AlbumList(t.Context(), catalog.SortRandom, 0, 10)
 		require.NoError(t, err)
 		assert.ElementsMatch(t, []string{"Mezzanine", "blue Lines", "Geogaddi", "Homogenic"}, titles(albums))
 		assert.Equal(t, 4, total)

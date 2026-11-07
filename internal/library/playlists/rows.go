@@ -13,7 +13,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/library/availability"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/store"
@@ -37,12 +37,12 @@ const entryInsert = `INSERT INTO playlist_entries (playlist_id, ` + entryColumns
 //   - query: the page to return. A limit of 0 or less returns every entry from the offset.
 //
 // Returns:
-//   - media.Page[Entry]: the entries, with the playlist's count as the total.
+//   - catalog.Page[Entry]: the entries, with the playlist's count as the total.
 //   - error: [ErrNoPlaylist], or the query or check failure.
-func (l *Library) Entries(ctx context.Context, id int64, query media.ListQuery) (media.Page[Entry], error) {
+func (l *Library) Entries(ctx context.Context, id int64, query catalog.ListQuery) (catalog.Page[Entry], error) {
 	playlist, err := l.Playlist(ctx, id)
 	if err != nil {
-		return media.Page[Entry]{}, err
+		return catalog.Page[Entry]{}, err
 	}
 
 	limit := query.Limit
@@ -53,12 +53,12 @@ func (l *Library) Entries(ctx context.Context, id int64, query media.ListQuery) 
 	entries, err := l.read(ctx, `WHERE playlist_id = ? ORDER BY position LIMIT ? OFFSET ?`, id, limit,
 		max(query.Offset, 0))
 	if err != nil {
-		return media.Page[Entry]{}, err
+		return catalog.Page[Entry]{}, err
 	}
 
 	err = l.mark(ctx, entries)
 	if err != nil {
-		return media.Page[Entry]{}, err
+		return catalog.Page[Entry]{}, err
 	}
 
 	from := Origin(id)
@@ -66,7 +66,7 @@ func (l *Library) Entries(ctx context.Context, id int64, query media.ListQuery) 
 		entries[i].Item.From = from
 	}
 
-	return media.Page[Entry]{Items: entries, Total: playlist.Count}, nil
+	return catalog.Page[Entry]{Items: entries, Total: playlist.Count}, nil
 }
 
 // Origin names one of gofi's own playlists as the list its items are queued from: the gofi
@@ -76,9 +76,9 @@ func (l *Library) Entries(ctx context.Context, id int64, query media.ListQuery) 
 //   - id: the playlist's ID.
 //
 // Returns:
-//   - media.Origin: the origin.
-func Origin(id int64) media.Origin {
-	return media.Origin{Source: source.PlaylistsKey, Ref: strconv.FormatInt(id, 10)}
+//   - catalog.Origin: the origin.
+func Origin(id int64) catalog.Origin {
+	return catalog.Origin{Source: source.PlaylistsKey, Ref: strconv.FormatInt(id, 10)}
 }
 
 // Items returns the items that play the playlist whose ID is id, in playlist order. Each is under
@@ -94,7 +94,7 @@ func Origin(id int64) media.Origin {
 //   - int: how many entries were left out.
 //   - error: [ErrNoPlaylist], or the query or check failure.
 func (l *Library) Items(ctx context.Context, id int64) ([]playback.Item, int, error) {
-	page, err := l.Entries(ctx, id, media.ListQuery{Offset: 0, Limit: 0})
+	page, err := l.Entries(ctx, id, catalog.ListQuery{Offset: 0, Limit: 0})
 	if err != nil {
 		return nil, 0, err
 	}

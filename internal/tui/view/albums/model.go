@@ -8,7 +8,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/view"
@@ -20,7 +20,7 @@ import (
 
 // Artist is the artist whose albums the Albums view lists, on the active source.
 type Artist struct {
-	// Ref is the artist's Ref on the active source, for [media.AlbumQuery], or "" while the view
+	// Ref is the artist's Ref on the active source, for [catalog.AlbumQuery], or "" while the view
 	// lists every album.
 	Ref string
 	// Name is the artist's display name, which the breadcrumb ends with.
@@ -41,7 +41,7 @@ type State struct {
 	// albums lists the albums of the active source in the order in use. Otherwise it lists the
 	// favorite albums alone, or the albums of one artist while the filter is set. It follows the
 	// current generation as it loads and keeps its rows until the view lists again.
-	albums *list.List[media.Album]
+	albums *list.List[catalog.Album]
 	// artist is the artist whose albums the view lists, or the zero filter for every album.
 	artist Artist
 	// source is the display name of the listed source, such as "Local".
@@ -63,11 +63,11 @@ type State struct {
 // gofi keeps favorites.
 type order struct {
 	// offered are the orders the active source lists albums in, in menu order.
-	offered []media.AlbumSort
+	offered []catalog.AlbumSort
 	// all is the order chosen for every album of a source.
-	all media.AlbumSort
+	all catalog.AlbumSort
 	// artist is the order chosen for one artist's albums.
-	artist media.AlbumSort
+	artist catalog.AlbumSort
 	// favorites reports whether Favorites only is chosen for every album of a source, rather than
 	// every album in the order chosen.
 	favorites bool
@@ -89,7 +89,7 @@ func New(rt *view.Runtime) *State {
 	state := &State{
 		rt:      rt,
 		detail:  detail.New(rt),
-		albums:  list.New(func(page list.PageMsg[media.Album]) tea.Msg { return pageMsg{PageMsg: page} }),
+		albums:  list.New(func(page list.PageMsg[catalog.Album]) tea.Msg { return pageMsg{PageMsg: page} }),
 		artist:  Artist{Ref: "", Name: ""},
 		source:  "",
 		held:    "",
@@ -155,7 +155,7 @@ func (s *State) keep() {
 		return
 	}
 
-	index, ok := s.albums.Find(func(album *media.Album) bool { return album.Ref == s.held })
+	index, ok := s.albums.Find(func(album *catalog.Album) bool { return album.Ref == s.held })
 	if !ok {
 		return
 	}
@@ -194,8 +194,8 @@ func (s *State) rescan() {
 //     albums, which have an order of their own.
 //
 // Returns:
-//   - media.AlbumSort: the order.
-func (o *order) chosen(filter Artist) media.AlbumSort {
+//   - catalog.AlbumSort: the order.
+func (o *order) chosen(filter Artist) catalog.AlbumSort {
 	if filter.Ref != "" {
 		return o.artist
 	}
@@ -225,8 +225,8 @@ func (o *order) favoritesOnly(filter Artist, liked bool) bool {
 //     while it is set.
 //
 // Returns:
-//   - media.AlbumSort: the order.
-func (o *order) inUse(filter Artist) media.AlbumSort {
+//   - catalog.AlbumSort: the order.
+func (o *order) inUse(filter Artist) catalog.AlbumSort {
 	return o.supported(o.chosen(filter))
 }
 
@@ -235,10 +235,10 @@ func (o *order) inUse(filter Artist) media.AlbumSort {
 //
 // Parameters:
 //   - orders: the source's orders, in menu order, which offer copies.
-func (o *order) offer(orders []media.AlbumSort) {
+func (o *order) offer(orders []catalog.AlbumSort) {
 	o.offered = slices.Clone(orders)
 	if len(o.offered) == 0 {
-		o.offered = []media.AlbumSort{media.SortAdded}
+		o.offered = []catalog.AlbumSort{catalog.SortAdded}
 	}
 }
 
@@ -248,13 +248,13 @@ func (o *order) offer(orders []media.AlbumSort) {
 //   - chosen: the chosen order.
 //
 // Returns:
-//   - media.AlbumSort: the order to list in.
-func (o *order) supported(chosen media.AlbumSort) media.AlbumSort {
+//   - catalog.AlbumSort: the order to list in.
+func (o *order) supported(chosen catalog.AlbumSort) catalog.AlbumSort {
 	if slices.Contains(o.offered, chosen) {
 		return chosen
 	}
 
-	return media.SortAdded
+	return catalog.SortAdded
 }
 
 // newOrder returns the session's orders at their defaults, with no orders offered yet. The
@@ -263,5 +263,5 @@ func (o *order) supported(chosen media.AlbumSort) media.AlbumSort {
 // Returns:
 //   - order: the orders.
 func newOrder() order {
-	return order{offered: nil, all: media.SortAdded, artist: media.SortYear, favorites: false}
+	return order{offered: nil, all: catalog.SortAdded, artist: catalog.SortYear, favorites: false}
 }

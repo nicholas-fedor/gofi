@@ -10,7 +10,7 @@ import (
 	"testing"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 )
 
 // maxFuzzBody is the largest response body the fuzz target reads, which holds every seed and
@@ -71,11 +71,11 @@ func FuzzDecode(f *testing.F) {
 
 		server := &server{client: nil, userID: "u1", key: "jellyfin:1"}
 
-		media.Convert(result.Items, server.album)
-		media.Convert(result.Items, server.artist)
-		media.Convert(result.Items, server.playlist)
+		catalog.Convert(result.Items, server.album)
+		catalog.Convert(result.Items, server.artist)
+		catalog.Convert(result.Items, server.playlist)
 
-		for _, track := range media.Playable(result.Items, server.track) {
+		for _, track := range catalog.Playable(result.Items, server.track) {
 			checkTrack(t, &track)
 		}
 	})
@@ -87,7 +87,7 @@ func FuzzDecode(f *testing.F) {
 // Parameters:
 //   - t: the test.
 //   - track: the track.
-func checkTrack(t *testing.T, track *media.Track) {
+func checkTrack(t *testing.T, track *catalog.Track) {
 	t.Helper()
 
 	if track.Ref == "" || track.Format.Bitrate < 0 {

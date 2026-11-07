@@ -10,7 +10,7 @@ package mocks
 import (
 	"context"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	mock "github.com/stretchr/testify/mock"
 )
 
@@ -51,24 +51,24 @@ func (_m *MockArtistBrowser) EXPECT() *MockArtistBrowser_Expecter {
 }
 
 // Artists provides a mock function for the type MockArtistBrowser
-func (_mock *MockArtistBrowser) Artists(ctx context.Context, q media.ListQuery) (media.Page[media.Artist], error) {
+func (_mock *MockArtistBrowser) Artists(ctx context.Context, q catalog.ListQuery) (catalog.Page[catalog.Artist], error) {
 	ret := _mock.Called(ctx, q)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Artists")
 	}
 
-	var r0 media.Page[media.Artist]
+	var r0 catalog.Page[catalog.Artist]
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, media.ListQuery) (media.Page[media.Artist], error)); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, catalog.ListQuery) (catalog.Page[catalog.Artist], error)); ok {
 		return returnFunc(ctx, q)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, media.ListQuery) media.Page[media.Artist]); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, catalog.ListQuery) catalog.Page[catalog.Artist]); ok {
 		r0 = returnFunc(ctx, q)
 	} else {
-		r0 = ret.Get(0).(media.Page[media.Artist])
+		r0 = ret.Get(0).(catalog.Page[catalog.Artist])
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, media.ListQuery) error); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, catalog.ListQuery) error); ok {
 		r1 = returnFunc(ctx, q)
 	} else {
 		r1 = ret.Error(1)
@@ -83,20 +83,20 @@ type MockArtistBrowser_Artists_Call struct {
 
 // Artists is a helper method to define mock.On call
 //   - ctx context.Context
-//   - q media.ListQuery
+//   - q catalog.ListQuery
 func (_e *MockArtistBrowser_Expecter) Artists(ctx any, q any) *MockArtistBrowser_Artists_Call {
 	return &MockArtistBrowser_Artists_Call{Call: _e.mock.On("Artists", ctx, q)}
 }
 
-func (_c *MockArtistBrowser_Artists_Call) Run(run func(ctx context.Context, q media.ListQuery)) *MockArtistBrowser_Artists_Call {
+func (_c *MockArtistBrowser_Artists_Call) Run(run func(ctx context.Context, q catalog.ListQuery)) *MockArtistBrowser_Artists_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
 			arg0 = args[0].(context.Context)
 		}
-		var arg1 media.ListQuery
+		var arg1 catalog.ListQuery
 		if args[1] != nil {
-			arg1 = args[1].(media.ListQuery)
+			arg1 = args[1].(catalog.ListQuery)
 		}
 		run(
 			arg0,
@@ -106,12 +106,12 @@ func (_c *MockArtistBrowser_Artists_Call) Run(run func(ctx context.Context, q me
 	return _c
 }
 
-func (_c *MockArtistBrowser_Artists_Call) Return(page media.Page[media.Artist], err error) *MockArtistBrowser_Artists_Call {
+func (_c *MockArtistBrowser_Artists_Call) Return(page catalog.Page[catalog.Artist], err error) *MockArtistBrowser_Artists_Call {
 	_c.Call.Return(page, err)
 	return _c
 }
 
-func (_c *MockArtistBrowser_Artists_Call) RunAndReturn(run func(ctx context.Context, q media.ListQuery) (media.Page[media.Artist], error)) *MockArtistBrowser_Artists_Call {
+func (_c *MockArtistBrowser_Artists_Call) RunAndReturn(run func(ctx context.Context, q catalog.ListQuery) (catalog.Page[catalog.Artist], error)) *MockArtistBrowser_Artists_Call {
 	_c.Call.Return(run)
 	return _c
 }

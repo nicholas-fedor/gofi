@@ -7,7 +7,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 )
 
 // Totals are how many albums, artists and tracks a source's listings hold. Each is
@@ -32,16 +32,17 @@ type Totals struct {
 //   - Totals: the listings' sizes.
 //   - error: the failure to count one of them.
 func CountListings(ctx context.Context, conn *Connection) (Totals, error) {
-	totals := Totals{Albums: media.TotalUnknown, Artists: media.TotalUnknown, Tracks: media.TotalUnknown}
+	totals := Totals{Albums: catalog.TotalUnknown, Artists: catalog.TotalUnknown, Tracks: catalog.TotalUnknown}
 
-	albums, err := conn.Browser.Albums(ctx, media.AlbumQuery{Artist: "", Offset: 0, Limit: 1, Sort: media.SortAdded})
+	albums, err := conn.Browser.Albums(ctx,
+		catalog.AlbumQuery{Artist: "", Offset: 0, Limit: 1, Sort: catalog.SortAdded})
 	if err != nil {
 		return Totals{}, fmt.Errorf("count albums: %w", err)
 	}
 
 	totals.Albums = albums.Total
 
-	first := media.ListQuery{Offset: 0, Limit: 1}
+	first := catalog.ListQuery{Offset: 0, Limit: 1}
 
 	if conn.Artists != nil {
 		artists, err := conn.Artists.Artists(ctx, first)

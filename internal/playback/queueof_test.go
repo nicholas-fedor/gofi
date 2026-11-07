@@ -12,7 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 )
 
 // minSec builds a length from minutes and seconds.
@@ -22,7 +22,7 @@ func minSec(minutes, seconds int) time.Duration {
 
 // detailTracks returns the eleven tracks of Mezzanine the album detail board lists, from the
 // local files as 16-bit FLAC at 44.1 kHz.
-func detailTracks() []media.Track {
+func detailTracks() []catalog.Track {
 	// rows lists the board's track titles and lengths, in album order.
 	rows := []struct {
 		title  string
@@ -41,9 +41,9 @@ func detailTracks() []media.Track {
 		{"(Exchange)", minSec(4, 12)},
 	}
 
-	tracks := make([]media.Track, 0, len(rows))
+	tracks := make([]catalog.Track, 0, len(rows))
 	for i, row := range rows {
-		tracks = append(tracks, media.Track{
+		tracks = append(tracks, catalog.Track{
 			Source: "local", Ref: fmt.Sprintf("mezzanine/%02d", i+1), Title: row.title, Artist: "Massive Attack",
 			Album: "Mezzanine", Genre: "Trip hop", Format: audio.Format{Codec: "FLAC", BitDepth: 16, SampleRate: 44100},
 			Year: 1998, Disc: 1, Number: i + 1, Duration: row.length,
@@ -130,9 +130,9 @@ func TestQueueOfPlaces(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			tracks := make([]media.Track, 0, len(tt.tracks))
+			tracks := make([]catalog.Track, 0, len(tt.tracks))
 			for _, track := range tt.tracks {
-				tracks = append(tracks, media.Track{Source: "local", Ref: "r", Disc: track[0], Number: track[1]})
+				tracks = append(tracks, catalog.Track{Source: "local", Ref: "r", Disc: track[0], Number: track[1]})
 			}
 
 			got := make([]place, 0, len(tracks))
@@ -150,8 +150,8 @@ func TestQueueOfPlaces(t *testing.T) {
 func TestListQueue(t *testing.T) {
 	t.Parallel()
 
-	from := media.Origin{Source: "youtube:5", Ref: "PL1"}
-	tracks := []media.Track{
+	from := catalog.Origin{Source: "youtube:5", Ref: "PL1"}
+	tracks := []catalog.Track{
 		{Source: "youtube:5", Ref: "v1", AlbumRef: "a1", Disc: 2},
 		{Source: "youtube:5", Ref: "v2", AlbumRef: "a2"},
 	}

@@ -19,8 +19,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
-	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/store"
@@ -43,11 +43,11 @@ type fakePlaylists struct {
 	// listErr fails the playlist calls when set.
 	listErr error
 	// playlists holds the playlists, in the account's order.
-	playlists []media.Playlist
+	playlists []catalog.Playlist
 	// videos are the videos PlaylistTracks returns for any playlist.
-	videos []media.Track
+	videos []catalog.Track
 	// pages records the playlist queries, in order.
-	pages []media.ListQuery
+	pages []catalog.ListQuery
 	// lists records the playlist refs PlaylistTracks was asked for, in order.
 	lists []string
 }
@@ -59,21 +59,21 @@ var _ source.PlaylistBrowser = (*fakePlaylists)(nil)
 var errPlaylists = errors.New("fake: playlists unavailable")
 
 // Playlists records the query and returns its page of the playlists.
-func (f *fakePlaylists) Playlists(_ context.Context, q media.ListQuery) (media.Page[media.Playlist], error) {
+func (f *fakePlaylists) Playlists(_ context.Context, q catalog.ListQuery) (catalog.Page[catalog.Playlist], error) {
 	f.pages = append(f.pages, q)
 
 	if f.listErr != nil {
-		return media.Page[media.Playlist]{}, f.listErr
+		return catalog.Page[catalog.Playlist]{}, f.listErr
 	}
 
 	first := min(q.Offset, len(f.playlists))
 	last := min(first+q.Limit, len(f.playlists))
 
-	return media.Page[media.Playlist]{Items: f.playlists[first:last], Total: len(f.playlists)}, nil
+	return catalog.Page[catalog.Playlist]{Items: f.playlists[first:last], Total: len(f.playlists)}, nil
 }
 
 // PlaylistTracks records the playlist and returns the videos.
-func (f *fakePlaylists) PlaylistTracks(_ context.Context, playlist string) ([]media.Track, error) {
+func (f *fakePlaylists) PlaylistTracks(_ context.Context, playlist string) ([]catalog.Track, error) {
 	f.lists = append(f.lists, playlist)
 
 	if f.listErr != nil {
@@ -130,7 +130,7 @@ func playlistsModelWith(t *testing.T, own *playlists.Library, more ...source.Con
 	files.listing = designtest.BoardAlbums()
 
 	srcs := append([]source.Connection{{
-		Browser: files, Searcher: &designtest.Searcher{Reply: designtest.AnswerWith(0, media.Results{}, nil)}, Key: source.LocalKey,
+		Browser: files, Searcher: &designtest.Searcher{Reply: designtest.AnswerWith(0, catalog.Results{}, nil)}, Key: source.LocalKey,
 		Name: localName, Kind: source.LocalKey, Status: source.StatusConnected, InSearch: true,
 	}}, more...)
 
@@ -153,9 +153,9 @@ func playlistsModelWith(t *testing.T, own *playlists.Library, more ...source.Con
 //   - source.Connection: the source.
 func youtubeLister(lister *fakePlaylists) source.Connection {
 	return source.Connection{
-		Browser: lister, Lists: lister, Searcher: &designtest.Searcher{Reply: designtest.AnswerWith(0, media.Results{}, nil)},
+		Browser: lister, Lists: lister, Searcher: &designtest.Searcher{Reply: designtest.AnswerWith(0, catalog.Results{}, nil)},
 		Key: boardYouTubeKey, Name: youtubekind.Name, Kind: accounts.KindYouTube,
-		Sorts: []media.AlbumSort{media.SortAdded}, Status: source.StatusUnchecked, InSearch: true, PlaylistsOnly: true,
+		Sorts: []catalog.AlbumSort{catalog.SortAdded}, Status: source.StatusUnchecked, InSearch: true, PlaylistsOnly: true,
 	}
 }
 
@@ -171,7 +171,7 @@ func youtubeLister(lister *fakePlaylists) source.Connection {
 //   - source.Connection: the source.
 func playlistServer(key, name string, lister *fakePlaylists) source.Connection {
 	return source.Connection{
-		Browser: lister, Lists: lister, Searcher: &designtest.Searcher{Reply: designtest.AnswerWith(0, media.Results{}, nil)},
+		Browser: lister, Lists: lister, Searcher: &designtest.Searcher{Reply: designtest.AnswerWith(0, catalog.Results{}, nil)},
 		Key: key, Name: name, Kind: "subsonic", Status: source.StatusConnected, InSearch: true,
 	}
 }
@@ -378,7 +378,7 @@ func ownEntries() []playback.Item {
 //
 // Returns:
 //   - []playback.Item: one item per track.
-func playlistItems(tracks []media.Track, from media.Origin) []playback.Item {
+func playlistItems(tracks []catalog.Track, from catalog.Origin) []playback.Item {
 	items := make([]playback.Item, 0, len(tracks))
 
 	for i := range tracks {

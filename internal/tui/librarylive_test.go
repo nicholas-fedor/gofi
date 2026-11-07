@@ -11,8 +11,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/changes"
-	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/live"
 	"github.com/nicholas-fedor/gofi/internal/tui/sourcecard"
@@ -42,8 +42,8 @@ func TestRelistLocalKeepsAlbum(t *testing.T) {
 
 	require.Equal(t, 5, m.view.albums.Cursor())
 
-	added := media.Album{Source: source.LocalKey, Ref: "new", Title: "New", Artist: "Artist", Year: 2026}
-	browser.listing = append([]media.Album{added}, browser.listing...)
+	added := catalog.Album{Source: source.LocalKey, Ref: "new", Title: "New", Artist: "Artist", Year: 2026}
+	browser.listing = append([]catalog.Album{added}, browser.listing...)
 	browser.total = 31
 
 	scanned(t, m)

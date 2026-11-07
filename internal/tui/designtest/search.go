@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/search"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/mocks"
@@ -21,7 +21,7 @@ import (
 // Searcher is a scripted source that records the searches it is asked.
 type Searcher struct {
 	// Reply answers a search.
-	Reply func(ctx context.Context) (media.Results, error)
+	Reply func(ctx context.Context) (catalog.Results, error)
 	// queries are the queries of the searches so far.
 	queries []string
 	// limits are the limits of the searches so far.
@@ -79,9 +79,9 @@ func (f *Searcher) Asked() ([]string, []int) {
 //   - limit: the most matches of each kind.
 //
 // Returns:
-//   - media.Results: the reply's matches.
+//   - catalog.Results: the reply's matches.
 //   - error: the reply's failure.
-func (f *Searcher) Search(ctx context.Context, query string, _ media.Kind, limit int) (media.Results, error) {
+func (f *Searcher) Search(ctx context.Context, query string, _ catalog.Kind, limit int) (catalog.Results, error) {
 	f.mu.Lock()
 
 	f.queries = append(f.queries, query)
@@ -99,13 +99,13 @@ func (f *Searcher) Search(ctx context.Context, query string, _ media.Kind, limit
 //   - ctx: bounds the ask.
 //   - target: the source to ask.
 //   - query: the search text.
-//   - kind: the kind of match asked for, or [media.KindAll] for every kind.
+//   - kind: the kind of match asked for, or [catalog.KindAll] for every kind.
 //   - limit: the most matches of each kind.
 //
 // Returns:
 //   - search.Answer: the answer.
 func (a SearchAsker) Ask(
-	ctx context.Context, target search.Participant, query string, kind media.Kind, limit int,
+	ctx context.Context, target search.Participant, query string, kind catalog.Kind, limit int,
 ) search.Answer {
 	if answer, ok := a.Answers[target.Key]; ok {
 		return answer
@@ -114,7 +114,7 @@ func (a SearchAsker) Ask(
 	if slices.Contains(a.Pending, target.Key) {
 		<-ctx.Done()
 
-		return search.Answer{Results: media.Results{}, Err: fmt.Errorf("pending: %w", ctx.Err()), Took: 0}
+		return search.Answer{Results: catalog.Results{}, Err: fmt.Errorf("pending: %w", ctx.Err()), Took: 0}
 	}
 
 	answer := search.Ask(ctx, target.Searcher, query, kind, limit, search.DefaultTimeout)
@@ -134,14 +134,14 @@ func (a SearchAsker) Ask(
 //   - err: the failure, or nil.
 //
 // Returns:
-//   - func(context.Context) (media.Results, error): the reply.
-func AnswerWith(delay time.Duration, found media.Results, err error) func(context.Context) (media.Results, error) {
-	return func(ctx context.Context) (media.Results, error) {
+//   - func(context.Context) (catalog.Results, error): the reply.
+func AnswerWith(delay time.Duration, found catalog.Results, err error) func(context.Context) (catalog.Results, error) {
+	return func(ctx context.Context) (catalog.Results, error) {
 		select {
 		case <-time.After(delay):
 			return found, err
 		case <-ctx.Done():
-			return media.Results{}, fmt.Errorf("fake: %w", ctx.Err())
+			return catalog.Results{}, fmt.Errorf("fake: %w", ctx.Err())
 		}
 	}
 }
@@ -152,12 +152,12 @@ func AnswerWith(delay time.Duration, found media.Results, err error) func(contex
 //   - ctx: ends the wait.
 //
 // Returns:
-//   - media.Results: no matches.
+//   - catalog.Results: no matches.
 //   - error: the context's error.
-func Hangs(ctx context.Context) (media.Results, error) {
+func Hangs(ctx context.Context) (catalog.Results, error) {
 	<-ctx.Done()
 
-	return media.Results{}, fmt.Errorf("fake: %w", ctx.Err())
+	return catalog.Results{}, fmt.Errorf("fake: %w", ctx.Err())
 }
 
 // SearchMembers returns the sources the search boards show, out of order: Local, Jellyfin and
@@ -192,7 +192,7 @@ func IdleSearchMembers(t *testing.T) []search.Participant {
 	t.Helper()
 
 	nothing := func() *Searcher {
-		return &Searcher{Reply: AnswerWith(0, media.Results{}, nil), queries: nil, limits: nil, mu: sync.Mutex{}}
+		return &Searcher{Reply: AnswerWith(0, catalog.Results{}, nil), queries: nil, limits: nil, mu: sync.Mutex{}}
 	}
 
 	return SearchMembers(nothing(), nothing(), nothing(), mocks.NewMockSearcher(t))

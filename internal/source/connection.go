@@ -6,7 +6,7 @@ package source
 import (
 	"context"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 )
 
 // Connection is one source as the player browses and searches it: the local files, one account
@@ -64,8 +64,8 @@ type Connection struct {
 	// user or query. It is "" for the local files and a server whose address names none.
 	Host string
 	// Sorts are the album orders the source lists in, in the sort menu's order. A source that
-	// names none lists in [media.SortAdded] only.
-	Sorts []media.AlbumSort
+	// names none lists in [catalog.SortAdded] only.
+	Sorts []catalog.AlbumSort
 	// Status is what the sidebar says about the source.
 	Status Status
 	// InSearch reports whether a search of every source asks this one.

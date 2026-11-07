@@ -18,7 +18,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	sourcemocks "github.com/nicholas-fedor/gofi/internal/source/mocks"
@@ -314,7 +314,7 @@ func landTrackPages(t *testing.T, state *State, cmd tea.Cmd) {
 }
 
 // noFavorite marks no track as a favorite.
-func noFavorite(*media.Track) bool { return false }
+func noFavorite(*catalog.Track) bool { return false }
 
 // firstTrackRow returns the text of the first row the Tracks view shows at 120x36.
 func firstTrackRow(t *testing.T, state *State) string {
@@ -505,7 +505,7 @@ func TestTrackCanceledBySwitch(t *testing.T) {
 func TestTrackLand(t *testing.T) {
 	t.Parallel()
 
-	page := media.Page[media.Track]{Items: designtest.TrackListing(source.LocalKey, 3), Total: 3}
+	page := catalog.Page[catalog.Track]{Items: designtest.TrackListing(source.LocalKey, 3), Total: 3}
 	unsupported := fmt.Errorf("load tracks: %w", errors.ErrUnsupported)
 
 	// tests lists the page that lands, the first row it leaves, the outcome the lineup hears
@@ -518,23 +518,23 @@ func TestTrackLand(t *testing.T) {
 		reported bool
 	}{
 		{
-			name: "lands", msg: pageMsg{PageMsg: list.PageMsg[media.Track]{Err: nil, Key: source.LocalKey, Page: page, Index: 0, Gen: 1}},
+			name: "lands", msg: pageMsg{PageMsg: list.PageMsg[catalog.Track]{Err: nil, Key: source.LocalKey, Page: page, Index: 0, Gen: 1}},
 			want: "Track 0", reported: true,
 		},
 		{
-			name: "older generation", msg: pageMsg{PageMsg: list.PageMsg[media.Track]{Err: errTrackLoad, Key: source.LocalKey, Page: page, Index: 0, Gen: 0}},
+			name: "older generation", msg: pageMsg{PageMsg: list.PageMsg[catalog.Track]{Err: errTrackLoad, Key: source.LocalKey, Page: page, Index: 0, Gen: 0}},
 			want: "◐ loading tracks from Local…",
 		},
 		{
-			name: "other source", msg: pageMsg{PageMsg: list.PageMsg[media.Track]{Err: errTrackLoad, Key: designtest.ServerKey, Page: page, Index: 0, Gen: 1}},
+			name: "other source", msg: pageMsg{PageMsg: list.PageMsg[catalog.Track]{Err: errTrackLoad, Key: designtest.ServerKey, Page: page, Index: 0, Gen: 1}},
 			want: "◐ loading tracks from Local…",
 		},
 		{
-			name: "unsupported", msg: pageMsg{PageMsg: list.PageMsg[media.Track]{Err: unsupported, Key: source.LocalKey, Page: page, Index: 0, Gen: 1}},
+			name: "unsupported", msg: pageMsg{PageMsg: list.PageMsg[catalog.Track]{Err: unsupported, Key: source.LocalKey, Page: page, Index: 0, Gen: 1}},
 			want: "no track listing on Local", reported: true, report: unsupported,
 		},
 		{
-			name: "failed", msg: pageMsg{PageMsg: list.PageMsg[media.Track]{Err: errTrackLoad, Key: source.LocalKey, Page: page, Index: 0, Gen: 1}},
+			name: "failed", msg: pageMsg{PageMsg: list.PageMsg[catalog.Track]{Err: errTrackLoad, Key: source.LocalKey, Page: page, Index: 0, Gen: 1}},
 			want: "× load failed · ctrl+r", reported: true, report: errTrackLoad,
 		},
 	}

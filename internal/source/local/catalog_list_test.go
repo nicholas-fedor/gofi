@@ -12,7 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 )
 
 // listOrder lists the paths of the listing tests' index in the order of the track listing, by
@@ -48,14 +48,14 @@ var listOrder = []string{
 func TestCatalogArtists(t *testing.T) {
 	t.Parallel()
 
-	catalog := listCatalog(t)
+	lib := listCatalog(t)
 
 	// artists are the artists of the catalog by name, as it lists them.
-	artists := map[string]media.Artist{}
+	artists := map[string]catalog.Artist{}
 	for name, albums := range map[string]int{
 		"AIR": 1, "air": 1, "Björk": 1, "Massive Attack": 3, "YOASOBI": 1, "宇多田ヒカル": 1,
 	} {
-		artists[name] = media.Artist{Source: testKey, Ref: name, Name: name, Albums: albums}
+		artists[name] = catalog.Artist{Source: testKey, Ref: name, Name: name, Albums: albums}
 	}
 
 	// tests lists each query and the names of the page it should return.
@@ -65,29 +65,29 @@ func TestCatalogArtists(t *testing.T) {
 		// want lists the names of the page, in order.
 		want []string
 		// query is the page to ask for.
-		query media.ListQuery
+		query catalog.ListQuery
 	}{
 		{
 			name:  "whole listing",
-			query: media.ListQuery{Offset: 0, Limit: 100},
+			query: catalog.ListQuery{Offset: 0, Limit: 100},
 			want:  []string{"AIR", "air", "Björk", "Massive Attack", "YOASOBI", "宇多田ヒカル"},
 		},
-		{name: "first page", query: media.ListQuery{Offset: 0, Limit: 2}, want: []string{"AIR", "air"}},
+		{name: "first page", query: catalog.ListQuery{Offset: 0, Limit: 2}, want: []string{"AIR", "air"}},
 		{
 			name:  "middle page",
-			query: media.ListQuery{Offset: 2, Limit: 2},
+			query: catalog.ListQuery{Offset: 2, Limit: 2},
 			want:  []string{"Björk", "Massive Attack"},
 		},
-		{name: "short last page", query: media.ListQuery{Offset: 5, Limit: 2}, want: []string{"宇多田ヒカル"}},
-		{name: "offset at the end", query: media.ListQuery{Offset: 6, Limit: 2}, want: nil},
-		{name: "offset past the end", query: media.ListQuery{Offset: 50, Limit: 2}, want: nil},
+		{name: "short last page", query: catalog.ListQuery{Offset: 5, Limit: 2}, want: []string{"宇多田ヒカル"}},
+		{name: "offset at the end", query: catalog.ListQuery{Offset: 6, Limit: 2}, want: nil},
+		{name: "offset past the end", query: catalog.ListQuery{Offset: 50, Limit: 2}, want: nil},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			page, err := catalog.Artists(t.Context(), tt.query)
+			page, err := lib.Artists(t.Context(), tt.query)
 			require.NoError(t, err)
 			assert.Equal(t, 6, page.Total)
 
@@ -107,14 +107,14 @@ func TestCatalogArtists(t *testing.T) {
 func TestCatalogArtistsSelectAlbums(t *testing.T) {
 	t.Parallel()
 
-	catalog := listCatalog(t)
+	lib := listCatalog(t)
 
-	page, err := catalog.Artists(t.Context(), media.ListQuery{Offset: 0, Limit: 100})
+	page, err := lib.Artists(t.Context(), catalog.ListQuery{Offset: 0, Limit: 100})
 	require.NoError(t, err)
 	require.NotEmpty(t, page.Items)
 
 	for _, artist := range page.Items {
-		albums, err := catalog.Albums(t.Context(), media.AlbumQuery{Artist: artist.Ref, Offset: 0, Limit: 100})
+		albums, err := lib.Albums(t.Context(), catalog.AlbumQuery{Artist: artist.Ref, Offset: 0, Limit: 100})
 		require.NoError(t, err)
 		assert.Equal(t, artist.Albums, albums.Total, "albums of %q", artist.Name)
 		assert.Len(t, albums.Items, artist.Albums, "albums of %q", artist.Name)
@@ -130,7 +130,7 @@ func TestCatalogArtistsSelectAlbums(t *testing.T) {
 func TestCatalogTracks(t *testing.T) {
 	t.Parallel()
 
-	catalog := listCatalog(t)
+	lib := listCatalog(t)
 
 	// tests lists each query and the paths of the page it should return.
 	tests := []struct {
@@ -139,21 +139,21 @@ func TestCatalogTracks(t *testing.T) {
 		// want lists the refs of the page, in order.
 		want []string
 		// query is the page to ask for.
-		query media.ListQuery
+		query catalog.ListQuery
 	}{
-		{name: "whole listing", query: media.ListQuery{Offset: 0, Limit: 100}, want: listOrder},
-		{name: "first page", query: media.ListQuery{Offset: 0, Limit: 5}, want: listOrder[:5]},
-		{name: "middle page", query: media.ListQuery{Offset: 5, Limit: 5}, want: listOrder[5:10]},
-		{name: "short last page", query: media.ListQuery{Offset: 15, Limit: 5}, want: listOrder[15:]},
-		{name: "offset at the end", query: media.ListQuery{Offset: 16, Limit: 5}, want: nil},
-		{name: "offset past the end", query: media.ListQuery{Offset: 50, Limit: 5}, want: nil},
+		{name: "whole listing", query: catalog.ListQuery{Offset: 0, Limit: 100}, want: listOrder},
+		{name: "first page", query: catalog.ListQuery{Offset: 0, Limit: 5}, want: listOrder[:5]},
+		{name: "middle page", query: catalog.ListQuery{Offset: 5, Limit: 5}, want: listOrder[5:10]},
+		{name: "short last page", query: catalog.ListQuery{Offset: 15, Limit: 5}, want: listOrder[15:]},
+		{name: "offset at the end", query: catalog.ListQuery{Offset: 16, Limit: 5}, want: nil},
+		{name: "offset past the end", query: catalog.ListQuery{Offset: 50, Limit: 5}, want: nil},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			page, err := catalog.Tracks(t.Context(), tt.query)
+			page, err := lib.Tracks(t.Context(), tt.query)
 			require.NoError(t, err)
 			assert.Equal(t, tt.want, trackRefs(page.Items))
 			assert.Equal(t, len(listOrder), page.Total)
@@ -171,9 +171,9 @@ func TestCatalogTracks(t *testing.T) {
 func TestCatalogTracksFields(t *testing.T) {
 	t.Parallel()
 
-	page, err := listCatalog(t).Tracks(t.Context(), media.ListQuery{Offset: 12, Limit: 1})
+	page, err := listCatalog(t).Tracks(t.Context(), catalog.ListQuery{Offset: 12, Limit: 1})
 	require.NoError(t, err)
-	assert.Equal(t, media.Page[media.Track]{Items: []media.Track{{
+	assert.Equal(t, catalog.Page[catalog.Track]{Items: []catalog.Track{{
 		Source:   testKey,
 		Ref:      "/music/Massive Attack/Mezzanine/1-02 Black Milk.flac",
 		Title:    "Black Milk",
@@ -194,16 +194,16 @@ func TestCatalogTracksFields(t *testing.T) {
 func TestCatalogListEmpty(t *testing.T) {
 	t.Parallel()
 
-	catalog := NewCatalog(newStore(t), testKey)
+	lib := NewCatalog(newStore(t), testKey)
 
 	for _, offset := range []int{0, 10} {
-		query := media.ListQuery{Offset: offset, Limit: 10}
+		query := catalog.ListQuery{Offset: offset, Limit: 10}
 
-		artists, err := catalog.Artists(t.Context(), query)
+		artists, err := lib.Artists(t.Context(), query)
 		require.NoError(t, err)
-		assert.Equal(t, media.Page[media.Artist]{Items: nil, Total: 0}, artists, "artists at %d", offset)
+		assert.Equal(t, catalog.Page[catalog.Artist]{Items: nil, Total: 0}, artists, "artists at %d", offset)
 
-		tracks, err := catalog.Tracks(t.Context(), query)
+		tracks, err := lib.Tracks(t.Context(), query)
 		require.NoError(t, err)
 		assert.Empty(t, tracks.Items, "tracks at %d", offset)
 		assert.Zero(t, tracks.Total, "tracks at %d", offset)
@@ -214,29 +214,29 @@ func TestCatalogListEmpty(t *testing.T) {
 func TestCatalogListBadQuery(t *testing.T) {
 	t.Parallel()
 
-	catalog := listCatalog(t)
+	lib := listCatalog(t)
 
 	// tests lists each query that should be refused.
 	tests := []struct {
 		// name names the case.
 		name string
 		// query is the page to ask for.
-		query media.ListQuery
+		query catalog.ListQuery
 	}{
-		{name: "negative offset", query: media.ListQuery{Offset: -1, Limit: 10}},
-		{name: "zero limit", query: media.ListQuery{Offset: 0, Limit: 0}},
-		{name: "negative limit", query: media.ListQuery{Offset: 5, Limit: -1}},
+		{name: "negative offset", query: catalog.ListQuery{Offset: -1, Limit: 10}},
+		{name: "zero limit", query: catalog.ListQuery{Offset: 0, Limit: 0}},
+		{name: "negative limit", query: catalog.ListQuery{Offset: 5, Limit: -1}},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			artists, err := catalog.Artists(t.Context(), tt.query)
+			artists, err := lib.Artists(t.Context(), tt.query)
 			require.ErrorIs(t, err, ErrBadListQuery)
 			assert.Empty(t, artists.Items)
 
-			tracks, err := catalog.Tracks(t.Context(), tt.query)
+			tracks, err := lib.Tracks(t.Context(), tt.query)
 			require.ErrorIs(t, err, ErrBadListQuery)
 			assert.Empty(t, tracks.Items)
 		})
@@ -249,7 +249,7 @@ func TestCatalogListClosedStore(t *testing.T) {
 	t.Parallel()
 
 	db := newStore(t)
-	catalog := NewCatalog(db, testKey)
+	lib := NewCatalog(db, testKey)
 	require.NoError(t, db.Close())
 
 	// tests lists each call, made against the closed store.
@@ -262,7 +262,7 @@ func TestCatalogListClosedStore(t *testing.T) {
 		{
 			name: "artists",
 			call: func(ctx context.Context) error {
-				_, err := catalog.Artists(ctx, media.ListQuery{Offset: 0, Limit: 10})
+				_, err := lib.Artists(ctx, catalog.ListQuery{Offset: 0, Limit: 10})
 
 				return err
 			},
@@ -270,7 +270,7 @@ func TestCatalogListClosedStore(t *testing.T) {
 		{
 			name: "tracks",
 			call: func(ctx context.Context) error {
-				_, err := catalog.Tracks(ctx, media.ListQuery{Offset: 0, Limit: 10})
+				_, err := lib.Tracks(ctx, catalog.ListQuery{Offset: 0, Limit: 10})
 
 				return err
 			},
@@ -278,7 +278,7 @@ func TestCatalogListClosedStore(t *testing.T) {
 		{
 			name: "count artists",
 			call: func(ctx context.Context) error {
-				_, err := catalog.countArtists(ctx)
+				_, err := lib.countArtists(ctx)
 
 				return err
 			},
@@ -286,7 +286,7 @@ func TestCatalogListClosedStore(t *testing.T) {
 		{
 			name: "count tracks",
 			call: func(ctx context.Context) error {
-				_, err := catalog.countTracks(ctx)
+				_, err := lib.countTracks(ctx)
 
 				return err
 			},

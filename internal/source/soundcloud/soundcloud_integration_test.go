@@ -15,7 +15,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/e2e/fake/soundcloudtest"
 	"github.com/nicholas-fedor/gofi/internal/accounts"
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
 	"github.com/nicholas-fedor/gofi/internal/signin"
@@ -89,7 +89,7 @@ func TestNoSecretsLeak(t *testing.T) {
 	src, err := soundcloud.Connect(ctx, creds, &acct, fake.Client(), "")
 	require.NoError(t, err)
 
-	lists, err := src.Playlists(ctx, media.ListQuery{Offset: 0, Limit: 50})
+	lists, err := src.Playlists(ctx, catalog.ListQuery{Offset: 0, Limit: 50})
 	require.NoError(t, err)
 
 	handed = append(handed, fmt.Sprint(lists))
@@ -101,7 +101,7 @@ func TestNoSecretsLeak(t *testing.T) {
 		handed = append(handed, fmt.Sprint(tracks))
 	}
 
-	results, err := src.Search(ctx, "a", media.KindAll, 20)
+	results, err := src.Search(ctx, "a", catalog.KindAll, 20)
 	require.NoError(t, err)
 
 	handed = append(handed, fmt.Sprint(results))

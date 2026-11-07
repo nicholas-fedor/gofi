@@ -20,7 +20,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio/audiotest"
 	"github.com/nicholas-fedor/gofi/internal/audio/engine"
 	"github.com/nicholas-fedor/gofi/internal/audio/output"
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/open"
 	"github.com/nicholas-fedor/gofi/internal/source"
@@ -145,7 +145,7 @@ func TestSaveLoadRoundTrip(t *testing.T) {
 			{Source: "local", Ref: "/music/\xff\xfe-not-utf8.flac", Title: "b"},
 			{
 				Source: "subsonic:3", Ref: "song-9", Title: "d", AlbumRef: "al-42", Disc: 2, Number: 3,
-				From: media.Origin{Source: "subsonic:3", Ref: "pl-7"}, TrackCount: 9, Gain: audio.Gain{AlbumGain: 0, AlbumGainKnown: true},
+				From: catalog.Origin{Source: "subsonic:3", Ref: "pl-7"}, TrackCount: 9, Gain: audio.Gain{AlbumGain: 0, AlbumGainKnown: true},
 			},
 			{Source: "radio", Ref: "station-7", Title: "c", Format: audio.Format{Codec: "MP3", Bitrate: 128}},
 		},

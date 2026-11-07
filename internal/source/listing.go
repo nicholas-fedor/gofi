@@ -8,7 +8,7 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 )
 
 // ArtistBrowser is a [Browser] that also lists every artist of the source, one page at a time.
@@ -25,7 +25,7 @@ type ArtistBrowser interface {
 	// Returns:
 	//   - Page[Artist]: the artists, with the full count of the listing or [TotalUnknown].
 	//   - error: the failure to list the artists.
-	Artists(ctx context.Context, q media.ListQuery) (media.Page[media.Artist], error)
+	Artists(ctx context.Context, q catalog.ListQuery) (catalog.Page[catalog.Artist], error)
 }
 
 // TrackBrowser is a [Browser] that also lists every track of the source, one page at a time.
@@ -45,7 +45,7 @@ type TrackBrowser interface {
 	// Returns:
 	//   - Page[Track]: the tracks, with the full count of the listing or [TotalUnknown].
 	//   - error: the failure to list the tracks.
-	Tracks(ctx context.Context, q media.ListQuery) (media.Page[media.Track], error)
+	Tracks(ctx context.Context, q catalog.ListQuery) (catalog.Page[catalog.Track], error)
 }
 
 // ErrNoTrackListing is returned by [TrackBrowser.Tracks] when the source cannot list every

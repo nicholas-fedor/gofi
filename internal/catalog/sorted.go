@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package media
+package catalog
 
 import (
 	"cmp"
@@ -117,15 +117,6 @@ func Sample(albums []Album) Page[Album] {
 	return Page[Album]{Items: albums, Total: len(albums)}
 }
 
-// Shuffle puts items in a random order, in place.
-//
-// Parameters:
-//   - items: the items.
-func Shuffle[T any](items []T) {
-	//nolint:gosec // A random album order needs no cryptographic randomness.
-	rand.Shuffle(len(items), func(i, j int) { items[i], items[j] = items[j], items[i] })
-}
-
 // SortedPage returns the page query asks for of an album listing a server sends whole and in
 // its own order, such as an artist's albums. The page is in the order query.Sort names. It is a
 // window of the sorted listing with its full count. For [SortRandom] it is one shuffled sample
@@ -146,7 +137,8 @@ func SortedPage(albums []PlayedAlbum, query AlbumQuery) (Page[Album], error) {
 	}
 
 	if query.Sort == SortRandom {
-		Shuffle(order)
+		//nolint:gosec // A random album order needs no cryptographic randomness.
+		rand.Shuffle(len(order), func(i, j int) { order[i], order[j] = order[j], order[i] })
 
 		return Sample(albumsOf(Window(order, 0, query.Limit))), nil
 	}

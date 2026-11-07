@@ -9,8 +9,8 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/library"
-	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/view"
@@ -41,7 +41,7 @@ func (s *State) LoadFrom(src *Source, ref string, act Act) tea.Cmd {
 	key, own, warm := src.Key, s.own(src), src.Warm
 
 	return s.deps.Load(key, gen, func(ctx context.Context) ([]playback.Item, error) {
-		return library.PlaylistItems(ctx, lister, warm, own, media.Origin{Source: key, Ref: ref})
+		return library.PlaylistItems(ctx, lister, warm, own, catalog.Origin{Source: key, Ref: ref})
 	}, act)
 }
 
@@ -126,7 +126,7 @@ func addAll(ctx context.Context, ctrl view.Player, items []playback.Item) error 
 //   - playlist: the playlist's row.
 //
 // Returns:
-//   - media.Origin: the key of the playlist's source and its Ref.
-func originOf(playlist *media.Album) media.Origin {
-	return media.Origin{Source: playlist.Source, Ref: playlist.Ref}
+//   - catalog.Origin: the key of the playlist's source and its Ref.
+func originOf(playlist *catalog.Album) catalog.Origin {
+	return catalog.Origin{Source: playlist.Source, Ref: playlist.Ref}
 }

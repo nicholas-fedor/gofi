@@ -15,7 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e/fake/jellyfintest"
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/audio"
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 )
 
 // TestServerTrack covers an audio item becoming a listed track with its album item's ID as its
@@ -33,7 +33,7 @@ func TestServerTrack(t *testing.T) {
 
 	track, ok := server.track(&item)
 	require.True(t, ok)
-	assert.Equal(t, media.Track{
+	assert.Equal(t, catalog.Track{
 		Source: serverKey, Ref: "j1", Title: "Teardrop", Artist: "Massive Attack, Elizabeth Fraser",
 		Album: "Mezzanine", AlbumRef: "j7", Format: audio.Format{Codec: "MP3", BitDepth: 0, SampleRate: 0},
 		Year: 1998, Disc: 1,
@@ -86,39 +86,39 @@ func TestServerAlbums(t *testing.T) {
 		// want are the Refs of the albums on the page.
 		want []string
 		// query is the page asked for.
-		query media.AlbumQuery
+		query catalog.AlbumQuery
 		// total is how many albums the listing holds.
 		total int
 		// calls is how many requests the page should cost.
 		calls int
 	}{
 		{
-			name: "first page", query: media.AlbumQuery{Artist: "", Offset: 0, Limit: 2},
+			name: "first page", query: catalog.AlbumQuery{Artist: "", Offset: 0, Limit: 2},
 			want: []string{"j0", "j1"}, total: 5, calls: 1,
 		},
 		{
-			name: "short last page", query: media.AlbumQuery{Artist: "", Offset: 4, Limit: 2},
+			name: "short last page", query: catalog.AlbumQuery{Artist: "", Offset: 4, Limit: 2},
 			want: []string{"j4"}, total: 5, calls: 1,
 		},
 		{
-			name: "past the end", query: media.AlbumQuery{Artist: "", Offset: 9, Limit: 2},
+			name: "past the end", query: catalog.AlbumQuery{Artist: "", Offset: 9, Limit: 2},
 			want: []string{}, total: 5, calls: 1,
 		},
 		{
-			name: "album artist's albums", query: media.AlbumQuery{Artist: "r1", Offset: 0, Limit: 10},
+			name: "album artist's albums", query: catalog.AlbumQuery{Artist: "r1", Offset: 0, Limit: 10},
 			want: []string{"j2", "j3"}, total: 2, calls: 1,
 		},
 		{
-			name: "page of an album artist's albums", query: media.AlbumQuery{Artist: "r1", Offset: 1, Limit: 10},
+			name: "page of an album artist's albums", query: catalog.AlbumQuery{Artist: "r1", Offset: 1, Limit: 10},
 			want: []string{"j3"}, total: 2, calls: 1,
 		},
 		{
-			name: "negative offset", query: media.AlbumQuery{Artist: "", Offset: -2, Limit: 2},
-			wantErr: media.ErrBadAlbumQuery,
+			name: "negative offset", query: catalog.AlbumQuery{Artist: "", Offset: -2, Limit: 2},
+			wantErr: catalog.ErrBadAlbumQuery,
 		},
 		{
-			name: "empty page", query: media.AlbumQuery{Artist: "", Offset: 0, Limit: 0},
-			wantErr: media.ErrBadAlbumQuery,
+			name: "empty page", query: catalog.AlbumQuery{Artist: "", Offset: 0, Limit: 0},
+			wantErr: catalog.ErrBadAlbumQuery,
 		},
 	}
 
@@ -152,9 +152,9 @@ func TestServerAlbumsCarryKey(t *testing.T) {
 
 	server, _ := connected(t, jellyfintest.Catalog{Albums: 1}, jellyfintest.CatalogToken)
 
-	page, err := server.Albums(t.Context(), media.AlbumQuery{Artist: "", Offset: 0, Limit: 1})
+	page, err := server.Albums(t.Context(), catalog.AlbumQuery{Artist: "", Offset: 0, Limit: 1})
 	require.NoError(t, err)
-	assert.Equal(t, []media.Album{{
+	assert.Equal(t, []catalog.Album{{
 		Source: serverKey, Ref: "j0", Title: "Album 0", Artist: "Artist 0", Genre: "Trip Hop", Added: fakeAdded,
 		Year: 2001, Tracks: 0, Duration: 2 * time.Minute,
 	}}, page.Items)
@@ -164,7 +164,7 @@ func TestServerAlbumsCarryKey(t *testing.T) {
 
 	refused, _ := connected(t, jellyfintest.Catalog{Albums: 1}, "wrong")
 
-	_, err = refused.Albums(t.Context(), media.AlbumQuery{Artist: "", Offset: 0, Limit: 1})
+	_, err = refused.Albums(t.Context(), catalog.AlbumQuery{Artist: "", Offset: 0, Limit: 1})
 	require.ErrorIs(t, err, ErrBadCredentials)
 }
 
@@ -185,40 +185,40 @@ func TestServerAlbumsSorted(t *testing.T) {
 		// want are the Refs of the albums on the page.
 		want []string
 		// query is the page asked for.
-		query media.AlbumQuery
+		query catalog.AlbumQuery
 		// total is the listing's total the page should report.
 		total int
 	}{
 		{
-			name: "added", query: media.AlbumQuery{Artist: "", Offset: 0, Limit: 5, Sort: media.SortAdded},
+			name: "added", query: catalog.AlbumQuery{Artist: "", Offset: 0, Limit: 5, Sort: catalog.SortAdded},
 			sortBy: "DateCreated,SortName", sortOrder: "Descending,Ascending",
 			want: []string{"j0", "j1", "j2", "j3", "j4"}, total: 22,
 		},
 		{
-			name: "name", query: media.AlbumQuery{Artist: "", Offset: 0, Limit: 5, Sort: media.SortName},
+			name: "name", query: catalog.AlbumQuery{Artist: "", Offset: 0, Limit: 5, Sort: catalog.SortName},
 			sortBy: "SortName", sortOrder: "Ascending", want: []string{"j0", "j1", "j10", "j11", "j12"}, total: 22,
 		},
 		{
-			name: "artist", query: media.AlbumQuery{Artist: "", Offset: 0, Limit: 5, Sort: media.SortArtist},
+			name: "artist", query: catalog.AlbumQuery{Artist: "", Offset: 0, Limit: 5, Sort: catalog.SortArtist},
 			sortBy: "AlbumArtist,SortName", sortOrder: "Ascending,Ascending",
 			want: []string{"j0", "j1", "j2", "j3", "j20"}, total: 22,
 		},
 		{
-			name: "year", query: media.AlbumQuery{Artist: "", Offset: 2, Limit: 3, Sort: media.SortYear},
+			name: "year", query: catalog.AlbumQuery{Artist: "", Offset: 2, Limit: 3, Sort: catalog.SortYear},
 			sortBy: "ProductionYear,SortName", sortOrder: "Ascending,Ascending",
 			want: []string{"j10", "j11", "j12"}, total: 22,
 		},
 		{
-			name: "plays", query: media.AlbumQuery{Artist: "", Offset: 0, Limit: 5, Sort: media.SortPlays},
+			name: "plays", query: catalog.AlbumQuery{Artist: "", Offset: 0, Limit: 5, Sort: catalog.SortPlays},
 			sortBy: "PlayCount,SortName", sortOrder: "Descending,Ascending",
 			want: []string{"j11", "j14", "j17", "j2", "j20"}, total: 22,
 		},
 		{
-			name: "artist's albums by name", query: media.AlbumQuery{Artist: "r5", Offset: 0, Limit: 5, Sort: media.SortName},
+			name: "artist's albums by name", query: catalog.AlbumQuery{Artist: "r5", Offset: 0, Limit: 5, Sort: catalog.SortName},
 			sortBy: "SortName", sortOrder: "Ascending", want: []string{"j10", "j11"}, total: 2,
 		},
 		{
-			name: "artist's albums by plays", query: media.AlbumQuery{Artist: "r5", Offset: 0, Limit: 5, Sort: media.SortPlays},
+			name: "artist's albums by plays", query: catalog.AlbumQuery{Artist: "r5", Offset: 0, Limit: 5, Sort: catalog.SortPlays},
 			sortBy: "PlayCount,SortName", sortOrder: "Descending,Ascending", want: []string{"j11", "j10"}, total: 2,
 		},
 	}
@@ -250,7 +250,7 @@ func TestServerAlbumsSorted(t *testing.T) {
 
 		server, count := connected(t, jellyfintest.Catalog{Albums: 22}, jellyfintest.CatalogToken)
 
-		page, err := server.Albums(t.Context(), media.AlbumQuery{Artist: "", Offset: 0, Limit: 5, Sort: media.SortRandom})
+		page, err := server.Albums(t.Context(), catalog.AlbumQuery{Artist: "", Offset: 0, Limit: 5, Sort: catalog.SortRandom})
 		require.NoError(t, err)
 		assert.Len(t, slices.Compact(slices.Sorted(slices.Values(refs(page.Items)))), 5, "no album twice")
 		assert.Equal(t, 5, page.Total, "the sample counts itself, not the server's 22")
@@ -260,24 +260,24 @@ func TestServerAlbumsSorted(t *testing.T) {
 		assert.Contains(t, sent[0], "SortBy=Random")
 	})
 
-	for _, sort := range []media.AlbumSort{media.SortRandom, media.AlbumSort(99)} {
+	for _, sort := range []catalog.AlbumSort{catalog.SortRandom, catalog.AlbumSort(99)} {
 		t.Run("no request/"+sort.String(), func(t *testing.T) {
 			t.Parallel()
 
 			server, count := connected(t, jellyfintest.Catalog{Albums: 22}, jellyfintest.CatalogToken)
 
-			page, err := server.Albums(t.Context(), media.AlbumQuery{Artist: "", Offset: 5, Limit: 5, Sort: sort})
+			page, err := server.Albums(t.Context(), catalog.AlbumQuery{Artist: "", Offset: 5, Limit: 5, Sort: sort})
 			assert.Zero(t, count.total())
 
-			if sort != media.SortRandom {
-				require.ErrorIs(t, err, media.ErrUnsupportedSort)
+			if sort != catalog.SortRandom {
+				require.ErrorIs(t, err, catalog.ErrUnsupportedSort)
 
 				return
 			}
 
 			require.NoError(t, err)
 			assert.Empty(t, page.Items)
-			assert.Equal(t, media.TotalUnknown, page.Total)
+			assert.Equal(t, catalog.TotalUnknown, page.Total)
 		})
 	}
 }
@@ -295,7 +295,7 @@ func TestServerAlbumTracks(t *testing.T) {
 
 	tracks, err := server.AlbumTracks(ctx, "j1")
 	require.NoError(t, err)
-	assert.Equal(t, []media.Track{
+	assert.Equal(t, []catalog.Track{
 		{
 			Source: serverKey, Ref: "t1-1", Title: "Song 1-1", Artist: "Artist 0", Album: "Album 1",
 			AlbumRef: "j1", Genre: "Trip Hop", Format: fakeFormat, Gain: fakeGain, Year: 2001, Disc: 1, Number: 1, Duration: time.Minute,
@@ -324,8 +324,8 @@ func TestServerArtist(t *testing.T) {
 
 	server := &server{client: nil, userID: jellyfintest.CatalogUserID, key: serverKey}
 
-	assert.Equal(t, media.Artist{Source: serverKey, Ref: "r1", Name: "Portishead", Albums: 3},
+	assert.Equal(t, catalog.Artist{Source: serverKey, Ref: "r1", Name: "Portishead", Albums: 3},
 		server.artist(&Item{ID: "r1", Name: "Portishead", AlbumCount: 3}))
-	assert.Equal(t, media.Artist{Source: serverKey, Ref: "r1", Name: "Portishead", Albums: 0},
+	assert.Equal(t, catalog.Artist{Source: serverKey, Ref: "r1", Name: "Portishead", Albums: 0},
 		server.artist(&Item{ID: "r1", Name: "Portishead"}))
 }

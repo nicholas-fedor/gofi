@@ -15,7 +15,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
@@ -85,7 +85,7 @@ func TestItemsRoundTrip(t *testing.T) {
 	require.NoError(t, err)
 
 	for i := range want {
-		want[i].From = media.Origin{Source: source.PlaylistsKey, Ref: strconv.FormatInt(playlist.ID, 10)}
+		want[i].From = catalog.Origin{Source: source.PlaylistsKey, Ref: strconv.FormatInt(playlist.ID, 10)}
 	}
 
 	items, skipped, err := lib.Items(ctx, playlist.ID)
@@ -94,7 +94,7 @@ func TestItemsRoundTrip(t *testing.T) {
 	assert.Equal(t, want, items)
 	assert.Equal(t, want[0].From, Origin(playlist.ID))
 
-	page, err := lib.Entries(ctx, playlist.ID, media.ListQuery{Offset: 0, Limit: 0})
+	page, err := lib.Entries(ctx, playlist.ID, catalog.ListQuery{Offset: 0, Limit: 0})
 	require.NoError(t, err)
 	require.Len(t, page.Items, 2)
 	assert.Equal(t, testNow.Unix(), page.Items[0].Added.Unix())
@@ -115,7 +115,7 @@ func TestEntriesPages(t *testing.T) {
 	playlist, err := lib.Find(ctx, "Mix")
 	require.NoError(t, err)
 
-	page, err := lib.Entries(ctx, playlist.ID, media.ListQuery{Offset: 1, Limit: 2})
+	page, err := lib.Entries(ctx, playlist.ID, catalog.ListQuery{Offset: 1, Limit: 2})
 	require.NoError(t, err)
 	assert.Equal(t, 5, page.Total)
 	require.Len(t, page.Items, 2)
@@ -123,15 +123,15 @@ func TestEntriesPages(t *testing.T) {
 	assert.Equal(t, 1, page.Items[0].Position)
 	assert.Equal(t, "C", page.Items[1].Item.Title)
 
-	page, err = lib.Entries(ctx, playlist.ID, media.ListQuery{Offset: 4, Limit: 2})
+	page, err = lib.Entries(ctx, playlist.ID, catalog.ListQuery{Offset: 4, Limit: 2})
 	require.NoError(t, err)
 	assert.Len(t, page.Items, 1, "a page shorter than its limit ends the listing")
 
-	page, err = lib.Entries(ctx, playlist.ID, media.ListQuery{Offset: 9, Limit: 2})
+	page, err = lib.Entries(ctx, playlist.ID, catalog.ListQuery{Offset: 9, Limit: 2})
 	require.NoError(t, err)
 	assert.Empty(t, page.Items)
 
-	_, err = lib.Entries(ctx, playlist.ID+1, media.ListQuery{Offset: 0, Limit: 2})
+	_, err = lib.Entries(ctx, playlist.ID+1, catalog.ListQuery{Offset: 0, Limit: 2})
 	require.ErrorIs(t, err, ErrNoPlaylist)
 }
 
@@ -147,7 +147,7 @@ func TestItemsSkipUnavailable(t *testing.T) {
 	playlist, err := lib.Find(ctx, "Mix")
 	require.NoError(t, err)
 
-	page, err := lib.Entries(ctx, playlist.ID, media.ListQuery{Offset: 0, Limit: 10})
+	page, err := lib.Entries(ctx, playlist.ID, catalog.ListQuery{Offset: 0, Limit: 10})
 	require.NoError(t, err)
 	require.Len(t, page.Items, 3)
 	assert.Equal(t, []availability.Availability{availability.Available, availability.SourceGone, availability.Available},
@@ -178,7 +178,7 @@ func TestEntriesCheckFails(t *testing.T) {
 
 	lib.UseChecker(gone{titles: nil, err: nil, short: true})
 
-	page, err := lib.Entries(ctx, playlist.ID, media.ListQuery{Offset: 0, Limit: 0})
+	page, err := lib.Entries(ctx, playlist.ID, catalog.ListQuery{Offset: 0, Limit: 0})
 	require.NoError(t, err)
 	assert.Equal(t, availability.SourceGone, page.Items[1].Availability)
 }

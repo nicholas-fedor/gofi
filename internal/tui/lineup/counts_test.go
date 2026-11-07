@@ -8,7 +8,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
@@ -92,5 +92,5 @@ func TestCountsOf(t *testing.T) {
 	assert.Equal(t, map[Kind]int{Albums: 1046, Artists: 336, Tracks: 8412},
 		CountsOf(source.Totals{Albums: 1046, Artists: 336, Tracks: 8412}))
 	assert.Equal(t, map[Kind]int{Albums: 2},
-		CountsOf(source.Totals{Albums: 2, Artists: media.TotalUnknown, Tracks: media.TotalUnknown}))
+		CountsOf(source.Totals{Albums: 2, Artists: catalog.TotalUnknown, Tracks: catalog.TotalUnknown}))
 }

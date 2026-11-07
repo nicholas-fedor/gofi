@@ -11,7 +11,7 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/search"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/view"
@@ -30,20 +30,20 @@ const (
 )
 
 // previewGone reports the preview as held back and every other track as playing in full.
-func previewGone(_, ref string) media.Availability {
+func previewGone(_, ref string) catalog.Availability {
 	if ref == previewRef {
-		return media.PreviewOnly
+		return catalog.PreviewOnly
 	}
 
-	return media.Available
+	return catalog.Available
 }
 
 // heldState returns a search of SoundCloud that found the preview and then a track that plays.
 // The tracks are checked with gone, and the player and its calls are those rt gives.
-func heldState(t *testing.T, gone func(key, ref string) media.Availability, rt *view.Runtime) *State {
+func heldState(t *testing.T, gone func(key, ref string) catalog.Availability, rt *view.Runtime) *State {
 	t.Helper()
 
-	found := media.Results{Tracks: []media.Track{
+	found := catalog.Results{Tracks: []catalog.Track{
 		{Source: soundcloudKey, Ref: previewRef, Title: "Teaser"},
 		{Source: soundcloudKey, Ref: playsRef, Title: "Night Drive"},
 	}}
@@ -77,7 +77,7 @@ func TestSearchCursorSkipsHeldBack(t *testing.T) {
 	require.True(t, ok)
 	assert.Equal(t, "Night Drive", track.Title, "the cursor starts past the preview")
 
-	s.rt.Gone = func(string, string) media.Availability { return media.Unavailable }
+	s.rt.Gone = func(string, string) catalog.Availability { return catalog.Unavailable }
 
 	track, ok = s.FocusedTrack()
 	require.True(t, ok)
@@ -108,21 +108,21 @@ func TestSearchEnterHeldBack(t *testing.T) {
 func TestHeldBackText(t *testing.T) {
 	t.Parallel()
 
-	track := media.Track{Source: soundcloudKey, Ref: previewRef, Duration: designtest.MinSec(5, 29)}
+	track := catalog.Track{Source: soundcloudKey, Ref: previewRef, Duration: designtest.MinSec(5, 29)}
 
-	length, label, held := heldBackText(&track, media.Available)
+	length, label, held := heldBackText(&track, catalog.Available)
 	assert.Equal(t, "5:29", length)
 	assert.Empty(t, label)
 	assert.False(t, held)
 
-	length, label, held = heldBackText(&track, media.PreviewOnly)
+	length, label, held = heldBackText(&track, catalog.PreviewOnly)
 	assert.Equal(t, "5:29", length)
-	assert.Equal(t, media.PreviewOnly.String(), label)
+	assert.Equal(t, catalog.PreviewOnly.String(), label)
 	assert.True(t, held)
 
-	video := media.Track{Source: designtest.YouTubeKey, Ref: "v1", Duration: designtest.MinSec(5, 29)}
+	video := catalog.Track{Source: designtest.YouTubeKey, Ref: "v1", Duration: designtest.MinSec(5, 29)}
 
-	length, label, held = heldBackText(&video, media.Unavailable)
+	length, label, held = heldBackText(&video, catalog.Unavailable)
 	assert.Equal(t, table.Unavailable, length)
 	assert.Empty(t, label)
 	assert.True(t, held)
@@ -134,12 +134,12 @@ func TestHeldBackText(t *testing.T) {
 func TestSearchCounts(t *testing.T) {
 	t.Parallel()
 
-	group := func(name string, status groupStatus, found media.Results) sourceGroup {
+	group := func(name string, status groupStatus, found catalog.Results) sourceGroup {
 		return sourceGroup{source: search.Participant{Key: name, Name: name}, results: found, status: status}
 	}
 
-	one := media.Results{Tracks: []media.Track{{Title: "Roygbiv"}}}
-	many := media.Results{Tracks: make([]media.Track, 1284)}
+	one := catalog.Results{Tracks: []catalog.Track{{Title: "Roygbiv"}}}
+	many := catalog.Results{Tracks: make([]catalog.Track, 1284)}
 
 	// tests lists each set of groups and the counts they give.
 	tests := []struct {
@@ -155,22 +155,22 @@ func TestSearchCounts(t *testing.T) {
 			name: "board",
 			groups: []sourceGroup{
 				group("Local", statusDone, designtest.SearchResults()),
-				group("Jellyfin", statusFailed, media.Results{}),
-				group("Navidrome", statusSearching, media.Results{}),
-				group("Plex", statusOut, media.Results{}),
+				group("Jellyfin", statusFailed, catalog.Results{}),
+				group("Navidrome", statusSearching, catalog.Results{}),
+				group("Plex", statusOut, catalog.Results{}),
 			},
 			want: "43 results · 2 of 3 sources",
 		},
 		{
 			name: "timed out counts as finished",
 			groups: []sourceGroup{
-				group("Local", statusDone, one), group("Navidrome", statusTimedOut, media.Results{}),
+				group("Local", statusDone, one), group("Navidrome", statusTimedOut, catalog.Results{}),
 			},
 			want: "1 result · 2 of 2 sources",
 		},
 		{
 			name:   "single source",
-			groups: []sourceGroup{group("Navidrome", statusSearching, media.Results{})},
+			groups: []sourceGroup{group("Navidrome", statusSearching, catalog.Results{})},
 			want:   "0 results · 0 of 1 source",
 		},
 		{
@@ -198,7 +198,7 @@ func TestSearchCounts(t *testing.T) {
 func TestNothingFound(t *testing.T) {
 	t.Parallel()
 
-	answered := sourceGroup{err: nil, results: media.Results{}, took: time.Millisecond, status: statusDone}
+	answered := sourceGroup{err: nil, results: catalog.Results{}, took: time.Millisecond, status: statusDone}
 	found := answered
 	found.results = designtest.SearchResults()
 	waiting := sourceGroup{status: statusSearching}
@@ -255,7 +255,7 @@ func TestSearchVideoText(t *testing.T) {
 	found := designtest.YouTubeSearchResults()
 	assert.Equal(t, 20, resultCount(&found))
 
-	video := media.Track{Title: "Teardrop", Artist: "Massive Attack - Topic", Album: "Mezzanine"}
+	video := catalog.Track{Title: "Teardrop", Artist: "Massive Attack - Topic", Album: "Mezzanine"}
 	youtube := sourceGroup{source: search.Participant{Key: designtest.YouTubeKey, Name: "YouTube"}}
 	navidrome := sourceGroup{source: search.Participant{Key: "subsonic:1", Name: "Navidrome"}}
 

@@ -9,7 +9,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
@@ -66,7 +66,7 @@ func TestFailed(t *testing.T) {
 
 	queued := playback.Entry{Item: Item("Talk Radio Europe", "https://example.com/tre", "", 0), ID: 900}
 	angel := playback.Entry{
-		Item: playback.Item{Track: media.Track{Source: "local", Ref: "a.flac", Title: "Angel"}}, ID: 901,
+		Item: playback.Item{Track: catalog.Track{Source: "local", Ref: "a.flac", Title: "Angel"}}, ID: 901,
 	}
 	failure := &playback.PlayError{Err: errUnreachable, Op: "open", Title: "Talk Radio Europe", ID: queued.ID}
 

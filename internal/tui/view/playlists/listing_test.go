@@ -10,8 +10,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
-	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/tui/artwork"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/layout"
@@ -169,7 +169,7 @@ func TestShown(t *testing.T) {
 
 	r.s.playlists.Clear()
 	assert.Empty(t, r.s.Shown(fullWidth, fullHeight), "the cards still loading are left out")
-	assert.Equal(t, []media.Album{}, r.s.Shown(fullWidth, fullHeight))
+	assert.Equal(t, []catalog.Album{}, r.s.Shown(fullWidth, fullHeight))
 }
 
 // TestAlbumOf covers the row a playlist lands as: its title, its owner in the artist's place,
@@ -177,12 +177,12 @@ func TestShown(t *testing.T) {
 func TestAlbumOf(t *testing.T) {
 	t.Parallel()
 
-	playlist := media.Playlist{
+	playlist := catalog.Playlist{
 		Source: designtest.YouTubeKey, Ref: "PL1", Title: "Running", Owner: "nick", Count: 31,
 		Duration: designtest.HMS(1, 58, 44),
 	}
 
-	assert.Equal(t, media.Album{
+	assert.Equal(t, catalog.Album{
 		Source: designtest.YouTubeKey, Ref: "PL1", Title: "Running", Artist: "nick", Tracks: 31,
 		Duration: designtest.HMS(1, 58, 44),
 	}, AlbumOf(&playlist))
@@ -201,7 +201,7 @@ func TestPlaylistPager(t *testing.T) {
 	assert.Equal(t, 14, page.Total)
 	require.Len(t, page.Items, 4, "the last page is short")
 	assert.Equal(t, "Sunday Morning Jazz", page.Items[0].Title)
-	assert.Equal(t, []media.ListQuery{{Offset: 10, Limit: 10}}, lister.Pages)
+	assert.Equal(t, []catalog.ListQuery{{Offset: 10, Limit: 10}}, lister.Pages)
 
 	lister.Err = errRefused
 

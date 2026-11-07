@@ -10,7 +10,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
@@ -87,8 +87,8 @@ func TestArtistsColumnNotes(t *testing.T) {
 	assert.Contains(t, rows[3], "1991 │ × load failed · ctrl+r")
 
 	files.AlbumLists["artist-14"] = nil
-	s.albums.Reset(s.albums.Key(), s.albums.Gen(), func(context.Context, int, int) (media.Page[media.Album], error) {
-		return media.Page[media.Album]{}, nil
+	s.albums.Reset(s.albums.Key(), s.albums.Gen(), func(context.Context, int, int) (catalog.Page[catalog.Album], error) {
+		return catalog.Page[catalog.Album]{}, nil
 	})
 	_ = s.albums.Load(t.Context(), s.albums.Gen())
 	rows = artistsPanelRows(t, s)

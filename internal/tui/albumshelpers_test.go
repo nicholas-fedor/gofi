@@ -11,7 +11,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/rs/zerolog"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/local"
 	"github.com/nicholas-fedor/gofi/internal/tui/chrome"
@@ -108,7 +108,7 @@ func boardFavorites(src *source.Connection) tuiview.FavoriteLister {
 // Returns:
 //   - *albumsview.State: the view.
 func boardAlbumsView(
-	t *testing.T, key, name string, sorts []media.AlbumSort, files *designtest.AlbumsBrowser, width, height int,
+	t *testing.T, key, name string, sorts []catalog.AlbumSort, files *designtest.AlbumsBrowser, width, height int,
 ) *albumsview.State {
 	t.Helper()
 
@@ -209,7 +209,7 @@ func pageFailedAlbums(t *testing.T, src *source.Connection, width, height int) *
 	t.Helper()
 
 	files := &designtest.AlbumsBrowser{
-		Listing: designtest.PageFailedAlbums(), Total: media.TotalUnknown, FailFrom: designtest.PageFailedLoaded,
+		Listing: designtest.PageFailedAlbums(), Total: catalog.TotalUnknown, FailFrom: designtest.PageFailedLoaded,
 	}
 	s := boardAlbumsView(t, src.Key, src.Name, src.Sorts, files, width, height)
 

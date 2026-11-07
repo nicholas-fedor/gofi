@@ -11,7 +11,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/paging"
@@ -32,14 +32,14 @@ func TestArtistsAsk(t *testing.T) {
 	artists, err := artistPager(files)(t.Context(), paging.DefaultPageSize, paging.DefaultPageSize)
 	require.NoError(t, err)
 	assert.Equal(t, "Artist 100", artists.Items[0].Name)
-	assert.Equal(t, media.ListQuery{Offset: paging.DefaultPageSize, Limit: paging.DefaultPageSize},
+	assert.Equal(t, catalog.ListQuery{Offset: paging.DefaultPageSize, Limit: paging.DefaultPageSize},
 		files.ArtistQueries[len(files.ArtistQueries)-1])
 	assert.Nil(t, artistPager(nil), "a source that cannot list its artists has no pager")
 
-	albums, err := albumPager(files, "artist-14", media.SortYear)(t.Context(), 0, paging.DefaultPageSize)
+	albums, err := albumPager(files, "artist-14", catalog.SortYear)(t.Context(), 0, paging.DefaultPageSize)
 	require.NoError(t, err)
 	assert.Len(t, albums.Items, 5)
-	assert.Equal(t, media.AlbumQuery{Artist: "artist-14", Offset: 0, Limit: paging.DefaultPageSize, Sort: media.SortYear},
+	assert.Equal(t, catalog.AlbumQuery{Artist: "artist-14", Offset: 0, Limit: paging.DefaultPageSize, Sort: catalog.SortYear},
 		files.AlbumQueries[len(files.AlbumQueries)-1])
 
 	tracks, ok := s.askTracks()().(tracksMsg)
@@ -53,7 +53,7 @@ func TestArtistsAsk(t *testing.T) {
 	require.ErrorIs(t, err, errWindowLoad)
 	require.ErrorContains(t, err, "load artists")
 
-	_, err = albumPager(files, "artist-14", media.SortYear)(t.Context(), 0, paging.DefaultPageSize)
+	_, err = albumPager(files, "artist-14", catalog.SortYear)(t.Context(), 0, paging.DefaultPageSize)
 	require.ErrorContains(t, err, "load albums")
 
 	tracks, _ = s.askTracks()().(tracksMsg)
@@ -67,14 +67,14 @@ func TestArtistsAlbumOrder(t *testing.T) {
 	t.Parallel()
 
 	s, _, files := artistsBoardState(t)
-	lastSort := func() media.AlbumSort { return files.AlbumQueries[len(files.AlbumQueries)-1].Sort }
+	lastSort := func() catalog.AlbumSort { return files.AlbumQueries[len(files.AlbumQueries)-1].Sort }
 
-	assert.Equal(t, media.SortYear, lastSort())
+	assert.Equal(t, catalog.SortYear, lastSort())
 
-	s.order = func() media.AlbumSort { return media.SortName }
+	s.order = func() catalog.AlbumSort { return catalog.SortName }
 
 	pressArtists(t, s, "left", "j")
-	assert.Equal(t, media.SortName, lastSort(), "the next pick asks in the order chosen")
+	assert.Equal(t, catalog.SortName, lastSort(), "the next pick asks in the order chosen")
 }
 
 // TestArtistsAskCanceled covers the requests for a pick running under the pick's context, so a
@@ -142,16 +142,16 @@ func TestArtistsStaleAnswers(t *testing.T) {
 
 	s, _, _ := artistsBoardState(t)
 	_, gen := lineupOf(s).Generation()
-	page := media.Page[media.Album]{Items: []media.Album{{Title: "Stale"}}, Total: 1}
+	page := catalog.Page[catalog.Album]{Items: []catalog.Album{{Title: "Stale"}}, Total: 1}
 
 	// tests lists answers that must change nothing.
 	tests := []struct {
 		name string
 		msg  tea.Msg
 	}{
-		{name: "older generation", msg: pageMsg{PageMsg: list.PageMsg[media.Artist]{Err: errWindowLoad, Key: source.LocalKey, Page: media.Page[media.Artist]{}, Index: 0, Gen: gen - 1}}},
-		{name: "other source", msg: pageMsg{PageMsg: list.PageMsg[media.Artist]{Err: errWindowLoad, Key: "server:1", Page: media.Page[media.Artist]{}, Index: 0, Gen: gen}}},
-		{name: "earlier artist pick", msg: albumsMsg{PageMsg: list.PageMsg[media.Album]{
+		{name: "older generation", msg: pageMsg{PageMsg: list.PageMsg[catalog.Artist]{Err: errWindowLoad, Key: source.LocalKey, Page: catalog.Page[catalog.Artist]{}, Index: 0, Gen: gen - 1}}},
+		{name: "other source", msg: pageMsg{PageMsg: list.PageMsg[catalog.Artist]{Err: errWindowLoad, Key: "server:1", Page: catalog.Page[catalog.Artist]{}, Index: 0, Gen: gen}}},
+		{name: "earlier artist pick", msg: albumsMsg{PageMsg: list.PageMsg[catalog.Album]{
 			Err: nil, Key: pickKey(source.LocalKey, s.artist.seq-1), Page: page, Index: 0, Gen: gen,
 		}}},
 		{name: "earlier album pick", msg: tracksMsg{
@@ -179,7 +179,7 @@ func TestArtistsStaleAnswers(t *testing.T) {
 
 	assert.Nil(t, s.loadArtists(), "a listing from an older generation asks for nothing")
 
-	cmd, _ := s.Update(pageMsg{Err: errWindowLoad, Key: source.LocalKey, Page: media.Page[media.Artist]{}, Index: 2, Gen: gen})
+	cmd, _ := s.Update(pageMsg{Err: errWindowLoad, Key: source.LocalKey, Page: catalog.Page[catalog.Artist]{}, Index: 2, Gen: gen})
 	assert.Nil(t, cmd)
 	assert.NoError(t, s.artists.Err(), "the answer for the listing's own generation is dropped once it is old")
 }

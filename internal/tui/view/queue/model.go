@@ -8,9 +8,9 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
-	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/tui/artwork"
 	"github.com/nicholas-fedor/gofi/internal/tui/layout"
@@ -232,5 +232,5 @@ func (s *State) top(st *playback.State, visible int) int {
 // Returns:
 //   - bool: whether the entry is known to be unavailable.
 func (s *State) unavailable(item *playback.Item) bool {
-	return s.rt.Gone != nil && s.rt.Gone(item.Source, item.Ref) != media.Available
+	return s.rt.Gone != nil && s.rt.Gone(item.Source, item.Ref) != catalog.Available
 }

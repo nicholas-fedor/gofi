@@ -6,7 +6,7 @@ package tui
 import (
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	tuiview "github.com/nicholas-fedor/gofi/internal/tui/view"
 )
@@ -21,7 +21,7 @@ import (
 // Returns:
 //   - tea.Cmd: the commands for the first pages of the artist's albums, or nil when the artist
 //     has no Ref or comes from a source the TUI does not list.
-func (m *Model) openArtist(artist *media.Artist) tea.Cmd {
+func (m *Model) openArtist(artist *catalog.Artist) tea.Cmd {
 	if artist.Ref == "" || !m.lineup.Activate(artist.Source) {
 		return nil
 	}
@@ -43,7 +43,7 @@ func (m *Model) openArtist(artist *media.Artist) tea.Cmd {
 // Returns:
 //   - tea.Cmd: the commands that load the album's tracks and the source's first albums, or nil
 //     when the TUI does not list its source.
-func (m *Model) openAlbum(album *media.Album) tea.Cmd {
+func (m *Model) openAlbum(album *catalog.Album) tea.Cmd {
 	if !m.lineup.Activate(album.Source) {
 		return nil
 	}

@@ -11,20 +11,20 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/widget/list"
 )
 
 // pageMsg delivers one page of a source's artists, or why it could not be loaded.
 type pageMsg struct {
-	list.PageMsg[media.Artist]
+	list.PageMsg[catalog.Artist]
 }
 
 // albumsMsg delivers one page of the picked artist's albums, or why it could not be loaded. Its
 // key carries the artist pick it was asked for.
 type albumsMsg struct {
-	list.PageMsg[media.Album]
+	list.PageMsg[catalog.Album]
 }
 
 // tracksMsg delivers the picked album's tracks, or why they could not be loaded.
@@ -34,7 +34,7 @@ type tracksMsg struct {
 	// key is the key of the source the tracks were asked of.
 	key string
 	// tracks are the album's tracks.
-	tracks []media.Track
+	tracks []catalog.Track
 	// gen is the generation of the lineup the tracks were asked for in.
 	gen uint64
 	// seq is the album pick the tracks were asked for.
@@ -241,7 +241,7 @@ func (s *State) pickArtist() tea.Cmd {
 	s.album.drop()
 	s.clearTracks()
 
-	var pager list.Pager[media.Album]
+	var pager list.Pager[catalog.Album]
 
 	if ref != "" {
 		pager = albumPager(s.browser, ref, s.order())
@@ -261,12 +261,12 @@ func (s *State) pickArtist() tea.Cmd {
 //     artist is picked.
 //
 // Returns:
-//   - list.Pager[media.Album]: the pager.
-func albumPager(browser source.Browser, artist string, order media.AlbumSort) list.Pager[media.Album] {
-	return func(ctx context.Context, offset, limit int) (media.Page[media.Album], error) {
-		page, err := browser.Albums(ctx, media.AlbumQuery{Artist: artist, Offset: offset, Limit: limit, Sort: order})
+//   - list.Pager[catalog.Album]: the pager.
+func albumPager(browser source.Browser, artist string, order catalog.AlbumSort) list.Pager[catalog.Album] {
+	return func(ctx context.Context, offset, limit int) (catalog.Page[catalog.Album], error) {
+		page, err := browser.Albums(ctx, catalog.AlbumQuery{Artist: artist, Offset: offset, Limit: limit, Sort: order})
 		if err != nil {
-			return media.Page[media.Album]{}, fmt.Errorf("load albums: %w", err)
+			return catalog.Page[catalog.Album]{}, fmt.Errorf("load albums: %w", err)
 		}
 
 		return page, nil
@@ -279,16 +279,16 @@ func albumPager(browser source.Browser, artist string, order media.AlbumSort) li
 //   - lister: lists the source's artists, or nil for a source that cannot.
 //
 // Returns:
-//   - list.Pager[media.Artist]: the pager, or nil for a source that cannot list its artists.
-func artistPager(lister source.ArtistBrowser) list.Pager[media.Artist] {
+//   - list.Pager[catalog.Artist]: the pager, or nil for a source that cannot list its artists.
+func artistPager(lister source.ArtistBrowser) list.Pager[catalog.Artist] {
 	if lister == nil {
 		return nil
 	}
 
-	return func(ctx context.Context, offset, limit int) (media.Page[media.Artist], error) {
-		page, err := lister.Artists(ctx, media.ListQuery{Offset: offset, Limit: limit})
+	return func(ctx context.Context, offset, limit int) (catalog.Page[catalog.Artist], error) {
+		page, err := lister.Artists(ctx, catalog.ListQuery{Offset: offset, Limit: limit})
 		if err != nil {
-			return media.Page[media.Artist]{}, fmt.Errorf("load artists: %w", err)
+			return catalog.Page[catalog.Artist]{}, fmt.Errorf("load artists: %w", err)
 		}
 
 		return page, nil

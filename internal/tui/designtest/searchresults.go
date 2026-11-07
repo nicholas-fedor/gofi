@@ -8,7 +8,7 @@ import (
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
@@ -24,10 +24,10 @@ const (
 // artist, six albums and 36 tracks.
 //
 // Returns:
-//   - media.Results: the matches.
+//   - catalog.Results: the matches.
 //
 //nolint:mnd // The years and lengths are the boards' data.
-func SearchResults() media.Results {
+func SearchResults() catalog.Results {
 	albums := []struct {
 		title string
 		year  int
@@ -56,22 +56,22 @@ func SearchResults() media.Results {
 		{"Aquarius", albums[0].title, MinSec(5, 58)},
 	}
 
-	found := media.Results{
-		Artists:   []media.Artist{{Source: source.LocalKey, Ref: SearchArtist, Name: SearchArtist, Albums: 6}},
+	found := catalog.Results{
+		Artists:   []catalog.Artist{{Source: source.LocalKey, Ref: SearchArtist, Name: SearchArtist, Albums: 6}},
 		Albums:    nil,
 		Tracks:    nil,
 		Playlists: nil,
 	}
 
 	for _, album := range albums {
-		found.Albums = append(found.Albums, media.Album{
+		found.Albums = append(found.Albums, catalog.Album{
 			Added: time.Time{}, Source: source.LocalKey, Ref: SearchArtist + "\x1f" + album.title, Title: album.title,
 			Artist: SearchArtist, Genre: "", Year: album.year, Tracks: 0, Duration: 0,
 		})
 	}
 
 	for i := range 36 {
-		track := media.Track{
+		track := catalog.Track{
 			Source: source.LocalKey, Ref: fmt.Sprintf("/music/boc/%02d.flac", i+1),
 			Title: fmt.Sprintf("Track %d", i+1), Artist: SearchArtist, Album: albums[0].title, AlbumRef: "", Genre: "",
 			Format: audio.Format{}, Gain: audio.Gain{}, Year: 0, Disc: 0, Number: 0, Duration: MinSec(4, 0),
@@ -91,23 +91,23 @@ func SearchResults() media.Results {
 // album and two tracks.
 //
 // Returns:
-//   - media.Results: the matches.
+//   - catalog.Results: the matches.
 //
 //nolint:mnd // The year and length are the board's data.
-func NavidromeSearchResults() media.Results {
-	tracks := make([]media.Track, 0, 2)
+func NavidromeSearchResults() catalog.Results {
+	tracks := make([]catalog.Track, 0, 2)
 
 	for i, title := range []string{"Music Is Math", "Dawn Chorus"} {
-		tracks = append(tracks, media.Track{
+		tracks = append(tracks, catalog.Track{
 			Source: SearchNavidromeKey, Ref: fmt.Sprintf("tr-%d", i+1), Title: title, Artist: SearchArtist,
 			Album: geogaddi, AlbumRef: "", Genre: "", Format: audio.Format{}, Gain: audio.Gain{}, Year: 0,
 			Disc: 0, Number: 0, Duration: 0,
 		})
 	}
 
-	return media.Results{
-		Artists: []media.Artist{{Source: SearchNavidromeKey, Ref: "ar-1", Name: SearchArtist, Albums: 9}},
-		Albums: []media.Album{{
+	return catalog.Results{
+		Artists: []catalog.Artist{{Source: SearchNavidromeKey, Ref: "ar-1", Name: SearchArtist, Albums: 9}},
+		Albums: []catalog.Album{{
 			Added: time.Time{}, Source: SearchNavidromeKey, Ref: "al-1", Title: geogaddi, Artist: SearchArtist,
 			Genre: "", Year: 2002, Tracks: 2, Duration: MinSec(9, 16),
 		}},
@@ -120,10 +120,10 @@ func NavidromeSearchResults() media.Results {
 // by their channels and ten playlists. The board shows the first five playlists.
 //
 // Returns:
-//   - media.Results: the matches.
+//   - catalog.Results: the matches.
 //
 //nolint:mnd // The lengths and counts are the board's data.
-func YouTubeSearchResults() media.Results {
+func YouTubeSearchResults() catalog.Results {
 	// videos lists the videos in YouTube's order.
 	videos := []struct {
 		title, channel string
@@ -158,19 +158,19 @@ func YouTubeSearchResults() media.Results {
 		{"Bristol Sound", "Trip Hop Nation", 45},
 	}
 
-	found := media.Results{}
+	found := catalog.Results{}
 
 	for i, each := range videos {
 		ref := fmt.Sprintf("vsearch%04d", i)
 
-		found.Tracks = append(found.Tracks, media.Track{
+		found.Tracks = append(found.Tracks, catalog.Track{
 			Source: YouTubeKey, Ref: ref, Title: each.title, Artist: each.channel, Album: "", AlbumRef: ref, Genre: "",
 			Format: audio.Format{}, Gain: audio.Gain{}, Year: 0, Disc: 0, Number: 0, Duration: each.length,
 		})
 	}
 
 	for i, each := range playlists {
-		found.Playlists = append(found.Playlists, media.Playlist{
+		found.Playlists = append(found.Playlists, catalog.Playlist{
 			Source: YouTubeKey, Ref: fmt.Sprintf("PLsearch%02d", i), Title: each.title, Owner: each.owner,
 			Count: each.videos, Duration: 0,
 		})

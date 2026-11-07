@@ -6,8 +6,8 @@ package search
 import (
 	"iter"
 
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
-	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/tui/artwork"
 	"github.com/nicholas-fedor/gofi/internal/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/view"
@@ -16,9 +16,9 @@ import (
 // Albums returns the albums the results hold, group by group.
 //
 // Returns:
-//   - [iter.Seq][media.Album]: the albums.
-func (s *State) Albums() iter.Seq[media.Album] {
-	return func(yield func(media.Album) bool) {
+//   - [iter.Seq][catalog.Album]: the albums.
+func (s *State) Albums() iter.Seq[catalog.Album] {
+	return func(yield func(catalog.Album) bool) {
 		for i := range s.groups {
 			for _, album := range s.groups[i].results.Albums {
 				if !yield(album) {
@@ -44,12 +44,12 @@ func (s *State) Box() Box {
 // FocusedAlbum returns the album under the cursor, whose source Key and Ref load its tracks.
 //
 // Returns:
-//   - media.Album: the album.
+//   - catalog.Album: the album.
 //   - bool: whether the cursor is on an album.
-func (s *State) FocusedAlbum() (media.Album, bool) {
+func (s *State) FocusedAlbum() (catalog.Album, bool) {
 	line, ok := s.selected()
 	if !ok || line.kind != kindAlbum {
-		return media.Album{}, false
+		return catalog.Album{}, false
 	}
 
 	return s.groups[line.group].results.Albums[line.index], true
@@ -59,12 +59,12 @@ func (s *State) FocusedAlbum() (media.Album, bool) {
 // albums.
 //
 // Returns:
-//   - media.Artist: the artist.
+//   - catalog.Artist: the artist.
 //   - bool: whether the cursor is on an artist.
-func (s *State) FocusedArtist() (media.Artist, bool) {
+func (s *State) FocusedArtist() (catalog.Artist, bool) {
 	line, ok := s.selected()
 	if !ok || line.kind != kindArtist {
-		return media.Artist{}, false
+		return catalog.Artist{}, false
 	}
 
 	return s.groups[line.group].results.Artists[line.index], true
@@ -73,12 +73,12 @@ func (s *State) FocusedArtist() (media.Artist, bool) {
 // FocusedTrack returns the track under the cursor, to play or add.
 //
 // Returns:
-//   - media.Track: the track.
+//   - catalog.Track: the track.
 //   - bool: whether the cursor is on a track.
-func (s *State) FocusedTrack() (media.Track, bool) {
+func (s *State) FocusedTrack() (catalog.Track, bool) {
 	line, ok := s.selected()
 	if !ok || line.kind != kindTrack {
-		return media.Track{}, false
+		return catalog.Track{}, false
 	}
 
 	return s.groups[line.group].results.Tracks[line.index], true
@@ -175,9 +175,9 @@ func (s *State) Showing() bool {
 // Tracks returns the tracks the results hold, group by group.
 //
 // Returns:
-//   - [iter.Seq][media.Track]: the tracks.
-func (s *State) Tracks() iter.Seq[media.Track] {
-	return func(yield func(media.Track) bool) {
+//   - [iter.Seq][catalog.Track]: the tracks.
+func (s *State) Tracks() iter.Seq[catalog.Track] {
+	return func(yield func(catalog.Track) bool) {
 		for i := range s.groups {
 			for _, track := range s.groups[i].results.Tracks {
 				if !yield(track) {
@@ -201,12 +201,12 @@ func (s *State) Typing() bool {
 // videos.
 //
 // Returns:
-//   - media.Playlist: the playlist.
+//   - catalog.Playlist: the playlist.
 //   - bool: whether the cursor is on a playlist.
-func (s *State) focusedPlaylist() (media.Playlist, bool) {
+func (s *State) focusedPlaylist() (catalog.Playlist, bool) {
 	line, ok := s.selected()
 	if !ok || line.kind != kindPlaylist {
-		return media.Playlist{}, false
+		return catalog.Playlist{}, false
 	}
 
 	return s.groups[line.group].results.Playlists[line.index], true

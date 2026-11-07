@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 )
 
 // mezzanineRefs returns the refs of the local tracks of Mezzanine in the small test index, in
@@ -34,9 +34,9 @@ func mezzanineRefs() []string {
 //   - albums: how many albums the artist has.
 //
 // Returns:
-//   - media.Artist: the artist.
-func searchArtist(name string, albums int) media.Artist {
-	return media.Artist{Source: testKey, Ref: name, Name: name, Albums: albums}
+//   - catalog.Artist: the artist.
+func searchArtist(name string, albums int) catalog.Artist {
+	return catalog.Artist{Source: testKey, Ref: name, Name: name, Albums: albums}
 }
 
 // TestCatalogSearch covers Search over the small test index:
@@ -51,7 +51,7 @@ func searchArtist(name string, albums int) media.Artist {
 func TestCatalogSearch(t *testing.T) {
 	t.Parallel()
 
-	catalog := fixtureCatalog(t)
+	lib := fixtureCatalog(t)
 	massiveAttack := append(mezzanineRefs(),
 		"/music/Massive Attack/Protection/01 Protection.flac",
 		"/music/Massive Attack/Blue Lines/01 Safe from Harm.flac",
@@ -65,7 +65,7 @@ func TestCatalogSearch(t *testing.T) {
 		// query is the search text.
 		query string
 		// artists lists the artists, in order.
-		artists []media.Artist
+		artists []catalog.Artist
 		// albums lists the album titles, in any order.
 		albums []string
 		// tracks lists the track refs, in any order.
@@ -74,21 +74,21 @@ func TestCatalogSearch(t *testing.T) {
 		{
 			name:    "prefix",
 			query:   "mass",
-			artists: []media.Artist{searchArtist("Massive Attack", 3)},
+			artists: []catalog.Artist{searchArtist("Massive Attack", 3)},
 			albums:  []string{"Mezzanine", "Blue Lines", "Protection"},
 			tracks:  massiveAttack,
 		},
 		{
 			name:    "every word, any case",
 			query:   "ATTACK massive",
-			artists: []media.Artist{searchArtist("Massive Attack", 3)},
+			artists: []catalog.Artist{searchArtist("Massive Attack", 3)},
 			albums:  []string{"Mezzanine", "Blue Lines", "Protection"},
 			tracks:  massiveAttack,
 		},
 		{
 			name:    "diacritics fold",
 			query:   "bjork",
-			artists: []media.Artist{searchArtist("Björk", 1)},
+			artists: []catalog.Artist{searchArtist("Björk", 1)},
 			albums:  []string{"Homogenic"},
 			tracks:  []string{"/music/Björk/Homogenic/02 Jóga.ogg"},
 		},
@@ -137,7 +137,7 @@ func TestCatalogSearch(t *testing.T) {
 		{
 			name:    "CJK artist",
 			query:   "宇多田",
-			artists: []media.Artist{searchArtist("宇多田ヒカル", 1)},
+			artists: []catalog.Artist{searchArtist("宇多田ヒカル", 1)},
 			albums:  []string{"First Love"},
 			tracks:  []string{"/music/宇多田ヒカル/First Love/01 Automatic.flac"},
 		},
@@ -164,7 +164,7 @@ func TestCatalogSearch(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			res, err := catalog.Search(t.Context(), tt.query, media.KindAll, 10)
+			res, err := lib.Search(t.Context(), tt.query, catalog.KindAll, 10)
 			require.NoError(t, err)
 			assert.Equal(t, tt.artists, res.Artists)
 			assert.ElementsMatch(t, tt.albums, albumTitles(res.Albums))
@@ -183,14 +183,14 @@ func TestCatalogSearch(t *testing.T) {
 }
 
 // TestCatalogSearchKind covers a search of one kind finding its matches as a search of every
-// kind does, with the other kinds empty. It also covers every kind for [media.KindAll] and
+// kind does, with the other kinds empty. It also covers every kind for [catalog.KindAll] and
 // nothing for a blank query.
 func TestCatalogSearchKind(t *testing.T) {
 	t.Parallel()
 
-	catalog := fixtureCatalog(t)
+	lib := fixtureCatalog(t)
 
-	all, err := catalog.Search(t.Context(), "massive", media.KindAll, 10)
+	all, err := lib.Search(t.Context(), "massive", catalog.KindAll, 10)
 	require.NoError(t, err)
 	require.NotEmpty(t, all.Artists)
 	require.NotEmpty(t, all.Albums)
@@ -199,21 +199,21 @@ func TestCatalogSearchKind(t *testing.T) {
 	// tests lists each kind and query with the matches the search should find.
 	tests := []struct {
 		name, query string
-		kind        media.Kind
-		want        media.Results
+		kind        catalog.Kind
+		want        catalog.Results
 	}{
-		{name: "artists", query: "massive", kind: media.KindArtists, want: media.Results{Artists: all.Artists}},
-		{name: "albums", query: "massive", kind: media.KindAlbums, want: media.Results{Albums: all.Albums}},
-		{name: "tracks", query: "massive", kind: media.KindTracks, want: media.Results{Tracks: all.Tracks}},
-		{name: "every kind", query: "massive", kind: media.KindAll, want: all},
-		{name: "blank", query: "  ", kind: media.KindAlbums, want: media.Results{}},
+		{name: "artists", query: "massive", kind: catalog.KindArtists, want: catalog.Results{Artists: all.Artists}},
+		{name: "albums", query: "massive", kind: catalog.KindAlbums, want: catalog.Results{Albums: all.Albums}},
+		{name: "tracks", query: "massive", kind: catalog.KindTracks, want: catalog.Results{Tracks: all.Tracks}},
+		{name: "every kind", query: "massive", kind: catalog.KindAll, want: all},
+		{name: "blank", query: "  ", kind: catalog.KindAlbums, want: catalog.Results{}},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			got, err := catalog.Search(t.Context(), tt.query, tt.kind, 10)
+			got, err := lib.Search(t.Context(), tt.query, tt.kind, 10)
 			require.NoError(t, err)
 			assert.Equal(t, tt.want, got)
 		})
@@ -247,7 +247,7 @@ func TestCatalogSearchLimit(t *testing.T) {
 		},
 	})
 
-	catalog := NewCatalog(db, testKey)
+	lib := NewCatalog(db, testKey)
 
 	// tests lists each search and how many results of each kind it should find.
 	tests := []struct {
@@ -272,7 +272,7 @@ func TestCatalogSearchLimit(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			res, err := catalog.Search(t.Context(), tt.query, media.KindAll, tt.limit)
+			res, err := lib.Search(t.Context(), tt.query, catalog.KindAll, tt.limit)
 			require.NoError(t, err)
 			assert.Len(t, res.Artists, tt.want)
 			assert.Len(t, res.Albums, tt.want)
@@ -314,9 +314,9 @@ func TestCatalogSearchRanking(t *testing.T) {
 		},
 	})
 
-	res, err := NewCatalog(db, testKey).Search(t.Context(), "blue", media.KindAll, 10)
+	res, err := NewCatalog(db, testKey).Search(t.Context(), "blue", catalog.KindAll, 10)
 	require.NoError(t, err)
-	assert.Equal(t, []media.Artist{searchArtist("Blue Öyster Cult", 2), searchArtist("The Blue Nile", 1)},
+	assert.Equal(t, []catalog.Artist{searchArtist("Blue Öyster Cult", 2), searchArtist("The Blue Nile", 1)},
 		res.Artists, "the artist with more albums comes first, and Joni Mitchell is not named for the query")
 	require.Len(t, res.Albums, 4)
 	assert.Equal(t, "Blue", res.Albums[0].Title, "the album named for the query comes first")
@@ -331,19 +331,19 @@ func TestCatalogSearchRanking(t *testing.T) {
 func TestCatalogSearchRefs(t *testing.T) {
 	t.Parallel()
 
-	catalog := fixtureCatalog(t)
+	lib := fixtureCatalog(t)
 
-	res, err := catalog.Search(t.Context(), "mass", media.KindAll, 10)
+	res, err := lib.Search(t.Context(), "mass", catalog.KindAll, 10)
 	require.NoError(t, err)
 	require.Len(t, res.Artists, 1)
 
-	page, err := catalog.Albums(t.Context(), media.AlbumQuery{Artist: res.Artists[0].Ref, Offset: 0, Limit: 10})
+	page, err := lib.Albums(t.Context(), catalog.AlbumQuery{Artist: res.Artists[0].Ref, Offset: 0, Limit: 10})
 	require.NoError(t, err)
 	assert.Equal(t, res.Artists[0].Albums, page.Total)
 	assert.ElementsMatch(t, albumTitles(res.Albums), albumTitles(page.Items))
 
 	for _, album := range res.Albums {
-		tracks, err := catalog.AlbumTracks(t.Context(), album.Ref)
+		tracks, err := lib.AlbumTracks(t.Context(), album.Ref)
 		require.NoError(t, err)
 		assert.Len(t, tracks, album.Tracks, album.Title)
 	}
@@ -351,7 +351,7 @@ func TestCatalogSearchRefs(t *testing.T) {
 	require.NotEmpty(t, res.Tracks)
 
 	for _, track := range res.Tracks {
-		tracks, err := catalog.AlbumTracks(t.Context(), track.AlbumRef)
+		tracks, err := lib.AlbumTracks(t.Context(), track.AlbumRef)
 		require.NoError(t, err, track.Title)
 		assert.Contains(t, tracks, track, track.Title)
 	}
@@ -364,7 +364,7 @@ func TestCatalogSearchRefs(t *testing.T) {
 func TestCatalogSearchFormats(t *testing.T) {
 	t.Parallel()
 
-	catalog := fixtureCatalog(t)
+	lib := fixtureCatalog(t)
 
 	// tests lists each query, the track it finds first and that track's format.
 	tests := []struct {
@@ -393,7 +393,7 @@ func TestCatalogSearchFormats(t *testing.T) {
 		t.Run(tt.query, func(t *testing.T) {
 			t.Parallel()
 
-			results, err := catalog.Search(t.Context(), tt.query, media.KindAll, 10)
+			results, err := lib.Search(t.Context(), tt.query, catalog.KindAll, 10)
 			require.NoError(t, err)
 			require.NotEmpty(t, results.Tracks)
 			assert.Equal(t, tt.ref, results.Tracks[0].Ref)

@@ -13,7 +13,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 )
 
 // TestAsk covers Ask while the caller's context stays alive:
@@ -32,7 +32,7 @@ func TestAsk(t *testing.T) {
 		// query is the query to ask.
 		query string
 		// reply scripts the source.
-		reply func(ctx context.Context) (media.Results, error)
+		reply func(ctx context.Context) (catalog.Results, error)
 		// want is the answer and what the source should see.
 		want want
 		// limit is the limit to ask with.
@@ -53,7 +53,7 @@ func TestAsk(t *testing.T) {
 			query:   "zzz",
 			limit:   50,
 			timeout: 2 * time.Second,
-			reply:   respond(5*time.Millisecond, media.Results{}),
+			reply:   respond(5*time.Millisecond, catalog.Results{}),
 			want:    want{took: 5 * time.Millisecond, budget: 2 * time.Second, asked: 1},
 		},
 		{
@@ -132,7 +132,7 @@ func TestAsk(t *testing.T) {
 			synctest.Test(t, func(t *testing.T) {
 				src := &fakeSource{reply: tt.reply}
 
-				got := Ask(t.Context(), src, tt.query, media.KindAll, tt.limit, tt.timeout)
+				got := Ask(t.Context(), src, tt.query, catalog.KindAll, tt.limit, tt.timeout)
 
 				check(t, &tt.want, src, got)
 
@@ -163,7 +163,7 @@ func TestAskCallerEnds(t *testing.T) {
 		// returned cancel releases it.
 		parent func(ctx context.Context) (context.Context, context.CancelFunc)
 		// reply scripts the source.
-		reply func(ctx context.Context) (media.Results, error)
+		reply func(ctx context.Context) (catalog.Results, error)
 		// want is the answer and what the source should see.
 		want want
 		// timeout is the timeout to ask with.
@@ -250,7 +250,7 @@ func TestAskCallerEnds(t *testing.T) {
 
 				src := &fakeSource{reply: tt.reply}
 
-				check(t, &tt.want, src, Ask(ctx, src, "miles", media.KindAll, 10, tt.timeout))
+				check(t, &tt.want, src, Ask(ctx, src, "miles", catalog.KindAll, 10, tt.timeout))
 			})
 		})
 	}
@@ -262,22 +262,22 @@ func TestAskCallerEnds(t *testing.T) {
 func TestAskKind(t *testing.T) {
 	t.Parallel()
 
-	every := media.Results{
-		Artists: []media.Artist{{Source: "local", Ref: "a", Name: "Massive Attack", Albums: 2}},
-		Albums:  []media.Album{{Source: "local", Ref: "b", Title: "Blue Lines", Artist: "Massive Attack"}},
-		Tracks:  []media.Track{{Source: "local", Ref: "c", Title: "Safe from Harm", Album: "Blue Lines"}},
-		Playlists: []media.Playlist{
+	every := catalog.Results{
+		Artists: []catalog.Artist{{Source: "local", Ref: "a", Name: "Massive Attack", Albums: 2}},
+		Albums:  []catalog.Album{{Source: "local", Ref: "b", Title: "Blue Lines", Artist: "Massive Attack"}},
+		Tracks:  []catalog.Track{{Source: "local", Ref: "c", Title: "Safe from Harm", Album: "Blue Lines"}},
+		Playlists: []catalog.Playlist{
 			{Source: "youtube:4", Ref: "PLd", Title: "Trip Hop Classics", Owner: "Trip Hop Nation", Count: 120},
 		},
 	}
 
-	for _, kind := range []media.Kind{
-		media.KindAll, media.KindArtists, media.KindAlbums, media.KindTracks, media.KindPlaylists,
+	for _, kind := range []catalog.Kind{
+		catalog.KindAll, catalog.KindArtists, catalog.KindAlbums, catalog.KindTracks, catalog.KindPlaylists,
 	} {
 		t.Run(kind.String(), func(t *testing.T) {
 			t.Parallel()
 
-			src := &fakeSource{reply: func(context.Context) (media.Results, error) { return every, nil }}
+			src := &fakeSource{reply: func(context.Context) (catalog.Results, error) { return every, nil }}
 
 			answer := Ask(t.Context(), src, "blue", kind, 10, 0)
 			require.NoError(t, answer.Err)

@@ -9,12 +9,12 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/format"
 	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/library/availability"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
-	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
@@ -174,7 +174,7 @@ func (s *openPlaylist) sourced() bool {
 //
 // Returns:
 //   - tea.Cmd: the command, which delivers a tracksMsg with the favorites or the plays.
-func loadBuiltin(ctx context.Context, gen uint64, lists Builtins, playlist *media.Album) tea.Cmd {
+func loadBuiltin(ctx context.Context, gen uint64, lists Builtins, playlist *catalog.Album) tea.Cmd {
 	key, ref := playlist.Source, playlist.Ref
 
 	return func() tea.Msg {

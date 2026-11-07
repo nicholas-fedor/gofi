@@ -11,10 +11,10 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/library/availability"
 
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/cli/output"
 	"github.com/nicholas-fedor/gofi/internal/format"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
-	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/session"
 )
 
@@ -39,7 +39,7 @@ func showPlaylist(ctx context.Context, out io.Writer, sess *session.Session, nam
 		return err //nolint:wrapcheck // playlists errors already say what failed.
 	}
 
-	page, err := lib.Entries(ctx, playlist.ID, media.ListQuery{Offset: 0, Limit: 0})
+	page, err := lib.Entries(ctx, playlist.ID, catalog.ListQuery{Offset: 0, Limit: 0})
 	if err != nil {
 		return err //nolint:wrapcheck // playlists errors already say what failed.
 	}

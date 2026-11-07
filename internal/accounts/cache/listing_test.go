@@ -12,7 +12,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
@@ -95,8 +95,8 @@ func TestWrapHitsAndMisses(t *testing.T) {
 	t.Parallel()
 
 	artists, tracks := artistsReq(0, 10), trackPageReq(0, 10)
-	byYear := request{ref: "", offset: 0, limit: 10, sort: media.SortYear, kind: kindAlbums}
-	random := request{ref: "", offset: 0, limit: 10, sort: media.SortRandom, kind: kindAlbums}
+	byYear := request{ref: "", offset: 0, limit: 10, sort: catalog.SortYear, kind: kindAlbums}
+	random := request{ref: "", offset: 0, limit: 10, sort: catalog.SortRandom, kind: kindAlbums}
 
 	// tests lists the requests each case makes in order.
 	tests := []struct {
@@ -279,14 +279,14 @@ func TestWrapCopies(t *testing.T) {
 //   - q: the page to return.
 //
 // Returns:
-//   - media.Page[media.Artist]: the page.
+//   - catalog.Page[catalog.Artist]: the page.
 //   - error: the injected failure.
-func (f *fakeBrowser) Artists(_ context.Context, q media.ListQuery) (media.Page[media.Artist], error) {
+func (f *fakeBrowser) Artists(_ context.Context, q catalog.ListQuery) (catalog.Page[catalog.Artist], error) {
 	req := artistsReq(q.Offset, q.Limit)
 
 	err := f.called(req)
 	if err != nil {
-		return media.Page[media.Artist]{}, err
+		return catalog.Page[catalog.Artist]{}, err
 	}
 
 	return answerTo(req).artists, nil
@@ -299,14 +299,14 @@ func (f *fakeBrowser) Artists(_ context.Context, q media.ListQuery) (media.Page[
 //   - q: the page to return.
 //
 // Returns:
-//   - media.Page[media.Track]: the page.
+//   - catalog.Page[catalog.Track]: the page.
 //   - error: the injected failure.
-func (f *fakeBrowser) Tracks(_ context.Context, q media.ListQuery) (media.Page[media.Track], error) {
+func (f *fakeBrowser) Tracks(_ context.Context, q catalog.ListQuery) (catalog.Page[catalog.Track], error) {
 	req := trackPageReq(q.Offset, q.Limit)
 
 	err := f.called(req)
 	if err != nil {
-		return media.Page[media.Track]{}, err
+		return catalog.Page[catalog.Track]{}, err
 	}
 
 	return answerTo(req).trackPage, nil

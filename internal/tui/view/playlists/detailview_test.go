@@ -10,11 +10,11 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/library/availability"
 	"github.com/nicholas-fedor/gofi/internal/library/history"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
-	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/canvas"
@@ -73,7 +73,7 @@ func TestTrackTable(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			s := &openPlaylist{album: media.Album{Source: designtest.YouTubeKey}}
+			s := &openPlaylist{album: catalog.Album{Source: designtest.YouTubeKey}}
 			tbl := trackTable(&tt.area, []string{"1", "412"}, s)
 
 			cols, widths := map[string]int{}, map[string]int{}
@@ -115,7 +115,7 @@ func TestDetailText(t *testing.T) {
 	t.Parallel()
 
 	s := likedRig(t).s.detail
-	from := media.Origin{Source: designtest.YouTubeKey, Ref: designtest.LikedRef}
+	from := catalog.Origin{Source: designtest.YouTubeKey, Ref: designtest.LikedRef}
 	playing := playback.ListQueue(s.list.Tracks, from)[designtest.PlayingVideo]
 
 	row := detailRow(s, designtest.PlayingVideo, "6", &playing)
@@ -140,7 +140,7 @@ func TestDetailText(t *testing.T) {
 	assert.False(t, detailRow(s, designtest.PlayingVideo, "6", &searched).Playing,
 		"a video played from a search marks no playlist")
 
-	waiting := newDetail(&media.Album{Source: designtest.YouTubeKey, Ref: "PLx", Title: "Mix"}, &view.Runtime{})
+	waiting := newDetail(&catalog.Album{Source: designtest.YouTubeKey, Ref: "PLx", Title: "Mix"}, &view.Runtime{})
 
 	assert.Empty(t, meta(waiting), "nothing is known before the videos load")
 	assert.Empty(t, footer(waiting, 15))
@@ -226,11 +226,11 @@ func TestDetailRows(t *testing.T) {
 func TestAvailabilityOf(t *testing.T) {
 	t.Parallel()
 
-	preview := media.Track{Source: designtest.SoundCloudKey, Ref: previewRef}
+	preview := catalog.Track{Source: designtest.SoundCloudKey, Ref: previewRef}
 
-	assert.Equal(t, media.Available, availabilityOf(nil, &preview))
+	assert.Equal(t, catalog.Available, availabilityOf(nil, &preview))
 	assert.False(t, isGone(nil, &preview))
-	assert.Equal(t, media.PreviewOnly, availabilityOf(soundCloudAvailability, &preview))
+	assert.Equal(t, catalog.PreviewOnly, availabilityOf(soundCloudAvailability, &preview))
 	assert.True(t, isGone(soundCloudAvailability, &preview))
 }
 

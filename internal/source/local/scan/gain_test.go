@@ -14,7 +14,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/local"
@@ -259,7 +259,7 @@ func TestScanReadsGain(t *testing.T) {
 	assert.Equal(t, audio.Gain{}, byTitle(t, db, "Plain").Gain)
 	assert.Zero(t, unreadGains(t, db), "every read file has its loudness tags read")
 
-	found, err := local.NewCatalog(db, testKey).Search(t.Context(), "Gain", media.KindAll, 10)
+	found, err := local.NewCatalog(db, testKey).Search(t.Context(), "Gain", catalog.KindAll, 10)
 	require.NoError(t, err)
 	require.Len(t, found.Tracks, 1)
 	assert.Equal(t, gainTagged, playback.ItemOf(found.Tracks[0]).Gain)

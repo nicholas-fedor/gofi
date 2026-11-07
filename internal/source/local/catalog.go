@@ -13,7 +13,7 @@ import (
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
@@ -88,9 +88,9 @@ func NewCatalog(db *store.Store, key string) *Catalog {
 //   - album: the album's ref.
 //
 // Returns:
-//   - []media.Track: the tracks, or none when the index does not hold the album.
+//   - []catalog.Track: the tracks, or none when the index does not hold the album.
 //   - error: [ErrBadAlbumRef] for a ref no listing returns, or the query failure.
-func (c *Catalog) AlbumTracks(ctx context.Context, album string) ([]media.Track, error) {
+func (c *Catalog) AlbumTracks(ctx context.Context, album string) ([]catalog.Track, error) {
 	artist, title, ok := strings.Cut(album, albumRefSep)
 	if !ok || title == "" {
 		return nil, fmt.Errorf("%w: %q", ErrBadAlbumRef, album)
@@ -122,18 +122,18 @@ func (c *Catalog) AlbumTracks(ctx context.Context, album string) ([]media.Track,
 //   - query: the page, whose Artist is an artist's name, or "" for every album.
 //
 // Returns:
-//   - media.Page[media.Album]: the albums, and how many the listing holds.
-//   - error: [ErrBadAlbumQuery], or [media.ErrUnsupportedSort] for an order outside
+//   - catalog.Page[catalog.Album]: the albums, and how many the listing holds.
+//   - error: [ErrBadAlbumQuery], or [catalog.ErrUnsupportedSort] for an order outside
 //     [AlbumSorts]. Both come before any query. Otherwise, the query failure.
-func (c *Catalog) Albums(ctx context.Context, query media.AlbumQuery) (media.Page[media.Album], error) {
+func (c *Catalog) Albums(ctx context.Context, query catalog.AlbumQuery) (catalog.Page[catalog.Album], error) {
 	if query.Offset < 0 || query.Limit < 1 {
-		return media.Page[media.Album]{}, fmt.Errorf("%w: offset %d, limit %d",
+		return catalog.Page[catalog.Album]{}, fmt.Errorf("%w: offset %d, limit %d",
 			ErrBadAlbumQuery, query.Offset, query.Limit)
 	}
 
 	order, err := albumOrderBy(query.Sort)
 	if err != nil {
-		return media.Page[media.Album]{}, err
+		return catalog.Page[catalog.Album]{}, err
 	}
 
 	filter, args := albumFilter(query.Artist)
@@ -146,25 +146,25 @@ func (c *Catalog) Albums(ctx context.Context, query media.AlbumQuery) (media.Pag
 		ORDER BY `+order+`
 		LIMIT ? OFFSET ?`, append(args, query.Limit, query.Offset)...)
 	if err != nil {
-		return media.Page[media.Album]{}, fmt.Errorf("list albums: %w", err)
+		return catalog.Page[catalog.Album]{}, fmt.Errorf("list albums: %w", err)
 	}
 
 	var total int
 
 	albums, err := c.collectAlbums(rows, &total)
 	if err != nil {
-		return media.Page[media.Album]{}, fmt.Errorf("list albums: %w", err)
+		return catalog.Page[catalog.Album]{}, fmt.Errorf("list albums: %w", err)
 	}
 
 	// A page past the end has no row to carry the count.
 	if len(albums) == 0 && query.Offset > 0 {
 		total, err = c.countAlbums(ctx, filter, args)
 		if err != nil {
-			return media.Page[media.Album]{}, err
+			return catalog.Page[catalog.Album]{}, err
 		}
 	}
 
-	return media.Page[media.Album]{Items: albums, Total: total}, nil
+	return catalog.Page[catalog.Album]{Items: albums, Total: total}, nil
 }
 
 // collectAlbums reads every album row and closes rows. A row holds an album's artist and title.
@@ -176,14 +176,14 @@ func (c *Catalog) Albums(ctx context.Context, query media.AlbumQuery) (media.Pag
 //   - extra: where to scan the columns that follow the album's own.
 //
 // Returns:
-//   - []media.Album: the albums, in row order.
+//   - []catalog.Album: the albums, in row order.
 //   - error: the read failure.
-func (c *Catalog) collectAlbums(rows *sql.Rows, extra ...any) ([]media.Album, error) {
+func (c *Catalog) collectAlbums(rows *sql.Rows, extra ...any) ([]catalog.Album, error) {
 	defer rows.Close()
 
 	var (
-		albums              []media.Album
-		album               media.Album
+		albums              []catalog.Album
+		album               catalog.Album
 		durationMS, mtimeNS int64
 	)
 
@@ -241,14 +241,14 @@ func (c *Catalog) countAlbums(ctx context.Context, filter string, args []any) (i
 //   - tracks: the indexed tracks.
 //
 // Returns:
-//   - []media.Track: the tracks, in the same order.
-func (c *Catalog) sourceTracks(tracks []Track) []media.Track {
-	out := make([]media.Track, 0, len(tracks))
+//   - []catalog.Track: the tracks, in the same order.
+func (c *Catalog) sourceTracks(tracks []Track) []catalog.Track {
+	out := make([]catalog.Track, 0, len(tracks))
 
 	for i := range tracks {
 		track := &tracks[i]
 
-		out = append(out, media.Track{
+		out = append(out, catalog.Track{
 			Source:   c.key,
 			Ref:      track.Path,
 			Title:    track.Title,

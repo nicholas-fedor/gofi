@@ -11,8 +11,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/format"
-	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/layout"
@@ -138,7 +138,7 @@ func TestAlbumRows(t *testing.T) {
 
 	// tests lists a window and the first visible row, with the text each row should start with.
 	tests := []struct {
-		win   *list.List[media.Album]
+		win   *list.List[catalog.Album]
 		name  string
 		want  []string
 		first int
@@ -166,7 +166,7 @@ func TestAlbumRows(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			build := func(album *media.Album) table.Row { return albumRow(album, &playback.Item{}, time.Time{}) }
+			build := func(album *catalog.Album) table.Row { return albumRow(album, &playback.Item{}, time.Time{}) }
 			ends := grid.Ends{Last: nil, Loading: loadingCopy + "Local", Empty: emptyCopy}
 			rows := grid.Rows(tt.win, tt.first, 5, build, &ends, pal)
 
@@ -266,7 +266,7 @@ func TestRowsEnd(t *testing.T) {
 	landAll(t, win, win.Load(t.Context(), testGen))
 
 	last := table.Row{Cells: []string{"+ New playlist"}, Note: nil, Playing: false, Pending: true, Favorite: false, Failed: false}
-	build := func(album *media.Album) table.Row { return albumRow(album, &playback.Item{}, time.Time{}) }
+	build := func(album *catalog.Album) table.Row { return albumRow(album, &playback.Item{}, time.Time{}) }
 	ends := grid.Ends{Last: &last, Loading: "", Empty: emptyCopy}
 
 	rows := grid.Rows(win, 0, 5, build, &ends, pal)

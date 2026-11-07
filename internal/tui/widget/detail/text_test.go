@@ -9,7 +9,7 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 )
@@ -25,10 +25,10 @@ func TestSharedFormat(t *testing.T) {
 	mp3 := audio.Format{Codec: "MP3", BitDepth: 0, SampleRate: 44100}
 
 	// album builds the tracks of an album in the formats.
-	album := func(formats ...audio.Format) []media.Track {
-		tracks := make([]media.Track, 0, len(formats))
+	album := func(formats ...audio.Format) []catalog.Track {
+		tracks := make([]catalog.Track, 0, len(formats))
 		for _, encoding := range formats {
-			tracks = append(tracks, media.Track{Format: encoding})
+			tracks = append(tracks, catalog.Track{Format: encoding})
 		}
 
 		return tracks

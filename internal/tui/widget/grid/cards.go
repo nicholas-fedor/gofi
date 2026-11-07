@@ -6,7 +6,7 @@ package grid
 import (
 	"github.com/nicholas-fedor/gofi/internal/tui/widget/list"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/tui/artwork"
 	"github.com/nicholas-fedor/gofi/internal/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
@@ -19,9 +19,9 @@ import (
 // they come from. It also holds the cursor and the cover and the zone of each card.
 type Cards struct {
 	// Rows is the listing the cards show.
-	Rows *list.List[media.Album]
+	Rows *list.List[catalog.Album]
 	// Cover returns the cover of a card's album, or nil while the placeholder shows.
-	Cover func(album *media.Album) *artwork.Tile
+	Cover func(album *catalog.Album) *artwork.Tile
 	// Tag returns the tag of a card's zone, by the card's place in the listing.
 	Tag func(index int) any
 	// Shown are the table rows of the cards in view, as [Rows] gives them. Their cells are the
@@ -102,7 +102,7 @@ func CardTile() artwork.TileSize {
 //
 // Returns:
 //   - []artwork.Want: one tile per card.
-func Art(shown []media.Album) []artwork.Want {
+func Art(shown []catalog.Album) []artwork.Want {
 	wanted := make([]artwork.Want, 0, len(shown))
 
 	for i := range shown {

@@ -10,8 +10,8 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
-	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/artwork"
 	"github.com/nicholas-fedor/gofi/internal/tui/layout"
@@ -34,7 +34,7 @@ type State struct {
 	// rt is how the view reaches the sources, the player and the TUI.
 	rt *view.Runtime
 	// list is the listing of the source's tracks.
-	list *list.List[media.Track]
+	list *list.List[catalog.Track]
 	// source is the display name of the source the view lists, such as "Local".
 	source string
 	// pickers is the source and sort pickers in the panel's top border, with the menu one of
@@ -59,7 +59,7 @@ func New(rt *view.Runtime) *State {
 	state := &State{
 		rt:        rt,
 		down:      nil,
-		list:      list.New(func(page list.PageMsg[media.Track]) tea.Msg { return pageMsg{PageMsg: page} }),
+		list:      list.New(func(page list.PageMsg[catalog.Track]) tea.Msg { return pageMsg{PageMsg: page} }),
 		pickers:   view.Pickers{},
 		source:    "",
 		favorites: false,
@@ -182,8 +182,8 @@ func (s *State) Source() string {
 // Tracks returns the tracks that have loaded.
 //
 // Returns:
-//   - [iter.Seq][media.Track]: the tracks, in the source's order.
-func (s *State) Tracks() iter.Seq[media.Track] {
+//   - [iter.Seq][catalog.Track]: the tracks, in the source's order.
+func (s *State) Tracks() iter.Seq[catalog.Track] {
 	return s.list.All()
 }
 
@@ -232,7 +232,7 @@ func (s *State) sync() bool {
 
 	s.source, s.down = src.Name, src.Err
 
-	var pager list.Pager[media.Track]
+	var pager list.Pager[catalog.Track]
 
 	if lists && src.Err == nil {
 		pager = pagerOf(lister)
@@ -249,12 +249,12 @@ func (s *State) sync() bool {
 //   - lister: lists the source's tracks, or its favorite tracks.
 //
 // Returns:
-//   - list.Pager[media.Track]: the pager.
-func pagerOf(lister source.TrackBrowser) list.Pager[media.Track] {
-	return func(ctx context.Context, offset, limit int) (media.Page[media.Track], error) {
-		page, err := lister.Tracks(ctx, media.ListQuery{Offset: offset, Limit: limit})
+//   - list.Pager[catalog.Track]: the pager.
+func pagerOf(lister source.TrackBrowser) list.Pager[catalog.Track] {
+	return func(ctx context.Context, offset, limit int) (catalog.Page[catalog.Track], error) {
+		page, err := lister.Tracks(ctx, catalog.ListQuery{Offset: offset, Limit: limit})
 		if err != nil {
-			return media.Page[media.Track]{}, fmt.Errorf("load tracks: %w", err)
+			return catalog.Page[catalog.Track]{}, fmt.Errorf("load tracks: %w", err)
 		}
 
 		return page, nil

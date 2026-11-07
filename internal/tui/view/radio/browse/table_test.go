@@ -12,8 +12,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/library/stations/directory"
-	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
@@ -87,7 +87,7 @@ func TestBrowseRowNotes(t *testing.T) {
 	_, rows := drawnBrowseRows(t, r.bs, &none)
 	assert.Contains(t, rows[0], style.GlyphLoading+loadingCopy)
 
-	deliver(r.bs, 0, media.Page[directory.Station]{Items: nil, Total: media.TotalUnknown})
+	deliver(r.bs, 0, catalog.Page[directory.Station]{Items: nil, Total: catalog.TotalUnknown})
 	_, rows = drawnBrowseRows(t, r.bs, &none)
 	assert.Contains(t, rows[0], noStationsCopy)
 
@@ -97,7 +97,7 @@ func TestBrowseRowNotes(t *testing.T) {
 	assert.Contains(t, rows[0], style.GlyphFailed+" "+offlineCopy+style.Separator+keymap.Refresh)
 
 	asking(t, r.bs)
-	deliver(r.bs, 0, media.Page[directory.Station]{Items: stationsUpTo(paging.DefaultPageSize), Total: 250})
+	deliver(r.bs, 0, catalog.Page[directory.Station]{Items: stationsUpTo(paging.DefaultPageSize), Total: 250})
 	_, rows = drawnRowsFrom(t, r.bs, &none, paging.DefaultPageSize-1, 3)
 	assert.Equal(t, style.GlyphPending, strings.TrimSpace(rows[1]), "a station still loading")
 
@@ -120,7 +120,7 @@ func TestBrowseRowLooks(t *testing.T) {
 	found := designtest.BrowseStations()
 
 	asking(t, r.bs)
-	deliver(r.bs, 0, media.Page[directory.Station]{Items: found[:3], Total: 3})
+	deliver(r.bs, 0, catalog.Page[directory.Station]{Items: found[:3], Total: 3})
 	r.bs.results.Point(1)
 
 	playing := playback.Item{Ref: found[0].StreamURL()}
@@ -148,7 +148,7 @@ func TestBrowseRowFailed(t *testing.T) {
 	found := designtest.BrowseStations()
 
 	asking(t, r.bs)
-	deliver(r.bs, 0, media.Page[directory.Station]{Items: found[:3], Total: 3})
+	deliver(r.bs, 0, catalog.Page[directory.Station]{Items: found[:3], Total: 3})
 	r.bs.results.Point(2)
 
 	playing := playback.Item{Ref: found[0].StreamURL()}
@@ -182,8 +182,8 @@ func asking(t *testing.T, bs *Browser) {
 	t.Helper()
 
 	bs.gen++
-	bs.results.Reset("", bs.gen, func(context.Context, int, int) (media.Page[directory.Station], error) {
-		return media.Page[directory.Station]{}, nil
+	bs.results.Reset("", bs.gen, func(context.Context, int, int) (catalog.Page[directory.Station], error) {
+		return catalog.Page[directory.Station]{}, nil
 	})
 
 	_ = bs.results.Load(t.Context(), bs.gen)
@@ -195,7 +195,7 @@ func asking(t *testing.T, bs *Browser) {
 //   - bs: Browse's state.
 //   - index: the page's place in the listing.
 //   - page: the page.
-func deliver(bs *Browser, index int, page media.Page[directory.Station]) {
+func deliver(bs *Browser, index int, page catalog.Page[directory.Station]) {
 	bs.results.Land(&list.PageMsg[directory.Station]{Err: nil, Key: "", Page: page, Index: index, Gen: bs.gen}, bs.gen)
 }
 
@@ -206,7 +206,7 @@ func deliver(bs *Browser, index int, page media.Page[directory.Station]) {
 //   - index: the page's place in the listing.
 func fail(bs *Browser, index int) {
 	bs.results.Land(&list.PageMsg[directory.Station]{
-		Err: errDirectory, Key: "", Page: media.Page[directory.Station]{}, Index: index, Gen: bs.gen,
+		Err: errDirectory, Key: "", Page: catalog.Page[directory.Station]{}, Index: index, Gen: bs.gen,
 	}, bs.gen)
 }
 

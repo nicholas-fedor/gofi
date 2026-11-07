@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/paging"
@@ -79,7 +79,7 @@ func TestTrackRows(t *testing.T) {
 func TestListResize(t *testing.T) {
 	t.Parallel()
 
-	list := List{Tracks: make([]media.Track, 30), Pos: paging.Position{Cursor: 20, Offset: 0}}
+	list := List{Tracks: make([]catalog.Track, 30), Pos: paging.Position{Cursor: 20, Offset: 0}}
 	list.Resize(29)
 
 	assert.Equal(t, TrackRows(29), list.Rows)

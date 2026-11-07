@@ -12,7 +12,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/paging"
 	viewmocks "github.com/nicholas-fedor/gofi/internal/tui/view/mocks"
@@ -24,7 +24,7 @@ type detailBrowser struct {
 	// err fails AlbumTracks when set.
 	err error
 	// tracks are the tracks AlbumTracks returns.
-	tracks []media.Track
+	tracks []catalog.Track
 	// asked records the albums AlbumTracks was asked for, in order.
 	asked []string
 }
@@ -33,13 +33,13 @@ type detailBrowser struct {
 var errDetailGone = errors.New("album gone")
 
 // Albums lists nothing, since the tests ask the detail alone.
-func (*detailBrowser) Albums(context.Context, media.AlbumQuery) (media.Page[media.Album], error) {
-	return media.Page[media.Album]{}, nil
+func (*detailBrowser) Albums(context.Context, catalog.AlbumQuery) (catalog.Page[catalog.Album], error) {
+	return catalog.Page[catalog.Album]{}, nil
 }
 
 // AlbumTracks records the album and returns the tracks, or the failure, or the context's error
 // once the context ends.
-func (b *detailBrowser) AlbumTracks(ctx context.Context, album string) ([]media.Track, error) {
+func (b *detailBrowser) AlbumTracks(ctx context.Context, album string) ([]catalog.Track, error) {
 	b.asked = append(b.asked, album)
 
 	if err := ctx.Err(); err != nil {

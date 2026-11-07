@@ -11,7 +11,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/tui/artwork"
 	"github.com/nicholas-fedor/gofi/internal/tui/canvas"
@@ -32,7 +32,7 @@ func boardLook(pal *style.Palette, source string) *look {
 
 	return &look{
 		favorites:   favoriteRefs{},
-		cover:       func(*media.Album) *artwork.Tile { return nil },
+		cover:       func(*catalog.Album) *artwork.Tile { return nil },
 		detailCover: nil,
 		menus: []style.Segment{
 			{Style: label, Text: "source "},
@@ -152,7 +152,7 @@ func TestEnds(t *testing.T) {
 	pal := designtest.Palette(t)
 	r := newRig(t, nil)
 	r.s.source = "YouTube"
-	build := func(playlist *media.Album) table.Row { return cardRow(playlist, &playback.Item{}) }
+	build := func(playlist *catalog.Album) table.Row { return cardRow(playlist, &playback.Item{}) }
 
 	listing := ends(r.s)
 	assert.Nil(t, listing.Last)
@@ -164,8 +164,8 @@ func TestEnds(t *testing.T) {
 	assert.Equal(t, "◐ loading playlists from YouTube…", rowText(&rows[0]))
 
 	_, gen := r.s.generation()
-	r.s.playlists.Reset(r.s.SourceKey(), gen, func(context.Context, int, int) (media.Page[media.Album], error) {
-		return media.Page[media.Album]{Items: nil, Total: 0}, nil
+	r.s.playlists.Reset(r.s.SourceKey(), gen, func(context.Context, int, int) (catalog.Page[catalog.Album], error) {
+		return catalog.Page[catalog.Album]{Items: nil, Total: 0}, nil
 	})
 	settle(t, r.s, r.s.playlists.Load(t.Context(), gen))
 

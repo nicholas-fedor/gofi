@@ -20,10 +20,10 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/cli/cmd"
 	"github.com/nicholas-fedor/gofi/internal/dirs"
 	"github.com/nicholas-fedor/gofi/internal/ipc"
-	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/remote"
 	remotemocks "github.com/nicholas-fedor/gofi/internal/playback/remote/mocks"
@@ -151,9 +151,9 @@ func TestCommands(t *testing.T) {
 	ctrl.EXPECT().Play(mock.Anything, []playback.Item{item}, 0).Return(nil).Once()
 	ctrl.EXPECT().Add(mock.Anything, []playback.Item{item}).Return(nil).Once()
 
-	video := media.Track{Source: "youtube:2", Ref: "dQw4w9WgXcQ", Title: "Night Drive"}
+	video := catalog.Track{Source: "youtube:2", Ref: "dQw4w9WgXcQ", Title: "Night Drive"}
 	items.links.EXPECT().Links(mock.Anything, []string{"https://youtu.be/dQw4w9WgXcQ"}).
-		Return([]media.Track{video}, 0, nil).Once()
+		Return([]catalog.Track{video}, 0, nil).Once()
 	ctrl.EXPECT().Play(mock.Anything, []playback.Item{playback.ItemOf(video)}, 0).Return(nil).Once()
 
 	for _, name := range []string{"Pause", "Resume", "Toggle", "Stop", "Next", "Prev"} {

@@ -13,7 +13,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/chrome"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
@@ -293,19 +293,19 @@ var (
 //   - q: the page.
 //
 // Returns:
-//   - media.Page[media.Album]: the page's blank albums, with the count as the total.
+//   - catalog.Page[catalog.Album]: the page's blank albums, with the count as the total.
 //   - error: err while the albums fail.
-func (b *countedBrowser) Albums(_ context.Context, q media.AlbumQuery) (media.Page[media.Album], error) {
-	return media.Page[media.Album]{Items: blankRows[media.Album](b.albums, q.Offset, q.Limit), Total: b.albums},
+func (b *countedBrowser) Albums(_ context.Context, q catalog.AlbumQuery) (catalog.Page[catalog.Album], error) {
+	return catalog.Page[catalog.Album]{Items: blankRows[catalog.Album](b.albums, q.Offset, q.Limit), Total: b.albums},
 		b.fails(lineup.Albums)
 }
 
 // AlbumTracks lists nothing.
 //
 // Returns:
-//   - []media.Track: nil.
+//   - []catalog.Track: nil.
 //   - error: nil.
-func (*countedBrowser) AlbumTracks(context.Context, string) ([]media.Track, error) {
+func (*countedBrowser) AlbumTracks(context.Context, string) ([]catalog.Track, error) {
 	return nil, nil
 }
 
@@ -315,10 +315,10 @@ func (*countedBrowser) AlbumTracks(context.Context, string) ([]media.Track, erro
 //   - q: the page.
 //
 // Returns:
-//   - media.Page[media.Artist]: the page's blank artists, with the count as the total.
+//   - catalog.Page[catalog.Artist]: the page's blank artists, with the count as the total.
 //   - error: err while the artists fail.
-func (b *countedBrowser) Artists(_ context.Context, q media.ListQuery) (media.Page[media.Artist], error) {
-	return media.Page[media.Artist]{Items: blankRows[media.Artist](b.artists, q.Offset, q.Limit), Total: b.artists},
+func (b *countedBrowser) Artists(_ context.Context, q catalog.ListQuery) (catalog.Page[catalog.Artist], error) {
+	return catalog.Page[catalog.Artist]{Items: blankRows[catalog.Artist](b.artists, q.Offset, q.Limit), Total: b.artists},
 		b.fails(lineup.Artists)
 }
 
@@ -328,10 +328,10 @@ func (b *countedBrowser) Artists(_ context.Context, q media.ListQuery) (media.Pa
 //   - q: the page.
 //
 // Returns:
-//   - media.Page[media.Track]: the page's blank tracks, with the count as the total.
+//   - catalog.Page[catalog.Track]: the page's blank tracks, with the count as the total.
 //   - error: err while the tracks fail.
-func (b *countedBrowser) Tracks(_ context.Context, q media.ListQuery) (media.Page[media.Track], error) {
-	return media.Page[media.Track]{Items: blankRows[media.Track](b.tracks, q.Offset, q.Limit), Total: b.tracks},
+func (b *countedBrowser) Tracks(_ context.Context, q catalog.ListQuery) (catalog.Page[catalog.Track], error) {
+	return catalog.Page[catalog.Track]{Items: blankRows[catalog.Track](b.tracks, q.Offset, q.Limit), Total: b.tracks},
 		b.fails(lineup.Tracks)
 }
 
@@ -422,8 +422,8 @@ func TestArtistListingCounts(t *testing.T) {
 			name: "reported total", artists: designtest.ArtistsCount, total: designtest.ArtistsCount,
 			expected: designtest.ArtistsCount,
 		},
-		{name: "short listing", artists: 30, total: media.TotalUnknown, expected: 30},
-		{name: "more to come", artists: designtest.ArtistsCount, total: media.TotalUnknown, expected: -1},
+		{name: "short listing", artists: 30, total: catalog.TotalUnknown, expected: 30},
+		{name: "more to come", artists: designtest.ArtistsCount, total: catalog.TotalUnknown, expected: -1},
 	}
 
 	for _, tt := range tests {
@@ -458,7 +458,7 @@ func TestArtistListingCounts(t *testing.T) {
 func TestTrackListingCounts(t *testing.T) {
 	t.Parallel()
 
-	browser := listingTracks(t, source.LocalKey, 30, media.TotalUnknown)
+	browser := listingTracks(t, source.LocalKey, 30, catalog.TotalUnknown)
 	liked := listingTracks(t, source.LocalKey, 3, 3)
 	state, set, _ := newPartTracks(t, chrome.PanelHeight(36), liked, trackSource(source.LocalKey, localName, browser))
 

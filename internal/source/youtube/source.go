@@ -17,7 +17,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/signin/oauth"
 	"github.com/nicholas-fedor/gofi/internal/stream/readahead"
 
@@ -151,9 +151,9 @@ func Connect(
 //   - album: the playlist ID.
 //
 // Returns:
-//   - []media.Track: the playable videos, in playlist order.
+//   - []catalog.Track: the playable videos, in playlist order.
 //   - error: as [Source.PlaylistTracks] returns.
-func (s *Source) AlbumTracks(ctx context.Context, album string) ([]media.Track, error) {
+func (s *Source) AlbumTracks(ctx context.Context, album string) ([]catalog.Track, error) {
 	return s.PlaylistTracks(ctx, album)
 }
 
@@ -165,14 +165,14 @@ func (s *Source) AlbumTracks(ctx context.Context, album string) ([]media.Track, 
 //   - query: the page.
 //
 // Returns:
-//   - media.Page[media.Album]: an empty page.
-//   - error: [media.ErrUnsupportedSort] for any order but [media.SortAdded].
-func (s *Source) Albums(_ context.Context, query media.AlbumQuery) (media.Page[media.Album], error) {
-	if query.Sort != media.SortAdded {
-		return media.Page[media.Album]{}, fmt.Errorf("%w: %s", media.ErrUnsupportedSort, query.Sort)
+//   - catalog.Page[catalog.Album]: an empty page.
+//   - error: [catalog.ErrUnsupportedSort] for any order but [catalog.SortAdded].
+func (s *Source) Albums(_ context.Context, query catalog.AlbumQuery) (catalog.Page[catalog.Album], error) {
+	if query.Sort != catalog.SortAdded {
+		return catalog.Page[catalog.Album]{}, fmt.Errorf("%w: %s", catalog.ErrUnsupportedSort, query.Sort)
 	}
 
-	return media.Page[media.Album]{Items: nil, Total: 0}, nil
+	return catalog.Page[catalog.Album]{Items: nil, Total: 0}, nil
 }
 
 // Describe checks that yt-dlp runs, and with an account, that the account's playlists list.

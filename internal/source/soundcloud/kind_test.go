@@ -11,7 +11,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/e2e/fake/soundcloudtest"
 	"github.com/nicholas-fedor/gofi/internal/accounts"
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
 	"github.com/nicholas-fedor/gofi/internal/signin"
@@ -153,7 +153,7 @@ func TestKindConnect(t *testing.T) {
 	conn := testKind.Connect(t.Context(), &acct, signedIn(t, fake), fake.Client())
 	require.NoError(t, conn.Err)
 	assert.True(t, conn.PlaylistsOnly)
-	assert.Equal(t, []media.AlbumSort{media.SortAdded}, conn.Sorts)
+	assert.Equal(t, []catalog.AlbumSort{catalog.SortAdded}, conn.Sorts)
 	assert.Equal(t, host, conn.Host)
 	assert.Equal(t, acct.Key(), conn.Key)
 	assert.NotNil(t, conn.Avail)
@@ -163,7 +163,7 @@ func TestKindConnect(t *testing.T) {
 	assert.Equal(t, source.StatusSignIn, down.Status)
 	assert.Nil(t, down.Open)
 
-	_, err := down.Lists.Playlists(t.Context(), media.ListQuery{Offset: 0, Limit: 10})
+	_, err := down.Lists.Playlists(t.Context(), catalog.ListQuery{Offset: 0, Limit: 10})
 	require.ErrorIs(t, err, source.ErrSignIn)
 }
 

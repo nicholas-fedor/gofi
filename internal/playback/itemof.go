@@ -3,7 +3,7 @@
 
 package playback
 
-import "github.com/nicholas-fedor/gofi/internal/media"
+import "github.com/nicholas-fedor/gofi/internal/catalog"
 
 // ItemOf returns the queue item that plays a track. The item carries:
 //   - the source key and the ref for the source registry to open.
@@ -21,12 +21,12 @@ import "github.com/nicholas-fedor/gofi/internal/media"
 //
 // Returns:
 //   - Item: the item.
-func ItemOf(track media.Track) Item {
+func ItemOf(track catalog.Track) Item {
 	if track.Disc <= 1 {
 		track.Disc = 0
 	}
 
 	track.Genre = ""
 
-	return Item{Track: track, From: media.Origin{Source: "", Ref: ""}, TrackCount: 0}
+	return Item{Track: track, From: catalog.Origin{Source: "", Ref: ""}, TrackCount: 0}
 }

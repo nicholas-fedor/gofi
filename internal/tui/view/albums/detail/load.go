@@ -9,7 +9,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 )
 
@@ -23,7 +23,7 @@ type tracksMsg struct {
 	// ref is the Ref of the album.
 	ref string
 	// tracks are the album's tracks.
-	tracks []media.Track
+	tracks []catalog.Track
 	// gen is the generation the tracks were asked for in.
 	gen uint64
 }

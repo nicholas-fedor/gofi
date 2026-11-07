@@ -12,8 +12,8 @@ import (
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
-	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/paging"
 )
@@ -26,16 +26,16 @@ type AlbumsBrowser struct {
 	Err error
 	// ByArtist holds the albums of each artist, by the artist's Ref. A query for an artist lists
 	// them, with their count as the total.
-	ByArtist map[string][]media.Album
+	ByArtist map[string][]catalog.Album
 	// Listing holds the albums, in the listing's order.
-	Listing []media.Album
+	Listing []catalog.Album
 	// Tracks are the tracks AlbumTracks returns for any album.
-	Tracks []media.Track
+	Tracks []catalog.Track
 	// Queries records the album queries, in order.
-	Queries []media.AlbumQuery
+	Queries []catalog.AlbumQuery
 	// Refs records the album refs AlbumTracks was asked for, in order.
 	Refs []string
-	// Total is the total Albums reports, or [media.TotalUnknown].
+	// Total is the total Albums reports, or [catalog.TotalUnknown].
 	Total int
 	// FailFrom fails every page that starts at or past it, when it is above zero.
 	FailFrom int
@@ -113,9 +113,9 @@ var _ source.Browser = (*AlbumsBrowser)(nil)
 //   - album: the album's ref, which is recorded.
 //
 // Returns:
-//   - []media.Track: the tracks.
+//   - []catalog.Track: the tracks.
 //   - error: the context's error, or Err.
-func (b *AlbumsBrowser) AlbumTracks(ctx context.Context, album string) ([]media.Track, error) {
+func (b *AlbumsBrowser) AlbumTracks(ctx context.Context, album string) ([]catalog.Track, error) {
 	b.mu.Lock()
 
 	b.Refs = append(b.Refs, album)
@@ -143,9 +143,9 @@ func (b *AlbumsBrowser) AlbumTracks(ctx context.Context, album string) ([]media.
 //   - query: the page, which is recorded.
 //
 // Returns:
-//   - media.Page[media.Album]: the page, with Total as its total, or the artist's album count.
+//   - catalog.Page[catalog.Album]: the page, with Total as its total, or the artist's album count.
 //   - error: the context's error, Err, or a failure for a page from FailFrom on.
-func (b *AlbumsBrowser) Albums(ctx context.Context, query media.AlbumQuery) (media.Page[media.Album], error) {
+func (b *AlbumsBrowser) Albums(ctx context.Context, query catalog.AlbumQuery) (catalog.Page[catalog.Album], error) {
 	b.mu.Lock()
 
 	b.Queries = append(b.Queries, query)
@@ -153,11 +153,11 @@ func (b *AlbumsBrowser) Albums(ctx context.Context, query media.AlbumQuery) (med
 
 	switch {
 	case ctx.Err() != nil:
-		return media.Page[media.Album]{Items: nil, Total: 0}, fmt.Errorf("list albums: %w", ctx.Err())
+		return catalog.Page[catalog.Album]{Items: nil, Total: 0}, fmt.Errorf("list albums: %w", ctx.Err())
 	case b.Err != nil:
-		return media.Page[media.Album]{Items: nil, Total: 0}, b.Err
+		return catalog.Page[catalog.Album]{Items: nil, Total: 0}, b.Err
 	case b.FailFrom > 0 && query.Offset >= b.FailFrom:
-		return media.Page[media.Album]{Items: nil, Total: 0}, errPageFailed
+		return catalog.Page[catalog.Album]{Items: nil, Total: 0}, errPageFailed
 	}
 
 	listing, total := b.Listing, b.Total
@@ -169,7 +169,7 @@ func (b *AlbumsBrowser) Albums(ctx context.Context, query media.AlbumQuery) (med
 	first := min(query.Offset, len(listing))
 	last := min(first+query.Limit, len(listing))
 
-	return media.Page[media.Album]{Items: slices.Clone(listing[first:last]), Total: total}, nil
+	return catalog.Page[catalog.Album]{Items: slices.Clone(listing[first:last]), Total: total}, nil
 }
 
 // From lists the albums of the listing as the favorite albums of a source, in the listing's
@@ -183,16 +183,16 @@ func (b *AlbumsBrowser) Albums(ctx context.Context, query media.AlbumQuery) (med
 //   - query: the page.
 //
 // Returns:
-//   - media.Page[favorites.Favorite]: the page, with the listing's total.
+//   - catalog.Page[favorites.Favorite]: the page, with the listing's total.
 //   - error: the failure Albums gives.
 func (b *AlbumsBrowser) From(
-	ctx context.Context, _ favorites.Kind, _ string, query media.ListQuery,
-) (media.Page[favorites.Favorite], error) {
-	page, err := b.Albums(ctx, media.AlbumQuery{
-		Artist: "", Offset: query.Offset, Limit: query.Limit, Sort: media.SortAdded,
+	ctx context.Context, _ favorites.Kind, _ string, query catalog.ListQuery,
+) (catalog.Page[favorites.Favorite], error) {
+	page, err := b.Albums(ctx, catalog.AlbumQuery{
+		Artist: "", Offset: query.Offset, Limit: query.Limit, Sort: catalog.SortAdded,
 	})
 	if err != nil {
-		return media.Page[favorites.Favorite]{Items: nil, Total: 0}, err
+		return catalog.Page[favorites.Favorite]{Items: nil, Total: 0}, err
 	}
 
 	favs := make([]favorites.Favorite, 0, len(page.Items))
@@ -204,7 +204,7 @@ func (b *AlbumsBrowser) From(
 		favs = append(favs, fav)
 	}
 
-	return media.Page[favorites.Favorite]{Items: favs, Total: page.Total}, nil
+	return catalog.Page[favorites.Favorite]{Items: favs, Total: page.Total}, nil
 }
 
 // counted returns as many tracks as the listed album with ref counts, each an equal share of its
@@ -214,18 +214,18 @@ func (b *AlbumsBrowser) From(
 //   - ref: the album's ref.
 //
 // Returns:
-//   - []media.Track: the tracks, or none for an album the listing does not hold.
-func (b *AlbumsBrowser) counted(ref string) []media.Track {
-	at := slices.IndexFunc(b.Listing, func(album media.Album) bool { return album.Ref == ref })
+//   - []catalog.Track: the tracks, or none for an album the listing does not hold.
+func (b *AlbumsBrowser) counted(ref string) []catalog.Track {
+	at := slices.IndexFunc(b.Listing, func(album catalog.Album) bool { return album.Ref == ref })
 	if at < 0 || b.Listing[at].Tracks == 0 {
 		return nil
 	}
 
 	album := b.Listing[at]
-	tracks := make([]media.Track, 0, album.Tracks)
+	tracks := make([]catalog.Track, 0, album.Tracks)
 
 	for i := range album.Tracks {
-		tracks = append(tracks, media.Track{
+		tracks = append(tracks, catalog.Track{
 			Source: album.Source, Ref: ref + "/" + strconv.Itoa(i+1), Title: strconv.Itoa(i + 1), Artist: album.Artist,
 			Album: album.Title, AlbumRef: ref, Genre: "", Format: audio.Format{}, Gain: audio.Gain{}, Year: album.Year,
 			Disc: 0, Number: i + 1, Duration: album.Duration / time.Duration(album.Tracks),
@@ -251,18 +251,18 @@ func BoardNow() time.Time {
 //   - length: how many albums the listing holds.
 //
 // Returns:
-//   - []media.Album: the listing.
-func AlbumListing(key string, length int) []media.Album {
+//   - []catalog.Album: the listing.
+func AlbumListing(key string, length int) []catalog.Album {
 	return listing(key, length, 0, nil)
 }
 
 // ArtistAlbums returns the local albums of AlbumsArtist as the artist albums board lists them.
 //
 // Returns:
-//   - []media.Album: the albums.
+//   - []catalog.Album: the albums.
 //
 //nolint:mnd // The lengths and the years are the board's data.
-func ArtistAlbums() []media.Album {
+func ArtistAlbums() []catalog.Album {
 	named := []listedAlbum{
 		{"Music Has the Right to Children", AlbumsArtist, MinSec(70, 44), 1998},
 		{"In a Beautiful Place Out in the Country", AlbumsArtist, MinSec(29, 43), 2000},
@@ -279,10 +279,10 @@ func ArtistAlbums() []media.Album {
 // The board shows their last twelve albums.
 //
 // Returns:
-//   - []media.Album: the albums.
+//   - []catalog.Album: the albums.
 //
 //nolint:mnd // The lengths and the years are the board's data.
-func PageFailedAlbums() []media.Album {
+func PageFailedAlbums() []catalog.Album {
 	return listing(ServerKey, PageFailedLoaded, 488, []listedAlbum{
 		{"Unknown Pleasures", "Joy Division", MinSec(39, 24), 1979},
 		{"Loveless", "My Bloody Valentine", MinSec(48, 36), 1991},
@@ -303,10 +303,10 @@ func PageFailedAlbums() []media.Album {
 // loading. The board shows its last six albums.
 //
 // Returns:
-//   - []media.Album: the albums.
+//   - []catalog.Album: the albums.
 //
 //nolint:mnd // The lengths and the years are the board's data.
-func RowsLoadingAlbums() []media.Album {
+func RowsLoadingAlbums() []catalog.Album {
 	return listing(ServerKey, paging.DefaultPageSize, 94, []listedAlbum{
 		{"Protection", boardArtist, MinSec(50, 13), 1994},
 		{"Third", boardPortishead, MinSec(49, 18), 2008},
@@ -327,11 +327,11 @@ func RowsLoadingAlbums() []media.Album {
 //   - named: the albums the board names, in order.
 //
 // Returns:
-//   - []media.Album: the listing.
+//   - []catalog.Album: the listing.
 //
 //nolint:mnd // The filler's length and year are the boards' data.
-func listing(key string, length, at int, named []listedAlbum) []media.Album {
-	albums := make([]media.Album, 0, length)
+func listing(key string, length, at int, named []listedAlbum) []catalog.Album {
+	albums := make([]catalog.Album, 0, length)
 
 	for i := range length {
 		album := listedAlbum{title: "Album", artist: "Artist", length: time.Hour, year: 2000}
@@ -339,7 +339,7 @@ func listing(key string, length, at int, named []listedAlbum) []media.Album {
 			album = named[i-at]
 		}
 
-		albums = append(albums, media.Album{
+		albums = append(albums, catalog.Album{
 			Added: time.Time{}, Source: key, Ref: strconv.Itoa(i), Title: album.title, Artist: album.artist,
 			Genre: "", Year: album.year, Tracks: 0, Duration: album.length,
 		})

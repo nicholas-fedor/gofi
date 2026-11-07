@@ -12,7 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/e2e/fake/jellyfintest"
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 )
 
 // TestServerSearch covers the three searches finding album artists, albums and tracks that
@@ -24,15 +24,15 @@ func TestServerSearch(t *testing.T) {
 	server, count := connected(t, jellyfintest.Catalog{Albums: 3}, jellyfintest.CatalogToken)
 	ctx := t.Context()
 
-	results, err := server.Search(ctx, "1", media.KindAll, 2)
+	results, err := server.Search(ctx, "1", catalog.KindAll, 2)
 	require.NoError(t, err)
-	assert.Equal(t, media.Results{
-		Artists: []media.Artist{{Source: serverKey, Ref: "r1", Name: "Artist 1", Albums: 0}},
-		Albums: []media.Album{{
+	assert.Equal(t, catalog.Results{
+		Artists: []catalog.Artist{{Source: serverKey, Ref: "r1", Name: "Artist 1", Albums: 0}},
+		Albums: []catalog.Album{{
 			Source: serverKey, Ref: "j1", Title: "Album 1", Artist: "Artist 0", Genre: "Trip Hop",
 			Added: fakeAdded, Year: 2001, Tracks: 0, Duration: 2 * time.Minute,
 		}},
-		Tracks: []media.Track{
+		Tracks: []catalog.Track{
 			{
 				Source: serverKey, Ref: "t0-1", Title: "Song 0-1", Artist: "Artist 0", Album: "Album 0",
 				AlbumRef: "j0", Genre: "Trip Hop", Format: fakeFormat, Gain: fakeGain, Year: 2001, Disc: 1, Number: 1, Duration: time.Minute,
@@ -45,7 +45,7 @@ func TestServerSearch(t *testing.T) {
 	}, results)
 	assert.Equal(t, 3, count.total(), "one request for each kind")
 
-	results, err = server.Search(ctx, "  ", media.KindAll, 2)
+	results, err = server.Search(ctx, "  ", catalog.KindAll, 2)
 	require.NoError(t, err)
 	assert.Empty(t, results.Artists)
 	assert.Empty(t, results.Albums)
@@ -54,7 +54,7 @@ func TestServerSearch(t *testing.T) {
 
 	refused, _ := connected(t, jellyfintest.Catalog{Albums: 3}, "wrong")
 
-	_, err = refused.Search(ctx, "1", media.KindAll, 2)
+	_, err = refused.Search(ctx, "1", catalog.KindAll, 2)
 	require.ErrorIs(t, err, ErrBadCredentials)
 }
 
@@ -68,24 +68,24 @@ func TestServerSearchKind(t *testing.T) {
 	// ask for. It also lists how many artists, albums and tracks the search finds.
 	tests := []struct {
 		name  string
-		kind  media.Kind
+		kind  catalog.Kind
 		sent  map[string][]string
 		found []int
 	}{
 		{
-			name: "artists", kind: media.KindArtists, found: []int{1, 0, 0},
+			name: "artists", kind: catalog.KindArtists, found: []int{1, 0, 0},
 			sent: map[string][]string{"/Artists/AlbumArtists": {""}},
 		},
 		{
-			name: "albums", kind: media.KindAlbums, found: []int{0, 1, 0},
+			name: "albums", kind: catalog.KindAlbums, found: []int{0, 1, 0},
 			sent: map[string][]string{"/Items": {"MusicAlbum"}},
 		},
 		{
-			name: "tracks", kind: media.KindTracks, found: []int{0, 0, 2},
+			name: "tracks", kind: catalog.KindTracks, found: []int{0, 0, 2},
 			sent: map[string][]string{"/Items": {"Audio"}},
 		},
 		{
-			name: "every kind", kind: media.KindAll, found: []int{1, 1, 2},
+			name: "every kind", kind: catalog.KindAll, found: []int{1, 1, 2},
 			sent: map[string][]string{"/Artists/AlbumArtists": {""}, "/Items": {"Audio", "MusicAlbum"}},
 		},
 	}

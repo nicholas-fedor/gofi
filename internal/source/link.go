@@ -7,7 +7,7 @@ import (
 	"context"
 	"errors"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 )
 
 // Linker reads what a link the user names holds, such as a YouTube video or the videos of a
@@ -20,10 +20,10 @@ type Linker interface {
 	//   - raw: the link, as the user gave it.
 	//
 	// Returns:
-	//   - []media.Track: the tracks.
+	//   - []catalog.Track: the tracks.
 	//   - int: the index of the track to play first.
 	//   - error: the failure to read the link, which never repeats a signed URL.
-	Link(ctx context.Context, raw string) ([]media.Track, int, error)
+	Link(ctx context.Context, raw string) ([]catalog.Track, int, error)
 }
 
 // ErrNoLinks is returned for links while no listed source reads them.

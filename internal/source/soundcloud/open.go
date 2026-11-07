@@ -9,7 +9,7 @@ import (
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/stream/readahead"
 
 	"github.com/nicholas-fedor/gofi/internal/stream/hls"
@@ -51,11 +51,11 @@ func (s *Source) OpenAt(ctx context.Context, ref string, offset time.Duration) (
 	known, _ := s.known.get(ref)
 
 	switch known.access {
-	case media.PreviewOnly:
+	case catalog.PreviewOnly:
 		return nil, ErrPreviewOnly
-	case media.Unavailable:
+	case catalog.Unavailable:
 		return nil, ErrUnavailable
-	case media.Available:
+	case catalog.Available:
 	default:
 	}
 

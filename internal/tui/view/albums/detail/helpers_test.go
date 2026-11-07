@@ -11,7 +11,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/artwork"
@@ -84,13 +84,13 @@ func (l *fakeLineup) Report(gen uint64, key string, err error) {
 }
 
 // Album reports that no album is a favorite.
-func (noMarks) Album(*media.Album) bool { return false }
+func (noMarks) Album(*catalog.Album) bool { return false }
 
 // Artist reports that no artist is a favorite.
-func (noMarks) Artist(*media.Artist) bool { return false }
+func (noMarks) Artist(*catalog.Artist) bool { return false }
 
 // Track reports that no track is a favorite.
-func (noMarks) Track(*media.Track) bool { return false }
+func (noMarks) Track(*catalog.Track) bool { return false }
 
 // Queued reports that no queue entry is a favorite.
 func (noMarks) Queued(*playback.Item) bool { return false }
@@ -170,13 +170,13 @@ type favoriteRefs map[string]bool
 var _ view.Marks = favoriteRefs{}
 
 // Album reports whether the album's Ref is a favorite.
-func (f favoriteRefs) Album(album *media.Album) bool { return f[album.Ref] }
+func (f favoriteRefs) Album(album *catalog.Album) bool { return f[album.Ref] }
 
 // Artist reports that no artist is a favorite.
-func (favoriteRefs) Artist(*media.Artist) bool { return false }
+func (favoriteRefs) Artist(*catalog.Artist) bool { return false }
 
 // Track reports whether the track's Ref is a favorite.
-func (f favoriteRefs) Track(track *media.Track) bool { return f[track.Ref] }
+func (f favoriteRefs) Track(track *catalog.Track) bool { return f[track.Ref] }
 
 // Queued reports that no queue entry is a favorite.
 func (favoriteRefs) Queued(*playback.Item) bool { return false }

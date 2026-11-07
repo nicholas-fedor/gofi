@@ -22,8 +22,8 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e/fake/youtubetest"
 	"github.com/nicholas-fedor/gofi/e2e/fake/ytdlptest"
 	"github.com/nicholas-fedor/gofi/internal/accounts"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/dirs/dirstest"
-	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp"
@@ -109,13 +109,13 @@ func TestBrowse(t *testing.T) {
 	yt := ytdlptest.New(t, ytdlptest.Rule{Match: "--flat-playlist", Cat: fixturePath(t, "playlist.json")})
 	src := newTestSource(t, yt, nil)
 
-	albums, err := src.Albums(t.Context(), media.AlbumQuery{Artist: "", Offset: 0, Limit: 10, Sort: media.SortAdded})
+	albums, err := src.Albums(t.Context(), catalog.AlbumQuery{Artist: "", Offset: 0, Limit: 10, Sort: catalog.SortAdded})
 	require.NoError(t, err)
 	assert.Empty(t, albums.Items)
 	assert.Zero(t, albums.Total)
 
-	_, err = src.Albums(t.Context(), media.AlbumQuery{Artist: "", Offset: 0, Limit: 10, Sort: media.SortName})
-	require.ErrorIs(t, err, media.ErrUnsupportedSort)
+	_, err = src.Albums(t.Context(), catalog.AlbumQuery{Artist: "", Offset: 0, Limit: 10, Sort: catalog.SortName})
+	require.ErrorIs(t, err, catalog.ErrUnsupportedSort)
 
 	var browser source.Browser = src
 
@@ -125,7 +125,7 @@ func TestBrowse(t *testing.T) {
 	assert.False(t, listsArtists, "no source lists artists")
 	assert.False(t, listsTracks, "no source lists tracks")
 
-	lists, err := src.Playlists(t.Context(), media.ListQuery{Offset: 0, Limit: 10})
+	lists, err := src.Playlists(t.Context(), catalog.ListQuery{Offset: 0, Limit: 10})
 	require.NoError(t, err)
 	assert.Empty(t, lists.Items)
 

@@ -14,7 +14,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/search"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/local"
@@ -148,9 +148,9 @@ func TestLineupRefresh(t *testing.T) {
 	t.Run("server", func(t *testing.T) {
 		t.Parallel()
 
-		query := media.AlbumQuery{Artist: "", Offset: 0, Limit: 100}
-		page := media.Page[media.Album]{
-			Items: []media.Album{{Source: "subsonic:3", Ref: "al-1", Title: "Mezzanine", Artist: "Massive Attack"}},
+		query := catalog.AlbumQuery{Artist: "", Offset: 0, Limit: 100}
+		page := catalog.Page[catalog.Album]{
+			Items: []catalog.Album{{Source: "subsonic:3", Ref: "al-1", Title: "Mezzanine", Artist: "Massive Attack"}},
 			Total: 1,
 		}
 

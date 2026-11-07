@@ -11,7 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts/cache"
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	sourcemocks "github.com/nicholas-fedor/gofi/internal/source/mocks"
 )
@@ -67,7 +67,7 @@ func TestServe(t *testing.T) {
 		assert.Same(t, server, src.Searcher)
 		assert.Same(t, server, src.Art, "the server fetches its covers, past the cache")
 		assert.Same(t, server, src.Report, "the server hears of its plays")
-		assert.Equal(t, media.AlbumSorts(), src.Sorts)
+		assert.Equal(t, catalog.AlbumSorts(), src.Sorts)
 	})
 
 	t.Run("failed", func(t *testing.T) {
@@ -84,9 +84,9 @@ func TestServe(t *testing.T) {
 		assert.Nil(t, src.Art, "a server that could not be connected draws the art placeholder")
 		assert.Nil(t, src.Open, "it registers no player")
 		require.ErrorContains(t, src.Err, "connect parlor")
-		assert.Equal(t, media.AlbumSorts(), src.Sorts)
+		assert.Equal(t, catalog.AlbumSorts(), src.Sorts)
 
-		page, err := src.Browser.Albums(t.Context(), media.AlbumQuery{Artist: "", Offset: 0, Limit: 10})
+		page, err := src.Browser.Albums(t.Context(), catalog.AlbumQuery{Artist: "", Offset: 0, Limit: 10})
 		require.ErrorIs(t, err, refused)
 		assert.Empty(t, page.Items)
 
@@ -95,17 +95,17 @@ func TestServe(t *testing.T) {
 		assert.Empty(t, tracks)
 
 		require.NotNil(t, src.Artists, "its Artists tab lists the reason")
-		artists, err := src.Artists.Artists(t.Context(), media.ListQuery{Offset: 0, Limit: 10})
+		artists, err := src.Artists.Artists(t.Context(), catalog.ListQuery{Offset: 0, Limit: 10})
 		require.ErrorIs(t, err, refused)
 		assert.Empty(t, artists.Items)
 
 		require.NotNil(t, src.Tracks, "its Tracks tab lists the reason")
-		all, err := src.Tracks.Tracks(t.Context(), media.ListQuery{Offset: 0, Limit: 10})
+		all, err := src.Tracks.Tracks(t.Context(), catalog.ListQuery{Offset: 0, Limit: 10})
 		require.ErrorIs(t, err, refused)
 		assert.Empty(t, all.Items)
 
-		results, err := src.Searcher.Search(t.Context(), "mezzanine", media.KindAll, 5)
+		results, err := src.Searcher.Search(t.Context(), "mezzanine", catalog.KindAll, 5)
 		require.ErrorIs(t, err, refused)
-		assert.Equal(t, media.Results{}, results)
+		assert.Equal(t, catalog.Results{}, results)
 	})
 }

@@ -10,9 +10,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/library/availability"
 
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
-	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
@@ -36,18 +36,18 @@ const (
 // tracks and Recently played counts 1,204 plays. The user's four playlists follow them.
 //
 // Returns:
-//   - []media.Playlist: the rows.
+//   - []catalog.Playlist: the rows.
 //
 //nolint:mnd // The counts, IDs and lengths are the boards' data.
-func OwnPlaylistRows() []media.Playlist {
-	rows := make([]media.Playlist, 0, OwnRows)
+func OwnPlaylistRows() []catalog.Playlist {
+	rows := make([]catalog.Playlist, 0, OwnRows)
 
 	rows = append(rows,
-		media.Playlist{
+		catalog.Playlist{
 			Source: source.PlaylistsKey, Ref: library.FavoritesRef, Title: "Favorites", Owner: library.Owner,
 			Count: 128, Duration: HMS(8, 41, 12),
 		},
-		media.Playlist{
+		catalog.Playlist{
 			Source: source.PlaylistsKey, Ref: library.RecentRef, Title: "Recently played", Owner: library.Owner,
 			Count: PlayCount, Duration: 0,
 		},
@@ -67,7 +67,7 @@ func OwnPlaylistRows() []media.Playlist {
 	}
 
 	for _, each := range mine {
-		rows = append(rows, media.Playlist{
+		rows = append(rows, catalog.Playlist{
 			Source: source.PlaylistsKey, Ref: library.Ref(each.id), Title: each.title, Owner: library.Owner,
 			Count: each.tracks, Duration: each.length,
 		})

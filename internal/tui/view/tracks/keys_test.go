@@ -12,7 +12,7 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	sourcemocks "github.com/nicholas-fedor/gofi/internal/source/mocks"
@@ -76,7 +76,7 @@ func TestTrackKeys(t *testing.T) {
 func TestTrackBottomUnknownTotal(t *testing.T) {
 	t.Parallel()
 
-	state, browser, _ := shownTracks(t, 250, media.TotalUnknown)
+	state, browser, _ := shownTracks(t, 250, catalog.TotalUnknown)
 
 	cmd, handled := press(state, "G")
 	require.True(t, handled)

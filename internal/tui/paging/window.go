@@ -9,7 +9,7 @@ import (
 	"math"
 	"slices"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 )
 
 // Window holds a list the TUI loads lazily, one page at a time, such as the albums of a source.
@@ -27,7 +27,7 @@ type Window[T any] struct {
 	err error
 	// size is how many rows a page holds.
 	size int
-	// total is how many rows the listing holds, or [media.TotalUnknown] until a page reports
+	// total is how many rows the listing holds, or [catalog.TotalUnknown] until a page reports
 	// it or a short page ends the listing.
 	total int
 }
@@ -58,7 +58,7 @@ func NewWindow[T any](size int) *Window[T] {
 		loading: map[int]struct{}{},
 		err:     nil,
 		size:    size,
-		total:   media.TotalUnknown,
+		total:   catalog.TotalUnknown,
 	}
 }
 
@@ -84,7 +84,7 @@ func (w *Window[T]) Missing(cursor, visible int) []int {
 	reach := max(visible, 0) + prefetchRows
 	first, last := max(cursor-reach, 0), cursor+reach
 
-	if w.total != media.TotalUnknown {
+	if w.total != catalog.TotalUnknown {
 		last = min(last, w.total-1)
 	}
 
@@ -120,7 +120,7 @@ func (w *Window[T]) Missing(cursor, visible int) []int {
 // Parameters:
 //   - index: the index of the page.
 //   - page: the page the source returned.
-func (w *Window[T]) Store(index int, page media.Page[T]) {
+func (w *Window[T]) Store(index int, page catalog.Page[T]) {
 	if !w.land(index) {
 		return
 	}
@@ -232,7 +232,7 @@ func (w *Window[T]) All() iter.Seq[T] {
 //     page.
 //   - bool: whether more rows may follow, which holds while the total is unknown.
 func (w *Window[T]) Length() (int, bool) {
-	if w.total != media.TotalUnknown {
+	if w.total != catalog.TotalUnknown {
 		return w.total, false
 	}
 
@@ -285,7 +285,7 @@ func (w *Window[T]) Reset() {
 	clear(w.loading)
 
 	w.err = nil
-	w.total = media.TotalUnknown
+	w.total = catalog.TotalUnknown
 }
 
 // Err returns the last failure to load a page since the last reset.
@@ -332,7 +332,7 @@ func (w *Window[T]) land(index int) bool {
 // Parameters:
 //   - n: the row count a page reports or implies.
 func (w *Window[T]) limit(n int) {
-	if w.total == media.TotalUnknown || n < w.total {
+	if w.total == catalog.TotalUnknown || n < w.total {
 		w.total = n
 	}
 }

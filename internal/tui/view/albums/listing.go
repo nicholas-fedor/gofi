@@ -9,8 +9,8 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
-	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/tui/artwork"
 	"github.com/nicholas-fedor/gofi/internal/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/view"
@@ -20,8 +20,8 @@ import (
 // Albums returns the albums that have loaded.
 //
 // Returns:
-//   - [iter.Seq][media.Album]: the albums, in the listing's order.
-func (s *State) Albums() iter.Seq[media.Album] {
+//   - [iter.Seq][catalog.Album]: the albums, in the listing's order.
+func (s *State) Albums() iter.Seq[catalog.Album] {
 	return s.albums.All()
 }
 
@@ -39,8 +39,8 @@ func (s *State) Artist() Artist {
 // too.
 //
 // Returns:
-//   - media.AlbumSort: the order.
-func (s *State) ArtistOrder() media.AlbumSort {
+//   - catalog.AlbumSort: the order.
+func (s *State) ArtistOrder() catalog.AlbumSort {
 	return s.order.supported(s.order.artist)
 }
 
@@ -206,16 +206,16 @@ func (s *State) Open() tea.Cmd {
 // that order, and recently added otherwise.
 //
 // Returns:
-//   - media.AlbumSort: the order.
-func (s *State) Order() media.AlbumSort {
+//   - catalog.AlbumSort: the order.
+func (s *State) Order() catalog.AlbumSort {
 	return s.order.inUse(s.artist)
 }
 
 // Orders returns the orders the active source lists albums in, as the sort menu lists them.
 //
 // Returns:
-//   - []media.AlbumSort: the orders, in menu order, in a new slice.
-func (s *State) Orders() []media.AlbumSort {
+//   - []catalog.AlbumSort: the orders, in menu order, in a new slice.
+func (s *State) Orders() []catalog.AlbumSort {
 	return slices.Clone(s.order.offered)
 }
 
@@ -227,10 +227,10 @@ func (s *State) Orders() []media.AlbumSort {
 //   - height: the height of the panel, including its border.
 //
 // Returns:
-//   - []media.Album: the loaded albums in view, in order.
-func (s *State) Shown(width, height int) []media.Album {
+//   - []catalog.Album: the loaded albums in view, in order.
+func (s *State) Shown(width, height int) []catalog.Album {
 	first, cards := s.grid.Span(width, height, s.albums.Cursor(), s.albums.Bound())
-	shown := make([]media.Album, 0, cards)
+	shown := make([]catalog.Album, 0, cards)
 
 	for i := first; i < first+cards; i++ {
 		if album, ok := s.albums.Row(i); ok {

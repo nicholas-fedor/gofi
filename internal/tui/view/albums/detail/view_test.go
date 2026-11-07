@@ -11,7 +11,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/canvas"
@@ -308,30 +308,30 @@ func TestDetailText(t *testing.T) {
 	t.Parallel()
 
 	// short is a track shorter than a minute, whose length rounds up to one minute.
-	short := media.Track{
+	short := catalog.Track{
 		Source: source.LocalKey, Ref: "single/1", Title: "Intro", Artist: "", Album: "", Year: 0, Duration: 45 * time.Second,
 	}
 
 	// tests lists each album, its tracks once loaded, and the text it shows.
 	tests := []struct {
 		name   string
-		album  media.Album
-		tracks []media.Track
+		album  catalog.Album
+		tracks []catalog.Track
 		meta   string
 		footer string
 		loaded bool
 	}{
 		{"board", designtest.DetailAlbum(), designtest.DetailTracks(), "1998  ·  Trip hop  ·  11 tracks  ·  63 min", "11 tracks · 63:23", true},
-		{"unknown while loading", media.Album{Source: source.LocalKey, Ref: "x", Title: "X"}, nil, "", "", false},
+		{"unknown while loading", catalog.Album{Source: source.LocalKey, Ref: "x", Title: "X"}, nil, "", "", false},
 		{
 			"summed once loaded",
-			media.Album{Source: source.LocalKey, Ref: "x", Title: "X", Year: 12},
-			[]media.Track{short},
+			catalog.Album{Source: source.LocalKey, Ref: "x", Title: "X", Year: 12},
+			[]catalog.Track{short},
 			"1 track  ·  1 min", "1 track · 0:45", true,
 		},
 		{
 			"empty album",
-			media.Album{Source: source.LocalKey, Ref: "x", Title: "X", Year: 2001},
+			catalog.Album{Source: source.LocalKey, Ref: "x", Title: "X", Year: 2001},
 			nil,
 			"2001  ·  0 tracks", "0 tracks", true,
 		},

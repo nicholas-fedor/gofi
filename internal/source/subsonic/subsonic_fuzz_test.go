@@ -12,7 +12,7 @@ import (
 	"testing"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 )
 
 // maxFuzzBody is the largest response body the fuzz target reads, which holds every seed and
@@ -85,8 +85,8 @@ func FuzzDecode(f *testing.F) {
 //   - resp: the decoded response.
 //
 // Returns:
-//   - []media.Track: the playable tracks.
-func responseTracks(server *server, resp *response) []media.Track {
+//   - []catalog.Track: the playable tracks.
+func responseTracks(server *server, resp *response) []catalog.Track {
 	var songs []Song
 
 	if resp.SearchResult3 != nil {
@@ -101,7 +101,7 @@ func responseTracks(server *server, resp *response) []media.Track {
 		songs = append(songs, resp.Playlist.Entry...)
 	}
 
-	return media.Playable(songs, server.track)
+	return catalog.Playable(songs, server.track)
 }
 
 // convertListings turns the artists, albums and playlists of every result a response holds
@@ -112,16 +112,16 @@ func responseTracks(server *server, resp *response) []media.Track {
 //   - resp: the decoded response.
 func convertListings(server *server, resp *response) {
 	if resp.SearchResult3 != nil {
-		media.Convert(resp.SearchResult3.Artist, server.artist)
-		media.Convert(resp.SearchResult3.Album, server.album)
+		catalog.Convert(resp.SearchResult3.Artist, server.artist)
+		catalog.Convert(resp.SearchResult3.Album, server.album)
 	}
 
 	if resp.AlbumList2 != nil {
-		media.Convert(resp.AlbumList2.Album, server.album)
+		catalog.Convert(resp.AlbumList2.Album, server.album)
 	}
 
 	if resp.Artist != nil {
-		media.Convert(resp.Artist.Album, server.album)
+		catalog.Convert(resp.Artist.Album, server.album)
 	}
 
 	if resp.Album != nil && resp.Album.Album != nil {
@@ -129,12 +129,12 @@ func convertListings(server *server, resp *response) {
 	}
 
 	if resp.Artists != nil {
-		media.Convert(flatten(resp.Artists.Index), server.artist)
+		catalog.Convert(flatten(resp.Artists.Index), server.artist)
 	}
 
 	if resp.Playlists != nil {
 		server.keepCovers(resp.Playlists.Playlist)
-		media.Convert(resp.Playlists.Playlist, server.playlist)
+		catalog.Convert(resp.Playlists.Playlist, server.playlist)
 	}
 
 	if resp.Playlist != nil && resp.Playlist.Playlist != nil {
@@ -148,7 +148,7 @@ func convertListings(server *server, resp *response) {
 // Parameters:
 //   - t: the test.
 //   - track: the track.
-func checkTrack(t *testing.T, track *media.Track) {
+func checkTrack(t *testing.T, track *catalog.Track) {
 	t.Helper()
 
 	if track.Ref == "" || track.Format.Bitrate < 0 {

@@ -9,7 +9,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/tui/artwork"
 	"github.com/nicholas-fedor/gofi/internal/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
@@ -49,7 +49,7 @@ func TestCardTile(t *testing.T) {
 func TestArt(t *testing.T) {
 	t.Parallel()
 
-	shown := []media.Album{{Source: "local", Ref: "moon-safari"}, {Source: "local", Ref: "mezzanine"}}
+	shown := []catalog.Album{{Source: "local", Ref: "moon-safari"}, {Source: "local", Ref: "mezzanine"}}
 
 	assert.Equal(t, []artwork.Want{
 		{Source: "local", Album: "moon-safari", BG: theme.Background, Size: CardTile()},
@@ -91,7 +91,7 @@ func TestDrawCards(t *testing.T) {
 
 	DrawCards(cv, &area, &inside, &Cards{
 		Rows:   rows,
-		Cover:  func(*media.Album) *artwork.Tile { return nil },
+		Cover:  func(*catalog.Album) *artwork.Tile { return nil },
 		Tag:    func(index int) any { return index },
 		Shown:  []table.Row{card(0), card(1), card(2), note},
 		First:  0,

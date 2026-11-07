@@ -4,7 +4,7 @@
 package playlists
 
 import (
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/tui/artwork"
 	"github.com/nicholas-fedor/gofi/internal/tui/canvas"
@@ -25,7 +25,7 @@ type look struct {
 	// favorites tells which tracks of the detail are favorites.
 	favorites view.Marks
 	// cover returns the cover of a grid's card, or nil while the placeholder shows.
-	cover func(playlist *media.Album) *artwork.Tile
+	cover func(playlist *catalog.Album) *artwork.Tile
 	// detailCover is the cover of the detail's playlist, or nil while the placeholder shows.
 	detailCover *artwork.Tile
 	// menus are the source and sort pickers of the listing's top border.
@@ -49,11 +49,11 @@ func (s *State) Draw(cv *canvas.Canvas, area *layout.Rect, frame *view.Frame, pa
 	bg := pal.Theme.Color(theme.Background)
 	drawn := look{
 		favorites: frame.Marks,
-		cover: func(album *media.Album) *artwork.Tile {
+		cover: func(album *catalog.Album) *artwork.Tile {
 			return frame.Covers.Cover(album.Source, album.Ref, grid.CardTile(), bg)
 		},
 		detailCover: nil,
-		menus:       s.pickers.Segments(s.source, caption.SortName(media.SortAdded), area.Width, pal),
+		menus:       s.pickers.Segments(s.source, caption.SortName(catalog.SortAdded), area.Width, pal),
 	}
 
 	if s.detail != nil {
@@ -127,7 +127,7 @@ func drawList(
 
 	spec := grid.Panel(head(look, false), state.playlists, area.Width, pos.Offset, visible, pal)
 	inside := style.DrawPanel(cv, area, &spec, pal)
-	build := func(playlist *media.Album) table.Row { return playlistRow(playlist, playing) }
+	build := func(playlist *catalog.Album) table.Row { return playlistRow(playlist, playing) }
 
 	tbl := table.Table{
 		Columns:   columnsOf(&inside, state.key),
@@ -162,7 +162,7 @@ func drawGrid(
 	first, count := state.grid.Span(area.Width, area.Height, state.playlists.Cursor(), state.playlists.Bound())
 	spec := grid.Panel(head(look, true), state.playlists, area.Width, first, count, pal)
 	inside := style.DrawPanel(cv, area, &spec, pal)
-	build := func(playlist *media.Album) table.Row { return cardRow(playlist, playing) }
+	build := func(playlist *catalog.Album) table.Row { return cardRow(playlist, playing) }
 
 	grid.DrawCards(cv, area, &inside, &grid.Cards{
 		Rows:   state.playlists,

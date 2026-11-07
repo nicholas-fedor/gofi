@@ -16,8 +16,8 @@ import (
 
 	"github.com/nicholas-fedor/gofi/e2e/fake/subsonictest"
 	"github.com/nicholas-fedor/gofi/internal/accounts"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
-	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
 	"github.com/nicholas-fedor/gofi/internal/settings"
@@ -426,7 +426,7 @@ func TestKindConnect(t *testing.T) {
 
 	ctx := t.Context()
 	client, count := countingClient()
-	query := media.AlbumQuery{Artist: "", Offset: 0, Limit: 10}
+	query := catalog.AlbumQuery{Artist: "", Offset: 0, Limit: 10}
 	acct := accounts.Account{Kind: accounts.KindSubsonic, Name: "attic", URL: fake.URL, Server: "navidrome", ID: 3}
 	keyed := map[string]secrets.Secret{"apikey": secrets.New(subsonictest.CatalogKey)}
 

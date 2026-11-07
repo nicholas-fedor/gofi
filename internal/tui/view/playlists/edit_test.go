@@ -10,10 +10,10 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/format"
 	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
-	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/view"
@@ -176,7 +176,7 @@ func TestWrapped(t *testing.T) {
 //   - t: the test.
 //   - msgs: the messages a key sent.
 //   - playlist: the playlist's row.
-func assertDeleteAsk(t *testing.T, msgs []tea.Msg, playlist *media.Album) {
+func assertDeleteAsk(t *testing.T, msgs []tea.Msg, playlist *catalog.Album) {
 	t.Helper()
 
 	require.Len(t, msgs, 1)

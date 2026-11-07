@@ -9,8 +9,8 @@ import (
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/format"
-	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/widget/table"
@@ -166,11 +166,11 @@ func drawItem(cv *canvas.Canvas, row int, cols *columns, state *State, line *res
 //   - held: whether the track does not play in full, which dims its row.
 //
 //nolint:nonamedreturns // Same-type returns need names.
-func heldBackText(track *media.Track, access media.Availability) (length, label string, held bool) {
+func heldBackText(track *catalog.Track, access catalog.Availability) (length, label string, held bool) {
 	length = format.Length(track.Duration)
 
 	switch {
-	case access == media.Available:
+	case access == catalog.Available:
 		return length, "", false
 	case accounts.PlaysVideos(track.Source):
 		return table.Unavailable, "", true
@@ -186,7 +186,7 @@ func heldBackText(track *media.Track, access media.Availability) (length, label 
 //
 // Returns:
 //   - int: the number of artists, albums, tracks and playlists together.
-func resultCount(results *media.Results) int {
+func resultCount(results *catalog.Results) int {
 	return len(results.Artists) + len(results.Albums) + len(results.Tracks) + len(results.Playlists)
 }
 
@@ -200,7 +200,7 @@ func resultCount(results *media.Results) int {
 //
 // Returns:
 //   - string: the album or the channel, or "" when unknown.
-func trackDetail(group *sourceGroup, track *media.Track) string {
+func trackDetail(group *sourceGroup, track *catalog.Track) string {
 	if accounts.UserPosted(group.source.Key) {
 		return track.Artist
 	}

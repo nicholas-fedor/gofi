@@ -8,7 +8,7 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
@@ -38,7 +38,7 @@ type OwnItems interface {
 //   - error: the failure to load them, such as [ErrBadRef] for a ref no playlist of gofi's own
 //     has.
 func PlaylistItems(
-	ctx context.Context, lister source.PlaylistBrowser, warm source.Warmer, own OwnItems, from media.Origin,
+	ctx context.Context, lister source.PlaylistBrowser, warm source.Warmer, own OwnItems, from catalog.Origin,
 ) ([]playback.Item, error) {
 	if own != nil && !BuiltIn(from.Ref) {
 		id, err := ParseRef(from.Ref)
@@ -60,7 +60,7 @@ func PlaylistItems(
 	}
 
 	if warm != nil {
-		tracks = slices.DeleteFunc(tracks, func(track media.Track) bool { return warm.Unavailable(track.Ref) })
+		tracks = slices.DeleteFunc(tracks, func(track catalog.Track) bool { return warm.Unavailable(track.Ref) })
 	}
 
 	return playback.ListQueue(tracks, from), nil

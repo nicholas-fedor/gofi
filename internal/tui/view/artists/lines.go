@@ -4,8 +4,8 @@
 package artists
 
 import (
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/format"
-	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/tui/view"
 	"github.com/nicholas-fedor/gofi/internal/tui/widget/list"
@@ -27,7 +27,7 @@ func (s *State) albumLines(first, visible int) (string, []columnLine) {
 		return s.emptyCount(), nil
 	}
 
-	return s.albums.Count(), list.Lines(s.albums, first, visible, func(album *media.Album) columnLine {
+	return s.albums.Count(), list.Lines(s.albums, first, visible, func(album *catalog.Album) columnLine {
 		cells := []string{album.Title, format.Year(album.Year)}
 
 		return columnLine{cells: cells, gap: gapNone, playing: false, pending: false, favorite: false}
@@ -52,7 +52,7 @@ func (s *State) artistLines(first, visible int) []columnLine {
 	case s.noArtists():
 		return []columnLine{gapLine(gapEmpty)}
 	default:
-		return list.Lines(s.artists, first, visible, func(artist *media.Artist) columnLine {
+		return list.Lines(s.artists, first, visible, func(artist *catalog.Artist) columnLine {
 			return columnLine{
 				cells: []string{artist.Name}, gap: gapNone, playing: false, pending: false, favorite: false,
 			}

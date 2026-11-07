@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
@@ -206,27 +206,27 @@ func TestSortBy(t *testing.T) {
 	s, lineup := boardState(t)
 	lineupOf(s).list = []source.Connection{{Browser: files, Key: source.LocalKey, Name: "Local", Sorts: localSorts()}}
 
-	settle(t, s, s.SortBy(media.SortName))
+	settle(t, s, s.SortBy(catalog.SortName))
 
 	assert.Equal(t, uint64(2), lineup.gen, "a new order starts a new generation")
 	assert.Equal(t, 0, s.Cursor())
-	assert.Equal(t, media.SortName, s.Order())
+	assert.Equal(t, catalog.SortName, s.Order())
 	require.NotEmpty(t, files.Queries)
-	assert.Equal(t, media.AlbumQuery{Artist: "", Offset: 0, Limit: paging.DefaultPageSize, Sort: media.SortName},
+	assert.Equal(t, catalog.AlbumQuery{Artist: "", Offset: 0, Limit: paging.DefaultPageSize, Sort: catalog.SortName},
 		files.Queries[len(files.Queries)-1])
 
-	assert.Nil(t, s.SortBy(media.SortName), "the order in use lists nothing again")
+	assert.Nil(t, s.SortBy(catalog.SortName), "the order in use lists nothing again")
 
-	settle(t, s, s.SortBy(media.SortPlays))
-	assert.Equal(t, media.SortAdded, s.Order(), "an order the source does not offer lists as recently added")
+	settle(t, s, s.SortBy(catalog.SortPlays))
+	assert.Equal(t, catalog.SortAdded, s.Order(), "an order the source does not offer lists as recently added")
 	assert.Equal(t, uint64(3), lineup.gen)
 
 	s.Filter(Artist{Ref: "ar-1", Name: "Air"})
-	assert.Nil(t, s.SortBy(media.SortYear), "an artist's albums list by year already")
+	assert.Nil(t, s.SortBy(catalog.SortYear), "an artist's albums list by year already")
 
-	settle(t, s, s.SortBy(media.SortArtist))
-	assert.Equal(t, media.SortArtist, s.ArtistOrder())
-	assert.Equal(t, media.SortPlays, s.order.all, "the order chosen for every album stays")
+	settle(t, s, s.SortBy(catalog.SortArtist))
+	assert.Equal(t, catalog.SortArtist, s.ArtistOrder())
+	assert.Equal(t, catalog.SortPlays, s.order.all, "the order chosen for every album stays")
 }
 
 // TestListFavorites covers Favorites only:
@@ -249,7 +249,7 @@ func TestListFavorites(t *testing.T) {
 	length, _ := s.Length()
 	assert.Equal(t, 4, length)
 
-	settle(t, s, s.SortBy(media.SortAdded))
+	settle(t, s, s.SortBy(catalog.SortAdded))
 	assert.False(t, s.FavoritesOnly(), "an order lists every album again")
 }
 
@@ -268,7 +268,7 @@ func TestSortsSide(t *testing.T) {
 	assert.Equal(t, 0, side.InUse())
 
 	settle(t, s, side.Sort(3))
-	assert.Equal(t, media.SortYear, s.Order())
+	assert.Equal(t, catalog.SortYear, s.Order())
 	assert.Equal(t, 3, side.InUse())
 
 	settle(t, s, side.Sort(4))

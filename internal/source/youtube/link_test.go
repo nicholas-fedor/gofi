@@ -20,7 +20,7 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e/fake/googletest"
 	"github.com/nicholas-fedor/gofi/e2e/fake/ytdlptest"
 	"github.com/nicholas-fedor/gofi/internal/accounts"
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source"
@@ -313,9 +313,9 @@ func TestGoogleLinkFails(t *testing.T) {
 // sourcesQuery returns the first page of a listing.
 //
 // Returns:
-//   - media.ListQuery: the page.
-func sourcesQuery() media.ListQuery {
-	return media.ListQuery{Offset: 0, Limit: 50}
+//   - catalog.ListQuery: the page.
+func sourcesQuery() catalog.ListQuery {
+	return catalog.ListQuery{Offset: 0, Limit: 50}
 }
 
 // TestNoSecretLeaks covers every failure of a Google account, from the sign-in to the library.

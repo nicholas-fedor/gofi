@@ -11,7 +11,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 )
 
 // countedBrowser is a browser whose albums report their size. When artists is set, its artists
@@ -41,23 +41,23 @@ var (
 )
 
 // Albums reports the album count.
-func (b *countedBrowser) Albums(context.Context, media.AlbumQuery) (media.Page[media.Album], error) {
-	return media.Page[media.Album]{Items: nil, Total: b.albums}, b.fails("albums")
+func (b *countedBrowser) Albums(context.Context, catalog.AlbumQuery) (catalog.Page[catalog.Album], error) {
+	return catalog.Page[catalog.Album]{Items: nil, Total: b.albums}, b.fails("albums")
 }
 
 // AlbumTracks lists nothing.
-func (*countedBrowser) AlbumTracks(context.Context, string) ([]media.Track, error) {
+func (*countedBrowser) AlbumTracks(context.Context, string) ([]catalog.Track, error) {
 	return nil, nil
 }
 
 // Artists reports the artist count.
-func (b *countedBrowser) Artists(context.Context, media.ListQuery) (media.Page[media.Artist], error) {
-	return media.Page[media.Artist]{Items: nil, Total: b.artists}, b.fails("artists")
+func (b *countedBrowser) Artists(context.Context, catalog.ListQuery) (catalog.Page[catalog.Artist], error) {
+	return catalog.Page[catalog.Artist]{Items: nil, Total: b.artists}, b.fails("artists")
 }
 
 // Tracks reports the track count.
-func (b *countedBrowser) Tracks(context.Context, media.ListQuery) (media.Page[media.Track], error) {
-	return media.Page[media.Track]{Items: nil, Total: b.tracks}, b.fails("tracks")
+func (b *countedBrowser) Tracks(context.Context, catalog.ListQuery) (catalog.Page[catalog.Track], error) {
+	return catalog.Page[catalog.Track]{Items: nil, Total: b.tracks}, b.fails("tracks")
 }
 
 // fails returns err for the listing that fails.
@@ -70,12 +70,12 @@ func (b *countedBrowser) fails(listing string) error {
 }
 
 // Albums reports the album count.
-func (b albumsOnly) Albums(context.Context, media.AlbumQuery) (media.Page[media.Album], error) {
-	return media.Page[media.Album]{Items: nil, Total: b.albums}, nil
+func (b albumsOnly) Albums(context.Context, catalog.AlbumQuery) (catalog.Page[catalog.Album], error) {
+	return catalog.Page[catalog.Album]{Items: nil, Total: b.albums}, nil
 }
 
 // AlbumTracks lists nothing.
-func (albumsOnly) AlbumTracks(context.Context, string) ([]media.Track, error) {
+func (albumsOnly) AlbumTracks(context.Context, string) ([]catalog.Track, error) {
 	return nil, nil
 }
 
@@ -105,18 +105,18 @@ func TestCountListings(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, Totals{Albums: 1046, Artists: 336, Tracks: 8412}, totals)
 
-	totals, err = CountListings(t.Context(), counted(&countedBrowser{err: nil, failing: "", albums: 12, artists: 3, tracks: media.TotalUnknown}))
+	totals, err = CountListings(t.Context(), counted(&countedBrowser{err: nil, failing: "", albums: 12, artists: 3, tracks: catalog.TotalUnknown}))
 	require.NoError(t, err)
-	assert.Equal(t, Totals{Albums: 12, Artists: 3, Tracks: media.TotalUnknown}, totals)
+	assert.Equal(t, Totals{Albums: 12, Artists: 3, Tracks: catalog.TotalUnknown}, totals)
 
 	totals, err = CountListings(t.Context(), &Connection{Browser: albumsOnly{albums: 2}})
 	require.NoError(t, err)
-	assert.Equal(t, Totals{Albums: 2, Artists: media.TotalUnknown, Tracks: media.TotalUnknown}, totals)
+	assert.Equal(t, Totals{Albums: 2, Artists: catalog.TotalUnknown, Tracks: catalog.TotalUnknown}, totals)
 
 	undeclared := &Connection{Browser: &countedBrowser{err: nil, failing: "", albums: 5, artists: 3, tracks: 9}}
 	totals, err = CountListings(t.Context(), undeclared)
 	require.NoError(t, err)
-	assert.Equal(t, Totals{Albums: 5, Artists: media.TotalUnknown, Tracks: media.TotalUnknown}, totals)
+	assert.Equal(t, Totals{Albums: 5, Artists: catalog.TotalUnknown, Tracks: catalog.TotalUnknown}, totals)
 
 	for _, listing := range []string{"albums", "artists", "tracks"} {
 		_, err = CountListings(t.Context(), counted(&countedBrowser{err: errCount, failing: listing, albums: 1, artists: 1, tracks: 1}))

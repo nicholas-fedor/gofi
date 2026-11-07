@@ -13,8 +13,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
-	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/view"
@@ -27,7 +27,7 @@ type favoritesFake struct {
 	// asked are the kind, the key and the page each call asked for.
 	asked []string
 	// page is what every call returns.
-	page media.Page[favorites.Favorite]
+	page catalog.Page[favorites.Favorite]
 }
 
 // errFavorites is the failure of a favorites query.
@@ -45,11 +45,11 @@ var _ view.FavoriteLister = (*favoritesFake)(nil)
 //   - query: the page asked for.
 //
 // Returns:
-//   - media.Page[favorites.Favorite]: the page.
+//   - catalog.Page[favorites.Favorite]: the page.
 //   - error: f.err.
 func (f *favoritesFake) From(
-	_ context.Context, kind favorites.Kind, key string, query media.ListQuery,
-) (media.Page[favorites.Favorite], error) {
+	_ context.Context, kind favorites.Kind, key string, query catalog.ListQuery,
+) (catalog.Page[favorites.Favorite], error) {
 	f.asked = append(f.asked, fmt.Sprintf("%s %s %d+%d", kind, key, query.Offset, query.Limit))
 
 	return f.page, f.err
@@ -65,7 +65,7 @@ func TestUpdate(t *testing.T) {
 
 	require.NotNil(t, openActive(state))
 
-	page := media.Page[media.Track]{Items: designtest.TrackListing(source.LocalKey, 3), Total: 3}
+	page := catalog.Page[catalog.Track]{Items: designtest.TrackListing(source.LocalKey, 3), Total: 3}
 	cmd, ok := state.Update(pageMsg{Err: nil, Key: source.LocalKey, Page: page, Index: 0, Gen: 1})
 	assert.True(t, ok)
 	assert.Nil(t, cmd)
@@ -84,18 +84,18 @@ func TestFavoriteBrowser(t *testing.T) {
 	t.Parallel()
 
 	angel := favorites.Favorite{Source: source.LocalKey, Ref: "/m/angel.flac", Title: "Angel", Kind: favorites.KindTrack}
-	lister := &favoritesFake{err: nil, asked: nil, page: media.Page[favorites.Favorite]{
+	lister := &favoritesFake{err: nil, asked: nil, page: catalog.Page[favorites.Favorite]{
 		Items: []favorites.Favorite{angel}, Total: 2,
 	}}
 
-	page, err := favoriteTracks{lister: lister, key: source.LocalKey}.Tracks(t.Context(), media.ListQuery{Offset: 1, Limit: 1})
+	page, err := favoriteTracks{lister: lister, key: source.LocalKey}.Tracks(t.Context(), catalog.ListQuery{Offset: 1, Limit: 1})
 	require.NoError(t, err)
 	assert.Equal(t, 2, page.Total)
-	assert.Equal(t, []media.Track{angel.AsTrack()}, page.Items)
+	assert.Equal(t, []catalog.Track{angel.AsTrack()}, page.Items)
 	assert.Equal(t, []string{"track " + source.LocalKey + " 1+1"}, lister.asked)
 
 	lister.err = errFavorites
 
-	_, err = favoriteTracks{lister: lister, key: source.LocalKey}.Tracks(t.Context(), media.ListQuery{})
+	_, err = favoriteTracks{lister: lister, key: source.LocalKey}.Tracks(t.Context(), catalog.ListQuery{})
 	require.ErrorIs(t, err, errFavorites)
 }

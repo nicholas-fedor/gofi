@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 )
 
 // MetaSeparator joins the parts of a detail's meta row, which the board spaces wider than the
@@ -25,7 +25,7 @@ const MetaSeparator = "  ·  "
 // Returns:
 //   - int: the track count, or -1 when unknown.
 //   - [time.Duration]: the length, or 0 when unknown.
-func Totals(album *media.Album, list *List) (int, time.Duration) {
+func Totals(album *catalog.Album, list *List) (int, time.Duration) {
 	count := -1
 
 	switch {
@@ -57,7 +57,7 @@ func Totals(album *media.Album, list *List) (int, time.Duration) {
 // Returns:
 //   - audio.Format: the shared format without a bitrate, or the zero format when there are
 //     no tracks.
-func SharedFormat(tracks []media.Track) audio.Format {
+func SharedFormat(tracks []catalog.Track) audio.Format {
 	if len(tracks) == 0 {
 		return audio.Format{}
 	}

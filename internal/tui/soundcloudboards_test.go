@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
-	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/tui/keymap"
 	playlistsview "github.com/nicholas-fedor/gofi/internal/tui/view/playlists"
 	searchview "github.com/nicholas-fedor/gofi/internal/tui/view/search"
@@ -190,8 +190,8 @@ func soundcloudLineup() []tuiview.Choice {
 // lengths.
 //
 // Returns:
-//   - []media.Playlist: the playlists.
-func soundcloudPlaylistRows() []media.Playlist {
+//   - []catalog.Playlist: the playlists.
+func soundcloudPlaylistRows() []catalog.Playlist {
 	// playlists lists the board's rows with their track counts and lengths.
 	playlists := []struct {
 		ref, title, owner string
@@ -206,10 +206,10 @@ func soundcloudPlaylistRows() []media.Playlist {
 		{"soundcloud:playlists:804", "Ambient Mornings", "Field Notes", designtest.HMS(1, 22, 9), 18},
 	}
 
-	rows := make([]media.Playlist, 0, len(playlists))
+	rows := make([]catalog.Playlist, 0, len(playlists))
 
 	for _, each := range playlists {
-		rows = append(rows, media.Playlist{
+		rows = append(rows, catalog.Playlist{
 			Source: boardSoundCloudKey, Ref: each.ref, Title: each.title, Owner: each.owner, Count: each.tracks,
 			Duration: each.length,
 		})
@@ -228,7 +228,7 @@ func soundcloudBoardPlayback() playback.State {
 
 	for i := range st.Queue {
 		st.Queue[i].Item.Source = boardSoundCloudKey
-		st.Queue[i].Item.From = media.Origin{Source: boardSoundCloudKey, Ref: soundcloud.LikesRef}
+		st.Queue[i].Item.From = catalog.Origin{Source: boardSoundCloudKey, Ref: soundcloud.LikesRef}
 	}
 
 	return st
@@ -250,11 +250,11 @@ func soundcloudSearchState(t *testing.T, rows int) *searchview.State {
 	t.Helper()
 
 	members := append(designtest.IdleSearchMembers(t), search.Participant{
-		Searcher: &designtest.Searcher{Reply: designtest.AnswerWith(0, media.Results{}, nil)},
+		Searcher: &designtest.Searcher{Reply: designtest.AnswerWith(0, catalog.Results{}, nil)},
 		Key:      boardSoundCloudKey, Name: soundcloudkind.Name, InSearch: true,
 	})
 
-	teardrop := media.Results{Tracks: []media.Track{{
+	teardrop := catalog.Results{Tracks: []catalog.Track{{
 		Source: source.LocalKey, Ref: "/music/teardrop.flac", Title: "Teardrop", Artist: "Massive Attack", Album: "Mezzanine",
 		Duration: designtest.MinSec(5, 29),
 	}}}
@@ -282,8 +282,8 @@ func soundcloudSearchState(t *testing.T, rows int) *searchview.State {
 // by their uploaders, and ten playlists, of which the board shows the first five.
 //
 // Returns:
-//   - media.Results: the matches.
-func soundcloudResults() media.Results {
+//   - catalog.Results: the matches.
+func soundcloudResults() catalog.Results {
 	// tracks lists the tracks in SoundCloud's order.
 	tracks := []struct {
 		title, uploader string
@@ -318,17 +318,17 @@ func soundcloudResults() media.Results {
 		{"Piano Covers", "Keys & Covers", 21},
 	}
 
-	found := media.Results{}
+	found := catalog.Results{}
 
 	for i, each := range tracks {
-		found.Tracks = append(found.Tracks, media.Track{
+		found.Tracks = append(found.Tracks, catalog.Track{
 			Source: boardSoundCloudKey, Ref: fmt.Sprintf("soundcloud:tracks:%d", 901+i), Title: each.title,
 			Artist: each.uploader, Duration: each.length,
 		})
 	}
 
 	for i, each := range playlists {
-		found.Playlists = append(found.Playlists, media.Playlist{
+		found.Playlists = append(found.Playlists, catalog.Playlist{
 			Source: boardSoundCloudKey, Ref: fmt.Sprintf("soundcloud:playlists:%d", 811+i), Title: each.title,
 			Owner: each.owner, Count: each.tracks,
 		})
@@ -345,15 +345,15 @@ func soundcloudResults() media.Results {
 //   - ref: the track.
 //
 // Returns:
-//   - media.Availability: the track's availability.
-func boardAvailability(_, ref string) media.Availability {
+//   - catalog.Availability: the track's availability.
+func boardAvailability(_, ref string) catalog.Availability {
 	switch ref {
 	case boardPreviewRef:
-		return media.PreviewOnly
+		return catalog.PreviewOnly
 	case boardBlockedRef:
-		return media.Unavailable
+		return catalog.Unavailable
 	default:
-		return media.Available
+		return catalog.Available
 	}
 }
 

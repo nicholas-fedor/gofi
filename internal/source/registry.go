@@ -12,7 +12,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 )
 
 // Registry holds the sources gofi lists by key, each with the player that plays it. It also
@@ -60,18 +60,18 @@ func (r *Registry) All() []Connection {
 //   - links: the links, in order.
 //
 // Returns:
-//   - []media.Track: the tracks the links name, in order.
+//   - []catalog.Track: the tracks the links name, in order.
 //   - int: the index of the one to play first, as the first link names it.
 //   - error: [ErrNoLinks] while no source reads links, or the failure of the first link that
 //     cannot be read. That failure names the link's place.
-func (r *Registry) Links(ctx context.Context, links []string) ([]media.Track, int, error) {
+func (r *Registry) Links(ctx context.Context, links []string) ([]catalog.Track, int, error) {
 	reader := r.linker()
 	if reader == nil {
 		return nil, 0, ErrNoLinks
 	}
 
 	var (
-		tracks []media.Track
+		tracks []catalog.Track
 		start  int
 	)
 

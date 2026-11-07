@@ -9,9 +9,9 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/library/stations/directory"
-	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/tui/view"
 	"github.com/nicholas-fedor/gofi/internal/tui/widget/form"
 	"github.com/nicholas-fedor/gofi/internal/tui/widget/list"
@@ -265,14 +265,14 @@ func (s *Browser) start() tea.Cmd {
 // Returns:
 //   - list.Pager[directory.Station]: the pager.
 func stationPager(dir Directory, name string, filters filters) list.Pager[directory.Station] {
-	return func(ctx context.Context, offset, limit int) (media.Page[directory.Station], error) {
+	return func(ctx context.Context, offset, limit int) (catalog.Page[directory.Station], error) {
 		query := filters.query(name, offset, limit)
 
 		found, err := dir.Search(ctx, &query)
 		if err != nil {
-			return media.Page[directory.Station]{}, fmt.Errorf("search stations: %w", err)
+			return catalog.Page[directory.Station]{}, fmt.Errorf("search stations: %w", err)
 		}
 
-		return media.Page[directory.Station]{Items: found, Total: media.TotalUnknown}, nil
+		return catalog.Page[directory.Station]{Items: found, Total: catalog.TotalUnknown}, nil
 	}
 }

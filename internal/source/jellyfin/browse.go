@@ -9,7 +9,7 @@ import (
 	"net/url"
 	"strconv"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 )
 
 // NameID names an artist together with the ID of its artist item, as [Item] lists an item's
@@ -78,9 +78,9 @@ const (
 // Returns:
 //   - []Item: the albums, fewer than page.Limit only at the end of the listing.
 //   - int: how many albums the whole listing holds.
-//   - error: [media.ErrUnsupportedSort] for a value that names no order, which sends no
+//   - error: [catalog.ErrUnsupportedSort] for a value that names no order, which sends no
 //     request. Otherwise the call failure.
-func (c *Client) Albums(ctx context.Context, userID string, page media.AlbumQuery) ([]Item, int, error) {
+func (c *Client) Albums(ctx context.Context, userID string, page catalog.AlbumQuery) ([]Item, int, error) {
 	sortBy, sortOrder, err := albumOrder(page.Sort)
 	if err != nil {
 		return nil, 0, err
@@ -156,25 +156,25 @@ func (c *Client) AlbumTracks(ctx context.Context, userID, albumID string) ([]Ite
 // Returns:
 //   - sortBy: the SortBy parameter.
 //   - sortOrder: the SortOrder parameter, one direction for each SortBy field.
-//   - err: [media.ErrUnsupportedSort] for a value that names no order.
+//   - err: [catalog.ErrUnsupportedSort] for a value that names no order.
 //
 //nolint:nonamedreturns // Same-type returns need names.
-func albumOrder(sort media.AlbumSort) (sortBy, sortOrder string, err error) {
+func albumOrder(sort catalog.AlbumSort) (sortBy, sortOrder string, err error) {
 	switch sort {
-	case media.SortAdded:
+	case catalog.SortAdded:
 		return "DateCreated,SortName", "Descending,Ascending", nil
-	case media.SortName:
+	case catalog.SortName:
 		return "SortName", "Ascending", nil
-	case media.SortArtist:
+	case catalog.SortArtist:
 		return "AlbumArtist,SortName", "Ascending,Ascending", nil
-	case media.SortYear:
+	case catalog.SortYear:
 		return "ProductionYear,SortName", "Ascending,Ascending", nil
-	case media.SortPlays:
+	case catalog.SortPlays:
 		return "PlayCount,SortName", "Descending,Ascending", nil
-	case media.SortRandom:
+	case catalog.SortRandom:
 		return "Random", "Ascending", nil
 	default:
-		return "", "", fmt.Errorf("albums: %w: %s", media.ErrUnsupportedSort, sort)
+		return "", "", fmt.Errorf("albums: %w: %s", catalog.ErrUnsupportedSort, sort)
 	}
 }
 

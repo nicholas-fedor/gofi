@@ -7,8 +7,8 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
-	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/local"
@@ -146,7 +146,7 @@ func markArtistsBoard(vw *view) {
 //   - vw: the state whose marks to set.
 //   - tracks: the listing.
 //   - titles: the titles of the favorites.
-func markTracks(vw *view, tracks []media.Track, titles ...string) {
+func markTracks(vw *view, tracks []catalog.Track, titles ...string) {
 	for i := range tracks {
 		if slices.Contains(titles, tracks[i].Title) {
 			vw.marks.Set(favorites.TrackKey(tracks[i].Source, tracks[i].Ref), true)
@@ -186,17 +186,17 @@ func boardToast(title, body string) toast.Stack {
 
 // boardFavoriteAlbums returns the local files' favorite albums as Favorites only lists them, newest
 // first, each with its track count and length.
-func boardFavoriteAlbums() []media.Album {
+func boardFavoriteAlbums() []catalog.Album {
 	order := []string{
 		"In Rainbows", "Mezzanine", "Selected Ambient Works 85–92", "Music Has the Right to Children", "Blue Lines",
 		"Ágætis byrjun", "Vespertine", "Loveless", "Kind of Blue", "Dummy", "Moon Safari", "Untrue",
 	}
 
 	all := designtest.BoardAlbums()
-	albums := make([]media.Album, 0, len(order))
+	albums := make([]catalog.Album, 0, len(order))
 
 	for _, title := range order {
-		at := slices.IndexFunc(all, func(album media.Album) bool { return album.Title == title })
+		at := slices.IndexFunc(all, func(album catalog.Album) bool { return album.Title == title })
 		albums = append(albums, all[at])
 	}
 

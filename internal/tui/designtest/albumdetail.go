@@ -9,7 +9,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/audio/output"
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/layout"
@@ -48,11 +48,11 @@ func DetailPanel() layout.Rect {
 // DetailAlbum returns the album the album detail board shows, as the local files list it.
 //
 // Returns:
-//   - media.Album: Mezzanine.
+//   - catalog.Album: Mezzanine.
 //
 //nolint:mnd // The length is the board's data.
-func DetailAlbum() media.Album {
-	return media.Album{
+func DetailAlbum() catalog.Album {
+	return catalog.Album{
 		Added: time.Time{}, Source: source.LocalKey, Ref: "mezzanine", Title: boardAlbum, Artist: boardArtist,
 		Genre: detailGenre, Year: boardYear, Tracks: detailTracks, Duration: MinSec(63, 23),
 	}
@@ -63,10 +63,10 @@ func DetailAlbum() media.Album {
 // "mezzanine/06" for Dissolved Girl.
 //
 // Returns:
-//   - []media.Track: the tracks, in album order.
+//   - []catalog.Track: the tracks, in album order.
 //
 //nolint:mnd // The format is the board's data.
-func DetailTracks() []media.Track {
+func DetailTracks() []catalog.Track {
 	tracks := MezzanineTracks()
 
 	for i := range tracks {

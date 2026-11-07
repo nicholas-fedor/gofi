@@ -11,8 +11,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/e2e/fixture"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
-	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/source/jellyfin"
 )
@@ -104,7 +104,7 @@ func TestJellyfinAlbums(t *testing.T) {
 
 	server, client := jellyfinClient(t)
 	ctx := t.Context()
-	page := media.AlbumQuery{Artist: "", Offset: 1, Limit: 5, Sort: media.SortAdded}
+	page := catalog.AlbumQuery{Artist: "", Offset: 1, Limit: 5, Sort: catalog.SortAdded}
 
 	_, _, err := client.Albums(ctx, "e2e-user", page)
 	require.ErrorIs(t, err, jellyfin.ErrBadCredentials)

@@ -14,8 +14,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
-	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/artwork"
@@ -143,12 +143,12 @@ func (l *fakeLineup) Tallied(key string, total int) {
 }
 
 // Album reports whether the album's Ref is marked.
-func (f favoriteRefs) Album(album *media.Album) bool {
+func (f favoriteRefs) Album(album *catalog.Album) bool {
 	return f[album.Ref]
 }
 
 // Artist reports that no artist is marked.
-func (favoriteRefs) Artist(*media.Artist) bool {
+func (favoriteRefs) Artist(*catalog.Artist) bool {
 	return false
 }
 
@@ -158,7 +158,7 @@ func (f favoriteRefs) Queued(item *playback.Item) bool {
 }
 
 // Track reports whether the track's Ref is marked.
-func (f favoriteRefs) Track(track *media.Track) bool {
+func (f favoriteRefs) Track(track *catalog.Track) bool {
 	return f[track.Ref]
 }
 

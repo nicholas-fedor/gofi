@@ -17,8 +17,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/e2e/fake/plextest"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
-	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
@@ -32,25 +32,25 @@ func TestServerPlaylists(t *testing.T) {
 	full, _ := plextest.Playlist("3")
 	empty, _ := plextest.Playlist("4")
 
-	page, err := server.Playlists(t.Context(), media.ListQuery{Offset: 0, Limit: 1})
+	page, err := server.Playlists(t.Context(), catalog.ListQuery{Offset: 0, Limit: 1})
 	require.NoError(t, err)
-	assert.Equal(t, media.Page[media.Playlist]{Items: []media.Playlist{{
+	assert.Equal(t, catalog.Page[catalog.Playlist]{Items: []catalog.Playlist{{
 		Source: plexKey, Ref: full, Title: "Playlist 3", Owner: "", Count: 5, Duration: 4 * time.Minute,
 	}}, Total: 2}, page)
 
-	page, err = server.Playlists(t.Context(), media.ListQuery{Offset: 1, Limit: 5})
+	page, err = server.Playlists(t.Context(), catalog.ListQuery{Offset: 1, Limit: 5})
 	require.NoError(t, err)
-	assert.Equal(t, []media.Playlist{{Source: plexKey, Ref: empty, Title: "Playlist 4"}}, page.Items)
+	assert.Equal(t, []catalog.Playlist{{Source: plexKey, Ref: empty, Title: "Playlist 4"}}, page.Items)
 
-	page, err = server.Playlists(t.Context(), media.ListQuery{Offset: 5, Limit: 5})
+	page, err = server.Playlists(t.Context(), catalog.ListQuery{Offset: 5, Limit: 5})
 	require.NoError(t, err)
-	assert.Equal(t, media.Page[media.Playlist]{Items: []media.Playlist{}, Total: 2}, page)
+	assert.Equal(t, catalog.Page[catalog.Playlist]{Items: []catalog.Playlist{}, Total: 2}, page)
 	assert.Equal(t, [][2]string{{"0", "1"}, {"1", "5"}, {"5", "5"}}, pageAt(t, count, "/playlists"))
 
 	before := count.total()
 
-	_, err = server.Playlists(t.Context(), media.ListQuery{Offset: 0, Limit: 0})
-	require.ErrorIs(t, err, media.ErrBadListQuery)
+	_, err = server.Playlists(t.Context(), catalog.ListQuery{Offset: 0, Limit: 0})
+	require.ErrorIs(t, err, catalog.ErrBadListQuery)
 	assert.Equal(t, before, count.total())
 }
 
@@ -183,7 +183,7 @@ func TestServerPlaylistArt(t *testing.T) {
 
 	checkArt(t, server, []artCase{{album: full, wantErr: source.ErrNoArt, noArt: true}})
 
-	_, err := server.Playlists(t.Context(), media.ListQuery{Offset: 0, Limit: 5})
+	_, err := server.Playlists(t.Context(), catalog.ListQuery{Offset: 0, Limit: 5})
 	require.NoError(t, err)
 
 	checkArt(t, server, []artCase{
@@ -210,7 +210,7 @@ func TestServerPlaylistsRenewToken(t *testing.T) {
 
 	fake.Expire()
 
-	page, err := listPlaylists(ctx, server, media.ListQuery{Offset: 0, Limit: 5})
+	page, err := listPlaylists(ctx, server, catalog.ListQuery{Offset: 0, Limit: 5})
 	require.NoError(t, err)
 	assert.Len(t, page.Items, 2)
 

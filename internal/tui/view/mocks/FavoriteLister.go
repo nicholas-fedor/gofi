@@ -10,8 +10,8 @@ package mocks
 import (
 	"context"
 
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
-	"github.com/nicholas-fedor/gofi/internal/media"
 	mock "github.com/stretchr/testify/mock"
 )
 
@@ -52,24 +52,24 @@ func (_m *MockFavoriteLister) EXPECT() *MockFavoriteLister_Expecter {
 }
 
 // From provides a mock function for the type MockFavoriteLister
-func (_mock *MockFavoriteLister) From(ctx context.Context, kind favorites.Kind, key string, query media.ListQuery) (media.Page[favorites.Favorite], error) {
+func (_mock *MockFavoriteLister) From(ctx context.Context, kind favorites.Kind, key string, query catalog.ListQuery) (catalog.Page[favorites.Favorite], error) {
 	ret := _mock.Called(ctx, kind, key, query)
 
 	if len(ret) == 0 {
 		panic("no return value specified for From")
 	}
 
-	var r0 media.Page[favorites.Favorite]
+	var r0 catalog.Page[favorites.Favorite]
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, favorites.Kind, string, media.ListQuery) (media.Page[favorites.Favorite], error)); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, favorites.Kind, string, catalog.ListQuery) (catalog.Page[favorites.Favorite], error)); ok {
 		return returnFunc(ctx, kind, key, query)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, favorites.Kind, string, media.ListQuery) media.Page[favorites.Favorite]); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, favorites.Kind, string, catalog.ListQuery) catalog.Page[favorites.Favorite]); ok {
 		r0 = returnFunc(ctx, kind, key, query)
 	} else {
-		r0 = ret.Get(0).(media.Page[favorites.Favorite])
+		r0 = ret.Get(0).(catalog.Page[favorites.Favorite])
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, favorites.Kind, string, media.ListQuery) error); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, favorites.Kind, string, catalog.ListQuery) error); ok {
 		r1 = returnFunc(ctx, kind, key, query)
 	} else {
 		r1 = ret.Error(1)
@@ -86,12 +86,12 @@ type MockFavoriteLister_From_Call struct {
 //   - ctx context.Context
 //   - kind favorites.Kind
 //   - key string
-//   - query media.ListQuery
+//   - query catalog.ListQuery
 func (_e *MockFavoriteLister_Expecter) From(ctx any, kind any, key any, query any) *MockFavoriteLister_From_Call {
 	return &MockFavoriteLister_From_Call{Call: _e.mock.On("From", ctx, kind, key, query)}
 }
 
-func (_c *MockFavoriteLister_From_Call) Run(run func(ctx context.Context, kind favorites.Kind, key string, query media.ListQuery)) *MockFavoriteLister_From_Call {
+func (_c *MockFavoriteLister_From_Call) Run(run func(ctx context.Context, kind favorites.Kind, key string, query catalog.ListQuery)) *MockFavoriteLister_From_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -105,9 +105,9 @@ func (_c *MockFavoriteLister_From_Call) Run(run func(ctx context.Context, kind f
 		if args[2] != nil {
 			arg2 = args[2].(string)
 		}
-		var arg3 media.ListQuery
+		var arg3 catalog.ListQuery
 		if args[3] != nil {
-			arg3 = args[3].(media.ListQuery)
+			arg3 = args[3].(catalog.ListQuery)
 		}
 		run(
 			arg0,
@@ -119,12 +119,12 @@ func (_c *MockFavoriteLister_From_Call) Run(run func(ctx context.Context, kind f
 	return _c
 }
 
-func (_c *MockFavoriteLister_From_Call) Return(page media.Page[favorites.Favorite], err error) *MockFavoriteLister_From_Call {
+func (_c *MockFavoriteLister_From_Call) Return(page catalog.Page[favorites.Favorite], err error) *MockFavoriteLister_From_Call {
 	_c.Call.Return(page, err)
 	return _c
 }
 
-func (_c *MockFavoriteLister_From_Call) RunAndReturn(run func(ctx context.Context, kind favorites.Kind, key string, query media.ListQuery) (media.Page[favorites.Favorite], error)) *MockFavoriteLister_From_Call {
+func (_c *MockFavoriteLister_From_Call) RunAndReturn(run func(ctx context.Context, kind favorites.Kind, key string, query catalog.ListQuery) (catalog.Page[favorites.Favorite], error)) *MockFavoriteLister_From_Call {
 	_c.Call.Return(run)
 	return _c
 }

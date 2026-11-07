@@ -8,7 +8,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/keymap"
 )
@@ -117,13 +117,13 @@ func (m *Model) searchKey(msg tea.KeyPressMsg) tea.Cmd {
 //   - open: the open view.
 //
 // Returns:
-//   - media.Kind: albums for the Albums view, artists for the Artists view, tracks for the
+//   - catalog.Kind: albums for the Albums view, artists for the Artists view, tracks for the
 //     Tracks view and playlists for the Playlists view.
 //   - bool: false for a view with no find.
-func (vw *view) findKind(open tab) (media.Kind, bool) {
+func (vw *view) findKind(open tab) (catalog.Kind, bool) {
 	spec := vw.spec(open)
 	if !spec.finds {
-		return media.KindAll, false
+		return catalog.KindAll, false
 	}
 
 	return spec.find, true

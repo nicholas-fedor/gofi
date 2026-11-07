@@ -10,7 +10,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
@@ -21,7 +21,7 @@ type Answer struct {
 	// ended first. Any other error is the source's own.
 	Err error
 	// Results are the matches by kind. They are empty when Err is set.
-	Results media.Results
+	Results catalog.Results
 	// Took is how long the source took to answer, or 0 when it was not asked.
 	Took time.Duration
 }
@@ -47,21 +47,21 @@ var ErrTimedOut = errors.New("search timed out")
 //   - ctx: the caller's context. When it ends before src answers, the answer reports its error.
 //   - src: the source to ask.
 //   - query: the words to match.
-//   - kind: the kind of match asked for, or [media.KindAll] for every kind.
+//   - kind: the kind of match asked for, or [catalog.KindAll] for every kind.
 //   - limit: the most matches of each kind.
 //   - timeout: bounds the source's answer, or 0 or less for [DefaultTimeout].
 //
 // Returns:
 //   - Answer: the matches or the failure, and how long the source took.
 func Ask(
-	ctx context.Context, src source.Searcher, query string, kind media.Kind, limit int, timeout time.Duration,
+	ctx context.Context, src source.Searcher, query string, kind catalog.Kind, limit int, timeout time.Duration,
 ) Answer {
 	if strings.TrimSpace(query) == "" || limit <= 0 {
-		return Answer{Err: nil, Results: media.Results{}, Took: 0}
+		return Answer{Err: nil, Results: catalog.Results{}, Took: 0}
 	}
 
 	if ctx.Err() != nil {
-		return Answer{Err: stopped(ctx), Results: media.Results{}, Took: 0}
+		return Answer{Err: stopped(ctx), Results: catalog.Results{}, Took: 0}
 	}
 
 	if timeout <= 0 {
@@ -81,7 +81,7 @@ func Ask(
 
 	err = answerError(callCtx, timedOut, err)
 	if err != nil {
-		return Answer{Err: err, Results: media.Results{}, Took: took}
+		return Answer{Err: err, Results: catalog.Results{}, Took: took}
 	}
 
 	return Answer{Err: nil, Results: kind.Keep(results), Took: took}

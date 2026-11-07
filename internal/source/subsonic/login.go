@@ -8,8 +8,8 @@ import (
 	"fmt"
 	"net/http"
 
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
-	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
 // Login is what a Subsonic server that accepted a login reports.
@@ -51,7 +51,7 @@ func LogIn(ctx context.Context, rawURL string, auth Auth, client *http.Client) (
 
 	// A server that will not count its albums still accepted the login, so the count is only
 	// left unknown.
-	_, total, err := server.AlbumList(pingCtx, media.SortAdded, 0, 1)
+	_, total, err := server.AlbumList(pingCtx, catalog.SortAdded, 0, 1)
 	if err != nil {
 		total = TotalUnknown
 	}

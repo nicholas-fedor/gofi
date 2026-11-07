@@ -12,7 +12,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/local"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
@@ -24,7 +24,7 @@ import (
 )
 
 // sampleBrowser is a server's browser that lists its albums as fakeBrowser does. It lists the
-// random order as [media.SortRandom] describes. The page at offset 0 holds the first sample albums
+// random order as [catalog.SortRandom] describes. The page at offset 0 holds the first sample albums
 // with their count as its total. Every later page is empty with an unknown total. It counts the
 // calls to Refresh, as the cache in front of a server would.
 type sampleBrowser struct {
@@ -43,19 +43,19 @@ type sampleBrowser struct {
 //   - q: the page, which is recorded.
 //
 // Returns:
-//   - media.Page[media.Album]: the page.
+//   - catalog.Page[catalog.Album]: the page.
 //   - error: fakeBrowser's error.
-func (b *sampleBrowser) Albums(ctx context.Context, q media.AlbumQuery) (media.Page[media.Album], error) {
-	if q.Sort != media.SortRandom {
+func (b *sampleBrowser) Albums(ctx context.Context, q catalog.AlbumQuery) (catalog.Page[catalog.Album], error) {
+	if q.Sort != catalog.SortRandom {
 		return b.fakeBrowser.Albums(ctx, q)
 	}
 
 	b.queries = append(b.queries, q)
 	if q.Offset > 0 {
-		return media.Page[media.Album]{Items: []media.Album{}, Total: media.TotalUnknown}, nil
+		return catalog.Page[catalog.Album]{Items: []catalog.Album{}, Total: catalog.TotalUnknown}, nil
 	}
 
-	return media.Page[media.Album]{Items: b.listing[:b.sample], Total: b.sample}, nil
+	return catalog.Page[catalog.Album]{Items: b.listing[:b.sample], Total: b.sample}, nil
 }
 
 // Refresh counts the call.
@@ -86,7 +86,7 @@ func sortModel(t *testing.T) (*Model, *fakeBrowser, *sampleBrowser) {
 				Status: source.StatusConnected, InSearch: true,
 			}),
 			withCapabilities(source.Connection{
-				Browser: server, Sorts: media.AlbumSorts(), Key: "server:1", Name: "server 1", Kind: "subsonic",
+				Browser: server, Sorts: catalog.AlbumSorts(), Key: "server:1", Name: "server 1", Kind: "subsonic",
 				Status: source.StatusUnchecked, InSearch: true,
 			}),
 		},
@@ -99,7 +99,7 @@ func sortModel(t *testing.T) (*Model, *fakeBrowser, *sampleBrowser) {
 }
 
 // lastQuery returns the last album query a browser was asked.
-func lastQuery(t *testing.T, browser *fakeBrowser) media.AlbumQuery {
+func lastQuery(t *testing.T, browser *fakeBrowser) catalog.AlbumQuery {
 	t.Helper()
 	require.NotEmpty(t, browser.queries)
 
@@ -158,7 +158,7 @@ func TestSortMenuKeys(t *testing.T) {
 	press(t, m, ctrlKey('o'))
 	press(t, m, keyRune('j'))
 	pressAndLoad(t, m, keyCode(tea.KeyEnter))
-	assert.Equal(t, media.SortName, lastQuery(t, files).Sort, "enter lists the order under the cursor")
+	assert.Equal(t, catalog.SortName, lastQuery(t, files).Sort, "enter lists the order under the cursor")
 }
 
 // TestSortChoose covers enter listing the active source again from the top in the order under the
@@ -178,7 +178,7 @@ func TestSortChoose(t *testing.T) {
 
 	assert.False(t, m.view.albums.Menu())
 	assert.Equal(t, 0, m.view.albums.Cursor())
-	assert.Equal(t, media.AlbumQuery{Artist: "", Offset: 0, Limit: paging.DefaultPageSize, Sort: media.SortName},
+	assert.Equal(t, catalog.AlbumQuery{Artist: "", Offset: 0, Limit: paging.DefaultPageSize, Sort: catalog.SortName},
 		lastQuery(t, files))
 	assert.Contains(t, plainFrame(m), "Local ▾ · Name ▾")
 
@@ -202,25 +202,25 @@ func TestSortFallback(t *testing.T) {
 
 	pressAndLoad(t, m, keyRune(']'))
 	press(t, m, ctrlKey('o'))
-	assert.Equal(t, media.AlbumSorts(), m.view.albums.Orders(), "the server offers six orders")
+	assert.Equal(t, catalog.AlbumSorts(), m.view.albums.Orders(), "the server offers six orders")
 
 	for range 4 {
 		press(t, m, keyRune('j'))
 	}
 
 	pressAndLoad(t, m, keyCode(tea.KeyEnter))
-	assert.Equal(t, media.SortPlays, lastQuery(t, server.fakeBrowser).Sort)
+	assert.Equal(t, catalog.SortPlays, lastQuery(t, server.fakeBrowser).Sort)
 	assert.Contains(t, plainFrame(m), "server 1 ▾ · Most played ▾")
 
 	pressAndLoad(t, m, keyRune('['))
-	assert.Equal(t, media.SortAdded, lastQuery(t, files).Sort)
+	assert.Equal(t, catalog.SortAdded, lastQuery(t, files).Sort)
 	assert.Contains(t, plainFrame(m), "Local ▾ · Recently added ▾")
 
 	press(t, m, ctrlKey('o'))
 	press(t, m, keyCode(tea.KeyEscape))
 
 	pressAndLoad(t, m, keyRune(']'))
-	assert.Equal(t, media.SortPlays, lastQuery(t, server.fakeBrowser).Sort)
+	assert.Equal(t, catalog.SortPlays, lastQuery(t, server.fakeBrowser).Sort)
 	assert.Contains(t, plainFrame(m), "server 1 ▾ · Most played ▾")
 }
 
@@ -231,11 +231,11 @@ func TestSortArtist(t *testing.T) {
 	t.Parallel()
 
 	m, files, _ := sortModel(t)
-	files.byArtist = map[string][]media.Album{"ar-1": boardListing(source.LocalKey, 5, 0, nil)}
-	artist := media.Artist{Source: source.LocalKey, Ref: "ar-1", Name: designtest.AlbumsArtist}
+	files.byArtist = map[string][]catalog.Album{"ar-1": boardListing(source.LocalKey, 5, 0, nil)}
+	artist := catalog.Artist{Source: source.LocalKey, Ref: "ar-1", Name: designtest.AlbumsArtist}
 
 	drain(t, m, m.openArtist(&artist))
-	assert.Equal(t, media.SortYear, lastQuery(t, files).Sort)
+	assert.Equal(t, catalog.SortYear, lastQuery(t, files).Sort)
 
 	// The menu opens on Year, two orders below Name.
 	press(t, m, ctrlKey('o'))
@@ -243,17 +243,17 @@ func TestSortArtist(t *testing.T) {
 	press(t, m, keyRune('k'))
 	pressAndLoad(t, m, keyCode(tea.KeyEnter))
 
-	assert.Equal(t, media.AlbumQuery{Artist: "ar-1", Offset: 0, Limit: paging.DefaultPageSize, Sort: media.SortName},
+	assert.Equal(t, catalog.AlbumQuery{Artist: "ar-1", Offset: 0, Limit: paging.DefaultPageSize, Sort: catalog.SortName},
 		lastQuery(t, files))
 	assert.Equal(t, "ar-1", m.view.albums.Artist().Ref, "the artist filter stays")
 	assert.Contains(t, plainFrame(m), "Local ▾ · Name ▾")
 
 	pressAndLoad(t, m, keyCode(tea.KeyEscape))
-	assert.Equal(t, media.AlbumQuery{Artist: "", Offset: 0, Limit: paging.DefaultPageSize, Sort: media.SortAdded},
+	assert.Equal(t, catalog.AlbumQuery{Artist: "", Offset: 0, Limit: paging.DefaultPageSize, Sort: catalog.SortAdded},
 		lastQuery(t, files))
 
 	drain(t, m, m.openArtist(&artist))
-	assert.Equal(t, media.SortName, lastQuery(t, files).Sort)
+	assert.Equal(t, catalog.SortName, lastQuery(t, files).Sort)
 }
 
 // TestSortAndSourceMenus covers the two menus never showing together. ctrl+s in the sort menu opens
@@ -338,7 +338,7 @@ func TestRandomSample(t *testing.T) {
 	}
 
 	pressAndLoad(t, m, keyCode(tea.KeyEnter))
-	assert.Equal(t, media.AlbumQuery{Artist: "", Offset: 0, Limit: paging.DefaultPageSize, Sort: media.SortRandom},
+	assert.Equal(t, catalog.AlbumQuery{Artist: "", Offset: 0, Limit: paging.DefaultPageSize, Sort: catalog.SortRandom},
 		lastQuery(t, server.fakeBrowser))
 
 	length, more := m.view.albums.Length()
@@ -354,7 +354,7 @@ func TestRandomSample(t *testing.T) {
 	pressAndLoad(t, m, ctrlKey('r'))
 	assert.Equal(t, 1, server.refreshes)
 	assert.Len(t, server.queries, asked+1)
-	assert.Equal(t, media.SortRandom, lastQuery(t, server.fakeBrowser).Sort)
+	assert.Equal(t, catalog.SortRandom, lastQuery(t, server.fakeBrowser).Sort)
 	assert.Zero(t, lastQuery(t, server.fakeBrowser).Offset)
 
 	_, next := m.lineup.Generation()

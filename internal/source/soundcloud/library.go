@@ -9,7 +9,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 )
 
 // listing remembers the last listing of the account's playlists, so the pages after the first
@@ -18,7 +18,7 @@ type listing struct {
 	// at is when the listing was read, or the zero time before the first.
 	at time.Time
 	// playlists are Likes, Reposts, then the account's playlists.
-	playlists []media.Playlist
+	playlists []catalog.Playlist
 	// mu guards the fields above.
 	mu sync.Mutex
 }
@@ -46,16 +46,16 @@ const (
 
 // PlaylistTracks returns a playlist's tracks in order. The playlist is the account's likes, its
 // reposts, one of its playlists or one a search found. It returns every track whatever the
-// account's access, and remembers each track's [media.Availability].
+// account's access, and remembers each track's [catalog.Availability].
 //
 // Parameters:
 //   - ctx: bounds the calls.
 //   - ref: [LikesRef], [RepostsRef], or a playlist's URN.
 //
 // Returns:
-//   - []media.Track: the tracks, at most 5,000.
+//   - []catalog.Track: the tracks, at most 5,000.
 //   - error: [ErrBadRef], or as the API calls return.
-func (s *Source) PlaylistTracks(ctx context.Context, ref string) ([]media.Track, error) {
+func (s *Source) PlaylistTracks(ctx context.Context, ref string) ([]catalog.Track, error) {
 	query := listQuery(pageLimit, "access", everyAccess)
 
 	var segments []string
@@ -88,11 +88,11 @@ func (s *Source) PlaylistTracks(ctx context.Context, ref string) ([]media.Track,
 //   - query: the page.
 //
 // Returns:
-//   - media.Page[media.Playlist]: the playlists, with the listing's full count.
-//   - error: [media.ErrBadListQuery], or as the API calls return.
-func (s *Source) Playlists(ctx context.Context, query media.ListQuery) (media.Page[media.Playlist], error) {
+//   - catalog.Page[catalog.Playlist]: the playlists, with the listing's full count.
+//   - error: [catalog.ErrBadListQuery], or as the API calls return.
+func (s *Source) Playlists(ctx context.Context, query catalog.ListQuery) (catalog.Page[catalog.Playlist], error) {
 	if query.Offset < 0 || query.Limit < 1 {
-		return media.Page[media.Playlist]{}, fmt.Errorf("%w: offset %d, limit %d", media.ErrBadListQuery,
+		return catalog.Page[catalog.Playlist]{}, fmt.Errorf("%w: offset %d, limit %d", catalog.ErrBadListQuery,
 			query.Offset, query.Limit)
 	}
 
@@ -102,14 +102,14 @@ func (s *Source) Playlists(ctx context.Context, query media.ListQuery) (media.Pa
 
 		all, _, err = s.listing(ctx)
 		if err != nil {
-			return media.Page[media.Playlist]{}, err
+			return catalog.Page[catalog.Playlist]{}, err
 		}
 	}
 
 	from := min(query.Offset, len(all))
 	to := min(from+query.Limit, len(all))
 
-	return media.Page[media.Playlist]{Items: append([]media.Playlist(nil), all[from:to]...), Total: len(all)}, nil
+	return catalog.Page[catalog.Playlist]{Items: append([]catalog.Playlist(nil), all[from:to]...), Total: len(all)}, nil
 }
 
 // listing reads the account and its playlists, and remembers them.
@@ -118,10 +118,10 @@ func (s *Source) Playlists(ctx context.Context, query media.ListQuery) (media.Pa
 //   - ctx: bounds the calls.
 //
 // Returns:
-//   - []media.Playlist: Likes, Reposts, then the account's playlists.
+//   - []catalog.Playlist: Likes, Reposts, then the account's playlists.
 //   - account: the account.
 //   - error: as the API calls return.
-func (s *Source) listing(ctx context.Context) ([]media.Playlist, account, error) {
+func (s *Source) listing(ctx context.Context) ([]catalog.Playlist, account, error) {
 	var me account
 
 	err := s.api.get(ctx, s.api.path(nil, "me"), &me)
@@ -140,14 +140,14 @@ func (s *Source) listing(ctx context.Context) ([]media.Playlist, account, error)
 		likes = me.PublicFavoritesCount
 	}
 
-	all := make([]media.Playlist, 0, len(own)+keptLists)
+	all := make([]catalog.Playlist, 0, len(own)+keptLists)
 
 	all = append(all,
-		media.Playlist{
+		catalog.Playlist{
 			Source: s.key, Ref: LikesRef, Title: likesTitle, Owner: me.Username, Count: likes, Duration: 0,
 		},
 		// The account's reposts count its reposted playlists too, so the tracks' count stays unknown.
-		media.Playlist{
+		catalog.Playlist{
 			Source: s.key, Ref: RepostsRef, Title: repostsTitle, Owner: me.Username, Count: 0, Duration: 0,
 		},
 	)
@@ -174,9 +174,9 @@ func newListing() *listing {
 // fresh returns the last listing while it is fresh.
 //
 // Returns:
-//   - []media.Playlist: the playlists.
+//   - []catalog.Playlist: the playlists.
 //   - bool: whether a listing was read within the last minute.
-func (l *listing) fresh() ([]media.Playlist, bool) {
+func (l *listing) fresh() ([]catalog.Playlist, bool) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 
@@ -191,7 +191,7 @@ func (l *listing) fresh() ([]media.Playlist, bool) {
 //
 // Parameters:
 //   - playlists: the playlists.
-func (l *listing) keep(playlists []media.Playlist) {
+func (l *listing) keep(playlists []catalog.Playlist) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 

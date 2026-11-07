@@ -14,10 +14,10 @@ import (
 
 	"github.com/stretchr/testify/mock"
 
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/changes"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
-	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
@@ -165,7 +165,7 @@ func TestToggleFavorite(t *testing.T) {
 	assert.False(t, r.m.view.marks.Track(&angel))
 	assert.Contains(t, toastTitles(r.m), toastUnfavoredTitle+" | Angel · Massive Attack")
 
-	page, err := r.favs.List(t.Context(), favorites.AnyKind, media.ListQuery{Offset: 0, Limit: 0})
+	page, err := r.favs.List(t.Context(), favorites.AnyKind, catalog.ListQuery{Offset: 0, Limit: 0})
 	require.NoError(t, err)
 	assert.Len(t, page.Items, 1, "the album stays, the track goes")
 }
@@ -247,7 +247,7 @@ func favoritesRig(t *testing.T) (*listsRig, stations.Station) {
 
 	for _, fav := range []favorites.Favorite{
 		track, favorites.FromStation(&station), favorites.FromAlbum(&r.files.listing[1]),
-		favorites.FromArtist(&media.Artist{Source: source.LocalKey, Ref: "Air", Name: "Air", Albums: 1}),
+		favorites.FromArtist(&catalog.Artist{Source: source.LocalKey, Ref: "Air", Name: "Air", Albums: 1}),
 	} {
 		r.favor(t, fav)
 	}

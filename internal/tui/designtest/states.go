@@ -8,7 +8,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/audio/output"
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
@@ -134,7 +134,7 @@ func ServerState() playback.State {
 func localItem(track *boardTrack) playback.Item {
 	return playback.Item{
 		Source: source.LocalKey, Ref: "", Title: track.title, Artist: boardArtist, Album: boardAlbum, AlbumRef: "",
-		Genre: "", From: media.Origin{}, Format: audio.Format{}, Gain: audio.Gain{}, Year: boardYear, Disc: 0,
+		Genre: "", From: catalog.Origin{}, Format: audio.Format{}, Gain: audio.Gain{}, Year: boardYear, Disc: 0,
 		Number: 0, TrackCount: 0, Duration: track.length,
 	}
 }
