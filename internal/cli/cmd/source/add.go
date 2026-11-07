@@ -4,6 +4,7 @@
 package source
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"io"
@@ -184,10 +185,10 @@ func addSource(
 	})
 }
 
-// checkAdd checks what an add takes before anything is asked: the name, which the manager refuses
-// when no source may take it or another source has it, and what the flags leave out. It fills the
-// fields the arguments and the flags give, and warns about a server at plain http outside a
-// private network.
+// checkAdd checks what an add takes before anything is asked. The manager first refuses a kind
+// that is not ready, such as YouTube without yt-dlp. Then it refuses a name no source may take or
+// another source has. Last, checkAdd refuses what the flags leave out. It fills the fields the
+// arguments and the flags give, and warns about a server at plain http outside a private network.
 //
 // Parameters:
 //   - ctx: bounds the name's check.
@@ -200,15 +201,23 @@ func addSource(
 //
 // Returns:
 //   - *addRequest: the add to make.
-//   - error: the name's refusal, what the addition refuses, or the warning's failure.
+//   - error: the kind's or the name's refusal, what the addition refuses, or the warning's
+//     failure.
 func checkAdd(
 	ctx context.Context, out io.Writer, accts *manager.Manager, add *addition, name string, args []string,
 	af *sourceflags.AddFlags,
 ) (*addRequest, error) {
-	name, err := accts.CheckNewName(ctx, name, add.kind)
+	newName, err := accts.CheckNew(ctx, add.kind, name)
 	if err != nil {
-		return nil, err
+		decl, declErr := accts.Declaration(add.kind)
+		if declErr != nil {
+			return nil, declErr
+		}
+
+		return nil, addRefused(add, cmp.Or(name, decl.DefaultName), err)
 	}
+
+	name = newName
 
 	method, err := add.method(af)
 	if err != nil {

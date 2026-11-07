@@ -375,48 +375,58 @@ func TestManagerRemoveFails(t *testing.T) {
 	}
 }
 
-// TestManagerCheckNewName covers the name rule of an add, checked before anything is asked. A name
-// the user typed is refused when another source has it in any case, or when no source may take it.
-// A kind's own name is the default, and a free variant of it once a source has it. A kind with no
-// name of its own needs one typed.
-func TestManagerCheckNewName(t *testing.T) {
+// TestManagerCheckNew covers the checks of an add's first call, before anything is asked. A kind
+// that is not ready refuses the add, probed once. A name the user typed is refused when another
+// source has it in any case, or when no source may take it. A kind's own name is the default, and
+// a free variant of it once a source has it. A kind with no name of its own leaves the name to the
+// sign-in.
+func TestManagerCheckNew(t *testing.T) {
 	t.Parallel()
 
+	errNoTool := errors.New("the tool is not installed")
 	kind := &fakeKind{err: nil, users: nil, checked: nil, found: signin.Result{
 		Name: "YouTube", URL: "https://www.youtube.com", Secrets: map[string]secrets.Secret{"token": secrets.New("t")},
-	}, decl: accounts.Declaration{Name: accounts.KindSubsonic, DefaultName: "YouTube"}}
+	}, decl: accounts.Declaration{Name: accounts.KindSubsonic, DefaultName: "YouTube"}, ready: errNoTool}
 	manager, _, _ := signInFixture(t, kind)
 	ctx := t.Context()
 
-	name, err := manager.CheckNewName(ctx, "", accounts.KindSubsonic)
+	_, err := manager.CheckNew(ctx, accounts.KindSubsonic, "")
+	require.ErrorIs(t, err, errNoTool, "a kind that is not ready refuses the add")
+	assert.Equal(t, 1, kind.readied)
+	assert.Empty(t, kind.users, "nothing signs in before the kind is ready")
+
+	kind.ready = nil
+
+	name, err := manager.CheckNew(ctx, accounts.KindSubsonic, "")
 	require.NoError(t, err)
 	assert.Equal(t, "YouTube", name)
 
 	_, _, err = addThrough(t, manager, signin.MethodPassword, passwordIn("nick"))
 	require.NoError(t, err)
 
-	name, err = manager.CheckNewName(ctx, "", accounts.KindSubsonic)
+	name, err = manager.CheckNew(ctx, accounts.KindSubsonic, "")
 	require.NoError(t, err)
 	assert.Equal(t, "YouTube-2", name, "a default name a source has gets a free variant")
 
-	_, err = manager.CheckNewName(ctx, "youtube", accounts.KindSubsonic)
+	_, err = manager.CheckNew(ctx, accounts.KindSubsonic, "youtube")
 	require.ErrorIs(t, err, accounts.ErrExists, "a typed name a source has is refused")
 
-	name, err = manager.CheckNewName(ctx, "den", accounts.KindSubsonic)
+	name, err = manager.CheckNew(ctx, accounts.KindSubsonic, "den")
 	require.NoError(t, err)
 	assert.Equal(t, "den", name)
 
-	_, err = manager.CheckNewName(ctx, "Local", accounts.KindSubsonic)
+	_, err = manager.CheckNew(ctx, accounts.KindSubsonic, "Local")
 	require.ErrorIs(t, err, accounts.ErrReservedName)
 
-	_, err = manager.CheckNewName(ctx, "bad name", accounts.KindSubsonic)
+	_, err = manager.CheckNew(ctx, accounts.KindSubsonic, "bad name")
 	require.ErrorIs(t, err, accounts.ErrBadName)
 
 	kind.decl.DefaultName = ""
-	_, err = manager.CheckNewName(ctx, "", accounts.KindSubsonic)
-	require.ErrorIs(t, err, accounts.ErrBadName, "a kind with no name of its own needs one typed")
+	name, err = manager.CheckNew(ctx, accounts.KindSubsonic, "")
+	require.NoError(t, err)
+	assert.Empty(t, name, "a kind with no name of its own leaves the name to the sign-in")
 
-	_, err = manager.CheckNewName(ctx, "den", "nothing")
+	_, err = manager.CheckNew(ctx, "nothing", "den")
 	require.ErrorIs(t, err, ErrUnknownKind)
 }
 

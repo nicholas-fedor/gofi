@@ -217,7 +217,8 @@ func (d *Dialog) filled() (*signin.Inputs, bool) {
 	return in, true
 }
 
-// add signs in to a new source of kind and adds it.
+// add checks that a source of kind may be added, signs in to it and adds it under the name the
+// check gives.
 //
 // Parameters:
 //   - ctx: bounds the calls.
@@ -229,16 +230,21 @@ func (d *Dialog) filled() (*signin.Inputs, bool) {
 // Returns:
 //   - source.Connection: the source's connection.
 //   - signin.Result: what the sign-in found.
-//   - error: the start's or the add's failure.
+//   - error: the check's, the start's or the add's failure.
 func add(
 	ctx context.Context, accts Accounts, kind, method string, in *signin.Inputs,
 ) (source.Connection, signin.Result, error) {
+	name, err := accts.CheckNew(ctx, kind, "")
+	if err != nil {
+		return source.Connection{}, signin.Result{}, err //nolint:wrapcheck // The status line says what failed.
+	}
+
 	flow, err := accts.Begin(ctx, kind, method, in)
 	if err != nil {
 		return source.Connection{}, signin.Result{}, err //nolint:wrapcheck // The status line says what failed.
 	}
 
-	return accts.Add(ctx, kind, "", flow) //nolint:wrapcheck // The status line says what failed.
+	return accts.Add(ctx, kind, name, flow) //nolint:wrapcheck // The status line says what failed.
 }
 
 // signInAgain signs in to the source with key again.

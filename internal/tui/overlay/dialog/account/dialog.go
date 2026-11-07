@@ -45,6 +45,9 @@ type Dialog struct {
 	src *signindialog.Source
 	// key is the key of the source the dialog signs in to again or edits, or "" for an add.
 	key string
+	// added is the name the source an add's code or browser sign-in adds takes, as the accounts
+	// manager gave it when the sign-in started, or "" for one named after its sign-in.
+	added string
 	// title is the dialog's title.
 	title string
 	// action names the button that adds, signs in or saves.
@@ -250,7 +253,7 @@ func newDialog(deps Deps, kind Kind) *Dialog {
 
 	dlg := &Dialog{
 		expires: time.Time{}, deps: deps, cancel: nil, pick: nil, own: nil, src: nil, flow: nil, kind: kind, key: "",
-		title: kind.Title, action: caption.AddSourceLabel, code: "", stored: "", was: "",
+		title: kind.Title, action: caption.AddSourceLabel, code: "", stored: "", was: "", added: "",
 		status: form.Status{Text: "", Tone: form.ToneNone}, name: form.NewInput(""), names: names,
 		inputs: inputs, choices: nil, focus: form.Focus{At: 0, Count: 0}, gen: 0, method: 0, signsIn: -1, choice: 0,
 		mode: modeAdd, busy: false, paste: newPasteState(),

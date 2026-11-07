@@ -221,12 +221,19 @@ func TestEditTest(t *testing.T) {
 }
 
 // TestStartFailures covers a sign-in that fails to start, for an add and for a sign-in again.
-// The status line shows the failure. It also covers a test asked for while an add is in flight,
-// which starts nothing.
+// The status line shows the failure. An add the accounts manager refuses before the sign-in starts
+// starts none. It also covers a test asked for while an add is in flight, which starts nothing.
 func TestStartFailures(t *testing.T) {
 	t.Parallel()
 
 	accts := mocks.NewMockAccounts(t)
+	accts.EXPECT().CheckNew(mock.Anything, accounts.KindSubsonic, "").Return("", errRefused).Once()
+
+	refused := filledDialog(t, accts)
+	assert.False(t, designtest.Landed(t, refused, refused.submit()))
+	assert.Equal(t, form.ToneFailed, refused.status.Tone, "the refusal shows, and no sign-in starts")
+
+	accts.EXPECT().CheckNew(mock.Anything, accounts.KindSubsonic, "").Return("", nil).Once()
 	accts.EXPECT().Begin(mock.Anything, accounts.KindSubsonic, signin.MethodPassword, mock.Anything).
 		Return(nil, subsonic.ErrBadCredentials).Once()
 	accts.EXPECT().BeginAgain(mock.Anything, designtest.ServerKey, signin.MethodPassword, mock.Anything).

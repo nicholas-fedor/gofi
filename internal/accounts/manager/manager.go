@@ -126,49 +126,34 @@ func (m *Manager) ByKey(ctx context.Context, key string) (accounts.Account, erro
 	return accounts.Account{}, fmt.Errorf("%w: %s", accounts.ErrNoAccount, key)
 }
 
-// CheckNewName returns the name a new source of kind takes, before anything is asked. A name the
-// user typed is refused when no source may take it or another source has it in any case. With
-// no name typed, the source takes the kind's own name, or a free variant of it, such as
-// YouTube-2, once a source has it.
+// CheckNew refuses what cannot be added before anything is asked, and returns the name a new
+// source of kind takes. It is an add's first call. It refuses a kind that is not ready to add,
+// such as YouTube on a computer without yt-dlp. Then it refuses a name the user typed when no
+// source may take it or another source has it in any case. With no name typed, a kind with a name
+// of its own gives it, or a free variant of it, such as YouTube-2, once a source has it. Any other
+// kind's source is named after what its sign-in finds.
 //
 // Parameters:
-//   - ctx: bounds the query.
-//   - name: the name the user typed, or "".
+//   - ctx: bounds the check and the query.
 //   - kind: the source's kind, such as [accounts.KindYouTube].
+//   - name: the name the user typed, or "".
 //
 // Returns:
-//   - string: the name.
-//   - error: [ErrUnknownKind], [accounts.ErrBadName] for a name outside the allowed form or for
-//     no name given to a kind with no name of its own, [accounts.ErrReservedName],
-//     [accounts.ErrExists], or the query failure.
-func (m *Manager) CheckNewName(ctx context.Context, name, kind string) (string, error) {
+//   - string: the name, or "" for a source [Manager.Add] names after its sign-in.
+//   - error: [ErrUnknownKind], the kind's refusal that it is not ready, [accounts.ErrBadName],
+//     [accounts.ErrReservedName], [accounts.ErrExists], or the query failure.
+func (m *Manager) CheckNew(ctx context.Context, kind, name string) (string, error) {
 	signer, err := m.kind(kind)
 	if err != nil {
 		return "", err
 	}
 
-	if name == "" {
-		name, err = m.FreeName(ctx, signer.Declaration().DefaultName)
-		if err != nil {
-			return "", err
-		}
-	}
-
-	err = accounts.CheckName(name)
+	err = signer.Ready(ctx)
 	if err != nil {
-		return "", err //nolint:wrapcheck // accounts errors already say what failed.
+		return "", err //nolint:wrapcheck // The kind's refusal says what is missing.
 	}
 
-	_, err = accounts.Find(ctx, m.db, name)
-
-	switch {
-	case err == nil:
-		return "", fmt.Errorf("%w: %s", accounts.ErrExists, name)
-	case errors.Is(err, accounts.ErrNoAccount):
-		return name, nil
-	default:
-		return "", err //nolint:wrapcheck // accounts errors already say what failed.
-	}
+	return m.newName(ctx, signer, name)
 }
 
 // Client returns the HTTP client the sources added or edited send their requests through.
@@ -356,4 +341,42 @@ func (m *Manager) SetInSearch(ctx context.Context, key string, on bool) error {
 	m.registry.SetInSearch(key, on)
 
 	return nil
+}
+
+// newName returns the name a new source of kind takes, as [Manager.CheckNew] describes it.
+//
+// Parameters:
+//   - ctx: bounds the query.
+//   - kind: the source's kind.
+//   - name: the name the user typed, or "".
+//
+// Returns:
+//   - string: the name, or "" for a source named after its sign-in.
+//   - error: [accounts.ErrBadName], [accounts.ErrReservedName], [accounts.ErrExists], or the
+//     query failure.
+func (m *Manager) newName(ctx context.Context, kind accounts.Kind, name string) (string, error) {
+	if name == "" {
+		own := kind.Declaration().DefaultName
+		if own == "" {
+			return "", nil
+		}
+
+		return m.FreeName(ctx, own)
+	}
+
+	err := accounts.CheckName(name)
+	if err != nil {
+		return "", err //nolint:wrapcheck // accounts errors already say what failed.
+	}
+
+	_, err = accounts.Find(ctx, m.db, name)
+
+	switch {
+	case err == nil:
+		return "", fmt.Errorf("%w: %s", accounts.ErrExists, name)
+	case errors.Is(err, accounts.ErrNoAccount):
+		return name, nil
+	default:
+		return "", err //nolint:wrapcheck // accounts errors already say what failed.
+	}
 }

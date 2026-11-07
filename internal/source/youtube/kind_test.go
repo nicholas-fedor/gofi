@@ -254,8 +254,8 @@ func TestKindBeginRefusals(t *testing.T) {
 	}
 }
 
-// TestKindWithoutYtdlp covers every add being refused before it signs in, records anything or
-// calls Google when yt-dlp is not installed. It also covers a source of an account whose yt-dlp is
+// TestKindWithoutYtdlp covers an add being refused before it asks anything, signs in, records
+// anything or calls Google when yt-dlp is not installed. It also covers a source of an account whose yt-dlp is
 // missing. That source fails with the reason, plays nothing and reads no links.
 func TestKindWithoutYtdlp(t *testing.T) {
 	t.Parallel()
@@ -264,10 +264,8 @@ func TestKindWithoutYtdlp(t *testing.T) {
 	manager := f.with(secrets.NewHolder(f.creds, nil, nil), noYtdlp)
 	ctx := t.Context()
 
-	for _, method := range []string{signin.MethodNone, signin.MethodCookies, signin.MethodGoogle} {
-		_, err := manager.Begin(ctx, accounts.KindYouTube, method, clientInputs())
-		require.ErrorIs(t, err, toolchain.ErrNoYtdlp, method)
-	}
+	_, err := manager.CheckNew(ctx, accounts.KindYouTube, "")
+	require.ErrorIs(t, err, toolchain.ErrNoYtdlp)
 
 	all, err := accounts.List(ctx, f.db)
 	require.NoError(t, err)

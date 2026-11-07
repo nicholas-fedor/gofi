@@ -31,6 +31,9 @@ type startedMsg struct {
 	flow signin.Flow
 	// owner is the dialog that asked, which alone takes the outcome.
 	owner any
+	// name is the name the new source takes, or "" for one named after its sign-in, or a source
+	// signed in to again.
+	name string
 	// prompt is the sign-in's first step: the code the user approves and how long it stays
 	// valid, or the page the browser opens and the paste that approves it too.
 	prompt signin.Prompt

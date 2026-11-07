@@ -61,9 +61,9 @@ func (d *Dialog) startWith(method string, in *signin.Inputs) tea.Cmd {
 	accts, gen, key, kind := d.deps.Accounts, d.gen, d.key, d.kind.Name
 
 	return d.deps.Run(func(ctx context.Context) tea.Msg {
-		flow, err := begin(ctx, accts, key, kind, method, in)
+		flow, name, err := begin(ctx, accts, key, kind, method, in)
 		if err != nil {
-			return startedMsg{err: err, flow: nil, prompt: signin.Prompt{}, owner: d, gen: gen}
+			return startedMsg{err: err, flow: nil, prompt: signin.Prompt{}, name: "", owner: d, gen: gen}
 		}
 
 		step, err := flow.Next(ctx)
@@ -73,11 +73,12 @@ func (d *Dialog) startWith(method string, in *signin.Inputs) tea.Cmd {
 			_ = flow.Close()
 
 			return startedMsg{
-				err: cmp.Or(err, signin.ErrNeedsUser), flow: nil, prompt: signin.Prompt{}, owner: d, gen: gen,
+				err: cmp.Or(err, signin.ErrNeedsUser), flow: nil, prompt: signin.Prompt{}, name: "", owner: d,
+				gen: gen,
 			}
 		}
 
-		return startedMsg{err: nil, flow: flow, prompt: prompt, owner: d, gen: gen}
+		return startedMsg{err: nil, flow: flow, prompt: prompt, name: name, owner: d, gen: gen}
 	})
 }
 
@@ -150,7 +151,7 @@ func (d *Dialog) save() tea.Cmd {
 //   - tea.Cmd: the wait, with the countdown's first tick for a code that expires, the ask for the
 //     secrets store, or nil when the start failed.
 func (d *Dialog) started(msg *startedMsg) tea.Cmd {
-	d.busy = false
+	d.busy, d.added = false, msg.name
 
 	switch {
 	case msg.err != nil && accounts.StoreClosed(msg.err):
@@ -234,7 +235,7 @@ func (d *Dialog) wait(flow signin.Flow, prompt *signin.Prompt) tea.Cmd {
 //     [signindialog.ServerAddedMsg], or the edit, which delivers a
 //     [signindialog.SourceEditedMsg].
 func (d *Dialog) finish(ctx context.Context, flow signin.Flow) tea.Cmd {
-	accts, gen, key, kind, edit := d.deps.Accounts, d.gen, d.key, d.kind.Name, d.mode == modeEdit
+	accts, gen, key, kind, edit, added := d.deps.Accounts, d.gen, d.key, d.kind.Name, d.mode == modeEdit, d.added
 	name := strings.TrimSpace(d.name.Text())
 
 	return func() tea.Msg {
@@ -250,7 +251,7 @@ func (d *Dialog) finish(ctx context.Context, flow signin.Flow) tea.Cmd {
 				Err: expired(ctx, err), Conn: conn, Owner: d, Albums: signindialog.NoCount, Gen: gen, Relinked: true,
 			}
 		default:
-			conn, found, err := accts.Add(ctx, kind, "", flow)
+			conn, found, err := accts.Add(ctx, kind, added, flow)
 
 			return signindialog.ServerAddedMsg{
 				Err: expired(ctx, err), Conn: conn, Owner: d, Albums: found.Albums, Gen: gen, Relinked: false,
@@ -372,7 +373,7 @@ func (d *Dialog) wipe() {
 }
 
 // begin starts a sign-in with method: to the source with key again, or to a new source of kind
-// when key is "".
+// when key is "", once the accounts manager checked that one may be added.
 //
 // Parameters:
 //   - ctx: bounds the start.
@@ -384,13 +385,32 @@ func (d *Dialog) wipe() {
 //
 // Returns:
 //   - signin.Flow: the sign-in.
-//   - error: the start's failure.
+//   - string: the name a new source takes, or "" for one named after its sign-in, or a source
+//     signed in to again.
+//   - error: the check's or the start's failure.
 //
 //nolint:ireturn // The accounts manager hands out the flow of a sign-in.
-func begin(ctx context.Context, accts Accounts, key, kind, method string, in *signin.Inputs) (signin.Flow, error) {
+func begin(
+	ctx context.Context, accts Accounts, key, kind, method string, in *signin.Inputs,
+) (signin.Flow, string, error) {
 	if key != "" {
-		return accts.BeginAgain(ctx, key, method, in) //nolint:wrapcheck // The status line says what failed.
+		flow, err := accts.BeginAgain(ctx, key, method, in)
+		if err != nil {
+			return nil, "", err //nolint:wrapcheck // The status line says what failed.
+		}
+
+		return flow, "", nil
 	}
 
-	return accts.Begin(ctx, kind, method, in) //nolint:wrapcheck // The status line says what failed.
+	name, err := accts.CheckNew(ctx, kind, "")
+	if err != nil {
+		return nil, "", err //nolint:wrapcheck // The status line says what failed.
+	}
+
+	flow, err := accts.Begin(ctx, kind, method, in)
+	if err != nil {
+		return nil, "", err //nolint:wrapcheck // The status line says what failed.
+	}
+
+	return flow, name, nil
 }

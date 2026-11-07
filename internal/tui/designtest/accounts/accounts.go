@@ -146,6 +146,20 @@ func (a *Accounts) BeginAgain(ctx context.Context, key, method string, in *signi
 	return a.Subsonic.BeginAgain(ctx, key, method, in)
 }
 
+// CheckNew takes every add, as each fake's kind is ready to add, and hands back the name typed.
+//
+// Parameters:
+//   - ctx: unused.
+//   - kind: unused.
+//   - name: the name typed, or "".
+//
+// Returns:
+//   - string: name.
+//   - error: nil.
+func (*Accounts) CheckNew(_ context.Context, _, name string) (string, error) {
+	return name, nil
+}
+
 // Declaration returns what the driver of kind declares of it, as the accounts manager hands it
 // out, so the dialogs read each kind's own rules.
 //

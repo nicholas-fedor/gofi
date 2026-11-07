@@ -30,7 +30,10 @@ type Accounts interface {
 	Declaration(kind string) (accounts.Declaration, error)
 	// Test signs in to a source of kind as adding it would, storing nothing.
 	Test(ctx context.Context, kind, method string, in *signin.Inputs) (signin.Result, error)
-	// Begin starts signing in to a new source of kind.
+	// CheckNew refuses a kind that is not ready to add, such as YouTube without yt-dlp, and
+	// returns the name a new source of kind takes, or "" for one named after its sign-in.
+	CheckNew(ctx context.Context, kind, name string) (string, error)
+	// Begin starts signing in to a new source of kind, once CheckNew took the add.
 	Begin(ctx context.Context, kind, method string, in *signin.Inputs) (signin.Flow, error)
 	// BeginAgain starts signing in to the source with key again.
 	BeginAgain(ctx context.Context, key, method string, in *signin.Inputs) (signin.Flow, error)

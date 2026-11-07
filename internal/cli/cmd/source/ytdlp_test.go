@@ -127,20 +127,20 @@ func TestAddYouTubeRefuses(t *testing.T) {
 	require.ErrorIs(t, addYouTube(ctx, &out, sess, "", noAccount(), youTubeOptions(t, answering("", broken))),
 		broken)
 
-	unchecked := youTubeOptions(t, nil)
+	ready := youTubeOptions(t, answering("2026.08.19", nil))
 
-	require.ErrorIs(t, addYouTube(ctx, &out, sess, "Local", noAccount(), unchecked), accounts.ErrReservedName)
-	require.ErrorIs(t, addYouTube(ctx, &out, sess, "bad name", noAccount(), unchecked), accounts.ErrBadName)
+	require.ErrorIs(t, addYouTube(ctx, &out, sess, "Local", noAccount(), ready), accounts.ErrReservedName)
+	require.ErrorIs(t, addYouTube(ctx, &out, sess, "bad name", noAccount(), ready), accounts.ErrBadName)
 
 	both := sourceflags.AddFlags{Cookies: "netscape", Google: true}
-	require.ErrorIs(t, addYouTube(ctx, &out, sess, "", both, unchecked), browsers.ErrUnknown,
+	require.ErrorIs(t, addYouTube(ctx, &out, sess, "", both, ready), browsers.ErrUnknown,
 		"the browser is checked before the Google sign-in starts")
 
 	browser := sourceflags.AddFlags{Cookies: "netscape"}
-	require.ErrorIs(t, addYouTube(ctx, &out, sess, "", browser, unchecked), browsers.ErrUnknown)
+	require.ErrorIs(t, addYouTube(ctx, &out, sess, "", browser, ready), browsers.ErrUnknown)
 
 	profile := sourceflags.AddFlags{Cookies: "firefox:--exec"}
-	require.ErrorIs(t, addYouTube(ctx, &out, sess, "", profile, unchecked), browsers.ErrBadProfile)
+	require.ErrorIs(t, addYouTube(ctx, &out, sess, "", profile, ready), browsers.ErrBadProfile)
 
 	all, err := accounts.List(ctx, sess.Store)
 	require.NoError(t, err)
@@ -148,7 +148,7 @@ func TestAddYouTubeRefuses(t *testing.T) {
 
 	working := youTubeOptions(t, answering("2026.08.19", nil))
 	require.NoError(t, addYouTube(ctx, &out, sess, "yt", noAccount(), working))
-	require.ErrorIs(t, addYouTube(ctx, &out, sess, "yt", noAccount(), unchecked), accounts.ErrExists)
+	require.ErrorIs(t, addYouTube(ctx, &out, sess, "yt", noAccount(), ready), accounts.ErrExists)
 }
 
 // TestAddYouTubeDefaultName covers the name a YouTube source gets when the user names none: the

@@ -7,11 +7,34 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/nicholas-fedor/gofi/internal/accounts"
+	"github.com/nicholas-fedor/gofi/internal/accounts/manager"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp/toolchain"
 
 	"github.com/nicholas-fedor/gofi/internal/cli/cmd/source/steps"
 	"github.com/nicholas-fedor/gofi/internal/signin"
 )
+
+// addRefused names the manager's refusal of an add before anything is asked. A name no source may
+// take, or one another source has, fails as it is. A kind that is not ready fails as its sign-in's
+// failures do, so a missing yt-dlp says to install it.
+//
+// Parameters:
+//   - add: the kind's addition, whose failed names the refusal.
+//   - name: the source's name.
+//   - err: the refusal.
+//
+// Returns:
+//   - error: the refusal, wrapped as it reads.
+func addRefused(add *addition, name string, err error) error {
+	switch {
+	case errors.Is(err, accounts.ErrBadName), errors.Is(err, accounts.ErrReservedName),
+		errors.Is(err, accounts.ErrExists), errors.Is(err, manager.ErrUnknownKind):
+		return err
+	default:
+		return add.failed(name, "", err)
+	}
+}
 
 // addFailed names the failure of a sign-in as a failure to add the source.
 //

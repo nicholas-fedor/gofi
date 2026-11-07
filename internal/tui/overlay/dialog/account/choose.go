@@ -103,7 +103,7 @@ func (d *Dialog) choose(choice int) tea.Cmd {
 	}
 
 	// The add finishes the sign-in and closes it, so the dialog lets go of it.
-	accts, flow, gen, key, kind := d.deps.Accounts, d.flow, d.gen+1, d.key, d.kind.Name
+	accts, flow, gen, key, kind, added := d.deps.Accounts, d.flow, d.gen+1, d.key, d.kind.Name, d.added
 
 	d.choices, d.pick, d.flow, d.busy, d.gen = nil, nil, nil, true, gen
 	d.status = form.Status{Text: status.ConnectingCopy, Tone: form.ToneBusy}
@@ -117,7 +117,7 @@ func (d *Dialog) choose(choice int) tea.Cmd {
 		if key != "" {
 			conn, err = accts.SignInAgain(ctx, key, flow)
 		} else {
-			conn, _, err = accts.Add(ctx, kind, "", flow)
+			conn, _, err = accts.Add(ctx, kind, added, flow)
 		}
 
 		return signindialog.ServerAddedMsg{

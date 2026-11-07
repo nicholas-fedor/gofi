@@ -25,11 +25,10 @@ type primed struct {
 // The primed flow is a flow.
 var _ signin.Flow = (*primed)(nil)
 
-// Begin starts signing in to a new source of kind with method. It first refuses a kind that is
-// not ready to add, such as YouTube without yt-dlp. For a method that keeps credentials, it then
-// opens the secrets store, so the user approves nothing that cannot be kept. The caller shows the
-// user each [signin.Prompt] the flow hands out. Then it hands the flow to [Manager.Add] or closes
-// it.
+// Begin starts signing in to a new source of kind with method, once [Manager.CheckNew] took the
+// add. For a method that keeps credentials, it first opens the secrets store, so the user approves
+// nothing that cannot be kept. The caller shows the user each [signin.Prompt] the flow hands out.
+// Then it hands the flow to [Manager.Add] or closes it.
 //
 // Parameters:
 //   - ctx: bounds the calls.
@@ -39,19 +38,14 @@ var _ signin.Flow = (*primed)(nil)
 //
 // Returns:
 //   - signin.Flow: the sign-in.
-//   - error: [ErrUnknownKind], the kind's refusal that it is not ready, the secrets store
-//     failure, or the kind's failure, such as [signin.ErrUnknownMethod].
+//   - error: [ErrUnknownKind], the secrets store failure, or the kind's failure, such as
+//     [signin.ErrUnknownMethod].
 //
 //nolint:ireturn // The kind hands out the flow of its sign-in.
 func (m *Manager) Begin(ctx context.Context, kind, method string, in *signin.Inputs) (signin.Flow, error) {
 	signer, err := m.kind(kind)
 	if err != nil {
 		return nil, err
-	}
-
-	err = signer.Ready(ctx)
-	if err != nil {
-		return nil, err //nolint:wrapcheck // The kind's refusal says what is missing.
 	}
 
 	if signer.Keeps(method) {
@@ -70,7 +64,7 @@ func (m *Manager) Begin(ctx context.Context, kind, method string, in *signin.Inp
 }
 
 // BeginAgain starts signing in to the source with key again, as [Manager.Begin] does, and also
-// opens the secrets store for a source that keeps credentials. It asks no readiness of the kind,
+// opens the secrets store for a source that keeps credentials. Nothing asks the kind's readiness,
 // so a sign-in again can repair a source. The kind starts from the source's account and its
 // stored credentials, such as the device its tokens are tied to. BeginAgain takes the sign-in's
 // first step, so credentials the source keeps that do not serve fail before the user is shown
@@ -196,7 +190,7 @@ func (m *Manager) Test(ctx context.Context, kind, method string, in *signin.Inpu
 // Parameters:
 //   - ctx: bounds the step.
 //   - kind: the source's kind, the one the sign-in began with.
-//   - name: the name [Manager.CheckNewName] gave, or "" for a name built from the sign-in.
+//   - name: the name [Manager.CheckNew] gave, or "" for a name built from the sign-in.
 //   - flow: the sign-in, whose prompts the user was shown. Add closes it.
 //
 // Returns:

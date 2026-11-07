@@ -86,7 +86,8 @@ func (*heldFlow) Close() error {
 
 // TestCodeWaits covers how long an add waits for a code's approval: as long as the code stays
 // valid, or five minutes for a Quick Connect code, whose server names no expiry. A wait that runs
-// out reads as an expired code.
+// out reads as an expired code. The add takes the name the accounts manager gave as the sign-in
+// started.
 func TestCodeWaits(t *testing.T) {
 	t.Parallel()
 
@@ -106,8 +107,9 @@ func TestCodeWaits(t *testing.T) {
 			accts := mocks.NewMockAccounts(t)
 			flow := &heldFlow{prompt: signin.Prompt{Code: "123456", Expires: tt.expires}, shown: false}
 
+			accts.EXPECT().CheckNew(mock.Anything, Jellyfin().Name, "").Return("Den", nil).Once()
 			accts.EXPECT().Begin(mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(flow, nil).Once()
-			accts.EXPECT().Add(mock.Anything, mock.Anything, "", mock.Anything).RunAndReturn(
+			accts.EXPECT().Add(mock.Anything, mock.Anything, "Den", mock.Anything).RunAndReturn(
 				func(ctx context.Context, _, _ string, flow signin.Flow) (source.Connection, signin.Result, error) {
 					deadline, ok := ctx.Deadline()
 					assert.True(t, ok, "the wait has a bound")

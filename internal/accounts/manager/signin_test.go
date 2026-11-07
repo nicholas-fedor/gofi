@@ -459,9 +459,9 @@ func TestApproved(t *testing.T) {
 	assert.Nil(t, release)
 }
 
-// TestManagerBeginReady covers the readiness rule of an add: a kind that is not ready refuses the
-// add before the secrets store opens or the sign-in starts. A sign-in to a source again never asks,
-// so a user can still repair a source.
+// TestManagerBeginReady covers a sign-in probing no readiness: Begin leaves it to CheckNew, the
+// add's first call, so a tool is probed once per add. A sign-in again never asks, so a user can
+// still repair a source the kind is not ready for.
 func TestManagerBeginReady(t *testing.T) {
 	t.Parallel()
 
@@ -472,24 +472,18 @@ func TestManagerBeginReady(t *testing.T) {
 	manager, creds, _ := signInFixture(t, kind)
 	ctx := t.Context()
 
-	_, err := manager.Begin(ctx, accounts.KindSubsonic, signin.MethodPassword, passwordIn("nick"))
-	require.ErrorIs(t, err, errNoTool)
-	assert.Empty(t, kind.users, "nothing signs in before the kind is ready")
-	assert.Equal(t, 1, kind.readied)
-
-	kind.ready = nil
-	_, _, err = addThrough(t, manager, signin.MethodPassword, passwordIn("nick"))
+	_, _, err := addThrough(t, manager, signin.MethodPassword, passwordIn("nick"))
 	require.NoError(t, err)
+	assert.Zero(t, kind.readied, "Begin probes nothing")
 
 	all, err := manager.Accounts(ctx)
 	require.NoError(t, err)
 	require.Len(t, all, 1)
 
-	kind.ready = errNoTool
 	flow, err := manager.BeginAgain(ctx, all[0].Key(), signin.MethodPassword, passwordIn("nick"))
 	require.NoError(t, err, "a sign-in again repairs a source the kind is not ready for")
 	require.NoError(t, flow.Close())
-	assert.Equal(t, 2, kind.readied)
+	assert.Zero(t, kind.readied, "BeginAgain probes nothing")
 	assert.NotEmpty(t, creds.Items())
 }
 
