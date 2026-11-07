@@ -17,9 +17,9 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/e2e"
+	"github.com/nicholas-fedor/gofi/e2e/fake/lastfmtest"
+	"github.com/nicholas-fedor/gofi/e2e/fake/listenbrainztest"
 	"github.com/nicholas-fedor/gofi/internal/scrobble/lastfm"
-	"github.com/nicholas-fedor/gofi/internal/scrobble/lastfm/lastfmtest"
-	"github.com/nicholas-fedor/gofi/internal/scrobble/listenbrainz/listenbrainztest"
 )
 
 // Settings fixtures.

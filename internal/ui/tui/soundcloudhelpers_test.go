@@ -12,7 +12,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/source/soundcloud/soundcloudtest"
+	"github.com/nicholas-fedor/gofi/e2e/fake/soundcloudtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 )
 

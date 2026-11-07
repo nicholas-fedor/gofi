@@ -6,6 +6,7 @@ package soundcloudtest
 import (
 	"bytes"
 	"embed"
+	"fmt"
 	"net/http"
 	"net/url"
 	"strings"
@@ -129,6 +130,21 @@ func (f *Fake) cdnHandler() http.Handler {
 			http.NotFound(resp, req)
 		}
 	})
+}
+
+// InitSection returns the initialization section the fake's AAC playlist sends first, for tests to
+// compare a stream's start with.
+//
+// Returns:
+//   - []byte: the fragmented MP4 initialization section.
+//   - error: the read's failure.
+func InitSection() ([]byte, error) {
+	data, err := media.ReadFile("testdata/init.mp4")
+	if err != nil {
+		return nil, fmt.Errorf("read init section: %w", err)
+	}
+
+	return data, nil
 }
 
 // serveMedia serves a playlist or a segment under /media/<kind>/, the DRM stream's playlist with

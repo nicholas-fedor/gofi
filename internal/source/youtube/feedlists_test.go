@@ -10,8 +10,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/e2e/fake/ytdlptest"
 	"github.com/nicholas-fedor/gofi/internal/media"
-	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp/ytdlptest"
 )
 
 // TestCookiePlaylists covers the playlists of a cookie account. Liked Music, Liked Videos,

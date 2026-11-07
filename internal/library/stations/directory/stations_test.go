@@ -12,7 +12,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/library/stations/directory/directorytest"
+	"github.com/nicholas-fedor/gofi/e2e/fake/directorytest"
 )
 
 // TestSearchParameters covers what a search sends:

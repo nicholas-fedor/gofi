@@ -14,7 +14,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp/ytdlptest"
+	"github.com/nicholas-fedor/gofi/e2e/fake/ytdlptest"
 )
 
 // testChunk is the range size the tests read in, small so a fixture takes many ranges.

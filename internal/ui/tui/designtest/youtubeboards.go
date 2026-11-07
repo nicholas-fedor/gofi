@@ -7,9 +7,9 @@ import (
 	"slices"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/e2e/fake/googletest"
 	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
 	"github.com/nicholas-fedor/gofi/internal/source/kinds/youtube/browsers"
-	"github.com/nicholas-fedor/gofi/internal/source/youtube/google/googletest"
 )
 
 // The boards' Google sign-in, yt-dlp and browsers.

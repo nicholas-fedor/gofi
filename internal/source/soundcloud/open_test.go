@@ -5,7 +5,6 @@ package soundcloud
 
 import (
 	"io"
-	"os"
 	"slices"
 	"strings"
 	"testing"
@@ -14,6 +13,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/e2e/fake/soundcloudtest"
 	"github.com/nicholas-fedor/gofi/internal/audio/decode"
 	"github.com/nicholas-fedor/gofi/internal/audio/ffmpeg"
 	"github.com/nicholas-fedor/gofi/internal/audio/output"
@@ -21,7 +21,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/open"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/source/soundcloud/soundcloudtest"
 	"github.com/nicholas-fedor/gofi/internal/stream/hls"
 )
 
@@ -161,7 +160,7 @@ func TestOpenAAC(t *testing.T) {
 	fake := soundcloudtest.New(t, nil)
 	src, _ := connected(t, fake)
 
-	init, err := os.ReadFile("soundcloudtest/testdata/init.mp4")
+	init, err := soundcloudtest.InitSection()
 	require.NoError(t, err)
 
 	for _, id := range []int{soundcloudtest.OnlyAAC, soundcloudtest.LowAAC} {

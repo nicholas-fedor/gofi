@@ -14,7 +14,7 @@ import (
 	"github.com/rs/zerolog"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/desktop/bus/bustest"
+	"github.com/nicholas-fedor/gofi/e2e/fake/bustest"
 	"github.com/nicholas-fedor/gofi/internal/desktop/mpris/mocks"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"

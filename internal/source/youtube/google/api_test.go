@@ -9,9 +9,9 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/e2e/fake/googletest"
 	"github.com/nicholas-fedor/gofi/internal/oauth"
 	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
-	"github.com/nicholas-fedor/gofi/internal/source/youtube/google/googletest"
 )
 
 // TestChannel covers the account's channel: its name and its liked videos, and an account with

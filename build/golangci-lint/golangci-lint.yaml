@@ -90,9 +90,9 @@ linters:
             - "!**/internal/audio/ffmpeg/*.go"
             # yt-dlp resolves and downloads YouTube's audio, and only its runner and the runner's fake run it.
             - "!**/internal/source/youtube/ytdlp/*.go"
-            - "!**/internal/source/youtube/ytdlp/ytdlptest/*.go"
+            - "!**/e2e/fake/ytdlptest/*.go"
             # The test helper runs a private dbus-daemon, so no test reaches the desktop's bus.
-            - "!**/internal/desktop/bus/bustest/*.go"
+            - "!**/e2e/fake/bustest/*.go"
           deny:
             - pkg: os/exec$
               desc: external tools only in internal/audio/ffmpeg and internal/source/youtube/ytdlp

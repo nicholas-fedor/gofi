@@ -14,7 +14,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/desktop/bus/bustest"
+	"github.com/nicholas-fedor/gofi/e2e/fake/bustest"
 )
 
 // Names and paths the tests export and own.

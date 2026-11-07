@@ -6,8 +6,8 @@ package auth
 import (
 	"net/http"
 
+	"github.com/nicholas-fedor/gofi/e2e/fake/soundcloudtest"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
-	"github.com/nicholas-fedor/gofi/internal/source/soundcloud/soundcloudtest"
 )
 
 // roundTrip sends a request, as an [http.RoundTripper] does.

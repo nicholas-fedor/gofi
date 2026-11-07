@@ -14,7 +14,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/library/stations/directory/directorytest"
+	"github.com/nicholas-fedor/gofi/e2e/fake/directorytest"
 )
 
 // newFinder returns a finder that asks a fake radio-browser and remembers its searches in a file

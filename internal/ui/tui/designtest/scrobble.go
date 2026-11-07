@@ -7,7 +7,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/nicholas-fedor/gofi/internal/scrobble/lastfm/lastfmtest"
+	"github.com/nicholas-fedor/gofi/e2e/fake/lastfmtest"
 	"github.com/nicholas-fedor/gofi/internal/signin"
 )
 

@@ -16,7 +16,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/e2e"
-	"github.com/nicholas-fedor/gofi/internal/desktop/bus/bustest"
+	"github.com/nicholas-fedor/gofi/e2e/fake/bustest"
 )
 
 // notifications is a notification service on a private bus that hands on each summary and body

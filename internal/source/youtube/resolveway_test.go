@@ -12,8 +12,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/e2e/fake/ytdlptest"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp"
-	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp/ytdlptest"
 )
 
 // What yt-dlp 2026.08.19 prints for the videos it cannot resolve, as its YouTube extractor

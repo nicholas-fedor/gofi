@@ -15,7 +15,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/e2e"
-	"github.com/nicholas-fedor/gofi/internal/library/stations/directory/directorytest"
+	"github.com/nicholas-fedor/gofi/e2e/fake/directorytest"
 )
 
 // clickPoll is how often the test looks for the click at the fake directory.

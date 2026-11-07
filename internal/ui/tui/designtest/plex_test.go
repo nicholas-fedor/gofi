@@ -10,10 +10,10 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/e2e/fake/plextest"
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	plexkind "github.com/nicholas-fedor/gofi/internal/source/kinds/plex"
-	"github.com/nicholas-fedor/gofi/internal/source/plex/plextest"
 )
 
 // TestPlex covers the fake showing its plex.tv's code and offering the account's one server. It

@@ -9,7 +9,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/source/plex/plextest"
+	"github.com/nicholas-fedor/gofi/e2e/fake/plextest"
 )
 
 // TestPlaylists covers a page of the server's audio playlists with their total. Each playlist

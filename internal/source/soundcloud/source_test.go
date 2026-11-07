@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/source/soundcloud/soundcloudtest"
+	"github.com/nicholas-fedor/gofi/e2e/fake/soundcloudtest"
 )
 
 // fakeHTTP returns an HTTP client for tests that send nothing.

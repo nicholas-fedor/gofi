@@ -18,8 +18,8 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/e2e/fake/directorytest"
 	"github.com/nicholas-fedor/gofi/internal/build"
-	"github.com/nicholas-fedor/gofi/internal/library/stations/directory/directorytest"
 	"github.com/nicholas-fedor/gofi/internal/library/stations/directory/mocks"
 )
 

@@ -8,8 +8,8 @@ package e2e
 import (
 	"context"
 
+	"github.com/nicholas-fedor/gofi/e2e/fake/lastfmtest"
 	"github.com/nicholas-fedor/gofi/internal/e2eenv"
-	"github.com/nicholas-fedor/gofi/internal/scrobble/lastfm/lastfmtest"
 )
 
 // The API account and the user a fake Last.fm knows, distinctive so the leak checks can look

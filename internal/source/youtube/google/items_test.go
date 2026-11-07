@@ -12,8 +12,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/e2e/fake/googletest"
 	"github.com/nicholas-fedor/gofi/internal/oauth"
-	"github.com/nicholas-fedor/gofi/internal/source/youtube/google/googletest"
 )
 
 // TestItems covers a playlist's videos, 50 to a page, with the private video the API lists. It

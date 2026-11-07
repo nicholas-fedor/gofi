@@ -11,7 +11,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/source/plex/plextest"
+	"github.com/nicholas-fedor/gofi/e2e/fake/plextest"
 )
 
 // summary describes groups of search results as their type and rating keys, such as

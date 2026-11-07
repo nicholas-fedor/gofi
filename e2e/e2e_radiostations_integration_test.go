@@ -17,7 +17,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/e2e"
-	"github.com/nicholas-fedor/gofi/internal/library/stations/directory/directorytest"
+	"github.com/nicholas-fedor/gofi/e2e/fake/directorytest"
 )
 
 // TestRadioStationDialogs covers the Radio view's dialogs on an empty list:

@@ -15,7 +15,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp/ytdlptest"
+	"github.com/nicholas-fedor/gofi/e2e/fake/ytdlptest"
 )
 
 // testVideo is the video the tests resolve.
