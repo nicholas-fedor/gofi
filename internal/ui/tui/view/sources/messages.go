@@ -5,6 +5,7 @@ package sources
 
 import (
 	"context"
+	"errors"
 
 	tea "charm.land/bubbletea/v2"
 
@@ -104,6 +105,153 @@ func (s *State) Update(msg tea.Msg) (tea.Cmd, bool) {
 	case removedMsg:
 		return s.landRemoval(&msg), true
 	default:
+		return s.landAccount(msg)
+	}
+}
+
+// landAccount takes in what an account dialog did, whether the dialog still shows or not:
+//   - an added server joins the sources in display order, with the album count its sign-in gave
+//     when it gave one.
+//   - a server signed in to again or edited takes its old connection's place, among the sources by
+//     its name, and a renamed source takes its new name.
+//
+// Each is tested at once, so its card shows whether it works, and the cursor stays on the card it
+// was on. A replaced active source asks the TUI to list it again. A failed call is logged unless its
+// dialog stopped it as it closed, and the dialog says why.
+//
+// Parameters:
+//   - msg: the message.
+//
+// Returns:
+//   - tea.Cmd: the read of the details, the test and the ask to list the active source again, or
+//     nil after a failure.
+//   - bool: whether the message was such an outcome.
+func (s *State) landAccount(msg tea.Msg) (tea.Cmd, bool) {
+	switch msg := msg.(type) {
+	case signin.ServerAddedMsg:
+		return s.added(&msg), true
+	case signin.SourceEditedMsg:
+		if s.failed(msg.Err, "could not edit the source") {
+			return nil, true
+		}
+
+		return s.replace(&msg.Conn), true
+	case signin.SourceRenamedMsg:
+		return s.renamed(&msg), true
+	default:
 		return nil, false
 	}
+}
+
+// added takes in a server an account dialog added or signed in to again. An added server joins
+// the sources, and one signed in to again takes its old connection's place. A failure is logged
+// unless its dialog stopped the call as it closed.
+//
+// Parameters:
+//   - msg: the outcome.
+//
+// Returns:
+//   - tea.Cmd: the read of the details, the test and the ask to list the active source again, or
+//     nil after a failure.
+func (s *State) added(msg *signin.ServerAddedMsg) tea.Cmd {
+	what := "could not add the source"
+	if msg.Relinked {
+		what = "could not sign in to the server"
+	}
+
+	switch {
+	case s.failed(msg.Err, what):
+		return nil
+	case msg.Relinked:
+		return s.replace(&msg.Conn)
+	default:
+		return s.join(msg)
+	}
+}
+
+// failed logs an account dialog's failed add, sign-in or edit, unless its dialog stopped the call
+// as it closed.
+//
+// Parameters:
+//   - err: the failure, or nil.
+//   - what: the log message, such as could not add the source.
+//
+// Returns:
+//   - bool: whether the call failed.
+func (s *State) failed(err error, what string) bool {
+	if err == nil {
+		return false
+	}
+
+	if !errors.Is(err, context.Canceled) {
+		s.deps.Log.Warn().Err(err).Msg(what)
+	}
+
+	return true
+}
+
+// join adds a new server to the sources and tests it.
+//
+// Parameters:
+//   - msg: the add's outcome.
+//
+// Returns:
+//   - tea.Cmd: the read of the details and the test.
+func (s *State) join(msg *signin.ServerAddedMsg) tea.Cmd {
+	src := msg.Conn
+	if msg.Albums >= 0 {
+		s.deps.Lineup.Tallied(src.Key, msg.Albums)
+	}
+
+	s.deps.Lineup.Add(&src)
+
+	return tea.Batch(s.Open(), s.Test(src.Key))
+}
+
+// renamed takes in a renamed source, which takes its new name. A failed rename is logged, and its
+// dialog says why.
+//
+// Parameters:
+//   - msg: the outcome.
+//
+// Returns:
+//   - tea.Cmd: the read of the details and the test, or nil after a failure or for a source the
+//     view no longer lists.
+func (s *State) renamed(msg *signin.SourceRenamedMsg) tea.Cmd {
+	if msg.Err != nil {
+		s.deps.Log.Warn().Err(msg.Err).Msg("could not rename the source")
+
+		return nil
+	}
+
+	src, ok := s.deps.Lineup.Connection(msg.Key)
+	if !ok {
+		return nil
+	}
+
+	src.Name = msg.Account.DisplayName()
+
+	return s.replace(&src)
+}
+
+// replace puts a server signed in to again, edited or renamed in its old connection's place and
+// tests it, with the cursor kept on the card it was on.
+//
+// Parameters:
+//   - src: the server.
+//
+// Returns:
+//   - tea.Cmd: the read of the details, the test and the ask to list the active source again.
+func (s *State) replace(src *source.Connection) tea.Cmd {
+	focused, _ := s.FocusedSource()
+
+	var relist tea.Cmd
+
+	if s.deps.Lineup.Replace(src) {
+		relist = view.Ask(view.RefreshMsg{})
+	}
+
+	s.Follow(focused.Key)
+
+	return tea.Batch(s.Open(), relist, s.Test(src.Key))
 }

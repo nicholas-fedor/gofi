@@ -4,9 +4,11 @@
 package sources
 
 import (
+	"context"
 	"errors"
 	"testing"
 
+	"github.com/nicholas-fedor/gofi/internal/source"
 	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
 
 	tea "charm.land/bubbletea/v2"
@@ -19,6 +21,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/kinds/youtube/browsers"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/sourcecard"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 )
 
 // errDetails is the failure of a details read in the tests.
@@ -88,4 +93,75 @@ func TestSourcesOpen(t *testing.T) {
 
 	_, ok = s.Update(tea.FocusMsg{})
 	assert.False(t, ok, "other messages are the caller's")
+}
+
+// TestLandAccount covers what an account dialog did reaching the view: an added server joins the
+// sources with its album count, a server signed in to again takes its place and, as the active
+// source, asks to be listed again, a renamed source takes its new name, and a failure is logged
+// unless its dialog stopped it as it closed. A message of no dialog is left.
+func TestLandAccount(t *testing.T) {
+	t.Parallel()
+
+	s, lineup, _, logs := newTestState(t, boardList(&designtest.TestedServer{Err: nil, Tests: 0}))
+
+	added := source.Connection{Key: "subsonic:8", Name: "Den", Kind: "subsonic"}
+
+	cmd, ok := s.Update(signin.ServerAddedMsg{Err: nil, Owner: nil, Conn: added, Albums: 12, Gen: 0, Relinked: false})
+	require.True(t, ok)
+	assert.NotNil(t, cmd)
+	assert.Equal(t, 12, lineup.albums["subsonic:8"])
+	assert.Contains(t, s.Sources(), sourcecard.Source{Key: "subsonic:8", Name: "Den", Kind: "subsonic"})
+
+	lineup.active = designtest.ServerKey
+	again := source.Connection{Key: designtest.ServerKey, Name: "Zed", Kind: "subsonic"}
+
+	cmd, ok = s.Update(signin.ServerAddedMsg{Err: nil, Owner: nil, Conn: again, Albums: signin.NoCount, Gen: 0, Relinked: true})
+	require.True(t, ok)
+	assert.Contains(t, delivered(cmd), tea.Msg(view.RefreshMsg{}), "the active source is listed again")
+
+	_, ok = s.Update(signin.SourceRenamedMsg{Err: nil, Key: designtest.ServerKey, Account: accounts.Account{Name: "Attic"}})
+	require.True(t, ok)
+
+	renamed, _ := lineup.Connection(designtest.ServerKey)
+	assert.Equal(t, "Attic", renamed.Name)
+
+	_, ok = s.Update(signin.ServerAddedMsg{Err: context.Canceled, Albums: signin.NoCount})
+	require.True(t, ok)
+	assert.NotContains(t, logs.String(), "could not add the source", "a dialog that stopped its call logs nothing")
+
+	_, ok = s.Update(signin.SourceEditedMsg{Err: errWrite})
+	require.True(t, ok)
+	assert.Contains(t, logs.String(), "could not edit the source")
+
+	_, ok = s.Update(tea.KeyPressMsg{})
+	assert.False(t, ok)
+}
+
+// delivered returns what a command delivers, each command of a batch in turn, without handing the
+// view any of it.
+//
+// Parameters:
+//   - cmd: the command.
+//
+// Returns:
+//   - []tea.Msg: the messages.
+func delivered(cmd tea.Cmd) []tea.Msg {
+	if cmd == nil {
+		return nil
+	}
+
+	msg := cmd()
+
+	batch, ok := msg.(tea.BatchMsg)
+	if !ok {
+		return []tea.Msg{msg}
+	}
+
+	var all []tea.Msg
+
+	for _, each := range batch {
+		all = append(all, delivered(each)...)
+	}
+
+	return all
 }

@@ -288,3 +288,16 @@ func savePick(ctx context.Context, store settingsview.Setter, pick theme.Pick) e
 
 	return nil
 }
+
+// openLibrarySettings opens the Settings view on its Library section, with the focus on its
+// controls, as the Local card's Edit button does.
+//
+// Returns:
+//   - tea.Cmd: the read of the settings and what the section reads as it shows.
+func (m *Model) openLibrarySettings() tea.Cmd {
+	m.view.nowPlaying.Close()
+
+	cmd := m.openSettings()
+
+	return tea.Batch(cmd, m.view.settings.OpenSection(settingsview.SectionLibrary))
+}

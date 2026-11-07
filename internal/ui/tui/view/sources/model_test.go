@@ -122,6 +122,57 @@ func (f *fakeLineup) Sources() []sourcecard.Source {
 	return slices.Clone(f.list)
 }
 
+// Connection returns the source with key as a connection, by its key, name and kind.
+//
+// Parameters:
+//   - key: the source's key.
+//
+// Returns:
+//   - source.Connection: the source.
+//   - bool: whether the lineup holds it.
+func (f *fakeLineup) Connection(key string) (source.Connection, bool) {
+	at := slices.IndexFunc(f.list, func(src sourcecard.Source) bool { return src.Key == key })
+	if at < 0 {
+		return source.Connection{}, false
+	}
+
+	return source.Connection{Key: key, Name: f.list[at].Name, Kind: f.list[at].Kind}, true
+}
+
+// Add appends the source.
+//
+// Parameters:
+//   - src: the source.
+func (f *fakeLineup) Add(src *source.Connection) {
+	f.list = append(f.list, sourcecard.Source{Key: src.Key, Name: src.Name, Kind: src.Kind})
+}
+
+// Replace renames the source with src's key, and reports whether it is the active one.
+//
+// Parameters:
+//   - src: the source.
+//
+// Returns:
+//   - bool: whether it is the active source.
+func (f *fakeLineup) Replace(src *source.Connection) bool {
+	for i := range f.list {
+		if f.list[i].Key == src.Key {
+			f.list[i].Name = src.Name
+		}
+	}
+
+	return src.Key == f.active
+}
+
+// Tallied records the source's album count.
+//
+// Parameters:
+//   - key: the source's key.
+//   - total: the count.
+func (f *fakeLineup) Tallied(key string, total int) {
+	f.albums[key] = total
+}
+
 // newFakeLineup returns a lineup of list that counts nothing, with the first source active.
 func newFakeLineup(list []sourcecard.Source) *fakeLineup {
 	lineup := &fakeLineup{

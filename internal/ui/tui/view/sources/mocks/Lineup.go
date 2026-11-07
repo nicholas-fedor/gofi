@@ -8,6 +8,7 @@
 package mocks
 
 import (
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/sourcecard"
 	mock "github.com/stretchr/testify/mock"
 )
@@ -46,6 +47,46 @@ type MockLineup_Expecter struct {
 
 func (_m *MockLineup) EXPECT() *MockLineup_Expecter {
 	return &MockLineup_Expecter{mock: &_m.Mock}
+}
+
+// Add provides a mock function for the type MockLineup
+func (_mock *MockLineup) Add(src *source.Connection) {
+	_mock.Called(src)
+	return
+}
+
+// MockLineup_Add_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Add'
+type MockLineup_Add_Call struct {
+	*mock.Call
+}
+
+// Add is a helper method to define mock.On call
+//   - src *source.Connection
+func (_e *MockLineup_Expecter) Add(src any) *MockLineup_Add_Call {
+	return &MockLineup_Add_Call{Call: _e.mock.On("Add", src)}
+}
+
+func (_c *MockLineup_Add_Call) Run(run func(src *source.Connection)) *MockLineup_Add_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 *source.Connection
+		if args[0] != nil {
+			arg0 = args[0].(*source.Connection)
+		}
+		run(
+			arg0,
+		)
+	})
+	return _c
+}
+
+func (_c *MockLineup_Add_Call) Return() *MockLineup_Add_Call {
+	_c.Call.Return()
+	return _c
+}
+
+func (_c *MockLineup_Add_Call) RunAndReturn(run func(src *source.Connection)) *MockLineup_Add_Call {
+	_c.Run(run)
+	return _c
 }
 
 // Albums provides a mock function for the type MockLineup
@@ -104,6 +145,66 @@ func (_c *MockLineup_Albums_Call) Return(n int, b bool) *MockLineup_Albums_Call 
 }
 
 func (_c *MockLineup_Albums_Call) RunAndReturn(run func(key string) (int, bool)) *MockLineup_Albums_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// Connection provides a mock function for the type MockLineup
+func (_mock *MockLineup) Connection(key string) (source.Connection, bool) {
+	ret := _mock.Called(key)
+
+	if len(ret) == 0 {
+		panic("no return value specified for Connection")
+	}
+
+	var r0 source.Connection
+	var r1 bool
+	if returnFunc, ok := ret.Get(0).(func(string) (source.Connection, bool)); ok {
+		return returnFunc(key)
+	}
+	if returnFunc, ok := ret.Get(0).(func(string) source.Connection); ok {
+		r0 = returnFunc(key)
+	} else {
+		r0 = ret.Get(0).(source.Connection)
+	}
+	if returnFunc, ok := ret.Get(1).(func(string) bool); ok {
+		r1 = returnFunc(key)
+	} else {
+		r1 = ret.Get(1).(bool)
+	}
+	return r0, r1
+}
+
+// MockLineup_Connection_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Connection'
+type MockLineup_Connection_Call struct {
+	*mock.Call
+}
+
+// Connection is a helper method to define mock.On call
+//   - key string
+func (_e *MockLineup_Expecter) Connection(key any) *MockLineup_Connection_Call {
+	return &MockLineup_Connection_Call{Call: _e.mock.On("Connection", key)}
+}
+
+func (_c *MockLineup_Connection_Call) Run(run func(key string)) *MockLineup_Connection_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 string
+		if args[0] != nil {
+			arg0 = args[0].(string)
+		}
+		run(
+			arg0,
+		)
+	})
+	return _c
+}
+
+func (_c *MockLineup_Connection_Call) Return(connection source.Connection, b bool) *MockLineup_Connection_Call {
+	_c.Call.Return(connection, b)
+	return _c
+}
+
+func (_c *MockLineup_Connection_Call) RunAndReturn(run func(key string) (source.Connection, bool)) *MockLineup_Connection_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -311,6 +412,57 @@ func (_c *MockLineup_Playlists_Call) RunAndReturn(run func(key string) (int, boo
 	return _c
 }
 
+// Replace provides a mock function for the type MockLineup
+func (_mock *MockLineup) Replace(src *source.Connection) bool {
+	ret := _mock.Called(src)
+
+	if len(ret) == 0 {
+		panic("no return value specified for Replace")
+	}
+
+	var r0 bool
+	if returnFunc, ok := ret.Get(0).(func(*source.Connection) bool); ok {
+		r0 = returnFunc(src)
+	} else {
+		r0 = ret.Get(0).(bool)
+	}
+	return r0
+}
+
+// MockLineup_Replace_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Replace'
+type MockLineup_Replace_Call struct {
+	*mock.Call
+}
+
+// Replace is a helper method to define mock.On call
+//   - src *source.Connection
+func (_e *MockLineup_Expecter) Replace(src any) *MockLineup_Replace_Call {
+	return &MockLineup_Replace_Call{Call: _e.mock.On("Replace", src)}
+}
+
+func (_c *MockLineup_Replace_Call) Run(run func(src *source.Connection)) *MockLineup_Replace_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 *source.Connection
+		if args[0] != nil {
+			arg0 = args[0].(*source.Connection)
+		}
+		run(
+			arg0,
+		)
+	})
+	return _c
+}
+
+func (_c *MockLineup_Replace_Call) Return(b bool) *MockLineup_Replace_Call {
+	_c.Call.Return(b)
+	return _c
+}
+
+func (_c *MockLineup_Replace_Call) RunAndReturn(run func(src *source.Connection) bool) *MockLineup_Replace_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // Sources provides a mock function for the type MockLineup
 func (_mock *MockLineup) Sources() []sourcecard.Source {
 	ret := _mock.Called()
@@ -354,5 +506,51 @@ func (_c *MockLineup_Sources_Call) Return(sources []sourcecard.Source) *MockLine
 
 func (_c *MockLineup_Sources_Call) RunAndReturn(run func() []sourcecard.Source) *MockLineup_Sources_Call {
 	_c.Call.Return(run)
+	return _c
+}
+
+// Tallied provides a mock function for the type MockLineup
+func (_mock *MockLineup) Tallied(key string, total int) {
+	_mock.Called(key, total)
+	return
+}
+
+// MockLineup_Tallied_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Tallied'
+type MockLineup_Tallied_Call struct {
+	*mock.Call
+}
+
+// Tallied is a helper method to define mock.On call
+//   - key string
+//   - total int
+func (_e *MockLineup_Expecter) Tallied(key any, total any) *MockLineup_Tallied_Call {
+	return &MockLineup_Tallied_Call{Call: _e.mock.On("Tallied", key, total)}
+}
+
+func (_c *MockLineup_Tallied_Call) Run(run func(key string, total int)) *MockLineup_Tallied_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 string
+		if args[0] != nil {
+			arg0 = args[0].(string)
+		}
+		var arg1 int
+		if args[1] != nil {
+			arg1 = args[1].(int)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockLineup_Tallied_Call) Return() *MockLineup_Tallied_Call {
+	_c.Call.Return()
+	return _c
+}
+
+func (_c *MockLineup_Tallied_Call) RunAndReturn(run func(key string, total int)) *MockLineup_Tallied_Call {
+	_c.Run(run)
 	return _c
 }

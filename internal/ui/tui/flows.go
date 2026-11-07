@@ -4,21 +4,15 @@
 package tui
 
 import (
-	"context"
-	"errors"
-
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	accountdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/account"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/lineup"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/live"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
-	sourcesview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
 )
 
@@ -132,10 +126,9 @@ func (m *Model) flowOutcome(msg tea.Msg) (tea.Cmd, bool) {
 	}
 }
 
-// sourceOutcome takes in the outcomes of the flows that change the sources whether their dialog
-// still shows or not: a source added or signed in to again, a source edited or renamed, and a
-// call that hands over to the secrets store. The sign-in of an account dialog that closed before
-// its start landed is closed.
+// sourceOutcome hands the Sources view the outcomes of the account dialog that change the sources,
+// whether the dialog still shows or not: a source added or signed in to again, and a source edited
+// or renamed. The sign-in of an account dialog that closed before its start landed is closed.
 //
 // Parameters:
 //   - msg: the message.
@@ -144,17 +137,9 @@ func (m *Model) flowOutcome(msg tea.Msg) (tea.Cmd, bool) {
 //   - tea.Cmd: the command the outcome starts, or nil.
 //   - bool: whether the message was such an outcome.
 func (m *Model) sourceOutcome(msg tea.Msg) (tea.Cmd, bool) {
-	switch msg := msg.(type) {
-	case signin.ServerAddedMsg:
-		if msg.Relinked {
-			return m.landRelink(&msg), true
-		}
-
-		return m.landServer(&msg), true
-	case signin.SourceEditedMsg:
-		return m.landEdit(&msg), true
-	case signin.SourceRenamedMsg:
-		return m.landRename(&msg), true
+	switch msg.(type) {
+	case signin.ServerAddedMsg, signin.SourceEditedMsg, signin.SourceRenamedMsg:
+		return m.view.partMsg(tabSources, msg), true
 	default:
 		return nil, accountdialog.StopStrayStart(msg, m.view.dialog)
 	}
@@ -189,107 +174,6 @@ func (m *Model) flowReply(msg tea.Msg) (tea.Cmd, bool) {
 	}
 
 	return landed, ours
-}
-
-// landRelink takes in the outcome of signing in to a server again. The server's new connection
-// takes the old one's place in the sources. It is tested at once, so its card shows whether it
-// works. While it is the active source, it is listed again. A failed sign-in is logged unless its
-// dialog stopped it as it closed. The dialog says why.
-//
-// Parameters:
-//   - msg: the outcome.
-//
-// Returns:
-//   - tea.Cmd: the commands that test the server and list the sources again, or nil when the
-//     sign-in failed.
-func (m *Model) landRelink(msg *signin.ServerAddedMsg) tea.Cmd {
-	if msg.Err != nil {
-		m.warnFailed(msg.Err, "could not sign in to the server")
-
-		return nil
-	}
-
-	src := msg.Conn
-
-	return m.replaceSource(&src)
-}
-
-// replaceSource puts a source signed in to again or edited in the old one's place in the sources.
-// It tests the source at once, so its card shows whether it works. While the source is the active
-// one, it lists the source again. The Sources view's cursor stays on the card it was on, which
-// moves when a renamed source sorts elsewhere.
-//
-// Parameters:
-//   - src: the source.
-//
-// Returns:
-//   - tea.Cmd: the commands that test the source and list the sources again.
-func (m *Model) replaceSource(src *source.Connection) tea.Cmd {
-	var refresh tea.Cmd
-
-	focused, _ := m.view.sources.FocusedSource()
-
-	if m.lineup.Replace(src) {
-		refresh = m.refreshSource()
-	}
-
-	m.view.sources.Follow(focused.Key)
-
-	return tea.Batch(m.sourcesChanged(sourcesview.ChangedMsg{Switched: false}), m.view.sources.Open(), refresh,
-		m.view.sources.Test(src.Key))
-}
-
-// landServer takes in the outcome of adding a server. An added server joins the sources in display
-// order, as a server added before startup does. It carries its album count when the server gave
-// one. It is tested at once, so its card shows whether it works. A failed add is logged unless its
-// dialog stopped it as it closed. The dialog says why.
-//
-// Parameters:
-//   - msg: the outcome.
-//
-// Returns:
-//   - tea.Cmd: the commands that test the new server and list the sources, or nil when the add
-//     failed.
-func (m *Model) landServer(msg *signin.ServerAddedMsg) tea.Cmd {
-	if msg.Err != nil {
-		m.warnFailed(msg.Err, "could not add the source")
-
-		return nil
-	}
-
-	src := msg.Conn
-	if msg.Albums >= 0 {
-		m.lineup.Tallied(src.Key, lineup.Albums, msg.Albums)
-	}
-
-	return m.joinSource(&src)
-}
-
-// joinSource adds a new source to the sources in display order and tests it at once, so its card
-// shows whether it works.
-//
-// Parameters:
-//   - src: the source.
-//
-// Returns:
-//   - tea.Cmd: the commands that test the source and list the sources.
-func (m *Model) joinSource(src *source.Connection) tea.Cmd {
-	m.lineup.Add(src)
-
-	return tea.Batch(m.sourcesChanged(sourcesview.ChangedMsg{Switched: false}), m.view.sources.Open(),
-		m.view.sources.Test(src.Key))
-}
-
-// warnFailed logs a failed add, sign-in or edit of a source, unless its dialog stopped the call
-// as it closed.
-//
-// Parameters:
-//   - err: the failure.
-//   - msg: the log message, such as could not add the source.
-func (m *Model) warnFailed(err error, msg string) {
-	if !errors.Is(err, context.Canceled) {
-		m.log.Warn().Err(err).Msg(msg)
-	}
 }
 
 // openDialog opens a flow dialog over the screen, in place of one already open. A theme editor

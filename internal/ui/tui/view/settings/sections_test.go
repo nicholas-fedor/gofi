@@ -80,6 +80,18 @@ func (*listLineup) Noted(string, error) {}
 // Sources returns the sources, in display order.
 func (l *listLineup) Sources() []sourcecard.Source { return slices.Clone(l.list) }
 
+// Connection finds no source, since the sections list no connection.
+func (*listLineup) Connection(string) (source.Connection, bool) { return source.Connection{}, false }
+
+// Add adds nothing, since the sections add no source.
+func (*listLineup) Add(*source.Connection) {}
+
+// Replace replaces nothing and reports no active source.
+func (*listLineup) Replace(*source.Connection) bool { return false }
+
+// Tallied counts nothing.
+func (*listLineup) Tallied(string, int) {}
+
 // Report returns the latest report.
 func (f *fakeReports) Report() scrobble.Report {
 	return f.report

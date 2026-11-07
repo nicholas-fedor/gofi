@@ -62,6 +62,15 @@ type Lineup interface {
 	Noted(key string, err error)
 	// Sources returns every source, in display order.
 	Sources() []sourcecard.Source
+	// Connection returns the source with key.
+	Connection(key string) (source.Connection, bool)
+	// Add adds a new source in display order.
+	Add(src *source.Connection)
+	// Replace puts a source signed in to again or edited in its old connection's place and
+	// reports whether it is the active source.
+	Replace(src *source.Connection) bool
+	// Tallied records how many albums the source with key lists.
+	Tallied(key string, total int)
 }
 
 // Deps is what the Sources view lists, counts and changes outside its runtime.

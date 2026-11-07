@@ -19,6 +19,14 @@ type lister struct {
 	kind Kind
 }
 
+// Add adds a new source in display order, as [Lineup.Add] does.
+//
+// Parameters:
+//   - src: the source.
+func (l lister) Add(src *source.Connection) {
+	l.lineup.Add(src)
+}
+
 // Albums returns how many albums the source with key lists, once a listing has counted them.
 //
 // Parameters:
@@ -120,6 +128,18 @@ func (l lister) Playlists(key string) (int, bool) {
 //   - key: the source's key.
 func (l lister) Refresh(key string) {
 	l.lineup.refreshKey(key)
+}
+
+// Replace puts a source signed in to again or edited in its old connection's place, as
+// [Lineup.Replace] does.
+//
+// Parameters:
+//   - src: the source.
+//
+// Returns:
+//   - bool: whether the source is the active one.
+func (l lister) Replace(src *source.Connection) bool {
+	return l.lineup.Replace(src)
 }
 
 // Report sets the status of a source from the outcome of a call made in a generation.
