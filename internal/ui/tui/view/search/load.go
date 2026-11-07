@@ -15,6 +15,62 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/search"
 )
 
+// tickMsg starts the search of a generation, once typing has paused.
+type tickMsg struct {
+	// gen is the generation the tick belongs to.
+	gen uint64
+}
+
+// answerMsg delivers one source's answer to the search of a generation.
+type answerMsg struct {
+	// key is the Key of the source that answered.
+	key string
+	// answer is the source's answer.
+	answer search.Answer
+	// gen is the generation the search belongs to.
+	gen uint64
+}
+
+// Find starts a find: an empty search scoped to one source that asks it for one kind of match.
+// The scope of the search before the find is kept, and comes back as the find ends. A find
+// started while another holds its results keeps the scope from before the first.
+//
+// Parameters:
+//   - scope: the Key of the source to search.
+//   - kind: the kind of match to ask for.
+func (s *State) Find(scope string, kind media.Kind) {
+	if s.kind == media.KindAll {
+		s.before = s.scope
+	}
+
+	s.scope, s.kind, s.query = scope, kind, ""
+	s.restart()
+}
+
+// Update handles the messages of the Search view: the debounce ticks and the answers, which
+// arrive whether the view shows or not, and text pasted while its input has the focus.
+//
+// Parameters:
+//   - msg: the message.
+//
+// Returns:
+//   - tea.Cmd: the requests a tick starts, or nil.
+//   - bool: whether the message was the Search view's to handle.
+func (s *State) Update(msg tea.Msg) (tea.Cmd, bool) {
+	switch msg := msg.(type) {
+	case tickMsg:
+		return tea.Batch(s.tick(msg)...), true
+	case answerMsg:
+		s.land(&msg)
+
+		return nil, true
+	case tea.PasteMsg:
+		return s.Paste(msg.Content)
+	default:
+		return nil, false
+	}
+}
+
 // answer stores one source's answer to the current query. Answers to an older query, and a
 // second answer from the same source, are dropped.
 //
@@ -40,6 +96,16 @@ func (s *State) answer(msg *answerMsg) {
 	s.follow()
 }
 
+// endFind ends a find: the search asks for every kind again, in the scope it had before the
+// find. A search that is no find stays as it is.
+func (s *State) endFind() {
+	if s.kind == media.KindAll {
+		return
+	}
+
+	s.scope, s.kind, s.before = s.before, media.KindAll, ""
+}
+
 // halt ends the requests of the generation in flight, if any.
 func (s *State) halt() {
 	if s.cancel != nil {
@@ -49,6 +115,31 @@ func (s *State) halt() {
 	}
 
 	s.pending = 0
+}
+
+// land takes in one source's answer to the search. An answer to the current query sets the
+// source's status in the lineup, as a page of albums does. A canceled search says nothing about
+// the source, and neither does one that ran out of time. A slow source may still be up, so after
+// a timeout the status stays as it was. Answers to an older
+// query are dropped.
+//
+// Parameters:
+//   - msg: the answer.
+func (s *State) land(msg *answerMsg) {
+	if msg.gen != s.gen {
+		return
+	}
+
+	err := msg.answer.Err
+	if !errors.Is(err, context.Canceled) {
+		if !errors.Is(err, search.ErrTimedOut) {
+			// The search has its own generations, so the report carries the lineup's.
+			_, gen := s.deps.Lineup.Generation()
+			s.deps.Lineup.Report(gen, msg.key, err)
+		}
+	}
+
+	s.answer(msg)
 }
 
 // restart starts a new generation for the current query and scope. It cancels the last one and

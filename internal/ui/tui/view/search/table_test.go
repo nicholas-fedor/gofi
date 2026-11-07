@@ -8,11 +8,125 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
+	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/source/search"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
+	viewmocks "github.com/nicholas-fedor/gofi/internal/ui/tui/view/mocks"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
 )
+
+// Keys and refs of the SoundCloud tracks the tests find.
+const (
+	// soundcloudKey is the key of the SoundCloud source.
+	soundcloudKey = designtest.SoundCloudKey
+	// previewRef is the track SoundCloud serves as a preview alone.
+	previewRef = "soundcloud:tracks:902"
+	// playsRef is a track SoundCloud plays in full.
+	playsRef = "soundcloud:tracks:1"
+)
+
+// previewGone reports the preview as held back and every other track as playing in full.
+func previewGone(_, ref string) media.Availability {
+	if ref == previewRef {
+		return media.PreviewOnly
+	}
+
+	return media.Available
+}
+
+// heldState returns a search of SoundCloud that found the preview and then a track that plays.
+// The tracks are checked with gone, and the player and its calls are those rt gives.
+func heldState(t *testing.T, gone func(key, ref string) media.Availability, rt *view.Runtime) *State {
+	t.Helper()
+
+	found := media.Results{Tracks: []media.Track{
+		{Source: soundcloudKey, Ref: previewRef, Title: "Teaser"},
+		{Source: soundcloudKey, Ref: playsRef, Title: "Night Drive"},
+	}}
+
+	if rt == nil {
+		rt = &view.Runtime{}
+	}
+
+	rt.Gone = gone
+	s := newStateWith(t, []search.Participant{{
+		Searcher: &designtest.Searcher{Reply: designtest.AnswerWith(0, found, nil)}, Key: soundcloudKey,
+		Name: "SoundCloud", InSearch: true,
+	}}, rt)
+	s.Resize(panelOf(30))
+	require.NotNil(t, s.setQuery("night"))
+	s.tick(tickMsg{gen: s.gen})
+	s.answer(&answerMsg{key: soundcloudKey, answer: search.Answer{Results: found}, gen: s.gen})
+
+	return s
+}
+
+// TestSearchCursorSkipsHeldBack covers where the cursor starts. It starts on the first row that
+// plays in full, past a first track SoundCloud serves as a preview alone. It starts on the first
+// row when no row plays.
+func TestSearchCursorSkipsHeldBack(t *testing.T) {
+	t.Parallel()
+
+	s := heldState(t, previewGone, nil)
+
+	track, ok := s.FocusedTrack()
+	require.True(t, ok)
+	assert.Equal(t, "Night Drive", track.Title, "the cursor starts past the preview")
+
+	s.rt.Gone = func(string, string) media.Availability { return media.Unavailable }
+
+	track, ok = s.FocusedTrack()
+	require.True(t, ok)
+	assert.Equal(t, "Teaser", track.Title, "with no row that plays, the cursor starts on the first")
+}
+
+// TestSearchEnterHeldBack covers enter and a on a search's track the source serves as a preview
+// alone. Neither plays nor queues it, as on an unavailable one. On a track that plays, they do.
+func TestSearchEnterHeldBack(t *testing.T) {
+	t.Parallel()
+
+	ctrl := viewmocks.NewMockPlayer(t)
+	ctrl.EXPECT().Play(mock.Anything, mock.Anything, 0).Return(nil).Once()
+
+	s := heldState(t, previewGone, &view.Runtime{Player: ctrl, Call: callNow(t)})
+	s.cursor = rowKey{key: soundcloudKey, kind: kindTrack, index: 0}
+
+	assert.Nil(t, s.enter(), "enter on a preview plays nothing")
+	assert.Nil(t, s.add(), "a on a preview queues nothing")
+
+	s.cursor.index = 1
+	assert.Nil(t, run(t, s.enter()), "enter on a track that plays plays it")
+}
+
+// TestHeldBackText covers what a track's row shows at its right: its length alone for a track
+// that plays, unavailable in place of the length for a video, and the length beside why for any
+// other source's track.
+func TestHeldBackText(t *testing.T) {
+	t.Parallel()
+
+	track := media.Track{Source: soundcloudKey, Ref: previewRef, Duration: designtest.MinSec(5, 29)}
+
+	length, label, held := heldBackText(&track, media.Available)
+	assert.Equal(t, "5:29", length)
+	assert.Empty(t, label)
+	assert.False(t, held)
+
+	length, label, held = heldBackText(&track, media.PreviewOnly)
+	assert.Equal(t, "5:29", length)
+	assert.Equal(t, media.PreviewOnly.String(), label)
+	assert.True(t, held)
+
+	video := media.Track{Source: designtest.YouTubeKey, Ref: "v1", Duration: designtest.MinSec(5, 29)}
+
+	length, label, held = heldBackText(&video, media.Unavailable)
+	assert.Equal(t, table.Unavailable, length)
+	assert.Empty(t, label)
+	assert.True(t, held)
+}
 
 // TestSearchCounts covers the panel title's counts. Matches count only from finished sources. A
 // source counts as finished once it answered, timed out or failed. Sources out of search are left
