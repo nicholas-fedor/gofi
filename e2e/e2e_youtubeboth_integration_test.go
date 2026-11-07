@@ -17,6 +17,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/e2e"
 	"github.com/nicholas-fedor/gofi/e2e/fake/googletest"
+	"github.com/nicholas-fedor/gofi/e2e/fake/youtubetest"
 	"github.com/nicholas-fedor/gofi/e2e/fixture"
 	"github.com/nicholas-fedor/gofi/internal/e2eenv"
 )
@@ -32,7 +33,7 @@ import (
 func TestYouTubeBoth(t *testing.T) {
 	t.Parallel()
 
-	yt, err := e2e.NewYouTube()
+	yt, err := youtubetest.New()
 	if errors.Is(err, fixture.ErrNoFFmpeg) {
 		t.Skip("ffmpeg is not installed")
 	}
@@ -69,14 +70,14 @@ func TestYouTubeBoth(t *testing.T) {
 	assert.Contains(t, fake.Calls(), "GET /youtube/v3/playlists", "the Data API listed the playlists")
 
 	tui.Press("j", "j", "enter")
-	tui.WaitForFunc(t, "Watch later's videos", containsAll("Watch later", e2e.YouTubeFirstTitle, e2e.YouTubeSecondTitle),
+	tui.WaitForFunc(t, "Watch later's videos", containsAll("Watch later", youtubetest.YouTubeFirstTitle, youtubetest.YouTubeSecondTitle),
 		screenTimeout)
 
-	runs, err := e2e.YtdlpRuns(tui.Sandbox())
+	runs, err := youtubetest.Runs(tui.Sandbox().Home)
 	require.NoError(t, err)
 	assert.Nil(t, ytdlpRun(runs, "feed/playlists"), "the account's playlists list through the API: %q", runs)
 
-	watchLater := ytdlpRun(runs, "list="+e2e.YouTubeWatchLater)
+	watchLater := ytdlpRun(runs, "list="+youtubetest.YouTubeWatchLater)
 	require.NotNil(t, watchLater, "Watch later listed through yt-dlp: %q", runs)
 
 	for _, run := range runs {
@@ -120,7 +121,7 @@ func TestYouTubeBoth(t *testing.T) {
 func TestEditYouTubeGoogleOn(t *testing.T) {
 	t.Parallel()
 
-	yt, err := e2e.NewYouTube()
+	yt, err := youtubetest.New()
 	if errors.Is(err, fixture.ErrNoFFmpeg) {
 		t.Skip("ffmpeg is not installed")
 	}

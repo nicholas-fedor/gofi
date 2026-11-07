@@ -1,9 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//go:build e2e
-
-package e2e
+package subsonictest
 
 import (
 	"net/http"
@@ -25,7 +23,7 @@ type artistGroup struct {
 //
 // Parameters:
 //   - resp: the response.
-func (s *Subsonic) artists(resp http.ResponseWriter) {
+func (s *Fake) artists(resp http.ResponseWriter) {
 	var all []subsonicArtist
 
 	for index := range s.albums {

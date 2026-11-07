@@ -1,9 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//go:build e2e
-
-package e2e
+package subsonictest
 
 import (
 	"bytes"
@@ -21,14 +19,14 @@ import (
 )
 
 // subsonicAlbumSongs is an album with its songs, as getAlbum describes it.
-type subsonicAlbumSongs struct {
+type subsonicAlbumSongs struct { // betteralign:ignore // The embedded album comes first, for lint.
 	subsonicAlbum
 
 	// Song lists the album's songs in order.
 	Song []subsonicSong `json:"song"`
 }
 
-// Fake page size and IDs.
+// Subsonic page size and IDs.
 const (
 	// defaultPage is the getAlbumList2 page size when the client sends none.
 	defaultPage = 10
@@ -45,7 +43,7 @@ const (
 // Parameters:
 //   - resp: the response.
 //   - id: the album ID.
-func (s *Subsonic) album(resp http.ResponseWriter, id string) {
+func (s *Fake) album(resp http.ResponseWriter, id string) {
 	index, found := s.index(albumPrefix, id)
 	if !found {
 		writeSubsonic(resp, failed(codeNotFound, "Album not found"))
@@ -76,7 +74,7 @@ func (s *Subsonic) album(resp http.ResponseWriter, id string) {
 // Parameters:
 //   - resp: the response.
 //   - query: the request parameters.
-func (s *Subsonic) albumList(resp http.ResponseWriter, query url.Values) {
+func (s *Fake) albumList(resp http.ResponseWriter, query url.Values) {
 	order, known := s.listOrder(query)
 	if !known {
 		writeSubsonic(resp, failed(codeGeneric, "type '"+query.Get("type")+"' not implemented"))
@@ -104,7 +102,7 @@ func (s *Subsonic) albumList(resp http.ResponseWriter, query url.Values) {
 // Returns:
 //   - []int: the album indexes.
 //   - bool: whether the server knows the list.
-func (s *Subsonic) listOrder(query url.Values) ([]int, bool) {
+func (s *Fake) listOrder(query url.Values) ([]int, bool) {
 	order := make([]int, 0, len(s.albums))
 	for index := range s.albums {
 		order = append(order, index)
@@ -146,7 +144,7 @@ func (s *Subsonic) listOrder(query url.Values) ([]int, bool) {
 // Returns:
 //   - []int: the album indexes.
 //   - bool: whether the request names both years.
-func (s *Subsonic) yearOrder(order []int, query url.Values) ([]int, bool) {
+func (s *Fake) yearOrder(order []int, query url.Values) ([]int, bool) {
 	from, fromErr := strconv.Atoi(query.Get("fromYear"))
 	to, toErr := strconv.Atoi(query.Get("toYear"))
 
@@ -175,7 +173,7 @@ func (s *Subsonic) yearOrder(order []int, query url.Values) ([]int, bool) {
 // Parameters:
 //   - resp: the response.
 //   - id: the artist ID.
-func (s *Subsonic) artist(resp http.ResponseWriter, id string) {
+func (s *Fake) artist(resp http.ResponseWriter, id string) {
 	first, found := s.index(artistPrefix, id)
 	if !found {
 		writeSubsonic(resp, failed(codeNotFound, "Artist not found"))
@@ -203,7 +201,7 @@ func (s *Subsonic) artist(resp http.ResponseWriter, id string) {
 //   - resp: the response.
 //   - req: the request, whose Range header asks for part of the file.
 //   - id: the song ID.
-func (s *Subsonic) stream(resp http.ResponseWriter, req *http.Request, id string) {
+func (s *Fake) stream(resp http.ResponseWriter, req *http.Request, id string) {
 	index, track, found := s.songIndex(id)
 	if !found {
 		writeSubsonic(resp, failed(codeNotFound, "Song not found"))
@@ -236,7 +234,7 @@ func (s *Subsonic) stream(resp http.ResponseWriter, req *http.Request, id string
 //   - found: whether the ID names a song the server holds.
 //
 //nolint:nonamedreturns // Same-type returns need names.
-func (s *Subsonic) songIndex(id string) (index, track int, found bool) {
+func (s *Fake) songIndex(id string) (index, track int, found bool) {
 	text, found := strings.CutPrefix(id, songPrefix)
 	albumText, trackText, _ := strings.Cut(text, "-")
 
@@ -257,7 +255,7 @@ func (s *Subsonic) songIndex(id string) (index, track int, found bool) {
 //
 // Returns:
 //   - int: the album count.
-func (s *Subsonic) albumCount(artist string) int {
+func (s *Fake) albumCount(artist string) int {
 	count := 0
 
 	for index := range s.albums {
@@ -276,7 +274,7 @@ func (s *Subsonic) albumCount(artist string) int {
 //
 // Returns:
 //   - int: the index, or -1 for an unknown artist.
-func (s *Subsonic) artistIndex(artist string) int {
+func (s *Fake) artistIndex(artist string) int {
 	for index := range s.albums {
 		if s.albums[index].Artist == artist {
 			return index
@@ -295,7 +293,7 @@ func (s *Subsonic) artistIndex(artist string) int {
 // Returns:
 //   - int: the album index.
 //   - bool: whether the ID names an album the server holds.
-func (s *Subsonic) index(prefix, id string) (int, bool) {
+func (s *Fake) index(prefix, id string) (int, bool) {
 	text, found := strings.CutPrefix(id, prefix)
 	if !found {
 		return 0, false
@@ -316,7 +314,7 @@ func (s *Subsonic) index(prefix, id string) (int, bool) {
 //
 // Returns:
 //   - subsonicAlbum: the album.
-func (s *Subsonic) listed(index int) subsonicAlbum {
+func (s *Fake) listed(index int) subsonicAlbum {
 	album := &s.albums[index]
 
 	var length time.Duration
@@ -340,7 +338,7 @@ func (s *Subsonic) listed(index int) subsonicAlbum {
 //
 // Returns:
 //   - subsonicSong: the song.
-func (s *Subsonic) song(index, track int) subsonicSong {
+func (s *Fake) song(index, track int) subsonicSong {
 	album := &s.albums[index]
 	suffix, kind := "wav", wavType
 

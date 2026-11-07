@@ -15,6 +15,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/e2e"
+	"github.com/nicholas-fedor/gofi/e2e/fake/stationtest"
 )
 
 // liveBadge is the LIVE badge's text, without the blank cells of its background.
@@ -31,7 +32,7 @@ const liveBadge = "● LIVE"
 func TestRadioLive(t *testing.T) {
 	t.Parallel()
 
-	station := e2e.NewStation()
+	station := stationtest.New()
 	t.Cleanup(station.Close)
 
 	tui := startFull(t, "", func(ctx context.Context, sb *e2e.Sandbox) error {
@@ -82,7 +83,7 @@ func TestRadioLive(t *testing.T) {
 func TestRadioReconnects(t *testing.T) {
 	t.Parallel()
 
-	station := e2e.NewStation()
+	station := stationtest.New()
 	t.Cleanup(station.Close)
 
 	tui := startFull(t, "", func(ctx context.Context, sb *e2e.Sandbox) error {
@@ -110,7 +111,7 @@ func TestRadioReconnects(t *testing.T) {
 func TestRadioPauseReconnects(t *testing.T) {
 	t.Parallel()
 
-	station := e2e.NewStation()
+	station := stationtest.New()
 	t.Cleanup(station.Close)
 
 	tui := startFull(t, "", func(ctx context.Context, sb *e2e.Sandbox) error {

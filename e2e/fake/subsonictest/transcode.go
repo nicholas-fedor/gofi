@@ -1,9 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//go:build e2e
-
-package e2e
+package subsonictest
 
 import (
 	"net/url"
@@ -23,7 +21,7 @@ const (
 // ServeFLAC makes every song a FLAC file without a seek table, which a seek cannot open by byte
 // ranges. A seek then asks for a transcode from its time offset. Call it before gofi asks for a
 // song.
-func (s *Subsonic) ServeFLAC() {
+func (s *Fake) ServeFLAC() {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
@@ -34,7 +32,7 @@ func (s *Subsonic) ServeFLAC() {
 //
 // Returns:
 //   - []int: the offsets in seconds, in order.
-func (s *Subsonic) Transcodes() []int {
+func (s *Fake) Transcodes() []int {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
@@ -53,7 +51,7 @@ func (s *Subsonic) Transcodes() []int {
 // Returns:
 //   - []byte: the body.
 //   - string: its media type.
-func (s *Subsonic) songFile(index, track int, query url.Values) ([]byte, string) {
+func (s *Fake) songFile(index, track int, query url.Values) ([]byte, string) {
 	length := s.albums[index].Tracks[track].Length
 
 	offset, err := strconv.Atoi(query.Get("timeOffset"))
@@ -77,7 +75,7 @@ func (s *Subsonic) songFile(index, track int, query url.Values) ([]byte, string)
 //
 // Returns:
 //   - bool: whether it is.
-func (s *Subsonic) servesFLAC() bool {
+func (s *Fake) servesFLAC() bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 

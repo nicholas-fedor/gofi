@@ -1,9 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//go:build e2e
-
-package e2e
+package stationtest
 
 import (
 	"bytes"
@@ -23,9 +21,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/radio"
 )
 
-// errFull is what a listener that took all it wanted says.
-var errFull = errors.New("the listener took all it wanted")
-
 // cappedWriter takes at most limit bytes, then fails every write.
 type cappedWriter struct {
 	// buf holds what it took.
@@ -33,6 +28,9 @@ type cappedWriter struct {
 	// limit is how many bytes it takes.
 	limit int
 }
+
+// errFull is what a listener that took all it wanted says.
+var errFull = errors.New("the listener took all it wanted")
 
 // Write takes p while the limit allows, and fails once it is reached.
 //
@@ -107,7 +105,7 @@ func TestPlayMetadata(t *testing.T) {
 func TestStationThroughRadioSource(t *testing.T) {
 	t.Parallel()
 
-	station := NewStation()
+	station := New()
 	t.Cleanup(station.Close)
 
 	opened, err := radio.NewSource(httpx.NewClient()).Open(t.Context(), station.URL())
@@ -148,7 +146,7 @@ func TestStationThroughRadioSource(t *testing.T) {
 func TestStationDropOnce(t *testing.T) {
 	t.Parallel()
 
-	station := NewStation()
+	station := New()
 	t.Cleanup(station.Close)
 
 	station.DropOnce(1500*time.Millisecond, 1)

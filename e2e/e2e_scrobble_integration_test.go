@@ -18,7 +18,9 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e"
 	"github.com/nicholas-fedor/gofi/e2e/fake/lastfmtest"
 	"github.com/nicholas-fedor/gofi/e2e/fake/listenbrainztest"
+	"github.com/nicholas-fedor/gofi/e2e/fake/subsonictest"
 	"github.com/nicholas-fedor/gofi/e2e/fixture"
+	"github.com/nicholas-fedor/gofi/internal/e2eenv"
 )
 
 // Scrobbling fixtures.
@@ -58,7 +60,7 @@ func TestScrobbleListenBrainz(t *testing.T) {
 
 			return e2e.LinkListenBrainz(ctx, sb, scrobbleToken, passphrase)
 		},
-		Binary: binary, Passphrase: passphrase, Args: nil, Env: []string{e2e.ListenBrainzEnv(fake.URL())},
+		Binary: binary, Passphrase: passphrase, Args: nil, Env: []string{e2eenv.ListenBrainzEnv + "=" + fake.URL()},
 		Width: fullWidth, Height: fullHeight, Keep: true,
 	})
 
@@ -130,13 +132,13 @@ func TestScrobbleListenBrainz(t *testing.T) {
 func TestScrobbleLastfm(t *testing.T) {
 	t.Parallel()
 
-	fake := lastfmtest.New(t, e2e.LastfmAccount())
+	fake := lastfmtest.New(t, lastfmtest.E2EAccount())
 	fake.AllowAll()
 
 	album := fixture.Album{Title: "Protection", Artist: "Massive Attack", Year: 1994, Plays: 0, Tracks: []fixture.Track{
 		{Title: "Karmacoma", Length: 40 * time.Second},
 	}}
-	secrets := []string{e2e.LastfmKey, e2e.LastfmSecret, e2e.LastfmSession, lastfmAuthPage, passphrase}
+	secrets := []string{lastfmtest.Key, lastfmtest.Secret, lastfmtest.Session, lastfmAuthPage, passphrase}
 
 	var login string
 
@@ -161,15 +163,15 @@ func TestScrobbleLastfm(t *testing.T) {
 
 			return nil
 		},
-		Binary: binary, Passphrase: passphrase, Args: nil, Env: []string{e2e.LastfmEnv(fake.URL())},
+		Binary: binary, Passphrase: passphrase, Args: nil, Env: []string{e2eenv.LastfmEnv + "=" + fake.URL()},
 		Width: fullWidth, Height: fullHeight, Keep: true,
 	})
 
 	// The sandbox outlives gofi, for its files to be read after it quits.
 	sb := tui.Sandbox()
 
-	assert.Contains(t, login, lastfmAuthPage+"?api_key="+e2e.LastfmKey, "the user is shown the page")
-	assert.Contains(t, login, "Linked Last.fm as "+e2e.LastfmUser)
+	assert.Contains(t, login, lastfmAuthPage+"?api_key="+lastfmtest.Key, "the user is shown the page")
+	assert.Contains(t, login, "Linked Last.fm as "+lastfmtest.User)
 
 	tui.WaitFor(t, "Protection", startTimeout)
 	tui.Press("enter")
@@ -194,7 +196,7 @@ func TestScrobbleLastfm(t *testing.T) {
 func TestScrobbleServer(t *testing.T) {
 	t.Parallel()
 
-	server := e2e.NewSubsonic([]fixture.Album{{
+	server := subsonictest.New([]fixture.Album{{
 		Title: "Protection", Artist: "Massive Attack", Year: 1994, Plays: 0,
 		Tracks: []fixture.Track{{Title: "Karmacoma", Length: 40 * time.Second}},
 	}})

@@ -1,9 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//go:build e2e
-
-package e2e
+package subsonictest
 
 import (
 	"net/http"
@@ -12,7 +10,7 @@ import (
 	"strings"
 )
 
-// Fake search3 answers.
+// Subsonic search3 answers.
 const (
 	// searchPageSize is the size of each search3 result list when the client sends no count.
 	searchPageSize = 20
@@ -28,7 +26,7 @@ const (
 // Parameters:
 //   - resp: the response.
 //   - query: the request's query, with the text in query.
-func (s *Subsonic) search(resp http.ResponseWriter, query url.Values) {
+func (s *Fake) search(resp http.ResponseWriter, query url.Values) {
 	text := strings.ToLower(query.Get("query"))
 	if text == matchAllQuery {
 		text = ""

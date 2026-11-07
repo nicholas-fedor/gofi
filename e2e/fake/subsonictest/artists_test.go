@@ -1,9 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//go:build e2e
-
-package e2e
+package subsonictest
 
 import (
 	"testing"
@@ -20,7 +18,7 @@ import (
 func TestSubsonicArtists(t *testing.T) {
 	t.Parallel()
 
-	server := NewSubsonic(sortFixture())
+	server := New(sortFixture())
 	t.Cleanup(server.Close)
 
 	client := fakeClient(t, server)

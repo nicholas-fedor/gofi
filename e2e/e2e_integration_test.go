@@ -20,6 +20,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/e2e"
+	"github.com/nicholas-fedor/gofi/e2e/fake/subsonictest"
 	"github.com/nicholas-fedor/gofi/e2e/fixture"
 )
 
@@ -204,7 +205,7 @@ func TestQuit(t *testing.T) {
 func TestSubsonicSource(t *testing.T) {
 	t.Parallel()
 
-	server := e2e.NewSubsonic(fixture.RemoteLibrary())
+	server := subsonictest.New(fixture.RemoteLibrary())
 	t.Cleanup(server.Close)
 
 	tui := e2e.Start(t, e2e.Options{

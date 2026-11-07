@@ -14,6 +14,10 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+
+	"github.com/nicholas-fedor/gofi/e2e/fake/jellyfintest"
+	"github.com/nicholas-fedor/gofi/e2e/fake/lastfmtest"
+	"github.com/nicholas-fedor/gofi/e2e/fake/subsonictest"
 )
 
 // minCredential is the shortest credential the scan tells apart from other text. A shorter one
@@ -25,8 +29,8 @@ const minCredential = 10
 // secrets file. So none may reach any other file of a sandbox in plaintext, the log and the
 // database among them.
 var fakeCredentials = []string{
-	subsonicPassword, jellyfinPassword, jellyfinSecret, jellyfinToken,
-	LastfmKey, LastfmSecret, LastfmSession,
+	subsonictest.Password, jellyfintest.Password, jellyfintest.Secret, jellyfintest.Token,
+	lastfmtest.Key, lastfmtest.Secret, lastfmtest.Session,
 	"account-token-", "server-token-", "transient-",
 }
 

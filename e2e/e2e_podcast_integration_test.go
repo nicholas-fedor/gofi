@@ -16,6 +16,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/e2e"
+	"github.com/nicholas-fedor/gofi/e2e/fake/podcasttest"
 )
 
 // resumedAt finds where gofi podcast play says an episode resumed.
@@ -30,7 +31,7 @@ var resumedAt = regexp.MustCompile(`at (\d+):(\d\d)\.\n$`)
 func TestPodcastResumes(t *testing.T) {
 	t.Parallel()
 
-	host := e2e.NewPodcastHost()
+	host := podcasttest.New()
 	t.Cleanup(host.Close)
 
 	tui := startFull(t, "", func(ctx context.Context, sb *e2e.Sandbox) error {

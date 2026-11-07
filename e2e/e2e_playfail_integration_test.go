@@ -18,6 +18,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/e2e"
+	"github.com/nicholas-fedor/gofi/e2e/fake/stationtest"
 )
 
 // TestFailedPlay covers playing what does not open while something plays:
@@ -30,7 +31,7 @@ func TestFailedPlay(t *testing.T) {
 	t.Run("a dead station after a live one", func(t *testing.T) {
 		t.Parallel()
 
-		station := e2e.NewStation()
+		station := stationtest.New()
 		t.Cleanup(station.Close)
 
 		dead := deadURL(t)

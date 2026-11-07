@@ -1,9 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//go:build e2e
-
-package e2e
+package subsonictest
 
 import (
 	"net/http"
@@ -27,7 +25,7 @@ type Scrobble struct {
 //
 // Returns:
 //   - []Scrobble: the calls, in order.
-func (s *Subsonic) Scrobbles() []Scrobble {
+func (s *Fake) Scrobbles() []Scrobble {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
@@ -40,7 +38,7 @@ func (s *Subsonic) Scrobbles() []Scrobble {
 // Parameters:
 //   - resp: the response.
 //   - query: the request's query, with the song's id, submission and time in milliseconds.
-func (s *Subsonic) scrobble(resp http.ResponseWriter, query url.Values) {
+func (s *Fake) scrobble(resp http.ResponseWriter, query url.Values) {
 	_, _, found := s.songIndex(query.Get("id"))
 	if !found {
 		writeSubsonic(resp, failed(codeNotFound, "Song not found"))

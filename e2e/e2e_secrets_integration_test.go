@@ -17,6 +17,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/e2e"
+	"github.com/nicholas-fedor/gofi/e2e/fake/jellyfintest"
 	"github.com/nicholas-fedor/gofi/e2e/fake/plextest"
 	"github.com/nicholas-fedor/gofi/e2e/fixture"
 	"github.com/nicholas-fedor/gofi/internal/e2eenv"
@@ -74,7 +75,7 @@ func startFirstRun(t *testing.T, env []string, setup func(ctx context.Context, s
 func TestFirstRunNoKeyring(t *testing.T) {
 	t.Parallel()
 
-	server := e2e.NewJellyfin(fixture.RemoteLibrary())
+	server := jellyfintest.New(fixture.RemoteLibrary())
 	t.Cleanup(server.Close)
 
 	tui := startFirstRun(t, []string{e2eenv.PlexTVEnv + "=http://127.0.0.1:1"}, nil)
@@ -113,7 +114,7 @@ func TestFirstRunNoKeyring(t *testing.T) {
 func TestFirstRunKeepsFile(t *testing.T) {
 	t.Parallel()
 
-	server := e2e.NewJellyfin(fixture.RemoteLibrary())
+	server := jellyfintest.New(fixture.RemoteLibrary())
 	t.Cleanup(server.Close)
 
 	tui := startFirstRun(t, nil, nil)

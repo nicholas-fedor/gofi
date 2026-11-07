@@ -5,26 +5,10 @@
 
 package e2e
 
-import (
-	"context"
-
-	"github.com/nicholas-fedor/gofi/internal/e2eenv"
-)
-
-// ListenBrainzEnv returns the variable that points a gofi built with the e2e tag at a fake
-// ListenBrainz, for [Options.Env]. Other builds never read it.
-//
-// Parameters:
-//   - url: the fake's API root.
-//
-// Returns:
-//   - string: the KEY=value entry.
-func ListenBrainzEnv(url string) string {
-	return e2eenv.ListenBrainzEnv + "=" + url
-}
+import "context"
 
 // LinkListenBrainz links ListenBrainz in the sandbox with token through gofi scrobble
-// listenbrainz login. The command checks the token with the fake that [ListenBrainzEnv] names.
+// listenbrainz login. The command checks the token with the fake that GOFI_E2E_LISTENBRAINZ_URL names.
 // It keeps the token in an encrypted secrets file locked with passphrase. It creates the file
 // with gofi auth init when the sandbox has none. Start gofi with the same [Options.Passphrase].
 //

@@ -20,6 +20,7 @@ import (
 	"syscall"
 
 	"github.com/nicholas-fedor/gofi/e2e"
+	"github.com/nicholas-fedor/gofi/e2e/fake/subsonictest"
 	"github.com/nicholas-fedor/gofi/e2e/fixture"
 )
 
@@ -138,10 +139,10 @@ func drive(ctx context.Context, cfg *config) error {
 		Width: cfg.width, Height: cfg.height, Keep: cfg.keep,
 	}
 
-	var server *e2e.Subsonic
+	var server *subsonictest.Fake
 
 	if cfg.subsonic != "" {
-		server = e2e.NewSubsonic(fixture.RemoteLibrary())
+		server = subsonictest.New(fixture.RemoteLibrary())
 		defer server.Close()
 
 		// A passphrase of its own can match no other text in the sandbox, so the leak scan at the
@@ -172,7 +173,7 @@ func drive(ctx context.Context, cfg *config) error {
 //
 // Returns:
 //   - func(context.Context, *e2e.Sandbox) error: the setup.
-func setup(cfg *config, server *e2e.Subsonic, passphrase string) func(context.Context, *e2e.Sandbox) error {
+func setup(cfg *config, server *subsonictest.Fake, passphrase string) func(context.Context, *e2e.Sandbox) error {
 	return func(ctx context.Context, sb *e2e.Sandbox) error {
 		if cfg.library {
 			err := e2e.SeedLibrary(ctx, sb, fixture.DefaultLibrary())

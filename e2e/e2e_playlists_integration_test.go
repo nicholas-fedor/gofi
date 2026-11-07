@@ -15,6 +15,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/e2e"
+	"github.com/nicholas-fedor/gofi/e2e/fake/subsonictest"
 	"github.com/nicholas-fedor/gofi/e2e/fixture"
 )
 
@@ -31,7 +32,7 @@ const nowPlayingRows = 6
 func TestServerPlaylists(t *testing.T) {
 	t.Parallel()
 
-	server := e2e.NewSubsonic(fixture.RemoteLibrary())
+	server := subsonictest.New(fixture.RemoteLibrary())
 	t.Cleanup(server.Close)
 
 	tui := startFull(t, passphrase, func(ctx context.Context, sb *e2e.Sandbox) error {
@@ -43,11 +44,11 @@ func TestServerPlaylists(t *testing.T) {
 
 	tui.Press("]")
 	tui.WaitForFunc(t, "the server's playlists",
-		containsAll("source Navidrome ▾", "Playlists 1", e2e.SubsonicPlaylistTitle, "Tracks", "14:11"), screenTimeout)
+		containsAll("source Navidrome ▾", "Playlists 1", subsonictest.SubsonicPlaylistTitle, "Tracks", "14:11"), screenTimeout)
 
 	tui.Press("enter")
 	tui.WaitForFunc(t, "the playlist's detail",
-		containsAll("gofi › Playlists › "+e2e.SubsonicPlaylistTitle, "3 tracks", "Paradise Circus", "Dawn Chorus"),
+		containsAll("gofi › Playlists › "+subsonictest.SubsonicPlaylistTitle, "3 tracks", "Paradise Circus", "Dawn Chorus"),
 		screenTimeout)
 
 	tui.Press("enter")

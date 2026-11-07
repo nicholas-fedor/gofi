@@ -50,27 +50,27 @@
 //
 // [SeedLibrary] writes albums such as [fixture.DefaultLibrary] as silent WAV files with ID3v1 tags,
 // minutes long. It indexes them with gofi local scan. [SeedCoverLibrary] writes albums as silent
-// MP3 files whose ID3v2 tags hold a front cover in one color. [NewSubsonic] serves albums such as
+// MP3 files whose ID3v2 tags hold a front cover in one color. [subsonictest.New] serves albums such as
 // [fixture.RemoteLibrary] as a fake Subsonic server. [AddSubsonic] adds it with gofi auth init and gofi
 // source add and keeps the credentials in an encrypted secrets file. gofi then asks for the
 // file's passphrase on the terminal at start, which [Options.Passphrase] answers. [TUI.Answer]
 // answers the prompts gofi asks later, while the TUI hands the terminal over.
-// [Sandbox.InitSecrets] creates the file alone. [NewJellyfin] serves albums as a fake Jellyfin
+// [Sandbox.InitSecrets] creates the file alone. [jellyfintest.New] serves albums as a fake Jellyfin
 // server. It signs in with a password, or through Quick Connect once the test approves the code.
 // [AddJellyfin] adds it with a password. [AddPlex] adds the server of a fake plex.tv, such as the
 // one in package plextest. The e2e build of gofi reaches it at the address GOFI_E2E_PLEX_TV names
 // in [Options.Env].
-// [NewStation] serves a fake internet radio station that streams silent MP3 audio with ICY
+// [stationtest.New] serves a fake internet radio station that streams silent MP3 audio with ICY
 // headers and metadata, and [AddStation] adds it with gofi radio add. [RadioBrowserEnv] points
 // the binary at a fake radio-browser.info, such as the one package browsertest serves. It does so
-// through a variable that only builds with the e2e tag read. [NewHLSStation] serves a station
+// through a variable that only builds with the e2e tag read. [stationtest.NewHLS] serves a station
 // that streams over HLS, a live playlist of silent MP3 segments whose ID3 tags name what is on
-// air. [NewPodcastHost] serves a podcast's feed and its episodes with byte ranges, and
+// air. [podcasttest.New] serves a podcast's feed and its episodes with byte ranges, and
 // [AddPodcast] adds it with gofi podcast add. [LinkListenBrainz] links a fake ListenBrainz, such
 // as the one listenbrainztest serves, with gofi scrobble listenbrainz login. It keeps the token
 // in the secrets file. [ListenBrainzEnv] points the binary at the fake through a variable that
 // only builds with the e2e tag read. [LinkLastfm] links a fake Last.fm that knows
-// [LastfmAccount] with gofi scrobble lastfm login, and [LastfmEnv] points the binary at it.
+// [lastfmtest.E2EAccount] with gofi scrobble lastfm login, and [LastfmEnv] points the binary at it.
 //
 // # Driver
 //

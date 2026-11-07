@@ -1,9 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//go:build e2e
-
-package e2e
+package stationtest
 
 import (
 	"bytes"
@@ -18,18 +16,18 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e/fixture"
 )
 
-// HLSStation is a fake internet radio station that streams over HLS, as the BBC's stations do.
+// HLS is a fake internet radio station that streams over HLS, as the BBC's stations do.
 // Its address answers with a master playlist naming one audio variant, whose live playlist gains
 // a two-second segment every two seconds and holds the latest four. Each segment is silent MP3
 // audio after an ID3 tag that names what is on air.
-type HLSStation struct {
+type HLS struct {
 	// start is when the station went on air, which numbers the segments.
 	start time.Time
 	// server is the HTTP server.
 	server *httptest.Server
 	// Title is what the segments' ID3 tags say is on air, as Artist - Title.
 	Title string
-	// drop is the drop to come, set by [HLSStation.DropOnce].
+	// drop is the drop to come, set by [HLS.DropOnce].
 	drop hlsDrop
 	// loads counts the loads of the live playlist.
 	loads int
@@ -65,13 +63,13 @@ const (
 	playlistType = "application/vnd.apple.mpegurl"
 )
 
-// NewHLSStation starts a fake HLS station that says Boards of Canada - Roygbiv is on air. The
+// NewHLS starts a fake HLS station that says Boards of Canada - Roygbiv is on air. The
 // caller closes it.
 //
 // Returns:
-//   - *HLSStation: the running station.
-func NewHLSStation() *HLSStation {
-	station := &HLSStation{
+//   - *HLS: the running station.
+func NewHLS() *HLS {
+	station := &HLS{
 		start: time.Now(), server: nil, Title: "Boards of Canada - Roygbiv",
 		drop: hlsDrop{due: time.Time{}, refuse: 0, on: false, failed: false}, loads: 0, mu: sync.Mutex{},
 	}
@@ -87,7 +85,7 @@ func NewHLSStation() *HLSStation {
 }
 
 // Close hangs up on every listener and stops the station.
-func (s *HLSStation) Close() {
+func (s *HLS) Close() {
 	s.server.CloseClientConnections()
 	s.server.Close()
 }
@@ -99,7 +97,7 @@ func (s *HLSStation) Close() {
 // Parameters:
 //   - after: how long from now the drop comes.
 //   - refuse: how many loads of the playlist are refused after it.
-func (s *HLSStation) DropOnce(after time.Duration, refuse int) {
+func (s *HLS) DropOnce(after time.Duration, refuse int) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
@@ -110,7 +108,7 @@ func (s *HLSStation) DropOnce(after time.Duration, refuse int) {
 //
 // Returns:
 //   - int: the loads.
-func (s *HLSStation) Loads() int {
+func (s *HLS) Loads() int {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
@@ -121,7 +119,7 @@ func (s *HLSStation) Loads() int {
 //
 // Returns:
 //   - string: the address, such as http://127.0.0.1:41234/hls/master.m3u8.
-func (s *HLSStation) URL() string {
+func (s *HLS) URL() string {
 	return s.server.URL + "/hls/master.m3u8"
 }
 
@@ -130,7 +128,7 @@ func (s *HLSStation) URL() string {
 // Parameters:
 //   - resp: the response.
 //   - _: the request.
-func (s *HLSStation) live(resp http.ResponseWriter, _ *http.Request) {
+func (s *HLS) live(resp http.ResponseWriter, _ *http.Request) {
 	s.mu.Lock()
 
 	s.loads++
@@ -170,7 +168,7 @@ func (s *HLSStation) live(resp http.ResponseWriter, _ *http.Request) {
 // Parameters:
 //   - w: the response.
 //   - _: the request.
-func (s *HLSStation) master(w http.ResponseWriter, _ *http.Request) {
+func (s *HLS) master(w http.ResponseWriter, _ *http.Request) {
 	w.Header().Set("Content-Type", playlistType)
 
 	_, _ = fmt.Fprintf(w, "#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=%d,CODECS=\"mp4a.40.34\"\naudio/live.m3u8\n",
@@ -183,7 +181,7 @@ func (s *HLSStation) master(w http.ResponseWriter, _ *http.Request) {
 // Parameters:
 //   - resp: the response.
 //   - _: the request.
-func (s *HLSStation) segment(resp http.ResponseWriter, _ *http.Request) {
+func (s *HLS) segment(resp http.ResponseWriter, _ *http.Request) {
 	s.mu.Lock()
 
 	fail := s.drop.on && !s.drop.failed && time.Now().After(s.drop.due)

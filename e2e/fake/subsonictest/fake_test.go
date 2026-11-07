@@ -1,9 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//go:build e2e
-
-package e2e
+package subsonictest
 
 import (
 	"testing"
@@ -24,7 +22,7 @@ import (
 //
 // Returns:
 //   - *subsonic.Client: the client.
-func fakeClient(t *testing.T, server *Subsonic) *subsonic.Client {
+func fakeClient(t *testing.T, server *Fake) *subsonic.Client {
 	t.Helper()
 
 	auth, err := subsonic.TokenAuth(server.User, secrets.New(server.Password))
@@ -41,7 +39,7 @@ func fakeClient(t *testing.T, server *Subsonic) *subsonic.Client {
 func TestSubsonicLogins(t *testing.T) {
 	t.Parallel()
 
-	server := NewSubsonic(fixture.RemoteLibrary())
+	server := New(fixture.RemoteLibrary())
 	t.Cleanup(server.Close)
 
 	_, err := fakeClient(t, server).Ping(t.Context())

@@ -1,9 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//go:build e2e
-
-package e2e
+package jellyfintest
 
 import (
 	"testing"
@@ -26,12 +24,12 @@ import (
 //   - t: the test.
 //
 // Returns:
-//   - *Jellyfin: the fake.
+//   - *Fake: the fake.
 //   - *jellyfin.Client: the client.
-func jellyfinClient(t *testing.T) (*Jellyfin, *jellyfin.Client) {
+func jellyfinClient(t *testing.T) (*Fake, *jellyfin.Client) {
 	t.Helper()
 
-	server := NewJellyfin(fixture.RemoteLibrary())
+	server := New(fixture.RemoteLibrary())
 	t.Cleanup(server.Close)
 
 	client, err := jellyfin.New(server.URL(), "e2e-device", secrets.Secret{}, httpx.NewClient())

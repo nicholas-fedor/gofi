@@ -14,6 +14,8 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/nicholas-fedor/gofi/e2e"
+	"github.com/nicholas-fedor/gofi/e2e/fake/stationtest"
+	"github.com/nicholas-fedor/gofi/e2e/fake/subsonictest"
 	"github.com/nicholas-fedor/gofi/e2e/fixture"
 )
 
@@ -30,7 +32,7 @@ import (
 func TestAddSubsonicDialog(t *testing.T) {
 	t.Parallel()
 
-	first, second := e2e.NewSubsonic(fixture.RemoteLibrary()), e2e.NewSubsonic(fixture.RemoteLibrary())
+	first, second := subsonictest.New(fixture.RemoteLibrary()), subsonictest.New(fixture.RemoteLibrary())
 	t.Cleanup(first.Close)
 	t.Cleanup(second.Close)
 
@@ -87,7 +89,7 @@ func TestAddSubsonicDialog(t *testing.T) {
 func TestFirstRun(t *testing.T) {
 	t.Parallel()
 
-	station := e2e.NewStation()
+	station := stationtest.New()
 	t.Cleanup(station.Close)
 
 	tracks := 0

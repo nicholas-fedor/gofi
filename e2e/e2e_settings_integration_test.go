@@ -20,6 +20,7 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e/fake/lastfmtest"
 	"github.com/nicholas-fedor/gofi/e2e/fake/listenbrainztest"
 	"github.com/nicholas-fedor/gofi/e2e/fixture"
+	"github.com/nicholas-fedor/gofi/internal/e2eenv"
 )
 
 // Settings fixtures.
@@ -180,7 +181,7 @@ func TestSettingsLinkListenBrainz(t *testing.T) {
 	t.Parallel()
 
 	fake := listenbrainztest.New(t, settingsToken, "nick")
-	tui := startSecrets(t, e2e.ListenBrainzEnv(fake.URL()))
+	tui := startSecrets(t, e2eenv.ListenBrainzEnv+"="+fake.URL())
 
 	openSection(t, tui, "Scrobbling", "down", "down")
 	tui.WaitForFunc(t, "the Scrobbling section", containsAll("ListenBrainz", "not linked   Link…", "Music servers"),
@@ -219,8 +220,8 @@ func TestSettingsLinkListenBrainz(t *testing.T) {
 func TestSettingsLinkLastfm(t *testing.T) {
 	t.Parallel()
 
-	fake := lastfmtest.New(t, e2e.LastfmAccount())
-	tui := startSecrets(t, e2e.LastfmEnv(fake.URL()))
+	fake := lastfmtest.New(t, lastfmtest.E2EAccount())
+	tui := startSecrets(t, e2eenv.LastfmEnv+"="+fake.URL())
 
 	openSection(t, tui, "Scrobbling", "down", "down")
 	tui.Press("down", "down", "enter")
@@ -228,10 +229,10 @@ func TestSettingsLinkLastfm(t *testing.T) {
 	tui.WaitForFunc(t, "the Link Last.fm dialog",
 		containsAll("╭─ Link Last.fm ─", "last.fm/api/account/create", "API key", "Shared secret"), screenTimeout)
 
-	tui.Type(e2e.LastfmKey)
+	tui.Type(lastfmtest.Key)
 	tui.Press("tab")
-	tui.Type(e2e.LastfmSecret)
-	tui.WaitFor(t, strings.Repeat("•", len(e2e.LastfmSecret))+"▏", screenTimeout)
+	tui.Type(lastfmtest.Secret)
+	tui.WaitFor(t, strings.Repeat("•", len(lastfmtest.Secret))+"▏", screenTimeout)
 	tui.Press("enter")
 	tui.WaitForFunc(t, "the wait for approval",
 		containsAll("Open last.fm/api/auth and allow gofi to scrobble.", "◐ Waiting for approval", "Copy link"),
@@ -244,16 +245,16 @@ func TestSettingsLinkLastfm(t *testing.T) {
 	fake.Allow()
 	require.Eventually(t, func() bool { return fake.Sessions() == 1 }, screenTimeout, settingPoll,
 		"gofi asks for the session once the user allows it")
-	tui.WaitFor(t, "✓ Linked as "+e2e.LastfmUser, screenTimeout)
+	tui.WaitFor(t, "✓ Linked as "+lastfmtest.User, screenTimeout)
 	tui.Press("enter")
 	tui.WaitForFunc(t, "Last.fm linked", func(screen []string) bool {
 		return !e2e.Contains(screen, "╭─ Link Last.fm ─") &&
-			e2e.Contains(screen, "✓ linked as "+e2e.LastfmUser+" · 0 queued   Unlink")
+			e2e.Contains(screen, "✓ linked as "+lastfmtest.User+" · 0 queued   Unlink")
 	}, screenTimeout)
 
 	out, err := tui.Sandbox().Run(t.Context(), "", "scrobble", "status")
 	require.NoError(t, err)
-	assert.Regexp(t, `lastfm\s+linked as `+e2e.LastfmUser, out)
+	assert.Regexp(t, `lastfm\s+linked as `+lastfmtest.User, out)
 
-	noLeaks(t, tui, e2e.LastfmKey, e2e.LastfmSecret, e2e.LastfmSession, lastfmAuthPage, passphrase)
+	noLeaks(t, tui, lastfmtest.Key, lastfmtest.Secret, lastfmtest.Session, lastfmAuthPage, passphrase)
 }

@@ -12,6 +12,7 @@ import (
 	"testing"
 
 	"github.com/nicholas-fedor/gofi/e2e"
+	"github.com/nicholas-fedor/gofi/e2e/fake/subsonictest"
 	"github.com/nicholas-fedor/gofi/e2e/fixture"
 )
 
@@ -108,7 +109,7 @@ func TestServerSortMenu(t *testing.T) {
 	albums := fixture.RemoteLibrary()
 	slices.Reverse(albums)
 
-	server := e2e.NewSubsonic(albums)
+	server := subsonictest.New(albums)
 	t.Cleanup(server.Close)
 
 	tui := startFull(t, passphrase, func(ctx context.Context, sb *e2e.Sandbox) error {

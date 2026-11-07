@@ -1,9 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//go:build e2e
-
-package e2e
+package subsonictest
 
 import (
 	"net/http"
@@ -26,7 +24,7 @@ type subsonicPlaylist struct {
 }
 
 // subsonicPlaylistSongs is a playlist with its songs, as getPlaylist describes it.
-type subsonicPlaylistSongs struct {
+type subsonicPlaylistSongs struct { // betteralign:ignore // The embedded playlist comes first, for lint.
 	subsonicPlaylist
 
 	// Entry lists the playlist's songs in playlist order.
@@ -49,7 +47,7 @@ const (
 //   - resp: the response.
 //   - method: the method, without .view.
 //   - query: the request parameters.
-func (s *Subsonic) servePlaylists(resp http.ResponseWriter, method string, query url.Values) {
+func (s *Fake) servePlaylists(resp http.ResponseWriter, method string, query url.Values) {
 	switch method {
 	case "getPlaylists":
 		s.playlists(resp)
@@ -64,7 +62,7 @@ func (s *Subsonic) servePlaylists(resp http.ResponseWriter, method string, query
 //
 // Parameters:
 //   - resp: the response.
-func (s *Subsonic) playlists(resp http.ResponseWriter) {
+func (s *Fake) playlists(resp http.ResponseWriter) {
 	writeSubsonic(resp, ok(map[string]any{
 		"playlists": map[string]any{"playlist": []subsonicPlaylist{s.listedPlaylist()}},
 	}))
@@ -76,7 +74,7 @@ func (s *Subsonic) playlists(resp http.ResponseWriter) {
 // Parameters:
 //   - resp: the response.
 //   - id: the playlist ID.
-func (s *Subsonic) playlist(resp http.ResponseWriter, id string) {
+func (s *Fake) playlist(resp http.ResponseWriter, id string) {
 	if id != subsonicPlaylistID {
 		writeSubsonic(resp, failed(codeNotFound, "Playlist not found"))
 
@@ -92,7 +90,7 @@ func (s *Subsonic) playlist(resp http.ResponseWriter, id string) {
 //
 // Returns:
 //   - subsonicPlaylist: the playlist, with its song count and length.
-func (s *Subsonic) listedPlaylist() subsonicPlaylist {
+func (s *Fake) listedPlaylist() subsonicPlaylist {
 	songs := s.playlistSongs()
 	length := 0
 
@@ -111,7 +109,7 @@ func (s *Subsonic) listedPlaylist() subsonicPlaylist {
 //
 // Returns:
 //   - []subsonicSong: the songs.
-func (s *Subsonic) playlistSongs() []subsonicSong {
+func (s *Fake) playlistSongs() []subsonicSong {
 	var songs []subsonicSong
 
 	for index, album := range slices.Backward(s.albums) {

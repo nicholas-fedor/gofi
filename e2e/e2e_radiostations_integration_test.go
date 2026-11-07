@@ -18,7 +18,9 @@ import (
 
 	"github.com/nicholas-fedor/gofi/e2e"
 	"github.com/nicholas-fedor/gofi/e2e/fake/directorytest"
+	"github.com/nicholas-fedor/gofi/e2e/fake/stationtest"
 	"github.com/nicholas-fedor/gofi/e2e/fixture"
+	"github.com/nicholas-fedor/gofi/internal/e2eenv"
 )
 
 // TestRadioStationDialogs covers the Radio view's dialogs on an empty list:
@@ -28,7 +30,7 @@ import (
 func TestRadioStationDialogs(t *testing.T) {
 	t.Parallel()
 
-	station := e2e.NewStation()
+	station := stationtest.New()
 	t.Cleanup(station.Close)
 
 	tui := startFull(t, "", nil)
@@ -88,7 +90,7 @@ func TestRadioStationDialogs(t *testing.T) {
 func TestRadioImport(t *testing.T) {
 	t.Parallel()
 
-	station := e2e.NewStation()
+	station := stationtest.New()
 	t.Cleanup(station.Close)
 
 	playlist := "#EXTM3U\n" +
@@ -135,7 +137,7 @@ func TestRadioImport(t *testing.T) {
 func TestRadioBrowse(t *testing.T) {
 	t.Parallel()
 
-	station := e2e.NewStation()
+	station := stationtest.New()
 	t.Cleanup(station.Close)
 
 	listed := directorytest.Stations()
@@ -147,7 +149,7 @@ func TestRadioBrowse(t *testing.T) {
 		Setup: func(ctx context.Context, sb *e2e.Sandbox) error {
 			return e2e.SeedLibrary(ctx, sb, fixture.DefaultLibrary())
 		},
-		Binary: binary, Passphrase: "", Args: nil, Env: []string{e2e.RadioBrowserEnv(directory.URL())},
+		Binary: binary, Passphrase: "", Args: nil, Env: []string{e2eenv.RadioBrowserEnv + "=" + directory.URL()},
 		Width: fullWidth, Height: fullHeight, Keep: false,
 	})
 	tui.WaitFor(t, "Mezzanine", startTimeout)

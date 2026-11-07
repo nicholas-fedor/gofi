@@ -14,6 +14,7 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/nicholas-fedor/gofi/e2e"
+	"github.com/nicholas-fedor/gofi/e2e/fake/stationtest"
 )
 
 // TestHLSRadio covers a station that streams over HLS, added by its master playlist's address.
@@ -24,7 +25,7 @@ import (
 func TestHLSRadio(t *testing.T) {
 	t.Parallel()
 
-	station := e2e.NewHLSStation()
+	station := stationtest.NewHLS()
 	t.Cleanup(station.Close)
 
 	tui := startFull(t, "", func(ctx context.Context, sb *e2e.Sandbox) error {
@@ -59,7 +60,7 @@ func TestHLSRadio(t *testing.T) {
 func TestHLSRadioReconnects(t *testing.T) {
 	t.Parallel()
 
-	station := e2e.NewHLSStation()
+	station := stationtest.NewHLS()
 	t.Cleanup(station.Close)
 
 	tui := startFull(t, "", func(ctx context.Context, sb *e2e.Sandbox) error {

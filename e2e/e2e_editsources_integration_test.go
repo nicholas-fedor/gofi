@@ -17,6 +17,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/e2e"
+	"github.com/nicholas-fedor/gofi/e2e/fake/youtubetest"
 	"github.com/nicholas-fedor/gofi/e2e/fixture"
 )
 
@@ -32,7 +33,7 @@ import (
 func startYouTubeSources(t *testing.T) *e2e.TUI {
 	t.Helper()
 
-	yt, err := e2e.NewYouTube()
+	yt, err := youtubetest.New()
 	if errors.Is(err, fixture.ErrNoFFmpeg) {
 		t.Skip("ffmpeg is not installed")
 	}
@@ -106,9 +107,9 @@ func TestEditYouTubeCookies(t *testing.T) {
 
 	tui.Press("/")
 	tui.Type("fake drive")
-	tui.WaitForFunc(t, "the YouTube group", containsAll("YouTube 3", e2e.YouTubeFirstTitle), screenTimeout)
+	tui.WaitForFunc(t, "the YouTube group", containsAll("YouTube 3", youtubetest.YouTubeFirstTitle), screenTimeout)
 
-	runs, err := e2e.YtdlpRuns(tui.Sandbox())
+	runs, err := youtubetest.Runs(tui.Sandbox().Home)
 	require.NoError(t, err)
 
 	search := ytdlpRun(runs, "ytsearch")

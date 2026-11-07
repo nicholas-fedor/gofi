@@ -17,6 +17,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/e2e"
+	"github.com/nicholas-fedor/gofi/e2e/fake/youtubetest"
 	"github.com/nicholas-fedor/gofi/e2e/fixture"
 )
 
@@ -29,7 +30,7 @@ import (
 func TestYouTube(t *testing.T) {
 	t.Parallel()
 
-	yt, err := e2e.NewYouTube()
+	yt, err := youtubetest.New()
 	if errors.Is(err, fixture.ErrNoFFmpeg) {
 		t.Skip("ffmpeg is not installed")
 	}
@@ -52,11 +53,11 @@ func TestYouTube(t *testing.T) {
 
 	tui.Press("/")
 	tui.Type("fake drive")
-	tui.WaitForFunc(t, "the YouTube group", containsAll("YouTube 3", "VIDEOS 2", e2e.YouTubeFirstTitle), screenTimeout)
+	tui.WaitForFunc(t, "the YouTube group", containsAll("YouTube 3", "VIDEOS 2", youtubetest.YouTubeFirstTitle), screenTimeout)
 
 	tui.Press("enter", "enter")
 	tui.WaitForFunc(t, "the video playing", elapsedAtLeast(time.Second, 5*time.Second), screenTimeout)
-	tui.WaitFor(t, e2e.YouTubeFirstTitle, screenTimeout)
+	tui.WaitFor(t, youtubetest.YouTubeFirstTitle, screenTimeout)
 
 	tui.Press("esc", "esc", "shift+right")
 	tui.WaitForFunc(t, "the position after the seek", elapsedAtLeast(31*time.Second, 40*time.Second), screenTimeout)
@@ -74,12 +75,12 @@ func TestYouTube(t *testing.T) {
 
 	assert.True(t, partway, "the seek asked for part of the file: %v", yt.Ranges())
 
-	out, err := tui.Sandbox().Run(t.Context(), "", "play", "https://youtu.be/"+e2e.YouTubeSecond)
+	out, err := tui.Sandbox().Run(t.Context(), "", "play", "https://youtu.be/"+youtubetest.YouTubeSecond)
 	require.NoError(t, err, out)
 
 	tui.WaitForFunc(t, "the linked video playing",
 		func(screen []string) bool {
-			return containsAll(e2e.YouTubeSecondTitle)(screen) && elapsedAtLeast(time.Second, 10*time.Second)(screen)
+			return containsAll(youtubetest.YouTubeSecondTitle)(screen) && elapsedAtLeast(time.Second, 10*time.Second)(screen)
 		}, screenTimeout)
 
 	out, err = tui.Sandbox().Run(t.Context(), "", "source", "list")
@@ -97,7 +98,7 @@ func TestYouTube(t *testing.T) {
 func TestYouTubePlaylists(t *testing.T) {
 	t.Parallel()
 
-	yt, err := e2e.NewYouTube()
+	yt, err := youtubetest.New()
 	if errors.Is(err, fixture.ErrNoFFmpeg) {
 		t.Skip("ffmpeg is not installed")
 	}
@@ -133,12 +134,12 @@ func TestYouTubePlaylists(t *testing.T) {
 	tui.WaitFor(t, "YouTube · playlists", screenTimeout)
 
 	tui.Type("fake drive")
-	tui.WaitForFunc(t, "the playlist found", containsAll("PLAYLISTS 1", e2e.YouTubePlaylistTitle), screenTimeout)
+	tui.WaitForFunc(t, "the playlist found", containsAll("PLAYLISTS 1", youtubetest.YouTubePlaylistTitle), screenTimeout)
 
 	tui.Press("enter", "enter")
 	tui.WaitForFunc(t, "the playlist playing",
 		func(screen []string) bool {
-			return containsAll("Queue 2", e2e.YouTubeFirstTitle)(screen) && elapsedAtLeast(time.Second, 10*time.Second)(screen)
+			return containsAll("Queue 2", youtubetest.YouTubeFirstTitle)(screen) && elapsedAtLeast(time.Second, 10*time.Second)(screen)
 		}, screenTimeout)
 }
 
@@ -155,7 +156,7 @@ func TestYouTubePlaylists(t *testing.T) {
 func TestYouTubeCookies(t *testing.T) {
 	t.Parallel()
 
-	yt, err := e2e.NewYouTube()
+	yt, err := youtubetest.New()
 	if errors.Is(err, fixture.ErrNoFFmpeg) {
 		t.Skip("ffmpeg is not installed")
 	}
@@ -178,7 +179,7 @@ func TestYouTubeCookies(t *testing.T) {
 
 	tui.Press("/")
 	tui.Type("fake drive")
-	tui.WaitForFunc(t, "the YouTube group", containsAll("YouTube 3", "VIDEOS 2", e2e.YouTubeFirstTitle), screenTimeout)
+	tui.WaitForFunc(t, "the YouTube group", containsAll("YouTube 3", "VIDEOS 2", youtubetest.YouTubeFirstTitle), screenTimeout)
 
 	tui.Press("enter", "enter")
 	tui.WaitForFunc(t, "the video playing", elapsedAtLeast(time.Second, 5*time.Second), screenTimeout)
@@ -189,10 +190,10 @@ func TestYouTubeCookies(t *testing.T) {
 	tui.Press("]")
 	tui.WaitForFunc(t, "the account's playlists", containsAll(
 		"source YouTube ▾", "Playlists 5", "Liked Music", "Liked Videos", "Watch later", "History",
-		e2e.YouTubePlaylistTitle,
+		youtubetest.YouTubePlaylistTitle,
 	), screenTimeout)
 
-	runs, err := e2e.YtdlpRuns(tui.Sandbox())
+	runs, err := youtubetest.Runs(tui.Sandbox().Home)
 	require.NoError(t, err)
 
 	search, resolve := ytdlpRun(runs, "ytsearch"), ytdlpRun(runs, `{"video":%(`)
@@ -230,7 +231,7 @@ func TestYouTubeCookies(t *testing.T) {
 // ytdlpRun returns the first run of yt-dlp whose arguments hold mark.
 //
 // Parameters:
-//   - runs: the runs, as [e2e.YtdlpRuns] returns them.
+//   - runs: the runs, as [youtubetest.Runs] returns them.
 //   - mark: the text one of the arguments holds, such as ytsearch.
 //
 // Returns:

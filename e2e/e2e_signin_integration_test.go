@@ -13,7 +13,9 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/nicholas-fedor/gofi/e2e"
+	"github.com/nicholas-fedor/gofi/e2e/fake/jellyfintest"
 	"github.com/nicholas-fedor/gofi/e2e/fake/plextest"
+	"github.com/nicholas-fedor/gofi/e2e/fake/subsonictest"
 	"github.com/nicholas-fedor/gofi/e2e/fixture"
 	"github.com/nicholas-fedor/gofi/internal/e2eenv"
 )
@@ -98,7 +100,7 @@ func TestLinkPlex(t *testing.T) {
 func TestJellyfinQuickConnect(t *testing.T) {
 	t.Parallel()
 
-	server := e2e.NewJellyfin(fixture.RemoteLibrary())
+	server := jellyfintest.New(fixture.RemoteLibrary())
 	t.Cleanup(server.Close)
 
 	var revoked string
@@ -150,7 +152,7 @@ func TestJellyfinQuickConnect(t *testing.T) {
 func TestAddSubsonicAPIKey(t *testing.T) {
 	t.Parallel()
 
-	server := e2e.NewSubsonic(fixture.RemoteLibrary())
+	server := subsonictest.New(fixture.RemoteLibrary())
 	t.Cleanup(server.Close)
 
 	tui := startFull(t, passphrase, func(ctx context.Context, sb *e2e.Sandbox) error {

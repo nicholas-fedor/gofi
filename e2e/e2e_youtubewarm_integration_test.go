@@ -16,6 +16,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/e2e"
+	"github.com/nicholas-fedor/gofi/e2e/fake/youtubetest"
 	"github.com/nicholas-fedor/gofi/e2e/fixture"
 )
 
@@ -30,7 +31,7 @@ const warmTimeout = 10 * time.Second
 func TestYouTubeWarm(t *testing.T) {
 	t.Parallel()
 
-	yt, err := e2e.NewYouTube()
+	yt, err := youtubetest.New()
 	if errors.Is(err, fixture.ErrNoFFmpeg) {
 		t.Skip("ffmpeg is not installed")
 	}
@@ -58,20 +59,20 @@ func TestYouTubeWarm(t *testing.T) {
 	tui.WaitForFunc(t, "the account's playlists", containsAll("source YouTube ▾", "Watch later"), screenTimeout)
 
 	tui.Press("j", "j", "enter")
-	tui.WaitForFunc(t, "Watch later's videos", containsAll("Watch later", e2e.YouTubeFirstTitle, e2e.YouTubeSecondTitle),
+	tui.WaitForFunc(t, "Watch later's videos", containsAll("Watch later", youtubetest.YouTubeFirstTitle, youtubetest.YouTubeSecondTitle),
 		screenTimeout)
 
-	waitResolve(t, tui.Sandbox(), e2e.YouTubeFirst)
+	waitResolve(t, tui.Sandbox(), youtubetest.YouTubeFirst)
 
 	tui.Press("j")
-	waitResolve(t, tui.Sandbox(), e2e.YouTubeSecond)
+	waitResolve(t, tui.Sandbox(), youtubetest.YouTubeSecond)
 
 	before := resolveCount(t, tui.Sandbox())
 
 	tui.Press("enter")
 	tui.WaitForFunc(t, "the last video playing",
 		func(screen []string) bool {
-			return containsAll(e2e.YouTubeSecondTitle)(screen) && elapsedAtLeast(time.Second, 10*time.Second)(screen)
+			return containsAll(youtubetest.YouTubeSecondTitle)(screen) && elapsedAtLeast(time.Second, 10*time.Second)(screen)
 		}, screenTimeout)
 
 	assert.Equal(t, before, resolveCount(t, tui.Sandbox()), "the warmed video plays with no new resolve")
@@ -89,7 +90,7 @@ func waitResolve(t *testing.T, sb *e2e.Sandbox, video string) {
 	page := "https://www.youtube.com/watch?v=" + video
 
 	require.Eventually(t, func() bool {
-		runs, err := e2e.YtdlpRuns(sb)
+		runs, err := youtubetest.Runs(sb.Home)
 
 		return err == nil && slices.ContainsFunc(runs, func(run []string) bool {
 			return resolves(run) && run[len(run)-1] == page
@@ -108,7 +109,7 @@ func waitResolve(t *testing.T, sb *e2e.Sandbox, video string) {
 func resolveCount(t *testing.T, sb *e2e.Sandbox) int {
 	t.Helper()
 
-	runs, err := e2e.YtdlpRuns(sb)
+	runs, err := youtubetest.Runs(sb.Home)
 	require.NoError(t, err)
 
 	count := 0
