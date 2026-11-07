@@ -30,6 +30,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/components/box"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	accountstest "github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/radio"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
@@ -49,15 +52,15 @@ type flowRig struct {
 	// model is the model.
 	model *Model
 	// accts hands the sign-ins to the fake of each server's kind.
-	accts *designtest.Accounts
+	accts *accountstest.Accounts
 	// adder records the Subsonic servers added.
-	adder *designtest.Subsonic
+	adder *accountstest.Subsonic
 	// setup records the folders kept.
 	setup *fakeSetup
 	// stations records the stations added.
-	stations *designtest.Stations
+	stations *radio.Stations
 	// admin answers the Sources view's reads and records its changes.
-	admin *designtest.SourceAdmin
+	admin *accountstest.SourceAdmin
 	// log holds what the model logged.
 	log *strings.Builder
 }
@@ -70,10 +73,10 @@ func newFlowRig(t *testing.T, welcome bool) *flowRig {
 	themes, err := theme.Builtin()
 	require.NoError(t, err)
 
-	accts := designtest.NewAccounts(t)
+	accts := accountstest.NewAccounts(t)
 	rig := &flowRig{
-		model: nil, accts: accts, adder: accts.Subsonic, setup: newFakeSetup(), stations: designtest.NewStations(),
-		admin: designtest.NewSourceAdmin(), log: &strings.Builder{},
+		model: nil, accts: accts, adder: accts.Subsonic, setup: newFakeSetup(), stations: radio.NewStations(),
+		admin: accountstest.NewSourceAdmin(), log: &strings.Builder{},
 	}
 	srcs := []source.Connection{
 		{
@@ -90,7 +93,7 @@ func newFlowRig(t *testing.T, welcome bool) *flowRig {
 		srcs = srcs[:1]
 	}
 
-	rig.adder.Conn = designtest.ServerConn(accounts.KindSubsonic+":4", "Navidrome", accounts.KindSubsonic)
+	rig.adder.Conn = accountstest.ServerConn(accounts.KindSubsonic+":4", "Navidrome", accounts.KindSubsonic)
 
 	rig.model = newModel(t.Context(), mocks.NewMockControls(t), &modelOptions{
 		Listed: srcs, Themes: themes, Theme: "gofi", Appearance: "dark", Log: zerolog.New(rig.log),
@@ -241,7 +244,7 @@ const boardKeyLength = 20
 func subsonicWith(t *testing.T, address, focus string) *accountdialog.Dialog {
 	t.Helper()
 
-	d := accountdialog.New(accountdialog.Deps{Accounts: designtest.NewAccounts(t), Run: testRun(t)},
+	d := accountdialog.New(accountdialog.Deps{Accounts: accountstest.NewAccounts(t), Run: testRun(t)},
 		accountdialog.Subsonic())
 
 	d.Paste(address)
@@ -278,7 +281,7 @@ func subsonicBoard(t *testing.T) *accountdialog.Dialog {
 func subsonicKeyBoard(t *testing.T) *accountdialog.Dialog {
 	t.Helper()
 
-	d := accountdialog.New(accountdialog.Deps{Accounts: designtest.NewAccounts(t), Run: testRun(t)},
+	d := accountdialog.New(accountdialog.Deps{Accounts: accountstest.NewAccounts(t), Run: testRun(t)},
 		accountdialog.Subsonic())
 
 	d.Paste("https://music.home.lan")
@@ -400,12 +403,12 @@ func TestOpenAddSourceWithoutAdder(t *testing.T) {
 func jellyfinBoard(t *testing.T) *accountdialog.Dialog {
 	t.Helper()
 
-	accts := designtest.NewAccounts(t)
+	accts := accountstest.NewAccounts(t)
 	accts.Jellyfin.Hold = true
 
 	d := accountdialog.New(accountdialog.Deps{Parent: t.Context(), Accounts: accts, Run: testRun(t)},
 		accountdialog.Jellyfin())
-	d.Paste(designtest.BoardJellyfinURL)
+	d.Paste(accountstest.BoardJellyfinURL)
 
 	start, _ := d.Key(keymap.Enter, "")
 	require.NotNil(t, start)
@@ -439,14 +442,14 @@ func TestOpenJellyfin(t *testing.T) {
 }
 
 // plexBoard returns the Link Plex dialog its board shows: the code waiting for approval with
-// 14:32 left by designtest.BoardNow, and the focus on Copy link.
+// 14:32 left by library.BoardNow, and the focus on Copy link.
 func plexBoard(t *testing.T) *accountdialog.Dialog {
 	t.Helper()
 
-	accts := designtest.NewAccounts(t)
+	accts := accountstest.NewAccounts(t)
 	accts.Plex.Hold = true
 
-	at := designtest.BoardNow()
+	at := library.BoardNow()
 	d := accountdialog.New(accountdialog.Deps{
 		Parent: t.Context(), Accounts: accts, Run: testRun(t), Now: func() time.Time { return at },
 	}, accountdialog.Plex())
@@ -454,7 +457,7 @@ func plexBoard(t *testing.T) *accountdialog.Dialog {
 	_, _, ok := d.Land(d.Open()())
 	require.True(t, ok)
 
-	at = at.Add(plextest.LinkExpiresIn*time.Second - designtest.BoardPlexLeft)
+	at = at.Add(plextest.LinkExpiresIn*time.Second - accountstest.BoardPlexLeft)
 	require.Contains(t, drawnDialog(t, d), "expires in 14:32")
 
 	t.Cleanup(d.Release)
@@ -467,7 +470,7 @@ func plexBoard(t *testing.T) *accountdialog.Dialog {
 func plexChoices(t *testing.T, names ...string) *accountdialog.Dialog {
 	t.Helper()
 
-	accts := designtest.NewAccounts(t)
+	accts := accountstest.NewAccounts(t)
 	accts.Plex.Choices = make([]plex.Resource, 0, len(names))
 
 	for _, name := range names {
@@ -475,7 +478,7 @@ func plexChoices(t *testing.T, names ...string) *accountdialog.Dialog {
 	}
 
 	d := accountdialog.New(accountdialog.Deps{
-		Parent: t.Context(), Accounts: accts, Run: testRun(t), Now: designtest.BoardNow,
+		Parent: t.Context(), Accounts: accts, Run: testRun(t), Now: library.BoardNow,
 	}, accountdialog.Plex())
 
 	wait, _, ok := d.Land(d.Open()())
@@ -532,9 +535,9 @@ func TestYouTubeKeyringFlow(t *testing.T) {
 	rig.send(t, keyCode(tea.KeyTab))
 	rig.send(t, keyCode(tea.KeySpace))
 	rig.send(t, keyCode(tea.KeyTab))
-	rig.send(t, tea.PasteMsg{Content: designtest.BoardClientID})
+	rig.send(t, tea.PasteMsg{Content: accountstest.BoardClientID})
 	rig.send(t, keyCode(tea.KeyTab))
-	rig.send(t, tea.PasteMsg{Content: designtest.BoardClientSecret})
+	rig.send(t, tea.PasteMsg{Content: accountstest.BoardClientSecret})
 	rig.send(t, keyCode(tea.KeyEnter))
 
 	keyring, ok := rig.model.view.dialog.(*keyringdialog.Dialog[tea.Msg])
@@ -548,7 +551,7 @@ func TestYouTubeKeyringFlow(t *testing.T) {
 	assert.Equal(t, youtubekind.ModeBoth, youTubeMode(t, again))
 
 	shown := drawnDialog(t, again)
-	assert.Contains(t, shown, designtest.BoardClientID[:20], "the client ID it had")
+	assert.Contains(t, shown, accountstest.BoardClientID[:20], "the client ID it had")
 	assert.Contains(t, shown, status.MissingCopy+signindialog.ClientSecretWhat)
 }
 
@@ -577,9 +580,9 @@ func TestReopenAccount(t *testing.T) {
 
 	rig.send(t, keyCode(tea.KeySpace))
 	rig.send(t, keyCode(tea.KeyTab))
-	rig.send(t, tea.PasteMsg{Content: designtest.BoardClientID})
+	rig.send(t, tea.PasteMsg{Content: accountstest.BoardClientID})
 	rig.send(t, keyCode(tea.KeyTab))
-	rig.send(t, tea.PasteMsg{Content: designtest.BoardClientSecret})
+	rig.send(t, tea.PasteMsg{Content: accountstest.BoardClientSecret})
 
 	_, start := rig.model.Update(keyCode(tea.KeyEnter))
 	require.NotNil(t, start)
@@ -862,21 +865,21 @@ func keyringOnContinue() *keyringdialog.Dialog[tea.Msg] {
 
 // signInRig returns a flow rig whose model lists a Plex, a Jellyfin and a Subsonic server, with
 // the Subsonic server's address and user on its card, and fake sign-ins for each kind.
-func signInRig(t *testing.T) (*flowRig, *designtest.Jellyfin, *designtest.Plex) {
+func signInRig(t *testing.T) (*flowRig, *accountstest.Jellyfin, *accountstest.Plex) {
 	t.Helper()
 
 	rig := newFlowRig(t, false)
 	jellyfinAdder, plexLinker := rig.accts.Jellyfin, rig.accts.Plex
 
 	for _, src := range []source.Connection{
-		{Key: designtest.PlexKey, Name: "Plex", Kind: accounts.KindPlex, Status: source.StatusSignIn},
-		{Key: designtest.JellyfinKey, Name: "Jellyfin", Kind: accounts.KindJellyfin, Status: source.StatusSignIn},
+		{Key: accountstest.PlexKey, Name: "Plex", Kind: accounts.KindPlex, Status: source.StatusSignIn},
+		{Key: accountstest.JellyfinKey, Name: "Jellyfin", Kind: accounts.KindJellyfin, Status: source.StatusSignIn},
 		{Key: designtest.ServerKey, Name: boardServerName, Kind: accounts.KindSubsonic, Status: source.StatusSignIn},
 	} {
 		rig.model.lineup.Add(&src)
 	}
 
-	rig.admin.Listed = []accounts.Account{designtest.SourcesAccounts()[1]}
+	rig.admin.Listed = []accounts.Account{accountstest.SourcesAccounts()[1]}
 	rig.send(t, rig.model.view.sources.Open()())
 
 	return rig, jellyfinAdder, plexLinker
@@ -891,7 +894,7 @@ func TestOpenSignIn(t *testing.T) {
 
 	rig, _, plexLinker := signInRig(t)
 
-	start := openFlow(t, rig.model, signInAsk(t, rig.model, designtest.PlexKey))
+	start := openFlow(t, rig.model, signInAsk(t, rig.model, accountstest.PlexKey))
 	require.NotNil(t, start, "Link Plex asks for a code as it opens")
 
 	plexDlg, ok := rig.model.view.dialog.(*accountdialog.Dialog)
@@ -901,7 +904,7 @@ func TestOpenSignIn(t *testing.T) {
 	assert.Contains(t, drawnDialog(t, plexDlg), "Waiting for approval")
 	assert.Equal(t, []string{"start"}, plexLinker.Calls)
 
-	rig.send(t, signindialog.AgainMsg{Key: designtest.JellyfinKey})
+	rig.send(t, signindialog.AgainMsg{Key: accountstest.JellyfinKey})
 	jellyfinDlg, ok := rig.model.view.dialog.(*accountdialog.Dialog)
 	require.True(t, ok)
 	assert.Contains(t, drawnDialog(t, jellyfinDlg), "Sign in to Jellyfin")
@@ -929,7 +932,7 @@ func TestOpenFlowsWithout(t *testing.T) {
 	rig, _, _ := signInRig(t)
 	rig.model.opts.SignIn = nil
 
-	for _, key := range []string{designtest.PlexKey, designtest.JellyfinKey, designtest.ServerKey} {
+	for _, key := range []string{accountstest.PlexKey, accountstest.JellyfinKey, designtest.ServerKey} {
 		assert.Nil(t, openFlow(t, rig.model, signInAsk(t, rig.model, key)))
 	}
 
@@ -944,20 +947,20 @@ func TestRelinkedServer(t *testing.T) {
 	t.Parallel()
 
 	rig, _, _ := signInRig(t)
-	require.True(t, rig.model.lineup.Activate(designtest.PlexKey))
+	require.True(t, rig.model.lineup.Activate(accountstest.PlexKey))
 
-	conn := designtest.Served(t, &accounts.Account{ID: 4, Name: "Plex", Kind: accounts.KindPlex}, nil, errFake)
+	conn := accountstest.Served(t, &accounts.Account{ID: 4, Name: "Plex", Kind: accounts.KindPlex}, nil, errFake)
 
 	_, cmd := rig.model.Update(signindialog.ServerAddedMsg{Err: nil, Conn: conn, Owner: nil, Albums: signindialog.NoCount, Gen: 0, Relinked: true})
 	assert.NotNil(t, cmd, "the active source is listed again")
 
-	src, ok := rig.model.lineup.ByKey(designtest.PlexKey)
+	src, ok := rig.model.lineup.ByKey(accountstest.PlexKey)
 	require.True(t, ok)
 	assert.Equal(t, source.StatusOffline, src.Status, "the new connection replaces the old one")
 
 	active, _ := rig.model.lineup.Active()
-	assert.Equal(t, designtest.PlexKey, active.Key)
-	assert.Equal(t, style.GlyphLoading, cardBadge(t, rig.model.view.sources, designtest.PlexKey).Mark,
+	assert.Equal(t, accountstest.PlexKey, active.Key)
+	assert.Equal(t, style.GlyphLoading, cardBadge(t, rig.model.view.sources, accountstest.PlexKey).Mark,
 		"the card tests the server at once")
 
 	rig.model.Update(signindialog.ServerAddedMsg{Err: errFake, Conn: conn, Owner: nil, Albums: signindialog.NoCount, Gen: 0, Relinked: true})
@@ -970,7 +973,7 @@ func TestAddedServerTested(t *testing.T) {
 	t.Parallel()
 
 	rig, _, _ := signInRig(t)
-	conn := designtest.Served(t, &accounts.Account{ID: 8, Name: "Jellyfin", Kind: accounts.KindJellyfin}, nil, errFake)
+	conn := accountstest.Served(t, &accounts.Account{ID: 8, Name: "Jellyfin", Kind: accounts.KindJellyfin}, nil, errFake)
 
 	_, cmd := rig.model.Update(signindialog.ServerAddedMsg{Err: nil, Conn: conn, Owner: nil, Albums: signindialog.NoCount, Gen: 0, Relinked: false})
 	assert.NotNil(t, cmd)
@@ -985,14 +988,14 @@ func TestYouTubeSignInFlow(t *testing.T) {
 
 	rig, adder := youtubeRig(t)
 	// The source is connected, so no sign-in toast waits out its timer in the drain.
-	first := &designtest.TestedServer{Err: nil, Tests: 0}
+	first := &accountstest.TestedServer{Err: nil, Tests: 0}
 	old := source.Connection{
 		Key: boardYouTubeKey, Name: youtubekind.Name, Kind: accounts.KindYouTube, Status: source.StatusConnected, InSearch: true,
 		Searcher: first, Test: first.Test,
 	}
 	rig.model.lineup.Add(&old)
 
-	renewed := &designtest.TestedServer{Err: nil, Tests: 0}
+	renewed := &accountstest.TestedServer{Err: nil, Tests: 0}
 	adder.Source = source.Connection{
 		Key: boardYouTubeKey, Name: youtubekind.Name, Kind: accounts.KindYouTube, Status: source.StatusUnchecked,
 		InSearch: true, Searcher: renewed, Test: renewed.Test,
@@ -1030,8 +1033,8 @@ func editRig(t *testing.T) *flowRig {
 	useYouTube(&rig.model.opts, rig.accts, newFakeYouTube(t))
 
 	for _, src := range []source.Connection{
-		{Key: designtest.JellyfinKey, Name: "Jellyfin", Kind: accounts.KindJellyfin, Status: source.StatusConnected},
-		{Key: designtest.PlexKey, Name: "Plex", Kind: accounts.KindPlex, Status: source.StatusConnected},
+		{Key: accountstest.JellyfinKey, Name: "Jellyfin", Kind: accounts.KindJellyfin, Status: source.StatusConnected},
+		{Key: accountstest.PlexKey, Name: "Plex", Kind: accounts.KindPlex, Status: source.StatusConnected},
 		{Key: boardYouTubeKey, Name: youtubekind.Name, Kind: accounts.KindYouTube, Status: source.StatusConnected},
 	} {
 		rig.model.lineup.Add(&src)
@@ -1062,8 +1065,8 @@ func TestOpenEdit(t *testing.T) {
 		key  string
 	}{
 		{key: "zed:9", want: &accountdialog.Dialog{}},
-		{key: designtest.JellyfinKey, want: &accountdialog.Dialog{}},
-		{key: designtest.PlexKey, want: &accountdialog.Dialog{}},
+		{key: accountstest.JellyfinKey, want: &accountdialog.Dialog{}},
+		{key: accountstest.PlexKey, want: &accountdialog.Dialog{}},
 		{key: boardYouTubeKey, want: &accountdialog.Dialog{}},
 	}
 
@@ -1092,7 +1095,7 @@ func TestLandEdit(t *testing.T) {
 	rig.send(t, signindialog.SourceEditedMsg{Err: errors.New("refused"), Owner: nil, Conn: source.Connection{}, Gen: 0})
 	assert.Contains(t, rig.log.String(), "could not edit the source")
 
-	conn := designtest.ServerConn(accounts.KindYouTube+":5", "Aardvark", accounts.KindYouTube)
+	conn := accountstest.ServerConn(accounts.KindYouTube+":5", "Aardvark", accounts.KindYouTube)
 
 	rig.model.view.sources.Click(sourcesview.CardZone{Index: 3})
 	rig.send(t, signindialog.SourceEditedMsg{Err: nil, Owner: nil, Conn: conn, Gen: 0})

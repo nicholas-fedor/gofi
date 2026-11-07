@@ -19,6 +19,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/components/paging"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/table"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 )
 
@@ -27,7 +28,7 @@ import (
 func TestAddedFits(t *testing.T) {
 	t.Parallel()
 
-	now := designtest.BoardNow()
+	now := library.BoardNow()
 
 	for _, age := range []time.Duration{24 * time.Hour, 364 * 24 * time.Hour, 12*365*24*time.Hour + 24*time.Hour} {
 		assert.LessOrEqual(t, len([]rune(format.AddedAgo(now.Add(-age), now))), addedWidth, "%s", age)
@@ -123,14 +124,14 @@ func TestAlbumRows(t *testing.T) {
 	t.Parallel()
 
 	pal := designtest.Palette(t)
-	failed := listOf(pagerOf(designtest.BoardAlbums(), designtest.AlbumsCount, 1))
+	failed := listOf(pagerOf(library.BoardAlbums(), library.AlbumsCount, 1))
 	landAll(t, failed, failed.Load(t.Context(), testGen))
 	failed.Point(paging.DefaultPageSize - 1)
 	landAll(t, failed, failed.LoadAround(t.Context(), testGen, 1))
 
-	ends := listOf(pagerOf(designtest.BoardAlbums(), designtest.AlbumsCount))
+	ends := listOf(pagerOf(library.BoardAlbums(), library.AlbumsCount))
 	landAll(t, ends, ends.Load(t.Context(), testGen))
-	ends.Point(designtest.AlbumsCount - 1)
+	ends.Point(library.AlbumsCount - 1)
 	landAll(t, ends, ends.LoadAround(t.Context(), testGen, 1))
 
 	empty := listOf(pagerOf(nil, 0))
@@ -209,7 +210,7 @@ func TestPlayingMarker(t *testing.T) {
 	st := designtest.State()
 	playing, _ := st.NowPlaying()
 
-	album := designtest.BoardAlbums()[0]
+	album := library.BoardAlbums()[0]
 	copied := album
 	copied.Source = "subsonic:3"
 
@@ -241,7 +242,7 @@ func TestListClock(t *testing.T) {
 			s.rt.Now = func() time.Time {
 				reads++
 
-				return designtest.BoardNow()
+				return library.BoardNow()
 			}
 
 			cv := listCanvas(t, s, tt.width, tt.height)
@@ -262,7 +263,7 @@ func TestRowsEnd(t *testing.T) {
 	t.Parallel()
 
 	pal := designtest.Palette(t)
-	win := listOf(pagerOf(designtest.BoardAlbums()[:2], 2))
+	win := listOf(pagerOf(library.BoardAlbums()[:2], 2))
 	landAll(t, win, win.Load(t.Context(), testGen))
 
 	last := table.Row{Cells: []string{"+ New playlist"}, Note: nil, Playing: false, Pending: true, Favorite: false, Failed: false}

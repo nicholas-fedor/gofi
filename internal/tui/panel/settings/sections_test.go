@@ -29,6 +29,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/sourcecard"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	accountstest "github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
+	settingstest "github.com/nicholas-fedor/gofi/internal/tui/designtest/settings"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
@@ -124,8 +126,8 @@ func settingsBoardState(t *testing.T, board string) *State {
 	state.section, state.listFocus = at.section, false
 	state.stops[at.section] = at.stop
 
-	state.landValues(&ReadMsg{Err: nil, values: designtest.SettingsValues()})
-	state.links = designtest.BoardLinks()
+	state.landValues(&ReadMsg{Err: nil, values: settingstest.Values()})
+	state.links = settingstest.BoardLinks()
 
 	if board == "settings-scrobbling-120x36-link-listenbrainz" {
 		state.links[0] = scrobble.Status{Service: scrobble.ListenBrainz, User: "", Queued: 0, Linked: false}
@@ -133,11 +135,11 @@ func settingsBoardState(t *testing.T, board string) *State {
 	}
 
 	state.desktop = desktopCheck{
-		check: doctor.Check{Err: nil, Name: "desktop", Detail: designtest.BoardDesktop, Warn: ""},
+		check: doctor.Check{Err: nil, Name: "desktop", Detail: settingstest.BoardDesktop, Warn: ""},
 		asked: true, done: true,
 	}
 
-	state.deps.Terminals = designtest.BoardTerminals{}
+	state.deps.Terminals = settingstest.BoardTerminals{}
 	state.terminals.asked = false
 	state.Update(state.loadTerminals()())
 
@@ -157,22 +159,22 @@ func boardLive(t *testing.T, state *State) *sourcesview.State {
 
 	log := zerolog.Nop()
 	lineup := &listLineup{list: boardSources()}
-	admin := designtest.NewSourceAdmin()
+	admin := accountstest.NewSourceAdmin()
 	view := sourcesview.New(&panel.Runtime{Ctx: t.Context(), Run: designtest.Run(t)}, sourcesview.Deps{
 		Lineup: lineup, Accounts: admin, Backend: admin, Folders: admin, Log: &log, Kinds: nil,
 	})
 	view.Watch(&source.WatchStatus{
 		Folders: []source.WatchedFolder{
 			{Root: filepath.Join(xdg.Home, "Music"), State: source.FolderWatched},
-			{Root: designtest.BoardNASFolder, State: source.FolderPolled},
+			{Root: settingstest.BoardNASFolder, State: source.FolderPolled},
 		},
 		PollEvery: 15 * time.Minute, Watching: false, Missing: false,
 	})
 
 	state.deps.Sources = view
 	state.deps.Scrobble = &fakeReports{report: scrobble.Report{Stream: "", Services: nil, Entry: 0}}
-	state.deps.Output, state.deps.Dirs, state.deps.LogLevel = designtest.BoardOutput(), designtest.BoardDirs(),
-		designtest.BoardLogLevel
+	state.deps.Output, state.deps.Dirs, state.deps.LogLevel = settingstest.BoardOutput(), settingstest.BoardDirs(),
+		settingstest.BoardLogLevel
 
 	return view
 }
@@ -187,7 +189,7 @@ func boardSources() []sourcecard.Source {
 			Status: source.StatusConnected, InSearch: true, Local: true,
 		},
 		{
-			Test: nil, Err: nil, Key: designtest.JellyfinKey, Name: "Jellyfin", Kind: accounts.KindJellyfin,
+			Test: nil, Err: nil, Key: accountstest.JellyfinKey, Name: "Jellyfin", Kind: accounts.KindJellyfin,
 			Host: "", Status: source.StatusUnchecked, InSearch: true, Local: false,
 		},
 		{
@@ -196,7 +198,7 @@ func boardSources() []sourcecard.Source {
 		},
 		{
 			Test: nil, Err: fmt.Errorf("connect Plex: %w: %w", source.ErrSignIn, secrets.ErrNotFound),
-			Key: designtest.PlexKey, Name: "Plex", Kind: accounts.KindPlex, Host: "", Status: source.StatusSignIn,
+			Key: accountstest.PlexKey, Name: "Plex", Kind: accounts.KindPlex, Host: "", Status: source.StatusSignIn,
 			InSearch: false, Local: false,
 		},
 	}

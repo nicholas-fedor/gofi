@@ -15,7 +15,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
-	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	stationdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/station"
@@ -23,6 +22,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/toast"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/radio"
 
+	radiotest "github.com/nicholas-fedor/gofi/internal/tui/designtest/radio"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/radio/browse"
 )
@@ -112,7 +112,7 @@ func TestRadioAddStationFlow(t *testing.T) {
 	assert.Nil(t, r.m.view.dialog, "the dialog closes once the station is added")
 	assert.Equal(t, []string{"NTS Radio 2=https://stream-relay-geo.ntslive.net/stream2"}, r.editor.Added)
 	assert.Equal(t, stations.Details{Genre: "Eclectic", Country: "GB"}, r.editor.Details[0])
-	assert.Len(t, r.m.view.radio.Stations(), len(designtest.RadioStations())+1, "the stations load again")
+	assert.Len(t, r.m.view.radio.Stations(), len(radiotest.BoardStations())+1, "the stations load again")
 }
 
 // TestRadioEditAndRemove covers the Edit station dialog saving a change under the station's old

@@ -11,7 +11,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/grid"
-	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 )
 
@@ -72,7 +72,7 @@ func TestDoubleClick(t *testing.T) {
 
 		album, open := s.detail.Album()
 		require.True(t, open, "the album detail shows")
-		assert.Equal(t, designtest.BoardAlbums()[1], album)
+		assert.Equal(t, library.BoardAlbums()[1], album)
 	}
 
 	s, _ := boardState(t)
@@ -91,7 +91,7 @@ func TestScroll(t *testing.T) {
 	cmd, ok := s.Scroll(RowZone{Index: 0}, keymap.Down)
 	require.True(t, ok)
 	settle(t, s, cmd)
-	assert.Equal(t, designtest.AlbumsCursor+1, s.Cursor())
+	assert.Equal(t, library.AlbumsCursor+1, s.Cursor())
 
 	showGrid(s, fullWidth, fullHeight)
 
@@ -99,7 +99,7 @@ func TestScroll(t *testing.T) {
 	require.True(t, ok)
 	settle(t, s, cmd)
 	cols, _ := s.grid.Size()
-	assert.Equal(t, designtest.AlbumsCursor+1+cols, s.Cursor())
+	assert.Equal(t, library.AlbumsCursor+1+cols, s.Cursor())
 
 	_, ok = s.Scroll(ColumnZone{Order: catalog.SortName}, keymap.Down)
 	assert.False(t, ok)

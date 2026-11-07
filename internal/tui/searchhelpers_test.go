@@ -16,7 +16,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/search"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/chrome"
-	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
@@ -30,7 +31,7 @@ type searchFakes struct {
 	// browsers are the sources' browsers.
 	browsers map[string]*fakeBrowser
 	// searchers are the sources' searchers.
-	searchers map[string]*designtest.Searcher
+	searchers map[string]*library.Searcher
 }
 
 // memberLineup is a lineup that holds a fixed list of search participants and keeps no
@@ -49,7 +50,7 @@ type searchBoard struct {
 	gone func(key, ref string) catalog.Availability
 	// asker scripts the answers. Every source the search asks has a scripted answer or time, or
 	// is pending.
-	asker designtest.SearchAsker
+	asker library.SearchAsker
 	// query is the search text.
 	query string
 	// scope is the Key of the one source the search is scoped to after the query is typed, or ""
@@ -69,11 +70,11 @@ type searchBoard struct {
 // Keys of the servers the search model lists, as the search boards name them.
 const (
 	// jellyfinKey is the key of the Jellyfin server.
-	jellyfinKey = designtest.JellyfinKey
+	jellyfinKey = accounts.JellyfinKey
 	// navidromeKey is the key of the Navidrome server.
-	navidromeKey = designtest.SearchNavidromeKey
+	navidromeKey = library.SearchNavidromeKey
 	// plexKey is the key of the Plex server, which is out of search.
-	plexKey = designtest.SearchPlexKey
+	plexKey = library.SearchPlexKey
 )
 
 // Limits of the matches of each kind a search asks each source for, as the Search view asks them.
@@ -183,7 +184,7 @@ func boardSearch(t *testing.T, board *searchBoard) *searchview.State {
 // Returns:
 //   - *searchview.State: the view.
 func newBoardSearch(
-	t *testing.T, members []search.Participant, asker designtest.SearchAsker, gone func(key, ref string) catalog.Availability,
+	t *testing.T, members []search.Participant, asker library.SearchAsker, gone func(key, ref string) catalog.Availability,
 ) *searchview.State {
 	t.Helper()
 
@@ -204,7 +205,7 @@ func newBoardSearch(
 func shownSearch(t *testing.T) *searchview.State {
 	t.Helper()
 
-	s := newBoardSearch(t, nil, designtest.SearchAsker{}, nil)
+	s := newBoardSearch(t, nil, library.SearchAsker{}, nil)
 	openSearchAt(s, 0)
 
 	return s
@@ -281,12 +282,12 @@ func searchModel(t *testing.T) (*Model, *tuimocks.MockControls, searchFakes) {
 		{plexKey, "Plex", false},
 	}
 
-	fakes := searchFakes{browsers: map[string]*fakeBrowser{}, searchers: map[string]*designtest.Searcher{}}
+	fakes := searchFakes{browsers: map[string]*fakeBrowser{}, searchers: map[string]*library.Searcher{}}
 	lineup := make([]source.Connection, 0, len(entries))
 
 	for _, entry := range entries {
 		browser := listingBrowser(entry.key, 30, 30)
-		searcher := &designtest.Searcher{Reply: designtest.AnswerWith(0, catalog.Results{}, nil)}
+		searcher := &library.Searcher{Reply: library.AnswerWith(0, catalog.Results{}, nil)}
 
 		fakes.browsers[entry.key], fakes.searchers[entry.key] = browser, searcher
 		lineup = append(lineup, source.Connection{

@@ -12,7 +12,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/paging"
-	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 )
 
@@ -21,7 +21,7 @@ import (
 func TestListLand(t *testing.T) {
 	t.Parallel()
 
-	tracks := designtest.DetailTracks()
+	tracks := library.DetailTracks()
 	list := List{Pos: paging.Position{Cursor: 20, Offset: 0}}
 
 	list.Land(tracks, nil)
@@ -43,7 +43,7 @@ func TestListLand(t *testing.T) {
 func TestListStart(t *testing.T) {
 	t.Parallel()
 
-	list := List{Err: errDetailGone, Tracks: designtest.DetailTracks(), Pos: paging.Position{Cursor: 4, Offset: 2}, Gen: 1}
+	list := List{Err: errDetailGone, Tracks: library.DetailTracks(), Pos: paging.Position{Cursor: 4, Offset: 2}, Gen: 1}
 
 	list.Start(3)
 
@@ -54,7 +54,7 @@ func TestListStart(t *testing.T) {
 func TestListMoveAndPoint(t *testing.T) {
 	t.Parallel()
 
-	list := List{Tracks: designtest.DetailTracks(), Rows: 4, Loaded: true}
+	list := List{Tracks: library.DetailTracks(), Rows: 4, Loaded: true}
 
 	assert.True(t, list.Move(keymap.Down))
 	assert.Equal(t, 1, list.Pos.Cursor)
@@ -69,7 +69,7 @@ func TestListMoveAndPoint(t *testing.T) {
 func TestTrackRows(t *testing.T) {
 	t.Parallel()
 
-	assert.Equal(t, 15, TrackRows(designtest.DetailPanel().Height))
+	assert.Equal(t, 15, TrackRows(library.DetailPanel().Height))
 	assert.Equal(t, 1, TrackRows(15))
 	assert.Equal(t, 0, TrackRows(14))
 	assert.Equal(t, 0, TrackRows(3))

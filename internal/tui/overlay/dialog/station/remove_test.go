@@ -9,7 +9,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/radio"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 )
 
@@ -23,7 +23,7 @@ func TestRemoveKey(t *testing.T) {
 	station := ntsRadio()
 
 	for _, key := range []string{keymap.Confirm, keymap.Enter} {
-		editor := designtest.NewStations()
+		editor := radio.NewStations()
 		d := NewRemove(deps(t, editor), &station)
 
 		cmd, closed := d.Key(key, "")
@@ -32,7 +32,7 @@ func TestRemoveKey(t *testing.T) {
 		assert.Equal(t, []string{"NTS Radio 1"}, editor.Removed, key)
 	}
 
-	editor := designtest.NewStations()
+	editor := radio.NewStations()
 	d := NewRemove(deps(t, editor), &station)
 
 	for _, key := range []string{keymap.Cancel, keymap.Esc} {

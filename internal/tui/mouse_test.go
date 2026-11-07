@@ -15,7 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/tui/chrome"
-	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/mocks"
 )
@@ -339,15 +339,15 @@ func onTab(want tab) func(r *mouseRig) bool {
 func TestOtherPickers(t *testing.T) {
 	t.Parallel()
 
-	r := rigOver(t, 120, 36, designtest.ArtistsBoard(), nil)
+	r := rigOver(t, 120, 36, library.ArtistsBoard(), nil)
 
 	r.clickText(t, "♫ Artists", 0)
 	r.clickText(t, "Local ▾", 0)
 	assert.True(t, r.m.view.artists.Menu(), "the Artists view's picker")
 
-	tracks := rigOver(t, 120, 36, &designtest.TracksBrowser{
-		Browser: listingBrowser("local", 30, 30), Err: nil, Listing: designtest.BoardTracks(), Queries: nil,
-		Total: designtest.TracksTotal,
+	tracks := rigOver(t, 120, 36, &library.TracksBrowser{
+		Browser: listingBrowser("local", 30, 30), Err: nil, Listing: library.BoardTracks(), Queries: nil,
+		Total: library.TracksTotal,
 	}, nil)
 
 	tracks.clickText(t, "♪ Tracks", 0)

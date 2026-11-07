@@ -6,6 +6,7 @@ package tui
 import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 )
 
@@ -46,7 +47,7 @@ func withCounts(entries []panel.Choice, counts map[string]int) []panel.Choice {
 // Returns:
 //   - []panel.Choice: the sources.
 func artistsLineup() []panel.Choice {
-	return withCounts(designMenu(), map[string]int{source.LocalKey: designtest.ArtistsCount})
+	return withCounts(designMenu(), map[string]int{source.LocalKey: library.ArtistsCount})
 }
 
 // browsedArtistsLineup returns the sidebar of the Artists favorites board, where Navidrome's
@@ -55,7 +56,7 @@ func artistsLineup() []panel.Choice {
 // Returns:
 //   - []panel.Choice: the sources.
 func browsedArtistsLineup() []panel.Choice {
-	return withCounts(designMenu(), map[string]int{source.LocalKey: designtest.ArtistsCount, designtest.ServerKey: boardServerArtists})
+	return withCounts(designMenu(), map[string]int{source.LocalKey: library.ArtistsCount, designtest.ServerKey: boardServerArtists})
 }
 
 // tracksLineup returns the sidebar of the Tracks boards, which count tracks: the local files and

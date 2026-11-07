@@ -20,6 +20,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/table"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/playlists"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/mocks"
 	"github.com/nicholas-fedor/gofi/internal/tui/warm"
@@ -175,7 +177,7 @@ func TestCursorItem(t *testing.T) {
 func TestUnavailableRows(t *testing.T) {
 	t.Parallel()
 
-	videos := designtest.LikedTracks()[:20]
+	videos := playlists.LikedTracks()[:20]
 	m, lister, ctrl := warmModel(t, videos[1].Ref, videos[2].Ref)
 	playlist, _ := m.view.lists.Opened()
 
@@ -218,10 +220,10 @@ func heldIf(held bool) catalog.Availability {
 	return catalog.Available
 }
 
-// heldSearcher is a SoundCloud source that searches as [designtest.Searcher] does, and whose
+// heldSearcher is a SoundCloud source that searches as [library.Searcher] does, and whose
 // listings keep the board's preview and blocked tracks.
 type heldSearcher struct {
-	designtest.Searcher
+	library.Searcher
 }
 
 // The searcher reports the tracks it does not play in full.
@@ -313,7 +315,7 @@ func TestSearchHeldBack(t *testing.T) {
 		{Source: boardSoundCloudKey, Ref: "soundcloud:tracks:1", Title: "Night Drive"},
 	}}
 
-	held := &heldSearcher{Reply: designtest.AnswerWith(0, found, nil)}
+	held := &heldSearcher{Reply: library.AnswerWith(0, found, nil)}
 	m.lineup.Add(&source.Connection{Searcher: held, Key: boardSoundCloudKey, Name: "SoundCloud", Status: source.StatusConnected, InSearch: true, Avail: held})
 
 	assert.Equal(t, catalog.PreviewOnly, m.lineup.Availability(boardSoundCloudKey, boardPreviewRef))

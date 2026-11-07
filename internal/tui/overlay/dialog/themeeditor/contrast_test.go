@@ -9,7 +9,7 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
-	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/settings"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/status"
 )
@@ -21,11 +21,11 @@ import (
 func TestThemeEditorContrast(t *testing.T) {
 	t.Parallel()
 
-	line, pairs := editorBoard(t, designtest.BoardAccent).contrastStatus()
+	line, pairs := editorBoard(t, settings.BoardAccent).contrastStatus()
 	assert.Equal(t, form.Status{Text: status.ReadableCopy, Tone: form.ToneDone}, line)
 	assert.Empty(t, pairs)
 
-	hard := editorBoard(t, designtest.BoardHardAccent)
+	hard := editorBoard(t, settings.BoardHardAccent)
 	line, pairs = hard.contrastStatus()
 	assert.Equal(t, form.Status{Text: "Hard to read · 2 pairs below the contrast policy", Tone: form.ToneFailed}, line)
 	assert.Equal(t, "accent on bg 1.8 < 4.5:1 · accent-fg on accent 1.8 < 4.5:1", pairs)

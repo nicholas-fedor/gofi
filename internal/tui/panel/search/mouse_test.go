@@ -9,7 +9,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 )
 
@@ -22,7 +22,7 @@ func TestClick(t *testing.T) {
 	s := navidromeState(t, nil)
 	openAt(s, 30)
 
-	album := rowKey{key: designtest.SearchNavidromeKey, kind: kindAlbum, index: 0}
+	album := rowKey{key: library.SearchNavidromeKey, kind: kindAlbum, index: 0}
 
 	cmd, ok := s.Click(RowZone{row: album})
 	require.True(t, ok)
@@ -30,12 +30,12 @@ func TestClick(t *testing.T) {
 	assert.Equal(t, album, s.cursor)
 	assert.False(t, s.Typing(), "the click moves the focus to the results")
 
-	cmd, ok = s.Click(GroupZone{Key: designtest.SearchNavidromeKey})
+	cmd, ok = s.Click(GroupZone{Key: library.SearchNavidromeKey})
 	require.True(t, ok)
 	assert.NotNil(t, cmd)
-	assert.Equal(t, designtest.SearchNavidromeKey, s.scope)
+	assert.Equal(t, library.SearchNavidromeKey, s.scope)
 
-	_, ok = s.Click(GroupZone{Key: designtest.SearchNavidromeKey})
+	_, ok = s.Click(GroupZone{Key: library.SearchNavidromeKey})
 	require.True(t, ok)
 	assert.Empty(t, s.scope, "a header while one source is searched searches every source")
 
@@ -56,13 +56,13 @@ func TestDoubleClickAndScroll(t *testing.T) {
 	s := navidromeState(t, nil)
 	openAt(s, 30)
 
-	album := rowKey{key: designtest.SearchNavidromeKey, kind: kindAlbum, index: 0}
+	album := rowKey{key: library.SearchNavidromeKey, kind: kindAlbum, index: 0}
 
 	cmd, ok := s.DoubleClick(RowZone{row: album})
 	require.True(t, ok)
 	assert.Nil(t, cmd, "an album of a source no longer listed plays nothing")
 
-	_, ok = s.DoubleClick(GroupZone{Key: designtest.SearchNavidromeKey})
+	_, ok = s.DoubleClick(GroupZone{Key: library.SearchNavidromeKey})
 	assert.False(t, ok, "a header opens nothing")
 
 	s.FocusInput()

@@ -16,7 +16,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/desktop/platform"
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/settings"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
@@ -93,7 +94,7 @@ func settingsBoardState(t *testing.T, board string) (*settingsview.State, *sourc
 	at, ok := sections[name]
 	require.True(t, ok, "board %s", board)
 
-	links := designtest.BoardLinks()
+	links := settings.BoardLinks()
 
 	switch board {
 	case "settings-scrobbling-120x36-link-listenbrainz":
@@ -107,15 +108,15 @@ func settingsBoardState(t *testing.T, board string) (*settingsview.State, *sourc
 	sources := boardSettingsSources(t)
 	report := newScrobbleState()
 	state := settingsview.New(&panel.Runtime{Ctx: t.Context(), Run: testRun(t)}, &settingsview.Deps{
-		Store: nil, Lister: &designtest.SettingsLister{Err: nil, Values: designtest.SettingsValues()},
-		Links: &designtest.ScrobbleLinks{Err: nil, Statuses: links}, Sources: sources, Scrobble: &report,
-		Probe: designtest.BoardProbe, Terminals: designtest.BoardTerminals{}, Platform: boardPlatform(board),
+		Store: nil, Lister: &settings.Lister{Err: nil, Values: settings.Values()},
+		Links: &settings.ScrobbleLinks{Err: nil, Statuses: links}, Sources: sources, Scrobble: &report,
+		Probe: settings.BoardProbe, Terminals: settings.BoardTerminals{}, Platform: boardPlatform(board),
 		Exporter: nil, KeepPick: nil, ServiceName: scrobble.LabelOf,
-		Apply: func(string, string) {}, Dirs: designtest.BoardDirs(), LogLevel: designtest.BoardLogLevel,
-		Output: designtest.BoardOutput(), Kept: theme.Pick{Name: "gofi", Mode: theme.ModeAuto},
-		Themes: designtest.SettingsThemes(t), Detected: theme.Dark,
+		Apply: func(string, string) {}, Dirs: settings.BoardDirs(), LogLevel: settings.BoardLogLevel,
+		Output: settings.BoardOutput(), Kept: theme.Pick{Name: "gofi", Mode: theme.ModeAuto},
+		Themes: settings.Themes(t), Detected: theme.Dark,
 	})
-	state.Resize(designtest.SettingsPanel())
+	state.Resize(settings.Panel())
 
 	for _, cmd := range []tea.Cmd{
 		state.Open(), state.OpenSection(settingsview.SectionScrobbling),
@@ -231,14 +232,14 @@ func rateBoard(t *testing.T, state *settingsview.State, board string) {
 func boardSettingsSources(t *testing.T) *sourcesview.State {
 	t.Helper()
 
-	lineup := boardLineup(&designtest.TestedServer{Err: nil, Tests: 0})
+	lineup := boardLineup(&accounts.TestedServer{Err: nil, Tests: 0})
 	lineup[1].Status = source.StatusUnchecked
 
 	sources := testSources(t, lineup)
 	sources.Watch(&source.WatchStatus{
 		Folders: []source.WatchedFolder{
 			{Root: filepath.Join(xdg.Home, "Music"), State: source.FolderWatched},
-			{Root: designtest.BoardNASFolder, State: source.FolderPolled},
+			{Root: settings.BoardNASFolder, State: source.FolderPolled},
 		},
 		PollEvery: 15 * time.Minute, Watching: false, Missing: false,
 	})
@@ -260,11 +261,11 @@ func boardSettings(t *testing.T) *settingsview.State {
 
 	state := settingsview.New(&panel.Runtime{Ctx: t.Context(), Run: testRun(t)}, &settingsview.Deps{
 		Store: nil, Lister: nil, Links: nil, Sources: nil, Scrobble: nil, Probe: nil, Exporter: nil, KeepPick: nil,
-		ServiceName: scrobble.LabelOf, Apply: func(string, string) {}, Dirs: designtest.BoardDirs(),
-		LogLevel: designtest.BoardLogLevel, Output: designtest.BoardOutput(),
-		Kept: theme.Pick{Name: "gofi", Mode: theme.ModeAuto}, Themes: designtest.SettingsThemes(t), Detected: theme.Dark,
+		ServiceName: scrobble.LabelOf, Apply: func(string, string) {}, Dirs: settings.BoardDirs(),
+		LogLevel: settings.BoardLogLevel, Output: settings.BoardOutput(),
+		Kept: theme.Pick{Name: "gofi", Mode: theme.ModeAuto}, Themes: settings.Themes(t), Detected: theme.Dark,
 	})
-	state.Resize(designtest.SettingsPanel())
+	state.Resize(settings.Panel())
 
 	for range 3 {
 		state.Key(keymap.Down, "")
@@ -288,7 +289,7 @@ func settingsBoardDialog(t *testing.T, board string) dialog.Dialog {
 	switch board {
 	case "settings-scrobbling-120x36-link-listenbrainz":
 		dialog := listenbrainzdialog.New(listenbrainzdialog.Deps{Linker: nil, Run: testRun(t)})
-		dialog.Paste(designtest.BoardToken)
+		dialog.Paste(settings.BoardToken)
 
 		return dialog
 	case "settings-scrobbling-120x36-link-lastfm":
@@ -325,7 +326,7 @@ func settingsBoardDialog(t *testing.T, board string) dialog.Dialog {
 func lastfmBoard(t *testing.T) (*lastfmdialog.Dialog, tea.Cmd) {
 	t.Helper()
 
-	dialog := lastfmdialog.New(lastfmdialog.Deps{Parent: t.Context(), Linker: designtest.NewLastfm(), Run: testRun(t)})
+	dialog := lastfmdialog.New(lastfmdialog.Deps{Parent: t.Context(), Linker: settings.NewLastfm(), Run: testRun(t)})
 	dialog.Paste(boardAPIKey)
 	dialog.Key(keymap.NextFocus, "")
 	dialog.Paste(boardAPIKey)

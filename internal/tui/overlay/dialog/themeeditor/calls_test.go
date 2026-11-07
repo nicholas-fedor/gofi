@@ -11,7 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
-	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/settings"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/status"
@@ -22,7 +22,7 @@ import (
 func TestThemeEditorSaveRefused(t *testing.T) {
 	t.Parallel()
 
-	keeper := designtest.NewThemeKeeper(nil)
+	keeper := settings.NewThemeKeeper(nil)
 	editor := newBoardEditor(t, "gofi-dark")
 	editor.deps.Keeper = keeper
 
@@ -53,7 +53,7 @@ func TestThemeEditorSaveRefused(t *testing.T) {
 func TestThemeEditorSave(t *testing.T) {
 	t.Parallel()
 
-	keeper := designtest.NewThemeKeeper(nil)
+	keeper := settings.NewThemeKeeper(nil)
 	keeper.SavePath = "/themes/gofi-dark-copy.toml"
 
 	editor := newBoardEditor(t, "gofi-dark")
@@ -68,11 +68,11 @@ func TestThemeEditorSave(t *testing.T) {
 	assert.Equal(t, SavedMsg{Err: nil, Owner: editor, Saved: editor.draft, Path: keeper.SavePath, Gen: 1}, msg)
 	assert.Equal(t, []*theme.Theme{editor.draft}, keeper.Created)
 
-	own := designtest.UserTheme(t)
+	own := settings.UserTheme(t)
 	deps := boardDeps(t)
 	deps.Keeper = keeper
 
-	replaced := NewEdit(deps, own, append(designtest.BuiltinThemes(t), own))
+	replaced := NewEdit(deps, own, append(settings.BuiltinThemes(t), own))
 	replaced.save()()
 	assert.Equal(t, []*theme.Theme{replaced.draft}, keeper.Replaced)
 	assert.Len(t, keeper.Created, 1)

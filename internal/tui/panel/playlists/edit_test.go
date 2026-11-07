@@ -14,7 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/format"
 	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
-	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	playliststest "github.com/nicholas-fedor/gofi/internal/tui/designtest/playlists"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 )
@@ -49,8 +49,8 @@ func TestListEditKeys(t *testing.T) {
 	assert.True(t, ok)
 	assert.Equal(t, []tea.Msg{panel.NewPlaylistMsg{Then: nil}}, msgs)
 
-	r.s.playlists.Point(designtest.OwnCursor)
-	late := AlbumOf(&designtest.OwnPlaylistRows()[designtest.OwnCursor])
+	r.s.playlists.Point(playliststest.OwnCursor)
+	late := AlbumOf(&playliststest.OwnPlaylistRows()[playliststest.OwnCursor])
 
 	_, msgs = viewKey(t, r, keymap.Edit)
 	assert.Equal(t, []tea.Msg{panel.RenamePlaylistMsg{Name: "Late Night"}}, msgs)
@@ -58,7 +58,7 @@ func TestListEditKeys(t *testing.T) {
 	_, msgs = viewKey(t, r, keymap.Remove)
 	assertDeleteAsk(t, msgs, &late)
 
-	r.s.playlists.Point(designtest.OwnRows)
+	r.s.playlists.Point(playliststest.OwnRows)
 	require.True(t, r.s.creating())
 
 	cmd, ok := r.s.Key(keymap.Enter, "")
@@ -86,9 +86,9 @@ func TestDetailEditKeys(t *testing.T) {
 	t.Parallel()
 
 	r, _, lib := ownRig(t)
-	r.openAt(t, designtest.OwnCursor)
+	r.openAt(t, playliststest.OwnCursor)
 
-	late := AlbumOf(&designtest.OwnPlaylistRows()[designtest.OwnCursor])
+	late := AlbumOf(&playliststest.OwnPlaylistRows()[playliststest.OwnCursor])
 
 	ok, msgs := viewKey(t, r, keymap.MoveDown)
 	assert.True(t, ok)
@@ -103,7 +103,7 @@ func TestDetailEditKeys(t *testing.T) {
 	assert.True(t, ok)
 	assert.Empty(t, msgs, "the first entry moves no higher")
 
-	r.s.detail.list.Pos.Cursor = designtest.LateNightTracks - 1
+	r.s.detail.list.Pos.Cursor = playliststest.LateNightTracks - 1
 	_, msgs = viewKey(t, r, keymap.MoveDown)
 	assert.Empty(t, msgs, "the last entry moves no lower")
 	assert.Equal(t, []string{"Late Night 0 1", "Late Night 1 0"}, lib.Moved)
@@ -124,7 +124,7 @@ func TestDetailEditKeys(t *testing.T) {
 	_, ok = r.s.editKey("q")
 	assert.False(t, ok, "other keys are the open's own")
 
-	r.s.detail.list.Pos.Cursor = designtest.LateNightTracks
+	r.s.detail.list.Pos.Cursor = playliststest.LateNightTracks
 	assert.Nil(t, r.s.editEntry(nil), "the cursor is on no entry")
 }
 
@@ -135,10 +135,10 @@ func TestDelete(t *testing.T) {
 	t.Parallel()
 
 	r, _, lib := ownRig(t)
-	row := AlbumOf(&designtest.OwnPlaylistRows()[designtest.OwnCursor])
+	row := AlbumOf(&playliststest.OwnPlaylistRows()[playliststest.OwnCursor])
 
 	assert.Empty(t, settle(t, r.s, r.s.Delete(&row)), "the view lands its change")
-	assert.Equal(t, []int64{designtest.LateNightID}, lib.Deleted)
+	assert.Equal(t, []int64{playliststest.LateNightID}, lib.Deleted)
 
 	lib.Err = errRefused
 	msgs := settle(t, r.s, r.s.Delete(&row))

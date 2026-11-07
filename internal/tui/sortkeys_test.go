@@ -16,7 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/local"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/paging"
-	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/mocks"
@@ -232,7 +232,7 @@ func TestSortArtist(t *testing.T) {
 
 	m, files, _ := sortModel(t)
 	files.byArtist = map[string][]catalog.Album{"ar-1": boardListing(source.LocalKey, 5, 0, nil)}
-	artist := catalog.Artist{Source: source.LocalKey, Ref: "ar-1", Name: designtest.AlbumsArtist}
+	artist := catalog.Artist{Source: source.LocalKey, Ref: "ar-1", Name: library.AlbumsArtist}
 
 	drain(t, m, m.openArtist(&artist))
 	assert.Equal(t, catalog.SortYear, lastQuery(t, files).Sort)

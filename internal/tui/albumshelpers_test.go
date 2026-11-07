@@ -16,7 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/local"
 	"github.com/nicholas-fedor/gofi/internal/tui/chrome"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/paging"
-	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/lineup"
 	"github.com/nicholas-fedor/gofi/internal/tui/mocks"
@@ -55,7 +55,7 @@ func newBoardAlbums(t *testing.T, src *source.Connection, width, height int) *al
 		Load:      nil,
 		State:     nil,
 		Gone:      nil,
-		Now:       designtest.BoardNow,
+		Now:       library.BoardNow,
 	})
 
 	// The panel is measured before the source shows, which drops what the measure asked for.
@@ -85,9 +85,9 @@ func (albumsBoardLineup) Choices() []panel.Choice {
 // Returns:
 //   - panel.FavoriteLister: the favorites.
 func boardFavorites(src *source.Connection) panel.FavoriteLister {
-	files, ok := src.Browser.(*designtest.AlbumsBrowser)
+	files, ok := src.Browser.(*library.AlbumsBrowser)
 	if !ok {
-		return &designtest.AlbumsBrowser{}
+		return &library.AlbumsBrowser{}
 	}
 
 	return files
@@ -108,7 +108,7 @@ func boardFavorites(src *source.Connection) panel.FavoriteLister {
 // Returns:
 //   - *albumsview.State: the view.
 func boardAlbumsView(
-	t *testing.T, key, name string, sorts []catalog.AlbumSort, files *designtest.AlbumsBrowser, width, height int,
+	t *testing.T, key, name string, sorts []catalog.AlbumSort, files *library.AlbumsBrowser, width, height int,
 ) *albumsview.State {
 	t.Helper()
 
@@ -131,10 +131,10 @@ func boardAlbumsView(
 func localBoardAlbums(t *testing.T, width, height int) *albumsview.State {
 	t.Helper()
 
-	files := &designtest.AlbumsBrowser{Listing: designtest.BoardAlbums(), Total: designtest.AlbumsCount}
+	files := &library.AlbumsBrowser{Listing: library.BoardAlbums(), Total: library.AlbumsCount}
 	s := boardAlbumsView(t, source.LocalKey, localName, local.AlbumSorts(), files, width, height)
 
-	settleAlbums(t, s, clickAlbums(t, s, albumsview.RowZone{Index: designtest.AlbumsCursor}))
+	settleAlbums(t, s, clickAlbums(t, s, albumsview.RowZone{Index: library.AlbumsCursor}))
 
 	return s
 }
@@ -208,17 +208,17 @@ func settleAlbums(t *testing.T, s *albumsview.State, cmd tea.Cmd) {
 func pageFailedAlbums(t *testing.T, src *source.Connection, width, height int) *albumsview.State {
 	t.Helper()
 
-	files := &designtest.AlbumsBrowser{
-		Listing: designtest.PageFailedAlbums(), Total: catalog.TotalUnknown, FailFrom: designtest.PageFailedLoaded,
+	files := &library.AlbumsBrowser{
+		Listing: library.PageFailedAlbums(), Total: catalog.TotalUnknown, FailFrom: library.PageFailedLoaded,
 	}
 	s := boardAlbumsView(t, src.Key, src.Name, src.Sorts, files, width, height)
 
-	for range designtest.PageFailedLoaded / paging.DefaultPageSize {
+	for range library.PageFailedLoaded / paging.DefaultPageSize {
 		cmd, _ := s.Key("G", "")
 		settleAlbums(t, s, cmd)
 	}
 
-	settleAlbums(t, s, clickAlbums(t, s, albumsview.RowZone{Index: designtest.PageFailedLoaded}))
+	settleAlbums(t, s, clickAlbums(t, s, albumsview.RowZone{Index: library.PageFailedLoaded}))
 	settleAlbums(t, s, clickAlbums(t, s, albumsview.RowZone{Index: 490}))
 
 	return s

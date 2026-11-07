@@ -14,7 +14,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/detail"
-	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/playlists"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 )
 
@@ -27,7 +28,7 @@ func TestListingAccessors(t *testing.T) {
 	r := newRig(t, nil, youtubeSource(youtubeLister()))
 	r.open(t)
 
-	assert.Equal(t, designtest.YouTubeKey, r.s.SourceKey())
+	assert.Equal(t, accounts.YouTubeKey, r.s.SourceKey())
 	assert.Equal(t, "YouTube", r.s.SourceName())
 	assert.False(t, r.s.Detailed())
 	assert.False(t, r.s.Loaded())
@@ -41,7 +42,7 @@ func TestListingAccessors(t *testing.T) {
 	assert.Equal(t, 1, r.s.Cursor())
 	assert.True(t, r.s.Detailed())
 	assert.True(t, r.s.Loaded())
-	assert.Len(t, slices.Collect(r.s.Tracks()), designtest.LikedVideos)
+	assert.Len(t, slices.Collect(r.s.Tracks()), playlists.LikedVideos)
 
 	opened, ok := r.s.Opened()
 	require.True(t, ok)
@@ -63,7 +64,7 @@ func TestMarked(t *testing.T) {
 	r.openAt(t, 1)
 
 	keys := r.s.Marked(nil)
-	require.Len(t, keys, designtest.LikedVideos)
+	require.Len(t, keys, playlists.LikedVideos)
 
 	first := slices.Collect(r.s.Tracks())[0]
 	assert.Equal(t, favorites.TrackKey(first.Source, first.Ref), keys[0])
@@ -118,7 +119,7 @@ func TestFocused(t *testing.T) {
 	assert.Nil(t, row.Favorite)
 	assert.Nil(t, row.Play)
 
-	r.s.detail.list.Pos.Cursor = designtest.LikedVideos
+	r.s.detail.list.Pos.Cursor = playlists.LikedVideos
 
 	_, ok = r.s.Focused()
 	assert.False(t, ok, "the cursor is past the loaded rows")
@@ -178,13 +179,13 @@ func TestAlbumOf(t *testing.T) {
 	t.Parallel()
 
 	playlist := catalog.Playlist{
-		Source: designtest.YouTubeKey, Ref: "PL1", Title: "Running", Owner: "nick", Count: 31,
-		Duration: designtest.HMS(1, 58, 44),
+		Source: accounts.YouTubeKey, Ref: "PL1", Title: "Running", Owner: "nick", Count: 31,
+		Duration: playlists.HMS(1, 58, 44),
 	}
 
 	assert.Equal(t, catalog.Album{
-		Source: designtest.YouTubeKey, Ref: "PL1", Title: "Running", Artist: "nick", Tracks: 31,
-		Duration: designtest.HMS(1, 58, 44),
+		Source: accounts.YouTubeKey, Ref: "PL1", Title: "Running", Artist: "nick", Tracks: 31,
+		Duration: playlists.HMS(1, 58, 44),
 	}, AlbumOf(&playlist))
 }
 

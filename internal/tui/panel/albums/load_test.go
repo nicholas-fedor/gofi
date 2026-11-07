@@ -21,7 +21,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/list"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/paging"
-	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 )
 
@@ -256,7 +256,7 @@ func listingPage(albums []catalog.Album, index, total int) catalog.Page[catalog.
 func boardList(t *testing.T) *list.List[catalog.Album] {
 	t.Helper()
 
-	l := listOf(pagerOf(designtest.BoardAlbums(), designtest.AlbumsCount))
+	l := listOf(pagerOf(library.BoardAlbums(), library.AlbumsCount))
 	landAll(t, l, l.Load(t.Context(), testGen))
 
 	return l
@@ -267,7 +267,7 @@ func boardList(t *testing.T) *list.List[catalog.Album] {
 func TestPager(t *testing.T) {
 	t.Parallel()
 
-	files := &designtest.AlbumsBrowser{Listing: designtest.AlbumListing(source.LocalKey, 250), Total: 250}
+	files := &library.AlbumsBrowser{Listing: library.AlbumListing(source.LocalKey, 250), Total: 250}
 	s, _ := newState(t, files, nil)
 	src, _ := lineupOf(s).Active()
 	pager := s.pager(&src)
@@ -290,7 +290,7 @@ func TestPager(t *testing.T) {
 func TestLoad(t *testing.T) {
 	t.Parallel()
 
-	files := &designtest.AlbumsBrowser{Listing: designtest.BoardAlbums(), Total: designtest.AlbumsCount}
+	files := &library.AlbumsBrowser{Listing: library.BoardAlbums(), Total: library.AlbumsCount}
 	s, lineup := newState(t, files, nil)
 
 	ctx, cancel := context.WithCancel(t.Context())
@@ -332,8 +332,8 @@ func TestLoad(t *testing.T) {
 func TestLoadFavorites(t *testing.T) {
 	t.Parallel()
 
-	files := &designtest.AlbumsBrowser{Listing: designtest.BoardAlbums(), Total: designtest.AlbumsCount}
-	favs := &designtest.AlbumsBrowser{Listing: designtest.BoardAlbums()[:3], Total: 3}
+	files := &library.AlbumsBrowser{Listing: library.BoardAlbums(), Total: library.AlbumsCount}
+	favs := &library.AlbumsBrowser{Listing: library.BoardAlbums()[:3], Total: 3}
 	s, _ := newState(t, files, favs)
 
 	settle(t, s, s.ListFavorites())
@@ -356,7 +356,7 @@ func TestLoadFavorites(t *testing.T) {
 func TestLoadReadsOrder(t *testing.T) {
 	t.Parallel()
 
-	files := &designtest.AlbumsBrowser{Listing: designtest.BoardAlbums(), Total: designtest.AlbumsCount}
+	files := &library.AlbumsBrowser{Listing: library.BoardAlbums(), Total: library.AlbumsCount}
 	s, _ := newState(t, files, nil)
 
 	// asked lists the source again from the top, offering offered, and returns the order its
@@ -408,7 +408,7 @@ func TestPageReports(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			s, lineup := newState(t, &designtest.AlbumsBrowser{}, nil)
+			s, lineup := newState(t, &library.AlbumsBrowser{}, nil)
 			_ = s.Load()
 
 			gen := lineup.gen
@@ -416,7 +416,7 @@ func TestPageReports(t *testing.T) {
 				gen--
 			}
 
-			page := listingPage(designtest.AlbumListing(source.LocalKey, 150), 0, tt.total)
+			page := listingPage(library.AlbumListing(source.LocalKey, 150), 0, tt.total)
 			cmd, ok := s.Update(pageMsg{
 				Err: tt.err, Key: tt.key, Page: page, Index: 0, Gen: gen,
 			})
@@ -457,8 +457,8 @@ func TestPageCounts(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			listing := designtest.AlbumListing(source.LocalKey, 30)
-			files := &designtest.AlbumsBrowser{Listing: listing, ByArtist: map[string][]catalog.Album{"ar-1": listing}, Total: 30}
+			listing := library.AlbumListing(source.LocalKey, 30)
+			files := &library.AlbumsBrowser{Listing: listing, ByArtist: map[string][]catalog.Album{"ar-1": listing}, Total: 30}
 			s, lineup := newState(t, files, files)
 			tt.ready(s)
 
@@ -476,7 +476,7 @@ func TestPageCounts(t *testing.T) {
 func TestPageFailure(t *testing.T) {
 	t.Parallel()
 
-	files := &designtest.AlbumsBrowser{Err: errRefused}
+	files := &library.AlbumsBrowser{Err: errRefused}
 	s, _ := newState(t, files, nil)
 	s.held = "7"
 
@@ -504,7 +504,7 @@ func TestPageFailure(t *testing.T) {
 func TestPageKeepsAlbum(t *testing.T) {
 	t.Parallel()
 
-	files := &designtest.AlbumsBrowser{Listing: designtest.AlbumListing(source.LocalKey, 30), Total: 30}
+	files := &library.AlbumsBrowser{Listing: library.AlbumListing(source.LocalKey, 30), Total: 30}
 	s, _ := newState(t, files, nil)
 	s.held = "7"
 
@@ -524,7 +524,7 @@ func TestPageKeepsAlbum(t *testing.T) {
 func TestUpdateOthers(t *testing.T) {
 	t.Parallel()
 
-	s, _ := newState(t, &designtest.AlbumsBrowser{}, nil)
+	s, _ := newState(t, &library.AlbumsBrowser{}, nil)
 
 	for _, msg := range []tea.Msg{panel.ToastMsg{}, tea.KeyPressMsg{Code: tea.KeyEnter}} {
 		cmd, ok := s.Update(msg)
@@ -539,10 +539,10 @@ func TestUpdateOthers(t *testing.T) {
 func TestUpdateOpenAlbum(t *testing.T) {
 	t.Parallel()
 
-	s, _ := newState(t, &designtest.AlbumsBrowser{}, nil)
+	s, _ := newState(t, &library.AlbumsBrowser{}, nil)
 	s.Filter(Artist{Ref: "Massive Attack", Name: "Massive Attack"})
 
-	album := designtest.DetailAlbum()
+	album := library.DetailAlbum()
 
 	cmd, ok := s.Update(panel.OpenAlbumMsg{Album: album})
 	require.True(t, ok)
@@ -562,7 +562,7 @@ func TestUpdateListing(t *testing.T) {
 	t.Parallel()
 
 	artist := Artist{Ref: "ar-1", Name: "Massive Attack"}
-	album := designtest.DetailAlbum()
+	album := library.DetailAlbum()
 
 	// tests lists each reason with the filter and detail it leaves.
 	tests := []struct {
@@ -580,7 +580,7 @@ func TestUpdateListing(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			s, _ := newState(t, &designtest.AlbumsBrowser{}, nil)
+			s, _ := newState(t, &library.AlbumsBrowser{}, nil)
 			s.Filter(artist)
 			s.detail.Open(&album)
 
@@ -608,8 +608,8 @@ func TestUpdateListing(t *testing.T) {
 func TestUpdateHandOffs(t *testing.T) {
 	t.Parallel()
 
-	s, _ := newState(t, &designtest.AlbumsBrowser{}, nil)
-	album := designtest.DetailAlbum()
+	s, _ := newState(t, &library.AlbumsBrowser{}, nil)
+	album := library.DetailAlbum()
 
 	s.detail.Open(&album)
 

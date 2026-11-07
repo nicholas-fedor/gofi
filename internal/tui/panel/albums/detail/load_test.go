@@ -13,7 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	viewmocks "github.com/nicholas-fedor/gofi/internal/tui/panel/mocks"
 )
 
@@ -31,7 +31,7 @@ func TestDetailLoad(t *testing.T) {
 	cancel()
 
 	lineup.ctx, lineup.gen = ctx, 2 //nolint:fatcontext // The next generation runs under a context the test ended.
-	browser := &detailBrowser{err: nil, tracks: designtest.DetailTracks(), asked: nil}
+	browser := &detailBrowser{err: nil, tracks: library.DetailTracks(), asked: nil}
 
 	listFrom(s, browser)
 
@@ -73,7 +73,7 @@ func TestDetailUpdateLandsTheOpenAlbum(t *testing.T) {
 		{"other album", tracksMsg{err: nil, key: source.LocalKey, ref: "dummy", tracks: nil, gen: 2}, false},
 		{"other source", tracksMsg{err: nil, key: "subsonic:3", ref: "mezzanine", tracks: nil, gen: 2}, false},
 		{"open album", tracksMsg{
-			err: nil, key: source.LocalKey, ref: "mezzanine", tracks: designtest.DetailTracks(), gen: 2,
+			err: nil, key: source.LocalKey, ref: "mezzanine", tracks: library.DetailTracks(), gen: 2,
 		}, true},
 	}
 

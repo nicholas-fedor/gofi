@@ -18,6 +18,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/plex"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	signindialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/signin"
@@ -29,16 +31,16 @@ var errFake = errors.New("fake failure")
 
 // boardPlex returns the Plex server the Sources board lists, to sign in to again or edit.
 func boardPlex() *signindialog.Source {
-	return &signindialog.Source{Key: designtest.PlexKey, Name: "Plex", URL: "", User: "", Method: ""}
+	return &signindialog.Source{Key: accounts.PlexKey, Name: "Plex", URL: "", User: "", Method: ""}
 }
 
 // linking returns Link Plex over linker as it opened with its code showing. The dialog is for a
 // new server, or for src to sign in to again. It also returns the time its countdown counts with,
 // which the test moves, and the commands that wait for approval and tick.
-func linking(t *testing.T, linker *designtest.Plex, src *signindialog.Source) (*Dialog, *time.Time, []tea.Cmd) {
+func linking(t *testing.T, linker *accounts.Plex, src *signindialog.Source) (*Dialog, *time.Time, []tea.Cmd) {
 	t.Helper()
 
-	at := designtest.BoardNow()
+	at := library.BoardNow()
 	given := deps(t, plexOver(t, linker))
 	given.Now = func() time.Time { return at }
 
@@ -75,15 +77,15 @@ func drawn(t *testing.T, d *Dialog) *canvas.Canvas {
 func TestOpen(t *testing.T) {
 	t.Parallel()
 
-	linker := designtest.NewPlex(t)
+	linker := accounts.NewPlex(t)
 	d, _, _ := linking(t, linker, nil)
 
 	assert.Equal(t, plextest.LinkCode, d.code)
 	assert.Equal(t, []string{"start"}, linker.Calls)
 
-	assert.Nil(t, New(deps(t, designtest.NewAccounts(t)), Jellyfin()).Open(), "Quick Connect needs the address")
-	assert.Nil(t, New(deps(t, designtest.NewAccounts(t)), Subsonic()).Open())
-	assert.Nil(t, NewEdit(deps(t, designtest.NewAccounts(t)), Plex(), boardPlex()).Open())
+	assert.Nil(t, New(deps(t, accounts.NewAccounts(t)), Jellyfin()).Open(), "Quick Connect needs the address")
+	assert.Nil(t, New(deps(t, accounts.NewAccounts(t)), Subsonic()).Open())
+	assert.Nil(t, NewEdit(deps(t, accounts.NewAccounts(t)), Plex(), boardPlex()).Open())
 }
 
 // TestCountdown covers the status line counting down how long the code stays valid. It covers
@@ -92,13 +94,13 @@ func TestOpen(t *testing.T) {
 func TestCountdown(t *testing.T) {
 	t.Parallel()
 
-	held := designtest.NewPlex(t)
+	held := accounts.NewPlex(t)
 	held.Hold = true
 	d, at, _ := linking(t, held, nil)
 
 	assert.Equal(t, "Waiting for approval · expires in 15:00", d.shownStatus().Text)
 
-	*at = at.Add(plextest.LinkExpiresIn*time.Second - designtest.BoardPlexLeft)
+	*at = at.Add(plextest.LinkExpiresIn*time.Second - accounts.BoardPlexLeft)
 
 	next, _, ok := d.Land(tickMsg{owner: d, gen: d.gen})
 	require.True(t, ok)
@@ -120,7 +122,7 @@ func TestCountdown(t *testing.T) {
 func TestCopyLink(t *testing.T) {
 	t.Parallel()
 
-	d, _, _ := linking(t, designtest.NewPlex(t), nil)
+	d, _, _ := linking(t, accounts.NewPlex(t), nil)
 	require.Equal(t, d.Control(CopyControl), d.focus.At)
 	assert.Equal(t, -1, d.Control(ActionControl), "the code waits on its own")
 
@@ -143,7 +145,7 @@ func TestCopyLink(t *testing.T) {
 func TestDrawAlone(t *testing.T) {
 	t.Parallel()
 
-	starting := New(deps(t, designtest.NewAccounts(t)), Plex())
+	starting := New(deps(t, accounts.NewAccounts(t)), Plex())
 	starting.status = form.Status{Text: status.ConnectingCopy, Tone: form.ToneBusy}
 
 	frame := drawn(t, starting).Plain()
@@ -152,7 +154,7 @@ func TestDrawAlone(t *testing.T) {
 	assert.Contains(t, frame, "◐ "+status.ConnectingCopy)
 	assert.Equal(t, starting.aloneGaps(), starting.Gaps())
 
-	held := designtest.NewPlex(t)
+	held := accounts.NewPlex(t)
 	held.Hold = true
 	d, _, _ := linking(t, held, nil)
 	assert.Contains(t, drawn(t, d).Plain(), "K 7 Q 4")
@@ -166,7 +168,7 @@ func TestDrawAlone(t *testing.T) {
 	assert.NotContains(t, frame, "K 7 Q 4")
 	assert.Contains(t, frame, "× Fake failure")
 
-	none := designtest.NewPlex(t)
+	none := accounts.NewPlex(t)
 	none.Choices = nil
 	empty, _, cmds := linking(t, none, nil)
 	land(t, empty, cmds[0])

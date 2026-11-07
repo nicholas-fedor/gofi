@@ -14,6 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/box"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	accountstest "github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
@@ -49,7 +50,7 @@ func TestSourcesKeyMoves(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			s := testState(t, boardList(&designtest.TestedServer{Err: nil, Tests: 0}))
+			s := testState(t, boardList(&accountstest.TestedServer{Err: nil, Tests: 0}))
 
 			for _, key := range tt.keys {
 				cmd, ok := s.Key(key, "")
@@ -61,7 +62,7 @@ func TestSourcesKeyMoves(t *testing.T) {
 		})
 	}
 
-	s := testState(t, boardList(&designtest.TestedServer{Err: nil, Tests: 0}))
+	s := testState(t, boardList(&accountstest.TestedServer{Err: nil, Tests: 0}))
 
 	cmd, ok := s.Key("q", "")
 	assert.False(t, ok, "q is the caller's")
@@ -73,7 +74,7 @@ func TestSourcesKeyMoves(t *testing.T) {
 func TestSourcesKeyAdd(t *testing.T) {
 	t.Parallel()
 
-	s := testState(t, boardList(&designtest.TestedServer{Err: nil, Tests: 0}))
+	s := testState(t, boardList(&accountstest.TestedServer{Err: nil, Tests: 0}))
 
 	cmd, ok := s.Key(keymap.New, "")
 	require.True(t, ok)
@@ -111,7 +112,7 @@ func TestHelp(t *testing.T) {
 func TestSourcesRemoveDialog(t *testing.T) {
 	t.Parallel()
 
-	s, _, admin, _ := newTestState(t, boardList(&designtest.TestedServer{Err: nil, Tests: 0}))
+	s, _, admin, _ := newTestState(t, boardList(&accountstest.TestedServer{Err: nil, Tests: 0}))
 
 	_, ok := s.Key(keymap.Remove, "")
 	require.True(t, ok)
@@ -170,7 +171,7 @@ func TestHolds(t *testing.T) {
 func TestMenuKeys(t *testing.T) {
 	t.Parallel()
 
-	s := testState(t, boardList(&designtest.TestedServer{Err: nil, Tests: 0}))
+	s := testState(t, boardList(&accountstest.TestedServer{Err: nil, Tests: 0}))
 
 	var none *State
 

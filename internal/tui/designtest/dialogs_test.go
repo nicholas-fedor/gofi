@@ -5,7 +5,6 @@ package designtest
 
 import (
 	"context"
-	"errors"
 	"testing"
 	"time"
 
@@ -20,9 +19,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
 )
-
-// errTest is a failure the tests hand the fakes.
-var errTest = errors.New("test failure")
 
 // keyDialog is a dialog that records the keys it takes and lands every message, closing on
 // done.

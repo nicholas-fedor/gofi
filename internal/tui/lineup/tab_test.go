@@ -15,7 +15,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/playlists"
 )
 
 // errTabLoad is the failure of a tab's call in the tests.
@@ -102,9 +103,9 @@ func TestTabSources(t *testing.T) {
 func TestTabPlaylists(t *testing.T) {
 	t.Parallel()
 
-	server := &refreshingPlaylists{PlaylistLister: &designtest.PlaylistLister{}}
+	server := &refreshingPlaylists{PlaylistLister: &playlists.PlaylistLister{}}
 	set := New(t.Context(), []source.Connection{
-		{Browser: &designtest.AlbumsBrowser{}, Lists: server, Refresh: server.Refresh, Key: "subsonic:1", Name: "Zeta"},
+		{Browser: &library.AlbumsBrowser{}, Lists: server, Refresh: server.Refresh, Key: "subsonic:1", Name: "Zeta"},
 	})
 	tab := set.Tab(Playlists, nil, "")
 

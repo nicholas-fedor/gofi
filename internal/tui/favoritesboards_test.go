@@ -15,6 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/local"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/marks"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/toast"
 	albumsview "github.com/nicholas-fedor/gofi/internal/tui/panel/albums"
@@ -57,7 +58,7 @@ func favoritesBoard(t *testing.T, vw *view, board string) bool {
 		vw.toasts = boardToast(toastFavoredTitle, "Reckoner · Radiohead")
 	case "albums-120x36-favorites":
 		albums := boardFavoriteAlbums()
-		files := &designtest.AlbumsBrowser{Listing: albums, Total: len(albums), Counted: true}
+		files := &library.AlbumsBrowser{Listing: albums, Total: len(albums), Counted: true}
 		vw.albums = boardAlbumsView(t, source.LocalKey, localName, local.AlbumSorts(), files, layout.FullMinWidth, 36)
 
 		settleAlbums(t, vw.albums, vw.albums.ListFavorites())
@@ -109,10 +110,10 @@ func detailFavoritesBoard(vw *view, board string) {
 		return
 	}
 
-	album := designtest.DetailAlbum()
+	album := library.DetailAlbum()
 
 	vw.marks.Set(favorites.AlbumKey(&album), true)
-	markTracks(vw, designtest.DetailTracks(), "Angel", "Teardrop", "Group Four")
+	markTracks(vw, library.DetailTracks(), "Angel", "Teardrop", "Group Four")
 	vw.toasts = boardToast(toastUnfavoredTitle, "Man Next Door · Massive Attack")
 }
 
@@ -193,7 +194,7 @@ func boardFavoriteAlbums() []catalog.Album {
 		"Ágætis byrjun", "Vespertine", "Loveless", "Kind of Blue", "Dummy", "Moon Safari", "Untrue",
 	}
 
-	all := designtest.BoardAlbums()
+	all := library.BoardAlbums()
 	albums := make([]catalog.Album, 0, len(order))
 
 	for _, title := range order {

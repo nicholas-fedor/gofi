@@ -15,6 +15,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/soundcloud"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/table"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/playlists"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 )
 
@@ -54,7 +56,7 @@ func TestColumns(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			columns := columnsOf(&tt.area, designtest.YouTubeKey)
+			columns := columnsOf(&tt.area, accounts.YouTubeKey)
 
 			cols, widths := map[string]int{}, map[string]int{}
 			for _, col := range columns {
@@ -81,14 +83,14 @@ func TestColumns(t *testing.T) {
 func TestPlaylistRows(t *testing.T) {
 	t.Parallel()
 
-	liked := AlbumOf(&designtest.YouTubePlaylistRows()[1])
-	playing := queue.Item{Source: designtest.YouTubeKey, Ref: "v1", From: originOf(&liked)}
+	liked := AlbumOf(&playlists.YouTubePlaylistRows()[1])
+	playing := queue.Item{Source: accounts.YouTubeKey, Ref: "v1", From: originOf(&liked)}
 
 	row := playlistRow(&liked, &playing)
 	assert.Equal(t, []string{"Liked Videos", "nick", "1,287", "96:14:37"}, row.Cells)
 	assert.True(t, row.Playing)
 
-	unknown := catalog.Album{Source: designtest.YouTubeKey, Ref: "PLx", Title: "Mix", Artist: ""}
+	unknown := catalog.Album{Source: accounts.YouTubeKey, Ref: "PLx", Title: "Mix", Artist: ""}
 	assert.Equal(t, []string{"Mix", "", "", ""}, playlistRow(&unknown, &playing).Cells)
 	assert.False(t, playlistRow(&unknown, &playing).Playing)
 
@@ -109,12 +111,12 @@ func TestCountsAndLengths(t *testing.T) {
 
 	assert.Empty(t, videosText(0))
 	assert.Equal(t, "1,287", videosText(1287))
-	assert.Equal(t, videosTitle, countTitle(designtest.YouTubeKey))
+	assert.Equal(t, videosTitle, countTitle(accounts.YouTubeKey))
 	assert.Equal(t, tracksTitle, countTitle(designtest.ServerKey))
-	assert.Equal(t, tracksTitle, countTitle(designtest.SoundCloudKey), "SoundCloud counts tracks")
+	assert.Equal(t, tracksTitle, countTitle(accounts.SoundCloudKey), "SoundCloud counts tracks")
 
 	for length, want := range map[time.Duration]string{
-		designtest.HMS(27, 48, 10): "27 h 48 min", designtest.MinSec(48, 20): "48 min", designtest.HMS(3, 0, 10): "3 h",
+		playlists.HMS(27, 48, 10): "27 h 48 min", designtest.MinSec(48, 20): "48 min", playlists.HMS(3, 0, 10): "3 h",
 		20 * time.Second: "1 min", 0: "",
 	} {
 		assert.Equal(t, want, LengthText(length), length.String())
@@ -128,12 +130,12 @@ func TestSoundCloudRepostsRow(t *testing.T) {
 	t.Parallel()
 
 	reposts := AlbumOf(&catalog.Playlist{
-		Source: designtest.SoundCloudKey, Ref: soundcloud.RepostsRef, Title: "Reposts", Owner: "nick",
+		Source: accounts.SoundCloudKey, Ref: soundcloud.RepostsRef, Title: "Reposts", Owner: "nick",
 	})
 	assert.Equal(t, []string{"Reposts", "nick", "", ""}, playlistRow(&reposts, &queue.Item{}).Cells)
 
 	likes := AlbumOf(&catalog.Playlist{
-		Source: designtest.SoundCloudKey, Ref: soundcloud.LikesRef, Title: "Likes", Owner: "nick", Count: 286,
+		Source: accounts.SoundCloudKey, Ref: soundcloud.LikesRef, Title: "Likes", Owner: "nick", Count: 286,
 	})
 	assert.Equal(t, []string{"Likes", "nick", "286", ""}, playlistRow(&likes, &queue.Item{}).Cells)
 }

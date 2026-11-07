@@ -9,7 +9,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/settings"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
@@ -21,7 +21,7 @@ func TestSettingsAdd(t *testing.T) {
 	t.Parallel()
 
 	rig := newBoardRig(t)
-	kept := designtest.UserTheme(t)
+	kept := settings.UserTheme(t)
 
 	cmd := rig.state.Add(kept)
 	require.NotNil(t, cmd)
@@ -41,7 +41,7 @@ func TestSettingsOffer(t *testing.T) {
 	rows := len(rig.state.choices)
 	pick, cursor := rig.state.pick, rig.state.list.Cursor
 
-	rig.state.Offer([]*theme.Theme{designtest.UserTheme(t)})
+	rig.state.Offer([]*theme.Theme{settings.UserTheme(t)})
 
 	require.Len(t, rig.state.choices, rows+1)
 	assert.Equal(t, "dusk", rig.state.choices[rows].theme.ID)
@@ -58,12 +58,12 @@ func TestSettingsPut(t *testing.T) {
 
 	rig := newBoardRig(t)
 	rows := len(rig.state.choices)
-	saved := designtest.UserTheme(t)
+	saved := settings.UserTheme(t)
 
 	assert.NotNil(t, rig.state.Put(saved))
 	require.Len(t, rig.state.choices, rows+1)
 
-	changed := designtest.UserTheme(t)
+	changed := settings.UserTheme(t)
 	changed.Name = "Dusk 2"
 	rig.pressAll("g")
 

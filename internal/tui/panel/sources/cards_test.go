@@ -21,6 +21,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/components/box"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/sourcecard"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	accountstest "github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/signin"
@@ -132,7 +133,7 @@ func TestServerCard(t *testing.T) {
 func TestServerCardBeforeDetails(t *testing.T) {
 	t.Parallel()
 
-	s := testState(t, boardList(&designtest.TestedServer{Err: nil, Tests: 0}))
+	s := testState(t, boardList(&accountstest.TestedServer{Err: nil, Tests: 0}))
 	cards := s.cards()
 
 	require.Len(t, cards, 4)
@@ -260,7 +261,7 @@ func TestBadge(t *testing.T) {
 	assert.Equal(t, sourcecard.Badge{Mark: style.GlyphStatus, Word: "scanning 62%", Tone: theme.Accent}, s.Badge(&list[0]))
 	assert.Equal(t, sourcecard.Badge{Mark: style.GlyphSignIn, Word: sourcecard.NotLinkedCopy, Tone: theme.Warning}, s.Badge(&list[3]))
 
-	s.testing[designtest.JellyfinKey] = struct{}{}
+	s.testing[accountstest.JellyfinKey] = struct{}{}
 	assert.Equal(t, sourcecard.Badge{Mark: style.GlyphLoading, Word: sourcecard.CheckingCopy, Tone: theme.Accent}, s.Badge(&list[1]))
 	assert.Equal(t, "in search", list[1].SearchWord())
 	assert.Equal(t, "not in search", list[3].SearchWord())
@@ -270,7 +271,7 @@ func TestBadge(t *testing.T) {
 // search. Its tests go to test, and it has no test when test is nil.
 func soundcloudSource(test func(ctx context.Context) (source.Tested, error)) sourcecard.Source {
 	return sourcecard.Source{
-		Test: test, Err: nil, Key: designtest.SoundCloudKey, Name: soundcloudkind.Name,
+		Test: test, Err: nil, Key: accountstest.SoundCloudKey, Name: soundcloudkind.Name,
 		Kind: accounts.KindSoundCloud, Host: "soundcloud.com", Status: source.StatusConnected, InSearch: true, Local: false,
 	}
 }
@@ -286,10 +287,10 @@ func TestSoundCloudCards(t *testing.T) {
 
 	s, lineup := boardState(t)
 	lineup.list = append(lineup.list, soundcloudSource(nil))
-	s.details.servers[designtest.SoundCloudKey] = Server{URL: soundcloudkind.Home, User: "nick", Method: ""}
-	s.summaries[designtest.SoundCloudKey] = source.Tested{User: "nick", Playlists: designtest.SoundCloudPlaylists, Counted: true}
+	s.details.servers[accountstest.SoundCloudKey] = Server{URL: soundcloudkind.Home, User: "nick", Method: ""}
+	s.summaries[accountstest.SoundCloudKey] = source.Tested{User: "nick", Playlists: accountstest.SoundCloudPlaylists, Counted: true}
 
-	src, ok := s.byKey(designtest.SoundCloudKey)
+	src, ok := s.byKey(accountstest.SoundCloudKey)
 	require.True(t, ok)
 
 	shown := s.soundcloudCard(&src)
@@ -298,10 +299,10 @@ func TestSoundCloudCards(t *testing.T) {
 	assert.Equal(t, sourcecard.BackendName(secrets.BackendKeyring), shown.stored)
 	assert.Equal(t, []string{signin.TestCopy, signin.SignInCopy, editButtonCopy, box.RemoveCopy}, shown.buttons)
 
-	delete(s.summaries, designtest.SoundCloudKey)
+	delete(s.summaries, accountstest.SoundCloudKey)
 	assert.Equal(t, "soundcloud.com · nick · in search", s.soundcloudCard(&src).details, "nothing counted yet")
 
-	lineup.playlists[designtest.SoundCloudKey] = 4
+	lineup.playlists[accountstest.SoundCloudKey] = 4
 	assert.Equal(t, "soundcloud.com · nick · 4 playlists · in search", s.soundcloudCard(&src).details)
 
 	src.Err = fmt.Errorf("%w: %w", source.ErrSignIn, secrets.ErrNotFound)
@@ -316,7 +317,7 @@ func TestSoundCloudCards(t *testing.T) {
 func TestSoundCloudTest(t *testing.T) {
 	t.Parallel()
 
-	server := &designtest.SummarizingServer{
+	server := &accountstest.SummarizingServer{
 		Err: nil, Tests: 0, Account: source.Tested{User: "sarah", Playlists: 1, Counted: true},
 		Summaries: 0,
 	}
@@ -324,7 +325,7 @@ func TestSoundCloudTest(t *testing.T) {
 
 	s, lineup, _, _ := newTestState(t, []sourcecard.Source{src})
 
-	msg, ok := s.Test(designtest.SoundCloudKey)().(testedMsg)
+	msg, ok := s.Test(accountstest.SoundCloudKey)().(testedMsg)
 	require.True(t, ok)
 	s.landTest(&msg)
 
@@ -333,13 +334,13 @@ func TestSoundCloudTest(t *testing.T) {
 	assert.Equal(t, "soundcloud.com · sarah · 1 playlist · in search", s.soundcloudCard(&src).details)
 
 	server.Err = source.ErrSignIn
-	msg, _ = s.Test(designtest.SoundCloudKey)().(testedMsg)
+	msg, _ = s.Test(accountstest.SoundCloudKey)().(testedMsg)
 	s.landTest(&msg)
-	assert.Equal(t, source.Tested{User: "sarah", Playlists: 1, Counted: true}, s.summaries[designtest.SoundCloudKey])
+	assert.Equal(t, source.Tested{User: "sarah", Playlists: 1, Counted: true}, s.summaries[accountstest.SoundCloudKey])
 
 	other := soundcloudSource(nil)
 	other.Key, other.Name = "soundcloud:7", "Other"
 	lineup.list = append(lineup.list, other)
-	s.landRemoval(&removedMsg{err: nil, key: designtest.SoundCloudKey})
-	assert.NotContains(t, s.summaries, designtest.SoundCloudKey, "a removed source's summary goes")
+	s.landRemoval(&removedMsg{err: nil, key: accountstest.SoundCloudKey})
+	assert.NotContains(t, s.summaries, accountstest.SoundCloudKey, "a removed source's summary goes")
 }

@@ -13,7 +13,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
-	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 )
 
@@ -39,7 +39,7 @@ type failMsg struct {
 // artistsMezzanineItems returns the queue items of the tracks of Mezzanine, in order, each
 // knowing where it sits on the album.
 func artistsMezzanineItems() []queue.Item {
-	return queue.Of(designtest.MezzanineTracks())
+	return queue.Of(library.MezzanineTracks())
 }
 
 // pressArtists sends key presses to the view and settles what each starts.
@@ -108,7 +108,7 @@ func TestArtistsKeyClaims(t *testing.T) {
 		{keymap.Esc, false},
 	}
 
-	s, _ := newArtistsTest(t, boardRows, designtest.ArtistsBoard())
+	s, _ := newArtistsTest(t, boardRows, library.ArtistsBoard())
 
 	for _, tt := range tests {
 		_, taken := s.Key(tt.key, "")
@@ -123,7 +123,7 @@ func TestArtistsKeyClaims(t *testing.T) {
 func TestArtistsFocusKeys(t *testing.T) {
 	t.Parallel()
 
-	s, _ := newArtistsTest(t, boardRows, designtest.ArtistsBoard())
+	s, _ := newArtistsTest(t, boardRows, library.ArtistsBoard())
 	right, left := "right", "left"
 	esc := keymap.Esc
 
@@ -237,7 +237,7 @@ func TestArtistsKeyFailures(t *testing.T) {
 func TestArtistsKeysOnNothing(t *testing.T) {
 	t.Parallel()
 
-	s, _ := newArtistsTest(t, boardRows, designtest.ArtistsBoard())
+	s, _ := newArtistsTest(t, boardRows, library.ArtistsBoard())
 
 	for _, pane := range []Pane{PaneArtists, PaneAlbums, PaneTracks} {
 		s.focus = pane
@@ -252,7 +252,7 @@ func TestArtistsKeysOnNothing(t *testing.T) {
 		assert.Nil(t, cmd)
 	}
 
-	files := designtest.ArtistsBoard()
+	files := library.ArtistsBoard()
 	files.ArtistList[0].Ref = ""
 	files.AlbumLists[""] = []catalog.Album{{Title: "Untitled"}}
 

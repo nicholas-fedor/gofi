@@ -10,7 +10,8 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/source"
 	sourcemocks "github.com/nicholas-fedor/gofi/internal/source/mocks"
-	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/playlists"
 )
 
 // Names of the sources the tests list.
@@ -18,7 +19,7 @@ const (
 	// localName is what the local files are called.
 	localName = "Local"
 	// youtubeKey is the key of the YouTube account the tests list.
-	youtubeKey = designtest.YouTubeKey
+	youtubeKey = accounts.YouTubeKey
 )
 
 // errUnreachable is the failure of a call to a server that does not answer.
@@ -27,7 +28,7 @@ var errUnreachable = errors.New("connection refused")
 // refreshingPlaylists is a server's playlists that keep their answers, as the listing cache does.
 // It counts how often it drops them.
 type refreshingPlaylists struct {
-	*designtest.PlaylistLister
+	*playlists.PlaylistLister
 
 	// refreshed counts the calls to Refresh.
 	refreshed int

@@ -17,6 +17,7 @@ import (
 	widget "github.com/nicholas-fedor/gofi/internal/tui/components/detail"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/table"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
@@ -35,8 +36,8 @@ const narrowestInside = 16
 func detailBoard(t *testing.T) *Detail {
 	t.Helper()
 
-	s := loadedDetail(t, viewmocks.NewMockPlayer(t), widget.TrackRows(designtest.DetailPanel().Height))
-	s.list.Pos.Cursor = designtest.DetailCursor
+	s := loadedDetail(t, viewmocks.NewMockPlayer(t), widget.TrackRows(library.DetailPanel().Height))
+	s.list.Pos.Cursor = library.DetailCursor
 
 	return s
 }
@@ -71,9 +72,9 @@ func detailCanvas(t *testing.T, s *Detail, st *playback.State, width, height int
 func TestDetailDrawMatchesBoard(t *testing.T) {
 	t.Parallel()
 
-	rect := designtest.DetailPanel()
-	want := designtest.Region(t, designtest.DetailBoard, &rect)
-	st := designtest.DetailPlayback(source.LocalKey)
+	rect := library.DetailPanel()
+	want := designtest.Region(t, library.DetailBoard, &rect)
+	st := library.DetailPlayback(source.LocalKey)
 	s := detailBoard(t)
 
 	t.Run("at the origin", func(t *testing.T) {
@@ -89,7 +90,7 @@ func TestDetailDrawMatchesBoard(t *testing.T) {
 
 		pal := designtest.Palette(t)
 		cv := canvas.New(120, 36, pal.Base)
-		area := designtest.DetailPanel()
+		area := library.DetailPanel()
 
 		s.Draw(cv, &area, &panel.Frame{Playback: &st, Marks: noMarks{}, Control: nil, Covers: noCovers{}}, pal)
 
@@ -115,8 +116,8 @@ func TestDetailDrawStyles(t *testing.T) {
 	t.Parallel()
 
 	pal := designtest.Palette(t)
-	rect := designtest.DetailPanel()
-	st := designtest.DetailPlayback(source.LocalKey)
+	rect := library.DetailPanel()
+	st := library.DetailPlayback(source.LocalKey)
 	rows := strings.Split(detailCanvas(t, detailBoard(t), &st, rect.Width, rect.Height).Render(), "\n")
 
 	header := pal.Style(theme.TextMuted, theme.Background, true)
@@ -175,7 +176,7 @@ func TestDetailDrawMarksOnlyThePlayingSource(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			st := designtest.DetailPlayback(tt.source)
+			st := library.DetailPlayback(tt.source)
 			rows := strings.Split(detailCanvas(t, detailBoard(t), &st, 96, 29).Plain(), "\n")
 
 			assert.Equal(t, tt.marked, strings.HasPrefix(rows[18], style.EdgeVertical+style.GlyphPlaying))
@@ -236,7 +237,7 @@ func TestDetailDrawStaysInside(t *testing.T) {
 			t.Parallel()
 
 			pal := designtest.Palette(t)
-			st := designtest.DetailPlayback(source.LocalKey)
+			st := library.DetailPlayback(source.LocalKey)
 			cv := canvas.New(size.width+4, size.height+4, pal.Base)
 			area := layout.Rect{Col: 2, Row: 2, Width: size.width, Height: size.height}
 
@@ -265,8 +266,8 @@ func TestDetailDrawStaysInside(t *testing.T) {
 func TestDetailDrawNarrow(t *testing.T) {
 	t.Parallel()
 
-	height := designtest.DetailPanel().Height
-	st := designtest.DetailPlayback(source.LocalKey)
+	height := library.DetailPanel().Height
+	st := library.DetailPlayback(source.LocalKey)
 	narrowest := narrowestInside + style.BorderCells
 
 	rows := strings.Split(detailCanvas(t, detailBoard(t), &st, narrowest, height).Plain(), "\n")
@@ -287,7 +288,7 @@ func TestDetailDrawFavorites(t *testing.T) {
 	t.Parallel()
 
 	pal := designtest.Palette(t)
-	rect := designtest.DetailPanel()
+	rect := library.DetailPanel()
 	st := playback.State{}
 	cv := canvas.New(rect.Width, rect.Height, pal.Base)
 	area := layout.Rect{Col: 0, Row: 0, Width: rect.Width, Height: rect.Height}
@@ -321,7 +322,7 @@ func TestDetailText(t *testing.T) {
 		footer string
 		loaded bool
 	}{
-		{"board", designtest.DetailAlbum(), designtest.DetailTracks(), "1998  ·  Trip hop  ·  11 tracks  ·  63 min", "11 tracks · 63:23", true},
+		{"board", library.DetailAlbum(), library.DetailTracks(), "1998  ·  Trip hop  ·  11 tracks  ·  63 min", "11 tracks · 63:23", true},
 		{"unknown while loading", catalog.Album{Source: source.LocalKey, Ref: "x", Title: "X"}, nil, "", "", false},
 		{
 			"summed once loaded",

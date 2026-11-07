@@ -17,6 +17,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/settings"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/lastfm/mocks"
 	signindialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/signin"
@@ -54,12 +55,12 @@ func (f *heldFlow) Close() error {
 //
 
 func (*heldFlow) Next(context.Context) (signin.Step, error) {
-	return signin.Prompt{Listening: nil, Paste: nil, Code: "", URL: designtest.BoardPage, Redirect: "", Expires: 0}, nil
+	return signin.Prompt{Listening: nil, Paste: nil, Code: "", URL: settings.BoardPage, Redirect: "", Expires: 0}, nil
 }
 
 // typeAccount types the API account into the dialog's fields.
 func typeAccount(d *Dialog) {
-	account := designtest.LastfmAccount()
+	account := settings.LastfmAccount()
 
 	d.Paste(account.Key)
 	d.Key(keymap.NextFocus, "")
@@ -74,7 +75,7 @@ func typeAccount(d *Dialog) {
 func TestLinks(t *testing.T) {
 	t.Parallel()
 
-	account := designtest.LastfmAccount()
+	account := settings.LastfmAccount()
 	flow := &heldFlow{closed: atomic.Bool{}}
 	linker := mocks.NewMockLinker(t)
 	linker.EXPECT().Begin(mock.Anything, scrobble.Lastfm, scrobble.MethodAPIAccount,
@@ -82,7 +83,7 @@ func TestLinks(t *testing.T) {
 			return in.Secrets[scrobble.FieldAPIKey].Reveal() == account.Key &&
 				in.Secrets[scrobble.FieldSharedSecret].Reveal() == account.Secret
 		})).Return(flow, nil).Once()
-	linker.EXPECT().Link(mock.Anything, scrobble.Lastfm, flow).Return(designtest.BoardUser, nil).Once()
+	linker.EXPECT().Link(mock.Anything, scrobble.Lastfm, flow).Return(settings.BoardUser, nil).Once()
 
 	d := New(deps(t, linker))
 	typeAccount(d)
@@ -103,7 +104,7 @@ func TestLinks(t *testing.T) {
 
 	copied, _ := d.press()
 	require.NotNil(t, copied)
-	assert.Contains(t, copied(), designtest.BoardPage, "the clipboard gets the page")
+	assert.Contains(t, copied(), settings.BoardPage, "the clipboard gets the page")
 
 	told, closed, ok := d.Land(wait())
 	require.True(t, ok)
@@ -142,7 +143,7 @@ func TestDialogKey(t *testing.T) {
 	assert.True(t, closed)
 
 	flow := &heldFlow{closed: atomic.Bool{}}
-	d.started(&startedMsg{err: nil, flow: flow, page: designtest.BoardPage, owner: d, gen: 0})
+	d.started(&startedMsg{err: nil, flow: flow, page: settings.BoardPage, owner: d, gen: 0})
 
 	d.Paste("ignored")
 	_, closed = d.Key("down", "")

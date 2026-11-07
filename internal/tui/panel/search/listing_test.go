@@ -11,7 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
-	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 )
 
@@ -21,7 +21,7 @@ func TestResultsListed(t *testing.T) {
 	t.Parallel()
 
 	s := boardState(t, 0)
-	found := designtest.SearchResults()
+	found := library.SearchResults()
 
 	assert.Equal(t, found.Albums, slices.Collect(s.Albums()))
 	assert.Equal(t, found.Tracks, slices.Collect(s.Tracks()))
@@ -42,7 +42,7 @@ func TestResultsListed(t *testing.T) {
 func TestMarked(t *testing.T) {
 	t.Parallel()
 
-	found := designtest.SearchResults()
+	found := library.SearchResults()
 	keys := boardState(t, 0).Marked(nil)
 
 	assert.Len(t, keys, len(found.Albums)+len(found.Tracks))
@@ -87,7 +87,7 @@ func TestFocused(t *testing.T) {
 	t.Parallel()
 
 	s := boardState(t, 0)
-	found := designtest.SearchResults()
+	found := library.SearchResults()
 
 	artist, ok := s.FocusedArtist()
 	require.True(t, ok)
@@ -124,7 +124,7 @@ func TestFocusedRow(t *testing.T) {
 	t.Parallel()
 
 	s := boardState(t, 0)
-	found := designtest.SearchResults()
+	found := library.SearchResults()
 
 	assert.False(t, s.Menu())
 

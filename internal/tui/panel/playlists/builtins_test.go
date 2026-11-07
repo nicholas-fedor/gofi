@@ -14,7 +14,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/detail"
-	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/playlists"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/playlists/mocks"
 )
@@ -25,7 +26,7 @@ func TestLoadBuiltin(t *testing.T) {
 	t.Parallel()
 
 	lister := ownLister()
-	rows := designtest.OwnPlaylistRows()
+	rows := playlists.OwnPlaylistRows()
 	favs, recent := AlbumOf(&rows[0]), AlbumOf(&rows[1])
 
 	msg, ok := loadBuiltin(t.Context(), 3, lister, &favs)().(tracksMsg)
@@ -38,7 +39,7 @@ func TestLoadBuiltin(t *testing.T) {
 
 	msg, ok = loadBuiltin(t.Context(), 3, lister, &recent)().(tracksMsg)
 	require.True(t, ok)
-	assert.Len(t, msg.plays.Plays, designtest.PlayCount)
+	assert.Len(t, msg.plays.Plays, playlists.PlayCount)
 	assert.Equal(t, library.PlayTrack(&lister.Plays.Plays[0]), msg.tracks[0])
 
 	failing := mocks.NewMockBuiltins(t)
@@ -64,7 +65,7 @@ func TestBuiltinRows(t *testing.T) {
 	favs := builtinRig(t, 0).s.detail
 	numbers := favs.numbers()
 	playing := queue.Item{
-		Source: designtest.YouTubeKey, Ref: designtest.LikedTracks()[designtest.PlayingVideo].Ref, Title: "Dissolved Girl",
+		Source: accounts.YouTubeKey, Ref: playlists.LikedTracks()[playlists.PlayingVideo].Ref, Title: "Dissolved Girl",
 	}
 
 	assert.Equal(t, []string{"◉", "In Rainbows", "Radiohead", "Local", "42:39"},
@@ -87,7 +88,7 @@ func TestBuiltinRows(t *testing.T) {
 	assert.Equal(t, "source removed", builtinRow(recent, 12, plays[12], &playing).Cells[3])
 
 	short := &openPlaylist{
-		album: recent.album, list: detail.List{Tracks: recent.list.Tracks[:1]}, now: designtest.RecentNow,
+		album: recent.album, list: detail.List{Tracks: recent.list.Tracks[:1]}, now: playlists.RecentNow,
 	}
 	assert.Empty(t, builtinRow(short, 0, "♪", &playing).Cells[4], "a row whose play has not loaded says nothing")
 }
@@ -115,7 +116,7 @@ func TestBuiltinMeta(t *testing.T) {
 func TestBuiltinEmptyCopy(t *testing.T) {
 	t.Parallel()
 
-	rows := designtest.OwnPlaylistRows()
+	rows := playlists.OwnPlaylistRows()
 
 	assert.Equal(t, noFavoritesCopy, builtinEmptyCopy(newDetail(new(AlbumOf(&rows[0])), &panel.Runtime{})))
 	assert.Equal(t, noPlaysCopy, builtinEmptyCopy(newDetail(new(AlbumOf(&rows[1])), &panel.Runtime{})))
@@ -139,7 +140,7 @@ func TestBuiltinDetail(t *testing.T) {
 	assert.Equal(t, []string{"♪", "♪", "◎"}, recent.numbers()[:3])
 	assert.Equal(t, detail.BackHint, detailHint(recent))
 
-	late := builtinRig(t, designtest.OwnCursor).s.detail
+	late := builtinRig(t, playlists.OwnCursor).s.detail
 	assert.Empty(t, late.builtin())
 	assert.True(t, late.own())
 	assert.True(t, late.sourced())

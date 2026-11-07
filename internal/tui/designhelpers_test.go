@@ -19,6 +19,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/local"
 	"github.com/nicholas-fedor/gofi/internal/tui/chrome"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel"
@@ -38,7 +39,7 @@ import (
 //     failure state.
 //   - the Albums boards of the full layout list the local files, with or without the source menu
 //     open, or Navidrome's albums with the sort menu open. The added times count from
-//     designtest.BoardNow.
+//     library.BoardNow.
 //   - the Search boards show the search for "boards", of every source or of Navidrome alone.
 //   - the Queue board shows its queue with the cursor on Black Milk.
 //   - the Sources board shows the cards of its sources.
@@ -68,7 +69,7 @@ func designView(t *testing.T, file string) view {
 			Ctx: t.Context(), Run: nil, Player: nil, Lineup: nil, Favorites: nil, Call: nil, Load: nil, State: nil,
 			Gone: nil, Now: nil,
 		}, playlistsview.Deps{Sources: func() []playlistsview.Source { return nil }}),
-		now:    designtest.BoardNow,
+		now:    library.BoardNow,
 		search: nil,
 		queue:  queue.New(&panel.Runtime{Player: nil, Call: nil, State: nil, Gone: nil}),
 		lineup: designMenu(),
@@ -82,7 +83,7 @@ func designView(t *testing.T, file string) view {
 	board := strings.TrimSuffix(filepath.Base(file), ".txt")
 	width, height := boardSize(board)
 	src := source.Connection{
-		Browser: &designtest.AlbumsBrowser{}, Key: source.LocalKey, Name: localName, Sorts: local.AlbumSorts(),
+		Browser: &library.AlbumsBrowser{}, Key: source.LocalKey, Name: localName, Sorts: local.AlbumSorts(),
 	}
 
 	if strings.HasPrefix(board, "albums-80x24-") {
@@ -110,20 +111,20 @@ func designView(t *testing.T, file string) view {
 	case "albums-80x24-first-page-loading":
 		vw.albums.Load()
 	case "albums-80x24-rows-loading":
-		files := &designtest.AlbumsBrowser{Listing: designtest.RowsLoadingAlbums(), Total: designtest.RowsLoadingTotal}
+		files := &library.AlbumsBrowser{Listing: library.RowsLoadingAlbums(), Total: library.RowsLoadingTotal}
 		vw.albums = boardAlbumsView(t, src.Key, src.Name, src.Sorts, files, width, height)
 		// The board highlights Tomorrow’s Harvest, the third row shown, with the second page
 		// still loading.
 		clickAlbums(t, vw.albums, albumsview.RowZone{Index: 106})
 		clickAlbums(t, vw.albums, albumsview.RowZone{Index: 96})
 	case "albums-80x24-artist":
-		files := &designtest.AlbumsBrowser{
-			ByArtist: map[string][]catalog.Album{designtest.AlbumsArtist: designtest.ArtistAlbums()},
+		files := &library.AlbumsBrowser{
+			ByArtist: map[string][]catalog.Album{library.AlbumsArtist: library.ArtistAlbums()},
 		}
 
 		src.Browser, src.Key, src.Name = files, source.LocalKey, localName
 		vw.albums = newBoardAlbums(t, &src, width, height)
-		vw.albums.Filter(albumsview.Artist{Ref: designtest.AlbumsArtist, Name: designtest.AlbumsArtist})
+		vw.albums.Filter(albumsview.Artist{Ref: library.AlbumsArtist, Name: library.AlbumsArtist})
 		vw.albums.Show()
 		settleAlbums(t, vw.albums, vw.albums.Load())
 		// The board highlights Geogaddi, the third album.
@@ -200,7 +201,7 @@ func designView(t *testing.T, file string) view {
 		vw.radio = radioBoardView(t, &st)
 		vw.register(tabRadio, vw.radio)
 	case "albums-80x24-load-failed":
-		files := &designtest.AlbumsBrowser{Err: errWindowLoad, Total: catalog.TotalUnknown}
+		files := &library.AlbumsBrowser{Err: errWindowLoad, Total: catalog.TotalUnknown}
 		vw.albums = boardAlbumsView(t, src.Key, src.Name, src.Sorts, files, width, height)
 	case "albums-80x24-page-failed":
 		vw.albums = pageFailedAlbums(t, &src, width, height)
@@ -267,16 +268,16 @@ func sortMenuBoard(t *testing.T, vw *view, board string) bool {
 	case "albums-80x24-sort-menu":
 		vw.albums = localBoardAlbums(t, layout.CompactMinWidth, layout.CompactMinHeight)
 	case "albums-120x36-sort-menu":
-		albums := designtest.BoardAlbums()
+		albums := library.BoardAlbums()
 		for i := range albums {
 			albums[i].Source = designtest.ServerKey
 		}
 
-		files := &designtest.AlbumsBrowser{Listing: albums, Total: menuServerCount}
+		files := &library.AlbumsBrowser{Listing: albums, Total: menuServerCount}
 		vw.albums = boardAlbumsView(t, designtest.ServerKey, boardServerName, catalog.AlbumSorts(), files, 120, 36)
 		vw.active = 2
 
-		settleAlbums(t, vw.albums, clickAlbums(t, vw.albums, albumsview.RowZone{Index: designtest.AlbumsCursor}))
+		settleAlbums(t, vw.albums, clickAlbums(t, vw.albums, albumsview.RowZone{Index: library.AlbumsCursor}))
 	default:
 		return false
 	}
@@ -317,11 +318,11 @@ func compactSearchState(t *testing.T, rows int) *searchview.State {
 	t.Helper()
 
 	return boardSearch(t, &searchBoard{
-		members: designtest.IdleSearchMembers(t), query: "boards", rows: rows,
-		asker: designtest.SearchAsker{
+		members: library.IdleSearchMembers(t), query: "boards", rows: rows,
+		asker: library.SearchAsker{
 			Answers: map[string]search.Answer{
-				source.LocalKey: {Results: designtest.SearchResults(), Took: 18 * time.Millisecond},
-				jellyfinKey:     {Err: designtest.ErrHTTP500, Took: 30 * time.Millisecond},
+				source.LocalKey: {Results: library.SearchResults(), Took: 18 * time.Millisecond},
+				jellyfinKey:     {Err: library.ErrHTTP500, Took: 30 * time.Millisecond},
 			},
 			Pending: []string{navidromeKey},
 		},
@@ -344,10 +345,10 @@ func wideSearchState(t *testing.T, rows int) *searchview.State {
 	t.Helper()
 
 	return boardSearch(t, &searchBoard{
-		members: designtest.IdleSearchMembers(t), query: "boards", rows: rows,
-		asker: designtest.SearchAsker{
+		members: library.IdleSearchMembers(t), query: "boards", rows: rows,
+		asker: library.SearchAsker{
 			Answers: map[string]search.Answer{
-				source.LocalKey: {Results: designtest.SearchResults(), Took: 18 * time.Millisecond},
+				source.LocalKey: {Results: library.SearchResults(), Took: 18 * time.Millisecond},
 				navidromeKey:    {Err: search.ErrTimedOut, Took: 5 * time.Second},
 			},
 			Pending: []string{jellyfinKey},
@@ -380,7 +381,7 @@ func markSearchBoard(vw *view) {
 func scopedBoardState(t *testing.T, rows int) *searchview.State {
 	t.Helper()
 
-	board := designtest.SearchResults()
+	board := library.SearchResults()
 	found := catalog.Results{
 		Artists: []catalog.Artist{{Source: "subsonic:1", Ref: "ar-1", Name: "Boards of Canada", Albums: 9}},
 		Albums:  slices.Clone(board.Albums),
@@ -404,8 +405,8 @@ func scopedBoardState(t *testing.T, rows int) *searchview.State {
 	}
 
 	return boardSearch(t, &searchBoard{
-		members: designtest.IdleSearchMembers(t), query: "boards", scope: navidromeKey, rows: rows,
-		asker: designtest.SearchAsker{
+		members: library.IdleSearchMembers(t), query: "boards", scope: navidromeKey, rows: rows,
+		asker: library.SearchAsker{
 			Answers: map[string]search.Answer{navidromeKey: {Results: found, Took: 41 * time.Millisecond}},
 		},
 	})

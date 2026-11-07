@@ -25,7 +25,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/store"
 	"github.com/nicholas-fedor/gofi/internal/tui/chrome"
-	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
+	playliststest "github.com/nicholas-fedor/gofi/internal/tui/designtest/playlists"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
@@ -87,8 +88,8 @@ func (f *fakePlaylists) PlaylistTracks(_ context.Context, playlist string) ([]ca
 // board's playlists, each holding Liked Music's first twenty videos.
 func newFakePlaylists() *fakePlaylists {
 	return &fakePlaylists{
-		fakeBrowser: listingBrowser(boardYouTubeKey, 0, 0), playlists: designtest.YouTubePlaylistRows()[:3],
-		videos: designtest.LikedTracks()[:20],
+		fakeBrowser: listingBrowser(boardYouTubeKey, 0, 0), playlists: playliststest.YouTubePlaylistRows()[:3],
+		videos: playliststest.LikedTracks()[:20],
 	}
 }
 
@@ -126,11 +127,11 @@ func playlistsModelWith(t *testing.T, own *playlists.Library, more ...source.Con
 	themes, err := theme.Builtin()
 	require.NoError(t, err)
 
-	files := listingBrowser(source.LocalKey, 0, designtest.AlbumsCount)
-	files.listing = designtest.BoardAlbums()
+	files := listingBrowser(source.LocalKey, 0, library.AlbumsCount)
+	files.listing = library.BoardAlbums()
 
 	srcs := append([]source.Connection{{
-		Browser: files, Searcher: &designtest.Searcher{Reply: designtest.AnswerWith(0, catalog.Results{}, nil)}, Key: source.LocalKey,
+		Browser: files, Searcher: &library.Searcher{Reply: library.AnswerWith(0, catalog.Results{}, nil)}, Key: source.LocalKey,
 		Name: localName, Kind: source.LocalKey, Status: source.StatusConnected, InSearch: true,
 	}}, more...)
 
@@ -153,7 +154,7 @@ func playlistsModelWith(t *testing.T, own *playlists.Library, more ...source.Con
 //   - source.Connection: the source.
 func youtubeLister(lister *fakePlaylists) source.Connection {
 	return source.Connection{
-		Browser: lister, Lists: lister, Searcher: &designtest.Searcher{Reply: designtest.AnswerWith(0, catalog.Results{}, nil)},
+		Browser: lister, Lists: lister, Searcher: &library.Searcher{Reply: library.AnswerWith(0, catalog.Results{}, nil)},
 		Key: boardYouTubeKey, Name: youtubekind.Name, Kind: accounts.KindYouTube,
 		Sorts: []catalog.AlbumSort{catalog.SortAdded}, Status: source.StatusUnchecked, InSearch: true, PlaylistsOnly: true,
 	}
@@ -171,7 +172,7 @@ func youtubeLister(lister *fakePlaylists) source.Connection {
 //   - source.Connection: the source.
 func playlistServer(key, name string, lister *fakePlaylists) source.Connection {
 	return source.Connection{
-		Browser: lister, Lists: lister, Searcher: &designtest.Searcher{Reply: designtest.AnswerWith(0, catalog.Results{}, nil)},
+		Browser: lister, Lists: lister, Searcher: &library.Searcher{Reply: library.AnswerWith(0, catalog.Results{}, nil)},
 		Key: key, Name: name, Kind: "subsonic", Status: source.StatusConnected, InSearch: true,
 	}
 }
@@ -179,7 +180,7 @@ func playlistServer(key, name string, lister *fakePlaylists) source.Connection {
 // boardPlaylistsView returns the Playlists view of a board of width by height cells, listing one
 // source. The view holds gofi's own playlists from lib. Its first page has landed, and the cursor
 // is on a row. The rows of gofi's own lists name their sources as the Playlists boards' sidebar
-// lists them. Recently played counts from [designtest.RecentNow]. The built-in lists are src's when
+// lists them. Recently played counts from [playliststest.RecentNow]. The built-in lists are src's when
 // it is gofi's own playlists.
 //
 // Parameters:
@@ -198,7 +199,7 @@ func boardPlaylistsView(
 	t.Helper()
 
 	var builtins playlistsview.Builtins
-	if lister, ok := src.Lists.(*designtest.PlaylistLister); ok && src.Key == source.PlaylistsKey {
+	if lister, ok := src.Lists.(*playliststest.PlaylistLister); ok && src.Key == source.PlaylistsKey {
 		builtins = lister
 	}
 
@@ -207,7 +208,7 @@ func boardPlaylistsView(
 	s := playlistsview.New(&panel.Runtime{
 		Ctx: t.Context(), Run: runUnder(t.Context()), Player: mocks.NewMockControls(t),
 		Lineup:    set.Tab(lineup.Playlists, &log, playlistsview.Title),
-		Favorites: nil, Call: nil, Load: nil, State: nil, Gone: nil, Now: designtest.RecentNow,
+		Favorites: nil, Call: nil, Load: nil, State: nil, Gone: nil, Now: playliststest.RecentNow,
 	}, playlistsview.Deps{
 		Library: lib, Builtins: builtins, Sources: func() []playlistsview.Source { return boardPlaylistSources(src) },
 		Load: nil, SourceName: func(key string) string { return sidebarName(playlistsLineup(), key) },

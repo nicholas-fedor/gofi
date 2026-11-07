@@ -25,6 +25,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/components/paging"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/table"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
@@ -248,9 +249,9 @@ func TestNoAlbumsRow(t *testing.T) {
 func detailModel(t *testing.T) (*Model, *mocks.MockControls, *fakeBrowser) {
 	t.Helper()
 
-	files := listingBrowser(source.LocalKey, 0, designtest.AlbumsCount)
-	files.listing = designtest.BoardAlbums()
-	files.tracks = designtest.DetailTracks()
+	files := listingBrowser(source.LocalKey, 0, library.AlbumsCount)
+	files.listing = library.BoardAlbums()
+	files.tracks = library.DetailTracks()
 
 	m, ctrl := browsingModel(t, files, listingBrowser("server:1", 30, 30))
 	drain(t, m, send(m, tea.WindowSizeMsg{Width: 120, Height: 36}))
@@ -267,7 +268,7 @@ func TestAlbumDetailInModel(t *testing.T) {
 	t.Parallel()
 
 	m, ctrl, files := detailModel(t)
-	items := queue.Of(designtest.DetailTracks())
+	items := queue.Of(library.DetailTracks())
 
 	mock.InOrder(
 		ctrl.EXPECT().Play(mock.Anything, items, 1).Return(nil).Once(),
@@ -434,10 +435,10 @@ func detailTrack(vw *view) catalog.Track {
 func detailBoardState(t *testing.T) *albumsview.State {
 	t.Helper()
 
-	album := designtest.DetailAlbum()
-	s := loadedAlbumDetail(t, &album, designtest.DetailTracks(), designtest.DetailPanel().Height)
+	album := library.DetailAlbum()
+	s := loadedAlbumDetail(t, &album, library.DetailTracks(), library.DetailPanel().Height)
 
-	_, ok := s.Click(detail.RowZone{Index: designtest.DetailCursor})
+	_, ok := s.Click(detail.RowZone{Index: library.DetailCursor})
 	require.True(t, ok)
 
 	return s
@@ -457,7 +458,7 @@ func detailBoardState(t *testing.T) *albumsview.State {
 func loadedAlbumDetail(t *testing.T, album *catalog.Album, tracks []catalog.Track, height int) *albumsview.State {
 	t.Helper()
 
-	files := &designtest.AlbumsBrowser{Tracks: tracks}
+	files := &library.AlbumsBrowser{Tracks: tracks}
 	s := newBoardAlbums(t, &source.Connection{Browser: files, Key: album.Source, Name: localName}, layout.FullMinWidth, 36)
 
 	s.Resize(layout.Rect{Col: 0, Row: 0, Width: layout.FullMinWidth - layout.SidebarWidth, Height: height})
@@ -477,10 +478,10 @@ func TestAlbumDetailMarks(t *testing.T) {
 	t.Parallel()
 
 	pal := designtest.Palette(t)
-	area := designtest.DetailPanel()
+	area := library.DetailPanel()
 	vw := view{tabs: tabSpecs(), albums: detailBoardState(t), marks: marks.New()}
-	album := designtest.DetailAlbum()
-	track := designtest.DetailTracks()[0]
+	album := library.DetailAlbum()
+	track := library.DetailTracks()[0]
 
 	vw.marks.Set(favorites.AlbumKey(&album), true)
 	vw.marks.Set(favorites.TrackKey(track.Source, track.Ref), true)
@@ -510,7 +511,7 @@ func TestDetailButtons(t *testing.T) {
 	require.True(t, detailShows(&r.m.view))
 	r.clickText(t, "Teardrop", 0)
 
-	album := mock.MatchedBy(func(items []queue.Item) bool { return len(items) == len(designtest.DetailTracks()) })
+	album := mock.MatchedBy(func(items []queue.Item) bool { return len(items) == len(library.DetailTracks()) })
 
 	mock.InOrder(
 		r.ctrl.EXPECT().Play(mock.Anything, album, 0).Return(nil).Once(),
@@ -561,7 +562,7 @@ func TestDetailRowZones(t *testing.T) {
 
 	col, row = r.cellOf(t, "Teardrop", 0)
 	r.wheel(t, col, row, tea.MouseWheelDown)
-	assert.Equal(t, designtest.DetailTracks()[3].Title, detailTrack(&r.m.view).Title)
+	assert.Equal(t, library.DetailTracks()[3].Title, detailTrack(&r.m.view).Title)
 
 	r.ctrl.EXPECT().Play(mock.Anything, mock.AnythingOfType("[]queue.Item"), 1).Return(nil).Once()
 

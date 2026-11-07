@@ -11,6 +11,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/settings"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 )
 
@@ -19,9 +20,9 @@ import (
 func board(t *testing.T) *Dialog {
 	t.Helper()
 
-	d := New(deps(t, designtest.NewThemeKeeper(designtest.ThemeImport(t))), designtest.BuiltinThemes(t))
-	d.file = form.NewInput(designtest.BoardThemeFile)
-	d.imported = designtest.ThemeImport(t)
+	d := New(deps(t, settings.NewThemeKeeper(settings.ThemeImport(t))), settings.BuiltinThemes(t))
+	d.file = form.NewInput(settings.BoardThemeFile)
+	d.imported = settings.ThemeImport(t)
 
 	return d
 }
@@ -53,7 +54,7 @@ func TestDialogKey(t *testing.T) {
 	assert.Nil(t, cmd)
 	assert.False(t, closed)
 	assert.Nil(t, d.Paste("x"))
-	assert.Equal(t, designtest.BoardThemeFile, d.file.Text())
+	assert.Equal(t, settings.BoardThemeFile, d.file.Text())
 
 	_, _, ok := d.Land(tea.KeyPressMsg{})
 	assert.False(t, ok)

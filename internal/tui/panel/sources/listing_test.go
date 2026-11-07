@@ -12,7 +12,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/sourcecard"
-	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 )
@@ -24,12 +24,12 @@ import (
 func TestSourcesFocused(t *testing.T) {
 	t.Parallel()
 
-	s := testState(t, boardList(&designtest.TestedServer{Err: nil, Tests: 0}))
+	s := testState(t, boardList(&accounts.TestedServer{Err: nil, Tests: 0}))
 	s.cursor = 9
 
 	src, ok := s.FocusedSource()
 	require.True(t, ok)
-	assert.Equal(t, designtest.PlexKey, src.Key)
+	assert.Equal(t, accounts.PlexKey, src.Key)
 	assert.Equal(t, 3, s.cursor)
 
 	empty := testState(t, nil)
@@ -65,7 +65,7 @@ func TestServer(t *testing.T) {
 
 	s, _ := boardState(t)
 
-	assert.Equal(t, Server{URL: "https://jellyfin.home.lan", User: "nick", Method: ""}, s.Server(designtest.JellyfinKey))
+	assert.Equal(t, Server{URL: "https://jellyfin.home.lan", User: "nick", Method: ""}, s.Server(accounts.JellyfinKey))
 	assert.Equal(t, Server{URL: "", User: "", Method: ""}, s.Server("nowhere:1"))
 }
 
@@ -83,7 +83,7 @@ func TestPolling(t *testing.T) {
 func TestLocalActivity(t *testing.T) {
 	t.Parallel()
 
-	s := testState(t, boardList(&designtest.TestedServer{Err: nil, Tests: 0}))
+	s := testState(t, boardList(&accounts.TestedServer{Err: nil, Tests: 0}))
 	folders := []source.WatchedFolder{{Root: "/mnt/nas/music", State: source.FolderMissing}}
 
 	s.Scan(true, 62)

@@ -13,7 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/menu"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/table"
-	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel"
@@ -74,7 +74,7 @@ func TestScroll(t *testing.T) {
 	require.True(t, ok)
 	settleArtists(t, s, cmd)
 	assert.Equal(t, PaneArtists, s.Focus())
-	assert.Equal(t, designtest.ArtistsArtistRow+1, s.Cursor(PaneArtists))
+	assert.Equal(t, library.ArtistsArtistRow+1, s.Cursor(PaneArtists))
 
 	_, ok = s.Scroll(struct{}{}, keymap.Up)
 	assert.False(t, ok)
@@ -94,9 +94,9 @@ func TestMarkColumn(t *testing.T) {
 	require.True(t, ok)
 	assert.Equal(t, RowZone{Pane: PaneArtists, Index: 0}, zone.Tag)
 
-	zone, ok = zones.At(30, 3+designtest.ArtistsAlbumRow)
+	zone, ok = zones.At(30, 3+library.ArtistsAlbumRow)
 	require.True(t, ok)
-	assert.Equal(t, RowZone{Pane: PaneAlbums, Index: designtest.ArtistsAlbumRow}, zone.Tag)
+	assert.Equal(t, RowZone{Pane: PaneAlbums, Index: library.ArtistsAlbumRow}, zone.Tag)
 
 	s.tracksDone = false
 	cv = artistsCanvas(t, s, &st)
@@ -112,7 +112,7 @@ func TestMarkColumn(t *testing.T) {
 func TestArtistsSourceMenu(t *testing.T) {
 	t.Parallel()
 
-	s, _ := newArtistsTest(t, boardRows, designtest.ArtistsBoard(), designtest.ArtistsBoard())
+	s, _ := newArtistsTest(t, boardRows, library.ArtistsBoard(), library.ArtistsBoard())
 	settleArtists(t, s, openActive(s))
 
 	_, took := s.Click(menu.PickerZone{Menu: menu.Sources})

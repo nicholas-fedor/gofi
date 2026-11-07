@@ -19,6 +19,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/components/paging"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/table"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/radio"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
@@ -62,7 +63,7 @@ func drawnRowsFrom(
 	t.Helper()
 
 	pal := designtest.Palette(t)
-	width := designtest.RadioPanel().Width
+	width := radio.Panel().Width
 	cv := canvas.New(width, height, pal.Base)
 	rows := layout.Rect{Col: 1, Row: 0, Width: width - style.BorderCells, Height: height}
 
@@ -117,7 +118,7 @@ func TestBrowseRowLooks(t *testing.T) {
 
 	r := newBrowseRig(t)
 	pal := designtest.Palette(t)
-	found := designtest.BrowseStations()
+	found := radio.BrowseStations()
 
 	asking(t, r.bs)
 	deliver(r.bs, 0, catalog.Page[directory.Station]{Items: found[:3], Total: 3})
@@ -126,7 +127,7 @@ func TestBrowseRowLooks(t *testing.T) {
 	playing := queue.Item{Ref: found[0].StreamURL()}
 	cv, rows := drawnBrowseRows(t, r.bs, &playing)
 
-	cols := layoutColumns(&layout.Rect{Col: 1, Row: 0, Width: designtest.RadioPanel().Width - style.BorderCells, Height: 1})
+	cols := layoutColumns(&layout.Rect{Col: 1, Row: 0, Width: radio.Panel().Width - style.BorderCells, Height: 1})
 
 	require.True(t, strings.HasPrefix(rows[0], " "+style.GlyphPlaying+" "+found[0].Name[:10]), rows[0])
 	assert.Equal(t, pal.Style(theme.Playing, theme.Background, true), cv.StyleAt(cols.station.Col, 0))
@@ -145,7 +146,7 @@ func TestBrowseRowFailed(t *testing.T) {
 
 	r := newBrowseRig(t)
 	pal := designtest.Palette(t)
-	found := designtest.BrowseStations()
+	found := radio.BrowseStations()
 
 	asking(t, r.bs)
 	deliver(r.bs, 0, catalog.Page[directory.Station]{Items: found[:3], Total: 3})
@@ -154,7 +155,7 @@ func TestBrowseRowFailed(t *testing.T) {
 	playing := queue.Item{Ref: found[0].StreamURL()}
 	failed := map[string]bool{found[0].StreamURL(): true, found[1].StreamURL(): true}
 
-	width := designtest.RadioPanel().Width
+	width := radio.Panel().Width
 	area := layout.Rect{Col: 1, Row: 0, Width: width - style.BorderCells, Height: rigRows()}
 	cv := canvas.New(width, rigRows(), pal.Base)
 	drawRows(cv, &area, r.bs, 0, &marks{playing: &playing, streams: nil, failed: failed}, pal)
@@ -232,7 +233,7 @@ func stationsUpTo(n int) []directory.Station {
 // Returns:
 //   - int: the rows.
 func rigRows() int {
-	return designtest.RadioPanel().Height - style.BorderCells - head
+	return radio.Panel().Height - style.BorderCells - head
 }
 
 // TestBrowseLayout covers the columns of the 120x36 Browse board, and a panel too narrow for the
@@ -240,7 +241,7 @@ func rigRows() int {
 func TestBrowseLayout(t *testing.T) {
 	t.Parallel()
 
-	panel := designtest.RadioPanel()
+	panel := radio.Panel()
 	inside := layout.Rect{Col: panel.Col + 1, Row: 0, Width: panel.Width - style.BorderCells, Height: 1}
 	cols := layoutColumns(&inside)
 

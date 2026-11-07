@@ -13,6 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/table"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
@@ -68,7 +69,7 @@ func TestDrawCards(t *testing.T) {
 	t.Parallel()
 
 	pal := designtest.Palette(t)
-	albums := designtest.BoardAlbums()
+	albums := library.BoardAlbums()
 	rows := listOf(pagerOf(albums, len(albums)))
 
 	for _, msg := range run(rows.Load(t.Context(), testGen)) {

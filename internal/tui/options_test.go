@@ -21,7 +21,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/local"
 	"github.com/nicholas-fedor/gofi/internal/source/local/scan"
-	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	accountstest "github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
 
@@ -149,7 +149,7 @@ func TestNewSources(t *testing.T) {
 	require.True(t, ok)
 
 	zed := accounts.Account{ID: 2, Kind: accounts.KindSubsonic, Name: "Zed", Server: "zed", InSearch: true}
-	registry.Put(new(designtest.Served(t, &zed, nil, errFake)))
+	registry.Put(new(accountstest.Served(t, &zed, nil, errFake)))
 
 	m, err := New(t.Context(), nil, alone)
 	require.NoError(t, err)

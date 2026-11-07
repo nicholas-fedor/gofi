@@ -19,7 +19,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/chrome"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/menu"
-	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
@@ -39,8 +39,8 @@ func addingRig(t *testing.T, width, height int) *mouseRig {
 	t.Helper()
 
 	rig := newMouseRig(t, width, height)
-	accts := designtest.NewAccounts(t)
-	accts.SoundCloud = designtest.NewSoundCloud(t, new(boardSoundCloudSource()))
+	accts := accounts.NewAccounts(t)
+	accts.SoundCloud = accounts.NewSoundCloud(t, new(boardSoundCloudSource()))
 	useYouTube(&rig.m.opts, accts, newFakeYouTube(t))
 
 	pressAndLoad(t, rig.m, tabPress(tabSources))
@@ -194,7 +194,7 @@ func TestAddMenuOpens(t *testing.T) {
 	t.Parallel()
 
 	rig := newMouseRig(t, 120, 36)
-	rig.m.opts.SignIn = designtest.NewAccounts(t)
+	rig.m.opts.SignIn = accounts.NewAccounts(t)
 
 	pressAndLoad(t, rig.m, keyRune('/'))
 	require.True(t, rig.m.view.search.Showing())
@@ -299,7 +299,7 @@ func TestAddYouTubeFlow(t *testing.T) {
 	t.Parallel()
 
 	rig, adder := youtubeRig(t)
-	tested := &designtest.TestedServer{Err: nil, Tests: 0}
+	tested := &accounts.TestedServer{Err: nil, Tests: 0}
 	adder.Source.Searcher, adder.Source.Test = tested, tested.Test
 
 	rig.send(t, tabPress(tabSources))

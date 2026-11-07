@@ -14,6 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/table"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/radio"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
@@ -51,13 +52,13 @@ func drawnRadio(t *testing.T, width, height int, st *playback.State, s *State) *
 func TestDrawRadioMatchesBoard(t *testing.T) {
 	t.Parallel()
 
-	st := designtest.RadioPlayback()
+	st := radio.Playback()
 	s := boardView(t, &st)
-	area := designtest.RadioPanel()
+	area := radio.Panel()
 
 	got := strings.Split(drawnRadio(t, area.Width, area.Height, &st, s).Plain(), "\n")
 
-	assert.Equal(t, designtest.Region(t, designtest.RadioBoard, &area), got)
+	assert.Equal(t, designtest.Region(t, radio.RadioBoard, &area), got)
 }
 
 // TestDrawRadioStyles covers the colors of the Radio board:
@@ -69,9 +70,9 @@ func TestDrawRadioStyles(t *testing.T) {
 	t.Parallel()
 
 	pal := designtest.Palette(t)
-	st := designtest.RadioPlayback()
+	st := radio.Playback()
 	s := boardView(t, &st)
-	area := designtest.RadioPanel()
+	area := radio.Panel()
 	rows := strings.Split(drawnRadio(t, area.Width, area.Height, &st, s).Render(), "\n")
 
 	// tests lists a piece of text, the row it is on and the style it starts with.
@@ -98,7 +99,7 @@ func TestDrawRadioStyles(t *testing.T) {
 		{"ffmpeg", "▸ ffmpeg", pal.Style(theme.Warning, theme.Background, false), 6},
 		{"needs ffmpeg", "× needs ffmpeg", pal.Style(theme.Error, theme.Background, false), 11},
 		{"label", streamLabel, pal.Style(theme.TextDim, theme.Background, true), 14},
-		{"stream title", designtest.RadioOnAir, pal.Style(theme.Text, theme.Background, true), 15},
+		{"stream title", radio.RadioOnAir, pal.Style(theme.Text, theme.Background, true), 15},
 		{"station line", "SomaFM · Groove Salad · MP3", pal.Style(theme.TextMuted, theme.Background, false), 16},
 	}
 
@@ -119,9 +120,9 @@ func TestDrawRadioStyles(t *testing.T) {
 func TestDrawRadioStates(t *testing.T) {
 	t.Parallel()
 
-	at := &clock{at: designtest.RadioEpoch()}
+	at := &clock{at: radio.Epoch()}
 	idle := playback.State{}
-	width := designtest.RadioPanel().Width
+	width := radio.Panel().Width
 
 	// newView returns a Radio view with nothing loaded.
 	newView := func() *State {
@@ -145,11 +146,11 @@ func TestDrawRadioStates(t *testing.T) {
 
 	unknown := newView()
 	unknown.land(&stationsMsg{err: nil, stations: []Station{{
-		Name: "Groove Salad", URL: designtest.RadioStream, Genre: "", Codec: "", Country: "", Kbps: 0,
+		Name: "Groove Salad", URL: radio.RadioStream, Genre: "", Codec: "", Country: "", Kbps: 0,
 		Decoder: ffmpeg.SupportUnknown, Variable: false,
 	}}})
 
-	st := designtest.RadioPlayback()
+	st := radio.Playback()
 	st.StreamTitle = ""
 	st.Queue[0].Item.Title = "Groove Salad"
 	unknown.observe(&st)
@@ -178,9 +179,9 @@ func TestDrawRadioStates(t *testing.T) {
 func TestDrawRadioNoStations(t *testing.T) {
 	t.Parallel()
 
-	at := &clock{at: designtest.RadioEpoch()}
+	at := &clock{at: radio.Epoch()}
 	idle := playback.State{}
-	width := designtest.RadioPanel().Width
+	width := radio.Panel().Width
 	view := newEmpty(t, at.now)
 	view.land(&stationsMsg{err: nil, stations: nil})
 
@@ -201,9 +202,9 @@ func TestDrawRadioNoStations(t *testing.T) {
 func TestDrawRadioStreamReport(t *testing.T) {
 	t.Parallel()
 
-	st := designtest.RadioPlayback()
+	st := radio.Playback()
 	s := boardView(t, &st)
-	area := designtest.RadioPanel()
+	area := radio.Panel()
 
 	st.Stream = audio.Live{
 		Name: "", Genre: "", Description: "",
@@ -220,8 +221,8 @@ func TestDrawRadioStreamReport(t *testing.T) {
 func TestDrawRadioZones(t *testing.T) {
 	t.Parallel()
 
-	st := designtest.RadioPlayback()
-	area := designtest.RadioPanel()
+	st := radio.Playback()
+	area := radio.Panel()
 	cv := drawnRadio(t, area.Width, area.Height, &st, boardView(t, &st))
 
 	tags := make([]any, 0, len(cv.Zones()))
@@ -249,7 +250,7 @@ func TestDrawRadioBrowse(t *testing.T) {
 
 	st := playback.State{}
 	s, _, _ := browsingRadio(t)
-	area := designtest.RadioPanel()
+	area := radio.Panel()
 
 	assert.Contains(t, drawnRadio(t, area.Width, area.Height, &st, s).Plain(), "─ "+browse.Title+" ")
 

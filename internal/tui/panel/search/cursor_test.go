@@ -13,7 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/search"
-	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 )
 
 // TestSearchMove covers the cursor moving over rows only, across kinds and groups, with home and
@@ -124,7 +124,7 @@ func TestSearchCursorFollows(t *testing.T) {
 	require.Equal(t, "Olson", track.Title)
 
 	s.answer(&answerMsg{key: "subsonic:1", answer: search.Answer{
-		Results: designtest.SearchResults(), Took: 41 * time.Millisecond,
+		Results: library.SearchResults(), Took: 41 * time.Millisecond,
 	}, gen: s.gen})
 
 	track, _ = s.FocusedTrack()

@@ -13,7 +13,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/changes"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
-	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/radio"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/toast"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 )
@@ -25,7 +25,7 @@ func TestSpec(t *testing.T) {
 	t.Parallel()
 
 	rt := &panel.Runtime{}
-	spec := Spec(designtest.NewStations())
+	spec := Spec(radio.NewStations())
 
 	opened, _, ok := spec.Open(rt, panel.ImportStationsMsg{Known: nil})
 	require.True(t, ok)

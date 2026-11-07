@@ -13,7 +13,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/detail"
-	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/playlists"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 )
 
@@ -90,7 +91,7 @@ func TestDetailZones(t *testing.T) {
 	t.Parallel()
 
 	r := likedRig(t)
-	items := queue.OfList(designtest.LikedTracks(), catalog.Origin{Source: designtest.YouTubeKey, Ref: designtest.LikedRef})
+	items := queue.OfList(playlists.LikedTracks(), catalog.Origin{Source: accounts.YouTubeKey, Ref: playlists.LikedRef})
 
 	mock.InOrder(
 		r.ctrl.EXPECT().Play(mock.Anything, items, 1).Return(nil).Once(),

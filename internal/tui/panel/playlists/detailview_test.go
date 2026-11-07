@@ -22,6 +22,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/components/detail"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/table"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
+	playliststest "github.com/nicholas-fedor/gofi/internal/tui/designtest/playlists"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
@@ -74,7 +76,7 @@ func TestTrackTable(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			s := &openPlaylist{album: catalog.Album{Source: designtest.YouTubeKey}}
+			s := &openPlaylist{album: catalog.Album{Source: accounts.YouTubeKey}}
 			tbl := trackTable(&tt.area, []string{"1", "412"}, s)
 
 			cols, widths := map[string]int{}, map[string]int{}
@@ -116,10 +118,10 @@ func TestDetailText(t *testing.T) {
 	t.Parallel()
 
 	s := likedRig(t).s.detail
-	from := catalog.Origin{Source: designtest.YouTubeKey, Ref: designtest.LikedRef}
-	playing := queue.OfList(s.list.Tracks, from)[designtest.PlayingVideo]
+	from := catalog.Origin{Source: accounts.YouTubeKey, Ref: playliststest.LikedRef}
+	playing := queue.OfList(s.list.Tracks, from)[playliststest.PlayingVideo]
 
-	row := detailRow(s, designtest.PlayingVideo, "6", &playing)
+	row := detailRow(s, playliststest.PlayingVideo, "6", &playing)
 	assert.Equal(t, []string{"6", "Dissolved Girl", "Massive Attack", "6:05"}, row.Cells)
 	assert.True(t, row.Playing)
 
@@ -133,15 +135,15 @@ func TestDetailText(t *testing.T) {
 	assert.Equal(t, "398–412 of 412", footer(s, visible), "the range follows the cursor")
 
 	items := s.queue()
-	require.Len(t, items, designtest.LikedVideos)
+	require.Len(t, items, playliststest.LikedVideos)
 	assert.Equal(t, originOf(&s.album), items[0].From)
 	assert.Equal(t, s.list.Tracks[0].AlbumRef, items[0].AlbumRef, "a video keeps its own album")
 
-	searched := queue.ItemOf(s.list.Tracks[designtest.PlayingVideo])
-	assert.False(t, detailRow(s, designtest.PlayingVideo, "6", &searched).Playing,
+	searched := queue.ItemOf(s.list.Tracks[playliststest.PlayingVideo])
+	assert.False(t, detailRow(s, playliststest.PlayingVideo, "6", &searched).Playing,
 		"a video played from a search marks no playlist")
 
-	waiting := newDetail(&catalog.Album{Source: designtest.YouTubeKey, Ref: "PLx", Title: "Mix"}, &panel.Runtime{})
+	waiting := newDetail(&catalog.Album{Source: accounts.YouTubeKey, Ref: "PLx", Title: "Mix"}, &panel.Runtime{})
 
 	assert.Empty(t, meta(waiting), "nothing is known before the videos load")
 	assert.Empty(t, footer(waiting, 15))
@@ -200,7 +202,7 @@ func TestDetailRows(t *testing.T) {
 	t.Parallel()
 
 	pal := designtest.Palette(t)
-	late := builtinRig(t, designtest.OwnCursor).s.detail
+	late := builtinRig(t, playliststest.OwnCursor).s.detail
 
 	gone := detailRow(late, 4, "5", &queue.Item{})
 	assert.Equal(t, []string{"5", "Glory Box", "Portishead", "source removed", "5:06"}, gone.Cells)
@@ -209,7 +211,7 @@ func TestDetailRows(t *testing.T) {
 		Favorite: pal.Style(theme.Accent, theme.Background, false), Failed: pal.Dim,
 	}, detail.TrackStyles(&gone, pal), "an entry that cannot play is dim")
 	assert.False(t, detailRow(late, 0, "1", &queue.Item{}).Pending)
-	assert.Empty(t, detailOrigin(late, designtest.LateNightTracks), "a row past the names has none")
+	assert.Empty(t, detailOrigin(late, playliststest.LateNightTracks), "a row past the names has none")
 
 	sc := soundCloudDetail(t)
 
@@ -227,7 +229,7 @@ func TestDetailRows(t *testing.T) {
 func TestAvailabilityOf(t *testing.T) {
 	t.Parallel()
 
-	preview := catalog.Track{Source: designtest.SoundCloudKey, Ref: previewRef}
+	preview := catalog.Track{Source: accounts.SoundCloudKey, Ref: previewRef}
 
 	assert.Equal(t, catalog.Available, availabilityOf(nil, &preview))
 	assert.False(t, isGone(nil, &preview))
@@ -286,7 +288,7 @@ func TestHeldBack(t *testing.T) {
 	assert.False(t, open.heldBack())
 
 	open.list.Pos.Cursor = 0
-	open.album.Source = designtest.YouTubeKey
+	open.album.Source = accounts.YouTubeKey
 	assert.False(t, open.heldBack(), "enter plays from the next video that can play")
 }
 
@@ -297,7 +299,7 @@ func TestPlayOrigins(t *testing.T) {
 
 	plays := library.Plays{
 		Plays: []history.Play{
-			{Source: designtest.YouTubeKey}, {Source: designtest.GoneServerKey}, {Source: source.RadioKey},
+			{Source: accounts.YouTubeKey}, {Source: playliststest.GoneServerKey}, {Source: source.RadioKey},
 		},
 		Found: []availability.Availability{availability.Available, availability.SourceGone},
 	}

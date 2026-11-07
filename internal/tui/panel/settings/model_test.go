@@ -15,6 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/settings"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel"
@@ -35,7 +36,7 @@ type sectionRig struct {
 	// state is the view.
 	state *State
 	// store records the writes.
-	store *designtest.SettingsStore
+	store *settings.Store
 }
 
 // keptMsg is what the rig's keep of a pick delivers.
@@ -72,7 +73,7 @@ func newSettingsRig(t *testing.T, themes []*theme.Theme, kept theme.Pick) *setti
 		},
 		ServiceName: serviceName,
 		Apply:       func(name, mode string) { rig.applied = append(rig.applied, name+"/"+mode) },
-		Dirs:        designtest.BoardDirs(), LogLevel: "", Output: designtest.BoardOutput(),
+		Dirs:        settings.BoardDirs(), LogLevel: "", Output: settings.BoardOutput(),
 		Kept: kept, Themes: themes, Detected: theme.Dark,
 	})
 
@@ -84,7 +85,7 @@ func newSettingsRig(t *testing.T, themes []*theme.Theme, kept theme.Pick) *setti
 func newBoardRig(t *testing.T) *settingsRig {
 	t.Helper()
 
-	return newSettingsRig(t, designtest.SettingsThemes(t), theme.Pick{Name: "gofi", Mode: theme.ModeAuto})
+	return newSettingsRig(t, settings.Themes(t), theme.Pick{Name: "gofi", Mode: theme.ModeAuto})
 }
 
 // pressAll sends key presses, as [tea.KeyPressMsg.String] names them, to the view and returns
@@ -107,7 +108,7 @@ func (r *settingsRig) pressAll(keys ...string) (tea.Cmd, bool) {
 func newSectionRig(t *testing.T, board string) *sectionRig {
 	t.Helper()
 
-	rig := &sectionRig{state: settingsBoardState(t, board), store: designtest.NewSettingsStore()}
+	rig := &sectionRig{state: settingsBoardState(t, board), store: settings.NewSettingsStore()}
 	rig.state.deps.Store = rig.store
 
 	return rig
@@ -198,7 +199,7 @@ func TestNewSettingsState(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			rig := newSettingsRig(t, designtest.SettingsThemes(t), tt.kept)
+			rig := newSettingsRig(t, settings.Themes(t), tt.kept)
 			rig.state.Detect(tt.detected)
 
 			assert.Equal(t, tt.cursor, rig.state.list.Cursor)
@@ -213,7 +214,7 @@ func TestNewSettingsState(t *testing.T) {
 func TestSettingsRows(t *testing.T) {
 	t.Parallel()
 
-	rig := newSettingsRig(t, designtest.SettingsThemes(t), theme.Pick{Name: "gofi", Mode: theme.ModeAuto})
+	rig := newSettingsRig(t, settings.Themes(t), theme.Pick{Name: "gofi", Mode: theme.ModeAuto})
 
 	_, ok := rig.state.Focused()
 	assert.False(t, ok)
@@ -304,8 +305,8 @@ func TestSettingsShowSection(t *testing.T) {
 
 	rig := newBoardRig(t)
 	boardLive(t, rig.state)
-	rig.state.deps.Links = &designtest.ScrobbleLinks{Statuses: nil, Err: nil}
-	rig.state.deps.Probe = designtest.BoardProbe
+	rig.state.deps.Links = &settings.ScrobbleLinks{Statuses: nil, Err: nil}
+	rig.state.deps.Probe = settings.BoardProbe
 
 	links, ok := rig.state.showSection(SectionScrobbling)().(LinksMsg)
 	require.True(t, ok)
@@ -315,7 +316,7 @@ func TestSettingsShowSection(t *testing.T) {
 
 	checked, ok := rig.state.showSection(SectionDesktop)().(DesktopMsg)
 	require.True(t, ok)
-	assert.Equal(t, designtest.BoardDesktop, checked.check.Detail)
+	assert.Equal(t, settings.BoardDesktop, checked.check.Detail)
 
 	rig.state.showSection(SectionAdvanced)
 	assert.Nil(t, rig.state.showSection(SectionDesktop), "the check runs once")

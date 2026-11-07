@@ -15,7 +15,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/search"
-	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 )
@@ -26,7 +26,7 @@ import (
 func TestKeyTyping(t *testing.T) {
 	t.Parallel()
 
-	s := newState(t, designtest.IdleSearchMembers(t))
+	s := newState(t, library.IdleSearchMembers(t))
 	openAt(s, 15)
 
 	for _, key := range []struct{ name, text string }{
@@ -117,7 +117,7 @@ func TestKeyActs(t *testing.T) {
 func TestPaste(t *testing.T) {
 	t.Parallel()
 
-	s := newState(t, designtest.IdleSearchMembers(t))
+	s := newState(t, library.IdleSearchMembers(t))
 
 	_, ok := s.Paste("boards")
 	assert.False(t, ok, "a closed view takes no paste")
@@ -141,10 +141,10 @@ func TestPaste(t *testing.T) {
 func TestSearchScope(t *testing.T) {
 	t.Parallel()
 
-	plex := &designtest.Searcher{Reply: designtest.AnswerWith(0, catalog.Results{}, nil)}
-	navidrome := &designtest.Searcher{Reply: designtest.AnswerWith(0, catalog.Results{}, nil)}
-	nothing := &designtest.Searcher{Reply: designtest.AnswerWith(0, catalog.Results{}, nil)}
-	s := newState(t, designtest.SearchMembers(nothing, nothing, navidrome, plex))
+	plex := &library.Searcher{Reply: library.AnswerWith(0, catalog.Results{}, nil)}
+	navidrome := &library.Searcher{Reply: library.AnswerWith(0, catalog.Results{}, nil)}
+	nothing := &library.Searcher{Reply: library.AnswerWith(0, catalog.Results{}, nil)}
+	s := newState(t, library.SearchMembers(nothing, nothing, navidrome, plex))
 
 	assert.Nil(t, s.setScope("subsonic:1"), "no query, no search")
 	assert.Empty(t, s.groups)
@@ -197,7 +197,7 @@ func TestSearchStop(t *testing.T) {
 
 	synctest.Test(t, func(t *testing.T) {
 		s := newState(t, []search.Participant{
-			{Searcher: &designtest.Searcher{Reply: designtest.Hangs}, Key: "subsonic:1", Name: "Navidrome", InSearch: true},
+			{Searcher: &library.Searcher{Reply: library.Hangs}, Key: "subsonic:1", Name: "Navidrome", InSearch: true},
 		})
 		start := time.Now()
 
@@ -228,7 +228,7 @@ func TestSearchStop(t *testing.T) {
 func TestSearchTyping(t *testing.T) {
 	t.Parallel()
 
-	s := newState(t, designtest.IdleSearchMembers(t))
+	s := newState(t, library.IdleSearchMembers(t))
 
 	require.NotNil(t, s.insert("夜"))
 	require.NotNil(t, s.insert("に"))

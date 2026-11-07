@@ -18,7 +18,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/kinds/youtube/browsers"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/box"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/sourcecard"
-	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	accountstest "github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/signin"
 )
 
@@ -102,19 +102,19 @@ func TestYouTubeCards(t *testing.T) {
 			t.Parallel()
 
 			s, lineup, _, _ := newTestState(t, []sourcecard.Source{{
-				Test: nil, Err: tt.err, Key: designtest.YouTubeKey, Name: "YouTube", Kind: accounts.KindYouTube,
+				Test: nil, Err: tt.err, Key: accountstest.YouTubeKey, Name: "YouTube", Kind: accounts.KindYouTube,
 				Host: "youtube.com", Status: source.StatusConnected, InSearch: true, Local: false,
 			}})
-			lineup.playlists[designtest.YouTubeKey] = designtest.YouTubePlaylists
+			lineup.playlists[accountstest.YouTubeKey] = accountstest.YouTubePlaylists
 			s.details.backend = secrets.BackendKeyring
-			s.details.googles = map[string]bool{designtest.YouTubeKey: tt.kept}
+			s.details.googles = map[string]bool{accountstest.YouTubeKey: tt.kept}
 
 			if tt.backend != "" {
 				s.details.backend = tt.backend
 			}
 
 			if tt.known {
-				s.details.logins = map[string]youtubekind.Login{designtest.YouTubeKey: tt.login}
+				s.details.logins = map[string]youtubekind.Login{accountstest.YouTubeKey: tt.login}
 			}
 
 			shown := s.cards()[0]
@@ -122,7 +122,7 @@ func TestYouTubeCards(t *testing.T) {
 			assert.Equal(t, tt.details, shown.details)
 			assert.Equal(t, tt.stored, shown.stored)
 			assert.Equal(t, tt.buttons, shown.buttons)
-			src, ok := s.byKey(designtest.YouTubeKey)
+			src, ok := s.byKey(accountstest.YouTubeKey)
 			require.True(t, ok)
 			assert.Equal(t, tt.login.Google, s.signsIn(&src), "enter signs in only while Google is on")
 		})

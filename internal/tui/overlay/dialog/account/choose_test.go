@@ -15,6 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/plex"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	signindialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/signin"
@@ -23,7 +24,7 @@ import (
 
 // choosing returns Link Plex over linker once the user approved its code for an account with
 // the servers named, listed to choose from.
-func choosing(t *testing.T, linker *designtest.Plex, names ...string) *Dialog {
+func choosing(t *testing.T, linker *accounts.Plex, names ...string) *Dialog {
 	t.Helper()
 
 	linker.Choices = make([]plex.Resource, 0, len(names))
@@ -45,7 +46,7 @@ func choosing(t *testing.T, linker *designtest.Plex, names ...string) *Dialog {
 func TestChooseOne(t *testing.T) {
 	t.Parallel()
 
-	linker := designtest.NewPlex(t)
+	linker := accounts.NewPlex(t)
 	d, _, cmds := linking(t, linker, nil)
 
 	add, _ := land(t, d, cmds[0])
@@ -63,7 +64,7 @@ func TestChooseOne(t *testing.T) {
 func TestChooseSeveral(t *testing.T) {
 	t.Parallel()
 
-	linker := designtest.NewPlex(t)
+	linker := accounts.NewPlex(t)
 	d := choosing(t, linker, "Den", "Attic")
 
 	d.Key(keymap.Down, "")
@@ -82,13 +83,13 @@ func TestChooseSeveral(t *testing.T) {
 	assert.True(t, closed)
 	assert.Contains(t, linker.Calls, "add Attic")
 
-	again := choosing(t, designtest.NewPlex(t), "Den", "Attic")
+	again := choosing(t, accounts.NewPlex(t), "Den", "Attic")
 
 	add, closed = again.Click(0)
 	assert.NotNil(t, add, "a click on a server adds it")
 	assert.False(t, closed)
 
-	_, closed = choosing(t, designtest.NewPlex(t), "Den", "Attic").Key(keymap.Esc, "")
+	_, closed = choosing(t, accounts.NewPlex(t), "Den", "Attic").Key(keymap.Esc, "")
 	assert.True(t, closed)
 }
 
@@ -98,7 +99,7 @@ func TestChooseSeveral(t *testing.T) {
 func TestChooseFailures(t *testing.T) {
 	t.Parallel()
 
-	failing := designtest.NewPlex(t)
+	failing := accounts.NewPlex(t)
 	failing.Err = errFake
 	d, _, cmds := linking(t, failing, nil)
 
@@ -106,12 +107,12 @@ func TestChooseFailures(t *testing.T) {
 	assert.Equal(t, form.Status{Text: "Fake failure", Tone: form.ToneFailed}, d.Status())
 	assert.Nil(t, d.flow)
 
-	refused := choosing(t, designtest.NewPlex(t), "Den", "Attic")
+	refused := choosing(t, accounts.NewPlex(t), "Den", "Attic")
 	assert.Nil(t, refused.choose(2))
 	assert.Nil(t, refused.choices)
 	assert.Equal(t, form.ToneFailed, refused.Status().Tone)
 
-	held := designtest.NewPlex(t)
+	held := accounts.NewPlex(t)
 	held.Hold = true
 	stopped, _, cmds := linking(t, held, nil)
 	stopped.Release()
@@ -129,7 +130,7 @@ func TestChooseFailures(t *testing.T) {
 func TestChooseAgain(t *testing.T) {
 	t.Parallel()
 
-	linker := designtest.NewPlex(t)
+	linker := accounts.NewPlex(t)
 	d, _, cmds := linking(t, linker, boardPlex())
 	assert.Equal(t, "Link Plex", d.title)
 
@@ -139,7 +140,7 @@ func TestChooseAgain(t *testing.T) {
 	msg, ok := add().(signindialog.ServerAddedMsg)
 	require.True(t, ok)
 	assert.True(t, msg.Relinked)
-	assert.Equal(t, []string{"start", "wait", "relink " + designtest.PlexKey}, linker.Calls)
+	assert.Equal(t, []string{"start", "wait", "relink " + accounts.PlexKey}, linker.Calls)
 }
 
 // TestDrawChoices covers the servers to choose from, with the chosen one marked and Cancel and
@@ -147,7 +148,7 @@ func TestChooseAgain(t *testing.T) {
 func TestDrawChoices(t *testing.T) {
 	t.Parallel()
 
-	d := choosing(t, designtest.NewPlex(t), "Den", "Attic")
+	d := choosing(t, accounts.NewPlex(t), "Den", "Attic")
 	d.choice, d.focus.At = 1, 1
 
 	cv := drawn(t, d)

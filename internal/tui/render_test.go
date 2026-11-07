@@ -17,6 +17,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/playlists"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
@@ -109,7 +111,7 @@ func flacState() playback.State {
 // board's tracks have, so the detail marks the playing track.
 func detailState() playback.State {
 	st := designtest.HistoryState()
-	tracks := designtest.DetailTracks()
+	tracks := library.DetailTracks()
 
 	for i := range min(len(tracks), len(st.Queue)) {
 		st.Queue[i].Item.Ref = tracks[i].Ref
@@ -138,7 +140,7 @@ func stateFor(file string) playback.State {
 	switch {
 	case board == "playlists-120x36-loading":
 		// The video opens from its start.
-		st := designtest.YouTubePlayback()
+		st := playlists.YouTubePlayback()
 		st.Loading, st.Position = true, 0
 
 		return st
@@ -165,22 +167,22 @@ func stateFor(file string) playback.State {
 	case strings.Contains(board, "200x50"):
 		return flacState()
 	case strings.HasPrefix(board, "artists-120x36"):
-		return designtest.ArtistsPlayback()
+		return library.ArtistsPlayback()
 	case strings.HasPrefix(board, "tracks-120x36"):
-		return designtest.TracksPlayback()
+		return library.TracksPlayback()
 	case strings.HasPrefix(board, "album-detail-120x36") && board != "album-detail-120x36-discs":
 		return detailState()
 	case board == "playlist-detail-120x36-gofi", board == "playlist-detail-120x36-rename",
 		board == "playlist-detail-120x36-delete":
-		return designtest.LateNightPlayback()
+		return playlists.LateNightPlayback()
 	case strings.HasPrefix(board, "radio-120x36"):
 		return radioScreenPlayback()
 	case board == "playlists-120x36-navidrome":
-		return designtest.ServerPlaylistPlayback()
+		return playlists.ServerPlaylistPlayback()
 	case board == "playlists-120x36-soundcloud", board == "search-120x36-soundcloud":
 		return soundcloudBoardPlayback()
 	case strings.Contains(board, "youtube"), strings.HasPrefix(board, "playlist"):
-		return designtest.YouTubePlayback()
+		return playlists.YouTubePlayback()
 	case strings.Contains(board, "120x36") || strings.Contains(board, "200x50"):
 		return designtest.HistoryState()
 	default:

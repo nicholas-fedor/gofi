@@ -17,6 +17,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/mocks"
 	signindialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/signin"
@@ -27,7 +28,7 @@ import (
 func TestNew(t *testing.T) {
 	t.Parallel()
 
-	d := New(deps(t, designtest.NewAccounts(t)), Subsonic())
+	d := New(deps(t, accounts.NewAccounts(t)), Subsonic())
 
 	assert.Equal(t, "Add Navidrome / Subsonic", d.title)
 	assert.Equal(t, caption.AddSourceLabel, d.action)
@@ -42,7 +43,7 @@ func TestNew(t *testing.T) {
 func TestNewSignIn(t *testing.T) {
 	t.Parallel()
 
-	d := NewSignIn(deps(t, designtest.NewAccounts(t)), Subsonic(), boardServer())
+	d := NewSignIn(deps(t, accounts.NewAccounts(t)), Subsonic(), boardServer())
 
 	assert.Equal(t, "Sign in to Navidrome", d.title)
 	assert.Equal(t, signindialog.SignInCopy, d.action)
@@ -57,7 +58,7 @@ func TestNewSignIn(t *testing.T) {
 func TestDialogLand(t *testing.T) {
 	t.Parallel()
 
-	d := filledDialog(t, designtest.NewAccounts(t))
+	d := filledDialog(t, accounts.NewAccounts(t))
 
 	cmd, _ := d.Key(keymap.Enter, "")
 	assert.True(t, designtest.Landed(t, d, cmd))

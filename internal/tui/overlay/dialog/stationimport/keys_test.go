@@ -11,6 +11,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/radio"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 )
 
@@ -36,15 +37,15 @@ func typeInto(d *Dialog, text string) {
 //
 // Returns:
 //   - *Dialog: the dialog.
-//   - *designtest.Stations: the editor.
-func readBoardPlaylist(t *testing.T) (*Dialog, *designtest.Stations) {
+//   - *radio.Stations: the editor.
+func readBoardPlaylist(t *testing.T) (*Dialog, *radio.Stations) {
 	t.Helper()
 
-	editor := designtest.NewStations()
-	editor.Playlist = designtest.ImportPlaylist()
+	editor := radio.NewStations()
+	editor.Playlist = radio.ImportPlaylist()
 
-	d := New(deps(t, editor), designtest.ImportPlaylist()[4:])
-	typeInto(d, designtest.ImportPath)
+	d := New(deps(t, editor), radio.ImportPlaylist()[4:])
+	typeInto(d, radio.ImportPath)
 
 	cmd, _ := d.Key(keymap.Enter, "")
 	require.NotNil(t, cmd)
@@ -65,7 +66,7 @@ func readBoardPlaylist(t *testing.T) (*Dialog, *designtest.Stations) {
 func TestDialogKey(t *testing.T) {
 	t.Parallel()
 
-	d := New(deps(t, designtest.NewStations()), nil)
+	d := New(deps(t, radio.NewStations()), nil)
 
 	typeInto(d, "~/radio")
 	d.Paste(".m3u")

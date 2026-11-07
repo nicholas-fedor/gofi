@@ -18,6 +18,7 @@ import (
 	sourcemocks "github.com/nicholas-fedor/gofi/internal/source/mocks"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/paging"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
@@ -54,16 +55,16 @@ var tracksBoardArea = layout.Rect{
 func boardTrackView(t *testing.T) *State {
 	t.Helper()
 
-	browser := &designtest.TracksBrowser{
-		Browser: sourcemocks.NewMockBrowser(t), Err: nil, Listing: designtest.BoardTracks(), Queries: nil,
-		Total: designtest.TracksTotal,
+	browser := &library.TracksBrowser{
+		Browser: sourcemocks.NewMockBrowser(t), Err: nil, Listing: library.BoardTracks(), Queries: nil,
+		Total: library.TracksTotal,
 	}
 	state, _, _ := newTestTracks(t, boardRows, trackSource(source.LocalKey, localName, browser))
 
 	require.NotNil(t, openActive(state))
-	require.Nil(t, state.land(&pageMsg{Err: nil, Key: source.LocalKey, Page: catalog.Page[catalog.Track]{Items: designtest.BoardTracks(), Total: designtest.TracksTotal}, Index: 0, Gen: 1}), "the rows around the cursor have loaded")
+	require.Nil(t, state.land(&pageMsg{Err: nil, Key: source.LocalKey, Page: catalog.Page[catalog.Track]{Items: library.BoardTracks(), Total: library.TracksTotal}, Index: 0, Gen: 1}), "the rows around the cursor have loaded")
 
-	state.list.Point(designtest.TracksCursor)
+	state.list.Point(library.TracksCursor)
 
 	return state
 }
@@ -112,7 +113,7 @@ func TestTracksMatchesDesign(t *testing.T) {
 	t.Parallel()
 
 	want := designtest.Region(t, "tracks-120x36.txt", &tracksBoardArea)
-	st := designtest.TracksPlayback()
+	st := library.TracksPlayback()
 	got := strings.Split(tracksCanvas(t, tracksBoardArea, &st, boardTrackView(t)).Plain(), "\n")
 
 	require.Len(t, got, len(want))
@@ -133,7 +134,7 @@ func TestTracksColors(t *testing.T) {
 	t.Parallel()
 
 	pal := designtest.Palette(t)
-	st := designtest.TracksPlayback()
+	st := library.TracksPlayback()
 	rows := strings.Split(tracksCanvas(t, tracksBoardArea, &st, boardTrackView(t)).Render(), "\n")
 
 	// tests lists a text of the panel, the panel row it is on and the style it should have.
@@ -179,16 +180,16 @@ func TestTracksColors(t *testing.T) {
 func TestTrackPlayingMarker(t *testing.T) {
 	t.Parallel()
 
-	st := designtest.TracksPlayback()
+	st := library.TracksPlayback()
 	playing, _ := st.NowPlaying()
 
-	track := designtest.BoardTracks()[0]
+	track := library.BoardTracks()[0]
 	copied := track
 	copied.Source = designtest.ServerKey
 
 	assert.True(t, trackRow(&track, &playing).Playing, "the local Dissolved Girl plays")
 	assert.False(t, trackRow(&copied, &playing).Playing, "the Navidrome copy is not the one playing")
-	assert.False(t, trackRow(&designtest.BoardTracks()[1], &playing).Playing, "Glory Box is not playing")
+	assert.False(t, trackRow(&library.BoardTracks()[1], &playing).Playing, "Glory Box is not playing")
 }
 
 // TestTrackColumns covers the columns at the widths of the compact layout, the 120x36 board and
@@ -262,7 +263,7 @@ func TestPanelOf(t *testing.T) {
 func TestTracksNotes(t *testing.T) {
 	t.Parallel()
 
-	page := catalog.Page[catalog.Track]{Items: designtest.TrackListing(designtest.ServerKey, paging.DefaultPageSize), Total: catalog.TotalUnknown}
+	page := catalog.Page[catalog.Track]{Items: library.TrackListing(designtest.ServerKey, paging.DefaultPageSize), Total: catalog.TotalUnknown}
 
 	// tests lists the browser of the Navidrome server the view lists, or none for a lineup
 	// that holds no source. Each case also gives the page that lands and the cursor. It gives

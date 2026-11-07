@@ -22,6 +22,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/components/menu"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/paging"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
+	playliststest "github.com/nicholas-fedor/gofi/internal/tui/designtest/playlists"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
@@ -192,7 +194,7 @@ func (r *rig) openAt(t *testing.T, row int) {
 // newRig returns the Playlists view over the sources listed, fitted to the full layout's main
 // panel and listing nothing yet. gofi's own playlists are in lib, or there are none when lib is
 // nil. The built-in lists are those of the listed source of gofi's own playlists, if any.
-func newRig(t *testing.T, lib *designtest.PlaylistLibrary, listed ...Source) *rig {
+func newRig(t *testing.T, lib *playliststest.PlaylistLibrary, listed ...Source) *rig {
 	t.Helper()
 
 	r := &rig{
@@ -217,14 +219,14 @@ func newRig(t *testing.T, lib *designtest.PlaylistLibrary, listed ...Source) *ri
 	}
 
 	for i := range listed {
-		if lister, ok := listed[i].Lists.(*designtest.PlaylistLister); ok && listed[i].Key == source.PlaylistsKey {
+		if lister, ok := listed[i].Lists.(*playliststest.PlaylistLister); ok && listed[i].Key == source.PlaylistsKey {
 			deps.Builtins = lister
 		}
 	}
 
 	r.s = New(&panel.Runtime{
 		Ctx: t.Context(), Run: designtest.Run(t), Player: r.ctrl, Lineup: r.lineup, Favorites: nil, Call: testCall(t), Load: nil, State: nil, Gone: nil,
-		Now: designtest.RecentNow,
+		Now: playliststest.RecentNow,
 	}, deps)
 	r.s.Resize(layout.Rect{Col: 0, Row: 0, Width: fullWidth, Height: fullHeight})
 
@@ -232,42 +234,42 @@ func newRig(t *testing.T, lib *designtest.PlaylistLibrary, listed ...Source) *ri
 }
 
 // youtubeLister returns the YouTube board's playlists, each holding Liked Music's videos.
-func youtubeLister() *designtest.PlaylistLister {
-	return &designtest.PlaylistLister{Listing: designtest.YouTubePlaylistRows(), Tracks: designtest.LikedTracks()}
+func youtubeLister() *playliststest.PlaylistLister {
+	return &playliststest.PlaylistLister{Listing: playliststest.YouTubePlaylistRows(), Tracks: playliststest.LikedTracks()}
 }
 
 // youtubeSource returns the YouTube source of the boards, which lists playlists through lister.
-func youtubeSource(lister *designtest.PlaylistLister) Source {
-	return Source{Lists: lister, Key: designtest.YouTubeKey, Name: "YouTube"}
+func youtubeSource(lister *playliststest.PlaylistLister) Source {
+	return Source{Lists: lister, Key: accounts.YouTubeKey, Name: "YouTube"}
 }
 
 // serverSource returns the Navidrome server of the boards, which lists playlists through lister.
-func serverSource(lister *designtest.PlaylistLister) Source {
+func serverSource(lister *playliststest.PlaylistLister) Source {
 	return Source{Lists: lister, Key: designtest.ServerKey, Name: "Navidrome"}
 }
 
 // ownLister returns gofi's own lists as the gofi boards list them, with the boards' favorites and
 // plays.
-func ownLister() *designtest.PlaylistLister {
-	return &designtest.PlaylistLister{
-		Listing: designtest.OwnPlaylistRows(), Favs: designtest.BoardFavorites(), Plays: designtest.BoardPlays(),
+func ownLister() *playliststest.PlaylistLister {
+	return &playliststest.PlaylistLister{
+		Listing: playliststest.OwnPlaylistRows(), Favs: playliststest.BoardFavorites(), Plays: playliststest.BoardPlays(),
 	}
 }
 
 // ownLibrary returns gofi's own playlists, of which Late Night holds its boards' entries.
-func ownLibrary() *designtest.PlaylistLibrary {
-	return &designtest.PlaylistLibrary{
-		Rows: map[int64][]playlists.Entry{designtest.LateNightID: designtest.LateNightEntries()},
+func ownLibrary() *playliststest.PlaylistLibrary {
+	return &playliststest.PlaylistLibrary{
+		Rows: map[int64][]playlists.Entry{playliststest.LateNightID: playliststest.LateNightEntries()},
 	}
 }
 
 // ownSource returns the source of gofi's own lists, which lists them through lister.
-func ownSource(lister *designtest.PlaylistLister) Source {
+func ownSource(lister *playliststest.PlaylistLister) Source {
 	return Source{Lists: lister, Key: source.PlaylistsKey, Name: "gofi"}
 }
 
 // ownRig returns the view open on gofi's own lists, with Late Night's entries in its library.
-func ownRig(t *testing.T) (*rig, *designtest.PlaylistLister, *designtest.PlaylistLibrary) {
+func ownRig(t *testing.T) (*rig, *playliststest.PlaylistLister, *playliststest.PlaylistLibrary) {
 	t.Helper()
 
 	lister, lib := ownLister(), ownLibrary()
@@ -427,10 +429,10 @@ func TestNoted(t *testing.T) {
 
 	r := newRig(t, nil)
 
-	r.s.noted(designtest.YouTubeKey, errRefused)
+	r.s.noted(accounts.YouTubeKey, errRefused)
 
 	require.Len(t, r.lineup.reports, 1)
-	assert.Equal(t, report{err: errRefused, key: designtest.YouTubeKey, gen: lineupGen}, r.lineup.reports[0])
+	assert.Equal(t, report{err: errRefused, key: accounts.YouTubeKey, gen: lineupGen}, r.lineup.reports[0])
 }
 
 // TestSourceOf covers a source found by its key among the sources read now, and none for a key
@@ -441,13 +443,13 @@ func TestSourceOf(t *testing.T) {
 	lister := youtubeLister()
 	r := newRig(t, nil, youtubeSource(lister))
 
-	src, ok := r.s.sourceOf(designtest.YouTubeKey)
+	src, ok := r.s.sourceOf(accounts.YouTubeKey)
 	require.True(t, ok)
 	assert.Equal(t, "YouTube", src.Name)
 
 	r.listed = nil
 
-	_, ok = r.s.sourceOf(designtest.YouTubeKey)
+	_, ok = r.s.sourceOf(accounts.YouTubeKey)
 	assert.False(t, ok, "a source removed since is gone")
 }
 
@@ -473,12 +475,12 @@ func TestSources(t *testing.T) {
 
 	assert.Equal(t, []panel.Choice{
 		{Key: designtest.ServerKey, Name: "Navidrome", Host: "", Count: 0, Status: 0, Counted: false},
-		{Key: designtest.YouTubeKey, Name: "YouTube", Host: "", Count: 14, Status: source.StatusOffline, Counted: true},
+		{Key: accounts.YouTubeKey, Name: "YouTube", Host: "", Count: 14, Status: source.StatusOffline, Counted: true},
 	}, side.Choices())
 	assert.Equal(t, designtest.ServerKey, side.Listed())
 
 	settle(t, r.s, side.Step(1))
-	assert.Equal(t, designtest.YouTubeKey, r.s.SourceKey())
+	assert.Equal(t, accounts.YouTubeKey, r.s.SourceKey())
 
 	settle(t, r.s, side.Choose(designtest.ServerKey))
 	assert.Equal(t, designtest.ServerKey, r.s.SourceKey())
@@ -499,7 +501,7 @@ func TestSourceMenu(t *testing.T) {
 
 	pal := designtest.Palette(t)
 	cv := canvas.New(fullWidth, fullHeight, pal.Base)
-	frame := panel.Frame{Playback: new(designtest.YouTubePlayback()), Marks: favoriteRefs{}, Control: nil, Covers: noCovers{}}
+	frame := panel.Frame{Playback: new(playliststest.YouTubePlayback()), Marks: favoriteRefs{}, Control: nil, Covers: noCovers{}}
 	r.s.Draw(cv, &layout.Rect{Col: 0, Row: 0, Width: fullWidth, Height: fullHeight}, &frame, pal)
 	assert.Contains(t, cv.Plain(), "YouTube", "the menu lists the sources")
 	assert.True(t, zoneTags(cv)[menu.ItemZone{Menu: menu.Sources, Index: 1}])
@@ -507,7 +509,7 @@ func TestSourceMenu(t *testing.T) {
 	_, _ = r.s.Key(keymap.Down, "")
 	cmd, _ := r.s.Key(keymap.Enter, "")
 	settle(t, r.s, cmd)
-	assert.Equal(t, designtest.YouTubeKey, r.s.SourceKey())
+	assert.Equal(t, accounts.YouTubeKey, r.s.SourceKey())
 	assert.False(t, r.s.Menu())
 
 	cmd, took = r.s.Key(keymap.NextSource, "")

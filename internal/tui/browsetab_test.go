@@ -22,7 +22,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/store"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
-	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/radio"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
@@ -73,12 +74,12 @@ func newFavBrowseRig(t *testing.T) *favBrowseRig {
 	favs := favorites.NewLibrary(db)
 	favs.UseChecker(everyFavorite{})
 
-	found := designtest.BrowseStations()
-	dir := designtest.NewDirectory(found)
+	found := radio.BrowseStations()
+	dir := radio.NewDirectory(found)
 
 	m := newModel(t.Context(), mocks.NewMockControls(t), &modelOptions{
 		Listed: []source.Connection{{
-			Browser: &fakeBrowser{listing: designtest.BoardAlbums(), total: designtest.AlbumsCount}, Key: source.LocalKey,
+			Browser: &fakeBrowser{listing: library.BoardAlbums(), total: library.AlbumsCount}, Key: source.LocalKey,
 			Name: localName, Kind: source.LocalKey, Status: source.StatusConnected, InSearch: true,
 		}},
 		Favorites: favs, Themes: themes, Theme: "gofi", Appearance: "dark", Log: zerolog.Nop(),
@@ -282,7 +283,7 @@ func TestBrowseClicks(t *testing.T) {
 	t.Parallel()
 
 	r := newRadioRig(t)
-	found := designtest.BrowseStations()
+	found := radio.BrowseStations()
 	r.key(t, keymap.Browse)
 
 	clickRadio(t, r, browse.FoundZone{Index: 3})

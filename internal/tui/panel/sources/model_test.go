@@ -19,6 +19,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/sourcecard"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	accountstest "github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 )
 
@@ -219,11 +220,11 @@ func boardKinds() []AddKind {
 // newTestState returns the Sources view of list with a fake lineup that counts nothing and an
 // admin that answers nothing. The view's calls run at once under the test's context. It also
 // returns the buffer the view's failures are logged to.
-func newTestState(t *testing.T, list []sourcecard.Source) (*State, *fakeLineup, *designtest.SourceAdmin, *bytes.Buffer) {
+func newTestState(t *testing.T, list []sourcecard.Source) (*State, *fakeLineup, *accountstest.SourceAdmin, *bytes.Buffer) {
 	t.Helper()
 
 	lineup := newFakeLineup(list)
-	admin := designtest.NewSourceAdmin()
+	admin := accountstest.NewSourceAdmin()
 
 	var out bytes.Buffer
 
@@ -240,20 +241,20 @@ func testState(t *testing.T, list []sourcecard.Source) *State {
 
 	log := zerolog.Nop()
 
-	return newViewOf(t, newFakeLineup(list), designtest.NewSourceAdmin(), &log)
+	return newViewOf(t, newFakeLineup(list), accountstest.NewSourceAdmin(), &log)
 }
 
 // boardList returns the sources the Sources board lists: the local files, Jellyfin and
 // Navidrome connected and in search, and Plex out of search with its credentials missing.
 // Jellyfin and Navidrome answer their tests through server.
-func boardList(server *designtest.TestedServer) []sourcecard.Source {
+func boardList(server *accountstest.TestedServer) []sourcecard.Source {
 	return []sourcecard.Source{
 		{
 			Test: nil, Err: nil, Key: source.LocalKey, Name: localName, Kind: source.LocalKey, Host: "",
 			Status: source.StatusConnected, InSearch: true, Local: true,
 		},
 		{
-			Test: server.Test, Err: nil, Key: designtest.JellyfinKey, Name: "Jellyfin", Kind: accounts.KindJellyfin,
+			Test: server.Test, Err: nil, Key: accountstest.JellyfinKey, Name: "Jellyfin", Kind: accounts.KindJellyfin,
 			Host: "jellyfin.home.lan", Status: source.StatusConnected, InSearch: true, Local: false,
 		},
 		{
@@ -262,7 +263,7 @@ func boardList(server *designtest.TestedServer) []sourcecard.Source {
 		},
 		{
 			Test: nil, Err: fmt.Errorf("connect Plex: %w: %w", source.ErrSignIn, secrets.ErrNotFound),
-			Key: designtest.PlexKey, Name: "Plex", Kind: accounts.KindPlex, Host: "plex.home.lan", Status: source.StatusSignIn,
+			Key: accountstest.PlexKey, Name: "Plex", Kind: accounts.KindPlex, Host: "plex.home.lan", Status: source.StatusSignIn,
 			InSearch: false, Local: false,
 		},
 	}
@@ -274,18 +275,18 @@ func boardList(server *designtest.TestedServer) []sourcecard.Source {
 func boardState(t *testing.T) (*State, *fakeLineup) {
 	t.Helper()
 
-	s, lineup, admin, _ := newTestState(t, boardList(&designtest.TestedServer{Err: nil, Tests: 0}))
+	s, lineup, admin, _ := newTestState(t, boardList(&accountstest.TestedServer{Err: nil, Tests: 0}))
 
-	lineup.albums[source.LocalKey] = designtest.LocalAlbums
-	lineup.albums[designtest.JellyfinKey] = designtest.JellyfinAlbums
-	lineup.albums[designtest.ServerKey] = designtest.ServerAlbums
+	lineup.albums[source.LocalKey] = accountstest.LocalAlbums
+	lineup.albums[accountstest.JellyfinKey] = accountstest.JellyfinAlbums
+	lineup.albums[designtest.ServerKey] = accountstest.ServerAlbums
 
-	*admin = *designtest.BoardSourceAdmin()
+	*admin = *accountstest.BoardSourceAdmin()
 
 	_, ok := s.Update(s.Open()())
 	require.True(t, ok)
 
-	s.Scan(true, designtest.ScanPercent)
+	s.Scan(true, accountstest.ScanPercent)
 	s.Watch(&source.WatchStatus{Folders: nil, PollEvery: 0, Watching: true, Missing: false})
 	s.Follow(designtest.ServerKey)
 
@@ -311,9 +312,9 @@ func numbered(n int) []sourcecard.Source {
 func TestFollow(t *testing.T) {
 	t.Parallel()
 
-	s := testState(t, boardList(&designtest.TestedServer{Err: nil, Tests: 0}))
+	s := testState(t, boardList(&accountstest.TestedServer{Err: nil, Tests: 0}))
 
-	s.Follow(designtest.JellyfinKey)
+	s.Follow(accountstest.JellyfinKey)
 	assert.Equal(t, 1, s.cursor)
 
 	s.Follow("nowhere:1")

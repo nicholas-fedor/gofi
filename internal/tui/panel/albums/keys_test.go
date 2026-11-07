@@ -15,7 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/paging"
-	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 	viewmocks "github.com/nicholas-fedor/gofi/internal/tui/panel/mocks"
@@ -39,8 +39,8 @@ func TestKeyMoves(t *testing.T) {
 		{"k", 1},
 		{"pgdown", 1 + fullRows},
 		{"pgup", 1},
-		{"G", designtest.AlbumsCount - 1},
-		{"j", designtest.AlbumsCount - 1},
+		{"G", library.AlbumsCount - 1},
+		{"j", library.AlbumsCount - 1},
 		{"g", 0},
 		{"k", 0},
 	}
@@ -66,7 +66,7 @@ func TestKeyDropsHeldAlbum(t *testing.T) {
 	require.True(t, ok)
 
 	assert.Empty(t, s.held)
-	assert.Equal(t, designtest.AlbumsCursor+1, s.Cursor())
+	assert.Equal(t, library.AlbumsCursor+1, s.Cursor())
 }
 
 // TestKeyOpens covers enter opening the album detail of the album under the cursor, which asks
@@ -83,7 +83,7 @@ func TestKeyOpens(t *testing.T) {
 
 	album, open := s.detail.Album()
 	require.True(t, open)
-	assert.Equal(t, designtest.BoardAlbums()[designtest.AlbumsCursor], album)
+	assert.Equal(t, library.BoardAlbums()[library.AlbumsCursor], album)
 
 	_, ok = s.Key(keymap.Esc, "")
 	require.True(t, ok)
@@ -96,7 +96,7 @@ func TestKeyOpens(t *testing.T) {
 	cmd, _ = s.Key(keymap.Enter, "")
 	assert.Nil(t, cmd, "there is no source")
 
-	empty, _ := newState(t, &designtest.AlbumsBrowser{}, nil)
+	empty, _ := newState(t, &library.AlbumsBrowser{}, nil)
 
 	cmd, _ = empty.Key(keymap.Enter, "")
 	assert.Nil(t, cmd, "no album has loaded")
@@ -110,15 +110,15 @@ func TestKeyOpens(t *testing.T) {
 func TestKeyAdds(t *testing.T) {
 	t.Parallel()
 
-	files := &designtest.AlbumsBrowser{
-		Listing: designtest.BoardAlbums(), Total: designtest.AlbumsCount, Tracks: designtest.DetailTracks(),
+	files := &library.AlbumsBrowser{
+		Listing: library.BoardAlbums(), Total: library.AlbumsCount, Tracks: library.DetailTracks(),
 	}
 	s, lineup := newState(t, files, nil)
 	settle(t, s, s.Load())
 
 	ctrl := viewmocks.NewMockPlayer(t)
 	s.rt.Player = ctrl
-	items := queue.Of(designtest.DetailTracks())
+	items := queue.Of(library.DetailTracks())
 
 	ctrl.EXPECT().Add(mock.Anything, items).Return(nil).Twice()
 	ctrl.EXPECT().Add(mock.Anything, items).Return(errRefused).Once()
@@ -142,7 +142,7 @@ func TestKeyAdds(t *testing.T) {
 	require.True(t, ok)
 	require.ErrorIs(t, msg.err, errRefused, "the tracks did not load")
 
-	s.albums.Point(designtest.AlbumsCount - 1)
+	s.albums.Point(library.AlbumsCount - 1)
 	assert.Nil(t, s.add(), "the last page has not loaded")
 
 	lineupOf(s).list = nil
@@ -167,7 +167,7 @@ func TestGridKey(t *testing.T) {
 	cmd, ok = s.Key("right", "")
 	require.True(t, ok)
 	settle(t, s, cmd)
-	assert.Equal(t, designtest.AlbumsCursor+1, s.Cursor())
+	assert.Equal(t, library.AlbumsCursor+1, s.Cursor())
 
 	_, ok = s.Key(keymap.ViewToggle, "")
 	require.True(t, ok)
@@ -202,7 +202,7 @@ func TestDetailSourceKeys(t *testing.T) {
 func TestSortBy(t *testing.T) {
 	t.Parallel()
 
-	files := &designtest.AlbumsBrowser{Listing: designtest.BoardAlbums(), Total: designtest.AlbumsCount}
+	files := &library.AlbumsBrowser{Listing: library.BoardAlbums(), Total: library.AlbumsCount}
 	s, lineup := boardState(t)
 	lineupOf(s).list = []source.Connection{{Browser: files, Key: source.LocalKey, Name: "Local", Sorts: localSorts()}}
 
@@ -236,8 +236,8 @@ func TestSortBy(t *testing.T) {
 func TestListFavorites(t *testing.T) {
 	t.Parallel()
 
-	files := &designtest.AlbumsBrowser{Listing: designtest.BoardAlbums(), Total: designtest.AlbumsCount}
-	favs := &designtest.AlbumsBrowser{Listing: designtest.BoardAlbums()[:4], Total: 4}
+	files := &library.AlbumsBrowser{Listing: library.BoardAlbums(), Total: library.AlbumsCount}
+	favs := &library.AlbumsBrowser{Listing: library.BoardAlbums()[:4], Total: 4}
 	s, lineup := newState(t, files, favs)
 
 	settle(t, s, s.ListFavorites())
@@ -259,7 +259,7 @@ func TestListFavorites(t *testing.T) {
 func TestSortsSide(t *testing.T) {
 	t.Parallel()
 
-	files := &designtest.AlbumsBrowser{Listing: designtest.BoardAlbums(), Total: designtest.AlbumsCount}
+	files := &library.AlbumsBrowser{Listing: library.BoardAlbums(), Total: library.AlbumsCount}
 	s, _ := newState(t, files, files)
 	side := sorts{state: s}
 
@@ -280,7 +280,7 @@ func TestSortsSide(t *testing.T) {
 	assert.Equal(t, 0, side.Rule(), "one artist's albums offer no Favorites only")
 	assert.Nil(t, side.Sort(9))
 
-	album := designtest.BoardAlbums()[0]
+	album := library.BoardAlbums()[0]
 	s.detail.Open(&album)
 	assert.Nil(t, side.Names())
 }

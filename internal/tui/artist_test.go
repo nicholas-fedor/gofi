@@ -14,33 +14,33 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/paging"
-	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	albumsview "github.com/nicholas-fedor/gofi/internal/tui/panel/albums"
 )
 
 // artistModel builds an 80x24 model over the local files and one server, and opens the albums of
-// the local artist designtest.AlbumsArtist, who holds count albums. The local files list 40 albums,
+// the local artist library.AlbumsArtist, who holds count albums. The local files list 40 albums,
 // which load before the artist opens.
 func artistModel(t *testing.T, count int) (*Model, *fakeBrowser, *fakeBrowser) {
 	t.Helper()
 
 	files, server := listingBrowser(source.LocalKey, 40, 40), listingBrowser("server:1", 30, 30)
-	files.byArtist = map[string][]catalog.Album{designtest.AlbumsArtist: boardListing(source.LocalKey, count, 0, nil)}
+	files.byArtist = map[string][]catalog.Album{library.AlbumsArtist: boardListing(source.LocalKey, count, 0, nil)}
 
 	m, _ := browsingModel(t, files, server)
 
 	drain(t, m, send(m, tea.WindowSizeMsg{Width: 80, Height: 24}))
-	drain(t, m, m.openArtist(&catalog.Artist{Source: source.LocalKey, Ref: designtest.AlbumsArtist, Name: designtest.AlbumsArtist, Albums: count}))
+	drain(t, m, m.openArtist(&catalog.Artist{Source: source.LocalKey, Ref: library.AlbumsArtist, Name: library.AlbumsArtist, Albums: count}))
 
 	return m, files, server
 }
 
-// artistOffsets returns the offsets of the queries for designtest.AlbumsArtist's albums, in order.
+// artistOffsets returns the offsets of the queries for library.AlbumsArtist's albums, in order.
 func artistOffsets(browser *fakeBrowser) []int {
 	var offsets []int
 
 	for _, q := range browser.queries {
-		if q.Artist == designtest.AlbumsArtist {
+		if q.Artist == library.AlbumsArtist {
 			offsets = append(offsets, q.Offset)
 		}
 	}
@@ -142,8 +142,8 @@ func TestOpenArtistNeedsSource(t *testing.T) {
 	m, _ := browsingModel(t, listingBrowser(source.LocalKey, 5, 5))
 	_, gen := m.lineup.Generation()
 
-	assert.Nil(t, m.openArtist(&catalog.Artist{Source: "gone:9", Ref: "ar-1", Name: designtest.AlbumsArtist, Albums: 0}))
-	assert.Nil(t, m.openArtist(&catalog.Artist{Source: source.LocalKey, Ref: "", Name: designtest.AlbumsArtist, Albums: 0}))
+	assert.Nil(t, m.openArtist(&catalog.Artist{Source: "gone:9", Ref: "ar-1", Name: library.AlbumsArtist, Albums: 0}))
+	assert.Nil(t, m.openArtist(&catalog.Artist{Source: source.LocalKey, Ref: "", Name: library.AlbumsArtist, Albums: 0}))
 	assert.Empty(t, m.view.albums.Artist().Ref)
 
 	_, after := m.lineup.Generation()
@@ -157,10 +157,10 @@ func TestCrumbsOf(t *testing.T) {
 	t.Parallel()
 
 	m, _ := fullTestModel(t)
-	m.view.albums.Filter(albumsview.Artist{Ref: "ar-1", Name: designtest.AlbumsArtist})
+	m.view.albums.Filter(albumsview.Artist{Ref: "ar-1", Name: library.AlbumsArtist})
 
 	m.view.tab = tabAlbums
-	assert.Equal(t, []string{"Albums", designtest.AlbumsArtist}, crumbsOf(&m.view))
+	assert.Equal(t, []string{"Albums", library.AlbumsArtist}, crumbsOf(&m.view))
 
 	m.view.tab = tabTracks
 	assert.Equal(t, []string{"Tracks"}, crumbsOf(&m.view))
@@ -181,7 +181,7 @@ func TestSearchOpensArtist(t *testing.T) {
 	t.Parallel()
 
 	m, _, fakes := searchModel(t)
-	fakes.searchers[navidromeKey].Reply = designtest.AnswerWith(0, designtest.NavidromeSearchResults(), nil)
+	fakes.searchers[navidromeKey].Reply = library.AnswerWith(0, library.NavidromeSearchResults(), nil)
 
 	navidrome := fakes.browsers[navidromeKey]
 	navidrome.byArtist = map[string][]catalog.Album{"ar-1": boardListing(navidromeKey, 9, 0, nil)}
@@ -195,7 +195,7 @@ func TestSearchOpensArtist(t *testing.T) {
 
 	assert.False(t, m.view.search.Showing())
 	assert.Equal(t, tabAlbums, m.view.tab)
-	assert.Equal(t, albumsview.Artist{Ref: "ar-1", Name: designtest.AlbumsArtist}, m.view.albums.Artist())
+	assert.Equal(t, albumsview.Artist{Ref: "ar-1", Name: library.AlbumsArtist}, m.view.albums.Artist())
 	assert.True(t, m.view.search.Holds(), "the search keeps its results")
 
 	src, ok := m.lineup.Active()

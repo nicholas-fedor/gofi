@@ -20,6 +20,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	welcomedialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/welcome"
@@ -57,7 +58,7 @@ const (
 
 // The fakes stand in for the admins.
 var (
-	_ accountdialog.Accounts = (*designtest.Accounts)(nil)
+	_ accountdialog.Accounts = (*accounts.Accounts)(nil)
 	_ welcomedialog.Setup    = (*fakeSetup)(nil)
 )
 

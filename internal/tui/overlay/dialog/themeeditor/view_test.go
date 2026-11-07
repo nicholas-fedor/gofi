@@ -12,6 +12,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/tui/components/box"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/settings"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
@@ -76,7 +77,7 @@ func TestThemeEditorFits(t *testing.T) {
 			}
 		}
 
-		lines := strings.Split(drawnEditor(t, editorBoard(t, designtest.BoardAccent), rows).Plain(), "\n")
+		lines := strings.Split(drawnEditor(t, editorBoard(t, settings.BoardAccent), rows).Plain(), "\n")
 		got := make([]string, 0, rows)
 
 		for _, line := range lines {
@@ -94,7 +95,7 @@ func TestThemeEditorFits(t *testing.T) {
 func TestThemeEditorConfirmFits(t *testing.T) {
 	t.Parallel()
 
-	editor := editorBoard(t, designtest.BoardAccent)
+	editor := editorBoard(t, settings.BoardAccent)
 	editor.Key(keymap.Esc, "")
 
 	lines := strings.Split(drawnEditor(t, editor, 19).Plain(), "\n")
@@ -117,10 +118,10 @@ func TestThemeEditorStyles(t *testing.T) {
 	t.Parallel()
 
 	pal := designtest.Palette(t)
-	row := editorBoardRow + editorListRow + designtest.BoardAccentRow
+	row := editorBoardRow + editorListRow + settings.BoardAccentRow
 	nameCol := editorBoardCol + box.Inset + editorTokenInset
 
-	hard := drawnEditor(t, editorBoard(t, designtest.BoardHardAccent), editorBoardHeight)
+	hard := drawnEditor(t, editorBoard(t, settings.BoardHardAccent), editorBoardHeight)
 	field := pal.Style(theme.Text, theme.SurfaceAlt, true)
 	assert.Equal(t, field, hard.StyleAt(nameCol, row), "a field has focus")
 	assert.Equal(t, pal.Style(theme.Error, theme.SurfaceAlt, false),
@@ -129,7 +130,7 @@ func TestThemeEditorStyles(t *testing.T) {
 	swatch := hard.StyleAt(editorBoardCol+box.Inset+editorSwatchInset, row)
 	assert.Equal(t, pal.Theme.Color(theme.ProgressTrack), swatch.BG, "the swatch shows the accent typed")
 
-	listed := editorBoard(t, designtest.BoardAccent)
+	listed := editorBoard(t, settings.BoardAccent)
 	listed.focusOn(ListControl)
 
 	cv := drawnEditor(t, listed, editorBoardHeight)

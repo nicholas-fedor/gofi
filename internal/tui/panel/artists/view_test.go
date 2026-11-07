@@ -19,6 +19,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/table"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
@@ -29,7 +30,7 @@ import (
 // artistsPlaying returns the playback state of the Artists board: Dissolved Girl playing from
 // the local files.
 func artistsPlaying() playback.State {
-	item := queue.ItemOf(designtest.MezzanineTracks()[5])
+	item := queue.ItemOf(library.MezzanineTracks()[5])
 
 	return playback.State{
 		Queue:    []queue.Entry{{ID: 1, Item: item}},
@@ -354,7 +355,7 @@ func TestArtistsPanes(t *testing.T) {
 func TestArtistsTrackLine(t *testing.T) {
 	t.Parallel()
 
-	track := designtest.MezzanineTracks()[5]
+	track := library.MezzanineTracks()[5]
 	playing := queue.ItemOf(track)
 
 	line := trackLine("6", &track, &playing)

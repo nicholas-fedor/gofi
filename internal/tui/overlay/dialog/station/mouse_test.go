@@ -9,7 +9,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/radio"
 )
 
 // TestDialogClick covers three clicks:
@@ -19,7 +19,7 @@ import (
 func TestDialogClick(t *testing.T) {
 	t.Parallel()
 
-	d := New(deps(t, designtest.NewStations()))
+	d := New(deps(t, radio.NewStations()))
 
 	cmd, closed := d.Click(URLControl)
 	assert.Nil(t, cmd)
@@ -41,7 +41,7 @@ func TestRemoveDialogClick(t *testing.T) {
 	t.Parallel()
 
 	station := ntsRadio()
-	editor := designtest.NewStations()
+	editor := radio.NewStations()
 	d := NewRemove(deps(t, editor), &station)
 
 	cmd, closed := d.Click(RemoveCancelControl)

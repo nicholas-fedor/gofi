@@ -9,7 +9,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/radio"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 )
 
@@ -25,7 +25,7 @@ func TestBrowseZoneClicks(t *testing.T) {
 	t.Parallel()
 
 	r := newBrowseRig(t)
-	found := designtest.BrowseStations()
+	found := radio.BrowseStations()
 	settle(t, r.bs, r.bs.Open())
 
 	r.bs.typing = true

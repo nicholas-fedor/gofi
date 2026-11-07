@@ -15,7 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/list"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/paging"
-	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 )
 
 // TestArtistsAsk covers what asks a source for rows:
@@ -190,7 +190,7 @@ func TestArtistsStaleAnswers(t *testing.T) {
 func TestArtistsBackAndForth(t *testing.T) {
 	t.Parallel()
 
-	files := designtest.ArtistsBoard()
+	files := library.ArtistsBoard()
 	files.AlbumLists["artist-0"] = files.AlbumLists["artist-14"]
 	s, _ := newArtistsTest(t, boardRows, files)
 
@@ -221,7 +221,7 @@ func TestArtistsBackAndForth(t *testing.T) {
 func TestArtistsFailures(t *testing.T) {
 	t.Parallel()
 
-	files := designtest.ArtistsBoard()
+	files := library.ArtistsBoard()
 	files.Err = errWindowLoad
 	s, _ := newArtistsTest(t, boardRows, files)
 

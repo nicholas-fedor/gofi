@@ -21,7 +21,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/local/scan"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
-	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	settingstest "github.com/nicholas-fedor/gofi/internal/tui/designtest/settings"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
@@ -118,13 +118,13 @@ func TestSettingsMsgsWithoutTheView(t *testing.T) {
 func TestSavePick(t *testing.T) {
 	t.Parallel()
 
-	store := designtest.NewSettingsStore()
+	store := settingstest.NewSettingsStore()
 
 	require.NoError(t, savePick(t.Context(), store, theme.Pick{Name: "nord", Mode: theme.ModeDark}))
 	assert.Equal(t, []string{"ui.theme=nord", "ui.appearance=dark"}, store.Writes())
 
 	failed := errors.New("database is locked")
-	store = designtest.NewSettingsStore()
+	store = settingstest.NewSettingsStore()
 	store.Err = failed
 
 	err := savePick(t.Context(), store, theme.Pick{Name: "nord", Mode: theme.ModeDark})

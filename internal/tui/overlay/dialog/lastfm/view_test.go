@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/settings"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/signin"
@@ -44,16 +45,16 @@ func TestDialogDraw(t *testing.T) {
 	rows := drawnLastfm(t, d)
 	assert.Contains(t, rows[7], "╭─ Link Last.fm ─")
 	assert.Contains(t, rows[9], "Create an API account at last.fm/api/account/create")
-	assert.Contains(t, rows[12], strings.Repeat(style.GlyphMask, len(designtest.LastfmAccount().Key)))
-	assert.Contains(t, rows[15], strings.Repeat(style.GlyphMask, len(designtest.LastfmAccount().Secret))+style.GlyphCaret)
+	assert.Contains(t, rows[12], strings.Repeat(style.GlyphMask, len(settings.LastfmAccount().Key)))
+	assert.Contains(t, rows[15], strings.Repeat(style.GlyphMask, len(settings.LastfmAccount().Secret))+style.GlyphCaret)
 	assert.Contains(t, rows[20], "Cancel    Continue")
 	assert.Equal(t, signin.LinkFormGaps(formFields), d.Gaps())
 
 	for _, row := range rows {
-		assert.NotContains(t, row, designtest.LastfmAccount().Key)
+		assert.NotContains(t, row, settings.LastfmAccount().Key)
 	}
 
-	d.started(&startedMsg{err: nil, flow: &heldFlow{closed: atomic.Bool{}}, page: designtest.BoardPage, owner: d, gen: 0})
+	d.started(&startedMsg{err: nil, flow: &heldFlow{closed: atomic.Bool{}}, page: settings.BoardPage, owner: d, gen: 0})
 
 	rows = drawnLastfm(t, d)
 	assert.Contains(t, rows[10], "╭─ Link Last.fm ─")
@@ -63,7 +64,7 @@ func TestDialogDraw(t *testing.T) {
 	assert.Contains(t, rows[16], "Cancel")
 	assert.Equal(t, []int{5, 1, 3, 7}, d.Gaps())
 
-	d.linked(&linkedMsg{err: nil, owner: d, user: designtest.BoardUser, gen: 0})
+	d.linked(&linkedMsg{err: nil, owner: d, user: settings.BoardUser, gen: 0})
 
 	rows = drawnLastfm(t, d)
 	assert.Contains(t, rows[11], "╭─ Link Last.fm ─")

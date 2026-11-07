@@ -16,7 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e/fake/soundcloudtest"
 	soundcloudkind "github.com/nicholas-fedor/gofi/internal/source/kinds/soundcloud"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
-	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	signindialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/status"
@@ -109,7 +109,7 @@ func TestBrowserApproves(t *testing.T) {
 	adder := newSoundCloud(t)
 	d, wait := soundcloudStarted(t, adder)
 
-	_, closed, ok := d.Land(designtest.ApprovedWait(t, adder.Fake, d.paste.prompt.URL, wait))
+	_, closed, ok := d.Land(accounts.ApprovedWait(t, adder.Fake, d.paste.prompt.URL, wait))
 	require.True(t, ok)
 	assert.True(t, closed)
 	assert.Equal(t, []string{"start " + soundcloudtest.ClientID, "add nick"}, adder.Called())
@@ -160,7 +160,7 @@ func TestPasteCancelCloses(t *testing.T) {
 
 			d, _ := soundcloudStarted(t, newSoundCloud(t))
 			redirect := d.paste.prompt.Redirect
-			require.True(t, designtest.Listening(t, redirect))
+			require.True(t, accounts.Listening(t, redirect))
 
 			d.focus.At = d.Control(CancelControl)
 
@@ -168,7 +168,7 @@ func TestPasteCancelCloses(t *testing.T) {
 			require.True(t, closed)
 
 			d.Release()
-			assert.False(t, designtest.Listening(t, redirect), "the listener stops as the dialog closes")
+			assert.False(t, accounts.Listening(t, redirect), "the listener stops as the dialog closes")
 			assert.Nil(t, d.flow)
 		})
 	}
@@ -182,7 +182,7 @@ func TestPasteCancelCloses(t *testing.T) {
 	require.True(t, ok)
 	require.NotNil(t, started.flow)
 	assert.True(t, StopStrayStart(started, nil), "the start is an account dialog's")
-	assert.False(t, designtest.Listening(t, started.prompt.Redirect), "a start for a closed dialog stops listening")
+	assert.False(t, accounts.Listening(t, started.prompt.Redirect), "a start for a closed dialog stops listening")
 }
 
 // TestStopStrayStart covers the starts StopStrayStart takes: one whose dialog still shows is
@@ -196,7 +196,7 @@ func TestStopStrayStart(t *testing.T) {
 	assert.True(t, StopStrayStart(startedMsg{
 		err: nil, flow: d.flow, owner: d, prompt: d.paste.prompt, gen: d.gen,
 	}, d))
-	assert.True(t, designtest.Listening(t, redirect), "the dialog that shows takes its own start")
+	assert.True(t, accounts.Listening(t, redirect), "the dialog that shows takes its own start")
 	assert.False(t, StopStrayStart(tea.QuitMsg{}, d))
 }
 
@@ -246,14 +246,14 @@ func TestPasteSignInStops(t *testing.T) {
 	d, wait := soundcloudStarted(t, adder)
 	redirect := d.paste.prompt.Redirect
 
-	_, closed, _ := d.Land(designtest.ApprovedWait(t, adder.Fake, d.paste.prompt.URL, wait))
+	_, closed, _ := d.Land(accounts.ApprovedWait(t, adder.Fake, d.paste.prompt.URL, wait))
 	require.False(t, closed)
 	assert.False(t, d.paste.shown)
 	assert.Equal(t, form.Status{Text: deniedCopy, Tone: form.ToneFailed}, d.status)
 	assert.Equal(t, d.Control(ActionControl), d.focus.At)
 	assert.Equal(t, soundcloudtest.ClientID, d.input(soundcloudkind.FieldClientID).Text(), "the fields keep what was typed")
 	assert.Equal(t, soundcloudtest.ClientSecret, d.input(soundcloudkind.FieldClientSecret).Text())
-	assert.False(t, designtest.Listening(t, redirect))
+	assert.False(t, accounts.Listening(t, redirect))
 }
 
 // TestFailure covers the status lines of the failures SoundCloud's dialogs word themselves, and
@@ -308,13 +308,13 @@ func TestPasteSignInAgain(t *testing.T) {
 	require.NotNil(t, wait)
 	assert.Equal(t, form.Status{Text: signindialog.WaitingCopy, Tone: form.ToneBusy}, d.status)
 
-	msg, ok := designtest.ApprovedWait(t, adder.Fake, d.paste.prompt.URL, wait).(signindialog.ServerAddedMsg)
+	msg, ok := accounts.ApprovedWait(t, adder.Fake, d.paste.prompt.URL, wait).(signindialog.ServerAddedMsg)
 	require.True(t, ok)
 	assert.True(t, msg.Relinked)
 
 	_, closed, _ := d.Land(msg)
 	assert.True(t, closed)
-	assert.Contains(t, adder.Called(), "relink "+designtest.SoundCloudKey)
+	assert.Contains(t, adder.Called(), "relink "+accounts.SoundCloudKey)
 
 	failing := newSoundCloud(t)
 	failing.StartErr = errors.New("no app")
@@ -333,7 +333,7 @@ func TestPasteSignInAgain(t *testing.T) {
 	wait, _, _ = kept.Land(kept.Open()())
 	require.NotNil(t, wait)
 
-	_, closed, _ = kept.Land(designtest.ApprovedWait(t, denied.Fake, kept.paste.prompt.URL, wait))
+	_, closed, _ = kept.Land(accounts.ApprovedWait(t, denied.Fake, kept.paste.prompt.URL, wait))
 	assert.False(t, closed)
 	assert.True(t, kept.paste.shown, "a sign-in again keeps its wait")
 	assert.NotNil(t, kept.flow, "a paste may still approve it")

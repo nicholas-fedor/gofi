@@ -11,7 +11,6 @@ import (
 	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
 
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	accountdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account"
 
@@ -19,6 +18,8 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/source/kinds/youtube/browsers"
+	accountstest "github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 )
 
@@ -29,11 +30,11 @@ import (
 //   - t: the test.
 //
 // Returns:
-//   - *designtest.YouTube: the adder.
-func newFakeYouTube(t *testing.T) *designtest.YouTube {
+//   - *accountstest.YouTube: the adder.
+func newFakeYouTube(t *testing.T) *accountstest.YouTube {
 	t.Helper()
 
-	return designtest.NewYouTube(t, &source.Connection{
+	return accountstest.NewYouTube(t, &source.Connection{
 		Key: boardYouTubeKey, Name: youtubekind.Name, Kind: "youtube", Host: youtubeHost, InSearch: true,
 		Status: source.StatusUnchecked,
 	})
@@ -46,7 +47,7 @@ func newFakeYouTube(t *testing.T) *designtest.YouTube {
 //   - opts: the model's options.
 //   - accts: the accounts the model signs in through.
 //   - adder: the adder.
-func useYouTube(opts *modelOptions, accts *designtest.Accounts, adder *designtest.YouTube) {
+func useYouTube(opts *modelOptions, accts *accountstest.Accounts, adder *accountstest.YouTube) {
 	accts.YouTube = adder
 	opts.SignIn, opts.YouTube = accts, YouTubeTools{Probe: adder.Probe, Browsers: adder.Browsers}
 }
@@ -58,8 +59,8 @@ func useYouTube(opts *modelOptions, accts *designtest.Accounts, adder *designtes
 //
 // Returns:
 //   - *flowRig: the rig.
-//   - *designtest.YouTube: the adder.
-func youtubeRig(t *testing.T) (*flowRig, *designtest.YouTube) {
+//   - *accountstest.YouTube: the adder.
+func youtubeRig(t *testing.T) (*flowRig, *accountstest.YouTube) {
 	t.Helper()
 
 	rig := newFlowRig(t, false)
@@ -74,7 +75,7 @@ func youtubeRig(t *testing.T) (*flowRig, *designtest.YouTube) {
 func landCookiesLogin(t *testing.T, rig *flowRig) {
 	t.Helper()
 
-	rig.admin.Listed = []accounts.Account{designtest.YouTubeCookiesAccount()}
+	rig.admin.Listed = []accounts.Account{accountstest.YouTubeCookiesAccount()}
 	rig.send(t, rig.model.view.sources.Open()())
 }
 
@@ -90,7 +91,7 @@ func landCookiesLogin(t *testing.T, rig *flowRig) {
 func youtubeFormBoard(t *testing.T) *accountdialog.Dialog {
 	t.Helper()
 
-	d := accountdialog.New(testYouTubeDeps(t, newFakeYouTube(t), designtest.BoardNow), accountdialog.YouTube())
+	d := accountdialog.New(testYouTubeDeps(t, newFakeYouTube(t), library.BoardNow), accountdialog.YouTube())
 	landOpen(t, d)
 	typeGoogleClient(d)
 
@@ -115,7 +116,7 @@ func youtubeCodeBoard(t *testing.T) *accountdialog.Dialog {
 	adder := newFakeYouTube(t)
 	adder.Hold = true
 
-	at := designtest.BoardNow()
+	at := library.BoardNow()
 	d := accountdialog.New(testYouTubeDeps(t, adder, func() time.Time { return at }), accountdialog.YouTube())
 	typeGoogleClient(d)
 
@@ -125,7 +126,7 @@ func youtubeCodeBoard(t *testing.T) *accountdialog.Dialog {
 	_, _, ok := d.Land(start())
 	require.True(t, ok)
 
-	at = at.Add(designtest.GoogleCodeLife - designtest.BoardGoogleLeft - time.Second/2)
+	at = at.Add(accountstest.GoogleCodeLife - accountstest.BoardGoogleLeft - time.Second/2)
 	require.Contains(t, drawnDialog(t, d), "expires in 29:41")
 
 	t.Cleanup(d.Release)
@@ -143,9 +144,9 @@ func typeGoogleClient(d *accountdialog.Dialog) {
 	d.Key(keymap.NextFocus, "")
 	d.Key(keymap.Space, " ")
 	d.Key(keymap.NextFocus, "")
-	d.Paste(designtest.BoardClientID)
+	d.Paste(accountstest.BoardClientID)
 	d.Key(keymap.NextFocus, "")
-	d.Paste(designtest.BoardClientSecret)
+	d.Paste(accountstest.BoardClientSecret)
 }
 
 // youTubeMode returns the ways to reach the account a YouTube dialog's form shows checked, as
@@ -188,10 +189,10 @@ func youTubeMode(t *testing.T, d *accountdialog.Dialog) youtubekind.Mode {
 //
 // Returns:
 //   - accountdialog.Deps: the dependencies.
-func testYouTubeDeps(t *testing.T, adder *designtest.YouTube, now func() time.Time) accountdialog.Deps {
+func testYouTubeDeps(t *testing.T, adder *accountstest.YouTube, now func() time.Time) accountdialog.Deps {
 	t.Helper()
 
-	accts := designtest.NewAccounts(t)
+	accts := accountstest.NewAccounts(t)
 	accts.YouTube = adder
 
 	return accountdialog.Deps{

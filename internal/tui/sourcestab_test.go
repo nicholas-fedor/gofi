@@ -26,6 +26,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/sourcecard"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	accountstest "github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
@@ -44,7 +45,7 @@ var errUnreachable = errors.New("connection refused")
 func TestCardSources(t *testing.T) {
 	t.Parallel()
 
-	server := &designtest.TestedServer{Err: nil, Tests: 0}
+	server := &accountstest.TestedServer{Err: nil, Tests: 0}
 	list := boardLineup(server)
 	list[1].Status = source.StatusUnchecked
 	list[2].Status = source.StatusOffline
@@ -77,16 +78,16 @@ func TestCardSources(t *testing.T) {
 func TestSourcesSourceSet(t *testing.T) {
 	t.Parallel()
 
-	set := lineup.New(t.Context(), boardLineup(&designtest.TestedServer{Err: nil, Tests: 0}))
-	set.Add(new(youtubeBoardSource(designtest.YouTubeGoogleAccount()).src))
-	set.Tallied(designtest.JellyfinKey, lineup.Albums, designtest.JellyfinAlbums)
+	set := lineup.New(t.Context(), boardLineup(&accountstest.TestedServer{Err: nil, Tests: 0}))
+	set.Add(new(youtubeBoardSource(accountstest.YouTubeGoogleAccount()).src))
+	set.Tallied(accountstest.JellyfinKey, lineup.Albums, accountstest.JellyfinAlbums)
 	set.Tallied(boardYouTubeKey, lineup.Playlists, boardPlaylistCount)
 
 	lineup := set.Tab(lineup.Albums, nil, "")
 
-	total, ok := lineup.Albums(designtest.JellyfinKey)
+	total, ok := lineup.Albums(accountstest.JellyfinKey)
 	assert.True(t, ok)
-	assert.Equal(t, designtest.JellyfinAlbums, total)
+	assert.Equal(t, accountstest.JellyfinAlbums, total)
 
 	total, ok = lineup.Playlists(boardYouTubeKey)
 	assert.True(t, ok)
@@ -95,20 +96,20 @@ func TestSourcesSourceSet(t *testing.T) {
 	_, ok = lineup.Playlists("nowhere:1")
 	assert.False(t, ok, "a source the lineup does not hold counts nothing")
 
-	lineup.MarkInSearch(designtest.PlexKey, true)
+	lineup.MarkInSearch(accountstest.PlexKey, true)
 
-	plex, _ := set.ByKey(designtest.PlexKey)
+	plex, _ := set.ByKey(accountstest.PlexKey)
 	assert.True(t, plex.InSearch)
 
-	lineup.Noted(designtest.JellyfinKey, fmt.Errorf("log in: %w", source.ErrSignIn))
+	lineup.Noted(accountstest.JellyfinKey, fmt.Errorf("log in: %w", source.ErrSignIn))
 
-	jellyfin, _ := set.ByKey(designtest.JellyfinKey)
+	jellyfin, _ := set.ByKey(accountstest.JellyfinKey)
 	assert.Equal(t, source.StatusSignIn, jellyfin.Status)
 
-	require.True(t, set.Activate(designtest.PlexKey))
-	assert.True(t, lineup.Drop(designtest.PlexKey), "removing the active source switches it")
+	require.True(t, set.Activate(accountstest.PlexKey))
+	assert.True(t, lineup.Drop(accountstest.PlexKey), "removing the active source switches it")
 
-	_, ok = set.ByKey(designtest.PlexKey)
+	_, ok = set.ByKey(accountstest.PlexKey)
 	assert.False(t, ok)
 }
 
@@ -132,17 +133,17 @@ func TestSourcesTestStatus(t *testing.T) {
 		{name: "connected", err: nil, key: designtest.ServerKey, want: source.StatusConnected},
 		{name: "unreachable", err: errUnreachable, key: designtest.ServerKey, want: source.StatusOffline},
 		{
-			name: "refused", err: fmt.Errorf("log in: %w", source.ErrSignIn), key: designtest.JellyfinKey,
+			name: "refused", err: fmt.Errorf("log in: %w", source.ErrSignIn), key: accountstest.JellyfinKey,
 			want: source.StatusSignIn,
 		},
-		{name: "not built", err: nil, key: designtest.PlexKey, want: source.StatusSignIn},
+		{name: "not built", err: nil, key: accountstest.PlexKey, want: source.StatusSignIn},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			s, set, _, _ := loggedSources(t, boardLineup(&designtest.TestedServer{Err: tt.err, Tests: 0}))
+			s, set, _, _ := loggedSources(t, boardLineup(&accountstest.TestedServer{Err: tt.err, Tests: 0}))
 
 			cmd := s.Test(tt.key)
 			require.NotNil(t, cmd)
@@ -184,7 +185,7 @@ func TestSourcesTestBuiltServer(t *testing.T) {
 			server.EXPECT().Source().Return(nil).Once()
 
 			acct := accounts.Account{ID: 3, Name: boardServerName, Kind: accounts.KindSubsonic, InSearch: true}
-			conn := designtest.Served(t, &acct, server, nil)
+			conn := accountstest.Served(t, &acct, server, nil)
 
 			s, set, _, _ := loggedSources(t, []source.Connection{conn})
 
@@ -311,8 +312,8 @@ func TestYouTubeCardButtons(t *testing.T) {
 	t.Parallel()
 
 	rig := newMouseRig(t, 120, 36)
-	rig.m.lineup.Add(new(youtubeBoardSource(designtest.YouTubeGoogleAccount()).src))
-	rig.admin.Listed = []accounts.Account{designtest.YouTubeGoogleAccount()}
+	rig.m.lineup.Add(new(youtubeBoardSource(accountstest.YouTubeGoogleAccount()).src))
+	rig.admin.Listed = []accounts.Account{accountstest.YouTubeGoogleAccount()}
 
 	pressAndLoad(t, rig.m, tabPress(tabSources))
 

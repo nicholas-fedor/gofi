@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/settings"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	themeimportdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/themeimport"
@@ -21,7 +21,7 @@ import (
 func importedTheme(t *testing.T) *theme.Theme {
 	t.Helper()
 
-	th := designtest.BuiltinThemes(t)[0]
+	th := settings.BuiltinThemes(t)[0]
 	th.ID, th.Name = "dusk", "Dusk"
 
 	return th
@@ -33,7 +33,7 @@ func TestImportThemeOpens(t *testing.T) {
 	t.Parallel()
 
 	rig := newFlowRig(t, false)
-	rig.model.opts.ThemeFiles = &fakeThemeKeeper{imported: designtest.ThemeImport(t)}
+	rig.model.opts.ThemeFiles = &fakeThemeKeeper{imported: settings.ThemeImport(t)}
 
 	rig.send(t, keyRune(','))
 	require.NotNil(t, rig.model.view.settings)
@@ -92,9 +92,9 @@ func themeImportBoard(t *testing.T) *themeimportdialog.Dialog {
 	t.Helper()
 
 	d := themeimportdialog.New(themeimportdialog.Deps{
-		Keeper: designtest.NewThemeKeeper(designtest.ThemeImport(t)), Run: testRun(t),
-	}, designtest.BuiltinThemes(t))
-	d.Paste(designtest.BoardThemeFile)
+		Keeper: settings.NewThemeKeeper(settings.ThemeImport(t)), Run: testRun(t),
+	}, settings.BuiltinThemes(t))
+	d.Paste(settings.BoardThemeFile)
 
 	read, _ := d.Key(keymap.Enter, "")
 	require.NotNil(t, read)

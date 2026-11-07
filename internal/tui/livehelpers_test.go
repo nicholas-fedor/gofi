@@ -12,6 +12,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/radio"
 )
 
 // The Radio board's player, from the 120x36 frame.
@@ -44,7 +45,7 @@ func radioScreenStream() audio.Live {
 // Returns:
 //   - playback.State: the state.
 func radioScreenPlayback() playback.State {
-	st := designtest.RadioPlayback()
+	st := radio.Playback()
 	tracks := designtest.State().Queue
 	queued := make([]queue.Entry, 0, radioScreenQueue)
 

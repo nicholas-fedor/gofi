@@ -9,7 +9,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/settings"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	confirmdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/confirm"
@@ -26,12 +26,12 @@ import (
 func TestThemeEditorPress(t *testing.T) {
 	t.Parallel()
 
-	keeper := designtest.NewThemeKeeper(nil)
+	keeper := settings.NewThemeKeeper(nil)
 	keeper.SavePath = "/themes/gofi-dark-copy.toml"
 	editor := newBoardEditor(t, "gofi-dark")
 	editor.deps.Keeper = keeper
 
-	editor.Press(ListControl, designtest.BoardAccentRow)
+	editor.Press(ListControl, settings.BoardAccentRow)
 	assert.Equal(t, theme.Accent, editor.token())
 	assert.Equal(t, ListControl, editor.focus.At)
 
@@ -51,12 +51,12 @@ func TestThemeEditorPress(t *testing.T) {
 	assert.IsType(t, SavedMsg{}, cmd())
 	assert.Len(t, keeper.Created, 1)
 
-	asking := editorBoard(t, designtest.BoardAccent)
+	asking := editorBoard(t, settings.BoardAccent)
 	asking.Press(CancelControl, 0)
 	require.NotNil(t, asking.confirm)
 
 	asking.Press(ListControl, 0)
-	assert.Equal(t, designtest.BoardAccentRow, asking.cursor, "the confirm keeps clicks from the editor")
+	assert.Equal(t, settings.BoardAccentRow, asking.cursor, "the confirm keeps clicks from the editor")
 
 	cmd, closed = newBoardEditor(t, "gofi-dark").Press(Controls, 0)
 	assert.Nil(t, cmd)
@@ -68,7 +68,7 @@ func TestThemeEditorPress(t *testing.T) {
 func TestThemeEditorClick(t *testing.T) {
 	t.Parallel()
 
-	editor := editorBoard(t, designtest.BoardAccent)
+	editor := editorBoard(t, settings.BoardAccent)
 
 	_, closed := editor.Click(confirmdialog.ActionControl)
 	assert.False(t, closed, "no confirm shows")

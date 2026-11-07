@@ -11,6 +11,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/radio"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
@@ -45,7 +46,7 @@ func drawnStation(t *testing.T, d *Dialog) (*canvas.Canvas, []string) {
 func TestDialogDraw(t *testing.T) {
 	t.Parallel()
 
-	cv, rows := drawnStation(t, New(deps(t, designtest.NewStations())))
+	cv, rows := drawnStation(t, New(deps(t, radio.NewStations())))
 	text := strings.Join(rows, "\n")
 
 	for _, want := range []string{
@@ -73,7 +74,7 @@ func TestEditDraw(t *testing.T) {
 	station := ntsRadio()
 	station.URL = "https://stream-relay-geo.ntslive.net/stream"
 
-	_, rows := drawnStation(t, NewEdit(deps(t, designtest.NewStations()), &station))
+	_, rows := drawnStation(t, NewEdit(deps(t, radio.NewStations()), &station))
 	text := strings.Join(rows, "\n")
 
 	assert.Contains(t, text, "╭─ Edit station ─")

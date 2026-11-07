@@ -14,30 +14,30 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
-// boardTrack is a track as a board lists it.
-type boardTrack struct {
-	// title is the track title.
-	title string
-	// length is the track length.
-	length time.Duration
+// BoardTrack is a track as a board lists it.
+type BoardTrack struct {
+	// Title is the track title.
+	Title string
+	// Length is the track length.
+	Length time.Duration
 }
 
 // The tracks every board's queue holds.
 const (
-	// boardArtist is the artist of the boards' tracks.
-	boardArtist = "Massive Attack"
-	// boardAlbum is the album of the boards' tracks.
-	boardAlbum = "Mezzanine"
-	// boardAir is Air, an artist of the Queue, Artists and Tracks boards.
-	boardAir = "Air"
-	// boardPortishead is Portishead, an artist of the Queue, Artists and Tracks boards.
-	boardPortishead = "Portishead"
-	// boardMoonSafari is Air's Moon Safari, an album of the Queue and Tracks boards.
-	boardMoonSafari = "Moon Safari"
-	// boardYear is the year of the boards' tracks.
-	boardYear = 1998
-	// boardVolume is the volume the boards' players show.
-	boardVolume = 0.72
+	// BoardArtist is the artist of the boards' tracks.
+	BoardArtist = "Massive Attack"
+	// BoardAlbum is the album of the boards' tracks.
+	BoardAlbum = "Mezzanine"
+	// BoardAir is Air, an artist of the Queue, Artists and Tracks boards.
+	BoardAir = "Air"
+	// BoardPortishead is Portishead, an artist of the Queue, Artists and Tracks boards.
+	BoardPortishead = "Portishead"
+	// BoardMoonSafari is Air's Moon Safari, an album of the Queue and Tracks boards.
+	BoardMoonSafari = "Moon Safari"
+	// BoardYear is the year of the boards' tracks.
+	BoardYear = 1998
+	// BoardVolume is the volume the boards' players show.
+	BoardVolume = 0.72
 )
 
 // State returns the sample playback state the design boards show: thirteen tracks from the
@@ -49,7 +49,7 @@ const (
 //nolint:mnd // The lengths are the boards' data.
 func State() playback.State {
 	// tracks lists the Mezzanine album tracks the design boards show, in queue order.
-	tracks := []boardTrack{
+	tracks := []BoardTrack{
 		{"Dissolved Girl", MinSec(6, 5)},
 		{"Man Next Door", MinSec(5, 55)},
 		{"Black Milk", MinSec(6, 20)},
@@ -83,7 +83,7 @@ func State() playback.State {
 //nolint:mnd // The lengths are the boards' data.
 func HistoryState() playback.State {
 	// played lists the tracks before the current one, in queue order.
-	played := []boardTrack{
+	played := []BoardTrack{
 		{"Angel", MinSec(6, 18)},
 		{"Risingson", MinSec(4, 58)},
 		{"Teardrop", MinSec(5, 29)},
@@ -132,11 +132,11 @@ func ServerState() playback.State {
 //
 // Returns:
 //   - queue.Item: the item, with no Ref.
-func localItem(track *boardTrack) queue.Item {
+func localItem(track *BoardTrack) queue.Item {
 	return queue.Item{
-		Source: source.LocalKey, Ref: "", Title: track.title, Artist: boardArtist, Album: boardAlbum, AlbumRef: "",
-		Genre: "", From: catalog.Origin{}, Format: audio.Format{}, Gain: audio.Gain{}, Year: boardYear, Disc: 0,
-		Number: 0, TrackCount: 0, Duration: track.length,
+		Source: source.LocalKey, Ref: "", Title: track.Title, Artist: BoardArtist, Album: BoardAlbum, AlbumRef: "",
+		Genre: "", From: catalog.Origin{}, Format: audio.Format{}, Gain: audio.Gain{}, Year: BoardYear, Disc: 0,
+		Number: 0, TrackCount: 0, Duration: track.Length,
 	}
 }
 
@@ -156,7 +156,7 @@ func playing(queued []queue.Entry, current uint64) playback.State {
 	return playback.State{
 		Err: nil, StreamTitle: "", Queue: queued, Stream: audio.Live{}, Gain: playback.AppliedGain{},
 		Version: 0, QueueVersion: 0, Seeks: 0, Current: current, Position: MinSec(2, 7),
-		Duration: MinSec(6, 5), Volume: boardVolume, Status: playback.StatusPlaying, Repeat: queue.RepeatAll,
+		Duration: MinSec(6, 5), Volume: BoardVolume, Status: playback.StatusPlaying, Repeat: queue.RepeatAll,
 		Shuffle:      false,
 		Reconnecting: false, Loading: false, Output: output.Device{Backend: "", Format: "", SampleRate: 0},
 	}

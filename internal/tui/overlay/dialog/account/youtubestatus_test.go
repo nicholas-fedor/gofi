@@ -11,7 +11,7 @@ import (
 
 	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
-	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 )
 
 // TestProbeStatus covers the status line of each thing the check of yt-dlp can find: yt-dlp and
@@ -30,7 +30,7 @@ func TestProbeStatus(t *testing.T) {
 		want  form.Status
 	}{
 		{
-			name: "deno", tools: designtest.BoardToolchain(),
+			name: "deno", tools: accounts.BoardToolchain(),
 			want: form.Status{Text: "yt-dlp 2026.08.19 · deno 2.9.7", Tone: form.ToneDone},
 		},
 		{

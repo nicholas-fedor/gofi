@@ -13,6 +13,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/source/kinds/youtube/browsers"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 )
 
@@ -38,15 +39,15 @@ func choiceNames(choices []browserChoice) []string {
 func TestBrowserChoices(t *testing.T) {
 	t.Parallel()
 
-	linux := browserChoices(designtest.BoardBrowsers(), "linux")
+	linux := browserChoices(accounts.BoardBrowsers(), "linux")
 	assert.Equal(t, []string{
 		"brave", "zen", "chrome", "chromium", "edge", "firefox", "floorp", "librewolf", "opera", "vivaldi",
 		"waterfox", "whale",
 	}, choiceNames(linux))
 	assert.Equal(t, 0, startBrowser(linux), "the first found")
-	assert.Equal(t, []string{designtest.BoardBraveProfile}, linux[0].profiles)
+	assert.Equal(t, []string{accounts.BoardBraveProfile}, linux[0].profiles)
 
-	mac := browserChoices(designtest.BoardBrowsers(), goosMac)
+	mac := browserChoices(accounts.BoardBrowsers(), goosMac)
 	assert.Contains(t, choiceNames(mac), "safari")
 
 	none := browserChoices(nil, "linux")
@@ -67,7 +68,7 @@ func TestYouTubeLandBrowsers(t *testing.T) {
 	d.landBrowsers(&browsersMsg{err: errors.New("canceled"), owner: d, found: nil})
 	assert.Equal(t, fallbackBrowser, d.browserName(), "a failed search changes nothing")
 
-	d.landBrowsers(&browsersMsg{err: nil, owner: d, found: designtest.BoardBrowsers()})
+	d.landBrowsers(&browsersMsg{err: nil, owner: d, found: accounts.BoardBrowsers()})
 	assert.Equal(t, "brave", d.browserName())
 
 	d.focus = browserControl
@@ -76,11 +77,11 @@ func TestYouTubeLandBrowsers(t *testing.T) {
 
 	d.focus = profileControl
 	designtest.Keys(t, dlg, keymap.Right)
-	assert.Equal(t, designtest.BoardZenProfile, d.profileName())
+	assert.Equal(t, accounts.BoardZenProfile, d.profileName())
 
-	d.landBrowsers(&browsersMsg{err: nil, owner: d, found: designtest.BoardBrowsers()})
+	d.landBrowsers(&browsersMsg{err: nil, owner: d, found: accounts.BoardBrowsers()})
 	assert.Equal(t, "zen", d.browserName(), "the user's choice stays")
-	assert.Equal(t, designtest.BoardZenProfile, d.profileTitle())
+	assert.Equal(t, accounts.BoardZenProfile, d.profileTitle())
 
 	_, _, ok := dlg.Land(browsersMsg{err: nil, owner: nil, found: nil})
 	assert.False(t, ok, "another dialog's browsers")
@@ -133,14 +134,14 @@ func TestYouTubeProfileMenu(t *testing.T) {
 	d.focus = profileControl
 
 	names, dimmed := d.menuEntries(profileControl)
-	assert.Equal(t, []string{lastUsedCopy, designtest.BoardBraveProfile}, names)
+	assert.Equal(t, []string{lastUsedCopy, accounts.BoardBraveProfile}, names)
 	assert.Equal(t, []bool{false, false}, dimmed)
 
 	designtest.Keys(t, dlg, keymap.Enter, keymap.Down, keymap.Space)
-	assert.Equal(t, designtest.BoardBraveProfile, d.profileName())
+	assert.Equal(t, accounts.BoardBraveProfile, d.profileName())
 
 	designtest.Keys(t, dlg, keymap.Left, keymap.Left)
-	assert.Equal(t, designtest.BoardBraveProfile, d.profileTitle(), "left goes round")
+	assert.Equal(t, accounts.BoardBraveProfile, d.profileTitle(), "left goes round")
 
 	browsers, gray := d.menuEntries(browserControl)
 	assert.Equal(t, "Brave", browsers[0])
@@ -155,7 +156,7 @@ func TestYouTubeKeepCookies(t *testing.T) {
 
 	_, d := browserMenuBoard(t)
 
-	d.keepCookies(browsers.Cookies{Browser: "brave", Profile: designtest.BoardBraveProfile})
+	d.keepCookies(browsers.Cookies{Browser: "brave", Profile: accounts.BoardBraveProfile})
 	assert.Equal(t, "brave", d.browserName())
 	assert.Equal(t, 1, d.profile)
 

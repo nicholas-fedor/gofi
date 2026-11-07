@@ -11,7 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/settings"
-	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 	sourcesview "github.com/nicholas-fedor/gofi/internal/tui/panel/sources"
@@ -186,7 +186,7 @@ func TestPaneFlip(t *testing.T) {
 
 		searched, ok := msgs[0].(sourcesview.SearchMsg)
 		require.True(t, ok, key)
-		assert.Equal(t, designtest.PlexKey, searched.Key)
+		assert.Equal(t, accounts.PlexKey, searched.Key)
 		assert.Equal(t, i%2 == 0, searched.On, "each key flips Plex, which starts out of search")
 
 		view.Update(searched)

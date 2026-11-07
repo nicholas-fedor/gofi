@@ -15,6 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/components/paging"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/table"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
@@ -132,7 +133,7 @@ func TestDrawPageTracks(t *testing.T) {
 
 	pal := designtest.Palette(t)
 	area := layout.Rect{Col: 0, Row: 0, Width: 96, Height: 29}
-	tracks := designtest.DetailTracks()
+	tracks := library.DetailTracks()
 	page := tracksPage(tracks)
 	cv := canvas.New(area.Width, area.Height, pal.Base)
 
@@ -179,7 +180,7 @@ func TestDrawPageNotes(t *testing.T) {
 	assert.Contains(t, strings.Split(cv.Plain(), "\n")[13], table.FailedCopy)
 
 	short := layout.Rect{Col: 0, Row: 0, Width: 96, Height: headRows + style.BorderCells + table.HeaderRows}
-	page := tracksPage(designtest.DetailTracks())
+	page := tracksPage(library.DetailTracks())
 
 	cv = canvas.New(short.Width, short.Height, pal.Base)
 	DrawPage(cv, &short, &page, pal)

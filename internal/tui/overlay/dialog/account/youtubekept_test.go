@@ -15,6 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/kinds/youtube/browsers"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 )
@@ -50,7 +51,7 @@ func TestYouTubeEditKeptGoogle(t *testing.T) {
 	adder := newFakeYouTube(t)
 	d, f := ytEdit(t, adder, both)
 
-	assert.Equal(t, designtest.BoardClientID, f.clientID.Text())
+	assert.Equal(t, accounts.BoardClientID, f.clientID.Text())
 	assert.Contains(t, keptPlain(t, d), form.UnchangedCopy)
 	assert.False(t, f.signsIn(), "the kept client signs in to nothing")
 

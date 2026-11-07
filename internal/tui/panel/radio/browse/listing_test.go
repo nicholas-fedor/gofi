@@ -9,7 +9,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/radio"
 )
 
 // TestBrowseListing covers what the caller reads of Browse:
@@ -38,7 +38,7 @@ func TestBrowseListing(t *testing.T) {
 
 	found, ok := r.bs.Station()
 	require.True(t, ok)
-	assert.Equal(t, designtest.BrowseStations()[0].Name, found.Name)
+	assert.Equal(t, radio.BrowseStations()[0].Name, found.Name)
 
 	var none *Browser
 

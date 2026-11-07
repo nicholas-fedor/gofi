@@ -14,7 +14,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/stations/directory"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/local"
-	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/radio"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/mocks"
@@ -28,11 +29,11 @@ type radioRig struct {
 	// ctrl is the controller mock, for setting expectations.
 	ctrl *mocks.MockControls
 	// editor records the stations the dialogs and Browse add, change and remove.
-	editor *designtest.Stations
+	editor *radio.Stations
 	// dir is the directory Browse asks.
-	dir *designtest.Directory
+	dir *radio.Directory
 	// noter records the stations played from Browse.
-	noter *designtest.Noter
+	noter *radio.Noter
 	// lister lists the Radio view's stations.
 	lister *fakeRadioLister
 }
@@ -48,7 +49,7 @@ type radioRig struct {
 func newRadioRig(t *testing.T) *radioRig {
 	t.Helper()
 
-	dir := designtest.NewDirectory(designtest.BrowseStations())
+	dir := radio.NewDirectory(radio.BrowseStations())
 	dir.TagList = []directory.Count{{Name: "eclectic", Code: "", Stations: 1523}, {Name: "jazz", Code: "", Stations: 900}}
 	dir.CountryList = []directory.Count{
 		{Name: "The United Kingdom Of Great Britain And Northern Ireland", Code: "GB", Stations: 4000},
@@ -57,7 +58,7 @@ func newRadioRig(t *testing.T) *radioRig {
 	dir.LanguageList = []directory.Count{{Name: "english", Code: "en", Stations: 20000}}
 
 	r := &radioRig{
-		m: nil, ctrl: nil, editor: designtest.NewStations(), noter: designtest.NewNoter(), lister: nil, dir: dir,
+		m: nil, ctrl: nil, editor: radio.NewStations(), noter: radio.NewNoter(), lister: nil, dir: dir,
 	}
 
 	r.m, r.ctrl, r.lister = radioRigModel(t, RadioOptions{Stations: r.editor, Directory: r.dir, Picks: r.noter})
@@ -82,7 +83,7 @@ func radioRigModel(t *testing.T, radioOpts RadioOptions) (*Model, *mocks.MockCon
 	themes, err := theme.Builtin()
 	require.NoError(t, err)
 
-	files := &fakeBrowser{listing: designtest.BoardAlbums(), total: designtest.AlbumsCount}
+	files := &fakeBrowser{listing: library.BoardAlbums(), total: library.AlbumsCount}
 	ctrl := mocks.NewMockControls(t)
 	m := newModel(t.Context(), ctrl, &modelOptions{
 		Listed: []source.Connection{{

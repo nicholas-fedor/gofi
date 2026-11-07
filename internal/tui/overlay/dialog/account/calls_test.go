@@ -19,6 +19,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/subsonic"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	accountstest "github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/mocks"
 	signindialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/signin"
@@ -30,7 +31,7 @@ import (
 func TestDialogTest(t *testing.T) {
 	t.Parallel()
 
-	adder := designtest.NewSubsonic()
+	adder := accountstest.NewSubsonic()
 	d := filledDialog(t, subsonicOver(t, adder))
 
 	d.focus.At = d.Control(TestControl)
@@ -61,7 +62,7 @@ func TestDialogTest(t *testing.T) {
 func TestDialogAdd(t *testing.T) {
 	t.Parallel()
 
-	adder := designtest.NewSubsonic()
+	adder := accountstest.NewSubsonic()
 	d := filledDialog(t, subsonicOver(t, adder))
 
 	cmd, closed := d.Key(keymap.Enter, "")
@@ -87,7 +88,7 @@ func TestDialogAdd(t *testing.T) {
 func TestDialogSignIn(t *testing.T) {
 	t.Parallel()
 
-	adder := designtest.NewSubsonic()
+	adder := accountstest.NewSubsonic()
 	d := NewSignIn(deps(t, subsonicOver(t, adder)), Subsonic(), boardServer())
 	d.Paste(designtest.BoardPassword)
 
@@ -107,7 +108,7 @@ func TestDialogSignIn(t *testing.T) {
 func TestDialogFailures(t *testing.T) {
 	t.Parallel()
 
-	adder := designtest.NewSubsonic()
+	adder := accountstest.NewSubsonic()
 	d := New(deps(t, subsonicOver(t, adder)), Subsonic())
 
 	d.focus.At = d.Control(ActionControl)
@@ -266,7 +267,7 @@ func TestRename(t *testing.T) {
 
 	d.name = form.NewInput("Den")
 
-	editor.EXPECT().Rename(mock.Anything, designtest.PlexKey, "Den").
+	editor.EXPECT().Rename(mock.Anything, accountstest.PlexKey, "Den").
 		Return(accounts.Account{}, accounts.ErrExists).Once()
 
 	cmd, _ = d.rename()
@@ -277,7 +278,7 @@ func TestRename(t *testing.T) {
 	assert.False(t, designtest.Landed(t, d, cmd))
 	assert.Equal(t, form.Status{Text: status.NameTakenCopy, Tone: form.ToneFailed}, d.status)
 
-	editor.EXPECT().Rename(mock.Anything, designtest.PlexKey, "Den").Return(accounts.Account{}, nil).Once()
+	editor.EXPECT().Rename(mock.Anything, accountstest.PlexKey, "Den").Return(accounts.Account{}, nil).Once()
 
 	d.focus.At = d.Control(NameControl)
 	cmd, _ = d.press()

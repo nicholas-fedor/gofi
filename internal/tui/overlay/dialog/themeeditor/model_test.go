@@ -12,6 +12,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/settings"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/status"
@@ -23,10 +24,10 @@ import (
 func newBoardEditor(t *testing.T, id string) *Dialog {
 	t.Helper()
 
-	from, err := theme.Resolve(designtest.BuiltinThemes(t), id, theme.Dark)
+	from, err := theme.Resolve(settings.BuiltinThemes(t), id, theme.Dark)
 	require.NoError(t, err)
 
-	return New(boardDeps(t), from, designtest.BuiltinThemes(t))
+	return New(boardDeps(t), from, settings.BuiltinThemes(t))
 }
 
 // boardDeps returns what the boards' editors call: a fake keeper and a paint that does nothing.
@@ -34,7 +35,7 @@ func newBoardEditor(t *testing.T, id string) *Dialog {
 func boardDeps(t *testing.T) Deps {
 	t.Helper()
 
-	return Deps{Keeper: designtest.NewThemeKeeper(nil), Run: designtest.Run(t), Paint: func() {}}
+	return Deps{Keeper: settings.NewThemeKeeper(nil), Run: designtest.Run(t), Paint: func() {}}
 }
 
 // editorBoard returns the theme editor as the boards show it. It is a copy of gofi Dark with the
@@ -45,7 +46,7 @@ func editorBoard(t *testing.T, accent string) *Dialog {
 
 	editor := newBoardEditor(t, "gofi-dark")
 
-	for range designtest.BoardAccentRow {
+	for range settings.BoardAccentRow {
 		editor.Key(keymap.Down, "")
 	}
 
@@ -80,8 +81,8 @@ func TestNew(t *testing.T) {
 	assert.Equal(t, []theme.Appearance{theme.Auto, theme.Dark, theme.Light}, terminal.modes)
 	assert.Equal(t, "default", terminal.hex.Text())
 
-	own := designtest.UserTheme(t)
-	inPlace := NewEdit(boardDeps(t), own, append(designtest.BuiltinThemes(t), own))
+	own := settings.UserTheme(t)
+	inPlace := NewEdit(boardDeps(t), own, append(settings.BuiltinThemes(t), own))
 	assert.Equal(t, editThemeTitle, inPlace.title)
 	assert.Equal(t, "Dusk", inPlace.name.Text())
 	assert.Equal(t, "dusk", inPlace.draft.ID)
@@ -97,7 +98,7 @@ func TestNew(t *testing.T) {
 func TestThemeEditorLand(t *testing.T) {
 	t.Parallel()
 
-	editor := editorBoard(t, designtest.BoardAccent)
+	editor := editorBoard(t, settings.BoardAccent)
 	editor.busy, editor.gen = true, 2
 
 	_, closed, ok := editor.Land(SavedMsg{Err: nil, Owner: editor, Saved: editor.draft, Path: "", Gen: 1})

@@ -9,7 +9,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/settings"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	confirmdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/confirm"
@@ -28,7 +28,7 @@ func TestThemeEditorCancel(t *testing.T) {
 	assert.True(t, closed, "nothing changed, so esc closes at once")
 
 	for _, back := range []string{keymap.Cancel, keymap.Esc} {
-		editor := editorBoard(t, designtest.BoardAccent)
+		editor := editorBoard(t, settings.BoardAccent)
 
 		_, closed = editor.Key(keymap.Esc, "")
 		assert.False(t, closed)
@@ -40,7 +40,7 @@ func TestThemeEditorCancel(t *testing.T) {
 		_, closed = editor.Key(back, "")
 		assert.False(t, closed, "%s goes back", back)
 		assert.Nil(t, editor.confirm)
-		assert.Equal(t, designtest.BoardAccent, editor.values[theme.Accent], "going back keeps the edits")
+		assert.Equal(t, settings.BoardAccent, editor.values[theme.Accent], "going back keeps the edits")
 	}
 
 	for name, discard := range map[string]func(*Dialog) bool{
@@ -60,12 +60,12 @@ func TestThemeEditorCancel(t *testing.T) {
 			return shut
 		},
 	} {
-		editor := editorBoard(t, designtest.BoardAccent)
+		editor := editorBoard(t, settings.BoardAccent)
 		editor.Key(keymap.Esc, "")
 		assert.True(t, discard(editor), "%s discards", name)
 	}
 
-	editor := editorBoard(t, designtest.BoardAccent)
+	editor := editorBoard(t, settings.BoardAccent)
 	_, closed = editor.Click(confirmdialog.ActionControl)
 	assert.False(t, closed, "a click on the confirm's place does nothing while it is closed")
 }

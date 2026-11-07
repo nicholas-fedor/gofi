@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
-	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/radio"
 )
 
 // TestNew covers the dialog as it opens:
@@ -22,8 +22,8 @@ import (
 func TestNew(t *testing.T) {
 	t.Parallel()
 
-	listed := designtest.ImportPlaylist()[4:]
-	d := New(deps(t, designtest.NewStations()), listed)
+	listed := radio.ImportPlaylist()[4:]
+	d := New(deps(t, radio.NewStations()), listed)
 
 	assert.True(t, d.path.Empty())
 	assert.Nil(t, d.entries)

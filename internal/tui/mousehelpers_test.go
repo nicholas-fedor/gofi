@@ -15,6 +15,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/local"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/mocks"
@@ -38,9 +40,9 @@ type mouseRig struct {
 	// server is the browser of the server, the second source.
 	server *fakeBrowser
 	// tested is the server's searcher, which counts its tests.
-	tested *designtest.TestedServer
+	tested *accounts.TestedServer
 	// admin is the Sources view's admin, which records the removals.
-	admin *designtest.SourceAdmin
+	admin *accounts.SourceAdmin
 	// clock is the clock double-clicks are timed with.
 	clock *testClock
 }
@@ -74,8 +76,8 @@ func newMouseRig(t *testing.T, width, height int) *mouseRig {
 	t.Helper()
 
 	files := &fakeBrowser{
-		err: nil, listing: designtest.BoardAlbums(), byArtist: nil, tracks: designtest.DetailTracks(), queries: nil,
-		albumCtxErrs: nil, refs: nil, trackCtxErrs: nil, total: designtest.AlbumsCount,
+		err: nil, listing: library.BoardAlbums(), byArtist: nil, tracks: library.DetailTracks(), queries: nil,
+		albumCtxErrs: nil, refs: nil, trackCtxErrs: nil, total: library.AlbumsCount,
 	}
 
 	return rigOver(t, width, height, files, files)
@@ -101,8 +103,8 @@ func rigOver(t *testing.T, width, height int, browser source.Browser, files *fak
 	require.NoError(t, err)
 
 	server := listingBrowser("server:1", 30, 30)
-	tested := &designtest.TestedServer{Err: nil, Tests: 0}
-	admin := designtest.NewSourceAdmin()
+	tested := &accounts.TestedServer{Err: nil, Tests: 0}
+	admin := accounts.NewSourceAdmin()
 
 	ctrl := mocks.NewMockControls(t)
 	m := newModel(t.Context(), ctrl, &modelOptions{
@@ -121,7 +123,7 @@ func rigOver(t *testing.T, width, height int, browser source.Browser, files *fak
 
 	clock := &testClock{now: time.Date(2026, time.October, 9, 12, 0, 0, 0, time.UTC)}
 	m.pointer.clock = clock.read
-	m.view.now = designtest.BoardNow
+	m.view.now = library.BoardNow
 
 	drain(t, m, send(m, tea.WindowSizeMsg{Width: width, Height: height}))
 

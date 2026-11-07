@@ -20,6 +20,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/radio"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
@@ -120,7 +121,7 @@ func TestRadioChanged(t *testing.T) {
 func TestRadioUpdateRoutes(t *testing.T) {
 	t.Parallel()
 
-	st := designtest.RadioPlayback()
+	st := radio.Playback()
 	s := newEmpty(t, time.Now)
 
 	_, ok := s.Update(panel.PlaybackMsg{State: &st})
@@ -143,7 +144,7 @@ func TestRadioUpdateRoutes(t *testing.T) {
 	cmd, ok := browsing.Update(tea.PasteMsg{Content: "jazz\nfunk"})
 	assert.True(t, ok)
 	assert.NotNil(t, cmd, "the paste starts the pause before the search")
-	area := designtest.RadioPanel()
+	area := radio.Panel()
 	assert.Contains(t, drawnRadio(t, area.Width, area.Height, &playback.State{}, browsing).Plain(), "jazz funk",
 		"the field takes one line")
 
@@ -201,13 +202,13 @@ func failedPlayback(st *playback.State, name, stream string) playback.State {
 func TestRadioNoteFailures(t *testing.T) {
 	t.Parallel()
 
-	st := designtest.RadioPlayback()
+	st := radio.Playback()
 	s := boardView(t, &st)
 
-	base := designtest.RadioPlayback()
-	failed := failedPlayback(&base, "SomaFM · Groove Salad", designtest.RadioStream)
+	base := radio.Playback()
+	failed := failedPlayback(&base, "SomaFM · Groove Salad", radio.RadioStream)
 	s.observe(&failed)
-	assert.Equal(t, map[string]bool{designtest.RadioStream: true}, s.failedStreams())
+	assert.Equal(t, map[string]bool{radio.RadioStream: true}, s.failedStreams())
 
 	marks := s.failedStreams()
 	clear(marks)
@@ -218,7 +219,7 @@ func TestRadioNoteFailures(t *testing.T) {
 		"redialing": func(again *playback.State) { again.Reconnecting = true },
 		"paused":    func(again *playback.State) { again.Status = playback.StatusPaused },
 	} {
-		again := designtest.RadioPlayback()
+		again := radio.Playback()
 		change(&again)
 		s.observe(&again)
 		assert.Len(t, s.failedStreams(), 1, name)
@@ -234,7 +235,7 @@ func TestDrawRadioFailedStation(t *testing.T) {
 	t.Parallel()
 
 	pal := designtest.Palette(t)
-	st := designtest.RadioPlayback()
+	st := radio.Playback()
 	s := boardView(t, &st)
 	station := s.Stations()[1]
 
@@ -242,7 +243,7 @@ func TestDrawRadioFailedStation(t *testing.T) {
 	s.observe(&failed)
 	s.observe(&st)
 
-	area := designtest.RadioPanel()
+	area := radio.Panel()
 	cv := drawnRadio(t, area.Width, area.Height, &st, s)
 	plain := strings.Split(cv.Plain(), "\n")
 	rows := strings.Split(cv.Render(), "\n")

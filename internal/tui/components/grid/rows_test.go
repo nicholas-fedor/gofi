@@ -12,6 +12,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/table"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
@@ -42,7 +43,7 @@ func TestRows(t *testing.T) {
 		Cells: []string{"+ New playlist"}, Note: nil, Playing: false, Pending: true, Favorite: false, Failed: false,
 	}
 	ends := Ends{Last: &last, Loading: " loading albums from Local", Empty: "No albums yet"}
-	albums := designtest.BoardAlbums()[:2]
+	albums := library.BoardAlbums()[:2]
 
 	waiting := listOf(pagerOf(albums, len(albums)))
 	rows := Rows(waiting, 0, 3, titleRow, &ends, pal)

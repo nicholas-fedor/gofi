@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
-	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/radio"
 )
 
 // TestNew covers the station dialogs as they open, both with the focus on the name and no status
@@ -20,7 +20,7 @@ import (
 func TestNew(t *testing.T) {
 	t.Parallel()
 
-	add := New(deps(t, designtest.NewStations()))
+	add := New(deps(t, radio.NewStations()))
 	assert.Equal(t, addStationCopy, add.Title())
 	assert.Empty(t, add.Name())
 	assert.Equal(t, Station{Name: "", URL: "", Genre: "", Country: ""}, add.Station())
@@ -29,7 +29,7 @@ func TestNew(t *testing.T) {
 	assert.Equal(t, form.Status{Text: "", Tone: form.ToneNone}, add.Status())
 
 	station := ntsRadio()
-	edit := NewEdit(deps(t, designtest.NewStations()), &station)
+	edit := NewEdit(deps(t, radio.NewStations()), &station)
 	assert.Equal(t, editStationCopy, edit.Title())
 	assert.Equal(t, "NTS Radio 1", edit.Name())
 	assert.Equal(t, station, edit.Station())

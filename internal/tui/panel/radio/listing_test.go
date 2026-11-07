@@ -16,7 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/store"
-	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/radio"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/radio/browse"
 )
@@ -76,7 +76,7 @@ func TestRadioFocused(t *testing.T) {
 	assert.Equal(t, favorites.KindStation, row.Kind)
 	require.NotNil(t, row.Found)
 	assert.Nil(t, row.Station)
-	assert.Equal(t, designtest.BrowseStations()[0].Name, row.Found.Name)
+	assert.Equal(t, radio.BrowseStations()[0].Name, row.Found.Name)
 
 	_, ok = browsingOver(t, nil).Focused()
 	assert.False(t, ok, "Browse with no station loaded has no row")

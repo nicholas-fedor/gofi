@@ -16,7 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 )
 
@@ -65,7 +65,7 @@ func TestUpdate(t *testing.T) {
 
 	require.NotNil(t, openActive(state))
 
-	page := catalog.Page[catalog.Track]{Items: designtest.TrackListing(source.LocalKey, 3), Total: 3}
+	page := catalog.Page[catalog.Track]{Items: library.TrackListing(source.LocalKey, 3), Total: 3}
 	cmd, ok := state.Update(pageMsg{Err: nil, Key: source.LocalKey, Page: page, Index: 0, Gen: 1})
 	assert.True(t, ok)
 	assert.Nil(t, cmd)

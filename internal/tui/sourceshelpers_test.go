@@ -19,6 +19,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/sourcecard"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	accountstest "github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 	"github.com/nicholas-fedor/gofi/internal/tui/lineup"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 	sourcesview "github.com/nicholas-fedor/gofi/internal/tui/panel/sources"
@@ -32,7 +33,7 @@ type sourcesBoard struct {
 	// view is the Sources view.
 	view *sourcesview.State
 	// admin is the admin the view reads its details from.
-	admin *designtest.SourceAdmin
+	admin *accountstest.SourceAdmin
 }
 
 // boardSource is a source that joins the Sources board's, with the account its details come
@@ -45,7 +46,7 @@ type boardSource struct {
 }
 
 // The fake stands in for a connected server's searcher.
-var _ source.Searcher = (*designtest.TestedServer)(nil)
+var _ source.Searcher = (*accountstest.TestedServer)(nil)
 
 // show puts the board's Sources view on the Sources tab of vw, with the sidebar listing its
 // sources.
@@ -87,7 +88,7 @@ func testSources(t *testing.T, list []source.Connection) *sourcesview.State {
 
 	log := zerolog.Nop()
 
-	return sourcesViewOf(t, lineup.New(t.Context(), list), designtest.NewSourceAdmin(), &log)
+	return sourcesViewOf(t, lineup.New(t.Context(), list), accountstest.NewSourceAdmin(), &log)
 }
 
 // loggedSources returns the Sources view of list with an admin that answers nothing, whose calls
@@ -95,10 +96,10 @@ func testSources(t *testing.T, list []source.Connection) *sourcesview.State {
 // the buffer its failures are logged to.
 func loggedSources(
 	t *testing.T, list []source.Connection,
-) (*sourcesview.State, *lineup.Lineup, *designtest.SourceAdmin, *bytes.Buffer) {
+) (*sourcesview.State, *lineup.Lineup, *accountstest.SourceAdmin, *bytes.Buffer) {
 	t.Helper()
 
-	admin := designtest.NewSourceAdmin()
+	admin := accountstest.NewSourceAdmin()
 
 	var out bytes.Buffer
 
@@ -111,14 +112,14 @@ func loggedSources(
 // boardLineup returns the sources the Sources board lists. The local files, Jellyfin and Navidrome
 // are connected and in search. Plex is out of search with its credentials missing. Jellyfin and
 // Navidrome answer their tests through server.
-func boardLineup(server *designtest.TestedServer) []source.Connection {
+func boardLineup(server *accountstest.TestedServer) []source.Connection {
 	return []source.Connection{
 		{
 			Browser: nil, Searcher: nil, Err: nil, Key: source.LocalKey, Name: localName, Kind: source.LocalKey,
 			Status: source.StatusConnected, InSearch: true,
 		},
 		{
-			Browser: nil, Searcher: server, Test: server.Test, Err: nil, Key: designtest.JellyfinKey, Name: "Jellyfin",
+			Browser: nil, Searcher: server, Test: server.Test, Err: nil, Key: accountstest.JellyfinKey, Name: "Jellyfin",
 			Kind: accounts.KindJellyfin, Status: source.StatusConnected, InSearch: true,
 		},
 		{
@@ -127,7 +128,7 @@ func boardLineup(server *designtest.TestedServer) []source.Connection {
 		},
 		{
 			Browser: source.Unreachable{Err: nil}, Searcher: source.Unreachable{Err: nil},
-			Err: fmt.Errorf("connect Plex: %w: %w", source.ErrSignIn, secrets.ErrNotFound), Key: designtest.PlexKey,
+			Err: fmt.Errorf("connect Plex: %w: %w", source.ErrSignIn, secrets.ErrNotFound), Key: accountstest.PlexKey,
 			Name: "Plex", Kind: accounts.KindPlex, Status: source.StatusSignIn, InSearch: false,
 		},
 	}
@@ -147,17 +148,17 @@ func boardLineup(server *designtest.TestedServer) []source.Connection {
 func boardSources(t *testing.T, more ...boardSource) *sourcesBoard {
 	t.Helper()
 
-	set := lineup.New(t.Context(), boardLineup(&designtest.TestedServer{Err: nil, Tests: 0}))
-	admin := designtest.BoardSourceAdmin()
+	set := lineup.New(t.Context(), boardLineup(&accountstest.TestedServer{Err: nil, Tests: 0}))
+	admin := accountstest.BoardSourceAdmin()
 
 	for _, each := range more {
 		set.Add(&each.src)
 		admin.Listed = append(admin.Listed, each.acct)
 	}
 
-	set.Tallied(source.LocalKey, lineup.Albums, designtest.LocalAlbums)
-	set.Tallied(designtest.JellyfinKey, lineup.Albums, designtest.JellyfinAlbums)
-	set.Tallied(designtest.ServerKey, lineup.Albums, designtest.ServerAlbums)
+	set.Tallied(source.LocalKey, lineup.Albums, accountstest.LocalAlbums)
+	set.Tallied(accountstest.JellyfinKey, lineup.Albums, accountstest.JellyfinAlbums)
+	set.Tallied(designtest.ServerKey, lineup.Albums, accountstest.ServerAlbums)
 
 	log := zerolog.Nop()
 	s := sourcesViewOf(t, set, admin, &log)
@@ -165,7 +166,7 @@ func boardSources(t *testing.T, more ...boardSource) *sourcesBoard {
 	_, ok := s.Update(s.Open()())
 	require.True(t, ok)
 
-	s.Scan(true, designtest.ScanPercent)
+	s.Scan(true, accountstest.ScanPercent)
 	s.Watch(&source.WatchStatus{Folders: nil, PollEvery: 0, Watching: true, Missing: false})
 	s.Follow(designtest.ServerKey)
 
@@ -181,7 +182,7 @@ func boardSources(t *testing.T, more ...boardSource) *sourcesBoard {
 // Returns:
 //   - boardSource: the source and its account.
 func youtubeBoardSource(acct accounts.Account) boardSource {
-	tested := &designtest.TestedServer{Err: nil, Tests: 0}
+	tested := &accountstest.TestedServer{Err: nil, Tests: 0}
 
 	return boardSource{
 		src: source.Connection{
@@ -205,7 +206,7 @@ func youtubeBoardSource(acct accounts.Account) boardSource {
 func youtubeSourcesBoard(t *testing.T) *sourcesBoard {
 	t.Helper()
 
-	board := boardSources(t, youtubeBoardSource(designtest.YouTubeGoogleAccount()))
+	board := boardSources(t, youtubeBoardSource(accountstest.YouTubeGoogleAccount()))
 	board.set.Tallied(boardYouTubeKey, lineup.Playlists, boardPlaylistCount)
 
 	return board
@@ -224,7 +225,7 @@ func youtubeSourcesBoard(t *testing.T) *sourcesBoard {
 func youtubeGoogleOffBoard(t *testing.T) *sourcesBoard {
 	t.Helper()
 
-	return boardSources(t, youtubeBoardSource(designtest.YouTubeGoogleOffAccount()))
+	return boardSources(t, youtubeBoardSource(accountstest.YouTubeGoogleOffAccount()))
 }
 
 // cardBadge returns the status the card of the source with key shows.

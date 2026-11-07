@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/settings"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 )
@@ -19,9 +20,9 @@ import (
 func TestSpec(t *testing.T) {
 	t.Parallel()
 
-	themes := func() []*theme.Theme { return designtest.BuiltinThemes(t) }
+	themes := func() []*theme.Theme { return settings.BuiltinThemes(t) }
 	rt := &panel.Runtime{Run: designtest.Run(t)}
-	spec := Spec(designtest.NewThemeKeeper(nil), themes)
+	spec := Spec(settings.NewThemeKeeper(nil), themes)
 
 	opened, cmd, ok := spec.Open(rt, panel.ImportThemeMsg{})
 	require.True(t, ok)

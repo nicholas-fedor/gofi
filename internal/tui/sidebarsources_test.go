@@ -16,7 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/chrome"
-	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/lineup"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel"
@@ -419,18 +419,18 @@ func TestArtistListingCounts(t *testing.T) {
 		expected       int
 	}{
 		{
-			name: "reported total", artists: designtest.ArtistsCount, total: designtest.ArtistsCount,
-			expected: designtest.ArtistsCount,
+			name: "reported total", artists: library.ArtistsCount, total: library.ArtistsCount,
+			expected: library.ArtistsCount,
 		},
 		{name: "short listing", artists: 30, total: catalog.TotalUnknown, expected: 30},
-		{name: "more to come", artists: designtest.ArtistsCount, total: catalog.TotalUnknown, expected: -1},
+		{name: "more to come", artists: library.ArtistsCount, total: catalog.TotalUnknown, expected: -1},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			files := designtest.ArtistsBoard()
+			files := library.ArtistsBoard()
 			files.ArtistList, files.Total = files.ArtistList[:tt.artists], tt.total
 
 			s, set, _ := newModelArtists(t, chrome.PanelHeight(36), files)

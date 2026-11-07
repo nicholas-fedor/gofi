@@ -19,7 +19,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/paging"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/table"
-	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel"
@@ -172,7 +172,7 @@ func serverSorts() []catalog.AlbumSort {
 // newState returns the Albums view of the local files in the full layout's main panel. The local
 // files come from files and offer the local orders. Favorites only is offered and lists the
 // favorites favs lists. The view shows the source but has loaded nothing.
-func newState(t *testing.T, files, favs *designtest.AlbumsBrowser) (*State, *fakeLineup) {
+func newState(t *testing.T, files, favs *library.AlbumsBrowser) (*State, *fakeLineup) {
 	t.Helper()
 
 	src := source.Connection{
@@ -187,7 +187,7 @@ func newState(t *testing.T, files, favs *designtest.AlbumsBrowser) (*State, *fak
 
 	s := New(&panel.Runtime{
 		Player: viewmocks.NewMockPlayer(t), Lineup: lineup, Favorites: liked, Call: testCall(t), Load: testLoad,
-		State: nil, Gone: nil, Now: designtest.BoardNow,
+		State: nil, Gone: nil, Now: library.BoardNow,
 	})
 
 	// The panel is measured before the source shows, which drops what the measure asked for.
@@ -202,11 +202,11 @@ func newState(t *testing.T, files, favs *designtest.AlbumsBrowser) (*State, *fak
 func boardState(t *testing.T) (*State, *fakeLineup) {
 	t.Helper()
 
-	files := &designtest.AlbumsBrowser{Listing: designtest.BoardAlbums(), Total: designtest.AlbumsCount}
+	files := &library.AlbumsBrowser{Listing: library.BoardAlbums(), Total: library.AlbumsCount}
 	s, lineup := newState(t, files, files)
 
 	settle(t, s, s.Load())
-	s.albums.Point(designtest.AlbumsCursor)
+	s.albums.Point(library.AlbumsCursor)
 
 	return s, lineup
 }
@@ -350,8 +350,8 @@ func TestRescan(t *testing.T) {
 
 	s.rescan()
 
-	assert.Equal(t, designtest.BoardAlbums()[designtest.AlbumsCursor].Ref, s.held)
-	assert.Equal(t, designtest.AlbumsCursor, s.Cursor(), "the cursor stays")
+	assert.Equal(t, library.BoardAlbums()[library.AlbumsCursor].Ref, s.held)
+	assert.Equal(t, library.AlbumsCursor, s.Cursor(), "the cursor stays")
 
 	length, _ := s.Length()
 	assert.Zero(t, length, "the listing is dropped")
@@ -369,7 +369,7 @@ func TestKeep(t *testing.T) {
 	s.held = "nowhere"
 
 	s.keep()
-	assert.Equal(t, designtest.AlbumsCursor, s.Cursor())
+	assert.Equal(t, library.AlbumsCursor, s.Cursor())
 	assert.Equal(t, "nowhere", s.held)
 
 	s.held = "7"
@@ -403,8 +403,8 @@ func TestResize(t *testing.T) {
 func TestFilter(t *testing.T) {
 	t.Parallel()
 
-	s, _ := newState(t, &designtest.AlbumsBrowser{}, nil)
-	artist := Artist{Ref: designtest.AlbumsArtist, Name: designtest.AlbumsArtist}
+	s, _ := newState(t, &library.AlbumsBrowser{}, nil)
+	artist := Artist{Ref: library.AlbumsArtist, Name: library.AlbumsArtist}
 
 	s.Filter(artist)
 	assert.Equal(t, artist, s.Artist())
@@ -422,7 +422,7 @@ func TestOrders(t *testing.T) {
 	t.Parallel()
 
 	added := []catalog.AlbumSort{catalog.SortAdded}
-	every, one := Artist{Ref: "", Name: ""}, Artist{Ref: "ar-1", Name: designtest.AlbumsArtist}
+	every, one := Artist{Ref: "", Name: ""}, Artist{Ref: "ar-1", Name: library.AlbumsArtist}
 
 	// tests lists the orders offered and chosen, with the orders the menu lists and uses.
 	tests := []struct {

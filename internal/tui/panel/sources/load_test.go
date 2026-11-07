@@ -21,6 +21,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/youtube"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/sourcecard"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	accountstest "github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 )
@@ -35,7 +36,7 @@ var errDetails = errors.New("database is locked")
 func TestSourcesOpen(t *testing.T) {
 	t.Parallel()
 
-	s, _, admin, out := newTestState(t, boardList(&designtest.TestedServer{Err: nil, Tests: 0}))
+	s, _, admin, out := newTestState(t, boardList(&accountstest.TestedServer{Err: nil, Tests: 0}))
 
 	admin.Listed = []accounts.Account{
 		{
@@ -54,7 +55,7 @@ func TestSourcesOpen(t *testing.T) {
 	want := details{
 		servers: map[string]Server{
 			designtest.ServerKey: {URL: "https://music.home.lan", User: "nick", Method: subsonickind.MethodPassword},
-			designtest.PlexKey:   {URL: "https://plex.home.lan:32400", User: "", Method: ""},
+			accountstest.PlexKey: {URL: "https://plex.home.lan:32400", User: "", Method: ""},
 			"youtube:5":          {URL: youtube.Home, User: "", Method: ""},
 			"youtube:6":          {URL: youtube.Home, User: "", Method: ""},
 		},
@@ -101,7 +102,7 @@ func TestSourcesOpen(t *testing.T) {
 func TestLandAccount(t *testing.T) {
 	t.Parallel()
 
-	s, lineup, _, logs := newTestState(t, boardList(&designtest.TestedServer{Err: nil, Tests: 0}))
+	s, lineup, _, logs := newTestState(t, boardList(&accountstest.TestedServer{Err: nil, Tests: 0}))
 
 	added := source.Connection{Key: "subsonic:8", Name: "Den", Kind: "subsonic"}
 
@@ -170,7 +171,7 @@ func delivered(cmd tea.Cmd) []tea.Msg {
 func TestKeptGoogleDetails(t *testing.T) {
 	t.Parallel()
 
-	s, _, admin, _ := newTestState(t, boardList(&designtest.TestedServer{Err: nil, Tests: 0}))
+	s, _, admin, _ := newTestState(t, boardList(&accountstest.TestedServer{Err: nil, Tests: 0}))
 	google := []string{youtubekind.FieldClientID, youtubekind.FieldClientSecret, youtubekind.FieldRefreshToken}
 	cookies := map[string]string{"mode": "cookies", "browser": "firefox"}
 
@@ -197,7 +198,7 @@ func TestKeptGoogleDetails(t *testing.T) {
 func TestServerMethods(t *testing.T) {
 	t.Parallel()
 
-	s, _, admin, _ := newTestState(t, boardList(&designtest.TestedServer{Err: nil, Tests: 0}))
+	s, _, admin, _ := newTestState(t, boardList(&accountstest.TestedServer{Err: nil, Tests: 0}))
 
 	admin.Listed = []accounts.Account{
 		{ID: 3, Kind: accounts.KindSubsonic, Name: "Key", URL: "https://music.home.lan", Fields: []string{"apikey"}},

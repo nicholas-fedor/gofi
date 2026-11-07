@@ -18,6 +18,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/components/paging"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/table"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/playlists"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel"
@@ -30,16 +32,16 @@ import (
 func TestOpen(t *testing.T) {
 	t.Parallel()
 
-	lister, server := youtubeLister(), &designtest.PlaylistLister{Listing: designtest.ServerPlaylistRows()}
+	lister, server := youtubeLister(), &playlists.PlaylistLister{Listing: playlists.ServerPlaylistRows()}
 	r := newRig(t, nil, youtubeSource(lister), serverSource(server))
 
 	assert.Empty(t, r.open(t))
 
-	assert.Equal(t, designtest.YouTubeKey, r.s.SourceKey())
+	assert.Equal(t, accounts.YouTubeKey, r.s.SourceKey())
 	assert.Equal(t, "YouTube", r.s.SourceName())
 	assert.Equal(t, []catalog.ListQuery{{Offset: 0, Limit: paging.DefaultPageSize}}, lister.Pages)
-	assert.Equal(t, []report{{err: nil, key: designtest.YouTubeKey, gen: lineupGen}}, r.lineup.reports)
-	assert.Equal(t, map[string]int{designtest.YouTubeKey: 14}, r.lineup.tallies)
+	assert.Equal(t, []report{{err: nil, key: accounts.YouTubeKey, gen: lineupGen}}, r.lineup.reports)
+	assert.Equal(t, map[string]int{accounts.YouTubeKey: 14}, r.lineup.tallies)
 
 	length, more := r.s.playlists.Length()
 	assert.Equal(t, 14, length)
@@ -59,11 +61,11 @@ func TestOpen(t *testing.T) {
 func TestChoose(t *testing.T) {
 	t.Parallel()
 
-	lister, server := youtubeLister(), &designtest.PlaylistLister{Listing: designtest.ServerPlaylistRows()}
+	lister, server := youtubeLister(), &playlists.PlaylistLister{Listing: playlists.ServerPlaylistRows()}
 	r := newRig(t, nil, youtubeSource(lister), serverSource(server))
 	r.open(t)
 
-	assert.Nil(t, r.s.Choose(designtest.YouTubeKey), "the view lists it already")
+	assert.Nil(t, r.s.Choose(accounts.YouTubeKey), "the view lists it already")
 	assert.Nil(t, r.s.Choose(source.LocalKey), "the local files list no playlists")
 
 	r.s.playlists.Point(4)
@@ -72,7 +74,7 @@ func TestChoose(t *testing.T) {
 	assert.Equal(t, designtest.ServerKey, r.s.SourceKey())
 	assert.Equal(t, 0, r.s.playlists.Cursor(), "from the first playlist")
 	assert.Len(t, server.Pages, 1)
-	assert.Equal(t, designtest.ServerPlaylists, r.lineup.tallies[designtest.ServerKey])
+	assert.Equal(t, playlists.ServerPlaylists, r.lineup.tallies[designtest.ServerKey])
 }
 
 // TestStep covers [ and ] stepping through the sources in the source menu's order, wrapping
@@ -81,7 +83,7 @@ func TestStep(t *testing.T) {
 	t.Parallel()
 
 	r := newRig(t, ownLibrary(), ownSource(ownLister()),
-		serverSource(&designtest.PlaylistLister{Listing: designtest.ServerPlaylistRows()}), youtubeSource(youtubeLister()))
+		serverSource(&playlists.PlaylistLister{Listing: playlists.ServerPlaylistRows()}), youtubeSource(youtubeLister()))
 	r.open(t)
 	require.Equal(t, source.PlaylistsKey, r.s.SourceKey(), "gofi's own playlists come first")
 
@@ -90,7 +92,7 @@ func TestStep(t *testing.T) {
 
 	settle(t, r.s, r.s.Step(-1))
 	settle(t, r.s, r.s.Step(-1))
-	assert.Equal(t, designtest.YouTubeKey, r.s.SourceKey(), "[ wraps around to the last source")
+	assert.Equal(t, accounts.YouTubeKey, r.s.SourceKey(), "[ wraps around to the last source")
 
 	settle(t, r.s, r.s.Step(1))
 	assert.Equal(t, source.PlaylistsKey, r.s.SourceKey(), "] wraps around to the first source")
@@ -108,12 +110,12 @@ func TestStalePages(t *testing.T) {
 	r.open(t)
 
 	_, gen := r.s.generation()
-	rows := designtest.ServerPlaylistRows()
+	rows := playlists.ServerPlaylistRows()
 	page := catalog.Page[catalog.Album]{Items: []catalog.Album{AlbumOf(&rows[0])}, Total: 99}
 	reports := len(r.lineup.reports)
 
 	for _, msg := range []pageMsg{
-		{Err: nil, Key: designtest.YouTubeKey, Page: page, Index: 0, Gen: gen - 1},
+		{Err: nil, Key: accounts.YouTubeKey, Page: page, Index: 0, Gen: gen - 1},
 		{Err: nil, Key: designtest.ServerKey, Page: page, Index: 0, Gen: gen},
 	} {
 		cmd, ok := r.s.Update(msg)
@@ -124,7 +126,7 @@ func TestStalePages(t *testing.T) {
 	length, _ := r.s.playlists.Length()
 	assert.Equal(t, 14, length, "the stale pages are dropped")
 	assert.Len(t, r.lineup.reports, reports)
-	assert.Equal(t, 14, r.lineup.tallies[designtest.YouTubeKey])
+	assert.Equal(t, 14, r.lineup.tallies[accounts.YouTubeKey])
 }
 
 // TestFailedPage covers a page that does not load, whose failure sets the source's status and
@@ -160,10 +162,10 @@ func TestRefresh(t *testing.T) {
 	r.openAt(t, 1)
 
 	_, oldGen := r.s.generation()
-	rows := designtest.YouTubePlaylistRows()
+	rows := playlists.YouTubePlaylistRows()
 	oldPage := func() tea.Msg {
 		return pageMsg{
-			Err: nil, Key: designtest.YouTubeKey, Index: 0, Gen: oldGen,
+			Err: nil, Key: accounts.YouTubeKey, Index: 0, Gen: oldGen,
 			Page: catalog.Page[catalog.Album]{Items: []catalog.Album{AlbumOf(&rows[0])}, Total: 1},
 		}
 	}
@@ -172,7 +174,7 @@ func TestRefresh(t *testing.T) {
 
 	settle(t, r.s, r.s.Refresh())
 
-	assert.Equal(t, []string{designtest.YouTubeKey}, r.lineup.refreshed)
+	assert.Equal(t, []string{accounts.YouTubeKey}, r.lineup.refreshed)
 	assert.Len(t, lister.Pages, 2, "a refresh lists the playlists again")
 	assert.Equal(t, 0, r.s.playlists.Cursor(), "from the first playlist")
 	assert.True(t, r.s.Detailed(), "the open stays open")
@@ -206,7 +208,7 @@ func TestSourcesReadLive(t *testing.T) {
 	r.listed = nil
 
 	assert.Nil(t, r.s.Load())
-	assert.Nil(t, r.s.Choose(designtest.YouTubeKey))
+	assert.Nil(t, r.s.Choose(accounts.YouTubeKey))
 	assert.Nil(t, r.s.Open())
 	assert.Nil(t, r.s.Refresh())
 	assert.Len(t, lister.Pages, 1, "the removed source is asked nothing")
@@ -240,10 +242,10 @@ func TestChanged(t *testing.T) {
 	t.Parallel()
 
 	r, lister, lib := ownRig(t)
-	r.openAt(t, designtest.OwnCursor)
+	r.openAt(t, playlists.OwnCursor)
 	r.s.detail.list.Pos.Cursor = 1
 
-	lister.Listing[designtest.OwnCursor].Title = "Late Late Night"
+	lister.Listing[playlists.OwnCursor].Title = "Late Late Night"
 	lister.Listing = append(lister.Listing, lister.Listing[3])
 	lister.Listing[len(lister.Listing)-1].Title = "Kitchen Disco"
 
@@ -256,9 +258,9 @@ func TestChanged(t *testing.T) {
 	assert.True(t, r.s.Loaded())
 
 	length, _ := r.s.playlists.Length()
-	assert.Equal(t, designtest.OwnRows+1, length, "the new playlist shows")
+	assert.Equal(t, playlists.OwnRows+1, length, "the new playlist shows")
 
-	delete(lib.Rows, designtest.LateNightID)
+	delete(lib.Rows, playlists.LateNightID)
 	reports := len(r.lineup.reports)
 
 	settle(t, r.s, r.s.Changed())
@@ -266,7 +268,7 @@ func TestChanged(t *testing.T) {
 	assert.False(t, r.s.Detailed(), "the deleted playlist's open closes")
 	assert.Len(t, r.lineup.reports, reports+1, "the listing reports, the deleted playlist does not")
 
-	r.s.key = designtest.YouTubeKey
+	r.s.key = accounts.YouTubeKey
 	assert.Nil(t, r.s.Changed(), "another source lists nothing again")
 }
 
@@ -278,12 +280,12 @@ func TestCreatingRow(t *testing.T) {
 	r, _, _ := ownRig(t)
 
 	length, more := r.s.playlists.Length()
-	assert.Equal(t, designtest.OwnRows, length)
+	assert.Equal(t, playlists.OwnRows, length)
 	assert.False(t, more)
 	assert.False(t, r.s.creating())
 
 	r.s.playlists.Point(99)
-	assert.Equal(t, designtest.OwnRows, r.s.playlists.Cursor(), "the cursor stops on the row that creates one")
+	assert.Equal(t, playlists.OwnRows, r.s.playlists.Cursor(), "the cursor stops on the row that creates one")
 	assert.True(t, r.s.creating())
 }
 
@@ -297,21 +299,21 @@ func TestUpdate(t *testing.T) {
 	r.s.show(&r.listed[0])
 	_, gen := r.s.generation()
 
-	rows := designtest.YouTubePlaylistRows()
+	rows := playlists.YouTubePlaylistRows()
 	full := slices.Repeat([]catalog.Album{AlbumOf(&rows[0])}, paging.DefaultPageSize)
 	page := catalog.Page[catalog.Album]{Items: full, Total: 2 * paging.DefaultPageSize}
 
 	_ = r.s.Load()
 
 	_, ok := r.s.Update(pageMsg{
-		Err: nil, Key: designtest.YouTubeKey, Page: page, Index: 0, Gen: gen,
+		Err: nil, Key: accounts.YouTubeKey, Page: page, Index: 0, Gen: gen,
 	})
 	assert.True(t, ok)
 
 	r.s.playlists.Point(90)
 	assert.NotNil(t, r.s.Load(), "the listing asks for the pages still missing")
 
-	cmd, ok := r.s.Update(emptyTracks(designtest.YouTubeKey, designtest.LikedRef, gen))
+	cmd, ok := r.s.Update(emptyTracks(accounts.YouTubeKey, playlists.LikedRef, gen))
 	assert.True(t, ok)
 	assert.Nil(t, cmd)
 

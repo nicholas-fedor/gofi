@@ -12,6 +12,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 )
 
 // TestSharedFormat covers the format of an album. It holds what every track shares, with each
@@ -52,7 +53,7 @@ func TestSharedFormat(t *testing.T) {
 func TestTotals(t *testing.T) {
 	t.Parallel()
 
-	album := designtest.DetailAlbum()
+	album := library.DetailAlbum()
 	list := List{}
 
 	count, length := Totals(&album, &list)
@@ -64,7 +65,7 @@ func TestTotals(t *testing.T) {
 	count, _ = Totals(&album, &list)
 	assert.Equal(t, -1, count, "the count stays unknown until the tracks load")
 
-	list = List{Tracks: designtest.DetailTracks()[:2], Loaded: true}
+	list = List{Tracks: library.DetailTracks()[:2], Loaded: true}
 
 	count, length = Totals(&album, &list)
 	assert.Equal(t, 2, count)

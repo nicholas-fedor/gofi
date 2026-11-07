@@ -15,7 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/list"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/paging"
-	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 )
 
 // pageMsg is the message the test lists wrap their pages in.
@@ -140,7 +140,7 @@ func asked(cmd tea.Cmd) []int {
 func boardList(t *testing.T) *list.List[catalog.Album] {
 	t.Helper()
 
-	l := listOf(pagerOf(designtest.BoardAlbums(), designtest.AlbumsCount))
+	l := listOf(pagerOf(library.BoardAlbums(), library.AlbumsCount))
 
 	for _, msg := range run(l.Load(t.Context(), testGen)) {
 		l.Land(&msg.PageMsg, testGen)

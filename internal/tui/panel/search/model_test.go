@@ -16,7 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/search"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel"
@@ -107,7 +107,7 @@ func newStateWith(t *testing.T, members []search.Participant, rt *panel.Runtime)
 			ctx: t.Context(), reports: map[string]error{}, conns: map[string]source.Connection{}, members: members,
 			gen: 1,
 		},
-		Asker: designtest.SearchAsker{}, LoadPlaylist: nil,
+		Asker: library.SearchAsker{}, LoadPlaylist: nil,
 	})
 }
 
@@ -134,14 +134,14 @@ func resumeAt(s *State, rows int) {
 func boardState(t *testing.T, rows int) *State {
 	t.Helper()
 
-	s := newState(t, designtest.IdleSearchMembers(t))
+	s := newState(t, library.IdleSearchMembers(t))
 	s.Resize(panelOf(rows))
 	require.NotNil(t, s.setQuery("boards"))
 	require.Len(t, s.tick(tickMsg{gen: s.gen}), 3)
 
 	for _, msg := range []answerMsg{
-		{key: "local", answer: search.Answer{Results: designtest.SearchResults(), Took: 18 * time.Millisecond}, gen: s.gen},
-		{key: "jellyfin:2", answer: search.Answer{Err: designtest.ErrHTTP500, Took: 30 * time.Millisecond}, gen: s.gen},
+		{key: "local", answer: search.Answer{Results: library.SearchResults(), Took: 18 * time.Millisecond}, gen: s.gen},
+		{key: "jellyfin:2", answer: search.Answer{Err: library.ErrHTTP500, Took: 30 * time.Millisecond}, gen: s.gen},
 	} {
 		s.answer(&msg)
 	}
@@ -154,14 +154,14 @@ func boardState(t *testing.T, rows int) *State {
 func singleState(t *testing.T, rows int) *State {
 	t.Helper()
 
-	board := designtest.SearchResults()
+	board := library.SearchResults()
 	found := catalog.Results{
 		Artists: []catalog.Artist{{Source: "subsonic:1", Ref: "ar-1", Name: "Boards of Canada", Albums: 9}},
 		Albums:  slices.Clone(board.Albums[:3]),
 		Tracks:  slices.Clone(board.Tracks[:12]),
 	}
 
-	s := newState(t, designtest.IdleSearchMembers(t))
+	s := newState(t, library.IdleSearchMembers(t))
 	s.Resize(panelOf(rows))
 	require.NotNil(t, s.setQuery("boards"))
 
@@ -248,7 +248,7 @@ func TestShowAndHide(t *testing.T) {
 	assert.False(t, none.Showing())
 	assert.False(t, none.Typing())
 
-	s := newState(t, designtest.IdleSearchMembers(t))
+	s := newState(t, library.IdleSearchMembers(t))
 	assert.False(t, s.Showing())
 
 	s.Find("subsonic:1", catalog.KindAlbums)

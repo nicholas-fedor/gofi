@@ -12,6 +12,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/nowplaying"
@@ -85,15 +86,15 @@ func findBoardState(t *testing.T, rows int) *searchview.State {
 		Tracks: []catalog.Track{{Source: source.LocalKey, Ref: "/music/blue.flac", Title: "Blue", Duration: designtest.MinSec(3, 0)}},
 	}
 
-	members := designtest.IdleSearchMembers(t)
+	members := library.IdleSearchMembers(t)
 	for i := range members {
 		if members[i].Key == source.LocalKey {
-			members[i].Searcher = &designtest.Searcher{Reply: designtest.AnswerWith(0, found, nil)}
+			members[i].Searcher = &library.Searcher{Reply: library.AnswerWith(0, found, nil)}
 		}
 	}
 
 	return boardSearch(t, &searchBoard{
 		members: members, query: "blue", findScope: source.LocalKey, findKind: catalog.KindAlbums, rows: rows,
-		asker: designtest.SearchAsker{Took: map[string]time.Duration{source.LocalKey: 18 * time.Millisecond}},
+		asker: library.SearchAsker{Took: map[string]time.Duration{source.LocalKey: 18 * time.Millisecond}},
 	})
 }

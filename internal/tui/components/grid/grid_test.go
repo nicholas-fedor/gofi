@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/tui/components/paging"
-	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 )
 
@@ -89,26 +89,26 @@ func TestGridMoved(t *testing.T) {
 		// moves reports whether the key is a movement key.
 		moves bool
 	}{
-		{"right", "right", 2, designtest.AlbumsCount, 3, true},
-		{"l wraps to the next row", "l", 4, designtest.AlbumsCount, 5, true},
-		{"left wraps to the row before", "left", 5, designtest.AlbumsCount, 4, true},
-		{"h stays on the first album", "h", 0, designtest.AlbumsCount, 0, true},
+		{"right", "right", 2, library.AlbumsCount, 3, true},
+		{"l wraps to the next row", "l", 4, library.AlbumsCount, 5, true},
+		{"left wraps to the row before", "left", 5, library.AlbumsCount, 4, true},
+		{"h stays on the first album", "h", 0, library.AlbumsCount, 0, true},
 		{"right stays on the last album", "right", 22, 23, 22, true},
-		{"down keeps the column", "down", 2, designtest.AlbumsCount, 7, true},
-		{"k keeps the column", "k", 7, designtest.AlbumsCount, 2, true},
-		{"up stays on the first row", "up", 2, designtest.AlbumsCount, 2, true},
+		{"down keeps the column", "down", 2, library.AlbumsCount, 7, true},
+		{"k keeps the column", "k", 7, library.AlbumsCount, 2, true},
+		{"up stays on the first row", "up", 2, library.AlbumsCount, 2, true},
 		{"j stays on the last row", "j", 21, 23, 21, true},
 		{"down to a short last row", "down", 19, 23, 22, true},
-		{"page down", "pgdown", 2, designtest.AlbumsCount, 12, true},
+		{"page down", "pgdown", 2, library.AlbumsCount, 12, true},
 		{"page down stops on the last row", "pgdown", 17, 23, 22, true},
-		{"page up", "pgup", 12, designtest.AlbumsCount, 2, true},
-		{"page up stops on the first row", "pgup", 7, designtest.AlbumsCount, 2, true},
-		{"g", "g", 12, designtest.AlbumsCount, 0, true},
-		{"home", "home", 12, designtest.AlbumsCount, 0, true},
-		{"G", "G", 12, designtest.AlbumsCount, designtest.AlbumsCount - 1, true},
-		{"end", "end", 12, designtest.AlbumsCount, designtest.AlbumsCount - 1, true},
+		{"page up", "pgup", 12, library.AlbumsCount, 2, true},
+		{"page up stops on the first row", "pgup", 7, library.AlbumsCount, 2, true},
+		{"g", "g", 12, library.AlbumsCount, 0, true},
+		{"home", "home", 12, library.AlbumsCount, 0, true},
+		{"G", "G", 12, library.AlbumsCount, library.AlbumsCount - 1, true},
+		{"end", "end", 12, library.AlbumsCount, library.AlbumsCount - 1, true},
 		{"empty listing", "down", 0, 0, 0, true},
-		{"other keys do not move", "x", 7, designtest.AlbumsCount, 7, false},
+		{"other keys do not move", "x", 7, library.AlbumsCount, 7, false},
 	}
 
 	for _, tt := range tests {
@@ -129,7 +129,7 @@ func TestAlbumGridToggle(t *testing.T) {
 	t.Parallel()
 
 	g := newBoardGrid()
-	l := listOf(pagerOf(designtest.BoardAlbums(), designtest.AlbumsCount))
+	l := listOf(pagerOf(library.BoardAlbums(), library.AlbumsCount))
 
 	require.True(t, g.Key(keymap.ViewToggle, l))
 	assert.True(t, g.On())
@@ -253,7 +253,7 @@ func TestAlbumGridPrefetch(t *testing.T) {
 	require.NotEmpty(t, pages)
 
 	first := g.top * boardGrid.cols
-	for card := first; card < min(first+g.Visible(), designtest.AlbumsCount); card++ {
+	for card := first; card < min(first+g.Visible(), library.AlbumsCount); card++ {
 		assert.Contains(t, pages, card/paging.DefaultPageSize, "the page of card %d is asked for", card)
 	}
 
@@ -270,16 +270,16 @@ func TestGridSpan(t *testing.T) {
 
 	g := newBoardGrid()
 
-	first, cards := g.Span(fullWidth, fullHeight, 2, designtest.AlbumsCount)
+	first, cards := g.Span(fullWidth, fullHeight, 2, library.AlbumsCount)
 	assert.Equal(t, 0, first)
 	assert.Equal(t, 10, cards)
 
 	g.top = 3
 
-	first, _ = g.Span(fullWidth, fullHeight, 2, designtest.AlbumsCount)
+	first, _ = g.Span(fullWidth, fullHeight, 2, library.AlbumsCount)
 	assert.Equal(t, 0, first, "the cursor's row shows")
 
-	first, _ = g.Span(fullWidth, fullHeight, 17, designtest.AlbumsCount)
+	first, _ = g.Span(fullWidth, fullHeight, 17, library.AlbumsCount)
 	assert.Equal(t, 15, first, "the grid keeps its first row while the cursor's row shows")
 
 	g.Rewind()

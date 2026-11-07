@@ -14,6 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
@@ -24,7 +25,7 @@ import (
 func TestArtistsWithoutArtists(t *testing.T) {
 	t.Parallel()
 
-	empty := &designtest.ArtistsBrowser{
+	empty := &library.ArtistsBrowser{
 		Err: nil, ArtistList: nil, AlbumLists: map[string][]catalog.Album{}, TrackLists: map[string][]catalog.Track{},
 		ArtistQueries: nil, AlbumQueries: nil, TrackRefs: nil, Total: 0,
 	}
@@ -55,7 +56,7 @@ func TestArtistsWithoutArtists(t *testing.T) {
 func TestArtistsEmptyCountWhileListing(t *testing.T) {
 	t.Parallel()
 
-	files := designtest.ArtistsBoard()
+	files := library.ArtistsBoard()
 	s, _ := newArtistsTest(t, boardRows, files)
 
 	assert.Empty(t, s.emptyCount(), "before the view opens")

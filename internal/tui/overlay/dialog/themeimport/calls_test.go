@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
-	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/settings"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
@@ -24,7 +24,7 @@ import (
 func TestDialogReads(t *testing.T) {
 	t.Parallel()
 
-	keeper := designtest.NewThemeKeeper(designtest.ThemeImport(t))
+	keeper := settings.NewThemeKeeper(settings.ThemeImport(t))
 	d := New(deps(t, keeper), nil)
 
 	cmd, closed := d.Key("a", "a")
@@ -70,7 +70,7 @@ func TestDialogReads(t *testing.T) {
 func TestDialogKeeps(t *testing.T) {
 	t.Parallel()
 
-	keeper := designtest.NewThemeKeeper(designtest.ThemeImport(t))
+	keeper := settings.NewThemeKeeper(settings.ThemeImport(t))
 	d := board(t)
 	d.deps.Keeper = keeper
 
@@ -89,7 +89,7 @@ func TestDialogKeeps(t *testing.T) {
 
 	original := board(t)
 	original.deps.Keeper = keeper
-	original.imported.Original = designtest.BuiltinThemes(t)[0]
+	original.imported.Original = settings.BuiltinThemes(t)[0]
 	original.focus.At = OriginalControl
 
 	cmd, _ = original.press()
@@ -97,7 +97,7 @@ func TestDialogKeeps(t *testing.T) {
 	assert.Same(t, original.imported.Original, keeper.Kept[1])
 
 	failing := board(t)
-	failing.deps.Keeper = &designtest.ThemeKeeper{KeepErr: theme.ErrThemeTaken}
+	failing.deps.Keeper = &settings.ThemeKeeper{KeepErr: theme.ErrThemeTaken}
 	failing.focus.At = ImportControl
 
 	cmd, _ = failing.press()

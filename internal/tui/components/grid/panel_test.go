@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
@@ -24,7 +25,7 @@ func TestPanel(t *testing.T) {
 	t.Parallel()
 
 	pal := designtest.Palette(t)
-	win := listOf(pagerOf(designtest.RowsLoadingAlbums(), designtest.RowsLoadingTotal))
+	win := listOf(pagerOf(library.RowsLoadingAlbums(), library.RowsLoadingTotal))
 
 	for _, msg := range run(win.Load(t.Context(), testGen)) {
 		win.Land(&msg.PageMsg, testGen)

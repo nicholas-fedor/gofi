@@ -15,6 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/store"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/screen/live"
 )
@@ -65,7 +66,7 @@ func settingsModel(t *testing.T, opts func(*modelOptions)) (*Model, *settings.Se
 
 	_, cfg := settingsDB(t)
 
-	admin := designtest.NewSourceAdmin()
+	admin := accounts.NewSourceAdmin()
 	options := &modelOptions{
 		Listed: nil, Themes: themes, Theme: "gofi", Appearance: theme.ModeDark, Log: zerolog.Nop(),
 		Settings: cfg, Mouse: true, Admin: admin,

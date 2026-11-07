@@ -18,6 +18,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/lineup"
 )
 
@@ -35,7 +36,7 @@ func TestSearchSourceSet(t *testing.T) {
 	_, want := m.lineup.Generation()
 	assert.Equal(t, want, gen)
 
-	set.Report(gen, navidromeKey, designtest.ErrHTTP500)
+	set.Report(gen, navidromeKey, library.ErrHTTP500)
 	assert.Equal(t, source.StatusOffline, statusOfSource(t, m, navidromeKey))
 }
 
@@ -104,9 +105,9 @@ func TestModelSearchDebounce(t *testing.T) {
 
 	synctest.Test(t, func(t *testing.T) {
 		m, _, fakes := searchModel(t)
-		fakes.searchers[source.LocalKey].Reply = designtest.AnswerWith(18*time.Millisecond, designtest.SearchResults(), nil)
-		fakes.searchers[jellyfinKey].Reply = designtest.AnswerWith(30*time.Millisecond, catalog.Results{}, designtest.ErrHTTP500)
-		fakes.searchers[navidromeKey].Reply = designtest.AnswerWith(41*time.Millisecond, designtest.NavidromeSearchResults(), nil)
+		fakes.searchers[source.LocalKey].Reply = library.AnswerWith(18*time.Millisecond, library.SearchResults(), nil)
+		fakes.searchers[jellyfinKey].Reply = library.AnswerWith(30*time.Millisecond, catalog.Results{}, library.ErrHTTP500)
+		fakes.searchers[navidromeKey].Reply = library.AnswerWith(41*time.Millisecond, library.NavidromeSearchResults(), nil)
 
 		send(m, keyRune('/'))
 
@@ -155,7 +156,7 @@ func TestSearchSeeAll(t *testing.T) {
 	t.Parallel()
 
 	m, _, fakes := searchModel(t)
-	fakes.searchers[navidromeKey].Reply = designtest.AnswerWith(0, designtest.NavidromeSearchResults(), nil)
+	fakes.searchers[navidromeKey].Reply = library.AnswerWith(0, library.NavidromeSearchResults(), nil)
 
 	searched(t, m, "boards")
 	send(m, keyCode(tea.KeyDown))
@@ -186,17 +187,17 @@ func TestSearchPlayAndAdd(t *testing.T) {
 	m, ctrl, fakes := searchModel(t)
 
 	// Local finds two tracks only, so every kind of Navidrome's matches fits the panel.
-	found := catalog.Results{Artists: nil, Albums: nil, Tracks: designtest.SearchResults().Tracks[:2]}
-	fakes.searchers[source.LocalKey].Reply = designtest.AnswerWith(0, found, nil)
-	fakes.searchers[navidromeKey].Reply = designtest.AnswerWith(0, designtest.NavidromeSearchResults(), nil)
+	found := catalog.Results{Artists: nil, Albums: nil, Tracks: library.SearchResults().Tracks[:2]}
+	fakes.searchers[source.LocalKey].Reply = library.AnswerWith(0, found, nil)
+	fakes.searchers[navidromeKey].Reply = library.AnswerWith(0, library.NavidromeSearchResults(), nil)
 
 	navidrome := fakes.browsers[navidromeKey]
-	navidrome.tracks = designtest.NavidromeSearchResults().Tracks
+	navidrome.tracks = library.NavidromeSearchResults().Tracks
 
 	searched(t, m, "boards")
 	send(m, keyCode(tea.KeyDown))
 
-	track := []queue.Item{queue.ItemOf(designtest.SearchResults().Tracks[0])}
+	track := []queue.Item{queue.ItemOf(library.SearchResults().Tracks[0])}
 	album := queue.Of(navidrome.tracks)
 
 	mock.InOrder(
@@ -252,11 +253,11 @@ func TestSearchPlaylists(t *testing.T) {
 	lister := newFakePlaylists()
 	m, ctrl := playlistsModel(t, lister)
 
-	found := designtest.YouTubeSearchResults()
-	youtube, ok := m.lineup.All()[1].Searcher.(*designtest.Searcher)
+	found := library.YouTubeSearchResults()
+	youtube, ok := m.lineup.All()[1].Searcher.(*library.Searcher)
 	require.True(t, ok)
 
-	youtube.Reply = designtest.AnswerWith(0, found, nil)
+	youtube.Reply = library.AnswerWith(0, found, nil)
 
 	searched(t, m, "teardrop")
 	send(m, keyCode(tea.KeyDown))
@@ -298,7 +299,7 @@ func searchRig(t *testing.T) (*mouseRig, searchFakes) {
 	t.Helper()
 
 	m, ctrl, fakes := searchModel(t)
-	fakes.searchers[navidromeKey].Reply = designtest.AnswerWith(0, designtest.NavidromeSearchResults(), nil)
+	fakes.searchers[navidromeKey].Reply = library.AnswerWith(0, library.NavidromeSearchResults(), nil)
 
 	clock := &testClock{now: time.Date(2026, time.October, 9, 12, 0, 0, 0, time.UTC)}
 	m.opts.Mouse = true

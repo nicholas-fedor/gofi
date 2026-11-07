@@ -54,24 +54,24 @@ var QueueFavorites = []string{"Black Milk", "Glory Box", "Kelly Watch the Stars"
 func QueueState() playback.State {
 	// tracks lists the board's entries in play order.
 	tracks := []queueTrack{
-		{"Angel", boardArtist, boardAlbum, MinSec(6, 18)},
-		{"Risingson", boardArtist, boardAlbum, MinSec(4, 58)},
-		{"Teardrop", boardArtist, boardAlbum, MinSec(5, 29)},
-		{"Inertia Creeps", boardArtist, boardAlbum, MinSec(5, 56)},
-		{"Exchange", boardArtist, boardAlbum, MinSec(4, 11)},
-		{"Dissolved Girl", boardArtist, boardAlbum, MinSec(6, 5)},
-		{"Man Next Door", boardArtist, boardAlbum, MinSec(5, 55)},
-		{"Black Milk", boardArtist, boardAlbum, MinSec(6, 20)},
-		{"Mezzanine", boardArtist, boardAlbum, MinSec(5, 54)},
-		{"Group Four", boardArtist, boardAlbum, MinSec(8, 13)},
-		{"(Exchange)", boardArtist, boardAlbum, MinSec(4, 12)},
-		{"Glory Box", boardPortishead, "Dummy", MinSec(5, 6)},
-		{"Roads", boardPortishead, "Dummy", MinSec(5, 5)},
-		{"Sour Times", boardPortishead, "Dummy", MinSec(4, 11)},
-		{"La femme d’argent", boardAir, boardMoonSafari, MinSec(7, 11)},
-		{"Sexy Boy", boardAir, boardMoonSafari, MinSec(4, 58)},
-		{"Kelly Watch the Stars", boardAir, boardMoonSafari, MinSec(3, 44)},
-		{"All I Need", boardAir, boardMoonSafari, MinSec(4, 28)},
+		{"Angel", BoardArtist, BoardAlbum, MinSec(6, 18)},
+		{"Risingson", BoardArtist, BoardAlbum, MinSec(4, 58)},
+		{"Teardrop", BoardArtist, BoardAlbum, MinSec(5, 29)},
+		{"Inertia Creeps", BoardArtist, BoardAlbum, MinSec(5, 56)},
+		{"Exchange", BoardArtist, BoardAlbum, MinSec(4, 11)},
+		{"Dissolved Girl", BoardArtist, BoardAlbum, MinSec(6, 5)},
+		{"Man Next Door", BoardArtist, BoardAlbum, MinSec(5, 55)},
+		{"Black Milk", BoardArtist, BoardAlbum, MinSec(6, 20)},
+		{"Mezzanine", BoardArtist, BoardAlbum, MinSec(5, 54)},
+		{"Group Four", BoardArtist, BoardAlbum, MinSec(8, 13)},
+		{"(Exchange)", BoardArtist, BoardAlbum, MinSec(4, 12)},
+		{"Glory Box", BoardPortishead, "Dummy", MinSec(5, 6)},
+		{"Roads", BoardPortishead, "Dummy", MinSec(5, 5)},
+		{"Sour Times", BoardPortishead, "Dummy", MinSec(4, 11)},
+		{"La femme d’argent", BoardAir, BoardMoonSafari, MinSec(7, 11)},
+		{"Sexy Boy", BoardAir, BoardMoonSafari, MinSec(4, 58)},
+		{"Kelly Watch the Stars", BoardAir, BoardMoonSafari, MinSec(3, 44)},
+		{"All I Need", BoardAir, BoardMoonSafari, MinSec(4, 28)},
 	}
 
 	queued := make([]queue.Entry, 0, len(tracks))
@@ -79,7 +79,7 @@ func QueueState() playback.State {
 		queued = append(queued, queue.Entry{ID: uint64(QueueFirstID + i), Item: queue.Item{
 			Source: ServerKey, Ref: "song-" + strconv.Itoa(i+1), Title: track.title, Artist: track.artist,
 			Album: track.album, AlbumRef: "", Genre: "", From: catalog.Origin{}, Format: audio.Format{},
-			Gain: audio.Gain{}, Year: boardYear, Disc: 0, Number: 0, TrackCount: 0, Duration: track.length,
+			Gain: audio.Gain{}, Year: BoardYear, Disc: 0, Number: 0, TrackCount: 0, Duration: track.length,
 		}})
 	}
 

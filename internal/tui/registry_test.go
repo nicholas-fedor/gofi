@@ -22,7 +22,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/chrome"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/paging"
-	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/lineup"
@@ -43,11 +43,11 @@ func trackSource(key, name string, browser source.Browser) source.Connection {
 }
 
 // listingTracks returns a browser that lists n tracks of the source with key and reports total.
-func listingTracks(t *testing.T, key string, n, total int) *designtest.TracksBrowser {
+func listingTracks(t *testing.T, key string, n, total int) *library.TracksBrowser {
 	t.Helper()
 
-	return &designtest.TracksBrowser{
-		Browser: sourcemocks.NewMockBrowser(t), Err: nil, Listing: designtest.TrackListing(key, n), Queries: nil,
+	return &library.TracksBrowser{
+		Browser: sourcemocks.NewMockBrowser(t), Err: nil, Listing: library.TrackListing(key, n), Queries: nil,
 		Total: total,
 	}
 }
@@ -67,7 +67,7 @@ func listingTracks(t *testing.T, key string, n, total int) *designtest.TracksBro
 //   - *tracks.State: the view.
 //   - *lineup: the lineup it lists under.
 //   - *mocks.MockControls: the controller mock.
-func newPartTracks(t *testing.T, height int, liked *designtest.TracksBrowser, srcs ...source.Connection) (
+func newPartTracks(t *testing.T, height int, liked *library.TracksBrowser, srcs ...source.Connection) (
 	*tracks.State, *lineup.Lineup, *mocks.MockControls,
 ) {
 	t.Helper()
@@ -149,9 +149,9 @@ func landTrackPages(t *testing.T, state *tracks.State, cmd tea.Cmd) {
 func boardTrackView(t *testing.T) *tracks.State {
 	t.Helper()
 
-	browser := &designtest.TracksBrowser{
-		Browser: sourcemocks.NewMockBrowser(t), Err: nil, Listing: designtest.BoardTracks(), Queries: nil,
-		Total: designtest.TracksTotal,
+	browser := &library.TracksBrowser{
+		Browser: sourcemocks.NewMockBrowser(t), Err: nil, Listing: library.BoardTracks(), Queries: nil,
+		Total: library.TracksTotal,
 	}
 	state, _, _ := newPartTracks(t, chrome.PanelHeight(36), nil, trackSource(source.LocalKey, localName, browser))
 
@@ -167,7 +167,7 @@ func boardTrackView(t *testing.T) *tracks.State {
 	require.True(t, ok)
 	require.Nil(t, follow, "the rows around the cursor have loaded")
 
-	picked, ok := state.Click(tracks.RowZone{Index: designtest.TracksCursor})
+	picked, ok := state.Click(tracks.RowZone{Index: library.TracksCursor})
 	require.True(t, ok)
 	require.Nil(t, picked)
 
@@ -216,12 +216,12 @@ func TestTracksInModel(t *testing.T) {
 
 	const total = 150
 
-	files := &designtest.TracksBrowser{
-		Browser: listingBrowser(source.LocalKey, 3, 3), Err: nil, Listing: designtest.TrackListing(source.LocalKey, total),
+	files := &library.TracksBrowser{
+		Browser: listingBrowser(source.LocalKey, 3, 3), Err: nil, Listing: library.TrackListing(source.LocalKey, total),
 		Queries: nil, Total: total,
 	}
-	server := &designtest.TracksBrowser{
-		Browser: listingBrowser("server:1", 3, 3), Err: nil, Listing: designtest.TrackListing("server:1", 5), Queries: nil,
+	server := &library.TracksBrowser{
+		Browser: listingBrowser("server:1", 3, 3), Err: nil, Listing: library.TrackListing("server:1", 5), Queries: nil,
 		Total: 5,
 	}
 	m, ctrl := tabsModel(t, layout.CompactMinWidth, layout.CompactMinHeight, files, server)
@@ -258,11 +258,11 @@ func TestTracksAddAlbum(t *testing.T) {
 	t.Parallel()
 
 	albums := listingBrowser(source.LocalKey, 3, 3)
-	albums.tracks = designtest.TrackListing(source.LocalKey, 2)
+	albums.tracks = library.TrackListing(source.LocalKey, 2)
 	albums.tracks[0].Number, albums.tracks[1].Number = 1, 2
 
-	files := &designtest.TracksBrowser{
-		Browser: albums, Err: nil, Listing: designtest.TrackListing(source.LocalKey, 3), Queries: nil, Total: 3,
+	files := &library.TracksBrowser{
+		Browser: albums, Err: nil, Listing: library.TrackListing(source.LocalKey, 3), Queries: nil, Total: 3,
 	}
 	files.Listing[1].AlbumRef = "al-1"
 
@@ -291,9 +291,9 @@ func TestTracksAddAlbum(t *testing.T) {
 func TestTrackRowZones(t *testing.T) {
 	t.Parallel()
 
-	r := rigOver(t, 120, 36, &designtest.TracksBrowser{
-		Browser: listingBrowser(source.LocalKey, 30, 30), Err: nil, Listing: designtest.BoardTracks(), Queries: nil,
-		Total: designtest.TracksTotal,
+	r := rigOver(t, 120, 36, &library.TracksBrowser{
+		Browser: listingBrowser(source.LocalKey, 30, 30), Err: nil, Listing: library.BoardTracks(), Queries: nil,
+		Total: library.TracksTotal,
 	}, nil)
 
 	r.clickText(t, "♪ Tracks", 0)
@@ -347,7 +347,7 @@ func TestFavoritesOnlyTracks(t *testing.T) {
 func TestArtistsAlbumOrder(t *testing.T) {
 	t.Parallel()
 
-	files := designtest.ArtistsBoard()
+	files := library.ArtistsBoard()
 	m, _ := tabsModel(t, layout.FullMinWidth, 36, files)
 
 	editSource(m.lineup, 0, func(src *source.Connection) { src.Sorts = local.AlbumSorts() })
@@ -382,7 +382,7 @@ func TestArtistsAlbumOrder(t *testing.T) {
 func TestArtistsInModel(t *testing.T) {
 	t.Parallel()
 
-	files, server := designtest.ArtistsBoard(), designtest.ArtistsBoard()
+	files, server := library.ArtistsBoard(), library.ArtistsBoard()
 	m, ctrl := tabsModel(t, layout.FullMinWidth, 36, files, server)
 
 	pressAndLoad(t, m, keyRune('1'))
@@ -394,7 +394,7 @@ func TestArtistsInModel(t *testing.T) {
 	// The mock expects no seek, so an arrow that seeks fails the test.
 	pressAndLoad(t, m, keyCode(tea.KeyLeft))
 
-	for range designtest.ArtistsArtistRow {
+	for range library.ArtistsArtistRow {
 		pressAndLoad(t, m, keyCode(tea.KeyDown))
 	}
 
@@ -406,14 +406,14 @@ func TestArtistsInModel(t *testing.T) {
 
 	require.Equal(t, artists.PaneTracks, m.view.artists.Focus())
 
-	ctrl.EXPECT().Play(mock.Anything, queue.Of(designtest.MezzanineTracks()), 1).Return(nil).Once()
+	ctrl.EXPECT().Play(mock.Anything, queue.Of(library.MezzanineTracks()), 1).Return(nil).Once()
 
 	pressAndLoad(t, m, keyRune('j'))
 	pressAndLoad(t, m, keyCode(tea.KeyEnter))
 
 	// steps lists each source key with the source the view lists after it and its browser.
 	steps := []struct {
-		browser *designtest.ArtistsBrowser
+		browser *library.ArtistsBrowser
 		keys    []tea.KeyPressMsg
 		name    string
 	}{
@@ -449,22 +449,22 @@ func TestArtistsInModel(t *testing.T) {
 func TestArtistsRowZones(t *testing.T) {
 	t.Parallel()
 
-	r := rigOver(t, 120, 36, designtest.ArtistsBoard(), nil)
+	r := rigOver(t, 120, 36, library.ArtistsBoard(), nil)
 	view := r.m.view.artists
 
 	r.clickText(t, "♫ Artists", 0)
 	r.clickText(t, "Massive Attack", 0)
-	assert.Equal(t, designtest.ArtistsArtistRow, view.Cursor(artists.PaneArtists))
+	assert.Equal(t, library.ArtistsArtistRow, view.Cursor(artists.PaneArtists))
 	assert.Equal(t, artists.PaneArtists, view.Focus())
 
 	r.clickText(t, "Mezzanine", 0)
-	assert.Equal(t, designtest.ArtistsAlbumRow, view.Cursor(artists.PaneAlbums))
+	assert.Equal(t, library.ArtistsAlbumRow, view.Cursor(artists.PaneAlbums))
 	assert.Equal(t, artists.PaneAlbums, view.Focus())
 
 	col, row := r.cellOf(t, "Air", 0)
 	r.wheel(t, col, row, tea.MouseWheelDown)
 	assert.Equal(t, artists.PaneArtists, view.Focus(), "the wheel moves the focus to its column")
-	assert.Equal(t, designtest.ArtistsArtistRow+1, view.Cursor(artists.PaneArtists))
+	assert.Equal(t, library.ArtistsArtistRow+1, view.Cursor(artists.PaneArtists))
 
 	col, row = r.cellOf(t, "Massive Attack", 0)
 	r.click(t, col, row)

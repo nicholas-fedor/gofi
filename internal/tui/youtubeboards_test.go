@@ -13,6 +13,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/search"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/playlists"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 	playlistsview "github.com/nicholas-fedor/gofi/internal/tui/panel/playlists"
@@ -22,9 +25,9 @@ import (
 // The YouTube source of the YouTube boards.
 const (
 	// boardYouTubeKey is the key of the boards' YouTube source.
-	boardYouTubeKey = designtest.YouTubeKey
+	boardYouTubeKey = accounts.YouTubeKey
 	// boardPlaylistCount is how many playlists the boards' YouTube account keeps.
-	boardPlaylistCount = designtest.YouTubePlaylists
+	boardPlaylistCount = accounts.YouTubePlaylists
 )
 
 // youtubeBoard sets up the TUI state of the YouTube boards. They list the source menu boards'
@@ -125,8 +128,8 @@ func boardPlaylistMenu() []panel.Choice {
 func youtubeSearchState(t *testing.T, rows int) *searchview.State {
 	t.Helper()
 
-	members := append(designtest.IdleSearchMembers(t), search.Participant{
-		Searcher: &designtest.Searcher{Reply: designtest.AnswerWith(0, catalog.Results{}, nil)}, Key: boardYouTubeKey,
+	members := append(library.IdleSearchMembers(t), search.Participant{
+		Searcher: &library.Searcher{Reply: library.AnswerWith(0, catalog.Results{}, nil)}, Key: boardYouTubeKey,
 		Name: youtubekind.Name, InSearch: true,
 	})
 
@@ -137,11 +140,11 @@ func youtubeSearchState(t *testing.T, rows int) *searchview.State {
 
 	return boardSearch(t, &searchBoard{
 		members: members, query: "teardrop", rows: rows,
-		asker: designtest.SearchAsker{
+		asker: library.SearchAsker{
 			Answers: map[string]search.Answer{
 				source.LocalKey: {Results: teardrop, Took: 18 * time.Millisecond},
 				navidromeKey:    {Err: search.ErrTimedOut, Took: 5 * time.Second},
-				boardYouTubeKey: {Results: designtest.YouTubeSearchResults(), Took: 2800 * time.Millisecond},
+				boardYouTubeKey: {Results: library.YouTubeSearchResults(), Took: 2800 * time.Millisecond},
 			},
 			Pending: []string{jellyfinKey},
 		},
@@ -152,7 +155,7 @@ func youtubeSearchState(t *testing.T, rows int) *searchview.State {
 // playlists, each holding Liked Music's 412 videos.
 //
 // Returns:
-//   - *designtest.PlaylistLister: the playlists.
-func youtubeBoardLister() *designtest.PlaylistLister {
-	return &designtest.PlaylistLister{Listing: designtest.YouTubePlaylistRows(), Tracks: designtest.LikedTracks()}
+//   - *playlists.PlaylistLister: the playlists.
+func youtubeBoardLister() *playlists.PlaylistLister {
+	return &playlists.PlaylistLister{Listing: playlists.YouTubePlaylistRows(), Tracks: playlists.LikedTracks()}
 }

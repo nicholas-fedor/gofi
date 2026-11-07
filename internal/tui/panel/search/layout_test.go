@@ -16,6 +16,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/search"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 )
 
 // describe writes lines compactly: H and the group for a header, L and the kind's letter for a
@@ -58,9 +60,9 @@ func rowsOf(letter string, count int) string {
 func youtubeState(t *testing.T, rows int) *State {
 	t.Helper()
 
-	members := append(designtest.IdleSearchMembers(t), search.Participant{
-		Searcher: &designtest.Searcher{Reply: designtest.AnswerWith(0, catalog.Results{}, nil)},
-		Key:      designtest.YouTubeKey, Name: "YouTube", InSearch: true,
+	members := append(library.IdleSearchMembers(t), search.Participant{
+		Searcher: &library.Searcher{Reply: library.AnswerWith(0, catalog.Results{}, nil)},
+		Key:      accounts.YouTubeKey, Name: "YouTube", InSearch: true,
 	})
 
 	s := newState(t, members)
@@ -75,10 +77,10 @@ func youtubeState(t *testing.T, rows int) *State {
 
 	for _, msg := range []answerMsg{
 		{key: source.LocalKey, answer: search.Answer{Results: teardrop, Took: 18 * time.Millisecond}, gen: s.gen},
-		{key: designtest.SearchNavidromeKey, answer: search.Answer{Err: search.ErrTimedOut, Took: 5 * time.Second}, gen: s.gen},
+		{key: library.SearchNavidromeKey, answer: search.Answer{Err: search.ErrTimedOut, Took: 5 * time.Second}, gen: s.gen},
 		{
-			key: designtest.YouTubeKey, gen: s.gen,
-			answer: search.Answer{Results: designtest.YouTubeSearchResults(), Took: 2800 * time.Millisecond},
+			key: accounts.YouTubeKey, gen: s.gen,
+			answer: search.Answer{Results: library.YouTubeSearchResults(), Took: 2800 * time.Millisecond},
 		},
 	} {
 		s.answer(&msg)
@@ -135,7 +137,7 @@ func TestSearchLines(t *testing.T) {
 				t.Helper()
 
 				s := youtubeState(t, rows)
-				s.scope = designtest.YouTubeKey
+				s.scope = accounts.YouTubeKey
 				s.groups = s.groups[len(s.groups)-1:]
 
 				return s
@@ -195,7 +197,7 @@ func TestShareOut(t *testing.T) {
 func TestKindLabel(t *testing.T) {
 	t.Parallel()
 
-	youtube := sourceGroup{source: search.Participant{Key: designtest.YouTubeKey, Name: "YouTube"}}
+	youtube := sourceGroup{source: search.Participant{Key: accounts.YouTubeKey, Name: "YouTube"}}
 	local := sourceGroup{source: search.Participant{Key: "local", Name: "Local"}}
 
 	assert.Equal(t, "VIDEOS", kindLabel(&youtube, kindTrack))

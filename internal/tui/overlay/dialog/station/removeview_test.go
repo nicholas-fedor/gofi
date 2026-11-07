@@ -11,6 +11,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/tui/components/box"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/radio"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
 )
@@ -23,7 +24,7 @@ func TestRemoveDraw(t *testing.T) {
 
 	pal := designtest.Palette(t)
 	station := ntsRadio()
-	d := NewRemove(deps(t, designtest.NewStations()), &station)
+	d := NewRemove(deps(t, radio.NewStations()), &station)
 
 	area := designtest.DialogArea()
 	cv := canvas.New(area.Width, area.Height, pal.Base)

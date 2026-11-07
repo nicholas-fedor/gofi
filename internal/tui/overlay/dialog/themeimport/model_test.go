@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
-	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/settings"
 )
 
 // TestNew covers the dialog as it opens: its field empty and in focus, no file read and no
@@ -19,7 +19,7 @@ import (
 func TestNew(t *testing.T) {
 	t.Parallel()
 
-	d := New(deps(t, designtest.NewThemeKeeper(nil)), nil)
+	d := New(deps(t, settings.NewThemeKeeper(nil)), nil)
 
 	assert.True(t, d.file.Empty())
 	assert.Nil(t, d.imported)

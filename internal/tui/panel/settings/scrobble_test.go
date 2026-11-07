@@ -14,7 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/sourcecard"
-	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	settingstest "github.com/nicholas-fedor/gofi/internal/tui/designtest/settings"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel"
@@ -91,13 +91,13 @@ func TestLoadLinks(t *testing.T) {
 	assert.Nil(t, state.LoadLinks())
 
 	statuses := []scrobble.Status{{Service: scrobble.Lastfm, User: "fm", Queued: 0, Linked: true}}
-	state.deps.Links = &designtest.ScrobbleLinks{Statuses: statuses, Err: nil}
+	state.deps.Links = &settingstest.ScrobbleLinks{Statuses: statuses, Err: nil}
 
 	msg, ok := state.LoadLinks()().(LinksMsg)
 	require.True(t, ok)
 	assert.Equal(t, LinksMsg{Err: nil, statuses: statuses}, msg)
 
-	state.deps.Links = &designtest.ScrobbleLinks{Statuses: nil, Err: errFake}
+	state.deps.Links = &settingstest.ScrobbleLinks{Statuses: nil, Err: errFake}
 
 	msg, ok = state.LoadLinks()().(LinksMsg)
 	require.True(t, ok)
@@ -117,8 +117,8 @@ func TestUnlinkQuestion(t *testing.T) {
 	}{
 		{"", []panel.ConfirmLine{{Text: nothingQueuedCopy, Tone: theme.TextDim}}, 0},
 		{"", []panel.ConfirmLine{{Text: "Drops 1 queued play", Tone: theme.TextDim}}, 1},
-		{designtest.BoardUser, []panel.ConfirmLine{
-			{Text: "linked as " + designtest.BoardUser, Tone: theme.TextMuted},
+		{settingstest.BoardUser, []panel.ConfirmLine{
+			{Text: "linked as " + settingstest.BoardUser, Tone: theme.TextMuted},
 			{Text: "Drops 1,500 queued plays", Tone: theme.TextDim},
 		}, 1500},
 	}
@@ -146,7 +146,7 @@ func TestUnlink(t *testing.T) {
 	state := settingsBoardState(t, "settings-scrobbling-120x36")
 	assert.Nil(t, state.unlink(scrobble.Lastfm), "nothing to unlink with")
 
-	links := &designtest.ScrobbleLinks{Statuses: nil, Err: nil}
+	links := &settingstest.ScrobbleLinks{Statuses: nil, Err: nil}
 	state.deps.Links = links
 
 	cmd, ok := state.Update(state.unlinkQuestion(scrobble.Lastfm).Yes()())

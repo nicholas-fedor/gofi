@@ -11,6 +11,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/tui/components/menu"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/signin"
@@ -24,7 +25,7 @@ import (
 func TestSourcesClick(t *testing.T) {
 	t.Parallel()
 
-	server := &designtest.TestedServer{Err: nil, Tests: 0}
+	server := &accounts.TestedServer{Err: nil, Tests: 0}
 	s := testState(t, boardList(server))
 
 	cmd, ok := s.Click(CardZone{Index: 2})
@@ -35,7 +36,7 @@ func TestSourcesClick(t *testing.T) {
 	cmd, ok = s.Click(ButtonZone{Label: signin.SignInCopy, Index: 3})
 	assert.True(t, ok)
 	require.NotNil(t, cmd)
-	assertSignIn(t, designtest.PlexKey, cmd())
+	assertSignIn(t, accounts.PlexKey, cmd())
 	assert.Equal(t, 3, s.Cursor(), "the click focuses the card")
 
 	cmd, ok = s.Click(ButtonZone{Label: signin.TestCopy, Index: 1})
@@ -52,7 +53,7 @@ func TestSourcesClick(t *testing.T) {
 func TestSourcesRemoveClick(t *testing.T) {
 	t.Parallel()
 
-	s, _, admin, _ := newTestState(t, boardList(&designtest.TestedServer{Err: nil, Tests: 0}))
+	s, _, admin, _ := newTestState(t, boardList(&accounts.TestedServer{Err: nil, Tests: 0}))
 
 	cmd, ok := s.Click(RemoveZone{Confirm: true})
 	assert.True(t, ok)
@@ -79,7 +80,7 @@ func TestSourcesRemoveClick(t *testing.T) {
 func TestSourcesDoubleClickAndScroll(t *testing.T) {
 	t.Parallel()
 
-	server := &designtest.TestedServer{Err: nil, Tests: 0}
+	server := &accounts.TestedServer{Err: nil, Tests: 0}
 	s := testState(t, boardList(server))
 
 	cmd, ok := s.DoubleClick(CardZone{Index: 1})
@@ -109,7 +110,7 @@ func TestSourcesDoubleClickAndScroll(t *testing.T) {
 func TestSourcesMenuPointer(t *testing.T) {
 	t.Parallel()
 
-	s := testState(t, boardList(&designtest.TestedServer{Err: nil, Tests: 0}))
+	s := testState(t, boardList(&accounts.TestedServer{Err: nil, Tests: 0}))
 
 	_, ok := s.Click(AddZone{})
 	require.True(t, ok)
@@ -165,7 +166,7 @@ func TestSourcesMenuPointer(t *testing.T) {
 func TestSourcesResize(t *testing.T) {
 	t.Parallel()
 
-	s := testState(t, boardList(&designtest.TestedServer{Err: nil, Tests: 0}))
+	s := testState(t, boardList(&accounts.TestedServer{Err: nil, Tests: 0}))
 	s.OpenMenu()
 
 	assert.Nil(t, s.Resize(layout.Rect{Col: 0, Row: 0, Width: 96, Height: 29}))

@@ -24,6 +24,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/chrome"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/table"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	accountstest "github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/mocks"
@@ -169,16 +170,16 @@ func TestRadioViewInModel(t *testing.T) {
 //
 // Returns:
 //   - *Model: the model.
-//   - *designtest.SourceAdmin: the admin, for checking its calls.
-func sourcesModel(t *testing.T) (*Model, *designtest.SourceAdmin) {
+//   - *accountstest.SourceAdmin: the admin, for checking its calls.
+func sourcesModel(t *testing.T) (*Model, *accountstest.SourceAdmin) {
 	t.Helper()
 
 	themes, err := theme.Builtin()
 	require.NoError(t, err)
 
-	admin := designtest.NewSourceAdmin()
+	admin := accountstest.NewSourceAdmin()
 	admin.Setting, admin.Music = secrets.BackendKeyring, []string{"/music"}
-	tested := &designtest.TestedServer{Err: nil, Tests: 0}
+	tested := &accountstest.TestedServer{Err: nil, Tests: 0}
 	lineup := []source.Connection{
 		{
 			Browser: listingBrowser(source.LocalKey, 2, 2), Searcher: nil, Err: nil, Key: source.LocalKey, Name: localName,

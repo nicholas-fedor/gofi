@@ -12,7 +12,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/settings"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel"
@@ -246,7 +246,7 @@ func TestThemeAsk(t *testing.T) {
 	assert.Equal(t, panel.EditThemeMsg{Theme: builtin, InPlace: false}, asks(keymap.New))
 	assert.Equal(t, panel.EditThemeMsg{Theme: builtin, InPlace: false}, asks(keymap.Edit))
 
-	saved := designtest.UserTheme(t)
+	saved := settings.UserTheme(t)
 	rig.state.Add(saved)
 	assert.Equal(t, panel.EditThemeMsg{Theme: saved, InPlace: true}, asks(keymap.Edit))
 	assert.Equal(t, panel.EditThemeMsg{Theme: saved, InPlace: false}, asks(keymap.New))

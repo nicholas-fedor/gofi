@@ -13,7 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/stations/directory"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/paging"
-	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/radio"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 )
 
@@ -61,13 +61,13 @@ func TestStationBrowseAdd(t *testing.T) {
 	r := newBrowseRig(t)
 	settle(t, r.bs, r.bs.start())
 
-	settle(t, r.bs, r.bs.point(designtest.BrowseCursor))
+	settle(t, r.bs, r.bs.point(radio.BrowseCursor))
 
 	cmd, ok := r.bs.Key(keymap.Add)
 	require.True(t, ok)
 	assert.Equal(t, AddedMsg{Err: nil, Name: "NTS Radio 1"}, cmd())
 
-	nts := r.dir.Found[designtest.BrowseCursor]
+	nts := r.dir.Found[radio.BrowseCursor]
 	assert.Equal(t, []string{"NTS Radio 1=" + nts.URL}, r.editor.Added)
 	assert.Equal(t, stations.Details{
 		Genre: "community radio / dj sets", Country: "GB", Codec: "MP3", UUID: nts.UUID, Kbps: 256,

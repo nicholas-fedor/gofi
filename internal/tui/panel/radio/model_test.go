@@ -21,6 +21,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/radio"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
@@ -196,11 +197,11 @@ func (c *clock) now() time.Time {
 // Returns:
 //   - []Station: the stations.
 func boardStations() []Station {
-	stored := designtest.RadioStations()
+	stored := radio.BoardStations()
 	listed := make([]Station, 0, len(stored))
 
 	for i := range stored {
-		listed = append(listed, stationRow(&stored[i], designtest.RadioDecoder(stored[i].Codec)))
+		listed = append(listed, stationRow(&stored[i], radio.Decoder(stored[i].Codec)))
 	}
 
 	return listed
@@ -221,7 +222,7 @@ func newWith(t *testing.T, lister *fakeLister, player panel.Player, now func() t
 	t.Helper()
 
 	return New(runtimeOf(t, player, now, &fakeLineup{Catalog: nil, ctx: t.Context(), keys: nil, errs: nil}), &Deps{
-		Stations: lister, Favorites: lister, Decoder: designtest.RadioDecoder, Directory: nil, Noter: nil, Adder: nil,
+		Stations: lister, Favorites: lister, Decoder: radio.Decoder, Directory: nil, Noter: nil, Adder: nil,
 	})
 }
 
@@ -262,7 +263,7 @@ func runtimeOf(t *testing.T, player panel.Player, now func() time.Time, lineup p
 // Returns:
 //   - layout.Rect: the panel.
 func panelOf(rows int) layout.Rect {
-	return layout.Rect{Col: 0, Row: 0, Width: designtest.RadioPanel().Width, Height: rows + style.BorderCells}
+	return layout.Rect{Col: 0, Row: 0, Width: radio.Panel().Width, Height: rows + style.BorderCells}
 }
 
 // browsingRadio returns a Radio view over the board's stations with Browse open on the Browse
@@ -274,12 +275,12 @@ func panelOf(rows int) layout.Rect {
 //
 // Returns:
 //   - *State: the view.
-//   - *designtest.Directory: the directory Browse asks.
-//   - *designtest.Stations: the editor.
-func browsingRadio(t *testing.T) (*State, *designtest.Directory, *designtest.Stations) {
+//   - *radio.Directory: the directory Browse asks.
+//   - *radio.Stations: the editor.
+func browsingRadio(t *testing.T) (*State, *radio.Directory, *radio.Stations) {
 	t.Helper()
 
-	return browsingWith(t, designtest.BrowseStations())
+	return browsingWith(t, radio.BrowseStations())
 }
 
 // browsingOver returns the Radio view showing Browse over a directory that lists found.
@@ -307,20 +308,20 @@ func browsingOver(t *testing.T, found []directory.Station) *State {
 //
 // Returns:
 //   - *State: the view.
-//   - *designtest.Directory: the directory Browse asks.
-//   - *designtest.Stations: the editor.
-func browsingWith(t *testing.T, found []directory.Station) (*State, *designtest.Directory, *designtest.Stations) {
+//   - *radio.Directory: the directory Browse asks.
+//   - *radio.Stations: the editor.
+func browsingWith(t *testing.T, found []directory.Station) (*State, *radio.Directory, *radio.Stations) {
 	t.Helper()
 
-	dir, editor := designtest.NewDirectory(found), designtest.NewStations()
+	dir, editor := radio.NewDirectory(found), radio.NewStations()
 	lister := &fakeLister{stations: boardStations(), err: nil}
 	lineup := &fakeLineup{Catalog: nil, ctx: t.Context(), keys: nil, errs: nil}
 	s := New(runtimeOf(t, &fakePlayer{}, time.Now, lineup), &Deps{
-		Stations: lister, Favorites: lister, Decoder: designtest.RadioDecoder, Directory: dir, Noter: nil,
+		Stations: lister, Favorites: lister, Decoder: radio.Decoder, Directory: dir, Noter: nil,
 		Adder: editor,
 	})
 
-	s.Resize(designtest.RadioPanel())
+	s.Resize(radio.Panel())
 	loaded(t, s, s.Load())
 
 	cmd, ok := s.Key(keymap.Browse, "")
@@ -438,17 +439,17 @@ func radioWith(t *testing.T, player panel.Player, rows int) *State {
 func boardView(t *testing.T, st *playback.State) *State {
 	t.Helper()
 
-	at := &clock{at: designtest.RadioEpoch()}
+	at := &clock{at: radio.Epoch()}
 	s := newWith(t, &fakeLister{stations: boardStations(), err: nil}, &fakePlayer{}, at.now)
 
-	s.Resize(designtest.RadioPanel())
+	s.Resize(radio.Panel())
 	loaded(t, s, s.Load())
 	s.observe(st)
 
-	at.at = at.at.Add(designtest.RadioAge)
+	at.at = at.at.Add(radio.RadioAge)
 	s.observe(st)
 
-	for range designtest.RadioCursor {
+	for range radio.RadioCursor {
 		_, handled := s.Key("down", "")
 		require.True(t, handled)
 	}
@@ -461,7 +462,7 @@ func boardView(t *testing.T, st *playback.State) *State {
 // Returns:
 //   - playback.State: the state.
 func reportingPlayback() playback.State {
-	st := designtest.RadioPlayback()
+	st := radio.Playback()
 	st.Stream = audio.Live{
 		Name: "SomaFM: Groove Salad", Genre: "Ambient", Description: "Ambient beats & grooves",
 		Format:   audio.Format{Codec: "MP3", BitDepth: 0, SampleRate: 0, Bitrate: 128},
@@ -475,7 +476,7 @@ func reportingPlayback() playback.State {
 func TestListed(t *testing.T) {
 	t.Parallel()
 
-	added := designtest.RadioEpoch()
+	added := radio.Epoch()
 	row := stationRow(&stations.Station{
 		Added: added, Name: "FIP", URL: "https://fip.example/", Genre: "Jazz", Codec: "AAC", Country: "FR",
 		Description: "Eclectic", Homepage: "", UUID: "", ID: 4, Kbps: 192, Variable: true,
@@ -507,7 +508,7 @@ func TestRadioOpen(t *testing.T) {
 func TestRadioObserve(t *testing.T) {
 	t.Parallel()
 
-	at := &clock{at: designtest.RadioEpoch()}
+	at := &clock{at: radio.Epoch()}
 	start := at.at
 	s := newEmpty(t, at.now)
 
@@ -518,7 +519,7 @@ func TestRadioObserve(t *testing.T) {
 	assert.False(t, s.streaming)
 	assert.Equal(t, 25, s.listRows(), "the list takes every row below its header")
 
-	st := designtest.RadioPlayback()
+	st := radio.Playback()
 
 	at.at = start.Add(time.Minute)
 	s.observe(&st)
@@ -561,7 +562,7 @@ func TestRadioObserveReloads(t *testing.T) {
 	assert.Nil(t, unloaded.observe(&st), "the stations load when the view opens")
 
 	s := radioWith(t, &fakePlayer{}, 27)
-	quiet := designtest.RadioPlayback()
+	quiet := radio.Playback()
 	assert.Nil(t, s.observe(&quiet), "a stream that says nothing fills nothing")
 
 	cmd := s.observe(&st)
@@ -587,7 +588,7 @@ func TestRadioLoadFailureReported(t *testing.T) {
 	lineup := &fakeLineup{Catalog: nil, ctx: t.Context(), keys: nil, errs: nil}
 	lister := &fakeLister{stations: nil, err: errRadio}
 	s := New(runtimeOf(t, &fakePlayer{}, time.Now, lineup), &Deps{
-		Stations: lister, Favorites: nil, Decoder: designtest.RadioDecoder, Directory: nil, Noter: nil, Adder: nil,
+		Stations: lister, Favorites: nil, Decoder: radio.Decoder, Directory: nil, Noter: nil, Adder: nil,
 	})
 
 	loaded(t, s, s.Load())

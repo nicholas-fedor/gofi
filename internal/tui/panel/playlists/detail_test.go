@@ -18,6 +18,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/paging"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
+	playliststest "github.com/nicholas-fedor/gofi/internal/tui/designtest/playlists"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 )
@@ -43,7 +45,7 @@ func likedRig(t *testing.T) *rig {
 }
 
 // builtinRig returns the view open on the detail of one of gofi's own lists: Favorites at row 0,
-// Recently played at row 1, or Late Night at designtest.OwnCursor.
+// Recently played at row 1, or Late Night at playliststest.OwnCursor.
 func builtinRig(t *testing.T, row int) *rig {
 	t.Helper()
 
@@ -71,18 +73,18 @@ func soundCloudAvailability(_, ref string) catalog.Availability {
 func soundCloudDetail(t *testing.T) *openPlaylist {
 	t.Helper()
 
-	likes := catalog.Album{Source: designtest.SoundCloudKey, Ref: "likes", Title: "Likes", Artist: "nick"}
+	likes := catalog.Album{Source: accounts.SoundCloudKey, Ref: "likes", Title: "Likes", Artist: "nick"}
 	s := newDetail(&likes, &panel.Runtime{Gone: soundCloudAvailability, Call: testCall(t)})
 	s.list.Tracks = []catalog.Track{
 		{
-			Source: designtest.SoundCloudKey, Ref: previewRef, Title: "Teaser", Artist: "label",
+			Source: accounts.SoundCloudKey, Ref: previewRef, Title: "Teaser", Artist: "label",
 			Duration: designtest.MinSec(0, 30),
 		},
 		{
-			Source: designtest.SoundCloudKey, Ref: blockedRef, Title: "Locked Away", Artist: "label",
+			Source: accounts.SoundCloudKey, Ref: blockedRef, Title: "Locked Away", Artist: "label",
 			Duration: designtest.MinSec(4, 0),
 		},
-		{Source: designtest.SoundCloudKey, Ref: "soundcloud:tracks:1", Title: "Night Drive", Artist: "coastals"},
+		{Source: accounts.SoundCloudKey, Ref: "soundcloud:tracks:1", Title: "Night Drive", Artist: "coastals"},
 	}
 	s.list.Loaded = true
 
@@ -95,7 +97,7 @@ func soundCloudDetail(t *testing.T) *openPlaylist {
 func TestDetailLoads(t *testing.T) {
 	t.Parallel()
 
-	liked := AlbumOf(&designtest.YouTubePlaylistRows()[0])
+	liked := AlbumOf(&playliststest.YouTubePlaylistRows()[0])
 	s := newDetail(&liked, &panel.Runtime{})
 
 	ctx, cancel := context.WithCancel(t.Context())
@@ -106,15 +108,15 @@ func TestDetailLoads(t *testing.T) {
 	cmd := s.load(ctx, 2, func(ctx context.Context, ref string) ([]catalog.Track, error) {
 		asked = ref
 
-		return designtest.LikedTracks(), ctx.Err()
+		return playliststest.LikedTracks(), ctx.Err()
 	})
 
 	msg, ok := cmd().(tracksMsg)
 	require.True(t, ok)
 
-	assert.Equal(t, designtest.LikedRef, asked)
+	assert.Equal(t, playliststest.LikedRef, asked)
 	require.ErrorIs(t, msg.err, context.Canceled, "the request runs under the generation's context")
-	assert.Equal(t, designtest.YouTubeKey, msg.key)
+	assert.Equal(t, accounts.YouTubeKey, msg.key)
 	assert.Equal(t, uint64(2), msg.gen)
 
 	// tests lists answers that land or are dropped.
@@ -123,11 +125,11 @@ func TestDetailLoads(t *testing.T) {
 		msg  tracksMsg
 		want bool
 	}{
-		{"older generation", tracksMsg{key: designtest.YouTubeKey, ref: designtest.LikedRef, gen: 1}, false},
-		{"other playlist", tracksMsg{key: designtest.YouTubeKey, ref: "PLx", gen: 2}, false},
-		{"other source", tracksMsg{key: "subsonic:3", ref: designtest.LikedRef, gen: 2}, false},
+		{"older generation", tracksMsg{key: accounts.YouTubeKey, ref: playliststest.LikedRef, gen: 1}, false},
+		{"other playlist", tracksMsg{key: accounts.YouTubeKey, ref: "PLx", gen: 2}, false},
+		{"other source", tracksMsg{key: "subsonic:3", ref: playliststest.LikedRef, gen: 2}, false},
 		{"open playlist", tracksMsg{
-			key: designtest.YouTubeKey, ref: designtest.LikedRef, tracks: designtest.LikedTracks(), gen: 2,
+			key: accounts.YouTubeKey, ref: playliststest.LikedRef, tracks: playliststest.LikedTracks(), gen: 2,
 			entries: []playlists.Entry{{}}, favorites: []favorites.Favorite{{}},
 		}, true},
 	}
@@ -137,7 +139,7 @@ func TestDetailLoads(t *testing.T) {
 	}
 
 	assert.True(t, s.list.Loaded)
-	assert.Len(t, s.list.Tracks, designtest.LikedVideos)
+	assert.Len(t, s.list.Tracks, playliststest.LikedVideos)
 	assert.Len(t, s.entries, 1)
 	assert.Len(t, s.favorites, 1)
 
@@ -157,7 +159,7 @@ func TestDetailKeys(t *testing.T) {
 
 	r := likedRig(t)
 	open := r.s.detail
-	items := queue.OfList(open.list.Tracks, catalog.Origin{Source: designtest.YouTubeKey, Ref: designtest.LikedRef})
+	items := queue.OfList(open.list.Tracks, catalog.Origin{Source: accounts.YouTubeKey, Ref: playliststest.LikedRef})
 
 	mock.InOrder(
 		r.ctrl.EXPECT().Play(mock.Anything, items, 1).Return(nil).Once(),
@@ -202,7 +204,7 @@ func TestDetailPlayFails(t *testing.T) {
 func TestDetailWaitsForTracks(t *testing.T) {
 	t.Parallel()
 
-	liked := AlbumOf(&designtest.YouTubePlaylistRows()[0])
+	liked := AlbumOf(&playliststest.YouTubePlaylistRows()[0])
 	s := newDetail(&liked, &panel.Runtime{})
 
 	assert.Nil(t, s.play())
@@ -217,10 +219,10 @@ func TestDetailWaitsForTracks(t *testing.T) {
 func TestOwnPlaylistPlay(t *testing.T) {
 	t.Parallel()
 
-	r := builtinRig(t, designtest.OwnCursor)
-	entries := designtest.LateNightEntries()
+	r := builtinRig(t, playliststest.OwnCursor)
+	entries := playliststest.LateNightEntries()
 	playable, _ := (&openPlaylist{entries: entries}).queueFrom(0)
-	require.Len(t, playable, designtest.LateNightTracks-2, "both Glory Box entries come from the removed server")
+	require.Len(t, playable, playliststest.LateNightTracks-2, "both Glory Box entries come from the removed server")
 
 	mock.InOrder(
 		r.ctrl.EXPECT().Play(mock.Anything, playable, 0).Return(nil).Once(),
@@ -301,10 +303,10 @@ func TestSoundCloudDetail(t *testing.T) {
 func TestEmptyTracks(t *testing.T) {
 	t.Parallel()
 
-	msg := emptyTracks(designtest.YouTubeKey, designtest.LikedRef, 7)
+	msg := emptyTracks(accounts.YouTubeKey, playliststest.LikedRef, 7)
 
-	assert.Equal(t, designtest.YouTubeKey, msg.key)
-	assert.Equal(t, designtest.LikedRef, msg.ref)
+	assert.Equal(t, accounts.YouTubeKey, msg.key)
+	assert.Equal(t, playliststest.LikedRef, msg.ref)
 	assert.Equal(t, uint64(7), msg.gen)
 	require.NoError(t, msg.err)
 	assert.Nil(t, msg.tracks)

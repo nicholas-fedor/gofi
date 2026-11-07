@@ -13,6 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/chrome"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/playlists"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	albumsview "github.com/nicholas-fedor/gofi/internal/tui/panel/albums"
 	playlistsview "github.com/nicholas-fedor/gofi/internal/tui/panel/playlists"
@@ -21,7 +22,7 @@ import (
 // The sample data of the Navidrome Playlists board and the two-disc album board.
 const (
 	// boardServerPlaylists is how many playlists the boards' Navidrome server lists.
-	boardServerPlaylists = designtest.ServerPlaylists
+	boardServerPlaylists = playlists.ServerPlaylists
 	// boardDiscsRef is the Ref of OK Computer OKNOTOK 1997 2017, the two-disc album board's album.
 	boardDiscsRef = "al-oknotok"
 )
@@ -44,7 +45,7 @@ func playlistsBoard(t *testing.T, vw *view, board string) bool {
 	case "playlists-120x36-navidrome":
 		width, height := boardSize(board)
 		server := playlistsview.Source{
-			Lists: &designtest.PlaylistLister{Listing: designtest.ServerPlaylistRows()}, Key: designtest.ServerKey,
+			Lists: &playlists.PlaylistLister{Listing: playlists.ServerPlaylistRows()}, Key: designtest.ServerKey,
 			Name: boardServerName,
 		}
 

@@ -16,7 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/chrome"
-	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/lineup"
@@ -152,17 +152,17 @@ func settleModelArtists(t *testing.T, s *artists.State, cmd tea.Cmd) []tea.Msg {
 // Returns:
 //   - *artists.State: the view.
 //   - *mocks.MockControls: the controller mock.
-//   - *designtest.ArtistsBrowser: the local files.
-func artistsBoardState(t *testing.T) (*artists.State, *mocks.MockControls, *designtest.ArtistsBrowser) {
+//   - *library.ArtistsBrowser: the local files.
+func artistsBoardState(t *testing.T) (*artists.State, *mocks.MockControls, *library.ArtistsBrowser) {
 	t.Helper()
 
-	files := designtest.ArtistsBoard()
+	files := library.ArtistsBoard()
 	s, _, ctrl := newModelArtists(t, chrome.PanelHeight(36), files)
 
 	settleModelArtists(t, s, openModelArtists(s))
 
-	keys := make([]string, 0, designtest.ArtistsArtistRow+3)
-	for range designtest.ArtistsArtistRow {
+	keys := make([]string, 0, library.ArtistsArtistRow+3)
+	for range library.ArtistsArtistRow {
 		keys = append(keys, keymap.Down)
 	}
 

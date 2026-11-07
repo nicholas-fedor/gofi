@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	searchview "github.com/nicholas-fedor/gofi/internal/tui/panel/search"
@@ -60,7 +61,7 @@ func TestDrawHeader(t *testing.T) {
 	}{
 		{name: "closed", crumbs: []string{"Albums"}, want: designtest.Frame(t, "compact-albums-80x24.txt")[0]},
 		{
-			name: "pushed right by an artist", crumbs: []string{"Albums", designtest.AlbumsArtist},
+			name: "pushed right by an artist", crumbs: []string{"Albums", library.AlbumsArtist},
 			want: designtest.Frame(t, "albums-80x24-artist.txt")[0],
 		},
 		{

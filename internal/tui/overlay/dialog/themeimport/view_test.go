@@ -11,6 +11,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/settings"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/status"
@@ -49,7 +50,7 @@ func TestDialogDraw(t *testing.T) {
 	cv, rows := drawnThemeImport(t, board(t))
 
 	for row, want := range map[int]string{
-		5: "╭─ Import theme ─", 7: "File", 8: designtest.BoardThemeFile + "▏", 11: "Format    Ghostty",
+		5: "╭─ Import theme ─", 7: "File", 8: settings.BoardThemeFile + "▏", 11: "Format    Ghostty",
 		12: "Name      Rosé Pine Moon", 13: "Variant   dark", 17: "✓ Readable · 2 colours adjusted for contrast", //nolint:misspell // The board spells it so.
 		18: "text-dim 3.8 → 4.6:1 · error 4.1 → 4.7:1", 21: "Keep original",
 	} {
@@ -58,13 +59,13 @@ func TestDialogDraw(t *testing.T) {
 
 	assert.Contains(t, rows[21], "Cancel    Import & apply")
 
-	rose := designtest.ThemeImport(t).Adjusted
+	rose := settings.ThemeImport(t).Adjusted
 	assert.Equal(t, rose.Color(theme.Background), cv.StyleAt(27, 15).BG, "the first swatch")
 	assert.Equal(t, rose.Color(theme.Text), cv.StyleAt(65, 15).BG, "the last swatch")
 	assert.Equal(t, pal.Style(theme.Text, theme.Surface, true), cv.StyleAt(37, 12), "the name is bold")
 	assert.Equal(t, pal.Style(theme.TextDim, theme.Surface, false), cv.StyleAt(29, 18))
 
-	empty := New(deps(t, designtest.NewThemeKeeper(nil)), nil)
+	empty := New(deps(t, settings.NewThemeKeeper(nil)), nil)
 	_, rows = drawnThemeImport(t, empty)
 	assert.NotContains(t, strings.Join(rows, "\n"), "Format")
 }
@@ -74,7 +75,7 @@ func TestDialogDraw(t *testing.T) {
 func TestReadStatus(t *testing.T) {
 	t.Parallel()
 
-	imported := designtest.ThemeImport(t)
+	imported := settings.ThemeImport(t)
 	assert.Equal(t, form.Status{Text: "Readable · 2 colours adjusted for contrast", Tone: form.ToneDone}, readStatus(imported)) //nolint:misspell // The board spells it so.
 
 	imported.Adjustments = imported.Adjustments[:1]

@@ -17,14 +17,14 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/source/kinds/youtube/browsers"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
-	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 	signindialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/status"
 )
 
 // boardYouTube returns the YouTube source the Sources board lists, to sign in to again.
 func boardYouTube() *signindialog.Source {
-	return &signindialog.Source{Key: designtest.YouTubeKey, Name: youtubekind.Name, URL: "", User: ""}
+	return &signindialog.Source{Key: accounts.YouTubeKey, Name: youtubekind.Name, URL: "", User: ""}
 }
 
 // TestYouTubeSignIn covers signing in to a YouTube source again, in a dialog titled after the
@@ -33,7 +33,7 @@ func boardYouTube() *signindialog.Source {
 func TestYouTubeSignIn(t *testing.T) {
 	t.Parallel()
 
-	accts := designtest.NewAccounts(t)
+	accts := accounts.NewAccounts(t)
 	accts.YouTube.Hold = true
 
 	d := NewSignIn(deps(t, accts), YouTube(), boardYouTube())
@@ -51,8 +51,8 @@ func TestYouTubeSignIn(t *testing.T) {
 	land(t, d, cmd)
 
 	assert.Contains(t, drawn(t, d).Plain(), "│     "+googletest.UserCode+"     │")
-	assert.Equal(t, "again "+designtest.YouTubeKey, accts.YouTube.Called())
-	assert.Equal(t, New(deps(t, designtest.NewAccounts(t)), Plex()).Gaps(), d.Gaps(),
+	assert.Equal(t, "again "+accounts.YouTubeKey, accts.YouTube.Called())
+	assert.Equal(t, New(deps(t, accounts.NewAccounts(t)), Plex()).Gaps(), d.Gaps(),
 		"the code leaves out the rows Link Plex leaves out")
 }
 

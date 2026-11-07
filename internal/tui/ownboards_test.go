@@ -11,7 +11,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
-	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	playliststest "github.com/nicholas-fedor/gofi/internal/tui/designtest/playlists"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	confirmdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/confirm"
@@ -42,9 +42,9 @@ func ownBoard(t *testing.T, vw *view, board string) bool {
 
 	switch board {
 	case "playlists-120x36-gofi":
-		vw.lists = ownBoardLists(t, width, height, designtest.OwnCursor)
+		vw.lists = ownBoardLists(t, width, height, playliststest.OwnCursor)
 	case "playlists-120x36-new-playlist":
-		vw.lists = ownBoardLists(t, width, height, designtest.OwnCursor)
+		vw.lists = ownBoardLists(t, width, height, playliststest.OwnCursor)
 
 		dialog := playlistname.NewCreate(playlistname.Deps{Save: nil, Done: nil, Run: nil})
 		dialog.Paste("Trip Hop")
@@ -54,7 +54,7 @@ func ownBoard(t *testing.T, vw *view, board string) bool {
 	case "playlist-detail-120x36-recently-played":
 		vw.lists = boardRecentLists(t)
 	case "playlist-detail-120x36-gofi", "playlist-detail-120x36-rename", "playlist-detail-120x36-delete":
-		vw.lists = ownBoardLists(t, width, height, designtest.OwnCursor)
+		vw.lists = ownBoardLists(t, width, height, playliststest.OwnCursor)
 		openBoardPlaylist(t, vw.lists, 6)
 		markTracks(vw, slices.Collect(vw.lists.Tracks()), "Hyperballad", "Unfinished Sympathy", "Roygbiv")
 		lateNightDialogs(vw, board)
@@ -88,13 +88,13 @@ func ownBoardLists(t *testing.T, width, height, cursor int) *playlistsview.State
 	t.Helper()
 
 	own := playlistsview.Source{
-		Lists: &designtest.PlaylistLister{
-			Listing: designtest.OwnPlaylistRows(), Favs: designtest.BoardFavorites(), Plays: designtest.BoardPlays(),
+		Lists: &playliststest.PlaylistLister{
+			Listing: playliststest.OwnPlaylistRows(), Favs: playliststest.BoardFavorites(), Plays: playliststest.BoardPlays(),
 		},
 		Key: source.PlaylistsKey, Name: source.PlaylistsKey,
 	}
-	lib := &designtest.PlaylistLibrary{
-		Rows: map[int64][]playlists.Entry{designtest.LateNightID: designtest.LateNightEntries()},
+	lib := &playliststest.PlaylistLibrary{
+		Rows: map[int64][]playlists.Entry{playliststest.LateNightID: playliststest.LateNightEntries()},
 	}
 
 	return boardPlaylistsView(t, width, height, own, lib, cursor)

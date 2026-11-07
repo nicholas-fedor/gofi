@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/settings"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/signin"
@@ -22,7 +23,7 @@ func TestDialogDraw(t *testing.T) {
 	t.Parallel()
 
 	d := New(deps(t, nil))
-	d.Paste(designtest.BoardToken)
+	d.Paste(settings.BoardToken)
 
 	pal := designtest.Palette(t)
 	area := designtest.DialogArea()
@@ -32,8 +33,8 @@ func TestDialogDraw(t *testing.T) {
 	rows := strings.Split(cv.Plain(), "\n")
 	assert.Contains(t, rows[8], "╭─ Link ListenBrainz ─")
 	assert.Contains(t, rows[10], "Copy your user token from listenbrainz.org/settings")
-	assert.Contains(t, rows[13], strings.Repeat(style.GlyphMask, len(designtest.BoardToken))+style.GlyphCaret)
+	assert.Contains(t, rows[13], strings.Repeat(style.GlyphMask, len(settings.BoardToken))+style.GlyphCaret)
 	assert.Contains(t, rows[18], "Cancel    Link")
-	assert.NotContains(t, cv.Plain(), designtest.BoardToken, "the token never shows")
+	assert.NotContains(t, cv.Plain(), settings.BoardToken, "the token never shows")
 	assert.Equal(t, signin.LinkFormGaps(1), d.Gaps())
 }

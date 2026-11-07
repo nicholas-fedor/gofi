@@ -14,7 +14,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
-	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/radio"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 )
 
@@ -36,7 +36,7 @@ func TestImportStatus(t *testing.T) {
 func TestReadCmdFails(t *testing.T) {
 	t.Parallel()
 
-	editor := designtest.NewStations()
+	editor := radio.NewStations()
 	editor.ReadErr = fs.ErrNotExist
 
 	d := New(deps(t, editor), nil)
@@ -68,7 +68,7 @@ func TestReadCmd(t *testing.T) {
 
 	d, editor := readBoardPlaylist(t)
 
-	assert.Equal(t, []string{designtest.ImportPath}, editor.Reads)
+	assert.Equal(t, []string{radio.ImportPath}, editor.Reads)
 	assert.Equal(t, form.Status{Text: "6 stations · 2 already added", Tone: form.ToneDone}, d.Status())
 	assert.Equal(t, ListControl, d.focus.At)
 	require.Len(t, d.entries, 6)
@@ -116,7 +116,7 @@ func TestImportCmd(t *testing.T) {
 func TestImportCmdFails(t *testing.T) {
 	t.Parallel()
 
-	editor := designtest.NewStations()
+	editor := radio.NewStations()
 	d := New(deps(t, editor), nil)
 
 	cmd, _ := d.Key(keymap.Enter, "")

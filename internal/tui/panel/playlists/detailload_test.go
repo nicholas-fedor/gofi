@@ -17,6 +17,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
+	playliststest "github.com/nicholas-fedor/gofi/internal/tui/designtest/playlists"
 )
 
 // TestOpenDetail covers enter on a playlist, which opens its detail fitted to the panel. It asks
@@ -36,12 +38,12 @@ func TestOpenDetail(t *testing.T) {
 	_, gen := r.s.generation()
 	open := r.s.detail
 
-	assert.Equal(t, []string{designtest.LikedRef}, lister.Asked)
+	assert.Equal(t, []string{playliststest.LikedRef}, lister.Asked)
 	assert.Equal(t, gen, open.list.Gen)
 	assert.Equal(t, 15, open.list.Rows)
-	assert.Len(t, open.list.Tracks, designtest.LikedVideos)
+	assert.Len(t, open.list.Tracks, playliststest.LikedVideos)
 	assert.Nil(t, open.origins, "a YouTube playlist's videos all play from YouTube")
-	assert.Equal(t, report{err: nil, key: designtest.YouTubeKey, gen: lineupGen}, r.lineup.reports[1])
+	assert.Equal(t, report{err: nil, key: accounts.YouTubeKey, gen: lineupGen}, r.lineup.reports[1])
 }
 
 // TestBuiltinDetails covers the details of gofi's own lists. Favorites and Recently played load
@@ -51,17 +53,17 @@ func TestBuiltinDetails(t *testing.T) {
 	t.Parallel()
 
 	favs := builtinRig(t, 0).s.detail
-	assert.Len(t, favs.favorites, len(designtest.BoardFavorites()))
+	assert.Len(t, favs.favorites, len(playliststest.BoardFavorites()))
 	assert.Equal(t, []string{"Local", "Local", "YouTube", "Internet radio", "Navidrome", "source removed"},
 		favs.origins[:6])
 
 	recent := builtinRig(t, 1).s.detail
-	assert.Len(t, recent.plays.Plays, designtest.PlayCount)
+	assert.Len(t, recent.plays.Plays, playliststest.PlayCount)
 	assert.Equal(t, "Internet radio", recent.origins[2])
 	assert.Equal(t, "source removed", recent.origins[12])
 
-	late := builtinRig(t, designtest.OwnCursor).s.detail
-	require.Len(t, late.entries, designtest.LateNightTracks)
+	late := builtinRig(t, playliststest.OwnCursor).s.detail
+	require.Len(t, late.entries, playliststest.LateNightTracks)
 	assert.Equal(t, []string{"YouTube", "Navidrome", "YouTube", "Local", "source removed"}, late.origins[:5])
 	assert.Equal(t, late.entries[0].Item.Title, late.list.Tracks[0].Title)
 }
@@ -77,20 +79,20 @@ func TestStaleDetailTracks(t *testing.T) {
 	reports := len(r.lineup.reports)
 
 	for _, msg := range []tracksMsg{
-		emptyTracks(designtest.YouTubeKey, designtest.LikedRef, gen-1),
-		emptyTracks(designtest.YouTubeKey, "PLboard07", gen),
-		emptyTracks(designtest.ServerKey, designtest.LikedRef, gen),
+		emptyTracks(accounts.YouTubeKey, playliststest.LikedRef, gen-1),
+		emptyTracks(accounts.YouTubeKey, "PLboard07", gen),
+		emptyTracks(designtest.ServerKey, playliststest.LikedRef, gen),
 	} {
 		cmd, ok := r.s.Update(msg)
 		assert.True(t, ok)
 		assert.Nil(t, cmd)
 	}
 
-	assert.Len(t, r.s.detail.list.Tracks, designtest.LikedVideos, "the stale answers are dropped")
+	assert.Len(t, r.s.detail.list.Tracks, playliststest.LikedVideos, "the stale answers are dropped")
 	assert.Len(t, r.lineup.reports, reports)
 
 	r.s.Close()
-	r.s.landDetail(new(emptyTracks(designtest.YouTubeKey, designtest.LikedRef, gen)))
+	r.s.landDetail(new(emptyTracks(accounts.YouTubeKey, playliststest.LikedRef, gen)))
 	assert.Len(t, r.lineup.reports, reports)
 }
 
@@ -147,7 +149,7 @@ func TestRefreshDetail(t *testing.T) {
 	r := newRig(t, nil)
 	assert.Nil(t, r.s.refreshDetail(), "no open shows")
 
-	for _, row := range []int{0, designtest.OwnCursor} {
+	for _, row := range []int{0, playliststest.OwnCursor} {
 		r = builtinRig(t, row)
 		r.s.detail.list.Pos.Cursor = 3
 
@@ -165,11 +167,11 @@ func TestRefreshDetail(t *testing.T) {
 func TestDeletedPlaylist(t *testing.T) {
 	t.Parallel()
 
-	r := builtinRig(t, designtest.OwnCursor)
+	r := builtinRig(t, playliststest.OwnCursor)
 	reports := len(r.lineup.reports)
 	_, gen := r.s.generation()
 
-	msg := emptyTracks(source.PlaylistsKey, library.Ref(designtest.LateNightID), gen)
+	msg := emptyTracks(source.PlaylistsKey, library.Ref(playliststest.LateNightID), gen)
 	msg.err = playlists.ErrNoPlaylist
 
 	r.s.landDetail(&msg)
@@ -185,7 +187,7 @@ func TestLoadEntries(t *testing.T) {
 	t.Parallel()
 
 	lib := ownLibrary()
-	late := AlbumOf(&designtest.OwnPlaylistRows()[designtest.OwnCursor])
+	late := AlbumOf(&playliststest.OwnPlaylistRows()[playliststest.OwnCursor])
 
 	msg, ok := loadEntries(t.Context(), 4, lib, &late)().(tracksMsg)
 	require.True(t, ok)
@@ -193,8 +195,8 @@ func TestLoadEntries(t *testing.T) {
 	assert.Equal(t, uint64(4), msg.gen)
 	assert.Equal(t, source.PlaylistsKey, msg.key)
 	assert.Equal(t, late.Ref, msg.ref)
-	require.Len(t, msg.entries, designtest.LateNightTracks)
-	require.Len(t, msg.tracks, designtest.LateNightTracks)
+	require.Len(t, msg.entries, playliststest.LateNightTracks)
+	require.Len(t, msg.tracks, playliststest.LateNightTracks)
 	assert.Equal(t, library.Track(&msg.entries[3].Item), msg.tracks[3])
 
 	bad := catalog.Album{Source: source.PlaylistsKey, Ref: "nope"}
@@ -225,8 +227,8 @@ func TestEntryOrigins(t *testing.T) {
 	}
 
 	origins := entryOrigins([]playlists.Entry{
-		entry(source.LocalKey, availability.Available), entry(designtest.GoneServerKey, availability.SourceGone),
-		entry(source.LocalKey, availability.Missing), entry(designtest.YouTubeKey, availability.Available),
+		entry(source.LocalKey, availability.Available), entry(playliststest.GoneServerKey, availability.SourceGone),
+		entry(source.LocalKey, availability.Missing), entry(accounts.YouTubeKey, availability.Available),
 	}, sourceName)
 
 	assert.Equal(t, []string{"Local", "source removed", "missing", "YouTube"}, origins)
@@ -239,10 +241,10 @@ func TestEntryOrigins(t *testing.T) {
 func TestEntryQueueFrom(t *testing.T) {
 	t.Parallel()
 
-	entries := designtest.LateNightEntries()
+	entries := playliststest.LateNightEntries()
 
 	items, start := (&openPlaylist{entries: entries}).queueFrom(4)
-	assert.Len(t, items, designtest.LateNightTracks-2)
+	assert.Len(t, items, playliststest.LateNightTracks-2)
 	assert.Equal(t, 4, start, "the entry after Glory Box plays first")
 	assert.Equal(t, entries[5].Item, items[start])
 
@@ -300,7 +302,7 @@ func TestFavoriteOrigins(t *testing.T) {
 	favs := []favorites.Favorite{
 		{Source: source.LocalKey, Availability: availability.Available},
 		{Source: source.RadioKey, Availability: availability.Available},
-		{Source: designtest.GoneServerKey, Availability: availability.SourceGone},
+		{Source: playliststest.GoneServerKey, Availability: availability.SourceGone},
 		{Source: source.LocalKey, Availability: availability.Missing},
 	}
 

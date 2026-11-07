@@ -12,7 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/changes"
-	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/radio"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 )
 
@@ -26,7 +26,7 @@ func TestSpecOpen(t *testing.T) {
 	t.Parallel()
 
 	rt := &panel.Runtime{}
-	spec := Spec(designtest.NewStations())
+	spec := Spec(radio.NewStations())
 
 	opened, _, ok := spec.Open(rt, panel.AddStationMsg{})
 	require.True(t, ok)

@@ -14,7 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
@@ -37,15 +37,15 @@ func favSearchRig(t *testing.T) (*listsRig, catalog.Results) {
 	t.Helper()
 
 	r := newListsRig(t)
-	found := designtest.SearchResults()
+	found := library.SearchResults()
 
 	src, ok := r.m.lineup.ByKey(source.LocalKey)
 	require.True(t, ok)
 
-	searcher, ok := src.Searcher.(*designtest.Searcher)
+	searcher, ok := src.Searcher.(*library.Searcher)
 	require.True(t, ok)
 
-	searcher.Reply = designtest.AnswerWith(0, found, nil)
+	searcher.Reply = library.AnswerWith(0, found, nil)
 
 	searched(t, r.m, "boards")
 	r.key(t, keymap.Down)
@@ -146,7 +146,7 @@ func TestSearchAddTo(t *testing.T) {
 	t.Parallel()
 
 	r, found := favSearchRig(t)
-	r.files.tracks = designtest.DetailTracks()
+	r.files.tracks = library.DetailTracks()
 
 	_, err := r.own.Create(t.Context(), "Late Night")
 	require.NoError(t, err)
@@ -210,7 +210,7 @@ func TestSearchMarksLoad(t *testing.T) {
 	t.Parallel()
 
 	r := newListsRig(t)
-	found := designtest.SearchResults()
+	found := library.SearchResults()
 
 	r.favor(t, favorites.FromAlbum(&found.Albums[2]))
 
@@ -223,10 +223,10 @@ func TestSearchMarksLoad(t *testing.T) {
 	src, ok := r.m.lineup.ByKey(source.LocalKey)
 	require.True(t, ok)
 
-	searcher, ok := src.Searcher.(*designtest.Searcher)
+	searcher, ok := src.Searcher.(*library.Searcher)
 	require.True(t, ok)
 
-	searcher.Reply = designtest.AnswerWith(0, found, nil)
+	searcher.Reply = library.AnswerWith(0, found, nil)
 	searched(t, r.m, "boards")
 
 	assert.Equal(t, style.GlyphFavorite, searchMark(t, r.m, found.Albums[2].Title))

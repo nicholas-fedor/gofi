@@ -23,6 +23,9 @@ import (
 	soundcloudkind "github.com/nicholas-fedor/gofi/internal/source/kinds/soundcloud"
 	"github.com/nicholas-fedor/gofi/internal/source/soundcloud"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	accountstest "github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/playlists"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 )
@@ -63,7 +66,7 @@ func soundcloudBoard(t *testing.T, vw *view, board string) bool {
 
 	width, height := boardSize(board)
 	listed := playlistsview.Source{
-		Lists: &designtest.PlaylistLister{Listing: soundcloudPlaylistRows()}, Key: boardSoundCloudKey, Name: soundcloudkind.Name,
+		Lists: &playlists.PlaylistLister{Listing: soundcloudPlaylistRows()}, Key: boardSoundCloudKey, Name: soundcloudkind.Name,
 	}
 
 	switch board {
@@ -104,7 +107,7 @@ func soundcloudBoard(t *testing.T, vw *view, board string) bool {
 // Returns:
 //   - source.Connection: the source.
 func boardSoundCloudSource() source.Connection {
-	tested := &designtest.TestedServer{Err: nil, Tests: 0}
+	tested := &accountstest.TestedServer{Err: nil, Tests: 0}
 
 	return source.Connection{
 		Browser: nil, Searcher: tested, Test: tested.Test, Err: nil, Key: boardSoundCloudKey,
@@ -126,14 +129,14 @@ func soundcloudSourcesBoard(t *testing.T) *sourcesBoard {
 	t.Helper()
 
 	src := boardSoundCloudSource()
-	account := &designtest.SummarizingServer{
+	account := &accountstest.SummarizingServer{
 		Err: nil, Tests: 0,
 		Account:   source.Tested{User: boardSoundCloudUser, Playlists: boardSoundCloudPlaylists, Counted: true},
 		Summaries: 0,
 	}
 	src.Searcher, src.Test = account, account.Test
 
-	board := boardSources(t, boardSource{src: src, acct: designtest.SoundCloudAccount()})
+	board := boardSources(t, boardSource{src: src, acct: accountstest.SoundCloudAccount()})
 
 	_, ok := board.view.Update(board.view.Test(boardSoundCloudKey)())
 	require.True(t, ok)
@@ -155,12 +158,12 @@ func soundcloudFlowBoard(t *testing.T, board string) dialog.Dialog {
 	t.Helper()
 
 	if board == "flow-add-soundcloud-120x36-authorize" {
-		d, _ := startedDialog(t, designtest.NewSoundCloud(t, new(boardSoundCloudSource())))
+		d, _ := startedDialog(t, accountstest.NewSoundCloud(t, new(boardSoundCloudSource())))
 
 		return d
 	}
 
-	d := soundcloudDialog(t, designtest.NewSoundCloud(t, new(boardSoundCloudSource())))
+	d := soundcloudDialog(t, accountstest.NewSoundCloud(t, new(boardSoundCloudSource())))
 
 	d.Paste("a3Fq9ZkR2mXw7LpT0vBn4CyH6sJd8EuQ")
 	d.Key("tab", "")
@@ -198,12 +201,12 @@ func soundcloudPlaylistRows() []catalog.Playlist {
 		length            time.Duration
 		tracks            int
 	}{
-		{soundcloud.LikesRef, "Likes", boardSoundCloudUser, designtest.HMS(19, 42, 10), 286},
-		{soundcloud.RepostsRef, "Reposts", boardSoundCloudUser, designtest.HMS(3, 51, 26), 57},
-		{"soundcloud:playlists:801", "Late Night Drive", boardSoundCloudUser, designtest.HMS(2, 8, 44), 32},
-		{"soundcloud:playlists:802", "Bristol Underground", boardSoundCloudUser, designtest.HMS(3, 2, 15), 41},
-		{"soundcloud:playlists:803", "Deep Cuts Vol. 3", "Lowlight Records", designtest.HMS(1, 47, 30), 24},
-		{"soundcloud:playlists:804", "Ambient Mornings", "Field Notes", designtest.HMS(1, 22, 9), 18},
+		{soundcloud.LikesRef, "Likes", boardSoundCloudUser, playlists.HMS(19, 42, 10), 286},
+		{soundcloud.RepostsRef, "Reposts", boardSoundCloudUser, playlists.HMS(3, 51, 26), 57},
+		{"soundcloud:playlists:801", "Late Night Drive", boardSoundCloudUser, playlists.HMS(2, 8, 44), 32},
+		{"soundcloud:playlists:802", "Bristol Underground", boardSoundCloudUser, playlists.HMS(3, 2, 15), 41},
+		{"soundcloud:playlists:803", "Deep Cuts Vol. 3", "Lowlight Records", playlists.HMS(1, 47, 30), 24},
+		{"soundcloud:playlists:804", "Ambient Mornings", "Field Notes", playlists.HMS(1, 22, 9), 18},
 	}
 
 	rows := make([]catalog.Playlist, 0, len(playlists))
@@ -249,8 +252,8 @@ func soundcloudBoardPlayback() playback.State {
 func soundcloudSearchState(t *testing.T, rows int) *searchview.State {
 	t.Helper()
 
-	members := append(designtest.IdleSearchMembers(t), search.Participant{
-		Searcher: &designtest.Searcher{Reply: designtest.AnswerWith(0, catalog.Results{}, nil)},
+	members := append(library.IdleSearchMembers(t), search.Participant{
+		Searcher: &library.Searcher{Reply: library.AnswerWith(0, catalog.Results{}, nil)},
 		Key:      boardSoundCloudKey, Name: soundcloudkind.Name, InSearch: true,
 	})
 
@@ -261,7 +264,7 @@ func soundcloudSearchState(t *testing.T, rows int) *searchview.State {
 
 	s := boardSearch(t, &searchBoard{
 		members: members, query: "teardrop", rows: rows, gone: boardAvailability,
-		asker: designtest.SearchAsker{
+		asker: library.SearchAsker{
 			Answers: map[string]search.Answer{
 				source.LocalKey:    {Results: teardrop, Took: 18 * time.Millisecond},
 				navidromeKey:       {Err: search.ErrTimedOut, Took: 5 * time.Second},

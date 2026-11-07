@@ -25,6 +25,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/store"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/mocks"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel"
@@ -149,15 +150,15 @@ func newListsRig(t *testing.T) *listsRig {
 	themes, err := theme.Builtin()
 	require.NoError(t, err)
 
-	files := listingBrowser(source.LocalKey, 0, designtest.AlbumsCount)
-	files.listing = designtest.BoardAlbums()
+	files := listingBrowser(source.LocalKey, 0, library.AlbumsCount)
+	files.listing = library.BoardAlbums()
 
 	ctrl := mocks.NewMockControls(t)
 	plays := history.NewLog(db)
 	kept := stations.NewLibrary(db)
 	m := newModel(t.Context(), ctrl, &modelOptions{
 		Listed: []source.Connection{{
-			Browser: files, Searcher: &designtest.Searcher{Reply: designtest.AnswerWith(0, catalog.Results{}, nil)}, Key: source.LocalKey,
+			Browser: files, Searcher: &library.Searcher{Reply: library.AnswerWith(0, catalog.Results{}, nil)}, Key: source.LocalKey,
 			Name: localName, Kind: source.LocalKey, Status: source.StatusConnected, InSearch: true,
 		}},
 		Playlists: own, Favorites: favs, History: plays, Themes: themes, Theme: "gofi",

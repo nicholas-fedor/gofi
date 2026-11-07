@@ -19,6 +19,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/components/detail"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/menu"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/playlists"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
@@ -35,7 +36,7 @@ func TestDrawPlaylistsTab(t *testing.T) {
 
 	pal := designtest.Palette(t)
 	vw := designView(t, "playlists-120x36.txt")
-	st := designtest.YouTubePlayback()
+	st := playlists.YouTubePlayback()
 	area := chrome.MainPanel(layout.FullMinWidth, 36)
 
 	// draw draws the panel on a canvas of the board's size.
@@ -130,7 +131,7 @@ func TestPlaylistDetailButtons(t *testing.T) {
 
 	lister := newFakePlaylists()
 	m, ctrl := playlistsModel(t, lister)
-	items := playlistItems(lister.videos, catalog.Origin{Source: boardYouTubeKey, Ref: designtest.LikedRef})
+	items := playlistItems(lister.videos, catalog.Origin{Source: boardYouTubeKey, Ref: playlists.LikedRef})
 
 	mock.InOrder(
 		ctrl.EXPECT().Play(mock.Anything, items, 0).Return(nil).Once(),

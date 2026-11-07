@@ -20,7 +20,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/local"
 	sourcemocks "github.com/nicholas-fedor/gofi/internal/source/mocks"
 	"github.com/nicholas-fedor/gofi/internal/source/subsonic"
-	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	accountstest "github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 )
 
 // TestLineupStep covers next and previous moving the active source by one place and
@@ -160,7 +160,7 @@ func TestLineupRefresh(t *testing.T) {
 
 		acct := accounts.Account{ID: 3, Name: "attic", Kind: "subsonic", InSearch: true}
 		set := New(t.Context(), []source.Connection{
-			local.NewConnection(nil), designtest.Served(t, &acct, server, nil),
+			local.NewConnection(nil), accountstest.Served(t, &acct, server, nil),
 		})
 		require.True(t, set.Next(), "the server follows the local files")
 

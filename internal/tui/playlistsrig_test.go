@@ -22,6 +22,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/paging"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	playliststest "github.com/nicholas-fedor/gofi/internal/tui/designtest/playlists"
 	"github.com/nicholas-fedor/gofi/internal/tui/mocks"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/toast"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel"
@@ -35,7 +36,7 @@ func TestPlaylistDetailInModel(t *testing.T) {
 
 	lister := newFakePlaylists()
 	m, ctrl := playlistsModel(t, lister)
-	items := playlistItems(lister.videos, catalog.Origin{Source: boardYouTubeKey, Ref: designtest.LikedRef})
+	items := playlistItems(lister.videos, catalog.Origin{Source: boardYouTubeKey, Ref: playliststest.LikedRef})
 
 	ctrl.EXPECT().Play(mock.Anything, items, 1).Return(nil).Once()
 
@@ -44,7 +45,7 @@ func TestPlaylistDetailInModel(t *testing.T) {
 
 	require.True(t, m.view.lists.Detailed())
 	assert.False(t, detailShows(&m.view), "the Albums tab's detail stays closed")
-	assert.Equal(t, []string{designtest.LikedRef}, lister.lists)
+	assert.Equal(t, []string{playliststest.LikedRef}, lister.lists)
 	assert.Empty(t, lister.refs, "the detail asks for the playlist's videos, not an album's tracks")
 
 	rows := splitFrame(m)

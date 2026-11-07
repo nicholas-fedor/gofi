@@ -19,7 +19,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/scrobble/lastfm"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
-	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/settings"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/lastfm/mocks"
 	signindialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/signin"
@@ -85,7 +85,7 @@ func TestWaitEnds(t *testing.T) {
 			t.Parallel()
 
 			d := New(deps(t, nil))
-			d.started(&startedMsg{err: nil, flow: &heldFlow{closed: atomic.Bool{}}, page: designtest.BoardPage, owner: d, gen: 0})
+			d.started(&startedMsg{err: nil, flow: &heldFlow{closed: atomic.Bool{}}, page: settings.BoardPage, owner: d, gen: 0})
 
 			assert.Nil(t, d.linked(&linkedMsg{err: tt.err, owner: d, user: "", gen: 0}))
 			assert.Equal(t, tt.want, d.Status())
@@ -99,7 +99,7 @@ func TestWaitEnds(t *testing.T) {
 func TestStartShowsNoPage(t *testing.T) {
 	t.Parallel()
 
-	account := designtest.LastfmAccount()
+	account := settings.LastfmAccount()
 	flow := signin.Once(func(context.Context) (signin.Result, error) { return signin.Result{}, nil })
 	linker := mocks.NewMockLinker(t)
 	linker.EXPECT().Begin(mock.Anything, scrobble.Lastfm, scrobble.MethodAPIAccount, mock.Anything).
@@ -122,12 +122,12 @@ func TestStartShowsNoPage(t *testing.T) {
 func TestStopsTheWait(t *testing.T) {
 	t.Parallel()
 
-	waiting := designtest.NewLastfm()
+	waiting := settings.NewLastfm()
 	waiting.Hold = true
 
 	d := New(deps(t, waiting))
 	wait := d.started(&startedMsg{
-		err: nil, flow: &heldFlow{closed: atomic.Bool{}}, page: designtest.BoardPage, owner: d, gen: 0,
+		err: nil, flow: &heldFlow{closed: atomic.Bool{}}, page: settings.BoardPage, owner: d, gen: 0,
 	})
 
 	done := make(chan tea.Msg, 1)

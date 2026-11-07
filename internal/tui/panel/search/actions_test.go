@@ -16,7 +16,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/search"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/playlists"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 	viewmocks "github.com/nicholas-fedor/gofi/internal/tui/panel/mocks"
@@ -85,13 +87,13 @@ func run(t *testing.T, cmd tea.Cmd) tea.Msg {
 func navidromeState(t *testing.T, ctrl panel.Player) *State {
 	t.Helper()
 
-	s := newStateWith(t, designtest.IdleSearchMembers(t), &panel.Runtime{Player: ctrl, Call: callNow(t), Load: loadNow(t)})
+	s := newStateWith(t, library.IdleSearchMembers(t), &panel.Runtime{Player: ctrl, Call: callNow(t), Load: loadNow(t)})
 	s.Resize(panelOf(30))
 	require.NotNil(t, s.setQuery("boards"))
 	require.Len(t, s.tick(tickMsg{gen: s.gen}), 3)
 
-	msg := answerMsg{key: designtest.SearchNavidromeKey, gen: s.gen}
-	msg.answer.Results = designtest.NavidromeSearchResults()
+	msg := answerMsg{key: library.SearchNavidromeKey, gen: s.gen}
+	msg.answer.Results = library.NavidromeSearchResults()
 	s.answer(&msg)
 
 	return s
@@ -106,17 +108,17 @@ func TestEnterAndAdd(t *testing.T) {
 
 	ctrl := viewmocks.NewMockPlayer(t)
 	s := navidromeState(t, ctrl)
-	found := designtest.NavidromeSearchResults()
+	found := library.NavidromeSearchResults()
 
 	assert.Equal(t, panel.OpenArtistMsg{Artist: found.Artists[0]}, run(t, s.enter()))
 	assert.Nil(t, s.add(), "an artist adds nothing")
 
-	s.cursor = rowKey{key: designtest.SearchNavidromeKey, kind: kindAlbum, index: 0}
+	s.cursor = rowKey{key: library.SearchNavidromeKey, kind: kindAlbum, index: 0}
 	assert.Nil(t, s.enter(), "the album's source is not listed")
 
-	browser := &designtest.AlbumsBrowser{Tracks: found.Tracks[:1]}
-	lineupOf(t, s).conns[designtest.SearchNavidromeKey] = source.Connection{
-		Key: designtest.SearchNavidromeKey, Browser: browser,
+	browser := &library.AlbumsBrowser{Tracks: found.Tracks[:1]}
+	lineupOf(t, s).conns[library.SearchNavidromeKey] = source.Connection{
+		Key: library.SearchNavidromeKey, Browser: browser,
 	}
 
 	items := []queue.Item{queue.ItemOf(found.Tracks[1])}
@@ -132,7 +134,7 @@ func TestEnterAndAdd(t *testing.T) {
 	assert.Nil(t, run(t, s.add()))
 	assert.Equal(t, []string{found.Albums[0].Ref, found.Albums[0].Ref}, browser.Refs, "the album's tracks load")
 
-	s.cursor = rowKey{key: designtest.SearchNavidromeKey, kind: kindTrack, index: 1}
+	s.cursor = rowKey{key: library.SearchNavidromeKey, kind: kindTrack, index: 1}
 	assert.Nil(t, run(t, s.enter()))
 
 	err, ok := run(t, s.add()).(error)
@@ -151,18 +153,18 @@ func TestPlaylistActions(t *testing.T) {
 	t.Parallel()
 
 	ctrl := viewmocks.NewMockPlayer(t)
-	found := designtest.YouTubeSearchResults()
+	found := library.YouTubeSearchResults()
 	s := newStateWith(t, nil, &panel.Runtime{Player: ctrl, Call: callNow(t)})
 	s.deps.LoadPlaylist = loadNow(t)
 	s.groups = []sourceGroup{{
-		err: nil, source: search.Participant{Searcher: nil, Key: designtest.YouTubeKey, Name: "YouTube", InSearch: true}, results: found, took: 0, status: statusDone,
+		err: nil, source: search.Participant{Searcher: nil, Key: accounts.YouTubeKey, Name: "YouTube", InSearch: true}, results: found, took: 0, status: statusDone,
 	}}
-	s.cursor = rowKey{key: designtest.YouTubeKey, kind: kindPlaylist, index: 2}
+	s.cursor = rowKey{key: accounts.YouTubeKey, kind: kindPlaylist, index: 2}
 
 	assert.Nil(t, s.enter(), "the playlist's source is not listed")
 
-	lister := &designtest.PlaylistLister{Tracks: found.Tracks[:1]}
-	lineupOf(t, s).conns[designtest.YouTubeKey] = source.Connection{Key: designtest.YouTubeKey, Lists: lister}
+	lister := &playlists.PlaylistLister{Tracks: found.Tracks[:1]}
+	lineupOf(t, s).conns[accounts.YouTubeKey] = source.Connection{Key: accounts.YouTubeKey, Lists: lister}
 
 	mock.InOrder(
 		ctrl.EXPECT().Play(mock.Anything, mock.Anything, 0).Return(nil).Once(),
@@ -193,13 +195,13 @@ func TestScopeKeys(t *testing.T) {
 	t.Parallel()
 
 	s := navidromeState(t, nil)
-	s.cursor = rowKey{key: designtest.SearchNavidromeKey, kind: kindArtist, index: 0}
+	s.cursor = rowKey{key: library.SearchNavidromeKey, kind: kindArtist, index: 0}
 
 	assert.Nil(t, s.allSources(), "every source is in scope already")
 	assert.Nil(t, s.scopeKey("x"))
 
 	require.NotNil(t, s.scopeKey(keymap.SeeAll))
-	assert.Equal(t, designtest.SearchNavidromeKey, s.scope)
+	assert.Equal(t, library.SearchNavidromeKey, s.scope)
 	assert.Nil(t, s.seeAll(), "one source is in scope already")
 
 	require.NotNil(t, s.scopeKey(keymap.AllSources))

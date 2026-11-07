@@ -12,7 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/mocks"
 	albumsview "github.com/nicholas-fedor/gofi/internal/tui/panel/albums"
 )
@@ -31,8 +31,8 @@ import (
 func newCompactModel(t *testing.T) (*Model, *mocks.MockControls, *fakeBrowser) {
 	t.Helper()
 
-	files := listingBrowser(source.LocalKey, 0, designtest.AlbumsCount)
-	files.listing = designtest.BoardAlbums()
+	files := listingBrowser(source.LocalKey, 0, library.AlbumsCount)
+	files.listing = library.BoardAlbums()
 
 	m, ctrl := browsingModel(t, files, listingBrowser("server:1", 30, 30))
 
@@ -61,8 +61,8 @@ func TestBrowseKeys(t *testing.T) {
 		{keyRune('k'), 1},
 		{tea.KeyPressMsg{Code: tea.KeyPgDown}, 1 + page},
 		{tea.KeyPressMsg{Code: tea.KeyPgUp}, 1},
-		{keyRune('G'), designtest.AlbumsCount - 1},
-		{keyRune('j'), designtest.AlbumsCount - 1},
+		{keyRune('G'), library.AlbumsCount - 1},
+		{keyRune('j'), library.AlbumsCount - 1},
 		{keyRune('g'), 0},
 		{keyRune('k'), 0},
 	}

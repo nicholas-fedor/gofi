@@ -10,6 +10,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/tui/components/table"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
@@ -37,7 +38,7 @@ func TestTrackTable(t *testing.T) {
 func TestTrackRow(t *testing.T) {
 	t.Parallel()
 
-	track := designtest.DetailTracks()[5]
+	track := library.DetailTracks()[5]
 
 	row := TrackRow("6", &track, true)
 	assert.Equal(t, []string{"6", "Dissolved Girl", "6:05"}, row.Cells)

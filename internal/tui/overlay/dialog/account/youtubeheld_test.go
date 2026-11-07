@@ -14,7 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/source/kinds/youtube/browsers"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
-	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 	signindialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/status"
 )
@@ -28,11 +28,11 @@ func TestYouTubeHeld(t *testing.T) {
 
 	_, f := ytAdd(t, newFakeYouTube(t), youtubekind.ModeBoth)
 	f.keepCookies(browsers.Cookies{Browser: "vivaldi", Profile: "Work"})
-	f.clientID, f.clientSecret = form.NewInput(designtest.BoardClientID), form.NewInput(designtest.BoardClientSecret)
+	f.clientID, f.clientSecret = form.NewInput(accounts.BoardClientID), form.NewInput(accounts.BoardClientSecret)
 
 	held := f.Held()
 	assert.Equal(t, &youTubeHeld{
-		clientID: secrets.New(designtest.BoardClientID), choice: browsers.Cookies{Browser: "vivaldi", Profile: "Work"},
+		clientID: secrets.New(accounts.BoardClientID), choice: browsers.Cookies{Browser: "vivaldi", Profile: "Work"},
 		cookies: true, google: true,
 	}, held)
 
@@ -43,7 +43,7 @@ func TestYouTubeHeld(t *testing.T) {
 	assert.True(t, againForm.picked, "the browsers found later keep the choice")
 	assert.Equal(t, "vivaldi", againForm.browserName())
 	assert.Equal(t, "Work", againForm.profileName())
-	assert.Equal(t, designtest.BoardClientID, againForm.clientID.Text())
+	assert.Equal(t, accounts.BoardClientID, againForm.clientID.Text())
 	assert.True(t, againForm.clientSecret.Empty())
 	assert.Equal(t, secretControl, againForm.focus)
 	assert.Equal(t, form.Status{Text: status.MissingCopy + signindialog.ClientSecretWhat, Tone: form.ToneFailed},
@@ -57,7 +57,7 @@ func TestYouTubeRestoreUnchecked(t *testing.T) {
 	t.Parallel()
 
 	held := &youTubeHeld{
-		clientID: secrets.New(designtest.BoardClientID), choice: browsers.Cookies{Browser: "brave", Profile: ""},
+		clientID: secrets.New(accounts.BoardClientID), choice: browsers.Cookies{Browser: "brave", Profile: ""},
 		cookies: false, google: true,
 	}
 
@@ -84,7 +84,7 @@ func TestYouTubeReopen(t *testing.T) {
 	adder := newFakeYouTube(t)
 	dep := ytDeps(t, adder, boardCookiesLogin())
 	held := &youTubeHeld{
-		clientID: secrets.New(designtest.BoardClientID), choice: browsers.Cookies{Browser: "brave", Profile: ""},
+		clientID: secrets.New(accounts.BoardClientID), choice: browsers.Cookies{Browser: "brave", Profile: ""},
 		cookies: true, google: true,
 	}
 
@@ -94,9 +94,9 @@ func TestYouTubeReopen(t *testing.T) {
 	addForm, ok := add.own.(*youTubeForm)
 	require.True(t, ok)
 	assert.Equal(t, youtubekind.ModeBoth, addForm.mode())
-	assert.Equal(t, designtest.BoardClientID, addForm.clientID.Text())
+	assert.Equal(t, accounts.BoardClientID, addForm.clientID.Text())
 
-	edit := Reopen(dep, &SecretsMsg{Err: nil, held: held, src: nil, Key: designtest.YouTubeKey, kind: YouTube(), mode: modeEdit},
+	edit := Reopen(dep, &SecretsMsg{Err: nil, held: held, src: nil, Key: accounts.YouTubeKey, kind: YouTube(), mode: modeEdit},
 		boardYouTube())
 	t.Cleanup(edit.Release)
 
@@ -107,7 +107,7 @@ func TestYouTubeReopen(t *testing.T) {
 	assert.True(t, editForm.clientID.Empty(), "an edit starts again from the source")
 
 	held.google = false
-	plain := Reopen(dep, &SecretsMsg{Err: nil, held: held, src: nil, Key: designtest.YouTubeKey, kind: YouTube(), mode: modeEdit},
+	plain := Reopen(dep, &SecretsMsg{Err: nil, held: held, src: nil, Key: accounts.YouTubeKey, kind: YouTube(), mode: modeEdit},
 		boardYouTube())
 	t.Cleanup(plain.Release)
 
@@ -116,7 +116,7 @@ func TestYouTubeReopen(t *testing.T) {
 	assert.Equal(t, youtubekind.ModeCookies, plainForm.mode())
 	assert.Equal(t, nameControl, plainForm.focus)
 
-	again := Reopen(dep, &SecretsMsg{Err: nil, held: nil, src: nil, Key: designtest.YouTubeKey, kind: YouTube(), mode: modeSignIn},
+	again := Reopen(dep, &SecretsMsg{Err: nil, held: nil, src: nil, Key: accounts.YouTubeKey, kind: YouTube(), mode: modeSignIn},
 		boardYouTube())
 	t.Cleanup(again.Release)
 

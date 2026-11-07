@@ -16,6 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
@@ -33,8 +34,8 @@ const boardAlbums = 5
 // Returns:
 //   - *State: the view.
 //   - *viewmocks.MockPlayer: the controller mock.
-//   - *designtest.ArtistsBrowser: the local files' browser.
-func addingTest(t *testing.T) (*State, *viewmocks.MockPlayer, *designtest.ArtistsBrowser) {
+//   - *library.ArtistsBrowser: the local files' browser.
+func addingTest(t *testing.T) (*State, *viewmocks.MockPlayer, *library.ArtistsBrowser) {
 	t.Helper()
 
 	s, ctrl, files := artistsBoardState(t)
@@ -56,7 +57,7 @@ func addingTest(t *testing.T) (*State, *viewmocks.MockPlayer, *designtest.Artist
 //
 // Returns:
 //   - []queue.Item: the items.
-func albumItems(files *designtest.ArtistsBrowser, album int) []queue.Item {
+func albumItems(files *library.ArtistsBrowser, album int) []queue.Item {
 	return queue.Of(files.TrackLists["album-"+strconv.Itoa(album)])
 }
 

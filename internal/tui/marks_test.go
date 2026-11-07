@@ -21,7 +21,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/toast"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel"
@@ -139,7 +139,7 @@ func TestToggleFavorite(t *testing.T) {
 	t.Parallel()
 
 	r := newListsRig(t)
-	r.files.tracks = designtest.DetailTracks()
+	r.files.tracks = library.DetailTracks()
 	album := r.files.listing[2]
 	drain(t, r.m, clickAlbums(t, r.m.view.albums, albumsview.RowZone{Index: 2}))
 

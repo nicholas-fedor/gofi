@@ -19,7 +19,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/search"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel"
@@ -38,7 +38,7 @@ func TestActionRow(t *testing.T) {
 	t.Parallel()
 
 	r := newListsRig(t)
-	r.files.tracks = designtest.DetailTracks()
+	r.files.tracks = library.DetailTracks()
 
 	row, ok := r.m.actionRow()
 	require.True(t, ok)
@@ -140,7 +140,7 @@ func TestSearchPlaylistRow(t *testing.T) {
 
 	s := boardSearch(t, &searchBoard{
 		members: members, query: "bristol", rows: 0,
-		asker: designtest.SearchAsker{Answers: map[string]search.Answer{boardYouTubeKey: {Results: found}}},
+		asker: library.SearchAsker{Answers: map[string]search.Answer{boardYouTubeKey: {Results: found}}},
 	})
 	s.Key(keymap.Down, "")
 

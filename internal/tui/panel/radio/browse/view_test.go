@@ -14,6 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/radio"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
@@ -34,7 +35,7 @@ func drawnBrowse(t *testing.T, bs *Browser, width int) (*canvas.Canvas, []string
 	t.Helper()
 
 	pal := designtest.Palette(t)
-	height := designtest.RadioPanel().Height
+	height := radio.Panel().Height
 	cv := canvas.New(width, height, pal.Base)
 	st := playback.State{}
 	streams := Streams{Favorites: nil, Failed: nil}
@@ -73,23 +74,23 @@ func TestBrowseSearchField(t *testing.T) {
 	r := newBrowseRig(t)
 	settle(t, r.bs, r.bs.start())
 
-	_, rows := drawnBrowse(t, r.bs, designtest.RadioPanel().Width)
+	_, rows := drawnBrowse(t, r.bs, radio.Panel().Width)
 	assert.Contains(t, rows[1], "/ "+searchCopy)
 	assert.True(t, strings.HasSuffix(rows[1], strings.Join(hints, style.Separator)+" │"), rows[1])
 	assert.Contains(t, rows[0], "Browse 100+ stations")
 	assert.Contains(t, rows[0], "sort Popular ▾")
-	assert.Contains(t, rows[designtest.RadioPanel().Height-1], "1–22 of 100+")
+	assert.Contains(t, rows[radio.Panel().Height-1], "1–22 of 100+")
 
 	r.bs.query = form.NewInput("nts")
-	_, rows = drawnBrowse(t, r.bs, designtest.RadioPanel().Width)
+	_, rows = drawnBrowse(t, r.bs, radio.Panel().Width)
 	assert.Contains(t, rows[1], "/ nts ")
 
 	r.bs.typing = true
-	_, rows = drawnBrowse(t, r.bs, designtest.RadioPanel().Width)
+	_, rows = drawnBrowse(t, r.bs, radio.Panel().Width)
 	assert.Contains(t, rows[1], "/ nts"+style.GlyphCaret)
 
 	r.bs.query = form.NewInput(strings.Repeat("x", 40))
-	_, rows = drawnBrowse(t, r.bs, designtest.RadioPanel().Width)
+	_, rows = drawnBrowse(t, r.bs, radio.Panel().Width)
 	assert.Contains(t, rows[1], "…"+strings.Repeat("x", searchWidth-searchText-2)+style.GlyphCaret)
 }
 
@@ -118,7 +119,7 @@ func TestBrowseMenus(t *testing.T) {
 
 	settle(t, r.bs, r.bs.openPicker(PickTag))
 
-	cv, rows := drawnBrowse(t, r.bs, designtest.RadioPanel().Width)
+	cv, rows := drawnBrowse(t, r.bs, radio.Panel().Width)
 	value := strings.Index(rows[2], "any ▾")
 	require.Positive(t, value)
 
@@ -129,7 +130,7 @@ func TestBrowseMenus(t *testing.T) {
 
 	r.bs.openPicker(PickSort)
 
-	_, rows = drawnBrowse(t, r.bs, designtest.RadioPanel().Width)
+	_, rows = drawnBrowse(t, r.bs, radio.Panel().Width)
 	assert.Contains(t, rows[2], popularCopy)
 	assert.Contains(t, rows[3], clickedCopy)
 	assert.Contains(t, rows[4], nameCopy)
@@ -143,7 +144,7 @@ func TestBrowseZones(t *testing.T) {
 	r := newBrowseRig(t)
 	settle(t, r.bs, r.bs.start())
 
-	cv, _ := drawnBrowse(t, r.bs, designtest.RadioPanel().Width)
+	cv, _ := drawnBrowse(t, r.bs, radio.Panel().Width)
 	tags := zoneTags(cv)
 
 	for _, want := range []any{

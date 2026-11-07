@@ -12,7 +12,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/doctor"
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/settings"
-	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	settingstest "github.com/nicholas-fedor/gofi/internal/tui/designtest/settings"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
 
@@ -49,7 +49,7 @@ func TestUpdate(t *testing.T) {
 	assert.Equal(t, linked, state.links, "a failed read keeps the links shown")
 
 	state.desktop.done = false
-	check := doctor.Check{Err: nil, Name: "desktop", Detail: designtest.BoardDesktop, Warn: ""}
+	check := doctor.Check{Err: nil, Name: "desktop", Detail: settingstest.BoardDesktop, Warn: ""}
 
 	_, ok = state.Update(DesktopMsg{check: check})
 	assert.True(t, ok)
@@ -66,7 +66,7 @@ func TestUpdate(t *testing.T) {
 func TestExport(t *testing.T) {
 	t.Parallel()
 
-	keeper := designtest.NewThemeKeeper(nil)
+	keeper := settingstest.NewThemeKeeper(nil)
 	keeper.ExportPath = "/themes/exported/catppuccin-mocha.toml"
 
 	rig := boardCursorRig(t)
@@ -76,7 +76,7 @@ func TestExport(t *testing.T) {
 	require.True(t, ok)
 	require.NotNil(t, cmd)
 
-	mocha := designtest.SettingsThemes(t)[3]
+	mocha := settingstest.Themes(t)[3]
 	assert.Equal(t, ExportedMsg{Err: nil, Name: "Catppuccin Mocha", Path: keeper.ExportPath}, cmd())
 	assert.Equal(t, []*theme.Theme{mocha}, keeper.Exported, "the theme under the cursor")
 

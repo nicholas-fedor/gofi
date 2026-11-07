@@ -16,7 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/sourcecard"
-	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	settingstest "github.com/nicholas-fedor/gofi/internal/tui/designtest/settings"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 )
 
@@ -31,7 +31,7 @@ func TestLibraryLines(t *testing.T) {
 	lines := state.libraryLines()
 	music := filepath.Join(xdg.Home, "Music")
 
-	assert.Equal(t, []string{caption.FoldersLabel, "~/Music", designtest.BoardNASFolder, watchCopy, pollCopy, includeCopy}, labels(lines))
+	assert.Equal(t, []string{caption.FoldersLabel, "~/Music", settingstest.BoardNASFolder, watchCopy, pollCopy, includeCopy}, labels(lines))
 	added, ok := lines[2].act.press(addFolderButton)().(panel.AddFolderMsg)
 	require.True(t, ok)
 	assert.NotNil(t, added.Keep)
@@ -76,17 +76,17 @@ func TestFolderStatus(t *testing.T) {
 	}
 
 	assert.Equal(t, sourcecard.WatchingCopy, state.folderStatus(music))
-	assert.Equal(t, "checking every 15 min", state.folderStatus(designtest.BoardNASFolder))
+	assert.Equal(t, "checking every 15 min", state.folderStatus(settingstest.BoardNASFolder))
 	assert.Empty(t, state.folderStatus("/elsewhere"), "a folder the watch has not reported")
 
 	rewatch(source.FolderMissing, 15*time.Minute)
-	assert.Equal(t, sourcecard.MissingFolderCopy, state.folderStatus(designtest.BoardNASFolder))
+	assert.Equal(t, sourcecard.MissingFolderCopy, state.folderStatus(settingstest.BoardNASFolder))
 
 	rewatch(source.FolderState(0), 15*time.Minute)
-	assert.Empty(t, state.folderStatus(designtest.BoardNASFolder))
+	assert.Empty(t, state.folderStatus(settingstest.BoardNASFolder))
 
 	rewatch(source.FolderPolled, 0)
-	assert.Equal(t, "checking every 1 min", state.folderStatus(designtest.BoardNASFolder), "at least a minute")
+	assert.Equal(t, "checking every 1 min", state.folderStatus(settingstest.BoardNASFolder), "at least a minute")
 
 	state.write(settings.LocalWatchKey, textFalse)
 	assert.Empty(t, state.folderStatus(music), "watching is off")
@@ -116,9 +116,9 @@ func TestFolderWrites(t *testing.T) {
 	music := filepath.Join(xdg.Home, "Music")
 
 	rig.land(t, rig.state.AddFolder("/srv/music"))
-	assert.Equal(t, []string{music, designtest.BoardNASFolder, "/srv/music"}, rig.state.Folders())
+	assert.Equal(t, []string{music, settingstest.BoardNASFolder, "/srv/music"}, rig.state.Folders())
 
-	rig.land(t, rig.state.RemoveFolder(designtest.BoardNASFolder))
+	rig.land(t, rig.state.RemoveFolder(settingstest.BoardNASFolder))
 	assert.Equal(t, []string{music, "/srv/music"}, rig.state.Folders())
 	assert.Len(t, rig.store.Writes(), 2)
 }

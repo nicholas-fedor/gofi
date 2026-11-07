@@ -16,7 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/stations/directory"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
-	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	radiotest "github.com/nicholas-fedor/gofi/internal/tui/designtest/radio"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	stationdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/station"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/stationimport"
@@ -59,7 +59,7 @@ func radioBoard(t *testing.T, vw *view, board string) bool {
 	case "radio-120x36-add-station":
 		vw.dialog = addStationBoard(t)
 	case "radio-120x36-edit-station":
-		vw.dialog = editStationBoard(t, vw.radio.Stations()[designtest.RadioCursor])
+		vw.dialog = editStationBoard(t, vw.radio.Stations()[radiotest.RadioCursor])
 	case "radio-120x36-import":
 		vw.dialog = importBoard(t, vw.radio.Stations())
 	case "radio-120x36-browse", "radio-120x36-browse-loading", "radio-120x36-browse-error":
@@ -86,7 +86,7 @@ func addStationBoard(t *testing.T) *stationdialog.Dialog {
 	t.Helper()
 
 	d := stationdialog.New(stationdialog.Deps{
-		Adder: designtest.NewStations(), Editor: nil, Remover: nil, Run: testRun(t),
+		Adder: radiotest.NewStations(), Editor: nil, Remover: nil, Run: testRun(t),
 	})
 	d.Paste("NTS Radio 2")
 	d.Key(keymap.Enter, "")
@@ -113,7 +113,7 @@ func editStationBoard(t *testing.T, listed radio.Station) *stationdialog.Dialog 
 
 	listed.URL = "https://stream-relay-geo.ntslive.net/stream"
 	station := stationdialog.Station{Name: listed.Name, URL: listed.URL, Genre: listed.Genre, Country: listed.Country}
-	editor := designtest.NewStations()
+	editor := radiotest.NewStations()
 
 	return stationdialog.NewEdit(stationdialog.Deps{Adder: nil, Editor: editor, Remover: editor, Run: testRun(t)},
 		&station)
@@ -131,8 +131,8 @@ func editStationBoard(t *testing.T, listed radio.Station) *stationdialog.Dialog 
 func importBoard(t *testing.T, listed []radio.Station) *stationimport.Dialog {
 	t.Helper()
 
-	editor := designtest.NewStations()
-	editor.Playlist = designtest.ImportPlaylist()
+	editor := radiotest.NewStations()
+	editor.Playlist = radiotest.ImportPlaylist()
 
 	known := make([]stations.Entry, 0, len(listed))
 	for i := range listed {
@@ -140,7 +140,7 @@ func importBoard(t *testing.T, listed []radio.Station) *stationimport.Dialog {
 	}
 
 	d := stationimport.New(stationimport.Deps{Importer: editor, Run: testRun(t)}, known)
-	d.Paste(designtest.ImportPath)
+	d.Paste(radiotest.ImportPath)
 
 	cmd, closed := d.Key(keymap.Enter, "")
 	require.False(t, closed)
@@ -168,13 +168,13 @@ func importBoard(t *testing.T, listed []radio.Station) *stationimport.Dialog {
 func browseBoard(t *testing.T, st *playback.State, board string) *radio.State {
 	t.Helper()
 
-	dir := designtest.NewDirectory(designtest.BrowseStations())
-	dir.TagList = []directory.Count{{Name: designtest.BrowseTag, Code: "", Stations: designtest.BrowseTotal}}
+	dir := radiotest.NewDirectory(radiotest.BrowseStations())
+	dir.TagList = []directory.Count{{Name: radiotest.BrowseTag, Code: "", Stations: radiotest.BrowseTotal}}
 
 	lister := radioBoardLister()
 
 	if board == "radio-120x36-browse" {
-		found := designtest.BrowseStations()[designtest.BrowseCursor]
+		found := radiotest.BrowseStations()[radiotest.BrowseCursor]
 
 		for i := range lister.stations {
 			if lister.stations[i].Name == found.Name {
@@ -184,7 +184,7 @@ func browseBoard(t *testing.T, st *playback.State, board string) *radio.State {
 		}
 	}
 
-	rs := radioViewOf(t, st, lister, dir, designtest.RadioCursor)
+	rs := radioViewOf(t, st, lister, dir, radiotest.RadioCursor)
 
 	if board == "radio-120x36-browse" {
 		failBrowseStation(rs, st, browseFailed)
@@ -203,14 +203,14 @@ func browseBoard(t *testing.T, st *playback.State, board string) *radio.State {
 		settleRadio(t, rs, picked)
 
 		// The end of the listing loads as the cursor reaches it, page by page.
-		last := designtest.BrowseStations()[designtest.BrowseTotal-1].Name
+		last := radiotest.BrowseStations()[radiotest.BrowseTotal-1].Name
 		for row, ok := rs.Focused(); !ok || row.Found.Name != last; row, ok = rs.Focused() {
 			settleRadio(t, rs, keyOfRadio(t, rs, "G"))
 		}
 
 		settleRadio(t, rs, keyOfRadio(t, rs, "g"))
 
-		for range designtest.BrowseCursor {
+		for range radiotest.BrowseCursor {
 			settleRadio(t, rs, keyOfRadio(t, rs, keymap.Down))
 		}
 	case "radio-120x36-browse-loading":
@@ -249,8 +249,8 @@ func keyOfRadio(t *testing.T, rs *radio.State, key string) tea.Cmd {
 //   - st: the board's playback state.
 //   - name: the station Browse lists that would not play.
 func failBrowseStation(rv *radio.State, st *playback.State, name string) {
-	at := slices.IndexFunc(designtest.BrowseStations(), func(found directory.Station) bool { return found.Name == name })
-	found := designtest.BrowseStations()[at]
+	at := slices.IndexFunc(radiotest.BrowseStations(), func(found directory.Station) bool { return found.Name == name })
+	found := radiotest.BrowseStations()[at]
 
 	failed := *st
 	entry := queue.Entry{Item: stations.Item(found.Name, found.StreamURL(), "", 0), ID: browseFailedID}

@@ -17,7 +17,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	radiotest "github.com/nicholas-fedor/gofi/internal/tui/designtest/radio"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/lineup"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel"
@@ -113,7 +113,7 @@ func testRun(t *testing.T) runFunc {
 // Returns:
 //   - *fakeRadioLister: the lister.
 func radioBoardLister() *fakeRadioLister {
-	stored := designtest.RadioStations()
+	stored := radiotest.BoardStations()
 	for i := range stored {
 		stored[i].ID = int64(i + 1)
 	}
@@ -133,7 +133,7 @@ func radioBoardLister() *fakeRadioLister {
 func radioBoardView(t *testing.T, st *playback.State) *radio.State {
 	t.Helper()
 
-	return radioViewOf(t, st, radioBoardLister(), nil, designtest.RadioCursor)
+	return radioViewOf(t, st, radioBoardLister(), nil, radiotest.RadioCursor)
 }
 
 // radioViewOf returns a Radio view as the boards show it, with what the board says decodes each
@@ -154,21 +154,21 @@ func radioViewOf(
 ) *radio.State {
 	t.Helper()
 
-	clock := &boardClock{at: designtest.RadioEpoch()}
+	clock := &boardClock{at: radiotest.Epoch()}
 	log := zerolog.Nop()
 	rs := radio.New(&panel.Runtime{
 		Ctx: t.Context(), Run: testRun(t), Player: nil,
 		Lineup:    lineup.New(t.Context(), nil).Tab(lineup.Albums, &log, radio.Title),
 		Favorites: nil, Call: testCall(t), Load: nil, State: nil, Gone: nil, Now: clock.now,
 	}, &radio.Deps{
-		Stations: lister, Favorites: lister, Decoder: designtest.RadioDecoder, Directory: dir, Noter: nil, Adder: nil,
+		Stations: lister, Favorites: lister, Decoder: radiotest.Decoder, Directory: dir, Noter: nil, Adder: nil,
 	})
 
-	rs.Resize(designtest.RadioPanel())
+	rs.Resize(radiotest.Panel())
 	landRadio(t, rs, rs.Load())
 	observeRadio(rs, st)
 
-	clock.at = clock.at.Add(designtest.RadioAge)
+	clock.at = clock.at.Add(radiotest.RadioAge)
 	observeRadio(rs, st)
 
 	for range cursor {
@@ -188,7 +188,7 @@ func radioViewOf(
 func useRadio(m *Model, lister *fakeRadioLister) {
 	deps := m.radioDeps()
 
-	deps.Stations, deps.Favorites, deps.Decoder = lister, lister, designtest.RadioDecoder
+	deps.Stations, deps.Favorites, deps.Decoder = lister, lister, radiotest.Decoder
 
 	m.view.radio = radio.New(m.runtime(tabRadio), deps)
 	m.view.register(tabRadio, m.view.radio)

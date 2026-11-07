@@ -25,6 +25,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/components/list"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/table"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel"
@@ -187,11 +188,11 @@ func trackSource(key, name string, browser source.Browser) source.Connection {
 }
 
 // listingTracks returns a browser that lists n tracks of the source with key and reports total.
-func listingTracks(t *testing.T, key string, n, total int) *designtest.TracksBrowser {
+func listingTracks(t *testing.T, key string, n, total int) *library.TracksBrowser {
 	t.Helper()
 
-	return &designtest.TracksBrowser{
-		Browser: sourcemocks.NewMockBrowser(t), Err: nil, Listing: designtest.TrackListing(key, n), Queries: nil,
+	return &library.TracksBrowser{
+		Browser: sourcemocks.NewMockBrowser(t), Err: nil, Listing: library.TrackListing(key, n), Queries: nil,
 		Total: total,
 	}
 }
@@ -277,7 +278,7 @@ func press(state *State, key string) (tea.Cmd, bool) {
 
 // shownTracks returns an open Tracks view with the rows of the 120x36 board that lists the
 // local files from a browser of n tracks reporting total, with every page it asks for landed.
-func shownTracks(t *testing.T, n, total int) (*State, *designtest.TracksBrowser, *viewmocks.MockPlayer) {
+func shownTracks(t *testing.T, n, total int) (*State, *library.TracksBrowser, *viewmocks.MockPlayer) {
 	t.Helper()
 
 	browser := listingTracks(t, source.LocalKey, n, total)
@@ -398,7 +399,7 @@ func TestTrackOpen(t *testing.T) {
 
 			landTrackPages(t, state, openActive(state))
 
-			if browser, ok := src.Browser.(*designtest.TracksBrowser); ok {
+			if browser, ok := src.Browser.(*library.TracksBrowser); ok {
 				assert.Equal(t, tt.offsets, browser.Offsets())
 			}
 
@@ -505,7 +506,7 @@ func TestTrackCanceledBySwitch(t *testing.T) {
 func TestTrackLand(t *testing.T) {
 	t.Parallel()
 
-	page := catalog.Page[catalog.Track]{Items: designtest.TrackListing(source.LocalKey, 3), Total: 3}
+	page := catalog.Page[catalog.Track]{Items: library.TrackListing(source.LocalKey, 3), Total: 3}
 	unsupported := fmt.Errorf("load tracks: %w", errors.ErrUnsupported)
 
 	// tests lists the page that lands, the first row it leaves, the outcome the lineup hears

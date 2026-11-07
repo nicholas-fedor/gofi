@@ -15,6 +15,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/search"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/table"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 	viewmocks "github.com/nicholas-fedor/gofi/internal/tui/panel/mocks"
 )
@@ -22,7 +24,7 @@ import (
 // Keys and refs of the SoundCloud tracks the tests find.
 const (
 	// soundcloudKey is the key of the SoundCloud source.
-	soundcloudKey = designtest.SoundCloudKey
+	soundcloudKey = accounts.SoundCloudKey
 	// previewRef is the track SoundCloud serves as a preview alone.
 	previewRef = "soundcloud:tracks:902"
 	// playsRef is a track SoundCloud plays in full.
@@ -54,7 +56,7 @@ func heldState(t *testing.T, gone func(key, ref string) catalog.Availability, rt
 
 	rt.Gone = gone
 	s := newStateWith(t, []search.Participant{{
-		Searcher: &designtest.Searcher{Reply: designtest.AnswerWith(0, found, nil)}, Key: soundcloudKey,
+		Searcher: &library.Searcher{Reply: library.AnswerWith(0, found, nil)}, Key: soundcloudKey,
 		Name: "SoundCloud", InSearch: true,
 	}}, rt)
 	s.Resize(panelOf(30))
@@ -120,7 +122,7 @@ func TestHeldBackText(t *testing.T) {
 	assert.Equal(t, catalog.PreviewOnly.String(), label)
 	assert.True(t, held)
 
-	video := catalog.Track{Source: designtest.YouTubeKey, Ref: "v1", Duration: designtest.MinSec(5, 29)}
+	video := catalog.Track{Source: accounts.YouTubeKey, Ref: "v1", Duration: designtest.MinSec(5, 29)}
 
 	length, label, held = heldBackText(&video, catalog.Unavailable)
 	assert.Equal(t, table.Unavailable, length)
@@ -154,7 +156,7 @@ func TestSearchCounts(t *testing.T) {
 		{
 			name: "board",
 			groups: []sourceGroup{
-				group("Local", statusDone, designtest.SearchResults()),
+				group("Local", statusDone, library.SearchResults()),
 				group("Jellyfin", statusFailed, catalog.Results{}),
 				group("Navidrome", statusSearching, catalog.Results{}),
 				group("Plex", statusOut, catalog.Results{}),
@@ -200,9 +202,9 @@ func TestNothingFound(t *testing.T) {
 
 	answered := sourceGroup{err: nil, results: catalog.Results{}, took: time.Millisecond, status: statusDone}
 	found := answered
-	found.results = designtest.SearchResults()
+	found.results = library.SearchResults()
 	waiting := sourceGroup{status: statusSearching}
-	failed := sourceGroup{err: designtest.ErrHTTP500, status: statusFailed}
+	failed := sourceGroup{err: library.ErrHTTP500, status: statusFailed}
 	out := sourceGroup{status: statusOut}
 
 	// tests lists each set of groups and whether it found nothing.
@@ -252,16 +254,16 @@ func TestSearchFormats(t *testing.T) {
 func TestSearchVideoText(t *testing.T) {
 	t.Parallel()
 
-	found := designtest.YouTubeSearchResults()
+	found := library.YouTubeSearchResults()
 	assert.Equal(t, 20, resultCount(&found))
 
 	video := catalog.Track{Title: "Teardrop", Artist: "Massive Attack - Topic", Album: "Mezzanine"}
-	youtube := sourceGroup{source: search.Participant{Key: designtest.YouTubeKey, Name: "YouTube"}}
+	youtube := sourceGroup{source: search.Participant{Key: accounts.YouTubeKey, Name: "YouTube"}}
 	navidrome := sourceGroup{source: search.Participant{Key: "subsonic:1", Name: "Navidrome"}}
 
 	assert.Equal(t, "Massive Attack - Topic", trackDetail(&youtube, &video), "a video shows its channel")
 	assert.Equal(t, "Mezzanine", trackDetail(&navidrome, &video))
 
-	soundcloud := sourceGroup{source: search.Participant{Key: designtest.SoundCloudKey, Name: "SoundCloud"}}
+	soundcloud := sourceGroup{source: search.Participant{Key: accounts.SoundCloudKey, Name: "SoundCloud"}}
 	assert.Equal(t, "Massive Attack - Topic", trackDetail(&soundcloud, &video), "a SoundCloud track shows its uploader")
 }

@@ -15,7 +15,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/radio"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 	viewmocks "github.com/nicholas-fedor/gofi/internal/tui/panel/mocks"
@@ -86,9 +87,9 @@ func TestPartMenuKeys(t *testing.T) {
 func TestPartMenuPointer(t *testing.T) {
 	t.Parallel()
 
-	r := rigOver(t, 120, 36, &designtest.TracksBrowser{
-		Browser: listingBrowser(source.LocalKey, 30, 30), Err: nil, Listing: designtest.BoardTracks(), Queries: nil,
-		Total: designtest.TracksTotal,
+	r := rigOver(t, 120, 36, &library.TracksBrowser{
+		Browser: listingBrowser(source.LocalKey, 30, 30), Err: nil, Listing: library.BoardTracks(), Queries: nil,
+		Total: library.TracksTotal,
 	}, nil)
 
 	r.clickText(t, "♪ Tracks", 0)
@@ -192,7 +193,7 @@ func TestRadioDeps(t *testing.T) {
 	assert.Equal(t, ffmpeg.SupportNative, deps.Decoder("MP3"))
 
 	m.opts.FFmpeg = &ffmpeg.Decoder{}
-	m.opts.Radio.Stations = designtest.NewStations()
+	m.opts.Radio.Stations = radio.NewStations()
 	m.opts.Favorites = favorites.NewLibrary(nil)
 
 	deps = m.radioDeps()

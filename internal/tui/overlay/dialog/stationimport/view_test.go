@@ -16,6 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/components/box"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/radio"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
@@ -78,7 +79,7 @@ func TestDialogDraw(t *testing.T) {
 func TestDialogDrawScrolls(t *testing.T) {
 	t.Parallel()
 
-	d := New(deps(t, designtest.NewStations()), nil)
+	d := New(deps(t, radio.NewStations()), nil)
 
 	long := make([]stations.Entry, 0, 10)
 	for i := range 10 {

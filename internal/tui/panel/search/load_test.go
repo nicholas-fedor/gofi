@@ -18,7 +18,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/search"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/mocks"
-	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 )
 
 // TestUpdate covers the messages the view handles. A tick starts the requests of its generation,
@@ -26,7 +26,7 @@ import (
 func TestUpdate(t *testing.T) {
 	t.Parallel()
 
-	s := newState(t, designtest.IdleSearchMembers(t))
+	s := newState(t, library.IdleSearchMembers(t))
 	require.NotNil(t, s.setQuery("boards"))
 
 	cmd, ok := s.Update(tickMsg{gen: s.gen})
@@ -70,18 +70,18 @@ func TestSearchStatusReports(t *testing.T) {
 		stale bool
 	}{
 		{name: "matches", reports: true},
-		{name: "failed", err: designtest.ErrHTTP500, reports: true},
+		{name: "failed", err: library.ErrHTTP500, reports: true},
 		{name: "refused credentials", err: fmt.Errorf("search3: %w", source.ErrSignIn), reports: true},
 		{name: "timed out", err: timedOut},
 		{name: "canceled", err: fmt.Errorf("search: %w", context.Canceled)},
-		{name: "older query", err: designtest.ErrHTTP500, stale: true},
+		{name: "older query", err: library.ErrHTTP500, stale: true},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			s := newState(t, designtest.IdleSearchMembers(t))
+			s := newState(t, library.IdleSearchMembers(t))
 			lineup, ok := s.deps.Lineup.(*fakeLineup)
 			require.True(t, ok)
 
@@ -94,9 +94,9 @@ func TestSearchStatusReports(t *testing.T) {
 				s.setQuery("boards!")
 			}
 
-			s.Update(answerMsg{key: designtest.SearchNavidromeKey, answer: search.Answer{Err: tt.err}, gen: gen})
+			s.Update(answerMsg{key: library.SearchNavidromeKey, answer: search.Answer{Err: tt.err}, gen: gen})
 
-			err, reported := lineup.reports[designtest.SearchNavidromeKey]
+			err, reported := lineup.reports[library.SearchNavidromeKey]
 			assert.Equal(t, tt.reports, reported)
 
 			if reported {
@@ -133,7 +133,7 @@ func TestUpdatePaste(t *testing.T) {
 func TestRestartOrder(t *testing.T) {
 	t.Parallel()
 
-	s := newState(t, designtest.IdleSearchMembers(t))
+	s := newState(t, library.IdleSearchMembers(t))
 	require.NotNil(t, s.setQuery("boards"))
 
 	names := make([]string, 0, len(s.groups))
@@ -154,7 +154,7 @@ func TestSearchDebounce(t *testing.T) {
 	t.Parallel()
 
 	synctest.Test(t, func(t *testing.T) {
-		src := &designtest.Searcher{Reply: designtest.AnswerWith(18*time.Millisecond, catalog.Results{}, nil)}
+		src := &library.Searcher{Reply: library.AnswerWith(18*time.Millisecond, catalog.Results{}, nil)}
 		s := newState(t, []search.Participant{
 			{Searcher: src, Key: "local", Name: "Local", InSearch: true},
 		})
@@ -214,21 +214,21 @@ func TestSearchAnswers(t *testing.T) {
 	}{
 		{
 			name:    "matches",
-			reply:   designtest.AnswerWith(18*time.Millisecond, designtest.SearchResults(), nil),
-			results: designtest.SearchResults(),
+			reply:   library.AnswerWith(18*time.Millisecond, library.SearchResults(), nil),
+			results: library.SearchResults(),
 			status:  statusDone,
 			took:    18 * time.Millisecond,
 		},
 		{
 			name:   "server error",
-			reply:  designtest.AnswerWith(40*time.Millisecond, catalog.Results{}, designtest.ErrHTTP500),
-			err:    designtest.ErrHTTP500,
+			reply:  library.AnswerWith(40*time.Millisecond, catalog.Results{}, library.ErrHTTP500),
+			err:    library.ErrHTTP500,
 			status: statusFailed,
 			took:   40 * time.Millisecond,
 		},
 		{
 			name:   "no answer",
-			reply:  designtest.Hangs,
+			reply:  library.Hangs,
 			err:    search.ErrTimedOut,
 			status: statusTimedOut,
 			took:   search.DefaultTimeout,
@@ -240,7 +240,7 @@ func TestSearchAnswers(t *testing.T) {
 			t.Parallel()
 
 			synctest.Test(t, func(t *testing.T) {
-				src := &designtest.Searcher{Reply: tt.reply}
+				src := &library.Searcher{Reply: tt.reply}
 				s := newState(t, []search.Participant{
 					{Searcher: src, Key: "subsonic:1", Name: "Navidrome", InSearch: true},
 				})
@@ -276,10 +276,10 @@ func TestSearchDropsStale(t *testing.T) {
 	t.Parallel()
 
 	synctest.Test(t, func(t *testing.T) {
-		members := designtest.SearchMembers(
-			&designtest.Searcher{Reply: designtest.AnswerWith(10*time.Millisecond, designtest.SearchResults(), nil)},
-			&designtest.Searcher{Reply: designtest.AnswerWith(10*time.Millisecond, catalog.Results{}, nil)},
-			&designtest.Searcher{Reply: designtest.AnswerWith(10*time.Millisecond, catalog.Results{}, nil)},
+		members := library.SearchMembers(
+			&library.Searcher{Reply: library.AnswerWith(10*time.Millisecond, library.SearchResults(), nil)},
+			&library.Searcher{Reply: library.AnswerWith(10*time.Millisecond, catalog.Results{}, nil)},
+			&library.Searcher{Reply: library.AnswerWith(10*time.Millisecond, catalog.Results{}, nil)},
 			mocks.NewMockSearcher(t),
 		)
 		s := newState(t, members)
@@ -303,7 +303,7 @@ func TestSearchDropsStale(t *testing.T) {
 			s.answer(&answers[i])
 		}
 
-		late := answerMsg{key: "local", answer: search.Answer{Err: designtest.ErrHTTP500}, gen: s.gen}
+		late := answerMsg{key: "local", answer: search.Answer{Err: library.ErrHTTP500}, gen: s.gen}
 		s.answer(&late)
 
 		assert.Equal(t, map[string]groupStatus{
@@ -318,7 +318,7 @@ func TestSearchDropsStale(t *testing.T) {
 func TestSearchNotInSearch(t *testing.T) {
 	t.Parallel()
 
-	s := newState(t, designtest.IdleSearchMembers(t))
+	s := newState(t, library.IdleSearchMembers(t))
 
 	cmds := s.tick(tickMsg{gen: 0})
 	assert.Empty(t, cmds, "a tick with no query asks nothing")
@@ -342,13 +342,13 @@ func TestSearchNotInSearch(t *testing.T) {
 func TestAskWithoutAsker(t *testing.T) {
 	t.Parallel()
 
-	src := &designtest.Searcher{Reply: designtest.AnswerWith(0, designtest.NavidromeSearchResults(), nil)}
-	target := search.Participant{Searcher: src, Key: designtest.SearchNavidromeKey, Name: "Navidrome", InSearch: true}
+	src := &library.Searcher{Reply: library.AnswerWith(0, library.NavidromeSearchResults(), nil)}
+	target := search.Participant{Searcher: src, Key: library.SearchNavidromeKey, Name: "Navidrome", InSearch: true}
 
 	msg, ok := askSource(t.Context(), nil, target, "boards", catalog.KindAll, limitAll, 3)().(answerMsg)
 	require.True(t, ok)
 	require.NoError(t, msg.answer.Err)
-	assert.Equal(t, designtest.NavidromeSearchResults(), msg.answer.Results)
+	assert.Equal(t, library.NavidromeSearchResults(), msg.answer.Results)
 	assert.Equal(t, uint64(3), msg.gen)
 
 	queries, limits := src.Asked()
@@ -362,8 +362,8 @@ func TestAskWithoutAsker(t *testing.T) {
 func TestFindOverFind(t *testing.T) {
 	t.Parallel()
 
-	s := newState(t, designtest.IdleSearchMembers(t))
-	s.setScope(designtest.SearchNavidromeKey)
+	s := newState(t, library.IdleSearchMembers(t))
+	s.setScope(library.SearchNavidromeKey)
 
 	s.Find(source.LocalKey, catalog.KindAlbums)
 	s.Find(source.LocalKey, catalog.KindTracks)
@@ -371,9 +371,9 @@ func TestFindOverFind(t *testing.T) {
 	assert.Equal(t, "tracks", s.kindName())
 
 	s.endFind()
-	assert.Equal(t, designtest.SearchNavidromeKey, s.scope)
+	assert.Equal(t, library.SearchNavidromeKey, s.scope)
 	assert.Equal(t, catalog.KindAll, s.kind)
 
 	s.endFind()
-	assert.Equal(t, designtest.SearchNavidromeKey, s.scope, "a search that is no find stays")
+	assert.Equal(t, library.SearchNavidromeKey, s.scope, "a search that is no find stays")
 }

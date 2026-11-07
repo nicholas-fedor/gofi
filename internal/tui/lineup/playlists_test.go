@@ -17,7 +17,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/store"
-	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	librarytest "github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
+	playliststest "github.com/nicholas-fedor/gofi/internal/tui/designtest/playlists"
 )
 
 // TestPlaylistSourceSet covers the lineup's side of the Playlists view. Its sources come in the
@@ -27,13 +28,13 @@ import (
 func TestPlaylistSourceSet(t *testing.T) {
 	t.Parallel()
 
-	server := &refreshingPlaylists{PlaylistLister: &designtest.PlaylistLister{}}
-	youtube := &designtest.PlaylistLister{}
-	files := source.Connection{Browser: &designtest.AlbumsBrowser{}, Key: source.LocalKey, Name: localName}
+	server := &refreshingPlaylists{PlaylistLister: &playliststest.PlaylistLister{}}
+	youtube := &playliststest.PlaylistLister{}
+	files := source.Connection{Browser: &librarytest.AlbumsBrowser{}, Key: source.LocalKey, Name: localName}
 	set := New(t.Context(), []source.Connection{
 		files,
-		{Browser: &designtest.AlbumsBrowser{}, Lists: youtube, Key: youtubeKey, Name: "YouTube", PlaylistsOnly: true},
-		{Browser: &designtest.AlbumsBrowser{}, Lists: server, Refresh: server.Refresh, Key: "subsonic:1", Name: "Zeta"},
+		{Browser: &librarytest.AlbumsBrowser{}, Lists: youtube, Key: youtubeKey, Name: "YouTube", PlaylistsOnly: true},
+		{Browser: &librarytest.AlbumsBrowser{}, Lists: server, Refresh: server.Refresh, Key: "subsonic:1", Name: "Zeta"},
 	})
 
 	assert.NotEqual(t, source.PlaylistsKey, set.PlaylistSources()[0].Key, "no gofi without its library")

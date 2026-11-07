@@ -16,6 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/settings"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/listenbrainz/mocks"
@@ -40,17 +41,17 @@ func TestLink(t *testing.T) {
 	linker := mocks.NewMockLinker(t)
 	linker.EXPECT().Begin(mock.Anything, scrobble.ListenBrainz, scrobble.MethodToken,
 		mock.MatchedBy(func(in *signin.Inputs) bool {
-			return in.Secrets[scrobble.FieldToken].Reveal() == designtest.BoardToken
+			return in.Secrets[scrobble.FieldToken].Reveal() == settings.BoardToken
 		})).Return(flow, nil).Once()
-	linker.EXPECT().Link(mock.Anything, scrobble.ListenBrainz, flow).Return(designtest.BoardUser, nil).Once()
+	linker.EXPECT().Link(mock.Anything, scrobble.ListenBrainz, flow).Return(settings.BoardUser, nil).Once()
 
 	d := New(deps(t, linker))
-	for _, r := range designtest.BoardToken {
+	for _, r := range settings.BoardToken {
 		d.Key(string(r), string(r))
 	}
 
 	before, after := d.token.Shown()
-	assert.Equal(t, strings.Repeat(style.GlyphMask, len(designtest.BoardToken)), before+after, "the token shows masked")
+	assert.Equal(t, strings.Repeat(style.GlyphMask, len(settings.BoardToken)), before+after, "the token shows masked")
 
 	cmd, closed := d.Key(keymap.Enter, "")
 	require.False(t, closed)

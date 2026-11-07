@@ -15,6 +15,7 @@ import (
 	soundcloudkind "github.com/nicholas-fedor/gofi/internal/source/kinds/soundcloud"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	signindialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/status"
@@ -25,7 +26,7 @@ import (
 func TestDialogKeys(t *testing.T) {
 	t.Parallel()
 
-	d := New(deps(t, designtest.NewAccounts(t)), Subsonic())
+	d := New(deps(t, accounts.NewAccounts(t)), Subsonic())
 
 	_, closed := d.Key(keymap.Esc, "")
 	assert.True(t, closed)
@@ -79,7 +80,7 @@ func TestEditKeys(t *testing.T) {
 func TestDialogClick(t *testing.T) {
 	t.Parallel()
 
-	d := filledDialog(t, designtest.NewAccounts(t))
+	d := filledDialog(t, accounts.NewAccounts(t))
 
 	cmd, closed := d.Click(d.Control(signin.FieldUser))
 	assert.Nil(t, cmd)
@@ -124,7 +125,7 @@ func TestEditClick(t *testing.T) {
 func TestRelink(t *testing.T) {
 	t.Parallel()
 
-	d := NewEdit(deps(t, designtest.NewAccounts(t)), Plex(), boardPlex())
+	d := NewEdit(deps(t, accounts.NewAccounts(t)), Plex(), boardPlex())
 	assert.Equal(t, "Edit Plex", d.title)
 	assert.Equal(t, d.Control(NameControl), d.focus.At)
 	assert.Equal(t, 1, d.Control(RelinkControl), "Link again follows the name")
@@ -142,7 +143,7 @@ func TestRelink(t *testing.T) {
 	cmd, closed := d.Click(d.Control(RelinkControl))
 	require.NotNil(t, cmd)
 	assert.True(t, closed)
-	assert.Equal(t, signindialog.AgainMsg{Key: designtest.PlexKey}, cmd())
+	assert.Equal(t, signindialog.AgainMsg{Key: accounts.PlexKey}, cmd())
 }
 
 // TestPasteFormKeys covers the keys of SoundCloud's form. Typing fills the field in focus. Tab,
@@ -243,7 +244,7 @@ func TestPasteWaitKeys(t *testing.T) {
 	redirect := other.paste.prompt.Redirect
 
 	d.Land(stale)
-	assert.False(t, designtest.Listening(t, redirect), "a start the dialog no longer waits for stops listening")
+	assert.False(t, accounts.Listening(t, redirect), "a start the dialog no longer waits for stops listening")
 
 	_, _, ok = d.Land(tea.QuitMsg{})
 	assert.False(t, ok)
@@ -266,5 +267,5 @@ func TestRenameKeys(t *testing.T) {
 	require.NotNil(t, cmd)
 	assert.False(t, closed)
 	assert.True(t, designtest.Landed(t, d, cmd), "the rename closes the dialog")
-	assert.Equal(t, []string{"rename " + designtest.SoundCloudKey + " SoundCloud-work"}, adder.Called())
+	assert.Equal(t, []string{"rename " + accounts.SoundCloudKey + " SoundCloud-work"}, adder.Called())
 }

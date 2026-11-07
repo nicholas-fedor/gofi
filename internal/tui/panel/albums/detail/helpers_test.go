@@ -16,6 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 )
 
@@ -132,14 +133,14 @@ func newDetail(t *testing.T, ctrl panel.Player) (*Detail, *fakeLineup) {
 	t.Helper()
 
 	local := source.Connection{Key: source.LocalKey, Name: "Local"}
-	local.Browser = &detailBrowser{err: nil, tracks: designtest.DetailTracks(), asked: nil}
+	local.Browser = &detailBrowser{err: nil, tracks: library.DetailTracks(), asked: nil}
 
 	lineup := &fakeLineup{ctx: t.Context(), reports: nil, list: []source.Connection{local}, gen: 1}
 	d := New(&panel.Runtime{
 		Ctx: t.Context(), Run: designtest.Run(t), Player: ctrl, Lineup: lineup, Favorites: nil,
 		Call: testCall(t), Load: nil, State: nil, Gone: nil, Now: nil,
 	})
-	album := designtest.DetailAlbum()
+	album := library.DetailAlbum()
 
 	d.Resize(29)
 	d.Open(&album)

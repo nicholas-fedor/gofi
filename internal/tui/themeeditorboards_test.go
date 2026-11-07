@@ -8,7 +8,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/settings"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	themeeditordialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/themeeditor"
@@ -35,16 +35,16 @@ func themeEditorBoard(t *testing.T, vw *view, board string) bool {
 
 	switch board {
 	case "settings-appearance-120x36-new-theme":
-		vw.dialog = editorBoard(t, designtest.BoardAccent)
+		vw.dialog = editorBoard(t, settings.BoardAccent)
 	case "settings-appearance-120x36-theme-contrast":
-		vw.dialog = editorBoard(t, designtest.BoardHardAccent)
+		vw.dialog = editorBoard(t, settings.BoardHardAccent)
 	case "settings-appearance-120x36-theme-discard":
-		editor := editorBoard(t, designtest.BoardAccent)
+		editor := editorBoard(t, settings.BoardAccent)
 		editor.Key(keymap.Esc, "")
 		vw.dialog = editor
 	case "settings-appearance-120x36-theme-saved":
 		state := boardSettings(t)
-		state.Put(editorBoard(t, designtest.BoardAccent).Draft())
+		state.Put(editorBoard(t, settings.BoardAccent).Draft())
 		vw.settings = state
 		vw.toasts = boardToast(toastSavedTitle+"gofi Dark copy", boardSavedPath)
 
@@ -72,7 +72,7 @@ func editorBoard(t *testing.T, accent string) *themeeditordialog.Dialog {
 
 	editor := newBoardEditor(t, "gofi-dark")
 
-	for range designtest.BoardAccentRow {
+	for range settings.BoardAccentRow {
 		editor.Key(keymap.Down, "")
 	}
 
@@ -96,10 +96,10 @@ func editorBoard(t *testing.T, accent string) *themeeditordialog.Dialog {
 func newBoardEditor(t *testing.T, id string) *themeeditordialog.Dialog {
 	t.Helper()
 
-	from, err := theme.Resolve(designtest.SettingsThemes(t), id, theme.Dark)
+	from, err := theme.Resolve(settings.Themes(t), id, theme.Dark)
 	require.NoError(t, err)
 
-	deps := themeeditordialog.Deps{Keeper: designtest.NewThemeKeeper(nil), Run: testRun(t), Paint: func() {}}
+	deps := themeeditordialog.Deps{Keeper: settings.NewThemeKeeper(nil), Run: testRun(t), Paint: func() {}}
 
-	return themeeditordialog.New(deps, from, designtest.SettingsThemes(t))
+	return themeeditordialog.New(deps, from, settings.Themes(t))
 }

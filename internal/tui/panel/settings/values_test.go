@@ -12,7 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/settings"
-	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	settingstest "github.com/nicholas-fedor/gofi/internal/tui/designtest/settings"
 )
 
 // TestDefaultValues covers the view showing every built-in setting at its default until the
@@ -71,7 +71,7 @@ func TestSettingsLoad(t *testing.T) {
 	def, err := settings.Builtin().Lookup(settings.ReplayGainKey)
 	require.NoError(t, err)
 
-	lister := &designtest.SettingsLister{Err: nil, Values: []settings.Value{{Text: "track", Def: def, Default: false}}}
+	lister := &settingstest.Lister{Err: nil, Values: []settings.Value{{Text: "track", Def: def, Default: false}}}
 	rig.state.deps.Lister = lister
 
 	msg, ok := rig.state.Open()().(ReadMsg)
@@ -114,7 +114,7 @@ func TestSettingsWrite(t *testing.T) {
 	assert.Equal(t, []string{music}, rig.state.values.folders(), "a store that names no value changes nothing")
 
 	rig.store.Err = errFake
-	rig.state.deps.Lister = &designtest.SettingsLister{Err: nil, Values: nil}
+	rig.state.deps.Lister = &settingstest.Lister{Err: nil, Values: nil}
 
 	msg, ok = rig.state.write(settings.ReplayGainKey, "off")().(WrittenMsg)
 	require.True(t, ok)

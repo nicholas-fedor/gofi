@@ -12,7 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
-	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/settings"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
 
@@ -31,11 +31,11 @@ func TestListing(t *testing.T) {
 	_, ok = newSettingsRig(t, nil, theme.Pick{Name: "gofi", Mode: theme.ModeAuto}).state.Current()
 	assert.False(t, ok, "an empty list has no theme under the cursor")
 
-	assert.Equal(t, []string{filepath.Join(xdg.Home, "Music"), designtest.BoardNASFolder}, state.Folders())
+	assert.Equal(t, []string{filepath.Join(xdg.Home, "Music"), settings.BoardNASFolder}, state.Folders())
 
 	status := state.Link(scrobble.ListenBrainz)
 	assert.True(t, status.Linked)
-	assert.Equal(t, designtest.BoardUser, status.User)
+	assert.Equal(t, settings.BoardUser, status.User)
 	assert.Zero(t, status.Queued)
 
 	assert.False(t, state.Link(scrobble.Lastfm).Linked)

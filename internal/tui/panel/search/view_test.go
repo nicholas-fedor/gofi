@@ -17,6 +17,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/search"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
@@ -201,7 +202,7 @@ func TestDrawSearchSingleSource(t *testing.T) {
 func TestDrawSearchEmpty(t *testing.T) {
 	t.Parallel()
 
-	s := newState(t, designtest.IdleSearchMembers(t))
+	s := newState(t, library.IdleSearchMembers(t))
 	plain := strings.Split(drawn(t, s, 80, 5).Plain(), "\n")
 
 	assert.Equal(t, "╭─ Search ─────────────────────────────────────────────────────────────────────╮", plain[0])
@@ -213,7 +214,7 @@ func TestDrawSearchEmpty(t *testing.T) {
 func TestDrawSearchNothingFound(t *testing.T) {
 	t.Parallel()
 
-	s := newState(t, designtest.IdleSearchMembers(t))
+	s := newState(t, library.IdleSearchMembers(t))
 	s.Resize(panelOf(10))
 	require.NotNil(t, s.setQuery("nothing here"))
 
@@ -227,7 +228,7 @@ func TestDrawSearchNothingFound(t *testing.T) {
 
 	assert.NotContains(t, drawn(t, s, 80, 12).Plain(), noResultsCopy, "a source is still searching")
 
-	answers[2].answer = search.Answer{Err: designtest.ErrHTTP500, Took: time.Millisecond}
+	answers[2].answer = search.Answer{Err: library.ErrHTTP500, Took: time.Millisecond}
 	s.answer(&answers[2])
 
 	cv := drawn(t, s, 80, 12)
@@ -290,11 +291,11 @@ func TestStatusSegments(t *testing.T) {
 			want: []style.Segment{{Style: warning, Text: "timed out"}},
 		},
 		{
-			name: "failed", group: sourceGroup{status: statusFailed, err: designtest.ErrHTTP500}, room: 40,
+			name: "failed", group: sourceGroup{status: statusFailed, err: library.ErrHTTP500}, room: 40,
 			want: []style.Segment{{Style: failure, Text: "error: HTTP 500"}},
 		},
 		{
-			name: "failed with little room", group: sourceGroup{status: statusFailed, err: designtest.ErrHTTP500}, room: 10,
+			name: "failed with little room", group: sourceGroup{status: statusFailed, err: library.ErrHTTP500}, room: 10,
 			want: []style.Segment{{Style: failure, Text: "error: HT…"}},
 		},
 		{

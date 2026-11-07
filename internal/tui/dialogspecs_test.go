@@ -22,7 +22,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
-	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	settingstest "github.com/nicholas-fedor/gofi/internal/tui/designtest/settings"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/mocks"
@@ -88,22 +88,22 @@ func TestSettingsRemoveFolder(t *testing.T) {
 	m, cfg := settingsModel(t, nil)
 	music := filepath.Join(xdg.Home, "Music")
 
-	_, err := cfg.Set(t.Context(), settings.LocalPathsKey, []string{music, designtest.BoardNASFolder})
+	_, err := cfg.Set(t.Context(), settings.LocalPathsKey, []string{music, settingstest.BoardNASFolder})
 	require.NoError(t, err)
 	update(m, live.SettingsMsg{Pick: theme.Pick{Name: m.opts.Theme, Mode: m.opts.Appearance}})
-	require.Equal(t, []string{music, designtest.BoardNASFolder}, m.view.settings.Folders())
+	require.Equal(t, []string{music, settingstest.BoardNASFolder}, m.view.settings.Folders())
 
-	update(m, removeFolder(m, designtest.BoardNASFolder))
+	update(m, removeFolder(m, settingstest.BoardNASFolder))
 
 	dialog, ok := m.view.dialog.(*confirmdialog.Dialog)
 	require.True(t, ok)
-	assert.Equal(t, "Remove "+designtest.BoardNASFolder, dialog.Title())
+	assert.Equal(t, "Remove "+settingstest.BoardNASFolder, dialog.Title())
 	assert.Equal(t, "Its tracks leave the library.", dialog.Lines()[1].Text)
 
 	update(m, keyRune('n'))
 	assert.Nil(t, m.view.dialog)
 
-	update(m, removeFolder(m, designtest.BoardNASFolder))
+	update(m, removeFolder(m, settingstest.BoardNASFolder))
 	update(m, keyRune('y'))
 	assert.Nil(t, m.view.dialog)
 

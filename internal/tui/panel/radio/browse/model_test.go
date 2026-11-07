@@ -14,7 +14,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/library/stations/directory"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/paging"
-	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/radio"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 )
@@ -25,13 +25,13 @@ type browseRig struct {
 	// bs is Browse.
 	bs *Browser
 	// dir is the directory.
-	dir *designtest.Directory
+	dir *radio.Directory
 	// player records the plays.
 	player *fakePlayer
 	// noter records the stations played.
-	noter *designtest.Noter
+	noter *radio.Noter
 	// editor records the stations added.
-	editor *designtest.Stations
+	editor *radio.Stations
 }
 
 // Errors the fakes report.
@@ -54,14 +54,14 @@ func newBrowseRig(t *testing.T) *browseRig {
 	t.Helper()
 
 	r := &browseRig{
-		bs: nil, dir: designtest.NewDirectory(designtest.BrowseStations()), player: &fakePlayer{},
-		noter: designtest.NewNoter(), editor: designtest.NewStations(),
+		bs: nil, dir: radio.NewDirectory(radio.BrowseStations()), player: &fakePlayer{},
+		noter: radio.NewNoter(), editor: radio.NewStations(),
 	}
 
 	lineup := &fakeLineup{Catalog: nil, ctx: t.Context(), keys: nil, errs: nil}
 
 	r.bs = New(runtimeOf(t, r.player, time.Now, lineup), &Deps{Directory: r.dir, Noter: r.noter, Adder: r.editor})
-	r.bs.Resize(designtest.RadioPanel().Height - style.BorderCells)
+	r.bs.Resize(radio.Panel().Height - style.BorderCells)
 
 	return r
 }
@@ -182,14 +182,14 @@ func TestStationBrowsePaging(t *testing.T) {
 	assert.Equal(t, 2*paging.DefaultPageSize-1, r.bs.results.Cursor(), "G goes to the last station loaded")
 
 	length, more := r.bs.results.Length()
-	assert.Equal(t, designtest.BrowseTotal, length)
+	assert.Equal(t, radio.BrowseTotal, length)
 	assert.False(t, more)
 
 	settle(t, r.bs, r.bs.move("G"))
 
 	found, ok := r.bs.Station()
 	require.True(t, ok)
-	assert.Equal(t, designtest.BrowseStations()[designtest.BrowseTotal-1].Name, found.Name)
+	assert.Equal(t, radio.BrowseStations()[radio.BrowseTotal-1].Name, found.Name)
 }
 
 // TestStationBrowseStaleAnswers covers the answers of a query a later one replaced being dropped,

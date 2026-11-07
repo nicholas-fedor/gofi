@@ -18,6 +18,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/components/grid"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/table"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/playlists"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
@@ -50,7 +51,7 @@ func drawPanel(t *testing.T, s *State, drawn *look) (*canvas.Canvas, style.Panel
 	t.Helper()
 
 	pal := designtest.Palette(t)
-	st := designtest.YouTubePlayback()
+	st := playlists.YouTubePlayback()
 	cv := canvas.New(fullWidth, fullHeight, pal.Base)
 
 	spec, listed := s.panel(cv, &layout.Rect{Col: 0, Row: 0, Width: fullWidth, Height: fullHeight}, &st, drawn, pal)

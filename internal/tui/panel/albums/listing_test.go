@@ -14,7 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork"
 	widget "github.com/nicholas-fedor/gofi/internal/tui/components/detail"
-	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 )
 
@@ -31,10 +31,10 @@ func TestListing(t *testing.T) {
 	require.True(t, ok)
 	assert.Equal(t, favorites.KindAlbum, row.Kind)
 	assert.Equal(t, "Moon Safari", row.Album.Title)
-	assert.Equal(t, designtest.AlbumsCursor, s.Cursor())
+	assert.Equal(t, library.AlbumsCursor, s.Cursor())
 
 	length, more := s.Length()
-	assert.Equal(t, designtest.AlbumsCount, length)
+	assert.Equal(t, library.AlbumsCount, length)
 	assert.False(t, more)
 
 	assert.Equal(t, "Local", s.Source())
@@ -77,12 +77,12 @@ func TestShown(t *testing.T) {
 func openedDetail(t *testing.T) *State {
 	t.Helper()
 
-	s, _ := newState(t, &designtest.AlbumsBrowser{Tracks: designtest.DetailTracks()}, nil)
-	album := designtest.DetailAlbum()
+	s, _ := newState(t, &library.AlbumsBrowser{Tracks: library.DetailTracks()}, nil)
+	album := library.DetailAlbum()
 
 	_, ok := s.Update(s.detail.Open(&album)())
 	require.True(t, ok)
-	require.Len(t, s.detail.Tracks(), len(designtest.DetailTracks()))
+	require.Len(t, s.detail.Tracks(), len(library.DetailTracks()))
 
 	return s
 }
@@ -93,8 +93,8 @@ func TestMarked(t *testing.T) {
 	t.Parallel()
 
 	s := openedDetail(t)
-	album := designtest.DetailAlbum()
-	tracks := designtest.DetailTracks()
+	album := library.DetailAlbum()
+	tracks := library.DetailTracks()
 	listed := len(slices.Collect(s.Albums()))
 
 	keys := s.Marked(nil)
@@ -114,7 +114,7 @@ func TestPlace(t *testing.T) {
 
 	area := panelRect(fullWidth, 29)
 	s := openedDetail(t)
-	album := designtest.DetailAlbum()
+	album := library.DetailAlbum()
 
 	assert.Equal(t, []artwork.Want{widget.Art(&album)}, s.Art(area))
 	assert.Equal(t, []string{Title, album.Title}, s.Crumbs())

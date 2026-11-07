@@ -15,6 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/components/box"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
@@ -28,7 +29,7 @@ import (
 func board(t *testing.T) *Dialog {
 	t.Helper()
 
-	adder := designtest.NewSubsonic()
+	adder := accounts.NewSubsonic()
 	d := New(deps(t, subsonicOver(t, adder)), Subsonic())
 
 	d.inputs[urlField] = form.NewInput("https://music.home.lan")
@@ -75,7 +76,7 @@ func TestDraw(t *testing.T) {
 func TestDrawAPIKey(t *testing.T) {
 	t.Parallel()
 
-	adder := designtest.NewSubsonic()
+	adder := accounts.NewSubsonic()
 	add := New(deps(t, subsonicOver(t, adder)), Subsonic())
 	add.inputs[urlField] = form.NewInput("https://music.home.lan")
 	add.pressLeft(SwitchControl)

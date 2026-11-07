@@ -6,13 +6,13 @@ package tui
 import (
 	"testing"
 
-	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	accountdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account"
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/e2e/fake/soundcloudtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 )
 
@@ -24,10 +24,10 @@ import (
 //
 // Returns:
 //   - *accountdialog.Dialog: the dialog.
-func soundcloudDialog(t *testing.T, adder *designtest.SoundCloud) *accountdialog.Dialog {
+func soundcloudDialog(t *testing.T, adder *accounts.SoundCloud) *accountdialog.Dialog {
 	t.Helper()
 
-	accts := designtest.NewAccounts(t)
+	accts := accounts.NewAccounts(t)
 	accts.SoundCloud = adder
 
 	d := accountdialog.New(accountdialog.Deps{Parent: t.Context(), Accounts: accts, Run: testRun(t)},
@@ -46,7 +46,7 @@ func soundcloudDialog(t *testing.T, adder *designtest.SoundCloud) *accountdialog
 //
 // Returns:
 //   - *accountdialog.Dialog: the dialog.
-func soundcloudFormDialog(t *testing.T, adder *designtest.SoundCloud) *accountdialog.Dialog {
+func soundcloudFormDialog(t *testing.T, adder *accounts.SoundCloud) *accountdialog.Dialog {
 	t.Helper()
 
 	d := soundcloudDialog(t, adder)
@@ -68,7 +68,7 @@ func soundcloudFormDialog(t *testing.T, adder *designtest.SoundCloud) *accountdi
 // Returns:
 //   - *accountdialog.Dialog: the dialog.
 //   - tea.Cmd: the wait, which delivers a [signin.ServerAddedMsg].
-func startedDialog(t *testing.T, adder *designtest.SoundCloud) (*accountdialog.Dialog, tea.Cmd) {
+func startedDialog(t *testing.T, adder *accounts.SoundCloud) (*accountdialog.Dialog, tea.Cmd) {
 	t.Helper()
 
 	d := soundcloudFormDialog(t, adder)

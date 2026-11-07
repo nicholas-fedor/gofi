@@ -15,7 +15,8 @@ import (
 
 	"github.com/rs/zerolog"
 
-	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/radio"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/settings"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	accountdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account"
@@ -42,7 +43,7 @@ func editorRig(t *testing.T, keeper *fakeThemeKeeper) *flowRig {
 
 	rig := newFlowRig(t, false)
 	rig.model.opts.ThemeFiles = keeper
-	rig.model.opts.Themes = append(rig.model.opts.Themes, designtest.UserTheme(t))
+	rig.model.opts.Themes = append(rig.model.opts.Themes, settings.UserTheme(t))
 
 	rig.send(t, keyRune(','))
 	require.NotNil(t, rig.model.view.settings)
@@ -84,11 +85,11 @@ func editedEditor(t *testing.T, keeper *fakeThemeKeeper) (*flowRig, *themeeditor
 	rig.send(t, keyRune('n'))
 
 	editor := openedEditor(t, rig)
-	editor.Press(themeeditordialog.ListControl, designtest.BoardAccentRow)
+	editor.Press(themeeditordialog.ListControl, settings.BoardAccentRow)
 	editor.Press(themeeditordialog.HexControl, 0)
 	editor.Key(keymap.ClearLine, "")
-	editor.Paste(designtest.BoardAccent)
-	require.Equal(t, designtest.BoardAccent, editor.Draft().Value(theme.Accent))
+	editor.Paste(settings.BoardAccent)
+	require.Equal(t, settings.BoardAccent, editor.Draft().Value(theme.Accent))
 
 	return rig, editor
 }
@@ -214,11 +215,11 @@ func TestThemeEditorShrinks(t *testing.T) {
 
 	send(rig.model, tea.WindowSizeMsg{Width: 120, Height: 36})
 	editorTitled(t, rig, "New theme")
-	assert.NotContains(t, rig.model.frame().Plain(), designtest.BoardAccent+"x", "the hidden editor takes no key")
+	assert.NotContains(t, rig.model.frame().Plain(), settings.BoardAccent+"x", "the hidden editor takes no key")
 
 	send(rig.model, keyRune('x'))
-	assert.Contains(t, rig.model.frame().Plain(), designtest.BoardAccent+"x")
-	assert.Equal(t, designtest.BoardAccent, editor.Draft().Value(theme.Accent), "the edits are kept")
+	assert.Contains(t, rig.model.frame().Plain(), settings.BoardAccent+"x")
+	assert.Equal(t, settings.BoardAccent, editor.Draft().Value(theme.Accent), "the edits are kept")
 }
 
 // TestThemeEditorSaved covers a new theme saved. The editor closes. The theme joins the model's
@@ -310,7 +311,7 @@ func TestThemeEditorSaveFails(t *testing.T) {
 
 	closed := newFlowRig(t, false)
 	closed.model.landThemeSaved(&themeeditordialog.SavedMsg{
-		Err: nil, Owner: nil, Saved: designtest.UserTheme(t), Path: "/nowhere/dusk.toml", Gen: 0,
+		Err: nil, Owner: nil, Saved: settings.UserTheme(t), Path: "/nowhere/dusk.toml", Gen: 0,
 	})
 	assert.Equal(t, "dusk", closed.model.opts.Theme)
 
@@ -334,7 +335,7 @@ func TestThemeEditorZones(t *testing.T) {
 	require.True(t, rig.model.view.flowTakes(themeeditordialog.Zone{Control: 0, Item: 0}))
 
 	cmd, ok := rig.model.themeEditorClick(themeeditordialog.Zone{
-		Control: themeeditordialog.ListControl, Item: designtest.BoardAccentRow,
+		Control: themeeditordialog.ListControl, Item: settings.BoardAccentRow,
 	})
 	assert.True(t, ok)
 	assert.Nil(t, cmd)
@@ -373,7 +374,7 @@ func TestEditorHeldRefusesFlows(t *testing.T) {
 	assert.Equal(t, editorHeldBody, shown[0].Body)
 
 	assert.False(t, rig.model.openDialog(stationdialog.New(stationdialog.Deps{
-		Adder: designtest.NewStations(), Editor: nil, Remover: nil, Run: testRun(t),
+		Adder: radio.NewStations(), Editor: nil, Remover: nil, Run: testRun(t),
 	})))
 	refused, ok := rig.model.dialogAsk(gated(panel.AddSourceMsg{Kind: accountdialog.Subsonic().Name}))
 	assert.True(t, ok)
@@ -382,7 +383,7 @@ func TestEditorHeldRefusesFlows(t *testing.T) {
 
 	send(rig.model, tea.WindowSizeMsg{Width: 120, Height: 36})
 	editorTitled(t, rig, "New theme")
-	assert.Equal(t, designtest.BoardAccent, editor.Draft().Value(theme.Accent), "the edits are kept")
+	assert.Equal(t, settings.BoardAccent, editor.Draft().Value(theme.Accent), "the edits are kept")
 }
 
 // TestEditorHeldWithoutEdits covers the flows a hidden theme editor lets open: one without

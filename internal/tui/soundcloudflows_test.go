@@ -16,7 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	soundcloudkind "github.com/nicholas-fedor/gofi/internal/source/kinds/soundcloud"
-	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	accountstest "github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	accountdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account"
 	keyringdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/keyring"
@@ -31,12 +31,12 @@ import (
 //
 // Returns:
 //   - *flowRig: the rig.
-//   - *designtest.SoundCloud: the adder.
-func soundcloudRig(t *testing.T) (*flowRig, *designtest.SoundCloud) {
+//   - *accountstest.SoundCloud: the adder.
+func soundcloudRig(t *testing.T) (*flowRig, *accountstest.SoundCloud) {
 	t.Helper()
 
 	rig := newFlowRig(t, false)
-	adder := designtest.NewSoundCloud(t, new(boardSoundCloudSource()))
+	adder := accountstest.NewSoundCloud(t, new(boardSoundCloudSource()))
 	rig.accts.SoundCloud = adder
 
 	rig.send(t, tabPress(tabSources))
@@ -84,7 +84,7 @@ func TestAddSoundCloudFlow(t *testing.T) {
 	t.Parallel()
 
 	rig, adder := soundcloudRig(t)
-	tested := &designtest.TestedServer{Err: nil, Tests: 0}
+	tested := &accountstest.TestedServer{Err: nil, Tests: 0}
 	adder.Source.Searcher, adder.Source.Test = tested, tested.Test
 
 	rig.send(t, keyRune('n'))
@@ -130,7 +130,7 @@ func TestAddSoundCloudGate(t *testing.T) {
 	flow := panel.AddSourceMsg{Kind: accountdialog.SoundCloud().Name}
 
 	rig := gateRig(t, nil)
-	rig.accts.SoundCloud = designtest.NewSoundCloud(t, new(boardSoundCloudSource()))
+	rig.accts.SoundCloud = accountstest.NewSoundCloud(t, new(boardSoundCloudSource()))
 
 	_, check := rig.model.Update(gated(flow))
 	assert.Nil(t, rig.model.view.dialog, "nothing opens before the store answers")
@@ -139,7 +139,7 @@ func TestAddSoundCloudGate(t *testing.T) {
 	assert.IsType(t, &accountdialog.Dialog{}, rig.model.view.dialog)
 
 	locked := gateRig(t, fmt.Errorf("open secrets: %w", secrets.ErrUnavailable))
-	locked.accts.SoundCloud = designtest.NewSoundCloud(t, new(boardSoundCloudSource()))
+	locked.accts.SoundCloud = accountstest.NewSoundCloud(t, new(boardSoundCloudSource()))
 	locked.send(t, gated(flow))
 
 	keyring, ok := locked.model.view.dialog.(*keyringdialog.Dialog[tea.Msg])
@@ -186,7 +186,7 @@ func TestSoundCloudRenameFromCard(t *testing.T) {
 	t.Parallel()
 
 	rig, adder := soundcloudRig(t)
-	tested := &designtest.TestedServer{Err: nil, Tests: 0}
+	tested := &accountstest.TestedServer{Err: nil, Tests: 0}
 	src := boardSoundCloudSource()
 	src.Searcher, src.Test = tested, tested.Test
 	rig.model.lineup.Add(&src)
@@ -240,5 +240,5 @@ func TestSoundCloudOutcomes(t *testing.T) {
 	redirect := adder.Prompts()[0].Redirect
 
 	rig.send(t, started)
-	assert.False(t, designtest.Listening(t, redirect), "a start whose dialog closed stops listening")
+	assert.False(t, accountstest.Listening(t, redirect), "a start whose dialog closed stops listening")
 }

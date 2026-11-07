@@ -14,7 +14,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/paging"
-	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	viewmocks "github.com/nicholas-fedor/gofi/internal/tui/panel/mocks"
 )
 
@@ -55,7 +55,7 @@ func TestDetailNew(t *testing.T) {
 
 	s, _ := newDetail(t, viewmocks.NewMockPlayer(t))
 
-	assert.Equal(t, designtest.DetailAlbum(), s.album)
+	assert.Equal(t, library.DetailAlbum(), s.album)
 	assert.Empty(t, s.Tracks())
 	assert.False(t, s.list.Loaded)
 	assert.Equal(t, paging.Position{Cursor: 0, Offset: 0}, s.list.Pos)
@@ -69,13 +69,13 @@ func TestDetailFocused(t *testing.T) {
 	t.Parallel()
 
 	s := loadedDetail(t, viewmocks.NewMockPlayer(t), 15)
-	s.list.Pos.Cursor = designtest.DetailCursor
+	s.list.Pos.Cursor = library.DetailCursor
 
 	row, ok := s.Focused()
 	require.True(t, ok)
 	assert.Equal(t, "Man Next Door", row.Track.Title)
-	assert.Equal(t, designtest.DetailCursor, s.list.Pos.Cursor)
-	assert.Len(t, s.Tracks(), len(designtest.DetailTracks()))
+	assert.Equal(t, library.DetailCursor, s.list.Pos.Cursor)
+	assert.Len(t, s.Tracks(), len(library.DetailTracks()))
 }
 
 // TestDetailResize covers Resize fitting the track rows to the panel height and scrolling the cursor

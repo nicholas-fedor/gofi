@@ -15,6 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/components/list"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/paging"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
@@ -176,7 +177,7 @@ func TestDrawGrid(t *testing.T) {
 func TestEnds(t *testing.T) {
 	t.Parallel()
 
-	s, _ := newState(t, &designtest.AlbumsBrowser{}, nil)
+	s, _ := newState(t, &library.AlbumsBrowser{}, nil)
 
 	assert.Equal(t, &grid.Ends{Last: nil, Loading: loadingCopy + "Local", Empty: emptyCopy}, s.ends())
 	assert.Equal(t, &grid.Head{Title: Title, Menus: nil, CountCells: countCells, Grid: true}, headOf(&look{favorites: nil, cover: nil, menus: nil}, true))
@@ -245,7 +246,7 @@ func scrollGrid(s *State, width, height, top int) {
 func smallState(t *testing.T, albums *list.List[catalog.Album], cursor int) *State {
 	t.Helper()
 
-	s, _ := newState(t, &designtest.AlbumsBrowser{}, nil)
+	s, _ := newState(t, &library.AlbumsBrowser{}, nil)
 	s.albums = albums
 	s.albums.Point(cursor)
 
@@ -320,7 +321,7 @@ func TestDrawAlbumGridStyles(t *testing.T) {
 func TestDrawAlbumGridStates(t *testing.T) {
 	t.Parallel()
 
-	albums := designtest.BoardAlbums()
+	albums := library.BoardAlbums()
 
 	// pending has its first page loaded and two albums of its second page still loading.
 	pending := listOf(pagerOf(albums, paging.DefaultPageSize+4))
@@ -328,7 +329,7 @@ func TestDrawAlbumGridStates(t *testing.T) {
 	pending.Point(paging.DefaultPageSize + 2)
 	_ = pending.LoadAround(t.Context(), testGen, 1)
 
-	loading := listOf(pagerOf(albums, designtest.AlbumsCount))
+	loading := listOf(pagerOf(albums, library.AlbumsCount))
 	_ = loading.Load(t.Context(), testGen)
 
 	// failed has its first page loaded and its second page failed.
@@ -405,7 +406,7 @@ func TestDrawAlbumGridNoteCut(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			failed := listOf(pagerOf(designtest.BoardAlbums(), catalog.TotalUnknown, 1))
+			failed := listOf(pagerOf(library.BoardAlbums(), catalog.TotalUnknown, 1))
 			landAll(t, failed, failed.Load(t.Context(), testGen))
 			failed.Point(paging.DefaultPageSize - 1)
 			landAll(t, failed, failed.LoadAround(t.Context(), testGen, 1))

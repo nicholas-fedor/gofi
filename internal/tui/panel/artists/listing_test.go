@@ -12,7 +12,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/paging"
-	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 )
 
@@ -58,14 +58,14 @@ func TestListing(t *testing.T) {
 
 	assert.Equal(t, "Local", s.Source())
 	assert.Equal(t, PaneAlbums, s.Focus())
-	assert.Equal(t, designtest.ArtistsArtistRow, s.Cursor(PaneArtists))
-	assert.Equal(t, designtest.ArtistsAlbumRow, s.Cursor(PaneAlbums))
+	assert.Equal(t, library.ArtistsArtistRow, s.Cursor(PaneArtists))
+	assert.Equal(t, library.ArtistsAlbumRow, s.Cursor(PaneAlbums))
 	assert.Equal(t, 0, s.Cursor(PaneTracks))
 	assert.Len(t, slices.Collect(s.Artists()), paging.DefaultPageSize, "the first page has loaded")
 	assert.Len(t, slices.Collect(s.Albums()), 5)
-	assert.Equal(t, designtest.MezzanineTracks(), slices.Collect(s.Tracks()))
+	assert.Equal(t, library.MezzanineTracks(), slices.Collect(s.Tracks()))
 
-	fresh, _ := newArtistsTest(t, boardRows, designtest.ArtistsBoard())
+	fresh, _ := newArtistsTest(t, boardRows, library.ArtistsBoard())
 	assert.Empty(t, fresh.Source(), "the view lists no source before it first opens")
 }
 

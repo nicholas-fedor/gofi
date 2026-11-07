@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/tui/components/menu"
-	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/radio"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/radio/browse"
@@ -84,7 +84,7 @@ func TestRadioBrowsePointer(t *testing.T) {
 
 	row, ok := s.Focused()
 	require.True(t, ok)
-	assert.Equal(t, designtest.BrowseStations()[2].Name, row.Found.Name)
+	assert.Equal(t, radio.BrowseStations()[2].Name, row.Found.Name)
 
 	cmd, ok = s.DoubleClick(browse.FoundZone{Index: 2})
 	require.True(t, ok)

@@ -17,6 +17,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/components/box"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/sourcecard"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel"
@@ -77,7 +78,7 @@ func TestSourcesTest(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			server := &designtest.TestedServer{Err: tt.err, Tests: 0}
+			server := &accounts.TestedServer{Err: tt.err, Tests: 0}
 			s, lineup, _, out := newTestState(t, boardList(server))
 			s.cursor = tt.cursor
 
@@ -109,7 +110,7 @@ func TestSourcesTest(t *testing.T) {
 		})
 	}
 
-	s := testState(t, boardList(&designtest.TestedServer{Err: nil, Tests: 0}))
+	s := testState(t, boardList(&accounts.TestedServer{Err: nil, Tests: 0}))
 
 	cmd, ok := s.Key(keymap.Test, "")
 	assert.True(t, ok)
@@ -131,7 +132,7 @@ func TestSourcesTest(t *testing.T) {
 func TestSourcesEnter(t *testing.T) {
 	t.Parallel()
 
-	server := &designtest.TestedServer{Err: nil, Tests: 0}
+	server := &accounts.TestedServer{Err: nil, Tests: 0}
 	s := testState(t, boardList(server))
 
 	cmd, ok := s.Key(keymap.Enter, "")
@@ -148,7 +149,7 @@ func TestSourcesEnter(t *testing.T) {
 
 	cmd, _ = s.Key(keymap.Enter, "")
 	require.NotNil(t, cmd)
-	assertSignIn(t, designtest.PlexKey, cmd())
+	assertSignIn(t, accounts.PlexKey, cmd())
 }
 
 // TestSourcesToggle covers i putting the focused source in search or leaving it out, the
@@ -157,7 +158,7 @@ func TestSourcesEnter(t *testing.T) {
 func TestSourcesToggle(t *testing.T) {
 	t.Parallel()
 
-	s, _, admin, out := newTestState(t, boardList(&designtest.TestedServer{Err: nil, Tests: 0}))
+	s, _, admin, out := newTestState(t, boardList(&accounts.TestedServer{Err: nil, Tests: 0}))
 
 	cmd, ok := s.Key(keymap.InSearch, "")
 	require.True(t, ok)
@@ -176,16 +177,16 @@ func TestSourcesToggle(t *testing.T) {
 	cmd, _ = s.Key(keymap.InSearch, "")
 	landed(t, s, cmd)
 
-	src, _ = s.byKey(designtest.PlexKey)
+	src, _ = s.byKey(accounts.PlexKey)
 	assert.True(t, src.InSearch)
-	assert.Equal(t, []string{"local=false", designtest.PlexKey + "=true"}, admin.Searched)
+	assert.Equal(t, []string{"local=false", accounts.PlexKey + "=true"}, admin.Searched)
 
 	admin.SearchErr = errWrite
 	cmd, _ = s.Key(keymap.InSearch, "")
 
 	assert.Nil(t, landed(t, s, cmd))
 
-	src, _ = s.byKey(designtest.PlexKey)
+	src, _ = s.byKey(accounts.PlexKey)
 	assert.True(t, src.InSearch, "a failed change keeps the source in search")
 	assert.Contains(t, out.String(), "could not change the source search")
 	assert.Empty(t, s.busy)
@@ -209,14 +210,14 @@ func TestSourcesRemove(t *testing.T) {
 		switched bool
 	}{
 		{name: "another source", confirm: keymap.Confirm, active: source.LocalKey, switched: false},
-		{name: "the active source", confirm: keymap.Enter, active: designtest.PlexKey, switched: true},
+		{name: "the active source", confirm: keymap.Enter, active: accounts.PlexKey, switched: true},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			s, lineup, admin, _ := newTestState(t, boardList(&designtest.TestedServer{Err: nil, Tests: 0}))
+			s, lineup, admin, _ := newTestState(t, boardList(&accounts.TestedServer{Err: nil, Tests: 0}))
 			lineup.active = tt.active
 
 			s.cursor = 3
@@ -229,9 +230,9 @@ func TestSourcesRemove(t *testing.T) {
 			next := landed(t, s, cmd)
 			require.NotNil(t, next)
 			assert.Equal(t, ChangedMsg{Switched: tt.switched}, next())
-			assert.Equal(t, []string{designtest.PlexKey}, admin.Removed)
+			assert.Equal(t, []string{accounts.PlexKey}, admin.Removed)
 
-			_, ok = s.byKey(designtest.PlexKey)
+			_, ok = s.byKey(accounts.PlexKey)
 			assert.False(t, ok)
 			assert.Len(t, s.cards(), 3)
 			assert.Equal(t, 2, s.cursor)
@@ -239,7 +240,7 @@ func TestSourcesRemove(t *testing.T) {
 		})
 	}
 
-	s, _, admin, out := newTestState(t, boardList(&designtest.TestedServer{Err: nil, Tests: 0}))
+	s, _, admin, out := newTestState(t, boardList(&accounts.TestedServer{Err: nil, Tests: 0}))
 	admin.RemoveErr = errWrite
 
 	s.cursor = 2
@@ -267,7 +268,7 @@ func TestSourcesRemove(t *testing.T) {
 func TestSourcesButtons(t *testing.T) {
 	t.Parallel()
 
-	server := &designtest.TestedServer{Err: nil, Tests: 0}
+	server := &accounts.TestedServer{Err: nil, Tests: 0}
 	s := testState(t, boardList(server))
 
 	cmd, ok := s.Key(keymap.Edit, "")

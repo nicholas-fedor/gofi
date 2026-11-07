@@ -13,7 +13,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/paging"
-	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	viewmocks "github.com/nicholas-fedor/gofi/internal/tui/panel/mocks"
 )
@@ -35,7 +35,7 @@ func shiftA() tea.KeyPressMsg {
 func TestDetailKeyActs(t *testing.T) {
 	t.Parallel()
 
-	items := queue.Of(designtest.DetailTracks())
+	items := queue.Of(library.DetailTracks())
 
 	// tests lists each acting key and the controller call it makes with the cursor on track 7.
 	tests := []struct {

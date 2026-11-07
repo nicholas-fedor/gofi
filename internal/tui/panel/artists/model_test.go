@@ -19,7 +19,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/paging"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/table"
-	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
@@ -282,15 +282,15 @@ func columnsPanel(rows int) layout.Rect {
 // artistsBoardState returns the Artists view as the board shows it: the local files listed, Massive
 // Attack under the artist cursor, and Mezzanine under the album cursor with the Albums column in
 // focus.
-func artistsBoardState(t *testing.T) (*State, *viewmocks.MockPlayer, *designtest.ArtistsBrowser) {
+func artistsBoardState(t *testing.T) (*State, *viewmocks.MockPlayer, *library.ArtistsBrowser) {
 	t.Helper()
 
-	files := designtest.ArtistsBoard()
+	files := library.ArtistsBoard()
 	s, ctrl := newArtistsTest(t, boardRows, files)
 
 	settleArtists(t, s, openActive(s))
 
-	for range designtest.ArtistsArtistRow {
+	for range library.ArtistsArtistRow {
 		pressArtists(t, s, keymap.Down)
 	}
 
@@ -310,7 +310,7 @@ func TestArtistsOpen(t *testing.T) {
 	assert.Equal(t, []catalog.ListQuery{{Offset: 0, Limit: paging.DefaultPageSize}}, files.ArtistQueries)
 
 	length, more := s.artists.Length()
-	assert.Equal(t, designtest.ArtistsCount, length)
+	assert.Equal(t, library.ArtistsCount, length)
 	assert.False(t, more)
 	assert.Equal(t, "artist-14", s.artist.ref)
 	assert.Equal(t, "album-2", s.album.ref)
@@ -321,7 +321,7 @@ func TestArtistsOpen(t *testing.T) {
 
 	require.Contains(t, lineupOf(s).reports, source.LocalKey)
 	require.NoError(t, lineupOf(s).reports[source.LocalKey], "the source is connected")
-	assert.Equal(t, map[string]int{source.LocalKey: designtest.ArtistsCount}, lineupOf(s).tallies,
+	assert.Equal(t, map[string]int{source.LocalKey: library.ArtistsCount}, lineupOf(s).tallies,
 		"the count is the source's artist count")
 }
 
@@ -334,7 +334,7 @@ func TestArtistsReopen(t *testing.T) {
 	s, _, files := artistsBoardState(t)
 
 	assert.Nil(t, openActive(s), "the listing is whole")
-	assert.Equal(t, designtest.ArtistsArtistRow, s.artists.Cursor())
+	assert.Equal(t, library.ArtistsArtistRow, s.artists.Cursor())
 
 	lineupOf(s).next()
 	settleArtists(t, s, openActive(s))
@@ -375,7 +375,7 @@ func TestArtistsNoSource(t *testing.T) {
 func TestArtistsResize(t *testing.T) {
 	t.Parallel()
 
-	files := designtest.ArtistsBoard()
+	files := library.ArtistsBoard()
 	files.ArtistList = files.ArtistList[:paging.DefaultPageSize*3]
 	files.Total = catalog.TotalUnknown
 	s, _ := newArtistsTest(t, 10, files)

@@ -10,6 +10,8 @@ import (
 
 	subsonickind "github.com/nicholas-fedor/gofi/internal/source/kinds/subsonic"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/lineup"
 	accountdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account"
@@ -68,7 +70,7 @@ func editBoard(t *testing.T, vw *view, board string) bool {
 		boardSources(t).show(vw)
 		vw.dialog = browserMenuBoard(t)
 	case "flow-edit-youtube-120x36":
-		board := boardSources(t, youtubeBoardSource(designtest.YouTubeCookiesAccount()))
+		board := boardSources(t, youtubeBoardSource(accounts.YouTubeCookiesAccount()))
 		board.set.Tallied(boardYouTubeKey, lineup.Playlists, boardPlaylistCount)
 		board.show(vw)
 		vw.dialog = editYouTubeBoard(t, board)
@@ -91,7 +93,7 @@ func editBoard(t *testing.T, vw *view, board string) bool {
 func browserMenuBoard(t *testing.T) *accountdialog.Dialog {
 	t.Helper()
 
-	d := accountdialog.New(testYouTubeDeps(t, newFakeYouTube(t), designtest.BoardNow), accountdialog.YouTube())
+	d := accountdialog.New(testYouTubeDeps(t, newFakeYouTube(t), library.BoardNow), accountdialog.YouTube())
 	landOpen(t, d)
 
 	designtest.Keys(t, d, keymap.Space, keymap.NextFocus, keymap.Enter)
@@ -117,7 +119,7 @@ func editYouTubeBoard(t *testing.T, board *sourcesBoard) *accountdialog.Dialog {
 	src, ok := board.set.ByKey(boardYouTubeKey)
 	require.True(t, ok)
 
-	deps := testYouTubeDeps(t, newFakeYouTube(t), designtest.BoardNow)
+	deps := testYouTubeDeps(t, newFakeYouTube(t), library.BoardNow)
 	deps.Logins = board.view.YouTubeLogin
 
 	d := accountdialog.NewEdit(deps, accountdialog.YouTube(), &signin.Source{Key: src.Key, Name: src.Name, URL: "", User: "", Method: ""})
@@ -127,9 +129,9 @@ func editYouTubeBoard(t *testing.T, board *sourcesBoard) *accountdialog.Dialog {
 	// row, which space checks, and its Client ID field.
 	designtest.Keys(t, d, keymap.NextFocus, keymap.NextFocus, keymap.NextFocus, keymap.NextFocus, keymap.Space,
 		keymap.NextFocus)
-	d.Paste(designtest.BoardClientID)
+	d.Paste(accounts.BoardClientID)
 	d.Key(keymap.NextFocus, "")
-	d.Paste(designtest.BoardClientSecret)
+	d.Paste(accounts.BoardClientSecret)
 
 	t.Cleanup(d.Release)
 

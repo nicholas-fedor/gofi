@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/settings"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
@@ -24,9 +25,9 @@ const settingsPanelWidth = 96
 func settingsBoardPanel(t *testing.T) string {
 	t.Helper()
 
-	area := designtest.SettingsPanel()
+	area := settings.Panel()
 
-	return strings.Join(designtest.Region(t, designtest.SettingsBoard, &area), "\n")
+	return strings.Join(designtest.Region(t, settings.SettingsBoard, &area), "\n")
 }
 
 // drawBoardSettings draws the Settings view the board shows, with the cursor moved to Catppuccin

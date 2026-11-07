@@ -14,14 +14,15 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	playliststest "github.com/nicholas-fedor/gofi/internal/tui/designtest/playlists"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 )
 
 // addToLibrary returns gofi's own playlists as the Add to playlist menu lists them: Late Night and
 // Road Trip 2026.
-func addToLibrary() *designtest.PlaylistLibrary {
-	return &designtest.PlaylistLibrary{Listed: []playlists.Playlist{{Name: "Late Night"}, {Name: "Road Trip 2026"}}}
+func addToLibrary() *playliststest.PlaylistLibrary {
+	return &playliststest.PlaylistLibrary{Listed: []playlists.Playlist{{Name: "Late Night"}, {Name: "Road Trip 2026"}}}
 }
 
 // itemsRequest returns the request that adds items, under a title and an artist.
@@ -34,7 +35,7 @@ func itemsRequest(title, artist string, album bool, items ...queue.Item) AddRequ
 
 // shownMenu returns the menu open on gofi's own playlists for a request, as the caller shows it
 // once they list.
-func shownMenu(t *testing.T, lib *designtest.PlaylistLibrary, request AddRequest) *AddTo {
+func shownMenu(t *testing.T, lib *playliststest.PlaylistLibrary, request AddRequest) *AddTo {
 	t.Helper()
 
 	addTo := NewAddTo(lib, designtest.Run(t))

@@ -14,7 +14,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	searchview "github.com/nicholas-fedor/gofi/internal/tui/panel/search"
 )
 
@@ -77,7 +77,7 @@ func TestFind(t *testing.T) {
 				t.Parallel()
 
 				m, _, fakes := searchModel(t)
-				fakes.searchers[source.LocalKey].Reply = designtest.AnswerWith(0, designtest.SearchResults(), nil)
+				fakes.searchers[source.LocalKey].Reply = library.AnswerWith(0, library.SearchResults(), nil)
 
 				drain(t, m, send(m, tea.WindowSizeMsg{Width: size[0], Height: size[1]}))
 				pressAndLoad(t, m, keyRune(tt.key))
@@ -132,7 +132,7 @@ func TestFindScopeKeys(t *testing.T) {
 	t.Parallel()
 
 	m, _, fakes := searchModel(t)
-	fakes.searchers[source.LocalKey].Reply = designtest.AnswerWith(0, designtest.SearchResults(), nil)
+	fakes.searchers[source.LocalKey].Reply = library.AnswerWith(0, library.SearchResults(), nil)
 
 	drain(t, m, send(m, tea.WindowSizeMsg{Width: 120, Height: 36}))
 	m.view.search.Click(searchview.GroupZone{Key: navidromeKey})
@@ -175,10 +175,10 @@ func TestFindPlaylists(t *testing.T) {
 
 	m, _ := playlistsModel(t, newFakePlaylists())
 
-	youtube, ok := m.lineup.All()[1].Searcher.(*designtest.Searcher)
+	youtube, ok := m.lineup.All()[1].Searcher.(*library.Searcher)
 	require.True(t, ok)
 
-	youtube.Reply = designtest.AnswerWith(0, designtest.YouTubeSearchResults(), nil)
+	youtube.Reply = library.AnswerWith(0, library.YouTubeSearchResults(), nil)
 
 	pressAndLoad(t, m, tabPress(tabPlaylists))
 	pressAndLoad(t, m, keyRune('f'))
@@ -246,11 +246,11 @@ func TestSearchFocus(t *testing.T) {
 	t.Parallel()
 
 	m, _, fakes := searchModel(t)
-	fakes.searchers[source.LocalKey].Reply = designtest.AnswerWith(0, designtest.SearchResults(), nil)
+	fakes.searchers[source.LocalKey].Reply = library.AnswerWith(0, library.SearchResults(), nil)
 
 	searched(t, m, "boards")
 
-	artist, album := designtest.SearchArtist, designtest.SearchResults().Albums[0].Title
+	artist, album := library.SearchArtist, library.SearchResults().Albums[0].Title
 
 	// steps lists each key with the focus and the match under the cursor after it.
 	steps := []struct {
@@ -291,7 +291,7 @@ func TestSearchScopeKeys(t *testing.T) {
 	t.Parallel()
 
 	m, _, fakes := searchModel(t)
-	fakes.searchers[source.LocalKey].Reply = designtest.AnswerWith(0, designtest.SearchResults(), nil)
+	fakes.searchers[source.LocalKey].Reply = library.AnswerWith(0, library.SearchResults(), nil)
 
 	searched(t, m, "boards")
 	send(m, keyCode(tea.KeyDown))
@@ -328,7 +328,7 @@ func TestSearchResultsGlobalKeys(t *testing.T) {
 	t.Parallel()
 
 	m, ctrl, fakes := searchModel(t)
-	fakes.searchers[source.LocalKey].Reply = designtest.AnswerWith(0, designtest.SearchResults(), nil)
+	fakes.searchers[source.LocalKey].Reply = library.AnswerWith(0, library.SearchResults(), nil)
 
 	searched(t, m, "boards")
 	send(m, keyCode(tea.KeyDown))

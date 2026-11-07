@@ -15,6 +15,8 @@ import (
 	soundcloudkind "github.com/nicholas-fedor/gofi/internal/source/kinds/soundcloud"
 	subsonickind "github.com/nicholas-fedor/gofi/internal/source/kinds/subsonic"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	signindialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/signin"
 )
@@ -38,16 +40,16 @@ func deps(t *testing.T, accts Accounts) Deps {
 
 	return Deps{
 		Parent: t.Context(), Accounts: accts, Logins: nil, Tools: Tools{Probe: nil, Browsers: nil},
-		Run: designtest.Run(t), Now: designtest.BoardNow,
+		Run: designtest.Run(t), Now: library.BoardNow,
 	}
 }
 
 // subsonicOver returns a manager whose Subsonic calls reach fake, and whose other kinds' calls
 // reach a new fake of theirs.
-func subsonicOver(t *testing.T, fake *designtest.Subsonic) *designtest.Accounts {
+func subsonicOver(t *testing.T, fake *accounts.Subsonic) *accounts.Accounts {
 	t.Helper()
 
-	accts := designtest.NewAccounts(t)
+	accts := accounts.NewAccounts(t)
 	accts.Subsonic = fake
 
 	return accts
@@ -55,10 +57,10 @@ func subsonicOver(t *testing.T, fake *designtest.Subsonic) *designtest.Accounts 
 
 // jellyfinOver returns a manager whose Jellyfin calls reach fake, and whose other kinds' calls
 // reach a new fake of theirs.
-func jellyfinOver(t *testing.T, fake *designtest.Jellyfin) *designtest.Accounts {
+func jellyfinOver(t *testing.T, fake *accounts.Jellyfin) *accounts.Accounts {
 	t.Helper()
 
-	accts := designtest.NewAccounts(t)
+	accts := accounts.NewAccounts(t)
 	accts.Jellyfin = fake
 
 	return accts
@@ -66,10 +68,10 @@ func jellyfinOver(t *testing.T, fake *designtest.Jellyfin) *designtest.Accounts 
 
 // plexOver returns a manager whose Plex calls reach fake, and whose other kinds' calls reach a
 // new fake of theirs.
-func plexOver(t *testing.T, fake *designtest.Plex) *designtest.Accounts {
+func plexOver(t *testing.T, fake *accounts.Plex) *accounts.Accounts {
 	t.Helper()
 
-	accts := designtest.NewAccounts(t)
+	accts := accounts.NewAccounts(t)
 	accts.Plex = fake
 
 	return accts
@@ -77,30 +79,30 @@ func plexOver(t *testing.T, fake *designtest.Plex) *designtest.Accounts {
 
 // soundcloudOver returns a manager whose SoundCloud calls reach fake, and whose other kinds'
 // calls reach a new fake of theirs.
-func soundcloudOver(t *testing.T, fake *designtest.SoundCloud) *designtest.Accounts {
+func soundcloudOver(t *testing.T, fake *accounts.SoundCloud) *accounts.Accounts {
 	t.Helper()
 
-	accts := designtest.NewAccounts(t)
+	accts := accounts.NewAccounts(t)
 	accts.SoundCloud = fake
 
 	return accts
 }
 
 // newSoundCloud returns a fake SoundCloud that adds the boards' source.
-func newSoundCloud(t *testing.T) *designtest.SoundCloud {
+func newSoundCloud(t *testing.T) *accounts.SoundCloud {
 	t.Helper()
 
-	return designtest.NewSoundCloud(t, &source.Connection{Key: designtest.SoundCloudKey})
+	return accounts.NewSoundCloud(t, &source.Connection{Key: accounts.SoundCloudKey})
 }
 
 // boardSoundCloud returns the boards' SoundCloud source, by key and name.
 func boardSoundCloud() *signindialog.Source {
-	return &signindialog.Source{Key: designtest.SoundCloudKey, Name: soundcloudkind.Name, URL: "", User: "", Method: ""}
+	return &signindialog.Source{Key: accounts.SoundCloudKey, Name: soundcloudkind.Name, URL: "", User: "", Method: ""}
 }
 
 // soundcloudForm returns Add SoundCloud over fake with the fake's app typed in and the focus on
 // the client secret.
-func soundcloudForm(t *testing.T, fake *designtest.SoundCloud) *Dialog {
+func soundcloudForm(t *testing.T, fake *accounts.SoundCloud) *Dialog {
 	t.Helper()
 
 	d := New(deps(t, soundcloudOver(t, fake)), SoundCloud())
@@ -115,7 +117,7 @@ func soundcloudForm(t *testing.T, fake *designtest.SoundCloud) *Dialog {
 
 // soundcloudStarted returns Add SoundCloud over fake with its sign-in started and waiting for the
 // browser, and the wait's command, which the test runs when it chooses.
-func soundcloudStarted(t *testing.T, fake *designtest.SoundCloud) (*Dialog, tea.Cmd) {
+func soundcloudStarted(t *testing.T, fake *accounts.SoundCloud) (*Dialog, tea.Cmd) {
 	t.Helper()
 
 	d := soundcloudForm(t, fake)

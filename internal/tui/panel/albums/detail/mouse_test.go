@@ -12,7 +12,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	widget "github.com/nicholas-fedor/gofi/internal/tui/components/detail"
-	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	viewmocks "github.com/nicholas-fedor/gofi/internal/tui/panel/mocks"
 )
@@ -27,7 +27,7 @@ import (
 func TestDetailClick(t *testing.T) {
 	t.Parallel()
 
-	items := queue.Of(designtest.DetailTracks())
+	items := queue.Of(library.DetailTracks())
 	ctrl := viewmocks.NewMockPlayer(t)
 	s := loadedDetail(t, ctrl, 15)
 
@@ -119,7 +119,7 @@ func TestDetailScroll(t *testing.T) {
 func TestDetailPlayZonePlay(t *testing.T) {
 	t.Parallel()
 
-	items := queue.Of(designtest.DetailTracks())
+	items := queue.Of(library.DetailTracks())
 	ctrl := viewmocks.NewMockPlayer(t)
 
 	mock.InOrder(

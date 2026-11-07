@@ -11,7 +11,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
-	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/radio"
 )
 
 // TestSubmit covers the calls the dialogs start:
@@ -21,7 +21,7 @@ import (
 func TestSubmit(t *testing.T) {
 	t.Parallel()
 
-	editor := designtest.NewStations()
+	editor := radio.NewStations()
 	add := New(deps(t, editor))
 	add.name, add.url = form.NewInput(" FIP "), form.NewInput("https://fip.example/live")
 	add.genre, add.country = form.NewInput(" Jazz "), form.NewInput(" fr ")
@@ -39,7 +39,7 @@ func TestSubmit(t *testing.T) {
 	cmd = edit.submit()
 	require.NotNil(t, cmd)
 	assert.Equal(t, SavedMsg{Err: nil, Owner: edit, Gen: 1}, cmd())
-	assert.Equal(t, designtest.StationUpdate{Was: "NTS Radio 1", Change: stations.Change{
+	assert.Equal(t, radio.StationUpdate{Was: "NTS Radio 1", Change: stations.Change{
 		Name: "NTS Radio 1", URL: station.URL, Genre: "Eclectic", Country: "UK",
 	}}, editor.Updates[0])
 	assert.Equal(t, editStationCopy, edit.Title())

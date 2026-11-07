@@ -15,6 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/kinds/youtube/browsers"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	signindialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/status"
@@ -23,10 +24,10 @@ import (
 // ytDeps returns the dialogs' dependencies over a manager whose YouTube calls reach adder, with
 // the adder's yt-dlp and browsers. login is how the edited source reaches its account. The boards'
 // clock counts the countdown.
-func ytDeps(t *testing.T, adder *designtest.YouTube, login youtubekind.Login) Deps {
+func ytDeps(t *testing.T, adder *accounts.YouTube, login youtubekind.Login) Deps {
 	t.Helper()
 
-	accts := designtest.NewAccounts(t)
+	accts := accounts.NewAccounts(t)
 	accts.YouTube = adder
 
 	dep := deps(t, accts)
@@ -39,15 +40,15 @@ func ytDeps(t *testing.T, adder *designtest.YouTube, login youtubekind.Login) De
 
 // newFakeYouTube returns an adder that finds the boards' yt-dlp with Deno. It starts its sign-ins
 // against a fresh fake Google and adds the boards' YouTube source.
-func newFakeYouTube(t *testing.T) *designtest.YouTube {
+func newFakeYouTube(t *testing.T) *accounts.YouTube {
 	t.Helper()
 
-	return designtest.NewAccounts(t).YouTube
+	return accounts.NewAccounts(t).YouTube
 }
 
 // ytAdd returns the dialog that adds a YouTube source over adder, and its form. The rows mode
 // names are checked. The focus is in the Client ID field once the Google account row is checked.
-func ytAdd(t *testing.T, adder *designtest.YouTube, mode youtubekind.Mode) (*Dialog, *youTubeForm) {
+func ytAdd(t *testing.T, adder *accounts.YouTube, mode youtubekind.Mode) (*Dialog, *youTubeForm) {
 	t.Helper()
 
 	d := New(ytDeps(t, adder, youtubekind.Login{}), YouTube())
@@ -69,7 +70,7 @@ func ytAdd(t *testing.T, adder *designtest.YouTube, mode youtubekind.Mode) (*Dia
 // ytEdit returns the Edit dialog of the boards' YouTube source over adder, and its form. The
 // source reaches its account as login says, and keeps a Google sign-in when login has one. What
 // the dialog starts as it opens has landed.
-func ytEdit(t *testing.T, adder *designtest.YouTube, login youtubekind.Login) (*Dialog, *youTubeForm) {
+func ytEdit(t *testing.T, adder *accounts.YouTube, login youtubekind.Login) (*Dialog, *youTubeForm) {
 	t.Helper()
 
 	d := NewEdit(ytDeps(t, adder, login), YouTube(), boardYouTube())
@@ -122,8 +123,8 @@ func youtubeFormBoard(t *testing.T) (*Dialog, *youTubeForm) {
 	d, f := ytAdd(t, newFakeYouTube(t), youtubekind.ModeGoogle)
 	landOpen(t, d)
 
-	f.clientID, f.clientSecret = form.NewInput(designtest.BoardClientID), form.NewMaskedInput()
-	f.clientSecret.Insert(designtest.BoardClientSecret)
+	f.clientID, f.clientSecret = form.NewInput(accounts.BoardClientID), form.NewMaskedInput()
+	f.clientSecret.Insert(accounts.BoardClientSecret)
 	f.focus = secretControl
 
 	return d, f
@@ -138,12 +139,12 @@ func youtubeCodeBoard(t *testing.T) *Dialog {
 	adder.Hold = true
 
 	d, f := ytAdd(t, adder, youtubekind.ModeGoogle)
-	f.clientID, f.clientSecret = form.NewInput(designtest.BoardClientID), form.NewInput(designtest.BoardClientSecret)
+	f.clientID, f.clientSecret = form.NewInput(accounts.BoardClientID), form.NewInput(accounts.BoardClientSecret)
 
 	_, _ = land(t, d, ytSubmit(d))
 	require.True(t, d.alone())
 
-	d.expires = designtest.Now().Add(designtest.BoardGoogleLeft)
+	d.expires = designtest.Now().Add(accounts.BoardGoogleLeft)
 
 	return d
 }

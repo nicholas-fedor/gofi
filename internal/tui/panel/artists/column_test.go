@@ -13,6 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
@@ -42,10 +43,10 @@ func artistsPanelRows(t *testing.T, s *State) []string {
 func TestArtistsNotes(t *testing.T) {
 	t.Parallel()
 
-	loading, _ := newArtistsTest(t, boardRows, designtest.ArtistsBoard())
+	loading, _ := newArtistsTest(t, boardRows, library.ArtistsBoard())
 	openActive(loading)
 
-	failed, _ := newArtistsTest(t, boardRows, &designtest.ArtistsBrowser{
+	failed, _ := newArtistsTest(t, boardRows, &library.ArtistsBrowser{
 		Err: errWindowLoad, ArtistList: nil, AlbumLists: nil, TrackLists: nil, ArtistQueries: nil,
 		AlbumQueries: nil, TrackRefs: nil, Total: 0,
 	})

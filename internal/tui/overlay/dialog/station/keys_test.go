@@ -13,6 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/radio"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
@@ -21,7 +22,7 @@ import (
 
 // deps returns the dialogs' dependencies over editor, with their calls run at once. The editor
 // adds, saves and removes stations.
-func deps(t *testing.T, editor *designtest.Stations) Deps {
+func deps(t *testing.T, editor *radio.Stations) Deps {
 	t.Helper()
 
 	return Deps{Adder: editor, Editor: editor, Remover: editor, Run: designtest.Run(t)}
@@ -57,7 +58,7 @@ func zoneTags(cv *canvas.Canvas) []any {
 func TestDialogKeyAdd(t *testing.T) {
 	t.Parallel()
 
-	setup := designtest.NewStations()
+	setup := radio.NewStations()
 	d := New(deps(t, setup))
 
 	typeInto(d, "FIP")
@@ -88,7 +89,7 @@ func TestDialogKeyAdd(t *testing.T) {
 func TestDialogKeyURLEnter(t *testing.T) {
 	t.Parallel()
 
-	setup := designtest.NewStations()
+	setup := radio.NewStations()
 	d := New(deps(t, setup))
 
 	typeInto(d, "FIP")
@@ -111,7 +112,7 @@ func TestDialogKeyURLEnter(t *testing.T) {
 func TestDialogKeyFailures(t *testing.T) {
 	t.Parallel()
 
-	setup := designtest.NewStations()
+	setup := radio.NewStations()
 	d := New(deps(t, setup))
 
 	d.focus.At = Fields + 1
@@ -161,7 +162,7 @@ func TestDialogKeyFailures(t *testing.T) {
 func TestEditKey(t *testing.T) {
 	t.Parallel()
 
-	editor := designtest.NewStations()
+	editor := radio.NewStations()
 	station := ntsRadio()
 	d := NewEdit(deps(t, editor), &station)
 

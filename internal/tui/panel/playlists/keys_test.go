@@ -16,6 +16,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/playlists"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 )
@@ -58,7 +60,7 @@ func TestFavoritesKeys(t *testing.T) {
 	t.Parallel()
 
 	r := builtinRig(t, 0)
-	favs := designtest.BoardFavorites()
+	favs := playlists.BoardFavorites()
 
 	// tests lists the rows with the key pressed on each and the ask it gives.
 	tests := []struct {
@@ -112,8 +114,8 @@ func TestFavoritesKeys(t *testing.T) {
 func TestStationKeys(t *testing.T) {
 	t.Parallel()
 
-	favs := designtest.BoardFavorites()
-	recent := designtest.BoardPlays().Plays
+	favs := playlists.BoardFavorites()
+	recent := playlists.BoardPlays().Plays
 
 	for _, tt := range []struct {
 		name      string
@@ -173,7 +175,7 @@ func TestDetailKeyRouting(t *testing.T) {
 	_, ok := liked.s.detailKey(keymap.Edit)
 	assert.False(t, ok)
 
-	late := builtinRig(t, designtest.OwnCursor)
+	late := builtinRig(t, playlists.OwnCursor)
 	late.s.deps.Library = nil
 
 	_, ok = late.s.detailKey(keymap.Edit)
@@ -225,5 +227,5 @@ func TestRefreshKey(t *testing.T) {
 	cmd, ok := r.s.Key(keymap.Refresh, "")
 	require.True(t, ok)
 	assert.NotNil(t, cmd)
-	assert.Equal(t, []string{designtest.YouTubeKey}, r.lineup.refreshed)
+	assert.Equal(t, []string{accounts.YouTubeKey}, r.lineup.refreshed)
 }
