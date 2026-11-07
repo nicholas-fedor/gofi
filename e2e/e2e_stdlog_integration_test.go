@@ -16,8 +16,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/e2e"
 	"github.com/nicholas-fedor/gofi/e2e/fixture"
+	"github.com/nicholas-fedor/gofi/e2e/harness"
 )
 
 // hiResFixture is a FLAC file at 176.4 kHz, tagged as Down by 311 from 311. Each of its frames
@@ -38,7 +38,7 @@ func TestLibraryWarningsStayOffScreen(t *testing.T) {
 	data, err := os.ReadFile(filepath.Join(root, hiResFixture))
 	require.NoError(t, err)
 
-	tui := startFull(t, "", func(ctx context.Context, sb *e2e.Sandbox) error {
+	tui := startFull(t, "", func(ctx context.Context, sb *harness.Sandbox) error {
 		dir := filepath.Join(sb.Music, "311", "311")
 
 		err := os.MkdirAll(dir, 0o700)

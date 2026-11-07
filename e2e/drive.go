@@ -13,6 +13,8 @@ import (
 	"io"
 	"strings"
 	"time"
+
+	"github.com/nicholas-fedor/gofi/e2e/harness"
 )
 
 // Driver timing.
@@ -64,7 +66,7 @@ var (
 //
 // Returns:
 //   - error: the [terminal.Term.Close] failure, or the read or write failure.
-func Drive(ctx context.Context, term *Process, in io.Reader, out io.Writer) error {
+func Drive(ctx context.Context, term *harness.Process, in io.Reader, out io.Writer) error {
 	lines := bufio.NewScanner(in)
 
 	err := printScreen(ctx, out, term, "start", nil)
@@ -118,7 +120,7 @@ func describeExit(err error) string {
 //
 // Returns:
 //   - error: the write failure.
-func printScreen(ctx context.Context, out io.Writer, term *Process, line string, cmdErr error) error {
+func printScreen(ctx context.Context, out io.Writer, term *harness.Process, line string, cmdErr error) error {
 	ctx, cancel := context.WithTimeout(ctx, settleTimeout)
 	defer cancel()
 
@@ -157,7 +159,7 @@ func printScreen(ctx context.Context, out io.Writer, term *Process, line string,
 // Returns:
 //   - error: a failure that ends the driver loop for quit, [ErrUnknownCommand],
 //     [ErrBadArguments], or the failure.
-func run(ctx context.Context, term *Process, line string, out io.Writer) error {
+func run(ctx context.Context, term *harness.Process, line string, out io.Writer) error {
 	name, rest, _ := strings.Cut(line, " ")
 	args := strings.Fields(rest)
 
@@ -190,7 +192,7 @@ func run(ctx context.Context, term *Process, line string, out io.Writer) error {
 //
 // Returns:
 //   - error: [ErrUnknownCommand], [ErrBadArguments], or the failure.
-func inspect(ctx context.Context, term *Process, name, rest string, out io.Writer) error {
+func inspect(ctx context.Context, term *harness.Process, name, rest string, out io.Writer) error {
 	args := strings.Fields(rest)
 
 	switch name {
@@ -203,7 +205,7 @@ func inspect(ctx context.Context, term *Process, name, rest string, out io.Write
 	case "snapshot":
 		return term.Snapshot(strings.TrimSpace(rest))
 	case "log":
-		_, err := io.WriteString(out, term.Sandbox().logReport()+"\n")
+		_, err := io.WriteString(out, term.Sandbox().LogReport()+"\n")
 		if err != nil {
 			return fmt.Errorf("print log: %w", err)
 		}

@@ -9,6 +9,7 @@ import (
 	"context"
 
 	"github.com/nicholas-fedor/gofi/e2e/fake/stationtest"
+	"github.com/nicholas-fedor/gofi/e2e/harness"
 )
 
 // AddStation adds station to the sandbox's stations as name, with gofi radio add.
@@ -21,7 +22,7 @@ import (
 //
 // Returns:
 //   - error: the command failure.
-func AddStation(ctx context.Context, sb *Sandbox, name string, station *stationtest.Station) error {
+func AddStation(ctx context.Context, sb *harness.Sandbox, name string, station *stationtest.Station) error {
 	_, err := sb.Run(ctx, "", "radio", "add", name, station.URL())
 
 	return err

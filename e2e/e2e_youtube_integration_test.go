@@ -19,6 +19,7 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e"
 	"github.com/nicholas-fedor/gofi/e2e/fake/youtubetest"
 	"github.com/nicholas-fedor/gofi/e2e/fixture"
+	"github.com/nicholas-fedor/gofi/e2e/harness"
 	"github.com/nicholas-fedor/gofi/e2e/terminal"
 )
 
@@ -39,8 +40,8 @@ func TestYouTube(t *testing.T) {
 	require.NoError(t, err)
 	t.Cleanup(yt.Close)
 
-	tui := e2e.Start(t, e2e.Options{
-		Setup: func(ctx context.Context, sb *e2e.Sandbox) error {
+	tui := harness.Start(t, harness.Options{
+		Setup: func(ctx context.Context, sb *harness.Sandbox) error {
 			seedErr := e2e.SeedLibrary(ctx, sb, fixture.DefaultLibrary())
 			if seedErr != nil {
 				return seedErr
@@ -107,8 +108,8 @@ func TestYouTubePlaylists(t *testing.T) {
 	require.NoError(t, err)
 	t.Cleanup(yt.Close)
 
-	tui := e2e.Start(t, e2e.Options{
-		Setup: func(ctx context.Context, sb *e2e.Sandbox) error {
+	tui := harness.Start(t, harness.Options{
+		Setup: func(ctx context.Context, sb *harness.Sandbox) error {
 			seedErr := e2e.SeedLibrary(ctx, sb, fixture.DefaultLibrary())
 			if seedErr != nil {
 				return seedErr
@@ -165,8 +166,8 @@ func TestYouTubeCookies(t *testing.T) {
 	require.NoError(t, err)
 	t.Cleanup(yt.Close)
 
-	tui := e2e.Start(t, e2e.Options{
-		Setup: func(ctx context.Context, sb *e2e.Sandbox) error {
+	tui := harness.Start(t, harness.Options{
+		Setup: func(ctx context.Context, sb *harness.Sandbox) error {
 			seedErr := e2e.SeedLibrary(ctx, sb, fixture.DefaultLibrary())
 			if seedErr != nil {
 				return seedErr

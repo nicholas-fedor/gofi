@@ -16,6 +16,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/e2e"
 	"github.com/nicholas-fedor/gofi/e2e/fake/stationtest"
+	"github.com/nicholas-fedor/gofi/e2e/harness"
 	"github.com/nicholas-fedor/gofi/e2e/terminal"
 )
 
@@ -36,7 +37,7 @@ func TestRadioLive(t *testing.T) {
 	station := stationtest.New()
 	t.Cleanup(station.Close)
 
-	tui := startFull(t, "", func(ctx context.Context, sb *e2e.Sandbox) error {
+	tui := startFull(t, "", func(ctx context.Context, sb *harness.Sandbox) error {
 		return e2e.AddStation(ctx, sb, "Groove Salad", station)
 	})
 
@@ -87,7 +88,7 @@ func TestRadioReconnects(t *testing.T) {
 	station := stationtest.New()
 	t.Cleanup(station.Close)
 
-	tui := startFull(t, "", func(ctx context.Context, sb *e2e.Sandbox) error {
+	tui := startFull(t, "", func(ctx context.Context, sb *harness.Sandbox) error {
 		return e2e.AddStation(ctx, sb, "Groove Salad", station)
 	})
 
@@ -115,7 +116,7 @@ func TestRadioPauseReconnects(t *testing.T) {
 	station := stationtest.New()
 	t.Cleanup(station.Close)
 
-	tui := startFull(t, "", func(ctx context.Context, sb *e2e.Sandbox) error {
+	tui := startFull(t, "", func(ctx context.Context, sb *harness.Sandbox) error {
 		return e2e.AddStation(ctx, sb, "Groove Salad", station)
 	})
 

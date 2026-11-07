@@ -13,7 +13,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/e2e"
+	"github.com/nicholas-fedor/gofi/e2e/harness"
 	"github.com/nicholas-fedor/gofi/e2e/terminal"
 )
 
@@ -32,7 +32,7 @@ const (
 // Parameters:
 //   - t: the test.
 //   - tui: the running gofi.
-func openThemeEditor(t *testing.T, tui *e2e.TUI) {
+func openThemeEditor(t *testing.T, tui *harness.TUI) {
 	t.Helper()
 
 	tui.Press(",")

@@ -16,6 +16,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/e2e"
 	"github.com/nicholas-fedor/gofi/e2e/fixture"
+	"github.com/nicholas-fedor/gofi/e2e/harness"
 	"github.com/nicholas-fedor/gofi/e2e/terminal"
 )
 
@@ -67,8 +68,8 @@ func sameColor(a, b color.Color) bool {
 func TestCoverArt(t *testing.T) {
 	t.Parallel()
 
-	tui := e2e.Start(t, e2e.Options{
-		Setup: func(ctx context.Context, sb *e2e.Sandbox) error {
+	tui := harness.Start(t, harness.Options{
+		Setup: func(ctx context.Context, sb *harness.Sandbox) error {
 			return e2e.SeedCoverLibrary(ctx, sb, []fixture.Album{{
 				Title: "Mezzanine", Artist: "Massive Attack", Year: 1998, Plays: 0,
 				Tracks: []fixture.Track{{Title: "Angel", Length: time.Minute}},

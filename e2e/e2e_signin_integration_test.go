@@ -17,6 +17,7 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e/fake/plextest"
 	"github.com/nicholas-fedor/gofi/e2e/fake/subsonictest"
 	"github.com/nicholas-fedor/gofi/e2e/fixture"
+	"github.com/nicholas-fedor/gofi/e2e/harness"
 	"github.com/nicholas-fedor/gofi/e2e/terminal"
 	"github.com/nicholas-fedor/gofi/internal/e2eenv"
 )
@@ -36,8 +37,8 @@ func TestLinkPlex(t *testing.T) {
 
 	fake := plextest.New(t, 0, [2]int{2, 0})
 
-	tui := e2e.Start(t, e2e.Options{
-		Setup: func(ctx context.Context, sb *e2e.Sandbox) error {
+	tui := harness.Start(t, harness.Options{
+		Setup: func(ctx context.Context, sb *harness.Sandbox) error {
 			err := e2e.SeedLibrary(ctx, sb, fixture.DefaultLibrary())
 			if err != nil {
 				return err
@@ -106,7 +107,7 @@ func TestJellyfinQuickConnect(t *testing.T) {
 
 	var revoked string
 
-	tui := startFull(t, passphrase, func(ctx context.Context, sb *e2e.Sandbox) error {
+	tui := startFull(t, passphrase, func(ctx context.Context, sb *harness.Sandbox) error {
 		err := e2e.AddJellyfin(ctx, sb, "Den", server, passphrase)
 
 		revoked = server.Token()
@@ -156,7 +157,7 @@ func TestAddSubsonicAPIKey(t *testing.T) {
 	server := subsonictest.New(fixture.RemoteLibrary())
 	t.Cleanup(server.Close)
 
-	tui := startFull(t, passphrase, func(ctx context.Context, sb *e2e.Sandbox) error {
+	tui := startFull(t, passphrase, func(ctx context.Context, sb *harness.Sandbox) error {
 		return e2e.AddSubsonicKey(ctx, sb, "Navidrome", server, passphrase)
 	})
 

@@ -9,6 +9,7 @@ import (
 	"context"
 
 	"github.com/nicholas-fedor/gofi/e2e/fake/podcasttest"
+	"github.com/nicholas-fedor/gofi/e2e/harness"
 )
 
 // AddPodcast subscribes the sandbox to host's podcast, with gofi podcast add.
@@ -20,7 +21,7 @@ import (
 //
 // Returns:
 //   - error: the command failure.
-func AddPodcast(ctx context.Context, sb *Sandbox, host *podcasttest.Host) error {
+func AddPodcast(ctx context.Context, sb *harness.Sandbox, host *podcasttest.Host) error {
 	_, err := sb.Run(ctx, "", "podcast", "add", host.URL())
 
 	return err

@@ -19,6 +19,7 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e/fake/googletest"
 	"github.com/nicholas-fedor/gofi/e2e/fake/youtubetest"
 	"github.com/nicholas-fedor/gofi/e2e/fixture"
+	"github.com/nicholas-fedor/gofi/e2e/harness"
 	"github.com/nicholas-fedor/gofi/e2e/terminal"
 	"github.com/nicholas-fedor/gofi/internal/e2eenv"
 )
@@ -44,8 +45,8 @@ func TestYouTubeBoth(t *testing.T) {
 
 	fake := googletest.New(t, &googletest.Options{Channel: "nick", Playlists: 1, Items: 3})
 
-	tui := e2e.Start(t, e2e.Options{
-		Setup: func(ctx context.Context, sb *e2e.Sandbox) error {
+	tui := harness.Start(t, harness.Options{
+		Setup: func(ctx context.Context, sb *harness.Sandbox) error {
 			seedErr := e2e.SeedLibrary(ctx, sb, fixture.DefaultLibrary())
 			if seedErr != nil {
 				return seedErr
@@ -132,8 +133,8 @@ func TestEditYouTubeGoogleOn(t *testing.T) {
 
 	fake := googletest.New(t, &googletest.Options{Channel: "nick", Playlists: 1, Items: 3})
 
-	tui := e2e.Start(t, e2e.Options{
-		Setup: func(ctx context.Context, sb *e2e.Sandbox) error {
+	tui := harness.Start(t, harness.Options{
+		Setup: func(ctx context.Context, sb *harness.Sandbox) error {
 			seedErr := e2e.SeedLibrary(ctx, sb, fixture.DefaultLibrary())
 			if seedErr != nil {
 				return seedErr
@@ -195,7 +196,7 @@ const secretShown = 20
 // Parameters:
 //   - t: the test.
 //   - tui: the running gofi.
-func typeClient(t *testing.T, tui *e2e.TUI) {
+func typeClient(t *testing.T, tui *harness.TUI) {
 	t.Helper()
 
 	tui.Type(googletest.ClientID)

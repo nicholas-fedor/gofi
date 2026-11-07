@@ -13,6 +13,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/nicholas-fedor/gofi/e2e/harness"
 )
 
 // channelShift turns a 16-bit color channel into 8 bits.
@@ -27,7 +29,7 @@ const channelShift = 8
 //
 // Returns:
 //   - error: [ErrBadArguments], or the write failure.
-func cell(term *Process, args []string, out io.Writer) error {
+func cell(term *harness.Process, args []string, out io.Writer) error {
 	col, row, err := pair(args)
 	if err != nil {
 		return err
@@ -100,7 +102,7 @@ func pair(args []string) (first, second int, err error) {
 //
 // Returns:
 //   - error: [ErrBadArguments], or the write failure.
-func point(term *Process, name string, args []string) error {
+func point(term *harness.Process, name string, args []string) error {
 	if name != "wheel" {
 		col, row, err := pair(args)
 		if err != nil {
@@ -141,7 +143,7 @@ func point(term *Process, name string, args []string) error {
 //
 // Returns:
 //   - error: [ErrBadArguments], or the resize failure.
-func resize(term *Process, args []string) error {
+func resize(term *harness.Process, args []string) error {
 	width, height, err := pair(args)
 	if err != nil {
 		return err
@@ -185,7 +187,7 @@ func sleep(ctx context.Context, args []string) error {
 //
 // Returns:
 //   - error: [ErrBadArguments], or the [terminal.Term.WaitFor] failure.
-func wait(ctx context.Context, term *Process, args []string) error {
+func wait(ctx context.Context, term *harness.Process, args []string) error {
 	timeout := waitTimeout
 
 	if len(args) > 1 {

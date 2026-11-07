@@ -19,6 +19,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/e2e"
 	"github.com/nicholas-fedor/gofi/e2e/fake/stationtest"
+	"github.com/nicholas-fedor/gofi/e2e/harness"
 	"github.com/nicholas-fedor/gofi/e2e/terminal"
 )
 
@@ -36,7 +37,7 @@ func TestFailedPlay(t *testing.T) {
 		t.Cleanup(station.Close)
 
 		dead := deadURL(t)
-		tui := startFull(t, "", func(ctx context.Context, sb *e2e.Sandbox) error {
+		tui := startFull(t, "", func(ctx context.Context, sb *harness.Sandbox) error {
 			_, err := sb.Run(ctx, "", "radio", "add", "Dead Air", dead)
 			if err != nil {
 				return err
@@ -107,7 +108,7 @@ func TestFailedPlay(t *testing.T) {
 //
 // Returns:
 //   - string: the status.
-func statusOf(t *testing.T, tui *e2e.TUI) string {
+func statusOf(t *testing.T, tui *harness.TUI) string {
 	t.Helper()
 
 	ctx, cancel := context.WithTimeout(t.Context(), screenTimeout)

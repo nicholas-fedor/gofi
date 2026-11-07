@@ -15,7 +15,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/e2e"
+	"github.com/nicholas-fedor/gofi/e2e/harness"
 	"github.com/nicholas-fedor/gofi/e2e/terminal"
 )
 
@@ -28,7 +28,7 @@ const (
 )
 
 // backgroundAt returns the background of a cell, failing the test when the cell is off screen.
-func backgroundAt(t *testing.T, tui *e2e.TUI, x, y int) color.Color {
+func backgroundAt(t *testing.T, tui *harness.TUI, x, y int) color.Color {
 	t.Helper()
 
 	cell, ok := tui.Cell(x, y)
@@ -102,7 +102,7 @@ func TestSettingsView(t *testing.T) {
 func TestPlayFailureToast(t *testing.T) {
 	t.Parallel()
 
-	tui := startFull(t, "", func(ctx context.Context, sb *e2e.Sandbox) error {
+	tui := startFull(t, "", func(ctx context.Context, sb *harness.Sandbox) error {
 		_, err := sb.Run(ctx, "", "config", "set", "local.watch", "false")
 
 		return err

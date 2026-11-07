@@ -12,7 +12,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/e2e"
+	"github.com/nicholas-fedor/gofi/e2e/harness"
 )
 
 // Cells of the full layout the focus test reads: the top left corners of the sidebar and of the
@@ -27,7 +27,7 @@ const (
 )
 
 // foregroundAt returns the foreground of a cell, failing the test when the cell is off screen.
-func foregroundAt(t *testing.T, tui *e2e.TUI, x, y int) color.Color {
+func foregroundAt(t *testing.T, tui *harness.TUI, x, y int) color.Color {
 	t.Helper()
 
 	cell, ok := tui.Cell(x, y)

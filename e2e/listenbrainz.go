@@ -5,12 +5,16 @@
 
 package e2e
 
-import "context"
+import (
+	"context"
+
+	"github.com/nicholas-fedor/gofi/e2e/harness"
+)
 
 // LinkListenBrainz links ListenBrainz in the sandbox with token through gofi scrobble
 // listenbrainz login. The command checks the token with the fake that GOFI_E2E_LISTENBRAINZ_URL names.
 // It keeps the token in an encrypted secrets file locked with passphrase. It creates the file
-// with gofi auth init when the sandbox has none. Start gofi with the same [Options.Passphrase].
+// with gofi auth init when the sandbox has none. Start gofi with the same [harness.Options.Passphrase].
 //
 // Parameters:
 //   - ctx: bounds the commands.
@@ -20,7 +24,7 @@ import "context"
 //
 // Returns:
 //   - error: the command failure.
-func LinkListenBrainz(ctx context.Context, sb *Sandbox, token, passphrase string) error {
+func LinkListenBrainz(ctx context.Context, sb *harness.Sandbox, token, passphrase string) error {
 	err := sb.InitSecrets(ctx, passphrase)
 	if err != nil {
 		return err

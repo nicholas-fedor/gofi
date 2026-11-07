@@ -22,6 +22,7 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e"
 	"github.com/nicholas-fedor/gofi/e2e/fake/subsonictest"
 	"github.com/nicholas-fedor/gofi/e2e/fixture"
+	"github.com/nicholas-fedor/gofi/e2e/harness"
 	"github.com/nicholas-fedor/gofi/e2e/terminal"
 )
 
@@ -61,7 +62,7 @@ func run(m *testing.M) int {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
 	defer cancel()
 
-	binary, err = e2e.Build(ctx, dir)
+	binary, err = harness.Build(ctx, dir)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
 
@@ -72,11 +73,11 @@ func run(m *testing.M) int {
 }
 
 // startLibrary starts gofi at a size with the default library and waits for its albums.
-func startLibrary(t *testing.T, width, height int) *e2e.TUI {
+func startLibrary(t *testing.T, width, height int) *harness.TUI {
 	t.Helper()
 
-	tui := e2e.Start(t, e2e.Options{
-		Setup: func(ctx context.Context, sb *e2e.Sandbox) error {
+	tui := harness.Start(t, harness.Options{
+		Setup: func(ctx context.Context, sb *harness.Sandbox) error {
 			return e2e.SeedLibrary(ctx, sb, fixture.DefaultLibrary())
 		},
 		Binary: binary, Passphrase: "", Args: nil, Env: nil, Width: width, Height: height, Keep: false,
@@ -209,8 +210,8 @@ func TestSubsonicSource(t *testing.T) {
 	server := subsonictest.New(fixture.RemoteLibrary())
 	t.Cleanup(server.Close)
 
-	tui := e2e.Start(t, e2e.Options{
-		Setup: func(ctx context.Context, sb *e2e.Sandbox) error {
+	tui := harness.Start(t, harness.Options{
+		Setup: func(ctx context.Context, sb *harness.Sandbox) error {
 			err := e2e.SeedLibrary(ctx, sb, fixture.DefaultLibrary())
 			if err != nil {
 				return err
@@ -255,8 +256,8 @@ func TestDrive(t *testing.T) {
 		"snapshot " + snapshot, "log", "quit", "keys q",
 	}, "\n")
 
-	term, err := e2e.Launch(t.Context(), &e2e.Options{
-		Setup: func(ctx context.Context, sb *e2e.Sandbox) error {
+	term, err := harness.Launch(t.Context(), &harness.Options{
+		Setup: func(ctx context.Context, sb *harness.Sandbox) error {
 			return e2e.SeedLibrary(ctx, sb, fixture.DefaultLibrary())
 		},
 		Binary: binary, Passphrase: "", Args: nil, Env: nil, Width: 80, Height: 24, Keep: false,
@@ -295,7 +296,7 @@ func TestDrive(t *testing.T) {
 func TestCloseReportsExit(t *testing.T) {
 	t.Parallel()
 
-	term, err := e2e.Launch(t.Context(), &e2e.Options{
+	term, err := harness.Launch(t.Context(), &harness.Options{
 		Setup: nil, Binary: binary, Passphrase: "", Args: []string{"no-such-command"}, Env: nil,
 		Width: 80, Height: 24, Keep: false,
 	})

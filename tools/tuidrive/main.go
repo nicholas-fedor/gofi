@@ -22,6 +22,7 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e"
 	"github.com/nicholas-fedor/gofi/e2e/fake/subsonictest"
 	"github.com/nicholas-fedor/gofi/e2e/fixture"
+	"github.com/nicholas-fedor/gofi/e2e/harness"
 )
 
 // config holds the command-line flags.
@@ -121,7 +122,7 @@ func drive(ctx context.Context, cfg *config) error {
 
 		defer func() { _ = os.RemoveAll(dir) }()
 
-		binary, err = e2e.Build(ctx, dir)
+		binary, err = harness.Build(ctx, dir)
 		if err != nil {
 			return err //nolint:wrapcheck // Build names what failed.
 		}
@@ -134,7 +135,7 @@ func drive(ctx context.Context, cfg *config) error {
 
 	defer closeIn()
 
-	opts := e2e.Options{
+	opts := harness.Options{
 		Setup: nil, Binary: binary, Passphrase: "", Args: nil, Env: nil,
 		Width: cfg.width, Height: cfg.height, Keep: cfg.keep,
 	}
@@ -152,7 +153,7 @@ func drive(ctx context.Context, cfg *config) error {
 
 	opts.Setup = setup(cfg, server, opts.Passphrase)
 
-	term, err := e2e.Launch(ctx, &opts)
+	term, err := harness.Launch(ctx, &opts)
 	if err != nil {
 		return err //nolint:wrapcheck // Launch names what failed.
 	}
@@ -173,8 +174,8 @@ func drive(ctx context.Context, cfg *config) error {
 //
 // Returns:
 //   - func(context.Context, *e2e.Sandbox) error: the setup.
-func setup(cfg *config, server *subsonictest.Fake, passphrase string) func(context.Context, *e2e.Sandbox) error {
-	return func(ctx context.Context, sb *e2e.Sandbox) error {
+func setup(cfg *config, server *subsonictest.Fake, passphrase string) func(context.Context, *harness.Sandbox) error {
+	return func(ctx context.Context, sb *harness.Sandbox) error {
 		if cfg.library {
 			err := e2e.SeedLibrary(ctx, sb, fixture.DefaultLibrary())
 			if err != nil {

@@ -20,6 +20,7 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e/fake/jellyfintest"
 	"github.com/nicholas-fedor/gofi/e2e/fake/plextest"
 	"github.com/nicholas-fedor/gofi/e2e/fixture"
+	"github.com/nicholas-fedor/gofi/e2e/harness"
 	"github.com/nicholas-fedor/gofi/e2e/terminal"
 	"github.com/nicholas-fedor/gofi/internal/e2eenv"
 )
@@ -44,11 +45,11 @@ const (
 //
 // Returns:
 //   - *e2e.TUI: gofi, showing the Welcome dialog with its buttons.
-func startFirstRun(t *testing.T, env []string, setup func(ctx context.Context, sb *e2e.Sandbox) error) *e2e.TUI {
+func startFirstRun(t *testing.T, env []string, setup func(ctx context.Context, sb *harness.Sandbox) error) *harness.TUI {
 	t.Helper()
 
-	tui := e2e.Start(t, e2e.Options{
-		Setup: func(ctx context.Context, sb *e2e.Sandbox) error {
+	tui := harness.Start(t, harness.Options{
+		Setup: func(ctx context.Context, sb *harness.Sandbox) error {
 			err := fixture.WriteLibrary(sb.Music, fixture.DefaultLibrary())
 			if err != nil || setup == nil {
 				return err
@@ -167,7 +168,7 @@ func TestFirstRunUnlocksFile(t *testing.T) {
 	fake := plextest.New(t, 0, [2]int{2, 0})
 	fake.Hold(math.MaxInt)
 
-	tui := startFirstRun(t, []string{e2eenv.PlexTVEnv + "=" + fake.URL()}, func(ctx context.Context, sb *e2e.Sandbox) error {
+	tui := startFirstRun(t, []string{e2eenv.PlexTVEnv + "=" + fake.URL()}, func(ctx context.Context, sb *harness.Sandbox) error {
 		return sb.InitSecrets(ctx, passphrase)
 	})
 
@@ -198,8 +199,8 @@ func TestFirstRunUnlocksFile(t *testing.T) {
 func TestDatabaseFilesPrivate(t *testing.T) {
 	t.Parallel()
 
-	tui := e2e.Start(t, e2e.Options{
-		Setup: func(ctx context.Context, sb *e2e.Sandbox) error {
+	tui := harness.Start(t, harness.Options{
+		Setup: func(ctx context.Context, sb *harness.Sandbox) error {
 			err := e2e.SeedLibrary(ctx, sb, fixture.DefaultLibrary())
 			if err != nil {
 				return err

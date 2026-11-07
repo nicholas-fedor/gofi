@@ -3,7 +3,7 @@
 
 //go:build e2e
 
-package e2e
+package harness
 
 import (
 	"bytes"
@@ -153,6 +153,19 @@ func (sb *Sandbox) Log() string {
 	return string(data)
 }
 
+// LogReport returns the end of the gofi log for a failure report.
+//
+// Returns:
+//   - string: the log tail after a heading, or "" when there is no log.
+func (sb *Sandbox) LogReport() string {
+	log := sb.Log()
+	if log == "" {
+		return ""
+	}
+
+	return "\ngofi log:\n" + log[max(len(log)-logTail, 0):]
+}
+
 // Remove deletes the sandbox and everything in it.
 //
 // Returns:
@@ -194,17 +207,4 @@ func (sb *Sandbox) Run(ctx context.Context, stdin string, args ...string) (strin
 	}
 
 	return out.String(), nil
-}
-
-// logReport returns the end of the gofi log for a failure report.
-//
-// Returns:
-//   - string: the log tail after a heading, or "" when there is no log.
-func (sb *Sandbox) logReport() string {
-	log := sb.Log()
-	if log == "" {
-		return ""
-	}
-
-	return "\ngofi log:\n" + log[max(len(log)-logTail, 0):]
 }

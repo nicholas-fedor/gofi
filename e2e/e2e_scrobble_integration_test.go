@@ -20,6 +20,7 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e/fake/listenbrainztest"
 	"github.com/nicholas-fedor/gofi/e2e/fake/subsonictest"
 	"github.com/nicholas-fedor/gofi/e2e/fixture"
+	"github.com/nicholas-fedor/gofi/e2e/harness"
 	"github.com/nicholas-fedor/gofi/e2e/terminal"
 	"github.com/nicholas-fedor/gofi/internal/e2eenv"
 )
@@ -52,8 +53,8 @@ func TestScrobbleListenBrainz(t *testing.T) {
 		{Title: "Karmacoma", Length: 40 * time.Second},
 	}}
 
-	tui := e2e.Start(t, e2e.Options{
-		Setup: func(ctx context.Context, sb *e2e.Sandbox) error {
+	tui := harness.Start(t, harness.Options{
+		Setup: func(ctx context.Context, sb *harness.Sandbox) error {
 			err := e2e.SeedLibrary(ctx, sb, []fixture.Album{album})
 			if err != nil {
 				return err
@@ -143,8 +144,8 @@ func TestScrobbleLastfm(t *testing.T) {
 
 	var login string
 
-	tui := e2e.Start(t, e2e.Options{
-		Setup: func(ctx context.Context, sb *e2e.Sandbox) error {
+	tui := harness.Start(t, harness.Options{
+		Setup: func(ctx context.Context, sb *harness.Sandbox) error {
 			err := e2e.SeedLibrary(ctx, sb, []fixture.Album{album})
 			if err != nil {
 				return err
@@ -203,7 +204,7 @@ func TestScrobbleServer(t *testing.T) {
 	}})
 	t.Cleanup(server.Close)
 
-	tui := startFull(t, passphrase, func(ctx context.Context, sb *e2e.Sandbox) error {
+	tui := startFull(t, passphrase, func(ctx context.Context, sb *harness.Sandbox) error {
 		return e2e.AddSubsonic(ctx, sb, "Navidrome", server, passphrase)
 	})
 

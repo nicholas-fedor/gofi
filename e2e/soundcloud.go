@@ -15,6 +15,8 @@ import (
 	"os/exec" //nolint:depguard // The harness runs the gofi binary under test.
 	"regexp"
 	"strings"
+
+	"github.com/nicholas-fedor/gofi/e2e/harness"
 )
 
 var (
@@ -46,7 +48,7 @@ var (
 //   - string: the command's output.
 //   - error: the command's failure, or a failure when the command ends without printing its
 //     link.
-func AddSoundCloud(ctx context.Context, sb *Sandbox, env []string, passphrase, id, secret string) (string, error) {
+func AddSoundCloud(ctx context.Context, sb *harness.Sandbox, env []string, passphrase, id, secret string) (string, error) {
 	err := sb.InitSecrets(ctx, passphrase)
 	if err != nil {
 		return "", err

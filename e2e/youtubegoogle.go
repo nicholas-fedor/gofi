@@ -8,15 +8,17 @@ package e2e
 import (
 	"context"
 	"strings"
+
+	"github.com/nicholas-fedor/gofi/e2e/harness"
 )
 
 // AddYouTubeGoogle turns YouTube on in the sandbox with gofi source add youtube --google. The
 // command runs the fake yt-dlp for its version. It signs in to the Google that GOFI_E2E_GOOGLE
-// names in [Options.Env], such as the fake in package googletest. That fake approves the sign-in.
+// names in [harness.Options.Env], such as the fake in package googletest. That fake approves the sign-in.
 // The passphrase of the secrets file, then the OAuth client's ID and secret, go on standard input
 // as the command asks for them. It keeps the client and the refresh token in an encrypted secrets
 // file locked with passphrase. It creates the file with gofi auth init when the sandbox has none.
-// Start gofi with the same [Options.Passphrase].
+// Start gofi with the same [harness.Options.Passphrase].
 //
 // Parameters:
 //   - ctx: bounds the commands.
@@ -28,7 +30,7 @@ import (
 //
 // Returns:
 //   - error: the command failure.
-func AddYouTubeGoogle(ctx context.Context, sb *Sandbox, passphrase, id, secret string, flags ...string) error {
+func AddYouTubeGoogle(ctx context.Context, sb *harness.Sandbox, passphrase, id, secret string, flags ...string) error {
 	err := sb.InitSecrets(ctx, passphrase)
 	if err != nil {
 		return err

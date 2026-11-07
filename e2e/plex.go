@@ -5,13 +5,17 @@
 
 package e2e
 
-import "context"
+import (
+	"context"
+
+	"github.com/nicholas-fedor/gofi/e2e/harness"
+)
 
 // AddPlex adds the account's only Plex server to the sandbox as a music server named name,
 // through gofi source add plex. gofi signs in through the plex.tv that GOFI_E2E_PLEX_TV names in
-// [Options.Env], such as the fake in package plextest. The fake approves the sign-in. It keeps
+// [harness.Options.Env], such as the fake in package plextest. The fake approves the sign-in. It keeps
 // credentials in an encrypted secrets file locked with passphrase. It creates the file with gofi
-// auth init when the sandbox has none. Start gofi with the same [Options.Passphrase].
+// auth init when the sandbox has none. Start gofi with the same [harness.Options.Passphrase].
 //
 // Parameters:
 //   - ctx: bounds the commands.
@@ -21,7 +25,7 @@ import "context"
 //
 // Returns:
 //   - error: the command failure.
-func AddPlex(ctx context.Context, sb *Sandbox, name, passphrase string) error {
+func AddPlex(ctx context.Context, sb *harness.Sandbox, name, passphrase string) error {
 	err := sb.InitSecrets(ctx, passphrase)
 	if err != nil {
 		return err

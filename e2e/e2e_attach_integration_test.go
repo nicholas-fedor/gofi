@@ -14,6 +14,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/e2e"
 	"github.com/nicholas-fedor/gofi/e2e/fixture"
+	"github.com/nicholas-fedor/gofi/e2e/harness"
 	"github.com/nicholas-fedor/gofi/e2e/terminal"
 )
 
@@ -26,7 +27,7 @@ import (
 func TestAttach(t *testing.T) {
 	t.Parallel()
 
-	sb, err := e2e.NewSandbox(binary, nil)
+	sb, err := harness.NewSandbox(binary, nil)
 	require.NoError(t, err)
 	t.Cleanup(func() { assert.NoError(t, sb.Remove()) })
 
@@ -36,7 +37,7 @@ func TestAttach(t *testing.T) {
 	require.NoError(t, err)
 	t.Cleanup(func() { assert.NoError(t, svc.Stop()) })
 
-	first := e2e.StartIn(t, sb, e2e.Options{Binary: binary, Width: 120, Height: 36})
+	first := harness.StartIn(t, sb, harness.Options{Binary: binary, Width: 120, Height: 36})
 	first.WaitFor(t, "Mezzanine", startTimeout)
 	first.Press(terminal.ViewTracks)
 	first.WaitFor(t, "gofi › Tracks", screenTimeout)
@@ -46,7 +47,7 @@ func TestAttach(t *testing.T) {
 	_, err = sb.Run(t.Context(), "", "status")
 	require.NoError(t, err, "gofi serve plays on after q")
 
-	second, err := e2e.LaunchIn(t.Context(), sb, &e2e.Options{Width: 100, Height: 30})
+	second, err := harness.LaunchIn(t.Context(), sb, &harness.Options{Width: 100, Height: 30})
 	require.NoError(t, err)
 	require.NoError(t, second.Wait(t.Context(), func(screen []string) bool {
 		return terminal.Contains(screen, "gofi › Tracks")
@@ -55,7 +56,7 @@ func TestAttach(t *testing.T) {
 	_, err = sb.Run(t.Context(), "", "config", "set", "ui.resume", "false")
 	require.NoError(t, err)
 
-	third := e2e.StartIn(t, sb, e2e.Options{Binary: binary, Width: 80, Height: 24})
+	third := harness.StartIn(t, sb, harness.Options{Binary: binary, Width: 80, Height: 24})
 	third.WaitFor(t, "Mezzanine", startTimeout)
 	assert.False(t, terminal.Contains(third.Screen(), "gofi › Tracks"), "the TUI opens afresh with ui.resume off")
 

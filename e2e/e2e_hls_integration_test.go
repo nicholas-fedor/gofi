@@ -13,8 +13,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/nicholas-fedor/gofi/e2e"
 	"github.com/nicholas-fedor/gofi/e2e/fake/stationtest"
+	"github.com/nicholas-fedor/gofi/e2e/harness"
 	"github.com/nicholas-fedor/gofi/e2e/terminal"
 )
 
@@ -29,7 +29,7 @@ func TestHLSRadio(t *testing.T) {
 	station := stationtest.NewHLS()
 	t.Cleanup(station.Close)
 
-	tui := startFull(t, "", func(ctx context.Context, sb *e2e.Sandbox) error {
+	tui := startFull(t, "", func(ctx context.Context, sb *harness.Sandbox) error {
 		_, err := sb.Run(ctx, "", "radio", "add", "BBC Test", station.URL())
 
 		return err
@@ -64,7 +64,7 @@ func TestHLSRadioReconnects(t *testing.T) {
 	station := stationtest.NewHLS()
 	t.Cleanup(station.Close)
 
-	tui := startFull(t, "", func(ctx context.Context, sb *e2e.Sandbox) error {
+	tui := startFull(t, "", func(ctx context.Context, sb *harness.Sandbox) error {
 		_, err := sb.Run(ctx, "", "radio", "add", "BBC Test", station.URL())
 
 		return err

@@ -19,6 +19,7 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e"
 	"github.com/nicholas-fedor/gofi/e2e/fake/youtubetest"
 	"github.com/nicholas-fedor/gofi/e2e/fixture"
+	"github.com/nicholas-fedor/gofi/e2e/harness"
 	"github.com/nicholas-fedor/gofi/e2e/terminal"
 )
 
@@ -31,7 +32,7 @@ import (
 //
 // Returns:
 //   - *e2e.TUI: the running gofi.
-func startYouTubeSources(t *testing.T) *e2e.TUI {
+func startYouTubeSources(t *testing.T) *harness.TUI {
 	t.Helper()
 
 	yt, err := youtubetest.New()
@@ -42,8 +43,8 @@ func startYouTubeSources(t *testing.T) *e2e.TUI {
 	require.NoError(t, err)
 	t.Cleanup(yt.Close)
 
-	tui := e2e.Start(t, e2e.Options{
-		Setup: func(ctx context.Context, sb *e2e.Sandbox) error {
+	tui := harness.Start(t, harness.Options{
+		Setup: func(ctx context.Context, sb *harness.Sandbox) error {
 			profile := filepath.Join(sb.Root, "config", "BraveSoftware", "Brave-Browser", "Default")
 
 			err := os.MkdirAll(profile, 0o700)

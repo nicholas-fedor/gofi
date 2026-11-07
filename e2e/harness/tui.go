@@ -3,7 +3,7 @@
 
 //go:build e2e
 
-package e2e
+package harness
 
 import (
 	"context"
@@ -23,66 +23,6 @@ type TUI struct {
 	tb testing.TB
 }
 
-// Start launches gofi for a test, failing it when gofi cannot start. gofi is closed when the
-// test ends, and the test fails if gofi then panics, exits with an error or leaked a credential.
-// A sandbox kept with [Options.Keep] goes only after that, so the leak scan still finds its files.
-//
-// Parameters:
-//   - tb: the test.
-//   - opts: the binary, the setup and the terminal.
-//
-// Returns:
-//   - *TUI: the running gofi.
-func Start(tb testing.TB, opts Options) *TUI {
-	tb.Helper()
-
-	term, err := Launch(tb.Context(), &opts)
-	if err != nil {
-		tb.Fatalf("start gofi: %v", err)
-	}
-
-	tui := &TUI{term: term, tb: tb}
-
-	tb.Cleanup(func() {
-		tui.Close()
-
-		if opts.Keep {
-			err := term.Sandbox().Remove()
-			if err != nil {
-				tb.Errorf("%v", err)
-			}
-		}
-	})
-
-	return tui
-}
-
-// StartIn launches gofi for a test in a sandbox the test owns, as [LaunchIn] does. It fails the
-// test when gofi cannot start. gofi is closed when the test ends, and the test fails if gofi then
-// panics or exits with an error.
-//
-// Parameters:
-//   - tb: the test.
-//   - sb: the sandbox.
-//   - opts: the arguments and the terminal.
-//
-// Returns:
-//   - *TUI: the running gofi.
-func StartIn(tb testing.TB, sb *Sandbox, opts Options) *TUI {
-	tb.Helper()
-
-	term, err := LaunchIn(tb.Context(), sb, &opts)
-	if err != nil {
-		tb.Fatalf("start gofi: %v", err)
-	}
-
-	tui := &TUI{term: term, tb: tb}
-
-	tb.Cleanup(tui.Close)
-
-	return tui
-}
-
 // Answer waits for a prompt gofi asks on the terminal, such as the secrets file's passphrase
 // while the TUI hands the terminal over. It types the answer and enter, and logs how the terminal
 // took input as it typed, so a failure later in the test shows whether the prompt was reading.
@@ -97,7 +37,7 @@ func (u *TUI) Answer(tb testing.TB, prompt, answer string) {
 
 	mode, err := u.term.Answer(tb.Context(), prompt, answer)
 	if err != nil {
-		tb.Fatalf("answer %q: %v\n%s%s", prompt, err, u.term.Text(), u.term.Sandbox().logReport())
+		tb.Fatalf("answer %q: %v\n%s%s", prompt, err, u.term.Text(), u.term.Sandbox().LogReport())
 	}
 
 	tb.Logf("answered %q while the terminal took input %s", prompt, mode)
@@ -140,6 +80,29 @@ func (u *TUI) ClickText(text string) {
 
 	col, row := u.Locate(text)
 	u.Click(col, row)
+}
+
+// Clipboard waits until gofi puts text on the clipboard, failing tb with the screen when it does
+// not within timeout.
+//
+// Parameters:
+//   - tb: the test or subtest to fail.
+//   - timeout: how long to wait.
+//
+// Returns:
+//   - string: the text.
+func (u *TUI) Clipboard(tb testing.TB, timeout time.Duration) string {
+	tb.Helper()
+
+	ctx, cancel := context.WithTimeout(tb.Context(), timeout)
+	defer cancel()
+
+	text, err := u.term.WaitClipboard(ctx)
+	if err != nil {
+		tb.Fatalf("read the clipboard: %v\n%s", err, u.term.Text())
+	}
+
+	return text
 }
 
 // Close quits gofi with ctrl+c and fails the test when gofi does not quit, exits with an
@@ -298,7 +261,7 @@ func (u *TUI) WaitExit(tb testing.TB, timeout time.Duration) {
 
 	err := u.term.WaitExit(ctx)
 	if err != nil {
-		tb.Fatalf("wait for gofi to exit: %v\n%s%s", err, u.term.Text(), u.term.Sandbox().logReport())
+		tb.Fatalf("wait for gofi to exit: %v\n%s%s", err, u.term.Text(), u.term.Sandbox().LogReport())
 	}
 }
 
@@ -312,7 +275,9 @@ func (u *TUI) WaitExit(tb testing.TB, timeout time.Duration) {
 func (u *TUI) WaitFor(tb testing.TB, text string, timeout time.Duration) {
 	tb.Helper()
 
-	u.WaitForFunc(tb, strconv.Quote(text), func(screen []string) bool { return terminal.Contains(screen, text) }, timeout)
+	contains := func(screen []string) bool { return terminal.Contains(screen, text) }
+
+	u.WaitForFunc(tb, strconv.Quote(text), contains, timeout)
 }
 
 // WaitForFunc waits until cond accepts the screen, failing tb with the screen and the end of
@@ -331,7 +296,7 @@ func (u *TUI) WaitForFunc(tb testing.TB, what string, cond func(screen []string)
 
 	err := u.term.Wait(ctx, cond)
 	if err != nil {
-		tb.Fatalf("wait for %s: %v\n%s%s", what, err, u.term.Text(), u.term.Sandbox().logReport())
+		tb.Fatalf("wait for %s: %v\n%s%s", what, err, u.term.Text(), u.term.Sandbox().LogReport())
 	}
 }
 
@@ -347,4 +312,64 @@ func (u *TUI) WheelDown(col, row int) {
 	if err != nil {
 		u.tb.Fatalf("wheel down at %d,%d: %v", col, row, err)
 	}
+}
+
+// Start launches gofi for a test, failing it when gofi cannot start. gofi is closed when the
+// test ends, and the test fails if gofi then panics, exits with an error or leaked a credential.
+// A sandbox kept with [Options.Keep] goes only after that, so the leak scan still finds its files.
+//
+// Parameters:
+//   - tb: the test.
+//   - opts: the binary, the setup and the terminal.
+//
+// Returns:
+//   - *TUI: the running gofi.
+func Start(tb testing.TB, opts Options) *TUI {
+	tb.Helper()
+
+	term, err := Launch(tb.Context(), &opts)
+	if err != nil {
+		tb.Fatalf("start gofi: %v", err)
+	}
+
+	tui := &TUI{term: term, tb: tb}
+
+	tb.Cleanup(func() {
+		tui.Close()
+
+		if opts.Keep {
+			err := term.Sandbox().Remove()
+			if err != nil {
+				tb.Errorf("%v", err)
+			}
+		}
+	})
+
+	return tui
+}
+
+// StartIn launches gofi for a test in a sandbox the test owns, as [LaunchIn] does. It fails the
+// test when gofi cannot start. gofi is closed when the test ends, and the test fails if gofi then
+// panics or exits with an error.
+//
+// Parameters:
+//   - tb: the test.
+//   - sb: the sandbox.
+//   - opts: the arguments and the terminal.
+//
+// Returns:
+//   - *TUI: the running gofi.
+func StartIn(tb testing.TB, sb *Sandbox, opts Options) *TUI {
+	tb.Helper()
+
+	term, err := LaunchIn(tb.Context(), sb, &opts)
+	if err != nil {
+		tb.Fatalf("start gofi: %v", err)
+	}
+
+	tui := &TUI{term: term, tb: tb}
+
+	tb.Cleanup(tui.Close)
+
+	return tui
 }

@@ -14,7 +14,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/e2e"
+	"github.com/nicholas-fedor/gofi/e2e/harness"
 	"github.com/nicholas-fedor/gofi/e2e/terminal"
 )
 
@@ -142,7 +142,7 @@ func TestMouseModeIcons(t *testing.T) {
 //   - t: the test.
 //   - tui: the running gofi.
 //   - text: what the status must hold, such as "shuffle on".
-func waitStatus(t *testing.T, tui *e2e.TUI, text string) {
+func waitStatus(t *testing.T, tui *harness.TUI, text string) {
 	t.Helper()
 
 	deadline := time.Now().Add(screenTimeout)

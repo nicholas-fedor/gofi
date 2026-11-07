@@ -20,6 +20,7 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e/fake/directorytest"
 	"github.com/nicholas-fedor/gofi/e2e/fake/stationtest"
 	"github.com/nicholas-fedor/gofi/e2e/fixture"
+	"github.com/nicholas-fedor/gofi/e2e/harness"
 	"github.com/nicholas-fedor/gofi/e2e/terminal"
 	"github.com/nicholas-fedor/gofi/internal/e2eenv"
 )
@@ -99,7 +100,7 @@ func TestRadioImport(t *testing.T) {
 		"#EXTINF:-1,KEXP 90.3\nhttps://kexp.streamguys1.com/kexp160.aac\n" +
 		"#EXTINF:-1,Groove Salad\n" + station.URL() + "\n"
 
-	tui := startFull(t, "", func(ctx context.Context, sb *e2e.Sandbox) error {
+	tui := startFull(t, "", func(ctx context.Context, sb *harness.Sandbox) error {
 		err := os.WriteFile(filepath.Join(sb.Home, "stations.m3u"), []byte(playlist), 0o600)
 		if err != nil {
 			return err
@@ -146,8 +147,8 @@ func TestRadioBrowse(t *testing.T) {
 
 	directory := directorytest.New(t, listed)
 
-	tui := e2e.Start(t, e2e.Options{
-		Setup: func(ctx context.Context, sb *e2e.Sandbox) error {
+	tui := harness.Start(t, harness.Options{
+		Setup: func(ctx context.Context, sb *harness.Sandbox) error {
 			return e2e.SeedLibrary(ctx, sb, fixture.DefaultLibrary())
 		},
 		Binary: binary, Passphrase: "", Args: nil, Env: []string{e2eenv.RadioBrowserEnv + "=" + directory.URL()},

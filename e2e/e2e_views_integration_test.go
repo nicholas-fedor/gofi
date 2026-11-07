@@ -18,6 +18,7 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e"
 	"github.com/nicholas-fedor/gofi/e2e/fake/subsonictest"
 	"github.com/nicholas-fedor/gofi/e2e/fixture"
+	"github.com/nicholas-fedor/gofi/e2e/harness"
 	"github.com/nicholas-fedor/gofi/e2e/terminal"
 )
 
@@ -31,11 +32,11 @@ const (
 
 // startFull starts gofi at the 120x36 board's size with the default library, after setup. Then
 // it waits for its albums.
-func startFull(t *testing.T, passphrase string, setup func(ctx context.Context, sb *e2e.Sandbox) error) *e2e.TUI {
+func startFull(t *testing.T, passphrase string, setup func(ctx context.Context, sb *harness.Sandbox) error) *harness.TUI {
 	t.Helper()
 
-	tui := e2e.Start(t, e2e.Options{
-		Setup: func(ctx context.Context, sb *e2e.Sandbox) error {
+	tui := harness.Start(t, harness.Options{
+		Setup: func(ctx context.Context, sb *harness.Sandbox) error {
 			err := e2e.SeedLibrary(ctx, sb, fixture.DefaultLibrary())
 			if err != nil || setup == nil {
 				return err
@@ -52,7 +53,7 @@ func startFull(t *testing.T, passphrase string, setup func(ctx context.Context, 
 }
 
 // playMezzanine opens Mezzanine, the newest album, and plays it from its first track.
-func playMezzanine(t *testing.T, tui *e2e.TUI) {
+func playMezzanine(t *testing.T, tui *harness.TUI) {
 	t.Helper()
 
 	tui.Press("enter")
@@ -148,7 +149,7 @@ func TestAlbumDetailView(t *testing.T) {
 func TestRadioView(t *testing.T) {
 	t.Parallel()
 
-	tui := startFull(t, "", func(ctx context.Context, sb *e2e.Sandbox) error {
+	tui := startFull(t, "", func(ctx context.Context, sb *harness.Sandbox) error {
 		_, err := sb.Run(ctx, "", "radio", "add", "FIP", "https://fip.example/stream.mp3")
 
 		return err
@@ -172,7 +173,7 @@ func TestSourcesView(t *testing.T) {
 	server := subsonictest.New(fixture.RemoteLibrary())
 	t.Cleanup(server.Close)
 
-	tui := startFull(t, passphrase, func(ctx context.Context, sb *e2e.Sandbox) error {
+	tui := startFull(t, passphrase, func(ctx context.Context, sb *harness.Sandbox) error {
 		return e2e.AddSubsonic(ctx, sb, "Navidrome", server, passphrase)
 	})
 
@@ -262,8 +263,8 @@ func TestArtistsView(t *testing.T) {
 func TestTracksView(t *testing.T) {
 	t.Parallel()
 
-	tui := e2e.Start(t, e2e.Options{
-		Setup: func(ctx context.Context, sb *e2e.Sandbox) error {
+	tui := harness.Start(t, harness.Options{
+		Setup: func(ctx context.Context, sb *harness.Sandbox) error {
 			return e2e.SeedLibrary(ctx, sb, longAlbum())
 		},
 		Binary: binary, Passphrase: "", Args: nil, Env: nil, Width: 80, Height: 24, Keep: false,
@@ -337,7 +338,7 @@ func TestBrowseSourceKeys(t *testing.T) {
 	server := subsonictest.New(fixture.RemoteLibrary())
 	t.Cleanup(server.Close)
 
-	tui := startFull(t, passphrase, func(ctx context.Context, sb *e2e.Sandbox) error {
+	tui := startFull(t, passphrase, func(ctx context.Context, sb *harness.Sandbox) error {
 		return e2e.AddSubsonic(ctx, sb, "Navidrome", server, passphrase)
 	})
 

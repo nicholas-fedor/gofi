@@ -3,7 +3,7 @@
 
 //go:build e2e
 
-package e2e
+package harness
 
 import (
 	"bytes"
@@ -81,7 +81,7 @@ func (sb *Sandbox) Serve(ctx context.Context) (*Service, error) {
 
 		select {
 		case <-svc.done:
-			return nil, fmt.Errorf("%w: %w\n%s%s", ErrServeExited, svc.err, svc.out.String(), sb.logReport())
+			return nil, fmt.Errorf("%w: %w\n%s%s", ErrServeExited, svc.err, svc.out.String(), sb.LogReport())
 		case <-ctx.Done():
 			return nil, errors.Join(fmt.Errorf("wait for gofi serve: %w", ctx.Err()), svc.Stop())
 		case <-ticker.C:

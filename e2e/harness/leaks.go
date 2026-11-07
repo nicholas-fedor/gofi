@@ -3,7 +3,7 @@
 
 //go:build e2e
 
-package e2e
+package harness
 
 import (
 	"bytes"
@@ -24,7 +24,7 @@ import (
 // such as "e2e" occurs in a sandbox's paths and in the fakes' own answers, which gofi keeps.
 const minCredential = 10
 
-// fakeCredentials are the credentials the fakes of this package and of package plextest accept
+// fakeCredentials are the credentials the fakes under e2e/fake accept
 // or hand out, and the prefixes of the tokens they number. gofi keeps them only in the encrypted
 // secrets file. So none may reach any other file of a sandbox in plaintext, the log and the
 // database among them.

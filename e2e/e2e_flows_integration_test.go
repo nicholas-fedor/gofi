@@ -17,6 +17,7 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e/fake/stationtest"
 	"github.com/nicholas-fedor/gofi/e2e/fake/subsonictest"
 	"github.com/nicholas-fedor/gofi/e2e/fixture"
+	"github.com/nicholas-fedor/gofi/e2e/harness"
 	"github.com/nicholas-fedor/gofi/e2e/terminal"
 )
 
@@ -37,7 +38,7 @@ func TestAddSubsonicDialog(t *testing.T) {
 	t.Cleanup(first.Close)
 	t.Cleanup(second.Close)
 
-	tui := startFull(t, passphrase, func(ctx context.Context, sb *e2e.Sandbox) error {
+	tui := startFull(t, passphrase, func(ctx context.Context, sb *harness.Sandbox) error {
 		return e2e.AddSubsonic(ctx, sb, "Navidrome", first, passphrase)
 	})
 
@@ -98,8 +99,8 @@ func TestFirstRun(t *testing.T) {
 		tracks += len(album.Tracks)
 	}
 
-	tui := e2e.Start(t, e2e.Options{
-		Setup: func(_ context.Context, sb *e2e.Sandbox) error {
+	tui := harness.Start(t, harness.Options{
+		Setup: func(_ context.Context, sb *harness.Sandbox) error {
 			return fixture.WriteLibrary(sb.Music, fixture.DefaultLibrary())
 		},
 		Binary: binary, Passphrase: "", Args: nil, Env: nil, Width: fullWidth, Height: fullHeight, Keep: false,

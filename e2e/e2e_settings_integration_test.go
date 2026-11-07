@@ -20,6 +20,7 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e/fake/lastfmtest"
 	"github.com/nicholas-fedor/gofi/e2e/fake/listenbrainztest"
 	"github.com/nicholas-fedor/gofi/e2e/fixture"
+	"github.com/nicholas-fedor/gofi/e2e/harness"
 	"github.com/nicholas-fedor/gofi/e2e/terminal"
 	"github.com/nicholas-fedor/gofi/internal/e2eenv"
 )
@@ -38,7 +39,7 @@ const (
 // openSection opens the Settings view and goes from its Appearance section to another through
 // the section list. The keys are the steps up or down the list. Then it opens the section's
 // controls.
-func openSection(t *testing.T, tui *e2e.TUI, crumb string, keys ...string) {
+func openSection(t *testing.T, tui *harness.TUI, crumb string, keys ...string) {
 	t.Helper()
 
 	tui.Press(",")
@@ -50,7 +51,7 @@ func openSection(t *testing.T, tui *e2e.TUI, crumb string, keys ...string) {
 }
 
 // settingIs waits for gofi config get to print a setting's value.
-func settingIs(t *testing.T, sb *e2e.Sandbox, key, want string) {
+func settingIs(t *testing.T, sb *harness.Sandbox, key, want string) {
 	t.Helper()
 
 	require.Eventually(t, func() bool {
@@ -64,11 +65,11 @@ func settingIs(t *testing.T, sb *e2e.Sandbox, key, want string) {
 // unlocks the file at start, since nothing is linked yet. gofi reaches the fakes the environment
 // names. The sandbox outlives gofi so its files can be read after it quits. It goes when the test
 // ends, once gofi has closed.
-func startSecrets(t *testing.T, env ...string) *e2e.TUI {
+func startSecrets(t *testing.T, env ...string) *harness.TUI {
 	t.Helper()
 
-	tui := e2e.Start(t, e2e.Options{
-		Setup: func(ctx context.Context, sb *e2e.Sandbox) error {
+	tui := harness.Start(t, harness.Options{
+		Setup: func(ctx context.Context, sb *harness.Sandbox) error {
 			err := e2e.SeedLibrary(ctx, sb, fixture.DefaultLibrary())
 			if err != nil {
 				return err
@@ -85,7 +86,7 @@ func startSecrets(t *testing.T, env ...string) *e2e.TUI {
 
 // noLeaks quits gofi. Then it checks that no credential reached the screen, the log or any file
 // of the sandbox, the database and the caches among them.
-func noLeaks(t *testing.T, tui *e2e.TUI, credentials ...string) {
+func noLeaks(t *testing.T, tui *harness.TUI, credentials ...string) {
 	t.Helper()
 
 	tui.Close()

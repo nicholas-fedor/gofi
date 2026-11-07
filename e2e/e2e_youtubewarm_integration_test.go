@@ -18,6 +18,7 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e"
 	"github.com/nicholas-fedor/gofi/e2e/fake/youtubetest"
 	"github.com/nicholas-fedor/gofi/e2e/fixture"
+	"github.com/nicholas-fedor/gofi/e2e/harness"
 	"github.com/nicholas-fedor/gofi/e2e/terminal"
 )
 
@@ -40,8 +41,8 @@ func TestYouTubeWarm(t *testing.T) {
 	require.NoError(t, err)
 	t.Cleanup(yt.Close)
 
-	tui := e2e.Start(t, e2e.Options{
-		Setup: func(ctx context.Context, sb *e2e.Sandbox) error {
+	tui := harness.Start(t, harness.Options{
+		Setup: func(ctx context.Context, sb *harness.Sandbox) error {
 			seedErr := e2e.SeedLibrary(ctx, sb, fixture.DefaultLibrary())
 			if seedErr != nil {
 				return seedErr
@@ -85,7 +86,7 @@ func TestYouTubeWarm(t *testing.T) {
 //   - t: the test.
 //   - sb: the sandbox whose runs are counted.
 //   - video: the video ID.
-func waitResolve(t *testing.T, sb *e2e.Sandbox, video string) {
+func waitResolve(t *testing.T, sb *harness.Sandbox, video string) {
 	t.Helper()
 
 	page := "https://www.youtube.com/watch?v=" + video
@@ -107,7 +108,7 @@ func waitResolve(t *testing.T, sb *e2e.Sandbox, video string) {
 //
 // Returns:
 //   - int: how many.
-func resolveCount(t *testing.T, sb *e2e.Sandbox) int {
+func resolveCount(t *testing.T, sb *harness.Sandbox) int {
 	t.Helper()
 
 	runs, err := youtubetest.Runs(sb.Home)

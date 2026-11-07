@@ -3,7 +3,7 @@
 
 //go:build e2e
 
-package e2e
+package harness
 
 import (
 	"context"
@@ -144,7 +144,7 @@ func (p *Process) Close() error {
 	p.closeOnce.Do(func() {
 		err := p.Term.Close()
 		if err != nil {
-			err = fmt.Errorf("%w%s", err, p.sandbox.logReport())
+			err = fmt.Errorf("%w%s", err, p.sandbox.LogReport())
 		}
 
 		err = errors.Join(err, p.sandbox.checkLeaks(p.passphrase))

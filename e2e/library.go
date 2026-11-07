@@ -10,6 +10,7 @@ import (
 	"fmt"
 
 	"github.com/nicholas-fedor/gofi/e2e/fixture"
+	"github.com/nicholas-fedor/gofi/e2e/harness"
 )
 
 // SeedLibrary writes albums into the sandbox's music folder. It makes that folder the library
@@ -22,7 +23,7 @@ import (
 //
 // Returns:
 //   - error: the write or command failure.
-func SeedLibrary(ctx context.Context, sb *Sandbox, albums []fixture.Album) error {
+func SeedLibrary(ctx context.Context, sb *harness.Sandbox, albums []fixture.Album) error {
 	err := fixture.WriteLibrary(sb.Music, albums)
 	if err != nil {
 		return fmt.Errorf("seed the library: %w", err)
@@ -40,7 +41,7 @@ func SeedLibrary(ctx context.Context, sb *Sandbox, albums []fixture.Album) error
 //
 // Returns:
 //   - error: the command failure.
-func indexLibrary(ctx context.Context, sb *Sandbox) error {
+func indexLibrary(ctx context.Context, sb *harness.Sandbox) error {
 	_, err := sb.Run(ctx, "", "config", "set", "local.paths", sb.Music)
 	if err != nil {
 		return err

@@ -15,8 +15,8 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/e2e"
 	"github.com/nicholas-fedor/gofi/e2e/fixture"
+	"github.com/nicholas-fedor/gofi/e2e/harness"
 	"github.com/nicholas-fedor/gofi/e2e/terminal"
 )
 
@@ -25,7 +25,7 @@ const watchTimeout = 15 * time.Second
 
 // waitLog waits until the gofi log holds text, failing the test with the log when it does not
 // within timeout.
-func waitLog(t *testing.T, sb *e2e.Sandbox, text string, timeout time.Duration) {
+func waitLog(t *testing.T, sb *harness.Sandbox, text string, timeout time.Duration) {
 	t.Helper()
 
 	deadline := time.Now().Add(timeout)
@@ -83,7 +83,7 @@ func TestLibraryWatch(t *testing.T) {
 func TestLibraryMissingFolder(t *testing.T) {
 	t.Parallel()
 
-	tui := startFull(t, "", func(_ context.Context, sb *e2e.Sandbox) error {
+	tui := startFull(t, "", func(_ context.Context, sb *harness.Sandbox) error {
 		// The share's files go elsewhere and its empty mount point stays, as when it is
 		// unmounted.
 		err := os.Rename(sb.Music, sb.Music+"-share")

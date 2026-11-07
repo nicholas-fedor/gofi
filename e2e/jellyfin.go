@@ -9,12 +9,13 @@ import (
 	"context"
 
 	"github.com/nicholas-fedor/gofi/e2e/fake/jellyfintest"
+	"github.com/nicholas-fedor/gofi/e2e/harness"
 )
 
 // AddJellyfin adds server to the sandbox as a music server named name. It keeps credentials in
 // an encrypted secrets file locked with passphrase. It creates the file with gofi auth init when
 // the sandbox has none. Then it logs in with a password through gofi source add jellyfin. Start
-// gofi with the same [Options.Passphrase].
+// gofi with the same [harness.Options.Passphrase].
 //
 // Parameters:
 //   - ctx: bounds the commands.
@@ -25,7 +26,7 @@ import (
 //
 // Returns:
 //   - error: the command failure.
-func AddJellyfin(ctx context.Context, sb *Sandbox, name string, server *jellyfintest.Fake, passphrase string) error {
+func AddJellyfin(ctx context.Context, sb *harness.Sandbox, name string, server *jellyfintest.Fake, passphrase string) error {
 	err := sb.InitSecrets(ctx, passphrase)
 	if err != nil {
 		return err

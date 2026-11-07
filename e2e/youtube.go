@@ -7,6 +7,8 @@ package e2e
 
 import (
 	"context"
+
+	"github.com/nicholas-fedor/gofi/e2e/harness"
 )
 
 // AddYouTube turns YouTube on in the sandbox with gofi source add youtube, which runs the fake
@@ -19,7 +21,7 @@ import (
 //
 // Returns:
 //   - error: the command failure.
-func AddYouTube(ctx context.Context, sb *Sandbox, flags ...string) error {
+func AddYouTube(ctx context.Context, sb *harness.Sandbox, flags ...string) error {
 	_, err := sb.Run(ctx, "", append([]string{"source", "add", "youtube"}, flags...)...)
 
 	return err
