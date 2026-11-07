@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package albums
+package detail
 
 import (
 	"fmt"
@@ -20,23 +20,23 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 	viewmocks "github.com/nicholas-fedor/gofi/internal/ui/tui/view/mocks"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/detail"
+	widget "github.com/nicholas-fedor/gofi/internal/ui/tui/widget/detail"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
 )
 
 // detailBoard returns the album detail as the board shows it: the album's tracks loaded and the
 // cursor on Man Next Door.
-func detailBoard(t *testing.T) *State {
+func detailBoard(t *testing.T) *Detail {
 	t.Helper()
 
-	s := loadedDetail(t, viewmocks.NewMockPlayer(t), detail.TrackRows(designtest.DetailPanel().Height))
-	s.detail.list.Pos.Cursor = designtest.DetailCursor
+	s := loadedDetail(t, viewmocks.NewMockPlayer(t), widget.TrackRows(designtest.DetailPanel().Height))
+	s.list.Pos.Cursor = designtest.DetailCursor
 
 	return s
 }
 
 // detailCanvas draws s in a panel of the given size at the origin of a canvas that size.
-func detailCanvas(t *testing.T, s *State, st *playback.State, width, height int) *canvas.Canvas {
+func detailCanvas(t *testing.T, s *Detail, st *playback.State, width, height int) *canvas.Canvas {
 	t.Helper()
 
 	pal := designtest.Palette(t)
@@ -123,9 +123,9 @@ func TestDetailDrawStyles(t *testing.T) {
 		want string
 		row  int
 	}{
-		{"art placeholder", designtest.SGR(pal.Art) + strings.Repeat(" ", detail.Tile().Cols) + designtest.SGR(pal.Base) + " ", 2},
+		{"art placeholder", designtest.SGR(pal.Art) + strings.Repeat(" ", widget.Tile().Cols) + designtest.SGR(pal.Base) + " ", 2},
 		{"title", designtest.SGR(pal.Title) + "Mezzanine" + designtest.SGR(pal.Base), 2},
-		{"back hint", designtest.SGR(pal.Dim) + detail.BackHint, 2},
+		{"back hint", designtest.SGR(pal.Dim) + widget.BackHint, 2},
 		{"artist", designtest.SGR(pal.Accent) + "Massive Attack" + designtest.SGR(pal.Base), 3},
 		{"meta", designtest.SGR(pal.Muted) + "1998  ·  Trip hop  ·  11 tracks  ·  63 min" + designtest.SGR(pal.Base), 5},
 		{"format", designtest.SGR(pal.Dim) + "FLAC · 16-bit · 44.1 kHz" + designtest.SGR(pal.Base), 6},
@@ -185,11 +185,11 @@ func TestDetailDrawNotes(t *testing.T) {
 	waiting, _ := newDetail(t, viewmocks.NewMockPlayer(t))
 
 	failed, _ := newDetail(t, viewmocks.NewMockPlayer(t))
-	failed.detail.list.Err = errDetailGone
+	failed.list.Err = errDetailGone
 
 	// tests lists each state and the row below the table's rule.
 	tests := []struct {
-		state *State
+		state *Detail
 		name  string
 		want  string
 	}{

@@ -125,7 +125,7 @@ func TestDoubleClick(t *testing.T) {
 	r.clock.now = r.clock.now.Add(doubleClick)
 	r.press(t, col, row)
 	require.True(t, detailShows(&r.m.view), "a second click within 400 ms opens the album")
-	assert.Equal(t, "Moon Safari", openedAlbum(&r.m.view).Title)
+	assert.Equal(t, "Moon Safari", openedTitle(&r.m.view))
 }
 
 // TestOtherButtons covers the buttons that do not click: the right button and the middle button
@@ -298,7 +298,7 @@ func commonZones(player int) []boardZone {
 		{name: "sort menu", text: "Recently added", check: func(r *mouseRig) bool { return r.m.view.albums.Menu() }},
 		{name: "row click", text: "Dummy", check: func(r *mouseRig) bool { return r.m.view.albums.Cursor() == 1 }},
 		{name: "row double-click", text: "Dummy", how: double, check: func(r *mouseRig) bool {
-			return detailShows(&r.m.view) && openedAlbum(&r.m.view).Title == "Dummy"
+			return detailShows(&r.m.view) && openedTitle(&r.m.view) == "Dummy"
 		}},
 		{name: "row wheel", text: "Dummy", how: wheelDown, check: func(r *mouseRig) bool { return r.m.view.albums.Cursor() == 1 }},
 		{name: "now playing view", text: "Dissolved Girl", from: player, check: func(r *mouseRig) bool {

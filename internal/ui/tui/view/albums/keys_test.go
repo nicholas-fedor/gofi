@@ -14,6 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 	viewmocks "github.com/nicholas-fedor/gofi/internal/ui/tui/view/mocks"
 )
 
@@ -77,14 +78,14 @@ func TestKeyOpens(t *testing.T) {
 	require.True(t, ok)
 	require.NotNil(t, cmd, "the detail asks for the album's tracks")
 
-	album, open := s.Detail()
+	album, open := s.detail.Album()
 	require.True(t, open)
 	assert.Equal(t, designtest.BoardAlbums()[designtest.AlbumsCursor], album)
 
 	_, ok = s.Key(keymap.Esc, "")
 	require.True(t, ok)
 
-	_, open = s.Detail()
+	_, open = s.detail.Album()
 	assert.False(t, open)
 
 	lineupOf(s).list = nil
@@ -173,4 +174,19 @@ func TestGridKey(t *testing.T) {
 
 	_, ok = s.Key(keymap.Space, "")
 	assert.False(t, ok, "space is the TUI's")
+}
+
+// TestDetailSourceKeys covers [ and ] asking for another source while the album detail shows,
+// which the view's source picker answers.
+func TestDetailSourceKeys(t *testing.T) {
+	t.Parallel()
+
+	s := openedDetail(t)
+
+	cmd, ok := s.Key(keymap.NextSource, "")
+	require.True(t, ok)
+	assert.Equal(t, view.ActivateSourceMsg{Key: "", Step: 1}, cmd())
+
+	_, ok = s.Key("x", "x")
+	assert.False(t, ok, "a key the detail leaves goes no further")
 }

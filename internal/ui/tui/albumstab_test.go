@@ -5,7 +5,6 @@ package tui
 
 import (
 	"fmt"
-	"slices"
 	"strings"
 	"testing"
 
@@ -29,6 +28,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	tuiview "github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 	albumsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/albums"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/detail"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/grid"
@@ -150,7 +150,7 @@ func TestAlbumGridInModel(t *testing.T) {
 
 	pressAndLoad(t, m, keyCode(tea.KeyEnter))
 	require.True(t, detailShows(&m.view))
-	assert.Equal(t, "Dummy", openedAlbum(&m.view).Title)
+	assert.Equal(t, "Dummy", openedTitle(&m.view))
 
 	pressAndLoad(t, m, keyRune('v'))
 	assert.True(t, m.view.albums.GridOn(), "the album detail keeps v from the grid")
@@ -194,7 +194,7 @@ func TestGridCardZones(t *testing.T) {
 		col, row = r.cellOf(t, "Dummy", 0)
 		r.doubleClick(t, col, row)
 		require.True(t, detailShows(&r.m.view))
-		assert.Equal(t, "Dummy", openedAlbum(&r.m.view).Title)
+		assert.Equal(t, "Dummy", openedTitle(&r.m.view))
 	}
 }
 
@@ -400,25 +400,26 @@ func openDetail(t *testing.T, m *Model) tea.Cmd {
 	return open
 }
 
-// detailShows reports whether the Albums view shows its album detail.
+// detailShows reports whether the Albums view shows its album detail, whose rows are tracks.
 func detailShows(vw *view) bool {
-	_, ok := vw.albums.Detail()
-
-	return ok
-}
-
-// openedAlbum returns the album the Albums view's detail shows.
-func openedAlbum(vw *view) media.Album {
-	album, _ := vw.albums.Detail()
-
-	return album
-}
-
-// detailCursor returns the place of the track under the album detail's cursor.
-func detailCursor(vw *view) int {
 	row, _ := vw.albums.Focused()
 
-	return slices.IndexFunc(vw.albums.DetailTracks(), func(track media.Track) bool { return track.Ref == row.Track.Ref })
+	return row.Kind == favorites.KindTrack
+}
+
+// openedTitle returns the title of the album the Albums view's detail shows, the last part of
+// the view's breadcrumb.
+func openedTitle(vw *view) string {
+	crumbs := vw.albums.Crumbs()
+
+	return crumbs[len(crumbs)-1]
+}
+
+// detailTrack returns the track under the album detail's cursor.
+func detailTrack(vw *view) media.Track {
+	row, _ := vw.albums.Focused()
+
+	return row.Track
 }
 
 // detailBoardState returns the Albums view with the album detail as the album detail board shows
@@ -459,9 +460,11 @@ func loadedAlbumDetail(t *testing.T, album *media.Album, tracks []media.Track, h
 	s := newBoardAlbums(t, &source.Connection{Browser: files, Key: album.Source, Name: localName}, layout.FullMinWidth, 36)
 
 	s.Resize(layout.Rect{Col: 0, Row: 0, Width: layout.FullMinWidth - layout.SidebarWidth, Height: height})
-	settleAlbums(t, s, s.OpenDetail(album))
+	opened, ok := s.Update(tuiview.OpenAlbumMsg{Album: *album})
+	require.True(t, ok)
+	settleAlbums(t, s, opened)
 
-	_, ok := s.Focused()
+	_, ok = s.Focused()
 	require.Equal(t, len(tracks) > 0, ok, "the tracks have landed")
 
 	return s
@@ -553,17 +556,17 @@ func TestDetailRowZones(t *testing.T) {
 	require.True(t, detailShows(&r.m.view))
 
 	r.clickText(t, "Teardrop", 0)
-	assert.Equal(t, 2, detailCursor(&r.m.view))
+	assert.Equal(t, "Teardrop", detailTrack(&r.m.view).Title)
 
 	col, row = r.cellOf(t, "Teardrop", 0)
 	r.wheel(t, col, row, tea.MouseWheelDown)
-	assert.Equal(t, 3, detailCursor(&r.m.view))
+	assert.Equal(t, designtest.DetailTracks()[3].Title, detailTrack(&r.m.view).Title)
 
 	r.ctrl.EXPECT().Play(mock.Anything, mock.AnythingOfType("[]playback.Item"), 1).Return(nil).Once()
 
 	col, row = r.cellOf(t, "Risingson", 0)
 	r.doubleClick(t, col, row)
-	assert.Equal(t, 1, detailCursor(&r.m.view))
+	assert.Equal(t, "Risingson", detailTrack(&r.m.view).Title)
 }
 
 // splitFrame returns the rows of the model's frame as plain text.

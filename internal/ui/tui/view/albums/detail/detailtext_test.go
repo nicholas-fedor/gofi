@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package albums
+package detail
 
 import (
 	"testing"
@@ -12,7 +12,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/detail"
+	widget "github.com/nicholas-fedor/gofi/internal/ui/tui/widget/detail"
 )
 
 // TestDetailText covers the meta row and the footer for albums whose source reports some, all or
@@ -54,7 +54,7 @@ func TestDetailText(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			list := detail.List{Tracks: tt.tracks, Loaded: tt.loaded}
+			list := widget.List{Tracks: tt.tracks, Loaded: tt.loaded}
 
 			assert.Equal(t, tt.meta, detailMeta(&tt.album, &list))
 			assert.Equal(t, tt.footer, detailFooter(&tt.album, &list))

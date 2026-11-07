@@ -34,10 +34,10 @@ func (s *State) Load() tea.Cmd {
 	s.albums.Follow(src.Key, gen, s.pager(&src))
 
 	if s.grid.On() {
-		return tea.Batch(s.albums.LoadAround(ctx, gen, s.grid.Visible()), s.loadDetail())
+		return tea.Batch(s.albums.LoadAround(ctx, gen, s.grid.Visible()), s.detail.Load())
 	}
 
-	return tea.Batch(s.albums.Load(ctx, gen), s.loadDetail())
+	return tea.Batch(s.albums.Load(ctx, gen), s.detail.Load())
 }
 
 // pager returns what asks a source for a page of albums, in the order in use for the listing.

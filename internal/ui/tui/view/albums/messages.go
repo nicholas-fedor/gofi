@@ -30,11 +30,11 @@ func (s *State) Update(msg tea.Msg) (tea.Cmd, bool) {
 	switch msg := msg.(type) {
 	case pageMsg:
 		return s.land(&msg), true
-	case detailTracksMsg:
-		s.landDetail(&msg)
-
-		return nil, true
 	default:
+		if s.detail.Update(msg) {
+			return nil, true
+		}
+
 		return s.follow(msg)
 	}
 }
@@ -61,11 +61,11 @@ func (s *State) follow(msg tea.Msg) (tea.Cmd, bool) {
 
 		return s.Load(), true
 	case view.TabKeyMsg:
-		s.CloseDetail()
+		s.detail.Close()
 
 		return nil, true
 	case view.OpenArtistMsg:
-		s.CloseDetail()
+		s.detail.Close()
 		s.Filter(Artist{Ref: msg.Artist.Ref, Name: msg.Artist.Name})
 		s.Show()
 
@@ -74,7 +74,7 @@ func (s *State) follow(msg tea.Msg) (tea.Cmd, bool) {
 		s.Filter(Artist{Ref: "", Name: ""})
 		s.Show()
 
-		return tea.Batch(s.OpenDetail(&msg.Album), s.Load()), true
+		return tea.Batch(s.detail.Open(&msg.Album), s.Load()), true
 	default:
 		return nil, false
 	}
@@ -134,7 +134,7 @@ func (s *State) startOver(why view.Relist) {
 	switch why {
 	case view.Switched:
 		s.Filter(Artist{Ref: "", Name: ""})
-		s.CloseDetail()
+		s.detail.Close()
 		s.Show()
 	case view.Rescanned:
 		s.rescan()

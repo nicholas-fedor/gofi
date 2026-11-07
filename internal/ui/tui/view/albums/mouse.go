@@ -59,8 +59,8 @@ func (s *State) Click(tag any) (tea.Cmd, bool) {
 		return cmd, true
 	}
 
-	if s.detail != nil {
-		return s.detailClick(tag)
+	if s.detail.Showing() {
+		return s.detail.Click(tag)
 	}
 
 	switch zone := tag.(type) {
@@ -95,8 +95,8 @@ func (s *State) Click(tag any) (tea.Cmd, bool) {
 //   - tea.Cmd: the commands of the selection and the open, or nil.
 //   - bool: whether the zone is one the Albums view opens.
 func (s *State) DoubleClick(tag any) (tea.Cmd, bool) {
-	if s.detail != nil {
-		return s.detailDoubleClick(tag)
+	if s.detail.Showing() {
+		return s.detail.DoubleClick(tag)
 	}
 
 	switch tag.(type) {
@@ -125,8 +125,8 @@ func (s *State) Scroll(tag any, key string) (tea.Cmd, bool) {
 		return cmd, true
 	}
 
-	if s.detail != nil {
-		return s.detailScroll(tag, key)
+	if s.detail.Showing() {
+		return s.detail.Scroll(tag, key)
 	}
 
 	switch tag.(type) {

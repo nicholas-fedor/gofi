@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package albums
+package detail
 
 import (
 	"testing"
@@ -15,9 +15,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 	viewmocks "github.com/nicholas-fedor/gofi/internal/ui/tui/view/mocks"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/detail"
+	widget "github.com/nicholas-fedor/gofi/internal/ui/tui/widget/detail"
 )
 
 // keyRune builds the key press of a printable key, with its text.
@@ -67,9 +66,9 @@ func TestDetailKeyActs(t *testing.T) {
 			tt.expect(ctrl)
 
 			s := loadedDetail(t, ctrl, 15)
-			s.detail.list.Pos.Cursor = 6
+			s.list.Pos.Cursor = 6
 
-			cmd, ok := s.Key(tt.key.String(), "")
+			cmd, ok := s.Key(tt.key.String())
 			require.True(t, ok)
 			require.NotNil(t, cmd)
 			assert.Nil(t, cmd())
@@ -84,29 +83,28 @@ func TestDetailKeyWaitsForTracks(t *testing.T) {
 	s, _ := newDetail(t, viewmocks.NewMockPlayer(t))
 
 	for _, key := range []tea.KeyPressMsg{{Code: tea.KeyEnter}, keyRune('a'), shiftA()} {
-		cmd, ok := s.Key(key.String(), "")
+		cmd, ok := s.Key(key.String())
 
 		assert.True(t, ok, key.String())
 		assert.Nil(t, cmd, key.String())
 	}
 }
 
-// TestDetailKeyBack covers esc closing the detail, which shows the album list again, and [ and ]
-// asking for another source from the detail.
+// TestDetailKeyBack covers esc closing the detail, which shows the album list again, and ] left to
+// the Albums view, which switches the source.
 func TestDetailKeyBack(t *testing.T) {
 	t.Parallel()
 
 	s := loadedDetail(t, viewmocks.NewMockPlayer(t), 15)
 
-	cmd, ok := s.Key(keymap.NextSource, "")
-	require.True(t, ok)
-	assert.Equal(t, view.ActivateSourceMsg{Key: "", Step: 1}, cmd())
+	_, ok := s.Key(keymap.NextSource)
+	assert.False(t, ok, "the Albums view switches the source")
 
-	cmd, ok = s.Key(keymap.Esc, "")
+	cmd, ok := s.Key(keymap.Esc)
 	require.True(t, ok)
 	assert.Nil(t, cmd)
 
-	_, open := s.Detail()
+	_, open := s.Album()
 	assert.False(t, open)
 }
 
@@ -135,11 +133,11 @@ func TestDetailKeyMovesCursor(t *testing.T) {
 	}
 
 	for _, step := range steps {
-		cmd, ok := s.Key(step.key.String(), "")
+		cmd, ok := s.Key(step.key.String())
 
 		require.True(t, ok, step.key.String())
 		assert.Nil(t, cmd)
-		assert.Equal(t, paging.Position{Cursor: step.cursor, Offset: step.offset}, s.detail.list.Pos, step.key.String())
+		assert.Equal(t, paging.Position{Cursor: step.cursor, Offset: step.offset}, s.list.Pos, step.key.String())
 	}
 }
 
@@ -159,13 +157,13 @@ func TestDetailKeyPassesOtherKeys(t *testing.T) {
 	}
 
 	for _, key := range keys {
-		cmd, ok := s.Key(key.String(), "")
+		cmd, ok := s.Key(key.String())
 
 		assert.False(t, ok, key.String())
 		assert.Nil(t, cmd, key.String())
 	}
 
-	assert.Equal(t, paging.Position{Cursor: 0, Offset: 0}, s.detail.list.Pos)
+	assert.Equal(t, paging.Position{Cursor: 0, Offset: 0}, s.list.Pos)
 }
 
 // TestDetailClick covers these clicks:
@@ -182,10 +180,10 @@ func TestDetailClick(t *testing.T) {
 	ctrl := viewmocks.NewMockPlayer(t)
 	s := loadedDetail(t, ctrl, 15)
 
-	cmd, ok := s.Click(detail.RowZone{Index: 2})
+	cmd, ok := s.Click(widget.RowZone{Index: 2})
 	require.True(t, ok)
 	assert.Nil(t, cmd)
-	assert.Equal(t, 2, s.detail.list.Pos.Cursor)
+	assert.Equal(t, 2, s.list.Pos.Cursor)
 
 	mock.InOrder(
 		ctrl.EXPECT().Play(mock.Anything, items, 0).Return(nil).Once(),
@@ -194,18 +192,18 @@ func TestDetailClick(t *testing.T) {
 		ctrl.EXPECT().Add(mock.Anything, items).Return(nil).Once(),
 	)
 
-	for _, zone := range []any{detail.PlayZone{Shuffle: false}, detail.PlayZone{Shuffle: true}, detail.AddZone{}} {
+	for _, zone := range []any{widget.PlayZone{Shuffle: false}, widget.PlayZone{Shuffle: true}, widget.AddZone{}} {
 		cmd, ok = s.Click(zone)
 		require.True(t, ok)
 		require.NotNil(t, cmd)
 		assert.Nil(t, cmd())
 	}
 
-	cmd, ok = s.Click(detail.BackZone{})
+	cmd, ok = s.Click(widget.BackZone{})
 	require.True(t, ok)
 	assert.Nil(t, cmd)
 
-	_, open := s.Detail()
+	_, open := s.Album()
 	assert.False(t, open, "the back hint closes the detail")
 
 	cmd, ok = s.Click("other")
@@ -219,7 +217,7 @@ func TestDetailClickBeforeTracks(t *testing.T) {
 
 	s, _ := newDetail(t, viewmocks.NewMockPlayer(t))
 
-	for _, zone := range []any{detail.PlayZone{Shuffle: false}, detail.PlayZone{Shuffle: true}, detail.AddZone{}} {
+	for _, zone := range []any{widget.PlayZone{Shuffle: false}, widget.PlayZone{Shuffle: true}, widget.AddZone{}} {
 		cmd, ok := s.Click(zone)
 
 		assert.True(t, ok)
@@ -237,13 +235,13 @@ func TestDetailDoubleClick(t *testing.T) {
 
 	s := loadedDetail(t, ctrl, 15)
 
-	cmd, ok := s.DoubleClick(detail.RowZone{Index: 1})
+	cmd, ok := s.DoubleClick(widget.RowZone{Index: 1})
 	require.True(t, ok)
 	require.NotNil(t, cmd)
 	assert.Nil(t, cmd())
-	assert.Equal(t, 1, s.detail.list.Pos.Cursor)
+	assert.Equal(t, 1, s.list.Pos.Cursor)
 
-	_, ok = s.DoubleClick(detail.AddZone{})
+	_, ok = s.DoubleClick(widget.AddZone{})
 	assert.False(t, ok)
 }
 
@@ -253,12 +251,12 @@ func TestDetailScroll(t *testing.T) {
 
 	s := loadedDetail(t, viewmocks.NewMockPlayer(t), 15)
 
-	cmd, ok := s.Scroll(detail.RowZone{Index: 0}, keymap.Down)
+	cmd, ok := s.Scroll(widget.RowZone{Index: 0}, keymap.Down)
 	require.True(t, ok)
 	assert.Nil(t, cmd)
-	assert.Equal(t, 1, s.detail.list.Pos.Cursor)
+	assert.Equal(t, 1, s.list.Pos.Cursor)
 
-	_, ok = s.Scroll(detail.BackZone{}, keymap.Down)
+	_, ok = s.Scroll(widget.BackZone{}, keymap.Down)
 	assert.False(t, ok)
 }
 
@@ -281,16 +279,16 @@ func TestDetailPlayZonePlay(t *testing.T) {
 		ctrl.EXPECT().Play(mock.Anything, items, 0).Return(errDetailGone).Once(),
 	)
 
-	assert.Nil(t, detail.Play(detail.PlayZone{Shuffle: false}, testCall(t), ctrl, items)())
-	assert.Nil(t, detail.Play(detail.PlayZone{Shuffle: true}, testCall(t), ctrl, items)())
+	assert.Nil(t, widget.Play(widget.PlayZone{Shuffle: false}, testCall(t), ctrl, items)())
+	assert.Nil(t, widget.Play(widget.PlayZone{Shuffle: true}, testCall(t), ctrl, items)())
 
-	msg, ok := detail.Play(detail.PlayZone{Shuffle: true}, testCall(t), ctrl, items)().(failedMsg)
+	msg, ok := widget.Play(widget.PlayZone{Shuffle: true}, testCall(t), ctrl, items)().(failedMsg)
 	require.True(t, ok)
 	require.ErrorIs(t, msg.err, errDetailGone, "a refused shuffle stops the play")
 
-	msg, ok = detail.Play(detail.PlayZone{Shuffle: false}, testCall(t), ctrl, items)().(failedMsg)
+	msg, ok = widget.Play(widget.PlayZone{Shuffle: false}, testCall(t), ctrl, items)().(failedMsg)
 	require.True(t, ok)
 	require.ErrorIs(t, msg.err, errDetailGone)
 
-	assert.Nil(t, detail.Play(detail.PlayZone{Shuffle: true}, testCall(t), ctrl, []playback.Item(nil)), "nothing plays without items")
+	assert.Nil(t, widget.Play(widget.PlayZone{Shuffle: true}, testCall(t), ctrl, []playback.Item(nil)), "nothing plays without items")
 }

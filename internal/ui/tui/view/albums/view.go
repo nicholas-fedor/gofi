@@ -48,8 +48,8 @@ type look struct {
 //     the covers.
 //   - pal: the styles to draw with.
 func (s *State) Draw(cv *canvas.Canvas, area *layout.Rect, frame *view.Frame, pal *style.Palette) {
-	if s.detail != nil {
-		s.drawDetail(cv, area, frame, pal)
+	if s.detail.Showing() {
+		s.detail.Draw(cv, area, frame, pal)
 
 		return
 	}

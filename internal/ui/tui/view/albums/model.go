@@ -10,6 +10,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/albums/detail"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/grid"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/list"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
@@ -33,8 +34,8 @@ type Artist struct {
 type State struct {
 	// rt is how the view reaches the sources, the player and the TUI.
 	rt *view.Runtime
-	// detail is the album detail that shows in place of the list, or nil.
-	detail *albumDetail
+	// detail is the album detail, which shows in place of the list while it is open.
+	detail *detail.Detail
 	// albums lists the albums of the active source in the order in use. Otherwise it lists the
 	// favorite albums alone, or the albums of one artist while the filter is set. It follows the
 	// current generation as it loads and keeps its rows until the view lists again.
@@ -52,8 +53,6 @@ type State struct {
 	order order
 	// grid is the cover grid, which shows in place of the list while it is on.
 	grid grid.State
-	// height is the height of the panel, border included, which the album detail fits.
-	height int
 }
 
 // The Albums view is a tab's view.
@@ -71,7 +70,7 @@ var _ view.View = (*State)(nil)
 func New(rt *view.Runtime) *State {
 	state := &State{
 		rt:      rt,
-		detail:  nil,
+		detail:  detail.New(rt),
 		albums:  list.New(func(page list.PageMsg[media.Album]) tea.Msg { return pageMsg{PageMsg: page} }),
 		artist:  Artist{Ref: "", Name: ""},
 		source:  "",
@@ -79,7 +78,6 @@ func New(rt *view.Runtime) *State {
 		order:   newOrder(),
 		grid:    grid.New(),
 		pickers: view.Pickers{},
-		height:  0,
 	}
 
 	state.pickers = view.NewPickers(view.ActiveSources{Lineup: rt.Lineup}, sorts{state: state})
@@ -110,13 +108,10 @@ func (s *State) Resize(area layout.Rect) tea.Cmd {
 		s.pickers.Close()
 	}
 
-	s.height = area.Height
 	s.albums.Resize(max(area.Height-style.BorderCells-table.HeaderRows, 0))
 	s.grid.Fit(area.Width, area.Height)
 
-	if s.detail != nil {
-		s.detail.list.Resize(area.Height)
-	}
+	s.detail.Resize(area.Height)
 
 	return s.Load()
 }

@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package albums
+package detail
 
 import (
 	"github.com/nicholas-fedor/gofi/internal/ui/caption"
@@ -14,7 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
 )
 
-// drawDetail draws the album detail panel:
+// Draw draws the album detail panel:
 //   - the album's cover.
 //   - its title, marked when it is a favorite.
 //   - its artist and its meta row.
@@ -30,8 +30,8 @@ import (
 //   - frame: the playback state, whose current item marks the track that plays when it comes
 //     from the album's source, which rows are favorites, and the covers.
 //   - pal: the styles to draw with.
-func (s *State) drawDetail(cv *canvas.Canvas, area *layout.Rect, frame *view.Frame, pal *style.Palette) {
-	album, list := &s.detail.album, &s.detail.list
+func (d *Detail) Draw(cv *canvas.Canvas, area *layout.Rect, frame *view.Frame, pal *style.Palette) {
+	album, list := &d.album, &d.list
 	numbers := caption.TrackNumbers(list.Tracks)
 	playing, _ := frame.Playback.CurrentItem()
 

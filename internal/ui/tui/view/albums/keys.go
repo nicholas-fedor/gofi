@@ -36,8 +36,12 @@ func (s *State) Key(key, _ string) (tea.Cmd, bool) {
 	switch {
 	case s.pickers.Menu():
 		return s.pickers.Key(key)
-	case s.detail != nil:
-		return s.detailKey(key)
+	case s.detail.Showing():
+		if key == keymap.PrevSource || key == keymap.NextSource {
+			return s.pickers.Key(key)
+		}
+
+		return s.detail.Key(key)
 	default:
 		// The pickers, the grid and the list act on the key below.
 	}
@@ -128,5 +132,5 @@ func (s *State) openFocused() tea.Cmd {
 		return nil
 	}
 
-	return s.OpenDetail(&album)
+	return s.detail.Open(&album)
 }

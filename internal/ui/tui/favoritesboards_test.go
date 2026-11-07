@@ -101,17 +101,17 @@ func detailFavoritesBoard(vw *view, board string) {
 	if board == "album-detail-120x36-add-to-playlist" {
 		vw.addTo = playlistsview.NewAddTo(nil, nil)
 		vw.addTo.Show(&playlistsview.ListedMsg{
-			Err: nil, Request: itemRequest(new(playback.ItemOf(vw.albums.DetailTracks()[detailCursor(vw)]))),
+			Err: nil, Request: itemRequest(new(playback.ItemOf(detailTrack(vw)))),
 			Names: []string{"Late Night", "Road Trip 2026", "Sunday Morning", "Bristol Sound"},
 		})
 
 		return
 	}
 
-	album := openedAlbum(vw)
+	album := designtest.DetailAlbum()
 
 	vw.marks.Set(favorites.AlbumKey(&album), true)
-	markTracks(vw, vw.albums.DetailTracks(), "Angel", "Teardrop", "Group Four")
+	markTracks(vw, designtest.DetailTracks(), "Angel", "Teardrop", "Group Four")
 	vw.toasts = boardToast(toastUnfavoredTitle, "Man Next Door · Massive Attack")
 }
 

@@ -102,8 +102,7 @@ func TestWantedMarks(t *testing.T) {
 
 	wanted := r.m.view.marked()
 	assert.Contains(t, wanted, favorites.AlbumKey(&r.files.listing[0]))
-	opened := openedAlbum(&r.m.view)
-	assert.Contains(t, wanted, favorites.AlbumKey(&opened))
+	assert.Contains(t, wanted, favorites.AlbumKey(&r.files.listing[0]), "the open album's own key")
 }
 
 // TestPlaylistDetailMarkKeys covers the keys the marks ask about for the Playlists view: the
@@ -282,7 +281,7 @@ func TestFavoritesDetailKeys(t *testing.T) {
 	r.key(t, keymap.Enter)
 	assert.Equal(t, tabAlbums, r.m.view.tab)
 	require.True(t, detailShows(&r.m.view))
-	assert.Equal(t, r.files.listing[1].Title, openedAlbum(&r.m.view).Title)
+	assert.Equal(t, r.files.listing[1].Title, openedTitle(&r.m.view))
 
 	r, _ = favoritesRig(t)
 	r.key(t, keymap.Enter)

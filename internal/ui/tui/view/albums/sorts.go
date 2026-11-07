@@ -44,7 +44,7 @@ func (o sorts) InUse() int {
 //   - []string: the entries, or nil while the album detail shows.
 func (o sorts) Names() []string {
 	state := o.state
-	if state.detail != nil {
+	if state.detail.Showing() {
 		return nil
 	}
 

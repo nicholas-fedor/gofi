@@ -14,7 +14,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/artwork"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/detail"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/grid"
 )
 
@@ -77,17 +76,8 @@ func (s *State) FavoritesOnly() bool {
 //   - view.Row: the row.
 //   - bool: whether the cursor is on a loaded row.
 func (s *State) Focused() (view.Row, bool) {
-	if s.detail != nil {
-		row := view.RowOf(favorites.KindTrack)
-		list := &s.detail.list
-
-		if list.Pos.Cursor >= len(list.Tracks) {
-			return row, false
-		}
-
-		row.Track = list.Tracks[list.Pos.Cursor]
-
-		return row, true
+	if s.detail.Showing() {
+		return s.detail.Focused()
 	}
 
 	row := view.RowOf(favorites.KindAlbum)
@@ -107,8 +97,8 @@ func (s *State) Focused() (view.Row, bool) {
 // Returns:
 //   - []artwork.Want: the tiles, or nil while the list shows.
 func (s *State) Art(area layout.Rect) []artwork.Want {
-	if album, ok := s.Detail(); ok {
-		return []artwork.Want{detail.Art(&album)}
+	if s.detail.Showing() {
+		return s.detail.Art()
 	}
 
 	if !s.GridOn() {
@@ -130,7 +120,7 @@ func (s *State) Crumbs() []string {
 		crumbs = append(crumbs, artist.Name)
 	}
 
-	if album, ok := s.Detail(); ok {
+	if album, ok := s.detail.Album(); ok {
 		crumbs = append(crumbs, album.Title)
 	}
 
@@ -148,14 +138,11 @@ func (s *State) Crumbs() []string {
 func (s *State) Marked(keys []favorites.Key) []favorites.Key {
 	keys = view.AlbumKeys(keys, s.Albums())
 
-	album, ok := s.Detail()
-	if !ok {
+	if !s.detail.Showing() {
 		return keys
 	}
 
-	keys = append(keys, favorites.AlbumKey(&album))
-
-	return view.TrackKeys(keys, slices.Values(s.DetailTracks()))
+	return s.detail.Marked(keys)
 }
 
 // GridSize returns how many cards the grid fits across and down the main panel.

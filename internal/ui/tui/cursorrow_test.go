@@ -21,6 +21,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	tuiview "github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 	playlistsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/playlists"
 )
 
@@ -50,7 +51,7 @@ func TestActionRow(t *testing.T) {
 	assert.Equal(t, favorites.KindTrack, row.Kind)
 	assert.Equal(t, "Angel", row.Track.Title)
 
-	r.m.view.albums.OpenDetail(&r.files.listing[0])
+	r.m.view.albums.Update(tuiview.OpenAlbumMsg{Album: r.files.listing[0]})
 	_, ok = r.m.actionRow()
 	assert.False(t, ok, "a detail with no track is on no row")
 

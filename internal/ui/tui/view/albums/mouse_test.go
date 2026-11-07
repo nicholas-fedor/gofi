@@ -70,7 +70,7 @@ func TestDoubleClick(t *testing.T) {
 
 		settle(t, s, cmd)
 
-		album, open := s.Detail()
+		album, open := s.detail.Album()
 		require.True(t, open, "the album detail shows")
 		assert.Equal(t, designtest.BoardAlbums()[1], album)
 	}

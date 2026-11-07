@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package albums
+package detail
 
 import (
 	tea "charm.land/bubbletea/v2"
@@ -11,7 +11,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/detail"
 )
 
-// detailClick acts on a click of one of the album detail's zones:
+// Click acts on a click of one of the album detail's zones:
 //   - a row selects its track.
 //   - Play and Shuffle play the album from its first track, Shuffle with shuffle turned on first.
 //   - Add to queue adds the album, as A does.
@@ -23,8 +23,8 @@ import (
 // Returns:
 //   - tea.Cmd: the command the click starts, or nil.
 //   - bool: whether the zone is the album detail's.
-func (s *State) detailClick(tag any) (tea.Cmd, bool) {
-	list := &s.detail.list
+func (d *Detail) Click(tag any) (tea.Cmd, bool) {
+	list := &d.list
 
 	switch zone := tag.(type) {
 	case detail.RowZone:
@@ -36,11 +36,11 @@ func (s *State) detailClick(tag any) (tea.Cmd, bool) {
 			return nil, true
 		}
 
-		return detail.Play(zone, s.rt.Call, s.rt.Player, playback.QueueOf(list.Tracks)), true
+		return detail.Play(zone, d.rt.Call, d.rt.Player, playback.QueueOf(list.Tracks)), true
 	case detail.AddZone:
-		return s.detailAddAlbum(), true
+		return d.addAlbum(), true
 	case detail.BackZone:
-		s.CloseDetail()
+		d.Close()
 
 		return nil, true
 	default:
@@ -48,7 +48,7 @@ func (s *State) detailClick(tag any) (tea.Cmd, bool) {
 	}
 }
 
-// detailDoubleClick acts on a double-click of a track row: it selects the track and plays the
+// DoubleClick acts on a double-click of a track row: it selects the track and plays the
 // album from it, as enter does.
 //
 // Parameters:
@@ -57,20 +57,20 @@ func (s *State) detailClick(tag any) (tea.Cmd, bool) {
 // Returns:
 //   - tea.Cmd: the play command, or nil.
 //   - bool: whether the zone is one the album detail plays from.
-func (s *State) detailDoubleClick(tag any) (tea.Cmd, bool) {
+func (d *Detail) DoubleClick(tag any) (tea.Cmd, bool) {
 	zone, ok := tag.(detail.RowZone)
 	if !ok {
 		return nil, false
 	}
 
-	s.detail.list.Point(zone.Index)
+	d.list.Point(zone.Index)
 
-	return s.detailPlay(), true
+	return d.play(), true
 }
 
-// detailKey acts on a key press of the album detail: enter plays the album from the track under
-// the cursor, a adds that track and A the album, esc closes the detail, [ and ] ask for another
-// source, and the list keys move the cursor.
+// Key acts on a key press of the album detail: enter plays the album from the track under the
+// cursor, a adds that track and A the album, esc closes the detail, and the list keys move the
+// cursor. It leaves every other key, such as [ and ] for another source, to the Albums view.
 //
 // Parameters:
 //   - key: the key press.
@@ -78,26 +78,24 @@ func (s *State) detailDoubleClick(tag any) (tea.Cmd, bool) {
 // Returns:
 //   - tea.Cmd: the command the key starts, or nil.
 //   - bool: whether the detail took the key.
-func (s *State) detailKey(key string) (tea.Cmd, bool) {
+func (d *Detail) Key(key string) (tea.Cmd, bool) {
 	switch key {
 	case keymap.Enter:
-		return s.detailPlay(), true
+		return d.play(), true
 	case keymap.Add:
-		return s.detailAddTrack(), true
+		return d.addTrack(), true
 	case keymap.AddAlbum, keymap.AddAlbumShift:
-		return s.detailAddAlbum(), true
+		return d.addAlbum(), true
 	case keymap.Esc:
-		s.CloseDetail()
+		d.Close()
 
 		return nil, true
-	case keymap.PrevSource, keymap.NextSource:
-		return s.pickers.Key(key)
 	default:
-		return nil, s.detail.list.Move(key)
+		return nil, d.list.Move(key)
 	}
 }
 
-// detailScroll acts on a step of the wheel over a track row: it moves the cursor, as the arrow
+// Scroll acts on a step of the wheel over a track row: it moves the cursor, as the arrow
 // keys do.
 //
 // Parameters:
@@ -107,12 +105,12 @@ func (s *State) detailKey(key string) (tea.Cmd, bool) {
 // Returns:
 //   - tea.Cmd: nil, since moving the cursor starts nothing.
 //   - bool: whether the zone is one the album detail scrolls.
-func (s *State) detailScroll(tag any, key string) (tea.Cmd, bool) {
+func (d *Detail) Scroll(tag any, key string) (tea.Cmd, bool) {
 	if _, ok := tag.(detail.RowZone); !ok {
 		return nil, false
 	}
 
-	s.detail.list.Move(key)
+	d.list.Move(key)
 
 	return nil, true
 }

@@ -190,7 +190,7 @@ func TestUpdateOpenAlbum(t *testing.T) {
 	assert.NotNil(t, cmd)
 	assert.Empty(t, s.Artist().Ref, "every album of the source shows under it")
 
-	opened, ok := s.Detail()
+	opened, ok := s.detail.Album()
 	require.True(t, ok)
 	assert.Equal(t, album, opened)
 }
@@ -223,14 +223,14 @@ func TestUpdateListing(t *testing.T) {
 
 			s, _ := newState(t, &designtest.AlbumsBrowser{}, nil)
 			s.Filter(artist)
-			s.OpenDetail(&album)
+			s.detail.Open(&album)
 
 			cmd, ok := s.Update(view.ListingMsg{Why: tt.why})
 			require.True(t, ok)
 			assert.NotNil(t, cmd, "the first pages load")
 			assert.Equal(t, tt.filtered, s.Artist().Ref != "")
 
-			_, open := s.Detail()
+			_, open := s.detail.Album()
 			assert.Equal(t, tt.detailed, open)
 		})
 	}
@@ -252,22 +252,22 @@ func TestUpdateHandOffs(t *testing.T) {
 	s, _ := newState(t, &designtest.AlbumsBrowser{}, nil)
 	album := designtest.DetailAlbum()
 
-	s.OpenDetail(&album)
+	s.detail.Open(&album)
 
 	cmd, ok := s.Update(view.TabKeyMsg{})
 	require.True(t, ok)
 	assert.Nil(t, cmd)
 
-	_, open := s.Detail()
+	_, open := s.detail.Album()
 	assert.False(t, open, "a tab's key closes the detail")
 
-	s.OpenDetail(&album)
+	s.detail.Open(&album)
 
 	cmd, ok = s.Update(view.OpenArtistMsg{Artist: media.Artist{Source: source.LocalKey, Ref: "ar-1", Name: "Air"}})
 	require.True(t, ok)
 	assert.NotNil(t, cmd, "the artist's first albums load")
 	assert.Equal(t, Artist{Ref: "ar-1", Name: "Air"}, s.Artist())
 
-	_, open = s.Detail()
+	_, open = s.detail.Album()
 	assert.False(t, open)
 }
