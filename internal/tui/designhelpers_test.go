@@ -21,11 +21,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
-	tuiview "github.com/nicholas-fedor/gofi/internal/tui/view"
-	albumsview "github.com/nicholas-fedor/gofi/internal/tui/view/albums"
-	playlistsview "github.com/nicholas-fedor/gofi/internal/tui/view/playlists"
-	"github.com/nicholas-fedor/gofi/internal/tui/view/queue"
-	searchview "github.com/nicholas-fedor/gofi/internal/tui/view/search"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel"
+	albumsview "github.com/nicholas-fedor/gofi/internal/tui/panel/albums"
+	playlistsview "github.com/nicholas-fedor/gofi/internal/tui/panel/playlists"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/queue"
+	searchview "github.com/nicholas-fedor/gofi/internal/tui/panel/search"
 )
 
 // designView returns the TUI state each design board shows, chosen by its file name. Every board
@@ -64,13 +64,13 @@ func designView(t *testing.T, file string) view {
 
 	vw := view{
 		tabs: tabSpecs(),
-		lists: playlistsview.New(&tuiview.Runtime{
+		lists: playlistsview.New(&panel.Runtime{
 			Ctx: t.Context(), Run: nil, Player: nil, Lineup: nil, Favorites: nil, Call: nil, Load: nil, State: nil,
 			Gone: nil, Now: nil,
 		}, playlistsview.Deps{Sources: func() []playlistsview.Source { return nil }}),
 		now:    designtest.BoardNow,
 		search: nil,
-		queue:  queue.New(&tuiview.Runtime{Player: nil, Call: nil, State: nil, Gone: nil}),
+		queue:  queue.New(&panel.Runtime{Player: nil, Call: nil, State: nil, Gone: nil}),
 		lineup: designMenu(),
 		tab:    tabAlbums,
 		active: 0,
@@ -240,7 +240,7 @@ func registered(vw view) view {
 //   - t: the test.
 //   - part: the part.
 //   - key: the menu's key, such as ctrl+s for the source menu.
-func openMenu(t *testing.T, part tuiview.View, key string) {
+func openMenu(t *testing.T, part panel.View, key string) {
 	t.Helper()
 
 	_, ok := part.Key(key, "")
@@ -289,8 +289,8 @@ func sortMenuBoard(t *testing.T, vw *view, board string) bool {
 // designMenu returns the sources the source menu boards list: the local files and Navidrome
 // connected with the counts the boards show, Navidrome at its host, Jellyfin not checked yet,
 // and Plex waiting to be signed in to.
-func designMenu() []tuiview.Choice {
-	return []tuiview.Choice{
+func designMenu() []panel.Choice {
+	return []panel.Choice{
 		{Key: source.LocalKey, Name: localName, Count: menuLocalCount, Status: source.StatusConnected, Counted: true},
 		{Key: "jellyfin:1", Name: "Jellyfin", Count: 0, Status: source.StatusUnchecked, Counted: false},
 		{

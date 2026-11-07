@@ -9,9 +9,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/changes"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
-	"github.com/nicholas-fedor/gofi/internal/tui/live"
-	tuiview "github.com/nicholas-fedor/gofi/internal/tui/view"
-	sourcesview "github.com/nicholas-fedor/gofi/internal/tui/view/sources"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel"
+	sourcesview "github.com/nicholas-fedor/gofi/internal/tui/panel/sources"
+	"github.com/nicholas-fedor/gofi/internal/tui/screen/live"
 )
 
 // liveMsg handles what changes while the TUI runs without the TUI asking for it:
@@ -68,7 +68,7 @@ func (m *Model) libraryChanged(kind changes.Kind) tea.Cmd {
 		m.view.marks.Changed()
 	}
 
-	return m.view.partsAll(tuiview.ChangedMsg{Kind: kind})
+	return m.view.partsAll(panel.ChangedMsg{Kind: kind})
 }
 
 // settingsChanged takes in the settings after a change. A theme or appearance other than the one

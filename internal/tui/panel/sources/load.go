@@ -1,0 +1,330 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package sources
+
+import (
+	"context"
+	"errors"
+	"fmt"
+
+	tea "charm.land/bubbletea/v2"
+
+	"github.com/nicholas-fedor/gofi/internal/accounts"
+	"github.com/nicholas-fedor/gofi/internal/source"
+	subsonickind "github.com/nicholas-fedor/gofi/internal/source/kinds/subsonic"
+	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/signin"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel"
+)
+
+// ChangedMsg tells the caller that the source list changed: a source joined or left search, or
+// was removed. The search asks the new list from its next query.
+type ChangedMsg struct {
+	// Switched reports whether the active source changed, because the removed source was
+	// active. The caller then lists the new active source.
+	Switched bool
+}
+
+// SearchMsg delivers the outcome of putting a source in search or leaving it out. It comes from
+// the view's own change or from a change the caller made elsewhere, such as a gofi source
+// command.
+type SearchMsg struct {
+	// Err is the change's failure, or nil.
+	Err error
+	// Key is the key of the source.
+	Key string
+	// On reports whether the source was put in search.
+	On bool
+}
+
+// detailsMsg delivers the details the cards show.
+type detailsMsg struct {
+	// err is why the details could not be read, or nil.
+	err error
+	// details are the details.
+	details details
+}
+
+// testedMsg delivers the outcome of testing a source.
+type testedMsg struct {
+	// err is the test's failure, or nil.
+	err error
+	// key is the key of the source.
+	key string
+	// tested is what the test read of the source's account, the zero Tested on a failure.
+	tested source.Tested
+}
+
+// removedMsg delivers the outcome of removing a source.
+type removedMsg struct {
+	// err is the removal's failure, or nil.
+	err error
+	// key is the key of the source.
+	key string
+}
+
+// details is what the cards show beyond the source list.
+type details struct {
+	// servers holds each server's address and user, by key.
+	servers map[string]Server
+	// logins holds how each YouTube source signs in, by key.
+	logins map[string]youtubekind.Login
+	// googles holds the keys of the YouTube sources that keep a Google sign-in, used or not.
+	googles map[string]bool
+	// backend is the secrets.backend setting, keyring or file, or "" while it is not known.
+	backend string
+	// folders are the music folders.
+	folders []string
+}
+
+// Server is the address, user and sign-in method of one server's account, as its card shows them
+// and its sign-in and edit dialogs start from.
+type Server struct {
+	// URL is the server address.
+	URL string
+	// User is the account name on the server, or "" for an account that logs in with a key.
+	User string
+	// Method is the method the account signs in with, as its kind names it, for a kind whose
+	// accounts record one, such as subsonic. It is "" for the other kinds.
+	Method string
+}
+
+// Open reads the details the cards show, as the view opens.
+//
+// Returns:
+//   - tea.Cmd: the command that reads them and delivers them to Update.
+func (s *State) Open() tea.Cmd {
+	deps := s.deps
+
+	return s.rt.Run(func(ctx context.Context) tea.Msg {
+		read, err := readDetails(ctx, &deps)
+
+		return detailsMsg{err: err, details: read}
+	})
+}
+
+// Update takes in the outcome of one of the view's calls. A failed call is logged and changes
+// nothing. A test sets the source's status. A change of search or a removal changes the source
+// list, and tells the caller so. Once credentials go to another store, the view reads its details
+// again. An ask to sign in to a source again, as the account dialog's Link again sends it, asks
+// with the source's account.
+//
+// Parameters:
+//   - msg: the message.
+//
+// Returns:
+//   - tea.Cmd: the command delivering a [ChangedMsg] when the source list changed, or nil.
+//   - bool: whether the message was the view's to handle.
+func (s *State) Update(msg tea.Msg) (tea.Cmd, bool) {
+	switch msg := msg.(type) {
+	case detailsMsg:
+		s.landDetails(&msg)
+
+		return nil, true
+	case testedMsg:
+		s.landTest(&msg)
+
+		return nil, true
+	case SearchMsg:
+		return s.landSearch(&msg), true
+	case panel.StoreChangedMsg:
+		return s.Open(), true
+	case signin.AgainMsg:
+		return s.signIn(msg.Key), true
+	case removedMsg:
+		return s.landRemoval(&msg), true
+	default:
+		return s.landAccount(msg)
+	}
+}
+
+// added takes in a server an account dialog added or signed in to again. An added server joins
+// the sources, and one signed in to again takes its old connection's place. A failure is logged
+// unless its dialog stopped the call as it closed.
+//
+// Parameters:
+//   - msg: the outcome.
+//
+// Returns:
+//   - tea.Cmd: the read of the details, the test and the ask to list the active source again, or
+//     nil after a failure.
+func (s *State) added(msg *signin.ServerAddedMsg) tea.Cmd {
+	what := "could not add the source"
+	if msg.Relinked {
+		what = "could not sign in to the server"
+	}
+
+	switch {
+	case s.failed(msg.Err, what):
+		return nil
+	case msg.Relinked:
+		return s.replace(&msg.Conn)
+	default:
+		return s.join(msg)
+	}
+}
+
+// failed logs an account dialog's failed add, sign-in or edit, unless its dialog stopped the call
+// as it closed.
+//
+// Parameters:
+//   - err: the failure, or nil.
+//   - what: the log message, such as could not add the source.
+//
+// Returns:
+//   - bool: whether the call failed.
+func (s *State) failed(err error, what string) bool {
+	if err == nil {
+		return false
+	}
+
+	if !errors.Is(err, context.Canceled) {
+		s.deps.Log.Warn().Err(err).Msg(what)
+	}
+
+	return true
+}
+
+// join adds a new server to the sources and tests it.
+//
+// Parameters:
+//   - msg: the add's outcome.
+//
+// Returns:
+//   - tea.Cmd: the read of the details and the test.
+func (s *State) join(msg *signin.ServerAddedMsg) tea.Cmd {
+	src := msg.Conn
+	if msg.Albums >= 0 {
+		s.deps.Lineup.Tallied(src.Key, msg.Albums)
+	}
+
+	s.deps.Lineup.Add(&src)
+
+	return tea.Batch(s.Open(), s.Test(src.Key))
+}
+
+// landAccount takes in what an account dialog did, whether the dialog still shows or not:
+//   - an added server joins the sources in display order, with the album count its sign-in gave
+//     when it gave one.
+//   - a server signed in to again or edited takes its old connection's place, among the sources by
+//     its name, and a renamed source takes its new name.
+//
+// Each is tested at once, so its card shows whether it works, and the cursor stays on the card it
+// was on. A replaced active source asks the TUI to list it again. A failed call is logged unless its
+// dialog stopped it as it closed, and the dialog says why.
+//
+// Parameters:
+//   - msg: the message.
+//
+// Returns:
+//   - tea.Cmd: the read of the details, the test and the ask to list the active source again, or
+//     nil after a failure.
+//   - bool: whether the message was such an outcome.
+func (s *State) landAccount(msg tea.Msg) (tea.Cmd, bool) {
+	switch msg := msg.(type) {
+	case signin.ServerAddedMsg:
+		return s.added(&msg), true
+	case signin.SourceEditedMsg:
+		if s.failed(msg.Err, "could not edit the source") {
+			return nil, true
+		}
+
+		return s.replace(&msg.Conn), true
+	case signin.SourceRenamedMsg:
+		return s.renamed(&msg), true
+	default:
+		return nil, false
+	}
+}
+
+// renamed takes in a renamed source, which takes its new name. A failed rename is logged, and its
+// dialog says why.
+//
+// Parameters:
+//   - msg: the outcome.
+//
+// Returns:
+//   - tea.Cmd: the read of the details and the test, or nil after a failure or for a source the
+//     view no longer lists.
+func (s *State) renamed(msg *signin.SourceRenamedMsg) tea.Cmd {
+	if msg.Err != nil {
+		s.deps.Log.Warn().Err(msg.Err).Msg("could not rename the source")
+
+		return nil
+	}
+
+	src, ok := s.deps.Lineup.Connection(msg.Key)
+	if !ok {
+		return nil
+	}
+
+	src.Name = msg.Account.DisplayName()
+
+	return s.replace(&src)
+}
+
+// replace puts a server signed in to again, edited or renamed in its old connection's place and
+// tests it, with the cursor kept on the card it was on.
+//
+// Parameters:
+//   - src: the server.
+//
+// Returns:
+//   - tea.Cmd: the read of the details, the test and the ask to list the active source again.
+func (s *State) replace(src *source.Connection) tea.Cmd {
+	focused, _ := s.FocusedSource()
+
+	var relist tea.Cmd
+
+	if s.deps.Lineup.Replace(src) {
+		relist = panel.Ask(panel.RefreshMsg{})
+	}
+
+	s.Follow(focused.Key)
+
+	return tea.Batch(s.Open(), relist, s.Test(src.Key))
+}
+
+// readDetails reads what the cards show beyond the source list. It reads the music folders and
+// where credentials are kept. It reads the address, user and sign-in method of every server and
+// how every YouTube source signs in, by key.
+//
+// Parameters:
+//   - ctx: bounds the reads.
+//   - deps: the music folders, the credentials' backend and the accounts, which hold the
+//     details.
+//
+// Returns:
+//   - details: the details.
+//   - error: the first failed read.
+func readDetails(ctx context.Context, deps *Deps) (details, error) {
+	folders, err := deps.Folders.Folders(ctx)
+	if err != nil {
+		return details{}, fmt.Errorf("read music folders: %w", err)
+	}
+
+	backend, err := deps.Backend.Backend(ctx)
+	if err != nil {
+		return details{}, fmt.Errorf("read secrets backend: %w", err)
+	}
+
+	all, err := deps.Accounts.Accounts(ctx)
+	if err != nil {
+		return details{}, fmt.Errorf("list sources: %w", err)
+	}
+
+	servers := make(map[string]Server, len(all))
+	for i := range all {
+		server := Server{URL: all[i].URL, User: all[i].User, Method: ""}
+		if all[i].Kind == accounts.KindSubsonic {
+			server.Method = subsonickind.MethodOf(&all[i])
+		}
+
+		servers[all[i].Key()] = server
+	}
+
+	return details{
+		servers: servers, logins: readLogins(all), googles: keptGoogles(all), backend: backend, folders: folders,
+	}, nil
+}

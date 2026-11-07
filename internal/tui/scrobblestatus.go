@@ -10,8 +10,8 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
-	"github.com/nicholas-fedor/gofi/internal/tui/live"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/toast"
+	"github.com/nicholas-fedor/gofi/internal/tui/screen/live"
 )
 
 // scrobbleState is what the TUI keeps of the scrobbler's reports: the latest one, which the Now

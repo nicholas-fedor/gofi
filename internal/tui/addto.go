@@ -18,8 +18,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/toast"
-	tuiview "github.com/nicholas-fedor/gofi/internal/tui/view"
-	playlistsview "github.com/nicholas-fedor/gofi/internal/tui/view/playlists"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel"
+	playlistsview "github.com/nicholas-fedor/gofi/internal/tui/panel/playlists"
 )
 
 // menuItemZone is an entry of the Add to playlist menu.
@@ -117,7 +117,7 @@ func (m *Model) addToMsg(msg tea.Msg) (tea.Cmd, bool) {
 // Returns:
 //   - playlistsview.AddRequest: the request.
 //   - bool: whether the row is a track or an album.
-func (m *Model) addRequest(row *tuiview.Row) (playlistsview.AddRequest, bool) {
+func (m *Model) addRequest(row *panel.Row) (playlistsview.AddRequest, bool) {
 	switch {
 	case row.Item != nil:
 		return itemRequest(row.Item), true
@@ -184,11 +184,11 @@ func itemRequest(item *queue.Item) playlistsview.AddRequest {
 //
 // Parameters:
 //   - cv: the canvas to draw on, which the open view has drawn and marked.
-//   - panel: the main panel, including its border.
+//   - area: the main panel, including its border.
 //   - vw: the TUI state, which holds the menu.
 //   - pal: the styles to draw with.
-func drawAddTo(cv *canvas.Canvas, panel *layout.Rect, vw *view, pal *style.Palette) {
-	playlistsview.DrawAddTo(cv, panel, &vw.addTo, &playlistsview.MenuZones{Box: menuBoxZone{}, Item: menuItem}, pal)
+func drawAddTo(cv *canvas.Canvas, area *layout.Rect, vw *view, pal *style.Palette) {
+	playlistsview.DrawAddTo(cv, area, &vw.addTo, &playlistsview.MenuZones{Box: menuBoxZone{}, Item: menuItem}, pal)
 }
 
 // menuItem returns the zone of a menu's entry, for the menus to mark their entries with.

@@ -6,7 +6,7 @@ package tui
 import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/help"
-	sourcesview "github.com/nicholas-fedor/gofi/internal/tui/view/sources"
+	sourcesview "github.com/nicholas-fedor/gofi/internal/tui/panel/sources"
 )
 
 // helpGroups returns the groups of keys the help overlay lists: the global table, with the tab

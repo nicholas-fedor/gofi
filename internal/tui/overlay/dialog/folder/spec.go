@@ -12,7 +12,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/confirm"
-	"github.com/nicholas-fedor/gofi/internal/tui/view"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 )
 
 // Copy of the dialog that asks before a music folder is removed, in the voice of the flow
@@ -30,9 +30,9 @@ const (
 // Spec returns the spec of the music folders' dialogs, whose outcomes the dialogs alone take.
 //
 // Returns:
-//   - view.DialogSpec: the spec.
-func Spec() view.DialogSpec {
-	return view.DialogSpec{Open: open, Land: nil}
+//   - panel.DialogSpec: the spec.
+func Spec() panel.DialogSpec {
+	return panel.DialogSpec{Open: open, Land: nil}
 }
 
 // open opens the music folders' dialogs a view asks for: the Add folder dialog, which checks a
@@ -50,11 +50,11 @@ func Spec() view.DialogSpec {
 //   - bool: whether the message was such an ask.
 //
 //nolint:ireturn // A spec opens dialogs of many types, held as dialog.Dialog.
-func open(rt *view.Runtime, msg tea.Msg) (dialog.Dialog, tea.Cmd, bool) {
+func open(rt *panel.Runtime, msg tea.Msg) (dialog.Dialog, tea.Cmd, bool) {
 	switch msg := msg.(type) {
-	case view.AddFolderMsg:
+	case panel.AddFolderMsg:
 		return New(Deps{Check: settings.ExpandFolder, Keep: msg.Keep, Run: rt.Run}), nil, true
-	case view.RemoveFolderMsg:
+	case panel.RemoveFolderMsg:
 		note := keptTracksCopy
 		if msg.Others {
 			note = droppedTracksCopy

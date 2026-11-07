@@ -8,7 +8,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
-	tuiview "github.com/nicholas-fedor/gofi/internal/tui/view"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 )
 
 // openArtist shows an artist's albums. It makes the artist's source active and opens the Albums tab,
@@ -30,7 +30,7 @@ func (m *Model) openArtist(artist *catalog.Artist) tea.Cmd {
 
 	m.view.tab = tabAlbums
 
-	return m.view.partMsg(tabAlbums, tuiview.OpenArtistMsg{Artist: *artist})
+	return m.view.partMsg(tabAlbums, panel.OpenArtistMsg{Artist: *artist})
 }
 
 // openAlbum opens an album's detail on its source, which becomes the active one. The Albums tab
@@ -50,9 +50,9 @@ func (m *Model) openAlbum(album *catalog.Album) tea.Cmd {
 
 	m.view.tab = tabAlbums
 
-	closed := m.view.partsAll(tuiview.TabKeyMsg{})
+	closed := m.view.partsAll(panel.TabKeyMsg{})
 
-	return tea.Batch(closed, m.view.partMsg(tabAlbums, tuiview.OpenAlbumMsg{Album: *album}))
+	return tea.Batch(closed, m.view.partMsg(tabAlbums, panel.OpenAlbumMsg{Album: *album}))
 }
 
 // leaveArtist drops the artist filter and lists every album of the active source again, in a
@@ -64,7 +64,7 @@ func (m *Model) openAlbum(album *catalog.Album) tea.Cmd {
 func (m *Model) leaveArtist() tea.Cmd {
 	m.lineup.Bump()
 
-	listed := m.view.partsAll(tuiview.ListingMsg{Why: tuiview.Unfiltered})
+	listed := m.view.partsAll(panel.ListingMsg{Why: panel.Unfiltered})
 
 	if m.view.search.Holds() {
 		m.view.search.Resume()
@@ -74,7 +74,7 @@ func (m *Model) leaveArtist() tea.Cmd {
 }
 
 // crumbsOf returns the breadcrumb after the app name: the place of the part the main panel shows,
-// as the part's [tuiview.View.Crumbs] gives it, or the first run's while it shows.
+// as the part's [panel.View.Crumbs] gives it, or the first run's while it shows.
 //
 // Parameters:
 //   - vw: the TUI state.

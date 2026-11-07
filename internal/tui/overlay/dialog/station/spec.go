@@ -9,7 +9,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/changes"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/toast"
-	"github.com/nicholas-fedor/gofi/internal/tui/view"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 )
 
 // Stations adds, saves and removes the stations the dialogs change.
@@ -35,12 +35,12 @@ const removeFailedTitle = "Could not remove station"
 //   - kept: the stations, or nil while gofi keeps none here.
 //
 // Returns:
-//   - view.DialogSpec: the spec.
-func Spec(kept Stations) view.DialogSpec {
-	return view.DialogSpec{
-		Open: func(rt *view.Runtime, msg tea.Msg) (dialog.Dialog, tea.Cmd, bool) {
+//   - panel.DialogSpec: the spec.
+func Spec(kept Stations) panel.DialogSpec {
+	return panel.DialogSpec{
+		Open: func(rt *panel.Runtime, msg tea.Msg) (dialog.Dialog, tea.Cmd, bool) {
 			switch msg.(type) {
-			case view.AddStationMsg, view.EditStationMsg, RemoveAskMsg:
+			case panel.AddStationMsg, panel.EditStationMsg, RemoveAskMsg:
 				if kept == nil {
 					return nil, nil, true
 				}
@@ -65,13 +65,13 @@ func Spec(kept Stations) view.DialogSpec {
 //   - dialog.Dialog: the dialog.
 //
 //nolint:ireturn // A spec opens dialogs of many types, held as dialog.Dialog.
-func opened(kept Stations, rt *view.Runtime, msg tea.Msg) dialog.Dialog {
+func opened(kept Stations, rt *panel.Runtime, msg tea.Msg) dialog.Dialog {
 	deps := Deps{Adder: kept, Editor: kept, Remover: kept, Run: rt.Run}
 
 	switch msg := msg.(type) {
-	case view.AddStationMsg:
+	case panel.AddStationMsg:
 		return New(Deps{Adder: kept, Editor: nil, Remover: nil, Run: rt.Run})
-	case view.EditStationMsg:
+	case panel.EditStationMsg:
 		return NewEdit(deps, &Station{Name: msg.Name, URL: msg.URL, Genre: msg.Genre, Country: msg.Country})
 	case RemoveAskMsg:
 		return NewRemove(deps, &msg.Station)
@@ -89,8 +89,8 @@ func opened(kept Stations, rt *view.Runtime, msg tea.Msg) dialog.Dialog {
 // Returns:
 //   - tea.Cmd: the asks the outcome makes of the TUI.
 //   - bool: whether the message was such an outcome.
-func landed(_ *view.Runtime, msg tea.Msg) (tea.Cmd, bool) {
-	changed := view.Ask(view.ChangedMsg{Kind: changes.KindStations})
+func landed(_ *panel.Runtime, msg tea.Msg) (tea.Cmd, bool) {
+	changed := panel.Ask(panel.ChangedMsg{Kind: changes.KindStations})
 
 	switch msg := msg.(type) {
 	case AddedMsg:
@@ -102,16 +102,16 @@ func landed(_ *view.Runtime, msg tea.Msg) (tea.Cmd, bool) {
 			return changed, true
 		}
 
-		logged := view.Ask(view.LogMsg{Err: msg.Err, Msg: "could not remove the station"})
+		logged := panel.Ask(panel.LogMsg{Err: msg.Err, Msg: "could not remove the station"})
 
 		title, body, ok := toast.Failure(msg.Err, removeFailedTitle)
 		if !ok {
 			return tea.Batch(logged, changed), true
 		}
 
-		failed := view.ToastMsg{Err: nil, Title: title, Body: body, Kind: toast.Error}
+		failed := panel.ToastMsg{Err: nil, Title: title, Body: body, Kind: toast.Error}
 
-		return tea.Batch(logged, view.Ask(failed), changed), true
+		return tea.Batch(logged, panel.Ask(failed), changed), true
 	default:
 		return nil, false
 	}
@@ -128,7 +128,7 @@ func landed(_ *view.Runtime, msg tea.Msg) (tea.Cmd, bool) {
 //   - tea.Cmd: the ask.
 func keptOr(err error, what string, changed tea.Cmd) tea.Cmd {
 	if err != nil {
-		return view.Ask(view.LogMsg{Err: err, Msg: what})
+		return panel.Ask(panel.LogMsg{Err: err, Msg: what})
 	}
 
 	return changed

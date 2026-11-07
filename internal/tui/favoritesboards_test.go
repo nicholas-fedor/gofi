@@ -17,9 +17,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/toast"
-	albumsview "github.com/nicholas-fedor/gofi/internal/tui/view/albums"
-	playlistsview "github.com/nicholas-fedor/gofi/internal/tui/view/playlists"
-	"github.com/nicholas-fedor/gofi/internal/tui/view/radio"
+	albumsview "github.com/nicholas-fedor/gofi/internal/tui/panel/albums"
+	playlistsview "github.com/nicholas-fedor/gofi/internal/tui/panel/playlists"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/radio"
 )
 
 // favoritesBoard sets up the TUI state of the boards that mark favorites:

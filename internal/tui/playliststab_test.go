@@ -23,8 +23,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/lineup"
-	tuiview "github.com/nicholas-fedor/gofi/internal/tui/view"
-	playlistsview "github.com/nicholas-fedor/gofi/internal/tui/view/playlists"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel"
+	playlistsview "github.com/nicholas-fedor/gofi/internal/tui/panel/playlists"
 )
 
 // TestDrawPlaylistsTab covers the Playlists panel. Its list has a zone per row, with the List and
@@ -255,7 +255,7 @@ func TestPlaylistsMsgs(t *testing.T) {
 	_, ok := m.dialogAsk("other")
 	assert.False(t, ok)
 
-	_, ok = m.dialogAsk(tuiview.RenamePlaylistMsg{Name: "Late Night"})
+	_, ok = m.dialogAsk(panel.RenamePlaylistMsg{Name: "Late Night"})
 	assert.True(t, ok)
 	assert.Nil(t, m.view.dialog, "gofi keeps no playlists to rename")
 }

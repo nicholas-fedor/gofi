@@ -11,14 +11,14 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/format"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
-	tuiview "github.com/nicholas-fedor/gofi/internal/tui/view"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 )
 
 // listSources lists the sources as the lineup holds them now. The sidebar always lists them, with
 // the source the open view lists marked and the counts of the kind the open view counts.
 func (m *Model) listSources() {
 	m.view.lineup = m.lineup.SidebarChoices(m.view.countKind())
-	m.view.active = slices.IndexFunc(m.view.lineup, func(entry tuiview.Choice) bool {
+	m.view.active = slices.IndexFunc(m.view.lineup, func(entry panel.Choice) bool {
 		return entry.Key == m.listedKey()
 	})
 }
@@ -49,7 +49,7 @@ func (m *Model) listedKey() string {
 //
 // Returns:
 //   - string: the source's display name, and its host when it has one.
-func sourceTitle(lineup []tuiview.Choice, key string) string {
+func sourceTitle(lineup []panel.Choice, key string) string {
 	for i := range lineup {
 		if lineup[i].Key == key {
 			return format.Join(lineup[i].Name, lineup[i].Host)

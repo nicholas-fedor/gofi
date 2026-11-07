@@ -24,8 +24,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
-	"github.com/nicholas-fedor/gofi/internal/tui/live"
 	"github.com/nicholas-fedor/gofi/internal/tui/mocks"
+	"github.com/nicholas-fedor/gofi/internal/tui/screen/live"
 )
 
 // TestMain runs the tests away from the real home directory and the desktop's session bus.

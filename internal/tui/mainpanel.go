@@ -11,7 +11,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
-	tuiview "github.com/nicholas-fedor/gofi/internal/tui/view"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 )
 
 // drawMainPanel draws the main panel of the compact and full layouts. While the Search view, the
@@ -60,9 +60,9 @@ func drawTabPanel(cv *canvas.Canvas, area *layout.Rect, st *playback.State, vw *
 //   - st: the playback state.
 //
 // Returns:
-//   - *tuiview.Frame: the frame, whose player controls do what their keys do.
-func (vw *view) frame(st *playback.State) *tuiview.Frame {
-	return &tuiview.Frame{
+//   - *panel.Frame: the frame, whose player controls do what their keys do.
+func (vw *view) frame(st *playback.State) *panel.Frame {
+	return &panel.Frame{
 		Playback: st, Marks: &vw.marks, Control: func(key string) any { return chrome.TransportZone{Key: key} },
 		Covers: vw.artwork,
 	}

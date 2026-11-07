@@ -11,18 +11,18 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/help"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/toast"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel"
+	albumsview "github.com/nicholas-fedor/gofi/internal/tui/panel/albums"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/artists"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/nowplaying"
+	playlistsview "github.com/nicholas-fedor/gofi/internal/tui/panel/playlists"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/queue"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/radio"
+	searchview "github.com/nicholas-fedor/gofi/internal/tui/panel/search"
+	settingsview "github.com/nicholas-fedor/gofi/internal/tui/panel/settings"
+	sourcesview "github.com/nicholas-fedor/gofi/internal/tui/panel/sources"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/tracks"
 	"github.com/nicholas-fedor/gofi/internal/tui/player"
-	tuiview "github.com/nicholas-fedor/gofi/internal/tui/view"
-	albumsview "github.com/nicholas-fedor/gofi/internal/tui/view/albums"
-	"github.com/nicholas-fedor/gofi/internal/tui/view/artists"
-	"github.com/nicholas-fedor/gofi/internal/tui/view/nowplaying"
-	playlistsview "github.com/nicholas-fedor/gofi/internal/tui/view/playlists"
-	"github.com/nicholas-fedor/gofi/internal/tui/view/queue"
-	"github.com/nicholas-fedor/gofi/internal/tui/view/radio"
-	searchview "github.com/nicholas-fedor/gofi/internal/tui/view/search"
-	settingsview "github.com/nicholas-fedor/gofi/internal/tui/view/settings"
-	sourcesview "github.com/nicholas-fedor/gofi/internal/tui/view/sources"
-	"github.com/nicholas-fedor/gofi/internal/tui/view/tracks"
 	"github.com/nicholas-fedor/gofi/internal/tui/warm"
 )
 
@@ -71,7 +71,7 @@ type view struct {
 	toasts toast.Stack
 	// lineup lists every source as the sidebar shows it, in display order, with its status and
 	// its count of the kind the open view counts. The model lists them again after every message.
-	lineup []tuiview.Choice
+	lineup []panel.Choice
 	// tabs are the tabs of the strip and the sidebar, with how each opens, keys and draws, built
 	// once.
 	tabs []tabSpec

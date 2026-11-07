@@ -24,9 +24,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
-	"github.com/nicholas-fedor/gofi/internal/tui/live"
 	"github.com/nicholas-fedor/gofi/internal/tui/mocks"
-	"github.com/nicholas-fedor/gofi/internal/tui/view/nowplaying"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/nowplaying"
+	"github.com/nicholas-fedor/gofi/internal/tui/screen/live"
 )
 
 // Where the art tiles of the 120x36 boards start.

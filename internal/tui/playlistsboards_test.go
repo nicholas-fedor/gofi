@@ -14,8 +14,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/chrome"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
-	albumsview "github.com/nicholas-fedor/gofi/internal/tui/view/albums"
-	playlistsview "github.com/nicholas-fedor/gofi/internal/tui/view/playlists"
+	albumsview "github.com/nicholas-fedor/gofi/internal/tui/panel/albums"
+	playlistsview "github.com/nicholas-fedor/gofi/internal/tui/panel/playlists"
 )
 
 // The sample data of the Navidrome Playlists board and the two-disc album board.

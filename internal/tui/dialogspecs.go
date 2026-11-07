@@ -24,7 +24,7 @@ import (
 	themeimportdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/themeimport"
 	welcomedialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/welcome"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/toast"
-	tuiview "github.com/nicholas-fedor/gofi/internal/tui/view"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 )
 
 // beneath is a dialog that shows in place of the open tab and the Settings view, beneath the other
@@ -49,8 +49,8 @@ const (
 // first run's Welcome dialog.
 //
 // Returns:
-//   - []tuiview.DialogSpec: the specs.
-func (m *Model) viewDialogs() []tuiview.DialogSpec {
+//   - []panel.DialogSpec: the specs.
+func (m *Model) viewDialogs() []panel.DialogSpec {
 	// A nil library must reach the spec as no library at all.
 	var names playlistname.Library
 
@@ -83,7 +83,7 @@ func (m *Model) viewDialogs() []tuiview.DialogSpec {
 
 	themes := func() []*theme.Theme { return m.opts.Themes }
 
-	return []tuiview.DialogSpec{
+	return []panel.DialogSpec{
 		keyringdialog.Spec(gate), confirmdialog.Spec(),
 		themeeditordialog.Spec(m.opts.ThemeFiles, m.repaint, themes), themeimportdialog.Spec(m.opts.ThemeFiles, themes),
 		accountdialog.Spec(accounts), lastfmdialog.Spec(linker), listenbrainzdialog.Spec(linker),

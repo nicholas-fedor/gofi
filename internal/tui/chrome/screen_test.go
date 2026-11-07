@@ -20,8 +20,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/help"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/toast"
+	searchview "github.com/nicholas-fedor/gofi/internal/tui/panel/search"
 	"github.com/nicholas-fedor/gofi/internal/tui/player"
-	searchview "github.com/nicholas-fedor/gofi/internal/tui/view/search"
 )
 
 // screenOf returns a screen that shows a playback state with the up next cursor on an entry, and

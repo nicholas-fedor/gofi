@@ -12,7 +12,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
-	"github.com/nicholas-fedor/gofi/internal/tui/view"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 )
 
 // Keeper opens the secrets store the flows keep credentials in. Once the user picks the encrypted
@@ -73,7 +73,7 @@ var (
 	_ tea.ExecCommand = (*passphrasePrompt)(nil)
 )
 
-// Spec returns the spec of the secrets gate, which delivers a [view.SecretsMsg]'s ask once the
+// Spec returns the spec of the secrets gate, which delivers a [panel.SecretsMsg]'s ask once the
 // store is open:
 //   - a keyring that cannot be reached opens the No keyring available dialog in the flow's place.
 //   - a secrets file that is locked, or not there yet, asks for its passphrase on the terminal.
@@ -87,12 +87,12 @@ var (
 //   - deps: the store and the TUI's refusal.
 //
 // Returns:
-//   - view.DialogSpec: the spec.
-func Spec(deps Deps) view.DialogSpec {
-	return view.DialogSpec{
-		Open: func(rt *view.Runtime, msg tea.Msg) (dialog.Dialog, tea.Cmd, bool) {
+//   - panel.DialogSpec: the spec.
+func Spec(deps Deps) panel.DialogSpec {
+	return panel.DialogSpec{
+		Open: func(rt *panel.Runtime, msg tea.Msg) (dialog.Dialog, tea.Cmd, bool) {
 			switch msg := msg.(type) {
-			case view.SecretsMsg:
+			case panel.SecretsMsg:
 				return nil, deps.gate(rt, &msg), true
 			case askMsg:
 				words := WordsFor(runtime.GOOS)
@@ -118,7 +118,7 @@ func Spec(deps Deps) view.DialogSpec {
 //
 // Returns:
 //   - tea.Cmd: the check, which delivers a checkedMsg.
-func (d Deps) check(rt *view.Runtime, then tea.Msg, choice int) tea.Cmd {
+func (d Deps) check(rt *panel.Runtime, then tea.Msg, choice int) tea.Cmd {
 	keeper := d.Keeper
 
 	return rt.Run(func(ctx context.Context) tea.Msg {
@@ -134,18 +134,18 @@ func (d Deps) check(rt *view.Runtime, then tea.Msg, choice int) tea.Cmd {
 //
 // Returns:
 //   - tea.Cmd: the ask that waited, the dialog's ask, the prompt, or the log with the ask.
-func (d Deps) checked(rt *view.Runtime, msg *checkedMsg) tea.Cmd {
+func (d Deps) checked(rt *panel.Runtime, msg *checkedMsg) tea.Cmd {
 	switch {
 	case msg.err == nil:
-		return view.Ask(msg.then)
+		return panel.Ask(msg.then)
 	case errors.Is(msg.err, secrets.ErrUnavailable):
-		return view.Ask(askMsg{err: nil, then: msg.then, choice: msg.choice})
+		return panel.Ask(askMsg{err: nil, then: msg.then, choice: msg.choice})
 	case errors.Is(msg.err, secrets.ErrLocked), errors.Is(msg.err, secrets.ErrNoFile):
 		return d.prompt(rt, msg.then, false)
 	default:
-		logged := view.LogMsg{Err: msg.err, Msg: "the secrets store did not open"}
+		logged := panel.LogMsg{Err: msg.err, Msg: "the secrets store did not open"}
 
-		return tea.Batch(view.Ask(logged), view.Ask(msg.then))
+		return tea.Batch(panel.Ask(logged), panel.Ask(msg.then))
 	}
 }
 
@@ -158,7 +158,7 @@ func (d Deps) checked(rt *view.Runtime, msg *checkedMsg) tea.Cmd {
 // Returns:
 //   - tea.Cmd: the failure's answer, the ask itself for a TUI with no store, the check, or nil for
 //     a refused flow.
-func (d Deps) gate(rt *view.Runtime, msg *view.SecretsMsg) tea.Cmd {
+func (d Deps) gate(rt *panel.Runtime, msg *panel.SecretsMsg) tea.Cmd {
 	if d.Refused != nil && d.Refused() {
 		return nil
 	}
@@ -169,7 +169,7 @@ func (d Deps) gate(rt *view.Runtime, msg *view.SecretsMsg) tea.Cmd {
 
 		return cmd
 	case d.Keeper == nil:
-		return view.Ask(msg.Then)
+		return panel.Ask(msg.Then)
 	default:
 		return d.check(rt, msg.Then, FileControl)
 	}
@@ -184,7 +184,7 @@ func (d Deps) gate(rt *view.Runtime, msg *view.SecretsMsg) tea.Cmd {
 // Returns:
 //   - tea.Cmd: the command the outcome starts, or nil.
 //   - bool: whether the message was one of the gate's.
-func (d Deps) land(rt *view.Runtime, msg tea.Msg) (tea.Cmd, bool) {
+func (d Deps) land(rt *panel.Runtime, msg tea.Msg) (tea.Cmd, bool) {
 	switch msg := msg.(type) {
 	case checkedMsg:
 		return d.checked(rt, &msg), true
@@ -214,9 +214,9 @@ func (d Deps) land(rt *view.Runtime, msg tea.Msg) (tea.Cmd, bool) {
 //
 // Returns:
 //   - tea.Cmd: the prompt, which delivers a keptMsg, or the ask itself for a TUI with no store.
-func (d Deps) prompt(rt *view.Runtime, then tea.Msg, picked bool) tea.Cmd {
+func (d Deps) prompt(rt *panel.Runtime, then tea.Msg, picked bool) tea.Cmd {
 	if d.Keeper == nil {
-		return view.Ask(then)
+		return panel.Ask(then)
 	}
 
 	asking := newPassphrasePrompt(rt.Ctx, d.Keeper.KeepSecretsFile)
@@ -235,14 +235,14 @@ func (d Deps) prompt(rt *view.Runtime, then tea.Msg, picked bool) tea.Cmd {
 //   - tea.Cmd: the asks the outcome makes of the TUI.
 func kept(msg *keptMsg) tea.Cmd {
 	if msg.err == nil {
-		return tea.Batch(view.Ask(msg.then), view.Ask(view.StoreChangedMsg{}))
+		return tea.Batch(panel.Ask(msg.then), panel.Ask(panel.StoreChangedMsg{}))
 	}
 
-	logged := view.Ask(view.LogMsg{Err: msg.err, Msg: "could not keep credentials in the secrets file"})
+	logged := panel.Ask(panel.LogMsg{Err: msg.err, Msg: "could not keep credentials in the secrets file"})
 
 	if msg.picked {
-		return tea.Batch(logged, view.Ask(askMsg{err: msg.err, then: msg.then, choice: FileControl}))
+		return tea.Batch(logged, panel.Ask(askMsg{err: msg.err, then: msg.then, choice: FileControl}))
 	}
 
-	return tea.Batch(logged, view.Ask(msg.then))
+	return tea.Batch(logged, panel.Ask(msg.then))
 }

@@ -7,7 +7,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	welcomedialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/welcome"
-	sourcesview "github.com/nicholas-fedor/gofi/internal/tui/view/sources"
+	sourcesview "github.com/nicholas-fedor/gofi/internal/tui/panel/sources"
 )
 
 // modelOptions configures a new model: the options the TUI was given, what [New] read as the TUI

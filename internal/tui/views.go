@@ -10,8 +10,8 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
-	tuiview "github.com/nicholas-fedor/gofi/internal/tui/view"
-	sourcesview "github.com/nicholas-fedor/gofi/internal/tui/view/sources"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel"
+	sourcesview "github.com/nicholas-fedor/gofi/internal/tui/panel/sources"
 )
 
 // runFunc turns work into a command that runs outside the update loop, under the context the
@@ -45,7 +45,7 @@ func runUnder(ctx context.Context) runFunc {
 // Returns:
 //   - tea.Cmd: the command the view starts as it opens, or nil.
 func (m *Model) openTab(next tab) tea.Cmd {
-	closed := m.view.partsAll(tuiview.TabKeyMsg{})
+	closed := m.view.partsAll(panel.TabKeyMsg{})
 
 	if next == m.view.tab {
 		return closed
@@ -172,7 +172,7 @@ func (m *Model) sourcesChanged(msg sourcesview.ChangedMsg) tea.Cmd {
 		return nil
 	}
 
-	return m.relist(tuiview.Switched)
+	return m.relist(panel.Switched)
 }
 
 // pickSource lists a source of the sidebar, as a click on its row does. A source that keeps

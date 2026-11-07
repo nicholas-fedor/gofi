@@ -23,10 +23,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
-	"github.com/nicholas-fedor/gofi/internal/tui/live"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/toast"
-	tuiview "github.com/nicholas-fedor/gofi/internal/tui/view"
-	albumsview "github.com/nicholas-fedor/gofi/internal/tui/view/albums"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel"
+	albumsview "github.com/nicholas-fedor/gofi/internal/tui/panel/albums"
+	"github.com/nicholas-fedor/gofi/internal/tui/screen/live"
 )
 
 // Copy of the favorites' toasts, as the favorites toasts legend words them.
@@ -68,7 +68,7 @@ func TestLoadMarks(t *testing.T) {
 
 	_, err = r.favs.Remove(t.Context(), favorites.AlbumKey(&album))
 	require.NoError(t, err)
-	drain(t, r.m, send(r.m, tuiview.ChangedMsg{Kind: changes.KindFavorites}))
+	drain(t, r.m, send(r.m, panel.ChangedMsg{Kind: changes.KindFavorites}))
 
 	assert.False(t, r.m.view.marks.Is(favorites.AlbumKey(&album)), "a change by a command marks the rows again")
 	assert.NotContains(t, splitFrame(r.m)[fullTop+4], "* "+album.Title)
@@ -338,6 +338,6 @@ func TestRecentDetailKeys(t *testing.T) {
 		Return(nil).Once()
 	r.key(t, keymap.Enter)
 
-	drain(t, r.m, send(r.m, tuiview.ChangedMsg{Kind: changes.KindHistory}))
+	drain(t, r.m, send(r.m, panel.ChangedMsg{Kind: changes.KindHistory}))
 	assert.Len(t, slices.Collect(r.m.view.lists.Tracks()), 2, "a play that counted lists the plays again")
 }

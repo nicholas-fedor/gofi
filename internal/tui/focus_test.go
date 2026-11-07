@@ -17,9 +17,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
-	"github.com/nicholas-fedor/gofi/internal/tui/live"
-	tuiview "github.com/nicholas-fedor/gofi/internal/tui/view"
-	"github.com/nicholas-fedor/gofi/internal/tui/view/queue"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/queue"
+	"github.com/nicholas-fedor/gofi/internal/tui/screen/live"
 )
 
 // Cells of the full layout the focus tests read.
@@ -243,17 +243,17 @@ func TestUpNextFocus(t *testing.T) {
 
 	rig := focusRig(t, 200, 50)
 	st := designtest.HistoryState()
-	panel := 200 - upNextWidth
+	area := 200 - upNextWidth
 	playing := st.Index()
 
 	pressAndLoad(t, rig.m, keyCode(tea.KeyTab))
 	require.Equal(t, focusUpNext, rig.m.view.focus)
 
 	cv, pal := rig.m.frame(), &rig.m.palette
-	assert.Equal(t, pal.Style(theme.BorderFocus, theme.Surface, false), cv.StyleAt(panel, fullTop))
-	assert.Equal(t, pal.Style(theme.Accent, theme.Surface, true), cv.StyleAt(panel+layout.Margin+1, fullTop))
+	assert.Equal(t, pal.Style(theme.BorderFocus, theme.Surface, false), cv.StyleAt(area, fullTop))
+	assert.Equal(t, pal.Style(theme.Accent, theme.Surface, true), cv.StyleAt(area+layout.Margin+1, fullTop))
 	assert.Equal(t, pal.Style(theme.SelectionFg, theme.SelectionBg, true),
-		cv.StyleAt(panel+1+upNextTitleInset, fullTop+1+playing), "the cursor starts on the current entry")
+		cv.StyleAt(area+1+upNextTitleInset, fullTop+1+playing), "the cursor starts on the current entry")
 	assert.Equal(t, pal.Style(theme.Border, theme.Background, false), cv.StyleAt(mainCol, fullTop))
 
 	pressAndLoad(t, rig.m, keyRune('j'))
@@ -355,7 +355,7 @@ func TestUpNextFocusEmpty(t *testing.T) {
 	pal := designtest.Palette(t)
 	vw := designView(t, "albums-200x50-playing.txt")
 
-	vw.focus, vw.nextList = focusUpNext, queue.New(&tuiview.Runtime{Player: nil, Call: nil, State: nil, Gone: nil})
+	vw.focus, vw.nextList = focusUpNext, queue.New(&panel.Runtime{Player: nil, Call: nil, State: nil, Gone: nil})
 
 	cv := render(200, 50, &st, &vw, pal)
 	assert.Equal(t, pal.Style(theme.BorderFocus, theme.Surface, false), cv.StyleAt(200-upNextWidth, fullTop),

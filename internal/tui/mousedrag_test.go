@@ -21,7 +21,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
-	"github.com/nicholas-fedor/gofi/internal/tui/live"
+	"github.com/nicholas-fedor/gofi/internal/tui/screen/live"
 )
 
 // seekBar returns the zone of the progress bar on the rig's frame, failing the test when the

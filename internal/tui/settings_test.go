@@ -27,8 +27,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/mocks"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/toast"
-	tuiview "github.com/nicholas-fedor/gofi/internal/tui/view"
-	settingsview "github.com/nicholas-fedor/gofi/internal/tui/view/settings"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel"
+	settingsview "github.com/nicholas-fedor/gofi/internal/tui/panel/settings"
 )
 
 // errDiskFull is a write failure of the fake theme keeper.
@@ -53,7 +53,7 @@ func TestSettingsWelcomeAgain(t *testing.T) {
 
 	m, _ := settingsModel(t, func(opts *modelOptions) { opts.Setup = newFakeSetup() })
 
-	update(m, tuiview.WelcomeMsg{})
+	update(m, panel.WelcomeMsg{})
 	assert.Nil(t, m.view.settings)
 	require.NotNil(t, m.view.welcome)
 	assert.Equal(t, []string{caption.FirstRunLabel}, crumbsOf(&m.view))
@@ -108,7 +108,7 @@ func TestSettingsMsgsWithoutTheView(t *testing.T) {
 
 	assert.Contains(t, logs.String(), errFake.Error())
 
-	_, ok := m.settingsMsg(tuiview.ChangedMsg{Kind: changes.KindStations})
+	_, ok := m.settingsMsg(panel.ChangedMsg{Kind: changes.KindStations})
 	assert.False(t, ok)
 
 	assert.Nil(t, m.view.dialog, "no dialog opens without the view")

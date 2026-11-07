@@ -11,7 +11,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/format"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	tuiview "github.com/nicholas-fedor/gofi/internal/tui/view"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 )
 
 // TestClock covers clock formatting hours and clamping negative durations to zero.
@@ -37,7 +37,7 @@ func TestUnlistedStatus(t *testing.T) {
 func TestSidebarName(t *testing.T) {
 	t.Parallel()
 
-	lineup := []tuiview.Choice{{Key: "subsonic:3", Name: "Home server", Status: source.StatusConnected}}
+	lineup := []panel.Choice{{Key: "subsonic:3", Name: "Home server", Status: source.StatusConnected}}
 
 	assert.Equal(t, "Home server", sidebarName(lineup, "subsonic:3"))
 	assert.Equal(t, "Podcast", sidebarName(lineup, source.PodcastKey))

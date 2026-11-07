@@ -10,7 +10,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/settings"
-	"github.com/nicholas-fedor/gofi/internal/tui/live"
+	"github.com/nicholas-fedor/gofi/internal/tui/screen/live"
 )
 
 // dismiss records in ui.first_run that the first run was dismissed, so it shows at no later start

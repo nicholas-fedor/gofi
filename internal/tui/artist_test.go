@@ -15,7 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/paging"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
-	albumsview "github.com/nicholas-fedor/gofi/internal/tui/view/albums"
+	albumsview "github.com/nicholas-fedor/gofi/internal/tui/panel/albums"
 )
 
 // artistModel builds an 80x24 model over the local files and one server, and opens the albums of

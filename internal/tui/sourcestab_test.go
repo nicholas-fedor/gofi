@@ -32,8 +32,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/lineup"
 	accountdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/signin"
-	tuiview "github.com/nicholas-fedor/gofi/internal/tui/view"
-	sourcesview "github.com/nicholas-fedor/gofi/internal/tui/view/sources"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel"
+	sourcesview "github.com/nicholas-fedor/gofi/internal/tui/panel/sources"
 )
 
 // errUnreachable is a server that could not be reached.
@@ -223,7 +223,7 @@ func TestOpenYouTubeEditKeptGoogle(t *testing.T) {
 		}
 		rig.send(t, rig.model.view.sources.Open()())
 
-		cmd := openFlow(t, rig.model, tuiview.EditSourceMsg{Kind: accountdialog.YouTube().Name, Source: src})
+		cmd := openFlow(t, rig.model, panel.EditSourceMsg{Kind: accountdialog.YouTube().Name, Source: src})
 		require.NotNil(t, cmd)
 
 		_, open := rig.model.view.dialog.(*accountdialog.Dialog)
@@ -388,7 +388,7 @@ func TestYouTubeCardCountsListedPlaylists(t *testing.T) {
 func assertSignIn(t *testing.T, key string, msg tea.Msg) {
 	t.Helper()
 
-	asked, ok := msg.(tuiview.SignInSourceMsg)
+	asked, ok := msg.(panel.SignInSourceMsg)
 	require.True(t, ok, "%T asks for no sign-in", msg)
 	assert.Equal(t, key, asked.Source.Key)
 }

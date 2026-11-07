@@ -28,7 +28,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/source/local/watch"
 	"github.com/nicholas-fedor/gofi/internal/tui"
-	"github.com/nicholas-fedor/gofi/internal/tui/program"
+	"github.com/nicholas-fedor/gofi/internal/tui/terminal"
 )
 
 // player is the started player that a frontend runs in front of.
@@ -187,8 +187,8 @@ func runTUI(ctx context.Context, started *player) error {
 //   - stop: stops gofi serve.
 //
 // Returns:
-//   - *program.Host: the host.
-func hostOf(ctx context.Context, started *player, stop func()) *program.Host {
+//   - *terminal.Host: the host.
+func hostOf(ctx context.Context, started *player, stop func()) *terminal.Host {
 	return tui.NewHost(ctx, started.ctrl, tuiOptions(started, stop), started.ctrl)
 }
 

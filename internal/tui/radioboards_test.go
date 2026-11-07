@@ -20,7 +20,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	stationdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/station"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/stationimport"
-	"github.com/nicholas-fedor/gofi/internal/tui/view/radio"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/radio"
 )
 
 // The station of the Browse board that would not play.

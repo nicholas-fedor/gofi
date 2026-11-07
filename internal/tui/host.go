@@ -8,7 +8,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/settings"
-	"github.com/nicholas-fedor/gofi/internal/tui/program"
+	"github.com/nicholas-fedor/gofi/internal/tui/terminal"
 )
 
 // NewHost returns the host of gofi serve's TUI, which runs the TUI on each terminal that attaches,
@@ -24,9 +24,9 @@ import (
 //   - states: streams the playback snapshots each TUI shows, such as the controller.
 //
 // Returns:
-//   - *program.Host: the host, with no TUI running.
-func NewHost(ctx context.Context, ctrl Controls, opts *Options, states playback.Subscriber) *program.Host {
-	build := func(ctx context.Context) (program.Hosted, error) {
+//   - *terminal.Host: the host, with no TUI running.
+func NewHost(ctx context.Context, ctrl Controls, opts *Options, states playback.Subscriber) *terminal.Host {
+	build := func(ctx context.Context) (terminal.Hosted, error) {
 		model, err := New(ctx, ctrl, opts)
 		if err != nil {
 			return nil, err
@@ -35,7 +35,7 @@ func NewHost(ctx context.Context, ctrl Controls, opts *Options, states playback.
 		return hostedModel{Model: model, states: states}, nil
 	}
 
-	return program.NewHost(ctx, build, func(ctx context.Context) bool { return resumes(ctx, opts) })
+	return terminal.NewHost(ctx, build, func(ctx context.Context) bool { return resumes(ctx, opts) })
 }
 
 // resumes reports whether ui.resume says the TUI opens as it was left.

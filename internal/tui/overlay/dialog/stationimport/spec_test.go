@@ -15,7 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/toast"
-	"github.com/nicholas-fedor/gofi/internal/tui/view"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 )
 
 // TestSpec covers the import's ask, which opens nothing while gofi keeps no stations here, and its
@@ -24,14 +24,14 @@ import (
 func TestSpec(t *testing.T) {
 	t.Parallel()
 
-	rt := &view.Runtime{}
+	rt := &panel.Runtime{}
 	spec := Spec(designtest.NewStations())
 
-	opened, _, ok := spec.Open(rt, view.ImportStationsMsg{Known: nil})
+	opened, _, ok := spec.Open(rt, panel.ImportStationsMsg{Known: nil})
 	require.True(t, ok)
 	assert.IsType(t, &Dialog{}, opened)
 
-	opened, _, ok = Spec(nil).Open(rt, view.ImportStationsMsg{Known: nil})
+	opened, _, ok = Spec(nil).Open(rt, panel.ImportStationsMsg{Known: nil})
 	assert.True(t, ok)
 	assert.Nil(t, opened)
 
@@ -53,15 +53,15 @@ func TestSpec(t *testing.T) {
 	}
 
 	assert.Equal(t, []tea.Msg{
-		view.ChangedMsg{Kind: changes.KindStations},
-		view.ToastMsg{Err: nil, Title: importedTitle, Body: "4 stations added", Kind: toast.Info},
+		panel.ChangedMsg{Kind: changes.KindStations},
+		panel.ToastMsg{Err: nil, Title: importedTitle, Body: "4 stations added", Kind: toast.Info},
 	}, asked)
 
 	failed := errors.New("unreadable playlist")
 
 	cmd, ok = spec.Land(nil, ImportedMsg{Err: failed, Owner: nil, Tally: stations.Tally{}, Gen: 0})
 	require.True(t, ok)
-	assert.Equal(t, view.LogMsg{Err: failed, Msg: "could not import the stations"}, cmd())
+	assert.Equal(t, panel.LogMsg{Err: failed, Msg: "could not import the stations"}, cmd())
 
 	_, ok = spec.Land(nil, tea.KeyPressMsg{})
 	assert.False(t, ok)

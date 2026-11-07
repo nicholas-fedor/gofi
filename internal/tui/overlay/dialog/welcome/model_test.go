@@ -18,7 +18,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
-	"github.com/nicholas-fedor/gofi/internal/tui/view"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 )
 
 // rig is a Welcome dialog wired to fakes that record what it counts, previews and keeps. The rig
@@ -86,7 +86,7 @@ func newRig(t *testing.T) *rig {
 		found: source.FileCount{Missing: nil, Files: boardFiles},
 		held:  theme.Pick{Name: theme.FallbackFamily, Mode: theme.ModeAuto},
 	}
-	rt := &view.Runtime{Ctx: t.Context(), Run: func(fn func(ctx context.Context) tea.Msg) tea.Cmd {
+	rt := &panel.Runtime{Ctx: t.Context(), Run: func(fn func(ctx context.Context) tea.Msg) tea.Cmd {
 		return func() tea.Msg { return fn(t.Context()) }
 	}}
 	r.dialog = New(rt, &Deps{

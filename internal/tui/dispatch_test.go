@@ -12,7 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/toast"
-	tuiview "github.com/nicholas-fedor/gofi/internal/tui/view"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 )
 
 // TestToastAsk covers a view's ask for a toast. The TUI shows it, and logs the failure a toast
@@ -22,17 +22,17 @@ func TestToastAsk(t *testing.T) {
 
 	// tests lists each ask and whether it is logged.
 	tests := []struct {
-		ask    tuiview.ToastMsg
+		ask    panel.ToastMsg
 		name   string
 		logged bool
 	}{
 		{
 			name: "stopped", logged: false,
-			ask: tuiview.ToastMsg{Err: nil, Title: "Stopped adding Air", Body: "1 of 5 albums added", Kind: toast.Info},
+			ask: panel.ToastMsg{Err: nil, Title: "Stopped adding Air", Body: "1 of 5 albums added", Kind: toast.Info},
 		},
 		{
 			name: "failed", logged: true,
-			ask: tuiview.ToastMsg{Err: errEditor, Title: "Could not add Air", Body: toast.LogBody, Kind: toast.Error},
+			ask: panel.ToastMsg{Err: errEditor, Title: "Could not add Air", Body: toast.LogBody, Kind: toast.Error},
 		},
 	}
 

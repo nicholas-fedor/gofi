@@ -20,8 +20,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/lineup"
 	"github.com/nicholas-fedor/gofi/internal/tui/mocks"
-	tuiview "github.com/nicholas-fedor/gofi/internal/tui/view"
-	albumsview "github.com/nicholas-fedor/gofi/internal/tui/view/albums"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel"
+	albumsview "github.com/nicholas-fedor/gofi/internal/tui/panel/albums"
 )
 
 // newBoardAlbums returns the Albums view of a design board, listing src in a window width wide and
@@ -45,7 +45,7 @@ func newBoardAlbums(t *testing.T, src *source.Connection, width, height int) *al
 		Status: source.StatusUnchecked, InSearch: true, Sorts: src.Sorts,
 	})})
 
-	s := albumsview.New(&tuiview.Runtime{
+	s := albumsview.New(&panel.Runtime{
 		Player: mocks.NewMockControls(t),
 		Lineup: albumsBoardLineup{
 			Tab: set.Tab(lineup.Albums, &log, albumsview.Title),
@@ -72,7 +72,7 @@ type albumsBoardLineup struct {
 }
 
 // Choices returns the sources the source menu boards list.
-func (albumsBoardLineup) Choices() []tuiview.Choice {
+func (albumsBoardLineup) Choices() []panel.Choice {
 	return designMenu()
 }
 
@@ -83,8 +83,8 @@ func (albumsBoardLineup) Choices() []tuiview.Choice {
 //   - src: the source the board lists.
 //
 // Returns:
-//   - tuiview.FavoriteLister: the favorites.
-func boardFavorites(src *source.Connection) tuiview.FavoriteLister {
+//   - panel.FavoriteLister: the favorites.
+func boardFavorites(src *source.Connection) panel.FavoriteLister {
 	files, ok := src.Browser.(*designtest.AlbumsBrowser)
 	if !ok {
 		return &designtest.AlbumsBrowser{}

@@ -26,7 +26,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
 	accountdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account"
 	keyringdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/keyring"
-	sourcesview "github.com/nicholas-fedor/gofi/internal/tui/view/sources"
+	sourcesview "github.com/nicholas-fedor/gofi/internal/tui/panel/sources"
 )
 
 // addMenuWidth is the width of the add source menu on the board: Navidrome / Subsonic, a space

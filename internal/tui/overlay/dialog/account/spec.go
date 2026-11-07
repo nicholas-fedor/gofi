@@ -8,7 +8,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
 	signindialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/signin"
-	"github.com/nicholas-fedor/gofi/internal/tui/view"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 )
 
 // opensMsg asks for an account dialog once the secrets store is open.
@@ -39,23 +39,23 @@ type reopensMsg struct {
 //     the runtime.
 //
 // Returns:
-//   - view.DialogSpec: the spec.
-func Spec(base Deps) view.DialogSpec {
-	return view.DialogSpec{
-		Open: func(rt *view.Runtime, msg tea.Msg) (dialog.Dialog, tea.Cmd, bool) {
+//   - panel.DialogSpec: the spec.
+func Spec(base Deps) panel.DialogSpec {
+	return panel.DialogSpec{
+		Open: func(rt *panel.Runtime, msg tea.Msg) (dialog.Dialog, tea.Cmd, bool) {
 			deps := base
 
 			deps.Parent, deps.Run, deps.Now = rt.Ctx, rt.Run, rt.Now
 
 			return opened(&deps, msg)
 		},
-		Land: func(_ *view.Runtime, msg tea.Msg) (tea.Cmd, bool) {
+		Land: func(_ *panel.Runtime, msg tea.Msg) (tea.Cmd, bool) {
 			ask, ok := msg.(SecretsMsg)
 			if !ok {
 				return nil, false
 			}
 
-			return view.Ask(view.SecretsMsg{Then: reopensMsg{ask: ask}, Err: ask.Err}), true
+			return panel.Ask(panel.SecretsMsg{Then: reopensMsg{ask: ask}, Err: ask.Err}), true
 		},
 	}
 }
@@ -74,11 +74,11 @@ func Spec(base Deps) view.DialogSpec {
 //nolint:ireturn // A spec opens dialogs of many types, held as dialog.Dialog.
 func opened(deps *Deps, msg tea.Msg) (dialog.Dialog, tea.Cmd, bool) {
 	switch msg := msg.(type) {
-	case view.AddSourceMsg:
+	case panel.AddSourceMsg:
 		return asked(msg.Kind, nil, modeAdd)
-	case view.EditSourceMsg:
+	case panel.EditSourceMsg:
 		return asked(msg.Kind, &msg.Source, modeEdit)
-	case view.SignInSourceMsg:
+	case panel.SignInSourceMsg:
 		return asked(msg.Kind, &msg.Source, modeSignIn)
 	case opensMsg:
 		return deps.open(&msg)
@@ -114,10 +114,10 @@ func asked(name string, src *signindialog.Source, mode mode) (dialog.Dialog, tea
 	gated := mode == modeSignIn || (mode == modeAdd && kind.AddOpensStore()) ||
 		(mode == modeEdit && kind.EditOpensStore())
 	if gated {
-		return nil, view.Ask(view.SecretsMsg{Then: opens, Err: nil}), true
+		return nil, panel.Ask(panel.SecretsMsg{Then: opens, Err: nil}), true
 	}
 
-	return nil, view.Ask(opens), true
+	return nil, panel.Ask(opens), true
 }
 
 // open opens the account dialog an ask names, unless gofi has nothing to sign in with.

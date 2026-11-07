@@ -15,7 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
-	searchview "github.com/nicholas-fedor/gofi/internal/tui/view/search"
+	searchview "github.com/nicholas-fedor/gofi/internal/tui/panel/search"
 )
 
 // TestFindKind covers the kind of match a find asks for on each view: the kind the view lists,

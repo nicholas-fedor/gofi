@@ -14,7 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	themeimportdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/themeimport"
-	settingsview "github.com/nicholas-fedor/gofi/internal/tui/view/settings"
+	settingsview "github.com/nicholas-fedor/gofi/internal/tui/panel/settings"
 )
 
 // importedTheme returns a theme as an import keeps it, under an ID of its own.

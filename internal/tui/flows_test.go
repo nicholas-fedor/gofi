@@ -40,8 +40,8 @@ import (
 	keyringdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/keyring"
 	signindialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/status"
-	tuiview "github.com/nicholas-fedor/gofi/internal/tui/view"
-	sourcesview "github.com/nicholas-fedor/gofi/internal/tui/view/sources"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel"
+	sourcesview "github.com/nicholas-fedor/gofi/internal/tui/panel/sources"
 )
 
 // flowRig is a model wired to fake adders, at the full layout's size.
@@ -119,7 +119,7 @@ func TestFlowDialogKeys(t *testing.T) {
 	t.Parallel()
 
 	rig := newFlowRig(t, false)
-	openFlow(t, rig.model, tuiview.AddSourceMsg{Kind: accountdialog.Subsonic().Name})
+	openFlow(t, rig.model, panel.AddSourceMsg{Kind: accountdialog.Subsonic().Name})
 
 	_, cmd := rig.model.Update(tea.KeyPressMsg{Code: 'c', Mod: tea.ModCtrl})
 	require.NotNil(t, cmd)
@@ -172,7 +172,7 @@ func TestYouTubeFitsCompact(t *testing.T) {
 
 	rig, _ := youtubeRig(t)
 	drain(t, rig.model, rig.model.resize(80, 24))
-	drain(t, rig.model, openFlow(t, rig.model, tuiview.AddSourceMsg{Kind: accountdialog.YouTube().Name}))
+	drain(t, rig.model, openFlow(t, rig.model, panel.AddSourceMsg{Kind: accountdialog.YouTube().Name}))
 
 	plain := rig.model.frame().Plain()
 	for _, text := range []string{
@@ -355,7 +355,7 @@ func TestAddSourceFlowFails(t *testing.T) {
 	rig := newFlowRig(t, false)
 	rig.adder.AddErr = fmt.Errorf("log in: %w", subsonic.ErrBadCredentials)
 
-	openFlow(t, rig.model, tuiview.AddSourceMsg{Kind: accountdialog.Subsonic().Name})
+	openFlow(t, rig.model, panel.AddSourceMsg{Kind: accountdialog.Subsonic().Name})
 
 	d, ok := rig.model.view.dialog.(*accountdialog.Dialog)
 	require.True(t, ok)
@@ -388,7 +388,7 @@ func TestOpenAddSourceWithoutAdder(t *testing.T) {
 	rig := newFlowRig(t, false)
 	rig.model.opts.SignIn = nil
 
-	openFlow(t, rig.model, tuiview.AddSourceMsg{Kind: accountdialog.Subsonic().Name})
+	openFlow(t, rig.model, panel.AddSourceMsg{Kind: accountdialog.Subsonic().Name})
 	assert.Nil(t, rig.model.view.dialog)
 
 	rig.model.closeDialog()
@@ -428,13 +428,13 @@ func TestOpenJellyfin(t *testing.T) {
 
 	rig, _, _ := signInRig(t)
 
-	openFlow(t, rig.model, tuiview.AddSourceMsg{Kind: accountdialog.Jellyfin().Name})
+	openFlow(t, rig.model, panel.AddSourceMsg{Kind: accountdialog.Jellyfin().Name})
 	assert.IsType(t, &accountdialog.Dialog{}, rig.model.view.dialog)
 
 	rig.model.closeDialog()
 	rig.model.opts.SignIn = nil
 
-	openFlow(t, rig.model, tuiview.AddSourceMsg{Kind: accountdialog.Jellyfin().Name})
+	openFlow(t, rig.model, panel.AddSourceMsg{Kind: accountdialog.Jellyfin().Name})
 	assert.Nil(t, rig.model.view.dialog)
 }
 
@@ -500,13 +500,13 @@ func TestOpenPlex(t *testing.T) {
 
 	rig, _, _ := signInRig(t)
 
-	assert.NotNil(t, openFlow(t, rig.model, tuiview.AddSourceMsg{Kind: accountdialog.Plex().Name}), "Link Plex asks for a code as it opens")
+	assert.NotNil(t, openFlow(t, rig.model, panel.AddSourceMsg{Kind: accountdialog.Plex().Name}), "Link Plex asks for a code as it opens")
 	assert.IsType(t, &accountdialog.Dialog{}, rig.model.view.dialog)
 
 	rig.model.closeDialog()
 	rig.model.opts.SignIn = nil
 
-	assert.Nil(t, openFlow(t, rig.model, tuiview.AddSourceMsg{Kind: accountdialog.Plex().Name}))
+	assert.Nil(t, openFlow(t, rig.model, panel.AddSourceMsg{Kind: accountdialog.Plex().Name}))
 	assert.Nil(t, rig.model.view.dialog)
 }
 
@@ -520,7 +520,7 @@ func TestYouTubeKeyringFlow(t *testing.T) {
 	rig, adder := youtubeRig(t)
 	adder.StartErr = fmt.Errorf("open secrets: %w", secrets.ErrUnavailable)
 
-	drain(t, rig.model, openFlow(t, rig.model, tuiview.AddSourceMsg{Kind: accountdialog.YouTube().Name}))
+	drain(t, rig.model, openFlow(t, rig.model, panel.AddSourceMsg{Kind: accountdialog.YouTube().Name}))
 
 	_, ok := rig.model.view.dialog.(*accountdialog.Dialog)
 	require.True(t, ok)
@@ -735,12 +735,12 @@ func editAsk(t *testing.T, m *Model, key string) tea.Msg {
 	t.Helper()
 
 	if key == source.LocalKey {
-		return tuiview.LibrarySettingsMsg{}
+		return panel.LibrarySettingsMsg{}
 	}
 
 	kind, account := sourceAccount(t, m, key)
 
-	return tuiview.EditSourceMsg{Kind: kind, Source: account}
+	return panel.EditSourceMsg{Kind: kind, Source: account}
 }
 
 // signInAsk returns the ask of a source's Sign in button.
@@ -757,7 +757,7 @@ func signInAsk(t *testing.T, m *Model, key string) tea.Msg {
 
 	kind, account := sourceAccount(t, m, key)
 
-	return tuiview.SignInSourceMsg{Kind: kind, Source: account}
+	return panel.SignInSourceMsg{Kind: kind, Source: account}
 }
 
 // gated returns the ask that delivers then once the secrets store is open.
@@ -766,9 +766,9 @@ func signInAsk(t *testing.T, m *Model, key string) tea.Msg {
 //   - then: the ask.
 //
 // Returns:
-//   - tuiview.SecretsMsg: the gate's ask.
-func gated(then tea.Msg) tuiview.SecretsMsg {
-	return tuiview.SecretsMsg{Then: then, Err: nil}
+//   - panel.SecretsMsg: the gate's ask.
+func gated(then tea.Msg) panel.SecretsMsg {
+	return panel.SecretsMsg{Then: then, Err: nil}
 }
 
 // TestWithSecretsOpensFlows covers each flow that keeps credentials opening once the secrets
@@ -783,9 +783,9 @@ func TestWithSecretsOpensFlows(t *testing.T) {
 		// name names the case.
 		name string
 	}{
-		{name: "navidrome", then: tuiview.AddSourceMsg{Kind: accountdialog.Subsonic().Name}},
-		{name: "jellyfin", then: tuiview.AddSourceMsg{Kind: accountdialog.Jellyfin().Name}},
-		{name: "plex", then: tuiview.AddSourceMsg{Kind: accountdialog.Plex().Name}},
+		{name: "navidrome", then: panel.AddSourceMsg{Kind: accountdialog.Subsonic().Name}},
+		{name: "jellyfin", then: panel.AddSourceMsg{Kind: accountdialog.Jellyfin().Name}},
+		{name: "plex", then: panel.AddSourceMsg{Kind: accountdialog.Plex().Name}},
 		{name: "sign in", then: nil},
 	}
 
@@ -818,7 +818,7 @@ func TestWithSecretsOpensFlows(t *testing.T) {
 func TestWithSecretsFails(t *testing.T) {
 	t.Parallel()
 
-	jellyfin := tuiview.AddSourceMsg{Kind: accountdialog.Jellyfin().Name}
+	jellyfin := panel.AddSourceMsg{Kind: accountdialog.Jellyfin().Name}
 
 	rig := gateRig(t, fmt.Errorf("open secrets: %w", secrets.ErrUnavailable))
 	rig.send(t, gated(jellyfin))
@@ -847,7 +847,7 @@ func TestWithSecretsFails(t *testing.T) {
 // keyringBoard returns the No keyring available dialog as its board shows it: for adding a
 // Jellyfin server, with the encrypted file chosen.
 func keyringBoard() *keyringdialog.Dialog[tea.Msg] {
-	return keyringdialog.New[tea.Msg](tuiview.AddSourceMsg{Kind: accountdialog.Jellyfin().Name}, keyringdialog.FileControl,
+	return keyringdialog.New[tea.Msg](panel.AddSourceMsg{Kind: accountdialog.Jellyfin().Name}, keyringdialog.FileControl,
 		keyringdialog.WordsFor("linux"))
 }
 

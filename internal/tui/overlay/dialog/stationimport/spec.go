@@ -10,7 +10,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/format"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/toast"
-	"github.com/nicholas-fedor/gofi/internal/tui/view"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 )
 
 // Toast copy of an import. No board shows it.
@@ -30,11 +30,11 @@ const (
 //   - importer: reads the playlists and adds their stations, or nil while gofi keeps none here.
 //
 // Returns:
-//   - view.DialogSpec: the spec.
-func Spec(importer Importer) view.DialogSpec {
-	return view.DialogSpec{
-		Open: func(rt *view.Runtime, msg tea.Msg) (dialog.Dialog, tea.Cmd, bool) {
-			asked, ok := msg.(view.ImportStationsMsg)
+//   - panel.DialogSpec: the spec.
+func Spec(importer Importer) panel.DialogSpec {
+	return panel.DialogSpec{
+		Open: func(rt *panel.Runtime, msg tea.Msg) (dialog.Dialog, tea.Cmd, bool) {
+			asked, ok := msg.(panel.ImportStationsMsg)
 			switch {
 			case !ok:
 				return nil, nil, false
@@ -44,7 +44,7 @@ func Spec(importer Importer) view.DialogSpec {
 				return New(Deps{Importer: importer, Run: rt.Run}, asked.Known), nil, true
 			}
 		},
-		Land: func(_ *view.Runtime, msg tea.Msg) (tea.Cmd, bool) {
+		Land: func(_ *panel.Runtime, msg tea.Msg) (tea.Cmd, bool) {
 			done, ok := msg.(ImportedMsg)
 			if !ok {
 				return nil, false
@@ -66,7 +66,7 @@ func imported(msg *ImportedMsg) tea.Cmd {
 	var logged tea.Cmd
 
 	if msg.Err != nil {
-		logged = view.Ask(view.LogMsg{Err: msg.Err, Msg: "could not import the stations"})
+		logged = panel.Ask(panel.LogMsg{Err: msg.Err, Msg: "could not import the stations"})
 	}
 
 	if msg.Tally.Added == 0 {
@@ -74,7 +74,7 @@ func imported(msg *ImportedMsg) tea.Cmd {
 	}
 
 	body := format.Plural(msg.Tally.Added, "station") + importedCopy
-	counted := view.ToastMsg{Err: nil, Title: importedTitle, Body: body, Kind: toast.Info}
+	counted := panel.ToastMsg{Err: nil, Title: importedTitle, Body: body, Kind: toast.Info}
 
-	return tea.Batch(logged, view.Ask(view.ChangedMsg{Kind: changes.KindStations}), view.Ask(counted))
+	return tea.Batch(logged, panel.Ask(panel.ChangedMsg{Kind: changes.KindStations}), panel.Ask(counted))
 }

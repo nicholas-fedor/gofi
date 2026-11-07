@@ -21,8 +21,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
-	"github.com/nicholas-fedor/gofi/internal/tui/live"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/toast"
+	"github.com/nicholas-fedor/gofi/internal/tui/screen/live"
 )
 
 // TestTabZoneLeavesCovers covers a click on a view of the sidebar from the views that cover the

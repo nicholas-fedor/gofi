@@ -14,7 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
-	"github.com/nicholas-fedor/gofi/internal/tui/live"
+	"github.com/nicholas-fedor/gofi/internal/tui/screen/live"
 )
 
 // TestWelcomeSkip covers Skip and esc putting the kept theme back and closing the dialog. They

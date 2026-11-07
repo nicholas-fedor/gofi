@@ -1,0 +1,217 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+//go:build unix
+
+package terminal
+
+import (
+	"bytes"
+	"context"
+	"errors"
+	"os"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/creack/pty"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/ipc/tty"
+)
+
+// screenTimeout bounds the waits for a hosted model to draw.
+const screenTimeout = 10 * time.Second
+
+// errBuild is the failure of a model that cannot start.
+var errBuild = errors.New("no model")
+
+// hostedScreen is the controlling side of a pseudo-terminal a hosted model draws on, whose
+// output it keeps.
+type hostedScreen struct {
+	// drawn is what the program wrote.
+	drawn bytes.Buffer
+	// mu guards drawn.
+	mu sync.Mutex
+}
+
+// ptyTerminal returns a pseudo-terminal as an attached terminal, and the screen that keeps what
+// is drawn on it. Both close when the test ends.
+func ptyTerminal(t *testing.T) (*tty.Terminal, *hostedScreen) {
+	t.Helper()
+
+	ptmx, side, err := pty.Open()
+	require.NoError(t, err)
+
+	screen := &hostedScreen{drawn: bytes.Buffer{}, mu: sync.Mutex{}}
+
+	var wg sync.WaitGroup
+
+	wg.Go(func() { screen.pump(ptmx) })
+
+	t.Cleanup(func() {
+		_ = side.Close()
+		_ = ptmx.Close()
+		wg.Wait()
+	})
+
+	term := &tty.Terminal{
+		In: side, Out: side, Resized: nil, Env: []string{"TERM=xterm-256color"}, Size: tty.Size{Width: 80, Height: 24},
+	}
+
+	return term, screen
+}
+
+// pump keeps what the program draws until the terminal closes.
+func (s *hostedScreen) pump(ptmx *os.File) {
+	buf := make([]byte, 4096)
+
+	for {
+		n, err := ptmx.Read(buf)
+
+		s.mu.Lock()
+		s.drawn.Write(buf[:n])
+		s.mu.Unlock()
+
+		if err != nil {
+			return
+		}
+	}
+}
+
+// waitDrawn waits until the program has drawn text, failing the test after 10 seconds.
+func (s *hostedScreen) waitDrawn(t *testing.T, text string) {
+	t.Helper()
+
+	require.Eventually(t, func() bool {
+		s.mu.Lock()
+		defer s.mu.Unlock()
+
+		return bytes.Contains(s.drawn.Bytes(), []byte(text))
+	}, screenTimeout, 10*time.Millisecond, "the program draws %q", text)
+}
+
+// newFakeHost returns a host of fake models, which records each model it builds and resumes
+// while resume holds true.
+func newFakeHost(t *testing.T, resume *bool) (*Host, *[]*fakeModel) {
+	t.Helper()
+
+	built := &[]*fakeModel{}
+	build := func(context.Context) (Hosted, error) {
+		model := &fakeModel{}
+		*built = append(*built, model)
+
+		return model, nil
+	}
+
+	return NewHost(t.Context(), build, func(context.Context) bool { return *resume }), built
+}
+
+// TestHostAttach covers a model on attached terminals. It starts on the first. A second terminal
+// takes it over, which ends the first with tty.ErrReplaced. Then canceling the second ends it
+// cleanly with its farewell written. While the host resumes, the second terminal runs the same
+// model, made ready for it.
+func TestHostAttach(t *testing.T) {
+	t.Parallel()
+
+	resume := true
+	host, built := newFakeHost(t, &resume)
+
+	first, firstScreen := ptyTerminal(t)
+	second, secondScreen := ptyTerminal(t)
+
+	firstDone := make(chan error, 1)
+
+	go func() { firstDone <- host.Attach(t.Context(), first) }()
+
+	firstScreen.waitDrawn(t, "fake")
+
+	ctx, cancel := context.WithCancel(t.Context())
+	secondDone := make(chan error, 1)
+
+	go func() { secondDone <- host.Attach(ctx, second) }()
+
+	require.ErrorIs(t, <-firstDone, tty.ErrReplaced)
+	secondScreen.waitDrawn(t, "fake")
+
+	cancel()
+	require.NoError(t, <-secondDone)
+	secondScreen.waitDrawn(t, "bye")
+
+	require.Len(t, *built, 1, "the second terminal runs the model kept")
+	assert.Equal(t, 1, (*built)[0].reattached)
+	assert.Nil(t, host.current, "a stopped program is forgotten")
+}
+
+// TestHostModel covers the model a terminal opens:
+//   - while the host resumes, the one kept, made ready for the new terminal.
+//   - while it does not, a new one, which replaces the one kept and stops it.
+func TestHostModel(t *testing.T) {
+	t.Parallel()
+
+	resume := true
+	host, built := newFakeHost(t, &resume)
+
+	first, err := host.model(t.Context())
+	require.NoError(t, err)
+
+	again, err := host.model(t.Context())
+	require.NoError(t, err)
+	assert.Same(t, first, again, "the model opens as it was left")
+	assert.Equal(t, 1, (*built)[0].reattached)
+
+	resume = false
+
+	fresh, err := host.model(t.Context())
+	require.NoError(t, err)
+	assert.NotSame(t, first.model, fresh.model, "the model opens afresh")
+	assert.Len(t, *built, 2)
+	assert.Equal(t, 1, (*built)[0].reattached, "a new model is not readied")
+}
+
+// TestHostModelStops covers the context of a model the host replaces, which ends with it.
+func TestHostModelStops(t *testing.T) {
+	t.Parallel()
+
+	var contexts []context.Context
+
+	build := func(ctx context.Context) (Hosted, error) {
+		contexts = append(contexts, ctx)
+
+		return &fakeModel{}, nil
+	}
+	host := NewHost(t.Context(), build, func(context.Context) bool { return false })
+
+	_, err := host.model(t.Context())
+	require.NoError(t, err)
+
+	_, err = host.model(t.Context())
+	require.NoError(t, err)
+
+	require.Len(t, contexts, 2)
+	require.Error(t, contexts[0].Err(), "the model replaced stops")
+	require.NoError(t, contexts[1].Err())
+}
+
+// TestHostAttachFails covers a model that cannot start. The attach returns its failure, and the
+// host does not keep it.
+func TestHostAttachFails(t *testing.T) {
+	t.Parallel()
+
+	var contexts []context.Context
+
+	build := func(ctx context.Context) (Hosted, error) {
+		contexts = append(contexts, ctx)
+
+		return nil, errBuild
+	}
+	host := NewHost(t.Context(), build, func(context.Context) bool { return true })
+	term, _ := ptyTerminal(t)
+
+	require.ErrorIs(t, host.Attach(t.Context(), term), errBuild)
+	assert.Nil(t, host.current, "a failed program is forgotten")
+	assert.Nil(t, host.kept, "a failed model is not kept")
+	require.Len(t, contexts, 1)
+	require.Error(t, contexts[0].Err(), "a failed model's context ends")
+}

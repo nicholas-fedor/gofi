@@ -11,7 +11,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/tui/live"
+	"github.com/nicholas-fedor/gofi/internal/tui/screen/live"
 )
 
 // benchState returns a playing state with n tracks queued and the middle one current.

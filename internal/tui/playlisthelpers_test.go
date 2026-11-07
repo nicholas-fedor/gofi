@@ -31,8 +31,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/lineup"
 	"github.com/nicholas-fedor/gofi/internal/tui/mocks"
-	tuiview "github.com/nicholas-fedor/gofi/internal/tui/view"
-	playlistsview "github.com/nicholas-fedor/gofi/internal/tui/view/playlists"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel"
+	playlistsview "github.com/nicholas-fedor/gofi/internal/tui/panel/playlists"
 )
 
 // fakePlaylists is a source's browser that lists no albums and serves playlists from memory, as
@@ -204,7 +204,7 @@ func boardPlaylistsView(
 
 	log := zerolog.Nop()
 	set := lineup.New(t.Context(), nil)
-	s := playlistsview.New(&tuiview.Runtime{
+	s := playlistsview.New(&panel.Runtime{
 		Ctx: t.Context(), Run: runUnder(t.Context()), Player: mocks.NewMockControls(t),
 		Lineup:    set.Tab(lineup.Playlists, &log, playlistsview.Title),
 		Favorites: nil, Call: nil, Load: nil, State: nil, Gone: nil, Now: designtest.RecentNow,

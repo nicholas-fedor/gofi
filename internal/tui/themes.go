@@ -17,7 +17,7 @@ import (
 	themeeditordialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/themeeditor"
 	themeimportdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/themeimport"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/toast"
-	settingsview "github.com/nicholas-fedor/gofi/internal/tui/view/settings"
+	settingsview "github.com/nicholas-fedor/gofi/internal/tui/panel/settings"
 )
 
 // themesReadMsg delivers the themes the themes directory keeps, read again for a pick whose

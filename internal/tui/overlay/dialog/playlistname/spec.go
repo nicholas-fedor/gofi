@@ -14,7 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/confirm"
-	"github.com/nicholas-fedor/gofi/internal/tui/view"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 )
 
 // Library is gofi's own playlists, as the playlist dialogs name them.
@@ -37,12 +37,12 @@ const deleteCopy = "Delete"
 //   - lib: gofi's own playlists, or nil while gofi keeps none.
 //
 // Returns:
-//   - view.DialogSpec: the spec.
-func Spec(lib Library) view.DialogSpec {
-	return view.DialogSpec{
-		Open: func(rt *view.Runtime, msg tea.Msg) (dialog.Dialog, tea.Cmd, bool) {
+//   - panel.DialogSpec: the spec.
+func Spec(lib Library) panel.DialogSpec {
+	return panel.DialogSpec{
+		Open: func(rt *panel.Runtime, msg tea.Msg) (dialog.Dialog, tea.Cmd, bool) {
 			switch msg := msg.(type) {
-			case view.NewPlaylistMsg, view.RenamePlaylistMsg, view.DeletePlaylistMsg:
+			case panel.NewPlaylistMsg, panel.RenamePlaylistMsg, panel.DeletePlaylistMsg:
 				if lib == nil {
 					return nil, nil, true
 				}
@@ -67,11 +67,11 @@ func Spec(lib Library) view.DialogSpec {
 //   - dialog.Dialog: the dialog.
 //
 //nolint:ireturn // A spec opens dialogs of many types, held as dialog.Dialog.
-func open(lib Library, rt *view.Runtime, msg tea.Msg) dialog.Dialog {
-	changed := func(string) tea.Cmd { return view.Ask(view.ChangedMsg{Kind: changes.KindPlaylists}) }
+func open(lib Library, rt *panel.Runtime, msg tea.Msg) dialog.Dialog {
+	changed := func(string) tea.Cmd { return panel.Ask(panel.ChangedMsg{Kind: changes.KindPlaylists}) }
 
 	switch msg := msg.(type) {
-	case view.NewPlaylistMsg:
+	case panel.NewPlaylistMsg:
 		done := changed
 		if msg.Then != nil {
 			done = msg.Then
@@ -85,7 +85,7 @@ func open(lib Library, rt *view.Runtime, msg tea.Msg) dialog.Dialog {
 			},
 			Done: done, Run: rt.Run,
 		})
-	case view.RenamePlaylistMsg:
+	case panel.RenamePlaylistMsg:
 		name := msg.Name
 
 		return NewRename(Deps{
@@ -96,7 +96,7 @@ func open(lib Library, rt *view.Runtime, msg tea.Msg) dialog.Dialog {
 			},
 			Done: changed, Run: rt.Run,
 		}, name)
-	case view.DeletePlaylistMsg:
+	case panel.DeletePlaylistMsg:
 		return confirm.Panel{Dialog: confirm.New(deleteCopy+" "+msg.Title, deleteCopy, []confirm.Line{
 			{Text: msg.Details, Tone: theme.TextMuted},
 		}, msg.Delete)}

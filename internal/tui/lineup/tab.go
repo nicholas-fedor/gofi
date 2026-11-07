@@ -10,7 +10,7 @@ import (
 	"github.com/rs/zerolog"
 
 	"github.com/nicholas-fedor/gofi/internal/source"
-	tuiview "github.com/nicholas-fedor/gofi/internal/tui/view"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 )
 
 // Tab is the lineup as a tab that lists the active source reads it, counting what that tab
@@ -25,7 +25,7 @@ type Tab struct {
 }
 
 // The lineup serves the tabs that list the active source.
-var _ tuiview.Catalog = Tab{lineup: nil, kind: Tracks, log: nil, title: ""}
+var _ panel.Catalog = Tab{lineup: nil, kind: Tracks, log: nil, title: ""}
 
 // Tab returns the lineup as a tab or a view reads it, counting kind and logging the failures its
 // calls report under title.
@@ -61,10 +61,10 @@ func (l Tab) Active() (source.Connection, bool) {
 // playlists alone are left out, by their [source.Connection.PlaylistsOnly] flag.
 //
 // Returns:
-//   - []tuiview.Choice: the sources, in the lineup's order.
-func (l Tab) Choices() []tuiview.Choice {
+//   - []panel.Choice: the sources, in the lineup's order.
+func (l Tab) Choices() []panel.Choice {
 	all := l.lineup.All()
-	entries := make([]tuiview.Choice, 0, len(all))
+	entries := make([]panel.Choice, 0, len(all))
 
 	for i := range all {
 		if !all[i].PlaylistsOnly {

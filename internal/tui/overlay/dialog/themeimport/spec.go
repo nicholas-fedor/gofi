@@ -10,7 +10,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
-	"github.com/nicholas-fedor/gofi/internal/tui/view"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 )
 
 // Spec returns the spec of the Import theme dialog, which opens as a view asks, unless gofi has
@@ -21,11 +21,11 @@ import (
 //   - themes: returns the themes the TUI paints with, whose names an imported theme may not take.
 //
 // Returns:
-//   - view.DialogSpec: the spec.
-func Spec(keeper Keeper, themes func() []*theme.Theme) view.DialogSpec {
-	return view.DialogSpec{
-		Open: func(rt *view.Runtime, msg tea.Msg) (dialog.Dialog, tea.Cmd, bool) {
-			if _, ok := msg.(view.ImportThemeMsg); !ok {
+//   - panel.DialogSpec: the spec.
+func Spec(keeper Keeper, themes func() []*theme.Theme) panel.DialogSpec {
+	return panel.DialogSpec{
+		Open: func(rt *panel.Runtime, msg tea.Msg) (dialog.Dialog, tea.Cmd, bool) {
+			if _, ok := msg.(panel.ImportThemeMsg); !ok {
 				return nil, nil, false
 			}
 

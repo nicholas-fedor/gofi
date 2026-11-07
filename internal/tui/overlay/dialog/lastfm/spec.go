@@ -8,7 +8,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
-	"github.com/nicholas-fedor/gofi/internal/tui/view"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 )
 
 // Spec returns the spec of the Link Last.fm dialog, which opens for a view's ask to link Last.fm
@@ -18,11 +18,11 @@ import (
 //   - linker: starts the sign-in and waits for it, or nil.
 //
 // Returns:
-//   - view.DialogSpec: the spec.
-func Spec(linker Linker) view.DialogSpec {
-	return view.DialogSpec{
-		Open: func(rt *view.Runtime, msg tea.Msg) (dialog.Dialog, tea.Cmd, bool) {
-			asked, ok := msg.(view.LinkScrobbleMsg)
+//   - panel.DialogSpec: the spec.
+func Spec(linker Linker) panel.DialogSpec {
+	return panel.DialogSpec{
+		Open: func(rt *panel.Runtime, msg tea.Msg) (dialog.Dialog, tea.Cmd, bool) {
+			asked, ok := msg.(panel.LinkScrobbleMsg)
 			switch {
 			case !ok || asked.Service != scrobble.Lastfm:
 				return nil, nil, false

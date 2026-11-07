@@ -6,7 +6,7 @@ package lineup
 import (
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	tuiview "github.com/nicholas-fedor/gofi/internal/tui/view"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 )
 
 // Kind is what a source's count counts: its albums, artists, tracks or playlists.
@@ -100,10 +100,10 @@ func (s *Lineup) PlaylistTotal(key string) (int, bool) {
 //   - kind: what the open view counts.
 //
 // Returns:
-//   - []tuiview.Choice: one entry per source, in display order.
-func (s *Lineup) SidebarChoices(kind Kind) []tuiview.Choice {
+//   - []panel.Choice: one entry per source, in display order.
+func (s *Lineup) SidebarChoices(kind Kind) []panel.Choice {
 	all := s.All()
-	entries := make([]tuiview.Choice, 0, len(all))
+	entries := make([]panel.Choice, 0, len(all))
 
 	for i := range all {
 		count, counted := s.sidebarCount(&all[i], kind)
@@ -170,11 +170,11 @@ func keepTotal(counts map[Kind]int, kind Kind, total int) {
 //   - total: reads the count the entry shows, by the source's key.
 //
 // Returns:
-//   - tuiview.Choice: the entry.
-func choiceOf(src *source.Connection, total func(key string) (int, bool)) tuiview.Choice {
+//   - panel.Choice: the entry.
+func choiceOf(src *source.Connection, total func(key string) (int, bool)) panel.Choice {
 	count, counted := total(src.Key)
 
-	return tuiview.Choice{
+	return panel.Choice{
 		Key: src.Key, Name: src.Name, Host: src.Host, Count: count, Status: src.Status, Counted: counted,
 	}
 }

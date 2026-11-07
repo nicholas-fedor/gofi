@@ -452,12 +452,12 @@ linters:
         screens-apart:
           list-mode: lax
           files:
-            - "**/internal/tui/view/*/*.go"
-            - "**/internal/tui/view/*/**/*.go"
+            - "**/internal/tui/panel/*/*.go"
+            - "**/internal/tui/panel/*/**/*.go"
             - "**/internal/tui/overlay/dialog/*/*.go"
             - "**/internal/tui/overlay/dialog/*/**/*.go"
-            - "!**/internal/tui/view/radio/*.go"
-            - "!**/internal/tui/view/albums/*.go"
+            - "!**/internal/tui/panel/radio/*.go"
+            - "!**/internal/tui/panel/albums/*.go"
             - "!$test"
             - "!**/mocks/**"
           allow:
@@ -465,7 +465,7 @@ linters:
             - github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/signin$
             - github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/status$
           deny:
-            - pkg: github.com/nicholas-fedor/gofi/internal/tui/view/
+            - pkg: github.com/nicholas-fedor/gofi/internal/tui/panel/
               desc: a screen shares what another draws through a widget, components/caption or the view contract, never by importing it, and only the TUI root composes the screens
             - pkg: github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/
               desc: a screen shares what a dialog draws through dialog/confirm, signin or status, a widget or components/caption, never by importing the dialog, and only the TUI root opens dialogs
@@ -474,15 +474,15 @@ linters:
         screens-apart-albums:
           list-mode: lax
           files:
-            - "**/internal/tui/view/albums/*.go"
+            - "**/internal/tui/panel/albums/*.go"
             - "!$test"
           allow:
             - github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/confirm$
             - github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/signin$
             - github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/status$
-            - github.com/nicholas-fedor/gofi/internal/tui/view/albums/detail$
+            - github.com/nicholas-fedor/gofi/internal/tui/panel/albums/detail$
           deny:
-            - pkg: github.com/nicholas-fedor/gofi/internal/tui/view/
+            - pkg: github.com/nicholas-fedor/gofi/internal/tui/panel/
               desc: a screen imports only its own sub-screens, and shares what another draws through a widget, components/caption or the view contract
             - pkg: github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/
               desc: a screen shares what a dialog draws through dialog/confirm, signin or status, a widget or components/caption, never by importing the dialog, and only the TUI root opens dialogs
@@ -490,15 +490,15 @@ linters:
         screens-apart-radio:
           list-mode: lax
           files:
-            - "**/internal/tui/view/radio/*.go"
+            - "**/internal/tui/panel/radio/*.go"
             - "!$test"
           allow:
             - github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/confirm$
             - github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/signin$
             - github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/status$
-            - github.com/nicholas-fedor/gofi/internal/tui/view/radio/browse$
+            - github.com/nicholas-fedor/gofi/internal/tui/panel/radio/browse$
           deny:
-            - pkg: github.com/nicholas-fedor/gofi/internal/tui/view/
+            - pkg: github.com/nicholas-fedor/gofi/internal/tui/panel/
               desc: a screen imports only its own sub-screens, and shares what another draws through a widget, components/caption or the view contract
             - pkg: github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/
               desc: a screen shares what a dialog draws through dialog/confirm, signin or status, a widget or components/caption, never by importing the dialog, and only the TUI root opens dialogs
@@ -510,7 +510,7 @@ linters:
             - "!$test"
             - "!**/mocks/**"
           deny:
-            - pkg: github.com/nicholas-fedor/gofi/internal/tui/view/
+            - pkg: github.com/nicholas-fedor/gofi/internal/tui/panel/
               desc: only the TUI composes its screens, which the rest of gofi reaches through tui.Options
             - pkg: github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/
               desc: only the TUI opens its dialogs, which the rest of gofi reaches through tui.Options
@@ -553,22 +553,22 @@ linters:
           deny:
             - pkg: github.com/nicholas-fedor/gofi/internal/source
               desc: the toolkit asks the libraries what a queue item is, such as whether it is a station, and knows no source
-        program-hosts-any-model:
+        terminal-hosts-any-model:
           list-mode: lax
           files:
-            - "**/internal/tui/program/*.go"
+            - "**/internal/tui/terminal/*.go"
           deny:
-            - pkg: github.com/nicholas-fedor/gofi/internal/tui/view
-              desc: the program package hosts any model, which brings its own views and dialogs
+            - pkg: github.com/nicholas-fedor/gofi/internal/tui/panel
+              desc: the terminal package hosts any model, which brings its own views and dialogs
             - pkg: github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/
-              desc: the program package hosts any model, which brings its own views and dialogs
+              desc: the terminal package hosts any model, which brings its own views and dialogs
         chrome-draws-values:
           list-mode: lax
           files:
             - "**/internal/tui/chrome/*.go"
             - "!$test"
           deny:
-            - pkg: github.com/nicholas-fedor/gofi/internal/tui/view
+            - pkg: github.com/nicholas-fedor/gofi/internal/tui/panel
               desc: the chrome draws what the TUI hands it as values and marks zones the TUI maps, and draws no screen
             - pkg: github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/
               desc: the chrome draws what the TUI hands it as values and marks zones the TUI maps, and draws no screen
@@ -2152,7 +2152,7 @@ linters:
         # A view's package can share its name with the domain package it shows, such as the
         # Sources view and the sources. So a view package that needs an alias takes its name and
         # view.
-        - pkg: github.com/nicholas-fedor/gofi/internal/tui/view/(\w+)
+        - pkg: github.com/nicholas-fedor/gofi/internal/tui/panel/(\w+)
           alias: ${1}view
         # A kind's leaf shares its name with the kind's driver, so a leaf that needs an alias takes
         # its kind's name and kind.
@@ -2163,10 +2163,6 @@ linters:
         # and cmd.
         - pkg: github.com/nicholas-fedor/gofi/internal/cli/cmd/(\w+)
           alias: ${1}cmd
-        # The views' contract shares its name with the TUI root's own view type, so the root
-        # imports it as tuiview.
-        - pkg: github.com/nicholas-fedor/gofi/internal/tui/view$
-          alias: tuiview
 
     inamedparam:
       # Skips check for interface methods with only a single parameter.

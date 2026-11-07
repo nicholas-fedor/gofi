@@ -15,8 +15,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/changes"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/sourcecard"
-	"github.com/nicholas-fedor/gofi/internal/tui/live"
-	tuiview "github.com/nicholas-fedor/gofi/internal/tui/view"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel"
+	"github.com/nicholas-fedor/gofi/internal/tui/screen/live"
 )
 
 // scanned lands a scan that changed the index in m, with every command it starts.
@@ -136,5 +136,5 @@ func TestLandLibrary(t *testing.T) {
 	},
 		m.view.sources.Local())
 
-	assert.False(t, m.landLibrary(tuiview.ChangedMsg{Kind: changes.KindStations}))
+	assert.False(t, m.landLibrary(panel.ChangedMsg{Kind: changes.KindStations}))
 }

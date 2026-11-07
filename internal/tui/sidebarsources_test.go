@@ -19,8 +19,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/lineup"
-	tuiview "github.com/nicholas-fedor/gofi/internal/tui/view"
-	albumsview "github.com/nicholas-fedor/gofi/internal/tui/view/albums"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel"
+	albumsview "github.com/nicholas-fedor/gofi/internal/tui/panel/albums"
 )
 
 // ctrlKey builds the key press for ctrl and a letter.
@@ -217,7 +217,7 @@ func TestMenuLiveUpdates(t *testing.T) {
 
 		choices := m.runtime(tabAlbums).Lineup.Choices
 
-		want := []tuiview.Choice{
+		want := []panel.Choice{
 			{Key: "local", Name: localName, Count: 40, Status: source.StatusConnected, Counted: true},
 			{Key: "server:1", Name: "server 1", Count: 0, Status: source.StatusSignIn, Counted: false},
 			{Key: "server:2", Name: "server 2", Count: 0, Status: source.StatusUnchecked, Counted: false},
@@ -255,7 +255,7 @@ func TestMenuEntries(t *testing.T) {
 	set.Tallied("s0", lineup.Albums, 1046)
 	set.Tallied("s2", lineup.Albums, 0)
 
-	assert.Equal(t, []tuiview.Choice{
+	assert.Equal(t, []panel.Choice{
 		{Key: "s0", Name: "source 0", Host: "", Count: 1046, Status: source.StatusUnchecked, Counted: true},
 		{Key: "s1", Name: "source 1", Host: "", Count: 0, Status: source.StatusOffline, Counted: false},
 		{Key: "s2", Name: "source 2", Host: "music.home.lan", Count: 0, Status: source.StatusUnchecked, Counted: true},

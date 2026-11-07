@@ -10,8 +10,8 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/ipc/tty"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/tui/live"
-	"github.com/nicholas-fedor/gofi/internal/tui/program"
+	"github.com/nicholas-fedor/gofi/internal/tui/screen/live"
+	"github.com/nicholas-fedor/gofi/internal/tui/terminal"
 )
 
 // hostedModel is the model as a program hosts it, with the playback snapshots it follows while it
@@ -25,7 +25,7 @@ type hostedModel struct {
 }
 
 // A program hosts the model.
-var _ program.Hosted = hostedModel{Model: nil, states: nil}
+var _ terminal.Hosted = hostedModel{Model: nil, states: nil}
 
 // Run runs the model in a bubbletea program until the user quits or ctx is canceled, which quits
 // the program as a detachMsg does. The program hears what reaches the TUI from outside it: the
@@ -45,7 +45,7 @@ var _ program.Hosted = hostedModel{Model: nil, states: nil}
 func Run(ctx context.Context, model *Model, states playback.Subscriber, term *tty.Terminal) error {
 	hosted := hostedModel{Model: model, states: states}
 
-	return program.Run(ctx, hosted, term) //nolint:wrapcheck // The program names its failure itself.
+	return terminal.Run(ctx, hosted, term) //nolint:wrapcheck // The program names its failure itself.
 }
 
 // Detach returns the message that quits the TUI as its program's context ends, leaving gofi

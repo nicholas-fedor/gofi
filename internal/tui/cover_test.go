@@ -20,8 +20,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/toast"
-	"github.com/nicholas-fedor/gofi/internal/tui/view/artists"
-	"github.com/nicholas-fedor/gofi/internal/tui/view/nowplaying"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/artists"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/nowplaying"
 )
 
 // TestNowPlayingInModel covers the Now playing view in the model:

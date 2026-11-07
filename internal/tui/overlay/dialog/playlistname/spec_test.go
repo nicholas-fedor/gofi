@@ -13,7 +13,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/confirm"
-	"github.com/nicholas-fedor/gofi/internal/tui/view"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 )
 
 // fakeLibrary keeps no playlists, and creates and renames each one it is asked to.
@@ -55,22 +55,22 @@ func (*fakeLibrary) Rename(_ context.Context, _, newName string) (playlists.Play
 func TestSpec(t *testing.T) {
 	t.Parallel()
 
-	rt := &view.Runtime{}
+	rt := &panel.Runtime{}
 	spec := Spec(&fakeLibrary{})
 
-	opened, _, ok := spec.Open(rt, view.NewPlaylistMsg{Then: nil})
+	opened, _, ok := spec.Open(rt, panel.NewPlaylistMsg{Then: nil})
 	require.True(t, ok)
 	created, isName := opened.(*Dialog)
 	require.True(t, isName)
 	assert.Equal(t, NewTitle, created.Title())
 
-	opened, _, ok = spec.Open(rt, view.RenamePlaylistMsg{Name: "Late Night"})
+	opened, _, ok = spec.Open(rt, panel.RenamePlaylistMsg{Name: "Late Night"})
 	require.True(t, ok)
 	renamed, isName := opened.(*Dialog)
 	require.True(t, isName)
 	assert.Equal(t, "Late Night", renamed.Name())
 
-	opened, _, ok = spec.Open(rt, view.DeletePlaylistMsg{Delete: nil, Title: "Late Night", Details: "3 tracks · 9 min"})
+	opened, _, ok = spec.Open(rt, panel.DeletePlaylistMsg{Delete: nil, Title: "Late Night", Details: "3 tracks · 9 min"})
 	require.True(t, ok)
 
 	question, isPanel := opened.(confirm.Panel)
@@ -78,7 +78,7 @@ func TestSpec(t *testing.T) {
 	assert.Equal(t, "Delete Late Night", question.Title())
 	assert.Equal(t, "3 tracks · 9 min", question.Lines()[0].Text)
 
-	opened, _, ok = Spec(nil).Open(rt, view.RenamePlaylistMsg{Name: "Late Night"})
+	opened, _, ok = Spec(nil).Open(rt, panel.RenamePlaylistMsg{Name: "Late Night"})
 	assert.True(t, ok, "the ask is taken")
 	assert.Nil(t, opened, "gofi keeps no playlists to rename")
 

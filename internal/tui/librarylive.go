@@ -11,8 +11,8 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/lineup"
-	"github.com/nicholas-fedor/gofi/internal/tui/live"
-	tuiview "github.com/nicholas-fedor/gofi/internal/tui/view"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel"
+	"github.com/nicholas-fedor/gofi/internal/tui/screen/live"
 )
 
 // localCountMsg delivers how many albums, artists and tracks the local files hold, at startup and
@@ -93,5 +93,5 @@ func (m *Model) relistLocal() tea.Cmd {
 
 	m.lineup.Refresh()
 
-	return m.relist(tuiview.Rescanned)
+	return m.relist(panel.Rescanned)
 }

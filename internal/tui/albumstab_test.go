@@ -32,8 +32,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/lineup"
 	"github.com/nicholas-fedor/gofi/internal/tui/mocks"
-	tuiview "github.com/nicholas-fedor/gofi/internal/tui/view"
-	albumsview "github.com/nicholas-fedor/gofi/internal/tui/view/albums"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel"
+	albumsview "github.com/nicholas-fedor/gofi/internal/tui/panel/albums"
 )
 
 // TestAlbumsSourceSet covers the lineup as the Albums view lists under it: its generation, a
@@ -461,7 +461,7 @@ func loadedAlbumDetail(t *testing.T, album *catalog.Album, tracks []catalog.Trac
 	s := newBoardAlbums(t, &source.Connection{Browser: files, Key: album.Source, Name: localName}, layout.FullMinWidth, 36)
 
 	s.Resize(layout.Rect{Col: 0, Row: 0, Width: layout.FullMinWidth - layout.SidebarWidth, Height: height})
-	opened, ok := s.Update(tuiview.OpenAlbumMsg{Album: *album})
+	opened, ok := s.Update(panel.OpenAlbumMsg{Album: *album})
 	require.True(t, ok)
 	settleAlbums(t, s, opened)
 
@@ -477,7 +477,7 @@ func TestAlbumDetailMarks(t *testing.T) {
 	t.Parallel()
 
 	pal := designtest.Palette(t)
-	panel := designtest.DetailPanel()
+	area := designtest.DetailPanel()
 	vw := view{tabs: tabSpecs(), albums: detailBoardState(t), marks: marks.New()}
 	album := designtest.DetailAlbum()
 	track := designtest.DetailTracks()[0]
@@ -488,11 +488,11 @@ func TestAlbumDetailMarks(t *testing.T) {
 	cv := canvas.New(140, 40, pal.Base)
 	st := playback.State{}
 
-	vw.albums.Draw(cv, &panel, vw.frame(&st), pal)
+	vw.albums.Draw(cv, &area, vw.frame(&st), pal)
 
 	rows := strings.Split(cv.Plain(), "\n")
-	assert.Contains(t, rows[panel.Row+2], "Mezzanine "+style.GlyphFavorite)
-	assert.Contains(t, rows[panel.Row+13], style.EdgeVertical+style.GlyphFavorite+"  1  Angel")
+	assert.Contains(t, rows[area.Row+2], "Mezzanine "+style.GlyphFavorite)
+	assert.Contains(t, rows[area.Row+13], style.EdgeVertical+style.GlyphFavorite+"  1  Angel")
 }
 
 // TestDetailButtons covers the album detail's buttons:

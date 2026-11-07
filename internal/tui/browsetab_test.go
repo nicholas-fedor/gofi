@@ -28,7 +28,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/mocks"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/toast"
-	"github.com/nicholas-fedor/gofi/internal/tui/view/radio/browse"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/radio/browse"
 )
 
 // Browse's cells at 120 columns.

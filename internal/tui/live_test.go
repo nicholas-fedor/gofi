@@ -14,9 +14,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/changes"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
-	"github.com/nicholas-fedor/gofi/internal/tui/live"
-	tuiview "github.com/nicholas-fedor/gofi/internal/tui/view"
-	albumsview "github.com/nicholas-fedor/gofi/internal/tui/view/albums"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel"
+	albumsview "github.com/nicholas-fedor/gofi/internal/tui/panel/albums"
+	"github.com/nicholas-fedor/gofi/internal/tui/screen/live"
 )
 
 // TestSettingsChanged covers the model following the settings. A theme the screen does not show
@@ -89,12 +89,12 @@ func TestRadioReload(t *testing.T) {
 
 	m, _ := fullTestModel(t)
 
-	_, cmd := m.Update(tuiview.ChangedMsg{Kind: changes.KindStations})
+	_, cmd := m.Update(panel.ChangedMsg{Kind: changes.KindStations})
 	assert.Nil(t, cmd, "a Radio view that never listed its stations lists them when it opens")
 
 	drain(t, m, m.view.radio.Load())
 
-	_, cmd = m.Update(tuiview.ChangedMsg{Kind: changes.KindStations})
+	_, cmd = m.Update(panel.ChangedMsg{Kind: changes.KindStations})
 	require.NotNil(t, cmd)
 
 	_, ok := m.view.radio.Update(cmd())

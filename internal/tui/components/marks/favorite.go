@@ -19,7 +19,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/toast"
-	"github.com/nicholas-fedor/gofi/internal/tui/view"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 )
 
 // Library is the part of the favorites the favorite key changes.
@@ -110,7 +110,7 @@ func (f *Favorites) Land(msg tea.Msg) (tea.Cmd, bool) {
 	}
 
 	if toggled.err != nil {
-		return view.Ask(view.ToastMsg{
+		return panel.Ask(panel.ToastMsg{
 			Err: toggled.err, Title: favoriteFailedTitle, Body: toast.LogBody, Kind: toast.Error,
 		}), true
 	}
@@ -128,11 +128,11 @@ func (f *Favorites) Land(msg tea.Msg) (tea.Cmd, bool) {
 
 	body := format.Join(toggled.fav.Title, toggled.fav.Artist)
 
-	return tea.Batch(view.Ask(view.ToastMsg{Err: nil, Title: title, Body: body, Kind: toast.Info}),
-		view.Ask(view.ChangedMsg{Kind: changes.KindFavorites})), true
+	return tea.Batch(panel.Ask(panel.ToastMsg{Err: nil, Title: title, Body: body, Kind: toast.Info}),
+		panel.Ask(panel.ChangedMsg{Kind: changes.KindFavorites})), true
 }
 
-// Remove unmarks a favorite at once, as a view's [view.UnfavorMsg] asks.
+// Remove unmarks a favorite at once, as a view's [panel.UnfavorMsg] asks.
 //
 // Parameters:
 //   - fav: the favorite.
@@ -165,7 +165,7 @@ func (f *Favorites) Remove(fav favorites.Favorite) tea.Cmd {
 //
 // Returns:
 //   - tea.Cmd: the change, whose outcome Land takes in, or nil while gofi keeps no favorites.
-func (f *Favorites) Toggle(row *view.Row) tea.Cmd {
+func (f *Favorites) Toggle(row *panel.Row) tea.Cmd {
 	lib, kept := f.lib, f.kept
 	if lib == nil {
 		return nil
@@ -222,7 +222,7 @@ func (f *Favorites) toggleFound(found *directory.Station) tea.Cmd {
 
 		switch {
 		case errors.Is(err, stations.ErrExists):
-			return view.ToastMsg{Err: nil, Title: caption.StationKept, Body: entry.Name, Kind: toast.Info}
+			return panel.ToastMsg{Err: nil, Title: caption.StationKept, Body: entry.Name, Kind: toast.Info}
 		case err != nil:
 			return toggledMsg{err: err, fav: fav, stream: "", added: false}
 		default:
@@ -257,7 +257,7 @@ func toggled(ctx context.Context, lib Library, fav *favorites.Favorite) toggledM
 // Returns:
 //   - favorites.Favorite: the favorite.
 //   - error: why the row is no favorite gofi keeps.
-func favoriteOf(ctx context.Context, lib Library, kept Stations, row *view.Row) (favorites.Favorite, error) {
+func favoriteOf(ctx context.Context, lib Library, kept Stations, row *panel.Row) (favorites.Favorite, error) {
 	switch {
 	case row.Favorite != nil:
 		return *row.Favorite, nil
@@ -297,7 +297,7 @@ func favoriteOf(ctx context.Context, lib Library, kept Stations, row *view.Row) 
 // Returns:
 //   - favorites.Favorite: the favorite.
 //   - error: why the row is no favorite gofi keeps.
-func listedFavorite(row *view.Row) (favorites.Favorite, error) {
+func listedFavorite(row *panel.Row) (favorites.Favorite, error) {
 	switch row.Kind {
 	case favorites.KindAlbum:
 		return favorites.FromAlbum(&row.Album), nil

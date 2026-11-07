@@ -11,7 +11,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/toast"
-	playlistsview "github.com/nicholas-fedor/gofi/internal/tui/view/playlists"
+	playlistsview "github.com/nicholas-fedor/gofi/internal/tui/panel/playlists"
 )
 
 // tracksMsg reports how loading an album's tracks for play or add went, and how the controller

@@ -11,7 +11,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
-	"github.com/nicholas-fedor/gofi/internal/tui/view"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 )
 
 // TestSpec covers the Import theme ask: the dialog, no dialog while gofi has nothing to import
@@ -20,20 +20,20 @@ func TestSpec(t *testing.T) {
 	t.Parallel()
 
 	themes := func() []*theme.Theme { return designtest.BuiltinThemes(t) }
-	rt := &view.Runtime{Run: designtest.Run(t)}
+	rt := &panel.Runtime{Run: designtest.Run(t)}
 	spec := Spec(designtest.NewThemeKeeper(nil), themes)
 
-	opened, cmd, ok := spec.Open(rt, view.ImportThemeMsg{})
+	opened, cmd, ok := spec.Open(rt, panel.ImportThemeMsg{})
 	require.True(t, ok)
 	assert.Nil(t, cmd)
 	assert.IsType(t, &Dialog{}, opened)
 
-	opened, cmd, ok = Spec(nil, themes).Open(rt, view.ImportThemeMsg{})
+	opened, cmd, ok = Spec(nil, themes).Open(rt, panel.ImportThemeMsg{})
 	assert.True(t, ok)
 	assert.Nil(t, opened, "nothing imports themes")
 	assert.Nil(t, cmd)
 
-	_, _, ok = spec.Open(rt, view.EditThemeMsg{Theme: nil, InPlace: false})
+	_, _, ok = spec.Open(rt, panel.EditThemeMsg{Theme: nil, InPlace: false})
 	assert.False(t, ok)
 	assert.Nil(t, spec.Land)
 }

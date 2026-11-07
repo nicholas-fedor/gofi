@@ -14,7 +14,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
-	"github.com/nicholas-fedor/gofi/internal/tui/live"
+	"github.com/nicholas-fedor/gofi/internal/tui/screen/live"
 )
 
 // TestQuitFilter covers what an attached TUI's quit stops. Q, shift+q and ctrl+c stop gofi serve. q

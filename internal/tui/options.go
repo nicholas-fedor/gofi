@@ -27,16 +27,16 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
-	"github.com/nicholas-fedor/gofi/internal/tui/live"
 	accountdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account"
 	keyringdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/keyring"
 	stationdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/station"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/stationimport"
 	welcomedialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/welcome"
-	"github.com/nicholas-fedor/gofi/internal/tui/view/radio"
-	"github.com/nicholas-fedor/gofi/internal/tui/view/radio/browse"
-	settingsview "github.com/nicholas-fedor/gofi/internal/tui/view/settings"
-	sourcesview "github.com/nicholas-fedor/gofi/internal/tui/view/sources"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/radio"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/radio/browse"
+	settingsview "github.com/nicholas-fedor/gofi/internal/tui/panel/settings"
+	sourcesview "github.com/nicholas-fedor/gofi/internal/tui/panel/sources"
+	"github.com/nicholas-fedor/gofi/internal/tui/screen/live"
 )
 
 // StationEditor adds, changes and removes the radio stations the Radio view lists, and reads the

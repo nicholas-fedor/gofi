@@ -18,7 +18,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/toast"
-	settingsview "github.com/nicholas-fedor/gofi/internal/tui/view/settings"
+	settingsview "github.com/nicholas-fedor/gofi/internal/tui/panel/settings"
 )
 
 // scrobbleChangedMsg tells the Settings view that a scrobbling service was linked or unlinked,

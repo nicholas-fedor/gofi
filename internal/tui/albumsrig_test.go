@@ -20,7 +20,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
-	albumsview "github.com/nicholas-fedor/gofi/internal/tui/view/albums"
+	albumsview "github.com/nicholas-fedor/gofi/internal/tui/panel/albums"
 )
 
 // TestNoLoadBeforeResize covers Init asking no server for anything, so gofi contacts no server at

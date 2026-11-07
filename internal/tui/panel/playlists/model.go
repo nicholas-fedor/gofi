@@ -1,0 +1,296 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package playlists
+
+import (
+	"context"
+
+	tea "charm.land/bubbletea/v2"
+
+	"github.com/nicholas-fedor/gofi/internal/catalog"
+	"github.com/nicholas-fedor/gofi/internal/library/playlists"
+	"github.com/nicholas-fedor/gofi/internal/library/stations"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
+	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/grid"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/list"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel"
+)
+
+// Source is a source the Playlists view lists: its key, its display name and its playlists.
+type Source struct {
+	// Lists lists the source's playlists and their tracks.
+	Lists source.PlaylistBrowser
+	// Warm knows which of the source's tracks cannot play, or is nil for a source that never
+	// finds out ahead of playing.
+	Warm source.Warmer
+	// Refresh drops what the source's browser keeps, so its listings are asked for again, or is
+	// nil for a source that keeps nothing.
+	Refresh func()
+	// Key is the source's key, such as "gofi" or "youtube:4".
+	Key string
+	// Name is the source's display name, such as "Navidrome".
+	Name string
+	// Count is how many playlists the source keeps, once Counted.
+	Count int
+	// Status is what the last call said about the source.
+	Status source.Status
+	// Counted reports whether Count is known.
+	Counted bool
+}
+
+// StationFinder finds a station the user added, by its ID as a favorite or a play names it.
+type StationFinder interface {
+	// Find returns the station with an ID.
+	Find(ctx context.Context, ref string) (stations.Station, error)
+}
+
+// Library is gofi's own playlists, as the Playlists view, its detail and the Add to playlist menu
+// read and change them.
+type Library interface {
+	// List returns every playlist, by name without case.
+	List(ctx context.Context) ([]playlists.Playlist, error)
+	// Entries returns one page of a playlist's entries, each with whether it can still play.
+	Entries(ctx context.Context, id int64, query catalog.ListQuery) (catalog.Page[playlists.Entry], error)
+	// Items returns the queue items that play the entries of a playlist that can still play.
+	Items(ctx context.Context, id int64) ([]queue.Item, int, error)
+	// Add appends items to a playlist.
+	Add(ctx context.Context, name string, items []queue.Item) (playlists.Added, error)
+	// Remove removes the entries at positions from a playlist.
+	Remove(ctx context.Context, name string, positions []int) (playlists.Playlist, error)
+	// Move moves the entry at from to to in a playlist.
+	Move(ctx context.Context, name string, from, to int) (playlists.Playlist, error)
+	// Delete deletes a playlist, by its ID and the count of entries its question showed.
+	Delete(ctx context.Context, id int64, count int) (playlists.Playlist, error)
+}
+
+// Deps is what the Playlists view lists from and drives outside itself.
+type Deps struct {
+	// Library is gofi's own playlists, whose keys edit them, or nil while gofi keeps none.
+	Library Library
+	// Builtins lists the rows of gofi's built-in lists, Favorites and Recently played, which
+	// gofi's own playlists list first. It is nil while gofi keeps no playlists.
+	Builtins Builtins
+	// Sources returns the sources the view lists, in its source menu's order.
+	Sources func() []Source
+	// Load turns a load of a playlist's tracks for a key into a command that runs outside the
+	// update loop: items loads them as queue items, and act hands them to the controller. The
+	// command reports how both went for the source with key in the lineup's generation gen. It names
+	// the playlist when its tracks do not load.
+	Load func(
+		key string, gen uint64, items func(ctx context.Context) ([]queue.Item, error),
+		act func(ctx context.Context, items []queue.Item) error,
+	) tea.Cmd
+	// SourceName names a source as the sidebar lists it, for the rows of gofi's own lists.
+	SourceName func(key string) string
+	// Stations finds the stations of Favorites and Recently played, which enter plays, or is nil
+	// while gofi keeps no stations here.
+	Stations StationFinder
+}
+
+// State is the state of the Playlists view. It holds the source it lists, which it chooses apart
+// from the active source of the Albums, Artists and Tracks views. It holds its listing of that
+// source's playlists and the playlist detail that opens from it. Its requests run under a
+// generation of their own, so switching the active source never cancels them. Choosing another
+// playlist source or refreshing it cancels the requests before it.
+//
+// It holds no lock, so only the update loop may use it.
+type State struct {
+	// deps is what the view lists from and drives beside the runtime.
+	deps Deps
+	// ctx bounds the requests of the current generation.
+	ctx context.Context //nolint:containedctx // A generation's requests stop together when the next one starts.
+	// rt is how the view reaches the lineup, the player, the clock and the TUI.
+	rt *panel.Runtime
+	// cancel ends ctx.
+	cancel context.CancelFunc
+	// playlists lists the source's playlists, which its rows hold as albums, under the view's
+	// own generation.
+	playlists *list.List[catalog.Album]
+	// detail is the playlist detail, which shows in place of the listing while it is open, or nil
+	// while the listing shows.
+	detail *openPlaylist
+	// key is the key of the source the view lists, or "" until the view first opens.
+	key string
+	// source is the display name of the source the view lists, such as "Navidrome".
+	source string
+	// pickers is the source and sort pickers in the listing's top border, with the source menu.
+	pickers panel.Pickers
+	// grid is the cover grid, which shows in place of the list while it is on.
+	grid grid.State
+	// gen counts the generations, starting at 1.
+	gen uint64
+	// height is the height of the main panel, including its border, which the detail fits.
+	height int
+	// creates reports whether the list ends with a row that creates a playlist, as the list of
+	// gofi's own playlists does once it has loaded.
+	creates bool
+}
+
+// sources is the source side of the Playlists view's pickers. Its source menu offers the sources
+// that keep playlists, each with its playlist count, and a pick or a step lists another of them
+// in the view alone, apart from the active source the other tabs list.
+type sources struct {
+	// state is the view.
+	state *State
+}
+
+// The Playlists view is a tab's view.
+var _ panel.View = (*State)(nil)
+
+// The Playlists view's sources serve its pickers.
+var _ panel.Sources = sources{state: nil}
+
+// New returns the Playlists view with no source chosen yet and its first generation started.
+//
+// Parameters:
+//   - rt: the context the generations derive from, the lineup the view reports to, the player
+//     its keys drive, how its work and calls run, which tracks cannot play, and the clock.
+//   - deps: gofi's own playlists, the sources it lists, how its loads run, and the sources'
+//     names.
+//
+// Returns:
+//   - *State: the view.
+func New(rt *panel.Runtime, deps Deps) *State {
+	ctx, cancel := context.WithCancel(rt.Ctx)
+
+	state := &State{
+		rt: rt, deps: deps, ctx: ctx, cancel: cancel, key: "", gen: 1, detail: nil,
+		playlists: list.New(func(page list.PageMsg[catalog.Album]) tea.Msg { return pageMsg{PageMsg: page} }),
+		source:    "", grid: grid.New(), pickers: panel.Pickers{}, height: 0, creates: false,
+	}
+
+	state.pickers = panel.NewPickers(sources{state: state}, nil)
+
+	return state
+}
+
+// Choices returns the sources that keep playlists, in the source menu's order.
+//
+// Returns:
+//   - []panel.Choice: the sources.
+func (o sources) Choices() []panel.Choice {
+	listed := o.state.deps.Sources()
+	choices := make([]panel.Choice, 0, len(listed))
+
+	for i := range listed {
+		src := &listed[i]
+
+		choices = append(choices, panel.Choice{
+			Key: src.Key, Name: src.Name, Host: "", Count: src.Count, Status: src.Status, Counted: src.Counted,
+		})
+	}
+
+	return choices
+}
+
+// Choose lists the source with key.
+//
+// Parameters:
+//   - key: the source.
+//
+// Returns:
+//   - tea.Cmd: the commands for its first pages, or nil when the view lists it already.
+func (o sources) Choose(key string) tea.Cmd {
+	return o.state.Choose(key)
+}
+
+// Listed returns the key of the source the view lists.
+//
+// Returns:
+//   - string: the key, or "" before the view first opens.
+func (o sources) Listed() string {
+	return o.state.key
+}
+
+// Step lists the source by places after the one listed, or before it for a negative by.
+//
+// Parameters:
+//   - by: the places.
+//
+// Returns:
+//   - tea.Cmd: the commands for its first pages, or nil.
+func (o sources) Step(by int) tea.Cmd {
+	return o.state.Step(by)
+}
+
+// bump starts a new generation and cancels the requests of the current one.
+func (s *State) bump() {
+	s.cancel()
+
+	//nolint:fatcontext // Every generation derives from the parent, never from the one before it.
+	s.ctx, s.cancel = context.WithCancel(s.rt.Ctx)
+	s.gen++
+}
+
+// generation returns the current generation, for the requests made for the view's source.
+//
+// Returns:
+//   - [context.Context]: bounds the generation's requests. It ends at the next bump.
+//   - uint64: the generation, which answers carry so stale ones can be dropped.
+func (s *State) generation() (context.Context, uint64) {
+	return s.ctx, s.gen
+}
+
+// name names the source the view lists and readies the row that creates a playlist, which ends
+// the list of gofi's own playlists.
+//
+// Parameters:
+//   - src: the source.
+func (s *State) name(src *Source) {
+	s.key, s.source, s.creates = src.Key, src.Name, src.Key == source.PlaylistsKey
+
+	trail := 0
+	if s.creates {
+		trail = 1
+	}
+
+	s.playlists.Trail(trail)
+}
+
+// noted sets the status of a source from the outcome of a call the view made for it. The call
+// runs under the view's own generation, so the status goes in under the lineup's current
+// generation.
+//
+// Parameters:
+//   - key: the key of the source.
+//   - err: the call's error, or nil.
+func (s *State) noted(key string, err error) {
+	_, gen := s.rt.Lineup.Generation()
+
+	s.rt.Lineup.Report(gen, key, err)
+}
+
+// show lists another source from its first playlist. It names the source and empties the
+// listing, the cursor and the scroll position. It closes the detail and starts a new generation.
+// gofi's own playlists end with the row that creates one.
+//
+// Parameters:
+//   - src: the source.
+func (s *State) show(src *Source) {
+	s.name(src)
+
+	s.detail = nil
+	s.grid.Rewind()
+	s.bump()
+	s.playlists.Reset(src.Key, s.gen, playlistPager(src.Lists))
+}
+
+// sourceOf returns the source the view lists under key, as the sources read now give it.
+//
+// Parameters:
+//   - key: the key of the source.
+//
+// Returns:
+//   - Source: the source.
+//   - bool: false when no source the view lists has key.
+func (s *State) sourceOf(key string) (Source, bool) {
+	for _, src := range s.deps.Sources() {
+		if src.Key == key {
+			return src, true
+		}
+	}
+
+	return Source{Lists: nil, Warm: nil, Refresh: nil, Key: "", Name: "", Count: 0, Status: 0, Counted: false}, false
+}

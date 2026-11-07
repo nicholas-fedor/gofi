@@ -23,11 +23,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/lineup"
-	"github.com/nicholas-fedor/gofi/internal/tui/live"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/toast"
-	tuiview "github.com/nicholas-fedor/gofi/internal/tui/view"
-	playlistsview "github.com/nicholas-fedor/gofi/internal/tui/view/playlists"
-	"github.com/nicholas-fedor/gofi/internal/tui/view/queue"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel"
+	playlistsview "github.com/nicholas-fedor/gofi/internal/tui/panel/playlists"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/queue"
+	"github.com/nicholas-fedor/gofi/internal/tui/screen/live"
 	"github.com/nicholas-fedor/gofi/internal/tui/warm"
 )
 
@@ -154,7 +154,7 @@ func newModel(ctx context.Context, ctrl Controls, opts *modelOptions) *Model {
 
 	model.registerParts(lists)
 
-	model.view.nextList = queue.New(&tuiview.Runtime{
+	model.view.nextList = queue.New(&panel.Runtime{
 		Ctx: ctx, Run: model.run, Player: ctrl, Lineup: nil, Favorites: nil, Call: model.call, Load: model.loadItems,
 		State: model.snapshot, Gone: nil, Now: nil,
 	})
@@ -168,7 +168,7 @@ func newModel(ctx context.Context, ctrl Controls, opts *modelOptions) *Model {
 	model.repaint()
 
 	if opts.Welcome {
-		model.opening, _ = model.dialogAsk(tuiview.WelcomeMsg{}) //nolint:contextcheck // The runtime carries ctx.
+		model.opening, _ = model.dialogAsk(panel.WelcomeMsg{}) //nolint:contextcheck // The runtime carries ctx.
 	}
 
 	return model
@@ -382,7 +382,7 @@ func (m *Model) setState(st *playback.State) tea.Cmd {
 
 	m.view.cursor = min(m.view.cursor, max(len(m.state.UpNext())-1, 0))
 
-	return tea.Batch(cmd, m.view.partsAll(tuiview.PlaybackMsg{State: &m.state}))
+	return tea.Batch(cmd, m.view.partsAll(panel.PlaybackMsg{State: &m.state}))
 }
 
 // snapshot returns the latest playback snapshot the model took, which the Queue view and the

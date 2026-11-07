@@ -7,18 +7,18 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
-	"github.com/nicholas-fedor/gofi/internal/tui/view"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 )
 
 // Spec returns the spec of the dialog that asks before something is done, as a view's
-// [view.ConfirmMsg] words it. Its outcome is the ask's own.
+// [panel.ConfirmMsg] words it. Its outcome is the ask's own.
 //
 // Returns:
-//   - view.DialogSpec: the spec.
-func Spec() view.DialogSpec {
-	return view.DialogSpec{
-		Open: func(_ *view.Runtime, msg tea.Msg) (dialog.Dialog, tea.Cmd, bool) {
-			asked, ok := msg.(view.ConfirmMsg)
+//   - panel.DialogSpec: the spec.
+func Spec() panel.DialogSpec {
+	return panel.DialogSpec{
+		Open: func(_ *panel.Runtime, msg tea.Msg) (dialog.Dialog, tea.Cmd, bool) {
+			asked, ok := msg.(panel.ConfirmMsg)
 			if !ok {
 				return nil, nil, false
 			}

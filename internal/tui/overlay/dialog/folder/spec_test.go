@@ -12,7 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/confirm"
-	"github.com/nicholas-fedor/gofi/internal/tui/view"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 )
 
 // TestSpec covers the music folders' asks:
@@ -23,17 +23,17 @@ import (
 func TestSpec(t *testing.T) {
 	t.Parallel()
 
-	rt := &view.Runtime{Run: func(fn func(ctx context.Context) tea.Msg) tea.Cmd {
+	rt := &panel.Runtime{Run: func(fn func(ctx context.Context) tea.Msg) tea.Cmd {
 		return func() tea.Msg { return fn(t.Context()) }
 	}}
 
-	opened, cmd, ok := Spec().Open(rt, view.AddFolderMsg{Keep: func(string) tea.Cmd { return nil }})
+	opened, cmd, ok := Spec().Open(rt, panel.AddFolderMsg{Keep: func(string) tea.Cmd { return nil }})
 	require.True(t, ok)
 	assert.Nil(t, cmd)
 	assert.IsType(t, &Dialog{}, opened)
 
 	removed := false
-	ask := view.RemoveFolderMsg{
+	ask := panel.RemoveFolderMsg{
 		Remove: func() tea.Cmd { removed = true; return nil }, Folder: "/srv/music", Others: true,
 	}
 

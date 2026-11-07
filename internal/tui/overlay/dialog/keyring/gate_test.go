@@ -15,7 +15,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
-	"github.com/nicholas-fedor/gofi/internal/tui/view"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 )
 
 // errGate is a failure of the store that is none of the ones the gate tells apart.
@@ -52,11 +52,11 @@ func (*fakeKeeper) KeepSecretsFile(context.Context, secrets.Asker) error {
 //   - t: the test.
 //
 // Returns:
-//   - *view.Runtime: the runtime.
-func testRuntime(t *testing.T) *view.Runtime {
+//   - *panel.Runtime: the runtime.
+func testRuntime(t *testing.T) *panel.Runtime {
 	t.Helper()
 
-	return &view.Runtime{Ctx: t.Context(), Run: func(fn func(ctx context.Context) tea.Msg) tea.Cmd {
+	return &panel.Runtime{Ctx: t.Context(), Run: func(fn func(ctx context.Context) tea.Msg) tea.Cmd {
 		return func() tea.Msg { return fn(t.Context()) }
 	}}
 }
@@ -108,7 +108,7 @@ func TestGateOpen(t *testing.T) {
 	t.Parallel()
 
 	rt := testRuntime(t)
-	ask := view.SecretsMsg{Then: waitingMsg{}, Err: nil}
+	ask := panel.SecretsMsg{Then: waitingMsg{}, Err: nil}
 
 	_, cmd, ok := Spec(Deps{Keeper: &fakeKeeper{}, Refused: func() bool { return true }}).Open(rt, ask)
 	require.True(t, ok)
@@ -125,7 +125,7 @@ func TestGateOpen(t *testing.T) {
 	require.True(t, isChecked)
 	require.NoError(t, checked.err)
 
-	_, cmd, _ = spec.Open(rt, view.SecretsMsg{Then: waitingMsg{}, Err: secrets.ErrUnavailable})
+	_, cmd, _ = spec.Open(rt, panel.SecretsMsg{Then: waitingMsg{}, Err: secrets.ErrUnavailable})
 	assert.Equal(t, []tea.Msg{askMsg{err: nil, then: waitingMsg{}, choice: FileControl}}, delivered(cmd))
 
 	opened, _, ok := spec.Open(rt, askMsg{err: nil, then: waitingMsg{}, choice: RetryControl})
@@ -172,14 +172,14 @@ func TestGateLand(t *testing.T) {
 	}
 
 	cmd, _ = land(rt, checkedMsg{err: errGate, then: waiting, choice: FileControl})
-	assert.Equal(t, []tea.Msg{view.LogMsg{Err: errGate, Msg: "the secrets store did not open"}, waiting}, delivered(cmd))
+	assert.Equal(t, []tea.Msg{panel.LogMsg{Err: errGate, Msg: "the secrets store did not open"}, waiting}, delivered(cmd))
 
 	cmd, _ = land(rt, keptMsg{err: nil, then: waiting, picked: true})
-	assert.Equal(t, []tea.Msg{waiting, view.StoreChangedMsg{}}, delivered(cmd))
+	assert.Equal(t, []tea.Msg{waiting, panel.StoreChangedMsg{}}, delivered(cmd))
 
 	cmd, _ = land(rt, keptMsg{err: secrets.ErrPassphraseMismatch, then: waiting, picked: true})
 	assert.Equal(t, []tea.Msg{
-		view.LogMsg{Err: secrets.ErrPassphraseMismatch, Msg: "could not keep credentials in the secrets file"},
+		panel.LogMsg{Err: secrets.ErrPassphraseMismatch, Msg: "could not keep credentials in the secrets file"},
 		askMsg{err: secrets.ErrPassphraseMismatch, then: waiting, choice: FileControl},
 	}, delivered(cmd))
 

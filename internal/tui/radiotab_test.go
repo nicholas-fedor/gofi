@@ -21,10 +21,10 @@ import (
 	stationdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/station"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/stationimport"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/toast"
-	"github.com/nicholas-fedor/gofi/internal/tui/view/radio"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/radio"
 
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
-	"github.com/nicholas-fedor/gofi/internal/tui/view/radio/browse"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/radio/browse"
 )
 
 // errEditor stands in for a station the editor refuses.

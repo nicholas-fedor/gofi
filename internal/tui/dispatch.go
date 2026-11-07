@@ -6,9 +6,9 @@ package tui
 import (
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/nicholas-fedor/gofi/internal/tui/live"
-	tuiview "github.com/nicholas-fedor/gofi/internal/tui/view"
-	sourcesview "github.com/nicholas-fedor/gofi/internal/tui/view/sources"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel"
+	sourcesview "github.com/nicholas-fedor/gofi/internal/tui/panel/sources"
+	"github.com/nicholas-fedor/gofi/internal/tui/screen/live"
 )
 
 // part takes a message the TUI dispatches, and reports whether it took it.
@@ -69,17 +69,17 @@ func (m *Model) parts() []part {
 //   - bool: whether the message was such an ask.
 func (m *Model) navigate(msg tea.Msg) (tea.Cmd, bool) {
 	switch msg := msg.(type) {
-	case tuiview.OpenArtistMsg:
+	case panel.OpenArtistMsg:
 		return m.openArtist(&msg.Artist), true
-	case tuiview.CloseArtistMsg:
+	case panel.CloseArtistMsg:
 		return m.leaveArtist(), true
-	case tuiview.OpenAlbumMsg:
+	case panel.OpenAlbumMsg:
 		return m.openAlbum(&msg.Album), true
-	case tuiview.ActivateSourceMsg:
+	case panel.ActivateSourceMsg:
 		return m.activateSource(msg), true
-	case tuiview.LibrarySettingsMsg:
+	case panel.LibrarySettingsMsg:
 		return m.openLibrarySettings(), true
-	case tuiview.RefreshMsg:
+	case panel.RefreshMsg:
 		return m.refreshSource(), true
 	case sourcesview.ChangedMsg:
 		return m.sourcesChanged(msg), true
@@ -100,21 +100,21 @@ func (m *Model) navigate(msg tea.Msg) (tea.Cmd, bool) {
 //   - bool: whether the message was such an ask.
 func (m *Model) told(msg tea.Msg) (tea.Cmd, bool) {
 	switch msg := msg.(type) {
-	case tuiview.ToastMsg:
+	case panel.ToastMsg:
 		if msg.Err != nil {
 			m.log.Warn().Err(msg.Err).Str("toast", msg.Title).Msg("view action failed")
 		}
 
 		return m.view.toasts.Push(msg.Kind, msg.Title, msg.Body), true
-	case tuiview.LogMsg:
+	case panel.LogMsg:
 		m.log.Warn().Err(msg.Err).Msg(msg.Msg)
 
 		return nil, true
-	case tuiview.UnfavorMsg:
+	case panel.UnfavorMsg:
 		return m.favorites().Remove(msg.Favorite), true
-	case tuiview.ChangedMsg:
+	case panel.ChangedMsg:
 		return m.libraryChanged(msg.Kind), true
-	case tuiview.StoreChangedMsg:
+	case panel.StoreChangedMsg:
 		return m.view.partsAll(msg), true
 	default:
 		return nil, false

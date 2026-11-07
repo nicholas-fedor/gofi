@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
-	"github.com/nicholas-fedor/gofi/internal/tui/view"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 )
 
 // TestWelcomeClick covers three clicks:
@@ -30,7 +30,7 @@ func TestWelcomeClick(t *testing.T) {
 	cmd, closed = d.Click(3)
 	require.NotNil(t, cmd)
 	assert.False(t, closed)
-	assert.Equal(t, view.AddSourceMsg{Kind: accounts.KindSubsonic}, cmd())
+	assert.Equal(t, panel.AddSourceMsg{Kind: accounts.KindSubsonic}, cmd())
 	assert.Equal(t, Navidrome, d.Focused())
 
 	cmd, closed = d.Click(0)

@@ -10,7 +10,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
-	"github.com/nicholas-fedor/gofi/internal/tui/view"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 )
 
 // Key handles a key press:
@@ -134,13 +134,13 @@ func (d *Dialog) press() (tea.Cmd, bool) {
 func serverAsk(control Control) (tea.Cmd, bool) {
 	switch control {
 	case Jellyfin:
-		return view.Ask(view.AddSourceMsg{Kind: accounts.KindJellyfin}), true
+		return panel.Ask(panel.AddSourceMsg{Kind: accounts.KindJellyfin}), true
 	case Navidrome:
-		return view.Ask(view.AddSourceMsg{Kind: accounts.KindSubsonic}), true
+		return panel.Ask(panel.AddSourceMsg{Kind: accounts.KindSubsonic}), true
 	case Plex:
-		return view.Ask(view.AddSourceMsg{Kind: accounts.KindPlex}), true
+		return panel.Ask(panel.AddSourceMsg{Kind: accounts.KindPlex}), true
 	case Radio:
-		return view.Ask(view.AddStationMsg{}), true
+		return panel.Ask(panel.AddStationMsg{}), true
 	default:
 		return nil, false
 	}

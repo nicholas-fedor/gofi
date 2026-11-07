@@ -12,7 +12,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
-	searchview "github.com/nicholas-fedor/gofi/internal/tui/view/search"
+	searchview "github.com/nicholas-fedor/gofi/internal/tui/panel/search"
 )
 
 // header draws the header on a row of a width, in a layout, and returns the canvas.

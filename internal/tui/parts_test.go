@@ -17,8 +17,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
-	tuiview "github.com/nicholas-fedor/gofi/internal/tui/view"
-	viewmocks "github.com/nicholas-fedor/gofi/internal/tui/view/mocks"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel"
+	viewmocks "github.com/nicholas-fedor/gofi/internal/tui/panel/mocks"
 )
 
 // pingMsg is a message only the test's part takes.
@@ -124,18 +124,18 @@ func TestActivateSource(t *testing.T) {
 	m, _ := menuModel(t)
 	_, gen := m.lineup.Generation()
 
-	assert.Nil(t, m.activateSource(tuiview.ActivateSourceMsg{Key: "", Step: 0}))
-	assert.Nil(t, m.activateSource(tuiview.ActivateSourceMsg{Key: source.LocalKey, Step: 0}))
+	assert.Nil(t, m.activateSource(panel.ActivateSourceMsg{Key: "", Step: 0}))
+	assert.Nil(t, m.activateSource(panel.ActivateSourceMsg{Key: source.LocalKey, Step: 0}))
 
 	_, same := m.lineup.Generation()
 	assert.Equal(t, gen, same)
 
-	drain(t, m, m.activateSource(tuiview.ActivateSourceMsg{Key: "server:2", Step: 0}))
+	drain(t, m, m.activateSource(panel.ActivateSourceMsg{Key: "server:2", Step: 0}))
 
 	active, _ := m.lineup.Active()
 	assert.Equal(t, "server:2", active.Key)
 
-	drain(t, m, m.activateSource(tuiview.ActivateSourceMsg{Key: "", Step: -1}))
+	drain(t, m, m.activateSource(panel.ActivateSourceMsg{Key: "", Step: -1}))
 
 	active, _ = m.lineup.Active()
 	assert.Equal(t, "server:1", active.Key)
@@ -150,9 +150,9 @@ func TestPartsFollow(t *testing.T) {
 	st := playback.State{}
 
 	vw.register(tabRadio, part)
-	part.EXPECT().Update(tuiview.PlaybackMsg{State: &st}).Return(nil, true).Once()
+	part.EXPECT().Update(panel.PlaybackMsg{State: &st}).Return(nil, true).Once()
 
-	assert.Nil(t, vw.partsAll(tuiview.PlaybackMsg{State: &st}))
+	assert.Nil(t, vw.partsAll(panel.PlaybackMsg{State: &st}))
 }
 
 // TestTypingPart covers the part that takes the keys while a field of it has the focus: the open

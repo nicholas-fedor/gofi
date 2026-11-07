@@ -12,7 +12,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
-	"github.com/nicholas-fedor/gofi/internal/tui/view"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 )
 
 // TestWelcomeServerButtons covers the server buttons and Radio asking for their dialogs, which
@@ -23,8 +23,8 @@ func TestWelcomeServerButtons(t *testing.T) {
 	r := newRig(t)
 
 	for control, want := range map[Control]tea.Msg{
-		Navidrome: view.AddSourceMsg{Kind: accounts.KindSubsonic}, Radio: view.AddStationMsg{},
-		Jellyfin: view.AddSourceMsg{Kind: accounts.KindJellyfin}, Plex: view.AddSourceMsg{Kind: accounts.KindPlex},
+		Navidrome: panel.AddSourceMsg{Kind: accounts.KindSubsonic}, Radio: panel.AddStationMsg{},
+		Jellyfin: panel.AddSourceMsg{Kind: accounts.KindJellyfin}, Plex: panel.AddSourceMsg{Kind: accounts.KindPlex},
 	} {
 		r.focusOn(t, control)
 

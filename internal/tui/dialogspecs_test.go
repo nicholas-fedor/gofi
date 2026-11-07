@@ -25,7 +25,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
-	"github.com/nicholas-fedor/gofi/internal/tui/live"
 	"github.com/nicholas-fedor/gofi/internal/tui/mocks"
 	accountdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account"
 	confirmdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/confirm"
@@ -39,7 +38,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/status"
 	welcomedialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/welcome"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/toast"
-	tuiview "github.com/nicholas-fedor/gofi/internal/tui/view"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel"
+	"github.com/nicholas-fedor/gofi/internal/tui/screen/live"
 )
 
 // TestDialogAsk covers the dialog specs taking only the asks they answer: a message no view
@@ -67,7 +67,7 @@ func TestOpenFolderDialog(t *testing.T) {
 
 	m, cfg := settingsModel(t, nil)
 
-	update(m, tuiview.AddFolderMsg{Keep: m.view.settings.AddFolder})
+	update(m, panel.AddFolderMsg{Keep: m.view.settings.AddFolder})
 	require.IsType(t, &folderdialog.Dialog{}, m.view.dialog)
 
 	update(m, tea.PasteMsg{Content: format.HomePath(folder)})
@@ -125,12 +125,12 @@ func TestSettingsRemoveFolder(t *testing.T) {
 //   - folder: the folder.
 //
 // Returns:
-//   - tuiview.RemoveFolderMsg: the ask.
-func removeFolder(m *Model, folder string) tuiview.RemoveFolderMsg {
+//   - panel.RemoveFolderMsg: the ask.
+func removeFolder(m *Model, folder string) panel.RemoveFolderMsg {
 	state := m.view.settings
 	others := slices.ContainsFunc(state.Folders(), func(each string) bool { return each != folder })
 
-	return tuiview.RemoveFolderMsg{
+	return panel.RemoveFolderMsg{
 		Remove: func() tea.Cmd { return state.RemoveFolder(folder) }, Folder: folder, Others: others,
 	}
 }
@@ -343,19 +343,19 @@ func TestScrobbleLinkDialogs(t *testing.T) {
 
 	m, _ := settingsModel(t, nil)
 
-	update(m, gated(tuiview.LinkScrobbleMsg{Service: scrobble.ListenBrainz}))
+	update(m, gated(panel.LinkScrobbleMsg{Service: scrobble.ListenBrainz}))
 	assert.Nil(t, m.view.dialog, "nothing to link with")
 
 	m.opts.Hooks.Scrobble = mocks.NewMockScrobbleLinker(t)
 
-	update(m, gated(tuiview.LinkScrobbleMsg{Service: scrobble.ListenBrainz}))
+	update(m, gated(panel.LinkScrobbleMsg{Service: scrobble.ListenBrainz}))
 	assert.IsType(t, &listenbrainzdialog.Dialog{}, m.view.dialog)
 
-	update(m, gated(tuiview.LinkScrobbleMsg{Service: scrobble.Lastfm}))
+	update(m, gated(panel.LinkScrobbleMsg{Service: scrobble.Lastfm}))
 	assert.IsType(t, &lastfmdialog.Dialog{}, m.view.dialog)
 
 	m.closeDialog()
-	update(m, gated(tuiview.LinkScrobbleMsg{Service: "spotify"}))
+	update(m, gated(panel.LinkScrobbleMsg{Service: "spotify"}))
 	assert.Nil(t, m.view.dialog, "no other service links")
 }
 
@@ -367,9 +367,9 @@ func TestConfirmAsk(t *testing.T) {
 	m, _ := fullTestModel(t)
 	done := false
 
-	update(m, tuiview.ConfirmMsg{
+	update(m, panel.ConfirmMsg{
 		Yes: func() tea.Cmd { done = true; return nil }, Title: "Unlink Last.fm", Button: "Unlink",
-		Lines: []tuiview.ConfirmLine{{Text: "Drops 3 queued plays", Tone: theme.TextDim}},
+		Lines: []panel.ConfirmLine{{Text: "Drops 3 queued plays", Tone: theme.TextDim}},
 	})
 
 	dialog, ok := m.view.dialog.(*confirmdialog.Dialog)
@@ -408,7 +408,7 @@ func TestWelcomeHidden(t *testing.T) {
 	assert.Nil(t, rig.model.opening)
 
 	rig.model.opts.Setup = nil
-	cmd, asked := rig.model.dialogAsk(tuiview.WelcomeMsg{})
+	cmd, asked := rig.model.dialogAsk(panel.WelcomeMsg{})
 	assert.True(t, asked)
 	assert.Nil(t, cmd)
 	assert.Nil(t, rig.model.view.welcome)
@@ -534,7 +534,7 @@ func TestWelcomeDismissedLogged(t *testing.T) {
 	rig := newFlowRig(t, true)
 	db, cfg := settingsDB(t)
 	rig.model.opts.Settings = cfg
-	rig.send(t, tuiview.WelcomeMsg{})
+	rig.send(t, panel.WelcomeMsg{})
 	require.NoError(t, db.Close())
 
 	rig.send(t, tea.KeyPressMsg{Code: tea.KeyEscape})
@@ -566,7 +566,7 @@ func TestWelcomeKeeps(t *testing.T) {
 	rig := newFlowRig(t, true)
 	_, cfg := settingsDB(t)
 	rig.model.opts.Settings = cfg
-	rig.send(t, tuiview.WelcomeMsg{})
+	rig.send(t, panel.WelcomeMsg{})
 
 	w := welcomeOf(t, rig.model)
 	focusWelcome(t, w, welcomedialog.Light)

@@ -14,7 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/mocks"
-	albumsview "github.com/nicholas-fedor/gofi/internal/tui/view/albums"
+	albumsview "github.com/nicholas-fedor/gofi/internal/tui/panel/albums"
 )
 
 // newCompactModel builds an 80x24 model browsing the design albums of the local files, with the

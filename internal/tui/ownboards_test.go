@@ -16,7 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	confirmdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/confirm"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/playlistname"
-	playlistsview "github.com/nicholas-fedor/gofi/internal/tui/view/playlists"
+	playlistsview "github.com/nicholas-fedor/gofi/internal/tui/panel/playlists"
 )
 
 // ownBoard sets up the TUI state of the Playlists boards of gofi's own lists, which play Dissolved

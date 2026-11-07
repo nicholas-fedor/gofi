@@ -9,7 +9,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/chrome"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
-	"github.com/nicholas-fedor/gofi/internal/tui/live"
+	"github.com/nicholas-fedor/gofi/internal/tui/screen/live"
 )
 
 // loadArt loads the covers of the art tiles the frame shows, as [chrome.Art] lists them, each from
@@ -30,7 +30,7 @@ func (m *Model) loadArt() tea.Cmd {
 }
 
 // panelArt returns the art tiles the main panel shows in its area: those of the part it shows, as
-// the part's [tuiview.View.Art] gives them.
+// the part's [panel.View.Art] gives them.
 //
 // Parameters:
 //   - area: the main panel.

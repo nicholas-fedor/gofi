@@ -20,9 +20,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/lineup"
-	tuiview "github.com/nicholas-fedor/gofi/internal/tui/view"
-	"github.com/nicholas-fedor/gofi/internal/tui/view/radio"
-	"github.com/nicholas-fedor/gofi/internal/tui/view/radio/browse"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/radio"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/radio/browse"
 )
 
 // fakeRadioLister serves the Radio view's stations from memory, and marks its favorites.
@@ -156,7 +156,7 @@ func radioViewOf(
 
 	clock := &boardClock{at: designtest.RadioEpoch()}
 	log := zerolog.Nop()
-	rs := radio.New(&tuiview.Runtime{
+	rs := radio.New(&panel.Runtime{
 		Ctx: t.Context(), Run: testRun(t), Player: nil,
 		Lineup:    lineup.New(t.Context(), nil).Tab(lineup.Albums, &log, radio.Title),
 		Favorites: nil, Call: testCall(t), Load: nil, State: nil, Gone: nil, Now: clock.now,
@@ -200,7 +200,7 @@ func useRadio(m *Model, lister *fakeRadioLister) {
 //   - rs: the view.
 //   - st: the snapshot.
 func observeRadio(rs *radio.State, st *playback.State) {
-	_, _ = rs.Update(tuiview.PlaybackMsg{State: st})
+	_, _ = rs.Update(panel.PlaybackMsg{State: st})
 }
 
 // landRadio runs a load of the Radio view and hands it what the load delivers.
@@ -244,7 +244,7 @@ func settleRadio(t *testing.T, rs *radio.State, cmd tea.Cmd) {
 			queue = append(queue, msg...)
 		case nil:
 			// The command delivered nothing.
-		case tuiview.ToastMsg:
+		case panel.ToastMsg:
 			// The TUI pushes the toast.
 		default:
 			follow, ok := rs.Update(msg)
