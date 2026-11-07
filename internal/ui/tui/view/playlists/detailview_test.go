@@ -10,9 +10,13 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/library"
+	"github.com/nicholas-fedor/gofi/internal/library/availability"
+	"github.com/nicholas-fedor/gofi/internal/library/history"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/caption"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
@@ -215,4 +219,95 @@ func TestDetailRows(t *testing.T) {
 	blocked := detailRow(sc, 1, "2", &playback.Item{})
 	assert.True(t, blocked.Pending)
 	assert.Equal(t, "unavailable", blocked.Cells[2])
+}
+
+// TestAvailabilityOf covers how much of a track its source lets gofi play: all of it without a
+// check, and what the check says otherwise.
+func TestAvailabilityOf(t *testing.T) {
+	t.Parallel()
+
+	preview := media.Track{Source: designtest.SoundCloudKey, Ref: previewRef}
+
+	assert.Equal(t, media.Available, availabilityOf(nil, &preview))
+	assert.False(t, isGone(nil, &preview))
+	assert.Equal(t, media.PreviewOnly, availabilityOf(soundCloudAvailability, &preview))
+	assert.True(t, isGone(soundCloudAvailability, &preview))
+}
+
+// TestTrackQueueFrom covers the queue items of a list without its tracks known to be unavailable.
+// They start at the track under the cursor or the first after it that can play, or past the end
+// when none can.
+func TestTrackQueueFrom(t *testing.T) {
+	t.Parallel()
+
+	open := soundCloudDetail(t)
+	items := open.trackQueue()
+
+	// tests lists the cursors with the start each gives.
+	tests := []struct {
+		name   string
+		cursor int
+		start  int
+	}{
+		{"on a preview", 0, 0},
+		{"on the track that plays", 2, 0},
+		{"past the end", 3, 1},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			kept, start := soundCloudDetail(t).queueFrom(tt.cursor)
+
+			assert.Equal(t, []playback.Item{items[2]}, kept)
+			assert.Equal(t, tt.start, start)
+		})
+	}
+
+	unchecked := soundCloudDetail(t)
+	unchecked.gone = nil
+
+	kept, start := unchecked.queueFrom(1)
+	assert.Equal(t, items, kept, "without a check every track plays")
+	assert.Equal(t, 1, start)
+}
+
+// TestHeldBack covers enter leaving alone a SoundCloud track that does not play in full, while a
+// YouTube video found unavailable is no such track.
+func TestHeldBack(t *testing.T) {
+	t.Parallel()
+
+	open := soundCloudDetail(t)
+	assert.True(t, open.heldBack())
+
+	open.list.Pos.Cursor = 2
+	assert.False(t, open.heldBack())
+
+	open.list.Pos.Cursor = 0
+	open.album.Source = designtest.YouTubeKey
+	assert.False(t, open.heldBack(), "enter plays from the next video that can play")
+}
+
+// TestPlayOrigins covers the source each play names, as a favorite names its source. A play whose
+// availability is not known is taken as one that can play.
+func TestPlayOrigins(t *testing.T) {
+	t.Parallel()
+
+	plays := library.Plays{
+		Plays: []history.Play{
+			{Source: designtest.YouTubeKey}, {Source: designtest.GoneServerKey}, {Source: source.RadioKey},
+		},
+		Found: []availability.Availability{availability.Available, availability.SourceGone},
+	}
+
+	assert.Equal(t, []string{"YouTube", "source removed", "Internet radio"}, playOrigins(&plays, sourceName))
+}
+
+// TestPlayIcon covers the icon of a play: a station's for a station's play, and a track's for any
+// other.
+func TestPlayIcon(t *testing.T) {
+	t.Parallel()
+
+	assert.Equal(t, []string{"◎", "♪"}, []string{playIcon(source.RadioKey), playIcon(source.LocalKey)})
 }

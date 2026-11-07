@@ -4,8 +4,11 @@
 package playlists
 
 import (
+	"context"
+	"fmt"
 	"iter"
 	"slices"
+	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
@@ -17,6 +20,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/detail"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/grid"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/list"
 )
 
 // Row is the row under the cursor of the playlist detail, which the favorite and add to playlist
@@ -32,9 +36,41 @@ type Row struct {
 	Kind favorites.Kind
 }
 
+// Art returns the art tiles the view shows in area: the cover of the playlist detail while it
+// shows, or else the covers of the grid's cards while the grid shows.
+//
+// Parameters:
+//   - area: the main panel, border included.
+//
+// Returns:
+//   - []artwork.Want: the tiles, or nil while the list shows.
+func (s *State) Art(area layout.Rect) []artwork.Want {
+	if opened, ok := s.Opened(); ok && s.Detailed() {
+		return []artwork.Want{detail.Art(&opened)}
+	}
+
+	if !s.GridOn() {
+		return nil
+	}
+
+	return grid.Art(s.Shown(area.Width, area.Height))
+}
+
 // Close closes the playlist detail, so the listing shows again.
 func (s *State) Close() {
 	s.detail = nil
+}
+
+// Crumbs returns the view's place: its title, then the playlist its detail shows.
+//
+// Returns:
+//   - []string: the place.
+func (s *State) Crumbs() []string {
+	if opened, ok := s.Opened(); ok && s.Detailed() {
+		return []string{Title, opened.Title}
+	}
+
+	return []string{Title}
 }
 
 // Cursor returns where the cursor is in the listing.
@@ -72,36 +108,20 @@ func (s *State) Focused() (view.Row, bool) {
 	return row, true
 }
 
-// Art returns the art tiles the view shows in area: the cover of the playlist detail while it
-// shows, or else the covers of the grid's cards while the grid shows.
-//
-// Parameters:
-//   - area: the main panel, border included.
+// GridOn reports whether the cover grid shows in place of the list.
 //
 // Returns:
-//   - []artwork.Want: the tiles, or nil while the list shows.
-func (s *State) Art(area layout.Rect) []artwork.Want {
-	if opened, ok := s.Opened(); ok && s.Detailed() {
-		return []artwork.Want{detail.Art(&opened)}
-	}
-
-	if !s.GridOn() {
-		return nil
-	}
-
-	return grid.Art(s.Shown(area.Width, area.Height))
+//   - bool: whether it does.
+func (s *State) GridOn() bool {
+	return s.grid.On()
 }
 
-// Crumbs returns the view's place: its title, then the playlist its detail shows.
+// Loaded reports whether the playlist detail's tracks have arrived.
 //
 // Returns:
-//   - []string: the place.
-func (s *State) Crumbs() []string {
-	if opened, ok := s.Opened(); ok && s.Detailed() {
-		return []string{Title, opened.Title}
-	}
-
-	return []string{Title}
+//   - bool: whether they have, false while no detail shows.
+func (s *State) Loaded() bool {
+	return s.detail != nil && s.detail.list.Loaded
 }
 
 // Marked appends the keys of the tracks of the playlist detail that have loaded.
@@ -121,71 +141,6 @@ func (s *State) Marked(keys []favorites.Key) []favorites.Key {
 //   - bool: whether it does.
 func (s *State) Menu() bool {
 	return s.pickers.Menu()
-}
-
-// Typing reports whether a field of the view has the focus, which the Playlists view never has, since
-// it shows no field.
-//
-// Returns:
-//   - bool: always false.
-func (s *State) Typing() bool {
-	return false
-}
-
-// detailRow returns the row under the cursor of the playlist detail.
-//
-// Returns:
-//   - Row: the row.
-//   - bool: whether the cursor is on a loaded row of the detail.
-func (s *State) detailRow() (Row, bool) {
-	none := Row{Favorite: nil, Play: nil, Track: media.Track{}, Kind: favorites.AnyKind}
-
-	if s.detail == nil {
-		return none, false
-	}
-
-	open := s.detail
-	at := open.list.Pos.Cursor
-
-	if at >= len(open.list.Tracks) {
-		return none, false
-	}
-
-	row := Row{Favorite: nil, Play: nil, Track: open.list.Tracks[at], Kind: favorites.KindTrack}
-
-	switch open.builtin() {
-	case library.FavoritesRef:
-		if at < len(open.favorites) {
-			row.Favorite, row.Kind = &open.favorites[at], open.favorites[at].Kind
-		}
-	case library.RecentRef:
-		if at < len(open.plays.Plays) {
-			row.Play = &open.plays.Plays[at]
-			if row.Play.Source == source.RadioKey {
-				row.Kind = favorites.KindStation
-			}
-		}
-	default:
-		// The row is a track of the playlist.
-	}
-
-	return row, true
-}
-
-// GridOn reports whether the cover grid shows in place of the list.
-//
-// Returns:
-//   - bool: whether it does.
-func (s *State) GridOn() bool {
-	return s.grid.On()
-}
-
-// Loaded reports whether the playlist detail's tracks have arrived.
-//
-// Returns:
-//   - bool: whether they have, false while no detail shows.
-func (s *State) Loaded() bool {
-	return s.detail != nil && s.detail.list.Loaded
 }
 
 // Opened returns the playlist the detail shows, as the listing gives its row.
@@ -249,4 +204,114 @@ func (s *State) Tracks() iter.Seq[media.Track] {
 	}
 
 	return slices.Values(s.detail.list.Tracks)
+}
+
+// Typing reports whether a field of the view has the focus, which the Playlists view never has, since
+// it shows no field.
+//
+// Returns:
+//   - bool: always false.
+func (s *State) Typing() bool {
+	return false
+}
+
+// detailRow returns the row under the cursor of the playlist detail.
+//
+// Returns:
+//   - Row: the row.
+//   - bool: whether the cursor is on a loaded row of the detail.
+func (s *State) detailRow() (Row, bool) {
+	none := Row{Favorite: nil, Play: nil, Track: media.Track{}, Kind: favorites.AnyKind}
+
+	if s.detail == nil {
+		return none, false
+	}
+
+	open := s.detail
+	at := open.list.Pos.Cursor
+
+	if at >= len(open.list.Tracks) {
+		return none, false
+	}
+
+	row := Row{Favorite: nil, Play: nil, Track: open.list.Tracks[at], Kind: favorites.KindTrack}
+
+	switch open.builtin() {
+	case library.FavoritesRef:
+		if at < len(open.favorites) {
+			row.Favorite, row.Kind = &open.favorites[at], open.favorites[at].Kind
+		}
+	case library.RecentRef:
+		if at < len(open.plays.Plays) {
+			row.Play = &open.plays.Plays[at]
+			if row.Play.Source == source.RadioKey {
+				row.Kind = favorites.KindStation
+			}
+		}
+	default:
+		// The row is a track of the playlist.
+	}
+
+	return row, true
+}
+
+// keepRow gives the open playlist detail the playlist's row as a new listing gives it, such as a
+// gofi playlist renamed by a command. So the detail's title and the breadcrumb follow.
+func (s *State) keepRow() {
+	open := s.detail
+	if open == nil {
+		return
+	}
+
+	at, ok := s.playlists.Find(func(row *media.Album) bool { return row.Ref == open.album.Ref })
+	if !ok {
+		return
+	}
+
+	if row, ok := s.playlists.Row(at); ok {
+		open.album = row
+	}
+}
+
+// AlbumOf returns the row the Playlists view and the playlist detail show a playlist as: its
+// title, its owner in the artist's place, and its track or video count and length in the album's.
+//
+// Parameters:
+//   - playlist: the playlist.
+//
+// Returns:
+//   - media.Album: the row, whose Source and Ref are the playlist's.
+func AlbumOf(playlist *media.Playlist) media.Album {
+	return media.Album{
+		Added: time.Time{}, Source: playlist.Source, Ref: playlist.Ref, Title: playlist.Title, Artist: playlist.Owner,
+		Genre: "", Year: 0, Tracks: playlist.Count, Duration: playlist.Duration,
+	}
+}
+
+// playlistPager returns what asks a source for a page of its playlists, which it gives as a page
+// of albums, one row per playlist.
+//
+// Parameters:
+//   - lister: the source's playlists, or nil for a source that lists none.
+//
+// Returns:
+//   - list.Pager[media.Album]: the pager, or nil for a source that lists none.
+func playlistPager(lister source.PlaylistBrowser) list.Pager[media.Album] {
+	if lister == nil {
+		return nil
+	}
+
+	return func(ctx context.Context, offset, limit int) (media.Page[media.Album], error) {
+		page, err := lister.Playlists(ctx, media.ListQuery{Offset: offset, Limit: limit})
+		if err != nil {
+			return media.Page[media.Album]{}, fmt.Errorf("load playlists: %w", err)
+		}
+
+		rows := make([]media.Album, 0, len(page.Items))
+		for i := range page.Items {
+			rows = append(rows, AlbumOf(&page.Items[i]))
+		}
+
+		return media.Page[media.Album]{Items: rows, Total: page.Total}, nil
+	}
 }

@@ -7,10 +7,11 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/nicholas-fedor/gofi/internal/library/availability"
-
 	"github.com/nicholas-fedor/gofi/internal/library"
+	"github.com/nicholas-fedor/gofi/internal/library/availability"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	"github.com/nicholas-fedor/gofi/internal/ui/caption"
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
@@ -37,6 +38,29 @@ const (
 	// board shows it.
 	loadingVideosCopy = " loading videos"
 )
+
+// Copy and layout of the Recently played detail, from its board.
+const (
+	// playedTitle heads the column of when each play started.
+	playedTitle = "Played"
+	// playedWidth is the width of the Played column, which holds 14 Aug 2025.
+	playedWidth = 11
+	// playsNoun counts the plays in the detail's meta row, as in 1,204 plays.
+	playsNoun = "play"
+	// noPlaysCopy is the one row of a history with no plays. No board shows it.
+	noPlaysCopy = "No plays yet"
+)
+
+// heldBack reports whether the cursor of a playlist's detail is on a track its source lists but
+// does not play in full, such as a SoundCloud preview. Enter leaves such a track alone. A YouTube
+// video found unavailable is not one: enter plays from the next video that can play.
+//
+// Returns:
+//   - bool: whether enter plays nothing.
+func (s *openPlaylist) heldBack() bool {
+	return !accounts.PlaysVideos(s.album.Source) && s.list.Pos.Cursor < len(s.list.Tracks) &&
+		isGone(s.gone, &s.list.Tracks[s.list.Pos.Cursor])
+}
 
 // drawDetail draws the playlist detail panel as the album detail draws an album: the playlist's
 // thumbnail, its owner and its videos or tracks in the album's places, and the range of the
@@ -151,12 +175,12 @@ func trackTable(area *layout.Rect, numbers []string, open *openPlaylist) table.T
 	var origin []table.Column
 
 	if open.sourced() {
-		source := table.Column{
+		from := table.Column{
 			Title: caption.SourceLabel, Col: end - layout.Margin - sourceWidth, Width: sourceWidth,
 			AlignRight: false,
 		}
 
-		origin, end = []table.Column{source}, source.Col
+		origin, end = []table.Column{from}, from.Col
 		width = max(min(width, (end-title.Col)/layout.Halves), 0)
 	}
 
@@ -259,4 +283,73 @@ func loadingText(open *openPlaylist) string {
 	}
 
 	return table.LoadingTracks
+}
+
+// availabilityOf returns how much of a track its source lets gofi play, through gone when there
+// is one.
+//
+// Parameters:
+//   - gone: the check, or nil for none.
+//   - track: the track.
+//
+// Returns:
+//   - media.Availability: [media.Available] without a check.
+func availabilityOf(gone func(key, ref string) media.Availability, track *media.Track) media.Availability {
+	if gone == nil {
+		return media.Available
+	}
+
+	return gone(track.Source, track.Ref)
+}
+
+// isGone reports whether a track is known not to play in full, through gone when there is one.
+//
+// Parameters:
+//   - gone: the check, or nil for none.
+//   - track: the track.
+//
+// Returns:
+//   - bool: whether it is held back.
+func isGone(gone func(key, ref string) media.Availability, track *media.Track) bool {
+	return availabilityOf(gone, track) != media.Available
+}
+
+// playOrigins names the source of each play as the Recently played detail shows it: the source's
+// name as the sidebar lists it, or why the play cannot play.
+//
+// Parameters:
+//   - plays: the plays.
+//   - name: names a source as the sidebar lists it.
+//
+// Returns:
+//   - []string: one name per play.
+func playOrigins(plays *library.Plays, name func(key string) string) []string {
+	origins := make([]string, 0, len(plays.Plays))
+
+	for i := range plays.Plays {
+		found := availability.Available
+		if i < len(plays.Found) {
+			found = plays.Found[i]
+		}
+
+		origins = append(origins, originName(found, plays.Plays[i].Source, name))
+	}
+
+	return origins
+}
+
+// playIcon returns the icon of a play: a station's for a station's play and a track's for any
+// other, as the sidebar shows the Radio and Tracks views.
+//
+// Parameters:
+//   - key: the key of the play's source.
+//
+// Returns:
+//   - string: the icon.
+func playIcon(key string) string {
+	if key == source.RadioKey {
+		return style.IconRadio
+	}
+
+	return style.IconTracks
 }
