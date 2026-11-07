@@ -56,8 +56,19 @@ var (
 	_ Reporter           = (*fakeReports)(nil)
 )
 
+// Report returns the latest report.
+func (f *fakeReports) Report() scrobble.Report {
+	return f.report
+}
+
+// Add adds nothing, since the sections add no source.
+func (*listLineup) Add(*source.Connection) {}
+
 // Albums counts nothing.
 func (*listLineup) Albums(string) (int, bool) { return 0, false }
+
+// Connection finds no source, since the sections list no connection.
+func (*listLineup) Connection(string) (source.Connection, bool) { return source.Connection{}, false }
 
 // Drop removes nothing.
 func (*listLineup) Drop(string) bool { return false }
@@ -71,31 +82,20 @@ func (l *listLineup) MarkInSearch(key string, on bool) {
 	}
 }
 
-// Playlists counts nothing.
-func (*listLineup) Playlists(string) (int, bool) { return 0, false }
-
 // Noted records nothing.
 func (*listLineup) Noted(string, error) {}
 
-// Sources returns the sources, in display order.
-func (l *listLineup) Sources() []sourcecard.Source { return slices.Clone(l.list) }
-
-// Connection finds no source, since the sections list no connection.
-func (*listLineup) Connection(string) (source.Connection, bool) { return source.Connection{}, false }
-
-// Add adds nothing, since the sections add no source.
-func (*listLineup) Add(*source.Connection) {}
+// Playlists counts nothing.
+func (*listLineup) Playlists(string) (int, bool) { return 0, false }
 
 // Replace replaces nothing and reports no active source.
 func (*listLineup) Replace(*source.Connection) bool { return false }
 
+// Sources returns the sources, in display order.
+func (l *listLineup) Sources() []sourcecard.Source { return slices.Clone(l.list) }
+
 // Tallied counts nothing.
 func (*listLineup) Tallied(string, int) {}
-
-// Report returns the latest report.
-func (f *fakeReports) Report() scrobble.Report {
-	return f.report
-}
 
 // settingsBoardState returns the Settings view a settings section board shows. The view opens on
 // the board's section with its controls in focus and the cursor on the board's row. It holds the
@@ -398,4 +398,44 @@ func TestDesktopLinesPerPlatform(t *testing.T) {
 
 	_, ok = windows.Click(LineZone{Stop: 0})
 	assert.True(t, ok)
+}
+
+// TestSourcesLines covers the Sources section. The button asks the caller for the Sources view.
+// Each source shows its kind and its status as its card shows it, the local files' scan among
+// them. Each also shows whether it is in search, which a flip changes through the Sources view's
+// admin.
+func TestSourcesLines(t *testing.T) {
+	t.Parallel()
+
+	rig := newSectionRig(t, "settings-sources-120x36")
+	view := boardLive(t, rig.state)
+	lines := rig.state.sourcesLines()
+
+	assert.Equal(t, []string{"Sources", localName, "Jellyfin", boardServerName, "Plex"}, labels(lines))
+	assert.Equal(t, ActionMsg{Act: ActionOpenSources}, lines[0].act.press(0)())
+
+	plex := lines[9]
+	assert.Equal(t, []paneCell{
+		{text: "Plex", at: sourceKindInset, tone: theme.TextDim},
+		{text: "▲ not linked", at: sourceStatusInset, tone: theme.Warning},
+	}, plex.cells)
+	assert.Equal(t, "not in search", plex.value.text)
+
+	view.Scan(true, 40)
+	assert.Equal(t, "● scanning 40%", rig.state.sourcesLines()[6].cells[1].text)
+
+	msgs := runCmds(lines[6].act.press(0))
+	require.Len(t, msgs, 1)
+	assert.Equal(t, sourcesview.SearchMsg{Err: nil, Key: source.LocalKey, On: false}, msgs[0])
+}
+
+// TestSourcesLinesWithoutView covers a view that has no Sources view to read: the section lists
+// no source.
+func TestSourcesLinesWithoutView(t *testing.T) {
+	t.Parallel()
+
+	state := settingsBoardState(t, "settings-sources-120x36")
+	state.deps.Sources = nil
+
+	assert.Equal(t, []string{"Sources"}, labels(state.sourcesLines()))
 }

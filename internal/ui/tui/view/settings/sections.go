@@ -111,6 +111,22 @@ const (
 	rangeEndCopy = "."
 )
 
+// Copy and layout of the Sources section, from its board.
+const (
+	// openSourcesCopy is the button that opens the Sources view.
+	openSourcesCopy = "Open Sources view"
+	// inSearchLabelCopy labels the sources' search.
+	inSearchLabelCopy = "In search"
+	// inSearchHintCopy follows the sources' search.
+	inSearchHintCopy = "Which sources a search of every source asks."
+	// sourcesNoteCopy follows the list of sources.
+	sourcesNoteCopy = "Add, edit, test, sign in and remove sources on the Sources view."
+	// sourceKindInset is where a source's kind starts in the pane.
+	sourceKindInset = 15
+	// sourceStatusInset is where a source's status starts in the pane.
+	sourceStatusInset = 27
+)
+
 // advancedLines returns the lines of the Advanced section: the mouse, how covers draw, where
 // credentials are kept, the button that shows the first run again, gofi's directories and the
 // log level.
@@ -167,43 +183,6 @@ func (s *State) checkDesktop() tea.Cmd {
 	})
 }
 
-// desktopValue returns how the Status row shows the doctor's check. What passed shows after a ✓,
-// and what works with limits after a ▲. A failure shows after a ×. While the check runs, the row
-// says checking.
-//
-// Returns:
-//   - paneValue: the value, or no value when the view has nothing to check with.
-func (s *State) desktopValue() paneValue {
-	check := &s.desktop.check
-
-	switch {
-	case !s.desktop.asked:
-		return noValue()
-	case !s.desktop.done:
-		return textValue(style.GlyphLoading, theme.Accent, sourcecard.CheckingCopy, theme.TextMuted)
-	case check.Err != nil:
-		return textValue(style.GlyphFailed, theme.Error, check.Err.Error(), theme.TextMuted)
-	case check.Warn != "":
-		return textValue(style.GlyphSignIn, theme.Warning, check.Warn, theme.TextMuted)
-	default:
-		return textValue(style.GlyphDone, theme.Success, check.Detail, theme.TextMuted)
-	}
-}
-
-// gainRow appends the stepper of a gain in dB, with its range after the hint.
-//
-// Parameters:
-//   - pane: the pane.
-//   - label: the row's label.
-//   - hint: the hint, before the range.
-//   - key: the setting.
-func (s *State) gainRow(pane *paneRows, label, hint, key string) {
-	lo, hi := s.values.bounds(key)
-
-	pane.add(label, hint+rangeFromCopy+signed(lo)+rangeToCopy+signed(hi)+format.DecibelUnit+rangeEndCopy,
-		stepperValue(format.Decibels(s.values.number(key))), stepAct(key, gainStep, lo, hi))
-}
-
 // desktopLines returns the lines of the Desktop section, each where the system supports it. The
 // desktop notifications, the tray icon and the start at login need the integrations. What q does
 // and whether the TUI reopens as it was left need a system that can open the TUI of gofi serve.
@@ -241,6 +220,43 @@ func (s *State) desktopLines() []paneLine {
 	return pane.lines
 }
 
+// desktopValue returns how the Status row shows the doctor's check. What passed shows after a ✓,
+// and what works with limits after a ▲. A failure shows after a ×. While the check runs, the row
+// says checking.
+//
+// Returns:
+//   - paneValue: the value, or no value when the view has nothing to check with.
+func (s *State) desktopValue() paneValue {
+	check := &s.desktop.check
+
+	switch {
+	case !s.desktop.asked:
+		return noValue()
+	case !s.desktop.done:
+		return textValue(style.GlyphLoading, theme.Accent, sourcecard.CheckingCopy, theme.TextMuted)
+	case check.Err != nil:
+		return textValue(style.GlyphFailed, theme.Error, check.Err.Error(), theme.TextMuted)
+	case check.Warn != "":
+		return textValue(style.GlyphSignIn, theme.Warning, check.Warn, theme.TextMuted)
+	default:
+		return textValue(style.GlyphDone, theme.Success, check.Detail, theme.TextMuted)
+	}
+}
+
+// gainRow appends the stepper of a gain in dB, with its range after the hint.
+//
+// Parameters:
+//   - pane: the pane.
+//   - label: the row's label.
+//   - hint: the hint, before the range.
+//   - key: the setting.
+func (s *State) gainRow(pane *paneRows, label, hint, key string) {
+	lo, hi := s.values.bounds(key)
+
+	pane.add(label, hint+rangeFromCopy+signed(lo)+rangeToCopy+signed(hi)+format.DecibelUnit+rangeEndCopy,
+		stepperValue(format.Decibels(s.values.number(key))), stepAct(key, gainStep, lo, hi))
+}
+
 // playbackLines returns the lines of the Playback section: the sample rate and the output, then
 // ReplayGain's mode, preamp, clip limit and fallback gain.
 //
@@ -266,6 +282,40 @@ func (s *State) playbackLines() []paneLine {
 	s.gainRow(pane, preampCopy, preampHintCopy, settings.ReplayGainPreampKey)
 	pane.toggle(clipCopy, clipHintCopy, settings.ReplayGainClipKey, s.values)
 	s.gainRow(pane, fallbackGainCopy, fallbackHintCopy, settings.ReplayGainFallbackKey)
+
+	return pane.lines
+}
+
+// sourcesLines returns the lines of the Sources section. The button that opens the Sources view
+// comes first. Each source follows with its kind, its status as its card shows it, and whether it
+// is in search. The arrows and enter change the search through the Sources view's admin.
+//
+// Returns:
+//   - []paneLine: the lines.
+func (s *State) sourcesLines() []paneLine {
+	pane := newPaneRows(sectionNames()[SectionSources], openSourcesCopy, func(int) tea.Cmd {
+		return action(ActionOpenSources)
+	})
+
+	pane.add(inSearchLabelCopy, inSearchHintCopy, noValue(), nil)
+	pane.rule()
+
+	if listed := s.deps.Sources; listed != nil {
+		for _, src := range listed.Sources() {
+			key := src.Key
+			badge := listed.Badge(&src)
+
+			pane.item(src.Name, []paneCell{
+				{text: src.KindName(), at: sourceKindInset, tone: theme.TextDim},
+				{text: badge.Mark + " " + badge.Word, at: sourceStatusInset, tone: badge.Tone},
+			}, textValue("", theme.Text, src.SearchWord(), theme.Text), flipAct(func(int) tea.Cmd {
+				return listed.ToggleSearch(key)
+			}))
+		}
+	}
+
+	pane.rule()
+	pane.hint(sourcesNoteCopy)
 
 	return pane.lines
 }
