@@ -59,7 +59,7 @@ task e2e
 
 The lint config enables every linter and sets `issues.fix`, so `task check` can rewrite files. Review `git diff` after it runs, before you commit. CI fails when golangci-lint would still rewrite a file.
 
-`task e2e` lints the code behind the `e2e` build tag, then builds gofi with that tag and drives the real binary in a pseudo-terminal, with fake Subsonic, Jellyfin, plex.tv, ListenBrainz and radio servers and a null audio sink. CI runs it on Linux.
+`task e2e` lints the code behind the `e2e` build tag, then builds gofi with that tag once and drives the real binary in a pseudo-terminal, with the fakes under `e2e/fake` and a null audio sink. It runs the test packages under `e2e/tests` one at a time, each by feature. `go test -tags e2e ./e2e/tests/views` runs one feature alone. CI runs it on Linux.
 
 Pass `BETTERALIGN=/path/to/betteralign` to `task check`, `task fmt` or `task lint` to use a betteralign other than `$(go env GOPATH)/bin/betteralign`.
 
@@ -90,7 +90,7 @@ These are the rules a change most often runs into. [AGENTS.md](AGENTS.md) explai
 - **One owner of playback state.** `internal/playback` owns it in one goroutine. The TUI, the IPC server, MPRIS, scrobbling and notifications subscribe to its snapshots and send it commands. No other package keeps its own copy.
 - **The audio thread** (the `audio.Engine` and everything below it) does no network I/O and no logging, never calls back into the controller, and never returns a non-EOF error to oto. A failure plays silence and is reported through the signal channel.
 - **No cgo.** Every release target builds with `CGO_ENABLED=0`. Do not add a dependency that needs cgo.
-- **`os/exec` only for ffmpeg and yt-dlp**, in `internal/audio/ffmpeg*.go` and `internal/source/youtube/ytdlp`. depguard enforces it. The e2e tooling also runs the built gofi binary, behind the `e2e` tag.
+- **`os/exec` only for ffmpeg and yt-dlp**, in `internal/audio/ffmpeg*.go` and `internal/source/youtube/ytdlp`. depguard enforces it. The e2e harness (`e2e/terminal`, `e2e/harness` and `e2e/setup`) also runs the built gofi binary, behind the `e2e` tag. Production code never imports `e2e`.
 - **Secrets** live only in the OS keyring or the encrypted file the user chose. Never put a credential in the database, settings, logs, errors, IPC, flags or environment variables. Keep the least powerful credential, and fail closed when no store is available. [SECURITY.md](SECURITY.md) lists what each source stores.
 - **Settings** live in the database behind the typed registry in `internal/settings`. Only `--data-dir`, `--log-level` and `--debug` live outside it.
 - **Paths** come from `adrg/xdg`, never hard-coded.

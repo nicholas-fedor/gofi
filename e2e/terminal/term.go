@@ -11,7 +11,7 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"os/exec" //nolint:depguard // The harness builds and runs the gofi binary under test.
+	"os/exec"
 	"sync"
 	"syscall"
 	"time"

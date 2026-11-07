@@ -9,7 +9,7 @@ import (
 	"context"
 	"fmt"
 	"os"
-	"os/exec" //nolint:depguard // The harness builds and runs the gofi binary under test.
+	"os/exec"
 	"path/filepath"
 
 	"github.com/nicholas-fedor/gofi/e2e/fixture"

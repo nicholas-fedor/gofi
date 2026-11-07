@@ -232,7 +232,7 @@ tasks:
         fi
 
   policy-check:
-    desc: "Fail when the files that name gofi's bus name disagree, a package outside internal/e2eenv takes the e2e build tag, or production code asks a source what it is by a type assertion on a source contract or a source.Connection field"
+    desc: "Fail when the files that name gofi's bus name disagree, a package outside internal/e2eenv takes the e2e build tag, the e2e fakes or fixtures take it, gofi's build depends on an e2e package, or production code asks a source what it is by a type assertion on a source contract or a source.Connection field"
     cmds:
       - |
         for f in internal/desktop/mpris/mpris.go plasmoid/contents/ui/PlayerModel.qml \
@@ -247,6 +247,22 @@ tasks:
           echo "$tagged" >&2
           exit 1
         fi
+      - |
+        tagged=$(grep -rlE '^//go:build .*\be2e\b' --include='*.go' e2e/fake e2e/fixture || true)
+        if [ -n "$tagged" ]; then
+          echo "policy-check: the e2e fakes and fixtures take no build tag, since unit tests import them:" >&2
+          echo "$tagged" >&2
+          exit 1
+        fi
+      - |
+        for tags in "" e2e; do
+          deps=$(go list -deps -tags "$tags" . | grep -E '^github\.com/nicholas-fedor/gofi/e2e(/|$)' || true)
+          if [ -n "$deps" ]; then
+            echo "policy-check: gofi's build with tags \"$tags\" depends on end-to-end test packages:" >&2
+            echo "$deps" >&2
+            exit 1
+          fi
+        done
       - |
         contracts=$(grep -hoE '^type [A-Z][A-Za-z]* interface' internal/source/*.go | awk '{print $2}' | paste -sd'|')
         fields='Browser|Artists|Tracks|Lists|Searcher|Link|Art|Avail|Open|Seek|Warm|Report'

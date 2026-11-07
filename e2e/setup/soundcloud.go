@@ -12,7 +12,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
-	"os/exec" //nolint:depguard // The harness runs the gofi binary under test.
+	"os/exec"
 	"regexp"
 	"strings"
 

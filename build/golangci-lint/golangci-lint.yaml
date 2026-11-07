@@ -93,6 +93,11 @@ linters:
             - "!**/e2e/fake/ytdlptest/*.go"
             # The test helper runs a private dbus-daemon, so no test reaches the desktop's bus.
             - "!**/e2e/fake/bustest/*.go"
+            # The end-to-end harness builds and runs the gofi binary under test, and looks ffmpeg up.
+            - "!**/e2e/terminal/*.go"
+            - "!**/e2e/harness/*.go"
+            - "!**/e2e/setup/*.go"
+            - "!**/e2e/fixture/ffmpeg.go"
           deny:
             - pkg: os/exec$
               desc: external tools only in internal/audio/ffmpeg and internal/source/youtube/ytdlp
@@ -544,6 +549,19 @@ linters:
           deny:
             - pkg: github.com/nicholas-fedor/gofi/internal/ipc$
               desc: the TUI shares the terminal types of internal/tty, not the socket transport
+        production-above-e2e:
+          list-mode: lax
+          files:
+            - "**/internal/**/*.go"
+            - "**/main.go"
+            - "!$test"
+            - "!**/e2e/**/*.go"
+            - "!**/tools/**/*.go"
+            # The in-process TUI test support runs the fakes of the account-backed sources.
+            - "!**/internal/ui/tui/designtest/*.go"
+          deny:
+            - pkg: github.com/nicholas-fedor/gofi/e2e
+              desc: production code never imports the end-to-end tests, their fakes or their fixtures
         e2e-overrides:
           list-mode: lax
           files:

@@ -10,7 +10,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"os/exec" //nolint:depguard // The harness runs the gofi binary under test.
+	"os/exec"
 	"syscall"
 	"time"
 )

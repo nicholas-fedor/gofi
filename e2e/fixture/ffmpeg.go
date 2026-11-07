@@ -5,7 +5,7 @@ package fixture
 
 import (
 	"errors"
-	"os/exec" //nolint:depguard // The harness looks ffmpeg up, never runs it, to skip what only it plays.
+	"os/exec"
 )
 
 // ErrNoFFmpeg is returned where ffmpeg, which decodes YouTube's and SoundCloud's audio, is not
