@@ -32,13 +32,13 @@ func ToastTag(index int) any {
 	return ToastZone{Index: index}
 }
 
-// DrawTooSmall draws the message shown below the minimum window size: gofi's name, then Window
+// drawTooSmall draws the message shown below the minimum window size: gofi's name, then Window
 // too small and the size the window needs.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
 //   - pal: the styles to draw with.
-func DrawTooSmall(cv *canvas.Canvas, pal *style.Palette) {
+func drawTooSmall(cv *canvas.Canvas, pal *style.Palette) {
 	// Rows of the message.
 	const (
 		nameRow = iota

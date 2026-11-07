@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/desktop/platform"
+	"github.com/nicholas-fedor/gofi/internal/ui/caption"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
@@ -218,7 +219,7 @@ func TestSettingsRows(t *testing.T) {
 	assert.False(t, ok)
 	assert.Empty(t, rig.state.Marked(nil))
 	assert.Nil(t, rig.state.Art(layout.Rect{}))
-	assert.Equal(t, []string{Title, rig.state.Crumb()}, rig.state.Crumbs())
+	assert.Equal(t, []string{caption.SettingsLabel, rig.state.Crumb()}, rig.state.Crumbs())
 }
 
 // TestSettingsResize covers the theme list fitting the panel, at most nine rows of it. The list

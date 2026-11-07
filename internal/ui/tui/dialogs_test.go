@@ -13,8 +13,10 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/ui/caption"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/chrome"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	signindialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	stationdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/station"
@@ -36,9 +38,9 @@ const offscreenRows = 200
 func TestDialogArea(t *testing.T) {
 	t.Parallel()
 
-	assert.Equal(t, layout.Rect{Col: 0, Row: 0, Width: 120, Height: 30}, dialogArea(120, 36))
-	assert.Equal(t, layout.Rect{Col: 1, Row: 3, Width: 78, Height: 15}, dialogArea(80, 24))
-	assert.Equal(t, layout.Rect{Col: 1, Row: 3, Width: 198, Height: 18}, dialogArea(200, 27), "a compact layout's panel")
+	assert.Equal(t, layout.Rect{Col: 0, Row: 0, Width: 120, Height: 30}, chrome.DialogArea(120, 36))
+	assert.Equal(t, layout.Rect{Col: 1, Row: 3, Width: 78, Height: 15}, chrome.DialogArea(80, 24))
+	assert.Equal(t, layout.Rect{Col: 1, Row: 3, Width: 198, Height: 18}, chrome.DialogArea(200, 27), "a compact layout's panel")
 }
 
 // welcomeStartCopy is the Welcome dialog's Start button, which its last rows show.
@@ -135,7 +137,7 @@ func TestDialogsKeepToTheCompactPanel(t *testing.T) {
 		"station": "Add station", "quick connect": "Use password", "jellyfin password": "Quick Connect",
 		"keyring": dialog.ContinueCopy, "keyring on continue": dialog.ContinueCopy,
 		"theme read": "Import & apply", "theme unread": "Import & apply",
-		"plex code": signindialog.CopyLinkCopy, "plex servers": signindialog.AddSourceCopy, "plex many servers": signindialog.AddSourceCopy,
+		"plex code": signindialog.CopyLinkCopy, "plex servers": caption.AddSourceLabel, "plex many servers": caption.AddSourceLabel,
 		"help": "esc close", "remove": " " + dialog.RemoveCopy + " ",
 	}
 
@@ -188,7 +190,7 @@ func TestFittedDialogTakesClicks(t *testing.T) {
 	w := welcomeOf(t, rig.model)
 	require.NotNil(t, w)
 
-	inside := dialogArea(80, 24)
+	inside := chrome.DialogArea(80, 24)
 
 	for _, control := range []welcomedialog.Control{welcomedialog.Dark, welcomedialog.Skip, welcomedialog.Start} {
 		_, row := rig.cellOfZone(t, w.ZoneOf(control))

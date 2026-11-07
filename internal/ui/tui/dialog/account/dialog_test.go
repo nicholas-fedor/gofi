@@ -14,6 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	subsonickind "github.com/nicholas-fedor/gofi/internal/source/kinds/subsonic"
+	"github.com/nicholas-fedor/gofi/internal/ui/caption"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/account/mocks"
 	signindialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
@@ -29,7 +30,7 @@ func TestNew(t *testing.T) {
 	d := New(deps(t, designtest.NewAccounts(t)), Subsonic())
 
 	assert.Equal(t, "Add Navidrome / Subsonic", d.title)
-	assert.Equal(t, signindialog.AddSourceCopy, d.action)
+	assert.Equal(t, caption.AddSourceLabel, d.action)
 	assert.True(t, d.inputs[urlField].Empty())
 	assert.True(t, d.inputs[passwordField].Masked())
 	assert.Equal(t, d.Control(signin.FieldURL), d.Focus())

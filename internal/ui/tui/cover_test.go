@@ -13,13 +13,14 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/ui/caption"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/chrome"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/toast"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/artists"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/nowplaying"
-	settingsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/settings"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
@@ -91,9 +92,9 @@ func TestSettingsInModel(t *testing.T) {
 
 	frame := strings.Split(plainFrame(m), "\n")
 
-	assert.Equal(t, []string{settingsview.Title, form.AppearanceCopy}, crumbsOf(&m.view))
+	assert.Equal(t, []string{caption.SettingsLabel, form.AppearanceCopy}, crumbsOf(&m.view))
 	assert.Contains(t, frame[fullTop], "╮╭─ Settings ")
-	assert.True(t, strings.HasPrefix(frame[panelHeight(36)-1], "│▎ ⚙ Settings"), "the Settings row is selected")
+	assert.True(t, strings.HasPrefix(frame[chrome.PanelHeight(36)-1], "│▎ ⚙ Settings"), "the Settings row is selected")
 	assert.Equal(t, "gofi-dark", m.palette.Theme.ID)
 
 	press(t, m, keyCode(tea.KeyDown))

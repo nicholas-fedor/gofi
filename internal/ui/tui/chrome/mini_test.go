@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package tui
+package chrome
 
 import (
 	"strings"
@@ -13,31 +13,14 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
-// TestTooSmall covers sizes below the smallest player drawing the too small notice, and 30x5
-// drawing the player.
-func TestTooSmall(t *testing.T) {
-	t.Parallel()
-
-	st := designtest.State()
-
-	for _, size := range [][2]int{{29, 24}, {80, 4}, {10, 2}} {
-		got := render(size[0], size[1], &st, &view{tabs: tabSpecs()}, designtest.Palette(t)).Plain()
-		assert.True(t, strings.HasPrefix(got, " gofi"), "%v", size)
-	}
-
-	got := render(30, 5, &st, &view{tabs: tabSpecs()}, designtest.Palette(t)).Plain()
-	assert.Contains(t, got, "Dissolved Girl", "30x5 is the smallest player")
-}
-
 // TestCursorRowUsesSelectionColors covers the up next row under the cursor getting the
 // selection background and the other rows not.
 func TestCursorRowUsesSelectionColors(t *testing.T) {
 	t.Parallel()
 
 	st := designtest.State()
-	p := designtest.Palette(t)
 
-	out := render(37, 12, &st, &view{tabs: tabSpecs(), cursor: 1}, p).Render()
+	out := shown(t, 37, 12, &st, 1).Render()
 	rows := strings.Split(out, "\n")
 
 	assert.Contains(t, rows[3], "48;2;31;74;83", "the second up next row is the cursor row")
@@ -91,7 +74,7 @@ func TestMiniLayouts(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			got := renderRows(t, tt.width, tt.height, &st)
+			got := shownRows(t, tt.width, tt.height, &st)
 
 			for y, want := range tt.wants {
 				assert.Equal(t, want, got[y], "row %d", y)

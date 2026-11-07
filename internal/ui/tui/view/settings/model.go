@@ -16,6 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/settings"
+	"github.com/nicholas-fedor/gofi/internal/ui/caption"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/artwork"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
@@ -276,7 +277,7 @@ func (s *State) Art(layout.Rect) []artwork.Want {
 // Returns:
 //   - []string: the place.
 func (s *State) Crumbs() []string {
-	return []string{Title, s.Crumb()}
+	return []string{caption.SettingsLabel, s.Crumb()}
 }
 
 // Focused returns the row the shared keys act on, which no line of the Settings view is.

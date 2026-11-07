@@ -4,6 +4,7 @@
 package settings
 
 import (
+	"github.com/nicholas-fedor/gofi/internal/ui/caption"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
@@ -11,9 +12,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
-
-// Title names the Settings view, in its panel's border.
-const Title = "Settings"
 
 // Settings panel layout, from the 120x36 settings board.
 const (
@@ -79,7 +77,7 @@ func (s *State) Draw(cv *canvas.Canvas, area *layout.Rect, _ *view.Frame, pal *s
 	state := s
 
 	inside := style.DrawPanel(cv, area, &style.Panel{
-		Title: Title, Count: "", Footer: "", Toolbar: nil, Menus: nil, Background: theme.Background,
+		Title: caption.SettingsLabel, Count: "", Footer: "", Toolbar: nil, Menus: nil, Background: theme.Background,
 		CountCells: 0, Dashes: 0, Focused: true,
 	}, pal)
 

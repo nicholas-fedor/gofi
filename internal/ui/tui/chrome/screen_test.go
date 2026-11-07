@@ -1,0 +1,186 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package chrome
+
+import (
+	"strings"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+
+	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/ui/theme"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/help"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/player"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/toast"
+	searchview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/search"
+)
+
+// screenOf returns a screen that shows a playback state with the up next cursor on an entry, and
+// an empty main panel.
+func screenOf(st *playback.State, cursor int) *Screen {
+	return &Screen{
+		Main: func(*canvas.Canvas, *layout.Rect, *style.Palette) {}, Dialogs: nil, Box: searchview.Box{},
+		Toasts: &toast.Stack{}, Help: nil, Crumbs: []string{"Albums"}, Tabs: nil,
+		Sidebar: Sidebar{Views: nil, Sources: nil, Cursor: -1, Open: 0, Active: -1, Settings: false, Empty: false},
+		Playing: Playing{
+			State: st, Icons: nil, Cover: nil, Source: SourceName{Name: "", Mark: "", Tone: ""}, Mark: "", Cursor: cursor,
+		},
+		UpNext: player.UpNextLook{Scroll: player.UpNextScroll{}, Cursor: -1}, Open: 0, Focused: true,
+	}
+}
+
+// shown draws a frame of a size that shows a playback state with the up next cursor on an entry,
+// and returns the canvas.
+func shown(t *testing.T, width, height int, st *playback.State, cursor int) *canvas.Canvas {
+	t.Helper()
+
+	pal := designtest.Palette(t)
+	cv := canvas.New(width, height, pal.Base)
+
+	Draw(cv, screenOf(st, cursor), pal)
+
+	return cv
+}
+
+// shownRows returns the rows of a frame of a size that shows a playback state, as plain text.
+func shownRows(t *testing.T, width, height int, st *playback.State) []string {
+	t.Helper()
+
+	return strings.Split(shown(t, width, height, st, 0).Plain(), "\n")
+}
+
+// TestTooSmall covers sizes below the smallest player drawing the too small notice, and 30x5
+// drawing the player.
+func TestTooSmall(t *testing.T) {
+	t.Parallel()
+
+	st := designtest.State()
+
+	for _, size := range [][2]int{{29, 24}, {80, 4}, {10, 2}} {
+		got := shown(t, size[0], size[1], &st, 0).Plain()
+		assert.True(t, strings.HasPrefix(got, " gofi"), "%v", size)
+	}
+
+	got := shown(t, 30, 5, &st, 0).Plain()
+	assert.Contains(t, got, "Dissolved Girl", "30x5 is the smallest player")
+}
+
+// TestDrawFull covers the full layout's chrome around the main panel: the header, the sidebar and
+// the Now playing panel with the current track's source at 120x36, and from 200x50 the Up next
+// panel and the track's format after its source.
+func TestDrawFull(t *testing.T) {
+	t.Parallel()
+
+	st := designtest.HistoryState()
+	for i := range st.Queue {
+		st.Queue[i].Item.Format = media.Format{Codec: "FLAC", BitDepth: 16, SampleRate: 44100, Bitrate: 900}
+	}
+
+	screen := screenOf(&st, 0)
+	screen.Sidebar = boardSidebar()
+	screen.Playing.Source = SourceName{Name: "Navidrome", Mark: style.GlyphStatus, Tone: theme.Success}
+
+	var drewMain layout.Rect
+
+	screen.Main = func(_ *canvas.Canvas, area *layout.Rect, pal *style.Palette) {
+		drewMain = *area
+
+		assert.False(t, pal.Blurred, "the main panel has focus")
+	}
+
+	pal := designtest.Palette(t)
+	cv := canvas.New(120, 36, pal.Base)
+	Draw(cv, screen, pal)
+
+	rows := strings.Split(cv.Plain(), "\n")
+	assert.Contains(t, rows[0], "gofi › Albums")
+	assert.Equal(t, "╭─ Library ────────────╮", string([]rune(rows[1])[:24]))
+	assert.Equal(t, MainPanel(120, 36), drewMain)
+	assert.True(t, strings.HasPrefix(rows[30], "╭─ Now playing ─"))
+	assert.Contains(t, rows[33], style.GlyphStatus+" Navidrome")
+	assert.NotContains(t, rows[33], "FLAC", "a window without the Up next panel leaves the format out")
+
+	wide := canvas.New(200, 50, pal.Base)
+	Draw(wide, screen, pal)
+
+	wideRows := strings.Split(wide.Plain(), "\n")
+	assert.Contains(t, wideRows[1], "Up next")
+	assert.Contains(t, wideRows[47], "Navidrome  FLAC · 16-bit · 44.1 kHz")
+}
+
+// TestDrawOverlays covers what shows over the compact and full layouts: the toasts over the main
+// panel, the dialogs, and the help overlay, which covers every zone so a click anywhere closes it.
+// The main panel draws without the focus colors while another panel has focus.
+func TestDrawOverlays(t *testing.T) {
+	t.Parallel()
+
+	st := designtest.State()
+	screen := screenOf(&st, 0)
+	screen.Focused = false
+	screen.Toasts.Push(toast.Info, "Saved theme Dusk", "")
+	screen.Main = func(_ *canvas.Canvas, _ *layout.Rect, pal *style.Palette) {
+		assert.True(t, pal.Blurred, "another panel has focus")
+	}
+
+	dialogs := 0
+	screen.Dialogs = func(*canvas.Canvas, *style.Palette) { dialogs++ }
+	screen.Help = []help.Group{{Title: "Playback", Entries: nil}}
+
+	pal := designtest.Palette(t)
+	cv := canvas.New(120, 36, pal.Base)
+	Draw(cv, screen, pal)
+
+	assert.Contains(t, cv.Plain(), "Saved theme Dusk")
+	assert.Equal(t, 1, dialogs)
+
+	zone, ok := cv.Zones().At(60, 18)
+	assert.True(t, ok)
+	assert.Equal(t, HelpCloseZone{}, zone.Tag)
+}
+
+// TestDrawCompact covers the compact layout: the header and the tab strip with the open tab, the
+// main panel below them and the player at the bottom.
+func TestDrawCompact(t *testing.T) {
+	t.Parallel()
+
+	st := designtest.State()
+	screen := screenOf(&st, 0)
+	screen.Tabs = []Tab{{Title: "Artists", Number: 1}, {Title: "Albums", Number: 2}}
+	screen.Open = 2
+
+	rows := strings.Split(func() string {
+		pal := designtest.Palette(t)
+		cv := canvas.New(80, 24, pal.Base)
+		Draw(cv, screen, pal)
+
+		return cv.Plain()
+	}(), "\n")
+
+	assert.Contains(t, rows[0], "gofi › Albums")
+	assert.True(t, strings.HasPrefix(rows[1], "   1 Artists  2 Albums "))
+	assert.True(t, strings.HasPrefix(rows[19], "── Now playing"))
+}
+
+// TestTrackFormat covers the format the Now playing panel names after the source: the codec, the
+// bit depth and the sample rate without the bitrate, none for a station or another live stream,
+// and none without a current track.
+func TestTrackFormat(t *testing.T) {
+	t.Parallel()
+
+	st := designtest.State()
+	st.Queue[0].Item.Format = media.Format{Codec: "FLAC", BitDepth: 24, SampleRate: 96000, Bitrate: 2400}
+	assert.Equal(t, "FLAC · 24-bit · 96 kHz", trackFormat(&st))
+
+	live := st
+	live.Stream = media.Live{Name: "FIP", Genre: "", Description: "", Format: media.Format{Codec: "AAC", BitDepth: 0, SampleRate: 48000, Bitrate: 128}, Variable: false}
+	assert.Empty(t, trackFormat(&live))
+
+	assert.Empty(t, trackFormat(&playback.State{}))
+}

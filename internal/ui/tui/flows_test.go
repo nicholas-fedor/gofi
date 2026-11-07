@@ -28,6 +28,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/subsonic"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/chrome"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	accountdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/account"
 	keyringdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/keyring"
@@ -166,8 +167,8 @@ func TestWarnFailed(t *testing.T) {
 func TestYouTubeFitsCompact(t *testing.T) {
 	t.Parallel()
 
-	require.Equal(t, 22, dialogArea(120, 28).Height)
-	require.Equal(t, 15, dialogArea(80, 24).Height)
+	require.Equal(t, 22, chrome.DialogArea(120, 28).Height)
+	require.Equal(t, 15, chrome.DialogArea(80, 24).Height)
 
 	rig, _ := youtubeRig(t)
 	drain(t, rig.model, rig.model.resize(80, 24))
@@ -200,7 +201,7 @@ func TestYouTubeMenuOverShortArea(t *testing.T) {
 
 	pal := designtest.Palette(t)
 	d := browserMenuBoard(t)
-	area := dialogArea(120, 26)
+	area := chrome.DialogArea(120, 26)
 
 	cv := canvas.New(120, 26, pal.Base)
 	dialog.DrawFitted(cv, &area, d, pal)
@@ -222,7 +223,7 @@ func TestYouTubeMenuOverShortArea(t *testing.T) {
 	assert.GreaterOrEqual(t, box.Height, 0)
 
 	gone := canvas.New(120, 36, pal.Base)
-	tall := dialogArea(120, 36)
+	tall := chrome.DialogArea(120, 36)
 	d.DrawOver(gone, &tall, &layout.Rect{Col: 28, Row: 0, Width: dialog.FormWidth, Height: 3}, pal)
 	assert.NotContains(t, gone.Plain(), "Whale")
 }

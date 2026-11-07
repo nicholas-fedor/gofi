@@ -16,12 +16,13 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/ui/caption"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/chrome"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	accountdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/account"
 	keyringdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/keyring"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 	sourcesview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
@@ -72,12 +73,12 @@ func TestAddMenuBoard(t *testing.T) {
 			pressAndLoad(t, rig.m, keyRune('n'))
 			require.True(t, rig.m.view.sources.MenuOpen())
 
-			top := mainPanelRect(tt.width, tt.height).Row
-			button, _ := rig.cellIn(t, " + "+signin.AddSourceCopy+" ", top, 0)
+			top := chrome.MainPanel(tt.width, tt.height).Row
+			button, _ := rig.cellIn(t, " + "+caption.AddSourceLabel+" ", top, 0)
 			rows := rig.rows()
 			end := tt.col + addMenuWidth - 1
 
-			assert.Equal(t, button+canvas.Width(" + "+signin.AddSourceCopy+" ")-1, end, "the menu ends under the button's last cell")
+			assert.Equal(t, button+canvas.Width(" + "+caption.AddSourceLabel+" ")-1, end, "the menu ends under the button's last cell")
 			assert.Equal(t, "╭"+strings.Repeat("─", addMenuWidth-style.BorderCells)+"╮", cells(rows[top+1], tt.col, addMenuWidth))
 			assert.Equal(t, "╰"+strings.Repeat("─", addMenuWidth-style.BorderCells)+"╯", cells(rows[top+7], tt.col, addMenuWidth))
 
@@ -198,7 +199,7 @@ func TestAddMenuOpens(t *testing.T) {
 	pressAndLoad(t, rig.m, keyRune('/'))
 	require.True(t, rig.m.view.search.Showing())
 
-	rig.clickText(t, "+ "+signin.AddSourceCopy, fullTop)
+	rig.clickText(t, "+ "+caption.AddSourceLabel, fullTop)
 	assert.Equal(t, tabSources, rig.m.view.tab, "the sidebar's row opens the Sources view")
 	assert.False(t, rig.m.view.search.Showing(), "the search closes")
 	assert.True(t, rig.m.view.sources.MenuOpen())
@@ -208,7 +209,7 @@ func TestAddMenuOpens(t *testing.T) {
 	assert.False(t, rig.m.view.sources.MenuOpen(), "a click outside closes the menu")
 	assert.Equal(t, focused, rig.m.view.sources.Cursor(), "the click goes no further")
 
-	rig.clickText(t, " + "+signin.AddSourceCopy+" ", 0)
+	rig.clickText(t, " + "+caption.AddSourceLabel+" ", 0)
 	require.True(t, rig.m.view.sources.MenuOpen(), "the panel's button opens the menu")
 
 	rig.clickText(t, "Navidrome / Subsonic", fullTop)
@@ -269,7 +270,7 @@ func menuCursor(t *testing.T, rig *mouseRig) int {
 
 	const menuCol = 93
 
-	top := mainPanelRect(120, 36).Row
+	top := chrome.MainPanel(120, 36).Row
 	cv := rig.m.frame()
 	selected := rig.m.palette.Style(theme.SelectionFg, theme.SelectionBg, true)
 

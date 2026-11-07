@@ -4,7 +4,11 @@
 package chrome
 
 import (
+	"github.com/nicholas-fedor/gofi/internal/ui/theme"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/player"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // TransportZone is a control of a player, or the Queue view's repeat button, which does what its
@@ -27,6 +31,10 @@ type NowViewZone struct{}
 // QueueViewZone is the next track at the right of a player, which opens the Queue view.
 type QueueViewZone struct{}
 
+// compactShift moves the compact player's controls this far left of the center column, so the
+// controls and the volume after them balance against the Next block.
+const compactShift = 3
+
 // PlayerZones returns the zones the players mark their parts with.
 //
 // Returns:
@@ -41,4 +49,42 @@ func PlayerZones() *player.Zones {
 		UpNextRow:   func(index int) any { return UpNextRowZone{Index: index} },
 		UpNextEntry: func(id uint64, rows int) any { return UpNextPanelZone{ID: id, Rows: rows} },
 	}
+}
+
+// drawCompactPlayer draws the compact layout's player at the bottom of the window: the divider and
+// the player rows, with the next track mirrored on the right. A radio station with no entry after
+// it shows its description on the right of the last info row, above the stream's format on the
+// live row. The info block opens the Now playing view, and the next track opens the Queue view.
+//
+// Parameters:
+//   - cv: the canvas to draw on, sized to the window.
+//   - playing: what the player shows.
+//   - pal: the styles to draw with.
+func drawCompactPlayer(cv *canvas.Canvas, playing *Playing, pal *style.Palette) {
+	zones := PlayerZones()
+	width, row := cv.Width(), cv.Height()-compactPlayerRows
+	surface := style.On(pal.Theme, theme.Surface)
+	st := playing.State
+
+	cv.Fill(0, row, width, compactPlayerRows, surface.Base)
+	player.DrawDivider(cv, row, &surface)
+
+	area, tr := player.InsetBlock(width, row+1, width/layout.Halves-compactShift)
+	free := player.DrawBlock(cv, &area, tr, st, playing.Mark, playing.Icons, zones, &surface)
+
+	player.MarkInfoBlock(cv, area.Col, area.Row, tr, zones)
+
+	next, ok := st.Next()
+	if !ok {
+		end := area.Col + area.Width
+
+		player.DrawLiveDescription(cv, free[player.BlockRows-1], end, row+player.BlockRows, st, &surface)
+
+		return
+	}
+
+	player.DrawNextLabel(cv, row, zones, &surface)
+
+	lines := player.TrackLines(&next, &surface)
+	player.DrawNextBlock(cv, free, area.Col+area.Width, row+1, lines[:], zones)
 }

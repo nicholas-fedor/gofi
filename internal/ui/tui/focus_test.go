@@ -201,8 +201,8 @@ func TestSidebarFocusLook(t *testing.T) {
 			assert.Equal(t, pal.Style(theme.TextMuted, theme.Background, true), cv.StyleAt(mainCol+layout.Margin+1, fullTop))
 
 			assert.Equal(t, selected, cv.StyleAt(1, radioRow), "no marker on the cursor's row")
-			assert.Equal(t, selected, cv.StyleAt(sidebarIconInset+1, radioRow))
-			assert.Equal(t, pal.Style(theme.SelectionFg, theme.SelectionBg, true), cv.StyleAt(sidebarNameInset+1, radioRow))
+			assert.Equal(t, selected, cv.StyleAt(3, radioRow), "the icon, two cells in")
+			assert.Equal(t, pal.Style(theme.SelectionFg, theme.SelectionBg, true), cv.StyleAt(5, radioRow), "the name, four cells in")
 			assert.Equal(t, pal.Style(theme.Accent, theme.SelectionBg, false), cv.StyleAt(1, albumsRow), "the open view's marker")
 
 			assert.Equal(t, pal.Theme.Color(theme.SelectionBg), cv.StyleAt(mainCol+2, radioRow).BG,
@@ -279,8 +279,8 @@ func TestUpNextFocus(t *testing.T) {
 	pressAndLoad(t, small.m, keyRune('G'))
 
 	rows := small.rows()
-	require.Less(t, upNextRows(layout.FullMinHeight), len(long.Queue))
-	assert.Contains(t, rows[fullTop+upNextRows(layout.FullMinHeight)], "Encore 18", "the panel scrolls to the cursor")
+	require.Less(t, chrome.UpNextRows(layout.FullMinHeight), len(long.Queue))
+	assert.Contains(t, rows[fullTop+chrome.UpNextRows(layout.FullMinHeight)], "Encore 18", "the panel scrolls to the cursor")
 }
 
 // TestKeepFocus covers the focus going back to the main panel when the Search view, a menu or
@@ -334,12 +334,7 @@ func TestKeepFocus(t *testing.T) {
 func TestSidebarTargets(t *testing.T) {
 	t.Parallel()
 
-	vw := designView(t, "albums-120x36-playing.txt")
 	views := len(tabs())
-
-	assert.Len(t, sidebarTargets(&vw, 0), views+1, "no room leaves the views and Settings")
-	assert.Equal(t, []any{chrome.SourceZone{Index: 0}, chrome.SourceZone{Index: 1}, chrome.SettingsZone{}}, sidebarTargets(&vw, 2)[views:])
-	assert.Equal(t, chrome.AddSourceZone{}, sidebarTargets(&vw, len(vw.lineup)+1)[views+len(vw.lineup)])
 
 	rig := focusRig(t, 120, 36)
 	targets := rig.m.sidebarRows()

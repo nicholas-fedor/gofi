@@ -18,6 +18,14 @@ const (
 
 // Names the first run, the Settings view and the breadcrumb give the same thing.
 const (
+	// LibraryLabel names the sidebar, in its border, and the empty panel the first run shows over.
+	LibraryLabel = "Library"
+	// SettingsLabel names the Settings view, in its panel's border, the breadcrumb and the
+	// sidebar's last row.
+	SettingsLabel = "Settings"
+	// AddSourceLabel adds a source, as the sidebar's row, the add source menu's title and the
+	// source dialogs' button.
+	AddSourceLabel = "Add source"
 	// FoldersLabel heads the music folders, in the first run and in the Settings view's Library
 	// section.
 	FoldersLabel = "Music folders"

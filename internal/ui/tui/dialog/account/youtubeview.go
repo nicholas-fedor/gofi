@@ -4,6 +4,7 @@
 package account
 
 import (
+	"github.com/nicholas-fedor/gofi/internal/ui/caption"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	signindialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
@@ -126,7 +127,7 @@ func (f *youTubeForm) Draw(cv *canvas.Canvas, area *layout.Rect, title string, p
 	f.drawCookies(cv, &box, pal)
 	f.drawClient(cv, &box, pal)
 
-	action := signindialog.AddSourceCopy
+	action := caption.AddSourceLabel
 	if f.editing != "" {
 		action = dialog.SaveCopy
 	}

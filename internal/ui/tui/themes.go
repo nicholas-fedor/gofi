@@ -13,6 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/chrome"
 	themeeditordialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/themeeditor"
 	themeimportdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/themeimport"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/toast"
@@ -120,7 +121,7 @@ func (m *Model) landThemeSaved(msg *themeeditordialog.SavedMsg) tea.Cmd {
 	}
 
 	cmd := m.view.settings.Put(msg.Saved)
-	m.view.settings.Resize(mainPanelRect(m.width, m.height))
+	m.view.settings.Resize(chrome.MainPanel(m.width, m.height))
 
 	return tea.Batch(cmd, pushed)
 }
@@ -178,7 +179,7 @@ func (m *Model) landThemeKept(msg *themeimportdialog.KeptMsg) tea.Cmd {
 	}
 
 	cmd := m.view.settings.Add(msg.Kept)
-	m.view.settings.Resize(mainPanelRect(m.width, m.height))
+	m.view.settings.Resize(chrome.MainPanel(m.width, m.height))
 
 	return cmd
 }
@@ -228,7 +229,7 @@ func (m *Model) knowThemes(read []*theme.Theme) {
 
 	if m.view.settings != nil {
 		m.view.settings.Offer(added)
-		m.view.settings.Resize(mainPanelRect(m.width, m.height))
+		m.view.settings.Resize(chrome.MainPanel(m.width, m.height))
 	}
 }
 

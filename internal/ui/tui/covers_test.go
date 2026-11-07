@@ -19,6 +19,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/artwork"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/chrome"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/graphics"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/live"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
@@ -236,7 +237,7 @@ func TestArtTilesDrawn(t *testing.T) {
 		// row is the tile's first row.
 		row int
 	}{
-		{name: "player", keys: nil, bg: theme.Surface, size: playerTile(), col: playerArtCol, row: playerArtRow},
+		{name: "player", keys: nil, bg: theme.Surface, size: chrome.PlayerTile(), col: playerArtCol, row: playerArtRow},
 		{
 			name: "now playing view", keys: []tea.KeyPressMsg{keyRune('o')}, bg: theme.Background,
 			size: nowplaying.Tile(), col: nowViewTileCol, row: panelArtRow,
@@ -352,7 +353,7 @@ func TestArtTilesPlaceholder(t *testing.T) {
 				drain(t, m, cmd)
 			}
 
-			assertPlaceholder(t, m.frame(), playerArtCol, playerArtRow, playerTile(), &m.palette)
+			assertPlaceholder(t, m.frame(), playerArtCol, playerArtRow, chrome.PlayerTile(), &m.palette)
 			assert.Equal(t, tt.wantLoads, covers.loads)
 		})
 	}
@@ -491,7 +492,7 @@ func TestKittyCovers(t *testing.T) {
 
 	upload := collect(t, m, live.StateMsg(playingAlbum(source.LocalKey, coverRef)))
 	require.Contains(t, upload, "a=T")
-	require.NotNil(t, m.view.artwork.Playing(&m.state, playerTile(), m.palette.Theme.Color(theme.Surface)))
+	require.NotNil(t, m.view.artwork.Playing(&m.state, chrome.PlayerTile(), m.palette.Theme.Color(theme.Surface)))
 
 	cv := m.frame()
 	assert.Equal(t, graphics.Placeholder(0, 0), textAt(t, cv, playerArtCol, playerArtRow))

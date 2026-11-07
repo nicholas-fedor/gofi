@@ -16,6 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/chrome"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/help"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
@@ -222,7 +223,7 @@ func TestDrawHelpCompact(t *testing.T) {
 
 	pal := designtest.Palette(t)
 	cv := canvas.New(80, 24, pal.Base)
-	area := dialogArea(80, 24)
+	area := chrome.DialogArea(80, 24)
 	box := layout.Rect{Col: 1, Row: 3, Width: 77, Height: 15}
 
 	help.Draw(cv, &area, helpGroups(&view{tabs: tabSpecs(), tab: tabAlbums}), pal)

@@ -10,6 +10,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/chrome"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	albumsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/albums"
@@ -128,5 +129,5 @@ func discsDetail(t *testing.T) *albumsview.State {
 		Genre: "Art rock", Year: 2017, Tracks: len(tracks), Duration: length,
 	}
 
-	return loadedAlbumDetail(t, &album, tracks, panelHeight(36))
+	return loadedAlbumDetail(t, &album, tracks, chrome.PanelHeight(36))
 }

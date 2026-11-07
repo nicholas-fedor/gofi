@@ -7,6 +7,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/chrome"
 	accountdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/account"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
@@ -226,7 +227,7 @@ func (m *Model) closeWelcome() {
 //   - vw: the TUI state.
 //   - pal: the styles to draw with.
 func drawDialogs(cv *canvas.Canvas, vw *view, pal *style.Palette) {
-	area := dialogArea(cv.Width(), cv.Height())
+	area := chrome.DialogArea(cv.Width(), cv.Height())
 
 	if vw.welcome != nil {
 		dialog.DrawFitted(cv, &area, vw.welcome, pal)
@@ -237,7 +238,7 @@ func drawDialogs(cv *canvas.Canvas, vw *view, pal *style.Palette) {
 	}
 
 	if dialog.ShowsOverPanel(vw.dialog, layout.For(cv.Width(), cv.Height())) {
-		area = mainPanelRect(cv.Width(), cv.Height())
+		area = chrome.MainPanel(cv.Width(), cv.Height())
 	}
 
 	dialog.DrawFitted(cv, &area, vw.dialog, pal)

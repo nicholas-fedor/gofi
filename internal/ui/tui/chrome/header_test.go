@@ -22,7 +22,7 @@ func header(t *testing.T, width int, crumbs []string, mode layout.Mode) *canvas.
 	pal := designtest.Palette(t)
 	cv := canvas.New(width, 1, pal.Base)
 
-	DrawHeader(cv, crumbs, searchview.Box{}, mode, pal)
+	drawHeader(cv, crumbs, searchview.Box{}, mode, pal)
 
 	return cv
 }

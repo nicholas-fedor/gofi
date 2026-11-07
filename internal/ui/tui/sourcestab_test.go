@@ -22,6 +22,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	sourcemocks "github.com/nicholas-fedor/gofi/internal/source/mocks"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube"
+	"github.com/nicholas-fedor/gofi/internal/ui/caption"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	accountdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/account"
@@ -269,7 +270,7 @@ func TestSourcesZones(t *testing.T) {
 	r.clickText(t, " "+signin.TestCopy+" ", 0)
 	assert.Equal(t, 2, r.tested.Tests, "the card's button tests the server")
 
-	col, row := r.cellIn(t, "+ "+signin.AddSourceCopy, 1, layout.SidebarWidth)
+	col, row := r.cellIn(t, "+ "+caption.AddSourceLabel, 1, layout.SidebarWidth)
 	r.click(t, col, row)
 	assert.True(t, r.m.view.sources.MenuOpen(), "the panel's Add source button opens the add source menu")
 }

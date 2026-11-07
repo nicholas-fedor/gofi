@@ -12,7 +12,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // panelFocus is the panel of the full layout that has focus. It draws its border in the focus
@@ -30,10 +29,6 @@ const (
 	// it.
 	focusUpNext
 )
-
-// sidebarEnds is how many rows the sidebar's cursor stops on after the sources: the add source
-// row and Settings.
-const sidebarEnds = 2
 
 // focusOrder returns the panels that take focus in a window, from the left: the sidebar, the
 // main panel and the Up next panel where it shows in the full layout, and the main panel alone
@@ -169,7 +164,7 @@ func (m *Model) sidebarKey(key string) (tea.Cmd, bool) {
 //   - tea.Cmd: the controller command the key starts, or nil.
 //   - bool: whether the key was the panel's to handle.
 func (m *Model) upNextPanelKey(key string) (tea.Cmd, bool) {
-	m.view.nextList.Fit(upNextRows(m.height))
+	m.view.nextList.Fit(chrome.UpNextRows(m.height))
 
 	cmd, ok := m.view.nextList.Key(key, "")
 	if ok {
@@ -185,12 +180,14 @@ func (m *Model) upNextPanelKey(key string) (tea.Cmd, bool) {
 // Returns:
 //   - []any: the zones a click on each row hits, from the top.
 func (m *Model) sidebarRows() []any {
-	return sidebarTargets(&m.view, sidebarRoom(panelHeight(m.height)-style.BorderCells))
+	side := m.view.sidebarList(&m.state)
+
+	return side.Targets(m.height)
 }
 
 // revealNext scrolls the Up next panel so the entry under its cursor shows.
 func (m *Model) revealNext() {
-	m.view.upNext.Reveal(&m.state, upNextRows(m.height), m.view.nextList.Position(&m.state))
+	m.view.upNext.Reveal(&m.state, chrome.UpNextRows(m.height), m.view.nextList.Position(&m.state))
 }
 
 // focusStep returns how far a key moves the focus along the panels.
@@ -212,48 +209,6 @@ func focusStep(key string) (int, bool) {
 	}
 }
 
-// sidebarTargets returns the rows of the sidebar its cursor stops on, from the top, as the zones
-// a click on each row hits: the views and the SOURCES header, the sources and the add source row
-// as far as room reaches, and Settings.
-//
-// Parameters:
-//   - vw: the TUI state, which lists the sources.
-//   - room: how many rows the sources and the add source row may take.
-//
-// Returns:
-//   - []any: the rows' zones.
-func sidebarTargets(vw *view, room int) []any {
-	views := tabs()
-	shown := min(len(vw.lineup), max(room, 0))
-	targets := make([]any, 0, len(views)+shown+sidebarEnds)
-
-	for _, each := range views {
-		targets = append(targets, chrome.TabZone{Number: int(each)})
-	}
-
-	for i := range shown {
-		targets = append(targets, chrome.SourceZone{Index: i})
-	}
-
-	if room > shown {
-		targets = append(targets, chrome.AddSourceZone{})
-	}
-
-	return append(targets, chrome.SettingsZone{})
-}
-
-// sidebarRoom returns how many rows of the sidebar the sources and the add source row may take:
-// its rows inside the border less the views, the gap above the SOURCES header and Settings.
-//
-// Parameters:
-//   - inside: the sidebar's height inside its border.
-//
-// Returns:
-//   - int: the rows.
-func sidebarRoom(inside int) int {
-	return inside - len(tabs()) - sourcesGap - 1
-}
-
 // openRow returns where the sidebar's cursor starts: on the row of the view that shows, Settings
 // while the Settings view does, or else the open view.
 //
@@ -269,34 +224,4 @@ func openRow(vw *view, targets []any) int {
 	}
 
 	return max(slices.Index(targets, any(chrome.TabZone{Number: int(vw.tab)})), 0)
-}
-
-// sidebarCursor returns the zone of the row under the sidebar's cursor while the sidebar has
-// focus.
-//
-// Parameters:
-//   - vw: the TUI state.
-//   - room: how many rows the sources and the add source row may take.
-//
-// Returns:
-//   - any: the zone's tag, or nil while the sidebar has no focus.
-func sidebarCursor(vw *view, room int) any {
-	if vw.focus != focusSidebar {
-		return nil
-	}
-
-	targets := sidebarTargets(vw, room)
-
-	return targets[max(min(vw.sidebar, len(targets)-1), 0)]
-}
-
-// upNextRows returns how many entries the Up next panel shows: its rows inside the border.
-//
-// Parameters:
-//   - height: the window height.
-//
-// Returns:
-//   - int: the rows.
-func upNextRows(height int) int {
-	return panelHeight(height) - style.BorderCells
 }

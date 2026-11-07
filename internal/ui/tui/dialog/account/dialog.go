@@ -11,6 +11,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/signin"
+	"github.com/nicholas-fedor/gofi/internal/ui/caption"
 	signindialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
@@ -245,7 +246,7 @@ func newDialog(deps Deps, kind Kind) *Dialog {
 
 	dlg := &Dialog{
 		expires: time.Time{}, deps: deps, cancel: nil, pick: nil, own: nil, src: nil, flow: nil, kind: kind, key: "",
-		title: kind.Title, action: signindialog.AddSourceCopy, code: "", stored: "", was: "",
+		title: kind.Title, action: caption.AddSourceLabel, code: "", stored: "", was: "",
 		status: form.Status{Text: "", Tone: form.ToneNone}, name: form.NewInput(""), names: names,
 		inputs: inputs, choices: nil, focus: form.Focus{At: 0, Count: 0}, gen: 0, method: 0, signsIn: -1, choice: 0,
 		mode: modeAdd, busy: false, paste: newPasteState(),

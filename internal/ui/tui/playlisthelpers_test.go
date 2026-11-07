@@ -25,6 +25,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	"github.com/nicholas-fedor/gofi/internal/store"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/chrome"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
@@ -213,7 +214,7 @@ func boardPlaylistsView(
 	})
 
 	settlePlaylists(t, s, s.Resize(layout.Rect{
-		Col: 0, Row: 0, Width: mainPanelWidth(width, height), Height: panelHeight(height),
+		Col: 0, Row: 0, Width: chrome.MainPanel(width, height).Width, Height: chrome.PanelHeight(height),
 	}))
 	settlePlaylists(t, s, s.Choose(src.Key))
 

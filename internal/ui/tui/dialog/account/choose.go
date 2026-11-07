@@ -11,6 +11,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/ui/caption"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	signindialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
@@ -241,7 +242,7 @@ func (d *Dialog) drawChoices(cv *canvas.Canvas, area *layout.Rect, pal *style.Pa
 				Focused: d.focus.At == len(d.choices),
 			},
 			{
-				Tag: dialog.ControlZone{Index: len(d.choices) + 1}, Label: signindialog.AddSourceCopy,
+				Tag: dialog.ControlZone{Index: len(d.choices) + 1}, Label: caption.AddSourceLabel,
 				Kind: form.ButtonPrimary, Focused: d.focus.At == len(d.choices)+1,
 			},
 		}, pal)

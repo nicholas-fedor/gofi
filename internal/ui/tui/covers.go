@@ -9,6 +9,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/artwork"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/chrome"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/live"
 )
@@ -52,7 +53,7 @@ func (m *Model) wantedArt() []artwork.Want {
 
 	if item, playing := m.state.NowPlaying(); playing {
 		wanted = append(wanted, artwork.Want{
-			Source: item.Source, Album: item.AlbumRef, BG: theme.Surface, Size: playerTile(),
+			Source: item.Source, Album: item.AlbumRef, BG: theme.Surface, Size: chrome.PlayerTile(),
 		})
 	}
 
@@ -70,16 +71,7 @@ func (m *Model) panelArt() []artwork.Want {
 		return nil
 	}
 
-	return part.Art(mainPanelRect(m.width, m.height))
-}
-
-// playerTile returns the size of the cover in the Now playing panel of the full layout, from the
-// full layout boards.
-//
-// Returns:
-//   - artwork.TileSize: the size.
-func playerTile() artwork.TileSize {
-	return artwork.TileSize{Cols: artWidth, Rows: artRows}
+	return part.Art(chrome.MainPanel(m.width, m.height))
 }
 
 // artMsg takes in the terminal's color depth and the tiles loads drew, as

@@ -218,7 +218,10 @@ func TestQueueViewZone(t *testing.T) {
 
 	for _, size := range [][2]int{{120, 36}, {80, 24}} {
 		r := newMouseRig(t, size[0], size[1])
-		top := size[1] - playerRows(layout.For(size[0], size[1]))
+		top := size[1] - compactPlayerRows
+		if layout.For(size[0], size[1]) == layout.Full {
+			top = size[1] - nowPlayingRows
+		}
 
 		r.clickText(t, "Dissolved Girl", top)
 		r.clickText(t, "Next", top)

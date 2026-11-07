@@ -28,7 +28,7 @@ func TestDrawTooSmall(t *testing.T) {
 	pal := designtest.Palette(t)
 	cv := canvas.New(29, 3, pal.Base)
 
-	DrawTooSmall(cv, pal)
+	drawTooSmall(cv, pal)
 
 	assert.Equal(t, []string{" gofi", " Window too small", " needs at least 30×5"},
 		trimmed(cv.Plain()))

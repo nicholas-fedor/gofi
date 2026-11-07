@@ -6,8 +6,6 @@ package signin
 // Copy the source dialogs share, from the flow boards and in their voice. The source dialogs are
 // those that add or edit a source and those that sign in to one again.
 const (
-	// AddSourceCopy is the button that adds a source.
-	AddSourceCopy = "Add source"
 	// SignInCopy is the button that signs in to a source again.
 	SignInCopy = "Sign in"
 	// TestCopy is the button that tests a login.

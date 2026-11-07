@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/chrome"
 	accountdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/account"
 	tuiview "github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 
@@ -188,7 +189,7 @@ func drawnDialog(t *testing.T, d dialog.Drawer) string {
 	t.Helper()
 
 	pal := designtest.Palette(t)
-	area := dialogArea(120, 36)
+	area := chrome.DialogArea(120, 36)
 	cv := canvas.New(area.Width, area.Height, pal.Base)
 
 	d.Draw(cv, &area, pal)

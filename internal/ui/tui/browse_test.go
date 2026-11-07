@@ -49,7 +49,7 @@ func TestBrowseKeys(t *testing.T) {
 	t.Parallel()
 
 	m, _, _ := newCompactModel(t)
-	page := listRows(24)
+	page := 13 // The rows the Albums panel lists at 80x24.
 
 	// steps lists each key with where the cursor should be after it.
 	steps := []struct {

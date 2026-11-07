@@ -14,6 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/local"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/chrome"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/lineup"
@@ -58,7 +59,7 @@ func newBoardAlbums(t *testing.T, src *source.Connection, width, height int) *al
 	})
 
 	// The panel is measured before the source shows, which drops what the measure asked for.
-	s.Resize(layout.Rect{Col: 0, Row: 0, Width: mainPanelWidth(width, height), Height: panelHeight(height)})
+	s.Resize(layout.Rect{Col: 0, Row: 0, Width: chrome.MainPanel(width, height).Width, Height: chrome.PanelHeight(height)})
 	s.Show()
 
 	return s

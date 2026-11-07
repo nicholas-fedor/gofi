@@ -6,9 +6,9 @@ package sources
 import (
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/ui/caption"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
@@ -119,7 +119,7 @@ func addButton(pal *style.Palette) []style.Segment {
 	return []style.Segment{
 		{
 			Style: pal.Style(theme.AccentFg, theme.Accent, true),
-			Text:  " " + style.GlyphAdd + " " + signin.AddSourceCopy + " ",
+			Text:  " " + style.GlyphAdd + " " + caption.AddSourceLabel + " ",
 		},
 	}
 }

@@ -22,7 +22,7 @@ func TestDrawTabs(t *testing.T) {
 	cv := canvas.New(40, 1, pal.Base)
 	tabs := []Tab{{Title: "Artists", Number: 1}, {Title: "Albums", Number: 2}}
 
-	DrawTabs(cv, 0, tabs, 2, pal)
+	drawTabs(cv, 0, tabs, 2, pal)
 
 	assert.Equal(t, "   1 Artists  2 Albums                  ", cv.Plain())
 	assert.Equal(t, pal.Style(theme.SelectionFg, theme.SelectionBg, true), cv.StyleAt(16, 0))

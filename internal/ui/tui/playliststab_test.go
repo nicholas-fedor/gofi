@@ -16,6 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/chrome"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
@@ -35,7 +36,7 @@ func TestDrawPlaylistsTab(t *testing.T) {
 	pal := designtest.Palette(t)
 	vw := designView(t, "playlists-120x36.txt")
 	st := designtest.YouTubePlayback()
-	area := mainPanelRect(layout.FullMinWidth, 36)
+	area := chrome.MainPanel(layout.FullMinWidth, 36)
 
 	// draw draws the panel on a canvas of the board's size.
 	draw := func() *canvas.Canvas {

@@ -358,7 +358,7 @@ func TestSettingsMouse(t *testing.T) {
 	require.NotZero(t, at.Y, "the Advanced section takes clicks")
 
 	update(m, tea.MouseClickMsg(at))
-	assert.Equal(t, []string{settingsview.Title, "Advanced"}, crumbsOf(&m.view))
+	assert.Equal(t, []string{caption.SettingsLabel, "Advanced"}, crumbsOf(&m.view))
 
 	_, used := m.view.settings.Key(keymap.Esc, "")
 	assert.True(t, used, "the section's controls have focus, so esc goes back to the section list")

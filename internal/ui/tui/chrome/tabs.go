@@ -28,7 +28,7 @@ type TabZone struct {
 // tabsCol is the first column of the tab strip.
 const tabsCol = 2
 
-// DrawTabs draws the tab strip on a row, each tab as " N Name " with no cells between them, so
+// drawTabs draws the tab strip on a row, each tab as " N Name " with no cells between them, so
 // the seven tabs fit in 80 columns. The open tab shows in the selection colors. A click on a tab
 // opens its view.
 //
@@ -38,7 +38,7 @@ const tabsCol = 2
 //   - tabs: the tabs, in strip order.
 //   - open: the number of the open tab, or 0 while none is highlighted.
 //   - pal: the styles to draw with.
-func DrawTabs(cv *canvas.Canvas, row int, tabs []Tab, open int, pal *style.Palette) {
+func drawTabs(cv *canvas.Canvas, row int, tabs []Tab, open int, pal *style.Palette) {
 	cv.Fill(0, row, cv.Width(), 1, pal.Style(theme.Text, theme.Surface, false))
 
 	col := tabsCol

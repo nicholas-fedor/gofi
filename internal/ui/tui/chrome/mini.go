@@ -1,12 +1,11 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package tui
+package chrome
 
 import (
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/build"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/chrome"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/player"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
@@ -42,12 +41,12 @@ const (
 //
 // Parameters:
 //   - cv: the canvas to draw on, sized to the window.
-//   - st: the playback state to show.
-//   - vw: the TUI state.
+//   - playing: what the player shows.
 //   - pal: the styles to draw with.
-func drawMini(cv *canvas.Canvas, st *playback.State, vw *view, pal *style.Palette) {
+func drawMini(cv *canvas.Canvas, playing *Playing, pal *style.Palette) {
 	width, height := cv.Width(), cv.Height()
-	zones := chrome.PlayerZones()
+	zones := PlayerZones()
+	st := playing.State
 
 	switch {
 	case height < queueMinHeight:
@@ -59,12 +58,12 @@ func drawMini(cv *canvas.Canvas, st *playback.State, vw *view, pal *style.Palett
 
 		player.DrawDivider(cv, divider, pal)
 
-		free := player.DrawBlock(cv, &area, tr, st, vw.marks.Playing(st), vw.artwork.Icons(), zones, pal)
+		free := player.DrawBlock(cv, &area, tr, st, playing.Mark, playing.Icons, zones, pal)
 
 		player.DrawLiveDescription(cv, free[player.BlockRows-1], area.Col+area.Width, divider+player.BlockRows, st, pal)
-		drawQueueArea(cv, st, vw, divider, pal)
+		drawQueueArea(cv, playing, divider, pal)
 	default:
-		drawLineMini(cv, st, vw, pal)
+		drawLineMini(cv, playing, pal)
 	}
 }
 
@@ -73,10 +72,9 @@ func drawMini(cv *canvas.Canvas, st *playback.State, vw *view, pal *style.Palett
 //
 // Parameters:
 //   - cv: the canvas to draw on, sized to the window.
-//   - st: the playback state to show.
-//   - vw: the TUI state.
+//   - playing: what the player shows.
 //   - pal: the styles to draw with.
-func drawLineMini(cv *canvas.Canvas, st *playback.State, vw *view, pal *style.Palette) {
+func drawLineMini(cv *canvas.Canvas, playing *Playing, pal *style.Palette) {
 	width, height := cv.Width(), cv.Height()
 
 	// The controls sit just above the progress row on the last row.
@@ -95,8 +93,8 @@ func drawLineMini(cv *canvas.Canvas, st *playback.State, vw *view, pal *style.Pa
 	}
 
 	player.DrawDivider(cv, divider, pal)
-	player.DrawLine(cv, divider+1+1, tr, st, vw.artwork.Icons(), chrome.PlayerZones(), pal)
-	drawQueueArea(cv, st, vw, divider, pal)
+	player.DrawLine(cv, divider+1+1, tr, playing.State, playing.Icons, PlayerZones(), pal)
+	drawQueueArea(cv, playing, divider, pal)
 }
 
 // drawQueueArea draws the title bar, the up next header and the up next rows above the divider,
@@ -104,19 +102,18 @@ func drawLineMini(cv *canvas.Canvas, st *playback.State, vw *view, pal *style.Pa
 //
 // Parameters:
 //   - cv: the canvas to draw on, sized to the window.
-//   - st: the playback state whose queue is shown.
-//   - vw: the TUI state with the cursor.
+//   - playing: the playback state whose queue is shown, and the up next cursor.
 //   - divider: the divider row, which the rows stop above.
 //   - pal: the styles to draw with.
-func drawQueueArea(cv *canvas.Canvas, st *playback.State, vw *view, divider int, pal *style.Palette) {
+func drawQueueArea(cv *canvas.Canvas, playing *Playing, divider int, pal *style.Palette) {
 	width, height := cv.Width(), cv.Height()
 
 	if height >= titleBarMinHeight {
 		end := width - player.Inset(width)
 
-		cv.Text(layout.Margin, 0, appName, pal.AccentBold, -1)
+		cv.Text(layout.Margin, 0, build.Name, pal.AccentBold, -1)
 		cv.Text(end-1, 0, "?", pal.MutedBold, 1)
 	}
 
-	player.DrawQueueArea(cv, st, vw.cursor, divider, chrome.PlayerZones(), pal)
+	player.DrawQueueArea(cv, playing.State, playing.Cursor, divider, PlayerZones(), pal)
 }

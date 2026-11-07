@@ -21,6 +21,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	"github.com/nicholas-fedor/gofi/internal/store"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/chrome"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/live"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
@@ -69,7 +70,7 @@ func TestQueueViewKeys(t *testing.T) {
 
 	assert.Equal(t, tabQueue, m.view.tab)
 	assert.Equal(t, designtest.QueuePlaying, m.view.queue.Position(&m.state))
-	assert.Equal(t, panelHeight(36)-style.BorderCells-table.HeaderRows, m.view.queue.Rows())
+	assert.Equal(t, chrome.PanelHeight(36)-style.BorderCells-table.HeaderRows, m.view.queue.Rows())
 	assert.Contains(t, plainFrame(m), "╭─ Queue 18 tracks", "the Queue panel shows")
 
 	for _, key := range []tea.KeyPressMsg{

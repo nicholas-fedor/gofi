@@ -242,7 +242,7 @@ func TestColumnSortZones(t *testing.T) {
 		}{{"Album", media.SortName}, {"Artist", media.SortArtist}, {"Year", media.SortYear}} {
 			r := newMouseRig(t, size[0], size[1])
 			_, header := r.cellOf(t, "Length", 0)
-			col, row := r.cellIn(t, each.title, header, mainPanelRect(size[0], size[1]).Col)
+			col, row := r.cellIn(t, each.title, header, chrome.MainPanel(size[0], size[1]).Col)
 
 			r.click(t, col, row)
 			require.NotEmpty(t, r.local.queries)

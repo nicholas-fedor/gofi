@@ -15,6 +15,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/chrome"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/lineup"
@@ -432,7 +433,7 @@ func TestArtistListingCounts(t *testing.T) {
 			files := designtest.ArtistsBoard()
 			files.ArtistList, files.Total = files.ArtistList[:tt.artists], tt.total
 
-			s, set, _ := newModelArtists(t, panelHeight(36), files)
+			s, set, _ := newModelArtists(t, chrome.PanelHeight(36), files)
 			first, ok := s.Update(openModelArtists(s)())
 			require.True(t, ok)
 
@@ -459,7 +460,7 @@ func TestTrackListingCounts(t *testing.T) {
 
 	browser := listingTracks(t, source.LocalKey, 30, media.TotalUnknown)
 	liked := listingTracks(t, source.LocalKey, 3, 3)
-	state, set, _ := newPartTracks(t, panelHeight(36), liked, trackSource(source.LocalKey, localName, browser))
+	state, set, _ := newPartTracks(t, chrome.PanelHeight(36), liked, trackSource(source.LocalKey, localName, browser))
 
 	landTrackPages(t, state, state.Open())
 

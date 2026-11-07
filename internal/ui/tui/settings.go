@@ -14,6 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/chrome"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/toast"
 	settingsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/settings"
@@ -77,7 +78,7 @@ func (m *Model) openSettings() tea.Cmd {
 	}
 
 	m.view.settings = settingsview.New(m.viewRuntime(), &deps)
-	m.view.settings.Resize(mainPanelRect(m.width, m.height))
+	m.view.settings.Resize(chrome.MainPanel(m.width, m.height))
 
 	return m.view.settings.Open()
 }

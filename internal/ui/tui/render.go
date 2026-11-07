@@ -5,17 +5,17 @@ package tui
 
 import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/chrome"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/help"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/player"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
-// renderOn draws one frame on a canvas of the frame's size, which it clears first. The help overlay
-// goes over the frame while it shows. The frame's zones say what a click on each part does. The
-// help overlay covers them all, so a click anywhere closes it. Only the full layout draws album
-// covers. The compact layout's views keep their art placeholders, as its board shows them.
+// renderOn draws one frame on a canvas of the frame's size, which it clears first, as the chrome
+// draws the screen the TUI state shows. Only the full layout draws album covers. The compact
+// layout's views keep their art placeholders, as its board shows them.
 //
 // Parameters:
 //   - cv: the canvas, whose size is the window's.
@@ -23,54 +23,70 @@ import (
 //   - vw: the TUI state.
 //   - pal: the styles to draw with.
 func renderOn(cv *canvas.Canvas, st *playback.State, vw *view, pal *style.Palette) {
-	width, height := cv.Width(), cv.Height()
+	shown := vw
 
-	mode := layout.For(width, height)
-
-	switch mode {
-	case layout.TooSmall:
-		chrome.DrawTooSmall(cv, pal)
-	case layout.Full:
-		drawFull(cv, st, vw, pal)
-	case layout.Compact:
+	if layout.For(cv.Width(), cv.Height()) == layout.Compact {
 		plain := *vw
 
 		plain.artwork = nil
-
-		drawCompact(cv, st, &plain, pal)
-	case layout.Mini:
-		drawMini(cv, st, vw, pal)
-	default:
-		// layout.For returns only the modes above.
+		shown = &plain
 	}
 
-	if layout.Browses(mode) {
-		area := mainPanelRect(width, height)
-
-		vw.toasts.Draw(cv, &area, pal, chrome.ToastTag)
-		drawDialogs(cv, vw, pal)
-	}
-
-	if vw.help.Open && layout.Browses(mode) {
-		area := dialogArea(width, height)
-
-		help.Draw(cv, &area, helpGroups(vw), pal)
-		cv.Mark(0, 0, width, height, chrome.HelpCloseZone{})
-	}
+	chrome.Draw(cv, shown.screen(st, pal), pal)
 }
 
-// playerRows returns how many rows the player takes at the bottom of a layout that browses:
-// the Now playing panel of the full layout, or the compact player.
+// screen returns what one frame shows of the TUI state: the breadcrumb, the search box, the tabs,
+// the sidebar, the players and the Up next panel, the toasts and the help overlay, with the main
+// panel and the dialogs drawn by the TUI. While the Search, Now playing or Settings view shows in
+// the open tab's place, no tab is highlighted.
 //
 // Parameters:
-//   - mode: the layout, the compact or full one.
+//   - st: the playback state to show.
+//   - pal: the styles to draw with, whose surface color the player's cover loads against.
 //
 // Returns:
-//   - int: the rows below the area the full layout's dialogs and help overlay show over.
-func playerRows(mode layout.Mode) int {
-	if mode == layout.Full {
-		return nowPlayingRows
+//   - *chrome.Screen: the screen.
+func (vw *view) screen(st *playback.State, pal *style.Palette) *chrome.Screen {
+	open := int(vw.tab)
+	if tabHidden(vw) {
+		open = 0
 	}
 
-	return compactPlayerRows
+	look := player.UpNextLook{Scroll: vw.upNext, Cursor: -1}
+	if vw.focus == focusUpNext && vw.nextList != nil {
+		look.Cursor = vw.nextList.Position(st)
+	}
+
+	screen := &chrome.Screen{
+		Main: func(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) {
+			drawMainPanel(cv, area, st, vw, pal)
+		},
+		Dialogs: func(cv *canvas.Canvas, pal *style.Palette) { drawDialogs(cv, vw, pal) },
+		Box:     vw.search.Box(), Toasts: &vw.toasts, Help: nil, Crumbs: crumbsOf(vw), Tabs: stripTabs(vw.tabs),
+		Sidebar: vw.sidebarList(st), Playing: vw.playing(st, pal.Theme.Color(theme.Surface)), UpNext: look, Open: open,
+		Focused: vw.focus == focusMain,
+	}
+
+	if vw.help.Open {
+		screen.Help = helpGroups(vw)
+	}
+
+	return screen
+}
+
+// stripTabs returns the tabs of the tab strip, as the registry lists them.
+//
+// Parameters:
+//   - specs: the tabs' specs, in strip order.
+//
+// Returns:
+//   - []chrome.Tab: the tabs.
+func stripTabs(specs []tabSpec) []chrome.Tab {
+	strip := make([]chrome.Tab, 0, len(specs))
+
+	for i := range specs {
+		strip = append(strip, chrome.Tab{Title: specs[i].title, Number: int(specs[i].kind)})
+	}
+
+	return strip
 }

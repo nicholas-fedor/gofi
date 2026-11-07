@@ -130,6 +130,7 @@ No hardcoded paths. Use `adrg/xdg`: data `$XDG_DATA_HOME/gofi`, config `$XDG_CON
 - No em-dashes in UI copy, docs or messages.
 - Each screen is a package: a view under `internal/ui/tui/view/<screen>` or a dialog under `internal/ui/tui/dialog/<dialog>`. A screen imports no other screen, apart from the shared dialogs `confirm`, `signin` and `status`. Only the TUI root imports the screens. Both rules are depguard rules.
 - What two screens draw alike lives in a widget under `internal/ui/tui/widget` (such as `list`, `grid`, `detail` and `table`), which knows no domain and takes what it shows as values, or in `internal/ui/tui/sourcecard` for how a source shows. Copy that several screens show the same lives in `internal/ui/caption`.
+- What shows around the open view (the header, the tab strip, the sidebar, the players, the Up next panel, the toasts and the help overlay) is `internal/ui/tui/chrome`, which draws a `chrome.Screen` the TUI root fills each frame and imports no screen (depguard). Its zones are tags, and the root's click table (`clicks.go`) maps each one to what a click, a double-click or the wheel does.
 - The TUI root wires the screens to the services. It imports no source driver, `covers`, `session`, `ipc` or `desktop` package, and no `audio` package (depguard). The exceptions are `audio/ffmpeg` and `desktop/platform`, which `tui.Options` still carries.
 
 ### 14. Entry Points

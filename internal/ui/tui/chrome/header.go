@@ -43,7 +43,7 @@ const (
 	helpCopy = "help"
 )
 
-// DrawHeader draws the top row: gofi's name and the breadcrumb, the search box and the help hint.
+// drawHeader draws the top row: gofi's name and the breadcrumb, the search box and the help hint.
 // The box goes 20 cells in from each side of the window in the compact layout, and 44 cells wide
 // in the middle of the full one. It starts further right when the breadcrumb reaches it. The
 // breadcrumb is cut short where it would leave the box narrower than its least width. A click on
@@ -55,7 +55,7 @@ const (
 //   - box: the search box.
 //   - mode: the layout, the compact or the full one.
 //   - pal: the styles to draw with.
-func DrawHeader(cv *canvas.Canvas, crumbs []string, box SearchBox, mode layout.Mode, pal *style.Palette) {
+func drawHeader(cv *canvas.Canvas, crumbs []string, box SearchBox, mode layout.Mode, pal *style.Palette) {
 	width := cv.Width()
 	place := boxPlace(width, mode)
 	boxEnd := place.Col + place.Width
