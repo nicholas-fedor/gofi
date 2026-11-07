@@ -14,7 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 	subsonickind "github.com/nicholas-fedor/gofi/internal/source/kinds/subsonic"
 	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
-	"github.com/nicholas-fedor/gofi/internal/tui/dialog/signin"
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/tui/view"
 )
 

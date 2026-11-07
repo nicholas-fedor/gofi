@@ -8,6 +8,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/tui/components/box"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/menu"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/paging"
@@ -16,9 +17,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
-	"github.com/nicholas-fedor/gofi/internal/tui/help"
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/help"
 	"github.com/nicholas-fedor/gofi/internal/tui/view"
-	"github.com/nicholas-fedor/gofi/internal/tui/widget/dialog"
 )
 
 // addMenu is the state of the add source menu, which hangs under the Sources panel's add source
@@ -274,7 +274,7 @@ func keyEntries() []help.Entry {
 //   - bool: true for the dialog's box and its buttons.
 func Holds(tag any) bool {
 	switch tag.(type) {
-	case dialog.BoxZone, RemoveZone:
+	case box.Zone, RemoveZone:
 		return true
 	default:
 		return false

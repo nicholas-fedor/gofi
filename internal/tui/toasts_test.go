@@ -25,7 +25,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/live"
-	"github.com/nicholas-fedor/gofi/internal/tui/toast"
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/toast"
 )
 
 // Toast stack geometry on the notifications board.

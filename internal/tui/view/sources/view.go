@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/nicholas-fedor/gofi/internal/format"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/box"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/paging"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/sourcecard"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
@@ -15,7 +16,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/view"
-	"github.com/nicholas-fedor/gofi/internal/tui/widget/dialog"
 )
 
 // cardButton is one button a card shows, and where.
@@ -99,14 +99,14 @@ func (s *State) Draw(cv *canvas.Canvas, area *layout.Rect, _ *view.Frame, pal *s
 	sharp.Blurred = false
 
 	for i := first; i < min(first+visible, count); i++ {
-		box := layout.Rect{
+		rect := layout.Rect{
 			Col: inside.Col, Row: inside.Row + 1 + (i-first)*cardStride, Width: inside.Width - cardGap,
 			Height: cardHeight,
 		}
 
-		cv.Mark(box.Col, box.Row, box.Width, box.Height, CardZone{Index: i})
+		cv.Mark(rect.Col, rect.Row, rect.Width, rect.Height, CardZone{Index: i})
 
-		for _, button := range drawCard(cv, &box, &cards[i], &sharp) {
+		for _, button := range drawCard(cv, &rect, &cards[i], &sharp) {
 			cv.Mark(button.place.Col, button.place.Row, button.place.Width, button.place.Height,
 				ButtonZone{Label: button.label, Index: i})
 		}
@@ -133,10 +133,10 @@ func drawRemove(cv *canvas.Canvas, area *layout.Rect, state *State, cards []card
 		return
 	}
 
-	dialog.DrawConfirm(cv, area, &dialog.Confirm{
+	box.DrawConfirm(cv, area, &box.Confirm{
 		CancelTag: RemoveZone{Confirm: false}, ActionTag: RemoveZone{Confirm: true},
-		Title:  dialog.RemoveCopy + " " + cards[at].name,
-		Action: dialog.RemoveCopy,
+		Title:  box.RemoveCopy + " " + cards[at].name,
+		Action: box.RemoveCopy,
 		Lines: []style.Segment{
 			{Style: pal.Style(theme.TextMuted, theme.Surface, false), Text: cards[at].details},
 			{Style: pal.Style(theme.TextDim, theme.Surface, false), Text: credentialsLine(&cards[at])},
@@ -177,23 +177,23 @@ func viewKeys() []string {
 
 // drawCard draws one source's card. Its name, kind and status go in the top border. Its details
 // go on the first row. Where its credentials are kept goes on the second row, with its buttons
-// at the right. Each button is on the input fill, with [dialog.ButtonGap] cells between them. A
+// at the right. Each button is on the input fill, with [box.ButtonGap] cells between them. A
 // name too long for the border is cut short.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
-//   - box: where the card goes, including its border.
+//   - rect: where the card goes, including its border.
 //   - item: the card.
 //   - pal: the styles to draw with.
 //
 // Returns:
 //   - []cardButton: where the card's buttons show, right to left, or none.
-func drawCard(cv *canvas.Canvas, box *layout.Rect, item *card, pal *style.Palette) []cardButton {
+func drawCard(cv *canvas.Canvas, rect *layout.Rect, item *card, pal *style.Palette) []cardButton {
 	status := item.status.Mark + " " + item.status.Word
-	room := box.Width - cardTitleChrome - canvas.Width(item.kind) - canvas.Width(status)
+	room := rect.Width - cardTitleChrome - canvas.Width(item.kind) - canvas.Width(status)
 	name := canvas.Fit(item.name, max(room, 1))
 
-	style.DrawPanel(cv, box, &style.Panel{
+	style.DrawPanel(cv, rect, &style.Panel{
 		Title: name, Count: "", Footer: "", Toolbar: nil,
 		Menus:      []style.Segment{{Style: pal.Style(item.status.Tone, theme.Background, true), Text: status}},
 		Background: theme.Background, CountCells: 0, Dashes: 0, Focused: item.focused,
@@ -205,39 +205,39 @@ func drawCard(cv *canvas.Canvas, box *layout.Rect, item *card, pal *style.Palett
 	} else {
 		// A card away from the focus keeps its name in the body text, as the Sources board draws
 		// it. That is brighter than the muted title of a panel without focus.
-		cv.Text(box.Col+layout.Margin+1, box.Row, name, pal.Title, -1)
+		cv.Text(rect.Col+layout.Margin+1, rect.Row, name, pal.Title, -1)
 	}
 
 	// The kind follows the name after a rule cell, where the toolbar of a panel would start.
-	col := box.Col + layout.Margin + 1 + canvas.Width(name) + 1
-	cv.Text(col, box.Row, style.GlyphRule+" ", edge, -1)
+	col := rect.Col + layout.Margin + 1 + canvas.Width(name) + 1
+	cv.Text(col, rect.Row, style.GlyphRule+" ", edge, -1)
 
-	col += kindInset + cv.Text(col+kindInset, box.Row, item.kind, pal.Dim, -1)
-	cv.Text(col, box.Row, " ", pal.Base, 1)
+	col += kindInset + cv.Text(col+kindInset, rect.Row, item.kind, pal.Dim, -1)
+	cv.Text(col, rect.Row, " ", pal.Base, 1)
 
-	textCol, end := box.Col+cardInset, box.Col+box.Width-cardInset
-	cv.Text(textCol, box.Row+cardDetailsRow, canvas.Fit(item.details, end-textCol), pal.Muted, end-textCol)
+	textCol, end := rect.Col+cardInset, rect.Col+rect.Width-cardInset
+	cv.Text(textCol, rect.Row+cardDetailsRow, canvas.Fit(item.details, end-textCol), pal.Muted, end-textCol)
 
 	shown := make([]cardButton, 0, len(item.buttons))
 
 	for i, label := range slices.Backward(item.buttons) {
 		if i < len(item.buttons)-1 {
-			end -= dialog.ButtonGap - 1
+			end -= box.ButtonGap - 1
 		}
 
 		button := " " + label + " "
 		start := end - canvas.Width(button)
 
-		cv.Text(start, box.Row+cardCredentialsRow, button, pal.Style(theme.Text, theme.SurfaceAlt, false), -1)
+		cv.Text(start, rect.Row+cardCredentialsRow, button, pal.Style(theme.Text, theme.SurfaceAlt, false), -1)
 
-		place := layout.Rect{Col: start, Row: box.Row + cardCredentialsRow, Width: canvas.Width(button), Height: 1}
+		place := layout.Rect{Col: start, Row: rect.Row + cardCredentialsRow, Width: canvas.Width(button), Height: 1}
 
 		shown = append(shown, cardButton{label: label, place: place})
 		end = start - 1
 	}
 
 	line := canvas.Fit(credentialsLine(item), end-textCol)
-	cv.Text(textCol, box.Row+cardCredentialsRow, line, pal.Dim, end-textCol)
+	cv.Text(textCol, rect.Row+cardCredentialsRow, line, pal.Dim, end-textCol)
 
 	return shown
 }

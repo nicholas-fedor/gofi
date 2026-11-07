@@ -7,7 +7,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
-	"github.com/nicholas-fedor/gofi/internal/tui/toast"
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/toast"
 )
 
 // OpenArtistMsg asks the TUI to open an artist's albums on the artist's own source, as enter on

@@ -1,0 +1,10 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// Package dialog holds the contract every dialog of the TUI shares:
+//   - the interface the TUI drives an open dialog through and the layouts a dialog shows in.
+//   - the outcomes of a dialog's calls and how the dialog claims its own.
+//   - the zones of a dialog's controls and of what is beneath it.
+//
+// Package box draws the dialog's box, fits it and draws the confirm box.
+package dialog

@@ -12,12 +12,13 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/stretchr/testify/assert"
 
+	"github.com/nicholas-fedor/gofi/internal/tui/components/box"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
-	"github.com/nicholas-fedor/gofi/internal/tui/widget/dialog"
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
 )
 
 // errTest is a failure the tests hand the fakes.
@@ -109,16 +110,16 @@ type warnDialog struct{}
 
 // Draw draws the box and the warning.
 func (warnDialog) Draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) {
-	box := dialog.DrawBox(cv, area, "Warn", dialog.FormWidth, form.Height(3), pal)
+	rect := box.DrawBox(cv, area, "Warn", box.FormWidth, form.Height(3), pal)
 
-	cv.Text(box.Col+dialog.Inset, box.Row+form.Top+form.Stride-1, "plain http", pal.Style(theme.TextDim, theme.Surface, false), -1)
+	cv.Text(rect.Col+box.Inset, rect.Row+form.Top+form.Stride-1, "plain http", pal.Style(theme.TextDim, theme.Surface, false), -1)
 }
 
 // TestWarningRow covers the row under a form's first field, as a dialog draws it at 120x36.
 func TestWarningRow(t *testing.T) {
 	t.Parallel()
 
-	text, paint := WarningRow(t, warnDialog{}, dialog.FormWidth, 3)
+	text, paint := WarningRow(t, warnDialog{}, box.FormWidth, 3)
 	assert.Equal(t, "plain http", text)
 	assert.Equal(t, Palette(t).Style(theme.TextDim, theme.Surface, false), paint)
 }

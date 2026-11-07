@@ -12,9 +12,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/format"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/box"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/sourcecard"
-	"github.com/nicholas-fedor/gofi/internal/tui/dialog/signin"
-	"github.com/nicholas-fedor/gofi/internal/tui/widget/dialog"
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/signin"
 )
 
 // Copy of the YouTube card.
@@ -57,11 +57,11 @@ func (s *State) youtubeCard(src *sourcecard.Source) card {
 	shown := card{
 		status: s.statusOf(src), name: src.Name, kind: src.KindName(),
 		details: format.Join(append(parts, src.SearchWord())...), stored: noCredentialsCopy,
-		buttons: []string{signin.TestCopy, editButtonCopy, dialog.RemoveCopy}, focused: false,
+		buttons: []string{signin.TestCopy, editButtonCopy, box.RemoveCopy}, focused: false,
 	}
 
 	if login.Google {
-		shown.buttons = []string{signin.TestCopy, signin.SignInCopy, editButtonCopy, dialog.RemoveCopy}
+		shown.buttons = []string{signin.TestCopy, signin.SignInCopy, editButtonCopy, box.RemoveCopy}
 	}
 
 	if kept && !errors.Is(src.Err, secrets.ErrNotFound) {

@@ -17,10 +17,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	soundcloudkind "github.com/nicholas-fedor/gofi/internal/source/kinds/soundcloud"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
-	accountdialog "github.com/nicholas-fedor/gofi/internal/tui/dialog/account"
-	keyringdialog "github.com/nicholas-fedor/gofi/internal/tui/dialog/keyring"
-	"github.com/nicholas-fedor/gofi/internal/tui/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
+	accountdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account"
+	keyringdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/keyring"
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/signin"
 	tuiview "github.com/nicholas-fedor/gofi/internal/tui/view"
 )
 

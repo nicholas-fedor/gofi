@@ -6,7 +6,7 @@ package tui
 import (
 	"testing"
 
-	accountdialog "github.com/nicholas-fedor/gofi/internal/tui/dialog/account"
+	accountdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account"
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/stretchr/testify/require"

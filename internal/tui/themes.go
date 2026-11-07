@@ -12,11 +12,11 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/format"
 	"github.com/nicholas-fedor/gofi/internal/tui/chrome"
-	themeeditordialog "github.com/nicholas-fedor/gofi/internal/tui/dialog/themeeditor"
-	themeimportdialog "github.com/nicholas-fedor/gofi/internal/tui/dialog/themeimport"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
-	"github.com/nicholas-fedor/gofi/internal/tui/toast"
+	themeeditordialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/themeeditor"
+	themeimportdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/themeimport"
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/toast"
 	settingsview "github.com/nicholas-fedor/gofi/internal/tui/view/settings"
 )
 

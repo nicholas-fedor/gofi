@@ -5,7 +5,7 @@ package tui
 
 import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
-	"github.com/nicholas-fedor/gofi/internal/tui/help"
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/help"
 	sourcesview "github.com/nicholas-fedor/gofi/internal/tui/view/sources"
 )
 

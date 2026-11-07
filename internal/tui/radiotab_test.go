@@ -16,15 +16,15 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
-	stationdialog "github.com/nicholas-fedor/gofi/internal/tui/dialog/station"
-	"github.com/nicholas-fedor/gofi/internal/tui/dialog/stationimport"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
-	"github.com/nicholas-fedor/gofi/internal/tui/toast"
+	stationdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/station"
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/stationimport"
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/toast"
 	"github.com/nicholas-fedor/gofi/internal/tui/view/radio"
 
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
 	"github.com/nicholas-fedor/gofi/internal/tui/view/radio/browse"
-	"github.com/nicholas-fedor/gofi/internal/tui/widget/dialog"
 )
 
 // errEditor stands in for a station the editor refuses.

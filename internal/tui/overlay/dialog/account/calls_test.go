@@ -1,0 +1,285 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package account
+
+import (
+	"fmt"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
+	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/accounts"
+	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/signin"
+	"github.com/nicholas-fedor/gofi/internal/source"
+	subsonickind "github.com/nicholas-fedor/gofi/internal/source/kinds/subsonic"
+	"github.com/nicholas-fedor/gofi/internal/source/subsonic"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/mocks"
+	signindialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/signin"
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/status"
+)
+
+// TestDialogTest covers Test logging in with what the fields hold, which leaves the password in
+// its field. The status line says the server connected. Then an edit clears the stale status.
+func TestDialogTest(t *testing.T) {
+	t.Parallel()
+
+	adder := designtest.NewSubsonic()
+	d := filledDialog(t, subsonicOver(t, adder))
+
+	d.focus.At = d.Control(TestControl)
+
+	cmd, closed := d.Key(keymap.Enter, "")
+	require.False(t, closed)
+	assert.Equal(t, form.Status{Text: status.ConnectingCopy, Tone: form.ToneBusy}, d.status)
+
+	_, closed, ok := d.Land(cmd())
+	require.True(t, ok)
+	assert.False(t, closed)
+	assert.Equal(t, form.Status{Text: "Connected · Navidrome 0.58 · 2,104 albums", Tone: form.ToneDone}, d.status)
+
+	require.Len(t, adder.Forms, 1)
+	assert.Equal(t, "https://music.home.lan", adder.Forms[0].URL)
+	assert.Equal(t, "nick", adder.Forms[0].User)
+	assert.Equal(t, designtest.BoardPassword, adder.Forms[0].Password.Reveal())
+	assert.Equal(t, designtest.BoardPassword, d.inputs[passwordField].Text(), "a test keeps the password for the add")
+
+	d.focus.At = d.Control(signin.FieldUser)
+	d.Key(keymap.Backspace, "")
+	assert.Equal(t, form.Status{Text: "", Tone: form.ToneNone}, d.status)
+}
+
+// TestDialogAdd covers the Password field's enter adding the server. The password leaves its
+// field for the call and the field is wiped. A second add waits for the first. The add that
+// succeeds closes the dialog.
+func TestDialogAdd(t *testing.T) {
+	t.Parallel()
+
+	adder := designtest.NewSubsonic()
+	d := filledDialog(t, subsonicOver(t, adder))
+
+	cmd, closed := d.Key(keymap.Enter, "")
+	require.False(t, closed)
+	require.NotNil(t, cmd)
+	assert.True(t, d.inputs[passwordField].Empty(), "the add takes the password out of its field")
+	assert.True(t, d.busy)
+
+	again, _ := d.Key(keymap.Enter, "")
+	assert.Nil(t, again, "an add in flight is not started twice")
+
+	msg := cmd()
+	assert.Equal(t, designtest.BoardPassword, adder.Forms[0].Password.Reveal())
+
+	_, closed, ok := d.Land(msg)
+	require.True(t, ok)
+	assert.True(t, closed)
+	assert.NotContains(t, fmt.Sprintf("%+v", msg), designtest.BoardPassword, "the outcome carries no password")
+}
+
+// TestDialogSignIn covers the dialog signing in to a server again. The sign-in goes to the
+// server's key, and its outcome says so with no album count.
+func TestDialogSignIn(t *testing.T) {
+	t.Parallel()
+
+	adder := designtest.NewSubsonic()
+	d := NewSignIn(deps(t, subsonicOver(t, adder)), Subsonic(), boardServer())
+	d.Paste(designtest.BoardPassword)
+
+	cmd, _ := d.Key(keymap.Enter, "")
+	require.NotNil(t, cmd)
+
+	added, ok := cmd().(signindialog.ServerAddedMsg)
+	require.True(t, ok)
+	assert.True(t, added.Relinked)
+	assert.Equal(t, signindialog.NoCount, added.Albums)
+	assert.Equal(t, designtest.ServerKey, adder.Forms[0].User, "the sign-in names the server")
+}
+
+// TestDialogFailures covers the status lines of the failures. These are a field left empty, a
+// refused login in the dialog's own words and an outcome the dialog stopped waiting for. An add
+// that fails leaves the dialog open with the password to type again.
+func TestDialogFailures(t *testing.T) {
+	t.Parallel()
+
+	adder := designtest.NewSubsonic()
+	d := New(deps(t, subsonicOver(t, adder)), Subsonic())
+
+	d.focus.At = d.Control(ActionControl)
+	cmd, _ := d.Key(keymap.Enter, "")
+	assert.Nil(t, cmd)
+	assert.Equal(t, form.Status{Text: "Enter the server URL", Tone: form.ToneFailed}, d.status)
+
+	d = filledDialog(t, subsonicOver(t, adder))
+	adder.TestErr = fmt.Errorf("log in: %w", subsonic.ErrBadCredentials)
+	d.focus.At = d.Control(TestControl)
+
+	cmd, _ = d.Key(keymap.Enter, "")
+	stale := cmd()
+
+	d.focus.At = d.Control(TestControl)
+	cmd, _ = d.Key(keymap.Enter, "")
+
+	_, _, ok := d.Land(stale)
+	require.True(t, ok)
+	assert.Equal(t, form.ToneBusy, d.status.Tone, "an outcome the dialog no longer waits for is dropped")
+
+	d.Land(cmd())
+	assert.Equal(t, form.Status{Text: "Wrong username or password", Tone: form.ToneFailed}, d.status)
+
+	adder.AddErr = secrets.ErrNotOpen
+	d.focus.At = d.Control(ActionControl)
+	cmd, _ = d.Key(keymap.Enter, "")
+
+	_, closed, _ := d.Land(cmd())
+	assert.False(t, closed)
+	assert.False(t, d.busy)
+	assert.Equal(t, form.Status{Text: "No secrets store to keep the credentials in", Tone: form.ToneFailed}, d.status)
+
+	_, closed, ok = d.Land(signindialog.ServerAddedMsg{Err: nil, Conn: source.Connection{}, Owner: d, Albums: 0, Gen: d.gen - 1})
+	assert.True(t, ok)
+	assert.False(t, closed, "an add the dialog no longer waits for closes nothing")
+}
+
+// TestEditSave covers Save. An empty name or address is refused without a call. A save sends the
+// name, address, user and password, and wipes the password. One save runs at a time. A refused
+// name says so in the edit dialogs' words. A save that works closes the dialog.
+func TestEditSave(t *testing.T) {
+	t.Parallel()
+
+	editor := mocks.NewMockAccounts(t)
+	d := editDialog(t, editor)
+
+	d.name = form.NewInput(" ")
+	d.focus.At = d.Control(ActionControl)
+	cmd, closed := d.press()
+	assert.Nil(t, cmd)
+	assert.False(t, closed)
+	assert.Equal(t, form.Status{Text: "Enter the name", Tone: form.ToneFailed}, d.status)
+
+	d.name, d.inputs[urlField] = form.NewInput(" Home "), form.NewInput("")
+	assert.Nil(t, d.submit())
+	assert.Equal(t, form.Status{Text: "Enter the server URL", Tone: form.ToneFailed}, d.status)
+
+	d.inputs[urlField] = form.NewInput("https://music.home.lan")
+	d.inputs[passwordField].Insert(designtest.BoardPassword)
+
+	editor.EXPECT().Edit(mock.Anything, designtest.ServerKey, "Home", subsonickind.MethodPassword,
+		mock.MatchedBy(func(in *signin.Inputs) bool {
+			return in.Text[signin.FieldURL] == "https://music.home.lan" && in.Text[signin.FieldUser] == "nick" &&
+				in.Secrets[signin.FieldPassword].Reveal() == designtest.BoardPassword
+		})).Return(source.Connection{}, accounts.ErrExists).Once()
+
+	save := d.submit()
+	assert.True(t, d.inputs[passwordField].Empty(), "the password leaves its field")
+	assert.Equal(t, form.Status{Text: status.SavingCopy, Tone: form.ToneBusy}, d.status)
+	assert.Nil(t, d.submit(), "one save at a time")
+	assert.False(t, designtest.Landed(t, d, save))
+	assert.Equal(t, form.Status{Text: status.NameTakenCopy, Tone: form.ToneFailed}, d.status)
+
+	editor.EXPECT().Edit(mock.Anything, designtest.ServerKey, "Home", subsonickind.MethodPassword, mock.Anything).
+		Return(source.Connection{}, nil).Once()
+
+	d.focus.At = d.Control(signin.FieldPassword)
+	cmd, _ = d.press()
+	assert.True(t, designtest.Landed(t, d, cmd), "a saved edit closes the dialog")
+}
+
+// TestEditTest covers Test, which logs in as the edit would. It says what the server reported or
+// why the login failed. It drops an outcome it stopped waiting for.
+func TestEditTest(t *testing.T) {
+	t.Parallel()
+
+	editor := mocks.NewMockAccounts(t)
+	d := editDialog(t, editor)
+
+	editor.EXPECT().TestEdit(mock.Anything, designtest.ServerKey, subsonickind.MethodPassword, mock.Anything).
+		Return(signin.Result{Summary: "Navidrome 0.58", Albums: 1}, nil).Once()
+
+	d.focus.At = d.Control(TestControl)
+	cmd, _ := d.press()
+	assert.Equal(t, form.Status{Text: status.ConnectingCopy, Tone: form.ToneBusy}, d.status)
+	assert.False(t, designtest.Landed(t, d, cmd))
+	assert.Equal(t, form.Status{Text: "Connected · Navidrome 0.58 · 1 album", Tone: form.ToneDone}, d.status)
+
+	editor.EXPECT().TestEdit(mock.Anything, designtest.ServerKey, subsonickind.MethodPassword, mock.Anything).
+		Return(signin.Result{}, subsonic.ErrBadCredentials).Once()
+
+	stale := d.test()
+	assert.False(t, designtest.Landed(t, d, d.test()))
+	assert.Equal(t, form.Status{Text: "Wrong username or password", Tone: form.ToneFailed}, d.status)
+	assert.NotNil(t, stale)
+
+	d.focus.At = d.Control(CancelControl)
+	_, closed := d.press()
+	assert.True(t, closed)
+}
+
+// TestStartFailures covers a sign-in that fails to start, for an add and for a sign-in again.
+// The status line shows the failure. It also covers a test asked for while an add is in flight,
+// which starts nothing.
+func TestStartFailures(t *testing.T) {
+	t.Parallel()
+
+	accts := mocks.NewMockAccounts(t)
+	accts.EXPECT().Begin(mock.Anything, accounts.KindSubsonic, subsonickind.MethodPassword, mock.Anything).
+		Return(nil, subsonic.ErrBadCredentials).Once()
+	accts.EXPECT().BeginAgain(mock.Anything, designtest.ServerKey, subsonickind.MethodPassword, mock.Anything).
+		Return(nil, subsonic.ErrBadCredentials).Once()
+
+	d := filledDialog(t, accts)
+	add := d.submit()
+	assert.Nil(t, d.test(), "a test waits for the add")
+	assert.False(t, designtest.Landed(t, d, add))
+	assert.Equal(t, form.Status{Text: "Wrong username or password", Tone: form.ToneFailed}, d.status)
+
+	again := NewSignIn(deps(t, accts), Subsonic(), boardServer())
+	again.Paste(designtest.BoardPassword)
+
+	cmd, _ := again.Key(keymap.Enter, "")
+	assert.False(t, designtest.Landed(t, again, cmd))
+	assert.Equal(t, form.Status{Text: "Wrong username or password", Tone: form.ToneFailed}, again.status)
+}
+
+// TestRename covers Save on the edit that renames. An unchanged name closes the dialog at once,
+// and an empty one is refused. One save runs at a time. A refused name says so. A new name saved
+// by the name's enter closes the dialog.
+func TestRename(t *testing.T) {
+	t.Parallel()
+
+	editor := mocks.NewMockAccounts(t)
+	d := NewEdit(deps(t, editor), Plex(), boardPlex())
+
+	cmd, closed := d.Click(d.Control(ActionControl))
+	assert.Nil(t, cmd)
+	assert.True(t, closed, "an unchanged name closes the dialog")
+
+	d.name = form.NewInput(" ")
+	_, closed = d.rename()
+	assert.False(t, closed)
+	assert.Equal(t, form.Status{Text: "Enter the name", Tone: form.ToneFailed}, d.status)
+
+	d.name = form.NewInput("Den")
+
+	editor.EXPECT().Rename(mock.Anything, designtest.PlexKey, "Den").
+		Return(accounts.Account{}, accounts.ErrExists).Once()
+
+	cmd, _ = d.rename()
+	assert.Equal(t, form.Status{Text: status.SavingCopy, Tone: form.ToneBusy}, d.status)
+
+	_, again := d.rename()
+	assert.False(t, again, "one save at a time")
+	assert.False(t, designtest.Landed(t, d, cmd))
+	assert.Equal(t, form.Status{Text: status.NameTakenCopy, Tone: form.ToneFailed}, d.status)
+
+	editor.EXPECT().Rename(mock.Anything, designtest.PlexKey, "Den").Return(accounts.Account{}, nil).Once()
+
+	d.focus.At = d.Control(NameControl)
+	cmd, _ = d.press()
+	assert.True(t, designtest.Landed(t, d, cmd), "a saved name closes the dialog")
+}

@@ -8,7 +8,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 
-	"github.com/nicholas-fedor/gofi/internal/tui/widget/dialog"
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
 )
 
 // DialogSpec is how the TUI opens a dialog package's dialogs and takes in their outcomes. Each

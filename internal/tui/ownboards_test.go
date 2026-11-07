@@ -12,10 +12,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
-	confirmdialog "github.com/nicholas-fedor/gofi/internal/tui/dialog/confirm"
-	"github.com/nicholas-fedor/gofi/internal/tui/dialog/playlistname"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
+	confirmdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/confirm"
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/playlistname"
 	playlistsview "github.com/nicholas-fedor/gofi/internal/tui/view/playlists"
 )
 

@@ -9,7 +9,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/tui/toast"
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/toast"
 	tuiview "github.com/nicholas-fedor/gofi/internal/tui/view"
 )
 

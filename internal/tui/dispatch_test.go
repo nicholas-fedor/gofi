@@ -11,7 +11,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/tui/toast"
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/toast"
 	tuiview "github.com/nicholas-fedor/gofi/internal/tui/view"
 )
 

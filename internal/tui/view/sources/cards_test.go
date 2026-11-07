@@ -18,12 +18,12 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 	plexkind "github.com/nicholas-fedor/gofi/internal/source/kinds/plex"
 	soundcloudkind "github.com/nicholas-fedor/gofi/internal/source/kinds/soundcloud"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/box"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/sourcecard"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
-	"github.com/nicholas-fedor/gofi/internal/tui/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
-	"github.com/nicholas-fedor/gofi/internal/tui/widget/dialog"
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/signin"
 )
 
 // TestServerCard covers what a server's card shows in each status:
@@ -121,7 +121,7 @@ func TestServerCard(t *testing.T) {
 
 			assert.Equal(t, card{
 				status: tt.status, name: boardServerName, kind: sourcecard.KindLabel(tt.kind), details: tt.details,
-				stored: tt.stored, buttons: []string{tt.button, editButtonCopy, dialog.RemoveCopy}, focused: false,
+				stored: tt.stored, buttons: []string{tt.button, editButtonCopy, box.RemoveCopy}, focused: false,
 			}, s.serverCard(&src))
 		})
 	}
@@ -296,7 +296,7 @@ func TestSoundCloudCards(t *testing.T) {
 	assert.Equal(t, "SoundCloud", shown.kind)
 	assert.Equal(t, "soundcloud.com · nick · 6 playlists · in search", shown.details)
 	assert.Equal(t, sourcecard.BackendName(secrets.BackendKeyring), shown.stored)
-	assert.Equal(t, []string{signin.TestCopy, signin.SignInCopy, editButtonCopy, dialog.RemoveCopy}, shown.buttons)
+	assert.Equal(t, []string{signin.TestCopy, signin.SignInCopy, editButtonCopy, box.RemoveCopy}, shown.buttons)
 
 	delete(s.summaries, designtest.SoundCloudKey)
 	assert.Equal(t, "soundcloud.com · nick · in search", s.soundcloudCard(&src).details, "nothing counted yet")

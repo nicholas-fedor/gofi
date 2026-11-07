@@ -10,9 +10,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
-	"github.com/nicholas-fedor/gofi/internal/tui/help"
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/help"
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/toast"
 	"github.com/nicholas-fedor/gofi/internal/tui/player"
-	"github.com/nicholas-fedor/gofi/internal/tui/toast"
 )
 
 // Screen is what one frame shows: the chrome's parts as values, and what the TUI draws itself as

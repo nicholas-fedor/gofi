@@ -17,9 +17,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
-	stationdialog "github.com/nicholas-fedor/gofi/internal/tui/dialog/station"
-	"github.com/nicholas-fedor/gofi/internal/tui/dialog/stationimport"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
+	stationdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/station"
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/stationimport"
 	"github.com/nicholas-fedor/gofi/internal/tui/view/radio"
 )
 

@@ -4,7 +4,7 @@
 package view
 
 import (
-	"github.com/nicholas-fedor/gofi/internal/tui/dialog/signin"
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/signin"
 )
 
 // AddSourceMsg asks for the dialog that adds a source of a kind.

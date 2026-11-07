@@ -9,10 +9,10 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/box"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/sourcecard"
-	"github.com/nicholas-fedor/gofi/internal/tui/dialog/signin"
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/tui/view"
-	"github.com/nicholas-fedor/gofi/internal/tui/widget/dialog"
 )
 
 // Test checks the server with key with the server built for it, so it sends one request and
@@ -217,7 +217,7 @@ func (s *State) pressButton(label string) tea.Cmd {
 		return nil
 	case label == signin.SignInCopy:
 		return s.signIn(key)
-	case label == dialog.RemoveCopy:
+	case label == box.RemoveCopy:
 		s.ask()
 
 		return nil

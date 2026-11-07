@@ -27,21 +27,21 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/plex"
 	"github.com/nicholas-fedor/gofi/internal/source/subsonic"
 	"github.com/nicholas-fedor/gofi/internal/tui/chrome"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/box"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
-	accountdialog "github.com/nicholas-fedor/gofi/internal/tui/dialog/account"
-	keyringdialog "github.com/nicholas-fedor/gofi/internal/tui/dialog/keyring"
-	signindialog "github.com/nicholas-fedor/gofi/internal/tui/dialog/signin"
-	"github.com/nicholas-fedor/gofi/internal/tui/dialog/status"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/mocks"
+	accountdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account"
+	keyringdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/keyring"
+	signindialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/signin"
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/status"
 	tuiview "github.com/nicholas-fedor/gofi/internal/tui/view"
 	sourcesview "github.com/nicholas-fedor/gofi/internal/tui/view/sources"
-	"github.com/nicholas-fedor/gofi/internal/tui/widget/dialog"
 )
 
 // flowRig is a model wired to fake adders, at the full layout's size.
@@ -186,7 +186,7 @@ func TestYouTubeFitsCompact(t *testing.T) {
 
 	pal := designtest.Palette(t)
 	code := canvas.New(signindialog.CodeWidth, 10, pal.Base)
-	dialog.DrawFitted(code, &layout.Rect{Col: 0, Row: 0, Width: signindialog.CodeWidth, Height: 10}, youtubeCodeBoard(t), pal)
+	box.DrawFitted(code, &layout.Rect{Col: 0, Row: 0, Width: signindialog.CodeWidth, Height: 10}, youtubeCodeBoard(t), pal)
 
 	for _, text := range []string{"Go to", "GQVQ-JKEC", "Waiting for approval", signindialog.CopyLinkCopy, "╰──"} {
 		assert.Contains(t, code.Plain(), text)
@@ -204,10 +204,10 @@ func TestYouTubeMenuOverShortArea(t *testing.T) {
 	area := chrome.DialogArea(120, 26)
 
 	cv := canvas.New(120, 26, pal.Base)
-	dialog.DrawFitted(cv, &area, d, pal)
+	box.DrawFitted(cv, &area, d, pal)
 
 	lines := strings.Split(cv.Plain(), "\n")
-	box, ok := dialog.Box(cv)
+	rect, ok := box.Box(cv)
 	require.True(t, ok)
 
 	entry := -1
@@ -220,11 +220,11 @@ func TestYouTubeMenuOverShortArea(t *testing.T) {
 
 	require.GreaterOrEqual(t, entry, 0, "the menu shows")
 	assert.Less(t, entry, area.Row+area.Height)
-	assert.GreaterOrEqual(t, box.Height, 0)
+	assert.GreaterOrEqual(t, rect.Height, 0)
 
 	gone := canvas.New(120, 36, pal.Base)
 	tall := chrome.DialogArea(120, 36)
-	d.DrawOver(gone, &tall, &layout.Rect{Col: 28, Row: 0, Width: dialog.FormWidth, Height: 3}, pal)
+	d.DrawOver(gone, &tall, &layout.Rect{Col: 28, Row: 0, Width: box.FormWidth, Height: 3}, pal)
 	assert.NotContains(t, gone.Plain(), "Whale")
 }
 

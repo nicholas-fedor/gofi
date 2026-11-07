@@ -24,7 +24,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/lineup"
 	"github.com/nicholas-fedor/gofi/internal/tui/live"
-	"github.com/nicholas-fedor/gofi/internal/tui/toast"
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/toast"
 	tuiview "github.com/nicholas-fedor/gofi/internal/tui/view"
 	playlistsview "github.com/nicholas-fedor/gofi/internal/tui/view/playlists"
 	"github.com/nicholas-fedor/gofi/internal/tui/view/queue"

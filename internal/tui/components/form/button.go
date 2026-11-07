@@ -4,11 +4,11 @@
 package form
 
 import (
+	"github.com/nicholas-fedor/gofi/internal/tui/components/box"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
-	"github.com/nicholas-fedor/gofi/internal/tui/widget/dialog"
 )
 
 // ButtonKind is how a dialog button is drawn, from the controls board.
@@ -37,7 +37,7 @@ const (
 )
 
 // DrawButtonRow draws a row of buttons: left from the row's first column and right ending at
-// its last, each group with [dialog.ButtonGap] cells between its buttons.
+// its last, each group with [box.ButtonGap] cells between its buttons.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -46,15 +46,15 @@ const (
 //   - right: the buttons at the right.
 //   - pal: the styles to draw with.
 func DrawButtonRow(cv *canvas.Canvas, place *layout.Rect, left, right []Button, pal *style.Palette) {
-	DrawButtons(cv, place.Col, place.Row, dialog.ButtonGap, left, pal)
+	DrawButtons(cv, place.Col, place.Row, box.ButtonGap, left, pal)
 
 	width := 0
 	for i := range right {
 		width += ButtonWidth(right[i].Label)
 	}
 
-	width += dialog.ButtonGap * max(len(right)-1, 0)
-	DrawButtons(cv, place.Col+place.Width-width, place.Row, dialog.ButtonGap, right, pal)
+	width += box.ButtonGap * max(len(right)-1, 0)
+	DrawButtons(cv, place.Col+place.Width-width, place.Row, box.ButtonGap, right, pal)
 }
 
 // DrawButtons draws a row of buttons from col rightward, gap cells apart.

@@ -5,8 +5,8 @@ package tui
 
 import (
 	"github.com/nicholas-fedor/gofi/internal/source"
-	welcomedialog "github.com/nicholas-fedor/gofi/internal/tui/dialog/welcome"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
+	welcomedialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/welcome"
 	sourcesview "github.com/nicholas-fedor/gofi/internal/tui/view/sources"
 )
 

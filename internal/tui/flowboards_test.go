@@ -10,7 +10,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/tui/widget/dialog"
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
 )
 
 // flowBoardDialog returns the flow dialog a flow board shows over the Sources or the Settings

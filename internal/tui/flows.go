@@ -7,14 +7,15 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/tui/chrome"
-	accountdialog "github.com/nicholas-fedor/gofi/internal/tui/dialog/account"
-	"github.com/nicholas-fedor/gofi/internal/tui/dialog/signin"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/box"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/live"
-	"github.com/nicholas-fedor/gofi/internal/tui/widget/dialog"
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
+	accountdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account"
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/signin"
 )
 
 // closeDialog closes the open flow dialog, dropping what it holds. The dialog is gone by the
@@ -219,7 +220,7 @@ func (m *Model) closeWelcome() {
 
 // drawDialogs draws the Welcome dialog of the first run and the open flow dialog over it, in the
 // area the dialogs show over. In the full layout that is every row above the player. In the compact
-// layout it is the inside of the main panel. Each is fitted to the area as [dialog.DrawFitted] fits
+// layout it is the inside of the main panel. Each is fitted to the area as [box.DrawFitted] fits
 // it. A dialog of gofi's own playlists shows over the main panel of the full layout instead.
 //
 // Parameters:
@@ -230,7 +231,7 @@ func drawDialogs(cv *canvas.Canvas, vw *view, pal *style.Palette) {
 	area := chrome.DialogArea(cv.Width(), cv.Height())
 
 	if vw.welcome != nil {
-		dialog.DrawFitted(cv, &area, vw.welcome, pal)
+		box.DrawFitted(cv, &area, vw.welcome, pal)
 	}
 
 	if !vw.dialogShows(cv.Width(), cv.Height()) {
@@ -241,5 +242,5 @@ func drawDialogs(cv *canvas.Canvas, vw *view, pal *style.Palette) {
 		area = chrome.MainPanel(cv.Width(), cv.Height())
 	}
 
-	dialog.DrawFitted(cv, &area, vw.dialog, pal)
+	box.DrawFitted(cv, &area, vw.dialog, pal)
 }

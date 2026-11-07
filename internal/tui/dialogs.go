@@ -5,7 +5,7 @@ package tui
 
 import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
-	"github.com/nicholas-fedor/gofi/internal/tui/widget/dialog"
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
 )
 
 // dialogShows reports whether the open flow dialog shows in a window: in the compact and full

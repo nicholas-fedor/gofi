@@ -14,18 +14,19 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/tui/chrome"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/box"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
-	signindialog "github.com/nicholas-fedor/gofi/internal/tui/dialog/signin"
-	stationdialog "github.com/nicholas-fedor/gofi/internal/tui/dialog/station"
-	themeimportdialog "github.com/nicholas-fedor/gofi/internal/tui/dialog/themeimport"
-	welcomedialog "github.com/nicholas-fedor/gofi/internal/tui/dialog/welcome"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
-	"github.com/nicholas-fedor/gofi/internal/tui/widget/dialog"
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
+	signindialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/signin"
+	stationdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/station"
+	themeimportdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/themeimport"
+	welcomedialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/welcome"
 )
 
 // offscreenRows is how tall the canvas is that TestDialogGapsAreBlank draws a dialog on, taller
@@ -54,8 +55,8 @@ const welcomeStartCopy = "Start ▸"
 //   - t: the test.
 //
 // Returns:
-//   - map[string]dialog.Drawer: the dialogs by state.
-func gapDialogs(t *testing.T) map[string]dialog.Drawer {
+//   - map[string]box.Drawer: the dialogs by state.
+func gapDialogs(t *testing.T) map[string]box.Drawer {
 	t.Helper()
 
 	twoFolders := welcomeBoard(t)
@@ -80,7 +81,7 @@ func gapDialogs(t *testing.T) map[string]dialog.Drawer {
 	choosing := plexChoices(t, "Den", "Attic")
 	many := plexChoices(t, "1", "2", "3", "4", "5", "6")
 
-	return map[string]dialog.Drawer{
+	return map[string]box.Drawer{
 		"welcome": welcomeBoard(t), "welcome with two folders": twoFolders, "welcome on skip": onSkip,
 		"subsonic": subsonicBoard(t), "subsonic with a warning": plain, "subsonic on the address": onURL,
 		"station":       stationdialog.New(stationdialog.Deps{Adder: newFakeSetup(), Editor: nil, Remover: nil, Run: testRun(t)}),
@@ -102,7 +103,7 @@ func TestDialogGapsAreBlank(t *testing.T) {
 		off := canvas.New(120, offscreenRows, pal.Base)
 		shown.Draw(off, &layout.Rect{Col: 0, Row: 0, Width: 120, Height: offscreenRows}, pal)
 
-		box, ok := dialog.Box(off)
+		rect, ok := box.Box(off)
 		require.True(t, ok, name)
 
 		lister, listed := shown.(interface{ Gaps() []int })
@@ -112,10 +113,10 @@ func TestDialogGapsAreBlank(t *testing.T) {
 
 		for _, gap := range lister.Gaps() {
 			require.Positive(t, gap, name)
-			require.Less(t, gap, box.Height-1, name)
+			require.Less(t, gap, rect.Height-1, name)
 
-			inside := string([]rune(rows[box.Row+gap])[box.Col+1 : box.Col+box.Width-1])
-			assert.Equal(t, strings.Repeat(" ", box.Width-style.BorderCells), inside, "%s row %d", name, gap)
+			inside := string([]rune(rows[rect.Row+gap])[rect.Col+1 : rect.Col+rect.Width-1])
+			assert.Equal(t, strings.Repeat(" ", rect.Width-style.BorderCells), inside, "%s row %d", name, gap)
 		}
 	}
 }
@@ -135,10 +136,10 @@ func TestDialogsKeepToTheCompactPanel(t *testing.T) {
 		"welcome": welcomeStartCopy, "welcome with two folders": welcomeStartCopy, "welcome on skip": welcomeStartCopy,
 		"subsonic": "Add source", "subsonic with a warning": "Add source", "subsonic on the address": "Add source",
 		"station": "Add station", "quick connect": "Use password", "jellyfin password": "Quick Connect",
-		"keyring": dialog.ContinueCopy, "keyring on continue": dialog.ContinueCopy,
+		"keyring": box.ContinueCopy, "keyring on continue": box.ContinueCopy,
 		"theme read": "Import & apply", "theme unread": "Import & apply",
 		"plex code": signindialog.CopyLinkCopy, "plex servers": caption.AddSourceLabel, "plex many servers": caption.AddSourceLabel,
-		"help": "esc close", "remove": " " + dialog.RemoveCopy + " ",
+		"help": "esc close", "remove": " " + box.RemoveCopy + " ",
 	}
 
 	dialogs := gapDialogs(t)

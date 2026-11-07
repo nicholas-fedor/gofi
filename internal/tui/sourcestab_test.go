@@ -22,18 +22,18 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 	sourcemocks "github.com/nicholas-fedor/gofi/internal/source/mocks"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/box"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/sourcecard"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
-	accountdialog "github.com/nicholas-fedor/gofi/internal/tui/dialog/account"
-	"github.com/nicholas-fedor/gofi/internal/tui/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/lineup"
+	accountdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account"
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/signin"
 	tuiview "github.com/nicholas-fedor/gofi/internal/tui/view"
 	sourcesview "github.com/nicholas-fedor/gofi/internal/tui/view/sources"
-	"github.com/nicholas-fedor/gofi/internal/tui/widget/dialog"
 )
 
 // errUnreachable is a server that could not be reached.
@@ -293,13 +293,13 @@ func TestRemoveDialogZones(t *testing.T) {
 	assert.Equal(t, tabSources, r.m.view.tab, "the dialog keeps the click from the sidebar")
 	assert.Equal(t, 1, r.m.view.sources.Cursor(), "and the wheel from the cards")
 
-	r.clickText(t, " "+dialog.CancelCopy+" ", 0)
+	r.clickText(t, " "+box.CancelCopy+" ", 0)
 	assert.False(t, r.m.view.sources.Removing())
 
 	drain(t, r.m, send(r.m, keyRune('x')))
 
-	_, buttons := r.cellOf(t, " "+dialog.CancelCopy+" ", 0)
-	col, row = r.cellIn(t, " "+dialog.RemoveCopy+" ", buttons, 0)
+	_, buttons := r.cellOf(t, " "+box.CancelCopy+" ", 0)
+	col, row = r.cellIn(t, " "+box.RemoveCopy+" ", buttons, 0)
 	r.click(t, col, row)
 	assert.Equal(t, []string{"server:1"}, r.admin.Removed)
 }
@@ -329,7 +329,7 @@ func TestYouTubeCardButtons(t *testing.T) {
 	test, _ := rig.cellIn(t, " "+signin.TestCopy+" ", row, 0)
 	assert.Equal(t, sourcesview.ButtonZone{Label: signin.SignInCopy, Index: at}, rig.tagAt(signIn, row))
 	assert.Equal(t, sourcesview.ButtonZone{Label: signin.TestCopy, Index: at}, rig.tagAt(test, row))
-	assert.Equal(t, signIn-dialog.ButtonGap-canvas.Width(" "+signin.TestCopy+" "), test, "the buttons are two cells apart")
+	assert.Equal(t, signIn-box.ButtonGap-canvas.Width(" "+signin.TestCopy+" "), test, "the buttons are two cells apart")
 
 	sources.Click(sourcesview.CardZone{Index: 0})
 

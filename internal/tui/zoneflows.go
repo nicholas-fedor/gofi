@@ -6,9 +6,10 @@ package tui
 import (
 	tea "charm.land/bubbletea/v2"
 
-	themeeditordialog "github.com/nicholas-fedor/gofi/internal/tui/dialog/themeeditor"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/box"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
-	"github.com/nicholas-fedor/gofi/internal/tui/widget/dialog"
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
+	themeeditordialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/themeeditor"
 )
 
 // flowHolds reports whether a flow dialog or the Welcome dialog shows, in a layout that draws
@@ -35,7 +36,7 @@ func (vw *view) flowHolds(width, height int) bool {
 //   - bool: whether the click reaches the dialog on top.
 func (vw *view) flowTakes(tag any) bool {
 	switch tag.(type) {
-	case dialog.BoxZone:
+	case box.Zone:
 		return true
 	case dialog.ControlZone, themeeditordialog.Zone:
 		return vw.dialog != nil

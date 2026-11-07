@@ -20,13 +20,13 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/menu"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
-	accountdialog "github.com/nicholas-fedor/gofi/internal/tui/dialog/account"
-	keyringdialog "github.com/nicholas-fedor/gofi/internal/tui/dialog/keyring"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
+	accountdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account"
+	keyringdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/keyring"
 	sourcesview "github.com/nicholas-fedor/gofi/internal/tui/view/sources"
-	"github.com/nicholas-fedor/gofi/internal/tui/widget/dialog"
 )
 
 // addMenuWidth is the width of the add source menu on the board: Navidrome / Subsonic, a space

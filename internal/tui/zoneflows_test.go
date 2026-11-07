@@ -13,13 +13,14 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/tui/chrome"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/box"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
-	accountdialog "github.com/nicholas-fedor/gofi/internal/tui/dialog/account"
-	stationdialog "github.com/nicholas-fedor/gofi/internal/tui/dialog/station"
-	welcomedialog "github.com/nicholas-fedor/gofi/internal/tui/dialog/welcome"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
+	accountdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account"
+	stationdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/station"
+	welcomedialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/welcome"
 	tuiview "github.com/nicholas-fedor/gofi/internal/tui/view"
-	"github.com/nicholas-fedor/gofi/internal/tui/widget/dialog"
 )
 
 // mouseFlowRig returns the flow rig with the mouse on and the zones of its first frame kept.
@@ -139,7 +140,7 @@ func TestFlowDialogClicks(t *testing.T) {
 	assert.Nil(t, cmd, "with no dialog open a click does nothing")
 	assert.True(t, ours)
 
-	_, ours = rig.model.dialogClick(dialog.BoxZone{})
+	_, ours = rig.model.dialogClick(box.Zone{})
 	assert.False(t, ours, "the box is no control")
 }
 
@@ -230,7 +231,7 @@ func TestFlowHolds(t *testing.T) {
 	assert.False(t, vw.flowHolds(37, 12), "the mini layout draws no dialog")
 	assert.True(t, vw.flowTakes(dialog.BeneathZone{Index: 0}))
 	assert.False(t, vw.flowTakes(dialog.ControlZone{Index: 0}))
-	assert.True(t, vw.flowTakes(dialog.BoxZone{}))
+	assert.True(t, vw.flowTakes(box.Zone{}))
 	assert.False(t, vw.flowTakes(nil))
 
 	vw.dialog = &stationdialog.Dialog{}

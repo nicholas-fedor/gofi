@@ -13,10 +13,11 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/tui/components/box"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
-	"github.com/nicholas-fedor/gofi/internal/tui/widget/dialog"
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
 )
 
 // The flow boards' dialogs.
@@ -68,7 +69,7 @@ func Run(t *testing.T) func(fn func(ctx context.Context) tea.Msg) tea.Cmd {
 // Returns:
 //   - string: the row's text inside the dialog, trimmed.
 //   - canvas.Style: the style of its first cell.
-func WarningRow(t *testing.T, shown dialog.Drawer, width, fields int) (string, canvas.Style) {
+func WarningRow(t *testing.T, shown box.Drawer, width, fields int) (string, canvas.Style) {
 	t.Helper()
 
 	pal := Palette(t)
@@ -77,11 +78,11 @@ func WarningRow(t *testing.T, shown dialog.Drawer, width, fields int) (string, c
 
 	shown.Draw(cv, &area, pal)
 
-	col := (area.Width-width)/layout.Halves + dialog.Inset
+	col := (area.Width-width)/layout.Halves + box.Inset
 	row := (area.Height-form.Height(fields))/layout.Halves + form.Top + form.Stride - 1
 	line := []rune(strings.Split(cv.Plain(), "\n")[row])
 
-	return strings.TrimSpace(string(line[col : col+width-dialog.Insets])), cv.StyleAt(col, row)
+	return strings.TrimSpace(string(line[col : col+width-box.Insets])), cv.StyleAt(col, row)
 }
 
 // Keys hands each key to a dialog, with the text a key of one character types.

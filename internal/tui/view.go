@@ -8,9 +8,10 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/marks"
-	"github.com/nicholas-fedor/gofi/internal/tui/help"
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/help"
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/toast"
 	"github.com/nicholas-fedor/gofi/internal/tui/player"
-	"github.com/nicholas-fedor/gofi/internal/tui/toast"
 	tuiview "github.com/nicholas-fedor/gofi/internal/tui/view"
 	albumsview "github.com/nicholas-fedor/gofi/internal/tui/view/albums"
 	"github.com/nicholas-fedor/gofi/internal/tui/view/artists"
@@ -23,7 +24,6 @@ import (
 	sourcesview "github.com/nicholas-fedor/gofi/internal/tui/view/sources"
 	"github.com/nicholas-fedor/gofi/internal/tui/view/tracks"
 	"github.com/nicholas-fedor/gofi/internal/tui/warm"
-	"github.com/nicholas-fedor/gofi/internal/tui/widget/dialog"
 )
 
 // view is the TUI state that is not playback state.

@@ -17,15 +17,15 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
-	lastfmdialog "github.com/nicholas-fedor/gofi/internal/tui/dialog/lastfm"
-	listenbrainzdialog "github.com/nicholas-fedor/gofi/internal/tui/dialog/listenbrainz"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
-	"github.com/nicholas-fedor/gofi/internal/tui/toast"
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
+	lastfmdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/lastfm"
+	listenbrainzdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/listenbrainz"
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/toast"
 	tuiview "github.com/nicholas-fedor/gofi/internal/tui/view"
 	settingsview "github.com/nicholas-fedor/gofi/internal/tui/view/settings"
 	sourcesview "github.com/nicholas-fedor/gofi/internal/tui/view/sources"
-	"github.com/nicholas-fedor/gofi/internal/tui/widget/dialog"
 )
 
 // The settings boards the setup names.

@@ -12,11 +12,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/format"
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/box"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/sourcecard"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/view"
-	"github.com/nicholas-fedor/gofi/internal/tui/widget/dialog"
 )
 
 // Settings, copy and layout of the Library section, from its board.
@@ -141,7 +141,7 @@ func (s *State) libraryLines() []paneLine {
 	for _, folder := range folders {
 		pane.item(format.HomePath(folder), []paneCell{
 			{text: s.folderStatus(folder), at: folderStatusInset, tone: theme.TextMuted},
-		}, cursorButtonValue(dialog.RemoveCopy), pressAct(func(int) tea.Cmd {
+		}, cursorButtonValue(box.RemoveCopy), pressAct(func(int) tea.Cmd {
 			others := slices.ContainsFunc(folders, func(each string) bool { return each != folder })
 
 			return view.Ask(view.RemoveFolderMsg{

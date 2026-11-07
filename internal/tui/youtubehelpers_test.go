@@ -12,8 +12,8 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
-	accountdialog "github.com/nicholas-fedor/gofi/internal/tui/dialog/account"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
+	accountdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account"
 
 	"github.com/stretchr/testify/require"
 

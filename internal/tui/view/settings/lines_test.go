@@ -11,9 +11,9 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/settings"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/box"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
-	"github.com/nicholas-fedor/gofi/internal/tui/widget/dialog"
 )
 
 // kinds returns what each line holds, top down.
@@ -103,7 +103,7 @@ func TestPaneValues(t *testing.T) {
 	assert.Equal(t, valueText, text.kind)
 
 	assert.Equal(t, valueStepper, stepperValue("0.0 dB").kind)
-	assert.Equal(t, valueCursorButton, cursorButtonValue(dialog.RemoveCopy).kind)
+	assert.Equal(t, valueCursorButton, cursorButtonValue(box.RemoveCopy).kind)
 	assert.Equal(t, actFlip, flipAct(nil).kind)
 	assert.Equal(t, actStepper, stepAct(settings.ReplayGainPreampKey, gainStep, -1, 1).kind)
 }

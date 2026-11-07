@@ -16,10 +16,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/kinds/youtube/browsers"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/box"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/sourcecard"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
-	"github.com/nicholas-fedor/gofi/internal/tui/dialog/signin"
-	"github.com/nicholas-fedor/gofi/internal/tui/widget/dialog"
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/signin"
 )
 
 // TestYouTubeCards covers the cards of YouTube sources in each way of reaching the account. A
@@ -52,48 +52,48 @@ func TestYouTubeCards(t *testing.T) {
 		{
 			name: "google", known: true, kept: true, login: youtubekind.Login{Channel: "nick", Google: true},
 			details: "youtube.com · Google account · nick · 14 playlists · in search", stored: sourcecard.BackendName(secrets.BackendKeyring),
-			buttons: []string{signin.TestCopy, signin.SignInCopy, editButtonCopy, dialog.RemoveCopy},
+			buttons: []string{signin.TestCopy, signin.SignInCopy, editButtonCopy, box.RemoveCopy},
 		},
 		{
 			name: "google without its credentials", known: true, kept: true, login: youtubekind.Login{Google: true},
 			err:     fmt.Errorf("%w: %w", source.ErrSignIn, secrets.ErrNotFound),
 			details: "youtube.com · Google account · 14 playlists · in search", stored: noCredentialsCopy,
-			buttons: []string{signin.TestCopy, signin.SignInCopy, editButtonCopy, dialog.RemoveCopy},
+			buttons: []string{signin.TestCopy, signin.SignInCopy, editButtonCopy, box.RemoveCopy},
 		},
 		{
 			name: "both", known: true, kept: true, login: youtubekind.Login{Cookies: brave, Channel: "nick", Google: true},
 			details: "youtube.com · cookies from Brave · Google account · nick · 14 playlists · in search",
-			stored:  sourcecard.BackendName(secrets.BackendKeyring), buttons: []string{signin.TestCopy, signin.SignInCopy, editButtonCopy, dialog.RemoveCopy},
+			stored:  sourcecard.BackendName(secrets.BackendKeyring), buttons: []string{signin.TestCopy, signin.SignInCopy, editButtonCopy, box.RemoveCopy},
 		},
 		{
 			name: "google kept off with cookies", known: true, kept: true, login: youtubekind.Login{Cookies: brave},
 			details: "youtube.com · cookies from Brave · Google account off · 14 playlists · in search",
-			stored:  sourcecard.BackendName(secrets.BackendKeyring), buttons: []string{signin.TestCopy, editButtonCopy, dialog.RemoveCopy},
+			stored:  sourcecard.BackendName(secrets.BackendKeyring), buttons: []string{signin.TestCopy, editButtonCopy, box.RemoveCopy},
 		},
 		{
 			name: "google kept off alone", known: true, kept: true, backend: secrets.BackendFile, login: youtubekind.Login{},
 			details: "youtube.com · Google account off · in search", stored: sourcecard.BackendName(secrets.BackendFile),
-			buttons: []string{signin.TestCopy, editButtonCopy, dialog.RemoveCopy},
+			buttons: []string{signin.TestCopy, editButtonCopy, box.RemoveCopy},
 		},
 		{
 			name: "google forgotten with cookies", known: true, kept: false, login: youtubekind.Login{Cookies: brave},
 			details: "youtube.com · cookies from Brave · 14 playlists · in search", stored: noCredentialsCopy,
-			buttons: []string{signin.TestCopy, editButtonCopy, dialog.RemoveCopy},
+			buttons: []string{signin.TestCopy, editButtonCopy, box.RemoveCopy},
 		},
 		{
 			name: "cookies", known: true,
 			login:   youtubekind.Login{Cookies: &browsers.Cookies{Browser: "chrome", Profile: "Profile 1"}, Google: false},
 			details: "youtube.com · cookies from Chrome (Profile 1) · 14 playlists · in search", stored: noCredentialsCopy,
-			buttons: []string{signin.TestCopy, editButtonCopy, dialog.RemoveCopy},
+			buttons: []string{signin.TestCopy, editButtonCopy, box.RemoveCopy},
 		},
 		{
 			name: "no account", known: true, login: youtubekind.Login{},
 			details: "youtube.com · no account · in search", stored: noCredentialsCopy,
-			buttons: []string{signin.TestCopy, editButtonCopy, dialog.RemoveCopy},
+			buttons: []string{signin.TestCopy, editButtonCopy, box.RemoveCopy},
 		},
 		{
 			name: "not read yet", known: false, details: "youtube.com · 14 playlists · in search", stored: noCredentialsCopy,
-			buttons: []string{signin.TestCopy, editButtonCopy, dialog.RemoveCopy},
+			buttons: []string{signin.TestCopy, editButtonCopy, box.RemoveCopy},
 		},
 	}
 

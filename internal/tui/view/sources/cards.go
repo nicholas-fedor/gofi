@@ -12,11 +12,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/format"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/box"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/sourcecard"
-	"github.com/nicholas-fedor/gofi/internal/tui/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
-	"github.com/nicholas-fedor/gofi/internal/tui/widget/dialog"
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/signin"
 )
 
 // card is one card of the Sources view as it is drawn.
@@ -214,7 +214,7 @@ func (s *State) serverCard(src *sourcecard.Source) card {
 
 	return card{
 		status: s.statusOf(src), name: src.Name, kind: src.KindName(), details: shown, stored: stored,
-		buttons: []string{button, editButtonCopy, dialog.RemoveCopy}, focused: false,
+		buttons: []string{button, editButtonCopy, box.RemoveCopy}, focused: false,
 	}
 }
 
@@ -257,7 +257,7 @@ func (s *State) soundcloudCard(src *sourcecard.Source) card {
 	return card{
 		status: s.statusOf(src), name: src.Name, kind: src.KindName(),
 		details: format.Join(append(parts, src.SearchWord())...), stored: stored,
-		buttons: []string{signin.TestCopy, signin.SignInCopy, editButtonCopy, dialog.RemoveCopy}, focused: false,
+		buttons: []string{signin.TestCopy, signin.SignInCopy, editButtonCopy, box.RemoveCopy}, focused: false,
 	}
 }
 

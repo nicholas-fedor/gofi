@@ -4,11 +4,11 @@
 package form
 
 import (
+	"github.com/nicholas-fedor/gofi/internal/tui/components/box"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
-	"github.com/nicholas-fedor/gofi/internal/tui/widget/dialog"
 )
 
 // Field is one labeled field of a flow dialog's form.
@@ -83,19 +83,19 @@ func Height(fields int) int {
 //
 // Parameters:
 //   - cv: the canvas to draw on.
-//   - box: the dialog's box, including its border.
+//   - rect: the dialog's box, including its border.
 //   - fields: the fields, top down.
 //   - status: the status line.
 //   - left: the buttons at the left.
 //   - right: the buttons at the right.
 //   - pal: the styles to draw with.
 func Draw(
-	cv *canvas.Canvas, box *layout.Rect, fields []Field, status *Status, left, right []Button,
+	cv *canvas.Canvas, rect *layout.Rect, fields []Field, status *Status, left, right []Button,
 	pal *style.Palette,
 ) {
-	col, width := box.Col+dialog.Inset, box.Width-dialog.Insets
+	col, width := rect.Col+box.Inset, rect.Width-box.Insets
 	label := pal.Style(theme.TextMuted, theme.Surface, false)
-	row := box.Row + Top
+	row := rect.Row + Top
 
 	for i := range fields {
 		if fields[i].Input == nil {

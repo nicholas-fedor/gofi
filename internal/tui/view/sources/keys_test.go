@@ -12,14 +12,14 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/box"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
-	"github.com/nicholas-fedor/gofi/internal/tui/help"
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/help"
 	"github.com/nicholas-fedor/gofi/internal/tui/view"
-	"github.com/nicholas-fedor/gofi/internal/tui/widget/dialog"
 )
 
 // TestSourcesKeyMoves covers the list keys moving the focus between the cards and staying on
@@ -155,7 +155,7 @@ func TestSourcesRemoveDialog(t *testing.T) {
 func TestHolds(t *testing.T) {
 	t.Parallel()
 
-	assert.True(t, Holds(dialog.BoxZone{}))
+	assert.True(t, Holds(box.Zone{}))
 	assert.True(t, Holds(RemoveZone{Confirm: true}))
 	assert.False(t, Holds(CardZone{Index: 0}))
 	assert.False(t, Holds(nil))

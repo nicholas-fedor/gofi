@@ -11,7 +11,8 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/chrome"
-	accountdialog "github.com/nicholas-fedor/gofi/internal/tui/dialog/account"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/box"
+	accountdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account"
 	tuiview "github.com/nicholas-fedor/gofi/internal/tui/view"
 
 	"github.com/stretchr/testify/require"
@@ -19,10 +20,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
-	welcomedialog "github.com/nicholas-fedor/gofi/internal/tui/dialog/welcome"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
-	"github.com/nicholas-fedor/gofi/internal/tui/widget/dialog"
+	welcomedialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/welcome"
 )
 
 // fakeSetup is a library setup that records what it is asked and answers from memory.
@@ -185,7 +185,7 @@ func firstRunState() playback.State {
 //
 // Returns:
 //   - string: the text, one line per row.
-func drawnDialog(t *testing.T, d dialog.Drawer) string {
+func drawnDialog(t *testing.T, d box.Drawer) string {
 	t.Helper()
 
 	pal := designtest.Palette(t)
