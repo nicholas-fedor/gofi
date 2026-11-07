@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package radio
+package browse
 
 import (
 	"context"
@@ -22,7 +22,7 @@ import (
 //
 // Returns:
 //   - tea.Cmd: the query a new choice starts, or nil.
-func (s *browser) Pick(index int) tea.Cmd {
+func (s *Browser) Pick(index int) tea.Cmd {
 	s.picker.cursor = index
 
 	return s.PickKey(keymap.Enter)
@@ -41,7 +41,7 @@ func (s *browser) Pick(index int) tea.Cmd {
 //
 // Returns:
 //   - tea.Cmd: the query a new choice starts, the request for a list, tea.Quit, or nil.
-func (s *browser) PickKey(key string) tea.Cmd {
+func (s *Browser) PickKey(key string) tea.Cmd {
 	switch key {
 	case keymap.Close, keymap.Quit:
 		return tea.Quit
@@ -71,7 +71,7 @@ func (s *browser) PickKey(key string) tea.Cmd {
 //
 // Returns:
 //   - []choice: the entries.
-func (s *browser) choices(kind Picker) []choice {
+func (s *Browser) choices(kind Picker) []choice {
 	switch kind {
 	case PickSort:
 		sorts := make([]choice, 0, int(sortByName))
@@ -99,7 +99,7 @@ func (s *browser) choices(kind Picker) []choice {
 //
 // Returns:
 //   - tea.Cmd: the query, or nil when the choice changed nothing.
-func (s *browser) choose() tea.Cmd {
+func (s *Browser) choose() tea.Cmd {
 	kind, entries := s.picker.kind, s.choices(s.picker.kind)
 	if s.picker.cursor >= len(entries) || entries[s.picker.cursor].note {
 		return nil
@@ -137,7 +137,7 @@ func (s *browser) choose() tea.Cmd {
 //
 // Parameters:
 //   - msg: the list or its failure.
-func (s *browser) landList(msg *listMsg) {
+func (s *Browser) landList(msg *listMsg) {
 	listed := &choiceList{err: msg.err, choices: nil, loading: false}
 
 	s.lists[msg.kind] = listed
@@ -170,7 +170,7 @@ func (s *browser) landList(msg *listMsg) {
 //
 // Returns:
 //   - []choice: the entries.
-func (s *browser) listChoices(kind Picker) []choice {
+func (s *Browser) listChoices(kind Picker) []choice {
 	entries := []choice{anyChoice()}
 	listed := s.lists[kind]
 
@@ -192,7 +192,7 @@ func (s *browser) listChoices(kind Picker) []choice {
 //
 // Returns:
 //   - tea.Cmd: the request, which delivers a listMsg, or nil.
-func (s *browser) loadList(kind Picker) tea.Cmd {
+func (s *Browser) loadList(kind Picker) tea.Cmd {
 	var fetch func(ctx context.Context) ([]directory.Count, error)
 
 	dir := s.dir
@@ -231,7 +231,7 @@ func (s *browser) loadList(kind Picker) tea.Cmd {
 //
 // Returns:
 //   - tea.Cmd: the request for the list, which delivers a listMsg, or nil.
-func (s *browser) openPicker(kind Picker) tea.Cmd {
+func (s *Browser) openPicker(kind Picker) tea.Cmd {
 	s.typing = false
 	s.picker = pickerMenu{kind: kind, cursor: 0, open: true}
 

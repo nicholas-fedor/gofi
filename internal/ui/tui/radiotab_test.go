@@ -23,6 +23,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/toast"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/radio"
 
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/radio/browse"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
 )
 
@@ -158,7 +159,7 @@ func TestRadioBrowseOpens(t *testing.T) {
 
 	r.key(t, keymap.Browse)
 	require.True(t, r.m.view.radio.Browsing())
-	assert.Equal(t, []string{titleOf(tabRadio), radio.BrowseTitle}, crumbsOf(&r.m.view))
+	assert.Equal(t, []string{titleOf(tabRadio), browse.Title}, crumbsOf(&r.m.view))
 	assert.Contains(t, r.screen(), "gofi › Radio › Browse")
 	assert.Contains(t, r.screen(), "Browse 100+ stations", "the first page leaves the end unknown")
 	assert.Contains(t, r.screen(), "1–22 of 100+")

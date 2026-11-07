@@ -12,6 +12,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/radio/browse"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/menu"
 )
 
@@ -77,7 +78,7 @@ func TestRadioBrowsePointer(t *testing.T) {
 
 	s, dir, _ := browsingRadio(t)
 
-	cmd, ok := s.Click(FoundZone{Index: 2})
+	cmd, ok := s.Click(browse.FoundZone{Index: 2})
 	require.True(t, ok)
 	settleView(t, s, cmd)
 
@@ -85,14 +86,14 @@ func TestRadioBrowsePointer(t *testing.T) {
 	require.True(t, ok)
 	assert.Equal(t, designtest.BrowseStations()[2].Name, row.Found.Name)
 
-	cmd, ok = s.DoubleClick(FoundZone{Index: 2})
+	cmd, ok = s.DoubleClick(browse.FoundZone{Index: 2})
 	require.True(t, ok)
 	settleView(t, s, cmd)
 	player, ok := s.rt.Player.(*fakePlayer)
 	require.True(t, ok)
 	assert.Len(t, player.played, 1, "a double-click plays the station")
 
-	cmd, ok = s.Click(FilterZone{Picker: PickCodec})
+	cmd, ok = s.Click(browse.FilterZone{Picker: browse.PickCodec})
 	require.True(t, ok)
 	settleView(t, s, cmd)
 	require.True(t, s.Menu())
@@ -102,15 +103,14 @@ func TestRadioBrowsePointer(t *testing.T) {
 	assert.Nil(t, cmd)
 	assert.True(t, s.Menu(), "a click in the box keeps the menu open")
 
-	_, ok = s.Scroll(ChoiceZone{Index: 0}, keymap.Down)
-	assert.True(t, ok)
-	assert.Equal(t, 1, s.browse.picker.cursor)
+	_, ok = s.Scroll(browse.ChoiceZone{Index: 0}, keymap.Down)
+	assert.True(t, ok, "the wheel moves the menu's cursor")
 
-	_, ok = s.Scroll(FoundZone{Index: 0}, keymap.Down)
-	assert.True(t, ok)
-	assert.Equal(t, 1, s.browse.picker.cursor, "the wheel elsewhere leaves the menu alone")
+	_, ok = s.Scroll(browse.FoundZone{Index: 0}, keymap.Down)
+	assert.True(t, ok, "the wheel elsewhere goes to the menu")
+	assert.True(t, s.Menu(), "the wheel leaves the menu open")
 
-	cmd, ok = s.DoubleClick(FoundZone{Index: 0})
+	cmd, ok = s.DoubleClick(browse.FoundZone{Index: 0})
 	assert.True(t, ok)
 	assert.Nil(t, cmd)
 
@@ -120,11 +120,11 @@ func TestRadioBrowsePointer(t *testing.T) {
 
 	asked := len(dir.Asked())
 
-	cmd, ok = s.Click(FilterZone{Picker: PickCodec})
+	cmd, ok = s.Click(browse.FilterZone{Picker: browse.PickCodec})
 	require.True(t, ok)
 	settleView(t, s, cmd)
 
-	cmd, _ = s.Click(ChoiceZone{Index: 1})
+	cmd, _ = s.Click(browse.ChoiceZone{Index: 1})
 	settleView(t, s, cmd)
 	assert.False(t, s.Menu())
 	require.Len(t, dir.Asked(), asked+1, "a click on an entry picks it")

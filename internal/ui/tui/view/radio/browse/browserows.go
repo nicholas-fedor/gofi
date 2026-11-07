@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package radio
+package browse
 
 import (
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
@@ -51,7 +51,7 @@ type browseRowStyles struct {
 //   - offset: the first visible station.
 //   - shown: the station that plays, the stations that would not play, and the favorites.
 //   - pal: the styles to draw with.
-func drawRows(cv *canvas.Canvas, rows *layout.Rect, state *browser, offset int, shown *marks, pal *style.Palette) {
+func drawRows(cv *canvas.Canvas, rows *layout.Rect, state *Browser, offset int, shown *marks, pal *style.Palette) {
 	cols := browseLayoutColumns(rows)
 
 	for i := range rows.Height {
@@ -106,7 +106,7 @@ func drawRows(cv *canvas.Canvas, rows *layout.Rect, state *browser, offset int, 
 // Returns:
 //   - []style.Segment: the note, or nil for a row past the end of the listing.
 //   - bool: whether the rows below show nothing.
-func rowNote(state *browser, index int, pal *style.Palette) ([]style.Segment, bool) {
+func rowNote(state *Browser, index int, pal *style.Palette) ([]style.Segment, bool) {
 	length, more := state.results.Length()
 
 	switch {

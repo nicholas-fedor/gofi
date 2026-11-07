@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package radio
+package browse
 
 import (
 	tea "charm.land/bubbletea/v2"
@@ -51,7 +51,7 @@ type BackZone struct{}
 //   - tea.Cmd: the commands for the stations the list may now show, the request for a picker's
 //     list, or nil.
 //   - bool: whether the zone is Browse's.
-func (s *browser) Click(tag any) (tea.Cmd, bool) {
+func (s *Browser) Click(tag any) (tea.Cmd, bool) {
 	switch zone := tag.(type) {
 	case FoundZone:
 		return s.whileShowing(func() tea.Cmd { return s.clickRow(zone.Index) }), true
@@ -83,7 +83,7 @@ func (s *browser) Click(tag any) (tea.Cmd, bool) {
 // Returns:
 //   - tea.Cmd: the commands of the selection and the play, or nil.
 //   - bool: whether the zone is one Browse opens.
-func (s *browser) DoubleClick(tag any) (tea.Cmd, bool) {
+func (s *Browser) DoubleClick(tag any) (tea.Cmd, bool) {
 	zone, ok := tag.(FoundZone)
 	if !ok {
 		return nil, false
@@ -101,7 +101,7 @@ func (s *browser) DoubleClick(tag any) (tea.Cmd, bool) {
 // Returns:
 //   - tea.Cmd: the commands for the stations the list may now show, or nil.
 //   - bool: whether the zone is one Browse scrolls.
-func (s *browser) Scroll(tag any, key string) (tea.Cmd, bool) {
+func (s *Browser) Scroll(tag any, key string) (tea.Cmd, bool) {
 	if _, ok := tag.(FoundZone); !ok {
 		return nil, false
 	}
@@ -109,7 +109,7 @@ func (s *browser) Scroll(tag any, key string) (tea.Cmd, bool) {
 	return s.whileShowing(func() tea.Cmd { return s.move(key) }), true
 }
 
-// menuClick acts on a click while a picker's menu shows. An entry takes its choice, a click in the
+// MenuClick acts on a click while a picker's menu shows. An entry takes its choice, a click in the
 // menu's box does nothing, and a click anywhere else closes the menu.
 //
 // Parameters:
@@ -117,7 +117,7 @@ func (s *browser) Scroll(tag any, key string) (tea.Cmd, bool) {
 //
 // Returns:
 //   - tea.Cmd: the command the choice starts, or nil.
-func (s *browser) menuClick(tag any) tea.Cmd {
+func (s *Browser) MenuClick(tag any) tea.Cmd {
 	switch zone := tag.(type) {
 	case ChoiceZone:
 		return s.Pick(zone.Index)
@@ -130,7 +130,7 @@ func (s *browser) menuClick(tag any) tea.Cmd {
 	}
 }
 
-// menuScroll moves the cursor of the open picker's menu for a step of the wheel over the menu, as
+// MenuScroll moves the cursor of the open picker's menu for a step of the wheel over the menu, as
 // the arrow keys do. A step elsewhere does nothing.
 //
 // Parameters:
@@ -139,7 +139,7 @@ func (s *browser) menuClick(tag any) tea.Cmd {
 //
 // Returns:
 //   - tea.Cmd: nil, as a step starts no command.
-func (s *browser) menuScroll(tag any, key string) tea.Cmd {
+func (s *Browser) MenuScroll(tag any, key string) tea.Cmd {
 	switch tag.(type) {
 	case ChoiceZone, menu.BoxZone:
 		return s.PickKey(key)
@@ -155,7 +155,7 @@ func (s *browser) menuScroll(tag any, key string) tea.Cmd {
 //
 // Returns:
 //   - tea.Cmd: the commands for the stations the list may now show, or nil.
-func (s *browser) clickRow(index int) tea.Cmd {
+func (s *Browser) clickRow(index int) tea.Cmd {
 	s.typing = false
 
 	return s.point(index)
@@ -168,7 +168,7 @@ func (s *browser) clickRow(index int) tea.Cmd {
 //
 // Returns:
 //   - tea.Cmd: the command act returns, or nil once Browse has closed.
-func (s *browser) whileShowing(act func() tea.Cmd) tea.Cmd {
+func (s *Browser) whileShowing(act func() tea.Cmd) tea.Cmd {
 	if !s.Showing() {
 		return nil
 	}

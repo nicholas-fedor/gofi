@@ -22,6 +22,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/lineup"
 	tuiview "github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/radio"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/radio/browse"
 )
 
 // fakeRadioLister serves the Radio view's stations from memory, and marks its favorites.
@@ -149,7 +150,7 @@ func radioBoardView(t *testing.T, st *playback.State) *radio.State {
 // Returns:
 //   - *radio.State: the view.
 func radioViewOf(
-	t *testing.T, st *playback.State, lister *fakeRadioLister, dir radio.Directory, cursor int,
+	t *testing.T, st *playback.State, lister *fakeRadioLister, dir browse.Directory, cursor int,
 ) *radio.State {
 	t.Helper()
 

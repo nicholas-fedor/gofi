@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package radio
+package browse
 
 import (
 	"context"
@@ -34,7 +34,7 @@ const debounce = 300 * time.Millisecond
 //   - tea.Cmd: the command the key starts, or nil.
 //   - bool: whether Browse handled the key. Esc, the favorite key and the playback keys are left
 //     to the caller.
-func (s *browser) Key(key string) (tea.Cmd, bool) {
+func (s *Browser) Key(key string) (tea.Cmd, bool) {
 	switch key {
 	case keymap.Enter:
 		return s.play(), true
@@ -66,7 +66,7 @@ func (s *browser) Key(key string) (tea.Cmd, bool) {
 //
 // Returns:
 //   - tea.Cmd: the timer of the pause, or nil when the field does not have focus.
-func (s *browser) Paste(text string) tea.Cmd {
+func (s *Browser) Paste(text string) tea.Cmd {
 	if !s.typing {
 		return nil
 	}
@@ -87,7 +87,7 @@ func (s *browser) Paste(text string) tea.Cmd {
 //
 // Returns:
 //   - tea.Cmd: the timer of the pause, the search, or nil.
-func (s *browser) TypeKey(key, text string) tea.Cmd {
+func (s *Browser) TypeKey(key, text string) tea.Cmd {
 	switch key {
 	case keymap.Esc, keymap.NextFocus, keymap.Down:
 		s.typing = false
@@ -113,9 +113,9 @@ func (s *browser) TypeKey(key, text string) tea.Cmd {
 // add adds the station under the cursor to the stations, with what the directory lists of it.
 //
 // Returns:
-//   - tea.Cmd: the add, which delivers an addedMsg, or nil when no station is under the cursor
+//   - tea.Cmd: the add, which delivers an AddedMsg, or nil when no station is under the cursor
 //     or nothing adds stations.
-func (s *browser) add() tea.Cmd {
+func (s *Browser) add() tea.Cmd {
 	found, ok := s.Station()
 	if !ok || s.adder == nil {
 		return nil
@@ -127,7 +127,7 @@ func (s *browser) add() tea.Cmd {
 	return s.rt.Run(func(ctx context.Context) tea.Msg {
 		_, err := adder.AddStation(ctx, entry.Name, entry.URL, details)
 
-		return addedMsg{Err: err, Name: entry.Name}
+		return AddedMsg{Err: err, Name: entry.Name}
 	})
 }
 
@@ -136,7 +136,7 @@ func (s *browser) add() tea.Cmd {
 //
 // Returns:
 //   - tea.Cmd: the timer, which delivers a tickMsg.
-func (s *browser) pause() tea.Cmd {
+func (s *Browser) pause() tea.Cmd {
 	s.typed++
 
 	typed := s.typed
@@ -149,7 +149,7 @@ func (s *browser) pause() tea.Cmd {
 //
 // Returns:
 //   - tea.Cmd: the play, which reports its failure, or nil when no station is under the cursor.
-func (s *browser) play() tea.Cmd {
+func (s *Browser) play() tea.Cmd {
 	found, ok := s.Station()
 	if !ok {
 		return nil

@@ -15,6 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/artwork"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/radio/browse"
 )
 
 // Cursor returns where the cursor is in the list.
@@ -100,7 +101,7 @@ func (s *State) Art(layout.Rect) []artwork.Want {
 //   - []string: the place.
 func (s *State) Crumbs() []string {
 	if s.Browsing() {
-		return []string{Title, BrowseTitle}
+		return []string{Title, browse.Title}
 	}
 
 	return []string{Title}

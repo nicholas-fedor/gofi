@@ -32,7 +32,7 @@ type ButtonZone struct {
 //   - bool: whether the zone is the view's.
 func (s *State) Click(tag any) (tea.Cmd, bool) {
 	if s.Menu() {
-		return s.browse.menuClick(tag), true
+		return s.browse.MenuClick(tag), true
 	}
 
 	switch zone := tag.(type) {
@@ -93,7 +93,7 @@ func (s *State) DoubleClick(tag any) (tea.Cmd, bool) {
 //   - bool: whether the zone is one the view scrolls.
 func (s *State) Scroll(tag any, key string) (tea.Cmd, bool) {
 	if s.Menu() {
-		return s.browse.menuScroll(tag, key), true
+		return s.browse.MenuScroll(tag, key), true
 	}
 
 	if _, ok := tag.(RowZone); !ok {

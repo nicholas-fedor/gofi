@@ -53,8 +53,6 @@ func (s *State) Update(msg tea.Msg) (tea.Cmd, bool) {
 		return s.observe(msg.State), true
 	case view.ChangedMsg:
 		return s.changed(msg.Kind)
-	case addedMsg:
-		return s.landAdded(&msg), true
 	case tea.PasteMsg:
 		if !s.Typing() {
 			return nil, false

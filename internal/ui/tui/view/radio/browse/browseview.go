@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package radio
+package browse
 
 import (
 	"strings"
@@ -48,8 +48,8 @@ const (
 
 // Browse copy, from the Browse boards.
 const (
-	// BrowseTitle is the panel's title and the last part of the breadcrumb.
-	BrowseTitle = "Browse"
+	// Title is the panel's title and the last part of the breadcrumb.
+	Title = "Browse"
 	// searchCopy is the hint in the empty search field.
 	searchCopy = "Search stations…"
 	// loadingCopy follows style.GlyphLoading while the first stations load.
@@ -69,7 +69,7 @@ const (
 // hints are the view keys at the right of the search row, the back hint last.
 var hints = []string{"enter play", "a add to stations", keymap.Favorite + " favorite", backHint}
 
-// drawBrowse draws Browse in the Radio panel's place:
+// Draw draws Browse in the Radio panel's place:
 //   - the search field and the view keys.
 //   - the filter pickers and the stations found.
 //   - the count in the title and the sort picker in the top border.
@@ -83,15 +83,17 @@ var hints = []string{"enter play", "a add to stations", keymap.Favorite + " favo
 //   - cv: the canvas to draw on.
 //   - area: where the panel goes, including its border.
 //   - st: the playback state, which marks the playing station.
+//   - streams: the streams of the stations the user marks as favorites and of those that would not
+//     play.
 //   - pal: the styles to draw with.
-func (s *State) drawBrowse(cv *canvas.Canvas, area *layout.Rect, st *playback.State, pal *style.Palette) {
-	state := s.browse
+func (s *Browser) Draw(cv *canvas.Canvas, area *layout.Rect, st *playback.State, streams *Streams, pal *style.Palette) {
+	state := s
 	length, _ := state.results.Length()
 	visible := max(area.Height-style.BorderCells-head, 0)
 	offset := state.results.Visible(visible).Offset
 
 	spec := style.Panel{
-		Title: BrowseTitle, Count: browseStationCount(state), Footer: "", Background: theme.Background, Toolbar: nil,
+		Title: Title, Count: browseStationCount(state), Footer: "", Background: theme.Background, Toolbar: nil,
 		Menus: sortMenus(state, pal), CountCells: 0, Dashes: 0, Focused: true,
 	}
 
@@ -118,7 +120,7 @@ func (s *State) drawBrowse(cv *canvas.Canvas, area *layout.Rect, st *playback.St
 		tbl := table.Table{Columns: cols.all(), Rows: nil, MarkerCol: inside.Col, Cursor: 0, Others: 1}
 		table.Draw(cv, &header, &tbl, pal)
 
-		shown := marks{playing: &playing, streams: s.favoriteStreams(), failed: s.failedStreams()}
+		shown := marks{playing: &playing, streams: streams.Favorites, failed: streams.Failed}
 		drawRows(cv, &rows, state, offset, &shown, pal)
 	}
 
@@ -148,7 +150,7 @@ func (s *State) drawBrowse(cv *canvas.Canvas, area *layout.Rect, st *playback.St
 //
 // Returns:
 //   - string: the count, or "" while no station has loaded.
-func browseStationCount(state *browser) string {
+func browseStationCount(state *Browser) string {
 	length, _ := state.results.Length()
 	if length == 0 {
 		return ""
@@ -166,7 +168,7 @@ func browseStationCount(state *browser) string {
 //
 // Returns:
 //   - []style.Segment: the picker's label and its value.
-func sortMenus(state *browser, pal *style.Palette) []style.Segment {
+func sortMenus(state *Browser, pal *style.Palette) []style.Segment {
 	value := pal.Style(theme.TextMuted, theme.Background, false)
 	if state.picker.open && state.picker.kind == PickSort {
 		value = pal.Style(theme.Accent, theme.Background, false)
@@ -188,7 +190,7 @@ func sortMenus(state *browser, pal *style.Palette) []style.Segment {
 //   - inside: the inside of the panel.
 //   - state: Browse's state.
 //   - pal: the styles to draw with.
-func drawSearch(cv *canvas.Canvas, inside *layout.Rect, state *browser, pal *style.Palette) {
+func drawSearch(cv *canvas.Canvas, inside *layout.Rect, state *Browser, pal *style.Palette) {
 	col, row := inside.Col+1, inside.Row
 	width := max(min(searchWidth, inside.Width-style.BorderCells), 0)
 	fill := pal.Style(theme.Text, theme.SurfaceAlt, false)
@@ -239,7 +241,7 @@ func drawSearch(cv *canvas.Canvas, inside *layout.Rect, state *browser, pal *sty
 //
 // Returns:
 //   - []place: where each picker shows.
-func drawFilters(cv *canvas.Canvas, inside *layout.Rect, state *browser, pal *style.Palette) []place {
+func drawFilters(cv *canvas.Canvas, inside *layout.Rect, state *Browser, pal *style.Palette) []place {
 	col, row, end := inside.Col+1, inside.Row+filterRow, inside.Col+inside.Width-1
 	label := pal.Style(theme.TextDim, theme.Background, false)
 	muted := pal.Style(theme.TextMuted, theme.Background, false)
@@ -287,7 +289,7 @@ func drawFilters(cv *canvas.Canvas, inside *layout.Rect, state *browser, pal *st
 //   - picker: the column of the picker's value, which the names line up under.
 //   - state: Browse's state.
 //   - pal: the styles to draw with.
-func drawMenu(cv *canvas.Canvas, hang *layout.Rect, picker int, state *browser, pal *style.Palette) {
+func drawMenu(cv *canvas.Canvas, hang *layout.Rect, picker int, state *Browser, pal *style.Palette) {
 	plain := pal.Style(theme.Text, theme.Surface, false)
 	dim := pal.Style(theme.TextDim, theme.Surface, false)
 	entries := state.choices(state.picker.kind)

@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package radio
+package browse
 
 import (
 	"context"
@@ -36,7 +36,7 @@ import (
 // Returns:
 //   - *canvas.Canvas: the canvas.
 //   - []string: its plain rows.
-func drawnBrowseRows(t *testing.T, bs *browser, playing *playback.Item) (*canvas.Canvas, []string) {
+func drawnBrowseRows(t *testing.T, bs *Browser, playing *playback.Item) (*canvas.Canvas, []string) {
 	t.Helper()
 
 	return drawnRowsFrom(t, bs, playing, 0, rigRows())
@@ -56,7 +56,7 @@ func drawnBrowseRows(t *testing.T, bs *browser, playing *playback.Item) (*canvas
 //   - *canvas.Canvas: the canvas.
 //   - []string: its rows as plain text.
 func drawnRowsFrom(
-	t *testing.T, bs *browser, playing *playback.Item, first, height int,
+	t *testing.T, bs *Browser, playing *playback.Item, first, height int,
 ) (*canvas.Canvas, []string) {
 	t.Helper()
 
@@ -177,7 +177,7 @@ func TestBrowseRowFailed(t *testing.T) {
 // Parameters:
 //   - t: the test.
 //   - bs: Browse's state.
-func asking(t *testing.T, bs *browser) {
+func asking(t *testing.T, bs *Browser) {
 	t.Helper()
 
 	bs.gen++
@@ -194,7 +194,7 @@ func asking(t *testing.T, bs *browser) {
 //   - bs: Browse's state.
 //   - index: the page's place in the listing.
 //   - page: the page.
-func deliver(bs *browser, index int, page media.Page[directory.Station]) {
+func deliver(bs *Browser, index int, page media.Page[directory.Station]) {
 	bs.results.Land(&list.PageMsg[directory.Station]{Err: nil, Key: "", Page: page, Index: index, Gen: bs.gen}, bs.gen)
 }
 
@@ -203,7 +203,7 @@ func deliver(bs *browser, index int, page media.Page[directory.Station]) {
 // Parameters:
 //   - bs: Browse's state.
 //   - index: the page's place in the listing.
-func fail(bs *browser, index int) {
+func fail(bs *Browser, index int) {
 	bs.results.Land(&list.PageMsg[directory.Station]{
 		Err: errDirectory, Key: "", Page: media.Page[directory.Station]{}, Index: index, Gen: bs.gen,
 	}, bs.gen)

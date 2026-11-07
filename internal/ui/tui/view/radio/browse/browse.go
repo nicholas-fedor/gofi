@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package radio
+package browse
 
 import (
 	"context"
@@ -42,12 +42,31 @@ type Adder interface {
 	AddStation(ctx context.Context, name, rawURL string, details stations.Details) (stations.Station, error)
 }
 
-// browser is the state of Browse: the search, the filters, the stations found, the cursor, the open
+// Deps is what Browse finds and keeps stations with outside the view's runtime.
+type Deps struct {
+	// Directory is radio-browser.info, which Browse finds stations in, or nil to offer no Browse.
+	Directory Directory
+	// Noter remembers the stations played from Browse, or is nil.
+	Noter Noter
+	// Adder adds the stations Browse finds, or is nil.
+	Adder Adder
+}
+
+// Streams says which stream addresses Browse marks on its rows: those of the stations the user
+// marks as favorites, and those of the stations that would not play since gofi started.
+type Streams struct {
+	// Favorites holds the favorites' stream addresses.
+	Favorites map[string]bool
+	// Failed holds the stream addresses that would not play.
+	Failed map[string]bool
+}
+
+// Browser is the state of Browse: the search, the filters, the stations found, the cursor, the open
 // picker, and whether Browse shows.
 //
 // It holds no lock, so only the update loop may use it. Its requests run outside the loop and
 // hand their answers back as messages for Update.
-type browser struct {
+type Browser struct {
 	// ctx bounds the requests of the current query, or is nil before the first query.
 	ctx context.Context //nolint:containedctx // The next query cancels the requests of this one.
 	// rt is what Browse plays its stations through and runs its requests with.
@@ -83,7 +102,7 @@ type browser struct {
 	shown bool
 }
 
-// newBrowser returns Browse closed, with no search text, no filter, the most popular stations
+// New returns Browse closed, with no search text, no filter, the most popular stations
 // first and nothing loaded. Without a directory there is no Browse.
 //
 // Parameters:
@@ -92,13 +111,13 @@ type browser struct {
 //   - deps: the directory, with what notes and adds the stations it finds.
 //
 // Returns:
-//   - *browser: Browse, or nil without a directory.
-func newBrowser(rt *view.Runtime, deps *Deps) *browser {
+//   - *Browser: Browse, or nil without a directory.
+func New(rt *view.Runtime, deps *Deps) *Browser {
 	if deps.Directory == nil {
 		return nil
 	}
 
-	return &browser{
+	return &Browser{
 		rt: rt, dir: deps.Directory, noter: deps.Noter, adder: deps.Adder, ctx: nil, cancel: nil,
 		lists:   make(map[Picker]*choiceList),
 		results: list.New(func(page list.PageMsg[directory.Station]) tea.Msg { return pageMsg{PageMsg: page} }),
@@ -109,12 +128,12 @@ func newBrowser(rt *view.Runtime, deps *Deps) *browser {
 }
 
 // Close goes back to the Radio list, closing the open picker's menu and the search field.
-func (s *browser) Close() {
+func (s *Browser) Close() {
 	s.shown, s.picker.open, s.typing = false, false, false
 }
 
 // ClosePicker closes the open picker's menu, if any. A nil Browse has none.
-func (s *browser) ClosePicker() {
+func (s *Browser) ClosePicker() {
 	if s.Picking() {
 		s.picker.open = false
 	}
@@ -125,7 +144,7 @@ func (s *browser) ClosePicker() {
 //
 // Returns:
 //   - tea.Cmd: the commands for the stations the list shows, or nil.
-func (s *browser) Open() tea.Cmd {
+func (s *Browser) Open() tea.Cmd {
 	s.shown = true
 
 	return tea.Batch(s.fetch(), s.start())
@@ -139,7 +158,7 @@ func (s *browser) Open() tea.Cmd {
 //
 // Returns:
 //   - tea.Cmd: the commands for the stations the taller list may now show, or nil.
-func (s *browser) Resize(rows int) tea.Cmd {
+func (s *Browser) Resize(rows int) tea.Cmd {
 	return s.fit(rows - head)
 }
 
@@ -149,7 +168,7 @@ func (s *browser) Resize(rows int) tea.Cmd {
 // Returns:
 //   - tea.Cmd: one command per page, each delivering a pageMsg, or nil when none is missing or no
 //     query has started.
-func (s *browser) fetch() tea.Cmd {
+func (s *Browser) fetch() tea.Cmd {
 	return s.results.Load(s.ctx, s.gen)
 }
 
@@ -160,14 +179,14 @@ func (s *browser) fetch() tea.Cmd {
 //
 // Returns:
 //   - tea.Cmd: the commands for the pages the taller list may now show, or nil.
-func (s *browser) fit(rows int) tea.Cmd {
+func (s *Browser) fit(rows int) tea.Cmd {
 	s.results.Resize(rows)
 
 	return s.fetch()
 }
 
 // halt ends the requests in flight.
-func (s *browser) halt() {
+func (s *Browser) halt() {
 	if s.cancel != nil {
 		s.cancel()
 
@@ -183,7 +202,7 @@ func (s *browser) halt() {
 //
 // Returns:
 //   - tea.Cmd: the commands for the missing pages, or nil.
-func (s *browser) move(key string) tea.Cmd {
+func (s *Browser) move(key string) tea.Cmd {
 	s.results.Move(key)
 
 	return s.fetch()
@@ -196,7 +215,7 @@ func (s *browser) move(key string) tea.Cmd {
 //
 // Returns:
 //   - tea.Cmd: the commands for the missing pages, or nil.
-func (s *browser) point(index int) tea.Cmd {
+func (s *Browser) point(index int) tea.Cmd {
 	s.results.Point(index)
 
 	return s.fetch()
@@ -207,7 +226,7 @@ func (s *browser) point(index int) tea.Cmd {
 //
 // Returns:
 //   - tea.Cmd: the commands for the first pages.
-func (s *browser) restart() tea.Cmd {
+func (s *Browser) restart() tea.Cmd {
 	s.halt()
 
 	s.gen++
@@ -227,7 +246,7 @@ func (s *browser) restart() tea.Cmd {
 //
 // Returns:
 //   - tea.Cmd: the commands for the first pages, or nil.
-func (s *browser) start() tea.Cmd {
+func (s *Browser) start() tea.Cmd {
 	if s.cancel != nil {
 		return nil
 	}

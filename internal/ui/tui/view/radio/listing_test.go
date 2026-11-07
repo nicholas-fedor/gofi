@@ -18,6 +18,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/store"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/radio/browse"
 )
 
 // TestRadioListing covers what the caller reads of the view:
@@ -67,7 +68,7 @@ func TestRadioFocused(t *testing.T) {
 	s, _, _ := browsingRadio(t)
 	assert.Empty(t, s.Marked(nil), "the view shows no favorite's mark")
 	assert.Nil(t, s.Art(layout.Rect{}), "the view shows no cover")
-	assert.Equal(t, []string{Title, BrowseTitle}, s.Crumbs())
+	assert.Equal(t, []string{Title, browse.Title}, s.Crumbs())
 	assert.Equal(t, []string{Title}, newEmpty(t, time.Now).Crumbs())
 
 	row, ok := s.Focused()
@@ -77,9 +78,7 @@ func TestRadioFocused(t *testing.T) {
 	assert.Nil(t, row.Station)
 	assert.Equal(t, designtest.BrowseStations()[0].Name, row.Found.Name)
 
-	s.browse.results.Clear()
-
-	_, ok = s.Focused()
+	_, ok = browsingOver(t, nil).Focused()
 	assert.False(t, ok, "Browse with no station loaded has no row")
 
 	s.browse.Close()

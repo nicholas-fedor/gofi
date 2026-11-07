@@ -19,6 +19,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/radio/browse"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
 )
 
@@ -250,7 +251,7 @@ func TestDrawRadioBrowse(t *testing.T) {
 	s, _, _ := browsingRadio(t)
 	panel := designtest.RadioPanel()
 
-	assert.Contains(t, drawnRadio(t, panel.Width, panel.Height, &st, s).Plain(), "─ "+BrowseTitle+" ")
+	assert.Contains(t, drawnRadio(t, panel.Width, panel.Height, &st, s).Plain(), "─ "+browse.Title+" ")
 
 	s.browse.Close()
 	assert.Contains(t, drawnRadio(t, panel.Width, panel.Height, &st, s).Plain(), "─ "+Title+" ")

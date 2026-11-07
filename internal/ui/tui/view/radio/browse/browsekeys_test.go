@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package radio
+package browse
 
 import (
 	"testing"
@@ -65,7 +65,7 @@ func TestStationBrowseAdd(t *testing.T) {
 
 	cmd, ok := r.bs.Key(keymap.Add)
 	require.True(t, ok)
-	assert.Equal(t, addedMsg{Err: nil, Name: "NTS Radio 1"}, cmd())
+	assert.Equal(t, AddedMsg{Err: nil, Name: "NTS Radio 1"}, cmd())
 
 	nts := r.dir.Found[designtest.BrowseCursor]
 	assert.Equal(t, []string{"NTS Radio 1=" + nts.URL}, r.editor.Added)

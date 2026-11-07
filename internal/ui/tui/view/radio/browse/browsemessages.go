@@ -1,13 +1,14 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package radio
+package browse
 
 import (
 	"errors"
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/changes"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/library/stations/directory"
 	"github.com/nicholas-fedor/gofi/internal/ui/caption"
@@ -16,9 +17,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/list"
 )
 
-// addedMsg delivers the outcome of adding a station Browse found to the stations, which the
+// AddedMsg delivers the outcome of adding a station Browse found to the stations, which the
 // caller lists again and reports.
-type addedMsg struct {
+type AddedMsg struct {
 	// Err is the failure, or nil.
 	Err error
 	// Name is the station's name.
@@ -64,7 +65,7 @@ const (
 // Returns:
 //   - tea.Cmd: the command the message starts, or nil.
 //   - bool: whether the message was Browse's.
-func (s *browser) Update(msg tea.Msg) (tea.Cmd, bool) {
+func (s *Browser) Update(msg tea.Msg) (tea.Cmd, bool) {
 	switch msg := msg.(type) {
 	case pageMsg:
 		return s.land(&msg), true
@@ -78,6 +79,8 @@ func (s *browser) Update(msg tea.Msg) (tea.Cmd, bool) {
 		s.landList(&msg)
 
 		return nil, true
+	case AddedMsg:
+		return landAdded(&msg), true
 	default:
 		return nil, false
 	}
@@ -90,7 +93,7 @@ func (s *browser) Update(msg tea.Msg) (tea.Cmd, bool) {
 //
 // Returns:
 //   - tea.Cmd: the commands for the pages the cursor still needs, or nil.
-func (s *browser) land(msg *pageMsg) tea.Cmd {
+func (s *Browser) land(msg *pageMsg) tea.Cmd {
 	if !s.results.Land(&msg.PageMsg, s.gen) || msg.Err != nil {
 		return nil
 	}
@@ -98,16 +101,16 @@ func (s *browser) land(msg *pageMsg) tea.Cmd {
 	return s.fetch()
 }
 
-// landAdded takes in the outcome of adding a station Browse found: the station shows in the list,
-// and a toast names it. A station the stations hold already says so. Another failure asks for the
-// failure's toast.
+// landAdded takes in the outcome of adding a station Browse found, whether Browse still shows or
+// not: the views that list the stations list them again, and a toast names it. A station the
+// stations hold already says so. Another failure asks for the failure's toast.
 //
 // Parameters:
 //   - msg: the outcome.
 //
 // Returns:
-//   - tea.Cmd: the commands that list the stations and ask for the toast.
-func (s *State) landAdded(msg *addedMsg) tea.Cmd {
+//   - tea.Cmd: the asks for the stations to list again and for the toast.
+func landAdded(msg *AddedMsg) tea.Cmd {
 	switch {
 	case errors.Is(msg.Err, stations.ErrExists):
 		return view.Ask(view.ToastMsg{Err: nil, Title: caption.StationKept, Body: msg.Name, Kind: toast.Info})
@@ -121,6 +124,6 @@ func (s *State) landAdded(msg *addedMsg) tea.Cmd {
 	default:
 		added := view.ToastMsg{Err: nil, Title: addedTitle, Body: msg.Name, Kind: toast.Info}
 
-		return tea.Batch(s.list(), view.Ask(added))
+		return tea.Batch(view.Ask(view.ChangedMsg{Kind: changes.KindStations}), view.Ask(added))
 	}
 }

@@ -4,6 +4,7 @@
 package radio
 
 import (
+	"context"
 	"testing"
 	"time"
 
@@ -12,9 +13,11 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/changes"
+	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/radio/browse"
 )
 
 // TestRadioLoad covers the stations arriving in the lister's order and a failure keeping none.
@@ -114,7 +117,7 @@ func TestRadioUpdateRoutes(t *testing.T) {
 	_, ok = s.Update(tea.PasteMsg{Content: "jazz"})
 	assert.False(t, ok, "a view without Browse takes no paste")
 
-	_, ok = s.Update(tickMsg{typed: 1})
+	_, ok = s.Update(browse.AddedMsg{Err: nil, Name: "FIP"})
 	assert.False(t, ok, "a view without a directory leaves Browse's messages")
 
 	browsing, _, _ := browsingRadio(t)
@@ -127,8 +130,10 @@ func TestRadioUpdateRoutes(t *testing.T) {
 	cmd, ok := browsing.Update(tea.PasteMsg{Content: "jazz\nfunk"})
 	assert.True(t, ok)
 	assert.NotNil(t, cmd, "the paste starts the pause before the search")
-	assert.Equal(t, "jazz funk", browsing.browse.query.Text(), "the field takes one line")
+	panel := designtest.RadioPanel()
+	assert.Contains(t, drawnRadio(t, panel.Width, panel.Height, &playback.State{}, browsing).Plain(), "jazz funk",
+		"the field takes one line")
 
-	_, ok = browsing.Update(tickMsg{typed: 0})
+	_, ok = browsing.Update(browse.AddedMsg{Err: context.Canceled, Name: "FIP"})
 	assert.True(t, ok, "Browse takes its own messages")
 }

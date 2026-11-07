@@ -17,6 +17,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/player"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/radio/browse"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
 )
 
@@ -55,7 +56,9 @@ const (
 //   - pal: the styles to draw with.
 func (s *State) Draw(cv *canvas.Canvas, area *layout.Rect, frame *view.Frame, pal *style.Palette) {
 	if s.browse.Showing() {
-		s.drawBrowse(cv, area, frame.Playback, pal)
+		streams := browse.Streams{Favorites: s.favoriteStreams(), Failed: s.failedStreams()}
+
+		s.browse.Draw(cv, area, frame.Playback, &streams, pal)
 
 		return
 	}

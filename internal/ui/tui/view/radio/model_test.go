@@ -15,6 +15,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/audio/ffmpeg"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
+	"github.com/nicholas-fedor/gofi/internal/library/stations/directory"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
@@ -277,7 +278,40 @@ func panelOf(rows int) layout.Rect {
 func browsingRadio(t *testing.T) (*State, *designtest.Directory, *designtest.Stations) {
 	t.Helper()
 
-	dir, editor := designtest.NewDirectory(designtest.BrowseStations()), designtest.NewStations()
+	return browsingWith(t, designtest.BrowseStations())
+}
+
+// browsingOver returns the Radio view showing Browse over a directory that lists found.
+//
+// Parameters:
+//   - t: the test.
+//   - found: the stations the directory lists.
+//
+// Returns:
+//   - *State: the view.
+func browsingOver(t *testing.T, found []directory.Station) *State {
+	t.Helper()
+
+	s, _, _ := browsingWith(t, found)
+
+	return s
+}
+
+// browsingWith returns the Radio view loaded with the board's stations and showing Browse over a
+// directory that lists found, with the directory and the editor.
+//
+// Parameters:
+//   - t: the test.
+//   - found: the stations the directory lists.
+//
+// Returns:
+//   - *State: the view.
+//   - *designtest.Directory: the directory Browse asks.
+//   - *designtest.Stations: the editor.
+func browsingWith(t *testing.T, found []directory.Station) (*State, *designtest.Directory, *designtest.Stations) {
+	t.Helper()
+
+	dir, editor := designtest.NewDirectory(found), designtest.NewStations()
 	lister := &fakeLister{stations: boardStations(), err: nil}
 	lineup := &fakeLineup{Catalog: nil, ctx: t.Context(), keys: nil, errs: nil}
 	s := New(runtimeOf(t, &fakePlayer{}, time.Now, lineup), &Deps{

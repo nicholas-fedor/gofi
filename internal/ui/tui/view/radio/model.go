@@ -18,6 +18,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/player"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/radio/browse"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
 )
 
@@ -69,11 +70,11 @@ type Deps struct {
 	// gofi itself or ffmpeg.
 	Decoder func(codec string) ffmpeg.Support
 	// Directory is radio-browser.info, which Browse finds stations in, or nil to offer no Browse.
-	Directory Directory
+	Directory browse.Directory
 	// Noter remembers the stations played from Browse, or is nil.
-	Noter Noter
+	Noter browse.Noter
 	// Adder adds the stations Browse finds, or is nil.
-	Adder Adder
+	Adder browse.Adder
 }
 
 // State is the state of the Radio view: the stations, the cursor, when the title of the playing
@@ -84,7 +85,7 @@ type State struct {
 	// rt is what the view reaches outside itself through.
 	rt *view.Runtime
 	// browse is Browse, or nil without a directory.
-	browse *browser
+	browse *browse.Browser
 	// since is when the stream title last changed.
 	since time.Time
 	// seen is when the latest playback snapshot arrived. The title's age counts up to it.
@@ -144,8 +145,9 @@ const (
 //   - *State: the view, which loads nothing until Open or Load is called.
 func New(rt *view.Runtime, deps *Deps) *State {
 	return &State{
-		rt: rt, browse: newBrowser(rt, deps), deps: *deps, err: nil, since: time.Time{}, seen: time.Time{},
-		title: streamKey{title: "", entry: 0}, stream: media.Live{}, stations: nil, failed: map[string]bool{},
+		rt: rt, deps: *deps, err: nil, since: time.Time{}, seen: time.Time{},
+		browse: browse.New(rt, &browse.Deps{Directory: deps.Directory, Noter: deps.Noter, Adder: deps.Adder}),
+		title:  streamKey{title: "", entry: 0}, stream: media.Live{}, stations: nil, failed: map[string]bool{},
 		pos: paging.Position{Cursor: 0, Offset: 0}, rows: 0, loaded: false, streaming: false,
 	}
 }

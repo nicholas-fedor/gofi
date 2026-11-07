@@ -15,7 +15,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/toast"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
 )
@@ -191,7 +193,6 @@ func TestRadioBrowseKeys(t *testing.T) {
 
 	_, ok = s.Key("n", "n")
 	assert.True(t, ok, "the field takes the view's keys")
-	assert.Equal(t, "n", s.browse.query.Text())
 
 	_, ok = s.Key(keymap.Quit, "")
 	assert.False(t, ok, "ctrl+c is left to the caller")
@@ -206,8 +207,7 @@ func TestRadioBrowseKeys(t *testing.T) {
 	require.True(t, s.Menu())
 
 	_, ok = s.Key(keymap.Down, "")
-	assert.True(t, ok)
-	assert.Equal(t, 1, s.browse.picker.cursor, "the menu takes the list keys")
+	assert.True(t, ok, "the menu takes the list keys")
 
 	_, ok = s.Key(keymap.Esc, "")
 	require.True(t, ok)
@@ -238,4 +238,19 @@ func knownStations() []stations.Entry {
 	}
 
 	return known
+}
+
+// TestRadioBrowseAdd covers a of Browse adding the station under its cursor, which asks for the
+// toast that names it.
+func TestRadioBrowseAdd(t *testing.T) {
+	t.Parallel()
+
+	s, _, editor := browsingRadio(t)
+
+	cmd, ok := s.Key(keymap.Add, "")
+	require.True(t, ok)
+	assert.Contains(t, settleView(t, s, cmd), tea.Msg(view.ToastMsg{
+		Err: nil, Title: "Added to stations", Body: designtest.BrowseStations()[0].Name, Kind: toast.Info,
+	}))
+	assert.Len(t, editor.Added, 1)
 }

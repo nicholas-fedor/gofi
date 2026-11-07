@@ -34,6 +34,7 @@ import (
 	welcomedialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/welcome"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/live"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/radio"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/radio/browse"
 	settingsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/settings"
 	sourcesview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/sources"
 )
@@ -160,10 +161,10 @@ type RadioOptions struct {
 	Listing radio.StationLister
 	// Directory is radio-browser.info, which Browse asks once it opens. Without it, the Radio
 	// view offers no Browse.
-	Directory radio.Directory
+	Directory browse.Directory
 	// Picks remembers the stations played from Browse, so their starts tell the directory, or is
 	// nil.
-	Picks radio.Noter
+	Picks browse.Noter
 }
 
 // Options are what the TUI works with, and [New] builds the model from them. They carry the sources
@@ -224,7 +225,7 @@ var (
 	_ StationEditor          = (*stations.Library)(nil)
 	_ stationdialog.Stations = StationEditor(nil)
 	_ stationimport.Importer = StationEditor(nil)
-	_ radio.Adder            = StationEditor(nil)
+	_ browse.Adder           = StationEditor(nil)
 )
 
 // These types implement the TUI's interfaces and those of its views:
@@ -240,8 +241,8 @@ var (
 // The art cache, the session and the indexer are checked where app hands them in, so the TUI
 // imports none of them.
 var (
-	_ radio.Directory        = (*directory.Client)(nil)
-	_ radio.Noter            = (*stations.Picks)(nil)
+	_ browse.Directory       = (*directory.Client)(nil)
+	_ browse.Noter           = (*stations.Picks)(nil)
 	_ radio.StationLister    = (*stations.Library)(nil)
 	_ radio.StationFavorites = (*favorites.Library)(nil)
 	_ sourcesview.Accounts   = (*accounts.Manager)(nil)

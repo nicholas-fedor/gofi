@@ -1,12 +1,11 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package radio
+package browse
 
 import (
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -31,17 +30,16 @@ import (
 // Returns:
 //   - *canvas.Canvas: the canvas.
 //   - []string: its plain rows.
-func drawnBrowse(t *testing.T, bs *browser, width int) (*canvas.Canvas, []string) {
+func drawnBrowse(t *testing.T, bs *Browser, width int) (*canvas.Canvas, []string) {
 	t.Helper()
 
 	pal := designtest.Palette(t)
 	height := designtest.RadioPanel().Height
 	cv := canvas.New(width, height, pal.Base)
 	st := playback.State{}
-	s := newWith(t, &fakeLister{err: nil, stations: nil}, &fakePlayer{}, time.Now)
+	streams := Streams{Favorites: nil, Failed: nil}
 
-	s.browse = bs
-	s.drawBrowse(cv, &layout.Rect{Col: 0, Row: 0, Width: width, Height: height}, &st, pal)
+	bs.Draw(cv, &layout.Rect{Col: 0, Row: 0, Width: width, Height: height}, &st, &streams, pal)
 
 	return cv, strings.Split(cv.Plain(), "\n")
 }

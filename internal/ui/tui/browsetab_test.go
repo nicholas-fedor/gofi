@@ -28,7 +28,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/toast"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/radio"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/radio/browse"
 )
 
 // Browse's cells at 120 columns.
@@ -285,10 +285,10 @@ func TestBrowseClicks(t *testing.T) {
 	found := designtest.BrowseStations()
 	r.key(t, keymap.Browse)
 
-	clickRadio(t, r, radio.FoundZone{Index: 3})
+	clickRadio(t, r, browse.FoundZone{Index: 3})
 	assert.Equal(t, found[3].Name, browseCursor(t, r.m))
 
-	col, row := zoneCell(t, r.m, radio.FoundZone{Index: 3})
+	col, row := zoneCell(t, r.m, browse.FoundZone{Index: 3})
 	drain(t, r.m, send(r.m, tea.MouseWheelMsg{X: col, Y: row, Button: tea.MouseWheelDown}))
 	assert.Equal(t, found[4].Name, browseCursor(t, r.m))
 
@@ -296,35 +296,35 @@ func TestBrowseClicks(t *testing.T) {
 		return len(items) == 1 && items[0].Title == "Ellinikos 93.2"
 	}), 0).Return(nil).Once()
 
-	col, row = zoneCell(t, r.m, radio.FoundZone{Index: 4})
+	col, row = zoneCell(t, r.m, browse.FoundZone{Index: 4})
 	r.m.pointer.at = r.m.pointer.at.Add(-time.Hour)
 	drain(t, r.m, send(r.m, tea.MouseClickMsg{X: col, Y: row, Button: tea.MouseLeft, Mod: 0}))
 	drain(t, r.m, send(r.m, tea.MouseClickMsg{X: col, Y: row, Button: tea.MouseLeft, Mod: 0}))
 	assert.Len(t, r.noter.Notes(), 1, "the play is noted for its click")
 
 	r.m.view.focus = focusSidebar
-	clickRadio(t, r, radio.SearchZone{})
+	clickRadio(t, r, browse.SearchZone{})
 	assert.True(t, r.m.view.radio.Typing())
 	assert.Equal(t, focusMain, r.m.view.focus, "the field takes the focus")
 	r.key(t, keymap.Esc)
 
-	clickRadio(t, r, radio.FilterZone{Picker: radio.PickTag})
+	clickRadio(t, r, browse.FilterZone{Picker: browse.PickTag})
 	require.True(t, r.m.view.radio.Menu())
 	assert.True(t, r.m.view.menuOpen())
 
-	clickRadio(t, r, radio.ChoiceZone{Index: 1})
+	clickRadio(t, r, browse.ChoiceZone{Index: 1})
 	asked := r.dir.Asked()
 	assert.Equal(t, "eclectic", asked[len(asked)-1].Tag)
 	assert.False(t, r.m.view.radio.Menu())
 
-	clickRadio(t, r, radio.FilterZone{Picker: radio.PickSort})
+	clickRadio(t, r, browse.FilterZone{Picker: browse.PickSort})
 	require.True(t, r.m.view.radio.Menu())
 
 	// A click outside the open menu closes it, as it closes the other menus.
-	clickRadio(t, r, radio.FoundZone{Index: 0})
+	clickRadio(t, r, browse.FoundZone{Index: 0})
 	assert.False(t, r.m.view.radio.Menu())
 
-	clickRadio(t, r, radio.BackZone{})
+	clickRadio(t, r, browse.BackZone{})
 	assert.False(t, r.m.view.radio.Browsing())
 }
 
@@ -336,26 +336,26 @@ func TestBrowseZonesClosed(t *testing.T) {
 	r := newRadioRig(t)
 	rs := r.m.view.radio
 
-	for _, tag := range []any{radio.FoundZone{Index: 0}, radio.FilterZone{Picker: radio.PickTag}} {
+	for _, tag := range []any{browse.FoundZone{Index: 0}, browse.FilterZone{Picker: browse.PickTag}} {
 		cmd, ok := rs.Click(tag)
 		assert.True(t, ok)
 		assert.Nil(t, cmd)
 	}
 
-	cmd, _ := rs.DoubleClick(radio.FoundZone{Index: 0})
+	cmd, _ := rs.DoubleClick(browse.FoundZone{Index: 0})
 	assert.Nil(t, cmd)
 
-	cmd, _ = rs.Scroll(radio.FoundZone{Index: 0}, keymap.Down)
+	cmd, _ = rs.Scroll(browse.FoundZone{Index: 0}, keymap.Down)
 	assert.Nil(t, cmd)
 	assert.False(t, rs.Browsing())
 
 	m, _, _ := radioRigModel(t, RadioOptions{Stations: nil, Listing: nil, Directory: nil, Picks: nil})
 
 	for _, forward := range []func(tag any) (tea.Cmd, bool){m.view.radio.Click, m.view.radio.DoubleClick} {
-		_, ok := forward(radio.FoundZone{Index: 0})
+		_, ok := forward(browse.FoundZone{Index: 0})
 		assert.False(t, ok, "a model without a directory has no Browse")
 	}
 
-	_, ok := m.view.radio.Scroll(radio.FoundZone{Index: 0}, keymap.Down)
+	_, ok := m.view.radio.Scroll(browse.FoundZone{Index: 0}, keymap.Down)
 	assert.False(t, ok)
 }

@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package radio
+package browse
 
 import (
 	"errors"
@@ -23,7 +23,7 @@ import (
 // are asked.
 type browseRig struct {
 	// bs is Browse.
-	bs *browser
+	bs *Browser
 	// dir is the directory.
 	dir *designtest.Directory
 	// player records the plays.
@@ -60,10 +60,7 @@ func newBrowseRig(t *testing.T) *browseRig {
 
 	lineup := &fakeLineup{Catalog: nil, ctx: t.Context(), keys: nil, errs: nil}
 
-	r.bs = newBrowser(runtimeOf(t, r.player, time.Now, lineup), &Deps{
-		Stations: nil, Favorites: nil, Decoder: designtest.RadioDecoder, Directory: r.dir, Noter: r.noter,
-		Adder: r.editor,
-	})
+	r.bs = New(runtimeOf(t, r.player, time.Now, lineup), &Deps{Directory: r.dir, Noter: r.noter, Adder: r.editor})
 	r.bs.Resize(designtest.RadioPanel().Height - style.BorderCells)
 
 	return r
@@ -76,7 +73,7 @@ func newBrowseRig(t *testing.T) *browseRig {
 //   - t: the test.
 //   - bs: Browse.
 //   - cmd: the command, or nil.
-func settle(t *testing.T, bs *browser, cmd tea.Cmd) {
+func settle(t *testing.T, bs *Browser, cmd tea.Cmd) {
 	t.Helper()
 
 	queue := []tea.Cmd{cmd}
@@ -136,7 +133,7 @@ func TestBrowseOpen(t *testing.T) {
 	settle(t, r.bs, r.bs.Open())
 	assert.Len(t, r.dir.Asked(), 1, "Browse keeps its stations when it opens again")
 
-	var none *browser
+	var none *Browser
 
 	none.ClosePicker()
 	assert.False(t, none.Picking(), "a nil Browse has no picker to close")
