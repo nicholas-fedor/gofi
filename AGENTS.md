@@ -78,7 +78,7 @@ task lint     # go mod tidy -diff, golangci-lint (default: all, fix: true), bett
 
 ### 7. Audio Thread Rules
 
-Code called from the sink's read goroutine (the `audio.Engine` and everything below it) must follow these rules.
+Code called from the sink's read goroutine (the `engine.Engine` and everything below it) must follow these rules.
 
 - No network I/O and no logging. Decoders may read local files, because the sink reads ahead. Remote streams arrive through a read-ahead buffer.
 - Never call back into the controller.

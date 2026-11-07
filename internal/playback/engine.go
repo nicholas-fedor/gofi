@@ -9,8 +9,8 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/audio/decode"
+	"github.com/nicholas-fedor/gofi/internal/audio/engine"
 	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
@@ -55,9 +55,9 @@ func (c *Controller) collect() {
 // state's error with the failures of what playback skipped on the way. While the current entry
 // opens, nothing is heard and the state stands. Once the last decoded track has been heard while
 // the entry to follow it still opens, that entry becomes current and loading.
-func (c *Controller) follow(pos audio.Position) {
+func (c *Controller) follow(pos engine.Position) {
 	if r := c.reopening; r != nil && pos.Track != r.heard {
-		c.cancelReopen(audio.ErrNotCurrent)
+		c.cancelReopen(engine.ErrNotCurrent)
 	}
 
 	c.state.Reconnecting = pos.Track != nil && pos.Track.Reconnecting()
@@ -105,7 +105,7 @@ func (c *Controller) heardAll() {
 
 // length returns how long entry id plays: the decoded length, or the length its metadata gives
 // when the stream does not say, as with many remote MP3 streams.
-func (c *Controller) length(id uint64, track *audio.Track) time.Duration {
+func (c *Controller) length(id uint64, track *engine.Track) time.Duration {
 	decoded := track.Decoded().Duration()
 	if decoded > 0 {
 		return decoded
@@ -159,7 +159,7 @@ func (c *Controller) pausePlayback(ctx context.Context) error {
 
 // pruneRetired forgets retired tracks other than heard. Retired tracks stay mapped while their
 // buffered tail can still be heard.
-func (c *Controller) pruneRetired(heard *audio.Track) {
+func (c *Controller) pruneRetired(heard *engine.Track) {
 	for track := range c.retired {
 		if track != heard {
 			delete(c.retired, track)
@@ -287,7 +287,7 @@ func (c *Controller) seekHeard(ctx context.Context, pos time.Duration, reply cha
 		c.state.Position = pos
 
 		return nil
-	case errors.Is(err, audio.ErrNotCurrent):
+	case errors.Is(err, engine.ErrNotCurrent):
 		// The engine already moved on to the next track, so reopen the heard one at pos. A pos
 		// of 0 restarts it rather than starting it where its item resumes.
 		if c.state.Status == StatusPlaying {
@@ -303,7 +303,7 @@ func (c *Controller) seekHeard(ctx context.Context, pos time.Duration, reply cha
 // stopPlayback abandons a seek waiting for its track and every open. Then it unloads every
 // track and pauses output.
 func (c *Controller) stopPlayback() {
-	c.cancelReopen(audio.ErrNotCurrent)
+	c.cancelReopen(engine.ErrNotCurrent)
 	c.cancelOpens()
 	c.sink.Pause()
 	c.sink.Flush(func() { c.engine.Load(nil, 0) })

@@ -15,7 +15,7 @@ import (
 
 	"golang.org/x/term"
 
-	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/audio/engine"
 	"github.com/nicholas-fedor/gofi/internal/audio/ffmpeg"
 	"github.com/nicholas-fedor/gofi/internal/build"
 	"github.com/nicholas-fedor/gofi/internal/format"
@@ -89,12 +89,12 @@ func playFiles(ctx context.Context, opts playOptions) error {
 
 	// The device opens as the player's does: at the rate given, or following each track's rate
 	// for auto where the sound server allows it. ffmpeg decodes the formats only it reads.
-	engine, sink, err := audio.Open(ctx, audio.OpenOptions{AppName: build.Name, SampleRate: rate, Null: false})
+	eng, sink, err := engine.Open(ctx, engine.OpenOptions{AppName: build.Name, SampleRate: rate, Null: false})
 	if err != nil {
 		return fmt.Errorf("debug play: %w", err)
 	}
 
-	ff, err := ffmpeg.Find(ctx, engine.DecodeRate())
+	ff, err := ffmpeg.Find(ctx, eng.DecodeRate())
 	if err != nil {
 		ff = nil
 	}
@@ -107,7 +107,7 @@ func playFiles(ctx context.Context, opts playOptions) error {
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
 
-	ctrl := playback.New(sink, engine, open.New(registry, ff, nil), playback.Options{})
+	ctrl := playback.New(sink, eng, open.New(registry, ff, nil), playback.Options{})
 
 	var (
 		wg     sync.WaitGroup

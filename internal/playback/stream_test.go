@@ -12,8 +12,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/audio/audiotest"
+	"github.com/nicholas-fedor/gofi/internal/audio/engine"
 	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
@@ -171,8 +171,8 @@ func TestTickTakesTitles(t *testing.T) {
 
 	feed := new(media.LiveFeed)
 	opener := &fakeOpener{frames: uniform(testRate*4, "station"), feeds: map[string]*media.LiveFeed{"station": feed}}
-	engine := audio.NewEngine(testRate)
-	ctrl := New(audiotest.NewSink(engine, testRate, testAhead), engine, opener, Options{Rand: nil, Tick: time.Millisecond})
+	eng := engine.NewEngine(testRate)
+	ctrl := New(audiotest.NewSink(eng, testRate, testAhead), eng, opener, Options{Rand: nil, Tick: time.Millisecond})
 
 	ctx, cancel := context.WithCancel(t.Context())
 	done := make(chan struct{})

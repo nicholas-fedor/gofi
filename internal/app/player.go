@@ -10,7 +10,7 @@ import (
 
 	"github.com/rs/zerolog"
 
-	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/audio/engine"
 	"github.com/nicholas-fedor/gofi/internal/audio/ffmpeg"
 	"github.com/nicholas-fedor/gofi/internal/audio/output"
 	"github.com/nicholas-fedor/gofi/internal/build"
@@ -54,7 +54,7 @@ type player struct {
 // playerDevices are what the controller plays through.
 type playerDevices struct {
 	// engine mixes the tracks the controller plays.
-	engine *audio.Engine
+	engine *engine.Engine
 	// sink is the audio output's sink, which the controller drives and which names its device.
 	sink output.DeviceSink
 	// ffmpeg decodes the formats with no native decoder, or is nil when it is not installed.
@@ -223,19 +223,19 @@ func openDevices(ctx context.Context, sess *session.Session) (playerDevices, err
 		return playerDevices{}, fmt.Errorf("read sample rate: %w", err)
 	}
 
-	engine, sink, err := audio.Open(ctx, audio.OpenOptions{
+	eng, sink, err := engine.Open(ctx, engine.OpenOptions{
 		AppName: build.Name, SampleRate: rate, Null: e2eenv.Read().NullAudio,
 	})
 	if err != nil {
 		return playerDevices{}, fmt.Errorf("%w (run gofi doctor)", err)
 	}
 
-	ff, err := ffmpeg.Find(ctx, engine.DecodeRate())
+	ff, err := ffmpeg.Find(ctx, eng.DecodeRate())
 	if err != nil {
 		ff = nil
 	}
 
-	return playerDevices{engine: engine, sink: sink, ffmpeg: ff}, nil
+	return playerDevices{engine: eng, sink: sink, ffmpeg: ff}, nil
 }
 
 // newController builds the playback controller on the opened devices. It plays from the

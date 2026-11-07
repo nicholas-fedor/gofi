@@ -14,8 +14,8 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
-	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/audio/decode"
+	"github.com/nicholas-fedor/gofi/internal/audio/engine"
 	"github.com/nicholas-fedor/gofi/internal/audio/output"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
@@ -45,7 +45,7 @@ func TestFailure(t *testing.T) {
 		{name: "no failure", err: nil},
 		{name: "nothing playing", err: fmt.Errorf("seek: %w", playback.ErrNothingPlaying)},
 		{name: "not seekable", err: fmt.Errorf("seek: %w", media.ErrNotSeekable)},
-		{name: "not current", err: fmt.Errorf("seek: %w", audio.ErrNotCurrent)},
+		{name: "not current", err: fmt.Errorf("seek: %w", engine.ErrNotCurrent)},
 		{name: "entry gone", err: fmt.Errorf("remove: %w", playback.ErrNotFound)},
 		{name: "closed", err: fmt.Errorf("play: %w", playback.ErrClosed)},
 		{name: "canceled", err: fmt.Errorf("play: %w", context.Canceled)},

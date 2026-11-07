@@ -70,7 +70,7 @@ linters:
             - pkg: github.com/gopxl/beep/speaker
               desc: use github.com/gopxl/beep/v2 decoders, gofi owns the output stage
             - pkg: github.com/gopxl/beep/v2/speaker
-              desc: gofi owns the oto output stage (internal/audio)
+              desc: gofi owns the oto output stage (internal/audio/output)
             - pkg: github.com/faiface/beep
               desc: unmaintained, use github.com/gopxl/beep/v2
             - pkg: go.uber.org/atomic
@@ -165,7 +165,7 @@ linters:
               desc: the stream readers sit below playback and the sources and know neither
             - pkg: github.com/nicholas-fedor/gofi/internal/source
               desc: the stream readers sit below playback and the sources and know neither
-            - pkg: github.com/nicholas-fedor/gofi/internal/audio$
+            - pkg: github.com/nicholas-fedor/gofi/internal/audio/engine$
               desc: the stream readers hand bytes to a decoder and never decode
             - pkg: github.com/nicholas-fedor/gofi/internal/audio/decode
               desc: the stream readers hand bytes to a decoder and never decode
@@ -219,7 +219,7 @@ linters:
             - "!**/internal/source/local/scan/*.go"
             - "!$test"
           deny:
-            - pkg: github.com/nicholas-fedor/gofi/internal/audio$
+            - pkg: github.com/nicholas-fedor/gofi/internal/audio/engine$
               desc: a source hands out encoded streams, and playback/open decodes and plays them
             - pkg: github.com/nicholas-fedor/gofi/internal/audio/decode
               desc: a source hands out encoded streams, and playback/open decodes them
@@ -385,7 +385,7 @@ linters:
             - "!**/internal/library/**/rpc*.go"
             - "!$test"
           deny:
-            - pkg: github.com/nicholas-fedor/gofi/internal/audio$
+            - pkg: github.com/nicholas-fedor/gofi/internal/audio/engine$
               desc: the libraries keep what the user collects and play nothing
             - pkg: github.com/nicholas-fedor/gofi/internal/audio/decode
               desc: the libraries keep what the user collects and play nothing

@@ -13,8 +13,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/audio/decode"
+	"github.com/nicholas-fedor/gofi/internal/audio/engine"
 	"github.com/nicholas-fedor/gofi/internal/audio/output"
 	"github.com/nicholas-fedor/gofi/internal/media"
 )
@@ -80,16 +80,16 @@ func (s *seqStream) Seek(p int) error {
 //   - rate: its rate.
 //
 // Returns:
-//   - *audio.Track: the track.
+//   - *engine.Track: the track.
 //   - *seqStream: its stream.
-func seqTrack(id float64, frames, rate int) (*audio.Track, *seqStream) {
+func seqTrack(id float64, frames, rate int) (*engine.Track, *seqStream) {
 	stream := &seqStream{id: id, frames: frames, pos: 0}
 	dec := &decode.Decoded{
 		Stream: stream, Format: beep.Format{SampleRate: beep.SampleRate(rate), NumChannels: 2, Precision: 2},
 		Frames: frames, Seekable: true,
 	}
 
-	return audio.NewTrack(dec, 1), stream
+	return engine.NewTrack(dec, 1), stream
 }
 
 // TestFollowingOutputPlays covers the frames reaching the device in order while the output
@@ -103,11 +103,11 @@ func TestFollowingOutputPlays(t *testing.T) {
 		defer cancel()
 
 		device := output.NewFakeDevice(nil)
-		engine := audio.NewFollowingEngine(cdRate)
+		eng := engine.NewFollowingEngine(cdRate)
 		track, _ := seqTrack(1, cdRate, cdRate)
-		out := output.OpenFake(ctx, t, device, engine, cdRate)
+		out := output.OpenFake(ctx, t, device, eng, cdRate)
 
-		out.Flush(func() { engine.Load(track, 0) })
+		out.Flush(func() { eng.Load(track, 0) })
 
 		assert.Equal(t, make([]float32, 8), output.Take(device, 4), "a paused output plays silence")
 
@@ -140,13 +140,13 @@ func TestFollowingOutputSwitchesRate(t *testing.T) {
 		defer cancel()
 
 		device := output.NewFakeDevice(nil)
-		engine := audio.NewFollowingEngine(cdRate)
+		eng := engine.NewFollowingEngine(cdRate)
 		first, _ := seqTrack(1, 100, cdRate)
 		second, _ := seqTrack(2, hiRate, hiRate)
-		out := output.OpenFake(ctx, t, device, engine, cdRate)
+		out := output.OpenFake(ctx, t, device, eng, cdRate)
 
-		out.Flush(func() { engine.Load(first, 0) })
-		engine.Enqueue(second)
+		out.Flush(func() { eng.Load(first, 0) })
+		eng.Enqueue(second)
 		out.Play()
 
 		old := device.Last()
@@ -181,11 +181,11 @@ func TestFollowingOutputRefusedRate(t *testing.T) {
 		defer cancel()
 
 		device := output.NewFakeDevice(map[int]bool{hiRate: true})
-		engine := audio.NewFollowingEngine(cdRate)
+		eng := engine.NewFollowingEngine(cdRate)
 		track, _ := seqTrack(1, hiRate, hiRate)
-		out := output.OpenFake(ctx, t, device, engine, cdRate)
+		out := output.OpenFake(ctx, t, device, eng, cdRate)
 
-		out.Flush(func() { engine.Load(track, 0) })
+		out.Flush(func() { eng.Load(track, 0) })
 		out.Play()
 
 		time.Sleep(time.Second)
@@ -194,7 +194,7 @@ func TestFollowingOutputRefusedRate(t *testing.T) {
 		require.Equal(t, 2, device.Streams())
 		assert.Equal(t, cdRate, device.Last().Rate())
 		assert.Equal(t, cdRate, out.SampleRate())
-		assert.Zero(t, engine.WantRate())
+		assert.Zero(t, eng.WantRate())
 		require.NoError(t, out.Err())
 	})
 }
@@ -210,11 +210,11 @@ func TestFollowingOutputFlushAndFailure(t *testing.T) {
 		ctx, cancel := context.WithCancel(t.Context())
 
 		device := output.NewFakeDevice(nil)
-		engine := audio.NewFollowingEngine(cdRate)
+		eng := engine.NewFollowingEngine(cdRate)
 		track, _ := seqTrack(1, cdRate, cdRate)
-		out := output.OpenFake(ctx, t, device, engine, cdRate)
+		out := output.OpenFake(ctx, t, device, eng, cdRate)
 
-		out.Flush(func() { engine.Load(track, 0) })
+		out.Flush(func() { eng.Load(track, 0) })
 		out.Play()
 		synctest.Wait()
 		require.Positive(t, out.Buffered())
@@ -251,14 +251,14 @@ func TestNullOutputFollowsRates(t *testing.T) {
 		ctx, cancel := context.WithCancel(t.Context())
 		defer cancel()
 
-		engine := audio.NewFollowingEngine(output.DefaultSampleRate)
+		eng := engine.NewFollowingEngine(output.DefaultSampleRate)
 		track, _ := seqTrack(1, 192_000*2, 192_000)
 
 		out, err := output.OpenNull(ctx, output.Options{AppName: "", SampleRate: output.DefaultSampleRate, DeviceBuffer: 0, StreamBuffer: 0},
-			engine)
+			eng)
 		require.NoError(t, err)
 
-		out.Flush(func() { engine.Load(track, 0) })
+		out.Flush(func() { eng.Load(track, 0) })
 		out.Play()
 
 		time.Sleep(time.Second)
@@ -266,9 +266,9 @@ func TestNullOutputFollowsRates(t *testing.T) {
 
 		assert.Equal(t, 192_000, out.SampleRate())
 		assert.Equal(t, 192_000, out.Device().SampleRate)
-		assert.Zero(t, engine.WantRate())
+		assert.Zero(t, eng.WantRate())
 
-		pos := engine.Position(0)
+		pos := eng.Position(0)
 		assert.Same(t, track, pos.Track)
 		assert.InDelta(t, time.Second.Seconds(), pos.Elapsed.Seconds(), 0.05, "a second of the track at its rate")
 	})

@@ -14,8 +14,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/audio/audiotest"
+	"github.com/nicholas-fedor/gofi/internal/audio/engine"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/open"
 	"github.com/nicholas-fedor/gofi/internal/source"
@@ -36,9 +36,9 @@ const forwardRate = 44100
 func runController(t *testing.T) (*playback.Controller, func()) {
 	t.Helper()
 
-	engine := audio.NewEngine(forwardRate)
-	sink := audiotest.NewSink(engine, forwardRate, 0)
-	ctrl := playback.New(sink, engine, open.New(source.NewRegistry(), nil, nil), playback.Options{Rand: nil, Tick: time.Hour})
+	eng := engine.NewEngine(forwardRate)
+	sink := audiotest.NewSink(eng, forwardRate, 0)
+	ctrl := playback.New(sink, eng, open.New(source.NewRegistry(), nil, nil), playback.Options{Rand: nil, Tick: time.Hour})
 
 	ctx, cancel := context.WithCancel(t.Context())
 

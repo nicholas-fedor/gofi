@@ -7,7 +7,7 @@ import (
 	"context"
 	"math"
 
-	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/audio/engine"
 )
 
 // trackGain is the gain a loaded track plays at, and the settings it was worked out under.
@@ -72,7 +72,7 @@ func (c *Controller) syncGain() {
 
 	cur, next := c.engine.Tracks()
 
-	for _, track := range []*audio.Track{cur, next} {
+	for _, track := range []*engine.Track{cur, next} {
 		if track == nil {
 			continue
 		}

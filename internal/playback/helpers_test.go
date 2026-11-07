@@ -15,9 +15,9 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/audio/audiotest"
 	"github.com/nicholas-fedor/gofi/internal/audio/decode"
+	"github.com/nicholas-fedor/gofi/internal/audio/engine"
 	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
@@ -264,10 +264,10 @@ func newHarnessFor(t *testing.T, opener Opener, fake *fakeOpener) *harness {
 func newHarnessWith(t *testing.T, opener Opener, fake *fakeOpener, resumer Resumer) *harness {
 	t.Helper()
 
-	engine := audio.NewEngine(testRate)
-	sink := audiotest.NewSink(engine, testRate, testAhead)
+	eng := engine.NewEngine(testRate)
+	sink := audiotest.NewSink(eng, testRate, testAhead)
 	opts := Options{Rand: rand.New(rand.NewPCG(1, 2)), Tick: time.Hour, Resumer: resumer}
-	ctrl := New(sink, engine, opener, opts)
+	ctrl := New(sink, eng, opener, opts)
 
 	ctx, cancel := context.WithCancel(t.Context())
 

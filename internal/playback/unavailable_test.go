@@ -9,8 +9,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/audio/audiotest"
+	"github.com/nicholas-fedor/gofi/internal/audio/engine"
 )
 
 // skippingOpener is the fake opener of a source that knows some of its items cannot play, as the
@@ -174,14 +174,14 @@ func TestUnavailableToTheEnd(t *testing.T) {
 func TestUnavailableWithout(t *testing.T) {
 	t.Parallel()
 
-	engine := audio.NewEngine(testRate)
-	sink := audiotest.NewSink(engine, testRate, testAhead)
+	eng := engine.NewEngine(testRate)
+	sink := audiotest.NewSink(eng, testRate, testAhead)
 	fake := &fakeOpener{frames: uniform(10000, "a")}
 
-	plain := New(sink, engine, fake, Options{})
+	plain := New(sink, eng, fake, Options{})
 	assert.False(t, plain.unavailable(1))
 
-	skipping := New(sink, engine, &skippingOpener{fakeOpener: fake, gone: map[string]bool{"a": true}}, Options{})
+	skipping := New(sink, eng, &skippingOpener{fakeOpener: fake, gone: map[string]bool{"a": true}}, Options{})
 	assert.False(t, skipping.unavailable(1), "an entry that is not queued")
 	assert.Equal(t, uint64(0), skipping.playable(0, 0))
 }

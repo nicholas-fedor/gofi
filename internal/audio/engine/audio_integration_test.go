@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package audio_test
+package engine_test
 
 import (
 	"os"
@@ -13,10 +13,10 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/audio/audiotest"
 	"github.com/nicholas-fedor/gofi/internal/audio/codecs"
 	"github.com/nicholas-fedor/gofi/internal/audio/decode"
+	"github.com/nicholas-fedor/gofi/internal/audio/engine"
 )
 
 // Output settings and fixture lengths shared by the integration tests.
@@ -30,23 +30,23 @@ const (
 )
 
 // openTrack decodes the named testdata file into a track, failing the test on error.
-func openTrack(t *testing.T, name string) *audio.Track {
+func openTrack(t *testing.T, name string) *engine.Track {
 	t.Helper()
 
-	f, err := os.Open(filepath.Join("testdata", name))
+	f, err := os.Open(filepath.Join("..", "testdata", name))
 	require.NoError(t, err)
 
 	dec, err := decode.Decode(t.Context(), f, codecs.ForName(name))
 	require.NoError(t, err)
 
-	return audio.NewTrack(dec, 1)
+	return engine.NewTrack(dec, 1)
 }
 
 // closeFinished closes every track the engine has finished and returns how many it closed.
-func closeFinished(t *testing.T, engine *audio.Engine) int {
+func closeFinished(t *testing.T, eng *engine.Engine) int {
 	t.Helper()
 
-	done := engine.TakeFinished()
+	done := eng.TakeFinished()
 	for _, f := range done {
 		require.NoError(t, f.Track.Close())
 	}
@@ -56,7 +56,7 @@ func closeFinished(t *testing.T, engine *audio.Engine) int {
 
 // elapsedFrames converts a position to frames at the 44.1 kHz output rate, rounding to the
 // nearest frame.
-func elapsedFrames(p audio.Position) int {
+func elapsedFrames(p engine.Position) int {
 	return int((p.Elapsed*outRate + time.Second/2) / time.Second)
 }
 
@@ -65,24 +65,24 @@ func elapsedFrames(p audio.Position) int {
 func TestGaplessFLAC(t *testing.T) {
 	t.Parallel()
 
-	engine := audio.NewEngine(outRate)
-	sink := audiotest.NewSink(engine, outRate, readAhead)
+	eng := engine.NewEngine(outRate)
+	sink := audiotest.NewSink(eng, outRate, readAhead)
 	trackA := openTrack(t, "s16-44k-stereo.flac")
 	trackB := openTrack(t, "s16-44k-stereo.flac")
 
-	sink.Flush(func() { engine.Load(trackA, 0) })
-	engine.Enqueue(trackB)
+	sink.Flush(func() { eng.Load(trackA, 0) })
+	eng.Enqueue(trackB)
 	sink.Play()
 
 	out := sink.Advance(fixtureFrames - 50)
 
-	pos := engine.Position(sink.Buffered())
+	pos := eng.Position(sink.Buffered())
 	assert.Same(t, trackA, pos.Track)
 	assert.Equal(t, fixtureFrames-50, elapsedFrames(pos))
 
 	out = append(out, sink.Advance(100)...)
 
-	pos = engine.Position(sink.Buffered())
+	pos = eng.Position(sink.Buffered())
 	assert.Same(t, trackB, pos.Track, "the track changes when its audio reaches the device")
 	assert.Equal(t, 50, elapsedFrames(pos))
 
@@ -95,18 +95,18 @@ func TestGaplessFLAC(t *testing.T) {
 	}
 
 	assert.Equal(t, [2]float64{}, out[2*fixtureFrames+10], "silence after the queue ends")
-	assert.Equal(t, 2, closeFinished(t, engine))
+	assert.Equal(t, 2, closeFinished(t, eng))
 }
 
 // TestResampledPlayback covers that a 96 kHz track played at 44.1 kHz keeps its duration.
 func TestResampledPlayback(t *testing.T) {
 	t.Parallel()
 
-	engine := audio.NewEngine(outRate)
-	sink := audiotest.NewSink(engine, outRate, readAhead)
+	eng := engine.NewEngine(outRate)
+	sink := audiotest.NewSink(eng, outRate, readAhead)
 	track := openTrack(t, "s24-96k-stereo.flac")
 
-	sink.Flush(func() { engine.Load(track, 0) })
+	sink.Flush(func() { eng.Load(track, 0) })
 	sink.Play()
 
 	out := sink.Advance(fixtureFrames + 1000)
@@ -120,7 +120,7 @@ func TestResampledPlayback(t *testing.T) {
 	}
 
 	assert.InDelta(t, fixtureFrames, last, 10, "96 kHz plays for the same duration at 44.1 kHz")
-	assert.Equal(t, 1, closeFinished(t, engine))
+	assert.Equal(t, 1, closeFinished(t, eng))
 }
 
 // TestSeekThroughFlush covers that a seek made inside a sink flush moves the heard position at
@@ -128,26 +128,26 @@ func TestResampledPlayback(t *testing.T) {
 func TestSeekThroughFlush(t *testing.T) {
 	t.Parallel()
 
-	engine := audio.NewEngine(outRate)
-	sink := audiotest.NewSink(engine, outRate, readAhead)
+	eng := engine.NewEngine(outRate)
+	sink := audiotest.NewSink(eng, outRate, readAhead)
 	track := openTrack(t, "s16-44k-stereo.flac")
 
-	sink.Flush(func() { engine.Load(track, 0) })
+	sink.Flush(func() { eng.Load(track, 0) })
 	sink.Play()
 	sink.Advance(1000)
 
 	var seekErr error
 
-	sink.Flush(func() { seekErr = engine.Seek(track, 250*time.Millisecond) })
+	sink.Flush(func() { seekErr = eng.Seek(track, 250*time.Millisecond) })
 	require.NoError(t, seekErr)
 
-	pos := engine.Position(sink.Buffered())
+	pos := eng.Position(sink.Buffered())
 	assert.Same(t, track, pos.Track)
 	assert.Equal(t, 250*time.Millisecond, pos.Elapsed)
 
 	sink.Advance(441)
 
-	pos = engine.Position(sink.Buffered())
+	pos = eng.Position(sink.Buffered())
 	assert.Equal(t, 260*time.Millisecond, pos.Elapsed)
 
 	require.NoError(t, track.Close())
@@ -158,8 +158,8 @@ func TestSeekThroughFlush(t *testing.T) {
 func TestRapidSkipsAreRaceFree(t *testing.T) {
 	t.Parallel()
 
-	engine := audio.NewEngine(outRate)
-	sink := audiotest.NewSink(engine, outRate, readAhead)
+	eng := engine.NewEngine(outRate)
+	sink := audiotest.NewSink(eng, outRate, readAhead)
 	sink.Play()
 
 	stop := make(chan struct{})
@@ -185,28 +185,28 @@ func TestRapidSkipsAreRaceFree(t *testing.T) {
 		next := openTrack(t, "vorbis-44k.ogg")
 		opened += 2
 
-		sink.Flush(func() { engine.Load(track, 0) })
-		engine.Enqueue(next)
+		sink.Flush(func() { eng.Load(track, 0) })
+		eng.Enqueue(next)
 
 		var seekErr error
 
-		sink.Flush(func() { seekErr = engine.Seek(track, time.Duration(i)*10*time.Millisecond) })
+		sink.Flush(func() { seekErr = eng.Seek(track, time.Duration(i)*10*time.Millisecond) })
 
 		// The track may finish between Enqueue and Seek. Any other error is a bug.
 		if seekErr != nil {
-			require.ErrorIs(t, seekErr, audio.ErrNotCurrent)
+			require.ErrorIs(t, seekErr, engine.ErrNotCurrent)
 		}
 
-		_ = engine.Position(sink.Buffered())
-		closed += closeFinished(t, engine)
+		_ = eng.Position(sink.Buffered())
+		closed += closeFinished(t, eng)
 	}
 
 	close(stop)
 	wg.Wait()
 
-	sink.Flush(func() { engine.Load(nil, 0) })
+	sink.Flush(func() { eng.Load(nil, 0) })
 
-	closed += closeFinished(t, engine)
+	closed += closeFinished(t, eng)
 
 	assert.Equal(t, opened, closed, "every opened track is handed back to be closed")
 }

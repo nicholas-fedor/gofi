@@ -9,15 +9,15 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/audio/decode"
+	"github.com/nicholas-fedor/gofi/internal/audio/engine"
 	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
 // reopen is a seek waiting for its track to open at the new position on a goroutine of its own.
 type reopen struct {
 	// heard is the track the seek replaces.
-	heard *audio.Track
+	heard *engine.Track
 	// cancel ends the open.
 	cancel context.CancelFunc
 	// reply receives the seek's result, or is nil when nobody waits for it.
@@ -103,7 +103,7 @@ func (c *Controller) finishReopen(ctx context.Context, res *reopenResult) {
 
 	c.sink.Flush(func() { err = c.engine.Swap(pending.heard, track, res.start) })
 
-	if errors.Is(err, audio.ErrNotCurrent) {
+	if errors.Is(err, engine.ErrNotCurrent) {
 		// The engine moved on while the heard track's tail played, so the reopened track
 		// replaces everything, as a seek in a local track does. Its entry is current again.
 		c.sink.Flush(func() { c.engine.Load(track, res.start) })
@@ -132,10 +132,10 @@ func (c *Controller) finishReopen(ctx context.Context, res *reopenResult) {
 //     for as long as it plays, once the track closes.
 //
 // Returns:
-//   - *audio.Track: the track.
-func (c *Controller) newTrack(id uint64, dec *decode.Decoded, cancel context.CancelFunc) *audio.Track {
+//   - *engine.Track: the track.
+func (c *Controller) newTrack(id uint64, dec *decode.Decoded, cancel context.CancelFunc) *engine.Track {
 	gain := c.gainFor(id)
-	track := audio.NewTrack(dec, gain.Multiplier())
+	track := engine.NewTrack(dec, gain.Multiplier())
 
 	c.loaded[track] = id
 	c.applied[track] = trackGain{gain: gain, settings: c.gain}
@@ -160,7 +160,7 @@ func (c *Controller) newTrack(id uint64, dec *decode.Decoded, cancel context.Can
 // Returns:
 //   - error: a failure that tells the command loop not to reply when reply will get the result,
 //     nil when nobody waits, or [media.ErrNotSeekable] and [ErrNotFound] at once.
-func (c *Controller) startReopen(ctx context.Context, heard *audio.Track, pos time.Duration, reply chan error) error {
+func (c *Controller) startReopen(ctx context.Context, heard *engine.Track, pos time.Duration, reply chan error) error {
 	id := c.loaded[heard]
 
 	entry, ok := c.queue.entry(id)

@@ -12,8 +12,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/audio/decode"
+	"github.com/nicholas-fedor/gofi/internal/audio/engine"
 	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
@@ -258,7 +258,7 @@ func TestReopenAbandonedOnTrackChange(t *testing.T) {
 	<-remote.started
 
 	require.NoError(t, h.c.Next(t.Context()))
-	require.ErrorIs(t, <-pending, audio.ErrNotCurrent)
+	require.ErrorIs(t, <-pending, engine.ErrNotCurrent)
 
 	require.Eventually(t, func() bool { return remote.canceled.Load() == 1 }, eventually, time.Millisecond)
 

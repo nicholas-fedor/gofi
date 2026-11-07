@@ -7,8 +7,8 @@ import (
 	"context"
 	"errors"
 
-	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/audio/decode"
+	"github.com/nicholas-fedor/gofi/internal/audio/engine"
 	"github.com/nicholas-fedor/gofi/internal/audio/output"
 	"github.com/nicholas-fedor/gofi/internal/media"
 )
@@ -48,7 +48,7 @@ const (
 func Describe(err error) (Trouble, *PlayError) {
 	switch {
 	case err == nil, errors.Is(err, ErrNothingPlaying), errors.Is(err, media.ErrNotSeekable),
-		errors.Is(err, audio.ErrNotCurrent), errors.Is(err, ErrNotFound), errors.Is(err, ErrClosed),
+		errors.Is(err, engine.ErrNotCurrent), errors.Is(err, ErrNotFound), errors.Is(err, ErrClosed),
 		errors.Is(err, context.Canceled):
 		return TroubleNone, nil
 	case errors.Is(err, output.ErrDevice):

@@ -11,8 +11,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/audio/decode"
+	"github.com/nicholas-fedor/gofi/internal/audio/engine"
 	"github.com/nicholas-fedor/gofi/internal/audio/output"
 	"github.com/nicholas-fedor/gofi/internal/media"
 )
@@ -41,7 +41,7 @@ func TestDescribe(t *testing.T) {
 		{name: "no failure", err: nil, entry: nil, want: TroubleNone},
 		{name: "nothing playing", err: fmt.Errorf("seek: %w", ErrNothingPlaying), entry: nil, want: TroubleNone},
 		{name: "not seekable", err: fmt.Errorf("seek: %w", media.ErrNotSeekable), entry: nil, want: TroubleNone},
-		{name: "not current", err: fmt.Errorf("seek: %w", audio.ErrNotCurrent), entry: nil, want: TroubleNone},
+		{name: "not current", err: fmt.Errorf("seek: %w", engine.ErrNotCurrent), entry: nil, want: TroubleNone},
 		{name: "entry gone", err: fmt.Errorf("remove: %w", ErrNotFound), entry: nil, want: TroubleNone},
 		{name: "closed", err: fmt.Errorf("play: %w", ErrClosed), entry: nil, want: TroubleNone},
 		{name: "canceled", err: fmt.Errorf("play: %w", context.Canceled), entry: nil, want: TroubleNone},

@@ -11,8 +11,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/audio/decode"
+	"github.com/nicholas-fedor/gofi/internal/audio/engine"
 	"github.com/nicholas-fedor/gofi/internal/audio/output"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/refusal"
@@ -80,14 +80,14 @@ type Controller struct {
 	opener Opener
 	// resumer says where items resume, or is nil.
 	resumer Resumer
-	engine  *audio.Engine
+	engine  *engine.Engine
 	queue   *queue
 	cmds    chan command
 	done    chan struct{}
-	loaded  map[*audio.Track]uint64
-	retired map[*audio.Track]bool
+	loaded  map[*engine.Track]uint64
+	retired map[*engine.Track]bool
 	// applied is the ReplayGain each loaded track plays at, with the settings it follows.
-	applied map[*audio.Track]trackGain
+	applied map[*engine.Track]trackGain
 	// failures holds why each entry that failed to open did, until it opens or is chosen again.
 	// Auto advance skips these entries rather than opening them again on every command.
 	failures map[uint64]error
@@ -100,7 +100,7 @@ type Controller struct {
 	titles map[string]string
 	// cancels ends the context each loaded track's stream was opened under, once the track
 	// closes.
-	cancels map[*audio.Track]context.CancelFunc
+	cancels map[*engine.Track]context.CancelFunc
 	// reopening is the seek waiting for its track to reopen, or nil.
 	reopening *reopen
 	// reopened receives what each reopen's goroutine opened.
@@ -156,13 +156,13 @@ var (
 //
 // Params:
 //   - sink: the audio output, which must pull frames from engine. Each snapshot names its device.
-//   - engine: the audio engine.
+//   - eng: the audio engine.
 //   - opener: opens queue items.
 //   - opts: optional settings.
 //
 // Returns:
 //   - The controller.
-func New(sink output.DeviceSink, engine *audio.Engine, opener Opener, opts Options) *Controller {
+func New(sink output.DeviceSink, eng *engine.Engine, opener Opener, opts Options) *Controller {
 	rng := opts.Rand
 	if rng == nil {
 		rng = rand.New(rand.NewPCG(rand.Uint64(), rand.Uint64())) //nolint:gosec // Shuffle only.
@@ -176,20 +176,20 @@ func New(sink output.DeviceSink, engine *audio.Engine, opener Opener, opts Optio
 	return &Controller{
 		sink:      sink,
 		opener:    opener,
-		engine:    engine,
+		engine:    eng,
 		queue:     newQueue(rng),
 		cmds:      make(chan command),
 		unsubs:    make(chan *subscriber),
 		done:      make(chan struct{}),
-		loaded:    make(map[*audio.Track]uint64),
-		retired:   make(map[*audio.Track]bool),
-		applied:   make(map[*audio.Track]trackGain),
+		loaded:    make(map[*engine.Track]uint64),
+		retired:   make(map[*engine.Track]bool),
+		applied:   make(map[*engine.Track]trackGain),
 		failures:  make(map[uint64]error),
 		ended:     nil,
 		subs:      nil,
 		streams:   make(map[string]media.Live),
 		titles:    make(map[string]string),
-		cancels:   make(map[*audio.Track]context.CancelFunc),
+		cancels:   make(map[*engine.Track]context.CancelFunc),
 		state:     startState(),
 		tick:      tick,
 		resumeAt:  atResume,
