@@ -10,9 +10,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	subsonickind "github.com/nicholas-fedor/gofi/internal/source/kinds/subsonic"
 	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel"
@@ -316,12 +314,7 @@ func readDetails(ctx context.Context, deps *Deps) (details, error) {
 
 	servers := make(map[string]Server, len(all))
 	for i := range all {
-		server := Server{URL: all[i].URL, User: all[i].User, Method: ""}
-		if all[i].Kind == accounts.KindSubsonic {
-			server.Method = subsonickind.MethodOf(&all[i])
-		}
-
-		servers[all[i].Key()] = server
+		servers[all[i].Key()] = Server{URL: all[i].URL, User: all[i].User, Method: deps.Accounts.MethodOf(&all[i])}
 	}
 
 	return details{

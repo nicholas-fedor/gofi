@@ -273,7 +273,7 @@ func (d *Dialog) drawNotes(cv *canvas.Canvas, rect *layout.Rect, pal *style.Pale
 
 	for i, field := range fields {
 		control := offset + i
-		if field.Kept && d.keepsStored() && at != control && d.input(field.Name).Empty() {
+		if d.rule(field.Name).Kept && d.keepsStored() && at != control && d.input(field.Name).Empty() {
 			form.DrawUnchanged(cv, rect, control, pal)
 		}
 	}

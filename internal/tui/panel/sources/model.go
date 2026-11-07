@@ -30,6 +30,9 @@ type Accounts interface {
 	SetInSearch(ctx context.Context, key string, on bool) error
 	// Remove deletes the server with key, its credentials and its songs in the queue.
 	Remove(ctx context.Context, key string) error
+	// MethodOf returns the sign-in method an account signs in with, as its kind reads it, or ""
+	// for a kind that does not tell its methods apart.
+	MethodOf(acct *accounts.Account) string
 }
 
 // Backend reads where credentials are kept. Its calls run outside the update loop.

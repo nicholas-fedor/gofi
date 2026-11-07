@@ -33,9 +33,8 @@ const (
 )
 
 // YouTube returns the declaration of the YouTube dialogs. Its add and edit show the YouTube form,
-// which reaches the account through browser cookies, a Google account, both or neither. The form
-// opens before the secrets store does. Only a Google sign-in reaches the store. Google's code
-// shows alone, under the line that names Google's device page. Signing in to a source's Google
+// which reaches the account through browser cookies, a Google account, both or neither. Google's
+// code shows alone, under the line that names the device page the kind declares. Signing in to a source's Google
 // account again shows the code the same way, titled Sign in to and the source's name. The dialogs
 // word the failures of yt-dlp, of a browser profile and of Google in their own copy.
 //
@@ -45,13 +44,13 @@ func YouTube() Kind {
 	return Kind{
 		Name: accounts.KindYouTube, Label: sourcecard.KindLabel(accounts.KindYouTube),
 		Title: youTubeTitle, Relink: "", Width: signindialog.CodeWidth, Rows: 0,
-		UserSignsIn: false, Renames: false, TitlesSignIn: true, StoreOnSignIn: true, Header: nil,
+		TitlesSignIn: true, Header: nil, Decl: undeclared(accounts.KindYouTube),
 		newForm: func(host *formHost) formHook { return newYouTubeForm(host) },
 		Methods: []Method{{
 			Name: signin.MethodGoogle, Switch: "", BesideTest: false, Fields: nil, Paste: nil,
 			Code: &Code{
 				Label: "", Waiting: signindialog.WaitingCopy, LabelRow: signindialog.CodeRow - 1,
-				StatusRow: signindialog.CodeStatusRow, Link: youtubekind.DevicePage, Choose: "",
+				StatusRow: signindialog.CodeStatusRow, Link: "", Choose: "",
 				Intro: signindialog.GoToCopy, Padding: signindialog.TextCodePadding,
 			},
 		}},
@@ -61,11 +60,11 @@ func YouTube() Kind {
 				Text: noYtdlpCopy + style.Separator + signindialog.SeeDoctorCopy,
 			},
 			{Is: browsers.ErrBadProfile, Text: badProfileCopy, Keeps: false},
-			{Is: youtubekind.ErrInvalidClient, Text: badClientCopy, Keeps: false},
-			{Is: youtubekind.ErrDenied, Text: googleDeniedCopy, Keeps: false},
-			{Is: youtubekind.ErrCodeExpired, Text: status.CodeExpiredCopy, Keeps: false},
-			{Is: youtubekind.ErrAPIDisabled, Text: apiDisabledCopy, Keeps: false},
-			{Is: youtubekind.ErrQuota, Text: quotaCopy, Keeps: false},
+			{Is: signin.ErrInvalidClient, Text: badClientCopy, Keeps: false},
+			{Is: signin.ErrDenied, Text: googleDeniedCopy, Keeps: false},
+			{Is: signin.ErrCodeExpired, Text: status.CodeExpiredCopy, Keeps: false},
+			{Is: signin.ErrAPIDisabled, Text: apiDisabledCopy, Keeps: false},
+			{Is: signin.ErrQuota, Text: quotaCopy, Keeps: false},
 		},
 	}
 }

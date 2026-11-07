@@ -200,6 +200,22 @@ func (f *SourceAdmin) Folders(context.Context) ([]string, error) {
 	return f.Music, f.FoldersErr
 }
 
+// MethodOf returns the sign-in method an account signs in with, as its kind's driver reads it.
+//
+// Parameters:
+//   - acct: the account.
+//
+// Returns:
+//   - string: the method, or "" for a kind that does not tell its methods apart.
+func (*SourceAdmin) MethodOf(acct *accounts.Account) string {
+	signer, ok := Kinds()[acct.Kind]
+	if !ok {
+		return ""
+	}
+
+	return signer.MethodOf(acct)
+}
+
 // Remove records the key and returns RemoveErr.
 //
 // Parameters:

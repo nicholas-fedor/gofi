@@ -247,6 +247,24 @@ func (m *Manager) FreeName(ctx context.Context, base string) (string, error) {
 	return name, nil
 }
 
+// MethodOf returns the sign-in method an account signs in with, as its kind reads it from the
+// credential fields the account records.
+//
+// Parameters:
+//   - acct: the account.
+//
+// Returns:
+//   - string: the method, or "" for a kind that does not tell its methods apart or that the
+//     manager was not given.
+func (m *Manager) MethodOf(acct *accounts.Account) string {
+	signer, err := m.kind(acct.Kind)
+	if err != nil {
+		return ""
+	}
+
+	return signer.MethodOf(acct)
+}
+
 // OpenSecrets returns the secrets store, opening it when startup did not.
 //
 // Parameters:

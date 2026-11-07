@@ -33,9 +33,8 @@ const subsonicRows = 3
 func Subsonic() Kind {
 	return Kind{
 		Name: accounts.KindSubsonic, Label: subsonicLabelCopy, Title: "Add " + subsonicLabelCopy, Relink: "",
-		Width: 0, Rows: subsonicRows,
-		UserSignsIn: false, Renames: false, Header: nil, Failures: nil, TitlesSignIn: false, StoreOnSignIn: false,
-		newForm: nil,
+		Width: 0, Rows: subsonicRows, Header: nil, Failures: nil, TitlesSignIn: false,
+		Decl: undeclared(accounts.KindSubsonic), newForm: nil,
 		Methods: []Method{
 			{
 				Name: signin.MethodPassword, Switch: useAPIKeyCopy, BesideTest: true, Code: nil, Paste: nil,
@@ -49,14 +48,13 @@ func Subsonic() Kind {
 	}
 }
 
-// fieldAPIKey returns a Subsonic server's API key field, which an edit on the API key method
-// keeps when it is left empty.
+// fieldAPIKey returns a Subsonic server's API key field.
 //
 // Returns:
 //   - Field: the field.
 func fieldAPIKey() Field {
 	return Field{
 		Name: signin.FieldAPIKey, Label: apiKeyCopy, What: "API key", Secret: true, Visible: false,
-		Address: false, EditRequired: false, Kept: true,
+		Address: false,
 	}
 }

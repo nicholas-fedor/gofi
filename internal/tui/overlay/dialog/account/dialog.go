@@ -10,6 +10,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/box"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
@@ -231,6 +232,8 @@ func NewSignIn(deps Deps, kind Kind, src *signindialog.Source) *Dialog {
 // Returns:
 //   - *Dialog: the dialog.
 func newDialog(deps Deps, kind Kind) *Dialog {
+	kind = deps.declared(kind)
+
 	fields := kind.fields()
 	names := make([]string, 0, len(fields))
 	inputs := make([]form.Input, 0, len(fields))
@@ -399,7 +402,7 @@ func (d *Dialog) landed(msg tea.Msg) (cmd tea.Cmd, closed, ok bool) {
 		return nil, true, true
 	case errors.Is(err, context.Canceled):
 		return nil, false, true
-	case storeClosed(err):
+	case accounts.StoreClosed(err):
 		return d.handOver(err), false, true
 	default:
 		d.failed(d.kind.Word(err))

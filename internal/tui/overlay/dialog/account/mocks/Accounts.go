@@ -297,6 +297,66 @@ func (_c *MockAccounts_BeginAgain_Call) RunAndReturn(run func(ctx context.Contex
 	return _c
 }
 
+// Declaration provides a mock function for the type MockAccounts
+func (_mock *MockAccounts) Declaration(kind string) (accounts.Declaration, error) {
+	ret := _mock.Called(kind)
+
+	if len(ret) == 0 {
+		panic("no return value specified for Declaration")
+	}
+
+	var r0 accounts.Declaration
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(string) (accounts.Declaration, error)); ok {
+		return returnFunc(kind)
+	}
+	if returnFunc, ok := ret.Get(0).(func(string) accounts.Declaration); ok {
+		r0 = returnFunc(kind)
+	} else {
+		r0 = ret.Get(0).(accounts.Declaration)
+	}
+	if returnFunc, ok := ret.Get(1).(func(string) error); ok {
+		r1 = returnFunc(kind)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockAccounts_Declaration_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Declaration'
+type MockAccounts_Declaration_Call struct {
+	*mock.Call
+}
+
+// Declaration is a helper method to define mock.On call
+//   - kind string
+func (_e *MockAccounts_Expecter) Declaration(kind any) *MockAccounts_Declaration_Call {
+	return &MockAccounts_Declaration_Call{Call: _e.mock.On("Declaration", kind)}
+}
+
+func (_c *MockAccounts_Declaration_Call) Run(run func(kind string)) *MockAccounts_Declaration_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 string
+		if args[0] != nil {
+			arg0 = args[0].(string)
+		}
+		run(
+			arg0,
+		)
+	})
+	return _c
+}
+
+func (_c *MockAccounts_Declaration_Call) Return(declaration accounts.Declaration, err error) *MockAccounts_Declaration_Call {
+	_c.Call.Return(declaration, err)
+	return _c
+}
+
+func (_c *MockAccounts_Declaration_Call) RunAndReturn(run func(kind string) (accounts.Declaration, error)) *MockAccounts_Declaration_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // Edit provides a mock function for the type MockAccounts
 func (_mock *MockAccounts) Edit(ctx context.Context, key string, name string, method string, in *signin.Inputs) (source.Connection, error) {
 	ret := _mock.Called(ctx, key, name, method, in)

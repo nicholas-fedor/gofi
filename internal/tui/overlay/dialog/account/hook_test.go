@@ -50,6 +50,7 @@ func TestServes(t *testing.T) {
 
 	youTube, subsonic := YouTube(), Subsonic()
 	none := deps(t, nil)
+	none.Accounts = nil
 	accts := deps(t, accounts.NewAccounts(t))
 
 	assert.False(t, none.Serves(&subsonic))

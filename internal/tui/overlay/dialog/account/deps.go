@@ -21,7 +21,12 @@ import (
 // Accounts signs in to the sources the dialog asks for and adds them, as the accounts manager
 // does. It also signs in to them again and edits them. Its calls run outside the update loop.
 // Credentials go only to the secrets store, and a password outlives no call.
+//
+//nolint:interfacebloat // The dialog reaches each account call of the manager it stands for.
 type Accounts interface {
+	// Declaration returns what a kind of source declares of itself: its sign-in methods with
+	// their pages and edit rules, and the rules its add and edit follow.
+	Declaration(kind string) (accounts.Declaration, error)
 	// Test signs in to a source of kind as adding it would, storing nothing.
 	Test(ctx context.Context, kind, method string, in *signin.Inputs) (signin.Result, error)
 	// Begin starts signing in to a new source of kind.
@@ -91,4 +96,25 @@ type Deps struct {
 //   - bool: whether the dialogs open.
 func (d *Deps) Serves(kind *Kind) bool {
 	return d.Accounts != nil && (kind.newForm == nil || (d.Tools.Probe != nil && d.Tools.Browsers != nil))
+}
+
+// declared returns kind with what it declares of itself, as the accounts hand it out. A kind the
+// accounts do not declare, or a dialog with no accounts, keeps the kind as it is.
+//
+// Parameters:
+//   - kind: the kind.
+//
+// Returns:
+//   - Kind: the kind, declared.
+func (d *Deps) declared(kind Kind) Kind {
+	if d.Accounts == nil {
+		return kind
+	}
+
+	decl, err := d.Accounts.Declaration(kind.Name)
+	if err == nil {
+		kind.declare(&decl)
+	}
+
+	return kind
 }

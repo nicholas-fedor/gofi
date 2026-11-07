@@ -96,7 +96,7 @@ func (d *Dialog) leftNames() []string {
 	switch {
 	case d.paste.shown, d.alone():
 		return []string{CopyControl}
-	case d.renames() && d.kind.Relink != "":
+	case d.renames() && d.kind.Decl.Relink:
 		return []string{RelinkControl}
 	case d.renames():
 		return nil
@@ -111,7 +111,7 @@ func (d *Dialog) leftNames() []string {
 // Returns:
 //   - bool: whether it is.
 func (d *Dialog) renames() bool {
-	return d.mode == modeEdit && d.kind.Renames
+	return d.mode == modeEdit && d.kind.Decl.Renames
 }
 
 // controls returns how many controls take focus: the fields, then the buttons.
@@ -187,6 +187,29 @@ func (d *Dialog) openOn(method string) {
 //   - bool: whether it keeps it.
 func (d *Dialog) keepsStored() bool {
 	return d.mode == modeEdit && (d.signsIn < 0 || d.method == d.signsIn)
+}
+
+// rule returns what the kind declares of a field of the shown method, such as whether an edit
+// needs it.
+//
+// Parameters:
+//   - name: the field's sign-in name.
+//
+// Returns:
+//   - signin.Field: the field's declaration, or the zero Field for one the kind declares none of.
+func (d *Dialog) rule(name string) signin.Field {
+	method, err := signin.MethodNamed(d.kind.Decl.Methods, d.shown().Name)
+	if err != nil {
+		return signin.Field{Name: name, Label: "", Secret: false, Optional: false, EditRequired: false, Kept: false}
+	}
+
+	for _, field := range method.Fields {
+		if field.Name == name {
+			return field
+		}
+	}
+
+	return signin.Field{Name: name, Label: "", Secret: false, Optional: false, EditRequired: false, Kept: false}
 }
 
 // input returns the input of a field.

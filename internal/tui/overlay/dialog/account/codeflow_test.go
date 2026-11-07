@@ -4,17 +4,22 @@
 package account
 
 import (
+	"context"
 	"errors"
 	"testing"
+	"time"
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/signin"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/mocks"
 	signindialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/status"
 )
@@ -40,6 +45,105 @@ func land(t *testing.T, d *Dialog, cmd tea.Cmd) (tea.Cmd, bool) {
 	require.True(t, ok)
 
 	return next, closed
+}
+
+// heldFlow is a sign-in whose first step shows its prompt, and whose wait for approval holds
+// until its context ends.
+type heldFlow struct {
+	// prompt is the first step.
+	prompt signin.Prompt
+	// shown reports whether the prompt was handed out.
+	shown bool
+}
+
+// Next hands out the prompt, then holds until ctx ends.
+//
+// Parameters:
+//   - ctx: bounds the wait.
+//
+// Returns:
+//   - signin.Step: the prompt.
+//   - error: the cause of ctx, once the prompt was handed out.
+func (f *heldFlow) Next(ctx context.Context) (signin.Step, error) {
+	if !f.shown {
+		f.shown = true
+
+		return f.prompt, nil
+	}
+
+	<-ctx.Done()
+
+	return nil, context.Cause(ctx)
+}
+
+// Close does nothing.
+//
+// Returns:
+//   - error: always nil.
+func (*heldFlow) Close() error {
+	return nil
+}
+
+// TestCodeWaits covers how long an add waits for a code's approval: as long as the code stays
+// valid, or five minutes for a Quick Connect code, whose server names no expiry. A wait that runs
+// out reads as an expired code.
+func TestCodeWaits(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name    string
+		expires time.Duration
+		want    time.Duration
+	}{
+		{"quick connect", 0, signin.DefaultWait},
+		{"expiring code", 50 * time.Millisecond, 50 * time.Millisecond},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			accts := mocks.NewMockAccounts(t)
+			flow := &heldFlow{prompt: signin.Prompt{Code: "123456", Expires: tt.expires}, shown: false}
+
+			accts.EXPECT().Begin(mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(flow, nil).Once()
+			accts.EXPECT().Add(mock.Anything, mock.Anything, "", mock.Anything).RunAndReturn(
+				func(ctx context.Context, _, _ string, flow signin.Flow) (source.Connection, signin.Result, error) {
+					deadline, ok := ctx.Deadline()
+					assert.True(t, ok, "the wait has a bound")
+					assert.InDelta(t, tt.want.Seconds(), time.Until(deadline).Seconds(), 1)
+
+					if tt.expires == 0 {
+						return source.Connection{}, signin.Result{}, errRefused
+					}
+
+					_, err := flow.Next(ctx)
+
+					return source.Connection{}, signin.Result{}, err
+				},
+			).Once()
+
+			d := New(deps(t, accts), Jellyfin())
+			d.Paste(accounts.BoardJellyfinURL)
+
+			start, _ := d.Key(keymap.Enter, "")
+			wait, _ := land(t, d, start)
+
+			// A code that expires counts down beside its wait, which comes first.
+			msg := wait()
+			if batch, ok := msg.(tea.BatchMsg); ok {
+				msg = batch[0]()
+			}
+
+			_, closed, ok := d.Land(msg)
+			require.True(t, ok)
+			assert.False(t, closed)
+
+			if tt.expires > 0 {
+				assert.Equal(t, status.CodeExpiredCopy, d.Status().Text, "a wait that runs out reads as an expired code")
+			}
+		})
+	}
 }
 
 // TestQuickConnect covers adding a Jellyfin server with Quick Connect. The address's enter starts

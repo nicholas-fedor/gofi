@@ -112,6 +112,57 @@ func (_c *MockAccounts_Accounts_Call) RunAndReturn(run func(ctx context.Context)
 	return _c
 }
 
+// MethodOf provides a mock function for the type MockAccounts
+func (_mock *MockAccounts) MethodOf(acct *accounts.Account) string {
+	ret := _mock.Called(acct)
+
+	if len(ret) == 0 {
+		panic("no return value specified for MethodOf")
+	}
+
+	var r0 string
+	if returnFunc, ok := ret.Get(0).(func(*accounts.Account) string); ok {
+		r0 = returnFunc(acct)
+	} else {
+		r0 = ret.Get(0).(string)
+	}
+	return r0
+}
+
+// MockAccounts_MethodOf_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'MethodOf'
+type MockAccounts_MethodOf_Call struct {
+	*mock.Call
+}
+
+// MethodOf is a helper method to define mock.On call
+//   - acct *accounts.Account
+func (_e *MockAccounts_Expecter) MethodOf(acct any) *MockAccounts_MethodOf_Call {
+	return &MockAccounts_MethodOf_Call{Call: _e.mock.On("MethodOf", acct)}
+}
+
+func (_c *MockAccounts_MethodOf_Call) Run(run func(acct *accounts.Account)) *MockAccounts_MethodOf_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 *accounts.Account
+		if args[0] != nil {
+			arg0 = args[0].(*accounts.Account)
+		}
+		run(
+			arg0,
+		)
+	})
+	return _c
+}
+
+func (_c *MockAccounts_MethodOf_Call) Return(s string) *MockAccounts_MethodOf_Call {
+	_c.Call.Return(s)
+	return _c
+}
+
+func (_c *MockAccounts_MethodOf_Call) RunAndReturn(run func(acct *accounts.Account) string) *MockAccounts_MethodOf_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // Remove provides a mock function for the type MockAccounts
 func (_mock *MockAccounts) Remove(ctx context.Context, key string) error {
 	ret := _mock.Called(ctx, key)

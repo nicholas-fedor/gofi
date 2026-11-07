@@ -51,7 +51,7 @@ func (d *Dialog) waitChoice(ctx context.Context, flow signin.Flow) tea.Cmd {
 			err = signin.ErrNeedsUser
 		}
 
-		return approvedMsg{err: err, owner: d, choose: choose, gen: gen}
+		return approvedMsg{err: expired(ctx, err), owner: d, choose: choose, gen: gen}
 	}
 }
 

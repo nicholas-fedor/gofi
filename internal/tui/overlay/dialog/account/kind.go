@@ -5,10 +5,10 @@ package account
 
 import (
 	"errors"
+	"slices"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/signin"
-	plexkind "github.com/nicholas-fedor/gofi/internal/source/kinds/plex"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/sourcecard"
 	signindialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/signin"
@@ -24,6 +24,10 @@ type Kind struct {
 	// newForm builds the kind's own form, which its add and edit show in place of the fields of
 	// its methods, or is nil for a kind whose dialogs show its fields.
 	newForm func(host *formHost) formHook
+	// Decl is what the kind declares of itself to the frontends: its sign-in methods with their
+	// pages, redirects and edit rules, and the rules its add and edit follow. A dialog takes it
+	// from the accounts as it opens.
+	Decl *accounts.Declaration
 	// Name is the kind, as the accounts manager names it, such as subsonic.
 	Name string
 	// Label names the kind in the add source menu, such as Navidrome / Subsonic.
@@ -31,7 +35,7 @@ type Kind struct {
 	// Title is the title of the dialog that adds a source of the kind.
 	Title string
 	// Relink labels the button at the left of an edit that renames, which hands the source over
-	// to the dialog that signs in to it again, or is "" for none.
+	// to the dialog that signs in to it again, when the kind declares one.
 	Relink string
 	// Methods are the sign-in methods the dialog offers, in the order its switch button goes
 	// through them.
@@ -44,17 +48,6 @@ type Kind struct {
 	Width int
 	// Rows is how many fields the dialog's box is sized for, or 0 for the shown method's count.
 	Rows int
-	// UserSignsIn reports whether the source's credentials belong to its user. If so, an edit that
-	// changes the user without signing in again is refused. An edit that gives no secret saves
-	// the address alone.
-	UserSignsIn bool
-	// Renames reports whether the kind's edit shows the name alone and renames the source,
-	// keeping its sign-in and its player. Relink shows at the left when the kind names it.
-	Renames bool
-	// StoreOnSignIn reports whether the kind's add and edit reach the secrets store only for a
-	// sign-in the user chooses on the form. If so, they open before the store does. A sign-in
-	// that finds the store closed hands over to the flow that opens it.
-	StoreOnSignIn bool
 	// TitlesSignIn reports whether the dialog that signs in to a source again is titled Sign in
 	// to and the source's name even while its code shows alone, as YouTube's board does. Link
 	// Plex keeps the kind's title.
@@ -87,10 +80,10 @@ type Code struct {
 	Label string
 	// Waiting is the status line while the code waits for approval.
 	Waiting string
-	// Link is the page the user enters a code that shows alone on, or "" for a code that shows
-	// under the method's fields. A dialog whose code shows alone takes the size of a dialog that
-	// shows a code alone. It names the page above the code and copies it with Copy link at the
-	// left. Its code is asked for as the dialog opens.
+	// Link is the page the user enters a code that shows alone on, the method's page as the kind
+	// declares it, or "" for a code that shows under the method's fields. A dialog whose code
+	// shows alone takes the size of a dialog that shows a code alone. It names the page above the
+	// code and copies it with Copy link at the left. Its code is asked for as the dialog opens.
 	Link string
 	// Choose heads the options the approval offers to choose from when it offers several, or is
 	// "" for an approval that offers none and adds the source at once.
@@ -124,11 +117,6 @@ type Field struct {
 	// Address reports whether a plain http address outside a private network gets a dim warning
 	// under the field once it loses focus.
 	Address bool
-	// EditRequired reports whether an edit needs the field filled. An add needs every field.
-	EditRequired bool
-	// Kept reports whether the field, left empty in an edit, keeps the stored value and reads
-	// unchanged while it is away from the focus.
-	Kept bool
 }
 
 // Copy of the Link Plex dialogs, from their boards and in their voice.
@@ -169,22 +157,15 @@ const (
 )
 
 // Jellyfin returns the declaration of the dialogs of a Jellyfin server: its address and the
-// Quick Connect code the user approves in Jellyfin, or its address, user and password. The
-// server's token belongs to its user.
+// Quick Connect code the user approves in Jellyfin, or its address, user and password.
 //
 // Returns:
 //   - Kind: the declaration.
 func Jellyfin() Kind {
-	// A new password signs in as the user, so an edit that gives one needs the user too.
-	user := fieldUser()
-
-	user.EditRequired = true
-
 	return Kind{
 		Name: accounts.KindJellyfin, Label: sourcecard.KindLabel(accounts.KindJellyfin),
 		Title: jellyfinTitle, Relink: "", Width: jellyfinWidth, Rows: jellyfinRows,
-		UserSignsIn: true, Renames: false, Header: nil, Failures: nil, TitlesSignIn: false, StoreOnSignIn: false,
-		newForm: nil,
+		Header: nil, Failures: nil, TitlesSignIn: false, Decl: undeclared(accounts.KindJellyfin), newForm: nil,
 		Methods: []Method{
 			{
 				Name: signin.MethodQuickConnect, Switch: usePasswordCopy, BesideTest: false,
@@ -196,14 +177,14 @@ func Jellyfin() Kind {
 			},
 			{
 				Name: signin.MethodPassword, Switch: quickConnectCopy, BesideTest: false, Code: nil, Paste: nil,
-				Fields: []Field{fieldURL(), user, fieldPassword()},
+				Fields: []Field{fieldURL(), fieldUser(), fieldPassword()},
 			},
 		},
 	}
 }
 
-// Plex returns the declaration of the dialogs of a Plex server. The user enters its code at
-// plex.tv/link, and the code shows alone with its countdown. Then the account's servers show to
+// Plex returns the declaration of the dialogs of a Plex server. The user enters its code at the
+// page Plex declares, and the code shows alone with its countdown. Then the account's servers show to
 // choose from when it owns several. Its edit renames the server, and Link again signs in to it
 // again.
 //
@@ -213,13 +194,12 @@ func Plex() Kind {
 	return Kind{
 		Name: accounts.KindPlex, Label: sourcecard.KindLabel(accounts.KindPlex),
 		Title: plexTitle, Relink: linkAgainCopy, Width: signindialog.CodeWidth, Rows: 0,
-		UserSignsIn: false, Renames: true, Header: nil, Failures: nil, TitlesSignIn: false, StoreOnSignIn: false,
-		newForm: nil,
+		Header: nil, Failures: nil, TitlesSignIn: false, Decl: undeclared(accounts.KindPlex), newForm: nil,
 		Methods: []Method{{
 			Name: signin.MethodCode, Switch: "", BesideTest: false, Fields: nil, Paste: nil,
 			Code: &Code{
 				Label: "", Waiting: signindialog.WaitingCopy, LabelRow: signindialog.CodeRow - 1,
-				StatusRow: signindialog.CodeStatusRow, Link: plexkind.LinkPage, Choose: chooseServerCopy,
+				StatusRow: signindialog.CodeStatusRow, Link: "", Choose: chooseServerCopy,
 				Intro: signindialog.OpenCopy, Padding: 0,
 			},
 		}},
@@ -253,27 +233,6 @@ func Named(name string) (Kind, bool) {
 	return Kind{}, false
 }
 
-// AddOpensStore reports whether the secrets store opens before the kind's add does, so the user
-// types no secret into a dialog whose credentials have nowhere to go. It does for every add but
-// one that reaches the store only for a sign-in the user chooses.
-//
-// Returns:
-//   - bool: whether the store opens first.
-func (k *Kind) AddOpensStore() bool {
-	return !k.StoreOnSignIn
-}
-
-// EditOpensStore reports whether the secrets store opens before the kind's edit does, as an
-// edit that can change the credentials it keeps needs. It does not for an edit that renames
-// alone, with no button that signs in again. Nor does it for an edit that reaches the store only
-// for a sign-in the user chooses. It does for every other edit.
-//
-// Returns:
-//   - bool: whether the store opens first.
-func (k *Kind) EditOpensStore() bool {
-	return !k.StoreOnSignIn && (!k.Renames || k.Relink != "")
-}
-
 // Word returns the status line of a failed sign-in, in the kind's own words for the failures
 // it tells apart, or as [status.Failed] words it.
 //
@@ -290,6 +249,37 @@ func (k *Kind) Word(err error) form.Status {
 	}
 
 	return status.Failed(err)
+}
+
+// declare gives the kind what it declares of itself: the declaration, the page each of its codes
+// shows alone on, and the redirect address its header names.
+//
+// Parameters:
+//   - decl: the kind's declaration, as the accounts hand it out.
+func (k *Kind) declare(decl *accounts.Declaration) {
+	k.Decl = decl
+	k.Methods = slices.Clone(k.Methods)
+
+	for i := range k.Methods {
+		declared, err := signin.MethodNamed(decl.Methods, k.Methods[i].Name)
+		if err != nil {
+			continue
+		}
+
+		if code := k.Methods[i].Code; code != nil {
+			paged := *code
+
+			paged.Link = declared.Page
+			k.Methods[i].Code = &paged
+		}
+
+		if k.Header != nil && declared.Redirect != "" {
+			header := *k.Header
+
+			header.Value = declared.Redirect
+			k.Header = &header
+		}
+	}
 }
 
 // fields returns the fields of every method of the kind, each once, in the order they first
@@ -336,35 +326,50 @@ func (m *Method) leftNames() []string {
 	}
 }
 
-// fieldURL returns a server's address field, which an edit needs filled.
+// fieldURL returns a server's address field.
 //
 // Returns:
 //   - Field: the field.
 func fieldURL() Field {
 	return Field{
 		Name: signin.FieldURL, Label: signindialog.ServerURLCopy, What: "server URL", Secret: false, Visible: false,
-		Address: true, EditRequired: true, Kept: false,
+		Address: true,
 	}
 }
 
-// fieldUser returns a server's user field, which an edit may leave empty.
+// fieldUser returns a server's user field.
 //
 // Returns:
 //   - Field: the field.
 func fieldUser() Field {
 	return Field{
 		Name: signin.FieldUser, Label: signindialog.UsernameCopy, What: "username", Secret: false, Visible: false,
-		Address: false, EditRequired: false, Kept: false,
+		Address: false,
 	}
 }
 
-// fieldPassword returns a server's password field, which an edit keeps when it is left empty.
+// fieldPassword returns a server's password field.
 //
 // Returns:
 //   - Field: the field.
 func fieldPassword() Field {
 	return Field{
 		Name: signin.FieldPassword, Label: signindialog.PasswordCopy, What: "password", Secret: true, Visible: false,
-		Address: false, EditRequired: false, Kept: true,
+		Address: false,
+	}
+}
+
+// undeclared returns the declaration of a kind before the accounts hand out its own: its name, with
+// no methods and no rules.
+//
+// Parameters:
+//   - name: the kind, such as [accounts.KindJellyfin].
+//
+// Returns:
+//   - *accounts.Declaration: the declaration.
+func undeclared(name string) *accounts.Declaration {
+	return &accounts.Declaration{
+		Name: name, Label: "", Home: "", DefaultName: "", Methods: nil, EditFields: nil, StoreOnSignIn: false,
+		RenewsOnCheck: false, Renames: false, UserSignsIn: false, Relink: false,
 	}
 }

@@ -9,6 +9,7 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
+	accountstest "github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 )
 
 // TestNamed covers finding a kind's declaration by the name the accounts manager gives it, among
@@ -38,17 +39,43 @@ func TestNamed(t *testing.T) {
 	assert.False(t, ok, "a kind with no account dialog")
 }
 
-// TestOpensStore covers which kinds' add and edit open the secrets store first. A server's do,
-// since its edit signs in again. Plex's do, since its rename offers Link again. SoundCloud's edit
-// does not, since it renames alone. YouTube's add and edit do not, since they reach the store only
-// for a Google sign-in.
+// TestOpensStore covers which kinds' add and edit open the secrets store first, as each kind
+// declares it once the dialog takes its declaration. A server's do, since its edit signs in again.
+// Plex's do, since its rename offers Link again. SoundCloud's edit does not, since it renames
+// alone. YouTube's add and edit do not, since they reach the store only for a Google sign-in.
 func TestOpensStore(t *testing.T) {
 	t.Parallel()
 
+	deps := Deps{Accounts: accountstest.NewAccounts(t)}
+
 	for _, kind := range Kinds() {
 		youTube := kind.Name == accounts.KindYouTube
+		declared := deps.declared(kind)
 
-		assert.Equal(t, !youTube, kind.AddOpensStore(), kind.Name)
-		assert.Equal(t, kind.Name != accounts.KindSoundCloud && !youTube, kind.EditOpensStore(), kind.Name)
+		assert.Equal(t, !youTube, declared.Decl.AddOpensStore(), kind.Name)
+		assert.Equal(t, kind.Name != accounts.KindSoundCloud && !youTube, declared.Decl.EditOpensStore(), kind.Name)
 	}
+}
+
+// TestDeclare covers a kind taking what it declares of itself: the page each code shows alone on,
+// the redirect address its header names, and its rules. A kind no accounts declare keeps its own.
+func TestDeclare(t *testing.T) {
+	t.Parallel()
+
+	deps := Deps{Accounts: accountstest.NewAccounts(t)}
+
+	plex := deps.declared(Plex())
+	assert.Equal(t, "https://plex.tv/link", plex.Methods[0].Code.Link)
+	assert.True(t, plex.Decl.Renames)
+	assert.Empty(t, Plex().Methods[0].Code.Link, "the static table stays as it is")
+
+	soundCloud := deps.declared(SoundCloud())
+	assert.Equal(t, "http://127.0.0.1:8765/callback", soundCloud.Header.Value)
+
+	jellyfin := deps.declared(Jellyfin())
+	assert.True(t, jellyfin.Decl.UserSignsIn)
+	assert.Empty(t, jellyfin.Methods[0].Code.Link, "Quick Connect's code shows under its field")
+
+	none := Deps{Accounts: nil}
+	assert.Equal(t, Plex(), none.declared(Plex()))
 }

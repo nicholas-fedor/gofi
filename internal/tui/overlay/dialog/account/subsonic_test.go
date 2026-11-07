@@ -10,11 +10,13 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/signin"
+	accountstest "github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 )
 
 // TestSubsonic covers the Navidrome / Subsonic declaration: the password and API key methods in
 // the order the switch goes through them, each with the switch beside Test, both sized for the
-// password's three fields, and the API key kept by an edit that leaves it empty.
+// password's three fields, and the API key kept by an edit that leaves it empty, as the kind
+// declares.
 func TestSubsonic(t *testing.T) {
 	t.Parallel()
 
@@ -35,5 +37,9 @@ func TestSubsonic(t *testing.T) {
 
 	assert.Equal(t, []string{signin.FieldURL, signin.FieldAPIKey}, names)
 	assert.True(t, key.Fields[1].Secret)
-	assert.True(t, key.Fields[1].Kept)
+
+	deps := Deps{Accounts: accountstest.NewAccounts(t)}
+	declared, err := signin.MethodNamed(deps.declared(kind).Decl.Methods, signin.MethodAPIKey)
+	require.NoError(t, err)
+	assert.True(t, declared.Fields[1].Kept)
 }

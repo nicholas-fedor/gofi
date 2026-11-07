@@ -4,11 +4,8 @@
 package account
 
 import (
-	"errors"
-
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
@@ -254,17 +251,4 @@ func (d *Dialog) handOver(err error) tea.Cmd {
 	}
 
 	return func() tea.Msg { return msg }
-}
-
-// storeClosed reports whether a failure is the secrets store's, which the flow that opens the
-// store fixes: a keyring that does not answer, or a secrets file that is locked or not there yet.
-//
-// Parameters:
-//   - err: the failure.
-//
-// Returns:
-//   - bool: whether the store is closed.
-func storeClosed(err error) bool {
-	return errors.Is(err, secrets.ErrUnavailable) || errors.Is(err, secrets.ErrLocked) ||
-		errors.Is(err, secrets.ErrNoFile)
 }

@@ -51,7 +51,7 @@ func editBoard(t *testing.T, vw *view, board string) bool {
 		src, ok := board.set.ByKey(designtest.ServerKey)
 		require.True(t, ok)
 
-		vw.dialog = accountdialog.NewEdit(accountdialog.Deps{Accounts: nil, Run: testRun(t)},
+		vw.dialog = accountdialog.NewEdit(accountdialog.Deps{Accounts: accounts.NewAccounts(t), Run: testRun(t)},
 			accountdialog.Subsonic(), &signindialog.Source{
 				Key: src.Key, Name: src.Name, URL: vw.sources.Server(designtest.ServerKey).URL,
 				User: vw.sources.Server(designtest.ServerKey).User, Method: vw.sources.Server(designtest.ServerKey).Method,
@@ -59,7 +59,7 @@ func editBoard(t *testing.T, vw *view, board string) bool {
 	case "flow-edit-navidrome-120x36-api-key":
 		boardSources(t).show(vw)
 
-		vw.dialog = accountdialog.NewEdit(accountdialog.Deps{Accounts: nil, Run: testRun(t)},
+		vw.dialog = accountdialog.NewEdit(accountdialog.Deps{Accounts: accounts.NewAccounts(t), Run: testRun(t)},
 			accountdialog.Subsonic(), &signindialog.Source{
 				Key: designtest.ServerKey, Name: boardServerName, URL: "https://music.home.lan", User: "",
 				Method: signin.MethodAPIKey,

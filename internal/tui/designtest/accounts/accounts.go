@@ -5,13 +5,20 @@ package accounts
 
 import (
 	"context"
+	"fmt"
 	"strings"
 	"testing"
 
+	"github.com/nicholas-fedor/gofi/internal/source/jellyfin"
 	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
+	"github.com/nicholas-fedor/gofi/internal/source/plex"
+	"github.com/nicholas-fedor/gofi/internal/source/soundcloud"
+	"github.com/nicholas-fedor/gofi/internal/source/subsonic"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/accounts/cache"
+	"github.com/nicholas-fedor/gofi/internal/accounts/manager"
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/signin"
@@ -139,6 +146,24 @@ func (a *Accounts) BeginAgain(ctx context.Context, key, method string, in *signi
 	}
 
 	return a.Subsonic.BeginAgain(ctx, key, method, in)
+}
+
+// Declaration returns what the driver of kind declares of it, as the accounts manager hands it
+// out, so the dialogs read each kind's own rules.
+//
+// Parameters:
+//   - kind: the kind.
+//
+// Returns:
+//   - accounts.Declaration: the declaration.
+//   - error: [manager.ErrUnknownKind] for a kind no driver declares.
+func (*Accounts) Declaration(kind string) (accounts.Declaration, error) {
+	signer, ok := Kinds()[kind]
+	if !ok {
+		return accounts.Declaration{}, fmt.Errorf("%w: %q", manager.ErrUnknownKind, kind)
+	}
+
+	return signer.Declaration(), nil
 }
 
 // Edit hands the edit to the fake of the server with key.
@@ -272,6 +297,23 @@ func (a *Accounts) Test(ctx context.Context, kind, method string, in *signin.Inp
 //   - error: the fake's failure.
 func (a *Accounts) TestEdit(ctx context.Context, key, method string, in *signin.Inputs) (signin.Result, error) {
 	return a.Subsonic.TestEdit(ctx, key, method, in)
+}
+
+// Kinds returns each kind of source the fakes stand in for, as its driver builds it with no
+// service to reach. The dialogs and the Sources view read what each declares.
+//
+// Returns:
+//   - map[string]accounts.Kind: the kinds, by kind.
+func Kinds() map[string]accounts.Kind {
+	return map[string]accounts.Kind{
+		accounts.KindSubsonic:   subsonic.Kind{},
+		accounts.KindJellyfin:   jellyfin.Kind{Poll: 0, FFmpeg: false},
+		accounts.KindPlex:       plex.Kind{TV: "", Poll: 0},
+		accounts.KindSoundCloud: soundcloud.Kind{Listen: "", Base: ""},
+		accounts.KindYouTube: youtube.Kind{
+			Find: nil, Ends: youtube.Endpoints{Google: "", LoopbackMedia: false}, Poll: 0,
+		},
+	}
 }
 
 // ofKind reports whether key is the key of a server of kind.

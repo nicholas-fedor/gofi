@@ -6,6 +6,8 @@ package account
 import (
 	"testing"
 
+	gofiaccounts "github.com/nicholas-fedor/gofi/internal/accounts"
+
 	tea "charm.land/bubbletea/v2"
 	"github.com/stretchr/testify/require"
 
@@ -33,12 +35,31 @@ const (
 	passwordField
 )
 
-// deps returns the dialogs' dependencies over accts, with their calls run at once.
+// declaring is the accounts a dialog test gives, which declare each kind as its driver does. Every
+// other call reaches the test's accounts, which a test that calls none may leave nil.
+type declaring struct {
+	Accounts
+}
+
+// Declaration returns what the driver of kind declares of it.
+//
+// Parameters:
+//   - kind: the kind.
+//
+// Returns:
+//   - accounts.Declaration: the declaration.
+//   - error: the failure for a kind no driver declares.
+func (declaring) Declaration(kind string) (gofiaccounts.Declaration, error) {
+	return (&accounts.Accounts{}).Declaration(kind)
+}
+
+// deps returns the dialogs' dependencies over accts, with their calls run at once. The kinds the
+// dialogs open on declare themselves as their drivers do, whether or not the test gives accounts.
 func deps(t *testing.T, accts Accounts) Deps {
 	t.Helper()
 
 	return Deps{
-		Parent: t.Context(), Accounts: accts, Logins: nil, Tools: Tools{Probe: nil, Browsers: nil},
+		Parent: t.Context(), Accounts: declaring{Accounts: accts}, Logins: nil, Tools: Tools{Probe: nil, Browsers: nil},
 		Run: designtest.Run(t), Now: library.BoardNow,
 	}
 }

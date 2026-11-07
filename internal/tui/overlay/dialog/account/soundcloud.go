@@ -6,7 +6,6 @@ package account
 import (
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/signin"
-	soundcloudkind "github.com/nicholas-fedor/gofi/internal/source/kinds/soundcloud"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/sourcecard"
 	signindialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/signin"
 )
@@ -45,8 +44,8 @@ const (
 const soundCloudWidth = 64
 
 // SoundCloud returns the declaration of the dialogs of a SoundCloud source. Its form asks for the
-// user's own app, its client ID and its client secret, below the redirect address to register
-// with it. Then it waits for the user to allow gofi on SoundCloud. The browser coming back
+// user's own app, its client ID and its client secret, below the redirect address SoundCloud
+// declares, to register with it. Then it waits for the user to allow gofi on SoundCloud. The browser coming back
 // approves the sign-in, as does the address it ended on, pasted by hand. Its edit renames the
 // source, which keeps its sign-in.
 //
@@ -56,21 +55,20 @@ func SoundCloud() Kind {
 	return Kind{
 		Name: accounts.KindSoundCloud, Label: sourcecard.KindLabel(accounts.KindSoundCloud),
 		Title: soundCloudTitle, Relink: "", Width: soundCloudWidth, Rows: 0,
-		UserSignsIn: false, Renames: true, TitlesSignIn: false, StoreOnSignIn: false, newForm: nil,
-		Header: &Header{Note: appCopy, Label: redirectLabelCopy, Value: soundcloudkind.RedirectURI},
+		TitlesSignIn: false, Decl: undeclared(accounts.KindSoundCloud), newForm: nil,
+		Header: &Header{Note: appCopy, Label: redirectLabelCopy, Value: ""},
 		Methods: []Method{{
 			Name: signin.MethodApp, Switch: "", BesideTest: false, Code: nil,
 			Paste:  &Paste{Page: authorizeCopy, After: allowCopy, Label: soundCloudPasteCopy},
 			Fields: []Field{fieldClientID(), fieldClientSecret()},
 		}},
 		Failures: []Failure{
-			{Is: soundcloudkind.ErrNotRedirect, Text: notRedirectCopy, Keeps: true},
-			{Is: soundcloudkind.ErrState, Text: otherSignInCopy, Keeps: true},
-			{Is: soundcloudkind.ErrNoCode, Text: otherSignInCopy, Keeps: true},
-			{Is: soundcloudkind.ErrDenied, Text: deniedCopy, Keeps: false},
-			{Is: soundcloudkind.ErrInvalidClient, Text: wrongAppCopy, Keeps: false},
-			{Is: soundcloudkind.ErrCodeRefused, Text: codeRefusedCopy, Keeps: false},
-			{Is: soundcloudkind.ErrRateLimited, Text: limitedCopy, Keeps: false},
+			{Is: signin.ErrBadRedirect, Text: notRedirectCopy, Keeps: true},
+			{Is: signin.ErrOtherSignIn, Text: otherSignInCopy, Keeps: true},
+			{Is: signin.ErrDenied, Text: deniedCopy, Keeps: false},
+			{Is: signin.ErrInvalidClient, Text: wrongAppCopy, Keeps: false},
+			{Is: signin.ErrCodeRefused, Text: codeRefusedCopy, Keeps: false},
+			{Is: signin.ErrRateLimited, Text: limitedCopy, Keeps: false},
 		},
 	}
 }
@@ -82,7 +80,7 @@ func SoundCloud() Kind {
 func fieldClientID() Field {
 	return Field{
 		Name: signin.FieldClientID, Label: signindialog.ClientIDCopy, What: signindialog.ClientIDWhat,
-		Secret: true, Visible: true, Address: false, EditRequired: false, Kept: false,
+		Secret: true, Visible: true, Address: false,
 	}
 }
 
@@ -93,7 +91,6 @@ func fieldClientID() Field {
 func fieldClientSecret() Field {
 	return Field{
 		Name: signin.FieldClientSecret, Label: signindialog.ClientSecretCopy,
-		What: signindialog.ClientSecretWhat, Secret: true, Visible: false, Address: false, EditRequired: false,
-		Kept: false,
+		What: signindialog.ClientSecretWhat, Secret: true, Visible: false, Address: false,
 	}
 }

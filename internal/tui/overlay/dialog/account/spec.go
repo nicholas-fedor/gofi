@@ -75,11 +75,11 @@ func Spec(base Deps) panel.DialogSpec {
 func opened(deps *Deps, msg tea.Msg) (dialog.Dialog, tea.Cmd, bool) {
 	switch msg := msg.(type) {
 	case panel.AddSourceMsg:
-		return asked(msg.Kind, nil, modeAdd)
+		return deps.asked(msg.Kind, nil, modeAdd)
 	case panel.EditSourceMsg:
-		return asked(msg.Kind, &msg.Source, modeEdit)
+		return deps.asked(msg.Kind, &msg.Source, modeEdit)
 	case panel.SignInSourceMsg:
-		return asked(msg.Kind, &msg.Source, modeSignIn)
+		return deps.asked(msg.Kind, &msg.Source, modeSignIn)
 	case opensMsg:
 		return deps.open(&msg)
 	case reopensMsg:
@@ -90,7 +90,7 @@ func opened(deps *Deps, msg tea.Msg) (dialog.Dialog, tea.Cmd, bool) {
 }
 
 // asked answers an ask for an account dialog of a kind: at once, or once the secrets store is open
-// for a dialog whose credentials need it.
+// for a dialog whose credentials need it, as the kind declares.
 //
 // Parameters:
 //   - name: the kind's name.
@@ -103,16 +103,18 @@ func opened(deps *Deps, msg tea.Msg) (dialog.Dialog, tea.Cmd, bool) {
 //   - bool: always true.
 //
 //nolint:ireturn // A spec opens dialogs of many types, held as dialog.Dialog.
-func asked(name string, src *signindialog.Source, mode mode) (dialog.Dialog, tea.Cmd, bool) {
+func (d *Deps) asked(name string, src *signindialog.Source, mode mode) (dialog.Dialog, tea.Cmd, bool) {
 	kind, ok := Named(name)
 	if !ok {
 		return nil, nil, true
 	}
 
+	kind = d.declared(kind)
+
 	opens := opensMsg{src: src, kind: kind, mode: mode}
 
-	gated := mode == modeSignIn || (mode == modeAdd && kind.AddOpensStore()) ||
-		(mode == modeEdit && kind.EditOpensStore())
+	gated := mode == modeSignIn || (mode == modeAdd && kind.Decl.AddOpensStore()) ||
+		(mode == modeEdit && kind.Decl.EditOpensStore())
 	if gated {
 		return nil, panel.Ask(panel.SecretsMsg{Then: opens, Err: nil}), true
 	}
