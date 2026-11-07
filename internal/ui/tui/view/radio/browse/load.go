@@ -11,7 +11,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/changes"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/library/stations/directory"
-	"github.com/nicholas-fedor/gofi/internal/ui/caption"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/toast"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/list"

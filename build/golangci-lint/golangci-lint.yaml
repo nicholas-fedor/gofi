@@ -130,7 +130,7 @@ linters:
             - "!$test"
           deny:
             - pkg: github.com/nicholas-fedor/gofi/internal
-              desc: internal/format lays out counts, times and text and knows no domain, which internal/ui/caption reads
+              desc: internal/format lays out counts, times and text and knows no domain, which internal/ui/tui/components/caption reads
         system-below-the-frontends:
           list-mode: lax
           files:
@@ -435,9 +435,9 @@ linters:
             - github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/status$
           deny:
             - pkg: github.com/nicholas-fedor/gofi/internal/ui/tui/view/
-              desc: a screen shares what another draws through a widget, ui/caption or the view contract, never by importing it, and only the TUI root composes the screens
+              desc: a screen shares what another draws through a widget, components/caption or the view contract, never by importing it, and only the TUI root composes the screens
             - pkg: github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/
-              desc: a screen shares what a dialog draws through dialog/confirm, signin or status, a widget or ui/caption, never by importing the dialog, and only the TUI root opens dialogs
+              desc: a screen shares what a dialog draws through dialog/confirm, signin or status, a widget or components/caption, never by importing the dialog, and only the TUI root opens dialogs
         # A screen may import its own sub-screens, as the Albums view shows its album detail in its
         # list's place.
         screens-apart-albums:
@@ -452,9 +452,9 @@ linters:
             - github.com/nicholas-fedor/gofi/internal/ui/tui/view/albums/detail$
           deny:
             - pkg: github.com/nicholas-fedor/gofi/internal/ui/tui/view/
-              desc: a screen imports only its own sub-screens, and shares what another draws through a widget, ui/caption or the view contract
+              desc: a screen imports only its own sub-screens, and shares what another draws through a widget, components/caption or the view contract
             - pkg: github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/
-              desc: a screen shares what a dialog draws through dialog/confirm, signin or status, a widget or ui/caption, never by importing the dialog, and only the TUI root opens dialogs
+              desc: a screen shares what a dialog draws through dialog/confirm, signin or status, a widget or components/caption, never by importing the dialog, and only the TUI root opens dialogs
         # A screen may import its own sub-screens, as the Radio view shows Browse in its list's place.
         screens-apart-radio:
           list-mode: lax
@@ -468,9 +468,9 @@ linters:
             - github.com/nicholas-fedor/gofi/internal/ui/tui/view/radio/browse$
           deny:
             - pkg: github.com/nicholas-fedor/gofi/internal/ui/tui/view/
-              desc: a screen imports only its own sub-screens, and shares what another draws through a widget, ui/caption or the view contract
+              desc: a screen imports only its own sub-screens, and shares what another draws through a widget, components/caption or the view contract
             - pkg: github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/
-              desc: a screen shares what a dialog draws through dialog/confirm, signin or status, a widget or ui/caption, never by importing the dialog, and only the TUI root opens dialogs
+              desc: a screen shares what a dialog draws through dialog/confirm, signin or status, a widget or components/caption, never by importing the dialog, and only the TUI root opens dialogs
         screens-in-tui:
           list-mode: lax
           files:
