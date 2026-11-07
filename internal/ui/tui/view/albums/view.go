@@ -31,6 +31,15 @@ type look struct {
 	menus []style.Segment
 }
 
+// Albums panel borders, from the 80x24 and 120x36 design boards.
+const (
+	// Title names the Albums view and its panel.
+	Title = "Albums"
+	// countCells is how many cells the album count keeps free in the title: a space and five
+	// characters, such as 1,046, as the boards show.
+	countCells = 6
+)
+
 // Draw draws the Albums panel: the album detail while it shows, or else the list of albums, or the
 // grid of their covers while it is on. The top border holds the List and Grid buttons and the
 // source and sort pickers, and the open menu hangs over the panel under its picker. It changes
@@ -74,6 +83,15 @@ func (s *State) Draw(cv *canvas.Canvas, area *layout.Rect, frame *view.Frame, pa
 
 	style.MarkToolbar(cv, area, &spec, []any{ToggleZone{Grid: false}, ToggleZone{Grid: true}})
 	s.pickers.Draw(cv, area, spec.Menus, pal)
+}
+
+// ends returns the rows the Albums view's listing shows where it holds no album: the loading row,
+// which names the source, and the row of a listing that holds nothing.
+//
+// Returns:
+//   - *Ends: the rows.
+func (s *State) ends() *grid.Ends {
+	return &grid.Ends{Last: nil, Loading: loadingCopy + s.source, Empty: emptyCopy}
 }
 
 // orderName returns the sort picker's text: the order in use, or Favorites only.
@@ -171,15 +189,6 @@ func drawList(
 	table.MarkRows(cv, &inside, &tbl, pos.Offset, func(index int) any { return RowZone{Index: index} })
 
 	return spec
-}
-
-// ends returns the rows the Albums view's listing shows where it holds no album: the loading row,
-// which names the source, and the row of a listing that holds nothing.
-//
-// Returns:
-//   - *Ends: the rows.
-func (s *State) ends() *grid.Ends {
-	return &grid.Ends{Last: nil, Loading: loadingCopy + s.source, Empty: emptyCopy}
 }
 
 // headOf returns what the Albums panel's top border shows beside its count.

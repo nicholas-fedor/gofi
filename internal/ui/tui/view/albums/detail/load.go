@@ -1,0 +1,151 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package detail
+
+import (
+	"context"
+	"fmt"
+
+	tea "charm.land/bubbletea/v2"
+
+	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/playback"
+)
+
+// tracksMsg delivers the tracks of the album the detail asked for, or why they could not
+// be loaded.
+type tracksMsg struct {
+	// err is why the tracks could not be loaded, or nil.
+	err error
+	// key is the key of the album's source, for the source's status.
+	key string
+	// ref is the Ref of the album.
+	ref string
+	// tracks are the album's tracks.
+	tracks []media.Track
+	// gen is the generation the tracks were asked for in.
+	gen uint64
+}
+
+// Load asks the active source for the tracks of the open album under the current
+// generation, unless they were asked for in it already.
+//
+// Returns:
+//   - tea.Cmd: the command that loads the tracks, or nil when no detail shows, no source is
+//     active, or the tracks were asked for in this generation.
+func (d *Detail) Load() tea.Cmd {
+	src, ok := d.rt.Lineup.Active()
+	if !d.shown || !ok {
+		return nil
+	}
+
+	ctx, gen := d.rt.Lineup.Generation()
+	if d.list.Gen == gen {
+		return nil
+	}
+
+	key, ref, browser := d.album.Source, d.album.Ref, src.Browser
+
+	d.list.Start(gen)
+
+	return func() tea.Msg {
+		tracks, err := browser.AlbumTracks(ctx, ref)
+		if err != nil {
+			return tracksMsg{err: fmt.Errorf("load album: %w", err), key: key, ref: ref, tracks: nil, gen: gen}
+		}
+
+		return tracksMsg{err: nil, key: key, ref: ref, tracks: tracks, gen: gen}
+	}
+}
+
+// Update takes in the tracks of the open album and reports how they loaded to the lineup. An
+// answer for another album, from an older generation, or for a detail that has closed is dropped.
+//
+// Parameters:
+//   - msg: the message.
+//
+// Returns:
+//   - bool: whether the message was the detail's.
+func (d *Detail) Update(msg tea.Msg) bool {
+	loaded, ok := msg.(tracksMsg)
+	if !ok {
+		return false
+	}
+
+	if !d.shown || loaded.gen != d.list.Gen || loaded.key != d.album.Source || loaded.ref != d.album.Ref {
+		return true
+	}
+
+	d.list.Land(loaded.tracks, loaded.err)
+	d.rt.Lineup.Report(loaded.gen, loaded.key, loaded.err)
+
+	return true
+}
+
+// add appends items to the queue.
+//
+// Parameters:
+//   - items: the items.
+//
+// Returns:
+//   - tea.Cmd: the add command.
+func (d *Detail) add(items []playback.Item) tea.Cmd {
+	player := d.rt.Player
+
+	return d.rt.Call(func(ctx context.Context) error {
+		err := player.Add(ctx, items)
+		if err != nil {
+			return fmt.Errorf("add: %w", err)
+		}
+
+		return nil
+	})
+}
+
+// addAlbum appends every track of the album to the queue.
+//
+// Returns:
+//   - tea.Cmd: the add command, or nil while no track has loaded.
+func (d *Detail) addAlbum() tea.Cmd {
+	if len(d.list.Tracks) == 0 {
+		return nil
+	}
+
+	return d.add(playback.QueueOf(d.list.Tracks))
+}
+
+// addTrack appends the track under the cursor to the queue.
+//
+// Returns:
+//   - tea.Cmd: the add command, or nil while no track has loaded.
+func (d *Detail) addTrack() tea.Cmd {
+	if len(d.list.Tracks) == 0 {
+		return nil
+	}
+
+	at := d.list.Pos.Cursor
+
+	return d.add(playback.QueueOf(d.list.Tracks)[at : at+1])
+}
+
+// play replaces the queue with the album and plays it from the track under the cursor.
+//
+// Returns:
+//   - tea.Cmd: the play command, or nil while no track has loaded.
+func (d *Detail) play() tea.Cmd {
+	if len(d.list.Tracks) == 0 {
+		return nil
+	}
+
+	items, start, player := playback.QueueOf(d.list.Tracks), d.list.Pos.Cursor, d.rt.Player
+
+	return d.rt.Call(func(ctx context.Context) error {
+		err := player.Play(ctx, items, start)
+		if err != nil {
+			return fmt.Errorf("play: %w", err)
+		}
+
+		return nil
+	})
+}

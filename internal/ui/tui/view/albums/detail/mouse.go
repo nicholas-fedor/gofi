@@ -7,7 +7,6 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/detail"
 )
 
@@ -66,33 +65,6 @@ func (d *Detail) DoubleClick(tag any) (tea.Cmd, bool) {
 	d.list.Point(zone.Index)
 
 	return d.play(), true
-}
-
-// Key acts on a key press of the album detail: enter plays the album from the track under the
-// cursor, a adds that track and A the album, esc closes the detail, and the list keys move the
-// cursor. It leaves every other key, such as [ and ] for another source, to the Albums view.
-//
-// Parameters:
-//   - key: the key press.
-//
-// Returns:
-//   - tea.Cmd: the command the key starts, or nil.
-//   - bool: whether the detail took the key.
-func (d *Detail) Key(key string) (tea.Cmd, bool) {
-	switch key {
-	case keymap.Enter:
-		return d.play(), true
-	case keymap.Add:
-		return d.addTrack(), true
-	case keymap.AddAlbum, keymap.AddAlbumShift:
-		return d.addAlbum(), true
-	case keymap.Esc:
-		d.Close()
-
-		return nil, true
-	default:
-		return nil, d.list.Move(key)
-	}
 }
 
 // Scroll acts on a step of the wheel over a track row: it moves the cursor, as the arrow
