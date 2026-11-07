@@ -21,7 +21,7 @@ import (
 	keyringdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/keyring"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
-	sourcesview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/sources"
+	tuiview "github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 )
 
 // soundcloudRig returns the flow rig with a fake SoundCloud adder, on the Sources view.
@@ -127,7 +127,7 @@ func TestAddSoundCloudFlow(t *testing.T) {
 func TestAddSoundCloudGate(t *testing.T) {
 	t.Parallel()
 
-	flow := accountAddMsg{kind: accountdialog.SoundCloud()}
+	flow := tuiview.AddSourceMsg{Kind: accountdialog.SoundCloud().Name}
 
 	rig := gateRig(t, nil)
 	rig.accts.SoundCloud = designtest.NewSoundCloud(t, new(boardSoundCloudSource()))
@@ -177,7 +177,7 @@ func TestSoundCloudSignInFromCard(t *testing.T) {
 
 	enter, _ := rig.model.view.sources.Key(keymap.Enter, "")
 	require.NotNil(t, enter)
-	assert.Equal(t, signin.AgainMsg{Key: boardSoundCloudKey}, enter(), "enter on the card signs in")
+	assertSignIn(t, boardSoundCloudKey, enter())
 }
 
 // TestSoundCloudRenameFromCard covers Edit on a SoundCloud card. The Edit dialog renames the
@@ -191,7 +191,7 @@ func TestSoundCloudRenameFromCard(t *testing.T) {
 	src.Searcher, src.Test = tested, tested.Test
 	rig.model.lineup.Add(&src)
 
-	rig.send(t, sourcesview.EditAskMsg{Key: boardSoundCloudKey})
+	rig.send(t, editAsk(t, rig.model, boardSoundCloudKey))
 
 	dialog, ok := rig.model.view.dialog.(*accountdialog.Dialog)
 	require.True(t, ok)

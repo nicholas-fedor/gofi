@@ -100,6 +100,9 @@ type SecretsMsg struct {
 	Err error
 	// held is what the dialog's own form held, or nil.
 	held any
+	// src is the source the dialog signed in to again or edited, as it opened on it, or nil for an
+	// add.
+	src *signindialog.Source
 	// Key is the key of the source the dialog signed in to again or edited, or "" for an add.
 	Key string
 	// kind declares the dialog.
@@ -245,7 +248,7 @@ func (d *Dialog) handOver(err error) tea.Cmd {
 
 	d.status = form.Status{Text: "", Tone: form.ToneNone}
 
-	msg := SecretsMsg{Err: err, held: nil, Key: d.key, kind: d.kind, mode: d.mode}
+	msg := SecretsMsg{Err: err, held: nil, src: d.src, Key: d.key, kind: d.kind, mode: d.mode}
 	if d.own != nil {
 		msg.held = d.own.Held()
 	}

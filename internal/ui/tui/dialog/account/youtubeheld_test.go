@@ -88,7 +88,7 @@ func TestYouTubeReopen(t *testing.T) {
 		cookies: true, google: true,
 	}
 
-	add := Reopen(dep, &SecretsMsg{Err: nil, held: held, Key: "", kind: YouTube(), mode: modeAdd}, nil)
+	add := Reopen(dep, &SecretsMsg{Err: nil, held: held, src: nil, Key: "", kind: YouTube(), mode: modeAdd}, nil)
 	t.Cleanup(add.Release)
 
 	addForm, ok := add.own.(*youTubeForm)
@@ -96,7 +96,7 @@ func TestYouTubeReopen(t *testing.T) {
 	assert.Equal(t, youtubekind.ModeBoth, addForm.mode())
 	assert.Equal(t, designtest.BoardClientID, addForm.clientID.Text())
 
-	edit := Reopen(dep, &SecretsMsg{Err: nil, held: held, Key: designtest.YouTubeKey, kind: YouTube(), mode: modeEdit},
+	edit := Reopen(dep, &SecretsMsg{Err: nil, held: held, src: nil, Key: designtest.YouTubeKey, kind: YouTube(), mode: modeEdit},
 		boardYouTube())
 	t.Cleanup(edit.Release)
 
@@ -107,7 +107,7 @@ func TestYouTubeReopen(t *testing.T) {
 	assert.True(t, editForm.clientID.Empty(), "an edit starts again from the source")
 
 	held.google = false
-	plain := Reopen(dep, &SecretsMsg{Err: nil, held: held, Key: designtest.YouTubeKey, kind: YouTube(), mode: modeEdit},
+	plain := Reopen(dep, &SecretsMsg{Err: nil, held: held, src: nil, Key: designtest.YouTubeKey, kind: YouTube(), mode: modeEdit},
 		boardYouTube())
 	t.Cleanup(plain.Release)
 
@@ -116,7 +116,7 @@ func TestYouTubeReopen(t *testing.T) {
 	assert.Equal(t, youtubekind.ModeCookies, plainForm.mode())
 	assert.Equal(t, nameControl, plainForm.focus)
 
-	again := Reopen(dep, &SecretsMsg{Err: nil, held: nil, Key: designtest.YouTubeKey, kind: YouTube(), mode: modeSignIn},
+	again := Reopen(dep, &SecretsMsg{Err: nil, held: nil, src: nil, Key: designtest.YouTubeKey, kind: YouTube(), mode: modeSignIn},
 		boardYouTube())
 	t.Cleanup(again.Release)
 

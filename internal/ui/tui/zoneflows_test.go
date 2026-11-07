@@ -17,6 +17,7 @@ import (
 	accountdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/account"
 	stationdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/station"
 	welcomedialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/welcome"
+	tuiview "github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
 )
 
@@ -93,7 +94,7 @@ func TestFlowDialogClicks(t *testing.T) {
 
 	rig := mouseFlowRig(t, false)
 	rig.send(t, tabPress(tabSources))
-	rig.model.openAccountAdd(accountdialog.Subsonic())
+	openFlow(t, rig.model, tuiview.AddSourceMsg{Kind: accountdialog.Subsonic().Name})
 	rig.model.keepZones()
 
 	d, ok := rig.model.view.dialog.(*accountdialog.Dialog)

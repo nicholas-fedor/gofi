@@ -30,6 +30,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/lineup"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/sourcecard"
+	tuiview "github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 	sourcesview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
 )
@@ -221,7 +222,7 @@ func TestOpenYouTubeEditKeptGoogle(t *testing.T) {
 		}
 		rig.send(t, rig.model.view.sources.Open()())
 
-		cmd := rig.model.openAccountEdit(accountdialog.YouTube(), &src)
+		cmd := openFlow(t, rig.model, tuiview.EditSourceMsg{Kind: accountdialog.YouTube().Name, Source: src})
 		require.NotNil(t, cmd)
 
 		_, open := rig.model.view.dialog.(*accountdialog.Dialog)
@@ -332,13 +333,13 @@ func TestYouTubeCardButtons(t *testing.T) {
 	sources.Click(sourcesview.CardZone{Index: 0})
 
 	clicked := rig.clickMsg(t, signIn, row)
-	assert.Equal(t, signin.AgainMsg{Key: boardYouTubeKey}, clicked)
+	assertSignIn(t, boardYouTubeKey, clicked)
 	assert.Equal(t, at, sources.Cursor(), "the click focuses the card")
 
 	enter, handled := sources.Key(keymap.Enter, "")
 	require.True(t, handled)
 	require.NotNil(t, enter)
-	assert.Equal(t, signin.AgainMsg{Key: boardYouTubeKey}, enter(), "enter presses Sign in")
+	assertSignIn(t, boardYouTubeKey, enter())
 
 	for _, press := range []func() tea.Cmd{
 		func() tea.Cmd {
@@ -374,4 +375,19 @@ func TestYouTubeCardCountsListedPlaylists(t *testing.T) {
 
 	m.view.sources.Draw(cv, &area, nil, pal)
 	assert.Contains(t, cv.Plain(), "3 playlists")
+}
+
+// assertSignIn checks that msg asks for the sign-in to the source with key again, with the
+// source's account.
+//
+// Parameters:
+//   - t: the test.
+//   - key: the source's key.
+//   - msg: the message.
+func assertSignIn(t *testing.T, key string, msg tea.Msg) {
+	t.Helper()
+
+	asked, ok := msg.(tuiview.SignInSourceMsg)
+	require.True(t, ok, "%T asks for no sign-in", msg)
+	assert.Equal(t, key, asked.Source.Key)
 }

@@ -155,8 +155,6 @@ func (m *Model) sourceOutcome(msg tea.Msg) (tea.Cmd, bool) {
 		return m.landEdit(&msg), true
 	case signin.SourceRenamedMsg:
 		return m.landRename(&msg), true
-	case accountdialog.SecretsMsg:
-		return m.landAccountSecrets(&msg), true
 	default:
 		return nil, accountdialog.StopStrayStart(msg, m.view.dialog)
 	}

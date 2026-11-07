@@ -13,6 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/menu"
 )
 
@@ -34,7 +35,7 @@ func TestSourcesClick(t *testing.T) {
 	cmd, ok = s.Click(ButtonZone{Label: signin.SignInCopy, Index: 3})
 	assert.True(t, ok)
 	require.NotNil(t, cmd)
-	assert.Equal(t, signin.AgainMsg{Key: designtest.PlexKey}, cmd())
+	assertSignIn(t, designtest.PlexKey, cmd())
 	assert.Equal(t, 3, s.Cursor(), "the click focuses the card")
 
 	cmd, ok = s.Click(ButtonZone{Label: signin.TestCopy, Index: 1})
@@ -140,7 +141,7 @@ func TestSourcesMenuPointer(t *testing.T) {
 	cmd, ok = s.Click(KindZone{Index: 2})
 	require.True(t, ok)
 	require.NotNil(t, cmd)
-	assert.Equal(t, AddMsg{Kind: boardKinds()[2].Name}, cmd())
+	assert.Equal(t, view.AddSourceMsg{Kind: boardKinds()[2].Name}, cmd())
 	assert.False(t, s.MenuOpen())
 
 	s.cursor = 1

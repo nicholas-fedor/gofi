@@ -17,6 +17,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 )
 
 // TestMenuKeys covers the keys of the open add source menu:
@@ -59,7 +60,7 @@ func TestMenuKeys(t *testing.T) {
 
 	assert.False(t, s.Removing(), "x waits for the menu rather than asking to remove a source")
 
-	assert.Equal(t, AddMsg{Kind: accounts.KindPlex}, s.menuKey(keymap.Enter)())
+	assert.Equal(t, view.AddSourceMsg{Kind: accounts.KindPlex}, s.menuKey(keymap.Enter)())
 	assert.False(t, s.MenuOpen(), "enter closes the menu")
 
 	for _, closer := range []string{keymap.Esc, keymap.New} {
@@ -75,7 +76,7 @@ func TestMenuKeys(t *testing.T) {
 	require.NotNil(t, cmd)
 	assert.Equal(t, tea.QuitMsg{}, cmd(), "q quits from the menu")
 
-	assert.Equal(t, AddMsg{Kind: accounts.KindYouTube}, s.pick(4)())
+	assert.Equal(t, view.AddSourceMsg{Kind: accounts.KindYouTube}, s.pick(4)())
 	assert.False(t, s.MenuOpen())
 
 	s.OpenMenu()

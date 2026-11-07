@@ -37,6 +37,9 @@ type Dialog struct {
 	pick func(index int) error
 	// own is the kind's own form, which an add or an edit shows in place of the fields, or nil.
 	own formHook
+	// src is the source the dialog signs in to again or edits, as it opened on it, or nil for an
+	// add.
+	src *signindialog.Source
 	// key is the key of the source the dialog signs in to again or edits, or "" for an add.
 	key string
 	// title is the dialog's title.
@@ -160,6 +163,7 @@ func NewEdit(deps Deps, kind Kind, src *signindialog.Source) *Dialog {
 	dlg := newDialog(deps, kind)
 
 	dlg.mode, dlg.key, dlg.title, dlg.action = modeEdit, src.Key, signindialog.EditTitleCopy+src.Name, dialog.SaveCopy
+	dlg.src = new(*src)
 	dlg.name, dlg.stored, dlg.was = form.NewInput(src.Name), src.User, src.Name
 	dlg.openOn(src.Method)
 	dlg.fill(src)
@@ -185,6 +189,7 @@ func NewSignIn(deps Deps, kind Kind, src *signindialog.Source) *Dialog {
 	dlg := newDialog(deps, kind)
 
 	dlg.mode, dlg.key, dlg.action = modeSignIn, src.Key, signindialog.SignInCopy
+	dlg.src = new(*src)
 	dlg.openOn(src.Method)
 	dlg.fill(src)
 
@@ -239,7 +244,7 @@ func newDialog(deps Deps, kind Kind) *Dialog {
 	}
 
 	dlg := &Dialog{
-		expires: time.Time{}, deps: deps, cancel: nil, pick: nil, own: nil, flow: nil, kind: kind, key: "",
+		expires: time.Time{}, deps: deps, cancel: nil, pick: nil, own: nil, src: nil, flow: nil, kind: kind, key: "",
 		title: kind.Title, action: signindialog.AddSourceCopy, code: "", stored: "", was: "",
 		status: form.Status{Text: "", Tone: form.ToneNone}, name: form.NewInput(""), names: names,
 		inputs: inputs, choices: nil, focus: form.Focus{At: 0, Count: 0}, gen: 0, method: 0, signsIn: -1, choice: 0,

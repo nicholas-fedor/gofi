@@ -70,6 +70,9 @@ type Deps struct {
 	Logins func(key string) (youtubekind.Login, bool)
 	// Tools checks yt-dlp and finds the browsers for the YouTube form.
 	Tools Tools
+	// Listed reports whether gofi still lists the source with key, which a dialog that handed
+	// over to the secrets store needs to open again. Listed is nil to list every source.
+	Listed func(key string) bool
 	// Run turns work into a command that runs outside the update loop.
 	Run func(fn func(ctx context.Context) tea.Msg) tea.Cmd
 	// Now reads the clock a code's countdown counts with. Only a code the service says expires

@@ -53,7 +53,7 @@ func TestOpenSignIn(t *testing.T) {
 
 	rig, _, plexLinker := signInRig(t)
 
-	start := rig.model.openSignIn(designtest.PlexKey)
+	start := openFlow(t, rig.model, signInAsk(t, rig.model, designtest.PlexKey))
 	require.NotNil(t, start, "Link Plex asks for a code as it opens")
 
 	plexDlg, ok := rig.model.view.dialog.(*accountdialog.Dialog)
@@ -92,7 +92,7 @@ func TestOpenFlowsWithout(t *testing.T) {
 	rig.model.opts.SignIn = nil
 
 	for _, key := range []string{designtest.PlexKey, designtest.JellyfinKey, designtest.ServerKey} {
-		assert.Nil(t, rig.model.openSignIn(key))
+		assert.Nil(t, openFlow(t, rig.model, signInAsk(t, rig.model, key)))
 	}
 
 	assert.Nil(t, rig.model.view.dialog)

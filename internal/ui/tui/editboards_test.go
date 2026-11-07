@@ -50,7 +50,10 @@ func editBoard(t *testing.T, vw *view, board string) bool {
 		require.True(t, ok)
 
 		vw.dialog = accountdialog.NewEdit(accountdialog.Deps{Accounts: nil, Run: testRun(t)},
-			accountdialog.Subsonic(), signinSource(&src, vw.sources.Server(designtest.ServerKey)))
+			accountdialog.Subsonic(), &signin.Source{
+				Key: src.Key, Name: src.Name, URL: vw.sources.Server(designtest.ServerKey).URL,
+				User: vw.sources.Server(designtest.ServerKey).User, Method: vw.sources.Server(designtest.ServerKey).Method,
+			})
 	case "flow-edit-navidrome-120x36-api-key":
 		boardSources(t).show(vw)
 

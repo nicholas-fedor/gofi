@@ -57,8 +57,9 @@ func (m *Model) parts() []part {
 }
 
 // navigate takes the views' asks to show another place: the artist a search found or a favorite
-// names, the way back from an artist's albums, a favorite album, and another active source. It
-// also takes the changes the Sources view made to the source list.
+// names, the way back from an artist's albums, a favorite album, another active source, and the
+// Settings view's Library section. It also takes the changes the Sources view made to the source
+// list.
 //
 // Parameters:
 //   - msg: the message.
@@ -76,6 +77,8 @@ func (m *Model) navigate(msg tea.Msg) (tea.Cmd, bool) {
 		return m.openAlbum(&msg.Album), true
 	case tuiview.ActivateSourceMsg:
 		return m.activateSource(msg), true
+	case tuiview.LibrarySettingsMsg:
+		return m.openLibrarySettings(), true
 	case sourcesview.ChangedMsg:
 		return m.sourcesChanged(msg), true
 	default:

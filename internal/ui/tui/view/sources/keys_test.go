@@ -12,6 +12,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/help"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 )
 
 // TestSourcesKeyMoves covers the list keys moving the focus between the cards and staying on
@@ -76,7 +77,7 @@ func TestSourcesKeyAdd(t *testing.T) {
 	cmd, ok = s.Key(keymap.Enter, "")
 	require.True(t, ok)
 	require.NotNil(t, cmd)
-	assert.Equal(t, AddMsg{Kind: boardKinds()[0].Name}, cmd())
+	assert.Equal(t, view.AddSourceMsg{Kind: boardKinds()[0].Name}, cmd())
 }
 
 // TestHelp covers the SOURCES group the help overlay names: the view keys in the order of the

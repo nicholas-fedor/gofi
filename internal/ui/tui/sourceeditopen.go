@@ -6,10 +6,7 @@ package tui
 import (
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/nicholas-fedor/gofi/internal/source"
-	accountdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/account"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
-	tuiview "github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 	settingsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/settings"
 )
 
@@ -61,61 +58,6 @@ func (m *Model) landRename(msg *signin.SourceRenamedMsg) tea.Cmd {
 	src.Name = msg.Account.DisplayName()
 
 	return m.replaceSource(&src)
-}
-
-// openEdit opens what the Edit button of a source's card opens. For the local files, that is the
-// Settings view's Library section, where the music folders live. Some sources open their Edit
-// dialog at once. Their edit keeps every credential, such as SoundCloud's rename, or reaches the
-// secrets store only for a sign-in its form offers, such as YouTube's. Any other source opens its
-// Edit dialog once the secrets store its credentials live in is open.
-//
-// Parameters:
-//   - key: the source's key.
-//
-// Returns:
-//   - tea.Cmd: the command the Settings view or the dialog starts as it opens, or nil.
-func (m *Model) openEdit(key string) tea.Cmd {
-	src, ok := m.lineup.ByKey(key)
-
-	switch {
-	case !ok:
-		return nil
-	case src.Key == source.LocalKey:
-		return m.openLibrarySettings()
-	default:
-		// The account dialog's kinds open below.
-	}
-
-	kind, ok := accountdialog.Named(src.Kind)
-	if ok && !kind.EditOpensStore() {
-		return m.openAccountEdit(kind, signinSource(&src, m.view.sources.Server(key)))
-	}
-
-	return tuiview.Ask(tuiview.SecretsMsg{Then: accountEditMsg{key: key}, Err: nil})
-}
-
-// openEditFlow opens the Edit dialog of a source by its kind, once the secrets store is open. It is
-// the account dialog of a kind whose edit opens the store first. The address and user are filled in
-// from the Sources view's cards. A source the model has nothing to edit with, or no longer lists,
-// opens nothing.
-//
-// Parameters:
-//   - key: the source's key.
-//
-// Returns:
-//   - tea.Cmd: the command the dialog starts as it opens, or nil.
-func (m *Model) openEditFlow(key string) tea.Cmd {
-	src, ok := m.lineup.ByKey(key)
-	if !ok {
-		return nil
-	}
-
-	kind, ok := accountdialog.Named(src.Kind)
-	if !ok || !kind.EditOpensStore() {
-		return nil
-	}
-
-	return m.openAccountEdit(kind, signinSource(&src, m.view.sources.Server(key)))
 }
 
 // openLibrarySettings opens the Settings view on its Library section, with the focus on its

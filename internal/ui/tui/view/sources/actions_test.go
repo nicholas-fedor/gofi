@@ -18,6 +18,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/sourcecard"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
 )
 
@@ -147,7 +148,7 @@ func TestSourcesEnter(t *testing.T) {
 
 	cmd, _ = s.Key(keymap.Enter, "")
 	require.NotNil(t, cmd)
-	assert.Equal(t, signin.AgainMsg{Key: designtest.PlexKey}, cmd())
+	assertSignIn(t, designtest.PlexKey, cmd())
 }
 
 // TestSourcesToggle covers i putting the focused source in search or leaving it out, the
@@ -272,13 +273,15 @@ func TestSourcesButtons(t *testing.T) {
 	cmd, ok := s.Key(keymap.Edit, "")
 	assert.True(t, ok)
 	require.NotNil(t, cmd)
-	assert.Equal(t, EditAskMsg{Key: source.LocalKey}, cmd(), "the local files' Edit")
+	assert.Equal(t, view.LibrarySettingsMsg{}, cmd(), "the local files' Edit")
 	assert.Nil(t, s.pressButton(dialog.RemoveCopy), "the local files cannot be removed")
 
 	s.cursor = 2
 	cmd = s.pressButton(editButtonCopy)
 	require.NotNil(t, cmd)
-	assert.Equal(t, EditAskMsg{Key: designtest.ServerKey}, cmd())
+	edit, ok := cmd().(view.EditSourceMsg)
+	require.True(t, ok)
+	assert.Equal(t, designtest.ServerKey, edit.Source.Key)
 
 	assert.Nil(t, s.pressButton(dialog.RemoveCopy))
 	assert.Equal(t, designtest.ServerKey, s.removing)
@@ -286,11 +289,26 @@ func TestSourcesButtons(t *testing.T) {
 	s.removing = ""
 	cmd = s.pressButton(signin.SignInCopy)
 	require.NotNil(t, cmd)
-	assert.Equal(t, signin.AgainMsg{Key: designtest.ServerKey}, cmd())
+	assertSignIn(t, designtest.ServerKey, cmd())
 
 	landed(t, s, s.pressButton(signin.TestCopy))
 	assert.Equal(t, 1, server.Tests)
 
 	empty := testState(t, nil)
 	assert.Nil(t, empty.pressButton(editButtonCopy))
+}
+
+// assertSignIn checks that msg asks for the sign-in to the source with key again, with the
+// source's account.
+//
+// Parameters:
+//   - t: the test.
+//   - key: the source's key.
+//   - msg: the message.
+func assertSignIn(t *testing.T, key string, msg tea.Msg) {
+	t.Helper()
+
+	asked, ok := msg.(view.SignInSourceMsg)
+	require.True(t, ok, "%T asks for no sign-in", msg)
+	assert.Equal(t, key, asked.Source.Key)
 }

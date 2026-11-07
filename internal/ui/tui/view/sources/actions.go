@@ -10,6 +10,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/sourcecard"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
 )
@@ -172,7 +173,7 @@ func (s *State) landTest(msg *testedMsg) {
 // at all times, beside Test. The local files have no button.
 //
 // Returns:
-//   - tea.Cmd: the test, the command delivering a [signin.AgainMsg], or nil.
+//   - tea.Cmd: the test, the ask for the source's sign-in, or nil.
 func (s *State) press() tea.Cmd {
 	src, ok := s.FocusedSource()
 	if !ok || src.Local {
@@ -198,7 +199,7 @@ func (s *State) press() tea.Cmd {
 //   - label: the button's label.
 //
 // Returns:
-//   - tea.Cmd: the test, the command delivering a [signin.AgainMsg] or an [EditAskMsg], or nil.
+//   - tea.Cmd: the test, the ask for the source's sign-in or edit, or nil.
 func (s *State) pressButton(label string) tea.Cmd {
 	src, ok := s.FocusedSource()
 	if !ok {
@@ -208,12 +209,14 @@ func (s *State) pressButton(label string) tea.Cmd {
 	key := src.Key
 
 	switch {
+	case label == editButtonCopy && src.Local:
+		return view.Ask(view.LibrarySettingsMsg{})
 	case label == editButtonCopy:
-		return view.Ask(EditAskMsg{Key: key})
+		return view.Ask(view.EditSourceMsg{Kind: src.Kind, Source: s.account(&src)})
 	case src.Local:
 		return nil
 	case label == signin.SignInCopy:
-		return view.Ask(signin.AgainMsg{Key: key})
+		return s.signIn(key)
 	case label == dialog.RemoveCopy:
 		s.ask()
 
@@ -221,6 +224,38 @@ func (s *State) pressButton(label string) tea.Cmd {
 	default:
 		return s.testFocused()
 	}
+}
+
+// account returns a source as the account dialog shows it, with the address and user its card
+// shows.
+//
+// Parameters:
+//   - src: the source.
+//
+// Returns:
+//   - signin.Source: the source's account.
+func (s *State) account(src *sourcecard.Source) signin.Source {
+	details := s.Server(src.Key)
+
+	return signin.Source{Key: src.Key, Name: src.Name, URL: details.URL, User: details.User, Method: details.Method}
+}
+
+// signIn asks for the sign-in to a source again, as its card's Sign in button and the account
+// dialog's Link again ask for it.
+//
+// Parameters:
+//   - key: the source's key.
+//
+// Returns:
+//   - tea.Cmd: the ask, or nil when the view lists no source with key.
+func (s *State) signIn(key string) tea.Cmd {
+	for _, src := range s.Sources() {
+		if src.Key == key {
+			return view.Ask(view.SignInSourceMsg{Kind: src.Kind, Source: s.account(&src)})
+		}
+	}
+
+	return nil
 }
 
 // testFocused checks the server of the focused card, as Test does.

@@ -6,6 +6,7 @@ package tui
 import (
 	tea "charm.land/bubbletea/v2"
 
+	accountdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/account"
 	confirmdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/confirm"
 	folderdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/folder"
 	keyringdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/keyring"
@@ -27,13 +28,13 @@ type dialogSpec func(m *Model, msg tea.Msg) (tea.Cmd, bool)
 //   - []dialogSpec: the dialogs.
 func dialogSpecs() []dialogSpec {
 	return []dialogSpec{
-		(*Model).sourceAsk, (*Model).themeAsk,
+		(*Model).themeAsk,
 	}
 }
 
 // viewDialogs returns the specs of the dialogs whose packages own them, each opened over the
-// views' runtime: the secrets gate, the confirmation, and the scrobbling services', the music
-// folders', the playlists' and the stations' dialogs.
+// views' runtime: the secrets gate, the confirmation, and the sources', the scrobbling services',
+// the music folders', the playlists' and the stations' dialogs.
 //
 // Returns:
 //   - []tuiview.DialogSpec: the specs.
@@ -58,8 +59,19 @@ func (m *Model) viewDialogs() []tuiview.DialogSpec {
 
 	linker := m.opts.Hooks.Scrobble
 
+	accounts := accountdialog.Deps{
+		Parent: nil, Accounts: m.opts.SignIn, Logins: m.view.sources.YouTubeLogin, Tools: m.opts.YouTube,
+		Listed: func(key string) bool {
+			_, ok := m.lineup.ByKey(key)
+
+			return ok
+		},
+		Run: nil, Now: nil,
+	}
+
 	return []tuiview.DialogSpec{
-		keyringdialog.Spec(gate), confirmdialog.Spec(), lastfmdialog.Spec(linker), listenbrainzdialog.Spec(linker),
+		keyringdialog.Spec(gate), accountdialog.Spec(accounts), confirmdialog.Spec(), lastfmdialog.Spec(linker),
+		listenbrainzdialog.Spec(linker),
 		folderdialog.Spec(), playlistname.Spec(names), stationdialog.Spec(kept),
 		stationimport.Spec(importer),
 	}

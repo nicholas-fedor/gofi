@@ -9,21 +9,9 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 )
-
-// AddMsg asks the caller for the add flow of a kind of source, which the add source menu picked.
-type AddMsg struct {
-	// Kind is the kind, as the accounts manager names it, such as jellyfin.
-	Kind string
-}
-
-// EditAskMsg asks the caller for the edit dialog of a source, or for the Settings view's
-// Library section for the local files.
-type EditAskMsg struct {
-	// Key is the key of the source.
-	Key string
-}
 
 // ChangedMsg tells the caller that the source list changed: a source joined or left search, or
 // was removed. The search asks the new list from its next query.
@@ -88,7 +76,8 @@ func (s *State) Open() tea.Cmd {
 // Update takes in the outcome of one of the view's calls. A failed call is logged and changes
 // nothing. A test sets the source's status. A change of search or a removal changes the source
 // list, and tells the caller so. Once credentials go to another store, the view reads its details
-// again.
+// again. An ask to sign in to a source again, as the account dialog's Link again sends it, asks
+// with the source's account.
 //
 // Parameters:
 //   - msg: the message.
@@ -110,6 +99,8 @@ func (s *State) Update(msg tea.Msg) (tea.Cmd, bool) {
 		return s.landSearch(&msg), true
 	case view.StoreChangedMsg:
 		return s.Open(), true
+	case signin.AgainMsg:
+		return s.signIn(msg.Key), true
 	case removedMsg:
 		return s.landRemoval(&msg), true
 	default:

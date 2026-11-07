@@ -181,11 +181,11 @@ func (m *Model) welcomeKey(key, text string) tea.Cmd {
 func (m *Model) welcomeAct(cmd tea.Cmd, action welcomedialog.Action) tea.Cmd {
 	switch action {
 	case welcomedialog.OpensJellyfin:
-		return tea.Batch(cmd, addAccount(accountdialog.Jellyfin()))
+		return tea.Batch(cmd, tuiview.Ask(tuiview.AddSourceMsg{Kind: accountdialog.Jellyfin().Name}))
 	case welcomedialog.OpensNavidrome:
-		return tea.Batch(cmd, addAccount(accountdialog.Subsonic()))
+		return tea.Batch(cmd, tuiview.Ask(tuiview.AddSourceMsg{Kind: accountdialog.Subsonic().Name}))
 	case welcomedialog.OpensPlex:
-		return tea.Batch(cmd, addAccount(accountdialog.Plex()))
+		return tea.Batch(cmd, tuiview.Ask(tuiview.AddSourceMsg{Kind: accountdialog.Plex().Name}))
 	case welcomedialog.OpensStation:
 		return tea.Batch(cmd, tuiview.Ask(tuiview.AddStationMsg{}))
 	case welcomedialog.Closes:

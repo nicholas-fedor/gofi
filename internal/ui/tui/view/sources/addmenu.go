@@ -83,7 +83,7 @@ func (s *State) menuKey(key string) tea.Cmd {
 			return nil
 		}
 
-		return view.Ask(AddMsg{Kind: kinds[max(min(s.adding.cursor, len(kinds)-1), 0)].Name})
+		return view.Ask(view.AddSourceMsg{Kind: kinds[max(min(s.adding.cursor, len(kinds)-1), 0)].Name})
 	case keymap.Esc, keymap.New:
 		s.adding.open = false
 	default:

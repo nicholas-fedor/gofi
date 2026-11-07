@@ -49,14 +49,14 @@ func editRig(t *testing.T) *flowRig {
 }
 
 // TestOpenEdit covers what Edit opens for each source: the Settings view's Library section for
-// the local files, and the Edit dialog of each kind, through the message the cards send. A key
-// the sources do not hold opens nothing, and so does a server without an editor.
+// the local files, and the Edit dialog of each kind, through the message the cards send. A server
+// without an editor opens nothing.
 func TestOpenEdit(t *testing.T) {
 	t.Parallel()
 
 	rig := editRig(t)
 
-	rig.send(t, sourcesview.EditAskMsg{Key: source.LocalKey})
+	rig.send(t, editAsk(t, rig.model, source.LocalKey))
 	require.NotNil(t, rig.model.view.settings)
 	assert.Equal(t, "Library", rig.model.view.settings.Crumb())
 
@@ -76,19 +76,15 @@ func TestOpenEdit(t *testing.T) {
 	}
 
 	for _, tt := range tests {
-		rig.send(t, sourcesview.EditAskMsg{Key: tt.key})
+		rig.send(t, editAsk(t, rig.model, tt.key))
 		assert.IsType(t, tt.want, rig.model.view.dialog, tt.key)
 		rig.model.closeDialog()
 	}
 
-	rig.send(t, sourcesview.EditAskMsg{Key: "nowhere:1"})
-	assert.Nil(t, rig.model.view.dialog)
-	assert.Nil(t, rig.model.openEditFlow("nowhere:1"))
-
 	rig.model.opts.SignIn = nil
-	rig.send(t, sourcesview.EditAskMsg{Key: "zed:9"})
+	rig.send(t, editAsk(t, rig.model, "zed:9"))
 	assert.Nil(t, rig.model.view.dialog, "no editor, no edit")
-	assert.Nil(t, rig.model.openEditFlow(boardYouTubeKey), "YouTube edits through the same accounts")
+	assert.Nil(t, openFlow(t, rig.model, editAsk(t, rig.model, boardYouTubeKey)), "YouTube edits through the same accounts")
 }
 
 // TestLandEdit covers a saved edit taking the old source's place among the sources by its new name.
@@ -126,13 +122,13 @@ func TestOpenYouTubeEdit(t *testing.T) {
 
 	rig.model.lineup.Add(&src)
 
-	assert.Nil(t, rig.model.openEdit(src.Key))
+	assert.Nil(t, openFlow(t, rig.model, editAsk(t, rig.model, src.Key)))
 	assert.Nil(t, rig.model.view.dialog)
 
 	useYouTube(&rig.model.opts, rig.accts, newFakeYouTube(t))
 	landCookiesLogin(t, rig)
 
-	assert.NotNil(t, rig.model.openEdit(src.Key), "the edit opens at once, without the secrets store")
+	assert.NotNil(t, openFlow(t, rig.model, editAsk(t, rig.model, src.Key)), "the edit opens at once, without the secrets store")
 
 	d, ok := rig.model.view.dialog.(*accountdialog.Dialog)
 	require.True(t, ok)
