@@ -4,10 +4,14 @@
 package plex
 
 import (
+	"fmt"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/signin"
+	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
 // TestChoose covers picking the server to add:
@@ -66,4 +70,15 @@ func TestChoose(t *testing.T) {
 			assert.Equal(t, tt.want, got)
 		})
 	}
+}
+
+// TestSeveralServersCategory covers an account with several servers falling in the category the
+// frontends word it by, with the message it has always had, and a revoked sign-in matching a
+// sign-in failure.
+func TestSeveralServersCategory(t *testing.T) {
+	t.Parallel()
+
+	require.ErrorIs(t, fmt.Errorf("add: %w", ErrSeveralServers), signin.ErrSeveralChoices)
+	assert.Equal(t, "the Plex account has several servers", ErrSeveralServers.Error())
+	require.ErrorIs(t, ErrSignedOut, source.ErrSignIn)
 }

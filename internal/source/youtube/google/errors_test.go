@@ -5,6 +5,7 @@ package google
 
 import (
 	"errors"
+	"fmt"
 	"net/http"
 	"strings"
 	"testing"
@@ -96,9 +97,29 @@ func TestCut(t *testing.T) {
 	assert.Equal(t, strings.Repeat("é", messageLimit)+"…", cut(strings.Repeat("é", messageLimit+5)))
 }
 
-// TestCodeExpiredCategory covers an expired device code reading as an expired sign-in code.
+// TestCodeExpiredCategory covers each failure of a Google sign-in falling in the category the
+// frontends word it by, wrapped or not, with the message it has always had.
 func TestCodeExpiredCategory(t *testing.T) {
 	t.Parallel()
 
-	require.ErrorIs(t, ErrCodeExpired, signin.ErrCodeExpired)
+	tests := []struct {
+		err      error
+		category error
+		text     string
+	}{
+		{ErrCodeExpired, signin.ErrCodeExpired, "the Google code expired"},
+		{ErrDenied, signin.ErrDenied, "the sign-in was refused in the Google account"},
+		{ErrInvalidClient, signin.ErrInvalidClient, "the OAuth client was refused: check the client ID and secret, " +
+			"and that the client's type is TVs and Limited Input devices"},
+		{ErrAPIDisabled, signin.ErrAPIDisabled, "the YouTube Data API v3 is not enabled in the Google Cloud project"},
+		{ErrQuota, signin.ErrQuota, "the Google Cloud project used up its YouTube Data API quota for today"},
+	}
+
+	for _, tt := range tests {
+		wrapped := fmt.Errorf("sign in: %w", tt.err)
+
+		require.ErrorIs(t, wrapped, tt.category, tt.text)
+		require.ErrorIs(t, wrapped, tt.err, tt.text)
+		assert.Equal(t, tt.text, tt.err.Error())
+	}
 }

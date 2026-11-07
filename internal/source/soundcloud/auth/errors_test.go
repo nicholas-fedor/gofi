@@ -4,6 +4,7 @@
 package auth
 
 import (
+	"fmt"
 	"io"
 	"net/http"
 	"strings"
@@ -11,6 +12,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/signin"
 )
 
 // readCloser returns a body that reads text.
@@ -68,4 +71,34 @@ func TestTokenFailure(t *testing.T) {
 	require.ErrorAs(t, long, &signInErr)
 	assert.Empty(t, signInErr.Code)
 	assert.Equal(t, "SoundCloud's sign-in answered HTTP 400", long.Error())
+}
+
+// TestFailureCategories covers each failure of a SoundCloud sign-in falling in the category the
+// frontends word it by, wrapped or not, with the message it has always had.
+func TestFailureCategories(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		err      error
+		category error
+		text     string
+	}{
+		{ErrCodeRefused, signin.ErrCodeRefused, "SoundCloud refused the sign-in: sign in again, with the redirect " +
+			"address registered in the app"},
+		{ErrInvalidClient, signin.ErrInvalidClient, "SoundCloud refused the app: check the client ID and secret"},
+		{ErrRateLimited, signin.ErrRateLimited, "SoundCloud is limiting this app's requests or plays for now: try " +
+			"again later"},
+		{ErrDenied, signin.ErrDenied, "the sign-in was refused on SoundCloud"},
+		{ErrState, signin.ErrOtherSignIn, "the address is not from this sign-in: its state does not match"},
+		{ErrNoCode, signin.ErrOtherSignIn, "the address holds no sign-in code"},
+		{ErrNotRedirect, signin.ErrBadRedirect, "the address is not the sign-in's redirect address"},
+	}
+
+	for _, tt := range tests {
+		wrapped := fmt.Errorf("sign in: %w", tt.err)
+
+		require.ErrorIs(t, wrapped, tt.category, tt.text)
+		require.ErrorIs(t, wrapped, tt.err, tt.text)
+		assert.Equal(t, tt.text, tt.err.Error())
+	}
 }
