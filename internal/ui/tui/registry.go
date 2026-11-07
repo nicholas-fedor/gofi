@@ -4,6 +4,8 @@
 package tui
 
 import (
+	"strconv"
+
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/lineup"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
@@ -16,6 +18,9 @@ import (
 	sourcesview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/tracks"
 )
+
+// tab is one of the library sections in the tab strip.
+type tab int
 
 // tabSpec is one tab of the strip and the sidebar: what it is called, what the sidebar counts while
 // it shows, and its view, which the TUI opens, sizes, keys, draws and asks for its row.
@@ -38,6 +43,24 @@ type tabSpec struct {
 	// it again while it shows.
 	browses bool
 }
+
+// Tabs, in the order of the tab strip and the sidebar. Their number is the key that opens them.
+const (
+	// tabArtists browses artists.
+	tabArtists tab = iota + 1
+	// tabAlbums lists albums.
+	tabAlbums
+	// tabTracks lists tracks.
+	tabTracks
+	// tabPlaylists lists the playlists of one source.
+	tabPlaylists
+	// tabQueue shows the play queue.
+	tabQueue
+	// tabRadio lists radio stations.
+	tabRadio
+	// tabSources lists music sources.
+	tabSources
+)
 
 // tabSpecs returns every tab, in the order of the strip and the sidebar.
 //
@@ -140,4 +163,26 @@ func (vw *view) countKind() lineup.Kind {
 	}
 
 	return lineup.Albums
+}
+
+// key returns the key that opens the tab.
+//
+// Returns:
+//   - string: the tab's number.
+func (t tab) key() string {
+	return strconv.Itoa(int(t))
+}
+
+// tabs returns every tab in strip order, which is the order of their numbers.
+//
+// Returns:
+//   - []tab: the tabs.
+func tabs() []tab {
+	every := make([]tab, 0, int(tabSources))
+
+	for each := tabArtists; each <= tabSources; each++ {
+		every = append(every, each)
+	}
+
+	return every
 }

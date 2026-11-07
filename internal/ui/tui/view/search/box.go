@@ -30,13 +30,13 @@ type Box struct {
 const (
 	// glyphInputEdge marks the left edge of the search box while it is the search input.
 	glyphInputEdge = "▎"
-	// ShortPlaceholder is the hint in a search box too narrow for "Search artists, albums,
+	// shortPlaceholder is the hint in a search box too narrow for "Search artists, albums,
 	// tracks…", such as the one a long breadcrumb pushes right.
-	ShortPlaceholder = "Search…"
+	shortPlaceholder = "Search…"
 	// placeholder is the hint in the empty search box.
 	placeholder = "Search artists, albums, tracks…"
-	// Padding is the search box width not available to the placeholder.
-	Padding = 4
+	// padding is the search box width not available to the placeholder.
+	padding = 4
 	// textCol is where the placeholder starts within the search box, after the slash.
 	textCol = 3
 	// scopeGap is the space between the caret and the scope, at the least.
@@ -45,7 +45,7 @@ const (
 	scopeEndGap = 1
 )
 
-// DrawBox draws the search box on the header row. Closed, it shows the slash and the
+// Draw draws the search box on the header row. Closed, it shows the slash and the
 // placeholder, cut short when the box is narrow. Open, it shows an edge in the accent color, the
 // slash, the query and the caret. At its right it shows the scope, a find's kind and a menu
 // arrow. The scope is cut short where the box is too narrow for them, so the kind shows whole.
@@ -56,17 +56,16 @@ const (
 //   - cv: the canvas to draw on.
 //   - col: the first column of the box.
 //   - end: the column just right of the box.
-//   - box: what the box shows.
 //   - pal: the styles to draw with.
-func DrawBox(cv *canvas.Canvas, col, end int, box *Box, pal *style.Palette) {
+func (b Box) Draw(cv *canvas.Canvas, col, end int, pal *style.Palette) {
 	cv.Fill(col, 0, end-col, 1, pal.Style(theme.Text, theme.SurfaceAlt, false))
 	cv.Text(col+1, 0, "/", pal.Style(theme.Accent, theme.SurfaceAlt, true), 1)
 
 	start := col + textCol
 
-	if !box.open {
+	if !b.open {
 		hint := pal.Style(theme.TextDim, theme.SurfaceAlt, false)
-		cv.Text(start, 0, placeholderFor(end-col-Padding), hint, -1)
+		cv.Text(start, 0, placeholderFor(end-col-padding), hint, -1)
 
 		return
 	}
@@ -75,25 +74,33 @@ func DrawBox(cv *canvas.Canvas, col, end int, box *Box, pal *style.Palette) {
 	cv.Text(col, 0, glyphInputEdge, accent, 1)
 
 	kind := ""
-	if box.kind != "" {
-		kind = style.Separator + box.kind
+	if b.kind != "" {
+		kind = style.Separator + b.kind
 	}
 
 	// The scope, the kind and the arrow take up to half the box, so the query keeps the rest.
-	scope := canvas.Fit(box.scope, (end-col)/layout.Halves-canvas.Width(kind+style.MenuArrow)) + kind + style.MenuArrow
+	scope := canvas.Fit(b.scope, (end-col)/layout.Halves-canvas.Width(kind+style.MenuArrow)) + kind + style.MenuArrow
 	scopeCol := end - scopeEndGap - canvas.Width(scope)
 	cv.Text(scopeCol, 0, scope, pal.Style(theme.TextMuted, theme.SurfaceAlt, false), -1)
 	cv.Mark(scopeCol, 0, canvas.Width(scope), 1, ScopeZone{})
 
-	query := canvas.FitTail(box.query, scopeCol-scopeGap-style.CaretCells-start)
+	query := canvas.FitTail(b.query, scopeCol-scopeGap-style.CaretCells-start)
 	caretCol := start + cv.Text(start, 0, query, pal.Style(theme.Text, theme.SurfaceAlt, false), -1)
 
 	caret := pal.Style(theme.TextDim, theme.SurfaceAlt, false)
-	if box.typing {
+	if b.typing {
 		caret = accent
 	}
 
 	cv.Text(caretCol, 0, style.GlyphCaret, caret, style.CaretCells)
+}
+
+// Least returns the narrowest the box may be, which still shows its short placeholder, Search….
+//
+// Returns:
+//   - int: the width, in cells.
+func (Box) Least() int {
+	return padding + canvas.Width(shortPlaceholder)
 }
 
 // placeholderFor returns the hint of an empty search box.
@@ -102,12 +109,12 @@ func DrawBox(cv *canvas.Canvas, col, end int, box *Box, pal *style.Palette) {
 //   - room: how many cells the hint may take.
 //
 // Returns:
-//   - string: "Search artists, albums, tracks…" when it fits, or else ShortPlaceholder, cut to
+//   - string: "Search artists, albums, tracks…" when it fits, or else shortPlaceholder, cut to
 //     room.
 func placeholderFor(room int) string {
 	if canvas.Width(placeholder) <= room {
 		return placeholder
 	}
 
-	return canvas.Fit(ShortPlaceholder, room)
+	return canvas.Fit(shortPlaceholder, room)
 }

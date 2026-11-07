@@ -4,8 +4,6 @@
 package tui
 
 import (
-	"fmt"
-
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/chrome"
@@ -121,22 +119,4 @@ func drawQueueArea(cv *canvas.Canvas, st *playback.State, vw *view, divider int,
 	}
 
 	player.DrawQueueArea(cv, st, vw.cursor, divider, chrome.PlayerZones(), pal)
-}
-
-// drawTooSmall draws the message shown below the minimum window size.
-//
-// Parameters:
-//   - cv: the canvas to draw on.
-//   - pal: the styles to draw with.
-func drawTooSmall(cv *canvas.Canvas, pal *style.Palette) {
-	// Rows of the message.
-	const (
-		nameRow = iota
-		titleRow
-		hintRow
-	)
-
-	cv.Text(1, nameRow, appName, pal.AccentBold, -1)
-	cv.Text(1, titleRow, "Window too small", pal.Title, -1)
-	cv.Text(1, hintRow, fmt.Sprintf("needs at least %d×%d", layout.MinWidth, layout.MinHeight), pal.Muted, -1)
 }

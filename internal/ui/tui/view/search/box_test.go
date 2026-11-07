@@ -31,7 +31,7 @@ func box(t *testing.T, col int, b *Box) *canvas.Canvas {
 	pal := designtest.Palette(t)
 	cv := canvas.New(80, 1, pal.Base)
 
-	DrawBox(cv, col, boxEnd, b, pal)
+	b.Draw(cv, col, boxEnd, pal)
 
 	return cv
 }
@@ -153,6 +153,14 @@ func TestPlaceholderFor(t *testing.T) {
 	t.Parallel()
 
 	assert.Equal(t, placeholder, placeholderFor(40))
-	assert.Equal(t, ShortPlaceholder, placeholderFor(10))
+	assert.Equal(t, shortPlaceholder, placeholderFor(10))
 	assert.Equal(t, "Sea…", placeholderFor(4))
+}
+
+// TestLeast covers the narrowest box, which still holds the slash and the short placeholder.
+func TestLeast(t *testing.T) {
+	t.Parallel()
+
+	assert.Equal(t, 11, Box{}.Least())
+	assert.Equal(t, shortPlaceholder, placeholderFor(Box{}.Least()-padding))
 }

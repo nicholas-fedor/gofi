@@ -36,16 +36,14 @@ const (
 //   - pal: the styles to draw with.
 func drawCompact(cv *canvas.Canvas, st *playback.State, vw *view, pal *style.Palette) {
 	width, height := cv.Width(), cv.Height()
-	box := vw.search.Box()
-	place := compactBoxPlace(width)
 
-	active := vw.tab
+	open := int(vw.tab)
 	if tabHidden(vw) {
-		active = 0
+		open = 0
 	}
 
-	drawHeader(cv, crumbsOf(vw), &box, &place, pal)
-	drawTabs(cv, 1, vw.tabs, active, pal)
+	chrome.DrawHeader(cv, crumbsOf(vw), vw.search.Box(), layout.Compact, pal)
+	chrome.DrawTabs(cv, 1, stripTabs(vw.tabs), open, pal)
 
 	area := mainPanelRect(width, height)
 	drawMainPanel(cv, &area, st, vw, pal)
@@ -92,4 +90,21 @@ func drawCompactPlayer(
 
 	lines := player.TrackLines(&next, &surface)
 	player.DrawNextBlock(cv, free, area.Col+area.Width, row+1, lines[:], zones)
+}
+
+// stripTabs returns the tabs of the tab strip, as the registry lists them.
+//
+// Parameters:
+//   - specs: the tabs' specs, in strip order.
+//
+// Returns:
+//   - []chrome.Tab: the tabs.
+func stripTabs(specs []tabSpec) []chrome.Tab {
+	strip := make([]chrome.Tab, 0, len(specs))
+
+	for i := range specs {
+		strip = append(strip, chrome.Tab{Title: specs[i].title, Number: int(specs[i].kind)})
+	}
+
+	return strip
 }

@@ -21,8 +21,6 @@ const (
 	upNextWidth = 40
 	// nowPlayingRows is the height of the Now playing panel, border included.
 	nowPlayingRows = 6
-	// fullBoxWidth is the width of the search box, which the full layout centers on the window.
-	fullBoxWidth = 44
 )
 
 // drawFull draws the full layout: the header, the sidebar, the open view's panel or the Search
@@ -38,11 +36,9 @@ const (
 //   - pal: the styles to draw with.
 func drawFull(cv *canvas.Canvas, st *playback.State, vw *view, pal *style.Palette) {
 	width, height := cv.Width(), cv.Height()
-	box := vw.search.Box()
-	place := layout.Rect{Col: (width - fullBoxWidth) / layout.Halves, Row: 0, Width: fullBoxWidth, Height: 1}
 
 	cv.Fill(0, 0, width, height, pal.Style(theme.Text, theme.Surface, false))
-	drawHeader(cv, crumbsOf(vw), &box, &place, pal)
+	chrome.DrawHeader(cv, crumbsOf(vw), vw.search.Box(), layout.Full, pal)
 
 	rows := panelHeight(height)
 

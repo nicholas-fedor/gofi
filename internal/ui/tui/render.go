@@ -29,7 +29,7 @@ func renderOn(cv *canvas.Canvas, st *playback.State, vw *view, pal *style.Palett
 
 	switch mode {
 	case layout.TooSmall:
-		drawTooSmall(cv, pal)
+		chrome.DrawTooSmall(cv, pal)
 	case layout.Full:
 		drawFull(cv, st, vw, pal)
 	case layout.Compact:

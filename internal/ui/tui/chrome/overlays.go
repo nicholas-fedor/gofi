@@ -3,6 +3,15 @@
 
 package chrome
 
+import (
+	"fmt"
+
+	"github.com/nicholas-fedor/gofi/internal/build"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+)
+
 // HelpCloseZone covers the window while the help overlay shows, so any click closes it.
 type HelpCloseZone struct{}
 
@@ -21,4 +30,23 @@ type ToastZone struct {
 //   - any: the toast's [ToastZone].
 func ToastTag(index int) any {
 	return ToastZone{Index: index}
+}
+
+// DrawTooSmall draws the message shown below the minimum window size: gofi's name, then Window
+// too small and the size the window needs.
+//
+// Parameters:
+//   - cv: the canvas to draw on.
+//   - pal: the styles to draw with.
+func DrawTooSmall(cv *canvas.Canvas, pal *style.Palette) {
+	// Rows of the message.
+	const (
+		nameRow = iota
+		titleRow
+		hintRow
+	)
+
+	cv.Text(1, nameRow, build.Name, pal.AccentBold, -1)
+	cv.Text(1, titleRow, "Window too small", pal.Title, -1)
+	cv.Text(1, hintRow, fmt.Sprintf("needs at least %d×%d", layout.MinWidth, layout.MinHeight), pal.Muted, -1)
 }

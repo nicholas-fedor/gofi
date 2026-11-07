@@ -495,6 +495,7 @@ linters:
           list-mode: lax
           files:
             - "**/internal/ui/tui/chrome/*.go"
+            - "!$test"
           deny:
             - pkg: github.com/nicholas-fedor/gofi/internal/ui/tui/view
               desc: the chrome draws what the TUI hands it as values and marks zones the TUI maps, and draws no screen
